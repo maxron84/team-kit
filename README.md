@@ -127,12 +127,14 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 28 Einträge.** Vierzehn kommen aus der Triage vom 2026-10-28
-und ihrem Nachzügler vom 2026-10-29 (Meldungen aus `Feld B`, `Feld H` und
-der Windows-Prüfung des Kits, dazu eine Rückfrage des Owners zum Rückkanal
-für fremde Nutzer und ein Beifang), elf aus der vom 2026-10-17 (`Feld G` und
-`Feld F`); beide werden in Wellen gebaut, `BL-352` und `BL-354` erst nach
-einer Skizze. Zwei sind mit Absicht zur Hälfte gebaut. Einer ist ein
+**Offen sind 46 Einträge.** Achtzehn kommen aus der Triage vom 2026-12-03
+(Meldungen aus `Feld H` und dem neuen `Feld I`), vierzehn aus der vom
+2026-10-28 und ihrem Nachzügler vom 2026-10-29 (Meldungen aus `Feld B`,
+`Feld H` und der Windows-Prüfung des Kits, dazu eine Rückfrage des Owners zum
+Rückkanal für fremde Nutzer und ein Beifang), elf aus der vom 2026-10-17
+(`Feld G` und `Feld F`). Alle drei werden in Wellen gebaut; `BL-352` und
+`BL-354` danach im Strang von Skizze H, die der Owner am 2026-12-03
+entschieden hat. Zwei sind mit Absicht zur Hälfte gebaut. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
 Hand und eine Skizze.
@@ -452,10 +454,11 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld E`** | Greenfield, Linux, bash-Bahn: Dart/Flutter + SQLite für ein **Android-Tablet** — Neubau, dessen Python/tkinter-Vorgänger (~25.500 LOC, 17 Spec-Dokumente) als reine Lesereferenz danebenliegt | **Zwei Kaskaden geplant, gebaut und abgeschlossen** (2026-08-24): Datenfundament und Einrichtungs-Wizard, zusammen 10 Stufen ohne Fehlversuch, 86 Tests in `Feld E`, 5 Red-Team-Funde, rund 50 USD Abo-Gegenwert — vollständig geledgert. `BL-158`…`BL-168` — **elf Funde**: die ersten acht vor der ersten gebauten Stufe, aus dem Lesen der Kopplungen zwischen Konfiguration, Testläufer und Rollen-Prompt; die letzten drei aus dem Betrieb (Preistabelle, Zeitpunkt der Gegenprobe, Rückkanal). Der erste Stack ohne pytest: Was das Kit an Python-Annahmen mitträgt, wird hier zum ersten Mal sichtbar. Zugleich der erste Beleg für den Rückkanal als Werkzeug statt als Handarbeit |
 | **`Feld F`** | Greenfield, Windows 11, beide Bahnen installiert, gefahren wird pwsh: ein Spielskript-Stack ohne eigene Testinfrastruktur, dazu ein Prüfwerkzeug in Python — der Smoke-Test entsteht erst in Stufe 1 der ersten Kaskade | Sechs Kaskaden bis 2026-10-02, dazu eine Handprobe mit 45 Frank-Fixen außerhalb des Loops. `BL-264` und `BL-283`…`BL-292` — **elf Funde**, darunter der erste, der das **Modell** der Rollen betrifft: Alle 126 Rollenläufe in `Feld F` über fünf Kaskaden liefen auf einer älteren Sonnet-Version, weil die CLI im `PATH` älter war als die der IDE (`BL-264`). Zugleich das erste Feld mit beiden Bahnen in einer Ablage, in der `test_bl117` sie gegeneinander hielt — so fiel `BL-285` auf. Seit 2026-09-30 einbahnig pwsh; das erste Update mit Prüfsummenliste (2026-10-04) brachte `BL-307` und `BL-308` — den ersten roten Update-Selbsttest eines Bestandsprojekts, ohne Defekt im Projekt |
 | **`Feld G`** | Greenfield, Linux, bash-Bahn: Prüfwerkzeuge in Python über den Ausgaben einer Analyse-Werkzeugkette für Binärdateien, gehalten gegen ein quelloffenes Referenz-Binary — die Eingaben sind große Fremddaten | Sieben Kaskaden mit 45 Stufen in `Feld G` vom 2026-10-12 bis 2026-10-17, dann abgeschlossen; alle Loop-Rollen auf `claude-sonnet-5-5`, rund 306 USD Abo-Gegenwert laut Ledger, davon rund drei Viertel für Planung und Abschluss durch den Architekten. `BL-328`…`BL-339` — **zwölf Funde**, darunter drei über das, was die Vollautomatik beim Start nicht prüft (`BL-330`, `BL-333`, `BL-336`; drei Kaskaden hintereinander lief der Bau ohne gebuchte Aushärtung), und der erste Beleg, dass die Messung einer ganzen Modellreihe falsch war, während die Selbsteichung „geeicht" meldete (`BL-339`) |
-| **`Feld H`** | Greenfield, Windows 11, beide Bahnen installiert, gearbeitet wird auf der pwsh-Bahn: ein Python-Produkt, das ein lokales Sprachmodell (32K-Fenster) über einen lokalen Server arbeiten lässt — ab der dritten Kaskade baut ein Programm im Produktivcode einzelne Stufen mit diesem Modell | Drei Kaskaden bis zum 2026-10-28, Planung ab dem 2026-10-26. `BL-349`…`BL-354` — **sechs Funde**, darunter die stumme Buchung jedes Closeouts auf der pwsh-Bahn (`BL-349`), zwei Planverträge, die ein Red-Team-Fund über Franks Fix umstellte (`BL-351`), und die erste Stufe, die kein Agent gebaut hat (`BL-352`) — samt der Auflage des Owners, jede Rolle jederzeit lokal oder entfernt fahren zu können (`BL-354`) |
+| **`Feld H`** | Greenfield: ein Python-Produkt, das ein lokales Sprachmodell (32K-Fenster) über einen lokalen Server arbeiten lässt — ab der dritten Kaskade baut ein Programm im Produktivcode einzelne Stufen mit diesem Modell. Zuerst Windows 11 mit beiden Bahnen, gearbeitet auf der pwsh-Bahn; ab dem 2026-11-17 nur Linux | 42 Kaskaden vom 2026-10-26 bis zum 2026-12-03, dann abgeschlossen. Entstanden ist neben dem Kit eine Werkbank, die dem lokalen Modell kleine, feste Aufträge gibt und das Ergebnis selbst prüft; zuletzt liefen Bau, Plan und alle Prüfrollen lokal auf einer Karte mit 16 GB. Beim entfernten Architekten blieben Vorbereitung und Gegenlesen; er trug 96 % von rund 1760 USD Abo-Gegenwert. Ihre Überführung ins Kit ist Skizze H. `BL-349`…`BL-354` und `BL-359`…`BL-366` — **vierzehn Funde**, darunter die stumme Buchung jedes Closeouts auf der pwsh-Bahn (`BL-349`), zwei Planverträge, die ein Red-Team-Fund über Franks Fix umstellte (`BL-351`), die erste Stufe, die kein Agent gebaut hat (`BL-352`) — samt der Auflage des Owners, jede Rolle jederzeit lokal oder entfernt fahren zu können (`BL-354`) —, ein fremdes Grün aus `smoke_warten.py` (`BL-359`) und Regeldateien, die für ein 32K-Fenster zu lang sind (`BL-364`) |
+| **`Feld I`** | Greenfield, Windows 11, **einbahnig pwsh**: Workflow-Definitionen (XML) einer Software für verwalteten Dateitransfer, dazu eine Prüfkette in Python — die Rollen erreichen das Zielsystem nicht, Laufzeitbelege kommen als Joblog eines Handlaufs | Acht Kaskaden vom 2026-10-29 bis zum 2026-11-25 (Stand der jüngsten Meldung), eine erste Version nach der zweiten Kaskade; die Suite wuchs dabei auf rund 1400 Tests in `Feld I`. `BL-367`…`BL-376` — **zehn Funde aus elf Meldungen**, darunter CHANGELOG-Einträge, die nach einem Versionsschnitt unter der alten Version landen, bei Frank wie bei Ralph (`BL-369`), die Auto-Memory des Architekten im Kontext jeder Rolle (`BL-370`) und Funde, die den Menschen brauchen und im Loop keinen Ausgang haben (`BL-372`) |
 
-Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen neun Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-358`; was davon behoben ist, steht im
+Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
+kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (267 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -841,7 +844,7 @@ bauen**, die Stellen reparieren und committen.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-358` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-376` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -869,7 +872,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   gerade eine **private** Codebasis gelesen hat. `pruefen` sucht absolute
   Pfade, Konto- und Rechnernamen, Schlüssel, E-Mail — und den **Namen deines
   Projekts**: Das Kit führt seine eigenen Feldbelege aus genau diesem Grund
-  unter `Feld A`…`Feld H`. `senden` geht darüber nicht hinweg, ohne dass man es
+  unter `Feld A`…`Feld I`. `senden` geht darüber nicht hinweg, ohne dass man es
   ausdrücklich sagt.
 - **Die Meldung wird immer als Datei abgelegt**, auch wenn das Kit gerade nicht
   erreichbar ist. Ein Eintrag, der nur im Feld liegt, hat eine Verfallszeit —
@@ -894,7 +897,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   `Feld D` **eine** und `Feld E` **zwei** auf der bash-Bahn — `Feld C` gar
   keine. Zwei Plattformen und zwei Bahnen sind damit berührt, aber nur **eine**
   Kombination ist eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-358`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-376`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —

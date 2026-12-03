@@ -8,6 +8,10 @@ Gebaut wird weiter auf der Linux-Maschine (Entscheid des Owners vom
 [`uebergabe-bl328-bl343.md`](uebergabe-bl328-bl343.md) (Wellen 2 bis 5) gilt
 daneben weiter. Diese Datei ist der Auftrag für die vierzehn neuen Einträge. Der
 letzte Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
+**Seit 2026-12-03** gehen Einträge aus
+[`uebergabe-bl359-bl376.md`](uebergabe-bl359-bl376.md) mit den Wellen A, D
+und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
+„Zusammen mit"); wer eine dieser Wellen baut, nimmt sie mit.
 
 ## Stand beim Pull
 

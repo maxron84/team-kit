@@ -4,7 +4,10 @@
 Linux-Maschine gebaut (Entscheid des Owners); die pwsh-Bahn prüft danach die
 Bau-Maschine mit `pwsh -File pwsh/kit-test.ps1`. Diese Datei ist der Auftrag.
 Der letzte Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und
-Commits.
+Commits. **Seit 2026-12-03** gehen Einträge aus
+[`uebergabe-bl359-bl376.md`](uebergabe-bl359-bl376.md) mit den Wellen 2, 4
+und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
+„Zusammen mit"); wer eine dieser Wellen baut, nimmt sie mit.
 
 ## Stand beim Pull
 

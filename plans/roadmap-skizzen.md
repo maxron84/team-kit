@@ -300,8 +300,8 @@ durch. Nicht getragen hat ein lokaler Berater, der mit dem Menschen das
 Gespräch des Architekten führt: Seine Abschlüsse der Kaskaden 41 und 42
 musste der entfernte Architekt korrigieren. Bei diesem blieben Vorbereitung und Gegenlesen, und er trug 96 %
 von rund 1760 USD Abo-Gegenwert; lokale Läufe kosten in USD nichts. Am Kit
-änderte das Feld nur `smoke_warten.py` (2026-10-31, gemeldet, nicht
-triagiert); das nächste Update nähme den Fix wieder heraus.
+änderte das Feld nur `smoke_warten.py` (2026-10-31, gemeldet, triagiert als
+`BL-363`); das nächste Update nähme den Fix wieder heraus.
 
 **Was es heute gibt.** Jeder automatische Aufruf hängt an einer Stelle:
 `team_claude()` (in pwsh `Team-ClaudeSchreiben`). Davor stehen zwei
@@ -410,7 +410,7 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    mit Funden oder einer Änderung. *Feld H:* Genau das hat die Werkbank, für
    Frank, Harry, Marv und Axel. Fehlalarme kamen vor, und Franks
    Testschreiber schafft große Funde nicht. Die Regeldateien des Kits passen
-   nicht in ein 32K-Fenster (Meldung vom 2026-11-02); lokal braucht jede Rolle
+   nicht in ein 32K-Fenster (Meldung vom 2026-11-02, `BL-364`); lokal braucht jede Rolle
    einen eigenen kurzen Auftrag, also zwei Texte je Rolle, die gleich bleiben
    müssen. **Entschieden:** im Kit zuerst nur der Bau, die Prüfrollen über
    dieselbe Naht nach seiner Abnahme.
@@ -445,7 +445,11 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    Scharfschalten (`BL-356`). Erst nach ihrer Welle C ist `kit-test.ps1`
    unter Windows wieder ein Signal, und Frage 6 verlangt es grün.
    **Entschieden:** erst die Triage, dann die Übergaben, dann dieser Strang; `BL-358` danach,
-   damit die neue Rolle die Wahl des Wegs von Anfang an hat.
+   damit die neue Rolle die Wahl des Wegs von Anfang an hat. **Triagiert am
+   selben Tag:** `BL-359` bis `BL-376`. Vierzehn davon gehören vor diesen
+   Strang, weil sie eine seiner Stellen oder die Zeilen einer Welle davor
+   anfassen; `BL-364` gehört in ihn, zum Schritt „Prüfrollen lokal" (Frage 4).
+   Die Zuordnung steht in `uebergabe-bl359-bl376.md`.
 
 **Offen aus `Feld H`** sind neun kleinere Punkte, keiner hält den Bau auf.
 Drei betreffen das Kit: Franks Testschreiber (Frage 4), Modellserver auf
