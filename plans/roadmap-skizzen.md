@@ -264,11 +264,13 @@ Initialen und der selbstironischen Pointe. Die Auflösungen stehen in
 > **Offen seit 2026-10-28** (Triage, Auftrag des Owners). Anders als E bis G
 > steht dieser Strang nicht als Abzeichen im README-Kopf. Er trägt `BL-352` und
 > `BL-354`, dazu als Teile `BL-247` Punkt 4 und `BL-340` Teil B. Gebaut ist
-> **nichts**; alle vier bleiben offen, bis der Owner entschieden hat.
+> **nichts**; alle vier bleiben offen, bis der Strang gebaut ist.
 >
-> **Nachgezogen am 2026-12-03:** `Feld H` ist nach 42 Kaskaden abgeschlossen,
-> und der Owner hat die Überführung ins Kit begonnen. Im Kit ist weiterhin
-> nichts gebaut und nichts entschieden.
+> **Nachgezogen und entschieden am 2026-12-03:** `Feld H` ist nach 42
+> Kaskaden abgeschlossen. Der Owner hat am selben Tag die Überführung ins Kit
+> begonnen und die Fragen 1 bis 8 entschieden, jede wie vorgeschlagen. Gebaut
+> ist im Kit nichts; der Bau kommt nach der Triage und den beiden offenen
+> Übergaben (Frage 8).
 
 ## Skizze H: Jede Rolle lokal oder entfernt — die Wahl des Wegs
 
@@ -375,28 +377,30 @@ Stränge brauchen dieselbe Weiche vor `team_claude()`. Wer zuerst baut, legt
 ihren Namen fest; Frage 1 aus F (`TEAM_CLAUDE_BIN` oder ein neutraler Name)
 gilt für beide.
 
-**Offene Fragen — vor dem Bauen zu entscheiden.** Seit dem 2026-12-03 steht
-bei jeder Frage die Antwort aus `Feld H`; die Fragen 7 und 8 sind neu.
+**Fragen vor dem Bau — entschieden am 2026-12-03.** Bei jeder Frage steht die
+Antwort aus `Feld H`; die Fragen 7 und 8 kamen mit dem Abschluss des Felds
+dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
 
 1. *Betrifft „nur ausdrücklich" auch den Rückfall vom Abo auf die API?* Beide
    Wege sind entfernt, und der Rückfall war gewollt. Aber er kostet Geld, ohne
    zu fragen: In `BL-316` rund 12,5 USD für Stunden, in denen eine
    Neuanmeldung gereicht hätte; bei einer Ablehnung durch die Schutzregeln half
-   er. Vorschlag: Er bleibt, wird aber ausdrücklich — das Einrichtungsskript
-   fragt einmal danach; Bestandsinstallationen behalten ihn. *Feld H:* nicht
-   berührt.
+   er. *Feld H:* nicht berührt. **Entschieden:** Er bleibt, wird aber
+   ausdrücklich — das Einrichtungsskript fragt einmal danach;
+   Bestandsinstallationen behalten ihn.
 2. *Welche Ebene zuerst?* *Feld H:* Alle drei sind dort gebaut. Gelaufen sind
    zuletzt nur die Vorgabe je Rolle — Ralph, Frank, Harry, Marv und Axel
    `lokal`, der Architekt entfernt — und der Zuruf für einen entfernten Bau;
    die Auswahl je Stufe bei `gemischt` wurde gebaut und nicht gebraucht.
-   Vorschlag, nachgezogen: zuerst die Programm-Stufe, die `BL-352` schließt,
+   **Entschieden:** zuerst die Programm-Stufe, die `BL-352` schließt,
    ausgewählt über die Vorgabe je Rolle und nur für den Bau; danach der
-   Zuruf, die Auswahl je Stufe zuletzt.
+   Zuruf, die Auswahl je Stufe zuletzt — statt „je Stufe zuerst", wie am
+   2026-10-28 vorgeschlagen.
 3. *Wessen Programm?* Die Werkbank wird ein lokaler Teil des Kits (Entscheid
    des Owners). *Feld H:* Sie ruft `team_claude()` nicht, sondern ersetzt
    Einstiege des Kits durch eigene Verben, für Frank statt `fixphase`, ebenso
-   für Harry, Marv und Axel. Vorschlag, nachgezogen: Der erste Bau ruft sie
-   als **konfiguriertes** Programm. Was danach nach `geteilt/tools/` zieht,
+   für Harry, Marv und Axel. **Entschieden:** Der erste Bau ruft sie als
+   **konfiguriertes** Programm. Was danach nach `geteilt/tools/` zieht,
    wird je Verbgruppe entschieden, bei ihrer Größe nicht in einem Schritt:
    zuerst der Bau samt Modellzugang und Ledgerzeile, die Werkzeuge rund ums
    Modell (Ausschau, Stresstest, Benchmark) zuletzt.
@@ -408,14 +412,14 @@ bei jeder Frage die Antwort aus `Feld H`; die Fragen 7 und 8 sind neu.
    Testschreiber schafft große Funde nicht. Die Regeldateien des Kits passen
    nicht in ein 32K-Fenster (Meldung vom 2026-11-02); lokal braucht jede Rolle
    einen eigenen kurzen Auftrag, also zwei Texte je Rolle, die gleich bleiben
-   müssen. Vorschlag: im Kit zuerst nur der Bau, die Prüfrollen über dieselbe
-   Naht nach seiner Abnahme.
+   müssen. **Entschieden:** im Kit zuerst nur der Bau, die Prüfrollen über
+   dieselbe Naht nach seiner Abnahme.
 5. *Abnahme als Phase oder Rolle?* Die Frage aus `BL-340` Teil B, mit dem
    Konfigurationsplatz als erster Stufe. *Feld H:* nicht entschieden.
-   Vorschlag: als Phase — derselbe Baustein wie die Programm-Stufe (Programm,
-   Exit-Code, Bericht), also im selben Strang; eine siebte Rolle steht mit
-   `BL-358` schon zur Frage.
-6. *Abnahmekriterium.* Vorschlag nach A.11: eine Kaskade im Feld, deren lokale
+   **Entschieden:** als Phase, ohne neue Rolle — derselbe Baustein wie die
+   Programm-Stufe (Programm, Exit-Code, Bericht), also im selben Strang; eine
+   siebte Rolle steht mit `BL-358` schon zur Frage.
+6. *Abnahmekriterium.* Nach A.11: eine Kaskade im Feld, deren lokale
    Stufe der Loop startet und quittiert; kein Handgriff an `.ralph-state`;
    `--ledger-pruefen` still; die Abnahmetests nach dem Bau unverändert;
    `kit-test.sh` und `kit-test.ps1` grün. *Feld H:* nicht erreicht. Jede
@@ -423,13 +427,14 @@ bei jeder Frage die Antwort aus `Feld H`; die Fragen 7 und 8 sind neu.
    `.ralph-state` selbst; `--ledger-pruefen` meldet für die Kaskaden 3 bis 23
    neunzehn Warnungen über die fehlende ralph-Zeile. Neu dazu die Frage, in
    welchem Feld die Abnahmekaskade läuft, seit `Feld H` abgeschlossen ist.
-   Vorschlag: einmal in `Feld H` — Werkbank, Modell und Karte stehen dort
-   bereit.
+   **Entschieden:** das Kriterium wie oben; die Abnahmekaskade läuft einmal
+   in `Feld H`, das dafür wieder geöffnet wird — Werkbank, Modell und Karte
+   stehen dort bereit.
 7. *Windows.* Das Kit hat zwei Bahnen; `Feld H` lief ab dem 2026-11-17 nur
    unter Linux. Der Käfig, in dem der lokale Berater laufen kann, braucht
    bubblewrap und Wayland; der Owner hat ihn am 2026-12-03 optional gemacht,
-   gewählt wird je Lauf. Vorschlag: Die Weiche kommt wie jede Kit-Änderung
-   auf beide Bahnen, das Programm ist Python und bahnfrei. Vor dem Bau läuft
+   gewählt wird je Lauf. **Entschieden:** Die Weiche kommt wie jede
+   Kit-Änderung auf beide Bahnen, das Programm ist Python und bahnfrei. Vor dem Bau läuft
    die Suite der Werkbank einmal unter Windows; der Käfig bleibt Linux und
    optional.
 8. *Reihenfolge im Kit.* Am 2026-12-03 warten 19 Meldungen ohne Triage
@@ -438,8 +443,8 @@ bei jeder Frage die Antwort aus `Feld H`; die Fragen 7 und 8 sind neu.
    Die Übergaben fassen dieselben Stellen an wie dieser Strang: `kosten.py`,
    die Startprüfung, den CLI-Aufruf (`BL-337`) und die Buchung beim
    Scharfschalten (`BL-356`). Erst nach ihrer Welle C ist `kit-test.ps1`
-   unter Windows wieder ein Signal, und Frage 6 verlangt es grün. Vorschlag:
-   erst die Triage, dann die Übergaben, dann dieser Strang; `BL-358` danach,
+   unter Windows wieder ein Signal, und Frage 6 verlangt es grün.
+   **Entschieden:** erst die Triage, dann die Übergaben, dann dieser Strang; `BL-358` danach,
    damit die neue Rolle die Wahl des Wegs von Anfang an hat.
 
 **Offen aus `Feld H`** sind neun kleinere Punkte, keiner hält den Bau auf.
