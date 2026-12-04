@@ -11,6 +11,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Kit-Repo: der Windows-Nachweis wird vorgelegt** (Wunsch des Owners, keine
+  Feldmeldung). Was eine Welle auf der Bau-Maschine ohne `pwsh` nur blind
+  schreiben kann, stand je Welle in ihrer Uebergabe - in Dateien, die ihr
+  letzter Bau-Commit loescht, womoeglich vor dem Lauf auf Windows. Jetzt
+  steht es gesammelt in `plans/windows-nachweis.md`: die Befehle fuer die
+  pwsh-Sitzung und je Eintrag ein Punkt zum Abhaken. Ein `SessionStart`-Hook
+  in `.claude/settings.json` meldet in einer Claude-Code-Sitzung im Kit-Klon
+  unter Windows die Zahl der offenen Punkte und gibt Claude auf, die Befehle
+  vorzulegen; auf anderen Systemen und ohne offenen Punkt gibt er nichts aus.
+  In eine Installation kommt davon nur der Test, und er ueberspringt dort:
+  `test_windows_nachweis_wird_vorgelegt.py`.
+
 - **`sitzungen-pruefen --kaskade N`: der Riegel vor dem Commit der
   Scharfschalt-Sequenz** (`BL-332`, `Feld G`). Die juengste interaktive
   Sitzung muss mit ihrer Kennung in einer Architekten-Zeile fuer Kaskade N

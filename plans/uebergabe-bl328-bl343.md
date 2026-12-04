@@ -553,11 +553,12 @@ gebaut im Strang der Skizze.
   gefahren.
 - Dazu `python3 -m pytest geteilt/tests -q` im Kit selbst. Die Tests der
   Kit-Werkzeuge laufen nur dort (`BL-307`).
-- **Von Welle 2 (gebaut 2026-12-04) steht auf Windows aus:** `kit-melden`
-  über die pwsh-Bahn — `.\kit-melden.cmd --hilfe` zeigt den Dateikopf
-  (`Team-HilfeKopf`), `.\kit-melden.cmd --help` weiter die Hilfe von
-  argparse. `kosten.py` ist ein geteiltes Werkzeug; seine Fälle laufen dort
-  wie hier.
+- Was die gebaute Welle 2 auf Windows belegen muss (`kit-melden` über die
+  pwsh-Bahn), steht samt Befehlen für die pwsh-Sitzung gesammelt in
+  [`windows-nachweis.md`](windows-nachweis.md), je Eintrag ein Punkt zum
+  Abhaken. Jede weitere Welle mit blind geschriebener pwsh-Hälfte trägt ihre
+  Punkte dort ein. `kosten.py` ist ein geteiltes Werkzeug; seine Fälle laufen
+  auf beiden Maschinen gleich.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.
 - `CLAUDE*`-Variablen: Läuft die Suite aus einer Agentensitzung, erben die
   Tests `CLAUDECODE` und `CLAUDE_CODE_SESSION_ID`. Tests, die davon abhängen

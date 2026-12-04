@@ -409,24 +409,11 @@ Limit → Warnung wie heute.
   `PSExecutionPolicyPreference`). Erst dort belegt: die pwsh-Hälften von
   `BL-360`, `BL-362` (das Entfernen hält im Kind), `BL-369`, `BL-375` und
   `BL-376`, dazu die Messung aus `BL-361`.
-- **Von Welle H1 (gebaut 2026-12-04) steht auf Windows aus:** die pwsh-Fälle
-  von `test_bl360_die_dauer_der_suite_steht_im_prompt.py` (Dauer im Prompt,
-  `team_smoke_letzte_dauer`, `team_smoke_auffrischen` baut neu) und von
-  `test_bl363_xdist_ueber_die_addopts.py` (die Selbstprüfung sieht die
-  addopts; ein Hinweis des Werkzeugs bei Exit 0 kommt über `Team-Fehler`
-  auf stderr an), dazu der Nachsatz in `lib.psm1` (`test_bl112`,
-  `test_bl117`) und der `OpenProcess`-Zweig der Lebendprüfung aus `BL-359`
-  an einem echten Kind — etwa zwei `start` hintereinander mit einem
-  schlafenden Befehl: Das zweite muss mit 2 enden
-  (`test_bl359_…::test_ein_zweites_start_neben_einem_laufenden_lauf_lehnt_ab`).
-- **Von Welle H7 (gebaut 2026-12-04) steht auf Windows aus:** die Messung
-  aus `BL-361` — die zwei pwsh-Fälle von
-  `test_bl361_der_python_start_wird_gemessen.py` (eine Interpreter-Attrappe,
-  die bei jedem Start schläft, und eine, die sofort endet) und einmal
-  `pwsh -File pwsh/pruefe-windows.ps1` an der Maschine selbst: Die Zeile
-  „Python-Start: im Mittel … ms" muss dastehen —, dazu Franks Feldfall aus
-  `BL-365` über `frank.ps1`
-  (`test_bl365_…::test_frank_stoppt_nicht_mehr_an_einem_alten_byte[pwsh]`).
+- Was die gebauten Wellen H1 und H7 auf Windows belegen müssen, steht samt
+  Befehlen für die pwsh-Sitzung gesammelt in
+  [`windows-nachweis.md`](windows-nachweis.md), je Eintrag ein Punkt zum
+  Abhaken. Jede weitere Welle mit blind geschriebener pwsh-Hälfte trägt ihre
+  Punkte dort ein.
 - `BL-370` einmal an der echten CLI: Transkript eines Rollenlaufs ohne den
   Index der Auto-Memory.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.

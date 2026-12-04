@@ -490,14 +490,11 @@ Read-Only-Rollen als fremdes Eigentum und macht den Hinweis aus
   `PSExecutionPolicyPreference`). Erst dort sind `BL-345`, `BL-347`, `BL-349`,
   `BL-350`, `BL-353` und die pwsh-Hälfte von `BL-348` belegt. `BL-356` und
   `BL-357` sind schon auf der Bau-Maschine ganz nachweisbar.
-- **Von Welle A (gebaut 2026-12-04) steht auf Windows aus:**
-  `test_bl345_cmd_liest_den_schraegstrich_nicht_als_schalter.py::test_unter_windows_laeuft_ein_relativer_pfad_mit_schraegstrich`
-  (echtes `cmd.exe`, `sub/probe.cmd` ohne Anführungszeichen; vor dem Fix
-  Exit 1, nachher 0) und die pwsh-Fälle von
-  `test_bl346_warten_ohne_kennung_nimmt_nur_eigene_laeufe.py` (der Nachsatz
-  in `lib.psm1`) samt `test_bl112` und `test_bl117`, die beide Bahnen
-  gegeneinander halten. Erst danach steigt `Feld B` auf den
-  Zwei-Schritt-Weg um.
+- Was die gebaute Welle A auf Windows belegen muss, steht samt Befehlen für
+  die pwsh-Sitzung gesammelt in [`windows-nachweis.md`](windows-nachweis.md),
+  je Eintrag ein Punkt zum Abhaken. Jede weitere Welle mit blind
+  geschriebener pwsh-Hälfte trägt ihre Punkte dort ein. `Feld B` steigt auf
+  den Zwei-Schritt-Weg um, wenn der Punkt zum Fall aus Welle A abgehakt ist.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.
 - Die README-Zahlen nach allen Bauten an einer frischen Installation messen,
   dann `python3 geteilt/kit-readme-pruefen.py --faelle N --testdateien N

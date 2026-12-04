@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"$OS\" = Windows_NT ] || exit 0; f=\"${CLAUDE_PROJECT_DIR:-.}/plans/windows-nachweis.md\"; [ -f \"$f\" ] || f=plans/windows-nachweis.md; n=$(grep -c '^- \\[ \\]' \"$f\" 2>/dev/null); [ \"${n:-0}\" -gt 0 ] 2>/dev/null || exit 0; printf '{\"systemMessage\":\"Windows-Nachweis offen: %s - die Befehle fuer die pwsh-Sitzung stehen in plans/windows-nachweis.md\",\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Diese Sitzung laeuft auf Windows, und in plans/windows-nachweis.md sind Punkte offen: %s. Lies die Datei und leg dem Owner in deiner ersten Antwort vor allem anderen die Befehle fuer die pwsh-Sitzung kopierfertig vor, dazu die offenen Punkte. Fahr die Befehle erst auf Anweisung des Owners. Danach dort abhaken: ein belegter Punkt mit Datum und Ergebnis; ein roter bekommt den Befund, und gebaut wird zuerst der Fix.\"}}\\n' \"$n\" \"$n\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

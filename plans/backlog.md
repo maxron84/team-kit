@@ -29,6 +29,15 @@ Funde ab `BL-6`. Verweise auf den Backlog eines **anderen** Projekts werden
 > Begründung jedes erledigten Punktes — sie wird nachgeschlagen, nicht
 > mitgelesen. Diese Datei trägt nur, woran noch Arbeit hängt (`BL-53`).
 
+**Stand 2026-12-04, Nachtrag — der Windows-Nachweis liegt gesammelt in
+[`windows-nachweis.md`](windows-nachweis.md).** Was die Wellen A, H1, H7 und 2
+nur blind schreiben konnten, steht dort mit den Befehlen für die
+pwsh-Sitzung, je Eintrag ein Punkt zum Abhaken. Die drei Übergaben verweisen
+darauf, statt es selbst zu tragen, denn jede löscht ihr letzter Bau-Commit. Startet
+eine Claude-Code-Sitzung im Kit-Klon auf Windows, meldet ein
+`SessionStart`-Hook aus `.claude/settings.json` die offenen Punkte, und Claude
+legt die Befehle vor. Auf jedem anderen System schweigt er.
+
 **Stand 2026-12-04, zweite Sitzung — Welle H7, Welle 2 und Welle H2 gebaut:**
 `BL-361`, `BL-365`, `BL-366` und `BL-373` (H7), `BL-339`, `BL-334` und
 `BL-332` (Welle 2) und `BL-371` (H2), alle jetzt im Archiv; `BL-329` ist
