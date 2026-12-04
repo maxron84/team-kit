@@ -84,37 +84,62 @@ was dastehen muss.
   Befehle vor. Auf der Bau-Maschine belegt ist er nur mit gesetztem
   `OS=Windows_NT`. Er läuft in Git Bash; findet Claude Code keine, nimmt es
   PowerShell, und statt der Zahl erscheint ein Hook-Fehler.
-- [ ] `BL-345` (Welle A, gebaut 2026-12-04) — Schritt 3:
+  **Stand 2026-12-04:** Claudes Seite ist belegt — der Kontext kam mit der
+  Zahl 21 an, ohne Hook-Fehler, und Claude legte die Befehle vor. Offen ist
+  nur die Bestätigung des Owners, dass die Zeile in der Oberfläche stand.
+- [x] `BL-345` (Welle A, gebaut 2026-12-04) — Schritt 3:
   `test_bl345_cmd_liest_den_schraegstrich_nicht_als_schalter.py::test_unter_windows_laeuft_ein_relativer_pfad_mit_schraegstrich`
   ist grün, mit echtem `cmd.exe` und `sub/probe.cmd` ohne Anführungszeichen
   (vor dem Fix Exit 1, danach 0). Mit diesem Punkt steigt `Feld B` auf den
   Zwei-Schritt-Weg um.
-- [ ] `BL-346` (Welle A) — Schritt 3: die pwsh-Fälle von
+  **Belegt 2026-12-04:** grün mit echtem `cmd.exe`, die Datei 21/21.
+- [x] `BL-346` (Welle A) — Schritt 3: die pwsh-Fälle von
   `test_bl346_…::test_der_nachsatz_nennt_die_kennung_und_ihre_herkunft`
   (der Nachsatz in `lib.psm1`), dazu `test_bl112` und `test_bl117`, die beide
   Bahnen gegeneinander halten.
-- [ ] `BL-359` (Welle H1) — Schritt 3: der `OpenProcess`-Zweig der
+  **Belegt 2026-12-04:** der `[pwsh]`-Fall grün, `test_bl112` 12/12.
+  `test_bl117` überspringt im Kit alle fünf Fälle (er braucht eine
+  installierte Ablage mit beiden Bahnen); in einer Wegwerf-Installation mit
+  beiden Bahnen 5/5 grün.
+- [x] `BL-359` (Welle H1) — Schritt 3: der `OpenProcess`-Zweig der
   Lebendprüfung an einem echten Kind,
   `test_bl359_…::test_ein_zweites_start_neben_einem_laufenden_lauf_lehnt_ab`:
   Ein zweites `start` neben einem schlafenden Lauf endet mit 2.
-- [ ] `BL-360` (Welle H1, Teil 3) — Schritt 3: die pwsh-Fälle von
+  **Belegt 2026-12-04:** grün; die Datei 6/6, übersprungen nur der POSIX-Zweig.
+- [x] `BL-360` (Welle H1, Teil 3) — Schritt 3: die pwsh-Fälle von
   `test_bl360_…` — die Dauer des letzten Laufs steht im Prompt
   (`team_smoke_letzte_dauer`), über der Frist steht der Zwei-Schritt-Weg
   vorn, `team_smoke_auffrischen` baut neu.
-- [ ] `BL-363` (Welle H1) — Schritt 3: die pwsh-Fälle von
+  **Belegt 2026-12-04:** die Datei 10/10 grün.
+- [x] `BL-363` (Welle H1) — Schritt 3: die pwsh-Fälle von
   `test_bl363_…::test_die_selbstpruefung_sieht_die_addopts`; ein Hinweis des
   Werkzeugs bei Exit 0 kommt über `Team-Fehler` auf stderr an.
-- [ ] `BL-361` (Welle H7) — Schritt 2: Die Zeile „Python-Start: im Mittel …
+  **Belegt 2026-12-04:** `[pwsh]` grün, die Datei 14/14.
+- [x] `BL-361` (Welle H7) — Schritt 2: Die Zeile „Python-Start: im Mittel …
   ms" steht da. Schritt 3: die zwei pwsh-Fälle von
   `test_bl361_…::test_die_probe_warnt_bei_einem_langsamen_start` (eine
   Interpreter-Attrappe, die bei jedem Start schläft, und eine, die sofort
   endet).
-- [ ] `BL-365` (Welle H7) — Schritt 3: Franks Feldfall über `frank.ps1`,
+  **Rot 2026-12-04, Befund:** Schritt 2 meldete „git fehlt" und „Python fehlt"
+  — beide „gefunden, aber nicht lauffaehig (Exit )", obwohl beide liefen —,
+  die Messzeile fehlte, und beide Fälle in Schritt 3 waren rot. Ursache: Die
+  Kandidatenschleife von `pwsh/pruefe-windows.ps1` las `$LASTEXITCODE` nach
+  `… | Select-Object -First 1`; die Pipeline endet vorzeitig, und unter
+  pwsh 7.7.0 bleibt der Wert leer. **Fix:** erst vollständig einsammeln,
+  dann den Code lesen; Wächter und Attrappenfall in
+  `test_bl122_native_exitcode.py`, am alten Stand rot. **Danach belegt
+  2026-12-04:** „Python-Start: im Mittel 20 ms je Start", Schritt 2 mit 0 Fehlern
+  und Exit 0, `test_bl361` 6/6.
+- [x] `BL-365` (Welle H7) — Schritt 3: Franks Feldfall über `frank.ps1`,
   `test_bl365_…::test_frank_stoppt_nicht_mehr_an_einem_alten_byte[pwsh]`.
-- [ ] `BL-329` (Welle 2, Teil `kit-melden`) — Schritt 4:
+  **Belegt 2026-12-04:** `[pwsh]` grün, die Datei 7/7.
+- [x] `BL-329` (Welle 2, Teil `kit-melden`) — Schritt 4:
   `.\kit-melden.cmd --hilfe` zeigt den Dateikopf (`Team-HilfeKopf`),
   `.\kit-melden.cmd --help` weiter die Hilfe von argparse.
-- [ ] `BL-347` (Welle C, gebaut 2026-12-04) — Schritt 3:
+  **Belegt 2026-12-04:** `--hilfe` druckt den Dateikopf („kit-melden.ps1 —
+  Rueckkanal Feld -> Kit …"), `--help` die Hilfe von argparse („usage:
+  kit_meldung.py …").
+- [x] `BL-347` (Welle C, gebaut 2026-12-04) — Schritt 3:
   `test_bl326_abgebrochener_rollenaufruf.py` ohne failed. Die beiden
   `[bash]`-Fälle, die vorher mit `TimeoutExpired` in `_abschiessen()` endeten,
   sind grün:
@@ -122,13 +147,19 @@ was dastehen muss.
   und
   `test_bl326_…::test_auch_der_api_fallback_steht_vorher_als_stub_im_log[bash]`;
   dazu `test_bl326_…::test_das_aufraeumen_wartet_nicht_auf_einen_ueberlebenden_enkel`.
+  **Belegt 2026-12-04:** `test_bl326` 30/30; beide `[bash]`-Fälle und der
+  Enkel-Fall grün.
 - [ ] `BL-348` (Welle C) — Schritt 3: `test_bl348_…` grün, die bash-Fälle mit
   Git Bash. Schritt 5: In Schritt 2 von `kit-test.ps1` steht „[ok] der
   Installer hat seine Regressionstests wirklich gefahren (BL-127)" — der grüne
   Zweig der neuen Auswertung, die jetzt drei Zeilen liest. Den roten Zweig
   („gefahren, aber rot") fährt nur ein roter Installer-Selbsttest; belegt ist
   er am bash-Zwilling auf der Bau-Maschine.
-- [ ] `BL-349` (Welle B, gebaut 2026-12-04) — Schritt 3: alle Fälle von
+  **Stand 2026-12-04:** Schritt 3 belegt — `test_bl348` 11/11, die bash-Fälle
+  mit Git Bash. Schritt 5 steht aus: `kit-test.ps1` endete im Lauf des Owners
+  nach Lage der Spuren grün (die Wegwerf-Ablage, die es nur bei Rot liegen
+  lässt, war weg), aber die Zeile selbst ist nicht mitgeschnitten.
+- [x] `BL-349` (Welle B, gebaut 2026-12-04) — Schritt 3: alle Fälle von
   `test_bl349_350_…` grün, besonders
   `test_bl349_350_…::test_die_buchung_druckt_zeile_und_hinweis` (beide
   Buchungswege drucken „… angelegt: 6.9315 USD (abo)" und den Hinweis aus
@@ -137,7 +168,9 @@ was dastehen muss.
   `test_bl349_350_…::test_rollen_abschluss_mit_roter_zweiter_haelfte_endet_rot`
   (Exit 1); dazu
   `test_bl143_…::test_die_meldung_nennt_die_achse_auch_ueber_den_wrapper[pwsh]`.
-- [ ] `BL-350` (Welle B) — Schritt 3: `test_bl229_…` mit allen vier Fällen
+  **Belegt 2026-12-04:** `test_bl349_350` 6/6 mit den drei genannten Fällen,
+  `test_bl143` 10/10 samt `[pwsh]`.
+- [x] `BL-350` (Welle B) — Schritt 3: `test_bl229_…` mit allen vier Fällen
   grün; die Sonde prüft jetzt auch den Tokenstrom:
   `test_bl229_…::test_ein_block_der_mitten_in_der_zeile_endet_wird_gemeldet`
   meldet genau Zeile 4,
@@ -145,7 +178,10 @@ was dastehen muss.
   nichts. Dazu `test_bl349_350_…::test_die_hilfe_druckt_nichts_auf_stderr`.
   Schritt 4: `.\team-status.cmd --hilfe` beginnt mit „team-status.ps1 —",
   keine Fehlerzeile davor.
-- [ ] `BL-333` (Welle 3, gebaut 2026-12-04) — Schritt 3: die pwsh-Fälle von
+  **Belegt 2026-12-04:** `test_bl229` 4/4 mit beiden genannten Fällen, der
+  stderr-Fall grün; Schritt 4: Die erste Zeile ist „team-status.ps1 —
+  Monitoring-Dashboard …", keine Fehlerzeile davor.
+- [x] `BL-333` (Welle 3, gebaut 2026-12-04) — Schritt 3: die pwsh-Fälle von
   `test_bl330_333_336_…`. Ralph hält vor dem ersten Aufruf an, wenn der Plan
   nicht committet ist (Exit 2, die CLI-Attrappe bleibt ungerufen):
   `test_bl330_333_336_…::test_ralph_baut_nicht_auf_einem_ungetrackten_plan[pwsh]`
@@ -158,6 +194,8 @@ was dastehen muss.
   (`test_bl330_333_336_…::test_ralph_mit_sauberem_plan_bleibt_still[pwsh]`).
   Dazu die Vollautomatik:
   `test_bl330_333_336_…::test_ein_ungetrackter_plan_startet_keinen_bau[pwsh]`.
+  **Belegt 2026-12-04:** alle sechs genannten `[pwsh]`-Fälle grün, die Datei
+  42/42.
 - [ ] `BL-336` (Welle 3) — Schritt 3: ohne Fokus Exit 2
   (`test_bl330_333_336_…::test_ohne_fokus_startet_kein_lauf[pwsh]`), mit
   `TEAM_REDTEAM_OHNE_FOKUS=1` läuft sie
@@ -171,10 +209,13 @@ was dastehen muss.
   `test_bl330_333_336_…::test_die_wiederaufnahme_gibt_marv_den_fokus_des_laufs[pwsh]`).
   Schritt 5: Der Trockenlauf von `kit-test.ps1` (Schritt 9/9) läuft mit
   gesetztem Fokus durch.
-- [ ] `BL-330` (Welle 3) — Schritt 3: Die Warnung der Startprüfung steht vor
+  **Stand 2026-12-04:** Schritt 3 belegt — alle sechs `[pwsh]`-Fälle grün.
+  Schritt 5 (der Trockenlauf mit Fokus) steht aus wie bei `BL-348`.
+- [x] `BL-330` (Welle 3) — Schritt 3: Die Warnung der Startprüfung steht vor
   „=== PHASE 1" und kehrt im Abschlussbericht wieder:
   `test_bl330_333_336_…::test_die_warnung_kehrt_im_abschlussbericht_wieder[pwsh]`.
-- [ ] `--pruefen` (Folgepunkt aus `BL-330`, gebaut 2026-12-04, vierte
+  **Belegt 2026-12-04:** `[pwsh]` grün.
+- [x] `--pruefen` (Folgepunkt aus `BL-330`, gebaut 2026-12-04, vierte
   Sitzung) — Schritt 3: alle `[pwsh]`-Fälle von
   `test_bl330_pruefen_ohne_start.py` grün. Besonders
   `test_bl330_pruefen_…::test_pruefen_laesst_den_stub_ungesichtet[pwsh]`
@@ -187,14 +228,19 @@ was dastehen muss.
   Red-Team-Fokus", „Ein Start hielte an" und `Exit 2`; mit Fokus „nichts zu
   melden", `weiter` und `Exit 0` (das `&&` von pwsh 7 an einer `.cmd`); die
   Zahl der Lauf-Logs darunter ist `0`.
-- [ ] `BL-344` und `BL-367` (Welle D und H3, gebaut 2026-12-04, vierte
+  **Belegt 2026-12-04:** die Datei 20/20 mit den drei genannten Fällen.
+  Schritt 4: ohne Fokus „Kein Red-Team-Fokus", „Ein Start hielte an" und
+  `Exit 2`; mit Fokus „nichts zu melden", `weiter` und `Exit 0`; Lauf-Logs
+  `0`.
+- [x] `BL-344` und `BL-367` (Welle D und H3, gebaut 2026-12-04, vierte
   Sitzung) — Schritt 3: `test_bl344_367_basis_nach_dem_update.py` ohne
   failed. Der eine pwsh-Fall ist das Update durch `install.ps1`,
   `test_bl344_367_…::test_das_update_eines_bestandsprojekts[pwsh]`: Danach
   steht `/backups/` in der `.gitignore`, `backups/` nicht mehr, und die
   Ausgabe nennt `Kit-BL-367`. Die übrigen Fälle sind Python und laufen dort
   mit `git merge-file` und `git check-ignore` von Git for Windows.
-- [ ] `BL-355` und `BL-357` (Welle F, gebaut 2026-12-04, vierte Sitzung) —
+  **Belegt 2026-12-04:** die Datei 15/15, der `[pwsh]`-Fall grün.
+- [x] `BL-355` und `BL-357` (Welle F, gebaut 2026-12-04, vierte Sitzung) —
   Schritt 3: `test_bl355_357_rueckkanal_fuer_fremde.py` ohne failed; der
   Eingang gegen den Server auf 127.0.0.1 läuft auch unter Windows (die
   Proxy-Variablen nimmt der Test weg), übersprungen ist nur
@@ -203,11 +249,19 @@ was dastehen muss.
   `python geteilt/kit-eingang.py; "Exit $LASTEXITCODE"` nennt den Eingang
   (Exit 0 oder 3) oder sagt „NICHT geprüft" (Exit 2) — nie „nichts offen"
   ohne Antwort.
-- [ ] `BL-329`, der Folgepunkt (gebaut 2026-12-04, vierte Sitzung) —
+  **Belegt 2026-12-04:** 15 grün, übersprungen nur der `gh`-Fall.
+  `kit-eingang.py`: „nichts offen — kein Pull Request, kein Issue" über die
+  öffentliche API, Exit 0.
+- [x] `BL-329`, der Folgepunkt (gebaut 2026-12-04, vierte Sitzung) —
   Schritt 3: `test_bl329_hilfe_aller_werkzeuge.py` ohne failed — jedes
   Werkzeug unter `team/tools/` mit `--hilfe`, `--help` und `-h` (Exit 0, der
   Kopf auf stdout, unter der Windows-Codepage ohne `UnicodeEncodeError`) und
   mit einem Bedienfehler (ein Satz, kein Traceback).
+  **Belegt 2026-12-04:** 92/92 grün.
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.
+  **Rot 2026-12-04, Befund:** Im Lauf des Owners war die Kit-Suite rot mit genau
+  zwei Fällen, beide aus `test_bl361` — der Befund dort, inzwischen gefixt.
+  `kit-test.ps1` endete nach Lage der Spuren grün. Steht aus: Schritt 5 neu,
+  nach dem Fix.

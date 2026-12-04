@@ -126,16 +126,29 @@ function Pruefe-Werkzeug {
     foreach ($k in $Kandidaten) {
         $cmd = Get-Command $k -ErrorAction SilentlyContinue
         if (-not $cmd) { continue }
-        $version = ""
-        try { $version = (& $k $Versionsschalter 2>&1 | Select-Object -First 1) } catch { }
+        # Erst vollstaendig einsammeln, DANN $LASTEXITCODE lesen — dieselbe
+        # Falle wie beim claude-Aufruf unter 3/5. Hier stand bis zum
+        # Windows-Nachweis von BL-361 (2026-12-04, pwsh 7.7.0) ein
+        # `Select-Object -First 1` hinter dem Aufruf: Die Pipeline endete
+        # vorzeitig, $LASTEXITCODE blieb leer, und git und Python galten als
+        # "nicht lauffaehig (Exit )", obwohl beide liefen. Die Probe meldete
+        # zwei Fehler, und die Messung des Python-Starts lief nie. Vorher
+        # zurueckgesetzt, damit ein Start, der schon vor dem Prozess
+        # scheitert, nicht den Code des vorigen Kandidaten erbt.
+        $global:LASTEXITCODE = $null
+        $ausgabe = @()
+        try { $ausgabe = @(& $k $Versionsschalter 2>&1) } catch { }
+        $rc = $LASTEXITCODE
+        $version = if ($ausgabe.Count) { "$($ausgabe[0])" } else { "" }
         # BL-122: Gefunden ist nicht lauffaehig. Unter Windows liegen in
         # %LOCALAPPDATA%\Microsoft\WindowsApps Platzhalter namens python.exe
         # und python3.exe, die Get-Command klaglos zurueckgibt, aber nur den
         # Microsoft Store oeffnen und mit 9009 enden. Diese Datei ist die
         # VORFLUG-PROBE der Zielmaschine — sie darf einen Platzhalter nicht als
         # gruen melden, sonst ist sie genau die Annahme, die sie ersetzen soll.
-        if ($LASTEXITCODE -ne 0 -or -not $version) {
-            Warnung "$Name — '$k' gefunden, aber nicht lauffaehig (Exit $LASTEXITCODE)" @(
+        if ($rc -ne 0 -or -not $version) {
+            $exit = if ($null -eq $rc) { 'ohne Exit-Code' } else { "Exit $rc" }
+            Warnung "$Name — '$k' gefunden, aber nicht lauffaehig ($exit)" @(
                 "Unter Windows ist das fast immer ein Store-Platzhalter aus",
                 "%LOCALAPPDATA%\Microsoft\WindowsApps. Naechster Kandidat."
             )

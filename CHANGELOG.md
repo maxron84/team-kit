@@ -689,6 +689,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Die Windows-Vorflugprobe hielt git und Python fuer nicht lauffaehig**
+  (Windows-Nachweis zu `BL-361`, 2026-12-04, pwsh). `pruefe-windows.ps1`
+  las die Version mit `… 2>&1 | Select-Object -First 1` und fragte danach
+  `$LASTEXITCODE` ab. Die Pipeline endete vorzeitig, und unter pwsh 7.7.0
+  blieb der Wert leer: Die Probe meldete „git fehlt" und „Python fehlt",
+  obwohl beide liefen, und die Messung des Python-Starts aus `BL-361` lief
+  nie — beide gefahrenen Faelle von `test_bl361` waren rot. Jetzt sammelt die
+  Kandidatenschleife die Ausgabe erst ganz ein und liest dann den Code, wie
+  es der claude-Aufruf derselben Datei schon tat; ein Start ohne Code heisst
+  „ohne Exit-Code" statt „Exit ". Tests in `test_bl122_native_exitcode.py`:
+  ein Waechter am Text aller pwsh-Dateien, der auch ohne pwsh laeuft, und die
+  Probe an einer Interpreter-Attrappe.
+
 - **Die uebrigen Werkzeuge unter `team/tools/` kannten keine Hilfe** (`BL-329`,
   der Folgepunkt aus dem Entscheid des Owners). `beutebuch.py`,
   `kit_basis.py`, `kit_stand.py`, `protokolle.py`, `prozesse.py` und

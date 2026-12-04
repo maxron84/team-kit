@@ -49,9 +49,29 @@ WAS DER TEST PRUEFT
     festnagelt. Nicht, dass sie irgendwo steht: dass sie in JEDER Datei steht,
     die einen nativen Befehl aufrufen kann. Eine neue Rolle, die den Pin
     vergisst, faellt hier auf — nicht erst auf einer Windows-Maschine.
+
+DIE ZWEITE HAELFTE DES VERTRAGS (Windows-Nachweis zu BL-361, 2026-12-04)
+    "Aufrufen, $LASTEXITCODE lesen" traegt nur, wenn der Aufruf zu Ende
+    laufen durfte. Die Kandidatenschleife von `pruefe-windows.ps1` las die
+    Version mit `& $k --version 2>&1 | Select-Object -First 1`: Das beendet
+    die Pipeline vorzeitig, und unter pwsh 7.7.0 blieb $LASTEXITCODE danach
+    leer. git und Python galten als "nicht lauffaehig (Exit )", obwohl beide
+    liefen — die Probe meldete zwei Fehler, und die Messung aus BL-361
+    dahinter lief nie. Dieselbe Datei kannte die Falle schon beim
+    claude-Aufruf und war dort umgangen; an der Schleife stand sie weiter.
+    Auf der Bau-Maschine liegt kein pwsh, gefunden hat es erst Windows.
+    Deshalb zwei Faelle: ein Waechter am Text, der ueberall laeuft, und die
+    Probe selbst an einer Interpreter-Attrappe, wo pwsh da ist.
 """
+import os
+import re
+import subprocess
 from pathlib import Path
-from conftest import ueberspringe_ohne_beide_bahnen
+
+import pytest
+
+from conftest import (IST_WINDOWS, pfad_voran, ueberspringe_ohne_beide_bahnen,
+                      verlange_pwsh)
 
 WURZEL = Path(__file__).resolve().parents[2]
 PIN = "$PSNativeCommandUseErrorActionPreference = $false"
@@ -110,3 +130,132 @@ def test_die_python_suche_fragt_plattformgerecht():
         "Feste Kandidatenreihenfolge ohne Plattformfall — unter Windows wird "
         "damit zuerst der Store-Platzhalter python3.exe befragt: "
         + ", ".join(fehlend))
+
+
+# --- Der Exit-Code eines Aufrufs, der zu Ende laufen durfte -------------------
+
+# Ein Aufruf mit dem Call-Operator, dessen Ausgabe in `Select-Object -First`
+# laeuft. `2>&1` und `&&` sind keine Aufrufe: Vor dem `&` steht dort `>` bzw.
+# ein zweites `&`.
+FRUEHES_ENDE = re.compile(
+    r"(?<![>&\w])&(?!&)\s*[$\w'\"(.].*?\|\s*Select-Object\s+-First\b")
+# So weit reicht der Blick nach unten. Am Fundort lagen sieben Zeilen
+# zwischen Aufruf und Abfrage, sechs davon Kommentar.
+FENSTER = 15
+
+# Der Fundort, wie er bis zum Windows-Nachweis stand, und die Form danach —
+# die Gegenprobe, dass der Waechter das eine meldet und das andere nicht.
+ALTE_FORM = (
+    "        try { $version = (& $k $Versionsschalter 2>&1 | "
+    "Select-Object -First 1) } catch { }\n"
+    "        # BL-122: Gefunden ist nicht lauffaehig.\n"
+    "        if ($LASTEXITCODE -ne 0 -or -not $version) {\n")
+NEUE_FORM = (
+    "        try { $ausgabe = @(& $k $Versionsschalter 2>&1) } catch { }\n"
+    "        $rc = $LASTEXITCODE\n")
+
+
+def _ohne_blockkommentare(text):
+    """`<# … #>` durch Leerzeilen ersetzen — die Zeilennummern bleiben."""
+    return re.sub(r"<#.*?#>", lambda m: "\n" * m.group(0).count("\n"), text,
+                  flags=re.S)
+
+
+def _frueh_beendet_und_gelesen(text):
+    """Zeilennummern der Aufrufe, deren Pipeline `Select-Object -First`
+    vorzeitig beendet und nach denen $LASTEXITCODE gelesen wird."""
+    zeilen = _ohne_blockkommentare(text).splitlines()
+    funde = []
+    for i, zeile in enumerate(zeilen):
+        if zeile.lstrip().startswith("#"):
+            continue
+        treffer = FRUEHES_ENDE.search(zeile)
+        if not treffer:
+            continue
+        danach = [zeile[treffer.end():]] + [
+            z for z in zeilen[i + 1:i + 1 + FENSTER]
+            if not z.lstrip().startswith("#")]
+        if any("$LASTEXITCODE" in z for z in danach):
+            funde.append(i + 1)
+    return funde
+
+
+def test_kein_exitcode_nach_einer_vorzeitig_beendeten_pipeline():
+    """Erst vollstaendig einsammeln, DANN $LASTEXITCODE lesen. Ein Aufruf,
+    dessen Ausgabe `Select-Object -First` vorzeitig beendet, hinterlaesst
+    keinen Exit-Code; wer ihn danach liest, entscheidet ueber $null. Vorher:
+    `pruefe-windows.ps1` hielt deshalb git und Python fuer nicht lauffaehig.
+    """
+    ueberspringe_ohne_beide_bahnen()
+    assert _frueh_beendet_und_gelesen(ALTE_FORM) == [1], (
+        "Der Waechter erkennt den Fundort aus dem Windows-Nachweis nicht mehr.")
+    assert not _frueh_beendet_und_gelesen(NEUE_FORM), (
+        "Der Waechter meldet die richtige Form.")
+    funde = [f"{p.relative_to(WURZEL).as_posix()}:{nr}"
+             for p in _dateien()
+             for nr in _frueh_beendet_und_gelesen(
+                 p.read_text(encoding="utf-8-sig"))]
+    assert not funde, (
+        "$LASTEXITCODE nach einem Aufruf, dessen Pipeline Select-Object "
+        "-First vorzeitig beendet — der Wert bleibt leer, und die "
+        "Entscheidung faellt ueber $null. Erst einsammeln: "
+        "$a = @(& cmd 2>&1); $rc = $LASTEXITCODE. Fundstellen: "
+        + ", ".join(funde))
+
+
+PROBE = WURZEL / "pwsh" / "pruefe-windows.ps1"
+
+
+def _interpreter_attrappe(ordner, exitcode, zeile):
+    """Ein Interpreter, der `--version` mit `zeile` und `exitcode`
+    beantwortet und `-c pass` sofort beendet. Er heisst wie der ERSTE
+    Kandidat der Probe: unter Windows `python`, sonst `python3`."""
+    ordner.mkdir()
+    if IST_WINDOWS:
+        (ordner / "python.cmd").write_text(
+            "@echo off\r\n"
+            f'if "%1"=="--version" (echo {zeile}& exit /b {exitcode})\r\n'
+            "exit /b 0\r\n", encoding="ascii")
+        return "python"
+    datei = ordner / "python3"
+    datei.write_text("#!/bin/sh\n"
+                     f'if [ "$1" = "--version" ]; then echo "{zeile}"; '
+                     f"exit {exitcode}; fi\n"
+                     "exit 0\n", encoding="ascii", newline="\n")
+    datei.chmod(0o755)
+    return "python3"
+
+
+@pytest.mark.parametrize("fall", ["lauffaehig", "platzhalter"])
+def test_die_probe_liest_den_exitcode_nach_der_ganzen_ausgabe(tmp_path, fall):
+    """Ein Interpreter, der laeuft, ist gruen — und git daneben auch. Einer,
+    der wie der Store-Platzhalter mit einem Code != 0 endet, wird mit genau
+    diesem Code gemeldet. Vorher stand bei beiden "(Exit )"."""
+    if not PROBE.is_file():
+        pytest.skip("pruefe-windows.ps1 liegt nur im Kit, nicht in einer "
+                    "Installation (Kit-BL-122)")
+    verlange_pwsh()
+    if fall == "lauffaehig":
+        code, zeile = 0, "Python 3.99.0"
+    else:
+        code, zeile = (9009 if IST_WINDOWS else 127), "Python was not found"
+    name = _interpreter_attrappe(tmp_path / "bin", code, zeile)
+    umgebung = dict(os.environ)
+    umgebung["PATH"] = pfad_voran(tmp_path / "bin", umgebung)
+    umgebung.pop("ANTHROPIC_API_KEY", None)
+    r = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File",
+                        str(PROBE)], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=umgebung,
+                       stdin=subprocess.DEVNULL, timeout=300)
+    ausgabe = r.stdout + r.stderr
+    if fall == "lauffaehig":
+        assert f"Python — {name} Python 3.99.0" in ausgabe, (
+            f"Ein Interpreter, der laeuft, gilt als nicht lauffaehig.\n"
+            f"{ausgabe}")
+        assert re.search(r"\[ok\]\s+git — git ", ausgabe), (
+            f"git laeuft und gilt als nicht lauffaehig.\n{ausgabe}")
+        assert "nicht lauffaehig" not in ausgabe, ausgabe
+    else:
+        assert (f"'{name}' gefunden, aber nicht lauffaehig (Exit {code})"
+                in ausgabe), (
+            f"Der Code des Platzhalters fehlt in der Warnung.\n{ausgabe}")
