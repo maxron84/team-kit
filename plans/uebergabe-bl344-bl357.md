@@ -56,6 +56,12 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   Welle H3 der Übergabe zu `BL-359` bis `BL-376` (`BL-367`). Beide im Archiv,
   die Abschnitte gestrichen. Die Logik ist Python; was Windows davon belegt,
   steht in [`windows-nachweis.md`](windows-nachweis.md).
+- **Gebaut am 2026-12-04, vierte Sitzung, Fortsetzung:** Welle F (`BL-355`,
+  `BL-357`, dazu die vierte Stelle aus dem Nachtrag der Übergabe zu `BL-359`
+  bis `BL-376`). Beide im Archiv, die Abschnitte gestrichen. Offen bleibt aus
+  `BL-355` der Handgriff des Owners auf GitHub (Watch für PRs und Issues).
+  Offen sind in dieser Übergabe jetzt nur Welle E (`BL-351`, `BL-353`) und
+  der Strang von Skizze H (`BL-352`, `BL-354`).
 
 ## Reihenfolge
 
@@ -66,7 +72,7 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | C | `BL-347`, `BL-348` | **gebaut 2026-12-04**. Seitdem ist `kit-test.ps1` auf Windows wieder ein Signal |
 | D | `BL-344` | **gebaut 2026-12-04**, mit Welle H3 (`BL-367`), dieselbe Basis nach dem Update |
 | E | `BL-351`, `BL-353` | Regeltexte. Franks Teil von `BL-351` zusammen mit `BL-335` (Welle 4 der anderen Übergabe): Beide fassen denselben Absatz an, und Frank steht auf der 45-Zeilen-Grenze |
-| F | `BL-355`, `BL-357` | unabhängig von allem anderen, beide `kit_meldung.py`. Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
+| F | `BL-355`, `BL-357` | **gebaut 2026-12-04**, samt dem Nachtrag zu `BL-357` (`TEAM.md`). Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
 | G | `BL-356` | **gebaut 2026-12-04**, mit Welle 3 der anderen Übergabe (`BL-330`, dieselbe Buchung) |
 | — | `BL-352`, `BL-354` | **nicht hier bauen:** Skizze H in `roadmap-skizzen.md`, am 2026-12-03 entschieden; gebaut wird sie als eigener Strang nach dieser und der anderen Übergabe (Frage 8 der Skizze) |
 
@@ -175,90 +181,6 @@ Marke kommt also mit Git Bash. Gelesen wurde rein lesend das Bit 0 von
   wenn Strg+C eingeschaltet ist. **Nur in einer eigenen, neuen Konsole** —
   nie in der Konsole der laufenden Sitzung: Das Ereignis erreicht jeden
   Prozess dieser Konsole, und die CLI selbst hat Strg+C eingeschaltet.
-
-## `BL-355` — der Rückkanal für fremde Nutzer
-
-**Wo:** `geteilt/tools/kit_meldung.py:587-654` (`verb_senden`),
-`:657-721` (`_pr_anlegen`), `:462-475` (`_issue_link`). Die Attrappe
-`stelle_gh` in `geteilt/tests/test_bl153_rueckkanal_meldung.py:225-243`;
-`test_bl168_ablegen_ins_lokale_kit.py:421-424` ersetzt `_pr_anlegen` durch
-eine Funktion, die nicht gerufen werden darf. Der Weg einer Meldung steht in
-`plans/meldungen/README.md:12-18`.
-
-**Bauen:**
-
-1. **Positivtest für den Sendeteil.** Die Attrappe erweitern, nicht neu bauen:
-   - `api user --jq .login` druckt ein fremdes Konto, etwa `fremd`;
-   - `repo fork <repo> --clone=false` endet mit 0;
-   - `repo clone <quelle> <ziel> -- --depth 1` klont ein lokales Bare-Repo,
-     das den Fork spielt, und reicht die Argumente hinter `--` an `git clone`
-     weiter;
-   - `pr create …` druckt eine Adresse und endet mit 0.
-
-   Git läuft echt, `push -u origin <zweig>` landet im Bare-Repo. Zugesichert
-   werden die Folge `auth status`, zweimal `api user` (Eigentümerprüfung in
-   `verb_senden`, Konto in `_pr_anlegen`), `repo fork`, `repo clone`,
-   `pr create`, dazu an `pr create` die Werte `--repo <kit-repo>`,
-   `--head fremd:meldung/<name>`, `--title "Meldung: <titel>"` und
-   `--body-file plans/meldungen/<datei>`. Im Bare-Repo liegt der Zweig
-   `meldung/<name>`, dessen einziger neuer Commit genau eine neue Datei
-   anlegt, Byte für Byte die Meldung. Der Arbeitsordner im Temp-Verzeichnis
-   ist danach weg.
-2. **Eingangswerkzeug.** Im Kit, nicht in der installierten Ablage — also
-   unter `geteilt/` neben `kit-readme-pruefen.py`. Es zählt offene PRs und
-   Issues des Kit-Repos und ordnet jeden PR ein: Meldung (genau eine neue
-   Datei unter `plans/meldungen/`, sonst nichts) oder anderes. Mit `gh`, wenn
-   es angemeldet ist, sonst über die öffentliche API ohne Anmeldung
-   (`/repos/<repo>/pulls?state=open`, `/repos/<repo>/issues?state=open`,
-   `/repos/<repo>/pulls/<n>/files`). Exit 0 heißt nichts offen, 3 heißt, es
-   liegt etwas an. Ohne Netz sagt es, dass nicht geprüft wurde — nie „nichts
-   offen".
-3. **Doku:** `plans/meldungen/README.md` bekommt vor „Sie kommt als PR an" den
-   Schritt „Eingang sichten" mit dem Werkzeug; der Stand-Absatz jeder Triage
-   nennt sein Ergebnis.
-
-**Fallen:**
-
-- Die Attrappe ist ein sh-Skript, die Fälle von `test_bl153` überspringen
-  unter Windows. Der neue Test darf das auch; er gehört auf die Bau-Maschine.
-- `git clone --depth 1` auf einen lokalen Pfad ignoriert `--depth` mit einer
-  Warnung. Das Bare-Repo als `file://`-Adresse klonen, sonst prüft der Test
-  einen anderen Klon als den echten.
-- Im frischen Klon gibt es keine lokale Git-Identität. Der Test setzt sie
-  über die Umgebung (`GIT_AUTHOR_NAME`, `GIT_COMMITTER_NAME` und die beiden
-  Adressen), sonst scheitert der Commit an der Maschine statt am Code.
-- Die öffentliche API erlaubt ohne Anmeldung 60 Abfragen je Stunde. Für einen
-  Eingangsschritt je Triage reicht das, für eine Schleife nicht.
-- Das Werkzeug liest nur. Kommentieren, Mergen und Schließen wirken nach
-  außen und bleiben beim Menschen.
-- Kein echter Probelauf gegen GitHub: Ein PR lässt sich schließen, nicht
-  löschen (`BL-187`, „Data Pollution").
-
-**Tests:** (1) wie oben; die Gegenprobe ist eine verdrehte Argumentfolge in
-einer Kopie von `_pr_anlegen`, an der der Test rot wird. (2) das Einordnen als
-reine Funktion über Dateilisten: eine neue Meldung ergibt „Meldung"; eine neue
-Meldung plus eine geänderte Datei, oder eine geänderte Meldung, ergibt
-„anderes". Dazu der Fall ohne Netz („nicht geprüft"). Kein Test im Kit greift
-ins Netz.
-
-**Ohne Bau, ein Handgriff des Owners:** Die öffentliche API nennt für das Repo
-null Beobachter. Auf GitHub nachsehen (Watch) und für PRs und Issues
-einschalten — sonst meldet GitHub einen fremden PR nicht einmal.
-
-## `BL-357` — die Feldspanne im Werkzeug
-
-**Wo:** `geteilt/tools/kit_meldung.py:39-40` (Modulkopf), `:121`
-(Kopfkommentar der Vorlage) und `:283-285` (Regel für den Projektnamen in
-`pruefen`). Offen geschrieben ist das Kürzel schon in `:326` und `:747`.
-
-**Bauen:** alle drei Stellen offen schreiben („`Feld A` …"), statt die
-Spanne nachzuziehen. Den veralteten Docstring in
-`test_bl153_rueckkanal_meldung.py:178` gleich mitnehmen; die Zusicherung dort
-(`"Feld A" in r.stderr`, `:188`) hält auch die offene Form.
-
-**Tests:** ein Fall, dass `kit_meldung.py` keine geschlossene Spanne ab
-`Feld A` trägt — dasselbe Muster wie `FELD_SPANNE` im README-Wächter; rot
-gegen `b0a3167`.
 
 ## `BL-352`, `BL-354` — nicht hier bauen, eigener Strang (Skizze H)
 

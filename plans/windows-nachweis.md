@@ -52,7 +52,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl330_333_336_startpruefung.py `
   geteilt/tests/test_bl330_pruefen_ohne_start.py `
-  geteilt/tests/test_bl344_367_basis_nach_dem_update.py
+  geteilt/tests/test_bl344_367_basis_nach_dem_update.py `
+  geteilt/tests/test_bl355_357_rueckkanal_fuer_fremde.py
 
 # 4. kit-melden und --pruefen ueber die pwsh-Bahn, an einer Wegwerf-Installation
 $probe = Join-Path ([IO.Path]::GetTempPath()) "kit-probe-$PID"
@@ -192,6 +193,15 @@ was dastehen muss.
   steht `/backups/` in der `.gitignore`, `backups/` nicht mehr, und die
   Ausgabe nennt `Kit-BL-367`. Die übrigen Fälle sind Python und laufen dort
   mit `git merge-file` und `git check-ignore` von Git for Windows.
+- [ ] `BL-355` und `BL-357` (Welle F, gebaut 2026-12-04, vierte Sitzung) —
+  Schritt 3: `test_bl355_357_rueckkanal_fuer_fremde.py` ohne failed; der
+  Eingang gegen den Server auf 127.0.0.1 läuft auch unter Windows (die
+  Proxy-Variablen nimmt der Test weg), übersprungen ist nur
+  `test_bl355_357_…::test_mit_angemeldetem_gh_fragt_es_ueber_gh` (die
+  `gh`-Attrappe ist ein sh-Skript). Von Hand, im Kit-Klon:
+  `python geteilt/kit-eingang.py; "Exit $LASTEXITCODE"` nennt den Eingang
+  (Exit 0 oder 3) oder sagt „NICHT geprüft" (Exit 2) — nie „nichts offen"
+  ohne Antwort.
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.

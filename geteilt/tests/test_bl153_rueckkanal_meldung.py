@@ -17,7 +17,7 @@ WAS DIESER TEST ABSICHERT UND WARUM
     2. DIE REDAKTIONSPRUEFUNG IST EIN GATE, KEIN HINWEIS. Was sie durchlaesst,
        ist gleich oeffentlich. Sie sucht deshalb auch den PROJEKTNAMEN: Das
        Kit fuehrt seine eigenen Feldbelege aus genau diesem Grund unter
-       `Feld A`…`Feld D` statt unter Namen (siehe README, Abschnitt Herkunft).
+       Kuerzeln (`Feld A` …) statt unter Namen (siehe README, Abschnitt Herkunft).
 
     3. SIE MELDET ALLE GRUENDE EINER ZEILE, NICHT DEN ERSTEN. Der erste
        Entwurf brach nach dem ersten Treffer je Zeile ab. In der Zeile
@@ -175,7 +175,7 @@ def test_redaktion_faengt_was_ins_projekt_zurueckzeigt(tmp_path, zeile, erwartet
 
 
 def test_redaktion_faengt_den_projektnamen(tmp_path):
-    """Das Kit fuehrt Feldbelege unter `Feld A`…`Feld D`, nicht unter Namen.
+    """Das Kit fuehrt Feldbelege unter Kuerzeln (`Feld A` …), nicht unter Namen.
 
     Dieselbe Disziplin gilt fuer fremde Meldungen — sonst steht der Name eines
     privaten Projekts in einem oeffentlichen Repo, weil eine Rolle ihn
@@ -222,22 +222,40 @@ def test_kurze_woerter_werden_nicht_zur_freikarte(tmp_path):
 # --- senden -------------------------------------------------------------------
 
 
-def stelle_gh(tmp_path):
+def stelle_gh(tmp_path, konto=None, fork=None):
     """Ein `gh`, das angemeldet meldet und JEDEN Aufruf mitschreibt.
 
     Ohne ihn faellt `senden` schon an der Vorbedingung auf den Issue-Link
     zurueck und erreicht die Bestaetigungsfrage nie — der Test waere gruen,
     ohne das Tor geprueft zu haben. Das Protokoll ist der eigentliche Beleg:
     Steht am Ende nur `auth status` darin, hat NICHTS nach aussen gewirkt.
+
+    BL-355: Fuer den Weg bis zum Pull Request nennt `api user` ein Konto,
+    `repo clone` klont das Bare-Repo `fork` (als `file://`-Adresse, sonst
+    ignorierte git das `--depth`) und reicht die Argumente hinter `--` an
+    `git clone` weiter, und `pr create` druckt eine Adresse. Ohne die beiden
+    Werte bleibt alles wie bisher.
     """
     bin_ordner = tmp_path / "bin"
     bin_ordner.mkdir(exist_ok=True)
     protokoll = tmp_path / "gh-aufrufe.txt"
     gh = bin_ordner / "gh"
+    weg = ""
+    if konto:
+        weg += f'case "$1 $2" in "api user") echo "{konto}"; exit 0 ;; esac\n'
+    if fork:
+        quelle = Path(fork).resolve().as_posix()
+        weg += ('if [ "$1 $2" = "repo clone" ]; then\n'
+                '    ziel="$4"; shift 4; [ "${1:-}" = "--" ] && shift\n'
+                f'    exec git clone -q "$@" "file://{quelle}" "$ziel"\n'
+                'fi\n'
+                'case "$1 $2" in "pr create") '
+                'echo "https://github.com/pr-attrappe/pull/1"; exit 0 ;; esac\n')
     gh.write_text(
         "#!/bin/sh\n"
         f'echo "$@" >> "{protokoll}"\n'
         'case "$1 $2" in "auth status") exit 0 ;; esac\n'
+        f"{weg}"
         "exit 0\n", encoding="utf-8")
     gh.chmod(0o755)
     return bin_ordner, protokoll
@@ -281,6 +299,72 @@ def test_ein_nein_an_der_rueckfrage_sendet_nichts(tmp_path):
     getan = protokoll.read_text(encoding="utf-8") if protokoll.exists() else ""
     assert "fork" not in getan and "pr create" not in getan, (
         f"Trotz Abbruch ist etwas nach aussen gegangen:\n{getan}")
+
+
+def _git_text(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True,
+                          capture_output=True, text=True,
+                          encoding="utf-8").stdout
+
+
+@pytest.mark.skipif(os.name == "nt",
+                    reason="der gh-Platzhalter ist ein sh-Skript")
+def test_senden_legt_den_pull_request_vom_fork_an(tmp_path):
+    """BL-355 (1): Den Weg bis zum Pull Request fuhr kein Test — ein fremder
+    Nutzer waere der erste gewesen. Git laeuft echt, der Push landet in einem
+    Bare-Repo, das den Fork spielt; nur `gh` ist die Attrappe. Gegenprobe:
+    An einer Kopie von `_pr_anlegen` mit vertauschter Argumentfolge wird
+    dieser Fall rot."""
+    fork = tmp_path / "fork.git"
+    saat = tmp_path / "saat"
+    (saat / "plans" / "meldungen").mkdir(parents=True)
+    (saat / "plans" / "meldungen" / "README.md").write_text("# Meldungen\n",
+                                                            encoding="utf-8")
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(fork)],
+                   check=True)
+    for args in (("init", "-q", "-b", "main"), ("add", "-A"),
+                 ("-c", "user.name=S", "-c", "user.email=s@l", "commit", "-qm", "saat"),
+                 ("push", "-q", str(fork), "main")):
+        subprocess.run(["git", "-C", str(saat), *args], check=True,
+                       capture_output=True)
+    p = schreib(tmp_path, SAUBER, name="2026-12-04-crlf-in-der-konfiguration.md")
+    bin_ordner, protokoll = stelle_gh(tmp_path, konto="fremd", fork=fork)
+    temp = tmp_path / "temp"
+    temp.mkdir()
+    umgebung = {"PATH": f"{bin_ordner}{os.pathsep}{os.environ['PATH']}",
+                "TMPDIR": str(temp), "TEMP": str(temp), "TMP": str(temp)}
+    # Im frischen Klon gibt es keine Git-Identitaet; ohne sie scheiterte der
+    # Commit an der Maschine statt am Code.
+    for rolle in ("AUTHOR", "COMMITTER"):
+        umgebung[f"GIT_{rolle}_NAME"] = "Fremd"
+        umgebung[f"GIT_{rolle}_EMAIL"] = "fremd@example.invalid"
+    r = lauf("--projektwurzel", str(tmp_path), "--repo", "kitowner/team-kit",
+             "senden", str(p), "--ja", umgebung=umgebung)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Pull Request angelegt" in r.stdout and "pr-attrappe" in r.stdout
+
+    aufrufe = protokoll.read_text(encoding="utf-8").splitlines()
+    assert [a.split()[:2] for a in aufrufe] == [
+        ["auth", "status"], ["api", "user"], ["api", "user"],
+        ["repo", "fork"], ["repo", "clone"], ["pr", "create"]], aufrufe
+    assert aufrufe[3] == "repo fork kitowner/team-kit --clone=false", aufrufe
+    assert aufrufe[4].startswith("repo clone fremd/team-kit ") and \
+        aufrufe[4].endswith(" -- --depth 1"), aufrufe[4]
+    for teil in ("--repo kitowner/team-kit",
+                 f"--head fremd:meldung/{p.stem}",
+                 "--title Meldung: Der Installer schreibt CRLF in die Konfiguration",
+                 f"--body-file plans/meldungen/{p.name}"):
+        assert teil in aufrufe[5], (teil, aufrufe[5])
+
+    zweig = f"meldung/{p.stem}"
+    assert len(_git_text(fork, "rev-list", f"main..{zweig}").split()) == 1
+    assert _git_text(fork, "diff", "--name-status", "main", zweig).strip() == \
+        f"A\tplans/meldungen/{p.name}"
+    inhalt = subprocess.run(["git", "-C", str(fork), "show",
+                             f"{zweig}:plans/meldungen/{p.name}"],
+                            check=True, capture_output=True).stdout
+    assert inhalt == p.read_bytes(), "Die Meldung kommt nicht Byte fuer Byte an"
+    assert list(temp.iterdir()) == [], "Der Arbeitsordner bleibt liegen"
 
 
 @pytest.mark.skipif(os.name == "nt",

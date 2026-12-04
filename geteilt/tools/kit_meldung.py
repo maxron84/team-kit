@@ -36,8 +36,8 @@ WARUM DER LOOP SCHREIBT, ABER DER MENSCH SENDET
     zurückholen lässt, und die Meldung schreibt eine Rolle, die gerade eine
     FREMDE, private Codebasis gelesen hat. Pfade, Hostnamen, Projektnamen und
     Schnipsel wandern sonst ungefiltert in ein öffentliches Repo. Das Kit
-    anonymisiert seine eigenen Feldprojekte nicht ohne Grund hinter `Feld A`…
-    `Feld D`; dieselbe Disziplin wird hier erzwungen statt empfohlen —
+    anonymisiert seine eigenen Feldprojekte nicht ohne Grund hinter Kürzeln
+    (`Feld A` …); dieselbe Disziplin wird hier erzwungen statt empfohlen —
     `senden` prüft vorher und verlangt eine Bestätigung.
 
 AUFRUFE
@@ -118,7 +118,7 @@ VORLAGE = """# {titel}
   keine Benutzer- oder Rechnernamen, kein Produktivcode. Wenn du dein Projekt
   erwähnen musst, beschreibe seine LAGE (Plattform, Bahn, Greenfield oder
   Bestand, ungefähre Größe) — das Kit führt seine Feldbelege aus genau diesem
-  Grund unter `Feld A`…`Feld D` statt unter Namen. `pruefen` sucht die
+  Grund unter Kürzeln (`Feld A` …) statt unter Namen. `pruefen` sucht die
   häufigsten Ausrutscher, aber es liest nicht mit.
 -->
 
@@ -282,7 +282,7 @@ def redaktion_pruefen(text, projekt=None, rechner=None, benutzer=None):
     if projekt and len(projekt) >= 3:
         regeln.append((re.compile(re.escape(projekt), re.I),
                        "Name deines Projekts — das Kit führt Feldbelege unter "
-                       "`Feld A`…`Feld D`, nicht unter Namen"))
+                       "Kürzeln (`Feld A` …), nicht unter Namen"))
     if rechner and len(rechner) >= 4:
         regeln.append((re.compile(re.escape(rechner), re.I),
                        "Name deines Rechners"))

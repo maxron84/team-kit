@@ -11,6 +11,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Eingang des Kits: `geteilt/kit-eingang.py`** (`BL-355`, Rueckfrage
+  des Owners). Ein fremder Nutzer meldet als Pull Request, und der lag nicht
+  in `plans/meldungen/`, solange ihn niemand merged — die Triage haette ihn
+  nicht gesehen. Das Werkzeug zaehlt die offenen PRs und Issues des
+  Kit-Repos und ordnet jeden PR ein: `Meldung` (genau eine neue Datei unter
+  `plans/meldungen/`, sonst nichts) oder `anderes`. Mit `gh`, wenn es
+  angemeldet ist, sonst ueber die oeffentliche API ohne Anmeldung (Entscheid
+  des Owners: gelesen wird nur). Exit 0 nichts offen, 3 es liegt etwas an,
+  2 nicht geprueft — ohne Netz nie „nichts offen". `plans/meldungen/README.md`
+  beginnt den Weg einer Meldung mit „Eingang sichten". Dazu der fehlende
+  Positivtest des Sendeteils: Die `gh`-Attrappe in `test_bl153` faehrt
+  `senden` bis zum Pull Request, mit echtem Git und einem Bare-Repo als
+  Fork. Tests: `test_bl355_357_rueckkanal_fuer_fremde.py`, kein Fall greift
+  ins Netz.
+
 - **`vollautomatik --pruefen`: die Startpruefung ohne Start** (Folgepunkt
   aus `BL-330`, Entscheid des Owners vom 2026-12-04, beide Bahnen).
   `./vollautomatik.sh --pruefen` und `.\vollautomatik.cmd --pruefen` fahren
@@ -673,6 +688,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **Die Meldungsvorlage nannte eine Feldspanne, die bei `Feld D` endete**
+  (`BL-357`, Beifang der Triage zu `BL-356`). Vergeben sind Kuerzel bis
+  `Feld I`; der Waechter aus `BL-224` liest das Werkzeug nicht. Modulkopf,
+  Vorlage und Namensregel von `kit_meldung.py` und der Rueckkanal-Abschnitt
+  in `TEAM.md` schreiben jetzt offen „unter Kuerzeln (`Feld A` …)" — dann
+  veraltet nichts mit dem naechsten Feld. Test:
+  `test_bl355_357_rueckkanal_fuer_fremde.py`.
 
 - **Nach einer Handaufloesung rueckte die Basis der CLAUDE.md nie vor**
   (`BL-344`, `Feld B`, beide Bahnen — die Logik ist Python). Jedes weitere

@@ -11,6 +11,14 @@ wissen. Die Nummer vergibt der Maintainer beim Triage.
 
 **Der Weg einer Meldung:**
 
+0. **Eingang sichten** (`BL-355`): Ein PR liegt nicht in diesem Ordner,
+   solange ihn niemand merged. Vor jeder Triage darum
+   `python3 geteilt/kit-eingang.py` — es zählt die offenen PRs und Issues des
+   Kit-Repos und ordnet jeden PR ein: `Meldung` (genau eine neue Datei hier,
+   sonst nichts) oder `anderes`. Exit `0` nichts offen, `3` es liegt etwas an,
+   `2` **nicht geprüft** (kein Netz) — das ist keine Entwarnung. Es liest nur;
+   kommentieren, mergen und schließen bleibt auf GitHub beim Menschen. Der
+   Stand-Absatz der Triage nennt das Ergebnis.
 1. Sie kommt als PR an und wird hier abgelegt — wörtlich, wie gemeldet.
 2. Beim Triage bekommt sie eine `BL-n` und eine Zeile in
    [`../backlog.md`](../backlog.md), die auf sie zeigt.

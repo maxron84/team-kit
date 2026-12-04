@@ -53,6 +53,10 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
 - **Gebaut am 2026-12-04, vierte Sitzung:** Welle H3 (`BL-367`) zusammen
   mit Welle D der Übergabe zu `BL-344` bis `BL-357` (`BL-344`). Im Archiv, der
   Abschnitt hier gestrichen.
+- **Gebaut am 2026-12-04, vierte Sitzung, Fortsetzung:** der Nachtrag zu
+  `BL-357` (die vierte Stelle in `TEAM.md`), mit Welle F der Übergabe zu
+  `BL-344` bis `BL-357`. Offen ist von den drei Nachträgen damit nur noch
+  der zu `BL-337` (Welle H6).
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 

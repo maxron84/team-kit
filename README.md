@@ -127,11 +127,9 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 24 Einträge.** Zehn kommen aus der Triage vom 2026-12-03
-(Meldungen aus `Feld H` und dem neuen `Feld I`), sechs aus der vom
-2026-10-28 und ihrem Nachzügler vom 2026-10-29 (Meldungen aus `Feld B` und
-`Feld H`, dazu eine Rückfrage des Owners zum Rückkanal für fremde Nutzer und
-ein Beifang), fünf aus der vom 2026-10-17
+**Offen sind 22 Einträge.** Zehn kommen aus der Triage vom 2026-12-03
+(Meldungen aus `Feld H` und dem neuen `Feld I`), vier aus der vom
+2026-10-28 (Meldungen aus `Feld B` und `Feld H`), fünf aus der vom 2026-10-17
 (`Feld G` und `Feld F`). Alle drei werden in Wellen gebaut; die Fragen dazu
 hat der Owner am 2026-12-04 entschieden. `BL-352` und `BL-354` kommen danach
 im Strang von Skizze H, die der Owner am 2026-12-03 entschieden hat. Vier
@@ -157,8 +155,9 @@ selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
 (`BL-326`, `BL-327`) und fünf aus der vom 2026-10-17 (`BL-328`, `BL-331`,
 `BL-338`, `BL-342`, `BL-343`) am 2026-10-18; am 2026-12-04 sechs aus der vom
 2026-10-17 (`BL-332`, `BL-334`, `BL-339` und die Startprüfung `BL-330`,
-`BL-333`, `BL-336`), acht aus der vom 2026-10-28 (`BL-344` bis `BL-350`
-und `BL-356`) und acht aus der vom 2026-12-03 (`BL-359`, `BL-363`,
+`BL-333`, `BL-336`), zehn aus der vom 2026-10-28 und ihrem Nachzügler
+(`BL-344` bis `BL-350`, `BL-355` bis `BL-357`) und acht aus der vom
+2026-12-03 (`BL-359`, `BL-363`,
 `BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`, `BL-367`). Die Begründung jeder
 Entscheidung steht im Archiv bei ihrem Eintrag. Dass
 Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
@@ -166,7 +165,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (289 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (291 Einträge).
 
 ---
 
@@ -469,7 +468,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (289 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (291 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -732,9 +731,12 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       der Installation Vorgeschichte — 30 Kaskaden, Ledger,
 │                       Logs, CLAUDE.md und Konfiguration in älterer Fassung —,
 │                       dann läuft das Update mit Selbsttest
-└── kit-basis-zurueckdrehen.py  Für die Update-Stufe (6): stellt ein Projekt
-                        nach, das mit einer älteren Kit-Fassung installiert
-                        wurde — samt Konflikt in der CLAUDE.md (`BL-311`)
+├── kit-basis-zurueckdrehen.py  Für die Update-Stufe (6): stellt ein Projekt
+│                       nach, das mit einer älteren Kit-Fassung installiert
+│                       wurde — samt Konflikt in der CLAUDE.md (`BL-311`)
+└── kit-eingang.py      Vor jeder Triage: offene Pull Requests und Issues des
+                        Kit-Repos, jeder PR als Meldung oder anderes —
+                        liest nur; ohne Netz „nicht geprüft" (`BL-355`)
 
 bootstrap/              CLAUDE.md- und TEAM.md-Vorlage, CHANGELOG, Beutebuch, Roadmap, …
 plans/                  Roadmap und Backlog DES KITS (nicht die Vorlagen —

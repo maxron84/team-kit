@@ -510,7 +510,7 @@ Triage.
 
 - **Deine Meldung wird öffentlich.** `pruefen` sucht deshalb absolute Pfade,
   Konto- und Rechnernamen, Schlüssel — und den **Namen dieses Projekts**. Das
-  Kit führt seine Feldbelege unter `Feld A`…`Feld D` statt unter Namen; für den
+  Kit führt seine Feldbelege unter Kürzeln (`Feld A` …) statt unter Namen; für den
   Beleg zählt die *Lage* eines Projekts (Plattform, Bahn, Greenfield oder
   Bestand), nicht sein Name. `senden` geht über Befunde nur hinweg, wenn du es
   ausdrücklich sagst.
