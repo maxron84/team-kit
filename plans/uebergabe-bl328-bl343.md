@@ -19,6 +19,11 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   dem Nachtrag ihrer Übergabe: Prüfung in Frank und Ralph, eigener Ausgang 45,
   CLI-Aufruf als eine Funktion mit benanntem Abschlussschritt, Nebendatei
   `.jsonl`) und Welle 1 (`BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343`).
+  Ihre Abschnitte sind seit 2026-12-04 hier gestrichen; die Begründung steht
+  im Archiv.
+- **Entschieden am 2026-12-04:** Der Owner hat jede Frage unten so
+  entschieden, wie die Triage es empfohlen hat. Offen bleibt nur der spätere
+  Befehl `--pruefen` (Startprüfung, „Später"); dazu gibt es keine Empfehlung.
 - **Auf der Linux-Maschine geprüft:** Kit-Suite 1708 passed, 1 failed
   (`test_bl173`, der bekannte Umgebungsfall), 324 skipped. Ein früherer Lauf
   flackerte an `test_bl220` — das ist `BL-343`. Frische
@@ -40,25 +45,26 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 
 | Welle | Einträge | Warum so |
 |---|---|---|
-| 0 | `BL-326`, `BL-327` | eigene Übergabe, mit Nachtrag. Startprüfung und `BL-337` setzen auf `BL-326` auf |
-| 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | klein, ohne Entscheidung des Owners (bis auf einen Wortlaut), keine Überschneidung |
+| 0 | `BL-326`, `BL-327` | **gebaut 2026-10-18**. Startprüfung und `BL-337` setzen auf `BL-326` auf |
+| 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | **gebaut 2026-10-18** |
 | 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | alle in `kosten.py`, derselben Datei wie `BL-326`; `BL-332` liefert `--kaskade` für Welle 3 |
 | 3 | `BL-330`, `BL-333`, `BL-336` | die gemeinsame Startprüfung, nach `BL-326` (Wiederanlauf) und `BL-332` |
 | 4 | `BL-341`, `BL-335`, `BL-340` Teil A | Ende der Fix-Phase, Franks Briefing, Gegenlesen-Block des Architekten |
 | 5 | `BL-337` | baut auf dem CLI-Aufruf aus `BL-326` auf; die Formatfrage vorher klären |
 | — | `BL-340` Teil B | **nicht hier bauen:** steht seit 2026-10-28 in Skizze H (`roadmap-skizzen.md`, Frage 5); am 2026-12-03 entschieden — als Phase, gebaut im Strang der Skizze nach beiden Übergaben |
 
-Größen: S sind `BL-328`, `BL-329`, `BL-330`, `BL-331`, `BL-332`, `BL-334`,
-`BL-335`, `BL-338`, `BL-342`, `BL-343` und `BL-340` Teil A. M sind `BL-333`, `BL-336`,
-`BL-337`, `BL-339` und `BL-341`. Die Startprüfung als Ganzes ist L.
+Größen: S sind `BL-329`, `BL-330`, `BL-332`, `BL-334`, `BL-335` und
+`BL-340` Teil A. M sind `BL-333`, `BL-336`, `BL-337`, `BL-339` und `BL-341`.
+Die Startprüfung als Ganzes ist L.
 
 ## Fragen an den Owner
 
-Der Bau fragt den Owner zu Beginn nach diesen Punkten. Daneben steht die
-Empfehlung der Triage. Alles, was hier nicht steht, ist ohne Entscheidung
-baubar.
+**Entschieden am 2026-12-04: alle wie empfohlen.** Der Owner hat die Liste
+mit „wie empfohlen" beantwortet; der Entscheid steht auch in der Statusspalte
+jedes Eintrags in `backlog.md`. Alles, was hier nicht steht, ist ohne
+Entscheidung baubar.
 
-| Eintrag | Frage | Empfehlung der Triage |
+| Eintrag | Frage | Empfehlung der Triage = Entscheid |
 |---|---|---|
 | `BL-329` | Woher nimmt `kit-melden` seine Hilfe, und wie weit reicht der Fix? | Dateikopf wie bei den Entrypoints (`BL-223`); zuerst `kosten.py` und `kit-melden`, die übrigen Werkzeuge als Folgepunkt |
 | `BL-330` | Ungebuchte Aushärtung beim Start: Warnung oder Abbruch? | Warnung, im Abschlussbericht wiederholt. Die Buchung lässt sich über den Transkriptpfad nachholen |
@@ -68,59 +74,11 @@ baubar.
 | `BL-335` | Was folgt bei „nicht mehr rot als `grep`"? Ralph mitziehen? | Frank schreibt den Test, der die Grenze festhält, sonst nennt er die Lücke im Fix-Bericht; Ralph zeilenneutral mit |
 | `BL-336` | Abbruch beim Start statt Warnung? Name des Schalters? Lauf-Fokus für die Wiederaufnahme? | Abbruch mit Exit 2; `TEAM_REDTEAM_OHNE_FOKUS=1`; ja |
 | `BL-337` | Format? Urteilsregel? Rohstrom? Prämisse aus `BL-41`? | `stream-json --verbose` mit Normalisierer; ein Promise in irgendeinem Ergebnis zählt, eine späte Fehlerantwort nach einem Ergebnis mit Promise löst keinen Fallback aus; Rohstrom als `.jsonl`, nie `*.json`; keine undokumentierten Umgebungsschalter der CLI; die Prämisse im selben Bau korrigieren, zeilenneutral in allen vier Briefings |
-| `BL-338` | Wortlaut | „🟢 dieser Lauf"; den Abschnitt der letzten Zeilen weglassen |
 | `BL-339` | Präfixregel? Tiefe der Eichhärtung? `TEAM_PREISE` auch für Faktoren? | Präfixregel ja; Eichung (a) bis (c) unten; `TEAM_PREISE` vorerst nicht |
 | `BL-340` B | Abnahme als Phase oder Rolle? | entschieden am 2026-12-03 (Skizze H, Frage 5): als Phase, ohne neue Rolle |
 | `BL-341` | Den Satz aus `BL-256` zum Teil kippen? Auch das Ende der Bauphase messen? | ja, eng geschnitten; die Bauphase nicht |
 
 ---
-
-## `BL-328` — Der Testharnisch neutralisiert die Projektumgebung
-
-**Wo:**
-
-- Exporte: `bash/entry/team.config.sh:66` (`TEAM_PLAN_ORDNER`), `:302`
-  (`TEAM_DOMAENEN`), `:332` (`TEAM_PREISE`); `pwsh/entry/team.config.ps1:271`,
-  `:274`, `:301`. Aus den Bibliotheken kommen `TEAM_LOCK_HELD`
-  (`bash/lib.sh:2201`, `pwsh/lib.psm1:1402`), `TEAM_ABO_KEY_WARNUNG_GEZEIGT`
-  und `TEAM_KEY_AUS_FALLBACK` dazu; `AUTH_MODE` (nur pwsh) wirkt nicht.
-- `team-test.sh:15-19` und `team-test.ps1:24-27` laden die Konfiguration
-  bewusst nicht. Der Aufruf von pytest steht in `team-test.sh:55`,
-  `team-test.ps1:65` und `team-test.cmd:27`.
-- `geteilt/tests/conftest.py:256-282`: `TEAM_PYTHON` per `setdefault`,
-  `TEAM_BENACHRICHTIGUNG=0`, `TEAM_PREISE=""`. Die Minimal-Umgebung
-  `basis_umgebung` (`:298`) gilt nur für `Schale.lauf` (`:933`).
-- Vorbild im Installer: `bash/install.sh:1573-1587` (`unset "${!TEAM_@}"`),
-  `pwsh/install.ps1:1806-1811`.
-
-**Bauen:** `conftest.py` entfernt beim Laden jedes `TEAM_*` außer
-`TEAM_PYTHON` aus `os.environ` und setzt danach wie bisher
-`TEAM_BENACHRICHTIGUNG=0` und `TEAM_PREISE=""`. Die Exporte der
-Konfigurationen bleiben (`BL-209`, `BL-238`).
-
-**Fallen:**
-
-- `TEAM_PLAN_ORDNER` löschen, nicht leeren. `kit_meldung.py:321` und
-  `schreibzone.py:101` nehmen `os.environ.get(…, "plans")`; ein leerer Wert
-  wäre die Projektwurzel.
-- `TEAM_PREISE` muss `""` bleiben, sonst greift wieder der Rückfall auf die
-  Projektdatei (`BL-323`). `TEAM_PYTHON` muss bleiben (`BL-133`).
-- `test_bl202…:124-134` hält die Exporte beider Konfigurationen fest.
-  `test_bl262:55` verlangt dieselben Verstellungen in `kit-test.sh` und
-  `kit-test.ps1`, falls Stufe 5 erweitert wird.
-- Die Kommentare `install.sh:1573-1577` und `install.ps1:1806-1807`
-  nachziehen; ihre Annahme „wie ./team-test.sh beim Anwender" gilt im
-  Rollenlauf nicht.
-
-**Tests** (neue Datei, z. B. `test_bl328_rollenumgebung_erreicht_die_suite_nicht.py`):
-
-- Ein verschachtelter pytest-Lauf über `test_stufe43_architekt_abschluss.py`,
-  `test_bl27_vergessener_abschluss.py` und unter POSIX den flock-Fall aus
-  `test_bl190`, mit `TEAM_DOMAENEN=produkt`, `TEAM_PLAN_ORDNER=docs/plans/`
-  und `TEAM_LOCK_HELD=1`, endet mit rc 0. Heute rot (gemessen 8 + 8 + 1).
-- Jeder Name, den `team.config.*` oder eine Bibliothek exportiert, steht in
-  der Neutral-Liste des Harnischs (Bauart wie `test_bl275`), je Bahn. Heute
-  rot an `TEAM_DOMAENEN`, `TEAM_PLAN_ORDNER` und `TEAM_LOCK_HELD`.
 
 ## `BL-329` — Hilfe je Verb, `kit-melden --hilfe`
 
@@ -233,7 +191,10 @@ nachziehen.
 **Später, Entscheidung des Owners:** Als `./vollautomatik.sh --pruefen`
 würde daraus der „Konsistenz-Check" der Scharfschalt-Sequenz
 (`rolle-architekt.md:98`, Regel 4), der heute nirgends ein Befehl ist. Er
-ersetzte die still anhaltende `&&`-Kette aus `BL-336`.
+ersetzte die still anhaltende `&&`-Kette aus `BL-336`. **Stand 2026-12-04:**
+weiter offen — die Triage hat dazu nichts empfohlen, und der Owner hat die
+Fragenliste mit „wie empfohlen" beantwortet. Zur Entscheidung vorlegen, wenn
+Welle 3 gebaut ist.
 
 ### `BL-330` — die ungebuchte Aushärtung
 
@@ -374,48 +335,6 @@ und `:106-108`.
   „=== PHASE 1". Heute erst im Sweep.
 - (e) Wiederaufnahme bei Phase 3 ohne Variable: Marv bekommt den Lauf-Fokus.
   Heute VERFALLEN.
-
-## `BL-331` — der Python-Name in der Prosa
-
-**Wo:**
-
-- `geteilt/prompts/rolle-architekt.md:104-105` (der Satz), `:194`
-  (`python3 team/tools/zitat_lint.py`), `:30` (`ralph.sh`).
-- `bootstrap/TEAM.md:364` und `:387` (direkt über `:388-389`, die den
-  Platzhalter tragen); `bootstrap/beutebuch.md:50`; schwach
-  `bootstrap/CLAUDE.md.vorlage:702` (Prosa).
-- Ersetzung ohne Bedingung: `bash/install.sh:1200` (Update, `:1310`) und
-  `:2067` (Erstinstallation, `:2185-2191`); `pwsh/install.ps1:396` über
-  `Fuelle-Datei` (`:327-340`), Aufrufe `:1541-1543` und `:2239-2246`.
-
-**Bauen:** „Python heißt hier `{{PYTHON}}`." — zeilenneutral und auf jeder
-Plattform wahr. Die vier Literale auf den Platzhalter, `:30` auf
-`ralph{{ENDUNG}}`. Keine bedingte Ersetzung im Installer; sie bräuchte drei
-Füllroutinen und den Gleichstand beider Bäume (`BL-163`).
-
-**Fallen:**
-
-- `doku/regel-inventar.md:104` zitiert „**Den Fokus setze ich bei jeder
-  Kaskade**" aus `:106`, direkt nach dem Satz. Die Zeile darf beim Umbruch
-  nicht verrutschen.
-- Ein Test darf die Marke nicht wörtlich enthalten (kit-test Schritt 3,
-  `test_bl163…:127`). Er setzt sie mit `"".join(...)` zusammen, wie
-  `test_bl131…:66`.
-- `beutebuch.md` und `CLAUDE.md` sind Projektdaten. Dort kommt der Fix nur
-  bei Neuinstallation an oder über den Abgleich aus `BL-311`. Ob
-  `CLAUDE.md.vorlage:702` angefasst wird, ist Abwägung: Es erzeugt in jedem
-  Feldprojekt einen Abgleich-Vorschlag.
-
-**Tests** (bahnneutral, neue Datei):
-
-- (a) Marke durch `python3` ersetzt, Leerraum normalisiert: Das Muster
-  „`X`, nicht `X`" trifft nirgends. Heute rot an `:105`. Läuft auch in einer
-  Installation.
-- (b) Kein wörtliches `python3` in Briefings, `TEAM.md` und `beutebuch.md`
-  (Muster aus `test_bl131…:126`). Heute rot an den vier Stellen. Nur in der
-  Kit-Ablage; in einer Installation ist der Text schon gerendert.
-- (c) Optional: kein `*.sh` in `rolle-architekt.md` außerhalb `:100-102`.
-  Rot an `:30`.
 
 ## `BL-332` — die 15-Minuten-Ausnahme und `--kaskade N`
 
@@ -653,58 +572,6 @@ nur Ergebnis 1 ohne Promise (`result_index` 1, `num_turns` 1,
 - (e) Nach Entscheid des Owners: Ergebnis 1 mit `is_error` → kein Fallback
   (Zähler der Attrappe 1). Heute 2.
 
-## `BL-338` — der Bericht zitiert sich selbst
-
-**Wo:**
-
-- bash: `vollautomatik.sh:97` (`LAUF_LOG`), `:103-104`
-  (`exec > >(tee -a "$LAUF_LOG") 2>&1`), `:570-571` (Bericht).
-  `team-status.sh:196-200` nimmt das jüngste Lauf-Log und zeigt
-  `tail -n 3`; die Pipeline-Zeile `:124-131` fragt `team_pipeline_laeuft`
-  (`bash/lib.sh:2232`).
-- pwsh: `Log` (`vollautomatik.ps1:108-116`), `team-status.ps1` über
-  `Rolle-Starten` (`:702-703`; jede Zeile sofort ins Lauf-Log `:212`, Takt
-  50 ms `:226`). `team-status.ps1:193-199` und `:114-122`
-  (`team_pipeline_laeuft` `pwsh/lib.psm1:1316`).
-- Fixphase: `fixphase.sh:29`, `fixphase.ps1` — fährt die Vollautomatik und
-  hat denselben Fehler.
-
-**Bauen:**
-
-- Pipeline-Zeile: Ist `TEAM_LOCK_HELD=1` gesetzt (exportiert vom
-  Sperrinhaber, `bash/lib.sh:2201`, `pwsh/lib.psm1:1402`), steht dort
-  „🟢 dieser Lauf (Sperre gehalten vom Aufrufer)". Der Aufruf von
-  `team_pipeline_laeuft` bleibt für den Fall ohne Variable.
-- Log-Zeilen: Die Vollautomatik exportiert ihren eigenen Logpfad, etwa
-  `TEAM_LAUF_LOG`, nach `vollautomatik.sh:97` bzw. `.ps1:103`. Ist das
-  jüngste Log das eigene, entfällt der Abschnitt. `TEAM_LOCK_HELD` allein
-  reicht dafür nicht, weil die Halbautomatik es auch setzt.
-
-**Fallen:**
-
-- `test_bl190:441-458` und `test_bl199:230-243` verlangen
-  `team_pipeline_laeuft` und „unbekannt" im Text beider
-  `team-status`-Skripte. Den neuen Zweig davor setzen.
-- Keine neue Flagge: Sie zöge Dispatcher (`team-status.sh:595-633`),
-  Hilfekopf und `test_bl222`/`test_bl223` mit (`BL-222`).
-- Die End-zu-End-Tests sehen den Fehler nicht: `test_bl256` `_projekt`
-  (`:158-189`) kopiert `team-status.sh` nicht mit, `test_bl241:33`,
-  `test_bl217:48` und `test_bl210:161` setzen Stubs dafür ein.
-- Im Status-Menü der Halbautomatik ist `TEAM_LOCK_HELD` ebenfalls gesetzt.
-  Der neue Wortlaut muss dort auch stimmen.
-
-**Tests** (neue Datei):
-
-- bash: Minimalprojekt wie `test_bl256`, aber mit der echten
-  `team-status.sh` (und `schreibzone.py`), Stub-Rollen, `./vollautomatik.sh`.
-  Unter „Vollautomatik (letzte 3 Zeilen" stehen keine Zeilen dieser
-  Statusausgabe, oder der Abschnitt fehlt; im Bericht steht kein „läuft
-  gerade". Heute rot (fünf von fünf Läufen).
-- pwsh: dasselbe mit `vollautomatik.ps1`. „läuft gerade" ist sicher nur unter
-  Windows rot, unter Linux-pwsh ungeprüft; notfalls `skipif`.
-- Gegenprobe: Aufruf außerhalb eines Laufs, während ein fremder Prozess die
-  Sperre hält → weiter „läuft gerade" und die drei Zeilen.
-
 ## `BL-339` — Cache-Read-Satz von Sonnet 5.5 und die blinde Eichung
 
 **Wo:** `CACHE_READ_FAKTOR_JE_MODELL` (`kosten.py:2394-2398`);
@@ -855,56 +722,6 @@ gebaut im Strang der Skizze.
 - Abgrenzung auf beiden Bahnen: Ohne Commit in der Fix-Phase läuft keine
   volle Suite. Den pwsh-Zwilling zu `test_bl232:185` gibt es heute nicht.
 
-## `BL-342` — `beutebuch.py` und der Planordner
-
-**Wo:** `geteilt/tools/beutebuch.py:89-90` (`BEUTEBUCH`, `ARCHIV`),
-`_lies_zeilen` (`:132-136`, eine fehlende Datei ergibt eine leere Liste),
-`--pfad` (`:559`). `TEAM_BEUTEBUCH_TOOL` in `team.config.sh:226` und
-`team.config.ps1:202` übergibt keinen Pfad. Vorbild: `plan_ordner()` in
-`kosten.py` (`BL-209`).
-
-**Bauen:** `BEUTEBUCH` und `ARCHIV` aus `TEAM_PLAN_ORDNER` bilden, mit
-Rückfall auf `plans`. Ein fehlendes Beutebuch laut melden statt leer zu
-antworten. Der Bau entscheidet, ob als Fehler oder als Warnung — die Rollen
-dürfen daran nicht brechen.
-
-**Fallen:** `test_bl1…:51-52` pinnt `plans/beutebuch.md`; `test_bl1…:76-79`
-überspringt sich in der Kit-Ablage. Nach `BL-328` sehen die Tests im
-Harnisch den Rückfall `plans`. Tests für einen anderen Planordner setzen ihn
-ausdrücklich.
-
-**Tests:** In einer Installation mit Planordner `docs/plans` findet
-`beutebuch.py list` einen dort eingetragenen Fund (heute leer), und
-`test_bl324` (drei Fälle), `test_bl47` (zwei) und `test_bl114` (einer) sind
-grün. Ein fehlendes Beutebuch wird gemeldet.
-
-## `BL-343` — ein flackernder Kit-Test
-
-**Wo:** `geteilt/tests/test_bl220_kaskadennummer_gegen_den_plan.py`,
-Fixture `_repo` (`:57-78`): Commit des Plans in `:69`, das Log
-`.team-logs/frank.json` danach in `:76`. Der Vergleich steht in
-`logs_vor_kaskadenbeginn` (`kosten.py:1688-1703`, `mtime < beginn`);
-`beginn` kommt aus `kaskade_beginn` (`:1643`, `git log --diff-filter=A
---format=%ct`, ganze Sekunden).
-
-**Bauen:** In der Fixture die mtime des Logs ausdrücklich hinter den Commit
-setzen (`os.utime`, Commit-Zeit plus eine Sekunde). Dann die Geschwister
-suchen: jeder Test, der einen Plan committet und danach Logs für
-`rollen-abschluss`, `kaskade_beginn` oder `logs_vor_kaskadenbeginn`
-schreibt, beide Bahnen. Die Produktivlogik bleibt; im Betrieb liegen Minuten
-zwischen Plan-Commit und Log.
-
-**Fallen:** Nicht die Toleranz im Produktivvergleich aufweichen — ein Log aus
-der Sekunde vor dem Plan-Commit gehört wirklich nicht zur Kaskade
-(`BL-45`).
-
-**Tests:** Die Fixture setzt die mtime des Logs ausdrücklich, und ein Fall
-sichert das zu: Eine mtime eine Millisekunde vor der Commit-Sekunde wäre
-ohne den Eingriff „älter". Gemessen auf der Linux-Maschine: Das Muster
-„Zeit nehmen, dann Datei schreiben" lag in 366724 Versuchen 973-mal vor der
-genommenen Sekunde. Der Rotfall selbst ist also selten; der Test macht die
-Lage deterministisch, statt auf das Flackern zu warten.
-
 ---
 
 ## Nachweis auf der Bau-Maschine
@@ -927,8 +744,9 @@ Lage deterministisch, statt auf das Flackern zu warten.
 
 - Jeden Eintrag mit Begründung ins [Archiv](backlog-archiv.md) verschieben,
   Einträge in `CHANGELOG.md` unter `[Unreleased]` ergänzen und im README
-  „Offen sind 20 Einträge" nachziehen. Der README-Wächter rechnet nach.
-- `BL-340` Teil B bleibt offen, bis der Owner entschieden hat.
+  die Zahl der offenen Einträge nachziehen. Der README-Wächter rechnet nach.
+- `BL-340` Teil B bleibt offen: entschieden am 2026-12-03 (als Phase), gebaut
+  im Strang von Skizze H.
 - Wird in Teilen gebaut, die erledigten Abschnitte hier streichen. Der
   letzte Bau-Commit löscht diese Datei und den Hinweis auf sie in
   `backlog.md`.

@@ -39,12 +39,17 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   Übergabe verschieben sie sich; die Funktionsnamen bleiben.
 - Die Probeskripte der Triage lagen im Sitzungsordner der Windows-Maschine und
   kommen nicht mit. Was sie zusichern, steht je Eintrag unter **Tests**.
+- **Entschieden am 2026-12-04:** jede Frage unten wie empfohlen.
+- **Gebaut am 2026-12-04** auf der Linux-Maschine: Welle A (`BL-346`,
+  `BL-345`), zusammen mit Welle H1 der Übergabe zu `BL-359` bis `BL-376`.
+  Beide Einträge sind im Archiv, ihre Abschnitte hier gestrichen; was Windows
+  davon noch nachweisen muss, steht unter **Nachweis**.
 
 ## Reihenfolge
 
 | Welle | Einträge | Warum so |
 |---|---|---|
-| A | `BL-346`, `BL-345` | beide `smoke_warten.py`, klein, ohne Entscheidung. `Feld B` hält den Umstieg auf den Zwei-Schritt-Weg zurück, bis beide gebaut sind |
+| A | `BL-346`, `BL-345` | **gebaut 2026-12-04**, mit Welle H1. `Feld B` hält den Umstieg auf den Zwei-Schritt-Weg zurück, bis Windows den Fall aus `BL-345` bestätigt hat |
 | B | `BL-349`, `BL-350` | beide `team-status.ps1`, nur pwsh — auf der Bau-Maschine blind geschrieben, Nachweis auf Windows |
 | C | `BL-347`, `BL-348` | Testharnisch und Selbsttests. Danach ist `kit-test.ps1` auf Windows wieder ein Signal |
 | D | `BL-344` | `kit_basis.py`, nach der Entscheidung über die Variante |
@@ -53,16 +58,17 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | G | `BL-356` | `kosten.py`, Briefing des Architekten und `TEAM.md`, nach der Entscheidung des Owners. Zusammen mit `BL-330` der anderen Übergabe ansehen: Beide betreffen dieselbe Buchung |
 | — | `BL-352`, `BL-354` | **nicht hier bauen:** Skizze H in `roadmap-skizzen.md`, am 2026-12-03 entschieden; gebaut wird sie als eigener Strang nach dieser und der anderen Übergabe (Frage 8 der Skizze) |
 
-Größen: S sind `BL-345`, `BL-346`, `BL-347`, `BL-348`, `BL-350` und
-`BL-357`. M sind `BL-344`, `BL-349`, `BL-355` und `BL-356`. `BL-351` ist als Regeltext S, mit
+Größen: S sind `BL-347`, `BL-348`, `BL-350` und `BL-357`. M sind `BL-344`, `BL-349`, `BL-355` und `BL-356`. `BL-351` ist als Regeltext S, mit
 mechanischer Gegenprobe L; `BL-353` als Satz S, mit Werkzeug M.
 
 ## Fragen an den Owner
 
-Der Bau fragt zu Beginn nach diesen Punkten. Daneben steht die Empfehlung der
-Triage. Alles, was hier nicht steht, ist ohne Entscheidung baubar.
+**Entschieden am 2026-12-04: alle wie empfohlen.** Der Owner hat die Liste
+mit „wie empfohlen" beantwortet; der Entscheid steht auch in der Statusspalte
+jedes Eintrags in `backlog.md`. Alles, was hier nicht steht, ist ohne
+Entscheidung baubar.
 
-| Eintrag | Frage | Empfehlung der Triage |
+| Eintrag | Frage | Empfehlung der Triage = Entscheid |
 |---|---|---|
 | `BL-344` | Ausstehende Basis mechanisch übernehmen, oder nur ein Hinweis auf `kit_basis.py schreiben --claude`? | mechanisch mit den drei Kriterien unten, der Hinweis zusätzlich |
 | `BL-348` | `kit-test.sh` nach einem roten Schritt 2 weiterfahren wie `kit-test.ps1`? | ja |
@@ -73,67 +79,6 @@ Triage. Alles, was hier nicht steht, ist ohne Entscheidung baubar.
 | `BL-356` | Bucht der Architekt seine Aushärtung selbst, bevor er die Sequenz ausgibt — oder bleibt die Buchung der erste Schritt der Sequenz, dann als eine Zeile ohne Platzhalter? | selbst buchen: Der Mensch kennt die Werte nicht, im Feld läuft es so schon von Hand, und „vor dem Start" (`BL-291`) gilt weiter |
 
 ---
-
-## `BL-346` — `warten` ohne Kennung
-
-**Wo:** `geteilt/tools/smoke_warten.py:114-116` (`_juengster`), `warten`
-`:119-144`. Der Nachsatz der Rollen in `bash/lib.sh:133` und
-`pwsh/lib.psm1:350`.
-
-**Bauen:**
-
-- `_juengster()` nimmt nur Namen im eigenen Format
-  `smoke-\d{8}-\d{6}-\d{6}\.log`. Im eigenen Format ist die Namensordnung die
-  Zeitordnung; die Änderungszeit taugt nicht, ein fremdes Log kann jünger sein.
-- Der Nachsatz beider Bahnen nennt `warten <kennung>` und sagt, woher die
-  Kennung kommt: `start` druckt sie als erste Zeile auf stdout.
-
-**Fallen:**
-
-- Die Briefings `rolle-{axel,harry,marv,ralph}.md` nennen „`… warten` im
-  VORDERGRUND bis nicht 75" und stehen auf der 45-Zeilen-Grenze. Dort nichts
-  ergänzen; der Nachsatz trägt die Kennung.
-- Beide Nachsätze gleich halten — `test_bl112` und `test_bl117` halten die
-  Prompts der Bahnen gegeneinander.
-
-**Tests:**
-
-- Ein leerer `smoke-stufe158-1790169213.log` ohne `.rc` neben einem frischen
-  `start`: `warten` ohne Kennung findet den eigenen Lauf und endet mit dessen
-  Exit-Code. Gegen den alten Stand: 75 mit der fremden Kennung (so
-  nachgestellt).
-- Nur fremde Logs: `warten` meldet „kein Smoke-Lauf gefunden" (Exit 2) statt 75.
-
-## `BL-345` — `cmd.exe` und der Schrägstrich
-
-**Wo:** `smoke_warten.py:62-75` (`_lauf`, `shell=True` in `:66`); `_teile`
-`:167-175` zerlegt Windows-gerecht, aber nur für `umgebung`.
-
-**Bauen:**
-
-- Eine reine Funktion, die unter Windows den ersten Token normalisiert: nur
-  wenn er ungequotet ist und einen Schrägstrich trägt, wird er mit
-  Rückstrichen geschrieben. Alles andere bleibt Zeichen für Zeichen, wie es
-  war. `_lauf` fährt das Ergebnis.
-- Die Funktion bekommt das Betriebssystem als Parameter, damit ihr Kern auf
-  der Bau-Maschine testbar ist.
-
-**Fallen:**
-
-- Am Rohtext des ersten Tokens arbeiten, nicht am Ergebnis von `_teile`: Das
-  entfernt Anführungszeichen, und ein gequoteter Pfad muss unberührt bleiben.
-- `python -m pytest …`, `uv run pytest`, `"C:/…/python.exe" …` und
-  `.venv\Scripts\python.exe` bleiben unverändert.
-- `shell=True` bleibt: `TEAM_SMOKE_TEST` darf Shell-Syntax tragen.
-
-**Tests:**
-
-- Reine Funktion, auf allen Plattformen: die drei Schreibweisen aus der
-  Meldung und die unveränderlichen Fälle oben.
-- Ein Windows-Fall (sonst `skip`) mit echtem `start` und `warten`: Ein `.cmd`
-  im Unterordner reicht, `sub/probe.cmd` mit `@exit /b 0`, aufgerufen als
-  `sub/probe.cmd` ohne Anführungszeichen. Gegen den alten Stand Exit 1 mit
-  „'sub' is not recognized …" (bei der Triage gemessen), nach dem Fix 0.
 
 ## `BL-349` — die stumme Buchung
 
@@ -545,6 +490,14 @@ Read-Only-Rollen als fremdes Eigentum und macht den Hinweis aus
   `PSExecutionPolicyPreference`). Erst dort sind `BL-345`, `BL-347`, `BL-349`,
   `BL-350`, `BL-353` und die pwsh-Hälfte von `BL-348` belegt. `BL-356` und
   `BL-357` sind schon auf der Bau-Maschine ganz nachweisbar.
+- **Von Welle A (gebaut 2026-12-04) steht auf Windows aus:**
+  `test_bl345_cmd_liest_den_schraegstrich_nicht_als_schalter.py::test_unter_windows_laeuft_ein_relativer_pfad_mit_schraegstrich`
+  (echtes `cmd.exe`, `sub/probe.cmd` ohne Anführungszeichen; vor dem Fix
+  Exit 1, nachher 0) und die pwsh-Fälle von
+  `test_bl346_warten_ohne_kennung_nimmt_nur_eigene_laeufe.py` (der Nachsatz
+  in `lib.psm1`) samt `test_bl112` und `test_bl117`, die beide Bahnen
+  gegeneinander halten. Erst danach steigt `Feld B` auf den
+  Zwei-Schritt-Weg um.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.
 - Die README-Zahlen nach allen Bauten an einer frischen Installation messen,
   dann `python3 geteilt/kit-readme-pruefen.py --faelle N --testdateien N

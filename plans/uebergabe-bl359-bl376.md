@@ -37,6 +37,12 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
 - Die Preise für `claude-haiku-5-5` (`BL-371`) stammen aus der Preisliste des
   Anbieters, Stand November 2026. Vor dem Eintrag an der Preisseite
   bestätigen.
+- **Entschieden am 2026-12-04:** jede Frage unten wie empfohlen.
+- **Gebaut am 2026-12-04** auf der Linux-Maschine: Welle H1 — `BL-359`,
+  `BL-363` und Teil (3) von `BL-360` —, zusammen mit Welle A der Übergabe zu
+  `BL-344` bis `BL-357`. `BL-359` und `BL-363` sind im Archiv, ihre
+  Abschnitte hier gestrichen; von `BL-360` bleibt Teil (4) für Welle H5. Was
+  Windows nachweisen muss, steht unter **Nachweis**.
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -61,9 +67,12 @@ was erst mit ihm fällig wird.
   Überlesen erzieht.
 - **In den Strang (1):** `BL-364`, beim Schritt „Prüfrollen lokal" (Frage 4).
 
+Gebaut sind davon seit 2026-12-04 `BL-359`, `BL-363` und `BL-360` (3) —
+Welle H1.
+
 | Welle | Einträge | Zusammen mit | Warum so |
 |---|---|---|---|
-| H1 | `BL-359`, `BL-363`, `BL-360` (3) | Welle A der Übergabe zu `BL-344` bis `BL-357` (`BL-346`, `BL-345`) | alles `smoke_warten.py` und der Nachsatz der Rollen; `BL-359` ist dieselbe Funktion wie `BL-346`. `BL-363` muss vor der Abnahmekaskade in `Feld H` im Kit stehen |
+| H1 | `BL-359`, `BL-363`, `BL-360` (3) | Welle A der Übergabe zu `BL-344` bis `BL-357` (`BL-346`, `BL-345`) | **gebaut 2026-12-04** |
 | H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | `kosten.py`; `BL-371` braucht die Faktoren je Modell aus `BL-339` und die Regel „keine Buchungszeile bei Exit 2" aus `BL-334` |
 | H3 | `BL-367` | Welle D (`BL-344`) | `kit_basis.py` und die Basis nach dem Update |
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | derselbe Beutezug-Dreisatz, dasselbe Ausschlusskriterium in `CLAUDE.md.vorlage`, dieselben Briefings an der 45-Zeilen-Grenze |
@@ -75,18 +84,19 @@ was erst mit ihm fällig wird.
 Jede Welle H*n* wird in derselben Sitzung gebaut wie die Welle, mit der sie
 geht — nicht danach als eigener Durchgang. Größen: S sind `BL-361` (Doku),
 `BL-366`, `BL-370`, `BL-371`, `BL-373`, `BL-376`, `BL-368` (a) und
-`BL-374` (1). M sind `BL-359`, `BL-360`, `BL-362`, `BL-363`, `BL-365`,
-`BL-367` und `BL-369`. `BL-372` ist mit (1) S, mit Franks zweiter
+`BL-374` (1). M sind `BL-360` (4), `BL-362`, `BL-365`, `BL-367` und
+`BL-369`. `BL-372` ist mit (1) S, mit Franks zweiter
 Quittungsform L; `BL-375` mit dem Satz S, mit der Prüfung M.
 
 ## Fragen an den Owner
 
-Der Bau fragt zu Beginn nach diesen Punkten. Daneben steht die Empfehlung der
-Triage. Alles, was hier nicht steht, ist ohne Entscheidung baubar.
+**Entschieden am 2026-12-04: alle wie empfohlen.** Der Owner hat die Liste
+mit „wie empfohlen" beantwortet; der Entscheid steht auch in der Statusspalte
+jedes Eintrags in `backlog.md`. `BL-359` ist danach so gebaut (Archiv).
+Alles, was hier nicht steht, ist ohne Entscheidung baubar.
 
-| Eintrag | Frage | Empfehlung der Triage |
+| Eintrag | Frage | Empfehlung der Triage = Entscheid |
 |---|---|---|
-| `BL-359` | Darf `warten` ohne Kennung die Sitzungskennung der CLI (`CLAUDE_CODE_SESSION_ID`) nutzen, um nur Läufe derselben Rolle zu nehmen? Was tut `start`, solange ein Lauf läuft? | ja, ohne Sitzung wie bisher der jüngste eigene Lauf; `start` lehnt ab (Exit 2, Kennung und Startzeit des laufenden) |
 | `BL-361` | Prozessname (`RadeonSoftware`) oder eine Messung der Python-Startzeit? | die Messung in `pruefe-windows.ps1`; AMD Software und der Virenscan als bekannte Ursachen im Text |
 | `BL-362` | Feste Liste der Sitzungsvariablen, oder alles mit `CLAUDE` außer einer Erlaubnisliste? | feste Liste — eine Erlaubnisliste müsste jede gewollte Einstellung kennen, auch die, die die CLI noch einführt |
 | `BL-364` | Eine Längengrenze für die Regeldateien, und für welches Fenster? | im Strang entscheiden, beim Schritt „Prüfrollen lokal"; vorher fehlt der Maßstab |
@@ -99,88 +109,34 @@ Triage. Alles, was hier nicht steht, ist ohne Entscheidung baubar.
 
 ---
 
-## `BL-359` — `warten` ohne Kennung, `start` neben einem laufenden Lauf
+## `BL-360` (4) — die Dauer der Suite im Bericht
 
-**Wo:** `geteilt/tools/smoke_warten.py:78-111` (`start`), `:114-116`
-(`_juengster`), `:119-144` (`warten`). Der Nachsatz der Rollen:
-`zwei_schritte` in `bash/lib.sh:133`, `$zweiSchritte` in `pwsh/lib.psm1:350`.
+**Stand 2026-12-04:** Teil (3) ist gebaut (Archiv folgt mit (4)):
+`smoke_warten.py dauer` druckt die Sekunden des jüngsten abgeschlossenen
+eigenen Laufs, ohne Lauf nichts; `SMOKE_ZEILE` und `SMOKE_SUFFIX` nennen sie,
+über der Frist steht der Zwei-Schritt-Weg vorn. Die Lesart der Zeiten (Start
+aus der Kennung, Ende aus der `.rc`) steht im Werkzeug und in
+`test_bl360_die_dauer_der_suite_steht_im_prompt.py`.
 
-**Bauen:**
+**Wo:** Die Warnung in `team_quittung_selbstpruefung` (`bash/lib.sh`,
+`pwsh/lib.psm1`, Suchwort „75 %"). Volle Suite am Phasenende:
+`voller_smoke_am_phasenende` in `vollautomatik.sh`, `Voller-Smoke-Am-Phasenende`
+in `vollautomatik.ps1`. Der Abschlussbericht beider Vollautomatiken.
 
-- `start` legt neben `smoke-<kennung>.log` eine Begleitdatei ab: die
-  Sitzungskennung aus `CLAUDE_CODE_SESSION_ID` (falls gesetzt) und die PID des
-  abgekoppelten Kindes.
-- `warten` ohne Kennung: Ist `CLAUDE_CODE_SESSION_ID` gesetzt, nur Läufe
-  derselben Sitzung, der jüngste davon; keiner da → Exit 2, „kein Lauf dieser
-  Sitzung — zuerst `start`". Ohne die Variable wie nach `BL-346` (jüngster
-  Lauf im eigenen Namensformat).
-- `start`, solange ein Lauf läuft (Log ohne `.rc`, Kind lebt): kein zweiter
-  Lauf, Exit 2 mit Kennung und Startzeit des laufenden.
-
-**Fallen:**
-
-- Erst `BL-346` (nur Namen im eigenen Format), dann die Sitzung — dieselbe
-  Funktion, dieselbe Zeile im Nachsatz.
-- Lebendprüfung nicht mit `os.kill(pid, 0)`: Unter Windows ist Signal 0
-  `CTRL_C_EVENT`, der Aufruf schickt ein Strg+C, statt zu prüfen. Dort über
-  die Prozesstabelle wie `team_smoke_parallel_lauf` (`BL-207`) oder
-  `OpenProcess`. Ein Lauf ohne `.rc`, dessen Kind tot ist, ist abgebrochen,
-  nicht laufend.
-- Die Kennung, die hier zählt, setzt die CLI der **Rolle** für ihr
-  Bash-Werkzeug. `BL-362` entfernt nur die geerbten Variablen der aufrufenden
-  Sitzung vor dem CLI-Aufruf — das widerspricht sich nicht, gehört aber in
-  einen Test. Die Tests setzen und entfernen die Variable selbst; die
-  Sitzung, in der die Suite läuft, trägt sie womöglich (die der Triage tat
-  es).
-- Die Briefings an der 45-Zeilen-Grenze nicht anfassen; der Nachsatz trägt
-  den Satz. Beide Bahnen gleich (`test_bl112`, `test_bl117`).
-
-**Tests:**
-
-- Ein fertiger Lauf im eigenen Format mit `.rc` 0 und der Sitzung `s2`, die
-  Variable auf `s1`: `warten` ohne Kennung endet mit 2. Gegen den alten
-  Stand: 0 und „Fertig: Exit 0 (gruen)" (so nachgestellt).
-- Derselbe Lauf mit der Sitzung `s1`: `warten` nimmt ihn.
-- Zwei `start` hintereinander mit einem schlafenden Befehl: Das zweite endet
-  mit 2 und nennt die Kennung des ersten, es entsteht ein Log. Gegen den
-  alten Stand: zwei Läufe (so nachgestellt).
-
-## `BL-360` — die Dauer der Suite in Prompt und Bericht
-
-**Wo:** `SMOKE_ZEILE` `bash/lib.sh:144`, `SMOKE_SUFFIX` `:168`; pwsh
-`$SMOKE_ZEILE` `pwsh/lib.psm1:360`, `$SMOKE_SUFFIX` `:386`. Die Warnung in
-`team_quittung_selbstpruefung` (`bash/lib.sh:1420`, Warnung `:1569-1574`;
-`pwsh/lib.psm1:2255`, Warnung `:2406-2410`). Volle Suite am Phasenende:
-`vollautomatik.sh:323-331`, `vollautomatik.ps1` bei `:434`.
-
-**Bauen:**
-
-- `smoke_warten.py` bekommt ein Verb, das die Dauer des jüngsten
-  abgeschlossenen eigenen Laufs ausgibt; kein Lauf → nichts. (3): Die
-  Bibliotheken setzen die Zahl in `SMOKE_ZEILE` und `SMOKE_SUFFIX` ein („die
-  Suite lief zuletzt N s"); liegt sie über der Frist, steht der
-  Zwei-Schritt-Weg vorn, nicht erst nach dem Vordergrund-Satz. In Welle H1,
-  zusammen mit dem Nachsatz aus `BL-346`.
-- (4): Der Abschlussbericht nennt die jüngste Dauer und warnt ab 75 % der
-  Frist, aus derselben Quelle und den eigenen Messungen der Vollautomatik —
-  in Welle H5, zusammen mit `BL-341`.
+**Bauen:** Der Abschlussbericht nennt die jüngste Dauer und warnt ab 75 % der
+Frist, aus derselben Quelle (`smoke_warten.py dauer`) und den eigenen
+Messungen der Vollautomatik — in Welle H5, zusammen mit `BL-341`, der am Ende
+der Fix-Phase ohnehin misst.
 
 **Fallen:**
 
-- Die Startzeit steckt in der Kennung (`%Y%m%d-%H%M%S-%f`), das Ende in der
-  Änderungszeit der `.rc`. Die Änderungszeit des Logs ist nicht der Start:
-  `_lauf` schreibt hinein, bis der Lauf endet.
-- Läufe im Vordergrund hinterlassen keine Dauer; dann steht „unbekannt" im
-  Prompt, kein Schätzwert.
+- Läufe im Vordergrund hinterlassen keine Dauer; dann nennt der Bericht
+  „unbekannt", keinen Schätzwert.
 - Die Warnung in der Selbstprüfung bleibt; sie ist dort richtig, nur nicht
   allein.
 
-**Tests:**
-
-- Ein abgeschlossener Lauf mit bekannter Dauer → der Prompt nennt sie; eine
-  Dauer über der Frist → der Zwei-Schritt-Weg steht vorn.
-- Eine Dauer über 75 % der Frist und jede Stufe mit Promise → die Warnung
-  steht im Bericht. Gegen den alten Stand: fehlt.
+**Tests:** Eine Dauer über 75 % der Frist und jede Stufe mit Promise → die
+Warnung steht im Bericht. Gegen den alten Stand: fehlt.
 
 ## `BL-361` — AMD Radeon Software und der Python-Start
 
@@ -245,43 +201,13 @@ Windows mit einer Interpreter-Attrappe, die schläft.
   Die ersten beiden fehlen im Kind, das dritte bleibt. Gegen den alten Stand:
   alle da.
 - pwsh: Nach dem Aufruf trägt der aufrufende Prozess wieder alle.
-
-## `BL-363` — xdist über die `addopts`
-
-**Wo:** `geteilt/tools/smoke_warten.py:223-247` (`umgebung`), `:160`
-(`XDIST_OPTION`), `:186` (`_interpreter`). Gerufen über
-`team_smoke_umgebung_befund` (`bash/lib.sh:1377`, `pwsh/lib.psm1:2231`),
-beide mit dem Befehl allein und der Projektwurzel als Arbeitsverzeichnis.
-
-**Bauen:**
-
-- Trägt der Befehl selbst kein `-n`/`--dist` und startet er pytest, gelten
-  die `addopts` der einen Konfigurationsdatei, die pytest nähme (die erste
-  passende in pytests Reihenfolge), dazu `PYTEST_ADDOPTS`. Ein
-  `-o addopts=` im Befehl hebt die Datei-`addopts` auf.
-- `pyproject.toml` über `tomllib`; ohne (Python vor 3.11) eine Meldung „nicht
-  lesbar", nicht still.
-- Der Feldfix (`HM-49` in `Feld H`) liegt in der Ablage des Felds; als
-  Vorlage lesen, nicht übernehmen.
-
-**Fallen:**
-
-- pytest liest genau eine Datei. Mehrere zu lesen meldet einen Befund, den
-  pytest nicht hätte — genau das tut der Feldfix.
-- Muss im Kit stehen, bevor die Abnahmekaskade in `Feld H` läuft: Das Update
-  dafür ersetzt die lokal geänderte Datei (`BL-270`).
-- `test_bl320` hält das heutige Verhalten am Befehl fest; seine Fälle
-  bleiben.
-
-**Tests:**
-
-- `addopts = "-n auto"` in `pyproject.toml`, eine Interpreter-Attrappe, die
-  die Probe mit 3 beantwortet (so hat es das Feld getestet): Befund, Exit 3.
-  Gegen den alten Stand: 0 (so nachgestellt).
-- Dasselbe in `pytest.ini`; `addopts` ohne `-n` → kein Befund; `-o addopts=`
-  im Befehl → kein Befund; `PYTEST_ADDOPTS="-n 2"` → Befund.
-- Zwei Dateien mit `addopts`, die von pytest gewählte ohne `-n` → kein
-  Befund.
+- **Aus `BL-359` (gebaut 2026-12-04):** `smoke_warten.py` wählt in einer
+  Rolle nach `CLAUDE_CODE_SESSION_ID` — der Kennung, die die CLI der Rolle
+  für ihr Bash-Werkzeug selbst setzt. Die Liste nimmt dem CLI-Aufruf nur die
+  geerbte des Aufrufers; das widerspricht sich nicht, gehört aber in einen
+  Fall: Die Attrappe sieht die geerbte Kennung nicht mehr. Dass die echte CLI
+  der Rolle eine eigene setzt, ist an der echten CLI zu belegen, zusammen mit
+  `BL-370`.
 
 ## `BL-364` — nicht hier bauen, Strang von Skizze H
 
@@ -579,6 +505,16 @@ Limit → Warnung wie heute.
   `PSExecutionPolicyPreference`). Erst dort belegt: die pwsh-Hälften von
   `BL-360`, `BL-362` (das Entfernen hält im Kind), `BL-369`, `BL-375` und
   `BL-376`, dazu die Messung aus `BL-361`.
+- **Von Welle H1 (gebaut 2026-12-04) steht auf Windows aus:** die pwsh-Fälle
+  von `test_bl360_die_dauer_der_suite_steht_im_prompt.py` (Dauer im Prompt,
+  `team_smoke_letzte_dauer`, `team_smoke_auffrischen` baut neu) und von
+  `test_bl363_xdist_ueber_die_addopts.py` (die Selbstprüfung sieht die
+  addopts; ein Hinweis des Werkzeugs bei Exit 0 kommt über `Team-Fehler`
+  auf stderr an), dazu der Nachsatz in `lib.psm1` (`test_bl112`,
+  `test_bl117`) und der `OpenProcess`-Zweig der Lebendprüfung aus `BL-359`
+  an einem echten Kind — etwa zwei `start` hintereinander mit einem
+  schlafenden Befehl: Das zweite muss mit 2 enden
+  (`test_bl359_…::test_ein_zweites_start_neben_einem_laufenden_lauf_lehnt_ab`).
 - `BL-370` einmal an der echten CLI: Transkript eines Rollenlaufs ohne den
   Index der Auto-Memory.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.

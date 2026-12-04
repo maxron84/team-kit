@@ -200,6 +200,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Der Prompt nennt, wie lange die Suite zuletzt lief** (`BL-360` Teil 3,
+  `Feld H`, beide Bahnen). Eine Rolle konnte bisher nicht vorher waehlen
+  zwischen Vordergrund und Zwei-Schritt-Weg: Der Prompt nannte die Frist,
+  nicht die Dauer — im Feld verlor Frank viermal zehn Minuten im Vordergrund.
+  Neu ist `team/tools/smoke_warten.py dauer` (die Sekunden des juengsten
+  abgeschlossenen Laufs, Start aus der Kennung, Ende aus der `.rc`).
+  `SMOKE_ZEILE` und `SMOKE_SUFFIX` nennen die Zahl, ohne Messung
+  "unbekannt"; lag sie ueber der Frist, steht der Zwei-Schritt-Weg vorn statt
+  nach dem Vordergrund-Satz. `team_smoke_auffrischen` baut die Zeilen je
+  Stufe neu. Die Warnung im Abschlussbericht (Teil 4) kommt mit `BL-341`.
+
 - **Der Abschlussbericht sagt, was im Lauf war** (`BL-250`, `BL-254`,
   `BL-259`, `BL-240`, `BL-299`, beide Bahnen). Je Angreifer die Fokus-Lage
   (ein verfallener Fokus war nur eine Logzeile mitten im Lauf), die
@@ -556,6 +567,32 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **`smoke_warten.py warten` meldete ein fremdes Gruen, und `start` stellte
+  eine zweite Suite neben eine laufende** (`BL-359`, `BL-346`, `Feld H` und
+  `Feld B`, beide Bahnen). Ohne Kennung nahm `warten` den Lauf mit dem
+  groessten Namen: Ein fremdes `smoke-*.log` hielt es fuer immer bei 75, und
+  im Feld committete Frank auf das Gruen aus Ralphs letzter Stufe, vor seiner
+  Aenderung. Jetzt zaehlt nur das eigene Namensformat, und in einer Sitzung
+  der Agenten-CLI nur deren Laeufe (`CLAUDE_CODE_SESSION_ID`, festgehalten in
+  `smoke-<id>.lauf` neben dem Log); keiner da: Exit 2, "zuerst start".
+  `start` lehnt ab, solange eine Suite des Projekts laeuft (Exit 2 mit
+  Kennung und Startzeit). Der Nachsatz der Rollen nennt `warten <kennung>`
+  und sagt, dass `start` die Kennung als erste Zeile druckt.
+
+- **`smoke_warten.py` meldete unter Windows ROT, ohne dass ein Test lief**
+  (`BL-345`, `Feld B`). `cmd.exe` las den Schraegstrich in
+  `.venv/Scripts/python.exe` als Schalter. Das erste Wort wird unter Windows
+  mit Rueckstrichen geschrieben, wenn es ungequotet ist und einen
+  Schraegstrich traegt; alles andere bleibt, wie es war.
+
+- **Die Umgebungsprobe sah `-n` in den addopts nicht** (`BL-363`, `Feld H`,
+  beide Bahnen). Steht pytest-xdist nur in der Projektkonfiguration oder in
+  `PYTEST_ADDOPTS` und fehlt im Interpreter, nennt `smoke_warten.py umgebung`
+  jetzt die Umgebung statt eines roten Baums (`BL-320`). Gelesen wird genau
+  die eine Datei, die pytest naehme, in pytests Reihenfolge; ein
+  `-o addopts=` im Befehl hebt sie auf. Eine Datei, die das Python nicht
+  lesen kann, wird als Hinweis gemeldet, nicht still uebergangen.
 
 - **Ein abgebrochener Rollenaufruf hinterliess kein Kostenlog, und der
   Wiederanlauf uebernahm seine halbe Arbeit ungeprueft** (`BL-326`, `Feld F`,
