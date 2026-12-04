@@ -44,9 +44,12 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
   Abschnitte hier gestrichen; von `BL-360` bleibt Teil (4) für Welle H5. Was
   Windows nachweisen muss, steht unter **Nachweis**.
 - **Gebaut am 2026-12-04, zweite Sitzung:** Welle H7 — `BL-361`, `BL-365`,
-  `BL-366` und `BL-373`, jetzt im Archiv, ihre Abschnitte hier gestrichen.
-  Die Preise für `claude-haiku-5-5` (`BL-371`) sind an der Preisseite
-  bestätigt (Stand 2026-12-04).
+  `BL-366` und `BL-373` — und Welle H2 — `BL-371` und der Nachtrag zu
+  `BL-329` — zusammen mit Welle 2 der Übergabe zu `BL-328` bis `BL-343`.
+  Alle im Archiv bis auf `BL-329` (`teilweise`), ihre Abschnitte hier
+  gestrichen. Die Preise für `claude-haiku-5-5` sind an der Preisseite
+  bestätigt (Stand 2026-12-04); dort steht auch, was als Promptlänge zählt:
+  alle Input-Token der Anfrage, Cache-Lesen und -Schreiben eingeschlossen.
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -72,12 +75,13 @@ was erst mit ihm fällig wird.
 - **In den Strang (1):** `BL-364`, beim Schritt „Prüfrollen lokal" (Frage 4).
 
 Gebaut sind davon seit 2026-12-04 `BL-359`, `BL-363` und `BL-360` (3) —
-Welle H1 — und `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7.
+Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 — und
+`BL-371` — Welle H2.
 
 | Welle | Einträge | Zusammen mit | Warum so |
 |---|---|---|---|
 | H1 | `BL-359`, `BL-363`, `BL-360` (3) | Welle A der Übergabe zu `BL-344` bis `BL-357` (`BL-346`, `BL-345`) | **gebaut 2026-12-04** |
-| H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | `kosten.py`; `BL-371` braucht die Faktoren je Modell aus `BL-339` und die Regel „keine Buchungszeile bei Exit 2" aus `BL-334` |
+| H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | **gebaut 2026-12-04** |
 | H3 | `BL-367` | Welle D (`BL-344`) | `kit_basis.py` und die Basis nach dem Update |
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | derselbe Beutezug-Dreisatz, dasselbe Ausschlusskriterium in `CLAUDE.md.vorlage`, dieselben Briefings an der 45-Zeilen-Grenze |
 | H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | Franks Quittung, Franks Briefing, das Ende der Fix-Phase und der Abschlussbericht |
@@ -86,8 +90,8 @@ Welle H1 — und `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7.
 | — | `BL-364` | Strang von Skizze H | **nicht hier bauen**, siehe unten |
 
 Jede Welle H*n* wird in derselben Sitzung gebaut wie die Welle, mit der sie
-geht — nicht danach als eigener Durchgang. Größen: S sind `BL-370`, `BL-371`,
-`BL-376`, `BL-368` (a) und `BL-374` (1). M sind `BL-360` (4), `BL-362`,
+geht — nicht danach als eigener Durchgang. Größen: S sind `BL-370`, `BL-376`,
+`BL-368` (a) und `BL-374` (1). M sind `BL-360` (4), `BL-362`,
 `BL-367` und `BL-369`. `BL-372` ist mit (1) S, mit Franks zweiter
 Quittungsform L; `BL-375` mit dem Satz S, mit der Prüfung M.
 
@@ -100,12 +104,10 @@ Alles, was hier nicht steht, ist ohne Entscheidung baubar.
 
 | Eintrag | Frage | Empfehlung der Triage = Entscheid |
 |---|---|---|
-| `BL-361` | Prozessname (`RadeonSoftware`) oder eine Messung der Python-Startzeit? | die Messung in `pruefe-windows.ps1`; AMD Software und der Virenscan als bekannte Ursachen im Text |
 | `BL-362` | Feste Liste der Sitzungsvariablen, oder alles mit `CLAUDE` außer einer Erlaubnisliste? | feste Liste — eine Erlaubnisliste müsste jede gewollte Einstellung kennen, auch die, die die CLI noch einführt |
 | `BL-364` | Eine Längengrenze für die Regeldateien, und für welches Fenster? | im Strang entscheiden, beim Schritt „Prüfrollen lokal"; vorher fehlt der Maßstab |
 | `BL-368` | Nur die Regel für Harry und Marv (der Reproducer einer Testlücke ist rot), oder auch eine Quittungsform „durch Reproducer erledigt"? | nur die Regel |
 | `BL-369` | Schreibt Ralph je Stufe einen Added-Eintrag? | ja — der `[Unreleased]`-Block ist der Übergabepunkt aller Rollen, und ohne Eintrag fehlt die Stufe in den nächsten Versionsnotizen; dann gelten Prompt und Prüfung für beide Rollen |
-| `BL-371` | Die Preisstufe über 100.000 Token je Antwort abbilden, oder Haiku 5.5 mit dem unteren Satz und einer Warnung? | abbilden — `kosten.py` liest die Token je Antwort ohnehin, und der untere Satz allein läge bei einem langen Hilfsleser still um das Fünffache zu tief |
 | `BL-372` | Nur der Hinweis im Lint und das erweiterte Ausschlusskriterium, oder dazu ein Ausgang für Frank, wenn er an den Menschen eskaliert? Ein Axel-Ausgang „wartet auf den Menschen"? | (1) sofort; dazu schlank: Setzt Frank `an Mensch eskaliert`, gilt das als Ausgang — die Fix-Phase nimmt den nächsten Fund statt Exit 43, der Bericht listet ihn; kein neues Promise, kein Axel-Ausgang |
 | `BL-374` | Ein eigener Status „erledigt bis auf einen benannten Rest"? | nein — der Rest wird ein neuer Fund `offen`, wie ein Beifang, und die Stand-Zeile nennt ihn; so hat es `Feld I` gelöst, und die Status-Kette lesen drei Werkzeuge |
 | `BL-375` | Zwei neue Konfigurationswerte (Pfad der Auswerteregel, Log-Präfix) für einen Hinweis in Franks Quittung? | ja, mit leerem Default — der Satz im Prompt stand schon da und wurde dreimal in einer Fix-Phase übergangen |
@@ -318,26 +320,6 @@ wenn sie im Prompt steht." Mit NORM-Zeile.
 **Tests:** die CLI-Attrappe aus `BL-362` sieht die Variable. Einmal von Hand
 an der echten CLI: ein Rollenlauf in einem Ordner mit Auto-Memory, das
 Transkript enthält den Index nicht mehr (vorher: enthält ihn).
-
-## `BL-371` — `claude-haiku-5-5` in der Preistabelle
-
-**Wo:** `geteilt/tools/kosten.py:1971-2000` (`PREIS_INPUT_USD_PRO_MTOK`), die Faktoren je
-Modell (`BL-339`, `BL-302`); die Ausgabe von `sitzung-messen`
-`:4310-4382` — `_buchungen_drucken` läuft auch bei unbekanntem Modell.
-
-**Bauen:** der Eintrag mit belegtem Preis und Faktoren; nach Entscheid die
-Stufe über 100.000 Token je Antwort (Input plus Cache der Antwort). Bei
-Exit 2 keine Buchungszeile — wie in Welle 2 für `BL-334` vorgesehen, hier
-auch für ein unbekanntes Modell mit Token.
-
-**Fallen:** Die Selbsteichung aus `BL-339` fängt einen falschen Satz nur,
-wenn ein Transkript mit diesem Modell vorliegt. Was genau als Promptlänge für
-die Stufe zählt, an der Preisseite belegen, nicht annehmen.
-
-**Tests:** ein Transkript mit Antworten von `claude-haiku-5-5` → Betrag mit
-Anteil. Gegen den alten Stand: „ohne Preis, nicht im Betrag", Exit 2 und
-trotzdem eine `Buchen:`-Zeile. Ein unbekanntes Modell mit Token → Exit 2,
-keine `Buchen:`-Zeile.
 
 ## `BL-372` — der Fund, der den Menschen braucht
 

@@ -16,6 +16,7 @@
     .\kit-melden.cmd senden <datei>      Pull Request — fragt vorher
     .\kit-melden.cmd issue-link <datei>  nur den vorbefuellten Link
     .\kit-melden.cmd kit-pfad            wo liegt das Kit? (Diagnose)
+    .\kit-melden.cmd --hilfe             dieser Dateikopf
 
   WARUM SENDEN EINE EIGENE HANDLUNG IST: Ein Pull Request wirkt nach aussen und
   laesst sich nicht zurueckholen, und die Meldung schreibt eine Rolle, die
@@ -53,6 +54,15 @@ Set-Location $PSScriptRoot
 # stdout aus; wer ihn wegliest, bekam die Warnzeile mit. Gesehen hat das nie
 # jemand, weil der Aufruf eine Zeile spaeter ohnehin abbrach.
 Import-Module (Join-Path $PSScriptRoot 'team/lib.psm1') -Force -DisableNameChecking
+
+# BL-329: `--hilfe` zeigt den Dateikopf, wie bei den Entrypoints (BL-223) —
+# vorher endete es mit "the following arguments are required: verb".
+# `--help` und `-h` gehen weiter an kit_meldung.py, dessen argparse dafuer
+# eine eigene Hilfe hat (dieselbe Aufteilung wie auf der bash-Bahn).
+if ($args.Count -gt 0 -and $args[0] -eq '--hilfe') {
+    Team-HilfeKopf $PSCommandPath
+    exit 0
+}
 
 # Die Werte werden AUSDRUECKLICH durchgereicht statt exportiert: Ein Werkzeug,
 # das seine Eingaben aus der Umgebung erraet, verhaelt sich je nach Aufrufer

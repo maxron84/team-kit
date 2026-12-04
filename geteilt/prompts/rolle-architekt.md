@@ -131,12 +131,17 @@ nichts, was ich nachlesen kann.
    Aushärtungssitzung **endet einfach**, und in diesem Moment liest niemand
    mehr eine Regel. Gemessen wurden 36,22 USD und 7,68 USD — **43,90 USD**
    Abo-Gegenwert, die nie im Ledger standen.
-   Zwei Befehle, weil der Betrag erst **gemessen** werden muss; die
+   Zwei Befehle buchen, weil der Betrag erst **gemessen** werden muss; die
    Kaskadennummer fülle ich aus dem Plankopf vor, `<USD>`, `<kennung>` und
-   `<zeit>` stehen in der Buchungszeile, die der erste Befehl druckt:
+   `<zeit>` stehen in der Buchungszeile, die der erste Befehl druckt. Der
+   dritte ist der **Riegel vor dem Commit** (`Kit-BL-332`): Er committet die
+   Buchung nur, wenn die jüngste Sitzung unter Kaskade N+1 im Ledger steht —
+   ohne Ausnahme für eine „laufende" Sitzung, denn die Sequenz läuft meist in
+   einem anderen Terminal, kurz nach meiner letzten Antwort:
    ```
    {{PYTHON}} team/tools/kosten.py sitzung-messen --projekt .
    {{RUF}}team-status{{ENDUNG}} --architekt-abschluss <USD> <domaene> "Kaskade N+1 geplant" --kaskade <N+1> --transkript <kennung> --bis <zeit>
+   {{PYTHON}} team/tools/kosten.py sitzungen-pruefen --kaskade <N+1> && git add .budget-ledger && git commit -m "chore: Planungssitzung Kaskade <N+1> gebucht"
    ```
    **Das ersetzt die Regel aus `Kit-BL-165` nicht.** Die Regel sagt das
    **Warum**, die Sequenz liefert das **Wann**; gelesen wird im entscheidenden
@@ -216,7 +221,9 @@ kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
    das Ledger halte — also hier, und dafür gibt es ein Werkzeug:
    `{{PYTHON}} team/tools/kosten.py sitzungen-pruefen` nennt jede Sitzung, die
    **nicht gebucht** ist oder nach ihrer Buchung **weiterlief** (Exit `3`,
-   `Kit-BL-279`). Ich lasse es vor jedem Kostenabschluss laufen.
+   `Kit-BL-279`). Ich lasse es vor jedem Kostenabschluss laufen. „Läuft noch"
+   gilt nur der Sitzung, aus der ich frage (`Kit-BL-332`) — aus einem anderen
+   Terminal ist auch eine eben geschriebene Sitzung eine Lücke.
    Der erste Befehl bucht **beide** Laufquellen als zwei Zeilen (`roles` für
    Harry/Marv/Frank/Axel, `ralph` für die Baukosten) und archiviert beide
    Log-Ordner. Lief nach dem Closeout noch eine Rolle, **bricht** ein zweiter
@@ -256,10 +263,9 @@ kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
    Es dedupliziert über die Nachrichten-ID (roh sind über die Hälfte der Sätze
    Duplikate — wer Zeilen zählt, bucht mehr als das Doppelte), trennt Cache-Write
    nach Laufzeit und **eicht sich selbst** an den abgerechneten headless-Läufen
-   des Projekts. Meldet es „Preistabelle stimmt nicht mehr", ist die Zahl
-   **ungeeicht** und ich buche sie nicht — dann gehört die Preistabelle
-   nachgezogen. Exit `2` heißt genau das. Nennt es ein Modell, das es nicht
-   kennt, fehlt dessen Anteil in der Summe, und es sagt das.
+   des Projekts. **Ob ich buche, sagt die Schlusszeile:** `Buchen: …` oder
+   „NICHT buchen" mit dem Grund — eine ungeeichte Preistabelle oder Token
+   eines Modells ohne Preis (Exit `2`, `Kit-BL-334`).
    **Die gedruckte Buchungszeile übernehme ich vollständig**, samt
    `--transkript` und `--bis`: Die Buchung misst damit dieselben Antworten nach
    und legt Token und Transkript-Kennung in die Ledger-Zeile (`Kit-BL-247`).

@@ -21,6 +21,13 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   `.jsonl`) und Welle 1 (`BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343`).
   Ihre Abschnitte sind seit 2026-12-04 hier gestrichen; die Begründung steht
   im Archiv.
+- **Gebaut am 2026-12-04, zweite Sitzung:** Welle 2 — `BL-339`, `BL-334`,
+  `BL-332` (jetzt im Archiv) und `BL-329` für `kosten.py` und `kit-melden`
+  (`teilweise`, die übrigen Werkzeuge sind der Folgepunkt) —, zusammen mit
+  Welle H2 der Übergabe zu `BL-359` bis `BL-376` (`BL-371`, der Nachtrag zu
+  `BL-329`). Ihre Abschnitte sind hier gestrichen; von `BL-329` steht der
+  Folgepunkt. Die Preise sind an der Preisseite des Anbieters bestätigt
+  (Stand 2026-12-04).
 - **Entschieden am 2026-12-04:** Der Owner hat jede Frage unten so
   entschieden, wie die Triage es empfohlen hat. Offen bleibt nur der spätere
   Befehl `--pruefen` (Startprüfung, „Später"); dazu gibt es keine Empfehlung.
@@ -47,14 +54,14 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 |---|---|---|
 | 0 | `BL-326`, `BL-327` | **gebaut 2026-10-18**. Startprüfung und `BL-337` setzen auf `BL-326` auf |
 | 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | **gebaut 2026-10-18** |
-| 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | alle in `kosten.py`, derselben Datei wie `BL-326`; `BL-332` liefert `--kaskade` für Welle 3 |
+| 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | **gebaut 2026-12-04**, mit Welle H2 (`BL-371`); von `BL-329` bleibt der Folgepunkt. `--kaskade N` steht für Welle 3 bereit |
 | 3 | `BL-330`, `BL-333`, `BL-336` | die gemeinsame Startprüfung, nach `BL-326` (Wiederanlauf) und `BL-332` |
 | 4 | `BL-341`, `BL-335`, `BL-340` Teil A | Ende der Fix-Phase, Franks Briefing, Gegenlesen-Block des Architekten |
 | 5 | `BL-337` | baut auf dem CLI-Aufruf aus `BL-326` auf; die Formatfrage vorher klären |
 | — | `BL-340` Teil B | **nicht hier bauen:** steht seit 2026-10-28 in Skizze H (`roadmap-skizzen.md`, Frage 5); am 2026-12-03 entschieden — als Phase, gebaut im Strang der Skizze nach beiden Übergaben |
 
-Größen: S sind `BL-329`, `BL-330`, `BL-332`, `BL-334`, `BL-335` und
-`BL-340` Teil A. M sind `BL-333`, `BL-336`, `BL-337`, `BL-339` und `BL-341`.
+Größen: S sind `BL-330`, `BL-335` und `BL-340` Teil A. M sind `BL-333`,
+`BL-336`, `BL-337` und `BL-341`.
 Die Startprüfung als Ganzes ist L.
 
 ## Fragen an den Owner
@@ -68,68 +75,23 @@ Entscheidung baubar.
 |---|---|---|
 | `BL-329` | Woher nimmt `kit-melden` seine Hilfe, und wie weit reicht der Fix? | Dateikopf wie bei den Entrypoints (`BL-223`); zuerst `kosten.py` und `kit-melden`, die übrigen Werkzeuge als Folgepunkt |
 | `BL-330` | Ungebuchte Aushärtung beim Start: Warnung oder Abbruch? | Warnung, im Abschlussbericht wiederholt. Die Buchung lässt sich über den Transkriptpfad nachholen |
-| `BL-332` | Rückfall ohne Sitzungskennung? `--kaskade N` in die Scharfschalt-Sequenz? | alte Heuristik nur bei `CLAUDECODE=1`, sonst keine Ausnahme; ja, als Commit-Riegel der Sequenz |
 | `BL-333` | Was bricht ab? Stash über Prompt oder Mechanik? | nur der Plan bricht ab, übrige schmutzige Pfade warnen einmal; Stash: Satz in Regel 4 des Prompts und Zählung |
-| `BL-334` | Unbekanntes Modell mit Token? Buchungszeile bei Exit 2? | Verbot wie heute; keine Buchungszeile bei Exit 2 |
 | `BL-335` | Was folgt bei „nicht mehr rot als `grep`"? Ralph mitziehen? | Frank schreibt den Test, der die Grenze festhält, sonst nennt er die Lücke im Fix-Bericht; Ralph zeilenneutral mit |
 | `BL-336` | Abbruch beim Start statt Warnung? Name des Schalters? Lauf-Fokus für die Wiederaufnahme? | Abbruch mit Exit 2; `TEAM_REDTEAM_OHNE_FOKUS=1`; ja |
 | `BL-337` | Format? Urteilsregel? Rohstrom? Prämisse aus `BL-41`? | `stream-json --verbose` mit Normalisierer; ein Promise in irgendeinem Ergebnis zählt, eine späte Fehlerantwort nach einem Ergebnis mit Promise löst keinen Fallback aus; Rohstrom als `.jsonl`, nie `*.json`; keine undokumentierten Umgebungsschalter der CLI; die Prämisse im selben Bau korrigieren, zeilenneutral in allen vier Briefings |
-| `BL-339` | Präfixregel? Tiefe der Eichhärtung? `TEAM_PREISE` auch für Faktoren? | Präfixregel ja; Eichung (a) bis (c) unten; `TEAM_PREISE` vorerst nicht |
 | `BL-340` B | Abnahme als Phase oder Rolle? | entschieden am 2026-12-03 (Skizze H, Frage 5): als Phase, ohne neue Rolle |
 | `BL-341` | Den Satz aus `BL-256` zum Teil kippen? Auch das Ende der Bauphase messen? | ja, eng geschnitten; die Bauphase nicht |
 
 ---
 
-## `BL-329` — Hilfe je Verb, `kit-melden --hilfe`
+## `BL-329` — der Folgepunkt: die übrigen Werkzeuge
 
-**Wo:**
-
-- `geteilt/tools/kosten.py`: `_main` (`:3628`), der Riegel `:3644`, die
-  Bedienfehler-Konvention `:3916`. Parser von `sitzung-messen` `:3992-4036`;
-  eine unbekannte Option gilt als Pfad (`:4034-4035`), `--projekt`
-  überschreibt `pfade` (`:4058`, `:4064`). `VERBEN` ist die Einzelquelle
-  (`BL-253`).
-- `kit-melden.sh:44-50`, `kit-melden.ps1:55` und `:74`, `kit-melden.cmd:26`.
-  `team_hilfe_wenn_gefragt` (`bash/lib.sh:266`) ist da und unbenutzt; in pwsh
-  gibt es `Team-HilfeKopf`, ein Gegenstück zu `team_hilfe_wenn_gefragt`
-  fehlt. argparse in `kit_meldung.py:739`.
-
-**Bauen:**
-
-1. Ist das erste Argument `--hilfe`, `--help` oder `-h`: `nutzung(sys.stdout)`
-   und Exit 0. Steht einer der drei hinter einem Verb:
-   `Nutzung: kosten.py {VERBEN[verb]}` und Exit 0.
-2. `sitzung-messen`: Ein Token mit `-`, das keine bekannte Option ist, ergibt
-   „unbekanntes Argument" und Exit 1. Pfade vor der Eichung auf Existenz
-   prüfen.
-3. `kit-melden.sh`: nach `source` `team_hilfe_wenn_gefragt "$@"`.
-   `kit-melden.ps1`: `--hilfe` → `Team-HilfeKopf $PSCommandPath`, Exit 0.
-
-**Fallen:**
-
-- In `kosten.py` heißt Exit 2 bei `sitzung-messen` „ungeeicht, nicht buchen"
-  (`:4305`). Die Hilfe endet mit 0, ein Bedienfehler mit 1 — nicht mit 2,
-  wie die Meldung vorschlägt.
-- `test_bl253`: Exit 1 ohne Argumente und „Unbekannter Befehl" plus
-  „Nutzung:" auf stderr bleiben. Die Dispatch-Regex (`:59-60`) liest
-  `if befehl == …`-Zweige; den Hilfezweig nicht so schreiben, sonst verlangt
-  der Test einen `VERBEN`-Eintrag.
-- `test_bl227:43-46`: Die Kopf-Regex `./kit-melden.sh <verb>` verträgt eine
-  Zeile mit `--hilfe`, aber kein Verb `hilfe` ohne Striche.
-- Die Bibliotheken rufen `kosten.py` maschinell auf: nur exakte Tokens
-  abfangen.
-
-**Tests:**
-
-- Parametrisiert über `kosten.VERBEN` × (`--hilfe`, `--help`, `-h`): Exit 0,
-  die Nutzungszeile des Verbs auf stdout, kein Traceback, nichts geschrieben.
-  Heute 51 von 51 rot.
-- `sitzung-messen --gibts-nicht` endet mit Exit 1 ohne Traceback;
-  `kosten.py --hilfe` mit Exit 0. Heute beide rot.
-- `test_bl223`: `kit-melden` aufnehmen, besser die feste Liste durch einen
-  Glob über die installierten Entrypoints ohne `team.config.*` ersetzen.
-  Heute rot (Exit 2).
-- pwsh statisch: `kit-melden.ps1` kennt `--hilfe` und `Team-HilfeKopf`.
+**Gebaut am 2026-12-04** für `kosten.py` und `kit-melden` (Eintrag
+`teilweise`, die Begründung steht in `backlog.md`). Offen ist der Folgepunkt
+aus dem Entscheid: die Hilfe der übrigen Werkzeuge unter `team/tools/`, in
+derselben Bauform — `--hilfe`, `--help` und `-h` mit Exit 0, ein
+Bedienfehler mit 1 und einem Satz, nie ein Traceback. Was jedes Werkzeug
+heute tut, ist nicht erhoben; `steuerzeichen.py` kann es schon (`BL-327`).
 
 ## Die gemeinsame Startprüfung — `BL-330`, `BL-333`, `BL-336`
 
@@ -336,85 +298,6 @@ und `:106-108`.
 - (e) Wiederaufnahme bei Phase 3 ohne Variable: Marv bekommt den Lauf-Fokus.
   Heute VERFALLEN.
 
-## `BL-332` — die 15-Minuten-Ausnahme und `--kaskade N`
-
-**Wo:** `kosten.py:2652-2656` und `:2743-2747` (die Ausnahme nach Alter),
-Ausgabe `:4354`, Exit `:4401`. `transkript_kennung` (`:2189-2192`),
-`sitzungs_dateien` (`:2195-2207`, zählt auch `<kennung>/subagents/`),
-`gebuchte_quellen` (`:803-811`). Nutzungszeile `:120ff`, `VERBEN` `:3592`.
-
-**Bauen:**
-
-- Die Ausnahme gilt nur, wenn `CLAUDE_CODE_SESSION_ID` die Sitzung trifft.
-  Ohne die Variable bleibt die alte Heuristik nur bei `CLAUDECODE=1`
-  (Empfehlung), sonst gibt es keine Ausnahme.
-- Neuer Modus `--kaskade N`: Die jüngste interaktive Sitzung braucht eine
-  Architekten-Zeile für Kaskade N mit ihrer Kennung in den Quellen. „nicht
-  gebucht" ist dort immer eine Lücke, „zuwachs" nicht. „unter K N-1 gebucht"
-  wird ausdrücklich benannt.
-- Doku: `rolle-architekt.md:217-220`, `bootstrap/TEAM.md:247`,
-  `doku/faq.md:491`, `doku/anhang-a.md:612`.
-
-**Fallen:**
-
-- `test_bl247…:391-397` schreibt das heutige Verhalten fest; der Fall
-  braucht künftig `CLAUDE_CODE_SESSION_ID`.
-- `_cli` (`:107-114`) reicht `os.environ` durch. Läuft die Suite in einer
-  Agentensitzung, kommen echte `CLAUDE*`-Werte mit. Jeder Fall setzt oder
-  entfernt sie ausdrücklich.
-- `test_bl253` prüft Verben und Nutzungszeile. Exit 0 bei „ohne Zuordnung"
-  und „erwaehnt" bleibt (`:4401`).
-- Nicht geprüft: CLI-Einstieg ohne IDE, Windows, `--resume`. Auf der
-  Bau-Maschine nachsehen, ob `CLAUDE_CODE_SESSION_ID` dort gesetzt ist.
-
-**Tests:**
-
-- (a) Sitzung eben geschrieben, Umgebung ohne `CLAUDE*`: rc 3 und „NICHT
-  gebucht". Heute rc 0.
-- (b) `CLAUDE_CODE_SESSION_ID=andere`: rc 3. Heute 0.
-- (c) `--kaskade 2`, nur die Skizze für K2 gebucht: rc 3. Heute rc 1
-  („unbekanntes Argument").
-- Gegenrichtung: Die Kennung trifft → rc 0 und „laeuft noch".
-
-## `BL-334` — `<synthetic>` mit null Token
-
-**Wo:** `kosten.py:2244` (`if not usage: continue`), `:2252`
-(`gesehen.add`), `:2265-2268`. `sitzung_kosten` `:2425-2443` (`:2438`).
-Warnung `:4251-4254`, Exit `:4305`, `_buchungen_drucken` `:4290`.
-`sitzungen-pruefen` gibt nur einen Hinweis (`:4367`). Ledger-Meta `:4610`,
-Anzeige `protokolle.py:165`. Briefing `rolle-architekt.md:259-262`,
-`doku/faq.md:482-483`.
-
-**Bauen:**
-
-- Sätze überspringen, deren fünf Token-Zähler alle 0 sind — **vor**
-  `gesehen.add(kennung)`, damit ein Null-Satz keine echte Nachrichten-ID
-  verbraucht. Das deckt auch den Phantom-Zuwachs.
-- Ein Modell nur dann `unbekannt` führen, wenn es Token hat.
-- Exit 2 nur bei „ungeeicht" oder bei Token ohne Preis, dann mit deren Zahl.
-  Bei Exit 2 keine `Buchen:`-Zeile (Empfehlung).
-- Briefingsatz und FAQ auf „folge der Schlusszeile" kürzen.
-- `<synthetic>` **nicht** mit Preis 0 in die Tabelle: Sie dient auch
-  `modelle` als Versionsquelle (`:1379`), und die Antwortzahl bliebe falsch.
-
-**Fallen:**
-
-- `test_bl141::test_unbekanntes_modell_wird_genannt_statt_geraten` (9 Mio
-  Token) bleibt grün — deshalb eine Token-Regel, keine Namensliste.
-- `test_bl141::test_cli_bricht_bei_veralteter_preistabelle_nicht_still_ab`
-  und `test_bl218:184` pinnen Exit 2 für „ungeeicht" und `GESAMT:` auf
-  stdout.
-- Die Antwortzahl sinkt: `Antworten:`, `LANGE_SITZUNG_ANTWORTEN`, die
-  Ledger-Meta `antworten` (wird nirgends gegengeprüft).
-- `rolle-architekt.md` hat kein Zeilenlimit; der Satz steht nicht im
-  Regel-Inventar. Gleiche Datei wie `BL-326`.
-
-**Tests:** Ein Transkript mit einer echten Antwort und zwei
-`<synthetic>`-Null-Sätzen: Exit 0, keine Warnung, „Antworten: 1".
-`sitzung_messen(von=<nach der echten Antwort>)` liefert 0 Antworten, und
-`sitzungen_pruefen` sagt „gebucht" statt „zuwachs". Gegenprobe: Ein
-unbekanntes Modell mit Token wird weiter genannt.
-
 ## `BL-335` — Franks Gegenprobe
 
 **Wo:** `geteilt/prompts/rolle-frank.md:35-41`; `rolle-ralph.md:25` und
@@ -572,67 +455,6 @@ nur Ergebnis 1 ohne Promise (`result_index` 1, `num_turns` 1,
 - (e) Nach Entscheid des Owners: Ergebnis 1 mit `is_error` → kein Fallback
   (Zähler der Attrappe 1). Heute 2.
 
-## `BL-339` — Cache-Read-Satz von Sonnet 5.5 und die blinde Eichung
-
-**Wo:** `CACHE_READ_FAKTOR_JE_MODELL` (`kosten.py:2394-2398`);
-`PREIS_VIELFACHE` (`:1887`), `preis_vielfache` (`:2401`);
-`PREIS_INPUT_USD_PRO_MTOK` (`:1894-1922`); `modell_basispreis` (`:2026`).
-Eichung: `preise_nachrechnen` (`:2752`, übersprungene Logs `:2802-2810`,
-Intervall `:2864-2869`), `preis_versatz` (`:2874`, `:2907-2913`),
-`preis_diagnose` (`:2916-2969`), Ausgabe `:4127-4211`. `TEAM_PREISE` kennt
-nur Basispreise (`:1974`).
-
-**Bauen:**
-
-1. `"claude-sonnet-5-5": 0.05` in `CACHE_READ_FAKTOR_JE_MODELL`.
-2. `claude-haiku-5-5` in `PREIS_INPUT_USD_PRO_MTOK`. Ein Feldlog impliziert
-   0,10 USD je Mio Input; Satz und die Regel für lange Prompts vor dem
-   Eintrag an der Preisliste prüfen.
-3. Eichung härten:
-   - (a) die Cache-Write-Laufzeit aus `usage.cache_creation` übernehmen,
-     wenn die Summen mit `modelUsage` gleich sind; das Intervall bleibt nur
-     Rückfall;
-   - (b) je Modell urteilen;
-   - (c) übersprungene Logs nennen, etwa „38 von 86 nicht nachgerechnet:
-     claude-haiku-5-5 ohne Preis".
-   - Optional (d): Basispreis und Cache-Read-Satz zusammen fitten (ein
-     2×2-System) und den falschen Satz benennen. Ohne (d) schreibt die
-     Diagnose den Fehler nach (a) dem Basispreis zu und schlägt nach
-     `BL-211` eine falsche `TEAM_PREISE`-Zeile vor.
-4. Präfixregel (Owner): Nur exakte IDs oder IDs mit Datums- oder
-   Plattformsuffix treffen. Eine neue Unterversion ist dann laut unbekannt
-   statt still falsch; nach `BL-334` schadet ein unbekanntes Modell ohne
-   Token nichts mehr.
-5. Alte Buchungen werden wie bei `BL-302` nicht nachgerechnet.
-
-**Fallen:**
-
-- `test_bl302_cache_read_satz_je_modell.py:66` pinnt
-  `("claude-sonnet-5-5", 0.20)`. Der Docstring `:17-19` und der Archivtext
-  von `BL-302` („zufällig stimmen") müssen mit.
-- `test_bl141::test_unbekanntes_modell_im_log_ist_kein_befund` pinnt
-  `preise_nachrechnen(...) == []`. Die Rückgabeform halten, den Zähler für
-  übersprungene Logs getrennt führen.
-- Die Fixtures von `test_bl218` und `test_bl152` haben kein `usage`; der
-  Intervall-Rückfall muss bleiben.
-- `test_bl166` `SAETZE` um Sonnet 5.5 und Haiku 5.5 ergänzen.
-- Nach dem Haiku-Eintrag warnt `modelle` bei Rollen auf `haiku-4-5`
-  (Exit 3). Gewollt; `test_bl264` pinnt es nicht.
-- Die Stubs aus `BL-326` haben kein `modelUsage` und dürfen im neuen Zähler
-  nicht als „unbekanntes Modell" erscheinen.
-
-**Tests:**
-
-- (i) 1 Mio Cache-Read auf `claude-sonnet-5-5` kostet 0,10 USD.
-- (ii) `modell_basispreis("claude-haiku-5-5")` liefert den Satz der
-  Preisliste.
-- (iii) Der Feldlauf als Zahlen — input 40, output 25374, cache_read
-  2219224, 1h-Write 129479, `total_cost_usd` 0.9936584 — reproduziert sich.
-  Heute nicht.
-- (iv) Gattungstest: zehn Logs eines Modells, abgerechnet mit halbem
-  Cache-Read-Satz, Cache-Read zehnmal Cache-Write → „Preistabelle stimmt
-  nicht mehr" und Exit 2. Heute „✓ Preistabelle geeicht" und Exit 0.
-
 ## `BL-340` Teil A — zwei Sätze im Gegenlesen-Block
 
 **Wo:** Gegenlesen-Block `rolle-architekt.md:344-357` (`BL-288`),
@@ -731,6 +553,11 @@ gebaut im Strang der Skizze.
   gefahren.
 - Dazu `python3 -m pytest geteilt/tests -q` im Kit selbst. Die Tests der
   Kit-Werkzeuge laufen nur dort (`BL-307`).
+- **Von Welle 2 (gebaut 2026-12-04) steht auf Windows aus:** `kit-melden`
+  über die pwsh-Bahn — `.\kit-melden.cmd --hilfe` zeigt den Dateikopf
+  (`Team-HilfeKopf`), `.\kit-melden.cmd --help` weiter die Hilfe von
+  argparse. `kosten.py` ist ein geteiltes Werkzeug; seine Fälle laufen dort
+  wie hier.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.
 - `CLAUDE*`-Variablen: Läuft die Suite aus einer Agentensitzung, erben die
   Tests `CLAUDECODE` und `CLAUDE_CODE_SESSION_ID`. Tests, die davon abhängen

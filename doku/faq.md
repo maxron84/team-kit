@@ -503,8 +503,9 @@ zu niedrig** (`Kit-BL-141`).
 
 Das Werkzeug liest das Sitzungstranskript, dedupliziert über die
 Nachrichten-ID und **eicht sich an den abgerechneten Läufen deines Projekts**.
-Sagt es „Preistabelle stimmt nicht mehr", ist die Zahl **ungeeicht** — dann
-nicht buchen, sondern die Tabelle nachziehen (Exit `2`).
+Ob gebucht wird, sagt die Schlusszeile: `Buchen: …` oder „NICHT buchen" mit
+dem Grund — eine ungeeichte Preistabelle oder Token eines Modells ohne Preis
+(Exit `2`, `BL-334`).
 
 Gemessen wird die **letzte** Sitzung des Projekts. Liegen mehrere Transkripte
 vor, sagt das Werkzeug es und nennt `--alle` — erstreckt sich eine Kaskade über
@@ -514,7 +515,9 @@ mehrere Sitzungen (Planung und Closeout getrennt), buchst du sonst zu wenig
 **Ob etwas fehlt, prüft ein eigenes Verb:**
 `<dein Python> team/tools/kosten.py sitzungen-pruefen` hält jede Sitzung der
 Ablage gegen das Ledger und nennt, was nicht gebucht ist oder nach seiner
-Buchung weiterlief (`BL-279`). Dafür die Buchungszeile, die `sitzung-messen`
+Buchung weiterlief (`BL-279`). „Läuft noch" gilt nur der Sitzung, aus der
+gefragt wird; `--kaskade N` fragt, ob die jüngste Sitzung unter Kaskade N
+gebucht ist (`BL-332`). Dafür die Buchungszeile, die `sitzung-messen`
 druckt, **vollständig** übernehmen — mit `--transkript` und `--bis`: Erst
 damit steht im Ledger, welche Sitzung eine Zeile trägt (`BL-247`).
 

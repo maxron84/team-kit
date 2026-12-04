@@ -231,9 +231,10 @@ dem Sitzungstranskript, nicht geschätzt:
 {{PYTHON}} team/tools/kosten.py sitzung-messen --projekt .
 ```
 
-Das Werkzeug eicht sich an den abgerechneten Läufen deines Projekts. Sagt es
-„Preistabelle stimmt nicht mehr", ist die Zahl **ungeeicht** — nicht buchen,
-sondern die Tabelle nachziehen (Exit `2`). Gemessen wird die **letzte**
+Das Werkzeug eicht sich an den abgerechneten Läufen deines Projekts. **Ob
+gebucht wird, sagt die Schlusszeile:** `Buchen: …` oder „NICHT buchen" mit dem
+Grund — eine ungeeichte Preistabelle oder Token eines Modells ohne Preis (Exit
+`2`, `Kit-BL-334`). Gemessen wird die **letzte**
 Sitzung; liegen mehrere vor, sagt es das und nennt `--alle` (`Kit-BL-186`).
 Am Ende druckt es eine fertige Zeile `Buchen: …` — übernimm sie **vollständig**,
 samt `--transkript` und `--bis`: Die Buchung misst damit dieselben Antworten
@@ -248,7 +249,10 @@ mit (`Kit-BL-305`).
 Transkript-Ablage gegen das Ledger — Rollen-Läufe ausgenommen — und nennt,
 was **nicht gebucht** ist oder nach seiner Buchung **weiterlief** (Exit `3`).
 Bis hierher ging das nur von Hand, und im Feld fehlten so 273,83 USD in einem
-einzigen Closeout (`Kit-BL-279`).
+einzigen Closeout (`Kit-BL-279`). „Läuft noch" gilt nur der Sitzung, aus der
+gefragt wird; mit `--kaskade N` fragt es, ob die jüngste Sitzung unter Kaskade
+N gebucht ist — der Riegel vor dem Commit der Scharfschalt-Sequenz
+(`Kit-BL-332`).
 
 Die Zeile `Architekt (Churn-Proxy)`
 im Kontostand ist **keine** Messung: Sie rechnet Zeilen-Churn mal Eichfaktor und

@@ -54,7 +54,10 @@ MIO = 1_000_000      # Input-Token; bei claude-opus-5 genau 5 USD
 
 @pytest.fixture(autouse=True)
 def _saubere_umgebung(monkeypatch, tmp_path):
-    for name in ("TEAM_PREISE", "TEAM_DOMAENEN"):
+    # BL-332: Laeuft die Suite aus einer Agentensitzung, kaemen deren Kennung
+    # und `CLAUDECODE` mit — und entschieden, welche Sitzung "laeuft".
+    for name in ("TEAM_PREISE", "TEAM_DOMAENEN", "CLAUDECODE",
+                 "CLAUDE_CODE_SESSION_ID"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -388,10 +391,13 @@ def test_ein_altes_ledger_ohne_kennung_ist_kein_dauerfehlalarm(tmp_path):
     assert "ohne Zuordnung" in out and "NICHT gebucht" not in out
 
 
-def test_die_laufende_sitzung_ist_keine_luecke(tmp_path):
+def test_die_laufende_sitzung_ist_keine_luecke(tmp_path, monkeypatch):
+    """BL-332: "Laufend" ist die Sitzung, aus der geprueft wird — die CLI
+    nennt sie in `CLAUDE_CODE_SESSION_ID`."""
     projekt, heim, ordner = _ablage(tmp_path)
     t = _sitzung(ordner / "hhhh9999.jsonl", antworten=1)
     os.utime(t, None)                  # eben noch geschrieben
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "hhhh9999")
     rc, out, err = _pruefen(projekt, heim)
     assert rc == 0, out + err
     assert "laeuft noch" in out

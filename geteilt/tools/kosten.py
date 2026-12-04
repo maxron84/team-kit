@@ -117,7 +117,14 @@ Nutzung:
                                         schon etwas im Ledger, nennt es das
                                         und druckt nur den ZUWACHS seither
                                         als Buchungszeile (BL-252, BL-298).
+                                        Exit 2 = nicht buchen (ungeeicht,
+                                        oder Token eines Modells ohne
+                                        Preis); dann steht keine
+                                        Buchungszeile da (BL-334, BL-371).
+                                        Hilfe je Verb: kosten.py <verb>
+                                        --hilfe (BL-329).
     kosten.py sitzungen-pruefen [--projekt PFAD] [--ledger P] [--seit ZEIT]
+              [--kaskade N]
                                         BL-279/BL-193: haelt jede Sitzung der
                                         Transkript-Ablage (Rollen-Laeufe
                                         ausgenommen) gegen das Ledger —
@@ -125,6 +132,17 @@ Nutzung:
                                         weitergelaufen (Zuwachs), gebucht.
                                         Fenster: ab dem Tag der aeltesten
                                         Ledger-Zeile. Exit 3 = Luecke.
+                                        "Laeuft noch" ist nur die Sitzung,
+                                        deren Kennung in
+                                        CLAUDE_CODE_SESSION_ID steht (ohne
+                                        sie: die juengste, 15 Minuten, nur
+                                        bei CLAUDECODE=1; BL-332). Mit
+                                        --kaskade N: Steht die JUENGSTE
+                                        Sitzung in einer Architekten-Zeile
+                                        fuer Kaskade N? Ohne Ausnahme, ein
+                                        Zuwachs zaehlt nicht — der Riegel
+                                        vor dem Commit der
+                                        Scharfschalt-Sequenz.
     kosten.py architekt-schaetzung --since REF [--repo DIR] [PFAD...]
                                         A2-Live-Schaetzung (BL-28, Kaskade 13/
                                         Stufe 42) fuer die Architekt-Rolle, die
@@ -1964,10 +1982,11 @@ PREIS_VIELFACHE = {
     "cache_read":     0.10,
 }
 
-# USD je 1 Mio INPUT-Token, nach Modell-ID. Laengster Praefix gewinnt, damit
-# datierte Varianten (claude-opus-5-20260101) und Plattform-Praefixe
-# (anthropic.claude-opus-5 auf Bedrock) mitlaufen, ohne die Tabelle zu
-# verdoppeln.
+# USD je 1 Mio INPUT-Token, nach Modell-ID. Ein Eintrag trifft die ID exakt
+# oder mit einer Endung, die keine neue Version ist — datierte Varianten
+# (claude-opus-5-20260101) und Plattform-Praefixe (anthropic.claude-opus-5 auf
+# Bedrock) laufen mit, ohne die Tabelle zu verdoppeln; eine neue Unterversion
+# nicht (BL-339, siehe `tabellen_name`).
 PREIS_INPUT_USD_PRO_MTOK = {
     # BL-302: Die 5.5er-Generation (und Fable/Mythos 5.1) fehlten hier. Ueber
     # den laengsten Praefix liefen sie trotzdem mit — `claude-opus-5-5` als
@@ -1975,6 +1994,13 @@ PREIS_INPUT_USD_PRO_MTOK = {
     # Cache-Read-Satz (siehe CACHE_READ_FAKTOR_JE_MODELL). Eingetragen sind
     # sie auch deshalb, weil `modelle` (BL-264) an dieser Tabelle abliest,
     # welche Version einer Familie die neueste ist.
+    #
+    # BL-339/BL-371: Fable und Mythos 5.2 und Haiku 5.5 an der Preisseite des
+    # Anbieters bestaetigt (2026-12-04). Fable/Mythos 5.2 liefen bis hierher
+    # still als 5 — 10,00 statt 8,00 und Cache-Read zum 0,1- statt zum
+    # 0,025-Fachen; nach der Praefixregel waeren sie unbekannt.
+    "claude-fable-5-2":   8.00,
+    "claude-mythos-5-2":  8.00,
     "claude-fable-5-1":  10.00,
     "claude-mythos-5-1": 10.00,
     "claude-fable-5":   10.00,
@@ -1996,8 +2022,57 @@ PREIS_INPUT_USD_PRO_MTOK = {
     "claude-sonnet-5":   2.00,
     "claude-sonnet-4-6": 3.00,
     "claude-sonnet-4-5": 3.00,
+    # BL-371: der Satz fuer Anfragen bis 100.000 Token Prompt; die Stufe
+    # darueber steht in PREISSTUFEN.
+    "claude-haiku-5-5":  0.10,
     "claude-haiku-4-5":  1.00,
 }
+
+# BL-371: Claude Haiku 5.5 ist das erste Modell, dessen Preis an der LAENGE
+# einer Anfrage haengt. Ueber 100.000 Token Prompt kostet jede Sorte das
+# Fuenffache (0,50 statt 0,10 USD je Mio Input). Als Promptlaenge zaehlen alle
+# Input-Token der Anfrage, Cache-Lesen und Cache-Schreiben eingeschlossen, und
+# jede Anfrage wird fuer sich bepreist — so steht es an der Preisseite
+# (2026-12-04). `sitzung_messen` entscheidet die Stufe deshalb je Antwort und
+# fuehrt die langen unter einem eigenen Schluessel (`claude-haiku-5-5 >100k`):
+# Der untere Satz allein laege bei einem langen Hilfsleser still um das
+# Fuenffache zu tief.
+PREISSTUFEN = {
+    # Tabelleneintrag: (Grenze in Prompt-Token, Basispreis darueber)
+    "claude-haiku-5-5": (100_000, 0.50),
+}
+STUFE_TRENNER = " >"
+
+# BL-339: Wann ein Tabelleneintrag eine Modell-ID trifft. Bis hierher gewann
+# der laengste PRAEFIX — damit erbte jede neue Unterversion still den Satz
+# ihrer Vorgaengerin (`claude-opus-5-6` bekaeme den von Opus 5), die
+# Fehlerklasse von BL-302, nur verschoben. Jetzt trifft ein Eintrag die ID
+# EXAKT oder mit einer Endung, die keine neue Version ist: ein Datum
+# (`-20261001`, auf Vertex `@20261001`), die Bedrock-Version (`-v1:0`) und
+# der Klammerzusatz der CLI (`[1m]`); ein Plattform-Praefix (`anthropic.`,
+# `us.anthropic.`) faellt vorher weg. Eine neue Unterversion ist damit laut
+# unbekannt statt still falsch — und seit BL-334 schadet ein unbekanntes
+# Modell ohne Token nichts mehr.
+MODELL_ENDUNG = re.compile(r"(?:[-@]\d{8})?(?:-v\d+(?::\d+)?)?(?:\[[^\]]*\])?")
+
+
+def tabellen_name(modell_id, namen):
+    """Der Eintrag aus `namen`, der `modell_id` trifft — oder None (BL-339).
+
+    Die Marke der oberen Preisstufe (BL-371) zaehlt dabei nicht mit: Der
+    Schluessel `claude-haiku-5-5 >100k` gehoert zum Eintrag
+    `claude-haiku-5-5`."""
+    if not modell_id:
+        return None
+    kern = str(modell_id).split(STUFE_TRENNER)[0].split(".")[-1]
+    treffer = [n for n in namen if kern.startswith(n)
+               and MODELL_ENDUNG.fullmatch(kern[len(n):])]
+    return max(treffer, key=len) if treffer else None
+
+
+def stufen_marke(grenze):
+    """Die Marke der oberen Preisstufe im Schluessel: `100k` (BL-371)."""
+    return f"{grenze // 1000}k"
 
 
 # BL-238: Die Projektwurzel, in der `preise_aus_konfiguration` sucht. main()
@@ -2108,24 +2183,83 @@ def modell_basispreis(modell_id):
     Fehler, den BL-141 abtraegt — sie sieht aus wie eine Messung.
 
     BL-211: Eine projektlokale `TEAM_PREISE`-Uebersteuerung schlaegt die
-    Tabelle. Gewinnt weiterhin der LAENGSTE Praefix — und zwar ueber beide
-    Quellen hinweg, damit eine Uebersteuerung fuer `claude-sonnet-5` nicht von
-    einem laengeren Tabelleneintrag ueberholt wird und umgekehrt.
+    Tabelle. Getroffen wird ueber beide Quellen hinweg nach derselben Regel
+    (`tabellen_name`, BL-339), damit eine Uebersteuerung fuer
+    `claude-sonnet-5` nicht von einem laengeren Tabelleneintrag ueberholt wird
+    und umgekehrt.
+
+    BL-371: Der Schluessel einer langen Anfrage (`claude-haiku-5-5 >100k`)
+    bekommt den Basispreis der oberen Stufe.
     """
     if not modell_id:
         return None
-    kern = str(modell_id).split(".")[-1]        # Bedrock: anthropic.claude-...
     tabelle = dict(PREIS_INPUT_USD_PRO_MTOK)
     tabelle.update(preis_uebersteuerung())
-    treffer = [n for n in tabelle if kern.startswith(n)]
-    if not treffer:
+    name = tabellen_name(modell_id, tabelle)
+    if name is None:
         return None
-    return tabelle[max(treffer, key=len)]
+    _basis, trenner, marke = str(modell_id).partition(STUFE_TRENNER)
+    if not trenner:
+        return tabelle[name]
+    stufe = PREISSTUFEN.get(tabellen_name(modell_id, PREISSTUFEN))
+    if stufe and marke == stufen_marke(stufe[0]):
+        return stufe[1]
+    return None
 
 
 def _tokenkuebel():
     return {"input": 0, "output": 0, "cache_read": 0,
             "cache_write_5m": 0, "cache_write_1h": 0}
+
+
+def _cache_erstellung(usage):
+    """Das Dict `cache_creation` eines usage-Satzes — oder {}."""
+    erstellung = usage.get("cache_creation")
+    return erstellung if isinstance(erstellung, dict) else {}
+
+
+def ohne_token(usage):
+    """BL-334: Traegt ein usage-Satz in keinem seiner Zaehler ein Token?
+
+    Die CLI schreibt fuer Nachrichten, die sie ohne API-Aufruf selbst erzeugt
+    (Abbruch- und Fehlermeldungen), das Modell `<synthetic>` und lauter
+    Nullen. `if not usage` liess sie durch, weil das Dict nicht leer ist —
+    und dann zaehlten sie als Antwort und als unbekanntes Modell."""
+    if not isinstance(usage, dict):
+        return True
+    erstellung = _cache_erstellung(usage)
+    return not any((usage.get("input_tokens"), usage.get("output_tokens"),
+                    usage.get("cache_read_input_tokens"),
+                    usage.get("cache_creation_input_tokens"),
+                    erstellung.get("ephemeral_5m_input_tokens"),
+                    erstellung.get("ephemeral_1h_input_tokens")))
+
+
+def prompt_token(usage):
+    """Die Promptlaenge EINER Anfrage (BL-371): Input, Cache-Lesen und
+    Cache-Schreiben — so zaehlt sie die Preisseite fuer die Preisstufe."""
+    erstellung = _cache_erstellung(usage)
+    if erstellung:
+        schreiben = ((erstellung.get("ephemeral_5m_input_tokens", 0) or 0)
+                     + (erstellung.get("ephemeral_1h_input_tokens", 0) or 0))
+    else:
+        schreiben = usage.get("cache_creation_input_tokens", 0) or 0
+    return ((usage.get("input_tokens", 0) or 0)
+            + (usage.get("cache_read_input_tokens", 0) or 0) + schreiben)
+
+
+def stufen_schluessel(modell, usage):
+    """Unter welchem Schluessel eine Antwort zaehlt: das Modell — oder, bei
+    einem Modell mit Preisstufe und einer langen Anfrage, das Modell mit der
+    Marke der oberen Stufe (BL-371). Ueber der Grenze heisst UEBER: Genau
+    100.000 Token sind noch die untere Stufe."""
+    name = tabellen_name(modell, PREISSTUFEN)
+    if name is None:
+        return modell
+    grenze = PREISSTUFEN[name][0]
+    if prompt_token(usage) > grenze:
+        return f"{modell}{STUFE_TRENNER}{stufen_marke(grenze)}"
+    return modell
 
 
 def _usage_addieren(kuebel, usage):
@@ -2318,7 +2452,11 @@ def sitzung_messen(pfade, von=None, bis=None, info=None):
                 if not isinstance(nachricht, dict):
                     continue
                 usage = nachricht.get("usage")
-                if not usage:
+                if not usage or ohne_token(usage):
+                    # BL-334: Ein Satz ohne Token ist keine Antwort — und er
+                    # faellt VOR der Dedup heraus, sonst verbraucht er die
+                    # Nachrichten-ID einer echten Antwort, die dann als
+                    # Duplikat verworfen wird.
                     continue
                 # Falle (1): ueber die Nachrichten-ID, nicht ueber die Zeile.
                 kennung = (nachricht.get("id") or d.get("requestId")
@@ -2340,7 +2478,10 @@ def sitzung_messen(pfade, von=None, bis=None, info=None):
                         erste = zeit if erste is None else min(erste, zeit)
                         letzte = zeit if letzte is None else max(letzte, zeit)
                 antworten += 1
-                modell = nachricht.get("model") or "unbekannt"
+                # BL-371: Die Preisstufe haengt an der EINZELNEN Anfrage —
+                # entschieden wird hier, solange sie noch einzeln vorliegt.
+                modell = stufen_schluessel(nachricht.get("model") or "unbekannt",
+                                           usage)
                 _usage_addieren(je_modell.setdefault(modell, _tokenkuebel()),
                                 usage)
     if info is not None:
@@ -2468,8 +2609,18 @@ def echte_nutzer_prompts(pfade):
 # Architekten-Sitzung auf Opus 5.5 damit um ein Mehrfaches zu teuer — und
 # fuer interaktive Sitzungen gibt es kein abgerechnetes Log, an dem die
 # Selbsteichung den Fehler haette sehen koennen.
+#
+# BL-339: Claude Sonnet 5.5 fehlte hier und erbte 0,1 — `BL-302` nahm an, bei
+# Sonnet stimme der Satz zufaellig. Im Feld lag damit jede Messung eines
+# Sonnet-5.5-Transkripts 18 bis 34 % zu hoch; mit 0,05 reproduzierten sich 75
+# von 75 abgerechneten Laeufen auf sechs Stellen. An der Preisseite bestaetigt
+# (2026-12-04): Opus 5.5 und Sonnet 5.5 zum 0,05-Fachen, Fable und Mythos 5.2
+# wie 5.1 zum 0,025-Fachen; Haiku 5.5 liest zum ueblichen 0,1-Fachen.
 CACHE_READ_FAKTOR_JE_MODELL = {
     "claude-opus-5-5":   0.05,
+    "claude-sonnet-5-5": 0.05,
+    "claude-fable-5-2":  0.025,
+    "claude-mythos-5-2": 0.025,
     "claude-fable-5-1":  0.025,
     "claude-mythos-5-1": 0.025,
 }
@@ -2477,14 +2628,11 @@ CACHE_READ_FAKTOR_JE_MODELL = {
 
 def preis_vielfache(modell_id=None):
     """Die vier Verhaeltnisse zum Basispreis — mit dem Cache-Read-Satz des
-    Modells, wo er von 0,1 abweicht (laengster Praefix, wie beim Preis)."""
+    Modells, wo er von 0,1 abweicht (getroffen wie beim Preis, BL-339)."""
     faktoren = dict(PREIS_VIELFACHE)
-    if modell_id:
-        kern = str(modell_id).split(".")[-1]
-        treffer = [n for n in CACHE_READ_FAKTOR_JE_MODELL if kern.startswith(n)]
-        if treffer:
-            faktoren["cache_read"] = CACHE_READ_FAKTOR_JE_MODELL[
-                max(treffer, key=len)]
+    name = tabellen_name(modell_id, CACHE_READ_FAKTOR_JE_MODELL)
+    if name:
+        faktoren["cache_read"] = CACHE_READ_FAKTOR_JE_MODELL[name]
     return faktoren
 
 
@@ -2505,6 +2653,10 @@ def sitzung_kosten(je_modell):
     Unbekannte Modelle gehen NICHT in die Summe ein und werden namentlich
     zurueckgegeben. Der Aufrufer muss sie nennen; eine Summe, die stillschweigend
     Teile auslaesst, ist schlimmer als gar keine.
+
+    BL-334: Unbekannt ist ein Modell nur, wenn es Token hat — ein Kuebel ohne
+    Token laesst nichts aus. Eine Token-Regel, keine Namensliste: Ein neues
+    Modell MIT Token bleibt laut (`test_bl141`).
     """
     gesamt = 0.0
     zeilen = []
@@ -2512,7 +2664,8 @@ def sitzung_kosten(je_modell):
     for modell, kuebel in sorted(je_modell.items()):
         preis = modell_basispreis(modell)
         if preis is None:
-            unbekannt.append(modell)
+            if any(kuebel.values()):
+                unbekannt.append(modell)
             continue
         usd = kosten_aus_tokens(kuebel, preis, modell)
         gesamt += usd
@@ -2730,10 +2883,108 @@ def _buchungen_drucken(vorschlaege):
 # ist sehr wahrscheinlich DIE, in der geprueft wird. Sie ist nicht vergessen,
 # sondern noch nicht fertig — und eine Warnung, die bei jedem Aufruf ueber die
 # eigene Sitzung kommt, ist keine (BL-14).
+#
+# BL-332: "Sehr wahrscheinlich" galt auch dann, wenn der Aufruf aus einem
+# ANDEREN Terminal kam — und genau dann laeuft die Scharfschalt-Sequenz: Im
+# Feld meldete `sitzungen-pruefen && git commit …` die ungebuchte
+# Planungssitzung als "laeuft noch", der Commit lief durch, und die
+# Vollautomatik startete ohne Architekten-Zeile. Die Ausnahme gilt jetzt der
+# Sitzung, deren Kennung in `CLAUDE_CODE_SESSION_ID` steht: Die setzt die CLI
+# ihren Kindprozessen, und sie ist der Dateiname des Transkripts (an CLI
+# 2.1.332 in der IDE nachgesehen). Ohne die Variable bleibt die Regel nach
+# dem Alter nur bei `CLAUDECODE=1` — sonst kommt der Aufruf aus keiner
+# Sitzung, und es gibt keine Ausnahme.
 LAEUFT_MINUTEN = 15
 
 
-def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None):
+def _diese_sitzung(ergebnis, jetzt, umgebung):
+    """BL-332: Welche Sitzung ist die, aus der geprueft wird? Setzt deren
+    Status von "nicht gebucht"/"zuwachs" auf "laeuft" und vermerkt in
+    `diese`, ob die Kennung es belegt ("sicher") oder das Alter es nahelegt
+    ("vermutlich")."""
+    kennung = (umgebung.get("CLAUDE_CODE_SESSION_ID") or "").strip()
+    if kennung:
+        for s in ergebnis:
+            if (s["kennung"] == kennung
+                    and s["status"] in ("nicht gebucht", "zuwachs")):
+                s["status"], s["diese"] = "laeuft", "sicher"
+        return
+    if umgebung.get("CLAUDECODE") != "1" or not ergebnis:
+        return
+    letzte = ergebnis[-1]
+    alter = (jetzt - datetime.fromtimestamp(os.path.getmtime(letzte["pfad"]),
+                                            timezone.utc)).total_seconds()
+    if alter < LAEUFT_MINUTEN * 60 and letzte["status"] in ("nicht gebucht",
+                                                            "zuwachs"):
+        letzte["status"], letzte["diese"] = "laeuft", "vermutlich"
+
+
+def _kaskade_pruefen(ergebnis, kaskade):
+    """BL-332, `--kaskade N`: Steht die JUENGSTE interaktive Sitzung mit ihrer
+    Kennung in einer Architekten-Zeile fuer Kaskade N?
+
+    Ohne Ausnahme nach Alter oder Kennung — die Frage ist nicht, ob eine
+    Sitzung vergessen ist, sondern ob DIESE Kaskade ihre Planung gebucht hat.
+    Ein Zuwachs danach ist keine Luecke (die Sitzung lief nach der Buchung
+    weiter, etwa fuer die Sequenz selbst). Eine Buchung unter einer anderen
+    Kaskade wird benannt: So bucht `--architekt-abschluss` ohne `--kaskade`,
+    solange `.ralph-plan` noch auf die vorige zeigt."""
+    if not ergebnis:
+        return {"kaskade": str(kaskade), "sitzung": None,
+                "status": "keine sitzung", "unter": []}
+    s = ergebnis[-1]
+    unter = sorted({str(z["kaskade"]) for z, _q in s["buchungen"]
+                    if z["rolle"] == "architekt"}, key=_kaskade_key)
+    if str(kaskade) in unter:
+        status = "gebucht"
+    elif unter:
+        status = "andere kaskade"
+    else:
+        status = "nicht gebucht"
+    return {"kaskade": str(kaskade), "sitzung": s, "status": status,
+            "unter": unter}
+
+
+def _kaskade_bericht(urteil):
+    """Druckt das Urteil von `sitzungen-pruefen --kaskade N` und gibt den
+    Exit-Code zurueck: 0 = gebucht (ein Zuwachs danach zaehlt nicht), 3 =
+    Luecke. In der Scharfschalt-Sequenz steht der Aufruf vor dem Commit
+    (BL-332): Exit 3 haelt die Kette an."""
+    n = urteil["kaskade"]
+    s = urteil["sitzung"]
+    if s is None:
+        print(f"Kaskade {n}: keine interaktive Sitzung in der Ablage — die "
+              f"Planungssitzung muesste hier liegen (Kit-BL-332).")
+        return 3
+    wer = (f"die juengste Sitzung {s['kennung'][:8]} "
+           f"({s['erste'].astimezone():%Y-%m-%d %H:%M} bis "
+           f"{s['letzte'].astimezone():%H:%M}, {s['usd']:.4f} USD)")
+    if urteil["status"] == "gebucht":
+        print(f"Kaskade {n}: {wer} ist unter Kaskade {n} gebucht "
+              f"(Kit-BL-332).")
+        if s["zuwachs_antworten"]:
+            print(f"  Seither +{s['zuwachs_usd']:.4f} USD in "
+                  f"{s['zuwachs_antworten']} Antwort(en) — die Sitzung lief "
+                  f"nach der Buchung weiter; das bucht der naechste "
+                  f"Abschluss.")
+        return 0
+    if urteil["status"] == "andere kaskade":
+        print(f"Kaskade {n}: {wer} ist unter Kaskade "
+              f"{', '.join(urteil['unter'])} gebucht, NICHT unter Kaskade "
+              f"{n} (Kit-BL-332).")
+        print(f"  So bucht `--architekt-abschluss` ohne `--kaskade`, solange "
+              f"`.ralph-plan` noch auf die vorige Kaskade zeigt. Die Zeile "
+              f"gehoert unter Kaskade {n}: dort buchen, die falsche "
+              f"berichtigen.")
+        return 3
+    print(f"Kaskade {n}: {wer} ist NICHT gebucht (Kit-BL-332).")
+    print(f"  `kosten.py sitzung-messen {s['pfad']}` druckt die "
+          f"Buchungszeile; mit `--kaskade {n}` buchen.")
+    return 3
+
+
+def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
+                      kaskade=None, umgebung=None):
     """Haelt die Sitzungs-Transkripte des Projekts gegen das Ledger (BL-279,
     BL-193 Weg 2): je Sitzung Betrag und Buchungsstand.
 
@@ -2754,7 +3005,12 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None):
       "ohne zuordnung"  das Ledger traegt fuer diese Zeit Buchungen OHNE
                         Kennung (vor BL-247); ob sie darin steckt, sagt nur
                         der Mensch
-      "laeuft"          die juengste Sitzung, eben noch geschrieben
+      "laeuft"          die Sitzung, aus der geprueft wird (BL-332, siehe
+                        `_diese_sitzung`)
+
+    Mit `kaskade` (BL-332) gibt es keine Ausnahme; der Bericht traegt dann
+    unter "kaskade" das Urteil ueber die juengste Sitzung
+    (`_kaskade_pruefen`). `umgebung` ist fuer Tests; Default os.environ.
     """
     ledger_pfad = ledger_pfad or os.path.join(projekt, ".budget-ledger")
     jetzt = jetzt or datetime.now(timezone.utc)
@@ -2800,9 +3056,10 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None):
              "erste": info.get("erste") or geaendert,
              "letzte": info.get("letzte") or geaendert,
              "gebucht_usd": 0.0, "gebucht_wo": [], "zuwachs_usd": 0.0,
-             "zuwachs_antworten": 0}
+             "zuwachs_antworten": 0, "diese": None}
         v = buchungsvorschlaege([pfad], ledger_pfad, None, jetzt,
                                 vorab=(usd, antworten))[0]
+        s["buchungen"] = v["gebucht"]
         if v["gebucht"]:
             s["gebucht_usd"] = v["gebucht_usd"]
             s["gebucht_wo"] = sorted({f"K{z['kaskade']} {z['rolle']}"
@@ -2817,13 +3074,156 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None):
         else:
             s["status"] = "nicht gebucht"
         ergebnis.append(s)
-    if ergebnis and (jetzt - datetime.fromtimestamp(
-            os.path.getmtime(ergebnis[-1]["pfad"]), timezone.utc)
-            ).total_seconds() < LAEUFT_MINUTEN * 60 \
-            and ergebnis[-1]["status"] in ("nicht gebucht", "zuwachs"):
-        ergebnis[-1]["status"] = "laeuft"
+    urteil = None
+    if kaskade is not None:
+        urteil = _kaskade_pruefen(ergebnis, kaskade)
+    else:
+        _diese_sitzung(ergebnis, jetzt,
+                       os.environ if umgebung is None else umgebung)
     return {"sitzungen": ergebnis, "rollen": len(rollen), "seit": seit,
-            "grenze": grenze}
+            "grenze": grenze, "kaskade": urteil}
+
+
+def _eichpunkt(pfad):
+    """(log, total_cost_usd, modelUsage) eines headless-Logs — oder None,
+    wenn es keine beiden Angaben traegt (dann ist es kein Eichpunkt, kein
+    Befund)."""
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            d = json.load(f)
+    except (ValueError, OSError):
+        return None
+    if not isinstance(d, dict):
+        return None
+    gemeldet = d.get("total_cost_usd")
+    nutzung = d.get("modelUsage")
+    if gemeldet is None or not isinstance(nutzung, dict) or not nutzung:
+        return None
+    return d, gemeldet, nutzung
+
+
+def _cache_aufteilung(d, nutzung):
+    """BL-339 (a): {modell: (cache_write_5m, cache_write_1h)} — die Laufzeit
+    der Cache-Erstellung je Modell, wo das Log sie hergibt.
+
+    `modelUsage` traegt die Cache-Erstellung als EINE Summe je Modell; die
+    Aufteilung nach Laufzeit steht in `usage.cache_creation` des Logs. Sie
+    gilt nur, wenn deren Summe der von `modelUsage` gleich ist — sonst meint
+    `usage` etwas anderes (etwa nur den letzten Turn). Je Modell zuordnen
+    laesst sie sich, wenn eine der beiden Laufzeiten leer ist (dann gilt die
+    andere fuer alle) oder nur EIN Modell Cache geschrieben hat. Sonst: {} —
+    und es bleibt beim Intervall aus BL-218."""
+    usage = d.get("usage")
+    erstellung = usage.get("cache_creation") if isinstance(usage, dict) else None
+    if not isinstance(erstellung, dict):
+        return {}
+    try:
+        s5 = int(erstellung.get("ephemeral_5m_input_tokens") or 0)
+        s1 = int(erstellung.get("ephemeral_1h_input_tokens") or 0)
+        je = {m: int(u.get("cacheCreationInputTokens") or 0)
+              for m, u in nutzung.items() if isinstance(u, dict)}
+    except (TypeError, ValueError):
+        return {}
+    if s5 + s1 != sum(je.values()):
+        return {}
+    if s5 == 0:
+        return {m: (0, n) for m, n in je.items()}
+    if s1 == 0:
+        return {m: (n, 0) for m, n in je.items()}
+    mit = [m for m, n in je.items() if n]
+    if len(mit) == 1:
+        return {m: ((s5, s1) if m == mit[0] else (0, 0)) for m in je}
+    return {}
+
+
+def _modell_grenzen(modell, u, aufteilung):
+    """(lo, hi) in USD fuer die Token EINES Modells aus `modelUsage` — oder
+    None, wenn das Modell keinen Preis hat.
+
+    Zwei Unbekannte weiten den Punkt zum Intervall: die Laufzeit der
+    Cache-Erstellung, wo das Log sie nicht hergibt (BL-218; sonst ein Punkt,
+    BL-339), und die Preisstufe eines Modells, dessen Preis an der Laenge der
+    Anfrage haengt (BL-371): `modelUsage` summiert ueber alle Anfragen. Liegt
+    schon die Summe der Promptlaengen nicht ueber der Grenze, lag es keine
+    einzelne Anfrage; sonst reicht das Intervall bis zum oberen Satz."""
+    if not isinstance(u, dict):
+        return None
+    preis = modell_basispreis(modell)
+    if preis is None:
+        return None
+    if modell in aufteilung:
+        k = _modelusage_kuebel(u, "cache_write_5m")
+        k["cache_write_5m"], k["cache_write_1h"] = aufteilung[modell]
+        kuebel = [k]
+    else:
+        kuebel = [_modelusage_kuebel(u, art)
+                  for art in ("cache_write_5m", "cache_write_1h")]
+    preise = [preis]
+    stufe = PREISSTUFEN.get(tabellen_name(modell, PREISSTUFEN))
+    if stufe:
+        k = kuebel[0]
+        if (k["input"] + k["cache_read"] + k["cache_write_5m"]
+                + k["cache_write_1h"]) > stufe[0]:
+            preise.append(stufe[1])
+    betraege = [kosten_aus_tokens(k, p, modell) for k in kuebel for p in preise]
+    return min(betraege), max(betraege)
+
+
+def eichung_je_modell(logs):
+    """BL-339 (b) und (c): dieselbe Nachrechnung JE MODELL.
+
+    Geurteilt wurde bis hierher nur ueber den Betrag des ganzen Logs. Zwei
+    Folgen, beide im Feld: Ein Log mit einem Modell ohne Preis fiel still aus
+    der Eichung (38 von 86, weil jeder Rollen-Lauf einen kleinen
+    Haiku-5.5-Anteil trug), und ein Modell, das nie allein laeuft, war fuer
+    die Diagnose unsichtbar. Das Log traegt den Betrag aber je Modell
+    (`modelUsage.<modell>.costUSD`; bei einem Einmodell-Lauf ist es
+    `total_cost_usd`).
+
+    Rueckgabe: {"je_modell": {modell: {"n": Laeufe, "abweichend": [(pfad,
+    gemeldet, gerechnet, rel)]}}, "ohne_preis": {modell: Laeufe},
+    "logs_ohne_preis": Laeufe mit einem Modell ohne Preis, "logs": Laeufe
+    mit Eichpunkt, "geprueft": Laeufe, von denen ein Modell nachgerechnet
+    ist}. Ohne Preis zaehlt ein Modell nur mit Token (BL-334)."""
+    je_modell, ohne_preis = {}, {}
+    logs_ohne = geprueft = mit_eichpunkt = 0
+    for pfad in logs:
+        eintrag = _eichpunkt(pfad)
+        if eintrag is None:
+            continue
+        d, gemeldet, nutzung = eintrag
+        mit_eichpunkt += 1
+        aufteilung = _cache_aufteilung(d, nutzung)
+        fehlt = nachgerechnet = False
+        for modell, u in nutzung.items():
+            if not isinstance(u, dict):
+                continue
+            grenzen = _modell_grenzen(modell, u, aufteilung)
+            if grenzen is None:
+                if any(_modelusage_kuebel(u, "cache_write_5m").values()):
+                    ohne_preis[modell] = ohne_preis.get(modell, 0) + 1
+                    fehlt = True
+                continue
+            betrag = u.get("costUSD")
+            if isinstance(betrag, bool) or not isinstance(betrag, (int, float)):
+                betrag = gemeldet if len(nutzung) == 1 else None
+            if betrag is None:
+                continue
+            nachgerechnet = True
+            s = je_modell.setdefault(modell, {"n": 0, "abweichend": []})
+            s["n"] += 1
+            lo, hi = grenzen
+            if lo <= betrag <= hi:
+                continue
+            gerechnet = lo if betrag < lo else hi
+            rel = abs(gerechnet - betrag) / (betrag if betrag else 1.0)
+            if rel > PREIS_TOLERANZ:
+                s["abweichend"].append((pfad, betrag, gerechnet, rel))
+        logs_ohne += fehlt
+        geprueft += nachgerechnet
+    return {"je_modell": je_modell, "ohne_preis": ohne_preis,
+            "logs_ohne_preis": logs_ohne, "logs": mit_eichpunkt,
+            "geprueft": geprueft}
 
 
 def preise_nachrechnen(logs):
@@ -2846,15 +3246,10 @@ def preise_nachrechnen(logs):
     """
     befunde = []
     for pfad in logs:
-        try:
-            with open(pfad, encoding="utf-8") as f:
-                d = json.load(f)
-        except (ValueError, OSError):
+        eintrag = _eichpunkt(pfad)
+        if eintrag is None:
             continue
-        gemeldet = d.get("total_cost_usd")
-        nutzung = d.get("modelUsage")
-        if gemeldet is None or not isinstance(nutzung, dict) or not nutzung:
-            continue
+        d, gemeldet, nutzung = eintrag
         # BL-152: Die beiden Kuebel-Formate haben VERSCHIEDENE HERKUNFT und
         # duerfen nicht in eine Funktion gezwaengt werden. `_usage_addieren`
         # liest die `usage`-Struktur des TRANSKRIPTS (snake_case); hier steht
@@ -2869,20 +3264,18 @@ def preise_nachrechnen(logs):
         # mit den richtigen Schluesseln reproduzieren ALLE 920 den
         # abgerechneten Betrag auf ein Promille; mit den alten war es keiner.
         nenner = gemeldet if gemeldet else 1.0
-        grenzen = []
-        for art in ("cache_write_1h", "cache_write_5m"):
-            gerechnet = 0.0
-            vollstaendig = True
-            for modell, u in nutzung.items():
-                preis = modell_basispreis(modell)
-                if preis is None:
-                    vollstaendig = False
-                    break
-                gerechnet += kosten_aus_tokens(_modelusage_kuebel(u, art), preis,
-                                               modell)
-            if not vollstaendig:
+        # BL-339 (a): Traegt das Log die Laufzeit der Cache-Erstellung selbst,
+        # gilt sie — das Intervall unten bleibt nur der Rueckfall.
+        aufteilung = _cache_aufteilung(d, nutzung)
+        lo = hi = 0.0
+        vollstaendig = True
+        for modell, u in nutzung.items():
+            grenzen = _modell_grenzen(modell, u, aufteilung)
+            if grenzen is None:
+                vollstaendig = False
                 break
-            grenzen.append(gerechnet)
+            lo += grenzen[0]
+            hi += grenzen[1]
         if not vollstaendig:
             continue
         # Die KLEINERE der beiden Abweichungen zaehlt — und das ist keine
@@ -2938,7 +3331,12 @@ def preise_nachrechnen(logs):
         # cache-write-lastigen Laeufen vorkommen kann. Der Tausch ist trotzdem
         # richtig herum: Ein Waechter mit Fehlalarmen wird abgeschaltet
         # (BL-14), und ein abgeschalteter Waechter faengt gar nichts mehr.
-        lo, hi = min(grenzen), max(grenzen)
+        #
+        # BL-339: Genau diese halbe Intervallbreite hat im Feld einen falschen
+        # Cache-Read-Satz verschluckt — 0,1 statt 0,05 bei Sonnet 5.5, solange
+        # Cache-Read hoechstens etwa das 15-Fache von Cache-Write war. Dabei
+        # trugen alle Logs die Laufzeit in `usage.cache_creation`; wo sie sie
+        # tragen, ist das Intervall jetzt ein Punkt (`_cache_aufteilung`).
         if lo <= gemeldet <= hi:
             rel, gerechnet = 0.0, gemeldet
         else:
@@ -2959,7 +3357,7 @@ def preis_versatz(logs, schief, gesamt):
     gemacht.
 
     Ein falscher Tabellensatz trifft JEDEN Lauf des betroffenen Modells, nicht
-    einen. Zwei unabhaengige Belege dafuer:
+    einen. Drei Belege dafuer, die beiden ersten unabhaengig voneinander:
 
       1. `preis_diagnose` rechnet den impliziten Satz aus den Einmodell-Laeufen
          zurueck. Liegt der Tabellenwert INNERHALB der so belegten Spanne, ist
@@ -2969,23 +3367,34 @@ def preis_versatz(logs, schief, gesamt):
          stand im Feld stumm in der Ausgabe.
       2. Der ANTEIL der abweichenden Laeufe. Er traegt auch dort, wo es keine
          Einmodell-Laeufe gibt und die Diagnose deshalb nichts sagen kann.
+      3. BL-339 (b): derselbe Anteil JE MODELL, fuer jedes Modell, das die
+         Diagnose nicht deckt, weil es nie allein laeuft. Ueber das ganze Log
+         geurteilt, verschwindet ein Modell, dessen Laeufe ausnahmslos
+         abweichen, im Intervall eines anderen.
 
     Rueckgabe: (ist_versatz, [modell, …]) — die Modelle, deren Tabellensatz
     ausserhalb der belegten Spanne liegt.
     """
     verdaechtig = []
-    diagnose_traegt = False
+    gedeckt = set()
     for modell, (dlo, dhi, tabelle, _n) in preis_diagnose(logs).items():
         if tabelle is None:
             continue
-        diagnose_traegt = True
+        gedeckt.add(modell)
         if not (dlo <= tabelle <= dhi):
+            verdaechtig.append(modell)
+    # Zwei Laeufe mindestens: Ein einzelner widerspruechlicher Lauf ist ein
+    # Ausreisser, keine Aussage ueber die Tabelle (BL-213).
+    for modell, s in eichung_je_modell(logs)["je_modell"].items():
+        if modell in gedeckt:
+            continue
+        if s["n"] >= 2 and 2 * len(s["abweichend"]) > s["n"]:
             verdaechtig.append(modell)
     if verdaechtig:
         return True, sorted(verdaechtig)
     # Ohne belastbare Diagnose bleibt der Anteil. Eine Mehrheit abweichender
     # Laeufe ist kein Ausreisser mehr — im Feld waren es 78 von 79 (BL-211).
-    if not diagnose_traegt and gesamt and len(schief) > gesamt / 2:
+    if not gedeckt and gesamt and len(schief) > gesamt / 2:
         return True, []
     return False, []
 
@@ -3013,33 +3422,49 @@ def preis_diagnose(logs):
     Rueckgabe: {modell: (implizit_min, implizit_max, tabelle, anzahl)}. Zwei
     Werte, weil `modelUsage` die Cache-Erstellung als EINE Summe fuehrt und
     die 5m/1h-Annahme offenbleibt (siehe `preise_nachrechnen`) — die Spanne
-    sagt ehrlich, wie genau die Aussage ist.
+    sagt ehrlich, wie genau die Aussage ist. Traegt das Log die Laufzeit
+    selbst, ist es ein Wert je Log (BL-339, a). Ein Lauf eines Modells mit
+    Preisstufe, dessen Promptlaengen zusammen ueber der Grenze liegen, zaehlt
+    nicht: Welcher Teil zu welchem Satz lief, sagt das Log nicht (BL-371).
     """
     je_modell = {}
     for pfad in logs:
-        try:
-            with open(pfad, encoding="utf-8") as f:
-                d = json.load(f)
-        except (ValueError, OSError):
+        eintrag = _eichpunkt(pfad)
+        if eintrag is None:
             continue
-        gemeldet = d.get("total_cost_usd")
-        nutzung = d.get("modelUsage")
-        if not gemeldet or not isinstance(nutzung, dict) or len(nutzung) != 1:
+        d, gemeldet, nutzung = eintrag
+        if not gemeldet or len(nutzung) != 1:
             continue
         modell, u = next(iter(nutzung.items()))
+        if not isinstance(u, dict):
+            continue
+        aufteilung = _cache_aufteilung(d, nutzung)
+        if modell in aufteilung:
+            k = _modelusage_kuebel(u, "cache_write_5m")
+            k["cache_write_5m"], k["cache_write_1h"] = aufteilung[modell]
+            kuebel = [k]
+        else:
+            kuebel = [_modelusage_kuebel(u, art)
+                      for art in ("cache_write_1h", "cache_write_5m")]
+        stufe = PREISSTUFEN.get(tabellen_name(modell, PREISSTUFEN))
+        k = kuebel[0]
+        if stufe and (k["input"] + k["cache_read"] + k["cache_write_5m"]
+                      + k["cache_write_1h"]) > stufe[0]:
+            continue
         saetze = []
-        for art in ("cache_write_1h", "cache_write_5m"):
-            einheiten = kosten_aus_tokens(_modelusage_kuebel(u, art), 1.0,
-                                          modell)
+        for k in kuebel:
+            einheiten = kosten_aus_tokens(k, 1.0, modell)
             if einheiten > 0:
                 saetze.append(gemeldet / einheiten)
         if saetze:
-            je_modell.setdefault(modell, []).extend(saetze)
+            e = je_modell.setdefault(modell, {"saetze": [], "logs": 0})
+            e["saetze"].extend(saetze)
+            e["logs"] += 1
 
     ergebnis = {}
-    for modell, saetze in je_modell.items():
-        ergebnis[modell] = (min(saetze), max(saetze),
-                            modell_basispreis(modell), len(saetze) // 2)
+    for modell, e in je_modell.items():
+        ergebnis[modell] = (min(e["saetze"]), max(e["saetze"]),
+                            modell_basispreis(modell), e["logs"])
     return ergebnis
 
 
@@ -3667,7 +4092,8 @@ VERBEN = {
     "sitzung-messen": ("sitzung-messen (--projekt PFAD [--alle] | TRANSKRIPT...) "
                        "[--von ZEIT] [--bis ZEIT] [--ledger P]"),
     "sitzungen-pruefen": ("sitzungen-pruefen [--projekt PFAD] [--ledger P] "
-                          "[--seit ZEIT]   (Kit-BL-279)"),
+                          "[--seit ZEIT] [--kaskade N]   (Kit-BL-279, "
+                          "Kit-BL-332)"),
     "architekt-schaetzung": ("architekt-schaetzung --since REF [--repo DIR] "
                              "[PFAD...]"),
     "architekt-abschluss": ("architekt-abschluss --usd USD --domaene D "
@@ -3702,10 +4128,25 @@ def nutzung(strom=None):
         print(f"    kosten.py {VERBEN[verb]}", file=strom)
 
 
+# BL-329: Die drei Schreibweisen der Hilfe, wie bei den Entrypoints (BL-223).
+# Nur exakte Tokens: Die Bibliotheken rufen dieses Werkzeug maschinell auf.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def _main(argv):
     if not argv:
         nutzung()
         return 1
+
+    # BL-329: Die Hilfe endet mit 0, ein Bedienfehler mit 1 — nicht mit 2, das
+    # heisst bei `sitzung-messen` "ungeeicht, nicht buchen". Bis hierher
+    # beantwortete keins der 17 Verben einen der drei Schalter: `--help` wurde
+    # als Transkriptpfad gelesen (Traceback), `ledger -h` druckte `0.0000`,
+    # und `sitzung-messen --projekt . --help` mass voll und druckte eine
+    # Buchungszeile.
+    if argv[0] in HILFE_SCHALTER:
+        nutzung(sys.stdout)
+        return 0
 
     befehl, rest = argv[0], argv[1:]
 
@@ -3722,6 +4163,13 @@ def _main(argv):
         print(f"Unbekannter Befehl: {befehl}", file=sys.stderr)
         nutzung()
         return 1
+
+    # BL-329: hinter dem Verb, an jeder Stelle — die Nutzungszeile aus der
+    # einen Quelle `VERBEN` (BL-253), und sonst nichts: kein Messen, kein
+    # Buchen.
+    if any(arg in HILFE_SCHALTER for arg in rest):
+        print(f"Nutzung: kosten.py {VERBEN[befehl]}")
+        return 0
 
     if befehl == "summe":
         split = False
@@ -4108,9 +4556,25 @@ def _main(argv):
                     return 1
                 ledger = rest[i + 1]
                 i += 2
+            elif rest[i].startswith("-"):
+                # BL-329: Eine unbekannte Option ist kein Transkriptpfad — im
+                # Feld endete `--bsi` (vertippt) mit einem Traceback.
+                print(f"Fehler: unbekanntes Argument '{rest[i]}'",
+                      file=sys.stderr)
+                print(f"Nutzung: kosten.py {VERBEN['sitzung-messen']}",
+                      file=sys.stderr)
+                return 1
             else:
                 pfade.append(rest[i])
                 i += 1
+        # BL-329, zweiter Feldfall: `sitzung_messen` oeffnet jeden Pfad
+        # ungeprueft — ein Transkript, das es nicht gibt, endete mit
+        # `FileNotFoundError`. Geprueft wird VOR der Eichung.
+        for pfad in pfade:
+            if not os.path.isfile(pfad):
+                print(f"Fehler: Transkript nicht gefunden: {pfad}",
+                      file=sys.stderr)
+                return 1
         if von is not None and bis is not None and von >= bis:
             print("Fehler: --von liegt nicht vor --bis", file=sys.stderr)
             return 1
@@ -4206,22 +4670,39 @@ def _main(argv):
         eich_logs = logs_einsammeln(".")
         befunde = preise_nachrechnen(eich_logs)
         abweichend = [b for b in befunde if b[3] > PREIS_TOLERANZ]
+        # BL-339 (b): dieselbe Nachrechnung je Modell — ein Modell, das nie
+        # allein laeuft, verschwand sonst im Intervall eines anderen.
+        eichung = eichung_je_modell(eich_logs)
+        modell_abweichend = {m: s for m, s in eichung["je_modell"].items()
+                             if s["abweichend"]}
         # BL-213/BL-218: Erst entscheiden, WORUEBER der Befund etwas aussagt.
         # Ein Buchungsverbot ist nur dann richtig, wenn die TABELLE die
         # plausible Ursache ist — sonst blockiert es eine Buchung, die mit
         # der Tabelle nichts zu tun hat.
         versatz, verdaechtige_modelle = preis_versatz(
-            eich_logs, abweichend, len(befunde)) if abweichend else (False, [])
-        schief = abweichend if versatz else []
-        if befunde:
+            eich_logs, abweichend, len(befunde)) \
+            if (abweichend or modell_abweichend) else (False, [])
+        schief = versatz
+        if befunde or eichung["geprueft"]:
             if versatz:
-                print(f"  ! Preistabelle stimmt nicht mehr: {len(abweichend)} "
-                      f"von {len(befunde)} nachgerechneten Laeufen weichen ab.",
-                      file=sys.stderr)
+                schiefe_logs = {b[0] for b in abweichend} | {
+                    a[0] for s in modell_abweichend.values()
+                    for a in s["abweichend"]}
+                print(f"  ! Preistabelle stimmt nicht mehr: {len(schiefe_logs)} "
+                      f"von {max(len(befunde), eichung['geprueft'])} "
+                      f"nachgerechneten Laeufen weichen ab.", file=sys.stderr)
                 for pfad, gemeldet, gerechnet, rel in abweichend[:3]:
                     print(f"      {os.path.basename(pfad)}: abgerechnet "
                           f"{gemeldet:.4f}, gerechnet {gerechnet:.4f} "
                           f"({rel * 100:.1f} % daneben)", file=sys.stderr)
+                # BL-339 (b): je Modell, damit die Zeile den Satz nennt, der
+                # danebenliegt — auch fuer ein Modell, das nie allein lief.
+                for modell in verdaechtige_modelle:
+                    s = modell_abweichend.get(modell)
+                    if s:
+                        print(f"      {modell}: {len(s['abweichend'])} von "
+                              f"{s['n']} Laeufen weichen ab, je Modell "
+                              f"nachgerechnet (Kit-BL-339)", file=sys.stderr)
                 # BL-166: sagen, WELCHER Satz danebenliegt. Ohne diese Zeilen
                 # steht der Betreiber vor einer Tabelle mit elf Saetzen und
                 # weiss nur, dass einer davon falsch ist.
@@ -4261,16 +4742,19 @@ def _main(argv):
                 print("    Die Zahl unten ist damit UNGEEICHT. Preistabelle in "
                       "kosten.py nachziehen (oder TEAM_PREISE setzen), bevor "
                       "du sie buchst.", file=sys.stderr)
-            elif abweichend:
+            elif abweichend or modell_abweichend:
                 # Streuung, kein Versatz: Die Tabelle traegt, einzelne Logs
                 # reproduzieren sich nicht. Das ist eine Aussage ueber DIESE
                 # Logs — nicht ueber die Tabelle, und kein Grund, die aus dem
                 # TRANSKRIPT stammende Zahl unten zu verwerfen.
-                print(f"  ~ {len(abweichend)} von {len(befunde)} "
+                einzeln = abweichend or [a for s in modell_abweichend.values()
+                                         for a in s["abweichend"]]
+                print(f"  ~ {len({b[0] for b in einzeln})} von "
+                      f"{max(len(befunde), eichung['geprueft'])} "
                       f"nachgerechneten Laeufen reproduzieren sich nicht — "
                       f"die Preistabelle ist dafuer NICHT die Ursache "
                       f"(Kit-BL-213/Kit-BL-218):", file=sys.stderr)
-                for pfad, gemeldet, gerechnet, rel in abweichend[:3]:
+                for pfad, gemeldet, gerechnet, rel in einzeln[:3]:
                     print(f"      {os.path.basename(pfad)}: abgerechnet "
                           f"{gemeldet:.4f}, erklaerbar bis {gerechnet:.4f} "
                           f"({rel * 100:.1f} % daneben)", file=sys.stderr)
@@ -4280,12 +4764,24 @@ def _main(argv):
                       "bleibt geeicht — die genannten Logs sind verdaechtig, "
                       "nicht die Tabelle.", file=sys.stderr)
             else:
-                print(f"  ✓ Preistabelle geeicht an {len(befunde)} "
+                print(f"  ✓ Preistabelle geeicht an "
+                      f"{max(len(befunde), eichung['geprueft'])} "
                       f"abgerechneten Laeufen dieses Projekts")
         else:
             print("  ! Keine abgerechneten Laeufe zum Eichen gefunden — die "
                   "Zahl unten ruht allein auf der Preistabelle.",
                   file=sys.stderr)
+        # BL-339 (c): Was nicht nachgerechnet werden konnte, wird genannt.
+        # Im Feld fielen 38 von 86 Laeufen still aus der Eichung, weil jeder
+        # einen kleinen Anteil eines Modells ohne Preis trug.
+        if eichung["ohne_preis"]:
+            namen = ", ".join(f"{m} ({n})" for m, n
+                              in sorted(eichung["ohne_preis"].items()))
+            print(f"  ~ {eichung['logs_ohne_preis']} von {eichung['logs']} "
+                  f"abgerechneten Laeufen nicht ganz nachgerechnet — ohne "
+                  f"Preis: {namen}. Deren Anteil fehlt der Eichung; die "
+                  f"uebrigen Modelle dieser Laeufe sind je Modell geprueft "
+                  f"(Kit-BL-339).", file=sys.stderr)
 
         # BL-279: `jetzt` VOR dem Lesen festhalten. Die Buchungszeile traegt
         # es als --bis, und die Buchung misst damit genau die Antworten nach,
@@ -4325,9 +4821,12 @@ def _main(argv):
                         "cache_write_5m", "cache_write_1h"):
                 print(f"      {art:<15} {kuebel[art]:>12,} Tok")
             print(f"      {'= Summe':<15} {usd:>12.4f} USD")
+        ohne_preis_token = 0
         for modell in unbekannt:
+            n = sum(je_modell[modell].values())
+            ohne_preis_token += n
             print(f"  ! Modell '{modell}' steht nicht in der Preistabelle — "
-                  f"seine Token sind in der Summe NICHT enthalten.",
+                  f"seine {n:,} Token sind in der Summe NICHT enthalten.",
                   file=sys.stderr)
         print(f"  GESAMT: {gesamt:.4f} USD")
         print("  Im Abo ist das ein Abo-Gegenwert, kein abgerechneter Betrag.")
@@ -4356,6 +4855,20 @@ def _main(argv):
                   "Rollen-Laufs (siehe oben) und ist ueber "
                   "`--rollen-abschluss` sehr wahrscheinlich schon im Ledger "
                   "(Kit-BL-251).", file=sys.stderr)
+        elif schief or unbekannt:
+            # BL-334/BL-371: Exit 2 heisst "nicht buchen" — dann steht hier
+            # keine Zeile, die man kopiert und ausfuehrt. Bis hierher kam sie
+            # trotzdem, und Ausgabe und Exit-Code widersprachen sich.
+            gruende = []
+            if schief:
+                gruende.append("die Preistabelle ist ungeeicht (siehe oben)")
+            if unbekannt:
+                gruende.append(f"{ohne_preis_token:,} Token ohne Preis "
+                               f"({', '.join(unbekannt)}) fehlen in der Summe")
+            print(f"  NICHT buchen: {' und '.join(gruende)}. Erst die "
+                  f"Preistabelle nachziehen, dann neu messen — dann steht "
+                  f"hier die Buchungszeile (Kit-BL-334, Kit-BL-371).",
+                  file=sys.stderr)
         else:
             # BL-252/BL-298: Was aus DIESEM Transkript schon gebucht ist, steht
             # seit BL-247 in der Zeile — also sagt das Werkzeug selbst, was
@@ -4389,9 +4902,10 @@ def _main(argv):
         projekt = "."
         ledger = None
         seit = None
+        kaskade = None
         i = 0
         while i < len(rest):
-            if rest[i] in ("--projekt", "--ledger", "--seit"):
+            if rest[i] in ("--projekt", "--ledger", "--seit", "--kaskade"):
                 if i + 1 >= len(rest):
                     print(f"Fehler: {rest[i]} braucht einen Wert",
                           file=sys.stderr)
@@ -4401,6 +4915,8 @@ def _main(argv):
                     projekt = wert
                 elif rest[i] == "--ledger":
                     ledger = wert
+                elif rest[i] == "--kaskade":
+                    kaskade = wert
                 else:
                     try:
                         seit = zeitpunkt_lesen(wert)
@@ -4417,8 +4933,10 @@ def _main(argv):
             print(f"Fehler: kein Transkript zu {projekt} gefunden",
                   file=sys.stderr)
             return 1
-        bericht = sitzungen_pruefen(projekt, ledger, seit)
+        bericht = sitzungen_pruefen(projekt, ledger, seit, kaskade=kaskade)
         sitzungen = bericht["sitzungen"]
+        if kaskade is not None:
+            return _kaskade_bericht(bericht["kaskade"])
         fenster = (f"ab {bericht['seit'].astimezone():%Y-%m-%d %H:%M}"
                    if bericht["seit"] else "ohne Grenze")
         print(f"Sitzungen zu {projekt}, {fenster}: {len(sitzungen)} — "
@@ -4431,6 +4949,8 @@ def _main(argv):
                  "laeuft": "laeuft noch (vermutlich diese Sitzung)"}
         for s in sitzungen:
             text = marke[s["status"]]
+            if s["status"] == "laeuft" and s.get("diese") == "sicher":
+                text = "laeuft noch (diese Sitzung)"
             if s["gebucht_wo"]:
                 text += (f" ({s['gebucht_usd']:.4f} USD, "
                          f"{', '.join(s['gebucht_wo'])})")
@@ -4496,6 +5016,14 @@ def _main(argv):
                     return 1
                 repo = rest[i + 1]
                 i += 2
+            elif rest[i].startswith("-"):
+                # BL-329: dasselbe `else` wie bei `sitzung-messen` — eine
+                # unbekannte Option landete still in der Pfadliste.
+                print(f"Fehler: unbekanntes Argument '{rest[i]}'",
+                      file=sys.stderr)
+                print(f"Nutzung: kosten.py {VERBEN['architekt-schaetzung']}",
+                      file=sys.stderr)
+                return 1
             else:
                 pfade.append(rest[i])
                 i += 1

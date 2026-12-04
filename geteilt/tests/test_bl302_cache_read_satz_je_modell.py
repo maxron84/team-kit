@@ -15,8 +15,12 @@ WARUM DAS SCHWER WIEGT
     (`BL-252`: 152,3 Mio in EINER Sitzung). `sitzung-messen` rechnete eine
     Sitzung auf Opus 5.5 damit um ein Mehrfaches zu teuer. Und es gibt fuer
     interaktive Sitzungen KEIN abgerechnetes Log, an dem die Selbsteichung den
-    Fehler haette sehen koennen — die Rollen laufen auf Sonnet, wo Satz und
-    Faktor zufaellig stimmten.
+    Fehler haette sehen koennen.
+
+    BERICHTIGT (BL-339, 2026-12-04): Hier stand, bei Sonnet stimmten Satz und
+    Faktor zufaellig. Fuer Sonnet 5.5 stimmte der Faktor nicht — es liest wie
+    Opus 5.5 zum 0,05-Fachen, und die Selbsteichung sah es nicht, weil das
+    Intervall aus `BL-218` den Fehler verschluckte.
 
 GEFUNDEN beim Bauen von BL-264: Die Modell-Anzeige liest an der Preistabelle
 ab, welche Version einer Familie die neueste ist — und dort fehlte sie.
@@ -63,7 +67,7 @@ def test_der_basispreis(modell, preis):
     ("claude-fable-5-1", 0.25),   # 0,025 x 10,00
     ("claude-mythos-5-1", 0.25),
     ("claude-opus-5", 0.50),      # 0,1 x 5,00 — unveraendert
-    ("claude-sonnet-5-5", 0.20),  # 0,1 x 2,00
+    ("claude-sonnet-5-5", 0.10),  # 0,05 x 2,00 (BL-339; hier stand 0,20)
     ("claude-fable-5", 1.00),     # Fable 5 liest zum 0,1-Fachen
 ])
 def test_eine_mio_cache_reads(modell, usd):

@@ -16,6 +16,7 @@
 #   ./kit-melden.sh senden <datei>      Pull Request — fragt vorher
 #   ./kit-melden.sh issue-link <datei>  nur den vorbefüllten Link
 #   ./kit-melden.sh kit-pfad            wo liegt das Kit? (Diagnose)
+#   ./kit-melden.sh --hilfe             dieser Dateikopf
 #
 # WARUM SENDEN EINE EIGENE HANDLUNG IST: Ein Pull Request wirkt nach außen und
 # lässt sich nicht zurückholen, und die Meldung schreibt eine Rolle, die gerade
@@ -42,6 +43,11 @@ set -uo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
+# BL-329: `--hilfe` zeigt diesen Kopf, wie bei den Entrypoints (BL-223) —
+# vorher endete es mit "the following arguments are required: verb".
+# `--help` und `-h` gehen weiter an kit_meldung.py, dessen argparse dafuer
+# eine eigene Hilfe hat (dieselbe Aufteilung wie bei team-test.sh).
+team_hilfe_wenn_gefragt "$@"
 
 # Die Werte werden AUSDRÜCKLICH durchgereicht statt exportiert: Ein Werkzeug,
 # das seine Eingaben aus der Umgebung errät, verhält sich je nach Aufrufer

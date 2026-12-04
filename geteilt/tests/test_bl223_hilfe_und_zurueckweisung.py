@@ -45,12 +45,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # Die Rollen kennen KEINE Argumente — bei ihnen ist jedes uebergebene Wort ein
 # Irrtum, und der Irrtum kostet einen Modellaufruf.
 OHNE_ARGUMENTE = ["ralph", "harry", "marv", "frank", "axel", "fixphase"]
-# Diese kennen Argumente, brauchen aber dieselbe Hilfe.
-MIT_ARGUMENTEN = ["vollautomatik", "halbautomatik", "team-status"]
+# Diese kennen Argumente, brauchen aber dieselbe Hilfe. `kit-melden` seit
+# BL-329: Es reicht an kit_meldung.py durch und fing `--hilfe` nicht ab.
+MIT_ARGUMENTEN = ["vollautomatik", "halbautomatik", "team-status", "kit-melden"]
 # Diese reichen an pytest durch: nur `--hilfe`, kein Riegel.
 DURCHREICHEN = ["team-test"]
-
-ALLE = OHNE_ARGUMENTE + MIT_ARGUMENTEN + DURCHREICHEN
 
 
 def _sh(name):
@@ -89,14 +88,21 @@ def _lauf(projekt, skript, *args):
 
 # --- Der Fall aus dem Fund ---------------------------------------------------
 
-@pytest.mark.parametrize("skript", ALLE)
-def test_jeder_entrypoint_antwortet_auf_hilfe(projekt, skript):
-    _sh(skript)
-    r = _lauf(projekt, skript, "--hilfe")
-    assert r.returncode == 0, (
-        f"./{skript}.sh --hilfe endet mit {r.returncode} statt 0.\n"
-        f"{r.stdout[-400:]}{r.stderr[-400:]}")
-    assert r.stdout.strip(), f"./{skript}.sh --hilfe druckt nichts"
+def test_jeder_installierte_entrypoint_antwortet_auf_hilfe(projekt):
+    """Die GATTUNG statt der Liste (BL-329): jeder Einstieg, den der
+    Installer in die Wurzel legt, ohne die Konfiguration. Die feste Liste
+    davor behauptete die Gattung im Docstring und liess `kit-melden` aus —
+    dessen `--hilfe` endete mit Exit 2."""
+    namen = sorted(p.stem for p in projekt.glob("*.sh")
+                   if not p.name.startswith("team.config"))
+    assert "ralph" in namen and "kit-melden" in namen, namen
+    fehler = []
+    for skript in namen:
+        r = _lauf(projekt, skript, "--hilfe")
+        if r.returncode != 0 or not r.stdout.strip():
+            fehler.append(f"./{skript}.sh --hilfe: Exit {r.returncode}\n"
+                          f"{r.stdout[-300:]}{r.stderr[-300:]}")
+    assert not fehler, "\n".join(fehler)
 
 
 @pytest.mark.parametrize("skript", OHNE_ARGUMENTE + MIT_ARGUMENTEN)

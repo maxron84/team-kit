@@ -610,7 +610,9 @@ Bau-Details von `team/tools/kosten.py`:
   `sitzung-messen` nennt den **Zuwachs** einer schon gebuchten Sitzung
   (`BL-252`, `BL-298`), eine Buchung über ein schon gebuchtes Fenster bricht ab
   (`BL-116`), und `sitzungen-pruefen` hält die Transkript-Ablage gegen das
-  Ledger (`BL-279`, `BL-193`).
+  Ledger (`BL-279`, `BL-193`) — „läuft noch" nur für die Sitzung, aus der
+  gefragt wird, und mit `--kaskade N` als Riegel vor dem Commit der
+  Scharfschalt-Sequenz (`BL-332`).
 - **Ein Aufruf ohne Beleg ist keine Null (`BL-46`).** Ein gescheiterter Anlauf
   kann ein **0-Byte-Log** hinterlassen — im Feld nach **47 Minuten** Laufzeit.
   Eine Summierung, die eine unlesbare Datei stillschweigend mit 0 zählt, macht

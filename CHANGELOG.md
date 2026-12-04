@@ -11,6 +11,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **`sitzungen-pruefen --kaskade N`: der Riegel vor dem Commit der
+  Scharfschalt-Sequenz** (`BL-332`, `Feld G`). Die juengste interaktive
+  Sitzung muss mit ihrer Kennung in einer Architekten-Zeile fuer Kaskade N
+  stehen, ohne Ausnahme fuer eine "laufende" Sitzung; ein Zuwachs danach ist
+  keine Luecke, eine Buchung unter einer anderen Kaskade wird benannt. Das
+  Architekten-Briefing gibt ihn als dritten Befehl der Sequenz aus
+  (`… --kaskade <N+1> && git add .budget-ledger && git commit …`).
+
+- **Hilfe je Verb in `kosten.py`, `kit-melden --hilfe`** (`BL-329`,
+  `Feld G` und `Feld H`, beide Bahnen). `kosten.py --hilfe` (oder `--help`,
+  `-h`) nennt alle Verben, hinter einem Verb dessen Nutzungszeile — Exit 0,
+  und sonst geschieht nichts. Vorher wurde `--help` bei `sitzung-messen` als
+  Transkriptpfad gelesen (Traceback), und mit `--projekt .` davor mass es
+  voll und druckte eine Buchungszeile. Eine unbekannte Option und ein
+  Transkript, das es nicht gibt, enden jetzt mit Exit 1 und einem Satz.
+  `kit-melden --hilfe` zeigt den Dateikopf. Die uebrigen Werkzeuge unter
+  `team/tools/` folgen.
+
 - **Die Windows-Vorflugpruefung misst den Python-Start** (`BL-361`, `Feld H`,
   pwsh). AMD Software fuehrte `python.exe` als Spiel und bremste jeden Start
   auf 0,35 bis 1,5 s; die Suite lief 55 statt 5 1/2 Minuten, und jedes
@@ -209,6 +227,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Installation, die es nennen müsste.
 
 ### Changed
+
+- **Die Preistabelle trifft eine Modell-ID nur noch exakt** (`BL-339`).
+  Bisher gewann der laengste Praefix, und jede neue Unterversion erbte still
+  den Satz ihrer Vorgaengerin. Jetzt zaehlen nur die ID selbst und Endungen,
+  die keine neue Version sind (Datum, Bedrock-Version, `[1m]`); eine neue
+  Unterversion ist laut unbekannt. Beim Bau an der Preisseite gesehen und
+  eingetragen: Claude Fable 5.2 und Mythos 5.2 (8,00 USD, Cache-Lesen zum
+  0,025-Fachen) liefen bis dahin still als Fable/Mythos 5.
+
+- **Bei Exit 2 druckt `sitzung-messen` keine Buchungszeile mehr**
+  (`BL-334`, `BL-371`). Exit 2 heisst "nicht buchen" — ungeeichte
+  Preistabelle oder Token eines Modells ohne Preis. Statt `Buchen:` steht
+  dann "NICHT buchen" mit dem Grund; vorher widersprachen sich Ausgabe und
+  Exit-Code. Briefing, `TEAM.md` und FAQ sagen: Ob gebucht wird, sagt die
+  Schlusszeile.
 
 - **Der Prompt nennt, wie lange die Suite zuletzt lief** (`BL-360` Teil 3,
   `Feld H`, beide Bahnen). Eine Rolle konnte bisher nicht vorher waehlen
@@ -577,6 +610,35 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **`sitzung-messen` rechnete Sonnet 5.5 bis zu 34 % zu teuer, und die
+  Selbsteichung hielt die Tabelle fuer geeicht** (`BL-339`, `Feld G`). Der
+  Cache-Read-Satz von Sonnet 5.5 ist 0,05, nicht 0,1. Die Eichung war
+  dreifach blind und ist gehaertet: Sie nimmt die Laufzeit der
+  Cache-Erstellung aus `usage.cache_creation` des Logs statt aus einem
+  Intervall, das einen falschen Faktor verschluckte; sie urteilt auch je
+  Modell, am Betrag, den das Log je Modell traegt; und sie nennt die Laeufe,
+  die sie wegen eines Modells ohne Preis nicht nachrechnen kann, statt sie
+  still auszulassen.
+
+- **`claude-haiku-5-5` fehlte in der Preistabelle** (`BL-371`, `Feld I`).
+  Der Anteil eines Hilfslesers fehlte still im Ledger. Eingetragen mit den
+  Saetzen der Preisseite, samt der Preisstufe: Ueber 100.000 Token Prompt —
+  Cache-Lesen und -Schreiben eingeschlossen — kostet eine Anfrage das
+  Fuenffache. `sitzung-messen` entscheidet die Stufe je Antwort.
+
+- **`<synthetic>`-Saetze ohne Token machten `sitzung-messen` ungeeicht**
+  (`BL-334`, `Feld G`). Die CLI schreibt sie fuer Meldungen, die sie ohne
+  API-Aufruf selbst erzeugt; sie zaehlten als Antwort und als unbekanntes
+  Modell (Exit 2), und nach einer Buchung als Phantom-Zuwachs. Saetze ohne
+  Token zaehlen nicht mehr; ein Modell ohne Preis ist nur mit Token
+  unbekannt.
+
+- **`sitzungen-pruefen` hielt die juengste Sitzung aus jedem Terminal fuer
+  "diese Sitzung"** (`BL-332`, `Feld G`). Im Feld lief so ein Commit-Riegel
+  durch, obwohl die Planungssitzung nicht gebucht war. "Laeuft noch" gilt
+  jetzt der Sitzung, deren Kennung die CLI in `CLAUDE_CODE_SESSION_ID`
+  setzt; ohne die Variable die alte Regel nur bei `CLAUDECODE=1`.
 
 - **Ein altes Steuerzeichen hielt jeden weiteren Lauf an** (`BL-365`,
   `Feld H`, beide Bahnen). `steuerzeichen.py pruefen --seit` las jede
