@@ -25,11 +25,19 @@ abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 
 Im Kit-Klon auf dem Stand dieser Datei, in einer **neuen** pwsh-Sitzung.
 Nennt Schritt 2 den Interpreter anders als `python` (`python3`, `py`), gilt
-dieser Name auch in den Schritten 3 und 5.
+dieser Name auch in den Schritten 3 und 5. Meldet Schritt 2 „Python startet
+langsam", erst die Ursache beheben: Sonst laufen die Schritte 3 und 5 ein
+Vielfaches länger, und zeitkritische Fälle reißen ihre Fristen (`BL-361`).
 
 ```powershell
 # 1. Umgebung bereinigen: ohne CLAUDE*, TEAM_*, PSExecutionPolicyPreference
 Get-ChildItem Env: | Where-Object { $_.Name -like 'CLAUDE*' -or $_.Name -like 'TEAM_*' -or $_.Name -eq 'PSExecutionPolicyPreference' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
+
+# 1b. AMD Software beenden (BL-361): Sie fuehrt python.exe als Spiel und
+#     bremst zeitweise jeden Start - die Messung in Schritt 2 sieht nur den
+#     Moment. Ihre Autostart-Aufgaben StartCN und StartDVR holt ein
+#     AMD-Update wieder zurueck.
+Stop-Process -Name RadeonSoftware, cncmd -ErrorAction SilentlyContinue
 
 # 2. Die Maschine selbst, samt Messung des Python-Starts
 pwsh -File pwsh/pruefe-windows.ps1
@@ -149,16 +157,16 @@ was dastehen muss.
   dazu `test_bl326_…::test_das_aufraeumen_wartet_nicht_auf_einen_ueberlebenden_enkel`.
   **Belegt 2026-12-04:** `test_bl326` 30/30; beide `[bash]`-Fälle und der
   Enkel-Fall grün.
-- [ ] `BL-348` (Welle C) — Schritt 3: `test_bl348_…` grün, die bash-Fälle mit
+- [x] `BL-348` (Welle C) — Schritt 3: `test_bl348_…` grün, die bash-Fälle mit
   Git Bash. Schritt 5: In Schritt 2 von `kit-test.ps1` steht „[ok] der
   Installer hat seine Regressionstests wirklich gefahren (BL-127)" — der grüne
   Zweig der neuen Auswertung, die jetzt drei Zeilen liest. Den roten Zweig
   („gefahren, aber rot") fährt nur ein roter Installer-Selbsttest; belegt ist
   er am bash-Zwilling auf der Bau-Maschine.
-  **Stand 2026-12-04:** Schritt 3 belegt — `test_bl348` 11/11, die bash-Fälle
-  mit Git Bash. Schritt 5 steht aus: `kit-test.ps1` endete im Lauf des Owners
-  nach Lage der Spuren grün (die Wegwerf-Ablage, die es nur bei Rot liegen
-  lässt, war weg), aber die Zeile selbst ist nicht mitgeschnitten.
+  **Belegt 2026-12-04:** Schritt 3 — `test_bl348` 11/11, die bash-Fälle mit
+  Git Bash. Schritt 5 — im Neulauf nach dem Fix (Stand `8c838c5`) steht in
+  Schritt 2 von `kit-test.ps1` „[ok] der Installer hat seine
+  Regressionstests wirklich gefahren (BL-127)".
 - [x] `BL-349` (Welle B, gebaut 2026-12-04) — Schritt 3: alle Fälle von
   `test_bl349_350_…` grün, besonders
   `test_bl349_350_…::test_die_buchung_druckt_zeile_und_hinweis` (beide
@@ -210,7 +218,9 @@ was dastehen muss.
   Schritt 5: Der Trockenlauf von `kit-test.ps1` (Schritt 9/9) läuft mit
   gesetztem Fokus durch.
   **Stand 2026-12-04:** Schritt 3 belegt — alle sechs `[pwsh]`-Fälle grün.
-  Schritt 5 (der Trockenlauf mit Fokus) steht aus wie bei `BL-348`.
+  Schritt 5 (der Trockenlauf mit Fokus, Schritt 9/9 von `kit-test.ps1`) steht
+  aus: Der Neulauf nach dem Fix wurde in Schritt 6c auf Anweisung des Owners
+  abgebrochen.
 - [x] `BL-330` (Welle 3) — Schritt 3: Die Warnung der Startprüfung steht vor
   „=== PHASE 1" und kehrt im Abschlussbericht wieder:
   `test_bl330_333_336_…::test_die_warnung_kehrt_im_abschlussbericht_wieder[pwsh]`.
@@ -263,5 +273,10 @@ was dastehen muss.
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.
   **Rot 2026-12-04, Befund:** Im Lauf des Owners war die Kit-Suite rot mit genau
   zwei Fällen, beide aus `test_bl361` — der Befund dort, inzwischen gefixt.
-  `kit-test.ps1` endete nach Lage der Spuren grün. Steht aus: Schritt 5 neu,
-  nach dem Fix.
+  `kit-test.ps1` endete nach Lage der Spuren grün. **Neulauf nach dem Fix**
+  (2026-12-04, Stand `8c838c5`), auf Anweisung des Owners in Schritt 6c
+  abgebrochen: Schritte 1 bis 6b grün, ohne rote Zeile — drei
+  Suite-Durchgänge in Installationen mit je 1979 grün und 542 übersprungen,
+  die README-Zahlen gemessen (2521 Fälle). AMD Software lief dabei; der
+  Python-Start lag vorher und nachher bei 20 ms. Steht aus: Schritt 5 ganz,
+  nach Schritt 1b.
