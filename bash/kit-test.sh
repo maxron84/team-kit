@@ -1081,8 +1081,18 @@ a_pruefe "die abgewaehlte bash-Bahn ist als Uebersprung ausgewiesen" \
     "$(grep -c 'bash-Bahn uebersprungen' "$B_REPO/.einbahnig.log")" "1"
 a_pruefe "und der Grund nennt die ABWAHL, nicht einen Defekt" \
     "$(grep -c 'in dieser Ablage abgewaehlt (--nur-pwsh)' "$B_REPO/.einbahnig.log")" "1"
-a_pruefe "samt Rueckweg" \
-    "$(grep -c 'update --beide-bahnen holt sie zurueck' "$B_REPO/.einbahnig.log")" "2"
+# Hier stand eine 2 — die Zahl der Zeilen, die die abgewaehlte Bahn nannten,
+# als die Pruefung entstand. Seit BL-328 ueberspringt ein Test, der EINE Bahn
+# faehrt, ihr Fehlen ueber ueberspringe_ohne_bahn(), und die Zusammenfassung
+# nennt es in einer eigenen Zeile ("bash-Bahn nicht installiert") — mit
+# demselben Rueckweg. Die feste 2 machte diesen Schritt seither rot, ohne dass
+# etwas fehlte. Zugesichert wird jetzt, was gemeint war: JEDE Zeile, die die
+# abgewaehlte Bahn nennt, traegt den Rueckweg (dieselbe Lehre wie BL-154:
+# gegen die Quelle zaehlen, nicht gegen eine abgeschriebene Zahl).
+NENNUNGEN="$(grep -cE 'bash-Bahn (uebersprungen|nicht installiert)|einbahnige Ablage' \
+             "$B_REPO/.einbahnig.log")"
+a_pruefe "samt Rueckweg, an jeder Zeile, die die abgewaehlte Bahn nennt" \
+    "$(grep -c 'update --beide-bahnen holt sie zurueck' "$B_REPO/.einbahnig.log")" "$NENNUNGEN"
 
 git -C "$B_REPO" add -A >/dev/null 2>&1
 git -C "$B_REPO" commit -q -m "einbahnig pwsh installiert"
