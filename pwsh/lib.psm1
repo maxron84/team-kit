@@ -334,6 +334,31 @@ $TEAM_GATE_DATEI = Team-Default 'TEAM_GATE_DATEI' '.team-gate-rot'
 # entstehen als lokale Variablen und werden am Ende in den Modulbereich
 # geschrieben — exportierte Modulvariablen sind mit dem Aufrufer verknuepft,
 # er sieht den neuen Wert ohne neuen Import.
+#
+# BL-360 (3): Wie lange lief die Suite zuletzt? (siehe lib.sh) Python startet
+# nur, wenn ein abgeschlossener Lauf daliegt — das Modul laedt jeder Einstieg,
+# und ein Python-Start kostet unter Windows bis zu einer Sekunde (Kit-BL-361).
+# Leer heisst: unbekannt. Der Interpreter wie in team_smoke_umgebung_befund:
+# der erste Kandidat, den es hier wirklich gibt.
+function team_smoke_letzte_dauer {
+    $werkzeug = Join-Path $PSScriptRoot 'tools/smoke_warten.py'
+    if (-not (Test-Path -LiteralPath $werkzeug)) { return '' }
+    $abgeschlossen = @(Get-ChildItem -LiteralPath '.team-logs' -Filter 'smoke-*.rc' -File -ErrorAction SilentlyContinue)
+    if (-not $abgeschlossen.Count) { return '' }
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if (-not $py) { return '' }
+    $global:LASTEXITCODE = 0
+    try { $aus = @(& $py $werkzeug 'dauer' 2>$null) } catch { return '' }
+    $wert = "$(@($aus | Where-Object { "$_".Trim() })[0])".Trim()
+    if ($wert -match '^\d+$') { return $wert }
+    return ''
+}
+
 function team_smoke_bausteine {
 if ($TEAM_SMOKE_TEST) {
     # BL-232 (2): Zweistufige Verifikation als Kit-Begriff. Ist ein schneller
@@ -347,7 +372,23 @@ if ($TEAM_SMOKE_TEST) {
     # Kosten-Werkzeug — beide Bahnen nennen damit dieselbe Zeile (BL-117).
     $py = @(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0]
     if (-not $py) { $py = 'python' }
-    $zweiSchritte = "Reicht die Höchstfrist deines Werkzeugs nicht (oft 600000 Millisekunden), gilt der Zwei-Schritt-Weg (Kit-BL-273): '$py team/tools/smoke_warten.py start --befehl `"$stufe`"' startet den Testlauf im Hintergrund; danach rufst du '$py team/tools/smoke_warten.py warten' IM VORDERGRUND auf, so oft, bis es nicht mehr mit 75 endet — sein Exit-Code ist der des Smoke-Tests. Nur der Testlauf gehört in den Hintergrund: 'Ich warte, bis sich der Warteruf meldet' ist derselbe Fehler eine Ebene höher (Kit-BL-281). Den Warteruf startest du NIE mit run_in_background oder einer anderen Hintergrund-Option deines Werkzeugs — er kehrt nach höchstens 540 Sekunden von selbst zurück (Kit-BL-315)."
+    # BL-346/BL-359: Der Warteruf nennt die Kennung, die start als erste
+    # Zeile druckt, und start stellt keine zweite Suite neben eine laufende
+    # (siehe lib.sh).
+    $zweiSchritte = "Reicht die Höchstfrist deines Werkzeugs nicht (oft 600000 Millisekunden), gilt der Zwei-Schritt-Weg (Kit-BL-273): '$py team/tools/smoke_warten.py start --befehl `"$stufe`"' startet den Testlauf im Hintergrund und druckt als erste Zeile seine Kennung; danach rufst du '$py team/tools/smoke_warten.py warten <kennung>' mit genau dieser Kennung IM VORDERGRUND auf, so oft, bis es nicht mehr mit 75 endet — sein Exit-Code ist der des Smoke-Tests (Kit-BL-346). Läuft schon eine Suite dieses Projekts, lehnt start ab (Exit 2) und nennt ihre Kennung: Dann wartest du mit warten und ihrer Kennung, bis sie endet, und startest danach neu — ihr Ergebnis gilt dem Stand, auf dem sie gestartet wurde (Kit-BL-359). Nur der Testlauf gehört in den Hintergrund: 'Ich warte, bis sich der Warteruf meldet' ist derselbe Fehler eine Ebene höher (Kit-BL-281). Den Warteruf startest du NIE mit run_in_background oder einer anderen Hintergrund-Option deines Werkzeugs — er kehrt nach höchstens 540 Sekunden von selbst zurück (Kit-BL-315)."
+    # BL-360 (3): Die Dauer des letzten Laufs steht im Prompt; liegt sie ueber
+    # der Frist, steht der Zwei-Schritt-Weg VORN (siehe lib.sh).
+    $dauer = team_smoke_letzte_dauer
+    $zweiHinten = $zweiSchritte
+    $frist = 0
+    if (-not $dauer) {
+        $dauerSatz = "Wie lange die Suite zuletzt lief, ist unbekannt (Kit-BL-360)."
+    } elseif ([int]::TryParse("$TEAM_SMOKE_TEST_TIMEOUT", [ref]$frist) -and [int64]$dauer -gt $frist) {
+        $dauerSatz = "Die Suite lief zuletzt $dauer Sekunden, länger als die Frist von $TEAM_SMOKE_TEST_TIMEOUT Sekunden (${TEAM_SMOKE_TEST_TIMEOUT}000 Millisekunden): Nimm gleich den Zwei-Schritt-Weg, statt sie erst im Vordergrund zu starten (Kit-BL-360). $zweiSchritte"
+        $zweiHinten = ''
+    } else {
+        $dauerSatz = "Die Suite lief zuletzt $dauer Sekunden (Kit-BL-360)."
+    }
     # Der Nachsatz ist eine Notbremse gegen einen teuren Fehlermodus, nicht
     # Ausschmueckung (BL-41, Feld A K27/K28): Eine bauende Rolle
     # startete den Smoke-Test als HINTERGRUND-Task und wartete danach auf eine
@@ -359,6 +400,7 @@ if ($TEAM_SMOKE_TEST) {
     # JEDE bauende Rolle trifft statt nur eine.
     $SMOKE_ZEILE = @"
 Smoke-Test ausführen: $stufe$stufeHinweis — muss grün sein.
+   $dauerSatz
    Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe. Starte ihn
    NIEMALS als Hintergrund-Task oder Monitor und plane keinen Wakeup darauf:
    Diese Sitzung ist headless, es kommt keine Benachrichtigung, und du wartest
@@ -366,7 +408,7 @@ Smoke-Test ausführen: $stufe$stufeHinweis — muss grün sein.
    Er darf dafür bis zu $TEAM_SMOKE_TEST_TIMEOUT Sekunden brauchen: Erhöhe das
    Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt,
    statt in den Hintergrund auszuweichen — viele Werkzeuge erwarten MILLISEKUNDEN, das
-   wären ${TEAM_SMOKE_TEST_TIMEOUT}000 (Kit-BL-258). $zweiSchritte
+   wären ${TEAM_SMOKE_TEST_TIMEOUT}000 (Kit-BL-258). $zweiHinten
    Läuft er länger als diese Frist, ist das ein Befund für den Menschen —
    melde ihn, weiche nicht aus.
    War der Baum schon VOR deiner Arbeit rot, hänge eine Zeile
@@ -383,7 +425,7 @@ Smoke-Test ausführen: $stufe$stufeHinweis — muss grün sein.
     # Fehlversuch (.frank-attempts) und eskaliert ab dem dritten an Axel —
     # das teure Modell wird also fuer einen Formfehler gerufen. Deshalb
     # steht die Auflage hier ausgeschrieben statt nur bei Ralph.
-    $SMOKE_SUFFIX = " Smoke-Test grün: $stufe$stufeHinweis. Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe — er darf bis zu $TEAM_SMOKE_TEST_TIMEOUT Sekunden brauchen, erhöhe das Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt (viele Werkzeuge erwarten MILLISEKUNDEN — das wären ${TEAM_SMOKE_TEST_TIMEOUT}000, Kit-BL-258). $zweiSchritte NIEMALS als Hintergrund-Task, als Monitor oder mit einem Wakeup darauf (Kit-BL-265): Diese Sitzung ist headless, es kommt keine Benachrichtigung, und der Lauf endet als Erfolg ohne Quittung (Kit-BL-41). War die Suite schon VOR deinem Fix rot, brich nicht ab: Miss beide Staende und belege, dass durch DEINEN Fix kein NEUER Fehlschlag entsteht (Kit-BL-205) — und haenge die Zeile '<ISO-Zeit> | frank | <Namen der roten Tests>' an $TEAM_GATE_DATEI an, sonst meldet sich der Lauf am Ende als fertig, waehrend das Gate aus ist (Kit-BL-256). Ist der Baum am Ende gruen, loesche die Datei wieder."
+    $SMOKE_SUFFIX = " Smoke-Test grün: $stufe$stufeHinweis. $dauerSatz Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe — er darf bis zu $TEAM_SMOKE_TEST_TIMEOUT Sekunden brauchen, erhöhe das Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt (viele Werkzeuge erwarten MILLISEKUNDEN — das wären ${TEAM_SMOKE_TEST_TIMEOUT}000, Kit-BL-258). $zweiHinten NIEMALS als Hintergrund-Task, als Monitor oder mit einem Wakeup darauf (Kit-BL-265): Diese Sitzung ist headless, es kommt keine Benachrichtigung, und der Lauf endet als Erfolg ohne Quittung (Kit-BL-41). War die Suite schon VOR deinem Fix rot, brich nicht ab: Miss beide Staende und belege, dass durch DEINEN Fix kein NEUER Fehlschlag entsteht (Kit-BL-205) — und haenge die Zeile '<ISO-Zeit> | frank | <Namen der roten Tests>' an $TEAM_GATE_DATEI an, sonst meldet sich der Lauf am Ende als fertig, waehrend das Gate aus ist (Kit-BL-256). Ist der Baum am Ende gruen, loesche die Datei wieder."
 } else {
     $SMOKE_ZEILE = "(Kein Smoke-Test konfiguriert — Schritt entfällt. Das Team arbeitet ohne Sicherheitsnetz; TEAM_SMOKE_TEST in team.config.ps1 nachtragen.)"
     $SMOKE_SUFFIX = ""
@@ -417,7 +459,9 @@ function team_smoke_auffrischen {
     # anderer Wert dieses Laufs angefasst wird — und baut die Zeilen neu,
     # sobald einer eingetragen ist (BL-283). Ein schon bekannter Wert bleibt:
     # Ein Lauf wechselt ein laufendes Sicherheitsnetz nicht still aus.
-    if ($script:TEAM_SMOKE_TEST) { return }
+    # BL-360 (3): Mit bekanntem Wert baut es die Zeilen trotzdem neu — fuer die
+    # Dauer des letzten Laufs, die jede Stufe frisch sehen soll (siehe lib.sh).
+    if ($script:TEAM_SMOKE_TEST) { team_smoke_bausteine; return }
     $konf = Join-Path (Split-Path -Parent $PSScriptRoot) 'team.config.ps1'
     if (-not (Test-Path -LiteralPath $konf)) { return }
     $neu = & {
@@ -2243,7 +2287,15 @@ function team_smoke_umgebung_befund {
     if (-not $py) { return @() }
     $global:LASTEXITCODE = 0
     try { $aus = @(& $py $werkzeug 'umgebung' '--befehl' $Befehl 2>$null) } catch { return @() }
-    if ($LASTEXITCODE -ne 3) { return @() }
+    if ($LASTEXITCODE -ne 3) {
+        # BL-363: Kein Befund, aber ein Hinweis (eine pyproject.toml, die
+        # dieses Python nicht lesen kann) — er geht auf stderr, nicht in den
+        # Befund (siehe lib.sh).
+        if ($LASTEXITCODE -eq 0) {
+            foreach ($z in $aus) { if ("$z".Trim()) { Team-Fehler "    $z" } }
+        }
+        return @()
+    }
     return $aus
 }
 

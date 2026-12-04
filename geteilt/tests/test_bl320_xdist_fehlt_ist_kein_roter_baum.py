@@ -51,11 +51,16 @@ def _werkzeug():
     return modul
 
 
-def _umgebung(befehl, env=None):
+def _umgebung(befehl, env=None, cwd=None):
+    # BL-363: Das Werkzeug liest auch die addopts der Konfigurationsdatei im
+    # Arbeitsverzeichnis und PYTEST_ADDOPTS. Ein Fall, der nur den Befehl
+    # meint, laeuft deshalb ohne beides — sonst entschiede der Wirt.
+    env = dict(os.environ if env is None else env)
+    env.pop("PYTEST_ADDOPTS", None)
     return subprocess.run([sys.executable, str(SMOKE_WARTEN), "umgebung",
                            "--befehl", befehl], capture_output=True,
                           text=True, encoding="utf-8", errors="replace",
-                          env=env, timeout=120)
+                          env=env, cwd=cwd, timeout=120)
 
 
 # --- Das Werkzeug ------------------------------------------------------------
@@ -88,12 +93,12 @@ def test_mit_xdist_schweigt_es(tmp_path):
     "unbekannter-starter pytest -n 2",      # Interpreter nicht startbar
     "",
 ])
-def test_ohne_eindeutigen_befund_wird_nichts_behauptet(befehl):
+def test_ohne_eindeutigen_befund_wird_nichts_behauptet(befehl, tmp_path):
     """Im Zweifel nichts behaupten — eine Pruefung, die falsch Alarm schlaegt,
     schickt den Menschen genauso in die Irre wie die, die sie ersetzt."""
     if not SMOKE_WARTEN.is_file():
         pytest.skip("smoke_warten.py liegt hier nicht")
-    r = _umgebung(befehl)
+    r = _umgebung(befehl, cwd=tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.strip() == ""
 
