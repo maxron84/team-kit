@@ -273,9 +273,58 @@ def _abschiessen(proc):
     if os.name == "nt":
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
                        capture_output=True)
+        _nach_taskkill_aufraeumen(proc)
     else:
         os.killpg(proc.pid, signal.SIGKILL)
-    proc.communicate(timeout=30)
+        proc.communicate(timeout=30)
+
+
+def _nach_taskkill_aufraeumen(proc, frist=30):
+    """BL-347: Unter Windows auf das Ende des Prozesses warten, nicht auf das
+    Ende seiner Pipes — und die Pipes danach selbst schliessen.
+
+    `taskkill /T` erreicht keine MSYS-Enkel. Git Bash bildet `fork` nach;
+    das `sleep` der Attrappe haengt mit einer toten Eltern-PID nicht im Baum,
+    den Windows sieht, ueberlebt den Abschuss und haelt die geerbten Pipes
+    bis zu 60 s offen. `communicate()` wartet auf deren Ende und lief vorher
+    in seine Frist (`TimeoutExpired`, zwei rote Faelle auf der bash-Bahn).
+    Der Produktcode von BL-326 war dabei richtig; rot war nur das Aufraeumen.
+
+    Fuer den naechsten Test, der unter Windows einen Baum mit Git Bash
+    beendet: dieselbe Falle, derselbe Ausweg."""
+    proc.wait(timeout=frist)
+    for strom in (proc.stdout, proc.stderr):
+        if strom is not None:
+            strom.close()
+
+
+def test_das_aufraeumen_wartet_nicht_auf_einen_ueberlebenden_enkel():
+    """BL-347, nachgestellt ohne Windows: Ein Enkel erbt die Pipes und
+    ueberlebt, abgeschossen wird nur das Kind — so wie `taskkill /T` den
+    MSYS-Enkel nicht erreicht. Das Aufraeumen endet trotzdem sofort und
+    schliesst die Pipes. Vorher (`communicate`) lief es in seine Frist."""
+    kind = ("import subprocess, sys, time\n"
+            "enkel = subprocess.Popen([sys.executable, '-c',"
+            " 'import time; time.sleep(60)'])\n"
+            "print(enkel.pid, flush=True)\n"
+            "time.sleep(60)\n")
+    zusatz = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+              if os.name == "nt" else {"start_new_session": True})
+    proc = subprocess.Popen([sys.executable, "-c", kind],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            stdin=subprocess.DEVNULL, text=True,
+                            encoding="utf-8", errors="replace", **zusatz)
+    enkel = int(proc.stdout.readline())
+    try:
+        proc.kill()
+        beginn = time.monotonic()
+        _nach_taskkill_aufraeumen(proc, frist=10)
+        dauer = time.monotonic() - beginn
+    finally:
+        os.kill(enkel, signal.SIGTERM)
+    assert dauer < 10, f"Das Aufraeumen wartete {dauer:.1f} s"
+    assert proc.stdout.closed and proc.stderr.closed, (
+        "Die Pipes des abgeschossenen Kindes sind noch offen.")
 
 
 def _bis_gestartet(marke, proc, frist=90):

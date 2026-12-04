@@ -44,14 +44,19 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   `BL-345`), zusammen mit Welle H1 der Übergabe zu `BL-359` bis `BL-376`.
   Beide Einträge sind im Archiv, ihre Abschnitte hier gestrichen; was Windows
   davon noch nachweisen muss, steht unter **Nachweis**.
+- **Gebaut am 2026-12-04, dritte Sitzung:** Welle C (`BL-347`, `BL-348`) und
+  Welle B (`BL-349`, `BL-350`). Alle vier sind im Archiv, ihre Abschnitte hier
+  gestrichen. Die pwsh-Hälften sind geschrieben, nicht gefahren; ihre Punkte
+  stehen in [`windows-nachweis.md`](windows-nachweis.md). Seit Welle C ist
+  `kit-test.ps1` auf Windows wieder ein Signal.
 
 ## Reihenfolge
 
 | Welle | Einträge | Warum so |
 |---|---|---|
 | A | `BL-346`, `BL-345` | **gebaut 2026-12-04**, mit Welle H1. `Feld B` hält den Umstieg auf den Zwei-Schritt-Weg zurück, bis Windows den Fall aus `BL-345` bestätigt hat |
-| B | `BL-349`, `BL-350` | beide `team-status.ps1`, nur pwsh — auf der Bau-Maschine blind geschrieben, Nachweis auf Windows |
-| C | `BL-347`, `BL-348` | Testharnisch und Selbsttests. Danach ist `kit-test.ps1` auf Windows wieder ein Signal |
+| B | `BL-349`, `BL-350` | **gebaut 2026-12-04**, blind geschrieben; Nachweis auf Windows (`windows-nachweis.md`) |
+| C | `BL-347`, `BL-348` | **gebaut 2026-12-04**. Seitdem ist `kit-test.ps1` auf Windows wieder ein Signal |
 | D | `BL-344` | `kit_basis.py`, nach der Entscheidung über die Variante |
 | E | `BL-351`, `BL-353` | Regeltexte. Franks Teil von `BL-351` zusammen mit `BL-335` (Welle 4 der anderen Übergabe): Beide fassen denselben Absatz an, und Frank steht auf der 45-Zeilen-Grenze |
 | F | `BL-355`, `BL-357` | unabhängig von allem anderen, beide `kit_meldung.py`. Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
@@ -79,104 +84,6 @@ Entscheidung baubar.
 | `BL-356` | Bucht der Architekt seine Aushärtung selbst, bevor er die Sequenz ausgibt — oder bleibt die Buchung der erste Schritt der Sequenz, dann als eine Zeile ohne Platzhalter? | selbst buchen: Der Mensch kennt die Werte nicht, im Feld läuft es so schon von Hand, und „vor dem Start" (`BL-291`) gilt weiter |
 
 ---
-
-## `BL-349` — die stumme Buchung
-
-**Wo:** `pwsh/entry/team-status.ps1`, Verteiler `:569-579`;
-`Status-ArchitektAbschluss` `:307-339` (`Team-Werkzeug` in `:337`);
-`Status-AkteurAbschluss` `:341-371`, das `team_akteur_abschluss` ruft
-(`pwsh/lib.psm1:1004`, nur von hier); `Status-RollenAbschluss` `:373-478`,
-die beiden Buchungen in `:473-477`. `Team-Werkzeug` steht in
-`pwsh/lib.psm1:198-211`.
-
-**Bauen:** Die drei Buchungswege geben die Ausgabe des Werkzeugs zeilenweise
-über `[Console]::Out.WriteLine` aus und liefern nur `$LASTEXITCODE` zurück —
-so wie `Status-Hilfe` und `Status-Altlast` es schon tun. Für
-`team_akteur_abschluss` dasselbe.
-
-**Fallen:**
-
-- pwsh ist auf der Bau-Maschine nicht installiert: blind schreiben, auf
-  Windows nachweisen. Jeder neue Test überspringt ohne pwsh **und** in einer
-  einbahnigen Ablage ohne `team-status.ps1` — genau dieser Ausrutscher hat
-  laut Backlog schon einmal eine Runde gekostet.
-- Nicht `Out-Host`: Es schreibt an einer Umleitung vorbei, und die Tests
-  lesen stdout.
-- `$LASTEXITCODE` direkt nach dem Werkzeug sichern, bevor ein anderer Aufruf
-  ihn überschreibt.
-- stderr bleibt, wie es ist — der Fehlerweg kommt heute schon durch.
-
-**Tests (pwsh):**
-
-- `--architekt-abschluss` und `--akteur-abschluss` drucken „… angelegt: …
-  (abo)" und den Hinweis aus `BL-252`. Heute rot: keine Ausgabe.
-- Ein `TEAM_KOSTEN_TOOL` als Attrappe, das eine Zeile auf stdout schreibt und
-  mit 3 endet: Der Wrapper endet mit 3. Heute 0 (bei der Triage gemessen).
-- `--rollen-abschluss` mit einer Attrappe, die beide `--nur-pruefen` und
-  `rollen-abschluss` besteht und `ralph-abschluss` mit 1 ablehnt: Exit 1.
-  Heute hergeleitet 0.
-- `test_bl143::test_die_meldung_nennt_die_achse` zusätzlich über den
-  pwsh-Wrapper fahren — die Zusicherung aus `BL-143` galt bisher nur dem
-  Werkzeug.
-
-## `BL-350` — das `#>` im Kommentar
-
-**Wo:** `team-status.ps1:531-536`, das zitierte `#>` in `:534`. Der Wächter
-ist `geteilt/tests/test_bl229_pwsh_dateien_parsen.py`.
-
-**Bauen:**
-
-- Den Satz ohne Endezeichen schreiben, etwa „zwischen den Kommentarmarken am
-  Dateianfang".
-- Den Wächter um die Gattung erweitern: Hinter dem schließenden `#>` eines
-  Blockkommentars steht auf derselben Zeile nichts mehr. Geprüft am
-  Tokenstrom des Parsers (`[System.Management.Automation.Language.Parser]`),
-  den der Wächter ohnehin in pwsh fährt — nicht per Textsuche.
-
-**Fallen:** Einzeilige Blöcke wie `<# BL-147: … #>` (`pwsh/install.ps1:202`)
-sind korrekt und müssen durchgehen. Zeilenkommentare wie
-`# <# … #>-Block …` (`install.ps1:120`) sind keine Blockkommentare.
-
-**Tests:** `--hilfe` druckt nichts auf stderr (pwsh). Die Gegenprobe des
-Wächters: eine synthetische Datei mit einem Kommentar wie in `:534` wird rot.
-
-## `BL-347` — der Testharnisch von `test_bl326`
-
-**Wo:** `geteilt/tests/test_bl326_abgebrochener_rollenaufruf.py:270-278`
-(`_abschiessen`); die Attrappe `_attrappe` `:183-201` (`sleep 60` in `:201`);
-`_starte` `:295`.
-
-**Bauen:** Unter Windows nach `taskkill /F /T`: `proc.wait(timeout=30)`,
-danach `stdout` und `stderr` schließen, statt mit
-`communicate(timeout=30)` auf das Ende der Pipes zu warten. Der Linux-Zweig
-bleibt. Ein Kommentar an der Stelle: `taskkill /T` erreicht keine MSYS-Enkel
-(Fork-Nachbildung, tote Eltern-PID) — für den nächsten Test, der unter Windows
-einen Baum mit Git Bash beendet.
-
-**Fallen:** Auf Linux nicht nachweisbar, dort ist der Fall grün. Nachweis ist
-`kit-test.ps1` auf der Windows-Maschine: vorher 2 failed in der Datei, danach
-29 passed (so in einer Kopie belegt).
-
-## `BL-348` — Schritt 2 der Selbsttests
-
-**Wo:** `bash/kit-test.sh:245-257`, `pwsh/kit-test.ps1:240-241`. Die drei
-Zeilen der Installer: `bash/install.sh:2251`, `:2253`, `:2257` und
-`pwsh/install.ps1:2317`, `:2319`, `:2324`.
-
-**Bauen:** An den drei Zeilen der Installer unterscheiden, nicht an pytest —
-sie sind die Schnittstelle, die `BL-127` prüft:
-
-- „Regressionstests grün" — grün wie heute.
-- „nicht vollständig grün" — rot mit der Meldung „gefahren, aber rot" und den
-  `FAILED`-Zeilen aus dem Installer-Log.
-- „übersprungen" oder keine der drei Zeilen — der `BL-127`-Fall, Text wie
-  heute.
-
-Ob `kit-test.sh` danach weiterfährt, entscheidet der Owner.
-
-**Tests:** Textwächter nach dem Muster von `test_bl127`: Beide Selbsttests
-kennen die Zeile „nicht vollständig grün" und unterscheiden sie von
-„übersprungen".
 
 ## `BL-344` — die ausstehende Basis
 
@@ -490,8 +397,9 @@ Read-Only-Rollen als fremdes Eigentum und macht den Hinweis aus
   `PSExecutionPolicyPreference`). Erst dort sind `BL-345`, `BL-347`, `BL-349`,
   `BL-350`, `BL-353` und die pwsh-Hälfte von `BL-348` belegt. `BL-356` und
   `BL-357` sind schon auf der Bau-Maschine ganz nachweisbar.
-- Was die gebaute Welle A auf Windows belegen muss, steht samt Befehlen für
-  die pwsh-Sitzung gesammelt in [`windows-nachweis.md`](windows-nachweis.md),
+- Was die gebauten Wellen A, C und B auf Windows belegen müssen, steht samt
+  Befehlen für die pwsh-Sitzung gesammelt in
+  [`windows-nachweis.md`](windows-nachweis.md),
   je Eintrag ein Punkt zum Abhaken. Jede weitere Welle mit blind
   geschriebener pwsh-Hälfte trägt ihre Punkte dort ein. `Feld B` steigt auf
   den Zwei-Schritt-Weg um, wenn der Punkt zum Fall aus Welle A abgehakt ist.

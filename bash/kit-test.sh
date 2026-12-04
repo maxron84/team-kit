@@ -248,11 +248,29 @@ gruen "  ✓ $(grep -oE 'Fertig — [0-9]+ Dateien geschrieben' "$ZIEL/.install.
 # Pfad nie zur Ausfuehrung kam. Eine uebersprungene Pruefung sieht in gelb
 # fast aus wie eine bestandene; gemerkt hat es niemand, weil kein Schritt
 # nachsah. Jetzt sieht einer nach.
-if grep -q 'Regressionstests grün' "$ZIEL/.install.log"; then
+#
+# BL-348: Gelesen werden die DREI Zeilen des Installers, nicht nur die
+# gruene. Vorher hiess jede andere Lage "NICHT gefahren" — auch ein Lauf, der
+# gefahren war und rot endete ("nicht vollständig grün — Log: …"). Wer der
+# Meldung folgte, suchte am Installer statt in der Suite, und ein einziger
+# roter Test beendete den Selbsttest hier. Rot bleibt rot, heisst aber
+# "gefahren, aber rot", nennt die roten Faelle, und der Lauf faehrt weiter wie
+# kit-test.ps1 (Entscheid des Owners, 2026-12-04): Die uebrigen Schritte
+# liefern unabhaengige Befunde. Die rote Zeile wird ZUERST gefragt — im Log
+# eines roten Laufs kann der Text der gruenen in einem Traceback stehen.
+SELBSTTEST_ROT=0
+INSTALL_LOG_TEXT="$(sed 's/\x1b\[[0-9;]*m//g' "$ZIEL/.install.log")"
+if grep -q 'Regressionstests nicht vollständig grün' <<<"$INSTALL_LOG_TEXT"; then
+    rot "  ✗ Der Selbsttest des Installers hat seine Regressionstests gefahren, aber rot"
+    grep -E '^[[:space:]]*(FAILED|ERROR) ' <<<"$INSTALL_LOG_TEXT" \
+        | sed 's/^[[:space:]]*/      /' | head -20 || true
+    echo "      Weiter mit den übrigen Schritten; das Ergebnis bleibt rot (BL-348)."
+    SELBSTTEST_ROT=1
+elif grep -q 'Regressionstests grün' <<<"$INSTALL_LOG_TEXT"; then
     gruen "  ✓ und der Selbsttest hat seine Regressionstests wirklich gefahren"
 else
     rot "  ✗ Der Installer hat seine Regressionstests NICHT gefahren"
-    sed 's/\x1b\[[0-9;]*m//g' "$ZIEL/.install.log" | grep -iE 'pytest|Regressionstests' | head -3
+    grep -iE 'pytest|Regressionstests' <<<"$INSTALL_LOG_TEXT" | head -3 || true
     exit 1
 fi
 
@@ -1508,6 +1526,14 @@ else
 fi
 
 [ "$W_FEHLER" -eq 0 ] || exit 1
+
+# BL-348: Ein roter Selbsttest des Installers haelt Schritt 2 nicht mehr an —
+# er darf deshalb hier nicht verloren gehen.
+if [ "$SELBSTTEST_ROT" -eq 1 ]; then
+    rot "
+✗ Kit-Selbstverifikation NICHT grün: Der Selbsttest des Installers war rot (Schritt 2, BL-348)."
+    exit 1
+fi
 
 gruen "
 ✓ Kit-Selbstverifikation grün."

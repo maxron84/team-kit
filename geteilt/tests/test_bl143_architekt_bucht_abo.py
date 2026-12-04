@@ -152,7 +152,13 @@ def test_unsinniges_auth_bricht_ab_und_laesst_das_ledger_in_ruhe(tmp_path):
 # --- Die Durchreiche, ohne die der Fix nicht ankommt -------------------------
 
 def _fixture_bahn(tmp_path, bahn):
-    """Minimalprojekt fuer einen Entrypoint-Lauf, wie test_stufe51 es baut."""
+    """Minimalprojekt fuer einen Entrypoint-Lauf, wie test_stufe51 es baut.
+
+    Ueberspringt in einer einbahnigen Ablage, der der Entrypoint dieser
+    Bahn fehlt — sonst stirbt der Fall an FileNotFoundError, statt sich zu
+    ueberspringen (BL-129, BL-349)."""
+    if not Path(entrypoint_pfad(f"team-status.{'sh' if bahn == 'bash' else 'ps1'}")).is_file():
+        pytest.skip(f"team-status der {bahn}-Bahn liegt in dieser Ablage nicht")
     (tmp_path / "team" / "tools").mkdir(parents=True)
     shutil.copy(kit_pfad("tools", "kosten.py"),
                 tmp_path / "team" / "tools" / "kosten.py")
@@ -214,6 +220,24 @@ def test_pwsh_wrapper_reicht_schalter_durch(tmp_path):
         errors="replace")
     assert r.returncode == 0, r.stdout + r.stderr
     _pruefe_durchreiche(repo, repo / ".budget-ledger")
+
+
+@pytest.mark.parametrize("bahn", ("bash", "pwsh"))
+def test_die_meldung_nennt_die_achse_auch_ueber_den_wrapper(tmp_path, bahn):
+    """BL-349: Die Zusicherung oben galt nur dem Werkzeug. Auf der pwsh-Bahn
+    kam die Meldung nie an — der Verteiler nahm sie als Rueckgabewert der
+    Buchungsfunktion, und der Mensch las keine Achse."""
+    (verlange_bash if bahn == "bash" else verlange_pwsh)()
+    repo = _fixture_bahn(tmp_path, bahn)
+    befehl = ([BASH, "./team-status.sh"] if bahn == "bash" else
+              ["pwsh", "-NoProfile", "-NonInteractive", "-File", "./team-status.ps1"])
+    r = subprocess.run([*befehl, "--architekt-abschluss", "16.3990", "produkt"],
+                       cwd=repo, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "16.3990 USD (abo)" in r.stdout, (
+        f"{bahn}: Die Erfolgsmeldung des Wrappers nennt die Auth-Achse nicht "
+        f"(BL-143, BL-349): {r.stdout!r}")
 
 
 # --- Die Vorlagen muessen den Weg nennen, der jetzt der richtige ist ---------

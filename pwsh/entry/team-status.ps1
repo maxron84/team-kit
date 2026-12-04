@@ -304,6 +304,32 @@ function Status-Budget {
     [Console]::Out.WriteLine('════════════════════════════════════════════════════════')
 }
 
+function Status-Buchen {
+    <#
+      BL-349: Faehrt eine Buchung, gibt ihre Ausgabe AUF DEN BILDSCHIRM und
+      liefert nur den Exit-Code zurueck.
+
+      Der Verteiler endet mit `exit (Status-…Abschluss $rest)`, und `exit (…)`
+      nimmt alles, was die Funktion in den Ausgabestrom schreibt, als ihren
+      Rueckgabewert — auch die Zeilen von kosten.py. Die Erfolgsmeldung mit
+      der gebuchten Achse (BL-143) und der Hinweis aus BL-252 erschienen
+      deshalb nie, und ein Werkzeug, das auf stdout schrieb und rot endete,
+      endete hier mit Exit 0. Dieselbe Bauart wie Status-Hilfe und
+      Status-Altlast: [Console]::Out, nicht Out-Host — das schreibt an einer
+      Umleitung vorbei, und wer die Ausgabe liest, saehe nichts. stderr laeuft
+      unveraendert durch; der Fehlerweg kam schon immer an.
+
+      $Aufruf ist ein Skriptblock und sieht die Variablen des Aufrufers.
+      $LASTEXITCODE wird DIREKT danach gesichert, bevor ein anderer Aufruf ihn
+      ueberschreibt.
+    #>
+    param([scriptblock]$Aufruf)
+    $ausgabe = @(& $Aufruf)
+    $rc = $LASTEXITCODE
+    foreach ($z in $ausgabe) { [Console]::Out.WriteLine("$z") }
+    return [int]$rc
+}
+
 function Status-ArchitektAbschluss {
     <#
       A1-Ersetzung (BL-28): haengt die echte Architekt-Ledger-Zeile an und
@@ -334,8 +360,7 @@ function Status-ArchitektAbschluss {
     $a = @('architekt-abschluss', '--usd', $usd, '--domaene', $domaene)
     if ($notiz) { $a += @('--notiz', $notiz) }
     if ($rest.Count) { $a += $rest }
-    Team-Werkzeug $TEAM_KOSTEN_TOOL $a
-    return $LASTEXITCODE
+    return (Status-Buchen { Team-Werkzeug $TEAM_KOSTEN_TOOL $a })   # BL-349
 }
 
 function Status-AkteurAbschluss {
@@ -366,8 +391,9 @@ function Status-AkteurAbschluss {
         $notiz = $rest[0]
         $rest = Rest-Ohne-Erstes $rest
     }
-    team_akteur_abschluss $rolle $auth $usd $domaene $notiz '.budget-ledger' '.' @rest
-    return $LASTEXITCODE
+    return (Status-Buchen {   # BL-349
+        team_akteur_abschluss $rolle $auth $usd $domaene $notiz '.budget-ledger' '.' @rest
+    })
 }
 
 function Status-RollenAbschluss {
@@ -469,10 +495,13 @@ function Status-RollenAbschluss {
             return $pruefRc
         }
     }
+    # BL-349: Scheitert die zweite Haelfte nach der Vorpruefung, steht die
+    # erste Buchung schon auf dem Bildschirm — der Exit-Code muss trotzdem rot
+    # sein. Vorher endete der Wrapper hier mit 0.
     $rc = 0
     foreach ($verb in @('rollen-abschluss', 'ralph-abschluss')) {
-        Team-Werkzeug $TEAM_KOSTEN_TOOL (& $verbArgumente $verb)
-        if ($LASTEXITCODE -ne 0) { $rc = $LASTEXITCODE }
+        $verbRc = Status-Buchen { Team-Werkzeug $TEAM_KOSTEN_TOOL (& $verbArgumente $verb) }
+        if ($verbRc -ne 0) { $rc = $verbRc }
     }
     return $rc
 }
@@ -531,8 +560,13 @@ function Status-Hilfe {
     <#
       Der Hilfetext IST der Dateikopf, keine zweite Fassung daneben — dieselbe
       Bauart wie `install.ps1 -Hilfe` (BL-154/BL-156). Gelesen wird der Block
-      zwischen `<#` und `#>` am Dateianfang; waechst der Kopf, waechst die
-      Hilfe mit.
+      zwischen den Kommentarmarken am Dateianfang; waechst der Kopf, waechst
+      die Hilfe mit.
+
+      BL-350: Das schliessende Zeichen des Blocks steht hier nirgends im
+      Text, auch nicht in Backticks — die maskieren in einem Kommentar nichts.
+      Es beendete den Block mitten im Satz, und der Rest der Zeilen lief als
+      Befehl („The term 'am' is not recognized …").
     #>
     $zeilen = Get-Content -LiteralPath $PSCommandPath -Encoding UTF8
     $drin = $false

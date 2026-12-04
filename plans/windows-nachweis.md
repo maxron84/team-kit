@@ -44,14 +44,20 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl360_die_dauer_der_suite_steht_im_prompt.py `
   geteilt/tests/test_bl363_xdist_ueber_die_addopts.py `
   geteilt/tests/test_bl361_der_python_start_wird_gemessen.py `
-  geteilt/tests/test_bl365_alte_steuerzeichen_halten_nicht_an.py
+  geteilt/tests/test_bl365_alte_steuerzeichen_halten_nicht_an.py `
+  geteilt/tests/test_bl326_abgebrochener_rollenaufruf.py `
+  geteilt/tests/test_bl348_roter_installer_selbsttest_ist_gefahren.py `
+  geteilt/tests/test_bl349_350_team_status_spricht_auf_der_pwsh_bahn.py `
+  geteilt/tests/test_bl143_architekt_bucht_abo.py `
+  geteilt/tests/test_bl229_pwsh_dateien_parsen.py
 
 # 4. kit-melden ueber die pwsh-Bahn, an einer Wegwerf-Installation
 $probe = Join-Path ([IO.Path]::GetTempPath()) "kit-probe-$PID"
 git init -q $probe
 git -C $probe -c user.name=Probe -c user.email=probe@team-kit.local commit -q --allow-empty -m start
 pwsh -File pwsh/install.ps1 $probe -NichtInteraktiv -NurPwsh -OhneSelbsttest
-Push-Location $probe; .\kit-melden.cmd --hilfe; .\kit-melden.cmd --help; Pop-Location
+Push-Location $probe; .\kit-melden.cmd --hilfe; .\kit-melden.cmd --help
+.\team-status.cmd --hilfe 2>&1 | Select-Object -First 2; Pop-Location
 Remove-Item -Recurse -Force $probe
 
 # 5. Die ganze Bahn, danach die Kit-Suite
@@ -99,7 +105,37 @@ was dastehen muss.
 - [ ] `BL-329` (Welle 2, Teil `kit-melden`) — Schritt 4:
   `.\kit-melden.cmd --hilfe` zeigt den Dateikopf (`Team-HilfeKopf`),
   `.\kit-melden.cmd --help` weiter die Hilfe von argparse.
+- [ ] `BL-347` (Welle C, gebaut 2026-12-04) — Schritt 3:
+  `test_bl326_abgebrochener_rollenaufruf.py` ohne failed. Die beiden
+  `[bash]`-Fälle, die vorher mit `TimeoutExpired` in `_abschiessen()` endeten,
+  sind grün:
+  `test_bl326_…::test_ein_abgebrochener_aufruf_hinterlaesst_seinen_stub[bash]`
+  und
+  `test_bl326_…::test_auch_der_api_fallback_steht_vorher_als_stub_im_log[bash]`;
+  dazu `test_bl326_…::test_das_aufraeumen_wartet_nicht_auf_einen_ueberlebenden_enkel`.
+- [ ] `BL-348` (Welle C) — Schritt 3: `test_bl348_…` grün, die bash-Fälle mit
+  Git Bash. Schritt 5: In Schritt 2 von `kit-test.ps1` steht „[ok] der
+  Installer hat seine Regressionstests wirklich gefahren (BL-127)" — der grüne
+  Zweig der neuen Auswertung, die jetzt drei Zeilen liest. Den roten Zweig
+  („gefahren, aber rot") fährt nur ein roter Installer-Selbsttest; belegt ist
+  er am bash-Zwilling auf der Bau-Maschine.
+- [ ] `BL-349` (Welle B, gebaut 2026-12-04) — Schritt 3: alle Fälle von
+  `test_bl349_350_…` grün, besonders
+  `test_bl349_350_…::test_die_buchung_druckt_zeile_und_hinweis` (beide
+  Buchungswege drucken „… angelegt: 6.9315 USD (abo)" und den Hinweis aus
+  `BL-252`), `test_bl349_350_…::test_ein_rotes_werkzeug_mit_ausgabe_endet_rot`
+  (Exit 3) und
+  `test_bl349_350_…::test_rollen_abschluss_mit_roter_zweiter_haelfte_endet_rot`
+  (Exit 1); dazu
+  `test_bl143_…::test_die_meldung_nennt_die_achse_auch_ueber_den_wrapper[pwsh]`.
+- [ ] `BL-350` (Welle B) — Schritt 3: `test_bl229_…` mit allen vier Fällen
+  grün; die Sonde prüft jetzt auch den Tokenstrom:
+  `test_bl229_…::test_ein_block_der_mitten_in_der_zeile_endet_wird_gemeldet`
+  meldet genau Zeile 4,
+  `test_bl229_…::test_einzeiler_und_zeilenkommentare_gehen_durch` meldet
+  nichts. Dazu `test_bl349_350_…::test_die_hilfe_druckt_nichts_auf_stderr`.
+  Schritt 4: `.\team-status.cmd --hilfe` beginnt mit „team-status.ps1 —",
+  keine Fehlerzeile davor.
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
-  Ein Signal ist das erst mit Welle C der Übergabe zu `BL-344` bis `BL-357`
-  (`BL-347`, `BL-348`). Bis dahin gelten 2 failed in `test_bl326` als bekannt
-  (`BL-347`); ein Rot an dieser Stelle sagt nichts über die Punkte oben.
+  Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
+  failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.

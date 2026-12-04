@@ -623,6 +623,36 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **`team-status.cmd` buchte auf der pwsh-Bahn stumm** (`BL-349`,
+  `Feld H`). `--architekt-abschluss`, `--akteur-abschluss` und
+  `--rollen-abschluss` zeigten weder die Zeile mit der gebuchten Achse
+  (`BL-143`) noch den Hinweis aus `BL-252`, und ein Werkzeug, das auf stdout
+  schrieb und rot endete, endete dort mit Exit 0: `exit (Funktion)` nahm die
+  Ausgabe von `kosten.py` als Rueckgabewert. Die Buchungswege geben die
+  Ausgabe jetzt ueber `[Console]::Out` aus und liefern nur den Exit-Code;
+  scheitert beim Rollen-Abschluss die zweite Haelfte, endet der Wrapper rot.
+
+- **`team-status.cmd --hilfe` druckte drei Fehler vor dem Hilfetext**
+  (`BL-350`, `Feld H`). Ein zitiertes Endezeichen beendete den
+  Kommentarblock von `Status-Hilfe` mitten im Satz; die Datei parste
+  trotzdem. Der Waechter aus `BL-229` prueft jetzt auch am Tokenstrom des
+  Parsers, dass hinter dem Ende eines Blockkommentars auf derselben Zeile
+  nichts mehr steht.
+
+- **Schritt 2 beider Selbsttests las einen roten Installer-Selbsttest als
+  "nicht gefahren"** (`BL-348`, Kit). Unterschieden werden jetzt die drei
+  Zeilen des Installers: gruen; "gefahren, aber rot" mit den `FAILED`-Zeilen
+  aus dem Log; uebersprungen (der `BL-127`-Fall). `kit-test.sh` haelt bei
+  einem roten Schritt 2 nicht mehr an, sondern faehrt die uebrigen Schritte
+  wie `kit-test.ps1` und endet am Schluss rot.
+
+- **`test_bl326` hing unter Windows auf der bash-Bahn** (`BL-347`, Kit). Nach
+  `taskkill /F /T` wartete der Testharnisch auf das Ende der Pipes, die ein
+  MSYS-Enkel der Attrappe offenhielt (`taskkill /T` erreicht ihn nicht);
+  `kit-test.ps1` endete mit fuenf roten Zeilen aus einem Harnischfehler. Er
+  wartet jetzt auf das Ende des Prozesses und schliesst die Pipes selbst.
+  Damit ist `kit-test.ps1` auf Windows wieder ein Signal.
+
 - **`sitzung-messen` rechnete Sonnet 5.5 bis zu 34 % zu teuer, und die
   Selbsteichung hielt die Tabelle fuer geeicht** (`BL-339`, `Feld G`). Der
   Cache-Read-Satz von Sonnet 5.5 ist 0,05, nicht 0,1. Die Eichung war

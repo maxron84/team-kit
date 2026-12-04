@@ -35,6 +35,19 @@ WAS DIESER TEST PRUEFT
     mit demselben Parser, der die Datei spaeter auch ausfuehrt. Ein
     `Import-Module` waere der schaerfere Test, fuehrt aber Code aus; hier
     genuegt und gehoert die reine Syntax.
+
+BL-350: DERSELBE FEHLER, DER PARST
+    In `team-status.ps1` zitierte der Kommentar von `Status-Hilfe` dasselbe
+    Endezeichen. Der Block endete mitten im Satz — aber der Rest der Zeile
+    („am Dateianfang; waechst der Kopf, …") und die naechste („Hilfe mit.")
+    waren gueltige Befehlszeilen. Die Datei parste, dieser Waechter blieb
+    gruen, und `--hilfe` druckte drei Fehler vor dem Hilfetext.
+
+    Geprueft wird deshalb zusaetzlich die Gattung am TOKENSTROM des Parsers,
+    nicht per Textsuche: Hinter dem schliessenden Zeichen eines
+    Blockkommentars steht auf derselben Zeile nichts mehr. Ein einzeiliger
+    Block wie `<# BL-147: … #>` endet seine Zeile und geht durch; ein
+    Zeilenkommentar, der die Marken nennt, ist kein Blockkommentar.
 """
 import json
 import subprocess
@@ -56,12 +69,28 @@ $befunde = @()
 foreach ($d in $dateien) {
     if (-not $d) { continue }
     $fehler = $null
-    [System.Management.Automation.Language.Parser]::ParseFile($d, [ref]$null, [ref]$fehler) | Out-Null
+    $token = $null
+    [System.Management.Automation.Language.Parser]::ParseFile($d, [ref]$token, [ref]$fehler) | Out-Null
     if ($fehler -and $fehler.Count) {
         $befunde += [ordered]@{
             datei = $d
             zeile = $fehler[0].Extent.StartLineNumber
             text  = $fehler[0].Message
+        }
+        continue
+    }
+    # BL-350: Hinter dem Ende eines Blockkommentars steht auf derselben Zeile
+    # nichts mehr — sonst hat ein zitiertes Endezeichen den Block beendet.
+    for ($i = 0; $i -lt $token.Count - 1; $i++) {
+        $t = $token[$i]
+        if ("$($t.Kind)" -ne 'Comment' -or -not $t.Text.StartsWith('<' + '#')) { continue }
+        $n = $token[$i + 1]
+        if ("$($n.Kind)" -in @('NewLine', 'EndOfInput')) { continue }
+        if ($n.Extent.StartLineNumber -ne $t.Extent.EndLineNumber) { continue }
+        $befunde += [ordered]@{
+            datei = $d
+            zeile = $t.Extent.EndLineNumber
+            text  = "Hinter dem Ende eines Blockkommentars steht noch '$($n.Text)' (BL-350)"
         }
     }
 }
@@ -134,3 +163,56 @@ def test_die_sonde_wuerde_einen_bruch_auch_melden(tmp_path):
     assert json.loads(r.stdout.strip() or "[]"), (
         "Die Sonde meldet einen vorsaetzlich zerlegten Block-Kommentar NICHT "
         "— dann sichert der Test oben nichts ab.")
+
+
+def _sonde_ueber(tmp_path, text):
+    """Faehrt die Sonde ueber EINE synthetische Datei und gibt ihre Befunde."""
+    verlange_pwsh()
+    datei = tmp_path / "probe.ps1"
+    datei.write_text(text, encoding="utf-8-sig")
+    liste = tmp_path / "dateien.txt"
+    liste.write_text(str(datei) + "\n", encoding="utf-8")
+    skript = tmp_path / "sonde.ps1"
+    skript.write_text(SONDE, encoding="utf-8-sig")
+    r = subprocess.run(
+        ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(skript), str(liste)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert r.returncode == 0, f"Sonde scheiterte:\n{r.stdout}\n{r.stderr}"
+    return json.loads(r.stdout.strip() or "[]")
+
+
+# Wieder aus Teilen gebaut, damit diese Datei das Zeichenpaar nicht traegt.
+_ANFANG, _ENDE = "<" + "#", "#" + ">"
+
+
+def test_ein_block_der_mitten_in_der_zeile_endet_wird_gemeldet(tmp_path):
+    """Gegenprobe zur Gattung aus BL-350, zeichengenau wie in
+    `team-status.ps1`: Die Datei PARST — der Rest der Zeile und die naechste
+    sind gueltige Befehle —, und trotzdem ist der Kommentar zerlegt."""
+    befunde = _sonde_ueber(tmp_path, (
+        "function Status-Hilfe {\n"
+        f"    {_ANFANG}\n"
+        "      Gelesen wird der Block\n"
+        f"      zwischen `{_ANFANG}` und `{_ENDE}` am Dateianfang; waechst der Kopf, waechst die\n"
+        "      Hilfe mit.\n"
+        f"    {_ENDE}\n"
+        "    return 0\n"
+        "}\n"))
+    assert len(befunde) == 1 and "BL-350" in befunde[0]["text"], (
+        f"Die Sonde meldet den zerlegten Kommentar nicht (oder falsch): {befunde}")
+    assert befunde[0]["zeile"] == 4, befunde
+
+
+def test_einzeiler_und_zeilenkommentare_gehen_durch(tmp_path):
+    """Die Gattung darf keine richtige Stelle treffen: ein einzeiliger Block
+    wie in `install.ps1` und ein Zeilenkommentar, der die Marken nennt."""
+    befunde = _sonde_ueber(tmp_path, (
+        f"# Ein {_ANFANG} … {_ENDE}-Block ist hier nur Text.\n"
+        "function Team-Beispiel {\n"
+        f"    {_ANFANG} BL-147: Liegt diese Bahn im Zielprojekt? {_ENDE}\n"
+        f"    {_ANFANG}\n"
+        "      Mehrzeilig, sauber geschlossen.\n"
+        f"    {_ENDE}\n"
+        "    'x'\n"
+        "}\n"))
+    assert befunde == [], f"Falscher Alarm an einer richtigen Stelle: {befunde}"

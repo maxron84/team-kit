@@ -236,9 +236,34 @@ if ($fertig -and $fertig.Matches[0].Value -match '(\d+)') {
 # Anwender haelt eine ungeprueftte Installation fuer geprueft.
 #
 # Genau deshalb laeuft dieser eine Aufruf OHNE -OhneSelbsttest (BL-195).
+#
+# BL-348: Gelesen werden die DREI Zeilen des Installers, nicht nur die
+# gruene. Vorher hiess jede andere Lage "nicht gefahren" — auch ein Lauf, der
+# gefahren war und rot endete ("nicht vollstaendig gruen — Log: …"); wer der
+# Meldung folgte, suchte am Installer statt in der Suite. Rot bleibt rot,
+# heisst aber "gefahren, aber rot" und nennt die roten Faelle. Die rote Zeile
+# wird ZUERST gefragt: Im Log eines roten Laufs kann der Text der gruenen in
+# einem Traceback stehen. Genau EIN Pruefe fuer beide Zweige: PruefungenSoll
+# zaehlt die Aufrufe im Text (test_bl230), und je Lauf faehrt einer.
 $script:SuiteLaeufe++
-Pruefe 'der Installer hat seine Regressionstests wirklich gefahren (BL-127)' `
-    ((Treffer $installLog 'Regressionstests gruen') -ge 1) $true
+$selbsttestRot = (Treffer $installLog 'Regressionstests nicht vollstaendig gruen') -ge 1
+if ($selbsttestRot) {
+    $s2Was = 'der Selbsttest des Installers hat seine Regressionstests gefahren, aber rot (BL-348)'
+    $s2Ist = 'rot'
+    $s2Soll = 'gruen'
+} else {
+    $s2Was = 'der Installer hat seine Regressionstests wirklich gefahren (BL-127)'
+    $s2Ist = (Treffer $installLog 'Regressionstests gruen') -ge 1
+    $s2Soll = $true
+}
+Pruefe $s2Was $s2Ist $s2Soll
+if ($selbsttestRot) {
+    Get-Content -LiteralPath $installLog |
+        Where-Object { $_ -match '^\s*(FAILED|ERROR) ' } |
+        Select-Object -First 20 |
+        ForEach-Object { Zeile $_.Trim() }
+    Zeile 'Weiter mit den übrigen Schritten; das Ergebnis bleibt rot (BL-348).'
+}
 
 # ------------------------------------------------- 3/9 Ungefuellte Platzhalter
 Kopf '3/9 — Ungefüllte Platzhalter suchen'
