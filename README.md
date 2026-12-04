@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 2186](https://img.shields.io/badge/Regressionstests-2186-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 2210](https://img.shields.io/badge/Regressionstests-2210-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 278 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 282 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 2186 Regressionstests.
+`TEAM.md` und 2210 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 42 Einträge.** Sechzehn kommen aus der Triage vom 2026-12-03
+**Offen sind 38 Einträge.** Zwölf kommen aus der Triage vom 2026-12-03
 (Meldungen aus `Feld H` und dem neuen `Feld I`), zwölf aus der vom
 2026-10-28 und ihrem Nachzügler vom 2026-10-29 (Meldungen aus `Feld B`,
 `Feld H` und der Windows-Prüfung des Kits, dazu eine Rückfrage des Owners zum
@@ -155,15 +155,15 @@ selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
 `Feld F`) ebenfalls am selben Tag; die zwei aus der Triage vom 2026-10-12
 (`BL-326`, `BL-327`) und fünf aus der vom 2026-10-17 (`BL-328`, `BL-331`,
 `BL-338`, `BL-342`, `BL-343`) am 2026-10-18; am 2026-12-04 zwei aus der vom
-2026-10-28 (`BL-345`, `BL-346`) und zwei aus der vom 2026-12-03 (`BL-359`,
-`BL-363`) — alles `smoke_warten.py`. Die Begründung jeder
+2026-10-28 (`BL-345`, `BL-346`) und sechs aus der vom 2026-12-03 (`BL-359`,
+`BL-363`, `BL-361`, `BL-365`, `BL-366`, `BL-373`). Die Begründung jeder
 Entscheidung steht im Archiv bei ihrem Eintrag. Dass
 Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
 erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (271 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (275 Einträge).
 
 ---
 
@@ -465,7 +465,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (271 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (275 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -711,7 +711,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       in denselben Dateien. Die pwsh-Bahn ist eine zweite
 │                       ORCHESTRIERUNG, kein zweiter Zustandscode
 ├── prompts/            Sechs Rollen-Briefings (inkl. Architekt)
-├── tests/              212 Testdateien, 2186 Fälle — der Doppelbahn-Harnisch
+├── tests/              216 Testdateien, 2210 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -843,8 +843,10 @@ kostete das Verwechseln mit „Fehler" viermal die bereits bezahlte Arbeit
 Backslash-Escape wurde auf dem Weg in die Datei zum Byte — aus `\b` im
 regulären Ausdruck 0x08, und die Zusicherung kann nie mehr rot werden. Ralph
 und Frank prüfen ihre Commits mit `team/tools/steuerzeichen.py`; die Meldung
-nennt Datei und Zeile. Stufe bzw. Fund sind schon quittiert: **nicht neu
-bauen**, die Stellen reparieren und committen.
+nennt Datei und Zeile. Es zählt nur, was der Lauf neu gebracht hat — ein Byte,
+das schon vorher in der Datei stand, ist ein Hinweis und hält nicht an
+(`BL-365`). Stufe bzw. Fund sind schon quittiert: **nicht neu bauen**, die
+Stellen reparieren und committen.
 
 ## Der Rückkanal Feld → Kit
 
@@ -957,11 +959,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2186 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2210 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 2186 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 2210 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -999,7 +1001,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 278 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 282 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

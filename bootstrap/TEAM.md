@@ -387,7 +387,7 @@ Der Terminal-Abschlussbericht ist flüchtig; das Protokoll bleibt im Git.
 | `{{PYTHON}} team/tools/beutebuch.py list` | *(gleich)* | alle Funde mit Status |
 | `{{PYTHON}} team/tools/protokolle.py ablegen` | *(gleich)* | die Sitzungsprotokolle dieses Projekts nach `.team-protokolle/` holen — nicht versioniert, keine Rolle liest dort von sich aus (`Kit-BL-242`) |
 | `{{PYTHON}} team/tools/prozesse.py pruefen` | *(gleich)* | Waisen-Kandidaten unter den Prozessen dieses Projekts, mit Begründung — räumt nichts ab (`Kit-BL-278`) |
-| `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft Commits, `--versioniert` alles (`Kit-BL-327`) |
+| `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft, was die Commits seither neu bringen (ein Byte, das schon vorher dastand, nur als Hinweis, `Kit-BL-365`), `--versioniert` alles (`Kit-BL-327`) |
 | `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` | *(gleich, mit `.cmd`)* | Fund **am T.E.A.M. selbst** melden — siehe unten |
 
 > **Das Monitoring ist schon da.** `--watch` zeichnet denselben Block alle 5 s
@@ -685,6 +685,7 @@ Kit-Repos** (nicht in deinem — deiner gehört deinem Projekt).
 | Lauf stoppt mit Exit 1 nach einer Stufe | Budget-Cap gesprengt | Commit prüfen, `echo N+1 > .ralph-state`, mit höherem Deckel fortsetzen |
 | Guard meldet Verletzung | Rolle schrieb außerhalb ihrer Pfade — **oder** es lag etwas Uncommittetes herum | oben nachlesen |
 | `Kein Fund … nichts zu tun` (Exit 3) | Beutebuch leer | normal |
+| Unter Windows: Werkzeuge und Suite ein Vielfaches langsamer, Rollen reißen ihre Fristen | Jeder Python-Start dauert über eine halbe Sekunde. Bekannte Ursachen: AMD Software führt `python.exe` als Spiel (`Kit-BL-361`), der Virenscan je Start (`Kit-BL-232`) | `Measure-Command { {{PYTHON}} -c pass }` und `Get-Process RadeonSoftware` prüfen; AMD Software beenden, ihre Autostart-Aufgaben `StartCN` und `StartDVR` abschalten oder nur den Treiber installieren |
 
 **Budget-Caps nicht zu tief ansetzen.** Ein zu tiefer Pro-Fall-Cap wirft
 bezahlte, plausible Arbeit per Rollback weg und **vervielfacht** die Kosten,

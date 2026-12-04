@@ -160,6 +160,49 @@ $pyKandidaten = if ($IsWindows) { @("python", "python3", "py") }
 $python = Pruefe-Werkzeug -Name "Python" -Kandidaten $pyKandidaten `
                           -Versionsschalter "--version" -Pflicht
 
+# BL-361: Wie lange dauert EIN Python-Start? Das Kit startet fuer jedes
+# Werkzeug unter team/tools/ einen Python-Prozess, viele Suiten einen je Test.
+# Im Feld brauchte jeder Start 0,35 bis 1,5 s statt Millisekunden, die Suite
+# lief 55 statt 5½ Minuten, und jedes Symptom, das das Kit meldete, zeigte
+# auf die Tests statt auf die Maschine: AMD Software (RadeonSoftware.exe)
+# fuehrte python.exe in ihrer Spieleliste. Gemessen wird der Start selbst,
+# nicht ein Prozessname — so trifft die Probe auch die zweite bekannte
+# Ursache, den Virenscan je Start (BL-232), und jede, die noch kommt. Ein
+# Start vorweg zaehlt nicht: Er waermt den Dateicache, gefragt ist die Dauer
+# JEDES Starts. Bewusst hier und nicht in team-status: Das laeuft bei jedem
+# Aufruf, und ein langsamer Start bremste es selbst.
+$PyStartGrenzeMs = 500
+$PyStartRunden = 5
+function Miss-PythonStart {
+    param($Befehl, [int]$Runden)
+    & $Befehl -c pass 2>&1 | Out-Null
+    $zeiten = foreach ($i in 1..$Runden) {
+        (Measure-Command { & $Befehl -c pass 2>&1 | Out-Null }).TotalMilliseconds
+    }
+    return ($zeiten | Measure-Object -Average).Average
+}
+if ($python) {
+    $mittelMs = Miss-PythonStart -Befehl $python -Runden $PyStartRunden
+    $gemessen = "im Mittel {0:N0} ms je Start ({1} Starts von '{2} -c pass')" -f `
+        $mittelMs, $PyStartRunden, $python.Name
+    if ($mittelMs -ge $PyStartGrenzeMs) {
+        Warnung "Python startet langsam: $gemessen — ueber einer halben Sekunde." @(
+            "Das Kit startet fuer jedes Werkzeug einen Python-Prozess, viele Suiten",
+            "einen je Test: Die Suite wird ein Vielfaches langsamer, Rollen reissen",
+            "ihre Fristen, und die Meldungen zeigen auf die Tests statt hierher.",
+            "Bekannte Ursachen: AMD Software (RadeonSoftware.exe) fuehrt python.exe",
+            "als Spiel und bremst jeden Start — auch bei nur eingebauter AMD-Grafik;",
+            "der Virenscan je gestartetem Prozess.",
+            "Pruefen:  Get-Process RadeonSoftware",
+            "Abhilfe:  AMD Software beenden, ihre Autostart-Aufgaben StartCN und",
+            "          StartDVR abschalten oder nur den Treiber installieren.",
+            "Mehr: doku/einrichtung.md, Abschnitt Fehlerbilder."
+        )
+    } else {
+        Ok "Python-Start: $gemessen"
+    }
+}
+
 # --------------------------------------------------- 3/5 R2: die Agenten-CLI
 Kopf "3/5 — R2: findet und startet PowerShell die Agenten-CLI?"
 

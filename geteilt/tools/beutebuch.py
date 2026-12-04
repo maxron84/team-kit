@@ -454,9 +454,46 @@ TESTBEFEHL_RE = re.compile(
     r"mvn\s+test|\S*gradlew?\s+test|phpunit|rspec|Invoke-Pester|bats)(?:\s|$)")
 # Eine zitierte Ausgabe: ein Codeblock oder ein Zitat im Fundblock.
 ZITAT_RE = re.compile(r"^\s*(?:```|~~~|>)", re.MULTILINE)
+# BL-373: Die zweite Form, die BL-289 ausdruecklich erlaubt — das Ergebnis als
+# ERWARTUNG ("soll rot werden"), weil der Finder es nicht ausfuehren darf: Im
+# Loop-Sweep startet das Red Team nur den Smoke-Test. Im Feld bekam jeder
+# regelkonforme Fund mit Reproducer-Befehl den Hinweis, und der Stakeholder
+# las ihn als Warnung ueber den Lauf. Steht eines dieser Worte in der Zeile des
+# Befehls oder in der folgenden, entfaellt er.
+ERWARTUNG_RE = re.compile(
+    r"erwartung|erwartet|soll(?:te)?\s+rot|nicht\s+ausgef(?:ü|ue)hrt", re.I)
+# Das Etikett eines Blockfelds (`- **Erwartung**: …`). In der FOLGENDEN Zeile
+# zaehlt es nicht: Die Vorlage setzt das Feld `Erwartung` (das erwartete
+# Verhalten des Produkts) direkt unter die Reproschritte — mit dem Etikett
+# als Ausweis entfiele der Hinweis gerade im Feldfall aus BL-289.
+FELD_ETIKETT_RE = re.compile(r"^\s*-\s+\*\*[^*\n]+\*\*:\s*")
 # Nur VOR dem Fix ist der Hinweis etwas wert — ueber `--alle` liefe er sonst
 # durch den ganzen erledigten Bestand.
 HINWEIS_STATUS = ("offen", "an Frank übergeben", "an Axel übergeben")
+
+
+def unbelegte_testbefehle(text):
+    """Die Testbefehle eines Blocks (in Backticks), deren Ergebnis weder
+    zitiert sein muss noch als Erwartung dasteht (BL-289, BL-373).
+
+    Als Erwartung gilt ein Befehl, wenn in seiner Zeile oder in der folgenden
+    "Erwartung", "erwartet", "soll rot" oder "nicht ausgefuehrt" steht — in
+    der folgenden ohne das Etikett eines neuen Blockfelds (FELD_ETIKETT_RE).
+    Je Befehl, nicht je Block: Nennt ein Fund einen Befehl als Erwartung und
+    behauptet fuer einen zweiten ein Ergebnis, bleibt der zweite unbelegt."""
+    zeilen = text.splitlines()
+    unbelegt = []
+    for i, zeile in enumerate(zeilen):
+        befehle = [span for span in BACKTICK_RE.findall(zeile)
+                   if TESTBEFEHL_RE.search(span)]
+        if not befehle:
+            continue
+        folgende = (FELD_ETIKETT_RE.sub("", zeilen[i + 1], count=1)
+                    if i + 1 < len(zeilen) else "")
+        if ERWARTUNG_RE.search(zeile) or ERWARTUNG_RE.search(folgende):
+            continue
+        unbelegt.extend(befehle)
+    return unbelegt
 
 
 def hinweise_text(text):
@@ -475,13 +512,13 @@ def hinweise_text(text):
     if status is None or not any(passt(status, s) for s in HINWEIS_STATUS):
         return []
     hinweise = []
-    befehl = any(TESTBEFEHL_RE.search(span) for span in BACKTICK_RE.findall(text))
-    if befehl and not ZITAT_RE.search(text):
+    if unbelegte_testbefehle(text) and not ZITAT_RE.search(text):
         hinweise.append(
             "Hinweis (sperrt nicht): Der Block nennt einen Testbefehl, zitiert "
             "aber keine Ausgabe. Ist er ausgefuehrt? Ein Befehlsergebnis wird "
             "belegt, nicht hergeleitet (Kit-BL-289) — im Feld war der "
-            "behauptete rote Test gruen.")
+            "behauptete rote Test gruen. Nicht ausgefuehrt: das Ergebnis als "
+            "Erwartung schreiben (Kit-BL-373).")
     # BL-277: Datierte Nachtraege unten, aber eine aeltere (oder gar keine)
     # Stand-Zeile oben — dann liest die planende Rolle einen veralteten Kopf.
     zeilen = text.splitlines()

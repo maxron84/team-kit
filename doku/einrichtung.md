@@ -7,7 +7,7 @@ gern verwechselt werden:
 | Vorgang | Was passiert | Wie oft |
 |---|---|---|
 | **Klonen und einrichten** | Das Kit-Repo landet auf der Maschine, die Bordmittel werden geprüft, die Auth des Agenten-Werkzeugs steht | einmal pro Maschine |
-| **Einbinden** | `install.sh` legt die 278 Dateien in ein **Zielprojekt** | einmal pro Projekt |
+| **Einbinden** | `install.sh` legt die 282 Dateien in ein **Zielprojekt** | einmal pro Projekt |
 
 Der kurze Weg steht ganz oben; alles darunter ist die Begründung und der
 Fehlerfall.
@@ -735,6 +735,7 @@ installiert, wie komme ich dazu?"* — steht in der [FAQ](faq.md).
 | `Set-ExecutionPolicy` wirft eine rote Wand, obwohl **alles läuft** | Die Gruppenrichtlinie steht bereits auf `RemoteSigned`/`Unrestricted`/`Bypass` — der Befehl aus Abschnitt 2 wird gar nicht gebraucht (**BL-189**) | Zeile überspringen. Deshalb steht `Get-ExecutionPolicy -List` dort jetzt **vor** dem Setz-Befehl |
 | `The term 'claude' is not recognized` | `claude` ist ein `.cmd`-Shim; PATH-Änderung hat die laufende Shell nicht erreicht | **Neue** pwsh-Sitzung öffnen. **Das ist KEIN Auth-Fehler** — nicht verwechseln. Bleibt es dabei: [FAQ](faq.md#sie-ist-installiert-der-lauf-findet-sie-trotzdem-nicht) |
 | `python` öffnet den Microsoft Store | Store-Platzhalter statt Interpreter | Echtes Python installieren; Gegenprobe `python -c "print(1)"` |
+| Werkzeuge und Suite ein Vielfaches langsamer, Rollen reißen ihre Fristen — ein einzelnes `python -c pass` braucht über eine halbe Sekunde | Etwas hält jeden Python-Start auf, und das Kit startet für jedes Werkzeug einen, viele Suiten einen je Test. Zwei bekannte Ursachen: **AMD Software** (`RadeonSoftware.exe`) führt `python.exe` in ihrer Spieleliste und öffnet bei jedem Start ihre Datenbank — im Feld 0,35 bis 1,5 s je Start, die Suite 55 statt 5½ Minuten; das trifft auch eine Maschine, deren Prozessor nur eine eingebaute AMD-Grafik hat (**BL-361**). Und der Virenscan je gestartetem Prozess (**BL-232**) | Prüfen: `Measure-Command { python -c pass }` und `Get-Process RadeonSoftware`; [`pruefe-windows.ps1`](../pwsh/pruefe-windows.ps1) misst es selbst. Abhilfe: AMD Software beenden, ihre Autostart-Aufgaben `StartCN` und `StartDVR` abschalten oder nur den Treiber installieren. Beim Virenscan hilft nur eine Ausnahme, und die entscheidet der Betreiber der Maschine, nicht das Kit |
 | `ModuleNotFoundError: No module named 'fcntl'` — bei `team-test.cmd` als Wand von Sammelfehlern, sonst bei jedem Kostenbefehl | `fcntl` ist ein POSIX-Modul; `kosten.py` importierte es ungeschützt und war unter Windows deshalb gar nicht ladbar (**BL-125**) | Im Kit behoben. Klon aktualisieren, dann `install.ps1 <ziel> --update` — die Datei liegt im Projekt unter `team/tools/` |
 | `Could not find file '…'` bei einem relativen Pfad | Ein Skript hat `Set-Location` gesetzt, aber `[System.IO.File]` folgt dem **Prozess**-Arbeitsverzeichnis, nicht der PowerShell-Position | Im Kit behoben (`Team-Pfad` in [`team/lib.psm1`](../pwsh/lib.psm1)); tritt eigener Code darauf, dieselbe Auflösung nutzen |
 | `.cmd` verhält sich sporadisch falsch (Labels, `goto`) | Batch-Datei mit reinem LF | `.gitattributes` erzwingt CRLF; ein Klon von vor dieser Regel: `git rm --cached -r .` und `git reset --hard` |

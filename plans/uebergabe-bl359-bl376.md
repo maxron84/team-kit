@@ -43,6 +43,10 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
   `BL-344` bis `BL-357`. `BL-359` und `BL-363` sind im Archiv, ihre
   Abschnitte hier gestrichen; von `BL-360` bleibt Teil (4) für Welle H5. Was
   Windows nachweisen muss, steht unter **Nachweis**.
+- **Gebaut am 2026-12-04, zweite Sitzung:** Welle H7 — `BL-361`, `BL-365`,
+  `BL-366` und `BL-373`, jetzt im Archiv, ihre Abschnitte hier gestrichen.
+  Die Preise für `claude-haiku-5-5` (`BL-371`) sind an der Preisseite
+  bestätigt (Stand 2026-12-04).
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -62,13 +66,13 @@ was erst mit ihm fällig wird.
   Frage 7).
 - **Teilt Zeilen mit einer Welle davor (8):** `BL-359`, `BL-360`, `BL-367`,
   `BL-368`, `BL-372`, `BL-374`, `BL-375`, `BL-376`.
-- **Hängt an keiner dieser Stellen (3):** `BL-365`, `BL-366`, `BL-373` —
-  klein; früh, weil `BL-365` jeden weiteren Lauf anhält und `BL-373` zum
-  Überlesen erzieht.
+- **Ohne Bezug zu diesen Stellen (3), gebaut 2026-12-04 in Welle H7:**
+  `BL-365`, `BL-366`, `BL-373` — klein und früh gebaut: `BL-365` hielt jeden
+  weiteren Lauf an, `BL-373` erzog zum Überlesen.
 - **In den Strang (1):** `BL-364`, beim Schritt „Prüfrollen lokal" (Frage 4).
 
 Gebaut sind davon seit 2026-12-04 `BL-359`, `BL-363` und `BL-360` (3) —
-Welle H1.
+Welle H1 — und `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7.
 
 | Welle | Einträge | Zusammen mit | Warum so |
 |---|---|---|---|
@@ -78,14 +82,13 @@ Welle H1.
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | derselbe Beutezug-Dreisatz, dasselbe Ausschlusskriterium in `CLAUDE.md.vorlage`, dieselben Briefings an der 45-Zeilen-Grenze |
 | H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | Franks Quittung, Franks Briefing, das Ende der Fix-Phase und der Abschlussbericht |
 | H6 | `BL-362`, `BL-370` | Welle 5 (`BL-337`) | der eine CLI-Aufruf auf beiden Bahnen |
-| H7 | `BL-365`, `BL-373`, `BL-366`, `BL-361` | — | ohne Überschneidung; jederzeit, am besten früh |
+| H7 | `BL-365`, `BL-373`, `BL-366`, `BL-361` | — | **gebaut 2026-12-04** |
 | — | `BL-364` | Strang von Skizze H | **nicht hier bauen**, siehe unten |
 
 Jede Welle H*n* wird in derselben Sitzung gebaut wie die Welle, mit der sie
-geht — nicht danach als eigener Durchgang. Größen: S sind `BL-361` (Doku),
-`BL-366`, `BL-370`, `BL-371`, `BL-373`, `BL-376`, `BL-368` (a) und
-`BL-374` (1). M sind `BL-360` (4), `BL-362`, `BL-365`, `BL-367` und
-`BL-369`. `BL-372` ist mit (1) S, mit Franks zweiter
+geht — nicht danach als eigener Durchgang. Größen: S sind `BL-370`, `BL-371`,
+`BL-376`, `BL-368` (a) und `BL-374` (1). M sind `BL-360` (4), `BL-362`,
+`BL-367` und `BL-369`. `BL-372` ist mit (1) S, mit Franks zweiter
 Quittungsform L; `BL-375` mit dem Satz S, mit der Prüfung M.
 
 ## Fragen an den Owner
@@ -137,29 +140,6 @@ der Fix-Phase ohnehin misst.
 
 **Tests:** Eine Dauer über 75 % der Frist und jede Stufe mit Promise → die
 Warnung steht im Bericht. Gegen den alten Stand: fehlt.
-
-## `BL-361` — AMD Radeon Software und der Python-Start
-
-**Wo:** `doku/einrichtung.md`, Tabelle „Fehlerbilder" (`:709`);
-`bootstrap/TEAM.md`, „Wenn etwas schiefgeht" (`:679`);
-`pwsh/pruefe-windows.ps1`.
-
-**Bauen:** je eine Tabellenzeile — Symptom (ein Python-Start über eine halbe
-Sekunde, die Suite ein Vielfaches langsamer, Rollen reißen Fristen), bekannte
-Ursachen (AMD Software führt `python.exe` als Spiel; der Virenscan je Start,
-`BL-232`), Prüfung (`Measure-Command { python -c pass }`, `Get-Process
-RadeonSoftware`), Abhilfe (beenden, die Autostart-Aufgaben `StartCN` und
-`StartDVR` abschalten, nur den Treiber installieren). Nach Entscheid eine
-Messung in `pruefe-windows.ps1`: einige Starts, Warnung ab einer halben
-Sekunde im Mittel.
-
-**Fallen:** `TEAM.md` wird in jedes Projekt installiert, und `test_bl165`
-hält die Bedienanleitung gegen die Regeln — eine Tabellenzeile, kein neuer
-Abschnitt. Die Messung nicht in `team-status`: Es läuft bei jedem Aufruf, und
-ein langsamer Start bremst es selbst.
-
-**Tests:** für die Doku die bestehenden Wächter; für die Messung ein Fall auf
-Windows mit einer Interpreter-Attrappe, die schläft.
 
 ## `BL-362` — die `CLAUDE*`-Variablen der aufrufenden Sitzung
 
@@ -218,49 +198,6 @@ wird es beim Schritt „Prüfrollen lokal" (Frage 4): Dort braucht jede Rolle
 einen kurzen Auftrag neben dem langen, und ein Wächter hält beide gegeneinander.
 Eine Kürzung der Regeldatei für die entfernten Rollen ist davon unabhängig und
 läuft über das Regel-Inventar, weil sie keine Geltung verlieren darf.
-
-## `BL-365` — alte Steuerzeichen
-
-**Wo:** `geteilt/tools/steuerzeichen.py:182` (`dateien_seit`), `:218`
-(`aus_dem_commit`), `:276` (`funde_in`), `:380` (`pruefen`). Gerufen über
-`team_steuerzeichen_pruefen` (`bash/lib.sh:2264`, `pwsh/lib.psm1:2053`);
-die Ausgänge in `frank.*` (Exit 45) und in Ralphs Nachlauf
-(`stufe_steuerzeichen_halt`, `bash/entry/ralph.sh:111`).
-
-**Bauen:** Bei `--seit REV` je berührter Datei die Funde in `REV` und in
-`HEAD` ermitteln. Ein Fund an `HEAD`, dessen Zeileninhalt (mit dem Byte) in
-`REV` schon vorkommt, ist alt: Hinweis „stand schon vor diesem Lauf da" mit
-Datei und Zeile, kein Exit 3. Nur neue zählen für Exit 3. Fehlt die Datei in
-`REV`, ist alles neu.
-
-**Fallen:**
-
-- Nicht über die Diff-Zeilen: Ein CR ohne LF lässt git die Datei als binär
-  einstufen (Modulkopf von `steuerzeichen.py`); dann liefert der Diff keine
-  Zeilen, und ein neues Byte ginge durch.
-- Als Multimenge zählen, nicht als Menge: Dieselbe Zeile kann zweimal
-  vorkommen, und ein zweites Exemplar ist neu.
-- Die Modi ohne `--seit` (Arbeitsbaum, `--versioniert`) bleiben, wie sie sind.
-
-**Tests:** der nachgestellte Fall — CR in einem alten Eintrag, Start, ein
-sauberer Eintrag darüber: Exit 0 mit Hinweis. Gegen den alten Stand: Exit 3.
-Ein neues CR im neuen Eintrag → Exit 3 mit dessen Zeile. Ein neues CR, das
-die Datei für git binär macht → Exit 3.
-
-## `BL-366` — das Beutebuch-Archiv als Team-Artefakt
-
-**Wo:** `geteilt/tools/schreibzone.py:46-49` (`TEAM_ARTEFAKTE`);
-`geteilt/tools/beutebuch.py:116` (`ARCHIV`).
-
-**Bauen:** `beutebuch-archiv.md` in `TEAM_ARTEFAKTE`, dazu ein Test, der
-beide Namen gegeneinander hält, statt dass ein Werkzeug das andere
-importiert.
-
-**Fallen:** Mit `--archiv-pfad` kann das Archiv anders heißen; dann bleibt der
-Hinweis, und das ist richtig.
-
-**Tests:** `schreibzone.py pruefen` mit `plans/beutebuch-archiv.md` → nicht
-gemeldet. Gegen den alten Stand: gemeldet.
 
 ## `BL-367` — `/backups/` und der Ersetzungsweg
 
@@ -427,21 +364,6 @@ Ausgang darf das nicht für den Normalfall aufweichen.
 Stakeholders nötig", Status `an Frank übergeben`) → Hinweis. Gegen den alten
 Stand: Exit 0 ohne Hinweis.
 
-## `BL-373` — die Erwartungsform
-
-**Wo:** `geteilt/tools/beutebuch.py:451-505` (`TESTBEFEHL_RE`, `ZITAT_RE`,
-`hinweise_text`); `geteilt/tests/test_bl289_befehlsergebnis_wird_belegt.py`.
-
-**Bauen:** Steht in der Zeile des Testbefehls oder in der folgenden
-„Erwartung", „erwartet", „soll rot" oder „nicht ausgeführt", entfällt der
-Hinweis.
-
-**Fallen:** Der Feldfall aus `BL-289` muss weiter gemeldet werden; die Fälle
-in `test_bl289` bleiben.
-
-**Tests:** der nachgestellte Block (Befehl mit „Erwartung: 1 xfailed (nicht
-ausgeführt, Read-Only)") → kein Hinweis. Gegen den alten Stand: Hinweis.
-
 ## `BL-374` — der Halbsatz in der Stand-Zeile
 
 **Wo:** `geteilt/tools/beutebuch.py:514` (`_stand_mitziehen`), `:751`
@@ -515,6 +437,14 @@ Limit → Warnung wie heute.
   an einem echten Kind — etwa zwei `start` hintereinander mit einem
   schlafenden Befehl: Das zweite muss mit 2 enden
   (`test_bl359_…::test_ein_zweites_start_neben_einem_laufenden_lauf_lehnt_ab`).
+- **Von Welle H7 (gebaut 2026-12-04) steht auf Windows aus:** die Messung
+  aus `BL-361` — die zwei pwsh-Fälle von
+  `test_bl361_der_python_start_wird_gemessen.py` (eine Interpreter-Attrappe,
+  die bei jedem Start schläft, und eine, die sofort endet) und einmal
+  `pwsh -File pwsh/pruefe-windows.ps1` an der Maschine selbst: Die Zeile
+  „Python-Start: im Mittel … ms" muss dastehen —, dazu Franks Feldfall aus
+  `BL-365` über `frank.ps1`
+  (`test_bl365_…::test_frank_stoppt_nicht_mehr_an_einem_alten_byte[pwsh]`).
 - `BL-370` einmal an der echten CLI: Transkript eines Rollenlaufs ohne den
   Index der Auto-Memory.
 - Jeder neue Test ist gegen den Stand vor seinem Fix **rot**.

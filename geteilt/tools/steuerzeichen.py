@@ -46,11 +46,26 @@ DER AUSWEG FUER ABSICHT
     Ausdruecklich, versioniert und im Diff sichtbar. Gelesen wird die Datei
     trotzdem: Traegt sie Steuerzeichen, steht ein Hinweis da, kein Fund.
 
+WAS SCHON DASTAND (Kit-BL-365)
+    Mit `--seit REV` zaehlt nur, was die Commits REV..HEAD NEU bringen. Ein
+    Byte, das am Stand REV schon in derselben Datei stand, ist ein Hinweis
+    ("stand schon vor diesem Lauf da"), kein Fund und kein Exit 3. Im Feld
+    stoppte ein altes CR im CHANGELOG drei Frank-Laeufe nacheinander, jeder
+    sauber, und die Zeilennummer wanderte mit jedem neuen Eintrag.
+    Verglichen wird je Datei der ganze Inhalt an REV und an HEAD, ueber den
+    Zeileninhalt mit dem Byte und seiner Spalte — die Nummer wandert, die
+    Zeile nicht. Gezaehlt als Multimenge: Steht dieselbe Zeile danach einmal
+    mehr da, ist das zweite Exemplar neu. NICHT ueber die Zeilen des Diffs:
+    Eine Datei mit einem einzelnen CR fuehrt git als `-text`, und ein neues
+    Byte darf nicht davon abhaengen, wie git die Datei einstuft. Fehlt die
+    Datei an REV (neu, umbenannt), ist alles an ihr neu. Ohne `--seit`
+    (Arbeitsbaum, `--versioniert`, benannte Dateien) zaehlt jedes Byte.
+
 NUTZUNG
     steuerzeichen.py pruefen               die geaenderten Dateien des
                                            Arbeitsbaums (vor dem Commit)
-    steuerzeichen.py pruefen --seit REV    die Dateien der Commits REV..HEAD,
-                                           im committeten Stand
+    steuerzeichen.py pruefen --seit REV    was die Commits REV..HEAD neu
+                                           bringen, im committeten Stand
     steuerzeichen.py pruefen --versioniert alle versionierten Dateien
     steuerzeichen.py pruefen DATEI...      genau diese Dateien
 
@@ -59,6 +74,7 @@ NUTZUNG
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 # BL-133: Die Ausgabe ist UTF-8 — unabhaengig von der Locale des Wirts. Unter
@@ -313,10 +329,40 @@ def beschreibung(byte):
     return f"{kopf}, Herkunft unbekannt"
 
 
-def pruefe(eintraege, attr):
-    """Gibt (funde, betroffene, hinweise, gepruefte) zurueck; Funde und
-    Hinweise als fertige Zeilen, betroffene als Menge der Pfade."""
-    funde, betroffene, hinweise, gepruefte = [], set(), [], 0
+def _schluessel(daten, pos):
+    """(Zeileninhalt mit dem Byte, Spalte des Bytes) — woran ein Fund ueber
+    zwei Staende derselben Datei wiedererkannt wird. Die Zeilennummer taugt
+    dafuer nicht: Ein neuer Eintrag darueber verschiebt sie (Kit-BL-365)."""
+    anfang = daten.rfind(LF, 0, pos) + 1
+    ende = daten.find(LF, pos)
+    ende = len(daten) if ende == -1 else ende
+    return daten[anfang:ende], pos - anfang
+
+
+def schon_da(vorher, nachher, treffer):
+    """Die Offsets der Funde in `nachher`, die am Startstand `vorher` schon
+    in derselben Datei standen. Eine Multimenge: Kommt dieselbe Zeile danach
+    einmal mehr vor, bleibt das zusaetzliche Exemplar neu. `vorher` None
+    (die Datei gab es nicht) heisst: alles neu."""
+    if vorher is None:
+        return set()
+    bestand = Counter(_schluessel(vorher, pos) for _, pos in funde_in(vorher))
+    alt = set()
+    for _, pos in treffer:
+        schluessel = _schluessel(nachher, pos)
+        if bestand[schluessel] > 0:
+            bestand[schluessel] -= 1
+            alt.add(pos)
+    return alt
+
+
+def pruefe(eintraege, attr, vorher=None):
+    """Gibt (funde, betroffene, hinweise, gepruefte, alte) zurueck; Funde und
+    Hinweise als fertige Zeilen, betroffene als Menge der Pfade, alte als
+    Zahl. `vorher` ({pfad: bytes|None}) ist der Startstand von `--seit`:
+    Was dort schon stand, wird ein Hinweis statt eines Funds (Kit-BL-365).
+    Ohne `vorher` zaehlt jedes Byte."""
+    funde, betroffene, hinweise, gepruefte, alte = [], set(), [], 0, 0
     for pfad, daten in eintraege:
         if daten is None:
             continue
@@ -333,11 +379,20 @@ def pruefe(eintraege, attr):
                 f"Steuerzeichen — per .gitattributes erlaubt ({ATTRIBUT}), "
                 f"kein Fund.")
             continue
-        betroffene.add(pfad)
+        alt = (schon_da(vorher.get(pfad), daten, treffer)
+               if vorher is not None else set())
         for zeile, pos in treffer:
-            funde.append(f"{_anzeige(pfad)}:{zeile}: {beschreibung(daten[pos])}"
-                         f" — {umfeld(daten, pos)}")
-    return funde, betroffene, hinweise, gepruefte
+            stelle = (f"{_anzeige(pfad)}:{zeile}: {beschreibung(daten[pos])}"
+                      f" — {umfeld(daten, pos)}")
+            if pos in alt:
+                alte += 1
+                hinweise.append(f"  Hinweis: {stelle} — stand schon vor diesem "
+                                f"Lauf da (am Startstand), kein Fund dieses "
+                                f"Laufs (Kit-BL-365).")
+                continue
+            betroffene.add(pfad)
+            funde.append(stelle)
+    return funde, betroffene, hinweise, gepruefte, alte
 
 
 # --- Aufruf --------------------------------------------------------------------
@@ -383,6 +438,7 @@ def pruefen(argv, cwd=None):
     if modus == "hilfe":
         print(__doc__)
         return 0
+    vorher = None
     if modus == "dateien":
         eintraege = aus_dem_arbeitsbaum(cwd, dateien)
         attr = attribute(cwd, dateien)
@@ -392,6 +448,9 @@ def pruefen(argv, cwd=None):
         if modus == "seit":
             pfade = dateien_seit(wurzel, wert)
             eintraege = aus_dem_commit(wurzel, pfade)
+            # Der Startstand derselben Dateien: Was dort schon stand, ist
+            # nicht das Ergebnis dieses Laufs (Kit-BL-365).
+            vorher = dict(aus_dem_commit(wurzel, pfade, wert))
             was = f"die Dateien der Commits {wert[:12]}..HEAD"
         elif modus == "versioniert":
             pfade = versionierte_dateien(wurzel)
@@ -402,16 +461,29 @@ def pruefen(argv, cwd=None):
             eintraege = aus_dem_arbeitsbaum(wurzel, pfade)
             was = "die geaenderten Dateien"
         attr = attribute(wurzel, pfade)
-    funde, betroffene, hinweise, gepruefte = pruefe(eintraege, attr)
+    funde, betroffene, hinweise, gepruefte, alte = pruefe(eintraege, attr,
+                                                          vorher)
     for zeile in funde:
         print(zeile)
     for zeile in hinweise:
         print(zeile)
+    # Was schon vor dem Lauf dastand, haelt nicht an, wird aber gezaehlt —
+    # reparieren lohnt trotzdem, nur nicht als Auftrag an diesen Lauf.
+    schon = (f"; {alte} stand(en) schon vor diesem Lauf da (Hinweis oben, "
+             f"Kit-BL-365)") if alte else ""
     if funde:
-        print(f"✗ {len(funde)} Steuerzeichen in {len(betroffene)} Datei(en) — "
-              f"geprueft: {was} (Kit-BL-327).")
+        neu = ("" if vorher is None
+               else "neues " if len(funde) == 1 else "neue ")
+        print(f"✗ {len(funde)} {neu}Steuerzeichen in {len(betroffene)} "
+              f"Datei(en) — geprueft: {was}{schon} (Kit-BL-327).")
         print(NACHSATZ)
         return 3
+    if alte:
+        print(f"✓ Keine neuen Steuerzeichen — geprueft: {was}, {gepruefte} "
+              f"Textdatei(en){schon} (Kit-BL-327).")
+        print("  Reparieren lohnt trotzdem: das Byte durch sein Escape "
+              "ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien.")
+        return 0
     print(f"✓ Keine Steuerzeichen — geprueft: {was}, {gepruefte} Textdatei(en)"
           f" (Kit-BL-327).")
     return 0

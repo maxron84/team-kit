@@ -43,9 +43,17 @@ for _strom in (sys.stdout, sys.stderr):
 
 # Was das Team selbst im Plan-Ordner anlegt — die Artefakte aus CLAUDE.md und
 # den Briefings. Muster relativ zum Plan-Ordner.
+#
+# BL-366: `beutebuch-archiv.md` legt `beutebuch.py archiviere` selbst an (der
+# Name steht dort als `ARCHIV`). Fehlte er hier, riet der Statusbericht nach
+# jeder Rotation, das Archiv als Projektbestand einzutragen. Eine Kopie des
+# Namens statt eines Imports — jedes Werkzeug laeuft allein —, und ein Test
+# haelt beide gegeneinander (test_bl366). Mit `--archiv-pfad` kann das Archiv
+# anders heissen; dann bleibt der Hinweis, und das ist richtig.
 TEAM_ARTEFAKTE = (
-    "beutebuch.md", "backlog.md", "backlog-archiv.md", "roadmap-skizzen.md",
-    "*kaskade-*.md", "ermittlungsakten/*", "kit-meldungen/*", ".gitkeep",
+    "beutebuch.md", "beutebuch-archiv.md", "backlog.md", "backlog-archiv.md",
+    "roadmap-skizzen.md", "*kaskade-*.md", "ermittlungsakten/*",
+    "kit-meldungen/*", ".gitkeep",
 )
 AUSFUEHRBAR = (".py", ".sh", ".ps1", ".psm1", ".cmd", ".bat", ".js", ".mjs",
                ".cjs", ".ts", ".rb", ".pl")

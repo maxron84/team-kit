@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Windows-Vorflugpruefung misst den Python-Start** (`BL-361`, `Feld H`,
+  pwsh). AMD Software fuehrte `python.exe` als Spiel und bremste jeden Start
+  auf 0,35 bis 1,5 s; die Suite lief 55 statt 5 1/2 Minuten, und jedes
+  Symptom, das das Kit meldete, zeigte auf die Tests. `pruefe-windows.ps1`
+  misst jetzt fuenf Starts von `python -c pass` und warnt ab einer halben
+  Sekunde im Mittel, mit beiden bekannten Ursachen (AMD Software, der
+  Virenscan je Start aus `BL-232`), Pruefung und Abhilfe. Gemessen wird der
+  Start, nicht ein Prozessname - so trifft die Probe jede Ursache. Dazu je
+  eine Zeile in den Fehlerbildern der Einrichtung und in `TEAM.md`.
+
 - **Laufzeit-Belege: Was ein Programm erst im Lauf zeigt, belegt das Log, nicht
   der Bildschirm** (`BL-325`, Wunsch des Owners aus `Feld F`, beide Bahnen).
   Fuer Spiele, Apps im Emulator und Oberflaechen gibt es `TEAM_LAUFZEIT_BELEG`
@@ -567,6 +577,29 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **Ein altes Steuerzeichen hielt jeden weiteren Lauf an** (`BL-365`,
+  `Feld H`, beide Bahnen). `steuerzeichen.py pruefen --seit` las jede
+  beruehrte Datei ganz: Ein CR, das schon vor dem Lauf im CHANGELOG stand,
+  stoppte drei Frank-Laeufe nacheinander mit Exit 45, jeder sauber, und die
+  Zeilennummer wanderte mit jedem neuen Eintrag. Jetzt gleicht das Werkzeug
+  die Funde am Startstand und an HEAD ueber den Zeileninhalt ab: Was schon
+  dastand, ist ein Hinweis, nur neue Bytes stoppen. Ohne `--seit` bleibt
+  alles, wie es war.
+
+- **Der Hinweis aus `BL-289` traf jeden regelkonformen Fund des Loop-Sweeps**
+  (`BL-373`, `Feld I`). Wer seinen Reproducer-Befehl als Erwartung nennt - so
+  verlangt es die Regeldatei, wenn der Finder nicht ausfuehren darf -, bekam
+  "Ist er ausgefuehrt?". Steht "Erwartung", "erwartet", "soll rot" oder
+  "nicht ausgefuehrt" in der Zeile des Befehls oder in der folgenden,
+  entfaellt der Hinweis. Das Feld `Erwartung` der Fundvorlage zaehlt dabei
+  nicht mit; der Feldfall aus `BL-289` bleibt gemeldet.
+
+- **`schreibzone.py` hielt das Beutebuch-Archiv fuer eine fremde Datei**
+  (`BL-366`, `Feld H`). Nach `beutebuch.py archiviere` riet der
+  Statusbericht, das Archiv als Projektbestand einzutragen. Der Name steht
+  jetzt bei den Team-Artefakten, und ein Test haelt ihn gegen den Namen in
+  `beutebuch.py`.
 
 - **`smoke_warten.py warten` meldete ein fremdes Gruen, und `start` stellte
   eine zweite Suite neben eine laufende** (`BL-359`, `BL-346`, `Feld H` und
