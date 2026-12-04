@@ -301,9 +301,15 @@ def _sequenz_absatz():
     BL-291: Der Anker nennt keine Position mehr. Der Abschluss stand bis zum
     2026-10-03 als LETZTER Schritt da — hinter dem Start, und dann traf die
     Messung den letzten Rollen-Lauf statt der Planung. Er steht jetzt vorn;
-    `test_der_abschluss_kommt_vor_dem_start` haelt das fest."""
+    `test_der_abschluss_kommt_vor_dem_start` haelt das fest.
+
+    BL-356: Seit 2026-12-04 bucht der Architekt selbst, BEVOR er die Sequenz
+    ausgibt — der Mensch kennt die Werte nicht, und ein stehengebliebener
+    Platzhalter brach den ganzen Block. Der Anker ist mitgezogen; der Kern aus
+    BL-197 bleibt: Der Abschluss haengt an einem Ereignis, jetzt dem Ausgeben
+    der Sequenz."""
     t = _briefing()
-    marke = "Schritt der Sequenz, kopierfertig: der Kostenabschluss"
+    marke = "Letzter Schritt der Aushärtung, vor der Sequenz: der Kostenabschluss"
     assert marke in t, (
         "BL-197 (2): Die Scharfschalt-Sequenz traegt den Kostenabschluss "
         "nicht mehr. Damit haengt er wieder an einer Erinnerung statt an "
@@ -325,8 +331,9 @@ def test_die_scharfschalt_sequenz_traegt_den_kostenabschluss():
     assert "sitzung-messen" in absatz, (
         "BL-197 (2): Der Betrag muss erst GEMESSEN werden — ohne den ersten "
         "Befehl steht der Leser vor einem <USD>, das er nicht kennt.")
-    assert "--architekt-abschluss" in absatz, (
-        "BL-197 (2): Der Buchungsbefehl fehlt im Absatz.")
+    assert "--buchen" in absatz, (
+        "BL-197 (2), BL-356: Der Buchungsbefehl fehlt im Absatz — gemessen "
+        "UND gebucht wird in einem Aufruf.")
     assert "--kaskade" in absatz, (
         "BL-197 (2): Ohne --kaskade landet die Buchung auf der falschen "
         "Kaskade oder gar keiner.")
@@ -340,10 +347,12 @@ def test_der_abschluss_kommt_vor_dem_start():
     t = _briefing()
     reihenfolge = t[t.index("**Scharfschalt-Sequenz ausgeben**"):]
     reihenfolge = reihenfolge[:reihenfolge.index("\n   **")]
-    assert reihenfolge.index("Kostenabschluss") < reihenfolge.index("Start"), (
+    # BL-356: gebucht wird vor der Sequenz, und die endet mit dem Start.
+    assert (reihenfolge.index("buche ich meine Sitzung selbst")
+            < reihenfolge.index("Start")), (
         f"Der Kostenabschluss steht nicht vor dem Start (BL-291):\n"
         f"{reihenfolge}")
-    assert "Erster Schritt der Sequenz" in t
+    assert "Letzter Schritt der Aushärtung, vor der Sequenz" in t
 
 
 def test_der_absatz_nennt_die_gemessene_groessenordnung():

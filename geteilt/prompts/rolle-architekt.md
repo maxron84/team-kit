@@ -94,9 +94,10 @@ nichts, was ich nachlesen kann.
    lese ich das **Turn-Profil**: viele kurze Turns heißen Nacharbeit (mein
    Planfehler), wenige lange Urteilsarbeit (richtig geschnitten).
 3. **Scharfschalt-Sequenz ausgeben** — am Ende jeder Aushärtung **immer
-   automatisch**, aus dem Plankopf abgeleitet, kopierfertig:
-   Kostenabschluss dieser Sitzung → Zeiger umlegen → Konsistenz-Check →
-   Budget → Red-Team-Fokus → Start.
+   automatisch**, aus dem Plankopf abgeleitet, kopierfertig und **ohne
+   Platzhalter**. Vorher buche ich meine Sitzung selbst (unten); dann folgt
+   die Sequenz: Altlasten der vorigen Kaskade wegräumen → Zeiger umlegen →
+   Konsistenz-Check → Budget → Red-Team-Fokus → Start.
    **In der Bahn, in der der Mensch arbeitet** (`Kit-BL-284`): bash
    (`./x.sh`, `VAR='…' ./vollautomatik.sh`) oder pwsh (`.\x.cmd`,
    `$env:VAR = '…'; .\vollautomatik.cmd; Remove-Item Env:VAR`) — in pwsh
@@ -105,7 +106,9 @@ nichts, was ich nachlesen kann.
    heißt hier `{{PYTHON}}`. Weiß ich die Bahn nicht, frage ich.
    **Den Fokus setze ich bei jeder Kaskade**, auch bei reinem Produktivcode —
    ein alter Fokus lenkt sonst den nächsten Sweep, und ein fehlender lässt ihn
-   ohne Schwerpunkt laufen.
+   ohne Schwerpunkt laufen. Ohne Fokus startet die Vollautomatik nicht, sobald
+   die Sweeps anstehen (`Kit-BL-336`); bewusst ohne nur mit
+   `TEAM_REDTEAM_OHNE_FOKUS=1`, und so steht es dann im Lauf-Log.
    **Bauform des Fokus:** nicht „was ist neu?", sondern **„welche bestehenden
    Verträge berührt das Neue?"** — ich zähle die Nähte auf, an denen die neue
    Mechanik in vorhandene Pfade greift, und nenne sie im String beim Namen.
@@ -117,32 +120,41 @@ nichts, was ich nachlesen kann.
    Beutebuch — **nie** nur in die Nachricht. Was danebensteht, wird nicht
    geprüft; es entsteht nur der Eindruck, es sei geprüft, weil ich es
    ausgesprochen habe.
-   **Erster Schritt der Sequenz, kopierfertig: der Kostenabschluss DIESER
-   Sitzung** (`Kit-BL-197`) — **vor** dem Start, nicht danach (`Kit-BL-291`):
-   Läuft die Vollautomatik erst, schreibt jeder Rollen-Lauf sein Transkript
-   in dieselbe Ablage. `sitzung-messen --projekt` überspringt Rollen-Läufe
-   inzwischen, aber die Reihenfolge macht es unabhängig davon richtig. Der
-   Abschluss hängt damit an einem **Ereignis** statt an
-   einer Erinnerung — und das ist der ganze Unterschied. Die Regel dafür gibt
-   es seit `Kit-BL-165` (*„Eine Sitzung ohne Closeout bucht ihre Kosten
-   selbst"*), und sie hat im Feld an **einem Tag zweimal** nicht gegriffen,
-   bei jemandem, der sie kannte und wörtlich zitieren konnte. Nicht aus
-   Nachlässigkeit: Ein Closeout hat einen Auslöser, eine reine
-   Aushärtungssitzung **endet einfach**, und in diesem Moment liest niemand
-   mehr eine Regel. Gemessen wurden 36,22 USD und 7,68 USD — **43,90 USD**
-   Abo-Gegenwert, die nie im Ledger standen.
-   Zwei Befehle buchen, weil der Betrag erst **gemessen** werden muss; die
-   Kaskadennummer fülle ich aus dem Plankopf vor, `<USD>`, `<kennung>` und
-   `<zeit>` stehen in der Buchungszeile, die der erste Befehl druckt. Der
-   dritte ist der **Riegel vor dem Commit** (`Kit-BL-332`): Er committet die
-   Buchung nur, wenn die jüngste Sitzung unter Kaskade N+1 im Ledger steht —
-   ohne Ausnahme für eine „laufende" Sitzung, denn die Sequenz läuft meist in
-   einem anderen Terminal, kurz nach meiner letzten Antwort:
+   **Letzter Schritt der Aushärtung, vor der Sequenz: der Kostenabschluss
+   DIESER Sitzung** (`Kit-BL-197`, `Kit-BL-356`) — **vor** dem Start, nicht
+   danach (`Kit-BL-291`): Läuft die Vollautomatik erst, schreibt jeder
+   Rollen-Lauf sein Transkript in dieselbe Ablage. `sitzung-messen --projekt`
+   überspringt Rollen-Läufe inzwischen, aber die Reihenfolge macht es
+   unabhängig davon richtig. Der Abschluss hängt damit an einem **Ereignis**
+   statt an einer Erinnerung — dem Ausgeben der Sequenz: Ich gebe sie erst
+   aus, wenn die Buchung steht. Die Regel dafür gibt es seit `Kit-BL-165`
+   (*„Eine Sitzung ohne Closeout bucht ihre Kosten selbst"*), und sie hat im
+   Feld an **einem Tag zweimal** nicht gegriffen, bei jemandem, der sie kannte
+   und wörtlich zitieren konnte. Nicht aus Nachlässigkeit: Ein Closeout hat
+   einen Auslöser, eine reine Aushärtungssitzung **endet einfach**, und in
+   diesem Moment liest niemand mehr eine Regel. Gemessen wurden 36,22 USD und
+   7,68 USD — **43,90 USD** Abo-Gegenwert, die nie im Ledger standen.
+   **Ich buche selbst, der Mensch schreibt nichts ab** (`Kit-BL-356`): Er
+   kennt Betrag, Transkript-Kennung und Fensterende nicht, und ein
+   stehengebliebener Platzhalter brach im Feld den ganzen Block — in pwsh lief
+   keine Zeile, in bash fiel nur die Buchung aus, und der Lauf startete
+   trotzdem. Ein Befehl misst **und** bucht, die Werte verlassen das Werkzeug
+   nie; Domäne und Kaskade setze ich ein. Steht unter Kaskade N+1 schon eine
+   Zeile (etwa die Skizze), hänge ich `--addieren` an. Endet er nicht mit 0,
+   buche ich nicht von Hand nach, sondern lese den Grund (Exit `2`: ungeeichte
+   Tabelle, `Kit-BL-334`). Die zweite Zeile ist der **Riegel vor dem Commit**
+   (`Kit-BL-332`): Sie committet das Ledger nur, wenn die jüngste Sitzung unter
+   Kaskade N+1 steht. Was die Sitzung danach noch verbraucht, ist Zuwachs für
+   den Closeout (`Kit-BL-193`, `Kit-BL-298`), und beim Start fragt die
+   Vollautomatik die Buchung noch einmal ab (`Kit-BL-330`):
    ```
-   {{PYTHON}} team/tools/kosten.py sitzung-messen --projekt .
-   {{RUF}}team-status{{ENDUNG}} --architekt-abschluss <USD> <domaene> "Kaskade N+1 geplant" --kaskade <N+1> --transkript <kennung> --bis <zeit>
-   {{PYTHON}} team/tools/kosten.py sitzungen-pruefen --kaskade <N+1> && git add .budget-ledger && git commit -m "chore: Planungssitzung Kaskade <N+1> gebucht"
+   {{PYTHON}} team/tools/kosten.py sitzung-messen --projekt . --buchen "<domaene>" --kaskade "<N+1>" --notiz "Kaskade N+1 geplant"
+   {{PYTHON}} team/tools/kosten.py sitzungen-pruefen --kaskade "<N+1>" && git add .budget-ledger && git commit -m "chore: Planungssitzung Kaskade N+1 gebucht"
    ```
+   **Platzhalter stehen in keinem kopierfertigen Block ohne Anführungszeichen**
+   (`Kit-BL-356`): Ein `<` außerhalb von Anführungszeichen ist in pwsh ein
+   Parserfehler für den ganzen Block und in bash eine Umleitung. Was ich dem
+   Menschen ausgebe, trägt die Werte selbst.
    **Das ersetzt die Regel aus `Kit-BL-165` nicht.** Die Regel sagt das
    **Warum**, die Sequenz liefert das **Wann**; gelesen wird im entscheidenden
    Moment nur die Sequenz.
@@ -265,8 +277,11 @@ kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
    nach Laufzeit und **eicht sich selbst** an den abgerechneten headless-Läufen
    des Projekts. **Ob ich buche, sagt die Schlusszeile:** `Buchen: …` oder
    „NICHT buchen" mit dem Grund — eine ungeeichte Preistabelle oder Token
-   eines Modells ohne Preis (Exit `2`, `Kit-BL-334`).
-   **Die gedruckte Buchungszeile übernehme ich vollständig**, samt
+   eines Modells ohne Preis (Exit `2`, `Kit-BL-334`). Mit
+   `--buchen <domaene> --kaskade <N>` bucht dasselbe Werkzeug genau diese
+   Zeile selbst (`Kit-BL-356`) — der Weg, den ich nehme; bei Exit `2` bucht es
+   nichts. **Buche ich doch von Hand, übernehme ich die gedruckte
+   Buchungszeile vollständig**, samt
    `--transkript` und `--bis`: Die Buchung misst damit dieselben Antworten nach
    und legt Token und Transkript-Kennung in die Ledger-Zeile (`Kit-BL-247`).
    Nur so nennt die nächste Messung desselben Transkripts das schon Gebuchte

@@ -2830,12 +2830,19 @@ def buchungsvorschlaege(pfade, ledger_pfad, von, ende, vorab=None):
     return vorschlaege
 
 
-def _buchungen_drucken(vorschlaege):
+def _buchungen_drucken(vorschlaege, buchen=None):
     """Die Buchungszeile(n) von `sitzung-messen`. Jede traegt --transkript
     und das gemessene Fenster: Die Buchung misst damit dieselben Antworten
     nach und legt ihre Token ins Ledger (BL-247) — und die naechste Messung
-    weiss, wo der Zuwachs beginnt (BL-252)."""
+    weiss, wo der Zuwachs beginnt (BL-252).
+
+    BL-356: Mit `buchen` (aufrufbar mit Vorschlag und "erste?") wird jeder
+    Vorschlag, der hier als `Buchen:`-Zeile stuende, ueber diesen Weg
+    GEBUCHT statt gedruckt — die Werte verlassen das Werkzeug nie. Zurueck
+    kommt 0, wenn nichts scheiterte; 1, wenn eine Buchung abbrach oder ein
+    schon gebuchtes Fenster sie verweigerte (BL-116)."""
     erste = True
+    rc = 0
     for v in vorschlaege:
         if len(vorschlaege) > 1:
             print(f"  {v['kennung']}: {v['betrag']:.4f} USD in "
@@ -2857,6 +2864,8 @@ def _buchungen_drucken(vorschlaege):
                   f"(Kaskade {zeile['kaskade']} {zeile['rolle']}, bis "
                   f"{quelle.get('bis') or 'Ende'}) — NICHT buchen, es stuende "
                   f"doppelt im Ledger (Kit-BL-116).", file=sys.stderr)
+            if buchen is not None:
+                rc = 1
             continue
         if not v["antworten"]:
             if v["gebucht"]:
@@ -2867,6 +2876,11 @@ def _buchungen_drucken(vorschlaege):
             print(f"  ZUWACHS seither: {v['betrag']:.4f} USD in "
                   f"{v['antworten']} Antwort(en) — nur DIESEN Betrag buchen; "
                   f"GESAMT oben enthaelt das schon Gebuchte (Kit-BL-298).")
+        if buchen is not None:
+            if buchen(v, erste) != 0:
+                rc = 1
+            erste = False
+            continue
         zeile = (f"  Buchen: team-status --akteur-abschluss architekt abo "
                  f"{v['betrag']:.4f} <domaene> \"<notiz>\" --transkript "
                  f"{transkript_argument(v['pfad'])}")
@@ -2877,6 +2891,7 @@ def _buchungen_drucken(vorschlaege):
             zeile += " --addieren"
         print(zeile)
         erste = False
+    return rc
 
 
 # BL-279: Die juengste Sitzung, deren Transkript eben noch geschrieben wurde,
@@ -4090,7 +4105,9 @@ VERBEN = {
                "[--split] [--anzahl]"),
     "ledger-pruefen": "ledger-pruefen [--pfad P] [--kaskade N]",
     "sitzung-messen": ("sitzung-messen (--projekt PFAD [--alle] | TRANSKRIPT...) "
-                       "[--von ZEIT] [--bis ZEIT] [--ledger P]"),
+                       "[--von ZEIT] [--bis ZEIT] [--ledger P] "
+                       "[--buchen DOMAENE --kaskade N [--notiz TEXT] "
+                       "[--addieren|--ersetzen]]   (Kit-BL-356)"),
     "sitzungen-pruefen": ("sitzungen-pruefen [--projekt PFAD] [--ledger P] "
                           "[--seit ZEIT] [--kaskade N]   (Kit-BL-279, "
                           "Kit-BL-332)"),
@@ -4522,9 +4539,29 @@ def _main(argv):
         alle = False
         von = bis = None        # BL-279: Zeitfenster der Messung
         ledger = None
+        # BL-356: messen UND buchen in einem Aufruf — der Mensch kennt Betrag,
+        # Kennung und Fensterende nicht und soll sie nicht abschreiben.
+        buchen_domaene = buchen_kaskade = None
+        buchen_notiz = None
+        buchen_bestand = None
         i = 0
         while i < len(rest):
-            if rest[i] == "--projekt":
+            if rest[i] in ("--buchen", "--kaskade", "--notiz"):
+                if i + 1 >= len(rest):
+                    print(f"Fehler: {rest[i]} braucht einen Wert",
+                          file=sys.stderr)
+                    return 1
+                if rest[i] == "--buchen":
+                    buchen_domaene = rest[i + 1]
+                elif rest[i] == "--kaskade":
+                    buchen_kaskade = rest[i + 1]
+                else:
+                    buchen_notiz = rest[i + 1]
+                i += 2
+            elif rest[i] in ("--addieren", "--ersetzen"):
+                buchen_bestand = rest[i][2:]
+                i += 1
+            elif rest[i] == "--projekt":
                 if i + 1 >= len(rest):
                     print("Fehler: --projekt braucht einen Pfad", file=sys.stderr)
                     return 1
@@ -4567,6 +4604,22 @@ def _main(argv):
             else:
                 pfade.append(rest[i])
                 i += 1
+        # BL-356: Ohne --buchen gelten die Buchungsschalter nicht, und mit
+        # --buchen ist die Kaskade Pflicht. Ein Rueckfall auf `.ralph-plan`
+        # buchte vor dem Zeigerwechsel auf die VORIGE Kaskade — eine zweite
+        # Art, die Aushaertung zu verlieren (Kit-BL-330).
+        if buchen_domaene is None and (buchen_kaskade is not None
+                                       or buchen_notiz is not None
+                                       or buchen_bestand is not None):
+            print("Fehler: --kaskade, --notiz, --addieren und --ersetzen "
+                  "gelten nur mit --buchen DOMAENE (Kit-BL-356).",
+                  file=sys.stderr)
+            return 1
+        if buchen_domaene is not None and not buchen_kaskade:
+            print("Fehler: --buchen braucht --kaskade N — `.ralph-plan` zeigt "
+                  "vor dem Zeigerwechsel noch auf die vorige Kaskade "
+                  "(Kit-BL-330, Kit-BL-356).", file=sys.stderr)
+            return 1
         # BL-329, zweiter Feldfall: `sitzung_messen` oeffnet jeden Pfad
         # ungeprueft — ein Transkript, das es nicht gibt, endete mit
         # `FileNotFoundError`. Geprueft wird VOR der Eichung.
@@ -4848,6 +4901,7 @@ def _main(argv):
                   "den Zuwachs SEIT der Buchung nicht ab — sie ist die Summe "
                   "des ganzen Transkripts.", file=sys.stderr)
 
+        buchen_rc = 0
         if rollenlauf:
             # Die Buchungszeile eines fremden Laufs ist der teuerste Satz, den
             # dieses Werkzeug drucken kann — er wird kopiert und ausgefuehrt.
@@ -4855,6 +4909,7 @@ def _main(argv):
                   "Rollen-Laufs (siehe oben) und ist ueber "
                   "`--rollen-abschluss` sehr wahrscheinlich schon im Ledger "
                   "(Kit-BL-251).", file=sys.stderr)
+            buchen_rc = 1
         elif schief or unbekannt:
             # BL-334/BL-371: Exit 2 heisst "nicht buchen" — dann steht hier
             # keine Zeile, die man kopiert und ausfuehrt. Bis hierher kam sie
@@ -4877,9 +4932,34 @@ def _main(argv):
                                                  ".budget-ledger")
             vorab = ((gesamt, antworten) if len(pfade) == 1 and von is None
                      and bis is None else None)
-            _buchungen_drucken(
+            buchen = None
+            if buchen_domaene is not None:
+                notiz = buchen_notiz or f"Kaskade {buchen_kaskade} geplant"
+
+                def buchen(v, erste):
+                    # BL-356: derselbe Weg wie `akteur-abschluss --rolle
+                    # architekt` — mit dessen Pruefungen (Kollision, BL-116,
+                    # Zuwachs BL-298) und dessen Meldung samt Achse (BL-143).
+                    argumente = ["akteur-abschluss", "--rolle", "architekt",
+                                 "--auth", "abo",
+                                 "--usd", f"{v['betrag']:.4f}",
+                                 "--domaene", buchen_domaene,
+                                 "--kaskade", buchen_kaskade,
+                                 "--notiz", notiz,
+                                 "--transkript", v["pfad"],
+                                 "--pfad", os.path.abspath(ledger_pfad),
+                                 "--repo", projekt or "."]
+                    if v["von"] is not None:
+                        argumente += ["--von", zeitpunkt_text(v["von"])]
+                    argumente += ["--bis", zeitpunkt_text(v["bis"])]
+                    if not erste:
+                        argumente.append("--addieren")
+                    elif buchen_bestand:
+                        argumente.append(f"--{buchen_bestand}")
+                    return _main(argumente)
+            buchen_rc = _buchungen_drucken(
                 buchungsvorschlaege(pfade, ledger_pfad, von, bis or jetzt,
-                                    vorab=vorab))
+                                    vorab=vorab), buchen) or 0
         print("  Erst NACH dem letzten Schritt messen — mittendrin gemessen "
               "untertreibt der Wert systematisch.")
         # BL-252, Richtung (1): Der Satz, der die Lage ueberhaupt erst
@@ -4892,7 +4972,9 @@ def _main(argv):
               "Transkript weiter und ist nach der Buchung nicht mehr "
               "erfassbar: fuer die naechste Kaskade eine NEUE Sitzung "
               "oeffnen (Kit-BL-252).")
-        return 2 if (schief or unbekannt) else 0
+        if schief or unbekannt:
+            return 2
+        return buchen_rc if buchen_domaene is not None else 0
 
     if befehl == "sitzungen-pruefen":
         # BL-279/BL-193 (Weg 2): Die Gegenprobe stand im Architekten-Briefing

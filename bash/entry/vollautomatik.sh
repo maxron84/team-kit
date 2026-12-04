@@ -26,6 +26,12 @@
 #                            Durchsetzung misst nur die Kosten dieses einen
 #                            Laufs (A), nicht den lebenslangen Kontostand (BL-18).
 #          TEAM_MODEL_LOOP / TEAM_MODEL_STRONG / AUTH_MODE  (siehe team/lib.sh)
+#          TEAM_REDTEAM_FOCUS    der Auftrag der Sweeps — Pflicht, sobald
+#                                       Phase 2 oder 3 ansteht (BL-336); ein
+#                                       unterbrochener Lauf nimmt seinen Fokus
+#                                       aus dem Phasen-Zeiger wieder auf.
+#          TEAM_REDTEAM_OHNE_FOKUS=1  startet die Sweeps bewusst ohne Fokus,
+#                                       mit dem Grundauftrag (BL-336).
 #          TEAM_REDTEAM_FOCUS_2  bestellt einen ZWEITEN Sweep-Durchgang je
 #                                       Angreifer mit eigenem Fokus ueber
 #                                       denselben Bau (BL-296) — fuer eine
@@ -39,6 +45,11 @@
 #                                       Fix-Phase, wie fixphase); alles andere
 #                                       bricht ab (BL-241).
 # Exit:    0 = Lauf durch · 1 = echter Fehler (Mensch gefragt; inkl. Stagnation)
+#          2 = kein Lauf gestartet, nichts gekostet: falsche Option oder Phase
+#              (BL-241) oder ein Befund der Startpruefung — Plan nicht im Git
+#              (BL-333), kein Red-Team-Fokus (BL-336); die Meldung nennt den
+#              Weiterweg
+#          44 = Lauf durch, aber das Gate ist rot (BL-256): die Suite ist rot
 #          43 = Stufe/Fix fertig, Quittung fehlt (BL-41, durchgereicht von
 #               ralph.sh und — seit BL-214 — von frank.sh): kein Neubau,
 #               kein Neustart — prüfen und von Hand quittieren
@@ -226,6 +237,10 @@ budget_ok() {
 # Bauphase ist.
 PHASEN_STATE=".vollautomatik-state"
 AB_PHASE=1
+# BL-336: Der Fokus des Laufs steht ab der dritten Zeile im Zeiger. Nach einer
+# Pause uebernahm Harry sonst seinen alten Fokus nur, solange HEAD stand, und
+# Marv bekam keinen — sein Sweep lief mit dem Grundauftrag (VERFALLEN).
+LAUF_FOKUS=""
 
 phasen_lage() {
     # Die Lage, gegen die ein Zeiger gilt. Beide Dateien sind gitignoriert und
@@ -245,7 +260,7 @@ phasen_name() {
 }
 
 phasen_naechste() {
-    printf '%s\n%s\n' "$1" "$(phasen_lage)" > "$PHASEN_STATE"
+    printf '%s\n%s\n%s\n' "$1" "$(phasen_lage)" "${TEAM_REDTEAM_FOCUS:-}" > "$PHASEN_STATE"
 }
 
 phasen_faellig() { [ "$1" -ge "$AB_PHASE" ]; }
@@ -275,6 +290,7 @@ phasen_zeiger_lesen() {
         return 0
     fi
     AB_PHASE="$vermerkt"
+    LAUF_FOKUS="$(tail -n +3 "$PHASEN_STATE" 2>/dev/null)"
     log "Faden aufgenommen bei $(phasen_name "$AB_PHASE") — die Phasen davor werden uebersprungen (Kit-BL-217). ./vollautomatik.sh --von-vorn beginnt stattdessen bei Phase 1."
 }
 
@@ -416,6 +432,34 @@ if ! team_wiederanlauf_pruefen; then
     exit 42
 fi
 
+# BL-330, BL-333, BL-336: die gemeinsame Startpruefung. Die Logik steht in
+# team/tools/startpruefung.py, fuer beide Bahnen gleich; hier wird geloggt und
+# abgebildet. Erst sammelt sie alle Befunde, dann entscheidet sie — ein
+# Neustart genuegt: 2 = Abbruch (Plan nicht im Git, kein Fokus), kein Lauf
+# gestartet, nichts gekostet; 3 = Warnungen (schmutziger Baum, ungebuchte
+# Aushaertung, wortgleicher Fokus), die der Abschlussbericht wiederholt.
+#
+# Der Fokus eines unterbrochenen Laufs gilt weiter, wenn keiner gesetzt ist —
+# ausdruecklich, und die Pruefung sagt es in ihrer letzten Zeile. Die steht
+# im Lauf-Log: Danach ist festgehalten, wie gestartet wurde.
+SP_FLAG=""
+if [ -z "${TEAM_REDTEAM_FOCUS:-}" ] && [ -n "$LAUF_FOKUS" ]; then
+    export TEAM_REDTEAM_FOCUS="$LAUF_FOKUS"
+    SP_FLAG="--fokus-uebernommen"
+fi
+STARTPRUEFUNG_BEFUNDE=""
+SP_RC=0
+SP_AUS="$(team_startpruefung vollautomatik --ab-phase "$AB_PHASE" $SP_FLAG 2>&1)" || SP_RC=$?
+while IFS= read -r zeile; do
+    [ -n "$zeile" ] && log "$zeile"
+done <<< "$SP_AUS"
+case "$SP_RC" in
+    0) ;;
+    2) exit 2 ;;
+    3) STARTPRUEFUNG_BEFUNDE="$(printf '%s\n' "$SP_AUS" | grep -v '^Red-Team-Fokus beim Start:' || true)" ;;
+    *) log "Startprüfung lief nicht (Exit $SP_RC) — NICHT geprüft (Kit-BL-330)." ;;
+esac
+
 # --- Phase 1: Ralph baut die Kaskade -----------------------------------------
 if phasen_faellig 1; then
 log "=== PHASE 1: Ralph (Bau der Kaskade) ==="
@@ -423,6 +467,13 @@ log "=== PHASE 1: Ralph (Bau der Kaskade) ==="
 if [ "$rc" -eq 42 ]; then
     log "⏸ Lauf pausiert (Ralph) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach './vollautomatik.sh' erneut starten. Kein Fehler, kein Datenverlust (State steht)."
     exit 42
+fi
+if [ "$rc" -eq 2 ]; then
+    # BL-333: Ralph hat nicht begonnen — der Plan liegt nicht im Git oder
+    # weicht vom HEAD ab. Kein "Fehler (1)": Gekostet hat das nichts, und der
+    # Weiterweg ist ein Commit.
+    log "Ralph hat nicht begonnen (Exit 2, Grund darüber) — kein Aufruf, nichts gekostet (Kit-BL-333)."
+    exit 2
 fi
 if [ "$rc" -eq 43 ]; then
     # BL-41: Eigener Ausgang neben 0/1/42 — Ralphs Meldung nennt bereits den
@@ -640,6 +691,13 @@ FALLBACKS="$($TEAM_KOSTEN_TOOL fallbacks .ralph-logs .team-logs .ralph-logs/arch
 if [ -n "$FALLBACKS" ]; then
     log "API-Fallbacks dieses Laufs — echt abgerechnet, nicht im Abo (Kit-BL-316):"
     printf '%s\n' "$FALLBACKS" | sed 's/^/  /'
+fi
+# BL-330: Was die Startpruefung gewarnt hat, steht hier noch einmal — die
+# Zeile vor Phase 1 liegt sonst Stunden zurueck, in einem Lauf, den niemand
+# beobachtet (dieselbe Lehre wie BL-250).
+if [ -n "$STARTPRUEFUNG_BEFUNDE" ]; then
+    log "Die Startprüfung hat gewarnt (Kit-BL-330, Kit-BL-333, Kit-BL-336):"
+    printf '%s\n' "$STARTPRUEFUNG_BEFUNDE" | sed 's/^/  /'
 fi
 if [ -n "$LINT_BEFUNDE" ]; then
     log "Beutebuch-Lint meldete im Lauf Mängel (Kit-BL-254) — vor dem Closeout ansehen: $TEAM_BEUTEBUCH_TOOL lint"

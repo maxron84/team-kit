@@ -870,8 +870,7 @@ team_wiederanlauf_pruefen() {
     local -a pfade=()
     stubs="$(team_abgebrochene_aufrufe .ralph-logs .team-logs)"
     [ -n "$stubs" ] || return 0
-    schmutzig="$(git status --porcelain 2>/dev/null | cut -c4- \
-                 | grep -Ev "$TEAM_GUARD_LAUFZEIT" | grep -Ev "$TEAM_GUARD_IGNORIERT" || true)"
+    schmutzig="$(team_schmutzige_pfade)"
     if [ -n "$schmutzig" ]; then
         echo "[wiederanlauf] ANGEHALTEN — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):" >&2
     else
@@ -1718,17 +1717,74 @@ team_stufen_schnappschuss() {
     TEAM_GUARD_VORHER="$(team_guard_schnappschuss)"
 }
 
+# team_guard_warnung <pfade> — der Warnblock fuer einen schmutzigen Baum, je
+# Zeile ein Pfad; leer heisst still. Laut warnen, statt still weiterzulaufen:
+# Der Lauf soll gar nicht erst blind starten, und der Mensch am Terminal soll
+# wissen, dass hier zwei Schreiber unterwegs sein koennten.
+#
+# BL-333: Herausgeloest aus team_guard_begin, damit Ralph ihn einmal vor der
+# Stufenschleife ruft. Ralph hat keinen Guard; im Feld baute er acht Stufen
+# auf einem Baum mit fremden Aenderungen, ohne dass ein Wort fiel — die erste
+# Warnung kam beim Start von Harry, und Ralphs Commit hatte die fremden
+# Backlog-Zeilen schon mitgenommen.
+team_guard_warnung() {
+    [ -n "$1" ] || return 0
+    echo "[guard] WARNUNG: Der Arbeitsbaum ist beim Rollenstart NICHT sauber:" >&2
+    printf '%s\n' "$1" | sed 's/^/  /' >&2
+    echo "[guard] Diese Pfade werden der Rolle nicht angelastet, solange sie unverändert bleiben." >&2
+    echo "[guard] Zwei schreibende Instanzen auf einem Arbeitsbaum sind trotzdem unzulässig — bitte committen." >&2
+}
+
+# team_schmutzige_pfade — was im Arbeitsbaum uncommittet liegt, ohne die
+# Laufzeitdateien der Shell und ohne die Werkzeugordner des Stakeholders.
+team_schmutzige_pfade() {
+    git status --porcelain 2>/dev/null | cut -c4- \
+        | grep -Ev "$TEAM_GUARD_LAUFZEIT" | grep -Ev "$TEAM_GUARD_IGNORIERT" || true
+}
+
+# team_stash_anzahl / team_stash_pruefen <rolle> <vorher> — BL-333 (3): Im
+# Feld benutzte Ralph fuer eine Klon-Probe `git stash`; der ungetrackte Plan
+# lag dabei kurz nicht im Baum, und ein Stash nimmt jede fremde Aenderung im
+# selben Baum mit. Der Satz in Regel 4 des Prompts verbietet es; die Zaehlung
+# sagt laut, wenn es trotzdem geschah. Sie haelt nichts an — der Stash ist
+# da, und weggeworfen werden darf er nicht.
+team_stash_anzahl() {
+    git stash list 2>/dev/null | wc -l | tr -d ' '
+}
+
+team_stash_pruefen() {
+    local rolle="$1" vorher="${2:-0}" jetzt neu
+    jetzt="$(team_stash_anzahl)"
+    [ "${jetzt:-0}" -gt "$vorher" ] 2>/dev/null || return 0
+    neu=$((jetzt - vorher))
+    echo "[$rolle] WARNUNG: Der Aufruf hat $neu Eintrag/Einträge in 'git stash list' hinterlassen (Kit-BL-333):" >&2
+    { git stash list 2>/dev/null | head -n "$neu" | sed 's/^/  /' >&2; } || true
+    echo "  Ein Stash nimmt jede fremde Änderung im selben Arbeitsbaum mit — ansehen, bevor jemand ihn verwirft: git stash show -p stash@{0}" >&2
+}
+
+# team_startpruefung <modus> [argumente] — faehrt team/tools/startpruefung.py
+# (BL-330, BL-333, BL-336). Die Logik steht dort, fuer beide Bahnen gleich;
+# hier wird nur gerufen. Exit wie das Werkzeug: 0 nichts, 3 Warnungen,
+# 2 Abbruch; fehlt das Werkzeug, 1 mit einer Zeile. Die Muster der
+# Laufzeitdateien gehen ueber die Umgebung dieses einen Aufrufs mit — dieselbe
+# Quelle wie fuer Guard und Wiederanlauf, und kein Muster auf einer
+# Befehlszeile, die unter Windows ein .bat-Shim zerlegen koennte.
+team_startpruefung() {
+    local werkzeug
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/startpruefung.py"
+    if [ ! -f "$werkzeug" ]; then
+        echo "Startprüfung: $werkzeug fehlt — NICHT geprüft (Kit-BL-330)."
+        return 1
+    fi
+    TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
+        "$TEAM_PYTHON" "$werkzeug" "$@"
+}
+
 team_guard_begin() {
     TEAM_GUARD_HASH="$(git rev-parse HEAD)"
     TEAM_GUARD_VORHER="$(team_guard_schnappschuss)"
     if [ -n "$TEAM_GUARD_VORHER" ]; then
-        # Laut warnen, statt still weiterzulaufen: Der Lauf soll gar nicht erst
-        # blind starten, und der Mensch am Terminal soll wissen, dass hier zwei
-        # Schreiber unterwegs sein könnten.
-        echo "[guard] WARNUNG: Der Arbeitsbaum ist beim Rollenstart NICHT sauber:" >&2
-        printf '%s\n' "$TEAM_GUARD_VORHER" | sed 's/^[^ ]* /  /' >&2
-        echo "[guard] Diese Pfade werden der Rolle nicht angelastet, solange sie unverändert bleiben." >&2
-        echo "[guard] Zwei schreibende Instanzen auf einem Arbeitsbaum sind trotzdem unzulässig — bitte committen." >&2
+        team_guard_warnung "$(printf '%s\n' "$TEAM_GUARD_VORHER" | sed 's/^[^ ]* //')"
     fi
     # BL-263: Git sieht die Rohmaterial-Zone nicht, also braucht sie ihren
     # eigenen Startstand. Hier statt in jedem Aufrufer: Wer den Guard beginnt,

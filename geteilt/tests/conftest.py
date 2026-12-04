@@ -308,6 +308,15 @@ os.environ.setdefault("TEAM_PYTHON", PYTHON_BEFEHL)
 # Schreibtisch vollschreibt, ist in keiner Sitzung gewollt.
 os.environ["TEAM_BENACHRICHTIGUNG"] = "0"
 
+# BL-336: Die Vollautomatik startet nicht mehr ohne Red-Team-Fokus, sobald
+# Phase 2 oder 3 ansteht — ausser auf Ansage. Rund zwei Dutzend Faelle fahren
+# sie mit Stub-Rollen und ohne Fokus; um den Fokus geht es dort nicht. Der
+# Harnisch sagt deshalb fuer jeden Test "ohne Fokus auf Ansage". Wer den
+# Abbruch prueft, nimmt den Schalter ausdruecklich weg
+# (test_bl330_333_336_startpruefung.py). Gesetzt NACH dem Abraeumen oben, wie
+# TEAM_BENACHRICHTIGUNG, und auch in basis_umgebung().
+os.environ["TEAM_REDTEAM_OHNE_FOKUS"] = "1"
+
 # BL-323: Die Suite rechnet mit den Preisen des KITS, nicht mit denen des
 # Projekts, in dem sie laeuft. Seit BL-238 liest kosten.py `TEAM_PREISE` aus
 # team.config.* der Projektwurzel, sobald die Umgebung den Wert gar nicht
@@ -356,7 +365,10 @@ def basis_umgebung(**zusatz):
                 # BL-312: auch in der Minimal-Umgebung — sie erbt os.environ
                 # bewusst NICHT, und ohne diese Zeile faellt der Entrypoint
                 # auf seinen Default 1 zurueck und meldet sich am Desktop.
-                "TEAM_BENACHRICHTIGUNG": "0"}
+                "TEAM_BENACHRICHTIGUNG": "0",
+                # BL-336: siehe oben — die Minimal-Umgebung erbt os.environ
+                # bewusst nicht.
+                "TEAM_REDTEAM_OHNE_FOKUS": "1"}
     if IST_WINDOWS:
         for name in _WINDOWS_GRUNDAUSSTATTUNG:
             wert = os.environ.get(name)

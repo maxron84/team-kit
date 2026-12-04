@@ -333,15 +333,21 @@ nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze.
 
 **4. Scharfschalt-Sequenz ist Pflicht-Ausgabe.** Am Ende jeder Aushärtung gibt
 der Architekt **immer automatisch** eine kopierfertige Startsequenz aus, aus dem
-Plankopf abgeleitet (Zeiger umlegen → Konsistenz-Check → Budget →
-Red-Team-Fokus → Start). **Grenze:** Der Architekt **gibt die Sequenz nur aus** — das
-Umschalten von `.ralph-plan`/[`.ralph-state`](.ralph-state) und der Start
-bleiben Stakeholder-Handarbeit.
+Plankopf abgeleitet und ohne Platzhalter (Altlasten wegräumen → Zeiger umlegen →
+Konsistenz-Check → Budget → Red-Team-Fokus → Start). **Seine eigene Sitzung bucht
+er davor selbst** — mit `sitzung-messen --buchen`, vor dem Start (`Kit-BL-291`),
+und der Mensch schreibt keinen Wert ab (`Kit-BL-356`). **Grenze:** Der Architekt
+**gibt die Sequenz nur aus** — das Umschalten von
+`.ralph-plan`/[`.ralph-state`](.ralph-state) und der Start bleiben
+Stakeholder-Handarbeit.
 
 **Der Fokus wird bei JEDER Kaskade gesetzt**, auch bei reinen
 Produktivcode-Läufen — er hat kein Verfallsdatum, und ein stehen gebliebener
-Fokus lenkt den nächsten Lauf still in die falsche Richtung (das Werkzeug
-verwirft ihn inzwischen, aber dann läuft der Sweep ohne Schwerpunkt).
+Fokus lenkt den nächsten Lauf still in die falsche Richtung. **Ohne Fokus
+startet die Vollautomatik nicht**, sobald die Sweeps anstehen (`Kit-BL-336`);
+bewusst ohne nur mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Ebenso hält ihr Start an, wenn
+der aktive Plan nicht committet ist (`Kit-BL-333`), und eine ungebuchte
+Aushärtung meldet er (`Kit-BL-330`).
 
 **Seine Bauform ist vorgegeben:** Der Fokus beantwortet **nicht** „was ist
 neu?", sondern **„welche bestehenden Verträge berührt das Neue?"** — jede

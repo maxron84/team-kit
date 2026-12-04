@@ -49,7 +49,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl348_roter_installer_selbsttest_ist_gefahren.py `
   geteilt/tests/test_bl349_350_team_status_spricht_auf_der_pwsh_bahn.py `
   geteilt/tests/test_bl143_architekt_bucht_abo.py `
-  geteilt/tests/test_bl229_pwsh_dateien_parsen.py
+  geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
+  geteilt/tests/test_bl330_333_336_startpruefung.py
 
 # 4. kit-melden ueber die pwsh-Bahn, an einer Wegwerf-Installation
 $probe = Join-Path ([IO.Path]::GetTempPath()) "kit-probe-$PID"
@@ -136,6 +137,35 @@ was dastehen muss.
   nichts. Dazu `test_bl349_350_…::test_die_hilfe_druckt_nichts_auf_stderr`.
   Schritt 4: `.\team-status.cmd --hilfe` beginnt mit „team-status.ps1 —",
   keine Fehlerzeile davor.
+- [ ] `BL-333` (Welle 3, gebaut 2026-12-04) — Schritt 3: die pwsh-Fälle von
+  `test_bl330_333_336_…`. Ralph hält vor dem ersten Aufruf an, wenn der Plan
+  nicht committet ist (Exit 2, die CLI-Attrappe bleibt ungerufen):
+  `test_bl330_333_336_…::test_ralph_baut_nicht_auf_einem_ungetrackten_plan[pwsh]`
+  und `test_bl330_333_336_…::test_ralph_baut_nicht_auf_einem_geaenderten_plan[pwsh]`;
+  er warnt genau einmal vor einem schmutzigen Baum
+  (`test_bl330_333_336_…::test_ralph_warnt_einmal_vor_einem_schmutzigen_baum[pwsh]`),
+  meldet einen hinterlassenen Stash
+  (`test_bl330_333_336_…::test_ralph_meldet_einen_hinterlassenen_stash[pwsh]`)
+  und bleibt mit sauberem Plan still
+  (`test_bl330_333_336_…::test_ralph_mit_sauberem_plan_bleibt_still[pwsh]`).
+  Dazu die Vollautomatik:
+  `test_bl330_333_336_…::test_ein_ungetrackter_plan_startet_keinen_bau[pwsh]`.
+- [ ] `BL-336` (Welle 3) — Schritt 3: ohne Fokus Exit 2
+  (`test_bl330_333_336_…::test_ohne_fokus_startet_kein_lauf[pwsh]`), mit
+  `TEAM_REDTEAM_OHNE_FOKUS=1` läuft sie
+  (`test_bl330_333_336_…::test_ohne_fokus_auf_ansage_faehrt_der_lauf[pwsh]`),
+  `AB_PHASE=4` braucht keinen
+  (`test_bl330_333_336_…::test_nur_die_fixphase_braucht_keinen_fokus[pwsh]`),
+  der wortgleiche Fokus steht vor Phase 1
+  (`test_bl330_333_336_…::test_der_wortgleiche_fokus_steht_vor_phase_1[pwsh]`),
+  und der Fokus des Laufs überlebt die Pause
+  (`test_bl330_333_336_…::test_der_zeiger_traegt_den_fokus_des_laufs[pwsh]`,
+  `test_bl330_333_336_…::test_die_wiederaufnahme_gibt_marv_den_fokus_des_laufs[pwsh]`).
+  Schritt 5: Der Trockenlauf von `kit-test.ps1` (Schritt 9/9) läuft mit
+  gesetztem Fokus durch.
+- [ ] `BL-330` (Welle 3) — Schritt 3: Die Warnung der Startprüfung steht vor
+  „=== PHASE 1" und kehrt im Abschlussbericht wieder:
+  `test_bl330_333_336_…::test_die_warnung_kehrt_im_abschlussbericht_wieder[pwsh]`.
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.

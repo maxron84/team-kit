@@ -205,6 +205,16 @@ Axel knackt die harten Fälle → Abschlussbericht. Der Deckel für den Lauf
 liegt bei 50 USD; `TEAM_BUDGET_USD` übersteuert ihn, eine
 `BUDGET_EMPFEHLUNG_USD` im Plan hebt ihn an.
 
+**Vor dem ersten Token prüft sie den Start** (`Kit-BL-330`, `Kit-BL-333`,
+`Kit-BL-336`) und hält mit Exit `2` an, wenn etwas fehlt — kein Lauf
+gestartet, nichts gekostet: Der aktive Plan muss committet sein, und für die
+Sweeps braucht sie einen Red-Team-Fokus (`TEAM_REDTEAM_FOCUS`; die Sequenz
+des Architekten setzt ihn). Bewusst ohne Fokus startest du mit
+`TEAM_REDTEAM_OHNE_FOKUS=1`. Einen schmutzigen Arbeitsbaum und eine
+ungebuchte Planungssitzung meldet sie, ohne anzuhalten, und wiederholt die
+Meldung im Abschlussbericht. Nach einer Pause übernimmt sie den Fokus des
+unterbrochenen Laufs.
+
 Vorsichtiger, Schritt für Schritt mit Halt bei dir:
 
 ```bash
@@ -219,6 +229,9 @@ die Vollautomatik, aber ohne Bau und ohne bezahlte Sweeps (`Kit-BL-241`).
 
 ### 4. Closeout — Pflicht, nicht Kür
 
+Gebrauchsform, nicht kopierfertig: Für `<…>` und `[…]` setzt du deine Werte
+ein — die fertige Fassung gibt dir der Architekt im Closeout aus.
+
 ```bash
 {{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene> ["<notiz-rollen>"] ["<notiz-bau>"]
 {{RUF}}team-status{{ENDUNG}} --architekt-abschluss <USD> <domaene> "Kaskade N geplant"
@@ -231,10 +244,17 @@ dem Sitzungstranskript, nicht geschätzt:
 {{PYTHON}} team/tools/kosten.py sitzung-messen --projekt .
 ```
 
+**Messen und buchen geht in einem Aufruf** (`Kit-BL-356`):
+`sitzung-messen --projekt . --buchen <domaene> --kaskade <N>` bucht genau die
+Werte, die sonst als `Buchen:`-Zeile dastünden — Betrag, Transkript-Kennung
+und Fenster verlassen das Werkzeug nicht, niemand schreibt sie ab. So bucht
+der Architekt seine Planungssitzung, bevor er dir die Scharfschalt-Sequenz
+ausgibt.
+
 Das Werkzeug eicht sich an den abgerechneten Läufen deines Projekts. **Ob
 gebucht wird, sagt die Schlusszeile:** `Buchen: …` oder „NICHT buchen" mit dem
 Grund — eine ungeeichte Preistabelle oder Token eines Modells ohne Preis (Exit
-`2`, `Kit-BL-334`). Gemessen wird die **letzte**
+`2`, `Kit-BL-334`); dann bucht auch `--buchen` nichts. Gemessen wird die **letzte**
 Sitzung; liegen mehrere vor, sagt es das und nennt `--alle` (`Kit-BL-186`).
 Am Ende druckt es eine fertige Zeile `Buchen: …` — übernimm sie **vollständig**,
 samt `--transkript` und `--bis`: Die Buchung misst damit dieselben Antworten
@@ -509,6 +529,7 @@ nächsten `--update`.
 |---|---|---|
 | `0` | durchgelaufen | Closeout machen |
 | `1` | **echter Fehler** | Log lesen, Ursache beheben |
+| `2` | **kein Lauf gestartet** — falsche Option, oder die Startprüfung hat angehalten: Plan nicht committet, kein Red-Team-Fokus (`Kit-BL-333`, `Kit-BL-336`) | nichts gekostet. Die Meldung nennt den Weiterweg (Commit-Befehl, `TEAM_REDTEAM_FOCUS` setzen oder `TEAM_REDTEAM_OHNE_FOKUS=1`), dann erneut starten. |
 | `3` | nichts zu tun | normal, kein Fehler |
 | `42` | **Session-Limit**, **Abo-Anmeldung abgelaufen** oder **Wiederanlauf nach einem Abbruch** — Lauf pausiert | **kein Fehler.** Kein Datenverlust, State steht. Beim Limit später erneut starten; bei abgelaufener Anmeldung erst neu anmelden (`claude` starten, `/login`); nach einem abgebrochenen Rollenaufruf erst die liegengebliebenen Änderungen sichten (committen oder verwerfen) — die Zeile darüber sagt, welcher Fall vorliegt. |
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |

@@ -1048,8 +1048,12 @@ try {
 
     $gemerktRun = $env:TEAM_DRY_RUN
     $gemerktResult = $env:TEAM_DRY_RESULT
+    $gemerktFokus = $env:TEAM_REDTEAM_FOCUS
     $env:TEAM_DRY_RUN = '1'
     $env:TEAM_DRY_RESULT = 'fertig <promise>STUFE_1_COMPLETE</promise> <promise>REDTEAM_SWEEP_COMPLETE</promise>'
+    # BL-336: Ohne Fokus startet die Vollautomatik nicht mehr, sobald die
+    # Sweeps anstehen — der Trockenlauf faehrt sie wie ein Anwender, mit Fokus.
+    $env:TEAM_REDTEAM_FOCUS = 'Selbsttest: die Kette Shim, .ps1, lib.psm1 und Werkzeuge'
     try {
         $trockenLog = Join-Path $basis 'trocken.log'
         # Eigener Prozess: Die Rollen schreiben mit
@@ -1070,6 +1074,7 @@ try {
     } finally {
         $env:TEAM_DRY_RUN = $gemerktRun
         $env:TEAM_DRY_RESULT = $gemerktResult
+        $env:TEAM_REDTEAM_FOCUS = $gemerktFokus
     }
   } catch {
     Rot "Trockenlauf abgebrochen: $($_.Exception.Message)"

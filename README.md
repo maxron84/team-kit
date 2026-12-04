@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 2318](https://img.shields.io/badge/Regressionstests-2318-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 2374](https://img.shields.io/badge/Regressionstests-2374-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 289 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 292 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 2318 Regressionstests.
+`TEAM.md` und 2374 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -127,11 +127,11 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 30 Einträge.** Elf kommen aus der Triage vom 2026-12-03
-(Meldungen aus `Feld H` und dem neuen `Feld I`), acht aus der vom
+**Offen sind 26 Einträge.** Elf kommen aus der Triage vom 2026-12-03
+(Meldungen aus `Feld H` und dem neuen `Feld I`), sieben aus der vom
 2026-10-28 und ihrem Nachzügler vom 2026-10-29 (Meldungen aus `Feld B` und
 `Feld H`, dazu eine Rückfrage des Owners zum Rückkanal für fremde Nutzer und
-ein Beifang), acht aus der vom 2026-10-17
+ein Beifang), fünf aus der vom 2026-10-17
 (`Feld G` und `Feld F`). Alle drei werden in Wellen gebaut; die Fragen dazu
 hat der Owner am 2026-12-04 entschieden. `BL-352` und `BL-354` kommen danach
 im Strang von Skizze H, die der Owner am 2026-12-03 entschieden hat. Vier
@@ -155,9 +155,10 @@ selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
 2026-10-09 (`BL-315` bis `BL-325`, zwölf Meldungen aus `Feld B` und
 `Feld F`) ebenfalls am selben Tag; die zwei aus der Triage vom 2026-10-12
 (`BL-326`, `BL-327`) und fünf aus der vom 2026-10-17 (`BL-328`, `BL-331`,
-`BL-338`, `BL-342`, `BL-343`) am 2026-10-18; am 2026-12-04 drei aus der vom
-2026-10-17 (`BL-332`, `BL-334`, `BL-339`), sechs aus der vom 2026-10-28
-(`BL-345` bis `BL-350`) und sieben aus der vom 2026-12-03 (`BL-359`, `BL-363`,
+`BL-338`, `BL-342`, `BL-343`) am 2026-10-18; am 2026-12-04 sechs aus der vom
+2026-10-17 (`BL-332`, `BL-334`, `BL-339` und die Startprüfung `BL-330`,
+`BL-333`, `BL-336`), sieben aus der vom 2026-10-28 (`BL-345` bis `BL-350` und
+`BL-356`) und sieben aus der vom 2026-12-03 (`BL-359`, `BL-363`,
 `BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`). Die Begründung jeder
 Entscheidung steht im Archiv bei ihrem Eintrag. Dass
 Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
@@ -165,7 +166,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (283 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (287 Einträge).
 
 ---
 
@@ -468,7 +469,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (283 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (287 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -714,7 +715,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       in denselben Dateien. Die pwsh-Bahn ist eine zweite
 │                       ORCHESTRIERUNG, kein zweiter Zustandscode
 ├── prompts/            Sechs Rollen-Briefings (inkl. Architekt)
-├── tests/              223 Testdateien, 2318 Fälle — der Doppelbahn-Harnisch
+├── tests/              225 Testdateien, 2374 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -835,6 +836,11 @@ Wegen in denselben Dateien. Die pwsh-Bahn ist eine zweite
 **Orchestrierung**, kein zweiter Zustandscode.
 
 **Exit-Codes**: `0` = durchgelaufen · `1` = echter Fehler · `3` = nichts zu tun ·
+`2` = **kein Lauf gestartet, nichts gekostet** — eine falsche Option, oder die
+Startprüfung hat angehalten (`BL-330`, `BL-333`, `BL-336`): Der aktive Plan ist
+nicht committet, oder für die Sweeps fehlt ein Red-Team-Fokus
+(`TEAM_REDTEAM_OHNE_FOKUS=1` startet bewusst ohne); die Meldung nennt den
+Weiterweg ·
 `42` = Session-Limit, Lauf pausiert (kein Fehler, kein Datenverlust) ·
 `43` = **Stufe fertig, Quittung fehlt** (`BL-41`, seit 2.5.0): Die Rolle hat
 gearbeitet und das Log meldet Erfolg, aber das Promise fehlt — meist, weil sie
@@ -849,7 +855,10 @@ und Frank prüfen ihre Commits mit `team/tools/steuerzeichen.py`; die Meldung
 nennt Datei und Zeile. Es zählt nur, was der Lauf neu gebracht hat — ein Byte,
 das schon vorher in der Datei stand, ist ein Hinweis und hält nicht an
 (`BL-365`). Stufe bzw. Fund sind schon quittiert: **nicht neu bauen**, die
-Stellen reparieren und committen.
+Stellen reparieren und committen ·
+`44` = **Lauf durch, aber das Gate ist rot** (`BL-256`): Die Suite war am Ende
+rot, der Bau ist gelaufen. Erst den Baum reparieren; ist er grün, die Gate-Datei
+löschen — dann meldet sich der nächste Lauf wieder normal.
 
 ## Der Rückkanal Feld → Kit
 
@@ -901,12 +910,14 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   sind Python und liegen unter `team/tools/`. Das ist eine Abhängigkeit der
   **Team-Infrastruktur** — auf einer Ebene mit `git`, `flock` und der Agenten-CLI —
   nicht deines Projekts. Verifiziert in Go-, Rust- und PHP-Projektstrukturen.
-- **Im Feld gelaufen, aber schmal aufgestellt.** Der Dauerbetrieb liegt bei
-  **einem** Projekt (`Feld A`: 33 Kaskaden, Greenfield, Linux, bash-Bahn).
-  Daneben stehen einzelne Kaskaden: `Feld B` **eine** auf der pwsh-Bahn,
-  `Feld D` **eine** und `Feld E` **zwei** auf der bash-Bahn — `Feld C` gar
-  keine. Zwei Plattformen und zwei Bahnen sind damit berührt, aber nur **eine**
-  Kombination ist eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
+- **Im Feld gelaufen, auf beiden Bahnen — alles Greenfield.** Am längsten
+  laufen `Feld A` (33 Kaskaden, Linux, bash-Bahn) und `Feld H` (42 Kaskaden,
+  zuerst unter Windows auf der pwsh-Bahn, dann unter Linux). Unter Windows auf
+  der pwsh-Bahn kommen `Feld B` (rund vierzig Kaskaden bis 2026-10-26),
+  `Feld F` (fünfzehn bis zur Triage vom 2026-10-17) und `Feld I` (acht) dazu,
+  unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
+  mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
+  sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
   `BL-1`…`BL-376`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
@@ -962,11 +973,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2318 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2374 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 2318 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 2374 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1004,7 +1015,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 289 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 292 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

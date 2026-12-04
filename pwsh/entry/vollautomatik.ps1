@@ -11,6 +11,12 @@
                                          beginnt bei Phase 1)
            .\vollautomatik.cmd --hilfe    (diesen Kopf ausgeben; auch --help, -h)
   Env:     TEAM_MAX_RUNDEN   Fix-Runden Frank/Axel (Default 12).
+           TEAM_REDTEAM_FOCUS    der Auftrag der Sweeps — Pflicht, sobald
+                                        Phase 2 oder 3 ansteht (BL-336); ein
+                                        unterbrochener Lauf nimmt seinen Fokus
+                                        aus dem Phasen-Zeiger wieder auf.
+           TEAM_REDTEAM_OHNE_FOKUS=1  startet die Sweeps bewusst ohne Fokus,
+                                        mit dem Grundauftrag (BL-336).
            TEAM_REDTEAM_FOCUS_2  bestellt einen ZWEITEN Sweep-Durchgang je
                                         Angreifer mit eigenem Fokus ueber
                                         denselben Bau (BL-296) — fuer eine
@@ -31,6 +37,11 @@
                              Durchsetzung misst nur die Kosten dieses einen
                              Laufs (A), nicht den lebenslangen Kontostand.
   Exit:    0 = Lauf durch · 1 = echter Fehler (inkl. Stagnation)
+           2 = kein Lauf gestartet, nichts gekostet: falsche Option oder Phase
+               (BL-241) oder ein Befund der Startpruefung — Plan nicht im Git
+               (BL-333), kein Red-Team-Fokus (BL-336); die Meldung nennt den
+               Weiterweg
+           44 = Lauf durch, aber das Gate ist rot (BL-256): die Suite ist rot
            43 = Stufe/Fix fertig, Quittung fehlt (BL-41, von ralph.ps1 und —
                 seit BL-214 — von frank.ps1 durchgereicht): kein Neubau, kein
                 Neustart — pruefen und von Hand quittieren
@@ -320,11 +331,14 @@ function Budget-Ok {
 # veralteter Zeiger darf niemals einen Bau ueberspringen.
 $phasenState = '.vollautomatik-state'
 $abPhase = 1
+# BL-336: Der Fokus des Laufs steht ab der dritten Zeile im Zeiger — nach
+# einer Pause bekam Marv sonst keinen (Begruendung in vollautomatik.sh).
+$script:laufFokus = ''
 
 function Phasen-Lage {
     # .Trim() ist Pflicht, nicht Kosmetik: `-Raw` liefert den abschliessenden
-    # Zeilenumbruch mit, und der wuerde den ZWEIZEILIGEN Zustand sprengen —
-    # die Lage stuende dann ueber drei Zeilen und passte nie wieder.
+    # Zeilenumbruch mit, und der wuerde die Lage in Zeile 2 sprengen — sie
+    # stuende dann ueber zwei Zeilen und passte nie wieder.
     $plan = if (Test-Path -LiteralPath '.ralph-plan') {
         (Get-Content -LiteralPath '.ralph-plan' -Raw).Trim() } else { '-' }
     $stand = if (Test-Path -LiteralPath '.ralph-state') {
@@ -346,7 +360,7 @@ function Phasen-Name {
 function Phasen-Naechste {
     param([int]$Nr)
     Set-Content -LiteralPath $phasenState -Encoding UTF8 `
-        -Value @("$Nr", (Phasen-Lage))
+        -Value @("$Nr", (Phasen-Lage), "$env:TEAM_REDTEAM_FOCUS")
 }
 
 function Phasen-Faellig {
@@ -379,6 +393,7 @@ function Phasen-Zeiger-Lesen {
         return
     }
     $script:abPhase = [int]$vermerkt
+    $script:laufFokus = ((@($zeilen) | Select-Object -Skip 2) -join "`n").Trim()
     Log ("Faden aufgenommen bei " + (Phasen-Name $script:abPhase) + " — die Phasen davor werden uebersprungen (Kit-BL-217). .\vollautomatik.cmd --von-vorn beginnt stattdessen bei Phase 1.")
 }
 
@@ -518,6 +533,28 @@ if ((team_wiederanlauf_pruefen) -eq 42) {
     exit 42
 }
 
+# BL-330, BL-333, BL-336: die gemeinsame Startpruefung — Begruendung in
+# vollautomatik.sh. Die Logik steht in team/tools/startpruefung.py, fuer beide
+# Bahnen gleich; hier wird geloggt und abgebildet: 2 = Abbruch, kein Lauf
+# gestartet, nichts gekostet; 3 = Warnungen, die der Abschlussbericht
+# wiederholt. Der Fokus eines unterbrochenen Laufs gilt weiter, wenn keiner
+# gesetzt ist — ausdruecklich, die letzte Zeile der Pruefung sagt es.
+$spArgumente = @('vollautomatik', '--ab-phase', "$abPhase")
+if (-not $env:TEAM_REDTEAM_FOCUS -and $script:laufFokus) {
+    $env:TEAM_REDTEAM_FOCUS = $script:laufFokus
+    $spArgumente += '--fokus-uebernommen'
+}
+$spAus = @(team_startpruefung $spArgumente)
+$spRc = $LASTEXITCODE
+foreach ($z in $spAus) { if ("$z") { Log "$z" } }
+$script:startBefunde = @()
+if ($spRc -eq 2) { exit 2 }
+if ($spRc -eq 3) {
+    $script:startBefunde = @($spAus | Where-Object { "$_" -and "$_" -notmatch '^Red-Team-Fokus beim Start:' })
+} elseif ($spRc -ne 0) {
+    Log "Startprüfung lief nicht (Exit $spRc) — NICHT geprüft (Kit-BL-330)."
+}
+
 # --- Phase 1: Ralph baut die Kaskade ------------------------------------------
 if (Phasen-Faellig 1) {
 Log '=== PHASE 1: Ralph (Bau der Kaskade) ==='
@@ -525,6 +562,12 @@ $rc = Rolle-Starten './ralph.ps1'
 if ($rc -eq 42) {
     Log '⏸ Lauf pausiert (Ralph) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach .\vollautomatik.cmd erneut starten. Kein Fehler, kein Datenverlust (State steht).'
     exit 42
+}
+if ($rc -eq 2) {
+    # BL-333: Ralph hat nicht begonnen — der Plan liegt nicht im Git oder
+    # weicht vom HEAD ab. Kein "Fehler (1)": Gekostet hat das nichts.
+    Log 'Ralph hat nicht begonnen (Exit 2, Grund darüber) — kein Aufruf, nichts gekostet (Kit-BL-333).'
+    exit 2
 }
 if ($rc -eq 43) {
     # BL-41: Eigener Ausgang neben 0/1/42 — Ralphs Meldung nennt bereits den
@@ -789,6 +832,12 @@ $fallbacks = @(Team-Werkzeug $TEAM_KOSTEN_TOOL @('fallbacks', '.ralph-logs', '.t
 if ($fallbacks.Count) {
     Log 'API-Fallbacks dieses Laufs — echt abgerechnet, nicht im Abo (Kit-BL-316):'
     foreach ($z in $fallbacks) { Log "  $z" }
+}
+# BL-330: Was die Startpruefung gewarnt hat, steht hier noch einmal — die
+# Zeile vor Phase 1 liegt sonst Stunden zurueck (dieselbe Lehre wie BL-250).
+if ($script:startBefunde.Count) {
+    Log 'Die Startprüfung hat gewarnt (Kit-BL-330, Kit-BL-333, Kit-BL-336):'
+    foreach ($z in $script:startBefunde) { Log "  $z" }
 }
 if ($script:lintBefunde.Count) {
     Log "Beutebuch-Lint meldete im Lauf Mängel (Kit-BL-254) — vor dem Closeout ansehen: $TEAM_BEUTEBUCH_TOOL lint"

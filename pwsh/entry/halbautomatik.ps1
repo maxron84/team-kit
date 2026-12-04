@@ -76,6 +76,9 @@ function Deute-Exit {
     switch ($Rc) {
         0 { [Console]::Out.WriteLine("  → $Schritt hat gearbeitet (Exit 0).") }
         3 { [Console]::Out.WriteLine("  → ${Schritt}: nichts zu tun (Exit 3).") }
+        # BL-333: kein Aufruf, nichts gekostet — der Plan liegt nicht im Git
+        # oder weicht vom letzten Commit ab. Der Weiterweg ist ein Commit.
+        2 { [Console]::Out.WriteLine("  → $Schritt hat nicht begonnen (Exit 2) — Grund und Commit-Befehl stehen darüber (Kit-BL-333).") }
         # BL-41: kein Fehler im gewohnten Sinn — die Arbeit ist meist fertig,
         # nur unquittiert. Die Rolle hat den Pruefweg bereits gedruckt.
         43 { [Console]::Out.WriteLine("  → ${Schritt}: Stufe fertig, Quittung fehlt (Exit 43, Kit-BL-41) — NICHT neu bauen, erst die oben genannten zwei Prüfungen fahren.") }

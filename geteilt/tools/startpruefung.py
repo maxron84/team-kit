@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""startpruefung.py — die gemeinsame Startpruefung der Vollautomatik und der
+Plan-Riegel von Ralph (Kit-BL-330, Kit-BL-333, Kit-BL-336).
+
+WAS FEHLTE
+    Drei Meldungen aus `Feld G` beschreiben, was die Vollautomatik beim Start
+    nicht prueft. Sie startete mit einem Plan, der nicht im Git lag — Ralph
+    baute acht Stufen darauf, und weil der Beginn einer Kaskade der
+    Add-Commit ihres Plans ist, fielen danach alle Logs des Laufs aus der
+    Kaskade (BL-333). Sie startete ohne Red-Team-Fokus und sagte es erst im
+    Abschlussbericht — beide Sweeps liefen am Auftrag des Plans vorbei
+    (BL-336). Und sie startete, obwohl die Aushaertungs-Sitzung der Kaskade
+    nicht gebucht war (BL-330). Das ist EIN Haken, nicht drei: Erst werden
+    alle Befunde gesammelt, dann wird entschieden — ein Neustart genuegt.
+
+DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
+    Davor, in den Bahnen: Optionen, Phasenlage und Sperre (Exit 2) und der
+    Wiederanlauf aus BL-326 (Exit 42) — halbe Arbeit wuerde sonst als
+    geaenderter Plan oder schmutziger Baum fehlgedeutet.
+
+    3. Phase 1 faellig: Der aktive Plan liegt im Git und gleicht dem HEAD.
+       Sonst ABBRUCH. Fehlt der Plan ganz, bleibt das Ralphs eigener Fehler.
+    4. Phase 2 oder 3 faellig: Ohne `TEAM_REDTEAM_FOCUS` ABBRUCH — ausser
+       mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Den Fokus eines unterbrochenen Laufs
+       setzt die Bahn vorher selbst und sagt es mit `--fokus-uebernommen`.
+       Ein Fokus, der wortgleich zu einem anderen Plan gehoerte, wird
+       gewarnt (BL-284).
+    5. Phase 1 faellig: Uebrige schmutzige Pfade, ohne Laufzeitdateien und
+       Ignoriertes, werden einmal gewarnt.
+    6. Phase 1 faellig, Kaskade N nummeriert, Transkripte vorhanden: Steht die
+       juengste interaktive Sitzung nicht unter Kaskade N im Ledger, wird
+       gewarnt (`sitzungen-pruefen --kaskade N`, BL-332). Ohne Transkript
+       bleibt es still; eine Sitzung aus der Zeit der Buchungen ohne Kennung
+       ist keine Luecke.
+
+    Der Abbruch kostet nichts, und der Mensch ist da — die Begruendung aus
+    BL-31 ("ein Werkzeug, das den Lauf verweigert, wird umgangen") gilt fuer
+    den Sweep, nicht fuer diesen Zeitpunkt. Die Buchung dagegen laesst sich
+    ueber den Transkriptpfad nachholen; sie warnt nur (Entscheid des Owners,
+    2026-12-04).
+
+DIE AUSGABE
+    Je Befund ein Block auf stdout, die erste Zeile mit "✗" (Abbruch) oder
+    "⚠" (Warnung). Die letzte Zeile nennt die Fokuslage ("Red-Team-Fokus beim
+    Start: …") — danach steht im Lauf-Log, wie gestartet wurde. Die Bahnen
+    loggen jede Zeile, wiederholen die Warnungen im Abschlussbericht und
+    bilden den Exit-Code nur ab.
+
+NUTZUNG
+    startpruefung.py vollautomatik --ab-phase N [--fokus-uebernommen]
+    startpruefung.py plan
+    startpruefung.py --hilfe
+
+    Welche Pfade als Laufzeitdateien und Ignoriertes gelten, sagen
+    TEAM_GUARD_LAUFZEIT und TEAM_GUARD_IGNORIERT in der Umgebung — die
+    Bibliothek setzt sie fuer diesen einen Aufruf. Bewusst nicht als
+    Argument: Unter Windows kann der Interpreter ein .bat-Shim sein, und
+    cmd.exe zerlegte ein `|` oder `^` im Muster.
+
+    Exit 0 = nichts zu melden · 3 = Warnungen · 2 = Abbruch, kein Lauf
+    gestartet · 1 = Bedienfehler
+"""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+# BL-133: Die Ausgabe ist UTF-8 — unabhaengig von der Locale des Wirts.
+for _strom in (sys.stdout, sys.stderr):
+    try:
+        _strom.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError, OSError):
+        pass
+
+ABBRUCH, WARNUNG = "✗", "⚠"
+FOKUS_ZEILE = "Red-Team-Fokus beim Start:"
+ROLLEN = ("harry", "marv")
+
+
+def _git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+
+
+def _plan_zeiger():
+    """Der Inhalt von .ralph-plan, wie redteam.* ihn ins Fokus-Protokoll
+    schreibt; "-" ohne Zeiger."""
+    try:
+        return Path(".ralph-plan").read_text(encoding="utf-8-sig").strip() or "-"
+    except OSError:
+        return "-"
+
+
+def _plan_datei():
+    zeiger = _plan_zeiger()
+    if zeiger == "-":
+        return None
+    return re.sub(r"\s", "", zeiger.splitlines()[0])
+
+
+def plan_befunde():
+    """3. Der aktive Plan liegt im Git und gleicht dem HEAD (BL-333)."""
+    plan = _plan_datei()
+    if not plan or not os.path.isfile(plan):
+        return []
+    commit = (f'git add -- {plan} && git commit -m "plan: aktiver Plan '
+              f'committet"')
+    if _git("ls-files", "--error-unmatch", "--", plan).returncode != 0:
+        return [(ABBRUCH, [
+            f"Der aktive Plan {plan} liegt nicht im Git (Kit-BL-333).",
+            "  Ralph baute auf einem Plan, den ein Stash oder Checkout "
+            "wegnimmt, und die Kaskade beginnt erst mit dem Commit ihres "
+            "Plans — die Logs des Laufs fielen danach aus ihrer Abrechnung.",
+            f"  Committen, dann erneut starten: {commit}"])]
+    if _git("diff", "--quiet", "HEAD", "--", plan).returncode != 0:
+        return [(ABBRUCH, [
+            f"Der aktive Plan {plan} weicht vom letzten Commit ab "
+            f"(Kit-BL-333).",
+            "  Gebaut wuerde nach einem Stand, den kein Commit festhaelt.",
+            f"  Committen, dann erneut starten: {commit}"])]
+    return []
+
+
+def _fokus_protokoll(rolle):
+    """(plan, fokus) aus .team-logs/fokus-<rolle>.txt, oder None."""
+    pfad = Path(".team-logs") / f"fokus-{rolle}.txt"
+    try:
+        zeilen = pfad.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return None
+    if len(zeilen) < 2:
+        return None
+    return zeilen[1].strip(), "\n".join(zeilen[2:]).strip()
+
+
+def fokus_befunde(fokus, fokus2, uebernommen, ohne):
+    """4. Der Red-Team-Fokus (BL-336). Gibt (befunde, fokuslage)."""
+    befunde = []
+    if fokus and uebernommen:
+        lage = "aus dem unterbrochenen Lauf übernommen (Kit-BL-336)"
+    elif fokus:
+        lage = "gesetzt (TEAM_REDTEAM_FOCUS)"
+    elif ohne:
+        lage = ("ohne Fokus auf Ansage (TEAM_REDTEAM_OHNE_FOKUS=1) — die "
+                "Sweeps laufen mit dem Grundauftrag")
+    else:
+        lage = "FEHLT"
+        zweiter = (" TEAM_REDTEAM_FOCUS_2 bestellt nur den zweiten "
+                   "Durchgang; der erste braeuchte TEAM_REDTEAM_FOCUS."
+                   if fokus2 else "")
+        befunde.append((ABBRUCH, [
+            "Kein Red-Team-Fokus: Harry und Marv liefen mit dem Grundauftrag "
+            "an den Naehten vorbei, die der Plan benennt (Kit-BL-336)."
+            + zweiter,
+            "  Setzen, dann erneut starten: TEAM_REDTEAM_FOCUS='<Naehte des "
+            "Plans>' (bash) bzw. $env:TEAM_REDTEAM_FOCUS = '<Naehte des "
+            "Plans>' (pwsh).",
+            "  Bewusst ohne Fokus: TEAM_REDTEAM_OHNE_FOKUS=1."]))
+    if fokus and not uebernommen:
+        plan = _plan_zeiger()
+        for rolle in ROLLEN:
+            alt = _fokus_protokoll(rolle)
+            if alt and alt[1] == fokus.strip() and alt[0] != plan:
+                befunde.append((WARNUNG, [
+                    f"Der gesetzte Fokus ist wortgleich der Fokus zu {alt[0]} "
+                    f"— vermutlich aus der vorigen Kaskade stehengeblieben "
+                    f"(Kit-BL-284).",
+                    f"  Gilt er wirklich fuer {plan}, ist nichts zu tun; "
+                    f"sonst TEAM_REDTEAM_FOCUS neu setzen."]))
+                break
+    return befunde, lage
+
+
+def schmutz_befunde(laufzeit, ignoriert):
+    """5. Uebrige schmutzige Pfade, einmal gewarnt (BL-333)."""
+    r = _git("status", "--porcelain")
+    if r.returncode != 0:
+        return []
+    pfade = []
+    for zeile in r.stdout.splitlines():
+        pfad = zeile[3:]
+        if not pfad:
+            continue
+        if laufzeit and re.search(laufzeit, pfad):
+            continue
+        if ignoriert and re.search(ignoriert, pfad):
+            continue
+        pfade.append(pfad)
+    if not pfade:
+        return []
+    zeilen = [f"Der Arbeitsbaum ist beim Start NICHT sauber — {len(pfade)} "
+              f"Pfad(e) (Kit-BL-333):"]
+    zeilen += [f"    {p}" for p in pfade[:20]]
+    if len(pfade) > 20:
+        zeilen.append(f"    … und {len(pfade) - 20} weitere")
+    zeilen.append("  Diese Pfade werden keiner Rolle angelastet, solange sie "
+                  "unveraendert bleiben — ein Commit, der sie mitnimmt, ist "
+                  "von fremder Arbeit nicht mehr zu trennen. Bitte committen.")
+    return [(WARNUNG, zeilen)]
+
+
+def buchungs_befunde():
+    """6. Die Aushaertung der Kaskade ist gebucht (BL-330)."""
+    werkzeuge = os.path.dirname(os.path.abspath(__file__))
+    if werkzeuge not in sys.path:
+        sys.path.insert(0, werkzeuge)
+    try:
+        import kosten
+    except ImportError:
+        return []
+    kaskade = kosten.kaskade_aus_plan(".")
+    if kaskade is None or not kosten.transkripte_aus_projekt("."):
+        return []
+    try:
+        urteil = kosten.sitzungen_pruefen(".", kaskade=kaskade)["kaskade"]
+    except Exception as fehler:  # noqa: BLE001 — eine Warnung, kein Absturz
+        return [(WARNUNG, [f"Die Buchung der Kaskade {kaskade} liess sich "
+                           f"nicht pruefen ({fehler}) — NICHT geprueft "
+                           f"(Kit-BL-330)."])]
+    s = urteil["sitzung"]
+    if s is None or urteil["status"] == "gebucht":
+        return []
+    if s.get("status") == "ohne zuordnung":
+        return []
+    wer = (f"die juengste Sitzung {s['kennung']} "
+           f"({s['letzte'].astimezone():%Y-%m-%d %H:%M}, {s['usd']:.4f} USD)")
+    if urteil["status"] == "andere kaskade":
+        was = (f"ist unter Kaskade {', '.join(urteil['unter'])} gebucht, "
+               f"NICHT unter Kaskade {kaskade}")
+    else:
+        was = "ist NICHT gebucht"
+    return [(WARNUNG, [
+        f"Kaskade {kaskade}: {was} — {wer}. Vermutlich die Aushaertung "
+        f"(Kit-BL-330).",
+        f"  Der Lauf startet trotzdem; nachholen ueber den Transkriptpfad: "
+        f"kosten.py sitzung-messen {s['pfad']} --buchen <domaene> "
+        f"--kaskade {kaskade}"])]
+
+
+def _drucken(befunde, fokuslage):
+    for marke, zeilen in befunde:
+        print(f"{marke} {zeilen[0]}")
+        for zeile in zeilen[1:]:
+            print(zeile)
+    if fokuslage:
+        print(f"{FOKUS_ZEILE} {fokuslage}")
+
+
+def _ergebnis(befunde):
+    if any(m == ABBRUCH for m, _ in befunde):
+        print("Kein Lauf gestartet — nichts gekostet (Kit-BL-330, "
+              "Kit-BL-333, Kit-BL-336).")
+        return 2
+    return 3 if befunde else 0
+
+
+def vollautomatik(ab_phase, uebernommen=False, umgebung=None):
+    umgebung = os.environ if umgebung is None else umgebung
+    laufzeit = umgebung.get("TEAM_GUARD_LAUFZEIT") or ""
+    ignoriert = umgebung.get("TEAM_GUARD_IGNORIERT") or ""
+    befunde = []
+    fokuslage = "nicht noetig (Start bei Phase 4)"
+    if ab_phase <= 1:
+        befunde += plan_befunde()
+    if ab_phase <= 3:
+        fokus = (umgebung.get("TEAM_REDTEAM_FOCUS") or "").strip()
+        fokus2 = (umgebung.get("TEAM_REDTEAM_FOCUS_2") or "").strip()
+        ohne = (umgebung.get("TEAM_REDTEAM_OHNE_FOKUS") or "").strip() == "1"
+        neu, fokuslage = fokus_befunde(fokus, fokus2, uebernommen, ohne)
+        befunde += neu
+    if ab_phase <= 1:
+        befunde += schmutz_befunde(laufzeit, ignoriert)
+        befunde += buchungs_befunde()
+    _drucken(befunde, fokuslage)
+    return _ergebnis(befunde)
+
+
+def plan():
+    befunde = plan_befunde()
+    if befunde:
+        befunde[0][1].append("  Kein Aufruf, keine Kosten.")
+    _drucken(befunde, None)
+    return 2 if befunde else 0
+
+
+def _hilfe():
+    print(__doc__.strip())
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ("--hilfe", "--help", "-h"):
+        return _hilfe() if argv else _bedienfehler("Modus fehlt")
+    modus, rest = argv[0], argv[1:]
+    if any(a in ("--hilfe", "--help", "-h") for a in rest):
+        return _hilfe()
+    if modus == "plan":
+        if rest:
+            return _bedienfehler(f"unbekanntes Argument '{rest[0]}'")
+        return plan()
+    if modus != "vollautomatik":
+        return _bedienfehler(f"unbekannter Modus '{modus}'")
+    werte = {"--ab-phase": None}
+    uebernommen = False
+    i = 0
+    while i < len(rest):
+        if rest[i] == "--fokus-uebernommen":
+            uebernommen = True
+            i += 1
+            continue
+        if rest[i] not in werte:
+            return _bedienfehler(f"unbekanntes Argument '{rest[i]}'")
+        if i + 1 >= len(rest):
+            return _bedienfehler(f"{rest[i]} braucht einen Wert")
+        werte[rest[i]] = rest[i + 1]
+        i += 2
+    try:
+        ab_phase = int(werte["--ab-phase"])
+    except (TypeError, ValueError):
+        return _bedienfehler("--ab-phase braucht 1, 2, 3 oder 4")
+    if ab_phase not in (1, 2, 3, 4):
+        return _bedienfehler("--ab-phase braucht 1, 2, 3 oder 4")
+    return vollautomatik(ab_phase, uebernommen)
+
+
+def _bedienfehler(text):
+    print(f"startpruefung.py: {text} — Nutzung: startpruefung.py --hilfe",
+          file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

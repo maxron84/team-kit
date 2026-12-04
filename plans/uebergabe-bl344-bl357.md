@@ -49,6 +49,9 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   gestrichen. Die pwsh-Hälften sind geschrieben, nicht gefahren; ihre Punkte
   stehen in [`windows-nachweis.md`](windows-nachweis.md). Seit Welle C ist
   `kit-test.ps1` auf Windows wieder ein Signal.
+- **Gebaut am 2026-12-04, dritte Sitzung, Fortsetzung:** Welle G (`BL-356`)
+  zusammen mit Welle 3 der Übergabe zu `BL-328` bis `BL-343` (dieselbe
+  Buchung). Im Archiv, der Abschnitt hier gestrichen.
 
 ## Reihenfolge
 
@@ -60,7 +63,7 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | D | `BL-344` | `kit_basis.py`, nach der Entscheidung über die Variante |
 | E | `BL-351`, `BL-353` | Regeltexte. Franks Teil von `BL-351` zusammen mit `BL-335` (Welle 4 der anderen Übergabe): Beide fassen denselben Absatz an, und Frank steht auf der 45-Zeilen-Grenze |
 | F | `BL-355`, `BL-357` | unabhängig von allem anderen, beide `kit_meldung.py`. Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
-| G | `BL-356` | `kosten.py`, Briefing des Architekten und `TEAM.md`, nach der Entscheidung des Owners. Zusammen mit `BL-330` der anderen Übergabe ansehen: Beide betreffen dieselbe Buchung |
+| G | `BL-356` | **gebaut 2026-12-04**, mit Welle 3 der anderen Übergabe (`BL-330`, dieselbe Buchung) |
 | — | `BL-352`, `BL-354` | **nicht hier bauen:** Skizze H in `roadmap-skizzen.md`, am 2026-12-03 entschieden; gebaut wird sie als eigener Strang nach dieser und der anderen Übergabe (Frage 8 der Skizze) |
 
 Größen: S sind `BL-347`, `BL-348`, `BL-350` und `BL-357`. M sind `BL-344`, `BL-349`, `BL-355` und `BL-356`. `BL-351` ist als Regeltext S, mit
@@ -281,77 +284,6 @@ ins Netz.
 **Ohne Bau, ein Handgriff des Owners:** Die öffentliche API nennt für das Repo
 null Beobachter. Auf GitHub nachsehen (Watch) und für PRs und Issues
 einschalten — sonst meldet GitHub einen fremden PR nicht einmal.
-
-## `BL-356` — die Buchung ohne Abschreiben
-
-**Wo:** `geteilt/prompts/rolle-architekt.md:96-143` (Dreisatz Punkt 3, der
-Block `:137-140`), Closeout Punkt 2 `:199-201` und „Woher `<USD>` kommt" ab
-`:248`; `bootstrap/TEAM.md:220-232` (Abschnitt 4). In
-`geteilt/tools/kosten.py` der Zweig von `sitzung-messen` ab `:4069` (Schalter
-bis `:4116`, Nutzungszeile `:3667`), die Vorschläge aus
-`buchungsvorschlaege()` (`:2637`) und ihr Druck in `_buchungen_drucken()`
-(`:2680-2724`); gebucht wird im Zweig von `architekt-abschluss` und
-`akteur-abschluss` ab `:4514`.
-
-**Bauen, nach der Entscheidung des Owners:**
-
-1. **Messen und buchen in einem Aufruf.** Ein Schalter von `sitzung-messen`
-   (Name frei, die Meldung schlägt `--buchen` vor) mit Domäne, Notiz und
-   `--kaskade` als Argumenten. Er bucht jeden Vorschlag, den das Werkzeug
-   heute als `Buchen:`-Zeile druckt, selbst — über denselben Weg wie
-   `akteur-abschluss --rolle architekt`, also mit dessen Prüfungen
-   (Kollision, schon gebuchtes Fenster `BL-116`, Zuwachs `BL-298`), und er
-   druckt die Meldung samt gebuchter Achse (`BL-143`). Wo das Werkzeug heute
-   verweigert (ungeeichte Tabelle, Exit 2), bucht er nichts.
-2. **Briefing und Vorlage, je nach Entscheidung.** Bucht der Architekt sich
-   selbst: (1) als letzter Schritt der Aushärtung, vor der Ausgabe der
-   Sequenz; die Sequenz beginnt mit dem Wegräumen der Altlasten; der Rest der
-   Sitzung ist Zuwachs, den der Closeout bucht (`BL-193`, `BL-298`). Sonst:
-   Schritt 0 bleibt, als eine Zeile ohne Platzhalter, die (1) ruft.
-3. **Wächter:** In den kopierfertigen Blöcken des Architekten-Briefings,
-   gerendert für beide Bahnen, steht kein `<` außerhalb von
-   Anführungszeichen. `bootstrap/TEAM.md` Abschnitt 4 ist heute eine
-   Gebrauchsform (`[…]`, `<N>`); entweder wird er kopierfertig und fällt
-   unter den Wächter, oder der Text sagt, dass er es nicht ist.
-
-**Fallen:**
-
-- `test_bl197_architekt_fehlt_ist_eine_warnung.py` hält den Kostenabschluss
-  in der Sequenz fest: die Marke „Schritt der Sequenz, kopierfertig: der
-  Kostenabschluss", `sitzung-messen`, `--architekt-abschluss` und `--kaskade`
-  im Absatz, den Abschluss vor dem Start
-  (`test_der_abschluss_kommt_vor_dem_start`, `BL-291`), dazu „43,90" und den
-  Verweis auf `Kit-BL-165`. Bei Selbstbuchung ziehen diese Anker bewusst um —
-  „vor dem Start" gilt weiter, nur bucht der Architekt statt des Menschen.
-  Nicht blind umschreiben: Die Begründung aus `BL-197` (Ereignis statt
-  Erinnerung) bleibt der Kern, das Ereignis ist dann die Ausgabe der Sequenz.
-- `test_bl186_transkripte_unter_windows.py` und `test_stufe51_akteur_cli.py`
-  nennen die heutige Form mit `<USD>` in ihren Docstrings; prüfen, was sie
-  wirklich zusichern.
-- Die `Buchen:`-Zeile trägt `<domaene>` ungequotet und `team-status` ohne
-  Bahnform. Bleibt sie, ist sie ein Hinweis und kein Befehl — und so muss sie
-  dann auch heißen.
-- In bash scheitert eingefügt nur die Zeile, und die nächste läuft. Der
-  Wächter gilt deshalb für beide Bahnen gleich, auch wenn bash „nur" eine
-  Zeile verliert.
-- Die Startprüfung aus `BL-330` (andere Übergabe) fragt, ob die Aushärtung
-  gebucht ist. Mit Selbstbuchung ist sie es vor dem Start; beide Einträge
-  zusammen ansehen.
-
-**Tests:**
-
-- (1) bucht genau die Werte, die heute als `Buchen:` gedruckt würden
-  (Betrag, `--transkript`, `--von`/`--bis`), und druckt die Achse; ein
-  zweiter Aufruf über dasselbe Fenster verweigert (`BL-116`) und endet nicht
-  mit 0; bei ungeeichter Tabelle Exit 2 und das Ledger unverändert.
-- (3) ein synthetischer Block mit `--bis <zeit>` ist rot, derselbe mit
-  `"<zeit>"` oder ganz ohne Platzhalter grün; gegen den heutigen Stand rot am
-  Block im Dreisatz, Punkt 3.
-- Die Nachstellung der Triage, falls ein Fall die Bahnen selbst zeigen soll:
-  drei Zeilen, die mittlere in der Form des Briefings. pwsh `-File` →
-  ParserError, Exit 1, keine Zeile läuft; bash als Skript → Syntaxfehler,
-  Exit 2; bash interaktiv (`bash -i < datei`) → Syntaxfehler, die dritte
-  Zeile läuft.
 
 ## `BL-357` — die Feldspanne im Werkzeug
 

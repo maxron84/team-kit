@@ -11,6 +11,25 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die gemeinsame Startpruefung der Vollautomatik** (`BL-330`, `BL-333`,
+  `BL-336`, `Feld G`, beide Bahnen). Neu ist `team/tools/startpruefung.py`:
+  Vor dem ersten Rollenaufruf sammelt es alle Befunde und entscheidet dann
+  einmal. Ein aktiver Plan, der nicht committet ist oder vom HEAD abweicht,
+  und ein fehlender Red-Team-Fokus halten mit Exit 2 an — kein Lauf
+  gestartet, nichts gekostet. Ein schmutziger Arbeitsbaum, ein wortgleicher
+  Fokus zu einem anderen Plan und eine ungebuchte Aushaertung (die juengste
+  Sitzung steht nicht unter Kaskade N) werden gewarnt und im Abschlussbericht
+  wiederholt. Die letzte Zeile nennt die Fokuslage; der Fokus eines
+  unterbrochenen Laufs steht im Phasen-Zeiger und gilt bei der Wiederaufnahme
+  weiter.
+
+- **`sitzung-messen --buchen DOMAENE --kaskade N`** (`BL-356`, `Feld B`).
+  Misst und bucht in einem Aufruf: jeden Vorschlag, der sonst als
+  `Buchen:`-Zeile dastuende, ueber denselben Weg wie `akteur-abschluss` —
+  mit dessen Pruefungen und dessen Meldung samt Achse. Bei Exit 2
+  (ungeeicht, Modell ohne Preis) bucht es nichts; ein schon gebuchtes Fenster
+  endet mit 1. Betrag, Kennung und Fenster verlassen das Werkzeug nicht mehr.
+
 - **Kit-Repo: der Windows-Nachweis wird vorgelegt** (Wunsch des Owners, keine
   Feldmeldung). Was eine Welle auf der Bau-Maschine ohne `pwsh` nur blind
   schreiben kann, stand je Welle in ihrer Uebergabe - in Dateien, die ihr
@@ -239,6 +258,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Installation, die es nennen müsste.
 
 ### Changed
+
+- **Ohne Red-Team-Fokus startet die Vollautomatik nicht mehr**, sobald die
+  Sweeps anstehen (`BL-336`). Bisher sagte sie es erst im Abschlussbericht,
+  und beide Sweeps liefen mit dem Grundauftrag an den Naehten des Plans
+  vorbei. Bewusst ohne Fokus: `TEAM_REDTEAM_OHNE_FOKUS=1`. Wer nur die
+  Fix-Phase faehrt, braucht keinen.
+
+- **Der Architekt bucht seine Aushaertung selbst, bevor er die
+  Scharfschalt-Sequenz ausgibt** (`BL-356`). Die Sequenz an den Menschen
+  traegt keine Platzhalter mehr; ein `<USD>` oder `<zeit>` darin brach in
+  pwsh den ganzen eingefuegten Block, und der Mensch kannte die Werte ohnehin
+  nicht. Regel 4 der Regeldatei, das Briefing und `TEAM.md` sagen es; ein
+  Waechter haelt die kopierfertigen Bloecke des Briefings frei von einem `<`
+  ausserhalb von Anfuehrungszeichen.
 
 - **Die Preistabelle trifft eine Modell-ID nur noch exakt** (`BL-339`).
   Bisher gewann der laengste Praefix, und jede neue Unterversion erbte still
@@ -622,6 +655,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **Ralph baute auf einem Plan, der nicht im Git lag** (`BL-333`, `Feld G`,
+  beide Bahnen). Acht Stufen auf einem ungetrackten Plan, ohne Warnung vor
+  fremden Aenderungen im Baum, und ein `git stash` nahm fremde Arbeit mit.
+  Ralph haelt jetzt vor dem ersten Aufruf mit Exit 2 an, wenn der Plan nicht
+  committet ist, warnt einmal vor einem schmutzigen Baum und meldet einen
+  Stash, den ein Aufruf hinterlaesst; Regel 4 seines Prompts verbietet
+  `git stash`.
 
 - **`team-status.cmd` buchte auf der pwsh-Bahn stumm** (`BL-349`,
   `Feld H`). `--architekt-abschluss`, `--akteur-abschluss` und

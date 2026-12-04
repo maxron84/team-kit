@@ -28,6 +28,14 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   `BL-329`). Ihre Abschnitte sind hier gestrichen; von `BL-329` steht der
   Folgepunkt. Die Preise sind an der Preisseite des Anbieters bestätigt
   (Stand 2026-12-04).
+- **Gebaut am 2026-12-04, dritte Sitzung:** Welle 3 — die gemeinsame
+  Startprüfung (`BL-330`, `BL-333`, `BL-336`) als
+  `team/tools/startpruefung.py` für beide Bahnen —, zusammen mit Welle G der
+  Übergabe zu `BL-344` bis `BL-357` (`BL-356`, dieselbe Buchung). Alle vier
+  im Archiv, ihre Abschnitte hier gestrichen; die pwsh-Hälften stehen in
+  [`windows-nachweis.md`](windows-nachweis.md). Offen ist aus Welle 3 nur der
+  spätere Befehl `--pruefen` (Abschnitt unten). Der Beifang zum
+  README-Abschnitt „Grenzen" ist mit erledigt.
 - **Entschieden am 2026-12-04:** Der Owner hat jede Frage unten so
   entschieden, wie die Triage es empfohlen hat. Offen bleibt nur der spätere
   Befehl `--pruefen` (Startprüfung, „Später"); dazu gibt es keine Empfehlung.
@@ -55,7 +63,7 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | 0 | `BL-326`, `BL-327` | **gebaut 2026-10-18**. Startprüfung und `BL-337` setzen auf `BL-326` auf |
 | 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | **gebaut 2026-10-18** |
 | 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | **gebaut 2026-12-04**, mit Welle H2 (`BL-371`); von `BL-329` bleibt der Folgepunkt. `--kaskade N` steht für Welle 3 bereit |
-| 3 | `BL-330`, `BL-333`, `BL-336` | die gemeinsame Startprüfung, nach `BL-326` (Wiederanlauf) und `BL-332` |
+| 3 | `BL-330`, `BL-333`, `BL-336` | **gebaut 2026-12-04**, mit Welle G (`BL-356`); offen ist nur der spätere Befehl `--pruefen` |
 | 4 | `BL-341`, `BL-335`, `BL-340` Teil A | Ende der Fix-Phase, Franks Briefing, Gegenlesen-Block des Architekten |
 | 5 | `BL-337` | baut auf dem CLI-Aufruf aus `BL-326` auf; die Formatfrage vorher klären |
 | — | `BL-340` Teil B | **nicht hier bauen:** steht seit 2026-10-28 in Skizze H (`roadmap-skizzen.md`, Frage 5); am 2026-12-03 entschieden — als Phase, gebaut im Strang der Skizze nach beiden Übergaben |
@@ -93,210 +101,15 @@ derselben Bauform — `--hilfe`, `--help` und `-h` mit Exit 0, ein
 Bedienfehler mit 1 und einem Satz, nie ein Traceback. Was jedes Werkzeug
 heute tut, ist nicht erhoben; `steuerzeichen.py` kann es schon (`BL-327`).
 
-## Die gemeinsame Startprüfung — `BL-330`, `BL-333`, `BL-336`
+## Der spätere Befehl `--pruefen` — zur Entscheidung des Owners
 
-Drei Meldungen aus `Feld G` beschreiben, was die Vollautomatik beim Start
-nicht prüft. Der Wiederanlauf aus `BL-326` gehört an dieselbe Stelle. Das
-wird **ein** Haken, nicht vier.
-
-**Ort:** `vollautomatik.sh` zwischen `phasen_zeiger_lesen` (`:401`) und
-Phase 1 (`:403`), `vollautomatik.ps1` zwischen `Phasen-Zeiger-Lesen`
-(`:502`) und `:504`. Erst dort sind `AB_PHASE` und `phasen_faellig` bekannt,
-und das Lauf-Log schreibt schon mit. Die Ralph-Anteile kommen zusätzlich
-nach `ralph.sh:60` und `ralph.ps1:56`; das deckt Einzel- und Halbautomatik
-ab.
-
-**Bauform:** die zusammengesetzte Logik als ein Python-Werkzeug für beide
-Bahnen, wie bei `BL-327`. Es gibt 0, 3 oder 2 zurück; die Bahnen loggen und
-mappen nur. Das hält beide Bahnen gleich und lässt sich ohne pwsh testen.
-Ein neues Werkzeug heißt: README-Zahlen neu messen.
-
-**Reihenfolge der Prüfungen.** Erst alle Befunde sammeln, dann entscheiden,
-damit ein Neustart genügt:
-
-1. Optionen, `AB_PHASE`, Sperre, Phasenlage — gibt es schon, Exit 2.
-2. Wiederanlauf aus `BL-326` (Stub `abgebrochen` und schmutziger Baum):
-   Exit 42. Er kommt zuerst, weil halbe Arbeit sonst als geänderter Plan oder
-   schmutziger Baum fehlgedeutet wird.
-3. Phase 1 fällig: Der Plan ist getrackt und gleich HEAD (`BL-333`), sonst
-   Abbruch.
-4. Phase 2 oder 3 fällig: Fokus leer und kein gültiger Lauf-Fokus → Abbruch,
-   außer mit `TEAM_REDTEAM_OHNE_FOKUS=1` (`BL-336`).
-   `TEAM_REDTEAM_FOCUS_2` ohne `TEAM_REDTEAM_FOCUS` ebenso. Ein wortgleicher
-   Fokus zu einem anderen Plan wird gewarnt.
-5. Phase 1 fällig: übrige schmutzige Pfade, ohne `TEAM_GUARD_LAUFZEIT` und
-   Ignoriertes, einmal warnen.
-6. Phase 1 fällig, Kaskade N nummeriert, Transkripte vorhanden:
-   `sitzungen-pruefen --kaskade N` (`BL-332`) warnt (`BL-330`). Optional die
-   `[WARNUNG]`-Zeilen aus `ledger-pruefen` dazu; sie fangen eine vorige
-   Kaskade ohne Closeout (P4, `BL-280`).
-
-Gibt es danach einen Befund der Abbruchklasse, druckt der Schritt alle
-Befunde, „Kein Lauf gestartet — nichts gekostet", und endet mit Exit 2.
-Sonst merkt er die Warnungen und wiederholt sie im Abschlussbericht, nach dem
-Muster `LINT_BEFUNDE` (`vollautomatik.sh:306-314` und `:613-616`,
-`.ps1:410-418` und `:751-753`).
-
-**Exit 2**, weil das Muster von `BL-241` dafür steht („Kein Lauf
-gestartet"). Nicht 42: Das ist die Pause, sie bleibt für `BL-326` und lädt
-zum blinden Neustart derselben Zeile ein. Nicht 43 oder 44, die sind belegt.
-Das README (`:813-819`) und die Köpfe nennen 2 und 44 bisher nicht; das
-nachziehen.
-
-**Worauf der Schritt aufsetzt:** `team_plan_datei` (`bash/lib.sh:2643`,
-`pwsh/lib.psm1:1025`), `team_architekt_kaskade` (`:2530` / `:1035`),
-`team_architekt_stand` (`:2594` / `:1140`), `team_budget_empfehlung` und
-`team_plankopf_wert`, `team_plan_stufen`, `phasen_faellig`
-(`vollautomatik.sh:245`, `.ps1:346`); in `kosten.py` `sitzungen_pruefen`,
-`ledger_anzahl`, `kaskade_aus_plan` und `ledger_pruefen`.
-
-**Später, Entscheidung des Owners:** Als `./vollautomatik.sh --pruefen`
+Die Startprüfung ist gebaut (Welle 3). Als `./vollautomatik.sh --pruefen`
 würde daraus der „Konsistenz-Check" der Scharfschalt-Sequenz
-(`rolle-architekt.md:98`, Regel 4), der heute nirgends ein Befehl ist. Er
-ersetzte die still anhaltende `&&`-Kette aus `BL-336`. **Stand 2026-12-04:**
-weiter offen — die Triage hat dazu nichts empfohlen, und der Owner hat die
-Fragenliste mit „wie empfohlen" beantwortet. Zur Entscheidung vorlegen, wenn
-Welle 3 gebaut ist.
-
-### `BL-330` — die ungebuchte Aushärtung
-
-**Wo:** Start liest nur Deckel und Empfehlung (`vollautomatik.sh:137-151`,
-`.ps1:259-271`). `kaskaden_nummer` (`:283-287`, `.ps1:386-391`) dient nur dem
-Bericht.
-
-**Bauen:** Schritt 6 oben. Die Warnung nennt Kennung und „Kaskade N".
-
-**Fallen:**
-
-- In Fixtures ohne Transkript endet `sitzungen-pruefen` mit Exit 1
-  (`kosten.py:4339-4342`). Das bleibt still; sonst rauscht es in rund
-  29 Vollautomatik-Testdateien und in `test_bl250…:107-114` („Bericht bleibt
-  ruhig").
-- Nur die jüngste Sitzung prüfen, nicht das ganze Fenster ab der ältesten
-  Ledger-Zeile — sonst meldet jeder Start jede Altlücke (`BL-14`). Ein
-  Bestandsledger ohne Kennung ist keine Lücke.
-- Die Tests brauchen eigenes `HOME` und `USERPROFILE` und erben keine
-  `CLAUDE*`-Variablen.
-
-**Ungeprüft, beim Bau ansehen:** Die `Buchen:`-Zeile von `sitzung-messen`
-trägt kein `--kaskade` (`kosten.py:2640-2647`). Ohne den Schalter bucht
-`akteur-abschluss` auf die Kaskade aus `.ralph-plan` (`:4577-4578`), und die
-zeigt vor dem Schritt „Zeiger umlegen" (`rolle-architekt.md:319-322`) noch
-auf die vorige Kaskade. Das wäre eine zweite Art, die Aushärtung zu
-verlieren.
-
-**Tests:** Fixture wie `test_bl217_phasen_zeiger.py:51-87` mit Stub-Rollen,
-committetem `plans/team-kaskade-2-x.md` und `.ralph-state=1`; im Ledger die
-Architekten-Zeile der Skizze für K2; ein Fake-HOME mit gebuchter Skizze und
-ungebuchter Aushärtung (mtime vor fünf Minuten); keine `CLAUDE*`. Erwartet:
-eine Warnung vor „=== PHASE 1" mit Kennung und „Kaskade 2", wiederholt nach
-„=== ABSCHLUSSBERICHT", Exit unverändert. Heute rot. Gegenprobe: Ist die
-Aushärtung für K2 gebucht, bleibt der Lauf still.
-
-### `BL-333` — der Plan außerhalb von Git, Ralph ohne Warnung, `git stash`
-
-**Wo:**
-
-- `ralph.sh:38-42` prüft nur, ob der Plan existiert, `:56-60` den Deckel;
-  `:125` zieht `team_stufen_schnappschuss`, `:137-139` ist Regel 4 des
-  Prompts, `:152-160` der Aufruf. pwsh: `ralph.ps1:38-46`, `:51-55`, `:120`,
-  `:133-135`, `:149-155`.
-- Der Warnblock steht in `team_guard_begin` (`bash/lib.sh:1476-1484`,
-  `pwsh/lib.psm1:1614-1624`).
-- `kaskade_beginn` (`kosten.py:1643-1685`); die Berichtszeile
-  `vollautomatik.sh:587-590`, `.ps1:719-726`; `--rollen-abschluss`
-  `kosten.py:4883-4911`.
-
-**Bauen:**
-
-1. Ein Helfer neben `team_plan_datei`:
-   `git ls-files --error-unmatch -- <plan>` und
-   `git diff --quiet HEAD -- <plan>`. Aufruf in `ralph.*` nach dem Deckel und
-   im Startschritt (Schritt 3 oben). Exit 2; die Meldung nennt den Pfad und
-   den Commit-Befehl. Die Phase-1-Auswertung (`vollautomatik.sh:420-423`,
-   `.ps1:521-524`) reicht rc 2 als 2 durch, nicht als „Fehler (1)".
-2. Den Warnblock aus `team_guard_begin` als eigenen Helfer herauslösen und
-   einmal vor der Stufenschleife rufen (`ralph.sh` vor `:87`, `ralph.ps1` vor
-   `:85`).
-3. Stash: ein Satz in Regel 4 des Prompts, auf beiden Bahnen wortgleich.
-   Dazu als Mechanik: `git stash list` vor und nach `team_claude` zählen;
-   ist die Liste gewachsen, laut melden.
-
-**Fallen:**
-
-- `rolle-ralph.md` steht auf 45 von 45 Zeilen; der Stash-Satz gehört deshalb
-  in den Prompt. `test_bl112` und `test_bl117` verlangen wortgleiche Prosa
-  auf beiden Bahnen.
-- Die Vollautomatik-Fixtures zeigen mit `.ralph-plan` auf einen Plan, den es
-  nicht gibt, und nutzen einen Stub-Ralph (`test_bl217…:80`). Ein fehlender
-  Plan bleibt Ralphs bisheriger Fehler (`ralph.sh:39-42`), kein neuer
-  Abbruch der Startprüfung.
-- Ralph-Fixtures committen den Plan (Stichprobe `test_bl41`, `test_bl60`,
-  `test_bl110`, `test_bl150`, `test_bl151`, `test_bl301`); vollständig
-  ungeprüft.
-- Eine neue Laufzeitdatei gehört in `TEAM_GUARD_LAUFZEIT`
-  (`bash/lib.sh:1531`, `pwsh/lib.psm1:1460`), ins gitignore-Fragment und in
-  `test_bl269`.
-
-**Tests** (beide Bahnen):
-
-- (a) Der Plan wird erst nach dem Commit angelegt, eine CLI-Attrappe
-  schreibt eine Marke: rc 2, stderr nennt Plan und `git add`, die Marke
-  fehlt. Heute läuft die Attrappe.
-- (b) Plan committet und danach geändert: dasselbe.
-- (c) Plan sauber, `plans/backlog.md` geändert: genau eine
-  „[guard] WARNUNG … NICHT sauber" mit diesem Pfad. Heute keine.
-- (d) Die Attrappe hinterlässt einen Stash: eine Warnung. Heute keine.
-- (e) Vollautomatik mit Stub-Rollen und existierendem, aber ungetracktem
-  Plan: rc 2, kein „STUB ralph". Heute rc 0.
-- Gegenprobe: sauberer, committeter Plan → alles unverändert.
-
-### `BL-336` — der fehlende Fokus
-
-**Wo:** Vor Phase 1 liest die Vollautomatik nur `TEAM_REDTEAM_FOCUS_2`
-(`vollautomatik.sh:457-462`, `.ps1:570-579`). Verfall: `bash/redteam.sh:65-113`
-(Verfall `:101-111`, wortgleich `:93-99`), `pwsh/redteam.ps1:84-124`.
-Bericht: `vollautomatik.sh:591-599`, `.ps1:728-737`. Regel 4:
-`bootstrap/CLAUDE.md.vorlage:334-344`; Briefing `rolle-architekt.md:96-99`
-und `:106-108`.
-
-**Bauen:**
-
-- Schritt 4 oben, nur wenn Phase 2 oder 3 fällig ist — nicht bei
-  `TEAM_VOLLAUTOMATIK_AB_PHASE=4` und nicht in der Fixphase.
-- Die Fokuslage beim Start ins Lauf-Log schreiben. Danach steht fest, wie
-  gestartet wurde.
-- Den Lauf-Fokus für die Wiederaufnahme festhalten, etwa als dritte Zeile in
-  `.vollautomatik-state` (`phasen_naechste` `vollautomatik.sh:241-243`,
-  `.ps1:340-344`; die Datei wird bei `:569` gelöscht). Heute übernimmt Harry
-  nach einer Pause seinen alten Fokus, und Marv bekommt keinen.
-- Kopf, Regel 4 und Architekten-Briefing nachziehen. Regel 4 nennt die
-  Sequenz noch ohne den Kostenabschluss, den das Briefing seit `BL-291` an
-  erster Stelle hat.
-
-**Fallen:**
-
-- Rund zwei Dutzend Vollautomatik-Tests laufen ohne Fokus und erwarten
-  rc 0 (z. B. `test_bl250…:87-103`, `test_bl217`, `test_bl241`). Sie brauchen
-  einen Harnisch-Schalter in `conftest.py` wie `TEAM_BENACHRICHTIGUNG`
-  (`:267`, `:317`). `BL-328` räumt im Harnisch jedes `TEAM_*` ab; der
-  Schalter wird **danach** gesetzt.
-- `pwsh/kit-test.ps1:995-1047`: Der Trockenlauf fährt ohne Fokus und
-  verlangt Exit 0 und beide Sweeps. Dort einen Fokus setzen.
-- Die NORM-Zitate `doku/regel-inventar.md:99-101` und `:104` wörtlich
-  erhalten. Eine neue Laufzeitdatei fällt unter `test_bl269`.
-
-**Tests** (beide Bahnen, mit den Helfern aus `test_bl241` und `test_bl217`):
-
-- (a) Ohne Fokus und ohne Schalter: rc 2, der Text nennt
-  `TEAM_REDTEAM_FOCUS` und den Schalter, kein „STUB ralph". Heute rc 0.
-- (b) Mit `TEAM_REDTEAM_OHNE_FOKUS=1`: Der Lauf fährt, die Startzeile sagt
-  „ohne Fokus auf Ansage". Heute fehlt die Zeile.
-- (c) `AB_PHASE=4` ohne Fokus: Der Lauf fährt (bleibt grün).
-- (d) Wortgleicher Fokus zu einem anderen Plan: Der Befund steht vor
-  „=== PHASE 1". Heute erst im Sweep.
-- (e) Wiederaufnahme bei Phase 3 ohne Variable: Marv bekommt den Lauf-Fokus.
-  Heute VERFALLEN.
+(`rolle-architekt.md`, Punkt 3 des Dreisatzes), der heute nirgends ein Befehl
+ist: dieselbe Prüfung, ohne zu starten. Er ersetzte die still anhaltende
+`&&`-Kette aus `BL-336`. **Stand 2026-12-04, dritte Sitzung:** Die Frage liegt
+dem Owner mit Empfehlung vor (Bericht dieser Sitzung); gebaut wird erst nach
+seinem Entscheid.
 
 ## `BL-335` — Franks Gegenprobe
 
@@ -553,8 +366,9 @@ gebaut im Strang der Skizze.
   gefahren.
 - Dazu `python3 -m pytest geteilt/tests -q` im Kit selbst. Die Tests der
   Kit-Werkzeuge laufen nur dort (`BL-307`).
-- Was die gebaute Welle 2 auf Windows belegen muss (`kit-melden` über die
-  pwsh-Bahn), steht samt Befehlen für die pwsh-Sitzung gesammelt in
+- Was die gebauten Wellen 2 und 3 auf Windows belegen müssen (`kit-melden`
+  über die pwsh-Bahn, die Startprüfung in `vollautomatik.ps1` und
+  `ralph.ps1`), steht samt Befehlen für die pwsh-Sitzung gesammelt in
   [`windows-nachweis.md`](windows-nachweis.md), je Eintrag ein Punkt zum
   Abhaken. Jede weitere Welle mit blind geschriebener pwsh-Hälfte trägt ihre
   Punkte dort ein. `kosten.py` ist ein geteiltes Werkzeug; seine Fälle laufen
@@ -579,7 +393,3 @@ gebaut im Strang der Skizze.
   letzte Bau-Commit löscht diese Datei und den Hinweis auf sie in
   `backlog.md`.
 - Erst nach grünem Nachweis pushen.
-- **Beifang, Doku:** Der README-Abschnitt „Grenzen" nennt `Feld F` und
-  `Feld G` nicht, und „nur eine Kombination ist eingelaufen" stimmt seit
-  `Feld F` (fünfzehn Kaskaden auf pwsh) nicht mehr. Beim Nachziehen der
-  Zahlen mit erledigen.

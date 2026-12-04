@@ -10,6 +10,8 @@
             TEAM_MODEL_LOOP   Modell (Default sonnet)
             AUTH_MODE         api|abo (siehe team/lib.psm1)
   Exit:     0 = Kaskade fertig/Cap erreicht · 1 = Fehler
+            2 = kein Aufruf: Der aktive Plan liegt nicht im Git oder weicht
+                vom letzten Commit ab (BL-333) — committen, dann erneut starten
             42 = Session-Limit oder Abo-Anmeldung abgelaufen — Stufe pausiert (kein Fehler, State steht)
                  — oder ein abgebrochener Rollenaufruf hat Arbeit liegen lassen
                  (BL-326): sichten (committen oder verwerfen), dann erneut starten
@@ -67,6 +69,16 @@ $ralphCap = [int]$ralphCap
 # gemeinsame Startpruefung (BL-330, BL-333, BL-336) setzt ihre Ralph-Anteile
 # dahinter.
 if ((team_wiederanlauf_pruefen) -eq 42) { exit 42 }
+
+# BL-333: Der Plan muss im Git liegen und dem HEAD gleichen, BEVOR gebaut
+# wird — Begruendung in ralph.sh. Dasselbe Werkzeug wie die Startpruefung der
+# Vollautomatik; seine Zeilen gehen nach stderr.
+foreach ($z in @(team_startpruefung @('plan'))) { Team-Fehler "$z" }
+if ($LASTEXITCODE -eq 2) { exit 2 }
+
+# BL-333 (2): einmal vor der Stufenschleife, was ausser Ralphs Arbeit im Baum
+# liegt — Ralph hat keinen Guard, und die Warnung kam im Feld erst bei Harry.
+team_guard_warnung @(team_schmutzige_pfade)
 
 # Sofortiger Hard-Cap beim zentralen Soft-Cap-Wert (kein Soft-Fenster fuer
 # Ralph): team_budget_check wird OHNE hard-limit aufgerufen, ein
@@ -159,7 +171,8 @@ Regeln:
 3. $SMOKE_ZEILE
 4. Genau EIN Commit: '$TEAM_FEAT_PRAEFIX(stufe$stufe): <kurzbeschreibung>'.
    Stage dabei namentlich, was du selbst angefasst hast — nie 'git add -A' und
-   keinen Ordner blanko (Kit-BL-274).
+   keinen Ordner blanko (Kit-BL-274). Kein 'git stash': Er nimmt fremde Arbeit
+   im selben Arbeitsbaum mit (Kit-BL-333).
 5. NUR wenn Umsetzung + Verifikation der Stufe vollständig erfüllt sind,
    beende deine Antwort mit exakt: <promise>STUFE_${stufe}_COMPLETE</promise>
    Andernfalls beschreibe, was fehlt, und gib das Promise NICHT aus.
@@ -178,8 +191,10 @@ Regeln:
     # bekommt ihren Schnappschuss hier ausdruecklich. Der Abgleich steht VOR den
     # Ausstiegen unten, damit auch eine abgebrochene Stufe gemeldet wird.
     team_raw_begin
+    $stashVorher = team_stash_anzahl
     $rc = team_claude 'ralph' $TEAM_MODEL_LOOP $out $prompt '--permission-mode' 'bypassPermissions'
     team_raw_pruefen 'ralph' | Out-Null
+    team_stash_pruefen 'ralph' $stashVorher
     if ($rc -eq 42) {
         Team-Fehler "Ralph: $(team_pause_grund) — Stufe $stufe pausiert. Kein Fehler, $stateFile bleibt auf $stufe. Danach erneut starten."
         exit 42

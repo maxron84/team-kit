@@ -1635,6 +1635,93 @@ function team_stufen_schnappschuss {
     $script:TEAM_GUARD_VORHER = @(team_guard_schnappschuss)
 }
 
+function team_guard_warnung {
+    <#
+      Der Warnblock fuer einen schmutzigen Baum, je Element ein Pfad; leer
+      heisst still. Laut warnen, statt still weiterzulaufen: Der Lauf soll gar
+      nicht erst blind starten, und der Mensch am Terminal soll wissen, dass
+      hier zwei Schreiber unterwegs sein koennten.
+
+      BL-333: Herausgeloest aus team_guard_begin, damit Ralph ihn einmal vor
+      der Stufenschleife ruft — Ralph hat keinen Guard, und im Feld kam die
+      erste Warnung erst bei Harry. Ausfuehrlich in der bash-Fassung.
+    #>
+    param([string[]]$Pfade = @())
+    $liste = @($Pfade | Where-Object { $_ })
+    if (-not $liste.Count) { return }
+    Team-Fehler "[guard] WARNUNG: Der Arbeitsbaum ist beim Rollenstart NICHT sauber:"
+    foreach ($p in $liste) { Team-Fehler "  $p" }
+    Team-Fehler "[guard] Diese Pfade werden der Rolle nicht angelastet, solange sie unverändert bleiben."
+    Team-Fehler "[guard] Zwei schreibende Instanzen auf einem Arbeitsbaum sind trotzdem unzulässig — bitte committen."
+}
+
+function team_schmutzige_pfade {
+    # Was im Arbeitsbaum uncommittet liegt, ohne die Laufzeitdateien der Shell
+    # und ohne die Werkzeugordner des Stakeholders — je Pfad eine Zeile.
+    $pfade = @(& git status --porcelain 2>$null | Where-Object { $_ } |
+               ForEach-Object { $_.Substring(3) } |
+               Where-Object { $_ -notmatch $TEAM_GUARD_LAUFZEIT -and
+                              $_ -notmatch $TEAM_GUARD_IGNORIERT })
+    foreach ($p in $pfade) { Write-Output $p }
+}
+
+function team_stash_anzahl {
+    # BL-333 (3): wie viele Eintraege `git stash list` traegt (bash-Fassung).
+    Write-Output @(& git stash list 2>$null | Where-Object { $_ }).Count
+}
+
+function team_stash_pruefen {
+    <#
+      BL-333 (3): Ist `git stash list` waehrend des Aufrufs gewachsen, sagt es
+      das laut. Im Feld benutzte Ralph `git stash` fuer eine Klon-Probe, und
+      ein Stash nimmt jede fremde Aenderung im selben Baum mit. Angehalten
+      wird nichts — der Stash ist da, und weggeworfen werden darf er nicht.
+    #>
+    param([string]$Rolle, [int]$Vorher = 0)
+    $liste = @(& git stash list 2>$null | Where-Object { $_ })
+    $neu = $liste.Count - $Vorher
+    if ($neu -le 0) { return }
+    Team-Fehler "[$Rolle] WARNUNG: Der Aufruf hat $neu Eintrag/Einträge in 'git stash list' hinterlassen (Kit-BL-333):"
+    foreach ($z in @($liste | Select-Object -First $neu)) { Team-Fehler "  $z" }
+    Team-Fehler '  Ein Stash nimmt jede fremde Änderung im selben Arbeitsbaum mit — ansehen, bevor jemand ihn verwirft: git stash show -p stash@{0}'
+}
+
+function team_startpruefung {
+    <#
+      Faehrt team/tools/startpruefung.py (BL-330, BL-333, BL-336) und gibt
+      seine Zeilen in den Ausgabestrom; den Exit-Code des Werkzeugs traegt
+      $LASTEXITCODE: 0 nichts, 3 Warnungen, 2 Abbruch, 1 nicht geprueft. Die
+      Logik steht im Werkzeug, fuer beide Bahnen gleich.
+
+      Die Muster der Laufzeitdateien gehen ueber die Umgebung dieses einen
+      Aufrufs mit, nicht als Argument: Ist der Interpreter ein .bat-Shim,
+      zerlegte cmd.exe ein `|` oder `^` im Muster.
+    #>
+    param([string[]]$Argumente = @())
+    $werkzeug = Join-Path $PSScriptRoot 'tools/startpruefung.py'
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if (-not (Test-Path -LiteralPath $werkzeug -PathType Leaf) -or -not $py) {
+        $global:LASTEXITCODE = 1
+        Write-Output 'Startprüfung: Werkzeug oder Interpreter fehlt — NICHT geprüft (Kit-BL-330).'
+        return
+    }
+    $altLaufzeit = $env:TEAM_GUARD_LAUFZEIT
+    $altIgnoriert = $env:TEAM_GUARD_IGNORIERT
+    $env:TEAM_GUARD_LAUFZEIT = $TEAM_GUARD_LAUFZEIT
+    $env:TEAM_GUARD_IGNORIERT = $TEAM_GUARD_IGNORIERT
+    try {
+        & $py $werkzeug @Argumente
+    } finally {
+        $env:TEAM_GUARD_LAUFZEIT = $altLaufzeit
+        $env:TEAM_GUARD_IGNORIERT = $altIgnoriert
+    }
+}
+
 function team_guard_begin {
     <#
       Merkt sich HEAD als Rollback-Punkt UND den Ausgangszustand des
@@ -1656,15 +1743,7 @@ function team_guard_begin {
     $script:TEAM_GUARD_HASH = (& git rev-parse HEAD 2>$null)
     $script:TEAM_GUARD_VORHER = @(team_guard_schnappschuss)
     if ($script:TEAM_GUARD_VORHER.Count) {
-        # Laut warnen, statt still weiterzulaufen: Der Lauf soll gar nicht erst
-        # blind starten, und der Mensch am Terminal soll wissen, dass hier zwei
-        # Schreiber unterwegs sein koennten.
-        Team-Fehler "[guard] WARNUNG: Der Arbeitsbaum ist beim Rollenstart NICHT sauber:"
-        foreach ($e in $script:TEAM_GUARD_VORHER) {
-            Team-Fehler ("  " + ($e -replace '^\S+\s', ''))
-        }
-        Team-Fehler "[guard] Diese Pfade werden der Rolle nicht angelastet, solange sie unverändert bleiben."
-        Team-Fehler "[guard] Zwei schreibende Instanzen auf einem Arbeitsbaum sind trotzdem unzulässig — bitte committen."
+        team_guard_warnung @($script:TEAM_GUARD_VORHER | ForEach-Object { $_ -replace '^\S+\s', '' })
     }
     # BL-263: Git sieht die Rohmaterial-Zone nicht, also braucht sie ihren
     # eigenen Startstand. Hier statt in jedem Aufrufer: Wer den Guard beginnt,
@@ -2632,10 +2711,7 @@ function team_wiederanlauf_pruefen {
     #>
     $stubs = @(Team-AbgebrocheneAufrufe)
     if ($stubs.Count -eq 0) { return 0 }
-    $schmutzig = @(& git status --porcelain 2>$null | Where-Object { $_ } |
-                   ForEach-Object { $_.Substring(3) } |
-                   Where-Object { $_ -notmatch $TEAM_GUARD_LAUFZEIT -and
-                                  $_ -notmatch $TEAM_GUARD_IGNORIERT })
+    $schmutzig = @(team_schmutzige_pfade)
     if ($schmutzig.Count) {
         Team-Fehler '[wiederanlauf] ANGEHALTEN — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):'
     } else {

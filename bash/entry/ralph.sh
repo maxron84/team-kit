@@ -11,6 +11,8 @@
 #           TEAM_MODEL_LOOP   Modell (Default sonnet)
 #           AUTH_MODE         api|abo (siehe team/lib.sh)
 # Exit:     0 = Kaskade fertig/Cap erreicht · 1 = Fehler
+#           2 = kein Aufruf: Der aktive Plan liegt nicht im Git oder weicht vom
+#               letzten Commit ab (BL-333) — committen, dann erneut starten
 #           42 = Session-Limit oder Abo-Anmeldung abgelaufen — Stufe pausiert (kein Fehler, State steht),
 #                siehe team_claude()/CLAUDE.md „Loop-Mechanik & Auth" — oder ein
 #                abgebrochener Rollenaufruf hat Arbeit liegen lassen (BL-326):
@@ -71,6 +73,20 @@ fi
 # gemeinsame Startpruefung (BL-330, BL-333, BL-336) setzt ihre Ralph-Anteile
 # dahinter.
 team_wiederanlauf_pruefen || exit 42
+
+# BL-333: Der Plan muss im Git liegen und dem HEAD gleichen, BEVOR gebaut
+# wird. Im Feld baute Ralph acht Stufen auf einem ungetrackten Plan; der
+# Beginn einer Kaskade ist der Add-Commit ihres Plans (kaskade_beginn), und
+# ein erst im Closeout committeter Plan liess jedes Log des Laufs aelter als
+# die Kaskade aussehen — nach dem Lauf nicht mehr heilbar. Das Werkzeug ist
+# dasselbe wie in der Startpruefung der Vollautomatik.
+RC_PLAN=0
+team_startpruefung plan >&2 || RC_PLAN=$?
+[ "$RC_PLAN" -eq 2 ] && exit 2
+
+# BL-333 (2): einmal vor der Stufenschleife, was ausser Ralphs Arbeit im Baum
+# liegt — Ralph hat keinen Guard, und die Warnung kam im Feld erst bei Harry.
+team_guard_warnung "$(team_schmutzige_pfade)"
 
 # Sofortiger Hard-Cap beim zentralen Soft-Cap-Wert (kein Soft-Fenster für Ralph):
 # team_budget_check wird OHNE hard-limit aufgerufen, ein überschrittenes Limit
@@ -169,7 +185,8 @@ Regeln:
 3. ${SMOKE_ZEILE}
 4. Genau EIN Commit: '${TEAM_FEAT_PRAEFIX}(stufe$STUFE): <kurzbeschreibung>'.
    Stage dabei namentlich, was du selbst angefasst hast — nie 'git add -A' und
-   keinen Ordner blanko (Kit-BL-274).
+   keinen Ordner blanko (Kit-BL-274). Kein 'git stash': Er nimmt fremde Arbeit
+   im selben Arbeitsbaum mit (Kit-BL-333).
 5. NUR wenn Umsetzung + Verifikation der Stufe vollständig erfüllt sind,
    beende deine Antwort mit exakt: <promise>STUFE_${STUFE}_COMPLETE</promise>
    Andernfalls beschreibe, was fehlt, und gib das Promise NICHT aus.
@@ -187,10 +204,12 @@ Regeln:
     # bekommt ihren Schnappschuss hier ausdruecklich. Der Abgleich steht VOR den
     # Ausstiegen unten, damit auch eine abgebrochene Stufe gemeldet wird.
     team_raw_begin
+    STASH_VORHER="$(team_stash_anzahl)"
     RC=0
     team_claude ralph "$TEAM_MODEL_LOOP" "$OUT" "$PROMPT" \
         --permission-mode bypassPermissions || RC=$?
     team_raw_pruefen ralph || true
+    team_stash_pruefen ralph "$STASH_VORHER"
     if [ "$RC" -eq 42 ]; then
         echo "Ralph: $(team_pause_grund) — Stufe $STUFE pausiert. Kein Fehler, $STATE_FILE bleibt auf $STUFE. Danach erneut starten." >&2
         exit 42
