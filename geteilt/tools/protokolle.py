@@ -172,9 +172,21 @@ def _index_schreiben(ziel, zeilen):
         fh.writelines(kopf + reihen)
 
 
+# BL-329: die drei Schreibweisen der Hilfe wie bei kosten.py und den
+# Entrypoints (BL-223) — an jeder Stelle, als exakter Token. Dann der
+# Dateikopf, Exit 0, und sonst nichts: Hinter einem schreibenden Verb
+# wird nichts geschrieben.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main(argv):
+    if any(a in HILFE_SCHALTER for a in argv):
+        print(__doc__.strip())
+        return 0
     if not argv or argv[0] != "ablegen":
-        print(__doc__, file=sys.stderr)
+        was = f"unbekanntes Verb '{argv[0]}'" if argv else "Verb fehlt"
+        print(f"protokolle.py: {was} — erlaubt: ablegen. "
+              f"Hilfe: protokolle.py --hilfe", file=sys.stderr)
         return 2
     projekt, ziel = ".", None
     rest = argv[1:]

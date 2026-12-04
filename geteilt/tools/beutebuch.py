@@ -662,8 +662,18 @@ def _pop_flag(argv, name):
     return None
 
 
+# BL-329: die drei Schreibweisen der Hilfe wie bei kosten.py und den
+# Entrypoints (BL-223) — an jeder Stelle, als exakter Token. Dann der
+# Dateikopf, Exit 0, und sonst nichts: Hinter einem schreibenden Verb
+# wird nichts geschrieben.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main() -> int:
     argv = sys.argv[1:]
+    if any(a in HILFE_SCHALTER for a in argv):
+        print(__doc__.strip())
+        return 0
     eigener_pfad = _pop_flag(argv, "--pfad")
     aktiv_pfad = eigener_pfad or BEUTEBUCH
     archiv_pfad = _pop_flag(argv, "--archiv-pfad") or ARCHIV

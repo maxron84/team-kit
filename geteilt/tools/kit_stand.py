@@ -274,6 +274,13 @@ def commit_vorschlag(ziel, nachricht):
     return 0
 
 
+# BL-329: die drei Schreibweisen der Hilfe wie bei kosten.py und den
+# Entrypoints (BL-223) — an jeder Stelle, als exakter Token. Dann der
+# Dateikopf, Exit 0, und sonst nichts: Hinter einem schreibenden Verb
+# wird nichts geschrieben.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main(argv):
     # Die Pfadliste liest die bash-Bahn per Befehlsersetzung. Unter Windows
     # schreibt Pythons Textmodus "\r\n"; das \r blieb am Pfad haengen, und
@@ -283,9 +290,14 @@ def main(argv):
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     except (AttributeError, ValueError, OSError):
         pass
-    if not argv or argv[0] not in ("pruefen", "sichern", "schreiben",
-                                   "vorher", "commit-vorschlag"):
-        print(__doc__, file=sys.stderr)
+    if any(a in HILFE_SCHALTER for a in argv):
+        print(__doc__.strip())
+        return 0
+    verben = ("pruefen", "sichern", "schreiben", "vorher", "commit-vorschlag")
+    if not argv or argv[0] not in verben:
+        was = f"unbekanntes Verb '{argv[0]}'" if argv else "Verb fehlt"
+        print(f"kit_stand.py: {was} — erlaubt: {', '.join(verben)}. "
+              f"Hilfe: kit_stand.py --hilfe", file=sys.stderr)
         return 2
     verb, rest = argv[0], argv[1:]
     werte = {"--ziel": None, "--kit": None, "--stempel": None,

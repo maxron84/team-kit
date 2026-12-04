@@ -420,6 +420,10 @@ Der Terminal-Abschlussbericht ist flüchtig; das Protokoll bleibt im Git.
 | `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft, was die Commits seither neu bringen (ein Byte, das schon vorher dastand, nur als Hinweis, `Kit-BL-365`), `--versioniert` alles (`Kit-BL-327`) |
 | `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` | *(gleich, mit `.cmd`)* | Fund **am T.E.A.M. selbst** melden — siehe unten |
 
+Jeder Befehl hier und jedes Werkzeug unter `team/tools/` nennt mit `--hilfe`
+(auch `--help`, `-h`) seinen Gebrauch und tut dann nichts weiter — auch hinter
+einem Verb, das schreiben würde (`Kit-BL-223`, `Kit-BL-329`).
+
 > **Das Monitoring ist schon da.** `--watch` zeichnet denselben Block alle 5 s
 > neu — Pipeline, Beutebuch, Kaskadenstand, laufende Sperre. Es steht hier,
 > weil es zwei Kaskaden lang nur im Kommentarkopf des Skripts stand und ein

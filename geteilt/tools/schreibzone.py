@@ -101,9 +101,21 @@ def befunde(wurzel, plan_ordner, bestand, weiterer):
     return treffer
 
 
+# BL-329: die drei Schreibweisen der Hilfe wie bei kosten.py und den
+# Entrypoints (BL-223) — an jeder Stelle, als exakter Token. Dann der
+# Dateikopf, Exit 0, und sonst nichts: Hinter einem schreibenden Verb
+# wird nichts geschrieben.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main(argv):
+    if any(a in HILFE_SCHALTER for a in argv):
+        print(__doc__.strip())
+        return 0
     if not argv or argv[0] != "pruefen":
-        print(__doc__, file=sys.stderr)
+        was = f"unbekanntes Verb '{argv[0]}'" if argv else "Verb fehlt"
+        print(f"schreibzone.py: {was} — erlaubt: pruefen. "
+              f"Hilfe: schreibzone.py --hilfe", file=sys.stderr)
         return 2
     werte = {"--wurzel": ".",
              "--plan-ordner": os.environ.get("TEAM_PLAN_ORDNER", "plans"),

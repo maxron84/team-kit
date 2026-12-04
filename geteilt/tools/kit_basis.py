@@ -550,9 +550,16 @@ def _argumente(argv, erlaubt):
     return werte
 
 
+# BL-329: die drei Schreibweisen der Hilfe wie bei kosten.py und den
+# Entrypoints (BL-223) — an jeder Stelle, als exakter Token. Dann der
+# Dateikopf, Exit 0, und sonst nichts: Hinter einem schreibenden Verb
+# wird nichts geschrieben.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main(argv):
-    if not argv:
-        print(__doc__)
+    if not argv or any(a in HILFE_SCHALTER for a in argv):
+        print(__doc__.strip())
         return 0
     verb, rest = argv[0], argv[1:]
     try:

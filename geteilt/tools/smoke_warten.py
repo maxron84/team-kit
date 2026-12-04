@@ -752,13 +752,23 @@ def _pytest_argumente(teile):
     return None
 
 
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main(argv):
-    if not argv or argv[0] in ("--hilfe", "--help", "-h"):
+    if not argv or argv[0] in HILFE_SCHALTER:
         print(__doc__)
         return 0 if argv else 2
     verb, rest = argv[0], argv[1:]
     if verb == "_lauf" and len(rest) == 3:
         return _lauf(*rest)
+    # BL-329: auch hinter dem Verb, als exakter Token — sonst startete
+    # `start --hilfe` die Suite im Hintergrund, und `warten --help` las den
+    # Schalter als Kennung eines Laufs. Der innere Aufruf `_lauf` steht
+    # davor: Er traegt den Befehl der Suite als ein Argument.
+    if any(a in HILFE_SCHALTER for a in rest):
+        print(__doc__)
+        return 0
     if verb == "start":
         befehl = os.environ.get("TEAM_SMOKE_TEST", "")
         if "--befehl" in rest:

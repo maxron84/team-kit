@@ -42,6 +42,11 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   Startprüfung ohne Start, als Konsistenz-Check der Scharfschalt-Sequenz.
   Belegt im Archiv bei `BL-330` (Nachtrag); die pwsh-Hälfte steht in
   [`windows-nachweis.md`](windows-nachweis.md).
+- **Gebaut am 2026-12-04, vierte Sitzung, Fortsetzung:** der Folgepunkt von
+  `BL-329` — die Hilfe der übrigen Werkzeuge unter `team/tools/`. `BL-329`
+  ist damit ganz im Archiv, sein Abschnitt hier gestrichen. Offen sind in
+  dieser Übergabe Welle 4 (`BL-341`, `BL-335`, `BL-340` Teil A) und Welle 5
+  (`BL-337`).
 - **Auf der Linux-Maschine geprüft:** Kit-Suite 1708 passed, 1 failed
   (`test_bl173`, der bekannte Umgebungsfall), 324 skipped. Ein früherer Lauf
   flackerte an `test_bl220` — das ist `BL-343`. Frische
@@ -65,7 +70,7 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 |---|---|---|
 | 0 | `BL-326`, `BL-327` | **gebaut 2026-10-18**. Startprüfung und `BL-337` setzen auf `BL-326` auf |
 | 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | **gebaut 2026-10-18** |
-| 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | **gebaut 2026-12-04**, mit Welle H2 (`BL-371`); von `BL-329` bleibt der Folgepunkt. `--kaskade N` steht für Welle 3 bereit |
+| 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | **gebaut 2026-12-04**, mit Welle H2 (`BL-371`); der Folgepunkt von `BL-329` in der vierten Sitzung. `--kaskade N` steht für Welle 3 bereit |
 | 3 | `BL-330`, `BL-333`, `BL-336` | **gebaut 2026-12-04**, mit Welle G (`BL-356`); der spätere Befehl `--pruefen` ebenso (vierte Sitzung) |
 | 4 | `BL-341`, `BL-335`, `BL-340` Teil A | Ende der Fix-Phase, Franks Briefing, Gegenlesen-Block des Architekten |
 | 5 | `BL-337` | baut auf dem CLI-Aufruf aus `BL-326` auf; die Formatfrage vorher klären |
@@ -94,15 +99,6 @@ Entscheidung baubar.
 | `BL-341` | Den Satz aus `BL-256` zum Teil kippen? Auch das Ende der Bauphase messen? | ja, eng geschnitten; die Bauphase nicht |
 
 ---
-
-## `BL-329` — der Folgepunkt: die übrigen Werkzeuge
-
-**Gebaut am 2026-12-04** für `kosten.py` und `kit-melden` (Eintrag
-`teilweise`, die Begründung steht in `backlog.md`). Offen ist der Folgepunkt
-aus dem Entscheid: die Hilfe der übrigen Werkzeuge unter `team/tools/`, in
-derselben Bauform — `--hilfe`, `--help` und `-h` mit Exit 0, ein
-Bedienfehler mit 1 und einem Satz, nie ein Traceback. Was jedes Werkzeug
-heute tut, ist nicht erhoben; `steuerzeichen.py` kann es schon (`BL-327`).
 
 ## `BL-335` — Franks Gegenprobe
 

@@ -335,7 +335,17 @@ def ist_rueckblick(pfad):
     return bool(RUECKBLICK_RE.search(Path(pfad).name))
 
 
+# BL-329: die drei Schreibweisen der Hilfe wie bei kosten.py und den
+# Entrypoints (BL-223) — an jeder Stelle, als exakter Token. Dann der
+# Dateikopf, Exit 0, und sonst nichts: Hinter einem schreibenden Verb
+# wird nichts geschrieben.
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
 def main(argv):
+    if any(a in HILFE_SCHALTER for a in argv):
+        print(__doc__.strip())
+        return 0
     backlog, archiv, dateien = str(BACKLOG), str(ARCHIV), []
     beutebuch = beutebuch_archiv = akten = None
     rueckblicke_zeigen = False
@@ -353,8 +363,9 @@ def main(argv):
             akten, i = argv[i + 1], i + 2
         elif argv[i] == "--rueckblicke":
             rueckblicke_zeigen, i = True, i + 1
-        elif argv[i].startswith("--"):
-            print(f"FEHLER: unbekanntes Argument '{argv[i]}'", file=sys.stderr)
+        elif argv[i].startswith("-"):
+            print(f"FEHLER: unbekanntes Argument '{argv[i]}' — Hilfe: "
+                  f"zitat_lint.py --hilfe", file=sys.stderr)
             return 1
         else:
             dateien.append(argv[i])
@@ -395,6 +406,13 @@ def main(argv):
         dateien = [str(p) for p in sorted(plan_ordner.glob("*.md"))
                    if p.name not in quellen]
 
+    # BL-329: Eine Datei, die es nicht gibt, ist ein Bedienfehler mit einem
+    # Satz — vorher endete sie (und jedes vertippte Verb) im Traceback.
+    fehlt = [d for d in dateien if not os.path.isfile(d)]
+    if fehlt:
+        print(f"FEHLER: '{fehlt[0]}' gibt es nicht — Hilfe: "
+              f"zitat_lint.py --hilfe", file=sys.stderr)
+        return 1
     gesamt = rueckblick = 0
     for datei in dateien:
         zurueck = ist_rueckblick(datei)

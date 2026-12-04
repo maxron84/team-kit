@@ -689,6 +689,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Die uebrigen Werkzeuge unter `team/tools/` kannten keine Hilfe** (`BL-329`,
+  der Folgepunkt aus dem Entscheid des Owners). `beutebuch.py`,
+  `kit_basis.py`, `kit_stand.py`, `protokolle.py`, `prozesse.py` und
+  `schreibzone.py` antworteten auf `--hilfe`, `--help` und `-h` mit einem
+  Fehler, `zitat_lint.py` bei `-h` und einem vertippten Verb mit einem
+  Traceback, `kit_meldung.py` kannte `--hilfe` nicht, und `smoke_warten.py`
+  kannte sie nur an erster Stelle — `start --hilfe` startete die Suite im
+  Hintergrund. Jetzt drucken die drei
+  Schalter an jeder Stelle den Dateikopf, Exit 0, und sonst nichts — hinter
+  einem schreibenden Verb wird nichts geschrieben. Ein Bedienfehler endet mit
+  einem Satz und dem Code, den der Kopf des Werkzeugs nennt (bei
+  `beutebuch.py` und `smoke_warten.py` bleibt es 2: dort ist 1 belegt), nie
+  mit einem Traceback. Der Test prueft die Gattung, jedes Werkzeug unter
+  `team/tools/`: `test_bl329_hilfe_aller_werkzeuge.py`.
+
 - **Die Meldungsvorlage nannte eine Feldspanne, die bei `Feld D` endete**
   (`BL-357`, Beifang der Triage zu `BL-356`). Vergeben sind Kuerzel bis
   `Feld I`; der Waechter aus `BL-224` liest das Werkzeug nicht. Modulkopf,

@@ -53,7 +53,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl330_333_336_startpruefung.py `
   geteilt/tests/test_bl330_pruefen_ohne_start.py `
   geteilt/tests/test_bl344_367_basis_nach_dem_update.py `
-  geteilt/tests/test_bl355_357_rueckkanal_fuer_fremde.py
+  geteilt/tests/test_bl355_357_rueckkanal_fuer_fremde.py `
+  geteilt/tests/test_bl329_hilfe_aller_werkzeuge.py
 
 # 4. kit-melden und --pruefen ueber die pwsh-Bahn, an einer Wegwerf-Installation
 $probe = Join-Path ([IO.Path]::GetTempPath()) "kit-probe-$PID"
@@ -202,6 +203,11 @@ was dastehen muss.
   `python geteilt/kit-eingang.py; "Exit $LASTEXITCODE"` nennt den Eingang
   (Exit 0 oder 3) oder sagt „NICHT geprüft" (Exit 2) — nie „nichts offen"
   ohne Antwort.
+- [ ] `BL-329`, der Folgepunkt (gebaut 2026-12-04, vierte Sitzung) —
+  Schritt 3: `test_bl329_hilfe_aller_werkzeuge.py` ohne failed — jedes
+  Werkzeug unter `team/tools/` mit `--hilfe`, `--help` und `-h` (Exit 0, der
+  Kopf auf stdout, unter der Windows-Codepage ohne `UnicodeEncodeError`) und
+  mit einem Bedienfehler (ein Satz, kein Traceback).
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.

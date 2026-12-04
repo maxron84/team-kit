@@ -736,6 +736,12 @@ def verb_kit_pfad(a):
 
 
 def main():
+    # BL-329: `--hilfe` wie bei den Entrypoints — der Dateikopf, Exit 0, und
+    # sonst nichts. `--help` und `-h` bleiben die Hilfe von argparse (so hat
+    # es Welle 2 fuer `kit-melden` entschieden).
+    if "--hilfe" in sys.argv[1:]:
+        print(__doc__.strip())
+        return 0
     ap = argparse.ArgumentParser(
         description="Rückkanal Feld → Kit: einen Fund am T.E.A.M. selbst melden.")
     ap.add_argument("--projektwurzel")
