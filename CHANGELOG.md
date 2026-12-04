@@ -11,6 +11,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **`vollautomatik --pruefen`: die Startpruefung ohne Start** (Folgepunkt
+  aus `BL-330`, Entscheid des Owners vom 2026-12-04, beide Bahnen).
+  `./vollautomatik.sh --pruefen` und `.\vollautomatik.cmd --pruefen` fahren
+  dieselbe Pruefung wie der Start — Wiederanlauf aus `BL-326`, Plan, Fokus,
+  Baum, Buchung —, starten aber keine Rolle, schreiben kein Lauf-Log und
+  vermerken einen Stub aus `BL-326` nicht als gesichtet: Sonst verbrauchte
+  die Probe das eine Anhalten, und der echte Start liesse die halbe Arbeit
+  durch. Den Phasen-Zeiger liest sie wie der Start, verwirft aber nichts.
+  Exit wie `startpruefung.py`: 0 nichts zu melden, 3 Warnungen (auch ein
+  Stub bei sauberem Baum), 2 ein Start hielte an, 1 nicht geprueft. Der
+  Schritt „Konsistenz-Check" der Scharfschalt-Sequenz ist jetzt dieser
+  Befehl; er steht hinter Budget und Fokus, weil er dieselbe Umgebung braucht
+  wie der Start, und der Start haengt mit `&&` an ihm (bash in einer Klammer,
+  pwsh mit `Remove-Item` danach). Architekten-Briefing, Regel 4 der Vorlage,
+  `TEAM.md` und README nachgezogen. Tests:
+  `test_bl330_pruefen_ohne_start.py`; gegen den alten Stand rot. Die
+  pwsh-Haelfte ist geschrieben, nicht gefahren (`windows-nachweis.md`).
+
 - **Die gemeinsame Startpruefung der Vollautomatik** (`BL-330`, `BL-333`,
   `BL-336`, `Feld G`, beide Bahnen). Neu ist `team/tools/startpruefung.py`:
   Vor dem ersten Rollenaufruf sammelt es alle Befunde und entscheidet dann

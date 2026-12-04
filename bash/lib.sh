@@ -865,13 +865,21 @@ team_claude_schreiben() {
 # Archivierte Stubs (archiv/) zaehlen nicht — sie sind gebucht. Die Pruefung
 # laeuft unter der Sperre des Laufs; ein Stub, den sie sieht, gehoert also
 # nicht zu einem Aufruf, der gerade laeuft.
+#
+# `--nur-lesen` (fuer `vollautomatik --pruefen`): dieselbe Pruefung, aber
+# OHNE den Vermerk — sonst verbrauchte die Probe das eine Anhalten, und der
+# echte Start liesse die halbe Arbeit durch. Rueckgabe dann 0 = nichts,
+# 3 = Hinweis (sauberer Baum), 42 = ein Start hielte an.
 team_wiederanlauf_pruefen() {
-    local stubs schmutzig pfad rolle start sitzung anzahl
+    local stubs schmutzig pfad rolle start sitzung anzahl nur_lesen=0
     local -a pfade=()
+    [ "${1:-}" = "--nur-lesen" ] && nur_lesen=1
     stubs="$(team_abgebrochene_aufrufe .ralph-logs .team-logs)"
     [ -n "$stubs" ] || return 0
     schmutzig="$(team_schmutzige_pfade)"
-    if [ -n "$schmutzig" ]; then
+    if [ -n "$schmutzig" ] && [ "$nur_lesen" -eq 1 ]; then
+        echo "[wiederanlauf] Ein Start hielte hier an — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):" >&2
+    elif [ -n "$schmutzig" ]; then
         echo "[wiederanlauf] ANGEHALTEN — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):" >&2
     else
         echo "[wiederanlauf] Hinweis: Ein Rollenaufruf wurde abgebrochen; der Arbeitsbaum ist sauber — der Lauf geht weiter (Kit-BL-326)." >&2
@@ -881,9 +889,10 @@ team_wiederanlauf_pruefen() {
         pfade+=("$pfad")
         echo "  abgebrochen: $rolle, gestartet $start, Sitzung $sitzung ($pfad)" >&2
     done <<< "$stubs"
-    [ "${#pfade[@]}" -gt 0 ] && team_abgebrochene_sichten "${pfade[@]}"
+    [ "${#pfade[@]}" -gt 0 ] && [ "$nur_lesen" -eq 0 ] && team_abgebrochene_sichten "${pfade[@]}"
     if [ -z "$schmutzig" ]; then
         echo "  Der Stub bleibt als Kostenlücke liegen: Kosten UNBEKANNT, zu messen über das Transkript der Sitzung (kosten.py sitzung-messen)." >&2
+        [ "$nur_lesen" -eq 1 ] && return 3
         return 0
     fi
     echo "  uncommittet:" >&2
@@ -892,7 +901,11 @@ team_wiederanlauf_pruefen() {
     [ "$anzahl" -gt 20 ] && echo "    … und $((anzahl - 20)) weitere" >&2
     echo "  Das ist vermutlich die halbe Arbeit des abgebrochenen Aufrufs — sein Guard lief nie zu Ende, geprüft hat sie niemand." >&2
     echo "  Sichten: übernehmen (committen) oder verwerfen, dann dieselbe Zeile erneut starten." >&2
-    echo "  Der Stub ist als gesichtet vermerkt — er hält den nächsten Start nicht noch einmal an." >&2
+    if [ "$nur_lesen" -eq 1 ]; then
+        echo "  Nur geprüft: Der Stub bleibt ungesichtet — erst ein Start vermerkt ihn, und der hält dabei einmal an." >&2
+    else
+        echo "  Der Stub ist als gesichtet vermerkt — er hält den nächsten Start nicht noch einmal an." >&2
+    fi
     echo "  Seine Kosten sind UNBEKANNT; zu messen über das Transkript der Sitzung (kosten.py sitzung-messen)." >&2
     return 42
 }

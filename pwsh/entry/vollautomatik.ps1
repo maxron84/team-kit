@@ -9,6 +9,13 @@
                                          BL-217)
            .\vollautomatik.cmd --von-vorn (verwirft den Phasen-Zeiger und
                                          beginnt bei Phase 1)
+           .\vollautomatik.cmd --pruefen  (die Startpruefung allein, ohne zu
+                                         starten: kein Lauf-Log, kein Vermerk
+                                         an einem Stub aus BL-326; Exit 0
+                                         nichts zu melden, 3 Warnungen, 2 ein
+                                         Start hielte an, 1 nicht geprueft.
+                                         Mit derselben Umgebung wie der Start
+                                         rufen — sonst fehlt ihr der Fokus)
            .\vollautomatik.cmd --hilfe    (diesen Kopf ausgeben; auch --help, -h)
   Env:     TEAM_MAX_RUNDEN   Fix-Runden Frank/Axel (Default 12).
            TEAM_REDTEAM_FOCUS    der Auftrag der Sweeps — Pflicht, sobald
@@ -80,14 +87,16 @@ if (-not (team_lock 'vollautomatik')) { exit 1 }
 if ((team_auth_mode_effektiv 'abo') -eq 'abo') { team_warnung_abo_key | Out-Null }
 
 $vonVorn = $false
+$pruefen = $false
 foreach ($arg in $args) {
     if ($arg -eq '--von-vorn') { $vonVorn = $true }
+    elseif ($arg -eq '--pruefen') { $pruefen = $true }
     elseif ($arg -in @('--hilfe', '--help', '-h')) {   # BL-223
         Team-HilfeKopf $PSCommandPath
         exit 0
     }
     else {
-        [Console]::Error.WriteLine("Unbekannte Option: $arg — erlaubt: --von-vorn, --hilfe")
+        [Console]::Error.WriteLine("Unbekannte Option: $arg — erlaubt: --von-vorn, --pruefen, --hilfe")
         exit 2
     }
 }
@@ -116,7 +125,9 @@ $stagnationMax = if ($env:TEAM_FIX_MAX_STAGNATION) { [int]$env:TEAM_FIX_MAX_STAG
 $budgetUserGesetzt = if ($env:TEAM_BUDGET_USD) { '1' } else { '0' }
 $budgetUsd = if ($env:TEAM_BUDGET_USD) { $env:TEAM_BUDGET_USD } else { '50' }
 $logDir = '.team-logs'
-New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+# --pruefen ist kein Lauf und schreibt keins: team-status hielte das juengste
+# Log sonst fuer den letzten Lauf.
+if (-not $pruefen) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
 $laufLog = Join-Path $logDir "vollautomatik-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
 # Startzeitpunkt dieses Laufs — die Pro-Lauf-Durchsetzung zaehlt nur Logs, die
 # seither entstanden sind (BL-18). 1 s Puffer gegen Sekunden-Rundung.
@@ -129,7 +140,7 @@ function Log {
     param([string]$Text)
     $zeile = "[$(Get-Date -Format 'HH:mm:ss')] $Text"
     [Console]::Out.WriteLine($zeile)
-    Add-Content -LiteralPath $laufLog -Value $zeile -Encoding utf8
+    if (-not $pruefen) { Add-Content -LiteralPath $laufLog -Value $zeile -Encoding utf8 }
 }
 
 function Rolle-Starten {
@@ -368,33 +379,44 @@ function Phasen-Faellig {
     return ($Nr -ge $script:abPhase)
 }
 
+# --pruefen liest den Zeiger, wie der Start ihn laese, aber verwirft nichts
+# und erzaehlt nichts davon; die Startphase nennt seine Schlusszeile.
+function Zeiger-Log {
+    param([string]$Text)
+    if (-not $pruefen) { Log $Text }
+}
+
+function Zeiger-Weg {
+    if (-not $pruefen) { Remove-Item -LiteralPath $phasenState -Force -ErrorAction SilentlyContinue }
+}
+
 function Phasen-Zeiger-Lesen {
     if ($abPhaseAnsage -gt 0) {
         $script:abPhase = $abPhaseAnsage
-        Log ("Start bei " + (Phasen-Name $script:abPhase) + " auf Ansage (TEAM_VOLLAUTOMATIK_AB_PHASE=$abPhaseAnsage, Kit-BL-241) — die Phasen davor laufen NICHT.")
+        Zeiger-Log ("Start bei " + (Phasen-Name $script:abPhase) + " auf Ansage (TEAM_VOLLAUTOMATIK_AB_PHASE=$abPhaseAnsage, Kit-BL-241) — die Phasen davor laufen NICHT.")
         return
     }
     if (-not (Test-Path -LiteralPath $phasenState)) { return }
     if ($vonVorn) {
-        Log 'Phasen-Zeiger verworfen (--von-vorn) — der Lauf beginnt bei Phase 1.'
-        Remove-Item -LiteralPath $phasenState -Force -ErrorAction SilentlyContinue
+        Zeiger-Log 'Phasen-Zeiger verworfen (--von-vorn) — der Lauf beginnt bei Phase 1.'
+        Zeiger-Weg
         return
     }
     $zeilen = @(Get-Content -LiteralPath $phasenState -ErrorAction SilentlyContinue)
     $vermerkt = if ($zeilen.Count -ge 1) { $zeilen[0] } else { '' }
     $lage = if ($zeilen.Count -ge 2) { $zeilen[1] } else { '' }
     if ($vermerkt -notin @('2', '3', '4')) {
-        Remove-Item -LiteralPath $phasenState -Force -ErrorAction SilentlyContinue
+        Zeiger-Weg
         return
     }
     if ($lage -ne (Phasen-Lage)) {
-        Log 'Phasen-Zeiger verworfen: Plan oder Stufenstand haben sich seither geaendert — der Lauf beginnt bei Phase 1.'
-        Remove-Item -LiteralPath $phasenState -Force -ErrorAction SilentlyContinue
+        Zeiger-Log 'Phasen-Zeiger verworfen: Plan oder Stufenstand haben sich seither geaendert — der Lauf beginnt bei Phase 1.'
+        Zeiger-Weg
         return
     }
     $script:abPhase = [int]$vermerkt
     $script:laufFokus = ((@($zeilen) | Select-Object -Skip 2) -join "`n").Trim()
-    Log ("Faden aufgenommen bei " + (Phasen-Name $script:abPhase) + " — die Phasen davor werden uebersprungen (Kit-BL-217). .\vollautomatik.cmd --von-vorn beginnt stattdessen bei Phase 1.")
+    Zeiger-Log ("Faden aufgenommen bei " + (Phasen-Name $script:abPhase) + " — die Phasen davor werden uebersprungen (Kit-BL-217). .\vollautomatik.cmd --von-vorn beginnt stattdessen bei Phase 1.")
 }
 
 # BL-23 (3): Ein Abbruch endet nie ohne Weiterweg. Der Bericht kostet nichts,
@@ -520,7 +542,50 @@ function Abbruch-Bericht {
     }
 }
 
+# BL-330, BL-333, BL-336: die gemeinsame Startpruefung — Begruendung in
+# vollautomatik.sh. Die Logik steht in team/tools/startpruefung.py, fuer beide
+# Bahnen gleich; hier wird geloggt und abgebildet: 2 = Abbruch, kein Lauf
+# gestartet, nichts gekostet; 3 = Warnungen, die der Abschlussbericht
+# wiederholt. Der Fokus eines unterbrochenen Laufs gilt weiter, wenn keiner
+# gesetzt ist — ausdruecklich, die letzte Zeile der Pruefung sagt es.
+function Startpruefung-Fahren {
+    $spArgumente = @('vollautomatik', '--ab-phase', "$($script:abPhase)")
+    if (-not $env:TEAM_REDTEAM_FOCUS -and $script:laufFokus) {
+        $env:TEAM_REDTEAM_FOCUS = $script:laufFokus
+        $spArgumente += '--fokus-uebernommen'
+    }
+    $script:spAus = @(team_startpruefung $spArgumente)
+    $script:spRc = $LASTEXITCODE
+    foreach ($z in $script:spAus) { if ("$z") { Log "$z" } }
+}
+
+# --pruefen: dieselbe Pruefung wie beim Start, ohne zu starten (Entscheid des
+# Owners, 2026-12-04) — Begruendung in vollautomatik.sh. Der Wiederanlauf
+# liest nur; Exit wie startpruefung.py.
+function Nur-Pruefen {
+    $waRc = team_wiederanlauf_pruefen -NurLesen
+    if ($waRc -eq 42) {
+        Log 'Prüfung ohne Start (--pruefen): Ein Start hielte vor der ersten Rolle an (Kit-BL-326, Einzelheiten darüber) — erst sichten.'
+        exit 2
+    }
+    Startpruefung-Fahren
+    $rc = $script:spRc
+    if ($rc -eq 0 -and $waRc -eq 3) { $rc = 3 }
+    elseif ($rc -notin @(0, 2, 3)) {
+        Log "Startprüfung lief nicht (Exit $rc) — NICHT geprüft (Kit-BL-330)."
+        exit 1
+    }
+    $phase = Phasen-Name $script:abPhase
+    switch ($rc) {
+        0 { Log "Prüfung ohne Start (--pruefen): nichts zu melden — ein Start begänne bei $phase." }
+        3 { Log "Prüfung ohne Start (--pruefen): Warnungen, siehe oben — ein Start liefe trotzdem, ab $phase, und wiederholte sie im Abschlussbericht." }
+        2 { Log 'Prüfung ohne Start (--pruefen): Ein Start hielte an, Grund oben.' }
+    }
+    exit $rc
+}
+
 Phasen-Zeiger-Lesen
+if ($pruefen) { Nur-Pruefen }
 
 # BL-326: Wiederanlauf nach einem abgebrochenen Rollenaufruf — VOR der ersten
 # Rolle. Das ist der erste Haken der gemeinsamen Startpruefung (BL-330,
@@ -533,20 +598,9 @@ if ((team_wiederanlauf_pruefen) -eq 42) {
     exit 42
 }
 
-# BL-330, BL-333, BL-336: die gemeinsame Startpruefung — Begruendung in
-# vollautomatik.sh. Die Logik steht in team/tools/startpruefung.py, fuer beide
-# Bahnen gleich; hier wird geloggt und abgebildet: 2 = Abbruch, kein Lauf
-# gestartet, nichts gekostet; 3 = Warnungen, die der Abschlussbericht
-# wiederholt. Der Fokus eines unterbrochenen Laufs gilt weiter, wenn keiner
-# gesetzt ist — ausdruecklich, die letzte Zeile der Pruefung sagt es.
-$spArgumente = @('vollautomatik', '--ab-phase', "$abPhase")
-if (-not $env:TEAM_REDTEAM_FOCUS -and $script:laufFokus) {
-    $env:TEAM_REDTEAM_FOCUS = $script:laufFokus
-    $spArgumente += '--fokus-uebernommen'
-}
-$spAus = @(team_startpruefung $spArgumente)
-$spRc = $LASTEXITCODE
-foreach ($z in $spAus) { if ("$z") { Log "$z" } }
+Startpruefung-Fahren
+$spAus = $script:spAus
+$spRc = $script:spRc
 $script:startBefunde = @()
 if ($spRc -eq 2) { exit 2 }
 if ($spRc -eq 3) {

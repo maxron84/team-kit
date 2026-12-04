@@ -29,6 +29,13 @@ Funde ab `BL-6`. Verweise auf den Backlog eines **anderen** Projekts werden
 > Begründung jedes erledigten Punktes — sie wird nachgeschlagen, nicht
 > mitgelesen. Diese Datei trägt nur, woran noch Arbeit hängt (`BL-53`).
 
+**Stand 2026-12-04, vierte Sitzung — `--pruefen` gebaut** (Entscheid des
+Owners): `vollautomatik --pruefen` fährt die Startprüfung ohne Start, ohne
+Lauf-Log und ohne einen Stub aus `BL-326` als gesichtet zu vermerken; Exit wie
+`startpruefung.py`. Er ist der Konsistenz-Check der Scharfschalt-Sequenz,
+jetzt hinter Budget und Fokus. Belegt im Archiv bei `BL-330`; die pwsh-Hälfte
+steht in [`windows-nachweis.md`](windows-nachweis.md).
+
 **Stand 2026-12-04, dritte Sitzung, Fortsetzung — Welle 3 und Welle G
 gebaut:** die gemeinsame Startprüfung (`BL-330`, `BL-333`, `BL-336`) als
 Python-Werkzeug `team/tools/startpruefung.py` für beide Bahnen, dazu Ralphs

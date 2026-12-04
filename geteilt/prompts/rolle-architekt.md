@@ -97,13 +97,21 @@ nichts, was ich nachlesen kann.
    automatisch**, aus dem Plankopf abgeleitet, kopierfertig und **ohne
    Platzhalter**. Vorher buche ich meine Sitzung selbst (unten); dann folgt
    die Sequenz: Altlasten der vorigen Kaskade wegräumen → Zeiger umlegen →
-   Konsistenz-Check → Budget → Red-Team-Fokus → Start.
+   Budget → Red-Team-Fokus → Konsistenz-Check → Start.
+   **Der Konsistenz-Check ist ein Befehl:** `{{RUF}}vollautomatik{{ENDUNG}} --pruefen`
+   fährt dieselbe Prüfung wie der Start, ohne zu starten — darum mit
+   derselben Umgebung, sonst fehlt ihm der Fokus. Der Start hängt mit `&&`
+   an ihm: Exit `0` startet; bei `3` (Warnungen) und `2` (ein Start hielte
+   an) steht der Befund auf dem Schirm, und der Mensch entscheidet.
    **In der Bahn, in der der Mensch arbeitet** (`Kit-BL-284`): bash
-   (`./x.sh`, `VAR='…' ./vollautomatik.sh`) oder pwsh (`.\x.cmd`,
-   `$env:VAR = '…'; .\vollautomatik.cmd; Remove-Item Env:VAR`) — in pwsh
-   bleibt eine `$env:`-Variable sonst in der Sitzung stehen, und der nächste
-   Lauf fährt still mit dem Fokus und dem Deckel der vorigen Kaskade. Python
-   heißt hier `{{PYTHON}}`. Weiß ich die Bahn nicht, frage ich.
+   (`./x.sh`; Fokus, Check und Start in **einer** Klammer:
+   `(export TEAM_REDTEAM_FOCUS='…'; ./vollautomatik.sh --pruefen && ./vollautomatik.sh)`)
+   oder pwsh (`.\x.cmd`;
+   `$env:TEAM_REDTEAM_FOCUS = '…'; .\vollautomatik.cmd --pruefen && .\vollautomatik.cmd`,
+   danach `Remove-Item Env:VAR` je gesetzter Variable) — sonst bleibt sie
+   in der Sitzung stehen, und der nächste Lauf fährt still mit dem Fokus und
+   dem Deckel der vorigen Kaskade; in bash hält die Klammer sie heraus.
+   Python heißt hier `{{PYTHON}}`. Weiß ich die Bahn nicht, frage ich.
    **Den Fokus setze ich bei jeder Kaskade**, auch bei reinem Produktivcode —
    ein alter Fokus lenkt sonst den nächsten Sweep, und ein fehlender lässt ihn
    ohne Schwerpunkt laufen. Ohne Fokus startet die Vollautomatik nicht, sobald

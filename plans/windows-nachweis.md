@@ -50,16 +50,21 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl349_350_team_status_spricht_auf_der_pwsh_bahn.py `
   geteilt/tests/test_bl143_architekt_bucht_abo.py `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
-  geteilt/tests/test_bl330_333_336_startpruefung.py
+  geteilt/tests/test_bl330_333_336_startpruefung.py `
+  geteilt/tests/test_bl330_pruefen_ohne_start.py
 
-# 4. kit-melden ueber die pwsh-Bahn, an einer Wegwerf-Installation
+# 4. kit-melden und --pruefen ueber die pwsh-Bahn, an einer Wegwerf-Installation
 $probe = Join-Path ([IO.Path]::GetTempPath()) "kit-probe-$PID"
 git init -q $probe
 git -C $probe -c user.name=Probe -c user.email=probe@team-kit.local commit -q --allow-empty -m start
 pwsh -File pwsh/install.ps1 $probe -NichtInteraktiv -NurPwsh -OhneSelbsttest
 Push-Location $probe; .\kit-melden.cmd --hilfe; .\kit-melden.cmd --help
-.\team-status.cmd --hilfe 2>&1 | Select-Object -First 2; Pop-Location
-Remove-Item -Recurse -Force $probe
+.\team-status.cmd --hilfe 2>&1 | Select-Object -First 2
+git add -A; git -c user.name=Probe -c user.email=probe@team-kit.local commit -q -m inst
+.\vollautomatik.cmd --pruefen; "Exit $LASTEXITCODE"
+$env:TEAM_REDTEAM_FOCUS = 'x'; .\vollautomatik.cmd --pruefen && 'weiter'; "Exit $LASTEXITCODE"; Remove-Item Env:TEAM_REDTEAM_FOCUS
+(Get-ChildItem .team-logs -Filter 'vollautomatik-*.log' -ErrorAction SilentlyContinue).Count
+Pop-Location; Remove-Item -Recurse -Force $probe
 
 # 5. Die ganze Bahn, danach die Kit-Suite
 pwsh -File pwsh/kit-test.ps1
@@ -166,6 +171,19 @@ was dastehen muss.
 - [ ] `BL-330` (Welle 3) — Schritt 3: Die Warnung der Startprüfung steht vor
   „=== PHASE 1" und kehrt im Abschlussbericht wieder:
   `test_bl330_333_336_…::test_die_warnung_kehrt_im_abschlussbericht_wieder[pwsh]`.
+- [ ] `--pruefen` (Folgepunkt aus `BL-330`, gebaut 2026-12-04, vierte
+  Sitzung) — Schritt 3: alle `[pwsh]`-Fälle von
+  `test_bl330_pruefen_ohne_start.py` grün. Besonders
+  `test_bl330_pruefen_…::test_pruefen_laesst_den_stub_ungesichtet[pwsh]`
+  (Exit 2, der Stub ohne `team_gesichtet`, danach hält der echte Start mit
+  42 an — der Schalter `-NurLesen` in `team_wiederanlauf_pruefen`),
+  `test_bl330_pruefen_…::test_pruefen_startet_nichts_und_schreibt_kein_lauf_log[pwsh]`
+  (kein `vollautomatik-*.log`, der `Log`-Helfer schreibt nicht) und
+  `test_bl330_pruefen_…::test_pruefen_verwirft_den_zeiger_nicht[von-vorn-pwsh]`.
+  Schritt 4, an der echten Installation: Ohne Fokus stehen „Kein
+  Red-Team-Fokus", „Ein Start hielte an" und `Exit 2`; mit Fokus „nichts zu
+  melden", `weiter` und `Exit 0` (das `&&` von pwsh 7 an einer `.cmd`); die
+  Zahl der Lauf-Logs darunter ist `0`.
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.

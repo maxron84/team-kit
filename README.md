@@ -840,7 +840,9 @@ Wegen in denselben Dateien. Die pwsh-Bahn ist eine zweite
 Startprüfung hat angehalten (`BL-330`, `BL-333`, `BL-336`): Der aktive Plan ist
 nicht committet, oder für die Sweeps fehlt ein Red-Team-Fokus
 (`TEAM_REDTEAM_OHNE_FOKUS=1` startet bewusst ohne); die Meldung nennt den
-Weiterweg ·
+Weiterweg. Dieselbe Prüfung ohne Start fährt `./vollautomatik.sh --pruefen`
+(`0` nichts zu melden, `3` Warnungen, `2` ein Start hielte an) — der
+Konsistenz-Check der Scharfschalt-Sequenz ·
 `42` = Session-Limit, Lauf pausiert (kein Fehler, kein Datenverlust) ·
 `43` = **Stufe fertig, Quittung fehlt** (`BL-41`, seit 2.5.0): Die Rolle hat
 gearbeitet und das Log meldet Erfolg, aber das Promise fehlt — meist, weil sie

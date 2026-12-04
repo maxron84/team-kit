@@ -2708,11 +2708,18 @@ function team_wiederanlauf_pruefen {
       der Stub bleibt als Kostenluecke liegen. Ein Stub haelt HOECHSTENS
       EINMAL an: Er wird in beiden Faellen als gesichtet vermerkt. Begruendung
       und Feldfall ausfuehrlich in der bash-Fassung.
+
+      -NurLesen (fuer `vollautomatik --pruefen`): dieselbe Pruefung OHNE den
+      Vermerk — sonst verbrauchte die Probe das eine Anhalten. Rueckgabe dann
+      0 = nichts, 3 = Hinweis (sauberer Baum), 42 = ein Start hielte an.
     #>
+    param([switch]$NurLesen)
     $stubs = @(Team-AbgebrocheneAufrufe)
     if ($stubs.Count -eq 0) { return 0 }
     $schmutzig = @(team_schmutzige_pfade)
-    if ($schmutzig.Count) {
+    if ($schmutzig.Count -and $NurLesen) {
+        Team-Fehler '[wiederanlauf] Ein Start hielte hier an — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):'
+    } elseif ($schmutzig.Count) {
         Team-Fehler '[wiederanlauf] ANGEHALTEN — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):'
     } else {
         Team-Fehler '[wiederanlauf] Hinweis: Ein Rollenaufruf wurde abgebrochen; der Arbeitsbaum ist sauber — der Lauf geht weiter (Kit-BL-326).'
@@ -2720,9 +2727,10 @@ function team_wiederanlauf_pruefen {
     foreach ($s in $stubs) {
         Team-Fehler "  abgebrochen: $($s.Rolle), gestartet $($s.Start), Sitzung $($s.Sitzung) ($($s.Pfad))"
     }
-    Team-StubSichten -Pfade @($stubs | ForEach-Object { $_.Voll })
+    if (-not $NurLesen) { Team-StubSichten -Pfade @($stubs | ForEach-Object { $_.Voll }) }
     if (-not $schmutzig.Count) {
         Team-Fehler '  Der Stub bleibt als Kostenlücke liegen: Kosten UNBEKANNT, zu messen über das Transkript der Sitzung (kosten.py sitzung-messen).'
+        if ($NurLesen) { return 3 }
         return 0
     }
     Team-Fehler '  uncommittet:'
@@ -2730,7 +2738,11 @@ function team_wiederanlauf_pruefen {
     if ($schmutzig.Count -gt 20) { Team-Fehler "    … und $($schmutzig.Count - 20) weitere" }
     Team-Fehler '  Das ist vermutlich die halbe Arbeit des abgebrochenen Aufrufs — sein Guard lief nie zu Ende, geprüft hat sie niemand.'
     Team-Fehler '  Sichten: übernehmen (committen) oder verwerfen, dann dieselbe Zeile erneut starten.'
-    Team-Fehler '  Der Stub ist als gesichtet vermerkt — er hält den nächsten Start nicht noch einmal an.'
+    if ($NurLesen) {
+        Team-Fehler '  Nur geprüft: Der Stub bleibt ungesichtet — erst ein Start vermerkt ihn, und der hält dabei einmal an.'
+    } else {
+        Team-Fehler '  Der Stub ist als gesichtet vermerkt — er hält den nächsten Start nicht noch einmal an.'
+    }
     Team-Fehler '  Seine Kosten sind UNBEKANNT; zu messen über das Transkript der Sitzung (kosten.py sitzung-messen).'
     return 42
 }

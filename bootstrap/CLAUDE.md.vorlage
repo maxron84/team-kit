@@ -334,7 +334,8 @@ nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze.
 **4. Scharfschalt-Sequenz ist Pflicht-Ausgabe.** Am Ende jeder Aushärtung gibt
 der Architekt **immer automatisch** eine kopierfertige Startsequenz aus, aus dem
 Plankopf abgeleitet und ohne Platzhalter (Altlasten wegräumen → Zeiger umlegen →
-Konsistenz-Check → Budget → Red-Team-Fokus → Start). **Seine eigene Sitzung bucht
+Budget → Red-Team-Fokus → Konsistenz-Check → Start; der Check ist
+`{{RUF}}vollautomatik{{ENDUNG}} --pruefen`, die Startprüfung ohne Start). **Seine eigene Sitzung bucht
 er davor selbst** — mit `sitzung-messen --buchen`, vor dem Start (`Kit-BL-291`),
 und der Mensch schreibt keinen Wert ab (`Kit-BL-356`). **Grenze:** Der Architekt
 **gibt die Sequenz nur aus** — das Umschalten von

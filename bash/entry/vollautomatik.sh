@@ -8,6 +8,13 @@
 #                                        abgebrochenen PHASE wieder auf, BL-217)
 #          ./vollautomatik.sh --von-vorn (verwirft den Phasen-Zeiger und
 #                                        beginnt bei Phase 1)
+#          ./vollautomatik.sh --pruefen  (die Startpruefung allein, ohne zu
+#                                        starten: kein Lauf-Log, kein Vermerk
+#                                        an einem Stub aus BL-326; Exit 0
+#                                        nichts zu melden, 3 Warnungen, 2 ein
+#                                        Start hielte an, 1 nicht geprueft.
+#                                        Mit derselben Umgebung wie der Start
+#                                        rufen — sonst fehlt ihr der Fokus)
 #          ./vollautomatik.sh --hilfe    (diesen Kopf ausgeben; auch --help, -h)
 # Env:     TEAM_MAX_RUNDEN   Fix-Runden Frank/Axel (Default 12) — grobe Obergrenze.
 #          TEAM_FIX_MAX_STAGNATION  Auslauf-Bremse (Default = TEAM_FRANK_MAX_VERSUCHE,
@@ -82,11 +89,13 @@ if [ "$(team_auth_mode_effektiv abo)" = "abo" ]; then
 fi
 
 VON_VORN=0
+PRUEFEN=0
 for arg in "$@"; do
     case "$arg" in
         --von-vorn) VON_VORN=1 ;;
+        --pruefen) PRUEFEN=1 ;;
         --hilfe|--help|-h) team_hilfe_kopf; exit 0 ;;   # BL-223
-        *) echo "Unbekannte Option: $arg — erlaubt: --von-vorn, --hilfe" >&2; exit 2 ;;
+        *) echo "Unbekannte Option: $arg — erlaubt: --von-vorn, --pruefen, --hilfe" >&2; exit 2 ;;
     esac
 done
 # BL-241: Der Name verspricht "ab Phase N" — bis hierher galt nur `1`, und
@@ -110,7 +119,7 @@ STAGNATION_MAX="${TEAM_FIX_MAX_STAGNATION:-${TEAM_FRANK_MAX_VERSUCHE:-3}}"
 TEAM_BUDGET_USD_USER_GESETZT=0
 [ -n "${TEAM_BUDGET_USD:-}" ] && TEAM_BUDGET_USD_USER_GESETZT=1
 TEAM_BUDGET_USD="${TEAM_BUDGET_USD:-50}"
-LOG_DIR=".team-logs"; mkdir -p "$LOG_DIR"
+LOG_DIR=".team-logs"
 LAUF_LOG="$LOG_DIR/vollautomatik-$(date +%Y%m%d-%H%M%S).log"
 # Startzeitpunkt dieses Laufs — die Pro-Lauf-Deckel-Durchsetzung (budget_ok)
 # zählt nur Logs, die seither entstanden sind (BL-18). -1 s Puffer gegen
@@ -118,7 +127,12 @@ LAUF_LOG="$LOG_DIR/vollautomatik-$(date +%Y%m%d-%H%M%S).log"
 LAUF_START=$(( $(date +%s) - 1 ))
 
 # Alles doppelt: Konsole + Lauf-Log (team-status liest die letzten Zeilen).
-exec > >(tee -a "$LAUF_LOG") 2>&1
+# --pruefen ist kein Lauf und schreibt keins: team-status hielte das juengste
+# Log sonst fuer den letzten Lauf.
+if [ "$PRUEFEN" -eq 0 ]; then
+    mkdir -p "$LOG_DIR"
+    exec > >(tee -a "$LAUF_LOG") 2>&1
+fi
 
 trap 'echo "[vollautomatik] abgebrochen (Signal) — Lock wird freigegeben."; exit 130' INT TERM
 
@@ -265,16 +279,21 @@ phasen_naechste() {
 
 phasen_faellig() { [ "$1" -ge "$AB_PHASE" ]; }
 
+# --pruefen liest den Zeiger, wie der Start ihn laese, aber verwirft nichts und
+# erzaehlt nichts davon; die Startphase nennt seine Schlusszeile.
+zeiger_log() { [ "$PRUEFEN" -eq 1 ] || log "$@"; }
+zeiger_weg() { [ "$PRUEFEN" -eq 1 ] || rm -f "$PHASEN_STATE"; }
+
 phasen_zeiger_lesen() {
     if [ -n "$AB_PHASE_ANSAGE" ]; then
         AB_PHASE="$AB_PHASE_ANSAGE"
-        log "Start bei $(phasen_name "$AB_PHASE") auf Ansage (TEAM_VOLLAUTOMATIK_AB_PHASE=$AB_PHASE, Kit-BL-241) — die Phasen davor laufen NICHT."
+        zeiger_log "Start bei $(phasen_name "$AB_PHASE") auf Ansage (TEAM_VOLLAUTOMATIK_AB_PHASE=$AB_PHASE, Kit-BL-241) — die Phasen davor laufen NICHT."
         return 0
     fi
     [ -f "$PHASEN_STATE" ] || return 0
     if [ "$VON_VORN" -eq 1 ]; then
-        log "Phasen-Zeiger verworfen (--von-vorn) — der Lauf beginnt bei Phase 1."
-        rm -f "$PHASEN_STATE"
+        zeiger_log "Phasen-Zeiger verworfen (--von-vorn) — der Lauf beginnt bei Phase 1."
+        zeiger_weg
         return 0
     fi
     local vermerkt lage
@@ -282,16 +301,16 @@ phasen_zeiger_lesen() {
     lage="$(sed -n 2p "$PHASEN_STATE" 2>/dev/null)"
     case "$vermerkt" in
         2|3|4) ;;
-        *) rm -f "$PHASEN_STATE"; return 0 ;;
+        *) zeiger_weg; return 0 ;;
     esac
     if [ "$lage" != "$(phasen_lage)" ]; then
-        log "Phasen-Zeiger verworfen: Plan oder Stufenstand haben sich seither geaendert — der Lauf beginnt bei Phase 1."
-        rm -f "$PHASEN_STATE"
+        zeiger_log "Phasen-Zeiger verworfen: Plan oder Stufenstand haben sich seither geaendert — der Lauf beginnt bei Phase 1."
+        zeiger_weg
         return 0
     fi
     AB_PHASE="$vermerkt"
     LAUF_FOKUS="$(tail -n +3 "$PHASEN_STATE" 2>/dev/null)"
-    log "Faden aufgenommen bei $(phasen_name "$AB_PHASE") — die Phasen davor werden uebersprungen (Kit-BL-217). ./vollautomatik.sh --von-vorn beginnt stattdessen bei Phase 1."
+    zeiger_log "Faden aufgenommen bei $(phasen_name "$AB_PHASE") — die Phasen davor werden uebersprungen (Kit-BL-217). ./vollautomatik.sh --von-vorn beginnt stattdessen bei Phase 1."
 }
 
 # BL-23 (3): Ein Abbruch endet nie ohne Weiterweg. Der Bericht kostet nichts,
@@ -420,7 +439,56 @@ abbruch_bericht() {
     fi
 }
 
+# BL-330, BL-333, BL-336: die gemeinsame Startpruefung. Die Logik steht in
+# team/tools/startpruefung.py, fuer beide Bahnen gleich; hier wird geloggt und
+# abgebildet. Erst sammelt sie alle Befunde, dann entscheidet sie — ein
+# Neustart genuegt: 2 = Abbruch (Plan nicht im Git, kein Fokus), kein Lauf
+# gestartet, nichts gekostet; 3 = Warnungen (schmutziger Baum, ungebuchte
+# Aushaertung, wortgleicher Fokus), die der Abschlussbericht wiederholt.
+#
+# Der Fokus eines unterbrochenen Laufs gilt weiter, wenn keiner gesetzt ist —
+# ausdruecklich, und die Pruefung sagt es in ihrer letzten Zeile. Die steht
+# im Lauf-Log: Danach ist festgehalten, wie gestartet wurde.
+startpruefung_fahren() {
+    local flag="" zeile
+    if [ -z "${TEAM_REDTEAM_FOCUS:-}" ] && [ -n "$LAUF_FOKUS" ]; then
+        export TEAM_REDTEAM_FOCUS="$LAUF_FOKUS"
+        flag="--fokus-uebernommen"
+    fi
+    SP_RC=0
+    SP_AUS="$(team_startpruefung vollautomatik --ab-phase "$AB_PHASE" $flag 2>&1)" || SP_RC=$?
+    while IFS= read -r zeile; do
+        [ -n "$zeile" ] && log "$zeile"
+    done <<< "$SP_AUS"
+}
+
+# --pruefen: dieselbe Pruefung wie beim Start, ohne zu starten (Entscheid des
+# Owners, 2026-12-04) — der Konsistenz-Check der Scharfschalt-Sequenz. Der
+# Wiederanlauf liest nur: Vermerkte er den Stub, liesse der echte Start die
+# halbe Arbeit danach durch. Exit wie startpruefung.py.
+nur_pruefen() {
+    local wa_rc=0
+    team_wiederanlauf_pruefen --nur-lesen || wa_rc=$?
+    if [ "$wa_rc" -eq 42 ]; then
+        log "Prüfung ohne Start (--pruefen): Ein Start hielte vor der ersten Rolle an (Kit-BL-326, Einzelheiten darüber) — erst sichten."
+        exit 2
+    fi
+    startpruefung_fahren
+    case "$SP_RC" in
+        0) [ "$wa_rc" -eq 3 ] && SP_RC=3 ;;
+        2|3) ;;
+        *) log "Startprüfung lief nicht (Exit $SP_RC) — NICHT geprüft (Kit-BL-330)."; exit 1 ;;
+    esac
+    case "$SP_RC" in
+        0) log "Prüfung ohne Start (--pruefen): nichts zu melden — ein Start begänne bei $(phasen_name "$AB_PHASE")." ;;
+        3) log "Prüfung ohne Start (--pruefen): Warnungen, siehe oben — ein Start liefe trotzdem, ab $(phasen_name "$AB_PHASE"), und wiederholte sie im Abschlussbericht." ;;
+        2) log "Prüfung ohne Start (--pruefen): Ein Start hielte an, Grund oben." ;;
+    esac
+    exit "$SP_RC"
+}
+
 phasen_zeiger_lesen
+[ "$PRUEFEN" -eq 1 ] && nur_pruefen
 
 # BL-326: Wiederanlauf nach einem abgebrochenen Rollenaufruf — VOR der ersten
 # Rolle. Das ist der erste Haken der gemeinsamen Startpruefung (BL-330,
@@ -432,27 +500,8 @@ if ! team_wiederanlauf_pruefen; then
     exit 42
 fi
 
-# BL-330, BL-333, BL-336: die gemeinsame Startpruefung. Die Logik steht in
-# team/tools/startpruefung.py, fuer beide Bahnen gleich; hier wird geloggt und
-# abgebildet. Erst sammelt sie alle Befunde, dann entscheidet sie — ein
-# Neustart genuegt: 2 = Abbruch (Plan nicht im Git, kein Fokus), kein Lauf
-# gestartet, nichts gekostet; 3 = Warnungen (schmutziger Baum, ungebuchte
-# Aushaertung, wortgleicher Fokus), die der Abschlussbericht wiederholt.
-#
-# Der Fokus eines unterbrochenen Laufs gilt weiter, wenn keiner gesetzt ist —
-# ausdruecklich, und die Pruefung sagt es in ihrer letzten Zeile. Die steht
-# im Lauf-Log: Danach ist festgehalten, wie gestartet wurde.
-SP_FLAG=""
-if [ -z "${TEAM_REDTEAM_FOCUS:-}" ] && [ -n "$LAUF_FOKUS" ]; then
-    export TEAM_REDTEAM_FOCUS="$LAUF_FOKUS"
-    SP_FLAG="--fokus-uebernommen"
-fi
 STARTPRUEFUNG_BEFUNDE=""
-SP_RC=0
-SP_AUS="$(team_startpruefung vollautomatik --ab-phase "$AB_PHASE" $SP_FLAG 2>&1)" || SP_RC=$?
-while IFS= read -r zeile; do
-    [ -n "$zeile" ] && log "$zeile"
-done <<< "$SP_AUS"
+startpruefung_fahren
 case "$SP_RC" in
     0) ;;
     2) exit 2 ;;

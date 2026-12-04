@@ -215,6 +215,11 @@ ungebuchte Planungssitzung meldet sie, ohne anzuhalten, und wiederholt die
 Meldung im Abschlussbericht. Nach einer Pause übernimmt sie den Fokus des
 unterbrochenen Laufs.
 
+Dieselbe Prüfung ohne Start: `{{RUF}}vollautomatik{{ENDUNG}} --pruefen` —
+kein Lauf-Log, keine Rolle; Exit `0` nichts zu melden, `3` Warnungen, `2`
+ein Start hielte an. Die Sequenz des Architekten nutzt sie als
+Konsistenz-Check, mit demselben Fokus wie der Start.
+
 Vorsichtiger, Schritt für Schritt mit Halt bei dir:
 
 ```bash
@@ -402,6 +407,7 @@ Der Terminal-Abschlussbericht ist flüchtig; das Protokoll bleibt im Git.
 | Bash-Bahn (Linux · WSL) | pwsh-Bahn (Windows ohne WSL) | Wirkung |
 |---|---|---|
 | `./vollautomatik.sh` | `.\vollautomatik.cmd` | ganze Kaskade automatisch |
+| `./vollautomatik.sh --pruefen` | `.\vollautomatik.cmd --pruefen` | nur die Startprüfung, ohne Start — der Konsistenz-Check der Sequenz |
 | `./halbautomatik.sh [rolle]` | `.\halbautomatik.cmd [rolle]` | ein Schritt, Entscheidung bei dir |
 | `./fixphase.sh` | `.\fixphase.cmd` | nur die Fix-Phase (Frank ↔ Axel) mit Deckel, Bremse und Bericht |
 | `./team-status.sh` | `.\team-status.cmd` | Pipeline, Beutebuch, Kaskadenstand |
