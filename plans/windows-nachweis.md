@@ -51,7 +51,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl143_architekt_bucht_abo.py `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl330_333_336_startpruefung.py `
-  geteilt/tests/test_bl330_pruefen_ohne_start.py
+  geteilt/tests/test_bl330_pruefen_ohne_start.py `
+  geteilt/tests/test_bl344_367_basis_nach_dem_update.py
 
 # 4. kit-melden und --pruefen ueber die pwsh-Bahn, an einer Wegwerf-Installation
 $probe = Join-Path ([IO.Path]::GetTempPath()) "kit-probe-$PID"
@@ -184,6 +185,13 @@ was dastehen muss.
   Red-Team-Fokus", „Ein Start hielte an" und `Exit 2`; mit Fokus „nichts zu
   melden", `weiter` und `Exit 0` (das `&&` von pwsh 7 an einer `.cmd`); die
   Zahl der Lauf-Logs darunter ist `0`.
+- [ ] `BL-344` und `BL-367` (Welle D und H3, gebaut 2026-12-04, vierte
+  Sitzung) — Schritt 3: `test_bl344_367_basis_nach_dem_update.py` ohne
+  failed. Der eine pwsh-Fall ist das Update durch `install.ps1`,
+  `test_bl344_367_…::test_das_update_eines_bestandsprojekts[pwsh]`: Danach
+  steht `/backups/` in der `.gitignore`, `backups/` nicht mehr, und die
+  Ausgabe nennt `Kit-BL-367`. Die übrigen Fälle sind Python und laufen dort
+  mit `git merge-file` und `git check-ignore` von Git for Windows.
 - [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.

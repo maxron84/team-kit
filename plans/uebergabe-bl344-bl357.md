@@ -52,6 +52,10 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 - **Gebaut am 2026-12-04, dritte Sitzung, Fortsetzung:** Welle G (`BL-356`)
   zusammen mit Welle 3 der Übergabe zu `BL-328` bis `BL-343` (dieselbe
   Buchung). Im Archiv, der Abschnitt hier gestrichen.
+- **Gebaut am 2026-12-04, vierte Sitzung:** Welle D (`BL-344`) zusammen mit
+  Welle H3 der Übergabe zu `BL-359` bis `BL-376` (`BL-367`). Beide im Archiv,
+  die Abschnitte gestrichen. Die Logik ist Python; was Windows davon belegt,
+  steht in [`windows-nachweis.md`](windows-nachweis.md).
 
 ## Reihenfolge
 
@@ -60,7 +64,7 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | A | `BL-346`, `BL-345` | **gebaut 2026-12-04**, mit Welle H1. `Feld B` hält den Umstieg auf den Zwei-Schritt-Weg zurück, bis Windows den Fall aus `BL-345` bestätigt hat |
 | B | `BL-349`, `BL-350` | **gebaut 2026-12-04**, blind geschrieben; Nachweis auf Windows (`windows-nachweis.md`) |
 | C | `BL-347`, `BL-348` | **gebaut 2026-12-04**. Seitdem ist `kit-test.ps1` auf Windows wieder ein Signal |
-| D | `BL-344` | `kit_basis.py`, nach der Entscheidung über die Variante |
+| D | `BL-344` | **gebaut 2026-12-04**, mit Welle H3 (`BL-367`), dieselbe Basis nach dem Update |
 | E | `BL-351`, `BL-353` | Regeltexte. Franks Teil von `BL-351` zusammen mit `BL-335` (Welle 4 der anderen Übergabe): Beide fassen denselben Absatz an, und Frank steht auf der 45-Zeilen-Grenze |
 | F | `BL-355`, `BL-357` | unabhängig von allem anderen, beide `kit_meldung.py`. Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
 | G | `BL-356` | **gebaut 2026-12-04**, mit Welle 3 der anderen Übergabe (`BL-330`, dieselbe Buchung) |
@@ -87,50 +91,6 @@ Entscheidung baubar.
 | `BL-356` | Bucht der Architekt seine Aushärtung selbst, bevor er die Sequenz ausgibt — oder bleibt die Buchung der erste Schritt der Sequenz, dann als eine Zeile ohne Platzhalter? | selbst buchen: Der Mensch kennt die Werte nicht, im Feld läuft es so schon von Hand, und „vor dem Start" (`BL-291`) gilt weiter |
 
 ---
-
-## `BL-344` — die ausstehende Basis
-
-**Wo:** `geteilt/tools/kit_basis.py:343-414` (`claude`), der Konfliktweg ab
-`:390`, die geschätzte Basis in `:398-399`; `dreiwege` `:266-283`; der
-Docstring `:33-35`. Aufgerufen aus `bash/install.sh:1498-1507` und
-`pwsh/install.ps1:1728`.
-
-**Bauen (Empfehlung der Triage):**
-
-- Bei Exit 10 legt `claude()` die gerenderte Kit-Fassung als
-  `team/.kit-basis/CLAUDE.md.ausstehend` ab und merkt sich den Stand der
-  CLAUDE.md zum Zeitpunkt des Vorschlags (Prüfsumme).
-- Beim nächsten Lauf, vor dem Abgleich: Liegt eine ausstehende Fassung vor,
-  wird sie Basis, wenn **alle drei** gelten — die CLAUDE.md ist seit dem
-  Vorschlag geändert; sie trägt keine Konfliktmarken; der Dreiwege-Abgleich
-  aus jetziger CLAUDE.md, alter Basis und ausstehender Fassung mit
-  `git merge-file --ours` ergibt die CLAUDE.md unverändert. Das dritte
-  Kriterium heißt: Jede Änderung der ausstehenden Fassung ist übernommen oder
-  bewusst anders. Danach läuft der Abgleich wie heute.
-- Gilt eins nicht, bleibt alles wie heute: Basis stehen lassen, erneut
-  vorschlagen.
-- Der Installer nennt zusätzlich `kit_basis.py schreiben --claude …` als Weg
-  von Hand.
-
-**Fallen:**
-
-- Ohne das dritte Kriterium gälte eine aus anderem Grund bearbeitete
-  CLAUDE.md als Übernahme. Die neuen Regeln fielen dann beim nächsten Abgleich
-  als „bewusst entfernt" heraus — genau was der Docstring verhindern will.
-- Randfall: Löst der Mensch jeden Konflikt zugunsten des Projekts auf und gab
-  es keine konfliktfreie Änderung, ist die CLAUDE.md unverändert, und das
-  erste Kriterium hält die Übernahme zurück. Das ist der heutige Zustand,
-  kein neuer Fehler.
-- `lesen()` liefert Text, BOM und Zeilenende getrennt. Verglichen wird der
-  Text, sonst schlägt CRLF an.
-
-**Tests:** Der Fall der Triage, als Test: Basis B0; das Kit ändert Regel 2,
-das Projekt formuliert sie eigen; aufgelöst zugunsten des Projekts und
-übernommen; das nächste Kit bringt nur eine neue Regel 4. Nach dem Fix: Exit 0,
-Regel 4 eingearbeitet, die eigene Regel 2 bleibt. Heute: Exit 10, eine
-Konfliktstelle, Datei unverändert. Gegenfall: Die CLAUDE.md wird nach dem
-Vorschlag nur an anderer Stelle geändert, die konfliktfreie Änderung fehlt —
-die Basis bleibt, der Vorschlag kommt wieder.
 
 ## `BL-351` — Vertragswerte und Franks Gegenprobe
 

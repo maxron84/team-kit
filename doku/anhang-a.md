@@ -99,7 +99,7 @@ darin.
 .ralph-plan                  # Zeiger auf den aktiven Plan
 .frank-attempts              # Versuchszähler des Fixers
 .budget-ledger.lock          # Lock der Ledger-Datei (Race, HM-48)
-backups/
+/backups/                    # Sicherungen des Updates — nur an der Wurzel (BL-367)
 ```
 
 **Nicht** ignorieren: `.budget-ledger` selbst — sie ist die committete

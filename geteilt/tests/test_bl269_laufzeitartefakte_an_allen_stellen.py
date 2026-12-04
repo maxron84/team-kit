@@ -53,7 +53,8 @@ AUSNAHMEN = {
     ".ralph-plan": "setzt der Mensch vor dem Lauf, nicht die Shell waehrend "
                    "eines Rollenlaufs — sie im Muster zu verstecken, machte "
                    "den Guard blind, falls eine Rolle den Zeiger verstellt",
-    "backups/": "legt der Installer an, nicht der Loop",
+    # BL-367: an die Wurzel gebunden — dort legt der Installer ihn an.
+    "/backups/": "legt der Installer an, nicht der Loop",
 }
 
 # Punkt-Dateinamen, die einer Variablen ZUGEWIESEN werden — beide Bahnen,

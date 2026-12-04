@@ -50,6 +50,9 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
   gestrichen. Die Preise für `claude-haiku-5-5` sind an der Preisseite
   bestätigt (Stand 2026-12-04); dort steht auch, was als Promptlänge zählt:
   alle Input-Token der Anfrage, Cache-Lesen und -Schreiben eingeschlossen.
+- **Gebaut am 2026-12-04, vierte Sitzung:** Welle H3 (`BL-367`) zusammen
+  mit Welle D der Übergabe zu `BL-344` bis `BL-357` (`BL-344`). Im Archiv, der
+  Abschnitt hier gestrichen.
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -75,14 +78,14 @@ was erst mit ihm fällig wird.
 - **In den Strang (1):** `BL-364`, beim Schritt „Prüfrollen lokal" (Frage 4).
 
 Gebaut sind davon seit 2026-12-04 `BL-359`, `BL-363` und `BL-360` (3) —
-Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 — und
-`BL-371` — Welle H2.
+Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 —,
+`BL-371` — Welle H2 — und `BL-367` — Welle H3.
 
 | Welle | Einträge | Zusammen mit | Warum so |
 |---|---|---|---|
 | H1 | `BL-359`, `BL-363`, `BL-360` (3) | Welle A der Übergabe zu `BL-344` bis `BL-357` (`BL-346`, `BL-345`) | **gebaut 2026-12-04** |
 | H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | **gebaut 2026-12-04** |
-| H3 | `BL-367` | Welle D (`BL-344`) | `kit_basis.py` und die Basis nach dem Update |
+| H3 | `BL-367` | Welle D (`BL-344`) | **gebaut 2026-12-04** |
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | derselbe Beutezug-Dreisatz, dasselbe Ausschlusskriterium in `CLAUDE.md.vorlage`, dieselben Briefings an der 45-Zeilen-Grenze |
 | H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | Franks Quittung, Franks Briefing, das Ende der Fix-Phase und der Abschlussbericht |
 | H6 | `BL-362`, `BL-370` | Welle 5 (`BL-337`) | der eine CLI-Aufruf auf beiden Bahnen |
@@ -200,41 +203,6 @@ wird es beim Schritt „Prüfrollen lokal" (Frage 4): Dort braucht jede Rolle
 einen kurzen Auftrag neben dem langen, und ein Wächter hält beide gegeneinander.
 Eine Kürzung der Regeldatei für die entfernten Rollen ist davon unabhängig und
 läuft über das Regel-Inventar, weil sie keine Geltung verlieren darf.
-
-## `BL-367` — `/backups/` und der Ersetzungsweg
-
-**Wo:** `bootstrap/gitignore.fragment:22`; `geteilt/tools/kit_basis.py:162-189`
-(`gitignore`); der Abgleich `gitignore_abgleich` in `bash/install.sh:211-258`
-und `Gitignore-Abgleich` in `pwsh/install.ps1:844`;
-`geteilt/tests/test_bl269_laufzeitartefakte_an_allen_stellen.py:51-57`
-(`AUSNAHMEN`).
-
-**Bauen:**
-
-- Das Fragment trägt `/backups/`.
-- `kit_basis.py gitignore`: Zeilen der alten Basis, die die Kit-Fassung nicht
-  mehr trägt und die im Kit-Block des Projekts unverändert stehen, werden
-  entfernt und gemeldet — danach die neuen nachgetragen wie heute.
-- Ein Test über das Fragment: Jede Ordnerzeile ohne Schrägstrich am Anfang
-  oder in der Mitte greift auch unter `src/<x>/`; erlaubt nur mit Grund (die
-  Punkt-Ordner des Kits).
-
-**Fallen:**
-
-- Nur im Kit-Block ersetzen; er beginnt mit der Kopfzeile
-  `T.E.A.M.-Loop-Laufzeitartefakte`. Eine gleichlautende Zeile im eigenen Teil
-  des Projekts bleibt.
-- `test_bl269` führt `backups/` als Ausnahme; der Schlüssel zieht mit, sonst
-  prüft der Fall die neue Zeile gegen das Guard-Muster.
-- Der Projektfix in `Feld I` (`/backups/` von Hand) muss das Update
-  überstehen: Dort steht die neue Zeile schon, die alte nicht mehr.
-- Zusammen mit `BL-344`, der die Basis nach dem Update fortschreibt.
-
-**Tests:** `git check-ignore` mit dem Fragment: `src/x/backups/a` nicht
-ignoriert (gegen den alten Stand: Zeile 22, so nachgestellt),
-`backups/update-1/x` ignoriert. Update eines Projekts mit alter Basis und
-unverändertem Block: `backups/` weg, `/backups/` da, gemeldet. Eine eigene
-Zeile `backups/` außerhalb des Blocks bleibt.
 
 ## `BL-368` — der Reproducer einer Testlücke ist rot
 

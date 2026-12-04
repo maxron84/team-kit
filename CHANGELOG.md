@@ -674,6 +674,31 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Nach einer Handaufloesung rueckte die Basis der CLAUDE.md nie vor**
+  (`BL-344`, `Feld B`, beide Bahnen — die Logik ist Python). Jedes weitere
+  Update legte die alten Entscheidungen wieder als Konflikte vor, und weil
+  bei einem Konflikt die ganze Datei stehen bleibt, trug es ab der ersten
+  bewusst anderen Stelle keine Regel mehr selbst ein. Jetzt liegt neben
+  jedem Vorschlag die gerenderte Kit-Fassung als
+  `team/.kit-basis/CLAUDE.md.ausstehend`, mit der Pruefsumme der CLAUDE.md
+  von damals. Das naechste Update macht sie zur Basis, wenn die Datei
+  seither geaendert ist, keine Konfliktmarken traegt und der Abgleich mit
+  `git merge-file --ours` sie unveraendert laesst (Entscheid des Owners,
+  wie empfohlen); sonst bleibt alles wie bisher. Der Vorschlag nennt dazu
+  den Weg von Hand, `kit_basis.py schreiben --claude …`, kopierfertig in
+  der Schreibweise der Bahn. Tests: `test_bl344_367_basis_nach_dem_update.py`.
+
+- **`backups/` im gitignore-Fragment griff in jeder Tiefe** (`BL-367`,
+  `Feld I`). Ein Ordner `src/<projekt>/backups/` wurde still nie
+  versioniert. Das Fragment traegt jetzt `/backups/`, und das Update
+  erreicht auch Bestandsprojekte: `kit_basis.py gitignore` nimmt eine Zeile
+  der alten Basis, die die Kit-Fassung nicht mehr traegt, aus dem Kit-Block
+  des Projekts, wenn sie dort unveraendert steht, und meldet sie; eine
+  gleichlautende eigene Zeile davor bleibt. Ein Waechter haelt die Gattung:
+  Jede Ordnerzeile des Fragments, die in jeder Tiefe greift, braucht einen
+  Grund. Tests: `test_bl344_367_basis_nach_dem_update.py`, `test_bl269`
+  zieht den Schluessel mit.
+
 - **Ralph baute auf einem Plan, der nicht im Git lag** (`BL-333`, `Feld G`,
   beide Bahnen). Acht Stufen auf einem ungetrackten Plan, ohne Warnung vor
   fremden Aenderungen im Baum, und ein `git stash` nahm fremde Arbeit mit.

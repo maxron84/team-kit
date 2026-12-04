@@ -669,7 +669,9 @@ merkt sich in `team/.kit-basis/`, wie die Kit-Seite von `.gitignore`,
 Konfiguration und `CLAUDE.md` beim letzten Mal aussah. Was seither neu ist,
 trägt es ein: eine `.gitignore`-Zeile, einen Konfigurationswert mit seinem
 Vorgabewert, eine neue Regel in der `CLAUDE.md`. Was damals schon da war und
-bei dir fehlt, hast du bewusst entfernt — das meldet es nur. Die `CLAUDE.md`
+bei dir fehlt, hast du bewusst entfernt — das meldet es nur. Eine
+`.gitignore`-Zeile, die die Kit-Fassung nicht mehr trägt, nimmt es aus dem
+Kit-Block, solange sie dort unverändert steht (`Kit-BL-367`). Die `CLAUDE.md`
 geht durch einen Dreiwege-Abgleich: Deine Anpassungen bleiben, die alte Fassung
 liegt unter `backups/update-<zeit>/`, und `git diff -- CLAUDE.md` zeigt, was
 dazukam. Ersetzt wird keine dieser Dateien, nur ergänzt.
@@ -686,7 +688,11 @@ Konfliktmarken in den Temp-Bereich und nennt den Befehl, ihn zu übernehmen:
 ```
 
 Beim Auflösen gilt: **deine** Projekt-Spezifika und eigenen Regeln behalten,
-geänderte oder neue **Kit-Regeln übernehmen.** Überspringst du das, läuft die
+geänderte oder neue **Kit-Regeln übernehmen.** Hast du den Vorschlag
+übernommen, merkt das nächste Update es selbst (`Kit-BL-344`): Eine Stelle,
+die du bewusst anders entschieden hast, kommt nicht wieder, und neue Regeln
+trägt es wieder selbst ein. Sofort geht es mit dem Befehl, den der Vorschlag
+darunter nennt (`kit_basis.py schreiben --claude …`). Überspringst du das, läuft die
 Mechanik der Doku davon — die Skripte können dann etwas, wovon die Regeln
 nichts wissen. Genau daran ist im Feld schon einmal die halbe Kostenerfassung
 gescheitert. Dasselbe gilt beim **ersten** Update eines Projekts, das älter ist

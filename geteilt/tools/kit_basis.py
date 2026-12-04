@@ -34,6 +34,29 @@ DER WEG
     hat. Bleibt ein Konflikt offen, bleibt sie stehen — das naechste Update
     bietet dieselben Regeln noch einmal an, statt sie zu vergessen.
 
+    AUFGENOMMEN HEISST AUCH VON HAND (Kit-BL-344). Ein Konflikt endet mit
+    einem Vorschlag; loest der Mensch ihn auf und uebernimmt, erkannte das
+    naechste Update das nicht — die Basis blieb stehen, und jede bewusst
+    anders formulierte Stelle kam als Konflikt wieder, mit ihr der Stillstand
+    der ganzen Datei. Darum liegt neben jedem Vorschlag die gerenderte
+    Kit-Fassung als `CLAUDE.md.ausstehend`, dazu die Pruefsumme der CLAUDE.md
+    von damals. Das naechste Update macht sie zur Basis, wenn ALLE DREI
+    gelten: Die CLAUDE.md ist seither geaendert; sie traegt keine
+    Konfliktmarken; und der Dreiwege-Abgleich aus CLAUDE.md, alter Basis und
+    ausstehender Fassung mit `--ours` ergibt die CLAUDE.md unveraendert —
+    jede Aenderung des Vorschlags ist also uebernommen oder bewusst anders.
+    Ohne das dritte Kriterium gaelte eine aus anderem Grund bearbeitete Datei
+    als Uebernahme, und die neuen Regeln fielen danach als "bewusst entfernt"
+    heraus. Gilt eins nicht, bleibt alles wie zuvor.
+
+    EINE ZEILE, DIE DAS KIT NICHT MEHR TRAEGT (Kit-BL-367). Nachgetragen
+    wurden nur neue Zeilen; eine geaenderte (`backups/` -> `/backups/`) kam
+    dazu, die alte blieb und griff weiter. Steht eine Zeile der alten Basis,
+    die die Kit-Fassung nicht mehr traegt, unveraendert im Kit-Block des
+    Projekts (ab der Kopfzeile `T.E.A.M.-Loop-Laufzeitartefakte`), wird sie
+    dort entfernt und gemeldet. Eine gleichlautende Zeile davor, im eigenen
+    Teil des Projekts, bleibt.
+
 NUTZUNG (aus den Installern, nicht von Hand)
     kit_basis.py schreiben --ziel Z --kit K [--claude DATEI]
     kit_basis.py gitignore --ziel Z --kit K
@@ -44,8 +67,13 @@ NUTZUNG (aus den Installern, nicht von Hand)
     Ausgabe je Zeile "<marke> <text>", Marke `ok`, `!` oder `-`; der Installer
     faerbt sie. `claude` endet mit 0 (nichts offen), 10 (ein Vorschlag wartet
     auf den Menschen) oder 11 (keine Basis — der Installer meldet wie bisher).
+
+    `schreiben --claude DATEI` ist auch der Weg von Hand: Wer einen Vorschlag
+    uebernommen hat, vermerkt damit die gerenderte Kit-Fassung sofort als
+    Basis; eine ausstehende Fassung entfaellt dann.
 """
 import difflib
+import hashlib
 import os
 import re
 import subprocess
@@ -65,6 +93,14 @@ KONFIGS = (("team.config.sh", "sh", os.path.join("bash", "entry", "team.config.s
 VORLAGE_CLAUDE = "bootstrap/CLAUDE.md.vorlage"
 PLATZHALTER = re.compile(r"\{\{([A-Z_]+)\}\}")
 OFFEN, OHNE_BASIS = 10, 11
+# BL-344: die Kit-Fassung des letzten Vorschlags und die Pruefsumme der
+# CLAUDE.md von damals.
+AUSSTEHEND, AUSSTEHEND_STAND = "CLAUDE.md.ausstehend", "CLAUDE.md.ausstehend.stand"
+# Die Marken von `git merge-file` (auch diff3). `=======` allein zaehlt nicht:
+# So sieht auch eine Setext-Ueberschrift aus.
+KONFLIKTMARKE = re.compile(r"^(<{7}|>{7}|\|{7})( |$)", re.M)
+# BL-367: Ab dieser Kopfzeile steht der Kit-Block der .gitignore.
+KIT_BLOCK = "T.E.A.M.-Loop-Laufzeitartefakte"
 
 
 # --- Dateien lesen und schreiben, wie sie sind --------------------------------
@@ -154,10 +190,29 @@ def basis_schreiben(ziel, kit, claude=None):
     schreiben_wie(_basis(ziel, "konfig-schluessel"), "\n".join(zeilen) + "\n")
     if claude:
         schreiben_wie(_basis(ziel, "CLAUDE.md"), lesen(claude)[0])
+        _ausstehend_weg(ziel)
     return 0
 
 
 # --- .gitignore -----------------------------------------------------------------
+
+def _ausgemustert(text, alt, jetzt):
+    """(Text, entfernte Zeilen) — Zeilen der alten Basis, die die Kit-Fassung
+    nicht mehr traegt, aus dem Kit-Block des Projekts, wenn sie dort
+    unveraendert stehen (BL-367). Der eigene Teil davor bleibt."""
+    weg = {z.strip() for z in alt} - {z.strip() for z in jetzt}
+    zeilen = text.split("\n")
+    kopf = next((i for i, z in enumerate(zeilen) if KIT_BLOCK in z), None)
+    if not weg or kopf is None:
+        return text, []
+    behalten, entfernt = zeilen[:kopf + 1], []
+    for z in zeilen[kopf + 1:]:
+        if z.strip() in weg and z == z.strip():
+            entfernt.append(z)
+        else:
+            behalten.append(z)
+    return "\n".join(behalten), entfernt
+
 
 def gitignore(ziel, kit):
     basis = _basis(ziel, "gitignore.fragment")
@@ -166,8 +221,16 @@ def gitignore(ziel, kit):
     if not (os.path.isfile(basis) and os.path.isfile(datei) and os.path.isfile(fragment)):
         return 0
     jetzt = lesen(fragment)[0]
-    alt = set(fragment_zeilen(lesen(basis)[0]))
+    alt_zeilen = fragment_zeilen(lesen(basis)[0])
+    alt = set(alt_zeilen)
     text, bom, crlf = lesen(datei)
+    text, entfernt = _ausgemustert(text, alt_zeilen, fragment_zeilen(jetzt))
+    if entfernt:
+        schreiben_wie(datei, text, bom, crlf)
+        print(f"ok .gitignore: {len(entfernt)} Zeile(n), die die Kit-Fassung nicht "
+              f"mehr traegt, aus dem Kit-Block entfernt (Kit-BL-367):")
+        for z in entfernt:
+            print(f"-       {z}")
     da = {z.strip() for z in text.split("\n")}
     neu = [z for z in fragment_zeilen(jetzt) if z.strip() not in da and z not in alt]
     if not neu:
@@ -263,9 +326,10 @@ def _zaehlen(a, b):
     return plus, minus
 
 
-def dreiwege(projekt, basis, kit_jetzt):
+def dreiwege(projekt, basis, kit_jetzt, ours=False):
     """(Ergebnis, Zahl der Konflikte) — `git merge-file`, so wie git selbst
-    zusammenfuehrt. Konfliktstellen tragen die ueblichen Marken."""
+    zusammenfuehrt. Konfliktstellen tragen die ueblichen Marken; mit
+    `ours=True` gewinnt dort das Projekt, und es bleibt keine stehen."""
     with tempfile.TemporaryDirectory() as tmp:
         pfade = []
         for name, text in (("projekt", projekt), ("basis", basis), ("kit", kit_jetzt)):
@@ -274,12 +338,49 @@ def dreiwege(projekt, basis, kit_jetzt):
                 fh.write(text)
             pfade.append(p)
         r = subprocess.run(
-            ["git", "merge-file", "-p", "-L", "Projekt",
-             "-L", "Kit-Fassung beim letzten Update", "-L", "Kit-Fassung jetzt",
-             *pfade], capture_output=True)
+            ["git", "merge-file", "-p", *(["--ours"] if ours else []),
+             "-L", "Projekt", "-L", "Kit-Fassung beim letzten Update",
+             "-L", "Kit-Fassung jetzt", *pfade], capture_output=True)
     if r.returncode < 0 or r.returncode > 127:
         raise RuntimeError(r.stderr.decode("utf-8", "replace"))
     return r.stdout.decode("utf-8"), r.returncode
+
+
+# --- die ausstehende Fassung (BL-344) -------------------------------------------
+
+def _pruefsumme(text):
+    """Ueber den Text mit LF: Ein Editor, der CRLF schreibt, aendert nichts."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _ausstehend_weg(ziel):
+    for name in (AUSSTEHEND, AUSSTEHEND_STAND):
+        try:
+            os.remove(_basis(ziel, name))
+        except OSError:
+            pass
+
+
+def _ausstehend_merken(ziel, kit_jetzt, projekt):
+    os.makedirs(os.path.join(ziel, BASIS), exist_ok=True)
+    schreiben_wie(_basis(ziel, AUSSTEHEND), kit_jetzt)
+    schreiben_wie(_basis(ziel, AUSSTEHEND_STAND), _pruefsumme(projekt) + "\n")
+
+
+def ausstehend_aufgenommen(ziel, projekt, basis):
+    """Die Kit-Fassung des letzten Vorschlags, wenn das Projekt sie
+    aufgenommen hat — sonst None. Die drei Kriterien stehen im Kopf."""
+    pfad, stand = _basis(ziel, AUSSTEHEND), _basis(ziel, AUSSTEHEND_STAND)
+    if not (os.path.isfile(pfad) and os.path.isfile(stand)):
+        return None
+    if lesen(stand)[0].strip() == _pruefsumme(projekt):
+        return None                     # (1) seit dem Vorschlag unveraendert
+    if KONFLIKTMARKE.search(projekt):
+        return None                     # (2) Konfliktmarken stehen noch darin
+    ausstehend = lesen(pfad)[0]
+    if dreiwege(projekt, basis, ausstehend, ours=True)[0] != projekt:
+        return None                     # (3) eine Aenderung des Vorschlags fehlt
+    return ausstehend
 
 
 def _werte(vorlage, gerendert):
@@ -348,18 +449,27 @@ def claude(ziel, kit, neu, sicherung, ablage, bahn):
     kit_jetzt = lesen(neu)[0]
     basis_pfad = _basis(ziel, "CLAUDE.md")
     geschaetzt = None
+
+    def basis_setzen(text):
+        os.makedirs(os.path.dirname(basis_pfad), exist_ok=True)
+        schreiben_wie(basis_pfad, text)
+        _ausstehend_weg(ziel)
+
     if os.path.isfile(basis_pfad):
         basis = lesen(basis_pfad)[0]
+        aufgenommen = ausstehend_aufgenommen(ziel, projekt, basis)
+        if aufgenommen is not None:
+            basis = aufgenommen
+            basis_setzen(basis)
+            print("ok CLAUDE.md: Den Vorschlag des letzten Updates hast du "
+                  "aufgenommen — seine Kit-Fassung ist jetzt die Basis, deine "
+                  "Entscheidungen von damals kommen nicht wieder (Kit-BL-344).")
     else:
         schaetzung = basis_schaetzen(kit, kit_jetzt, projekt)
         if schaetzung is None:
             return OHNE_BASIS
         basis, commit, datum = schaetzung
         geschaetzt = (commit, datum)
-
-    def basis_setzen(text):
-        os.makedirs(os.path.dirname(basis_pfad), exist_ok=True)
-        schreiben_wie(basis_pfad, text)
 
     if kit_jetzt == basis:
         print("ok CLAUDE.md: seit dem letzten Update keine neue Regel in der "
@@ -411,6 +521,18 @@ def claude(ziel, kit, neu, sicherung, ablage, bahn):
               if bahn == "ps1" else f"cp \"{vorschlag}\" \"{pfad}\"")
     print(f"-     Ansehen{', Konflikte aufloesen' if konflikte else ''}, "
           f"dann uebernehmen:  {befehl}")
+    # BL-344: Die Fassung merken, damit das naechste Update die Uebernahme
+    # selbst erkennt — und den Weg von Hand nennen, der sofort gilt.
+    _ausstehend_merken(ziel, kit_jetzt, projekt)
+    if bahn == "ps1":
+        q = lambda p: f"'{os.path.abspath(p)}'"  # noqa: E731
+    else:
+        q = lambda p: '"' + os.path.abspath(p).replace("\\", "/") + '"'  # noqa: E731
+    hand = (f"{'& ' if bahn == 'ps1' else ''}{q(sys.executable)} {q(__file__)} "
+            f"schreiben --ziel {q(ziel)} --kit {q(kit)} --claude {q(neu)}")
+    print("-     Nach der Uebernahme rueckt das naechste Update die Basis selbst "
+          "vor (Kit-BL-344); sofort geht es von Hand:")
+    print(f"-       {hand}")
     return OFFEN
 
 

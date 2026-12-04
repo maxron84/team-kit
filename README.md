@@ -127,8 +127,8 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 26 Einträge.** Elf kommen aus der Triage vom 2026-12-03
-(Meldungen aus `Feld H` und dem neuen `Feld I`), sieben aus der vom
+**Offen sind 24 Einträge.** Zehn kommen aus der Triage vom 2026-12-03
+(Meldungen aus `Feld H` und dem neuen `Feld I`), sechs aus der vom
 2026-10-28 und ihrem Nachzügler vom 2026-10-29 (Meldungen aus `Feld B` und
 `Feld H`, dazu eine Rückfrage des Owners zum Rückkanal für fremde Nutzer und
 ein Beifang), fünf aus der vom 2026-10-17
@@ -157,16 +157,16 @@ selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
 (`BL-326`, `BL-327`) und fünf aus der vom 2026-10-17 (`BL-328`, `BL-331`,
 `BL-338`, `BL-342`, `BL-343`) am 2026-10-18; am 2026-12-04 sechs aus der vom
 2026-10-17 (`BL-332`, `BL-334`, `BL-339` und die Startprüfung `BL-330`,
-`BL-333`, `BL-336`), sieben aus der vom 2026-10-28 (`BL-345` bis `BL-350` und
-`BL-356`) und sieben aus der vom 2026-12-03 (`BL-359`, `BL-363`,
-`BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`). Die Begründung jeder
+`BL-333`, `BL-336`), acht aus der vom 2026-10-28 (`BL-344` bis `BL-350`
+und `BL-356`) und acht aus der vom 2026-12-03 (`BL-359`, `BL-363`,
+`BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`, `BL-367`). Die Begründung jeder
 Entscheidung steht im Archiv bei ihrem Eintrag. Dass
 Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
 erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (287 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (289 Einträge).
 
 ---
 
@@ -469,7 +469,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (287 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (289 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -543,7 +543,9 @@ letzten Update** in `.gitignore`, Konfiguration und `CLAUDE.md` neu hat, trägt
 es selbst nach; die `CLAUDE.md` geht dafür durch einen Dreiwege-Abgleich, die
 alte Fassung wird gesichert (`BL-311`). Von Hand bleibt nur, was Kit und
 Projekt an derselben Stelle geändert haben — dafür liegt ein Vorschlag mit
-Konfliktmarken bereit.
+Konfliktmarken bereit; ist er übernommen, rückt das nächste Update die Basis
+selbst vor (`BL-344`). Eine `.gitignore`-Zeile, die das Kit nicht mehr
+trägt, nimmt es aus dem Kit-Block (`BL-367`).
 
 > ⚠ **`--force` ist kein Update.** Es überschreibt auch Projektdaten:
 > `.budget-ledger` wird geleert (Kostenhistorie weg), `.ralph-state` auf `1`

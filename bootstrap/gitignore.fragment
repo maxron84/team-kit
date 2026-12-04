@@ -19,7 +19,7 @@
 .team-focus-marv
 .frank-attempts
 .budget-ledger.lock
-backups/
+/backups/
 # BL-242: die Sitzungsprotokolle (team/tools/protokolle.py ablegen). In einem
 # Protokoll steht alles, was je in eine Sitzung eingefuegt wurde — Token,
 # Kennwoerter, Kundennamen. NIE versionieren.
