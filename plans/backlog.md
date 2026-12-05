@@ -29,6 +29,18 @@ Funde ab `BL-6`. Verweise auf den Backlog eines **anderen** Projekts werden
 > Begründung jedes erledigten Punktes — sie wird nachgeschlagen, nicht
 > mitgelesen. Diese Datei trägt nur, woran noch Arbeit hängt (`BL-53`).
 
+**Stand 2026-12-05 — der Windows-Nachweis ist vollständig:** Alle Punkte
+in [`windows-nachweis.md`](windows-nachweis.md) sind auf der
+Windows-Maschine belegt (Windows 11, pwsh 7.7.0); der Hook schweigt. Dabei
+fiel ein Befund an, gefixt vor dem Abhaken: Die Probe `pruefe-windows.ps1`
+las den Exit-Code nach einer vorzeitig beendeten Pipeline und hielt git und
+Python für nicht lauffähig (Wächter in `test_bl122_native_exitcode.py`).
+`BL-361` hat einen Nachtrag auf Entscheid des Owners: Die Probe nennt eine
+laufende AMD Software auch bei schnellem Start beim Namen (im Archiv).
+`kit-test.ps1` und die Kit-Suite sind am Stand des Nachtrags grün. Die
+erledigten Punkte räumt der nächste Commit ab; der Test der Liste verlangt
+dabei mindestens einen genannten Testfall und muss mit.
+
 **Stand 2026-12-04, vierte Sitzung — `--pruefen`, Welle D, H3 und F und der
 Folgepunkt von `BL-329` gebaut:** `vollautomatik --pruefen` (Entscheid des Owners) fährt die
 Startprüfung ohne Start, ohne Lauf-Log und ohne einen Stub aus `BL-326` als

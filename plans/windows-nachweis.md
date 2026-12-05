@@ -210,7 +210,7 @@ was dastehen muss.
   `test_bl330_333_336_…::test_ein_ungetrackter_plan_startet_keinen_bau[pwsh]`.
   **Belegt 2026-12-04:** alle sechs genannten `[pwsh]`-Fälle grün, die Datei
   42/42.
-- [ ] `BL-336` (Welle 3) — Schritt 3: ohne Fokus Exit 2
+- [x] `BL-336` (Welle 3) — Schritt 3: ohne Fokus Exit 2
   (`test_bl330_333_336_…::test_ohne_fokus_startet_kein_lauf[pwsh]`), mit
   `TEAM_REDTEAM_OHNE_FOKUS=1` läuft sie
   (`test_bl330_333_336_…::test_ohne_fokus_auf_ansage_faehrt_der_lauf[pwsh]`),
@@ -223,10 +223,11 @@ was dastehen muss.
   `test_bl330_333_336_…::test_die_wiederaufnahme_gibt_marv_den_fokus_des_laufs[pwsh]`).
   Schritt 5: Der Trockenlauf von `kit-test.ps1` (Schritt 9/9) läuft mit
   gesetztem Fokus durch.
-  **Stand 2026-12-04:** Schritt 3 belegt — alle sechs `[pwsh]`-Fälle grün.
-  Schritt 5 (der Trockenlauf mit Fokus, Schritt 9/9 von `kit-test.ps1`) steht
-  aus: Der Neulauf nach dem Fix wurde in Schritt 6c auf Anweisung des Owners
-  abgebrochen.
+  **Belegt 2026-12-05:** Schritt 3 am 2026-12-04 — alle sechs `[pwsh]`-Fälle
+  grün. Schritt 5 am 2026-12-05 (Stand `e2ccee3`) — der Trockenlauf in
+  Schritt 9/9 von `kit-test.ps1` lief mit gesetztem Fokus durch:
+  „Vollautomatik läuft durch (Exit 0)", Ralph hat quittiert, Harry und Marv
+  haben gesweept, der Abschlussbericht erscheint, keine echten CLI-Kosten.
 - [x] `BL-330` (Welle 3) — Schritt 3: Die Warnung der Startprüfung steht vor
   „=== PHASE 1" und kehrt im Abschlussbericht wieder:
   `test_bl330_333_336_…::test_die_warnung_kehrt_im_abschlussbericht_wieder[pwsh]`.
@@ -274,7 +275,7 @@ was dastehen muss.
   Kopf auf stdout, unter der Windows-Codepage ohne `UnicodeEncodeError`) und
   mit einem Bedienfehler (ein Satz, kein Traceback).
   **Belegt 2026-12-04:** 92/92 grün.
-- [ ] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
+- [x] Die ganze Bahn — Schritt 5: `kit-test.ps1` und die Kit-Suite sind grün.
   Seit Welle C (`BL-347`, `BL-348`) ist das ein Signal: Erwartet ist kein
   failed, und ein Rot ist ein Befund wie die Punkte oben — mit dem Fix zuerst.
   **Rot 2026-12-04, Befund:** Im Lauf des Owners war die Kit-Suite rot mit genau
@@ -286,3 +287,10 @@ was dastehen muss.
   die README-Zahlen gemessen (2521 Fälle). AMD Software lief dabei; der
   Python-Start lag vorher und nachher bei 20 ms. Steht aus: Schritt 5 ganz,
   nach Schritt 1b.
+  **Belegt 2026-12-05** (Stand `e2ccee3`, nach Schritt 1b; AMD Software lief
+  während des ganzen Laufs nicht, Schritt 2 mit 21 ms je Start und Exit 0):
+  `kit-test.ps1` grün nach 82 min, die Schritte 1 bis 9 ohne rote Zeile,
+  Schlusszeile „Selbstverifikation grün (pwsh-Bahn)"; die drei vollen
+  Suite-Durchgänge mit je 1979 grün und 545 übersprungen, die README-Zahlen
+  gemessen (2524 Fälle). Die Kit-Suite grün nach 26 min: 2490 passed,
+  58 skipped, kein failed.
