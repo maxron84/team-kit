@@ -76,6 +76,9 @@ TEAM_LAUFZEIT_BELEG="${TEAM_LAUFZEIT_BELEG:-}"
 # (siehe team.config.sh). Beide leer = keine Pruefung.
 TEAM_LAUFZEIT_AUSWERTUNG="${TEAM_LAUFZEIT_AUSWERTUNG:-}"
 TEAM_LAUFZEIT_PRAEFIX="${TEAM_LAUFZEIT_PRAEFIX:-}"
+# BL-351: Der Befehl fuer EINE Testdatei (siehe team.config.sh). Leer =
+# Franks Gegenprobe laeuft nicht, und Frank sagt es bei jedem Fix.
+TEAM_EINZELTEST="${TEAM_EINZELTEST:-}"
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -2438,6 +2441,53 @@ team_reproducer_liegt_vor() {
     [ -z "$pfad" ] && return 0
     [ -e "$pfad" ] && return 0
     return 1
+}
+
+# --- Franks Gegenprobe als Mechanik (BL-351) ----------------------------------
+# team_reproducer_gegenprobe <rolle> <HM-Nr> <start-hash>
+#   Rueckgabe 1 = Befund: Der Reproducer ist schon OHNE den Fix gruen; der
+#   Stand fuer das Beutebuch steht dann in TEAM_GEGENPROBE_STAND.
+#   Rueckgabe 0 = bestanden, nicht geprueft oder nicht konfiguriert — gemeldet,
+#   nichts davon ein Befund.
+#
+# WAS IM FELD PASSIERT IST (`Feld H`, 2026-10-28). Ein Fund behauptete, wie
+# sich ein Werkzeug verhaelt; Frank stellte den Pruefpfad des Plans um und
+# schrieb einen Test dazu. Der Test war schon VOR dem Fix gruen — die
+# Behauptung war falsch, gefunden erst im Closeout. Franks Regel ("Ohne meinen
+# Fix muss dieser Test rot werden — geprueft, nicht vermutet") stand nur im
+# Prompt; team_reproducer_liegt_vor prueft, ob die Datei existiert, nicht, ob
+# sie ohne den Fix rot ist.
+#
+# Entscheid des Owners (2026-12-04/05): die Gegenprobe als Mechanik, mit dem
+# Befehl TEAM_EINZELTEST; gruen ohne Fix geht an den Menschen (Exit 46, der
+# Ausgang aus BL-372), Franks Commits bleiben. Die Logik steht einmal, in
+# team/tools/gegenprobe.py: zwei Arbeitsbaeume, mit dem Fix muss der Test
+# gruen sein, ohne ihn rot.
+TEAM_GEGENPROBE_STAND=""
+team_reproducer_gegenprobe() {
+    local rolle="$1" hm="$2" start="$3" pfad werkzeug ausgabe vorschlag rc=0
+    TEAM_GEGENPROBE_STAND=""
+    pfad="$($TEAM_BEUTEBUCH_TOOL reproducer "$hm" 2>/dev/null || true)"
+    [ -n "$pfad" ] || return 0
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/gegenprobe.py"
+    if [ ! -f "$werkzeug" ]; then
+        echo "[$rolle] Gegenprobe NICHT gefahren: team/tools/gegenprobe.py fehlt (Kit-BL-351)." >&2
+        return 0
+    fi
+    if [ -z "${TEAM_EINZELTEST:-}" ]; then
+        echo "[$rolle] Gegenprobe NICHT gefahren: TEAM_EINZELTEST ist leer — ob $pfad ohne den Fix rot ist, prüft niemand (Kit-BL-351)." >&2
+        vorschlag="$("$TEAM_PYTHON" "$werkzeug" vorschlag --smoke "${TEAM_SMOKE_TEST:-}" 2>/dev/null || true)"
+        [ -n "$vorschlag" ] && echo "  Vorschlag für team.config.sh: TEAM_EINZELTEST=\"$vorschlag\"" >&2
+        return 0
+    fi
+    ausgabe="$("$TEAM_PYTHON" "$werkzeug" pruefen --datei "$pfad" --start "$start" \
+                --befehl "$TEAM_EINZELTEST" --frist "${TEAM_SMOKE_TEST_TIMEOUT:-600}" 2>&1)" || rc=$?
+    [ -n "$ausgabe" ] && printf '%s\n' "$ausgabe" | sed "s/^/[$rolle] /" >&2
+    if [ "$rc" -eq 3 ]; then
+        TEAM_GEGENPROBE_STAND="Der Reproducer $pfad ist schon ohne den Fix grün — die Prämisse des Funds trägt nicht (Kit-BL-351)"
+        return 1
+    fi
+    return 0
 }
 
 # --- Steuerzeichen im Ergebnis einer schreibenden Rolle (BL-327) -------------

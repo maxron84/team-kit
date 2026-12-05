@@ -265,6 +265,18 @@ if ($budgetGesprengt -eq 0) {
             Team-Fehler '  Kein Rollback, kein Fehlversuch: Der Fund bleibt erledigt. Die genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann weiter.'
             exit 45
         }
+        # BL-351: Franks Gegenprobe als Mechanik — mit dem Fix gruen, ohne
+        # ihn rot. Gruen ohne Fix geht an den Menschen (Exit 46, der Ausgang
+        # aus BL-372); Franks Commits bleiben. Ausfuehrlich in der bash-Fassung.
+        $gegenStand = team_reproducer_gegenprobe 'frank' $hm $startHash
+        if ($gegenStand) {
+            Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('set', $hm, 'an Mensch eskaliert', '--stand', $gegenStand) | Out-Null
+            team_eskalation_sichern 'frank' $hm
+            team_changelog_pruefen 'frank' $startHash '--fund' $hm
+            Team-Fehler "[frank] $hm an den Menschen eskaliert — Stand: $gegenStand"
+            Team-Fehler '  Franks Commits bleiben, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-351, der Ausgang aus Kit-BL-372).'
+            exit 46
+        }
         # BL-369: Steht der Eintrag im [Unreleased]-Block? Ein Hinweis, der
         # nichts sperrt — der Abschlussbericht sammelt ihn noch einmal.
         team_changelog_pruefen 'frank' $startHash '--fund' $hm

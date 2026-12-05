@@ -1147,6 +1147,14 @@ import sys, pathlib
  domaenen, commit, weiterer, test_bestand, plan_bestand,
  python_name, bahn_ruf, bahn_endung, bahn_konfig,
  bahn_lib, bahn_redteam, kit_pfad, claude_bin) = sys.argv[1:23]
+def einzeltest_vorschlag(kit, befehl):
+    """BL-351: TEAM_EINZELTEST aus dem Smoke-Test (gegenprobe.py) oder ''."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(kit) / "geteilt" / "tools"))
+        from gegenprobe import vorschlag
+        return vorschlag(befehl)
+    except Exception:
+        return ""
 # BL-113: siehe die Begruendung bei fuelle() weiter unten. Die Regel steht
 # hier ein zweites Mal, weil der Update-Pfad eine eigene Fuell-Routine hat —
 # und ein Update, das die Kodierung verliert, ist genau der Fall, in dem ein
@@ -1192,6 +1200,10 @@ for a, b in [("{{PROJEKTNAME}}", projekt), ("{{PRODUKTIVCODE}}", prod),
                "Ihn zu bauen ist Aufgabe von Stufe 1 dieser Kaskade; bis "
                "dahin entfaellt der Schritt, und ich erfinde keinen Befehl.")),
              ("{{SMOKE_TEST_KONFIG}}", smoke),
+             # BL-351: der Befehl fuer EINE Testdatei, vorbelegt, wenn der
+             # Smoke-Test pytest faehrt — die Regel steht EINMAL, in
+             # gegenprobe.py (vorschlag); sonst leer.
+             ("{{EINZELTEST_KONFIG}}", einzeltest_vorschlag(kit_pfad, smoke)),
              ("{{TECH_STACK}}", stack), ("{{DEPLOY}}", deploy),
              ("{{DEPLOY_AUSNAHMEN}}", ausn), ("{{DOMAENEN}}", domaenen),
              ("{{COMMIT_ENTSCHEID}}", commit),
@@ -2033,6 +2045,14 @@ import sys, pathlib
  domaenen, commit, weiterer, test_bestand, plan_bestand,
  python_name, bahn_ruf, bahn_endung, bahn_konfig,
  bahn_lib, bahn_redteam, kit_pfad, claude_bin) = sys.argv[1:23]
+def einzeltest_vorschlag(kit, befehl):
+    """BL-351: TEAM_EINZELTEST aus dem Smoke-Test (gegenprobe.py) oder ''."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(kit) / "geteilt" / "tools"))
+        from gegenprobe import vorschlag
+        return vorschlag(befehl)
+    except Exception:
+        return ""
 # BL-113: utf-8-sig liest ein vorhandenes BOM weg, statt es als ﻿ mitten
 # in den Text zu nehmen. Ob beim Schreiben wieder eines hinkommt, entscheidet
 # unten allein die Endung — nicht der Zufall, was in der Vorlage stand.
@@ -2062,6 +2082,10 @@ for a, b in [("{{PROJEKTNAME}}", projekt), ("{{PRODUKTIVCODE}}", prod),
                "Ihn zu bauen ist Aufgabe von Stufe 1 dieser Kaskade; bis "
                "dahin entfaellt der Schritt, und ich erfinde keinen Befehl.")),
              ("{{SMOKE_TEST_KONFIG}}", smoke),
+             # BL-351: der Befehl fuer EINE Testdatei, vorbelegt, wenn der
+             # Smoke-Test pytest faehrt — die Regel steht EINMAL, in
+             # gegenprobe.py (vorschlag); sonst leer.
+             ("{{EINZELTEST_KONFIG}}", einzeltest_vorschlag(kit_pfad, smoke)),
              ("{{TECH_STACK}}", stack), ("{{DEPLOY}}", deploy),
              ("{{DEPLOY_AUSNAHMEN}}", ausn), ("{{DOMAENEN}}", domaenen),
              ("{{COMMIT_ENTSCHEID}}", commit),

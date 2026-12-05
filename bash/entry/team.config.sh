@@ -183,6 +183,18 @@ TEAM_SMOKE_TEST_TIMEOUT="${TEAM_SMOKE_TEST_TIMEOUT:-600}"
 # trotzdem, sobald die Fix-Phase committet hat (BL-341).
 TEAM_SMOKE_TEST_SCHNELL="${TEAM_SMOKE_TEST_SCHNELL:-}"
 
+# BL-351: Der Befehl fuer EINE Testdatei (optional). Nach Franks Fix faehrt
+# das Kit damit seinen Reproducer zweimal, je in einem eigenen Arbeitsbaum:
+# mit dem Fix muss er gruen sein, am Stand OHNE den Fix rot. Ist er dort
+# schon gruen, prueft er nichts, was der Fix geaendert hat — die Praemisse
+# des Funds traegt nicht, und der Fund geht an den Menschen (Exit 46, wie
+# Kit-BL-372); Franks Commits bleiben. Im Feld war genau so ein Test schon
+# vor dem Fix gruen, und erst der Closeout fand es. `{datei}` steht fuer den
+# Pfad des Reproducers; ohne Platzhalter wird er angehaengt. Leer = die
+# Gegenprobe laeuft nicht, Frank sagt es bei jedem Fix. Der Installer belegt
+# den Wert vor, wenn der Smoke-Test pytest faehrt.
+TEAM_EINZELTEST="${TEAM_EINZELTEST:-{{EINZELTEST_KONFIG}}}"
+
 # BL-300: Die Zielstand-Pruefung (optional). Prueft, ob das, woran geprueft
 # wird — Geraet, Emulator, installierte Fassung —, der Stand ist, der eben
 # gebaut wurde. Im Feld lag vor einer entscheidenden Handpruefung noch der Bau

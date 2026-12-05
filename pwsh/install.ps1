@@ -340,6 +340,20 @@ function Fuelle-Datei {
     [System.IO.File]::WriteAllText($Pfad, $text, (Team-Kodierung $Pfad))
 }
 
+function Einzeltest-Vorschlag {
+    # BL-351: TEAM_EINZELTEST aus dem Smoke-Test, wenn der pytest faehrt —
+    # gefragt wird gegenprobe.py (vorschlag), dieselbe Regel wie in
+    # install.sh. Ohne Python oder ohne pytest: leer.
+    param([string]$SmokeTest)
+    if (-not $SmokeTest) { return '' }
+    $py = Finde-Python
+    $werkzeug = Join-Path $KIT 'geteilt\tools\gegenprobe.py'
+    if (-not $py -or -not (Test-Path -LiteralPath $werkzeug -PathType Leaf)) { return '' }
+    $global:LASTEXITCODE = 0
+    $aus = @(& $py $werkzeug 'vorschlag' '--smoke' $SmokeTest 2>$null)
+    return "$(@($aus | Where-Object { "$_".Trim() })[0])".Trim()
+}
+
 function Setze-Werte {
     <#
       Baut das Platzhalter-Buch. Die Liste ist zeichengleich mit der in
@@ -388,6 +402,9 @@ function Setze-Werte {
             'Fuer dieses Projekt ist noch KEIN Smoke-Test konfiguriert. Ihn zu bauen ist Aufgabe von Stufe 1 dieser Kaskade; bis dahin entfaellt der Schritt, und ich erfinde keinen Befehl.'
         })
         '{{SMOKE_TEST_KONFIG}}' = $SmokeTest
+        # BL-351: der Befehl fuer EINE Testdatei, vorbelegt, wenn der
+        # Smoke-Test pytest faehrt — die Regel steht EINMAL, in gegenprobe.py.
+        '{{EINZELTEST_KONFIG}}' = (Einzeltest-Vorschlag $SmokeTest)
         '{{TECH_STACK}}'       = $TechStack
         '{{DEPLOY}}'           = $Deploy
         '{{DEPLOY_AUSNAHMEN}}' = $DeployAusnahmen

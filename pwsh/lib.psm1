@@ -302,6 +302,9 @@ $TEAM_LAUFZEIT_BELEG = Team-Default 'TEAM_LAUFZEIT_BELEG' ''
 # (siehe team.config.ps1). Beide leer = keine Pruefung.
 $TEAM_LAUFZEIT_AUSWERTUNG = Team-Default 'TEAM_LAUFZEIT_AUSWERTUNG' ''
 $TEAM_LAUFZEIT_PRAEFIX = Team-Default 'TEAM_LAUFZEIT_PRAEFIX' ''
+# BL-351: Der Befehl fuer EINE Testdatei (siehe team.config.ps1). Leer =
+# Franks Gegenprobe laeuft nicht, und Frank sagt es bei jedem Fix.
+$TEAM_EINZELTEST = Team-Default 'TEAM_EINZELTEST' ''
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -2267,6 +2270,46 @@ function team_steuerzeichen_pruefen {
     return $true
 }
 
+function team_reproducer_gegenprobe {
+    <#
+      BL-351: Franks Gegenprobe als Mechanik — ausfuehrlich in der
+      bash-Fassung. Gibt den Stand fuer das Beutebuch zurueck, wenn der
+      Reproducer schon OHNE den Fix gruen ist (Befund); sonst '' — bestanden,
+      nicht geprueft oder nicht konfiguriert, alles gemeldet. Die Logik steht
+      einmal, in team/tools/gegenprobe.py.
+    #>
+    param([string]$Rolle, [string]$Hm, [string]$Start)
+    $pfad = "$(@(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('reproducer', $Hm) 2>$null)[0])".Trim()
+    if (-not $pfad) { return '' }
+    $werkzeug = Join-Path $PSScriptRoot 'tools/gegenprobe.py'
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if (-not (Test-Path -LiteralPath $werkzeug -PathType Leaf) -or -not $py) {
+        Team-Fehler "[$Rolle] Gegenprobe NICHT gefahren: team/tools/gegenprobe.py oder der Interpreter fehlt (Kit-BL-351)."
+        return ''
+    }
+    if (-not $TEAM_EINZELTEST) {
+        Team-Fehler "[$Rolle] Gegenprobe NICHT gefahren: TEAM_EINZELTEST ist leer — ob $pfad ohne den Fix rot ist, prüft niemand (Kit-BL-351)."
+        $smoke = if ($TEAM_SMOKE_TEST) { $TEAM_SMOKE_TEST } else { '' }
+        $vorschlag = "$(@(& $py $werkzeug 'vorschlag' '--smoke' $smoke 2>$null)[0])".Trim()
+        if ($vorschlag) { Team-Fehler "  Vorschlag für team.config.ps1: `$TEAM_EINZELTEST = '$vorschlag'" }
+        return ''
+    }
+    $frist = if ($TEAM_SMOKE_TEST_TIMEOUT) { "$TEAM_SMOKE_TEST_TIMEOUT" } else { '600' }
+    $global:LASTEXITCODE = 0
+    $aus = @(& $py $werkzeug 'pruefen' '--datei' $pfad '--start' $Start '--befehl' $TEAM_EINZELTEST '--frist' $frist 2>$null)
+    $rc = $LASTEXITCODE
+    foreach ($z in $aus) { Team-Fehler "[$Rolle] $z" }
+    if ($rc -eq 3) {
+        return "Der Reproducer $pfad ist schon ohne den Fix grün — die Prämisse des Funds trägt nicht (Kit-BL-351)"
+    }
+    return ''
+}
+
 function team_changelog_pruefen {
     <#
       BL-369: Stehen die CHANGELOG-Eintraege der Commits <Start>..HEAD im
@@ -3256,7 +3299,7 @@ $script:TEAM_SMOKE_PARALLEL_ZEILE = ''
 Export-ModuleMember -Function * -Variable @(
     'SMOKE_ZEILE', 'SMOKE_SUFFIX', 'TEAM_SMOKE_TEST_TIMEOUT', 'TEAM_SMOKE_TEST_SCHNELL',
     'TEAM_ZIELSTAND_PRUEFUNG', 'TEAM_LAUFZEIT_BELEG',
-    'TEAM_LAUFZEIT_AUSWERTUNG', 'TEAM_LAUFZEIT_PRAEFIX',
+    'TEAM_LAUFZEIT_AUSWERTUNG', 'TEAM_LAUFZEIT_PRAEFIX', 'TEAM_EINZELTEST',
     'TEAM_SMOKE_PARALLEL_ZEILE',
     'TEAM_MODEL_LOOP', 'TEAM_MODEL_STRONG',
     'TEAM_ROLE_BUDGET_USD', 'TEAM_ROLE_HARDCAP_USD',

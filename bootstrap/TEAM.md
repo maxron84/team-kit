@@ -426,6 +426,7 @@ Der Abschlussbericht der Vollautomatik nennt jeden solchen Eintrag.
 | `{{PYTHON}} team/tools/prozesse.py pruefen` | *(gleich)* | Waisen-Kandidaten unter den Prozessen dieses Projekts, mit Begründung — räumt nichts ab (`Kit-BL-278`) |
 | `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft, was die Commits seither neu bringen (ein Byte, das schon vorher dastand, nur als Hinweis, `Kit-BL-365`), `--versioniert` alles (`Kit-BL-327`) |
 | `{{PYTHON}} team/tools/changelog.py pruefen --seit <commit>` | *(gleich)* | stehen die CHANGELOG-Einträge seit `<commit>` im `[Unreleased]`-Block, nicht unter einer Version? Frank und Ralph fragen es nach jeder Quittung, der Abschlussbericht für den ganzen Lauf (`Kit-BL-369`) |
+| `{{PYTHON}} team/tools/gegenprobe.py pruefen --datei <test> --start <commit> --befehl "<einzeltest>"` | *(gleich)* | Franks Gegenprobe: der Reproducer `<test>` in zwei eigenen Arbeitsbäumen — mit dem Fix (HEAD) muss er grün sein, am Stand `<commit>` ohne den Fix rot; Exit 3 heißt, er ist schon ohne den Fix grün. Frank fährt das nach jedem Fix selbst, wenn `TEAM_EINZELTEST` gesetzt ist (`Kit-BL-351`) |
 | `{{PYTHON}} team/tools/konsolenprobe.py pruefen --befehl "<smoke>"` | *(gleich)* | nur unter Windows: der Smoke-Test einmal in einer eigenen Konsole mit eingeschaltetem Strg+C, wie in deinem Terminal — die Rollen erben eine Konsole, die Strg+C ignoriert. Die pwsh-Vollautomatik fährt das am Ende selbst (`Kit-BL-353`) |
 | `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` | *(gleich, mit `.cmd`)* | Fund **am T.E.A.M. selbst** melden — siehe unten |
 
@@ -552,7 +553,7 @@ nächsten `--update`.
 | `3` | nichts zu tun | normal, kein Fehler |
 | `42` | **Session-Limit**, **Abo-Anmeldung abgelaufen** oder **Wiederanlauf nach einem Abbruch** — Lauf pausiert | **kein Fehler.** Kein Datenverlust, State steht. Beim Limit später erneut starten; bei abgelaufener Anmeldung erst neu anmelden (`claude` starten, `/login`); nach einem abgebrochenen Rollenaufruf erst die liegengebliebenen Änderungen sichten (committen oder verwerfen) — die Zeile darüber sagt, welcher Fall vorliegt. |
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |
-| `46` | **Fund an den Menschen eskaliert** (nur `frank`, `Kit-BL-372`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351`) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
+| `46` | **Fund an den Menschen eskaliert** (nur `frank`, `Kit-BL-372`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
 
 `42` ist die häufigste Verwechslung: Das ist kein Absturz, sondern eine saubere
@@ -650,6 +651,18 @@ Steht die **Auswerteregel** fest, trag ihren Pfad bei
 `TEAM_LAUFZEIT_AUSWERTUNG` und das Präfix ihrer Logzeilen bei
 `TEAM_LAUFZEIT_PRAEFIX` ein (`Kit-BL-375`): Ändert ein Fix eine solche
 Logzeile und lässt die Regel liegen, sagt Franks Quittung es dir.
+
+### Lässt sich eine einzelne Testdatei fahren?
+
+`TEAM_EINZELTEST` in `{{KONFIG}}` ist der Befehl für **eine** Testdatei;
+`{datei}` steht für ihren Pfad (`Kit-BL-351`). Mit ihm prüft das Kit nach
+jedem Fix von Frank selbst, was sein Dreisatz verlangt: Der Reproducer ist mit
+dem Fix grün und **ohne ihn rot** — gefahren in zwei eigenen Arbeitsbäumen, dein
+Arbeitsbaum bleibt unberührt. Ist er ohne den Fix schon grün, prüft er nichts,
+was der Fix geändert hat; dann kommt der Fund mit Exit 46 zu dir, und Franks
+Commits bleiben stehen, bis du entscheidest. Fährt dein Smoke-Test pytest, hat
+der Installer den Wert vorbelegt. Leer läuft die Gegenprobe nicht, und Frank
+sagt es bei jedem Fix.
 
 ---
 

@@ -82,6 +82,8 @@ HINTER_DEM_VERB = {
     "auswerteregel.py": ("pruefen", "--seit", "HEAD"),
     "beutebuch.py": ("next-id",),
     "changelog.py": ("pruefen", "--seit", "HEAD"),
+    "gegenprobe.py": ("pruefen", "--datei", "x", "--start", "HEAD",
+                      "--befehl", "true"),
     "kit_basis.py": ("gitignore", "--ziel", ".", "--kit", "."),
     "kit_meldung.py": ("neu", "--titel", "Probe"),
     "kit_stand.py": ("vorher",),

@@ -269,6 +269,21 @@ if [ "$BUDGET_GESPRENGT" -eq 0 ]; then
             echo "  Kein Rollback, kein Fehlversuch: Der Fund bleibt erledigt. Die genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann weiter." >&2
             exit 45
         fi
+        # BL-351: Franks Gegenprobe als Mechanik — mit dem Fix gruen, ohne
+        # ihn rot. Ist der Reproducer schon OHNE den Fix gruen, prueft er
+        # nichts, was der Fix geaendert hat, und die Praemisse des Funds traegt
+        # nicht: Der Fund geht an den Menschen, ueber den Ausgang aus BL-372
+        # (Exit 46). Franks Commits bleiben — ob der Fix bleibt, entscheidet
+        # der Mensch. Erst nach der Steuerzeichen-Pruefung: Ein Ergebnis mit
+        # Steuerzeichen haelt den Lauf an (45), ein eskalierter Fund nicht.
+        if ! team_reproducer_gegenprobe frank "$HM" "$START_HASH"; then
+            $TEAM_BEUTEBUCH_TOOL set "$HM" 'an Mensch eskaliert' --stand "$TEAM_GEGENPROBE_STAND" >/dev/null
+            team_eskalation_sichern frank "$HM"
+            team_changelog_pruefen frank "$START_HASH" --fund "$HM"
+            echo "[frank] $HM an den Menschen eskaliert — Stand: $TEAM_GEGENPROBE_STAND" >&2
+            echo "  Franks Commits bleiben, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-351, der Ausgang aus Kit-BL-372)." >&2
+            exit 46
+        fi
         # BL-369: Steht der Eintrag im [Unreleased]-Block? Ein Hinweis, der
         # nichts sperrt — der Abschlussbericht sammelt ihn noch einmal.
         team_changelog_pruefen frank "$START_HASH" --fund "$HM"

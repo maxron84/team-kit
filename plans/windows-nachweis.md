@@ -27,8 +27,8 @@ abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 stammen aus den Paketen danach. **Gefahren wird erst nach Welle 5** (Entscheid
 des Owners vom 2026-12-05): ein Lauf für alle Pakete — Regeltexte,
 Fix-Phase, CLI-Aufruf — statt eines je Paket. Welle 5 mit H6 (der
-CLI-Aufruf) ist seit 2026-12-05 gebaut; davor kommt noch die Mechanik aus
-`BL-351` (vom Owner bestätigt), damit ihre pwsh-Hälfte mitgeprüft wird.
+CLI-Aufruf) ist seit 2026-12-05 gebaut, ebenso die Mechanik aus `BL-351`
+(vom Owner bestätigt, vor dem Windows-Lauf). Der Lauf kann kommen.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -65,7 +65,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl122_native_exitcode.py `
   geteilt/tests/test_bl337_mehrere_ergebnisse_einer_sitzung.py `
-  geteilt/tests/test_bl362_370_die_umgebung_des_cli_aufrufs.py
+  geteilt/tests/test_bl362_370_die_umgebung_des_cli_aufrufs.py `
+  geteilt/tests/test_bl351_die_gegenprobe_als_mechanik.py
 
 # 4. Die ganze Bahn, danach die Kit-Suite
 pwsh -File pwsh/kit-test.ps1
@@ -162,6 +163,22 @@ was dastehen muss.
 - [ ] `BL-370` (Welle H6) — Schritt 3:
   `test_bl362_370_…::test_die_cli_laeuft_ohne_auto_memory[pwsh]` — das Kind
   sieht `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, auch gegen eine `0` des Aufrufers.
+- [ ] `BL-351` (die Mechanik, gebaut 2026-12-05) — Schritt 3:
+  `team_reproducer_gegenprobe` in `pwsh/lib.psm1`, gerufen von `frank.ps1`
+  nach der Steuerzeichen-Pruefung, und `gegenprobe.py` unter Windows (zwei
+  Arbeitsbaeume, der Befehl ueber `cmd.exe`).
+  `test_bl351_die_gegenprobe_als_mechanik.py::test_frank_eskaliert_wenn_der_reproducer_ohne_fix_gruen_ist[pwsh]`
+  — Exit 46, der Status `an Mensch eskaliert` mit `Kit-BL-351` im HEAD, der
+  Fix-Commit bleibt, kein `.frank-attempts`, keine Arbeitsbaeume uebrig;
+  `test_bl351_…::test_frank_quittiert_wenn_der_reproducer_ohne_fix_rot_ist[pwsh]`
+  — Exit 0, „Gegenprobe bestanden"; `test_bl351_…::test_ohne_einzeltest_sagt_frank_es_und_quittiert[pwsh]`
+  — „Gegenprobe NICHT gefahren". Dazu die Werkzeugfaelle unter Windows, vor
+  allem `test_bl351_…::test_die_frist_heisst_nicht_geprueft` (der Baum wird mit
+  `taskkill /T` beendet, der Test haelt seine 45 s). Schritt 4: Die
+  Vorbelegung in `install.ps1` (`Einzeltest-Vorschlag`) laeuft in
+  `kit-test.ps1` mit; in `team.config.ps1` einer frischen Installation mit
+  pytest-Smoke-Test steht `$TEAM_EINZELTEST = Team-Wert 'TEAM_EINZELTEST'
+  '<…> -m pytest -q {datei}'`.
 - [ ] Die ganze Bahn — Schritt 4: `kit-test.ps1` und die Kit-Suite sind grün.
   Erwartet ist kein failed; ein Rot ist ein Befund wie die Punkte oben — mit
   dem Fix zuerst. Darin auch `test_bl117` (der Prompt-Gleichstand am Lauf, in

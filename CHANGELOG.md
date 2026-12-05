@@ -11,6 +11,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Franks Gegenprobe als Mechanik: `team/tools/gegenprobe.py` und
+  `TEAM_EINZELTEST`** (`BL-351`, Entscheid des Owners: die Mechanik als
+  eigener Schritt, der Befehl als neuer Wert, leer per Default). Franks
+  Dreisatz verlangt, dass der Reproducer ohne den Fix rot ist — das stand nur
+  im Prompt, und im Feld war ein solcher Test schon vor dem Fix gruen, die
+  Behauptung des Funds falsch; erst der Closeout fand es. Nach jedem Fix, der
+  den Dreisatz besteht, faehrt das Kit den Reproducer jetzt zweimal, je in
+  einem eigenen Arbeitsbaum: mit dem Fix muss er gruen sein (sonst „nicht
+  geprueft"), ohne ihn rot. Ist er ohne den Fix schon gruen, prueft er nichts,
+  was der Fix geaendert hat: Der Fund geht an den Menschen (Exit 46, der
+  Ausgang aus `BL-372`), Franks Commits bleiben. Leer laeuft keine
+  Gegenprobe, und Frank sagt es bei jedem Fix, mit einem Vorschlag aus dem
+  Smoke-Test. Beide Installer belegen den Wert vor, wenn der Smoke-Test pytest
+  faehrt (`… -m pytest -q {datei}`); `{datei}` steht fuer den Pfad, ohne
+  Platzhalter wird er angehaengt. Doku: beide `team.config.*`, `TEAM.md`.
+  Tests: `test_bl351_die_gegenprobe_als_mechanik.py`, beide Bahnen.
+
 - **Die Auswerteregel zieht mit: `TEAM_LAUFZEIT_AUSWERTUNG` und
   `TEAM_LAUFZEIT_PRAEFIX`** (`BL-375`, Entscheid des Owners: zwei Werte mit
   leerem Default). Im Feld aenderten drei Fixe einer Fix-Phase, was im Log
