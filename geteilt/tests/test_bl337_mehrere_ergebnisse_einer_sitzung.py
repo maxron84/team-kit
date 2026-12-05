@@ -28,8 +28,13 @@ DIE ATTRAPPE bildet CLI 2.1.296 nach: bei `json` nur das letzte Ergebnis
     (`result_index` 1, `num_turns` 1, `total_cost_usd` 1.1271), bei
     `json --verbose` das Array, bei `stream-json --verbose` JSONL mit init,
     Ergebnis 0 (`STUFE_7_COMPLETE`, 23 Turns, 0.95) und Ergebnis 1. Sie ist ein
-    Python-Skript hinter einem sh- bzw. cmd-Starter: dieselbe Antwort auf
-    beiden Bahnen und ein echter Kindprozess.
+    Python-Skript hinter einem sh- bzw. ps1-Starter: dieselbe Antwort auf
+    beiden Bahnen und ein echter Kindprozess. Unter Windows ist der Starter
+    der pwsh-Bahn eine `.ps1`, kein `.cmd` — wie in BL-117 entschieden:
+    `cmd.exe` zerlegt die Kommandozeile neu und schneidet einen mehrzeiligen
+    Prompt an der ersten Zeile ab, samt allen Schaltern dahinter. Ralphs
+    Briefing kam so als `-p "# Briefing — Ralph (Bau-Loop)"` an, ohne
+    `--output-format` (Windows-Nachweis 2026-12-05, Stand 55ea8d2).
 """
 import json
 import os
@@ -128,9 +133,12 @@ def attrappe(ordner, schale, abo, api=None):
     (ordner / "attrappe.py").write_text(ATTRAPPE, encoding="utf-8")
     python = Path(sys.executable)
     if not schale.ist_bash and os.name == "nt":
-        stub = ordner / "claude.cmd"
-        stub.write_text(f'@"{python}" "%~dp0attrappe.py" %*\r\n',
-                        encoding="utf-8")
+        # `& <pfad.ps1>` bindet die Argumente unveraendert (BL-117); ein
+        # `.cmd` schnitte den mehrzeiligen Prompt ab (Modul-Docstring).
+        stub = ordner / "claude.ps1"
+        python_q = str(python).replace("'", "''")
+        stub.write_text(f"& '{python_q}' (Join-Path $PSScriptRoot 'attrappe.py') @args\n"
+                        "exit $LASTEXITCODE\n", encoding="utf-8-sig", newline="\n")
         return str(stub)
     stub = ordner / "claude"
     stub.write_text(f'#!/bin/sh\nexec "{python.as_posix()}" '

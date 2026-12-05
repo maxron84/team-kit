@@ -32,6 +32,7 @@ from pathlib import Path
 import pytest
 
 import conftest
+import test_bl207_vordergrund_zeitlimit_und_paralleler_lauf as h207
 import test_bl241_fixphase_hat_einen_eigenen_einstieg as v
 from conftest import ueberspringe_ohne_bahn, verlange_bash, verlange_pwsh
 
@@ -172,21 +173,33 @@ def test_die_wiederaufnahme_misst_die_commits_des_abgebrochenen_laufs(tmp_path):
         "Am regulaeren Ende faellt die Marke weg, wie der Phasen-Zeiger.")
 
 
-def test_ein_paralleler_lauf_wird_nicht_ueberrannt(tmp_path):
+@pytest.mark.parametrize("bahn", BAHNEN)
+def test_ein_paralleler_lauf_wird_nicht_ueberrannt(tmp_path, bahn):
     """Franks Suite laeuft noch (er hat sie nicht abgewartet): Die volle Suite
     stellt keine zweite daneben — zwei Laeufe kollidieren und melden Rot fuer
-    einen gruenen Baum (BL-207). Nach der Frist: "NICHT gemessen", kein Gate."""
-    repo = _projekt(tmp_path, "bash", FRANK_COMMIT_BASH)
-    voll = _suite(repo, "bash", code=1, schlaf=30)
-    laeufer = subprocess.Popen([conftest.BASH or "bash", voll], cwd=repo,
+    einen gruenen Baum (BL-207). Nach der Frist: "NICHT gemessen", kein Gate.
+
+    Die bash-Bahn erkennt den Lauf an `ps -eo args=`; die MSYS-`ps` von Git
+    for Windows zeigt keine Kommandozeilen, dort ueberspringt der Fall mit
+    dem Grund aus test_bl207 (am Windows-Nachweis 2026-12-05 war er dort rot:
+    Exit 44). Der pwsh-Zwilling liest `Win32_Process` und laeuft gerade dort."""
+    repo = _projekt(tmp_path, bahn, _frank_mit_commit(bahn))
+    if bahn == "bash":
+        h207._verlange_prozesstabelle_mit_argumenten(conftest.Schale("bash"))
+    voll = _suite(repo, bahn, code=1, schlaf=30)
+    # Die Kommandozeile traegt den Befehl woertlich — die Spur, an der die
+    # Erkennung ihn findet (wie test_bl207).
+    befehl = ([conftest.BASH or "bash", voll] if bahn == "bash" else
+              ["pwsh", "-NoProfile", "-NonInteractive", "-Command", f"& '{voll}'"])
+    laeufer = subprocess.Popen(befehl, cwd=repo,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        r = _fixphase(repo, "bash", TEAM_SMOKE_TEST=voll, TEAM_SELBSTPRUEFUNG_WARTEN="1")
+        r = _fixphase(repo, bahn, TEAM_SMOKE_TEST=voll, TEAM_SELBSTPRUEFUNG_WARTEN="1")
     finally:
         laeufer.kill()
         laeufer.wait()
     aus = r.stdout + r.stderr
-    assert r.returncode == 0, f"Exit {r.returncode}\n{aus}"
+    assert r.returncode == 0, f"{bahn}: Exit {r.returncode}\n{aus}"
     assert "Es läuft noch ein Verifikationslauf" in aus and "NICHT gemessen" in aus, aus
     assert not (repo / ".team-gate-rot").exists(), "ungemessen ist nicht rot (BL-207)"
 

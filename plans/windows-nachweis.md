@@ -91,6 +91,13 @@ was dastehen muss.
   `test_bl351_372_374_…::test_pwsh_die_fixphase_nimmt_den_naechsten_fund` —
   `fixphase.ps1` liest 46 als Ausgang, Runde 2 fixt HM-8, der Bericht nennt
   „1 Fund(e) warten auf den Menschen" und HM-7 mit seinem Halbsatz.
+  **Rot 2026-12-05, Befund** (Stand `55ea8d2`): Beide `[pwsh]`-Fälle
+  scheiterten, bevor `frank.ps1` lief — `KeyError` in `FRANK_PWSH.format()`.
+  Die Vorlage geht durch `str.format` wie ihr bash-Zwilling, trug aber die
+  Klammern des pwsh-Blocks einfach; `format` las den Block als Platzhalter.
+  Ein Testfehler, nicht im Kit. **Fix:** die Klammern doppelt. Am Stand vor
+  `BL-372` (`f2b4739`) sind beide Fälle auf beiden Bahnen rot — Exit 43 beim
+  Teilfix, Exit 1 ohne Commit, das Feldbild.
 - [ ] `BL-374` (Welle H5) — Schritt 3: `Team-Werkzeug` reicht einen Halbsatz
   mit Anführungszeichen und Umlauten unverändert an `beutebuch.py` weiter,
   `test_bl351_372_374_…::test_pwsh_reicht_den_halbsatz_unveraendert_weiter`.
@@ -109,6 +116,16 @@ was dastehen muss.
   — Exit 44, „Volle Suite ROT am Ende der Fix-Phase" mit `Kit-BL-341`, „GATE
   ROT"; `test_bl341_360_376_…::test_ohne_commit_in_der_fixphase_keine_volle_suite[pwsh]`
   — Exit 0, keine volle Suite.
+  **Rot 2026-12-05, Befund** (Stand `55ea8d2`): Beide genannten Fälle grün,
+  aber `test_bl341_360_376_…::test_ein_paralleler_lauf_wird_nicht_ueberrannt`
+  (nur bash, unter Git Bash) endete mit Exit 44 und „GATE ROT". Die bash-Bahn
+  erkennt den Parallellauf an `ps -eo args=`; die MSYS-`ps` zeigt keine
+  Kommandozeilen, und die Bibliothek fällt dort bewusst auf das alte Verhalten
+  zurück (`BL-159`, `test_bl207`). Den pwsh-Zweig desselben Schutzes in
+  `vollautomatik.ps1` prüfte kein Test. **Fix:** Der Fall läuft für beide
+  Bahnen; bash überspringt ohne Kommandozeilen in `ps`, mit dem Grund aus
+  `test_bl207`, und der pwsh-Zwilling liest `Win32_Process`. Gegenprobe: Mit
+  abgeschaltetem Schutz in `vollautomatik.ps1` ist `[pwsh]` rot.
 - [ ] `BL-360` (Welle H5, Teil 4) — Schritt 3: die Dauer im Bericht der
   pwsh-Bahn. `test_bl341_360_376_…::test_der_bericht_nennt_die_dauer_und_warnt_ab_drei_vierteln[pwsh]`
   — „Suite-Dauer: zuletzt …" und die Warnung ab 75 %;
@@ -155,6 +172,18 @@ was dastehen muss.
   — Exit 0, `.ralph-state` auf 34, „Promise erhalten". Dazu die Texte:
   `test_bl337_…::test_der_laufzeit_baustein_sagt_was_die_cli_tut[pwsh-SMOKE_ZEILE]`,
   `…[pwsh-SMOKE_SUFFIX]`, `test_bl337_…::test_die_meldung_des_vierten_ausgangs_sagt_was_die_cli_tut[pwsh]`.
+  **Rot 2026-12-05, Befund** (Stand `55ea8d2`): Alle genannten Fälle grün bis
+  auf Ralph am lebenden Objekt — Exit 1, „Abo-Aufruf fehlgeschlagen", beide
+  Logs nicht als JSON lesbar. Die Attrappe der pwsh-Bahn war unter Windows ein
+  `.cmd`, und `cmd.exe` schnitt Ralphs mehrzeiliges Briefing an der ersten
+  Zeile ab, samt allen Schaltern dahinter: Sie bekam nur
+  `-p "# Briefing — Ralph (Bau-Loop)"`, ohne `--output-format`. Die übrigen
+  Fälle tragen einen einzeiligen Prompt. Ein Testfehler: `BL-117` hat den
+  pwsh-Stub aus genau diesem Grund als `.ps1` entschieden. **Fix:** Der
+  Starter der Attrappe ist unter Windows eine `.ps1` vor demselben
+  Python-Skript. Am Stand vor `BL-337` (`b74855b`) ist der Fall auf beiden
+  Bahnen rot — Ralph sieht nur die späte Antwort (1.1271 USD, kein Promise),
+  das Feldbild.
 - [ ] `BL-362` (Welle H6) — Schritt 3: **Das Entfernen haelt im Kindprozess**
   (die Meldung fand 14 Namen im Kind, als sie im PowerShell-Werkzeug der
   Sitzung entfernt wurden). `test_bl362_370_…::test_die_cli_sieht_die_sitzungsvariablen_nicht[pwsh]`
@@ -163,6 +192,14 @@ was dastehen muss.
   `test_bl362_370_…::test_der_api_schluessel_kommt_im_fallback_an[pwsh]`;
   `test_bl362_370_…::test_team_status_nennt_die_sitzung[pwsh]` (eine Zeile
   mit `Kit-BL-362`) und `test_bl362_370_…::test_team_status_schweigt_ohne_sitzung[pwsh]`.
+  **Rot 2026-12-05, Befund** (Stand `55ea8d2`): Alle genannten Fälle grün,
+  aber `test_bl362_370_…::test_die_cli_sieht_die_sitzungsvariablen_nicht[bash]`
+  war unter Git Bash rot: `CLAUDE_CONFIG_DIR=/gewollt/konfig` kam als
+  `C:/Program Files/Git/gewollt/konfig` an. MSYS schreibt einen Wert mit
+  führendem `/` für ein natives Programm um — auf dem Weg zur echten CLI
+  gewollt, im Vergleich des Tests nicht. **Fix:** ein Testwert ohne
+  führenden `/`. Am Stand vor `BL-362` (`b74855b`) ist der Fall auf beiden
+  Bahnen rot — das Kind erbt alle 17 Namen.
 - [ ] `BL-370` (Welle H6) — Schritt 3:
   `test_bl362_370_…::test_die_cli_laeuft_ohne_auto_memory[pwsh]` — das Kind
   sieht `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, auch gegen eine `0` des Aufrufers.

@@ -96,12 +96,20 @@ def test_die_liste_traegt_die_meldung_und_nichts_gewolltes():
             f"setzt CLAUDE_CODE_DISABLE_AUTO_MEMORY selbst: {liste}")
 
 
+# Kein Wert mit fuehrendem `/`: Git Bash (MSYS) schreibt ihn fuer ein natives
+# Windows-Programm in einen Windows-Pfad um (`/gewollt/konfig` kam als
+# `C:/Program Files/Git/gewollt/konfig` an — Windows-Nachweis 2026-12-05,
+# Stand 55ea8d2). Auf dem Weg zur echten CLI ist das gewollt; der Vergleich
+# hier prueft nur, dass der Wert ueberhaupt ankommt.
+GEWOLLTES_KONFIG = "gewollt-konfig"
+
+
 def _sitzung():
     """Eine Umgebung wie die einer IDE-Sitzung: alle 17 Namen, dazu die
     gewollten Einstellungen."""
     liste = GEMESSEN
     werte = {name: f"aus-der-sitzung-{i}" for i, name in enumerate(liste)}
-    werte.update(CLAUDE_CONFIG_DIR="/gewollt/konfig",
+    werte.update(CLAUDE_CONFIG_DIR=GEWOLLTES_KONFIG,
                  CLAUDE_CODE_USE_BEDROCK="1",
                  CLAUDE_CODE_DISABLE_AUTO_MEMORY="0")
     return liste, werte
@@ -154,7 +162,7 @@ def test_die_cli_sieht_die_sitzungsvariablen_nicht(tmp_path, schale):
     assert not geerbt, (
         f"{schale.name}: Die Rolle erbt die Sitzungsvariablen des Aufrufers: "
         f"{geerbt}")
-    assert kind.get("CLAUDE_CONFIG_DIR") == "/gewollt/konfig"
+    assert kind.get("CLAUDE_CONFIG_DIR") == GEWOLLTES_KONFIG
     assert kind.get("CLAUDE_CODE_USE_BEDROCK") == "1"
     danach = dict(z[len("DANACH "):].split("=", 1)
                   for z in r.stdout.splitlines() if z.startswith("DANACH "))

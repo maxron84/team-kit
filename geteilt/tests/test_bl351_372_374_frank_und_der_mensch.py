@@ -159,13 +159,17 @@ cat <<'TEAMJSON'
 TEAMJSON
 """
 
+# Geht durch str.format wie FRANK_BASH: Die Klammern der pwsh-Bloecke stehen
+# deshalb doppelt. Einfach geschrieben las format den Block als Platzhalter,
+# und beide [pwsh]-Faelle scheiterten am KeyError, bevor frank.ps1 lief
+# (Windows-Nachweis 2026-12-05, Stand 55ea8d2).
 FRANK_PWSH = """param()
-if ($env:BL372_FALL -eq 'teilfix') {
+if ($env:BL372_FALL -eq 'teilfix') {{
     Set-Content -LiteralPath 'src/app.py' -Value "def ton():`n    return 1`n" -NoNewline
     & git add src/app.py 2>&1 | Out-Null
     & git commit -q -m 'fix(uat): Teil 1, der Ton ist da (HM-7)' 2>&1 | Out-Null
     Set-Content -LiteralPath 'src/rest.py' -Value "liegen gelassen`n" -NoNewline
-}
+}}
 & '{python}' team/tools/beutebuch.py set HM-7 'an Mensch eskaliert' --stand $env:BL372_HALBSATZ 2>&1 | Out-Null
 Write-Output @'
 {antwort}

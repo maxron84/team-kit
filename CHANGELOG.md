@@ -848,6 +848,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Vier Tests der neuen pwsh- und Windows-Haelften scheiterten auf Windows an
+  sich selbst** (Windows-Nachweis zu `BL-372`, `BL-337`, `BL-362` und
+  `BL-341`, 2026-12-05, pwsh 7.7.0 und Git Bash). Der Lauf auf der
+  Windows-Maschine fand fuenf rote Faelle, keinen davon im Kit.
+  `FRANK_PWSH` ging mit einfachen Klammern durch `str.format` (`KeyError`
+  vor jedem Lauf, beide `[pwsh]`-Faelle von `test_bl351_372_374`). Die
+  CLI-Attrappe aus `test_bl337` war unter Windows ein `.cmd`, und `cmd.exe`
+  schnitt Ralphs mehrzeiliges Briefing an der ersten Zeile ab, samt allen
+  Schaltern dahinter — jetzt eine `.ps1`, wie es `BL-117` fuer den pwsh-Stub
+  entschieden hat. `test_bl362_370` verglich einen Wert mit fuehrendem `/`,
+  den Git Bash fuer ein natives Programm umschreibt. Und der Parallellauf-Fall
+  aus `test_bl341_360_376` lief nur auf der bash-Bahn, deren `ps` unter Git
+  Bash keine Kommandozeilen zeigt: Er ueberspringt dort jetzt mit dem Grund
+  aus `test_bl207` und hat einen pwsh-Zwilling, der den bisher ungeprueften
+  Schutz in `vollautomatik.ps1` faehrt. Jeder reparierte Fall ist am Stand vor
+  seinem Eintrag rot, der pwsh-Zwilling mit abgeschaltetem Schutz.
+
 - **Eine spaete Antwort ersetzte das Ergebnis der Rolle: Das Kit sah nur das
   letzte Ergebnis einer Sitzung** (`BL-337`, `Feld G` und `Feld H`, beide
   Bahnen). Headless haelt die CLI eine Sitzung nach dem Schlusswort bis zu
