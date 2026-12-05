@@ -179,11 +179,12 @@ $python = Pruefe-Werkzeug -Name "Python" -Kandidaten $pyKandidaten `
 # lief 55 statt 5½ Minuten, und jedes Symptom, das das Kit meldete, zeigte
 # auf die Tests statt auf die Maschine: AMD Software (RadeonSoftware.exe)
 # fuehrte python.exe in ihrer Spieleliste. Gemessen wird der Start selbst,
-# nicht ein Prozessname — so trifft die Probe auch die zweite bekannte
-# Ursache, den Virenscan je Start (BL-232), und jede, die noch kommt. Ein
-# Start vorweg zaehlt nicht: Er waermt den Dateicache, gefragt ist die Dauer
-# JEDES Starts. Bewusst hier und nicht in team-status: Das laeuft bei jedem
-# Aufruf, und ein langsamer Start bremste es selbst.
+# nicht nur ein Prozessname (der kommt unten dazu) — so trifft die Probe
+# auch die zweite bekannte Ursache, den Virenscan je Start (BL-232), und
+# jede, die noch kommt. Ein Start vorweg zaehlt nicht: Er waermt den
+# Dateicache, gefragt ist die Dauer JEDES Starts. Bewusst hier und nicht in
+# team-status: Das laeuft bei jedem Aufruf, und ein langsamer Start bremste
+# es selbst.
 $PyStartGrenzeMs = 500
 $PyStartRunden = 5
 function Miss-PythonStart {
@@ -214,6 +215,30 @@ if ($python) {
     } else {
         Ok "Python-Start: $gemessen"
     }
+}
+
+# BL-361, Nachtrag (Windows-Nachweis, Entscheid des Owners, 2026-12-05): Die
+# Messung sieht nur den Moment, und AMD Software bremst zeitweise — im Feld
+# war der Start nach einem Neustart der Software erst schnell, spaeter wieder
+# langsam. Deshalb nennt die Probe sie zusaetzlich beim Namen, auch wenn der
+# Start eben schnell war. Die Messung bleibt: Sie trifft jede Ursache, auch
+# eine ohne bekannten Prozess. Der Name steht in einer eigenen Zeile — der
+# Test laesst eine Kopie der Probe nach einem Prozess suchen, der sicher
+# laeuft oder sicher fehlt (test_bl361_der_python_start_wird_gemessen.py).
+$AmdProzess = 'RadeonSoftware'
+if (Get-Process -Name $AmdProzess -ErrorAction SilentlyContinue) {
+    Warnung "AMD Software laeuft ($AmdProzess.exe) — sie bremst Python zeitweise." @(
+        "Sie fuehrt python.exe als Spiel und haelt Starts zeitweise auf; die",
+        "Messung oben sieht nur den Moment. Ein schneller Wert heisst nicht,",
+        "dass es so bleibt.",
+        "Abhilfe:  Stop-Process -Name RadeonSoftware, cncmd -ErrorAction SilentlyContinue",
+        "Dauerhaft die Autostart-Aufgaben abschalten, als Administrator; ein",
+        "AMD-Update holt sie zurueck:",
+        "          Get-ScheduledTask -TaskPath \ -TaskName StartCN, StartDVR |",
+        "              Disable-ScheduledTask",
+        "Oder nur den Treiber installieren, ohne AMD Software.",
+        "Mehr: doku/einrichtung.md, Abschnitt Fehlerbilder."
+    )
 }
 
 # --------------------------------------------------- 3/5 R2: die Agenten-CLI

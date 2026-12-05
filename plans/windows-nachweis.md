@@ -26,8 +26,9 @@ abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 Im Kit-Klon auf dem Stand dieser Datei, in einer **neuen** pwsh-Sitzung.
 Nennt Schritt 2 den Interpreter anders als `python` (`python3`, `py`), gilt
 dieser Name auch in den Schritten 3 und 5. Meldet Schritt 2 „Python startet
-langsam", erst die Ursache beheben: Sonst laufen die Schritte 3 und 5 ein
-Vielfaches länger, und zeitkritische Fälle reißen ihre Fristen (`BL-361`).
+langsam" oder „AMD Software laeuft", erst die Ursache beheben: Sonst laufen
+die Schritte 3 und 5 ein Vielfaches länger, und zeitkritische Fälle reißen
+ihre Fristen (`BL-361`).
 
 ```powershell
 # 1. Umgebung bereinigen: ohne CLAUDE*, TEAM_*, PSExecutionPolicyPreference
@@ -35,8 +36,8 @@ Get-ChildItem Env: | Where-Object { $_.Name -like 'CLAUDE*' -or $_.Name -like 'T
 
 # 1b. AMD Software beenden (BL-361): Sie fuehrt python.exe als Spiel und
 #     bremst zeitweise jeden Start - die Messung in Schritt 2 sieht nur den
-#     Moment. Ihre Autostart-Aufgaben StartCN und StartDVR holt ein
-#     AMD-Update wieder zurueck.
+#     Moment; laeuft sie noch, nennt Schritt 2 sie beim Namen. Ihre
+#     Autostart-Aufgaben StartCN und StartDVR holt ein AMD-Update zurueck.
 Stop-Process -Name RadeonSoftware, cncmd -ErrorAction SilentlyContinue
 
 # 2. Die Maschine selbst, samt Messung des Python-Starts
@@ -87,14 +88,15 @@ python -m pytest geteilt/tests -q
 Je Punkt: der Eintrag mit seiner Welle, der Schritt oben, der ihn belegt, und
 was dastehen muss.
 
-- [ ] Der Hook selbst — beim Start der Sitzung im Windows-Klon stand
+- [x] Der Hook selbst — beim Start der Sitzung im Windows-Klon stand
   „Windows-Nachweis offen: …" in der Oberfläche, und Claude legte diese
   Befehle vor. Auf der Bau-Maschine belegt ist er nur mit gesetztem
   `OS=Windows_NT`. Er läuft in Git Bash; findet Claude Code keine, nimmt es
   PowerShell, und statt der Zahl erscheint ein Hook-Fehler.
-  **Stand 2026-12-04:** Claudes Seite ist belegt — der Kontext kam mit der
-  Zahl 21 an, ohne Hook-Fehler, und Claude legte die Befehle vor. Offen ist
-  nur die Bestätigung des Owners, dass die Zeile in der Oberfläche stand.
+  **Belegt 2026-12-05:** Claudes Seite am 2026-12-04 — der Kontext kam mit
+  der Zahl 21 an, ohne Hook-Fehler, und Claude legte die Befehle vor. Die
+  Zeile in der Oberfläche bestätigte der Owner am 2026-12-05: Beim Start der
+  Sitzung stand „Windows-Nachweis offen: 3 …".
 - [x] `BL-345` (Welle A, gebaut 2026-12-04) — Schritt 3:
   `test_bl345_cmd_liest_den_schraegstrich_nicht_als_schalter.py::test_unter_windows_laeuft_ein_relativer_pfad_mit_schraegstrich`
   ist grün, mit echtem `cmd.exe` und `sub/probe.cmd` ohne Anführungszeichen
@@ -138,6 +140,10 @@ was dastehen muss.
   `test_bl122_native_exitcode.py`, am alten Stand rot. **Danach belegt
   2026-12-04:** „Python-Start: im Mittel 20 ms je Start", Schritt 2 mit 0 Fehlern
   und Exit 0, `test_bl361` 6/6.
+  **Nachtrag 2026-12-05 (Entscheid des Owners):** Weil die Messung nur den
+  Moment sieht, nennt die Probe eine laufende AMD Software jetzt auch bei
+  schnellem Start beim Namen. Auf Windows gebaut und gefahren: `test_bl361`
+  9/9, die drei neuen Fälle gegen den alten Stand rot.
 - [x] `BL-365` (Welle H7) — Schritt 3: Franks Feldfall über `frank.ps1`,
   `test_bl365_…::test_frank_stoppt_nicht_mehr_an_einem_alten_byte[pwsh]`.
   **Belegt 2026-12-04:** `[pwsh]` grün, die Datei 7/7.

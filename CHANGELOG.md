@@ -100,8 +100,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   misst jetzt fuenf Starts von `python -c pass` und warnt ab einer halben
   Sekunde im Mittel, mit beiden bekannten Ursachen (AMD Software, der
   Virenscan je Start aus `BL-232`), Pruefung und Abhilfe. Gemessen wird der
-  Start, nicht ein Prozessname - so trifft die Probe jede Ursache. Dazu je
-  eine Zeile in den Fehlerbildern der Einrichtung und in `TEAM.md`.
+  Start - so trifft die Probe jede Ursache. Weil eine Messung nur den Moment
+  sieht und AMD Software zeitweise bremst, nennt die Probe eine laufende
+  `RadeonSoftware.exe` zusaetzlich beim Namen, auch bei schnellem Start, samt
+  dem Befehl, der ihre Autostart-Aufgaben abschaltet (Windows-Nachweis,
+  Entscheid des Owners vom 2026-12-05). Dazu je eine Zeile in den
+  Fehlerbildern der Einrichtung und in `TEAM.md`.
 
 - **Laufzeit-Belege: Was ein Programm erst im Lauf zeigt, belegt das Log, nicht
   der Bildschirm** (`BL-325`, Wunsch des Owners aus `Feld F`, beide Bahnen).

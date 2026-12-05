@@ -20,6 +20,17 @@ WAS GEBAUT IST (Entscheid des Owners, 2026-12-04: wie empfohlen)
        jede Ursache, auch eine, die noch keiner kennt. Nicht in `team-status`:
        Das laeuft bei jedem Aufruf, und ein langsamer Start bremste es selbst.
 
+NACHTRAG (Windows-Nachweis, Entscheid des Owners, 2026-12-05)
+    Die Messung sieht nur den Moment. Im Feld war der Start nach einem
+    Neustart der Software erst schnell, spaeter wieder langsam; am 2026-12-04
+    lief AMD Software auf der Windows-Maschine neben dem Kit-Test, und die
+    Probe mass vorher und nachher 20 ms je Start. Seither nennt die Probe eine
+    laufende AMD Software zusaetzlich beim Namen, auch bei schnellem Start.
+    Gefahren wird das an einer Kopie der Probe, die statt nach
+    `RadeonSoftware` nach einem Prozess sucht, der sicher laeuft (`pwsh`, die
+    Probe selbst) oder sicher fehlt. So haengt der Fall nicht daran, ob auf
+    der Maschine gerade AMD Software laeuft.
+
 WAS WO LAEUFT
     Die Messung selbst braucht pwsh und eine Interpreter-Attrappe, die
     schlaeft; ohne pwsh wird der Fall sichtbar uebersprungen (Nachweis auf
@@ -146,6 +157,19 @@ def _attrappe(ordner, schlaeft):
     datei.chmod(0o755)
 
 
+def _fahre(probe, bin_ordner):
+    """Die Probe in pwsh, die Attrappe vorn im PATH, ohne API-Key; zurueck
+    kommt die ganze Ausgabe."""
+    umgebung = dict(os.environ)
+    umgebung["PATH"] = pfad_voran(bin_ordner, umgebung)
+    umgebung.pop("ANTHROPIC_API_KEY", None)
+    r = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File",
+                        str(probe)], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=umgebung,
+                       stdin=subprocess.DEVNULL, timeout=300)
+    return r.stdout + r.stderr
+
+
 @pytest.mark.parametrize("schlaeft", [True, False],
                          ids=["langsam", "schnell"])
 def test_die_probe_warnt_bei_einem_langsamen_start(tmp_path, schlaeft):
@@ -155,14 +179,7 @@ def test_die_probe_warnt_bei_einem_langsamen_start(tmp_path, schlaeft):
     _nur_im_kit(PROBE)
     verlange_pwsh()
     _attrappe(tmp_path / "bin", schlaeft)
-    umgebung = dict(os.environ)
-    umgebung["PATH"] = pfad_voran(tmp_path / "bin", umgebung)
-    umgebung.pop("ANTHROPIC_API_KEY", None)
-    r = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File",
-                        str(PROBE)], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", env=umgebung,
-                       stdin=subprocess.DEVNULL, timeout=300)
-    ausgabe = r.stdout + r.stderr
+    ausgabe = _fahre(PROBE, tmp_path / "bin")
     if schlaeft:
         assert "Python startet langsam" in ausgabe \
             and "RadeonSoftware" in ausgabe, (
@@ -173,3 +190,54 @@ def test_die_probe_warnt_bei_einem_langsamen_start(tmp_path, schlaeft):
             and "Python startet langsam" not in ausgabe, (
                 f"Ein schneller Start wird nicht als gemessen gemeldet oder "
                 f"trotzdem gewarnt.\n{ausgabe}")
+
+
+# --- Der Name, zusaetzlich zur Messung (Nachtrag 2026-12-05) -------------------
+
+AMD_ZEILE = "$AmdProzess = 'RadeonSoftware'"
+
+
+def test_die_probe_sucht_amd_software_beim_namen():
+    """Am Text, laeuft ueberall im Kit: Die Probe fragt nach dem Prozess
+    `RadeonSoftware`, und ihre Warnung nennt, wie man ihn beendet und seinen
+    Autostart abschaltet. Vorher: nur die Messung."""
+    text = _nur_im_kit(PROBE)
+    assert text.count(AMD_ZEILE) == 1, (
+        f"pruefe-windows.ps1 sucht AMD Software nicht beim Namen (BL-361, "
+        f"Nachtrag 2026-12-05) - erwartet genau einmal: {AMD_ZEILE}")
+    assert "Get-Process -Name $AmdProzess" in text, (
+        "Der Name steht da, aber keine Abfrage fragt nach ihm.")
+    for wort in ("AMD Software laeuft",
+                 "Stop-Process -Name RadeonSoftware, cncmd",
+                 "-TaskName StartCN, StartDVR", "Disable-ScheduledTask"):
+        assert wort in text, f"Die Warnung nennt '{wort}' nicht."
+
+
+@pytest.mark.parametrize("laeuft", [True, False],
+                         ids=["laeuft", "laeuft-nicht"])
+def test_die_probe_nennt_eine_laufende_amd_software(tmp_path, laeuft):
+    """Eine Kopie der Probe sucht statt nach `RadeonSoftware` nach `pwsh` -
+    dem Prozess, in dem sie selbst laeuft - oder nach einem Namen, den es
+    nicht gibt. Der Start ist schnell (die Attrappe endet sofort): Im ersten
+    Fall steht die Warnung trotzdem da, im zweiten nicht. Vorher: kein Wort,
+    solange der Start schnell war."""
+    text = _nur_im_kit(PROBE)
+    verlange_pwsh()
+    assert text.count(AMD_ZEILE) == 1, (
+        f"Die Zeile, die die Kopie umschreibt, fehlt: {AMD_ZEILE}")
+    name = "pwsh" if laeuft else "team-kit-kein-solcher-prozess"
+    kopie = tmp_path / PROBE.name
+    kopie.write_text(text.replace(AMD_ZEILE, f"$AmdProzess = '{name}'"),
+                     encoding="utf-8-sig", newline="\n")
+    _attrappe(tmp_path / "bin", schlaeft=False)
+    ausgabe = _fahre(kopie, tmp_path / "bin")
+    assert "Python-Start: im Mittel" in ausgabe, (
+        f"Die Messung fehlt - dann prueft der Fall nichts.\n{ausgabe}")
+    if laeuft:
+        assert f"AMD Software laeuft ({name}.exe)" in ausgabe, (
+            f"Ein laufender Prozess des gesuchten Namens bleibt bei schnellem "
+            f"Start unerwaehnt (BL-361, Nachtrag 2026-12-05).\n{ausgabe}")
+    else:
+        assert "AMD Software laeuft" not in ausgabe, (
+            f"Die Probe meldet AMD Software, obwohl kein solcher Prozess "
+            f"laeuft.\n{ausgabe}")
