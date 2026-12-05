@@ -54,6 +54,8 @@ pwsh -File pwsh/pruefe-windows.ps1
 python -m pytest -q -rs `
   geteilt/tests/test_bl351_372_374_frank_und_der_mensch.py `
   geteilt/tests/test_bl369_changelog_im_unreleased_block.py `
+  geteilt/tests/test_bl341_360_376_ende_der_fixphase.py `
+  geteilt/tests/test_bl353_die_konsole_des_menschen.py `
   geteilt/tests/test_bl112_prompt_gleichstand.py `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl122_native_exitcode.py
@@ -89,6 +91,33 @@ was dastehen muss.
   — kein Hinweis; `test_bl369_…::test_ralph_meldet_eine_stufe_ohne_eintrag[pwsh]`
   — „Promise erhalten" und „nichts in den [Unreleased]-Block". Den Weg über
   `-Zurueck` in den Abschlussbericht von `vollautomatik.ps1` fährt Schritt 4.
+- [ ] `BL-341` (Welle 4, gebaut 2026-12-05) — Schritt 3: die volle Suite
+  nach dem letzten Fix, in `vollautomatik.ps1` (`Fix-Start-Merken`,
+  `Voller-Smoke-Am-Phasenende`).
+  `test_bl341_360_376_…::test_nach_dem_letzten_fix_misst_die_volle_suite[pwsh]`
+  — Exit 44, „Volle Suite ROT am Ende der Fix-Phase" mit `Kit-BL-341`, „GATE
+  ROT"; `test_bl341_360_376_…::test_ohne_commit_in_der_fixphase_keine_volle_suite[pwsh]`
+  — Exit 0, keine volle Suite.
+- [ ] `BL-360` (Welle H5, Teil 4) — Schritt 3: die Dauer im Bericht der
+  pwsh-Bahn. `test_bl341_360_376_…::test_der_bericht_nennt_die_dauer_und_warnt_ab_drei_vierteln[pwsh]`
+  — „Suite-Dauer: zuletzt …" und die Warnung ab 75 %;
+  `test_bl341_360_376_…::test_ohne_messung_heisst_die_dauer_unbekannt[pwsh]`.
+- [ ] `BL-376` (Welle H5) — Schritt 3:
+  `test_bl341_360_376_…::test_ein_regulaeres_ende_in_der_letzten_runde_warnt_nicht[pwsh]`
+  — keine Rundenlimit-Warnung; `test_bl341_360_376_…::test_arbeit_bis_zum_limit_warnt_wie_bisher[pwsh]`
+  — die Warnung steht da.
+- [ ] `BL-353` (Welle E, das Werkzeug) — Schritt 3, nur unter Windows
+  gefahren: `test_bl353_…::test_ein_gruener_befehl_ist_gruen`,
+  `test_bl353_…::test_ein_strg_c_in_der_eigenen_konsole_ist_rot` (Exit 3,
+  „ROT" und „os.kill(pid, 0)"), `test_bl353_…::test_die_frist_bricht_ab_und_sagt_nicht_geprueft`,
+  dazu die Vollautomatik: `test_bl353_…::test_die_vollautomatik_setzt_bei_roter_probe_das_gate`
+  (Exit 44, „Konsolenprobe ROT"), `test_bl353_…::test_die_vollautomatik_mit_gruener_probe_endet_gruen`
+  und `test_bl353_…::test_im_trockenlauf_keine_probe`. **Achtung:** Der rote
+  Fall schickt ein Strg+C — nur in die eigene, verborgene Konsole der Probe.
+  Bricht stattdessen die pwsh-Sitzung oder pytest selbst ab, hat das Ereignis
+  die Probe verlassen: ein Befund, der Fix zuerst. Schritt 4: Der Trockenlauf
+  in Schritt 9/9 von `kit-test.ps1` endet weiter mit Exit 0, im Log steht
+  „Konsolenprobe übersprungen — Trockenlauf".
 - [ ] Die ganze Bahn — Schritt 4: `kit-test.ps1` und die Kit-Suite sind grün.
   Erwartet ist kein failed; ein Rot ist ein Befund wie die Punkte oben — mit
   dem Fix zuerst. Darin auch `test_bl117` (der Prompt-Gleichstand am Lauf, in

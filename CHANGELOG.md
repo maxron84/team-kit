@@ -11,6 +11,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Konsolenprobe: der Smoke-Test einmal so, wie der Mensch ihn faehrt**
+  (`BL-353`, Entscheid des Owners: der Satz und das Werkzeug). Im Feld war
+  die Suite in jedem Rollenlauf gruen und im Terminal des Menschen rot: Die
+  Rolle erbt unter Windows eine Konsole mit abgeschaltetem Strg+C, und eine
+  Lebenspruefung schickte mit `os.kill(pid, 0)` ein Strg+C.
+  `team/tools/konsolenprobe.py pruefen --befehl CMD` faehrt den Smoke-Test
+  unter Windows in einer eigenen, verborgenen Konsole mit eingeschaltetem
+  Strg+C, in pwsh getippt; auf anderen Plattformen tut es nichts. Die
+  pwsh-Vollautomatik ruft es am Ende, rot setzt das Gate (nicht im
+  Trockenlauf, nicht bei schon rotem Gate). Die bash-Bahn ruft es bewusst
+  nicht: Unter Windows liefe der Befehl dort durch Git Bash, das Strg+C
+  selbst abschaltet. Tests: `test_bl353_die_konsole_des_menschen.py`; die
+  Windows-Faelle laufen erst auf der Windows-Maschine.
+
 - **Frank kann an den Menschen eskalieren, ohne den Lauf anzuhalten: Exit 46**
   (`BL-372`, Entscheid des Owners: der Status ist der Ausgang, kein neues
   Promise, kein Axel-Ausgang). Ein Fund, dessen Fix einen Entscheid oder einen
@@ -330,6 +344,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Installation, die es nennen müsste.
 
 ### Changed
+
+- **Nach dem letzten Fix misst die Vollautomatik die volle Suite** (`BL-341`,
+  Entscheid: eng geschnitten, die Bauphase nicht). Im Feld trug Franks
+  letzter Docs-Commit ein Steuerzeichen, die Suite am HEAD war rot, und der
+  Lauf meldete "beendet": Die volle Suite am Phasenende lief nur mit
+  `TEAM_SMOKE_TEST_SCHNELL`. Jetzt laeuft sie am Ende der Fix-Phase auch ohne
+  ihn, sobald die Fix-Phase committet hat; rot setzt das Gate (Exit 44). Ihr
+  Start steht in `.team-logs/fixphase-start` und ueberlebt einen Abbruch, so
+  misst auch ein wiederaufgenommener Lauf. Laeuft Franks Suite noch, wartet
+  sie bis zur Frist und heisst sonst "NICHT gemessen", nicht rot.
+
+- **Der Abschlussbericht nennt die Dauer der Suite** (`BL-360`, Teil 4): die
+  eigene Messung am Phasenende, sonst den juengsten Lauf ueber den
+  Zwei-Schritt-Weg, mit Frist — und warnt ab 75 % von
+  `TEAM_SMOKE_TEST_TIMEOUT`. Die Warnung stand bisher nur in der
+  Selbstpruefung, die ein Lauf mit Promise nie erreicht. Ohne Messung:
+  "unbekannt", kein Schaetzwert.
+
+- **Keine Rundenlimit-Warnung nach einem regulaeren Ende** (`BL-376`): Endete
+  die Fix-Phase in der letzten erlaubten Runde mit "nichts mehr zu tun",
+  warnte der Lauf trotzdem vor dem Limit.
 
 - **Frank nennt die Planstelle, und einen schon gruenen Test fixt er nicht**
   (`BL-351`, Franks Teil). Stellt sein Fix einen Wert um, den der Plan

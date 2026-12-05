@@ -470,14 +470,64 @@ function Beutebuch-Lint-Nach {
 # BL-232 (2): Die volle Suite am Phasenende — verbindlich, sobald die Stufen
 # mit dem schnellen Befehl (TEAM_SMOKE_TEST_SCHNELL) verifiziert haben. Rot
 # setzt sie das Gate (BL-256), und der Lauf endet mit Exit 44.
+# BL-341: Wann die Fix-Phase begann — ueber Abbrueche hinweg, in .team-logs/
+# (gitignoriert). Frisch gesetzt, wenn dieser Lauf die Phasen davor selbst
+# gefahren hat oder es keine gibt. Ausfuehrlich in der bash-Fassung.
+$fixStartDatei = Join-Path $logDir 'fixphase-start'
+function Fix-Start-Merken {
+    $alt = "$(Get-Content -LiteralPath $fixStartDatei -TotalCount 1 -ErrorAction SilentlyContinue)".Trim()
+    if ($abPhase -lt 4 -or -not $alt) {
+        Set-Content -LiteralPath $fixStartDatei -Value "$(& git rev-parse HEAD 2>$null)".Trim() -Encoding ascii
+    }
+}
+function Fix-Phase-Hat-Committet {
+    $start = "$(Get-Content -LiteralPath $fixStartDatei -TotalCount 1 -ErrorAction SilentlyContinue)".Trim()
+    if (-not $start) { return $false }
+    return ($start -ne "$(& git rev-parse HEAD 2>$null)".Trim())
+}
+# BL-360 (4): Die eigene Messung dieses Laufs, fuer den Abschlussbericht.
+$script:suiteDauer = ''
+$script:suiteDauerQuelle = ''
+
 function Voller-Smoke-Am-Phasenende {
+    # BL-232 (2) und BL-341 (Entscheid des Owners: eng geschnitten, die
+    # Bauphase nicht): Am Ende der FIX-Phase laeuft die volle Suite auch ohne
+    # den schnellen Befehl, sobald die Fix-Phase committet hat. Ausfuehrlich
+    # in der bash-Fassung.
     param([string]$Phase)
-    if (-not $TEAM_SMOKE_TEST_SCHNELL -or -not $TEAM_SMOKE_TEST) { return }
+    if (-not $TEAM_SMOKE_TEST) { return }
+    if ($TEAM_SMOKE_TEST_SCHNELL) {
+        $grund = "die Stufen liefen mit $TEAM_SMOKE_TEST_SCHNELL, Kit-BL-232"
+    } elseif ($Phase -eq 'Fix-Phase' -and (Fix-Phase-Hat-Committet)) {
+        $kurz = "$(Get-Content -LiteralPath $fixStartDatei -TotalCount 1)".Trim()
+        if ($kurz.Length -gt 8) { $kurz = $kurz.Substring(0, 8) }
+        $grund = "die Fix-Phase hat seit $kurz committet — nach Franks letztem Commit misst sonst niemand, Kit-BL-341"
+        # BL-341 mit BL-315: Laeuft noch ein Verifikationslauf, keinen
+        # zweiten daneben stellen (BL-207) — warten wie die Selbstpruefung.
+        # Nur in diesem Zweig; ausfuehrlich in der bash-Fassung.
+        if (team_smoke_parallel_lauf) {
+            $frist = [int](team_selbstpruefung_wartefrist)
+            $w0 = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+            Log "Es läuft noch ein Verifikationslauf ($TEAM_SMOKE_PARALLEL_ZEILE) — die volle Suite wartet bis zu $frist s auf sein Ende (Kit-BL-341, Kit-BL-315) …"
+            while ((team_smoke_parallel_lauf) -and (([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $w0) -lt $frist)) {
+                Start-Sleep -Seconds 2
+            }
+            if (team_smoke_parallel_lauf) {
+                Log "⚠ Volle Suite am Ende der $Phase NICHT gemessen — nach $frist s läuft noch ein Verifikationslauf. Ergebnis unbekannt, nicht rot (Kit-BL-207); von Hand nachmessen: $TEAM_SMOKE_TEST"
+                return
+            }
+        }
+    } else {
+        return
+    }
     $ausgabe = Join-Path $logDir "volle-suite-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
-    Log "Volle Suite am Ende der ${Phase}: $TEAM_SMOKE_TEST (die Stufen liefen mit $TEAM_SMOKE_TEST_SCHNELL, Kit-BL-232) …"
+    Log "Volle Suite am Ende der ${Phase}: $TEAM_SMOKE_TEST ($grund) …"
+    $t0 = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     Team-Werkzeug $TEAM_SMOKE_TEST @() *> $ausgabe
     if ($LASTEXITCODE -eq 0) {
-        Log '✓ Volle Suite grün.'
+        $script:suiteDauer = "$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $t0)"
+        $script:suiteDauerQuelle = "volle Suite am Ende der $Phase"
+        Log "✓ Volle Suite grün ($($script:suiteDauer) s)."
     } else {
         Log "✗ Volle Suite ROT am Ende der $Phase — das Gate wird gesetzt (Kit-BL-232, Kit-BL-256). Ausgabe: $ausgabe"
         Add-Content -LiteralPath $TEAM_GATE_DATEI -Encoding utf8 -Value ("$(Get-Date -Format 'yyyy-MM-ddTHH:mm:ss') | vollautomatik | volle Suite rot am Ende der $Phase ($TEAM_SMOKE_TEST)")
@@ -488,6 +538,39 @@ function Voller-Smoke-Am-Phasenende {
             Log '  Ursache ist die Umgebung, nicht der Code (Kit-BL-320):'
             foreach ($zeile in $befund) { Log "  $zeile" }
         }
+    }
+}
+
+function Konsolenprobe-Am-Ende {
+    # BL-353 (Entscheid des Owners: der Satz UND das Werkzeug, die
+    # Vollautomatik ruft es am Ende): Im Feld war die Suite in jedem
+    # Rollenlauf gruen und im Terminal des Menschen rot — die Rolle erbte eine
+    # Konsole mit abgeschaltetem Strg+C, und eine Lebenspruefung schickte mit
+    # os.kill(pid, 0) ein Strg+C. Die Probe faehrt den Smoke-Test einmal in
+    # einer EIGENEN Konsole mit eingeschaltetem Strg+C. Rot setzt das Gate:
+    # Rot im Terminal des Menschen ist rot. Nur unter Windows, und nur hier —
+    # die bash-Bahn liefe dort durch Git Bash, das Strg+C selbst abschaltet.
+    if (-not $TEAM_SMOKE_TEST -or -not $IsWindows) { return }
+    # Im Trockenlauf faehrt keine Rolle den Smoke-Test — die Probe auch nicht
+    # (kit-test.ps1, Schritt 9/9: dort zeigt er auf eine Datei, die es nicht gibt).
+    if ($env:TEAM_DRY_RUN -eq '1') {
+        Log 'Konsolenprobe übersprungen — Trockenlauf (TEAM_DRY_RUN=1, Kit-BL-353).'
+        return
+    }
+    if (team_gate_rot_seit) {
+        Log 'Konsolenprobe übersprungen — das Gate ist schon rot, sie sagte nichts Neues (Kit-BL-353).'
+        return
+    }
+    $ausgabe = Team-Pfad (Join-Path $logDir "konsolenprobe-$(Get-Date -Format 'yyyyMMdd-HHmmss').log")
+    Log "Konsolenprobe: $TEAM_SMOKE_TEST in einer eigenen Konsole mit eingeschaltetem Strg+C, wie im Terminal des Menschen (Kit-BL-353) …"
+    $erg = team_konsolenprobe $ausgabe
+    switch ($erg.Rc) {
+        0 { Log "✓ Konsolenprobe: $($erg.Text)" }
+        3 {
+            Log "✗ Konsolenprobe ROT — das Gate wird gesetzt: $($erg.Text) Ausgabe: $ausgabe"
+            Add-Content -LiteralPath $TEAM_GATE_DATEI -Encoding utf8 -Value ("$(Get-Date -Format 'yyyy-MM-ddTHH:mm:ss') | vollautomatik | Konsolenprobe rot ($TEAM_SMOKE_TEST, Kit-BL-353)")
+        }
+        default { Log "Konsolenprobe lief nicht (Exit $($erg.Rc)) — NICHT geprüft (Kit-BL-353). $($erg.Text)" }
     }
 }
 
@@ -729,8 +812,12 @@ Phasen-Naechste 4
 # TEAM_MAX_RUNDEN allein deckelt das nur grob (bis zu 12 teure Runden).
 # STAGNATION zaehlt Runden OHNE Fortschritt und bricht frueh und benannt ab.
 Log "=== PHASE 4: Fix-Runden (max $maxRunden, Auslauf-Bremse ab $stagnationMax Leerlauf-Runden in Folge) ==="
+Fix-Start-Merken
 $runde = 0
 $stagnation = 0
+# BL-376: Merker fuer "nichts mehr zu tun" — die Rundenlimit-Warnung kam auch
+# nach einem regulaeren Ende in der letzten erlaubten Runde.
+$leergelaufen = 0
 while ($runde -lt $maxRunden) {
     $runde++
     $getan = 0
@@ -794,6 +881,7 @@ while ($runde -lt $maxRunden) {
     if ($getan -eq 0) {
         Log "Runde ${runde}: nichts mehr zu tun — Fix-Phase beendet."
         Offene-Funde-Melden
+        $leergelaufen = 1
         break
     }
 
@@ -816,7 +904,7 @@ while ($runde -lt $maxRunden) {
         exit 1
     }
 }
-if ($runde -ge $maxRunden) {
+if ($runde -ge $maxRunden -and -not $leergelaufen) {
     Log "WARNUNG: Rundenlimit ($maxRunden) erreicht — evtl. offene Funde, Mensch prüfen."
 }
 
@@ -837,7 +925,9 @@ if ($frankRest -gt 0) {
 
 Voller-Smoke-Am-Phasenende 'Fix-Phase'
 Zielstand-Am-Ende
+Konsolenprobe-Am-Ende
 Remove-Item -LiteralPath $phasenState -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $fixStartDatei -Force -ErrorAction SilentlyContinue
 Log '=== ABSCHLUSSBERICHT ==='
 # BL-338: Der Bericht erfaehrt, welches Lauf-Log das eigene ist — sonst
 # zitierte er die Zeilen, die Rolle-Starten gerade aus ihm ins Log schreibt,
@@ -893,6 +983,27 @@ if ($abdeckung.Count) {
 }
 # BL-316: Was ueber die API lief, steht danach unter `api` — mit Grund, sonst
 # verrutscht die Kostenachse still.
+# BL-360 (4): Die Dauer der Suite steht im Bericht — die eigene Messung am
+# Phasenende, sonst der juengste Zwei-Schritt-Lauf, sonst "unbekannt".
+# Ausfuehrlich in der bash-Fassung.
+if ($TEAM_SMOKE_TEST) {
+    $dauer = $script:suiteDauer
+    $dauerQuelle = $script:suiteDauerQuelle
+    if (-not $dauer) {
+        $dauer = team_smoke_letzte_dauer
+        $dauerQuelle = 'jüngster Lauf über den Zwei-Schritt-Weg'
+    }
+    $frist = 600
+    if ("$TEAM_SMOKE_TEST_TIMEOUT" -match '^\d+$') { $frist = [int]"$TEAM_SMOKE_TEST_TIMEOUT" }
+    if (-not $dauer) {
+        Log 'Suite-Dauer: unbekannt — Läufe im Vordergrund hinterlassen keine Dauer (Kit-BL-360).'
+    } else {
+        Log "Suite-Dauer: zuletzt $dauer s ($dauerQuelle), Frist TEAM_SMOKE_TEST_TIMEOUT $frist s (Kit-BL-360)."
+        if ($frist -gt 0 -and ([int]$dauer * 100) -ge ($frist * 75)) {
+            Log '⚠ Die Suite braucht mehr als 75 % der Frist — wächst sie weiter, reißt sie sie (Kit-BL-232, Kit-BL-360). Jetzt planen: TEAM_SMOKE_TEST_SCHNELL für die Stufen oder die Frist anheben.'
+        }
+    }
+}
 $fallbacks = @(Team-Werkzeug $TEAM_KOSTEN_TOOL @('fallbacks', '.ralph-logs', '.team-logs', '.ralph-logs/archiv', '.team-logs/archiv', '--since', "$laufStart") 2>$null | Where-Object { $_ })
 if ($fallbacks.Count) {
     Log 'API-Fallbacks dieses Laufs — echt abgerechnet, nicht im Abo (Kit-BL-316):'

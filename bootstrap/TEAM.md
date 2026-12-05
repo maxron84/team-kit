@@ -426,6 +426,7 @@ Der Abschlussbericht der Vollautomatik nennt jeden solchen Eintrag.
 | `{{PYTHON}} team/tools/prozesse.py pruefen` | *(gleich)* | Waisen-Kandidaten unter den Prozessen dieses Projekts, mit Begründung — räumt nichts ab (`Kit-BL-278`) |
 | `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft, was die Commits seither neu bringen (ein Byte, das schon vorher dastand, nur als Hinweis, `Kit-BL-365`), `--versioniert` alles (`Kit-BL-327`) |
 | `{{PYTHON}} team/tools/changelog.py pruefen --seit <commit>` | *(gleich)* | stehen die CHANGELOG-Einträge seit `<commit>` im `[Unreleased]`-Block, nicht unter einer Version? Frank und Ralph fragen es nach jeder Quittung, der Abschlussbericht für den ganzen Lauf (`Kit-BL-369`) |
+| `{{PYTHON}} team/tools/konsolenprobe.py pruefen --befehl "<smoke>"` | *(gleich)* | nur unter Windows: der Smoke-Test einmal in einer eigenen Konsole mit eingeschaltetem Strg+C, wie in deinem Terminal — die Rollen erben eine Konsole, die Strg+C ignoriert. Die pwsh-Vollautomatik fährt das am Ende selbst (`Kit-BL-353`) |
 | `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` | *(gleich, mit `.cmd`)* | Fund **am T.E.A.M. selbst** melden — siehe unten |
 
 Jeder Befehl hier und jedes Werkzeug unter `team/tools/` nennt mit `--hilfe`

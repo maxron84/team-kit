@@ -161,6 +161,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | die Rolle **nie** mit `run_in_background` oder einer anderen |
 | Loop-Mechanik & Auth (Ralph) | HERLEITUNG | Regeldatei | eine Auflage, die eine Rolle nicht einhalten kann, erzeugt genau das Verhalten, das sie verbieten soll. |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Kein** Aufweichen echter Fehler — die Bremse misst ausschließlich Fortschritt. |
+| Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Nach dem letzten Fix misst sie auch ohne ihn** |
 | Loop-Mechanik & Auth (Ralph) | NORM | TEAM.md | **Die Arbeit ist in diesem Fall meistens fertig** |
 | Loop-Mechanik & Auth (Ralph) | HERLEITUNG | TEAM.md | ein **~13,8-USD-Leerlauf-Lauf** vollständig über API |
 | Kostenkontrolle | NORM | Regeldatei | **Modell** und **Auth** sind zwei getrennte Achsen |

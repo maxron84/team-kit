@@ -2271,6 +2271,41 @@ function team_changelog_pruefen {
     foreach ($z in $zeilen) { Team-Fehler $z }
 }
 
+function team_konsolenprobe {
+    <#
+      BL-353: Faehrt den Smoke-Test einmal in einer EIGENEN Konsole mit
+      eingeschaltetem Strg+C (team/tools/konsolenprobe.py). Rueckgabe:
+      @{ Rc = 0 gruen · 3 rot · sonst nicht geprueft; Text = die Zeile des
+      Werkzeugs }. Die Ausgabe des Smoke-Tests steht in $Ausgabe. Ausserhalb
+      von Windows tut das Werkzeug nichts und meldet 0.
+    #>
+    param([string]$Ausgabe)
+    $werkzeug = Join-Path $PSScriptRoot 'tools/konsolenprobe.py'
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if (-not (Test-Path -LiteralPath $werkzeug -PathType Leaf) -or -not $py) {
+        return [pscustomobject]@{ Rc = 1; Text = 'Werkzeug oder Interpreter fehlt.' }
+    }
+    $frist = if ("$TEAM_SMOKE_TEST_TIMEOUT" -match '^\d+$') { "$TEAM_SMOKE_TEST_TIMEOUT" } else { '600' }
+    $global:LASTEXITCODE = 0
+    $aus = @()
+    try {
+        # Der Befehl laeuft in DIESEM Interpreter, wie im Terminal des
+        # Menschen getippt — nicht ueber cmd.exe, das ein .\smoke.ps1 nicht
+        # kennt.
+        $pwshPfad = (Get-Process -Id $PID).Path
+        $aus = @(& $py $werkzeug 'pruefen' '--befehl' $TEAM_SMOKE_TEST '--frist' $frist '--ausgabe' $Ausgabe '--schale' 'pwsh' '--pwsh' $pwshPfad 2>$null)
+    } catch {
+        return [pscustomobject]@{ Rc = 1; Text = "$_" }
+    }
+    $rc = $LASTEXITCODE
+    return [pscustomobject]@{ Rc = $rc; Text = ($aus -join ' ') }
+}
+
 function team_eskalation_sichern {
     <#
       BL-372: Frank hat den Fund auf 'an Mensch eskaliert' gesetzt — ein

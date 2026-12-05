@@ -360,17 +360,75 @@ beutebuch_lint_nach() {
     LINT_BEFUNDE="${LINT_BEFUNDE}nach $rolle: ${erste:-Mängel}"$'\n'
 }
 
+# BL-341: Wann die Fix-Phase begann — ueber Abbrueche hinweg. Im Feld fuhr
+# nach Franks letztem Commit niemand mehr die volle Suite: Sein Docs-Commit
+# trug ein BEL, die Suite am HEAD war rot, und die Vollautomatik meldete
+# "beendet". Die Marke liegt in .team-logs/ (gitignoriert, ueberlebt den
+# Abbruch): Ein wiederaufgenommener Lauf (BL-217) misst auch die Commits des
+# abgebrochenen. Frisch gesetzt wird sie, wenn dieser Lauf die Phasen davor
+# selbst gefahren hat — oder wenn es keine gibt.
+FIX_START_DATEI=".team-logs/fixphase-start"
+fix_start_merken() {
+    if [ "$AB_PHASE" -lt 4 ] || [ ! -s "$FIX_START_DATEI" ]; then
+        git rev-parse HEAD > "$FIX_START_DATEI" 2>/dev/null || true
+    fi
+}
+fix_phase_hat_committet() {
+    local start
+    start="$(cat "$FIX_START_DATEI" 2>/dev/null || true)"
+    [ -n "$start" ] && [ "$start" != "$(git rev-parse HEAD 2>/dev/null)" ]
+}
+
+# BL-360 (4): Die eigene Messung dieses Laufs, fuer den Abschlussbericht.
+SUITE_DAUER=""
+SUITE_DAUER_QUELLE=""
+
 # BL-232 (2): Die volle Suite am Phasenende — verbindlich, sobald die Stufen
 # mit dem schnellen Befehl (TEAM_SMOKE_TEST_SCHNELL) verifiziert haben. Ohne
 # diese Regel fehlte jede Antwort auf die Frage, WANN der volle Lauf faellig
 # ist; rot setzt sie das Gate (BL-256), und der Lauf endet mit Exit 44.
+# BL-341 (Entscheid des Owners: eng geschnitten, die Bauphase nicht): Am Ende
+# der FIX-Phase laeuft sie auch ohne den schnellen Befehl, sobald die
+# Fix-Phase committet hat — sonst misst nach Franks letztem Commit niemand.
+# Ohne Commit kein Lauf: Dann gilt, was die Rollen gemessen haben.
 voller_smoke_am_phasenende() {
-    local phase="$1" ausgabe
-    [ -n "${TEAM_SMOKE_TEST_SCHNELL:-}" ] && [ -n "${TEAM_SMOKE_TEST:-}" ] || return 0
+    local phase="$1" ausgabe grund t0
+    [ -n "${TEAM_SMOKE_TEST:-}" ] || return 0
+    if [ -n "${TEAM_SMOKE_TEST_SCHNELL:-}" ]; then
+        grund="die Stufen liefen mit $TEAM_SMOKE_TEST_SCHNELL, Kit-BL-232"
+    elif [ "$phase" = "Fix-Phase" ] && fix_phase_hat_committet; then
+        grund="die Fix-Phase hat seit $(cut -c1-8 "$FIX_START_DATEI") committet — nach Franks letztem Commit misst sonst niemand, Kit-BL-341"
+        # BL-341 mit BL-315: Laeuft noch ein Verifikationslauf (der Franks,
+        # der ihn nicht abgewartet hat), stellt dieser Lauf keinen zweiten
+        # daneben — zwei Suiten kollidieren und melden Rot fuer einen gruenen
+        # Baum (BL-207). Gewartet wird wie in der Selbstpruefung, bis zur
+        # Frist. Nur in diesem Zweig: Ohne schnellen Befehl sucht der Schutz
+        # allein den vollen, und genau den traegt Franks Lauf. Mit
+        # TEAM_SMOKE_TEST_SCHNELL suchte er auch dessen Text — im Harnisch
+        # "true", und das steht in fremden Kommandozeilen.
+        if team_smoke_parallel_lauf; then
+            local frist w0
+            frist="$(team_selbstpruefung_wartefrist)"
+            w0=$(date +%s)
+            log "Es läuft noch ein Verifikationslauf ($TEAM_SMOKE_PARALLEL_ZEILE) — die volle Suite wartet bis zu ${frist} s auf sein Ende (Kit-BL-341, Kit-BL-315) …"
+            while team_smoke_parallel_lauf && [ $(( $(date +%s) - w0 )) -lt "$frist" ]; do
+                sleep 2
+            done
+            if team_smoke_parallel_lauf; then
+                log "⚠ Volle Suite am Ende der $phase NICHT gemessen — nach ${frist} s läuft noch ein Verifikationslauf. Ergebnis unbekannt, nicht rot (Kit-BL-207); von Hand nachmessen: $TEAM_SMOKE_TEST"
+                return 0
+            fi
+        fi
+    else
+        return 0
+    fi
     ausgabe=".team-logs/volle-suite-$(date +%Y%m%d-%H%M%S).log"
-    log "Volle Suite am Ende der $phase: $TEAM_SMOKE_TEST (die Stufen liefen mit $TEAM_SMOKE_TEST_SCHNELL, Kit-BL-232) …"
+    log "Volle Suite am Ende der $phase: $TEAM_SMOKE_TEST ($grund) …"
+    t0=$(date +%s)
     if $TEAM_SMOKE_TEST >"$ausgabe" 2>&1; then
-        log "✓ Volle Suite grün."
+        SUITE_DAUER=$(( $(date +%s) - t0 ))
+        SUITE_DAUER_QUELLE="volle Suite am Ende der $phase"
+        log "✓ Volle Suite grün (${SUITE_DAUER} s)."
     else
         log "✗ Volle Suite ROT am Ende der $phase — das Gate wird gesetzt (Kit-BL-232, Kit-BL-256). Ausgabe: $ausgabe"
         printf '%s | vollautomatik | volle Suite rot am Ende der %s (%s)\n' \
@@ -608,8 +666,14 @@ phasen_naechste 4
 # Fortschritt (kein Frank-Fix, keine neue Axel-Akte, kein Beutebuch-Statuswechsel)
 # und bricht früh und benannt ab, statt leerzudrehen.
 log "=== PHASE 4: Fix-Runden (max $MAX_RUNDEN, Auslauf-Bremse ab $STAGNATION_MAX Leerlauf-Runden in Folge) ==="
+fix_start_merken
 runde=0
 stagnation=0
+# BL-376: Merker fuer "nichts mehr zu tun". Endete die Schleife in der
+# letzten erlaubten Runde regulaer, warnte der Lauf trotzdem vor dem
+# Rundenlimit — im Feld nach einem sauberen Ende, und der Mensch suchte
+# offene Funde, die es nicht gab.
+leergelaufen=0
 while [ "$runde" -lt "$MAX_RUNDEN" ]; do
     runde=$((runde + 1))
     getan=0
@@ -664,6 +728,7 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
     if [ "$getan" -eq 0 ]; then
         log "Runde $runde: nichts mehr zu tun — Fix-Phase beendet."
         offene_funde_melden
+        leergelaufen=1
         break
     fi
 
@@ -685,7 +750,7 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
         exit 1
     fi
 done
-[ "$runde" -ge "$MAX_RUNDEN" ] && log "WARNUNG: Rundenlimit ($MAX_RUNDEN) erreicht — evtl. offene Funde, Mensch prüfen."
+[ "$runde" -ge "$MAX_RUNDEN" ] && [ "$leergelaufen" -eq 0 ] && log "WARNUNG: Rundenlimit ($MAX_RUNDEN) erreicht — evtl. offene Funde, Mensch prüfen."
 
 # BL-210 (3): Der Bericht wird ehrlich. Endet die Fix-Phase mit Funden, die
 # weiter auf Frank warten, ist das eine ANDERE Aussage als "nichts mehr zu
@@ -705,7 +770,11 @@ fi
 # weg, damit der naechste Aufruf wieder eine ganze Kaskadenrunde faehrt.
 voller_smoke_am_phasenende "Fix-Phase"
 zielstand_am_ende
-rm -f "$PHASEN_STATE"
+# BL-353: Die Konsolenprobe (team/tools/konsolenprobe.py) ruft nur die
+# pwsh-Bahn. Unter Windows liefe der Smoke-Test hier durch Git Bash — und
+# genau Git Bash schaltet Strg+C ab; die Probe maesse eine Welt, die der
+# Mensch in seinem pwsh-Terminal nicht hat. Unter Linux gibt es die Lage nicht.
+rm -f "$PHASEN_STATE" "$FIX_START_DATEI"
 log "=== ABSCHLUSSBERICHT ==="
 # BL-338: Der Bericht erfaehrt, welches Lauf-Log das eigene ist — sonst
 # zitierte er die Zeilen, die er gerade selbst hineinschreibt, als "letzte 3
@@ -748,6 +817,28 @@ if [ -n "$ABDECKUNG" ]; then
 fi
 # BL-316: Was ueber die API lief, steht danach unter `api` — mit Grund, sonst
 # verrutscht die Kostenachse still.
+# BL-360 (4): Die Dauer der Suite steht im Bericht, nicht nur im Prompt. Im
+# Feld lief sie viermal zehn Minuten im Vordergrund, und die 75-%-Warnung aus
+# BL-232 kam nie: Sie steht in der Selbstpruefung, die ein Lauf mit Promise
+# nie erreicht. Quelle: die eigene Messung am Phasenende, sonst der juengste
+# Lauf ueber den Zwei-Schritt-Weg (smoke_warten.py dauer). Laeufe im
+# Vordergrund hinterlassen keine Dauer — dann "unbekannt", kein Schaetzwert.
+if [ -n "${TEAM_SMOKE_TEST:-}" ]; then
+    DAUER="$SUITE_DAUER"; DAUER_QUELLE="$SUITE_DAUER_QUELLE"
+    if [ -z "$DAUER" ]; then
+        DAUER="$(team_smoke_letzte_dauer "$TEAM_PYTHON")"
+        DAUER_QUELLE="jüngster Lauf über den Zwei-Schritt-Weg"
+    fi
+    FRIST="${TEAM_SMOKE_TEST_TIMEOUT:-600}"
+    if [ -z "$DAUER" ]; then
+        log "Suite-Dauer: unbekannt — Läufe im Vordergrund hinterlassen keine Dauer (Kit-BL-360)."
+    else
+        log "Suite-Dauer: zuletzt ${DAUER} s ($DAUER_QUELLE), Frist TEAM_SMOKE_TEST_TIMEOUT ${FRIST} s (Kit-BL-360)."
+        if [ "$FRIST" -gt 0 ] 2>/dev/null && [ $((DAUER * 100)) -ge $((FRIST * 75)) ]; then
+            log "⚠ Die Suite braucht mehr als 75 % der Frist — wächst sie weiter, reißt sie sie (Kit-BL-232, Kit-BL-360). Jetzt planen: TEAM_SMOKE_TEST_SCHNELL für die Stufen oder die Frist anheben."
+        fi
+    fi
+fi
 FALLBACKS="$($TEAM_KOSTEN_TOOL fallbacks .ralph-logs .team-logs .ralph-logs/archiv .team-logs/archiv --since "$LAUF_START" 2>/dev/null || true)"
 if [ -n "$FALLBACKS" ]; then
     log "API-Fallbacks dieses Laufs — echt abgerechnet, nicht im Abo (Kit-BL-316):"

@@ -654,7 +654,15 @@ Guard/Read-Only-Regeln **nicht** auf.
   **Zweistufig, wenn die Suite wächst** (`Kit-BL-232`): `TEAM_SMOKE_TEST_SCHNELL`
   ist der schnelle Befehl je Stufe; die Vollautomatik fährt dann den vollen
   `TEAM_SMOKE_TEST` verbindlich am Ende der Bauphase und der Fix-Phase, und
-  rot setzt er das Gate.
+  rot setzt er das Gate. **Nach dem letzten Fix misst sie auch ohne ihn**
+  (`Kit-BL-341`): Hat die Fix-Phase committet, läuft der volle Smoke-Test an
+  ihrem Ende auch ohne schnellen Befehl — im Feld trug Franks letzter
+  Docs-Commit ein Steuerzeichen, die Suite am HEAD war rot, und der Lauf
+  meldete sich als beendet. Die jüngste Dauer der Suite steht im
+  Abschlussbericht, ab 75 % der Frist mit Warnung (`Kit-BL-360`). Unter
+  Windows fährt die pwsh-Bahn den Smoke-Test am Ende zusätzlich einmal in
+  einer eigenen Konsole mit eingeschaltetem Strg+C (`Kit-BL-353`); rot setzt
+  auch sie das Gate.
   **Das Geprüfte muss das Gebaute sein** (`Kit-BL-300`):
   `TEAM_ZIELSTAND_PRUEFUNG` ist ein optionaler Befehl, der prüft, ob Gerät,
   Emulator oder installierte Fassung den eben gebauten Stand tragen. Gesetzt

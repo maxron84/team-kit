@@ -69,6 +69,9 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
   nächsten Fund, der Bericht nennt den eskalierten). Alle drei im Archiv,
   ihre Abschnitte hier gestrichen. Offen aus H5: `BL-375`, `BL-376` und
   `BL-360` (4), mit `BL-341`.
+- **Gebaut am 2026-12-05, dritter Commit (das Ende der Fix-Phase):**
+  `BL-360` (4) und `BL-376`, mit `BL-341`. Beide im Archiv, die Abschnitte
+  gestrichen. Offen aus H5: `BL-375`.
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -103,7 +106,7 @@ Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 —,
 | H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | **gebaut 2026-12-04** |
 | H3 | `BL-367` | Welle D (`BL-344`) | **gebaut 2026-12-04** |
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | **gebaut 2026-12-05** (Regeltexte, mit Welle 4 und E) |
-| H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | `BL-369`, `BL-374` und der Ausgang aus `BL-372` **gebaut 2026-12-05**; `BL-375`, `BL-376` und `BL-360` (4) kommen mit `BL-341` (das Ende der Fix-Phase und der Abschlussbericht) |
+| H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | **gebaut 2026-12-05** bis auf `BL-375` |
 | H6 | `BL-362`, `BL-370` | Welle 5 (`BL-337`) | der eine CLI-Aufruf auf beiden Bahnen |
 | H7 | `BL-365`, `BL-373`, `BL-366`, `BL-361` | — | **gebaut 2026-12-04** |
 | — | `BL-364` | Strang von Skizze H | **nicht hier bauen**, siehe unten |
@@ -132,35 +135,6 @@ Alles, was hier nicht steht, ist ohne Entscheidung baubar.
 | `BL-375` | Zwei neue Konfigurationswerte (Pfad der Auswerteregel, Log-Präfix) für einen Hinweis in Franks Quittung? | ja, mit leerem Default — der Satz im Prompt stand schon da und wurde dreimal in einer Fix-Phase übergangen |
 
 ---
-
-## `BL-360` (4) — die Dauer der Suite im Bericht
-
-**Stand 2026-12-04:** Teil (3) ist gebaut (Archiv folgt mit (4)):
-`smoke_warten.py dauer` druckt die Sekunden des jüngsten abgeschlossenen
-eigenen Laufs, ohne Lauf nichts; `SMOKE_ZEILE` und `SMOKE_SUFFIX` nennen sie,
-über der Frist steht der Zwei-Schritt-Weg vorn. Die Lesart der Zeiten (Start
-aus der Kennung, Ende aus der `.rc`) steht im Werkzeug und in
-`test_bl360_die_dauer_der_suite_steht_im_prompt.py`.
-
-**Wo:** Die Warnung in `team_quittung_selbstpruefung` (`bash/lib.sh`,
-`pwsh/lib.psm1`, Suchwort „75 %"). Volle Suite am Phasenende:
-`voller_smoke_am_phasenende` in `vollautomatik.sh`, `Voller-Smoke-Am-Phasenende`
-in `vollautomatik.ps1`. Der Abschlussbericht beider Vollautomatiken.
-
-**Bauen:** Der Abschlussbericht nennt die jüngste Dauer und warnt ab 75 % der
-Frist, aus derselben Quelle (`smoke_warten.py dauer`) und den eigenen
-Messungen der Vollautomatik — in Welle H5, zusammen mit `BL-341`, der am Ende
-der Fix-Phase ohnehin misst.
-
-**Fallen:**
-
-- Läufe im Vordergrund hinterlassen keine Dauer; dann nennt der Bericht
-  „unbekannt", keinen Schätzwert.
-- Die Warnung in der Selbstprüfung bleibt; sie ist dort richtig, nur nicht
-  allein.
-
-**Tests:** Eine Dauer über 75 % der Frist und jede Stufe mit Promise → die
-Warnung steht im Bericht. Gegen den alten Stand: fehlt.
 
 ## `BL-362` — die `CLAUDE*`-Variablen der aufrufenden Sitzung
 
@@ -266,18 +240,6 @@ Bahnen gegeneinander; `test_bl325` prüft den Satz.
 
 **Tests:** ein Diff mit neuer Präfix-Zeile im Programm, die Auswertung
 unberührt → Hinweis; Auswertung berührt → keiner; Werte leer → keine Prüfung.
-
-## `BL-376` — die Rundenlimit-Warnung
-
-**Wo:** `bash/entry/vollautomatik.sh:505-576` (Warnung `:576`),
-`pwsh/entry/vollautomatik.ps1:631-712` (Warnung `:711-713`).
-
-**Bauen:** ein Merker beim `break` für „nichts mehr zu tun"; die Warnung nur
-ohne ihn.
-
-**Tests:** `TEAM_MAX_RUNDEN=1` und ein Beutebuch ohne übergebenen Fund →
-keine Warnung. Gegen den alten Stand: Warnung. Arbeit in jeder Runde bis zum
-Limit → Warnung wie heute.
 
 ---
 

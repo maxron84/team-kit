@@ -174,7 +174,8 @@ $TEAM_SMOKE_TEST_TIMEOUT = Team-Wert 'TEAM_SMOKE_TEST_TIMEOUT' '600'
 # mit diesem Befehl, und die Vollautomatik faehrt TEAM_SMOKE_TEST (die volle
 # Suite) verbindlich am Ende der Bauphase und der Fix-Phase; ist sie dort rot,
 # endet der Lauf mit dem roten Gate (Exit 44). Leer = wie bisher, jede Stufe
-# mit TEAM_SMOKE_TEST.
+# mit TEAM_SMOKE_TEST — und am Ende der Fix-Phase laeuft die volle Suite
+# trotzdem, sobald die Fix-Phase committet hat (BL-341).
 $TEAM_SMOKE_TEST_SCHNELL = Team-Wert 'TEAM_SMOKE_TEST_SCHNELL' ''
 
 # BL-300: Die Zielstand-Pruefung (optional). Prueft, ob das, woran geprueft

@@ -69,9 +69,10 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   Einträge sind `teilweise`. Franks Teil von `BL-351` und das Werkzeug aus
   `BL-353` kommen mit dem zweiten Commit (Mechanik der Fix-Phase); die
   Gegenprobe als Mechanik ist danach ein eigener Schritt.
-- **Gebaut am 2026-12-05, zweiter Commit:** Franks Teil von `BL-351`. Offen
-  in dieser Übergabe: das Werkzeug aus `BL-353` (mit dem Ende der Fix-Phase),
-  die Mechanik aus `BL-351` und der Strang von Skizze H.
+- **Gebaut am 2026-12-05, zweiter Commit:** Franks Teil von `BL-351`.
+- **Gebaut am 2026-12-05, dritter Commit:** das Werkzeug aus `BL-353`;
+  `BL-353` ist im Archiv. Offen in dieser Übergabe: die Mechanik aus
+  `BL-351` (ein eigener Schritt) und der Strang von Skizze H.
 
 ## Reihenfolge
 
@@ -81,7 +82,7 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | B | `BL-349`, `BL-350` | **gebaut 2026-12-04**, blind geschrieben; Nachweis auf Windows (`windows-nachweis.md`) |
 | C | `BL-347`, `BL-348` | **gebaut 2026-12-04**. Seitdem ist `kit-test.ps1` auf Windows wieder ein Signal |
 | D | `BL-344` | **gebaut 2026-12-04**, mit Welle H3 (`BL-367`), dieselbe Basis nach dem Update |
-| E | `BL-351`, `BL-353` | Regeltexte **gebaut 2026-12-05**, mit Welle 4 und H4. Franks Teil von `BL-351` und das Werkzeug aus `BL-353` kommen mit der Fix-Phase; `BL-335` hat Frank eine Zeile freigegeben (Briefing bei 44) |
+| E | `BL-351`, `BL-353` | **gebaut 2026-12-05** bis auf die Mechanik aus `BL-351` (ein eigener Schritt): Regeltexte mit Welle 4 und H4, Franks Teil und das Werkzeug aus `BL-353` mit der Fix-Phase |
 | F | `BL-355`, `BL-357` | **gebaut 2026-12-04**, samt dem Nachtrag zu `BL-357` (`TEAM.md`). Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
 | G | `BL-356` | **gebaut 2026-12-04**, mit Welle 3 der anderen Übergabe (`BL-330`, dieselbe Buchung) |
 | — | `BL-352`, `BL-354` | **nicht hier bauen:** Skizze H in `roadmap-skizzen.md`, am 2026-12-03 entschieden; gebaut wird sie als eigener Strang nach dieser und der anderen Übergabe (Frage 8 der Skizze) |
@@ -181,7 +182,10 @@ einem Git Bash, aus diesem pwsh gestartet, war es wieder abgeschaltet. Die
 Marke kommt also mit Git Bash. Gelesen wurde rein lesend das Bit 0 von
 `ConsoleFlags` in den Prozessparametern jedes Prozesses der Kette.
 
-**Gebaut am 2026-12-05:** der Satz, mit NORM-Zeile. **Offen:** das Werkzeug.
+**Gebaut am 2026-12-05:** der Satz, mit NORM-Zeile (erster Commit), und das
+Werkzeug `team/tools/konsolenprobe.py`, das die pwsh-Vollautomatik am Ende
+ruft (dritter Commit). Die bash-Bahn ruft es bewusst nicht — unter Windows
+liefe der Befehl dort durch Git Bash, das Strg+C selbst abschaltet. Im Archiv.
 
 **Bauen:**
 

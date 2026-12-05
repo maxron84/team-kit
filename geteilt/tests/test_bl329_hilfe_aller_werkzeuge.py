@@ -84,6 +84,7 @@ HINTER_DEM_VERB = {
     "kit_basis.py": ("gitignore", "--ziel", ".", "--kit", "."),
     "kit_meldung.py": ("neu", "--titel", "Probe"),
     "kit_stand.py": ("vorher",),
+    "konsolenprobe.py": ("pruefen", "--befehl", "exit 0"),
     "kosten.py": ("ledger",),
     "protokolle.py": ("ablegen",),
     "prozesse.py": ("pruefen",),

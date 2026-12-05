@@ -37,7 +37,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conftest  # noqa: E402
 from conftest import (entrypoint_pfad, kit_pfad, kopiere_team_namensraum,  # noqa: E402
-                      pfad_voran, quelle, werkzeug_wert)
+                      pfad_voran, quelle, ueberspringe_ohne_bahn, werkzeug_wert)
 
 WERKZEUG = kit_pfad("tools", "changelog.py")
 LF = b"\n"
@@ -370,6 +370,7 @@ def test_ralph_meldet_eine_stufe_ohne_eintrag(tmp_path, schale):
                                    ("pwsh/entry/frank.ps1", "frank.ps1")],
                          ids=["frank.sh", "frank.ps1"])
 def test_franks_prompt_sagt_im_block(pfade):
+    ueberspringe_ohne_bahn("bash" if pfade[1].endswith(".sh") else "pwsh")
     t = re.sub(r"\s+", " ", quelle(*pfade).read_text(encoding="utf-8"))
     assert "im Block '## [Unreleased]'" in t and "nie unter einer Versionsnummer" in t, (
         f"{pfade[0]}: Franks Schritt 3 sagt nicht, dass der Eintrag in den "
@@ -381,6 +382,7 @@ def test_franks_prompt_sagt_im_block(pfade):
                                    ("pwsh/entry/ralph.ps1", "ralph.ps1")],
                          ids=["ralph.sh", "ralph.ps1"])
 def test_ralphs_prompt_verlangt_den_eintrag_je_stufe(pfade):
+    ueberspringe_ohne_bahn("bash" if pfade[1].endswith(".sh") else "pwsh")
     t = re.sub(r"\s+", " ", quelle(*pfade).read_text(encoding="utf-8"))
     assert "Trage deine Stufe dort unter '### Added' ein" in t
     assert "nie unter einer Versionsnummer" in t and "Kit-BL-369" in t

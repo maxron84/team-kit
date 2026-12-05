@@ -59,6 +59,11 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   an Franks Briefing stehen jetzt in der Übergabe zu `BL-344` bis `BL-357`
   bei `BL-351`. Offen sind `BL-341` (mit der Fix-Phase, zweiter Commit) und
   Welle 5 (`BL-337`).
+- **Gebaut am 2026-12-05, dritter Commit (das Ende der Fix-Phase):** `BL-341`
+  — die volle Suite nach dem letzten Fix, der Start der Fix-Phase über einen
+  Abbruch hinweg, der Parallellauf-Schutz in diesem Zweig. Im Archiv, der
+  Abschnitt gestrichen. Welle 4 ist damit gebaut; offen ist in dieser
+  Übergabe nur Welle 5 (`BL-337`), mit H6.
 - **Auf der Linux-Maschine geprüft:** Kit-Suite 1708 passed, 1 failed
   (`test_bl173`, der bekannte Umgebungsfall), 324 skipped. Ein früherer Lauf
   flackerte an `test_bl220` — das ist `BL-343`. Frische
@@ -84,7 +89,7 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | **gebaut 2026-10-18** |
 | 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | **gebaut 2026-12-04**, mit Welle H2 (`BL-371`); der Folgepunkt von `BL-329` in der vierten Sitzung. `--kaskade N` steht für Welle 3 bereit |
 | 3 | `BL-330`, `BL-333`, `BL-336` | **gebaut 2026-12-04**, mit Welle G (`BL-356`); der spätere Befehl `--pruefen` ebenso (vierte Sitzung) |
-| 4 | `BL-341`, `BL-335`, `BL-340` Teil A | `BL-335` und `BL-340` Teil A **gebaut 2026-12-05** (Regeltexte, mit Welle E und H4); `BL-341` mit der Fix-Phase (H5) |
+| 4 | `BL-341`, `BL-335`, `BL-340` Teil A | **gebaut 2026-12-05** — `BL-335` und `BL-340` Teil A mit den Regeltexten (Welle E, H4), `BL-341` mit dem Ende der Fix-Phase (H5) |
 | 5 | `BL-337` | baut auf dem CLI-Aufruf aus `BL-326` auf; die Formatfrage vorher klären |
 | — | `BL-340` Teil B | **nicht hier bauen:** steht seit 2026-10-28 in Skizze H (`roadmap-skizzen.md`, Frage 5); am 2026-12-03 entschieden — als Phase, gebaut im Strang der Skizze nach beiden Übergaben |
 
@@ -213,59 +218,6 @@ nur Ergebnis 1 ohne Promise (`result_index` 1, `num_turns` 1,
   N+1, keine Selbstprüfung auf stderr. Heute läuft die Selbstprüfung.
 - (e) Nach Entscheid des Owners: Ergebnis 1 mit `is_error` → kein Fallback
   (Zähler der Attrappe 1). Heute 2.
-
-## `BL-341` — gemessen wird auch nach dem letzten Fix
-
-**Wo:**
-
-- Franks Prompt: `bash/entry/frank.sh:110` (Smoke in Schritt 1),
-  `:121-135` (Schritt 3, Doku im selben oder einem Folge-Commit),
-  „Dreisatz verifiziert" `:192-210`; pwsh `frank.ps1:116`, `:127-142`,
-  `:194-215`. Smoke-Text `bash/lib.sh:168`, `pwsh/lib.psm1:386`.
-- Volle Suite am Phasenende: `vollautomatik.sh:316-341` (Bedingung `:322`,
-  Logtext `:324`, Aufrufe `:427` und `:567`, Ende `:659-677`);
-  `vollautomatik.ps1:421-444` (Bedingung `:426`, Logtext `:428`, Aufrufe
-  `:528` und `:699`, Ende `:781-796`).
-- Fixphase: `fixphase.sh:29`, `fixphase.ps1:35-38`.
-
-**Bauen:**
-
-- Beim Start der Fix-Phase den HEAD merken (nach `vollautomatik.sh:474`,
-  `.ps1:597`). Am Ende (`:567`, `.ps1:699`) die volle Suite auch ohne
-  `TEAM_SMOKE_TEST_SCHNELL` fahren, wenn `TEAM_SMOKE_TEST` gesetzt ist und
-  sich der HEAD in der Fix-Phase bewegt hat. Rot setzt das Gate: Exit 44,
-  die vorhandene Mechanik.
-- Bedingung und Logtext anpassen (`:322`/`:324`, `.ps1:426`/`:428`): „die
-  Stufen liefen mit …" stimmt ohne SCHNELL nicht.
-- Den Parallellauf-Schutz `team_smoke_parallel_lauf` (`bash/lib.sh:1143`,
-  `pwsh/lib.psm1:2090`) mitnehmen.
-- Doku: `CLAUDE.md.vorlage:584-587`, die Kommentare in
-  `team.config.sh:176-182` und `team.config.ps1` (erreichen nur
-  Neuinstallationen, `BL-200`).
-- Dazu die Prüfung aus `BL-327` aus `frank.*` und `ralph.*` rufen — siehe
-  den Nachtrag in der Übergabe zu `BL-326`/`BL-327`.
-
-**Fallen:**
-
-- `test_bl232_verifikation_waechst_mit.py:185-191`
-  (`ohne_schnellen_befehl_keine_zusatzrunde`, bash) bleibt mit der engen
-  Fassung grün, weil der Stub nicht committet. Mit „immer" würde er rot.
-- `test_bl232:162-183` schreibt „Volle Suite ROT am Ende der Bauphase" fest.
-- `test_bl256:223-233` (Normalfall „Vollautomatik beendet.") bleibt
-  unberührt; `:273-277` verlangt dieselben Merkmale auf beiden Bahnen.
-- Wiederaufnahme in Phase 4 (`BL-217`): „HEAD seit Phasenstart" übersieht
-  die Commits eines abgebrochenen Vorlaufs. Den Start-HEAD mit dem
-  Phasenzeiger festhalten.
-
-**Tests:**
-
-- bash, Harness `_bash_projekt`: Der Frank-Stub committet beim ersten
-  Aufruf `fix(uat): x (HM-1)` und `docs: y (HM-1)` und endet mit 0, danach
-  mit 3. `TEAM_SMOKE_TEST=./voll.sh` endet mit 1, SCHNELL ist nicht gesetzt.
-  `fixphase.sh` endet mit Exit 44 und „GATE ROT". Heute Exit 0.
-- pwsh: derselbe Test über `_pwsh_projekt` und `frank.ps1`.
-- Abgrenzung auf beiden Bahnen: Ohne Commit in der Fix-Phase läuft keine
-  volle Suite. Den pwsh-Zwilling zu `test_bl232:185` gibt es heute nicht.
 
 ---
 

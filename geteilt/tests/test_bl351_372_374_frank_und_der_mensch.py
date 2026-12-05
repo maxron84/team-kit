@@ -40,7 +40,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conftest  # noqa: E402
 import test_bl241_fixphase_hat_einen_eigenen_einstieg as v  # noqa: E402
 from conftest import (entrypoint_pfad, kit_pfad, kopiere_team_namensraum,  # noqa: E402
-                      quelle, verlange_bash, verlange_pwsh, werkzeug_wert)
+                      quelle, ueberspringe_ohne_bahn, verlange_bash,
+                      verlange_pwsh, werkzeug_wert)
 
 BEUTEBUCH_PY = kit_pfad("tools", "beutebuch.py")
 LF = b"\n"
@@ -121,6 +122,7 @@ def test_pwsh_reicht_den_halbsatz_unveraendert_weiter(tmp_path):
     """Auf der pwsh-Bahn geht der Aufruf durch Team-Werkzeug; Anfuehrungs-
     zeichen und Umlaute muessen am Kind ankommen, wie sie gemeint sind."""
     verlange_pwsh()
+    ueberspringe_ohne_bahn("pwsh")
     buch = tmp_path / "beutebuch.md"
     buch.write_text(BEUTEBUCH, encoding="utf-8")
     lib = Path(kit_pfad("lib.psm1"))
@@ -346,6 +348,7 @@ def _fixphase_pruefen(r, schale):
 
 def test_bash_die_fixphase_nimmt_den_naechsten_fund(tmp_path):
     verlange_bash()
+    ueberspringe_ohne_bahn("bash")
     repo = v._bash_projekt(tmp_path)
     (repo / "plans" / "beutebuch.md").write_text(BUCH_ZWEI, encoding="utf-8")
     (repo / "frank.sh").write_text(STUB_BASH.format(python=conftest.PYTHON_BEFEHL),
@@ -359,6 +362,7 @@ def test_bash_die_fixphase_nimmt_den_naechsten_fund(tmp_path):
 
 def test_pwsh_die_fixphase_nimmt_den_naechsten_fund(tmp_path):
     verlange_pwsh()
+    ueberspringe_ohne_bahn("pwsh")
     repo = v._pwsh_projekt(tmp_path)
     (repo / "plans" / "beutebuch.md").write_text(BUCH_ZWEI, encoding="utf-8")
     (repo / "frank.ps1").write_text(STUB_PWSH.format(python=conftest.PYTHON_BEFEHL),
@@ -380,6 +384,7 @@ def _flach(*pfade):
 
 @pytest.mark.parametrize("pfade", FRANK, ids=["frank.sh", "frank.ps1"])
 def test_franks_prompt_kennt_den_ausgang_und_die_praemisse(pfade):
+    ueberspringe_ohne_bahn("bash" if pfade[1].endswith(".sh") else "pwsh")
     t = _flach(*pfade)
     assert "Ist er OHNE deinen Fix schon GRÜN, fixe NICHT" in t, (
         "BL-351 (d): Der schon gruene Test hat keine Folge im Prompt")
