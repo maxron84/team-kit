@@ -42,7 +42,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   pwsh mit `Remove-Item` danach). Architekten-Briefing, Regel 4 der Vorlage,
   `TEAM.md` und README nachgezogen. Tests:
   `test_bl330_pruefen_ohne_start.py`; gegen den alten Stand rot. Die
-  pwsh-Haelfte ist geschrieben, nicht gefahren (`windows-nachweis.md`).
+  pwsh-Haelfte ist auf Windows belegt (2026-12-04, `windows-nachweis.md`).
 
 - **Die gemeinsame Startpruefung der Vollautomatik** (`BL-330`, `BL-333`,
   `BL-336`, `Feld G`, beide Bahnen). Neu ist `team/tools/startpruefung.py`:
