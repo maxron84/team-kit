@@ -32,9 +32,9 @@ geht; sonst `smoke_warten.py start`, dann `… warten` im VORDERGRUND bis nicht 
 2. **Pflicht:** Die Zeile ``- **Reproducer-Test**: `{{TEST_ORDNER}}test_hm<nr>_<stichwort>.py` ``
    in den Fund-Block schreiben — **mit Backticks**, auch wenn ich die Datei nicht
    anlege; ohne sie rollt der Substanz-Anker Franks Fix still zurück. Gehört der
-   Nachweis in eine **bestehende** Datei, nenne ich gleich deren Pfad
-   (`Kit-BL-216`). Lege ich den Test an und er ist rot: `xfail` mit
-   **`strict=True`** — ohne `strict` ist auch ein unerwarteter Erfolg stumm.
+   Nachweis in eine **bestehende** Datei, nenne ich gleich deren Pfad (`Kit-BL-216`).
+   Lege ich den Test an, ist er rot: `xfail` mit **`strict=True`** — bei einer
+   Testlücke der Test der fehlenden Zusicherung, nie der grüne (`Kit-BL-368`).
 3. **Belegen statt herleiten:** Laufzeitverhalten einer Sprachkonstruktion per
    Wegwerf-Test (nicht ablegen, `Kit-BL-215`). Ein Befehlsergebnis (etwa ein
    roter Test) **zitiere ich nur, wenn ich den Befehl ausgeführt habe** — sonst

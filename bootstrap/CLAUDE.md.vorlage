@@ -40,6 +40,15 @@ abschließen.
 > Gefunden hat es der Stakeholder, als er das Produkt zum ersten Mal selbst
 > startete. Wer eine Krücke in die Verifikation einbaut, damit sie grün wird,
 > hat die Verifikation abgeschafft, nicht das Problem gelöst.
+>
+> **Auch was die Sitzung vererbt, gehört zur Umgebung** (`Kit-BL-353`), nicht
+> nur, was ein Befehl setzt. Unter Windows erbt jeder Befehl aus dem
+> Bash-Werkzeug einer Agentensitzung eine Konsole mit abgeschaltetem Strg+C;
+> das Terminal des Menschen hat es eingeschaltet. Im Feld war die Suite in
+> jedem Rollenlauf grün und brach im Terminal des Menschen bei 60 % ab: Der
+> Code schickte sich über `os.kill(pid, 0)` selbst ein Strg+C, denn unter
+> Windows ist `0` das Strg+C-Ereignis. Was nur in der Konsole des Menschen rot
+> ist, ist darum kein Flackern, sondern genau diese Lücke.
 
 ---
 
@@ -187,6 +196,12 @@ und jedes Feldprojekt ihn so führen):
    `xpass`, und die Suite bleibt in beiden Fällen grün. Im Feld war ein so
    markierter Reproducer byte-identisch grün, nachdem der Fix
    **zurückgedreht** wurde — er hat nie etwas geprüft.
+   **Ist der Fund selbst eine Testlücke, legt der Finder den Reproducer als
+   roten Test der fehlenden Zusicherung ab** (`Kit-BL-368`) — mit `xfail` und
+   `strict=True`, nie als schon erweiterten, grünen Test. Der grüne ist bereits
+   die Behebung: Franks Gegenprobe kann ihn nicht rot sehen, und die Fix-Phase
+   rollt jeden seiner Versuche zurück. Im Feld kostete das drei Rollbacks und
+   eine Ermittlung für einen Fund der Schwere „klein".
 3. **Behauptetes Laufzeitverhalten einer Sprachkonstruktion wird BELEGT, nicht
    hergeleitet.** Sagt ein Fund, was eine Sprachkonstruktion zur Laufzeit tut
    (verzögerte Initialisierung, `finally` gegen `return`, ob Zusicherungen im
@@ -213,6 +228,15 @@ und jedes Feldprojekt ihn so führen):
    Beobachtung. Dort versagt Lesen genauso: Im Feld behauptete ein Fund einen roten Test, den niemand
    ausgeführt hatte; die Herleitung aus dem Kontrollfluss übersah eine
    Datendatei, der Test war grün, und der Fix-Lauf kostete trotzdem 1,42 USD.
+
+   **Dasselbe gilt für das Verhalten eines Fremdsystems, das der Plan gemessen
+   hat** (`Kit-BL-351`): Behauptet ein Fund, was ein Server, ein Gerät oder ein
+   Dienst tut, den im Loop niemand starten darf, und nennt der Plan dazu eine
+   Messung, **zitiert der Fund die Planstelle und sagt, warum die Messung nicht
+   trägt**. Als Erwartung zu schreiben genügt hier nicht: Im Feld behauptete ein
+   Fund regelkonform, ein Modellserver kürze einen zu langen Prompt still — der
+   Plan hatte mit Rohdaten das Gegenteil gemessen. Franks Fix halbierte darauf
+   eine Auftragsgrenze, und erst die Abnahme fand den Schaden.
 4. **Übergabe an Frank**: Status von `offen` auf `an Frank übergeben` setzen —
    am besten mit `beutebuch.py set <HM-Nr> 'an Frank übergeben'`, das schreibt
    den **Feldwert** und sonst nichts. **In die Statuszeile gehört immer nur ein
@@ -237,6 +261,23 @@ zu committen — der Lauf war verbraucht, das Ergebnis nicht gesichert. Das
 Kriterium ist nicht „schwer", sondern **„hat der Loop dafür die richtige
 Form?"**: Verbraucht der kritische Pfad **Uhrzeit statt Denken**, gehört er
 nicht in den Loop.
+
+**Ebenso nicht an Frank geht ein Fund, dessen Erwartung einen Wert aus den
+Verträgen des Plans umstellt** (`Kit-BL-351`) — eine Grenze, eine Konstante,
+einen Exit-Code, ein Format aus seinem Abschnitt `## Verträge`. Er geht an den
+Architekten; der entscheidet die Richtung, wenn nötig mit dem Stakeholder, und
+übergibt dann. Frank setzt die Erwartung eines Funds um, gegen die Planstelle
+prüft er sie nicht.
+
+**Und nicht an Frank geht ein Fund, dessen Fix einen Entscheid oder einen Lauf
+braucht, den nur der Mensch liefern kann** (`Kit-BL-372`) — einen Entscheid des
+Stakeholders, eine Probe am Zielsystem, das im Loop niemand erreicht. Er geht
+mit dem, was fehlt, an den Menschen: Der Status bleibt `offen`, die Zeile
+`Stand` nennt, was fehlt, und der Abschlussbericht meldet ihn. Im Feld stand so
+ein Fund auf `an Frank übergeben` — „Entscheid des Stakeholders nötig" in der
+Reproducer-Zeile — und kostete drei Rollbacks und eine Ermittlung über
+9,61 USD. `beutebuch.py lint` fragt nach, wenn ein übergebener Fund von einem
+Entscheid, einer Probe oder dem Stakeholder spricht.
 
 **Fund-Format** — steht als `## Vorlage`-Block oben im Beutebuch selbst, damit
 jede Rolle es beim Schreiben vor Augen hat:
@@ -325,7 +366,11 @@ Stufen-Nummern, **ohne** Cap.
 (der Stakeholder gibt frei), härtet der Architekt ihn voll aus: eigene
 `{{PLAN_ORDNER}}/team-kaskade-N-….md`, fester Stufen-Bogen, `## Stufe N`-Blöcke
 (Umsetzung / Verifikation / Promise), gesetzter `RALPH_CAP`. Nur die **jeweils
-nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze.
+nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze. **Jeder
+ausgehärtete Plan trägt einen Abschnitt `## Verträge`** (`Kit-BL-351`): die
+Werte, die er festlegt — Grenze, Konstante, Exit-Code, Format —, je mit ihrer
+Quelle, oder „keine". Ein Fund, der einen davon umstellen will, geht an den
+Architekten, nicht an Frank (Ausschlusskriterium im Abschnitt zum Red Team).
 
 **3. Nummerierung erst bei der Aushärtung.** Der Start richtet sich nach dem
 **aktuellen** Stand in [`.ralph-state`](.ralph-state) — es entstehen keine

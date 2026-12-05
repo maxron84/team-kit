@@ -113,6 +113,24 @@ def test_der_architekt_liest_mit_drei_proben_gegen():
         "BL-288: Die Anforderung ans Fundschreiben fehlt")
 
 
+def test_die_proben_haben_einen_gegenstand_und_eine_vorbedingung():
+    """BL-340 Teil A: Im Feld verwarf der Architekt eine Abnahme, weil die
+    Suite am HEAD rot war und keine Mutation lief — und die Gegenprobe kann
+    nicht von jedem Test einer Reproducer-Datei Rot verlangen: Der Reproducer
+    darf in einer Bestandsdatei liegen (BL-216), deren angepasste Faelle vor
+    dem Fix gruen sind. Woertlich „nur neue Testdateien" haette genau diese
+    Reproducer herausfallen lassen."""
+    t = re.sub(r"\s+", " ", _architekt())
+    assert "Kit-BL-340" in t
+    assert re.search(r"gilt dem Reproducer-Fall und den neuen Fällen", t), (
+        "BL-340: Die Gegenprobe nennt ihren Gegenstand nicht")
+    assert re.search(r"Bestandstest .{0,80}darf vor dem Fix grün sein", t), (
+        "BL-340: Der begruendet gruene Bestandstest fehlt")
+    assert re.search(r"Mutationsprobe\*\* — \*\*erst auf einer Suite, die am "
+                     r"HEAD grün ist\*\*", t), (
+        "BL-340: Die Vorbedingung der Mutationsprobe fehlt")
+
+
 def test_frank_prueft_mit_echten_eingaben_und_bleibt_kurz():
     p = Path(kit_pfad("prompts", "rolle-frank.md"))
     t = _lies(p)

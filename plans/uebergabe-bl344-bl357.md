@@ -62,6 +62,13 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   `BL-355` der Handgriff des Owners auf GitHub (Watch für PRs und Issues).
   Offen sind in dieser Übergabe jetzt nur Welle E (`BL-351`, `BL-353`) und
   der Strang von Skizze H (`BL-352`, `BL-354`).
+- **Gebaut am 2026-12-05, erster Commit (Regeltexte, mit Welle 4 und H4):**
+  von `BL-351` der Regeltext — (a) in Punkt 3, (b) im Ausschlusskriterium,
+  dazu der feste Planabschnitt `## Verträge` (Planungsregel 2, Briefing des
+  Architekten) —, von `BL-353` der Satz in der Verifikationskette. Beide
+  Einträge sind `teilweise`. Franks Teil von `BL-351` und das Werkzeug aus
+  `BL-353` kommen mit dem zweiten Commit (Mechanik der Fix-Phase); die
+  Gegenprobe als Mechanik ist danach ein eigener Schritt.
 
 ## Reihenfolge
 
@@ -71,7 +78,7 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | B | `BL-349`, `BL-350` | **gebaut 2026-12-04**, blind geschrieben; Nachweis auf Windows (`windows-nachweis.md`) |
 | C | `BL-347`, `BL-348` | **gebaut 2026-12-04**. Seitdem ist `kit-test.ps1` auf Windows wieder ein Signal |
 | D | `BL-344` | **gebaut 2026-12-04**, mit Welle H3 (`BL-367`), dieselbe Basis nach dem Update |
-| E | `BL-351`, `BL-353` | Regeltexte. Franks Teil von `BL-351` zusammen mit `BL-335` (Welle 4 der anderen Übergabe): Beide fassen denselben Absatz an, und Frank steht auf der 45-Zeilen-Grenze |
+| E | `BL-351`, `BL-353` | Regeltexte **gebaut 2026-12-05**, mit Welle 4 und H4. Franks Teil von `BL-351` und das Werkzeug aus `BL-353` kommen mit der Fix-Phase; `BL-335` hat Frank eine Zeile freigegeben (Briefing bei 44) |
 | F | `BL-355`, `BL-357` | **gebaut 2026-12-04**, samt dem Nachtrag zu `BL-357` (`TEAM.md`). Der Positivtest läuft auf der Bau-Maschine (die `gh`-Attrappe ist ein sh-Skript), das Eingangswerkzeug überall |
 | G | `BL-356` | **gebaut 2026-12-04**, mit Welle 3 der anderen Übergabe (`BL-330`, dieselbe Buchung) |
 | — | `BL-352`, `BL-354` | **nicht hier bauen:** Skizze H in `roadmap-skizzen.md`, am 2026-12-03 entschieden; gebaut wird sie als eigener Strang nach dieser und der anderen Übergabe (Frage 8 der Skizze) |
@@ -109,6 +116,10 @@ Werte); Schritt 0 in `bash/entry/frank.sh:125-129` und
 `team_reproducer_liegt_vor` in `bash/lib.sh:2219-2238` und
 `pwsh/lib.psm1:2029`.
 
+**Gebaut am 2026-12-05:** die beiden Regeltexte (a) und (b) unten, je mit
+NORM-Zeile, und „Verträge" als fester Planabschnitt. **Offen:** Franks Teil
+(der dritte Punkt unten) und die Mechanik.
+
 **Bauen — Regeltext, Vorschlag der Triage:**
 
 - Punkt 3, ein Absatz nach dem zu `Kit-BL-289`: *„Dasselbe gilt für das
@@ -130,8 +141,13 @@ Werte); Schritt 0 in `bash/entry/frank.sh:125-129` und
 - `rolle-frank.md`, `rolle-harry.md` und `rolle-marv.md` stehen auf genau
   45 Zeilen (`test_stufe90_briefings.py`). Die einzige Reserve bei Frank ist
   die Zeile, die `BL-335` mit seiner Sechszeilen-Fassung freigibt — darum
-  beide zusammen. Die Prüfmarken aus `test_bl49`, `test_bl219` und
-  `test_stufe90` gelten weiter (Liste in der anderen Übergabe bei `BL-335`).
+  beide zusammen. Die Prüfmarken gelten weiter: „zwei fremde Werte",
+  „zurück", „Suite", „das Verstellen", „sieben" (`test_bl49`), „Eingaben aus
+  echter Quelle", „wie dokumentiert" (`test_bl219`), „Dreisatz"
+  (`test_stufe90`), seit `BL-335` dazu „zentralen Wert ein", „Rot ist der
+  Beleg", „Kit-BL-167", „roten Tests", „schreibe ich" und „Lücke"
+  (`test_bl49`, `test_bl165`). Franks Briefing steht nach `BL-335` bei 44
+  Zeilen; die freie Zeile ist für diesen Teil.
 - Jede neue Regel bekommt eine NORM-Zeile im Regel-Inventar;
   `kit-regelinventar.py` prüft wörtlich. Schreibweise `Kit-BL-351` in der
   Vorlage, sonst schlägt `test_bl140` an.
@@ -159,6 +175,8 @@ PowerShell-Werkzeugs (`cmd.exe` → `pwsh.exe`) war es eingeschaltet; unter
 einem Git Bash, aus diesem pwsh gestartet, war es wieder abgeschaltet. Die
 Marke kommt also mit Git Bash. Gelesen wurde rein lesend das Bit 0 von
 `ConsoleFlags` in den Prozessparametern jedes Prozesses der Kette.
+
+**Gebaut am 2026-12-05:** der Satz, mit NORM-Zeile. **Offen:** das Werkzeug.
 
 **Bauen:**
 

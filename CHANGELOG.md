@@ -296,6 +296,55 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Wohin ein Fund gehoert, den Frank nicht fixen kann oder nicht fixen
+  darf — drei Faelle in der Regeldatei** (`BL-351` Regeltext, `BL-368`,
+  `BL-372` Teil 1; Entscheide des Owners vom 2026-12-04). Punkt 3 des
+  Beutezug-Dreisatzes: Behauptet ein Fund, was ein Fremdsystem tut, das im
+  Loop niemand starten darf, und hat der Plan es gemessen, zitiert er die
+  Planstelle und sagt, warum die Messung nicht traegt — im Feld halbierte
+  Franks Fix sonst eine gemessene Grenze. Das Ausschlusskriterium kennt zwei
+  Faelle mehr: Ein Fund, der einen Wert aus den Vertraegen des Plans
+  umstellt, geht an den Architekten; einer, dessen Fix einen Entscheid oder
+  einen Lauf braucht, den nur der Mensch liefern kann, bleibt `offen` und
+  nennt in der Stand-Zeile, was fehlt. Jeder ausgehaertete Plan traegt dafuer
+  einen Abschnitt `## Verträge` (Planungsregel 2, Briefing des Architekten).
+  Der Reproducer einer Testluecke ist der rote Test der fehlenden
+  Zusicherung, nie der schon erweiterte gruene (Regeldatei und beide
+  Red-Team-Briefings, zeilenneutral). `beutebuch.py lint` fragt nach, wenn
+  ein Fund auf `an Frank übergeben` in seiner Reproducer- oder Stand-Zeile
+  von einem Entscheid, einer Probe, dem Stakeholder oder etwas Noetigem
+  spricht — ein Hinweis, der nicht sperrt. Je Regel eine NORM-Zeile im
+  Regel-Inventar. Tests: `test_bl351_368_372_wohin_ein_fund_gehoert.py`.
+
+- **Frank probt einen zentralen Wert auch, wenn sein Fix ihn einfuehrt —
+  und Rot ist der Beleg** (`BL-335`, Entscheid des Owners). Sein Absatz
+  verlangte die Gegenprobe nur fuer einen Fix, der einen Wert aendert, und
+  dazu eine gruene Suite; beides widersprach der Regel aus `BL-167`, die rote
+  Stellen zaehlt. Im Feld fixte Frank zweimal in Folge mit einer neuen Grenze
+  ohne Probe. Jetzt: einfuehren oder aendern, je fremdem Wert die roten Tests
+  im Commit-Text; sind es nicht mehr als die `grep`-Treffer, schreibt er den
+  Test, der den Wert haelt, oder nennt die Luecke. Sechs statt sieben Zeilen.
+  Ralph zieht zeilenneutral mit („je Wert die roten Tests gezaehlt" statt
+  „beide Male gruen"). Zwei NORM-Zeilen fuer Frank im Regel-Inventar —
+  `8c79d5a` hatte den Absatz aus `BL-167` still gestrichen, das Archiv
+  behauptete ihn trotzdem; dort ist es richtiggestellt. Tests in `test_bl49`
+  und `test_bl165`.
+
+- **Die Gegenprobe des Architekten hat einen Gegenstand, die Mutationsprobe
+  eine Vorbedingung** (`BL-340` Teil A). Die Gegenprobe gilt dem
+  Reproducer-Fall und den neuen Faellen; ein angepasster Bestandstest darf vor
+  dem Fix begruendet gruen sein, denn der Reproducer darf in einer
+  Bestandsdatei liegen (`BL-216`). Die Mutationsprobe laeuft erst auf einer
+  Suite, die am HEAD gruen ist. Test in `test_bl219`. Teil B, die Abnahme als
+  Phase, kommt im Strang von Skizze H.
+
+- **Auch was die Sitzung vererbt, gehoert zur Umgebung** (`BL-353`, der
+  Satz). Die Verifikationskette der Regeldatei kannte nur Umgebung, die ein
+  Befehl setzt. Unter Windows erbt jeder Befehl aus dem Bash-Werkzeug einer
+  Agentensitzung eine Konsole mit abgeschaltetem Strg+C; im Feld war die
+  Suite in jedem Rollenlauf gruen und im Terminal des Menschen rot. Mit
+  NORM-Zeile.
+
 - **Ohne Red-Team-Fokus startet die Vollautomatik nicht mehr**, sobald die
   Sweeps anstehen (`BL-336`). Bisher sagte sie es erst im Abschlussbericht,
   und beide Sweeps liefen mit dem Grundauftrag an den Naehten des Plans

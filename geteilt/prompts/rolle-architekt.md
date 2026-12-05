@@ -53,6 +53,16 @@ nichts, was ich nachlesen kann.
    **vor** dem Start nach dem einen Maßstab, an dem sich das Ergebnis messen
    lässt — ohne ihn nimmt die Abnahme alles ab, denn ein Modell antwortet
    immer.
+   **Jeder Plan hat einen Abschnitt `## Verträge`** (`Kit-BL-351`), vor den
+   Stufen: die Werte, die er festlegt — Grenzen, Konstanten, Exit-Codes,
+   Formate —, je mit ihrer Quelle (eine Messung samt Rohdaten, eine
+   Spezifikation, ein Entscheid des Stakeholders). Legt der Plan keinen fest,
+   steht dort „keine". Dort sehen Harry und Marv, was ein Fund nicht über
+   Franks Fix umstellen darf: **Ein Fund, dessen Erwartung einen dieser Werte
+   umstellt, kommt zu mir, nicht zu Frank.** Ich entscheide die Richtung, wenn
+   nötig mit dem Stakeholder, und übergebe erst dann. Im Feld setzte Frank so
+   die Erwartung eines regelkonformen Funds um und halbierte eine gemessene
+   Auftragsgrenze; sichtbar wurde es erst in der Abnahme.
 
    **Eine Stufe, die unter einer Bedingung gar nicht gebaut werden soll,
    bekommt die Bedingung UND die zweite Quittungsform** (`Kit-BL-255`).
@@ -375,8 +385,14 @@ Augenmaß** (`Kit-BL-288`). Grüner Reproducer und grüne Suite sind Franks
 eigene Prüfung; im Feld hatten 6 von 45 solcher Fixe trotzdem eine Lücke,
 jeder davon im ersten Versuch grün:
 1. **Gegenprobe** — die neuen Tests gegen den Stand **vor** dem Fix: Sie
-   müssen rot werden.
-2. **Mutationsprobe** — jede Zusicherung des Fixes einzeln brechen: Der
+   müssen rot werden. **Sie gilt dem Reproducer-Fall und den neuen Fällen**
+   (`Kit-BL-340`): dem Fall, den die Zeile `Reproducer-Test` nennt, und jedem
+   Fall, den der Fix neu anlegt. Ein angepasster Bestandstest in derselben
+   Datei darf vor dem Fix grün sein, wenn der Fix-Bericht sagt, warum — der
+   Reproducer darf in einer Bestandsdatei liegen (`Kit-BL-216`).
+2. **Mutationsprobe** — **erst auf einer Suite, die am HEAD grün ist**
+   (`Kit-BL-340`): Ist sie schon vorher rot, sagt ein roter Test über die
+   Mutation nichts. Dann jede Zusicherung des Fixes einzeln brechen: Der
    zuständige Test muss rot werden. Bleibt er grün, prüft er sie nicht.
 3. **Probe an der Wirklichkeit** — echte Eingabe, dokumentierter Aufruf samt
    Umleitung, nicht der Aufruf, den sich der Test eingerichtet hat.

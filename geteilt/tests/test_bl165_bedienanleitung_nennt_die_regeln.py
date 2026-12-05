@@ -282,17 +282,20 @@ def test_das_kriterium_ist_maschinell_pruefbar():
         "wieder am Vorsatz des Planenden.")
 
 
-@pytest.mark.parametrize("briefing", ["rolle-architekt.md", "rolle-ralph.md"])
+@pytest.mark.parametrize("briefing", ["rolle-architekt.md", "rolle-ralph.md",
+                                      "rolle-frank.md"])
 def test_die_briefings_kennen_das_kriterium(briefing):
     """Der Architekt schneidet die Stufen — bei ihm entscheidet sich, in
     welcher die Probe landet. Ralph baut sie ein und merkt es als Erster.
 
-    **Frank steht bewusst NICHT in dieser Liste.** Sein Briefing lag bereits
-    bei 45 Zeilen, dem harten Limit aus `test_stufe90_briefings.py` — und das
-    Limit ist keine Formsache: Ein Briefing liegt in JEDEM Prompt seiner
-    Rolle, jede Zeile wird bei jedem Aufruf bezahlt. Der Eintrag verlangt
-    ausdrücklich das Architekten-Briefing; Franks Absatz nennt die Zahlen
-    ohnehin. Ein Zusatz, der eine andere Zusicherung bricht, ist keiner.
+    **Frank stand hier bis BL-335 bewusst NICHT.** Sein Briefing lag bei 45
+    Zeilen, dem harten Limit aus `test_stufe90_briefings.py`; `c3732fa` trug
+    den Absatz ein, `8c79d5a` strich ihn zwanzig Minuten später wieder, und
+    das Archiv behauptete trotzdem, Frank ziehe nach. Im Feld fixte er
+    zweimal in Folge einen Fund mit einer NEUEN Grenze ohne Gegenprobe —
+    „nicht nötig, weil die Konstante neu ist". Seit BL-335 trägt sein
+    Absatz die Einführung, den Beleg (`Kit-BL-167`) und die Zählung roter
+    Tests, in sechs statt sieben Zeilen.
     """
     t = _lies("geteilt", "prompts", briefing)
     assert "Kit-BL-167" in t, (

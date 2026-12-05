@@ -65,5 +65,43 @@ def test_begruendung_steht_dabei(name):
     assert "sieben" in text
 
 
+# --- BL-335: Rot ist der Beleg, nicht Grün -----------------------------------
+
+BAUENDE = {k: v for k, v in TRAEGER.items() if k.startswith("rolle-")}
+
+
+@pytest.mark.parametrize("name", sorted(BAUENDE))
+def test_die_probe_verlangt_kein_gruen(name):
+    """BL-335: Franks und Ralphs Absatz verlangten „Suite beide Male grün" —
+    und widersprachen damit der Regel aus BL-167, die rote Stellen ZAEHLT.
+    Eine Verstellung, bei der die Suite gruen bleibt, belegt gerade, dass
+    kein Test den Wert festhaelt. Rot ist der Beleg."""
+    text = _quelle(*BAUENDE[name]).read_text(encoding="utf-8")
+    assert "beide Male grün" not in text, (
+        f"{name} verlangt eine gruene Suite je Verstellung — die Probe zaehlt "
+        f"aber rote Tests (Kit-BL-167, Kit-BL-335)")
+    assert "roten Tests" in text, (
+        f"{name} sagt nicht, dass je Verstellung die roten Tests gezaehlt werden")
+
+
+def test_frank_probt_auch_den_eingefuehrten_wert():
+    """BL-335, der Feldfall: Zweimal in Folge fixte Frank einen Fund aus
+    Fremddaten mit einer NEUEN Laengengrenze, deren Verbraucher im selben Fix
+    entstand — beide Male ohne Gegenprobe, weil sein Briefing sie nur fuer
+    einen Fix verlangte, der einen Wert AENDERT. Im Closeout nachgeholt: 2
+    und 11 Tests rot, die Textsuche fand den Namen in keinem Test.
+
+    Entscheid des Owners (2026-12-04): Haelt kein Test den Wert, schreibt
+    Frank ihn — sonst nennt er die Luecke."""
+    text = _quelle(*TRAEGER["rolle-frank"]).read_text(encoding="utf-8")
+    assert "zentralen Wert ein" in text, (
+        "Franks Absatz nennt nur die Aenderung eines Werts, nicht seine "
+        "Einfuehrung (Kit-BL-335)")
+    assert "Rot ist der Beleg" in text and "Kit-BL-167" in text
+    assert "schreibe ich" in text and "Lücke" in text, (
+        "Franks Absatz sagt nicht, was folgt, wenn kein Test den Wert haelt "
+        "(Entscheid zu Kit-BL-335: den Test schreiben oder die Luecke nennen)")
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

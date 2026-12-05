@@ -496,6 +496,29 @@ def unbelegte_testbefehle(text):
     return unbelegt
 
 
+# BL-372: Ein Fund, der den Menschen braucht, hat im Loop keinen Ausgang. Im
+# Feld stand "(nicht angelegt; Entscheid des Stakeholders nötig)" in der
+# Reproducer-Zeile, der Status regelkonform auf 'an Frank übergeben'. Frank
+# fand den Entscheid zu Recht nicht, die Fix-Phase rollte dreimal zurueck, und
+# Axel ermittelte fuer 9,61 USD. Gelesen werden nur die Zeilen Reproducer-Test
+# und Stand, dort nur der Text AUSSERHALB von Backticks: `test_hm3_probe.py`
+# ist ein Name, kein Wort. "\bprobe" laesst die Gegenprobe aus — die ist
+# Franks Arbeit, nicht die des Menschen.
+MENSCH_RE = re.compile(r"entscheid|\bprobe|stakeholder|n(?:ö|oe)tig", re.I)
+
+
+def braucht_den_menschen(text):
+    """Das erste Wort aus MENSCH_RE in der Reproducer- oder Stand-Zeile eines
+    Blocks, ausserhalb von Backticks — oder None (BL-372)."""
+    for zeile in text.splitlines():
+        if not (REPRODUCER_RE.match(zeile) or STAND_RE.match(zeile)):
+            continue
+        m = MENSCH_RE.search(BACKTICK_RE.sub("", zeile))
+        if m:
+            return m.group(0)
+    return None
+
+
 def hinweise_text(text):
     """Hinweise zu einem Fundblock, die den Exit NICHT aendern (BL-289).
 
@@ -519,6 +542,15 @@ def hinweise_text(text):
             "belegt, nicht hergeleitet (Kit-BL-289) — im Feld war der "
             "behauptete rote Test gruen. Nicht ausgefuehrt: das Ergebnis als "
             "Erwartung schreiben (Kit-BL-373).")
+    wort = braucht_den_menschen(text) if passt(status, "an Frank übergeben") else None
+    if wort:
+        hinweise.append(
+            f"Hinweis (sperrt nicht): Der Fund ist an Frank übergeben, spricht "
+            f"aber von \"{wort}\". Braucht sein Fix einen Entscheid oder einen "
+            f"Lauf, den nur der Mensch liefern kann? Dann nicht an Frank: "
+            f"Status 'offen', in der Stand-Zeile, was fehlt "
+            f"(Ausschlusskriterium, Kit-BL-372) — im Feld kostete so ein Fund "
+            f"drei Rollbacks und eine Ermittlung.")
     # BL-277: Datierte Nachtraege unten, aber eine aeltere (oder gar keine)
     # Stand-Zeile oben — dann liest die planende Rolle einen veralteten Kopf.
     zeilen = text.splitlines()

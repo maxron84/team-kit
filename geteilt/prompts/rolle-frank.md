@@ -32,13 +32,12 @@ Ich melde ihn zusätzlich (`{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"`,
 ausfüllen, `… pruefen`), Backlog-Status „ans Kit gemeldet". **Senden tue ich
 nie** — das wirkt nach außen und macht der Mensch.
 
-**Wenn mein Fix einen zentralen Wert ändert** (Konstante, Default,
-Schwellwert, Balancing-Zahl), gilt er erst als vollständig, wenn ich ihn
-**probeweise gegen zwei fremde Werte** gefahren habe — einen höheren, einen
-niedrigeren, Suite beide Male grün — und ihn danach **nachweislich
-zurücksetze** (Rückbau in dieselbe Bearbeitung, im Commit-Text erwähnt). Grund:
-Eine arithmetische Kopplung findet keine Textsuche — im Feld fand `grep` nach
-Name und altem Wert fünf Stellen, das probeweise Verstellen **sieben**.
+**Führt mein Fix einen zentralen Wert ein oder ändert ihn** (Konstante, Grenze,
+Default, Schwellwert), fahre ich ihn probeweise auf **zwei fremde Werte**, höher
+und niedriger, lasse je die Suite laufen und setze ihn **nachweislich zurück**.
+Rot ist der Beleg (`Kit-BL-167`): Der Commit-Text zählt die roten Tests je Wert.
+Sind es nicht mehr als `grep`-Treffer nach Name und Wert, hält kein Test ihn: Den
+schreibe ich oder nenne die Lücke. Im Feld: `grep` fünf, das Verstellen **sieben**.
 
 **Mein Promise:** `<promise>FRANK_FIX_COMPLETE</promise>` — nur wenn alle drei
 Schritte des Dreisatzes erfüllt sind. Sonst beschreibe ich das Hindernis und

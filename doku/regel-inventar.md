@@ -52,6 +52,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Projekt-Spezifika | NORM | Regeldatei | Muss als erster Abschnitt stehen |
 | Projekt-Spezifika | NORM | Regeldatei | Jeder Befehl, den die Doku einem Menschen nennt, muss in der Verifikation **buchstabengetreu** vorkommen |
 | Projekt-Spezifika | NORM | Regeldatei | Der Smoke-Test darf keine Umgebung setzen, die die Doku nicht nennt |
+| Projekt-Spezifika | NORM | Regeldatei | **Auch was die Sitzung vererbt, gehört zur Umgebung** |
 | Projekt-Spezifika | HERLEITUNG | Regeldatei | ⚓ er setzte still ein `PYTHONPATH`, das der Anwender nie hat |
 | Projekt-Spezifika | HERLEITUNG | Regeldatei | Wer eine Krücke in die Verifikation einbaut, damit sie grün wird, hat die Verifikation abgeschafft |
 | Das Team (Rollen) | NORM | Regeldatei | Jede Instanz sollte wissen, **welche Rolle sie gerade ausfüllt** |
@@ -78,16 +79,25 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | `xfail` mit **`strict=True`** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | HERLEITUNG | Regeldatei | Ohne `strict` sind **beide** Ausgänge stumm |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **führt er ihn aus und zitiert die Ausgabe** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Ist der Fund selbst eine Testlücke, legt der Finder den Reproducer als roten Test der fehlenden Zusicherung ab** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Dasselbe gilt für das Verhalten eines Fremdsystems, das der Plan gemessen hat** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **zitiert der Fund die Planstelle und sagt, warum die Messung nicht trägt** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | rolle-harry | mit **`strict=True`** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | rolle-marv | mit **`strict=True`** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | rolle-harry | bei einer Testlücke der Test der fehlenden Zusicherung, nie der grüne |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | rolle-marv | bei einer Testlücke der Test der fehlenden Zusicherung, nie der grüne |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | **Reproducer scharfstellen.** |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | muss dieser Test **rot** werden — geprüft, nicht vermutet |
+| Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | **Führt mein Fix einen zentralen Wert ein oder ändert ihn** |
+| Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | Rot ist der Beleg |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | **Backslash-Code** (Regex, Pfade) schreibe ich mit dem Werkzeug zum Bearbeiten von Dateien |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | Vor dem Commit: `{{PYTHON}} team/tools/steuerzeichen.py pruefen` |
 | Das Team (Rollen) | NORM | rolle-ralph | **Backslash-Code** (Regex, Pfade) schreibe ich mit dem Werkzeug zum Bearbeiten von Dateien |
 | Das Team (Rollen) | NORM | rolle-ralph | Vor dem Commit: `{{PYTHON}} team/tools/steuerzeichen.py pruefen` |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | HERLEITUNG | Regeldatei | eine **neue** Testdatei ist nie vorab referenziert, ihr regelkonformer Fix würde also stillschweigend zurückgerollt |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Reproduktion selbst eine Messreihe ist** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Ebenso nicht an Frank geht ein Fund, dessen Erwartung einen Wert aus den Verträgen des Plans umstellt** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Und nicht an Frank geht ein Fund, dessen Fix einen Entscheid oder einen Lauf braucht, den nur der Mensch liefern kann** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | HERLEITUNG | Regeldatei | Frank hat keine Wartezeit |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Vor jedem Stufenschnitt beantworte ich eine Frage:** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Zahl gleichzeitig zu erfüllender Kopplungen** |
@@ -99,6 +109,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | Nur wenn **selbst Axel** nicht weiterkommt: `an Mensch eskaliert`. |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **1. Skizze zuerst.** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | Nur die **jeweils nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze. |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Jeder ausgehärtete Plan trägt einen Abschnitt `## Verträge`** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **3. Nummerierung erst bei der Aushärtung.** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **4. Scharfschalt-Sequenz ist Pflicht-Ausgabe** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Seine eigene Sitzung bucht er davor selbst** |
@@ -111,6 +122,10 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Ich buche selbst, der Mensch schreibt nichts ab** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Platzhalter stehen in keinem kopierfertigen Block ohne Anführungszeichen** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Die Abnahme belegt jeden Punkt aus dem Log** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Jeder Plan hat einen Abschnitt `## Verträge`** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Ein Fund, dessen Erwartung einen dieser Werte umstellt, kommt zu mir, nicht zu Frank.** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Sie gilt dem Reproducer-Fall und den neuen Fällen** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **erst auf einer Suite, die am HEAD grün ist** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Was ohne den Menschen laufen kann, läuft ohne ihn:** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Jede Stufe, die Laufzeitverhalten baut, nennt ihre Belege:** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | ich zähle die Nähte auf |

@@ -47,6 +47,18 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   ist damit ganz im Archiv, sein Abschnitt hier gestrichen. Offen sind in
   dieser Übergabe Welle 4 (`BL-341`, `BL-335`, `BL-340` Teil A) und Welle 5
   (`BL-337`).
+- **Entschieden am 2026-12-05:** Welle 4 geht mit Welle E der Übergabe zu
+  `BL-344` bis `BL-357` und den Wellen H4 und H5 der Übergabe zu `BL-359`
+  bis `BL-376` in einem Zug — sie teilen Franks Briefing, das
+  Ausschlusskriterium und das Regel-Inventar —, in zwei Commits: erst die
+  Regeltexte, dann die Mechanik der Fix-Phase. Danach Welle 5 mit H6. Windows
+  prüft erst nach allen dreien, in einem Lauf.
+- **Gebaut am 2026-12-05, erster Commit (Regeltexte):** `BL-335` (im
+  Archiv) und `BL-340` Teil A (der Eintrag ist `teilweise`, Teil B kommt im
+  Strang von Skizze H). Ihre Abschnitte sind hier gestrichen; die Prüfmarken
+  an Franks Briefing stehen jetzt in der Übergabe zu `BL-344` bis `BL-357`
+  bei `BL-351`. Offen sind `BL-341` (mit der Fix-Phase, zweiter Commit) und
+  Welle 5 (`BL-337`).
 - **Auf der Linux-Maschine geprüft:** Kit-Suite 1708 passed, 1 failed
   (`test_bl173`, der bekannte Umgebungsfall), 324 skipped. Ein früherer Lauf
   flackerte an `test_bl220` — das ist `BL-343`. Frische
@@ -72,7 +84,7 @@ und 5 dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 | 1 | `BL-328`, `BL-331`, `BL-338`, `BL-342`, `BL-343` | **gebaut 2026-10-18** |
 | 2 | `BL-339`, `BL-334`, `BL-329`, `BL-332` | **gebaut 2026-12-04**, mit Welle H2 (`BL-371`); der Folgepunkt von `BL-329` in der vierten Sitzung. `--kaskade N` steht für Welle 3 bereit |
 | 3 | `BL-330`, `BL-333`, `BL-336` | **gebaut 2026-12-04**, mit Welle G (`BL-356`); der spätere Befehl `--pruefen` ebenso (vierte Sitzung) |
-| 4 | `BL-341`, `BL-335`, `BL-340` Teil A | Ende der Fix-Phase, Franks Briefing, Gegenlesen-Block des Architekten |
+| 4 | `BL-341`, `BL-335`, `BL-340` Teil A | `BL-335` und `BL-340` Teil A **gebaut 2026-12-05** (Regeltexte, mit Welle E und H4); `BL-341` mit der Fix-Phase (H5) |
 | 5 | `BL-337` | baut auf dem CLI-Aufruf aus `BL-326` auf; die Formatfrage vorher klären |
 | — | `BL-340` Teil B | **nicht hier bauen:** steht seit 2026-10-28 in Skizze H (`roadmap-skizzen.md`, Frage 5); am 2026-12-03 entschieden — als Phase, gebaut im Strang der Skizze nach beiden Übergaben |
 
@@ -99,61 +111,6 @@ Entscheidung baubar.
 | `BL-341` | Den Satz aus `BL-256` zum Teil kippen? Auch das Ende der Bauphase messen? | ja, eng geschnitten; die Bauphase nicht |
 
 ---
-
-## `BL-335` — Franks Gegenprobe
-
-**Wo:** `geteilt/prompts/rolle-frank.md:35-41`; `rolle-ralph.md:25` und
-`:28` (dieselbe Formulierung) und `:36-41` (sein Absatz zum Zählen roter
-Stellen); die Regel `bootstrap/CLAUDE.md.vorlage:432-436` und `:443-453`. Im
-Regel-Inventar steht Frank nur mit `doku/regel-inventar.md:83-84`.
-
-**Bauen** — Vorschlag der Triage, sechs statt sieben Zeilen, je höchstens
-80 Zeichen, an einer Kopie gegen die Prüfmarken geprüft:
-
-```
-**Führt mein Fix einen zentralen Wert ein oder ändert ihn** (Konstante, Grenze,
-Default, Schwellwert), fahre ich ihn probeweise auf **zwei fremde Werte**, höher
-und niedriger, lasse je die Suite laufen und setze ihn **nachweislich zurück**.
-Rot ist der Beleg (`Kit-BL-167`): Die Zahl roter Tests je Verstellung kommt in
-den Commit-Text; ist sie nicht größer als die `grep`-Treffer nach Name und Wert,
-hält kein Test den Wert fest. Im Feld: `grep` fünf, das Verstellen **sieben**.
-```
-
-- Was danach folgt (Test schreiben oder im Fix-Bericht nennen), entscheidet
-  der Owner. Es muss in dieselben sechs Zeilen passen, sonst ist die Zeile
-  für `BL-327` wieder weg.
-- Ralph zeilenneutral in `:28`: „… niedrigeren — und je Wert die roten Tests
-  der Suite gezählt habe. **Danach setze ich den Wert …**".
-- Eine NORM-Zeile „Rot ist der Beleg" mit Träger `rolle-frank` ins
-  Regel-Inventar, damit die nächste Straffung den Satz nicht wieder still
-  streicht (so geschehen in `8c79d5a`).
-
-**Fallen:**
-
-- Zeilenlimit 45: `test_stufe90_briefings.py:84-91`, `test_bl165…:302-319`,
-  `test_bl219…:115-120`.
-- `test_bl49_regler_gegenprobe.py:41-65` verlangt in Frank **und** Ralph
-  „zwei fremde Werte", „zurück", „Suite", „(probeweise) Verstellen" und
-  „sieben". „Suite" steht heute nur im zu streichenden „Suite beide Male
-  grün" — stumpf streichen macht `test_bl49` rot. Der Wortlaut der Meldung
-  trägt weder „Suite" noch „sieben".
-- Bei jeder Straffung erhalten: „Dreisatz" (`test_stufe90:38-45` und
-  `:94-104`), „Eingaben aus echter Quelle" und „wie dokumentiert"
-  (`test_bl219:118`), die Inventarzeilen `:83` und `:84`.
-- Den Docstring `test_bl165…:290-296` mitziehen („Frank steht bewusst NICHT
-  in dieser Liste"). Schreibweise `Kit-BL-167`, sonst schlägt `test_bl140`
-  an.
-- Archiv, Eintrag `BL-167`: Der Satz, Ralph und Frank zögen nach, stimmt
-  für Frank nicht. Beim Abtragen richtigstellen.
-
-**Tests:**
-
-- `test_bl165…::test_die_briefings_kennen_das_kriterium` um
-  `rolle-frank.md` erweitern. Heute rot.
-- `test_bl49`: „beide Male grün" steht weder bei Frank noch bei Ralph.
-  Heute rot an `frank:38` und `ralph:28`.
-- Franks Absatz nennt die Einführung (Muster „zentralen Wert ein"). Heute
-  rot.
 
 ## `BL-337` — mehrere Ergebnisse einer Sitzung
 
@@ -256,42 +213,6 @@ nur Ergebnis 1 ohne Promise (`result_index` 1, `num_turns` 1,
   N+1, keine Selbstprüfung auf stderr. Heute läuft die Selbstprüfung.
 - (e) Nach Entscheid des Owners: Ergebnis 1 mit `is_error` → kein Fallback
   (Zähler der Attrappe 1). Heute 2.
-
-## `BL-340` Teil A — zwei Sätze im Gegenlesen-Block
-
-**Wo:** Gegenlesen-Block `rolle-architekt.md:344-357` (`BL-288`),
-Gegenprobe `:348-349`. Der Reproducer darf nach `rolle-frank.md:15-21` auch
-in einer Bestandsdatei liegen (`BL-216`). Mechanisch prüft das Kit nur, ob
-er existiert (`team_reproducer_liegt_vor`, `bash/lib.sh:2041`,
-`pwsh/lib.psm1:2029`); `beutebuch.py reproducer` (`:605-619`) verwirft den
-`::Fall`-Teil (`DATEI_RE` `:100`).
-
-**Bauen:** Zwei Sätze im Gegenlesen-Block. Die Gegenprobe gilt dem
-Reproducer-Fall (Datei::Fall aus der Zeile „Reproducer-Test") und neuen
-Fällen; ein angepasster Bestandstest darf vor dem Fix begründet grün sein.
-Vor der Mutationsprobe muss die Suite am HEAD grün sein. `rolle-frank.md`
-nicht anfassen (45 von 45).
-
-**Fallen:** `test_bl219_abnahme_gegenlesen_zielstand.py:106-114` pinnt
-„**Gegenprobe**", „**Mutationsprobe**", „Kit-BL-288" und „**jede** sichtbare
-Zusage". `test_bl325_laufzeit_belege.py:132-143` pinnt „**Was ohne den
-Menschen laufen kann, läuft ohne ihn:**"; die Regel-Zitate
-`doku/regel-inventar.md:105-107` machen `kit-regelinventar.py` bei jeder
-Umformulierung rot.
-
-**Tests:** `test_bl219…::test_der_architekt_liest_mit_drei_proben_gegen`
-erweitern: Das Briefing nennt den Reproducer-Fall als Gegenstand, den
-begründet grünen Bestandstest und die grüne Suite am HEAD vor der
-Mutationsprobe. Heute rot.
-
-**Teil B, nicht bauen:** Eine Abnahme als Phase oder Rolle berührte eine
-Phase nach Phase 4 (`vollautomatik.sh:473-562`, `.ps1:599-683`), den
-Phasenzeiger, Allowlist und Whitelist, ein neues Briefing mit 45-Zeilen-Grenze,
-die Rollenerkennung (`kosten.py:2314`), die Dateilisten der Installer,
-`TEAM.md`, das Regel-Inventar und die Regel `rolle-architekt.md:384-387`
-(`BL-325`). Erst eine Skizze, dann ein Entscheid des Owners. Die Skizze steht
-seit 2026-10-28 als Teil von Skizze H; am 2026-12-03 entschieden: als Phase,
-gebaut im Strang der Skizze.
 
 ## `BL-341` — gemessen wird auch nach dem letzten Fix
 

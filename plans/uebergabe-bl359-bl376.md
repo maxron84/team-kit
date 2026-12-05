@@ -57,6 +57,11 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
   `BL-357` (die vierte Stelle in `TEAM.md`), mit Welle F der Übergabe zu
   `BL-344` bis `BL-357`. Offen ist von den drei Nachträgen damit nur noch
   der zu `BL-337` (Welle H6).
+- **Gebaut am 2026-12-05, erster Commit (Regeltexte, mit Welle 4 und E):**
+  Welle H4 — `BL-368` (im Archiv) und `BL-372` (1), das erweiterte
+  Ausschlusskriterium und der Hinweis in `beutebuch.py lint` (`BL-372` ist
+  `teilweise`; der schlanke Ausgang kommt mit H5). Der Abschnitt zu `BL-368`
+  ist gestrichen.
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -90,7 +95,7 @@ Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 —,
 | H1 | `BL-359`, `BL-363`, `BL-360` (3) | Welle A der Übergabe zu `BL-344` bis `BL-357` (`BL-346`, `BL-345`) | **gebaut 2026-12-04** |
 | H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | **gebaut 2026-12-04** |
 | H3 | `BL-367` | Welle D (`BL-344`) | **gebaut 2026-12-04** |
-| H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | derselbe Beutezug-Dreisatz, dasselbe Ausschlusskriterium in `CLAUDE.md.vorlage`, dieselben Briefings an der 45-Zeilen-Grenze |
+| H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | **gebaut 2026-12-05** (Regeltexte, mit Welle 4 und E) |
 | H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | Franks Quittung, Franks Briefing, das Ende der Fix-Phase und der Abschlussbericht |
 | H6 | `BL-362`, `BL-370` | Welle 5 (`BL-337`) | der eine CLI-Aufruf auf beiden Bahnen |
 | H7 | `BL-365`, `BL-373`, `BL-366`, `BL-361` | — | **gebaut 2026-12-04** |
@@ -208,27 +213,6 @@ einen kurzen Auftrag neben dem langen, und ein Wächter hält beide gegeneinande
 Eine Kürzung der Regeldatei für die entfernten Rollen ist davon unabhängig und
 läuft über das Regel-Inventar, weil sie keine Geltung verlieren darf.
 
-## `BL-368` — der Reproducer einer Testlücke ist rot
-
-**Wo:** `bootstrap/CLAUDE.md.vorlage:176-189` (Punkt 2 des
-Beutezug-Dreisatzes); `geteilt/prompts/rolle-harry.md` und `rolle-marv.md`
-(je 45 Zeilen); das Regel-Inventar (`doku/regel-inventar.md`,
-`geteilt/kit-regelinventar.py`); Franks Schritt 0 in
-`bash/entry/frank.sh:125-129` und `pwsh/entry/frank.ps1`.
-
-**Bauen (Empfehlung (a)):** ein Satz in Punkt 2 — ist der Fund selbst eine
-Testlücke, legt der Finder den Reproducer als roten Test der fehlenden
-Zusicherung ab (`xfail` mit `strict=True`), nie als schon erweiterten, grünen
-Test; sonst kann Franks Schritt 0 nicht rot werden. NORM-Zeile im
-Regel-Inventar, zeilenneutral in beide Briefings.
-
-**Fallen:** Harry und Marv stehen auf 45 Zeilen (`test_stufe90_briefings`);
-beide zugleich ändern. Zusammen mit `BL-351` und `BL-372` (1), die denselben
-Abschnitt anfassen — sonst dreimal am Regel-Inventar.
-
-**Tests:** `kit-regelinventar.py` kennt die neue NORM-Zeile; ein Doku-Fall,
-dass beide Briefings den Satz tragen.
-
 ## `BL-369` — CHANGELOG-Einträge nach dem Versionsschnitt
 
 **Wo:** Franks Prompt `bash/entry/frank.sh:134`, `pwsh/entry/frank.ps1:141`,
@@ -300,6 +284,9 @@ Status-Kette `:305-307`; `geteilt/tools/beutebuch.py:462` (`hinweise_text`);
 Exit 43 in `bash/entry/frank.sh:281-294` und `pwsh/entry/frank.ps1`; Axels
 Ergebnis `bash/entry/axel.sh:145-150`, `pwsh/entry/axel.ps1:155`; die
 Fix-Runden `vollautomatik.sh:507-576`, `vollautomatik.ps1:631-712`.
+
+**Gebaut am 2026-12-05:** (1) — der Hinweis und das erweiterte
+Ausschlusskriterium. **Offen:** der schlanke Ausgang nach Entscheid (H5).
 
 **Bauen (1), ohne Entscheidung:** ein Hinweis in `hinweise_text` — Status
 `an Frank übergeben` und eine Reproducer- oder Stand-Zeile mit „Entscheid",
