@@ -848,6 +848,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **`kit-test.ps1` hielt in Schritt 3/9 an: woertliche Klammern in f-Strings
+  galten als ungefuellte Platzhalter** (Windows-Nachweis 2026-12-05, pwsh).
+  `auswerteregel.py`, `changelog.py` und `gegenprobe.py` tragen
+  `f"{seit}^{{commit}}"` bzw. `{{datei}}` — Python, kein Platzhalter. Die
+  Suche `\{\{[A-Z_]+\}\}` meint Grossbuchstaben, aber PowerShells `-match`
+  ignoriert die Schreibweise; `grep -E` in `kit-test.sh` nicht, die
+  bash-Bahn blieb gruen. Beide Platzhaltersuchen von `kit-test.ps1` (Schritt
+  3/9 und die Briefings im Update-Pfad) vergleichen jetzt mit `-cmatch`. Ein
+  Waechter am Text aller pwsh-Dateien in `test_bl122_native_exitcode.py`
+  meldet jedes `-match` mit einer Klasse aus Grossbuchstaben ohne
+  Kleinbuchstaben; am alten Stand nennt er genau die beiden Stellen.
+
 - **Vier Tests der neuen pwsh- und Windows-Haelften scheiterten auf Windows an
   sich selbst** (Windows-Nachweis zu `BL-372`, `BL-337`, `BL-362` und
   `BL-341`, 2026-12-05, pwsh 7.7.0 und Git Bash). Der Lauf auf der

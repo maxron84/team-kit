@@ -225,6 +225,17 @@ was dastehen muss.
   einer Installation mit beiden Bahnen) mit den geänderten Prompts von Frank
   und Ralph, dazu `test_bl112` und `test_bl265` mit der korrigierten Praemisse
   aus `BL-41` (`BL-337`) in beiden Bibliotheken.
+  **Rot 2026-12-05, Befund** (Stand `217e518`, nach dem Fix der vier Tests):
+  Die Kit-Suite grün nach 26 min — 2707 passed, 60 skipped, kein failed.
+  `kit-test.ps1` hielt nach 17 min in Schritt 3/9 an: „Ungefüllte
+  Platzhalter" in `auswerteregel.py`, `changelog.py` und `gegenprobe.py`.
+  Dort stehen wörtliche Klammern in f-Strings (`^{{commit}}`, `{{datei}}`),
+  und PowerShells `-match` ignoriert die Schreibweise — `[A-Z]` trifft auch
+  a-z; `grep -E` in `kit-test.sh` nicht. Ein Fehlalarm des Selbsttests, kein
+  Fehler im Kit. **Fix:** beide Platzhaltersuchen von `kit-test.ps1` mit
+  `-cmatch`; ein Wächter am Text aller pwsh-Dateien in
+  `test_bl122_native_exitcode.py`, am alten Stand rot mit genau den beiden
+  Stellen.
 
 ## Nach dem Lauf
 
@@ -251,6 +262,14 @@ Fallen beim Fix, gesammelt beim Bau:
 
 - Kein `$LASTEXITCODE` nach `Select-Object -First 1`, kein `2>&1` an
   nativen Befehlen unter `$ErrorActionPreference = 'Stop'`.
+- `-match` ignoriert die Schreibweise: Ein Muster mit `[A-Z]` braucht
+  `-cmatch`, sonst meldet die pwsh-Bahn mehr als `grep -E` auf der bash-Bahn
+  (Wächter in `test_bl122`, aus dem Windows-Nachweis 2026-12-05).
+- Ein Prompt mit Zeilenumbrüchen übersteht kein `.cmd`: Eine CLI-Attrappe der
+  pwsh-Bahn ist unter Windows eine `.ps1` (`BL-117`). Eine Vorlage, die durch
+  `str.format` geht, trägt die Klammern eines pwsh-Blocks doppelt. Ein
+  Testwert mit führendem `/` kommt unter Git Bash als Windows-Pfad beim
+  nativen Kind an.
 - Jede neue Schreibweise für Umgebungsvariablen in `pwsh/lib.psm1` löst den
   Stolperdraht aus `test_bl328` aus; ausgenommen ist nur
   `[Environment]::SetEnvironmentVariable($name, $gesichert[$name])`. Ein neu

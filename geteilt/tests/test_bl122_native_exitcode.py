@@ -62,6 +62,15 @@ DIE ZWEITE HAELFTE DES VERTRAGS (Windows-Nachweis zu BL-361, 2026-12-04)
     Auf der Bau-Maschine liegt kein pwsh, gefunden hat es erst Windows.
     Deshalb zwei Faelle: ein Waechter am Text, der ueberall laeuft, und die
     Probe selbst an einer Interpreter-Attrappe, wo pwsh da ist.
+
+DIE SCHREIBWEISE (Windows-Nachweis 2026-12-05, Stand 217e518)
+    `kit-test.ps1` hielt in Schritt 3/9 an: "Ungefuellte Platzhalter" in
+    auswerteregel.py, changelog.py und gegenprobe.py. Dort stehen woertliche
+    Klammern in f-Strings (`^{{commit}}` fuer git, `{{datei}}`), keine
+    Platzhalter. Die Suche `\\{\\{[A-Z_]+\\}\\}` meint Grossbuchstaben, aber
+    PowerShells -match ignoriert die Schreibweise; `grep -E` in kit-test.sh
+    nicht, dort blieb es gruen. Eine Klasse aus Grossbuchstaben verlangt in
+    pwsh -cmatch — der Waechter dazu laeuft am Text, ueberall.
 """
 import os
 import re
@@ -70,8 +79,8 @@ from pathlib import Path
 
 import pytest
 
-from conftest import (IST_WINDOWS, pfad_voran, ueberspringe_ohne_beide_bahnen,
-                      verlange_pwsh)
+from conftest import (IST_WINDOWS, pfad_voran, ueberspringe_ohne_bahn,
+                      ueberspringe_ohne_beide_bahnen, verlange_pwsh)
 
 WURZEL = Path(__file__).resolve().parents[2]
 PIN = "$PSNativeCommandUseErrorActionPreference = $false"
@@ -201,6 +210,64 @@ def test_kein_exitcode_nach_einer_vorzeitig_beendeten_pipeline():
         "Entscheidung faellt ueber $null. Erst einsammeln: "
         "$a = @(& cmd 2>&1); $rc = $LASTEXITCODE. Fundstellen: "
         + ", ".join(funde))
+
+
+# --- Die Schreibweise: -match unterscheidet sie nicht -------------------------
+
+# -match, -imatch, -notmatch, -inotmatch — der Operator in jeder Schreibweise,
+# das Muster in einfachen oder doppelten Anfuehrungszeichen. -cmatch und
+# -cnotmatch treffen hier nicht: Nach dem Strich steht dort ein c.
+OHNE_SCHREIBWEISE = re.compile(
+    r"-i?(?:not)?match\s+(?:'((?:[^']|'')*)'|\"((?:[^\"`]|`.)*)\")",
+    re.IGNORECASE)
+KLASSE = re.compile(r"(?<!\\)\[([^\]]*)\]")
+
+# Der Fundort, wie er bis zum Windows-Nachweis stand, die Form danach und ein
+# Muster, das beide Schreibweisen ausdruecklich nennt (lib.psm1).
+ALTE_PLATZHALTERSUCHE = (
+    r"           Where-Object { (Get-Content -Raw $_.FullName) "
+    r"-match '\{\{[A-Z_]+\}\}' }).Count) 0")
+NEUE_PLATZHALTERSUCHE = ALTE_PLATZHALTERSUCHE.replace("-match", "-cmatch")
+BEIDE_SCHREIBWEISEN = r"    if ($wurzel -match '^([A-Za-z]):/(.*)$') {"
+
+
+def _grossbuchstaben_ohne_schreibweise(text):
+    """Zeilennummern, in denen -match ein Muster vergleicht, dessen Klasse
+    Grossbuchstaben nennt und Kleinbuchstaben nicht."""
+    funde = []
+    for nr, zeile in enumerate(_ohne_blockkommentare(text).splitlines(), 1):
+        if zeile.lstrip().startswith("#"):
+            continue
+        for treffer in OHNE_SCHREIBWEISE.finditer(zeile):
+            muster = treffer.group(1) if treffer.group(1) is not None \
+                else treffer.group(2)
+            if any("A-Z" in k and "a-z" not in k
+                   for k in KLASSE.findall(muster)):
+                funde.append(nr)
+                break
+    return funde
+
+
+def test_grossbuchstaben_vergleicht_pwsh_mit_cmatch():
+    """PowerShells -match ignoriert die Schreibweise; `[A-Z]` trifft dort
+    auch a-z, und die pwsh-Bahn meldet mehr als ihr bash-Zwilling mit
+    `grep -E`. Vorher: kit-test.ps1 hielt in Schritt 3/9 an woertlichen
+    Klammern in f-Strings an, die kit-test.sh nie meldet."""
+    ueberspringe_ohne_bahn("pwsh")
+    assert _grossbuchstaben_ohne_schreibweise(ALTE_PLATZHALTERSUCHE) == [1], (
+        "Der Waechter erkennt den Fundort aus dem Windows-Nachweis nicht mehr.")
+    assert not _grossbuchstaben_ohne_schreibweise(NEUE_PLATZHALTERSUCHE), (
+        "Der Waechter meldet die richtige Form.")
+    assert not _grossbuchstaben_ohne_schreibweise(BEIDE_SCHREIBWEISEN), (
+        "Der Waechter meldet ein Muster, das beide Schreibweisen nennt.")
+    funde = [f"{p.relative_to(WURZEL).as_posix()}:{nr}"
+             for p in _dateien()
+             for nr in _grossbuchstaben_ohne_schreibweise(
+                 p.read_text(encoding="utf-8-sig"))]
+    assert not funde, (
+        "-match vergleicht ohne Ruecksicht auf die Schreibweise: Eine Klasse "
+        "aus Grossbuchstaben trifft dort auch Kleinbuchstaben. -cmatch "
+        "schreiben. Fundstellen: " + ", ".join(funde))
 
 
 PROBE = WURZEL / "pwsh" / "pruefe-windows.ps1"

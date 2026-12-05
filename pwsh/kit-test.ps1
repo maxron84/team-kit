@@ -278,11 +278,15 @@ Kopf '3/9 — Ungefüllte Platzhalter suchen'
 # bewusst ZERLEGT schreibt, im .pyc trotzdem wieder als Fund erscheint. Der
 # Bytecode entsteht hier schon vor diesem Schritt, weil install.ps1 seinen
 # eigenen Regressionslauf faehrt. Die Zusicherung betrifft den Quelltext.
+# -cmatch, nicht -match: -match ignoriert die Schreibweise, und [A-Z] meint
+# dann auch a-z. `grep -E` in kit-test.sh unterscheidet sie. Mit -match hielt
+# dieser Schritt am Windows-Nachweis 2026-12-05 an woertlichen Klammern in
+# f-Strings an (`^{{commit}}`, `{{datei}}`) - kein Platzhalter, nur Python.
 $reste = @(Get-ChildItem -Path $ziel -Recurse -File -ErrorAction SilentlyContinue |
            Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' } |
            Where-Object { $_.FullName -notmatch '[\\/]__pycache__[\\/]' } |
            Where-Object {
-               try { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction Stop) -match '\{\{[A-Z_]+\}\}' }
+               try { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction Stop) -cmatch '\{\{[A-Z_]+\}\}' }
                catch { $false }
            })
 if ($reste.Count) {
@@ -818,9 +822,10 @@ try {
     Pruefe 'und vor dem Ersetzen gesichert' `
         (@(Get-ChildItem -Path 'backups' -Recurse -Filter 'beutebuch.py' -File -ErrorAction SilentlyContinue |
            Where-Object { (Get-Content -Raw $_.FullName) -match 'lokaler Fix, noch nicht ans Kit gemeldet' }).Count) 1
+    # -cmatch wie in Schritt 3: Grossbuchstaben sind Platzhalter, sonst nichts.
     Pruefe 'keine offenen Platzhalter in den Briefings' `
         (@(Get-ChildItem (Join-Path $ziel 'team\prompts') -File -ErrorAction SilentlyContinue |
-           Where-Object { (Get-Content -Raw $_.FullName) -match '\{\{[A-Z_]+\}\}' }).Count) 0
+           Where-Object { (Get-Content -Raw $_.FullName) -cmatch '\{\{[A-Z_]+\}\}' }).Count) 0
 
     # --- BL-109: der zurueckgebliebene .gitignore-Block ---------------------
     # "Der Block ist da" heisst NICHT "der Block ist vollstaendig". Der stille
