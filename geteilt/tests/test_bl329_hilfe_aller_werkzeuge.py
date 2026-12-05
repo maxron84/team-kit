@@ -79,6 +79,7 @@ def test_ein_bedienfehler_ist_ein_satz(tmp_path, werkzeug, falsch):
 # Je Werkzeug ein Verb, hinter dem der Schalter stehen kann. Der Ordner bleibt
 # leer: `smoke_warten.py start --hilfe` startete vorher die Suite.
 HINTER_DEM_VERB = {
+    "auswerteregel.py": ("pruefen", "--seit", "HEAD"),
     "beutebuch.py": ("next-id",),
     "changelog.py": ("pruefen", "--seit", "HEAD"),
     "kit_basis.py": ("gitignore", "--ziel", ".", "--kit", "."),

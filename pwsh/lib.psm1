@@ -298,6 +298,10 @@ $TEAM_ZIELSTAND_PRUEFUNG = Team-Default 'TEAM_ZIELSTAND_PRUEFUNG' ''
 # BL-325: Wo das laufende Programm seine Belege schreibt (siehe team.config.ps1).
 # Leer = aus.
 $TEAM_LAUFZEIT_BELEG = Team-Default 'TEAM_LAUFZEIT_BELEG' ''
+# BL-375: Wo die Auswerteregel liegt und welches Praefix ihre Logzeilen tragen
+# (siehe team.config.ps1). Beide leer = keine Pruefung.
+$TEAM_LAUFZEIT_AUSWERTUNG = Team-Default 'TEAM_LAUFZEIT_AUSWERTUNG' ''
+$TEAM_LAUFZEIT_PRAEFIX = Team-Default 'TEAM_LAUFZEIT_PRAEFIX' ''
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -441,7 +445,9 @@ $SMOKE_ZEILE
 }
 # BL-325: Was ein Programm erst im LAUF zeigt, belegt das Log (siehe lib.sh).
 if ($TEAM_LAUFZEIT_BELEG) {
-    $laufzeit = "Laufzeit-Belege (Kit-BL-325): Was dieses Programm tut, zeigt sich erst im Lauf; seine Belege stehen in: $TEAM_LAUFZEIT_BELEG. Baust oder fixt du Laufzeitverhalten, schreib an jedem Entscheidungspunkt eine kurze Logzeile mit festem Präfix und wenigen Werten und liefere die Auswerteregel mit, die sie liest — geprüft an einer Testdatei im ECHTEN Logformat und mit einer Mutation, die sie rot macht. Ein Fix an Laufzeitverhalten bringt die Logzeile mit, an der der nächste Lauf ihn belegt. Was nur ein Mensch sehen kann (Look and Feel), meldest du als Frage an ihn, nicht als erledigt."
+    $laufzeit = "Laufzeit-Belege (Kit-BL-325): Was dieses Programm tut, zeigt sich erst im Lauf; seine Belege stehen in: $TEAM_LAUFZEIT_BELEG. Baust oder fixt du Laufzeitverhalten, schreib an jedem Entscheidungspunkt eine kurze Logzeile mit festem Präfix und wenigen Werten und liefere die Auswerteregel mit, die sie liest — geprüft an einer Testdatei im ECHTEN Logformat und mit einer Mutation, die sie rot macht. Ein Fix an Laufzeitverhalten bringt die Logzeile mit, an der der nächste Lauf ihn belegt. Ändert dein Fix, was im Log steht oder wann es steht, zieh die Auswerteregel im selben Commit nach — auch wenn der Fund sie nicht nennt (Kit-BL-375). Was nur ein Mensch sehen kann (Look and Feel), meldest du als Frage an ihn, nicht als erledigt."
+    # BL-375: Wo die Regel liegt, steht dabei (siehe lib.sh).
+    if ($TEAM_LAUFZEIT_AUSWERTUNG) { $laufzeit = "$laufzeit Die Auswerteregel liegt in: $TEAM_LAUFZEIT_AUSWERTUNG." }
     $SMOKE_ZEILE = @"
 $SMOKE_ZEILE
    $laufzeit
@@ -2306,6 +2312,42 @@ function team_konsolenprobe {
     return [pscustomobject]@{ Rc = $rc; Text = ($aus -join ' ') }
 }
 
+function team_auswerteregel_pruefen {
+    <#
+      BL-375: Fuegt der Diff <Start>..HEAD einer Produktdatei eine Zeile mit
+      dem Log-Praefix hinzu oder aendert er eine, ohne die Auswerteregel zu
+      beruehren? Ein Hinweis, kein Urteil; ohne beide Werte keine Pruefung.
+      Die Logik steht in team/tools/auswerteregel.py. Ausfuehrlich in der
+      bash-Fassung.
+    #>
+    param([string]$Rolle, [string]$Start)
+    if (-not $TEAM_LAUFZEIT_AUSWERTUNG -or -not $TEAM_LAUFZEIT_PRAEFIX -or -not $Start) { return }
+    $werkzeug = Join-Path $PSScriptRoot 'tools/auswerteregel.py'
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if (-not (Test-Path -LiteralPath $werkzeug -PathType Leaf) -or -not $py) { return }
+    $code = @(@("$TEAM_PRODUKTIVCODE", "$TEAM_WEITERER_CODE") -join ' ' -split '\s+' | Where-Object { $_ })
+    if (-not $code.Count) { $code = @('.') }
+    $global:LASTEXITCODE = 0
+    $aus = @()
+    try {
+        $aus = @(& $py $werkzeug 'pruefen' '--seit' $Start '--praefix' $TEAM_LAUFZEIT_PRAEFIX '--regel' $TEAM_LAUFZEIT_AUSWERTUNG '--code' @code 2>$null)
+    } catch { $global:LASTEXITCODE = 99 }
+    $rc = $LASTEXITCODE
+    if ($rc -eq 0) { return }
+    if ($rc -eq 3) {
+        Team-Fehler "[$Rolle] Hinweis (sperrt nicht) — Auswerteregel (Kit-BL-375):"
+        foreach ($z in $aus) { Team-Fehler "  $z" }
+        return
+    }
+    foreach ($z in $aus) { Team-Fehler "  $z" }
+    Team-Fehler "[$Rolle] Prüfung der Auswerteregel lief nicht (Exit $rc) — NICHT geprüft (Kit-BL-375)."
+}
+
 function team_eskalation_sichern {
     <#
       BL-372: Frank hat den Fund auf 'an Mensch eskaliert' gesetzt — ein
@@ -3109,6 +3151,7 @@ $script:TEAM_SMOKE_PARALLEL_ZEILE = ''
 Export-ModuleMember -Function * -Variable @(
     'SMOKE_ZEILE', 'SMOKE_SUFFIX', 'TEAM_SMOKE_TEST_TIMEOUT', 'TEAM_SMOKE_TEST_SCHNELL',
     'TEAM_ZIELSTAND_PRUEFUNG', 'TEAM_LAUFZEIT_BELEG',
+    'TEAM_LAUFZEIT_AUSWERTUNG', 'TEAM_LAUFZEIT_PRAEFIX',
     'TEAM_SMOKE_PARALLEL_ZEILE',
     'TEAM_MODEL_LOOP', 'TEAM_MODEL_STRONG',
     'TEAM_ROLE_BUDGET_USD', 'TEAM_ROLE_HARDCAP_USD',

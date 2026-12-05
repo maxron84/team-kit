@@ -28,6 +28,14 @@ Der Satz sagt, **wo** das laufende Programm seine Belege schreibt. Ein laufendes
 Projekt bekommt den Wert beim nächsten Update leer eingetragen (`BL-311`); wer
 ihn füllt, schaltet das Folgende ein. Leer bleibt alles, wie es war.
 
+**Zwei Werte dazu, wenn die Auswerteregel feststeht** (`BL-375`):
+`TEAM_LAUFZEIT_AUSWERTUNG` ist ihr Pfad, `TEAM_LAUFZEIT_PRAEFIX` das feste
+Präfix ihrer Logzeilen. Gesetzt meldet Franks Quittung einen Hinweis, wenn
+sein Fix im Produktivcode eine Zeile mit dem Präfix hinzufügt oder ändert und
+die Regel nicht berührt — im Feld zog keiner von drei solchen Fixen einer
+Fix-Phase die Regel nach, obwohl der Prompt es verlangte. Der Prompt der
+bauenden Rollen nennt den Pfad mit. Beide leer: keine Prüfung.
+
 | Rolle | Was sich ändert |
 |---|---|
 | **Ralph, Frank** | Bauen oder fixen sie Laufzeitverhalten, schreiben sie an jedem Entscheidungspunkt eine Logzeile mit festem Präfix und liefern die Auswerteregel mit — geprüft an einer Testdatei im **echten** Logformat und mit einer Mutation, die sie rot macht. Ein Fix bringt die Logzeile mit, an der der nächste Lauf ihn belegt. Was nur ein Mensch sehen kann, melden sie als Frage. |

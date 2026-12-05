@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 2627](https://img.shields.io/badge/Regressionstests-2627-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 2652](https://img.shields.io/badge/Regressionstests-2652-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 303 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 305 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 2627 Regressionstests.
+`TEAM.md` und 2652 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 12 Einträge.** Vier kommen aus der Triage vom 2026-12-03
+**Offen sind 11 Einträge.** Drei kommen aus der Triage vom 2026-12-03
 (Meldungen aus `Feld H` und dem neuen `Feld I`), drei aus der vom
 2026-10-28 (Meldungen aus `Feld B` und `Feld H`), zwei aus der vom 2026-10-17
 (`Feld G` und `Feld F`). Alle drei werden in Wellen gebaut; die Fragen dazu
@@ -159,15 +159,15 @@ selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
 (`BL-344` bis `BL-350`, `BL-355` bis `BL-357`) und acht aus der vom
 2026-12-03 (`BL-359`, `BL-363`,
 `BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`, `BL-367`); am 2026-12-05
-`BL-335`, `BL-368`, `BL-369`, `BL-372`, `BL-374`, `BL-341`, `BL-360`, `BL-376`
-und `BL-353`. Die Begründung jeder
+`BL-335`, `BL-368`, `BL-369`, `BL-372`, `BL-374`, `BL-341`, `BL-360`, `BL-376`,
+`BL-353` und `BL-375`. Die Begründung jeder
 Entscheidung steht im Archiv bei ihrem Eintrag. Dass
 Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
 erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (301 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (302 Einträge).
 
 ---
 
@@ -470,7 +470,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (301 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (302 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -714,12 +714,12 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       kit_meldung.py, smoke_warten.py, protokolle.py,
 │                       prozesse.py, schreibzone.py, kit_stand.py,
 │                       kit_basis.py, steuerzeichen.py, changelog.py,
-│                       konsolenprobe.py — Ledger,
+│                       konsolenprobe.py, auswerteregel.py — Ledger,
 │                       Beutebuch und Kostenrechnung liegen auf beiden Wegen
 │                       in denselben Dateien. Die pwsh-Bahn ist eine zweite
 │                       ORCHESTRIERUNG, kein zweiter Zustandscode
 ├── prompts/            Sechs Rollen-Briefings (inkl. Architekt)
-├── tests/              234 Testdateien, 2627 Fälle — der Doppelbahn-Harnisch
+├── tests/              235 Testdateien, 2652 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -982,11 +982,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2627 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2652 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 2627 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 2652 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1024,7 +1024,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 303 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 305 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

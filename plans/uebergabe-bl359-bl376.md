@@ -72,6 +72,11 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
 - **Gebaut am 2026-12-05, dritter Commit (das Ende der Fix-Phase):**
   `BL-360` (4) und `BL-376`, mit `BL-341`. Beide im Archiv, die Abschnitte
   gestrichen. Offen aus H5: `BL-375`.
+- **Gebaut am 2026-12-05, vierter Commit:** `BL-375` — der Satz für Fixe im
+  Text aus `BL-325`, die zwei Werte mit leerem Default und der Hinweis in
+  Franks Quittung (`team/tools/auswerteregel.py`). Im Archiv, der Abschnitt
+  gestrichen. Welle H5 ist damit gebaut; offen sind in dieser Übergabe
+  Welle H6 (`BL-362`, `BL-370`, mit Welle 5) und `BL-364` (Strang).
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -106,7 +111,7 @@ Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 —,
 | H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | **gebaut 2026-12-04** |
 | H3 | `BL-367` | Welle D (`BL-344`) | **gebaut 2026-12-04** |
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | **gebaut 2026-12-05** (Regeltexte, mit Welle 4 und E) |
-| H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | **gebaut 2026-12-05** bis auf `BL-375` |
+| H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | **gebaut 2026-12-05** |
 | H6 | `BL-362`, `BL-370` | Welle 5 (`BL-337`) | der eine CLI-Aufruf auf beiden Bahnen |
 | H7 | `BL-365`, `BL-373`, `BL-366`, `BL-361` | — | **gebaut 2026-12-04** |
 | — | `BL-364` | Strang von Skizze H | **nicht hier bauen**, siehe unten |
@@ -219,27 +224,6 @@ wenn sie im Prompt steht." Mit NORM-Zeile.
 **Tests:** die CLI-Attrappe aus `BL-362` sieht die Variable. Einmal von Hand
 an der echten CLI: ein Rollenlauf in einem Ordner mit Auto-Memory, das
 Transkript enthält den Index nicht mehr (vorher: enthält ihn).
-
-## `BL-375` — die Auswerteregel zieht mit
-
-**Wo:** der Satz aus `BL-325` in `bash/lib.sh:188` und `pwsh/lib.psm1:402`;
-Franks Dreisatz-Prüfung `frank.sh:200-233`, `frank.ps1:201-229`; die
-Konfigurationsvorlagen `bash/entry/team.config.sh` und
-`pwsh/entry/team.config.ps1`.
-
-**Bauen:** (2) ein Satz im `BL-325`-Text beider Bibliotheken: Ändert ein Fix,
-was im Log steht oder wann, zieht er die Auswerteregel im selben Commit nach,
-auch wenn der Fund sie nicht nennt. Nach Entscheid (1):
-`TEAM_LAUFZEIT_AUSWERTUNG` und ein Wert für das Präfix, leer per Default;
-die Quittung meldet einen Hinweis, wenn der Diff einer Produktdatei eine Zeile
-mit dem Präfix hinzufügt oder ändert und die Auswertung nicht berührt.
-
-**Fallen:** Neue Werte brauchen einen Bibliotheks-Default (`BL-200`), das
-Update trägt sie nach (`BL-311`), `test_bl200` und `test_bl117` halten die
-Bahnen gegeneinander; `test_bl325` prüft den Satz.
-
-**Tests:** ein Diff mit neuer Präfix-Zeile im Programm, die Auswertung
-unberührt → Hinweis; Auswertung berührt → keiner; Werte leer → keine Prüfung.
 
 ---
 

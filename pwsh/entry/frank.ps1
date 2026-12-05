@@ -268,6 +268,9 @@ if ($budgetGesprengt -eq 0) {
         # BL-369: Steht der Eintrag im [Unreleased]-Block? Ein Hinweis, der
         # nichts sperrt — der Abschlussbericht sammelt ihn noch einmal.
         team_changelog_pruefen 'frank' $startHash '--fund' $hm
+        # BL-375: Hat der Fix eine Logzeile geaendert und die Auswerteregel
+        # nicht? Ein Hinweis, der nichts sperrt.
+        team_auswerteregel_pruefen 'frank' $startHash
         [Console]::Out.WriteLine("[frank] $hm erledigt (Dreisatz verifiziert).")
         exit 0
     }

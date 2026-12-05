@@ -11,6 +11,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Auswerteregel zieht mit: `TEAM_LAUFZEIT_AUSWERTUNG` und
+  `TEAM_LAUFZEIT_PRAEFIX`** (`BL-375`, Entscheid des Owners: zwei Werte mit
+  leerem Default). Im Feld aenderten drei Fixe einer Fix-Phase, was im Log
+  steht, und keiner zog die Regel nach, die das Log auswertet — jeder Fix
+  gruen, die Regel meldete danach falsche Gruende; der Satz dazu stand im
+  Prompt. Der Satz aus `BL-325` sagt es jetzt eigens fuer Fixe und nennt den
+  Pfad der Regel. Sind beide Werte gesetzt, meldet Franks Quittung jede
+  Zeile mit dem Praefix, die sein Fix im Produktivcode hinzufuegt oder
+  aendert, solange die Regel unberuehrt ist (`team/tools/auswerteregel.py`;
+  ein Hinweis, kein Exit). Tests: `test_bl375_die_auswerteregel_zieht_mit.py`.
+
 - **Die Konsolenprobe: der Smoke-Test einmal so, wie der Mensch ihn faehrt**
   (`BL-353`, Entscheid des Owners: der Satz und das Werkzeug). Im Feld war
   die Suite in jedem Rollenlauf gruen und im Terminal des Menschen rot: Die

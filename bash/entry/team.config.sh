@@ -352,6 +352,19 @@ export TEAM_PREISE   # die Python-Werkzeuge lesen sie aus der Umgebung
 # unter doku/laufzeit-belege.md.
 TEAM_LAUFZEIT_BELEG="${TEAM_LAUFZEIT_BELEG:-}"
 
+# BL-375: Die Auswerteregel und das Praefix ihrer Logzeilen (optional, nur mit
+# TEAM_LAUFZEIT_BELEG sinnvoll). Im Feld aenderten drei Fixe einer Fix-Phase,
+# was im Log steht, und keiner zog die Regel nach, die das Log auswertet —
+# jeder Fix gruen, die Regel meldete danach falsche Gruende. Gesetzt meldet
+# Franks Quittung einen Hinweis, wenn sein Fix eine Zeile mit dem Praefix im
+# Produktivcode hinzufuegt oder aendert und die Regel nicht beruehrt. Beide
+# leer = keine Pruefung.
+#
+#     TEAM_LAUFZEIT_AUSWERTUNG="tools/joblog_auswerten.py"
+#     TEAM_LAUFZEIT_PRAEFIX="[BELEG]"
+TEAM_LAUFZEIT_AUSWERTUNG="${TEAM_LAUFZEIT_AUSWERTUNG:-}"
+TEAM_LAUFZEIT_PRAEFIX="${TEAM_LAUFZEIT_PRAEFIX:-}"
+
 # --- Abgeleitet: Read-Only-Whitelist für Guard Linie 3 ------------------------
 # Regex der Pfade, die Harry/Marv schreiben dürfen. Axel bekommt nur den
 # Plan-Ordner (enger, siehe axel.sh).

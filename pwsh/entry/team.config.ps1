@@ -321,6 +321,19 @@ $env:TEAM_PREISE = $TEAM_PREISE   # die Python-Werkzeuge lesen sie aus der Umgeb
 # unter doku\laufzeit-belege.md.
 $TEAM_LAUFZEIT_BELEG = Team-Wert 'TEAM_LAUFZEIT_BELEG' ''
 
+# BL-375: Die Auswerteregel und das Praefix ihrer Logzeilen (optional, nur mit
+# TEAM_LAUFZEIT_BELEG sinnvoll). Im Feld aenderten drei Fixe einer Fix-Phase,
+# was im Log steht, und keiner zog die Regel nach, die das Log auswertet —
+# jeder Fix gruen, die Regel meldete danach falsche Gruende. Gesetzt meldet
+# Franks Quittung einen Hinweis, wenn sein Fix eine Zeile mit dem Praefix im
+# Produktivcode hinzufuegt oder aendert und die Regel nicht beruehrt. Beide
+# leer = keine Pruefung.
+#
+#     $TEAM_LAUFZEIT_AUSWERTUNG = 'tools/joblog_auswerten.py'
+#     $TEAM_LAUFZEIT_PRAEFIX = '[BELEG]'
+$TEAM_LAUFZEIT_AUSWERTUNG = Team-Wert 'TEAM_LAUFZEIT_AUSWERTUNG' ''
+$TEAM_LAUFZEIT_PRAEFIX = Team-Wert 'TEAM_LAUFZEIT_PRAEFIX' ''
+
 $TEAM_WHITELIST_REDTEAM = Team-Wert 'TEAM_WHITELIST_REDTEAM' `
     ("^(" + $TEAM_TEST_ORDNER.TrimEnd('/') + "/|" + $TEAM_PLAN_ORDNER.TrimEnd('/') + "/)")
 $TEAM_WHITELIST_AXEL = Team-Wert 'TEAM_WHITELIST_AXEL' `

@@ -646,6 +646,11 @@ und mitzuschreiben ist nicht mehr deine Arbeit. Eine Handabnahme bekommst du
 als kopierfertigen Block mit einer Frage je Zeile. Das Verfahren steht im
 Kit-Repo unter `doku/laufzeit-belege.md`.
 
+Steht die **Auswerteregel** fest, trag ihren Pfad bei
+`TEAM_LAUFZEIT_AUSWERTUNG` und das Präfix ihrer Logzeilen bei
+`TEAM_LAUFZEIT_PRAEFIX` ein (`Kit-BL-375`): Ändert ein Fix eine solche
+Logzeile und lässt die Regel liegen, sagt Franks Quittung es dir.
+
 ---
 
 ## Auf eine neue Kit-Version heben

@@ -56,6 +56,9 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl369_changelog_im_unreleased_block.py `
   geteilt/tests/test_bl341_360_376_ende_der_fixphase.py `
   geteilt/tests/test_bl353_die_konsole_des_menschen.py `
+  geteilt/tests/test_bl375_die_auswerteregel_zieht_mit.py `
+  geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
+  geteilt/tests/test_bl200_konfig_abgleich.py `
   geteilt/tests/test_bl112_prompt_gleichstand.py `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl122_native_exitcode.py
@@ -118,6 +121,17 @@ was dastehen muss.
   die Probe verlassen: ein Befund, der Fix zuerst. Schritt 4: Der Trockenlauf
   in Schritt 9/9 von `kit-test.ps1` endet weiter mit Exit 0, im Log steht
   „Konsolenprobe übersprungen — Trockenlauf".
+- [ ] `BL-375` (Welle H5, gebaut 2026-12-05) — Schritt 3: der Satz im
+  Text aus `BL-325` der pwsh-Bibliothek,
+  `test_bl375_…::test_der_satz_steht_bei_ralph_und_frank[pwsh]` und
+  `test_bl375_…::test_mit_pfad_nennt_der_prompt_die_regel[pwsh]`; Franks
+  Quittung über `team_auswerteregel_pruefen`,
+  `test_bl375_…::test_franks_quittung_nennt_die_liegengebliebene_regel[pwsh]`
+  (Exit 0, der Hinweis mit `src/app.py:2:`),
+  `test_bl375_…::test_mit_nachgezogener_regel_schweigt_die_quittung[pwsh]`
+  und `test_bl375_…::test_ohne_die_werte_keine_pruefung[pwsh]`. Die zwei
+  neuen Werte sind exportiert und kommen nach dem Laden an:
+  `test_bl275_…::test_jede_exportierte_variable_existiert_nach_dem_laden`.
 - [ ] Die ganze Bahn — Schritt 4: `kit-test.ps1` und die Kit-Suite sind grün.
   Erwartet ist kein failed; ein Rot ist ein Befund wie die Punkte oben — mit
   dem Fix zuerst. Darin auch `test_bl117` (der Prompt-Gleichstand am Lauf, in

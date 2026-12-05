@@ -72,6 +72,10 @@ TEAM_ZIELSTAND_PRUEFUNG="${TEAM_ZIELSTAND_PRUEFUNG:-}"
 # BL-325: Wo das laufende Programm seine Belege schreibt (siehe team.config.sh).
 # Leer = aus.
 TEAM_LAUFZEIT_BELEG="${TEAM_LAUFZEIT_BELEG:-}"
+# BL-375: Wo die Auswerteregel liegt und welches Praefix ihre Logzeilen tragen
+# (siehe team.config.sh). Beide leer = keine Pruefung.
+TEAM_LAUFZEIT_AUSWERTUNG="${TEAM_LAUFZEIT_AUSWERTUNG:-}"
+TEAM_LAUFZEIT_PRAEFIX="${TEAM_LAUFZEIT_PRAEFIX:-}"
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -227,7 +231,10 @@ fi
 # keine Werte ab. Die bauenden Rollen bekommen die Auflage zur Laufzeit, wie
 # die Zielstand-Pruefung — ihre Briefings liegen am 45-Zeilen-Limit.
 if [ -n "${TEAM_LAUFZEIT_BELEG:-}" ]; then
-    local laufzeit="Laufzeit-Belege (Kit-BL-325): Was dieses Programm tut, zeigt sich erst im Lauf; seine Belege stehen in: ${TEAM_LAUFZEIT_BELEG}. Baust oder fixt du Laufzeitverhalten, schreib an jedem Entscheidungspunkt eine kurze Logzeile mit festem Präfix und wenigen Werten und liefere die Auswerteregel mit, die sie liest — geprüft an einer Testdatei im ECHTEN Logformat und mit einer Mutation, die sie rot macht. Ein Fix an Laufzeitverhalten bringt die Logzeile mit, an der der nächste Lauf ihn belegt. Was nur ein Mensch sehen kann (Look and Feel), meldest du als Frage an ihn, nicht als erledigt."
+    local laufzeit="Laufzeit-Belege (Kit-BL-325): Was dieses Programm tut, zeigt sich erst im Lauf; seine Belege stehen in: ${TEAM_LAUFZEIT_BELEG}. Baust oder fixt du Laufzeitverhalten, schreib an jedem Entscheidungspunkt eine kurze Logzeile mit festem Präfix und wenigen Werten und liefere die Auswerteregel mit, die sie liest — geprüft an einer Testdatei im ECHTEN Logformat und mit einer Mutation, die sie rot macht. Ein Fix an Laufzeitverhalten bringt die Logzeile mit, an der der nächste Lauf ihn belegt. Ändert dein Fix, was im Log steht oder wann es steht, zieh die Auswerteregel im selben Commit nach — auch wenn der Fund sie nicht nennt (Kit-BL-375). Was nur ein Mensch sehen kann (Look and Feel), meldest du als Frage an ihn, nicht als erledigt."
+    # BL-375: Wo die Regel liegt, steht dabei — der Satz allein wurde im Feld
+    # dreimal in einer Fix-Phase uebergangen.
+    [ -n "${TEAM_LAUFZEIT_AUSWERTUNG:-}" ] && laufzeit="${laufzeit} Die Auswerteregel liegt in: ${TEAM_LAUFZEIT_AUSWERTUNG}."
     SMOKE_ZEILE="${SMOKE_ZEILE}
    ${laufzeit}"
     SMOKE_SUFFIX="${SMOKE_SUFFIX} ${laufzeit}"
@@ -2430,6 +2437,33 @@ team_changelog_pruefen() {
     esac
     printf '%s\n' "$aus" | sed 's/^/  /' >&2
     echo "[$rolle] CHANGELOG-Prüfung lief nicht (Exit $rc) — NICHT geprüft (Kit-BL-369)." >&2
+    return 0
+}
+
+# BL-375: team_auswerteregel_pruefen <rolle> <start>
+# Fuegt der Diff <start>..HEAD einer Produktdatei eine Zeile mit dem
+# Log-Praefix hinzu oder aendert er eine, ohne die Auswerteregel zu
+# beruehren? Im Feld zog keiner von drei Fixen einer Fix-Phase die Regel nach
+# — der Satz dazu stand im Prompt. Ein Hinweis, kein Urteil (Entscheid des
+# Owners: zwei Werte mit leerem Default; ohne sie keine Pruefung). Die Logik
+# steht in team/tools/auswerteregel.py, fuer beide Bahnen gleich.
+team_auswerteregel_pruefen() {
+    local rolle="$1" start="$2" werkzeug aus rc=0
+    [ -n "${TEAM_LAUFZEIT_AUSWERTUNG:-}" ] && [ -n "${TEAM_LAUFZEIT_PRAEFIX:-}" ] || return 0
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/auswerteregel.py"
+    [ -f "$werkzeug" ] && [ -n "$start" ] || return 0
+    # shellcheck disable=SC2086 # die Produktpfade sind eine Liste
+    aus="$("$TEAM_PYTHON" "$werkzeug" pruefen --seit "$start" \
+             --praefix "$TEAM_LAUFZEIT_PRAEFIX" --regel "$TEAM_LAUFZEIT_AUSWERTUNG" \
+             --code ${TEAM_PRODUKTIVCODE:-.} ${TEAM_WEITERER_CODE:-} 2>&1)" || rc=$?
+    case "$rc" in
+        0) return 0 ;;
+        3) echo "[$rolle] Hinweis (sperrt nicht) — Auswerteregel (Kit-BL-375):" >&2
+           printf '%s\n' "$aus" | sed 's/^/  /' >&2
+           return 0 ;;
+    esac
+    printf '%s\n' "$aus" | sed 's/^/  /' >&2
+    echo "[$rolle] Prüfung der Auswerteregel lief nicht (Exit $rc) — NICHT geprüft (Kit-BL-375)." >&2
     return 0
 }
 
