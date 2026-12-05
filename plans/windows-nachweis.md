@@ -28,7 +28,10 @@ stammen aus den Paketen danach. **Gefahren wird erst nach Welle 5** (Entscheid
 des Owners vom 2026-12-05): ein Lauf für alle Pakete — Regeltexte,
 Fix-Phase, CLI-Aufruf — statt eines je Paket. Welle 5 mit H6 (der
 CLI-Aufruf) ist seit 2026-12-05 gebaut, ebenso die Mechanik aus `BL-351`
-(vom Owner bestätigt, vor dem Windows-Lauf). Der Lauf kann kommen.
+(vom Owner bestätigt, vor dem Windows-Lauf). Der Lauf kann kommen: Gebaut
+und gepusht ist alles bis `6b75e1b`, gefahren wird am Stand von
+`origin/master`. Was nach dem Lauf zu tun ist und welche Fallen ein Fix auf
+der pwsh-Bahn kennt, steht ganz unten unter **Nach dem Lauf**.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -185,3 +188,44 @@ was dastehen muss.
   einer Installation mit beiden Bahnen) mit den geänderten Prompts von Frank
   und Ralph, dazu `test_bl112` und `test_bl265` mit der korrigierten Praemisse
   aus `BL-41` (`BL-337`) in beiden Bibliotheken.
+
+## Nach dem Lauf
+
+Nach dem Muster des ersten Laufs (`4cc915e`, `9b71677`):
+
+- **Dauer.** Beim ersten Lauf brauchte `kit-test.ps1` 82 Minuten, die
+  Kit-Suite 26. Schritt 4 läuft deshalb im eigenen pwsh-Fenster des Owners
+  oder im Hintergrund, nie in einem Aufruf mit Zeitgrenze.
+- **Abhaken** wie unter **Pflege** oben, dazu der Stand, an dem gefahren
+  wurde. Sind alle Punkte belegt, gehen die Belege ins Archiv: Am Ende der
+  Statuszelle jedes Eintrags steht „**Auf Windows belegt <Tag>**
+  (`plans/windows-nachweis.md`, Stand `<hash>`): …“. Die abgehakten Punkte
+  räumt die Bau-Maschine mit der nächsten Welle ab.
+- **Ein roter Punkt:** zuerst der Fix, nach den Regeln der Bau-Maschine. Der
+  neue oder geänderte Test ist gegen den Stand vor dem Fix rot — ein zweiter
+  Arbeitsbaum per `git worktree add --detach`, die Testdateien hinein, danach
+  wieder entfernt. Beide Bahnen im Blick; `CHANGELOG.md` und die Statuszelle
+  im Archiv ziehen mit. Ändert sich eine Zahl des README, wird sie an einer
+  frischen Installation gemessen, und `doku/einrichtung.md` trägt die
+  Dateizahl mit.
+- **Gepusht wird nur auf Ansage des Owners.**
+
+Fallen beim Fix, gesammelt beim Bau:
+
+- Kein `$LASTEXITCODE` nach `Select-Object -First 1`, kein `2>&1` an
+  nativen Befehlen unter `$ErrorActionPreference = 'Stop'`.
+- Jede neue Schreibweise für Umgebungsvariablen in `pwsh/lib.psm1` löst den
+  Stolperdraht aus `test_bl328` aus; ausgenommen ist nur
+  `[Environment]::SetEnvironmentVariable($name, $gesichert[$name])`. Ein neu
+  exportierter Name wird im Harnisch neutralisiert oder steht mit Grund in
+  `BEWUSST_STEHEN_GELASSEN`.
+- In Python `text=True` immer mit `encoding="utf-8", errors="replace"`.
+  Bahnen als Tupel parametrisieren, `("bash", "pwsh")`, nie als Liste
+  (`test_bl130`).
+- Texttests auf Entrypoints mit `ueberspringe_ohne_bahn`; Texttests auf
+  README und doku an die Kit-Ablage binden, in einer Installation liegt dort
+  die README des Projekts (`BL-307`).
+- Briefings 45 von 45 Zeilen, der Hintergrund-Absatz byte-gleich.
+- Ein neues Werkzeug braucht `--hilfe` und einen Eintrag in
+  `HINTER_DEM_VERB` (`test_bl329`).
+- Echte CLI-Läufe kosten Geld: nur nach Zustimmung des Owners.
