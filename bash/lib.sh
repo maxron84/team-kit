@@ -179,7 +179,8 @@ if [ -n "${TEAM_SMOKE_TEST:-}" ]; then
     # Der Nachsatz ist eine Notbremse gegen einen teuren Fehlermodus, nicht
     # Ausschmückung (BL-41, Feld A K27/K28): Eine bauende Rolle
     # startete den Smoke-Test als HINTERGRUND-Task und wartete danach auf eine
-    # Benachrichtigung, die in einer headless-Sitzung nie eintrifft. Der Lauf
+    # Benachrichtigung — BL-337: Sie kommt, aber erst wenn die CLI den Task
+    # nach bis zu zehn Minuten stoppt, und als zweite Antwort. Der Lauf
     # endet mit subtype=success und is_error=false — er SIEHT AUS WIE EIN
     # ERFOLG —, gibt aber kein Promise und committet nicht. Dreimal passiert,
     # zusammen 13,25 USD, jedes Mal für Arbeit, die bereits fertig und grün
@@ -190,8 +191,9 @@ if [ -n "${TEAM_SMOKE_TEST:-}" ]; then
    ${dauer_satz}
    Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe. Starte ihn
    NIEMALS als Hintergrund-Task oder Monitor und plane keinen Wakeup darauf:
-   Diese Sitzung ist headless, es kommt keine Benachrichtigung, und du wartest
-   bis zum Zeitlimit auf ein Ereignis, das nicht eintreten kann (Kit-BL-265).
+   Diese Sitzung ist headless — die CLI hält sie nach deiner Antwort bis zu
+   zehn Minuten für den Task offen, stoppt ihn dann und weckt dich mit seiner
+   Meldung: Die Zeit ist verloren, oft auch das Ergebnis (Kit-BL-265, Kit-BL-337).
    Er darf dafür bis zu ${TEAM_SMOKE_TEST_TIMEOUT} Sekunden brauchen: Erhöhe das
    Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt,
    statt in den Hintergrund auszuweichen — viele Werkzeuge erwarten MILLISEKUNDEN, das
@@ -211,7 +213,7 @@ if [ -n "${TEAM_SMOKE_TEST:-}" ]; then
     # Fehlversuch (.frank-attempts) und eskaliert ab dem dritten an Axel —
     # das teure Modell wird also fuer einen Formfehler gerufen. Deshalb
     # steht die Auflage hier ausgeschrieben statt nur bei Ralph.
-    SMOKE_SUFFIX=" Smoke-Test grün: ${stufe}${stufe_hinweis}. ${dauer_satz} Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe — er darf bis zu ${TEAM_SMOKE_TEST_TIMEOUT} Sekunden brauchen, erhöhe das Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt (viele Werkzeuge erwarten MILLISEKUNDEN — das wären ${TEAM_SMOKE_TEST_TIMEOUT}000, Kit-BL-258). ${zwei_hinten} NIEMALS als Hintergrund-Task, als Monitor oder mit einem Wakeup darauf (Kit-BL-265): Diese Sitzung ist headless, es kommt keine Benachrichtigung, und der Lauf endet als Erfolg ohne Quittung (Kit-BL-41). War die Suite schon VOR deinem Fix rot, brich nicht ab: Miss beide Staende und belege, dass durch DEINEN Fix kein NEUER Fehlschlag entsteht (Kit-BL-205) — und haenge die Zeile '<ISO-Zeit> | frank | <Namen der roten Tests>' an ${TEAM_GATE_DATEI} an, sonst meldet sich der Lauf am Ende als fertig, waehrend das Gate aus ist (Kit-BL-256). Ist der Baum am Ende gruen, loesche die Datei wieder."
+    SMOKE_SUFFIX=" Smoke-Test grün: ${stufe}${stufe_hinweis}. ${dauer_satz} Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe — er darf bis zu ${TEAM_SMOKE_TEST_TIMEOUT} Sekunden brauchen, erhöhe das Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt (viele Werkzeuge erwarten MILLISEKUNDEN — das wären ${TEAM_SMOKE_TEST_TIMEOUT}000, Kit-BL-258). ${zwei_hinten} NIEMALS als Hintergrund-Task, als Monitor oder mit einem Wakeup darauf (Kit-BL-265): Diese Sitzung ist headless: Die CLI hält sie danach bis zu zehn Minuten für den Task offen und stoppt ihn dann — die Zeit ist verloren, und der Lauf endet oft als Erfolg ohne Quittung (Kit-BL-41, Kit-BL-337). War die Suite schon VOR deinem Fix rot, brich nicht ab: Miss beide Staende und belege, dass durch DEINEN Fix kein NEUER Fehlschlag entsteht (Kit-BL-205) — und haenge die Zeile '<ISO-Zeit> | frank | <Namen der roten Tests>' an ${TEAM_GATE_DATEI} an, sonst meldet sich der Lauf am Ende als fertig, waehrend das Gate aus ist (Kit-BL-256). Ist der Baum am Ende gruen, loesche die Datei wieder."
 else
     SMOKE_ZEILE="(Kein Smoke-Test konfiguriert — Schritt entfällt. Das Team arbeitet ohne Sicherheitsnetz; TEAM_SMOKE_TEST in team.config.sh nachtragen.)"
     SMOKE_SUFFIX=""
@@ -789,11 +791,44 @@ team_pause_grund() {
 #      Stub weg, bevor er gebraucht wird. Die Nebendatei endet NICHT auf
 #      `.json`: `kosten.py` liest jedes `*.json` der Log-Ordner
 #      (team_log_dateien, logs_einsammeln), und eine halbe Ausgabe ist kein
-#      Kostenlog. `.jsonl` ist die Form, in der BL-337 dort den Rohstrom
-#      ablegen will; heute steht darin das eine Ergebnisobjekt der CLI.
-#   3. ABSCHLUSS: Erst team_claude_abschluss bringt die Ausgabe nach "$out" und
-#      ersetzt damit den Stub. Endet der Lauf vorher, bleibt der Stub stehen —
-#      genau dann soll er stehen bleiben.
+#      Kostenlog. Seit BL-337 steht darin der Rohstrom (`stream-json`), und er
+#      bleibt dort liegen — mit jeder Werkzeug-Ein- und -Ausgabe der Rolle.
+#   3. ABSCHLUSS: Erst team_claude_abschluss bringt das Ergebnis nach "$out"
+#      und ersetzt damit den Stub. Endet der Lauf vorher, bleibt der Stub
+#      stehen — genau dann soll er stehen bleiben.
+
+# --- Die Umgebung des CLI-Aufrufs (BL-362, BL-370) ----------------------------
+# WAS IM FELD PASSIERT IST (`Feld H`, 2026-10-31). Der Architekt startete die
+# Vollautomatik aus seiner interaktiven Sitzung (die CLI in der IDE
+# gebuendelt). Jede Rolle lief mit den CLAUDE*-Variablen dieser Sitzung:
+# Kennung, Nachrichtenkanal samt Token, Denkaufwand, Einstiegspunkt. Was eine
+# verschachtelte CLI daraus macht, haengt an ihrer Version — der geerbte
+# Einstiegspunkt allein macht aus einem Rollenlauf im Transkript eine
+# IDE-Sitzung (BL-272).
+#
+# DIE LISTE IST FEST (Entscheid des Owners, 2026-12-04): die Namen, die eine
+# Sitzung ihren Kindprozessen setzt, nachgemessen an `env` einer echten
+# Sitzung (CLI 2.1.332 in der IDE, 2026-12-05: 17 Namen). NICHT pauschal
+# CLAUDE*: CLAUDE_CONFIG_DIR und CLAUDE_CODE_USE_BEDROCK sind gewollte
+# Einstellungen, und BL-370 setzt unten selbst eine. Entfernt wird nur fuer
+# den Aufruf der CLI, in einer Subshell — der API-Schluessel, den der Aufrufer
+# voranstellt, kommt unberuehrt an. Dieselbe Liste steht in lib.psm1.
+TEAM_SITZUNGSVARIABLEN=(
+    CLAUDECODE CLAUDE_AGENT_SDK_VERSION CLAUDE_CODE_CHILD_NOTES_DIR
+    CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_EMIT_STARTUP_TIMING
+    CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING CLAUDE_CODE_ENABLE_TASKS
+    CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_EXECPATH CLAUDE_CODE_MESSAGING_SOCKET
+    CLAUDE_CODE_MESSAGING_TOKEN CLAUDE_CODE_QUESTION_PREVIEW_FORMAT
+    CLAUDE_CODE_SESSION_ATTENDED CLAUDE_CODE_SESSION_ID
+    CLAUDE_CODE_STARTUP_FAILURE_RESULTS CLAUDE_EFFORT CLAUDE_PID
+)
+# BL-370 (`Feld I`, 2026-11-06): Die CLI laedt den Index ihrer Auto-Memory in
+# jede Sitzung im Projektordner, headless wie interaktiv — dort stehen die
+# Notizen des Architekten. Ein Fund zitierte eine davon als "Entscheid des
+# Stakeholders", eine andere erlaubte, was der Plan den Rollen verbietet.
+# CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 schaltet sie fuer den Rollenlauf ab (Doku
+# der CLI, Seite "memory"). `--bare` ist kein Ersatz: Es schaltet auch die
+# CLAUDE.md und die Anmeldung ueber das Abo ab.
 
 # team_claude_stub <rolle> <out> — schreibt den Stub nach <out> und gibt die
 # Sitzungskennung aus. Die Kennung entsteht ueber $TEAM_PYTHON, nicht ueber
@@ -813,12 +848,24 @@ sys.stdout.write(sitzung)
 PY
 }
 
-# team_claude_abschluss <out> <nebendatei> — der benannte Abschlussschritt.
-# Heute nur das Umbenennen. BL-337 setzt hier seinen Normalisierer ein, der aus
-# dem Rohstrom der Nebendatei das eine Ergebnisobjekt fuer "$out" macht — er
-# laeuft dann VOR team_versuch_melden, wie das Umbenennen heute.
+# team_claude_abschluss <out> <nebendatei> [rolle] — der benannte
+# Abschlussschritt. BL-337: Der Normalisierer (`kosten.py normalisieren`)
+# macht aus dem Rohstrom der Nebendatei das EINE Ergebnisobjekt fuer "$out" —
+# VOR team_versuch_melden. Findet er kein Ergebnis, leert er "$out"; dann
+# schreibt team_versuch_melden den Ersatzzettel (BL-46), wie bisher bei einer
+# unlesbaren Ausgabe. Liegt das Werkzeug nicht daneben (ein Harnisch, der nur
+# die Bibliothek kopiert), bleibt es beim Umbenennen — das traegt die alte
+# Form, ein einzelnes Ergebnisobjekt.
 team_claude_abschluss() {
-    local out="$1" neben="$2"
+    local out="$1" neben="$2" rolle="${3:-team}" werkzeug rc=0
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/kosten.py"
+    if [ -f "$werkzeug" ]; then
+        "$TEAM_PYTHON" "$werkzeug" normalisieren "$neben" "$out" --rolle "$rolle" || rc=$?
+        case "$rc" in 0|3) return 0 ;; esac
+        echo "[team_claude] WARNUNG: Der Normalisierer endete mit Exit $rc — die Ausgabe der CLI bleibt in '$neben', der Aufruf gilt als nicht lesbar (Kit-BL-337)." >&2
+        : > "$out"
+        return 1
+    fi
     mv -f -- "$neben" "$out" 2>/dev/null && return 0
     echo "[team_claude] WARNUNG: Die Ausgabe der CLI ('$neben') liess sich nicht nach '$out' bringen — dort steht weiter der Stub (Kit-BL-326)." >&2
     return 1
@@ -831,13 +878,24 @@ team_claude_abschluss() {
 # (`ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" team_claude_schreiben …`): bash
 # reicht eine solche Zuweisung fuer die Dauer der Funktion an deren Kinder
 # weiter, also an die CLI.
+#
+# Die Subshell nimmt der CLI die Sitzungsvariablen des Aufrufers (BL-362) und
+# schaltet ihr die Auto-Memory ab (BL-370); der Aufrufer behaelt beides. Kein
+# `exec`: TEAM_CLAUDE_BIN darf auch eine Shell-Funktion sein (test_hm33), und
+# eine Funktion laesst sich nicht exec'en.
+# `stream-json --verbose` (BL-337): jedes Ergebnis der Sitzung, nicht nur das
+# letzte — der Normalisierer im Abschluss macht daraus das eine Objekt.
 team_claude_schreiben() {
     local rolle="$1" modell="$2" out="$3" prompt="$4" sitzung neben rc=0
     shift 4
     neben="${out%.json}.jsonl"
     sitzung="$(team_claude_stub "$rolle" "$out")" || sitzung=""
-    "$TEAM_CLAUDE_BIN" -p "$prompt" --model "$modell" --output-format json --session-id "$sitzung" "$@" > "$neben" || rc=1
-    team_claude_abschluss "$out" "$neben" || true
+    (
+        unset -v "${TEAM_SITZUNGSVARIABLEN[@]}"
+        export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+        "$TEAM_CLAUDE_BIN" -p "$prompt" --model "$modell" --output-format stream-json --verbose --session-id "$sitzung" "$@"
+    ) > "$neben" || rc=1
+    team_claude_abschluss "$out" "$neben" "$rolle" || true
     return "$rc"
 }
 
@@ -1211,16 +1269,26 @@ PY
 }
 
 # team_promise_in <json-datei> <promise-text>
-# Rückgabe 0, wenn das Ergebnis <promise>TEXT</promise> enthält.
+# Rückgabe 0, wenn das Ergebnis <promise>TEXT</promise> enthält — in IRGENDEINEM
+# Ergebnis der Sitzung (BL-337, Entscheid des Owners): Hat die Sitzung nach
+# ihrem Schlusswort noch auf eine Hintergrundmeldung geantwortet, steht das
+# Promise im ersten Ergebnis und `result` traegt nur die spaete Antwort. Alle
+# Ergebnisse stehen in `team_ergebnisse` (kosten.py normalisieren).
 team_promise_in() {
     "$TEAM_PYTHON" -c '
 import json, sys
 try:
-    data = json.load(open(sys.argv[1]))
+    data = json.load(open(sys.argv[1], encoding="utf-8-sig"))
 except Exception:
     sys.exit(1)
-result = data.get("result", "") or ""
-sys.exit(0 if f"<promise>{sys.argv[2]}</promise>" in result else 1)
+if not isinstance(data, dict):
+    sys.exit(1)
+texte = [str(data.get("result", "") or "")]
+for e in data.get("team_ergebnisse") or []:
+    if isinstance(e, dict):
+        texte.append(str(e.get("result") or ""))
+marke = f"<promise>{sys.argv[2]}</promise>"
+sys.exit(0 if any(marke in t for t in texte) else 1)
 ' "$1" "$2"
 }
 
@@ -1305,8 +1373,10 @@ team_gate_rot_seit() {
 # Neben Erfolg, echtem Fehler und Session-Limit gibt es einen vierten Ausgang:
 # Die Rolle beendet ihre Antwort freiwillig, ohne den Auftrag zu quittieren —
 # typischerweise, weil sie einen Hintergrund-Task/Monitor/Wakeup gestartet hat
-# und auf eine Benachrichtigung wartet, die in einer headless-Sitzung nie
-# eintrifft. Das Ergebnis-JSON trägt dann `subtype: "success"`, `is_error:
+# und auf eine Benachrichtigung wartet. BL-337 hat die alte Annahme berichtigt,
+# headless komme sie nie: Die CLI haelt die Sitzung bis zu zehn Minuten fuer
+# den Task offen, stoppt ihn und weckt die Rolle mit seiner Meldung — die
+# Quittung fehlt trotzdem oft. Das Ergebnis-JSON trägt dann `subtype: "success"`, `is_error:
 # false`, `stop_reason: end_turn` — für team_result_is_error ein sauberer
 # Erfolg. Nur das fehlende Promise verrät den Fall, und die bisherige Meldung
 # ("KEIN Promise — Log prüfen") schickte den Menschen ins Log, das Erfolg meldet,
@@ -1355,7 +1425,7 @@ team_quittung_fehlt_melden() {
     echo "[$rolle] STUFE FERTIG, QUITTUNG FEHLT (Kit-BL-41) — $was" >&2
     echo "  Das Log meldet sich selbst als Erfolg (subtype=success, is_error=false), gibt aber" >&2
     echo "  keine Quittung. Das ist der benannte vierte Ausgang: Die Sitzung hat sich beendet," >&2
-    echo "  meist im Warten auf einen Hintergrund-Task/Monitor/Wakeup, den es headless nicht gibt." >&2
+    echo "  meist nach dem Warten auf einen Hintergrund-Task/Monitor/Wakeup — headless hält die CLI die Sitzung dafür bis zu zehn Minuten offen und stoppt ihn dann (Kit-BL-337)." >&2
     echo "  Die Arbeit ist in diesem Fall meist FERTIG — viermal im Feld, 19,47 USD. Prüfe in" >&2
     echo "  dieser Reihenfolge, BEVOR du neu startest (ein Neulauf wirft die bezahlte Arbeit weg):" >&2
     local schritt
@@ -2738,15 +2808,44 @@ sys.exit(0 if data.get("is_error") else 1)
 # JSON ist die letzte Instanz: Rückgabe 1 (Fehler) NUR wenn team_result_is_error
 # zutrifft (Datei nicht lesbar ODER is_error:true) — der CLI-Exit-Code fließt
 # nur noch in die Warnzeile ein, nicht mehr in die Erfolgs-/Fehler-Entscheidung.
+#
+# BL-337 (Entscheid des Owners, 2026-12-04): Eine SPAETE Fehlerantwort nach
+# einem Ergebnis mit Promise loest keinen Fallback aus. Headless haelt die CLI
+# die Sitzung nach dem Schlusswort fuer einen Hintergrund-Task offen und weckt
+# sie mit dessen Meldung; scheitert DIESE Antwort (etwa an einem 429), war die
+# Arbeit schon quittiert — der API-Fallback baute sie ein zweites Mal.
 team_bewerte_ergebnis() {
     local rolle="$1" out="$2" cli_exit="$3"
     if team_result_is_error "$out"; then
+        if team_spaete_fehlerantwort "$out"; then
+            echo "[$rolle] Späte Fehlerantwort nach einem Ergebnis mit Promise — kein Fallback, gewertet wird das quittierte Ergebnis (Kit-BL-337). Log: $out" >&2
+            return 0
+        fi
         return 1
     fi
     if [ "$cli_exit" -ne 0 ]; then
         echo "[$rolle] CLI-Exit≠0 trotz gültigem Erfolgs-JSON — werte als Erfolg (vermutlich reine CLI-Warnung, siehe HM-33)." >&2
     fi
     return 0
+}
+
+# team_spaete_fehlerantwort <json-datei>
+# Rückgabe 0, wenn das LETZTE Ergebnis der Sitzung ein Fehler ist und ein
+# FRUEHERES ein Promise traegt (BL-337) — gleich welches: Die Regel kennt die
+# Rolle nicht, die Promise-Pruefung danach schon.
+team_spaete_fehlerantwort() {
+    "$TEAM_PYTHON" -c '
+import json, re, sys
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+except Exception:
+    sys.exit(1)
+liste = data.get("team_ergebnisse") if isinstance(data, dict) else None
+if not isinstance(liste, list) or len(liste) < 2 or not data.get("is_error"):
+    sys.exit(1)
+frueher = [str(e.get("result") or "") for e in liste[:-1] if isinstance(e, dict)]
+sys.exit(0 if any(re.search(r"<promise>[^<>]+</promise>", t) for t in frueher) else 1)
+' "$1"
 }
 
 # --- Session-Limit (429) -------------------------------------------------------
@@ -2866,7 +2965,9 @@ print(f"{gesamt:.10f}")
 }
 
 # team_extract_cost_usd <json-datei>
-# Liest total_cost_usd aus der JSON-Ausgabe von `claude -p --output-format json`.
+# Liest total_cost_usd aus dem Log eines Aufrufs — dem Ergebnisobjekt, seit
+# BL-337 aus dem Strom der CLI normalisiert (kumulativ, aus dem letzten
+# Ergebnis).
 team_extract_cost_usd() {
     "$TEAM_PYTHON" -c '
 import json, sys

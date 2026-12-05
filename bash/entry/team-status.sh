@@ -140,6 +140,12 @@ status_einmal() {
             *) echo "  Pipeline: ⚪ idle" ;;
         esac
     fi
+    # BL-362: Laeuft der Status in einer Claude-Code-Sitzung, sagt er es — die
+    # Rollen erbten deren CLAUDE*-Variablen, bis team_claude_schreiben sie
+    # herausnahm. Eine Zeile, kein Abbruch.
+    if [ -n "${CLAUDECODE:-}" ]; then
+        echo "  Sitzung : ⚠ aus einer Claude-Code-Sitzung gestartet (CLAUDECODE ist gesetzt) — die Rollenaufrufe lassen deren Sitzungsvariablen weg (Kit-BL-362); einen langen Lauf startest du besser in einem eigenen Terminal."
+    fi
 
     # Beutebuch
     echo "  ──────── Beutebuch ────────"

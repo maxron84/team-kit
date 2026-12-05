@@ -4,13 +4,12 @@
 `BL-356` und `BL-357` kamen am 2026-10-29 dazu.
 Gebaut wird weiter auf der Linux-Maschine (Entscheid des Owners vom
 2026-10-18); die Windows-Maschine prüft danach mit
-`pwsh -File pwsh/kit-test.ps1`. Die offene Übergabe
-[`uebergabe-bl328-bl343.md`](uebergabe-bl328-bl343.md) (Wellen 2 bis 5) gilt
-daneben weiter. Diese Datei ist der Auftrag für die vierzehn neuen Einträge. Der
+`pwsh -File pwsh/kit-test.ps1`. Die Übergabe zu `BL-328` bis `BL-343`
+(Wellen 2 bis 5) galt daneben; seit 2026-12-05 ist sie gebaut und gelöscht. Diese Datei ist der Auftrag für die vierzehn neuen Einträge. Der
 letzte Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
-**Seit 2026-12-03** gehen Einträge aus
-[`uebergabe-bl359-bl376.md`](uebergabe-bl359-bl376.md) mit den Wellen A, D
-und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
+**Seit 2026-12-03** gingen Einträge aus der Übergabe zu `BL-359` bis
+`BL-376` (gebaut und gelöscht am 2026-12-05) mit den Wellen A, D und E dieser
+Datei, weil sie dieselben Zeilen anfassen (dort Spalte
 „Zusammen mit"); wer eine dieser Wellen baut, nimmt sie mit.
 
 ## Stand beim Pull

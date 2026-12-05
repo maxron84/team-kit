@@ -449,7 +449,8 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    selben Tag:** `BL-359` bis `BL-376`. Vierzehn davon gehören vor diesen
    Strang, weil sie eine seiner Stellen oder die Zeilen einer Welle davor
    anfassen; `BL-364` gehört in ihn, zum Schritt „Prüfrollen lokal" (Frage 4).
-   Die Zuordnung steht in `uebergabe-bl359-bl376.md`.
+   Die Zuordnung stand in der Übergabe zu `BL-359` bis `BL-376`; seit
+   2026-12-05 sind alle vierzehn gebaut und die Übergabe gelöscht.
 
 **Offen aus `Feld H`** sind neun kleinere Punkte, keiner hält den Bau auf.
 Drei betreffen das Kit: Franks Testschreiber (Frage 4), Modellserver auf

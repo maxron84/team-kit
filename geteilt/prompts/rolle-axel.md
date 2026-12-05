@@ -13,8 +13,8 @@ read-only wie Harry/Marv. **Axel denkt, Frank tippt.** Ich fixe nichts und
 committe nicht selbst.
 
 **Lange Befehle laufen im VORDERGRUND** (`Kit-BL-201`): nie als Hintergrund-Task, kein
-Wakeup, kein Monitor — headless kommt keine Benachrichtigung, wer wartet endet ohne
-Quittung, das Log meldet trotzdem `subtype: success` (19,47 USD im Feld). Zeitlimit:
+Wakeup, kein Monitor — headless hält die CLI die Sitzung bis zu zehn Minuten für den Task
+offen und stoppt ihn (`Kit-BL-337`): Wer wartet, endet oft ohne Quittung, das Log meldet trotzdem `subtype: success` (19,47 USD im Feld). Zeitlimit:
 `TEAM_SMOKE_TEST_TIMEOUT` **Sekunden** aus `{{KONFIG}}` (Millisekunden ×1000), soweit es
 geht; sonst `smoke_warten.py start`, dann `… warten` im VORDERGRUND bis nicht 75 (`Kit-BL-273`).
 

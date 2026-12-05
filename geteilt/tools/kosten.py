@@ -78,6 +78,15 @@ Nutzung:
                                         "schutzregeln[ <kategorie>]" oder
                                         nichts — der Grund eines
                                         gescheiterten Aufrufs (fuer lib.sh).
+    kosten.py normalisieren ROHSTROM LOG [--rolle R]
+                                        BL-337: der Abschlussschritt des
+                                        CLI-Aufrufs — aus der Ausgabe der CLI
+                                        (stream-json, Array oder Einzelobjekt)
+                                        das EINE Ergebnisobjekt nach LOG:
+                                        kumulative Felder aus dem letzten
+                                        Ergebnis, Turns summiert, jedes
+                                        Ergebnis in `team_ergebnisse`. Exit 3 =
+                                        kein Ergebnis (LOG geleert).
     kosten.py modelle [DIR...] [--cli BEFEHL]
                                         BL-264: je Rolle das Modell, das
                                         die Logs in DIR tragen (Default
@@ -687,6 +696,181 @@ def _json_oder_none(datei):
         return None
 
 
+# --- BL-337: mehrere Ergebnisse einer Sitzung ---------------------------------
+#
+# WAS IM FELD PASSIERT IST (`Feld G`, 2026-10-17; `Feld H`, 2026-10-29). Ralph
+# baute eine Stufe fertig, committete und quittierte. Ein Skript, das er per
+# Heredoc gestartet hatte, kam nicht zurueck; das Bash-Werkzeug der CLI schob
+# es in den Hintergrund. Headless hielt die CLI die Sitzung danach bis zu zehn
+# Minuten fuer diesen Task offen, stoppte ihn und weckte die Sitzung mit
+# seiner Meldung — die Rolle antwortete ein zweites Mal. `--output-format
+# json` gibt nur das LETZTE Ergebnisobjekt aus (`"result_index": 1`,
+# `"num_turns": 1`): Das Promise stand im ersten, der Bericht fuehrte die
+# Stufe mit "1 Turns", und eine spaete Fehlerantwort (etwa ein 429) haette die
+# fertige Stufe ueber den API-Fallback ein zweites Mal bauen lassen.
+#
+# Seit BL-337 ruft das Kit `--output-format stream-json --verbose`; der
+# Rohstrom liegt als `.jsonl` neben dem Log (nie als `*.json` — kosten.py liest
+# jedes `*.json` der Log-Ordner, und der Strom traegt jede Werkzeug-Ein- und
+# -Ausgabe). Dieser Normalisierer macht daraus das EINE Objekt, das alle Leser
+# kennen (Entscheid des Owners, 2026-12-04):
+#   - die kumulativen Felder aus dem letzten Ergebnis: `total_cost_usd`,
+#     `modelUsage`, `duration_api_ms`, `session_id`. NIE summieren — sonst
+#     verdoppelt sich TEAM_LAST_COST, der Stufendeckel greift falsch und das
+#     Ledger zaehlt doppelt;
+#   - `num_turns`, `duration_ms` und `usage` gelten je Ergebnis und werden
+#     summiert, `permission_denials` vereinigt;
+#   - `result`, `is_error`, `subtype` bleiben die des letzten Ergebnisses —
+#     die Fehlerpruefungen (429, Anmeldung, Fehlergrund) lesen genau das, wie
+#     bisher;
+#   - `team_ergebnisse`: jedes Ergebnis mit Index, subtype, is_error, Turns
+#     und VOLLEM Text — dort suchen team_promise_in und `abdeckung` mit;
+#   - `team_spaete_antwort`: der Merker fuer den Bericht.
+# Drei Eingabeformen: JSONL (stream-json), das Array (json mit --verbose) und
+# das Einzelobjekt (die alte Form, Attrappen). Ein Strom mit genau einem
+# Ergebnis wird zu diesem Objekt, unveraendert; das Einzelobjekt geht
+# unveraendert durch, und die Nebendatei verschwindet wie bisher (BL-326).
+def _ergebnisse_lesen(text):
+    """(form, [ergebnisobjekte]) aus der Ausgabe der CLI.
+
+    form ist 'objekt' (das Einzelobjekt — ein dict ohne `type` oder mit
+    `type: result`), 'strom' (JSONL oder Array, auch ohne Ergebnis) oder None
+    (nichts Lesbares)."""
+    text = (text or "").lstrip("\ufeff")
+    try:
+        ganz = json.loads(text)
+    except ValueError:
+        ganz = None
+    if isinstance(ganz, dict):
+        if ganz.get("type", "result") == "result":
+            return "objekt", [ganz]
+        return "strom", []
+    if isinstance(ganz, list):
+        return "strom", [o for o in ganz
+                         if isinstance(o, dict) and o.get("type") == "result"]
+    ergebnisse, gelesen = [], False
+    for zeile in text.splitlines():
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        try:
+            obj = json.loads(zeile)
+        except ValueError:
+            continue
+        gelesen = True
+        if isinstance(obj, dict) and obj.get("type") == "result":
+            ergebnisse.append(obj)
+    return ("strom" if gelesen else None), ergebnisse
+
+
+def _zahl(wert):
+    return isinstance(wert, (int, float)) and not isinstance(wert, bool)
+
+
+def _tief_summieren(werte):
+    """Summe je Blatt ueber gleich gebaute dicts (`usage`): Zahlen addiert,
+    alles andere aus dem letzten. None, wenn keins ein dict ist."""
+    dicts = [w for w in werte if isinstance(w, dict)]
+    if not dicts:
+        return None
+    summe = {}
+    for d in dicts:
+        for schluessel, wert in d.items():
+            alt = summe.get(schluessel)
+            if _zahl(wert) and (alt is None or _zahl(alt)):
+                summe[schluessel] = (alt or 0) + wert
+            elif isinstance(wert, dict) and (alt is None or isinstance(alt, dict)):
+                summe[schluessel] = _tief_summieren([alt, wert])
+            else:
+                summe[schluessel] = wert
+    return summe
+
+
+def ergebnisse_zusammenfassen(ergebnisse):
+    """Das EINE Objekt aus mehreren Ergebnisobjekten einer Sitzung (BL-337)."""
+    if len(ergebnisse) == 1:
+        return dict(ergebnisse[0])
+    obj = dict(ergebnisse[-1])
+    for feld in ("num_turns", "duration_ms"):
+        werte = [e.get(feld) for e in ergebnisse if _zahl(e.get(feld))]
+        if werte:
+            obj[feld] = sum(werte)
+    usage = _tief_summieren([e.get("usage") for e in ergebnisse])
+    if usage is not None:
+        obj["usage"] = usage
+    ablehnungen, gesehen = [], set()
+    for e in ergebnisse:
+        for eintrag in e.get("permission_denials") or []:
+            schluessel = json.dumps(eintrag, sort_keys=True)
+            if schluessel not in gesehen:
+                gesehen.add(schluessel)
+                ablehnungen.append(eintrag)
+    if ablehnungen or "permission_denials" in obj:
+        obj["permission_denials"] = ablehnungen
+    obj["team_ergebnisse"] = [
+        {"index": i, "subtype": e.get("subtype"),
+         "is_error": bool(e.get("is_error")), "num_turns": e.get("num_turns"),
+         "result": str(e.get("result") or "")}
+        for i, e in enumerate(ergebnisse)]
+    obj["team_spaete_antwort"] = True
+    return obj
+
+
+def ergebnis_texte(daten):
+    """Alle Ergebnistexte eines Logs, in ihrer Reihenfolge (BL-337) — fuer
+    die Leser, die in JEDEM Ergebnis suchen (Promise, Abdeckungszeilen)."""
+    if not isinstance(daten, dict):
+        return []
+    liste = daten.get("team_ergebnisse")
+    if isinstance(liste, list) and liste:
+        return [str(e.get("result") or "") for e in liste if isinstance(e, dict)]
+    return [str(daten.get("result") or "")]
+
+
+def spaete_antworten(daten):
+    """Wie oft hat die Sitzung nach ihrem ersten Ergebnis noch geantwortet?"""
+    liste = daten.get("team_ergebnisse") if isinstance(daten, dict) else None
+    return max(len(liste) - 1, 0) if isinstance(liste, list) else 0
+
+
+def ergebnis_normalisieren(roh, log, rolle="team"):
+    """Schreibt aus der Ausgabe der CLI (`roh`) das EINE Ergebnisobjekt nach
+    `log`. Rueckgabe 0 = geschrieben, 3 = kein Ergebnis in der Ausgabe.
+
+    Ohne Ergebnis wird `log` GELEERT, nicht stehen gelassen: Dort steht noch
+    der Stub aus BL-326, und ein stehender Stub hiesse "abgebrochen". Leer
+    schreibt team_versuch_melden danach den Ersatzzettel (BL-46) — Dauer
+    belegt, Kosten unbekannt, der Aufruf gilt als Fehler, wie bisher bei
+    einer unlesbaren Ausgabe. Der Rohstrom bleibt dann als Beleg liegen."""
+    try:
+        with open(roh, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        text = ""
+    form, ergebnisse = _ergebnisse_lesen(text)
+    if form == "objekt":
+        # Die alte Form: genau das, was das Umbenennen bisher tat.
+        os.replace(roh, log)
+        return 0
+    if not ergebnisse:
+        with open(log, "w", encoding="utf-8"):
+            pass
+        return 3
+    obj = ergebnisse_zusammenfassen(ergebnisse)
+    with open(log, "w", encoding="utf-8") as fh:
+        json.dump(obj, fh)
+    spaet = spaete_antworten(obj)
+    if spaet:
+        print(f"[{rolle}] Späte Antwort (Kit-BL-337): Die Sitzung hat nach "
+              f"ihrem ersten Ergebnis noch {spaet}-mal geantwortet — meist auf "
+              f"die Meldung eines Hintergrund-Tasks, den die CLI bis zu zehn "
+              f"Minuten offen hält.", file=sys.stderr)
+        print(f"  Gewertet werden alle {spaet + 1} Ergebnisse; Turns summiert, "
+              f"Kosten aus dem letzten (kumulativ). Rohstrom: {roh}",
+              file=sys.stderr)
+    return 0
+
+
 def fallback_bericht(dirs, since=None):
     """Je API-Fallback dieses Laufs eine Zeile: welcher Aufruf, warum, und was
     er ueber die API gekostet hat (BL-316). Leer, wenn keiner lief."""
@@ -732,7 +916,16 @@ def _archiviere_dateien(files):
             os.replace(f, ziel)
             verschoben.append(ziel)
         except OSError:
-            pass
+            continue
+        # BL-337: Der Rohstrom des Aufrufs zieht mit — sonst bliebe er nach
+        # jedem Abschluss im Log-Ordner liegen, ohne sein Log.
+        if f.endswith(".json"):
+            strom = f + "l"
+            if os.path.isfile(strom):
+                try:
+                    os.replace(strom, ziel + "l")
+                except OSError:
+                    pass
     return verschoben
 
 
@@ -1414,8 +1607,9 @@ def kaskaden_ohne_abschluss(je_kaskade, aktuelle_kaskade, repo, log_ordner):
 
 
 def turn_profil(dirs, files=None):
-    """(anzahl_laeufe, gesamt_turns, [(datei, turns, usd), …]) aus den
-    num_turns-Feldern der Rohlogs — absteigend nach Turns.
+    """(anzahl_laeufe, gesamt_turns, [(datei, turns, usd, spaet), …]) aus
+    den num_turns-Feldern der Rohlogs — absteigend nach Turns. `spaet` zaehlt
+    die spaeten Antworten einer Sitzung (BL-337), sonst 0.
 
     BL-37 (c): Das Turn-Profil ist die DIAGNOSE eines Planfehlers. Im Feld lief
     eine als "die einfachere Zustandsmaschine" mit 3,0 USD angesetzte Stufe auf
@@ -1438,7 +1632,10 @@ def turn_profil(dirs, files=None):
         if not isinstance(turns, int) or turns < 0:
             continue
         kosten, ok = _datei_kosten(datei)
-        zeilen.append((datei, turns, kosten if ok else None))
+        # BL-337: das vierte Feld — wie oft die Sitzung nach ihrem ersten
+        # Ergebnis noch geantwortet hat. Die Turns sind dann schon summiert.
+        zeilen.append((datei, turns, kosten if ok else None,
+                       spaete_antworten(data)))
     zeilen.sort(key=lambda z: z[1], reverse=True)
     return len(zeilen), sum(z[1] for z in zeilen), zeilen
 
@@ -4101,6 +4298,8 @@ VERBEN = {
     "abdeckung": "abdeckung [DIR...] [--since EPOCH]   (Kit-BL-299)",
     "fallbacks": "fallbacks [DIR...] [--since EPOCH]   (Kit-BL-316)",
     "fehlergrund": "fehlergrund LOG   (Kit-BL-316)",
+    "normalisieren": ("normalisieren ROHSTROM LOG [--rolle R]   "
+                      "(Kit-BL-337)"),
     "ledger": ("ledger [PFAD] [--domaene D] [--rolle R] [--kaskade N] "
                "[--split] [--anzahl]"),
     "ledger-pruefen": "ledger-pruefen [--pfad P] [--kaskade N]",
@@ -4305,9 +4504,15 @@ def _main(argv):
             return 0
         print(f"{anzahl} Lauf/Laeufe, {gesamt} Turns "
               f"(Schnitt {gesamt / anzahl:.1f}).")
-        for datei, turns, usd in zeilen:
+        for datei, turns, usd, spaet in zeilen:
             betrag = f"{usd:.4f} USD" if usd is not None else "Kosten unbekannt"
-            print(f"  {turns:4d} Turns  {betrag:>18}  {os.path.basename(datei)}")
+            # BL-337: Eine Sitzung, die nach ihrem Ergebnis noch einmal
+            # geantwortet hat, steht als solche da — sonst liest sich die
+            # Summe wie ein gewoehnlicher Lauf.
+            merker = (f"  ← mit später Antwort auf eine Hintergrundmeldung "
+                      f"({spaet + 1} Ergebnisse, Kit-BL-337)" if spaet else "")
+            print(f"  {turns:4d} Turns  {betrag:>18}  "
+                  f"{os.path.basename(datei)}{merker}")
         return 0
 
     if befehl == "lesen-verweigert":
@@ -4329,6 +4534,23 @@ def _main(argv):
         if grund:
             print(grund)
         return 0
+
+    if befehl == "normalisieren":
+        # BL-337: der Abschlussschritt des CLI-Aufrufs (team_claude_abschluss,
+        # Team-ClaudeAbschluss) — aus dem Rohstrom das EINE Ergebnisobjekt.
+        rolle = "team"
+        if "--rolle" in rest:
+            stelle = rest.index("--rolle")
+            if stelle + 1 >= len(rest):
+                print("Fehler: --rolle braucht einen Namen", file=sys.stderr)
+                return 1
+            rolle = rest[stelle + 1]
+            rest = rest[:stelle] + rest[stelle + 2:]
+        if len(rest) != 2:
+            print(f"Nutzung: kosten.py {VERBEN['normalisieren']}",
+                  file=sys.stderr)
+            return 1
+        return ergebnis_normalisieren(rest[0], rest[1], rolle=rolle)
 
     if befehl == "fallbacks":
         # BL-316: die API-Fallbacks eines Laufs, mit Grund und Betrag — fuer
@@ -4375,8 +4597,10 @@ def _main(argv):
                     data = json.load(fh)
             except (OSError, ValueError):
                 continue
-            ergebnis = data.get("result") if isinstance(data, dict) else None
-            zeilen = [z.strip() for z in str(ergebnis or "").splitlines()
+            # BL-337: aus JEDEM Ergebnis der Sitzung — eine spaete Antwort auf
+            # eine Hintergrundmeldung schoebe die Zeilen sonst aus dem Bericht.
+            zeilen = [z.strip() for text in ergebnis_texte(data)
+                      for z in text.splitlines()
                       if z.strip().upper().startswith("ABDECKUNG")]
             if zeilen:
                 print(f"{name}:")

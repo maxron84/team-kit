@@ -301,7 +301,9 @@ nächste `--rollen-abschluss --archivieren` räumt ihn mit weg.
 
 Die Rolle hat gearbeitet, das Log meldet Erfolg, aber das
 `<promise>`-Kennzeichen fehlt. Der häufigste Grund: Sie hat auf einen
-Hintergrund-Task gewartet, den es im headless-Betrieb nicht gibt.
+Hintergrund-Task gewartet. Im headless-Betrieb hält die CLI die Sitzung dafür
+bis zu zehn Minuten offen, stoppt den Task und weckt die Rolle mit seiner
+Meldung — die Quittung fehlt trotzdem oft (`Kit-BL-337`).
 
 **Die Arbeit ist mit hoher Wahrscheinlichkeit fertig.** Deshalb protokolliert
 das Kit `43` ausdrücklich **nicht** als Fehler: Im Feld hat das Verwechseln mit

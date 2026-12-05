@@ -76,6 +76,8 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | Ein Fund wird sauber dokumentiert und **an Frank übergeben** (Finder ≠ Fixer). |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Der Prüfumfang ist nicht automatisch ein einzelner Ordner** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **neue Dateien anlegen ja, Bestehendes ändern oder löschen nein** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Notizen aus der Auto-Memory sind keine Quelle** |
+| Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | nennt eine versionierte Stelle, eine Erlaubnis gilt nur, wenn sie im Prompt |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Pflicht: `Reproducer-Test`-Zeile setzen**, mit dem Pfad **in Backticks** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Reproducer-Tests nach der Fund-Nummer benennen** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | `xfail` mit **`strict=True`** |

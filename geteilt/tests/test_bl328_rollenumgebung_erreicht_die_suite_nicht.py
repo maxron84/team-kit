@@ -105,6 +105,17 @@ ANDERE_SCHREIBWEISEN = {
                        re.I),
 }
 
+# BL-362: Die pwsh-Bibliothek nimmt der CLI die Sitzungsvariablen des
+# Aufrufers und setzt sie im `finally` ZURUECK — diese eine Form legt nur
+# wieder hin, was der Prozess schon trug, und ist kein Export. Der
+# Stolperdraht nimmt genau sie aus; jede andere Schreibweise mit
+# SetEnvironmentVariable bleibt rot, bis der Parser sie liest.
+ZURUECKSETZEN = {
+    "bash": None,
+    "pwsh": re.compile(r"\[Environment\]::SetEnvironmentVariable\(\s*\$(\w+)"
+                       r"\s*,\s*\$gesichert\[\$\1\]\s*\)"),
+}
+
 # Die Werte, die der Harnisch nach dem Loeschen SELBST setzt (BL-312, BL-323).
 # Steht ein Name danach mit genau diesem Wert da, ist er neutral.
 HARNISCHWERTE = {"TEAM_BENACHRICHTIGUNG": "0", "TEAM_PREISE": ""}
@@ -124,6 +135,12 @@ BEWUSST_STEHEN_GELASSEN = {
         "der Anmeldeweg der Sitzung; ausdruecklich exportiert nur lib.psm1. "
         "Die Triage zu BL-328 fand keine Wirkung auf die Suite; auf der "
         "bash-Bahn gemessen wie oben, auf der pwsh-Bahn ungeprueft."),
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": (
+        "eine Einstellung der CLI fuer den Rollenlauf (BL-370), kein "
+        "Projektwert: Beide Bibliotheken setzen sie nur dem CLI-Aufruf, und im "
+        "Rollenlauf erbt die Suite sie mit dem Rest der Umgebung der CLI. Kein "
+        "Test liest sie aus os.environ — test_bl362_370 setzt seine Umgebung "
+        "selbst, auch eine anderslautende des Aufrufers."),
 }
 
 QUELLEN = {
@@ -187,7 +204,10 @@ def test_kein_exportierter_name_ueberlebt_den_harnisch(bahn, art):
     if not datei.is_file():
         pytest.skip(f"{datei.name} liegt in dieser Ablage nicht")
     text = datei.read_text(encoding="utf-8-sig")
-    andere = ANDERE_SCHREIBWEISEN[bahn].search(nur_code(text))
+    code = nur_code(text)
+    if ZURUECKSETZEN[bahn]:
+        code = ZURUECKSETZEN[bahn].sub("", code)
+    andere = ANDERE_SCHREIBWEISEN[bahn].search(code)
     assert not andere, (
         f"{datei.name} setzt eine Umgebungsvariable mit "
         f"`{andere.group(0)}` — diese Schreibweise liest exporte() nicht. "
@@ -205,6 +225,19 @@ def test_kein_exportierter_name_ueberlebt_den_harnisch(bahn, art):
         + "\n  ".join(f"{n}: {w}" for n, w in sorted(falsch.items()))
         + "\nLoeschen in conftest.py (Kit-BL-328) oder hier mit Grund in "
           "BEWUSST_STEHEN_GELASSEN eintragen.")
+
+
+def test_der_stolperdraht_nimmt_nur_das_zuruecksetzen_aus():
+    """BL-362: Ausgenommen ist allein das Zuruecklegen eines gesicherten
+    Werts — ein wirklicher Export mit SetEnvironmentVariable bleibt rot."""
+    weg = "[Environment]::SetEnvironmentVariable($name, $gesichert[$name])"
+    assert not ANDERE_SCHREIBWEISEN["pwsh"].search(
+        ZURUECKSETZEN["pwsh"].sub("", weg))
+    for bleibt in ("[Environment]::SetEnvironmentVariable('TEAM_X', '1')",
+                   "[Environment]::SetEnvironmentVariable($name, 'neu')",
+                   "[Environment]::SetEnvironmentVariable($a, $gesichert[$b])"):
+        assert ANDERE_SCHREIBWEISEN["pwsh"].search(
+            ZURUECKSETZEN["pwsh"].sub("", bleibt)), bleibt
 
 
 def test_ein_neuer_team_name_ist_ohne_nachtrag_neutral():

@@ -25,8 +25,10 @@ abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 2026-12-04 und 2026-12-05 (Stand `4cc915e`); die Belege stehen im
 [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt". Die Punkte unten
 stammen aus den Paketen danach. **Gefahren wird erst nach Welle 5** (Entscheid
-des Owners vom 2026-12-05): ein Lauf für alle drei Pakete — Regeltexte,
-Fix-Phase, CLI-Aufruf — statt eines je Paket.
+des Owners vom 2026-12-05): ein Lauf für alle Pakete — Regeltexte,
+Fix-Phase, CLI-Aufruf — statt eines je Paket. Welle 5 mit H6 (der
+CLI-Aufruf) ist seit 2026-12-05 gebaut; davor kommt noch die Mechanik aus
+`BL-351` (vom Owner bestätigt), damit ihre pwsh-Hälfte mitgeprüft wird.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -61,7 +63,9 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl200_konfig_abgleich.py `
   geteilt/tests/test_bl112_prompt_gleichstand.py `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
-  geteilt/tests/test_bl122_native_exitcode.py
+  geteilt/tests/test_bl122_native_exitcode.py `
+  geteilt/tests/test_bl337_mehrere_ergebnisse_einer_sitzung.py `
+  geteilt/tests/test_bl362_370_die_umgebung_des_cli_aufrufs.py
 
 # 4. Die ganze Bahn, danach die Kit-Suite
 pwsh -File pwsh/kit-test.ps1
@@ -132,8 +136,35 @@ was dastehen muss.
   und `test_bl375_…::test_ohne_die_werte_keine_pruefung[pwsh]`. Die zwei
   neuen Werte sind exportiert und kommen nach dem Laden an:
   `test_bl275_…::test_jede_exportierte_variable_existiert_nach_dem_laden`.
+- [ ] `BL-337` (Welle 5, gebaut 2026-12-05) — Schritt 3: `Team-ClaudeSchreiben`
+  streamt `stream-json` Zeile fuer Zeile in die Nebendatei, `Team-ClaudeAbschluss`
+  ruft `kosten.py normalisieren`. An der Attrappe (eine `.cmd` vor einem
+  Python-Skript): `test_bl337_…::test_die_cli_bekommt_stream_json[pwsh]`,
+  `test_bl337_…::test_das_promise_im_ersten_ergebnis_zaehlt[pwsh]` (Exit 0),
+  `test_bl337_…::test_die_kosten_bleiben_kumulativ[pwsh]` (1.1271, nicht
+  2.0771), `test_bl337_…::test_das_turn_profil_summiert_und_benennt_die_spaete_antwort[pwsh]`
+  („24 Turns" und der Merker, kein zweites `*.json`),
+  `test_bl337_…::test_eine_spaete_fehlerantwort_nach_dem_promise_loest_keinen_fallback_aus[pwsh]`
+  (ein Aufruf, „Späte Fehlerantwort"), `test_bl337_…::test_ohne_promise_bleibt_der_fallback[pwsh]`
+  (zwei Aufrufe) und Ralph am lebenden Objekt:
+  `test_bl337_…::test_ralph_quittiert_mit_dem_promise_aus_dem_ersten_ergebnis[pwsh]`
+  — Exit 0, `.ralph-state` auf 34, „Promise erhalten". Dazu die Texte:
+  `test_bl337_…::test_der_laufzeit_baustein_sagt_was_die_cli_tut[pwsh-SMOKE_ZEILE]`,
+  `…[pwsh-SMOKE_SUFFIX]`, `test_bl337_…::test_die_meldung_des_vierten_ausgangs_sagt_was_die_cli_tut[pwsh]`.
+- [ ] `BL-362` (Welle H6) — Schritt 3: **Das Entfernen haelt im Kindprozess**
+  (die Meldung fand 14 Namen im Kind, als sie im PowerShell-Werkzeug der
+  Sitzung entfernt wurden). `test_bl362_370_…::test_die_cli_sieht_die_sitzungsvariablen_nicht[pwsh]`
+  — keiner der 17 Namen im Kind, `CLAUDE_CONFIG_DIR` und
+  `CLAUDE_CODE_USE_BEDROCK` da, und der Aufrufer traegt danach wieder alle;
+  `test_bl362_370_…::test_der_api_schluessel_kommt_im_fallback_an[pwsh]`;
+  `test_bl362_370_…::test_team_status_nennt_die_sitzung[pwsh]` (eine Zeile
+  mit `Kit-BL-362`) und `test_bl362_370_…::test_team_status_schweigt_ohne_sitzung[pwsh]`.
+- [ ] `BL-370` (Welle H6) — Schritt 3:
+  `test_bl362_370_…::test_die_cli_laeuft_ohne_auto_memory[pwsh]` — das Kind
+  sieht `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, auch gegen eine `0` des Aufrufers.
 - [ ] Die ganze Bahn — Schritt 4: `kit-test.ps1` und die Kit-Suite sind grün.
   Erwartet ist kein failed; ein Rot ist ein Befund wie die Punkte oben — mit
   dem Fix zuerst. Darin auch `test_bl117` (der Prompt-Gleichstand am Lauf, in
   einer Installation mit beiden Bahnen) mit den geänderten Prompts von Frank
-  und Ralph.
+  und Ralph, dazu `test_bl112` und `test_bl265` mit der korrigierten Praemisse
+  aus `BL-41` (`BL-337`) in beiden Bibliotheken.

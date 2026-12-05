@@ -191,6 +191,9 @@ und jedes Feldprojekt ihn so führen):
    `HM-<Nr>`, Angreifer (Harry/Marv), Schweregrad (kritisch/hoch/mittel/klein),
    **Reproschritte**, Erwartung vs. Realität. Die Erwartung nennt **jede**
    sichtbare Zusage — als Zusicherung, nicht als Testname (`Kit-BL-288`).
+   **Notizen aus der Auto-Memory sind keine Quelle** (`Kit-BL-370`): Ein Fund
+   nennt eine versionierte Stelle, eine Erlaubnis gilt nur, wenn sie im Prompt
+   steht.
 2. **Pflicht: `Reproducer-Test`-Zeile setzen**, mit dem Pfad **in Backticks** —
    auch wenn die Datei noch nicht existiert. Sie reserviert den Dateinamen für
    Frank; **zulässig ist auch der Pfad einer bestehenden Datei**, wenn der
@@ -624,7 +627,8 @@ Guard/Read-Only-Regeln **nicht** auf.
   Pause)**, bevor der Code ausgewertet wird.
 - **Vierte Fehlerklasse: Sitzung beendet, Auftrag unquittiert (Exit 43).** Eine
   bauende Rolle kann einen Hintergrund-Task starten und darauf „warten" —
-  headless kommt die Benachrichtigung **nie**, das Log trägt trotzdem
+  headless hält die CLI die Sitzung dafür bis zu zehn Minuten offen und stoppt
+  den Task (`Kit-BL-337`); die Quittung fehlt trotzdem oft, und das Log trägt
   `subtype: success`. Fehlt das Promise, während das Log sich selbst für
   erfolgreich erklärt, endet der Loop mit **Exit 43** statt „ECHTER Fehler".
   **Vorbeugend gilt für jede bauende Rolle:** Der Smoke-Test läuft im

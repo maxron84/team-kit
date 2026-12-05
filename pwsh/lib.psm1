@@ -396,7 +396,8 @@ if ($TEAM_SMOKE_TEST) {
     # Der Nachsatz ist eine Notbremse gegen einen teuren Fehlermodus, nicht
     # Ausschmueckung (BL-41, Feld A K27/K28): Eine bauende Rolle
     # startete den Smoke-Test als HINTERGRUND-Task und wartete danach auf eine
-    # Benachrichtigung, die in einer headless-Sitzung nie eintrifft. Der Lauf
+    # Benachrichtigung — BL-337: Sie kommt, aber erst wenn die CLI den Task
+    # nach bis zu zehn Minuten stoppt, und als zweite Antwort. Der Lauf
     # endet mit subtype=success und is_error=false — er SIEHT AUS WIE EIN
     # ERFOLG —, gibt aber kein Promise und committet nicht. Dreimal passiert,
     # zusammen 13,25 USD, jedes Mal fuer Arbeit, die bereits fertig und gruen
@@ -407,8 +408,9 @@ Smoke-Test ausführen: $stufe$stufeHinweis — muss grün sein.
    $dauerSatz
    Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe. Starte ihn
    NIEMALS als Hintergrund-Task oder Monitor und plane keinen Wakeup darauf:
-   Diese Sitzung ist headless, es kommt keine Benachrichtigung, und du wartest
-   bis zum Zeitlimit auf ein Ereignis, das nicht eintreten kann (Kit-BL-265).
+   Diese Sitzung ist headless — die CLI hält sie nach deiner Antwort bis zu
+   zehn Minuten für den Task offen, stoppt ihn dann und weckt dich mit seiner
+   Meldung: Die Zeit ist verloren, oft auch das Ergebnis (Kit-BL-265, Kit-BL-337).
    Er darf dafür bis zu $TEAM_SMOKE_TEST_TIMEOUT Sekunden brauchen: Erhöhe das
    Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt,
    statt in den Hintergrund auszuweichen — viele Werkzeuge erwarten MILLISEKUNDEN, das
@@ -429,7 +431,7 @@ Smoke-Test ausführen: $stufe$stufeHinweis — muss grün sein.
     # Fehlversuch (.frank-attempts) und eskaliert ab dem dritten an Axel —
     # das teure Modell wird also fuer einen Formfehler gerufen. Deshalb
     # steht die Auflage hier ausgeschrieben statt nur bei Ralph.
-    $SMOKE_SUFFIX = " Smoke-Test grün: $stufe$stufeHinweis. $dauerSatz Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe — er darf bis zu $TEAM_SMOKE_TEST_TIMEOUT Sekunden brauchen, erhöhe das Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt (viele Werkzeuge erwarten MILLISEKUNDEN — das wären ${TEAM_SMOKE_TEST_TIMEOUT}000, Kit-BL-258). $zweiHinten NIEMALS als Hintergrund-Task, als Monitor oder mit einem Wakeup darauf (Kit-BL-265): Diese Sitzung ist headless, es kommt keine Benachrichtigung, und der Lauf endet als Erfolg ohne Quittung (Kit-BL-41). War die Suite schon VOR deinem Fix rot, brich nicht ab: Miss beide Staende und belege, dass durch DEINEN Fix kein NEUER Fehlschlag entsteht (Kit-BL-205) — und haenge die Zeile '<ISO-Zeit> | frank | <Namen der roten Tests>' an $TEAM_GATE_DATEI an, sonst meldet sich der Lauf am Ende als fertig, waehrend das Gate aus ist (Kit-BL-256). Ist der Baum am Ende gruen, loesche die Datei wieder."
+    $SMOKE_SUFFIX = " Smoke-Test grün: $stufe$stufeHinweis. $dauerSatz Führe ihn im VORDERGRUND aus und warte auf seine Ausgabe — er darf bis zu $TEAM_SMOKE_TEST_TIMEOUT Sekunden brauchen, erhöhe das Zeitlimit deines Werkzeugs entsprechend, soweit es das zulässt (viele Werkzeuge erwarten MILLISEKUNDEN — das wären ${TEAM_SMOKE_TEST_TIMEOUT}000, Kit-BL-258). $zweiHinten NIEMALS als Hintergrund-Task, als Monitor oder mit einem Wakeup darauf (Kit-BL-265): Diese Sitzung ist headless: Die CLI hält sie danach bis zu zehn Minuten für den Task offen und stoppt ihn dann — die Zeit ist verloren, und der Lauf endet oft als Erfolg ohne Quittung (Kit-BL-41, Kit-BL-337). War die Suite schon VOR deinem Fix rot, brich nicht ab: Miss beide Staende und belege, dass durch DEINEN Fix kein NEUER Fehlschlag entsteht (Kit-BL-205) — und haenge die Zeile '<ISO-Zeit> | frank | <Namen der roten Tests>' an $TEAM_GATE_DATEI an, sonst meldet sich der Lauf am Ende als fertig, waehrend das Gate aus ist (Kit-BL-256). Ist der Baum am Ende gruen, loesche die Datei wieder."
 } else {
     $SMOKE_ZEILE = "(Kein Smoke-Test konfiguriert — Schritt entfällt. Das Team arbeitet ohne Sicherheitsnetz; TEAM_SMOKE_TEST in team.config.ps1 nachtragen.)"
     $SMOKE_SUFFIX = ""
@@ -760,9 +762,19 @@ function team_bewerte_ergebnis {
       gesetztem Key mit einer reinen "connectors disabled"-Warnung und Exit != 0,
       obwohl das Ergebnis inhaltlich erfolgreich ist. Das geschriebene JSON ist
       die letzte Instanz.
+
+      BL-337 (Entscheid des Owners): Eine SPAETE Fehlerantwort nach einem
+      Ergebnis mit Promise loest keinen Fallback aus — die Arbeit war schon
+      quittiert, der API-Fallback baute sie ein zweites Mal (siehe lib.sh).
     #>
     param([string]$Rolle, [string]$Datei, [int]$CliExit)
-    if (team_result_is_error $Datei) { return $false }
+    if (team_result_is_error $Datei) {
+        if (team_spaete_fehlerantwort $Datei) {
+            Team-Fehler "[$Rolle] Späte Fehlerantwort nach einem Ergebnis mit Promise — kein Fallback, gewertet wird das quittierte Ergebnis (Kit-BL-337). Log: $Datei"
+            return $true
+        }
+        return $false
+    }
     if ($CliExit -ne 0) {
         Team-Fehler "[$Rolle] CLI-Exit≠0 trotz gültigem Erfolgs-JSON — werte als Erfolg (vermutlich reine CLI-Warnung, siehe HM-33)."
     }
@@ -770,12 +782,39 @@ function team_bewerte_ergebnis {
 }
 
 function team_promise_in {
-    # $true, wenn das Ergebnis <promise>TEXT</promise> enthaelt.
+    # $true, wenn das Ergebnis <promise>TEXT</promise> enthaelt — in
+    # IRGENDEINEM Ergebnis der Sitzung (BL-337, Entscheid des Owners; siehe
+    # lib.sh). Alle stehen in `team_ergebnisse` (kosten.py normalisieren).
     param([string]$Datei, [string]$Promise)
     $daten = Team-JsonLesen $Datei
     if ($null -eq $daten) { return $false }
-    $text = [string]$daten.result
-    return $text.Contains("<promise>$Promise</promise>")
+    $marke = "<promise>$Promise</promise>"
+    $namen = @($daten.PSObject.Properties.Name)
+    if ($namen -contains 'result' -and ([string]$daten.result).Contains($marke)) { return $true }
+    if ($namen -contains 'team_ergebnisse') {
+        foreach ($e in @($daten.team_ergebnisse)) {
+            if ($null -ne $e -and @($e.PSObject.Properties.Name) -contains 'result' -and
+                ([string]$e.result).Contains($marke)) { return $true }
+        }
+    }
+    return $false
+}
+
+function team_spaete_fehlerantwort {
+    # BL-337: $true, wenn das LETZTE Ergebnis der Sitzung ein Fehler ist und
+    # ein FRUEHERES ein Promise traegt — gleich welches (siehe lib.sh).
+    param([string]$Datei)
+    $daten = Team-JsonLesen $Datei
+    if ($null -eq $daten) { return $false }
+    $namen = @($daten.PSObject.Properties.Name)
+    if ($namen -notcontains 'team_ergebnisse' -or $namen -notcontains 'is_error' -or -not $daten.is_error) { return $false }
+    $liste = @($daten.team_ergebnisse)
+    if ($liste.Count -lt 2) { return $false }
+    foreach ($e in $liste[0..($liste.Count - 2)]) {
+        if ($null -eq $e -or @($e.PSObject.Properties.Name) -notcontains 'result') { continue }
+        if ([regex]::IsMatch([string]$e.result, '<promise>[^<>]+</promise>')) { return $true }
+    }
+    return $false
 }
 
 function team_plan_erlaubt_uebersprung {
@@ -2383,8 +2422,10 @@ function team_quittung_fehlt_melden {
       Neben Erfolg, echtem Fehler und Session-Limit gibt es einen vierten
       Ausgang: Die Rolle beendet ihre Antwort freiwillig, ohne den Auftrag zu
       quittieren — typischerweise, weil sie einen Hintergrund-Task/Wakeup
-      gestartet hat und auf eine Benachrichtigung wartet, die headless nie
-      eintrifft. Das JSON traegt dann subtype=success, is_error=false — fuer
+      gestartet hat und auf eine Benachrichtigung wartet. BL-337: Headless
+      haelt die CLI die Sitzung dafuer bis zu zehn Minuten offen, stoppt den
+      Task und weckt die Rolle mit seiner Meldung; die Quittung fehlt
+      trotzdem oft. Das JSON traegt dann subtype=success, is_error=false — fuer
       team_result_is_error ein sauberer Erfolg. Nur das fehlende Promise
       verraet den Fall.
 
@@ -2402,7 +2443,7 @@ function team_quittung_fehlt_melden {
     Team-Fehler "[$Rolle] STUFE FERTIG, QUITTUNG FEHLT (Kit-BL-41) — $Was"
     Team-Fehler "  Das Log meldet sich selbst als Erfolg (subtype=success, is_error=false), gibt aber"
     Team-Fehler "  keine Quittung. Das ist der benannte vierte Ausgang: Die Sitzung hat sich beendet,"
-    Team-Fehler "  meist im Warten auf einen Hintergrund-Task/Monitor/Wakeup, den es headless nicht gibt."
+    Team-Fehler "  meist nach dem Warten auf einen Hintergrund-Task/Monitor/Wakeup — headless hält die CLI die Sitzung dafür bis zu zehn Minuten offen und stoppt ihn dann (Kit-BL-337)."
     Team-Fehler "  Die Arbeit ist in diesem Fall meist FERTIG — viermal im Feld, 19,47 USD. Prüfe in"
     Team-Fehler "  dieser Reihenfolge, BEVOR du neu startest (ein Neulauf wirft die bezahlte Arbeit weg):"
     foreach ($s in $Schritte) { Team-Fehler "    - $s" }
@@ -2711,10 +2752,28 @@ function team_quittung_selbstpruefung {
 #      die als `--session-id` an die CLI geht (ueber sie ist das Transkript
 #      spaeter zu finden und mit `kosten.py sitzung-messen` zu messen).
 #   2. Die Ausgabe der CLI geht in eine NEBENDATEI, die NICHT auf .json endet:
-#      kosten.py liest jedes *.json der Log-Ordner. `.jsonl` ist die Form, in
-#      der BL-337 dort den Rohstrom ablegen will.
-#   3. Erst der benannte ABSCHLUSSSCHRITT bringt sie nach $Out und ersetzt
-#      damit den Stub. Endet der Lauf vorher, bleibt der Stub stehen.
+#      kosten.py liest jedes *.json der Log-Ordner. Seit BL-337 steht darin
+#      der Rohstrom (`stream-json`), Zeile fuer Zeile geschrieben, und er
+#      bleibt dort liegen.
+#   3. Erst der benannte ABSCHLUSSSCHRITT bringt das Ergebnis nach $Out und
+#      ersetzt damit den Stub. Endet der Lauf vorher, bleibt der Stub stehen.
+#
+# Die Umgebung des Aufrufs (BL-362, BL-370) — ausfuehrlich in der
+# bash-Fassung: Die CLI bekommt die Sitzungsvariablen des Aufrufers NICHT
+# (feste Liste, nachgemessen an einer echten Sitzung, CLI 2.1.332, 17 Namen;
+# dieselbe Liste wie in lib.sh), und ihre Auto-Memory ist abgeschaltet. Die
+# Werte werden vor dem Aufruf gesichert und im `finally` zurueckgesetzt: Der
+# aufrufende Prozess traegt danach wieder alle. Nicht pauschal CLAUDE* —
+# CLAUDE_CONFIG_DIR und CLAUDE_CODE_USE_BEDROCK sind gewollt.
+$TEAM_SITZUNGSVARIABLEN = @(
+    'CLAUDECODE', 'CLAUDE_AGENT_SDK_VERSION', 'CLAUDE_CODE_CHILD_NOTES_DIR',
+    'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_EMIT_STARTUP_TIMING',
+    'CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING', 'CLAUDE_CODE_ENABLE_TASKS',
+    'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_CODE_MESSAGING_SOCKET',
+    'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_QUESTION_PREVIEW_FORMAT',
+    'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_SESSION_ID',
+    'CLAUDE_CODE_STARTUP_FAILURE_RESULTS', 'CLAUDE_EFFORT', 'CLAUDE_PID'
+)
 
 function Team-ClaudeStub {
     # Schreibt den Stub nach $Out und gibt die Sitzungskennung zurueck. Die
@@ -2735,12 +2794,31 @@ function Team-ClaudeStub {
 
 function Team-ClaudeAbschluss {
     <#
-      Der benannte Abschlussschritt des CLI-Aufrufs (BL-326). Heute nur das
-      Umbenennen der Nebendatei auf $Out. BL-337 setzt hier seinen
-      Normalisierer ein, der aus dem Rohstrom das eine Ergebnisobjekt macht —
-      er laeuft dann VOR team_versuch_melden, wie das Umbenennen heute.
+      Der benannte Abschlussschritt des CLI-Aufrufs (BL-326). BL-337: Der
+      Normalisierer (`kosten.py normalisieren`, fuer beide Bahnen derselbe)
+      macht aus dem Rohstrom das EINE Ergebnisobjekt fuer $Out — VOR
+      team_versuch_melden. Findet er kein Ergebnis, leert er $Out; dann
+      schreibt team_versuch_melden den Ersatzzettel (BL-46). Ohne Werkzeug
+      oder Interpreter (ein Harnisch, der nur die Bibliothek kopiert) bleibt
+      es beim Umbenennen — das traegt die alte Form, ein einzelnes Objekt.
     #>
-    param([string]$Out, [string]$Neben)
+    param([string]$Out, [string]$Neben, [string]$Rolle = 'team')
+    $werkzeug = Join-Path $PSScriptRoot 'tools/kosten.py'
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if ($py -and (Test-Path -LiteralPath $werkzeug -PathType Leaf)) {
+        $global:LASTEXITCODE = 0
+        & $py $werkzeug 'normalisieren' (Team-Pfad $Neben) (Team-Pfad $Out) '--rolle' $Rolle
+        $rc = $LASTEXITCODE
+        if ($rc -eq 0 -or $rc -eq 3) { return $true }
+        Team-Fehler "[team_claude] WARNUNG: Der Normalisierer endete mit Exit $rc — die Ausgabe der CLI bleibt in '$Neben', der Aufruf gilt als nicht lesbar (Kit-BL-337)."
+        [System.IO.File]::WriteAllText((Team-Pfad $Out), '', (New-Object System.Text.UTF8Encoding($false)))
+        return $false
+    }
     try {
         Move-Item -LiteralPath (Team-Pfad $Neben) -Destination (Team-Pfad $Out) -Force -ErrorAction Stop
         return $true
@@ -2775,11 +2853,38 @@ function Team-ClaudeSchreiben {
           [string[]]$Weitere = @(), [string]$Rolle = 'team')
     $neben = ($Out -replace '\.json$', '') + '.jsonl'
     $sitzung = Team-ClaudeStub $Rolle $Out
-    $roh = & $Claude -p $Prompt --model $Modell --output-format json --session-id $sitzung @Weitere
-    $code = $LASTEXITCODE
-    [System.IO.File]::WriteAllText((Team-Pfad $neben), (($roh -join "`n")),
+    # BL-362: die Sitzungsvariablen des Aufrufers sichern und entfernen;
+    # BL-370: die Auto-Memory abschalten. Beides nur fuer diesen Aufruf.
+    $gesichert = @{}
+    foreach ($name in $TEAM_SITZUNGSVARIABLEN) {
+        $wert = [Environment]::GetEnvironmentVariable($name)
+        if ($null -ne $wert) {
+            $gesichert[$name] = $wert
+            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+        }
+    }
+    $gedaechtnis = $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY
+    $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
+    # BL-337: stream-json, Zeile fuer Zeile in die Nebendatei statt am Ende
+    # gesammelt — endet der Lauf mittendrin, liegt der Strom bis dahin da.
+    $schreiber = New-Object System.IO.StreamWriter((Team-Pfad $neben), $false,
         (New-Object System.Text.UTF8Encoding($false)))
-    Team-ClaudeAbschluss $Out $neben | Out-Null
+    $schreiber.NewLine = "`n"
+    $schreiber.AutoFlush = $true
+    $code = 0
+    try {
+        & $Claude -p $Prompt --model $Modell --output-format stream-json --verbose --session-id $sitzung @Weitere |
+            ForEach-Object { $schreiber.WriteLine([string]$_) }
+        $code = $LASTEXITCODE
+    } finally {
+        $schreiber.Dispose()
+        foreach ($name in $gesichert.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $gesichert[$name])
+        }
+        # $null entfernt die Variable wieder, wenn der Aufrufer keine hatte.
+        $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY = $gedaechtnis
+    }
+    Team-ClaudeAbschluss $Out $neben $Rolle | Out-Null
     return $code
 }
 

@@ -130,6 +130,10 @@ function Status-Einmal {
             default { [Console]::Out.WriteLine('  Pipeline: ⚪ idle') }
         }
     }
+    # BL-362: siehe team-status.sh — eine Zeile, kein Abbruch.
+    if ($env:CLAUDECODE) {
+        [Console]::Out.WriteLine('  Sitzung : ⚠ aus einer Claude-Code-Sitzung gestartet (CLAUDECODE ist gesetzt) — die Rollenaufrufe lassen deren Sitzungsvariablen weg (Kit-BL-362); einen langen Lauf startest du besser in einem eigenen Terminal.')
+    }
 
     # Beutebuch
     [Console]::Out.WriteLine('  ──────── Beutebuch ────────')

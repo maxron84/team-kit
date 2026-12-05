@@ -831,6 +831,52 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine spaete Antwort ersetzte das Ergebnis der Rolle: Das Kit sah nur das
+  letzte Ergebnis einer Sitzung** (`BL-337`, `Feld G` und `Feld H`, beide
+  Bahnen). Headless haelt die CLI eine Sitzung nach dem Schlusswort bis zu
+  zehn Minuten fuer einen Hintergrund-Task offen, stoppt ihn und weckt die
+  Rolle mit seiner Meldung; `--output-format json` gab danach nur die zweite
+  Antwort aus. Im Feld stand das Promise im ersten Ergebnis, der Bericht
+  fuehrte die Stufe mit „1 Turns", und eine spaete Fehlerantwort haette die
+  fertige Stufe ueber den API-Fallback ein zweites Mal bauen lassen. Jetzt
+  (Entscheid des Owners, wie empfohlen): `--output-format stream-json
+  --verbose`, der Rohstrom liegt als `.jsonl` neben dem Log und zieht beim
+  Archivieren mit. `kosten.py normalisieren` macht daraus das eine Objekt —
+  Kosten und `modelUsage` aus dem letzten Ergebnis (kumulativ, nie summiert),
+  Turns, Dauer und `usage` summiert, Ablehnungen vereinigt, jedes Ergebnis in
+  `team_ergebnisse`. Ein Promise in irgendeinem Ergebnis zaehlt; eine spaete
+  Fehlerantwort nach einem Ergebnis mit Promise loest keinen Fallback aus.
+  Das Turn-Profil des Berichts summiert und nennt die spaete Antwort, die
+  Abdeckungszeilen kommen aus jedem Ergebnis. Die Praemisse aus `BL-41`
+  („headless kommt keine Benachrichtigung") ist korrigiert: in den
+  Laufzeit-Bausteinen beider Bibliotheken, zeilenneutral in den vier
+  Briefings, in der Meldung des vierten Ausgangs, in der Regeldatei, im README
+  und in der Doku. Tests: `test_bl337_mehrere_ergebnisse_einer_sitzung.py`,
+  beide Bahnen; die Attrappe bildet CLI 2.1.296 nach.
+
+- **Rollenaufrufe aus einer Claude-Code-Sitzung erbten deren
+  `CLAUDE*`-Variablen** (`BL-362`, `Feld H`, beide Bahnen). Kennung,
+  Nachrichtenkanal samt Token, Denkaufwand und Einstiegspunkt der
+  interaktiven Sitzung gingen an jede headless Rolle. Jetzt nimmt der eine
+  CLI-Aufruf ihr eine feste Liste von 17 Namen (Entscheid des Owners),
+  nachgemessen an einer echten Sitzung (CLI 2.1.332) — nur fuer den Aufruf:
+  bash in einer Subshell, pwsh gesichert und im `finally` zurueckgesetzt. Nicht
+  pauschal `CLAUDE*`: `CLAUDE_CONFIG_DIR` und `CLAUDE_CODE_USE_BEDROCK`
+  bleiben, der API-Schluessel des Fallbacks kommt unberuehrt an. `team-status`
+  sagt in einer Zeile, wenn es in einer Claude-Code-Sitzung laeuft. Tests:
+  `test_bl362_370_die_umgebung_des_cli_aufrufs.py`, beide Bahnen.
+
+- **Die Auto-Memory des Architekten erreichte jeden headless Rollenlauf**
+  (`BL-370`, `Feld I`, beide Bahnen). Die CLI laedt den Index ihrer
+  Auto-Memory in jede Sitzung im Projektordner; ein Fund zitierte eine Notiz
+  daraus als „Entscheid des Stakeholders", eine andere erlaubte, was der Plan
+  den Rollen verbietet. Der CLI-Aufruf setzt jetzt
+  `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, und die Regeldatei sagt beim
+  Beutezug-Dreisatz: **Notizen aus der Auto-Memory sind keine Quelle** — ein
+  Fund nennt eine versionierte Stelle, eine Erlaubnis gilt nur, wenn sie im
+  Prompt steht (mit NORM-Zeile). `--bare` ist kein Ersatz: Es schaltet auch
+  die `CLAUDE.md` und die Abo-Anmeldung ab. Tests wie bei `BL-362`.
+
 - **Die Windows-Vorflugprobe hielt git und Python fuer nicht lauffaehig**
   (Windows-Nachweis zu `BL-361`, 2026-12-04, pwsh). `pruefe-windows.ps1`
   las die Version mit `… 2>&1 | Select-Object -First 1` und fragte danach

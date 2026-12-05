@@ -169,8 +169,11 @@ Folge-Entscheid 2026-07-13 läuft auch Der Architekt Abo-first — damit ist
   Nutzer-Übersteuerung beim Start (`AUTH_MODE_START`) und löst **pro Stufe
   neu** auf — damit endet jeder Fallback automatisch mit der Stufe.
 - **Fehlersignal** (✅ verifiziert, siehe A.5): Exit-Code ≠ 0 **oder**
-  `is_error: true` in der `--output-format json`-Antwort (Helfer
-  `team_result_is_error`; unlesbares JSON zählt als Fehler).
+  `is_error: true` im Ergebnisobjekt des Aufrufs (Helfer
+  `team_result_is_error`; unlesbares JSON zählt als Fehler). Seit `BL-337`
+  ist es aus dem Strom der CLI normalisiert (`kosten.py normalisieren`), und
+  eine späte Fehlerantwort nach einem Ergebnis mit Promise löst keinen
+  Fallback aus.
 - **Genau ein Retry**: Scheitert der Abo-Aufruf, folgt ein einziger
   API-Versuch mit eigener Log-Datei; scheitert auch der → harter Abbruch.
 - **Maschinen-Einrichtung**: `bash/scripts/team-auth-setup.sh` im Kit (idempotent;
@@ -466,8 +469,10 @@ Ein Session-Limit ist eine **dritte Fehlerklasse** neben „sauberer Erfolg" und
   überspringbar machen.
 - **Es gibt eine VIERTE Fehlerklasse: Sitzung beendet, Auftrag unquittiert
   (`BL-41`, Exit 43).** Eine bauende Rolle startet einen Hintergrund-Task und
-  „wartet" darauf — headless kommt die Benachrichtigung nie. Die CLI beendet
-  die Sitzung, und das Ergebnis-JSON trägt `subtype: "success"`,
+  „wartet" darauf. Headless hält die CLI die Sitzung dafür bis zu zehn Minuten
+  offen, stoppt den Task und weckt die Rolle mit seiner Meldung (`BL-337`;
+  bis dahin galt, die Benachrichtigung komme nie). Endet sie ohne Quittung,
+  trägt das Ergebnis-JSON `subtype: "success"`,
   `is_error: false`: **für jede is_error-Prüfung ein sauberer Erfolg.** Nur das
   fehlende Promise verrät den Fall. Vier Vorfälle im Feld, **19,47 USD**, jedes
   Mal für Arbeit, die fertig und grün war. Zwei Bauteile, **beide** nötig:
