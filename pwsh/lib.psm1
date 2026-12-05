@@ -2222,6 +2222,84 @@ function team_steuerzeichen_pruefen {
     return $true
 }
 
+function team_changelog_pruefen {
+    <#
+      BL-369: Stehen die CHANGELOG-Eintraege der Commits <Start>..HEAD im
+      [Unreleased]-Block? Nach einem Versionsschnitt fand eine Rolle die
+      Ueberschrift `### Fixes` nur unter der alten Version und trug dort ein —
+      im Feld drei von fuenf Fixen und sechs von sieben Stufen. Ein Hinweis,
+      kein Urteil (Entscheid des Owners): kein Rueckgabewert, kein Exit, kein
+      Rollback. Die Logik steht in team/tools/changelog.py, fuer beide Bahnen
+      gleich; $Zusatz ist '--fund HM-N' (Frank) oder '--verlangt' (Ralph).
+      Mit -Zurueck kommen die Zeilen zurueck, statt auf stderr zu stehen: Die
+      Vollautomatik schreibt ihr Lauf-Log ueber Log, nicht ueber stderr.
+    #>
+    # Positionen ausdruecklich: Rolle und Start positionell, -Zurueck nur
+    # benannt, alles Weitere ('--fund', 'HM-7') sammelt $Zusatz.
+    param([Parameter(Position = 0)][string]$Rolle,
+          [Parameter(Position = 1)][string]$Start,
+          [switch]$Zurueck,
+          [Parameter(ValueFromRemainingArguments = $true)][string[]]$Zusatz)
+    $werkzeug = Join-Path $PSScriptRoot 'tools/changelog.py'
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        if (Get-Command $k -CommandType Application -ErrorAction SilentlyContinue) { $py = $k; break }
+    }
+    if (-not (Test-Path -LiteralPath $werkzeug -PathType Leaf) -or -not $Start -or -not $py) { return }
+    $datei = if ($TEAM_CHANGELOG) { $TEAM_CHANGELOG } else { 'CHANGELOG.md' }
+    $global:LASTEXITCODE = 0
+    $aus = @()
+    try {
+        # Wie bei team_steuerzeichen_pruefen: die Hinweise auf stdout
+        # einsammeln, stderr verwerfen — eine stderr-Zeile wird unter
+        # ErrorActionPreference 'Stop' sonst zum Fehlerobjekt.
+        $aus = @(& $py $werkzeug 'pruefen' '--seit' $Start '--datei' $datei @($Zusatz | Where-Object { $_ }) 2>$null)
+    } catch { $global:LASTEXITCODE = 99 }
+    $rc = $LASTEXITCODE
+    if ($rc -eq 0) { return }
+    $zeilen = @()
+    if ($rc -eq 3) {
+        $zeilen += "[$Rolle] Hinweis (sperrt nicht) — CHANGELOG (Kit-BL-369):"
+        foreach ($z in $aus) { $zeilen += "  $z" }
+    } else {
+        foreach ($z in $aus) { $zeilen += "  $z" }
+        $zeilen += "[$Rolle] CHANGELOG-Prüfung lief nicht (Exit $rc) — NICHT geprüft (Kit-BL-369)."
+    }
+    if ($Zurueck) { return $zeilen }
+    foreach ($z in $zeilen) { Team-Fehler $z }
+}
+
+function team_eskalation_sichern {
+    <#
+      BL-372: Frank hat den Fund auf 'an Mensch eskaliert' gesetzt — ein
+      eigener Ausgang, die Fix-Phase nimmt den naechsten Fund. Damit der auf
+      einem sauberen Baum beginnt: (1) die Statusaenderung im Beutebuch wird
+      committet, falls Frank es nicht selbst getan hat; (2) was der Lauf sonst
+      UNcommittet liegen liess, wird verworfen, seine Commits bleiben
+      (dieselbe Abwaegung wie BL-214). Fremde Arbeit vom Start bleibt
+      (team_fremd_ausfiltern). Ausfuehrlich in der bash-Fassung.
+    #>
+    param([string]$Rolle, [string]$Fund)
+    if (@(& git status --porcelain -- $TEAM_BEUTEBUCH 2>$null | Where-Object { $_ }).Count) {
+        team_eigene_stagen $TEAM_BEUTEBUCH | Out-Null
+        & git commit -q -m "docs(beute): $Fund an den Menschen eskaliert (Kit-BL-372)" 2>$null | Out-Null
+    }
+    $pfade = @()
+    foreach ($z in @(& git status --porcelain 2>$null)) {
+        if ($z -and $z.Length -ge 4) { $pfade += $z.Substring(3) }
+    }
+    $pfade = @($pfade | Sort-Object -Unique |
+               Where-Object { $_ -notmatch $TEAM_GUARD_LAUFZEIT -and $_ -notmatch $TEAM_GUARD_IGNORIERT })
+    $pfade = @(team_fremd_ausfiltern $pfade)
+    if (-not $pfade.Count) { return }
+    Team-Fehler "[$Rolle] ${Fund}: Uncommittetes dieses Laufs verworfen — die Commits bleiben (Kit-BL-372):"
+    foreach ($p in $pfade) { Team-Fehler "  $p" }
+    $head = "$(& git rev-parse HEAD 2>$null)".Trim()
+    team_pfade_zuruecksetzen $Rolle $head $pfade | Out-Null
+}
+
 # --- Vierter Ausgang: Sitzung beendet, Auftrag unquittiert (BL-41) ------------
 function team_quittung_fehlt_melden {
     <#

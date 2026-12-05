@@ -2407,6 +2407,60 @@ team_steuerzeichen_pruefen() {
     return 0
 }
 
+# BL-369: team_changelog_pruefen <rolle> <start> [--fund HM-N | --verlangt]
+# Stehen die CHANGELOG-Eintraege der Commits <start>..HEAD im
+# [Unreleased]-Block? Nach einem Versionsschnitt fand eine Rolle die
+# Ueberschrift `### Fixes` nur unter der alten Version und trug dort ein — im
+# Feld drei von fuenf Fixen und sechs von sieben Stufen, und keine
+# Erfolgspruefung las den CHANGELOG. Ein Hinweis, kein Urteil (Entscheid des
+# Owners): Rueckgabe immer 0, kein Exit, kein Rollback. Die Logik steht in
+# team/tools/changelog.py, fuer beide Bahnen gleich.
+team_changelog_pruefen() {
+    local rolle="$1" start="$2" werkzeug aus rc=0
+    shift 2
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/changelog.py"
+    [ -f "$werkzeug" ] && [ -n "$start" ] || return 0
+    aus="$("$TEAM_PYTHON" "$werkzeug" pruefen --seit "$start" \
+             --datei "${TEAM_CHANGELOG:-CHANGELOG.md}" "$@" 2>&1)" || rc=$?
+    case "$rc" in
+        0) return 0 ;;
+        3) echo "[$rolle] Hinweis (sperrt nicht) — CHANGELOG (Kit-BL-369):" >&2
+           printf '%s\n' "$aus" | sed 's/^/  /' >&2
+           return 0 ;;
+    esac
+    printf '%s\n' "$aus" | sed 's/^/  /' >&2
+    echo "[$rolle] CHANGELOG-Prüfung lief nicht (Exit $rc) — NICHT geprüft (Kit-BL-369)." >&2
+    return 0
+}
+
+# BL-372: team_eskalation_sichern <rolle> <fund>
+# Frank hat den Fund auf 'an Mensch eskaliert' gesetzt — ein eigener Ausgang:
+# Die Fix-Phase nimmt den naechsten Fund. Damit der auf einem sauberen Baum
+# beginnt, wird hier gesichert und aufgeraeumt, was dieser Lauf hinterliess:
+#   1. Die Statusaenderung im Beutebuch wird committet, falls Frank es nicht
+#      selbst getan hat — sonst laege der Status nur im Arbeitsbaum, und der
+#      Rollback des naechsten Laufs naehme ihn mit.
+#   2. Was der Lauf sonst UNcommittet liegen liess, wird verworfen; seine
+#      Commits bleiben (dieselbe Abwaegung wie beim vierten Ausgang, BL-214:
+#      Gelandete, bezahlte Arbeit wirft niemand weg). Was beim Start schon
+#      geaendert war, ist fremde Arbeit und bleibt (team_fremd_ausfiltern).
+team_eskalation_sichern() {
+    local rolle="$1" fund="$2" pfade
+    if [ -n "$(git status --porcelain -- "$TEAM_BEUTEBUCH" 2>/dev/null)" ]; then
+        team_eigene_stagen "$TEAM_BEUTEBUCH" || true
+        git commit -q -m "docs(beute): $fund an den Menschen eskaliert (Kit-BL-372)" >/dev/null 2>&1 || true
+    fi
+    pfade="$(git status --porcelain | cut -c4- | sort -u \
+              | grep -Ev "$TEAM_GUARD_LAUFZEIT" \
+              | grep -Ev "$TEAM_GUARD_IGNORIERT" || true)"
+    pfade="$(team_fremd_ausfiltern "$pfade")"
+    [ -n "$pfade" ] || return 0
+    echo "[$rolle] $fund: Uncommittetes dieses Laufs verworfen — die Commits bleiben (Kit-BL-372):" >&2
+    printf '%s\n' "$pfade" | sed 's/^/  /' >&2
+    team_pfade_zuruecksetzen "$rolle" "$(git rev-parse HEAD)" "$pfade" >/dev/null || true
+    return 0
+}
+
 # --- Lock (eine Pipeline zur Zeit) -----------------------------------------------
 # Zwei Verfahren, EIN Versprechen. Der Normalfall ist `flock`; fehlt es, nimmt
 # das Kit einen Sperrordner.

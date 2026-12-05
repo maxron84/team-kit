@@ -70,6 +70,9 @@
 #          45 = Stufe/Fix fertig, aber Steuerzeichen im Ergebnis (BL-327,
 #               durchgereicht von ralph.sh und frank.sh): kein Neubau — die
 #               genannten Stellen reparieren, committen, erneut starten
+#          Kein eigener Exit: Meldet frank.sh 46 (an den Menschen eskaliert,
+#          BL-372), nimmt die Fix-Phase den naechsten Fund; der
+#          Abschlussbericht nennt jeden Fund, der auf den Menschen wartet.
 #
 # Sequenziell + flock-gesichert. Hält das Lock über den ganzen Lauf und gibt es
 # an die Kind-Skripte weiter (TEAM_LOCK_HELD=1), damit die sich nicht selbst
@@ -125,6 +128,9 @@ LAUF_LOG="$LOG_DIR/vollautomatik-$(date +%Y%m%d-%H%M%S).log"
 # zählt nur Logs, die seither entstanden sind (BL-18). -1 s Puffer gegen
 # Sekunden-Rundung zwischen date und den ersten Rollen-Logs.
 LAUF_START=$(( $(date +%s) - 1 ))
+# BL-369: Der Stand vor dem Lauf — der Abschlussbericht prueft die
+# CHANGELOG-Eintraege aller Rollen dieses Laufs gegen ihn.
+LAUF_START_HEAD="$(git rev-parse HEAD 2>/dev/null || true)"
 
 # Alles doppelt: Konsole + Lauf-Log (team-status liest die letzten Zeilen).
 # --pruefen ist kein Lauf und schreibt keins: team-status hielte das juengste
@@ -631,6 +637,12 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
         # Steuerzeichen. Als Fehlversuch (`*`) liefe die Fix-Phase weiter bis
         # "beendet" — genau der Ausgang aus BL-341.
         45) log "⚠ Fix fertig, aber Steuerzeichen im Ergebnis (Kit-BL-327) — Lauf gestoppt. Der Fund bleibt erledigt; die von Frank genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann './vollautomatik.sh' erneut starten."; exit 45 ;;
+        # BL-372: Der Fund braucht den Menschen. Bis hierher endete das in
+        # drei Rollbacks und einer Ermittlung — oder als vierter Ausgang
+        # (43) mit stehendem Lauf, waehrend weitere Funde warteten. Ein
+        # Ausgang, kein Halt: Der Status hat sich bewegt (Fortschritt), die
+        # naechste Runde nimmt den naechsten Fund, der Bericht nennt diesen.
+        46) getan=1; fortschritt=1; log "Runde $runde: Frank hat einen Fund an den Menschen eskaliert (Kit-BL-372) — weiter mit dem nächsten; der Abschlussbericht nennt ihn." ;;
         *) getan=1; log "Runde $runde: Frank-Fehlversuch (ggf. Eskalation an Axel)." ;;
     esac
     [ "$getan" -eq 1 ] && beutebuch_lint_nach "Frank (Runde $runde)"
@@ -753,6 +765,26 @@ if [ -n "$LINT_BEFUNDE" ]; then
     printf '%s' "$LINT_BEFUNDE" | sed 's/^/  /'
 fi
 offene_funde_melden
+# BL-372: Was auf den Menschen wartet, und was fehlt — ein Fund auf 'an Mensch
+# eskaliert' stand im Feld still im Beutebuch, und der Lauf las sich fertig.
+MENSCH_FUNDE="$($TEAM_BEUTEBUCH_TOOL list --stand 2>/dev/null | awk -F'\t' '$2 ~ /^an Mensch eskaliert/' || true)"
+MENSCH_ZAHL=0
+if [ -n "$MENSCH_FUNDE" ]; then
+    MENSCH_ZAHL="$(printf '%s\n' "$MENSCH_FUNDE" | wc -l | tr -d ' ')"
+    log "$MENSCH_ZAHL Fund(e) warten auf den Menschen (Kit-BL-372) — die Fix-Phase hat sie übergangen, nicht gelöst:"
+    while IFS=$'\t' read -r hm _ stand; do
+        log "  $hm — ${stand:-(keine Stand-Zeile; was fehlt, steht in Franks Log)}"
+    done <<< "$MENSCH_FUNDE"
+fi
+# BL-369: Die CHANGELOG-Eintraege aller Rollen dieses Laufs, gesammelt —
+# Frank und Ralph melden sie je Lauf, hier stehen sie dort, wo der Mensch
+# hinsieht. Ein Hinweis, kein Gate.
+if [ -n "$LAUF_START_HEAD" ]; then
+    CL_HINWEISE="$(team_changelog_pruefen vollautomatik "$LAUF_START_HEAD" 2>&1)"
+    if [ -n "$CL_HINWEISE" ]; then
+        while IFS= read -r zeile; do log "$zeile"; done <<< "$CL_HINWEISE"
+    fi
+fi
 # BL-255 (c): Eine planmaessig ausgelassene Stufe wird GETRENNT gezaehlt.
 # "4 genommen, 1 planmaessig uebersprungen" ist eine andere Aussage als
 # "5 genommen" — und ohne diese Zeile stuende nirgends, dass eine Stufe
@@ -810,6 +842,8 @@ if GATE_ZEILE="$(team_gate_rot_seit)"; then
     exit 44
 fi
 
+MENSCH_SATZ=""
+[ "$MENSCH_ZAHL" -gt 0 ] && MENSCH_SATZ=" $MENSCH_ZAHL Fund(e) warten auf den Menschen (Kit-BL-372)."
 benachrichtige "T.E.A.M. Vollautomatik fertig" \
-    "Kaskade durch. Dieser Lauf: $(lauf_kosten) USD · Gesamt: $(kontostand_gesamt) USD"
+    "Kaskade durch.$MENSCH_SATZ Dieser Lauf: $(lauf_kosten) USD · Gesamt: $(kontostand_gesamt) USD"
 log "Vollautomatik beendet."

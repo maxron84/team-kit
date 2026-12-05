@@ -113,6 +113,10 @@ function Steuerzeichen-Halt {
     # und bezahlen. Anhalten, weil die naechste Stufe sonst auf einer
     # Zusicherung baute, die nie rot werden kann. Ausfuehrlich in ralph.sh.
     param([int]$Stufe, [int]$Naechste)
+    # BL-369: Steht der Eintrag der Stufe im [Unreleased]-Block? Ein Hinweis,
+    # kein Halt — vor der Steuerzeichen-Pruefung, damit ein Exit 45 ihn nicht
+    # verschluckt. Entscheid des Owners: je Stufe ein Eintrag.
+    team_changelog_pruefen 'ralph' $headVorher '--verlangt'
     if (team_steuerzeichen_pruefen 'ralph' $headVorher) { return }
     Team-Fehler "Ralph: Stufe $Stufe ist gebaut und quittiert ($stateFile steht auf $Naechste), aber ihr Ergebnis trägt Steuerzeichen (siehe oben) — Exit 45 (Kit-BL-327)."
     Team-Fehler '  NICHT neu bauen: die genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann erneut starten.'
@@ -166,7 +170,9 @@ Aufgabe: Setze AUSSCHLIESSLICH Stufe $stufe aus $planDatei um.
 
 Regeln:
 1. Lies vor Beginn den [Unreleased]-Block in $TEAM_CHANGELOG — dort gelistete
-   Fixes NICHT erneut bauen.
+   Fixes NICHT erneut bauen. Trage deine Stufe dort unter '### Added' ein
+   (Was+Warum), im Commit der Stufe — nie unter einer Versionsnummer; fehlt
+   '### Added' im Block, lege sie DORT an (Kit-BL-369).
 2. Keine Features aus späteren Stufen vorwegnehmen.
 3. $SMOKE_ZEILE
 4. Genau EIN Commit: '$TEAM_FEAT_PRAEFIX(stufe$stufe): <kurzbeschreibung>'.

@@ -206,6 +206,11 @@ kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
    Menschen**, dann sieben Abschnitte: Ist-Stand · Bewertung des Bauwegs ·
    Funde des Red Teams · Closeout-Funde · echte Lauf-Kosten ·
    Release-Strategie · offene operative Schritte.
+   **Schneide ich eine Version, bleiben im neuen `[Unreleased]`-Block die
+   leeren Überschriften stehen** (`### Added`, `### Changed`, `### Fixes`;
+   `Kit-BL-369`) — sonst finden Ralph und Frank sie nur unter der alten
+   Version und tragen dort ein, und die Einträge fehlen in den nächsten
+   Versionsnotizen.
    **Für Menschen** sind zehn Sätze ohne Fachkürzel: Was war die Frage, was
    wurde gebaut, was hat überrascht, was hat es gekostet, was ist offen
    (`Kit-BL-243`). Die übrigen Abschnitte sind Nachweis, keine Erzählung —

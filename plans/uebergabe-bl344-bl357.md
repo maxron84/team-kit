@@ -69,6 +69,9 @@ und E dieser Datei, weil sie dieselben Zeilen anfassen (dort Spalte
   Einträge sind `teilweise`. Franks Teil von `BL-351` und das Werkzeug aus
   `BL-353` kommen mit dem zweiten Commit (Mechanik der Fix-Phase); die
   Gegenprobe als Mechanik ist danach ein eigener Schritt.
+- **Gebaut am 2026-12-05, zweiter Commit:** Franks Teil von `BL-351`. Offen
+  in dieser Übergabe: das Werkzeug aus `BL-353` (mit dem Ende der Fix-Phase),
+  die Mechanik aus `BL-351` und der Strang von Skizze H.
 
 ## Reihenfolge
 
@@ -117,8 +120,10 @@ Werte); Schritt 0 in `bash/entry/frank.sh:125-129` und
 `pwsh/lib.psm1:2029`.
 
 **Gebaut am 2026-12-05:** die beiden Regeltexte (a) und (b) unten, je mit
-NORM-Zeile, und „Verträge" als fester Planabschnitt. **Offen:** Franks Teil
-(der dritte Punkt unten) und die Mechanik.
+NORM-Zeile, und „Verträge" als fester Planabschnitt (erster Commit); Franks
+Teil, der dritte Punkt unten (zweiter Commit: die Planstelle im Briefing und
+im Prompt, und ein schon grüner Test geht über den Ausgang aus `BL-372` an
+den Menschen). **Offen:** die Mechanik, ein eigener Schritt.
 
 **Bauen — Regeltext, Vorschlag der Triage:**
 

@@ -11,6 +11,41 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Frank kann an den Menschen eskalieren, ohne den Lauf anzuhalten: Exit 46**
+  (`BL-372`, Entscheid des Owners: der Status ist der Ausgang, kein neues
+  Promise, kein Axel-Ausgang). Ein Fund, dessen Fix einen Entscheid oder einen
+  Lauf braucht, den nur der Mensch liefern kann, endete im Feld in drei
+  Rollbacks und einer Ermittlung ueber 9,61 USD — oder als vierter Ausgang
+  (43) mit stehendem Lauf, waehrend weitere Funde warteten. Setzt Frank jetzt
+  `an Mensch eskaliert`, endet `frank.*` mit 46: Die Statusaenderung wird
+  committet, Uncommittetes dieses Laufs verworfen, seine Commits bleiben; kein
+  Fehlversuch, kein Zaehler, keine Eskalation an Axel. Die Fix-Phase nimmt den
+  naechsten Fund, der Abschlussbericht nennt jeden Fund, der auf den Menschen
+  wartet, mit dem, was fehlt. Franks Prompt sagt, wie: committen, was traegt,
+  dann `set … 'an Mensch eskaliert' --stand '<was fehlt>'`. Tests:
+  `test_bl351_372_374_frank_und_der_mensch.py`, beide Bahnen.
+
+- **`team/tools/changelog.py`: Stehen die CHANGELOG-Eintraege eines Laufs im
+  `[Unreleased]`-Block?** (`BL-369`). Nach einem Versionsschnitt fand eine
+  Rolle `### Fixes` nur unter der alten Version und trug dort ein — im Feld
+  drei von fuenf Fixen und sechs von sieben Stufen, die in den naechsten
+  Versionsnotizen fehlten. `changelog.py pruefen --seit REV` meldet jede
+  hinzugefuegte Zeile unter der ersten Versionsueberschrift, mit `--fund` eine
+  Fundnummer ausserhalb des Blocks, mit `--verlangt` einen Lauf ohne Eintrag.
+  Frank fragt es nach der Dreisatz-Pruefung, Ralph nach jeder Quittung, die
+  Vollautomatik im Abschlussbericht; ein Hinweis, kein Exit. Die Prompts
+  beider Rollen: im Block, nie unter einer Versionsnummer (Entscheid: Ralph
+  schreibt je Stufe einen Eintrag unter `### Added`). Architekt, `TEAM.md` und
+  die CHANGELOG-Vorlage: Beim Schnitt bleiben die leeren Ueberschriften
+  stehen. Tests: `test_bl369_changelog_im_unreleased_block.py`.
+
+- **`beutebuch.py set <HM> <Status> --stand "<Halbsatz>"`** (`BL-374`). Franks
+  Quittung ueberschrieb die Stand-Zeile mit „Status auf … gesetzt" — der
+  bewusst offene Rest ging verloren. Mit `--stand` traegt die Zeile den
+  Halbsatz: was gebaut ist, was offen bleibt; ein offener Rest wird ein neuer
+  Fund `offen` (Entscheid). `list --stand` nennt den Halbsatz als dritte
+  Spalte.
+
 - **Der Eingang des Kits: `geteilt/kit-eingang.py`** (`BL-355`, Rueckfrage
   des Owners). Ein fremder Nutzer meldet als Pull Request, und der lag nicht
   in `plans/meldungen/`, solange ihn niemand merged — die Triage haette ihn
@@ -295,6 +330,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Installation, die es nennen müsste.
 
 ### Changed
+
+- **Frank nennt die Planstelle, und einen schon gruenen Test fixt er nicht**
+  (`BL-351`, Franks Teil). Stellt sein Fix einen Wert um, den der Plan
+  festlegt (Abschnitt `## Verträge`), nennt der Commit-Text die Planstelle —
+  im Briefing auf der Zeile, die `BL-335` freigegeben hat, und im Prompt. Ist
+  der Reproducer ohne Fix schon gruen, traegt die Praemisse des Funds nicht:
+  Frank fixt nicht und geht ueber den Ausgang aus `BL-372` an den Menschen.
+  Offen bleibt die Gegenprobe als Mechanik, ein eigener Schritt.
 
 - **Wohin ein Fund gehoert, den Frank nicht fixen kann oder nicht fixen
   darf — drei Faelle in der Regeldatei** (`BL-351` Regeltext, `BL-368`,

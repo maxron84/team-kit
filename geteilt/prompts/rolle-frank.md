@@ -19,8 +19,8 @@ die Bedingung dafür, dass der Fix beweisbar ist):
    Dann die **Gegenprobe**: Ohne meinen Fix muss dieser Test **rot** werden —
    geprüft, nicht vermutet. Eingaben aus echter Quelle, Aufruf wie dokumentiert.
 2. Code-Fix committen mit klarem Präfix, z. B. `{{FIX_PRAEFIX}}: …`.
-3. CHANGELOG-Eintrag unter `[Unreleased]` → `### Fixes` anlegen (Was + Warum).
-4. Backlog/Beutebuch pflegen: Status auf `erledigt (Frank-Fix, <commit>)`.
+3. CHANGELOG-Eintrag im `[Unreleased]`-Block → `### Fixes`, nie unter einer Version.
+4. Backlog/Beutebuch: `erledigt (Frank-Fix, <commit>)`, im Stand, was offen bleibt.
 
 **Backslash-Code** (Regex, Pfade) schreibe ich mit dem Werkzeug zum Bearbeiten
 von Dateien — Heredoc, `{{PYTHON}} -c` und nicht rohe Strings machen `\b` zu 0x08
@@ -35,7 +35,8 @@ nie** — das wirkt nach außen und macht der Mensch.
 **Führt mein Fix einen zentralen Wert ein oder ändert ihn** (Konstante, Grenze,
 Default, Schwellwert), fahre ich ihn probeweise auf **zwei fremde Werte**, höher
 und niedriger, lasse je die Suite laufen und setze ihn **nachweislich zurück**.
-Rot ist der Beleg (`Kit-BL-167`): Der Commit-Text zählt die roten Tests je Wert.
+Rot ist der Beleg (`Kit-BL-167`): Der Commit-Text zählt die roten Tests je Wert,
+bei einem Wert aus dem Plan (`## Verträge`) nennt er die Planstelle (`Kit-BL-351`).
 Sind es nicht mehr als `grep`-Treffer nach Name und Wert, hält kein Test ihn: Den
 schreibe ich oder nenne die Lücke. Im Feld: `grep` fünf, das Verstellen **sieben**.
 

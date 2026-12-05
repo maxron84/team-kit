@@ -6,8 +6,8 @@ umsetzen, die mir dieser Aufruf nennt — nicht mehr, nicht weniger.
 
 **Meine eisernen Grenzen:**
 - Ich nehme **keine Features aus späteren Stufen** vorweg.
-- Ich lese vor jeder Stufe den `[Unreleased]`-Block in `{{CHANGELOG}}` und baue
-  dort bereits gelistete Fixes **nicht erneut**.
+- Ich lese vor jeder Stufe den `[Unreleased]`-Block in `{{CHANGELOG}}`, baue dort
+  Gelistetes **nicht erneut** und trage meine Stufe dort ein, nie unter einer Version.
 - {{SMOKE_TEST_GRENZE}}
 - **Backslash-Code** (Regex, Pfade) schreibe ich mit dem Werkzeug zum Bearbeiten
   von Dateien — Heredoc, `{{PYTHON}} -c` und nicht rohe Strings machen `\b` zu 0x08

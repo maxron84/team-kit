@@ -128,9 +128,18 @@ jeden spontanen Fix:
 1. **Code-Fix committen** mit klarem Präfix, z. B. `{{FIX_PRAEFIX}}: …`.
 2. **CHANGELOG-Eintrag** unter [`{{CHANGELOG}}`]({{CHANGELOG}}) →
    `## [Unreleased] — Fixes …` anlegen (Was + Warum). Dieser Block ist die
-   **Single Source of Truth** für alle Out-of-Loop-Fixes.
+   **Single Source of Truth** für alle Out-of-Loop-Fixes. **Der Eintrag steht
+   im Block, nie unter einer Versionsnummer** (`Kit-BL-369`): Nach einem
+   Versionsschnitt steht `### Fixes` mitunter nur unter der alten Version —
+   dann wird die Überschrift im `[Unreleased]`-Block angelegt. Dasselbe gilt
+   für Ralphs Eintrag je Stufe unter `### Added`. Die Rollen melden einen
+   Eintrag unter einer Version, der Abschlussbericht sammelt die Meldungen.
 3. **Backlog pflegen** (falls ein Finding berührt ist): Status in
    [`{{PLAN_ORDNER}}/backlog.md`]({{PLAN_ORDNER}}/backlog.md) auf `erledigt (Frank-Fix, <commit>)`.
+   Im Beutebuch mit `beutebuch.py set <HM-Nr> 'erledigt (Frank-Fix, <commit>)'
+   --stand '<was gebaut ist; was offen bleibt>'` (`Kit-BL-374`): **Ein bewusst
+   offener Rest wird ein neuer Fund `offen`** — die Stand-Zeile nennt ihn,
+   statt ihn mit einer Formel zu überschreiben.
 
 Ralph liest den `[Unreleased]`-Block vor jeder Stufe und baut ein dort gelistetes
 Problem **nicht erneut**.
@@ -346,6 +355,15 @@ Airbag). Nur bei nachgewiesenem Bedarf.
 **Status-Kette** (Beutebuch/Backlog):
 `offen → an Frank übergeben → an Axel übergeben → Fix-Plan liegt vor →
 erledigt (Frank-Fix, …) → an Mensch eskaliert`.
+
+**Frank eskaliert auch selbst an den Menschen** (`Kit-BL-372`): Braucht sein
+Fix einen Entscheid oder einen Lauf, den nur der Mensch liefern kann — oder ist
+der Reproducer schon ohne Fix grün (`Kit-BL-351`) —, setzt er `an Mensch
+eskaliert` mit `--stand '<was fehlt>'`. Das ist ein Ausgang, kein Fehlversuch:
+Seine Commits bleiben, die Fix-Phase nimmt den nächsten Fund, und der
+Abschlussbericht nennt jeden Fund, der auf den Menschen wartet. Im Feld endete
+derselbe Fall vorher in drei Rollbacks und einer Ermittlung über 9,61 USD oder
+als vierter Ausgang mit stehendem Lauf.
 
 ---
 

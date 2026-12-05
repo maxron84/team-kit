@@ -59,6 +59,9 @@
            45 = Stufe/Fix fertig, aber Steuerzeichen im Ergebnis (BL-327, von
                 ralph.ps1 und frank.ps1 durchgereicht): kein Neubau — die
                 genannten Stellen reparieren, committen, erneut starten
+           Kein eigener Exit: Meldet frank.ps1 46 (an den Menschen eskaliert,
+           BL-372), nimmt die Fix-Phase den naechsten Fund; der
+           Abschlussbericht nennt jeden Fund, der auf den Menschen wartet.
 
   Sequenziell und sperrgesichert. Haelt die Sperre ueber den ganzen Lauf und
   gibt sie an die Kind-Skripte weiter (TEAM_LOCK_HELD=1), damit die sich nicht
@@ -132,6 +135,9 @@ $laufLog = Join-Path $logDir "vollautomatik-$(Get-Date -Format 'yyyyMMdd-HHmmss'
 # Startzeitpunkt dieses Laufs — die Pro-Lauf-Durchsetzung zaehlt nur Logs, die
 # seither entstanden sind (BL-18). 1 s Puffer gegen Sekunden-Rundung.
 $laufStart = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1
+# BL-369: Der Stand vor dem Lauf — der Abschlussbericht prueft die
+# CHANGELOG-Eintraege aller Rollen dieses Laufs gegen ihn.
+$laufStartHead = "$(& git rev-parse HEAD 2>$null)".Trim()
 
 function Log {
     # Alles doppelt: Konsole + Lauf-Log (team-status liest die letzten Zeilen).
@@ -758,6 +764,11 @@ while ($runde -lt $maxRunden) {
             Log '⚠ Fix fertig, aber Steuerzeichen im Ergebnis (Kit-BL-327) — Lauf gestoppt. Der Fund bleibt erledigt; die von Frank genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann .\vollautomatik.cmd erneut starten.'
             exit 45
         }
+        # BL-372: Der Fund braucht den Menschen — ein Ausgang, kein Halt. Der
+        # Status hat sich bewegt (Fortschritt), die naechste Runde nimmt den
+        # naechsten Fund, der Bericht nennt diesen. Ausfuehrlich in der
+        # bash-Fassung.
+        46 { $getan = 1; $fortschritt = 1; Log "Runde ${runde}: Frank hat einen Fund an den Menschen eskaliert (Kit-BL-372) — weiter mit dem nächsten; der Abschlussbericht nennt ihn." }
         default { $getan = 1; Log "Runde ${runde}: Frank-Fehlversuch (ggf. Eskalation an Axel)." }
     }
     if ($getan -eq 1) { Beutebuch-Lint-Nach "Frank (Runde $runde)" }
@@ -898,6 +909,23 @@ if ($script:lintBefunde.Count) {
     foreach ($z in $script:lintBefunde) { Log "  $z" }
 }
 Offene-Funde-Melden
+# BL-372: Was auf den Menschen wartet, und was fehlt — ein Fund auf 'an Mensch
+# eskaliert' stand im Feld still im Beutebuch, und der Lauf las sich fertig.
+$menschFunde = @(@(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('list', '--stand') 2>$null) |
+                 Where-Object { $_ -and (($_ -split "`t")[1] -like 'an Mensch eskaliert*') })
+if ($menschFunde.Count) {
+    Log "$($menschFunde.Count) Fund(e) warten auf den Menschen (Kit-BL-372) — die Fix-Phase hat sie übergangen, nicht gelöst:"
+    foreach ($z in $menschFunde) {
+        $sp = $z -split "`t"
+        $stand = if ($sp.Count -ge 3 -and $sp[2]) { $sp[2] } else { '(keine Stand-Zeile; was fehlt, steht in Franks Log)' }
+        Log "  $($sp[0]) — $stand"
+    }
+}
+# BL-369: Die CHANGELOG-Eintraege aller Rollen dieses Laufs, gesammelt — ein
+# Hinweis, kein Gate. Ausfuehrlich in der bash-Fassung.
+if ($laufStartHead) {
+    foreach ($z in @(team_changelog_pruefen -Zurueck 'vollautomatik' $laufStartHead)) { Log $z }
+}
 # BL-255 (c): Eine planmaessig ausgelassene Stufe wird GETRENNT gezaehlt.
 # "4 genommen, 1 planmaessig uebersprungen" ist eine andere Aussage als
 # "5 genommen" - und ohne diese Zeile stuende nirgends, dass eine Stufe

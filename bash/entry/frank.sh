@@ -21,6 +21,12 @@
 #       45 = Fix fertig, aber Steuerzeichen im Ergebnis (BL-327) — kein
 #            Rollback, kein Fehlversuch, der Fund bleibt erledigt; die
 #            genannten Stellen reparieren und committen, dann weiter
+#       46 = an den Menschen eskaliert (BL-372): Frank hat den Fund auf
+#            'an Mensch eskaliert' gesetzt, weil sein Fix einen Entscheid
+#            oder einen Lauf braucht, den nur der Mensch liefern kann — oder
+#            weil der Test schon ohne Fix gruen war (BL-351). Kein Rollback
+#            der Commits, kein Fehlversuch, keine Eskalation an Axel; die
+#            Fix-Phase nimmt den naechsten Fund
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
@@ -127,18 +133,25 @@ Franks Dreisatz — alle Schritte sind PFLICHT:
    heraus. Gegenprobe: OHNE deinen Fix muss dieser Test ROT sein — fahre ihn
    einmal in diesem Zustand. Ein Fund ohne wirksamen Regressionstest gilt
    nicht als erledigt (Kit-BL-22/Kit-BL-28).
+   Ist er OHNE deinen Fix schon GRÜN, fixe NICHT: Die Prämisse des Funds trägt
+   nicht, und darüber entscheidet der Mensch (Kit-BL-351) — weiter wie unten
+   bei BRAUCHT DER FIX DEN MENSCHEN, im Stand: was ohne Fix schon grün ist.
 1. $SCHRITT1
 2. Genau EIN Commit: '${TEAM_FIX_PRAEFIX}: <was+warum> ($HM)'.
    Stage dabei namentlich, was du selbst angefasst hast — nie 'git add -A' und
-   keinen Ordner blanko (Kit-BL-274).
-3. ${TEAM_CHANGELOG} unter '## [Unreleased]' → '### Fixes' den Fix eintragen (Was+Warum)
-   UND den Beutebuch-Status setzen:
-   $TEAM_BEUTEBUCH_TOOL set $HM 'erledigt (Frank-Fix, <commit-kurzhash>)'
+   keinen Ordner blanko (Kit-BL-274). Stellt dein Fix einen Wert um, den der
+   Plan festlegt (sein Abschnitt '## Verträge'), nennt der Commit-Text die
+   Planstelle (Kit-BL-351).
+3. ${TEAM_CHANGELOG} im Block '## [Unreleased]' unter '### Fixes' den Fix eintragen
+   (Was+Warum) — nie unter einer Versionsnummer; fehlt '### Fixes' im Block,
+   lege sie DORT an (Kit-BL-369). UND den Beutebuch-Status setzen, mit Stand:
+   $TEAM_BEUTEBUCH_TOOL set $HM 'erledigt (Frank-Fix, <commit-kurzhash>)' --stand '<was gebaut ist; was offen bleibt>'
+   Bleibt bewusst etwas offen, wird es ein NEUER Fund mit Status 'offen' (Kit-BL-374).
    (Den CHANGELOG-/Status-Edit im selben oder einem Folge-Commit 'docs: … ($HM)' sichern —
    die Fundnummer gehört in JEDE deiner Commit-Nachrichten, Kit-BL-236.)
 
 
-Zwei Dinge, die keine Rückfrage wert sind — hier steht die Antwort (Kit-BL-205):
+Drei Dinge, die keine Rückfrage wert sind — hier steht die Antwort (Kit-BL-205):
 * WAR DIE SUITE SCHON VOR DIR ROT, brichst du nicht ab. Du misst beide Stände
   (deinen Ausgangs-Commit und dein Ergebnis) und belegst, dass durch DEINEN Fix
   kein NEUER Fehlschlag entstanden ist; die vorbestehenden nennst du im
@@ -150,6 +163,14 @@ Zwei Dinge, die keine Rückfrage wert sind — hier steht die Antwort (Kit-BL-20
   an und fixt ihn NICHT. Das bestätigt 'Finder ist nicht Fixer', statt es zu
   verletzen. Ein Beifang, der nur im Log steht, ist verloren — im Feld wurde
   genau so einer nur gerettet, weil ein Mensch später das Log öffnete.
+* BRAUCHT DER FIX DEN MENSCHEN — einen Entscheid des Stakeholders, einen Lauf
+  an einem Zielsystem, das du nicht erreichst —, rätst du nicht: Committe, was
+  ohne ihn trägt (mit $HM in der Nachricht), dann
+  $TEAM_BEUTEBUCH_TOOL set $HM 'an Mensch eskaliert' --stand '<was fehlt>'
+  und den Status committen ('docs: … ($HM)'); Uncommittetes verwirft die
+  Fix-Phase. Ohne Promise beenden — das ist ein eigener Ausgang, kein
+  Fehlversuch: Die Fix-Phase nimmt den nächsten Fund, der Bericht nennt diesen
+  (Kit-BL-372).
 
 Es liest niemand mit: Diese Sitzung ist headless. Stelle KEINE Rückfragen —
 entscheide belegbar und schreibe auf, was du entschieden hast.
@@ -202,6 +223,24 @@ fi
 # laufen und dabei weder aufzuräumen noch den Versuchszähler fortzuschreiben.
 if [ "$BUDGET_GESPRENGT" -eq 0 ]; then
     NEUER_STATUS="$($TEAM_BEUTEBUCH_TOOL list | awk -v h="$HM" -F'\t' '$1==h{print $2}')"
+    # BL-372: Ein Fund, der den Menschen braucht, hatte im Loop keinen
+    # Ausgang. Im Feld setzte Frank 'an Mensch eskaliert' — einmal ohne
+    # Commit, einmal nach einem Teilfix — und gab regelkonform kein Promise:
+    # Das erste endete in drei Rollbacks und einer Ermittlung ueber 9,61 USD,
+    # das zweite als vierter Ausgang (Exit 43) mit stehendem Lauf. Entscheid
+    # des Owners: Der Status IST der Ausgang — kein neues Promise, kein
+    # Axel-Ausgang. Die Commits bleiben (bezahlte Arbeit, BL-214), der Zaehler
+    # faellt weg, und die Fix-Phase nimmt den naechsten Fund.
+    case "$NEUER_STATUS" in
+        "an Mensch eskaliert"*)
+            team_eskalation_sichern frank "$HM"
+            rm -f "$ATTEMPTS_FILE"
+            team_steuerzeichen_pruefen frank "$START_HASH" || true
+            team_changelog_pruefen frank "$START_HASH" --fund "$HM"
+            echo "[frank] $HM an den Menschen eskaliert — Stand: $($TEAM_BEUTEBUCH_TOOL list --stand | awk -v h="$HM" -F'\t' '$1==h{print $3}')" >&2
+            echo "  Kein Rollback der Commits, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372)." >&2
+            exit 46 ;;
+    esac
     if team_promise_in "$TEAM_LAST_OUT" "FRANK_FIX_COMPLETE" \
        && [ "$(git rev-parse HEAD)" != "$START_HASH" ] \
        && git log "$START_HASH..HEAD" --pretty=%s | grep -qF "$TEAM_FIX_PRAEFIX" \
@@ -230,6 +269,9 @@ if [ "$BUDGET_GESPRENGT" -eq 0 ]; then
             echo "  Kein Rollback, kein Fehlversuch: Der Fund bleibt erledigt. Die genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann weiter." >&2
             exit 45
         fi
+        # BL-369: Steht der Eintrag im [Unreleased]-Block? Ein Hinweis, der
+        # nichts sperrt — der Abschlussbericht sammelt ihn noch einmal.
+        team_changelog_pruefen frank "$START_HASH" --fund "$HM"
         echo "[frank] $HM erledigt (Dreisatz verifiziert)."
         exit 0
     fi

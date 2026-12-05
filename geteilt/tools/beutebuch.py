@@ -10,10 +10,17 @@ HM-Nummernraum. Der Planordner kommt aus TEAM_PLAN_ORDNER (beide
 team.config.* exportieren ihn), Rückfall `plans` (BL-342).
 
 Aufrufe:
-  beutebuch.py list [--alle]        → "HM-1<TAB>an Frank übergeben" je Zeile
-                                       (--alle bezieht das Archiv mit ein)
+  beutebuch.py list [--alle] [--stand]
+                                     → "HM-1<TAB>an Frank übergeben" je Zeile
+                                       (--alle bezieht das Archiv mit ein;
+                                       --stand haengt den Halbsatz der
+                                       Stand-Zeile als dritte Spalte an)
   beutebuch.py first <status>       → erste HM-Nr mit diesem Status (Exit 1 = keiner)
-  beutebuch.py set <HM-Nr> <status> → Status-Zeile des Blocks ersetzen
+  beutebuch.py set <HM-Nr> <status> [--stand <Halbsatz>]
+                                     → Status-Zeile des Blocks ersetzen; die
+                                       Stand-Zeile zieht mit (BL-277), mit
+                                       --stand traegt sie den Halbsatz: was
+                                       gebaut ist, was offen bleibt (BL-374)
   beutebuch.py count                → "an Frank übergeben<TAB>2" je Status
   beutebuch.py next-id              → nächste freie HM-Nr, Maximum über
                                        aktivem Buch UND Archiv (z. B. "HM-3")
@@ -151,7 +158,7 @@ NUTZUNG = {
     "dateien": "beutebuch.py dateien <HM-Nr> [--alle]",
     "reproducer": "beutebuch.py reproducer <HM-Nr> [--alle]",
     "lint": "beutebuch.py lint [<HM-Nr>] [--alle]",
-    "set": "beutebuch.py set <HM-Nr> <status>",
+    "set": "beutebuch.py set <HM-Nr> <status> [--stand <Halbsatz>]",
 }
 
 
@@ -575,12 +582,26 @@ def hinweise_text(text):
 
 
 STAND_RE = re.compile(r"^-\s+\*\*Stand\*\*:\s*(.*?)\s*$")
+
+
+def _stand_halbsatz(hm, *pfade):
+    """Der Text der Stand-Zeile eines Funds ohne Datum, oder "" (BL-372)."""
+    for pfad in pfade:
+        text = block_text(hm, pfad)
+        if text is None:
+            continue
+        for zeile in text.splitlines():
+            m = STAND_RE.match(zeile)
+            if m:
+                return re.sub(r"^\d{4}-\d{2}-\d{2}\s*—\s*", "", m.group(1))
+        return ""
+    return ""
 STAND_DATUM_RE = re.compile(r"^-\s+\*\*Stand\*\*:\s*(\d{4}-\d{2}-\d{2})")
 DATUM_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 NACHTRAG_RE = re.compile(r"nachtrag", re.I)
 
 
-def _stand_mitziehen(zeilen, status_zeile, status_neu, ende="\n"):
+def _stand_mitziehen(zeilen, status_zeile, status_neu, ende="\n", halbsatz=None):
     """BL-277: Ein Statuswechsel zieht die `Stand`-Zeile des Blocks mit.
 
     Ein Fundblock waechst nach unten und wird von oben gelesen. Im Feld wurde
@@ -588,9 +609,17 @@ def _stand_mitziehen(zeilen, status_zeile, status_neu, ende="\n"):
     die Haelfte seit neun Tagen gebaut war, stand in den Nachtraegen darunter.
     Eine Prompt-Auflage allein haelt das nicht: Besser ist, dass das Werkzeug
     die Zeile beim Schreiben selbst mitzieht. Fehlt sie, wird sie direkt unter
-    der Statuszeile angelegt."""
+    der Statuszeile angelegt.
+
+    BL-374: Mit Halbsatz traegt die Zeile ihn statt der Formel. Im Feld
+    quittierte Frank einen bewusst offenen Rest im Halbsatz der Stand-Zeile,
+    und das naechste `set` ueberschrieb ihn mit "Status auf … gesetzt" — die
+    planende Rolle las danach einen erledigten Fund ohne Rest."""
     from datetime import date
-    text = f"- **Stand**: {date.today().isoformat()} — Status auf '{status_neu}' gesetzt"
+    if halbsatz:
+        text = f"- **Stand**: {date.today().isoformat()} — {halbsatz}"
+    else:
+        text = f"- **Stand**: {date.today().isoformat()} — Status auf '{status_neu}' gesetzt"
     j = status_zeile + 1
     while j < len(zeilen) and not (zeilen[j].startswith("### ")
                                    or zeilen[j].startswith("## ")):
@@ -710,6 +739,17 @@ def main() -> int:
     aktiv_pfad = eigener_pfad or BEUTEBUCH
     archiv_pfad = _pop_flag(argv, "--archiv-pfad") or ARCHIV
     cmd = argv[0] if argv else "list"
+    # BL-374: Bei `set` traegt --stand einen Wert, bei `list` ist es ein
+    # Schalter (BL-372) — erst das Kommando, dann der Schalter. Der Halbsatz
+    # ist eine Zeile im Fundblock: Leer waere er die Formel mit anderem Namen,
+    # ein Zeilenumbruch zerschnitte den Block.
+    halbsatz = _pop_flag(argv, "--stand") if cmd == "set" else None
+    if halbsatz is not None:
+        halbsatz = " ".join(halbsatz.split())
+        if not halbsatz:
+            print("FEHLER: --stand braucht einen Halbsatz (Kit-BL-374).",
+                  file=sys.stderr)
+            return 2
     rest = argv[1:]
     if cmd in KOMMANDOS:
         _fehlendes_buch_melden(aktiv_pfad, eigener_pfad is not None)
@@ -718,6 +758,12 @@ def main() -> int:
         eintraege = parse(aktiv_pfad)
         if "--alle" in rest:
             eintraege = eintraege + parse(archiv_pfad)
+        if "--stand" in rest:
+            # BL-372: Der Abschlussbericht nennt je Fund, der auf den Menschen
+            # wartet, was fehlt — das steht im Halbsatz der Stand-Zeile.
+            for hm, status, _ in eintraege:
+                print(f"{hm}\t{status}\t{_stand_halbsatz(hm, aktiv_pfad, archiv_pfad)}")
+            return 0
         for hm, status, _ in eintraege:
             print(f"{hm}\t{status}")
         return 0
@@ -838,7 +884,7 @@ def main() -> int:
                 alt = zeilen[zeilennr]
                 ende = "\n" if alt.endswith("\n") else ""
                 zeilen[zeilennr] = STATUS_RE.sub(rf"\g<1>{status_neu}", alt.rstrip("\n")) + ende
-                _stand_mitziehen(zeilen, zeilennr, status_neu, ende)
+                _stand_mitziehen(zeilen, zeilennr, status_neu, ende, halbsatz)
                 _schreibe(aktiv_pfad, "".join(zeilen))
                 return 0
         print(f"FEHLER: {hm_soll} nicht im Beutebuch gefunden.", file=sys.stderr)

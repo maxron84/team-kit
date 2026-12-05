@@ -62,6 +62,13 @@ Bau-Commit löscht sie; als Beleg bleiben Archiv, CHANGELOG und Commits.
   Ausschlusskriterium und der Hinweis in `beutebuch.py lint` (`BL-372` ist
   `teilweise`; der schlanke Ausgang kommt mit H5). Der Abschnitt zu `BL-368`
   ist gestrichen.
+- **Gebaut am 2026-12-05, zweiter Commit (Frank, Beutebuch, CHANGELOG):** aus
+  Welle H5 `BL-369` (`team/tools/changelog.py`, gerufen von Frank, Ralph und
+  dem Abschlussbericht), `BL-374` (`beutebuch.py set … --stand`) und der
+  Ausgang aus `BL-372` (Exit 46 von `frank.*`, die Fix-Phase nimmt den
+  nächsten Fund, der Bericht nennt den eskalierten). Alle drei im Archiv,
+  ihre Abschnitte hier gestrichen. Offen aus H5: `BL-375`, `BL-376` und
+  `BL-360` (4), mit `BL-341`.
 
 ## Reihenfolge — vor die Überführung oder in ihren Strang
 
@@ -96,7 +103,7 @@ Welle H1 —, `BL-361`, `BL-365`, `BL-366`, `BL-373` — Welle H7 —,
 | H2 | `BL-371`, Nachtrag zu `BL-329` | Welle 2 der Übergabe zu `BL-328` bis `BL-343` (`BL-339`, `BL-334`, `BL-329`, `BL-332`) | **gebaut 2026-12-04** |
 | H3 | `BL-367` | Welle D (`BL-344`) | **gebaut 2026-12-04** |
 | H4 | `BL-368`, `BL-372` (1) | Welle E (`BL-351`) | **gebaut 2026-12-05** (Regeltexte, mit Welle 4 und E) |
-| H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | Franks Quittung, Franks Briefing, das Ende der Fix-Phase und der Abschlussbericht |
+| H5 | `BL-369`, `BL-374`, `BL-375`, `BL-376`, `BL-360` (4), `BL-372` nach Entscheid | Welle 4 (`BL-341`, `BL-335`) | `BL-369`, `BL-374` und der Ausgang aus `BL-372` **gebaut 2026-12-05**; `BL-375`, `BL-376` und `BL-360` (4) kommen mit `BL-341` (das Ende der Fix-Phase und der Abschlussbericht) |
 | H6 | `BL-362`, `BL-370` | Welle 5 (`BL-337`) | der eine CLI-Aufruf auf beiden Bahnen |
 | H7 | `BL-365`, `BL-373`, `BL-366`, `BL-361` | — | **gebaut 2026-12-04** |
 | — | `BL-364` | Strang von Skizze H | **nicht hier bauen**, siehe unten |
@@ -213,44 +220,6 @@ einen kurzen Auftrag neben dem langen, und ein Wächter hält beide gegeneinande
 Eine Kürzung der Regeldatei für die entfernten Rollen ist davon unabhängig und
 läuft über das Regel-Inventar, weil sie keine Geltung verlieren darf.
 
-## `BL-369` — CHANGELOG-Einträge nach dem Versionsschnitt
-
-**Wo:** Franks Prompt `bash/entry/frank.sh:134`, `pwsh/entry/frank.ps1:141`,
-`geteilt/prompts/rolle-frank.md:22`; Ralphs Prompt `bash/entry/ralph.sh:166`,
-`pwsh/entry/ralph.ps1:156`, `geteilt/prompts/rolle-ralph.md:9`. Franks
-Dreisatz-Prüfung `frank.sh:200-233`, `frank.ps1:201-229`; Ralphs Nachlauf
-`stufe_steuerzeichen_halt` (`ralph.sh:111`, `ralph.ps1:104`). Der Schnitt:
-`geteilt/prompts/rolle-architekt.md` (Release-Strategie) und
-`bootstrap/TEAM.md`. Vorlage `bootstrap/CHANGELOG.md:11-17`.
-
-**Bauen:**
-
-- Eine Bibliotheksfunktion beider Bahnen, die den Diff am CHANGELOG zwischen
-  Start und `HEAD` liest: Liegt eine hinzugefügte Zeile unterhalb der ersten
-  Versionsüberschrift, ein Hinweis mit Zeile; bei Frank zusätzlich, wenn die
-  Fundnummer im `[Unreleased]`-Block fehlt. Kein Exit, kein Rollback.
-- Aufruf nach Franks Dreisatz-Prüfung und in Ralphs Nachlauf nach der
-  Quittung; der Abschlussbericht sammelt die Hinweise.
-- Prompts: „im `[Unreleased]`-Block; fehlt dort die Überschrift, lege sie
-  dort an — nie unter einer Versionsnummer" (Ralph nach Entscheid).
-- Architekt und `TEAM.md`: beim Schnitt die leeren Überschriften im neuen
-  `[Unreleased]`-Block stehen lassen.
-
-**Fallen:**
-
-- `TEAM_CHANGELOG` ist konfigurierbar; den Pfad von dort nehmen.
-- Die Versionsüberschrift erkennt `kit-readme-pruefen.py` schon
-  (`VERSION_UEBERSCHRIFT`, `^## \[\d`) — dieselbe Regel, kein zweites Muster.
-- Franks Briefing steht auf 45 Zeilen; mit `BL-335`, `BL-351` und `BL-374`
-  zusammen schreiben.
-- Die Prüfung sitzt im Stufen-Nachlauf, den auch die Programm-Stufe aus
-  Skizze H durchlaufen soll — sie darf nicht am Promise hängen.
-
-**Tests:** ein CHANGELOG mit leerem `[Unreleased]` und `### Fixes` unter
-`## [0.1.0]`, Franks Eintrag landet unter der Version → Hinweis. Gegen den
-alten Stand: „Dreisatz verifiziert" ohne Hinweis. Eintrag im Block → kein
-Hinweis. Dasselbe für Ralph mit `### Added`.
-
 ## `BL-370` — die Auto-Memory im Rollenlauf
 
 **Wo:** dieselben Zeilen wie `BL-362`; ein Satz in
@@ -276,53 +245,6 @@ wenn sie im Prompt steht." Mit NORM-Zeile.
 **Tests:** die CLI-Attrappe aus `BL-362` sieht die Variable. Einmal von Hand
 an der echten CLI: ein Rollenlauf in einem Ordner mit Auto-Memory, das
 Transkript enthält den Index nicht mehr (vorher: enthält ihn).
-
-## `BL-372` — der Fund, der den Menschen braucht
-
-**Wo:** das Ausschlusskriterium `bootstrap/CLAUDE.md.vorlage:229-239`, die
-Status-Kette `:305-307`; `geteilt/tools/beutebuch.py:462` (`hinweise_text`);
-Exit 43 in `bash/entry/frank.sh:281-294` und `pwsh/entry/frank.ps1`; Axels
-Ergebnis `bash/entry/axel.sh:145-150`, `pwsh/entry/axel.ps1:155`; die
-Fix-Runden `vollautomatik.sh:507-576`, `vollautomatik.ps1:631-712`.
-
-**Gebaut am 2026-12-05:** (1) — der Hinweis und das erweiterte
-Ausschlusskriterium. **Offen:** der schlanke Ausgang nach Entscheid (H5).
-
-**Bauen (1), ohne Entscheidung:** ein Hinweis in `hinweise_text` — Status
-`an Frank übergeben` und eine Reproducer- oder Stand-Zeile mit „Entscheid",
-„Probe", „Stakeholder" oder „nötig" → „Braucht dieser Fund den Menschen? Dann
-nicht an Frank (Ausschlusskriterium)". Das Kriterium bekommt die Gattung:
-Braucht der Fix einen Entscheid oder einen Lauf, den nur der Mensch liefern
-kann, geht der Fund mit dem, was fehlt, an den Menschen. **Nach Entscheid:**
-der schlanke Ausgang aus der Fragen-Tabelle.
-
-**Fallen:** derselbe Absatz wie `BL-351` (b), Welle H4. Der Hinweis steht
-neben dem aus `BL-289`, den `BL-373` ändert — beide in derselben Funktion.
-Exit 43 schützt bezahlte Arbeit vor dem Rollback (`BL-214`); ein neuer
-Ausgang darf das nicht für den Normalfall aufweichen.
-
-**Tests:** der nachgestellte Block (Reproducer „nicht angelegt; Entscheid des
-Stakeholders nötig", Status `an Frank übergeben`) → Hinweis. Gegen den alten
-Stand: Exit 0 ohne Hinweis.
-
-## `BL-374` — der Halbsatz in der Stand-Zeile
-
-**Wo:** `geteilt/tools/beutebuch.py:514` (`_stand_mitziehen`), `:751`
-(`set`); Franks Prompt Schritt 3 (`frank.sh:134-137`, `frank.ps1:141`) und
-`rolle-frank.md:22`.
-
-**Bauen:** `set <HM> <Status> --stand "<Halbsatz>"` schreibt „Stand: <Datum>
-— <Halbsatz>"; ohne `--stand` wie heute. Franks Prompt: bei `erledigt` den
-Halbsatz mitgeben, was gebaut ist und was offen bleibt; ein bewusst offener
-Rest wird ein neuer Fund `offen` (Empfehlung).
-
-**Fallen:** Der Halbsatz trägt Anführungszeichen und Umlaute; auf der
-pwsh-Bahn reicht `Team-Werkzeug` ihn weiter — das Quoting dort am Kind
-belegen. Franks Briefing an der 45-Zeilen-Grenze, zusammen mit `BL-369`.
-
-**Tests:** `set HM-1 'erledigt (Frank-Fix, abc)' --stand 'Teil 1 gebaut, Teil
-2 offen als HM-2'` → die Stand-Zeile trägt den Halbsatz. Gegen den alten
-Stand: unbekanntes Argument bzw. die Formel. Ohne `--stand` → wie heute.
 
 ## `BL-375` — die Auswerteregel zieht mit
 

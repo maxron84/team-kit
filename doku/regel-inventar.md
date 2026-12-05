@@ -69,6 +69,8 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Rohmaterial des Stakeholders — nur lesen | HERLEITUNG | Regeldatei | Ob eine Änderung von der Rolle oder vom Stakeholder stammt, ist nicht zu unterscheiden |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | Regeldatei | **Code-Fix committen** mit klarem Präfix |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | Regeldatei | Dieser Block ist die **Single Source of Truth** für alle Out-of-Loop-Fixes. |
+| Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | Regeldatei | **Der Eintrag steht im Block, nie unter einer Versionsnummer** |
+| Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | Regeldatei | **Ein bewusst offener Rest wird ein neuer Fund `offen`** |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | Regeldatei | Ralph liest den `[Unreleased]`-Block vor jeder Stufe und baut ein dort gelistetes Problem **nicht erneut**. |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Kein Produktivcode.** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | Ein Fund wird sauber dokumentiert und **an Frank übergeben** (Finder ≠ Fixer). |
@@ -90,10 +92,13 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | muss dieser Test **rot** werden — geprüft, nicht vermutet |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | **Führt mein Fix einen zentralen Wert ein oder ändert ihn** |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | Rot ist der Beleg |
+| Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | bei einem Wert aus dem Plan (`## Verträge`) nennt er die Planstelle |
+| Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | nie unter einer Version |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | **Backslash-Code** (Regex, Pfade) schreibe ich mit dem Werkzeug zum Bearbeiten von Dateien |
 | Franks Dreisatz — Out-of-Loop-Fixes  ✅ erprobt | NORM | rolle-frank | Vor dem Commit: `{{PYTHON}} team/tools/steuerzeichen.py pruefen` |
 | Das Team (Rollen) | NORM | rolle-ralph | **Backslash-Code** (Regex, Pfade) schreibe ich mit dem Werkzeug zum Bearbeiten von Dateien |
 | Das Team (Rollen) | NORM | rolle-ralph | Vor dem Commit: `{{PYTHON}} team/tools/steuerzeichen.py pruefen` |
+| Das Team (Rollen) | NORM | rolle-ralph | trage meine Stufe dort ein, nie unter einer Version |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | HERLEITUNG | Regeldatei | eine **neue** Testdatei ist nie vorab referenziert, ihr regelkonformer Fix würde also stillschweigend zurückgerollt |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Reproduktion selbst eine Messreihe ist** |
 | Harry & Marv — Read-Only Red Team  ✅ erprobt (manuell **und** automatisiert) | NORM | Regeldatei | **Ebenso nicht an Frank geht ein Fund, dessen Erwartung einen Wert aus den Verträgen des Plans umstellt** |
@@ -107,6 +112,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | **Auth:** **Abo-first mit aufruf-lokalem API-Fallback** |
 | Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | **Ermittlungsakte** in |
 | Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | Nur wenn **selbst Axel** nicht weiterkommt: `an Mensch eskaliert`. |
+| Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | **Frank eskaliert auch selbst an den Menschen** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **1. Skizze zuerst.** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | Nur die **jeweils nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze. |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Jeder ausgehärtete Plan trägt einen Abschnitt `## Verträge`** |
