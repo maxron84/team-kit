@@ -11,6 +11,37 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Programm-Stufe im Bau: `TEAM_WEG_RALPH=lokal` und
+  `team/tools/programmstufe.py`** (`BL-352`, `BL-354` Ebene 1, `BL-247`
+  Punkt 4; Welle S1 von Skizze H, entschieden am 2026-12-03 und 2026-12-06).
+  Ein lokales Modell baut ueber ein eigenes Programm, in `Feld H` die
+  Werkbank; der Loop rief je Stufe immer die CLI, eine lokal gebaute Stufe
+  quittierte der Mensch von Hand, und im Ledger fehlte die Bauzeile von
+  neunzehn Kaskaden. Steht `TEAM_WEG_RALPH` auf `lokal`, ruft Ralph je Stufe
+  das Programm aus `TEAM_PROGRAMM_BAU` (`{plan}`, `{stufe}`) statt der CLI,
+  mit der Frist `TEAM_PROGRAMM_BAU_FRIST` (Default 10800 s). Vorab, ohne
+  Aufruf (Exit 2): Platzhalter, mindestens eine Abnahmequelle unter
+  `<planstamm>/stufe-<N>/` im HEAD, ein sauberer Baum. Quittiert ist die
+  Stufe ohne Promise: Exit 0, ein neuer Commit, ein sauberer Baum, die
+  Abnahmequellen unberuehrt und jedes Ziel byte-gleich seiner Quelle. Sonst
+  haelt der Loop mit dem neuen Exit 47 an, ohne Rueckfall auf die CLI und ohne
+  Rollback; die Vollautomatik stoppt mit eigener Zeile. Das Ergebnis steht im
+  Format eines CLI-Logs (`team_weg`, `team_programm`, Token aus den Trailern
+  `*-Modell`/`*-Token` als `modelUsage`; `*-USD` heisst entfernt gebaut, der
+  Betrag geht durch den Deckel je Stufe). Den CHANGELOG-Eintrag schreibt der
+  Loop (`docs(stufe<N>): CHANGELOG`). `kosten.py`: Die Bauzeile traegt `auth`
+  `lokal`, wenn alle Logs lokal waren, sonst die Notiz „davon N Stufe(n)
+  lokal"; je Stufe Weg, Sekunden und Token im Quellenfeld; ein Programm-Log
+  ist kein Eichpunkt, sein Modell keine Frage der CLI, `turns` nennt es
+  gesondert, ein entfernter Lauf zaehlt im Split unter `api`. Die
+  Startpruefung lehnt einen unbekannten Weg, `gemischt` und `lokal` ohne
+  Befehl vor jedem Start ab; `vollautomatik --pruefen` nennt den Weg des
+  Baus. Bei `lokal` sehen Harry, Marv und Axel `*/stufe-*/*` im Plan-Ordner
+  als fremdes Eigentum, und der Hinweis aus `BL-237` schweigt zu den Quellen
+  (`TEAM_PLAN_ORDNER_BESTAND` bleibt unveraendert). Doku: beide
+  `team.config.*`, `TEAM.md`, die Regel-Vorlage, das Briefing des
+  Architekten. Tests: `test_bl352_die_programmstufe_im_bau.py`, beide Bahnen.
+
 - **Franks Gegenprobe als Mechanik: `team/tools/gegenprobe.py` und
   `TEAM_EINZELTEST`** (`BL-351`, Entscheid des Owners: die Mechanik als
   eigener Schritt, der Befehl als neuer Wert, leer per Default). Franks

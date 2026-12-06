@@ -22,6 +22,13 @@ WAS GEPRUEFT WIRD (die Commits REV..HEAD, im committeten Stand)
     Ein Hinweis, kein Urteil: Die Rollen melden den Befund, ihr Exit aendert
     sich nicht, nichts wird zurueckgerollt (Entscheid des Owners zu BL-369).
 
+WAS EINGETRAGEN WIRD (die Funktion `eintragen`, Kit-BL-352)
+    Eine Programm-Stufe baut ein Programm, das den Block nicht kennt; ihren
+    Eintrag schreibt der Loop (Entscheid des Owners, 2026-12-06), ueber
+    `programmstufe.py changelog`. Die Zeile kommt ans Ende des Abschnitts
+    (`### Added`) im [Unreleased]-Block; fehlt der Abschnitt dort, wird er
+    dort angelegt, fehlt der Block, vor der ersten Version — nie darunter.
+
 Aufruf:
   changelog.py pruefen --seit REV [--fund HM-N] [--verlangt] [--datei PFAD]
       --datei  der CHANGELOG, relativ zur Wurzel des Projekts (Default:
@@ -133,6 +140,77 @@ def pruefen(seit, datei, fund=None, verlangt=False):
                             f"von {datei} geschrieben — je Stufe gehoert dort "
                             f"ein Eintrag hin (Kit-BL-369).")
     return hinweise
+
+
+UEBERSCHRIFT_2_RE = re.compile(r"^##\s")
+UEBERSCHRIFT_2_3_RE = re.compile(r"^#{2,3}\s")
+
+
+def eintragen(text, abschnitt, zeile):
+    """Der Text mit `zeile` am Ende von `### <abschnitt>` im [Unreleased]-Block.
+
+    Fehlt der Abschnitt im Block, steht er danach an seinem Anfang; fehlt der
+    Block, steht er vor der ersten Versionsueberschrift (oder am Ende) — nie
+    unter einer Version, dieselbe Regel wie die Pruefung oben. Die
+    Zeilenenden bleiben, wie der Text sie hat (CRLF oder LF)."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    # Ein Text, der mit einem Zeilenende schliesst, endet hier auf "": Das
+    # bleibt das letzte Element, eingefuegt wird davor.
+    ende = len(zeilen) - 1 if zeilen and zeilen[-1] == "" else len(zeilen)
+    kopf = re.compile(rf"^###\s+{re.escape(abschnitt)}\s*$", re.IGNORECASE)
+    version = next((i for i, z in enumerate(zeilen[:ende]) if VERSION_RE.match(z)),
+                   None)
+    block = next((i for i, z in enumerate(zeilen[:ende]) if UNRELEASED_RE.match(z)),
+                 None)
+    if block is None or (version is not None and block > version):
+        stelle = version if version is not None else ende
+        neu = ["## [Unreleased]", "", f"### {abschnitt}", "", zeile]
+        if version is not None:
+            neu.append("")
+        if stelle > 0 and zeilen[stelle - 1].strip():
+            neu.insert(0, "")
+        zeilen[stelle:stelle] = neu
+        return nl.join(zeilen)
+    block_ende = next((i for i in range(block + 1, ende)
+                       if UEBERSCHRIFT_2_RE.match(zeilen[i])), ende)
+    titel = next((i for i in range(block + 1, block_ende)
+                  if kopf.match(zeilen[i])), None)
+    if titel is None:
+        zeilen[block + 1:block + 1] = ["", f"### {abschnitt}", "", zeile]
+        if block + 5 < len(zeilen) and zeilen[block + 5].strip():
+            zeilen.insert(block + 5, "")
+        return nl.join(zeilen)
+    abschnitt_ende = next((i for i in range(titel + 1, block_ende)
+                           if UEBERSCHRIFT_2_3_RE.match(zeilen[i])), block_ende)
+    letzte = next((i for i in range(abschnitt_ende - 1, titel, -1)
+                   if zeilen[i].strip()), None)
+    if letzte is not None:
+        zeilen.insert(letzte + 1, zeile)
+        return nl.join(zeilen)
+    # Ein leerer Abschnitt: eine Leerzeile davor, und eine danach, wenn
+    # gleich die naechste Ueberschrift folgt.
+    neu = ["", zeile]
+    if abschnitt_ende < ende:
+        neu.append("")
+    zeilen[titel + 1:abschnitt_ende] = neu
+    return nl.join(zeilen)
+
+
+def im_block(seit, datei):
+    """Hat REV..HEAD eine nicht leere Zeile in den [Unreleased]-Block von DATEI
+    geschrieben? None, wenn REV unbekannt ist."""
+    neu = hinzugefuegt(seit, datei)
+    if neu is None:
+        return None
+    text = stand_head(datei) or []
+    version = next((i for i, z in enumerate(text, 1) if VERSION_RE.match(z)), None)
+    unreleased = next((i for i, z in enumerate(text, 1)
+                       if UNRELEASED_RE.match(z)), None)
+    if unreleased is None or (version is not None and unreleased > version):
+        return False
+    ende = version if version is not None else len(text) + 1
+    return any(unreleased < nr < ende and z.strip() for nr, z in neu)
 
 
 def main(argv):

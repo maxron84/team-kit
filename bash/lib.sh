@@ -79,6 +79,23 @@ TEAM_LAUFZEIT_PRAEFIX="${TEAM_LAUFZEIT_PRAEFIX:-}"
 # BL-351: Der Befehl fuer EINE Testdatei (siehe team.config.sh). Leer =
 # Franks Gegenprobe laeuft nicht, und Frank sagt es bei jedem Fix.
 TEAM_EINZELTEST="${TEAM_EINZELTEST:-}"
+# BL-352, BL-354 Ebene 1: Der Weg des Baus (siehe team.config.sh). entfernt =
+# je Stufe die Agenten-CLI, wie bisher; lokal = je Stufe das Programm aus
+# TEAM_PROGRAMM_BAU, mit der Frist TEAM_PROGRAMM_BAU_FRIST (Sekunden).
+TEAM_WEG_RALPH="${TEAM_WEG_RALPH:-entfernt}"
+TEAM_PROGRAMM_BAU="${TEAM_PROGRAMM_BAU:-}"
+TEAM_PROGRAMM_BAU_FRIST="${TEAM_PROGRAMM_BAU_FRIST:-10800}"
+# BL-352 (3): Was die Pruefrollen im Plan-Ordner als fremdes Eigentum sehen.
+# Baut ein Programm, liegen dort die Abnahmetests jeder Stufe
+# (<planstamm>/stufe-<N>/), und Harry, Marv und Axel duerfen in den Ordner
+# schreiben — ohne den Eintrag hier aenderten sie die Quelle, gegen die der
+# Loop die Stufe quittiert. Eine Prompt-Auflage wie der Bestand (BL-51),
+# keine Guard-Sperre (verworfen in Skizze H). TEAM_PLAN_ORDNER_BESTAND selbst
+# bleibt, was beim Einzug da war — das Update meldet ihn so.
+TEAM_PLAN_ORDNER_FREMD="${TEAM_PLAN_ORDNER_BESTAND:-}"
+if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+    TEAM_PLAN_ORDNER_FREMD="${TEAM_PLAN_ORDNER_FREMD:+$TEAM_PLAN_ORDNER_FREMD }*/stufe-*/*"
+fi
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -1870,7 +1887,59 @@ team_startpruefung() {
         return 1
     fi
     TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
+    TEAM_WEG_RALPH="$TEAM_WEG_RALPH" TEAM_PROGRAMM_BAU="$TEAM_PROGRAMM_BAU" \
+    TEAM_PROGRAMM_BAU_FRIST="$TEAM_PROGRAMM_BAU_FRIST" \
         "$TEAM_PYTHON" "$werkzeug" "$@"
+}
+
+# --- Die Programm-Stufe im Bau (BL-352, BL-354 Ebene 1) ----------------------
+# team_programmstufe <plan> <stufe> <out> — baut die Stufe mit dem Programm
+# aus TEAM_PROGRAMM_BAU statt der CLI (team/tools/programmstufe.py fahren).
+# Rueckgabe wie das Werkzeug: 0 quittiert, 47 nicht quittiert, 2 vorab
+# abgelehnt (das Programm lief nicht), 130 abgebrochen. Danach stehen
+# TEAM_LAST_OUT (das Ergebnis, im Format eines CLI-Logs) und TEAM_LAST_COST
+# (0 lokal; der Betrag, wenn das Programm entfernt baute).
+#
+# WAS DAS LOESTE (Skizze H, `Feld H`). Ein lokales Modell baut ueber ein
+# eigenes Programm, die Werkbank. Der Loop rief immer die CLI; eine lokal
+# gebaute Stufe quittierte ein Mensch von Hand, `.ralph-state`
+# eingeschlossen, und im Ledger fehlte die Bauzeile von neunzehn Kaskaden.
+# Die Pruefung steht einmal, im Werkzeug, fuer beide Bahnen gleich: Exit 0
+# und ein neuer Commit sind die Quittung, die Abnahmetests des Architekten
+# bleiben unveraendert. Die Muster der Laufzeitdateien gehen ueber die
+# Umgebung dieses einen Aufrufs mit, wie bei der Startpruefung.
+team_programmstufe() {
+    local plan="$1" stufe="$2" out="$3" werkzeug rc=0
+    TEAM_LAST_OUT="$out"
+    TEAM_LAST_COST="0"
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/programmstufe.py"
+    if [ ! -f "$werkzeug" ]; then
+        echo "[ralph] team/tools/programmstufe.py fehlt — die Stufe wird nicht lokal gebaut (Kit-BL-352)." >&2
+        return 2
+    fi
+    TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
+        "$TEAM_PYTHON" "$werkzeug" fahren --plan "$plan" --stufe "$stufe" \
+        --befehl "$TEAM_PROGRAMM_BAU" --log "$out" \
+        --frist "${TEAM_PROGRAMM_BAU_FRIST:-10800}" || rc=$?
+    [ -f "$out" ] && TEAM_LAST_COST="$(team_extract_cost_usd "$out")"
+    return "$rc"
+}
+
+# team_programm_changelog <rolle> <out> — der CHANGELOG-Eintrag einer
+# quittierten Programm-Stufe, in einem eigenen Commit (Entscheid des Owners,
+# 2026-12-06: der Loop schreibt ihn; das Programm kennt den
+# [Unreleased]-Block nicht). Ein Hinweis, kein Halt: Scheitert der Eintrag,
+# steht der Baum wie vorher, und die Pruefung aus BL-369 meldet die Luecke.
+team_programm_changelog() {
+    local rolle="$1" out="$2" werkzeug
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/programmstufe.py"
+    if [ ! -f "$werkzeug" ]; then
+        echo "[$rolle] CHANGELOG: team/tools/programmstufe.py fehlt — kein Eintrag (Kit-BL-352)." >&2
+        return 0
+    fi
+    "$TEAM_PYTHON" "$werkzeug" changelog --log "$out" \
+        --datei "${TEAM_CHANGELOG:-CHANGELOG.md}" || true
+    return 0
 }
 
 team_guard_begin() {

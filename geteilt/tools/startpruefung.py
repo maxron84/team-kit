@@ -20,6 +20,10 @@ DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
 
     3. Phase 1 faellig: Der aktive Plan liegt im Git und gleicht dem HEAD.
        Sonst ABBRUCH. Fehlt der Plan ganz, bleibt das Ralphs eigener Fehler.
+       Dazu der Weg des Baus (BL-352, BL-354): `TEAM_WEG_RALPH` ist
+       `entfernt` (die CLI, Default) oder `lokal`; `lokal` braucht
+       `TEAM_PROGRAMM_BAU`, und `TEAM_PROGRAMM_BAU_FRIST` ist eine Zahl.
+       Sonst ABBRUCH — `gemischt` mit dem Hinweis, dass es spaeter kommt.
     4. Phase 2 oder 3 faellig: Ohne `TEAM_REDTEAM_FOCUS` ABBRUCH — ausser
        mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Den Fokus eines unterbrochenen Laufs
        setzt die Bahn vorher selbst und sagt es mit `--fokus-uebernommen`.
@@ -53,7 +57,8 @@ NUTZUNG
 
     Welche Pfade als Laufzeitdateien und Ignoriertes gelten, sagen
     TEAM_GUARD_LAUFZEIT und TEAM_GUARD_IGNORIERT in der Umgebung — die
-    Bibliothek setzt sie fuer diesen einen Aufruf. Bewusst nicht als
+    Bibliothek setzt sie fuer diesen einen Aufruf, ebenso TEAM_WEG_RALPH,
+    TEAM_PROGRAMM_BAU und TEAM_PROGRAMM_BAU_FRIST. Bewusst nicht als
     Argument: Unter Windows kann der Interpreter ein .bat-Shim sein, und
     cmd.exe zerlegte ein `|` oder `^` im Muster.
 
@@ -120,6 +125,42 @@ def plan_befunde():
             "  Gebaut wuerde nach einem Stand, den kein Commit festhaelt.",
             f"  Committen, dann erneut starten: {commit}"])]
     return []
+
+
+WEGE = ("entfernt", "lokal")
+
+
+def weg_befunde(umgebung):
+    """3. Der Weg des Baus (BL-352, BL-354 Ebene 1). Ein Abbruch vor jedem
+    Start, auch bei Ralph allein: Ein unbekannter Weg fiele sonst still auf
+    die CLI zurueck, und `lokal` ohne Befehl wuesste nicht, was es ruft."""
+    weg = (umgebung.get("TEAM_WEG_RALPH") or "entfernt").strip()
+    befehl = (umgebung.get("TEAM_PROGRAMM_BAU") or "").strip()
+    frist = (umgebung.get("TEAM_PROGRAMM_BAU_FRIST") or "").strip()
+    setzen = ("  Setzen in team.config.*, dann erneut starten: "
+              "TEAM_WEG_RALPH=entfernt (die Agenten-CLI) oder "
+              "TEAM_WEG_RALPH=lokal mit TEAM_PROGRAMM_BAU.")
+    if weg == "gemischt":
+        return [(ABBRUCH, [
+            "TEAM_WEG_RALPH='gemischt' gibt es noch nicht — die Auswahl je "
+            "Stufe kommt spaeter (Skizze H); heute gelten 'entfernt' und "
+            "'lokal' (Kit-BL-354).", setzen])]
+    if weg not in WEGE:
+        return [(ABBRUCH, [
+            f"TEAM_WEG_RALPH='{weg}' ist unbekannt — erlaubt sind 'entfernt' "
+            f"und 'lokal' (Kit-BL-354).", setzen])]
+    befunde = []
+    if weg == "lokal" and not befehl:
+        befunde.append((ABBRUCH, [
+            "TEAM_WEG_RALPH='lokal', aber TEAM_PROGRAMM_BAU ist leer — der Bau "
+            "wuesste nicht, welches Programm er ruft (Kit-BL-352).",
+            "  Eintragen in team.config.*: TEAM_PROGRAMM_BAU mit dem Befehl, "
+            "{plan} und {stufe} darin — oder TEAM_WEG_RALPH=entfernt."]))
+    if weg == "lokal" and frist and not (frist.isdigit() and int(frist) > 0):
+        befunde.append((ABBRUCH, [
+            f"TEAM_PROGRAMM_BAU_FRIST='{frist}' ist keine Zahl in Sekunden "
+            f"(Kit-BL-352).", "  Leer lassen heisst 10800 (drei Stunden)."]))
+    return befunde
 
 
 def _fokus_protokoll(rolle):
@@ -263,6 +304,7 @@ def vollautomatik(ab_phase, uebernommen=False, umgebung=None):
     fokuslage = "nicht noetig (Start bei Phase 4)"
     if ab_phase <= 1:
         befunde += plan_befunde()
+        befunde += weg_befunde(umgebung)
     if ab_phase <= 3:
         fokus = (umgebung.get("TEAM_REDTEAM_FOCUS") or "").strip()
         fokus2 = (umgebung.get("TEAM_REDTEAM_FOCUS_2") or "").strip()
@@ -276,10 +318,11 @@ def vollautomatik(ab_phase, uebernommen=False, umgebung=None):
     return _ergebnis(befunde)
 
 
-def plan():
-    befunde = plan_befunde()
+def plan(umgebung=None):
+    umgebung = os.environ if umgebung is None else umgebung
+    befunde = plan_befunde() + weg_befunde(umgebung)
     if befunde:
-        befunde[0][1].append("  Kein Aufruf, keine Kosten.")
+        befunde[-1][1].append("  Kein Aufruf, keine Kosten.")
     _drucken(befunde, None)
     return 2 if befunde else 0
 

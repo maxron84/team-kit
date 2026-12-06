@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 2744](https://img.shields.io/badge/Regressionstests-2744-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 2809](https://img.shields.io/badge/Regressionstests-2809-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 309 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 311 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 2744 Regressionstests.
+`TEAM.md` und 2809 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -127,17 +127,20 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 7 Einträge.** Einer kommt aus der Triage vom 2026-12-03
-(`Feld H`), zwei aus der vom 2026-10-28 (`Feld H`), einer aus der vom
-2026-10-17 (`Feld F`). Alle vier gehören in den Strang von Skizze H, die der
-Owner am 2026-12-03 entschieden hat: `BL-352`, `BL-354`, `BL-364` und Teil B
-von `BL-340` (Teil A steht seit dem 2026-12-05). Drei sind zum Teil gebaut,
-zwei davon mit Absicht. Einer ist ein
+**Offen sind 6 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+(`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
+2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
+Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
+`BL-340` (Teil A steht seit dem 2026-12-05). Seit dem 2026-12-06 wird der
+Strang gebaut: Die erste Welle, die Programm-Stufe im Bau (`BL-352`), ist
+abgetragen, und `BL-354` hat damit seine erste Ebene, die Vorgabe je Rolle.
+Vier sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
 Hand und eine Skizze.
 `BL-247` hat seinen ersten Schritt: Das Ledger trägt jetzt die Messung — Token
-je Modell und Sorte — statt nur ihres Dollarwerts. Den zweiten Schritt, die
+je Modell und Sorte — statt nur ihres Dollarwerts, und eine lokal gebaute
+Stufe trägt die Kennung `lokal` statt eines Dollarbetrags. Den zweiten Schritt, die
 Dollar aus den Token nachzurechnen, verschiebt die Meldung selbst, bis es
 Ledger-Zeilen gibt, gegen die er sich prüfen lässt. `BL-243` hat seinen kleinen
 Vorschlag (zehn Sätze für Menschen vorneweg in jedem Abschluss-Doc); das
@@ -156,14 +159,15 @@ selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
 2026-12-03 (`BL-359`, `BL-363`,
 `BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`, `BL-367`); am 2026-12-05
 `BL-335`, `BL-368`, `BL-369`, `BL-372`, `BL-374`, `BL-341`, `BL-360`, `BL-376`,
-`BL-353`, `BL-375`, `BL-337`, `BL-362`, `BL-370` und `BL-351`. Die Begründung jeder
+`BL-353`, `BL-375`, `BL-337`, `BL-362`, `BL-370` und `BL-351`; am 2026-12-06
+`BL-352`. Die Begründung jeder
 Entscheidung steht im Archiv bei ihrem Eintrag. Dass
 Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
 erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (306 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (307 Einträge).
 
 ---
 
@@ -429,8 +433,12 @@ grün, der Guard hält, das Promise-Protokoll wird durchgehalten, und der
 Smoke-Test des Feldprojekts bleibt es auch. Bis dahin läuft die Entwicklung mit
 den üblichen Cloud-Modellen weiter. Den Schalter dafür — je Rolle, je Stufe
 oder auf Zuruf lokal, entfernt nur auf ausdrückliche Anweisung — skizziert
-**Skizze H** in den [Roadmap-Skizzen](plans/roadmap-skizzen.md); gebaut ist
-davon nichts.
+**Skizze H** in den [Roadmap-Skizzen](plans/roadmap-skizzen.md). Gebaut ist
+davon die erste Ebene für den Bau: Mit `TEAM_WEG_RALPH=lokal` baut je Stufe ein
+konfiguriertes Programm statt der Agenten-CLI, etwa eine Werkbank mit lokalem
+Modell, und der Loop quittiert die Stufe am Diff (`BL-352`, Abschnitt in
+`TEAM.md`). Der Zuruf für einen Lauf, die Auswahl je Stufe und die übrigen
+Rollen kommen danach.
 
 ## Herkunft
 
@@ -466,7 +474,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-376`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (306 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (307 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -710,12 +718,13 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       kit_meldung.py, smoke_warten.py, protokolle.py,
 │                       prozesse.py, schreibzone.py, kit_stand.py,
 │                       kit_basis.py, steuerzeichen.py, changelog.py,
-│                       konsolenprobe.py, auswerteregel.py, gegenprobe.py
+│                       konsolenprobe.py, auswerteregel.py, gegenprobe.py,
+│                       programmstufe.py
 │                       — Ledger, Beutebuch und Kostenrechnung liegen auf
 │                       beiden Wegen in denselben Dateien. Die pwsh-Bahn ist
 │                       eine zweite ORCHESTRIERUNG, kein zweiter Zustandscode
 ├── prompts/            Sechs Rollen-Briefings (inkl. Architekt)
-├── tests/              238 Testdateien, 2744 Fälle — der Doppelbahn-Harnisch
+├── tests/              239 Testdateien, 2809 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -979,11 +988,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2744 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 2809 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 2744 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 2809 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1021,7 +1030,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 309 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 311 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

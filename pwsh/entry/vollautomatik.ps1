@@ -59,6 +59,11 @@
            45 = Stufe/Fix fertig, aber Steuerzeichen im Ergebnis (BL-327, von
                 ralph.ps1 und frank.ps1 durchgereicht): kein Neubau — die
                 genannten Stellen reparieren, committen, erneut starten
+           47 = lokale Stufe nicht quittiert (BL-352, von ralph.ps1
+                durchgereicht, wenn TEAM_WEG_RALPH=lokal): Das Programm hat die
+                Stufe nicht gebaut oder die Abnahmetests veraendert. Kein
+                Gate, kein Rueckfall — der Mensch entscheidet nach dem
+                Bericht des Programms im Log
            Kein eigener Exit: Meldet frank.ps1 46 (an den Menschen eskaliert,
            BL-372), nimmt die Fix-Phase den naechsten Fund; der
            Abschlussbericht nennt jeden Fund, der auf den Menschen wartet.
@@ -665,12 +670,21 @@ function Nur-Pruefen {
         exit 1
     }
     $phase = Phasen-Name $script:abPhase
+    $weg = Bau-Weg-Zusatz
     switch ($rc) {
-        0 { Log "Prüfung ohne Start (--pruefen): nichts zu melden — ein Start begänne bei $phase." }
-        3 { Log "Prüfung ohne Start (--pruefen): Warnungen, siehe oben — ein Start liefe trotzdem, ab $phase, und wiederholte sie im Abschlussbericht." }
+        0 { Log "Prüfung ohne Start (--pruefen): nichts zu melden — ein Start begänne bei $phase$weg." }
+        3 { Log "Prüfung ohne Start (--pruefen): Warnungen, siehe oben — ein Start liefe trotzdem, ab $phase$weg, und wiederholte sie im Abschlussbericht." }
         2 { Log 'Prüfung ohne Start (--pruefen): Ein Start hielte an, Grund oben.' }
     }
     exit $rc
+}
+
+function Bau-Weg-Zusatz {
+    # BL-352, BL-354 Ebene 1: Welcher Weg baut, wenn Phase 1 ansteht — fuer die
+    # Pruefung ohne Start. Leer, wenn der Lauf erst spaeter beginnt.
+    if ($script:abPhase -gt 1) { return '' }
+    if ($TEAM_WEG_RALPH -eq 'lokal') { return "; der Bau lokal, je Stufe: $TEAM_PROGRAMM_BAU (Kit-BL-352)" }
+    return '; der Bau entfernt, über die Agenten-CLI'
 }
 
 Phasen-Zeiger-Lesen
@@ -700,7 +714,11 @@ if ($spRc -eq 3) {
 
 # --- Phase 1: Ralph baut die Kaskade ------------------------------------------
 if (Phasen-Faellig 1) {
-Log '=== PHASE 1: Ralph (Bau der Kaskade) ==='
+if ($TEAM_WEG_RALPH -eq 'lokal') {
+    Log "=== PHASE 1: Ralph (Bau der Kaskade, lokal: $TEAM_PROGRAMM_BAU) ==="
+} else {
+    Log '=== PHASE 1: Ralph (Bau der Kaskade) ==='
+}
 $rc = Rolle-Starten './ralph.ps1'
 if ($rc -eq 42) {
     Log '⏸ Lauf pausiert (Ralph) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach .\vollautomatik.cmd erneut starten. Kein Fehler, kein Datenverlust (State steht).'
@@ -708,9 +726,17 @@ if ($rc -eq 42) {
 }
 if ($rc -eq 2) {
     # BL-333: Ralph hat nicht begonnen — der Plan liegt nicht im Git oder
-    # weicht vom HEAD ab. Kein "Fehler (1)": Gekostet hat das nichts.
-    Log 'Ralph hat nicht begonnen (Exit 2, Grund darüber) — kein Aufruf, nichts gekostet (Kit-BL-333).'
+    # weicht vom HEAD ab. Kein "Fehler (1)": Gekostet hat das nichts. BL-352:
+    # ebenso eine Programm-Stufe, die vorab abgelehnt ist — womoeglich nach
+    # schon gebauten Stufen, deshalb "die Stufe".
+    Log 'Ralph hat die Stufe nicht begonnen (Exit 2, Grund darüber) — kein Aufruf, nichts gekostet (Kit-BL-333, Kit-BL-352).'
     exit 2
+}
+if ($rc -eq 47) {
+    # BL-352: Eigener Ausgang, kein "Fehler" — ausfuehrlich in
+    # vollautomatik.sh. Kein Gate, kein Rueckfall auf die CLI.
+    Log '⚠ Lokale Stufe nicht quittiert (Kit-BL-352) — Lauf gestoppt, der Mensch entscheidet: Bericht des Programms im Log von Ralph (darüber). Nichts zurückgerollt, kein Rückfall auf die CLI.'
+    exit 47
 }
 if ($rc -eq 43) {
     # BL-41: Eigener Ausgang neben 0/1/42 — Ralphs Meldung nennt bereits den

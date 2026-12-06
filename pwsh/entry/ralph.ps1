@@ -9,9 +9,14 @@
                               Schritt und hat danach ohnehin Feierabend)
             TEAM_MODEL_LOOP   Modell (Default sonnet)
             AUTH_MODE         api|abo (siehe team/lib.psm1)
+            TEAM_WEG_RALPH    entfernt (die Agenten-CLI, Default) oder lokal:
+                              je Stufe das Programm aus TEAM_PROGRAMM_BAU
+                              (BL-352, siehe team.config.ps1)
   Exit:     0 = Kaskade fertig/Cap erreicht · 1 = Fehler
             2 = kein Aufruf: Der aktive Plan liegt nicht im Git oder weicht
-                vom letzten Commit ab (BL-333) — committen, dann erneut starten
+                vom letzten Commit ab (BL-333) — committen, dann erneut
+                starten; ebenso ein unbekannter Weg, `lokal` ohne Programm
+                oder eine Programm-Stufe, die vorab abgelehnt ist (BL-352)
             42 = Session-Limit oder Abo-Anmeldung abgelaufen — Stufe pausiert (kein Fehler, State steht)
                  — oder ein abgebrochener Rollenaufruf hat Arbeit liegen lassen
                  (BL-326): sichten (committen oder verwerfen), dann erneut starten
@@ -21,6 +26,11 @@
             45 = Stufe gebaut und quittiert, aber Steuerzeichen im Ergebnis
                  (BL-327): State steht schon auf der naechsten Stufe — nicht
                  neu bauen, die genannten Stellen reparieren und committen
+            47 = lokale Stufe nicht quittiert (BL-352): Das Programm endete
+                 nicht mit Exit 0 und einem Commit, oder es hat die
+                 Abnahmetests veraendert. State steht, nichts zurueckgerollt,
+                 kein Rueckfall auf die CLI — der Mensch entscheidet nach dem
+                 Bericht des Programms (im Log und darueber)
 #>
 $ErrorActionPreference = 'Stop'
 # BL-122: Seit PowerShell 7.4 ist $PSNativeCommandUseErrorActionPreference
@@ -157,11 +167,51 @@ while ($true) {
     # Auffrischen bauten die Stufen 2..N ohne Sicherheitsnetz.
     team_smoke_auffrischen
 
-    [Console]::Out.WriteLine("=== Ralph: Stufe $stufe (Plan: $planDatei, Budget: $ralphBudget USD) ===")
+    if ($TEAM_WEG_RALPH -eq 'lokal') {
+        [Console]::Out.WriteLine("=== Ralph: Stufe $stufe lokal (Plan: $planDatei, Programm: $TEAM_PROGRAMM_BAU) ===")
+    } else {
+        [Console]::Out.WriteLine("=== Ralph: Stufe $stufe (Plan: $planDatei, Budget: $ralphBudget USD) ===")
+    }
     # BL-274: Der Startschnappschuss der Stufe — der Auffangpfad unten staged
     # nur, was sich seither geaendert hat, nicht was schon schmutzig war.
     team_stufen_schnappschuss
     $out = Join-Path $logDir "stufe-$stufe-$(Get-Date -Format 'yyyyMMdd-HHmmss').json"
+
+    # BL-352, BL-354 Ebene 1: Ist der Bau auf `lokal` gestellt, baut je Stufe
+    # das Programm aus TEAM_PROGRAMM_BAU statt der CLI — ausfuehrlich in
+    # ralph.sh. Exit 0 und ein neuer Commit sind die Quittung; jeder andere
+    # Ausgang haelt an (47), ohne Rueckfall und ohne Rollback. Das Budget
+    # prueft nur ein entfernter Lauf des Programms, mit derselben Regel.
+    if ($TEAM_WEG_RALPH -eq 'lokal') {
+        $headVorher = (& git rev-parse HEAD 2>$null)
+        team_raw_begin
+        $stashVorher = team_stash_anzahl
+        $rc = team_programmstufe $planDatei "$stufe" $out
+        team_raw_pruefen 'ralph' | Out-Null
+        team_stash_pruefen 'ralph' $stashVorher
+        if ($rc -eq 47) {
+            Team-Fehler "Ralph: Stufe $stufe ist lokal NICHT quittiert — Exit 47 (Kit-BL-352). $stateFile bleibt auf $stufe; nichts zurückgerollt, kein Rückfall auf die CLI."
+            Team-Fehler "  Der Bericht des Programms steht darüber und im Log: $out (die ganze Ausgabe daneben, .ausgabe)."
+            Team-Fehler "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf entfernt bauen lassen (`$env:TEAM_WEG_RALPH = 'entfernt'; .\ralph.cmd) oder nach einer Planänderung erneut starten."
+            exit 47
+        } elseif ($rc -eq 2 -or $rc -eq 130) {
+            exit $rc
+        } elseif ($rc -ne 0) {
+            exit 1
+        }
+        if ($TEAM_LAST_COST -and "$TEAM_LAST_COST" -ne '0') {
+            [Console]::Out.WriteLine("Ralph: Stufe $stufe hat $TEAM_LAST_COST USD gekostet (das Programm baute entfernt).")
+            # Gesprengter Cap: Stopp VOR dem Weiterschalten, der Commit bleibt.
+            $budgetRc = team_budget_check $TEAM_LAST_COST $ralphBudget "Ralph Stufe $stufe"
+            if ($budgetRc -ge 2) { exit 1 }
+        }
+        $next = $stufe + 1
+        Set-Content -Path $stateFile -Value $next -Encoding ascii
+        team_programm_changelog 'ralph' $out
+        Steuerzeichen-Halt $stufe $next
+        [Console]::Out.WriteLine("Ralph: Stufe $stufe lokal gebaut und quittiert — weiter mit $next.")
+        continue
+    }
 
     $prompt = @"
 $(team_briefing 'ralph')

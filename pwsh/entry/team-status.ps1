@@ -187,7 +187,9 @@ function Status-Einmal {
     # der naechste Schalter wuerde zum Wert.
     $pyZone = @(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0]
     $zoneArgs = @('pruefen', '--plan-ordner', $TEAM_PLAN_ORDNER)
-    if ($TEAM_PLAN_ORDNER_BESTAND) { $zoneArgs += @('--bestand', "$TEAM_PLAN_ORDNER_BESTAND") }
+    # BL-352 (3): die abgeleitete Liste aus lib.psm1 — baut ein Programm,
+    # gehoeren die Abnahmetests jeder Stufe dazu und sind kein Fund.
+    if ($TEAM_PLAN_ORDNER_FREMD) { $zoneArgs += @('--bestand', "$TEAM_PLAN_ORDNER_FREMD") }
     if ($TEAM_WEITERER_CODE) { $zoneArgs += @('--weiterer', "$TEAM_WEITERER_CODE") }
     try {
         $zone = @(Team-Werkzeug "$pyZone team/tools/schreibzone.py" $zoneArgs 2>$null)

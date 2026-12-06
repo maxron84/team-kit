@@ -467,3 +467,7 @@ Drei betreffen das Kit: Franks Testschreiber (Frage 4), Modellserver auf
 Rechnern im eigenen Netz (vom Owner erlaubt) und die Bindung der Werkbank an
 einen einzigen lokalen Server (ein zweiter ist zurückgestellt). Die übrigen
 sechs gehören zur Werkbank und ziehen mit ihr um.
+
+**Gebaut, Stand 2026-12-06:** Welle S1, die Programm-Stufe im Bau — `BL-352`
+(im Archiv), `BL-354` Ebene 1, `BL-247` Punkt 4. Der Bauplan der übrigen
+Wellen steht in [`uebergabe-skizze-h.md`](uebergabe-skizze-h.md).

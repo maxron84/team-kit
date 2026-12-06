@@ -158,14 +158,25 @@ Zwei Fragen, die zum Auftrag gehören und die ein Verhaltensvergleich NICHT bean
 # schreiben darf — zog das Team in eine gewachsene Codebasis ein, liegt dort
 # fremdes Eigentum, auf das der Guard NICHT anschlaegt. Der Prompt ist die
 # einzige Stelle, an der die Grenze ueberhaupt gezogen werden kann.
+# BL-352 (3): Baut ein Programm (TEAM_WEG_RALPH=lokal), liegen im Plan-Ordner
+# auch die Abnahmetests jeder Stufe — siehe redteam.sh. Die Liste kommt aus
+# TEAM_PLAN_ORDNER_FREMD (lib.psm1: TEAM_PLAN_ORDNER_BESTAND plus */stufe-*/*).
+$abnahmeSatz = ''
+if ($TEAM_WEG_RALPH -eq 'lokal') {
+    $abnahmeSatz = @"
+
+Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der
+Loop eine lokal gebaute Stufe (Kit-BL-352).
+"@
+}
 $bestandZeile = ''
-if ($TEAM_PLAN_ORDNER_BESTAND -or $TEAM_TEST_ORDNER_BESTAND) {
-    $planTeil = if ($TEAM_PLAN_ORDNER_BESTAND) { " (${TEAM_PLAN_ORDNER}: $TEAM_PLAN_ORDNER_BESTAND)" } else { '' }
+if ($TEAM_PLAN_ORDNER_FREMD -or $TEAM_TEST_ORDNER_BESTAND) {
+    $planTeil = if ($TEAM_PLAN_ORDNER_FREMD) { " (${TEAM_PLAN_ORDNER}: $TEAM_PLAN_ORDNER_FREMD)" } else { '' }
     $testTeil = if ($TEAM_TEST_ORDNER_BESTAND) { " (${TEAM_TEST_ORDNER}: $TEAM_TEST_ORDNER_BESTAND)" } else { '' }
     $bestandZeile = @"
 
-BESTAND — NICHT DEIN EIGENTUM: In deinen Schreibordnern lagen beim Einzug des Teams
-schon fremde Dateien$planTeil$testTeil.
+BESTAND — NICHT DEIN EIGENTUM: In deinen Schreibordnern liegen fremde
+Dateien$planTeil$testTeil.$abnahmeSatz
 Du legst dort NUR NEUE Dateien an. Du änderst und löschst nichts, was du nicht
 selbst angelegt hast — auch nicht, was in dieser Aufzählung fehlt. Der Guard
 lässt dich hier gewähren; die Grenze hältst du selbst.

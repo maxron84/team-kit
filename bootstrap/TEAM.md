@@ -427,6 +427,7 @@ Der Abschlussbericht der Vollautomatik nennt jeden solchen Eintrag.
 | `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft, was die Commits seither neu bringen (ein Byte, das schon vorher dastand, nur als Hinweis, `Kit-BL-365`), `--versioniert` alles (`Kit-BL-327`) |
 | `{{PYTHON}} team/tools/changelog.py pruefen --seit <commit>` | *(gleich)* | stehen die CHANGELOG-Einträge seit `<commit>` im `[Unreleased]`-Block, nicht unter einer Version? Frank und Ralph fragen es nach jeder Quittung, der Abschlussbericht für den ganzen Lauf (`Kit-BL-369`) |
 | `{{PYTHON}} team/tools/gegenprobe.py pruefen --datei <test> --start <commit> --befehl "<einzeltest>"` | *(gleich)* | Franks Gegenprobe: der Reproducer `<test>` in zwei eigenen Arbeitsbäumen — mit dem Fix (HEAD) muss er grün sein, am Stand `<commit>` ohne den Fix rot; Exit 3 heißt, er ist schon ohne den Fix grün. Frank fährt das nach jedem Fix selbst, wenn `TEAM_EINZELTEST` gesetzt ist (`Kit-BL-351`) |
+| `{{PYTHON}} team/tools/programmstufe.py fahren --plan <plan> --stufe <N> --befehl "<programm>" --log <datei>` | *(gleich)* | baut eine Stufe mit dem Programm statt der CLI und prüft die Quittung — so ruft es Ralph bei `TEAM_WEG_RALPH=lokal`. Exit 0 quittiert, 47 nicht, 2 vorab abgelehnt (das Programm lief nicht); `changelog --log <datei>` trägt die quittierte Stufe in den `[Unreleased]`-Block ein (`Kit-BL-352`) |
 | `{{PYTHON}} team/tools/konsolenprobe.py pruefen --befehl "<smoke>"` | *(gleich)* | nur unter Windows: der Smoke-Test einmal in einer eigenen Konsole mit eingeschaltetem Strg+C, wie in deinem Terminal — die Rollen erben eine Konsole, die Strg+C ignoriert. Die pwsh-Vollautomatik fährt das am Ende selbst (`Kit-BL-353`) |
 | `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` | *(gleich, mit `.cmd`)* | Fund **am T.E.A.M. selbst** melden — siehe unten |
 
@@ -555,6 +556,7 @@ nächsten `--update`.
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |
 | `46` | **Fund an den Menschen eskaliert** (nur `frank`, `Kit-BL-372`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
+| `47` | **Lokale Stufe nicht quittiert** (nur bei `TEAM_WEG_RALPH=lokal`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig oder hat die Abnahmetests verändert | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`). Nichts ist zurückgerollt, `.ralph-state` steht. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf entfernt bauen lassen (`TEAM_WEG_RALPH=entfernt` vor dem Start) oder den Plan ändern und neu starten. |
 
 `42` ist die häufigste Verwechslung: Das ist kein Absturz, sondern eine saubere
 Pause. Nichts ist verloren, der Lauf setzt beim nächsten Start fort.
@@ -663,6 +665,28 @@ was der Fix geändert hat; dann kommt der Fund mit Exit 46 zu dir, und Franks
 Commits bleiben stehen, bis du entscheidest. Fährt dein Smoke-Test pytest, hat
 der Installer den Wert vorbelegt. Leer läuft die Gegenprobe nicht, und Frank
 sagt es bei jedem Fix.
+
+### Baut ein Programm die Stufen?
+
+Ein lokales Modell baut oft nicht über die Agenten-CLI, sondern über ein
+eigenes Programm. Dann trag in `{{KONFIG}}` `TEAM_WEG_RALPH` auf `lokal` und bei
+`TEAM_PROGRAMM_BAU` den Befehl ein; `{plan}` und `{stufe}` stehen für Plan und
+Stufe (`Kit-BL-352`). Ab dann ruft der Loop je Stufe das Programm statt Ralph.
+Quittiert ist die Stufe, wenn das Programm mit Exit 0 endet, mindestens einen
+Commit gemacht hat, den Baum sauber lässt und die **Abnahmetests unverändert**
+lässt. Die schreibt der Architekt vor dem Bau unter
+`<planstamm>/stufe-<N>/<ziel>` — der Planstamm ist der Pfad der Plandatei ohne
+`.md`. Ein Promise gibt es nicht. Jeder andere Ausgang hält den Loop mit Exit
+47 an, ohne Rückfall auf die CLI und ohne Rollback (siehe Exit-Codes).
+
+Den CHANGELOG-Eintrag der Stufe schreibt der Loop selbst, in einem eigenen
+Commit `docs(stufe<N>): CHANGELOG`. Im Ledger steht die Bauzeile mit 0 USD und
+`auth` `lokal`; Sekunden und Token stehen im Quellenfeld. Baute das Programm
+doch entfernt (es nennt dann einen Betrag), zählt der Betrag wie bei der CLI,
+mit demselben Deckel je Stufe. `TEAM_PROGRAMM_BAU_FRIST` (Default 10800 s)
+schützt den Loop vor einem hängenden Programm. Harry, Marv und Axel sehen die
+Abnahmetests im Plan-Ordner als fremdes Eigentum. `{{RUF}}vollautomatik{{ENDUNG}} --pruefen`
+nennt den Weg, über den gebaut wird.
 
 ---
 

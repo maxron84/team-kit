@@ -47,11 +47,20 @@ AXEL_TABU="${TEAM_PRODUKTIVCODE}**"
 
 # BL-51: Der Plan-Ordner ist Axels EINZIGE Schreibzone; in einer gewachsenen
 # Codebasis liegt dort fremdes Eigentum, auf das der Guard nicht anschlägt.
+# BL-352 (3): Die Liste ist TEAM_PLAN_ORDNER_FREMD (lib.sh) — der
+# TEAM_PLAN_ORDNER_BESTAND und, wenn ein Programm baut, die Abnahmetests
+# jeder Stufe (*/stufe-*/*).
+AXEL_ABNAHME=""
+if [ "${TEAM_WEG_RALPH:-entfernt}" = "lokal" ]; then
+    AXEL_ABNAHME="
+Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der
+Loop eine lokal gebaute Stufe (Kit-BL-352)."
+fi
 AXEL_BESTAND=""
-if [ -n "${TEAM_PLAN_ORDNER_BESTAND:-}" ]; then
+if [ -n "${TEAM_PLAN_ORDNER_FREMD:-}" ]; then
     AXEL_BESTAND="
-BESTAND — NICHT DEIN EIGENTUM: In ${TEAM_PLAN_ORDNER} lagen beim Einzug des Teams
-schon fremde Dateien (${TEAM_PLAN_ORDNER_BESTAND}). Du legst dort NUR NEUE Dateien an
+BESTAND — NICHT DEIN EIGENTUM: In ${TEAM_PLAN_ORDNER} liegen fremde Dateien
+(${TEAM_PLAN_ORDNER_FREMD}).${AXEL_ABNAHME} Du legst dort NUR NEUE Dateien an
 und änderst oder löschst nichts, was du nicht selbst angelegt hast — auch nicht,
 was in dieser Aufzählung fehlt. Der Guard lässt dich hier gewähren.
 "

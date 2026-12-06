@@ -23,34 +23,29 @@ belegter Punkt wird abgehakt (`- [x]`, mit Datum und Ergebnis). Ein roter
 bekommt den Befund dazu, und gebaut wird zuerst der Fix. Sind alle Punkte
 abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 
-**Stand 2026-12-06:** Zwei Läufe sind abgeräumt, der erste mit 21 Punkten
-(belegt am 2026-12-04 und 2026-12-05, Stand `4cc915e`), der zweite mit 13
-Punkten (belegt am 2026-12-05 und 2026-12-06, Stand `2183ed4`). Ihre Belege
-stehen im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt"; die
-Fallen beider Läufe stehen unten unter **Nach dem Lauf**. Belegt ist auch der
-erste Schritt im Strang von Skizze H ([`roadmap-skizzen.md`](roadmap-skizzen.md)):
-Vor dem Bau lief die Suite der Werkbank einmal unter Windows (Frage 7,
-Entscheid des Owners vom 2026-12-03). Die Werkbank liegt nicht im Kit, sondern
-im Klon von `Feld H` — dem Repo mit `src/werkbank.py` und `werkbank.toml`.
-Seit dem 2026-11-17 lief sie nur unter Linux. Der erste Lauf am 2026-12-06 war
-rot, mit zwölf Fällen des Käfigs und keinem von `bau`; nach dem Fix in den
-Tests von `Feld H` (Entscheid des Owners: vor dem Bau) ist sie grün. Der Punkt
-unten ist abgehakt, der Hook schweigt, und der Bau des Strangs kann beginnen.
+**Stand 2026-12-06, nach Welle S1:** Zwei Läufe sind abgeräumt, der erste
+mit 21 Punkten (belegt am 2026-12-04 und 2026-12-05, Stand `4cc915e`), der
+zweite mit 13 Punkten (belegt am 2026-12-05 und 2026-12-06, Stand `2183ed4`).
+Ihre Belege stehen im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows
+belegt"; die Fallen beider Läufe stehen unten unter **Nach dem Lauf**.
+Abgeräumt ist auch der Punkt der Werkbank aus Skizze H (Frage 7): Ihre Suite
+ist unter Windows grün, nach einem Fix in den Tests von `Feld H`; der Beleg
+steht in [`roadmap-skizzen.md`](roadmap-skizzen.md) unter Frage 7. Offen ist
+die pwsh-Hälfte von Welle S1, der Programm-Stufe im Bau (`BL-352`, gebaut am
+2026-12-06 auf der Linux-Maschine): fünf Punkte unten.
 
 ## Befehle für die pwsh-Sitzung
 
-Schritt 2 im Kit-Klon auf dem Stand dieser Datei, Schritt 3 im Klon von
-`Feld H`, beide in einer **neuen** pwsh-Sitzung. Nennt Schritt 2 den
-Interpreter anders als `python` (`python3`, `py`), gilt dieser Name auch in
-Schritt 3. Meldet Schritt 2 „Python startet langsam" oder „AMD Software
-laeuft", erst die Ursache beheben: Sonst läuft Schritt 3 ein Vielfaches
-länger, und zeitkritische Fälle reißen ihre Fristen (`BL-361`).
+Im Kit-Klon auf dem Stand dieser Datei, in einer **neuen** pwsh-Sitzung.
+Nennt Schritt 2 den Interpreter anders als `python` (`python3`, `py`), gilt
+dieser Name auch in den Schritten 3 und 4. Meldet Schritt 2 „Python startet
+langsam" oder „AMD Software laeuft", erst die Ursache beheben: Sonst laufen
+die Schritte 3 und 4 ein Vielfaches länger, und zeitkritische Fälle reißen
+ihre Fristen (`BL-361`).
 
 ```powershell
-# 1. Umgebung bereinigen: ohne CLAUDE*, TEAM_*, WERKBANK_*, OPENROUTER*,
-#    PSExecutionPolicyPreference - die Werkbank liest Server, Modell und
-#    Notizordner aus WERKBANK_*, den Schluessel aus OPENROUTER_API_KEY
-Get-ChildItem Env: | Where-Object { $_.Name -like 'CLAUDE*' -or $_.Name -like 'TEAM_*' -or $_.Name -like 'WERKBANK_*' -or $_.Name -like 'OPENROUTER*' -or $_.Name -eq 'PSExecutionPolicyPreference' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
+# 1. Umgebung bereinigen: ohne CLAUDE*, TEAM_*, PSExecutionPolicyPreference
+Get-ChildItem Env: | Where-Object { $_.Name -like 'CLAUDE*' -or $_.Name -like 'TEAM_*' -or $_.Name -eq 'PSExecutionPolicyPreference' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 
 # 1b. AMD Software beenden (BL-361): Sie fuehrt python.exe als Spiel und
 #     bremst zeitweise jeden Start - die Messung in Schritt 2 sieht nur den
@@ -58,17 +53,23 @@ Get-ChildItem Env: | Where-Object { $_.Name -like 'CLAUDE*' -or $_.Name -like 'T
 #     Autostart-Aufgaben StartCN und StartDVR holt ein AMD-Update zurueck.
 Stop-Process -Name RadeonSoftware, cncmd -ErrorAction SilentlyContinue
 
-# 2. Die Maschine selbst, samt Messung des Python-Starts - im Kit-Klon
+# 2. Die Maschine selbst, samt Messung des Python-Starts
 pwsh -File pwsh/pruefe-windows.ps1
 
-# 3. Die Suite der Werkbank - im Klon von Feld H, auf dem Stand von origin.
-#    Sie braucht Python ab 3.11 (tomllib) und pytest-xdist, denn
-#    pyproject.toml setzt -n auto. Die Zeile davor nennt Version und Stand;
-#    -rs nennt jeden uebersprungenen Fall mit Grund.
-Set-Location <Klon von Feld H>
-git pull --ff-only
-python -c "import sys, xdist; print(sys.version)"; git rev-parse --short HEAD
-python -m pytest -q -rs
+# 3. Die Einzelfaelle; -rs nennt jeden uebersprungenen Fall mit Grund
+python -m pytest -q -rs `
+  geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
+  geteilt/tests/test_bl352_die_programmstufe_im_bau.py `
+  geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
+  geteilt/tests/test_bl328_rollenumgebung_erreicht_die_suite_nicht.py `
+  geteilt/tests/test_bl200_konfig_abgleich.py `
+  geteilt/tests/test_bl112_prompt_gleichstand.py `
+  geteilt/tests/test_bl330_pruefen_ohne_start.py `
+  geteilt/tests/test_bl330_333_336_startpruefung.py
+
+# 4. Die ganze Bahn, danach die Kit-Suite
+pwsh -File pwsh/kit-test.ps1
+python -m pytest geteilt/tests -q
 ```
 
 ## Punkte
@@ -76,71 +77,42 @@ python -m pytest -q -rs
 Je Punkt: der Eintrag mit seiner Welle, der Schritt oben, der ihn belegt, und
 was dastehen muss.
 
-- [x] Skizze H, Frage 7 (Entscheid des Owners vom 2026-12-03: vor dem Bau
-  die Suite der Werkbank einmal unter Windows) — Schritt 3. Erwartet: kein
-  failed. Zum Vergleich unter Linux am 2026-12-06, Python 3.13.5, ohne
-  `CLAUDE*`, `TEAM_*`, `WERKBANK_*` und `OPENROUTER*`: 2473 passed, 12 skipped
-  in 55 s, am Stand `237c5f7` — `origin` steht auf `bf7c439`, `src/` und
-  `tests/` sind dort gleich, nur das Ledger fehlt. Die zwölf übersprungenen
-  sind die Windows-Fälle aus `test_hm41_…` (Schreibweisen der
-  Windows-Dateinamen) und `test_hm42_…` (Kurznamen); unter Windows laufen sie.
-  Ein Fall, der dort mit Grund überspringt (`-rs` nennt ihn, etwa „Symlink
-  nicht anlegbar" oder „Datenträger vergibt keine Kurznamen"), ist kein
-  Befund; der Grund kommt in den Beleg. **Ein Rot** ist ein Befund für den
-  Strang: Fall und Meldung hierher, dazu, ob er den ersten Schritt trifft —
-  `werkbank.py bau` und was es lädt — oder erst eine spätere Verbgruppe
-  (Frage 3). Gefixt wird in `Feld H`, nicht im Kit; ob der Fix vor den Bau
-  gehört, entscheidet der Owner.
-  **Gefahren am 2026-12-06 — rot.** Windows 11, pwsh 7.7.0, Python 3.12.10,
-  Kit-Klon am Stand `2d45776`, `Feld H` auf `bf7c439` (von `a332838`
-  vorgespult). Schritt 2 sauber: 17 ms je Python-Start, AMD Software lief
-  nicht. Schritt 3 (mit `-rfEs` statt `-rs`, damit auch die roten Fälle in
-  der Kurzfassung stehen): 12 failed, 2471 passed, 2 skipped in 113 s —
-  zusammen 2485 Fälle wie unter Linux. Die zwölf Windows-Fälle aus
-  `test_hm41_…` und `test_hm42_…` liefen und sind grün. Übersprungen, kein
-  Befund: zwei Fälle aus `test_bauauftrag.py` mit „Symlink nicht anlegbar"
-  (ohne Entwicklermodus fehlt dem Benutzer das Recht dazu).
-  **Befund:** Alle zwölf roten Fälle prüfen den Käfig (`src/kaefig.py`), der
-  nach Frage 7 Linux bleibt; keiner hat eine Weiche für Windows.
-  - Sie rufen, was es unter Windows nicht gibt: `bwrap`
-    (`test_hm249_kaefig.py::test_im_echten_kaefig_fehlen_die_sieben`,
-    `FileNotFoundError` [WinError 2]; die zwei Fälle von
-    `test_k42_stufe2.py::TestEchterKaefig`, `KaefigFalsch: bwrap fehlt`) und
-    `/usr/bin/python3` (die fünf Fälle von
-    `test_k42_stufe2.py::TestPruefung`, `FileNotFoundError` [WinError 2]).
-  - Sie setzen Linux voraus:
-    `test_hm249_kaefig.py::test_eintraege_der_wurzel_stehen_in_fehlt`
-    („keiner der sieben Ordner auf dieser Maschine" — `/var`, `/opt`,
-    `/root`, `/boot`, `/srv`, `/media`, `/mnt`);
-    `test_k42_stufe2.py::TestPruefliste::test_fehlt_enthaelt_sensible_home_pfade`
-    (der Test setzt `HOME`, `Path.home()` liest unter Windows
-    `USERPROFILE`);
-    `test_k42_stufe3.py::test_einrichten_secrets_berechtigungen`
-    (`assert 438 == 384`: `secrets.json` hat 0o666 statt 0o600, unter
-    Windows setzt `chmod` nur den Schreibschutz).
-  - `test_hm245_kaefig.py::test_symlink_zuhause_nicht_in_fehlt` legt einen
-    Symlink an, ohne wie `test_bauauftrag.py` bei fehlendem Recht zu
-    überspringen (`OSError` [WinError 1314]).
-
-  **Den ersten Schritt trifft keiner.** `werkbank.py bau` lädt `kaefig` nur
-  über den Import am Kopf von `werkbank.py`; der gelingt unter Windows (nur
-  die Standardbibliothek), und `bau.py` ruft den Käfig nicht. Gerufen wird er
-  nur vom Verb `consultant`, einer späteren Verbgruppe (Frage 3). Jeder Fall
-  von `bau` ist grün. Der Fix gehört in die Tests: eine Weiche, die unter
-  Windows mit Grund überspringt und unter Linux weiter nicht (dort laufen die
-  Fälle mit echtem `bwrap`, „ohne Überspringen"). **Entschieden (Owner,
-  2026-12-06):** vor den Bau.
-
-  **Belegt 2026-12-06** nach dem Fix in `Feld H` (`2445a71` auf `bf7c439`,
-  nur `tests/`): Schritt 3 erneut, gleiche Maschine und Umgebung — 2471
-  passed, 14 skipped in 122 s, kein failed. Übersprungen, je mit Grund: die
-  elf Fälle des Käfigs mit „Käfig nur unter Linux (…)" — `bwrap` (3),
-  `/usr/bin/python3` (5), die sieben Ordner der Wurzel, `HOME` und
-  `chmod 0o600` (je 1) —, dazu dreimal „Symlink nicht anlegbar": zweimal aus
-  `test_bauauftrag.py`, einmal aus `test_hm245_kaefig.py`, der den Symlink
-  jetzt ebenso abfängt. Gegenprobe: die vier geänderten Dateien am Stand
-  `bf7c439` 12 failed und 23 passed, mit dem Fix 23 passed und 12 skipped.
-  Unter Linux ist die Bedingung falsch, dort laufen alle zwölf weiter.
+- [ ] `BL-352` (Welle S1, gebaut 2026-12-06) — Schritt 3, zuerst die Syntax:
+  `test_bl229_…` parst jede `.ps1` und `.psm1`. Blind geschrieben sind
+  `Team-WerkzeugDirekt`, `team_programmstufe` und `team_programm_changelog` in
+  `pwsh/lib.psm1` (dazu die drei Werte in `team_startpruefung`), die Weiche in
+  `pwsh/entry/ralph.ps1`, Exit 47 und `Bau-Weg-Zusatz` in
+  `pwsh/entry/vollautomatik.ps1`, `$abnahmeSatz` in `pwsh/redteam.ps1` und
+  `$axelAbnahme` in `pwsh/entry/axel.ps1`. Dazu `test_bl275_…` (die vier neuen
+  Exporte), `test_bl328_…` (die drei Werte in `$env:` der Startprüfung) und
+  `test_bl200_…` (die drei Werte in beiden Vorlagen). Erwartet: grün.
+- [ ] `BL-352` — Schritt 3: Ralph lokal auf der pwsh-Bahn. Das Werkzeug läuft
+  über `Team-WerkzeugDirekt` als eigener Prozess, der Stdout erbt.
+  `test_bl352_…::test_ralph_lokal_quittiert_schaltet_weiter_und_traegt_ein[pwsh]`
+  — Exit 0, die Zeile „Attrappe: …" der Attrappe in der Ausgabe (die Ausgabe
+  des Programms kommt bei der Rolle an), `.ralph-state` auf 2, die CLI lief
+  nicht, die Commits `docs(stufe1): CHANGELOG` und `feat(stufe1): Der
+  Zaehler`. `test_bl352_…::test_ralph_lokal_nicht_quittiert_haelt_mit_47` —
+  die fünf `[pwsh-…]`-Fälle je Exit 47 mit Grund, `.ralph-state` auf 1, kein
+  Rückfall auf die CLI, kein Rollback.
+  `test_bl352_…::test_ralph_vorab_endet_mit_2_und_das_programm_lief_nicht` —
+  die fünf `[pwsh-…]`-Fälle je Exit 2, weder Programm noch CLI liefen.
+  `test_bl352_…::test_ralph_entfernt_ruft_weiter_die_cli[pwsh]` und
+  `test_bl352_…::test_ralph_lokal_baut_entfernt_und_der_deckel_greift[pwsh]`
+  — „0.0421 USD gekostet", „SOFT-CAP", Exit 1, `.ralph-state` bleibt.
+- [ ] `BL-352` — Schritt 3: die Vollautomatik und die Startprüfung.
+  `test_bl352_…::test_vollautomatik_stoppt_bei_47_mit_eigener_zeile[pwsh]` —
+  Exit 47, „Lokale Stufe nicht quittiert (Kit-BL-352)", kein Sweep danach.
+  `test_bl352_…::test_pruefen_nennt_den_weg_des_baus[pwsh]` — `--pruefen`
+  nennt „der Bau entfernt" bzw. „der Bau lokal, je Stufe: …", und `lokal` ohne
+  Befehl endet mit Exit 2.
+- [ ] `BL-352` — Schritt 3: der Leseschutz der Abnahmequellen.
+  `test_bl352_…::test_die_pruefrollen_sehen_die_quellen_als_fremd` — die zwei
+  `[…-pwsh]`-Fälle: `$TEAM_PLAN_ORDNER_FREMD` ist `a.md */stufe-*/*` bei
+  `lokal` und `a.md` bei `entfernt`.
+- [ ] `BL-352` — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl 311 an
+  einer frischen Installation und das Update, dessen Konfig-Abgleich die drei
+  neuen Werte nennt (`BL-200`). Danach die Kit-Suite im Klon ohne neues Rot.
 
 ## Nach dem Lauf
 
@@ -155,10 +127,9 @@ Nach dem Muster der ersten beiden Läufe (`4cc915e`, `886e9b3`):
   wurde. Sind alle Punkte belegt, gehen die Belege ins Archiv: Am Ende der
   Statuszelle jedes Eintrags steht „**Auf Windows belegt <Tag>**
   (`plans/windows-nachweis.md`, Stand `<hash>`): …“. Die abgehakten Punkte
-  räumt die Bau-Maschine mit der nächsten Welle ab. **Der Punkt der
-  Werkbank** hat keinen Eintrag im Archiv: Sein Beleg — Zahlen, Stand von
-  `Feld H`, Python-Version, die übersprungenen Fälle mit Grund — kommt
-  zusätzlich in Skizze H unter Frage 7.
+  räumt die Bau-Maschine mit der nächsten Welle ab. Ein Punkt ohne Eintrag im
+  Archiv — wie der der Werkbank — legt seinen Beleg dort ab, wo der Entscheid
+  steht, der ihn verlangt hat.
 - **Ein roter Punkt:** zuerst der Fix, nach den Regeln der Bau-Maschine. Der
   neue oder geänderte Test ist gegen den Stand vor dem Fix rot — ein zweiter
   Arbeitsbaum per `git worktree add --detach`, die Testdateien hinein, danach

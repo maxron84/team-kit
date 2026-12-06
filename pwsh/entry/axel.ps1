@@ -61,12 +61,23 @@ if ($TEAM_WEITERER_CODE) { $axelTabu = "$TEAM_PRODUKTIVCODE** und $TEAM_WEITERER
 
 # BL-51: Der Plan-Ordner ist Axels EINZIGE Schreibzone; in einer gewachsenen
 # Codebasis liegt dort fremdes Eigentum, auf das der Guard nicht anschlaegt.
+# BL-352 (3): Die Liste ist TEAM_PLAN_ORDNER_FREMD (lib.psm1) — der
+# TEAM_PLAN_ORDNER_BESTAND und, wenn ein Programm baut, die Abnahmetests
+# jeder Stufe (*/stufe-*/*).
+$axelAbnahme = ''
+if ($TEAM_WEG_RALPH -eq 'lokal') {
+    $axelAbnahme = @"
+
+Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der
+Loop eine lokal gebaute Stufe (Kit-BL-352).
+"@
+}
 $axelBestand = ''
-if ($TEAM_PLAN_ORDNER_BESTAND) {
+if ($TEAM_PLAN_ORDNER_FREMD) {
     $axelBestand = @"
 
-BESTAND — NICHT DEIN EIGENTUM: In $TEAM_PLAN_ORDNER lagen beim Einzug des Teams
-schon fremde Dateien ($TEAM_PLAN_ORDNER_BESTAND). Du legst dort NUR NEUE Dateien an
+BESTAND — NICHT DEIN EIGENTUM: In $TEAM_PLAN_ORDNER liegen fremde Dateien
+($TEAM_PLAN_ORDNER_FREMD).$axelAbnahme Du legst dort NUR NEUE Dateien an
 und änderst oder löschst nichts, was du nicht selbst angelegt hast — auch nicht,
 was in dieser Aufzählung fehlt. Der Guard lässt dich hier gewähren.
 

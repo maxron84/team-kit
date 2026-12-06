@@ -67,7 +67,10 @@ deute_exit() {  # $1=schritt $2=rc — menschliche Einordnung
         3) echo "  → $1: nichts zu tun (Exit 3)." ;;
         # BL-333: kein Aufruf, nichts gekostet — der Plan liegt nicht im Git
         # oder weicht vom letzten Commit ab. Der Weiterweg ist ein Commit.
-        2) echo "  → $1 hat nicht begonnen (Exit 2) — Grund und Commit-Befehl stehen darüber (Kit-BL-333)." ;;
+        2) echo "  → $1 hat nicht begonnen (Exit 2) — Grund und Weiterweg stehen darüber (Kit-BL-333, Kit-BL-352)." ;;
+        # BL-352: Eine lokale Stufe ist nicht quittiert — kein Fehler im
+        # gewohnten Sinn: Der Mensch entscheidet nach dem Bericht des Programms.
+        47) echo "  → $1: lokale Stufe nicht quittiert (Exit 47, Kit-BL-352) — nichts zurückgerollt, kein Rückfall auf die CLI; den Bericht des Programms darüber lesen, dann entscheiden." ;;
         # BL-41: kein Fehler im gewohnten Sinn — die Arbeit ist meist fertig,
         # nur unquittiert. Die Rolle hat den Prüfweg bereits gedruckt.
         43) echo "  → $1: Stufe fertig, Quittung fehlt (Exit 43, Kit-BL-41) — NICHT neu bauen, erst die oben genannten zwei Prüfungen fahren." ;;

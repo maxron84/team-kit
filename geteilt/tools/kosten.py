@@ -547,6 +547,65 @@ def _ist_abgebrochen(datei):
     return (_versuch_daten(datei) or {}).get("team_versuch") == "abgebrochen"
 
 
+# --- BL-352: das Ergebnis einer Programm-Stufe --------------------------------
+#
+# Baut ein Programm statt der CLI (`TEAM_WEG_RALPH=lokal`), schreibt
+# programmstufe.py sein Ergebnis im Format eines CLI-Ergebnisses: dieselben
+# Felder, `num_turns` 0, dazu `team_weg` ("lokal" oder "entfernt") und
+# `team_programm`. Jeder Leser hier nimmt es damit wie ein CLI-Log — mit
+# drei Ausnahmen, die an ihrer Stelle stehen: Es ist kein Eichpunkt der
+# Preistabelle (`_eichpunkt`), sein Modell ist keine CLI-Frage
+# (`veraltete_modelle`), und es hat kein Turn-Profil (`turns`). Ein
+# entfernter Lauf des Programms ist abgerechnetes Geld und zaehlt im Split
+# unter `api` (`log_kosten`). Der Stub vor dem Lauf traegt die Marke
+# `abgebrochen` und zaehlt wie jeder Stub nicht (BL-326).
+
+def programm_daten(daten):
+    """(weg, team_programm) eines Ergebnisses von programmstufe.py — sonst
+    None."""
+    if (isinstance(daten, dict) and daten.get("team_weg") in ("lokal", "entfernt")
+            and isinstance(daten.get("team_programm"), dict)
+            and daten.get("team_versuch") not in VERSUCH_OHNE_BELEG):
+        return daten["team_weg"], daten["team_programm"]
+    return None
+
+
+def _programm_entfernt(datei):
+    return (programm_daten(_json_oder_none(datei)) or ("",))[0] == "entfernt"
+
+
+def programm_stufen(files):
+    """[(datei, weg, sekunden, usd, stufe)] der Programm-Stufen unter files,
+    nach Dateiname."""
+    treffer = []
+    for datei in sorted(files):
+        daten = _json_oder_none(datei)
+        prog = programm_daten(daten)
+        if not prog:
+            continue
+        weg, programm = prog
+        dauer = daten.get("duration_ms")
+        sekunden = (round(dauer / 1000, 1) if isinstance(dauer, (int, float))
+                    else programm.get("sekunden"))
+        kosten, ok = _datei_kosten(datei)
+        treffer.append((datei, weg, sekunden, kosten if ok else None,
+                        programm.get("stufe")))
+    return treffer
+
+
+def programm_quellen(files):
+    """BL-247 (4): je Programm-Stufe {stufe, weg, sekunden, tokens} fuer das
+    Quellenfeld der Bauzeile — die Token wie im Feld `tokens`, je Modell."""
+    stufen = []
+    for datei, weg, sekunden, _usd, stufe in programm_stufen(files):
+        eintrag = {"stufe": stufe, "weg": weg, "sekunden": sekunden}
+        je_modell, _ohne = log_tokens([datei])
+        if je_modell:
+            eintrag["tokens"] = tokens_kompakt(je_modell)
+        stufen.append(eintrag)
+    return stufen
+
+
 def verworfene_versuche(dirs=None, files=None, since=None):
     """Liste (datei, dauer_s) der Ersatzzettel unter dirs bzw. in files.
     dauer_s ist None, wenn der Zettel keine Dauer traegt -- geschaetzt wird
@@ -642,7 +701,11 @@ def log_kosten(dirs, split=False, since=None, files=None, return_geparst=False):
         if not ok:
             continue
         geparst.append(datei)
-        if "-api-fallback" in os.path.basename(datei):
+        # BL-352: Ein Programm, das entfernt baute, hat abgerechnetes Geld
+        # ausgegeben — kein Abo-Gegenwert. Gelesen wird nur bei einem Betrag:
+        # Ein lokaler Lauf traegt 0, und ein CLI-Log bliebe sonst ungeprueft.
+        if "-api-fallback" in os.path.basename(datei) or (
+                kosten and _programm_entfernt(datei)):
             api += kosten
         else:
             abo += kosten
@@ -1027,9 +1090,11 @@ def _quelle_usd(quelle):
 
 
 def _meta_noetig(quellen):
-    """Traegt die Quellenliste etwas, das die sieben Felder nicht tragen?"""
+    """Traegt die Quellenliste etwas, das die sieben Felder nicht tragen? Die
+    Programm-Stufen (`stufen`, BL-352) gehoeren dazu: Weg und Sekunden stehen
+    sonst nirgends."""
     return len(quellen) > 1 or any(q.get("tokens") or q.get("transkript")
-                                   for q in quellen)
+                                   or q.get("stufen") for q in quellen)
 
 
 def _ledger_zeile(kaskade, usd, auth, domaene, rolle, notiz, quellen=None):
@@ -1631,6 +1696,10 @@ def turn_profil(dirs, files=None):
         turns = data.get("num_turns")
         if not isinstance(turns, int) or turns < 0:
             continue
+        # BL-352: Eine Programm-Stufe hat keine Turns; `turns` nennt sie
+        # gesondert (programm_stufen).
+        if programm_daten(data):
+            continue
         kosten, ok = _datei_kosten(datei)
         # BL-337: das vierte Feld — wie oft die Sitzung nach ihrem ersten
         # Ergebnis noch geantwortet hat. Die Turns sind dann schon summiert.
@@ -1708,8 +1777,13 @@ def rolle_des_logs(pfad):
     return name.split("-", 1)[0] or "?"
 
 
+PROGRAMM_ROLLE = " (Programm, {weg})"
+
+
 def modell_profil(files):
-    """{rolle: {modell: anzahl}} aus den Hauptmodellen der Logs."""
+    """{rolle: {modell: anzahl}} aus den Hauptmodellen der Logs. Eine
+    Programm-Stufe (BL-352) steht unter `<rolle> (Programm, <weg>)`: Ihr
+    Modell waehlt das Programm, nicht die CLI."""
     profil = {}
     for datei in files:
         try:
@@ -1722,16 +1796,24 @@ def modell_profil(files):
         modell = hauptmodell(data.get("modelUsage"))
         if not modell:
             continue
-        je = profil.setdefault(rolle_des_logs(datei), {})
+        rolle = rolle_des_logs(datei)
+        prog = programm_daten(data)
+        if prog:
+            rolle += PROGRAMM_ROLLE.format(weg=prog[0])
+        je = profil.setdefault(rolle, {})
         je[modell] = je.get(modell, 0) + 1
     return profil
 
 
 def veraltete_modelle(profil):
     """[(rolle, modell, anzahl, neuere_id)] — wo die Preistabelle eine NEUERE
-    Version derselben Familie kennt als die, die gelaufen ist."""
+    Version derselben Familie kennt als die, die gelaufen ist. Eine
+    Programm-Stufe faellt heraus: Den Rat (die CLI aktualisieren, das Modell
+    festnageln) koennte sie nicht befolgen."""
     befunde = []
     for rolle, modelle in sorted(profil.items()):
+        if rolle.endswith(")") and " (Programm, " in rolle:
+            continue
         for modell, anzahl in sorted(modelle.items()):
             v = modell_version(modell)
             if not v:
@@ -3307,6 +3389,11 @@ def _eichpunkt(pfad):
         return None
     if not isinstance(d, dict):
         return None
+    # BL-352: Eine Programm-Stufe rechnet nicht nach dieser Preistabelle —
+    # lokal kostet sie nichts, entfernt rechnet ihr Anbieter. Ihr Modell ist
+    # keine Luecke der Tabelle, und ihr Betrag kein Eichpunkt.
+    if programm_daten(d):
+        return None
     gemeldet = d.get("total_cost_usd")
     nutzung = d.get("modelUsage")
     if gemeldet is None or not isinstance(nutzung, dict) or not nutzung:
@@ -4145,7 +4232,7 @@ def architekt_abschluss(usd, domaene, kaskade, notiz="", pfad=".budget-ledger",
 
 def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
                       pfad=".budget-ledger", bestand="abbrechen",
-                      rolle="roles", quelle=None):
+                      rolle="roles", quelle=None, lokal=0, logs=None):
     """Kaskadenscharfe Rollenkosten (BL-17-Restpunkt/BL-29-"1b", Kaskade
     16/Stufe 54): haengt EINE rolle=roles-Ledger-Zeile fuer die
     .team-logs-Kosten (Harry/Marv/Frank/Axel) EINER Kaskade an. usd = abo +
@@ -4186,7 +4273,12 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
     liefert und Ersetzen deshalb korrekt ist. Der Default bricht trotzdem
     lieber ab, statt automatisch zu addieren: Ohne --archivieren zaehlen
     zwei Aufrufe DIESELBEN Logs, dann waere Addieren eine Doppelbuchung.
-    Die Entscheidung gehoert damit dem Menschen, nicht der Heuristik."""
+    Die Entscheidung gehoert damit dem Menschen, nicht der Heuristik.
+
+    lokal, logs (BL-352, Entscheid des Owners 2026-12-06): Wie viele der
+    `logs` gezaehlten Logs eine lokale Programm-Stufe waren. Waren es alle,
+    traegt die Zeile `auth` `lokal`; sonst bleibt `auth`, wie die Betraege es
+    sagen, und die Notiz nennt "davon N Stufe(n) lokal"."""
     pruefe_domaene(domaene)
     if not math.isfinite(abo) or abo < 0:
         raise ValueError(f"abo muss eine endliche, nicht-negative Zahl sein, "
@@ -4201,7 +4293,9 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
             ".ralph-plan pruefen)")
 
     usd = abo + api
-    if api == 0:
+    if lokal and logs and lokal >= logs:
+        auth = "lokal"
+    elif api == 0:
         auth = "abo"
     elif abo == 0:
         auth = "api"
@@ -4214,6 +4308,12 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
 
     notiz_sauber = _sanitize_pipe_feld(notiz)
     split_hinweis = f"abo {abo:.4f} / api {api:.4f}"
+    if lokal:
+        # Auch bei `auth` `lokal` in der Notiz: Ein spaeteres `--addieren`
+        # mit CLI-Logs nimmt der Zeile die Kennung, die Notiz bleibt.
+        einheit = "Stufe(n)" if rolle == "ralph" else "Lauf/Laeufe"
+        anteil = "alle" if auth == "lokal" else "davon"
+        split_hinweis += f", {anteil} {lokal} {einheit} lokal"
     # BL-19: Vorspann JE ZIELROLLE. team-status.sh --rollen-abschluss ruft
     # dieses Verb zweimal mit DEMSELBEN Notiztext auf (roles + ralph, BL-4) —
     # ein Text kann aber hoechstens eine der beiden Zeilen beschreiben. Im
@@ -4257,8 +4357,17 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
         summe = alt + usd
         # auth der Summenzeile: nur wenn Alt- und Neuanteil dieselbe
         # Auth-Art tragen, bleibt sie erhalten — sonst ehrlich "abo/api".
+        # BL-352: Ein lokaler Anteil kostet nichts und aendert die Art des
+        # anderen nicht — die Summe traegt dann die Art des anderen Anteils.
         alt_auth = felder[3] if len(felder) > 3 else ""
-        auth_summe = auth if alt_auth == auth else "abo/api"
+        if alt_auth == auth:
+            auth_summe = auth
+        elif auth == "lokal" and alt_auth:
+            auth_summe = alt_auth
+        elif alt_auth == "lokal":
+            auth_summe = auth
+        else:
+            auth_summe = "abo/api"
         # BL-317: die Notiz der Altzeile bleibt, die neue wird angehaengt —
         # ohne den Vorspann ein zweites Mal, wenn die Altzeile ihn traegt.
         notiz_summe = _notiz_fortschreiben(felder, notiz_voll, alt, alt_auth,
@@ -4497,10 +4606,25 @@ def _main(argv):
                 return 1
             rest = rest[:stelle] + rest[stelle + 2:]
         dirs = [a for a in rest if not a.startswith("--")] or [".ralph-logs"]
-        anzahl, gesamt, zeilen = turn_profil(
-            dirs, files=team_log_dateien(dirs, since=since))
-        if not anzahl:
+        files = team_log_dateien(dirs, since=since)
+        anzahl, gesamt, zeilen = turn_profil(dirs, files=files)
+        # BL-352: Programm-Stufen haben keine Turns — sie stehen darunter,
+        # mit Weg und Dauer, statt als Lauf mit 0 Turns den Schnitt zu druecken.
+        programme = programm_stufen(files)
+        if not anzahl and not programme:
             print("Keine Logs mit num_turns gefunden.")
+            return 0
+        if programme:
+            programm_zeilen = [f"{len(programme)} Programm-Stufe(n), ohne Turns "
+                             f"(Kit-BL-352):"]
+            for datei, weg, sekunden, usd, _stufe in programme:
+                dauer = f"{sekunden:.0f} s" if isinstance(sekunden, (int, float)) \
+                    else "Dauer unbekannt"
+                betrag = f"{usd:.4f} USD" if usd is not None else "Kosten unbekannt"
+                programm_zeilen.append(f"  {weg:>8}  {dauer:>10}  {betrag:>18}  "
+                                     f"{os.path.basename(datei)}")
+        if not anzahl:
+            print("\n".join(programm_zeilen))
             return 0
         print(f"{anzahl} Lauf/Laeufe, {gesamt} Turns "
               f"(Schnitt {gesamt / anzahl:.1f}).")
@@ -4513,6 +4637,8 @@ def _main(argv):
                       f"({spaet + 1} Ergebnisse, Kit-BL-337)" if spaet else "")
             print(f"  {turns:4d} Turns  {betrag:>18}  "
                   f"{os.path.basename(datei)}{merker}")
+        if programme:
+            print("\n".join(programm_zeilen))
         return 0
 
     if befehl == "lesen-verweigert":
@@ -5953,16 +6079,25 @@ def _main(argv):
         # BL-247: Die Logs tragen je Aufruf die Token je Modell — gemessen
         # ist alles, es fehlte nur das Mitschreiben.
         je_log, ohne_log = log_tokens(geparst)
+        # BL-352, BL-247 (4): je Programm-Stufe Weg, Sekunden und Token ins
+        # Quellenfeld; waren alle Logs lokal, traegt die Zeile `auth` `lokal`.
+        stufen = programm_quellen(geparst)
+        lokal = sum(1 for s in stufen if s["weg"] == "lokal")
         quelle = None
-        if je_log:
-            quelle = {"logs": len(geparst), "tokens": tokens_kompakt(je_log)}
-            if ohne_log:
-                quelle["ohne_tokens"] = ohne_log
+        if je_log or stufen:
+            quelle = {"logs": len(geparst)}
+            if je_log:
+                quelle["tokens"] = tokens_kompakt(je_log)
+                if ohne_log:
+                    quelle["ohne_tokens"] = ohne_log
+            if stufen:
+                quelle["stufen"] = stufen
         try:
             angefasst = rollen_abschluss(kaskade, abo, api, domaene,
                                           notiz=notiz, pfad=ledger_pfad,
                                           bestand=bestand, rolle=rolle_ziel,
-                                          quelle=quelle)
+                                          quelle=quelle, lokal=lokal,
+                                          logs=len(geparst))
         except ValueError as exc:
             print(f"Fehler: {exc}", file=sys.stderr)
             return 1

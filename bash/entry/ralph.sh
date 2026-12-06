@@ -10,9 +10,14 @@
 #                             gesprengtes Budget stoppt VOR dem State-Weiterschalten)
 #           TEAM_MODEL_LOOP   Modell (Default sonnet)
 #           AUTH_MODE         api|abo (siehe team/lib.sh)
+#           TEAM_WEG_RALPH    entfernt (die Agenten-CLI, Default) oder lokal:
+#                             je Stufe das Programm aus TEAM_PROGRAMM_BAU
+#                             (BL-352, siehe team.config.sh)
 # Exit:     0 = Kaskade fertig/Cap erreicht · 1 = Fehler
 #           2 = kein Aufruf: Der aktive Plan liegt nicht im Git oder weicht vom
-#               letzten Commit ab (BL-333) — committen, dann erneut starten
+#               letzten Commit ab (BL-333) — committen, dann erneut starten;
+#               ebenso ein unbekannter Weg, `lokal` ohne Programm oder eine
+#               Programm-Stufe, die vorab abgelehnt ist (BL-352)
 #           42 = Session-Limit oder Abo-Anmeldung abgelaufen — Stufe pausiert (kein Fehler, State steht),
 #                siehe team_claude()/CLAUDE.md „Loop-Mechanik & Auth" — oder ein
 #                abgebrochener Rollenaufruf hat Arbeit liegen lassen (BL-326):
@@ -23,6 +28,11 @@
 #           45 = Stufe gebaut und quittiert, aber Steuerzeichen im Ergebnis
 #                (BL-327): State steht schon auf der nächsten Stufe — nicht neu
 #                bauen, die genannten Stellen reparieren und committen
+#           47 = lokale Stufe nicht quittiert (BL-352): Das Programm endete
+#                nicht mit Exit 0 und einem Commit, oder es hat die
+#                Abnahmetests verändert. State steht, nichts zurückgerollt,
+#                kein Rückfall auf die CLI — der Mensch entscheidet nach dem
+#                Bericht des Programms (im Log und darüber)
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
@@ -172,11 +182,59 @@ while true; do
     # das Auffrischen bauten die Stufen 2…N ohne Sicherheitsnetz.
     team_smoke_auffrischen
 
-    echo "=== Ralph: Stufe $STUFE (Plan: $PLAN_DATEI, Budget: $RALPH_BUDGET_USD USD) ==="
+    if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+        echo "=== Ralph: Stufe $STUFE lokal (Plan: $PLAN_DATEI, Programm: $TEAM_PROGRAMM_BAU) ==="
+    else
+        echo "=== Ralph: Stufe $STUFE (Plan: $PLAN_DATEI, Budget: $RALPH_BUDGET_USD USD) ==="
+    fi
     # BL-274: Der Startschnappschuss der Stufe — der Auffangpfad unten staged
     # nur, was sich seither geaendert hat, nicht was schon schmutzig war.
     team_stufen_schnappschuss
     OUT="$LOG_DIR/stufe-$STUFE-$(date +%Y%m%d-%H%M%S).json"
+
+    # BL-352, BL-354 Ebene 1: Ist der Bau auf `lokal` gestellt, baut je Stufe
+    # das Programm aus TEAM_PROGRAMM_BAU statt der CLI (Skizze H). Exit 0 und
+    # ein neuer Commit sind die Quittung, ein Promise gibt es nicht; ob das
+    # Programm die Abnahmetests des Architekten unveraendert liess, prueft das
+    # Werkzeug am Diff. Jeder andere Ausgang haelt an (47) — ohne Rueckfall
+    # auf die CLI und ohne Rollback: Die Werkbank setzt ihren Baum nach einem
+    # Fehlschlag selbst zurueck, und was sie committet hat, ist zu sichten,
+    # nicht wegzuwerfen. Das Budget prueft nur ein entfernter Lauf des
+    # Programms (lokal 0 USD), mit derselben Regel wie unten.
+    if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+        HEAD_VORHER="$(git rev-parse HEAD 2>/dev/null || echo '')"
+        team_raw_begin
+        STASH_VORHER="$(team_stash_anzahl)"
+        RC=0
+        team_programmstufe "$PLAN_DATEI" "$STUFE" "$OUT" || RC=$?
+        team_raw_pruefen ralph || true
+        team_stash_pruefen ralph "$STASH_VORHER"
+        case "$RC" in
+            0) ;;
+            47)
+                echo "Ralph: Stufe $STUFE ist lokal NICHT quittiert — Exit 47 (Kit-BL-352). $STATE_FILE bleibt auf $STUFE; nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+                echo "  Der Bericht des Programms steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
+                echo "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf entfernt bauen lassen (TEAM_WEG_RALPH=entfernt ./ralph.sh) oder nach einer Planänderung erneut starten." >&2
+                exit 47 ;;
+            2|130) exit "$RC" ;;
+            *) exit 1 ;;
+        esac
+        if [ "$TEAM_LAST_COST" != "0" ]; then
+            echo "Ralph: Stufe $STUFE hat $TEAM_LAST_COST USD gekostet (das Programm baute entfernt)."
+            RC=0
+            team_budget_check "$TEAM_LAST_COST" "$RALPH_BUDGET_USD" "Ralph Stufe $STUFE" || RC=$?
+            # Gesprengter Cap: Stopp VOR dem Weiterschalten, der Commit bleibt.
+            if [ "$RC" -ge 2 ]; then
+                exit 1
+            fi
+        fi
+        NEXT=$((STUFE + 1))
+        echo "$NEXT" > "$STATE_FILE"
+        team_programm_changelog ralph "$OUT"
+        stufe_steuerzeichen_halt "$STUFE" "$NEXT"
+        echo "Ralph: Stufe $STUFE lokal gebaut und quittiert — weiter mit $NEXT."
+        continue
+    fi
 
     PROMPT="$(team_briefing ralph)
 

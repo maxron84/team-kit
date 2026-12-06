@@ -191,6 +191,15 @@ PROSA = [
     # BL-319: der Smoke-Test in genau der freigegebenen Form.
     ("redteam", ("bash/redteam.sh", "team/redteam.sh",), ("pwsh/redteam.ps1", "team/redteam.ps1",),
      "SMOKE_FORM_ZEILE", "smokeFormZeile"),
+    # BL-352 (3): die Abnahmetests einer lokal gebauten Stufe als fremdes
+    # Eigentum — bei Harry und Marv wie bei Axel, dessen Bestandsblock bis
+    # hierher ungeprueft neben dem Prompt stand.
+    ("redteam", ("bash/redteam.sh", "team/redteam.sh",), ("pwsh/redteam.ps1", "team/redteam.ps1",),
+     "ABNAHME_SATZ", "abnahmeSatz"),
+    ("axel", ("bash/entry/axel.sh", "axel.sh"), ("pwsh/entry/axel.ps1", "axel.ps1"),
+     "AXEL_ABNAHME", "axelAbnahme"),
+    ("axel", ("bash/entry/axel.sh", "axel.sh"), ("pwsh/entry/axel.ps1", "axel.ps1"),
+     "AXEL_BESTAND", "axelBestand"),
     ("bibliothek", ("bash/lib.sh", "team/lib.sh",), ("pwsh/lib.psm1", "team/lib.psm1",), "SMOKE_ZEILE", "SMOKE_ZEILE"),
     ("bibliothek", ("bash/lib.sh", "team/lib.sh",), ("pwsh/lib.psm1", "team/lib.psm1",), "SMOKE_SUFFIX", "SMOKE_SUFFIX"),
 ]

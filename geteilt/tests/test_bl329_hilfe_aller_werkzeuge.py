@@ -89,6 +89,8 @@ HINTER_DEM_VERB = {
     "kit_stand.py": ("vorher",),
     "konsolenprobe.py": ("pruefen", "--befehl", "exit 0"),
     "kosten.py": ("ledger",),
+    "programmstufe.py": ("fahren", "--plan", "plans/p.md", "--stufe", "1",
+                         "--befehl", "true {plan} {stufe}", "--log", "x.json"),
     "protokolle.py": ("ablegen",),
     "prozesse.py": ("pruefen",),
     "schreibzone.py": ("pruefen",),

@@ -305,6 +305,19 @@ $TEAM_LAUFZEIT_PRAEFIX = Team-Default 'TEAM_LAUFZEIT_PRAEFIX' ''
 # BL-351: Der Befehl fuer EINE Testdatei (siehe team.config.ps1). Leer =
 # Franks Gegenprobe laeuft nicht, und Frank sagt es bei jedem Fix.
 $TEAM_EINZELTEST = Team-Default 'TEAM_EINZELTEST' ''
+# BL-352, BL-354 Ebene 1: Der Weg des Baus (siehe team.config.ps1). entfernt =
+# je Stufe die Agenten-CLI, wie bisher; lokal = je Stufe das Programm aus
+# TEAM_PROGRAMM_BAU, mit der Frist TEAM_PROGRAMM_BAU_FRIST (Sekunden).
+$TEAM_WEG_RALPH = Team-Default 'TEAM_WEG_RALPH' 'entfernt'
+$TEAM_PROGRAMM_BAU = Team-Default 'TEAM_PROGRAMM_BAU' ''
+$TEAM_PROGRAMM_BAU_FRIST = Team-Default 'TEAM_PROGRAMM_BAU_FRIST' '10800'
+# BL-352 (3): Was die Pruefrollen im Plan-Ordner als fremdes Eigentum sehen —
+# bei `lokal` dazu die Abnahmetests jeder Stufe (<planstamm>/stufe-<N>/).
+# Ausfuehrlich in lib.sh. TEAM_PLAN_ORDNER_BESTAND selbst bleibt unveraendert.
+$TEAM_PLAN_ORDNER_FREMD = if ($TEAM_PLAN_ORDNER_BESTAND) { "$TEAM_PLAN_ORDNER_BESTAND" } else { '' }
+if ($TEAM_WEG_RALPH -eq 'lokal') {
+    $TEAM_PLAN_ORDNER_FREMD = (@($TEAM_PLAN_ORDNER_FREMD, '*/stufe-*/*') | Where-Object { $_ }) -join ' '
+}
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -1760,13 +1773,103 @@ function team_startpruefung {
     }
     $altLaufzeit = $env:TEAM_GUARD_LAUFZEIT
     $altIgnoriert = $env:TEAM_GUARD_IGNORIERT
+    # BL-352: der Weg des Baus, fuer dieselbe Pruefung (siehe lib.sh).
+    $altWeg = $env:TEAM_WEG_RALPH
+    $altProgramm = $env:TEAM_PROGRAMM_BAU
+    $altFrist = $env:TEAM_PROGRAMM_BAU_FRIST
     $env:TEAM_GUARD_LAUFZEIT = $TEAM_GUARD_LAUFZEIT
     $env:TEAM_GUARD_IGNORIERT = $TEAM_GUARD_IGNORIERT
+    $env:TEAM_WEG_RALPH = $TEAM_WEG_RALPH
+    $env:TEAM_PROGRAMM_BAU = $TEAM_PROGRAMM_BAU
+    $env:TEAM_PROGRAMM_BAU_FRIST = $TEAM_PROGRAMM_BAU_FRIST
     try {
         & $py $werkzeug @Argumente
     } finally {
         $env:TEAM_GUARD_LAUFZEIT = $altLaufzeit
         $env:TEAM_GUARD_IGNORIERT = $altIgnoriert
+        $env:TEAM_WEG_RALPH = $altWeg
+        $env:TEAM_PROGRAMM_BAU = $altProgramm
+        $env:TEAM_PROGRAMM_BAU_FRIST = $altFrist
+    }
+}
+
+function Team-WerkzeugDirekt {
+    <#
+      BL-352: Faehrt ein Werkzeug unter team/tools/ als eigenen Prozess, der
+      Stdout und Stderr dieses Prozesses ERBT. Seine Ausgabe — und die eines
+      Programms, das es startet — geht laufend und unveraendert dorthin: am
+      Ausgabestrom der Funktion vorbei (der traegt nur den Exit-Code, Vertrag
+      Punkt 5) und ohne Umkodierung durch PowerShell. Unter der Vollautomatik
+      faengt Rolle-Starten sie damit wie jede Zeile der Rolle.
+
+      Die Argumente gehen einzeln ueber ArgumentList: Ein Befehl mit
+      Leerzeichen und Anfuehrungszeichen bleibt EIN Argument. Zusaetzliche
+      Umgebung nur fuer diesen Prozess ($Umgebung) — die eigene bleibt.
+      Rueckgabe -1, wenn Werkzeug oder Interpreter fehlen.
+    #>
+    param([string]$Werkzeug, [string[]]$Argumente = @(), [hashtable]$Umgebung = @{})
+    $pfad = Join-Path $PSScriptRoot "tools/$Werkzeug"
+    $py = $null
+    $kandidaten = @(@(($TEAM_KOSTEN_TOOL -split '\s+') | Where-Object { $_ })[0],
+                    $env:TEAM_PYTHON, 'python', 'python3') | Where-Object { $_ }
+    foreach ($k in $kandidaten) {
+        $gefunden = @(Get-Command $k -CommandType Application -ErrorAction SilentlyContinue)
+        if ($gefunden.Count) { $py = $gefunden[0].Source; break }
+    }
+    if (-not (Test-Path -LiteralPath $pfad -PathType Leaf) -or -not $py) { return -1 }
+    $psi = [System.Diagnostics.ProcessStartInfo]::new($py)
+    $psi.ArgumentList.Add($pfad)
+    foreach ($a in @($Argumente)) { $psi.ArgumentList.Add([string]$a) }
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = (Get-Location).ProviderPath
+    foreach ($name in @($Umgebung.Keys)) { $psi.Environment[[string]$name] = [string]$Umgebung[$name] }
+    $kind = [System.Diagnostics.Process]::Start($psi)
+    $kind.WaitForExit()
+    return [int]$kind.ExitCode
+}
+
+function team_programmstufe {
+    <#
+      BL-352, BL-354 Ebene 1: baut die Stufe mit dem Programm aus
+      TEAM_PROGRAMM_BAU statt der CLI (team/tools/programmstufe.py fahren) —
+      ausfuehrlich in lib.sh. Rueckgabe ein [int] wie das Werkzeug:
+      0 quittiert, 47 nicht quittiert, 2 vorab abgelehnt (das Programm lief
+      nicht), 130 abgebrochen. Danach stehen TEAM_LAST_OUT (das Ergebnis im
+      Format eines CLI-Logs) und TEAM_LAST_COST (0 lokal; der Betrag, wenn
+      das Programm entfernt baute).
+    #>
+    param([string]$Plan, [string]$Stufe, [string]$Out)
+    $script:TEAM_LAST_OUT = $Out
+    $script:TEAM_LAST_COST = '0'
+    $frist = if ($TEAM_PROGRAMM_BAU_FRIST) { "$TEAM_PROGRAMM_BAU_FRIST" } else { '10800' }
+    $rc = Team-WerkzeugDirekt 'programmstufe.py' @(
+        'fahren', '--plan', $Plan, '--stufe', "$Stufe",
+        '--befehl', "$TEAM_PROGRAMM_BAU", '--log', $Out, '--frist', $frist) @{
+        TEAM_GUARD_LAUFZEIT = "$TEAM_GUARD_LAUFZEIT"
+        TEAM_GUARD_IGNORIERT = "$TEAM_GUARD_IGNORIERT"
+    }
+    if ($rc -eq -1) {
+        Team-Fehler '[ralph] team/tools/programmstufe.py oder der Interpreter fehlt — die Stufe wird nicht lokal gebaut (Kit-BL-352).'
+        return 2
+    }
+    if (Test-Path -LiteralPath $Out -PathType Leaf) {
+        $script:TEAM_LAST_COST = "$(team_extract_cost_usd $Out)".Trim()
+    }
+    return [int]$rc
+}
+
+function team_programm_changelog {
+    <#
+      BL-352: der CHANGELOG-Eintrag einer quittierten Programm-Stufe, in einem
+      eigenen Commit (Entscheid des Owners, 2026-12-06: der Loop schreibt
+      ihn; das Programm kennt den [Unreleased]-Block nicht). Ein Hinweis, kein
+      Halt — ausfuehrlich in lib.sh. Kein Rueckgabewert.
+    #>
+    param([string]$Rolle, [string]$Out)
+    $datei = if ($TEAM_CHANGELOG) { "$TEAM_CHANGELOG" } else { 'CHANGELOG.md' }
+    $rc = Team-WerkzeugDirekt 'programmstufe.py' @('changelog', '--log', $Out, '--datei', $datei)
+    if ($rc -eq -1) {
+        Team-Fehler "[$Rolle] CHANGELOG: team/tools/programmstufe.py oder der Interpreter fehlt — kein Eintrag (Kit-BL-352)."
     }
 }
 
@@ -3300,6 +3403,11 @@ Export-ModuleMember -Function * -Variable @(
     'SMOKE_ZEILE', 'SMOKE_SUFFIX', 'TEAM_SMOKE_TEST_TIMEOUT', 'TEAM_SMOKE_TEST_SCHNELL',
     'TEAM_ZIELSTAND_PRUEFUNG', 'TEAM_LAUFZEIT_BELEG',
     'TEAM_LAUFZEIT_AUSWERTUNG', 'TEAM_LAUFZEIT_PRAEFIX', 'TEAM_EINZELTEST',
+    # BL-352: den Weg des Baus lesen ralph.ps1 und vollautomatik.ps1, die
+    # abgeleitete Liste fremden Eigentums redteam.ps1, axel.ps1 und
+    # team-status.ps1 — alle ausserhalb des Moduls.
+    'TEAM_WEG_RALPH', 'TEAM_PROGRAMM_BAU', 'TEAM_PROGRAMM_BAU_FRIST',
+    'TEAM_PLAN_ORDNER_FREMD',
     'TEAM_SMOKE_PARALLEL_ZEILE',
     'TEAM_MODEL_LOOP', 'TEAM_MODEL_STRONG',
     'TEAM_ROLE_BUDGET_USD', 'TEAM_ROLE_HARDCAP_USD',

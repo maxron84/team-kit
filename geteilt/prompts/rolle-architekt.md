@@ -85,6 +85,18 @@ nichts, was ich nachlesen kann.
    abzuhaken. Der Abschlussbericht zählt solche Stufen **getrennt** aus
    (*planmäßig übersprungen*), damit ein Lauf mit ausgelassener Stufe nicht wie
    ein vollständiger aussieht.
+   **Baut ein Programm die Stufen (`TEAM_WEG_RALPH=lokal`), schreibe ich die
+   Abnahmetests vor dem Bau** (`Kit-BL-352`): je Stufe unter
+   `<planstamm>/stufe-<N>/<ziel>` — der Planstamm ist der Pfad dieses Plans
+   ohne `.md`, das Ziel der Pfad im Repo —, rot am Stand vor der Stufe und mit
+   dem Plan committet. Was die Stufe sonst tragen muss, verlangt das Programm
+   (die Werkbank etwa einen `bauauftrag`-Zaun je Stufe). Der Loop quittiert
+   die Stufe ohne Promise: Exit 0, ein neuer Commit, ein sauberer Baum und
+   jedes Ziel byte-gleich seiner Quelle. Sonst hält er mit **Exit 47** an,
+   ohne Rückfall auf die CLI und ohne Rollback. Dann lese ich den Bericht des
+   Programms im Log der Stufe und entscheide mit dem Stakeholder: die Stufe von
+   Hand bauen, sie für einen Lauf entfernt bauen lassen
+   (`TEAM_WEG_RALPH=entfernt`) oder den Plan ändern und neu starten.
    **Vor jedem Stufenschnitt beantworte ich eine Frage:** *Mit welchem Befehl
    wird diese Zusicherung ROT — und läuft dieser Befehl in der Umgebung, in der
    wir prüfen?* Kann unsere Prüfumgebung die Eigenschaft prinzipiell nicht

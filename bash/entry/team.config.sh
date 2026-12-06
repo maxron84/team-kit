@@ -289,6 +289,34 @@ TEAM_REDTEAM_AUFTRAG_MARV="${TEAM_REDTEAM_AUFTRAG_MARV:-}"
 # durchhalten, ohne Rückfragen arbeiten. Näheres im README des Kits, Abschnitt
 # „Modelle".
 
+# --- Der Weg des Baus (BL-352, BL-354 Ebene 1) --------------------------------
+# Wer die Stufen eines Plans baut. `entfernt` (Default): Ralph ueber die
+# Agenten-CLI, wie bisher. `lokal`: je Stufe ein PROGRAMM, etwa eine Werkbank
+# mit lokalem Modell. Der Loop ruft es statt der CLI und quittiert die Stufe
+# ohne Promise: Exit 0 und mindestens ein neuer Commit. Ob das Programm die
+# Abnahmetests unveraendert liess, prueft das Kit am Diff. Die Tests schreibt
+# der Architekt VOR dem Bau nach <planstamm>/stufe-<N>/<ziel> — der Planstamm
+# ist der Pfad der Plandatei ohne .md, das Ziel der Pfad im Repo —, rot am
+# Stand vor der Stufe. Jeder andere Ausgang haelt den Loop mit Exit 47 an,
+# ohne Rueckfall auf die CLI und ohne Rollback; der Mensch entscheidet nach
+# dem Bericht des Programms. Im Ledger steht die Bauzeile mit 0 USD und
+# `auth` `lokal`, Sekunden und Token im Quellenfeld.
+#
+# `gemischt` (die Auswahl je Stufe) kommt spaeter; die Startpruefung lehnt es
+# heute ab wie jeden unbekannten Wert. Fuer einen einzelnen Lauf reicht die
+# Umgebung: TEAM_WEG_RALPH=entfernt ./ralph.sh
+TEAM_WEG_RALPH="${TEAM_WEG_RALPH:-entfernt}"
+
+# Der Befehl fuer `lokal`, ausgefuehrt in der Wurzel des Repos; `{plan}` und
+# `{stufe}` werden ersetzt (beide muessen darin stehen). Beispiel:
+#     TEAM_PROGRAMM_BAU="python3 ../werkbank/src/werkbank.py bau {plan} {stufe}"
+TEAM_PROGRAMM_BAU="${TEAM_PROGRAMM_BAU:-}"
+
+# Wie lange das Programm je Stufe laufen darf, in Sekunden (Default 10800,
+# drei Stunden). Das Programm hat eigene Fristen; diese schuetzt den Loop vor
+# einem haengenden Programm. Gerissen heisst: nicht quittiert (Exit 47).
+TEAM_PROGRAMM_BAU_FRIST="${TEAM_PROGRAMM_BAU_FRIST:-10800}"
+
 # --- Budget (Defaults aus dem Feld, HM-32/BL-30) ------------------------------
 # Soft-Cap gilt für alle Rollen (nur Hinweis bei Frank/Axel), Hard-Cap bricht ab.
 # Zu tiefe Pro-Fall-Caps VERVIELFACHEN die Kosten, statt zu sparen — sie werfen

@@ -17,24 +17,14 @@ liegt in `Feld H` als `2445a71` auf `bf7c439` und ändert nur `tests/`.
 Befund und Beleg stehen in [`windows-nachweis.md`](windows-nachweis.md) und
 unter Frage 7. Gebaut wird ab Welle S1.
 
-**Vor S1, auf der Linux-Maschine** — zwei Schritte, die unter Windows nicht
-gingen:
-
-1. Den Klon von `Feld H` nachziehen: `git pull --rebase`. Dort liegt lokal
-   noch `237c5f7` (das Ledger); `origin` steht jetzt auf `2445a71`, das nur
-   `tests/` ändert, ein Konflikt ist also nicht zu erwarten. Ob `237c5f7`
-   danach gepusht wird, entscheidet der Owner.
-2. Die Gegenprobe zum Fix unter Linux: In `Feld H` laufen
-   `tests/test_hm245_kaefig.py`, `tests/test_hm249_kaefig.py`,
-   `tests/test_k42_stufe2.py` und `tests/test_k42_stufe3.py` mit `-rs` ohne
-   einen einzigen Skip (35 passed); die ganze Suite bleibt bei 2473 passed
-   und 12 skipped, den Windows-Fällen. Ein Skip oder ein Rot dort ist ein
-   Befund am Fix, gefixt wird in `Feld H`.
-
-Den abgehakten Punkt in [`windows-nachweis.md`](windows-nachweis.md) räumt
-S1 ab. Dort steht auch eine neue Falle: Ein Test mit Linux-Annahmen
-(`bwrap`, `/usr/bin/python3`, `HOME`, `chmod`, Symlink) braucht eine Weiche
-für Windows.
+**Vor S1, auf der Linux-Maschine — erledigt am 2026-12-06.** Der Klon von
+`Feld H` ist nachgezogen (`git pull --rebase`, ohne Konflikt): Der lokale
+Commit mit dem Ledger liegt jetzt als `42641a3` auf `2445a71`. Gepusht ist er
+nicht; das entscheidet der Owner. Die Gegenprobe zum Fix ist grün: Die vier
+Testdateien des Käfigs laufen mit `-rs` ohne einen Skip (35 passed), die
+ganze Suite mit 2473 passed und 12 skipped (die Windows-Fälle), in 64 s. Den
+abgehakten Punkt in [`windows-nachweis.md`](windows-nachweis.md) hat S1
+abgeräumt.
 
 ## Stand beim Schreiben
 
@@ -88,7 +78,7 @@ Stellen und ändert den bezahlten Weg; er kommt zuletzt.
 
 | Welle | Was | Einträge | Größe |
 |---|---|---|---|
-| S1 | Die Programm-Stufe im Bau: Vorgabe je Rolle, nur Ralph | `BL-352` (1–3), `BL-354` Ebene 1, `BL-247` (4) | L |
+| S1 | Die Programm-Stufe im Bau: Vorgabe je Rolle, nur Ralph — **gebaut 2026-12-06** | `BL-352` (1–3), `BL-354` Ebene 1, `BL-247` (4) | L |
 | S2 | Der Zuruf: `--lokal`, `--entfernt` für einen Lauf | `BL-354` Ebene 3 | M |
 | S3 | Die Abnahme als Phase: ein Programm am Ende der Vollautomatik | `BL-340` Teil B, erste Stufe | M |
 | S4 | Der Rückfall vom Abo auf die API wird ausdrücklich | Frage 1 | M |
@@ -119,6 +109,36 @@ Loop, `auth` heißt `lokal`. Die Empfehlungen unten sind damit Auftrag.
 ---
 
 ## S1 — Die Programm-Stufe im Bau
+
+**Gebaut am 2026-12-06** auf der Linux-Maschine, nach dem Vertrag unten.
+`BL-352` ist im Archiv, `BL-354` steht auf `teilweise`, `BL-247` hat Punkt 4.
+Die pwsh-Hälfte ist blind geschrieben; ihre fünf Punkte stehen in
+[`windows-nachweis.md`](windows-nachweis.md). Was der Vertrag offen ließ und
+beim Bau entschieden wurde — S2 baut darauf auf:
+
+- Ein Trailer `*-USD:` heißt „entfernt gebaut", auch bei 0 USD. Die Werkbank
+  schreibt ihn nur auf dem entfernten Weg. Der Betrag zählt im Split unter
+  `api`: Abgerechnetes Geld ist kein Abo-Gegenwert.
+- Ohne Trailer bleibt ein Lauf `lokal` mit 0 USD. Die Kosten eines
+  gescheiterten entfernten Laufs stehen damit nur im Bericht des Programms.
+- Die Ausgabe des Programms liegt neben dem Log als `.ausgabe`. Ein Abbruch
+  (Strg+C, SIGTERM) reicht das Signal an die Prozessgruppe weiter, räumt sie
+  nach 30 s hart ab, lässt den Stub stehen und endet mit 130. Unter Windows
+  ist das nicht gefahren (CTRL_BREAK, dann `taskkill /T`).
+- Der CHANGELOG-Eintrag lautet „- Stufe N (lokal gebaut, Kurzhash):
+  Betreff", der Betreff ohne `feat(stufeN): `. Er steht ans Ende von `### Added` im
+  `[Unreleased]`-Block, Abschnitt und Block werden dort angelegt, wo sie
+  fehlen. Steht seit dem Stand vor der Stufe schon ein Eintrag im Block,
+  kommt kein zweiter dazu. Scheitert der Commit, steht die Datei wieder wie
+  vorher, und `BL-369` meldet die Lücke.
+- Die abgeleitete Liste heißt `TEAM_PLAN_ORDNER_FREMD`. Sie gilt auch für Axel,
+  dessen einzige Schreibzone der Plan-Ordner ist; der Prompt nennt die
+  Abnahmetests in einem eigenen Satz.
+- Die Startprüfung druckt im Normalfall nichts Neues: Eine Zeile, die immer
+  kommt, ist keine (`BL-14`, ein Test hält das wörtlich). Den Weg nennt die
+  Schlusszeile von `vollautomatik --pruefen` und die Kopfzeile von Phase 1.
+- Exit 2 einer Programm-Stufe kann nach schon gebauten Stufen kommen. Die
+  Vollautomatik sagt deshalb „Ralph hat die Stufe nicht begonnen".
 
 **Vertrag (Skizze H, entschieden):** Ist der Bau auf `lokal` gestellt, ruft
 der Loop je Stufe statt `team_claude()` ein konfiguriertes Programm. Exit 0

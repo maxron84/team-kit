@@ -152,11 +152,21 @@ KONTROLLFLUSS_ZEILE="Zwei Fragen, die zum Auftrag gehören und die ein Verhalten
 # schreiben darf — zog das Team in eine gewachsene Codebasis ein, liegt dort
 # fremdes Eigentum, auf das der Guard NICHT anschlägt. Der Prompt ist die
 # einzige Stelle, an der die Grenze überhaupt gezogen werden kann.
+# BL-352 (3): Baut ein Programm (TEAM_WEG_RALPH=lokal), liegen im Plan-Ordner
+# auch die Abnahmetests jeder Stufe — die Liste kommt dann aus
+# TEAM_PLAN_ORDNER_FREMD (lib.sh: TEAM_PLAN_ORDNER_BESTAND plus */stufe-*/*),
+# und der Satz darunter sagt, was sie sind.
+ABNAHME_SATZ=""
+if [ "${TEAM_WEG_RALPH:-entfernt}" = "lokal" ]; then
+    ABNAHME_SATZ="
+Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der
+Loop eine lokal gebaute Stufe (Kit-BL-352)."
+fi
 BESTAND_ZEILE=""
-if [ -n "${TEAM_PLAN_ORDNER_BESTAND:-}${TEAM_TEST_ORDNER_BESTAND:-}" ]; then
+if [ -n "${TEAM_PLAN_ORDNER_FREMD:-}${TEAM_TEST_ORDNER_BESTAND:-}" ]; then
     BESTAND_ZEILE="
-BESTAND — NICHT DEIN EIGENTUM: In deinen Schreibordnern lagen beim Einzug des Teams
-schon fremde Dateien${TEAM_PLAN_ORDNER_BESTAND:+ (${TEAM_PLAN_ORDNER}: ${TEAM_PLAN_ORDNER_BESTAND})}${TEAM_TEST_ORDNER_BESTAND:+ (${TEAM_TEST_ORDNER}: ${TEAM_TEST_ORDNER_BESTAND})}.
+BESTAND — NICHT DEIN EIGENTUM: In deinen Schreibordnern liegen fremde
+Dateien${TEAM_PLAN_ORDNER_FREMD:+ (${TEAM_PLAN_ORDNER}: ${TEAM_PLAN_ORDNER_FREMD})}${TEAM_TEST_ORDNER_BESTAND:+ (${TEAM_TEST_ORDNER}: ${TEAM_TEST_ORDNER_BESTAND})}.${ABNAHME_SATZ}
 Du legst dort NUR NEUE Dateien an. Du änderst und löschst nichts, was du nicht
 selbst angelegt hast — auch nicht, was in dieser Aufzählung fehlt. Der Guard
 lässt dich hier gewähren; die Grenze hältst du selbst.

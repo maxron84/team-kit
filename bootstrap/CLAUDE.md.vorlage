@@ -392,6 +392,11 @@ ausgehärtete Plan trägt einen Abschnitt `## Verträge`** (`Kit-BL-351`): die
 Werte, die er festlegt — Grenze, Konstante, Exit-Code, Format —, je mit ihrer
 Quelle, oder „keine". Ein Fund, der einen davon umstellen will, geht an den
 Architekten, nicht an Frank (Ausschlusskriterium im Abschnitt zum Red Team).
+**Baut ein Programm die Stufen** (`TEAM_WEG_RALPH=lokal`, `Kit-BL-352`),
+liegen die Abnahmetests jeder Stufe vor dem Bau unter
+`<planstamm>/stufe-<N>/<ziel>` (der Planstamm ist der Pfad der Plandatei ohne
+`.md`), rot am Stand vor der Stufe. Gegen sie quittiert der Loop die Stufe —
+**keine Rolle ändert die Abnahmetests unter dem Planstamm.**
 
 **3. Nummerierung erst bei der Aushärtung.** Der Start richtet sich nach dem
 **aktuellen** Stand in [`.ralph-state`](.ralph-state) — es entstehen keine
@@ -581,6 +586,11 @@ Voll-Read** obendrauf (bei ~20–30 Aufrufen je Kaskade). Verbindlich:
   auf die reale Sprache/Toolchain anpassen), **kein** GUI-Import.
 - **Promise-Match:** `<promise>STUFE_N_COMPLETE</promise>` mit Tags.
 - **Zustand:** [`.ralph-state`](.ralph-state) = nächste auszuführende Stufe.
+- **Programm-Stufe:** Steht `TEAM_WEG_RALPH` auf `lokal`, baut je Stufe das
+  Programm aus `TEAM_PROGRAMM_BAU` statt Ralph; quittiert sind Exit 0 und ein
+  neuer Commit bei unveränderten Abnahmetests. Sonst **hält der Loop mit Exit
+  47 an** — kein Rückfall auf die CLI, kein Rollback; der Mensch entscheidet
+  nach dem Bericht des Programms (`Kit-BL-352`).
 
 **Auth:** Loop-Rollen starten im **Abomodus**; scheitert ein Aufruf
 (Timeout/Limit/Fehler), folgt **ein** aufruf-lokaler API-Retry, danach wieder

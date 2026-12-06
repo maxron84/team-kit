@@ -194,10 +194,12 @@ status_einmal() {
     # sein. Der Bestandsvermerk wird beim Einzug erfasst und altert danach
     # still — im Feld lagen nach elf Kaskaden neun fremde Dateien dort, vier
     # davon ausfuehrbar und nie gesweept. Ein Hinweis, kein Abbruch.
+    # BL-352 (3): Die Liste ist die abgeleitete aus lib.sh — baut ein
+    # Programm, gehoeren die Abnahmetests jeder Stufe dazu und sind kein Fund.
     local py_zone="${TEAM_PYTHON:-${TEAM_KOSTEN_TOOL%% *}}" zone
     zone="$("${py_zone:-python3}" team/tools/schreibzone.py pruefen \
             --plan-ordner "$TEAM_PLAN_ORDNER" \
-            --bestand "${TEAM_PLAN_ORDNER_BESTAND:-}" \
+            --bestand "${TEAM_PLAN_ORDNER_FREMD:-${TEAM_PLAN_ORDNER_BESTAND:-}}" \
             --weiterer "${TEAM_WEITERER_CODE:-}" 2>/dev/null || true)"
     if [ -n "$zone" ]; then
         echo "  ──────── Schreibzone ────────"

@@ -70,6 +70,11 @@
 #          45 = Stufe/Fix fertig, aber Steuerzeichen im Ergebnis (BL-327,
 #               durchgereicht von ralph.sh und frank.sh): kein Neubau — die
 #               genannten Stellen reparieren, committen, erneut starten
+#          47 = lokale Stufe nicht quittiert (BL-352, durchgereicht von
+#               ralph.sh, wenn TEAM_WEG_RALPH=lokal): Das Programm hat die
+#               Stufe nicht gebaut oder die Abnahmetests verändert. Kein
+#               Gate, kein Rückfall — der Mensch entscheidet nach dem
+#               Bericht des Programms im Log
 #          Kein eigener Exit: Meldet frank.sh 46 (an den Menschen eskaliert,
 #          BL-372), nimmt die Fix-Phase den naechsten Fund; der
 #          Abschlussbericht nennt jeden Fund, der auf den Menschen wartet.
@@ -544,11 +549,23 @@ nur_pruefen() {
         *) log "Startprüfung lief nicht (Exit $SP_RC) — NICHT geprüft (Kit-BL-330)."; exit 1 ;;
     esac
     case "$SP_RC" in
-        0) log "Prüfung ohne Start (--pruefen): nichts zu melden — ein Start begänne bei $(phasen_name "$AB_PHASE")." ;;
-        3) log "Prüfung ohne Start (--pruefen): Warnungen, siehe oben — ein Start liefe trotzdem, ab $(phasen_name "$AB_PHASE"), und wiederholte sie im Abschlussbericht." ;;
+        0) log "Prüfung ohne Start (--pruefen): nichts zu melden — ein Start begänne bei $(phasen_name "$AB_PHASE")$(bau_weg_zusatz)." ;;
+        3) log "Prüfung ohne Start (--pruefen): Warnungen, siehe oben — ein Start liefe trotzdem, ab $(phasen_name "$AB_PHASE")$(bau_weg_zusatz), und wiederholte sie im Abschlussbericht." ;;
         2) log "Prüfung ohne Start (--pruefen): Ein Start hielte an, Grund oben." ;;
     esac
     exit "$SP_RC"
+}
+
+# BL-352, BL-354 Ebene 1: Welcher Weg baut, wenn Phase 1 ansteht — fuer die
+# Pruefung ohne Start und die Kopfzeile von Phase 1. Leer, wenn der Lauf erst
+# spaeter beginnt.
+bau_weg_zusatz() {
+    [ "${AB_PHASE:-1}" -le 1 ] || return 0
+    if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+        printf '; der Bau lokal, je Stufe: %s (Kit-BL-352)' "$TEAM_PROGRAMM_BAU"
+    else
+        printf '; der Bau entfernt, über die Agenten-CLI'
+    fi
 }
 
 phasen_zeiger_lesen
@@ -575,7 +592,11 @@ esac
 
 # --- Phase 1: Ralph baut die Kaskade -----------------------------------------
 if phasen_faellig 1; then
-log "=== PHASE 1: Ralph (Bau der Kaskade) ==="
+if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+    log "=== PHASE 1: Ralph (Bau der Kaskade, lokal: $TEAM_PROGRAMM_BAU) ==="
+else
+    log "=== PHASE 1: Ralph (Bau der Kaskade) ==="
+fi
 ./ralph.sh; rc=$?
 if [ "$rc" -eq 42 ]; then
     log "⏸ Lauf pausiert (Ralph) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach './vollautomatik.sh' erneut starten. Kein Fehler, kein Datenverlust (State steht)."
@@ -584,9 +605,18 @@ fi
 if [ "$rc" -eq 2 ]; then
     # BL-333: Ralph hat nicht begonnen — der Plan liegt nicht im Git oder
     # weicht vom HEAD ab. Kein "Fehler (1)": Gekostet hat das nichts, und der
-    # Weiterweg ist ein Commit.
-    log "Ralph hat nicht begonnen (Exit 2, Grund darüber) — kein Aufruf, nichts gekostet (Kit-BL-333)."
+    # Weiterweg ist ein Commit. BL-352: ebenso eine Programm-Stufe, die vorab
+    # abgelehnt ist (keine Abnahmequelle, schmutziger Baum) — womoeglich nach
+    # schon gebauten Stufen, deshalb "die Stufe".
+    log "Ralph hat die Stufe nicht begonnen (Exit 2, Grund darüber) — kein Aufruf, nichts gekostet (Kit-BL-333, Kit-BL-352)."
     exit 2
+fi
+if [ "$rc" -eq 47 ]; then
+    # BL-352: Eigener Ausgang, kein "Fehler": Das Programm hat die Stufe nicht
+    # gebaut oder die Abnahmetests veraendert. Kein Gate (die Suite ist nicht
+    # gemessen), kein Rueckfall auf die CLI — der Mensch entscheidet.
+    log "⚠ Lokale Stufe nicht quittiert (Kit-BL-352) — Lauf gestoppt, der Mensch entscheidet: Bericht des Programms im Log von Ralph (darüber). Nichts zurückgerollt, kein Rückfall auf die CLI."
+    exit 47
 fi
 if [ "$rc" -eq 43 ]; then
     # BL-41: Eigener Ausgang neben 0/1/42 — Ralphs Meldung nennt bereits den
