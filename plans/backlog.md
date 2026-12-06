@@ -29,6 +29,17 @@ Funde ab `BL-6`. Verweise auf den Backlog eines **anderen** Projekts werden
 > Begründung jedes erledigten Punktes — sie wird nachgeschlagen, nicht
 > mitgelesen. Diese Datei trägt nur, woran noch Arbeit hängt (`BL-53`).
 
+**Stand 2026-12-06, Fortsetzung — der Strang von Skizze H beginnt unter
+Windows:** Nach Triage, Übergaben und Windows-Lauf folgt der Strang (Skizze
+H, Frage 8). Sein erster Schritt ist kein Bau: Frage 7 verlangt vorher die
+Suite der Werkbank einmal unter Windows. Unter Linux ist sie am selben Tag
+grün, 2473 passed und 12 skipped; die zwölf sind die Windows-Fälle, die erst
+dort laufen. Der Punkt steht mit seinen Befehlen in
+[`windows-nachweis.md`](windows-nachweis.md); die 13 abgehakten Punkte des
+zweiten Laufs sind dort abgeräumt, ihre Belege stehen im Archiv. Weil die
+Liste jetzt keinen Testfall des Kits nennt, verlangt ihr Test keinen mehr,
+liest aber jede Nennung der Form `test_bl<N>…::fall`.
+
 **Stand 2026-12-06 — der zweite Windows-Lauf ist vollständig:** Alle 13
 Punkte in [`windows-nachweis.md`](windows-nachweis.md) sind auf der
 Windows-Maschine belegt (Windows 11, pwsh 7.7.0), am Stand `2183ed4`; der

@@ -436,7 +436,10 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    gewählt wird je Lauf. **Entschieden:** Die Weiche kommt wie jede
    Kit-Änderung auf beide Bahnen, das Programm ist Python und bahnfrei. Vor dem Bau läuft
    die Suite der Werkbank einmal unter Windows; der Käfig bleibt Linux und
-   optional.
+   optional. **Stand 2026-12-06:** Unter Linux ist die Suite grün — 2473
+   passed, 12 skipped in 55 s (Python 3.13.5, Stand `237c5f7`); die zwölf
+   sind die Windows-Fälle. Der Lauf unter Windows steht mit seinen Befehlen in
+   [`windows-nachweis.md`](windows-nachweis.md), sein Beleg kommt hierher.
 8. *Reihenfolge im Kit.* Am 2026-12-03 warten 19 Meldungen ohne Triage
    (`test_bl267` ist ihretwegen rot; acht stammen aus `Feld H`), die
    ungebauten Wellen der Übergaben zu `BL-328` bis `BL-357` und `BL-358`.

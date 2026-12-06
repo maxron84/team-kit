@@ -24,7 +24,10 @@ WAS HIER GEPRÜFT WIRD:
     ein Umlaut im Argument ist dort eine Frage der Codepage.
   * Die Liste: Jede Datei, jedes Skript und jeder Testfall, den sie nennt,
     liegt im Kit. Ein umbenannter Test machte aus einem Befehl einen, der auf
-    Windows ins Leere läuft — und das fiele erst dort auf.
+    Windows ins Leere läuft — und das fiele erst dort auf. Nennt sie keinen
+    Testfall des Kits (der Punkt der Werkbank aus Skizze H nennt nur Fälle aus
+    `Feld H`), ist das erlaubt; jede Nennung der Form `test_bl<N>_…::fall`
+    muss das Muster aber treffen — sonst prüfte der Test still nichts.
 
 Nur im Kit: In einer Installation gibt es weder die Liste noch den Hook.
 """
@@ -142,14 +145,23 @@ def test_jeder_genannte_pfad_liegt_im_kit():
 
 def test_jeder_genannte_testfall_liegt_im_kit():
     """Die Liste kuerzt Dateinamen ab (`test_bl359_…::test_name`); aufgeloest
-    wird ueber die Nummer, der Fall ueber seine `def`-Zeile."""
+    wird ueber die Nummer, der Fall ueber seine `def`-Zeile.
+
+    Ohne Kit-Testfall ist die Liste erlaubt — nach einem abgeraeumten Lauf
+    steht dort etwa nur der Punkt der Werkbank. Damit der Test dann nicht
+    still nichts prueft, muss jede Nennung `test_bl<N>…::` das Muster der
+    Faelle treffen: Eine Schreibweise, die es nicht liest, ist rot."""
     text = _liste()
     fehlt = []
     for nummer in sorted(set(re.findall(r"\btest_bl(\d+)", text)), key=int):
         if not list(TESTS.glob(f"test_bl{nummer}_*.py")):
             fehlt.append(f"test_bl{nummer}_*.py")
     faelle = re.findall(r"\btest_bl(\d+)_[\w…]*?(?:\.py)?::(test_\w+)", text)
-    assert faelle, "Die Liste nennt keinen einzelnen Testfall."
+    nennungen = re.findall(r"\btest_bl\d+\S*?::", text)
+    assert len(faelle) == len(nennungen), (
+        f"Die Liste nennt {len(nennungen)} Testfall/-faelle, gelesen sind "
+        f"{len(faelle)} — eine Schreibweise, die dieses Muster nicht trifft, "
+        "prueft hier niemand: " + ", ".join(nennungen))
     for nummer, fall in faelle:
         dateien = list(TESTS.glob(f"test_bl{nummer}_*.py"))
         if not any(f"def {fall}(" in d.read_text(encoding="utf-8")

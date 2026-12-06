@@ -208,7 +208,7 @@ die Bedienanleitung fürs Zielprojekt ist `TEAM.md`:
 | [CONTRIBUTING.md](CONTRIBUTING.md) | wer einen Fund am Kit zurückmelden will | Der Meldeweg, die Redaktionsregel, was ein Code-PR nachweisen muss |
 | [plans/backlog.md](plans/backlog.md) | wer am Kit mitbaut | Offene Punkte (Abgetragenes im [Archiv](plans/backlog-archiv.md)) |
 | [plans/windows-nativ.md](plans/windows-nativ.md) | wer die pwsh-Bahn versteht oder erweitert | Der Bauplan der zweiten Bahn: Anlass, verworfene Alternativen, Stufen, Abnahmekriterien |
-| [plans/windows-nachweis.md](plans/windows-nachweis.md) | wer den Windows-Nachweis fährt | Was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte: die Befehle für die pwsh-Sitzung und je Eintrag ein Punkt zum Abhaken. Eine Claude-Code-Sitzung im Kit-Klon auf Windows meldet beim Start die offenen Punkte (`SessionStart`-Hook in `.claude/settings.json`) |
+| [plans/windows-nachweis.md](plans/windows-nachweis.md) | wer den Windows-Nachweis fährt | Was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte und was ein Entscheid vor einem Bau unter Windows belegt sehen will: die Befehle für die pwsh-Sitzung und je Eintrag ein Punkt zum Abhaken. Eine Claude-Code-Sitzung im Kit-Klon auf Windows meldet beim Start die offenen Punkte (`SessionStart`-Hook in `.claude/settings.json`) |
 | [plans/roadmap-skizzen.md](plans/roadmap-skizzen.md) | wer eine Idee sucht statt einer Aufgabe | Ungehärtete Stränge — bewusst noch kein Plan. Hier stehen die drei Vorhaben, die der Kopf dieser Seite in Orange nennt: gepackte Auslieferung (E), Codex als zweite CLI (F), englische Fassung (G) |
 | `TEAM.md` | der Stakeholder im Zielprojekt | Bedienanleitung — wird installiert und liegt danach im Projekt |
 
