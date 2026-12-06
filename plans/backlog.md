@@ -29,6 +29,23 @@ Funde ab `BL-6`. Verweise auf den Backlog eines **anderen** Projekts werden
 > Begründung jedes erledigten Punktes — sie wird nachgeschlagen, nicht
 > mitgelesen. Diese Datei trägt nur, woran noch Arbeit hängt (`BL-53`).
 
+**Stand 2026-12-06 — der zweite Windows-Lauf ist vollständig:** Alle 13
+Punkte in [`windows-nachweis.md`](windows-nachweis.md) sind auf der
+Windows-Maschine belegt (Windows 11, pwsh 7.7.0), am Stand `2183ed4`; der
+Hook schweigt. Die Befunde lagen alle in Tests oder im Selbsttest, keiner im
+Kit, und sind vor dem Abhaken gefixt. Die Vorlage `FRANK_PWSH` hatte einfache
+Klammern unter `str.format`. Die CLI-Attrappe aus `test_bl337` war ein
+`.cmd`, das den mehrzeiligen Prompt abschnitt; sie ist jetzt eine `.ps1` wie
+in `BL-117`. `test_bl362_370` hatte einen Testwert mit führendem `/`, den
+Git Bash umschreibt. Der Parallellauf aus `test_bl341_360_376` überspringt
+unter Git Bash und hat einen neuen pwsh-Zwilling für den bisher ungeprüften
+Schutz in `vollautomatik.ps1`. Die Platzhaltersuche von `kit-test.ps1`
+verglich mit `-match` ohne Rücksicht auf die Schreibweise; sie nutzt jetzt
+`-cmatch`, der Wächter steht in `test_bl122`. `kit-test.ps1` und die
+Kit-Suite sind grün. Die Belege stehen im Archiv, je Eintrag „Auf Windows
+belegt", die Fallen dieses Laufs in der Liste. Die abgehakten Punkte räumt
+die Bau-Maschine mit der nächsten Welle ab.
+
 **Stand 2026-12-05, Fortsetzung — die Mechanik aus `BL-351` gebaut, die
 Übergaben sind abgearbeitet:** Franks Gegenprobe ist Mechanik (Entscheid des
 Owners vom selben Tag: ein neuer Wert `TEAM_EINZELTEST`, leer per Default, vom

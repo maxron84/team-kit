@@ -51,7 +51,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Trockenlauf, nicht bei schon rotem Gate). Die bash-Bahn ruft es bewusst
   nicht: Unter Windows liefe der Befehl dort durch Git Bash, das Strg+C
   selbst abschaltet. Tests: `test_bl353_die_konsole_des_menschen.py`; die
-  Windows-Faelle laufen erst auf der Windows-Maschine.
+  Windows-Faelle sind auf Windows belegt (2026-12-06, `windows-nachweis.md`).
 
 - **Frank kann an den Menschen eskalieren, ohne den Lauf anzuhalten: Exit 46**
   (`BL-372`, Entscheid des Owners: der Status ist der Ausgang, kein neues

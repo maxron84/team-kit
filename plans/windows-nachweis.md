@@ -33,6 +33,14 @@ und gepusht ist alles bis `6b75e1b`, gefahren wird am Stand von
 `origin/master`. Was nach dem Lauf zu tun ist und welche Fallen ein Fix auf
 der pwsh-Bahn kennt, steht ganz unten unter **Nach dem Lauf**.
 
+**Gefahren am 2026-12-05 und 2026-12-06 — alle 13 Punkte belegt, am Stand
+`2183ed4`.** Die Befunde des Laufs lagen alle in Tests oder im Selbsttest,
+keiner im Kit: fünf rote Fälle in Schritt 3 aus vier Testdateien (Fix
+`217e518`) und die Platzhaltersuche von `kit-test.ps1` in Schritt 4 (Fix
+`2183ed4`). Sie stehen bei ihren Punkten; die Fallen daraus sind unten
+nachgetragen. Die Belege stehen auch im Archiv, je Eintrag „Auf Windows
+belegt".
+
 ## Befehle für die pwsh-Sitzung
 
 Im Kit-Klon auf dem Stand dieser Datei, in einer **neuen** pwsh-Sitzung.
@@ -81,7 +89,7 @@ python -m pytest geteilt/tests -q
 Je Punkt: der Eintrag mit seiner Welle, der Schritt oben, der ihn belegt, und
 was dastehen muss.
 
-- [ ] `BL-372` (Welle H5, gebaut 2026-12-05) — Schritt 3: der Ausgang 46 von
+- [x] `BL-372` (Welle H5, gebaut 2026-12-05) — Schritt 3: der Ausgang 46 von
   `frank.ps1` an einer CLI-Attrappe.
   `test_bl351_372_374_…::test_der_teilfix_bleibt_und_der_lauf_geht_weiter[pwsh]`
   — Exit 46, der Teilfix-Commit bleibt, die Statusänderung ist committet
@@ -98,10 +106,14 @@ was dastehen muss.
   Ein Testfehler, nicht im Kit. **Fix:** die Klammern doppelt. Am Stand vor
   `BL-372` (`f2b4739`) sind beide Fälle auf beiden Bahnen rot — Exit 43 beim
   Teilfix, Exit 1 ohne Commit, das Feldbild.
-- [ ] `BL-374` (Welle H5) — Schritt 3: `Team-Werkzeug` reicht einen Halbsatz
+  **Danach belegt 2026-12-05** (Stand `2183ed4`): beide `[pwsh]`-Fälle grün — Exit 46,
+  der Teilfix bleibt, der Status ist committet, kein `.frank-attempts`; die
+  Fix-Phase der pwsh-Bahn nimmt den nächsten Fund. Die Datei 17/17.
+- [x] `BL-374` (Welle H5) — Schritt 3: `Team-Werkzeug` reicht einen Halbsatz
   mit Anführungszeichen und Umlauten unverändert an `beutebuch.py` weiter,
   `test_bl351_372_374_…::test_pwsh_reicht_den_halbsatz_unveraendert_weiter`.
-- [ ] `BL-369` (Welle H5) — Schritt 3: `team_changelog_pruefen` in
+  **Belegt 2026-12-05** (Stand `2183ed4`): grün, der Halbsatz kommt unverändert an.
+- [x] `BL-369` (Welle H5) — Schritt 3: `team_changelog_pruefen` in
   `pwsh/lib.psm1`, gerufen von `frank.ps1` und `ralph.ps1`.
   `test_bl369_…::test_frank_meldet_einen_eintrag_unter_der_version[pwsh]` —
   Exit 0, „Dreisatz verifiziert", und der Hinweis mit `CHANGELOG.md:` und
@@ -109,7 +121,14 @@ was dastehen muss.
   — kein Hinweis; `test_bl369_…::test_ralph_meldet_eine_stufe_ohne_eintrag[pwsh]`
   — „Promise erhalten" und „nichts in den [Unreleased]-Block". Den Weg über
   `-Zurueck` in den Abschlussbericht von `vollautomatik.ps1` fährt Schritt 4.
-- [ ] `BL-341` (Welle 4, gebaut 2026-12-05) — Schritt 3: die volle Suite
+  **Belegt 2026-12-06** (Stand `2183ed4`): Schritt 3 am 2026-12-05 — die drei `[pwsh]`-Fälle
+  grün, die Datei 22/22. Schritt 4 am 2026-12-06: Der Trockenlauf von
+  `kit-test.ps1` läuft über den Weg mit `-Zurueck` durch (Exit 0);
+  nachgefahren an einer frischen Installation, gibt Ralph dort den Hinweis
+  „nichts in den [Unreleased]-Block". Ein Direktaufruf von
+  `team_changelog_pruefen -Zurueck` mit einem Eintrag unter der alten Version
+  gibt die drei Hinweiszeilen zurück, ohne Fehlplatz keine.
+- [x] `BL-341` (Welle 4, gebaut 2026-12-05) — Schritt 3: die volle Suite
   nach dem letzten Fix, in `vollautomatik.ps1` (`Fix-Start-Merken`,
   `Voller-Smoke-Am-Phasenende`).
   `test_bl341_360_376_…::test_nach_dem_letzten_fix_misst_die_volle_suite[pwsh]`
@@ -126,15 +145,21 @@ was dastehen muss.
   Bahnen; bash überspringt ohne Kommandozeilen in `ps`, mit dem Grund aus
   `test_bl207`, und der pwsh-Zwilling liest `Win32_Process`. Gegenprobe: Mit
   abgeschaltetem Schutz in `vollautomatik.ps1` ist `[pwsh]` rot.
-- [ ] `BL-360` (Welle H5, Teil 4) — Schritt 3: die Dauer im Bericht der
+  **Danach belegt 2026-12-05** (Stand `2183ed4`): beide genannten `[pwsh]`-Fälle grün,
+  ebenso der pwsh-Zwilling des Parallellaufs — „Es läuft noch ein
+  Verifikationslauf", „NICHT gemessen", kein Gate; `[bash]` übersprungen mit
+  dem Grund aus `test_bl207`. Die Datei 14 grün, 1 übersprungen.
+- [x] `BL-360` (Welle H5, Teil 4) — Schritt 3: die Dauer im Bericht der
   pwsh-Bahn. `test_bl341_360_376_…::test_der_bericht_nennt_die_dauer_und_warnt_ab_drei_vierteln[pwsh]`
   — „Suite-Dauer: zuletzt …" und die Warnung ab 75 %;
   `test_bl341_360_376_…::test_ohne_messung_heisst_die_dauer_unbekannt[pwsh]`.
-- [ ] `BL-376` (Welle H5) — Schritt 3:
+  **Belegt 2026-12-05** (Stand `2183ed4`): beide `[pwsh]`-Fälle grün.
+- [x] `BL-376` (Welle H5) — Schritt 3:
   `test_bl341_360_376_…::test_ein_regulaeres_ende_in_der_letzten_runde_warnt_nicht[pwsh]`
   — keine Rundenlimit-Warnung; `test_bl341_360_376_…::test_arbeit_bis_zum_limit_warnt_wie_bisher[pwsh]`
   — die Warnung steht da.
-- [ ] `BL-353` (Welle E, das Werkzeug) — Schritt 3, nur unter Windows
+  **Belegt 2026-12-05** (Stand `2183ed4`): beide `[pwsh]`-Fälle grün.
+- [x] `BL-353` (Welle E, das Werkzeug) — Schritt 3, nur unter Windows
   gefahren: `test_bl353_…::test_ein_gruener_befehl_ist_gruen`,
   `test_bl353_…::test_ein_strg_c_in_der_eigenen_konsole_ist_rot` (Exit 3,
   „ROT" und „os.kill(pid, 0)"), `test_bl353_…::test_die_frist_bricht_ab_und_sagt_nicht_geprueft`,
@@ -146,7 +171,14 @@ was dastehen muss.
   die Probe verlassen: ein Befund, der Fix zuerst. Schritt 4: Der Trockenlauf
   in Schritt 9/9 von `kit-test.ps1` endet weiter mit Exit 0, im Log steht
   „Konsolenprobe übersprungen — Trockenlauf".
-- [ ] `BL-375` (Welle H5, gebaut 2026-12-05) — Schritt 3: der Satz im
+  **Belegt 2026-12-06** (Stand `2183ed4`): Schritt 3 am 2026-12-05 — alle sechs Fälle grün,
+  die Datei 10 grün, 1 übersprungen (der Fall für Plattformen ohne die Lage).
+  Das Strg+C blieb in der Probe: pytest und die pwsh-Sitzung liefen durch.
+  Schritt 4 am 2026-12-06: Der Trockenlauf in Schritt 9/9 von `kit-test.ps1` endet
+  mit Exit 0; nachgefahren an einer frischen Installation mit Smoke-Test,
+  steht im Log „Konsolenprobe übersprungen — Trockenlauf (TEAM_DRY_RUN=1,
+  Kit-BL-353)".
+- [x] `BL-375` (Welle H5, gebaut 2026-12-05) — Schritt 3: der Satz im
   Text aus `BL-325` der pwsh-Bibliothek,
   `test_bl375_…::test_der_satz_steht_bei_ralph_und_frank[pwsh]` und
   `test_bl375_…::test_mit_pfad_nennt_der_prompt_die_regel[pwsh]`; Franks
@@ -157,7 +189,9 @@ was dastehen muss.
   und `test_bl375_…::test_ohne_die_werte_keine_pruefung[pwsh]`. Die zwei
   neuen Werte sind exportiert und kommen nach dem Laden an:
   `test_bl275_…::test_jede_exportierte_variable_existiert_nach_dem_laden`.
-- [ ] `BL-337` (Welle 5, gebaut 2026-12-05) — Schritt 3: `Team-ClaudeSchreiben`
+  **Belegt 2026-12-05** (Stand `2183ed4`): die fünf `[pwsh]`-Fälle grün, die Datei 17/17;
+  `test_bl275` 8/8.
+- [x] `BL-337` (Welle 5, gebaut 2026-12-05) — Schritt 3: `Team-ClaudeSchreiben`
   streamt `stream-json` Zeile fuer Zeile in die Nebendatei, `Team-ClaudeAbschluss`
   ruft `kosten.py normalisieren`. An der Attrappe (eine `.cmd` vor einem
   Python-Skript): `test_bl337_…::test_die_cli_bekommt_stream_json[pwsh]`,
@@ -184,7 +218,10 @@ was dastehen muss.
   Python-Skript. Am Stand vor `BL-337` (`b74855b`) ist der Fall auf beiden
   Bahnen rot — Ralph sieht nur die späte Antwort (1.1271 USD, kein Promise),
   das Feldbild.
-- [ ] `BL-362` (Welle H6) — Schritt 3: **Das Entfernen haelt im Kindprozess**
+  **Danach belegt 2026-12-05** (Stand `2183ed4`): alle genannten `[pwsh]`-Fälle grün,
+  Ralph am lebenden Objekt mit Exit 0 und „Promise erhalten". Die Datei
+  38/38.
+- [x] `BL-362` (Welle H6) — Schritt 3: **Das Entfernen haelt im Kindprozess**
   (die Meldung fand 14 Namen im Kind, als sie im PowerShell-Werkzeug der
   Sitzung entfernt wurden). `test_bl362_370_…::test_die_cli_sieht_die_sitzungsvariablen_nicht[pwsh]`
   — keiner der 17 Namen im Kind, `CLAUDE_CONFIG_DIR` und
@@ -200,10 +237,15 @@ was dastehen muss.
   gewollt, im Vergleich des Tests nicht. **Fix:** ein Testwert ohne
   führenden `/`. Am Stand vor `BL-362` (`b74855b`) ist der Fall auf beiden
   Bahnen rot — das Kind erbt alle 17 Namen.
-- [ ] `BL-370` (Welle H6) — Schritt 3:
+  **Danach belegt 2026-12-05** (Stand `2183ed4`): die vier `[pwsh]`-Fälle grün — keiner
+  der 17 Namen im Kind, `CLAUDE_CONFIG_DIR` und `CLAUDE_CODE_USE_BEDROCK` da,
+  der Aufrufer trägt danach wieder alle; `[bash]` unter Git Bash ebenso. Die
+  Datei 13/13.
+- [x] `BL-370` (Welle H6) — Schritt 3:
   `test_bl362_370_…::test_die_cli_laeuft_ohne_auto_memory[pwsh]` — das Kind
   sieht `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, auch gegen eine `0` des Aufrufers.
-- [ ] `BL-351` (die Mechanik, gebaut 2026-12-05) — Schritt 3:
+  **Belegt 2026-12-05** (Stand `2183ed4`): `[pwsh]` grün.
+- [x] `BL-351` (die Mechanik, gebaut 2026-12-05) — Schritt 3:
   `team_reproducer_gegenprobe` in `pwsh/lib.psm1`, gerufen von `frank.ps1`
   nach der Steuerzeichen-Pruefung, und `gegenprobe.py` unter Windows (zwei
   Arbeitsbaeume, der Befehl ueber `cmd.exe`).
@@ -219,7 +261,13 @@ was dastehen muss.
   `kit-test.ps1` mit; in `team.config.ps1` einer frischen Installation mit
   pytest-Smoke-Test steht `$TEAM_EINZELTEST = Team-Wert 'TEAM_EINZELTEST'
   '<…> -m pytest -q {datei}'`.
-- [ ] Die ganze Bahn — Schritt 4: `kit-test.ps1` und die Kit-Suite sind grün.
+  **Belegt 2026-12-06** (Stand `2183ed4`): Schritt 3 am 2026-12-05 — die drei `[pwsh]`-Fälle
+  und die Werkzeugfälle unter Windows grün, darunter die Frist; die Datei
+  19/19. Schritt 4 am 2026-12-06: `kit-test.ps1` grün mit der Vorbelegung; in
+  `team.config.ps1` einer frischen Installation mit pytest-Smoke-Test steht
+  `$TEAM_EINZELTEST = Team-Wert 'TEAM_EINZELTEST' 'python -m pytest -q {datei}'`,
+  in `team.config.sh` derselbe Wert.
+- [x] Die ganze Bahn — Schritt 4: `kit-test.ps1` und die Kit-Suite sind grün.
   Erwartet ist kein failed; ein Rot ist ein Befund wie die Punkte oben — mit
   dem Fix zuerst. Darin auch `test_bl117` (der Prompt-Gleichstand am Lauf, in
   einer Installation mit beiden Bahnen) mit den geänderten Prompts von Frank
@@ -236,6 +284,17 @@ was dastehen muss.
   `-cmatch`; ein Wächter am Text aller pwsh-Dateien in
   `test_bl122_native_exitcode.py`, am alten Stand rot mit genau den beiden
   Stellen.
+  **Danach belegt 2026-12-06** (Stand `2183ed4`, nach Schritt 1b; AMD Software lief
+  während des ganzen Laufs nicht, Schritt 2 mit 16 ms je Start und Exit 0):
+  `kit-test.ps1` grün nach 97 min, Schritt 3/9 „keine", die Schritte 1 bis 9
+  ohne rote Zeile, Schlusszeile „Selbstverifikation grün (pwsh-Bahn)"; sechs
+  Suite-Durchgänge, in der vollen Installation je 2182 grün und 562
+  übersprungen, die README-Zahlen gemessen (2744 Fälle). Die Kit-Suite grün
+  nach 25 min: 2708 passed, 60 skipped, kein failed. In einer frischen
+  Installation mit beiden Bahnen `test_bl117` 5/5, `test_bl112` 12/12,
+  `test_bl265` 17 grün (7 übersprungen, sie brauchen die Kit-Ablage). Ein
+  erster Versuch von Schritt 4 an diesem Stand brach ab: Der PC wurde schlafen
+  gelegt, beim Aufwachen kam ein Bluescreen (0x9F) — kein Befund am Kit.
 
 ## Nach dem Lauf
 
