@@ -38,7 +38,13 @@ dort laufen. Der Punkt steht mit seinen Befehlen in
 [`windows-nachweis.md`](windows-nachweis.md); die 13 abgehakten Punkte des
 zweiten Laufs sind dort abgeräumt, ihre Belege stehen im Archiv. Weil die
 Liste jetzt keinen Testfall des Kits nennt, verlangt ihr Test keinen mehr,
-liest aber jede Nennung der Form `test_bl<N>…::fall`.
+liest aber jede Nennung der Form `test_bl<N>…::fall`. Den Bauplan des Strangs
+trägt [`uebergabe-skizze-h.md`](uebergabe-skizze-h.md): vier Wellen — S1
+die Programm-Stufe im Bau (`BL-352`, `BL-354` Ebene 1, `BL-247` Punkt 4), S2
+der Zuruf, S3 die Abnahme als Phase (`BL-340` Teil B), S4 der ausdrückliche
+Rückfall —, danach die Abnahmekaskade in `Feld H`. Drei Fragen an den Owner
+halten S1 auf: der Ausgang einer nicht quittierten Programm-Stufe, wer ihren
+CHANGELOG-Eintrag schreibt und wie „lokal" im Ledger heißt.
 
 **Stand 2026-12-06 — der zweite Windows-Lauf ist vollständig:** Alle 13
 Punkte in [`windows-nachweis.md`](windows-nachweis.md) sind auf der
