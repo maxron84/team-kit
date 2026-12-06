@@ -438,8 +438,15 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    die Suite der Werkbank einmal unter Windows; der Käfig bleibt Linux und
    optional. **Stand 2026-12-06:** Unter Linux ist die Suite grün — 2473
    passed, 12 skipped in 55 s (Python 3.13.5, Stand `237c5f7`); die zwölf
-   sind die Windows-Fälle. Der Lauf unter Windows steht mit seinen Befehlen in
-   [`windows-nachweis.md`](windows-nachweis.md), sein Beleg kommt hierher.
+   sind die Windows-Fälle. Unter Windows ist sie am selben Tag grün, nach
+   einem Fix in den Tests des Käfigs (`Feld H` `2445a71`; Entscheid des
+   Owners: vor dem Bau): 2471 passed, 14 skipped in 122 s (Python 3.12.10,
+   Windows 11). Die zwölf Windows-Fälle laufen dort und sind grün.
+   Übersprungen sind elf Fälle des Käfigs, die sein Linux-System brauchen
+   („Käfig nur unter Linux (…)"), und drei mit „Symlink nicht anlegbar"
+   (Entwicklermodus aus). Der erste Lauf war rot, mit zwölf Fällen des
+   Käfigs und keinem von `bau`; Befund und Beleg stehen in
+   [`windows-nachweis.md`](windows-nachweis.md).
 8. *Reihenfolge im Kit.* Am 2026-12-03 warten 19 Meldungen ohne Triage
    (`test_bl267` ist ihretwegen rot; acht stammen aus `Feld H`), die
    ungebauten Wellen der Übergaben zu `BL-328` bis `BL-357` und `BL-358`.

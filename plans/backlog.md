@@ -29,6 +29,17 @@ Funde ab `BL-6`. Verweise auf den Backlog eines **anderen** Projekts werden
 > Begründung jedes erledigten Punktes — sie wird nachgeschlagen, nicht
 > mitgelesen. Diese Datei trägt nur, woran noch Arbeit hängt (`BL-53`).
 
+**Stand 2026-12-06, Fortsetzung — die Werkbank-Suite ist unter Windows
+belegt:** Die Vorbedingung des Strangs ist erfüllt. Der erste Lauf unter
+Windows war rot: Zwölf Fälle des Käfigs, den es nur unter Linux gibt, hatten
+keine Weiche für Windows; `bau` traf keiner. Der Owner zog den Fix vor den
+Bau. Er liegt in `Feld H` als `2445a71` und ändert nur `tests/`: Die Fälle
+überspringen unter Windows mit Grund, unter Linux laufen sie wie bisher.
+Danach ist die Suite unter Windows grün, 2471 passed und 14 skipped. Der
+Punkt in [`windows-nachweis.md`](windows-nachweis.md) ist abgehakt, der Beleg
+steht dort und in Skizze H unter Frage 7. Der Bau beginnt mit Welle S1 der
+[Übergabe](uebergabe-skizze-h.md).
+
 **Stand 2026-12-06, Fortsetzung — der Strang von Skizze H beginnt unter
 Windows:** Nach Triage, Übergaben und Windows-Lauf folgt der Strang (Skizze
 H, Frage 8). Sein erster Schritt ist kein Bau: Frage 7 verlangt vorher die

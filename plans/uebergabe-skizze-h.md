@@ -9,11 +9,13 @@ Strang, `BL-364`. Diese Datei zerlegt den Strang in Wellen und legt den
 Vertrag der ersten fest. Der letzte Bau-Commit des Strangs löscht sie; als
 Beleg bleiben Archiv, CHANGELOG und Commits.
 
-**Vorbedingung — offen:** Vor dem Bau läuft die Suite der Werkbank einmal
-unter Windows (Frage 7). Der Punkt steht mit seinen Befehlen in
-[`windows-nachweis.md`](windows-nachweis.md); unter Linux ist sie grün
-(2473 passed, 12 skipped, die zwölf sind die Windows-Fälle). Bis er belegt
-ist, wird nichts aus dieser Datei gebaut.
+**Vorbedingung — erfüllt am 2026-12-06:** Vor dem Bau lief die Suite der
+Werkbank einmal unter Windows (Frage 7). Unter Linux ist sie grün (2473
+passed, 12 skipped, die zwölf sind die Windows-Fälle), unter Windows nach
+einem Fix in den Tests des Käfigs ebenso (2471 passed, 14 skipped). Der Fix
+liegt in `Feld H` als `2445a71` auf `bf7c439` und ändert nur `tests/`.
+Befund und Beleg stehen in [`windows-nachweis.md`](windows-nachweis.md) und
+unter Frage 7. Gebaut wird ab Welle S1.
 
 ## Stand beim Schreiben
 

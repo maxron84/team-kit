@@ -27,15 +27,15 @@ abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 (belegt am 2026-12-04 und 2026-12-05, Stand `4cc915e`), der zweite mit 13
 Punkten (belegt am 2026-12-05 und 2026-12-06, Stand `2183ed4`). Ihre Belege
 stehen im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt"; die
-Fallen beider Läufe stehen unten unter **Nach dem Lauf**. Offen ist der erste
-Schritt im Strang von Skizze H ([`roadmap-skizzen.md`](roadmap-skizzen.md)):
-Vor dem Bau läuft die Suite der Werkbank einmal unter Windows (Frage 7,
+Fallen beider Läufe stehen unten unter **Nach dem Lauf**. Belegt ist auch der
+erste Schritt im Strang von Skizze H ([`roadmap-skizzen.md`](roadmap-skizzen.md)):
+Vor dem Bau lief die Suite der Werkbank einmal unter Windows (Frage 7,
 Entscheid des Owners vom 2026-12-03). Die Werkbank liegt nicht im Kit, sondern
 im Klon von `Feld H` — dem Repo mit `src/werkbank.py` und `werkbank.toml`.
-Seit dem 2026-11-17 lief sie nur unter Linux. Der Bau des Strangs wartet auf
-diesen Punkt. Gefahren am selben Tag: rot, zwölf Fälle des Käfigs und keiner
-von `bau`. Der Befund steht beim Punkt; ob der Fix vor den Bau gehört,
-entscheidet der Owner.
+Seit dem 2026-11-17 lief sie nur unter Linux. Der erste Lauf am 2026-12-06 war
+rot, mit zwölf Fällen des Käfigs und keinem von `bau`; nach dem Fix in den
+Tests von `Feld H` (Entscheid des Owners: vor dem Bau) ist sie grün. Der Punkt
+unten ist abgehakt, der Hook schweigt, und der Bau des Strangs kann beginnen.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -76,7 +76,7 @@ python -m pytest -q -rs
 Je Punkt: der Eintrag mit seiner Welle, der Schritt oben, der ihn belegt, und
 was dastehen muss.
 
-- [ ] Skizze H, Frage 7 (Entscheid des Owners vom 2026-12-03: vor dem Bau
+- [x] Skizze H, Frage 7 (Entscheid des Owners vom 2026-12-03: vor dem Bau
   die Suite der Werkbank einmal unter Windows) — Schritt 3. Erwartet: kein
   failed. Zum Vergleich unter Linux am 2026-12-06, Python 3.13.5, ohne
   `CLAUDE*`, `TEAM_*`, `WERKBANK_*` und `OPENROUTER*`: 2473 passed, 12 skipped
@@ -128,8 +128,19 @@ was dastehen muss.
   nur vom Verb `consultant`, einer späteren Verbgruppe (Frage 3). Jeder Fall
   von `bau` ist grün. Der Fix gehört in die Tests: eine Weiche, die unter
   Windows mit Grund überspringt und unter Linux weiter nicht (dort laufen die
-  Fälle mit echtem `bwrap`, „ohne Überspringen"). **Zu entscheiden
-  (Owner):** ob dieser Fix in `Feld H` vor den Bau gehört.
+  Fälle mit echtem `bwrap`, „ohne Überspringen"). **Entschieden (Owner,
+  2026-12-06):** vor den Bau.
+
+  **Belegt 2026-12-06** nach dem Fix in `Feld H` (`2445a71` auf `bf7c439`,
+  nur `tests/`): Schritt 3 erneut, gleiche Maschine und Umgebung — 2471
+  passed, 14 skipped in 122 s, kein failed. Übersprungen, je mit Grund: die
+  elf Fälle des Käfigs mit „Käfig nur unter Linux (…)" — `bwrap` (3),
+  `/usr/bin/python3` (5), die sieben Ordner der Wurzel, `HOME` und
+  `chmod 0o600` (je 1) —, dazu dreimal „Symlink nicht anlegbar": zweimal aus
+  `test_bauauftrag.py`, einmal aus `test_hm245_kaefig.py`, der den Symlink
+  jetzt ebenso abfängt. Gegenprobe: die vier geänderten Dateien am Stand
+  `bf7c439` 12 failed und 23 passed, mit dem Fix 23 passed und 12 skipped.
+  Unter Linux ist die Bedingung falsch, dort laufen alle zwölf weiter.
 
 ## Nach dem Lauf
 
@@ -137,9 +148,9 @@ Nach dem Muster der ersten beiden Läufe (`4cc915e`, `886e9b3`):
 
 - **Dauer.** `kit-test.ps1` brauchte 82 und 97 Minuten, die Kit-Suite 26 und
   25 — rund achtmal so lange wie unter Linux. Die Suite der Werkbank brauchte
-  unter Linux 55 s mit `-n auto`, unter Windows 113 s (2026-12-06). Ein
-  langer Schritt läuft deshalb im eigenen pwsh-Fenster des Owners oder im
-  Hintergrund, nie in einem Aufruf mit Zeitgrenze.
+  unter Linux 55 s mit `-n auto`, unter Windows 113 und 122 s
+  (2026-12-06). Ein langer Schritt läuft deshalb im eigenen pwsh-Fenster des
+  Owners oder im Hintergrund, nie in einem Aufruf mit Zeitgrenze.
 - **Abhaken** wie unter **Pflege** oben, dazu der Stand, an dem gefahren
   wurde. Sind alle Punkte belegt, gehen die Belege ins Archiv: Am Ende der
   Statuszelle jedes Eintrags steht „**Auf Windows belegt <Tag>**
@@ -183,4 +194,9 @@ Fallen beim Fix, gesammelt beim Bau:
 - Briefings 45 von 45 Zeilen, der Hintergrund-Absatz byte-gleich.
 - Ein neues Werkzeug braucht `--hilfe` und einen Eintrag in
   `HINTER_DEM_VERB` (`test_bl329`).
+- Ein Test, der `bwrap`, `/usr/bin/python3`, die Ordner der Linux-Wurzel,
+  `HOME` oder Rechte per `chmod` braucht, überspringt unter Windows mit Grund
+  (`os.name == "nt"`); `Path.home()` liest dort `USERPROFILE`. Ein Symlink im
+  Test fängt `OSError` ab („Symlink nicht anlegbar"): Ohne Entwicklermodus
+  fehlt unter Windows das Recht (Werkbank-Suite, 2026-12-06).
 - Echte CLI-Läufe kosten Geld: nur nach Zustimmung des Owners.
