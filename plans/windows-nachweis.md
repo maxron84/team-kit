@@ -33,7 +33,9 @@ Vor dem Bau läuft die Suite der Werkbank einmal unter Windows (Frage 7,
 Entscheid des Owners vom 2026-12-03). Die Werkbank liegt nicht im Kit, sondern
 im Klon von `Feld H` — dem Repo mit `src/werkbank.py` und `werkbank.toml`.
 Seit dem 2026-11-17 lief sie nur unter Linux. Der Bau des Strangs wartet auf
-diesen Punkt.
+diesen Punkt. Gefahren am selben Tag: rot, zwölf Fälle des Käfigs und keiner
+von `bau`. Der Befund steht beim Punkt; ob der Fix vor den Bau gehört,
+entscheidet der Owner.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -89,6 +91,45 @@ was dastehen muss.
   `werkbank.py bau` und was es lädt — oder erst eine spätere Verbgruppe
   (Frage 3). Gefixt wird in `Feld H`, nicht im Kit; ob der Fix vor den Bau
   gehört, entscheidet der Owner.
+  **Gefahren am 2026-12-06 — rot.** Windows 11, pwsh 7.7.0, Python 3.12.10,
+  Kit-Klon am Stand `2d45776`, `Feld H` auf `bf7c439` (von `a332838`
+  vorgespult). Schritt 2 sauber: 17 ms je Python-Start, AMD Software lief
+  nicht. Schritt 3 (mit `-rfEs` statt `-rs`, damit auch die roten Fälle in
+  der Kurzfassung stehen): 12 failed, 2471 passed, 2 skipped in 113 s —
+  zusammen 2485 Fälle wie unter Linux. Die zwölf Windows-Fälle aus
+  `test_hm41_…` und `test_hm42_…` liefen und sind grün. Übersprungen, kein
+  Befund: zwei Fälle aus `test_bauauftrag.py` mit „Symlink nicht anlegbar"
+  (ohne Entwicklermodus fehlt dem Benutzer das Recht dazu).
+  **Befund:** Alle zwölf roten Fälle prüfen den Käfig (`src/kaefig.py`), der
+  nach Frage 7 Linux bleibt; keiner hat eine Weiche für Windows.
+  - Sie rufen, was es unter Windows nicht gibt: `bwrap`
+    (`test_hm249_kaefig.py::test_im_echten_kaefig_fehlen_die_sieben`,
+    `FileNotFoundError` [WinError 2]; die zwei Fälle von
+    `test_k42_stufe2.py::TestEchterKaefig`, `KaefigFalsch: bwrap fehlt`) und
+    `/usr/bin/python3` (die fünf Fälle von
+    `test_k42_stufe2.py::TestPruefung`, `FileNotFoundError` [WinError 2]).
+  - Sie setzen Linux voraus:
+    `test_hm249_kaefig.py::test_eintraege_der_wurzel_stehen_in_fehlt`
+    („keiner der sieben Ordner auf dieser Maschine" — `/var`, `/opt`,
+    `/root`, `/boot`, `/srv`, `/media`, `/mnt`);
+    `test_k42_stufe2.py::TestPruefliste::test_fehlt_enthaelt_sensible_home_pfade`
+    (der Test setzt `HOME`, `Path.home()` liest unter Windows
+    `USERPROFILE`);
+    `test_k42_stufe3.py::test_einrichten_secrets_berechtigungen`
+    (`assert 438 == 384`: `secrets.json` hat 0o666 statt 0o600, unter
+    Windows setzt `chmod` nur den Schreibschutz).
+  - `test_hm245_kaefig.py::test_symlink_zuhause_nicht_in_fehlt` legt einen
+    Symlink an, ohne wie `test_bauauftrag.py` bei fehlendem Recht zu
+    überspringen (`OSError` [WinError 1314]).
+
+  **Den ersten Schritt trifft keiner.** `werkbank.py bau` lädt `kaefig` nur
+  über den Import am Kopf von `werkbank.py`; der gelingt unter Windows (nur
+  die Standardbibliothek), und `bau.py` ruft den Käfig nicht. Gerufen wird er
+  nur vom Verb `consultant`, einer späteren Verbgruppe (Frage 3). Jeder Fall
+  von `bau` ist grün. Der Fix gehört in die Tests: eine Weiche, die unter
+  Windows mit Grund überspringt und unter Linux weiter nicht (dort laufen die
+  Fälle mit echtem `bwrap`, „ohne Überspringen"). **Zu entscheiden
+  (Owner):** ob dieser Fix in `Feld H` vor den Bau gehört.
 
 ## Nach dem Lauf
 
@@ -96,9 +137,9 @@ Nach dem Muster der ersten beiden Läufe (`4cc915e`, `886e9b3`):
 
 - **Dauer.** `kit-test.ps1` brauchte 82 und 97 Minuten, die Kit-Suite 26 und
   25 — rund achtmal so lange wie unter Linux. Die Suite der Werkbank brauchte
-  unter Linux 55 s mit `-n auto`; unter Windows ist ein Vielfaches zu
-  erwarten. Ein langer Schritt läuft deshalb im eigenen pwsh-Fenster des
-  Owners oder im Hintergrund, nie in einem Aufruf mit Zeitgrenze.
+  unter Linux 55 s mit `-n auto`, unter Windows 113 s (2026-12-06). Ein
+  langer Schritt läuft deshalb im eigenen pwsh-Fenster des Owners oder im
+  Hintergrund, nie in einem Aufruf mit Zeitgrenze.
 - **Abhaken** wie unter **Pflege** oben, dazu der Stand, an dem gefahren
   wurde. Sind alle Punkte belegt, gehen die Belege ins Archiv: Am Ende der
   Statuszelle jedes Eintrags steht „**Auf Windows belegt <Tag>**
