@@ -283,7 +283,7 @@ nach oben" (README, A.11) bekommt damit einen Schalter statt eines Stichtags.
 
 **Der Feldbeleg.** `Feld H`, Kaskade 3: Eine Stufe trug statt eines Promise
 einen Bauauftrag. Ein Programm im Projekt ließ ein lokales Modell mit
-32K-Fenster bauen — Auftrag samt roter Abnahmetests, Änderung, Smoke-Test,
+32K-Fenster bauen (zuletzt 72K, siehe „Bei Abschluss“) — Auftrag samt roter Abnahmetests, Änderung, Smoke-Test,
 Commit — und traf im ersten Versuch; der Rest der Kaskade lief wie immer. Drei
 Nähte gingen von Hand (`BL-352`): Start und Quittung des Baus, Kosten ohne
 USD, eine Abnahmequelle ohne Schutz.
@@ -310,7 +310,8 @@ zuerst, die API als automatischer Rückfall (Entscheid 2026-07-10), seit
 `BL-316` nicht mehr nach einer abgelaufenen Anmeldung. Eingerichtet wird er von
 `team-auth-setup`, das sich selbst „ein Beispiel, keine Kit-Mechanik" nennt.
 Der Architekt ist die Sitzung des Menschen; ihr Modell wählt der Mensch, nicht
-das Kit.
+das Kit. (Überholt am 2026-12-06: Ziel ist der Architekt im Loop und der
+Berater lokal, siehe unten.)
 
 **Grober Umfang — drei Ebenen derselben Wahl:**
 
@@ -410,10 +411,13 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    mit Funden oder einer Änderung. *Feld H:* Genau das hat die Werkbank, für
    Frank, Harry, Marv und Axel. Fehlalarme kamen vor, und Franks
    Testschreiber schafft große Funde nicht. Die Regeldateien des Kits passen
-   nicht in ein 32K-Fenster (Meldung vom 2026-11-02, `BL-364`); lokal braucht jede Rolle
+   nicht in ein 32K-Fenster (Meldung vom 2026-11-02, `BL-364`; nachgemessen
+   am 2026-12-06: `CLAUDE.md` rund 17.000 Token, die Auftragsgrenze ist
+   57.344 beim 72K und 28.672 beim Turbo, 32K gibt es nicht mehr); lokal braucht jede Rolle
    einen eigenen kurzen Auftrag, also zwei Texte je Rolle, die gleich bleiben
    müssen. **Entschieden:** im Kit zuerst nur der Bau, die Prüfrollen über
-   dieselbe Naht nach seiner Abnahme.
+   dieselbe Naht nach seiner Abnahme. (Überholt am 2026-12-06: Die Prüfrollen
+   folgen dem Bau direkt, siehe unten.)
 5. *Abnahme als Phase oder Rolle?* Die Frage aus `BL-340` Teil B, mit dem
    Konfigurationsplatz als erster Stufe. *Feld H:* nicht entschieden.
    **Entschieden:** als Phase, ohne neue Rolle — derselbe Baustein wie die
@@ -469,5 +473,32 @@ einen einzigen lokalen Server (ein zweiter ist zurückgestellt). Die übrigen
 sechs gehören zur Werkbank und ziehen mit ihr um.
 
 **Gebaut, Stand 2026-12-06:** Welle S1, die Programm-Stufe im Bau — `BL-352`
-(im Archiv), `BL-354` Ebene 1, `BL-247` Punkt 4. Der Bauplan der übrigen
-Wellen steht in [`uebergabe-skizze-h.md`](uebergabe-skizze-h.md).
+(im Archiv), `BL-354` Ebene 1, `BL-247` Punkt 4.
+
+**Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
+S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles
+lokal laufen wie in dem Entwicklungsprojekt zuletzt abgeschlossen wurde" —
+„Ein Ausfeilen des lokalen Teils soll ja hier auch noch stattfinden, bis wir
+eine passende Lösung gefunden haben, ganz auf Cloud zu verzichten und wie
+vorgesehen nur noch OpenRouter als Rückfall nehmen in Ausnahmefällen." —
+„Außerdem habe ich bereits mindestens 1 interessantes Feldprojekt im Kopf,
+welches die Weiterentwicklung erheblich vorantreiben sollte, sofern alles
+hierhin wie bisher ordentlich zurückgespielt werden wird, was wir auf alle
+Fälle über Compliance sicherstellen müssen."
+
+Ziel ist damit der Stand von `Feld H` am Ende, im Kit: Plan, Aushärtung, Bau,
+Harry, Marv, Frank, Axel und Abschluss laufen lokal über die Verben der
+Werkbank, das Gespräch führt der Berater. Ausgefeilt wird hier, bis die Cloud
+ganz entfällt; bis dahin liest Claude gegen. Entfernt heißt nur OpenRouter,
+nur auf Zuruf, nie ein stiller Rückfall. Ein neues Feld beginnt erst, wenn
+der Rückkanal als Pflicht steht. Überholt sind Frage 2 (erst nur der Bau),
+Frage 4 (die Prüfrollen erst nach dessen Abnahme) und der Satz zum Architekten
+unter „Was es heute gibt“; Frage 3 gilt in der Form, die Verben der Rollen
+ziehen aber vor dem neuen Feld ins Kit. Den neuen Bauplan (S2 die Prüfrollen,
+S3 der Zuruf, S4 der Architekt im Loop, S5 die Werkbank ins Kit, S6 der
+Rückkanal, S7 der Berater) trägt [`uebergabe-skizze-h.md`](uebergabe-skizze-h.md).
+
+Dazu der Owner am selben Tag: „Übrigens gibt es auch ein Qwen 38 Modell mit 262k Fenster in Aussicht.“ Ob ein solches Fenster
+auf die Karte mit 16 GB passt, wird gemessen, nicht gerechnet (die Lehre aus
+`Feld H`); es träfe die Längenfrage aus `BL-364` und den Berater, der heute
+das 128K nutzt.
