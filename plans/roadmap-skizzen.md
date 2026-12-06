@@ -520,3 +520,16 @@ Rückkanal, S7 der Berater) trägt [`uebergabe-skizze-h.md`](uebergabe-skizze-h.
 Dazu der Owner am selben Tag: „Übrigens gibt es auch ein Qwen 38 Modell mit 262k Fenster in Aussicht.“ Und: „Das 262k ist auf einer anderen Maschine, dazu später mehr, wir programmieren erstmal gegen diese hier.“
 Programmiert wird also gegen die Linux-Maschine mit der Karte von 16 GB (72K,
 44K-Turbo, 128K für den Berater); die andere Maschine kommt später.
+
+**Vor S3 entschieden am 2026-12-06 (Owner, wie empfohlen).** Zwei Fragen
+blockierten den Zuruf (Ebene 3). Gewählt hat der Owner, wörtlich:
+„openrouter eigener Wert (Recommended)“ und „377, 380, 381 in S3
+(Recommended)“. Damit heißt „entfernt“ im local kit: ein eigener Weg
+`openrouter` — dasselbe Programm über OpenRouter, der Betrag unter `api`.
+`entfernt` bleibt die Agenten-CLI und läuft im local kit nur auf
+ausdrücklichen Zuruf, nie als Rückfall; nach einem lokalen Fehlschlag (Exit
+47) nennt das Kit `--openrouter` als Ausweg. Die Regel dazwischen gilt für
+den neuen Wert wie für die anderen: Kein Weg wechselt von selbst. Mit S3
+gebaut werden die drei Funde der Abnahmekaskade, die dieselben Stellen
+anfassen — `BL-377` (Startprüfung), `BL-380` (`kosten.py`), `BL-381`
+(`team-status`); `BL-379` folgt mit S4, `BL-378` mit S6.

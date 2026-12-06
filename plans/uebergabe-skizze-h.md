@@ -130,10 +130,10 @@ hinten.
 |---|---|---|---|
 | S1 | Der Bau lokal über die Naht — **gebaut 2026-12-06** | `BL-352`, `BL-354` Ebene 1, `BL-247` (4) | L |
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
-| S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt | `BL-354` Ebene 3 | M |
-| S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` | `BL-354` | L |
+| S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
+| S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` | `BL-354`, `BL-379` | L |
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
-| S6 | Der Rückkanal als Pflicht (Compliance) | neu | M |
+| S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
 
@@ -160,6 +160,17 @@ Nur was S2 blockierte. **Der Owner hat alle drei wie empfohlen entschieden**
 | Wie ruft die Fix-Phase Frank lokal: je Fund (`frank HM-<n>`) oder einmal für alle (`frank`, wie die Sequenz in `Feld H`)? | je Fund — Runde, Auslauf-Bremse, Budget-Prüfung und Bericht der Fix-Phase bleiben, wie sie sind |
 | Woher nimmt ein lokaler Sweep seinen Fokus: aus dem `fokus`-Zaun des Plans (wie in `Feld H`) oder aus `TEAM_REDTEAM_FOCUS`? | aus dem Plan; bei `lokal` verlangt die Startprüfung den Zaun statt der Variablen — ein Fokus, den die Aushärtung prüft, statt eines Strings beim Start |
 | Was heißt Exit 7 der Werkbank („an Max") im Kit? | bei Frank und Axel wie Exit 46: Der Fund geht an den Menschen, die Fix-Phase nimmt den nächsten; bei Harry und Marv zählt der Sweep als gelaufen, der Abschlussbericht nennt den Punkt |
+
+## Fragen an den Owner — vor S3, entschieden 2026-12-06
+
+Nur was S3 blockierte. **Der Owner hat beide wie empfohlen entschieden**;
+gewählt hat er, wörtlich: „openrouter eigener Wert (Recommended)“ und „377,
+380, 381 in S3 (Recommended)“. Die Empfehlungen sind damit Auftrag.
+
+| Frage | Empfehlung, entschieden |
+|---|---|
+| Was heißt „entfernt“ im local kit? | ein eigener Wert `openrouter`: dasselbe Programm (die Werkbank) über OpenRouter, der Betrag unter `api`. `entfernt` bleibt die Agenten-CLI und läuft im local kit nur auf ausdrücklichen Zuruf (`--entfernt`), nie als Rückfall. Nach Exit 47 nennt das Kit `--openrouter` als Ausweg |
+| Welche Funde aus Kaskade 44 (`BL-377` bis `BL-381`) baut S3 mit, weil S3 dieselben Stellen anfasst? | `BL-377` (die Platzhalter des Baus in der Startprüfung), `BL-380` (der Nachtrag mit `auth` `lokal`, die Prüfung je Kaskade in `kosten.py`) und `BL-381` (`team-status`: das Beutebuch je Merkwort, die CLI-Zeile nur, wenn die CLI lief) — sie liegen dort, wo S3 ohnehin baut. Später: `BL-379` mit S4 (dort ändert sich, wer plant und was gebucht wird), `BL-378` mit S6 (Update und Kit-Stand) |
 
 ---
 
@@ -276,13 +287,15 @@ Marv, Frank, Axel“. Gelaufen am 2026-12-06, das Ergebnis steht unten unter
 `--lokal` und `--entfernt` für `ralph`, `halbautomatik`, `vollautomatik` und
 die Einstiege der Rollen, für einen Lauf. Kein Weg wechselt von selbst;
 `--lokal` ohne Programm ist Exit 2. Die Startprüfung und `team-status` nennen
-den wirksamen Weg und woher er kommt. **Vor dem Bau zu entscheiden:** Im
-Standard-Kit heißt `entfernt` heute die Agenten-CLI; im local kit soll
-entfernt nur OpenRouter sein, über dasselbe Programm (die Werkbank mit
-`--entfernt`; der Betrag landet wie in S1 unter `api`). Empfehlung: ein
-eigener Wert `openrouter` für das Programm über OpenRouter, `entfernt` bleibt
-die CLI, und im local kit ist `entfernt` nur auf ausdrücklichen Zuruf
-erlaubt. **Falle:** `ralph.sh` lehnt bisher jedes Argument ab (`BL-223`).
+den wirksamen Weg und woher er kommt. **Vor dem Bau entschieden am
+2026-12-06** (oben, „Fragen an den Owner — vor S3“): Im Standard-Kit heißt
+`entfernt` die Agenten-CLI; im local kit ist entfernt nur OpenRouter, über
+dasselbe Programm (die Werkbank mit `--entfernt` bzw. dem Schalter
+`WERKBANK_OPENROUTER`; der Betrag landet wie in S1 unter `api`). Dafür gibt
+es den eigenen Wert `openrouter`; `entfernt` bleibt die CLI und ist im local
+kit nur auf ausdrücklichen Zuruf erlaubt. Mit S3 gebaut werden `BL-377`,
+`BL-380` und `BL-381`. **Falle:** `ralph.sh` lehnt bisher jedes Argument ab
+(`BL-223`).
 
 ## S4 — Der Architekt im Loop
 
