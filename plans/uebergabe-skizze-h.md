@@ -82,18 +82,18 @@ Abnahmekaskade gelaufen ist.
 gescheiterten lokalen Stufe ist laut Skizze, sie auf Zuruf entfernt zu
 wiederholen, und das gehört in die Abnahme. S3 und S4 brauchen sie nicht.
 
-## Fragen an den Owner
+## Fragen an den Owner — entschieden 2026-12-06
 
 Nur was S1 blockiert; daneben die Empfehlung. Alles andere ist ohne
-Entscheidung baubar.
+Entscheidung baubar. **Der Owner hat am 2026-12-06 alle drei wie empfohlen
+entschieden** („alles wie empfohlen"): Exit 47, den Eintrag schreibt der
+Loop, `auth` heißt `lokal`. Die Empfehlungen unten sind damit Auftrag.
 
-| Frage | Empfehlung |
+| Frage | Empfehlung, entschieden |
 |---|---|
 | Welcher Ausgang, wenn eine Programm-Stufe nicht quittiert ist (Exit ≠ 0, kein Commit, verändertes Abnahmeziel)? | ein neuer Exit 47 für Ralph: Der Loop hält an, `.ralph-state` bleibt, der Bericht des Programms steht im Log und auf der Konsole, kein Rückfall, kein Rollback; die Vollautomatik stoppt mit eigener Zeile. Exit 1 hieße „Fehler", und das hat im Feld zum Neubau statt zum Nachsehen geführt (`BL-41`). |
 | `BL-369` verlangt je Stufe einen Eintrag im `[Unreleased]`-Block. Wer schreibt ihn bei einer Programm-Stufe? | der Loop: nach der Quittung der Betreff des Programm-Commits unter `### Added`, mit Vermerk „lokal gebaut", in einem eigenen Commit `docs(stufe<N>): CHANGELOG`. Das Programm kennt den Block nicht, und ohne Eintrag fehlte die Stufe in den Versionsnotizen. |
 | Wie heißt „lokal" im Ledger? | das Feld `auth` der ralph-Zeile: `lokal`, wenn alle Logs der Buchung lokal waren, sonst bleibt es beim heutigen Wert, und die Notiz nennt „davon N Stufe(n) lokal". Das Quellenfeld trägt je lokaler Stufe `weg`, Sekunden und Token. |
-
-Rest wie empfohlen?
 
 ---
 
@@ -171,7 +171,7 @@ Die Namen legt fest, wer zuerst baut (Skizze H, Verhältnis zu Skizze F).
    - `--hilfe`, Eintrag in `HINTER_DEM_VERB` (`test_bl329`).
 2. **Ralph**, beide Bahnen: Bei `lokal` vor der Stufe `team_raw_begin` und die
    Stash-Zählung wie heute, dann `programmstufe.py fahren`. Exit 0:
-   `.ralph-state` weiter, der CHANGELOG-Eintrag (Frage oben), dann
+   `.ralph-state` weiter, der CHANGELOG-Eintrag (oben entschieden), dann
    `stufe_steuerzeichen_halt` wie bei einer quittierten Stufe. Exit 47:
    anhalten mit Exit 47, `.ralph-state` bleibt. Exit 2: Exit 2. Das
    Budget prüft der lokale Weg nicht (0 USD); der entfernte Weg des Programms
@@ -182,7 +182,7 @@ Die Namen legt fest, wer zuerst baut (Skizze H, Verhältnis zu Skizze F).
 4. **`kosten.py`:** Ein Log mit `team_weg` zählt in `summe` mit seinem
    Betrag; `log_tokens` nimmt sein `modelUsage`. Ein Modell aus einem
    lokalen Log ist keine Lücke der Preistabelle (kein Eichalarm).
-   `ralph-abschluss` setzt `auth` und Notiz wie in der Frage oben und
+   `ralph-abschluss` setzt `auth` und Notiz wie oben entschieden und
    schreibt `weg` und Sekunden ins Quellenfeld. `--ledger-pruefen` findet
    die Zeile ohne Änderung an P1.
 5. **Startprüfung:** `TEAM_WEG_RALPH` unbekannt oder `lokal` ohne Befehl:
