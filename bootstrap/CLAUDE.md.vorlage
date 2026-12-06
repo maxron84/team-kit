@@ -600,6 +600,10 @@ Voll-Read** obendrauf (bei ~20–30 Aufrufen je Kaskade). Verbindlich:
   committet selbst. **Harry, Marv und Axel bleiben in Test- und Plan-Ordner,
   sonst hält der Lauf mit Exit 47 an** — ohne Rollback; Frank prüft danach
   den Dreisatz wie bei der CLI (`Kit-BL-354`).
+- **Auf Zuruf:** `--lokal`, `--openrouter` oder `--entfernt` am Einstieg setzt
+  den Weg für einen Lauf. `openrouter` ist dasselbe Programm über OpenRouter,
+  `entfernt` die CLI. **Kein Weg wechselt von selbst** — ohne Programm Exit 2,
+  lokal bestellt und über OpenRouter gelaufen Exit 47 (`Kit-BL-354`).
 
 **Auth:** Loop-Rollen starten im **Abomodus**; scheitert ein Aufruf
 (Timeout/Limit/Fehler), folgt **ein** aufruf-lokaler API-Retry, danach wieder

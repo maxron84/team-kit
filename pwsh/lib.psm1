@@ -98,6 +98,14 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 # schon. Das ist der Guertel; Team-Pfad ist der Hosentraeger.
 [Environment]::CurrentDirectory = (Get-Location).ProviderPath
 
+# BL-354, Welle S3: Woher ein Weg kommt — Konfiguration, Umgebung (Team-Wert
+# laesst einen Wert aus der Umgebung gewinnen) oder Zuruf dieses Laufs.
+# Ausfuehrlich in lib.sh. Gemerkt wird VOR der Konfiguration, was die
+# Umgebung mitbrachte.
+$script:_TEAM_WEG_ENV = @{}
+foreach ($_teamRolle in @('RALPH', 'HARRY', 'MARV', 'FRANK', 'AXEL')) {
+    $script:_TEAM_WEG_ENV[$_teamRolle] = "$([Environment]::GetEnvironmentVariable("TEAM_WEG_$_teamRolle"))"
+}
 $_konfig = Join-Path (Split-Path -Parent $PSScriptRoot) 'team.config.ps1'
 if (Test-Path $_konfig) {
     . $_konfig
@@ -181,11 +189,35 @@ function Team-BedienungPruefen {
       Der EXIT-CODE ist die Zusicherung, nicht der Text: Er ist das, was ein
       aufrufendes Skript auswerten kann (dieselbe Trennung wie bei den
       Buchungsverben aus BL-222).
+
+      -MitZuruf (BL-354, Welle S3): fuer die Einstiege, die genau eines
+      kennen, den Zuruf eines Wegs (--lokal, --openrouter, --entfernt) — die
+      Rollen und fixphase; Gegenstueck zu team_zuruf_pruefen in lib.sh. Ein
+      Zuruf wird angewendet (team_weg_zurufen), und es bleibt bei -1; zwei
+      verschiedene Zurufe und jedes andere Argument enden mit 2. Die Hilfe
+      geht vor, wo immer sie steht.
     #>
-    param([object[]]$Argumente, [Parameter(Mandatory)][string]$Datei)
-    $liste = @($Argumente | Where-Object { $null -ne $_ -and "$_" -ne '' })
+    param([object[]]$Argumente, [Parameter(Mandatory)][string]$Datei, [switch]$MitZuruf)
+    $liste = @($Argumente | Where-Object { $null -ne $_ -and "$_" -ne '' } | ForEach-Object { "$_" })
     if ($liste.Count -eq 0) { return -1 }
     $erstes = [string]$liste[0]
+    if ($MitZuruf) {
+        if ($liste | Where-Object { $_ -in @('--hilfe', '--help', '-h') }) {
+            Team-HilfeKopf $Datei
+            return 0
+        }
+        foreach ($a in $liste) {
+            $rc = team_zuruf_lesen $a $Datei
+            if ($rc -eq 0) { continue }
+            if ($rc -eq 2) { return 2 }
+            Team-Fehler ("$(Split-Path -Leaf $Datei): unbekanntes Argument '$a' — dieses Skript " +
+                         "nimmt nur den Zuruf eines Wegs für diesen Lauf: --lokal, --openrouter " +
+                         "oder --entfernt (Kit-BL-354). '--hilfe' zeigt den Dateikopf.")
+            return 2
+        }
+        team_weg_zurufen
+        return -1
+    }
     if ($erstes -in @('--hilfe', '--help', '-h')) {
         Team-HilfeKopf $Datei
         return 0
@@ -315,9 +347,17 @@ $TEAM_PROGRAMM_BAU_FRIST = Team-Default 'TEAM_PROGRAMM_BAU_FRIST' '10800'
 # bei `lokal` dazu die Abnahmetests jeder Stufe (<planstamm>/stufe-<N>/).
 # Ausfuehrlich in lib.sh. TEAM_PLAN_ORDNER_BESTAND selbst bleibt unveraendert.
 $TEAM_PLAN_ORDNER_FREMD = if ($TEAM_PLAN_ORDNER_BESTAND) { "$TEAM_PLAN_ORDNER_BESTAND" } else { '' }
-if ($TEAM_WEG_RALPH -eq 'lokal') {
-    $TEAM_PLAN_ORDNER_FREMD = (@($TEAM_PLAN_ORDNER_FREMD, '*/stufe-*/*') | Where-Object { $_ }) -join ' '
+function team_plan_ordner_fremd_nachziehen {
+    <#
+      Welle S3: die Abnahmetests jeder Stufe dazu, sobald ein Programm baut
+      (lokal oder ueber OpenRouter) — hier und nach einem Zuruf; was einmal
+      drinsteht, bleibt. Ausfuehrlich in lib.sh. Kein Rueckgabewert.
+    #>
+    if (@('lokal', 'openrouter') -notcontains "$script:TEAM_WEG_RALPH") { return }
+    if (@("$script:TEAM_PLAN_ORDNER_FREMD" -split ' ') -contains '*/stufe-*/*') { return }
+    $script:TEAM_PLAN_ORDNER_FREMD = (@("$script:TEAM_PLAN_ORDNER_FREMD", '*/stufe-*/*') | Where-Object { $_ }) -join ' '
 }
+team_plan_ordner_fremd_nachziehen
 # BL-354, Welle S2: Die Wege der Pruefrollen (siehe team.config.ps1) —
 # ausfuehrlich in lib.sh. entfernt = die Agenten-CLI, lokal = das Programm aus
 # TEAM_PROGRAMM_<ROLLE>; die Token aus dem Protokoll des Programms.
@@ -331,6 +371,19 @@ $TEAM_PROGRAMM_FRANK = Team-Default 'TEAM_PROGRAMM_FRANK' ''
 $TEAM_PROGRAMM_AXEL = Team-Default 'TEAM_PROGRAMM_AXEL' ''
 $TEAM_PROGRAMM_ROLLEN_FRIST = Team-Default 'TEAM_PROGRAMM_ROLLEN_FRIST' '10800'
 $TEAM_PROGRAMM_PROTOKOLL = Team-Default 'TEAM_PROGRAMM_PROTOKOLL' 'notizen/protokoll.jsonl'
+# BL-354, Welle S3: `openrouter` — dasselbe Programm ueber OpenRouter, und
+# was das Kit ihm dafuer in die Umgebung setzt (ausfuehrlich in lib.sh).
+$TEAM_PROGRAMM_OPENROUTER = Team-Default 'TEAM_PROGRAMM_OPENROUTER' 'WERKBANK_OPENROUTER=1'
+# Der Zuruf dieses Laufs — gesetzt nur von den Optionen eines Einstiegs.
+$TEAM_WEG_ZURUF = ''
+# Die Herkunft je Weg: umgebung, wenn der Wert aus der Umgebung stehen
+# blieb, sonst konfiguration; ein Zuruf setzt zuruf.
+$script:TEAM_WEG_QUELLE = @{}
+foreach ($_teamRolle in @('RALPH', 'HARRY', 'MARV', 'FRANK', 'AXEL')) {
+    $_teamWert = "$(Get-Variable -Name "TEAM_WEG_$_teamRolle" -Scope Script -ValueOnly -ErrorAction SilentlyContinue)"
+    $_teamEnv = $script:_TEAM_WEG_ENV[$_teamRolle]
+    $script:TEAM_WEG_QUELLE[$_teamRolle.ToLower()] = if ($_teamEnv -and $_teamWert -eq $_teamEnv) { 'umgebung' } else { 'konfiguration' }
+}
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -1801,6 +1854,14 @@ function team_startpruefung {
     $altProgrammFrank = $env:TEAM_PROGRAMM_FRANK
     $altProgrammAxel = $env:TEAM_PROGRAMM_AXEL
     $altRollenFrist = $env:TEAM_PROGRAMM_ROLLEN_FRIST
+    # Welle S3: OpenRouter, der Zuruf und die Herkunft je Weg.
+    $altOpenrouter = $env:TEAM_PROGRAMM_OPENROUTER
+    $altZuruf = $env:TEAM_WEG_ZURUF
+    $altQuelleRalph = $env:TEAM_WEG_QUELLE_RALPH
+    $altQuelleHarry = $env:TEAM_WEG_QUELLE_HARRY
+    $altQuelleMarv = $env:TEAM_WEG_QUELLE_MARV
+    $altQuelleFrank = $env:TEAM_WEG_QUELLE_FRANK
+    $altQuelleAxel = $env:TEAM_WEG_QUELLE_AXEL
     $altProduktivcode = $env:TEAM_PRODUKTIVCODE
     $altTestOrdner = $env:TEAM_TEST_ORDNER
     $altPlanOrdner = $env:TEAM_PLAN_ORDNER
@@ -1822,6 +1883,13 @@ function team_startpruefung {
     $env:TEAM_PROGRAMM_FRANK = $TEAM_PROGRAMM_FRANK
     $env:TEAM_PROGRAMM_AXEL = $TEAM_PROGRAMM_AXEL
     $env:TEAM_PROGRAMM_ROLLEN_FRIST = $TEAM_PROGRAMM_ROLLEN_FRIST
+    $env:TEAM_PROGRAMM_OPENROUTER = $TEAM_PROGRAMM_OPENROUTER
+    $env:TEAM_WEG_ZURUF = $script:TEAM_WEG_ZURUF
+    $env:TEAM_WEG_QUELLE_RALPH = "$($script:TEAM_WEG_QUELLE['ralph'])"
+    $env:TEAM_WEG_QUELLE_HARRY = "$($script:TEAM_WEG_QUELLE['harry'])"
+    $env:TEAM_WEG_QUELLE_MARV = "$($script:TEAM_WEG_QUELLE['marv'])"
+    $env:TEAM_WEG_QUELLE_FRANK = "$($script:TEAM_WEG_QUELLE['frank'])"
+    $env:TEAM_WEG_QUELLE_AXEL = "$($script:TEAM_WEG_QUELLE['axel'])"
     $env:TEAM_PRODUKTIVCODE = $TEAM_PRODUKTIVCODE
     $env:TEAM_TEST_ORDNER = $TEAM_TEST_ORDNER
     $env:TEAM_PLAN_ORDNER = $TEAM_PLAN_ORDNER
@@ -1846,6 +1914,13 @@ function team_startpruefung {
         $env:TEAM_PROGRAMM_FRANK = $altProgrammFrank
         $env:TEAM_PROGRAMM_AXEL = $altProgrammAxel
         $env:TEAM_PROGRAMM_ROLLEN_FRIST = $altRollenFrist
+        $env:TEAM_PROGRAMM_OPENROUTER = $altOpenrouter
+        $env:TEAM_WEG_ZURUF = $altZuruf
+        $env:TEAM_WEG_QUELLE_RALPH = $altQuelleRalph
+        $env:TEAM_WEG_QUELLE_HARRY = $altQuelleHarry
+        $env:TEAM_WEG_QUELLE_MARV = $altQuelleMarv
+        $env:TEAM_WEG_QUELLE_FRANK = $altQuelleFrank
+        $env:TEAM_WEG_QUELLE_AXEL = $altQuelleAxel
         $env:TEAM_PRODUKTIVCODE = $altProduktivcode
         $env:TEAM_TEST_ORDNER = $altTestOrdner
         $env:TEAM_PLAN_ORDNER = $altPlanOrdner
@@ -1905,11 +1980,15 @@ function team_programmstufe {
     $script:TEAM_LAST_OUT = $Out
     $script:TEAM_LAST_COST = '0'
     $frist = if ($TEAM_PROGRAMM_BAU_FRIST) { "$TEAM_PROGRAMM_BAU_FRIST" } else { '10800' }
+    # Welle S3: der Weg (lokal oder openrouter) als Argument, die Zuweisungen
+    # fuer OpenRouter ueber die Umgebung — ein `=` zerlegte ein .bat-Shim.
     $rc = Team-WerkzeugDirekt 'programmstufe.py' @(
         'fahren', '--plan', $Plan, '--stufe', "$Stufe",
-        '--befehl', "$TEAM_PROGRAMM_BAU", '--log', $Out, '--frist', $frist) @{
+        '--befehl', "$TEAM_PROGRAMM_BAU", '--log', $Out, '--frist', $frist,
+        '--weg', (team_weg_der_rolle 'ralph')) @{
         TEAM_GUARD_LAUFZEIT = "$TEAM_GUARD_LAUFZEIT"
         TEAM_GUARD_IGNORIERT = "$TEAM_GUARD_IGNORIERT"
+        TEAM_PROGRAMM_OPENROUTER = "$TEAM_PROGRAMM_OPENROUTER"
     }
     if ($rc -eq -1) {
         Team-Fehler '[ralph] team/tools/programmstufe.py oder der Interpreter fehlt — die Stufe wird nicht lokal gebaut (Kit-BL-352).'
@@ -1961,6 +2040,98 @@ function team_weg_der_rolle {
     return 'entfernt'
 }
 
+# --- Der Zuruf: ein Weg fuer einen Lauf (BL-354, Welle S3) --------------------
+# Gegenstueck zu den Helfern in lib.sh, ausfuehrlich dort. Die Einstiege
+# nehmen --lokal, --openrouter und --entfernt: der Weg fuer DIESEN Lauf, fuer
+# jede Rolle, die er startet; die Orchestratoren reichen ihn als Argument an
+# ihre Kinder weiter (Rolle-Starten). Alles Setzen geschieht HIER, im Modul —
+# die Einstiege lesen den Weg ueber team_weg_der_rolle, damit kein Wert an
+# der Modulgrenze haengen bleibt (BL-182, BL-275).
+$TEAM_WEG_ROLLEN = @('ralph', 'harry', 'marv', 'frank', 'axel')
+
+function team_zuruf_lesen {
+    <#
+      Ist das Argument ein Zuruf? Rueckgabe ein [int]: -1 nein, 0 ja (der
+      Weg steht in TEAM_WEG_ZURUF), 2 ein zweiter, ANDERER Zuruf (die Meldung
+      steht auf stderr, der Aufrufer endet mit 2 — ein Lauf hat einen Weg).
+    #>
+    param([string]$Argument, [string]$Datei = 'team')
+    $weg = switch ($Argument) {
+        '--lokal' { 'lokal' }
+        '--openrouter' { 'openrouter' }
+        '--entfernt' { 'entfernt' }
+        default { '' }
+    }
+    if (-not $weg) { return -1 }
+    if ($script:TEAM_WEG_ZURUF -and $script:TEAM_WEG_ZURUF -ne $weg) {
+        Team-Fehler ("$(Split-Path -Leaf $Datei): zwei Wege zugerufen (--$($script:TEAM_WEG_ZURUF) " +
+                     "und --$weg) — ein Lauf hat einen Weg (Kit-BL-354). Kein Lauf gestartet.")
+        return 2
+    }
+    $script:TEAM_WEG_ZURUF = $weg
+    return 0
+}
+
+function team_weg_zurufen {
+    <#
+      Wendet den Zuruf auf alle Wege dieses Prozesses an und merkt die
+      Herkunft; ohne Zuruf tut es nichts. Kein Rueckgabewert.
+    #>
+    if (-not $script:TEAM_WEG_ZURUF) { return }
+    foreach ($r in $TEAM_WEG_ROLLEN) {
+        Set-Variable -Name ("TEAM_WEG_" + $r.ToUpper()) -Value $script:TEAM_WEG_ZURUF -Scope Script
+        $script:TEAM_WEG_QUELLE[$r] = 'zuruf'
+    }
+    team_plan_ordner_fremd_nachziehen
+}
+
+function team_zuruf_option {
+    <# '--lokal' usw. fuer die Kinder eines Laufs, oder ''. #>
+    if ($script:TEAM_WEG_ZURUF) { return "--$($script:TEAM_WEG_ZURUF)" }
+    return ''
+}
+
+function team_weg_quelle_text {
+    <# 'Zuruf --lokal', 'Umgebung, TEAM_WEG_HARRY' oder 'Konfiguration'. #>
+    param([string]$Rolle)
+    $quelle = "$($script:TEAM_WEG_QUELLE[$Rolle.ToLower()])"
+    switch ($quelle) {
+        'zuruf' { return "Zuruf --$(team_weg_der_rolle $Rolle)" }
+        'umgebung' { return "Umgebung, TEAM_WEG_$($Rolle.ToUpper())" }
+        default { return 'Konfiguration' }
+    }
+}
+
+function team_weg_ist_programm {
+    <# $true, wenn die Rolle ueber ihr Programm laeuft (lokal, openrouter). #>
+    param([string]$Rolle)
+    return (@('lokal', 'openrouter') -contains (team_weg_der_rolle $Rolle))
+}
+
+function team_weg_wort {
+    <# Wie eine Kopfzeile den Weg nennt. #>
+    param([string]$Weg)
+    switch ($Weg) {
+        'openrouter' { return 'über OpenRouter' }
+        'entfernt' { return 'über die Agenten-CLI' }
+        default { return "$Weg" }
+    }
+}
+
+function team_weg_pruefen {
+    <#
+      $true bei einem bekannten Weg; sonst eine Zeile auf stderr und $false
+      — ein vertippter Weg fiele sonst still auf die CLI zurueck.
+    #>
+    param([string]$Rolle)
+    $weg = team_weg_der_rolle $Rolle
+    if (@('entfernt', 'lokal', 'openrouter') -contains $weg) { return $true }
+    Team-Fehler ("[$Rolle] TEAM_WEG_$($Rolle.ToUpper())='$weg' ($(team_weg_quelle_text $Rolle)) " +
+                 "ist unbekannt — erlaubt sind entfernt, lokal und openrouter; für einen Lauf: " +
+                 "--lokal, --openrouter oder --entfernt (Kit-BL-354). Kein Lauf gestartet.")
+    return $false
+}
+
 function team_programmrolle {
     <#
       BL-354, Welle S2: faehrt die Rolle mit dem Programm aus
@@ -1984,7 +2155,8 @@ function team_programmrolle {
     $frist = if ($TEAM_PROGRAMM_ROLLEN_FRIST) { "$TEAM_PROGRAMM_ROLLEN_FRIST" } else { '10800' }
     $argumente = @('rolle', '--rolle', $Rolle, '--befehl', "$befehl", '--log', $Out,
                    '--frist', $frist, '--zone', $zone,
-                   '--protokoll', "$TEAM_PROGRAMM_PROTOKOLL") + @($Zusatz)
+                   '--protokoll', "$TEAM_PROGRAMM_PROTOKOLL",
+                   '--weg', (team_weg_der_rolle $Rolle)) + @($Zusatz)
     $changelog = if ($TEAM_CHANGELOG) { "$TEAM_CHANGELOG" } else { 'CHANGELOG.md' }
     $rc = Team-WerkzeugDirekt 'programmstufe.py' $argumente @{
         TEAM_GUARD_LAUFZEIT = "$TEAM_GUARD_LAUFZEIT"
@@ -1996,6 +2168,7 @@ function team_programmrolle {
         TEAM_ERMITTLUNGSAKTEN = "$TEAM_ERMITTLUNGSAKTEN"
         TEAM_CHANGELOG = $changelog
         TEAM_FIX_PRAEFIX = "$TEAM_FIX_PRAEFIX"
+        TEAM_PROGRAMM_OPENROUTER = "$TEAM_PROGRAMM_OPENROUTER"
     }
     if ($rc -eq -1) {
         Team-Fehler "[$Rolle] team/tools/programmstufe.py oder der Interpreter fehlt — die Rolle läuft nicht lokal (Kit-BL-354)."
@@ -3547,6 +3720,10 @@ Export-ModuleMember -Function * -Variable @(
     'TEAM_WEG_HARRY', 'TEAM_WEG_MARV', 'TEAM_WEG_FRANK', 'TEAM_WEG_AXEL',
     'TEAM_PROGRAMM_HARRY', 'TEAM_PROGRAMM_MARV', 'TEAM_PROGRAMM_FRANK',
     'TEAM_PROGRAMM_AXEL', 'TEAM_PROGRAMM_ROLLEN_FRIST', 'TEAM_PROGRAMM_PROTOKOLL',
+    # BL-354, Welle S3: den Zuruf und die Rollen liest auch, wer ausserhalb
+    # des Moduls die Wege nennt (vollautomatik.ps1, halbautomatik.ps1,
+    # team-status.ps1); gesetzt werden sie nur hier (team_weg_zurufen).
+    'TEAM_PROGRAMM_OPENROUTER', 'TEAM_WEG_ZURUF', 'TEAM_WEG_ROLLEN',
     'TEAM_SMOKE_PARALLEL_ZEILE',
     'TEAM_MODEL_LOOP', 'TEAM_MODEL_STRONG',
     'TEAM_ROLE_BUDGET_USD', 'TEAM_ROLE_HARDCAP_USD',

@@ -14,19 +14,27 @@
 # Exit: 0 = gearbeitet · 3 = nichts Neues zu prüfen · 1 = Fehler/Guard-Bruch
 #       42 = Session-Limit oder Abo-Anmeldung abgelaufen — Sweep pausiert (kein Fehler, State steht);
 #            lokal: das Programm erreichte das Modell nicht
-#       Lokal (TEAM_WEG_<ROLLE>=lokal, BL-354) dazu: 2 = vorab abgelehnt, das
-#       Programm lief nicht oder lehnte ab, bevor es das Modell fragte ·
-#       47 = lokal nicht quittiert (ausserhalb der Zone committet, Baum
-#       schmutzig, Abnahmetests angefasst, Frist gerissen) — nichts
+#       2 = unbekanntes Argument, zwei verschiedene Zurufe oder ein
+#           unbekannter Weg — kein Lauf
+#       Über das Programm (TEAM_WEG_<ROLLE>=lokal oder openrouter, BL-354)
+#       dazu: 2 = vorab abgelehnt, das Programm lief nicht oder lehnte ab,
+#       bevor es das Modell fragte · 47 = nicht quittiert (ausserhalb der
+#       Zone committet, Baum schmutzig, Abnahmetests angefasst, Frist
+#       gerissen, lokal bestellt und über OpenRouter gelaufen) — nichts
 #       zurückgerollt, der Mensch entscheidet
+# Aufruf über harry.sh / marv.sh, mit einem Zuruf für diesen Lauf (Welle
+#       S3): --lokal, --openrouter oder --entfernt ersetzt TEAM_WEG_<ROLLE>;
+#       --hilfe zeigt den Kopf
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
 # BL-223: Gilt fuer harry.sh und marv.sh gemeinsam — sie sourcen diese
 # Datei, $0 bleibt dabei ihr eigener Name, und `team_hilfe_kopf` liest
-# damit den Kopf des AUFRUFENDEN Wrappers statt diesen hier.
-team_argumente_pruefen "$@"
+# damit den Kopf des AUFRUFENDEN Wrappers statt diesen hier. Seit Welle S3
+# (BL-354) nehmen sie den Zuruf eines Wegs, sonst nichts.
+team_zuruf_pruefen "$@"
+team_weg_pruefen "$ROLLE" || exit 2
 team_lock "$ROLLE" || exit 1
 
 STATE_FILE=".${ROLLE}-state"
@@ -44,7 +52,10 @@ LAST="$( [ -f "$STATE_FILE" ] && cat "$STATE_FILE" || echo "" )"
 # Werkzeug ihn selbst. Den Fundblock, den Auftrag fuer Frank und ihre Commits
 # schreibt das Programm; das Werkzeug prueft danach Zone, Baum und
 # Abnahmetests und bildet den Ausgang ab — ohne Rollback (Exit 47 haelt an).
-if [ "$(team_weg_der_rolle "$ROLLE")" = "lokal" ]; then
+if team_weg_ist_programm "$ROLLE"; then
+    WEG_WORT="$(team_weg_wort "$(team_weg_der_rolle "$ROLLE")")"
+    # Am Satzanfang gross — ohne ${…^}: das haengt fuer "ü" an der Locale.
+    case "$WEG_WORT" in lokal) WEG_GROSS="Lokal" ;; *) WEG_GROSS="Über OpenRouter" ;; esac
     if [ -n "${TEAM_REDTEAM_ZWEITER_DURCHGANG:-}" ]; then
         echo "[$ROLLE] Lokal gibt es keinen zweiten Durchgang mit eigenem Fokus — der Fokus des Programms ist der fokus-Zaun des Plans, und den hat der erste Durchgang geprüft (Kit-BL-296, Kit-BL-354). Nichts zu tun."
         exit 3
@@ -57,7 +68,7 @@ if [ "$(team_weg_der_rolle "$ROLLE")" = "lokal" ]; then
     printf '%s\n%s\n%s\n' "fokus-Zaun des Plans (lokal, Kit-BL-354)" "${PLAN_JETZT:--}" "" \
         > "$LOG_DIR/fokus-${ROLLE}.txt"
     PROGRAMM_VAR="TEAM_PROGRAMM_${ROLLE^^}"
-    echo "=== $ROLLE: Sweep lokal (Programm: ${!PROGRAMM_VAR:-}) ==="
+    echo "=== $ROLLE: Sweep $WEG_WORT ($(team_weg_quelle_text "$ROLLE"); Programm: ${!PROGRAMM_VAR:-}) ==="
     OUT="$(team_log_frei "$LOG_DIR/${ROLLE}-$(date +%Y%m%d-%H%M%S).json")"
     NEXT_ID="$($TEAM_BEUTEBUCH_TOOL next-id 2>/dev/null || echo HM-0)"
     team_raw_begin
@@ -72,16 +83,16 @@ if [ "$(team_weg_der_rolle "$ROLLE")" = "lokal" ]; then
             NEUE_FUNDE=$(( ${NEXT_ID_NACHHER#HM-} - ${NEXT_ID#HM-} ))
             [ "$NEUE_FUNDE" -lt 0 ] && NEUE_FUNDE=0
             if [ "$NEUE_FUNDE" -gt 0 ]; then
-                echo "[$ROLLE] Lokal geprüft: $NEUE_FUNDE neue(r) Fund(e), vom Programm committet. Übergabe an Frank."
+                echo "[$ROLLE] $WEG_GROSS geprüft: $NEUE_FUNDE neue(r) Fund(e), vom Programm committet. Übergabe an Frank."
             else
-                echo "[$ROLLE] Lokal geprüft, KEINE neuen Funde."
+                echo "[$ROLLE] $WEG_GROSS geprüft, KEINE neuen Funde."
             fi
             exit 0 ;;
         42)
-            echo "[$ROLLE] Das Programm erreichte das lokale Modell nicht — Sweep pausiert. Kein Fehler, $STATE_FILE bleibt; was das Programm schon committet hat, bleibt (Kit-BL-354)." >&2
+            echo "[$ROLLE] Das Programm erreichte sein Modell nicht ($WEG_WORT) — Sweep pausiert. Kein Fehler, $STATE_FILE bleibt; was das Programm schon committet hat, bleibt (Kit-BL-354)." >&2
             exit 42 ;;
         47)
-            echo "[$ROLLE] Lokal NICHT quittiert — Exit 47 (Kit-BL-354). $STATE_FILE bleibt; nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+            echo "[$ROLLE] $WEG_GROSS NICHT quittiert — Exit 47 (Kit-BL-354). $STATE_FILE bleibt; nichts zurückgerollt, kein Rückfall auf die CLI." >&2
             echo "  Der Bericht steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
             exit 47 ;;
         2|130) exit "$RC" ;;
@@ -217,7 +228,9 @@ KONTROLLFLUSS_ZEILE="Zwei Fragen, die zum Auftrag gehören und die ein Verhalten
 # TEAM_PLAN_ORDNER_FREMD (lib.sh: TEAM_PLAN_ORDNER_BESTAND plus */stufe-*/*),
 # und der Satz darunter sagt, was sie sind.
 ABNAHME_SATZ=""
-if [ "${TEAM_WEG_RALPH:-entfernt}" = "lokal" ]; then
+# Welle S3: Was im Plan-Ordner fremd ist, sagt die abgeleitete Liste — baut
+# ein Programm (lokal oder ueber OpenRouter), stehen die Abnahmetests darin.
+if case " ${TEAM_PLAN_ORDNER_FREMD:-} " in *" */stufe-*/* "*) true ;; *) false ;; esac; then
     ABNAHME_SATZ="
 Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der
 Loop eine lokal gebaute Stufe (Kit-BL-352)."

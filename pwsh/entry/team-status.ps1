@@ -6,11 +6,23 @@
 
   Aufruf:  .\team-status.cmd            einmalige Momentaufnahme
            .\team-status.cmd --watch    Live (Refresh alle 5 s)
+           .\team-status.cmd --lokal | --openrouter | --entfernt [--watch]
+                                        Die Momentaufnahme mit den Wegen, die
+                                        ein Lauf mit diesem Zuruf naehme
+                                        (BL-354, Welle S3) — so ruft der
+                                        Abschlussbericht einer Vollautomatik
+                                        mit Zuruf. Nicht mit einem buchenden
+                                        Verb (Exit 2).
            .\team-status.cmd --budget   Kumulierter Kontostand (Ledger + Logs)
            .\team-status.cmd --architekt-abschluss <USD> <domaene> ["<notiz>"]
            .\team-status.cmd --akteur-abschluss <rolle> <auth> <USD> <domaene> ["<notiz>"]
+                                        <auth>: abo, api oder lokal (nur mit
+                                        0 USD: ein lokal gebauter Lauf ohne
+                                        Rohlog, nachgetragen — BL-380)
            .\team-status.cmd --rollen-abschluss <kaskade-nr, NICHT stufe> <domaene> ["<notiz-rollen>"] ["<notiz-bau>"] [--addieren|--ersetzen] [--trotzdem] [--auch-aeltere] [--auch-neuere] [--notiz-datei <pfad>] [--bau-notiz-datei <pfad>]
            .\team-status.cmd --ledger-pruefen [--kaskade N]
+                                        mit --kaskade N die Vollstaendigkeit
+                                        nur dieser Kaskade (BL-380)
            .\team-status.cmd --altlast [N]
            .\team-status.cmd --beutebuch-archivieren [--dry-run]
            .\team-status.cmd --hilfe    Diesen Kopf ausgeben (auch --help, -h)
@@ -174,13 +186,30 @@ function Status-Einmal {
     # Sonnet-Version, weil die CLI im PATH aelter war als die der IDE. Nur
     # `--version`, kein Modellaufruf. Ausfall des Werkzeugs bricht den Status
     # nicht ab.
+    # BL-354, Welle S3: Wer auf welchem Weg laeuft und woher der Weg kommt —
+    # Konfiguration, Umgebung oder der Zuruf dieses Aufrufs (die
+    # Vollautomatik reicht ihren fuer den Abschlussbericht weiter).
+    [Console]::Out.WriteLine('  ──────── Wege (Kit-BL-354) ────────')
+    $cliGerufen = $false
+    foreach ($r in $TEAM_WEG_ROLLEN) {
+        $wegName = if ($r -eq 'ralph') { 'Bau (Ralph)' } else { $r.Substring(0, 1).ToUpper() + $r.Substring(1) }
+        $weg = team_weg_der_rolle $r
+        [Console]::Out.WriteLine("    ${wegName}: $(team_weg_wort $weg) ($(team_weg_quelle_text $r))")
+        if ($weg -eq 'entfernt') { $cliGerufen = $true }
+    }
     [Console]::Out.WriteLine('  ──────── Modell & CLI ────────')
+    # BL-381: Die Version der Agenten-CLI nur, wenn ein Weg sie ruft.
     $cliBefehl = if ($TEAM_CLAUDE_BIN) { $TEAM_CLAUDE_BIN } else { 'claude' }
+    $modellArgs = @('modelle', '.ralph-logs', '.team-logs')
+    if ($cliGerufen) { $modellArgs += @('--cli', $cliBefehl) }
     try {
-        foreach ($z in @(Team-Werkzeug $TEAM_KOSTEN_TOOL @('modelle', '.ralph-logs', '.team-logs', '--cli', $cliBefehl) 2>$null)) {
+        foreach ($z in @(Team-Werkzeug $TEAM_KOSTEN_TOOL $modellArgs 2>$null)) {
             [Console]::Out.WriteLine("    $z")
         }
     } catch { }
+    if (-not $cliGerufen) {
+        [Console]::Out.WriteLine('    Agenten-CLI: von keinem Weg gerufen — Bau und Prüfrollen laufen über ihr Programm (Kit-BL-381).')
+    }
 
     # BL-237: siehe team-status.sh. Leere Werte werden gar nicht erst
     # uebergeben — eine aeltere pwsh liesse ein leeres Argument fallen, und
@@ -386,7 +415,7 @@ function Status-AkteurAbschluss {
     param([string[]]$Argumente)
     if ($Argumente.Count -lt 4 -or -not $Argumente[0] -or -not $Argumente[1] -or
         -not $Argumente[2] -or -not $Argumente[3]) {
-        Team-Fehler 'Nutzung: team-status --akteur-abschluss <rolle> <auth:abo|api> <USD> <domaene> ["<notiz>"] [weitere kosten.py-Schalter]'
+        Team-Fehler 'Nutzung: team-status --akteur-abschluss <rolle> <auth:abo|api|lokal> <USD> <domaene> ["<notiz>"] [weitere kosten.py-Schalter]'
         return 1
     }
     $rolle, $auth, $usd, $domaene = $Argumente[0..3]
@@ -595,14 +624,31 @@ function Status-Hilfe {
 # gelungener Schritt. Der Exit-Code ist wichtiger als der Text: Er ist das,
 # was ein aufrufendes Skript auswerten kann. Der ARGUMENTLOSE Aufruf bleibt
 # die Momentaufnahme.
+# BL-354, Welle S3: der Zuruf eines Wegs — nur fuer die Momentaufnahme und
+# --watch. Die uebrigen Argumente gehen unveraendert an den Verteiler.
+$statusArgs = @()
+foreach ($a in $args) {
+    $zurufRc = team_zuruf_lesen "$a" $PSCommandPath
+    if ($zurufRc -eq 0) { continue }
+    if ($zurufRc -eq 2) { exit 2 }
+    $statusArgs += $a
+}
+if ($TEAM_WEG_ZURUF) {
+    $erstes = if ($statusArgs.Count) { [string]$statusArgs[0] } else { '' }
+    if ($erstes -and $erstes -ne '--watch') {
+        Team-Fehler "Der Zuruf eines Wegs (--$TEAM_WEG_ZURUF) gilt nur für die Momentaufnahme und --watch, nicht für '$erstes' (Kit-BL-354)."
+        exit 2
+    }
+    team_weg_zurufen
+}
 $rest = @()
-if ($args.Count -gt 1) { $rest = @($args[1..($args.Count - 1)]) }
+if ($statusArgs.Count -gt 1) { $rest = @($statusArgs[1..($statusArgs.Count - 1)]) }
 
 # Der argumentlose Fall steht VOR dem switch statt als leerer Zweig darin: Ein
 # `''`-Case neben einem `default`-Case ist die Sorte Feinheit, die auf der
 # falschen Bahn geschrieben und nie gefahren wird (BL-117). Eine ausdrueckliche
 # Bedingung ist hier billiger als eine Zusicherung ueber PowerShell-Semantik.
-$verb = if ($args.Count) { [string]$args[0] } else { '' }
+$verb = if ($statusArgs.Count) { [string]$statusArgs[0] } else { '' }
 if ($verb -eq '') { Status-Einmal; exit 0 }
 
 switch ($verb) {

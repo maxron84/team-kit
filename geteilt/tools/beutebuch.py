@@ -21,7 +21,10 @@ Aufrufe:
                                        Stand-Zeile zieht mit (BL-277), mit
                                        --stand traegt sie den Halbsatz: was
                                        gebaut ist, was offen bleibt (BL-374)
-  beutebuch.py count                → "an Frank übergeben<TAB>2" je Status
+  beutebuch.py count                → "an Frank übergeben<TAB>2" je Merkwort:
+                                       der Status ohne seine Klammer, also
+                                       "erledigt<TAB>140" statt je Hash eine
+                                       Zeile (BL-381)
   beutebuch.py next-id              → nächste freie HM-Nr, Maximum über
                                        aktivem Buch UND Archiv (z. B. "HM-3")
   beutebuch.py dateien <HM-Nr> [--alle]
@@ -777,9 +780,14 @@ def main() -> int:
         return 1
 
     if cmd == "count":
+        # BL-381: gezaehlt wird je Merkwort, nicht je Status-Text. Ein
+        # erledigter Fund heisst `erledigt (Frank-Fix, <hash>)` — im Feld
+        # standen im Bericht 158 Zeilen mit "1" statt "erledigt 140". Die
+        # Klammer bleibt im Buch; hier zaehlt der Teil davor.
         zaehler = {}
         for _, status, _ in parse(aktiv_pfad):
-            zaehler[status] = zaehler.get(status, 0) + 1
+            merkwort = status.split(" (", 1)[0].strip() or status
+            zaehler[merkwort] = zaehler.get(merkwort, 0) + 1
         for status, n in sorted(zaehler.items()):
             print(f"{status}\t{n}")
         return 0

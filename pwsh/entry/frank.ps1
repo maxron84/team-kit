@@ -26,9 +26,15 @@
   Ein Netzfehler VOR dem ersten Token (0 Turns, 0.0000 USD) endet mit 1 —
   aber OHNE Zaehler und ohne Eskalation an Axel (BL-228).
   Lokal (TEAM_WEG_FRANK=lokal, BL-354) fixt das Programm aus
-  TEAM_PROGRAMM_FRANK; dazu: 46 auch bei Exit 7 des Programms · 1 = nicht
-  behoben, das Programm hat den Fund selbst weitergegeben · 42 = das Modell
-  war nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal nicht quittiert
+  TEAM_PROGRAMM_FRANK, bei openrouter dasselbe Programm ueber OpenRouter
+  (Welle S3); dazu: 46 auch bei Exit 7 des Programms · 1 = nicht behoben,
+  das Programm hat den Fund selbst weitergegeben · 42 = das Modell war nicht
+  erreichbar · 2 = vorab abgelehnt, ein unbekanntes Argument oder ein
+  unbekannter Weg · 47 = nicht quittiert (auch: lokal bestellt und ueber
+  OpenRouter gelaufen)
+  Aufruf: .\frank.cmd [--lokal | --openrouter | --entfernt]
+          Der Zuruf ersetzt TEAM_WEG_FRANK fuer diesen Lauf (BL-354, Welle
+          S3); --hilfe zeigt diesen Kopf.
 #>
 $ErrorActionPreference = 'Stop'
 # BL-122: Seit PowerShell 7.4 ist $PSNativeCommandUseErrorActionPreference
@@ -40,10 +46,12 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 Set-Location $PSScriptRoot
 Import-Module ./team/lib.psm1 -Force -DisableNameChecking
-# BL-223: Dieses Skript kennt keine Argumente — bis 2.13.1 hat es sie deshalb
+# BL-223: Dieses Skript kannte keine Argumente — bis 2.13.1 hat es sie deshalb
 # NIE GELESEN, und `--hilfe` startete einen bezahlten Rollenlauf.
-$bedienung = Team-BedienungPruefen $args $PSCommandPath
+# Seit Welle S3 (BL-354) nimmt es den Zuruf eines Wegs, sonst nichts.
+$bedienung = Team-BedienungPruefen $args $PSCommandPath -MitZuruf
 if ($bedienung -ge 0) { exit $bedienung }
+if (-not (team_weg_pruefen 'frank')) { exit 2 }
 
 if (-not (team_lock 'frank')) { exit 1 }
 
@@ -98,9 +106,11 @@ if ($LASTEXITCODE -ne 0) {
 # Programm committet Fix, CHANGELOG und Status selbst; danach prueft das Kit
 # wie heute (Dreisatz, Steuerzeichen, Gegenprobe, CHANGELOG). Kein
 # Versuchszaehler, kein Rollback.
-if ($TEAM_WEG_FRANK -eq 'lokal') {
-    [Console]::Out.WriteLine("=== Frank: $hm lokal (Programm: $TEAM_PROGRAMM_FRANK) ===")
-    $outLokal = team_log_frei (Join-Path $logDir "frank-$hm-lokal-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
+if (team_weg_ist_programm 'frank') {
+    $wegFrank = team_weg_der_rolle 'frank'
+    $wegWort = team_weg_wort $wegFrank
+    [Console]::Out.WriteLine("=== Frank: $hm $wegWort ($(team_weg_quelle_text 'frank'); Programm: $TEAM_PROGRAMM_FRANK) ===")
+    $outLokal = team_log_frei (Join-Path $logDir "frank-$hm-$wegFrank-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
     $startLokal = (& git rev-parse HEAD).Trim()
     team_raw_begin
     $stashVorher = team_stash_anzahl
@@ -108,7 +118,7 @@ if ($TEAM_WEG_FRANK -eq 'lokal') {
     team_raw_pruefen 'frank' | Out-Null
     team_stash_pruefen 'frank' $stashVorher
     if ($TEAM_LAST_COST -and "$TEAM_LAST_COST" -ne '0') {
-        [Console]::Out.WriteLine("Frank: $hm lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt).")
+        [Console]::Out.WriteLine("Frank: $hm kostete $TEAM_LAST_COST USD (das Programm lief über OpenRouter).")
     }
     $statusLokal = ''
     foreach ($z in @(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('list'))) {
@@ -123,16 +133,16 @@ if ($TEAM_WEG_FRANK -eq 'lokal') {
             if ($sp.Count -ge 3 -and $sp[0] -eq $hm) { $stand = $sp[2] }
         }
         Team-Fehler "[frank] $hm an den Menschen eskaliert — Stand: $stand"
-        Team-Fehler '  Lokal: kein Rollback, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372, Kit-BL-354).'
+        Team-Fehler '  Über das Programm: kein Rollback, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372, Kit-BL-354).'
         exit 46
     } elseif ($rcLokal -eq 1) {
-        Team-Fehler "[frank] $hm lokal nicht behoben — das Programm hat den Fund selbst weitergegeben (Status: $statusLokal). Kein Rollback, kein Versuchszähler (Kit-BL-354)."
+        Team-Fehler "[frank] $hm $wegWort nicht behoben — das Programm hat den Fund selbst weitergegeben (Status: $statusLokal). Kein Rollback, kein Versuchszähler (Kit-BL-354)."
         exit 1
     } elseif ($rcLokal -eq 42) {
-        Team-Fehler '[frank] Das Programm erreichte das lokale Modell nicht — Fix pausiert. Kein Fehlversuch, der Status bleibt (Kit-BL-354).'
+        Team-Fehler "[frank] Das Programm erreichte sein Modell nicht ($wegWort) — Fix pausiert. Kein Fehlversuch, der Status bleibt (Kit-BL-354)."
         exit 42
     } elseif ($rcLokal -eq 47) {
-        Team-Fehler "[frank] $hm lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI."
+        Team-Fehler "[frank] $hm $wegWort NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI."
         Team-Fehler "  Der Bericht steht darüber und im Log: $outLokal (die ganze Ausgabe daneben, .ausgabe)."
         exit 47
     } elseif ($rcLokal -ne 0) {
@@ -160,7 +170,7 @@ if ($TEAM_WEG_FRANK -eq 'lokal') {
         }
         team_changelog_pruefen 'frank' $startLokal '--fund' $hm
         team_auswerteregel_pruefen 'frank' $startLokal
-        [Console]::Out.WriteLine("[frank] $hm lokal erledigt (Dreisatz verifiziert).")
+        [Console]::Out.WriteLine("[frank] $hm $wegWort erledigt (Dreisatz verifiziert).")
         exit 0
     }
     if (-not (team_reproducer_liegt_vor $hm)) {

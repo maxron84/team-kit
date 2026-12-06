@@ -15,8 +15,15 @@
   Exit: 0 = gearbeitet · 3 = nichts Neues zu pruefen · 1 = Fehler/Guard-Bruch
         42 = Session-Limit oder Abo-Anmeldung abgelaufen — Sweep pausiert (kein Fehler, State steht);
              lokal: das Programm erreichte das Modell nicht
-        Lokal (TEAM_WEG_<ROLLE>=lokal, BL-354) dazu: 2 = vorab abgelehnt ·
-        47 = lokal nicht quittiert, nichts zurueckgerollt (siehe redteam.sh)
+        2 = ein unbekannter Weg oder ein falscher Zuruf — kein Lauf
+        Ueber das Programm (TEAM_WEG_<ROLLE>=lokal oder openrouter, BL-354)
+        dazu: 2 = vorab abgelehnt · 47 = nicht quittiert, nichts
+        zurueckgerollt (siehe redteam.sh)
+
+  -Zuruf '--lokal' | '--openrouter' | '--entfernt' (oder leer): der Zuruf,
+  den harry.ps1 / marv.ps1 angenommen haben (Welle S3). Er kommt als
+  Parameter, weil dieses Skript das Modul neu laedt — ein im Wrapper
+  angewendeter Zuruf ginge dabei verloren.
 
   WARUM -Rolle/-Auftrag STATT DOT-SOURCING: In Bash sourcen harry.sh/marv.sh
   diese Datei, nachdem sie ROLLE und AUFTRAG als Umgebungsvariablen gesetzt
@@ -28,7 +35,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Rolle,
-    [Parameter(Mandatory = $true)][string]$Auftrag
+    [Parameter(Mandatory = $true)][string]$Auftrag,
+    [string]$Zuruf = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,6 +52,12 @@ Import-Module ./team/lib.psm1 -Force -DisableNameChecking
 
 function Gross($s) { if (-not $s) { return $s }; return $s.Substring(0,1).ToUpper() + $s.Substring(1) }
 
+# BL-354, Welle S3: der Zuruf des Wrappers, im frisch geladenen Modul.
+if ($Zuruf) {
+    if ((team_zuruf_lesen $Zuruf $PSCommandPath) -ne 0) { exit 2 }
+    team_weg_zurufen
+}
+if (-not (team_weg_pruefen $Rolle)) { exit 2 }
 if (-not (team_lock $Rolle)) { exit 1 }
 
 $stateFile = ".$Rolle-state"
@@ -59,7 +73,9 @@ if (Test-Path $stateFile) { $last = ((Get-Content -Raw $stateFile) -replace '\s'
 # TEAM_PROGRAMM_<ROLLE> statt der CLI — ausfuehrlich in redteam.sh. Fokus aus
 # dem fokus-Zaun des Plans, den Stand fuehrt das Kit, das Werkzeug prueft und
 # bildet den Ausgang ab; ohne Rollback (Exit 47 haelt an).
-if ((team_weg_der_rolle $Rolle) -eq 'lokal') {
+if (team_weg_ist_programm $Rolle) {
+    $wegWort = team_weg_wort (team_weg_der_rolle $Rolle)
+    $wegGross = if ($wegWort -eq 'lokal') { 'Lokal' } else { 'Über OpenRouter' }
     if ($env:TEAM_REDTEAM_ZWEITER_DURCHGANG) {
         [Console]::Out.WriteLine("[$Rolle] Lokal gibt es keinen zweiten Durchgang mit eigenem Fokus — der Fokus des Programms ist der fokus-Zaun des Plans, und den hat der erste Durchgang geprüft (Kit-BL-296, Kit-BL-354). Nichts zu tun.")
         exit 3
@@ -73,7 +89,7 @@ if ((team_weg_der_rolle $Rolle) -eq 'lokal') {
     $planAnzeige = if ($planLokal) { $planLokal } else { '-' }
     Set-Content -Path (Join-Path $logDir "fokus-$Rolle.txt") -Value "fokus-Zaun des Plans (lokal, Kit-BL-354)`n$planAnzeige`n" -Encoding utf8
     $programmLokal = Get-Variable -Name ("TEAM_PROGRAMM_" + $Rolle.ToUpper()) -ValueOnly -ErrorAction SilentlyContinue
-    [Console]::Out.WriteLine("=== ${Rolle}: Sweep lokal (Programm: $programmLokal) ===")
+    [Console]::Out.WriteLine("=== ${Rolle}: Sweep $wegWort ($(team_weg_quelle_text $Rolle); Programm: $programmLokal) ===")
     $outLokal = team_log_frei (Join-Path $logDir "$Rolle-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
     $nextIdLokal = "$(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('next-id'))".Trim()
     team_raw_begin
@@ -89,16 +105,16 @@ if ((team_weg_der_rolle $Rolle) -eq 'lokal') {
             if ($nachherLokal -match '^HM-(\d+)$') { $neu = [Math]::Max(0, [int]$Matches[1] - $vorherNr) }
         }
         if ($neu -gt 0) {
-            [Console]::Out.WriteLine("[$Rolle] Lokal geprüft: $neu neue(r) Fund(e), vom Programm committet. Übergabe an Frank.")
+            [Console]::Out.WriteLine("[$Rolle] $wegGross geprüft: $neu neue(r) Fund(e), vom Programm committet. Übergabe an Frank.")
         } else {
-            [Console]::Out.WriteLine("[$Rolle] Lokal geprüft, KEINE neuen Funde.")
+            [Console]::Out.WriteLine("[$Rolle] $wegGross geprüft, KEINE neuen Funde.")
         }
         exit 0
     } elseif ($rcLokal -eq 42) {
-        Team-Fehler "[$Rolle] Das Programm erreichte das lokale Modell nicht — Sweep pausiert. Kein Fehler, $stateFile bleibt; was das Programm schon committet hat, bleibt (Kit-BL-354)."
+        Team-Fehler "[$Rolle] Das Programm erreichte sein Modell nicht ($wegWort) — Sweep pausiert. Kein Fehler, $stateFile bleibt; was das Programm schon committet hat, bleibt (Kit-BL-354)."
         exit 42
     } elseif ($rcLokal -eq 47) {
-        Team-Fehler "[$Rolle] Lokal NICHT quittiert — Exit 47 (Kit-BL-354). $stateFile bleibt; nichts zurückgerollt, kein Rückfall auf die CLI."
+        Team-Fehler "[$Rolle] $wegGross NICHT quittiert — Exit 47 (Kit-BL-354). $stateFile bleibt; nichts zurückgerollt, kein Rückfall auf die CLI."
         Team-Fehler "  Der Bericht steht darüber und im Log: $outLokal (die ganze Ausgabe daneben, .ausgabe)."
         exit 47
     } elseif ($rcLokal -eq 2 -or $rcLokal -eq 130) {
@@ -217,7 +233,9 @@ Zwei Fragen, die zum Auftrag gehören und die ein Verhaltensvergleich NICHT bean
 # auch die Abnahmetests jeder Stufe — siehe redteam.sh. Die Liste kommt aus
 # TEAM_PLAN_ORDNER_FREMD (lib.psm1: TEAM_PLAN_ORDNER_BESTAND plus */stufe-*/*).
 $abnahmeSatz = ''
-if ($TEAM_WEG_RALPH -eq 'lokal') {
+# Welle S3: Was im Plan-Ordner fremd ist, sagt die abgeleitete Liste — baut
+# ein Programm (lokal oder ueber OpenRouter), stehen die Abnahmetests darin.
+if (@("$TEAM_PLAN_ORDNER_FREMD" -split ' ') -contains '*/stufe-*/*') {
     $abnahmeSatz = @"
 
 Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der

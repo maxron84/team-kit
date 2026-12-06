@@ -107,7 +107,10 @@ Nutzung:
                                         Haelt den committeten Ledger gegen die
                                         Rohlogs und meldet, was sich nicht
                                         deckt. Die Gegenprobe VOR dem Buchen —
-                                        ohne Rohlog schweigt sie (BL-13).
+                                        ohne Rohlog schweigt sie (BL-13). Mit
+                                        --kaskade N prueft sie die
+                                        Vollstaendigkeit nur dieser Kaskade
+                                        (BL-380).
     kosten.py sitzung-messen (--projekt PFAD [--alle] | TRANSKRIPT...)
                                         Misst die Kosten EINER interaktiven
                                         Sitzung aus ihrem Transkript (BL-141) —
@@ -551,19 +554,26 @@ def _ist_abgebrochen(datei):
 #
 # Baut ein Programm statt der CLI (`TEAM_WEG_RALPH=lokal`), schreibt
 # programmstufe.py sein Ergebnis im Format eines CLI-Ergebnisses: dieselben
-# Felder, `num_turns` 0, dazu `team_weg` ("lokal" oder "entfernt") und
-# `team_programm`. Jeder Leser hier nimmt es damit wie ein CLI-Log — mit
-# drei Ausnahmen, die an ihrer Stelle stehen: Es ist kein Eichpunkt der
-# Preistabelle (`_eichpunkt`), sein Modell ist keine CLI-Frage
-# (`veraltete_modelle`), und es hat kein Turn-Profil (`turns`). Ein
-# entfernter Lauf des Programms ist abgerechnetes Geld und zaehlt im Split
-# unter `api` (`log_kosten`). Der Stub vor dem Lauf traegt die Marke
-# `abgebrochen` und zaehlt wie jeder Stub nicht (BL-326).
+# Felder, `num_turns` 0, dazu `team_weg` und `team_programm`. Jeder Leser
+# hier nimmt es damit wie ein CLI-Log — mit drei Ausnahmen, die an ihrer
+# Stelle stehen: Es ist kein Eichpunkt der Preistabelle (`_eichpunkt`), sein
+# Modell ist keine CLI-Frage (`veraltete_modelle`), und es hat kein
+# Turn-Profil (`turns`). Ein Lauf des Programms ueber OpenRouter ist
+# abgerechnetes Geld und zaehlt im Split unter `api` (`log_kosten`). Der Stub
+# vor dem Lauf traegt die Marke `abgebrochen` und zaehlt wie jeder Stub nicht
+# (BL-326).
+#
+# `team_weg`: "lokal", "openrouter" (Welle S3, der bestellte Weg ueber
+# OpenRouter) oder "entfernt" (Logs aus S1 und S2, als derselbe Lauf ueber
+# OpenRouter noch so hiess). `FERN_WEGE` sind die abgerechneten.
+PROGRAMM_WEGE = ("lokal", "openrouter", "entfernt")
+FERN_WEGE = ("openrouter", "entfernt")
+
 
 def programm_daten(daten):
     """(weg, team_programm) eines Ergebnisses von programmstufe.py — sonst
     None."""
-    if (isinstance(daten, dict) and daten.get("team_weg") in ("lokal", "entfernt")
+    if (isinstance(daten, dict) and daten.get("team_weg") in PROGRAMM_WEGE
             and isinstance(daten.get("team_programm"), dict)
             and daten.get("team_versuch") not in VERSUCH_OHNE_BELEG):
         return daten["team_weg"], daten["team_programm"]
@@ -571,7 +581,8 @@ def programm_daten(daten):
 
 
 def _programm_entfernt(datei):
-    return (programm_daten(_json_oder_none(datei)) or ("",))[0] == "entfernt"
+    """Ob ein Programm-Lauf abgerechnet ist (ueber OpenRouter)."""
+    return (programm_daten(_json_oder_none(datei)) or ("",))[0] in FERN_WEGE
 
 
 def programm_stufen(files):
@@ -600,11 +611,15 @@ def programm_quellen(files):
     """BL-247 (4): je Programm-Lauf {stufe | rolle, weg, sekunden, tokens}
     fuer das Quellenfeld der Zeile — die Token wie im Feld `tokens`, je
     Modell. Eine Stufe des Baus traegt `stufe`, ein Lauf einer Pruefrolle
-    `rolle` (BL-354)."""
+    `rolle` (BL-354). Kennt ein Lauf ueber OpenRouter seinen Betrag nicht,
+    steht `usd_unbekannt` dabei (Welle S3)."""
     stufen = []
     for datei, weg, sekunden, _usd, stufe, rolle in programm_stufen(files):
         eintrag = ({"stufe": stufe} if stufe is not None else {"rolle": rolle})
         eintrag.update({"weg": weg, "sekunden": sekunden})
+        programm = (programm_daten(_json_oder_none(datei)) or (None, {}))[1]
+        if weg in FERN_WEGE and programm.get("usd_unbekannt"):
+            eintrag["usd_unbekannt"] = True
         je_modell, _ohne = log_tokens([datei])
         if je_modell:
             eintrag["tokens"] = tokens_kompakt(je_modell)
@@ -1331,7 +1346,8 @@ def _befund(code, schwere, text):
 
 
 def ledger_pruefen(pfad=".budget-ledger", ralph_logs=".ralph-logs",
-                    team_logs=".team-logs", aktuelle_kaskade=None, repo="."):
+                    team_logs=".team-logs", aktuelle_kaskade=None, repo=".",
+                    nur_kaskade=None):
     """Prueft das Ledger auf Vollstaendigkeit und liefert eine Liste von
     Befunden (Dicts mit code/schwere/text). schwere ist "warnung" (sehr
     wahrscheinlich verlorenes Geld -- der Aufrufer sollte Exit != 0 setzen)
@@ -1349,6 +1365,10 @@ def ledger_pruefen(pfad=".budget-ledger", ralph_logs=".ralph-logs",
        aussen vor: Das ist eine geplante, noch nicht gelaufene Kaskade.
        Altzeilen im 5-Feld-Schema (rolle=None, BL-29) haben keine Quelle und
        werden nicht bewertet, sondern gezaehlt gemeldet.
+       `nur_kaskade` (BL-380): Wer `--kaskade N` ausdruecklich angibt, will
+       DIESE Kaskade pruefen — P1 sieht dann nur sie an. Ohne die Angabe
+       (`--budget`, die Bahnen) bleibt P1 beim ganzen Ledger: Dort traegt die
+       Warnung jede Altlast weiter, bis sie nachgetragen ist.
 
     P2 Abgeschlossen, aber unarchiviert -- liegen in .ralph-logs/.team-logs
        noch *.json, obwohl die aktuelle Kaskade bereits gebucht ist? Genau
@@ -1392,6 +1412,8 @@ def ledger_pruefen(pfad=".budget-ledger", ralph_logs=".ralph-logs",
             f"nicht auf Vollstaendigkeit geprueft werden (Kit-BL-29)."))
     architekt_fehlt = []          # BL-197: gesammelt, EINE Warnung daraus
     for kaskade in sorted(je_kaskade, key=_kaskade_key):
+        if nur_kaskade is not None and kaskade != str(nur_kaskade):
+            continue    # BL-380: ausdruecklich eine Kaskade gefragt
         vorhanden = je_kaskade[kaskade]
         if not vorhanden & {"ralph", "roles"}:
             continue    # geplant, aber nie gelaufen -- nichts zu erwarten
@@ -1412,7 +1434,10 @@ def ledger_pruefen(pfad=".budget-ledger", ralph_logs=".ralph-logs",
                 f"roles-Zeile steht. " + (
                     f"Die Baukosten des Loops sind nicht gebucht "
                     f"(Kit-BL-4-Muster) -- nachtragen mit `./team-status.sh "
-                    f"--rollen-abschluss {kaskade} <domaene>`."
+                    f"--rollen-abschluss {kaskade} <domaene>`; lokal und ohne "
+                    f"Rohlog gebaut: `./team-status.sh --akteur-abschluss "
+                    f"ralph lokal 0 <domaene> --kaskade {kaskade}` "
+                    f"(Kit-BL-380)."
                     if nummeriert else
                     "Benannte Kaskade -- bei einer Out-of-Loop-Fixserie hat "
                     "Ralph nicht gebaut, dann ist das korrekt.")))
@@ -4146,10 +4171,21 @@ def akteur_abschluss(usd, domaene, kaskade, rolle, auth, notiz="",
     quelle (BL-247/BL-252): die Messung hinter dem Betrag — Kennung des
     Transkripts, Fenster, Token je Modell. Sie landet im achten Feld (siehe
     _ledger_zeile), und eine Quelle mit Transkript wird vorher gegen die
-    schon gebuchten Fenster desselben Transkripts gehalten (BL-116)."""
+    schon gebuchten Fenster desselben Transkripts gehalten (BL-116).
+
+    auth `lokal` (BL-380): der Nachtrag eines lokal gebauten Laufs ohne
+    Rohlog — 0 USD, ohne Transkript; die Notiz sagt "lokal, ohne Rohlog
+    nachgetragen". So schliesst ein Feld die Luecken aus der Zeit vor der
+    Programm-Stufe, ohne die Null ohne Kennung, die `--rollen-abschluss`
+    ohne Log buchte (`auth` `abo`)."""
     pruefe_domaene(domaene)
-    if auth not in ("abo", "api"):
-        raise ValueError(f"auth muss 'abo' oder 'api' sein, nicht '{auth}'")
+    if auth not in ("abo", "api", "lokal"):
+        raise ValueError(f"auth muss 'abo', 'api' oder 'lokal' sein, nicht "
+                         f"'{auth}'")
+    if auth == "lokal" and (usd != 0 or (quelle or {}).get("transkript")):
+        raise ValueError(
+            "auth 'lokal' heisst: ein lokaler Lauf ohne Rohlog, 0 USD und ohne "
+            "Transkript (Kit-BL-380) — ein Betrag gehoert zu 'abo' oder 'api'.")
     rolle = _sanitize_pipe_feld(rolle)
     if not rolle:
         raise ValueError("rolle darf nicht leer sein")
@@ -4163,6 +4199,9 @@ def akteur_abschluss(usd, domaene, kaskade, rolle, auth, notiz="",
             ".ralph-plan pruefen)")
 
     notiz_sauber = _sanitize_pipe_feld(notiz)
+    if auth == "lokal":
+        zusatz = "lokal, ohne Rohlog nachgetragen (Kit-BL-380)"
+        notiz_sauber = f"{notiz_sauber} — {zusatz}" if notiz_sauber else zusatz
     # BL-247/BL-298: Jede Buchung ist EINE Quelle. Traegt sie eine Messung
     # (Transkript, Token), steht sie im achten Feld; sonst bleibt die Zeile
     # die Sieben-Feld-Zeile von gestern.
@@ -4218,7 +4257,16 @@ def akteur_abschluss(usd, domaene, kaskade, rolle, auth, notiz="",
                 f"  --ersetzen  -> {usd:.4f} USD")
         summe = alt + usd
         alt_auth = felder[3] if len(felder) > 3 else ""
-        auth_summe = auth if alt_auth == auth else "abo/api"
+        # BL-380: Ein lokaler Nachtrag kostet nichts und aendert die Art des
+        # anderen Anteils nicht — wie bei rollen_abschluss (BL-352).
+        if alt_auth == auth:
+            auth_summe = auth
+        elif auth == "lokal" and alt_auth:
+            auth_summe = alt_auth
+        elif alt_auth == "lokal":
+            auth_summe = auth
+        else:
+            auth_summe = "abo/api"
         # BL-317: die Notiz der Altzeile bleibt, die neue wird angehaengt.
         notiz_summe = _notiz_fortschreiben(felder, notiz_sauber, alt, alt_auth)
         return _ledger_zeile(kaskade, summe, auth_summe, domaene, rolle,
@@ -4240,7 +4288,8 @@ def architekt_abschluss(usd, domaene, kaskade, notiz="", pfad=".budget-ledger",
 
 def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
                       pfad=".budget-ledger", bestand="abbrechen",
-                      rolle="roles", quelle=None, lokal=0, logs=None):
+                      rolle="roles", quelle=None, lokal=0, logs=None,
+                      fern=0, unbekannt=0):
     """Kaskadenscharfe Rollenkosten (BL-17-Restpunkt/BL-29-"1b", Kaskade
     16/Stufe 54): haengt EINE rolle=roles-Ledger-Zeile fuer die
     .team-logs-Kosten (Harry/Marv/Frank/Axel) EINER Kaskade an. usd = abo +
@@ -4286,7 +4335,14 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
     lokal, logs (BL-352, Entscheid des Owners 2026-12-06): Wie viele der
     `logs` gezaehlten Logs eine lokale Programm-Stufe waren. Waren es alle,
     traegt die Zeile `auth` `lokal`; sonst bleibt `auth`, wie die Betraege es
-    sagen, und die Notiz nennt "davon N Stufe(n) lokal"."""
+    sagen, und die Notiz nennt "davon N Stufe(n) lokal".
+
+    fern, unbekannt (Welle S3, Entscheid des Owners 2026-12-06): Wie viele
+    Programm-Laeufe ueber OpenRouter gingen und wie viele davon ihren Betrag
+    nicht kannten. OpenRouter ist abgerechnetes Geld: Die Zeile traegt `api`
+    (neben Abo-Anteilen `abo/api`) auch dann, wenn der Betrag unbekannt und
+    damit 0 ist — sonst stuende ein bezahlter Lauf als `abo` mit 0 USD da,
+    die Null ohne Kennung, die Skizze H vermeiden wollte."""
     pruefe_domaene(domaene)
     if not math.isfinite(abo) or abo < 0:
         raise ValueError(f"abo muss eine endliche, nicht-negative Zahl sein, "
@@ -4303,12 +4359,12 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
     usd = abo + api
     if lokal and logs and lokal >= logs:
         auth = "lokal"
-    elif api == 0:
-        auth = "abo"
-    elif abo == 0:
+    elif (api > 0 or fern) and abo > 0:
+        auth = "abo/api"
+    elif api > 0 or fern:
         auth = "api"
     else:
-        auth = "abo/api"
+        auth = "abo"
 
     rolle = _sanitize_pipe_feld(rolle)
     if not rolle:
@@ -4316,12 +4372,18 @@ def rollen_abschluss(kaskade, abo, api, domaene="team", notiz="",
 
     notiz_sauber = _sanitize_pipe_feld(notiz)
     split_hinweis = f"abo {abo:.4f} / api {api:.4f}"
+    einheit = "Stufe(n)" if rolle == "ralph" else "Lauf/Laeufe"
     if lokal:
         # Auch bei `auth` `lokal` in der Notiz: Ein spaeteres `--addieren`
         # mit CLI-Logs nimmt der Zeile die Kennung, die Notiz bleibt.
-        einheit = "Stufe(n)" if rolle == "ralph" else "Lauf/Laeufe"
         anteil = "alle" if auth == "lokal" else "davon"
         split_hinweis += f", {anteil} {lokal} {einheit} lokal"
+    if fern:
+        # Welle S3: Was ueber OpenRouter lief, steht in der Notiz — und ob
+        # sein Betrag fehlt (das Programm nennt ihn nur fuer den Bau).
+        split_hinweis += f", davon {fern} {einheit} über OpenRouter"
+        if unbekannt:
+            split_hinweis += f" (Betrag von {unbekannt} unbekannt)"
     # BL-19: Vorspann JE ZIELROLLE. team-status.sh --rollen-abschluss ruft
     # dieses Verb zweimal mit DEMSELBEN Notiztext auf (roles + ralph, BL-4) —
     # ein Text kann aber hoechstens eine der beiden Zeilen beschreiben. Im
@@ -4419,7 +4481,8 @@ VERBEN = {
                       "(Kit-BL-337)"),
     "ledger": ("ledger [PFAD] [--domaene D] [--rolle R] [--kaskade N] "
                "[--split] [--anzahl]"),
-    "ledger-pruefen": "ledger-pruefen [--pfad P] [--kaskade N]",
+    "ledger-pruefen": ("ledger-pruefen [--pfad P] [--kaskade N]   (--kaskade: "
+                       "die Vollstaendigkeit nur dieser Kaskade, Kit-BL-380)"),
     "sitzung-messen": ("sitzung-messen (--projekt PFAD [--alle] | TRANSKRIPT...) "
                        "[--von ZEIT] [--bis ZEIT] [--ledger P] "
                        "[--buchen DOMAENE --kaskade N [--notiz TEXT] "
@@ -4433,8 +4496,9 @@ VERBEN = {
                             "--kaskade N [--pfad P] [--notiz T | --notiz-datei P] "
                             "[--transkript T [--von ZEIT] [--bis ZEIT]]"),
     "akteur-abschluss": ("akteur-abschluss --rolle R --usd USD --domaene D "
-                         "--kaskade N [--auth abo|api] [--pfad P] [--notiz T | --notiz-datei P] "
-                         "[--transkript T [--von ZEIT] [--bis ZEIT]]"),
+                         "--kaskade N [--auth abo|api|lokal] [--pfad P] [--notiz T | --notiz-datei P] "
+                         "[--transkript T [--von ZEIT] [--bis ZEIT]]   (lokal: 0 USD, "
+                         "ein Nachtrag ohne Rohlog, Kit-BL-380)"),
     "rollen-abschluss": ("rollen-abschluss --kaskade N --domaene D "
                          "[--logs DIR] [--pfad P] [--archivieren] [--notiz T | --notiz-datei P] "
                          "[--nur-pruefen]"),
@@ -4835,6 +4899,7 @@ def _main(argv):
         ralph_logs = ".ralph-logs"
         team_logs = ".team-logs"
         kaskade = None
+        nur_kaskade = None
         i = 0
         while i < len(rest):
             if rest[i] == "--pfad":
@@ -4869,6 +4934,7 @@ def _main(argv):
                           file=sys.stderr)
                     return 1
                 kaskade = rest[i + 1]
+                nur_kaskade = kaskade     # BL-380: ausdruecklich gefragt
                 i += 2
             else:
                 print(f"Fehler: unbekanntes Argument '{rest[i]}'",
@@ -4887,8 +4953,13 @@ def _main(argv):
             kaskade = kaskade_aus_plan(plan_repo)
         befunde = ledger_pruefen(ledger_pfad, ralph_logs=ralph_logs,
                                   team_logs=team_logs,
-                                  aktuelle_kaskade=kaskade, repo=plan_repo)
+                                  aktuelle_kaskade=kaskade, repo=plan_repo,
+                                  nur_kaskade=nur_kaskade)
         warnungen = [b for b in befunde if b["schwere"] == "warnung"]
+        if nur_kaskade is not None:
+            print(f"Vollstaendigkeit je Quelle geprueft fuer Kaskade "
+                  f"{nur_kaskade} (--kaskade, Kit-BL-380); ohne --kaskade "
+                  f"ueber das ganze Ledger.")
         if not befunde:
             print("Ledger konsistent: keine Befunde.")
             return 0
@@ -5552,7 +5623,7 @@ def _main(argv):
                 i += 2
             elif rest[i] == "--auth":   # BL-143: beide Befehle, nicht nur akteur
                 if i + 1 >= len(rest):
-                    print("Fehler: --auth braucht einen Wert (abo|api)",
+                    print("Fehler: --auth braucht einen Wert (abo|api|lokal)",
                           file=sys.stderr)
                     return 1
                 auth = rest[i + 1]
@@ -5627,7 +5698,7 @@ def _main(argv):
                 print("Fehler: --rolle ist Pflicht", file=sys.stderr)
                 return 1
             if auth is None:
-                print("Fehler: --auth abo|api ist Pflicht", file=sys.stderr)
+                print("Fehler: --auth abo|api|lokal ist Pflicht", file=sys.stderr)
                 return 1
         if kaskade is None:
             kaskade = kaskade_aus_plan(repo)
@@ -6101,6 +6172,9 @@ def _main(argv):
         # Quellenfeld; waren alle Logs lokal, traegt die Zeile `auth` `lokal`.
         stufen = programm_quellen(geparst)
         lokal = sum(1 for s in stufen if s["weg"] == "lokal")
+        # Welle S3: die Laeufe ueber OpenRouter, mit und ohne Betrag.
+        fern = sum(1 for s in stufen if s["weg"] in FERN_WEGE)
+        unbekannt = sum(1 for s in stufen if s.get("usd_unbekannt"))
         quelle = None
         if je_log or stufen:
             quelle = {"logs": len(geparst)}
@@ -6117,7 +6191,8 @@ def _main(argv):
                                           notiz=notiz, pfad=ledger_pfad,
                                           bestand=bestand, rolle=rolle_ziel,
                                           quelle=quelle, lokal=lokal,
-                                          logs=len(geparst))
+                                          logs=len(geparst), fern=fern,
+                                          unbekannt=unbekannt)
         except ValueError as exc:
             print(f"Fehler: {exc}", file=sys.stderr)
             return 1

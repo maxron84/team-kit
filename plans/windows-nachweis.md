@@ -65,6 +65,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl352_die_programmstufe_im_bau.py `
   geteilt/tests/test_bl354_die_pruefrollen_lokal.py `
+  geteilt/tests/test_bl354_s3_der_zuruf.py `
+  geteilt/tests/test_bl223_hilfe_und_zurueckweisung.py `
   geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
   geteilt/tests/test_bl328_rollenumgebung_erreicht_die_suite_nicht.py `
   geteilt/tests/test_bl200_konfig_abgleich.py `
@@ -117,7 +119,7 @@ was dastehen muss.
   `[…-pwsh]`-Fälle: `$TEAM_PLAN_ORDNER_FREMD` ist `a.md */stufe-*/*` bei
   `lokal` und `a.md` bei `entfernt`.
 - [ ] `BL-352` — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl an
-  einer frischen Installation (311 nach S1, 312 nach S2 — wie im README) und das Update, dessen Konfig-Abgleich die drei
+  einer frischen Installation (311 nach S1, 312 nach S2, 313 nach S3 — wie im README) und das Update, dessen Konfig-Abgleich die drei
   neuen Werte nennt (`BL-200`). Danach die Kit-Suite im Klon ohne neues Rot.
 - [ ] `BL-354` (Welle S2, gebaut 2026-12-06) — Schritt 3, zuerst die Syntax:
   `test_bl229_…` parst jede `.ps1` und `.psm1`. Blind geschrieben sind
@@ -161,6 +163,59 @@ was dastehen muss.
   — „Es läuft noch ein Verifikationslauf“ und „NICHT gemessen“, Exit 0;
   `test_bl341_360_376_…::test_nach_dem_letzten_fix_misst_die_volle_suite[pwsh]`
   — Exit 44. Erwartet: grün wie vor dem Fix.
+- [ ] `BL-354` Ebene 3 (Welle S3, gebaut 2026-12-06, mit `BL-377`, `BL-380`,
+  `BL-381`) — Schritt 3, zuerst die Syntax: `test_bl229_…` parst jede `.ps1`
+  und `.psm1`. Blind geschrieben sind in `pwsh/lib.psm1` die Herkunft je Weg
+  (`$script:_TEAM_WEG_ENV` vor der Konfiguration, `$script:TEAM_WEG_QUELLE`),
+  `team_plan_ordner_fremd_nachziehen`, `team_zuruf_lesen`,
+  `team_weg_zurufen`, `Team-BedienungPruefen -MitZuruf`, `team_zuruf_option`,
+  `team_weg_quelle_text`, `team_weg_ist_programm`, `team_weg_wort`,
+  `team_weg_pruefen`, `--weg` und `TEAM_PROGRAMM_OPENROUTER` in
+  `team_programmstufe` und `team_programmrolle` und die neuen Werte in
+  `team_startpruefung`; dazu die Zurufe in `ralph.ps1`, `harry.ps1`,
+  `marv.ps1` (als `-Zuruf` an `redteam.ps1`, das das Modul neu lädt),
+  `frank.ps1`, `axel.ps1`, `fixphase.ps1` (als Argument an
+  `vollautomatik.ps1`), `vollautomatik.ps1` (`Herkunft-Klammer`,
+  `Herkunft-Komma`, `$zurufArgs` an `Rolle-Starten`), `halbautomatik.ps1`
+  (`Zuruf-Programme-Pruefen`) und `team-status.ps1` (Abschnitt „Wege“, die
+  CLI-Zeile aus `BL-381`). Dazu `test_bl275_…` (drei neue Exporte:
+  `TEAM_PROGRAMM_OPENROUTER`, `TEAM_WEG_ZURUF`, `TEAM_WEG_ROLLEN`),
+  `test_bl328_…` (die neuen Werte in `$env:` der Startprüfung),
+  `test_bl200_…` (`TEAM_PROGRAMM_OPENROUTER` in beiden Vorlagen) und
+  `test_bl223_…` (jeder Einstieg weist ein unbekanntes Argument weiter mit 2
+  ab). Erwartet: grün.
+- [ ] `BL-354` Ebene 3 — Schritt 3: die Einstiege nehmen den Zuruf.
+  `test_bl354_s3_…::test_ralph_nimmt_den_zuruf_lokal[pwsh]` — Exit 0, „Stufe
+  1 lokal (Zuruf --lokal;“, das Programm lief, die CLI nicht.
+  `test_bl354_s3_…::test_ralph_openrouter_setzt_den_schalter[pwsh]` — das
+  Programm sah `WERKBANK_OPENROUTER=1`, das Log trägt `openrouter`.
+  `test_bl354_s3_…::test_ralph_entfernt_ruft_die_cli_trotz_lokal[pwsh]`,
+  `test_bl354_s3_…::test_ralph_ohne_programm_oder_mit_falschem_zuruf_endet_mit_2`
+  (die drei `[pwsh-…]`-Fälle je Exit 2 mit Grund),
+  `test_bl354_s3_…::test_nach_47_nennt_das_kit_openrouter[pwsh]` (die Zeile
+  nennt `.\ralph.cmd --openrouter`),
+  `test_bl354_s3_…::test_die_rollen_nehmen_den_zuruf` (die drei
+  `[pwsh-…]`-Fälle: Harry über `redteam.ps1`, Frank, Axel) und
+  `test_bl354_s3_…::test_ein_vertippter_weg_faellt_nicht_auf_die_cli[pwsh]`.
+  Dazu die auf den neuen Vertrag umgestellten Fälle
+  `test_bl352_…::test_ralph_lokal_baut_entfernt_und_der_deckel_greift[pwsh]`
+  (jetzt `openrouter` mit Schlüssel) und
+  `test_bl352_…::test_pruefen_nennt_den_weg_des_baus[pwsh]` („der Bau lokal
+  (Umgebung, TEAM_WEG_RALPH), je Stufe: …“).
+- [ ] `BL-354` Ebene 3 — Schritt 3: die Automatiken reichen den Zuruf weiter.
+  `test_bl354_s3_…::test_die_vollautomatik_reicht_den_zuruf_weiter[pwsh]` —
+  `--pruefen` nennt „Wege beim Start: alle lokal (Zuruf --lokal)“, der Lauf
+  endet mit 0, jede Rolle lief über ihr Programm, die CLI nie, der
+  Abschlussbericht nennt „Bau (Ralph): lokal (Zuruf --lokal)“ und keine
+  Zeile „Agenten-CLI des Loops“.
+  `test_bl354_s3_…::test_die_vollautomatik_lokal_ohne_programm_startet_nicht[pwsh]`,
+  `test_bl354_s3_…::test_halbautomatik_und_fixphase_reichen_den_zuruf_weiter[pwsh]`
+  und `test_bl354_s3_…::test_team_status_nennt_wege_und_herkunft[pwsh]` (dort
+  auch „Marv: lokal (Umgebung, TEAM_WEG_MARV)“ — `Team-Default` lässt den
+  Wert aus der Umgebung gewinnen).
+- [ ] `BL-354` Ebene 3 — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl
+  an einer frischen Installation (wie im README) und das Update, dessen
+  Konfig-Abgleich `TEAM_PROGRAMM_OPENROUTER` nennt (`BL-200`).
 - [ ] Die Abnahmekaskade nach S2 (Skizze H, Frage 6; Kaskade 44 in `Feld H`,
   gelaufen am 2026-12-06 unter Linux) — Schritt 4: `kit-test.ps1` grün. Das
   Kriterium verlangt `kit-test.sh` und `kit-test.ps1`; alles andere ist unter

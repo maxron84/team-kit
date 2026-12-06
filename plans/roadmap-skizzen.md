@@ -326,7 +326,8 @@ Berater lokal, siehe unten.)
    Promise braucht es nicht; das Programm weiß selbst, ob die Tests grün sind.
    Dafür schreibt der Architekt die Abnahmetests vorher.
 3. **Auf Zuruf**: eine Option der Startbefehle, die die Vorgabe für einen Lauf
-   ersetzt.
+   ersetzt. (Gebaut am 2026-12-06 mit Welle S3: `--lokal`, `--openrouter`,
+   `--entfernt`.)
 
 **Die Regel dazwischen:** Kein Weg wechselt von selbst. Entfernt läuft eine
 Rolle nur, wenn der Mensch es eingestellt (`entfernt`, `gemischt`) oder
@@ -492,7 +493,13 @@ lokal über dieselbe Naht — Harry, Marv, Frank und Axel bei
 der Vertrag gegen die Werkbank festzog, steht in der
 [Übergabe](uebergabe-skizze-h.md). Am selben Tag lief die Abnahmekaskade
 nach S2 in `Feld H` (Frage 6); sie fand fünf Fehler im Kit, `BL-377` bis
-`BL-381`.
+`BL-381`. Am selben Tag Welle S3, der Zuruf (Ebene 3): `--lokal`,
+`--openrouter` oder `--entfernt` an jedem Einstieg setzt den Weg für einen
+Lauf, die Automatiken reichen ihn an jede Rolle weiter, und Startprüfung,
+Kopfzeilen und `team-status` nennen den Weg mit seiner Herkunft (Zuruf,
+Umgebung, Konfiguration). „Entfernt“ heißt im local kit der eigene Weg
+`openrouter`; lokal bestellt und über OpenRouter gelaufen hält mit 47 an.
+Mitgebaut sind `BL-377`, `BL-380` und `BL-381` (im Archiv).
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles

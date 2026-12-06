@@ -279,13 +279,22 @@ $TEAM_REDTEAM_AUFTRAG_MARV  = Team-Wert 'TEAM_REDTEAM_AUFTRAG_MARV'  ''
 # dem Bericht des Programms. Im Ledger steht die Bauzeile mit 0 USD und
 # `auth` `lokal`, Sekunden und Token im Quellenfeld.
 #
+# `openrouter` (Welle S3): dasselbe Programm ueber OpenRouter — das ist
+# "entfernt" im local kit, nur in Ausnahmefaellen (Entscheid des Owners
+# 2026-12-06). Sein Betrag zaehlt unter `api` und gegen den Deckel der Stufe.
+#
 # `gemischt` (die Auswahl je Stufe) kommt spaeter; die Startpruefung lehnt es
-# heute ab wie jeden unbekannten Wert. Fuer einen einzelnen Lauf reicht die
-# Umgebung: $env:TEAM_WEG_RALPH = 'entfernt'; .\ralph.cmd
+# heute ab wie jeden unbekannten Wert. Fuer EINEN Lauf ruft man den Weg zu,
+# statt diese Zeile zu aendern: .\ralph.cmd --lokal, --openrouter oder
+# --entfernt (ebenso halbautomatik, vollautomatik, fixphase und die Rollen).
+# Kein Weg wechselt von selbst.
 $TEAM_WEG_RALPH = Team-Wert 'TEAM_WEG_RALPH' 'entfernt'
 
-# Der Befehl fuer `lokal`, ausgefuehrt in der Wurzel des Repos; `{plan}` und
-# `{stufe}` werden ersetzt (beide muessen darin stehen). Beispiel:
+# Der Befehl fuer `lokal` und `openrouter`, ausgefuehrt in der Wurzel des
+# Repos; `{plan}` und `{stufe}` werden ersetzt (beide muessen darin stehen).
+# In einfachen Anfuehrungszeichen eintragen, wie im Beispiel — die
+# bash-Fassung zerbraeche die Platzhalter in ihrer Vorgabeform (Kit-BL-377),
+# diese nicht. Beispiel:
 #     $TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' 'python ..\werkbank\src\werkbank.py bau {plan} {stufe}'
 $TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' ''
 
@@ -314,16 +323,19 @@ $TEAM_PROGRAMM_BAU_FRIST = Team-Wert 'TEAM_PROGRAMM_BAU_FRIST' '10800'
 # src/, tests/, plans/, plans/beutebuch.md, CHANGELOG.md mit "### Fixes",
 # Franks Commit "fix(uat):", ihre Notizen unter notizen/ (in die .gitignore).
 # Ein Projekt mit anderen Werten lehnt die Startpruefung ab, bis S5 die
-# Pfade aus der Konfiguration nimmt. Fuer einen Lauf reicht die Umgebung:
-# $env:TEAM_WEG_FRANK = 'entfernt'; .\frank.cmd
+# Pfade aus der Konfiguration nimmt. `openrouter` (Welle S3) ist dasselbe
+# Programm ueber OpenRouter; den Betrag einer Pruefrolle nennt es nicht.
+# Fuer EINEN Lauf: .\frank.cmd --openrouter (ebenso --lokal, --entfernt).
 $TEAM_WEG_HARRY = Team-Wert 'TEAM_WEG_HARRY' 'entfernt'
 $TEAM_WEG_MARV = Team-Wert 'TEAM_WEG_MARV' 'entfernt'
 $TEAM_WEG_FRANK = Team-Wert 'TEAM_WEG_FRANK' 'entfernt'
 $TEAM_WEG_AXEL = Team-Wert 'TEAM_WEG_AXEL' 'entfernt'
 
-# Die Befehle fuer `lokal`, ausgefuehrt in der Wurzel des Repos. Die Sweeps
-# brauchen {plan} (der aktive Plan) und {von} (der Commit seit dem letzten
-# Sweep), Frank und Axel {hm} (der Fund). Beispiel (Werkbank in src\):
+# Die Befehle fuer `lokal` und `openrouter`, ausgefuehrt in der Wurzel des
+# Repos. Die Sweeps brauchen {plan} (der aktive Plan) und {von} (der Commit
+# seit dem letzten Sweep), Frank und Axel {hm} (der Fund). In einfachen
+# Anfuehrungszeichen eintragen, wie im Beispiel (Kit-BL-377). Beispiel
+# (Werkbank in src\):
 #     $TEAM_PROGRAMM_HARRY = Team-Wert 'TEAM_PROGRAMM_HARRY' 'python src\werkbank.py harry --plan {plan} --von {von}'
 #     $TEAM_PROGRAMM_MARV = Team-Wert 'TEAM_PROGRAMM_MARV' 'python src\werkbank.py marv --plan {plan} --von {von}'
 #     $TEAM_PROGRAMM_FRANK = Team-Wert 'TEAM_PROGRAMM_FRANK' 'python src\werkbank.py frank {hm}'
@@ -341,6 +353,13 @@ $TEAM_PROGRAMM_ROLLEN_FRIST = Team-Wert 'TEAM_PROGRAMM_ROLLEN_FRIST' '10800'
 # Werkbank in notizen/protokoll.jsonl. Gezaehlt wird, was ein Lauf anhaengt;
 # fehlt die Datei, nur die Trailer der Commits (*-Token:).
 $TEAM_PROGRAMM_PROTOKOLL = Team-Wert 'TEAM_PROGRAMM_PROTOKOLL' 'notizen/protokoll.jsonl'
+
+# Was das Kit dem Programm auf dem Weg `openrouter` in die Umgebung setzt —
+# eine oder mehrere Zuweisungen NAME=WERT, Vorgabe der Schalter der Werkbank.
+# Auf dem Weg `lokal` nimmt es dieselben Namen und OPENROUTER_API_KEY heraus:
+# Ein stehengebliebener Schalter schickt keinen lokalen Lauf zu OpenRouter.
+# Den Schluessel OPENROUTER_API_KEY bringt die Umgebung mit (Welle S3).
+$TEAM_PROGRAMM_OPENROUTER = Team-Wert 'TEAM_PROGRAMM_OPENROUTER' 'WERKBANK_OPENROUTER=1'
 
 # --- Budget (Defaults aus dem Feld, HM-32/BL-30) ------------------------------
 # Soft-Cap gilt fuer alle Rollen (nur Hinweis bei Frank/Axel), Hard-Cap bricht ab.

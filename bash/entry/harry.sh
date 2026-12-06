@@ -3,6 +3,12 @@
 # harry.sh — Read-Only Red Team, Schwerpunkt Security/Angriffsflaeche.
 # Duenner Wrapper: setzt Rolle + Auftrag, Rest macht redteam.sh.
 #
+# Aufruf: ./harry.sh [--lokal | --openrouter | --entfernt]
+#         Der Zuruf ersetzt TEAM_WEG_HARRY für diesen Lauf (BL-354, Welle
+#         S3): lokal und openrouter sweepen mit dem Programm aus
+#         TEAM_PROGRAMM_HARRY, entfernt über die Agenten-CLI. Exit-Codes:
+#         siehe team/redteam.sh. --hilfe zeigt diesen Kopf.
+#
 # BL-20: Der ausgelieferte Default beschrieb bis 2.8.1 eine statische Website
 # ("Statische Site — kein Server", inline-Handler, target=_blank). In jedem
 # anderen Stack zielte er nicht bloss daneben, sondern behauptete etwas

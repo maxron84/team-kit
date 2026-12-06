@@ -150,7 +150,8 @@ def _grundrepo(repo, mit_quelle=True):
 
 # --- (1) Das Werkzeug, ohne Bahn ---------------------------------------------
 
-def _fahre(repo, art, *zusatz, stufe="1", befehl=None, log=".ralph-logs/stufe-1-a.json"):
+def _fahre(repo, art, *zusatz, stufe="1", befehl=None, log=".ralph-logs/stufe-1-a.json",
+           umgebung=None):
     if not WERKZEUG.is_file():
         pytest.fail(f"{WERKZEUG.name} fehlt — die Programm-Stufe ist nicht "
                     f"gebaut (Kit-BL-352).")
@@ -160,7 +161,15 @@ def _fahre(repo, art, *zusatz, stufe="1", befehl=None, log=".ralph-logs/stufe-1-
          "--befehl", befehl if befehl is not None else _befehl(art),
          "--log", log, *zusatz],
         cwd=repo, capture_output=True, text=True, encoding="utf-8",
-        errors="replace", timeout=300)
+        errors="replace", timeout=300,
+        env=dict(os.environ, **(umgebung or {})))
+
+
+# Welle S3: Ueber OpenRouter baut das Programm nur, wenn der Weg es bestellt
+# (`--weg openrouter`) und der Schluessel in der Umgebung steht. Die Attrappe
+# braucht ihn nicht — das Werkzeug verlangt ihn.
+OPENROUTER = ("--weg", "openrouter")
+SCHLUESSEL = {"OPENROUTER_API_KEY": "sk-or-attrappe"}
 
 
 def _log(repo, name="stufe-1-a.json"):
@@ -192,11 +201,13 @@ def test_quittiert_mit_commit_und_trailern(tmp_path):
 
 
 def test_entfernt_gebaut_traegt_den_betrag(tmp_path):
+    """Seit Welle S3 heisst dieser Weg `openrouter` und ist bestellt; der
+    Betrag des Trailers zaehlt wie vorher."""
     repo = _grundrepo(tmp_path / "repo")
-    r = _fahre(repo, "entfernt")
+    r = _fahre(repo, "entfernt", *OPENROUTER, umgebung=SCHLUESSEL)
     assert r.returncode == 0, r.stdout + r.stderr
     d = _log(repo)
-    assert d["team_weg"] == "entfernt" and abs(d["total_cost_usd"] - 0.0421) < 1e-9, d
+    assert d["team_weg"] == "openrouter" and abs(d["total_cost_usd"] - 0.0421) < 1e-9, d
 
 
 @pytest.mark.parametrize("art,grund", [
@@ -468,9 +479,9 @@ def test_ralph_entfernt_ruft_weiter_die_cli(tmp_path, bahn):
 def test_ralph_lokal_baut_entfernt_und_der_deckel_greift(tmp_path, bahn):
     """Baut das Programm entfernt, geht der Betrag durch dieselbe Pruefung wie
     ein CLI-Lauf: ueber dem Deckel kein Weiterschalten, der Commit bleibt."""
-    repo = _ralph_projekt(tmp_path, bahn, {"TEAM_WEG_RALPH": "lokal",
+    repo = _ralph_projekt(tmp_path, bahn, {"TEAM_WEG_RALPH": "openrouter",
                                             "TEAM_PROGRAMM_BAU": _befehl("entfernt")})
-    rc, aus = _ralph(repo, bahn, RALPH_BUDGET_USD="0.01")
+    rc, aus = _ralph(repo, bahn, RALPH_BUDGET_USD="0.01", **SCHLUESSEL)
     assert rc == 1, f"{bahn}: Exit {rc}\n{aus}"
     assert "0.0421 USD gekostet" in aus and "SOFT-CAP" in aus, aus
     assert _stand(repo) == "1", f"{bahn}: Ueber dem Deckel weitergeschaltet"
@@ -560,7 +571,8 @@ def test_die_leser_nehmen_das_lokale_log(tmp_path):
 
 def test_entfernt_gebaut_zaehlt_unter_api(tmp_path):
     repo = _grundrepo(tmp_path / "repo")
-    assert _fahre(repo, "entfernt", log=".ralph-logs/stufe-1-20261206-120000.json").returncode == 0
+    assert _fahre(repo, "entfernt", *OPENROUTER, log=".ralph-logs/stufe-1-20261206-120000.json",
+                  umgebung=SCHLUESSEL).returncode == 0
     r = subprocess.run([sys.executable, str(KOSTEN), "summe", "--split", ".ralph-logs"],
                        cwd=repo, capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
@@ -607,7 +619,9 @@ def test_pruefen_nennt_den_weg_des_baus(tmp_path, bahn):
     assert rc == 0 and "der Bau entfernt, über die Agenten-CLI" in aus, aus
     rc, aus = h330p._pruefe(repo, bahn, "--pruefen", TEAM_WEG_RALPH="lokal",
                             TEAM_PROGRAMM_BAU="werkbank bau {plan} {stufe}", **still)
-    assert rc == 0 and "der Bau lokal, je Stufe: werkbank bau {plan} {stufe}" in aus, aus
+    # Welle S3: Der Weg kommt hier aus der Umgebung, und das steht dabei.
+    assert rc == 0 and ("der Bau lokal (Umgebung, TEAM_WEG_RALPH), je Stufe: "
+                        "werkbank bau {plan} {stufe}") in aus, aus
     rc, aus = h330p._pruefe(repo, bahn, "--pruefen", TEAM_WEG_RALPH="lokal", **still)
     assert rc == 2 and "TEAM_PROGRAMM_BAU ist leer" in aus, aus
 

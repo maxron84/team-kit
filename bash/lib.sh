@@ -10,6 +10,17 @@
 # so bricht ein Lauf nie an einer fehlenden Konfigdatei ab (gleiche Logik wie
 # der Pflicht-Fallback in team_briefing).
 # lib.sh liegt in team/, team.config.sh eine Ebene darüber in der Repo-Wurzel.
+#
+# BL-354, Welle S3: Woher ein Weg kommt — aus der Konfiguration, aus der
+# Umgebung (die Vorgabeform `${NAME:-…}` in team.config.sh laesst einen Wert
+# aus der Umgebung stehen) oder vom Zuruf dieses Laufs. Die Startpruefung und
+# team-status nennen es; dafuer merkt sich die Bibliothek VOR der
+# Konfiguration, was die Umgebung mitbrachte.
+for _team_rolle in RALPH HARRY MARV FRANK AXEL; do
+    _team_name="TEAM_WEG_${_team_rolle}"
+    printf -v "_TEAM_WEG_ENV_${_team_rolle}" '%s' "${!_team_name:-}"
+done
+unset _team_rolle _team_name
 if [ -f "$(dirname "${BASH_SOURCE[0]}")/../team.config.sh" ]; then
     # shellcheck source=../team.config.sh disable=SC1091
     source "$(dirname "${BASH_SOURCE[0]}")/../team.config.sh"
@@ -93,9 +104,22 @@ TEAM_PROGRAMM_BAU_FRIST="${TEAM_PROGRAMM_BAU_FRIST:-10800}"
 # keine Guard-Sperre (verworfen in Skizze H). TEAM_PLAN_ORDNER_BESTAND selbst
 # bleibt, was beim Einzug da war — das Update meldet ihn so.
 TEAM_PLAN_ORDNER_FREMD="${TEAM_PLAN_ORDNER_BESTAND:-}"
-if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+# team_plan_ordner_fremd_nachziehen — die Abnahmetests jeder Stufe dazu,
+# sobald ein Programm baut (lokal oder ueber OpenRouter, Welle S3). Gerufen
+# hier und nach einem Zuruf; was einmal drinsteht, bleibt: Ein Zuruf
+# --entfernt nimmt den Pruefrollen den Schutz der Abnahmetests nicht, die der
+# Architekt fuer den lokalen Bau schon geschrieben hat.
+team_plan_ordner_fremd_nachziehen() {
+    case "${TEAM_WEG_RALPH:-entfernt}" in
+        lokal|openrouter) ;;
+        *) return 0 ;;
+    esac
+    case " ${TEAM_PLAN_ORDNER_FREMD:-} " in
+        *" */stufe-*/* "*) return 0 ;;
+    esac
     TEAM_PLAN_ORDNER_FREMD="${TEAM_PLAN_ORDNER_FREMD:+$TEAM_PLAN_ORDNER_FREMD }*/stufe-*/*"
-fi
+}
+team_plan_ordner_fremd_nachziehen
 # BL-354, Welle S2: Die Wege der Pruefrollen (siehe team.config.sh). entfernt
 # = die Agenten-CLI, wie bisher; lokal = das Programm aus
 # TEAM_PROGRAMM_<ROLLE>, mit der Frist TEAM_PROGRAMM_ROLLEN_FRIST (Sekunden).
@@ -112,6 +136,27 @@ TEAM_PROGRAMM_FRANK="${TEAM_PROGRAMM_FRANK:-}"
 TEAM_PROGRAMM_AXEL="${TEAM_PROGRAMM_AXEL:-}"
 TEAM_PROGRAMM_ROLLEN_FRIST="${TEAM_PROGRAMM_ROLLEN_FRIST:-10800}"
 TEAM_PROGRAMM_PROTOKOLL="${TEAM_PROGRAMM_PROTOKOLL:-notizen/protokoll.jsonl}"
+# BL-354, Welle S3: `openrouter` — dasselbe Programm ueber OpenRouter, das ist
+# „entfernt“ im local kit (Entscheid des Owners 2026-12-06). Was das Kit dem
+# Programm dafuer in die Umgebung setzt: Zuweisungen NAME=WERT, Vorgabe der
+# Schalter der Werkbank. Bei `lokal` nimmt es dieselben Namen und
+# OPENROUTER_API_KEY heraus (programmstufe.py).
+TEAM_PROGRAMM_OPENROUTER="${TEAM_PROGRAMM_OPENROUTER:-WERKBANK_OPENROUTER=1}"
+# Der Zuruf dieses Laufs (--lokal, --openrouter, --entfernt) — gesetzt nur von
+# den Optionen eines Einstiegs, nie aus der Umgebung (team_zuruf_lesen).
+TEAM_WEG_ZURUF=""
+# Die Herkunft je Weg: umgebung, wenn der Wert aus der Umgebung stehen blieb,
+# sonst konfiguration; ein Zuruf setzt zuruf (team_weg_zurufen).
+for _team_rolle in RALPH HARRY MARV FRANK AXEL; do
+    _team_name="TEAM_WEG_${_team_rolle}"
+    _team_env="_TEAM_WEG_ENV_${_team_rolle}"
+    if [ -n "${!_team_env:-}" ] && [ "${!_team_name:-}" = "${!_team_env}" ]; then
+        printf -v "TEAM_WEG_QUELLE_${_team_rolle}" '%s' umgebung
+    else
+        printf -v "TEAM_WEG_QUELLE_${_team_rolle}" '%s' konfiguration
+    fi
+done
+unset _team_rolle _team_name _team_env
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -1910,6 +1955,12 @@ team_startpruefung() {
     TEAM_PROGRAMM_HARRY="$TEAM_PROGRAMM_HARRY" TEAM_PROGRAMM_MARV="$TEAM_PROGRAMM_MARV" \
     TEAM_PROGRAMM_FRANK="$TEAM_PROGRAMM_FRANK" TEAM_PROGRAMM_AXEL="$TEAM_PROGRAMM_AXEL" \
     TEAM_PROGRAMM_ROLLEN_FRIST="$TEAM_PROGRAMM_ROLLEN_FRIST" \
+    TEAM_PROGRAMM_OPENROUTER="$TEAM_PROGRAMM_OPENROUTER" TEAM_WEG_ZURUF="${TEAM_WEG_ZURUF:-}" \
+    TEAM_WEG_QUELLE_RALPH="${TEAM_WEG_QUELLE_RALPH:-konfiguration}" \
+    TEAM_WEG_QUELLE_HARRY="${TEAM_WEG_QUELLE_HARRY:-konfiguration}" \
+    TEAM_WEG_QUELLE_MARV="${TEAM_WEG_QUELLE_MARV:-konfiguration}" \
+    TEAM_WEG_QUELLE_FRANK="${TEAM_WEG_QUELLE_FRANK:-konfiguration}" \
+    TEAM_WEG_QUELLE_AXEL="${TEAM_WEG_QUELLE_AXEL:-konfiguration}" \
     TEAM_PRODUKTIVCODE="${TEAM_PRODUKTIVCODE:-}" TEAM_TEST_ORDNER="${TEAM_TEST_ORDNER:-}" \
     TEAM_PLAN_ORDNER="${TEAM_PLAN_ORDNER:-}" TEAM_BEUTEBUCH="${TEAM_BEUTEBUCH:-}" \
     TEAM_ERMITTLUNGSAKTEN="${TEAM_ERMITTLUNGSAKTEN:-}" \
@@ -1943,9 +1994,10 @@ team_programmstufe() {
         return 2
     fi
     TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
+    TEAM_PROGRAMM_OPENROUTER="$TEAM_PROGRAMM_OPENROUTER" \
         "$TEAM_PYTHON" "$werkzeug" fahren --plan "$plan" --stufe "$stufe" \
         --befehl "$TEAM_PROGRAMM_BAU" --log "$out" \
-        --frist "${TEAM_PROGRAMM_BAU_FRIST:-10800}" || rc=$?
+        --frist "${TEAM_PROGRAMM_BAU_FRIST:-10800}" --weg "$TEAM_WEG_RALPH" || rc=$?
     [ -f "$out" ] && TEAM_LAST_COST="$(team_extract_cost_usd "$out")"
     return "$rc"
 }
@@ -1995,6 +2047,116 @@ team_weg_der_rolle() {
     printf '%s\n' "${!name:-entfernt}"
 }
 
+# --- Der Zuruf: ein Weg fuer einen Lauf (BL-354, Welle S3) --------------------
+# WAS FEHLTE (Skizze H, Ebene 3). Den Weg einer Rolle stellte nur die
+# Konfiguration — oder die Umgebung, solange team.config.sh die Vorgabeform
+# `${NAME:-…}` traegt; ein Feld mit einfacher Zuweisung kam an ihr nicht
+# vorbei. Und ralph.sh nahm gar kein Argument (BL-223). Jetzt nehmen die
+# Einstiege --lokal, --openrouter und --entfernt: der Weg fuer DIESEN Lauf,
+# fuer jede Rolle, die er startet. Die Orchestratoren reichen den Zuruf als
+# Option an ihre Kinder weiter — sichtbar in jeder Kommandozeile, nie still
+# aus der Umgebung. Kein Weg wechselt von selbst: Ein Zuruf ersetzt die
+# Vorgabe, er faellt nie zurueck.
+TEAM_WEG_ROLLEN="ralph harry marv frank axel"
+
+# team_zuruf_lesen <argument> — 0, wenn das Argument ein Zuruf ist;
+# TEAM_WEG_ZURUF traegt dann den Weg. Ein zweiter, ANDERER Zuruf endet mit
+# Exit 2: Ein Lauf hat einen Weg. Sonst 1.
+team_zuruf_lesen() {
+    local weg
+    case "${1:-}" in
+        --lokal) weg=lokal ;;
+        --openrouter) weg=openrouter ;;
+        --entfernt) weg=entfernt ;;
+        *) return 1 ;;
+    esac
+    if [ -n "${TEAM_WEG_ZURUF:-}" ] && [ "$TEAM_WEG_ZURUF" != "$weg" ]; then
+        echo "$(basename "$0"): zwei Wege zugerufen (--$TEAM_WEG_ZURUF und --$weg) — ein Lauf hat einen Weg (Kit-BL-354). Kein Lauf gestartet." >&2
+        exit 2
+    fi
+    TEAM_WEG_ZURUF="$weg"
+    return 0
+}
+
+# team_zuruf_pruefen "$@" — fuer die Einstiege, die sonst kein Argument
+# kennen (die Rollen, fixphase): --hilfe/--help/-h druckt den Kopf (Exit 0),
+# ein Zuruf gilt fuer diesen Lauf, jedes andere Argument endet mit 2 (BL-223).
+team_zuruf_pruefen() {
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --hilfe|--help|-h) team_hilfe_kopf; exit 0 ;;
+        esac
+    done
+    for arg in "$@"; do
+        team_zuruf_lesen "$arg" && continue
+        echo "$(basename "$0"): unbekanntes Argument '$arg' — dieses Skript nimmt nur den Zuruf eines Wegs für diesen Lauf: --lokal, --openrouter oder --entfernt (Kit-BL-354). '--hilfe' zeigt den Dateikopf." >&2
+        exit 2
+    done
+    team_weg_zurufen
+}
+
+# team_weg_zurufen — wendet den Zuruf (TEAM_WEG_ZURUF) auf alle Wege dieses
+# Prozesses an und merkt die Herkunft; ohne Zuruf tut es nichts.
+team_weg_zurufen() {
+    [ -n "${TEAM_WEG_ZURUF:-}" ] || return 0
+    local rolle gross
+    for rolle in $TEAM_WEG_ROLLEN; do
+        gross="$(printf '%s' "$rolle" | tr '[:lower:]' '[:upper:]')"
+        printf -v "TEAM_WEG_${gross}" '%s' "$TEAM_WEG_ZURUF"
+        printf -v "TEAM_WEG_QUELLE_${gross}" '%s' zuruf
+    done
+    team_plan_ordner_fremd_nachziehen
+}
+
+# team_zuruf_option — "--lokal" usw. fuer die Kinder eines Laufs, oder leer.
+team_zuruf_option() {
+    [ -z "${TEAM_WEG_ZURUF:-}" ] || printf -- '--%s' "$TEAM_WEG_ZURUF"
+}
+
+# team_weg_quelle_text <rolle> — "Zuruf --lokal", "Umgebung, TEAM_WEG_HARRY"
+# oder "Konfiguration": dieselben Worte wie in startpruefung.py.
+team_weg_quelle_text() {
+    local gross name
+    gross="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+    name="TEAM_WEG_QUELLE_${gross}"
+    case "${!name:-konfiguration}" in
+        zuruf) printf 'Zuruf --%s' "$(team_weg_der_rolle "$1")" ;;
+        umgebung) printf 'Umgebung, TEAM_WEG_%s' "$gross" ;;
+        *) printf 'Konfiguration' ;;
+    esac
+}
+
+# team_weg_ist_programm <rolle> — 0, wenn die Rolle ueber ihr Programm laeuft
+# (lokal oder ueber OpenRouter), sonst 1.
+team_weg_ist_programm() {
+    case "$(team_weg_der_rolle "$1")" in
+        lokal|openrouter) return 0 ;;
+    esac
+    return 1
+}
+
+# team_weg_wort <weg> — wie eine Kopfzeile den Weg nennt.
+team_weg_wort() {
+    case "$1" in
+        openrouter) printf 'über OpenRouter' ;;
+        entfernt) printf 'über die Agenten-CLI' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+
+# team_weg_pruefen <rolle> — 0 bei einem bekannten Weg. Sonst eine Zeile auf
+# stderr und 2: Ein vertippter Weg fiele sonst still auf die CLI zurueck.
+team_weg_pruefen() {
+    local weg
+    weg="$(team_weg_der_rolle "$1")"
+    case "$weg" in
+        entfernt|lokal|openrouter) return 0 ;;
+    esac
+    echo "[$1] TEAM_WEG_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')='$weg' ($(team_weg_quelle_text "$1")) ist unbekannt — erlaubt sind entfernt, lokal und openrouter; für einen Lauf: --lokal, --openrouter oder --entfernt (Kit-BL-354). Kein Lauf gestartet." >&2
+    return 2
+}
+
 # team_programmrolle <rolle> <out> [--plan P --stand-datei D | --hm HM-<n>]
 #   Faehrt die Rolle mit dem Programm aus TEAM_PROGRAMM_<ROLLE> statt der CLI
 #   (team/tools/programmstufe.py rolle). Rueckgabe ist der Ausgang der Rolle,
@@ -2035,9 +2197,11 @@ team_programmrolle() {
     TEAM_PLAN_ORDNER="${TEAM_PLAN_ORDNER:-}" TEAM_BEUTEBUCH="${TEAM_BEUTEBUCH:-}" \
     TEAM_ERMITTLUNGSAKTEN="${TEAM_ERMITTLUNGSAKTEN:-}" \
     TEAM_CHANGELOG="${TEAM_CHANGELOG:-CHANGELOG.md}" TEAM_FIX_PRAEFIX="${TEAM_FIX_PRAEFIX:-}" \
+    TEAM_PROGRAMM_OPENROUTER="$TEAM_PROGRAMM_OPENROUTER" \
         "$TEAM_PYTHON" "$werkzeug" rolle --rolle "$rolle" --befehl "${!befehl_var:-}" \
         --log "$out" --frist "${TEAM_PROGRAMM_ROLLEN_FRIST:-10800}" \
-        --zone "$zone" --protokoll "${TEAM_PROGRAMM_PROTOKOLL:-}" "$@" || rc=$?
+        --zone "$zone" --protokoll "${TEAM_PROGRAMM_PROTOKOLL:-}" \
+        --weg "$(team_weg_der_rolle "$rolle")" "$@" || rc=$?
     [ -f "$out" ] && TEAM_LAST_COST="$(team_extract_cost_usd "$out")"
     return "$rc"
 }

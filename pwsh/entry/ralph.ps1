@@ -4,18 +4,28 @@
   Arbeitet den aktiven Kaskaden-Plan Stufe fuer Stufe ab, ein Commit pro Stufe.
 
   Aufruf:   .\ralph.cmd   (oder ueber .\vollautomatik.cmd als Phase 1)
+            .\ralph.cmd --lokal | --openrouter | --entfernt
+                          der Weg fuer DIESEN Lauf, statt TEAM_WEG_RALPH
+                          (BL-354, Welle S3): lokal und openrouter bauen mit
+                          dem Programm aus TEAM_PROGRAMM_BAU — openrouter
+                          dasselbe Programm ueber OpenRouter —, entfernt ueber
+                          die Agenten-CLI. Kein Weg wechselt von selbst
+            .\ralph.cmd --hilfe    (diesen Kopf ausgeben; auch --help, -h)
   Env:      RALPH_BUDGET_USD  Budget pro Stufe (Default TEAM_ROLE_BUDGET_USD=20,
                               sofortiger Hard-Cap — Ralph committet als letzten
                               Schritt und hat danach ohnehin Feierabend)
             TEAM_MODEL_LOOP   Modell (Default sonnet)
             AUTH_MODE         api|abo (siehe team/lib.psm1)
-            TEAM_WEG_RALPH    entfernt (die Agenten-CLI, Default) oder lokal:
+            TEAM_WEG_RALPH    entfernt (die Agenten-CLI, Default), lokal:
                               je Stufe das Programm aus TEAM_PROGRAMM_BAU
-                              (BL-352, siehe team.config.ps1)
+                              (BL-352), oder openrouter: dasselbe Programm
+                              ueber OpenRouter (siehe team.config.ps1)
   Exit:     0 = Kaskade fertig/Cap erreicht · 1 = Fehler
             2 = kein Aufruf: Der aktive Plan liegt nicht im Git oder weicht
                 vom letzten Commit ab (BL-333) — committen, dann erneut
-                starten; ebenso ein unbekannter Weg, `lokal` ohne Programm
+                starten; ebenso ein unbekanntes Argument, zwei verschiedene
+                Zurufe, ein unbekannter Weg, `lokal` oder `openrouter` ohne
+                Programm
                 oder eine Programm-Stufe, die vorab abgelehnt ist (BL-352)
             42 = Session-Limit oder Abo-Anmeldung abgelaufen — Stufe pausiert (kein Fehler, State steht)
                  — oder ein abgebrochener Rollenaufruf hat Arbeit liegen lassen
@@ -42,9 +52,11 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 Set-Location $PSScriptRoot
 Import-Module ./team/lib.psm1 -Force -DisableNameChecking
-# BL-223: Dieses Skript kennt keine Argumente — bis 2.13.1 hat es sie deshalb
+# BL-223: Dieses Skript kannte keine Argumente — bis 2.13.1 hat es sie deshalb
 # NIE GELESEN, und `--hilfe` startete einen bezahlten Rollenlauf.
-$bedienung = Team-BedienungPruefen $args $PSCommandPath
+# Seit Welle S3 (BL-354) nimmt es genau eines: den Zuruf eines Wegs fuer
+# diesen Lauf. Alles andere endet mit 2.
+$bedienung = Team-BedienungPruefen $args $PSCommandPath -MitZuruf
 if ($bedienung -ge 0) { exit $bedienung }
 
 if (-not (team_lock 'ralph')) { exit 1 }
@@ -167,8 +179,14 @@ while ($true) {
     # Auffrischen bauten die Stufen 2..N ohne Sicherheitsnetz.
     team_smoke_auffrischen
 
-    if ($TEAM_WEG_RALPH -eq 'lokal') {
-        [Console]::Out.WriteLine("=== Ralph: Stufe $stufe lokal (Plan: $planDatei, Programm: $TEAM_PROGRAMM_BAU) ===")
+    # Welle S3: Die Kopfzeile nennt den Weg und woher er kommt, sobald er
+    # nicht der gewohnte ist (die CLI aus der Konfiguration, BL-14).
+    $wegRalph = team_weg_der_rolle 'ralph'
+    $wegHerkunft = team_weg_quelle_text 'ralph'
+    if (team_weg_ist_programm 'ralph') {
+        [Console]::Out.WriteLine("=== Ralph: Stufe $stufe $(team_weg_wort $wegRalph) ($wegHerkunft; Plan: $planDatei, Programm: $TEAM_PROGRAMM_BAU) ===")
+    } elseif ($wegHerkunft -ne 'Konfiguration') {
+        [Console]::Out.WriteLine("=== Ralph: Stufe $stufe über die Agenten-CLI ($wegHerkunft; Plan: $planDatei, Budget: $ralphBudget USD) ===")
     } else {
         [Console]::Out.WriteLine("=== Ralph: Stufe $stufe (Plan: $planDatei, Budget: $ralphBudget USD) ===")
     }
@@ -182,7 +200,7 @@ while ($true) {
     # ralph.sh. Exit 0 und ein neuer Commit sind die Quittung; jeder andere
     # Ausgang haelt an (47), ohne Rueckfall und ohne Rollback. Das Budget
     # prueft nur ein entfernter Lauf des Programms, mit derselben Regel.
-    if ($TEAM_WEG_RALPH -eq 'lokal') {
+    if (team_weg_ist_programm 'ralph') {
         $headVorher = (& git rev-parse HEAD 2>$null)
         team_raw_begin
         $stashVorher = team_stash_anzahl
@@ -190,9 +208,15 @@ while ($true) {
         team_raw_pruefen 'ralph' | Out-Null
         team_stash_pruefen 'ralph' $stashVorher
         if ($rc -eq 47) {
-            Team-Fehler "Ralph: Stufe $stufe ist lokal NICHT quittiert — Exit 47 (Kit-BL-352). $stateFile bleibt auf $stufe; nichts zurückgerollt, kein Rückfall auf die CLI."
+            Team-Fehler "Ralph: Stufe $stufe ist $(team_weg_wort $wegRalph) NICHT quittiert — Exit 47 (Kit-BL-352). $stateFile bleibt auf $stufe; nichts zurückgerollt, kein Rückfall."
             Team-Fehler "  Der Bericht des Programms steht darüber und im Log: $out (die ganze Ausgabe daneben, .ausgabe)."
-            Team-Fehler "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf entfernt bauen lassen (`$env:TEAM_WEG_RALPH = 'entfernt'; .\ralph.cmd) oder nach einer Planänderung erneut starten."
+            # Welle S3 (Entscheid des Owners 2026-12-06): Der Ausweg ist
+            # OpenRouter, ausdruecklich zugerufen — nicht die CLI.
+            if ($wegRalph -eq 'openrouter') {
+                Team-Fehler "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, lokal erneut starten (.\ralph.cmd --lokal) oder nach einer Planänderung erneut starten."
+            } else {
+                Team-Fehler "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf über OpenRouter bauen lassen (.\ralph.cmd --openrouter) oder nach einer Planänderung erneut starten."
+            }
             exit 47
         } elseif ($rc -eq 2 -or $rc -eq 130) {
             exit $rc
@@ -200,7 +224,7 @@ while ($true) {
             exit 1
         }
         if ($TEAM_LAST_COST -and "$TEAM_LAST_COST" -ne '0') {
-            [Console]::Out.WriteLine("Ralph: Stufe $stufe hat $TEAM_LAST_COST USD gekostet (das Programm baute entfernt).")
+            [Console]::Out.WriteLine("Ralph: Stufe $stufe hat $TEAM_LAST_COST USD gekostet (das Programm baute über OpenRouter).")
             # Gesprengter Cap: Stopp VOR dem Weiterschalten, der Commit bleibt.
             $budgetRc = team_budget_check $TEAM_LAST_COST $ralphBudget "Ralph Stufe $stufe"
             if ($budgetRc -ge 2) { exit 1 }
@@ -209,7 +233,7 @@ while ($true) {
         Set-Content -Path $stateFile -Value $next -Encoding ascii
         team_programm_changelog 'ralph' $out
         Steuerzeichen-Halt $stufe $next
-        [Console]::Out.WriteLine("Ralph: Stufe $stufe lokal gebaut und quittiert — weiter mit $next.")
+        [Console]::Out.WriteLine("Ralph: Stufe $stufe $(team_weg_wort $wegRalph) gebaut und quittiert — weiter mit $next.")
         continue
     }
 

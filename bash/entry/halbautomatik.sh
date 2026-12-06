@@ -13,6 +13,14 @@
 #   ./halbautomatik.sh <schritt>    Einzelschritt ohne Menü (für Skripte/Tests):
 #                                   ralph | harry | marv | frank | axel | status | next
 #
+# Der Zuruf eines Wegs (BL-354, Welle S3) gilt in beiden Betriebsarten für
+# jeden Schritt, den die Sitzung startet — statt TEAM_WEG_<ROLLE>:
+#   ./halbautomatik.sh --lokal [schritt]       das Programm der Rolle, lokal
+#   ./halbautomatik.sh --openrouter [schritt]  dasselbe Programm über OpenRouter
+#   ./halbautomatik.sh --entfernt [schritt]    die Agenten-CLI
+# Kein Weg wechselt von selbst. Fehlt im Menü einer Rolle das Programm, endet
+# der Start mit 2; ein Einzelschritt meldet es selbst. --hilfe zeigt den Kopf.
+#
 # Env wie bei der Vollautomatik (TEAM_MODEL_*, AUTH_MODE, Budgets). Kein
 # Gesamt-Deckel-Zwang: bei der Halbautomatik siehst du die Kosten nach jedem
 # Schritt selbst.
@@ -50,13 +58,15 @@ naechster_schritt() {
 }
 
 # --- einen Schritt ausführen (gibt dessen Exit-Code weiter) ------------------
+# BL-354, Welle S3: Der Zuruf der Sitzung geht als Option an jeden Schritt.
+# shellcheck disable=SC2086 # $ZURUF ist leer oder genau ein Wort
 schritt_ausfuehren() {
     case "$1" in
-        ralph) ./ralph.sh ;;
-        harry) ./harry.sh ;;
-        marv)  ./marv.sh ;;
-        frank) ./frank.sh ;;
-        axel)  ./axel.sh ;;
+        ralph) ./ralph.sh $ZURUF ;;
+        harry) ./harry.sh $ZURUF ;;
+        marv)  ./marv.sh $ZURUF ;;
+        frank) ./frank.sh $ZURUF ;;
+        axel)  ./axel.sh $ZURUF ;;
         *) echo "Unbekannter Schritt: $1" >&2; return 2 ;;
     esac
 }
@@ -106,18 +116,53 @@ deckel_dialog_ralph() {
     echo "  → Deckel für diesen Lauf: $TEAM_BUDGET_USD USD."
 }
 
-# --- Einzelschritt-Modus (nicht-interaktiv) ----------------------------------
-if [ "$#" -ge 1 ]; then
-    case "$1" in
+# --- Optionen: ein Schritt und der Zuruf eines Wegs (BL-354, Welle S3) -------
+AUFRUF="Aufruf: ./halbautomatik.sh [--lokal|--openrouter|--entfernt] [ralph|harry|marv|frank|axel|status|next|--hilfe]"
+SCHRITT=""
+for arg in "$@"; do
+    case "$arg" in
         --hilfe|--help|-h) team_hilfe_kopf; exit 0 ;;   # BL-223
-        status) ./team-status.sh; exit 0 ;;
+    esac
+done
+for arg in "$@"; do
+    team_zuruf_lesen "$arg" && continue
+    if [ -n "$SCHRITT" ] || [ "${arg#-}" != "$arg" ]; then
+        echo "$AUFRUF" >&2
+        exit 2
+    fi
+    SCHRITT="$arg"
+done
+team_weg_zurufen
+ZURUF="$(team_zuruf_option)"
+
+# zuruf_programme_pruefen — ruft die Sitzung einen Programm-Weg zu, braucht
+# jede Rolle ihr Programm: Das Menue kann jede Rolle starten. Ohne Programm
+# endet der Start mit 2, bevor ein Schritt etwas kostet.
+zuruf_programme_pruefen() {
+    case "${TEAM_WEG_ZURUF:-}" in lokal|openrouter) ;; *) return 0 ;; esac
+    local fehlt="" rolle var
+    for rolle in $TEAM_WEG_ROLLEN; do
+        if [ "$rolle" = ralph ]; then var=TEAM_PROGRAMM_BAU; else var="TEAM_PROGRAMM_${rolle^^}"; fi
+        [ -n "${!var:-}" ] || fehlt="${fehlt:+$fehlt, }$var"
+    done
+    [ -z "$fehlt" ] && return 0
+    echo "Zuruf --$TEAM_WEG_ZURUF für die ganze Sitzung, aber ohne Programm: $fehlt ist leer (Kit-BL-354, Welle S3). Kein Schritt gestartet." >&2
+    echo "  Eintragen in team.config.* — oder nur einen Schritt starten: ./halbautomatik.sh --$TEAM_WEG_ZURUF <rolle>." >&2
+    exit 2
+}
+
+# --- Einzelschritt-Modus (nicht-interaktiv) ----------------------------------
+if [ -n "$SCHRITT" ]; then
+    case "$SCHRITT" in
+        # shellcheck disable=SC2086 # $ZURUF ist leer oder genau ein Wort
+        status) ./team-status.sh $ZURUF; exit 0 ;;
         next)   naechster_schritt; exit 0 ;;
         ralph|harry|marv|frank|axel)
             team_lock halbautomatik || exit 1
-            schritt_ausfuehren "$1"; rc=$?
-            deute_exit "$1" "$rc"
+            schritt_ausfuehren "$SCHRITT"; rc=$?
+            deute_exit "$SCHRITT" "$rc"
             exit "$rc" ;;
-        *) echo "Aufruf: ./halbautomatik.sh [ralph|harry|marv|frank|axel|status|next|--hilfe]" >&2; exit 2 ;;
+        *) echo "$AUFRUF" >&2; exit 2 ;;
     esac
 fi
 
@@ -125,13 +170,15 @@ fi
 if [ ! -t 0 ]; then
     echo "halbautomatik.sh ohne Terminal aufgerufen — hier ist der empfohlene nächste Schritt:"
     echo "  $(naechster_schritt)"
-    echo "Für einen konkreten Schritt: ./halbautomatik.sh <ralph|harry|marv|frank|axel>"
+    echo "Für einen konkreten Schritt: ./halbautomatik.sh ${ZURUF:+$ZURUF }<ralph|harry|marv|frank|axel>"
     exit 0
 fi
 
+zuruf_programme_pruefen
 team_lock halbautomatik || exit 1
 echo "═══ T.E.A.M. Halbautomatik — Schritt für Schritt ═══"
 echo "Du entscheidest jeden Schritt. [Enter]=Empfehlung · [q]=Schluss · [?]=Hilfe"
+[ -n "$ZURUF" ] && echo "Zuruf für diese Sitzung: $ZURUF — jeder Schritt läuft $(team_weg_wort "$TEAM_WEG_ZURUF") (Kit-BL-354, Welle S3)."
 
 while true; do
     empfohlen="$(naechster_schritt)"
@@ -153,7 +200,8 @@ while true; do
         m|marv)  schritt_ausfuehren marv;  deute_exit marv  "$?" ;;
         f|frank) schritt_ausfuehren frank; deute_exit frank "$?" ;;
         a|axel)  schritt_ausfuehren axel;  deute_exit axel  "$?" ;;
-        s|status) ./team-status.sh ;;
+        # shellcheck disable=SC2086
+        s|status) ./team-status.sh $ZURUF ;;
         q|quit|exit) echo "  Halbautomatik beendet. Der Rest wartet geduldig."; break ;;
         \?|h\?|help)
             echo "  Enter=empfohlenen Schritt · r/h/m/f/a=bestimmte Rolle erzwingen"

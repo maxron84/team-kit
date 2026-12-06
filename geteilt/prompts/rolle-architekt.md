@@ -95,8 +95,8 @@ nichts, was ich nachlesen kann.
    jedes Ziel byte-gleich seiner Quelle. Sonst hält er mit **Exit 47** an,
    ohne Rückfall auf die CLI und ohne Rollback. Dann lese ich den Bericht des
    Programms im Log der Stufe und entscheide mit dem Stakeholder: die Stufe von
-   Hand bauen, sie für einen Lauf entfernt bauen lassen
-   (`TEAM_WEG_RALPH=entfernt`) oder den Plan ändern und neu starten.
+   Hand bauen, sie für einen Lauf über OpenRouter bauen lassen
+   (`{{RUF}}ralph{{ENDUNG}} --openrouter`) oder den Plan ändern und neu starten.
    **Sweepen Harry und Marv lokal (`TEAM_WEG_HARRY`/`TEAM_WEG_MARV=lokal`),
    schreibe ich ihren Fokus in den Plan** (`Kit-BL-354`): genau einen
    `fokus`-Zaun (ein Codeblock mit der Sprache `fokus`) mit je einer Zeile

@@ -11,6 +11,58 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Zuruf: ein Weg fuer einen Lauf — `--lokal`, `--openrouter`,
+  `--entfernt`** (`BL-354` Ebene 3; Welle S3 von Skizze H, die zwei Fragen
+  vor S3 am 2026-12-06 wie empfohlen entschieden). Den Weg einer Rolle stellte
+  nur die Konfiguration — oder die Umgebung, solange `team.config.sh` die
+  Vorgabeform traegt; ein Feld mit einfacher Zuweisung kam an ihr nicht
+  vorbei, und `ralph.sh` nahm kein Argument (`BL-223`). Jetzt nehmen `ralph`,
+  `harry`, `marv`, `frank`, `axel`, `halbautomatik`, `vollautomatik`,
+  `fixphase` und `team-status` auf beiden Bahnen einen Zuruf; er ersetzt den
+  Weg aus der Konfiguration fuer diesen Lauf, fuer jede Rolle, die er startet.
+  Die Automatiken reichen ihn als Option an die Rollen und an den
+  Abschlussbericht weiter, ein Neustart-Hinweis nennt ihn mit; auf der
+  pwsh-Bahn geht er als Argument (`-Zuruf` an `redteam.ps1`), weil die
+  Einstiege das Modul neu laden. Kein Weg wechselt von selbst: Zwei
+  verschiedene Zurufe, ein unbekanntes Argument und ein Programm-Weg ohne
+  Programm enden mit Exit 2, bevor etwas laeuft — die Halbautomatik prueft
+  im Menue alle fuenf Programme vorab. Woher ein Weg kommt — Zuruf, Umgebung
+  oder Konfiguration —, nennen die Startpruefung (Zeile „Wege beim Start“,
+  im Normalfall still, `BL-14`), `vollautomatik --pruefen`, die Kopfzeilen der
+  Rollen und Phasen und `team-status` (Abschnitt „Wege“). Test:
+  `test_bl354_s3_der_zuruf.py`, am Stand davor rot.
+- **Der Weg `openrouter`: „entfernt“ im local kit** (Welle S3, Entscheid des
+  Owners 2026-12-06: ein eigener Wert, `entfernt` bleibt die Agenten-CLI).
+  Dasselbe Programm wie `lokal`, aber ueber OpenRouter, fuer den Bau
+  (`TEAM_WEG_RALPH`) und jede Pruefrolle. `programmstufe.py` bekommt den Weg
+  (`--weg`) und setzt dem Programm `TEAM_PROGRAMM_OPENROUTER` in die Umgebung
+  (Zuweisungen `NAME=WERT`, Vorgabe `WERKBANK_OPENROUTER=1`, der Schalter der
+  Werkbank); ohne `OPENROUTER_API_KEY` laeuft es nicht (Exit 2). Bei `lokal`
+  nimmt es dieselben Namen und den Schluessel heraus, und ein lokal bestellter
+  Lauf, der doch ueber OpenRouter ging (ein Trailer `*-USD`, ein Modell
+  `openrouter/…`), ist nicht quittiert (Exit 47, ohne Rollback). Das Log
+  traegt `team_weg: "openrouter"` (Logs aus S1 und S2 hiessen fuer denselben
+  Weg `entfernt` und gelten weiter); der Betrag des Baus zaehlt unter `api`
+  und gegen den Deckel der Stufe. Den Betrag einer Pruefrolle nennt die
+  Werkbank nicht: Das Log traegt dann `usd_unbekannt`, die Rollenzeile im
+  Ledger `auth` `api` mit „Betrag von N unbekannt“ statt einer Null mit `abo`,
+  und die Startpruefung warnt vorab. Sie warnt auch, wenn der Schalter bei
+  einem lokalen Weg in der Umgebung steht. Nach Exit 47 nennt das Kit
+  `--openrouter` als Ausweg, nicht mehr die CLI. Test:
+  `test_bl354_s3_der_zuruf.py`; `test_bl352` und `test_bl354` sind auf den
+  neuen Vertrag umgestellt (der Weg ueber OpenRouter heisst bestellt).
+- **Ein lokaler Bau ohne Rohlog laesst sich nachtragen, und `ledger-pruefen
+  --kaskade N` prueft diese Kaskade** (`BL-380`, Abnahmekaskade nach S2; mit
+  S3 entschieden). `akteur-abschluss` nimmt `--auth lokal` mit 0 USD und ohne
+  Transkript; die Notiz sagt „lokal, ohne Rohlog nachgetragen“
+  (`team-status --akteur-abschluss ralph lokal 0 <domaene> --kaskade <N>`).
+  Bisher buchte ein Nachtrag ohne Log 0 USD mit `auth` `abo`, und `Feld H`
+  konnte seine neunzehn Altluecken nicht richtig schliessen; der Hinweis von
+  `ledger-pruefen` zur fehlenden ralph-Zeile nennt den Nachtrag jetzt mit.
+  Wer `ledger-pruefen --kaskade N` ausdruecklich angibt, bekommt die
+  Vollstaendigkeit nur dieser Kaskade (P1) — bisher immer die ganze
+  Altlast und Exit 4; ohne die Angabe (`--budget`) bleibt es beim ganzen
+  Ledger. Test: `test_bl354_s3_der_zuruf.py`, am Stand davor rot.
 - **Die Pruefrollen lokal: `TEAM_WEG_HARRY`, `_MARV`, `_FRANK`, `_AXEL`
   und `programmstufe.py rolle`** (`BL-354`, `BL-364`; Welle S2 von Skizze H,
   die drei Fragen vor S2 am 2026-12-06 wie empfohlen entschieden). In
@@ -454,6 +506,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **`team-status` zaehlt das Beutebuch je Merkwort und nennt die
+  Agenten-CLI nur, wenn ein Weg sie ruft** (`BL-381`, Abnahmekaskade nach S2;
+  mit S3 entschieden). `beutebuch.py count` zaehlte je Status-Text — ein
+  erledigter Fund heisst `erledigt (Frank-Fix, <hash>)`, und im Bericht von
+  `Feld H` standen 158 Zeilen mit „1“. Jetzt zaehlt es den Teil vor der
+  Klammer („erledigt 140, ueberholt 31“); die Klammer bleibt im Buch. Laufen
+  Bau und Pruefrollen ueber ihr Programm, entfaellt die Zeile „Agenten-CLI
+  des Loops: Version nicht lesbar“; an ihrer Stelle steht, dass kein Weg die
+  CLI ruft. Test: `test_bl354_s3_der_zuruf.py`, am Stand davor rot.
 - **Nach dem letzten Fix misst die Vollautomatik die volle Suite** (`BL-341`,
   Entscheid: eng geschnitten, die Bauphase nicht). Im Feld trug Franks
   letzter Docs-Commit ein Steuerzeichen, die Suite am HEAD war rot, und der
@@ -929,6 +990,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Programmbefehl aus der Vorgabeform von `team.config.sh` hielt mit
+  einem Grund an, der nicht zur Datei passte** (`BL-377`, Abnahmekaskade nach
+  S2; mit S3 entschieden). In `NAME="${NAME:-…}"` beendet bash die Expansion an
+  der ersten `}`: Aus `bau {plan} {stufe}` wurde `bau {plan {stufe}}`. Die
+  Startpruefung pruefte beim Bau nur, ob der Befehl leer ist — der Lauf hielt
+  erst in Phase 1. Jetzt prueft sie die Platzhalter des Baus wie die der
+  Rollen und nennt eine offene Klammer mit ihrer Ursache und dem Weg (einfache
+  Zuweisung); beide Vorlagen sagen es ueber den Befehlen. Test:
+  `test_bl354_s3_der_zuruf.py`, am Stand davor rot.
+- **Ein vertippter Weg einer Pruefrolle fiel am Einstieg still auf die
+  Agenten-CLI zurueck** (gefunden beim Bau von S3). Die Startpruefung der
+  Vollautomatik lehnte `TEAM_WEG_HARRY=lokla` ab; `./harry.sh` allein rief die
+  CLI. Jetzt pruefen die Einstiege von Harry, Marv, Frank und Axel ihren Weg
+  selbst und enden mit Exit 2. Test: `test_bl354_s3_der_zuruf.py`, am Stand
+  davor rot.
 - **Der Selbsttest des Updates war in `Feld H` rot: drei Kit-Tests hingen an
   ihrem Wirt** (Abnahmekaskade nach S2 von Skizze H, Update vom 2026-12-06,
   Linux). Sieben Faelle scheiterten, keiner am Code des Felds.

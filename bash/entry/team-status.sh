@@ -6,20 +6,31 @@
 #
 # Aufruf:  ./team-status.sh            einmalige Momentaufnahme
 #          ./team-status.sh --watch    Live (Refresh alle 5 s, Strg+C beendet)
+#          ./team-status.sh --lokal | --openrouter | --entfernt [--watch]
+#                                       Die Momentaufnahme mit den Wegen, die
+#                                       ein Lauf mit diesem Zuruf naehme
+#                                       (BL-354, Welle S3) — so ruft der
+#                                       Abschlussbericht einer Vollautomatik
+#                                       mit Zuruf. Nicht mit einem buchenden
+#                                       Verb (Exit 2).
 #          ./team-status.sh --budget   Kumulierter Kontostand (Ledger + Logs)
 #          ./team-status.sh --architekt-abschluss <USD> <domaene> ["<notiz>"]
 #                                       A1-Ersetzung: echte Architekt-Zeile
 #                                       (Konsolenwert) in .budget-ledger
 #                                       eintragen, ersetzt eine vorhandene
 #                                       Architekt-Zeile derselben Kaskade
-#          ./team-status.sh --akteur-abschluss <rolle> <auth:abo|api> <USD>
+#          ./team-status.sh --akteur-abschluss <rolle> <auth:abo|api|lokal> <USD>
 #                            <domaene> ["<notiz>"]
 #                                       Rollen-agnostische A1-Ersetzung
 #                                       (BL-33, Kaskade 15/Stufe 51): wie
 #                                       --architekt-abschluss, aber fuer JEDE
 #                                       interaktiv (ausserhalb team_claude)
 #                                       arbeitende Rolle, z. B.
-#                                       `frank abo 12.34 produkt "…"`
+#                                       `frank abo 12.34 produkt "…"`.
+#                                       `lokal` (nur mit 0 USD) traegt einen
+#                                       lokal gebauten Lauf ohne Rohlog nach:
+#                                       `ralph lokal 0 produkt --kaskade 3`
+#                                       (BL-380)
 #          ./team-status.sh --rollen-abschluss <kaskade> <domaene>
 #                            ["<notiz>"]
 #                                       Kaskadenscharfe Rollenkosten (BL-17-
@@ -34,7 +45,9 @@
 #                                       vollautomatik.sh.
 #          ./team-status.sh --ledger-pruefen [--kaskade N]
 #                                       Konsistenzpruefung des Ledgers
-#                                       (Skizze D): fehlende Zeile je Quelle,
+#                                       (Skizze D) — mit --kaskade N die
+#                                       Vollstaendigkeit nur dieser Kaskade
+#                                       (BL-380): fehlende Zeile je Quelle,
 #                                       unarchivierte Logs bei bereits
 #                                       gebuchter Kaskade, und die Gegenprobe
 #                                       gegen die archivierten Rohlogs.
@@ -59,6 +72,22 @@ set -uo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
+
+# BL-354, Welle S3: der Zuruf eines Wegs — nur fuer die Momentaufnahme und
+# --watch. Die uebrigen Argumente gehen unveraendert an den Verteiler unten.
+STATUS_ARGS=()
+for arg in "$@"; do
+    team_zuruf_lesen "$arg" && continue
+    STATUS_ARGS+=("$arg")
+done
+if [ -n "$TEAM_WEG_ZURUF" ]; then
+    case "${STATUS_ARGS[0]:-}" in
+        ""|--watch) team_weg_zurufen ;;
+        *) echo "Der Zuruf eines Wegs (--$TEAM_WEG_ZURUF) gilt nur für die Momentaufnahme und --watch, nicht für '${STATUS_ARGS[0]}' (Kit-BL-354)." >&2
+           exit 2 ;;
+    esac
+fi
+set -- ${STATUS_ARGS[@]+"${STATUS_ARGS[@]}"}
 
 RALPH_CAP_VALUE="$(team_ralph_cap)"
 
@@ -186,9 +215,29 @@ status_einmal() {
     # Sonnet-Version, weil die CLI im PATH aelter war als die der IDE. Nur
     # `--version`, kein Modellaufruf. Ausfall des Werkzeugs bricht den Status
     # nicht ab.
+    # BL-354, Welle S3: Wer auf welchem Weg laeuft und woher der Weg kommt —
+    # aus der Konfiguration, der Umgebung oder dem Zuruf dieses Aufrufs (die
+    # Vollautomatik reicht ihren fuer den Abschlussbericht weiter).
+    echo "  ──────── Wege (Kit-BL-354) ────────"
+    local rolle weg_name cli_gerufen=0
+    for rolle in $TEAM_WEG_ROLLEN; do
+        if [ "$rolle" = ralph ]; then weg_name="Bau (Ralph)"; else weg_name="${rolle^}"; fi
+        printf '    %s: %s (%s)\n' "$weg_name" \
+            "$(team_weg_wort "$(team_weg_der_rolle "$rolle")")" "$(team_weg_quelle_text "$rolle")"
+        [ "$(team_weg_der_rolle "$rolle")" = entfernt ] && cli_gerufen=1
+    done
     echo "  ──────── Modell & CLI ────────"
-    { $TEAM_KOSTEN_TOOL modelle .ralph-logs .team-logs --cli "$TEAM_CLAUDE_BIN" 2>/dev/null || true; } \
-        | sed 's/^/    /'
+    # BL-381: Die Version der Agenten-CLI nur, wenn ein Weg sie ruft — laufen
+    # Bau und Pruefrollen ueber ihr Programm, stand hier "Version nicht
+    # lesbar" fuer eine CLI, die niemand rief.
+    if [ "$cli_gerufen" -eq 1 ]; then
+        { $TEAM_KOSTEN_TOOL modelle .ralph-logs .team-logs --cli "$TEAM_CLAUDE_BIN" 2>/dev/null || true; } \
+            | sed 's/^/    /'
+    else
+        { $TEAM_KOSTEN_TOOL modelle .ralph-logs .team-logs 2>/dev/null || true; } \
+            | sed 's/^/    /'
+        echo "    Agenten-CLI: von keinem Weg gerufen — Bau und Prüfrollen laufen über ihr Programm (Kit-BL-381)."
+    fi
 
     # BL-237: Was im Plan-Ordner liegt, ohne Team-Artefakt oder Bestand zu
     # sein. Der Bestandsvermerk wird beim Einzug erfasst und altert danach
@@ -400,7 +449,7 @@ status_architekt_abschluss() {
 status_akteur_abschluss() {
     local rolle="${1:-}" auth="${2:-}" usd="${3:-}" domaene="${4:-}"
     if [ -z "$rolle" ] || [ -z "$auth" ] || [ -z "$usd" ] || [ -z "$domaene" ]; then
-        echo "Nutzung: $0 --akteur-abschluss <rolle> <auth:abo|api> <USD> <domaene> [\"<notiz>\"] [weitere kosten.py-Schalter]" >&2
+        echo "Nutzung: $0 --akteur-abschluss <rolle> <auth:abo|api|lokal> <USD> <domaene> [\"<notiz>\"] [weitere kosten.py-Schalter]" >&2
         return 1
     fi
     shift 4

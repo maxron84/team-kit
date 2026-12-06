@@ -13,9 +13,14 @@
   Exit: 0 = Akte erstellt · 3 = kein Axel-Fall · 1 = Fehler/Guard-Bruch
         42 = Session-Limit oder Abo-Anmeldung abgelaufen
         Lokal (TEAM_WEG_AXEL=lokal, BL-354) ermittelt das Programm aus
-        TEAM_PROGRAMM_AXEL; dazu: 46 = der Fund ging an den Menschen · 42 =
-        das Modell war nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal
-        nicht quittiert
+        TEAM_PROGRAMM_AXEL, bei openrouter dasselbe Programm ueber
+        OpenRouter (Welle S3); dazu: 46 = der Fund ging an den Menschen ·
+        42 = das Modell war nicht erreichbar · 2 = vorab abgelehnt, ein
+        unbekanntes Argument oder ein unbekannter Weg · 47 = nicht
+        quittiert (auch: lokal bestellt und ueber OpenRouter gelaufen)
+  Aufruf: .\axel.cmd [--lokal | --openrouter | --entfernt]
+          Der Zuruf ersetzt TEAM_WEG_AXEL fuer diesen Lauf (BL-354, Welle
+          S3); --hilfe zeigt diesen Kopf.
 #>
 $ErrorActionPreference = 'Stop'
 # BL-122: Seit PowerShell 7.4 ist $PSNativeCommandUseErrorActionPreference
@@ -27,10 +32,12 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 Set-Location $PSScriptRoot
 Import-Module ./team/lib.psm1 -Force -DisableNameChecking
-# BL-223: Dieses Skript kennt keine Argumente — bis 2.13.1 hat es sie deshalb
+# BL-223: Dieses Skript kannte keine Argumente — bis 2.13.1 hat es sie deshalb
 # NIE GELESEN, und `--hilfe` startete einen bezahlten Rollenlauf.
-$bedienung = Team-BedienungPruefen $args $PSCommandPath
+# Seit Welle S3 (BL-354) nimmt es den Zuruf eines Wegs, sonst nichts.
+$bedienung = Team-BedienungPruefen $args $PSCommandPath -MitZuruf
 if ($bedienung -ge 0) { exit $bedienung }
+if (-not (team_weg_pruefen 'axel')) { exit 2 }
 
 if (-not (team_lock 'axel')) { exit 1 }
 
@@ -55,16 +62,18 @@ $hm = ([string]$hm).Trim()
 # committet das Programm; lokal hat Axel die Zone des Red Teams (Test- und
 # Plan-Ordner), weil das Programm einen Test neu schreiben kann, wenn die
 # Ursache dort liegt. Exit 7 des Programms heisst: an den Menschen (46).
-if ($TEAM_WEG_AXEL -eq 'lokal') {
-    [Console]::Out.WriteLine("=== Axel: Ermittlung zu $hm lokal (Programm: $TEAM_PROGRAMM_AXEL) ===")
-    $outLokal = team_log_frei (Join-Path $logDir "axel-$hm-lokal-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
+if (team_weg_ist_programm 'axel') {
+    $wegAxel = team_weg_der_rolle 'axel'
+    $wegWort = team_weg_wort $wegAxel
+    [Console]::Out.WriteLine("=== Axel: Ermittlung zu $hm $wegWort ($(team_weg_quelle_text 'axel'); Programm: $TEAM_PROGRAMM_AXEL) ===")
+    $outLokal = team_log_frei (Join-Path $logDir "axel-$hm-$wegAxel-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
     team_raw_begin
     $stashVorher = team_stash_anzahl
     $rcLokal = team_programmrolle 'axel' $outLokal @('--hm', $hm)
     team_raw_pruefen 'axel' | Out-Null
     team_stash_pruefen 'axel' $stashVorher
     if ($TEAM_LAST_COST -and "$TEAM_LAST_COST" -ne '0') {
-        [Console]::Out.WriteLine("Axel: $hm lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt).")
+        [Console]::Out.WriteLine("Axel: $hm kostete $TEAM_LAST_COST USD (das Programm lief über OpenRouter).")
     }
     $statusLokal = ''
     foreach ($z in @(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('list'))) {
@@ -72,19 +81,19 @@ if ($TEAM_WEG_AXEL -eq 'lokal') {
         if ($sp.Count -ge 2 -and $sp[0] -eq $hm) { $statusLokal = $sp[1] }
     }
     if ($rcLokal -eq 0) {
-        [Console]::Out.WriteLine("[axel] $hm lokal ermittelt — Status: $statusLokal.")
+        [Console]::Out.WriteLine("[axel] $hm $wegWort ermittelt — Status: $statusLokal.")
         exit 0
     } elseif ($rcLokal -eq 46) {
         Team-Fehler "[axel] $hm an den Menschen gegeben — Status: $statusLokal (Kit-BL-372, Kit-BL-354). Die Fix-Phase nimmt den nächsten Fund."
         exit 46
     } elseif ($rcLokal -eq 1) {
-        Team-Fehler "[axel] $hm lokal: keine Akte — der Fall bleibt (Status: $statusLokal). Die Antwort des Programms steht im Log: $outLokal"
+        Team-Fehler "[axel] $hm ${wegWort}: keine Akte — der Fall bleibt (Status: $statusLokal). Die Antwort des Programms steht im Log: $outLokal"
         exit 1
     } elseif ($rcLokal -eq 42) {
-        Team-Fehler '[axel] Das Programm erreichte das lokale Modell nicht — Ermittlung pausiert. Der Status bleibt (Kit-BL-354).'
+        Team-Fehler "[axel] Das Programm erreichte sein Modell nicht ($wegWort) — Ermittlung pausiert. Der Status bleibt (Kit-BL-354)."
         exit 42
     } elseif ($rcLokal -eq 47) {
-        Team-Fehler "[axel] $hm lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI."
+        Team-Fehler "[axel] $hm $wegWort NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI."
         Team-Fehler "  Der Bericht steht darüber und im Log: $outLokal (die ganze Ausgabe daneben, .ausgabe)."
         exit 47
     }
@@ -110,7 +119,8 @@ if ($TEAM_WEITERER_CODE) { $axelTabu = "$TEAM_PRODUKTIVCODE** und $TEAM_WEITERER
 # TEAM_PLAN_ORDNER_BESTAND und, wenn ein Programm baut, die Abnahmetests
 # jeder Stufe (*/stufe-*/*).
 $axelAbnahme = ''
-if ($TEAM_WEG_RALPH -eq 'lokal') {
+# Welle S3: Was im Plan-Ordner fremd ist, sagt die abgeleitete Liste.
+if (@("$TEAM_PLAN_ORDNER_FREMD" -split ' ') -contains '*/stufe-*/*') {
     $axelAbnahme = @"
 
 Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der

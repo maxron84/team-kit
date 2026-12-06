@@ -542,10 +542,15 @@ def test_axel_ausgaenge(tmp_path, art, ausgang, status):
 
 
 def test_ein_modell_ueber_openrouter_heisst_entfernt(tmp_path):
+    """Seit Welle S3 heisst dieser Weg `openrouter` und ist bestellt
+    (`--weg openrouter`); lokal bestellt haelt derselbe Lauf an (siehe
+    test_bl354_s3_der_zuruf)."""
     repo = _grundrepo(tmp_path / "repo", fund_status="an Axel übergeben")
-    r = _rolle(repo, "axel", "ok", umgebung={"ATTRAPPE_MODELL": "openrouter/qwen/qwen3.8-27b"})
+    r = _rolle(repo, "axel", "ok", "--weg", "openrouter",
+               umgebung={"ATTRAPPE_MODELL": "openrouter/qwen/qwen3.8-27b",
+                         "OPENROUTER_API_KEY": "sk-or-attrappe"})
     assert r.returncode == 0, r.stdout + r.stderr
-    assert _log(repo, "axel-20261206-120000.json")["team_weg"] == "entfernt"
+    assert _log(repo, "axel-20261206-120000.json")["team_weg"] == "openrouter"
 
 
 def test_fokus_zaun_wie_die_werkbank_ihn_liest():

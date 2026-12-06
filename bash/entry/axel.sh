@@ -12,17 +12,25 @@
 # Stakeholder-Entscheid 2026-07-10: Auth auch bei Axel Abo-first + API-Fallback.
 # Exit: 0 = Akte erstellt · 3 = kein Axel-Fall · 1 = Fehler/Guard-Bruch
 #       Lokal (TEAM_WEG_AXEL=lokal, BL-354) ermittelt das Programm aus
-#       TEAM_PROGRAMM_AXEL; dazu: 46 = der Fund ging an den Menschen (Status
+#       TEAM_PROGRAMM_AXEL, bei openrouter dasselbe Programm über OpenRouter
+#       (Welle S3); dazu: 46 = der Fund ging an den Menschen (Status
 #       'an Mensch eskaliert', auch bei Exit 7 des Programms) · 42 = das
-#       Modell war nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal nicht
-#       quittiert (ausserhalb der Zone committet, Abnahmetests angefasst)
+#       Modell war nicht erreichbar · 2 = vorab abgelehnt, ein unbekanntes
+#       Argument oder ein unbekannter Weg · 47 = nicht quittiert (ausserhalb
+#       der Zone committet, Abnahmetests angefasst, lokal bestellt und über
+#       OpenRouter gelaufen)
+# Aufruf: ./axel.sh [--lokal | --openrouter | --entfernt]
+#         Der Zuruf ersetzt TEAM_WEG_AXEL für diesen Lauf (BL-354, Welle S3);
+#         --hilfe zeigt diesen Kopf.
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
-# BL-223: Dieses Skript kennt keine Argumente — bis 2.13.1 hat es sie
-# deshalb NIE GELESEN, und `--hilfe` startete einen bezahlten Rollenlauf.
-team_argumente_pruefen "$@"
+# BL-223: Bis 2.13.1 las dieses Skript seine Argumente NIE, und `--hilfe`
+# startete einen bezahlten Rollenlauf. Seit Welle S3 (BL-354) nimmt es den
+# Zuruf eines Wegs, sonst nichts.
+team_zuruf_pruefen "$@"
+team_weg_pruefen axel || exit 2
 team_lock axel || exit 1
 
 # Zwei-Schwellen-Modell (Stakeholder-Entscheid 2026-07-12, HM-32): Axel ist
@@ -45,32 +53,33 @@ HM="$($TEAM_BEUTEBUCH_TOOL first "an Axel übergeben")" || {
 # Versuchen — deshalb hat Axel lokal die Zone des Red Teams (Test- und
 # Plan-Ordner) statt nur des Plan-Ordners. Ein Commit ausserhalb haelt an
 # (47), ohne Rollback. Exit 7 des Programms heisst: an den Menschen (46).
-if [ "$TEAM_WEG_AXEL" = "lokal" ]; then
-    echo "=== Axel: Ermittlung zu $HM lokal (Programm: $TEAM_PROGRAMM_AXEL) ==="
-    OUT="$(team_log_frei "$LOG_DIR/axel-${HM}-lokal-$(date +%Y%m%d-%H%M%S).json")"
+if team_weg_ist_programm axel; then
+    WEG_WORT="$(team_weg_wort "$TEAM_WEG_AXEL")"
+    echo "=== Axel: Ermittlung zu $HM $WEG_WORT ($(team_weg_quelle_text axel); Programm: $TEAM_PROGRAMM_AXEL) ==="
+    OUT="$(team_log_frei "$LOG_DIR/axel-${HM}-${TEAM_WEG_AXEL}-$(date +%Y%m%d-%H%M%S).json")"
     team_raw_begin
     STASH_VORHER="$(team_stash_anzahl)"
     RC=0
     team_programmrolle axel "$OUT" --hm "$HM" || RC=$?
     team_raw_pruefen axel || true
     team_stash_pruefen axel "$STASH_VORHER"
-    [ "$TEAM_LAST_COST" != "0" ] && echo "Axel: $HM lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt)."
+    [ "$TEAM_LAST_COST" != "0" ] && echo "Axel: $HM kostete $TEAM_LAST_COST USD (das Programm lief über OpenRouter)."
     STATUS_JETZT="$($TEAM_BEUTEBUCH_TOOL list | awk -F'\t' -v h="$HM" '$1==h{print $2}')"
     case "$RC" in
         0)
-            echo "[axel] $HM lokal ermittelt — Status: ${STATUS_JETZT:-unbekannt}."
+            echo "[axel] $HM $WEG_WORT ermittelt — Status: ${STATUS_JETZT:-unbekannt}."
             exit 0 ;;
         46)
             echo "[axel] $HM an den Menschen gegeben — Status: ${STATUS_JETZT:-unbekannt} (Kit-BL-372, Kit-BL-354). Die Fix-Phase nimmt den nächsten Fund." >&2
             exit 46 ;;
         1)
-            echo "[axel] $HM lokal: keine Akte — der Fall bleibt (Status: ${STATUS_JETZT:-unbekannt}). Die Antwort des Programms steht im Log: $OUT" >&2
+            echo "[axel] $HM $WEG_WORT: keine Akte — der Fall bleibt (Status: ${STATUS_JETZT:-unbekannt}). Die Antwort des Programms steht im Log: $OUT" >&2
             exit 1 ;;
         42)
-            echo "[axel] Das Programm erreichte das lokale Modell nicht — Ermittlung pausiert. Der Status bleibt (Kit-BL-354)." >&2
+            echo "[axel] Das Programm erreichte sein Modell nicht ($WEG_WORT) — Ermittlung pausiert. Der Status bleibt (Kit-BL-354)." >&2
             exit 42 ;;
         47)
-            echo "[axel] $HM lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+            echo "[axel] $HM $WEG_WORT NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI." >&2
             echo "  Der Bericht steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
             exit 47 ;;
         *) exit "$RC" ;;
@@ -95,7 +104,9 @@ AXEL_TABU="${TEAM_PRODUKTIVCODE}**"
 # TEAM_PLAN_ORDNER_BESTAND und, wenn ein Programm baut, die Abnahmetests
 # jeder Stufe (*/stufe-*/*).
 AXEL_ABNAHME=""
-if [ "${TEAM_WEG_RALPH:-entfernt}" = "lokal" ]; then
+# Welle S3: Was im Plan-Ordner fremd ist, sagt die abgeleitete Liste — baut
+# ein Programm (lokal oder ueber OpenRouter), stehen die Abnahmetests darin.
+if case " ${TEAM_PLAN_ORDNER_FREMD:-} " in *" */stufe-*/* "*) true ;; *) false ;; esac; then
     AXEL_ABNAHME="
 Dazu gehören die Abnahmetests jeder Stufe (*/stufe-*/*): Gegen sie quittiert der
 Loop eine lokal gebaute Stufe (Kit-BL-352)."

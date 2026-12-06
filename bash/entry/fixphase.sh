@@ -15,16 +15,22 @@
 # Verhalten. Bricht der Lauf ab (Deckel, Bremse, Session-Pause), nimmt
 # ./fixphase.sh oder ./vollautomatik.sh ihn bei Phase 4 wieder auf.
 #
-# Aufruf: ./fixphase.sh        (keine Argumente; --hilfe zeigt diesen Kopf)
+# Aufruf: ./fixphase.sh [--lokal | --openrouter | --entfernt]
+#         Der Zuruf gilt für Frank und Axel in diesem Lauf, statt
+#         TEAM_WEG_FRANK und TEAM_WEG_AXEL (BL-354, Welle S3); --hilfe zeigt
+#         diesen Kopf. Sonst keine Argumente.
 # Env:    wie vollautomatik.sh — TEAM_BUDGET_USD, TEAM_MAX_RUNDEN,
 #         TEAM_FIX_MAX_STAGNATION.
 # Exit:   wie vollautomatik.sh — 0 durch · 1 Fehler/Stagnation/Deckel ·
 #         42 Session-Pause · 43 Fix fertig, Quittung fehlt · 44 Gate rot ·
-#         45 Fix fertig, Steuerzeichen im Ergebnis (BL-327).
+#         45 Fix fertig, Steuerzeichen im Ergebnis (BL-327) · 2 kein Lauf
+#         (falsches Argument, zwei Zurufe, Startprüfung) · 46/47 wie dort.
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
-# BL-223: Dieses Skript kennt keine Argumente.
-team_argumente_pruefen "$@"
-TEAM_VOLLAUTOMATIK_AB_PHASE=4 exec ./vollautomatik.sh
+# BL-223: Dieses Skript kennt nur den Zuruf eines Wegs (Welle S3) — er geht
+# als Option an die Vollautomatik, sichtbar in ihrer Kommandozeile.
+team_zuruf_pruefen "$@"
+# shellcheck disable=SC2046 # leer oder genau ein Wort (--lokal …)
+TEAM_VOLLAUTOMATIK_AB_PHASE=4 exec ./vollautomatik.sh $(team_zuruf_option)

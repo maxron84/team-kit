@@ -14,8 +14,8 @@ DIE LAGE
     Kaskaden (das Muster aus Kit-BL-4).
 
 DER VERTRAG (Skizze H, entschieden 2026-12-03 und 2026-12-06)
-    Steht `TEAM_WEG_RALPH` auf `lokal`, ruft der Loop je Stufe dieses Werkzeug
-    statt der CLI. Exit 0 des Programms und mindestens ein neuer Commit sind
+    Steht `TEAM_WEG_RALPH` auf `lokal` oder `openrouter`, ruft der Loop je
+    Stufe dieses Werkzeug statt der CLI. Exit 0 des Programms und mindestens ein neuer Commit sind
     die Quittung; ein Promise gibt es nicht. Jeder andere Ausgang haelt den
     Loop an (Exit 47), ohne Rueckfall auf die CLI und ohne Rollback. Die
     Abnahmetests schreibt der Architekt vorher; geprueft wird am Diff, dass
@@ -56,12 +56,13 @@ DAS ERGEBNIS
     Grund). Traegt ein neuer Commit die Trailer `*-Modell:` und `*-Token:
     prompt P, ausgabe A[, denken D]`, stehen die Token als `modelUsage`
     darin; das Denken zaehlt in der Ausgabe schon mit
-    (`completion_tokens`). Traegt er `*-USD:`, baute das Programm entfernt
-    (die Werkbank schreibt den Trailer nur dann): `team_weg: "entfernt"`, der
-    Betrag in `total_cost_usd`. Sonst `team_weg: "lokal"` und 0 USD. Ein
-    Fehlschlag hinterlaesst keinen Commit und damit keinen Betrag — die
-    Kosten eines gescheiterten entfernten Laufs stehen nur im Bericht des
-    Programms.
+    (`completion_tokens`). `team_weg` ist der bestellte Weg (`--weg`, Welle
+    S3): `lokal` mit 0 USD, oder `openrouter` mit dem Betrag des Trailers
+    `*-USD:` in `total_cost_usd` (die Werkbank schreibt ihn nur ueber
+    OpenRouter). Ein Fehlschlag hinterlaesst keinen Commit und damit keinen
+    Betrag — die Kosten eines gescheiterten Laufs ueber OpenRouter stehen nur
+    im Bericht des Programms. Logs aus S1 und S2 tragen fuer denselben Weg
+    noch `entfernt`.
 
 DER CHANGELOG-EINTRAG (Verb `changelog`, Entscheid des Owners 2026-12-06)
     Nach der Quittung traegt der Loop die Stufe in den [Unreleased]-Block ein,
@@ -117,15 +118,35 @@ DIE PRUEFROLLEN (Verb `rolle`, Welle S2, Kit-BL-354, Kit-BL-364)
     Werkbank nicht im Commit, sondern in ihrem Protokoll: gezaehlt wird, was
     das Programm waehrend des Laufs an `--protokoll` angehaengt hat (sonst
     die Trailer der Commits). Ein Modell `openrouter/…` dort oder ein Trailer
-    `*-USD:` heisst entfernt gelaufen. Die Zeilen `Punkt <i>: …` eines Sweeps
-    stehen im Ergebnis als `ABDECKUNG <i>: …` (Kit-BL-299).
+    `*-USD:` heisst ueber OpenRouter gelaufen — bei `--weg lokal` ist der Lauf
+    dann nicht quittiert (siehe DER WEG). Die Zeilen `Punkt <i>: …` eines
+    Sweeps stehen im Ergebnis als `ABDECKUNG <i>: …` (Kit-BL-299).
+
+DER WEG (`--weg`, Welle S3, Entscheid des Owners 2026-12-06)
+    `lokal` (Vorgabe) oder `openrouter`: dasselbe Programm, einmal mit dem
+    lokalen Modell, einmal ueber OpenRouter — das ist „entfernt“ im local
+    kit; die Agenten-CLI (`entfernt`) ruft dieses Werkzeug nie. Was das
+    Programm ueber OpenRouter schickt, steht in `TEAM_PROGRAMM_OPENROUTER`
+    (Zuweisungen `NAME=WERT`, Vorgabe `WERKBANK_OPENROUTER=1`, aus der
+    Umgebung — nicht als Argument, denn unter Windows zerlegte ein
+    .bat-Shim das `=`). Bei `openrouter` setzt das Werkzeug sie dem
+    Programm in die Umgebung und verlangt `OPENROUTER_API_KEY`; bei `lokal`
+    nimmt es dieselben Namen und den Schluessel heraus. Kein Weg wechselt
+    von selbst: Laeuft ein lokal bestellter Lauf doch ueber OpenRouter
+    (Modell `openrouter/…` im Protokoll oder in einem Trailer, oder ein
+    Trailer `*-USD:`), ist er nicht quittiert (47) — ohne Rollback, der
+    Mensch entscheidet. Ein Lauf ueber OpenRouter heisst im Ergebnis
+    `team_weg: "openrouter"`; seinen Betrag kennt nur der Trailer `*-USD:`
+    (die Werkbank schreibt ihn fuer den Bau). Fehlt er, steht
+    `usd_unbekannt` im Ergebnis, und die Kosten zaehlen mit 0 — unter `api`.
 
 Aufruf:
   programmstufe.py fahren --plan P --stufe N --befehl B --log DATEI [--frist S]
+                   [--weg lokal|openrouter]
   programmstufe.py changelog --log DATEI [--datei CHANGELOG]
   programmstufe.py rolle --rolle R --befehl B --log DATEI [--frist S]
                    [--plan P --stand-datei D] [--hm HM-<n>] [--zone REGEX]
-                   [--protokoll DATEI]
+                   [--protokoll DATEI] [--weg lokal|openrouter]
   programmstufe.py --hilfe          diesen Kopf zeigen (auch --help, -h)
 Exit: fahren: 0 = quittiert · 47 = nicht quittiert (Grund und die letzten
       Zeilen auf stderr) · 2 = vorab abgelehnt oder Bedienfehler, das
@@ -167,6 +188,83 @@ TRAILER_TOKEN = re.compile(
     r"^[A-Za-z][\w-]*-Token:[ \t]*prompt[ \t]+(\d+)[ \t]*,[ \t]*ausgabe[ \t]+(\d+)"
     r"(?:[ \t]*,[ \t]*denken[ \t]+(\d+))?", re.M | re.I)
 TRAILER_USD = re.compile(r"^[A-Za-z][\w-]*-USD:[ \t]*(\d+(?:[.,]\d+)?)", re.M)
+
+# Welle S3: die Wege dieses Werkzeugs und was es dem Programm dafuer sagt.
+WEGE = ("lokal", "openrouter")
+OPENROUTER_VORGABE = "WERKBANK_OPENROUTER=1"
+OPENROUTER_SCHLUESSEL = "OPENROUTER_API_KEY"
+ZUWEISUNG = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=\S*$")
+FERN_PRAEFIX = "openrouter/"
+
+
+def weg_text(weg):
+    """Wie eine Meldung den Weg nennt: 'lokal' oder 'ueber OpenRouter'."""
+    return "über OpenRouter" if weg == "openrouter" else "lokal"
+
+
+def openrouter_zuweisungen(wert):
+    """[(name, wert)] aus TEAM_PROGRAMM_OPENROUTER (leer: die Vorgabe), oder
+    ValueError mit dem Grund — dieselbe Regel wie in startpruefung.py."""
+    wert = (wert or "").strip() or OPENROUTER_VORGABE
+    paare = []
+    for teil in wert.split():
+        if not ZUWEISUNG.match(teil):
+            raise ValueError(f"'{teil}' ist keine Zuweisung NAME=WERT")
+        name, _, inhalt = teil.partition("=")
+        paare.append((name, inhalt))
+    return paare
+
+
+def programm_umgebung(weg, umgebung):
+    """(Umgebung des Programms, None) — oder (None, Grund), wenn der Weg vorab
+    nicht geht. Bei `openrouter` die Zuweisungen aus TEAM_PROGRAMM_OPENROUTER
+    gesetzt, bei `lokal` dieselben Namen und OPENROUTER_API_KEY entfernt: Ein
+    stehengebliebener Schalter schickt keinen lokalen Lauf zu OpenRouter."""
+    try:
+        paare = openrouter_zuweisungen(umgebung.get("TEAM_PROGRAMM_OPENROUTER"))
+    except ValueError as grund:
+        if weg == "openrouter":
+            return None, (f"TEAM_PROGRAMM_OPENROUTER ist nicht lesbar: {grund} "
+                          f"(Vorgabe {OPENROUTER_VORGABE}).")
+        paare = []
+    neu = dict(umgebung)
+    if weg == "openrouter":
+        if not (umgebung.get(OPENROUTER_SCHLUESSEL) or "").strip():
+            return None, (f"Ueber OpenRouter, aber {OPENROUTER_SCHLUESSEL} fehlt in "
+                          f"der Umgebung — ohne Schluessel lehnte das Programm ab.")
+        neu.update(paare)
+    else:
+        for name, _ in paare:
+            neu.pop(name, None)
+        neu.pop(OPENROUTER_SCHLUESSEL, None)
+    return neu, None
+
+
+def fern_belegt(commits, protokoll_modelle=()):
+    """Was belegt, dass ein Lauf ueber OpenRouter ging: ein Trailer `*-USD:`
+    oder ein Modell `openrouter/…` im Trailer oder im Protokoll. Leer, wenn
+    nichts."""
+    belege = []
+    for _hash, _betreff, nachricht in commits:
+        if TRAILER_USD.search(nachricht):
+            belege.append("ein Trailer *-USD")
+        m = TRAILER_MODELL.search(nachricht)
+        if m and m.group(1).strip().startswith(FERN_PRAEFIX):
+            belege.append(f"das Modell {m.group(1).strip()}")
+    belege += [f"das Modell {m}" for m in protokoll_modelle
+               if isinstance(m, str) and m.startswith(FERN_PRAEFIX)]
+    return list(dict.fromkeys(belege))
+
+
+def weg_gruende(weg, belege):
+    """Der Grund, aus dem ein lokal bestellter Lauf nicht quittiert ist — oder
+    keiner."""
+    if weg == "lokal" and belege:
+        return [f"Bestellt war lokal, das Programm lief aber ueber OpenRouter "
+                f"({', '.join(belege[:3])}) — kein Weg wechselt von selbst "
+                f"(Skizze H). Gewollt? Dann fuer einen Lauf --openrouter "
+                f"zurufen."]
+    return []
 
 
 class _Abbruch(Exception):
@@ -317,12 +415,13 @@ def _abschiessen(proc, sanft):
         pass
 
 
-def programm_fahren(befehl, wurzel, frist, neben, konsole=None):
+def programm_fahren(befehl, wurzel, frist, neben, konsole=None, env=None):
     """(exit oder None bei gerissener Frist, sekunden, abgebrochen).
 
     Die Ausgabe geht in eine Datei, nicht in eine Pipe: Ein Enkel, der den
     Abschuss ueberlebt, hielte eine Pipe offen (Kit-BL-347). Die Konsole
-    bekommt sie, indem die Datei mitgelesen wird."""
+    bekommt sie, indem die Datei mitgelesen wird. `env` ist die Umgebung
+    des Programms (Welle S3: der Weg); None heisst die eigene."""
     konsole = konsole or sys.stdout
     zusatz = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
               if os.name == "nt" else {"start_new_session": True})
@@ -332,7 +431,7 @@ def programm_fahren(befehl, wurzel, frist, neben, konsole=None):
             proc = subprocess.Popen(_fuer_die_shell(befehl), shell=True,
                                     cwd=wurzel, stdin=subprocess.DEVNULL,
                                     stdout=aus, stderr=subprocess.STDOUT,
-                                    **zusatz)
+                                    env=env, **zusatz)
         except OSError as fehler:
             aus.write(f"[programmstufe] Start gescheitert: {fehler}\n".encode("utf-8"))
             return 127, time.monotonic() - start, False
@@ -449,8 +548,11 @@ def quittung_pruefen(wurzel, vorher, stamm, stufe, ziele, umgebung):
     return gruende
 
 
-def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None):
+def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None,
+           weg="lokal"):
     umgebung = os.environ if umgebung is None else umgebung
+    if weg not in WEGE:
+        return _fehler(f"--weg '{weg}' ist unbekannt — {', '.join(WEGE)}.")
     oben = _git("rev-parse", "--show-toplevel")
     if oben.returncode != 0:
         return _fehler(f"kein Git-Arbeitsbaum — die Stufe wird nicht gebaut ({MARKE}).")
@@ -463,6 +565,9 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None):
         return _fehler(f"Der Befehl traegt {' und '.join(fehlt)} nicht — ohne "
                        f"Platzhalter baute das Programm eine andere Stufe als "
                        f"der Loop zaehlt. Das Programm lief nicht ({MARKE}).")
+    programm_env, grund = programm_umgebung(weg, umgebung)
+    if grund:
+        return _fehler(f"{grund} Das Programm lief nicht ({MARKE}, Welle S3).")
     plan_rel = plan_relativ(plan, wurzel)
     stamm = planstamm(plan_rel)
     ziele = quellen(wurzel, stamm, stufe)
@@ -487,7 +592,7 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None):
     start_zeit = _jetzt()
     stub = {"is_error": True, "result": "", "total_cost_usd": None,
             "team_versuch": "abgebrochen", "team_rolle": "ralph",
-            "team_start": start_zeit, "team_weg": "lokal",
+            "team_start": start_zeit, "team_weg": weg,
             "team_programm": {"befehl": ausgefuellt, "stufe": stufe}}
     try:
         _json_schreiben(log, stub)
@@ -500,7 +605,8 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None):
         signal.signal(signal.SIGTERM, _bei_signal)
     try:
         code, sekunden, abgebrochen = programm_fahren(ausgefuellt, wurzel, frist,
-                                                      neben, konsole)
+                                                      neben, konsole,
+                                                      env=programm_env)
     finally:
         if os.name != "nt":
             signal.signal(signal.SIGTERM, signal.SIG_DFL)
@@ -522,7 +628,10 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None):
                if _git("merge-base", "--is-ancestor", vorher, "HEAD",
                        cwd=wurzel).returncode == 0 else [])
     nutzung, token, modelle, usd = trailer_lesen(commits)
-    weg = "entfernt" if usd is not None else "lokal"
+    # Welle S3: Der Weg ist der bestellte. Belegt ein Commit OpenRouter,
+    # obwohl lokal bestellt war, ist die Stufe nicht quittiert.
+    belege = fern_belegt(commits)
+    gruende += weg_gruende(weg, belege)
     letzte = letzte_zeilen(neben)
     quittiert = not gruende
     ergebnis = {
@@ -545,16 +654,24 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None):
             "quittiert": quittiert, "gruende": gruende,
             "modell": ", ".join(modelle) or None, "token": token,
             "ausgabe": os.path.basename(neben),
+            "fern_belegt": belege,
+            "usd_unbekannt": weg == "openrouter" and usd is None,
         },
     }
     if nutzung:
         ergebnis["modelUsage"] = nutzung
     _json_schreiben(log, ergebnis)
     if quittiert:
-        betrag = f", {usd:.4f} USD" if usd is not None else ""
+        betrag = (f", {usd:.4f} USD" if usd is not None
+                  else ", Betrag unbekannt" if weg == "openrouter" else "")
         print(f"Programm-Stufe {stufe} quittiert ({weg}{betrag}, {sekunden:.0f} s): "
               f"{len(commits)} Commit(s), {len(ziele)} Abnahmeziel(e) "
               f"unveraendert ({MARKE}).")
+        if weg == "openrouter" and not belege:
+            print(f"programmstufe.py: Bestellt war OpenRouter, das Programm nennt "
+                  f"aber keinen Lauf ueber OpenRouter (kein Trailer *-USD, kein "
+                  f"Modell {FERN_PRAEFIX}…) — womoeglich lief es lokal (Welle "
+                  f"S3).", file=sys.stderr)
         return QUITTIERT
     print(f"programmstufe.py: Stufe {stufe} ist NICHT quittiert ({MARKE}):",
           file=sys.stderr)
@@ -578,7 +695,11 @@ def eintragszeile(stufe, commits, weg, usd):
         if betreff and betreff not in titel:
             titel.append(betreff)
     hashes = ", ".join(f"`{c['hash'][:7]}`" for c in commits if c.get("hash"))
-    if weg == "entfernt":
+    if weg == "openrouter":
+        wie = (f"über OpenRouter gebaut, {usd:.4f} USD" if usd
+               else "über OpenRouter gebaut")
+    elif weg == "entfernt":
+        # Ein Log aus S1/S2: Damals hiess ein Lauf ueber OpenRouter so.
         wie = f"entfernt gebaut, {usd:.4f} USD" if usd else "entfernt gebaut"
     else:
         wie = "lokal gebaut"
@@ -969,14 +1090,16 @@ def abdeckung_aus_ausgabe(neben):
             for m in (PUNKT_RE.match(z.strip()) for z in text.splitlines()) if m]
 
 
-def abbilden(rolle, code, status_nachher):
+def abbilden(rolle, code, status_nachher, weg="lokal"):
     """(Ausgang der Rolle, Satz) fuer den Exit des Programms — die Tabelle im
     Kopf. Gerufen nur, wenn der Lauf quittiert ist."""
     name = NAME[rolle]
+    wie = weg_text(weg)
     if code == ABGEBROCHEN:
         return ABGEBROCHEN, "Das Programm wurde abgebrochen (Exit 130)."
     if code == 4:
-        return PAUSE, ("Das Programm erreichte das lokale Modell nicht (Exit 4) — "
+        ziel = "OpenRouter" if weg == "openrouter" else "das lokale Modell"
+        return PAUSE, (f"Das Programm erreichte {ziel} nicht (Exit 4) — "
                        "wie eine Pause: nichts zurückgerollt, der Stand bleibt.")
     if code == 3 and rolle == "frank":
         return UNBRAUCHBAR, ("Das Programm lehnte den Fund ab (Exit 3, Grund "
@@ -993,27 +1116,27 @@ def abbilden(rolle, code, status_nachher):
                               "blieb auch in Teilen ohne Antwort; der "
                               "Abschlussbericht nennt ihn (Entscheid des Owners "
                               "2026-12-06).")
-        return FEHLVERSUCH, f"{name} lokal endete mit Exit {code}."
+        return FEHLVERSUCH, f"{name} {wie} endete mit Exit {code}."
     if code == 7:
-        return AN_MENSCH, (f"{name} lokal endete mit Exit 7 (die Antwort passte "
+        return AN_MENSCH, (f"{name} {wie} endete mit Exit 7 (die Antwort passte "
                            f"auch in Teilen nicht) — der Fund geht an den "
                            f"Menschen (Entscheid des Owners 2026-12-06).")
     if code == 0:
         if status_nachher == STATUS_MENSCH:
-            return AN_MENSCH, (f"{name} lokal hat den Fund an den Menschen "
+            return AN_MENSCH, (f"{name} {wie} hat den Fund an den Menschen "
                                f"gegeben (Status '{STATUS_MENSCH}').")
-        return ROLLE_OK, f"{name} lokal endete mit Exit 0 (Status '{status_nachher}')."
+        return ROLLE_OK, f"{name} {wie} endete mit Exit 0 (Status '{status_nachher}')."
     if code == 6:
         if status_nachher == STATUS_MENSCH:
-            return AN_MENSCH, (f"{name} lokal hat den Fund nicht behoben und an den "
+            return AN_MENSCH, (f"{name} {wie} hat den Fund nicht behoben und an den "
                                f"Menschen gegeben (Status '{STATUS_MENSCH}').")
         if rolle == "frank":
-            return FEHLVERSUCH, (f"Frank lokal hat den Fund nicht behoben — das "
+            return FEHLVERSUCH, (f"Frank {wie} hat den Fund nicht behoben — das "
                                  f"Programm hat ihn selbst weitergegeben (Status "
                                  f"'{status_nachher}').")
-        return FEHLVERSUCH, ("Axel lokal hat keine Akte geliefert — der Fall bleibt "
+        return FEHLVERSUCH, (f"Axel {wie} hat keine Akte geliefert — der Fall bleibt "
                              f"(Status '{status_nachher}').")
-    return FEHLVERSUCH, f"{name} lokal endete mit Exit {code}."
+    return FEHLVERSUCH, f"{name} {wie} endete mit Exit {code}."
 
 
 def _rolle_vorab(satz):
@@ -1023,14 +1146,19 @@ def _rolle_vorab(satz):
 
 
 def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None,
-                 zone=None, protokoll=None, umgebung=None, konsole=None):
-    """Eine Pruefrolle ueber ihr Programm (Welle S2). Gibt den Ausgang der
-    Rolle zurueck — die Tabelle im Kopf, 47 oder 2."""
+                 zone=None, protokoll=None, umgebung=None, konsole=None,
+                 weg="lokal"):
+    """Eine Pruefrolle ueber ihr Programm (Welle S2), lokal oder ueber
+    OpenRouter (Welle S3). Gibt den Ausgang der Rolle zurueck — die Tabelle
+    im Kopf, 47 oder 2."""
     umgebung = os.environ if umgebung is None else umgebung
     if rolle not in ROLLEN:
         return _fehler(f"unbekannte Rolle '{rolle}' — bekannt sind "
                        f"{', '.join(ROLLEN)}.")
+    if weg not in WEGE:
+        return _fehler(f"--weg '{weg}' ist unbekannt — {', '.join(WEGE)}.")
     name = NAME[rolle]
+    wie = weg_text(weg)
     oben = _git("rev-parse", "--show-toplevel")
     if oben.returncode != 0:
         return _rolle_vorab("kein Git-Arbeitsbaum.")
@@ -1066,16 +1194,20 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
             plan_rel = None
     befunde = feste_pfade_befunde([rolle], umgebung, wurzel)
     if befunde:
-        print(f"programmstufe.py: {name} lokal passt nicht zu den festen Pfaden des "
+        print(f"programmstufe.py: {name} {wie} passt nicht zu den festen Pfaden des "
               f"Programms (bis S5 nimmt die Werkbank sie nicht aus der "
               f"Konfiguration):", file=sys.stderr)
         for satz in befunde:
             print(f"  - {satz}", file=sys.stderr)
-        return _rolle_vorab("Werte angleichen oder die Rolle entfernt fahren "
-                            f"(TEAM_WEG_{rolle.upper()}=entfernt).")
+        return _rolle_vorab("Werte angleichen oder die Rolle ueber die "
+                            f"Agenten-CLI fahren (TEAM_WEG_{rolle.upper()}="
+                            f"entfernt, fuer einen Lauf --entfernt).")
+    programm_env, grund = programm_umgebung(weg, umgebung)
+    if grund:
+        return _rolle_vorab(f"{grund} (Welle S3)")
     schmutz = schmutzige_pfade(wurzel, umgebung)
     if schmutz:
-        print(f"programmstufe.py: Der Baum ist vor {name} lokal nicht sauber "
+        print(f"programmstufe.py: Der Baum ist vor {name} {wie} nicht sauber "
               f"({len(schmutz)} Pfad(e)):", file=sys.stderr)
         for p in schmutz[:20]:
             print(f"    {p}", file=sys.stderr)
@@ -1097,7 +1229,7 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
     start_zeit = _jetzt()
     stub = {"is_error": True, "result": "", "total_cost_usd": None,
             "team_versuch": "abgebrochen", "team_rolle": rolle,
-            "team_start": start_zeit, "team_weg": "lokal",
+            "team_start": start_zeit, "team_weg": weg,
             "team_programm": {"befehl": ausgefuellt, "rolle": rolle}}
     try:
         _json_schreiben(log, stub)
@@ -1108,20 +1240,21 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
     protokoll_pfad = os.path.join(wurzel, protokoll) if protokoll else None
     protokoll_ab = protokoll_groesse(protokoll_pfad) if protokoll_pfad else None
     if rolle in SWEEPS:
-        print(f"{name} lokal: Sweep über {von[:7]}..{vorher[:7]} ({herkunft}), "
+        print(f"{name} {wie}: Sweep über {von[:7]}..{vorher[:7]} ({herkunft}), "
               f"Fokus aus dem fokus-Zaun von {plan_rel}.", flush=True)
     else:
-        print(f"{name} lokal: {hm} (Status '{status_vorher}').", flush=True)
+        print(f"{name} {wie}: {hm} (Status '{status_vorher}').", flush=True)
     if os.name != "nt":
         signal.signal(signal.SIGTERM, _bei_signal)
     try:
         code, sekunden, abgebrochen = programm_fahren(ausgefuellt, wurzel, frist,
-                                                      neben, konsole)
+                                                      neben, konsole,
+                                                      env=programm_env)
     finally:
         if os.name != "nt":
             signal.signal(signal.SIGTERM, signal.SIG_DFL)
     if abgebrochen:
-        print(f"programmstufe.py: abgebrochen — {name} lokal ist nicht quittiert. "
+        print(f"programmstufe.py: abgebrochen — {name} {wie} ist nicht quittiert. "
               f"Der Stub bleibt in {log} (Kit-BL-326); der Baum steht, wie das "
               f"Programm ihn hinterlassen hat. Die Ausgabe: {neben}", file=sys.stderr)
         return ABGEBROCHEN
@@ -1151,7 +1284,7 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
         if zone:
             ausserhalb = [p for p in geaendert if not re.search(zone, p)]
             if ausserhalb:
-                gruende.append(f"{name} lokal hat ausserhalb seiner Zone committet "
+                gruende.append(f"{name} {wie} hat ausserhalb seiner Zone committet "
                                f"({zone}): " + ", ".join(ausserhalb[:5])
                                + (" …" if len(ausserhalb) > 5 else "")
                                + " — nichts zurückgerollt, der Mensch entscheidet.")
@@ -1164,6 +1297,13 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
         if code == 0 and rolle in ("frank", "axel") and nachher == vorher:
             gruende.append(f"Das Programm endete mit Exit 0, hat aber nichts "
                            f"committet — ohne Commit hat {name} kein Ergebnis.")
+    # Welle S3: Was das Programm in diesem Lauf committet und protokolliert
+    # hat — davor, damit ein lokal bestellter Lauf ueber OpenRouter nicht
+    # quittiert (kein Weg wechselt von selbst).
+    programm_commits = neue_commits(wurzel, vorher) if auf_vorher else []
+    zeilen = protokoll_lesen(protokoll_pfad, protokoll_ab) if protokoll_pfad else []
+    belege = fern_belegt(programm_commits, [d.get("modell") for d in zeilen])
+    gruende += weg_gruende(weg, belege)
     status_nachher = status_lesen(wurzel, beutebuch, hm) if hm else None
     if (not gruende and code == 0 and rolle == "axel"
             and status_nachher == STATUS_AXEL):
@@ -1173,7 +1313,7 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
     if gruende:
         ausgang = NICHT_QUITTIERT
     else:
-        ausgang, satz = abbilden(rolle, code, status_nachher)
+        ausgang, satz = abbilden(rolle, code, status_nachher, weg)
         if (ausgang == AN_MENSCH and code == 7 and rolle in ("frank", "axel")
                 and status_nachher != STATUS_MENSCH):
             ok, meldung = status_mensch_setzen(wurzel, beutebuch, hm, rolle, code)
@@ -1192,8 +1332,7 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
             fh.write(vorher + "\n")
         stand_gesetzt = True
     nutzung_t, token_t, modelle_t, usd = trailer_lesen(commits)
-    zeilen = protokoll_lesen(protokoll_pfad, protokoll_ab) if protokoll_pfad else []
-    nutzung_p, token_p, modelle_p, entfernt_p = protokoll_token(zeilen)
+    nutzung_p, token_p, modelle_p, _fern_p = protokoll_token(zeilen)
     if token_p is not None:
         nutzung, token, modelle, quelle = nutzung_p, token_p, modelle_p, "protokoll"
         for modell, eintrag in nutzung.items():
@@ -1202,7 +1341,6 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
     else:
         nutzung, token, modelle = nutzung_t, token_t, modelle_t
         quelle = "trailer" if token_t is not None else None
-    weg = "entfernt" if (usd is not None or entfernt_p) else "lokal"
     abdeckung = abdeckung_aus_ausgabe(neben) if rolle in SWEEPS else []
     an_max = [z for z in abdeckung if re.match(r"ABDECKUNG \d+: an Max\b", z)]
     letzte = letzte_zeilen(neben)
@@ -1230,13 +1368,15 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
             "quittiert": not gruende, "gruende": gruende,
             "modell": ", ".join(modelle) or None, "token": token,
             "token_quelle": quelle, "ausgabe": os.path.basename(neben),
+            "fern_belegt": belege,
+            "usd_unbekannt": weg == "openrouter" and usd is None,
         },
     }
     if nutzung:
         ergebnis["modelUsage"] = nutzung
     _json_schreiben(log, ergebnis)
     if ausgang == NICHT_QUITTIERT:
-        print(f"programmstufe.py: {name} lokal ist NICHT quittiert ({MARKE_ROLLEN}) "
+        print(f"programmstufe.py: {name} {wie} ist NICHT quittiert ({MARKE_ROLLEN}) "
               f"— nichts zurückgerollt:", file=sys.stderr)
         for grund in gruende:
             print(f"  - {grund}", file=sys.stderr)
@@ -1245,8 +1385,9 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
             for zeile in letzte:
                 print(f"    | {zeile}", file=sys.stderr)
         return NICHT_QUITTIERT
-    betrag = f", {usd:.4f} USD" if usd is not None else ""
-    zeile = (f"{name} lokal: Exit {code} des Programms, Ausgang {ausgang} — {satz} "
+    betrag = (f", {usd:.4f} USD" if usd is not None
+              else ", Betrag unbekannt" if weg == "openrouter" else "")
+    zeile = (f"{name} {wie}: Exit {code} des Programms, Ausgang {ausgang} — {satz} "
              f"({sekunden:.0f} s, {weg}{betrag}, {len(commits)} Commit(s); "
              f"{MARKE_ROLLEN})")
     print(zeile, file=sys.stdout if erfolg else sys.stderr)
@@ -1289,7 +1430,8 @@ def main(argv):
         werte, rc = _werte(rest, {"--rolle": None, "--befehl": None, "--log": None,
                                   "--frist": str(FRIST_DEFAULT), "--plan": None,
                                   "--stand-datei": None, "--hm": None,
-                                  "--zone": None, "--protokoll": None})
+                                  "--zone": None, "--protokoll": None,
+                                  "--weg": "lokal"})
         if werte is None:
             return rc
         fehlt = [k for k in ("--rolle", "--log") if not werte[k]]
@@ -1306,12 +1448,14 @@ def main(argv):
                             max(frist, 1), plan=werte["--plan"],
                             stand_datei=werte["--stand-datei"], hm=werte["--hm"],
                             zone=werte["--zone"] or None,
-                            protokoll=werte["--protokoll"] or None)
+                            protokoll=werte["--protokoll"] or None,
+                            weg=werte["--weg"] or "lokal")
     if verb != "fahren":
         return _fehler(f"unbekanntes Verb '{verb}' — bekannt sind 'fahren', "
                        f"'changelog' und 'rolle' (--hilfe zeigt den Kopf).")
     werte, rc = _werte(rest, {"--plan": None, "--stufe": None, "--befehl": None,
-                              "--log": None, "--frist": str(FRIST_DEFAULT)})
+                              "--log": None, "--frist": str(FRIST_DEFAULT),
+                              "--weg": "lokal"})
     if werte is None:
         return rc
     fehlt = [k for k in ("--plan", "--stufe", "--log") if not werte[k]]
@@ -1329,7 +1473,7 @@ def main(argv):
         return _fehler(f"--frist braucht eine Zahl in Sekunden, nicht "
                        f"'{werte['--frist']}'.")
     return fahren(werte["--plan"], stufe, werte["--befehl"], werte["--log"],
-                  max(frist, 1))
+                  max(frist, 1), weg=werte["--weg"] or "lokal")
 
 
 if __name__ == "__main__":

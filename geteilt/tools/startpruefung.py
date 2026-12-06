@@ -21,16 +21,26 @@ DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
     3. Phase 1 faellig: Der aktive Plan liegt im Git und gleicht dem HEAD.
        Sonst ABBRUCH. Fehlt der Plan ganz, bleibt das Ralphs eigener Fehler.
        Dazu der Weg des Baus (BL-352, BL-354): `TEAM_WEG_RALPH` ist
-       `entfernt` (die CLI, Default) oder `lokal`; `lokal` braucht
-       `TEAM_PROGRAMM_BAU`, und `TEAM_PROGRAMM_BAU_FRIST` ist eine Zahl.
-       Sonst ABBRUCH — `gemischt` mit dem Hinweis, dass es spaeter kommt.
+       `entfernt` (die CLI, Default), `lokal` oder `openrouter` (dasselbe
+       Programm ueber OpenRouter, Welle S3); `lokal` und `openrouter`
+       brauchen `TEAM_PROGRAMM_BAU` mit `{plan}` und `{stufe}` (eine offene
+       Klammer nennt ihre Ursache, BL-377), und `TEAM_PROGRAMM_BAU_FRIST` ist
+       eine Zahl. Sonst ABBRUCH — `gemischt` mit dem Hinweis, dass es
+       spaeter kommt.
     3b. Die Wege der Pruefrollen, deren Phase ansteht (BL-354, Welle S2):
-       `TEAM_WEG_HARRY`, `_MARV`, `_FRANK`, `_AXEL` sind `entfernt` oder
-       `lokal`; `lokal` braucht `TEAM_PROGRAMM_<ROLLE>` mit seinen
-       Platzhaltern, und das Projekt muss zu den festen Pfaden des Programms
-       passen (`src/`, `tests/`, `plans/`, das Beutebuch, `notizen/` in der
-       .gitignore, fuer Frank `CHANGELOG.md` mit `### Fixes` und
-       `fix(uat)`). Sonst ABBRUCH.
+       `TEAM_WEG_HARRY`, `_MARV`, `_FRANK`, `_AXEL` sind `entfernt`, `lokal`
+       oder `openrouter`; die beiden Programm-Wege brauchen
+       `TEAM_PROGRAMM_<ROLLE>` mit seinen Platzhaltern, und das Projekt muss
+       zu den festen Pfaden des Programms passen (`src/`, `tests/`, `plans/`,
+       das Beutebuch, `notizen/` in der .gitignore, fuer Frank
+       `CHANGELOG.md` mit `### Fixes` und `fix(uat)`). Sonst ABBRUCH.
+    3c. Der Weg ueber OpenRouter (Welle S3, Entscheid des Owners
+       2026-12-06): `TEAM_PROGRAMM_OPENROUTER` sind Zuweisungen `NAME=WERT`
+       (Vorgabe `WERKBANK_OPENROUTER=1`), und `OPENROUTER_API_KEY` steht in
+       der Umgebung — sonst ABBRUCH. Den Betrag einer Pruefrolle ueber
+       OpenRouter nennt das Programm nicht; das wird gewarnt. Laeuft ein Weg
+       `lokal`, obwohl der Schalter in der Umgebung steht, wird gewarnt: Das
+       Kit nimmt ihn dem Programm heraus.
     4. Phase 2 oder 3 faellig: Ohne `TEAM_REDTEAM_FOCUS` ABBRUCH — ausser
        mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Den Fokus eines unterbrochenen Laufs
        setzt die Bahn vorher selbst und sagt es mit `--fokus-uebernommen`.
@@ -54,10 +64,13 @@ DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
 
 DIE AUSGABE
     Je Befund ein Block auf stdout, die erste Zeile mit "✗" (Abbruch) oder
-    "⚠" (Warnung). Die letzte Zeile nennt die Fokuslage ("Red-Team-Fokus beim
-    Start: …") — danach steht im Lauf-Log, wie gestartet wurde. Die Bahnen
-    loggen jede Zeile, wiederholen die Warnungen im Abschlussbericht und
-    bilden den Exit-Code nur ab.
+    "⚠" (Warnung). Laeuft ein Weg nicht ueber die CLI oder kommt einer nicht
+    aus der Konfiguration, nennt die vorletzte Zeile die Wege mit ihrer
+    Herkunft ("Wege beim Start: …" — Zuruf, Umgebung oder Konfiguration;
+    Welle S3); im Normalfall fehlt sie (BL-14). Die letzte Zeile nennt die
+    Fokuslage ("Red-Team-Fokus beim Start: …") — danach steht im Lauf-Log,
+    wie gestartet wurde. Die Bahnen loggen jede Zeile, wiederholen die
+    Warnungen im Abschlussbericht und bilden den Exit-Code nur ab.
 
 NUTZUNG
     startpruefung.py vollautomatik --ab-phase N [--fokus-uebernommen]
@@ -68,8 +81,10 @@ NUTZUNG
     TEAM_GUARD_LAUFZEIT und TEAM_GUARD_IGNORIERT in der Umgebung — die
     Bibliothek setzt sie fuer diesen einen Aufruf, ebenso TEAM_WEG_RALPH,
     TEAM_PROGRAMM_BAU und TEAM_PROGRAMM_BAU_FRIST, die Wege und Programme
-    der Pruefrollen samt TEAM_PROGRAMM_ROLLEN_FRIST und die Ordner, die mit
-    den festen Pfaden des Programms verglichen werden. Bewusst nicht als
+    der Pruefrollen samt TEAM_PROGRAMM_ROLLEN_FRIST, TEAM_PROGRAMM_OPENROUTER,
+    die Herkunft je Weg (TEAM_WEG_QUELLE_<ROLLE>: zuruf, umgebung oder
+    konfiguration; TEAM_WEG_ZURUF: der zugerufene Weg) und die Ordner, die
+    mit den festen Pfaden des Programms verglichen werden. Bewusst nicht als
     Argument: Unter Windows kann der Interpreter ein .bat-Shim sein, und
     cmd.exe zerlegte ein `|` oder `^` im Muster.
 
@@ -138,7 +153,122 @@ def plan_befunde():
     return []
 
 
-WEGE = ("entfernt", "lokal")
+WEGE = ("entfernt", "lokal", "openrouter")
+# Die Wege, auf denen das Programm laeuft statt der Agenten-CLI (Welle S3:
+# `openrouter` ist dasselbe Programm ueber OpenRouter).
+PROGRAMM_WEGE = ("lokal", "openrouter")
+ERLAUBT = "erlaubt sind 'entfernt', 'lokal' und 'openrouter'"
+ZURUFEN = ("  Fuer einen Lauf zurufen: --lokal, --openrouter oder --entfernt "
+           "(Kit-BL-354, Welle S3).")
+OPENROUTER_VORGABE = "WERKBANK_OPENROUTER=1"
+OPENROUTER_SCHLUESSEL = "OPENROUTER_API_KEY"
+ZUWEISUNG = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=\S*$")
+# BL-377: Eine Klammer, die nicht schliesst — so kommt ein Befehl an, der in
+# der Vorgabeform `${NAME:-…}` von team.config.sh steht: bash beendet die
+# Expansion an der ersten `}` und haengt den Rest woertlich an
+# (`bau {plan {stufe}}`).
+OFFENE_KLAMMER = re.compile(r"\{(plan|stufe|von|hm)(?!\})")
+
+
+def weg_quelle(umgebung, rolle):
+    """Woher der Weg der Rolle kommt (Welle S3): 'Zuruf --<weg>', 'Umgebung
+    (TEAM_WEG_<ROLLE>)' oder 'Konfiguration'. Die Bahn sagt es in
+    TEAM_WEG_QUELLE_<ROLLE>; ohne die Angabe (ein Aufruf von Hand) gilt die
+    Konfiguration."""
+    quelle = (umgebung.get(f"TEAM_WEG_QUELLE_{rolle.upper()}") or "").strip()
+    if quelle == "zuruf":
+        weg = (umgebung.get("TEAM_WEG_ZURUF") or
+               umgebung.get(f"TEAM_WEG_{rolle.upper()}") or "").strip()
+        return f"Zuruf --{weg}"
+    if quelle == "umgebung":
+        return f"Umgebung, TEAM_WEG_{rolle.upper()}"
+    return "Konfiguration"
+
+
+def _herkunft(umgebung, rolle):
+    """' (Zuruf --lokal)' fuer eine Meldung — leer bei der Konfiguration."""
+    quelle = weg_quelle(umgebung, rolle)
+    return "" if quelle == "Konfiguration" else f" ({quelle})"
+
+
+def klammer_befunde(name, befehl, platzhalter):
+    """BL-377: die Platzhalter eines Befehls — fehlende und zerbrochene. Ein
+    Satz je Befund."""
+    saetze = []
+    offen = sorted({m.group(1) for m in OFFENE_KLAMMER.finditer(befehl)})
+    if offen:
+        saetze.append(
+            f"{name} traegt eine offene Klammer ({', '.join('{' + o for o in offen)}"
+            f" ohne '}}'): '{befehl}' — vermutlich steht der Befehl in "
+            f"team.config.sh in der Vorgabeform NAME=\"${{NAME:-…}}\", und bash "
+            f"beendet sie an der ersten '}}' (Kit-BL-377). Als einfache "
+            f"Zuweisung eintragen: {name}=\"…\".")
+    fehlt = [p for p in platzhalter if p not in befehl]
+    if fehlt and not offen:
+        saetze.append(f"{name} traegt {' und '.join(fehlt)} nicht — ohne "
+                      f"Platzhalter arbeitete das Programm an etwas anderem, "
+                      f"als das Kit zaehlt (Kit-BL-354).")
+    return saetze
+
+
+def openrouter_zuweisungen(wert):
+    """[(name, wert)] aus TEAM_PROGRAMM_OPENROUTER, oder ValueError mit dem
+    Grund. Leer heisst die Vorgabe."""
+    wert = (wert or "").strip() or OPENROUTER_VORGABE
+    paare = []
+    for teil in wert.split():
+        if not ZUWEISUNG.match(teil):
+            raise ValueError(f"'{teil}' ist keine Zuweisung NAME=WERT")
+        name, _, inhalt = teil.partition("=")
+        paare.append((name, inhalt))
+    return paare
+
+
+def openrouter_befunde(umgebung, rollen):
+    """3c. Der Weg ueber OpenRouter (Welle S3): die Zuweisungen fuer das
+    Programm und der Schluessel. `rollen` sind die Namen, die ihn gehen."""
+    if not rollen:
+        return []
+    namen = ", ".join(rollen)
+    befunde = []
+    try:
+        openrouter_zuweisungen(umgebung.get("TEAM_PROGRAMM_OPENROUTER"))
+    except ValueError as grund:
+        befunde.append((ABBRUCH, [
+            f"TEAM_PROGRAMM_OPENROUTER ist nicht lesbar: {grund} — damit "
+            f"sagt das Kit dem Programm, dass es ueber OpenRouter laeuft "
+            f"({namen}; Kit-BL-354, Welle S3).",
+            f"  Leer lassen heisst {OPENROUTER_VORGABE} (die Werkbank); "
+            f"mehrere Zuweisungen mit Leerzeichen trennen."]))
+    if not (umgebung.get(OPENROUTER_SCHLUESSEL) or "").strip():
+        befunde.append((ABBRUCH, [
+            f"Ueber OpenRouter ({namen}), aber {OPENROUTER_SCHLUESSEL} fehlt "
+            f"in der Umgebung — ohne Schluessel lehnte das Programm ab "
+            f"(Kit-BL-354, Welle S3).",
+            f"  Den Schluessel setzen oder ohne --openrouter starten."]))
+    return befunde
+
+
+def schalter_befunde(umgebung, lokale):
+    """Ein Schalter fuer OpenRouter in der Umgebung, waehrend ein Weg `lokal`
+    ist: Das Kit nimmt ihn dem Programm heraus — sonst liefe ein lokaler Lauf
+    still ueber OpenRouter. Eine Warnung, kein Abbruch."""
+    if not lokale:
+        return []
+    try:
+        paare = openrouter_zuweisungen(umgebung.get("TEAM_PROGRAMM_OPENROUTER"))
+    except ValueError:
+        return []
+    gesetzt = [n for n, _ in paare
+               if (umgebung.get(n) or "").strip() not in ("", "0")]
+    if not gesetzt:
+        return []
+    return [(WARNUNG, [
+        f"{', '.join(gesetzt)} steht in der Umgebung, der Weg von "
+        f"{', '.join(lokale)} ist aber lokal — das Kit nimmt den Schalter dem "
+        f"Programm heraus, ebenso {OPENROUTER_SCHLUESSEL}; kein Weg wechselt "
+        f"von selbst (Kit-BL-354, Welle S3).",
+        "  Ueber OpenRouter laeuft ein Lauf nur auf Zuruf: --openrouter."])]
 
 
 def weg_befunde(umgebung):
@@ -148,26 +278,34 @@ def weg_befunde(umgebung):
     weg = (umgebung.get("TEAM_WEG_RALPH") or "entfernt").strip()
     befehl = (umgebung.get("TEAM_PROGRAMM_BAU") or "").strip()
     frist = (umgebung.get("TEAM_PROGRAMM_BAU_FRIST") or "").strip()
+    herkunft = _herkunft(umgebung, "ralph")
     setzen = ("  Setzen in team.config.*, dann erneut starten: "
-              "TEAM_WEG_RALPH=entfernt (die Agenten-CLI) oder "
-              "TEAM_WEG_RALPH=lokal mit TEAM_PROGRAMM_BAU.")
+              "TEAM_WEG_RALPH=entfernt (die Agenten-CLI), lokal oder "
+              "openrouter mit TEAM_PROGRAMM_BAU.")
     if weg == "gemischt":
         return [(ABBRUCH, [
             "TEAM_WEG_RALPH='gemischt' gibt es noch nicht — die Auswahl je "
-            "Stufe kommt spaeter (Skizze H); heute gelten 'entfernt' und "
-            "'lokal' (Kit-BL-354).", setzen])]
+            f"Stufe kommt spaeter (Skizze H); heute gelten 'entfernt', "
+            f"'lokal' und 'openrouter' (Kit-BL-354).", setzen, ZURUFEN])]
     if weg not in WEGE:
         return [(ABBRUCH, [
-            f"TEAM_WEG_RALPH='{weg}' ist unbekannt — erlaubt sind 'entfernt' "
-            f"und 'lokal' (Kit-BL-354).", setzen])]
+            f"TEAM_WEG_RALPH='{weg}' ist unbekannt — {ERLAUBT} (Kit-BL-354).",
+            setzen, ZURUFEN])]
     befunde = []
-    if weg == "lokal" and not befehl:
+    if weg in PROGRAMM_WEGE and not befehl:
         befunde.append((ABBRUCH, [
-            "TEAM_WEG_RALPH='lokal', aber TEAM_PROGRAMM_BAU ist leer — der Bau "
-            "wuesste nicht, welches Programm er ruft (Kit-BL-352).",
+            f"TEAM_WEG_RALPH='{weg}'{herkunft}, aber TEAM_PROGRAMM_BAU ist "
+            f"leer — der Bau wuesste nicht, welches Programm er ruft "
+            f"(Kit-BL-352).",
             "  Eintragen in team.config.*: TEAM_PROGRAMM_BAU mit dem Befehl, "
-            "{plan} und {stufe} darin — oder TEAM_WEG_RALPH=entfernt."]))
-    if weg == "lokal" and frist and not (frist.isdigit() and int(frist) > 0):
+            "{plan} und {stufe} darin — oder ueber die Agenten-CLI bauen "
+            "(TEAM_WEG_RALPH=entfernt, fuer einen Lauf --entfernt)."]))
+    elif weg in PROGRAMM_WEGE:
+        saetze = klammer_befunde("TEAM_PROGRAMM_BAU", befehl,
+                                 ("{plan}", "{stufe}"))
+        if saetze:
+            befunde.append((ABBRUCH, saetze))
+    if weg in PROGRAMM_WEGE and frist and not (frist.isdigit() and int(frist) > 0):
         befunde.append((ABBRUCH, [
             f"TEAM_PROGRAMM_BAU_FRIST='{frist}' ist keine Zahl in Sekunden "
             f"(Kit-BL-352).", "  Leer lassen heisst 10800 (drei Stunden)."]))
@@ -202,38 +340,36 @@ def rollen_wege(umgebung, ab_phase):
 
 def rollen_weg_befunde(umgebung, ab_phase):
     """Die Wege der Pruefrollen (BL-354, Welle S2), wie der des Baus: ein
-    unbekannter Weg, `lokal` ohne Befehl oder ohne Platzhalter und die festen
-    Pfade des Programms sind ein Abbruch vor jedem Start."""
+    unbekannter Weg, ein Programm-Weg ohne Befehl oder ohne Platzhalter und
+    die festen Pfade des Programms sind ein Abbruch vor jedem Start."""
     befunde, lokale = [], []
     for rolle, weg in rollen_wege(umgebung, ab_phase).items():
         name = f"TEAM_WEG_{rolle.upper()}"
         programm = f"TEAM_PROGRAMM_{rolle.upper()}"
         if weg not in WEGE:
             befunde.append((ABBRUCH, [
-                f"{name}='{weg}' ist unbekannt — erlaubt sind 'entfernt' und "
-                f"'lokal'; die Auswahl je Stufe gibt es nur beim Bau "
-                f"(Kit-BL-354).",
+                f"{name}='{weg}' ist unbekannt — {ERLAUBT}; die Auswahl je "
+                f"Stufe gibt es nur beim Bau (Kit-BL-354).",
                 f"  Setzen in team.config.*, dann erneut starten: {name}="
-                f"entfernt (die Agenten-CLI) oder {name}=lokal mit {programm}."]))
+                f"entfernt (die Agenten-CLI), lokal oder openrouter mit "
+                f"{programm}.", ZURUFEN]))
             continue
-        if weg != "lokal":
+        if weg not in PROGRAMM_WEGE:
             continue
         lokale.append(rolle)
         befehl = (umgebung.get(programm) or "").strip()
         if not befehl:
             befunde.append((ABBRUCH, [
-                f"{name}='lokal', aber {programm} ist leer — die Rolle wuesste "
-                f"nicht, welches Programm sie ruft (Kit-BL-354).",
+                f"{name}='{weg}'{_herkunft(umgebung, rolle)}, aber {programm} "
+                f"ist leer — die Rolle wuesste nicht, welches Programm sie "
+                f"ruft (Kit-BL-354).",
                 f"  Eintragen in team.config.*: {programm} mit "
-                f"{' und '.join(PLATZHALTER[rolle])} darin — oder {name}="
-                f"entfernt."]))
+                f"{' und '.join(PLATZHALTER[rolle])} darin — oder ueber die "
+                f"Agenten-CLI ({name}=entfernt, fuer einen Lauf --entfernt)."]))
             continue
-        fehlt = [p for p in PLATZHALTER[rolle] if p not in befehl]
-        if fehlt:
-            befunde.append((ABBRUCH, [
-                f"{programm} traegt {' und '.join(fehlt)} nicht — ohne "
-                f"Platzhalter arbeitete das Programm an etwas anderem, als das "
-                f"Kit zaehlt (Kit-BL-354)."]))
+        saetze = klammer_befunde(programm, befehl, PLATZHALTER[rolle])
+        if saetze:
+            befunde.append((ABBRUCH, saetze))
     frist = (umgebung.get("TEAM_PROGRAMM_ROLLEN_FRIST") or "").strip()
     if lokale and frist and not (frist.isdigit() and int(frist) > 0):
         befunde.append((ABBRUCH, [
@@ -244,18 +380,59 @@ def rollen_weg_befunde(umgebung, ab_phase):
         saetze = werkzeug.feste_pfade_befunde(lokale, umgebung)
         if saetze:
             befunde.append((ABBRUCH, [
-                "Die lokalen Rollen passen nicht zu den festen Pfaden ihres "
-                "Programms — die Werkbank liest die Ordner des Kits nicht, bis "
+                "Die Rollen ueber ihr Programm passen nicht zu dessen festen "
+                "Pfaden — die Werkbank liest die Ordner des Kits nicht, bis "
                 "S5 sie aus der Konfiguration nimmt (Kit-BL-354):"]
                 + [f"    {satz}" for satz in saetze]
-                + ["  Angleichen oder die Rolle entfernt fahren "
-                   "(TEAM_WEG_<ROLLE>=entfernt), dann erneut starten."]))
+                + ["  Angleichen oder die Rolle ueber die Agenten-CLI fahren "
+                   "(TEAM_WEG_<ROLLE>=entfernt, fuer einen Lauf --entfernt), "
+                   "dann erneut starten."]))
     return befunde
 
 
+def betrag_befunde(umgebung, ab_phase):
+    """Den Betrag einer Pruefrolle ueber OpenRouter nennt das Programm nicht —
+    die Werkbank schreibt ihn nur in den Commit des Baus (Trailer `*-USD`).
+    Der Deckel des Laufs zaehlt ihn damit nicht. Eine Warnung: Der Weg ist
+    zugerufen oder eingestellt, also gewollt; sagen muss es das Kit trotzdem
+    (Welle S3)."""
+    fern = [r.capitalize() for r, weg in rollen_wege(umgebung, ab_phase).items()
+            if weg == "openrouter"]
+    if not fern:
+        return []
+    return [(WARNUNG, [
+        f"Ueber OpenRouter laufen {', '.join(fern)} — ihren Betrag nennt das "
+        f"Programm nicht (die Werkbank schreibt ihn nur in den Commit des "
+        f"Baus), der Deckel dieses Laufs zaehlt ihn also nicht "
+        f"(Kit-BL-354, Welle S3).",
+        "  Den Verbrauch bei OpenRouter nachsehen; im Ledger steht die Zeile "
+        "mit `auth` `api` und \"Betrag unbekannt\"."])]
+
+
+def wege_zeile(umgebung, ab_phase, mit_bau):
+    """Die Zeile "Wege beim Start: …" — der wirksame Weg je Rolle, deren Phase
+    ansteht, mit seiner Herkunft (Welle S3). None im Normalfall: alle ueber
+    die Agenten-CLI, alle aus der Konfiguration (BL-14)."""
+    eintraege = []
+    if mit_bau:
+        eintraege.append(("Bau", (umgebung.get("TEAM_WEG_RALPH") or "entfernt").strip(),
+                          weg_quelle(umgebung, "ralph")))
+    for rolle, weg in rollen_wege(umgebung, ab_phase).items():
+        eintraege.append((rolle.capitalize(), weg, weg_quelle(umgebung, rolle)))
+    if not eintraege or all(w == "entfernt" and q == "Konfiguration"
+                            for _, w, q in eintraege):
+        return None
+    if len({(w, q) for _, w, q in eintraege}) == 1:
+        _, weg, quelle = eintraege[0]
+        return (f"Wege beim Start: alle {weg} ({quelle}) — "
+                + ", ".join(n for n, _, _ in eintraege))
+    return "Wege beim Start: " + ", ".join(f"{n} {w} ({q})" for n, w, q in eintraege)
+
+
 def zaun_befunde(lokale_sweeps, fokus2):
-    """Der Fokus eines lokalen Sweeps ist der fokus-Zaun des Plans (Entscheid
-    des Owners 2026-12-06) — verlangt wird er statt TEAM_REDTEAM_FOCUS."""
+    """Der Fokus eines Sweeps ueber sein Programm (lokal oder ueber
+    OpenRouter) ist der fokus-Zaun des Plans (Entscheid des Owners
+    2026-12-06) — verlangt wird er statt TEAM_REDTEAM_FOCUS."""
     if not lokale_sweeps:
         return []
     namen = ", ".join(r.capitalize() for r in lokale_sweeps)
@@ -401,13 +578,26 @@ def buchungs_befunde():
         f"--kaskade {kaskade}"])]
 
 
-def _drucken(befunde, fokuslage):
+def _drucken(befunde, fokuslage, wege=None):
     for marke, zeilen in befunde:
         print(f"{marke} {zeilen[0]}")
         for zeile in zeilen[1:]:
             print(zeile)
+    if wege:
+        print(wege)
     if fokuslage:
         print(f"{FOKUS_ZEILE} {fokuslage}")
+
+
+def _wege_nach_art(umgebung, ab_phase, mit_bau):
+    """({weg: [Namen]}) der faelligen Wege — fuer die Pruefungen 3c."""
+    art = {}
+    if mit_bau:
+        art.setdefault((umgebung.get("TEAM_WEG_RALPH") or "entfernt").strip(),
+                       []).append("Bau")
+    for rolle, weg in rollen_wege(umgebung, ab_phase).items():
+        art.setdefault(weg, []).append(rolle.capitalize())
+    return art
 
 
 def _ergebnis(befunde):
@@ -428,38 +618,55 @@ def vollautomatik(ab_phase, uebernommen=False, umgebung=None):
         befunde += plan_befunde()
         befunde += weg_befunde(umgebung)
     befunde += rollen_weg_befunde(umgebung, ab_phase)
+    # Welle S3: der Weg ueber OpenRouter und ein stehengebliebener Schalter.
+    art = _wege_nach_art(umgebung, ab_phase, ab_phase <= 1)
+    befunde += openrouter_befunde(umgebung, art.get("openrouter", []))
+    befunde += schalter_befunde(umgebung, art.get("lokal", []))
+    befunde += betrag_befunde(umgebung, ab_phase)
     if ab_phase <= 3:
         fokus = (umgebung.get("TEAM_REDTEAM_FOCUS") or "").strip()
         fokus2 = (umgebung.get("TEAM_REDTEAM_FOCUS_2") or "").strip()
         ohne = (umgebung.get("TEAM_REDTEAM_OHNE_FOKUS") or "").strip() == "1"
-        # BL-354: Ein lokaler Sweep nimmt seinen Fokus aus dem fokus-Zaun des
-        # Plans; die Variable verlangt nur noch ein Sweep ueber die CLI.
+        # BL-354: Ein Sweep ueber sein Programm nimmt seinen Fokus aus dem
+        # fokus-Zaun des Plans; die Variable verlangt nur noch ein Sweep
+        # ueber die CLI.
         wege = rollen_wege(umgebung, ab_phase)
         sweeps = [r for r in ("harry", "marv") if r in wege]
-        lokal = [r for r in sweeps if wege[r] == "lokal"]
+        lokal = [r for r in sweeps if wege[r] in PROGRAMM_WEGE]
         if len(lokal) < len(sweeps):
             neu, fokuslage = fokus_befunde(fokus, fokus2, uebernommen, ohne)
             befunde += neu
         if lokal:
             befunde += zaun_befunde(lokal, fokus2)
-            zaun = ("fokus-Zaun des Plans (lokal: "
-                    + ", ".join(r.capitalize() for r in lokal) + ", Kit-BL-354)")
+            je_weg = {}
+            for r in lokal:
+                je_weg.setdefault(wege[r], []).append(r.capitalize())
+            zaun = ("fokus-Zaun des Plans ("
+                    + "; ".join(f"{w}: {', '.join(n)}" for w, n in je_weg.items())
+                    + ", Kit-BL-354)")
             fokuslage = (zaun if len(lokal) == len(sweeps)
                          else f"{fokuslage}; {zaun}")
     if ab_phase <= 1:
         befunde += schmutz_befunde(laufzeit, ignoriert)
         befunde += buchungs_befunde()
-    _drucken(befunde, fokuslage)
+    _drucken(befunde, fokuslage, wege_zeile(umgebung, ab_phase, ab_phase <= 1))
     return _ergebnis(befunde)
 
 
 def plan(umgebung=None):
     umgebung = os.environ if umgebung is None else umgebung
     befunde = plan_befunde() + weg_befunde(umgebung)
-    if befunde:
-        befunde[-1][1].append("  Kein Aufruf, keine Kosten.")
+    weg = (umgebung.get("TEAM_WEG_RALPH") or "entfernt").strip()
+    if weg == "openrouter":
+        befunde += openrouter_befunde(umgebung, ["Bau"])
+    abbruch = [b for b in befunde if b[0] == ABBRUCH]
+    if abbruch:
+        abbruch[-1][1].append("  Kein Aufruf, keine Kosten.")
+    if weg == "lokal":
+        # Eine Warnung haelt Ralph nicht an — sie steht vor dem Bau.
+        befunde += schalter_befunde(umgebung, ["Bau"])
     _drucken(befunde, None)
-    return 2 if befunde else 0
+    return 2 if abbruch else 0
 
 
 def _hilfe():

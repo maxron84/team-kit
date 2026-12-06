@@ -4,20 +4,29 @@
 # Arbeitet den aktiven Kaskaden-Plan Stufe für Stufe ab, ein Commit pro Stufe.
 #
 # Aufruf:   ./ralph.sh            (oder über ./vollautomatik.sh als Phase 1)
+#           ./ralph.sh --lokal | --openrouter | --entfernt
+#                         der Weg für DIESEN Lauf, statt TEAM_WEG_RALPH
+#                         (BL-354, Welle S3): lokal und openrouter bauen mit
+#                         dem Programm aus TEAM_PROGRAMM_BAU — openrouter
+#                         dasselbe Programm über OpenRouter —, entfernt über
+#                         die Agenten-CLI. Kein Weg wechselt von selbst
+#           ./ralph.sh --hilfe    (diesen Kopf ausgeben; auch --help, -h)
 # Env:      RALPH_BUDGET_USD  Budget pro Stufe (Default TEAM_ROLE_BUDGET_USD=20,
 #                             sofortiger Hard-Cap — Ralph committet als letzten
 #                             Schritt und hat danach ohnehin Feierabend, ein
 #                             gesprengtes Budget stoppt VOR dem State-Weiterschalten)
 #           TEAM_MODEL_LOOP   Modell (Default sonnet)
 #           AUTH_MODE         api|abo (siehe team/lib.sh)
-#           TEAM_WEG_RALPH    entfernt (die Agenten-CLI, Default) oder lokal:
+#           TEAM_WEG_RALPH    entfernt (die Agenten-CLI, Default), lokal:
 #                             je Stufe das Programm aus TEAM_PROGRAMM_BAU
-#                             (BL-352, siehe team.config.sh)
+#                             (BL-352), oder openrouter: dasselbe Programm
+#                             über OpenRouter (siehe team.config.sh)
 # Exit:     0 = Kaskade fertig/Cap erreicht · 1 = Fehler
 #           2 = kein Aufruf: Der aktive Plan liegt nicht im Git oder weicht vom
 #               letzten Commit ab (BL-333) — committen, dann erneut starten;
-#               ebenso ein unbekannter Weg, `lokal` ohne Programm oder eine
-#               Programm-Stufe, die vorab abgelehnt ist (BL-352)
+#               ebenso ein unbekanntes Argument, zwei verschiedene Zurufe,
+#               ein unbekannter Weg, `lokal` oder `openrouter` ohne Programm
+#               oder eine Programm-Stufe, die vorab abgelehnt ist (BL-352)
 #           42 = Session-Limit oder Abo-Anmeldung abgelaufen — Stufe pausiert (kein Fehler, State steht),
 #                siehe team_claude()/CLAUDE.md „Loop-Mechanik & Auth" — oder ein
 #                abgebrochener Rollenaufruf hat Arbeit liegen lassen (BL-326):
@@ -29,17 +38,19 @@
 #                (BL-327): State steht schon auf der nächsten Stufe — nicht neu
 #                bauen, die genannten Stellen reparieren und committen
 #           47 = lokale Stufe nicht quittiert (BL-352): Das Programm endete
-#                nicht mit Exit 0 und einem Commit, oder es hat die
-#                Abnahmetests verändert. State steht, nichts zurückgerollt,
-#                kein Rückfall auf die CLI — der Mensch entscheidet nach dem
-#                Bericht des Programms (im Log und darüber)
+#                nicht mit Exit 0 und einem Commit, hat die Abnahmetests
+#                verändert oder lief lokal bestellt über OpenRouter (Welle
+#                S3). State steht, nichts zurückgerollt, kein Rückfall — der
+#                Mensch entscheidet nach dem Bericht des Programms (im Log
+#                und darüber); für einen Lauf über OpenRouter: --openrouter
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
-# BL-223: Dieses Skript kennt keine Argumente — bis 2.13.1 hat es sie
-# deshalb NIE GELESEN, und `--hilfe` startete einen bezahlten Rollenlauf.
-team_argumente_pruefen "$@"
+# BL-223: Bis 2.13.1 las dieses Skript seine Argumente NIE, und `--hilfe`
+# startete einen bezahlten Rollenlauf. Seit Welle S3 (BL-354) nimmt es genau
+# eines: den Zuruf eines Wegs fuer diesen Lauf. Alles andere endet mit 2.
+team_zuruf_pruefen "$@"
 team_lock ralph
 
 # PLAN_DATEI: der aktive, ausgehärtete Kaskaden-Plan. Zeigt der Stakeholder
@@ -182,8 +193,13 @@ while true; do
     # das Auffrischen bauten die Stufen 2…N ohne Sicherheitsnetz.
     team_smoke_auffrischen
 
-    if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
-        echo "=== Ralph: Stufe $STUFE lokal (Plan: $PLAN_DATEI, Programm: $TEAM_PROGRAMM_BAU) ==="
+    # Welle S3: Die Kopfzeile nennt den Weg und woher er kommt, sobald er
+    # nicht der gewohnte ist (die CLI aus der Konfiguration, BL-14).
+    WEG_HERKUNFT="$(team_weg_quelle_text ralph)"
+    if team_weg_ist_programm ralph; then
+        echo "=== Ralph: Stufe $STUFE $(team_weg_wort "$TEAM_WEG_RALPH") ($WEG_HERKUNFT; Plan: $PLAN_DATEI, Programm: $TEAM_PROGRAMM_BAU) ==="
+    elif [ "$WEG_HERKUNFT" != "Konfiguration" ]; then
+        echo "=== Ralph: Stufe $STUFE über die Agenten-CLI ($WEG_HERKUNFT; Plan: $PLAN_DATEI, Budget: $RALPH_BUDGET_USD USD) ==="
     else
         echo "=== Ralph: Stufe $STUFE (Plan: $PLAN_DATEI, Budget: $RALPH_BUDGET_USD USD) ==="
     fi
@@ -200,8 +216,10 @@ while true; do
     # auf die CLI und ohne Rollback: Die Werkbank setzt ihren Baum nach einem
     # Fehlschlag selbst zurueck, und was sie committet hat, ist zu sichten,
     # nicht wegzuwerfen. Das Budget prueft nur ein entfernter Lauf des
-    # Programms (lokal 0 USD), mit derselben Regel wie unten.
-    if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
+    # Programms (lokal 0 USD), mit derselben Regel wie unten. Welle S3:
+    # `openrouter` ist dasselbe Programm ueber OpenRouter — sein Betrag
+    # zaehlt gegen den Deckel der Stufe.
+    if team_weg_ist_programm ralph; then
         HEAD_VORHER="$(git rev-parse HEAD 2>/dev/null || echo '')"
         team_raw_begin
         STASH_VORHER="$(team_stash_anzahl)"
@@ -212,15 +230,21 @@ while true; do
         case "$RC" in
             0) ;;
             47)
-                echo "Ralph: Stufe $STUFE ist lokal NICHT quittiert — Exit 47 (Kit-BL-352). $STATE_FILE bleibt auf $STUFE; nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+                echo "Ralph: Stufe $STUFE ist $(team_weg_wort "$TEAM_WEG_RALPH") NICHT quittiert — Exit 47 (Kit-BL-352). $STATE_FILE bleibt auf $STUFE; nichts zurückgerollt, kein Rückfall." >&2
                 echo "  Der Bericht des Programms steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
-                echo "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf entfernt bauen lassen (TEAM_WEG_RALPH=entfernt ./ralph.sh) oder nach einer Planänderung erneut starten." >&2
+                # Welle S3 (Entscheid des Owners 2026-12-06): Der Ausweg ist
+                # OpenRouter, ausdruecklich zugerufen — nicht die CLI.
+                if [ "$TEAM_WEG_RALPH" = "openrouter" ]; then
+                    echo "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, lokal erneut starten (./ralph.sh --lokal) oder nach einer Planänderung erneut starten." >&2
+                else
+                    echo "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf über OpenRouter bauen lassen (./ralph.sh --openrouter) oder nach einer Planänderung erneut starten." >&2
+                fi
                 exit 47 ;;
             2|130) exit "$RC" ;;
             *) exit 1 ;;
         esac
         if [ "$TEAM_LAST_COST" != "0" ]; then
-            echo "Ralph: Stufe $STUFE hat $TEAM_LAST_COST USD gekostet (das Programm baute entfernt)."
+            echo "Ralph: Stufe $STUFE hat $TEAM_LAST_COST USD gekostet (das Programm baute über OpenRouter)."
             RC=0
             team_budget_check "$TEAM_LAST_COST" "$RALPH_BUDGET_USD" "Ralph Stufe $STUFE" || RC=$?
             # Gesprengter Cap: Stopp VOR dem Weiterschalten, der Commit bleibt.
@@ -232,7 +256,7 @@ while true; do
         echo "$NEXT" > "$STATE_FILE"
         team_programm_changelog ralph "$OUT"
         stufe_steuerzeichen_halt "$STUFE" "$NEXT"
-        echo "Ralph: Stufe $STUFE lokal gebaut und quittiert — weiter mit $NEXT."
+        echo "Ralph: Stufe $STUFE $(team_weg_wort "$TEAM_WEG_RALPH") gebaut und quittiert — weiter mit $NEXT."
         continue
     fi
 

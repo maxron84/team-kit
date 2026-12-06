@@ -28,17 +28,25 @@
 #            der Commits, kein Fehlversuch, keine Eskalation an Axel; die
 #            Fix-Phase nimmt den naechsten Fund
 #       Lokal (TEAM_WEG_FRANK=lokal, BL-354) fixt das Programm aus
-#       TEAM_PROGRAMM_FRANK; die Ausgaenge bleiben, dazu: 46 auch bei Exit 7
-#       des Programms · 1 = nicht behoben, das Programm hat den Fund selbst
+#       TEAM_PROGRAMM_FRANK, bei openrouter dasselbe Programm über
+#       OpenRouter (Welle S3); die Ausgaenge bleiben, dazu: 46 auch bei Exit
+#       7 des Programms · 1 = nicht behoben, das Programm hat den Fund selbst
 #       weitergegeben (kein Zaehler, kein Rollback) · 42 = das Modell war
-#       nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal nicht quittiert
+#       nicht erreichbar · 2 = vorab abgelehnt, ein unbekanntes Argument oder
+#       ein unbekannter Weg · 47 = nicht quittiert (auch: lokal bestellt und
+#       über OpenRouter gelaufen)
+# Aufruf: ./frank.sh [--lokal | --openrouter | --entfernt]
+#         Der Zuruf ersetzt TEAM_WEG_FRANK für diesen Lauf (BL-354, Welle S3);
+#         --hilfe zeigt diesen Kopf.
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
 source ./team/lib.sh
-# BL-223: Dieses Skript kennt keine Argumente — bis 2.13.1 hat es sie
-# deshalb NIE GELESEN, und `--hilfe` startete einen bezahlten Rollenlauf.
-team_argumente_pruefen "$@"
+# BL-223: Bis 2.13.1 las dieses Skript seine Argumente NIE, und `--hilfe`
+# startete einen bezahlten Rollenlauf. Seit Welle S3 (BL-354) nimmt es den
+# Zuruf eines Wegs, sonst nichts.
+team_zuruf_pruefen "$@"
+team_weg_pruefen frank || exit 2
 team_lock frank || exit 1
 
 # Zwei-Schwellen-Modell (Stakeholder-Entscheid 2026-07-12, HM-32): Frank ist
@@ -95,9 +103,10 @@ fi
 # CHANGELOG. Kein Versuchszaehler und kein Rollback — scheitert der Fix, gibt
 # das Programm den Fund selbst weiter (an Axel, nach einem Fix-Plan an den
 # Menschen), und das Werkzeug bildet den Ausgang danach ab.
-if [ "$TEAM_WEG_FRANK" = "lokal" ]; then
-    echo "=== Frank: $HM lokal (Programm: $TEAM_PROGRAMM_FRANK) ==="
-    OUT="$(team_log_frei "$LOG_DIR/frank-${HM}-lokal-$(date +%Y%m%d-%H%M%S).json")"
+if team_weg_ist_programm frank; then
+    WEG_WORT="$(team_weg_wort "$TEAM_WEG_FRANK")"
+    echo "=== Frank: $HM $WEG_WORT ($(team_weg_quelle_text frank); Programm: $TEAM_PROGRAMM_FRANK) ==="
+    OUT="$(team_log_frei "$LOG_DIR/frank-${HM}-${TEAM_WEG_FRANK}-$(date +%Y%m%d-%H%M%S).json")"
     START_HASH="$(git rev-parse HEAD)"
     team_raw_begin
     STASH_VORHER="$(team_stash_anzahl)"
@@ -105,23 +114,23 @@ if [ "$TEAM_WEG_FRANK" = "lokal" ]; then
     team_programmrolle frank "$OUT" --hm "$HM" || RC=$?
     team_raw_pruefen frank || true
     team_stash_pruefen frank "$STASH_VORHER"
-    [ "$TEAM_LAST_COST" != "0" ] && echo "Frank: $HM lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt)."
+    [ "$TEAM_LAST_COST" != "0" ] && echo "Frank: $HM kostete $TEAM_LAST_COST USD (das Programm lief über OpenRouter)."
     STATUS_JETZT="$($TEAM_BEUTEBUCH_TOOL list | awk -v h="$HM" -F'\t' '$1==h{print $2}')"
     case "$RC" in
         0) ;;
         46)
             team_changelog_pruefen frank "$START_HASH" --fund "$HM"
             echo "[frank] $HM an den Menschen eskaliert — Stand: $($TEAM_BEUTEBUCH_TOOL list --stand | awk -v h="$HM" -F'\t' '$1==h{print $3}')" >&2
-            echo "  Lokal: kein Rollback, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372, Kit-BL-354)." >&2
+            echo "  Über das Programm: kein Rollback, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372, Kit-BL-354)." >&2
             exit 46 ;;
         1)
-            echo "[frank] $HM lokal nicht behoben — das Programm hat den Fund selbst weitergegeben (Status: ${STATUS_JETZT:-unbekannt}). Kein Rollback, kein Versuchszähler (Kit-BL-354)." >&2
+            echo "[frank] $HM $WEG_WORT nicht behoben — das Programm hat den Fund selbst weitergegeben (Status: ${STATUS_JETZT:-unbekannt}). Kein Rollback, kein Versuchszähler (Kit-BL-354)." >&2
             exit 1 ;;
         42)
-            echo "[frank] Das Programm erreichte das lokale Modell nicht — Fix pausiert. Kein Fehlversuch, der Status bleibt (Kit-BL-354)." >&2
+            echo "[frank] Das Programm erreichte sein Modell nicht ($WEG_WORT) — Fix pausiert. Kein Fehlversuch, der Status bleibt (Kit-BL-354)." >&2
             exit 42 ;;
         47)
-            echo "[frank] $HM lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+            echo "[frank] $HM $WEG_WORT NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI." >&2
             echo "  Der Bericht steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
             exit 47 ;;
         *) exit "$RC" ;;
@@ -147,7 +156,7 @@ if [ "$TEAM_WEG_FRANK" = "lokal" ]; then
         fi
         team_changelog_pruefen frank "$START_HASH" --fund "$HM"
         team_auswerteregel_pruefen frank "$START_HASH"
-        echo "[frank] $HM lokal erledigt (Dreisatz verifiziert)."
+        echo "[frank] $HM $WEG_WORT erledigt (Dreisatz verifiziert)."
         exit 0
     fi
     if ! team_reproducer_liegt_vor "$HM"; then

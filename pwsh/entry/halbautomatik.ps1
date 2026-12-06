@@ -12,6 +12,15 @@
     .\halbautomatik.cmd <schritt>  Einzelschritt ohne Menue (fuer Skripte/Tests):
                                    ralph | harry | marv | frank | axel | status | next
 
+  Der Zuruf eines Wegs (BL-354, Welle S3) gilt in beiden Betriebsarten fuer
+  jeden Schritt, den die Sitzung startet — statt TEAM_WEG_<ROLLE>:
+    .\halbautomatik.cmd --lokal [schritt]       das Programm der Rolle, lokal
+    .\halbautomatik.cmd --openrouter [schritt]  dasselbe Programm ueber OpenRouter
+    .\halbautomatik.cmd --entfernt [schritt]    die Agenten-CLI
+  Kein Weg wechselt von selbst. Fehlt im Menue einer Rolle das Programm,
+  endet der Start mit 2; ein Einzelschritt meldet es selbst. --hilfe zeigt
+  den Kopf.
+
   Env wie bei der Vollautomatik. Kein Gesamt-Deckel-Zwang: Hier siehst du die
   Kosten nach jedem Schritt selbst.
 #>
@@ -67,7 +76,8 @@ function Schritt-Ausfuehren {
         Team-Fehler "Unbekannter Schritt: $Schritt"
         return 2
     }
-    & pwsh -NoProfile -File "./$Schritt.ps1"
+    # BL-354, Welle S3: Der Zuruf der Sitzung geht als Argument an jeden Schritt.
+    & pwsh -NoProfile -File "./$Schritt.ps1" @script:zurufArgs
     return $LASTEXITCODE
 }
 
@@ -112,22 +122,54 @@ function Deckel-Dialog-Ralph {
     [Console]::Out.WriteLine("  → Deckel für diesen Lauf: $($env:TEAM_BUDGET_USD) USD.")
 }
 
+# --- Optionen: ein Schritt und der Zuruf eines Wegs (BL-354, Welle S3) -------
+$aufruf = 'Aufruf: .\halbautomatik.cmd [--lokal|--openrouter|--entfernt] [ralph|harry|marv|frank|axel|status|next|--hilfe]'
+$liste = @($args | Where-Object { $null -ne $_ -and "$_" -ne '' } | ForEach-Object { "$_" })
+if ($liste | Where-Object { $_ -in @('--hilfe', '--help', '-h') }) {   # BL-223
+    Team-HilfeKopf $PSCommandPath; exit 0
+}
+$schritt = ''
+foreach ($a in $liste) {
+    $zurufRc = team_zuruf_lesen $a $PSCommandPath
+    if ($zurufRc -eq 0) { continue }
+    if ($zurufRc -eq 2) { exit 2 }
+    if ($schritt -or $a.StartsWith('-')) { Team-Fehler $aufruf; exit 2 }
+    $schritt = $a
+}
+team_weg_zurufen
+$zuruf = team_zuruf_option
+$script:zurufArgs = @($zuruf | Where-Object { $_ })
+
+function Zuruf-Programme-Pruefen {
+    # Ruft die Sitzung einen Programm-Weg zu, braucht jede Rolle ihr
+    # Programm: Das Menue kann jede Rolle starten. Ausfuehrlich in der
+    # bash-Fassung. Rueckgabe $true, sonst die Meldung auf stderr und $false.
+    if (@('lokal', 'openrouter') -notcontains "$TEAM_WEG_ZURUF") { return $true }
+    $fehlt = @()
+    foreach ($r in $TEAM_WEG_ROLLEN) {
+        $name = if ($r -eq 'ralph') { 'TEAM_PROGRAMM_BAU' } else { "TEAM_PROGRAMM_$($r.ToUpper())" }
+        $wert = Get-Variable -Name $name -ValueOnly -ErrorAction SilentlyContinue
+        if (-not $wert) { $fehlt += $name }
+    }
+    if ($fehlt.Count -eq 0) { return $true }
+    Team-Fehler "Zuruf --$TEAM_WEG_ZURUF für die ganze Sitzung, aber ohne Programm: $($fehlt -join ', ') ist leer (Kit-BL-354, Welle S3). Kein Schritt gestartet."
+    Team-Fehler "  Eintragen in team.config.ps1 — oder nur einen Schritt starten: .\halbautomatik.cmd --$TEAM_WEG_ZURUF <rolle>."
+    return $false
+}
+
 # --- Einzelschritt-Modus (nicht-interaktiv) -----------------------------------
-if ($args.Count -ge 1) {
-    switch ($args[0]) {
-        { $_ -in @('--hilfe', '--help', '-h') } {   # BL-223
-            Team-HilfeKopf $PSCommandPath; exit 0
-        }
-        'status' { & pwsh -NoProfile -File ./team-status.ps1; exit $LASTEXITCODE }
+if ($schritt) {
+    switch ($schritt) {
+        'status' { & pwsh -NoProfile -File ./team-status.ps1 @script:zurufArgs; exit $LASTEXITCODE }
         'next'   { [Console]::Out.WriteLine((Naechster-Schritt)); exit 0 }
         { $_ -in @('ralph', 'harry', 'marv', 'frank', 'axel') } {
             if (-not (team_lock 'halbautomatik')) { exit 1 }
-            $rc = Schritt-Ausfuehren $args[0]
-            Deute-Exit $args[0] $rc
+            $rc = Schritt-Ausfuehren $schritt
+            Deute-Exit $schritt $rc
             exit $rc
         }
         default {
-            Team-Fehler 'Aufruf: .\halbautomatik.cmd [ralph|harry|marv|frank|axel|status|next|--hilfe]'
+            Team-Fehler $aufruf
             exit 2
         }
     }
@@ -137,13 +179,18 @@ if ($args.Count -ge 1) {
 if ([Console]::IsInputRedirected) {
     [Console]::Out.WriteLine('halbautomatik.ps1 ohne Terminal aufgerufen — hier ist der empfohlene nächste Schritt:')
     [Console]::Out.WriteLine("  $(Naechster-Schritt)")
-    [Console]::Out.WriteLine('Für einen konkreten Schritt: .\halbautomatik.cmd <ralph|harry|marv|frank|axel>')
+    $mitZuruf = if ($zuruf) { "$zuruf " } else { '' }
+    [Console]::Out.WriteLine("Für einen konkreten Schritt: .\halbautomatik.cmd $mitZuruf<ralph|harry|marv|frank|axel>")
     exit 0
 }
 
+if (-not (Zuruf-Programme-Pruefen)) { exit 2 }
 if (-not (team_lock 'halbautomatik')) { exit 1 }
 [Console]::Out.WriteLine('═══ T.E.A.M. Halbautomatik — Schritt für Schritt ═══')
 [Console]::Out.WriteLine('Du entscheidest jeden Schritt. [Enter]=Empfehlung · [q]=Schluss · [?]=Hilfe')
+if ($zuruf) {
+    [Console]::Out.WriteLine("Zuruf für diese Sitzung: $zuruf — jeder Schritt läuft $(team_weg_wort $TEAM_WEG_ZURUF) (Kit-BL-354, Welle S3).")
+}
 
 while ($true) {
     $empfohlen = Naechster-Schritt
@@ -170,7 +217,7 @@ while ($true) {
         '^(m|marv)$'  { $rc = Schritt-Ausfuehren 'marv';  Deute-Exit 'marv'  $rc; break }
         '^(f|frank)$' { $rc = Schritt-Ausfuehren 'frank'; Deute-Exit 'frank' $rc; break }
         '^(a|axel)$'  { $rc = Schritt-Ausfuehren 'axel';  Deute-Exit 'axel'  $rc; break }
-        '^(s|status)$' { & pwsh -NoProfile -File ./team-status.ps1; break }
+        '^(s|status)$' { & pwsh -NoProfile -File ./team-status.ps1 @script:zurufArgs; break }
         '^(q|quit|exit)$' {
             [Console]::Out.WriteLine('  Halbautomatik beendet. Der Rest wartet geduldig.')
             return

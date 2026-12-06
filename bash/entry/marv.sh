@@ -3,6 +3,12 @@
 # marv.sh — Read-Only Red Team, Schwerpunkt Chaos/Regression.
 # Duenner Wrapper: setzt Rolle + Auftrag, Rest macht redteam.sh.
 #
+# Aufruf: ./marv.sh [--lokal | --openrouter | --entfernt]
+#         Der Zuruf ersetzt TEAM_WEG_MARV für diesen Lauf (BL-354, Welle
+#         S3): lokal und openrouter sweepen mit dem Programm aus
+#         TEAM_PROGRAMM_MARV, entfernt über die Agenten-CLI. Exit-Codes:
+#         siehe team/redteam.sh. --hilfe zeigt diesen Kopf.
+#
 # BL-20: siehe harry.sh — der Default nennt keine Technologie mehr, sondern die
 # Methode. Projektseitige Uebersteuerung: TEAM_REDTEAM_AUFTRAG_MARV in
 # team.config.sh.

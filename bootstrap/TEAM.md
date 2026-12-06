@@ -416,6 +416,7 @@ Der Abschlussbericht der Vollautomatik nennt jeden solchen Eintrag.
 |---|---|---|
 | `./vollautomatik.sh` | `.\vollautomatik.cmd` | ganze Kaskade automatisch |
 | `./vollautomatik.sh --pruefen` | `.\vollautomatik.cmd --pruefen` | nur die Startprüfung, ohne Start — der Konsistenz-Check der Sequenz |
+| `./vollautomatik.sh --lokal` | `.\vollautomatik.cmd --lokal` | der Weg für **diesen** Lauf, statt der Konfiguration: `--lokal`, `--openrouter` oder `--entfernt` — an jedem Einstieg einer Rolle, an Halb- und Vollautomatik, Fix-Phase und `team-status` (`Kit-BL-354`) |
 | `./halbautomatik.sh [rolle]` | `.\halbautomatik.cmd [rolle]` | ein Schritt, Entscheidung bei dir |
 | `./fixphase.sh` | `.\fixphase.cmd` | nur die Fix-Phase (Frank ↔ Axel) mit Deckel, Bremse und Bericht |
 | `./team-status.sh` | `.\team-status.cmd` | Pipeline, Beutebuch, Kaskadenstand |
@@ -552,13 +553,13 @@ nächsten `--update`.
 |---|---|---|
 | `0` | durchgelaufen | Closeout machen |
 | `1` | **echter Fehler** | Log lesen, Ursache beheben |
-| `2` | **kein Lauf gestartet** — falsche Option, oder die Startprüfung hat angehalten: Plan nicht committet, kein Red-Team-Fokus oder (lokal) kein `fokus`-Zaun im Plan, ein Weg ohne Programm, Pfade, die nicht zum Programm passen (`Kit-BL-333`, `Kit-BL-336`, `Kit-BL-354`); ebenso eine lokale Rolle, die vorab abgelehnt hat | nichts gekostet. Die Meldung nennt den Weiterweg (Commit-Befehl, `TEAM_REDTEAM_FOCUS` setzen oder `TEAM_REDTEAM_OHNE_FOKUS=1`, den Zaun anlegen, den Wert angleichen), dann erneut starten. |
+| `2` | **kein Lauf gestartet** — falsche Option, zwei verschiedene Zurufe, oder die Startprüfung hat angehalten: Plan nicht committet, kein Red-Team-Fokus oder (lokal) kein `fokus`-Zaun im Plan, ein Weg ohne Programm, ein unbekannter Weg, Pfade, die nicht zum Programm passen, über OpenRouter ohne Schlüssel (`Kit-BL-333`, `Kit-BL-336`, `Kit-BL-354`); ebenso eine lokale Rolle, die vorab abgelehnt hat | nichts gekostet. Die Meldung nennt den Weiterweg (Commit-Befehl, `TEAM_REDTEAM_FOCUS` setzen oder `TEAM_REDTEAM_OHNE_FOKUS=1`, den Zaun anlegen, den Wert angleichen), dann erneut starten. |
 | `3` | nichts zu tun | normal, kein Fehler |
 | `42` | **Session-Limit**, **Abo-Anmeldung abgelaufen** oder **Wiederanlauf nach einem Abbruch** — Lauf pausiert | **kein Fehler.** Kein Datenverlust, State steht. Beim Limit später erneut starten; bei abgelaufener Anmeldung erst neu anmelden (`claude` starten, `/login`); nach einem abgebrochenen Rollenaufruf erst die liegengebliebenen Änderungen sichten (committen oder verwerfen) — die Zeile darüber sagt, welcher Fall vorliegt. |
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |
 | `46` | **Fund an den Menschen eskaliert** (`frank`, `Kit-BL-372`; lokal auch `axel`, `Kit-BL-354`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist); lokal auch, wenn die Antwort des Modells auch in Teilen ohne Form blieb (Exit 7 des Programms) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
-| `47` | **Lokale Stufe nicht quittiert** (nur bei `TEAM_WEG_RALPH=lokal`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig oder hat die Abnahmetests verändert. Ebenso eine **Prüfrolle, die lokal läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf entfernt bauen lassen (`TEAM_WEG_RALPH=entfernt` vor dem Start, bei einer Rolle `TEAM_WEG_<ROLLE>=entfernt`) oder den Plan ändern und neu starten. |
+| `47` | **Stufe über das Programm nicht quittiert** (bei `TEAM_WEG_RALPH` `lokal` oder `openrouter`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig, hat die Abnahmetests verändert oder lief lokal bestellt doch über OpenRouter. Ebenso eine **Prüfrolle, die über ihr Programm läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf über OpenRouter bauen lassen (`{{RUF}}ralph{{ENDUNG}} --openrouter`, bei einer Rolle ebenso) oder den Plan ändern und neu starten. |
 
 `42` ist die häufigste Verwechslung: Das ist kein Absturz, sondern eine saubere
 Pause. Nichts ist verloren, der Lauf setzt beim nächsten Start fort.
@@ -683,9 +684,9 @@ lässt. Die schreibt der Architekt vor dem Bau unter
 
 Den CHANGELOG-Eintrag der Stufe schreibt der Loop selbst, in einem eigenen
 Commit `docs(stufe<N>): CHANGELOG`. Im Ledger steht die Bauzeile mit 0 USD und
-`auth` `lokal`; Sekunden und Token stehen im Quellenfeld. Baute das Programm
-doch entfernt (es nennt dann einen Betrag), zählt der Betrag wie bei der CLI,
-mit demselben Deckel je Stufe. `TEAM_PROGRAMM_BAU_FRIST` (Default 10800 s)
+`auth` `lokal`; Sekunden und Token stehen im Quellenfeld. Baut das Programm
+über OpenRouter (Weg `openrouter`, unten), zählt sein Betrag wie bei der CLI
+unter `api`, mit demselben Deckel je Stufe. `TEAM_PROGRAMM_BAU_FRIST` (Default 10800 s)
 schützt den Loop vor einem hängenden Programm. Harry, Marv und Axel sehen die
 Abnahmetests im Plan-Ordner als fremdes Eigentum. `{{RUF}}vollautomatik{{ENDUNG}} --pruefen`
 nennt den Weg, über den gebaut wird.
@@ -728,6 +729,42 @@ Akte und committet selbst; das Kit prüft danach am Diff.
   Zeile der Rollen im Ledger trägt `auth` `lokal`, je Lauf Rolle, Sekunden und
   Token im Quellenfeld. `TEAM_PROGRAMM_ROLLEN_FRIST` (Default 10800 s) schützt
   den Lauf vor einem hängenden Programm.
+
+### Ein Lauf auf einem anderen Weg?
+
+Den Weg stellt `{{KONFIG}}` je Rolle ein; für **einen** Lauf rufst du ihn
+zu, statt die Datei zu ändern (`Kit-BL-354`):
+
+```bash
+{{RUF}}vollautomatik{{ENDUNG}} --lokal        # jede Rolle über ihr Programm, lokal
+{{RUF}}ralph{{ENDUNG}} --openrouter           # dasselbe Programm über OpenRouter
+{{RUF}}frank{{ENDUNG}} --entfernt             # die Agenten-CLI
+```
+
+Das gilt an jedem Einstieg einer Rolle, an Halb- und Vollautomatik, an der
+Fix-Phase und an `team-status` (dort zeigt es die Wege, die ein solcher Lauf
+nähme); die Automatiken reichen den Zuruf an jede Rolle weiter. **Kein Weg
+wechselt von selbst:** Ein Programm-Weg ohne Programm, zwei verschiedene
+Zurufe oder ein unbekannter Wert enden mit Exit 2, bevor etwas läuft — nie mit
+einem Rückfall. Die Startprüfung (Zeile „Wege beim Start“), die Kopfzeilen und
+`team-status` (Abschnitt „Wege“) nennen den wirksamen Weg und woher er kommt:
+Zuruf, Umgebung oder Konfiguration.
+
+- **`openrouter`** ist „entfernt“ im lokalen Kit, nur für Ausnahmen: dasselbe
+  Programm, aber über OpenRouter. Das Kit setzt ihm dafür
+  `TEAM_PROGRAMM_OPENROUTER` in die Umgebung (Vorgabe `WERKBANK_OPENROUTER=1`)
+  und verlangt `OPENROUTER_API_KEY`. Der Betrag zählt unter `api` und gegen
+  den Deckel; den Betrag einer Prüfrolle nennt die Werkbank nicht — die Zeile
+  im Ledger sagt dann „Betrag unbekannt“, und die Startprüfung warnt davor.
+- **`lokal`** nimmt dem Programm diesen Schalter und den Schlüssel heraus. Läuft
+  ein lokal bestellter Lauf trotzdem über OpenRouter, ist er nicht quittiert
+  (Exit 47).
+- **`entfernt`** bleibt die Agenten-CLI. Steht eine Rolle auf `lokal`, läuft sie
+  über die CLI nur auf ausdrücklichen Zuruf.
+
+Ein lokal gebauter Lauf ohne Rohlog — etwa aus der Zeit vor der Programm-Stufe —
+lässt sich mit `{{RUF}}team-status{{ENDUNG}} --akteur-abschluss ralph lokal 0
+<domaene> --kaskade <N>` nachtragen (`Kit-BL-380`).
 
 ---
 

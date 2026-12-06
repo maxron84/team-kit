@@ -15,6 +15,18 @@
 #                                        Start hielte an, 1 nicht geprueft.
 #                                        Mit derselben Umgebung wie der Start
 #                                        rufen — sonst fehlt ihr der Fokus)
+#          ./vollautomatik.sh --lokal | --openrouter | --entfernt
+#                                       (der Zuruf: der Weg für DIESEN Lauf,
+#                                       für jede Rolle statt TEAM_WEG_<ROLLE>
+#                                       — BL-354, Welle S3. lokal und
+#                                       openrouter fahren das Programm der
+#                                       Rolle, openrouter dasselbe über
+#                                       OpenRouter; entfernt die Agenten-CLI.
+#                                       Mit --von-vorn und --pruefen
+#                                       kombinierbar; die Startpruefung nennt
+#                                       die Wege mit ihrer Herkunft. Kein Weg
+#                                       wechselt von selbst: Ohne Programm
+#                                       endet ein Zuruf mit 2)
 #          ./vollautomatik.sh --hilfe    (diesen Kopf ausgeben; auch --help, -h)
 # Env:     TEAM_MAX_RUNDEN   Fix-Runden Frank/Axel (Default 12) — grobe Obergrenze.
 #          TEAM_FIX_MAX_STAGNATION  Auslauf-Bremse (Default = TEAM_FRANK_MAX_VERSUCHE,
@@ -108,9 +120,16 @@ for arg in "$@"; do
         --von-vorn) VON_VORN=1 ;;
         --pruefen) PRUEFEN=1 ;;
         --hilfe|--help|-h) team_hilfe_kopf; exit 0 ;;   # BL-223
-        *) echo "Unbekannte Option: $arg — erlaubt: --von-vorn, --pruefen, --hilfe" >&2; exit 2 ;;
+        *) team_zuruf_lesen "$arg" && continue          # BL-354, Welle S3
+           echo "Unbekannte Option: $arg — erlaubt: --von-vorn, --pruefen, --hilfe und der Zuruf eines Wegs: --lokal, --openrouter, --entfernt" >&2; exit 2 ;;
     esac
 done
+# BL-354, Welle S3: Der Zuruf gilt fuer jede Rolle dieses Laufs. Die Kinder
+# bekommen ihn als Option, nicht ueber die Umgebung — so steht er in jeder
+# Kommandozeile, und ein Neustart nennt ihn mit (NEUSTART).
+team_weg_zurufen
+ZURUF="$(team_zuruf_option)"
+NEUSTART="./vollautomatik.sh${ZURUF:+ $ZURUF}"
 # BL-241: Der Name verspricht "ab Phase N" — bis hierher galt nur `1`, und
 # `=4` wurde STILL ignoriert: Der naheliegende Griff fuer "nur fixen" fuehrte
 # lautlos zum teuersten Ergebnis, einem vollen Lauf samt zwei Sweeps. Jetzt
@@ -493,11 +512,11 @@ abbruch_bericht() {
     if [ "$stand" -lt 4 ]; then
         log "ACHTUNG: Die Phase Red Team wurde NICHT erreicht — diese Kaskade ist UNGEPRUEFT."
         log "  Ein leeres Beutebuch heisst hier 'niemand hat gesucht', nicht 'nichts gefunden'."
-        log "  Kein Closeout, bevor der Sweep gelaufen ist:  ./vollautomatik.sh (setzt bei $(phasen_name "$stand") fort)"
+        log "  Kein Closeout, bevor der Sweep gelaufen ist:  $NEUSTART (setzt bei $(phasen_name "$stand") fort)"
     elif [ -n "$offen" ]; then
         log "Offene Funde:"
         printf '%s\n' "$offen" | sed 's/^/    /'
-        log "Fixphase fortsetzen:  ./fixphase.sh   (Frank und Axel, mit Deckel und Bremse — Kit-BL-204)"
+        log "Fixphase fortsetzen:  ./fixphase.sh${ZURUF:+ $ZURUF}   (Frank und Axel, mit Deckel und Bremse — Kit-BL-204)"
         log "Danach der Closeout:  ./team-status.sh --rollen-abschluss $nr <domaene>"
     else
         log "Keine offenen Funde — nur der Closeout fehlt:"
@@ -507,9 +526,9 @@ abbruch_bericht() {
     # Semantik, die das Skript nicht hatte — und der Mensch handelt nach der
     # Zusage, nicht nach dem Code.
     if [ -f "$PHASEN_STATE" ]; then
-        log "Ganzen Lauf fortsetzen: ./vollautomatik.sh (setzt bei $(phasen_name "$(sed -n 1p "$PHASEN_STATE")") fort; --von-vorn beginnt bei Phase 1)"
+        log "Ganzen Lauf fortsetzen: $NEUSTART (setzt bei $(phasen_name "$(sed -n 1p "$PHASEN_STATE")") fort; --von-vorn beginnt bei Phase 1)"
     else
-        log "Ganzen Lauf fortsetzen: ./vollautomatik.sh (beginnt bei Phase 1)"
+        log "Ganzen Lauf fortsetzen: $NEUSTART (beginnt bei Phase 1)"
     fi
 }
 
@@ -561,15 +580,28 @@ nur_pruefen() {
     exit "$SP_RC"
 }
 
+# Welle S3: woher ein Weg kommt, wenn nicht aus der Konfiguration — fuer die
+# Kopfzeilen. herkunft_klammer gibt " (Zuruf --lokal)", herkunft_komma
+# ", Zuruf --lokal"; beide sind leer bei der Konfiguration (BL-14).
+herkunft_klammer() {
+    local quelle; quelle="$(team_weg_quelle_text "$1")"
+    [ "$quelle" = "Konfiguration" ] || printf ' (%s)' "$quelle"
+}
+herkunft_komma() {
+    local quelle; quelle="$(team_weg_quelle_text "$1")"
+    [ "$quelle" = "Konfiguration" ] || printf ', %s' "$quelle"
+}
+
 # BL-352, BL-354 Ebene 1: Welcher Weg baut, wenn Phase 1 ansteht — fuer die
 # Pruefung ohne Start und die Kopfzeile von Phase 1. Leer, wenn der Lauf erst
-# spaeter beginnt.
+# spaeter beginnt. Welle S3: mit `openrouter` und der Herkunft.
 bau_weg_zusatz() {
     if [ "${AB_PHASE:-1}" -le 1 ]; then
-        if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
-            printf '; der Bau lokal, je Stufe: %s (Kit-BL-352)' "$TEAM_PROGRAMM_BAU"
+        if team_weg_ist_programm ralph; then
+            printf '; der Bau %s%s, je Stufe: %s (Kit-BL-352)' \
+                "$(team_weg_wort "$TEAM_WEG_RALPH")" "$(herkunft_klammer ralph)" "$TEAM_PROGRAMM_BAU"
         else
-            printf '; der Bau entfernt, über die Agenten-CLI'
+            printf '; der Bau entfernt, über die Agenten-CLI%s' "$(herkunft_klammer ralph)"
         fi
     fi
     rollen_weg_zusatz
@@ -579,17 +611,20 @@ bau_weg_zusatz() {
 # die Kopfzeile von Phase 4. Leer, wenn keine (der Normalfall sagt nichts
 # Neues, BL-14).
 rollen_weg_zusatz() {
-    local rolle lokal=""
+    local rolle lokal="" fern="" zuruf=""
     for rolle in harry marv frank axel; do
         case "$rolle" in
             harry) [ "${AB_PHASE:-1}" -le 2 ] || continue ;;
             marv) [ "${AB_PHASE:-1}" -le 3 ] || continue ;;
         esac
-        if [ "$(team_weg_der_rolle "$rolle")" = "lokal" ]; then
-            lokal="${lokal:+$lokal, }${rolle^}"
-        fi
+        case "$(team_weg_der_rolle "$rolle")" in
+            lokal) lokal="${lokal:+$lokal, }${rolle^}" ;;
+            openrouter) fern="${fern:+$fern, }${rolle^}" ;;
+        esac
     done
-    [ -n "$lokal" ] && printf '; lokal über ihr Programm: %s (Kit-BL-354)' "$lokal"
+    [ -n "$TEAM_WEG_ZURUF" ] && zuruf="Zuruf --$TEAM_WEG_ZURUF, "
+    [ -n "$lokal" ] && printf '; lokal über ihr Programm: %s (%sKit-BL-354)' "$lokal" "$zuruf"
+    [ -n "$fern" ] && printf '; über OpenRouter: %s (%sKit-BL-354, Welle S3)' "$fern" "$zuruf"
     return 0
 }
 
@@ -602,7 +637,7 @@ phasen_zeiger_lesen
 # zweite Stelle. Er kommt zuerst, weil halbe Arbeit sonst als geaenderter
 # Plan oder schmutziger Baum fehlgedeutet wird.
 if ! team_wiederanlauf_pruefen; then
-    log "⏸ Lauf angehalten, bevor eine Rolle startet — ein abgebrochener Rollenaufruf hat Änderungen liegen lassen (Kit-BL-326, Einzelheiten darüber). Sichten (committen oder verwerfen), dann './vollautomatik.sh' erneut starten. Kein Fehler, State steht."
+    log "⏸ Lauf angehalten, bevor eine Rolle startet — ein abgebrochener Rollenaufruf hat Änderungen liegen lassen (Kit-BL-326, Einzelheiten darüber). Sichten (committen oder verwerfen), dann '$NEUSTART' erneut starten. Kein Fehler, State steht."
     exit 42
 fi
 
@@ -611,20 +646,23 @@ startpruefung_fahren
 case "$SP_RC" in
     0) ;;
     2) exit 2 ;;
-    3) STARTPRUEFUNG_BEFUNDE="$(printf '%s\n' "$SP_AUS" | grep -v '^Red-Team-Fokus beim Start:' || true)" ;;
+    3) STARTPRUEFUNG_BEFUNDE="$(printf '%s\n' "$SP_AUS" | grep -v -e '^Red-Team-Fokus beim Start:' -e '^Wege beim Start:' || true)" ;;
     *) log "Startprüfung lief nicht (Exit $SP_RC) — NICHT geprüft (Kit-BL-330)." ;;
 esac
 
 # --- Phase 1: Ralph baut die Kaskade -----------------------------------------
 if phasen_faellig 1; then
-if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
-    log "=== PHASE 1: Ralph (Bau der Kaskade, lokal: $TEAM_PROGRAMM_BAU) ==="
+if team_weg_ist_programm ralph; then
+    log "=== PHASE 1: Ralph (Bau der Kaskade, $(team_weg_wort "$TEAM_WEG_RALPH")$(herkunft_komma ralph): $TEAM_PROGRAMM_BAU) ==="
+elif [ -n "$(herkunft_komma ralph)" ]; then
+    log "=== PHASE 1: Ralph (Bau der Kaskade, über die Agenten-CLI$(herkunft_komma ralph)) ==="
 else
     log "=== PHASE 1: Ralph (Bau der Kaskade) ==="
 fi
-./ralph.sh; rc=$?
+# shellcheck disable=SC2086 # $ZURUF ist leer oder genau ein Wort
+./ralph.sh $ZURUF; rc=$?
 if [ "$rc" -eq 42 ]; then
-    log "⏸ Lauf pausiert (Ralph) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach './vollautomatik.sh' erneut starten. Kein Fehler, kein Datenverlust (State steht)."
+    log "⏸ Lauf pausiert (Ralph) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach '$NEUSTART' erneut starten. Kein Fehler, kein Datenverlust (State steht)."
     exit 42
 fi
 if [ "$rc" -eq 2 ]; then
@@ -640,7 +678,8 @@ if [ "$rc" -eq 47 ]; then
     # BL-352: Eigener Ausgang, kein "Fehler": Das Programm hat die Stufe nicht
     # gebaut oder die Abnahmetests veraendert. Kein Gate (die Suite ist nicht
     # gemessen), kein Rueckfall auf die CLI — der Mensch entscheidet.
-    log "⚠ Lokale Stufe nicht quittiert (Kit-BL-352) — Lauf gestoppt, der Mensch entscheidet: Bericht des Programms im Log von Ralph (darüber). Nichts zurückgerollt, kein Rückfall auf die CLI."
+    if [ "$TEAM_WEG_RALPH" = "openrouter" ]; then STUFE_ART="Stufe über OpenRouter"; else STUFE_ART="Lokale Stufe"; fi
+    log "⚠ $STUFE_ART nicht quittiert (Kit-BL-352) — Lauf gestoppt, der Mensch entscheidet: Bericht des Programms im Log von Ralph (darüber). Nichts zurückgerollt, kein Rückfall."
     exit 47
 fi
 if [ "$rc" -eq 43 ]; then
@@ -656,7 +695,7 @@ if [ "$rc" -eq 45 ]; then
     # BL-327: Die Stufe ist gebaut und quittiert, ihr Commit traegt ein
     # Steuerzeichen. Kein "Fehler" im Log, aus demselben Grund wie bei 43:
     # Ein Neubau zahlte die fertige Stufe ein zweites Mal.
-    log "⚠ Stufe gebaut, aber Steuerzeichen im Ergebnis (Kit-BL-327) — Lauf gestoppt. NICHT neu bauen: die von Ralph genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann './vollautomatik.sh' erneut starten."
+    log "⚠ Stufe gebaut, aber Steuerzeichen im Ergebnis (Kit-BL-327) — Lauf gestoppt. NICHT neu bauen: die von Ralph genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann '$NEUSTART' erneut starten."
     exit 45
 fi
 if [ "$rc" -ne 0 ]; then
@@ -681,21 +720,24 @@ phase_nr=1
 for rolle in harry marv; do
     phase_nr=$((phase_nr + 1))
     phasen_faellig "$phase_nr" || { log "=== PHASE Red Team: $rolle — uebersprungen (Faden aufgenommen, Kit-BL-217) ==="; continue; }
-    if [ "$(team_weg_der_rolle "$rolle")" = "lokal" ]; then
-        log "=== PHASE Red Team: $rolle (lokal, Fokus aus dem fokus-Zaun des Plans) ==="
+    if team_weg_ist_programm "$rolle"; then
+        log "=== PHASE Red Team: $rolle ($(team_weg_wort "$(team_weg_der_rolle "$rolle")")$(herkunft_komma "$rolle"), Fokus aus dem fokus-Zaun des Plans) ==="
+    elif [ -n "$(herkunft_komma "$rolle")" ]; then
+        log "=== PHASE Red Team: $rolle (über die Agenten-CLI$(herkunft_komma "$rolle")) ==="
     else
         log "=== PHASE Red Team: $rolle ==="
     fi
-    ./"$rolle".sh; rc=$?
+    # shellcheck disable=SC2086
+    ./"$rolle".sh $ZURUF; rc=$?
     case "$rc" in
         0) log "$rolle hat einen Sweep abgeschlossen."; beutebuch_lint_nach "$rolle" ;;
         3) log "$rolle: nichts Neues zu prüfen." ;;
-        42) log "⏸ Lauf pausiert ($rolle) — Session-Limit, abgelaufene Abo-Anmeldung oder (lokal) ein Modell, das nicht erreichbar war; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316, Kit-BL-354). Danach './vollautomatik.sh' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
+        42) log "⏸ Lauf pausiert ($rolle) — Session-Limit, abgelaufene Abo-Anmeldung oder (über das Programm) ein Modell, das nicht erreichbar war; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316, Kit-BL-354). Danach '$NEUSTART' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
         # BL-354: Der lokale Sweep hat nicht begonnen (Platzhalter, feste
         # Pfade, schmutziger Baum) oder das Programm lehnte ab, bevor es das
         # Modell fragte — kein Fehler der Rolle, der Weiterweg steht darueber.
         2) log "$rolle hat den Sweep nicht begonnen (Exit 2, Grund darüber) — nichts gekostet (Kit-BL-354)."; exit 2 ;;
-        47) log "⚠ $rolle lokal nicht quittiert (Kit-BL-354) — Lauf gestoppt, der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt, kein Rückfall auf die CLI."; exit 47 ;;
+        47) log "⚠ $rolle über das Programm nicht quittiert (Kit-BL-354) — Lauf gestoppt, der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt, kein Rückfall."; exit 47 ;;
         *) log "$rolle endete mit ECHTEM Fehler ($rc: is_error/Guard-Verletzung/Aufruf-Fehlschlag — ein bloß fehlendes Promise bei sauberem Fund liefert bereits 0) — Vollautomatik stoppt."; exit 1 ;;
     esac
     phasen_naechste $((phase_nr + 1))
@@ -709,12 +751,13 @@ if [ -n "${TEAM_REDTEAM_FOCUS_2:-}" ] && phasen_faellig 3; then
     for rolle in harry marv; do
         log "=== PHASE Red Team: $rolle — zweiter Durchgang (eigener Fokus, Kit-BL-296) ==="
         vorher_var="VORHER_${rolle}"
+        # shellcheck disable=SC2086
         TEAM_REDTEAM_FOCUS="$TEAM_REDTEAM_FOCUS_2" \
-            TEAM_REDTEAM_ZWEITER_DURCHGANG="${!vorher_var}" ./"$rolle".sh; rc=$?
+            TEAM_REDTEAM_ZWEITER_DURCHGANG="${!vorher_var}" ./"$rolle".sh $ZURUF; rc=$?
         case "$rc" in
             0) log "$rolle hat den zweiten Durchgang abgeschlossen."; beutebuch_lint_nach "$rolle (2. Durchgang)" ;;
             3) log "$rolle: im zweiten Durchgang nichts zu prüfen." ;;
-            42) log "⏸ Lauf pausiert ($rolle, 2. Durchgang) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach './vollautomatik.sh' erneut starten."; exit 42 ;;
+            42) log "⏸ Lauf pausiert ($rolle, 2. Durchgang) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach '$NEUSTART' erneut starten."; exit 42 ;;
             *) log "$rolle endete im zweiten Durchgang mit ECHTEM Fehler ($rc) — Vollautomatik stoppt."; exit 1 ;;
         esac
         budget_ok || { abbruch_bericht "Budget-Deckel"; exit 1; }
@@ -729,7 +772,7 @@ phasen_naechste 4
 # deckelt das nur grob (bis zu 12 teure Runden). STAGNATION zählt Runden OHNE
 # Fortschritt (kein Frank-Fix, keine neue Axel-Akte, kein Beutebuch-Statuswechsel)
 # und bricht früh und benannt ab, statt leerzudrehen.
-log "=== PHASE 4: Fix-Runden (max $MAX_RUNDEN, Auslauf-Bremse ab $STAGNATION_MAX Leerlauf-Runden in Folge$( [ "$TEAM_WEG_FRANK" = "lokal" ] && printf '; Frank lokal'; [ "$TEAM_WEG_AXEL" = "lokal" ] && printf '; Axel lokal'; true)) ==="
+log "=== PHASE 4: Fix-Runden (max $MAX_RUNDEN, Auslauf-Bremse ab $STAGNATION_MAX Leerlauf-Runden in Folge$( team_weg_ist_programm frank && printf '; Frank %s%s' "$(team_weg_wort "$TEAM_WEG_FRANK")" "$(herkunft_klammer frank)"; team_weg_ist_programm axel && printf '; Axel %s%s' "$(team_weg_wort "$TEAM_WEG_AXEL")" "$(herkunft_klammer axel)"; true)) ==="
 fix_start_merken
 runde=0
 stagnation=0
@@ -744,7 +787,8 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
     fortschritt=0
     VORHER="$($TEAM_BEUTEBUCH_TOOL list)"
 
-    ./frank.sh; rc=$?
+    # shellcheck disable=SC2086
+    ./frank.sh $ZURUF; rc=$?
     case "$rc" in
         0) getan=1; fortschritt=1; log "Runde $runde: Frank hat einen Fund gefixt." ;;
         3) : ;;  # kein Frank-Fund
@@ -756,7 +800,7 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
         # leer und meldet den Fund benannt, statt ihn zu verschweigen.
         5) getan=1
            log "Runde $runde: Franks Auftrag am Kopf der Warteschlange ist unbrauchbar (Kit-BL-210) — der Fundblock gehoert nachgebessert. Dahinter liegende Funde bleiben ungesehen, solange er dort steht." ;;
-        42) log "⏸ Lauf pausiert (Frank) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach './vollautomatik.sh' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
+        42) log "⏸ Lauf pausiert (Frank) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach '$NEUSTART' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
         # BL-214: derselbe vierte Ausgang wie bei Ralph, dieselbe Behandlung —
         # NICHT als Fehlversuch zaehlen und den Lauf stoppen, statt bezahlte,
         # wahrscheinlich fertige Arbeit wegzuwerfen.
@@ -764,7 +808,7 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
         # BL-327: Fix fertig, Fund erledigt, aber das Ergebnis traegt ein
         # Steuerzeichen. Als Fehlversuch (`*`) liefe die Fix-Phase weiter bis
         # "beendet" — genau der Ausgang aus BL-341.
-        45) log "⚠ Fix fertig, aber Steuerzeichen im Ergebnis (Kit-BL-327) — Lauf gestoppt. Der Fund bleibt erledigt; die von Frank genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann './vollautomatik.sh' erneut starten."; exit 45 ;;
+        45) log "⚠ Fix fertig, aber Steuerzeichen im Ergebnis (Kit-BL-327) — Lauf gestoppt. Der Fund bleibt erledigt; die von Frank genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann '$NEUSTART' erneut starten."; exit 45 ;;
         # BL-372: Der Fund braucht den Menschen. Bis hierher endete das in
         # drei Rollbacks und einer Ermittlung — oder als vierter Ausgang
         # (43) mit stehendem Lauf, waehrend weitere Funde warteten. Ein
@@ -774,7 +818,7 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
         # BL-354: Frank lokal hat nicht begonnen (feste Pfade, Baum) oder ist
         # nicht quittiert — beides trifft jeden weiteren Fund genauso.
         2) log "Frank hat nicht begonnen (Exit 2, Grund darüber) — Lauf gestoppt, nichts gekostet (Kit-BL-354)."; exit 2 ;;
-        47) log "⚠ Frank lokal nicht quittiert (Kit-BL-354) — Lauf gestoppt, der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt."; exit 47 ;;
+        47) log "⚠ Frank über das Programm nicht quittiert (Kit-BL-354) — Lauf gestoppt, der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt."; exit 47 ;;
         *) getan=1; log "Runde $runde: Frank-Fehlversuch (ggf. Eskalation an Axel)." ;;
     esac
     [ "$getan" -eq 1 ] && beutebuch_lint_nach "Frank (Runde $runde)"
@@ -782,17 +826,18 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
 
     # Axel nur rufen, wenn ein Fall auf ihn wartet.
     if $TEAM_BEUTEBUCH_TOOL first "an Axel übergeben" >/dev/null; then
-        ./axel.sh; rc=$?
+        # shellcheck disable=SC2086
+        ./axel.sh $ZURUF; rc=$?
         case "$rc" in
             0) getan=1; fortschritt=1; log "Runde $runde: Axel hat eine Ermittlungsakte geliefert." ;;
             3) : ;;
-            42) log "⏸ Lauf pausiert (Axel) — Session-Limit, abgelaufene Abo-Anmeldung oder (lokal) ein Modell, das nicht erreichbar war; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316, Kit-BL-354). Danach './vollautomatik.sh' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
+            42) log "⏸ Lauf pausiert (Axel) — Session-Limit, abgelaufene Abo-Anmeldung oder (über das Programm) ein Modell, das nicht erreichbar war; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316, Kit-BL-354). Danach '$NEUSTART' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
             # BL-354: Axel lokal gibt einen Fall an den Menschen (die Ursache
             # liegt im Fund, oder die Antwort blieb ohne Form) — ein Ausgang
             # wie Franks 46, kein Fehler.
             46) getan=1; fortschritt=1; log "Runde $runde: Axel hat einen Fund an den Menschen gegeben (Kit-BL-372, Kit-BL-354) — weiter mit dem nächsten; der Abschlussbericht nennt ihn." ;;
             2) log "Axel hat nicht begonnen (Exit 2, Grund darüber) — Lauf gestoppt, nichts gekostet (Kit-BL-354)."; exit 2 ;;
-            47) log "⚠ Axel lokal nicht quittiert (Kit-BL-354) — Lauf gestoppt, der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt."; exit 47 ;;
+            47) log "⚠ Axel über das Programm nicht quittiert (Kit-BL-354) — Lauf gestoppt, der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt."; exit 47 ;;
             *) getan=1; log "Runde $runde: Axel-Fehler ($rc) — Fall bleibt offen." ;;
         esac
         beutebuch_lint_nach "Axel (Runde $runde)"
@@ -854,7 +899,9 @@ log "=== ABSCHLUSSBERICHT ==="
 # zitierte er die Zeilen, die er gerade selbst hineinschreibt, als "letzte 3
 # Zeilen". Nur fuer diesen einen Aufruf: Die Rollen erben die Variable nicht,
 # und ein Bericht von Hand nach dem Lauf zeigt die Zeilen wie bisher.
-TEAM_LAUF_LOG="$LAUF_LOG" ./team-status.sh || true
+# BL-354, Welle S3: Der Bericht nennt die Wege DIESES Laufs — mit seinem Zuruf.
+# shellcheck disable=SC2086
+TEAM_LAUF_LOG="$LAUF_LOG" ./team-status.sh $ZURUF || true
 # BL-240: Betrag und Aufzaehlung darunter beschreiben jetzt DIESELBE Menge —
 # alle Rollen dieses Laufs. Vorher stand ueber einer Liste aus dem Ralph-
 # Ordner (egal aus welchem Lauf) ein Betrag ueber alle Rollen dieses Laufs; im

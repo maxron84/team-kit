@@ -76,6 +76,17 @@ hinten.
   `TEAM_PROGRAMM_PROTOKOLL`, `programmstufe.py rolle`. Was der Vertrag offen
   ließ, steht unten im Abschnitt S2; die pwsh-Hälfte mit ihren Punkten in
   [`windows-nachweis.md`](windows-nachweis.md).
+- **S3 ist gebaut** (2026-12-06): der Zuruf `--lokal`, `--openrouter`,
+  `--entfernt` an allen Einstiegen, der Weg `openrouter` (vor dem Bau
+  entschieden, unten „Fragen an den Owner — vor S3“), die Herkunft je Weg,
+  dazu `BL-377`, `BL-380` und `BL-381`. Was der Vertrag offen ließ, steht
+  unten im Abschnitt S3; die pwsh-Hälfte mit ihren Punkten in
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis, Stand
+  2026-12-07 0:10:** schnelle Prüfer grün, Kit-Suite 2462 passed (rot nur
+  `test_bl173`); `kit-test.sh` im zweiten Lauf grün bis auf Schritt 8, dort
+  rot nur `BL-382` (der Lauf erreichte ihn um 0:01). **Offen: ein dritter
+  `kit-test.sh`, nicht über Mitternacht** — auf Ansage des Owners nicht mehr
+  gestartet; zuerst in der nächsten Sitzung.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -130,7 +141,7 @@ hinten.
 |---|---|---|---|
 | S1 | Der Bau lokal über die Naht — **gebaut 2026-12-06** | `BL-352`, `BL-354` Ebene 1, `BL-247` (4) | L |
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
-| S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
+| S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
 | S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` | `BL-354`, `BL-379` | L |
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
@@ -282,20 +293,76 @@ Plan der Kaskade braucht seinen `fokus`-Zaun, wie jeder Plan dort seit K23.
 Marv, Frank, Axel“. Gelaufen am 2026-12-06, das Ergebnis steht unten unter
 „Die Abnahmekaskaden“.
 
-## S3 — Der Zuruf, und was „entfernt" heißt
+## S3 — Der Zuruf, und was „entfernt" heißt (gebaut am 2026-12-06)
 
-`--lokal` und `--entfernt` für `ralph`, `halbautomatik`, `vollautomatik` und
-die Einstiege der Rollen, für einen Lauf. Kein Weg wechselt von selbst;
-`--lokal` ohne Programm ist Exit 2. Die Startprüfung und `team-status` nennen
-den wirksamen Weg und woher er kommt. **Vor dem Bau entschieden am
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added` und
+`### Changed`, `### Fixed` für `BL-377`) und bei `BL-354` im Backlog, die drei
+mitgebauten Funde im Archiv. Was der Vertrag offen ließ und beim Bau
+entschieden wurde — S4 baut darauf auf:
+
+- **Die Weitergabe:** als Option, nicht über die Umgebung. Die Automatiken
+  rufen ihre Kinder mit dem Zuruf (`./ralph.sh --lokal`), so steht er in jeder
+  Kommandozeile; ein Neustart-Hinweis nennt ihn mit. Auf der pwsh-Bahn laden
+  `redteam.ps1` und `vollautomatik.ps1` das Modul neu — der Zuruf geht dort
+  als `-Zuruf` bzw. als Argument mit, nie als Zustand im Modul.
+- **Die Geltung:** Ein Zuruf gilt für jeden Weg des Prozesses, an einem
+  Rolleneinstieg also praktisch für diese Rolle. Die Liste fremden Eigentums
+  (`TEAM_PLAN_ORDNER_FREMD`) behält `*/stufe-*/*`, sobald Konfiguration oder
+  Zuruf den Bau über ein Programm führt: Ein `--entfernt` nimmt den
+  Prüfrollen den Schutz der Abnahmetests nicht, die für den lokalen Bau schon
+  geschrieben sind.
+- **Die Herkunft:** drei Quellen statt zwei — Zuruf, Umgebung,
+  Konfiguration. Die Umgebung zählt eigens, weil die Vorgabeform von
+  `team.config.*` sie gewinnen lässt (`TEAM_WEG_MARV=lokal ./marv.sh`). Die
+  Startprüfung schweigt im Normalfall (`BL-14`): Die Zeile „Wege beim Start“
+  fehlt, solange alle Wege über die CLI aus der Konfiguration kommen.
+  `team-status` nimmt den Zuruf nur als Anzeige („so liefe ein Lauf damit“),
+  nicht mit einem buchenden Verb (Exit 2).
+- **OpenRouter:** Was das Programm dafür braucht, steht in
+  `TEAM_PROGRAMM_OPENROUTER` (Vorgabe `WERKBANK_OPENROUTER=1`, der Schalter der
+  Werkbank für alle ihre Verben) und geht über die Umgebung, nicht als
+  Argument (ein `.bat`-Shim zerlegte das `=`). `OPENROUTER_API_KEY` ist
+  Pflicht (sonst Exit 2). Bei `lokal` nimmt das Kit Schalter und Schlüssel
+  heraus; belegt ein lokal bestellter Lauf trotzdem OpenRouter (Trailer
+  `*-USD`, Modell `openrouter/…`), ist er nicht quittiert (47). Bestellt
+  OpenRouter, ohne dass das Programm es belegt, gibt es nur einen Hinweis.
+- **Die Kosten:** Der Bau über OpenRouter trägt seinen Betrag im Trailer und
+  zählt unter `api` und gegen den Deckel der Stufe. Den Betrag einer
+  Prüfrolle nennt die Werkbank nicht — das Log trägt `usd_unbekannt`, die
+  Rollenzeile `auth` `api` mit „Betrag von N unbekannt“, und die
+  Startprüfung warnt, dass der Deckel ihn nicht zählt. Logs aus S1 und S2 mit
+  `team_weg` `entfernt` gelten als derselbe Weg.
+- **Nebenbei gefunden:** Ein vertippter Weg einer Prüfrolle fiel am
+  Einstieg still auf die CLI zurück (die Startprüfung der Vollautomatik
+  fing ihn, `./harry.sh` allein nicht) — jetzt Exit 2 (CHANGELOG `### Fixed`).
+  Die Halbautomatik prüft im Menü alle fünf Programme vorab.
+- **Nicht gebaut:** ein Zuruf je Rolle in einem Lauf (etwa nur der Bau über
+  OpenRouter, die Sweeps lokal) — dafür `./ralph.sh --openrouter`, danach
+  die Vollautomatik ohne Zuruf; und der Betrag der Prüfrollen über
+  OpenRouter, den müsste die Werkbank in ihr Protokoll schreiben (mit S5).
+  `gemischt` lehnt die Startprüfung weiter ab.
+- **Im Nachweis gefunden:** Der erste `kit-test.sh` war in Schritt 5c rot —
+  der Selbsttest des Updates eines gealterten Projekts. Ein neuer Test las
+  dort die `team.config.sh` des Projekts statt der Vorlage des Kits, und die
+  fasst das Update nicht an (die Gattung aus `BL-307`). Er liest jetzt über
+  `conftest.quelle` und überspringt in einer Installation sichtbar. Der
+  zweite Lauf war in Schritt 8 rot, weil der um 0:01 lief: Ein alter Test
+  (`test_die_ungebuchte_aushaertung_wird_gewarnt`) ist zwischen 0:00 und
+  0:05 rot, auch am Stand vor S3 — neu im Backlog als `BL-382`.
+
+Der Auftrag vor dem Bau lautete: `--lokal` und `--entfernt` für `ralph`,
+`halbautomatik`, `vollautomatik` und die Einstiege der Rollen, für einen
+Lauf. Kein Weg wechselt von selbst; `--lokal` ohne Programm ist Exit 2. Die
+Startprüfung und `team-status` nennen den wirksamen Weg und woher er kommt.
+**Vor dem Bau entschieden am
 2026-12-06** (oben, „Fragen an den Owner — vor S3“): Im Standard-Kit heißt
 `entfernt` die Agenten-CLI; im local kit ist entfernt nur OpenRouter, über
 dasselbe Programm (die Werkbank mit `--entfernt` bzw. dem Schalter
 `WERKBANK_OPENROUTER`; der Betrag landet wie in S1 unter `api`). Dafür gibt
 es den eigenen Wert `openrouter`; `entfernt` bleibt die CLI und ist im local
 kit nur auf ausdrücklichen Zuruf erlaubt. Mit S3 gebaut werden `BL-377`,
-`BL-380` und `BL-381`. **Falle:** `ralph.sh` lehnt bisher jedes Argument ab
-(`BL-223`).
+`BL-380` und `BL-381`. **Falle:** `ralph.sh` lehnte bis S3 jedes Argument ab
+(`BL-223`) — jetzt nimmt es genau den Zuruf, alles andere bleibt Exit 2.
 
 ## S4 — Der Architekt im Loop
 
