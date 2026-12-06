@@ -38,7 +38,9 @@ Bau. Er liegt in `Feld H` als `2445a71` und ändert nur `tests/`: Die Fälle
 Danach ist die Suite unter Windows grün, 2471 passed und 14 skipped. Der
 Punkt in [`windows-nachweis.md`](windows-nachweis.md) ist abgehakt, der Beleg
 steht dort und in Skizze H unter Frage 7. Der Bau beginnt mit Welle S1 der
-[Übergabe](uebergabe-skizze-h.md).
+[Übergabe](uebergabe-skizze-h.md); davor stehen dort unter „Vor S1“ zwei
+Schritte für die Linux-Maschine: `Feld H` nachziehen und die Gegenprobe zum
+Fix.
 
 **Stand 2026-12-06, Fortsetzung — der Strang von Skizze H beginnt unter
 Windows:** Nach Triage, Übergaben und Windows-Lauf folgt der Strang (Skizze

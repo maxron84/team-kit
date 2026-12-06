@@ -17,6 +17,25 @@ liegt in `Feld H` als `2445a71` auf `bf7c439` und ändert nur `tests/`.
 Befund und Beleg stehen in [`windows-nachweis.md`](windows-nachweis.md) und
 unter Frage 7. Gebaut wird ab Welle S1.
 
+**Vor S1, auf der Linux-Maschine** — zwei Schritte, die unter Windows nicht
+gingen:
+
+1. Den Klon von `Feld H` nachziehen: `git pull --rebase`. Dort liegt lokal
+   noch `237c5f7` (das Ledger); `origin` steht jetzt auf `2445a71`, das nur
+   `tests/` ändert, ein Konflikt ist also nicht zu erwarten. Ob `237c5f7`
+   danach gepusht wird, entscheidet der Owner.
+2. Die Gegenprobe zum Fix unter Linux: In `Feld H` laufen
+   `tests/test_hm245_kaefig.py`, `tests/test_hm249_kaefig.py`,
+   `tests/test_k42_stufe2.py` und `tests/test_k42_stufe3.py` mit `-rs` ohne
+   einen einzigen Skip (35 passed); die ganze Suite bleibt bei 2473 passed
+   und 12 skipped, den Windows-Fällen. Ein Skip oder ein Rot dort ist ein
+   Befund am Fix, gefixt wird in `Feld H`.
+
+Den abgehakten Punkt in [`windows-nachweis.md`](windows-nachweis.md) räumt
+S1 ab. Dort steht auch eine neue Falle: Ein Test mit Linux-Annahmen
+(`bwrap`, `/usr/bin/python3`, `HOME`, `chmod`, Symlink) braucht eine Weiche
+für Windows.
+
 ## Stand beim Schreiben
 
 - **Die Werkbank** (in `Feld H`, Stand `bf7c439` auf `origin`, `237c5f7`
