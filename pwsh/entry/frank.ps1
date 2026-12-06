@@ -25,6 +25,10 @@
              Axel; die Fix-Phase nimmt den naechsten Fund
   Ein Netzfehler VOR dem ersten Token (0 Turns, 0.0000 USD) endet mit 1 —
   aber OHNE Zaehler und ohne Eskalation an Axel (BL-228).
+  Lokal (TEAM_WEG_FRANK=lokal, BL-354) fixt das Programm aus
+  TEAM_PROGRAMM_FRANK; dazu: 46 auch bei Exit 7 des Programms · 1 = nicht
+  behoben, das Programm hat den Fund selbst weitergegeben · 42 = das Modell
+  war nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal nicht quittiert
 #>
 $ErrorActionPreference = 'Stop'
 # BL-122: Seit PowerShell 7.4 ist $PSNativeCommandUseErrorActionPreference
@@ -87,6 +91,85 @@ if ($LASTEXITCODE -ne 0) {
     Team-Fehler "[frank] $hm ist als Auftrag unbrauchbar (siehe oben) — KEIN Aufruf, kein Fehlversuch."
     Team-Fehler '  Der Fundblock gehört nachgebessert (Harry/Marv/Architekt), dann erneut starten.'
     exit 5
+}
+
+# BL-354, Welle S2: Ist Frank auf `lokal` gestellt, fixt das Programm aus
+# TEAM_PROGRAMM_FRANK den Fund statt der CLI — ausfuehrlich in frank.sh. Das
+# Programm committet Fix, CHANGELOG und Status selbst; danach prueft das Kit
+# wie heute (Dreisatz, Steuerzeichen, Gegenprobe, CHANGELOG). Kein
+# Versuchszaehler, kein Rollback.
+if ($TEAM_WEG_FRANK -eq 'lokal') {
+    [Console]::Out.WriteLine("=== Frank: $hm lokal (Programm: $TEAM_PROGRAMM_FRANK) ===")
+    $outLokal = team_log_frei (Join-Path $logDir "frank-$hm-lokal-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
+    $startLokal = (& git rev-parse HEAD).Trim()
+    team_raw_begin
+    $stashVorher = team_stash_anzahl
+    $rcLokal = team_programmrolle 'frank' $outLokal @('--hm', $hm)
+    team_raw_pruefen 'frank' | Out-Null
+    team_stash_pruefen 'frank' $stashVorher
+    if ($TEAM_LAST_COST -and "$TEAM_LAST_COST" -ne '0') {
+        [Console]::Out.WriteLine("Frank: $hm lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt).")
+    }
+    $statusLokal = ''
+    foreach ($z in @(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('list'))) {
+        $sp = $z -split "`t"
+        if ($sp.Count -ge 2 -and $sp[0] -eq $hm) { $statusLokal = $sp[1] }
+    }
+    if ($rcLokal -eq 46) {
+        team_changelog_pruefen 'frank' $startLokal '--fund' $hm
+        $stand = ''
+        foreach ($z in @(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('list', '--stand'))) {
+            $sp = $z -split "`t"
+            if ($sp.Count -ge 3 -and $sp[0] -eq $hm) { $stand = $sp[2] }
+        }
+        Team-Fehler "[frank] $hm an den Menschen eskaliert — Stand: $stand"
+        Team-Fehler '  Lokal: kein Rollback, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372, Kit-BL-354).'
+        exit 46
+    } elseif ($rcLokal -eq 1) {
+        Team-Fehler "[frank] $hm lokal nicht behoben — das Programm hat den Fund selbst weitergegeben (Status: $statusLokal). Kein Rollback, kein Versuchszähler (Kit-BL-354)."
+        exit 1
+    } elseif ($rcLokal -eq 42) {
+        Team-Fehler '[frank] Das Programm erreichte das lokale Modell nicht — Fix pausiert. Kein Fehlversuch, der Status bleibt (Kit-BL-354).'
+        exit 42
+    } elseif ($rcLokal -eq 47) {
+        Team-Fehler "[frank] $hm lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI."
+        Team-Fehler "  Der Bericht steht darüber und im Log: $outLokal (die ganze Ausgabe daneben, .ausgabe)."
+        exit 47
+    } elseif ($rcLokal -ne 0) {
+        exit $rcLokal
+    }
+    # Exit 0: Der Dreisatz wie bei der CLI — nur ohne Promise.
+    $betreffeLokal = @(& git log "$startLokal..HEAD" --pretty=%s 2>$null)
+    $fixLokal = @($betreffeLokal | Where-Object { $_ -and $_.Contains($TEAM_FIX_PRAEFIX) }).Count -gt 0
+    if ($fixLokal -and $statusLokal -like '*erledigt*' -and
+        (team_diff_beruehrt_fund $hm $startLokal) -and
+        (team_reproducer_liegt_vor $hm)) {
+        if (-not (team_steuerzeichen_pruefen 'frank' $startLokal)) {
+            Team-Fehler "[frank] ${hm}: Fix und Dreisatz stehen, aber das Ergebnis trägt Steuerzeichen (siehe oben) — Exit 45 (Kit-BL-327)."
+            Team-Fehler '  Kein Rollback, kein Fehlversuch: Der Fund bleibt erledigt. Die genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann weiter.'
+            exit 45
+        }
+        $gegenStand = team_reproducer_gegenprobe 'frank' $hm $startLokal
+        if ($gegenStand) {
+            Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('set', $hm, 'an Mensch eskaliert', '--stand', $gegenStand) | Out-Null
+            team_eskalation_sichern 'frank' $hm
+            team_changelog_pruefen 'frank' $startLokal '--fund' $hm
+            Team-Fehler "[frank] $hm an den Menschen eskaliert — Stand: $gegenStand"
+            Team-Fehler '  Die Commits des Programms bleiben, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-351, der Ausgang aus Kit-BL-372).'
+            exit 46
+        }
+        team_changelog_pruefen 'frank' $startLokal '--fund' $hm
+        team_auswerteregel_pruefen 'frank' $startLokal
+        [Console]::Out.WriteLine("[frank] $hm lokal erledigt (Dreisatz verifiziert).")
+        exit 0
+    }
+    if (-not (team_reproducer_liegt_vor $hm)) {
+        Team-Fehler "[frank] ${hm}: die im Fundblock reservierte Reproducer-Datei existiert nach dem Fix NICHT (Kit-BL-28)."
+    }
+    team_steuerzeichen_pruefen 'frank' $startLokal | Out-Null
+    Team-Fehler "[frank] ${hm}: Das Programm endete mit Exit 0, aber der Dreisatz ist nicht vollständig — ein Commit '$TEAM_FIX_PRAEFIX', der Status 'erledigt', die Fundstelle im Diff und der Reproducer gehören dazu. Exit 43 (Kit-BL-41, Kit-BL-354)."
+    Team-Fehler "  Kein Rollback, kein Fehlversuch. Status ${hm}: $statusLokal. Nachsehen: git log $startLokal..HEAD — NICHT neu starten, bevor das geklärt ist."
+    exit 43
 }
 
 # Versuchszaehler fuer genau diesen Fund fuehren (Format: "HM-N COUNT").

@@ -11,6 +11,56 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Pruefrollen lokal: `TEAM_WEG_HARRY`, `_MARV`, `_FRANK`, `_AXEL`
+  und `programmstufe.py rolle`** (`BL-354`, `BL-364`; Welle S2 von Skizze H,
+  die drei Fragen vor S2 am 2026-12-06 wie empfohlen entschieden). In
+  `Feld H` liefen Harry, Marv, Frank und Axel zuletzt lokal ueber die Verben
+  einer Werkbank — von Hand, neben dem Kit, ohne Stand und ohne Buchung.
+  Steht eine Rolle auf `lokal`, ruft ihr Einstieg das Programm aus
+  `TEAM_PROGRAMM_<ROLLE>` statt der CLI (`{plan}` und `{von}` fuer die
+  Sweeps, `{hm}` fuer Frank und Axel, je Fund), mit der Frist
+  `TEAM_PROGRAMM_ROLLEN_FRIST` (Default 10800 s); Vollautomatik, Fix-Phase und
+  Halbautomatik rufen die Einstiege wie bisher. Das Programm committet selbst.
+  Vorab, ohne Aufruf (Exit 2): die Platzhalter, die festen Pfade des Programms
+  (die Werkbank arbeitet unter `src/`, `tests/`, `plans/`, liest
+  `plans/beutebuch.md` und `CHANGELOG.md` mit `### Fixes`, schreibt
+  `fix(uat):` und ihre Notizen nach `notizen/`, das ignoriert sein muss) und
+  ein sauberer Baum. Danach prueft das Kit am Diff — Harry, Marv und Axel nur
+  in Test- und Plan-Ordner, keine Abnahmetests des Plans, ein sauberer Baum,
+  bei Frank und Axel Exit 0 nur mit Commit —, sonst Exit 47 ohne Rollback.
+  Die Ausgaenge des Programms bildet das Werkzeug ab: 4 wird die Pause 42, 3
+  bei Frank 5 (`BL-210`), sonst 2; Exit 7 heisst bei Harry und Marv „gelaufen,
+  ein Punkt an den Menschen", bei Frank und Axel 46 — das Kit setzt den Status
+  `an Mensch eskaliert` selbst, wo das Programm ihn anders liess; Exit 6 bei
+  Frank folgt dem Status, den das Programm gesetzt hat (an Axel: 1, an den
+  Menschen: 46). Bei Frank folgt nach Exit 0 der Dreisatz wie bei der CLI
+  (Steuerzeichen 45, Gegenprobe 46, CHANGELOG-Hinweis, sonst 43); einen
+  Versuchszaehler gibt es lokal nicht. Den Stand der Sweeps fuehrt das Kit:
+  `{von}` aus `.harry-state` bzw. `.marv-state`, ohne Stand der Commit, der
+  den Plan anlegte; nach einem gelaufenen Sweep setzt das Werkzeug ihn. Der
+  Fokus eines lokalen Sweeps ist der `fokus`-Zaun des Plans; die Startpruefung
+  verlangt ihn statt `TEAM_REDTEAM_FOCUS`, lehnt unbekannte Wege, `lokal` ohne
+  Befehl oder Platzhalter und abweichende Pfade ab und warnt vor
+  `TEAM_REDTEAM_FOCUS_2`; `--pruefen` und die Phasenkoepfe nennen die lokalen
+  Rollen. Die Token stehen bei der Werkbank in ihrem Protokoll, nicht im
+  Commit: gezaehlt wird, was ein Lauf an `TEAM_PROGRAMM_PROTOKOLL` (Default
+  `notizen/protokoll.jsonl`) anhaengt, sonst die Trailer. Ein Modell
+  `openrouter/…` dort oder ein Trailer `*-USD` heisst entfernt gelaufen. Die
+  Zeilen `Punkt <i>: …` eines Sweeps stehen im Log als `ABDECKUNG <i>: …`,
+  und der Abschlussbericht markiert „an Max" mit ⚠. Endet ein lokaler Lauf in
+  derselben Sekunde wie sein Vorgaenger, bekommt sein Log einen freien Namen
+  daneben (`team_log_frei`) — vorher ueberschrieb er das Log des ersten. Die Fix-Phase kennt 46
+  von Axel und 2 und 47 von allen Rollen. `kosten.py`: Die Zeile der Rollen
+  traegt `auth` `lokal`, wenn alle Logs lokal waren, je Lauf Rolle, Weg,
+  Sekunden und Token im Quellenfeld (`laeufe`); `turns` nennt Programm-Laeufe.
+  `schreibzone.py` kennt `plans/frank/` als Team-Artefakt. `BL-364`: Die
+  Regeldateien erreichen das Programm nicht, die Laenge bindet lokal nichts;
+  der Waechter ueber die zwei Fassungen je Rolle kommt mit der Werkbank ins
+  Kit (S5). Doku: beide `team.config.*`, `TEAM.md`, die Regel-Vorlage samt
+  Regel-Inventar, das Briefing des Architekten. Tests:
+  `test_bl354_die_pruefrollen_lokal.py` mit einer Attrappe je Rolle, beide
+  Bahnen, die Vollautomatik ganz lokal bis zum Abschlussbericht.
+
 - **Die Programm-Stufe im Bau: `TEAM_WEG_RALPH=lokal` und
   `team/tools/programmstufe.py`** (`BL-352`, `BL-354` Ebene 1, `BL-247`
   Punkt 4; Welle S1 von Skizze H, entschieden am 2026-12-03 und 2026-12-06).

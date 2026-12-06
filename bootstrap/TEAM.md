@@ -209,8 +209,9 @@ liegt bei 50 USD; `TEAM_BUDGET_USD` übersteuert ihn, eine
 `Kit-BL-336`) und hält mit Exit `2` an, wenn etwas fehlt — kein Lauf
 gestartet, nichts gekostet: Der aktive Plan muss committet sein, und für die
 Sweeps braucht sie einen Red-Team-Fokus (`TEAM_REDTEAM_FOCUS`; die Sequenz
-des Architekten setzt ihn). Bewusst ohne Fokus startest du mit
-`TEAM_REDTEAM_OHNE_FOKUS=1`. Einen schmutzigen Arbeitsbaum und eine
+des Architekten setzt ihn — sweepen Harry und Marv lokal, steht er statt
+dessen im `fokus`-Zaun des Plans, `Kit-BL-354`). Bewusst ohne Fokus startest
+du mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Einen schmutzigen Arbeitsbaum und eine
 ungebuchte Planungssitzung meldet sie, ohne anzuhalten, und wiederholt die
 Meldung im Abschlussbericht. Nach einer Pause übernimmt sie den Fokus des
 unterbrochenen Laufs.
@@ -428,6 +429,7 @@ Der Abschlussbericht der Vollautomatik nennt jeden solchen Eintrag.
 | `{{PYTHON}} team/tools/changelog.py pruefen --seit <commit>` | *(gleich)* | stehen die CHANGELOG-Einträge seit `<commit>` im `[Unreleased]`-Block, nicht unter einer Version? Frank und Ralph fragen es nach jeder Quittung, der Abschlussbericht für den ganzen Lauf (`Kit-BL-369`) |
 | `{{PYTHON}} team/tools/gegenprobe.py pruefen --datei <test> --start <commit> --befehl "<einzeltest>"` | *(gleich)* | Franks Gegenprobe: der Reproducer `<test>` in zwei eigenen Arbeitsbäumen — mit dem Fix (HEAD) muss er grün sein, am Stand `<commit>` ohne den Fix rot; Exit 3 heißt, er ist schon ohne den Fix grün. Frank fährt das nach jedem Fix selbst, wenn `TEAM_EINZELTEST` gesetzt ist (`Kit-BL-351`) |
 | `{{PYTHON}} team/tools/programmstufe.py fahren --plan <plan> --stufe <N> --befehl "<programm>" --log <datei>` | *(gleich)* | baut eine Stufe mit dem Programm statt der CLI und prüft die Quittung — so ruft es Ralph bei `TEAM_WEG_RALPH=lokal`. Exit 0 quittiert, 47 nicht, 2 vorab abgelehnt (das Programm lief nicht); `changelog --log <datei>` trägt die quittierte Stufe in den `[Unreleased]`-Block ein (`Kit-BL-352`) |
+| `{{PYTHON}} team/tools/programmstufe.py rolle --rolle <rolle> --befehl "<programm>" --log <datei> …` | *(gleich)* | fährt Harry, Marv, Frank oder Axel mit ihrem Programm statt der CLI, prüft am Diff und bildet den Ausgang ab — so rufen es die Einstiege bei `TEAM_WEG_<ROLLE>=lokal`. `--hilfe` zeigt die Tabelle der Ausgänge (`Kit-BL-354`) |
 | `{{PYTHON}} team/tools/konsolenprobe.py pruefen --befehl "<smoke>"` | *(gleich)* | nur unter Windows: der Smoke-Test einmal in einer eigenen Konsole mit eingeschaltetem Strg+C, wie in deinem Terminal — die Rollen erben eine Konsole, die Strg+C ignoriert. Die pwsh-Vollautomatik fährt das am Ende selbst (`Kit-BL-353`) |
 | `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` | *(gleich, mit `.cmd`)* | Fund **am T.E.A.M. selbst** melden — siehe unten |
 
@@ -550,13 +552,13 @@ nächsten `--update`.
 |---|---|---|
 | `0` | durchgelaufen | Closeout machen |
 | `1` | **echter Fehler** | Log lesen, Ursache beheben |
-| `2` | **kein Lauf gestartet** — falsche Option, oder die Startprüfung hat angehalten: Plan nicht committet, kein Red-Team-Fokus (`Kit-BL-333`, `Kit-BL-336`) | nichts gekostet. Die Meldung nennt den Weiterweg (Commit-Befehl, `TEAM_REDTEAM_FOCUS` setzen oder `TEAM_REDTEAM_OHNE_FOKUS=1`), dann erneut starten. |
+| `2` | **kein Lauf gestartet** — falsche Option, oder die Startprüfung hat angehalten: Plan nicht committet, kein Red-Team-Fokus oder (lokal) kein `fokus`-Zaun im Plan, ein Weg ohne Programm, Pfade, die nicht zum Programm passen (`Kit-BL-333`, `Kit-BL-336`, `Kit-BL-354`); ebenso eine lokale Rolle, die vorab abgelehnt hat | nichts gekostet. Die Meldung nennt den Weiterweg (Commit-Befehl, `TEAM_REDTEAM_FOCUS` setzen oder `TEAM_REDTEAM_OHNE_FOKUS=1`, den Zaun anlegen, den Wert angleichen), dann erneut starten. |
 | `3` | nichts zu tun | normal, kein Fehler |
 | `42` | **Session-Limit**, **Abo-Anmeldung abgelaufen** oder **Wiederanlauf nach einem Abbruch** — Lauf pausiert | **kein Fehler.** Kein Datenverlust, State steht. Beim Limit später erneut starten; bei abgelaufener Anmeldung erst neu anmelden (`claude` starten, `/login`); nach einem abgebrochenen Rollenaufruf erst die liegengebliebenen Änderungen sichten (committen oder verwerfen) — die Zeile darüber sagt, welcher Fall vorliegt. |
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |
-| `46` | **Fund an den Menschen eskaliert** (nur `frank`, `Kit-BL-372`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
+| `46` | **Fund an den Menschen eskaliert** (`frank`, `Kit-BL-372`; lokal auch `axel`, `Kit-BL-354`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist); lokal auch, wenn die Antwort des Modells auch in Teilen ohne Form blieb (Exit 7 des Programms) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
-| `47` | **Lokale Stufe nicht quittiert** (nur bei `TEAM_WEG_RALPH=lokal`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig oder hat die Abnahmetests verändert | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`). Nichts ist zurückgerollt, `.ralph-state` steht. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf entfernt bauen lassen (`TEAM_WEG_RALPH=entfernt` vor dem Start) oder den Plan ändern und neu starten. |
+| `47` | **Lokale Stufe nicht quittiert** (nur bei `TEAM_WEG_RALPH=lokal`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig oder hat die Abnahmetests verändert. Ebenso eine **Prüfrolle, die lokal läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf entfernt bauen lassen (`TEAM_WEG_RALPH=entfernt` vor dem Start, bei einer Rolle `TEAM_WEG_<ROLLE>=entfernt`) oder den Plan ändern und neu starten. |
 
 `42` ist die häufigste Verwechslung: Das ist kein Absturz, sondern eine saubere
 Pause. Nichts ist verloren, der Lauf setzt beim nächsten Start fort.
@@ -687,6 +689,45 @@ mit demselben Deckel je Stufe. `TEAM_PROGRAMM_BAU_FRIST` (Default 10800 s)
 schützt den Loop vor einem hängenden Programm. Harry, Marv und Axel sehen die
 Abnahmetests im Plan-Ordner als fremdes Eigentum. `{{RUF}}vollautomatik{{ENDUNG}} --pruefen`
 nennt den Weg, über den gebaut wird.
+
+### Laufen auch die Prüfrollen über ein Programm?
+
+Harry, Marv, Frank und Axel können ebenso lokal laufen, je über ihr Programm
+(`Kit-BL-354`) — in `Feld H` die Verben `harry`, `marv`, `frank` und `axel`
+einer Werkbank. Dann trag in `{{KONFIG}}` `TEAM_WEG_<ROLLE>` auf `lokal` und
+bei `TEAM_PROGRAMM_<ROLLE>` den Befehl ein: für Harry und Marv mit `{plan}`
+und `{von}` (der aktive Plan und der Commit seit dem letzten Sweep), für Frank
+und Axel mit `{hm}` (der Fund). Der Einstieg der Rolle ruft dann das Programm
+statt der CLI, die Vollautomatik und die Fix-Phase rufen die Einstiege wie
+bisher. Das Programm schreibt Fundblock, Fix, CHANGELOG-Eintrag, Status und
+Akte und committet selbst; das Kit prüft danach am Diff.
+
+- **Der Fokus** eines lokalen Sweeps steht im Plan, in genau einem
+  `fokus`-Zaun (Zeilen `naht:`, `bewusst:`, `marv:`), nicht in
+  `TEAM_REDTEAM_FOCUS`. Die Startprüfung verlangt den Zaun.
+- **Den Stand** (`.harry-state`, `.marv-state`) führt das Kit: Es übergibt
+  `{von}` und setzt ihn nach einem gelaufenen Sweep selbst.
+- **Die Grenzen:** Harry, Marv und Axel committen nur in Test- und
+  Plan-Ordner, keine Rolle ändert die Abnahmetests des Plans, und der Baum ist
+  danach sauber. Sonst hält der Lauf mit Exit 47 an — ohne Rollback, denn das
+  Programm hat schon committet. Bei Frank folgt nach Exit 0 der Dreisatz wie
+  bei der CLI.
+- **Wer weitergibt:** Scheitert Franks Fix, gibt das Programm den Fund selbst
+  an Axel (nach einem Fix-Plan an dich) — es gibt keinen Versuchszähler. Exit 7
+  des Programms („auch in Teilen ohne Antwort“) heißt bei Frank und Axel: Der
+  Fund geht an dich (Exit 46, die Fix-Phase nimmt den nächsten). Bei Harry und
+  Marv zählt der Sweep als gelaufen, der Abschlussbericht nennt den Punkt.
+  Erreicht das Programm das Modell nicht, pausiert der Lauf (Exit 42).
+- **Die festen Pfade:** Die Werkbank liest die Ordner des Kits noch nicht. Sie
+  arbeitet unter `src/`, `tests/` und `plans/`, liest `plans/beutebuch.md` und
+  `CHANGELOG.md` (mit `### Fixes` im `[Unreleased]`-Block), schreibt Franks Fix
+  als `fix(uat):` und ihre Notizen nach `notizen/` — das gehört in die
+  `.gitignore`. Weicht das Projekt ab, startet die Rolle nicht (Exit 2).
+- **Kosten:** Die Token stehen im Protokoll des Programms
+  (`TEAM_PROGRAMM_PROTOKOLL`, die Werkbank: `notizen/protokoll.jsonl`); die
+  Zeile der Rollen im Ledger trägt `auth` `lokal`, je Lauf Rolle, Sekunden und
+  Token im Quellenfeld. `TEAM_PROGRAMM_ROLLEN_FRIST` (Default 10800 s) schützt
+  den Lauf vor einem hängenden Programm.
 
 ---
 

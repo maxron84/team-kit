@@ -473,7 +473,11 @@ einen einzigen lokalen Server (ein zweiter ist zurückgestellt). Die übrigen
 sechs gehören zur Werkbank und ziehen mit ihr um.
 
 **Gebaut, Stand 2026-12-06:** Welle S1, die Programm-Stufe im Bau — `BL-352`
-(im Archiv), `BL-354` Ebene 1, `BL-247` Punkt 4.
+(im Archiv), `BL-354` Ebene 1, `BL-247` Punkt 4. Welle S2, die Prüfrollen
+lokal über dieselbe Naht — Harry, Marv, Frank und Axel bei
+`TEAM_WEG_<ROLLE>=lokal` über ihr Programm (`BL-354`, `BL-364` zum Teil); was
+der Vertrag gegen die Werkbank festzog, steht in der
+[Übergabe](uebergabe-skizze-h.md).
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles

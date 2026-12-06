@@ -12,6 +12,10 @@
   API-Fallback.
   Exit: 0 = Akte erstellt · 3 = kein Axel-Fall · 1 = Fehler/Guard-Bruch
         42 = Session-Limit oder Abo-Anmeldung abgelaufen
+        Lokal (TEAM_WEG_AXEL=lokal, BL-354) ermittelt das Programm aus
+        TEAM_PROGRAMM_AXEL; dazu: 46 = der Fund ging an den Menschen · 42 =
+        das Modell war nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal
+        nicht quittiert
 #>
 $ErrorActionPreference = 'Stop'
 # BL-122: Seit PowerShell 7.4 ist $PSNativeCommandUseErrorActionPreference
@@ -45,6 +49,47 @@ if ($LASTEXITCODE -ne 0 -or -not $hm) {
     exit 3
 }
 $hm = ([string]$hm).Trim()
+
+# BL-354, Welle S2: Ist Axel auf `lokal` gestellt, ermittelt das Programm aus
+# TEAM_PROGRAMM_AXEL statt der CLI — ausfuehrlich in axel.sh. Akte und Status
+# committet das Programm; lokal hat Axel die Zone des Red Teams (Test- und
+# Plan-Ordner), weil das Programm einen Test neu schreiben kann, wenn die
+# Ursache dort liegt. Exit 7 des Programms heisst: an den Menschen (46).
+if ($TEAM_WEG_AXEL -eq 'lokal') {
+    [Console]::Out.WriteLine("=== Axel: Ermittlung zu $hm lokal (Programm: $TEAM_PROGRAMM_AXEL) ===")
+    $outLokal = team_log_frei (Join-Path $logDir "axel-$hm-lokal-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
+    team_raw_begin
+    $stashVorher = team_stash_anzahl
+    $rcLokal = team_programmrolle 'axel' $outLokal @('--hm', $hm)
+    team_raw_pruefen 'axel' | Out-Null
+    team_stash_pruefen 'axel' $stashVorher
+    if ($TEAM_LAST_COST -and "$TEAM_LAST_COST" -ne '0') {
+        [Console]::Out.WriteLine("Axel: $hm lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt).")
+    }
+    $statusLokal = ''
+    foreach ($z in @(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('list'))) {
+        $sp = $z -split "`t"
+        if ($sp.Count -ge 2 -and $sp[0] -eq $hm) { $statusLokal = $sp[1] }
+    }
+    if ($rcLokal -eq 0) {
+        [Console]::Out.WriteLine("[axel] $hm lokal ermittelt — Status: $statusLokal.")
+        exit 0
+    } elseif ($rcLokal -eq 46) {
+        Team-Fehler "[axel] $hm an den Menschen gegeben — Status: $statusLokal (Kit-BL-372, Kit-BL-354). Die Fix-Phase nimmt den nächsten Fund."
+        exit 46
+    } elseif ($rcLokal -eq 1) {
+        Team-Fehler "[axel] $hm lokal: keine Akte — der Fall bleibt (Status: $statusLokal). Die Antwort des Programms steht im Log: $outLokal"
+        exit 1
+    } elseif ($rcLokal -eq 42) {
+        Team-Fehler '[axel] Das Programm erreichte das lokale Modell nicht — Ermittlung pausiert. Der Status bleibt (Kit-BL-354).'
+        exit 42
+    } elseif ($rcLokal -eq 47) {
+        Team-Fehler "[axel] $hm lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI."
+        Team-Fehler "  Der Bericht steht darüber und im Log: $outLokal (die ganze Ausgabe daneben, .ausgabe)."
+        exit 47
+    }
+    exit $rcLokal
+}
 
 [Console]::Out.WriteLine("=== Axel: Ermittlung zu $hm (Modell $TEAM_MODEL_STRONG, Budget $axelBudget USD) ===")
 $out = Join-Path $logDir "axel-$hm-$(Get-Date -Format 'yyyyMMdd-HHmmss').json"

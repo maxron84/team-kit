@@ -13,7 +13,10 @@
   STABILEN Code (neue Commits seit State).
 
   Exit: 0 = gearbeitet · 3 = nichts Neues zu pruefen · 1 = Fehler/Guard-Bruch
-        42 = Session-Limit oder Abo-Anmeldung abgelaufen — Sweep pausiert (kein Fehler, State steht)
+        42 = Session-Limit oder Abo-Anmeldung abgelaufen — Sweep pausiert (kein Fehler, State steht);
+             lokal: das Programm erreichte das Modell nicht
+        Lokal (TEAM_WEG_<ROLLE>=lokal, BL-354) dazu: 2 = vorab abgelehnt ·
+        47 = lokal nicht quittiert, nichts zurueckgerollt (siehe redteam.sh)
 
   WARUM -Rolle/-Auftrag STATT DOT-SOURCING: In Bash sourcen harry.sh/marv.sh
   diese Datei, nachdem sie ROLLE und AUFTRAG als Umgebungsvariablen gesetzt
@@ -51,6 +54,58 @@ $whitelist = $TEAM_WHITELIST_REDTEAM
 $headHash = (& git rev-parse HEAD).Trim()
 $last = ''
 if (Test-Path $stateFile) { $last = ((Get-Content -Raw $stateFile) -replace '\s', '') }
+
+# BL-354, Welle S2: Ist die Rolle auf `lokal` gestellt, sweept das Programm aus
+# TEAM_PROGRAMM_<ROLLE> statt der CLI — ausfuehrlich in redteam.sh. Fokus aus
+# dem fokus-Zaun des Plans, den Stand fuehrt das Kit, das Werkzeug prueft und
+# bildet den Ausgang ab; ohne Rollback (Exit 47 haelt an).
+if ((team_weg_der_rolle $Rolle) -eq 'lokal') {
+    if ($env:TEAM_REDTEAM_ZWEITER_DURCHGANG) {
+        [Console]::Out.WriteLine("[$Rolle] Lokal gibt es keinen zweiten Durchgang mit eigenem Fokus — der Fokus des Programms ist der fokus-Zaun des Plans, und den hat der erste Durchgang geprüft (Kit-BL-296, Kit-BL-354). Nichts zu tun.")
+        exit 3
+    }
+    if ($last -eq $headHash) {
+        [Console]::Out.WriteLine("[$Rolle] Kein neuer Commit seit letztem Sweep ($headHash) — nichts zu tun.")
+        exit 3
+    }
+    $planLokal = ''
+    if (Test-Path .ralph-plan) { $planLokal = (@(Get-Content .ralph-plan) | Select-Object -First 1) -replace '\s+$', '' }
+    $planAnzeige = if ($planLokal) { $planLokal } else { '-' }
+    Set-Content -Path (Join-Path $logDir "fokus-$Rolle.txt") -Value "fokus-Zaun des Plans (lokal, Kit-BL-354)`n$planAnzeige`n" -Encoding utf8
+    $programmLokal = Get-Variable -Name ("TEAM_PROGRAMM_" + $Rolle.ToUpper()) -ValueOnly -ErrorAction SilentlyContinue
+    [Console]::Out.WriteLine("=== ${Rolle}: Sweep lokal (Programm: $programmLokal) ===")
+    $outLokal = team_log_frei (Join-Path $logDir "$Rolle-$(Get-Date -Format 'yyyyMMdd-HHmmss').json")
+    $nextIdLokal = "$(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('next-id'))".Trim()
+    team_raw_begin
+    $stashVorher = team_stash_anzahl
+    $rcLokal = team_programmrolle $Rolle $outLokal @('--plan', $planLokal, '--stand-datei', $stateFile)
+    team_raw_pruefen $Rolle | Out-Null
+    team_stash_pruefen $Rolle $stashVorher
+    if ($rcLokal -eq 0) {
+        $nachherLokal = "$(Team-Werkzeug $TEAM_BEUTEBUCH_TOOL @('next-id'))".Trim()
+        $neu = 0
+        if ($nextIdLokal -match '^HM-(\d+)$') {
+            $vorherNr = [int]$Matches[1]
+            if ($nachherLokal -match '^HM-(\d+)$') { $neu = [Math]::Max(0, [int]$Matches[1] - $vorherNr) }
+        }
+        if ($neu -gt 0) {
+            [Console]::Out.WriteLine("[$Rolle] Lokal geprüft: $neu neue(r) Fund(e), vom Programm committet. Übergabe an Frank.")
+        } else {
+            [Console]::Out.WriteLine("[$Rolle] Lokal geprüft, KEINE neuen Funde.")
+        }
+        exit 0
+    } elseif ($rcLokal -eq 42) {
+        Team-Fehler "[$Rolle] Das Programm erreichte das lokale Modell nicht — Sweep pausiert. Kein Fehler, $stateFile bleibt; was das Programm schon committet hat, bleibt (Kit-BL-354)."
+        exit 42
+    } elseif ($rcLokal -eq 47) {
+        Team-Fehler "[$Rolle] Lokal NICHT quittiert — Exit 47 (Kit-BL-354). $stateFile bleibt; nichts zurückgerollt, kein Rückfall auf die CLI."
+        Team-Fehler "  Der Bericht steht darüber und im Log: $outLokal (die ganze Ausgabe daneben, .ausgabe)."
+        exit 47
+    } elseif ($rcLokal -eq 2 -or $rcLokal -eq 130) {
+        exit $rcLokal
+    }
+    exit 1
+}
 # BL-296: Die Pruefdichte liess sich nicht ans Bauvolumen koppeln — ein Sweep
 # je Lauf, und ein zweiter ueber denselben Stand ist gesperrt (richtig gegen
 # Doppelzahlung, BL-30). Die Vollautomatik setzt TEAM_REDTEAM_ZWEITER_DURCHGANG

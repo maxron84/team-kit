@@ -2,7 +2,8 @@
 # Bahn: beide | Gegenstueck: keines (geteiltes Werkzeug, von beiden Bahnen gerufen)
 """programmstufe.py — baut eine Stufe mit einem konfigurierten Programm statt
 der Agenten-CLI und prueft die Quittung am Diff (Kit-BL-352, Kit-BL-354
-Ebene 1, Kit-BL-247 Punkt 4).
+Ebene 1, Kit-BL-247 Punkt 4); ebenso fuer die Pruefrollen Harry, Marv, Frank
+und Axel (Verb `rolle`, Welle S2, Kit-BL-354).
 
 DIE LAGE
     Ein lokales Modell baut nicht ueber die Agenten-CLI, sondern ueber ein
@@ -69,15 +70,70 @@ DER CHANGELOG-EINTRAG (Verb `changelog`, Entscheid des Owners 2026-12-06)
     CHANGELOG`. Das Programm kennt den Block nicht. Hat es doch selbst etwas
     hineingeschrieben, bleibt es bei seinem Eintrag.
 
+DIE PRUEFROLLEN (Verb `rolle`, Welle S2, Kit-BL-354, Kit-BL-364)
+    Steht `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` oder `_AXEL` auf `lokal`, ruft
+    der Einstieg der Rolle dieses Verb statt der CLI — ueber dieselbe Naht
+    wie der Bau: Stub, Frist, Nebendatei `.ausgabe`, Abbruch. Das Programm
+    (in `Feld H` die Verben `harry`, `marv`, `frank`, `axel` der Werkbank)
+    committet selbst: Fundblock, Auftrag fuer Frank, Fix, CHANGELOG, Status,
+    Akte. Das Kit prueft danach am Diff und am Beutebuch und bildet den
+    Ausgang des Programms auf den Ausgang der Rolle ab:
+
+      Programm   Harry/Marv           Frank                  Axel
+      0          0, Stand gesetzt     0 (Dreisatz folgt)     nach Status:
+                                                             0, oder 46 bei
+                                                             'an Mensch
+                                                             eskaliert'
+      7          0, Stand gesetzt;    46 — der Status wird   46 — ebenso
+                 der Punkt steht im   'an Mensch eskaliert'
+                 Abschlussbericht
+      6          1                    nach Status: 46 bei    1 (keine Akte,
+                                      'an Mensch eskaliert', der Fall bleibt)
+                                      sonst 1 (an Axel)
+      3          2                    5 (Kit-BL-210)         2
+      2          2                    2                      2
+      4          42 (das Modell war nicht erreichbar — wie eine Pause)
+      130        130
+      sonst      1
+
+    Vorrang vor der Abbildung hat die Quittung des Laufs (sonst 47, ohne
+    Rollback — die Werkbank committet selbst, ein halber Rueckbau
+    hinterliesse einen Baum, an dem die naechste Rolle scheitert): HEAD steht
+    auf dem Stand davor auf, der Baum ist sauber, jeder geaenderte Pfad liegt
+    in der Zone der Rolle (`--zone`, fuer Harry, Marv und Axel Test- und
+    Plan-Ordner), keine Abnahmequelle und kein Abnahmeziel des aktiven Plans
+    ist angefasst, und Exit 0 bei Frank und Axel hat committet.
+
+    Vorab, ohne Aufruf (Exit 2): die Platzhalter (`{plan}` und `{von}` fuer
+    die Sweeps, `{hm}` fuer Frank und Axel), die festen Pfade des Programms
+    (die Werkbank liest `src/`, `tests/`, `plans/beutebuch.md`, schreibt
+    Notizen nach `notizen/`, Frank braucht `### Fixes` unter
+    `## [Unreleased]` und schreibt `fix(uat):`; bis S5 die Pfade aus der
+    Konfiguration nimmt) und ein sauberer Baum.
+
+    Den Stand der Sweeps fuehrt das Kit: `{von}` kommt aus `--stand-datei`
+    (ohne Stand: der Commit, der den Plan anlegte, sonst der erste), und nach
+    Ausgang 0 steht dort der HEAD vor dem Lauf. Die Token stehen bei der
+    Werkbank nicht im Commit, sondern in ihrem Protokoll: gezaehlt wird, was
+    das Programm waehrend des Laufs an `--protokoll` angehaengt hat (sonst
+    die Trailer der Commits). Ein Modell `openrouter/…` dort oder ein Trailer
+    `*-USD:` heisst entfernt gelaufen. Die Zeilen `Punkt <i>: …` eines Sweeps
+    stehen im Ergebnis als `ABDECKUNG <i>: …` (Kit-BL-299).
+
 Aufruf:
   programmstufe.py fahren --plan P --stufe N --befehl B --log DATEI [--frist S]
   programmstufe.py changelog --log DATEI [--datei CHANGELOG]
+  programmstufe.py rolle --rolle R --befehl B --log DATEI [--frist S]
+                   [--plan P --stand-datei D] [--hm HM-<n>] [--zone REGEX]
+                   [--protokoll DATEI]
   programmstufe.py --hilfe          diesen Kopf zeigen (auch --help, -h)
 Exit: fahren: 0 = quittiert · 47 = nicht quittiert (Grund und die letzten
       Zeilen auf stderr) · 2 = vorab abgelehnt oder Bedienfehler, das
       Programm lief nicht · 130 = abgebrochen (der Stub bleibt stehen)
       changelog: 0 = eingetragen oder schon da · 3 = nicht eingetragen (der
       Grund auf stderr, der Baum wie vorher) · 2 = Bedienfehler
+      rolle: der Ausgang der Rolle nach der Tabelle oben · 47 = nicht
+      quittiert · 2 = vorab abgelehnt, das Programm lief nicht
 """
 import json
 import os
@@ -608,6 +664,595 @@ def changelog(log, datei):
     return 0
 
 
+# --- Die Pruefrollen lokal (Verb `rolle`, Welle S2) ------------------------------
+
+MARKE_ROLLEN = "Kit-BL-354"
+ROLLEN = ("harry", "marv", "frank", "axel")
+SWEEPS = ("harry", "marv")
+NAME = {"harry": "Harry", "marv": "Marv", "frank": "Frank", "axel": "Axel"}
+PLATZHALTER = {"harry": ("{plan}", "{von}"), "marv": ("{plan}", "{von}"),
+               "frank": ("{hm}",), "axel": ("{hm}",)}
+# Die Ausgaenge der Rollen, wie ihre Einstiege und die Fix-Phase sie kennen.
+ROLLE_OK, FEHLVERSUCH, UNBRAUCHBAR, PAUSE, AN_MENSCH = 0, 1, 5, 42, 46
+HM_RE = re.compile(r"^HM-\d+$")
+STATUS_AXEL = "an Axel übergeben"
+STATUS_MENSCH = "an Mensch eskaliert"
+PUNKT_RE = re.compile(r"^Punkt (\d+): (.*\S)\s*$")
+ZAUN_AUF = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+FOKUS_KENNWORTE = ("naht:", "bewusst:", "marv:")
+NOTIZEN_DEFAULT = "notizen"
+
+# Die festen Pfade der Werkbank aus `Feld H` (Uebergabe, S2, "Fallen"): Sie
+# liest die Ordner aus der Konfiguration des Kits nicht. Ein Projekt mit
+# anderen Werten fuehre sie an der falschen Stelle — ein Sweep ueber `app/`
+# meldete "nicht geprueft" fuer jeden Punkt und saehe aus wie ein Lauf. Bis
+# S5 die Pfade aus der Konfiguration nimmt, lehnt das Kit den lokalen Weg
+# dort ab. (Wert, erwartet, Rollen, was die Werkbank dort tut)
+FESTE_PFADE = (
+    ("TEAM_PRODUKTIVCODE", "src", ROLLEN, "sie prüft und fixt nur src/*.py"),
+    ("TEAM_TEST_ORDNER", "tests", ROLLEN,
+     "sie legt Reproducer unter tests/ an und fährt pytest auf tests"),
+    ("TEAM_PLAN_ORDNER", "plans", ROLLEN,
+     "sie legt Aufträge unter plans/frank/ und Akten unter "
+     "plans/ermittlungsakten/ an"),
+    ("TEAM_BEUTEBUCH", "plans/beutebuch.md", ROLLEN,
+     "sie liest und schreibt nur plans/beutebuch.md"),
+    ("TEAM_ERMITTLUNGSAKTEN", "plans/ermittlungsakten", ("frank", "axel"),
+     "Akten liegen bei ihr unter plans/ermittlungsakten/"),
+    ("TEAM_CHANGELOG", "CHANGELOG.md", ("frank",),
+     "Frank trägt seinen Fix in CHANGELOG.md ein"),
+    ("TEAM_FIX_PRAEFIX", "fix(uat)", ("frank",),
+     "Franks Fix-Commit beginnt bei ihr mit fix(uat):"),
+)
+
+
+def _norm(wert):
+    wert = (wert or "").strip().replace("\\", "/")
+    while wert.startswith("./"):
+        wert = wert[2:]
+    return wert.rstrip("/")
+
+
+def changelog_fixes_befund(pfad):
+    """Ein Satz, wenn Frank lokal seinen Eintrag nicht schreiben kann — die
+    Werkbank verlangt `### Fixes` im Block `## [Unreleased]` und bricht sonst
+    jeden Fund mit Exit 3 ab; sonst None."""
+    try:
+        with open(pfad, encoding="utf-8-sig") as fh:
+            text = fh.read()
+    except OSError:
+        return (f"{pfad} fehlt — Frank lokal trägt seinen Fix dort unter "
+                f"'## [Unreleased]' / '### Fixes' ein.")
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    start = next((i for i, z in enumerate(zeilen)
+                  if z.startswith("## [Unreleased]")), None)
+    if start is None:
+        return (f"{pfad} hat keinen Block '## [Unreleased]' — Frank lokal (die "
+                f"Werkbank) trägt seinen Fix nur dort unter '### Fixes' ein.")
+    for zeile in zeilen[start + 1:]:
+        if zeile.startswith("## "):
+            break
+        if zeile.strip() == "### Fixes":
+            return None
+    return (f"{pfad}: Unter '## [Unreleased]' fehlt '### Fixes' — Frank lokal "
+            f"(die Werkbank) schreibt seinen Eintrag nur dorthin. Beim "
+            f"Versionsschnitt bleiben die leeren Überschriften stehen "
+            f"(Kit-BL-369).")
+
+
+def feste_pfade_befunde(rollen, umgebung, wurzel="."):
+    """Je Befund ein Satz: was am Projekt nicht zu den festen Pfaden des
+    Programms passt, fuer die lokalen Rollen in `rollen`. Ein Wert, den die
+    Umgebung nicht oder leer traegt (Aufruf von Hand), bleibt ungeprueft."""
+    rollen = [r for r in rollen if r in ROLLEN]
+    if not rollen:
+        return []
+    befunde = []
+    for name, erwartet, fuer, was in FESTE_PFADE:
+        betroffen = [NAME[r] for r in rollen if r in fuer]
+        if not betroffen or not (umgebung.get(name) or "").strip():
+            continue
+        wert = umgebung.get(name) or ""
+        vergleich = wert.strip() if name == "TEAM_FIX_PRAEFIX" else _norm(wert)
+        if vergleich != erwartet:
+            befunde.append(f"{name}='{wert}', die Werkbank erwartet '{erwartet}' "
+                           f"— {was} (lokal: {', '.join(betroffen)}).")
+    notizen = umgebung.get("WERKBANK_NOTIZEN") or NOTIZEN_DEFAULT
+    if not os.path.isabs(notizen) and not _norm(notizen).startswith(".."):
+        probe = f"{_norm(notizen)}/.kit-probe"
+        r = _git("check-ignore", "-q", "--no-index", "--", probe, cwd=wurzel)
+        if r.returncode == 1:
+            befunde.append(
+                f"{_norm(notizen)}/ steht nicht in der .gitignore — dort schreibt "
+                f"die Werkbank Notizen und Protokoll, und ohne den Eintrag ist der "
+                f"Baum nach ihrem Lauf schmutzig (in Feld H: /notizen/).")
+    if "frank" in rollen:
+        # Die Werkbank liest CHANGELOG.md in der Wurzel, gleich was
+        # TEAM_CHANGELOG sagt (ein anderer Wert ist oben schon gemeldet).
+        grund = changelog_fixes_befund(os.path.join(wurzel, "CHANGELOG.md"))
+        if grund:
+            befunde.append(grund.replace(os.path.join(wurzel, ""), ""))
+    return befunde
+
+
+def fokus_zaun(text):
+    """(naht, bewusst, marv) aus dem einen `fokus`-Zaun des Plans — so, wie die
+    Werkbank ihn liest (Entscheid des Owners 2026-12-06: ein lokaler Sweep
+    nimmt seinen Fokus aus dem Plan). Sonst ValueError mit dem Grund."""
+    zaeune, offen, zeichen, laenge, info, inhalt = [], False, "", 0, "", []
+    for zeile in text.replace("\r\n", "\n").split("\n"):
+        if not offen:
+            m = ZAUN_AUF.match(zeile)
+            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+                offen, zeichen, laenge = True, m.group(1)[0], len(m.group(1))
+                info, inhalt = m.group(2).strip(), []
+            continue
+        schluss = zeile.strip()
+        if (schluss and set(schluss) == {zeichen} and len(schluss) >= laenge
+                and not zeile.startswith("    ")):
+            if info == "fokus":
+                zaeune.append(inhalt)
+            offen = False
+            continue
+        inhalt.append(zeile)
+    if offen and info == "fokus":
+        raise ValueError("der fokus-Zaun ist nicht geschlossen")
+    if len(zaeune) != 1:
+        raise ValueError(f"genau ein fokus-Zaun erwartet, gefunden: {len(zaeune)}")
+    listen = {k: [] for k in FOKUS_KENNWORTE}
+    for zeile in zaeune[0]:
+        kennwort = next((k for k in FOKUS_KENNWORTE if zeile.startswith(k)), None)
+        if kennwort:
+            listen[kennwort].append(zeile[len(kennwort):].strip())
+        elif zeile.strip():
+            raise ValueError(f"unbekannte Zeile im fokus-Zaun: {zeile.strip()[:80]}")
+    if not listen["naht:"]:
+        raise ValueError("der fokus-Zaun nennt keine Zeile naht:")
+    return listen["naht:"], listen["bewusst:"], listen["marv:"]
+
+
+def von_bestimmen(wurzel, stand_datei, plan_rel):
+    """(commit, herkunft) fuer `{von}` — oder (None, grund). Der Stand gehoert
+    dem Kit; ohne ihn beginnt der Sweep beim Commit, der den Plan anlegte (wie
+    die Startsequenz in `Feld H`: der Commit vor dem Bau der Kaskade)."""
+    try:
+        with open(os.path.join(wurzel, stand_datei), encoding="utf-8-sig") as fh:
+            letzter = fh.read().strip()
+    except OSError:
+        letzter = ""
+    if letzter:
+        r = _git("rev-parse", "--verify", "-q", f"{letzter}^{{commit}}", cwd=wurzel)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip(), f"Stand aus {stand_datei}"
+        return None, (f"{stand_datei} nennt keinen Commit dieses Repos "
+                      f"('{letzter[:40]}').")
+    r = _git("log", "--diff-filter=A", "--format=%H", "--", plan_rel, cwd=wurzel)
+    angelegt = [z for z in r.stdout.split() if z]
+    if angelegt:
+        return angelegt[-1], f"ohne {stand_datei}: ab dem Commit, der den Plan anlegte"
+    r = _git("rev-list", "--max-parents=0", "HEAD", cwd=wurzel)
+    erste = [z for z in r.stdout.split() if z]
+    if erste:
+        return erste[-1], f"ohne {stand_datei}: ab dem ersten Commit"
+    return None, "das Repo hat keinen Commit."
+
+
+def status_lesen(wurzel, beutebuch, hm):
+    """Der Status von `hm` im Beutebuch (im Arbeitsbaum), oder None."""
+    werkzeuge = os.path.dirname(os.path.abspath(__file__))
+    if werkzeuge not in sys.path:
+        sys.path.insert(0, werkzeuge)
+    try:
+        import beutebuch as bb
+        eintraege = bb.parse(os.path.join(wurzel, beutebuch))
+    except Exception:  # noqa: BLE001 — ohne Beutebuch kein Status, kein Absturz
+        return None
+    return next((status for nummer, status, *_ in eintraege if nummer == hm), None)
+
+
+def status_mensch_setzen(wurzel, beutebuch, hm, rolle, code):
+    """Exit 7 bei Frank und Axel heisst im Kit: Der Fund geht an den Menschen
+    (Entscheid des Owners 2026-12-06). Setzt den Status und committet ihn.
+    (ok, Satz); scheitert es, steht das Beutebuch wie vorher."""
+    werkzeug = os.path.join(os.path.dirname(os.path.abspath(__file__)), "beutebuch.py")
+    halbsatz = (f"{NAME[rolle]} lokal endete mit Exit {code}: Die Antwort des "
+                f"Modells blieb auch in Teilen ohne Form, der Fund geht an den "
+                f"Menschen ({MARKE_ROLLEN})")
+    r = subprocess.run([sys.executable, werkzeug, "--pfad",
+                        os.path.join(wurzel, beutebuch), "set", hm, STATUS_MENSCH,
+                        "--stand", halbsatz], cwd=wurzel, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+    commit = None
+    if r.returncode == 0:
+        _git("add", "--", beutebuch, cwd=wurzel)
+        commit = _git("commit", "-q", "-m",
+                      f"docs(beute): {hm} an Mensch eskaliert ({NAME[rolle]} lokal "
+                      f"Exit {code}, {MARKE_ROLLEN})", "--", beutebuch, cwd=wurzel)
+    if r.returncode != 0 or commit is None or commit.returncode != 0:
+        _git("reset", "-q", "--", beutebuch, cwd=wurzel)
+        _git("checkout", "-q", "--", beutebuch, cwd=wurzel)
+        grund = ((r.stderr or r.stdout) if r.returncode != 0
+                 else (commit.stderr or commit.stdout)).strip().splitlines()
+        return False, (f"Der Status von {hm} liess sich nicht auf '{STATUS_MENSCH}' "
+                       f"setzen ({grund[-1] if grund else 'unbekannt'}) — das "
+                       f"Beutebuch steht wie vorher.")
+    return True, f"{hm} steht jetzt auf '{STATUS_MENSCH}' (eigener Commit)."
+
+
+def abnahme_pfade(wurzel, rev, plan_rel):
+    """Quellen und Ziele der Abnahmetests des Plans im Stand `rev`, als Menge."""
+    if not plan_rel:
+        return set()
+    stamm = planstamm(plan_rel)
+    r = _git("ls-tree", "-r", "-z", "--name-only", rev, "--", f"{stamm}/", cwd=wurzel)
+    pfade = set()
+    for name in r.stdout.split("\0"):
+        m = re.match(rf"^{re.escape(stamm)}/stufe-\d+/(.+)$", name)
+        if m:
+            pfade.update((name, m.group(1)))
+    return pfade
+
+
+def protokoll_groesse(pfad):
+    try:
+        return os.path.getsize(pfad)
+    except OSError:
+        return None
+
+
+def protokoll_lesen(pfad, ab):
+    """Die JSON-Zeilen, die seit Byte `ab` angehaengt wurden (ab None: alle)."""
+    try:
+        with open(pfad, "rb") as fh:
+            groesse = os.fstat(fh.fileno()).st_size
+            fh.seek(ab if ab is not None and ab <= groesse else 0)
+            roh = fh.read()
+    except OSError:
+        return []
+    zeilen = []
+    for zeile in roh.decode("utf-8", errors="replace").splitlines():
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        try:
+            daten = json.loads(zeile)
+        except ValueError:
+            continue
+        if isinstance(daten, dict):
+            zeilen.append(daten)
+    return zeilen
+
+
+def protokoll_token(zeilen):
+    """(modelUsage, token oder None, modelle, entfernt) aus Protokollzeilen der
+    Werkbank: je Zeile `modell`, `prompt_token`, `ausgabe_token`, `denk_token`
+    — dieselben Messungen, die der Trailer `*-Token:` summiert; das Denken
+    steckt in der Ausgabe schon drin."""
+    nutzung, modelle, entfernt, gefunden = {}, [], False, False
+    token = {"prompt": 0, "ausgabe": 0, "denken": 0}
+    for daten in zeilen:
+        modell = daten.get("modell")
+        modell = modell if isinstance(modell, str) and modell.strip() else "unbekannt"
+        if modell.startswith("openrouter/"):
+            entfernt = True
+        werte = []
+        for feld in ("prompt_token", "ausgabe_token", "denk_token"):
+            wert = daten.get(feld)
+            werte.append(wert if isinstance(wert, int) and not isinstance(wert, bool)
+                         and wert >= 0 else None)
+        if all(w is None for w in werte):
+            continue
+        prompt, ausgabe, denken = (w or 0 for w in werte)
+        gefunden = True
+        token["prompt"] += prompt
+        token["ausgabe"] += ausgabe
+        token["denken"] += denken
+        eintrag = nutzung.setdefault(modell, {
+            "inputTokens": 0, "outputTokens": 0, "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0, "costUSD": 0.0})
+        eintrag["inputTokens"] += prompt
+        eintrag["outputTokens"] += ausgabe
+        if modell not in modelle:
+            modelle.append(modell)
+    return nutzung, (token if gefunden else None), modelle, entfernt
+
+
+def abdeckung_aus_ausgabe(neben):
+    """Die Zeilen `Punkt <i>: …` eines Sweeps als `ABDECKUNG <i>: …` — so
+    liest sie der Abschlussbericht (kosten.py abdeckung, Kit-BL-299)."""
+    try:
+        with open(neben, "rb") as fh:
+            text = fh.read().decode("utf-8", errors="replace")
+    except OSError:
+        return []
+    return [f"ABDECKUNG {m.group(1)}: {m.group(2)}"
+            for m in (PUNKT_RE.match(z.strip()) for z in text.splitlines()) if m]
+
+
+def abbilden(rolle, code, status_nachher):
+    """(Ausgang der Rolle, Satz) fuer den Exit des Programms — die Tabelle im
+    Kopf. Gerufen nur, wenn der Lauf quittiert ist."""
+    name = NAME[rolle]
+    if code == ABGEBROCHEN:
+        return ABGEBROCHEN, "Das Programm wurde abgebrochen (Exit 130)."
+    if code == 4:
+        return PAUSE, ("Das Programm erreichte das lokale Modell nicht (Exit 4) — "
+                       "wie eine Pause: nichts zurückgerollt, der Stand bleibt.")
+    if code == 3 and rolle == "frank":
+        return UNBRAUCHBAR, ("Das Programm lehnte den Fund ab (Exit 3, Grund "
+                             "darüber) — für Frank ein unbrauchbarer Auftrag "
+                             "(Kit-BL-210): kein Fehlversuch, der Status bleibt.")
+    if code in (2, 3):
+        return BEDIENFEHLER, (f"Das Programm lehnte ab, bevor es das Modell fragte "
+                              f"(Exit {code}, Grund darüber).")
+    if rolle in SWEEPS:
+        if code == 0:
+            return ROLLE_OK, "Sweep gelaufen, der Stand ist gesetzt."
+        if code == 7:
+            return ROLLE_OK, ("Sweep gelaufen, der Stand ist gesetzt — ein Punkt "
+                              "blieb auch in Teilen ohne Antwort; der "
+                              "Abschlussbericht nennt ihn (Entscheid des Owners "
+                              "2026-12-06).")
+        return FEHLVERSUCH, f"{name} lokal endete mit Exit {code}."
+    if code == 7:
+        return AN_MENSCH, (f"{name} lokal endete mit Exit 7 (die Antwort passte "
+                           f"auch in Teilen nicht) — der Fund geht an den "
+                           f"Menschen (Entscheid des Owners 2026-12-06).")
+    if code == 0:
+        if status_nachher == STATUS_MENSCH:
+            return AN_MENSCH, (f"{name} lokal hat den Fund an den Menschen "
+                               f"gegeben (Status '{STATUS_MENSCH}').")
+        return ROLLE_OK, f"{name} lokal endete mit Exit 0 (Status '{status_nachher}')."
+    if code == 6:
+        if status_nachher == STATUS_MENSCH:
+            return AN_MENSCH, (f"{name} lokal hat den Fund nicht behoben und an den "
+                               f"Menschen gegeben (Status '{STATUS_MENSCH}').")
+        if rolle == "frank":
+            return FEHLVERSUCH, (f"Frank lokal hat den Fund nicht behoben — das "
+                                 f"Programm hat ihn selbst weitergegeben (Status "
+                                 f"'{status_nachher}').")
+        return FEHLVERSUCH, ("Axel lokal hat keine Akte geliefert — der Fall bleibt "
+                             f"(Status '{status_nachher}').")
+    return FEHLVERSUCH, f"{name} lokal endete mit Exit {code}."
+
+
+def _rolle_vorab(satz):
+    print(f"programmstufe.py: {satz} Das Programm lief nicht ({MARKE_ROLLEN}).",
+          file=sys.stderr)
+    return BEDIENFEHLER
+
+
+def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None,
+                 zone=None, protokoll=None, umgebung=None, konsole=None):
+    """Eine Pruefrolle ueber ihr Programm (Welle S2). Gibt den Ausgang der
+    Rolle zurueck — die Tabelle im Kopf, 47 oder 2."""
+    umgebung = os.environ if umgebung is None else umgebung
+    if rolle not in ROLLEN:
+        return _fehler(f"unbekannte Rolle '{rolle}' — bekannt sind "
+                       f"{', '.join(ROLLEN)}.")
+    name = NAME[rolle]
+    oben = _git("rev-parse", "--show-toplevel")
+    if oben.returncode != 0:
+        return _rolle_vorab("kein Git-Arbeitsbaum.")
+    wurzel = oben.stdout.strip()
+    variable = f"TEAM_PROGRAMM_{rolle.upper()}"
+    if not befehl.strip():
+        return _rolle_vorab(f"Der Befehl ist leer — {variable} eintragen.")
+    fehlt = [p for p in PLATZHALTER[rolle] if p not in befehl]
+    if fehlt:
+        return _rolle_vorab(f"{variable} traegt {' und '.join(fehlt)} nicht — ohne "
+                            f"Platzhalter arbeitete das Programm an etwas anderem, "
+                            f"als das Kit zaehlt.")
+    plan_rel = None
+    if rolle in SWEEPS:
+        if not stand_datei:
+            return _fehler(f"{rolle} braucht --stand-datei.")
+        if not plan:
+            return _rolle_vorab("Kein aktiver Plan (.ralph-plan) — der lokale Sweep "
+                                "nimmt seinen Fokus aus dem fokus-Zaun des Plans.")
+        plan_rel = plan_relativ(plan, wurzel)
+        if not os.path.isfile(os.path.join(wurzel, plan_rel)):
+            return _rolle_vorab(f"Der Plan {plan_rel} fehlt — der lokale Sweep nimmt "
+                                f"seinen Fokus aus dem fokus-Zaun des aktiven Plans "
+                                f"(.ralph-plan).")
+    else:
+        if not hm or not HM_RE.match(hm):
+            return _fehler(f"{rolle} braucht --hm HM-<n>, nicht '{hm or ''}'.")
+        try:
+            with open(os.path.join(wurzel, ".ralph-plan"), encoding="utf-8-sig") as fh:
+                aktiv = fh.read().strip()
+            plan_rel = plan_relativ(aktiv, wurzel) if aktiv else None
+        except OSError:
+            plan_rel = None
+    befunde = feste_pfade_befunde([rolle], umgebung, wurzel)
+    if befunde:
+        print(f"programmstufe.py: {name} lokal passt nicht zu den festen Pfaden des "
+              f"Programms (bis S5 nimmt die Werkbank sie nicht aus der "
+              f"Konfiguration):", file=sys.stderr)
+        for satz in befunde:
+            print(f"  - {satz}", file=sys.stderr)
+        return _rolle_vorab("Werte angleichen oder die Rolle entfernt fahren "
+                            f"(TEAM_WEG_{rolle.upper()}=entfernt).")
+    schmutz = schmutzige_pfade(wurzel, umgebung)
+    if schmutz:
+        print(f"programmstufe.py: Der Baum ist vor {name} lokal nicht sauber "
+              f"({len(schmutz)} Pfad(e)):", file=sys.stderr)
+        for p in schmutz[:20]:
+            print(f"    {p}", file=sys.stderr)
+        return _rolle_vorab("Das Programm verlangt einen sauberen Baum und setzt "
+                            "ihn nach einem Fehlschlag selbst zurueck — erst "
+                            "committen oder verwerfen.")
+    beutebuch = _norm(umgebung.get("TEAM_BEUTEBUCH") or "") or "plans/beutebuch.md"
+    von, herkunft = None, None
+    if rolle in SWEEPS:
+        von, herkunft = von_bestimmen(wurzel, stand_datei, plan_rel)
+        if von is None:
+            return _rolle_vorab(herkunft)
+    status_vorher = status_lesen(wurzel, beutebuch, hm) if hm else None
+    vorher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
+    ausgefuellt = befehl
+    if plan_rel and "{plan}" in befehl:
+        ausgefuellt = befehl_fuer(ausgefuellt, plan_rel, 0)
+    ausgefuellt = ausgefuellt.replace("{von}", von or "").replace("{hm}", hm or "")
+    start_zeit = _jetzt()
+    stub = {"is_error": True, "result": "", "total_cost_usd": None,
+            "team_versuch": "abgebrochen", "team_rolle": rolle,
+            "team_start": start_zeit, "team_weg": "lokal",
+            "team_programm": {"befehl": ausgefuellt, "rolle": rolle}}
+    try:
+        _json_schreiben(log, stub)
+    except OSError as fehler:
+        return _rolle_vorab(f"Der Stub liess sich nicht nach {log} schreiben "
+                            f"({fehler}).")
+    neben = (log[:-5] if log.endswith(".json") else log) + ".ausgabe"
+    protokoll_pfad = os.path.join(wurzel, protokoll) if protokoll else None
+    protokoll_ab = protokoll_groesse(protokoll_pfad) if protokoll_pfad else None
+    if rolle in SWEEPS:
+        print(f"{name} lokal: Sweep über {von[:7]}..{vorher[:7]} ({herkunft}), "
+              f"Fokus aus dem fokus-Zaun von {plan_rel}.", flush=True)
+    else:
+        print(f"{name} lokal: {hm} (Status '{status_vorher}').", flush=True)
+    if os.name != "nt":
+        signal.signal(signal.SIGTERM, _bei_signal)
+    try:
+        code, sekunden, abgebrochen = programm_fahren(ausgefuellt, wurzel, frist,
+                                                      neben, konsole)
+    finally:
+        if os.name != "nt":
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    if abgebrochen:
+        print(f"programmstufe.py: abgebrochen — {name} lokal ist nicht quittiert. "
+              f"Der Stub bleibt in {log} (Kit-BL-326); der Baum steht, wie das "
+              f"Programm ihn hinterlassen hat. Die Ausgabe: {neben}", file=sys.stderr)
+        return ABGEBROCHEN
+    gruende = []
+    if code is None:
+        gruende.append(f"Das Programm riss die Frist von {frist} s "
+                       f"(TEAM_PROGRAMM_ROLLEN_FRIST) und wurde beendet.")
+    nachher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
+    auf_vorher = _git("merge-base", "--is-ancestor", vorher, "HEAD",
+                      cwd=wurzel).returncode == 0
+    if not auf_vorher:
+        gruende.append(f"HEAD ({nachher[:12]}) steht nicht mehr auf dem Stand vor "
+                       f"dem Lauf ({vorher[:12]}) auf — das Programm hat die "
+                       f"Geschichte umgeschrieben.")
+    else:
+        schmutz = schmutzige_pfade(wurzel, umgebung)
+        if schmutz:
+            notizen = _norm(umgebung.get("WERKBANK_NOTIZEN") or NOTIZEN_DEFAULT)
+            hinweis = (f" — {notizen}/ gehört in die .gitignore (die Notizen der "
+                       f"Werkbank)" if any(p.startswith(notizen + "/") for p in schmutz)
+                       else "")
+            gruende.append(f"Der Baum ist nach dem Programm nicht sauber "
+                           f"({len(schmutz)} Pfad(e)): " + ", ".join(schmutz[:5])
+                           + (" …" if len(schmutz) > 5 else "") + hinweis)
+        r = _git("diff", "--name-only", vorher, "HEAD", cwd=wurzel)
+        geaendert = [z.strip() for z in r.stdout.splitlines() if z.strip()]
+        if zone:
+            ausserhalb = [p for p in geaendert if not re.search(zone, p)]
+            if ausserhalb:
+                gruende.append(f"{name} lokal hat ausserhalb seiner Zone committet "
+                               f"({zone}): " + ", ".join(ausserhalb[:5])
+                               + (" …" if len(ausserhalb) > 5 else "")
+                               + " — nichts zurückgerollt, der Mensch entscheidet.")
+        angefasst = sorted(abnahme_pfade(wurzel, vorher, plan_rel) & set(geaendert))
+        if angefasst:
+            gruende.append("Ein Commit des Programms ändert Abnahmetests des "
+                           "Architekten (Quelle oder Ziel): "
+                           + ", ".join(angefasst[:5])
+                           + (" …" if len(angefasst) > 5 else ""))
+        if code == 0 and rolle in ("frank", "axel") and nachher == vorher:
+            gruende.append(f"Das Programm endete mit Exit 0, hat aber nichts "
+                           f"committet — ohne Commit hat {name} kein Ergebnis.")
+    status_nachher = status_lesen(wurzel, beutebuch, hm) if hm else None
+    if (not gruende and code == 0 and rolle == "axel"
+            and status_nachher == STATUS_AXEL):
+        gruende.append("Das Programm endete mit Exit 0, der Fall steht aber weiter "
+                       f"auf '{STATUS_AXEL}' — ohne Statuswechsel keine Akte.")
+    satz = ""
+    if gruende:
+        ausgang = NICHT_QUITTIERT
+    else:
+        ausgang, satz = abbilden(rolle, code, status_nachher)
+        if (ausgang == AN_MENSCH and code == 7 and rolle in ("frank", "axel")
+                and status_nachher != STATUS_MENSCH):
+            ok, meldung = status_mensch_setzen(wurzel, beutebuch, hm, rolle, code)
+            if ok:
+                status_nachher = STATUS_MENSCH
+                satz += " " + meldung
+            else:
+                ausgang = NICHT_QUITTIERT
+                gruende.append(meldung)
+    nachher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
+    commits = neue_commits(wurzel, vorher) if auf_vorher else []
+    stand_gesetzt = False
+    if rolle in SWEEPS and ausgang == ROLLE_OK:
+        with open(os.path.join(wurzel, stand_datei), "w", encoding="utf-8",
+                  newline="\n") as fh:
+            fh.write(vorher + "\n")
+        stand_gesetzt = True
+    nutzung_t, token_t, modelle_t, usd = trailer_lesen(commits)
+    zeilen = protokoll_lesen(protokoll_pfad, protokoll_ab) if protokoll_pfad else []
+    nutzung_p, token_p, modelle_p, entfernt_p = protokoll_token(zeilen)
+    if token_p is not None:
+        nutzung, token, modelle, quelle = nutzung_p, token_p, modelle_p, "protokoll"
+        for modell, eintrag in nutzung.items():
+            if modell in nutzung_t:
+                eintrag["costUSD"] = nutzung_t[modell].get("costUSD", 0.0)
+    else:
+        nutzung, token, modelle = nutzung_t, token_t, modelle_t
+        quelle = "trailer" if token_t is not None else None
+    weg = "entfernt" if (usd is not None or entfernt_p) else "lokal"
+    abdeckung = abdeckung_aus_ausgabe(neben) if rolle in SWEEPS else []
+    an_max = [z for z in abdeckung if re.match(r"ABDECKUNG \d+: an Max\b", z)]
+    letzte = letzte_zeilen(neben)
+    erfolg = ausgang in (ROLLE_OK, AN_MENSCH)
+    ergebnis = {
+        "type": "result",
+        "subtype": "success" if erfolg else "error",
+        "is_error": not erfolg,
+        "total_cost_usd": round(usd, 6) if usd is not None else 0,
+        "duration_ms": int(sekunden * 1000),
+        "num_turns": 0,
+        "result": "\n".join(abdeckung + ([""] if abdeckung else []) + letzte),
+        "team_rolle": rolle,
+        "team_start": start_zeit,
+        "team_weg": weg,
+        "team_programm": {
+            "befehl": ausgefuellt, "rolle": rolle, "plan": plan_rel,
+            "von": von, "von_herkunft": herkunft, "hm": hm,
+            "exit": code, "ausgang": ausgang, "frist_s": frist,
+            "sekunden": round(sekunden, 1),
+            "head_vorher": vorher, "head_nachher": nachher,
+            "commits": [{"hash": h, "betreff": b} for h, b, _ in commits],
+            "status_vorher": status_vorher, "status_nachher": status_nachher,
+            "stand_gesetzt": stand_gesetzt, "an_max": an_max,
+            "quittiert": not gruende, "gruende": gruende,
+            "modell": ", ".join(modelle) or None, "token": token,
+            "token_quelle": quelle, "ausgabe": os.path.basename(neben),
+        },
+    }
+    if nutzung:
+        ergebnis["modelUsage"] = nutzung
+    _json_schreiben(log, ergebnis)
+    if ausgang == NICHT_QUITTIERT:
+        print(f"programmstufe.py: {name} lokal ist NICHT quittiert ({MARKE_ROLLEN}) "
+              f"— nichts zurückgerollt:", file=sys.stderr)
+        for grund in gruende:
+            print(f"  - {grund}", file=sys.stderr)
+        if letzte:
+            print(f"  Die letzten Zeilen des Programms ({neben}):", file=sys.stderr)
+            for zeile in letzte:
+                print(f"    | {zeile}", file=sys.stderr)
+        return NICHT_QUITTIERT
+    betrag = f", {usd:.4f} USD" if usd is not None else ""
+    zeile = (f"{name} lokal: Exit {code} des Programms, Ausgang {ausgang} — {satz} "
+             f"({sekunden:.0f} s, {weg}{betrag}, {len(commits)} Commit(s); "
+             f"{MARKE_ROLLEN})")
+    print(zeile, file=sys.stdout if erfolg else sys.stderr)
+    return ausgang
+
+
 # --- Aufruf ----------------------------------------------------------------------
 
 def _werte(rest, erlaubt):
@@ -640,9 +1285,31 @@ def main(argv):
             return _fehler("changelog braucht --log DATEI.")
         datei = werte["--datei"] or os.environ.get("TEAM_CHANGELOG") or "CHANGELOG.md"
         return changelog(werte["--log"], datei)
+    if verb == "rolle":
+        werte, rc = _werte(rest, {"--rolle": None, "--befehl": None, "--log": None,
+                                  "--frist": str(FRIST_DEFAULT), "--plan": None,
+                                  "--stand-datei": None, "--hm": None,
+                                  "--zone": None, "--protokoll": None})
+        if werte is None:
+            return rc
+        fehlt = [k for k in ("--rolle", "--log") if not werte[k]]
+        if werte["--befehl"] is None:
+            fehlt.append("--befehl")
+        if fehlt:
+            return _fehler(f"rolle braucht {', '.join(fehlt)}.")
+        try:
+            frist = int(werte["--frist"] or FRIST_DEFAULT)
+        except ValueError:
+            return _fehler(f"--frist braucht eine Zahl in Sekunden, nicht "
+                           f"'{werte['--frist']}'.")
+        return rolle_fahren(werte["--rolle"], werte["--befehl"], werte["--log"],
+                            max(frist, 1), plan=werte["--plan"],
+                            stand_datei=werte["--stand-datei"], hm=werte["--hm"],
+                            zone=werte["--zone"] or None,
+                            protokoll=werte["--protokoll"] or None)
     if verb != "fahren":
-        return _fehler(f"unbekanntes Verb '{verb}' — bekannt sind 'fahren' und "
-                       f"'changelog' (--hilfe zeigt den Kopf).")
+        return _fehler(f"unbekanntes Verb '{verb}' — bekannt sind 'fahren', "
+                       f"'changelog' und 'rolle' (--hilfe zeigt den Kopf).")
     werte, rc = _werte(rest, {"--plan": None, "--stufe": None, "--befehl": None,
                               "--log": None, "--frist": str(FRIST_DEFAULT)})
     if werte is None:

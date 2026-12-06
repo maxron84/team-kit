@@ -27,6 +27,11 @@
 #            weil der Test schon ohne Fix gruen war (BL-351). Kein Rollback
 #            der Commits, kein Fehlversuch, keine Eskalation an Axel; die
 #            Fix-Phase nimmt den naechsten Fund
+#       Lokal (TEAM_WEG_FRANK=lokal, BL-354) fixt das Programm aus
+#       TEAM_PROGRAMM_FRANK; die Ausgaenge bleiben, dazu: 46 auch bei Exit 7
+#       des Programms · 1 = nicht behoben, das Programm hat den Fund selbst
+#       weitergegeben (kein Zaehler, kein Rollback) · 42 = das Modell war
+#       nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal nicht quittiert
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
@@ -80,6 +85,78 @@ if ! $TEAM_BEUTEBUCH_TOOL lint "$HM"; then
     echo "[frank] $HM ist als Auftrag unbrauchbar (siehe oben) — KEIN Aufruf, kein Fehlversuch." >&2
     echo "  Der Fundblock gehört nachgebessert (Harry/Marv/Architekt), dann erneut starten." >&2
     exit 5
+fi
+
+# BL-354, Welle S2: Ist Frank auf `lokal` gestellt, fixt das Programm aus
+# TEAM_PROGRAMM_FRANK den Fund statt der CLI (in `Feld H` das Verb frank der
+# Werkbank, je Fund — Entscheid des Owners 2026-12-06). Das Programm schreibt
+# Reproducer und Fix, committet und traegt CHANGELOG und Status selbst ein.
+# Danach prueft das Kit wie heute: Dreisatz, Steuerzeichen, Gegenprobe,
+# CHANGELOG. Kein Versuchszaehler und kein Rollback — scheitert der Fix, gibt
+# das Programm den Fund selbst weiter (an Axel, nach einem Fix-Plan an den
+# Menschen), und das Werkzeug bildet den Ausgang danach ab.
+if [ "$TEAM_WEG_FRANK" = "lokal" ]; then
+    echo "=== Frank: $HM lokal (Programm: $TEAM_PROGRAMM_FRANK) ==="
+    OUT="$(team_log_frei "$LOG_DIR/frank-${HM}-lokal-$(date +%Y%m%d-%H%M%S).json")"
+    START_HASH="$(git rev-parse HEAD)"
+    team_raw_begin
+    STASH_VORHER="$(team_stash_anzahl)"
+    RC=0
+    team_programmrolle frank "$OUT" --hm "$HM" || RC=$?
+    team_raw_pruefen frank || true
+    team_stash_pruefen frank "$STASH_VORHER"
+    [ "$TEAM_LAST_COST" != "0" ] && echo "Frank: $HM lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt)."
+    STATUS_JETZT="$($TEAM_BEUTEBUCH_TOOL list | awk -v h="$HM" -F'\t' '$1==h{print $2}')"
+    case "$RC" in
+        0) ;;
+        46)
+            team_changelog_pruefen frank "$START_HASH" --fund "$HM"
+            echo "[frank] $HM an den Menschen eskaliert — Stand: $($TEAM_BEUTEBUCH_TOOL list --stand | awk -v h="$HM" -F'\t' '$1==h{print $3}')" >&2
+            echo "  Lokal: kein Rollback, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-372, Kit-BL-354)." >&2
+            exit 46 ;;
+        1)
+            echo "[frank] $HM lokal nicht behoben — das Programm hat den Fund selbst weitergegeben (Status: ${STATUS_JETZT:-unbekannt}). Kein Rollback, kein Versuchszähler (Kit-BL-354)." >&2
+            exit 1 ;;
+        42)
+            echo "[frank] Das Programm erreichte das lokale Modell nicht — Fix pausiert. Kein Fehlversuch, der Status bleibt (Kit-BL-354)." >&2
+            exit 42 ;;
+        47)
+            echo "[frank] $HM lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+            echo "  Der Bericht steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
+            exit 47 ;;
+        *) exit "$RC" ;;
+    esac
+    # Exit 0: Der Dreisatz wie bei der CLI — nur ohne Promise, denn das
+    # Programm quittiert mit seinem Exit und seinen Commits.
+    if git log "$START_HASH..HEAD" --pretty=%s | grep -qF "$TEAM_FIX_PRAEFIX" \
+       && printf '%s' "$STATUS_JETZT" | grep -q "erledigt" \
+       && team_diff_beruehrt_fund "$HM" "$START_HASH" \
+       && team_reproducer_liegt_vor "$HM"; then
+        if ! team_steuerzeichen_pruefen frank "$START_HASH"; then
+            echo "[frank] $HM: Fix und Dreisatz stehen, aber das Ergebnis trägt Steuerzeichen (siehe oben) — Exit 45 (Kit-BL-327)." >&2
+            echo "  Kein Rollback, kein Fehlversuch: Der Fund bleibt erledigt. Die genannten Stellen reparieren (Escape statt Steuerzeichen) und committen, dann weiter." >&2
+            exit 45
+        fi
+        if ! team_reproducer_gegenprobe frank "$HM" "$START_HASH"; then
+            $TEAM_BEUTEBUCH_TOOL set "$HM" 'an Mensch eskaliert' --stand "$TEAM_GEGENPROBE_STAND" >/dev/null
+            team_eskalation_sichern frank "$HM"
+            team_changelog_pruefen frank "$START_HASH" --fund "$HM"
+            echo "[frank] $HM an den Menschen eskaliert — Stand: $TEAM_GEGENPROBE_STAND" >&2
+            echo "  Die Commits des Programms bleiben, kein Fehlversuch, keine Eskalation an Axel — Exit 46 (Kit-BL-351, der Ausgang aus Kit-BL-372)." >&2
+            exit 46
+        fi
+        team_changelog_pruefen frank "$START_HASH" --fund "$HM"
+        team_auswerteregel_pruefen frank "$START_HASH"
+        echo "[frank] $HM lokal erledigt (Dreisatz verifiziert)."
+        exit 0
+    fi
+    if ! team_reproducer_liegt_vor "$HM"; then
+        echo "[frank] $HM: die im Fundblock reservierte Reproducer-Datei existiert nach dem Fix NICHT (Kit-BL-28)." >&2
+    fi
+    team_steuerzeichen_pruefen frank "$START_HASH" || true
+    echo "[frank] $HM: Das Programm endete mit Exit 0, aber der Dreisatz ist nicht vollständig — ein Commit '$TEAM_FIX_PRAEFIX', der Status 'erledigt', die Fundstelle im Diff und der Reproducer gehören dazu. Exit 43 (Kit-BL-41, Kit-BL-354)." >&2
+    echo "  Kein Rollback, kein Fehlversuch. Status $HM: ${STATUS_JETZT:-unbekannt}. Nachsehen: git log $START_HASH..HEAD — NICHT neu starten, bevor das geklärt ist." >&2
+    exit 43
 fi
 
 # Versuchszähler für genau diesen Fund führen (Format: "HM-N COUNT").

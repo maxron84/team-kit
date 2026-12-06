@@ -397,6 +397,10 @@ liegen die Abnahmetests jeder Stufe vor dem Bau unter
 `<planstamm>/stufe-<N>/<ziel>` (der Planstamm ist der Pfad der Plandatei ohne
 `.md`), rot am Stand vor der Stufe. Gegen sie quittiert der Loop die Stufe —
 **keine Rolle ändert die Abnahmetests unter dem Planstamm.**
+**Sweepen Harry und Marv lokal** (`TEAM_WEG_HARRY`/`TEAM_WEG_MARV=lokal`,
+`Kit-BL-354`), **trägt der Plan genau einen `fokus`-Zaun** mit je einer Zeile
+`naht:` pro Naht (Pflicht), `bewusst:` und `marv:` — er ersetzt
+`TEAM_REDTEAM_FOCUS`, und ohne ihn startet die Vollautomatik nicht.
 
 **3. Nummerierung erst bei der Aushärtung.** Der Start richtet sich nach dem
 **aktuellen** Stand in [`.ralph-state`](.ralph-state) — es entstehen keine
@@ -591,6 +595,11 @@ Voll-Read** obendrauf (bei ~20–30 Aufrufen je Kaskade). Verbindlich:
   neuer Commit bei unveränderten Abnahmetests. Sonst **hält der Loop mit Exit
   47 an** — kein Rückfall auf die CLI, kein Rollback; der Mensch entscheidet
   nach dem Bericht des Programms (`Kit-BL-352`).
+- **Prüfrollen lokal:** Steht `TEAM_WEG_<ROLLE>` auf `lokal`, laufen Harry,
+  Marv, Frank und Axel über das Programm aus `TEAM_PROGRAMM_<ROLLE>`; es
+  committet selbst. **Harry, Marv und Axel bleiben in Test- und Plan-Ordner,
+  sonst hält der Lauf mit Exit 47 an** — ohne Rollback; Frank prüft danach
+  den Dreisatz wie bei der CLI (`Kit-BL-354`).
 
 **Auth:** Loop-Rollen starten im **Abomodus**; scheitert ein Aufruf
 (Timeout/Limit/Fehler), folgt **ein** aufruf-lokaler API-Retry, danach wieder

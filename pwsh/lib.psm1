@@ -318,6 +318,19 @@ $TEAM_PLAN_ORDNER_FREMD = if ($TEAM_PLAN_ORDNER_BESTAND) { "$TEAM_PLAN_ORDNER_BE
 if ($TEAM_WEG_RALPH -eq 'lokal') {
     $TEAM_PLAN_ORDNER_FREMD = (@($TEAM_PLAN_ORDNER_FREMD, '*/stufe-*/*') | Where-Object { $_ }) -join ' '
 }
+# BL-354, Welle S2: Die Wege der Pruefrollen (siehe team.config.ps1) —
+# ausfuehrlich in lib.sh. entfernt = die Agenten-CLI, lokal = das Programm aus
+# TEAM_PROGRAMM_<ROLLE>; die Token aus dem Protokoll des Programms.
+$TEAM_WEG_HARRY = Team-Default 'TEAM_WEG_HARRY' 'entfernt'
+$TEAM_WEG_MARV = Team-Default 'TEAM_WEG_MARV' 'entfernt'
+$TEAM_WEG_FRANK = Team-Default 'TEAM_WEG_FRANK' 'entfernt'
+$TEAM_WEG_AXEL = Team-Default 'TEAM_WEG_AXEL' 'entfernt'
+$TEAM_PROGRAMM_HARRY = Team-Default 'TEAM_PROGRAMM_HARRY' ''
+$TEAM_PROGRAMM_MARV = Team-Default 'TEAM_PROGRAMM_MARV' ''
+$TEAM_PROGRAMM_FRANK = Team-Default 'TEAM_PROGRAMM_FRANK' ''
+$TEAM_PROGRAMM_AXEL = Team-Default 'TEAM_PROGRAMM_AXEL' ''
+$TEAM_PROGRAMM_ROLLEN_FRIST = Team-Default 'TEAM_PROGRAMM_ROLLEN_FRIST' '10800'
+$TEAM_PROGRAMM_PROTOKOLL = Team-Default 'TEAM_PROGRAMM_PROTOKOLL' 'notizen/protokoll.jsonl'
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -1777,11 +1790,45 @@ function team_startpruefung {
     $altWeg = $env:TEAM_WEG_RALPH
     $altProgramm = $env:TEAM_PROGRAMM_BAU
     $altFrist = $env:TEAM_PROGRAMM_BAU_FRIST
+    # BL-354, Welle S2: die Wege und Programme der Pruefrollen und die Ordner,
+    # die die Pruefung mit den festen Pfaden des Programms vergleicht.
+    $altWegHarry = $env:TEAM_WEG_HARRY
+    $altWegMarv = $env:TEAM_WEG_MARV
+    $altWegFrank = $env:TEAM_WEG_FRANK
+    $altWegAxel = $env:TEAM_WEG_AXEL
+    $altProgrammHarry = $env:TEAM_PROGRAMM_HARRY
+    $altProgrammMarv = $env:TEAM_PROGRAMM_MARV
+    $altProgrammFrank = $env:TEAM_PROGRAMM_FRANK
+    $altProgrammAxel = $env:TEAM_PROGRAMM_AXEL
+    $altRollenFrist = $env:TEAM_PROGRAMM_ROLLEN_FRIST
+    $altProduktivcode = $env:TEAM_PRODUKTIVCODE
+    $altTestOrdner = $env:TEAM_TEST_ORDNER
+    $altPlanOrdner = $env:TEAM_PLAN_ORDNER
+    $altBeutebuch = $env:TEAM_BEUTEBUCH
+    $altAkten = $env:TEAM_ERMITTLUNGSAKTEN
+    $altChangelog = $env:TEAM_CHANGELOG
+    $altFixPraefix = $env:TEAM_FIX_PRAEFIX
     $env:TEAM_GUARD_LAUFZEIT = $TEAM_GUARD_LAUFZEIT
     $env:TEAM_GUARD_IGNORIERT = $TEAM_GUARD_IGNORIERT
     $env:TEAM_WEG_RALPH = $TEAM_WEG_RALPH
     $env:TEAM_PROGRAMM_BAU = $TEAM_PROGRAMM_BAU
     $env:TEAM_PROGRAMM_BAU_FRIST = $TEAM_PROGRAMM_BAU_FRIST
+    $env:TEAM_WEG_HARRY = $TEAM_WEG_HARRY
+    $env:TEAM_WEG_MARV = $TEAM_WEG_MARV
+    $env:TEAM_WEG_FRANK = $TEAM_WEG_FRANK
+    $env:TEAM_WEG_AXEL = $TEAM_WEG_AXEL
+    $env:TEAM_PROGRAMM_HARRY = $TEAM_PROGRAMM_HARRY
+    $env:TEAM_PROGRAMM_MARV = $TEAM_PROGRAMM_MARV
+    $env:TEAM_PROGRAMM_FRANK = $TEAM_PROGRAMM_FRANK
+    $env:TEAM_PROGRAMM_AXEL = $TEAM_PROGRAMM_AXEL
+    $env:TEAM_PROGRAMM_ROLLEN_FRIST = $TEAM_PROGRAMM_ROLLEN_FRIST
+    $env:TEAM_PRODUKTIVCODE = $TEAM_PRODUKTIVCODE
+    $env:TEAM_TEST_ORDNER = $TEAM_TEST_ORDNER
+    $env:TEAM_PLAN_ORDNER = $TEAM_PLAN_ORDNER
+    $env:TEAM_BEUTEBUCH = $TEAM_BEUTEBUCH
+    $env:TEAM_ERMITTLUNGSAKTEN = $TEAM_ERMITTLUNGSAKTEN
+    $env:TEAM_CHANGELOG = if ($TEAM_CHANGELOG) { $TEAM_CHANGELOG } else { 'CHANGELOG.md' }
+    $env:TEAM_FIX_PRAEFIX = $TEAM_FIX_PRAEFIX
     try {
         & $py $werkzeug @Argumente
     } finally {
@@ -1790,6 +1837,22 @@ function team_startpruefung {
         $env:TEAM_WEG_RALPH = $altWeg
         $env:TEAM_PROGRAMM_BAU = $altProgramm
         $env:TEAM_PROGRAMM_BAU_FRIST = $altFrist
+        $env:TEAM_WEG_HARRY = $altWegHarry
+        $env:TEAM_WEG_MARV = $altWegMarv
+        $env:TEAM_WEG_FRANK = $altWegFrank
+        $env:TEAM_WEG_AXEL = $altWegAxel
+        $env:TEAM_PROGRAMM_HARRY = $altProgrammHarry
+        $env:TEAM_PROGRAMM_MARV = $altProgrammMarv
+        $env:TEAM_PROGRAMM_FRANK = $altProgrammFrank
+        $env:TEAM_PROGRAMM_AXEL = $altProgrammAxel
+        $env:TEAM_PROGRAMM_ROLLEN_FRIST = $altRollenFrist
+        $env:TEAM_PRODUKTIVCODE = $altProduktivcode
+        $env:TEAM_TEST_ORDNER = $altTestOrdner
+        $env:TEAM_PLAN_ORDNER = $altPlanOrdner
+        $env:TEAM_BEUTEBUCH = $altBeutebuch
+        $env:TEAM_ERMITTLUNGSAKTEN = $altAkten
+        $env:TEAM_CHANGELOG = $altChangelog
+        $env:TEAM_FIX_PRAEFIX = $altFixPraefix
     }
 }
 
@@ -1871,6 +1934,77 @@ function team_programm_changelog {
     if ($rc -eq -1) {
         Team-Fehler "[$Rolle] CHANGELOG: team/tools/programmstufe.py oder der Interpreter fehlt — kein Eintrag (Kit-BL-352)."
     }
+}
+
+function team_log_frei {
+    <#
+      BL-354, Welle S2: der Pfad, oder ein freier daneben (-2, -3 … vor
+      .json), wenn es ihn schon gibt — ausfuehrlich in lib.sh. Zwei Laeufe in
+      derselben Sekunde ueberschrieben sonst das Log des ersten.
+    #>
+    param([string]$Pfad)
+    if (-not (Test-Path -LiteralPath $Pfad)) { return $Pfad }
+    $stamm = if ($Pfad.EndsWith('.json')) { $Pfad.Substring(0, $Pfad.Length - 5) } else { $Pfad }
+    $n = 2
+    while (Test-Path -LiteralPath "$stamm-$n.json") { $n++ }
+    return "$stamm-$n.json"
+}
+
+function team_weg_der_rolle {
+    <#
+      BL-354, Welle S2: der Weg der Rolle aus TEAM_WEG_<ROLLE> — entfernt,
+      wenn leer. Ralph hat seinen eigenen Wert (TEAM_WEG_RALPH).
+    #>
+    param([string]$Rolle)
+    $wert = Get-Variable -Name ("TEAM_WEG_" + $Rolle.ToUpper()) -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+    if ($wert) { return "$wert" }
+    return 'entfernt'
+}
+
+function team_programmrolle {
+    <#
+      BL-354, Welle S2: faehrt die Rolle mit dem Programm aus
+      TEAM_PROGRAMM_<ROLLE> statt der CLI (team/tools/programmstufe.py rolle)
+      — ausfuehrlich in lib.sh. $Zusatz: '--plan', P, '--stand-datei', D fuer
+      die Sweeps, '--hm', HM fuer Frank und Axel. Rueckgabe ein [int]: der
+      Ausgang der Rolle, wie das Werkzeug ihn abbildet (0, 1, 2, 5, 42, 46,
+      47, 130). Danach stehen TEAM_LAST_OUT und TEAM_LAST_COST.
+    #>
+    param([string]$Rolle, [string]$Out, [string[]]$Zusatz = @())
+    $script:TEAM_LAST_OUT = $Out
+    $script:TEAM_LAST_COST = '0'
+    $befehl = Get-Variable -Name ("TEAM_PROGRAMM_" + $Rolle.ToUpper()) -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+    $zone = ''
+    if (@('harry', 'marv', 'axel') -contains $Rolle) {
+        $zone = "$TEAM_WHITELIST_REDTEAM"
+        if (-not $zone -and $TEAM_TEST_ORDNER -and $TEAM_PLAN_ORDNER) {
+            $zone = "^($("$TEAM_TEST_ORDNER".TrimEnd('/'))/|$("$TEAM_PLAN_ORDNER".TrimEnd('/'))/)"
+        }
+    }
+    $frist = if ($TEAM_PROGRAMM_ROLLEN_FRIST) { "$TEAM_PROGRAMM_ROLLEN_FRIST" } else { '10800' }
+    $argumente = @('rolle', '--rolle', $Rolle, '--befehl', "$befehl", '--log', $Out,
+                   '--frist', $frist, '--zone', $zone,
+                   '--protokoll', "$TEAM_PROGRAMM_PROTOKOLL") + @($Zusatz)
+    $changelog = if ($TEAM_CHANGELOG) { "$TEAM_CHANGELOG" } else { 'CHANGELOG.md' }
+    $rc = Team-WerkzeugDirekt 'programmstufe.py' $argumente @{
+        TEAM_GUARD_LAUFZEIT = "$TEAM_GUARD_LAUFZEIT"
+        TEAM_GUARD_IGNORIERT = "$TEAM_GUARD_IGNORIERT"
+        TEAM_PRODUKTIVCODE = "$TEAM_PRODUKTIVCODE"
+        TEAM_TEST_ORDNER = "$TEAM_TEST_ORDNER"
+        TEAM_PLAN_ORDNER = "$TEAM_PLAN_ORDNER"
+        TEAM_BEUTEBUCH = "$TEAM_BEUTEBUCH"
+        TEAM_ERMITTLUNGSAKTEN = "$TEAM_ERMITTLUNGSAKTEN"
+        TEAM_CHANGELOG = $changelog
+        TEAM_FIX_PRAEFIX = "$TEAM_FIX_PRAEFIX"
+    }
+    if ($rc -eq -1) {
+        Team-Fehler "[$Rolle] team/tools/programmstufe.py oder der Interpreter fehlt — die Rolle läuft nicht lokal (Kit-BL-354)."
+        return 2
+    }
+    if (Test-Path -LiteralPath $Out -PathType Leaf) {
+        $script:TEAM_LAST_COST = "$(team_extract_cost_usd $Out)".Trim()
+    }
+    return [int]$rc
 }
 
 function team_guard_begin {
@@ -3408,6 +3542,11 @@ Export-ModuleMember -Function * -Variable @(
     # team-status.ps1 — alle ausserhalb des Moduls.
     'TEAM_WEG_RALPH', 'TEAM_PROGRAMM_BAU', 'TEAM_PROGRAMM_BAU_FRIST',
     'TEAM_PLAN_ORDNER_FREMD',
+    # BL-354: die Wege der Pruefrollen lesen redteam.ps1, frank.ps1, axel.ps1
+    # und vollautomatik.ps1 — ausserhalb des Moduls.
+    'TEAM_WEG_HARRY', 'TEAM_WEG_MARV', 'TEAM_WEG_FRANK', 'TEAM_WEG_AXEL',
+    'TEAM_PROGRAMM_HARRY', 'TEAM_PROGRAMM_MARV', 'TEAM_PROGRAMM_FRANK',
+    'TEAM_PROGRAMM_AXEL', 'TEAM_PROGRAMM_ROLLEN_FRIST', 'TEAM_PROGRAMM_PROTOKOLL',
     'TEAM_SMOKE_PARALLEL_ZEILE',
     'TEAM_MODEL_LOOP', 'TEAM_MODEL_STRONG',
     'TEAM_ROLE_BUDGET_USD', 'TEAM_ROLE_HARDCAP_USD',

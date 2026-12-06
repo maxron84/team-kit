@@ -119,6 +119,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | Nur die **jeweils nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze. |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Jeder ausgehärtete Plan trägt einen Abschnitt `## Verträge`** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **keine Rolle ändert die Abnahmetests unter dem Planstamm.** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **trägt der Plan genau einen `fokus`-Zaun** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **3. Nummerierung erst bei der Aushärtung.** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **4. Scharfschalt-Sequenz ist Pflicht-Ausgabe** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Seine eigene Sitzung bucht er davor selbst** |
@@ -134,6 +135,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Jeder Plan hat einen Abschnitt `## Verträge`** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Ein Fund, dessen Erwartung einen dieser Werte umstellt, kommt zu mir, nicht zu Frank.** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Baut ein Programm die Stufen (`TEAM_WEG_RALPH=lokal`), schreibe ich die Abnahmetests vor dem Bau** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Sweepen Harry und Marv lokal (`TEAM_WEG_HARRY`/`TEAM_WEG_MARV=lokal`), schreibe ich ihren Fokus in den Plan** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Sie gilt dem Reproducer-Fall und den neuen Fällen** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **erst auf einer Suite, die am HEAD grün ist** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | **Was ohne den Menschen laufen kann, läuft ohne ihn:** |
@@ -156,6 +158,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Permission-Mode:** `bypassPermissions` |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Zustand:** [`.ralph-state`](.ralph-state) = nächste auszuführende Stufe. |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | Sonst **hält der Loop mit Exit 47 an** — kein Rückfall auf die CLI, kein Rollback |
+| Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Harry, Marv und Axel bleiben in Test- und Plan-Ordner, sonst hält der Lauf mit Exit 47 an** |
 | Loop-Mechanik & Auth (Ralph) | NORM | TEAM.md | Der Key gehört **nie** per `export` in `.bashrc` & Co. |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | sie weicht Guard/Read-Only-Regeln **nicht** auf |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | reichen 42 **unverändert als eigenen Exit 42** durch |

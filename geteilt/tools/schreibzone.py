@@ -50,10 +50,16 @@ for _strom in (sys.stdout, sys.stderr):
 # Namens statt eines Imports — jedes Werkzeug laeuft allein —, und ein Test
 # haelt beide gegeneinander (test_bl366). Mit `--archiv-pfad` kann das Archiv
 # anders heissen; dann bleibt der Hinweis, und das ist richtig.
+#
+# BL-354, Welle S2: `frank/*` legt das Programm der Pruefrollen an, wenn sie
+# lokal laufen — in `Feld H` die Werkbank: je Fund ein Ein-Stufen-Plan
+# `frank/hm-<n>.md` mit seinem Reproducer unter `frank/hm-<n>/stufe-1/`.
+# Fehlte das Muster, riete der Abschlussbericht jeder lokalen Kaskade, die
+# Auftraege als Projektbestand einzutragen.
 TEAM_ARTEFAKTE = (
     "beutebuch.md", "beutebuch-archiv.md", "backlog.md", "backlog-archiv.md",
     "roadmap-skizzen.md", "*kaskade-*.md", "ermittlungsakten/*",
-    "kit-meldungen/*", ".gitkeep",
+    "kit-meldungen/*", ".gitkeep", "frank/*",
 )
 AUSFUEHRBAR = (".py", ".sh", ".ps1", ".psm1", ".cmd", ".bat", ".js", ".mjs",
                ".cjs", ".ts", ".rb", ".pl")

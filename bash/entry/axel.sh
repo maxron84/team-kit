@@ -11,6 +11,11 @@
 # Modell: TEAM_MODEL_STRONG (Default opus; 'fable'/'claude-fable-5' möglich).
 # Stakeholder-Entscheid 2026-07-10: Auth auch bei Axel Abo-first + API-Fallback.
 # Exit: 0 = Akte erstellt · 3 = kein Axel-Fall · 1 = Fehler/Guard-Bruch
+#       Lokal (TEAM_WEG_AXEL=lokal, BL-354) ermittelt das Programm aus
+#       TEAM_PROGRAMM_AXEL; dazu: 46 = der Fund ging an den Menschen (Status
+#       'an Mensch eskaliert', auch bei Exit 7 des Programms) · 42 = das
+#       Modell war nicht erreichbar · 2 = vorab abgelehnt · 47 = lokal nicht
+#       quittiert (ausserhalb der Zone committet, Abnahmetests angefasst)
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
@@ -32,6 +37,45 @@ HM="$($TEAM_BEUTEBUCH_TOOL first "an Axel übergeben")" || {
     echo "[axel] Kein Fall mit Status 'an Axel übergeben' — nichts zu tun."
     exit 3
 }
+
+# BL-354, Welle S2: Ist Axel auf `lokal` gestellt, ermittelt das Programm aus
+# TEAM_PROGRAMM_AXEL statt der CLI (in `Feld H` das Verb axel der Werkbank).
+# Es schreibt die Akte und den Status und committet beides selbst; liegt die
+# Ursache in einem Test, schreibt es ihn neu und prueft ihn an Franks
+# Versuchen — deshalb hat Axel lokal die Zone des Red Teams (Test- und
+# Plan-Ordner) statt nur des Plan-Ordners. Ein Commit ausserhalb haelt an
+# (47), ohne Rollback. Exit 7 des Programms heisst: an den Menschen (46).
+if [ "$TEAM_WEG_AXEL" = "lokal" ]; then
+    echo "=== Axel: Ermittlung zu $HM lokal (Programm: $TEAM_PROGRAMM_AXEL) ==="
+    OUT="$(team_log_frei "$LOG_DIR/axel-${HM}-lokal-$(date +%Y%m%d-%H%M%S).json")"
+    team_raw_begin
+    STASH_VORHER="$(team_stash_anzahl)"
+    RC=0
+    team_programmrolle axel "$OUT" --hm "$HM" || RC=$?
+    team_raw_pruefen axel || true
+    team_stash_pruefen axel "$STASH_VORHER"
+    [ "$TEAM_LAST_COST" != "0" ] && echo "Axel: $HM lokal kostete $TEAM_LAST_COST USD (das Programm lief entfernt)."
+    STATUS_JETZT="$($TEAM_BEUTEBUCH_TOOL list | awk -F'\t' -v h="$HM" '$1==h{print $2}')"
+    case "$RC" in
+        0)
+            echo "[axel] $HM lokal ermittelt — Status: ${STATUS_JETZT:-unbekannt}."
+            exit 0 ;;
+        46)
+            echo "[axel] $HM an den Menschen gegeben — Status: ${STATUS_JETZT:-unbekannt} (Kit-BL-372, Kit-BL-354). Die Fix-Phase nimmt den nächsten Fund." >&2
+            exit 46 ;;
+        1)
+            echo "[axel] $HM lokal: keine Akte — der Fall bleibt (Status: ${STATUS_JETZT:-unbekannt}). Die Antwort des Programms steht im Log: $OUT" >&2
+            exit 1 ;;
+        42)
+            echo "[axel] Das Programm erreichte das lokale Modell nicht — Ermittlung pausiert. Der Status bleibt (Kit-BL-354)." >&2
+            exit 42 ;;
+        47)
+            echo "[axel] $HM lokal NICHT quittiert — Exit 47 (Kit-BL-354). Nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+            echo "  Der Bericht steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
+            exit 47 ;;
+        *) exit "$RC" ;;
+    esac
+fi
 
 echo "=== Axel: Ermittlung zu $HM (Modell $TEAM_MODEL_STRONG, Budget $AXEL_BUDGET_USD USD) ==="
 OUT="$LOG_DIR/axel-${HM}-$(date +%Y%m%d-%H%M%S).json"

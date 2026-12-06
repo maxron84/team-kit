@@ -71,6 +71,11 @@ hinten.
   `changelog`), Exit 47, `auth` `lokal`. Was der Vertrag offen ließ, steht
   unten im Abschnitt S1. Die pwsh-Hälfte steht mit fünf Punkten in
   [`windows-nachweis.md`](windows-nachweis.md).
+- **S2 ist gebaut** (2026-12-06): `TEAM_WEG_HARRY`, `_MARV`, `_FRANK`,
+  `_AXEL`, `TEAM_PROGRAMM_<ROLLE>`, `TEAM_PROGRAMM_ROLLEN_FRIST`,
+  `TEAM_PROGRAMM_PROTOKOLL`, `programmstufe.py rolle`. Was der Vertrag offen
+  ließ, steht unten im Abschnitt S2; die pwsh-Hälfte mit ihren Punkten in
+  [`windows-nachweis.md`](windows-nachweis.md).
 - **Die Werkbank** liegt in `Feld H`: `src/werkbank.py` mit 18 Verben, 33
   Module, rund 12.600 Zeilen, rund 550 Testdateien; die Suite hat 2473 passed
   und 12 skipped. Sie setzt die Ablage von `Feld H` voraus — `src/`, `tests/`,
@@ -120,7 +125,7 @@ hinten.
 | Welle | Was | Einträge | Größe |
 |---|---|---|---|
 | S1 | Der Bau lokal über die Naht — **gebaut 2026-12-06** | `BL-352`, `BL-354` Ebene 1, `BL-247` (4) | L |
-| S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel | `BL-354`, `BL-364` | L |
+| S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt | `BL-354` Ebene 3 | M |
 | S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` | `BL-354` | L |
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
@@ -183,51 +188,83 @@ wurde — S2 baut darauf auf:
   kommen; die Vollautomatik sagt deshalb „Ralph hat die Stufe nicht
   begonnen".
 
-## S2 — Die Prüfrollen lokal (Vertrag, Entwurf)
+## S2 — Die Prüfrollen lokal (gebaut am 2026-12-06)
 
-Die Naht aus S1, je Rolle. Vor dem Bau gegen die Werkbank in `Feld H`
-nachlesen, was hier als Annahme steht.
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`) und bei
+`BL-354` im Backlog. Vor dem Bau ist der Entwurf gegen die Werkbank in `Feld H`
+nachgelesen (`src/sweep.py`, `src/frank.py`, `src/axel.py`, `src/werkbank.py`,
+Stand `42641a3`). Festgezogen wurde, was dort anders lag — S3 und die
+Abnahmekaskade bauen darauf auf:
 
-- **Werte:** `TEAM_WEG_HARRY`, `TEAM_WEG_MARV`, `TEAM_WEG_FRANK`,
-  `TEAM_WEG_AXEL` (`entfernt` Default, `lokal`) und je Rolle
-  `TEAM_PROGRAMM_<ROLLE>` mit Platzhaltern — `{plan}` und `{von}` für die
-  Sweeps, `{hm}` für Frank und Axel —, eine Frist wie in S1. Die Startprüfung
-  prüft sie wie `TEAM_WEG_RALPH`. Die abgeleitete Liste aus S1 gilt weiter.
-- **Der Läufer:** `programmstufe.py` bekommt ein Verb für Rollen ohne
-  Bau-Quittung. Stub, Nebendatei, Frist und Abbruch wie in S1; das Ergebnis
-  als CLI-Log nach `.team-logs/<rolle>-…json` mit `team_weg` und
-  `team_programm`. Die Token der Rollen stehen in `Feld H` im Protokoll der
-  Werkbank (`notizen/protokoll.jsonl`), nicht in einem Commit — beim Bau
-  klären, wie sie ins Log kommen.
-- **Die Einstiege** `harry.sh`, `marv.sh`, `frank.sh`, `axel.sh` und ihre
-  pwsh-Zwillinge entscheiden selbst, wie `ralph` in S1; die Vollautomatik
-  und die Fix-Phase rufen sie wie heute. Abbildung der Ausgänge (Vorschlag):
-  0 bleibt 0; 3 wird bei Frank 5 (unbrauchbarer Auftrag, `BL-210`), sonst 2;
-  4 (LM Studio nicht erreichbar) wird 42, die Pause; 6 bei Frank ein
-  Fehlversuch (das Programm hat den Status schon auf Axel gesetzt), bei Axel
-  wie heute ein Fehler; 7 bei Frank und Axel wie 46 (der Fund geht an den
-  Menschen, die Fix-Phase nimmt den nächsten), bei Harry und Marv ein
-  gelaufener Sweep mit dem Punkt im Abschlussbericht (entschieden, siehe oben).
-- **Der Stand der Sweeps** gehört dem Kit: Es übergibt `--von` aus
-  `.harry-state` bzw. `.marv-state` und setzt den Stand nach Exit 0 selbst,
-  damit `werkbank.toml` dafür nicht nötig ist.
-- **Der Guard** läuft um den Aufruf wie heute — Harry, Marv und Axel dürfen
-  nur in Test- und Plan-Ordner schreiben; die Notizen der Werkbank liegen
-  außerhalb von Git. Bei Frank laufen danach die Prüfungen wie heute
-  (Dreisatz, Steuerzeichen, CHANGELOG, Gegenprobe).
-- **Ledger:** `rollen-abschluss` bucht die roles-Zeile wie die Bauzeile:
-  `auth` `lokal`, wenn alle Logs lokal waren, je Lauf Weg und Sekunden im
-  Quellenfeld (`programm_quellen` zählt schon „Lauf/Laeufe").
-- **Fallen:** Die Werkbank liest feste Pfade (`src/`, `tests/`,
-  `plans/beutebuch.md`); ein Projekt mit anderen Werten fährt sie an der
-  falschen Stelle — die Startprüfung meldet das, bis S5 die Pfade aus der
-  Konfiguration nimmt. Die Regeldateien erreichen das Programm nicht; die
-  Aufträge der Werkbank sind die zweite Fassung je Rolle aus `BL-364`, und
-  ein Wächter hält beide gleich. Der Sweep verlangt einen sauberen Baum.
-- **Tests:** eine neue Datei mit einer Attrappe je Rolle, die schreibt wie die
-  Werkbank (Block im Beutebuch, Commit, Status); beide Bahnen; die
-  Vollautomatik mit allen Rollen lokal bis zum Abschlussbericht. Gegen den
-  Stand vor S2 rot. Die pwsh-Hälfte kommt in die Windows-Liste.
+- **Die Token:** Die Werkbank schreibt sie nicht in Commits, sondern je Anfrage
+  in ihr Protokoll (`notizen/protokoll.jsonl`: `modell`, `prompt_token`,
+  `ausgabe_token`, `denk_token`). Nur Franks Fix-Commit trägt Trailer, und
+  die zählen den Testschreiber nicht. Das Kit zählt deshalb, was ein Lauf an
+  `TEAM_PROGRAMM_PROTOKOLL` anhängt (Default die Datei der Werkbank); nur ohne
+  Protokoll die Trailer — beides zusammen zählte den Bau doppelt. Ein Modell
+  `openrouter/…` im Protokoll heißt `team_weg` `entfernt`, aber einen Betrag
+  kennt nur der Trailer `*-USD`; ein Sweep über OpenRouter
+  (`WERKBANK_OPENROUTER`) steht damit mit 0 USD als entfernt im Log. Was das
+  im local kit heißt, klärt S3.
+- **Die Ausgänge:** wie im Entwurf, mit drei Abweichungen. Frank lokal setzt
+  bei Exit 6 **und 7** den Status selbst — auf `an Axel übergeben`, nach einem
+  Fix-Plan auf `an Mensch eskaliert`. Exit 6 folgt deshalb dem Status (an
+  Axel: 1, an den Menschen: 46). Exit 7 heißt nach dem Entscheid „an den
+  Menschen“ (46): Wo das Programm den Fund an Axel gab, setzt das Kit den
+  Status auf `an Mensch eskaliert` und committet ihn
+  (`docs(beute): … (Frank lokal Exit 7, Kit-BL-354)`); ebenso bei Axel, dessen
+  Exit 7 den Status stehen lässt. Axel lokal endet mit Exit 0 auch bei
+  `an Mensch eskaliert` (Ursache im Fund) und bei `überholt (Doppel …)` — das
+  erste wird 46, das zweite 0. Exit 3 der Werkbank heißt bei Frank 5, bei den
+  anderen 2; Exit 2 bleibt 2. Kein Versuchszähler: Die Werkbank gibt nach
+  einem Fehlschlag sofort weiter, nicht nach dreien.
+- **Der Stand der Sweeps:** wie im Entwurf. Ohne `.harry-state` beginnt der
+  lokale Sweep beim Commit, der den Plan anlegte (so die Startsequenz in `Feld
+  H`), nicht bei der ganzen Geschichte; die Werkbank kennt keinen Sweep ohne
+  Stand. Nach Exit 7 zählt der Sweep als gelaufen (Entscheid), der Stand wird
+  gesetzt, und die Zeile „an Max“ steht im Abschlussbericht: Die Zeilen
+  `Punkt <i>: …` des Programms stehen im Log als `ABDECKUNG <i>: …`, die
+  `kosten.py abdeckung` liest. Einen zweiten Durchgang mit eigenem Fokus
+  (`TEAM_REDTEAM_FOCUS_2`) gibt es lokal nicht; die Startprüfung warnt.
+- **Der Guard:** Die Werkbank committet selbst, der Guard von heute rollte
+  danach einzelne Pfade zurück und ließe einen schmutzigen Baum, an dem die
+  nächste Rolle mit Exit 3 scheitert. Lokal prüft das Werkzeug deshalb die
+  Commits des Laufs: jeder Pfad in der Zone (Harry, Marv und Axel: Test- und
+  Plan-Ordner), keine Quelle und kein Ziel der Abnahmetests des aktiven Plans,
+  ein sauberer Baum — sonst 47, nichts zurückgerollt. **Axel lokal hat damit
+  die Zone des Red Teams statt nur des Plan-Ordners:** Die Werkbank schreibt
+  einen Test neu, wenn die Ursache dort liegt (Bestandstest unter `tests/`),
+  und prüft ihn an Franks Versuchen. Die Abnahmetests einer Kaskade schützt
+  die Werkbank selbst nur bei Plänen `team-kaskade-*`; das Kit prüft sie für
+  jeden Plan.
+- **Die festen Pfade:** `src/`, `tests/`, `plans/`, `plans/beutebuch.md`,
+  `plans/ermittlungsakten/`, `CHANGELOG.md` mit `### Fixes` im
+  `[Unreleased]`-Block (sonst bricht Frank lokal jeden Fund mit Exit 3 ab),
+  `fix(uat):` als Präfix von Franks Fix-Commit und `notizen/` in der
+  `.gitignore` (sonst ist der Baum nach jedem Lauf schmutzig). Die
+  Startprüfung und das Werkzeug lehnen ein abweichendes Projekt ab (Exit 2).
+  Die Werkbank findet das Beutebuch-Werkzeug des Kits relativ zu sich
+  (`<src>/../team/tools/beutebuch.py`) — sie muss unter `src/` des Projekts
+  liegen, wie in `Feld H`.
+- **`BL-364`:** Die Regeldateien erreichen das Programm nicht, die Länge bindet
+  lokal nichts. Der Wächter über die zwei Fassungen je Rolle braucht beide
+  Texte im Kit; die kurzen liegen bis S5 (b) in der Werkbank. Er gehört zu S5.
+- **Nicht gebaut:** ein Deckel je Rollenlauf für einen entfernt laufenden
+  Programmlauf (Ralph lokal hat ihn aus S1); den Deckel des Laufs prüft die
+  Vollautomatik wie bei jeder Rolle. Die Notizen des Baus (`notizen/bau/…`)
+  machen auch den Baum von S1 schmutzig, wenn `notizen/` nicht ignoriert ist —
+  dort hält die Quittung mit 47; die Startprüfung prüft es erst für die
+  Prüfrollen.
+
+**Für die Abnahmekaskade in `Feld H`:** dort in `team.config.sh` je Rolle
+`TEAM_WEG_<ROLLE>=lokal` und die Befehle
+(`python3 src/werkbank.py harry --plan {plan} --von {von}`, ebenso `marv`,
+`python3 src/werkbank.py frank {hm}`, `… axel {hm}`), dazu `TEAM_WEG_RALPH` und
+`TEAM_PROGRAMM_BAU` aus S1. `--von` setzt in der Werkbank den Stand nicht
+fort, das tut das Kit; `werkbank.toml` bleibt für Modell und OpenRouter. Der
+Plan der Kaskade braucht seinen `fokus`-Zaun, wie jeder Plan dort seit K23.
+`./vollautomatik.sh --pruefen` nennt danach „lokal über ihr Programm: Harry,
+Marv, Frank, Axel“.
 
 ## S3 — Der Zuruf, und was „entfernt" heißt
 

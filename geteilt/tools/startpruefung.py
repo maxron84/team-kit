@@ -24,11 +24,20 @@ DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
        `entfernt` (die CLI, Default) oder `lokal`; `lokal` braucht
        `TEAM_PROGRAMM_BAU`, und `TEAM_PROGRAMM_BAU_FRIST` ist eine Zahl.
        Sonst ABBRUCH — `gemischt` mit dem Hinweis, dass es spaeter kommt.
+    3b. Die Wege der Pruefrollen, deren Phase ansteht (BL-354, Welle S2):
+       `TEAM_WEG_HARRY`, `_MARV`, `_FRANK`, `_AXEL` sind `entfernt` oder
+       `lokal`; `lokal` braucht `TEAM_PROGRAMM_<ROLLE>` mit seinen
+       Platzhaltern, und das Projekt muss zu den festen Pfaden des Programms
+       passen (`src/`, `tests/`, `plans/`, das Beutebuch, `notizen/` in der
+       .gitignore, fuer Frank `CHANGELOG.md` mit `### Fixes` und
+       `fix(uat)`). Sonst ABBRUCH.
     4. Phase 2 oder 3 faellig: Ohne `TEAM_REDTEAM_FOCUS` ABBRUCH — ausser
        mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Den Fokus eines unterbrochenen Laufs
        setzt die Bahn vorher selbst und sagt es mit `--fokus-uebernommen`.
        Ein Fokus, der wortgleich zu einem anderen Plan gehoerte, wird
-       gewarnt (BL-284).
+       gewarnt (BL-284). Sweept eine Rolle lokal, verlangt sie statt der
+       Variablen genau einen `fokus`-Zaun im aktiven Plan (Entscheid des
+       Owners 2026-12-06); `TEAM_REDTEAM_FOCUS_2` wird dann gewarnt.
     5. Phase 1 faellig: Uebrige schmutzige Pfade, ohne Laufzeitdateien und
        Ignoriertes, werden einmal gewarnt.
     6. Phase 1 faellig, Kaskade N nummeriert, Transkripte vorhanden: Steht die
@@ -58,7 +67,9 @@ NUTZUNG
     Welche Pfade als Laufzeitdateien und Ignoriertes gelten, sagen
     TEAM_GUARD_LAUFZEIT und TEAM_GUARD_IGNORIERT in der Umgebung — die
     Bibliothek setzt sie fuer diesen einen Aufruf, ebenso TEAM_WEG_RALPH,
-    TEAM_PROGRAMM_BAU und TEAM_PROGRAMM_BAU_FRIST. Bewusst nicht als
+    TEAM_PROGRAMM_BAU und TEAM_PROGRAMM_BAU_FRIST, die Wege und Programme
+    der Pruefrollen samt TEAM_PROGRAMM_ROLLEN_FRIST und die Ordner, die mit
+    den festen Pfaden des Programms verglichen werden. Bewusst nicht als
     Argument: Unter Windows kann der Interpreter ein .bat-Shim sein, und
     cmd.exe zerlegte ein `|` oder `^` im Muster.
 
@@ -160,6 +171,117 @@ def weg_befunde(umgebung):
         befunde.append((ABBRUCH, [
             f"TEAM_PROGRAMM_BAU_FRIST='{frist}' ist keine Zahl in Sekunden "
             f"(Kit-BL-352).", "  Leer lassen heisst 10800 (drei Stunden)."]))
+    return befunde
+
+
+# BL-354, Welle S2: die Pruefrollen. Welche Phase eine Rolle hat — eine
+# Rolle, deren Phase nicht ansteht, wird nicht geprueft (wie der Bau).
+ROLLEN_PHASE = (("harry", 2), ("marv", 3), ("frank", 4), ("axel", 4))
+PLATZHALTER = {"harry": ("{plan}", "{von}"), "marv": ("{plan}", "{von}"),
+               "frank": ("{hm}",), "axel": ("{hm}",)}
+
+
+def _programmstufe():
+    """Das Werkzeug der Programm-Stufe, fuer die festen Pfade und den
+    fokus-Zaun — eine Fassung fuer beide Pruefungen. None, wenn es fehlt."""
+    werkzeuge = os.path.dirname(os.path.abspath(__file__))
+    if werkzeuge not in sys.path:
+        sys.path.insert(0, werkzeuge)
+    try:
+        import programmstufe
+    except ImportError:
+        return None
+    return programmstufe
+
+
+def rollen_wege(umgebung, ab_phase):
+    """{rolle: weg} der Pruefrollen, deren Phase ansteht."""
+    return {rolle: (umgebung.get(f"TEAM_WEG_{rolle.upper()}") or "entfernt").strip()
+            for rolle, phase in ROLLEN_PHASE if ab_phase <= phase}
+
+
+def rollen_weg_befunde(umgebung, ab_phase):
+    """Die Wege der Pruefrollen (BL-354, Welle S2), wie der des Baus: ein
+    unbekannter Weg, `lokal` ohne Befehl oder ohne Platzhalter und die festen
+    Pfade des Programms sind ein Abbruch vor jedem Start."""
+    befunde, lokale = [], []
+    for rolle, weg in rollen_wege(umgebung, ab_phase).items():
+        name = f"TEAM_WEG_{rolle.upper()}"
+        programm = f"TEAM_PROGRAMM_{rolle.upper()}"
+        if weg not in WEGE:
+            befunde.append((ABBRUCH, [
+                f"{name}='{weg}' ist unbekannt — erlaubt sind 'entfernt' und "
+                f"'lokal'; die Auswahl je Stufe gibt es nur beim Bau "
+                f"(Kit-BL-354).",
+                f"  Setzen in team.config.*, dann erneut starten: {name}="
+                f"entfernt (die Agenten-CLI) oder {name}=lokal mit {programm}."]))
+            continue
+        if weg != "lokal":
+            continue
+        lokale.append(rolle)
+        befehl = (umgebung.get(programm) or "").strip()
+        if not befehl:
+            befunde.append((ABBRUCH, [
+                f"{name}='lokal', aber {programm} ist leer — die Rolle wuesste "
+                f"nicht, welches Programm sie ruft (Kit-BL-354).",
+                f"  Eintragen in team.config.*: {programm} mit "
+                f"{' und '.join(PLATZHALTER[rolle])} darin — oder {name}="
+                f"entfernt."]))
+            continue
+        fehlt = [p for p in PLATZHALTER[rolle] if p not in befehl]
+        if fehlt:
+            befunde.append((ABBRUCH, [
+                f"{programm} traegt {' und '.join(fehlt)} nicht — ohne "
+                f"Platzhalter arbeitete das Programm an etwas anderem, als das "
+                f"Kit zaehlt (Kit-BL-354)."]))
+    frist = (umgebung.get("TEAM_PROGRAMM_ROLLEN_FRIST") or "").strip()
+    if lokale and frist and not (frist.isdigit() and int(frist) > 0):
+        befunde.append((ABBRUCH, [
+            f"TEAM_PROGRAMM_ROLLEN_FRIST='{frist}' ist keine Zahl in Sekunden "
+            f"(Kit-BL-354).", "  Leer lassen heisst 10800 (drei Stunden)."]))
+    werkzeug = _programmstufe()
+    if lokale and werkzeug is not None:
+        saetze = werkzeug.feste_pfade_befunde(lokale, umgebung)
+        if saetze:
+            befunde.append((ABBRUCH, [
+                "Die lokalen Rollen passen nicht zu den festen Pfaden ihres "
+                "Programms — die Werkbank liest die Ordner des Kits nicht, bis "
+                "S5 sie aus der Konfiguration nimmt (Kit-BL-354):"]
+                + [f"    {satz}" for satz in saetze]
+                + ["  Angleichen oder die Rolle entfernt fahren "
+                   "(TEAM_WEG_<ROLLE>=entfernt), dann erneut starten."]))
+    return befunde
+
+
+def zaun_befunde(lokale_sweeps, fokus2):
+    """Der Fokus eines lokalen Sweeps ist der fokus-Zaun des Plans (Entscheid
+    des Owners 2026-12-06) — verlangt wird er statt TEAM_REDTEAM_FOCUS."""
+    if not lokale_sweeps:
+        return []
+    namen = ", ".join(r.capitalize() for r in lokale_sweeps)
+    befunde = []
+    plan = _plan_datei()
+    werkzeug = _programmstufe()
+    grund = None
+    if not plan or not os.path.isfile(plan):
+        grund = (f"kein aktiver Plan ({plan or '.ralph-plan fehlt'}) — der lokale "
+                 f"Sweep nimmt seinen Fokus aus dessen fokus-Zaun")
+    elif werkzeug is not None:
+        try:
+            werkzeug.fokus_zaun(Path(plan).read_text(encoding="utf-8-sig"))
+        except (ValueError, OSError) as fehler:
+            grund = f"{plan}: {fehler}"
+    if grund:
+        befunde.append((ABBRUCH, [
+            f"Lokal sweepen {namen} nach dem fokus-Zaun des Plans, nicht nach "
+            f"TEAM_REDTEAM_FOCUS (Kit-BL-354) — {grund}.",
+            "  Im Plan genau einen Zaun ```fokus mit Zeilen naht: (Pflicht), "
+            "bewusst: und marv: anlegen und committen, dann erneut starten."]))
+    if fokus2:
+        befunde.append((WARNUNG, [
+            f"TEAM_REDTEAM_FOCUS_2 bestellt einen zweiten Durchgang — lokal gibt "
+            f"es ihn nicht ({namen}): Der Fokus des Programms ist der Zaun des "
+            f"Plans, den der erste Durchgang prueft (Kit-BL-296, Kit-BL-354)."]))
     return befunde
 
 
@@ -305,12 +427,25 @@ def vollautomatik(ab_phase, uebernommen=False, umgebung=None):
     if ab_phase <= 1:
         befunde += plan_befunde()
         befunde += weg_befunde(umgebung)
+    befunde += rollen_weg_befunde(umgebung, ab_phase)
     if ab_phase <= 3:
         fokus = (umgebung.get("TEAM_REDTEAM_FOCUS") or "").strip()
         fokus2 = (umgebung.get("TEAM_REDTEAM_FOCUS_2") or "").strip()
         ohne = (umgebung.get("TEAM_REDTEAM_OHNE_FOKUS") or "").strip() == "1"
-        neu, fokuslage = fokus_befunde(fokus, fokus2, uebernommen, ohne)
-        befunde += neu
+        # BL-354: Ein lokaler Sweep nimmt seinen Fokus aus dem fokus-Zaun des
+        # Plans; die Variable verlangt nur noch ein Sweep ueber die CLI.
+        wege = rollen_wege(umgebung, ab_phase)
+        sweeps = [r for r in ("harry", "marv") if r in wege]
+        lokal = [r for r in sweeps if wege[r] == "lokal"]
+        if len(lokal) < len(sweeps):
+            neu, fokuslage = fokus_befunde(fokus, fokus2, uebernommen, ohne)
+            befunde += neu
+        if lokal:
+            befunde += zaun_befunde(lokal, fokus2)
+            zaun = ("fokus-Zaun des Plans (lokal: "
+                    + ", ".join(r.capitalize() for r in lokal) + ", Kit-BL-354)")
+            fokuslage = (zaun if len(lokal) == len(sweeps)
+                         else f"{fokuslage}; {zaun}")
     if ab_phase <= 1:
         befunde += schmutz_befunde(laufzeit, ignoriert)
         befunde += buchungs_befunde()

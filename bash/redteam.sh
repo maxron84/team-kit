@@ -12,7 +12,13 @@
 # State: .<rolle>-state = zuletzt geprüfter Commit-Hash. Angriff nur auf
 # STABILEN Code (neue Commits seit State) — idealerweise am Kaskaden-Übergang.
 # Exit: 0 = gearbeitet · 3 = nichts Neues zu prüfen · 1 = Fehler/Guard-Bruch
-#       42 = Session-Limit oder Abo-Anmeldung abgelaufen — Sweep pausiert (kein Fehler, State steht)
+#       42 = Session-Limit oder Abo-Anmeldung abgelaufen — Sweep pausiert (kein Fehler, State steht);
+#            lokal: das Programm erreichte das Modell nicht
+#       Lokal (TEAM_WEG_<ROLLE>=lokal, BL-354) dazu: 2 = vorab abgelehnt, das
+#       Programm lief nicht oder lehnte ab, bevor es das Modell fragte ·
+#       47 = lokal nicht quittiert (ausserhalb der Zone committet, Baum
+#       schmutzig, Abnahmetests angefasst, Frist gerissen) — nichts
+#       zurückgerollt, der Mensch entscheidet
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=team/lib.sh
@@ -29,6 +35,60 @@ WHITELIST="$TEAM_WHITELIST_REDTEAM"
 
 HEAD_HASH="$(git rev-parse HEAD)"
 LAST="$( [ -f "$STATE_FILE" ] && cat "$STATE_FILE" || echo "" )"
+
+# BL-354, Welle S2: Ist die Rolle auf `lokal` gestellt, sweept das Programm aus
+# TEAM_PROGRAMM_<ROLLE> statt der CLI (Skizze H; in `Feld H` die Verben harry
+# und marv der Werkbank). Seinen Fokus nimmt es aus dem fokus-Zaun des Plans,
+# nicht aus TEAM_REDTEAM_FOCUS (Entscheid des Owners 2026-12-06). Den Stand
+# fuehrt das Kit: `{von}` aus $STATE_FILE, und nach Ausgang 0 setzt das
+# Werkzeug ihn selbst. Den Fundblock, den Auftrag fuer Frank und ihre Commits
+# schreibt das Programm; das Werkzeug prueft danach Zone, Baum und
+# Abnahmetests und bildet den Ausgang ab — ohne Rollback (Exit 47 haelt an).
+if [ "$(team_weg_der_rolle "$ROLLE")" = "lokal" ]; then
+    if [ -n "${TEAM_REDTEAM_ZWEITER_DURCHGANG:-}" ]; then
+        echo "[$ROLLE] Lokal gibt es keinen zweiten Durchgang mit eigenem Fokus — der Fokus des Programms ist der fokus-Zaun des Plans, und den hat der erste Durchgang geprüft (Kit-BL-296, Kit-BL-354). Nichts zu tun."
+        exit 3
+    fi
+    if [ "$LAST" = "$HEAD_HASH" ]; then
+        echo "[$ROLLE] Kein neuer Commit seit letztem Sweep ($HEAD_HASH) — nichts zu tun."
+        exit 3
+    fi
+    PLAN_JETZT="$(cat .ralph-plan 2>/dev/null | tr -d '\r' | sed -n 1p || true)"
+    printf '%s\n%s\n%s\n' "fokus-Zaun des Plans (lokal, Kit-BL-354)" "${PLAN_JETZT:--}" "" \
+        > "$LOG_DIR/fokus-${ROLLE}.txt"
+    PROGRAMM_VAR="TEAM_PROGRAMM_${ROLLE^^}"
+    echo "=== $ROLLE: Sweep lokal (Programm: ${!PROGRAMM_VAR:-}) ==="
+    OUT="$(team_log_frei "$LOG_DIR/${ROLLE}-$(date +%Y%m%d-%H%M%S).json")"
+    NEXT_ID="$($TEAM_BEUTEBUCH_TOOL next-id 2>/dev/null || echo HM-0)"
+    team_raw_begin
+    STASH_VORHER="$(team_stash_anzahl)"
+    RC=0
+    team_programmrolle "$ROLLE" "$OUT" --plan "${PLAN_JETZT:-}" --stand-datei "$STATE_FILE" || RC=$?
+    team_raw_pruefen "$ROLLE" || true
+    team_stash_pruefen "$ROLLE" "$STASH_VORHER"
+    case "$RC" in
+        0)
+            NEXT_ID_NACHHER="$($TEAM_BEUTEBUCH_TOOL next-id 2>/dev/null || echo "$NEXT_ID")"
+            NEUE_FUNDE=$(( ${NEXT_ID_NACHHER#HM-} - ${NEXT_ID#HM-} ))
+            [ "$NEUE_FUNDE" -lt 0 ] && NEUE_FUNDE=0
+            if [ "$NEUE_FUNDE" -gt 0 ]; then
+                echo "[$ROLLE] Lokal geprüft: $NEUE_FUNDE neue(r) Fund(e), vom Programm committet. Übergabe an Frank."
+            else
+                echo "[$ROLLE] Lokal geprüft, KEINE neuen Funde."
+            fi
+            exit 0 ;;
+        42)
+            echo "[$ROLLE] Das Programm erreichte das lokale Modell nicht — Sweep pausiert. Kein Fehler, $STATE_FILE bleibt; was das Programm schon committet hat, bleibt (Kit-BL-354)." >&2
+            exit 42 ;;
+        47)
+            echo "[$ROLLE] Lokal NICHT quittiert — Exit 47 (Kit-BL-354). $STATE_FILE bleibt; nichts zurückgerollt, kein Rückfall auf die CLI." >&2
+            echo "  Der Bericht steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
+            exit 47 ;;
+        2|130) exit "$RC" ;;
+        *) exit 1 ;;
+    esac
+fi
+
 # BL-296: Die Pruefdichte liess sich nicht ans Bauvolumen koppeln — ein Sweep
 # je Lauf, ob 1 000 oder 4 000 Zeilen gebaut wurden, und ein zweiter ueber
 # denselben Stand ist gesperrt (richtig gegen Doppelzahlung, BL-30). Die

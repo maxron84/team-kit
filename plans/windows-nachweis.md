@@ -32,7 +32,9 @@ Abgeräumt ist auch der Punkt der Werkbank aus Skizze H (Frage 7): Ihre Suite
 ist unter Windows grün, nach einem Fix in den Tests von `Feld H`; der Beleg
 steht in [`roadmap-skizzen.md`](roadmap-skizzen.md) unter Frage 7. Offen ist
 die pwsh-Hälfte von Welle S1, der Programm-Stufe im Bau (`BL-352`, gebaut am
-2026-12-06 auf der Linux-Maschine): fünf Punkte unten.
+2026-12-06 auf der Linux-Maschine): fünf Punkte unten. Dazu die pwsh-Hälfte
+von Welle S2, den Prüfrollen lokal (`BL-354`, gebaut am selben Tag): vier
+Punkte.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -60,6 +62,7 @@ pwsh -File pwsh/pruefe-windows.ps1
 python -m pytest -q -rs `
   geteilt/tests/test_bl229_pwsh_dateien_parsen.py `
   geteilt/tests/test_bl352_die_programmstufe_im_bau.py `
+  geteilt/tests/test_bl354_die_pruefrollen_lokal.py `
   geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
   geteilt/tests/test_bl328_rollenumgebung_erreicht_die_suite_nicht.py `
   geteilt/tests/test_bl200_konfig_abgleich.py `
@@ -110,9 +113,42 @@ was dastehen muss.
   `test_bl352_…::test_die_pruefrollen_sehen_die_quellen_als_fremd` — die zwei
   `[…-pwsh]`-Fälle: `$TEAM_PLAN_ORDNER_FREMD` ist `a.md */stufe-*/*` bei
   `lokal` und `a.md` bei `entfernt`.
-- [ ] `BL-352` — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl 311 an
-  einer frischen Installation und das Update, dessen Konfig-Abgleich die drei
+- [ ] `BL-352` — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl an
+  einer frischen Installation (311 nach S1, 312 nach S2 — wie im README) und das Update, dessen Konfig-Abgleich die drei
   neuen Werte nennt (`BL-200`). Danach die Kit-Suite im Klon ohne neues Rot.
+- [ ] `BL-354` (Welle S2, gebaut 2026-12-06) — Schritt 3, zuerst die Syntax:
+  `test_bl229_…` parst jede `.ps1` und `.psm1`. Blind geschrieben sind
+  `team_log_frei`, `team_weg_der_rolle` und `team_programmrolle` in
+  `pwsh/lib.psm1` (dazu die zehn Werte, ihre Exporte und die Wege und Ordner
+  in `team_startpruefung`),
+  die Weichen in `pwsh/redteam.ps1`, `pwsh/entry/frank.ps1` und
+  `pwsh/entry/axel.ps1`, `Rollen-Weg-Zusatz` und die Ausgänge 2, 46 und 47 in
+  `pwsh/entry/vollautomatik.ps1`, 46 in `Deute-Exit`
+  (`pwsh/entry/halbautomatik.ps1`) und der neue Abschnitt in
+  `pwsh/entry/team.config.ps1`. Dazu `test_bl275_…` (die zehn neuen
+  Exporte), `test_bl328_…` (die neuen Werte in `$env:` der Startprüfung) und
+  `test_bl200_…` (die zehn Werte in beiden Vorlagen). Erwartet: grün.
+- [ ] `BL-354` — Schritt 3: die Rollen lokal auf der pwsh-Bahn. Das Werkzeug
+  läuft über `Team-WerkzeugDirekt` und erbt Stdout.
+  `test_bl354_…::test_harry_lokal_sweept_ueber_das_programm[pwsh]` — Exit 0,
+  „Lokal geprüft: 1 neue(r) Fund(e)“, die Zeile „Attrappe harry: …“ in der
+  Ausgabe, `.harry-state` auf dem HEAD davor, die CLI lief nicht.
+  `test_bl354_…::test_marv_lokal_vorab_abgelehnt_endet_mit_2[pwsh]` — Exit 2.
+  `test_bl354_…::test_frank_lokal` — die vier `[pwsh-…]`-Fälle: Exit 0 mit
+  „lokal erledigt (Dreisatz verifiziert)“, 1, 46 und 43, kein
+  `.frank-attempts`, die Commits des Programms bleiben.
+  `test_bl354_…::test_axel_lokal` — die zwei `[pwsh-…]`-Fälle, Exit 0 und 46.
+  `test_bl354_…::test_ein_lauf_in_derselben_sekunde_ueberschreibt_kein_log[pwsh]`
+  — `team_log_frei` gibt den Pfad, dann `-2.json`, dann `-3.json`.
+- [ ] `BL-354` — Schritt 3: die Vollautomatik ganz lokal.
+  `test_bl354_…::test_vollautomatik_ganz_lokal_bis_zum_abschlussbericht[pwsh]`
+  — `--pruefen` nennt „lokal über ihr Programm: Harry, Marv, Frank, Axel“;
+  der Lauf endet mit Exit 0 und „ABSCHLUSSBERICHT“, Axel liefert die Akte,
+  Frank fixt, der Bericht nennt „ABDECKUNG 1: Fund HM-1“, fünf Rollenlogs mit
+  `team_weg` `lokal`, die CLI lief nie.
+- [ ] `BL-354` — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl an einer
+  frischen Installation (wie im README) und das Update, dessen
+  Konfig-Abgleich die zehn neuen Werte nennt (`BL-200`).
 
 ## Nach dem Lauf
 

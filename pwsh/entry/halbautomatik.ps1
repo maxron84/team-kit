@@ -81,7 +81,10 @@ function Deute-Exit {
         2 { [Console]::Out.WriteLine("  → $Schritt hat nicht begonnen (Exit 2) — Grund und Weiterweg stehen darüber (Kit-BL-333, Kit-BL-352).") }
         # BL-352: Eine lokale Stufe ist nicht quittiert — kein Fehler im
         # gewohnten Sinn: Der Mensch entscheidet nach dem Bericht des Programms.
-        47 { [Console]::Out.WriteLine("  → ${Schritt}: lokale Stufe nicht quittiert (Exit 47, Kit-BL-352) — nichts zurückgerollt, kein Rückfall auf die CLI; den Bericht des Programms darüber lesen, dann entscheiden.") }
+        # BL-354: dasselbe fuer eine Pruefrolle, die lokal laeuft.
+        47 { [Console]::Out.WriteLine("  → ${Schritt}: lokal nicht quittiert (Exit 47, Kit-BL-352, Kit-BL-354) — nichts zurückgerollt, kein Rückfall auf die CLI; den Bericht des Programms darüber lesen, dann entscheiden.") }
+        # BL-372, BL-354: Frank oder Axel hat den Fund an den Menschen gegeben.
+        46 { [Console]::Out.WriteLine("  → ${Schritt}: Fund an den Menschen eskaliert (Exit 46, Kit-BL-372) — der Stand steht im Beutebuch; der nächste Fund wartet.") }
         # BL-41: kein Fehler im gewohnten Sinn — die Arbeit ist meist fertig,
         # nur unquittiert. Die Rolle hat den Pruefweg bereits gedruckt.
         43 { [Console]::Out.WriteLine("  → ${Schritt}: Stufe fertig, Quittung fehlt (Exit 43, Kit-BL-41) — NICHT neu bauen, erst die oben genannten zwei Prüfungen fahren.") }

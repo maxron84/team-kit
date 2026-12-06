@@ -96,6 +96,22 @@ TEAM_PLAN_ORDNER_FREMD="${TEAM_PLAN_ORDNER_BESTAND:-}"
 if [ "$TEAM_WEG_RALPH" = "lokal" ]; then
     TEAM_PLAN_ORDNER_FREMD="${TEAM_PLAN_ORDNER_FREMD:+$TEAM_PLAN_ORDNER_FREMD }*/stufe-*/*"
 fi
+# BL-354, Welle S2: Die Wege der Pruefrollen (siehe team.config.sh). entfernt
+# = die Agenten-CLI, wie bisher; lokal = das Programm aus
+# TEAM_PROGRAMM_<ROLLE>, mit der Frist TEAM_PROGRAMM_ROLLEN_FRIST (Sekunden).
+# Die Token liest das Kit aus dem Protokoll des Programms
+# (TEAM_PROGRAMM_PROTOKOLL, Vorgabe das der Werkbank); fehlt die Datei, nur
+# aus den Trailern der Commits.
+TEAM_WEG_HARRY="${TEAM_WEG_HARRY:-entfernt}"
+TEAM_WEG_MARV="${TEAM_WEG_MARV:-entfernt}"
+TEAM_WEG_FRANK="${TEAM_WEG_FRANK:-entfernt}"
+TEAM_WEG_AXEL="${TEAM_WEG_AXEL:-entfernt}"
+TEAM_PROGRAMM_HARRY="${TEAM_PROGRAMM_HARRY:-}"
+TEAM_PROGRAMM_MARV="${TEAM_PROGRAMM_MARV:-}"
+TEAM_PROGRAMM_FRANK="${TEAM_PROGRAMM_FRANK:-}"
+TEAM_PROGRAMM_AXEL="${TEAM_PROGRAMM_AXEL:-}"
+TEAM_PROGRAMM_ROLLEN_FRIST="${TEAM_PROGRAMM_ROLLEN_FRIST:-10800}"
+TEAM_PROGRAMM_PROTOKOLL="${TEAM_PROGRAMM_PROTOKOLL:-notizen/protokoll.jsonl}"
 
 # --- Der Suitenstand ueberlebt die Rolle, die ihn gemessen hat (BL-256) -------
 # WARUM ES DIESE DATEI GIBT. Im Feld aktivierte ein KORREKTER Frank-Fix einen
@@ -1889,6 +1905,15 @@ team_startpruefung() {
     TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
     TEAM_WEG_RALPH="$TEAM_WEG_RALPH" TEAM_PROGRAMM_BAU="$TEAM_PROGRAMM_BAU" \
     TEAM_PROGRAMM_BAU_FRIST="$TEAM_PROGRAMM_BAU_FRIST" \
+    TEAM_WEG_HARRY="$TEAM_WEG_HARRY" TEAM_WEG_MARV="$TEAM_WEG_MARV" \
+    TEAM_WEG_FRANK="$TEAM_WEG_FRANK" TEAM_WEG_AXEL="$TEAM_WEG_AXEL" \
+    TEAM_PROGRAMM_HARRY="$TEAM_PROGRAMM_HARRY" TEAM_PROGRAMM_MARV="$TEAM_PROGRAMM_MARV" \
+    TEAM_PROGRAMM_FRANK="$TEAM_PROGRAMM_FRANK" TEAM_PROGRAMM_AXEL="$TEAM_PROGRAMM_AXEL" \
+    TEAM_PROGRAMM_ROLLEN_FRIST="$TEAM_PROGRAMM_ROLLEN_FRIST" \
+    TEAM_PRODUKTIVCODE="${TEAM_PRODUKTIVCODE:-}" TEAM_TEST_ORDNER="${TEAM_TEST_ORDNER:-}" \
+    TEAM_PLAN_ORDNER="${TEAM_PLAN_ORDNER:-}" TEAM_BEUTEBUCH="${TEAM_BEUTEBUCH:-}" \
+    TEAM_ERMITTLUNGSAKTEN="${TEAM_ERMITTLUNGSAKTEN:-}" \
+    TEAM_CHANGELOG="${TEAM_CHANGELOG:-CHANGELOG.md}" TEAM_FIX_PRAEFIX="${TEAM_FIX_PRAEFIX:-}" \
         "$TEAM_PYTHON" "$werkzeug" "$@"
 }
 
@@ -1940,6 +1965,81 @@ team_programm_changelog() {
     "$TEAM_PYTHON" "$werkzeug" changelog --log "$out" \
         --datei "${TEAM_CHANGELOG:-CHANGELOG.md}" || true
     return 0
+}
+
+# --- Die Pruefrollen lokal (BL-354, Welle S2) ---------------------------------
+# team_log_frei <pfad> — der Pfad, oder ein freier daneben (`-2`, `-3` … vor
+# `.json`), wenn es ihn schon gibt. Die Logs tragen die Sekunde im Namen; ein
+# Programm endet aber auch in derselben Sekunde wie sein Vorgaenger (ein
+# Abbruch vorab, eine Attrappe). Ohne den Helfer ueberschrieb der zweite Lauf
+# das Log des ersten, und dessen Token und Bericht waren weg — im Selbsttest
+# des Installers gemessen, an zwei Laeufen von Frank in einer Fix-Phase.
+team_log_frei() {
+    local pfad="$1" stamm n=2
+    if [ ! -e "$pfad" ]; then
+        printf '%s\n' "$pfad"
+        return 0
+    fi
+    stamm="${pfad%.json}"
+    while [ -e "${stamm}-${n}.json" ]; do
+        n=$((n + 1))
+    done
+    printf '%s\n' "${stamm}-${n}.json"
+}
+
+# team_weg_der_rolle <rolle> — der Weg der Rolle aus TEAM_WEG_<ROLLE>
+# (entfernt, wenn leer). Ralph hat seinen eigenen Wert (TEAM_WEG_RALPH).
+team_weg_der_rolle() {
+    local name
+    name="TEAM_WEG_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+    printf '%s\n' "${!name:-entfernt}"
+}
+
+# team_programmrolle <rolle> <out> [--plan P --stand-datei D | --hm HM-<n>]
+#   Faehrt die Rolle mit dem Programm aus TEAM_PROGRAMM_<ROLLE> statt der CLI
+#   (team/tools/programmstufe.py rolle). Rueckgabe ist der Ausgang der Rolle,
+#   wie ihn das Werkzeug abbildet: 0, 1, 2, 5 (Frank), 42, 46 (Frank, Axel),
+#   47 (nicht quittiert) oder 130. Danach stehen TEAM_LAST_OUT (das Ergebnis
+#   im Format eines CLI-Logs) und TEAM_LAST_COST (0 lokal; der Betrag, wenn
+#   das Programm entfernt lief).
+#
+# WAS DAS LOESTE (Skizze H, `Feld H`). Dort liefen Harry, Marv, Frank und Axel
+# lokal ueber die Verben einer Werkbank — von Hand, neben dem Kit: Der Mensch
+# startete jedes Verb, setzte die Staende und buchte nichts. Jetzt ruft sie
+# der Einstieg der Rolle, wie der Loop den Bau seit S1. Die Pruefung und die
+# Abbildung der Ausgaenge stehen einmal, im Werkzeug, fuer beide Bahnen
+# gleich. Harry, Marv und Axel bekommen die Zone des Red Teams (Test- und
+# Plan-Ordner) — ein Commit ausserhalb haelt an (47), statt zurueckgerollt
+# zu werden: Das Programm committet selbst, und ein halber Rueckbau liesse
+# einen Baum liegen, an dem die naechste Rolle scheitert.
+team_programmrolle() {
+    local rolle="$1" out="$2" werkzeug befehl_var zone="" rc=0
+    shift 2
+    TEAM_LAST_OUT="$out"
+    TEAM_LAST_COST="0"
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/programmstufe.py"
+    if [ ! -f "$werkzeug" ]; then
+        echo "[$rolle] team/tools/programmstufe.py fehlt — die Rolle läuft nicht lokal (Kit-BL-354)." >&2
+        return 2
+    fi
+    befehl_var="TEAM_PROGRAMM_$(printf '%s' "$rolle" | tr '[:lower:]' '[:upper:]')"
+    case "$rolle" in
+        harry|marv|axel)
+            zone="${TEAM_WHITELIST_REDTEAM:-}"
+            if [ -z "$zone" ] && [ -n "${TEAM_TEST_ORDNER:-}" ] && [ -n "${TEAM_PLAN_ORDNER:-}" ]; then
+                zone="^(${TEAM_TEST_ORDNER%/}/|${TEAM_PLAN_ORDNER%/}/)"
+            fi ;;
+    esac
+    TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
+    TEAM_PRODUKTIVCODE="${TEAM_PRODUKTIVCODE:-}" TEAM_TEST_ORDNER="${TEAM_TEST_ORDNER:-}" \
+    TEAM_PLAN_ORDNER="${TEAM_PLAN_ORDNER:-}" TEAM_BEUTEBUCH="${TEAM_BEUTEBUCH:-}" \
+    TEAM_ERMITTLUNGSAKTEN="${TEAM_ERMITTLUNGSAKTEN:-}" \
+    TEAM_CHANGELOG="${TEAM_CHANGELOG:-CHANGELOG.md}" TEAM_FIX_PRAEFIX="${TEAM_FIX_PRAEFIX:-}" \
+        "$TEAM_PYTHON" "$werkzeug" rolle --rolle "$rolle" --befehl "${!befehl_var:-}" \
+        --log "$out" --frist "${TEAM_PROGRAMM_ROLLEN_FRIST:-10800}" \
+        --zone "$zone" --protokoll "${TEAM_PROGRAMM_PROTOKOLL:-}" "$@" || rc=$?
+    [ -f "$out" ] && TEAM_LAST_COST="$(team_extract_cost_usd "$out")"
+    return "$rc"
 }
 
 team_guard_begin() {

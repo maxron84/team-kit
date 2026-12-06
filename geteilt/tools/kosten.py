@@ -575,8 +575,10 @@ def _programm_entfernt(datei):
 
 
 def programm_stufen(files):
-    """[(datei, weg, sekunden, usd, stufe)] der Programm-Stufen unter files,
-    nach Dateiname."""
+    """[(datei, weg, sekunden, usd, stufe, rolle)] der Programm-Laeufe unter
+    files, nach Dateiname — die Stufen des Baus (`stufe` gesetzt, BL-352) und
+    die Laeufe der Pruefrollen (`stufe` None, `rolle` harry, marv, frank oder
+    axel; BL-354, Welle S2)."""
     treffer = []
     for datei in sorted(files):
         daten = _json_oder_none(datei)
@@ -588,17 +590,21 @@ def programm_stufen(files):
         sekunden = (round(dauer / 1000, 1) if isinstance(dauer, (int, float))
                     else programm.get("sekunden"))
         kosten, ok = _datei_kosten(datei)
+        rolle = programm.get("rolle") or daten.get("team_rolle") or "ralph"
         treffer.append((datei, weg, sekunden, kosten if ok else None,
-                        programm.get("stufe")))
+                        programm.get("stufe"), rolle))
     return treffer
 
 
 def programm_quellen(files):
-    """BL-247 (4): je Programm-Stufe {stufe, weg, sekunden, tokens} fuer das
-    Quellenfeld der Bauzeile — die Token wie im Feld `tokens`, je Modell."""
+    """BL-247 (4): je Programm-Lauf {stufe | rolle, weg, sekunden, tokens}
+    fuer das Quellenfeld der Zeile — die Token wie im Feld `tokens`, je
+    Modell. Eine Stufe des Baus traegt `stufe`, ein Lauf einer Pruefrolle
+    `rolle` (BL-354)."""
     stufen = []
-    for datei, weg, sekunden, _usd, stufe in programm_stufen(files):
-        eintrag = {"stufe": stufe, "weg": weg, "sekunden": sekunden}
+    for datei, weg, sekunden, _usd, stufe, rolle in programm_stufen(files):
+        eintrag = ({"stufe": stufe} if stufe is not None else {"rolle": rolle})
+        eintrag.update({"weg": weg, "sekunden": sekunden})
         je_modell, _ohne = log_tokens([datei])
         if je_modell:
             eintrag["tokens"] = tokens_kompakt(je_modell)
@@ -1091,10 +1097,12 @@ def _quelle_usd(quelle):
 
 def _meta_noetig(quellen):
     """Traegt die Quellenliste etwas, das die sieben Felder nicht tragen? Die
-    Programm-Stufen (`stufen`, BL-352) gehoeren dazu: Weg und Sekunden stehen
+    Programm-Stufen (`stufen`, BL-352) und die Programm-Laeufe der
+    Pruefrollen (`laeufe`, BL-354) gehoeren dazu: Weg und Sekunden stehen
     sonst nirgends."""
     return len(quellen) > 1 or any(q.get("tokens") or q.get("transkript")
-                                   or q.get("stufen") for q in quellen)
+                                   or q.get("stufen") or q.get("laeufe")
+                                   for q in quellen)
 
 
 def _ledger_zeile(kaskade, usd, auth, domaene, rolle, notiz, quellen=None):
@@ -4615,9 +4623,15 @@ def _main(argv):
             print("Keine Logs mit num_turns gefunden.")
             return 0
         if programme:
-            programm_zeilen = [f"{len(programme)} Programm-Stufe(n), ohne Turns "
-                             f"(Kit-BL-352):"]
-            for datei, weg, sekunden, usd, _stufe in programme:
+            # BL-354: Laufen auch Pruefrollen ueber ihr Programm, heissen die
+            # Zeilen Laeufe — eine Stufe ist nur der Bau.
+            if all(p[4] is not None for p in programme):
+                programm_zeilen = [f"{len(programme)} Programm-Stufe(n), ohne "
+                                   f"Turns (Kit-BL-352):"]
+            else:
+                programm_zeilen = [f"{len(programme)} Programm-Lauf/Laeufe, ohne "
+                                   f"Turns (Kit-BL-352, Kit-BL-354):"]
+            for datei, weg, sekunden, usd, _stufe, _rolle in programme:
                 dauer = f"{sekunden:.0f} s" if isinstance(sekunden, (int, float)) \
                     else "Dauer unbekannt"
                 betrag = f"{usd:.4f} USD" if usd is not None else "Kosten unbekannt"
@@ -4735,8 +4749,12 @@ def _main(argv):
                     # faellt im Bericht auf, statt zwischen den anderen zu
                     # stehen.
                     klein = z.lower()
+                    # BL-354: Ein lokaler Sweep nennt einen Punkt, der auch in
+                    # Teilen ohne Antwort blieb, "an Max" — er wartet auf den
+                    # Menschen (Entscheid des Owners 2026-12-06).
                     marke = "⚠ " if ("nicht gepr" in klein
-                                     or "teilweise gepr" in klein) else ""
+                                     or "teilweise gepr" in klein
+                                     or ": an max" in klein) else ""
                     print(f"  {marke}{z}")
                 # BL-319: Abgelehnte Lesebefehle — welche Zeile sie betreffen,
                 # steht nirgends; ein "geprueft, ohne Befund" daneben ist
@@ -6091,7 +6109,9 @@ def _main(argv):
                 if ohne_log:
                     quelle["ohne_tokens"] = ohne_log
             if stufen:
-                quelle["stufen"] = stufen
+                # BL-354: Die Zeile der Rollen nennt ihre Laeufe, die des Baus
+                # seine Stufen.
+                quelle["stufen" if rolle_ziel == "ralph" else "laeufe"] = stufen
         try:
             angefasst = rollen_abschluss(kaskade, abo, api, domaene,
                                           notiz=notiz, pfad=ledger_pfad,

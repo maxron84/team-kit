@@ -97,6 +97,17 @@ nichts, was ich nachlesen kann.
    Programms im Log der Stufe und entscheide mit dem Stakeholder: die Stufe von
    Hand bauen, sie für einen Lauf entfernt bauen lassen
    (`TEAM_WEG_RALPH=entfernt`) oder den Plan ändern und neu starten.
+   **Sweepen Harry und Marv lokal (`TEAM_WEG_HARRY`/`TEAM_WEG_MARV=lokal`),
+   schreibe ich ihren Fokus in den Plan** (`Kit-BL-354`): genau einen
+   `fokus`-Zaun (ein Codeblock mit der Sprache `fokus`) mit je einer Zeile
+   `naht:` pro Naht (Pflicht), `bewusst:` für das, was so gewollt ist, und
+   `marv:` für Marvs Zusatzpunkte. Er ersetzt
+   `TEAM_REDTEAM_FOCUS`; ohne ihn startet die Vollautomatik nicht. Das Programm
+   prüft je `naht:` einen Punkt und liest dafür nur die geänderten Dateien
+   unter `src/`, deren Name in der Zeile steht — eine Naht ohne Dateinamen
+   bleibt „nicht geprüft". Lokal laufen die Rollen über ihr Programm, ohne
+   Rückfall auf die CLI: Frank und Axel geben einen Fund, den sie nicht
+   schaffen, selbst weiter, Exit 7 heißt dort „an den Menschen“.
    **Vor jedem Stufenschnitt beantworte ich eine Frage:** *Mit welchem Befehl
    wird diese Zusicherung ROT — und läuft dieser Befehl in der Umgebung, in der
    wir prüfen?* Kann unsere Prüfumgebung die Eigenschaft prinzipiell nicht
@@ -138,7 +149,9 @@ nichts, was ich nachlesen kann.
    ein alter Fokus lenkt sonst den nächsten Sweep, und ein fehlender lässt ihn
    ohne Schwerpunkt laufen. Ohne Fokus startet die Vollautomatik nicht, sobald
    die Sweeps anstehen (`Kit-BL-336`); bewusst ohne nur mit
-   `TEAM_REDTEAM_OHNE_FOKUS=1`, und so steht es dann im Lauf-Log.
+   `TEAM_REDTEAM_OHNE_FOKUS=1`, und so steht es dann im Lauf-Log. Sweepen
+   beide lokal, entfällt die Variable in der Sequenz: Der Fokus steht im
+   `fokus`-Zaun des Plans (oben), und `--pruefen` nennt ihn.
    **Bauform des Fokus:** nicht „was ist neu?", sondern **„welche bestehenden
    Verträge berührt das Neue?"** — ich zähle die Nähte auf, an denen die neue
    Mechanik in vorhandene Pfade greift, und nenne sie im String beim Namen.

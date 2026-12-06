@@ -294,6 +294,54 @@ $TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' ''
 # einem haengenden Programm. Gerissen heisst: nicht quittiert (Exit 47).
 $TEAM_PROGRAMM_BAU_FRIST = Team-Wert 'TEAM_PROGRAMM_BAU_FRIST' '10800'
 
+# --- Die Wege der Pruefrollen (BL-354, Welle S2) -----------------------------
+# Wer sweept, fixt und ermittelt. `entfernt` (Default): Harry, Marv, Frank
+# und Axel ueber die Agenten-CLI, wie bisher. `lokal`: das PROGRAMM der Rolle,
+# etwa die Verben harry, marv, frank und axel einer Werkbank mit lokalem
+# Modell. Der Einstieg der Rolle ruft es statt der CLI; das Programm schreibt
+# Fundblock, Fix, CHANGELOG, Status und Akte und committet selbst. Das Kit
+# prueft danach am Diff — Harry, Marv und Axel nur in Test- und Plan-Ordner,
+# keine Abnahmetests angefasst, sauberer Baum — und bildet den Ausgang auf
+# den der Rolle ab; bei Frank folgt der Dreisatz wie heute. Kein Rueckfall
+# auf die CLI und kein Rollback: Was nicht quittiert ist, haelt mit Exit 47
+# an. Exit 7 des Programms heisst bei Frank und Axel "an den Menschen" (46),
+# bei Harry und Marv "gelaufen, ein Punkt an den Menschen" — der
+# Abschlussbericht nennt ihn.
+#
+# Lokal nimmt ein Sweep seinen Fokus aus dem ```fokus-Zaun des Plans (Zeilen
+# naht:, bewusst:, marv:), nicht aus TEAM_REDTEAM_FOCUS; den Stand
+# (.harry-state, .marv-state) fuehrt das Kit. Die Werkbank liest feste Pfade:
+# src/, tests/, plans/, plans/beutebuch.md, CHANGELOG.md mit "### Fixes",
+# Franks Commit "fix(uat):", ihre Notizen unter notizen/ (in die .gitignore).
+# Ein Projekt mit anderen Werten lehnt die Startpruefung ab, bis S5 die
+# Pfade aus der Konfiguration nimmt. Fuer einen Lauf reicht die Umgebung:
+# $env:TEAM_WEG_FRANK = 'entfernt'; .\frank.cmd
+$TEAM_WEG_HARRY = Team-Wert 'TEAM_WEG_HARRY' 'entfernt'
+$TEAM_WEG_MARV = Team-Wert 'TEAM_WEG_MARV' 'entfernt'
+$TEAM_WEG_FRANK = Team-Wert 'TEAM_WEG_FRANK' 'entfernt'
+$TEAM_WEG_AXEL = Team-Wert 'TEAM_WEG_AXEL' 'entfernt'
+
+# Die Befehle fuer `lokal`, ausgefuehrt in der Wurzel des Repos. Die Sweeps
+# brauchen {plan} (der aktive Plan) und {von} (der Commit seit dem letzten
+# Sweep), Frank und Axel {hm} (der Fund). Beispiel (Werkbank in src\):
+#     $TEAM_PROGRAMM_HARRY = Team-Wert 'TEAM_PROGRAMM_HARRY' 'python src\werkbank.py harry --plan {plan} --von {von}'
+#     $TEAM_PROGRAMM_MARV = Team-Wert 'TEAM_PROGRAMM_MARV' 'python src\werkbank.py marv --plan {plan} --von {von}'
+#     $TEAM_PROGRAMM_FRANK = Team-Wert 'TEAM_PROGRAMM_FRANK' 'python src\werkbank.py frank {hm}'
+#     $TEAM_PROGRAMM_AXEL = Team-Wert 'TEAM_PROGRAMM_AXEL' 'python src\werkbank.py axel {hm}'
+$TEAM_PROGRAMM_HARRY = Team-Wert 'TEAM_PROGRAMM_HARRY' ''
+$TEAM_PROGRAMM_MARV = Team-Wert 'TEAM_PROGRAMM_MARV' ''
+$TEAM_PROGRAMM_FRANK = Team-Wert 'TEAM_PROGRAMM_FRANK' ''
+$TEAM_PROGRAMM_AXEL = Team-Wert 'TEAM_PROGRAMM_AXEL' ''
+
+# Wie lange ein Programm je Rollenlauf laufen darf, in Sekunden (Default
+# 10800). Gerissen heisst: nicht quittiert (Exit 47).
+$TEAM_PROGRAMM_ROLLEN_FRIST = Team-Wert 'TEAM_PROGRAMM_ROLLEN_FRIST' '10800'
+
+# Wo das Programm je Anfrage eine JSON-Zeile mit seinen Token anhaengt — die
+# Werkbank in notizen/protokoll.jsonl. Gezaehlt wird, was ein Lauf anhaengt;
+# fehlt die Datei, nur die Trailer der Commits (*-Token:).
+$TEAM_PROGRAMM_PROTOKOLL = Team-Wert 'TEAM_PROGRAMM_PROTOKOLL' 'notizen/protokoll.jsonl'
+
 # --- Budget (Defaults aus dem Feld, HM-32/BL-30) ------------------------------
 # Soft-Cap gilt fuer alle Rollen (nur Hinweis bei Frank/Axel), Hard-Cap bricht ab.
 # Zu tiefe Pro-Fall-Caps VERVIELFACHEN die Kosten, statt zu sparen — sie werfen
