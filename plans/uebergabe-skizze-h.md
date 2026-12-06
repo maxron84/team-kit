@@ -141,11 +141,12 @@ was das Kit selbst ausliefert. S6 kommt vor dem neuen Feld, so der Entscheid.
 Der Berater kommt zuletzt: Er hat in `Feld H` nicht getragen, und bis eine
 Lösung trägt, liest Claude gegen.
 
-## Fragen an den Owner — vor S2
+## Fragen an den Owner — vor S2, entschieden 2026-12-06
 
-Nur was S2 blockiert, je mit Empfehlung:
+Nur was S2 blockierte. **Der Owner hat alle drei wie empfohlen entschieden**
+(„Wie empfohlen"); die Empfehlungen sind damit Auftrag.
 
-| Frage | Empfehlung |
+| Frage | Empfehlung, entschieden |
 |---|---|
 | Wie ruft die Fix-Phase Frank lokal: je Fund (`frank HM-<n>`) oder einmal für alle (`frank`, wie die Sequenz in `Feld H`)? | je Fund — Runde, Auslauf-Bremse, Budget-Prüfung und Bericht der Fix-Phase bleiben, wie sie sind |
 | Woher nimmt ein lokaler Sweep seinen Fokus: aus dem `fokus`-Zaun des Plans (wie in `Feld H`) oder aus `TEAM_REDTEAM_FOCUS`? | aus dem Plan; bei `lokal` verlangt die Startprüfung den Zaun statt der Variablen — ein Fokus, den die Aushärtung prüft, statt eines Strings beim Start |
@@ -204,7 +205,9 @@ nachlesen, was hier als Annahme steht.
   0 bleibt 0; 3 wird bei Frank 5 (unbrauchbarer Auftrag, `BL-210`), sonst 2;
   4 (LM Studio nicht erreichbar) wird 42, die Pause; 6 bei Frank ein
   Fehlversuch (das Programm hat den Status schon auf Axel gesetzt), bei Axel
-  wie heute ein Fehler; 7 nach der Frage oben.
+  wie heute ein Fehler; 7 bei Frank und Axel wie 46 (der Fund geht an den
+  Menschen, die Fix-Phase nimmt den nächsten), bei Harry und Marv ein
+  gelaufener Sweep mit dem Punkt im Abschlussbericht (entschieden, siehe oben).
 - **Der Stand der Sweeps** gehört dem Kit: Es übergibt `--von` aus
   `.harry-state` bzw. `.marv-state` und setzt den Stand nach Exit 0 selbst,
   damit `werkbank.toml` dafür nicht nötig ist.
