@@ -76,6 +76,10 @@ hinten.
   `TEAM_PROGRAMM_PROTOKOLL`, `programmstufe.py rolle`. Was der Vertrag offen
   ließ, steht unten im Abschnitt S2; die pwsh-Hälfte mit ihren Punkten in
   [`windows-nachweis.md`](windows-nachweis.md).
+- **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
+  `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
+  offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
+  „Die Abnahmekaskaden“.
 - **Die Werkbank** liegt in `Feld H`: `src/werkbank.py` mit 18 Verben, 33
   Module, rund 12.600 Zeilen, rund 550 Testdateien; die Suite hat 2473 passed
   und 12 skipped. Sie setzt die Ablage von `Feld H` voraus — `src/`, `tests/`,
@@ -131,7 +135,7 @@ hinten.
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
-| — | Abnahmekaskaden: nach S2 in `Feld H`, das neue Feld nach S6 | — | Owner |
+| — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
 S3), der ausdrückliche Rückfall vom Abo auf die API (Frage 1, die alte S4),
@@ -264,7 +268,8 @@ Abnahmekaskade bauen darauf auf:
 fort, das tut das Kit; `werkbank.toml` bleibt für Modell und OpenRouter. Der
 Plan der Kaskade braucht seinen `fokus`-Zaun, wie jeder Plan dort seit K23.
 `./vollautomatik.sh --pruefen` nennt danach „lokal über ihr Programm: Harry,
-Marv, Frank, Axel“.
+Marv, Frank, Axel“. Gelaufen am 2026-12-06, das Ergebnis steht unten unter
+„Die Abnahmekaskaden“.
 
 ## S3 — Der Zuruf, und was „entfernt" heißt
 
@@ -334,5 +339,39 @@ besteht. Erst danach läuft das local kit ganz ohne Cloud.
    niemand `.ralph-state` von Hand setzt, `--ledger-pruefen` still ist, die
    Abnahmetests nach dem Bau unverändert sind und `kit-test.sh` und
    `kit-test.ps1` grün sind (Frage 6, um die Rollen erweitert).
+
+   **Gelaufen am 2026-12-06 als Kaskade 44** (Linux, Karte mit 16 GB, Kit
+   ab `7189137`). Inhalt nach Entscheid des Owners: `BL-43` der Werkbank in
+   zwei Stufen — `durchsicht` lässt die eingefrorenen Aufgaben unter
+   `pruefstand/bau/aufgaben/` aus, dann nennt die Hilfe es. Geplant wie in
+   `Feld H` bisher: Auftrag vom Architekten, `werkbank.py plan` (72K, 7 min),
+   gegengelesen (zwei Abnahmetests ergänzt), `pruefstand/kette_nachstellen.py`
+   grün, `aushaertung --lokal` Exit 0. Die Startsequenz der Werkbank fuhr
+   niemand; scharfgeschaltet wurde mit der Sequenz des Kits (Planungssitzung
+   gebucht, `.ralph-plan`, `.ralph-state` auf 1, `vollautomatik --pruefen`).
+   `--pruefen` nannte „der Bau lokal, je Stufe: python3 src/werkbank.py bau
+   {plan} {stufe}“ und „lokal über ihr Programm: Harry, Marv, Frank, Axel“
+   (Exit 3, eine Warnung: `BL-379`).
+
+   | Kriterium | Ergebnis |
+   |---|---|
+   | Der Loop startet und quittiert die lokalen Stufen | erfüllt — Vollautomatik 21:03 bis 21:11, Exit 0: Stufe 1 und 2 je im ersten Versuch (64 s, 86 s, Turbo), „Programm-Stufe N quittiert (lokal …): 1 Commit(s), 1 Abnahmeziel(e) unveraendert“, die CHANGELOG-Commits schrieb der Loop |
+   | … und die lokalen Rollen | Harry und Marv erfüllt — je zwei Fokus-Punkte ohne Befund (138 s, 168 s), „Sweep gelaufen, der Stand ist gesetzt“, die Abdeckung steht im Abschlussbericht. Frank erfüllt erst im Nachlauf: Die Fix-Phase hatte keinen Fund; auf Entscheid des Owners legte der Architekt einen offen benannten Köder samt Fund an (`Feld H` `21d7248`, HM-250), und `./fixphase.sh` fuhr Frank lokal (131 s, Fix im ersten Versuch, „Dreisatz verifiziert“, Gegenprobe: rot ohne den Fix, grün mit ihm; volle Suite am Ende grün). **Axel offen** — er läuft nur, wenn Frank scheitert |
+   | Niemand setzt `.ralph-state` von Hand | erfüllt — 1 beim Scharfschalten (Teil der Sequenz), 2 und 3 schrieb der Loop; `.harry-state` und `.marv-state` setzte das Kit nach dem Sweep |
+   | `--ledger-pruefen` still | für K44 erfüllt (Entscheid des Owners) — keine Zeile zu Kaskade 44; die neunzehn Altlücken K3 bis K23 bleiben, sie lassen sich ohne Rohlog nicht mit `auth` `lokal` nachtragen (`BL-380`). Gebucht: Architekt, Rollen und Bau, die beiden letzten mit `auth` `lokal`, 0 USD, Sekunden und Token je Lauf im Quellenfeld |
+   | Abnahmetests unverändert | erfüllt — kein Diff am Planstamm seit dem Plan-Commit, beide Ziele unter `tests/` byte-gleich mit ihrer Quelle |
+   | `kit-test.sh` und `kit-test.ps1` grün | `kit-test.sh` erfüllt — grün am 2026-12-06 (19 min, Linux, ohne pwsh) auf dem Stand des Commits, der dieses Ergebnis einträgt; davor die Kit-Suite mit 2430 passed, rot nur der bekannte Umgebungsfall `test_bl173`. `kit-test.ps1` offen, als Punkt in [`windows-nachweis.md`](windows-nachweis.md) |
+
+   **Was die Kaskade am Kit fand.** Vor dem Lauf: Der Selbsttest des Updates
+   war rot, weil drei Kit-Tests an ihrem Wirt hingen (behoben, CHANGELOG
+   `### Fixed`); und das Update hatte einen Test des Felds gebrochen, ohne es
+   zu sehen (`BL-378`; in `Feld H` umgestellt). Dazu `BL-377` (die
+   Klammer-Falle in `${…:-…}`), `BL-379` (die Startprüfung sucht die
+   Planungssitzung nur im Ordner des Projekts), `BL-380` (der Nachtrag ohne
+   Log) und `BL-381` (der Abschlussbericht je Commit-Hash). In `Feld H`
+   selbst: `TEAM_EINZELTEST` nachgetragen, sonst liefe die Gegenprobe nicht;
+   die Werkbank verlangt den Plan-Ordner weiter in `TEAM_PLAN_ORDNER_BESTAND`
+   (`aushaertung` Exit 7), obwohl das Kit die Abnahmequellen seit S1 selbst
+   schützt — zu klären mit S4 und S5.
 2. **Das neue Feld des Owners, nach S6:** ganz lokal bis auf das, was S7 noch
    nicht trägt; jede Änderung am Kit geht über den Rückkanal zurück.

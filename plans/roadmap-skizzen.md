@@ -433,7 +433,20 @@ dazu. Der Owner hat alle acht wie vorgeschlagen entschieden.
    welchem Feld die Abnahmekaskade läuft, seit `Feld H` abgeschlossen ist.
    **Entschieden:** das Kriterium wie oben; die Abnahmekaskade läuft einmal
    in `Feld H`, das dafür wieder geöffnet wird — Werkbank, Modell und Karte
-   stehen dort bereit.
+   stehen dort bereit. **Gelaufen am 2026-12-06** nach Welle S2, als
+   Kaskade 44 in `Feld H` (`BL-43` der Werkbank, zwei Stufen): Der Loop des
+   Kits startete und quittierte beide lokalen Stufen im ersten Versuch und
+   zählte `.ralph-state` selbst weiter; Harry und Marv sweepten lokal ohne
+   Befund, und den Stand setzte das Kit. Frank lief erst im Nachlauf, an
+   einem offen benannten Köder des Architekten (Entscheid des Owners), mit
+   Dreisatz und Gegenprobe. Die Abnahmetests blieben unverändert.
+   `--ledger-pruefen` meldet zu Kaskade 44 nichts; die neunzehn Warnungen
+   von oben bleiben, weil sich ein lokaler Bau ohne Rohlog nicht mit der
+   Kennung `lokal` nachtragen lässt (`BL-380`). Nach dem Entscheid des Owners
+   gilt das Kriterium für die Abnahmekaskade damit als erfüllt. Offen sind
+   Axel im echten Lauf und `kit-test.ps1` (Punkt in
+   [`windows-nachweis.md`](windows-nachweis.md)). Ergebnis und Belege stehen
+   in der [Übergabe](uebergabe-skizze-h.md) unter „Die Abnahmekaskaden“.
 7. *Windows.* Das Kit hat zwei Bahnen; `Feld H` lief ab dem 2026-11-17 nur
    unter Linux. Der Käfig, in dem der lokale Berater laufen kann, braucht
    bubblewrap und Wayland; der Owner hat ihn am 2026-12-03 optional gemacht,
@@ -477,7 +490,9 @@ sechs gehören zur Werkbank und ziehen mit ihr um.
 lokal über dieselbe Naht — Harry, Marv, Frank und Axel bei
 `TEAM_WEG_<ROLLE>=lokal` über ihr Programm (`BL-354`, `BL-364` zum Teil); was
 der Vertrag gegen die Werkbank festzog, steht in der
-[Übergabe](uebergabe-skizze-h.md).
+[Übergabe](uebergabe-skizze-h.md). Am selben Tag lief die Abnahmekaskade
+nach S2 in `Feld H` (Frage 6); sie fand fünf Fehler im Kit, `BL-377` bis
+`BL-381`.
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles

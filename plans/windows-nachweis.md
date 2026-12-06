@@ -34,7 +34,9 @@ steht in [`roadmap-skizzen.md`](roadmap-skizzen.md) unter Frage 7. Offen ist
 die pwsh-Hälfte von Welle S1, der Programm-Stufe im Bau (`BL-352`, gebaut am
 2026-12-06 auf der Linux-Maschine): fünf Punkte unten. Dazu die pwsh-Hälfte
 von Welle S2, den Prüfrollen lokal (`BL-354`, gebaut am selben Tag): vier
-Punkte.
+Punkte. Und zwei aus der Abnahmekaskade nach S2 (Kaskade 44 in `Feld H`,
+am selben Tag unter Linux gelaufen): die pwsh-Fälle eines Testfixes, den die
+Kaskade auslöste, und `kit-test.ps1` für das Kriterium aus Frage 6.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -68,7 +70,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl200_konfig_abgleich.py `
   geteilt/tests/test_bl112_prompt_gleichstand.py `
   geteilt/tests/test_bl330_pruefen_ohne_start.py `
-  geteilt/tests/test_bl330_333_336_startpruefung.py
+  geteilt/tests/test_bl330_333_336_startpruefung.py `
+  geteilt/tests/test_bl341_360_376_ende_der_fixphase.py
 
 # 4. Die ganze Bahn, danach die Kit-Suite
 pwsh -File pwsh/kit-test.ps1
@@ -149,6 +152,21 @@ was dastehen muss.
 - [ ] `BL-354` — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl an einer
   frischen Installation (wie im README) und das Update, dessen
   Konfig-Abgleich die zehn neuen Werte nennt (`BL-200`).
+- [ ] Die drei Kit-Tests, die an ihrem Wirt hingen (CHANGELOG, `### Fixed`,
+  gefunden beim Update von `Feld H` vor der Abnahmekaskade, 2026-12-06) —
+  Schritt 3: `test_bl341_360_376_…` mit seinen `[pwsh]`-Fällen. Blind
+  geschrieben ist auf der pwsh-Bahn der eigene Name der vollen Suite je Aufruf
+  (`voll-<id>.ps1` statt `voll.ps1`).
+  `test_bl341_360_376_…::test_ein_paralleler_lauf_wird_nicht_ueberrannt[pwsh]`
+  — „Es läuft noch ein Verifikationslauf“ und „NICHT gemessen“, Exit 0;
+  `test_bl341_360_376_…::test_nach_dem_letzten_fix_misst_die_volle_suite[pwsh]`
+  — Exit 44. Erwartet: grün wie vor dem Fix.
+- [ ] Die Abnahmekaskade nach S2 (Skizze H, Frage 6; Kaskade 44 in `Feld H`,
+  gelaufen am 2026-12-06 unter Linux) — Schritt 4: `kit-test.ps1` grün. Das
+  Kriterium verlangt `kit-test.sh` und `kit-test.ps1`; alles andere ist unter
+  Linux belegt (Skizze H, Frage 6). Derselbe Lauf wie die zwei Punkte zu
+  Schritt 4 darüber; grün hakt alle drei ab, und erst dann ist die Abnahme
+  ganz bestanden.
 
 ## Nach dem Lauf
 
