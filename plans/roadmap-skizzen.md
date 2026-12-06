@@ -498,7 +498,6 @@ ziehen aber vor dem neuen Feld ins Kit. Den neuen Bauplan (S2 die Prüfrollen,
 S3 der Zuruf, S4 der Architekt im Loop, S5 die Werkbank ins Kit, S6 der
 Rückkanal, S7 der Berater) trägt [`uebergabe-skizze-h.md`](uebergabe-skizze-h.md).
 
-Dazu der Owner am selben Tag: „Übrigens gibt es auch ein Qwen 38 Modell mit 262k Fenster in Aussicht.“ Ob ein solches Fenster
-auf die Karte mit 16 GB passt, wird gemessen, nicht gerechnet (die Lehre aus
-`Feld H`); es träfe die Längenfrage aus `BL-364` und den Berater, der heute
-das 128K nutzt.
+Dazu der Owner am selben Tag: „Übrigens gibt es auch ein Qwen 38 Modell mit 262k Fenster in Aussicht.“ Und: „Das 262k ist auf einer anderen Maschine, dazu später mehr, wir programmieren erstmal gegen diese hier.“
+Programmiert wird also gegen die Linux-Maschine mit der Karte von 16 GB (72K,
+44K-Turbo, 128K für den Berater); die andere Maschine kommt später.

@@ -111,9 +111,9 @@ hinten.
   18.000, mit dem des Architekten rund 28.000. Die Auftragsgrenze von `bau`
   ist 57.344 Token beim 72K und 28.672 beim Turbo; die 32K aus `BL-364` gibt
   es nicht mehr.
-- **In Aussicht** (Owner, 2026-12-06): „Übrigens gibt es auch ein Qwen 38 Modell mit 262k Fenster in Aussicht.“ Ob es
-  auf die Karte passt, wird gemessen; es träfe `BL-364` (S2) und den Berater
-  (S7).
+- **Zielmaschine** ist diese Linux-Maschine mit der Karte von 16 GB. Das
+  262K-Modell, das der Owner am 2026-12-06 nannte, liegt auf einer anderen
+  Maschine: „Das 262k ist auf einer anderen Maschine, dazu später mehr, wir programmieren erstmal gegen diese hier.“
 
 ## Reihenfolge
 
