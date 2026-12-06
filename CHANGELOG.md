@@ -929,6 +929,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Selbsttest des Updates war in `Feld H` rot: drei Kit-Tests hingen an
+  ihrem Wirt** (Abnahmekaskade nach S2 von Skizze H, Update vom 2026-12-06,
+  Linux). Sieben Faelle scheiterten, keiner am Code des Felds.
+  `test_bl234_zitat_lint` gab dem Lint kein `--archiv`; der las darum das
+  Archiv der Ablage, in der er liegt — im Projekt dessen eigenes, und dort
+  stand `BL-6` als „erledigt" ohne Fettdruck und uebersteuerte den Status des
+  Testbacklogs (drei Faelle). Jetzt steht das Archiv fest im Testprojekt.
+  `test_bl202` las `plans/backlog-archiv.md` des Projekts als Archiv des Kits;
+  er laeuft jetzt nur, wo der Installer liegt. Und `test_bl341_360_376` nannte
+  seine volle Suite in jedem Fall `./voll.sh`: Der Parallellauf-Schutz
+  (`BL-207`) sucht den Befehl in der Prozesstabelle der ganzen Maschine, und
+  unter pytest-xdist (`-n auto` in der `pyproject.toml` des Felds) lief daneben
+  die Suite eines anderen Falls mit 30 s Schlaf — drei Faelle endeten mit 0
+  statt 44. Der Name ist jetzt je Aufruf eigen. In der Kit-Suite fiel nichts
+  davon auf, sie laeuft nacheinander und im Kit. Beleg: im Feld 7 failed,
+  1925 passed; nach dem Fix gruen, im Kit auch mit `-n 8`.
+
 - **`kit-test.ps1` hielt in Schritt 3/9 an: woertliche Klammern in f-Strings
   galten als ungefuellte Platzhalter** (Windows-Nachweis 2026-12-05, pwsh).
   `auswerteregel.py`, `changelog.py` und `gegenprobe.py` tragen

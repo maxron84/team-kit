@@ -27,6 +27,7 @@ BL-376 (`Feld I`)
 """
 import os
 import subprocess
+import uuid
 from pathlib import Path
 
 import pytest
@@ -72,17 +73,24 @@ def _git(repo, *args):
 
 
 def _suite(repo, bahn, code=1, schlaf=0):
-    """Die 'volle Suite': ein Skript mit festem Exit, auf Wunsch langsam."""
+    """Die 'volle Suite': ein Skript mit festem Exit, auf Wunsch langsam.
+
+    Der Name ist je Aufruf eigen. Der Parallellauf-Schutz (BL-207) sucht den
+    Befehl in der Prozesstabelle der ganzen Maschine; unter pytest-xdist lief
+    daneben das './voll.sh' eines anderen Falls (30 s Schlaf), und drei Faelle
+    endeten mit 0 statt 44 (Feld H, Update vom 2026-12-06, `-n auto` in
+    dessen pyproject.toml)."""
+    name = f"voll-{uuid.uuid4().hex[:8]}"
     if bahn == "bash":
-        pfad = repo / "voll.sh"
+        pfad = repo / f"{name}.sh"
         pfad.write_text(f"#!/usr/bin/env bash\nsleep {schlaf}\necho voll\nexit {code}\n",
                         encoding="utf-8", newline="\n")
         pfad.chmod(0o755)
-        return "./voll.sh"
-    (repo / "voll.ps1").write_text(
+        return f"./{name}.sh"
+    (repo / f"{name}.ps1").write_text(
         f"Start-Sleep -Seconds {schlaf}\n[Console]::Out.WriteLine('voll')\nexit {code}\n",
         encoding="utf-8-sig")
-    return "./voll.ps1"
+    return f"./{name}.ps1"
 
 
 def _projekt(tmp_path, bahn, frank=None):

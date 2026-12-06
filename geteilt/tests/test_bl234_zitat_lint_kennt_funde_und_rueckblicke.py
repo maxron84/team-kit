@@ -63,8 +63,14 @@ def _projekt(tmp_path):
 
 
 def _lint(plans, *zusatz):
+    # Das Archiv steht fest im Testprojekt (es gibt keins): Ohne --archiv
+    # liest der Lint das Archiv der Ablage, in der er liegt. Im Kit passt es
+    # zufaellig; im installierten Projekt ist es dessen eigenes, und ein
+    # BL-6 dort uebersteuerte den Status aus BACKLOG (Feld H, Update vom
+    # 2026-12-06: drei Faelle rot).
     return subprocess.run(
         [sys.executable, str(WERKZEUG), "--backlog", str(plans / "backlog.md"),
+         "--archiv", str(plans / "backlog-archiv.md"),
          *zusatz], capture_output=True, text=True, encoding="utf-8",
         errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 

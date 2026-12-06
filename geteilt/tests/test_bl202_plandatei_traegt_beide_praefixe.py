@@ -166,7 +166,10 @@ def test_bestandsprojekte_werden_NICHT_umbenannt():
     — und die Spur ist in diesem Repo das Produkt.
     """
     backlog = WURZEL / "plans" / "backlog-archiv.md"
-    if not backlog.is_file():
+    # Im installierten Projekt ist plans/backlog-archiv.md dessen eigenes
+    # Archiv, nicht das des Kits (Feld H, Update vom 2026-12-06: rot). Den
+    # Installer gibt es nur im Kit.
+    if not (WURZEL / "bash" / "install.sh").is_file() or not backlog.is_file():
         pytest.skip("Kit-Archiv liegt hier nicht")
     text = backlog.read_text(encoding="utf-8")
     assert "ralph-kaskade" in text, (
