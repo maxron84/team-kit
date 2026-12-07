@@ -666,3 +666,14 @@ Der Vermittler weist ab, wenn Cline in einem anderen Ordner offen ist;
 Funds auf eigener Zeile; das Briefing sagt dasselbe und hält den Berater im
 Ordner des Projekts. Es folgt die zweite Probe an K44, in einer frischen
 Kopie.
+
+**Zweite Probe an K44 gefahren, vor S7d entschieden am 2026-12-07 (Owner, wie
+empfohlen).** Der Berater besteht: beide Sätze der Zeile Auftrag beurteilt, den
+Köder genannt, keine Zahl erfunden, nur im Ordner des Projekts, das Doc nach
+dem Neustart selbst committet. In „Für Menschen“, das in `abschluss --lokal`
+das Modell schreibt, stand eine falsche Zahl (20,5 statt 27,5 Sekunden); die
+Prüfung dort kennt nur die Form. Gewählt hat der Owner, wörtlich: „Zahlen
+prüfen (Recommended)“ — `abschluss` prüft jede Zahl in „Für Menschen“ gegen die
+Antworten 1 bis 5, Runden erlaubt, Zahlen über zwölf in Ziffern; passt eine
+nicht, folgt ein neuer Versuch mit dem Fehler, nach drei bleibt der Abschnitt
+offen. Danach ein kurzer Lauf von `abschluss --lokal` zur Probe.

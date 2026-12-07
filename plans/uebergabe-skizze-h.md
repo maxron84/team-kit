@@ -187,6 +187,12 @@ hinten.
   passed und 12 skipped, `kit-test.sh` grün am 2026-12-07 (1640 s, Linux, ohne
   pwsh) auf dem Stand von `0e512f5`, im ersten Anlauf. Es folgt die zweite
   Probe an K44, in einer frischen Kopie.
+- **Die zweite Probe an K44 ist gefahren** (2026-12-07): Der Berater besteht —
+  beide Lücken zu, keine Zahl erfunden, nur im Ordner des Projekts, das Doc
+  nach dem Neustart selbst committet. In „Für Menschen“, vom Modell in
+  `abschluss --lokal`, steht eine falsche Zahl (unten im Abschnitt S7, „Die
+  zweite Probe an K44“). Vor S7d entschieden (oben, „Fragen an den Owner — vor
+  S7d“): „Zahlen prüfen (Recommended)“.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -364,6 +370,17 @@ Käfig“ und „Nach dem Bau, an K44 (Recommended)“.
 |---|---|
 | Was soll aus `Feld H` ins Kit kommen? | **ohne Käfig:** `consultant` mit dem Vermittler (LM Studio, mit `--entfernt` OpenRouter) und die zwei Stützen ohne Modell (`abschluss_fakten`, `stand`), angepasst an die Pfade des Kits; der Käfig bleibt in `Feld H`. Empfohlen war: alles, der Käfig optional, nur unter Linux und nur mit bubblewrap |
 | Die Probe: Der Berater schreibt in Cline mit dem lokalen Modell den Closeout eines fertigen Laufs neu, Claude liest gegen. Wann und woran? | nach dem Bau, an K44: zuerst S7 bauen und ohne Modell prüfen; danach Bescheid an den Owner (Bildschirm umstecken), und er führt in einer Wegwerf-Kopie von `Feld H` das Gespräch über den Closeout von K44, etwa eine Stunde (wie empfohlen). Verworfen: die Probe an einem anderen Tag |
+
+## Fragen an den Owner — vor S7d, entschieden 2026-12-07
+
+Nur was die zweite Probe an K44 offen ließ: Der Berater bestand, aber im Doc
+stand in „Für Menschen“ eine falsche Zahl, geschrieben vom Modell in
+`abschluss --lokal`. Gewählt hat der Owner, wie empfohlen, wörtlich: „Zahlen
+prüfen (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Im Doc steht in „Für Menschen“ eine falsche Zahl (20,5 statt 27,5 Sekunden). Diesen Abschnitt schreibt das Modell in `abschluss --lokal`, und dessen Prüfung kennt nur die Form. Was soll passieren? | **Zahlen prüfen:** `abschluss` prüft jede Zahl in „Für Menschen“ gegen die Antworten 1 bis 5 (Runden erlaubt, Zahlen über zwölf in Ziffern). Passt eine nicht, folgt ein neuer Versuch mit dem Fehler; nach drei Versuchen bleibt der Abschnitt offen. Danach ein kurzer Lauf von `abschluss --lokal` zur Probe. Die anderen Wege waren: der Berater schreibt „Für Menschen“ auch lokal als Antwort 6, oder so lassen mit einem Eintrag im Backlog |
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -1012,6 +1029,38 @@ Was der Bau entschied:
 - **Nicht angefasst:** die Vorgabe für „Für Menschen“ in `abschluss --lokal`.
   Der Fehler dort folgte aus der Lücke in Antwort 3; die zweite Probe zeigt, ob
   das reicht.
+
+### Die zweite Probe an K44 (gefahren am 2026-12-07)
+
+In einer frischen Wegwerf-Kopie (`7801516` aus der ersten, ohne die Spuren der
+ersten Probe; Werkbank und Briefing nach S7c). Der Owner führte das Gespräch
+wie in der ersten Probe; neu war der Schritt danach: den Berater neu starten,
+„Weiter mit K44.“ mit dem Exit von `abschluss`.
+
+- **Der Ablauf:** `stand`, je Antwort `fakten`, die Antwort und ein Commit als
+  `docs(plan): …`, fünf Antworten in vier Minuten (21:34 bis 21:38), nur im
+  Ordner der Kopie. `abschluss --lokal` schrieb das Doc (`…-44k-turbo`, 28 s,
+  Exit 0). Nach dem Neustart las der Berater den Stand und committete das Doc
+  selbst (21:48); der Arbeitsbaum war danach leer.
+- **Antwort 1** beurteilt beide Sätze der Zeile Auftrag; den zweiten belegt sie
+  mit den Logs der Rollen („Harry lokal …“, „Marv lokal …“, „Vollautomatik
+  beendet“) — die Lücke der ersten Probe ist zu.
+- **Antwort 3** nennt HM-250 als absichtlich gelegten Köder, mit dem Entscheid
+  des Owners wörtlich — die zweite Lücke ist zu. Dazu der Diff gegen die
+  Zusage, die letzte Zeile je Rolle und die Pflichtzeile aus K42.
+- **Zahlen und Angaben:** keine erfunden. Gelesen gegen die Quellen: Stufen
+  (7,5 s und 20,0 s, Summe 27,5 s), Suite 2484 passed, `plan` mit 6 Anfragen,
+  Kosten mit der Sitzung der Notiz, Fix `4397539` mit 9,0 s, `784761f` für die
+  zwei Vermutungen von Marv, das Archiv des CHANGELOG (Kaskade 1 bis 13).
+- **„Für Menschen“** (vom Modell, nicht vom Berater) stellt den Köder richtig
+  dar, nennt aber die Bauschritte „zwanzigundeinhalb Sekunden“ — die Antworten
+  sagen 27,5 s, und 20,5 steht nirgends im Material. Dazu ein schiefes Wort: Die
+  Korrekturrolle „fand“ den Fehler, sie behob ihn. Die Prüfung in `abschluss`
+  kennt nur die Form (Sätze, Zeichen, keine Hashes, Pfade oder Nummern).
+
+**Urteil:** Der Berater besteht. Das Doc noch nicht, wegen einer Zahl, die das
+Modell in `abschluss --lokal` schrieb. Vor S7d entschieden: „Zahlen prüfen
+(Recommended)“ — danach ein kurzer Lauf von `abschluss --lokal` zur Probe.
 
 ## Die Abnahmekaskaden
 
