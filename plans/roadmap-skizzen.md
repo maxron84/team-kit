@@ -540,3 +540,21 @@ den neuen Wert wie für die anderen: Kein Weg wechselt von selbst. Mit S3
 gebaut werden die drei Funde der Abnahmekaskade, die dieselben Stellen
 anfassen — `BL-377` (Startprüfung), `BL-380` (`kosten.py`), `BL-381`
 (`team-status`); `BL-379` folgt mit S4, `BL-378` mit S6.
+
+**Vor S4 entschieden am 2026-12-07 (Owner, wie empfohlen).** Drei Fragen
+blockierten den Architekten im Loop. Gewählt hat der Owner, wörtlich: „Ein
+Einstieg architekt (Recommended)“, „Lauf bucht sich selbst (Recommended)“ und
+„Mit S5 streichen (Recommended)“. Damit kommen `plan`, `aushaertung` und
+`abschluss` als Verben eines Einstiegs `architekt` ins Kit, mit dem Weg
+`TEAM_WEG_ARCHITEKT` (`entfernt` ist Claude in der Sitzung des Menschen, dazu
+`lokal` und `openrouter`) und je Verb einem Befehl (`TEAM_PROGRAMM_PLAN`,
+`TEAM_PROGRAMM_AUSHAERTUNG`, `TEAM_PROGRAMM_ABSCHLUSS`); die Programme
+committen nicht, gegengelesen und committet wird wie in `Feld H`. Jeden
+Programmlauf bucht der Einstieg selbst unter Kaskade N (Architektenzeile,
+`auth` `lokal`, 0 USD, Sekunden und Token). Die Startprüfung fragt nur nach
+der Sitzung von Claude und zählt dafür jede Architektenzeile der Kaskade N mit
+einem Transkript, das nach dem Plan-Commit endet, gleich aus welchem Ordner;
+eine Sitzung, die unter einer anderen Kaskade steht, schlägt sie nie zum
+Buchen vor (`BL-379`). Die Forderung der Werkbank nach dem Plan-Ordner in
+`TEAM_PLAN_ORDNER_BESTAND` fällt mit S5, wenn die Werkbank ins Kit zieht; bis
+dahin trägt man ihn in `Feld H` von Hand ein.

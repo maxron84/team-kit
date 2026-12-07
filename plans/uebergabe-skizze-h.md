@@ -143,7 +143,7 @@ hinten.
 | S1 | Der Bau lokal über die Naht — **gebaut 2026-12-06** | `BL-352`, `BL-354` Ebene 1, `BL-247` (4) | L |
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
-| S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` | `BL-354`, `BL-379` | L |
+| S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`** | `BL-354`, `BL-379` | L |
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
@@ -183,6 +183,19 @@ gewählt hat er, wörtlich: „openrouter eigener Wert (Recommended)“ und „3
 |---|---|
 | Was heißt „entfernt“ im local kit? | ein eigener Wert `openrouter`: dasselbe Programm (die Werkbank) über OpenRouter, der Betrag unter `api`. `entfernt` bleibt die Agenten-CLI und läuft im local kit nur auf ausdrücklichen Zuruf (`--entfernt`), nie als Rückfall. Nach Exit 47 nennt das Kit `--openrouter` als Ausweg |
 | Welche Funde aus Kaskade 44 (`BL-377` bis `BL-381`) baut S3 mit, weil S3 dieselben Stellen anfasst? | `BL-377` (die Platzhalter des Baus in der Startprüfung), `BL-380` (der Nachtrag mit `auth` `lokal`, die Prüfung je Kaskade in `kosten.py`) und `BL-381` (`team-status`: das Beutebuch je Merkwort, die CLI-Zeile nur, wenn die CLI lief) — sie liegen dort, wo S3 ohnehin baut. Später: `BL-379` mit S4 (dort ändert sich, wer plant und was gebucht wird), `BL-378` mit S6 (Update und Kit-Stand) |
+
+## Fragen an den Owner — vor S4, entschieden 2026-12-07
+
+Nur was S4 blockierte. **Der Owner hat alle drei wie empfohlen entschieden**;
+gewählt hat er, wörtlich: „Ein Einstieg architekt (Recommended)“, „Lauf bucht
+sich selbst (Recommended)“ und „Mit S5 streichen (Recommended)“. Die
+Empfehlungen sind damit Auftrag.
+
+| Frage | Empfehlung, entschieden |
+|---|---|
+| Wie kommen `plan`, `aushaertung` und `abschluss` ins Kit, und welche Werte stehen in `team.config.*`? | ein Einstieg `architekt` mit drei Verben: `./architekt.sh plan <auftrag>`, `aushaertung <plan>`, `abschluss [<plan>]` (pwsh `.\architekt.cmd`). Der Weg steht in `TEAM_WEG_ARCHITEKT`: `entfernt` ist Claude in der Sitzung des Menschen (Vorgabe; der Einstieg lehnt dann ab), dazu `lokal` und `openrouter`. Je Verb ein Befehl: `TEAM_PROGRAMM_PLAN` (`{auftrag}`), `TEAM_PROGRAMM_AUSHAERTUNG` und `TEAM_PROGRAMM_ABSCHLUSS` (`{plan}`); Frist und Protokoll wie bei den Rollen. Die Programme committen nicht — gegengelesen und committet wird wie in `Feld H` |
+| Was heißt „die Planung ist gebucht“, wenn ein Programm plant (`BL-379`)? | Jeden Programmlauf bucht der Einstieg sofort unter Kaskade N als Architektenzeile: `auth` `lokal`, 0 USD, Sekunden und Token (über OpenRouter unter `api`, Betrag unbekannt). Die Startprüfung fragt weiter nur nach der Sitzung von Claude: Sie gilt als gebucht, wenn unter N eine Architektenzeile mit einem Transkript steht, das nach dem Plan-Commit endet — gleich aus welchem Ordner. Eine Sitzung, die unter einer anderen Kaskade steht, schlägt die Startprüfung nie zum Buchen vor |
+| Wie löst sich die Forderung der Werkbank nach dem Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND` (`aushaertung` Exit 7)? | Die Prüfung fällt, wenn die Werkbank mit S5 ins Kit zieht: Das Kit schützt die Abnahmetests seit S1 selbst (`*/stufe-*/*`), und ein Projekt mit nur einer Bahn bräuchte sonst eine zweite Konfiguration. Bis dahin trägt man den Ordner in `Feld H` von Hand ein, wie bisher; das Kit baut keinen Umweg, sein Einstieg zeigt die Meldung der Werkbank (Exit 7 wird 46, an den Menschen) |
 
 ---
 
@@ -374,7 +387,12 @@ Einstiege des Kits über dieselbe Naht. Das Plan-Format des local kit wird
 Regel in Vorlage und Briefing: je Stufe ein `bauauftrag`-Zaun, dazu ein
 `fokus`-Zaun. Die Scharfschalt-Sequenz nennt bei `lokal` diese Befehle. In
 `Feld H` liefen `aushaertung` und `abschluss` per Vorgabe entfernt, `plan`
-trug lokal (Kaskade 38).
+trug lokal (Kaskade 38). **Vor dem Bau entschieden am 2026-12-07** (oben,
+„Fragen an den Owner — vor S4“): ein Einstieg `architekt` mit drei Verben und
+dem Weg `TEAM_WEG_ARCHITEKT`; jeden Programmlauf bucht der Einstieg selbst,
+die Startprüfung fragt nur nach der Sitzung von Claude (`BL-379`); die
+Forderung der Werkbank nach dem Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND`
+fällt mit S5.
 
 ## S5 — Die Werkbank zieht ins Kit
 
