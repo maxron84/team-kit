@@ -133,6 +133,19 @@ hinten.
   Werkbank 1648 passed, `kit-test.sh` grün am 2026-12-07 (1489 s, Linux, ohne
   pwsh) auf dem Stand von `30faba8`, im zweiten Anlauf — der erste war in
   Schritt 5d rot (unten im Abschnitt S5c, „Im Nachweis gefunden“).
+- **S5d ist gebaut** (2026-12-07): die Werkzeuge rund ums Modell — `notiz`,
+  `textmass`, `ausschau`, `interview`, `stresstest`, `benchmark`,
+  `durchsicht` — samt Messstand im Kit; die Daten der Maschine unter
+  `~/.werkbank/`, die Fenster-Messung bleibt in `Feld H` (beides vor dem Bau
+  entschieden, oben „Fragen an den Owner — vor S5d“; `BL-383`). Was der
+  Vertrag offen ließ, steht unten im Abschnitt S5d; die pwsh-Hälfte mit einem
+  Punkt in [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:**
+  schnelle Prüfer grün, Kit-Suite 2561 passed (rot nur `test_bl173`), Suite
+  der Werkbank 2095 passed und 12 skipped (Fälle nur für Windows),
+  `kit-test.sh` grün am 2026-12-07 (1618 s, Linux, ohne pwsh) auf dem Stand
+  von `9fde295`, im zweiten Anlauf — der erste war in Schritt 4 rot (unten im
+  Abschnitt S5d, „Im Nachweis gefunden“). Damit ist S5 gebaut; es folgen S6
+  und S7.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -284,6 +297,19 @@ Gewählt hat er, wörtlich: „Bleibt in Feld H (Recommended)“.
 |---|---|
 | Was zieht mit S5d ins Kit, und wohin kommen die Daten der Benchmarks (bis 1,8 GB)? | **Variante 1, alles:** die sieben Werkzeuge (`ausschau`, `notiz`, `interview`, `textmass`, `durchsicht`, `stresstest`, `benchmark`), der Messstand (`messstand/` und der Lader der Datensätze aus `pruefstand/`) und zwei kleine Ergebnisdateien aus `Feld H`, Sieb und Stichprobe aus K5 (rund 160 KB). Die Datensätze lädt der Lader je Maschine nach `~/.werkbank/`; ins Kit-Repo kommen sie nie. Jedes Projekt mit `--lokal` bekommt die Werkzeuge; sie laufen nur auf Befehl. Verworfen: Variante 2, ohne `benchmark` und `stresstest fenster` — `Feld H` hätte dafür seine alte Werkbank weiter gepflegt |
 | Die Fenster-Messung (`stresstest fenster`, `pruefstand/fenster.py` mit `messung.py`) braucht das Python-Paket von LM Studio, läuft nur unter Windows und nur mit einem festen Modell. Wie damit umgehen? | **sie bleibt in `Feld H`.** Alles andere aus Variante 1 kommt ins Kit; `stresstest fenster` meldet dort, dass die Messung fehlt, und ein Backlog-Eintrag hält „Fenster-Messung über REST, für jede Karte“ fest. `Feld H` braucht man nur noch dafür. Verworfen: ins Kit mit dem Zusatzpaket (bricht „nur Standardbibliothek und REST“) und ein Neubau über REST (kein Umzug, braucht zum Nachweis die echte Karte) |
+
+---
+
+## Fragen an den Owner — vor S6, entschieden 2026-12-07
+
+Nur was S6, den Rückkanal als Pflicht, blockierte. **Der Owner hat beide wie
+empfohlen entschieden**; gewählt hat er, wörtlich: „Warnen, Closeout-Pflicht
+(Recommended)“ und „Betroffene Tests nennen (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Was soll passieren, wenn im Projekt eine Kit-Datei geändert ist, also von `team/.kit-stand` abweicht? | Startprüfung und `team-status` nennen jede geänderte Kit-Datei mit dem Weg über `kit-melden`, halten aber nicht an. Der Closeout verlangt im Abschluss-Doc die Zeile „Kit-Meldungen dieser Kaskade“ (gemeldet, abgelegt oder keine). Verworfen: Die Startprüfung hält an — ein lokaler Fix blockierte dann jeden Lauf, bis er gemeldet ist —, und nur Hinweise ohne Pflichtzeile — der Rückkanal bliebe freiwillig |
+| `BL-378` kommt mit S6: Ein Update ersetzt eine lokal geänderte Kit-Datei. Wie soll es zeigen, dass ein Test des Projekts daran hing? | Das Update sucht im Test-Ordner des Projekts nach dem Modulnamen jeder ersetzten Datei und nennt die Treffer — schnell, ohne Laufzeit. Verworfen: die Suite des Projekts nach jedem Update (findet mehr, kostet bei jedem Update ihre Laufzeit) |
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -694,6 +720,57 @@ brauchen. Was der Vertrag offen ließ und beim Bau entschieden wurde:
   Im Ordner der Werkbank fehlt der Plan, also endete jeder Lauf mit „Plan
   fehlt“ statt mit seinem Befund.
 
+### S5d — Die Werkzeuge rund ums Modell (gebaut am 2026-12-07)
+
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`).
+Übernommen aus `Feld H`, Stand `5a1631c`: `notiz`, `ausschau`, `interview`,
+`stresstest`, `benchmark` und `durchsicht`, das Verb `textmass` (das Modul
+kam mit S5c), dazu `messkern`, `kartenlast`, `last`, `hwinfo` und der
+Messstand — `messstand/`, der Lader der Datensätze aus `pruefstand/`, Sieb
+und Stichprobe aus K5 — samt 104 Testdateien. Was der Vertrag offen ließ und
+beim Bau entschieden wurde:
+
+- **Die Daten der Maschine** liegen unter `WERKBANK_HEIM`, Vorgabe
+  `~/.werkbank`: die Verläufe von Stresstest und Benchmark wie in `Feld H`,
+  jetzt auch die Datensätze der Benchmarks, die Arbeitsordner des Messstands
+  und der Messlauf — in `Feld H` lagen sie unter `pruefstand/`. Die neue
+  Variable brauchen die Tests: Sie setzen sie in den Wegwerf-Ordner, sonst
+  schrieben sie ins echte Home.
+- **Der Lader ist ein Verb:** `werkbank.py benchmark laden` ruft
+  `messstand/benchmarks_laden.py`; nur prüfen (`--pruefen`) geht über das
+  Skript. Zwei Datensätze gibt es nur als Parquet, ihre Umsetzung braucht
+  einmalig `pyarrow`; den Weg über eine eigene Umgebung nennt der Kopf des
+  Skripts für beide Bahnen. Der User-Agent nennt den Repo-Namen von `Feld H`
+  nicht mehr.
+- **Sieb und Stichprobe aus K5** liegen unter `messstand/ergebnisse/` und
+  sind damit Kit-Dateien. Ein neues Sieb (`messstand.py sieben`) überschreibt
+  sie im Projekt — eine Änderung am Kit, die S6 melden soll.
+- **Die Pfade:** `interview` legt die Fragen unter
+  `<Plan-Ordner>/techstack.md` und schreibt ohne `werkbank.toml` nur
+  `[techstack]`, kein `[wege]` mehr. `durchsicht` sieht Produktivcode,
+  Test-Ordner und `TEAM_WEITERER_CODE` statt `src/`, `tests/`, `messstand/`
+  und `pruefstand/`; `AUSSER` bleibt für `Feld H`. Der innere Bau einer
+  Aufgabe (Sieb, Messlauf, Benchmark) ist ein eigenes Repo mit `src/`,
+  `tests/` und `plans/` und erbt die Ordner des Projekts nicht.
+- **Die Fenster-Messung** (Entscheid vor S5d): `stresstest fenster` fährt
+  `pruefstand/fenster.py` weiter, wo ein Projekt einen eigenen Prüfstand hat —
+  so behält `Feld H` sie, wenn es die Werkbank des Kits fährt. Sonst endet es
+  mit Exit 3, dem Grund und `BL-383`.
+- **„Max“** in einem Satz von `ausschau` und in vier Testdateien heißt jetzt
+  „des Menschen“ bzw. „des Owners“, wie seit S5b.
+- **Nicht übernommen:** die Hilfetests der ganzen CLI aus `Feld H`
+  (Reihenfolge der Verben, Absatz über `[wege]`), wie in S5b — die Hilfe
+  prüfen `test_kit_s5a_…` und `test_bl354_s5d_…`; die Tests zu
+  `pruefstand/` (`HM-48`) und zu `smoke_warten` (`HM-49`), beide eigen für
+  `Feld H`.
+- **Im Nachweis gefunden:** Der erste `kit-test.sh` war in Schritt 4 rot:
+  `doku/einrichtung.md` nannte noch 321 installierte Dateien, die frische
+  Installation legt seit dem neuen Kit-Test 322. Das README war nachgezogen,
+  diese zweite Stelle nicht — der schnelle Prüfer sieht sie nur, wenn man ihm
+  die gemessenen Zahlen gibt (`--faelle`, `--testdateien`, `--dateien`).
+  Behoben in `9fde295`.
+- **Offen:** `BL-383`; der Berater mit S7.
+
 ## S6 — Der Rückkanal als Pflicht (Compliance)
 
 Nichts, was ein Feld am Kit ändert, bleibt im Feld. `kit_stand.py` prüft
@@ -702,8 +779,10 @@ Closeout melden jede Kit-Datei, die von `team/.kit-stand` abweicht — die
 Werkbank eingeschlossen, sobald sie installiert ist —, mit dem Weg über
 `kit-melden`. Das Abschluss-Doc bekommt eine Pflichtzeile „Kit-Meldungen
 dieser Kaskade" (gemeldet, abgelegt oder keine), die Vorlage eine Regel
-dazu. **Vor S6 zu entscheiden:** Halt oder Hinweis. Empfehlung: Die
-Startprüfung warnt, der Closeout verlangt die Pflichtzeile.
+dazu. **Vor dem Bau entschieden am 2026-12-07** (oben, „Fragen an den Owner
+— vor S6“): Die Startprüfung warnt, sie hält nicht an; der Closeout verlangt
+die Pflichtzeile. Mit S6 kommt `BL-378`: Ein Update, das eine lokal geänderte
+Kit-Datei ersetzt, nennt die Tests des Projekts, die ihr Modul nennen.
 
 ## S7 — Der Berater
 

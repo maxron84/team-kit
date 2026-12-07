@@ -518,7 +518,10 @@ nimmt die Ordner aus der Konfiguration und liest keinen Weg; `./ralph.sh
 ebenso mit den Pfaden aus der Konfiguration; für sie fällt die Prüfung fester
 Pfade weg. Dann Welle S5c: der Architekt der Werkbank —
 `aushaertung` schreibt die Sequenz des Kits, `abschluss` läuft mit dem
-Schalter über OpenRouter.
+Schalter über OpenRouter. Zuletzt Welle S5d: die Werkzeuge rund ums Modell
+samt Messstand; die Daten der Maschine liegen unter `~/.werkbank/`, nie im
+Repo, und die Fenster-Messung bleibt in `Feld H` (`BL-383`). Damit ist S5
+gebaut.
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles
@@ -609,3 +612,12 @@ Datensätze der Benchmarks lädt ein Lader je Maschine nach `~/.werkbank/`, nie
 ins Kit-Repo. Die Fenster-Messung bleibt in `Feld H`: Sie braucht das
 Python-Paket von LM Studio, läuft nur unter Windows und nur mit einem festen
 Modell; ein Backlog-Eintrag hält die Messung über REST für jede Karte fest.
+
+**Vor S6 entschieden am 2026-12-07 (Owner, wie empfohlen).** Zwei Fragen
+blockierten den Rückkanal als Pflicht. Gewählt hat der Owner, wörtlich:
+„Warnen, Closeout-Pflicht (Recommended)“ und „Betroffene Tests nennen
+(Recommended)“. Damit nennen Startprüfung und `team-status` jede geänderte
+Kit-Datei mit dem Weg über `kit-melden`, ohne anzuhalten, und der Closeout
+verlangt im Abschluss-Doc die Zeile „Kit-Meldungen dieser Kaskade“. Ein
+Update, das eine lokal geänderte Kit-Datei ersetzt, nennt die Tests des
+Projekts, die ihr Modul nennen (`BL-378`).
