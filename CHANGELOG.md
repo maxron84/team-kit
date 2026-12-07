@@ -11,6 +11,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit: der Berater, ohne Käfig** (`BL-354`; Skizze
+  H, Welle S7a; vor S7 am 2026-12-07 entschieden, „Ohne Käfig“ anders als
+  empfohlen). `consultant` aus `Feld H` in der Fassung vor dem Käfig (K42):
+  Unter einer Sitzung mit LM Studio lädt er das 72k, startet den Vermittler
+  auf `127.0.0.1:1235` und nennt die Einstellungen für Cline (OpenAI
+  Compatible, Base URL, Model ID, Context Window Size), mit einer Warnzeile je
+  Abweichung in Clines Einstellungen; mit `--entfernt` oder
+  `WERKBANK_OPENROUTER` reicht der Vermittler an OpenRouter weiter, nur an
+  Anbieter ohne Speichern und Training. Der Käfig bleibt in `Feld H`; die
+  Vorlage von `werkbank.toml` trägt keinen Mitschnitt. Der Mensch heißt im
+  Mitschnitt „Mensch“. Übernommen sind 19 Testdateien; die zwei Hilfetests
+  aus `Feld H` nicht (wie in S5b). Test: `test_bl354_s7a_der_berater.py`
+  (durchs Programm, ohne Karte und ohne Netz) und
+  `geteilt/werkbank/tests/test_kit_s7_berater.py`; am Stand davor rot.
 - **Der Rückkanal als Pflicht** (`BL-354`, mit `BL-378`; Skizze H, Welle S6;
   die zwei Fragen vor S6 am 2026-12-07 wie empfohlen entschieden). Eine
   Änderung an einer Kit-Datei im Projekt fiel bisher erst beim nächsten

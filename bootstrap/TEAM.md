@@ -743,6 +743,11 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   Datensätze der Benchmarks, einmal geladen mit `benchmark laden` — liegen
   unter `~/.werkbank/`, nie im Projekt. Die Fenster-Messung (`stresstest
   fenster`) bringt das Kit nicht mit.
+- **Der Berater** (Welle S7a): `consultant` lädt das 72k, startet einen
+  Vermittler auf `127.0.0.1:1235` und nennt die Einstellungen für Cline (OpenAI
+  Compatible); mit `--entfernt` reicht der Vermittler an OpenRouter weiter.
+  Einen Käfig bringt das Kit nicht mit: Cline sieht, was dein Editor sieht.
+  Ende mit Strg+C.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

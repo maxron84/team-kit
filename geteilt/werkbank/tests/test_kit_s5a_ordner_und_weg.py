@@ -179,14 +179,15 @@ def test_eine_alte_tabelle_wege_wird_genannt(tmp_path):
 # --- der Aufruf ----------------------------------------------------------------------------------
 
 def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_d():
-    """Seit Welle S5d mit den Werkzeugen rund ums Modell (d); der Berater (consultant) zieht erst mit S7."""
+    """Seit Welle S5d mit den Werkzeugen rund ums Modell (d), seit S7 mit dem Berater (consultant)."""
     r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "--hilfe"], capture_output=True,
                        text=True, encoding="utf-8", errors="replace", timeout=60)
     assert r.returncode == 0, r.stderr
     verben = set(re.findall(r"^  ([a-z]+)\b", r.stdout.split("Verben:")[1].split("\n\n")[0], re.M))
     assert verben == {"bau", "openrouter", "entladen", "harry", "marv", "frank", "axel",
                       "plan", "aushaertung", "abschluss",
-                      "notiz", "textmass", "ausschau", "interview", "stresstest", "benchmark", "durchsicht"}, verben
+                      "notiz", "textmass", "ausschau", "interview", "stresstest", "benchmark", "durchsicht",
+                      "consultant"}, verben
     for satz in ("Den Weg gibt das Kit", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_PRODUKTIVCODE",
                  "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX"):
         assert satz in r.stdout, satz

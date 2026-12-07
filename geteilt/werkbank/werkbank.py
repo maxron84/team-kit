@@ -5,9 +5,10 @@
 Uebernommen aus `Feld H` (Stand 5a1631c), Verbgruppe (a): der Bau samt
 Modellzugang (Welle S5a), (b): die Pruefrollen Harry, Marv, Frank und Axel
 (Welle S5b), (c): der Architekt mit plan, aushaertung und abschluss
-(Welle S5c), und (d): die Werkzeuge rund ums Modell — notiz, textmass,
+(Welle S5c), (d): die Werkzeuge rund ums Modell — notiz, textmass,
 ausschau, interview, stresstest, benchmark, durchsicht — samt Messstand
-(Welle S5d). Der Berater (consultant) folgt mit S7. Gerufen wird die Werkbank
+(Welle S5d), und der Berater mit dem Vermittler, ohne Kaefig (Welle S7;
+der Kaefig bleibt in `Feld H`, Entscheid des Owners). Gerufen wird die Werkbank
 vom Kit ueber die Naht (`TEAM_PROGRAMM_BAU`, `programmstufe.py fahren`) oder
 von Hand aus der Wurzel des Projekts.
 """
@@ -25,6 +26,7 @@ import ausschau
 import axel
 import bau
 import benchmark
+import consultant
 import durchsicht
 import frank
 import interview
@@ -217,6 +219,25 @@ HILFE_ENDE = """Verben:
                                 kompiliert und die volle Suite gruen ist, sonst ist alles wie vorher
                                 Exit 3: Baum nicht sauber oder ein Fund offen
                                 Exit 6: rot, nichts geaendert
+  consultant                    Berater in Cline: laedt das 72k (Server von LM Studio nur auf
+                                127.0.0.1), startet den Vermittler auf 127.0.0.1:1235 und nennt die
+                                Einstellungen fuer Cline (API Provider OpenAI Compatible, Base URL,
+                                Model ID, Context Window Size); weichen Clines Einstellungen ab, je
+                                eine Warnzeile, kein Abbruch; mit werkbank.toml [consultant] mitschnitt
+                                = true haelt er jede Anfrage und Antwort im Notizordner unter
+                                consultant/ fest (nur zur Entwicklung, die Vorlage hat die Tabelle
+                                nicht); Ende mit Strg+C, danach raeumt die Werkbank auf wie bei jedem
+                                Abbruch. Ohne Kaefig: Cline sieht, was VSCodium sieht
+                                --entfernt (Zusatz fuer eine Maschine ohne GPU): kein LM Studio, kein
+                                lokales Modell; der Vermittler reicht an OpenRouter weiter (Modell aus
+                                werkbank.toml [openrouter], Schluessel aus OPENROUTER_API_KEY, nur
+                                Anbieter ohne Speichern und Training); Clines Einstellungen bleiben;
+                                nach Strg+C nennt er den Verbrauch laut Konto
+                                Exit 1: Port belegt
+                                Exit 3: [consultant] nicht in Ordnung; mit --entfernt auch Schluessel,
+                                Rest oder Modell bei OpenRouter
+                                Exit 4: mit --entfernt OpenRouter nicht erreichbar
+                                Exit 4: LM Studio nicht erreichbar oder Sperre belegt
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -244,12 +265,13 @@ Umgebungsvariablen (Vorgabe in Klammern):
                     Arbeitsordner des Messstands (~/.werkbank)
   WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl
   WERKBANK_NVIDIA_SMI  nvidia-smi fuer den Messkern (nvidia-smi aus dem PATH)
-  OPENROUTER_API_KEY  Schluessel fuer OpenRouter, nur fuer bau --entfernt und openrouter (keiner)
+  OPENROUTER_API_KEY  Schluessel fuer OpenRouter, nur fuer bau --entfernt, consultant --entfernt und
+                      openrouter (keiner)
   WERKBANK_OPENROUTER  gesetzt (nicht 0): bau, harry, marv, frank, axel, plan, aushaertung und
                       abschluss fragen OpenRouter statt LM Studio (Modell aus [openrouter],
                       Fehler bei OpenRouter mit Grund als Exit 3 oder 4); entladen ohne LM Studio
-                      meldet nichts statt Exit 4; stresstest, benchmark, durchsicht und notiz
-                      bleiben lokal (leer)
+                      meldet nichts statt Exit 4; consultant wie mit --entfernt; stresstest,
+                      benchmark, durchsicht und notiz bleiben lokal (leer)
 """
 
 
@@ -309,6 +331,9 @@ def _parser():
     bm.add_argument("namen", nargs="*", metavar="modell")
     ds = verben.add_parser("durchsicht", add_help=False, help="alte Namen und Reste suchen, umbenennen")
     ds.add_argument("was", nargs="?", choices=("umbenennen",))
+    co = verben.add_parser("consultant", add_help=False,
+                           help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
+    co.add_argument("--entfernt", action="store_true")
     return parser
 
 
@@ -503,6 +528,35 @@ def _benchmark(art, namen):
         return EXIT_LMSTUDIO
     except OSError as fehler:
         print(f"{PROGRAMM}: benchmark: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung)
+    return code
+
+
+def _consultant(entfernt=False):
+    """Berater in Cline (K30, BL-37 in `Feld H`; im Kit seit Welle S7, ohne Kaefig): Vermittler zu LM Studio mit dem
+    72k, Mitschnitt nach werkbank.toml; mit entfernt (Owner 2026-11-20, Zusatz) zu OpenRouter, ohne lokales Modell."""
+    try:
+        if entfernt:
+            code, meldung = consultant.lauf_entfernt(Path(os.getcwd()))
+        else:
+            code, meldung = consultant.lauf(Path(os.getcwd()))
+    except consultant.ConsultantFalsch as fehler:
+        print(f"{PROGRAMM}: consultant: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except openrouter.OpenRouterFalsch as fehler:
+        print(f"{PROGRAMM}: consultant: OpenRouter: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except openrouter.OpenRouterWeg as fehler:
+        print(f"{PROGRAMM}: consultant: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: consultant: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except OSError as fehler:
+        print(f"{PROGRAMM}: consultant: {fehler}", file=sys.stderr)
         return EXIT_PROGRAMMFEHLER
     except KeyboardInterrupt:
         return EXIT_ABGEBROCHEN
@@ -707,6 +761,8 @@ def main(argv=None):
         return _benchmark(args.art, args.namen)
     if args.verb == "durchsicht":
         return _durchsicht(args.was)
+    if args.verb == "consultant":
+        return _consultant(args.entfernt or openrouter.an())
     parser.print_help()
     return EXIT_OK
 

@@ -98,7 +98,7 @@ def test_die_hilfe_nennt_die_werkzeuge_und_die_daten_der_maschine(tmp_path):
     for satz in ("notiz <datei>", "textmass [<datei> ...]", "ausschau ", "interview ", "stresstest [<komponente>",
                  "benchmark kurz|lang", "benchmark laden", "durchsicht ", "WERKBANK_HEIM", "<Plan-Ordner>/techstack.md"):
         assert satz in r.stdout, satz
-    assert "consultant" not in r.stdout, "Der Berater zieht erst mit S7."
+    assert "stresstest fenster            nicht in der Werkbank des Kits" in r.stdout
 
 
 def test_die_fenster_messung_bleibt_in_feld_h(tmp_path):

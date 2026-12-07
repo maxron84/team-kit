@@ -45,7 +45,7 @@ Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 -Lokal`): drei Punkte.
 Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Architekt der Werkbank: ein
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
-als Pflicht (mit `BL-378`): ein Punkt.
+als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -337,6 +337,12 @@ was dastehen muss.
   anhängen, dann `.\team-status.cmd` (der Block nennt `geaendert
   team/lib.psm1`) und `install.ps1 -Update` mit einem Test unter `tests/`, der
   `smoke_warten` importiert, nach einer Änderung an `team/tools/smoke_warten.py`.
+- [ ] Welle S7a, der Berater ohne Käfig (gebaut 2026-12-07) — Schritt 3:
+  `test_bl354_s7a_…` und die Suite der Werkbank (unter Linux 2183 passed, 12
+  skipped). Blind ist nichts geschrieben — `install.ps1` legt
+  `consultant.py` mit allen Modulen der Werkbank —, aber unter Windows lief der
+  Berater nur in `Feld H`: dort `consultant` einmal von Hand starten, die
+  Ansage lesen (Cline, kein Käfig) und mit Strg+C beenden.
 
 ## Nach dem Lauf
 
