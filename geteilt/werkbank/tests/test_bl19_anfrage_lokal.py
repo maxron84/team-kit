@@ -1,22 +1,16 @@
-"""Abnahme K12, Stufe 9 (BL-19): die Anfrage für den Text „Für Menschen“ aus Plan, Tabellen und den
-Antworten 1 bis 5, und der Schalter --lokal der Werkbank — am echten Repo (K10)."""
+"""Abnahme K12, Stufe 9 (BL-19): der Schalter --lokal der Werkbank. Die Tests der Anfrage für den Text „Für
+Menschen“ lasen in `Feld H` das echte Repo (K10); im Kit prüft sie test_kit_s5c_architekt.py an einer
+künstlichen Kaskade."""
 import os
 import subprocess
 import sys
 from pathlib import Path
-
-import pytest
 
 import abschluss
 import werkbank
 
 WURZEL = Path(__file__).resolve().parent.parent
 K10 = "plans/team-kaskade-10-verdichten-bilder.md"
-ANTWORTEN = {1: "A1", 2: "Zeile eins\n\nZeile zwei", 3: "A3", 4: "A4", 5: "A5"}
-
-# K30: Diese Tests lesen die Git-Geschichte des Projekts oder suchen dessen Wurzel mit git. In der Wegwerf-Kopie
-# ohne .git (bau je Versuch) laufen sie nicht, nur in der vollen Suite im Repo.
-NUR_IM_REPO = pytest.mark.skipif(not (WURZEL / ".git").exists(), reason="braucht git im Projekt (K30: Kopie ohne .git)")
 
 
 def test_schalter_lokal(monkeypatch):

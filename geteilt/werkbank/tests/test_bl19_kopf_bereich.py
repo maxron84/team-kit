@@ -23,6 +23,8 @@ def test_kopf_endet_an_der_trennlinie():
     assert abschluss.kopf(text) == {"Plan": "Kaskade 3 — x", "RALPH_CAP": "2"}
 
 
-def test_plan_ohne_commit_ist_falsch():
+def test_plan_ohne_commit_ist_falsch(git_repo):
+    """Im Kit an einem Test-Repo: Die Werkbank liegt in einer Installation in einem Projekt, das noch keinen
+    Commit haben kann — `git log` endete dort mit 128 statt mit dem Befund (kit-test.sh, Schritt 5d)."""
     with pytest.raises(abschluss.AbschlussFalsch):
-        abschluss.commits(WURZEL, "plans/team-kaskade-99-gibt-es-nicht.md")
+        abschluss.commits(git_repo, "plans/team-kaskade-99-gibt-es-nicht.md")
