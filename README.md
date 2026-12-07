@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 8 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 9 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -149,7 +149,9 @@ Rückkanal als Pflicht, `BL-378`. Beim Nachweis der dritten Welle kam ein kit-ei
 übersieht eine ungebuchte Sitzung von kurz vor Mitternacht, wenn das Ledger
 nur Zeilen von heute trägt (`BL-382`). Beim Umzug der Werkzeuge in Welle S5d
 blieb die Fenster-Messung in `Feld H`: Sie braucht das Python-Paket von LM
-Studio und Windows (`BL-383`, Entscheid des Owners).
+Studio und Windows (`BL-383`, Entscheid des Owners). Bei der Vorbereitung
+des ersten lokalen Projekts fiel auf, dass `team-status` den Weg des
+Architekten nicht nennt (`BL-384`).
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -510,7 +512,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld I`** | Greenfield, Windows 11, **einbahnig pwsh**: Workflow-Definitionen (XML) einer Software für verwalteten Dateitransfer, dazu eine Prüfkette in Python — die Rollen erreichen das Zielsystem nicht, Laufzeitbelege kommen als Joblog eines Handlaufs | Acht Kaskaden vom 2026-10-29 bis zum 2026-11-25 (Stand der jüngsten Meldung), eine erste Version nach der zweiten Kaskade; die Suite wuchs dabei auf rund 1400 Tests in `Feld I`. `BL-367`…`BL-376` — **zehn Funde aus elf Meldungen**, darunter CHANGELOG-Einträge, die nach einem Versionsschnitt unter der alten Version landen, bei Frank wie bei Ralph (`BL-369`), die Auto-Memory des Architekten im Kontext jeder Rolle (`BL-370`) und Funde, die den Menschen brauchen und im Loop keinen Ausgang haben (`BL-372`) |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-383`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-384`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (312 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -934,7 +936,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-383` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-384` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -996,7 +998,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-383`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-384`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —
