@@ -646,3 +646,16 @@ Kit: `werkbank.py fakten` nach der Stütze aus `Feld H`, mit den Pfaden und
 Logs des Kits; `werkbank.py stand` neu nach dem Ablauf des Kits. Das Briefing
 für Cline legt `install --lokal` nach `.clinerules/consultant.md`. Ohne Modell
 an K44 gefahren; die Probe mit dem lokalen Modell folgt.
+
+**Probe an K44 gefahren am 2026-12-07.** Der Owner führte das Gespräch in Cline
+mit dem lokalen Modell, in einer Wegwerf-Kopie von `Feld H` mit Werkbank und
+Briefing des Kits; Claude las gegen. Der Ablauf besteht: `stand`, je Antwort
+`fakten`, die Antwort und ein Commit, fünf Antworten in vier Minuten, nur im
+Ordner des Projekts; `abschluss --lokal` schrieb das Doc, „Für Menschen“ vom
+Modell. Keine Zahl ist erfunden. Der Inhalt hat zwei Lücken gegen die Belege:
+Antwort 1 übergeht den zweiten Satz der Zeile Auftrag, Antwort 3 die Herkunft
+eines Funds (ein gelegter Köder), und „Für Menschen“ erbt die zweite. Im ersten
+Versuch war Cline im falschen Ordner offen; der Berater suchte K44 selbst und
+schloss es in `Feld H` ab. Es folgt S7c: `fakten` nennt jeden Satz der Zeile
+Auftrag und den Angreifer eines Funds auf eigener Zeile, der Vermittler hält
+an, wenn Cline nicht im Projekt offen ist; danach die Probe noch einmal.

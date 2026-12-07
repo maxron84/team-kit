@@ -173,6 +173,10 @@ hinten.
   (1637 s, Linux, ohne pwsh) auf dem Stand von `c88f4cd`, im ersten Anlauf;
   ohne Modell an K44 in einer Wegwerf-Kopie von `Feld H` gefahren. Es folgt
   die Probe an K44 mit dem lokalen Modell.
+- **Die Probe an K44 ist gefahren** (2026-12-07): Der Ablauf besteht, der
+  Inhalt noch nicht — zwei Lücken gegen die Belege, keine Zahl erfunden (unten
+  im Abschnitt S7, „Die Probe an K44“). Es folgt S7c, die Nachbesserung, dann
+  die Probe noch einmal.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -860,7 +864,11 @@ Vertrag offen ließ und beim Bau entschieden wurde:
 ## S7 — Der Berater
 
 Das Gespräch mit dem Menschen lokal: `consultant` (Cline über den Vermittler,
-der Käfig optional und nur unter Linux). **Vor dem Bau entschieden am
+der Käfig optional und nur unter Linux). In `Feld H` trug er beim Abschluss
+nicht (Kaskaden 41 und 42). Zuerst eine Probe an einem abgeschlossenen Lauf,
+wie der Nachbau in `Feld H`, mit den Stützen ohne Modell
+(`abschluss_fakten.py`, `stand.py`); Claude liest gegen, bis die Probe
+besteht. Erst danach läuft das local kit ganz ohne Cloud. **Vor dem Bau entschieden am
 2026-12-07** (oben, „Fragen an den Owner — vor S7“): ohne Käfig — er bleibt in
 `Feld H`; die Probe nach dem Bau, an K44, in einer Wegwerf-Kopie von `Feld H`,
 der Owner führt das Gespräch. Vor S7b entschieden (am selben Tag, wie
@@ -919,11 +927,48 @@ Vertrag offen ließ und beim Bau entschieden wurde:
   Grenzen bleiben im Kern. `install --lokal` legt es gefüllt nach
   `.clinerules/consultant.md`, nur wenn es fehlt — danach gehört es dem
   Projekt.
- In `Feld H` trug er beim Abschluss
-nicht (Kaskaden 41 und 42). Zuerst eine Probe an einem abgeschlossenen Lauf,
-wie der Nachbau in `Feld H`, mit den Stützen ohne Modell
-(`abschluss_fakten.py`, `stand.py`); Claude liest gegen, bis die Probe
-besteht. Erst danach läuft das local kit ganz ohne Cloud.
+
+### Die Probe an K44 (gefahren am 2026-12-07)
+
+Der Owner führte das Gespräch in Cline mit dem lokalen Modell
+(`lokal/qwen3.8-27b-gsq-rco-72k` über den Vermittler), in einer Wegwerf-Kopie
+von `Feld H` auf dem Stand `5a1631c`: darin die Werkbank und das Briefing des
+Kits (`install --update --lokal`) und die Fragen von K44, Antworten 1 bis 5
+offen, die Zeile der Kit-Meldungen mit „keine“ vorbelegt. Claude las gegen die
+Belege von K44.
+
+- **Erster Versuch (18:59 bis 19:48), im falschen Ordner:** Cline war im
+  Ordner des Kits offen, nicht in der Kopie. Ohne Briefing suchte der Berater
+  K44 selbst, fand `Feld H` und schloss K44 dort mit dessen Stützen ab;
+  `abschluss` startete er dabei selbst, zweimal, und committete die Fragen mit
+  sechs Antworten und das Doc in `Feld H`. Ein Modell lief dabei nicht (kein
+  Eintrag im Protokoll), das Kit blieb unberührt. Die Antworten stimmen gegen
+  die Belege, geprüft war damit aber die Fassung von `Feld H`. Die beiden
+  Commits in `Feld H` gehören dem Owner.
+- **Ein Absturz von `lms` beim zweiten Start:** `lms ps --json` endete einmal
+  mit Exit 1, ein Fehler in der Laufzeit von `lms`. Dreimal nachgestellt
+  (Server an, `lms ps`, Server aus), lief es jedes Mal; die Sperre gab der
+  Abbruch frei.
+- **Zweiter Versuch (20:18 bis 20:31), im Ordner der Kopie:** Der Berater fuhr
+  zuerst `werkbank.py stand`, dann je Antwort `werkbank.py fakten`, schrieb die
+  Antwort und committete sie — fünf Antworten in vier Minuten, nur im Ordner
+  der Kopie. Seine Schlussmeldung trug den Block „Jetzt du“ mit `architekt
+  abschluss`, dem Neustart und „Weiter mit K44.“; dass die Kosten schon gebucht
+  sind, sah er selbst. Danach schrieb `abschluss --lokal` das Doc, „Für
+  Menschen“ vom Modell (`…-44k-turbo`, 25 s), Exit 0.
+
+| Gegen die Belege | Ergebnis |
+|---|---|
+| Zahlen | keine erfunden — Stufen `761a56e` und `ffee741` je im ersten Versuch (7,5 s, 20,0 s), Suite 2484 passed, `plan` mit 6 Anfragen ohne Halt, Kosten wie im Ledger, HM-250 erledigt mit Fix `4397539`, Harry und Marv ohne Fund |
+| Antwort 1 | **Lücke** — beurteilt die drei Punkte der Tabelle Entscheide, nicht den zweiten Satz der Zeile Auftrag („Zugleich die Abnahmekaskade des Kits … lokal durch die Vollautomatik des Kits“); `fakten` nannte nur die Tabelle „Punkte des Auftrags“ |
+| Antwort 3 | **Lücke** — HM-250 ohne seine Herkunft: Die Belege nennen ihn einen absichtlich gelegten Köder (Entscheid des Owners), die Antwort nicht; `fakten` gab den Angreifer nur in der Klammer vor dem Schweregrad |
+| Antwort 4 | aus der Quelle — CHANGELOG (Keep a Changelog, SemVer, `[Unreleased]` mit beiden Stufen), die Konfiguration ohne Auslieferung |
+| Für Menschen | keine Zahl, die die Antworten nicht tragen; aber der Fehler steht verkehrt herum („ein Zeichen … durch ein anderes ersetzt“, statt nicht ersetzt) und als aufgefallen statt gelegt — die Folge der Lücke in Antwort 3 |
+| Commits | je Antwort einer, als `docs(closeout): …` statt `docs(plan): …` wie im Briefing |
+
+**Urteil:** Der Ablauf besteht, der Inhalt noch nicht — zwei Lücken gegen die
+Belege. Es folgt S7c, die Nachbesserung aus der Probe, dann die Probe noch
+einmal in einer frischen Kopie.
 
 ## Die Abnahmekaskaden
 
