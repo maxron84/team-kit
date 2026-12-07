@@ -11,6 +11,35 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit, Verbgruppe (a): `install --lokal`**
+  (`BL-354`; Skizze H, Welle S5a; Entscheide des Owners vor S5, 2026-12-07:
+  „geteilt/werkbank/, nur --lokal (Recommended)“ und „werkbank.toml ohne
+  [wege] (Recommended)“). Die Werkbank aus `Feld H` lief bisher als fremdes
+  Programm neben dem Kit. Jetzt liegt ihr Bau samt Modellzugang im Kit, unter
+  `geteilt/werkbank/` (`bau`, `lmrest`, `lmsteuerung`, `modellwahl`,
+  `bauauftrag`, `bausteine`, `abnahmetest`, `openrouter`, `wege`,
+  `protokoll`, `aenderung`, `teile`; die CLI `werkbank.py` mit `bau`,
+  `openrouter` und `entladen`), samt ihrer Suite (840 Faelle, fuer sich in
+  `geteilt/werkbank/tests`). `install --lokal` (pwsh `-Lokal`) legt sie nach
+  `team/werkbank/`, `werkbank.toml` aus der neuen Vorlage, wenn sie fehlt, und
+  `/notizen/` in die `.gitignore`; in einer frisch geschriebenen
+  Konfiguration zeigt `TEAM_PROGRAMM_BAU` auf sie. Der Weg bleibt beim
+  Menschen (`TEAM_WEG_RALPH`, Zuruf `--lokal`). Ein Update frischt eine
+  vorhandene Werkbank auf und laesst `werkbank.toml` stehen; mit `--lokal`
+  holt es sie nach und nennt die Zeile fuer die Konfiguration. Ohne den
+  Schalter kommt nichts davon ins Projekt. Angepasst an das Kit: Die Ordner
+  kommen aus der Konfiguration (`TEAM_PRODUKTIVCODE`, `TEAM_TEST_ORDNER`,
+  `TEAM_PLAN_ORDNER`, `TEAM_WEITERER_CODE`; der Bau reicht sie jetzt an das
+  Programm), `werkbank.toml` traegt keinen Weg mehr (eine alte Tabelle
+  `[wege]` nennt `bau` als Hinweis), Meldungen sagen „an den Menschen“, und
+  ein frisches Projekt ohne Tests gilt nicht als roter Bestand (pytest Exit 5,
+  oder 4 ohne Test-Ordner). `team-test` faehrt nach den Team-Tests die Suite
+  der Werkbank, in einem eigenen Lauf; der Kit-Stand kennt ihre Dateien;
+  `kit-test` prueft eine Installation mit `--lokal` und ihre Suite (Schritt
+  5d bzw. 6d). Test: `test_bl354_s5a_die_werkbank_im_kit.py` — darin baut
+  `./ralph.sh` mit Weg `lokal` eine Stufe mit der Werkbank des Kits, gegen
+  eine Attrappe von LM Studio —, dazu
+  `geteilt/werkbank/tests/test_kit_s5a_ordner_und_weg.py`; am Stand davor rot.
 - **Der Architekt im Loop: `architekt plan | aushaertung | abschluss`**
   (`BL-354`; Welle S4 von Skizze H, die drei Fragen vor S4 am 2026-12-07 wie
   empfohlen entschieden). Den Plan, die Aushaertung und das Abschluss-Doc

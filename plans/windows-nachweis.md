@@ -41,6 +41,8 @@ Dazu die pwsh-Hälfte von Welle S3, dem Zuruf (`BL-354` Ebene 3, gebaut am
 selben Tag): vier Punkte. Und die pwsh-Hälfte von Welle S4, dem Architekten
 im Loop (`BL-354`, mit `BL-379`, gebaut am 2026-12-07): drei Punkte.
 Dazu Python 3.11 als Mindeststand des ganzen Kits (vor Welle S5): ein Punkt.
+Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
+-Lokal`): drei Punkte.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -72,6 +74,7 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl354_s3_der_zuruf.py `
   geteilt/tests/test_bl354_s4_der_architekt.py `
   geteilt/tests/test_bl354_s5_python_311.py `
+  geteilt/tests/test_bl354_s5a_die_werkbank_im_kit.py `
   geteilt/tests/test_bahn_kopfzeile.py `
   geteilt/tests/test_bl223_hilfe_und_zurueckweisung.py `
   geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
@@ -273,6 +276,28 @@ was dastehen muss.
   oder neuer“ und im Abgleich der konfigurierten Interpreter der neue Fall
   „ist Python X.Y — zu alt“. Schritt 4: `kit-test.ps1` grün (die Installation
   findet dasselbe Python).
+- [ ] Die Werkbank des local kit, Verbgruppe (a) (Skizze H, Welle S5a, gebaut
+  2026-12-07) — Schritt 3: zuerst `test_bl229_…` (parst `pwsh/install.ps1`,
+  `pwsh/kit-test.ps1`, `pwsh/entry/team-test.ps1`, `pwsh/lib.psm1`). Blind
+  geschrieben sind in `pwsh/install.ps1` der Schalter `-Lokal`,
+  `Werkbank-Gewollt`, `Kopiere-Werkbank`, `Werkbank-Toml`,
+  `Werkbank-Gitignore` (`/notizen/`, oder die Warnung bei einem versionierten
+  `notizen/`), `Werkbank-Selbsttest` (eigener pytest-Lauf), die Zeile
+  `TEAM_PROGRAMM_BAU` am Ende einer frisch geschriebenen Konfiguration und der
+  Hinweis darauf beim `-Update -Lokal`; in `team-test.ps1` der zweite Lauf
+  `team/werkbank/tests` ohne Argumente; in `lib.psm1` die vier Ordner in
+  `team_programmstufe`. Dazu
+  `test_bl354_s5a_…::test_ralph_lokal_baut_mit_der_werkbank_des_kits[pwsh]` —
+  Exit 0, „Stufe 1 lokal gebaut und quittiert“, `.ralph-state` auf 2, die
+  Commits `docs(stufe1): CHANGELOG` und `feat(stufe1): Der Zaehler` mit dem
+  Trailer `Werkbank-Plan:`. Erwartet: grün.
+- [ ] Welle S5a — die Suite der Werkbank unter Windows, im Kit:
+  `python -m pytest geteilt/werkbank/tests -q`. In `Feld H` war sie unter
+  Windows grün (Skizze H, Frage 7); im Kit sind die Ordner aus der
+  Konfiguration (`kitpfade.py`), der leere Bestand und die Hilfe neu.
+  Erwartet: 840 passed.
+- [ ] Welle S5a — Schritt 4: `kit-test.ps1` mit dem neuen Schritt 6d
+  (Installation mit `-Lokal`, fünf Prüfungen, `PruefungenSoll` 84) grün.
 
 ## Nach dem Lauf
 

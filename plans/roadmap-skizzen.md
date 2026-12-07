@@ -509,7 +509,12 @@ Zone je Verb, und jeder Lauf bucht sich sofort unter Kaskade N. Das
 Planformat des local kit — je Stufe ein `bauauftrag`-Zaun, dazu ein
 `fokus`-Zaun — ist Regel in Vorlage und Briefing, und die
 Scharfschalt-Sequenz nennt bei `lokal` die Befehle des Architekten.
-Mitgebaut ist `BL-379` (im Archiv).
+Mitgebaut ist `BL-379` (im Archiv). Ebenfalls am 2026-12-07,
+nach den Entscheiden vor S5: Python 3.11 als Mindeststand des ganzen Kits, dann
+Welle S5a — die Werkbank zieht ein, zuerst ihr Bau samt Modellzugang. Sie liegt
+unter `geteilt/werkbank/`, kommt mit `install --lokal` nach `team/werkbank/`,
+nimmt die Ordner aus der Konfiguration und liest keinen Weg; `./ralph.sh
+--lokal` baut damit eine Stufe.
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles

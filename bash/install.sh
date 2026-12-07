@@ -4,6 +4,7 @@
 #
 # Aufruf:  bash bash/install.sh <zielpfad> [--nicht-interaktiv] [--force|--update]
 #                                          [--nur-bash|--nur-pwsh|--beide-bahnen]
+#                                          [--lokal]
 #          bash bash/install.sh --hilfe
 #
 #   <zielpfad>          Das Projekt, in das das Team einziehen soll. Muss ein
@@ -37,6 +38,14 @@
 #                       ist ausdrücklich und kommt vom Anwender (BL-119).
 #   --beide-bahnen      Nur mit --update: eine früher abgewählte Bahn wieder
 #                       zurückholen. Schließt --nur-bash/--nur-pwsh aus.
+#   --lokal             Dazu die Werkbank des local kit (Skizze H, Welle S5a):
+#                       team/werkbank/ samt ihren Tests, werkbank.toml in der
+#                       Wurzel (nur wenn sie fehlt) und /notizen/ in der
+#                       .gitignore. Bei der Erstinstallation steht
+#                       TEAM_PROGRAMM_BAU dann auf ihr; der Weg bleibt, wie er
+#                       ist (TEAM_WEG_RALPH, Zuruf --lokal). Mit --update holt
+#                       es die Werkbank nach; ein Projekt, das sie hat, bekommt
+#                       sie bei jedem Update neu.
 #   -h, --hilfe, --help Diesen Kopf ausgeben und sonst nichts tun.
 #
 # Umgebungsvariablen für den nicht-interaktiven Betrieb:
@@ -56,6 +65,7 @@ KIT="$(dirname "$BAHN")"
 ZIEL=""
 INTERAKTIV=1
 FORCE=0
+LOKAL=0
 # BL-195: Der installer-eigene Regressionslauf ist bei einer ERSTINSTALLATION
 # die einzige Stelle, an der ein Anwender erfaehrt, dass seine Maschine das Kit
 # nicht traegt. Im SELBSTTEST des Kits ist er eine Wiederholung: Dort wird der
@@ -136,6 +146,7 @@ for arg in "$@"; do
         --nur-bash)         NUR_BAHN="bash" ;;
         --nur-pwsh)         NUR_BAHN="pwsh" ;;
         --beide-bahnen)     BEIDE_BAHNEN=1 ;;
+        --lokal)            LOKAL=1 ;;
         -*) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
         *)  ZIEL="$arg" ;;
     esac
@@ -848,6 +859,70 @@ pytest_mitschnitt() {
     PYTHONUNBUFFERED=1 "$@" -q team/tests 2>&1 | tee "$log" | sed 's/^/      /'
 }
 
+# --- Die Werkbank des local kit (Skizze H, Welle S5a) -------------------------
+# Nur mit --lokal, oder bei einem Update in ein Projekt, das sie schon hat
+# (Entscheid des Owners vor S5). Die Helfer rufen `kopiere` der jeweiligen
+# Strecke — beim Update mit der Sicherung abweichender Dateien (BL-12).
+werkbank_gewollt() {
+    [ "$LOKAL" -eq 1 ] || [ -d "$ZIEL/team/werkbank" ]
+}
+werkbank_kopieren() {
+    local f
+    for f in "$KIT"/geteilt/werkbank/*.py; do
+        kopiere "$f" "team/werkbank/$(basename "$f")"
+    done
+    for f in "$KIT"/geteilt/werkbank/tests/*.py; do
+        kopiere "$f" "team/werkbank/tests/$(basename "$f")"
+    done
+    for f in "$KIT"/geteilt/werkbank/tests/daten/*; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/tests/daten/$(basename "$f")"
+    done
+    gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
+}
+# werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
+werkbank_toml() {
+    if [ -e "$ZIEL/werkbank.toml" ]; then
+        gelb "  · werkbank.toml liegt schon — unangetastet (Projektdatei)."
+        if grep -q '^\[wege\]' "$ZIEL/werkbank.toml" 2>/dev/null; then
+            gelb "    Die Tabelle [wege] darin gilt im Kit nicht: Den Weg gibt das Kit"
+            gelb "    (TEAM_WEG_RALPH, Zuruf); bau nennt sie als Hinweis."
+        fi
+        return 0
+    fi
+    cp "$KIT/bootstrap/werkbank.toml" "$ZIEL/werkbank.toml"
+    GESCHRIEBEN=$((GESCHRIEBEN + 1))
+    gruen "  ✓ werkbank.toml (OpenRouter-Modell, Stack; kein Weg)"
+}
+# /notizen/: Notizen und Protokoll der Werkbank. bau lehnt einen Notizordner
+# ab, den Git nicht ignoriert — ein frisches Projekt scheiterte sonst an der
+# ersten Stufe. Versioniert das Projekt selbst einen Ordner notizen/, bleibt
+# die .gitignore, wie sie ist: Dann gehoert WERKBANK_NOTIZEN woandershin.
+werkbank_gitignore() {
+    grep -Fxq -- "/notizen/" "$ZIEL/.gitignore" 2>/dev/null && return 0
+    if [ -n "$(git -C "$ZIEL" ls-files -- notizen 2>/dev/null | head -1)" ]; then
+        gelb "  ! notizen/ ist in diesem Projekt versioniert — die Werkbank braucht einen"
+        gelb "    eigenen Notizordner: WERKBANK_NOTIZEN auf einen Ordner ausserhalb setzen."
+        return 0
+    fi
+    printf '\n# --- Werkbank des local kit (install --lokal) -------------------------------\n# Notizen und Protokoll der Werkbank; bau lehnt einen Notizordner ab, den Git\n# nicht ignoriert (WERKBANK_NOTIZEN setzt einen anderen Ort).\n/notizen/\n' >> "$ZIEL/.gitignore"
+    gruen "  ✓ .gitignore: /notizen/ (Werkbank)"
+}
+# Ihre Suite laeuft fuer sich: Die Kit-Tests holen ihre Helfer mit
+# `from conftest import …`, und zwei conftest.py in EINEM Lauf lieferten ihnen
+# die falsche.
+werkbank_selbsttest() {  # werkbank_selbsttest <pytest-aufruf…>
+    [ -d "$ZIEL/team/werkbank/tests" ] || return 0
+    local log
+    log="$(mktemp "${TMPDIR:-/tmp}/team-werkbank-pytest.XXXXXX")"
+    if (cd "$ZIEL" && unset "${!TEAM_@}" && PYTHONUNBUFFERED=1 "$@" -q team/werkbank/tests > "$log" 2>&1); then
+        gruen "  ✓ Suite der Werkbank grün ($(grep -oE '[0-9]+ passed' "$log" | head -1))"
+    else
+        rot "  ✗ Suite der Werkbank NICHT grün — Log: $log"
+        tail -3 "$log"
+        FEHLER=1
+    fi
+}
+
 if [ "$UPDATE" -eq 1 ]; then
     kopf "Update — nur Team-Infrastruktur"
     # BL-126: Als Merkmal einer Installation zaehlt JEDE der beiden
@@ -1327,6 +1402,19 @@ PY
     # bricht die Installation an einem ModuleNotFoundError, den niemand mit
     # dem Installer in Verbindung bringt.
     kopiere "$KIT/geteilt/tests/conftest.py" "team/tests/conftest.py"
+    if werkbank_gewollt; then
+        werkbank_kopieren
+        werkbank_toml
+        werkbank_gitignore
+        # Das Update fasst die Konfiguration nicht an — die Zeile nennt es nur.
+        if ! grep -qsE '^[^#]*team/werkbank/werkbank\.py bau' "$ZIEL/team.config.sh" "$ZIEL/team.config.ps1"; then
+            gelb "  ! TEAM_PROGRAMM_BAU zeigt noch nicht auf die Werkbank (das Update fasst"
+            gelb "    team.config.* nicht an). Eintragen, in team.config.sh:"
+            gelb "      TEAM_PROGRAMM_BAU=\"\$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}\""
+            gelb "    in team.config.ps1:"
+            gelb "      \$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '$PYTHON team/werkbank/werkbank.py bau {plan} {stufe}'"
+        fi
+    fi
     FREMDE_TESTS=""
     for f in "$ZIEL"/team/tests/test_*.py; do
         [ -e "$f" ] || continue
@@ -1631,6 +1719,7 @@ PY
             gelb "    an deinem Projekt, und das Update ist davon unberührt."
             FEHLER=1
         fi
+        werkbank_selbsttest $PYTEST_AUFRUF
     fi
 
     kopf "Update fertig"
@@ -1711,7 +1800,7 @@ kandidaten_ausserhalb() {
         case "$name" in
             "${PRODUKTIVCODE%/}"|"${TEST_ORDNER%/}"|"${PLAN_ORDNER%/}") continue ;;
             team|node_modules|__pycache__|venv|.venv|dist|build|target) continue ;;
-            docs|doku|data|assets|static|media|raw|clippings|Clippings|.*) continue ;;
+            docs|doku|data|assets|static|media|raw|clippings|Clippings|notizen|.*) continue ;;
             ralph.sh|frank.sh|harry.sh|marv.sh|axel.sh|install.sh)      continue ;;
             vollautomatik.sh|halbautomatik.sh|team-*.sh|team.config.sh) continue ;;
             fixphase.sh|fixphase.ps1|fixphase.cmd)                      continue ;;
@@ -2168,6 +2257,12 @@ PY
 # keine Konfiguration — und jemand schriebe sie von Hand. Genau dort faengt
 # Drift an. Das Projekt ist damit von beiden Systemen aus bedienbar, ohne dass
 # irgendwer nachinstalliert.
+# Welle S5a: Nur eine Konfiguration, die DIESER Lauf schreibt, bekommt die
+# Zeile der Werkbank (--lokal) — eine vorhandene gehoert dem Projekt.
+KONFIG_NEU=""
+for name in team.config.sh team.config.ps1; do
+    { [ ! -e "$ZIEL/$name" ] || [ "$FORCE" -eq 1 ]; } && KONFIG_NEU="$KONFIG_NEU $name"
+done
 for f in "$KIT"/bash/entry/*.sh "$KIT"/pwsh/entry/*.ps1 "$KIT"/pwsh/entry/*.cmd; do
     [ -e "$f" ] || continue
     bahn_abgewaehlt "$f" && continue
@@ -2188,6 +2283,7 @@ for f in "$KIT"/geteilt/tests/test_*.py; do kopiere "$f" "team/tests/$(basename 
 # Siehe Begruendung im Update-Pfad: kein Test, aber Voraussetzung mehrerer.
 kopiere "$KIT/geteilt/tests/conftest.py" "team/tests/conftest.py"
 gruen "  ✓ Entrypoints (Wurzel) + team/ (lib, tools, prompts, $(ls "$KIT"/geteilt/tests/test_*.py | wc -l) Tests)"
+[ "$LOKAL" -eq 1 ] && werkbank_kopieren
 if [ -n "$NUR_BAHN" ]; then
     ANDERE="pwsh"; [ "$NUR_BAHN" = "pwsh" ] && ANDERE="bash"
     gelb "  ! Nur die ${NUR_BAHN}-Bahn installiert — die ${ANDERE}-Bahn fehlt in"
@@ -2233,9 +2329,27 @@ for d in "$ZIEL"/team/prompts/*.md; do
     fuelle "team/prompts/$(basename "$d")"
 done
 
+# Welle S5a: Mit --lokal zeigt TEAM_PROGRAMM_BAU auf die Werkbank des Kits.
+# Der Weg bleibt, wie er ist (TEAM_WEG_RALPH oder ein Zuruf) — kein Weg
+# wechselt von selbst. bash als EINFACHE Zuweisung: In der Vorgabeform endete
+# "${NAME:-…}" an der ersten "}" (Kit-BL-377).
+if [ "$LOKAL" -eq 1 ]; then
+    for name in $KONFIG_NEU; do
+        [ -f "$ZIEL/$name" ] || continue
+        case "$name" in
+            team.config.sh)
+                printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------\n# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein\n# Zuruf (./ralph.sh --lokal); als EINFACHE Zuweisung, wegen der Klammern\n# (Kit-BL-377).\nTEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"\n' >> "$ZIEL/$name" ;;
+            team.config.ps1)
+                printf "\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------\n# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein\n# Zuruf (.\\\\ralph.cmd --lokal).\n\$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '%s team/werkbank/werkbank.py bau {plan} {stufe}'\n" "$PYTHON" >> "$ZIEL/$name" ;;
+        esac
+    done
+    werkbank_toml
+fi
+
 # ---------------------------------------------------------------- .gitignore
 gitignore_abgleich ergaenzen
 gitattributes_abgleich ergaenzen
+if [ "$LOKAL" -eq 1 ]; then werkbank_gitignore; fi
 
 # BL-270: Die Pruefsummenliste — was das Kit hier geschrieben hat, nach dem
 # Rendern. Das erste --update erkennt daran eine Aenderung im Projekt.
@@ -2292,6 +2406,7 @@ elif PYTEST_AUFRUF="$(team_pytest)"; then
         gelb "  ! Regressionstests nicht vollständig grün — Log: $INIT_LOG"
         gelb "    $(tail -3 "$INIT_LOG" | head -1)"
     fi
+    werkbank_selbsttest $PYTEST_AUFRUF
 else
     gelb "  · pytest nicht gefunden — Regressionstests übersprungen"
     gelb "    Gesucht als Modul (python3/python/py -m pytest) UND als Befehl im PATH."

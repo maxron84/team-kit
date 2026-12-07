@@ -1,0 +1,17 @@
+# werkbank.toml — Einstellungen der Werkbank des local kit (Skizze H, Welle S5a).
+# Gelegt von install --lokal, wenn die Datei fehlt; das Update fasst sie nicht
+# an — sie gehoert dem Projekt.
+#
+# Den Weg gibt nur das Kit: TEAM_WEG_RALPH in team.config oder ein Zuruf
+# (--lokal, --openrouter, --entfernt). Eine Tabelle [wege] gilt hier nicht;
+# steht sie noch da, nennt bau sie als Hinweis.
+
+# Ueber OpenRouter nur auf Zuruf (der Weg openrouter des Kits, bau --entfernt):
+# das Modell, als Anbieter/Modell. Der Schluessel steht nie hier, nur in der
+# Umgebungsvariable OPENROUTER_API_KEY.
+[openrouter]
+modell = "qwen/qwen3.8-27b"
+
+# Der Stack des Projekts: python (Vorgabe), dart oder flutter.
+[techstack]
+stack = "python"

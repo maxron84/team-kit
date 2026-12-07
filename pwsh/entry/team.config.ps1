@@ -294,7 +294,11 @@ $TEAM_WEG_RALPH = Team-Wert 'TEAM_WEG_RALPH' 'entfernt'
 # Repos; `{plan}` und `{stufe}` werden ersetzt (beide muessen darin stehen).
 # In einfachen Anfuehrungszeichen eintragen, wie im Beispiel — die
 # bash-Fassung zerbraeche die Platzhalter in ihrer Vorgabeform (Kit-BL-377),
-# diese nicht. Beispiel:
+# diese nicht. Die Werkbank des Kits (Skizze H, Welle S5a) legt
+# `install -Lokal` nach team/werkbank/ und traegt diese Zeile am Ende der
+# Datei ein:
+#     $TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' 'python team/werkbank/werkbank.py bau {plan} {stufe}'
+# Ein anderes Programm geht genauso, etwa ein Klon daneben:
 #     $TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' 'python ..\werkbank\src\werkbank.py bau {plan} {stufe}'
 $TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' ''
 

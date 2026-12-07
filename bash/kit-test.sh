@@ -205,16 +205,23 @@ fi
 
 ZIEL="$(mktemp -d "${TMPDIR:-/tmp}/team-kit-selbsttest.XXXXXX")"
 BESTAND=""   # Schritt 5c (BL-307): die gealterte Kopie
+LOKAL_ZIEL="" # Schritt 5d (Skizze H, Welle S5a): die Installation mit --lokal
 aufraeumen() {
     if [ "$BEHALTEN" -eq 1 ]; then
         printf '\nWegwerf-Repo behalten: %s\n' "$ZIEL"
         if [ -n "$BESTAND" ]; then
             printf 'Bestandsprojekt behalten: %s\n' "$BESTAND"
         fi
+        if [ -n "$LOKAL_ZIEL" ]; then
+            printf 'Installation mit --lokal behalten: %s\n' "$LOKAL_ZIEL"
+        fi
     else
         rm -rf "$ZIEL"
         if [ -n "$BESTAND" ]; then
             rm -rf "$BESTAND" "$BESTAND.log"
+        fi
+        if [ -n "$LOKAL_ZIEL" ]; then
+            rm -rf "$LOKAL_ZIEL" "$LOKAL_ZIEL.log"
         fi
     fi
 }
@@ -597,6 +604,46 @@ case "$ABGLEICH_BESTAND" in
     */team-kit-abgleich-*/*) rm -rf "$(dirname "$ABGLEICH_BESTAND")" ;;
     *) gelb "  (kein Abgleich-Verzeichnis erkannt — nichts aufgeraeumt)" ;;
 esac
+
+# Skizze H, Welle S5a: die Werkbank des local kit. Entscheid des Owners vor S5:
+# Sie kommt nur mit --lokal in ein Projekt, und ihre Tests laufen im Kit immer —
+# hier, in einer frischen Installation mit --lokal. Fuer sich, nicht im Lauf der
+# Team-Tests: Die holen ihre Helfer mit `from conftest import …`, und zwei
+# conftest.py in einem Lauf lieferten ihnen die falsche.
+kopf "5d/11 — Die Werkbank des local kit (install --lokal, Skizze H Welle S5a)"
+LOKAL_ZIEL="$(mktemp -d "${TMPDIR:-/tmp}/team-kit-lokal.XXXXXX")"
+wegwerf_repo "$LOKAL_ZIEL"
+if ! bash "$KIT/bash/install.sh" "$LOKAL_ZIEL" --nicht-interaktiv --ohne-selbsttest --lokal \
+        > "$LOKAL_ZIEL.log" 2>&1; then
+    rot "  ✗ install.sh --lokal schlug fehl:"
+    tail -20 "$LOKAL_ZIEL.log" >&2
+    exit 1
+fi
+for f in team/werkbank/werkbank.py team/werkbank/bau.py team/werkbank/kitpfade.py \
+         team/werkbank/tests/conftest.py werkbank.toml; do
+    if [ ! -f "$LOKAL_ZIEL/$f" ]; then
+        rot "  ✗ --lokal: $f fehlt in der Installation."
+        exit 1
+    fi
+done
+if ! grep -qxF 'TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"' \
+        "$LOKAL_ZIEL/team.config.sh"; then
+    rot "  ✗ --lokal: TEAM_PROGRAMM_BAU zeigt in team.config.sh nicht auf die Werkbank."
+    exit 1
+fi
+if ! grep -qxF '/notizen/' "$LOKAL_ZIEL/.gitignore"; then
+    rot "  ✗ --lokal: /notizen/ fehlt in der .gitignore — bau lehnte den Notizordner ab."
+    exit 1
+fi
+gruen "  ✓ --lokal: team/werkbank/, werkbank.toml, TEAM_PROGRAMM_BAU, /notizen/"
+if ! (cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/werkbank/tests \
+        > "$LOKAL_ZIEL.werkbank.log" 2>&1); then
+    rot "  ✗ Die Suite der Werkbank ist in der Installation rot — Log: $LOKAL_ZIEL.werkbank.log"
+    tail -20 "$LOKAL_ZIEL.werkbank.log" >&2
+    exit 1
+fi
+gruen "  ✓ Suite der Werkbank in der Installation grün ($(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.werkbank.log" | head -1))"
+rm -f "$LOKAL_ZIEL.werkbank.log"
 
 # BL-8: --update ist der einzige sichere Weg, ein gelebtes Projekt auf eine
 # neue Kit-Version zu heben. Der Beweis dafuer gehoert ins Gate, nicht in ein

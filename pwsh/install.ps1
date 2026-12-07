@@ -36,6 +36,14 @@
                       ist ausdruecklich und kommt vom Anwender (BL-119).
     -BeideBahnen      Nur mit -Update: eine frueher abgewaehlte Bahn wieder
                       zurueckholen. Schliesst -NurBash/-NurPwsh aus (BL-147).
+    -Lokal            Dazu die Werkbank des local kit (Skizze H, Welle S5a):
+                      team/werkbank/ samt ihren Tests, werkbank.toml in der
+                      Wurzel (nur wenn sie fehlt) und /notizen/ in der
+                      .gitignore. Bei der Erstinstallation steht
+                      TEAM_PROGRAMM_BAU dann auf ihr; der Weg bleibt, wie er
+                      ist (TEAM_WEG_RALPH, Zuruf --lokal). Mit -Update holt es
+                      die Werkbank nach; ein Projekt, das sie hat, bekommt sie
+                      bei jedem Update neu.
     -Hilfe            Diesen Kopf ausgeben und sonst nichts tun.
                       Auch als -Help und -h.
 
@@ -85,6 +93,10 @@ param(
     # in ein Projekt, das nie eine wollte. Jetzt ist er ein Schalter.
     # Begruendung am Erkennungsblock im Update-Pfad.
     [switch]$BeideBahnen,
+    # Skizze H, Welle S5a: die Werkbank des local kit (Entscheid des Owners vor
+    # S5: nur mit diesem Schalter, oder bei einem Update in ein Projekt, das sie
+    # schon hat). Gegenstueck zu --lokal in install.sh.
+    [switch]$Lokal,
     # BL-156: Das Gegenstueck zu --hilfe in install.sh. Die Aliasse bilden die
     # drei Schreibweisen der bash-Fassung (-h/--hilfe/--help) nach, damit ein
     # Wechsel der Bahn nicht auch ein Wechsel der Gewohnheit ist.
@@ -1244,6 +1256,85 @@ function Kopiere-Infrastruktur {
     Kopiere (Join-Path $KIT 'geteilt\tests\conftest.py') 'team/tests/conftest.py' -Immer:$Immer
 }
 
+# --- Die Werkbank des local kit (Skizze H, Welle S5a) -------------------------
+# Gegenstueck zu den werkbank_*-Helfern in install.sh, ausfuehrlich dort.
+function Werkbank-Gewollt {
+    return ($Lokal -or (Test-Path -LiteralPath (Join-Path $Ziel 'team\werkbank') -PathType Container))
+}
+
+function Kopiere-Werkbank {
+    param([switch]$Immer)
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank') -Filter '*.py' -File)) {
+        Kopiere $f.FullName "team/werkbank/$($f.Name)" -Immer:$Immer
+    }
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter '*.py' -File)) {
+        Kopiere $f.FullName "team/werkbank/tests/$($f.Name)" -Immer:$Immer
+    }
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests\daten') -File -ErrorAction SilentlyContinue)) {
+        Kopiere $f.FullName "team/werkbank/tests/daten/$($f.Name)" -Immer:$Immer
+    }
+    $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
+    Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
+}
+
+function Werkbank-Toml {
+    # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
+    $datei = Join-Path $Ziel 'werkbank.toml'
+    if (Test-Path -LiteralPath $datei) {
+        Gelb "  - werkbank.toml liegt schon — unangetastet (Projektdatei)."
+        if (Select-String -LiteralPath $datei -Pattern '^\[wege\]' -Quiet) {
+            Gelb "    Die Tabelle [wege] darin gilt im Kit nicht: Den Weg gibt das Kit"
+            Gelb "    (TEAM_WEG_RALPH, Zuruf); bau nennt sie als Hinweis."
+        }
+        return
+    }
+    Copy-Item -LiteralPath (Join-Path $KIT 'bootstrap\werkbank.toml') -Destination $datei
+    $script:Geschrieben++
+    Gruen "  [ok] werkbank.toml (OpenRouter-Modell, Stack; kein Weg)"
+}
+
+function Werkbank-Gitignore {
+    # /notizen/: bau lehnt einen Notizordner ab, den Git nicht ignoriert.
+    $datei = Join-Path $Ziel '.gitignore'
+    if ((Test-Path -LiteralPath $datei) -and
+        (Select-String -LiteralPath $datei -Pattern '^/notizen/$' -Quiet)) { return }
+    $versioniert = @(& git -C $Ziel ls-files -- notizen 2>$null)
+    if ($versioniert.Count -gt 0 -and $versioniert[0]) {
+        Gelb "  [!] notizen/ ist in diesem Projekt versioniert — die Werkbank braucht einen"
+        Gelb "      eigenen Notizordner: WERKBANK_NOTIZEN auf einen Ordner ausserhalb setzen."
+        return
+    }
+    $block = "`n# --- Werkbank des local kit (install --lokal) -------------------------------`n" +
+             "# Notizen und Protokoll der Werkbank; bau lehnt einen Notizordner ab, den Git`n" +
+             "# nicht ignoriert (WERKBANK_NOTIZEN setzt einen anderen Ort).`n/notizen/`n"
+    [System.IO.File]::AppendAllText($datei, $block, (New-Object System.Text.UTF8Encoding($false)))
+    Gruen "  [ok] .gitignore: /notizen/ (Werkbank)"
+}
+
+function Werkbank-Selbsttest {
+    <#
+      Die Suite der Werkbank fuer sich: Die Kit-Tests holen ihre Helfer mit
+      `from conftest import …`, und zwei conftest.py in EINEM Lauf lieferten
+      ihnen die falsche. Laeuft im Zielordner (Push-Location des Aufrufers).
+      Rueckgabe: $true, wenn gruen oder keine Werkbank da ist.
+    #>
+    param([hashtable]$Pt)
+    if (-not (Test-Path -LiteralPath (Join-Path $Ziel 'team\werkbank\tests') -PathType Container)) { return $true }
+    $log = Join-Path ([System.IO.Path]::GetTempPath()) "team-werkbank-pytest-$PID-$(Get-Date -Format 'yyyyMMddHHmmss').log"
+    $ErrorActionPreference = 'Continue'
+    $vorab = $Pt.Vorab
+    & $Pt.Befehl @vorab -q team/werkbank/tests *> $log
+    $rc = $LASTEXITCODE
+    if ($rc -eq 0) {
+        $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
+        Gruen "  [ok] Suite der Werkbank gruen ($($zeile.Matches[0].Value))"
+        return $true
+    }
+    Rot "  [x] Suite der Werkbank NICHT gruen — Log: $log"
+    Get-Content -Tail 3 $log | ForEach-Object { Write-Host "      $_" }
+    return $false
+}
+
 # BL-318: Den Arbeitsbaum festhalten, BEVOR der Installer etwas schreibt — die
 # Commit-Zeile am Ende nimmt dann genau das, was er geaendert hat, und nennt,
 # was schon vorher dalag. Dort stand `add -A`, und im Feld landete eine halbe
@@ -1542,6 +1633,26 @@ if ($Update) {
     }
 
     Kopiere-Infrastruktur -Immer -OhneConfig
+    if (Werkbank-Gewollt) {
+        Kopiere-Werkbank -Immer
+        Werkbank-Toml
+        Werkbank-Gitignore
+        # Das Update fasst die Konfiguration nicht an — die Zeile nennt es nur.
+        $gesetzt = $false
+        foreach ($n in @('team.config.sh', 'team.config.ps1')) {
+            $d = Join-Path $Ziel $n
+            if ((Test-Path -LiteralPath $d) -and
+                (Select-String -LiteralPath $d -Pattern '^[^#]*team/werkbank/werkbank\.py bau' -Quiet)) { $gesetzt = $true }
+        }
+        if (-not $gesetzt) {
+            $pyHier = Python-Fuer-Config
+            Gelb "  [!] TEAM_PROGRAMM_BAU zeigt noch nicht auf die Werkbank (das Update fasst"
+            Gelb "      team.config.* nicht an). Eintragen, in team.config.ps1:"
+            Gelb "        `$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '$pyHier team/werkbank/werkbank.py bau {plan} {stufe}'"
+            Gelb "      in team.config.sh:"
+            Gelb "        TEAM_PROGRAMM_BAU=`"`$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}`""
+        }
+    }
 
     # BL-119, die Gegenprobe zum Abwahl-Schalter: Ein Update OHNE Schalter
     # macht das Projekt wieder vollstaendig. Der Haken sitzt an einer Stelle,
@@ -1873,6 +1984,7 @@ if ($Update) {
                 Gelb "    an deinem Projekt, und das Update ist davon unberührt."
                 $fehler = 1
             }
+            if (-not (Werkbank-Selbsttest -Pt $pt)) { $fehler = 1 }
         } finally {
             Pop-Location
             foreach ($k in $gemerkt.Keys) { Set-Item "Env:$k" $gemerkt[$k] }
@@ -1945,7 +2057,7 @@ function Kandidaten-Ausserhalb {
     param([string]$Prod, [string]$Test, [string]$Plan)
     $ignorieren = @('team', 'node_modules', '__pycache__', 'venv', '.venv', 'dist',
                     'build', 'target', 'docs', 'doku', 'data', 'assets', 'static', 'media',
-                    'raw', 'Clippings')
+                    'raw', 'Clippings', 'notizen')
     $namen = @()
     foreach ($e in (Get-ChildItem $Ziel -Force -ErrorAction SilentlyContinue)) {
         $n = $e.Name
@@ -2238,7 +2350,13 @@ Setze-Werte $Projekt $Produktivcode $TestOrdner $PlanOrdner $SmokeTest `
 
 # ------------------------------------------------------------------ Kopieren
 Kopf "A.2 — Dateien installieren"
+# Welle S5a: Nur eine Konfiguration, die DIESER Lauf schreibt, bekommt die Zeile
+# der Werkbank (-Lokal) — eine vorhandene gehoert dem Projekt.
+$konfigNeu = @(foreach ($n in @('team.config.sh', 'team.config.ps1')) {
+    if ($Force -or -not (Test-Path -LiteralPath (Join-Path $Ziel $n))) { $n }
+})
 Kopiere-Infrastruktur
+if ($Lokal) { Kopiere-Werkbank }
 $anzahlTests = @(Get-ChildItem (Join-Path $KIT 'geteilt\tests') -Filter 'test_*.py' -File).Count
 Gruen "  [ok] Entrypoints (Wurzel$(if ($NurBahn) { ", nur $NurBahn" } else { ", beide Bahnen" })) + team/ (lib, tools, prompts, $anzahlTests Tests)"
 if ($NurBahn) {
@@ -2283,10 +2401,37 @@ foreach ($d in @('CLAUDE.md', 'TEAM.md', 'team.config.sh', 'team.config.ps1', 'C
 foreach ($f in (Get-ChildItem (Join-Path $Ziel 'team\prompts') -Filter '*.md' -File)) {
     Fuelle-Datei $f.FullName
 }
+# Welle S5a: Mit -Lokal zeigt TEAM_PROGRAMM_BAU auf die Werkbank des Kits. Der
+# Weg bleibt, wie er ist — kein Weg wechselt von selbst. bash als EINFACHE
+# Zuweisung: In der Vorgabeform endete "${NAME:-…}" an der ersten "}" (Kit-BL-377).
+if ($Lokal) {
+    $pyKonfig = Python-Fuer-Config
+    $ohneBom = New-Object System.Text.UTF8Encoding($false)
+    foreach ($n in $konfigNeu) {
+        $datei = Join-Path $Ziel $n
+        if (-not (Test-Path -LiteralPath $datei)) { continue }
+        if ($n -eq 'team.config.sh') {
+            $zeilen = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------`n" +
+                      "# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein`n" +
+                      "# Zuruf (./ralph.sh --lokal); als EINFACHE Zuweisung, wegen der Klammern`n" +
+                      "# (Kit-BL-377).`n" +
+                      'TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"' + "`n"
+            [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
+        } else {
+            $zeilen = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------`n" +
+                      "# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein`n" +
+                      "# Zuruf (.\ralph.cmd --lokal).`n" +
+                      "`$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '$pyKonfig team/werkbank/werkbank.py bau {plan} {stufe}'`n"
+            [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
+        }
+    }
+    Werkbank-Toml
+}
 
 # ----------------------------------------------------------------- .gitignore
 Gitignore-Abgleich ergaenzen
 Gitattributes-Abgleich ergaenzen
+if ($Lokal) { Werkbank-Gitignore }
 
 # BL-270: Die Pruefsummenliste — was das Kit hier geschrieben hat, nach dem
 # Rendern. Das erste -Update erkennt daran eine Aenderung im Projekt.
@@ -2352,6 +2497,7 @@ if ($OhneSelbsttest) {
             Gelb "  [!] Regressionstests nicht vollstaendig gruen — Log: $log"
             Get-Content -Tail 3 $log | ForEach-Object { Gelb "      $_" }
         }
+        Werkbank-Selbsttest -Pt $pt | Out-Null
     } finally { Pop-Location }
 } else {
     Gelb "  - pytest nicht gefunden — Regressionstests uebersprungen"

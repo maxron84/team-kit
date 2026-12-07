@@ -2004,8 +2004,12 @@ team_programmstufe() {
         echo "[ralph] team/tools/programmstufe.py fehlt — die Stufe wird nicht lokal gebaut (Kit-BL-352)." >&2
         return 2
     fi
+    # Welle S5a: Die Werkbank des Kits nimmt die Ordner des Projekts aus der
+    # Umgebung (team/werkbank/kitpfade.py) — dieselben wie die Pruefrollen.
     TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
     TEAM_PROGRAMM_OPENROUTER="$TEAM_PROGRAMM_OPENROUTER" \
+    TEAM_PRODUKTIVCODE="${TEAM_PRODUKTIVCODE:-}" TEAM_TEST_ORDNER="${TEAM_TEST_ORDNER:-}" \
+    TEAM_PLAN_ORDNER="${TEAM_PLAN_ORDNER:-}" TEAM_WEITERER_CODE="${TEAM_WEITERER_CODE:-}" \
         "$TEAM_PYTHON" "$werkzeug" fahren --plan "$plan" --stufe "$stufe" \
         --befehl "$TEAM_PROGRAMM_BAU" --log "$out" \
         --frist "${TEAM_PROGRAMM_BAU_FRIST:-10800}" --weg "$TEAM_WEG_RALPH" || rc=$?

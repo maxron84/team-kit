@@ -318,7 +318,10 @@ TEAM_WEG_RALPH="${TEAM_WEG_RALPH:-entfernt}"
 # Als EINFACHE Zuweisung eintragen, wie im Beispiel — nicht in die
 # Vorgabeform der Zeile darunter: bash beendet "${NAME:-…}" an der ersten
 # "}", und aus "bau {plan} {stufe}" wuerde "bau {plan {stufe}}" (Kit-BL-377).
-# Beispiel:
+# Die Werkbank des Kits (Skizze H, Welle S5a) legt `install --lokal` nach
+# team/werkbank/ und traegt diese Zeile am Ende der Datei ein:
+#     TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"
+# Ein anderes Programm geht genauso, etwa ein Klon daneben:
 #     TEAM_PROGRAMM_BAU="python3 ../werkbank/src/werkbank.py bau {plan} {stufe}"
 TEAM_PROGRAMM_BAU="${TEAM_PROGRAMM_BAU:-}"
 

@@ -6,6 +6,10 @@
 # prüfen team/lib.sh, team/tools/*.py und die Briefings — nicht deinen Code.
 # Dein Projekt behält seinen eigenen Test-Befehl (siehe TEAM_SMOKE_TEST).
 #
+# Liegt die Werkbank des local kit im Projekt (install --lokal, team/werkbank/),
+# laeuft danach ihre Suite — nur ohne weitere Argumente: Wer pytest etwas
+# mitgibt, meint die Team-Tests. Einzeln: python3 -m pytest team/werkbank/tests
+#
 # Aufruf:  ./team-test.sh [weitere pytest-Argumente]
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -52,6 +56,18 @@ fi
 for TEAM_PY in python3 python py; do
     command -v "$TEAM_PY" >/dev/null 2>&1 || continue
     if "$TEAM_PY" -m pytest --version >/dev/null 2>&1; then
+        # Skizze H, Welle S5a: die Suite der Werkbank fuer sich — die Kit-Tests
+        # holen ihre Helfer mit `from conftest import …`, und zwei conftest.py
+        # in EINEM Lauf lieferten ihnen die falsche.
+        if [ "$#" -eq 0 ] && [ -d team/werkbank/tests ]; then
+            rc=0
+            "$TEAM_PY" -m pytest -q team/tests || rc=$?
+            echo "--- Die Suite der Werkbank (team/werkbank/tests) ---"
+            r=0
+            "$TEAM_PY" -m pytest -q team/werkbank/tests || r=$?
+            [ "$rc" -eq 0 ] && rc="$r"
+            exit "$rc"
+        fi
         exec "$TEAM_PY" -m pytest -q team/tests "$@"
     fi
 done

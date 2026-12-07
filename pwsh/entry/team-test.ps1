@@ -7,6 +7,11 @@
   nicht deinen Code. Dein Projekt behaelt seinen eigenen Test-Befehl
   (siehe TEAM_SMOKE_TEST).
 
+  Liegt die Werkbank des local kit im Projekt (install -Lokal,
+  team/werkbank/), laeuft danach ihre Suite — nur ohne weitere Argumente:
+  Wer pytest etwas mitgibt, meint die Team-Tests. Einzeln:
+  python -m pytest team/werkbank/tests
+
   Aufruf:  .\team-test.cmd [weitere pytest-Argumente]
 #>
 $ErrorActionPreference = 'Stop'
@@ -62,6 +67,17 @@ foreach ($k in $kandidaten) {
     if (-not (Get-Command $k -ErrorAction SilentlyContinue)) { continue }
     try { & $k -m pytest --version 2>$null | Out-Null } catch { continue }
     if ($LASTEXITCODE -eq 0) {
+        # Skizze H, Welle S5a: die Suite der Werkbank fuer sich — die Kit-Tests
+        # holen ihre Helfer mit `from conftest import …`, und zwei conftest.py
+        # in EINEM Lauf lieferten ihnen die falsche.
+        if ($args.Count -eq 0 -and (Test-Path -LiteralPath 'team/werkbank/tests' -PathType Container)) {
+            & $k -m pytest -q team/tests
+            $rc = $LASTEXITCODE
+            [Console]::Out.WriteLine('--- Die Suite der Werkbank (team/werkbank/tests) ---')
+            & $k -m pytest -q team/werkbank/tests
+            if ($rc -eq 0) { $rc = $LASTEXITCODE }
+            exit $rc
+        }
         & $k -m pytest -q team/tests @args
         exit $LASTEXITCODE
     }

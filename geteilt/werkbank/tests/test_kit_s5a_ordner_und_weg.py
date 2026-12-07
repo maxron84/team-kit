@@ -123,6 +123,41 @@ def test_ein_fix_unter_dem_plan_ordner_des_projekts_heisst_fix_uat(monkeypatch):
     assert bau._nachricht(auftrag, 0.0, [], ["lokal/m"]).startswith("feat(stufe1): Teiler\n")
 
 
+
+@pytest.mark.parametrize("mit_ordner", (True, False))
+def test_ein_leerer_bestand_ist_nicht_rot(tmp_path, git_repo, mit_ordner):
+    """Ein frisches Projekt im Kit hat noch keinen Test: pytest endet mit 5 („no tests ran“), ohne Test-Ordner
+    mit 4. In `Feld H` lag immer schon eine Suite; im Kit baut die Werkbank auch die erste Stufe, und die
+    Abnahmetests der Stufe sind die ersten Tests."""
+    from test_bau import FIX, NEU, PLAN, PYPROJECT, QUELLE, RECHNER, REZ, Umg, _commit, _schreibe, eigen, plan_text
+    _schreibe(git_repo, "pyproject.toml", PYPROJECT)
+    _schreibe(git_repo, REZ, RECHNER)
+    _schreibe(git_repo, PLAN, plan_text())
+    _schreibe(git_repo, QUELLE, NEU)
+    _commit(git_repo, "projekt ohne Tests")
+    if mit_ordner:
+        (git_repo / "tests").mkdir()
+    umg = Umg(tmp_path, git_repo)
+    with eigen(FIX) as a:
+        r = umg.starte(a.url, PLAN, 1)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Bestand leer (noch keine Tests)" in r.stdout + r.stderr
+
+
+def test_ein_roter_bestand_bleibt_rot(tmp_path, git_repo):
+    from test_bau import FIX, NEU, PLAN, PYPROJECT, QUELLE, RECHNER, REZ, Umg, _commit, _schreibe, eigen, plan_text
+    _schreibe(git_repo, "pyproject.toml", PYPROJECT)
+    _schreibe(git_repo, REZ, RECHNER)
+    _schreibe(git_repo, "tests/test_kaputt.py", "def test_x():\n    assert False\n")
+    _schreibe(git_repo, PLAN, plan_text())
+    _schreibe(git_repo, QUELLE, NEU)
+    _commit(git_repo, "projekt mit rotem Test")
+    umg = Umg(tmp_path, git_repo)
+    with eigen(FIX) as a:
+        r = umg.starte(a.url, PLAN, 1)
+    assert r.returncode == bau.EXIT_ABGELEHNT, r.stdout + r.stderr
+    assert "Bestand rot (Code 1)" in r.stderr
+
 # --- der Weg -------------------------------------------------------------------------------------
 
 def test_werkbank_toml_traegt_keinen_weg():

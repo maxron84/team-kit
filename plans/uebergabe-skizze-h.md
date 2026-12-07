@@ -102,6 +102,15 @@ hinten.
   `pwsh/lib.psm1` und ein Satz in `TEAM.md` (unten, „Im Nachweis
   gefunden“). `kit-test.ps1` offen, als Punkt in
   [`windows-nachweis.md`](windows-nachweis.md).
+- **Python 3.11 ist der Mindeststand des ganzen Kits** (2026-12-07, vor S5,
+  Entscheid des Owners; `2b0ea34`): Installer, `kit-einrichten` und `kit-test`
+  beider Bahnen verlangen 3.11, das Update nennt einen zu alten Interpreter
+  beim Namen. `kit-test.sh` grün (1327 s, Linux, ohne pwsh).
+- **S5a ist gebaut** (2026-12-07): die Werkbank des local kit, Verbgruppe (a) —
+  der Bau samt Modellzugang — unter `geteilt/werkbank/`, installiert mit
+  `install --lokal`. Was der Vertrag offen ließ, steht unten im Abschnitt S5;
+  die pwsh-Hälfte mit drei Punkten in
+  [`windows-nachweis.md`](windows-nachweis.md).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -158,7 +167,7 @@ hinten.
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
 | S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`; gebaut 2026-12-07** | `BL-354`, `BL-379` | L |
-| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11** | Skizze H, Frage 3 | XL |
+| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
@@ -500,6 +509,58 @@ Linux. **Vor dem Bau entschieden am 2026-12-07** (oben, „Fragen an den Owner
 — vor S5“): `geteilt/werkbank/`, installiert nur mit `--lokal`, ihre Tests
 im Kit immer; das ganze Kit verlangt Python 3.11; `werkbank.toml` bleibt,
 ohne `[wege]` und ohne `[consultant] mitschnitt`.
+
+### S5a — Der Bau samt Modellzugang (gebaut am 2026-12-07)
+
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`, und
+`### Changed` für Python 3.11) und bei `BL-354` im Backlog. Übernommen aus
+`Feld H`, Stand `5a1631c`, erst wörtlich, dann angepasst; die Fassung in
+`Feld H` wird nicht weiter gepflegt, die im Kit ist die Werkbank. Was der
+Vertrag offen ließ und beim Bau entschieden wurde — S5b bis S5d bauen darauf
+auf:
+
+- **Der Umfang:** zwölf Module und die CLI `werkbank.py` mit `bau`,
+  `openrouter` und `entladen`. Nicht übernommen: die Messtests (sie brauchen
+  `messstand/`, Gruppe d), die Tests des Verbs `notiz` (Gruppe d), die Tests
+  der Tabelle `[wege]` und von `LOKAL_BIS` (`gemischt` lehnt das Kit ab) und
+  ein Test, der einen echten Plan aus der Geschichte von `Feld H` las.
+  `wiederholung_menschen` liegt jetzt in `bauauftrag` — `abschluss`,
+  `planer` und `notiz` holen sie dort, wenn sie einziehen.
+- **Die Ordner** kommen aus der Konfiguration (`kitpfade.py`):
+  `TEAM_PRODUKTIVCODE`, `TEAM_TEST_ORDNER`, `TEAM_PLAN_ORDNER` und
+  `TEAM_WEITERER_CODE` statt `src/`, `tests/`, `plans/` und dem festen
+  `messstand/`. Der Bau reicht sie jetzt an das Programm (bisher nur die
+  Prüfrollen). Ein anderes Programm als die Werkbank des Kits behält seine
+  festen Pfade; die Prüfung dafür (`FESTE_PFADE`) bleibt, bis die Rollen mit
+  S5b einziehen.
+- **Kein Weg in `werkbank.toml`:** `wege.py` liest nur den Stack; eine alte
+  Tabelle `[wege]` nennt `bau` als Hinweis (und der Installer beim Legen der
+  Vorlage), sie gilt nicht.
+- **Ein leerer Bestand ist nicht rot:** Ein frisches Projekt hat keinen Test,
+  pytest endet mit 5 (oder 4 ohne Test-Ordner). In `Feld H` gab es das nie;
+  im Kit wäre sonst die erste Stufe nie lokal gebaut worden. Gefunden hat es
+  der Test, in dem `./ralph.sh --lokal` mit der Werkbank des Kits baut.
+- **Die Suite für sich:** Werkbank und Kit haben je eine `conftest.py`, und
+  die Kit-Tests holen ihre Helfer mit `from conftest import …` — in einem
+  Lauf bekämen sie die falsche. `team-test`, der Selbsttest des Installers
+  und `kit-test` (Schritt 5d bzw. 6d) fahren sie deshalb getrennt;
+  `team-test` nur ohne weitere Argumente.
+- **Die Installation:** `--lokal` legt `team/werkbank/` samt Tests,
+  `werkbank.toml` aus `bootstrap/werkbank.toml` (nur wenn sie fehlt) und
+  `/notizen/` in die `.gitignore` (nicht, wenn das Projekt selbst einen
+  Ordner `notizen/` versioniert — dann eine Warnung). Die Zeile
+  `TEAM_PROGRAMM_BAU` kommt nur in eine Konfiguration, die derselbe Lauf
+  schreibt; ein Update mit `--lokal` nennt sie, statt sie einzutragen. Der
+  Weg bleibt `entfernt`, bis der Mensch ihn ändert. Der Kit-Stand
+  (`team/.kit-stand`) kennt die Dateien der Werkbank, S6 kann darauf bauen.
+- **Offen für S5b bis S5d:** die Verben der Prüfrollen (b), mit ihnen der
+  Wächter über die zwei Fassungen je Rolle (`BL-364`) und das Ende der
+  Prüfung fester Pfade; die Verben des Architekten (c), mit ihnen das Ende
+  der Forderung nach dem Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND` (Entscheid
+  vor S4) und `abschluss` über OpenRouter (offen aus S4); die Werkzeuge rund
+  ums Modell (d), mit `notiz` und den Messtests. `Feld H` kann auf die
+  Werkbank des Kits umstellen (`--update --lokal`); seine Tabelle `[wege]`
+  gilt dann nicht mehr.
 
 ## S6 — Der Rückkanal als Pflicht (Compliance)
 

@@ -252,6 +252,12 @@ def _lies(roh):
     return "\n".join(zeilen)
 
 
+# pytest: keine Tests gesammelt (Exit 5) — ein leerer Bestand, kein roter.
+PYTEST_KEINE_TESTS = 5
+# pytest: Aufruf falsch (Exit 4), etwa ein Test-Ordner, den es nicht gibt.
+PYTEST_AUFRUF_FALSCH = 4
+
+
 def smoke_test(wurzel, stack="python"):
     """Smoke-Test in der Wurzel: python läuft pytest, dart und flutter den jeweiligen Testbefehl;
     Frist FRIST_SMOKE_S, Rückgabe (Code, Ausgabe, Sekunden)."""

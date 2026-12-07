@@ -815,11 +815,18 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
         start = time.monotonic()
         code, aus, _ = bausteine.smoke_test(wurzel, stack=stack)
         lauf.bestand_s = time.monotonic() - start
-        if code != 0:
+        # Im Kit (Welle S5a): Ein frisches Projekt hat noch keinen Test — pytest endet dann mit 5 („no tests
+        # ran“), oder mit 4, wenn der Test-Ordner noch gar nicht da ist (Git legt leere Ordner nicht an). Ein
+        # leerer Bestand ist nicht rot; die Abnahmetests der Stufe sind dann die ersten Tests.
+        leer = stack == "python" and (
+            code == bausteine.PYTEST_KEINE_TESTS
+            or (code == bausteine.PYTEST_AUFRUF_FALSCH and not (wurzel / kitpfade.testordner()).exists()))
+        if code != 0 and not leer:
             raise Ablehnung(f"Bestand rot (Code {code}):\n{_ende(aus)}")
-        _log("bestand gruen")
+        _log("bestand leer" if leer else "bestand gruen")
         if not trocken:
-            _klartext(f"> Bestand grün ({round(lauf.bestand_s)} s)")
+            _klartext("> Bestand leer (noch keine Tests) — gilt als grün" if leer
+                      else f"> Bestand grün ({round(lauf.bestand_s)} s)")
         if stand is not None and not trocken:
             _merk_schreiben(stand)
 

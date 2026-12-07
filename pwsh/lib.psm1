@@ -1997,6 +1997,12 @@ function team_programmstufe {
         TEAM_GUARD_LAUFZEIT = "$TEAM_GUARD_LAUFZEIT"
         TEAM_GUARD_IGNORIERT = "$TEAM_GUARD_IGNORIERT"
         TEAM_PROGRAMM_OPENROUTER = "$TEAM_PROGRAMM_OPENROUTER"
+        # Welle S5a: die Ordner des Projekts fuer die Werkbank des Kits
+        # (team/werkbank/kitpfade.py) — dieselben wie bei den Pruefrollen.
+        TEAM_PRODUKTIVCODE = "$TEAM_PRODUKTIVCODE"
+        TEAM_TEST_ORDNER = "$TEAM_TEST_ORDNER"
+        TEAM_PLAN_ORDNER = "$TEAM_PLAN_ORDNER"
+        TEAM_WEITERER_CODE = "$TEAM_WEITERER_CODE"
     }
     if ($rc -eq -1) {
         Team-Fehler '[ralph] team/tools/programmstufe.py oder der Interpreter fehlt — die Stufe wird nicht lokal gebaut (Kit-BL-352).'

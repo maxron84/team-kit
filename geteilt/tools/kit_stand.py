@@ -77,9 +77,14 @@ def kit_dateien(kit, ziel):
     for ordner, muster, ziel_ordner in (
             ("geteilt/tools", "*.py", "team/tools"),
             ("geteilt/prompts", "*.md", "team/prompts"),
-            ("geteilt/tests", "test_*.py", "team/tests")):
+            ("geteilt/tests", "test_*.py", "team/tests"),
+            # Welle S5a: die Werkbank des local kit, nur wo sie liegt (--lokal).
+            ("geteilt/werkbank", "*.py", "team/werkbank"),
+            ("geteilt/werkbank/tests", "*.py", "team/werkbank/tests"),
+            ("geteilt/werkbank/tests/daten", "*", "team/werkbank/tests/daten")):
         for f in glob.glob(os.path.join(kit, ordner, muster)):
-            paare.append(f"{ziel_ordner}/{os.path.basename(f)}")
+            if os.path.isfile(f):
+                paare.append(f"{ziel_ordner}/{os.path.basename(f)}")
     paare += ["team/tests/conftest.py", "TEAM.md"]
     return sorted(p for p in set(paare)
                   if os.path.isfile(os.path.join(ziel, p)))

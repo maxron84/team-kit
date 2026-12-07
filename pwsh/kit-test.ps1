@@ -163,9 +163,10 @@ function Dateien-Mit-Endung {
 # BL-198 hat fuenf dazugelegt (README-Schritt 5/9), BL-196 eine (das
 # Aufraeumen der Abgleichsablage), BL-307 eine (das Update eines
 # Bestandsprojekts, 6c), BL-311 elf (Nachtrag, Konflikt und Einarbeiten in
-# Schritt 7). Wer eine Pruefung ergaenzt, zieht die
+# Schritt 7). Skizze H, Welle S5a fuenf (die Werkbank mit -Lokal, 6d). Wer eine
+# Pruefung ergaenzt, zieht die
 # Zahl nach — sonst meldet der Lauf am Ende, ein Schritt sei uebersprungen.
-$script:PruefungenSoll = 79
+$script:PruefungenSoll = 84
 
 # BL-195: Die Installer- und Update-Aufrufe ab Schritt 5 laufen mit
 # -OhneSelbsttest. Der Installer wuerde sonst jedes Mal die volle Suite
@@ -624,6 +625,40 @@ if ($ptBefehl) {
     if (-not $altWeg) { Gelb '(kein Abgleich-Verzeichnis erkannt — nichts weggeraeumt)' }
 } else {
     Gelb 'Python fehlt — das Update eines Bestandsprojekts ist UNGEPRÜFT.'
+    $script:Fehler = 1
+}
+
+# ------------------------------------- 6d/9 Die Werkbank des local kit (S5a)
+# Skizze H, Welle S5a — Gegenstueck zu Schritt 5d in kit-test.sh: Die Werkbank
+# kommt nur mit -Lokal in ein Projekt, und ihre Tests laufen im Kit immer. Ihre
+# Suite laeuft fuer sich (zwei conftest.py in einem Lauf vertragen sich nicht)
+# und zaehlt nicht zu den Suite-Durchgaengen des Kits.
+Kopf '6d/9 — Die Werkbank des local kit (install -Lokal, Skizze H Welle S5a)'
+$lokalZiel = Join-Path $basis 'lokal'
+Neues-WegwerfRepo $lokalZiel
+$lokalLog = Join-Path $basis 'install-lokal.log'
+& (Join-Path $KIT 'pwsh\install.ps1') $lokalZiel -NichtInteraktiv -OhneSelbsttest -Lokal *> $lokalLog
+$werkbankDa = (Test-Path (Join-Path $lokalZiel 'team\werkbank\werkbank.py')) -and
+              (Test-Path (Join-Path $lokalZiel 'team\werkbank\kitpfade.py')) -and
+              (Test-Path (Join-Path $lokalZiel 'team\werkbank\tests\conftest.py'))
+Pruefe '-Lokal: team/werkbank/ liegt da, samt Tests' $werkbankDa $true
+Pruefe '-Lokal: werkbank.toml aus der Vorlage' (Test-Path (Join-Path $lokalZiel 'werkbank.toml')) $true
+$konfigPs1 = Get-Content -Raw -LiteralPath (Join-Path $lokalZiel 'team.config.ps1') -ErrorAction SilentlyContinue
+Pruefe '-Lokal: TEAM_PROGRAMM_BAU zeigt auf die Werkbank' `
+    ("$konfigPs1" -match "TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '\S+ team/werkbank/werkbank\.py bau \{plan\} \{stufe\}'") $true
+$ignore = Get-Content -LiteralPath (Join-Path $lokalZiel '.gitignore') -ErrorAction SilentlyContinue
+Pruefe '-Lokal: /notizen/ in der .gitignore' (@($ignore) -contains '/notizen/') $true
+if ($ptBefehl) {
+    $werkbankLog = Join-Path $basis 'werkbank-pytest.log'
+    Push-Location $lokalZiel
+    try {
+        & $ptBefehl -m pytest -q -p no:cacheprovider team/werkbank/tests *> $werkbankLog
+        $werkbankGruen = ($LASTEXITCODE -eq 0)
+    } finally { Pop-Location }
+    Pruefe 'Suite der Werkbank in der Installation grün' $werkbankGruen $true
+    if (-not $werkbankGruen) { Get-Content -Tail 20 $werkbankLog | ForEach-Object { Zeile $_ } }
+} else {
+    Gelb 'Python fehlt — die Suite der Werkbank ist UNGEPRÜFT.'
     $script:Fehler = 1
 }
 

@@ -691,6 +691,42 @@ schützt den Loop vor einem hängenden Programm. Harry, Marv und Axel sehen die
 Abnahmetests im Plan-Ordner als fremdes Eigentum. `{{RUF}}vollautomatik{{ENDUNG}} --pruefen`
 nennt den Weg, über den gebaut wird.
 
+### Die Werkbank des Kits (install --lokal)?
+
+Das Kit bringt seine eigene Werkbank mit (Skizze H, Welle S5a): ein Programm, das
+dem lokalen Modell kleine, feste Aufträge gibt und das Ergebnis selbst prüft. Sie
+kommt nur mit `install --lokal` (pwsh `-Lokal`) ins Projekt, nach
+`team/werkbank/`. Dazu legt der Installer `werkbank.toml` in die Wurzel, wenn
+sie fehlt, trägt `/notizen/` in die `.gitignore` ein und setzt in einer frisch
+geschriebenen `{{KONFIG}}` `TEAM_PROGRAMM_BAU` auf die Werkbank:
+
+```bash
+TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"
+```
+
+- **Den Weg wählst du:** `TEAM_WEG_RALPH` bleibt, wie es ist. Für einen Lauf
+  rufst du `--lokal` zu, für alle setzt du `TEAM_WEG_RALPH=lokal`. Die
+  Werkbank liest keinen Weg — eine Tabelle `[wege]` in `werkbank.toml` gilt
+  nicht, und `bau` nennt sie als Hinweis.
+- **Was die Stufe tragen muss:** genau einen `bauauftrag`-Zaun — `aendern:` oder
+  `neu:` je Datei, `lesen:`, `abnahme:` je Ziel unter dem Test-Ordner — und
+  den Abnahmetest unter `<planstamm>/stufe-<N>/`. Die Ordner nimmt die Werkbank
+  aus `{{KONFIG}}` (`TEAM_PRODUKTIVCODE`, `TEAM_TEST_ORDNER`,
+  `TEAM_PLAN_ORDNER`, `TEAM_WEITERER_CODE`).
+- **Was sie braucht:** LM Studio mit seinem Server (`WERKBANK_URL`, Vorgabe
+  `http://127.0.0.1:1234`) und `lms` im PATH; über OpenRouter
+  `OPENROUTER_API_KEY` und das Modell aus `werkbank.toml`. Die übrigen
+  Einstellungen nennt `{{PYTHON}} team/werkbank/werkbank.py --hilfe`.
+- **Ein frisches Projekt** hat noch keinen Test: Die Werkbank baut trotzdem,
+  die Abnahmetests der ersten Stufe sind dann die ersten Tests.
+- **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
+  `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
+  `{{PYTHON}} -m pytest team/werkbank/tests`.
+- **Das Update** frischt eine vorhandene Werkbank auf; `werkbank.toml` fasst es
+  nicht an. Ein späteres `--update --lokal` holt die Werkbank nach — die Zeile
+  `TEAM_PROGRAMM_BAU` trägst du dann selbst ein (das Update fasst `{{KONFIG}}`
+  nicht an und nennt sie dir).
+
 ### Laufen auch die Prüfrollen über ein Programm?
 
 Harry, Marv, Frank und Axel können ebenso lokal laufen, je über ihr Programm
