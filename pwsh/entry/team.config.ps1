@@ -391,9 +391,13 @@ $TEAM_WEG_ARCHITEKT = Team-Wert 'TEAM_WEG_ARCHITEKT' 'entfernt'
 
 # Die Befehle je Verb, ausgefuehrt in der Wurzel des Repos: `plan` braucht
 # {auftrag}, `aushaertung` und `abschluss` brauchen {plan}. In einfachen
-# Anfuehrungszeichen eintragen, wie im Beispiel (Kit-BL-377). Beispiel
-# (Werkbank in src\; --lokal laesst ihr Modell statt des Architekten in der
-# Cloud schreiben):
+# Anfuehrungszeichen eintragen, wie im Beispiel (Kit-BL-377). Die Werkbank des
+# Kits traegt install -Lokal am Ende der Datei ein (--lokal laesst ihr Modell
+# schreiben statt des Architekten in der Sitzung):
+#     $TEAM_PROGRAMM_PLAN = Team-Wert 'TEAM_PROGRAMM_PLAN' 'python team/werkbank/werkbank.py plan {auftrag}'
+#     $TEAM_PROGRAMM_AUSHAERTUNG = Team-Wert 'TEAM_PROGRAMM_AUSHAERTUNG' 'python team/werkbank/werkbank.py aushaertung {plan} --lokal'
+#     $TEAM_PROGRAMM_ABSCHLUSS = Team-Wert 'TEAM_PROGRAMM_ABSCHLUSS' 'python team/werkbank/werkbank.py abschluss {plan} --lokal'
+# Ein anderes Programm geht genauso, etwa eine Werkbank in src\:
 #     $TEAM_PROGRAMM_PLAN = Team-Wert 'TEAM_PROGRAMM_PLAN' 'python src\werkbank.py plan {auftrag}'
 #     $TEAM_PROGRAMM_AUSHAERTUNG = Team-Wert 'TEAM_PROGRAMM_AUSHAERTUNG' 'python src\werkbank.py aushaertung {plan} --lokal'
 #     $TEAM_PROGRAMM_ABSCHLUSS = Team-Wert 'TEAM_PROGRAMM_ABSCHLUSS' 'python src\werkbank.py abschluss {plan} --lokal'

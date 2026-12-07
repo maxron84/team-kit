@@ -1,0 +1,764 @@
+"""Architekt im Loop (K31, BL-37): Das 72K schreibt aus einem Auftrag den Plan einer Kaskade Schritt für Schritt,
+erst den Schnitt der Stufen, dann je Stufe die Vorlage, dann den Fokus. Das Programm legt die Stücke hin, prüft jede
+Antwort, setzt den Plan zusammen und lässt danach je Stufe den Abnahmetest schreiben, mit demselben Modell."""
+import ast
+import os
+import re
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+import abnahmetest
+import abschluss
+import kitpfade
+import aushaertung
+import bauauftrag
+import lmrest
+import lmsteuerung
+import openrouter
+import protokoll
+import selbstpruefung
+from modellwahl import MODELL_GROSS
+
+MODELL = MODELL_GROSS
+VERSUCHE = 3
+STUFEN_HOECHSTENS = 12
+ZAUN = "`" * 3
+KOPF = ("Plan", "Typ", "Auftrag", "Vorbild")
+STRICH = "\u2014"
+GRENZE_UEBERSICHT_TOKEN = 10000
+
+
+def _auftrag_muster():
+    """<Plan-Ordner>/team-kaskade-<N>-<name>/auftrag.md — der Plan-Ordner aus TEAM_PLAN_ORDNER (Welle S5c)."""
+    return re.compile(rf"({re.escape(kitpfade.planordner())}/team-kaskade-\d+-[A-Za-z0-9-]+)/auftrag\.md")
+
+
+def _mit_ordnern(text):
+    """Die Auftraege an das Modell nennen src/ und tests/ — im Kit die Ordner aus der Konfiguration (Welle S5c).
+    Mit der Vorgabe bleibt der Text, wie er ist."""
+    prod, tests = kitpfade.produktivcode(), kitpfade.testordner()
+    if prod != "src":
+        text = re.sub(r"(?<![\w/.])src/", prod + "/", text)
+    if tests != "tests":
+        text = re.sub(r"(?<![\w/.])tests/", tests + "/", text)
+    return text
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|txt|json))`")
+
+
+def _genannte_ordner(text):
+    """Die Menge der Ordner (als Pfad ohne schließenden Schrägstrich, z. B. "src" oder "src/ordner"), die der
+    Auftragstext in Backticks über mindestens eine Datei src/.../name.py direkt in dem Ordner nennt; eine Datei
+    src/name.py nennt src/."""
+    ordner = set()
+    prod = re.escape(kitpfade.produktivcode())
+    for pfad in re.findall(rf"`({prod}/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.py)`", text):
+        ordner.add(pfad.rsplit("/", 1)[0])
+    return ordner
+
+
+class PlanFalsch(Exception):
+    """Auftrag oder Anfrage passen nicht (Exit 3); der Text nennt den Grund."""
+
+
+class NichtInForm(Exception):
+    """Eine Antwort des Modells ist nicht in Form; der Text nennt alle Fehler."""
+
+
+def auftrag_lesen(wurzel, pfad):
+    """Der Auftrag plans/team-kaskade-<N>-<name>/auftrag.md unter wurzel als dict: pfad, plan (der Plan daneben,
+    plans/team-kaskade-<N>-<name>.md), n, text (ganz, Zeilenenden LF), kopf (abschluss.kopf), rumpf (der Text nach
+    der ersten Zeile ---) und dateien (jede Datei in Backticks im Rumpf, die es unter wurzel gibt, jede einmal, in
+    ihrer Folge). PlanFalsch, wenn der Ort nicht passt, der Plan schon da ist, die Datei nicht lesbar ist, ein Feld
+    aus KOPF fehlt, Plan nicht mit Kaskade <N> und Gedankenstrich beginnt, der Rumpf leer ist oder eine Überschrift
+    Stufe oder einen Zaun bauauftrag oder fokus trägt."""
+    p = Path(pfad).as_posix()
+    m = _auftrag_muster().fullmatch(p)
+    if not m:
+        raise PlanFalsch(f"{pfad}: der Auftrag liegt unter {kitpfade.planordner()}/team-kaskade-<N>-<name>/auftrag.md")
+    plan, wurzel = m.group(1) + ".md", Path(wurzel)
+    n = abschluss.kaskade(plan)
+    if (wurzel / plan).exists():
+        raise PlanFalsch(f"{plan}: den Plan gibt es schon")
+    try:
+        text = (wurzel / p).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError) as fehler:
+        raise PlanFalsch(f"{p} nicht lesbar: {fehler}") from None
+    teile = text.split("\n---\n", 1)
+    kopf = {}
+    for zeile in teile[0].split("\n"):
+        m = re.fullmatch(r"\**([A-Za-zÄÖÜäöü]+)\**:?\s*\**\s+(.+)", zeile.strip())
+        if m:
+            kopf[m.group(1)] = m.group(2)
+    fehlt = [feld for feld in KOPF if not kopf.get(feld)]
+    if fehlt:
+        raise PlanFalsch(f"{p}: im Kopf fehlt {', '.join(fehlt)}")
+    if not kopf["Plan"].startswith(f"Kaskade {n} {STRICH} "):
+        raise PlanFalsch(f"{p}: Plan beginnt nicht mit Kaskade {n} und Gedankenstrich")
+    rumpf = teile[1].strip() if len(teile) == 2 else ""
+    if not rumpf:
+        raise PlanFalsch(f"{p}: nach der Zeile --- fehlt der Auftrag")
+    zaeune = [zaun for _, zaun, oeffnet in bauauftrag._zeilen_mit_zaun(rumpf.split("\n")) if oeffnet]
+    if aushaertung.stufen(rumpf) or {"bauauftrag", "fokus"} & set(zaeune):
+        raise PlanFalsch(f"{p}: der Auftrag trägt keine Überschrift Stufe und keinen Zaun bauauftrag oder fokus")
+    wurzel_res = Path(wurzel).resolve()
+    dateien = []
+    for d in dict.fromkeys(_DATEI.findall(rumpf)):
+        pfad = (wurzel / d).resolve()
+        if pfad.is_file() and pfad.is_relative_to(wurzel_res):
+            dateien.append(d)
+    return {"pfad": p, "plan": plan, "n": n, "text": text, "kopf": kopf, "rumpf": rumpf, "dateien": dateien}
+
+
+def uebersicht(wurzel, text=""):
+    """Die Übersicht über src/: ist die Token-Zahl der flachen Übersicht nicht mehr als GRENZE_UEBERSICHT_TOKEN,
+    die flache Übersicht; sonst gestaffelt \u2014 je Ordner mit .py-Dateien direkt in ihm eine Zeile (Pfad mit
+    Schrägstrich, Leerzeichen, in Klammern die Zahl, Leerzeichen, Module), danach je genanntem Ordner (sortiert)
+    die Detailzeilen der Dateien direkt in ihm im Format der flachen Übersicht."""
+    if not _uebersicht_grenze(wurzel):
+        return _uebersicht_flach(wurzel)
+    wurzel = Path(wurzel)
+    src = wurzel / kitpfade.produktivcode()
+    ordner_dateien = {}
+    for p in sorted(src.rglob("*.py"), key=lambda q: q.relative_to(wurzel).as_posix()):
+        ordner = p.parent.relative_to(wurzel).as_posix()
+        ordner_dateien.setdefault(ordner, []).append(p)
+    zeilen = [f"{o}/ ({len(d)} Module)" for o, d in sorted(ordner_dateien.items())]
+    for ordner in sorted(_genannte_ordner(text)):
+        if ordner not in ordner_dateien:
+            continue
+        for p in ordner_dateien[ordner]:
+            rel = p.relative_to(wurzel).as_posix()
+            text_p = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
+            try:
+                baum = ast.parse(text_p)
+            except SyntaxError:
+                zeilen.append(f"{rel} (nicht lesbar)")
+                continue
+            zeilen.append(f"{rel}: {(ast.get_docstring(baum) or '').split(chr(10))[0]}")
+            for k in baum.body:
+                if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    zeilen.append(f"  def {k.name}({ast.unparse(k.args)})")
+                elif isinstance(k, ast.ClassDef):
+                    zeilen.append(f"  class {k.name}")
+                else:
+                    zeilen += [f"  {z.id}" for z in getattr(k, "targets", []) if isinstance(z, ast.Name)]
+    return "\n".join(zeilen) + "\n"
+
+
+def _uebersicht_flach(wurzel):
+    """Die flache Übersicht über alle .py-Dateien unter src/ (rglob, sortiert nach dem Pfad relativ zur
+    Wurzel): je Datei eine Zeile mit dem vollständigen Pfad relativ zur Wurzel und der ersten Zeile des
+    Docstrings, darunter je Name oberster Ebene eine eingerückte Zeile; eine Datei mit SyntaxError steht
+    mit (nicht lesbar) da."""
+    wurzel = Path(wurzel)
+    zeilen = []
+    for p in sorted((wurzel / kitpfade.produktivcode()).rglob("*.py"), key=lambda q: q.relative_to(wurzel).as_posix()):
+        rel = p.relative_to(wurzel).as_posix()
+        text = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
+        try:
+            baum = ast.parse(text)
+        except SyntaxError:
+            zeilen.append(f"{rel} (nicht lesbar)")
+            continue
+        zeilen.append(f"{rel}: {(ast.get_docstring(baum) or '').split(chr(10))[0]}")
+        for k in baum.body:
+            if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                zeilen.append(f"  def {k.name}({ast.unparse(k.args)})")
+            elif isinstance(k, ast.ClassDef):
+                zeilen.append(f"  class {k.name}")
+            else:
+                zeilen += [f"  {z.id}" for z in getattr(k, "targets", []) if isinstance(z, ast.Name)]
+    return "\n".join(zeilen) + "\n"
+
+
+def _uebersicht_grenze(wurzel):
+    """True, wenn die Token-Zahl der flachen Übersicht (bauauftrag.schaetze über _uebersicht_flach) mehr als
+    GRENZE_UEBERSICHT_TOKEN ist; uebersicht und schnitt_lesen nutzen diese Funktion gemeinsam."""
+    return bauauftrag.schaetze(_uebersicht_flach(wurzel)) > GRENZE_UEBERSICHT_TOKEN
+
+
+def stuecke(wurzel, dateien):
+    """Die Dateien ganz, je nach einer Zeile --- <Pfad> --- im Codezaun (bauauftrag.umzaeunen); leer ohne Datei."""
+    teile = []
+    for d in dateien:
+        inhalt = (Path(wurzel) / d).read_text(encoding="utf-8", errors="replace")
+        teile.append(f"--- {d} ---\n" + bauauftrag.umzaeunen(inhalt, bauauftrag.SPRACHE.get(Path(d).suffix, "")))
+    return "\n".join(teile)
+
+
+def schnitt_lesen(text, wurzel):
+    """Der Schnitt aus der Antwort: je Stufe ein dict mit nr, titel, datei, neu (True bei neu:), funktionen (Liste)
+    und inhalt. Eine Stufe beginnt mit einer Überschrift Stufe <n>; darunter zählen nur die Zeilen neu:, aendern:,
+    funktion: (Namen durch Komma getrennt, Backticks fallen weg) und inhalt:. NichtInForm mit allen Fehlern: keine
+    Stufe, mehr als STUFEN_HOECHSTENS, Nummern nicht 1 bis n, nicht genau eine Zeile neu: oder aendern:, eine Datei
+    nicht als src/<name>.py, neu und die Datei gibt es schon, aendern und die Datei gibt es weder unter wurzel noch
+    aus einer früheren Stufe, aendern ohne funktion, ein Name, der keiner ist, Titel oder inhalt leer."""
+    stufen, fehler, angelegt = [], [], set()
+    gestaffelt = _uebersicht_grenze(wurzel)
+    prod = kitpfade.produktivcode()  # Welle S5c: im Kit aus TEAM_PRODUKTIVCODE (Vorgabe src)
+    pr = re.escape(prod)
+    for zeile in text.replace("\r\n", "\n").split("\n"):
+        m = re.fullmatch(r"#{2,4} *Stufe +(\d+)[ :\u2013\u2014-]*(.*?) *", zeile.strip())
+        if m:
+            stufen.append({"nr": int(m.group(1)), "titel": m.group(2), "datei": [], "neu": False, "funktionen": [],
+                           "inhalt": ""})
+            continue
+        schluessel, _, wert = zeile.strip().partition(":")
+        if stufen and schluessel in ("neu", "aendern", "funktion", "inhalt"):
+            s, wert = stufen[-1], wert.strip().strip("`").strip()
+            if schluessel == "funktion":
+                s["funktionen"] += [w.strip().strip("`") for w in wert.split(",") if w.strip()]
+            elif schluessel == "inhalt":
+                s["inhalt"] = wert
+            else:
+                s["datei"].append(wert)
+                s["neu"] = schluessel == "neu"
+    if not stufen:
+        raise NichtInForm(f"keine Stufe: je Stufe eine Zeile ## Stufe <n> {STRICH} <Titel>")
+    if len(stufen) > STUFEN_HOECHSTENS:
+        fehler.append(f"{len(stufen)} Stufen, höchstens {STUFEN_HOECHSTENS}")
+    if [s["nr"] for s in stufen] != list(range(1, len(stufen) + 1)):
+        fehler.append("Stufen nicht 1 bis n: " + ", ".join(str(s["nr"]) for s in stufen))
+    for s in stufen:
+        wo = f"Stufe {s['nr']}"
+        if len(s["datei"]) != 1:
+            fehler.append(f"{wo}: genau eine Zeile neu: oder aendern:, gefunden {len(s['datei'])}")
+        else:
+            d = s["datei"] = s["datei"][0]
+            if gestaffelt:
+                if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.py", d):
+                    fehler.append(f"{wo}: {d} ist keine Datei in {prod}/")
+                elif s["neu"] and (d in angelegt or (Path(wurzel) / d).exists()):
+                    fehler.append(f"{wo}: neu: {d}, die Datei gibt es schon")
+                elif not s["neu"] and d not in angelegt and not (Path(wurzel) / d).is_file():
+                    fehler.append(f"{wo}: aendern: {d}, die Datei gibt es nicht")
+            else:
+                if re.fullmatch(rf"{pr}/[A-Za-z0-9_]+\.py", d):
+                    if s["neu"] and (d in angelegt or (Path(wurzel) / d).exists()):
+                        fehler.append(f"{wo}: neu: {d}, die Datei gibt es schon")
+                    elif not s["neu"] and d not in angelegt and not (Path(wurzel) / d).is_file():
+                        fehler.append(f"{wo}: aendern: {d}, die Datei gibt es nicht")
+                elif re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)+[A-Za-z0-9_]+\.py", d):
+                    if s["neu"] or not (Path(wurzel) / d).is_file():
+                        fehler.append(
+                            f"{wo}: {d} ist eine Datei in einem Unterordner von {prod}/, Unterordner erst "
+                            f"ab der gestaffelten Übersicht")
+                else:
+                    fehler.append(f"{wo}: {d} ist keine Datei {prod}/<name>.py")
+            if s["neu"]:
+                angelegt.add(d)
+            elif not s["funktionen"]:
+                fehler.append(f"{wo}: aendern ohne Zeile funktion")
+        falsch = [w for w in s["funktionen"] if not w.isidentifier()]
+        if falsch:
+            fehler.append(f"{wo}: funktion {', '.join(falsch)} ist kein Name")
+        if not s["titel"] or not s["inhalt"]:
+            fehler.append(f"{wo}: Titel oder inhalt fehlt")
+    if fehler:
+        raise NichtInForm("; ".join(fehler))
+    return stufen
+
+
+def schnitt_text(schnitt):
+    """Der Schnitt als Text für die nächsten Anfragen: je Stufe die Überschrift, neu: oder aendern:, funktion: (wenn
+    da) und inhalt:."""
+    zeilen = []
+    for s in schnitt:
+        zeilen += [f"## Stufe {s['nr']} {STRICH} {s['titel']}", f"{'neu' if s['neu'] else 'aendern'}: {s['datei']}"]
+        if s["funktionen"]:
+            zeilen.append("funktion: " + ", ".join(s["funktionen"]))
+        zeilen.append(f"inhalt: {s['inhalt']}")
+    return "\n".join(zeilen) + "\n"
+
+
+_CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
+
+
+def vorlage_lesen(text, neu=True):
+    """Der Text einer Stufe aus der Antwort, ohne Leerraum am Rand. NichtInForm mit allen Fehlern: nicht genau ein
+    Codezaun, der Zaun nicht python, sein Inhalt kein Python (eingerückter Code zählt ohne seine Einrückung), eine
+    Überschrift oder eine Zeile **Verifikation außerhalb des Zauns (beides schreibt das Programm); ohne neu (eine
+    Stufe aendern, K32) auch jede Zeile oberster Ebene, die nach selbstpruefung.oberste nichts ist, also keine
+    Funktion, Klasse, Konstante, kein import und kein Docstring des Moduls."""
+    text = text.replace("\r\n", "\n").strip()
+    fehler, zaeune = [], _CODE.findall(text)
+    if len(zaeune) != 1:
+        fehler.append(f"genau ein Codeblock, gefunden {len(zaeune)}")
+    elif zaeune[0][1] != "python":
+        fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht python")
+    else:
+        try:
+            mod = ast.parse(textwrap.dedent(zaeune[0][2]))
+        except SyntaxError as e:
+            fehler.append(f"der Code ist kein Python: Zeile {e.lineno}: {e.msg}")
+        else:
+            if not mod.body:
+                fehler.append("der Codeblock ist leer")
+            elif not neu:
+                fehler += [f"Zeile {k.lineno} des Codes: bei aendern nur ganze Namen oberster Ebene (Funktion, "
+                           "Klasse, Konstante, import)" for i, k in enumerate(mod.body)
+                           if selbstpruefung.oberste(k, i == 0) is None]
+    draussen = _CODE.sub("", text)
+    if re.search(r"(?m)^ {0,3}#{1,6}[ \t]", draussen):
+        fehler.append("eine Überschrift außerhalb des Codeblocks")
+    if re.search(r"(?m)^\*\*Verifikation", draussen):
+        fehler.append("die Verifikation schreibt das Programm")
+    if fehler:
+        raise NichtInForm("; ".join(fehler))
+    return text
+
+
+def zaun_namen(text):
+    """Die Namen für den Zaun bauauftrag einer Stufe aendern aus ihrem Text (K33, Entscheid des Owners): je Knoten oberster
+    Ebene im ersten Codezaun python die Namen, die er bindet (selbstpruefung._namen), in ihrer Folge, jeder einmal;
+    import und Docstring bringen keinen. Ohne Codezaun python oder mit Code, der kein Python ist, leer."""
+    zaeune = [z for z in _CODE.findall(text.replace("\r\n", "\n")) if z[1] == "python"]
+    if not zaeune:
+        return []
+    try:
+        mod = ast.parse(textwrap.dedent(zaeune[0][2]))
+    except SyntaxError:
+        return []
+    return list(dict.fromkeys(n for k in mod.body for n in selbstpruefung._namen(k)))
+
+
+def fokus_lesen(text, schnitt=None):
+    """Die Zeilen des Fokus aus der Antwort: aus dem ersten Codezaun fokus, ohne ihn aus der ganzen Antwort; jede
+    ohne Leerraum am Rand, leere fallen weg. NichtInForm mit allen Fehlern: eine Zeile beginnt nicht mit naht:,
+    bewusst: oder marv:, keine naht:, ein Hochkomma (aushaertung.HOCHKOMMA) in einer Zeile; mit schnitt zusätzlich
+    aushaertung.naht_fehler für die naht-Zeilen gegen die Stämme der .py-Dateien aus schnitt."""
+    text = text.replace("\r\n", "\n")
+    zaun = next((z for z in _CODE.findall(text) if z[1] == "fokus"), None)
+    zeilen = [z.strip() for z in (zaun[2] if zaun else text).split("\n") if z.strip()]
+    fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
+              if not z.startswith(("naht:", "bewusst:", "marv:"))]
+    if not any(z.startswith("naht:") for z in zeilen):
+        fehler.append("keine Zeile naht:")
+    fehler += [f"Hochkomma in {z[:60]}" for z in zeilen if any(c in z for c in aushaertung.HOCHKOMMA)]
+    if schnitt is not None:
+        naehte = [z[len("naht:"):].strip() for z in zeilen if z.startswith("naht:")]
+        staemme = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(".py")}
+        if staemme:
+            fehler += aushaertung.naht_fehler(naehte, staemme)
+    if fehler:
+        raise NichtInForm("; ".join(fehler))
+    return zeilen
+
+
+SCHNITT = ("Du bist der Architekt eines Python-Projekts. Schneide den Auftrag unten in Stufen. Jede Stufe setzt "
+           "später ein kleines lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei und einen "
+           "Abnahmetest und antwortet mit Blöcken SEARCH/REPLACE.\n\n"
+           "Regeln:\n"
+           "- Jede Stufe ändert genau eine Datei src/<name>.py oder legt sie neu an.\n"
+           "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen.\n"
+           "- Erst die Bausteine, dann ihre Verdrahtung; jede Verdrahtung in einer bestehenden Datei (Aufruf, Verb, "
+           "Hilfe) ist eine eigene Stufe.\n"
+           "- Halte die Schnittstelle aus dem Auftrag ein: Dateien, Namen und Aufrufe.\n"
+           f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
+           "Antworte nur mit den Stufen, je genau so:\n"
+           f"## Stufe <n> {STRICH} <Titel>\n"
+           "neu: src/<name>.py   (oder aendern: src/<name>.py)\n"
+           "funktion: <Name>, <Name>   (bei aendern Pflicht: jede Funktion, Klasse oder Konstante oberster Ebene, die "
+           "die Stufe ändert oder anlegt)\n"
+           "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
+VORLAGE = ("Du bist der Architekt eines Python-Projekts und schreibst den Text einer Stufe aus dem Schnitt unten. Ein "
+           "kleines lokales Modell setzt ihn um: Es bekommt deinen Text, die Datei und einen Abnahmetest und übernimmt "
+           "deinen Code wörtlich.\n\n"
+           "Antworte genau so, ohne Überschrift:\n"
+           "**Umsetzung:** <was die Stufe baut; bei neu die neue Datei mit genau diesem Inhalt. Nenne jede Funktion "
+           "aus einer anderen Datei, die der Code aufruft, mit Aufruf und Rückgabe. Schließe mit: Alles andere "
+           "bleibt, wie es ist.>\n\n"
+           f"{ZAUN}python\n<der ganze Code der Stufe: vollständige Funktionen mit Docstring, ohne Auslassung>\n"
+           f"{ZAUN}\n\n"
+           "Regeln:\n"
+           "- Genau ein Codeblock, kein Test.\n"
+           "- Bei aendern nur ganze Namen oberster Ebene: Funktion, Klasse, Konstante oder import. Jeder ersetzt den "
+           "gleichnamigen der Datei an seiner Stelle; ein neuer kommt hinter den Namen, der in deinem Code davor "
+           "steht, sonst vor den danach, sonst ans Ende vor if __name__; ein neuer import ebenso unter den imports; "
+           "eine geänderte Funktion steht ganz da.\n"
+           "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
+           "- Ein Docstring sagt, was der Code tut, nicht mehr; Fehler laut als Ausnahme, nie still.\n"
+           "- Typografische Anführungszeichen und Gedankenstriche in Zeichenketten nur als Escape, etwa \\u201e.\n"
+           "- Zeilen höchstens 120 Zeichen.\n")
+FOKUS = ("Du bist der Architekt eines Python-Projekts. Nach dem Bau lesen zwei lokale Prüfer den neuen Code: Harry "
+         "sucht Lücken der Sicherheit, Marv bringt ihn mit kaputten Eingaben zu Fall. Schreib ihren Fokus: Welche "
+         "bestehenden Verträge berührt das Neue?\n\n"
+         "Antworte nur mit genau einem Block:\n"
+         f"{ZAUN}fokus\n"
+         "naht: <modul>.<funktion>: <was sie zusichert, in ganzen Sätzen, mit jeder Bedingung>\n"
+         "bewusst: <was so gewollt ist und kein Fund>\n"
+         "marv: <Eingaben und Fälle für Marv, durch Kommas getrennt>\n"
+         f"{ZAUN}\n\n"
+         "Regeln: je Funktion aus dem Schnitt höchstens eine Zeile naht:, mindestens eine, und der Dateiname "
+         "<modul>.py steht in aendern oder neu einer Stufe; kein Apostroph und kein einfaches Anführungszeichen; "
+         "jede Angabe in einer Zeile.\n")
+
+
+RUNDEN = 2
+RUNDE = ("Du bist der Architekt eines Python-Projekts. Das Programm hat die Vorlagen bis zu der Stufe unten in eine "
+         "Wegwerf-Kopie gesetzt und ihren Abnahmetest dort gefahren: Er ist rot. Entscheide am Auftrag, was ihm "
+         "widerspricht: die Vorlage dieser Stufe oder ihr Test.\n\n"
+         "Antworte genau so, im Urteil Vorlage oder Test:\n"
+         "Urteil: Vorlage\n"
+         "Grund: <ein Satz mit der Stelle im Auftrag>\n"
+         "Bei Urteil: Vorlage danach der ganze neue Text der Stufe, wie zuvor mit **Umsetzung:** und genau einem "
+         "Codeblock python; bei Urteil: Test nichts weiter, den Test schreibt danach der Testschreiber neu.\n")
+
+
+def runde_lesen(text, neu=True):
+    """Die Antwort einer Runde der Selbstprüfung (K32): (urteil, grund, vorlage). Die erste Zeile mit Inhalt ist
+    Urteil: Vorlage oder Urteil: Test (auch fett), die nächste Grund: mit Text; bei Vorlage ist vorlage der Rest
+    danach nach vorlage_lesen(rest, neu), bei Test None. NichtInForm mit allen Fehlern."""
+    zeilen = text.replace("\r\n", "\n").strip().split("\n")
+    voll = [k for k, z in enumerate(zeilen) if z.strip()] + [len(zeilen), len(zeilen)]
+    kopf = re.fullmatch(r"\**Urteil\**:?\**\s*\**(Vorlage|Test)\**\.?", "".join(zeilen[voll[0]:voll[0] + 1]).strip())
+    grund = re.fullmatch(r"\**Grund\**:?\**\s*(\S.*)", "".join(zeilen[voll[1]:voll[1] + 1]).strip())
+    fehler, vorlage = [], None
+    if not kopf:
+        fehler.append("die erste Zeile ist nicht Urteil: Vorlage oder Urteil: Test")
+    if not grund:
+        fehler.append("die zweite Zeile ist nicht Grund: mit einem Satz")
+    if kopf and kopf.group(1) == "Vorlage":
+        try:
+            vorlage = vorlage_lesen("\n".join(zeilen[voll[1] + 1:]), neu)
+        except NichtInForm as e:
+            fehler.append(str(e))
+    if fehler:
+        raise NichtInForm("; ".join(fehler))
+    return kopf.group(1), grund.group(1).strip(), vorlage
+
+
+def _passt(text, was):
+    """text, wenn er ins Fenster von MODELL passt; sonst PlanFalsch mit der geschätzten und der erlaubten Zahl."""
+    if not bauauftrag.passt(text, MODELL):
+        raise PlanFalsch(f"Anfrage {was} zu groß: {bauauftrag.schaetze(text)} Token geschätzt, höchstens "
+                         f"{bauauftrag.GRENZE[MODELL]}")
+    return text
+
+
+def _stufen_text(schnitt, texte):
+    """Die geschriebenen Stufen, je Überschrift und Text; keine heißt keine."""
+    return "".join(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{t}\n\n" for s, t in zip(schnitt, texte)) or "keine\n"
+
+
+def anfrage_schnitt(a, wurzel):
+    """Die Anfrage nach dem Schnitt: SCHNITT, der Auftrag, die Übersicht über src/ (mit dem Auftragstext für die
+    gestaffelte Ansicht) und die Dateien aus dem Auftrag ganz. PlanFalsch, wenn sie nicht ins Fenster von MODELL
+    passt."""
+    return _passt(f"{_mit_ordnern(SCHNITT)}\n=== AUFTRAG ===\n{a['text']}\n"
+                  f"=== ÜBERSICHT ÜBER {kitpfade.produktivcode()}/ ===\n"
+                  f"{uebersicht(wurzel, a['text'])}\n=== DATEIEN ===\n"
+                  f"{stuecke(wurzel, a['dateien'])}", "Schnitt")
+
+
+def anfrage_vorlage(a, wurzel, schnitt, texte, s):
+    """Die Anfrage nach dem Text der Stufe s: VORLAGE, der Auftrag, der Schnitt, diese Stufe, die Texte der früheren
+    Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei der Stufe, wenn es sie unter wurzel gibt. PlanFalsch,
+    wenn sie nicht ins Fenster von MODELL passt."""
+    dateien = list(a["dateien"])
+    if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
+        dateien.append(s["datei"])
+    return _passt(f"{_mit_ordnern(VORLAGE)}\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+                  f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
+                  f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}", f"Stufe {s['nr']}")
+
+
+def anfrage_fokus(a, schnitt, texte):
+    """Die Anfrage nach dem Fokus: FOKUS, der Auftrag, der Schnitt und die Texte aller Stufen. PlanFalsch, wenn sie
+    nicht ins Fenster von MODELL passt."""
+    return _passt(f"{_mit_ordnern(FOKUS)}\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+                  f"\n=== STUFEN ===\n{_stufen_text(schnitt, texte)}", "Fokus")
+
+
+def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
+    """Die Anfrage einer Runde der Selbstprüfung für die Stufe s (K32): RUNDE, der Auftrag, der Schnitt, diese Stufe,
+    die Texte der früheren Stufen, ihr Text, ihr Test, die rote Ausgabe und die Dateien wie bei anfrage_vorlage.
+    PlanFalsch, wenn sie nicht ins Fenster von MODELL passt."""
+    i, dateien = s["nr"] - 1, list(a["dateien"])
+    if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
+        dateien.append(s["datei"])
+    return _passt(f"{_mit_ordnern(RUNDE)}\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+                  f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
+                  f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
+                  f"\n=== TEST ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
+                  f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}",
+                  f"Runde Stufe {s['nr']}")
+
+
+def abnahme_pfad(n, nr):
+    """Der Abnahmetest der Stufe nr in Kaskade n: <Test-Ordner>/test_k<n>_stufe<nr>.py (TEAM_TEST_ORDNER)."""
+    return f"{kitpfade.testordner()}/test_k{n}_stufe{nr}.py"
+
+
+def plan_text(a, schnitt, texte, fokus):
+    """Der Plan: Kopf aus dem Auftrag (Plan, Typ, Auftrag, Vorbild) mit Stufen 1 bis n, RALPH_CAP=n und
+    BUDGET_EMPFEHLUNG_USD=0, dann der Rumpf des Auftrags; je Stufe die Überschrift, ihr Text, die Verifikation und
+    der Zaun bauauftrag (neu oder aendern, bei aendern je Name aus dem Text der Stufe nach zaun_namen eine Zeile
+    funktion (K33), abnahme nach abnahme_pfad); dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan
+    schrieb."""
+    k, n = a["kopf"], len(schnitt)
+    _m = re.search(r"Kaskade (\d+)", k["Plan"])
+    kaskade = int(_m.group(1)) if _m else n
+    teile = [f"# {k['Plan']}\n\n**Plan:** {k['Plan']}\n**Typ:** {k['Typ']}\n**Stufen:** 1\u2013{n}\n"
+             f"**Auftrag:** {k['Auftrag']}\n**Vorbild:** {k['Vorbild']}\nRALPH_CAP={n}\nBUDGET_EMPFEHLUNG_USD=0\n\n"
+             f"---\n\n{a['rumpf']}\n\n---\n\n"]
+    for s, text in zip(schnitt, texte):
+        zaun = f"{'neu' if s['neu'] else 'aendern'}: {s['datei']}\n"
+        if not s["neu"]:
+            zaun += "".join(f"funktion: {name}\n" for name in zaun_namen(text))
+        teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
+                     f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{ZAUN}\n\n")
+    teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
+                 + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
+                 f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
+    return "".join(teile)
+
+
+def _zeile(notizen, quelle, versuch, erg, sekunden, fehler):
+    """Eine Zeile im Protokoll unter notizen (art plan): ok ohne Fehler, sonst fehler mit den Fehlern als Grund und
+    Exit 6; Token und Zeiten aus erg, ohne erg None."""
+    protokoll.anhaengen(notizen, art="plan", quelle=quelle, modell=MODELL, ergebnis="fehler" if fehler else "ok",
+                        grund="; ".join(fehler), exit=6 if fehler else 0, sekunden=round(sekunden, 2),
+                        versuch=versuch, prompt_token=getattr(erg, "prompt_token", None),
+                        ausgabe_token=getattr(erg, "ausgabe_token", None),
+                        denk_token=getattr(erg, "denk_token", None), einlesen_s=getattr(erg, "einlesen_s", None),
+                        erzeugen_s=getattr(erg, "erzeugen_s", None))
+
+
+def fragen(url, anfrage, lesen, notizen, quelle):
+    """Bis zu VERSUCHE Anfragen an MODELL (Denkstufe medium), bis lesen(Antwort) ohne NichtInForm durchgeht; jede
+    weitere mit dem vorigen Text und den Fehlern (abschluss.wiederholung_menschen). Eine unbrauchbare Antwort
+    (lmrest.AntwortUnbrauchbar) zählt als Versuch. Je Anfrage eine Zeile im Protokoll (_zeile). Liefert (Wert,
+    Fehler); Wert None, wenn keine Antwort in Form war. lmrest.ServerNichtErreichbar wird an den Aufrufer
+    weitergereicht."""
+    meldung, fehler = anfrage, []
+    for versuch in range(1, VERSUCHE + 1):
+        t0, erg, antwort = time.monotonic(), None, ""
+        try:
+            erg = openrouter.auftrag(url, MODELL, meldung, max_tokens=bauauftrag.max_tokens(meldung, MODELL),
+                                 denkstufe="medium")
+            antwort = erg.text
+            wert = lesen(antwort)
+        except lmrest.ServerNichtErreichbar:
+            raise
+        except lmrest.AntwortUnbrauchbar as e:
+            erg, fehler = getattr(e, "ergebnis", None), [f"Antwort unbrauchbar: {e}"]
+        except NichtInForm as e:
+            fehler = [str(e)]
+        else:
+            _zeile(notizen, quelle, versuch, erg, time.monotonic() - t0, [])
+            return wert, []
+        _zeile(notizen, quelle, versuch, erg, time.monotonic() - t0, fehler)
+        meldung = abschluss.wiederholung_menschen(anfrage, antwort, fehler, MODELL)
+    return None, fehler
+
+
+def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
+    """Die Selbstprüfung der Stufe nr (K32): ihr Abnahmetest aus dem Plan (bauauftrag.lies), mit test dieser Text statt
+    der Datei, gegen die Vorlagen der Stufen 1 bis nr in einer Wegwerf-Kopie (selbstpruefung.gruen). Liefert (grün,
+    Ausgabe, Test). PlanFalsch, wenn bauauftrag.lies die Stufe ablehnt oder der Test fehlt."""
+    try:
+        abnahme = bauauftrag.lies(Path(wurzel), plan, nr).abnahme[0]
+    except bauauftrag.AuftragFalsch as e:
+        raise PlanFalsch(f"Stufe {nr}: {e}") from None
+    quelle = Path(wurzel) / abnahme.quelle
+    if test is None:
+        if not quelle.is_file():
+            raise PlanFalsch(f"Abnahmetest Stufe {nr} fehlt: {abnahme.quelle}")
+        test = quelle.read_text(encoding="utf-8")
+    stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:nr], texte[:nr])]
+    gruen, ausgabe = selbstpruefung.gruen(wurzel, stufen, test, abnahme.ziel)
+    return gruen, ausgabe, test
+
+
+def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
+    """Die Selbstprüfung der Stufe s mit den Runden, die sie noch hat (rest, je Nummer; K32): Ist ihr Test gegen die
+    Vorlagen rot (pruefe_stufe), fragt eine Runde unter einer Sitzung mit MODELL nach dem Urteil (anfrage_runde,
+    runde_lesen über fragen). Bei Vorlage ersetzt der neue Text den alten, und der Plan wird neu geschrieben
+    (plan_text); bei Test schreibt abnahmetest.abnahme_lokal den Test mit MODELL neu, mit Grund, altem Test und roter
+    Ausgabe als Zusatz und der Prüfung, dass er gegen die Vorlagen grün ist; gelingt das nicht, steht der alte Test
+    wieder da. Jede Runde zählt, auch eine ohne Antwort in Form. Liefert (Code, Grund): 0 grün; 6 rot und keine Runde
+    mehr, Grund rot nach den Runden und die letzte Zeile der Ausgabe mit FAILED oder ERROR am Anfang, sonst ihre
+    letzte Zeile; sonst der Code des Testschreibers außer 6 und 7. texte ändert sich an Ort und Stelle; PlanFalsch,
+    wenn der Testschreiber die Stufe ablehnt."""
+    i, wurzel = s["nr"] - 1, Path(wurzel)
+    while True:
+        gruen, ausgabe, test = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"])
+        if gruen:
+            return 0, ""
+        if rest[s["nr"]] <= 0:
+            zeilen = [z for z in ausgabe.strip().split("\n") if z.strip()] or ["rot"]
+            zeile = next((z for z in reversed(zeilen) if z.startswith(("FAILED", "ERROR"))), zeilen[-1])
+            return 6, f"rot nach den Runden: {zeile[:200]}"
+        rest[s["nr"]] -= 1
+        with openrouter.sitzung(url, wurzel) as sitzung:
+            sitzung.modell(MODELL)
+            antwort, _ = fragen(url, anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe),
+                                lambda t: runde_lesen(t, s["neu"]), notizen, f"{a['plan']}#runde-{s['nr']}")
+        if antwort is None:
+            continue
+        urteil, grund, vorlage = antwort
+        if urteil == "Vorlage":
+            texte[i] = vorlage
+            (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+            continue
+        quelle = wurzel / bauauftrag.lies(wurzel, a["plan"], s["nr"]).abnahme[0].quelle
+        zusatz = (f"=== DER ALTE TEST WAR FALSCH ===\nGrund: {grund}\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
+                  f"=== ROT GEGEN DIE VORLAGEN ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+        quelle.unlink()
+        try:
+            erg = abnahmetest.abnahme_lokal(
+                wurzel, a["plan"], s["nr"], zusatz=zusatz, modell=MODELL,
+                pruefen=lambda t: [] if pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)[0]
+                else ["gegen die Vorlagen rot"])
+        except bauauftrag.AuftragFalsch as e:
+            quelle.write_text(test, encoding="utf-8", newline="\n")
+            raise PlanFalsch(f"Abnahmetest Stufe {s['nr']}: {e}") from None
+        if erg["code"] != 0:
+            quelle.write_text(test, encoding="utf-8", newline="\n")
+        if erg["code"] not in (0, 6, 7):
+            return erg["code"], f"Testschreiber Code {erg['code']}: {'; '.join(erg['fehler'])}"
+
+
+def wortlaut_fehler(stueck, code):
+    """Der Fehler zu einem Stück aus der Schnittstelle, das in keiner Vorlage steht (K34, Entscheid des Owners): das Stück,
+    dann die Zeichenkette aus code, die ihm am nächsten kommt (selbstpruefung.naechste), ohne Zeichenkette der Satz,
+    dass die Vorlage keine hat, dann die Bitte, das Stück als eine zusammenhängende Zeichenkette zu schreiben."""
+    kette = selbstpruefung.naechste(stueck, code)
+    naechste = (f"Am nächsten kommt deine Zeichenkette \u201e{kette}\u201c." if kette is not None
+                else "Deine Vorlage hat keine Zeichenkette.")
+    return (f"Text aus der Schnittstelle fehlt Zeichen für Zeichen: \u201e{stueck}\u201c. {naechste} Schreib das "
+            "Stück als eine zusammenhängende Zeichenkette, nicht aus Teilen zusammengesetzt.")
+
+
+def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
+    """Der Wortlaut-Abgleich (K32, Entscheid des Owners): Fehlt ein Stück aus selbstpruebung.wortlaut(Rumpf) in jeder Vorlage
+    (selbstpruefung.fehlende), fragt die Stufe mit dem ähnlichsten Text eine Runde nach ihrem Text: die Anfrage der
+    Vorlage mit dem alten Text und je Stück dem Fehler aus wortlaut_fehler mit ihrem Code (K34), über fragen; jede zählt
+    als Runde der Stufe (rest, je Nummer). Hat eine solche Stufe keine Runde mehr, bleibt das Stück. Liefert die
+    Fehler, die danach bleiben, je Stufe Stufe <n>: mit den Stücken in \u201e…\u201c; leer heißt alles da. texte
+    ändert sich an Ort und Stelle."""
+    stuecke = selbstpruefung.wortlaut(a["rumpf"])
+    while True:
+        je = {}
+        for _, stueck, i in selbstpruefung.fehlende(stuecke, [_CODE.findall(t)[0][2] for t in texte]):
+            je.setdefault(i, []).append(stueck)
+        offen = [i for i in sorted(je) if rest[schnitt[i]["nr"]] > 0]
+        if not offen:
+            return [f"Stufe {schnitt[i]['nr']}: " + ", ".join(f"\u201e{x}\u201c" for x in je[i]) for i in sorted(je)]
+        for i in offen:
+            s = schnitt[i]
+            rest[s["nr"]] -= 1
+            fehler = [wortlaut_fehler(x, _CODE.findall(texte[i])[0][2]) for x in je[i]]
+            meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
+                                                     fehler, MODELL)
+            text, _ = fragen(url, meldung, lambda t: vorlage_lesen(t, s["neu"]), notizen,
+                             f"{a['plan']}#wortlaut-{s['nr']}")
+            if text is not None:
+                texte[i] = text
+
+
+def entwurf(notizen, a, schnitt, texte, fehlt, grund):
+    """Der Entwurf bei einem Halt nach dem Schnitt (K34, Entscheid des Owners): eine neue Datei unter notizen/plan/, Name
+    des Plans und Zeit, <Name>-<JJJJMMTT-HHMMSS>.md, in derselben Sekunde mit -2 bis -99; eine bestehende Datei
+    überschreibt entwurf nie. Darin die Zeilen Entwurf von werkbank.py plan: <Plan> und Halt: <Grund>, dann die
+    Abschnitte === SCHNITT === (schnitt_text), === STUFEN === (_stufen_text, die Texte der Stufen, die es gibt) und
+    === FEHLENDE STÜCKE === (je Stück eine Zeile; leer heißt keine, None heißt nicht geprüft). Meldet auf stderr
+    werkbank: plan: Entwurf: <Pfad> und liefert den Pfad; geht das Schreiben nicht, meldet es dort werkbank: plan:
+    Entwurf nicht geschrieben: <Fehler> und liefert None."""
+    stuecke = "nicht geprüft" if fehlt is None else ("\n".join(fehlt) or "keine")
+    grund = grund.replace("\n", " ")
+    text = (f"Entwurf von werkbank.py plan: {a['plan']}\nHalt: {grund}\n\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+            f"\n=== STUFEN ===\n{_stufen_text(schnitt, texte)}=== FEHLENDE STÜCKE ===\n{stuecke}\n")
+    ordner, name = Path(notizen) / "plan", f"{Path(a['plan']).stem}-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        ordner.mkdir(parents=True, exist_ok=True)
+        for n in range(1, 100):
+            pfad = ordner / (f"{name}.md" if n == 1 else f"{name}-{n}.md")
+            try:
+                with open(pfad, "x", encoding="utf-8", newline="\n") as f:
+                    f.write(text)
+            except FileExistsError:
+                continue
+            print(f"werkbank: plan: Entwurf: {pfad}", file=sys.stderr)
+            return pfad
+        raise OSError("zu viele Entwürfe in derselben Sekunde")
+    except OSError as fehler:
+        print(f"werkbank: plan: Entwurf nicht geschrieben: {fehler}", file=sys.stderr)
+        return None
+
+
+def _lauf(wurzel, a, url, notizen, stand):
+    """Der Ablauf von lauf ohne den Entwurf (K31, K32): Schnitt, Texte der Stufen, Wortlaut, Fokus, Plan,
+    Abnahmetests und Selbstprüfung, mit Meldungen und Exit-Codes wie bei lauf. Für den Entwurf (K34) trägt stand
+    schnitt, sobald der Schnitt in Form ist, texte (dieselbe Liste, die sich an Ort und Stelle ändert) und fehlt,
+    sobald der Wortlaut-Abgleich lief. Liefert (Exit-Code, Meldung)."""
+    with openrouter.sitzung(url, wurzel) as sitzung:
+        sitzung.modell(MODELL)
+        schnitt, fehler = fragen(url, anfrage_schnitt(a, wurzel), lambda t: schnitt_lesen(t, wurzel), notizen,
+                                 f"{a['plan']}#schnitt")
+        if schnitt is None:
+            return 6, f"Schnitt nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+        stand["schnitt"], texte = schnitt, stand["texte"]
+        for s in schnitt:
+            text, fehler = fragen(url, anfrage_vorlage(a, wurzel, schnitt, texte, s),
+                                  lambda t: vorlage_lesen(t, s["neu"]), notizen, f"{a['plan']}#stufe-{s['nr']}")
+            if text is None:
+                return 6, f"Stufe {s['nr']} nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+            texte.append(text)
+        rest = {s["nr"]: RUNDEN for s in schnitt}
+        fehlt = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest)
+        if fehlt:
+            return 6, f"Wortlaut nach {RUNDEN} Runden nicht in den Vorlagen: {'; '.join(fehlt)}"
+        fokus, fehler = fragen(url, anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
+                               notizen, f"{a['plan']}#fokus")
+        if fokus is None:
+            return 6, f"Fokus nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+    with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
+        f.write(plan_text(a, schnitt, texte, fokus))
+    for s in schnitt:
+        try:
+            erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL)
+        except bauauftrag.AuftragFalsch as e:
+            raise PlanFalsch(f"Plan geschrieben: {a['plan']}; Abnahmetest Stufe {s['nr']}: {e}") from None
+        if erg["code"] != 0:
+            return erg["code"], (f"Plan geschrieben: {a['plan']}; Abnahmetest Stufe {s['nr']} nicht geschrieben "
+                                 f"(Code {erg['code']}): {'; '.join(erg['fehler'])}")
+        code, grund = selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest)
+        if code != 0:
+            return code, f"Plan geschrieben: {a['plan']}; Selbstprüfung Stufe {s['nr']}: {grund}"
+    return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, je ein Abnahmetest, jede Stufe gegen ihren "
+               f"Test grün.\nNächster Schritt: architekt aushaertung {a['plan']}")
+
+
+def lauf(wurzel, auftrag):
+    """Der Architekt im Loop (K31, K32, K34): liest den Auftrag (auftrag_lesen), lädt unter einer Sitzung MODELL und
+    fragt mit fragen nach dem Schnitt, je Stufe nach dem Text (vorlage_lesen, bei aendern nur ganze Namen), dann der
+    Wortlaut-Abgleich (wortlaut_runden) und die Frage nach dem Fokus. Ist alles in Form, schreibt er den Plan neben
+    den Ordner des Auftrags (exklusiv), danach je Stufe den Abnahmetest mit abnahmetest.abnahme_lokal und MODELL und
+    prüft ihn gegen die Vorlagen (selbst); jede Stufe hat RUNDEN Runden für Wortlaut und Selbstprüfung zusammen. Je
+    Anfrage eine Zeile im Protokoll unter WERKBANK_NOTIZEN (Vorgabe notizen). Liefert (Exit-Code, Meldung): 0 Plan
+    und Tests geschrieben, jede Stufe gegen ihren Test grün; 6 eine Antwort nach VERSUCHE Versuchen nicht in Form
+    oder ein Text der Schnittstelle fehlt nach den Runden, dann ist nichts geschrieben, oder eine Stufe ist nach den
+    Runden rot, dann steht der Plan; sonst der Code des Testschreibers, der Plan steht dann. Wirft PlanFalsch (auch,
+    wenn der Testschreiber die Stufe ablehnt oder ein Abnahmetest fehlt), lmsteuerung.LmStudioFehler,
+    lmrest.ServerNichtErreichbar, OSError und KeyboardInterrupt. Bei jedem Halt nach dem Schnitt, einem Exit-Code
+    ungleich 0 wie einer Ausnahme, sichert er vorher den Entwurf unter WERKBANK_NOTIZEN (entwurf mit dem Schnitt, den
+    Texten der Stufen, die es gibt, den fehlenden Stücken und als Grund der Meldung oder Name und Text der Ausnahme;
+    K34). Meldung, Exit-Code und Ausnahme ändert der Entwurf nicht; vor dem Schnitt und bei Exit 0 gibt es keinen."""
+    wurzel = Path(wurzel)
+    a = auftrag_lesen(wurzel, auftrag)
+    url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+    notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+    stand = {"schnitt": None, "texte": [], "fehlt": None}
+    try:
+        code, meldung = _lauf(wurzel, a, url, notizen, stand)
+    except BaseException as e:
+        if stand["schnitt"] is not None:
+            entwurf(notizen, a, stand["schnitt"], stand["texte"], stand["fehlt"], f"{type(e).__name__}: {e}")
+        raise
+    if code != 0 and stand["schnitt"] is not None:
+        entwurf(notizen, a, stand["schnitt"], stand["texte"], stand["fehlt"], meldung)
+    return code, meldung

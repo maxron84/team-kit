@@ -11,6 +11,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit, Verbgruppe (c): der Architekt** (`BL-354`;
+  Skizze H, Welle S5c; die zwei Fragen vor S5c am 2026-12-07 wie empfohlen
+  entschieden). `plan`, `aushaertung` und `abschluss` aus `Feld H` (mit
+  `planer`, `selbstpruefung` und `textmass`) liegen jetzt in der Werkbank des
+  Kits, und `install --lokal` traegt ihre Befehle mit ein. `aushaertung`
+  schreibt die Scharfschalt-Sequenz des Kits nach `<planstamm>/sequenz.md`
+  (Zeiger, `vollautomatik --pruefen`, Start, `&& architekt abschluss`, zum
+  Schluss `entladen`) — die Bau-Kette aus `Feld H` faellt weg, den Bau faehrt
+  seit S1 der Loop. `abschluss --lokal` fragt mit `WERKBANK_OPENROUTER`
+  OpenRouter wie `plan` (der offene Punkt aus S4), legt das Abschluss-Doc
+  neben den Plan und nennt `openrouter/…` im Protokoll. Die Pruefung auf
+  `TEAM_PLAN_ORDNER_BESTAND` faellt (Entscheid vor S4). Ohne Schalter gilt
+  `entfernt` wie `TEAM_WEG_ARCHITEKT`. Die Pfade kommen aus der Konfiguration
+  — der Auftrag unter dem Plan-Ordner aus `TEAM_PLAN_ORDNER`, die Stufen im
+  Produktivcode aus `TEAM_PRODUKTIVCODE`, die Abnahmetests im Test-Ordner;
+  die Auftraege an das Modell nennen diese Ordner. Fuer den Architekten der
+  Werkbank des Kits faellt die Pruefung fester Pfade weg. Test:
+  `test_bl354_s5c_der_architekt_der_werkbank.py` (darin `abschluss` und
+  `plan` durchs Werkzeug) und `geteilt/werkbank/tests/test_kit_s5c_architekt.py`
+  (eine kuenstliche Kaskade statt der Daten aus der Geschichte von `Feld H`);
+  am Stand davor rot.
 - **Die Werkbank des local kit, Verbgruppe (b): die Pruefrollen** (`BL-354`;
   Skizze H, Welle S5b). Harry, Marv, Frank und Axel lokal liefen bis hier
   ueber ein fremdes Programm mit festen Pfaden (in `Feld H` `src/`, `tests/`,

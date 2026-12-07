@@ -1,0 +1,482 @@
+"""Stufe 1 — Plan lesen: Kopf und Stufen."""
+
+import ast
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import abnahmetest
+import abschluss
+import bau
+import bauauftrag
+import bausteine
+import textmass
+from modellwahl import MODELL_GROSS
+
+
+class AushaertungFalsch(Exception):
+    """Falsche Eingabe (später Exit 3)."""
+
+
+EXIT_OFFEN = 7
+
+
+KOPF = ("Plan", "Typ", "Stufen", "Auftrag", "Vorbild", "RALPH_CAP", "BUDGET_EMPFEHLUNG_USD")
+
+DATEIEN_JE_STUFE = 2
+VORLAGEN_JE_STUFE = 1
+
+# Rücklage für die Rot-Ausgabe, die `bau` anhängt (höchstens bau.AUSGABE_ENDE_ZEICHEN Zeichen,
+# zwei Byte je Zeichen als vorsichtige Schätzung; HM-77).
+ROT_RUECKLAGE = "ä" * (bau.AUSGABE_ENDE_ZEICHEN + 1)
+
+HOCHKOMMA = ("'", "\u2018", "\u2019", "\u201a", "\u201b")
+
+
+def stufen(text):
+    """Nummern (Gruppe 2 als Zahl) der Zeilen, auf die bauauftrag._STUFE passt und
+    die außerhalb jedes Codezauns stehen, in der Reihenfolge des Textes."""
+    text = text.replace("\r\n", "\n")
+    zeilen = text.split("\n")
+    ergebnis = []
+    for zeile, zustand, oeffnet in bauauftrag._zeilen_mit_zaun(zeilen):
+        if zustand is None:
+            m = bauauftrag._STUFE.search(zeile)
+            if m:
+                ergebnis.append(int(m.group(2)))
+    return ergebnis
+
+
+def fokus(wurzel, plan, lokal_bis=None):
+    text = (wurzel / plan).read_text(encoding="utf-8")
+    zeilen = text.replace("\r\n", "\n").split("\n")
+
+    oeffnet_count = sum(1 for _, state, oeffnet in bauauftrag._zeilen_mit_zaun(zeilen)
+                        if oeffnet and state == "fokus")
+    if oeffnet_count != 1:
+        raise AushaertungFalsch(f"genau ein fokus-Zaun erwartet, gefunden {oeffnet_count}")
+
+    fokus_zeilen = [z for z, state, _ in bauauftrag._zeilen_mit_zaun(zeilen) if state == "fokus"]
+    inhalt = fokus_zeilen[1:-1]
+
+    naht = []
+    bewusst = []
+    marv = []
+    for zeile in inhalt:
+        if zeile.strip() == "":
+            continue
+        if zeile.startswith("naht:"):
+            naht.append(zeile[len("naht:"):].strip())
+        elif zeile.startswith("bewusst:"):
+            bewusst.append(zeile[len("bewusst:"):].strip())
+        elif zeile.startswith("marv:"):
+            marv.append(zeile[len("marv:"):].strip())
+        else:
+            raise AushaertungFalsch(f"fokus: unbekannte Zeile: {zeile}")
+
+    if not naht:
+        raise AushaertungFalsch("fokus: keine naht")
+
+    N = abschluss.kaskade(plan)
+    kopf = abschluss.kopf(text)
+    thema = kopf["Plan"].removeprefix(f"Kaskade {N} — ")
+    stufen_nummern = stufen(text)
+    k = len(stufen_nummern)
+    cap = max(stufen_nummern, default=0)
+    bis = cap if lokal_bis is None else lokal_bis
+    titel = []
+    for n in stufen_nummern:
+        m = bauauftrag._STUFE.match(bauauftrag._block(zeilen, n, plan)[0][0])
+        titel.append(re.sub(r"^[\s—\-:]+", "", m.group(3)).strip() or f"Stufe {n}")
+
+    if bis == cap:
+        anfang = f"Kaskade {N} ({thema}): {k} lokale Stufen, je ein lokaler Commit feat(stufeN): "
+    elif bis == 0:
+        anfang = f"Kaskade {N} ({thema}): {k} Stufen in der Cloud (Ralph), je ein Commit feat(stufeN): "
+    else:
+        anfang = (f"Kaskade {N} ({thema}): {k} Stufen, 1 bis {bis} lokal, "
+                  f"{bis + 1} bis {cap} in der Cloud (Ralph), je ein Commit feat(stufeN): ")
+
+    ergebnis = (anfang
+                + "; ".join(f"({i}) {t}" for i, t in enumerate(titel, 1))
+                + "."
+                + " Prüfe die Nähte zu bestehenden Verträgen: "
+                + " ".join(f"({i}) {n}" for i, n in enumerate(naht, 1)))
+
+    if bewusst:
+        ergebnis += " Bewusst so und kein Fund: " + "; ".join(bewusst) + "."
+    if marv:
+        ergebnis += " Marv zusätzlich: " + " ".join(marv)
+
+    return ergebnis
+
+
+def fokusfehler(text):
+    fehler = []
+    for c in HOCHKOMMA:
+        if c in text:
+            fehler.append(f"Hochkomma: U+{ord(c):04X}")
+    if "\n" in text or "\r" in text:
+        fehler.append("Zeilenende")
+    return fehler
+
+
+def naht_fehler(naehte, staemme):
+    """Je Naht (Zeile ohne Kennwort) die Form <modul>.<funktion>: <text> prüfen: text, modul und funktion
+    nicht leer, genau ein Punkt dazwischen, modul in staemme; liefert die Liste der Fehler, leer heißt
+    in Ordnung."""
+    fehler = []
+    for naht in naehte:
+        m = re.match(r"^(\w+)\.(\w+): (.+)$", naht)
+        if not m:
+            fehler.append(f"fokus: naht {naht} nicht in der Form modul.funktion: text")
+            continue
+        if m.group(1) not in staemme:
+            fehler.append(f"fokus: naht {naht} nennt keine Datei aus aendern oder neu einer Stufe")
+    return fehler
+
+
+def naht_pruefen(wurzel, plan):
+    """Den fokus-Zaun des Plans lesen, die Stämme aller .py-Dateien aus aendern und neu aller Stufen mit
+    Zaun bauauftrag sammeln und naht_fehler liefern; ohne einen Stamm eine leere Liste."""
+    text = (wurzel / plan).read_text(encoding="utf-8")
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    fokus_zeilen = [z for z, state, _ in bauauftrag._zeilen_mit_zaun(zeilen) if state == "fokus"]
+    naehte = []
+    for zeile in fokus_zeilen[1:-1]:
+        if zeile.startswith("naht:"):
+            naehte.append(zeile[len("naht:"):].strip())
+    staemme = set()
+    for n in sorted(set(stufen(text))):
+        try:
+            auftrag = bauauftrag.lies(wurzel, plan, n)
+        except bauauftrag.AuftragFalsch:
+            continue
+        for pfad in auftrag.aendern + auftrag.neu:
+            if pfad.endswith(".py"):
+                staemme.add(Path(pfad).stem)
+    if not staemme:
+        return []
+    return naht_fehler(naehte, staemme)
+
+
+def fehler_plan(wurzel, plan, lokal_bis=None):
+    """Liste der Fehler für den Plan unter wurzel/plan; leer heißt in Ordnung."""
+    text = (wurzel / plan).read_text(encoding="utf-8")
+    kopf = abschluss.kopf(text)
+    fehler = []
+
+    for feld in KOPF:
+        wert = kopf.get(feld)
+        if wert is None or wert == "":
+            fehler.append(f"Plankopf: es fehlt {feld}")
+
+    nummern = stufen(text)
+    if not nummern:
+        fehler.append("Keine Stufen")
+    else:
+        if nummern != list(range(1, len(nummern) + 1)):
+            fehler.append("Stufen nicht lückenlos: " + ", ".join(str(n) for n in nummern))
+
+        ralph_cap = kopf.get("RALPH_CAP")
+        if ralph_cap is not None and ralph_cap != "":
+            cap = int(ralph_cap)
+            letzte = max(nummern)
+            if cap != letzte:
+                fehler.append(f"RALPH_CAP={ralph_cap}, letzte Stufe {letzte}")
+
+        zeilen = text.replace("\r\n", "\n").split("\n")
+        for n in sorted(set(nummern)):
+            if lokal_bis is None or n <= lokal_bis:
+                try:
+                    bauauftrag.lies(wurzel, plan, n)
+                except bauauftrag.AuftragFalsch as e:
+                    fehler.append(f"Stufe {n}: {e}")
+            else:
+                try:
+                    eintraege = bauauftrag._block(zeilen, n, plan)
+                except bauauftrag.AuftragFalsch as e:
+                    fehler.append(f"Stufe {n}: {e}")
+                else:
+                    if any(oeffnet and zaun == "bauauftrag" for _, zaun, oeffnet in eintraege):
+                        fehler.append(f"Stufe {n}: Cloud-Stufe (LOKAL_BIS={lokal_bis}) mit bauauftrag-Zaun")
+
+    return fehler
+
+
+def fehler_schnitt(wurzel, plan):
+    """Liste der Fehler für den Stufenschnitt; leer heißt in Ordnung."""
+    text = (wurzel / plan).read_text(encoding="utf-8")
+    fehler = []
+    for n in sorted(set(stufen(text))):
+        try:
+            auftrag = bauauftrag.lies(wurzel, plan, n)
+        except bauauftrag.AuftragFalsch:
+            continue
+
+        k = len(auftrag.aendern) + len(auftrag.neu)
+        if k > DATEIEN_JE_STUFE:
+            fehler.append(f"Stufe {n}: {k} Dateien zu ändern, höchstens {DATEIEN_JE_STUFE}")
+
+        zeilen = auftrag.aufgabe.replace("\r\n", "\n").split("\n")
+        vorlagen = sum(1 for _, _, oeffnet in bauauftrag._zeilen_mit_zaun(zeilen) if oeffnet)
+        if vorlagen > VORLAGEN_JE_STUFE:
+            fehler.append(f"Stufe {n}: {vorlagen} wörtliche Vorlagen, höchstens {VORLAGEN_JE_STUFE}")
+
+        inhalte = {}
+        for pfad in auftrag.lesen:
+            p = wurzel / pfad
+            inhalte[pfad] = p.read_bytes() if p.exists() else b""
+        for pfad in auftrag.aendern:
+            p = wurzel / pfad
+            inhalte[pfad] = p.read_bytes() if p.exists() else b""
+        for a in auftrag.abnahme:
+            q = wurzel / a.quelle
+            inhalte[a.ziel] = q.read_bytes() if q.exists() else b""
+
+        g = bauauftrag.GRENZE[MODELL_GROSS]
+        t = bauauftrag.schaetze(bauauftrag.baue(auftrag, inhalte, ROT_RUECKLAGE))
+        if t > g:
+            fehler.append(f"Stufe {n}: Auftrag zu groß ({t} Token geschätzt, höchstens {g})")
+
+    return fehler
+
+
+def funktion_pruefen(wurzel, plan):
+    """Die Zeilen funktion je Stufe (K26): (fehler, hinweise). Ein Fehler ist ein Name, der weder oberster Ebene in
+    einer .py-Datei aus aendern steht noch in einer Python-Vorlage des Plans eine Zeile mit def, class oder name =
+    beginnt; bau lehnte sonst jeden Versuch ab. Ein Hinweis ist eine Stufe, die eine .py-Datei ändert und keine Zeile
+    funktion hat: bau zäunt sie nicht ein und teilt sie nicht."""
+    text = (wurzel / plan).read_text(encoding="utf-8").replace("\r\n", "\n")
+    muster = re.compile(r"(?:async def|def|class) (\w+)|(\w+) *=(?!=)")
+    vorlagen = set()
+    for zeile, zaun, oeffnet in bauauftrag._zeilen_mit_zaun(text.split("\n")):
+        m = muster.match(zeile) if zaun == "python" and not oeffnet else None
+        if m:
+            vorlagen.add(m.group(1) or m.group(2))
+    fehler, hinweise = [], []
+    for n in sorted(set(stufen(text))):
+        try:
+            auftrag = bauauftrag.lies(wurzel, plan, n)
+        except bauauftrag.AuftragFalsch:
+            continue
+        py = [p for p in auftrag.aendern if p.endswith(".py")]
+        if py and not auftrag.funktionen:
+            hinweise.append(f"Stufe {n}: ändert {', '.join(py)} ohne Zeile funktion (kein Zaun, keine Teile)")
+        oben = set()
+        for p in py:
+            try:
+                baum = ast.parse((wurzel / p).read_text(encoding="utf-8-sig"))
+            except (OSError, SyntaxError, ValueError):
+                continue
+            for knoten in baum.body:
+                if getattr(knoten, "name", None):
+                    oben.add(knoten.name)
+                oben.update(z.id for z in getattr(knoten, "targets", []) if isinstance(z, ast.Name))
+                ziel = getattr(knoten, "target", None)
+                if isinstance(ziel, ast.Name):
+                    oben.add(ziel.id)
+        for name in auftrag.funktionen:
+            if name not in oben and name not in vorlagen:
+                fehler.append(f"Stufe {n}: funktion {name} steht in keiner Datei aus aendern und in keiner Vorlage")
+    return fehler, hinweise
+
+
+# Die Sequenz des Kits (Welle S5c; Entscheid des Owners, woertlich „Die Sequenz des Kits (Recommended)“): Zeiger
+# umlegen, Konsistenz-Check, Start, dann der Abschluss des Architekten — die Scharfschalt-Sequenz aus der Vorlage
+# (Regel 4). Die Bau-Kette aus `Feld H` (werkbank.py bau … && echo N > .ralph-state) faellt weg: Den Bau faehrt
+# seit Welle S1 der Loop des Kits, und die Pruefrollen startet die Vollautomatik. Zum Schluss entlaedt die
+# Werkbank ihre Modelle (K26, BL-33).
+SCHLUSS = "# Zum Schluss: Modelle der Werkbank entladen; ein Modell, das weichen musste, kommt zurück.\n"
+WERKBANK = "team/werkbank/werkbank.py"
+
+
+def _bahn(bahn):
+    """Entscheidet die Bahn aus bahn: None folgt dem System, bash und pwsh bleiben, sonst ValueError."""
+    if bahn is None:
+        return "pwsh" if os.name == "nt" else "bash"
+    if bahn in ("bash", "pwsh"):
+        return bahn
+    raise ValueError(f"bahn: {bahn}: erlaubt sind bash, pwsh")
+
+
+def sequenz(plan, fokus_text, bahn=None):
+    """Die Scharfschalt-Sequenz des Kits für plan, kopierfertig in der Bahn bash oder pwsh: Zeiger und Stufe,
+    dann Fokus, Konsistenz-Check, Start und Abschluss in einer Zeile, zum Schluss entladen."""
+    bahn = _bahn(bahn)
+    nr = abschluss.kaskade(plan)
+    vorher = (f"Erzeugt von `werkbank.py aushaertung` aus `{plan}`. Vorher mit Exit 0: `architekt plan` und "
+              f"`architekt aushaertung {plan}`. Den Plan committen und die Planungssitzung buchen, dann:\n")
+    if bahn == "pwsh":
+        return (f"# Scharfschalt-Sequenz (pwsh, im Projektordner)\n\n{vorher}\n```powershell\n"
+                f"# 1. Zeiger und Stufe (Kaskade {nr})\n"
+                f"Set-Content -Path .ralph-plan -Value '{plan}'\n"
+                f"Set-Content -Path .ralph-state -Value '1'\n"
+                f"# 2. Fokus, Konsistenz-Check, Start, dann der Abschluss des Architekten\n"
+                f"$env:TEAM_REDTEAM_FOCUS = '{fokus_text}'; .\\vollautomatik.cmd --pruefen && "
+                f".\\vollautomatik.cmd && .\\architekt.cmd abschluss; Remove-Item Env:TEAM_REDTEAM_FOCUS\n"
+                + SCHLUSS + f"python {WERKBANK} entladen\n```\n")
+    return (f"# Scharfschalt-Sequenz (bash, im Projektordner)\n\n{vorher}\n```bash\n"
+            f"# 1. Zeiger und Stufe (Kaskade {nr})\n"
+            f"echo {plan} > .ralph-plan\n"
+            f"echo 1 > .ralph-state\n"
+            f"# 2. Fokus, Konsistenz-Check, Start, dann der Abschluss des Architekten\n"
+            f"(export TEAM_REDTEAM_FOCUS='{fokus_text}'; ./vollautomatik.sh --pruefen && ./vollautomatik.sh) && "
+            f"./architekt.sh abschluss\n"
+            + SCHLUSS + f"python3 {WERKBANK} entladen\n```\n")
+
+
+def verb(plan, lokal=None):
+    def _stderr(msg):
+        print(f"werkbank: aushaertung: {msg}", file=sys.stderr)
+
+    try:
+        # 1. Wurzel
+        r = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise AushaertungFalsch("Wurzel nicht gefunden")
+        wurzel = Path(r.stdout.strip())
+
+        # Planname validieren
+        try:
+            abschluss.kaskade(plan)
+        except abschluss.AbschlussFalsch:
+            raise AushaertungFalsch(f"Planname passt nicht: {plan}")
+
+        # Plan vorhanden?
+        plan_pfad = wurzel / plan
+        if not plan_pfad.exists():
+            raise AushaertungFalsch(f"Plan fehlt: {plan}")
+
+        # Im Kit (Welle S5c): werkbank.toml traegt keinen Weg mehr. Ohne Schalter gilt entfernt, wie in `Feld H`
+        # und wie TEAM_WEG_ARCHITEKT im Kit: Die fehlenden Abnahmetests schreibt der Architekt in der Sitzung.
+        # Mit --lokal schreibt sie das Modell (mit dem Schalter WERKBANK_OPENROUTER ueber OpenRouter) — so ruft
+        # das Kit die Werkbank (TEAM_PROGRAMM_AUSHAERTUNG). Den Weg des Baus kennt das Kit (TEAM_WEG_RALPH).
+        lokal = False if lokal is None else lokal
+        text_plan = plan_pfad.read_text(encoding="utf-8")
+        cap = max(stufen(text_plan), default=0)
+        bis = cap
+
+        # 2. fehler_plan
+        fp = fehler_plan(wurzel, plan, bis)
+        if fp:
+            for f in fp:
+                _stderr(f)
+            return 3
+
+        # 3. Fehlende Abnahmequellen
+        token = textmass.mass(text_plan)["token"]
+        if token > textmass.GRENZE_DATEI:
+            print(f"Hinweis: Plan {plan}: {token} Token, höchstens {textmass.GRENZE_DATEI} (kürzen, nie still)")
+        nummern = [n for n in stufen(text_plan) if n <= bis]
+        if lokal:
+            for n in sorted(set(nummern)):
+                auftrag = bauauftrag.lies(wurzel, plan, n)
+                if not any(not (wurzel / a.quelle).exists() for a in auftrag.abnahme):
+                    continue
+                erg = abnahmetest.abnahme_lokal(wurzel, plan, n)
+                if erg["code"] == 0:
+                    for quelle in erg["geschrieben"]:
+                        print(f"Abnahmetest geschrieben: {quelle}")
+                    for quelle in erg.get("uebersprungen", []):
+                        print(f"Abnahmetest übersprungen, schon vorhanden: {quelle}")
+                elif erg["code"] == 6:
+                    _stderr(f"Abnahmetest nach 3 Versuchen nicht in Form: {'; '.join(erg['fehler'])}")
+                    return 6
+                elif erg["code"] == 4:
+                    _stderr(f"LM Studio: {'; '.join(erg['fehler'])}")
+                    return 4
+                elif erg["code"] == 130:
+                    _stderr("abgebrochen (Strg+C)")
+                    return 130
+        else:
+            fehlend = []
+            for n in sorted(set(nummern)):
+                auftrag = bauauftrag.lies(wurzel, plan, n)
+                for a in auftrag.abnahme:
+                    if not (wurzel / a.quelle).exists():
+                        fehlend.append(a.quelle)
+            if fehlend:
+                print(f"Abnahmetests fehlen: {', '.join(fehlend)}")
+                return EXIT_OFFEN
+
+        # 4. Abnahmetest-Form
+        form_fehler = []
+        for n in sorted(set(nummern)):
+            auftrag = bauauftrag.lies(wurzel, plan, n)
+            for a in auftrag.abnahme:
+                inhalt = (wurzel / a.quelle).read_text(encoding="utf-8")
+                fehler = abnahmetest.testfehler(inhalt)
+                if fehler:
+                    form_fehler.append(
+                        f"Abnahmetest nicht in Form: {a.quelle}: {'; '.join(fehler)}")
+        if form_fehler:
+            for f in form_fehler:
+                _stderr(f)
+            return 3
+
+        # 5. fehler_schnitt
+        fs = fehler_schnitt(wurzel, plan)
+        if fs:
+            for f in fs:
+                _stderr(f)
+            return 3
+
+        # 5b. Zeilen funktion (K26): ein unbekannter Name ist ein Fehler, fehlende Zeilen sind ein Hinweis
+        fz_fehler, fz_hinweise = funktion_pruefen(wurzel, plan)
+        for h in fz_hinweise:
+            _stderr(f"Hinweis: {h}")
+        if fz_fehler:
+            for f in fz_fehler:
+                _stderr(f)
+            return 3
+
+        # 6. Fokus
+        text = fokus(wurzel, plan, bis)
+        ff = fokusfehler(text)
+        if ff:
+            _stderr(f"Fokus: {'; '.join(ff)}")
+            return 3
+
+        # 6b. Naht-Check
+        nf = naht_pruefen(wurzel, plan)
+        if nf:
+            for f in nf:
+                _stderr(f)
+            return 3
+
+        # 7. (In `Feld H`: der Plan-Ordner in TEAM_PLAN_ORDNER_BESTAND.) Im Kit faellt die Pruefung (Entscheid
+        # des Owners vor S4, mit S5): Die Abnahmequellen schuetzt das Kit selbst (*/stufe-*/*).
+
+        # 8. Sequenz schreiben
+        plan_ohne_md = plan[:-3]
+        sequenz_pfad = wurzel / plan_ohne_md / "sequenz.md"
+        sequenz_pfad.parent.mkdir(parents=True, exist_ok=True)
+        with open(sequenz_pfad, "w", encoding="utf-8", newline="\n") as f:
+            f.write(sequenz(plan, text))
+
+        print(f"Plan bereit: {plan}")
+        print(f"Sequenz: {plan_ohne_md}/sequenz.md")
+        return 0
+
+    except AushaertungFalsch as e:
+        _stderr(str(e))
+        return 3
+    except bauauftrag.AuftragFalsch as e:
+        _stderr(str(e))
+        return 3
+    except ValueError as e:
+        _stderr(f"Eingabe nicht lesbar: {e}")
+        return 3
+    except bausteine.BausteinFehler as e:
+        _stderr(str(e))
+        return 1
+    except OSError as e:
+        _stderr(str(e))
+        return 1
+    except KeyboardInterrupt:
+        _stderr("abgebrochen (Strg+C)")
+        return 130

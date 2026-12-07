@@ -1262,8 +1262,8 @@ function Werkbank-Gewollt {
     return ($Lokal -or (Test-Path -LiteralPath (Join-Path $Ziel 'team\werkbank') -PathType Container))
 }
 
-# Die Zeilen der Werkbank in team.config.* (Welle S5a, S5b): der Bau und die
-# vier Pruefrollen, je ihr Verb mit den Platzhaltern, die programmstufe.py
+# Die Zeilen der Werkbank in team.config.* (Welle S5a bis S5c): der Bau, die
+# vier Pruefrollen und der Architekt, je ihr Verb mit den Platzhaltern, die programmstufe.py
 # verlangt. Gegenstueck zu werkbank_zeilen in install.sh.
 $script:WerkbankVerben = [ordered]@{
     BAU   = 'bau {plan} {stufe}'
@@ -1271,6 +1271,9 @@ $script:WerkbankVerben = [ordered]@{
     MARV  = 'marv --plan {plan} --von {von}'
     FRANK = 'frank {hm}'
     AXEL  = 'axel {hm}'
+    PLAN        = 'plan {auftrag}'
+    AUSHAERTUNG = 'aushaertung {plan} --lokal'
+    ABSCHLUSS   = 'abschluss {plan} --lokal'
 }
 
 function Werkbank-Zeilen {
@@ -2440,13 +2443,13 @@ if ($Lokal) {
         if (-not (Test-Path -LiteralPath $datei)) { continue }
         if ($n -eq 'team.config.sh') {
             $kopf = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------`n" +
-                    "# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt`n" +
+                    "# Gesetzt von install --lokal: Bau, Pruefrollen, Architekt. Der Weg bleibt`n" +
                     "# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (./ralph.sh --lokal); als EINFACHE`n" +
                     "# Zuweisung, wegen der Klammern (Kit-BL-377).`n"
             $zeilen = $kopf + ((Werkbank-Zeilen -Art 'sh' -Python $pyKonfig) -join "`n") + "`n"
         } else {
             $kopf = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------`n" +
-                    "# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt`n" +
+                    "# Gesetzt von install --lokal: Bau, Pruefrollen, Architekt. Der Weg bleibt`n" +
                     "# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (.\ralph.cmd --lokal).`n"
             $zeilen = $kopf + ((Werkbank-Zeilen -Art 'ps1' -Python $pyKonfig) -join "`n") + "`n"
         }

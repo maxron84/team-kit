@@ -123,6 +123,12 @@ hinten.
   passed (rot nur `test_bl173`), Suite der Werkbank 1205 passed,
   `kit-test.sh` grün am 2026-12-07 (1472 s, Linux, ohne pwsh) auf dem Stand
   von `ff59e46`.
+- **S5c ist gebaut** (2026-12-07): der Architekt der Werkbank — `plan`,
+  `aushaertung`, `abschluss` — im Kit, mit der Sequenz des Kits und
+  `abschluss` über OpenRouter (vor dem Bau entschieden, oben „Fragen an den
+  Owner — vor S5c“). Was der Vertrag offen ließ, steht unten im Abschnitt
+  S5c; die pwsh-Hälfte mit einem Punkt in
+  [`windows-nachweis.md`](windows-nachweis.md).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -179,7 +185,7 @@ hinten.
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
 | S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`; gebaut 2026-12-07** | `BL-354`, `BL-379` | L |
-| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) und (b) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
+| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) bis (c) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
@@ -622,6 +628,42 @@ wurde:
   die langen sind die Briefings. Was er gegeneinander halten soll, ist eine
   Entscheidung über Inhalt; vorgeschlagen: je Rolle die NORM-Sätze des
   Briefings, die lokal gelten, als Zitat-Paare wie im Regel-Inventar.
+
+### S5c — Der Architekt (gebaut am 2026-12-07)
+
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`).
+Übernommen aus `Feld H`, Stand `5a1631c`: `planer` (Verb `plan`),
+`aushaertung`, `abschluss`, dazu `selbstpruefung` und `textmass`, die sie
+brauchen. Was der Vertrag offen ließ und beim Bau entschieden wurde:
+
+- **Die Sequenz** (Entscheid vor S5c): `aushaertung` schreibt die
+  Scharfschalt-Sequenz des Kits in der Bahn der Maschine — Zeiger und Stufe,
+  dann Fokus, `--pruefen`, Start und `&& architekt abschluss` in einer
+  Zeile, zum Schluss `werkbank.py entladen`. Der Fokus kommt aus dem
+  `fokus`-Zaun. Den Kopf bildet der Satz, welche Läufe vorausgingen (die
+  Regel 4 der Vorlage).
+- **`abschluss` über OpenRouter** (Entscheid vor S5c): über
+  `openrouter.sitzung` und `openrouter.auftrag` wie `plan`; das Protokoll
+  nennt `openrouter/…`, und der Hinweis des Kits aus S4 („bestellt OpenRouter,
+  nicht belegt“) bleibt für ein anderes Programm.
+- **Ohne Schalter gilt `entfernt`**, wie in `Feld H` und wie
+  `TEAM_WEG_ARCHITEKT` im Kit: Dann schreibt die Werkbank nur den Teil ohne
+  Modell. Das Kit ruft sie mit `--lokal` (die Befehle aus `install --lokal`).
+- **Die Pfade:** der Auftrag unter `TEAM_PLAN_ORDNER` (auch beim Kit, wenn
+  der Befehl die Werkbank des Kits ruft — für ein anderes Programm bleibt
+  `plans/`), die Stufen im Produktivcode, die Abnahmetests im Test-Ordner,
+  das Abschluss-Doc neben dem Plan, Beutebuch und Ledger aus der
+  Konfiguration, Pläne auch als `ralph-kaskade-*`. Die Aufträge an das Modell
+  nennen `src/` — mit anderen Ordnern ersetzt die Werkbank das beim Senden.
+- **Nicht übernommen:** die Tests der alten Startsequenz und der Wege aus
+  `werkbank.toml`, und die Tests, die echte Kaskaden aus der Geschichte von
+  `Feld H` lasen (K8 bis K13; im Kit übersprangen sie sich ohnehin). Drei
+  davon, die Verhalten prüfen (Strg+C, Abschnitt 6, Programmfehler), laufen
+  jetzt an einem Test-Repo; für `abschluss --lokal` steht eine künstliche
+  Kaskade in `test_kit_s5c_architekt.py`.
+- **Der Berater zieht mit S7:** `consultant` samt Vermittler und Käfig stand
+  in der Liste für (c). Er gehört zu S7 („Der Berater, mit Stützen und einer
+  Probe“) und kommt dort ins Kit, nicht als halber Umzug davor.
 
 ## S6 — Der Rückkanal als Pflicht (Compliance)
 

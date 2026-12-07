@@ -1,0 +1,286 @@
+"""Selbstprüfung des Architekten im Loop (K32, BL-37): die Texte der Schnittstelle gegen die Vorlagen, und jede
+Vorlage in einer Wegwerf-Kopie gegen den Abnahmetest ihrer Stufe."""
+import ast
+import difflib
+import re
+import sys
+import textwrap
+
+import bausteine
+
+SCHNITTSTELLE = "## Schnittstelle"
+ZAUN_TEXT = "text"
+MIN_BUCHSTABEN = 3
+AUSGABE_ZEICHEN = 2000
+RAND = " \t'\",;:."
+_ZITAT = re.compile("\u201e([^\u201e\u201c]+)\u201c")
+_PLATZHALTER = re.compile(r"<[^<>\n]*>")
+_ZAUN = re.compile(r"(`{3,})[ \t]*([A-Za-z]*)")
+
+
+def _zitate(zeilen):
+    """Jeder Text in \u201e…\u201c in den Zeilen als (zitat, Text), Leerraum zu einem Leerzeichen, ab drei Zeichen
+    ohne Leerraum."""
+    texte = (" ".join(m.group(1).split()) for m in _ZITAT.finditer("\n".join(zeilen)))
+    return [("zitat", t) for t in texte if len(t.replace(" ", "")) >= 3]
+
+
+def wortlaut(rumpf):
+    """Die wörtlichen Texte der Schnittstelle (K32, Entscheid des Owners): im Abschnitt unter der Zeile SCHNITTSTELLE (auch
+    mit Text dahinter) bis zur nächsten Überschrift mit genau zwei Rauten außerhalb eines Codezauns. Jeder Text in
+    \u201e…\u201c außerhalb der Zäune (_zitate) und jede Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes
+    Stück ohne die Zeichen aus RAND am Rand und ab MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art,
+    etwa beispiel, zählen nicht. Liste in der Folge des Auftrags, jedes Paar einmal; ohne den Abschnitt leer."""
+    stuecke, prosa, drin, zaun, art = [], [], False, None, ""
+    for zeile in rumpf.replace("\r\n", "\n").split("\n"):
+        if zaun is not None:
+            if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
+                zaun = None
+            elif art == ZAUN_TEXT:
+                for teil in _PLATZHALTER.split(zeile):
+                    teil = teil.strip(RAND)
+                    if sum(c.isalpha() for c in teil) >= MIN_BUCHSTABEN:
+                        stuecke.append(("zeile", teil))
+        elif not drin:
+            drin = zeile.strip() == SCHNITTSTELLE or zeile.startswith(SCHNITTSTELLE + " ")
+        elif zeile.startswith("## "):
+            break
+        elif _ZAUN.match(zeile):
+            stuecke += _zitate(prosa)
+            prosa, (zaun, art) = [], _ZAUN.match(zeile).groups()
+        else:
+            prosa.append(zeile)
+    return list(dict.fromkeys(stuecke + _zitate(prosa)))
+
+
+def _zeichenketten(code):
+    """Jede Zeichenkette im Code einer Vorlage, auch die Teile einer f-Zeichenkette und jeder Docstring; ein Code, der
+    kein Python ist, hat keine."""
+    try:
+        baum = ast.parse(textwrap.dedent(code))
+    except SyntaxError:
+        return []
+    return [k.value for k in ast.walk(baum) if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+
+
+def _aehnlich(stueck, kette):
+    """Der längste gemeinsame Teil von stueck und kette ohne Groß- und Kleinschreibung, im Verhältnis zur Länge von
+    stueck: 0 bis 1."""
+    a, b = stueck.lower(), kette.lower()
+    if not a:
+        return 0.0
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size / len(a)
+
+
+def fehlende(stuecke, codes):
+    """Die Stücke aus wortlaut, die in keiner Vorlage stehen (K32): codes ist je Stufe der Code ihrer Vorlage. Ein
+    Stück steht da, wenn es Teil einer Zeichenkette aus _zeichenketten ist; ein zitat vergleicht mit Leerraum zu einem
+    Leerzeichen auf beiden Seiten, eine zeile Zeichen für Zeichen. Liste (art, stueck, i) in der Folge von stuecke: i
+    ist die Stufe ab 0, deren Zeichenkette dem Stück am ähnlichsten ist (_aehnlich), bei Gleichstand die erste."""
+    roh = [_zeichenketten(c) for c in codes]
+    platt = [[" ".join(k.split()) for k in liste] for liste in roh]
+    fehlt = []
+    for art, stueck in stuecke:
+        ketten = platt if art == "zitat" else roh
+        if any(stueck in k for liste in ketten for k in liste):
+            continue
+        werte = [max((_aehnlich(stueck, k) for k in liste), default=0.0) for liste in ketten]
+        fehlt.append((art, stueck, werte.index(max(werte)) if werte else 0))
+    return fehlt
+
+
+NAECHSTE_ZEICHEN = 200
+
+
+def naechste(stueck, code):
+    """Die Zeichenkette aus dem Code einer Vorlage, die stueck am nächsten kommt (K34, Entscheid des Owners): unter den
+    Zeichenketten aus _zeichenketten, Leerraum zu einem Leerzeichen, die mit dem größten Wert nach _aehnlich, bei
+    Gleichstand die erste. Ist sie länger als NAECHSTE_ZEICHEN, nur ihr Ausschnitt mit NAECHSTE_ZEICHEN Zeichen um
+    den längsten gemeinsamen Teil, ohne Groß- und Kleinschreibung wie bei _aehnlich. None, wenn der Code keine
+    Zeichenkette hat, auch wenn er kein Python ist."""
+    ketten = [" ".join(k.split()) for k in _zeichenketten(code)]
+    if not ketten:
+        return None
+    werte = [_aehnlich(stueck, k) for k in ketten]
+    kette = ketten[werte.index(max(werte))]
+    if len(kette) <= NAECHSTE_ZEICHEN:
+        return kette
+    a, b = stueck.lower(), kette.lower()
+    m = difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b))
+    anfang = min(max(m.b - (NAECHSTE_ZEICHEN - m.size) // 2, 0), len(kette) - NAECHSTE_ZEICHEN)
+    return kette[anfang:anfang + NAECHSTE_ZEICHEN]
+
+
+class EinsetzenFalsch(Exception):
+    """Eine Vorlage lässt sich nicht in ihre Datei setzen; der Text nennt den Grund."""
+
+
+def _namen(knoten):
+    """Die Namen, die ein Knoten oberster Ebene bindet: Funktion, Klasse oder Konstante (auch mit Annotation, bei
+    mehreren Zielen nur, wenn jedes ein Name ist); sonst leer."""
+    if isinstance(knoten, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return [knoten.name]
+    if isinstance(knoten, ast.Assign) and all(isinstance(z, ast.Name) for z in knoten.targets):
+        return [z.id for z in knoten.targets]
+    if isinstance(knoten, ast.AnnAssign) and isinstance(knoten.target, ast.Name):
+        return [knoten.target.id]
+    return []
+
+
+def oberste(knoten, erster=False):
+    """Was ein Knoten oberster Ebene für einsetzen ist: import (auch from), doc (ein Docstring des Moduls, nur als
+    erster), name (_namen nicht leer) oder None für alles andere."""
+    if isinstance(knoten, (ast.Import, ast.ImportFrom)):
+        return "import"
+    if (erster and isinstance(knoten, ast.Expr) and isinstance(knoten.value, ast.Constant)
+            and isinstance(knoten.value.value, str)):
+        return "doc"
+    return "name" if _namen(knoten) else None
+
+
+def _spanne(knoten):
+    """Erste Zeile ab 0 und die Zeile nach dem Ende eines Knotens, Dekoratoren eingeschlossen."""
+    return min([knoten.lineno] + [d.lineno for d in getattr(knoten, "decorator_list", [])]) - 1, knoten.end_lineno
+
+
+def _startblock(baum):
+    """Die erste Zeile ab 0 des Startblocks einer Datei (K36): der erste Knoten oberster Ebene if __name__ ==
+    "__main__": (auch mit den Seiten getauscht); ohne ihn None."""
+    for k in baum.body:
+        if (isinstance(k, ast.If) and isinstance(k.test, ast.Compare) and len(k.test.ops) == 1
+                and isinstance(k.test.ops[0], ast.Eq)
+                and {ast.unparse(k.test.left), ast.unparse(k.test.comparators[0])} == {"__name__", "'__main__'"}):
+            return k.lineno - 1
+    return None
+
+
+def einsetzen(text, code, neu):
+    """Die Datei nach der Vorlage einer Stufe (K32), Zeilenenden LF, der Code ohne gemeinsame Einrückung; bei neu der
+    Code allein. Sonst ersetzt jeder Name oberster Ebene des Codes den letzten gleichnamigen der Datei an seiner
+    Stelle; zeigt der Code einen Namen mehrmals, gilt der letzte. Bindet ein Knoten des Codes mehrere Namen, steht er
+    an der ersten ihrer Stellen in der Datei, und die anderen gleichnamigen Knoten fallen weg. Ein neuer Name kommt
+    an die Stelle der Vorlage (K36, Entscheid des Owners): hinter seinen Vorgänger, den nächsten Namen davor im Code, den
+    die Datei vor dem Startblock (_startblock) hat; ohne ihn vor seinen Nachfolger, den nächsten Namen danach im
+    Code, den die Datei vor dem Startblock hat; ohne beide ans Ende, vor den Startblock. Ein import, den es dort
+    nicht gibt, ebenso unter den imports des Codes; ohne import davor und danach, den die Datei vor dem Startblock
+    hat, nach den letzten import der Datei vor dem Startblock, ohne import nach ihren Docstring, sonst an den Anfang
+    (nach einem neuen Docstring). Neue Knoten an derselben Stelle stehen in der Folge des Codes. Ein Docstring des
+    Moduls ersetzt den der Datei. EinsetzenFalsch, wenn Code oder Datei kein Python sind oder der Code oberster
+    Ebene etwas anderes trägt (oberste)."""
+    code = textwrap.dedent(code.replace("\r\n", "\n")).strip("\n") + "\n"
+    try:
+        neuer = ast.parse(code)
+    except SyntaxError as e:
+        raise EinsetzenFalsch(f"der Code ist kein Python: Zeile {e.lineno}: {e.msg}") from None
+    if neu:
+        return code
+    text = text.replace("\r\n", "\n")
+    try:
+        alt = ast.parse(text)
+    except SyntaxError as e:
+        raise EinsetzenFalsch(f"die Datei ist kein Python: Zeile {e.lineno}: {e.msg}") from None
+    zeilen, quelle = text.rstrip("\n").split("\n") if text.strip() else [], code.split("\n")
+    start = _startblock(alt)
+    stellen, doc, hinter, vor_start = {}, None, 0, {}
+    for i, k in enumerate(alt.body):
+        art, frei = oberste(k, i == 0), start is None or _spanne(k)[0] < start
+        if art == "doc":
+            doc = _spanne(k)
+            hinter = doc[1]
+        elif art == "import":
+            stellen[ast.unparse(k)] = _spanne(k)
+            hinter = k.end_lineno if frei else hinter
+        for name in _namen(k):
+            stellen[name] = _spanne(k)
+            if frei and name not in vor_start:
+                vor_start[name] = _spanne(k)
+    ersatz, folge, kopf = {}, {"name": [], "import": []}, []
+    for i, k in enumerate(neuer.body):
+        art, (a, b) = oberste(k, i == 0), _spanne(k)
+        if art is None:
+            raise EinsetzenFalsch(f"Zeile {k.lineno} des Codes: oberster Ebene nur Funktion, Klasse, Konstante, "
+                                  "import oder Docstring")
+        if art == "doc":
+            kopf.append((doc or (0, 0), quelle[a:b]))
+            continue
+        spans = sorted(set(stellen[n] for n in (_namen(k) if art == "name" else [ast.unparse(k)]) if n in stellen))
+        if art == "name" and spans:
+            ersatz.update({s: [] for s in spans[1:]})
+            ersatz[spans[0]] = quelle[a:b]
+        if art == "name":
+            pos = next((vor_start[n] for n in _namen(k) if n in vor_start), spans[0] if spans else None)
+            folge[art].append((pos, quelle[a:b], i))
+        else:
+            folge[art].append((spans[0] if spans else None, quelle[a:b], i))
+    if folge["name"]:
+        letzter_idx = {}
+        for j, (s, stueck, idx) in enumerate(folge["name"]):
+            if s is None:
+                for n in _namen(neuer.body[idx]):
+                    letzter_idx[n] = j
+        folge["name"] = [e for j, e in enumerate(folge["name"])
+                         if e[0] is not None or any(n in letzter_idx and letzter_idx[n] == j
+                                                   for n in _namen(neuer.body[e[2]]))]
+    schritte = list(ersatz.items())
+    rest_samten = {}
+    for art, leer in (("name", ["", ""]), ("import", [])):
+        anker = [j for j, (s, _, _) in enumerate(folge[art]) if s is not None and (start is None or s[0] < start)]
+        davor, hinten, rest = {}, {}, []
+        for j, (s, stueck, idx) in enumerate(folge[art]):
+            if s is not None:
+                continue
+            vor, nach = [x for x in anker if x < j], [x for x in anker if x > j]
+            if vor:
+                hinten.setdefault(folge[art][vor[-1]][0][1], []).extend(leer + stueck)
+            elif nach:
+                davor.setdefault(folge[art][nach[0]][0][0], []).extend(stueck + leer)
+            else:
+                rest.append((idx, stueck))
+        gemischt = {}
+        for z, teil in list(davor.items()) + list(hinten.items()):
+            gemischt[z] = gemischt.get(z, []) + teil
+        schritte += [((z, z), teil) for z, teil in gemischt.items()]
+        if rest:
+            if art == "name" and start is not None and vor_start:
+                z = max(vor_start.values(), key=lambda s: s[1])[1]
+                vorne = True
+            else:
+                z = hinter if art == "import" else len(zeilen) if start is None else start
+                vorne = art == "name" and start is None
+            for idx, stueck in rest:
+                rest_samten.setdefault(z, []).append((idx, (leer + stueck) if vorne else (stueck + leer)))
+    for z, eintraege in sorted(rest_samten.items()):
+        eintraege.sort(key=lambda p: p[0])
+        schritte.append(((z, z), sum((l for _, l in eintraege), [])))
+    for (a, b), stueck in sorted(schritte + kopf, key=lambda s: s[0], reverse=True):
+        zeilen[a:b] = stueck
+    return "\n".join(zeilen).strip("\n") + "\n"
+
+
+def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
+    """Der Test einer Stufe gegen die Vorlagen bis zu ihr, in einer Wegwerf-Kopie (K32, bausteine.kopie): stufen ist
+    je Stufe (datei, code, neu) in ihrer Folge, jede eingesetzt mit einsetzen; der Test (Text) liegt in der Kopie
+    unter ziel. pytest -q ohne Farben und ohne addopts mit dem Interpreter dieses Programms, über bausteine.pruefe
+    (Umgebung wie die Abnahme). Liefert (grün, Ausgabe): grün bei Code 0, die Ausgabe höchstens die letzten
+    AUSGABE_ZEICHEN Zeichen; eine Vorlage, die sich nicht einsetzen lässt, ist rot mit dem Grund. Das Repo unter
+    wurzel bleibt, wie es ist."""
+    with bausteine.kopie(wurzel) as ort:
+        ort_abs = ort.resolve()
+        for datei, code, neu in stufen:
+            pfad = (ort / datei).resolve()
+            if not pfad.is_relative_to(ort_abs):
+                return False, f"{datei}: Pfad verlässt die Kopie"
+            try:
+                text = einsetzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
+            except (OSError, UnicodeDecodeError, EinsetzenFalsch) as fehler:
+                return False, f"{datei}: Vorlage nicht einsetzbar: {fehler}"
+            pfad.parent.mkdir(parents=True, exist_ok=True)
+            pfad.write_text(text, encoding="utf-8", newline="\n")
+        ziel_pfad = (ort / ziel).resolve()
+        if not ziel_pfad.is_relative_to(ort_abs):
+            return False, f"{ziel}: Pfad verlässt die Kopie"
+        ziel_pfad.parent.mkdir(parents=True, exist_ok=True)
+        ziel_pfad.write_text(test, encoding="utf-8", newline="\n")
+        code, ausgabe, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short",
+                                                  "-p", "no:cacheprovider", "-o", "addopts=", ziel], frist_s)
+    return code == 0, ausgabe[-AUSGABE_ZEICHEN:]

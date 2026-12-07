@@ -74,9 +74,11 @@ def _installiere(ziel, *schalter):
 
 
 # Die Zeilen, die install --lokal in eine frische Konfiguration schreibt (Welle S5a: der Bau, S5b: die
-# Pruefrollen) — je Verb die Platzhalter, die programmstufe.py verlangt.
+# Pruefrollen, S5c: der Architekt) — je Verb die Platzhalter, die programmstufe.py verlangt.
 ZEILEN = (("BAU", "bau {plan} {stufe}"), ("HARRY", "harry --plan {plan} --von {von}"),
-          ("MARV", "marv --plan {plan} --von {von}"), ("FRANK", "frank {hm}"), ("AXEL", "axel {hm}"))
+          ("MARV", "marv --plan {plan} --von {von}"), ("FRANK", "frank {hm}"), ("AXEL", "axel {hm}"),
+          ("PLAN", "plan {auftrag}"), ("AUSHAERTUNG", "aushaertung {plan} --lokal"),
+          ("ABSCHLUSS", "abschluss {plan} --lokal"))
 
 
 def _namen(ordner, muster="*"):
@@ -96,7 +98,7 @@ def test_lokal_legt_die_werkbank_an(tmp_path):
     assert (ziel / "werkbank.toml").read_bytes() == VORLAGE.read_bytes()
     assert "/notizen/" in (ziel / ".gitignore").read_text(encoding="utf-8").splitlines()
     sh = (ziel / "team.config.sh").read_text(encoding="utf-8")
-    ende = sh.rstrip().split("\n")[-5:]
+    ende = sh.rstrip().split("\n")[-len(ZEILEN):]
     assert ende == [f'TEAM_PROGRAMM_{n}="$TEAM_PYTHON team/werkbank/werkbank.py {v}"' for n, v in ZEILEN], ende
     ps1 = (ziel / "team.config.ps1").read_text(encoding="utf-8-sig")
     for n, v in ZEILEN:

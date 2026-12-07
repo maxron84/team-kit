@@ -698,8 +698,8 @@ dem lokalen Modell kleine, feste Aufträge gibt und das Ergebnis selbst prüft. 
 kommt nur mit `install --lokal` (pwsh `-Lokal`) ins Projekt, nach
 `team/werkbank/`. Dazu legt der Installer `werkbank.toml` in die Wurzel, wenn
 sie fehlt, trägt `/notizen/` in die `.gitignore` ein und setzt in einer frisch
-geschriebenen `{{KONFIG}}` die Befehle des Baus und der Prüfrollen auf die
-Werkbank (Welle S5b):
+geschriebenen `{{KONFIG}}` die Befehle des Baus, der Prüfrollen und des
+Architekten auf die Werkbank (Wellen S5a bis S5c):
 
 ```bash
 TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"
@@ -707,6 +707,9 @@ TEAM_PROGRAMM_HARRY="$TEAM_PYTHON team/werkbank/werkbank.py harry --plan {plan} 
 TEAM_PROGRAMM_MARV="$TEAM_PYTHON team/werkbank/werkbank.py marv --plan {plan} --von {von}"
 TEAM_PROGRAMM_FRANK="$TEAM_PYTHON team/werkbank/werkbank.py frank {hm}"
 TEAM_PROGRAMM_AXEL="$TEAM_PYTHON team/werkbank/werkbank.py axel {hm}"
+TEAM_PROGRAMM_PLAN="$TEAM_PYTHON team/werkbank/werkbank.py plan {auftrag}"
+TEAM_PROGRAMM_AUSHAERTUNG="$TEAM_PYTHON team/werkbank/werkbank.py aushaertung {plan} --lokal"
+TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan} --lokal"
 ```
 
 - **Den Weg wählst du:** `TEAM_WEG_RALPH` und `TEAM_WEG_<ROLLE>` bleiben, wie
@@ -725,6 +728,12 @@ TEAM_PROGRAMM_AXEL="$TEAM_PYTHON team/werkbank/werkbank.py axel {hm}"
   Einstellungen nennt `{{PYTHON}} team/werkbank/werkbank.py --hilfe`.
 - **Ein frisches Projekt** hat noch keinen Test: Die Werkbank baut trotzdem,
   die Abnahmetests der ersten Stufe sind dann die ersten Tests.
+- **Der Architekt über die Werkbank** (`TEAM_WEG_ARCHITEKT` auf `lokal`):
+  `aushaertung` schreibt die Scharfschalt-Sequenz des Kits nach
+  `<planstamm>/sequenz.md` (Zeiger, `--pruefen`, Start, dann `&& architekt
+  abschluss`), `abschluss` legt das Abschluss-Doc neben den Plan und fragt mit
+  dem Weg `openrouter` OpenRouter. Ohne `--lokal` schreiben beide nur den Teil
+  ohne Modell und lassen den Rest dir oder Claude.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.
@@ -801,8 +810,8 @@ ein: `TEAM_PROGRAMM_PLAN` mit `{auftrag}`, `TEAM_PROGRAMM_AUSHAERTUNG` und
   an, ohne Rollback. Gegenlesen und committen bleibt bei Claude oder dir.
 - **Exit 7 des Programms heißt offen** (Exit 46): Der Plan, die Aushärtung oder
   die Fragen des Abschlusses brauchen dich; die Meldung des Programms steht
-  darüber. Bis S5 verlangt die Werkbank bei `aushaertung` den Plan-Ordner in
-  `TEAM_PLAN_ORDNER_BESTAND` — das Kit zeigt ihre Meldung und baut keinen Umweg.
+  darüber. Die Werkbank aus `Feld H` verlangt bei `aushaertung` auch den
+  Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND`; die Werkbank des Kits nicht.
 - **Kosten:** Jeden Lauf bucht der Einstieg sofort als Architektenzeile unter
   Kaskade N — lokal 0 USD mit `auth` `lokal`, über OpenRouter `api` mit
   unbekanntem Betrag; Verb, Sekunden und Token stehen im Quellenfeld. Nennt

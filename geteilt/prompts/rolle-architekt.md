@@ -121,9 +121,11 @@ nichts, was ich nachlesen kann.
    und Abnahmetests daneben und committet nicht. Ich lese gegen — das Format
    oben, die Abnahmetests rot am Stand davor — und rufe
    `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`: Es prüft den Plan und
-   schreibt fehlende Abnahmetests und seine Startsequenz. Exit 46 heißt offen,
-   die Meldung steht darüber (bis S5 verlangt die Werkbank den Plan-Ordner in
-   `TEAM_PLAN_ORDNER_BESTAND`); Exit 47 heißt, es schrieb, wo es nicht durfte —
+   schreibt fehlende Abnahmetests und die Scharfschalt-Sequenz des Kits
+   (`<planstamm>/sequenz.md`). Exit 46 heißt offen,
+   die Meldung steht darüber (die Werkbank aus `Feld H` verlangt dabei den
+   Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND`, die des Kits nicht); Exit 47
+   heißt, es schrieb, wo es nicht durfte —
    nichts ist zurückgerollt. Erst danach committe ich Plan und Abnahmetests
    und buche meine Sitzung. Jeden Programmlauf hat der Einstieg schon
    gebucht, als Architektenzeile unter Kaskade N (lokal 0 USD, über

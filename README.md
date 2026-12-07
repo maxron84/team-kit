@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3017](https://img.shields.io/badge/Regressionstests-3017-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3021](https://img.shields.io/badge/Regressionstests-3021-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 320 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 321 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3017 Regressionstests.
+`TEAM.md` und 3021 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -453,8 +453,8 @@ davon die erste Ebene für den Bau: Mit `TEAM_WEG_RALPH=lokal` baut je Stufe ein
 konfiguriertes Programm statt der Agenten-CLI, etwa eine Werkbank mit lokalem
 Modell, und der Loop quittiert die Stufe am Diff (`BL-352`, Abschnitt in
 `TEAM.md`). Seit Welle S5a bringt das Kit diese Werkbank selbst mit:
-`install --lokal` legt sie nach `team/werkbank/`, und die Befehle des Baus
-und der Prüfrollen zeigen auf sie (S5b). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
+`install --lokal` legt sie nach `team/werkbank/`, und die Befehle des Baus,
+der Prüfrollen und des Architekten zeigen auf sie (S5b, S5c). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
 laufen auch die Prüfrollen über ihr Programm; das Kit prüft am Diff und am
 Beutebuch, ohne Rückfall auf die CLI (`BL-354`). Für einen Lauf setzt der
 Zuruf `--lokal`, `--openrouter` oder `--entfernt` den Weg, an jedem Einstieg;
@@ -762,10 +762,11 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       eine zweite ORCHESTRIERUNG, kein zweiter Zustandscode
 ├── prompts/            Sechs Rollen-Briefings (inkl. Architekt)
 ├── werkbank/           Die Werkbank des local kit (Skizze H, Welle S5): der
-│                       Bau samt Modellzugang und die Prüfrollen, übernommen
-│                       aus `Feld H`; nur mit install --lokal im Projekt,
-│                       ihre Suite unter tests/ läuft für sich
-├── tests/              245 Testdateien, 3017 Fälle — der Doppelbahn-Harnisch
+│                       Bau samt Modellzugang, die Prüfrollen und der
+│                       Architekt, übernommen aus `Feld H`; nur mit
+│                       install --lokal im Projekt, ihre Suite unter
+│                       tests/ läuft für sich
+├── tests/              246 Testdateien, 3021 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -1029,11 +1030,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3017 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3021 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 3017 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 3021 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1071,7 +1072,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 320 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 321 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

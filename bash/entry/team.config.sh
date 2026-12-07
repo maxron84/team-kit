@@ -416,9 +416,13 @@ TEAM_WEG_ARCHITEKT="${TEAM_WEG_ARCHITEKT:-entfernt}"
 
 # Die Befehle je Verb, ausgefuehrt in der Wurzel des Repos: `plan` braucht
 # {auftrag}, `aushaertung` und `abschluss` brauchen {plan}. Als EINFACHE
-# Zuweisung eintragen, wie im Beispiel (Kit-BL-377). Beispiel (Werkbank in
-# src/; --lokal laesst ihr Modell statt des Architekten in der Cloud
-# schreiben):
+# Zuweisung eintragen, wie im Beispiel (Kit-BL-377). Die Werkbank des Kits
+# traegt install --lokal am Ende der Datei ein (--lokal laesst ihr Modell
+# schreiben statt des Architekten in der Sitzung):
+#     TEAM_PROGRAMM_PLAN="$TEAM_PYTHON team/werkbank/werkbank.py plan {auftrag}"
+#     TEAM_PROGRAMM_AUSHAERTUNG="$TEAM_PYTHON team/werkbank/werkbank.py aushaertung {plan} --lokal"
+#     TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan} --lokal"
+# Ein anderes Programm geht genauso, etwa eine Werkbank in src/:
 #     TEAM_PROGRAMM_PLAN="python3 src/werkbank.py plan {auftrag}"
 #     TEAM_PROGRAMM_AUSHAERTUNG="python3 src/werkbank.py aushaertung {plan} --lokal"
 #     TEAM_PROGRAMM_ABSCHLUSS="python3 src/werkbank.py abschluss {plan} --lokal"

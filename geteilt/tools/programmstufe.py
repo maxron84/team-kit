@@ -164,7 +164,7 @@ DER ARCHITEKT (Verb `architekt`, Welle S4, Entscheid des Owners 2026-12-07)
     `Feld H` kennt `abschluss` keinen Weg ueber OpenRouter). Der Ausgang
     des Programms:
     0 -> 0, 7 -> 46 (offen, an den Menschen: der Plan, die Aushaertung —
-    bis S5 etwa der Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND` — oder die
+    bei der Werkbank aus `Feld H` etwa der Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND` — oder die
     Fragen des Abschlusses), 6 -> 1, 3 und 2 -> 2, 4 -> 42, 130 -> 130,
     sonst 1.
 
@@ -177,9 +177,10 @@ DER ARCHITEKT (Verb `architekt`, Welle S4, Entscheid des Owners 2026-12-07)
     sie, sagt die Meldung, wie man nachtraegt; der Ausgang bleibt.
 
     Vorab, ohne Aufruf (Exit 2): das Verb, der Weg (`entfernt` lehnt ab), der
-    Befehl mit seinem Platzhalter, das Ziel und seine Form, die festen Pfade
-    des Programms (`plans`, `tests`, `src`, bis S5 die Pfade aus der
-    Konfiguration nimmt).
+    Befehl mit seinem Platzhalter, das Ziel und seine Form (der Auftrag unter
+    dem Plan-Ordner aus `TEAM_PLAN_ORDNER`), die festen Pfade eines anderen
+    Programms als der Werkbank des Kits (`plans`, `tests`, `src` — die des
+    Kits nimmt sie seit Welle S5c aus der Konfiguration).
 
 Aufruf:
   programmstufe.py fahren --plan P --stufe N --befehl B --log DATEI [--frist S]
@@ -1490,7 +1491,14 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
 
 VERBEN_ARCHITEKT = ("plan", "aushaertung", "abschluss")
 PLATZ_ARCHITEKT = {"plan": "{auftrag}", "aushaertung": "{plan}", "abschluss": "{plan}"}
-AUFTRAG_RE = re.compile(r"^plans/team-kaskade-(\d+)-[A-Za-z0-9-]+/auftrag\.md$")
+def auftrag_muster(plan_ordner="plans"):
+    """<Plan-Ordner>/team-kaskade-<N>-<name>/auftrag.md — der Plan-Ordner aus
+    TEAM_PLAN_ORDNER (Welle S5c; die Werkbank des Kits liest ihn dort)."""
+    ordner = _norm(plan_ordner) or "plans"
+    return re.compile(rf"^{re.escape(ordner)}/team-kaskade-(\d+)-[A-Za-z0-9-]+/auftrag\.md$")
+
+
+AUFTRAG_RE = auftrag_muster()
 PLAN_NUMMER_RE = re.compile(r"(?:^|/)(?:team|ralph)-kaskade-(\d+)-[^/]*\.md$")
 
 
@@ -1598,9 +1606,9 @@ def architekt_abbilden(verb, code, weg="lokal"):
             "plan": "Der Plan ist offen (Exit 7, die Meldung steht darüber) — an "
                     "den Menschen.",
             "aushaertung": "Die Aushärtung ist offen (Exit 7, ihre Meldung steht "
-                           "darüber) — an den Menschen. Bis S5 verlangt die Werkbank "
-                           "den Plan-Ordner in TEAM_PLAN_ORDNER_BESTAND; das Kit baut "
-                           "keinen Umweg (Entscheid des Owners 2026-12-07).",
+                           "darüber) — an den Menschen. Die Werkbank aus `Feld H` "
+                           "verlangt dabei auch den Plan-Ordner in "
+                           "TEAM_PLAN_ORDNER_BESTAND; die des Kits nicht (Welle S5c).",
             "abschluss": "Fragen offen (Exit 7, die Datei steht darüber) — an den "
                          "Menschen: beantworten, dann abschluss noch einmal.",
         }[verb]
@@ -1706,10 +1714,15 @@ def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
         return _rolle_vorab(f"{'Der Auftrag' if verb == 'plan' else 'Der Plan'} "
                             f"{ziel_rel} fehlt.")
     if verb == "plan":
-        treffer = AUFTRAG_RE.match(ziel_rel)
+        # Die Werkbank des Kits liest den Plan-Ordner aus TEAM_PLAN_ORDNER (Welle
+        # S5c); ein anderes Programm hat seine festen Pfade — fuer die Werkbank
+        # aus `Feld H` plans/, und ein anderer Wert meldet sich unten.
+        plaene = ((_norm(umgebung.get("TEAM_PLAN_ORDNER") or "") or "plans")
+                  if ist_werkbank_des_kits(befehl) else "plans")
+        treffer = auftrag_muster(plaene).match(ziel_rel)
         if not treffer:
             return _rolle_vorab(f"Der Auftrag {ziel_rel} liegt nicht unter "
-                                f"plans/team-kaskade-<N>-<name>/auftrag.md — nur dort "
+                                f"{plaene}/team-kaskade-<N>-<name>/auftrag.md — nur dort "
                                 f"liest ihn das Programm, und daneben schreibt es "
                                 f"Plan und Abnahmetests.")
         plan_rel = ziel_rel[:-len("/auftrag.md")] + ".md"
@@ -1722,11 +1735,13 @@ def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
                                 f"bucht.")
         plan_rel = ziel_rel
     kaskade = treffer.group(1)
-    befunde = feste_pfade_befunde(["architekt"], umgebung, wurzel)
+    befunde = feste_pfade_befunde(["architekt"], umgebung, wurzel,
+                                  befehle={"architekt": befehl})
     if befunde:
         print(f"programmstufe.py: Der Architekt {wie} passt nicht zu den festen "
-              f"Pfaden des Programms (bis S5 nimmt die Werkbank sie nicht aus der "
-              f"Konfiguration):", file=sys.stderr)
+              f"Pfaden des Programms (die Werkbank des Kits, install --lokal, nimmt "
+              f"sie aus der Konfiguration; ein anderes Programm hat seine "
+              f"eigenen):", file=sys.stderr)
         for satz in befunde:
             print(f"  - {satz}", file=sys.stderr)
         return _rolle_vorab("Werte angleichen oder in der Sitzung von Claude planen "

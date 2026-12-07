@@ -866,15 +866,18 @@ pytest_mitschnitt() {
 werkbank_gewollt() {
     [ "$LOKAL" -eq 1 ] || [ -d "$ZIEL/team/werkbank" ]
 }
-# Die Zeilen der Werkbank in team.config.* (Welle S5a, S5b): der Bau und die
-# vier Pruefrollen, je ihr Verb mit den Platzhaltern, die programmstufe.py
+# Die Zeilen der Werkbank in team.config.* (Welle S5a bis S5c): der Bau, die
+# vier Pruefrollen und der Architekt, je ihr Verb mit den Platzhaltern, die programmstufe.py
 # verlangt. bash als EINFACHE Zuweisung — in der Vorgabeform endete
 # "${NAME:-…}" an der ersten "}" (Kit-BL-377).
 WERKBANK_VERBEN="BAU:bau {plan} {stufe}
 HARRY:harry --plan {plan} --von {von}
 MARV:marv --plan {plan} --von {von}
 FRANK:frank {hm}
-AXEL:axel {hm}"
+AXEL:axel {hm}
+PLAN:plan {auftrag}
+AUSHAERTUNG:aushaertung {plan} --lokal
+ABSCHLUSS:abschluss {plan} --lokal"
 werkbank_zeilen() {  # werkbank_zeilen sh|ps1 [nur-fehlende <datei>]
     local art="$1" datei="${3:-}" zeile name verb
     while IFS= read -r zeile; do
@@ -2363,10 +2366,10 @@ if [ "$LOKAL" -eq 1 ]; then
         [ -f "$ZIEL/$name" ] || continue
         case "$name" in
             team.config.sh)
-                { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (./ralph.sh --lokal); als EINFACHE\n# Zuweisung, wegen der Klammern (Kit-BL-377).\n'
+                { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: Bau, Pruefrollen, Architekt. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (./ralph.sh --lokal); als EINFACHE\n# Zuweisung, wegen der Klammern (Kit-BL-377).\n'
                   werkbank_zeilen sh; } >> "$ZIEL/$name" ;;
             team.config.ps1)
-                { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (.\\ralph.cmd --lokal).\n'
+                { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: Bau, Pruefrollen, Architekt. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (.\\ralph.cmd --lokal).\n'
                   werkbank_zeilen ps1; } >> "$ZIEL/$name" ;;
         esac
     done

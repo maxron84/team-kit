@@ -516,7 +516,9 @@ unter `geteilt/werkbank/`, kommt mit `install --lokal` nach `team/werkbank/`,
 nimmt die Ordner aus der Konfiguration und liest keinen Weg; `./ralph.sh
 --lokal` baut damit eine Stufe. Danach Welle S5b: die Prüfrollen der Werkbank,
 ebenso mit den Pfaden aus der Konfiguration; für sie fällt die Prüfung fester
-Pfade weg.
+Pfade weg. Dann Welle S5c: der Architekt der Werkbank —
+`aushaertung` schreibt die Sequenz des Kits, `abschluss` läuft mit dem
+Schalter über OpenRouter.
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles
