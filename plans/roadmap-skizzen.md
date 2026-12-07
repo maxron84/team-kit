@@ -521,7 +521,10 @@ Pfade weg. Dann Welle S5c: der Architekt der Werkbank —
 Schalter über OpenRouter. Zuletzt Welle S5d: die Werkzeuge rund ums Modell
 samt Messstand; die Daten der Maschine liegen unter `~/.werkbank/`, nie im
 Repo, und die Fenster-Messung bleibt in `Feld H` (`BL-383`). Damit ist S5
-gebaut.
+gebaut. Danach Welle S6: der Rückkanal als Pflicht — Startprüfung und
+`team-status` nennen eine geänderte Kit-Datei mit dem Weg über `kit-melden`,
+der Closeout verlangt die Zeile „Kit-Meldungen dieser Kaskade“, und ein Update
+nennt die Tests, die an einer ersetzten Datei hängen (`BL-378`).
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles
@@ -621,3 +624,12 @@ Kit-Datei mit dem Weg über `kit-melden`, ohne anzuhalten, und der Closeout
 verlangt im Abschluss-Doc die Zeile „Kit-Meldungen dieser Kaskade“. Ein
 Update, das eine lokal geänderte Kit-Datei ersetzt, nennt die Tests des
 Projekts, die ihr Modul nennen (`BL-378`).
+
+**Vor S7 entschieden am 2026-12-07 (Owner).** Zwei Fragen blockierten den
+Berater. Gewählt hat der Owner, wörtlich: „Ohne Käfig“ und „Nach dem Bau, an
+K44 (Recommended)“. Damit kommen `consultant` mit dem Vermittler und die zwei
+Stützen ohne Modell (`abschluss_fakten`, `stand`) ins Kit; anders als
+empfohlen bleibt der Käfig in `Feld H`. Die Probe folgt nach dem Bau: Der
+Berater schreibt in Cline mit dem lokalen Modell den Closeout von K44 neu, in
+einer Wegwerf-Kopie von `Feld H`; der Owner führt das Gespräch, Claude liest
+gegen.

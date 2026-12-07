@@ -146,6 +146,14 @@ hinten.
   von `9fde295`, im zweiten Anlauf — der erste war in Schritt 4 rot (unten im
   Abschnitt S5d, „Im Nachweis gefunden“). Damit ist S5 gebaut; es folgen S6
   und S7.
+- **S6 ist gebaut** (2026-12-07): der Rückkanal als Pflicht, mit `BL-378`
+  (vor dem Bau entschieden, oben „Fragen an den Owner — vor S6“). Was der
+  Vertrag offen ließ, steht unten im Abschnitt S6; die pwsh-Hälfte mit einem
+  Punkt in [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:**
+  schnelle Prüfer grün, Kit-Suite 2570 passed (rot nur `test_bl173`), Suite
+  der Werkbank 2098 passed und 12 skipped, `kit-test.sh` grün am 2026-12-07
+  (1619 s, Linux, ohne pwsh) auf dem Stand von `142629f`. Es folgt S7, der
+  Berater.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -310,6 +318,19 @@ empfohlen entschieden**; gewählt hat er, wörtlich: „Warnen, Closeout-Pflicht
 |---|---|
 | Was soll passieren, wenn im Projekt eine Kit-Datei geändert ist, also von `team/.kit-stand` abweicht? | Startprüfung und `team-status` nennen jede geänderte Kit-Datei mit dem Weg über `kit-melden`, halten aber nicht an. Der Closeout verlangt im Abschluss-Doc die Zeile „Kit-Meldungen dieser Kaskade“ (gemeldet, abgelegt oder keine). Verworfen: Die Startprüfung hält an — ein lokaler Fix blockierte dann jeden Lauf, bis er gemeldet ist —, und nur Hinweise ohne Pflichtzeile — der Rückkanal bliebe freiwillig |
 | `BL-378` kommt mit S6: Ein Update ersetzt eine lokal geänderte Kit-Datei. Wie soll es zeigen, dass ein Test des Projekts daran hing? | Das Update sucht im Test-Ordner des Projekts nach dem Modulnamen jeder ersetzten Datei und nennt die Treffer — schnell, ohne Laufzeit. Verworfen: die Suite des Projekts nach jedem Update (findet mehr, kostet bei jedem Update ihre Laufzeit) |
+
+---
+
+## Fragen an den Owner — vor S7, entschieden 2026-12-07
+
+Nur was S7, den Berater, blockierte. **Eine hat der Owner anders als
+empfohlen entschieden, eine wie empfohlen**; gewählt hat er, wörtlich: „Ohne
+Käfig“ und „Nach dem Bau, an K44 (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Was soll aus `Feld H` ins Kit kommen? | **ohne Käfig:** `consultant` mit dem Vermittler (LM Studio, mit `--entfernt` OpenRouter) und die zwei Stützen ohne Modell (`abschluss_fakten`, `stand`), angepasst an die Pfade des Kits; der Käfig bleibt in `Feld H`. Empfohlen war: alles, der Käfig optional, nur unter Linux und nur mit bubblewrap |
+| Die Probe: Der Berater schreibt in Cline mit dem lokalen Modell den Closeout eines fertigen Laufs neu, Claude liest gegen. Wann und woran? | nach dem Bau, an K44: zuerst S7 bauen und ohne Modell prüfen; danach Bescheid an den Owner (Bildschirm umstecken), und er führt in einer Wegwerf-Kopie von `Feld H` das Gespräch über den Closeout von K44, etwa eine Stunde (wie empfohlen). Verworfen: die Probe an einem anderen Tag |
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -771,7 +792,7 @@ beim Bau entschieden wurde:
   Behoben in `9fde295`.
 - **Offen:** `BL-383`; der Berater mit S7.
 
-## S6 — Der Rückkanal als Pflicht (Compliance)
+## S6 — Der Rückkanal als Pflicht (Compliance, gebaut am 2026-12-07)
 
 Nichts, was ein Feld am Kit ändert, bleibt im Feld. `kit_stand.py` prüft
 laufend statt nur beim Update: `team-status`, die Startprüfung und der
@@ -784,10 +805,46 @@ dazu. **Vor dem Bau entschieden am 2026-12-07** (oben, „Fragen an den Owner
 die Pflichtzeile. Mit S6 kommt `BL-378`: Ein Update, das eine lokal geänderte
 Kit-Datei ersetzt, nennt die Tests des Projekts, die ihr Modul nennen.
 
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`). Was der
+Vertrag offen ließ und beim Bau entschieden wurde:
+
+- **Geprüft wird gegen die Liste selbst:** `kit_stand.py abweichend` braucht
+  das Kit nicht daneben — es vergleicht jede Datei aus `team/.kit-stand` mit
+  ihrer Prüfsumme (ohne BOM, mit LF, wie beim Update) und nennt sie
+  `geaendert` oder `fehlt`. Ein Projekt ohne Liste (vor `Kit-BL-270`) bleibt
+  still. Die Werkbank zählt mit, sobald sie installiert ist.
+- **Die Startprüfung** warnt als Prüfung 7, bei jedem Start der
+  Vollautomatik; Exit 3 heißt dort „nur Warnungen“, der Lauf startet. Der
+  Plan-Riegel von Ralph bleibt, wie er war.
+- **`team-status`** zeigt nach der Schreibzone einen Block „Kit-Stand (Welle
+  S6)“, nur wenn etwas abweicht.
+- **„Der Closeout verlangt die Zeile“ heißt:** Der Kostenabschluss
+  (`--rollen-abschluss`, auch `--ralph-abschluss`) ist Schritt 2 des
+  Closeouts, nach dem Doc. Liegt `kaskade-N-abschluss.md` neben dem Plan und
+  fehlt ihm die Zeile „Kit-Meldungen dieser Kaskade:“ mit einem Wert, bucht er
+  nicht (Exit 1, ohne Übersteuerung — die Zeile nachtragen genügt). Fehlt das
+  Doc, bleibt es wie bisher: `vor-N` und Buchungen außerhalb eines Closeouts
+  haben keines. Die Zeile darf fett stehen und in einer Liste; ein leerer
+  Wert zählt nicht.
+- **Die Werkbank** führt die Zeile in der Fragen-Datei vor Abschnitt 1:
+  vorbelegt mit „keine“, wenn keine Kit-Datei abweicht, sonst offen mit den
+  abweichenden Dateien. Einer Fragen-Datei von vor S6 fügt sie die Zeile ein.
+  Das Doc trägt sie im Kopf, nach „Erzeugt“.
+- **`BL-378`:** `kit_stand.py tests-zu` sucht den Modulnamen jeder ersetzten
+  `.py`-Datei als Wort in den `.py`-Dateien unter `TEAM_TEST_ORDNER`, auch in
+  Unterordnern; andere Dateien (Briefings, `lib.sh`) haben keinen Modulnamen.
+  Beide Installer rufen es im Abschnitt „Im Projekt geaendert und ersetzt“.
+- **Nicht gebaut:** eine Prüfung, ob „keine“ stimmt. Eine Änderung kann in
+  einer früheren Kaskade gemeldet sein und weiter abweichen, bis das Kit sie
+  übernimmt; der Wert ist eine Aussage des Closeouts, kein Messwert.
+
 ## S7 — Der Berater
 
 Das Gespräch mit dem Menschen lokal: `consultant` (Cline über den Vermittler,
-der Käfig optional und nur unter Linux). In `Feld H` trug er beim Abschluss
+der Käfig optional und nur unter Linux). **Vor dem Bau entschieden am
+2026-12-07** (oben, „Fragen an den Owner — vor S7“): ohne Käfig — er bleibt in
+`Feld H`; die Probe nach dem Bau, an K44, in einer Wegwerf-Kopie von `Feld H`,
+der Owner führt das Gespräch. In `Feld H` trug er beim Abschluss
 nicht (Kaskaden 41 und 42). Zuerst eine Probe an einem abgeschlossenen Lauf,
 wie der Nachbau in `Feld H`, mit den Stützen ohne Modell
 (`abschluss_fakten.py`, `stand.py`); Claude liest gegen, bis die Probe
