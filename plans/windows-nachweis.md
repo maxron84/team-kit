@@ -45,7 +45,8 @@ Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 -Lokal`): drei Punkte.
 Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Architekt der Werkbank: ein
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
-als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt.
+als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
+Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -343,6 +344,14 @@ was dastehen muss.
   `consultant.py` mit allen Modulen der Werkbank —, aber unter Windows lief der
   Berater nur in `Feld H`: dort `consultant` einmal von Hand starten, die
   Ansage lesen (Cline, kein Käfig) und mit Strg+C beenden.
+- [ ] Welle S7b, die Stützen des Beraters und sein Briefing (gebaut 2026-12-07) —
+  Schritt 3: `test_bl354_s7b_…` und die Suite der Werkbank (unter Linux 2189
+  passed, 12 skipped). Blind geschrieben ist in `pwsh/install.ps1`
+  `Werkbank-Berater` (legt `.clinerules\consultant.md` aus
+  `bootstrap\consultant.md`, gefüllt mit `Fuelle-Datei`, nur wenn es fehlt),
+  gerufen nach `Werkbank-Toml` in Einrichtung und Update. Von Hand belegen: In
+  einer Installation mit `-Lokal` nennt das Briefing `.\architekt.cmd` und
+  `python team/werkbank/werkbank.py stand`, ohne `{{`.
 
 ## Nach dem Lauf
 

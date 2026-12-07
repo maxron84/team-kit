@@ -1,0 +1,700 @@
+"""Die Belege für die nächste Antwort des Closeouts, kurz (K40 in `Feld H`, Owner 2026-11-19 und 2026-11-20:
+Gedächtnisstütze für den Consultant; im Kit seit Skizze H, Welle S7b, als `werkbank.py fakten`). Im Closeout K40 las er zweimal über 40 Verdichtungen lang Quellen und schrieb keine Antwort: Eine
+Verdichtung in Cline behält von den Befehlen nur die letzten Schritte, ihre Zusammenfassung keine Ausgabe; was
+bleiben soll, steht nur in der Fragen-Datei.
+
+Aufruf aus dem Projektordner:
+python3 team/werkbank/werkbank.py fakten <Plan-Ordner>/team-kaskade-<N>-<name>.md [<antwort> [<teil>]]
+Ohne Modell, nur lesen, in einer Sekunde. Druckt für die erste offene Antwort der Fragen-Datei (oder die genannte, 1
+bis 6), was das Briefing für sie verlangt, die Belege dazu und wohin sie kommt; steht sie, zeigt derselbe Aufruf die
+nächste. Antwort 1: Punkte des Auftrags, Stufen mit Commit, Abnahmetest und Umsetzung, letzte Suite. 2: Versuche und
+Sekunden je Stufe, Übergaben von bau, Läufe und Halte von plan aus dem Protokoll (auch ein Halt ohne Entwurf), Kosten
+mit den Sitzungen aus den Belegen der Zeile. 3: je Fund Zusage, Urteil im Closeout, entfernter Reproducer, Fix mit
+Diff unter src/ und Versuchen, je Rolle das Log, Vermutungen und leere Antworten, was der letzte Closeout offen ließ,
+was die Liste der Kaskaden zu ihm sagt, was die Skizzen-Datei seither zu ihm entschied und welche Stellen BL und
+Skizze dieser Kaskade zitieren. 4: der feste Satz. 5: was offen ist und was nicht (erledigt, überholt, Doppel). 6: die Antworten 1 bis 5 und die Form. Sind die Belege länger als TEIL Zeichen, kommen sie in Teilen
+(K40, 29.11.: Cline schnitt 12015 Zeichen in der Mitte ab); jeder Teil nennt den Aufruf für den nächsten, erst der
+letzte sagt, was zu schreiben ist. Die Tabellen setzt abschluss selbst ins Doc. Exit 0; 2: Aufruf, Plan oder Teil
+falsch.
+
+Im Kit (Welle S7b, Entscheid des Owners „Kit-Fassung nach Feld H (Recommended)“): die Pfade aus der Konfiguration
+(Plan-Ordner, Produktivcode, Beutebuch, Franks Aufträge), die Fragen-Datei neben dem Plan, der Befehl `architekt
+abschluss` statt des Aufrufs aus `Feld H`. Ohne Abschnitt 6 in der Fragen-Datei (`abschluss --lokal`, so ruft es
+das Kit) schreibt das Modell „Für Menschen“, und Antwort 6 ist nicht offen. Ist die Zeile „Kit-Meldungen dieser
+Kaskade“ offen (Welle S6), kommt sie zuerst. Skizzen-Datei und Backlog liest die Stütze, wo sie liegen.
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import abschluss
+import bau
+import bauauftrag
+import kitpfade
+
+# Die Wurzel des Projekts und der Notizordner; main setzt beide aus dem Aufruf (in `Feld H` der Ort des Skripts).
+WURZEL = Path.cwd()
+NOTIZEN = WURZEL / (os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+ZEICHEN = 160  # je Zeile aus Logs, Protokoll, Notizen und Diffs höchstens so viele Zeichen
+PUNKT = 300  # je Punkt des Auftrags (Tabelle Entscheide) und je Grund einer Notiz
+ZUSAGE = 500  # je Zusage (Erwartung) eines Funds
+DIFF = 20  # je Fix höchstens so viele geänderte Zeilen im Produktivcode
+VORIGE = 900  # von Antwort 5 des letzten Closeouts
+TEIL = 8000  # Zeichen je Teil der Belege; Cline kürzte 12015 Zeichen in der Mitte, 9656 noch nicht (K40)
+ROLLEN = ("harry", "marv", "frank", "axel")
+ENDGUELTIG = ("erledigt", "überholt")  # Status eines Funds, der nichts mehr offen lässt (K42, 03.12.)
+FORM = ("Form: 3 bis 10 Sätze, höchstens 2000 Zeichen, ohne Überschrift, Hash, Pfad, Liste und Nummer wie HM-<n> "
+        "oder BL-<n>")
+
+
+def plaene(name):
+    """Eine Datei im Plan-Ordner des Projekts (TEAM_PLAN_ORDNER; in `Feld H` fest plans/)."""
+    return WURZEL / kitpfade.planordner() / name
+
+
+def neben(plan, name):
+    """Eine Datei neben dem Plan — dort legt `abschluss` Doc und Fragen ab (Welle S4, S5c)."""
+    return WURZEL / Path(plan).parent / name
+
+
+def aufruf():
+    """Der Aufruf der Stütze aus der Wurzel: python3 <werkbank.py> fakten."""
+    return f"python3 {bau._aufruf(WURZEL)} fakten"
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(WURZEL), *args], capture_output=True, text=True, encoding="utf-8",
+                          errors="replace").stdout
+
+
+def zeilen(pfad):
+    try:
+        return [z.strip() for z in pfad.read_text(encoding="utf-8", errors="replace").split("\n") if z.strip()]
+    except OSError:
+        return []
+
+
+def kurz(text, n=ZEICHEN):
+    """text in einer Zeile, höchstens n Zeichen, sonst mit … am Ende."""
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[:n - 1] + "…"
+
+
+def zeit(iso):
+    """2026-11-18T14:01:57+01:00 als 18.11. 14:01."""
+    return f"{iso[8:10]}.{iso[5:7]}. {iso[11:16]}" if len(iso) >= 16 else iso
+
+
+def grund(d):
+    """Die erste Zeile des Grunds eines Eintrags im Protokoll (danach folgt oft Ausgabe von pytest)."""
+    return kurz(str(d.get("grund") or "").split("\n")[0])
+
+
+def rel(pfad):
+    return pfad.relative_to(WURZEL).as_posix()
+
+
+def verlangt(n):
+    """Was das Briefing unter ## Antworten im Closeout für Antwort n verlangt, in einer Zeile; ohne Briefing leer."""
+    try:
+        text = (WURZEL / ".clinerules" / "consultant.md").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    i = text.find("## Antworten im Closeout")
+    gesammelt, drin = [], False
+    for zeile in (text[i:].split("\n")[1:] if i >= 0 else []):
+        if zeile.startswith("## "):
+            break
+        if re.match(r"\d\. ", zeile):
+            drin = zeile.startswith(f"{n}. ")
+        elif not zeile.startswith("   "):
+            drin = False
+        if drin:
+            gesammelt.append(zeile.strip())
+    return " ".join(gesammelt)
+
+
+def entscheide(text):
+    """Die Zeilen der Tabelle unter ## Entscheide als Frage: Entscheid."""
+    i = text.find("## Entscheide")
+    ergebnis = []
+    for zeile in (text[i:].split("\n")[1:] if i >= 0 else []):
+        if zeile.startswith("## "):
+            break
+        zellen = [z.strip() for z in zeile.strip().strip("|").split("|")]
+        if zeile.startswith("|") and len(zellen) >= 2 and zellen[0] != "Frage" and not set(zeile) <= set("|-: "):
+            ergebnis.append(kurz(f"{zellen[0]}: {' | '.join(zellen[1:])}", PUNKT))
+    return ergebnis
+
+
+KIT_LOG = re.compile(r"(harry|marv|frank|axel|volle-suite)-.*\.(log|ausgabe)")
+
+
+def beginn(plan):
+    """Der Beginn der Kaskade: die Zeit des ersten Commits an ihrem Auftrag, sonst an ihrem Plan (Unix-Sekunden);
+    ohne Commit 0."""
+    for pfad in (f"{plan[:-3]}/auftrag.md", plan):
+        zeiten = git("log", "--format=%ct", "--", pfad).split()
+        if zeiten:
+            return int(zeiten[-1])
+    return 0
+
+
+def logs(n, seit=0):
+    """Die Logs .team-logs/<rolle>-k<n>[-<m>].log (in `Feld H` von Hand so benannt) und im Kit (Welle S7b) die Logs
+    der Rollen und der vollen Suite aus dem Loop (<rolle>-<zeit>.ausgabe, volle-suite-<zeit>.log), die seit seit
+    (Beginn der Kaskade) entstanden; volle-suite heißt hier suite. Neueste zuerst, je (Rolle, Name, Zeit, Zeilen)."""
+    ordner = WURZEL / ".team-logs"
+    pfade = []
+    for p in (ordner.iterdir() if ordner.is_dir() else []):
+        if re.fullmatch(rf"[a-z]+-k{n}(-\d+)?\.log", p.name):
+            pfade.append((p.name.split("-")[0], p))
+        elif seit and KIT_LOG.fullmatch(p.name) and p.stat().st_mtime >= seit:
+            pfade.append(("suite" if p.name.startswith("volle-suite") else p.name.split("-")[0], p))
+    pfade.sort(key=lambda e: e[1].stat().st_mtime, reverse=True)
+    return [(rolle, p.name, datetime.fromtimestamp(p.stat().st_mtime).strftime("%d.%m. %H:%M"), zeilen(p))
+            for rolle, p in pfade]
+
+
+def protokoll():
+    """Die lesbaren Einträge aus notizen/protokoll.jsonl, je als dict."""
+    eintraege = []
+    for zeile in zeilen(NOTIZEN / "protokoll.jsonl"):
+        try:
+            d = json.loads(zeile)
+        except ValueError:
+            continue
+        if isinstance(d, dict):
+            eintraege.append(d)
+    return eintraege
+
+
+def beutebuch():
+    """Je Fund HM-<n> die Felder seines Eintrags (- **Feld**: Wert) aus Beutebuch und Archiv."""
+    funde, nummer = {}, None
+    for datei in (kitpfade.beutebuch(), kitpfade.beutebuch_archiv()):
+        for zeile in zeilen(WURZEL / datei):
+            m = re.match(r"### (HM-\d+) — ", zeile)
+            if m:
+                nummer = m.group(1) if m.group(1) not in funde else None
+                if nummer:
+                    funde[nummer] = {}
+                continue
+            m = re.match(r"- \*\*(.+?)\*\*: (.*)", zeile)
+            if m and nummer:
+                funde[nummer].setdefault(m.group(1), m.group(2))
+    return funde
+
+
+def notizen_der_rollen(stamm):
+    """Die Notizen der Rollen zum Plan (Vermutungen, leere Antworten), je (Rolle/Name, erste Zeile, Grund, Entwürfe
+    von Funden darin)."""
+    ergebnis = []
+    for rolle in ROLLEN:
+        for pfad in sorted((NOTIZEN / rolle).glob(f"{stamm}-*")):
+            alle = zeilen(pfad)
+            grund = next((z for z in alle if z.startswith("Grund:")), "")
+            entwuerfe = [z[4:] for z in alle if re.match(r"### HM-\d+ — ", z)]
+            ergebnis.append((f"{rolle}/{pfad.name}", (alle or ["leer"])[0].lstrip("# "), grund, entwuerfe))
+    return ergebnis
+
+
+def doppel(grund, buch):
+    """(HM-<n>, Status), wenn der Grund einer Notiz „Doppel von HM-<n>“ nennt und HM-<n> erledigt oder überholt ist;
+    sonst None (K42, 03.12.: zwei solche Vermutungen von Marv standen unter „Was offen ist“, der Consultant fragte,
+    ob daraus ein Fund werden soll)."""
+    m = re.search(r"Doppel von (HM-\d+)", grund or "")
+    status = buch.get(m.group(1), {}).get("Status", "") if m else ""
+    return (m.group(1), status) if status.startswith(ENDGUELTIG) else None
+
+
+def zitate(f):
+    """(Nummern, Stellen): BL-<n> der Zeile Auftrag und die Stellen in Skizzen-Datei und Backlog, die eine davon oder
+    ihre Skizze zitieren, außer ihrer Zeile im Backlog, ihrem Platz in der Liste und ihrer Skizze (K42, 03.12.: die
+    Pflichtzeile „nebenbei eingelöst, wer zitiert sie“ blieb ohne Antwort; den Käfig zitierten der Vermerk unter Platz 7
+    und BL-45)."""
+    auftrag = next((z for z in f["text"].split("\n") if z.startswith("Auftrag: ")), "")
+    nummern = sorted(set(re.findall(r"(?<![\w-])BL-(\d+)\b", auftrag)), key=int)
+    if not nummern:
+        return [], []
+    try:  # roh, mit Einrückung und Leerzeilen: zeilen() streift beides ab
+        skizzen = plaene("roadmap-skizzen.md").read_text(encoding="utf-8", errors="replace").split("\n")
+    except OSError:
+        skizzen = []
+    eigene = sorted({m.group(1) for m in (re.match(r"## Skizze (\d+): .*\(BL-(\d+)\)", z) for z in skizzen)
+                     if m and m.group(2) in nummern})
+    muster = re.compile(r"(?<![\w-])BL-(?:" + "|".join(nummern) + r")\b"
+                        + (r"|\bSkizze (?:" + "|".join(eigene) + r")\b" if eigene else ""))
+    stellen, eigen = [], False
+    for i, z in enumerate(skizzen):
+        if z.startswith("## "):
+            m = re.match(r"## Skizze (\d+):", z)
+            eigen = bool(m and m.group(1) in eigene)
+        platz = re.match(r"\d+\. BL-(\d+) ", z)
+        if eigen or (platz and platz.group(1) in nummern) or not muster.search(z):
+            continue
+        j = i
+        while j > 0 and skizzen[j].startswith(" ") and skizzen[j].strip():
+            j -= 1
+        punkt = "" if j == i else f" im Punkt „{kurz(skizzen[j].strip(), 80)}“"
+        stellen.append(f"{kitpfade.planordner()}/roadmap-skizzen.md Z. {i + 1}{punkt}: {kurz(z.strip(), ZEICHEN)}")
+    for z in zeilen(plaene("backlog.md")):
+        m = re.match(r"\| BL-(\d+) \|", z)
+        treffer = muster.search(z) if m and m.group(1) not in nummern else None
+        if treffer:
+            von = max(0, treffer.start() - 150)
+            stellen.append(f"{kitpfade.planordner()}/backlog.md BL-{m.group(1)}: …{z[von:treffer.end() + 150].strip()}…")
+    return [f"BL-{n}" for n in nummern] + [f"Skizze {k}" for k in eigene], stellen
+
+
+def liste_zu(m):
+    """Die Zeilen der Liste „Reihenfolge der kommenden Kaskaden“ in <Plan-Ordner>/roadmap-skizzen.md, die K<m> nennen (K40,
+    29.11.: der Consultant nahm das erledigte Gegenlesen von K38 als offen, weil Antwort 5 von K38 es noch so nennt).
+    Bis zum Urteil des Claude-Architekten steht dort „offen: Gegenlesen“ (Briefing, Schritt 7)."""
+    treffer, drin = [], False
+    for z in zeilen(plaene("roadmap-skizzen.md")):
+        if z.startswith("**Reihenfolge der kommenden Kaskaden"):
+            drin = True
+        elif drin and (z.startswith("#") or z.startswith("---")):
+            break
+        elif drin and re.match(r"\d+\. ", z) and re.search(rf"\bK{m}\b", z):
+            treffer.append(z)
+    return treffer
+
+
+def nach_closeout(m):
+    """Die Punkte der Skizzen-Datei und ihres Archivs, deren Überschrift „Closeout K<m>“, „Gegenlesen K<m>“,
+    „Nachlauf K<m>“ oder „Nachlese K<m>“ nennt, ohne Stand K<m> selbst (K41, 02.12.: der Consultant nahm die Frage
+    nach dem echten Bau aus Antwort 5 von K40 als offen; der Punkt Nachlauf K40 in Skizze 4 hatte sie erledigt)."""
+    punkte = []
+    for name in ("roadmap-skizzen.md", "roadmap-skizzen-archiv.md"):
+        try:
+            text = plaene(name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        roh, jetzt = [], None
+        for z in text.split("\n"):
+            if z.startswith("- **"):
+                jetzt = [z]
+                roh.append(jetzt)
+            elif jetzt is not None and z.startswith("  ") and z.strip():
+                jetzt.append(z)
+            else:
+                jetzt = None
+        for punkt in roh:
+            voll = " ".join(z.strip() for z in punkt)
+            titel = re.match(r"- \*\*(.+?)\*\*", voll)
+            if (titel and re.search(rf"(Closeout|Gegenlesen|Nachlauf|Nachlese) K{m}\b", titel.group(1))
+                    and not titel.group(1).startswith("Stand K")):
+                punkte.append(voll[2:])
+    return punkte
+
+
+def umsetzung(plan, stufe):
+    """Der Absatz **Umsetzung:** der Stufe im Plan, in einer Zeile (K41, 02.12.: nach dem Titel der Stufe ordnete der
+    Consultant zwei von vier Punkten des Auftrags der falschen Stufe zu)."""
+    try:
+        text = (WURZEL / plan).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    m = re.search(rf"^## Stufe {stufe}\b.*?(?=^## |\Z)", text, re.M | re.S)
+    teil = re.search(r"^\*\*Umsetzung:\*\*(.*?)(?=\n\s*\n|\Z)", m.group(0), re.M | re.S) if m else None
+    return " ".join(teil.group(1).split()) if teil else ""
+
+
+def vorige(f, wozu):
+    """Antwort 5 des neuesten Closeouts vor dieser Kaskade, die Commits an ihm und der Beginn dieser Kaskade: Was
+    vor ihrem Auftrag erledigt wurde, löste sie nicht ein."""
+    for m in range(f["n"] - 1, 0, -1):
+        try:
+            antworten = abschluss.antworten(neben(f["plan"], f"kaskade-{m}-abschluss-fragen.md")
+                                            .read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        if any(v.strip() for v in antworten.values()):
+            break
+    else:
+        print("Kein früherer Closeout mit Antworten.")
+        return
+    offen = antworten.get(5, "").strip()
+    print(f"Offen nach dem letzten Closeout (K{m}, Antwort 5), {wozu}: " + (kurz(offen, VORIGE) if offen else "nichts"))
+    danach = git("log", "-3", "--format=%h %ad %s", "--date=format:%d.%m. %H:%M", "--",
+                 rel(neben(f["plan"], f"kaskade-{m}-abschluss.md")),
+                 rel(neben(f["plan"], f"kaskade-{m}-abschluss-fragen.md"))).split("\n")
+    print(f"- Commits an diesem Closeout, das neueste zuerst: {'; '.join(kurz(z, 120) for z in danach if z) or '—'}")
+    liste = liste_zu(m)
+    for z in liste:
+        print(f"- In der Liste der Kaskaden jetzt: {kurz(z, ZEICHEN)}")
+    if liste and "gegen" in offen.lower() and not any("offen: Gegenlesen" in z for z in liste):
+        print(f"- Dort steht kein „offen: Gegenlesen“: Das Gegenlesen von K{m} ist erledigt, es gehört nicht zu dem, "
+              "was offen ist.")
+    spaeter = nach_closeout(m)
+    for punkt in spaeter:
+        print(f"- Nach dem Closeout K{m} in der Skizzen-Datei: {kurz(punkt, VORIGE)}")
+    if spaeter:
+        print(f"- Was dort steht, ist seit dem Closeout K{m} entschieden oder erledigt: Eine Frage aus seiner Antwort 5, "
+              "die dort beantwortet ist, ist nicht mehr offen.")
+    beginn = (git("log", "--format=%ad", "--date=format:%d.%m. %H:%M", "--", f"{f['plan'][:-3]}/auftrag.md")
+              .split() or ["—", "—"])
+    print(f"- Kaskade {f['n']} beginnt mit dem Auftrag ({' '.join(beginn[-2:])}); was davor erledigt wurde, löste sie "
+          "nicht ein.")
+
+
+def antwort_1(f):
+    auftrag_zeile = next((z for z in f["text"].split("\n") if z.startswith("Auftrag: ")), "")
+    if auftrag_zeile:
+        print(f"Zeile {kurz(auftrag_zeile, 2 * PUNKT)}")
+    pfad = WURZEL / f["plan"][:-3] / "auftrag.md"
+    punkte = entscheide(pfad.read_text(encoding="utf-8")) if pfad.is_file() else []
+    print(f"Punkte des Auftrags (Tabelle Entscheide, {rel(pfad)}):")
+    for zeile in punkte or ["keine Tabelle Entscheide"]:
+        print(f"- {zeile}")
+    print("Stufen mit Commit, Abnahmetest und Umsetzung (ein Punkt gehört zu jeder Stufe, deren Umsetzung ihn baut, "
+          "oft zu mehreren; der Titel der Stufe reicht dafür nicht):")
+    for e in f["stufen"]:
+        try:
+            tests = ", ".join(x.ziel for x in bauauftrag.lies(WURZEL, f["plan"], e["stufe"]).abnahme)
+        except bauauftrag.AuftragFalsch:
+            tests = "Abnahmetest nicht lesbar"
+        print(f"- Stufe {e['stufe']} {e['titel']}: {e['commit']} ({e['zeit']}), {tests or 'ohne Abnahmetest'}, "
+              f"Abnahme gleich Vorlage {e['abnahme']}")
+        print(f"  Umsetzung: {kurz(umsetzung(f['plan'], e['stufe']) or '—', VORIGE)}")
+    suite = next(((name, z, alle) for rolle, name, z, alle in logs(f["n"], f["seit"]) if rolle == "suite"), None)
+    print("Letzte volle Suite: " + (f"{kurz((suite[2] or ['leer'])[-1])} ({suite[0]}, {suite[1]})" if suite
+                                    else "kein Log der vollen Suite seit dem Beginn der Kaskade (.team-logs/"
+                                         "volle-suite-<zeit>.log oder suite-k<N>.log), offen"))
+
+
+def antwort_2(f):
+    print("Stufen (Versuche; Werkbank-Sekunden des Commits, ohne die volle Suite vor jeder Stufe):")
+    summe = 0.0
+    for e in f["stufen"]:
+        sek = e["sekunden"].split(" ")[0]
+        try:
+            summe += float(sek.replace(".", "").replace(",", "."))
+        except ValueError:
+            pass
+        print(f"- Stufe {e['stufe']} ({e['commit']}): {e['versuche']}, {sek} s")
+    print(f"- Summe: {format(summe, '.1f').replace('.', ',')} s")
+    stamm = Path(f["plan"]).stem
+    uebergaben = sorted((NOTIZEN / "bau").glob(f"*{stamm}*")) if (NOTIZEN / "bau").is_dir() else []
+    print("Übergaben von bau (notizen/bau/): " + ("" if uebergaben else "keine, bau hielt nicht"))
+    for pfad in uebergaben:
+        versuche = [kurz(z) for z in zeilen(pfad) if z.startswith("Versuch ")][:6]
+        print(f"- {pfad.name}: " + ("; ".join(versuche) or "ohne Zeile Versuch"))
+    laeufe = []
+    for d in f["protokoll"]:
+        if str(d.get("quelle") or "").split("#")[0] == f["plan"] and d.get("art") in ("plan", "aushaertung"):
+            if not laeufe or (str(d.get("quelle")).endswith("#schnitt") and d.get("versuch") == 1):
+                laeufe.append([])
+            laeufe[-1].append(d)
+    entwuerfe = []
+    for pfad in sorted((NOTIZEN / "plan").glob(f"{stamm}-*.md")):
+        m = re.search(r"-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.md$", pfad.name)
+        if m:
+            kopf = zeilen(pfad)[:3]
+            entwuerfe.append(("{}-{}-{}T{}:{}:{}".format(*m.groups()), pfad,
+                              next((z for z in kopf if z.startswith("Halt: ")), "ohne Zeile Halt")))
+    print(f"plan zu diesem Plan (notizen/protokoll.jsonl): {len(laeufe)} Läufe; ein Lauf beginnt mit dem Schnitt, "
+          "ein Halt steht im Entwurf unter notizen/plan/ oder ist die abgelehnte letzte Anfrage eines Laufs")
+    for i, lauf in enumerate(laeufe):
+        von, bis = str(lauf[0].get("zeit")), str(lauf[-1].get("zeit"))
+        naechster = str(laeufe[i + 1][0].get("zeit"))[:19] if i + 1 < len(laeufe) else "9"
+        halte = [f"Halt (Entwurf {e[1].name}): {kurz(e[2][6:])}" for e in entwuerfe if von[:19] <= e[0] < naechster]
+        letzte = lauf[-1]
+        if not halte and letzte.get("exit") not in (0, None):  # K41: Halt im Schnitt, plan schrieb keinen Entwurf
+            halte = [f"Halt nach der letzten Anfrage, ohne Entwurf ({zeit(str(letzte.get('zeit')))[7:]} "
+                     f"{str(letzte.get('quelle')).split('#')[-1]}: {kurz(grund(letzte), 90)})"]
+        arten = ", ".join(f"{a} {sum(d.get('art') == a for d in lauf)}" for a in ("plan", "aushaertung"))
+        print(f"- Lauf {i + 1}: {zeit(von)} bis {zeit(bis)[7:]}, {len(lauf)} Anfragen ({arten}); "
+              + ("; ".join(halte) or "ohne Halt"))
+    neu = [f"{zeit(str(d.get('zeit')))[7:]} {str(d.get('quelle')).split('#')[-1]}: {kurz(grund(d), 90)}"
+           for lauf in laeufe for d in lauf[:-1] if d.get("exit") not in (0, None)]
+    if neu:
+        print("Antwort des Modells abgelehnt, im selben Lauf noch einmal gefragt (kein Halt): " + "; ".join(neu))
+    kosten = abschluss.kosten(WURZEL, f["n"])
+    print("Kosten wie im Ledger (.budget-ledger): " + ("; ".join(f"{r} {u.replace('.', ',')} USD ({a})"
+                                                                for r, u, a in kosten) or "keine Zeile, offen"))
+    for zeile in zeilen(WURZEL / ".budget-ledger"):
+        teile = [t.strip() for t in zeile.split("|")]
+        if len(teile) >= 7 and teile[1] == str(f["n"]):
+            notiz = " | ".join(teile[6:])
+            belege = {}  # je Sitzung das Ende ihrer letzten Buchung, aus den Belegen der Zeile (K40, 29.11.)
+            for m in re.finditer(r'"transkript":"([0-9a-f]{8})[0-9a-f-]*"(?:,"von":"[^"]*")?,"bis":"([^"]+)"', notiz):
+                belege[m.group(1)] = m.group(2)
+            if belege:
+                print(f"- {teile[5]}: Sitzungen laut den Belegen der Zeile, je bis zum Ende der letzten Buchung (UTC): "
+                      + ", ".join(f"{k} bis {zeit(v)}Z" for k, v in belege.items())
+                      + f"; die Notiz hat {len(notiz)} Zeichen, mehr als Zahl und Sitzungen braucht die Antwort nicht")
+                continue
+            sitzungen = {}  # ohne Belege: Kennung einer Sitzung (acht Zeichen, Ziffer und Buchstabe), erstes Fenster
+            for m in re.finditer(r"\b([0-9a-f]{8})\b(?: (bis|ab) ([0-9:]+Z))?", notiz):
+                k = m.group(1)
+                if re.search(r"[a-f]", k) and re.search(r"\d", k) and not sitzungen.get(k):
+                    sitzungen[k] = f"{m.group(2)} {m.group(3)}" if m.group(2) else ""
+            print(f"- {teile[5]}: Sitzungen der Notiz: "
+                  + (", ".join(f"{k} {w}".strip() for k, w in sitzungen.items()) or "keine")
+                  + f"; die Notiz hat {len(notiz)} Zeichen, mehr als Zahl und Sitzungen braucht die Antwort nicht")
+    print("plan, aushaertung und bau laufen lokal, ohne USD.")
+
+
+def antwort_3(f):
+    buch = beutebuch()
+    print(f"Funde dieser Kaskade ({len(f['funde'])}, {kitpfade.beutebuch()}):")
+    for e in f["funde"]:
+        felder = buch.get(e["nummer"], {})
+        print(f"- {e['nummer']} ({e['angreifer']}, {e['schweregrad']}): {e['status']}. {e['titel']}")
+        print(f"  Zusage: {kurz(felder.get('Erwartung', '—'), ZUSAGE)}")
+        print(f"  Ort des Fixes: {kurz(felder.get('Ort des Fixes', '—'))}; Reproducer-Test: "
+              f"{kurz(felder.get('Reproducer-Test', '—'))}")
+        test = re.search(r"`([^`]+)`", felder.get("Reproducer-Test", ""))
+        if test and not (WURZEL / test.group(1)).exists():
+            weg = git("log", "-1", "--diff-filter=D", "--format=%h %ad", "--date=format:%d.%m. %H:%M", "--",
+                      test.group(1)).strip()
+            print(f"  Reproducer-Test {test.group(1)}: " + (f"entfernt in {weg}" if weg else "gibt es nicht"))
+        urteil = felder.get(f"Closeout K{f['n']}")
+        if urteil:  # K41, 02.12.: ohne die Zeile nannte der Consultant zwei zurückgenommene Fixe „Zusage erfüllt“
+            print(f"  Closeout K{f['n']} (Urteil des Architekten, es gilt vor dem Log von frank): "
+                  f"{kurz(urteil, ZUSAGE)}")
+        m = re.search(r"\b([0-9a-f]{7,40})\b", e["status"])
+        if not m:
+            continue
+        fix = m.group(1)
+        nachricht = git("show", "-s", "--format=%B", fix)
+        versuche = abschluss._trailer(nachricht, "Versuche") or "—"
+        sekunden = (abschluss._trailer(nachricht, "Sekunden") or "—").split(" ")[0].replace(".", ",")
+        dateien = [z.split("\t") for z in git("show", "--numstat", "--format=", fix).split("\n") if z]
+        print(f"  Fix {fix}: {versuche}, {sekunden} s; "
+              + ", ".join(f"{d[2]} (+{d[0]} -{d[1]})" for d in dateien if len(d) == 3))
+        geaendert = [z for z in git("show", "--format=", fix, "--", kitpfade.produktivcode()).split("\n")
+                     if z[:1] in ("+", "-") and not z.startswith(("+++", "---"))]
+        for zeile in geaendert[:DIFF]:
+            print(f"    {kurz(zeile)}")
+        if len(geaendert) > DIFF:
+            print(f"    … {len(geaendert) - DIFF} Zeilen mehr: git show {fix} -- {kitpfade.produktivcode()}")
+        nr = e["nummer"].split("-")[1]
+        for d in f["protokoll"]:
+            if str(d.get("quelle") or "").startswith(f"{kitpfade.frank_ordner()}/hm-{nr}.md") and d.get("art") == "bau" \
+                    and d.get("exit") not in (0, None):
+                print(f"  bau ohne Erfolg, {zeit(str(d.get('zeit')))}: {grund(d)}")
+    print("Logs je Rolle (.team-logs/, das neueste zuerst):")
+    gezeigt = {}
+    for rolle, name, z, alle in logs(f["n"], f["seit"]):
+        if rolle == "suite":
+            continue
+        je_fund = [x for x in alle if re.match(r"(HM|AX)-\d+ |offen", x)][:10] if rolle in ("frank", "axel") else []
+        art = (f"älter, abgelöst durch {gezeigt[rolle]}" if rolle in gezeigt else
+               "je Fund" if je_fund else "letzte Zeile")
+        gezeigt.setdefault(rolle, name)
+        for zeile in (je_fund or alle[-1:]) or ["leer"]:
+            print(f"- {name} ({z}, {art}): {kurz(zeile)}")
+    for rolle in ROLLEN:
+        if rolle not in gezeigt:
+            print(f"- {rolle}: kein Log, lief in dieser Kaskade nicht")
+    notizen = notizen_der_rollen(Path(f["plan"]).stem)
+    print("Notizen der Rollen (eine Vermutung ist kein Fund, sie nennst du; eine leere Antwort ist weder Fund noch "
+          "Vermutung, nur ein verworfener Versuch):")
+    for name, kopf, warum, entwuerfe in notizen:
+        print(f"- {name}: {kurz(kopf)}" + (f"; {kurz(warum, PUNKT)}" if warum else ""))
+        d = doppel(warum, buch) if kopf.startswith("Vermutung") else None
+        if d:
+            print(f"  {d[0]}: {d[1]}; die Vermutung ist damit erledigt, nicht offen")
+        for entwurf in entwuerfe:
+            nummer = entwurf.split(" ")[0]
+            print(f"  Entwurf {kurz(entwurf)}: " + ("steht im Beutebuch" if nummer in buch else
+                                                    "steht nicht im Beutebuch, sein Status gilt nicht"))
+    if not notizen:
+        print("- keine")
+    vorige(f, "für die Frage, was dieser Lauf nebenbei einlöste")
+    namen, stellen = zitate(f)
+    if namen:
+        print(f"Stellen, die {' oder '.join(namen)} zitieren (ohne ihre Zeile im Backlog, ihren Platz und ihre Skizze), "
+              "für die Pflichtzeile: Setzt eine voraus, was diese Kaskade gebaut hat, ist sie eingelöst oder ihre "
+              "Prämisse überholt; je Stelle eingelöst oder nicht, in Antwort 3:")
+        for stelle in stellen or ["keine"]:
+            print(f"- {stelle}")
+
+
+def antwort_5(f):
+    print("Was offen ist (je mit Befehl oder Frage an den Menschen; nicht der zweite Lauf von abschluss):")
+    punkte, nicht = [], []
+    for e in f["funde"]:
+        if not e["status"].startswith(ENDGUELTIG):
+            punkte.append(f"Fund {e['nummer']}: {e['status']}")
+        elif not e["status"].startswith("erledigt"):  # überholt: Fehlalarm oder Doppel, sein Urteil steht im Fund
+            nicht.append(f"Fund {e['nummer']}: {e['status']}")
+    for rolle, name, z, alle in logs(f["n"], f["seit"]):
+        m = re.search(r"nicht geprüft (\d+)", (alle or [""])[-1])
+        if m and int(m.group(1)) > 0:
+            punkte.append(f"{name}: {kurz(alle[-1])}")
+    buch = beutebuch()
+    for name, kopf, warum, entwuerfe in notizen_der_rollen(Path(f["plan"]).stem):
+        if not kopf.startswith("Vermutung"):
+            continue
+        d = doppel(warum, buch)
+        if d:
+            nicht.append(f"{name}: Vermutung, Doppel von {d[0]}, und {d[0]} ist {d[1]}")
+            continue
+        ohne = [x for x in entwuerfe if x.split(" ")[0] not in buch]
+        punkte.append(f"{name}: {kurz(kopf)}" + (f"; Entwurf {kurz(ohne[0], 120)}, nicht im Beutebuch" if ohne
+                                                 else ""))
+    for punkt in punkte or ["aus Funden, Logs und Notizen der Rollen: nichts"]:
+        print(f"- {punkt}")
+    if nicht:
+        print("Nicht offen (erledigt, überholt oder Doppel; nennen ja, eine Frage an den Menschen nicht):")
+        for punkt in nicht:
+            print(f"- {punkt}")
+    vorige(f, "was davon noch offen ist, gehört dazu")
+
+
+def antwort_6(f):
+    if any(not f["antworten"].get(k, "").strip() for k in range(1, 6)):
+        print("Erst die Antworten 1 bis 5: Antwort 6 trägt nur, was dort steht.")
+    for k in range(1, 6):
+        print(f"Antwort {k}: {f['antworten'].get(k, '').strip() or 'offen'}")
+    print(FORM)
+    if f["antworten"].get(6, "").strip():
+        fehler = abschluss.formfehler(f["antworten"][6])
+        print("Antwort 6 steht: " + (f"Formfehler: {', '.join(fehler)}" if fehler else "in Form"))
+
+
+def ziel(text, titel, n):
+    """old_text und new_text für den editor, damit Antwort n unter ihre Zeile Antwort: kommt; eindeutig in der
+    Datei, sonst None."""
+    if n + 1 in titel:
+        alt = f"Antwort:\n\n## {n + 1}. {titel[n + 1]}"
+        neu = f"Antwort:\n<deine Antwort>\n\n## {n + 1}. {titel[n + 1]}"
+    else:
+        teil = text[text.find(f"## {n}. "):].rstrip("\n").split("\n")
+        vorher = [z for z in teil[:-1] if z.strip()]
+        if teil[-1] != "Antwort:" or not vorher:
+            return None
+        alt = f"{vorher[-1]}\n\nAntwort:"
+        neu = f"{alt}\n<deine Antwort>"
+    return (alt, neu) if text.count(alt) == 1 else None
+
+
+def teile_von(text, n=TEIL):
+    """Der Text in Teilen zu höchstens n Zeichen, nur an Zeilenenden geschnitten; eine längere Zeile steht allein."""
+    teile, jetzt = [], ""
+    for zeile in text.splitlines(keepends=True):
+        if jetzt and len(jetzt) + len(zeile) > n:
+            teile.append(jetzt)
+            jetzt = ""
+        jetzt += zeile
+    return teile + [jetzt] if jetzt or not teile else teile
+
+
+def kit_zeile(plan, fragen, text):
+    """Ist die Zeile „Kit-Meldungen dieser Kaskade:“ der Fragen-Datei offen (Welle S6), die Belege dafür und die Stelle
+    für den Editor; sonst nichts. Liefert True, wenn sie offen ist."""
+    if abschluss.kit_meldungen(text) != "":
+        return False
+    print(f"Offen ist zuerst die Zeile „{abschluss.KIT_ZEILE}:“ vor Abschnitt 1 (Skizze H, Welle S6): was diese "
+          "Kaskade ans Kit gemeldet hat — keine, gemeldet (Datei) oder abgelegt (Datei).")
+    _wert, hinweis = abschluss.kit_vorbelegung(WURZEL)
+    print(hinweis.strip() or "Keine Kit-Datei weicht von team/.kit-stand ab.")
+    meldungen = sorted(plaene("kit-meldungen").glob("*.md")) if plaene("kit-meldungen").is_dir() else []
+    print("Meldungen im Plan-Ordner (kit-meldungen/): " + (", ".join(rel(m) for m in meldungen) or "keine"))
+    print(f"Mit dem editor in {rel(fragen)}: old_text {json.dumps(abschluss.KIT_ZEILE + ': ', ensure_ascii=False)}, "
+          f"new_text {json.dumps(abschluss.KIT_ZEILE + ': <keine, gemeldet (Datei) oder abgelegt (Datei)>', ensure_ascii=False)}")
+    print(f"Danach derselbe Aufruf, er zeigt die nächste offene Antwort: {aufruf()} {plan}")
+    return True
+
+
+def main(argv=None, wurzel=None):
+    """Die Stütze `fakten` (Welle S7b): argv ist [<plan>, [<antwort 1 bis 6>, [<teil>]]], wurzel die Wurzel des
+    Projekts (Vorgabe: der aktuelle Ordner)."""
+    global WURZEL, NOTIZEN
+    WURZEL = Path(wurzel or Path.cwd()).resolve()
+    NOTIZEN = WURZEL / (os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if (len(argv) not in (1, 2, 3) or (len(argv) >= 2 and argv[1] not in ("1", "2", "3", "4", "5", "6"))
+            or (len(argv) == 3 and not (argv[2].isdigit() and int(argv[2]) >= 1))):
+        print(f"Aufruf: {aufruf()} <Plan-Ordner>/team-kaskade-<N>-<name>.md [<antwort 1 bis 6> [<teil>]]")
+        return 2
+    plan = argv[0].replace("\\", "/")
+    try:
+        n = abschluss.kaskade(plan)
+    except abschluss.AbschlussFalsch:
+        print(f"Kein Plan einer Kaskade (<Plan-Ordner>/team-kaskade-<N>-<name>.md oder ralph-kaskade-…): {plan}")
+        return 2
+    if not (WURZEL / plan).is_file():
+        print(f"Plan fehlt: {plan}")
+        return 2
+    fragen = neben(plan, f"kaskade-{n}-abschluss-fragen.md")
+    try:
+        text = fragen.read_text(encoding="utf-8")
+    except OSError:
+        print(f"Fragen-Datei fehlt: erst der Mensch: architekt abschluss {plan} (legt sie an)")
+        return 0
+    antworten = abschluss.antworten(text)
+    titel = {int(m.group(1)): m.group(2) for m in re.finditer(r"^## (\d)\. (.+)$", text, re.M)}
+    # Ohne Abschnitt 6 (abschluss --lokal, so ruft es das Kit) schreibt das Modell „Für Menschen“ (Welle S7b).
+    letzte = 6 if 6 in titel else 5
+    offen = [k for k in range(1, letzte + 1) if not antworten.get(k, "").strip()]
+    print(f"Fragen-Datei {rel(fragen)}: " + (f"offen Antwort {', '.join(map(str, offen))}" if offen
+                                              else "alle Antworten stehen"))
+    if len(argv) == 1 and kit_zeile(plan, fragen, text):
+        return 0
+    k = int(argv[1]) if len(argv) >= 2 else (offen[0] if offen else None)
+    teil = int(argv[2]) if len(argv) == 3 else 1
+    if k is None:
+        fehler = abschluss.formfehler(antworten.get(6, "")) if letzte == 6 else []
+        if fehler:
+            print(f"Antwort 6 Formfehler: {', '.join(fehler)}; Belege und Form: {aufruf()} {plan} 6")
+        else:
+            print(f"{'Antwort 6 in Form. ' if letzte == 6 else ''}Der Mensch: architekt abschluss {plan} "
+                  f"(schreibt das Doc{'' if letzte == 6 else ', Für Menschen schreibt dabei das Modell'}), dann "
+                  "beides committen.")
+        return 0
+    f = {"plan": plan, "n": n, "text": text, "antworten": antworten, "protokoll": protokoll(), "seit": beginn(plan),
+         "stufen": abschluss.stufen(WURZEL, plan) if k in (1, 2) else [],
+         "funde": abschluss.funde(WURZEL, plan) if k in (3, 5) else []}
+    puffer = io.StringIO()
+    with contextlib.redirect_stdout(puffer):
+        print(f"Belege für Antwort {k} ({titel.get(k, '?')}). Sie reichen für die Antwort; den ganzen Plan und ein "
+              "altes Doc als Muster brauchst du nicht.")
+        print(f"Verlangt (Briefing): {verlangt(k) or '—'}")
+        if k == 4:
+            print("Mehr braucht Antwort 4 nicht.")
+        else:
+            {1: antwort_1, 2: antwort_2, 3: antwort_3, 5: antwort_5, 6: antwort_6}[k](f)
+    teile = teile_von(puffer.getvalue())
+    if teil > len(teile):
+        print(f"Teil {teil} gibt es nicht: Die Belege für Antwort {k} haben {len(teile)} Teil(e).")
+        return 2
+    print(teile[teil - 1], end="")
+    if len(teile) > 1:
+        print(f"[Teil {teil} von {len(teile)} der Belege für Antwort {k}]")
+    if teil < len(teile):
+        print(f"Noch nicht schreiben. Erst den nächsten Teil: {aufruf()} {plan} {k} {teil + 1}")
+        return 0
+    if antworten.get(k, "").strip():
+        fehler = abschluss.formfehler(antworten[k]) if k == 6 else []
+        if fehler:
+            print(f"\nJetzt: Antwort 6 in Form bringen ({', '.join(fehler)}), nur aus den Antworten 1 bis 5. Mit dem "
+                  f"editor in {rel(fragen)}: old_text der jetzige Text der Antwort 6, new_text die neue Fassung.")
+            print(f"Danach derselbe Aufruf: {aufruf()} {plan}")
+        else:
+            print(f"\nAntwort {k} steht schon ({len(antworten[k].strip())} Zeichen); ändere sie nur, wenn ein Beleg "
+                  "oben ihr widerspricht.")
+        return 0
+    print(f"\nJetzt: Antwort {k} schreiben, auf Deutsch, nur aus diesen Belegen; was sie nicht tragen, schreibst du "
+          "als offen. Lies vorher nichts weiter.")
+    stelle = ziel(text, titel, k)
+    print(f"Mit dem editor in {rel(fragen)}: " + (f"old_text {json.dumps(stelle[0], ensure_ascii=False)}, new_text "
+                                                f"{json.dumps(stelle[1], ensure_ascii=False)}" if stelle else
+                                                f"unter die Zeile „Antwort:“ von „## {k}. {titel.get(k, '')}“."))
+    print(f"Danach derselbe Aufruf, er zeigt die nächste offene Antwort: {aufruf()} {plan}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

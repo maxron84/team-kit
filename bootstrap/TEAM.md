@@ -747,7 +747,11 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   Vermittler auf `127.0.0.1:1235` und nennt die Einstellungen für Cline (OpenAI
   Compatible); mit `--entfernt` reicht der Vermittler an OpenRouter weiter.
   Einen Käfig bringt das Kit nicht mit: Cline sieht, was dein Editor sieht.
-  Ende mit Strg+C.
+  Ende mit Strg+C. Sein Briefing für Cline legt `install --lokal` nach
+  `.clinerules/consultant.md`, wenn es fehlt — danach gehört es dir. Zwei
+  Stützen ohne Modell führen ihn (Welle S7b): `werkbank.py stand` sagt, wo die
+  Kaskade steht und was als Nächstes kommt; `werkbank.py fakten <plan>` zeigt
+  im Closeout die Belege der nächsten offenen Antwort.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

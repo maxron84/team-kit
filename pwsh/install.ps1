@@ -1320,6 +1320,21 @@ function Kopiere-Werkbank {
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }
 
+function Werkbank-Berater {
+    # Das Briefing des Beraters fuer Cline (Skizze H, Welle S7b; Gegenstueck zu
+    # werkbank_berater in install.sh): gehoert dem Projekt — gelegt nur, wenn es fehlt.
+    $datei = Join-Path $Ziel '.clinerules\consultant.md'
+    if (Test-Path -LiteralPath $datei) {
+        Gelb "  - .clinerules/consultant.md liegt schon — unangetastet (Projektdatei)."
+        return
+    }
+    New-Item -ItemType Directory -Force -Path (Join-Path $Ziel '.clinerules') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $KIT 'bootstrap\consultant.md') -Destination $datei
+    Fuelle-Datei -Pfad $datei
+    $script:Geschrieben++
+    Gruen "  [ok] .clinerules/consultant.md (das Briefing des Beraters fuer Cline)"
+}
+
 function Werkbank-Toml {
     # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
     $datei = Join-Path $Ziel 'werkbank.toml'
@@ -1679,6 +1694,7 @@ if ($Update) {
     if (Werkbank-Gewollt) {
         Kopiere-Werkbank -Immer
         Werkbank-Toml
+        Werkbank-Berater
         Werkbank-Gitignore
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
         $pyHier = Python-Fuer-Config
@@ -2476,6 +2492,7 @@ if ($Lokal) {
         [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
     }
     Werkbank-Toml
+    Werkbank-Berater
 }
 
 # ----------------------------------------------------------------- .gitignore

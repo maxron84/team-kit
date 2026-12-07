@@ -28,6 +28,7 @@ import bau
 import benchmark
 import consultant
 import durchsicht
+import fakten
 import frank
 import interview
 import lmrest
@@ -35,6 +36,7 @@ import lmsteuerung
 import notiz
 import openrouter
 import planer
+import stand
 import stresstest
 import sweep
 import textmass
@@ -238,6 +240,19 @@ HILFE_ENDE = """Verben:
                                 Rest oder Modell bei OpenRouter
                                 Exit 4: mit --entfernt OpenRouter nicht erreichbar
                                 Exit 4: LM Studio nicht erreichbar oder Sperre belegt
+                                Sein Briefing fuer Cline: .clinerules/consultant.md (install --lokal
+                                legt es, wenn es fehlt)
+  stand                         Gedaechtnisstuetze des Beraters, ohne Modell: Kaskade aus .ralph-plan,
+                                Auftrag, Plan, Sequenz, gebaute Stufen, Fragen und Doc des Closeouts,
+                                offene Funde, abweichende Kit-Dateien, Protokoll, Baum, der naechste
+                                Schritt laut Briefing
+  fakten <plan> [<antwort> [<teil>]]
+                                Gedaechtnisstuetze des Beraters, ohne Modell: die Belege der ersten
+                                offenen Antwort der Fragen-Datei (oder der genannten, 1 bis 6), was das
+                                Briefing fuer sie verlangt und die Stelle fuer den Editor; zuerst die
+                                Zeile Kit-Meldungen dieser Kaskade, wenn sie offen ist; lange Belege in
+                                Teilen, jeder nennt den Aufruf fuer den naechsten
+                                Exit 2: Aufruf, Plan oder Teil falsch
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -334,6 +349,9 @@ def _parser():
     co = verben.add_parser("consultant", add_help=False,
                            help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
     co.add_argument("--entfernt", action="store_true")
+    verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
+    fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
+    fa.add_argument("werte", nargs="+", metavar="plan")
     return parser
 
 
@@ -763,6 +781,10 @@ def main(argv=None):
         return _durchsicht(args.was)
     if args.verb == "consultant":
         return _consultant(args.entfernt or openrouter.an())
+    if args.verb == "stand":
+        return stand.stand(Path(os.getcwd()))
+    if args.verb == "fakten":
+        return fakten.main(args.werte, Path(os.getcwd()))
     parser.print_help()
     return EXIT_OK
 

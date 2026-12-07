@@ -928,6 +928,20 @@ werkbank_toml() {
     GESCHRIEBEN=$((GESCHRIEBEN + 1))
     gruen "  ✓ werkbank.toml (OpenRouter-Modell, Stack; kein Weg)"
 }
+# Das Briefing des Beraters fuer Cline (Skizze H, Welle S7b): gehoert dem
+# Projekt wie werkbank.toml — gelegt nur, wenn es fehlt, dann gefuellt.
+werkbank_berater() {
+    local ziel_datei="$ZIEL/.clinerules/consultant.md"
+    if [ -e "$ziel_datei" ]; then
+        gelb "  · .clinerules/consultant.md liegt schon — unangetastet (Projektdatei)."
+        return 0
+    fi
+    mkdir -p "$ZIEL/.clinerules"
+    cp "$KIT/bootstrap/consultant.md" "$ziel_datei"
+    fuelle ".clinerules/consultant.md"
+    GESCHRIEBEN=$((GESCHRIEBEN + 1))
+    gruen "  ✓ .clinerules/consultant.md (das Briefing des Beraters fuer Cline)"
+}
 # /notizen/: Notizen und Protokoll der Werkbank. bau lehnt einen Notizordner
 # ab, den Git nicht ignoriert — ein frisches Projekt scheiterte sonst an der
 # ersten Stufe. Versioniert das Projekt selbst einen Ordner notizen/, bleibt
@@ -1440,6 +1454,7 @@ PY
     if werkbank_gewollt; then
         werkbank_kopieren
         werkbank_toml
+        werkbank_berater
         werkbank_gitignore
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
         for name in team.config.sh team.config.ps1; do
@@ -2396,6 +2411,7 @@ if [ "$LOKAL" -eq 1 ]; then
         esac
     done
     werkbank_toml
+    werkbank_berater
 fi
 
 # ---------------------------------------------------------------- .gitignore

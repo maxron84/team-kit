@@ -187,7 +187,7 @@ def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_d():
     assert verben == {"bau", "openrouter", "entladen", "harry", "marv", "frank", "axel",
                       "plan", "aushaertung", "abschluss",
                       "notiz", "textmass", "ausschau", "interview", "stresstest", "benchmark", "durchsicht",
-                      "consultant"}, verben
+                      "consultant", "stand", "fakten"}, verben
     for satz in ("Den Weg gibt das Kit", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_PRODUKTIVCODE",
                  "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX"):
         assert satz in r.stdout, satz

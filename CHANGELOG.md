@@ -11,6 +11,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit: die Stützen des Beraters und sein Briefing**
+  (`BL-354`; Skizze H, Welle S7b; vor S7b am 2026-12-07 wie empfohlen
+  entschieden). Zwei Gedächtnisstützen ohne Modell aus `Feld H`, für den Kit
+  angepasst: `werkbank.py fakten <plan> [<antwort> [<teil>]]` zeigt im
+  Closeout die Belege der ersten offenen Antwort (Auftrag und Entscheide,
+  Stufen mit Commit und Abnahmetest, Versuche und Sekunden, Kosten aus dem
+  Ledger, Funde mit dem Diff ihres Fixes, die Logs der Rollen und der vollen
+  Suite aus dem Loop) und die Stelle für den Editor; ohne Abschnitt 6 (`abschluss
+  --lokal`) ist „Für Menschen“ nicht offen, und eine offene Zeile
+  „Kit-Meldungen dieser Kaskade“ kommt zuerst. `werkbank.py stand` sagt nach
+  `.ralph-plan`, wo die Kaskade steht und was als Nächstes kommt — in `Feld H`
+  las die Stütze dafür seine Liste der Kaskaden. Das Briefing des Beraters für
+  Cline (`bootstrap/consultant.md`) beschreibt den Ablauf des Kits und legt
+  `install --lokal` (pwsh `-Lokal`) nach `.clinerules/consultant.md`, gefüllt,
+  nur wenn es fehlt. Test: `test_bl354_s7b_die_stuetzen_des_beraters.py` und
+  `geteilt/werkbank/tests/test_kit_s7b_stuetzen.py`; am Stand davor rot.
 - **Die Werkbank des local kit: der Berater, ohne Käfig** (`BL-354`; Skizze
   H, Welle S7a; vor S7 am 2026-12-07 entschieden, „Ohne Käfig“ anders als
   empfohlen). `consultant` aus `Feld H` in der Fassung vor dem Käfig (K42):
