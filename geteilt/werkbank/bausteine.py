@@ -1,0 +1,513 @@
+"""Bausteine für ein Git-Repo: prüfen und committen. Jeder bekommt die Wurzel ausdrücklich."""
+
+import contextlib
+import json
+import locale
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import kitpfade
+
+FRIST_SMOKE_S = 600
+CODE_FRIST = 124
+
+
+class BausteinFehler(Exception):
+    """Ein Git-Befehl ist gescheitert; der Text trägt Befehl und Ausgabe."""
+
+
+FRIST_GIT_S = 120
+VERDICHTEN_AB = 3
+VERDICHTEN_ZEILEN = 10
+
+
+def git(wurzel, *args, frist_s=None):
+    """Führt `git <args>` in der Wurzel aus; liefert die Ausgabe, wirft bei Fehlercode.
+    Mit `frist_s` wirft eine Überschreitung ebenfalls (HM-20)."""
+    if frist_s is None:
+        lauf = subprocess.run(["git", "-C", str(wurzel), *args], capture_output=True)
+        aus = (lauf.stdout + lauf.stderr).decode("utf-8", "replace")
+        if lauf.returncode != 0:
+            raise BausteinFehler(f"git {' '.join(args)} (Code {lauf.returncode}): {aus.strip()}")
+        return lauf.stdout.decode("utf-8", "replace")
+    # Mit Frist: eigene Sitzung und Prozessbaum beenden, sonst hält ein Hook den index.lock weiter.
+    extra = {"start_new_session": True} if os.name != "nt" else {}
+    prozess = subprocess.Popen(["git", "-C", str(wurzel), *args], stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, **extra)
+    try:
+        out, err = prozess.communicate(timeout=frist_s)
+    except subprocess.TimeoutExpired:
+        _beenden(prozess)
+        try:
+            prozess.communicate(timeout=5)  # ein Enkel kann die Rohre noch halten
+        except subprocess.TimeoutExpired:
+            pass
+        # Ein hart beendetes git räumt seinen index.lock nicht weg; er stammt von uns.
+        try:
+            ordner = subprocess.run(["git", "-C", str(wurzel), "rev-parse", "--absolute-git-dir"],
+                                    capture_output=True).stdout.decode("utf-8", "replace").strip()
+            if ordner:
+                (Path(ordner) / "index.lock").unlink()
+        except OSError:
+            pass
+        raise BausteinFehler(f"git {' '.join(args)}: keine Antwort nach {frist_s} s") from None
+    except BaseException:
+        _beenden(prozess)
+        raise
+    lauf = subprocess.CompletedProcess(prozess.args, prozess.returncode, out, err)
+    aus = (lauf.stdout + lauf.stderr).decode("utf-8", "replace")
+    if lauf.returncode != 0:
+        raise BausteinFehler(f"git {' '.join(args)} (Code {lauf.returncode}): {aus.strip()}")
+    return lauf.stdout.decode("utf-8", "replace")
+
+
+def ist_wurzel(ordner):
+    """Ist der Ordner selbst die oberste Ebene eines Git-Repos?"""
+    ordner = Path(ordner)
+    if not ordner.is_dir():
+        return False
+    lauf = subprocess.run(["git", "-C", str(ordner), "rev-parse", "--show-toplevel"], capture_output=True)
+    if lauf.returncode != 0:
+        return False
+    oben = lauf.stdout.decode("utf-8", "replace").strip()
+    return os.path.normcase(os.path.realpath(oben)) == os.path.normcase(os.path.realpath(ordner))
+
+
+def unsauber(wurzel):
+    """Zeilen aus `git status --porcelain`; Ignoriertes zählt nicht, Unversioniertes je Datei."""
+    aus = git(wurzel, "status", "--porcelain", "--untracked-files=all")
+    return [z for z in aus.splitlines() if z.strip()]
+
+
+def versioniert(wurzel, pfad):
+    """Kennt der Index den Pfad?"""
+    lauf = subprocess.run(["git", "-C", str(wurzel), "ls-files", "--error-unmatch", "--", str(pfad)],
+                          capture_output=True)
+    return lauf.returncode == 0
+
+
+def ignoriert(wurzel, pfad):
+    """Würde `git add` den Pfad wegen `.gitignore` ablehnen?"""
+    lauf = subprocess.run(["git", "-C", str(wurzel), "check-ignore", "-q", "--no-index", "--", str(pfad)],
+                          capture_output=True)
+    return lauf.returncode == 0
+
+
+def ignoriert_oder_fehler(wurzel, pfad):
+    """Wie `ignoriert`, aber dreiwertig: True/False, bei Git-Fehler (Exit ≥ 2, z. B. 128) der Fehlertext (HM-27)."""
+    lauf = subprocess.run(["git", "-C", str(wurzel), "check-ignore", "-q", "--no-index", "--", str(pfad)],
+                          capture_output=True)
+    if lauf.returncode in (0, 1):
+        return lauf.returncode == 0
+    return lauf.stderr.decode("utf-8", "replace").strip() or f"git check-ignore endete mit {lauf.returncode}"
+
+
+def hat_versioniertes(wurzel, ordner):
+    """Liegt im Ordner mindestens eine Datei, die der Index kennt?"""
+    lauf = subprocess.run(["git", "-C", str(wurzel), "ls-files", "--", str(ordner)], capture_output=True)
+    return lauf.returncode == 0 and bool(lauf.stdout.strip())
+
+
+def commit_hindernisse(wurzel):
+    """Gründe, aus denen `git commit` hier nicht gelingen kann, ohne es zu versuchen (HM-20)."""
+    gruende = []
+    lauf = subprocess.run(["git", "-C", str(wurzel), "var", "GIT_COMMITTER_IDENT"], capture_output=True,
+                          stdin=subprocess.DEVNULL)
+    if lauf.returncode != 0:
+        gruende.append("keine Commit-Kennung (user.name/user.email fehlen)")
+    lauf = subprocess.run(["git", "-C", str(wurzel), "config", "--type=bool", "--get", "commit.gpgsign"],
+                          capture_output=True)
+    if lauf.returncode == 0 and lauf.stdout.decode().strip() == "true":
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            umgebung = dict(os.environ)
+            umgebung["GIT_OBJECT_DIRECTORY"] = tmp
+            extra = {"start_new_session": True} if os.name != "nt" else {}
+            # Leerer Baum im Objektformat dieses Repos (SHA-1 oder SHA-256), ohne etwas zu schreiben (HM-44).
+            baum = subprocess.run(["git", "-C", str(wurzel), "hash-object", "-t", "tree", "--stdin"],
+                                  input=b"", capture_output=True)
+            baum_name = baum.stdout.decode().strip() if baum.returncode == 0 else "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+            # Ausgabe über eine Datei, nicht über Pipes: Ein vom Signieren gestarteter Dienst erbt die Pipe-Enden
+            # und hielte `communicate` offen, obwohl git längst fertig ist (HM-45; wie in `pruefe`).
+            with tempfile.TemporaryFile() as aus:
+                prozess = subprocess.Popen(
+                    ["git", "-C", str(wurzel), "commit-tree", "-S", "-m", "werkbank-probe",
+                     baum_name],
+                    stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT,
+                    env=umgebung, **extra)
+                try:
+                    prozess.wait(timeout=FRIST_GIT_S)
+                except subprocess.TimeoutExpired:
+                    _beenden(prozess)
+                    try:
+                        prozess.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
+                    gruende.append(
+                        f"commit.gpgsign=true, aber Signieren antwortet nicht binnen {FRIST_GIT_S} s"
+                        f" (wartet es auf eine Passworteingabe?)")
+                except BaseException:
+                    _beenden(prozess)
+                    raise
+                else:
+                    if prozess.returncode != 0:
+                        aus.seek(0)
+                        text = aus.read().decode("utf-8", "replace")
+                        zeilen = [z for z in text.splitlines() if z.strip()]
+                        gruende.append("commit.gpgsign=true, aber Signieren scheitert: " + "; ".join(zeilen))
+    return gruende
+
+
+def unveraendert(wurzel, pfad):
+    """Gleicht die Arbeitskopie dem `HEAD`, gleich ob sie CRLF hat?"""
+    ziel = Path(wurzel) / pfad
+    lauf = subprocess.run(["git", "-C", str(wurzel), "show", f"HEAD:{Path(pfad).as_posix()}"],
+                          capture_output=True)
+    if lauf.returncode != 0 or not ziel.is_file():
+        return False
+    return lauf.stdout.replace(b"\r\n", b"\n") == ziel.read_bytes().replace(b"\r\n", b"\n")
+
+
+def _beenden(prozess):
+    if prozess.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(prozess.pid)], capture_output=True)
+    else:
+        import signal
+        try:
+            os.killpg(prozess.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        prozess.kill()
+    except OSError:
+        pass
+
+
+def _umgebung(rein=True):
+    # Kein Bytecode schreiben: Ändert das Modell eine Datei ohne ihre Größe zu ändern (`-` zu `+`),
+    # hielte ein gleichzeitiger .pyc dieselbe Sekunde für aktuell, und die Abnahme bliebe rot.
+    # rein=True (Abnahme der Stufe): zusätzlich ohne PYTHONPATH und WERKBANK_*, damit die Tests des Modells
+    # nicht gegen Werte des Anwenders laufen. rein=False (Smoke-Test): Umgebung des Anwenders unverändert,
+    # nur ohne Bytecode — der Smoke-Test prüft denselben Befehl in derselben Welt wie die Doku (HM-16).
+    if rein:
+        # Auch ohne Farbvorgaben (FORCE_COLOR, PY_COLORS, PYTEST_ADDOPTS): ANSI-Codes gehören nicht in Auftrag und Bericht (HM-53).
+        umgebung = {k: v for k, v in os.environ.items()
+                    if k not in ("PYTHONPATH", "FORCE_COLOR", "PY_COLORS", "PYTEST_ADDOPTS") and not k.startswith("WERKBANK_")}
+    else:
+        umgebung = dict(os.environ)
+    umgebung["PYTHONDONTWRITEBYTECODE"] = "1"
+    return umgebung
+
+
+def pruefe(wurzel, befehl, frist_s, rein=True):
+    """Befehl im Vordergrund in der Wurzel; (Code, Ausgabe, Sekunden). Nach der Frist: Code 124."""
+    start = time.monotonic()
+    extra = {"start_new_session": True} if os.name != "nt" else {}
+    with tempfile.TemporaryFile() as aus:
+        prozess = subprocess.Popen(befehl, cwd=str(wurzel), env=_umgebung(rein), stdin=subprocess.DEVNULL,
+                                   stdout=aus, stderr=subprocess.STDOUT, **extra)
+        try:
+            try:
+                code = prozess.wait(timeout=frist_s)
+            except subprocess.TimeoutExpired:
+                _beenden(prozess)
+                prozess.wait()
+                code = CODE_FRIST
+        finally:
+            # Jeder Ausgang (auch Strg+C/Programmfehler) beendet den Prozessbaum, bevor jemand zurücksetzt (HM-19).
+            _beenden(prozess)
+        aus.seek(0)
+        roh = aus.read()
+        text = _lies(roh)
+    return code, text, time.monotonic() - start
+
+
+def _lies(roh):
+    """Ausgabe als Text: UTF-8; eine Zeile mit ungültigen Bytes behält ihre gültigen UTF-8-Folgen (HM-43),
+    nur eine Zeile ganz ohne solche Folgen (reiner Ansi-Text) wird in der Zeichentafel des Systems gelesen."""
+    try:
+        return roh.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    zeilen = []
+    for zeile in roh.split(b"\n"):
+        try:
+            zeilen.append(zeile.decode("utf-8"))
+            continue
+        except UnicodeDecodeError:
+            pass
+        ersatz = zeile.decode("utf-8", "replace")
+        if any(ord(z) > 127 and z != "�" for z in ersatz):
+            zeilen.append(ersatz)
+        else:
+            zeilen.append(zeile.decode(locale.getpreferredencoding(False), errors="replace"))
+    return "\n".join(zeilen)
+
+
+def smoke_test(wurzel, stack="python"):
+    """Smoke-Test in der Wurzel: python läuft pytest, dart und flutter den jeweiligen Testbefehl;
+    Frist FRIST_SMOKE_S, Rückgabe (Code, Ausgabe, Sekunden)."""
+    if stack.lower() == "dart":
+        befehl = ["dart", "test", "--reporter", "json"]
+    elif stack.lower() == "flutter":
+        befehl = ["flutter", "test", "--machine"]
+    else:
+        befehl = [sys.executable, "-m", "pytest", "-q", kitpfade.testordner()]
+    return pruefe(wurzel, befehl, FRIST_SMOKE_S, rein=False)
+
+
+def verdichte(text):
+    """Komprimiert wiederholte Zeilenblöcke in der Ausgabe."""
+    zeilen = text.split("\n")
+    ergebnis = []
+    i = 0
+    while i < len(zeilen):
+        best_n = 0
+        best_k = 0
+        best_covers = 0
+        for n in range(1, VERDICHTEN_ZEILEN + 1):
+            if i + n > len(zeilen):
+                break
+            block = zeilen[i:i + n]
+            k = 1
+            while i + k * n <= len(zeilen) and zeilen[i + k * n:i + (k + 1) * n] == block:
+                k += 1
+            if k < VERDICHTEN_AB:
+                continue
+            covers = n * k
+            if covers > best_covers or (covers == best_covers and n < best_n):
+                best_n = n
+                best_k = k
+                best_covers = covers
+        if best_n > 0:
+            ergebnis.extend(zeilen[i:i + best_n])
+            if best_n == 1:
+                vermerk = f"[… die Zeile davor wiederholt sich noch {best_k - 1}-mal]"
+            else:
+                vermerk = f"[… die {best_n} Zeilen davor wiederholen sich noch {best_k - 1}-mal]"
+            if zeilen[i + best_n - 1].endswith("\r"):
+                vermerk += "\r"
+            ergebnis.append(vermerk)
+            i += best_n * best_k
+        else:
+            ergebnis.append(zeilen[i])
+            i += 1
+    return "\n".join(ergebnis)
+
+
+_ORT = re.compile(r"^(\S.*?):\d+: in \S+\s*$", re.M)
+
+
+def _ordner_muster():
+    """Produktivcode- und Test-Ordner als Alternativen eines Musters (Vorgabe src|tests)."""
+    return "|".join(re.escape(o) for o in (kitpfade.produktivcode(), kitpfade.testordner()))
+PRUEFUNG = ("assert", "AssertionError", "Failed:")
+
+
+def an_sich_selbst(text, nachricht, ziele, wurzel=None):
+    """Scheitert ein Test an sich selbst (K22)? Es zählt die innerste Stelle im Projekt; Stellen in Bibliotheken
+    zählen nicht (K30, Entscheid des Owners Nr. 4): Mit wurzel ist das jeder Ort darunter, ohne wurzel jeder mit
+    dem Produktivcode- oder dem Test-Ordner im Pfad (TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER; Vorgabe src/ und
+    tests/). Liegt sie in einer Ziel-Datei oder einem Hilfsmodul unter dem Test-Ordner, scheitert der Test an
+    sich selbst, auch an einer Bibliotheksfunktion, die er selbst aufruft; im Produktivcode oder in einer fremden
+    Testdatei nicht.
+    Die Meldung einer Prüfung (assert, AssertionError, Failed:) ist nie an sich selbst."""
+    if nachricht.lstrip().startswith(PRUEFUNG):
+        return False
+    ziele_posix = {Path(p).as_posix() for p in ziele}
+    basis = Path(wurzel).resolve().as_posix() + "/" if wurzel is not None else None
+    for ort in reversed(_ORT.findall(text.replace("\r\n", "\n"))):
+        innen = ort.replace("\\", "/")
+        if any(innen == z or innen.endswith("/" + z) for z in ziele_posix):
+            return True
+        if basis is None:
+            m = re.search(rf"(?:^|/)((?:{_ordner_muster()})/.*)$", innen)
+            if not m:
+                continue
+            innen = m.group(1)
+        elif innen.startswith(basis):
+            innen = innen[len(basis):]
+        elif innen.startswith(("/", "../")) or re.match(r"[A-Za-z]:/", innen):
+            continue
+        else:
+            m = re.search(rf"(?:^|/)((?:{_ordner_muster()})/.*)$", innen)
+            if m:
+                innen = m.group(1)
+        if kitpfade.unter(innen, kitpfade.testordner()):
+            return not innen.rsplit("/", 1)[-1].startswith("test_")
+        return False
+    return False
+
+
+@contextlib.contextmanager
+def kopie(wurzel):
+    """Wegwerf-Kopie des Arbeitsbaums (K30): ein neuer Ordner unter dem Temp-Ordner des Systems mit jeder Datei,
+    die git ls-files nennt (versioniert oder neu und nicht ignoriert) und die im Arbeitsbaum liegt, ohne .git;
+    ist wurzel kein Git-Repo, jede Datei darunter außer unter .git; eine im Arbeitsbaum gelöschte Datei fehlt
+    auch in der Kopie. Liefert den Ordner; nach dem with-Block ist er weg, auch bei Fehler und Strg+C."""
+    wurzel = Path(wurzel)
+    ziel = Path(tempfile.mkdtemp(prefix="werkbank-kopie-"))
+    try:
+        if ist_wurzel(wurzel):
+            pfade = git(wurzel, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
+        else:
+            pfade = [p.relative_to(wurzel).as_posix() for p in wurzel.rglob("*")
+                     if ".git" not in p.relative_to(wurzel).parts]
+        for pfad in pfade:
+            quelle = wurzel / pfad
+            if pfad and quelle.is_file():
+                (ziel / pfad).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(quelle, ziel / pfad)
+        yield ziel
+    finally:
+        shutil.rmtree(ziel, ignore_errors=True)
+
+
+def abnahme(wurzel, ziele, frist_s=FRIST_SMOKE_S, stack="python"):
+    """pytest auf den Zielen in einer Wegwerf-Kopie des Arbeitsbaums (kopie, K30): Ein Test, den ein Modell schrieb,
+    ändert so nichts im Repo. Liefert Code, Ausgabe, die Zahlen aus dem JUnit-Bericht und unter an_sich je Test, der
+    an sich selbst scheitert, eine Zeile name: Meldung (K22). Bei dart und flutter: Smoke-Befehl mit Zielen in der
+    Wurzel, Zahlen aus der JSON-Ausgabe, an_sich leer, sammelfehler True, wenn eine Testdatei nicht lädt (testDone
+    mit result error zu einem testStart, dessen name mit „loading " beginnt)."""
+    if stack.lower() in ("dart", "flutter"):
+        if stack.lower() == "dart":
+            befehl = ["dart", "test", "--reporter", "json", *ziele]
+        else:
+            befehl = ["flutter", "test", "--machine", *ziele]
+        code, text, _ = pruefe(wurzel, befehl, frist_s, rein=False)
+        zahlen = _zähl_json(text)
+        ladet = {}
+        for zeile in text.splitlines():
+            zeile = zeile.strip()
+            if not zeile:
+                continue
+            try:
+                stueck = json.loads(zeile)
+            except ValueError:
+                continue
+            if isinstance(stueck, dict) and stueck.get("type") == "testStart":
+                test = stueck.get("test")
+                if isinstance(test, dict) and test.get("name", "").startswith("loading "):
+                    ladet[test.get("id")] = True
+        sammelfehler = False
+        for zeile in text.splitlines():
+            zeile = zeile.strip()
+            if not zeile:
+                continue
+            try:
+                stueck = json.loads(zeile)
+            except ValueError:
+                continue
+            if isinstance(stueck, dict) and stueck.get("type") == "testDone" and stueck.get("result") == "error":
+                if stueck.get("testID") in ladet:
+                    sammelfehler = True
+                    break
+        return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": []}
+    with tempfile.TemporaryDirectory() as tmp, kopie(wurzel) as ort:
+        bericht = Path(tmp) / "bericht.xml"
+        code, text, _ = pruefe(
+            ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short", f"--junitxml={bericht}", *ziele],
+            frist_s)
+        zahlen = {"gesammelt": 0, "bestanden": 0, "gescheitert": 0, "fehler": 0, "uebersprungen": 0}
+        an_sich = []
+        if bericht.is_file():
+            for fall in ET.parse(bericht).getroot().iter("testcase"):
+                zahlen["gesammelt"] += 1
+                kinder = {k.tag for k in fall}
+                if "failure" in kinder:
+                    zahlen["gescheitert"] += 1
+                    fehlschlag = fall.find("failure")
+                    nachricht = fehlschlag.get("message") or ""
+                    if an_sich_selbst(fehlschlag.text or "", nachricht, ziele, ort):
+                        meldung = (nachricht.splitlines() or [""])[0]
+                        an_sich.append(f"{fall.get('name')}: {meldung}")
+                elif "error" in kinder:
+                    zahlen["fehler"] += 1
+                elif "skipped" in kinder:
+                    zahlen["uebersprungen"] += 1
+                else:
+                    zahlen["bestanden"] += 1
+    # Unter xdist meldet pytest einen Sammelfehler mit Code 1 statt 2 (HM-59): am Text erkennen.
+    sammelfehler = code == 2 or bool(re.search(r"^ERROR\s+\S+\.py\s+-|ERROR collecting", text, re.M))
+    return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": an_sich}
+
+
+def index_zuruecksetzen(wurzel, pfade):
+    """Nimmt die genannten Pfade aus dem Index; die Arbeitskopie bleibt."""
+    if pfade:
+        git(wurzel, "reset", "-q", "--", *[str(p) for p in pfade])
+
+
+def committe(wurzel, pfade, nachricht):
+    """Ein Commit nur mit den genannten Pfaden; liefert den Hash. Bei Fehler bleibt kein Index zurück."""
+    pfade = [str(p) for p in pfade]
+    try:
+        git(wurzel, "add", "--", *pfade, frist_s=FRIST_GIT_S)
+        git(wurzel, "commit", "-m", nachricht, "--", *pfade, frist_s=FRIST_GIT_S)
+    except BausteinFehler:
+        index_zuruecksetzen(wurzel, pfade)
+        raise
+    return git(wurzel, "rev-parse", "HEAD").strip()
+
+
+def zustand(wurzel):
+    """`HEAD` und Status der Wurzel; ist sie kein Repo, None."""
+    if not ist_wurzel(wurzel):
+        return None
+    try:
+        kopf = git(wurzel, "rev-parse", "HEAD").strip()
+    except BausteinFehler:
+        kopf = ""
+    return kopf, unsauber(wurzel)
+
+
+def abweichung(vorher, nachher):
+    """Was sich zwischen zwei Zuständen geändert hat, als Text; leer wenn gleich."""
+    if vorher is None or nachher is None:
+        return ""
+    teile = []
+    if vorher[0] != nachher[0]:
+        teile.append(f"HEAD {vorher[0][:10] or '-'} -> {nachher[0][:10] or '-'}")
+    neu = sorted(set(nachher[1]) - set(vorher[1]))
+    weg = sorted(set(vorher[1]) - set(nachher[1]))
+    if neu:
+        teile.append("neu im Status: " + "; ".join(neu))
+    if weg:
+        teile.append("weg aus dem Status: " + "; ".join(weg))
+    return " | ".join(teile)
+
+
+def _zähl_json(text):
+    """JSON-Zeilen einer Dart-/Flutter-Testausgabe: testDone-Ereignisse ohne hidden (oder hidden=false)
+    zählen, in gesammelt, bestanden, gescheitert, fehler, uebersprungen aufteilen."""
+    zahlen = {"gesammelt": 0, "bestanden": 0, "gescheitert": 0, "fehler": 0, "uebersprungen": 0}
+    for zeile in text.splitlines():
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        try:
+            stueck = json.loads(zeile)
+        except ValueError:
+            continue
+        if not isinstance(stueck, dict) or (stueck.get("type") != "testDone" and stueck.get("event") != "testDone"):
+            continue
+        if stueck.get("hidden"):
+            continue
+        zahlen["gesammelt"] += 1
+        if stueck.get("skipped"):
+            zahlen["uebersprungen"] += 1
+        elif stueck.get("result") == "failure":
+            zahlen["gescheitert"] += 1
+        elif stueck.get("result") == "error":
+            zahlen["fehler"] += 1
+        else:
+            zahlen["bestanden"] += 1
+    return zahlen

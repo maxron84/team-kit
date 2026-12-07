@@ -1,0 +1,119 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+# Die Module der Werkbank liegen im Ordner ueber tests/ (im Kit geteilt/werkbank/,
+# in einem Projekt team/werkbank/); in `Feld H` lagen sie unter src/ und kamen
+# ueber pyproject.toml in den Suchpfad.
+PROJEKT = Path(__file__).resolve().parent.parent
+if str(PROJEKT) not in sys.path:
+    sys.path.insert(0, str(PROJEKT))
+
+import bausteine  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _eigene_sperre(tmp_path, monkeypatch):
+    """Kein Test teilt die Sperre der Maschine (und damit nichts mit einem echten Lauf)."""
+    monkeypatch.setenv("WERKBANK_SPERRE", str(tmp_path / "sperre.lock"))
+
+
+@pytest.fixture(autouse=True)
+def _eigene_notizen(tmp_path, monkeypatch):
+    """Kein Lauf schreibt sein Protokoll in den Arbeitsordner (im Test-Repo oder im Projekt)."""
+    monkeypatch.setenv("WERKBANK_NOTIZEN", str(tmp_path / "protokoll-notizen"))
+
+
+@pytest.fixture(autouse=True)
+def _kein_lm_studio(tmp_path, monkeypatch):
+    """Kein Test erreicht das echte LM Studio (K24): lms und Schnittstelle zeigen ins Leere, und jede Meldung
+    davon nennt kein-lm-studio-im-test (frank.KEIN_LM). Sitzung und Anfrage gehören als Attrappe in den Test."""
+    monkeypatch.setenv("WERKBANK_LMS", str(tmp_path / "kein-lm-studio-im-test" / "lms"))
+    monkeypatch.setenv("WERKBANK_URL", "http://127.0.0.1:9/kein-lm-studio-im-test")
+
+
+@pytest.fixture(autouse=True)
+def _keine_messung_der_maschine(tmp_path, monkeypatch):
+    """Kein Test liest die Karte der Maschine oder schreibt ihren Verlauf (K27): nvidia-smi zeigt ins Leere,
+    der Verlauf des Stresstests liegt im Wegwerf-Ordner. Ein Test, der sie braucht, setzt eine Attrappe."""
+    monkeypatch.setenv("WERKBANK_NVIDIA_SMI", str(tmp_path / "kein-nvidia-smi-im-test" / "nvidia-smi"))
+    monkeypatch.setenv("WERKBANK_VERLAUF", str(tmp_path / "stresstest-verlauf.jsonl"))
+
+
+@pytest.fixture(autouse=True)
+def _kein_openrouter_schalter(monkeypatch):
+    """Kein Test erbt den Schalter WERKBANK_OPENROUTER aus der Shell (Owner 2026-11-20): sonst gingen Sitzungen und
+    Anfragen der Attrappen ins Netz. Ein Test, der ihn braucht, setzt ihn selbst."""
+    monkeypatch.delenv("WERKBANK_OPENROUTER", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _ordner_aus_der_vorgabe(monkeypatch):
+    """Kein Test erbt die Ordner eines Projekts (Skizze H, Welle S5a): In einer Installation stehen
+    TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER, TEAM_PLAN_ORDNER und TEAM_WEITERER_CODE in der Umgebung, die Tests
+    rechnen mit der Vorgabe src/, tests/, plans/. Ein Test, der sie braucht, setzt sie selbst."""
+    for name in ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE"):
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _kein_festes_modell(monkeypatch):
+    """Kein Test erbt ein festes Modell aus der Umgebung (K28): WERKBANK_MODELL ist leer, bis ein Test es
+    setzt."""
+    monkeypatch.delenv("WERKBANK_MODELL", raising=False)
+
+
+@pytest.fixture
+def kaefig_attrappe(tmp_path, monkeypatch):
+    """alt oder neu (K42, BL-44): der Käfig als Attrappe für Tests von consultant.lauf und lauf_entfernt.
+    kaefig.bereit legt das Zuhause tmp_path/kaefig-zuhause an und liefert es, kaefig.starte liefert den Prozess None,
+    kaefig.ende tut nichts; kein bwrap, kein VSCodium, nichts im echten Zuhause. Liefert die Liste der Aufrufe, je
+    (name, argumente). Ohne kaefig (vor K42) oder ohne einen der Namen ersetzt sie nur, was es gibt."""
+    aufrufe = []
+    try:
+        import kaefig
+    except ImportError:
+        return aufrufe
+    zuhause = tmp_path / "kaefig-zuhause"
+
+    def bereit(*a, **k):
+        aufrufe.append(("bereit", a, k))
+        zuhause.mkdir(exist_ok=True)
+        return zuhause
+
+    monkeypatch.setattr(kaefig, "bereit", bereit, raising=False)
+    monkeypatch.setattr(kaefig, "starte", lambda *a, **k: aufrufe.append(("starte", a, k)), raising=False)
+    monkeypatch.setattr(kaefig, "ende", lambda *a, **k: aufrufe.append(("ende", a, k)), raising=False)
+    return aufrufe
+
+
+@pytest.fixture
+def git_repo(tmp_path):
+    """Temporäres Repo mit eigener Kennung, ohne CRLF-Umwandlung, mit einem ersten Commit."""
+    wurzel = tmp_path / "repo"
+    wurzel.mkdir()
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(wurzel), *args], check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.name", "Test")
+    git("config", "user.email", "test@example.invalid")
+    git("config", "core.autocrlf", "false")
+    git("config", "commit.gpgsign", "false")
+    (wurzel / ".gitignore").write_text("__pycache__/\n.pytest_cache/\n")
+    git("add", ".gitignore")
+    git("commit", "-q", "-m", "start")
+    return wurzel
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _stolperdraht():
+    """Kein Test darf das Repo des Projekts selbst verändern: HEAD und Status vorher = nachher."""
+    vorher = bausteine.zustand(PROJEKT)
+    yield
+    unterschied = bausteine.abweichung(vorher, bausteine.zustand(PROJEKT))
+    if unterschied:
+        pytest.fail(f"Die Testsitzung hat das Repo des Projekts verändert: {unterschied}", pytrace=False)

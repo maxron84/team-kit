@@ -1,0 +1,281 @@
+"""REST-Kern: ein Auftrag an die OpenAI-kompatible Schnittstelle von LM Studio, als Strom."""
+
+import base64
+import http.client
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+PAUSE_S = 300
+DENKEN_ENDE = 2000
+STROM_ENDE = 20
+ZEILE_ENDE = 300
+
+MIME_NACH_ENDUNG = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+}
+
+
+class LmRestFehler(Exception):
+    """Basis der Fehler dieses Moduls."""
+
+
+class ServerNichtErreichbar(LmRestFehler):
+    """Exit 4."""
+
+
+class AntwortUnbrauchbar(LmRestFehler):
+    """Exit 5."""
+
+    def __init__(self, text, ergebnis=None):
+        self.ergebnis = ergebnis
+        super().__init__(text)
+
+
+@dataclass
+class Ergebnis:
+    text: str
+    prompt_token: int
+    ausgabe_token: int
+    denk_token: int
+    einlesen_s: float
+    erzeugen_s: float
+    stopgrund: str
+    usd: float = 0.0
+    roh: str = ""
+    denken: str = ""
+
+
+def mime_typ(pfad):
+    endung = Path(pfad).suffix.lower()
+    if endung not in MIME_NACH_ENDUNG:
+        raise ValueError(f"Bildart nicht unterstuetzt: {endung or pfad}")
+    return MIME_NACH_ENDUNG[endung]
+
+
+def bild_teil(pfad):
+    daten = base64.b64encode(Path(pfad).read_bytes()).decode("ascii")
+    return {
+        "type": "image_url",
+        "image_url": {"url": f"data:{mime_typ(pfad)};base64,{daten}"},
+    }
+
+
+def baue_koerper(modell, text, bilder, max_tokens, denkstufe):
+    teile = [{"type": "text", "text": text}]
+    teile.extend(bild_teil(b) for b in bilder)
+    return {
+        "model": modell,
+        "messages": [{"role": "user", "content": teile}],
+        "stream": True,
+        "stream_options": {"include_usage": True},
+        "max_tokens": max_tokens,
+        "reasoning_effort": denkstufe,
+    }
+
+
+def _bereinige(text):
+    # Denkanteile stehen nur am Anfang; gleiche Zeichenfolgen im Code bleiben (HM-17).
+    text = text.lstrip()
+    while text.startswith("<think>") and "</think>" in text:
+        text = text.split("</think>", 1)[1].lstrip()
+    if "</think>" in text:
+        davor, rest = text.split("</think>", 1)
+        if "<<<<<<<" not in davor:  # Denkanteil ohne Eroeffnungsmarke
+            text = rest
+    return text.strip()
+
+
+def _fehlertext(fehler):
+    try:
+        return fehler.read().decode("utf-8", "replace").strip()
+    except Exception:
+        return ""
+
+
+def strom_notiz(modell, grund, endgrund, usage, zeilen, dauer_s, fertig):
+    """Notiz zu einer unbrauchbaren Antwort, nachdem der Strom begonnen hat (K26): Grund, Modell, Endgrund, ob der Strom
+    bis [DONE] kam, Token, Dauer und die letzten Zeilen des Stroms (höchstens STROM_ENDE, je höchstens ZEILE_ENDE
+    Zeichen) unter <Notizordner>/strom/<Zeit>-<k>.md. Liefert den Pfad; lässt sich die Datei nicht schreiben, None."""
+    u = usage if isinstance(usage, dict) else {}
+    details = u.get("completion_tokens_details")
+    denken = details.get("reasoning_tokens", "-") if isinstance(details, dict) else "-"
+    zeilen = list(zeilen)[-STROM_ENDE:]
+    text = (f"# Unbrauchbare Antwort: {grund}\n\n"
+            f"- Modell: {modell}\n"
+            f"- Endgrund: {endgrund or '-'}\n"
+            f"- Strom bis [DONE]: {'ja' if fertig else 'nein'}\n"
+            f"- Token: prompt {u.get('prompt_tokens', '-')}, ausgabe {u.get('completion_tokens', '-')}, "
+            f"denken {denken}\n"
+            f"- Dauer: {dauer_s:.1f} s\n\n"
+            f"## Letzte {len(zeilen)} Zeilen des Stroms\n\n"
+            + "".join(f"    {z[:ZEILE_ENDE]}\n" for z in zeilen))
+    ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "strom"
+    zeit = time.strftime("%Y%m%d-%H%M%S")
+    try:
+        ordner.mkdir(parents=True, exist_ok=True)
+        k = 1
+        while (ordner / f"{zeit}-{k}.md").exists():
+            k += 1
+        pfad = ordner / f"{zeit}-{k}.md"
+        pfad.write_text(text, encoding="utf-8", newline="\n")
+    except OSError:
+        return None
+    return pfad
+
+
+def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
+            pause_s=PAUSE_S, schluessel=None, zusatz=None):
+    """Schickt einen Auftrag und liest den Strom bis `data: [DONE]`. Mit `schluessel` geht der Kopf
+    Authorization mit (OpenRouter), `zusatz` kommt in den Körper; ohne beide wie bisher. Ist die Antwort
+    unbrauchbar, nachdem der Strom begonnen hat, legt strom_notiz eine Notiz an (K26)."""
+    daten = baue_koerper(modell, text, bilder, max_tokens, denkstufe)
+    if zusatz:
+        daten.update(zusatz)
+    koerper = json.dumps(daten).encode("utf-8")
+    kopf = {"Content-Type": "application/json"}
+    if schluessel:
+        kopf["Authorization"] = f"Bearer {schluessel}"
+    name = "OpenRouter" if schluessel else "LM Studio"
+    anfrage = urllib.request.Request(
+        url.rstrip("/") + "/v1/chat/completions",
+        data=koerper,
+        headers=kopf,
+        method="POST",
+    )
+    gesendet = time.monotonic()
+    try:
+        antwort = urllib.request.urlopen(anfrage, timeout=pause_s)
+    except urllib.error.HTTPError as fehler:
+        raise AntwortUnbrauchbar(
+            f"{name} antwortet mit HTTP {fehler.code}: {_fehlertext(fehler)}"
+        ) from fehler
+    # K30: Zeitüberschreitung vor dem Strom mit der gemessenen Zeit seit dem Senden, nicht pause_s; Windows gibt
+    # einen Verbindungsaufbau schon nach rund 21 s auf.
+    except urllib.error.URLError as fehler:
+        if isinstance(fehler.reason, TimeoutError):
+            raise AntwortUnbrauchbar(
+                f"{time.monotonic() - gesendet:.1f} s ohne neues Stueck von {url}"
+            ) from fehler
+        raise ServerNichtErreichbar(
+            f"Server nicht erreichbar: {url} ({fehler.reason})"
+        ) from fehler
+    except TimeoutError as fehler:
+        raise AntwortUnbrauchbar(f"{time.monotonic() - gesendet:.1f} s ohne neues Stueck von {url}") from fehler
+    except OSError as fehler:
+        raise ServerNichtErreichbar(f"Server nicht erreichbar: {url} ({fehler})") from fehler
+
+    antwortteile = []
+    denkteile = []
+    stopgrund = None
+    usage = {}
+    erstes = None
+    fertig = False
+    zeilen = deque(maxlen=STROM_ENDE)
+    try:
+        with antwort:
+            try:
+                for roh in antwort:
+                    zeile = roh.decode("utf-8", "replace").strip()
+                    if zeile:
+                        zeilen.append(zeile)
+                    if not zeile.startswith("data:"):
+                        continue
+                    nutzlast = zeile[5:].strip()
+                    if nutzlast == "[DONE]":
+                        fertig = True
+                        break
+                    if erstes is None:
+                        erstes = time.monotonic()
+                    try:
+                        stueck = json.loads(nutzlast)
+                    except ValueError as fehler:
+                        raise AntwortUnbrauchbar(
+                            f"Stueck ohne gueltiges JSON: {nutzlast[:80]}"
+                        ) from fehler
+                    if not isinstance(stueck, dict):
+                        raise AntwortUnbrauchbar(
+                            f"Stueck ist kein Objekt: {nutzlast[:80]}"
+                        )
+                    if stueck.get("usage"):
+                        if not isinstance(stueck["usage"], dict):
+                            raise AntwortUnbrauchbar(
+                                f"usage ist kein Objekt: {nutzlast[:80]}"
+                            )
+                        usage = stueck["usage"]
+                        _details = usage.get("completion_tokens_details")
+                        if _details is not None and not isinstance(_details, dict):
+                            raise AntwortUnbrauchbar(
+                                f"completion_tokens_details ist kein Objekt: {nutzlast[:80]}"
+                            )
+                    wahlen = stueck.get("choices") or []
+                    if not isinstance(wahlen, list):
+                        raise AntwortUnbrauchbar(
+                            f"choices ist keine Liste: {nutzlast[:80]}"
+                        )
+                    for wahl in wahlen:
+                        if not isinstance(wahl, dict):
+                            raise AntwortUnbrauchbar(
+                                f"Wahl ist kein Objekt: {nutzlast[:80]}"
+                            )
+                        delta = wahl.get("delta") or {}
+                        if not isinstance(delta, dict):
+                            raise AntwortUnbrauchbar(
+                                f"delta ist kein Objekt: {nutzlast[:80]}"
+                            )
+                        inhalt = delta.get("content")
+                        if inhalt is not None and not isinstance(inhalt, str):
+                            raise AntwortUnbrauchbar(
+                                f"content ist kein Text: {nutzlast[:80]}"
+                            )
+                        if isinstance(inhalt, str) and inhalt:
+                            antwortteile.append(inhalt)
+                        denk = delta.get("reasoning_content") or delta.get("reasoning")
+                        if isinstance(denk, str) and denk:
+                            denkteile.append(denk)
+                        if wahl.get("finish_reason"):
+                            stopgrund = wahl["finish_reason"]
+            except TimeoutError as fehler:
+                raise AntwortUnbrauchbar(f"{pause_s} s ohne neues Stueck von {url}") from fehler
+            except (http.client.HTTPException, ConnectionError) as fehler:
+                raise AntwortUnbrauchbar(f"Strom abgebrochen: {fehler}") from fehler
+        ende = time.monotonic()
+
+        if not fertig:
+            raise AntwortUnbrauchbar("Strom endet ohne [DONE]")
+        ergebnis_text = _bereinige("".join(antwortteile))
+        erstes = erstes if erstes is not None else ende
+        ergebnis = Ergebnis(
+            text=ergebnis_text,
+            prompt_token=usage.get("prompt_tokens", 0),
+            ausgabe_token=usage.get("completion_tokens", 0),
+            denk_token=(usage.get("completion_tokens_details") or {}).get(
+                "reasoning_tokens", 0
+            ),
+            einlesen_s=erstes - gesendet,
+            erzeugen_s=ende - erstes,
+            stopgrund=stopgrund or "",
+            usd=float(usage["cost"]) if type(usage.get("cost")) in (int, float) else 0.0,
+            roh="".join(antwortteile),
+            denken="".join(denkteile)[-DENKEN_ENDE:],
+        )
+        if stopgrund == "length":
+            raise AntwortUnbrauchbar(
+                f"Antwort abgeschnitten (finish_reason length bei max_tokens {max_tokens})",
+                ergebnis=ergebnis,
+            )
+        if not ergebnis_text:
+            raise AntwortUnbrauchbar("leere Antwort", ergebnis=ergebnis)
+        return ergebnis
+    except AntwortUnbrauchbar as fehler:
+        strom_notiz(modell, fehler, stopgrund, usage, zeilen, time.monotonic() - gesendet, fertig)
+        raise

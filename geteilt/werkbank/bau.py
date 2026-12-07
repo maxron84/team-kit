@@ -1,0 +1,1218 @@
+"""Bau: eine Stufe eines Plans vom lokalen Modell bauen lassen, in bis zu VERSUCHE Versuchen, mit
+einem Commit oder einem Übergabe-Bericht."""
+
+import os
+import shutil
+import sys
+import time
+import tokenize
+from datetime import datetime
+from pathlib import Path
+
+import aenderung
+import bauauftrag
+import bausteine
+import lmrest
+import lmsteuerung
+import openrouter
+import kitpfade
+import protokoll
+import teile
+import wege
+from modellwahl import MODELL_TURBO, MODELL_GROSS, kurzname
+
+PROGRAMM = "werkbank"
+DENKSTUFE = "medium"
+VERSUCHE = 5
+VERSUCHE_IMMER = 3
+DENKSTUFE_KNAPP = "low"
+
+EXIT_OK = 0
+EXIT_PROGRAMMFEHLER = 1
+EXIT_AUFRUF = 2
+EXIT_ABGELEHNT = 3
+EXIT_LMSTUDIO = 4
+EXIT_UEBERGABE = 6
+EXIT_ZU_LANG = 7
+EXIT_ABGEBROCHEN = 130
+
+AUSGABE_ENDE_ZEICHEN = 3000
+
+
+class Ablehnung(Exception):
+    """Exit 3: der Auftrag wird abgelehnt, bevor das Modell gefragt wird."""
+
+
+class Uebergabe(Exception):
+    """Exit 6: kein Versuch grün, die Wiederholung passt nicht, oder der Commit wurde abgelehnt."""
+
+
+class ZuLang(Exception):
+    """Exit 7 (K25, BL-34): die Antwort ist auch in Teilen leer oder abgeschnitten."""
+
+    def __init__(self, msg, versuch=None):
+        super().__init__(msg)
+        v = versuch if versuch is not None else getattr(_Versuch, "_aktuell", None)
+        if v is not None:
+            v.ende = time.monotonic()
+
+
+class _Gescheitert(Exception):
+    """Ein Versuch ist gescheitert; der nächste darf kommen."""
+
+
+class _Versuch:
+    """Was ein Versuch erlebt hat — Quelle für Protokollzeile, Trailer und Bericht."""
+    _aktuell = None
+
+    def __init__(self, nummer, laden_s):
+        self.nummer = nummer
+        self.laden_s = laden_s
+        self.denksteufe = DENKSTUFE
+        self.modell = None
+        self.start = time.monotonic()
+        self.ende = None
+        self.ergebnis = None
+        self.messung = None
+        self.diff = ""
+        self.ausgabe = ""
+        self.grund = None
+        self.max_tokens = None
+        self.pruefen_s = 0.0
+        self.anfrage_s = 0.0
+        _Versuch._aktuell = self
+
+    def sekunden(self):
+        return (self.ende if self.ende is not None else time.monotonic()) - self.start
+
+
+def _log(text):
+    """Entscheidungspunkte des Laufs, feste Marke `[bau]` (Auswertung: Protokoll ab Stufe 6)."""
+    sys.stderr.write(f"[bau] {text}\n")
+
+
+def _stdout(text):
+    sys.stdout.flush()
+    sys.stdout.buffer.write(text.encode("utf-8"))
+    sys.stdout.buffer.flush()
+
+
+def _klartext(zeile):
+    """Eine Zeile im Klartext auf stdout (UTF-8); nie ein Grund zum Scheitern."""
+    try:
+        _stdout(zeile + "\n")
+    except (OSError, ValueError, AttributeError):  # AttributeError: stdout geschlossen (None)
+        pass
+
+
+def _kopf(wurzel):
+    try:
+        return bausteine.git(wurzel, "rev-parse", "HEAD").strip()
+    except bausteine.BausteinFehler:
+        return ""
+
+
+def _stand(wurzel):
+    """Der Stand: Repo-Ordner, HEAD-Baum, sys.executable, PYTHON*-Variablen.
+    None, wenn Git scheitert."""
+    try:
+        tree = bausteine.git(wurzel, "rev-parse", "HEAD^{tree}").strip()
+    except bausteine.BausteinFehler:
+        return None
+    zeilen = [str(Path(wurzel).resolve()), tree, sys.executable]
+    zeilen.extend(f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith("PYTHON"))
+    return "\n".join(zeilen) + "\n"
+
+
+def _merkpfad():
+    """Pfad der Merkdatei: <Notizordner>/bau/bestand.txt."""
+    return Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "bau" / "bestand.txt"
+
+
+def _merk_lesen():
+    """Inhalt der Merkdatei oder None (fehlt, unlesbar, kein File)."""
+    pfad = _merkpfad()
+    if not pfad.is_file():
+        return None
+    try:
+        return pfad.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _merk_schreiben(stand):
+    """Stand in die Merkdatei schreiben; nie ein Grund zum Scheitern."""
+    try:
+        pfad = _merkpfad()
+        pfad.parent.mkdir(parents=True, exist_ok=True)
+        pfad.write_text(stand, encoding="utf-8")
+    except OSError as fehler:
+        sys.stderr.write(f"{PROGRAMM}: bau: Bestand nicht gemerkt: {fehler}\n")
+
+
+def _fehlende_ordner(wurzel, pfad):
+    fehlend = []
+    ordner = (Path(wurzel) / pfad).parent
+    while not ordner.exists():
+        fehlend.append(str(ordner))
+        ordner = ordner.parent
+    return fehlend
+
+
+def _utf8_lesbar(pfad):
+    try:
+        Path(pfad).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return True
+
+
+def _zustand_pruefen(wurzel, auftrag):
+    """Schritt 2: Liste aller Gründe, aus denen der Zustand nicht passt (leer = in Ordnung)."""
+    probleme = [f"Baum nicht sauber: {z}" for z in bausteine.unsauber(wurzel)]
+    for schluessel in ("aendern", "lesen"):
+        for pfad in getattr(auftrag, schluessel):
+            if not bausteine.versioniert(wurzel, pfad):
+                probleme.append(f"{schluessel}: {pfad} ist nicht versioniert")
+            elif not _utf8_lesbar(wurzel / pfad):
+                probleme.append(f"{schluessel}: {pfad} ist nicht als UTF-8 lesbar")
+    for pfad in auftrag.neu:
+        if os.path.lexists(wurzel / pfad):
+            probleme.append(f"neu: {pfad} existiert schon")
+        elif bausteine.ignoriert(wurzel, pfad):
+            probleme.append(f"neu: {pfad} steht im .gitignore, der Commit könnte ihn nicht aufnehmen")
+    for a in auftrag.abnahme:
+        if os.path.lexists(wurzel / a.ziel):
+            probleme.append(f"abnahme: Ziel {a.ziel} existiert schon")
+        elif bausteine.ignoriert(wurzel, a.ziel):
+            probleme.append(f"abnahme: Ziel {a.ziel} steht im .gitignore, der Commit könnte es nicht aufnehmen")
+        if not bausteine.versioniert(wurzel, a.quelle):
+            probleme.append(f"abnahme: Quelle {a.quelle} ist nicht versioniert")
+        elif not bausteine.unveraendert(wurzel, a.quelle):
+            probleme.append(f"abnahme: Quelle {a.quelle} ist gegen HEAD geändert")
+        elif not _utf8_lesbar(wurzel / a.quelle):
+            probleme.append(f"abnahme: Quelle {a.quelle} ist nicht als UTF-8 lesbar")
+    probleme.extend(f"Commit nicht möglich: {g}" for g in bausteine.commit_hindernisse(wurzel))
+    return probleme
+
+
+def _hat_nichtnotiz_dateien(wurzel, relativ):
+    """Versionierte Datei im Ordner, die keine Punktdatei ist (HM-33)?"""
+    try:
+        aus = bausteine.git(wurzel, "ls-files", "--", relativ)
+    except bausteine.BausteinFehler:
+        return False
+    return any(not Path(z).name.startswith(".") for z in aus.splitlines() if z.strip())
+
+
+def _anlegbarkeit(ordner):
+    """None, wenn `ordner` ein Ordner ist oder angelegt werden kann; sonst der Grund (HM-34)."""
+    nah = ordner
+    while not nah.exists():
+        if nah.parent == nah:
+            return "kein Elternordner vorhanden"
+        nah = nah.parent
+    if not nah.is_dir():
+        return f"{nah} ist eine Datei"
+    # os.access sieht unter Windows die Zugriffsrechte von Ordnern nicht (HM-35): wirklich eine Probedatei anlegen.
+    # Kein tempfile: das versucht unter Windows bei PermissionError tausende Namen nacheinander.
+    probe = nah / f".werkbank-probe-{os.getpid()}-{time.monotonic_ns()}"
+    try:
+        os.close(os.open(probe, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        probe.unlink()
+    except OSError as e:
+        return f"{nah} ist nicht beschreibbar ({e.strerror or e})"
+    return None
+
+
+def _notizordner_pruefen(wurzel):
+    """Prüft, ob der Notizordner im Repo liegt und neue Dateien darin ignoriert werden (BL-7, HM-27, HM-30).
+    Gibt (Ordner, Grund, Rat) bei Ablehnung zurück, sonst None."""
+    ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen").resolve()
+    wurzel_r = Path(wurzel).resolve()
+    # Protokoll und Bericht sind Zusagen des Laufs: der Ordner muss anlegbar sein (HM-34).
+    anlegbar = _anlegbarkeit(ordner)
+    if anlegbar is not None:
+        return ordner, f"kann nicht angelegt werden ({anlegbar})",                "WERKBANK_NOTIZEN auf einen beschreibbaren Ordner setzen"
+    if not ordner.is_relative_to(wurzel_r):
+        return None
+    relativ = ordner.relative_to(wurzel_r).as_posix()
+    # Nur das Protokoll wird angehängt, also geändert; Berichte und Ablage sind immer neue Dateien (HM-32):
+    # ein versioniertes .gitkeep o. Ä. im Ordner fasst der Lauf nie an.
+    if bausteine.hat_versioniertes(wurzel_r, f"{relativ}/{protokoll.DATEINAME}"):
+        return ordner, "liegt im Repo und enthält versionierte Dateien, der Lauf würde sie ändern", \
+               "WERKBANK_NOTIZEN außerhalb des Repos setzen oder die Dateien darin aus dem Index nehmen (git rm --cached)"
+    # Wurzel oder Ordner mit versioniertem Inhalt (außer Punktdateien wie .gitkeep) ist kein Notizordner (HM-33):
+    # weder „git rm --cached“ noch „in die .gitignore eintragen“ wäre hier ein Rat, der nicht schadet.
+    if relativ == "." or _hat_nichtnotiz_dateien(wurzel_r, relativ):
+        return ordner, "liegt im Repo und ist kein Notizordner (Wurzel oder Ordner mit versioniertem Inhalt)", \
+               "WERKBANK_NOTIZEN außerhalb des Repos setzen"
+    proben = [protokoll.DATEINAME, "bau/x.md", "bau/x-zurueckgelegt/x", "bau/bestand.txt", "strom/x.md"]
+    for probe in proben:
+        ergebnis = bausteine.ignoriert_oder_fehler(wurzel_r, f"{relativ}/{probe}")
+        if ergebnis is False:
+            return ordner, f"liegt im Repo und ist nicht ignoriert ({relativ}/{probe})", \
+                   f"WERKBANK_NOTIZEN außerhalb des Repos setzen oder den Ordner in die .gitignore eintragen: /{relativ}/"
+        if ergebnis is not True:
+            return ordner, f"liegt im Repo und Git konnte nicht prüfen, ob er ignoriert wird ({ergebnis})", \
+                   "WERKBANK_NOTIZEN außerhalb des Repos setzen"
+    return None
+
+
+class _Schloss:
+    """Lauf-Schloss im Git-Ordner (HM-18, HM-29): höchstens ein bau je Repo, bevor irgendetwas
+    geprüft, geschrieben oder zurückgesetzt wird. Dateisperre des Betriebssystems wie die
+    Maschinensperre (HM-2): sie löst sich bei Absturz selbst, die Datei darf liegen bleiben."""
+
+    def __init__(self, wurzel):
+        self.pfad = None
+        self.gehalten = False
+        self._datei = None
+        try:
+            ordner = bausteine.git(wurzel, "rev-parse", "--absolute-git-dir").strip()
+        except bausteine.BausteinFehler:
+            return
+        self.pfad = Path(ordner) / "werkbank-bau.lock"
+
+    def nehmen(self):
+        """Wirft `Ablehnung`, wenn ein anderer Lauf das Schloss hält."""
+        if self.pfad is None:
+            return
+        try:
+            datei = lmsteuerung._sperre_nehmen(self.pfad)
+        except OSError as fehler:
+            raise Ablehnung(f"Lauf-Schloss nicht anlegbar: {fehler}") from None
+        if datei is None:
+            raise Ablehnung(f"Lauf-Schloss: ein anderer bau läuft in diesem Repo ({self.pfad}); "
+                            f"endet er, ist das Schloss von selbst frei")
+        self._datei = datei
+        self.gehalten = True
+        _log(f"schloss genommen pid={os.getpid()}")
+
+    def freigeben(self):
+        if self.gehalten:
+            self.gehalten = False
+            datei, self._datei = self._datei, None
+            lmsteuerung._sperre_geben(datei)
+
+
+class _Lauf:
+    """Was der Lauf angefasst hat, damit „zurück“ genau das wieder herstellt."""
+
+    def __init__(self, wurzel, auftrag):
+        self.wurzel = Path(wurzel)
+        self.auftrag = auftrag
+        self.modell = MODELL_TURBO
+        self.modelle = []
+        self.aendern = list(auftrag.aendern)
+        self.neu = list(auftrag.neu)
+        self.ziele = [a.ziel for a in auftrag.abnahme]
+        self.pfade = self.aendern + self.neu + self.ziele
+        self.stand = None
+        self.kopf = _kopf(self.wurzel)
+        self.eigener_kopf = None
+        self.start = time.monotonic()
+        self.beginn = datetime.now()
+        self.zurueckgelegt = []
+        self.versuche = []
+        self.laden_s = None
+        self.text = None
+        self.bestand_s = 0.0
+        self.rot_s = 0.0
+        self.entfernt = False
+        self.anbieter = None
+
+    def festhalten(self):
+        """Nach der Prüfung des Zustands: die Bytes von `aendern` und die Ordner, die fehlen."""
+        stand = aenderung.Stand()
+        for pfad in self.aendern:
+            stand.vorher[pfad] = (self.wurzel / pfad).read_bytes()
+        for pfad in self.neu + self.ziele:
+            stand.neu.append(pfad)
+            for o in _fehlende_ordner(self.wurzel, pfad):
+                if o not in stand.ordner:
+                    stand.ordner.append(o)
+        self.stand = stand
+
+    def zurueck(self):
+        """Dateien aus `aendern` mit ihren Bytes, `neu` und Abnahmeziele gelöscht, Index auf HEAD.
+        Was Tests im Lauf angelegt haben (der Baum war sauber), wird mit entfernt."""
+        if self.stand is None:
+            return
+        try:
+            self.kopf_zurueck()
+        except bausteine.BausteinFehler as fehler:
+            sys.stderr.write(f"{PROGRAMM}: bau: HEAD nicht zurückgesetzt: {fehler}\n")
+        try:
+            bausteine.index_zuruecksetzen(self.wurzel, self.pfade)
+        except bausteine.BausteinFehler:
+            pass
+        self.fremde_zurueck()
+        aenderung.zuruecksetzen(self.wurzel, self.stand)
+        self.unversioniertes_ablegen()
+
+    def ablage(self):
+        """Ordner dieses Laufs für zurückgelegte Dateien (Zeit des Laufbeginns, ein Ordner je Lauf)."""
+        notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+        stamm = f"{Path(self.auftrag.plan).stem}-stufe-{self.auftrag.stufe}-{self.beginn:%Y%m%d-%H%M%S}"
+        return notizen / "bau" / f"{stamm}-zurueckgelegt"
+
+    def unversioniertes_ablegen(self):
+        """Was nach `aenderung.zuruecksetzen` unversioniert und nicht ignoriert übrig ist, kennt der
+        Lauf nicht (der Baum war sauber: Test, Modell oder Mensch, HM-21). Es wird nicht gelöscht,
+        sondern mit seinem Pfad unter `ablage()` abgelegt; ein vorhandener Pfad bleibt, die neue
+        Fassung bekommt ein Suffix `.2`, `.3` …"""
+        try:
+            fremd = bausteine.git(self.wurzel, "ls-files", "--others", "--exclude-standard", "-z")
+        except bausteine.BausteinFehler:
+            return
+        ziel_wurzel = self.ablage()
+        gesperrt = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen").resolve()
+        for pfad in filter(None, fremd.split("\0")):
+            quelle = self.wurzel / pfad
+            if quelle.resolve().is_relative_to(gesperrt):
+                continue  # frühere Ablagen und Berichte nie in sich selbst legen
+            ziel = ziel_wurzel / pfad
+            n = 1
+            while os.path.lexists(ziel):
+                n += 1
+                ziel = ziel_wurzel / f"{pfad}.{n}"
+            try:
+                ziel.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(quelle), str(ziel))
+            except OSError as fehler:
+                sys.stderr.write(f"{PROGRAMM}: bau: {pfad} nicht zurückgelegt: {fehler}\n")
+                continue
+            self.zurueckgelegt.append(pfad)
+            _log(f"zurückgelegt: {pfad}")
+
+    def fremde_zurueck(self):
+        """Versionierte Dateien außerhalb von `aendern`, die im Lauf geändert oder gelöscht wurden
+        (Import, Test), kommen per Checkout aus dem Index zurück (HM-12); der Baum war sauber."""
+        try:
+            geaendert = bausteine.git(self.wurzel, "diff", "--name-only", "-z").split("\0")
+        except bausteine.BausteinFehler:
+            return
+        eigene = {os.path.normcase(Path(p).as_posix()) for p in self.aendern}
+        for pfad in filter(None, geaendert):
+            if os.path.normcase(pfad) in eigene:
+                continue
+            try:
+                bausteine.git(self.wurzel, "checkout", "-q", "--", pfad)
+                _log(f"fremde datei zurück: {pfad}")
+            except bausteine.BausteinFehler as fehler:
+                sys.stderr.write(f"{PROGRAMM}: bau: {pfad} nicht zurückgesetzt: {fehler}\n")
+
+    def neu_beginnen(self):
+        """Jeder Versuch beginnt auf dem Stand nach Schritt 4: `aendern` wie im Commit, keine
+        Datei aus `neu`, die Abnahmeziele frisch eingelegt."""
+        self.zurueck()
+        for a in self.auftrag.abnahme:
+            ziel = self.wurzel / a.ziel
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ziel.write_bytes((self.wurzel / a.quelle).read_bytes())
+
+    def diff(self):
+        """Was der Versuch an `aendern` und `neu` geändert hat (ohne die Abnahmeziele)."""
+        stand = aenderung.Stand()
+        stand.vorher = self.stand.vorher
+        stand.neu = list(self.neu)
+        return aenderung.diff(self.wurzel, stand)
+
+    def committet(self):
+        """Nur der Commit von `bausteine.committe` zählt als „fertig“."""
+        return self.eigener_kopf is not None and _kopf(self.wurzel) == self.eigener_kopf
+
+    def fremd_bewegt(self):
+        """`HEAD` steht woanders als vor dem Lauf, ohne dass es unser Commit wäre (HM-11)."""
+        kopf = _kopf(self.wurzel)
+        return kopf != self.kopf and kopf != self.eigener_kopf
+
+    def kopf_zurueck(self):
+        """Einen fremden Commit abräumen: `HEAD`, Index und Arbeitskopie wieder auf den Stand vor dem Lauf."""
+        if self.kopf and self.fremd_bewegt():
+            _log(f"fremder commit: HEAD {_kopf(self.wurzel)[:10]} -> zurück auf {self.kopf[:10]}")
+            bausteine.git(self.wurzel, "reset", "-q", "--hard", self.kopf)
+
+
+def _auftragszeile(text, passt, modell):
+    byte = len(text.encode("utf-8"))
+    token = bauauftrag.schaetze(text)
+    grenze = bauauftrag.GRENZE[modell if modell is not None else MODELL_GROSS]
+    ende = "passt" if passt else "zu groß"
+    return f"Auftrag: {byte} Byte, geschätzt {token} Token, Grenze {grenze} — {ende}"
+
+
+def _nachricht(auftrag, laden_s, versuche, modelle):
+    """Sekunden, Token und USD sind die Summe aller Versuche des Laufs; USD nur auf dem entfernten Weg."""
+    erg = [v.messung for v in versuche if v.messung is not None]
+    einlesen = sum(e.einlesen_s for e in erg)
+    erzeugen = sum(e.erzeugen_s for e in erg)
+    pruefen = sum(v.pruefen_s for v in versuche)
+    gesamt = laden_s + einlesen + erzeugen + pruefen
+    modell_str = ", ".join(modelle)
+    entfernt = any(m.startswith("openrouter/") for m in modelle)
+    usd = sum(getattr(e, "usd", 0.0) for e in erg)
+    ohne = len(versuche) - len(erg)  # Abbruch, Frist, HTTP-Fehler: keine Messung, USD nicht bekannt (HM-89)
+    weg = f"entfernt über OpenRouter — {usd:.4f} USD" if entfernt else "lokal — nicht in USD"
+    # Frank lokal (BL-25): ein Plan unter <Plan-Ordner>/frank/ ist ein Fund, kein Stufenplan
+    if kitpfade.unter(str(auftrag.plan), f"{kitpfade.planordner()}/frank"):
+        kopf = f"fix(uat): {auftrag.titel}"
+    else:
+        kopf = f"feat(stufe{auftrag.stufe}): {auftrag.titel}"
+    return (
+        f"{kopf}\n\n"
+        f"Gebaut von der Werkbank mit {modell_str}, {weg}.\n\n"
+        f"Werkbank-Plan: {auftrag.plan}, Stufe {auftrag.stufe}\n"
+        f"Werkbank-Modell: {modell_str}\n"
+        f"Werkbank-Versuche: {len(versuche)} von {VERSUCHE}\n"
+        f"Werkbank-Sekunden: {gesamt:.1f} (laden {laden_s:.1f}, einlesen {einlesen:.1f}, "
+        f"erzeugen {erzeugen:.1f}, pruefen {pruefen:.1f})\n"
+        f"Werkbank-Token: prompt {sum(e.prompt_token for e in erg)}, "
+        f"ausgabe {sum(e.ausgabe_token for e in erg)}, denken {sum(e.denk_token for e in erg)}\n"
+        + (f"Werkbank-USD: {usd:.4f}\n" if entfernt else "")
+        + (f"Werkbank-Ohne-Messung: {ohne}\n" if entfernt and ohne else "")
+    )
+
+
+def _ende(text):
+    text = text.strip()
+    if len(text) > AUSGABE_ENDE_ZEICHEN:
+        return "…" + text[-AUSGABE_ENDE_ZEICHEN:]
+    return text
+
+
+def _tests_der_aenderung(wurzel, pfade, stack="python"):
+    """Testdateien als Text relativ zur Wurzel mit `/`: die geänderten Tests, je geänderter Datei
+    <Test-Ordner>/test_<stamm>.py und dazu jede Testdatei unter dem Test-Ordner, die einen geänderten Stamm
+    lädt (K22; der Test-Ordner aus TEAM_TEST_ORDNER, Vorgabe tests).
+    Bei dart/flutter: je geänderter lib/<stamm>.dart die Datei test/<stamm>_test.dart, dazu jede
+    geänderte Testdatei unter test/."""
+    wurzel = Path(wurzel)
+    if stack in ("dart", "flutter"):
+        resultat = []
+        gesehen = set()
+        for pfad in pfade:
+            p = Path(pfad)
+            if p.parent.as_posix() == "test" and p.name.endswith("_test.dart"):
+                ziel = pfad
+            elif p.parent.as_posix() == "lib" and p.suffix == ".dart":
+                ziel = f"test/{p.stem}_test.dart"
+            else:
+                continue
+            if ziel in gesehen:
+                continue
+            if not (wurzel / ziel).is_file():
+                continue
+            gesehen.add(ziel)
+            resultat.append(ziel)
+        return resultat
+    resultat = []
+    gesehen = set()
+    staemme = set()
+    tests = kitpfade.testordner()
+    for pfad in pfade:
+        p = Path(pfad)
+        if p.suffix != ".py":
+            continue
+        if p.parent.as_posix() == tests and p.name.startswith("test_"):
+            ziel = pfad
+        else:
+            ziel = f"{tests}/test_{p.stem}.py"
+            staemme.add(p.stem)
+        if ziel in gesehen:
+            continue
+        if not (wurzel / ziel).is_file():
+            continue
+        gesehen.add(ziel)
+        resultat.append(ziel)
+    if staemme and (wurzel / tests).is_dir():
+        for datei in sorted((wurzel / tests).glob("test_*.py")):
+            ziel = f"{tests}/{datei.name}"
+            if ziel not in gesehen and _laedt(datei, staemme):
+                gesehen.add(ziel)
+                resultat.append(ziel)
+    return resultat
+
+
+def _laedt(datei, staemme):
+    """Lädt die Datei einen der Stämme? Eine Zeile import <stamm> oder from <stamm> import (K22)."""
+    try:
+        with datei.open("rb") as f:
+            kodierung = tokenize.detect_encoding(f.readline)[0]
+    except (OSError, SyntaxError):
+        return False
+    try:
+        text = datei.read_text(encoding=kodierung)
+    except (OSError, UnicodeDecodeError, LookupError):
+        return False
+    for zeile in text.splitlines():
+        teile = zeile.replace(",", " ").split()
+        if len(teile) >= 2 and teile[0] == "import" and any(t.split(".")[0] in staemme for t in teile[1:]):
+            return True
+        if len(teile) >= 2 and teile[0] == "from" and teile[1].split(".")[0] in staemme:
+            return True
+    return False
+
+
+TEIL = """
+=== TEIL {k} VON {n} ===
+Die Antwort war zweimal leer oder abgeschnitten, deshalb geht die Aufgabe in Teilen. Ändere in diesem Teil nur: {namen}. Die anderen Teile ändern: {rest}. Antworte nur mit den Änderungsblöcken dieses Teils.
+"""
+
+
+def _teile(lauf, v, text, url):
+    """Ein Versuch in Teilen (K25, BL-34): je Gruppe aus v.teile ein Auftrag, der Text des Versuchs mit TEIL am Ende.
+    Die Antworten hintereinander sind die Antwort des Versuchs, Token und Sekunden summiert. Bleibt ein Teil leer oder
+    abgeschnitten: ZuLang."""
+    anbieter = getattr(lauf, "anbieter", None)
+    texte = []
+    summe = dict.fromkeys(("prompt_token", "ausgabe_token", "denk_token", "einlesen_s", "erzeugen_s", "usd"), 0)
+    for k, gruppe in enumerate(v.teile, 1):
+        rest = [name for g in v.teile if g is not gruppe for name in g]
+        teil = text + TEIL.format(k=k, n=len(v.teile), namen=", ".join(gruppe), rest=", ".join(rest) or "nichts")
+        grenze = max(bauauftrag.max_tokens(teil, lauf.modell), bauauftrag.AUSGABE_TOKEN)
+        _denksteufe = getattr(v, 'denksteufe', None) or getattr(v, 'denkstufe', DENKSTUFE)
+        _klartext(f"> Teil {k} von {len(v.teile)}: {', '.join(gruppe)}")
+        try:
+            if anbieter is None:
+                erg = lmrest.auftrag(url, lauf.modell, teil, max_tokens=grenze, denkstufe=_denksteufe)
+            else:
+                erg = lmrest.auftrag(url, anbieter.modell_id, teil, max_tokens=grenze, denkstufe=_denksteufe,
+                                     schluessel=anbieter.schluessel, zusatz=openrouter.zusatz(_denksteufe))
+        except lmrest.AntwortUnbrauchbar as grund:
+            v.messung = grund.ergebnis
+            raise ZuLang(f"Versuch {v.nummer}, Teil {k} von {len(v.teile)} ({', '.join(gruppe)}): "
+                         f"Antwort unbrauchbar: {grund}") from None
+        texte.append(erg.text)
+        for name in summe:
+            summe[name] += getattr(erg, name, 0) or 0
+    return lmrest.Ergebnis(text="\n\n".join(texte), stopgrund="stop", **summe)
+
+
+def _versuch(lauf, v, text, rot, url):
+    """Ein Versuch (Schritt 8) und, wenn grün, der Commit (Schritt 9); Exit 0, `_Gescheitert`
+    für einen Fehler des Modells, `Uebergabe`, wenn Git den Commit ablehnt."""
+    wurzel = lauf.wurzel
+    nr = v.nummer
+    anbieter = getattr(lauf, "anbieter", None)
+    stack = getattr(lauf, "stack", "python")
+    v.modell = lauf.modell if anbieter is None else anbieter.name
+    v.max_tokens = bauauftrag.max_tokens(text, lauf.modell)
+    _log(f"versuch={nr} anfrage token={bauauftrag.schaetze(text)} max_tokens={v.max_tokens}")
+    _klartext(f"> Versuch {nr} von {VERSUCHE}: Modell schreibt …")
+    anfrage_start = time.monotonic()
+    try:
+        if getattr(v, "teile", None):
+            ergebnis = _teile(lauf, v, text, url)
+        elif anbieter is None:
+            ergebnis = lmrest.auftrag(url, lauf.modell, text, max_tokens=v.max_tokens,
+                                      denkstufe=v.denksteufe)
+        else:
+            ergebnis = lmrest.auftrag(url, anbieter.modell_id, text, max_tokens=v.max_tokens,
+                                      denkstufe=v.denksteufe, schluessel=anbieter.schluessel,
+                                      zusatz=openrouter.zusatz(v.denksteufe))
+    except lmrest.AntwortUnbrauchbar as grund:
+        v.messung = grund.ergebnis
+        raise _Gescheitert(f"Versuch {nr}: Antwort unbrauchbar: {grund}") from None
+    finally:
+        # HM-50: auch Server weg (Exit 4) und Strg+C (130) zählen die Zeit im Modell
+        v.anfrage_s = time.monotonic() - anfrage_start
+    v.ergebnis = ergebnis
+    v.messung = ergebnis
+    _klartext(f"> Antwort nach {round(v.anfrage_s)} s, Prüfung läuft …")
+    _log(f"versuch={nr} antwort token={ergebnis.ausgabe_token} stopp={ergebnis.stopgrund}")
+    try:
+        bloecke = aenderung.lies(ergebnis.text)
+        aenderung.wende_an(wurzel, bloecke, lauf.aendern, lauf.neu)
+    except aenderung.Unbrauchbar as grund:
+        raise _Gescheitert(f"Versuch {nr}: {grund}") from None
+    namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
+    fremd = [p for p in lauf.aendern if namen and p.endswith(".py")
+             and teile.ausserhalb(lauf.stand.vorher[p].decode("utf-8", "replace"),
+                                  (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
+    if fremd:
+        raise _Gescheitert(f"Versuch {nr}: geändert außerhalb von funktion: {', '.join(namen)} (in "
+                           f"{', '.join(fremd)}); ändere nur diese Funktionen und import-Zeilen")
+    v.diff = lauf.diff()
+    ziele = lauf.ziele
+    start = time.monotonic()
+    try:
+        nach = bausteine.abnahme(wurzel, ziele, stack=stack)
+        v.ausgabe = nach["ausgabe"]
+        if nach["code"] != 0:
+            raise _Gescheitert(f"Versuch {nr}: Abnahme bleibt rot (Code {nach['code']})\n"
+                               f"{_ende(nach['ausgabe'])}")
+        if nach["uebersprungen"]:
+            raise _Gescheitert(f"Versuch {nr}: Abnahme grün, aber {nach['uebersprungen']} Test(s) "
+                               "übersprungen oder als xfail gezählt")
+        if nach["bestanden"] < 1:
+            raise _Gescheitert(f"Versuch {nr}: Abnahme grün, aber kein Test bestanden")
+        if stack in ("dart", "flutter"):
+            if rot.get("sammelfehler", False):
+                if nach["gesammelt"] < rot["gesammelt"]:
+                    raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
+                                       f"Rot-Lauf (Sammelfehler) sammelte schon {rot['gesammelt']}")
+            elif rot["gesammelt"] > 0 and nach["gesammelt"] != rot["gesammelt"]:
+                raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
+                                   f"Rot-Lauf sammelte {rot['gesammelt']}")
+        else:
+            if not rot.get("sammelfehler", rot["code"] == 2) and rot["code"] == 1 and rot["gesammelt"] > 0 and nach["gesammelt"] != rot["gesammelt"]:
+                raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
+                                   f"Rot-Lauf sammelte {rot['gesammelt']}")
+            if rot.get("sammelfehler", rot["code"] == 2) and nach["gesammelt"] < rot["gesammelt"]:
+                raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
+                                   f"Rot-Lauf (Sammelfehler) sammelte schon {rot['gesammelt']}")
+        dateien = _tests_der_aenderung(wurzel, list(lauf.aendern) + list(lauf.neu), stack)
+        if dateien:
+            if stack in ("dart", "flutter"):
+                code, aus, _ = bausteine.pruefe(wurzel, [stack, "test", *dateien],
+                                                bausteine.FRIST_SMOKE_S, rein=False)
+                v.ausgabe = aus
+                if code != 0:
+                    raise _Gescheitert(f"Versuch {nr}: Abnahme grün, aber die Tests der geänderten "
+                                       f"Dateien sind rot (Code {code})\n{_ende(aus)}")
+            else:
+                with bausteine.kopie(wurzel) as ort:  # K30: auch diese Tests laufen in der Wegwerf-Kopie
+                    code, aus, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", *dateien],
+                                                    bausteine.FRIST_SMOKE_S, rein=False)
+                v.ausgabe = aus
+                if code == 5:  # pytest: nichts gesammelt, also nichts zu prüfen (HM-47)
+                    _log(f"versuch={nr} geaenderte tests leer dateien={len(dateien)}")
+                elif code != 0:
+                    raise _Gescheitert(f"Versuch {nr}: Abnahme grün, aber die Tests der geänderten "
+                                       f"Dateien sind rot (Code {code})\n{_ende(aus)}")
+    finally:
+        v.pruefen_s += time.monotonic() - start
+    _log(f"versuch={nr} gruen")
+
+    if lauf.fremd_bewegt():
+        raise RuntimeError("HEAD wurde während der Prüfung von etwas anderem als der Werkbank "
+                           "bewegt (fremder Commit)")
+    pfade = list(lauf.aendern) + [p for p in lauf.neu if (wurzel / p).exists()] + list(ziele)
+    try:
+        lauf.eigener_kopf = bausteine.committe(wurzel, pfade,
+                                               _nachricht(lauf.auftrag, lauf.laden_s, lauf.versuche, lauf.modelle))
+    except bausteine.BausteinFehler as grund:
+        v.grund = f"Commit abgelehnt: {grund}"
+        raise Uebergabe(v.grund) from None
+    _log("commit gemacht")
+    rest = bausteine.unsauber(wurzel)
+    if rest:
+        _log("nicht im Commit: " + "; ".join(rest))
+    # HM-46: Der neue Stand wird nicht gemerkt - geprüft haben ihn nur Abnahme und Tests der
+    # geänderten Dateien, nie die volle Suite. Gemerkt wird erst nach einem vollen Lauf.
+    return EXIT_OK
+
+
+def _reihe(lauf, text, rot, url, sitzung):
+    """Schritt 8: höchstens VERSUCHE Versuche, jeder auf dem Stand nach Schritt 4. Nach einem
+    Fehlschlag bekommt der nächste den Auftrag mit dem Wiederholungsteil; passt der nicht unter
+    die Grenze, endet die Reihe mit diesem Grund — nichts wird gekürzt."""
+    anfrage = text
+    laden_s_naechster = lauf.laden_s
+    denkstufe = DENKSTUFE
+    teile_ = None
+    for nr in range(1, VERSUCHE + 1):
+        v = _Versuch(nr, laden_s_naechster)
+        v.denksteufe = denkstufe
+        v.teile = teile_
+        laden_s_naechster = None
+        lauf.versuche.append(v)
+        if nr > 1:
+            lauf.neu_beginnen()
+        try:
+            return _versuch(lauf, v, anfrage, rot, url)
+        except _Gescheitert as grund:
+            v.grund = str(grund)
+            v.ende = time.monotonic()
+            _log(f"versuch={nr} gescheitert: {v.grund.splitlines()[0]}")
+            _klartext("> " + v.grund.splitlines()[0])
+        if nr == VERSUCHE:
+            raise Uebergabe(v.grund)
+        gruende = [x.grund for x in lauf.versuche]
+        gruppen = teile.gruppen(getattr(getattr(lauf, "auftrag", None), "funktionen", None) or [])
+        zweimal = len(lauf.versuche) >= 2 and all(
+            x.messung is not None and x.grund.startswith(f"Versuch {x.nummer}: Antwort unbrauchbar")
+            for x in lauf.versuche[-2:])
+        if teile_ is None and zweimal and len(gruppen) >= 2:
+            teile_ = gruppen
+            _klartext(f"> Zweimal leer oder abgeschnitten: der nächste Versuch geht in {len(gruppen)} Teilen")
+        elif nr >= VERSUCHE_IMMER and not bauauftrag.neuer_fehler(gruende):
+            _log(f"versuch={nr} fehler wie zuvor, keine weitere wiederholung")
+            raise Uebergabe(v.grund)
+        anfrage = bauauftrag.wiederholung(text, v.ergebnis.text if v.ergebnis else "", v.grund,
+                                          gruende[:-1])
+        # HM-82: `low` nur nach abgeschnittener oder leerer Antwort (lmrest hängt dann das Ergebnis
+        # an); HTTP-Fehler, kaputtes JSON, Strom ohne [DONE], Timeout haben mit dem Denken nichts zu tun
+        unbrauchbar = (v.grund.startswith(f"Versuch {nr}: Antwort unbrauchbar")
+                       and v.messung is not None)
+        denkstufe = DENKSTUFE_KNAPP if unbrauchbar else DENKSTUFE
+        fest = getattr(lauf, "fest", None)
+        if fest:
+            ziel = fest if bauauftrag.passt(anfrage, fest) else None
+        else:
+            ziel = bauauftrag.modell_fuer(anfrage)
+        if ziel is None:
+            grenze = bauauftrag.GRENZE[fest or MODELL_GROSS]
+            _log(f"wiederholung token={bauauftrag.schaetze(anfrage)} grenze={grenze} passt=False modell=-")
+            zeile = _auftragszeile(anfrage, False, fest)
+            raise Uebergabe(f"Wiederholung zu groß, die Reihe endet nach Versuch {nr}: {zeile}\n"
+                            f"Grund des Versuchs {nr}: {v.grund}")
+        if bauauftrag.GRENZE[ziel] > bauauftrag.GRENZE[lauf.modell]:
+            _klartext(f"> Wiederholung passt nicht ins Turbo, das {kurzname(ziel)}-Modell wird geladen …")
+            start = time.monotonic()
+            try:
+                laden_s_naechster = sitzung.modell(ziel)
+            except BaseException:
+                # HM-57: die Zeit im Laden zählt auch bei Fehler oder Strg+C (wie die Anfragezeit, HM-50)
+                gebraucht = time.monotonic() - start
+                lauf.laden_s += gebraucht
+                v.laden_s = (v.laden_s or 0.0) + gebraucht
+                raise
+            lauf.modell = ziel
+            lauf.modelle.append(ziel)
+            lauf.laden_s += laden_s_naechster
+        _log(f"wiederholung token={bauauftrag.schaetze(anfrage)} grenze={bauauftrag.GRENZE[lauf.modell]} passt=True modell={lauf.modell}")
+
+
+def _festes_modell(entfernt=False):
+    """Das Modell aus WERKBANK_MODELL (K28, BL-35): bau nimmt es in jedem Versuch und wechselt nie; leer heißt None,
+    bau wählt wie bisher nach Größe. Steht der Schlüssel nicht in lmsteuerung.FENSTER, kommt sein Fenster aus LM
+    Studio (lmsteuerung.fenster des geladenen Modells) und steht danach in FENSTER und in bauauftrag.GRENZE. Wirft
+    Ablehnung mit entfernt und wenn LM Studio kein Fenster meldet."""
+    fest = (os.environ.get("WERKBANK_MODELL") or "").strip()
+    if not fest:
+        return None
+    if entfernt:
+        raise Ablehnung("WERKBANK_MODELL gilt nur lokal, nicht mit --entfernt")
+    if fest not in lmsteuerung.FENSTER:
+        fenster = lmsteuerung.fenster(lmsteuerung.finde_lms(), fest)
+        if fenster is None:
+            raise Ablehnung(f"WERKBANK_MODELL {fest}: in LM Studio nicht geladen, das Fenster ist unbekannt")
+        lmsteuerung.FENSTER[fest] = fenster
+    if fest not in bauauftrag.GRENZE:
+        bauauftrag.GRENZE[fest] = lmsteuerung.FENSTER[fest] - bauauftrag.AUSGABE_TOKEN
+    return fest
+
+
+def _ablauf(wurzel, auftrag, lauf, trocken):
+    stack = getattr(lauf, "stack", "python")
+    probleme = _zustand_pruefen(wurzel, auftrag)
+    if probleme:
+        raise Ablehnung("Zustand passt nicht:\n  - " + "\n  - ".join(probleme))
+    _log("zustand ok")
+
+    lauf.festhalten()
+    stand = _stand(wurzel)
+    if stand is not None and _merk_lesen() == stand:
+        _log("bestand gruen (gemerkt)")
+        if not trocken:
+            _klartext("> Bestand grün (gemerkt, ohne Testlauf)")
+    else:
+        if not trocken:
+            _klartext("> Bestand: volle Testsuite läuft …")
+        start = time.monotonic()
+        code, aus, _ = bausteine.smoke_test(wurzel, stack=stack)
+        lauf.bestand_s = time.monotonic() - start
+        if code != 0:
+            raise Ablehnung(f"Bestand rot (Code {code}):\n{_ende(aus)}")
+        _log("bestand gruen")
+        if not trocken:
+            _klartext(f"> Bestand grün ({round(lauf.bestand_s)} s)")
+        if stand is not None and not trocken:
+            _merk_schreiben(stand)
+
+    for a in auftrag.abnahme:
+        ziel = wurzel / a.ziel
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes((wurzel / a.quelle).read_bytes())
+    rot_start = time.monotonic()
+    rot = bausteine.abnahme(wurzel, lauf.ziele, stack=stack)
+    lauf.rot_s = time.monotonic() - rot_start
+    if stack in ("dart", "flutter"):
+        if rot["code"] == 0:
+            raise Ablehnung("Abnahmetests ohne Änderung grün — sie prüfen nichts, oder die Stufe ist "
+                            "schon gebaut")
+        if rot["code"] not in (1, 2, 3, 5):
+            raise Ablehnung(f"Abnahmetests enden mit Code {rot['code']}:\n{_ende(rot['ausgabe'])}")
+        if rot["gesammelt"] == 0:
+            raise Ablehnung("keine Tests gesammelt")
+    else:
+        if rot["code"] == 0:
+            raise Ablehnung("Abnahmetests ohne Änderung grün — sie prüfen nichts, oder die Stufe ist "
+                            "schon gebaut")
+        if rot["code"] == 5:
+            raise Ablehnung("keine Tests gesammelt")
+        if rot["code"] not in (1, 2):
+            raise Ablehnung(f"Abnahmetests enden mit Code {rot['code']}:\n{_ende(rot['ausgabe'])}")
+    _log(f"abnahme rot code={rot['code']} gesammelt={rot['gesammelt']}")
+
+    inhalte = {}
+    for pfad in list(auftrag.lesen) + list(auftrag.aendern) + lauf.ziele:
+        inhalte[pfad] = (wurzel / pfad).read_bytes()
+    text = bauauftrag.baue(auftrag, inhalte, rot["ausgabe"].replace("\r\n", "\n"), stack)
+    lauf.fest = _festes_modell(getattr(lauf, "entfernt", False))
+    modell = lauf.fest or bauauftrag.modell_fuer(text)
+    if modell is None:
+        passt = False
+        grenze = bauauftrag.GRENZE[MODELL_GROSS]
+    else:
+        passt = bauauftrag.passt(text, modell)
+        grenze = bauauftrag.GRENZE[modell]
+        lauf.modell = modell
+    zeile = _auftragszeile(text, passt, modell)
+    _log(f"auftrag token={bauauftrag.schaetze(text)} grenze={grenze} passt={passt} modell={modell if modell is not None else '-'}")
+    lauf.text = text
+
+    if trocken:
+        _stdout(zeile + "\n\n" + text)
+        if not passt:
+            raise Ablehnung("Auftrag zu groß: " + zeile)
+        lauf.zurueck()
+        return EXIT_OK
+    if not passt:
+        raise Ablehnung("Auftrag zu groß: " + zeile)
+
+    if getattr(lauf, "entfernt", False):
+        with openrouter.Sitzung(wurzel) as sitzung:
+            _klartext(f"> Entfernt über OpenRouter: {sitzung.modell_id}")
+            lauf.anbieter = sitzung
+            lauf.modell = MODELL_GROSS
+            lauf.laden_s = 0.0
+            lauf.modelle.append(sitzung.name)
+            return _reihe(lauf, text, rot, sitzung.url, sitzung)
+    url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+    with lmsteuerung.Sitzung(url=url) as sitzung:
+        if lauf.modell in set(getattr(sitzung, "vorher", ())) | set(getattr(sitzung, "benutzt", ())):
+            _klartext(f"> Schon geladen: {kurzname(lauf.modell)}")
+        else:
+            _klartext("> Modell wird geladen \u2026")
+        start = time.monotonic()
+        try:
+            lauf.laden_s = sitzung.modell(lauf.modell)
+        except BaseException:
+            # HM-58: die Zeit im ersten Laden zählt auch bei Fehler oder Strg+C (wie HM-57 in der Wiederholung)
+            lauf.laden_s = time.monotonic() - start
+            raise
+        lauf.modelle.append(lauf.modell)
+        return _reihe(lauf, text, rot, url, sitzung)
+
+
+def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
+    """Baut Stufe `stufe` aus `plan` im Git-Repo des aktuellen Ordners; liefert den Exit-Code."""
+    wurzel = Path(wurzel) if wurzel else Path(os.getcwd())
+    try:
+        if not bausteine.ist_wurzel(wurzel):
+            sys.stderr.write(f"{PROGRAMM}: bau: der Arbeitsordner ist nicht die Wurzel eines Git-Repos: "
+                             f"{wurzel}\n")
+            return EXIT_AUFRUF
+    except FileNotFoundError as fehler:
+        sys.stderr.write(f"{PROGRAMM}: bau: git fehlt: {fehler}\n")
+        return EXIT_AUFRUF
+
+    try:
+        stack_wert = wege.stack(wurzel)
+    except wege.WegFalsch as fehler:
+        sys.stderr.write(f"{PROGRAMM}: bau: {fehler}\n")
+        return EXIT_ABGELEHNT
+    alte = wege.alte_wege(wurzel)
+    if alte:
+        sys.stderr.write(f"{PROGRAMM}: bau: Hinweis: {alte}\n")
+
+    try:
+        auftrag = bauauftrag.lies(wurzel, plan, stufe, stack_wert)
+    except bauauftrag.AuftragFalsch as grund:
+        sys.stderr.write(f"{PROGRAMM}: bau: {grund}\n")
+        return EXIT_AUFRUF
+
+    notiz_ablehnung = _notizordner_pruefen(wurzel)
+    if notiz_ablehnung is not None:
+        notiz_ordner, notiz_grund, notiz_rat = notiz_ablehnung
+        sys.stderr.write(
+            f"{PROGRAMM}: bau: abgelehnt: Notizordner {notiz_ordner} {notiz_grund} — "
+            f"{notiz_rat}\n"
+        )
+        return EXIT_ABGELEHNT
+
+    lauf = _Lauf(wurzel, auftrag)
+    lauf.entfernt = entfernt or openrouter.an()  # Schalter WERKBANK_OPENROUTER wie --entfernt (Owner 2026-11-20)
+    lauf.stack = stack_wert
+    if stack_wert in ("dart", "flutter") and getattr(auftrag, "funktionen", None):
+        sys.stderr.write(f"{PROGRAMM}: bau: funktion: nur für Python, nicht für stack {stack_wert}\n")
+        return EXIT_AUFRUF
+    schloss = _Schloss(wurzel)
+    grund_text = None
+    bericht = None
+    try:
+        schloss.nehmen()
+        code = _ablauf(wurzel, auftrag, lauf, trocken)
+    except Ablehnung as grund:
+        grund_text = str(grund)
+        code = _scheitern(lauf, EXIT_ABGELEHNT, f"abgelehnt: {grund}")
+    except ZuLang as grund:
+        grund_text = str(grund)
+        code = _scheitern(lauf, EXIT_ZU_LANG, f"zu lang, auch in Teilen; an den Menschen übergeben, Baum zurückgesetzt: {grund}")
+        if not trocken:
+            bericht = _bericht_schreiben(lauf, auftrag, grund_text, EXIT_ZU_LANG)
+            if bericht:
+                grund_text = f"{grund_text}\nBericht: {bericht}"
+    except Uebergabe as grund:
+        grund_text = str(grund)
+        code = _scheitern(lauf, EXIT_UEBERGABE, f"übergeben an den Menschen, Baum zurückgesetzt: {grund}")
+        if not trocken:
+            bericht = _bericht_schreiben(lauf, auftrag, grund_text)
+            if bericht:
+                grund_text = f"{grund_text}\nBericht: {bericht}"
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as grund:
+        grund_text = str(grund)
+        code = _scheitern(lauf, EXIT_LMSTUDIO, f"LM Studio: {grund}")
+    except openrouter.OpenRouterFalsch as grund:
+        grund_text = str(grund)
+        code = _scheitern(lauf, EXIT_ABGELEHNT, f"abgelehnt: {grund}")
+    except openrouter.OpenRouterWeg as grund:
+        grund_text = str(grund)
+        code = _scheitern(lauf, EXIT_LMSTUDIO, f"OpenRouter: {grund}")
+    except KeyboardInterrupt:
+        grund_text = "abgebrochen (Strg+C)"
+        code = _scheitern(lauf, EXIT_ABGEBROCHEN, grund_text)
+    except Exception as fehler:
+        grund_text = f"Programmfehler: {fehler!r}"
+        code = _scheitern(lauf, EXIT_PROGRAMMFEHLER, grund_text)
+    finally:
+        schloss.freigeben()
+    if lauf.zurueckgelegt:
+        grund_text = f"{grund_text or ''}\nzurückgelegt nach: {lauf.ablage()}".strip()
+    if not trocken:
+        _protokollieren(lauf, auftrag, code, grund_text)
+        for zeile in _zusammenfassung(lauf, auftrag, code, grund_text, bericht):
+            _klartext(zeile)
+    return code
+
+
+def _protokollieren(lauf, auftrag, code, grund):
+    """Eine Zeile je Versuch (ohne Versuch: eine Zeile je Lauf) nach dem Zurücksetzen (sonst räumte
+    es die Datei mit weg); die letzte Zeile trägt den Ausgang des Laufs. Nie ein Grund zum
+    Scheitern."""
+    quelle = f"{auftrag.plan}#stufe-{auftrag.stufe}"
+    ergebnis = "ok" if code == EXIT_OK else "abgelehnt" if code == EXIT_ABGELEHNT else "fehler"
+    commit = lauf.eigener_kopf if lauf.committet() else None
+    zeilen = []
+    for i, v in enumerate(lauf.versuche):
+        letzter = i == len(lauf.versuche) - 1
+        werte = dict(
+            quelle=quelle, art="bau", modell=v.modell, versuch=v.nummer,
+            ergebnis=ergebnis if letzter else "fehler", grund=grund if letzter else v.grund,
+            exit=code if letzter else EXIT_UEBERGABE, commit=commit if letzter else None,
+            sekunden=round(v.sekunden(), 2),
+        )
+        if v.laden_s is not None:
+            werte["laden_s"] = round(v.laden_s, 2)
+        if v.messung is not None:
+            e = v.messung
+            werte.update(einlesen_s=round(e.einlesen_s, 2), erzeugen_s=round(e.erzeugen_s, 2),
+                         prompt_token=e.prompt_token, ausgabe_token=e.ausgabe_token,
+                         denk_token=e.denk_token)
+        zeilen.append(werte)
+    if not zeilen:
+        modell = lauf.modell
+        if getattr(lauf, "entfernt", False):  # HM-91: der entfernte Weg, auch wenn die Sitzung nie öffnete
+            anbieter = getattr(lauf, "anbieter", None)
+            try:
+                modell = anbieter.name if anbieter is not None else "openrouter/" + openrouter.einstellung(lauf.wurzel)
+            except Exception:
+                modell = "openrouter/"
+        werte = dict(quelle=quelle, art="bau", modell=modell, ergebnis=ergebnis, grund=grund,
+                     exit=code, sekunden=round(time.monotonic() - lauf.start, 2), commit=commit)
+        if lauf.laden_s is not None:
+            werte["laden_s"] = round(lauf.laden_s, 2)
+        zeilen.append(werte)
+    ordner = os.environ.get("WERKBANK_NOTIZEN") or "notizen"
+    for werte in zeilen:
+        try:
+            protokoll.anhaengen(ordner, **werte)
+        except OSError as fehler:
+            sys.stderr.write(f"{PROGRAMM}: bau: Protokoll nicht geschrieben: {fehler}\n")
+            return
+        _log(f"protokoll ergebnis={werte['ergebnis']} exit={werte['exit']} versuch={werte.get('versuch')} "
+             f"commit={werte['commit'] or '-'}")
+
+
+def _zusammenfassung(lauf, auftrag, code, grund, bericht):
+    """Die Zeilen der Klartext-Zusammenfassung nach dem Lauf."""
+    entfernt = getattr(lauf, "entfernt", False)
+    zeilen = [""]
+    try:  # HM-52: ein stehender Commit gehört in die Zusammenfassung, auch nach Fehler/Strg+C
+        steht = code != EXIT_OK and lauf.committet()
+    except Exception:
+        steht = False
+    if code == EXIT_OK:
+        zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} gebaut, Commit {lauf.eigener_kopf[:7]}")
+    elif steht and code == EXIT_ABGEBROCHEN:
+        zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} gebaut, Commit {lauf.eigener_kopf[:7]}, "
+                      "danach abgebrochen (Strg+C)")
+    elif steht and code == EXIT_PROGRAMMFEHLER:
+        zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} gebaut, Commit {lauf.eigener_kopf[:7]}, "
+                      "danach Fehler")
+    elif code == EXIT_ABGELEHNT:
+        zeilen.append("Ergebnis: abgelehnt, bevor das Modell lief")
+    elif code == EXIT_LMSTUDIO:
+        zeilen.append("Ergebnis: Fehler bei OpenRouter, nichts gebaut" if entfernt else "Ergebnis: Fehler bei LM Studio, nichts gebaut")
+    elif code == EXIT_UEBERGABE:
+        zeilen.append("Ergebnis: nicht gebaut, an dich übergeben; Baum zurückgesetzt")
+    elif code == EXIT_ZU_LANG:
+        zeilen.append("Ergebnis: nicht gebaut, die Antwort passt auch in Teilen nicht; an dich übergeben, Baum "
+                      "zurückgesetzt")
+    elif code == EXIT_ABGEBROCHEN:
+        zeilen.append("Ergebnis: abgebrochen (Strg+C)")
+    else:
+        zeilen.append("Ergebnis: Programmfehler der Werkbank")
+    if code in (EXIT_ABGELEHNT, EXIT_LMSTUDIO, EXIT_UEBERGABE, EXIT_ZU_LANG, EXIT_PROGRAMMFEHLER) and grund:
+        erste = grund.splitlines()[0]
+        if erste.endswith(":"):
+            erste = erste[:-1]
+        zeilen.append(f"Grund: {erste}")
+    if lauf.versuche or lauf.laden_s is not None:
+        gesamt = round(time.monotonic() - lauf.start)
+        if gesamt >= 60:
+            gesamt_str = f"{gesamt // 60} min {gesamt % 60} s"
+        else:
+            gesamt_str = f"{gesamt} s"
+        t = round(lauf.bestand_s + lauf.rot_s + sum(v.pruefen_s for v in lauf.versuche))
+        m = round((lauf.laden_s or 0.0) + sum(v.anfrage_s for v in lauf.versuche))
+        zeilen.append(f"Dauer: {gesamt_str} (Tests {t} s, Modell {m} s)")
+        if lauf.versuche:
+            zeilen.append(f"Versuche: {len(lauf.versuche)} von {VERSUCHE}")
+            if entfernt:
+                usd = sum(getattr(v.messung, "usd", 0.0) for v in lauf.versuche if v.messung is not None)
+                ohne = sum(1 for v in lauf.versuche if v.messung is None)
+                zeilen.append(f"Kosten: {usd:.4f} USD bei OpenRouter"
+                              + (f" (ohne {ohne} Versuch(e) ohne Messung)" if ohne else ""))
+    if code == EXIT_OK:
+        zeilen.append("Weiter: nächste Stufe, nach der Kette volle Suite")
+    elif code == EXIT_ABGELEHNT:
+        if grund and grund.startswith("Bestand rot"):
+            zeilen.append("Weiter: Suite reparieren, dann neu starten")
+        else:
+            zeilen.append("Weiter: Grund beheben, dann neu starten")
+    elif code == EXIT_LMSTUDIO:
+        zeilen.append("Weiter: OpenRouter prüfen (werkbank.py openrouter), dann neu starten" if entfernt else "Weiter: LM Studio prüfen, dann neu starten")
+    elif code in (EXIT_UEBERGABE, EXIT_ZU_LANG):
+        if bericht:
+            zeilen.append(f"Weiter: Bericht lesen: {bericht}")
+        else:
+            zeilen.append("Weiter: den Grund oben lesen")
+    elif steht and code in (EXIT_ABGEBROCHEN, EXIT_PROGRAMMFEHLER):
+        zeilen.append("Weiter: den Commit prüfen, nicht neu starten; Einzelheiten stehen oben")
+    elif code == EXIT_ABGEBROCHEN:
+        zeilen.append("Weiter: neu starten, wenn du willst")
+    else:
+        zeilen.append("Weiter: den Fehler melden; Einzelheiten stehen oben")
+    return zeilen
+
+
+def _fenced(inhalt, sprache=""):
+    return bauauftrag.umzaeunen(inhalt.replace("\r\n", "\n"), sprache)
+
+
+def _aufruf(wurzel):
+    """Der Pfad von werkbank.py, wie man ihn aus der Wurzel ruft (in einem Projekt
+    team/werkbank/werkbank.py); liegt die Werkbank ausserhalb, der volle Pfad."""
+    datei = Path(__file__).resolve().parent / "werkbank.py"
+    try:
+        return datei.relative_to(Path(wurzel).resolve()).as_posix()
+    except ValueError:
+        return datei.as_posix()
+
+
+def _bericht_text(lauf, auftrag, grund, zeit, code=EXIT_UEBERGABE):
+    versuche = lauf.versuche
+    erste = next((v.ergebnis for v in versuche if v.ergebnis is not None), None)
+    gemessen = f"{erste.prompt_token} Token (Versuch 1)" if erste else "nicht gemessen (keine Antwort)"
+    sekunden = sum(v.sekunden() for v in versuche) + (lauf.laden_s or 0.0)
+    plan = auftrag.plan
+    teile = [
+        f"# Übergabe: {plan}, Stufe {auftrag.stufe} — {auftrag.titel}\n\n",
+        "Die Werkbank hat diese Stufe nicht gebaut. Baum und Index stehen wieder auf dem Stand vor "
+        "dem Aufruf; dieser Bericht ist für die Handanalyse.\n\n",
+        "## Kopf\n\n",
+        f"- Plan: {plan}\n- Stufe: {auftrag.stufe} — {auftrag.titel}\n"
+        f"- Zeit: {zeit.isoformat(timespec='seconds')}\n"
+        f"- Modell: {', '.join(lauf.modelle)}\n- Denkstufe: {DENKSTUFE}\n"
+        f"- max_tokens: {versuche[0].max_tokens if versuche and versuche[0].max_tokens else bauauftrag.max_tokens(lauf.text, lauf.modell)}"
+        " (Versuch 1)\n"
+        f"- Ergebnis: Exit {code}, {len(versuche)} von {VERSUCHE} Versuchen, nicht grün\n"
+        f"- Commit, auf den der Baum zurückgesetzt ist: {lauf.kopf or '(keiner)'}\n"
+        f"- Auftragsgröße: geschätzt {bauauftrag.schaetze(lauf.text)} Token "
+        f"({len(lauf.text.encode('utf-8'))} Byte), gemessen {gemessen}\n"
+        f"- Sekunden: {sekunden:.1f}\n\n",
+        "## Letzter Grund\n\n", _fenced(grund),
+        *(["\n## Zurückgelegte Dateien\n\n"
+           f"Nicht vom Lauf angelegt, deshalb nicht gelöscht, sondern unter `{lauf.ablage()}` abgelegt:\n\n"
+           + "".join(f"- {p}\n" for p in lauf.zurueckgelegt)] if lauf.zurueckgelegt else []),
+        "\n## Was du jetzt tun kannst\n\n",
+        f"- `python {_aufruf(getattr(lauf, 'wurzel', None) or os.getcwd())} bau {plan} {auftrag.stufe} --trocken` "
+        "zeigt Schätzung und "
+        "Auftrag, ohne das Modell zu fragen.\n"
+        "- Die Stufe kleiner schneiden: weniger Dateien in `aendern`, ein engerer Zusammenhang in "
+        "`lesen`.\n"
+        "- `lesen` ändern: fehlt dem Modell eine Datei, oder lenkt eine ab?\n"
+        "- Von Hand bauen: die Abnahmetests der Stufe liegen im Plan-Ordner; ein entferntes Modell "
+        "kommt nicht ins Spiel.\n\n",
+    ]
+    for v in versuche:
+        teile.append(f"## Versuch {v.nummer}\n\n")
+        teile.append("Grund:\n\n" + _fenced(v.grund or grund))
+        teile.append("\nAntwort des Modells:\n\n" + _fenced(v.ergebnis.text if v.ergebnis
+                                                          else "(keine Antwort)"))
+        messung = getattr(v, "messung", None)
+        roh = getattr(messung, "roh", "") if v.ergebnis is None and messung is not None else ""
+        denken = getattr(messung, "denken", "") if v.ergebnis is None and messung is not None else ""
+        if roh or denken:
+            teile.append("\nRohtext vor dem Bereinigen:\n\n" + _fenced(roh or "(leer)"))
+            teile.append("\nEnde des Denkens:\n\n" + _fenced(denken or "(leer)"))
+        teile.append("\nAngewendeter Diff:\n\n" + _fenced(v.diff or "(nichts angewendet)", "diff"))
+        teile.append("\nTestausgabe:\n\n" + _fenced(v.ausgabe or "(keine)") + "\n")
+    teile.append("## Der erste Auftrag, wörtlich\n\n" + _fenced(lauf.text, "text"))
+    return "".join(teile)
+
+
+def _bericht_schreiben(lauf, auftrag, grund, code=EXIT_UEBERGABE):
+    """Der Übergabe-Bericht für den Menschen unter <WERKBANK_NOTIZEN>/bau/; liefert den Pfad oder `None`.
+    Nach dem Zurücksetzen, sonst räumte es die Datei mit weg."""
+    if not lauf.versuche or lauf.text is None:
+        return None
+    zeit = datetime.now().astimezone()
+    ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "bau"
+    stamm = f"{Path(auftrag.plan).stem}-stufe-{auftrag.stufe}-{zeit.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        ordner.mkdir(parents=True, exist_ok=True)
+        for n in range(1, 100):
+            pfad = ordner / (f"{stamm}.md" if n == 1 else f"{stamm}-{n}.md")
+            try:
+                with open(pfad, "x", encoding="utf-8", newline="\n") as f:
+                    f.write(_bericht_text(lauf, auftrag, grund, zeit, code))
+                break
+            except FileExistsError:
+                continue
+        else:
+            raise OSError("zu viele Berichte in derselben Sekunde")
+    except OSError as fehler:
+        sys.stderr.write(f"{PROGRAMM}: bau: Bericht nicht geschrieben: {fehler}\n")
+        return None
+    sys.stderr.write(f"{PROGRAMM}: bau: Bericht: {pfad}\n")
+    return str(pfad)
+
+
+def _scheitern(lauf, code, text):
+    """Ausgang ohne Exit 0: ist `HEAD` schon weiter, war der Commit fertig — sonst alles zurück."""
+    if lauf is not None:
+        if lauf.committet():
+            sys.stderr.write(f"{PROGRAMM}: bau: {text}\n{PROGRAMM}: bau: der Commit steht, nichts zurückgesetzt\n")
+            return code
+        try:
+            lauf.zurueck()
+        except BaseException as fehler:
+            sys.stderr.write(f"{PROGRAMM}: bau: Zurücksetzen gescheitert: {fehler!r}\n")
+    sys.stderr.write(f"{PROGRAMM}: bau: {text}\n")
+    return code

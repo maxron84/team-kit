@@ -1,0 +1,482 @@
+import ast
+import importlib.util
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import bauauftrag
+import lmsteuerung
+import lmrest
+import openrouter
+import kitpfade
+import protokoll
+
+AUFTRAG_TEST = """Du schreibst den Abnahmetest für einen Bauschritt in einem Python-Projekt. Unten stehen die Aufgabe, die Dateien, wie sie vor dem Bau sind, und der Name der Testdatei. Der Test soll jetzt fehlschlagen und grün werden, sobald die Aufgabe erfüllt ist.
+
+Regeln:
+- Antworte nur mit dem Inhalt der Testdatei, ohne Text davor oder danach.
+- pytest: Jede Testfunktion heißt test_… und prüft mit assert oder pytest.raises.
+- Prüfe, was die Aufgabe zusagt: Namen, Werte, Texte und Fehlerfälle, die dort stehen. Erfinde nichts dazu.
+- Kein skip, kein xfail. Dateien schreibst du nur unter tmp_path.
+- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
+
+AUFTRAG_GEGENLESER = (
+    "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
+    "Testfunktion: Verlangt sie etwas, das die Aufgabe nicht zusagt oder ausschließt?\n\n"
+    "Antworte mit OK, wenn alles passt. Sonst schreibe je Einwand genau eine Zeile in dieser Form:\n"
+    'test_name: "wörtliches Zitat aus der Aufgabe" Grund\n'
+    "Das Zitat steht Zeichen für Zeichen in der Aufgabe. Kein anderer Text.")
+
+
+def anfrage_gegenleser(aufgabe, test, vorlage=AUFTRAG_GEGENLESER):
+    return (vorlage + "\n\n=== AUFGABE ===\n" + aufgabe
+            + "\n\n=== TEST ===\n" + bauauftrag.umzaeunen(test, "python"))
+
+
+# HM-83: kuerzere Zitate belegen nichts (leer oder ein Allerweltswort kommt in jeder Aufgabe vor)
+MIN_ZITAT = 8
+
+
+def einwaende(antwort, test, aufgabe):
+    def norm(s):
+        return " ".join(s.split())
+
+    try:
+        tree = ast.parse(test)
+    except SyntaxError:
+        return []
+
+    namen = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith('test_'):
+            namen.add(node.name)
+
+    norm_aufgabe = norm(aufgabe)
+    ergebnis = []
+    for zeile in antwort.replace('\r\n', '\n').split('\n'):
+        # K22: Einwand fehlt, eine Zusage der Erwartung ohne assert; nur mit wörtlichem Zitat aus der Aufgabe
+        f = re.match(r'\s*(?:[-*]\s+)?[Ff]ehlt\s*:\s*(?:"([^"]+)"|[\u201e\u201c]([^\u201c\u201d"]+)[\u201c\u201d]|«([^«»]+)»|»([^«»]+)«)'
+                     r'\s*(.*)$', zeile)
+        if f:
+            zitat = norm(next(g for g in (f.group(1), f.group(2), f.group(3), f.group(4)) if g is not None))
+            if len(zitat) >= MIN_ZITAT and zitat in norm_aufgabe:
+                ergebnis.append(f'fehlt: "{zitat}" {f.group(5).strip()}'.strip())
+            continue
+        # HM-86: auch „…“, „…”, “…”, «…» und »…« fassen ein wörtliches Zitat ein
+        m = re.match(r'\s*(?:[-*]\s+)?(test_\w+)\s*:\s*(?:"([^"]+)"|[„“]([^“”"]+)[“”]'
+                     r'|«([^«»]+)»|»([^«»]+)«)\s*(.*)$', zeile)
+        if not m:
+            continue
+        zitat = next(g for g in m.group(2, 3, 4, 5) if g is not None)
+        if (m.group(1) in namen and len(norm(zitat)) >= MIN_ZITAT
+                and norm(zitat) in norm_aufgabe):
+            ergebnis.append(f'{m.group(1)}: "{norm(zitat)}" {m.group(6).strip()}'.strip())
+    return ergebnis
+
+
+def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz=""):
+    liste = list(auftrag.lesen) + list(auftrag.aendern) + [f"{kitpfade.testordner()}/conftest.py"]
+    gesehen = set()
+    eindeutig = []
+    for pfad in liste:
+        if pfad not in gesehen:
+            gesehen.add(pfad)
+            eindeutig.append(pfad)
+    dateien = ""
+    for pfad in eindeutig:
+        voll = wurzel / pfad
+        if voll.is_file():
+            inhalt = voll.read_bytes().decode("utf-8").replace("\r\n", "\n")
+            endung = Path(pfad).suffix.lower()
+            sprache = bauauftrag.SPRACHE.get(endung, "")
+            dateien += "--- " + pfad + " ---\n" + bauauftrag.umzaeunen(inhalt, sprache) + "\n"
+    return (vorlage + "\n\n=== AUFGABE ===\n" + auftrag.aufgabe
+            + "\n\n=== DATEIEN ===\n" + dateien
+            + zusatz + "=== TESTDATEI ===\n" + ziel + "\n")
+
+
+def test_text(antwort):
+    text = antwort.replace('\r\n', '\n').strip()
+    lines = text.split('\n')
+    if len(lines) >= 2 and lines[0].startswith('```') and lines[-1].strip() == '```':
+        lines = lines[1:-1]
+    result = '\n'.join(lines).strip()
+    return result + '\n'
+
+
+def tests_zusammen(texte):
+    """Die Testdateien der Teile als eine (K25, BL-34): jede import-Zeile einmal oben, dann der Rest jedes Teils in
+    seiner Folge. Ein Name oberster Ebene, der schon steht, fällt weg; eine Testfunktion bekommt dann _2, _3 und so
+    fort. Ein Teil, der kein Python ist, kommt unverändert dazu (das meldet testfehler)."""
+    importe, rumpf, zahl = [], [], {}
+    for text in texte:
+        text = text.replace("\r\n", "\n")
+        try:
+            baum = ast.parse(text)
+        except SyntaxError:
+            rumpf.append(text.strip("\n"))
+            continue
+        zeilen = text.split("\n")
+        for knoten in baum.body:
+            anfang = min([knoten.lineno] + [d.lineno for d in getattr(knoten, "decorator_list", [])])
+            stueck = "\n".join(zeilen[anfang - 1:knoten.end_lineno])
+            if isinstance(knoten, (ast.Import, ast.ImportFrom)):
+                if stueck not in importe:
+                    importe.append(stueck)
+                continue
+            name = getattr(knoten, "name", None) or next(
+                (z.id for z in getattr(knoten, "targets", []) if isinstance(z, ast.Name)), None)
+            if name in zahl:
+                if not name.startswith("test_"):
+                    continue
+                zahl[name] += 1
+                stueck = stueck.replace(f"def {name}(", f"def {name}_{zahl[name]}(", 1)
+            elif name:
+                zahl[name] = 1
+            rumpf.append(stueck)
+    return "\n\n\n".join((["\n".join(importe)] if importe else []) + rumpf) + "\n"
+
+
+def testfehler(text):
+    fehler = []
+
+    if re.search(r"</?\s*(?:think|thinking|reasoning)\b", text, re.I):
+        fehler.append("Denkmarke")
+
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        fehler.append("Syntax")
+        return fehler
+
+    test_funcs = []
+    for node in ast.iter_child_nodes(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith('test_'):
+            test_funcs.append((node.name, node))
+        elif isinstance(node, ast.ClassDef) and node.name.startswith('Test'):
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name.startswith('test_'):
+                    test_funcs.append((child.name, child))
+
+    if not test_funcs:
+        fehler.append("Kein Test")
+    else:
+        for name, func_node in test_funcs:
+            has_assert = False
+            has_raises = False
+            for node in ast.walk(func_node):
+                if isinstance(node, ast.Assert):
+                    has_assert = True
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'raises':
+                    has_raises = True
+            if not has_assert and not has_raises:
+                fehler.append("Ohne Zusicherung: " + name)
+
+    # HM-76: Namen, die per "from pytest import skip [as x]" geholt wurden, zählen wie pytest.skip.
+    pytest_namen = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == 'pytest':
+            for a in node.names:
+                pytest_namen[a.asname or a.name] = a.name
+
+    def _marke(n):
+        if isinstance(n, ast.Attribute):
+            return n.attr
+        if isinstance(n, ast.Name):
+            return pytest_namen.get(n.id)
+        return None
+
+    xfail_knoten = [n for n in ast.walk(tree) if _marke(n) == 'xfail']
+    xfail_strict_ids = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _marke(node.func) == 'xfail':
+            for kw in node.keywords:
+                if kw.arg == 'strict' and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                    xfail_strict_ids.add(id(node.func))
+    if any(id(a) not in xfail_strict_ids for a in xfail_knoten):
+        fehler.append("xfail ohne strict")
+
+    for node in ast.walk(tree):
+        if _marke(node) in ('skip', 'skipif', 'importorskip'):
+            fehler.append("skip")
+            break
+
+    return fehler
+
+
+def importfehler(text, wurzel, neu):
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+
+    namen = []
+    gesehen = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.name.split(".")[0]
+                if name not in gesehen:
+                    gesehen.add(name)
+                    namen.append(name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level == 0 and node.module:
+                name = node.module.split(".")[0]
+                if name not in gesehen:
+                    gesehen.add(name)
+                    namen.append(name)
+
+    fehler = []
+    for name in namen:
+        bekannt = False
+        if name in sys.stdlib_module_names:
+            bekannt = True
+        elif any((wurzel / o / f"{name}.py").is_file() or (wurzel / o / name).is_dir()
+                 for o in (kitpfade.produktivcode(), kitpfade.testordner())):
+            bekannt = True
+        # HM-85: weiterer Code ausserhalb des Produktivcodes (in `Feld H` messstand/, im Kit
+        # TEAM_WEITERER_CODE); Tests ergänzen den Suchpfad selbst.
+        elif any((wurzel / o / f"{name}.py").is_file() or (wurzel / o / name).is_dir()
+                 for o in kitpfade.weiterer_code()):
+            bekannt = True
+        elif any(Path(p).stem == name for p in neu):
+            bekannt = True
+        else:
+            try:
+                spec = importlib.util.find_spec(name)
+                bekannt = spec is not None
+            except (ImportError, ValueError):
+                bekannt = False
+        if not bekannt:
+            fehler.append(f"Unbekanntes Modul: {name}")
+
+    return fehler
+
+
+def _summen(versuche, prompt_token, ausgabe_token, denk_token, einlesen_s, erzeugen_s):
+    return {"versuche": versuche, "prompt_token": prompt_token, "ausgabe_token": ausgabe_token,
+            "denk_token": denk_token, "einlesen_s": einlesen_s, "erzeugen_s": erzeugen_s}
+
+
+def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
+                   teile=()):
+    """Bis zu drei Versuche; K25 (BL-34): nach einer leeren oder abgeschnittenen Antwort fragt der nächste mit
+    Denkstufe low, nach zweien in Folge mit teile je Teil einmal (der Text des Teils am Ende), und die Tests der
+    Teile werden eine Datei (tests_zusammen). Bleibt dort ein Teil unbrauchbar, endet es mit zu_lang."""
+    summen = _summen(0, 0, 0, 0, 0.0, 0.0)
+    text, fehler, meldung, leer, zu_lang = None, [], anfrage, 0, False
+
+    def zaehle(erg):
+        for name in ("prompt_token", "ausgabe_token", "denk_token", "einlesen_s", "erzeugen_s"):
+            summen[name] += getattr(erg, name) if erg is not None else 0
+
+    def frage(inhalt, denkstufe):
+        try:
+            return openrouter.auftrag(url, modell, inhalt, max_tokens=bauauftrag.max_tokens(inhalt, modell),
+                                  denkstufe=denkstufe)
+        except lmrest.ServerNichtErreichbar as e:
+            # HM-75: Server weg ist kein Versuch, abnahme_lokal macht Exit 4 daraus; HM-84: die Summen reisen mit.
+            e.summen = dict(summen)
+            raise
+
+    for _ in range(3):
+        in_teilen = leer >= 2 and bool(teile)
+        try:
+            if in_teilen:
+                stuecke = []
+                for teil in teile:
+                    erg = frage(meldung + teil, "low")
+                    zaehle(erg)
+                    stuecke.append(test_text(erg.text))
+                antwort = tests_zusammen(stuecke).strip()
+            else:
+                erg = frage(meldung, "low" if leer else "medium")
+                zaehle(erg)
+                antwort = erg.text.strip()
+        except lmrest.AntwortUnbrauchbar as e:
+            summen["versuche"] += 1
+            zaehle(getattr(e, "ergebnis", None))
+            if in_teilen:
+                fehler, zu_lang = ["Antwort unbrauchbar, auch in Teilen"], True
+                break
+            leer = leer + 1 if getattr(e, "ergebnis", None) is not None else 0
+            fehler = ["Antwort unbrauchbar"]
+            meldung = bauauftrag.wiederholung_menschen(anfrage, "", fehler, modell)
+            continue
+        summen["versuche"] += 1
+        leer = 0
+        test = test_text(antwort)
+        fehler = testfehler(test)
+
+        if not fehler and wurzel is not None:
+            fehler = importfehler(test, wurzel, neu)
+
+        if not fehler and aufgabe is not None:
+            try:
+                geg = frage(anfrage_gegenleser(aufgabe, test, gegenleser), "medium")
+            except lmrest.AntwortUnbrauchbar as e:
+                zaehle(getattr(e, "ergebnis", None))
+                fehler = ["Gegenleser: Antwort unbrauchbar"]
+            else:
+                zaehle(geg)
+                fehler = einwaende(geg.text, test, aufgabe)
+
+        # K22: die Prüfung nach dem Gegenleser, etwa ob der Test an einer Prüfung rot ist; ein Grund heißt neu schreiben
+        if not fehler and pruefen is not None:
+            fehler = pruefen(test)
+
+        if not fehler:
+            text = test
+            break
+
+        meldung = bauauftrag.wiederholung_menschen(anfrage, antwort, fehler, modell)
+
+    ergebnis = {"text": text, "fehler": fehler, **summen}
+    if zu_lang:
+        ergebnis["zu_lang"] = True
+    return ergebnis
+
+
+def _protokoll_zeile(notizen_pfad, plan, stufe, modell, code, fehler, sekunden, laden_s, erg, hinweis=""):
+    ergebnis = "ok" if code == 0 else "fehler"
+    grund = "; ".join(fehler) if code != 0 else hinweis
+    if erg is not None:
+        versuch = erg["versuche"]
+        prompt_token = erg["prompt_token"]
+        ausgabe_token = erg["ausgabe_token"]
+        denk_token = erg["denk_token"]
+        einlesen_s = erg["einlesen_s"]
+        erzeugen_s = erg["erzeugen_s"]
+    else:
+        versuch = None
+        prompt_token = None
+        ausgabe_token = None
+        denk_token = None
+        einlesen_s = None
+        erzeugen_s = None
+    protokoll.anhaengen(notizen_pfad,
+                        art="aushaertung",
+                        quelle=f"{plan}#stufe-{stufe}",
+                        modell=modell,
+                        ergebnis=ergebnis,
+                        grund=grund,
+                        exit=code,
+                        sekunden=sekunden,
+                        laden_s=laden_s,
+                        versuch=versuch,
+                        prompt_token=prompt_token,
+                        ausgabe_token=ausgabe_token,
+                        denk_token=denk_token,
+                        einlesen_s=einlesen_s,
+                        erzeugen_s=erzeugen_s)
+
+
+def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
+                  zusatz="", teile=(), modell=None):
+    """Schreibt je fehlenden Abnahmetest der Stufe einen Test mit dem lokalen Modell (K13). Ohne modell wählt
+    bauauftrag.modell_fuer nach Größe; mit modell schreibt dieses, und passt die Anfrage nicht in sein
+    Fenster: AuftragFalsch (K31, der Architekt im Loop nimmt das 72K)."""
+    auftrag = bauauftrag.lies(wurzel, plan, stufe)
+
+    # HM-244: Module, die eine frühere Stufe desselben Plans neu anlegt, gelten als bekannt
+    fruehere_neu = []
+    for s in range(1, stufe):
+        try:
+            fruehere_neu.extend(bauauftrag.lies(wurzel, plan, s).neu)
+        except Exception:
+            pass
+
+    fehlend = [a for a in auftrag.abnahme if not (wurzel / a.quelle).exists()]
+
+    if not fehlend:
+        return {"code": 0, "geschrieben": [], "uebersprungen": [], "fehler": []}
+
+    anfragen = []
+    modelle = []
+    for a in fehlend:
+        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage, zusatz)
+        if anfrage is None:
+            raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
+        gewaehlt = bauauftrag.modell_fuer(anfrage) if modell is None else modell
+        if gewaehlt is None or (modell is not None and not bauauftrag.passt(anfrage, modell)):
+            raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
+        anfragen.append(anfrage)
+        modelle.append(gewaehlt)
+
+    url = os.environ.get("WERKBANK_URL", lmsteuerung.VORGABE_URL)
+    notizen_pfad = Path(os.environ.get("WERKBANK_NOTIZEN", "notizen"))
+
+    geschriebene = []
+    uebersprungen = []
+    code = 0
+    fehler = []
+    sitzung = None
+
+    try:
+        with openrouter.sitzung(url, wurzel) as sitzung:
+            for i, a in enumerate(fehlend):
+                t0 = time.time()
+                laden_s = None
+                erg = None
+                abbruch = False
+
+                try:
+                    laden_s = sitzung.modell(modelle[i])
+                    erg = test_schreiben(url, modelle[i], anfragen[i], aufgabe=auftrag.aufgabe,
+                                         wurzel=wurzel, neu=list(auftrag.neu) + fruehere_neu, gegenleser=gegenleser, pruefen=pruefen,
+                                         teile=teile)
+                except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
+                    code = 4
+                    fehler = [str(e)]
+                    erg = getattr(e, "summen", None)
+                    abbruch = True
+                except KeyboardInterrupt:
+                    sitzung.abbruch()
+                    code = 130
+                    fehler = ["abgebrochen (Strg+C)"]
+                    abbruch = True
+
+                sekunden = time.time() - t0
+
+                if abbruch:
+                    _protokoll_zeile(notizen_pfad, plan, stufe, modelle[i], code,
+                                    fehler, sekunden, laden_s, erg)
+                    break
+
+                if erg["text"]:
+                    pfad = wurzel / a.quelle
+                    pfad.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        with open(pfad, "x", encoding="utf-8", newline="\n") as f:
+                            f.write(erg["text"])
+                    except FileExistsError:
+                        # HM-78: Quelle entstand im Lauf; "x" schützt sie, wir melden es
+                        uebersprungen.append(a.quelle)
+                        _protokoll_zeile(notizen_pfad, plan, stufe, modelle[i], 0,
+                                        [], sekunden, laden_s, erg,
+                                        hinweis="übersprungen, schon vorhanden: " + a.quelle)
+                        continue
+                    geschriebene.append(a.quelle)
+                    _protokoll_zeile(notizen_pfad, plan, stufe, modelle[i], 0,
+                                    [], sekunden, laden_s, erg)
+                else:
+                    code = 7 if erg.get("zu_lang") else 6
+                    fehler = erg["fehler"]
+                    _protokoll_zeile(notizen_pfad, plan, stufe, modelle[i], code,
+                                    fehler, sekunden, laden_s, erg)
+                    break
+    except lmsteuerung.LmStudioFehler as e:
+        # HM-74: Sperre belegt / nicht erreichbar kommt aus Sitzung.__enter__
+        code = 4
+        fehler = [str(e)]
+        _protokoll_zeile(notizen_pfad, plan, stufe, modelle[0], code,
+                         fehler, 0.0, None, None)
+    except KeyboardInterrupt:
+        if sitzung is not None:
+            sitzung.abbruch()
+        code = 130
+        fehler = ["abgebrochen (Strg+C)"]
+
+    return {"code": code, "geschrieben": geschriebene, "uebersprungen": uebersprungen, "fehler": fehler}
