@@ -163,6 +163,16 @@ hinten.
   grün am 2026-12-07 (1636 s, Linux, ohne pwsh) auf dem Stand von `b0adda2`,
   im ersten Anlauf. Es folgen S7b (die Stützen und das Briefing) und die Probe
   an K44.
+- **S7b ist gebaut** (2026-12-07): die Stützen des Beraters ohne Modell —
+  `werkbank.py fakten` und `werkbank.py stand` — und sein Briefing für Cline
+  als Fassung des Kits (vor dem Bau entschieden, oben im Abschnitt S7). Was der
+  Vertrag offen ließ, steht unten im Abschnitt S7b; die pwsh-Hälfte mit einem
+  Punkt in [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:**
+  schnelle Prüfer grün, Kit-Suite 2576 passed (rot nur `test_bl173`), Suite
+  der Werkbank 2189 passed und 12 skipped, `kit-test.sh` grün am 2026-12-07
+  (1637 s, Linux, ohne pwsh) auf dem Stand von `c88f4cd`, im ersten Anlauf;
+  ohne Modell an K44 in einer Wegwerf-Kopie von `Feld H` gefahren. Es folgt
+  die Probe an K44 mit dem lokalen Modell.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -878,6 +888,37 @@ Vertrag offen ließ und beim Bau entschieden wurde:
   `test_bl354_s7a_…`.
 - **Ein Verb fürs Kit, kein Befehl in der Konfiguration:** Den Berater startet
   der Mensch von Hand; `install --lokal` trägt keine Zeile für ihn ein.
+
+### S7b — Die Stützen und das Briefing (gebaut am 2026-12-07)
+
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`). Was der
+Vertrag offen ließ und beim Bau entschieden wurde:
+
+- **`fakten`** ist `pruefstand/abschluss_fakten.py` aus `Feld H` mit den
+  Pfaden des Kits: Plan-Ordner, Produktivcode, Beutebuch und Franks Aufträge
+  aus der Konfiguration, die Fragen-Datei neben dem Plan, als Befehl
+  `architekt abschluss`. Skizzen-Datei und Backlog liest es, wo sie liegen; ein
+  Projekt ohne sie bekommt diese Belege nicht.
+- **Die Logs des Loops:** In `Feld H` benannte der Mensch die Logs von Hand
+  (`suite-k<N>.log`). Der Loop des Kits schreibt `volle-suite-<zeit>.log` und
+  `<rolle>-<zeit>.ausgabe`; `fakten` nimmt sie, wenn sie nach dem ersten
+  Commit am Auftrag entstanden — so fand es an K44 die Suite (2484 passed),
+  Harry, Marv und Frank.
+- **Ohne Abschnitt 6** in der Fragen-Datei (`abschluss --lokal`, so ruft es
+  das Kit) schreibt das Modell „Für Menschen“, und Antwort 6 ist nicht offen.
+  Eine offene Zeile „Kit-Meldungen dieser Kaskade“ (S6) kommt zuerst.
+- **`stand`** ist neu geschrieben, nicht übernommen: Die Stütze aus `Feld H`
+  las dessen Liste der Kaskaden, die Skizzen und fünf weitere Skripte des
+  Prüfstands (Auftrag prüfen, Kette nachstellen, Stand nachziehen). Die
+  Fassung des Kits folgt dem Ablauf des Kits — `.ralph-plan`, Auftrag, Plan,
+  Sequenz, Stufen, Closeout — und nennt dazu offene Funde und abweichende
+  Kit-Dateien.
+- **Das Briefing** (`bootstrap/consultant.md`) beschreibt den Ablauf des Kits
+  in vier Schritten statt der sieben aus `Feld H`; die Abschnitte zu Liste,
+  Skizzen, Archiv und Käfig fallen weg, die Antworten im Closeout und die
+  Grenzen bleiben im Kern. `install --lokal` legt es gefüllt nach
+  `.clinerules/consultant.md`, nur wenn es fehlt — danach gehört es dem
+  Projekt.
  In `Feld H` trug er beim Abschluss
 nicht (Kaskaden 41 und 42). Zuerst eine Probe an einem abgeschlossenen Lauf,
 wie der Nachbau in `Feld H`, mit den Stützen ohne Modell

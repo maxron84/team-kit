@@ -640,3 +640,9 @@ Cline wählte der Owner, wörtlich: „Kit-Fassung nach Feld H (Recommended)“ 
 eine eigene Fassung des Kits nach `.clinerules/consultant.md` aus `Feld H`,
 mit den Pfaden des Kits und den Stützen als `werkbank.py stand` und
 `werkbank.py fakten`; `install --lokal` legt sie, wenn sie fehlt.
+
+**S7b gebaut am 2026-12-07.** Die Stützen des Beraters ohne Modell liegen im
+Kit: `werkbank.py fakten` nach der Stütze aus `Feld H`, mit den Pfaden und
+Logs des Kits; `werkbank.py stand` neu nach dem Ablauf des Kits. Das Briefing
+für Cline legt `install --lokal` nach `.clinerules/consultant.md`. Ohne Modell
+an K44 gefahren; die Probe mit dem lokalen Modell folgt.
