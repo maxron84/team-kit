@@ -13,7 +13,7 @@
 [![Modelle agnostisch](https://img.shields.io/badge/Modelle-agnostisch-8957e5?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Agenten-CLI Claude Code, Codex](https://img.shields.io/badge/Agenten--CLI-Claude_Code,_Codex-fe7d37?style=flat-square)](#grenzen)
 [![Sprachen Deutsch, Englisch geplant](https://img.shields.io/badge/Sprachen-Deutsch,_Englisch_geplant-fe7d37?style=flat-square)](#grenzen)
-[![Lokale Modelle Fernziel](https://img.shields.io/badge/Lokale_Modelle-Fernziel-fe7d37?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
+[![Lokale Modelle in Entwicklung](https://img.shields.io/badge/Lokale_Modelle-in_Entwicklung-fe7d37?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Binary in Planung](https://img.shields.io/badge/Binary-in_Planung-fe7d37?style=flat-square)](#grenzen)
 
 > **Der Farbcode ist der Belegstand des Kits, nicht die Wunschliste:**
@@ -265,7 +265,7 @@ Token rechnet statt in Dollar, hat die Rechnung schon aufgestellt, die für ein
 **lokales Modell offline** gilt — dort kostet nicht der Token Geld, sondern
 Zeit, Strom und Kontextfenster. Es ist dieselbe Optimierung mit anderen
 Einheiten, und deshalb ist das
-[Fernziel lokal](#modelle--agnostisch-aber-nicht-anspruchslos) kein Anhängsel,
+[local kit](#modelle--agnostisch-aber-nicht-anspruchslos) kein Anhängsel,
 sondern die Konsequenz: Wer sich heute an ein volles Kontextfenster gewöhnt,
 kann später nicht auf ein kleines Modell wechseln. Wer heute mit engen Stufen
 auskommt, kann es.
