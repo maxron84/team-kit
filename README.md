@@ -435,8 +435,9 @@ verstreut. **Gebaut ist davon nichts**; im Kit steht dafür bis heute keine
 Zeile Code. Das Abzeichen oben nennt Codex, weil es der beschlossene nächste
 Schritt ist, und trägt deshalb 🟠 — *gewollt, nicht abgenommen*. Cline nennt
 es, weil der Berater des local kit darin läuft (`consultant`, über einen
-Vermittler zum lokalen Modell; Skizze H, Welle S7) — gebaut, die Probe an
-einem echten Closeout steht aus. Was ein
+Vermittler zum lokalen Modell; Skizze H, Welle S7) — gebaut; die erste Probe
+an einem echten Closeout (K44) bestand im Ablauf, die zweite nach der
+Nachbesserung (S7c) steht aus. Was ein
 Zweitweg mitbringen muss und woran er gemessen wird, steht in
 [anhang-a.md, A.11](doku/anhang-a.md); der Strang selbst als **Skizze F** in
 den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -462,7 +463,8 @@ Modell, und der Loop quittiert die Stufe am Diff (`BL-352`, Abschnitt in
 der Prüfrollen und des Architekten zeigen auf sie (S5b, S5c); seit S5d mit
 den Werkzeugen rund ums Modell, vom Stresstest bis zum Benchmark, seit S7 mit
 dem Berater (`consultant`, Cline über einen Vermittler, ohne Käfig), seinem
-Briefing und zwei Stützen ohne Modell (`stand`, `fakten`). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
+Briefing und zwei Stützen ohne Modell (`stand`, `fakten`); ist Cline nicht im
+Ordner des Projekts offen, weist der Vermittler ab (S7c). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
 laufen auch die Prüfrollen über ihr Programm; das Kit prüft am Diff und am
 Beutebuch, ohne Rückfall auf die CLI (`BL-354`). Für einen Lauf setzt der
 Zuruf `--lokal`, `--openrouter` oder `--entfernt` den Weg, an jedem Einstieg;

@@ -659,3 +659,10 @@ Versuch war Cline im falschen Ordner offen; der Berater suchte K44 selbst und
 schloss es in `Feld H` ab. Es folgt S7c: `fakten` nennt jeden Satz der Zeile
 Auftrag und den Angreifer eines Funds auf eigener Zeile, der Vermittler hält
 an, wenn Cline nicht im Projekt offen ist; danach die Probe noch einmal.
+
+**S7c gebaut am 2026-12-07.** Die Nachbesserung aus der Probe liegt im Kit:
+Der Vermittler weist ab, wenn Cline in einem anderen Ordner offen ist;
+`fakten` nennt jeden Satz der Zeile Auftrag als Punkt und den Angreifer eines
+Funds auf eigener Zeile; das Briefing sagt dasselbe und hält den Berater im
+Ordner des Projekts. Es folgt die zweite Probe an K44, in einer frischen
+Kopie.

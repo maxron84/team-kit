@@ -177,6 +177,16 @@ hinten.
   Inhalt noch nicht — zwei Lücken gegen die Belege, keine Zahl erfunden (unten
   im Abschnitt S7, „Die Probe an K44“). Es folgt S7c, die Nachbesserung, dann
   die Probe noch einmal.
+- **S7c ist gebaut** (2026-12-07): die Nachbesserung aus der Probe — der
+  Vermittler weist ab, wenn Cline in einem anderen Ordner offen ist; `fakten`
+  nennt jeden Satz der Zeile Auftrag als Punkt und den Angreifer eines Funds
+  auf eigener Zeile; das Briefing sagt dasselbe. Was der Bau entschied, steht
+  unten im Abschnitt S7c; die pwsh-Hälfte mit einem Punkt in
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** schnelle Prüfer
+  grün, Kit-Suite 2577 passed (rot nur `test_bl173`), Suite der Werkbank 2199
+  passed und 12 skipped, `kit-test.sh` grün am 2026-12-07 (1640 s, Linux, ohne
+  pwsh) auf dem Stand von `0e512f5`, im ersten Anlauf. Es folgt die zweite
+  Probe an K44, in einer frischen Kopie.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -969,6 +979,39 @@ Belege von K44.
 **Urteil:** Der Ablauf besteht, der Inhalt noch nicht — zwei Lücken gegen die
 Belege. Es folgt S7c, die Nachbesserung aus der Probe, dann die Probe noch
 einmal in einer frischen Kopie.
+
+### S7c — Die Nachbesserung aus der Probe (gebaut am 2026-12-07)
+
+Ohne Fragen an den Owner: Der Auftrag sagt, Claude liest gegen, bis die Probe
+besteht. Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`).
+Was der Bau entschied:
+
+- **Der Ordner kommt aus dem Systemtext:** Cline 4 nennt ihn im Block `<env>`
+  („Working Directory: …“, nachgelesen in Cline 4.1.28); ohne `<env>` gilt die
+  Zeile frei. Nur Nachrichten der Rolle `system` oder `developer` zählen — eine
+  Datei, die der Berater liest, kann denselben Satz tragen. Nennt der
+  Systemtext keinen Ordner, geht die Anfrage weiter wie bisher.
+- **Gleich heißt die Wurzel selbst:** `~`, Verweise und der Schrägstrich am
+  Ende sind aufgelöst, unter Windows ohne Unterschied in Groß- und
+  Kleinschreibung; ein Unterordner ist ein anderer Ordner.
+- **Abweisen, nicht warnen:** Antwort 400 mit der Meldung im JSON, die Cline
+  zeigt (welcher Ordner offen ist, welcher richtig ist, `codium <Ordner>`, eine
+  neue Aufgabe), dazu einmal je Ordner eine Zeile im Terminal. Nichts geht an
+  LM Studio oder OpenRouter.
+- **`fakten`, Antwort 1:** Hat die Zeile Auftrag mehr als einen Satz, ist jeder
+  ein Punkt, und die Tabelle Entscheide heißt „Entscheide dazu“; mit einem Satz
+  bleibt es wie bisher. Dazu die Logs je Rolle mit ihrer letzten Zeile, denn
+  die Qualitäts-Gates sind die Läufe der Rollen — an K44 belegen sie den
+  zweiten Satz („Harry lokal …“, „Vollautomatik beendet“).
+- **`fakten`, Antwort 3:** der Angreifer auf eigener Zeile, vor der Zusage.
+- **Das Briefing:** dieselben Regeln für die Antworten 1 und 3, dazu die
+  Arbeit nur im Ordner des Projekts, Strg+C im Terminal des Beraters, und
+  `aushaertung` und `abschluss` stehen bei dem, was nur der Mensch startet — im
+  ersten Versuch startete das Modell `abschluss` selbst, unter dem Briefing
+  von `Feld H`.
+- **Nicht angefasst:** die Vorgabe für „Für Menschen“ in `abschluss --lokal`.
+  Der Fehler dort folgte aus der Lücke in Antwort 3; die zweite Probe zeigt, ob
+  das reicht.
 
 ## Die Abnahmekaskaden
 
