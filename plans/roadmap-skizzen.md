@@ -633,3 +633,10 @@ empfohlen bleibt der Käfig in `Feld H`. Die Probe folgt nach dem Bau: Der
 Berater schreibt in Cline mit dem lokalen Modell den Closeout von K44 neu, in
 einer Wegwerf-Kopie von `Feld H`; der Owner führt das Gespräch, Claude liest
 gegen.
+
+**S7a gebaut, vor S7b entschieden am 2026-12-07 (Owner, wie empfohlen).**
+Der Berater liegt mit dem Vermittler im Kit, ohne Käfig. Für sein Briefing in
+Cline wählte der Owner, wörtlich: „Kit-Fassung nach Feld H (Recommended)“ —
+eine eigene Fassung des Kits nach `.clinerules/consultant.md` aus `Feld H`,
+mit den Pfaden des Kits und den Stützen als `werkbank.py stand` und
+`werkbank.py fakten`; `install --lokal` legt sie, wenn sie fehlt.

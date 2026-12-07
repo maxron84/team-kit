@@ -154,6 +154,15 @@ hinten.
   der Werkbank 2098 passed und 12 skipped, `kit-test.sh` grün am 2026-12-07
   (1619 s, Linux, ohne pwsh) auf dem Stand von `142629f`. Es folgt S7, der
   Berater.
+- **S7a ist gebaut** (2026-12-07): der Berater (`consultant`) mit dem
+  Vermittler, ohne Käfig (vor dem Bau entschieden, oben „Fragen an den Owner —
+  vor S7“). Was der Vertrag offen ließ, steht unten im Abschnitt S7; die
+  pwsh-Hälfte mit einem Punkt in [`windows-nachweis.md`](windows-nachweis.md).
+  **Nachweis:** schnelle Prüfer grün, Kit-Suite 2574 passed (rot nur
+  `test_bl173`), Suite der Werkbank 2183 passed und 12 skipped, `kit-test.sh`
+  grün am 2026-12-07 (1636 s, Linux, ohne pwsh) auf dem Stand von `b0adda2`,
+  im ersten Anlauf. Es folgen S7b (die Stützen und das Briefing) und die Probe
+  an K44.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -844,7 +853,32 @@ Das Gespräch mit dem Menschen lokal: `consultant` (Cline über den Vermittler,
 der Käfig optional und nur unter Linux). **Vor dem Bau entschieden am
 2026-12-07** (oben, „Fragen an den Owner — vor S7“): ohne Käfig — er bleibt in
 `Feld H`; die Probe nach dem Bau, an K44, in einer Wegwerf-Kopie von `Feld H`,
-der Owner führt das Gespräch. In `Feld H` trug er beim Abschluss
+der Owner führt das Gespräch. Vor S7b entschieden (am selben Tag, wie
+empfohlen), wörtlich: „Kit-Fassung nach Feld H (Recommended)“ — das Briefing
+des Beraters für Cline kommt als eigene Fassung des Kits, aus
+`.clinerules/consultant.md` von `Feld H` übernommen und angepasst (Owner statt
+Name, die Pfade des Kits, die Stützen als `werkbank.py stand` und
+`werkbank.py fakten`); `install --lokal` legt sie, wenn sie fehlt, und die
+Probe an K44 läuft mit ihr.
+
+### S7a — Der Berater, ohne Käfig (gebaut am 2026-12-07)
+
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`). Was der
+Vertrag offen ließ und beim Bau entschieden wurde:
+
+- **Die Fassung vor dem Käfig:** `consultant.py` stammt aus `Feld H` vom Stand
+  vor K42 (`47c3845^`); sie unterscheidet sich vom Stand `5a1631c` nur in den
+  drei Stellen, die den Käfig starten und nennen. Clines Einstellungen liest
+  sie im echten Zuhause (`~/.cline/data/globalState.json`).
+- **Der Mitschnitt bleibt im Code, aber aus:** Die Vorlage von `werkbank.toml`
+  trägt keine Tabelle `[consultant]` (Entscheid vor S5); ohne sie schreibt
+  niemand mit. Im Mitschnitt heißt der Mensch „Mensch“.
+- **Die Tests:** 19 Testdateien aus `Feld H` vom Stand vor K42; die zwei
+  Hilfetests nicht (wie in S5b), die Hilfe prüfen `test_kit_s7_berater.py` und
+  `test_bl354_s7a_…`.
+- **Ein Verb fürs Kit, kein Befehl in der Konfiguration:** Den Berater startet
+  der Mensch von Hand; `install --lokal` trägt keine Zeile für ihn ein.
+ In `Feld H` trug er beim Abschluss
 nicht (Kaskaden 41 und 42). Zuerst eine Probe an einem abgeschlossenen Lauf,
 wie der Nachbau in `Feld H`, mit den Stützen ohne Modell
 (`abschluss_fakten.py`, `stand.py`); Claude liest gegen, bis die Probe
