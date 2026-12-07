@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,14 @@ import pytest
 PROJEKT = Path(__file__).resolve().parent.parent
 if str(PROJEKT) not in sys.path:
     sys.path.insert(0, str(PROJEKT))
+
+# Die Ordner und Dateien des Projekts liest die Werkbank aus der Umgebung, frank.py schon beim Import
+# (Welle S5b). In einer Installation stehen sie dort; die Tests rechnen mit der Vorgabe. Weg damit, bevor ein
+# Testmodul die Werkbank laedt — die Faelle, die andere Werte brauchen, starten sie als eigenen Prozess.
+ORDNER_DES_PROJEKTS = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE",
+                       "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")
+for _name in ORDNER_DES_PROJEKTS:
+    os.environ.pop(_name, None)
 
 import bausteine  # noqa: E402
 
@@ -54,7 +63,7 @@ def _ordner_aus_der_vorgabe(monkeypatch):
     """Kein Test erbt die Ordner eines Projekts (Skizze H, Welle S5a): In einer Installation stehen
     TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER, TEAM_PLAN_ORDNER und TEAM_WEITERER_CODE in der Umgebung, die Tests
     rechnen mit der Vorgabe src/, tests/, plans/. Ein Test, der sie braucht, setzt sie selbst."""
-    for name in ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE"):
+    for name in ORDNER_DES_PROJEKTS:
         monkeypatch.delenv(name, raising=False)
 
 

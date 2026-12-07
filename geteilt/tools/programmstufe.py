@@ -108,10 +108,11 @@ DIE PRUEFROLLEN (Verb `rolle`, Welle S2, Kit-BL-354, Kit-BL-364)
 
     Vorab, ohne Aufruf (Exit 2): die Platzhalter (`{plan}` und `{von}` fuer
     die Sweeps, `{hm}` fuer Frank und Axel), die festen Pfade des Programms
-    (die Werkbank liest `src/`, `tests/`, `plans/beutebuch.md`, schreibt
-    Notizen nach `notizen/`, Frank braucht `### Fixes` unter
-    `## [Unreleased]` und schreibt `fix(uat):`; bis S5 die Pfade aus der
-    Konfiguration nimmt) und ein sauberer Baum.
+    (die Werkbank aus `Feld H` liest `src/`, `tests/`, `plans/beutebuch.md`,
+    schreibt Notizen nach `notizen/`, Frank braucht `### Fixes` unter
+    `## [Unreleased]` und schreibt `fix(uat):`; die Werkbank des Kits nimmt
+    die Pfade seit Welle S5b aus der Konfiguration, fuer sie fallen sie weg —
+    der Notizordner und `### Fixes` bleiben) und ein sauberer Baum.
 
     Den Stand der Sweeps fuehrt das Kit: `{von}` kommt aus `--stand-datei`
     (ohne Stand: der Commit, der den Plan anlegte, sonst der erste), und nach
@@ -924,17 +925,39 @@ def changelog_fixes_befund(pfad):
             f"(Kit-BL-369).")
 
 
-def feste_pfade_befunde(rollen, umgebung, wurzel="."):
+# Welle S5b: Die Werkbank des Kits (in einem Projekt team/werkbank/werkbank.py,
+# im Kit geteilt/werkbank/werkbank.py) nimmt die Pfade aus der Konfiguration —
+# fuer sie gelten die festen Pfade aus `Feld H` nicht. Erkannt am Befehl.
+WERKBANK_DES_KITS = re.compile(
+    r"(?:^|[\s\"'/\\])(?:team|geteilt)[/\\]werkbank[/\\]werkbank\.py(?=[\s\"']|$)")
+PROGRAMM_DER_ROLLE = {"harry": "TEAM_PROGRAMM_HARRY", "marv": "TEAM_PROGRAMM_MARV",
+                      "frank": "TEAM_PROGRAMM_FRANK", "axel": "TEAM_PROGRAMM_AXEL"}
+
+
+def ist_werkbank_des_kits(befehl):
+    """Ruft der Befehl die Werkbank des Kits (Welle S5)?"""
+    return bool(WERKBANK_DES_KITS.search(befehl or ""))
+
+
+def feste_pfade_befunde(rollen, umgebung, wurzel=".", befehle=None):
     """Je Befund ein Satz: was am Projekt nicht zu den festen Pfaden des
     Programms passt, fuer die lokalen Rollen in `rollen`. Ein Wert, den die
     Umgebung nicht oder leer traegt (Aufruf von Hand), bleibt ungeprueft.
-    `architekt` (Welle S4) nimmt nur, wer ihn ausdruecklich nennt."""
+    `architekt` (Welle S4) nimmt nur, wer ihn ausdruecklich nennt. Eine Rolle,
+    deren Befehl (`befehle`, sonst TEAM_PROGRAMM_<ROLLE> aus der Umgebung) die
+    Werkbank des Kits ruft, hat keine festen Pfade (Welle S5b) — der Notiz-
+    ordner und Franks `### Fixes` gelten fuer sie weiter."""
     rollen = [r for r in rollen if r in ROLLEN or r == "architekt"]
     if not rollen:
         return []
+    befehle = befehle if befehle is not None else {
+        r: umgebung.get(PROGRAMM_DER_ROLLE[r]) for r in rollen if r in PROGRAMM_DER_ROLLE}
+    fest = [r for r in rollen if not ist_werkbank_des_kits(befehle.get(r))]
     befunde = []
     for name, erwartet, fuer, was in FESTE_PFADE:
-        betroffen = [NAME[r] for r in rollen if r in fuer]
+        if not any(r in fuer for r in fest):
+            continue
+        betroffen = [NAME[r] for r in fest if r in fuer]
         if not betroffen or not (umgebung.get(name) or "").strip():
             continue
         wert = umgebung.get(name) or ""
@@ -952,9 +975,13 @@ def feste_pfade_befunde(rollen, umgebung, wurzel="."):
                 f"die Werkbank Notizen und Protokoll, und ohne den Eintrag ist der "
                 f"Baum nach ihrem Lauf schmutzig (in Feld H: /notizen/).")
     if "frank" in rollen:
-        # Die Werkbank liest CHANGELOG.md in der Wurzel, gleich was
-        # TEAM_CHANGELOG sagt (ein anderer Wert ist oben schon gemeldet).
-        grund = changelog_fixes_befund(os.path.join(wurzel, "CHANGELOG.md"))
+        # Die Werkbank aus `Feld H` liest CHANGELOG.md in der Wurzel, gleich
+        # was TEAM_CHANGELOG sagt (ein anderer Wert ist oben schon gemeldet);
+        # die des Kits nimmt TEAM_CHANGELOG (Welle S5b).
+        datei = "CHANGELOG.md"
+        if "frank" not in fest:
+            datei = (umgebung.get("TEAM_CHANGELOG") or "").strip() or datei
+        grund = changelog_fixes_befund(os.path.join(wurzel, datei))
         if grund:
             befunde.append(grund.replace(os.path.join(wurzel, ""), ""))
     return befunde
@@ -1256,11 +1283,12 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
             plan_rel = plan_relativ(aktiv, wurzel) if aktiv else None
         except OSError:
             plan_rel = None
-    befunde = feste_pfade_befunde([rolle], umgebung, wurzel)
+    befunde = feste_pfade_befunde([rolle], umgebung, wurzel, befehle={rolle: befehl})
     if befunde:
         print(f"programmstufe.py: {name} {wie} passt nicht zu den festen Pfaden des "
-              f"Programms (bis S5 nimmt die Werkbank sie nicht aus der "
-              f"Konfiguration):", file=sys.stderr)
+              f"Programms (die Werkbank des Kits, install --lokal, nimmt sie aus "
+              f"der Konfiguration; ein anderes Programm hat seine eigenen):",
+              file=sys.stderr)
         for satz in befunde:
             print(f"  - {satz}", file=sys.stderr)
         return _rolle_vorab("Werte angleichen oder die Rolle ueber die "

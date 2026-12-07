@@ -1,0 +1,768 @@
+"""Frank lokal (BL-25): ein Fund wird zum Ein-Stufen-Plan; Test und Fix schreibt das lokale Modell, den Dreisatz
+das Programm."""
+import ast
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import abnahmetest
+import bau
+import bauauftrag
+import bausteine
+import kitpfade
+import teile
+
+# Die Pfade aus der Konfiguration des Kits (Welle S5b), beim Start gelesen — der Einstieg reicht sie in die
+# Umgebung. In `Feld H` standen plans/beutebuch.md, CHANGELOG.md, plans/frank und plans/ermittlungsakten fest.
+BEUTEBUCH = kitpfade.beutebuch()
+CHANGELOG = kitpfade.changelog()
+ORDNER = kitpfade.frank_ordner()
+OFFEN = "an Frank übergeben"
+AN_AXEL = "an Axel übergeben"
+FIX_PLAN = "Fix-Plan liegt vor"
+AN_MENSCH = "an Mensch eskaliert"
+AKTEN = kitpfade.ermittlungsakten()
+EXIT_FALSCH = 3
+ZAUN = "`" * 3
+# beutebuch.py des Kits liegt neben der Werkbank: im Kit geteilt/tools/, im Projekt team/tools/.
+WERKZEUG = Path(__file__).resolve().parent.parent / "tools" / "beutebuch.py"
+KEIN_LM = "kein-lm-studio-im-test"
+
+_KOPF = re.compile(r"^###\s+(HM-\d+)(?![0-9])(.*)$")
+_STATUS = re.compile(r"^-\s+\*\*Status\*\*:\s*(.+?)\s*$")
+_REPRODUCER = re.compile(r"^-\s+\*\*Reproducer-Test\*\*:\s*(.+?)\s*$")
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)(?::[^`]*)?`")
+_TESTDATEI = re.compile(re.escape(kitpfade.testordner()) + r"/test_[A-Za-z0-9_]+\.py")
+
+
+class FrankFalsch(Exception):
+    """Fund, Beutebuch, CHANGELOG oder Baum passen nicht (Exit 3)."""
+
+
+class FrankHalt(FrankFalsch):
+    """Ein Fehler, der jeden Fund trifft (Baum unsauber, Werkzeug fehlt): der Sammelaufruf hält an (K23)."""
+
+
+def offene(text, status=None):
+    """HM-Nummern mit einem der Werte aus status in der Reihenfolge des Beutebuchs; der Abschnitt Vorlage zählt
+    nicht. Ohne status gelten OFFEN und FIX_PLAN (K24: Frank baut auch mit der Akte von Axel)."""
+    status = (OFFEN, FIX_PLAN) if status is None else tuple(status)
+    ergebnis, hm, vorlage = [], None, False
+    for zeile in text.replace("\r\n", "\n").split("\n"):
+        if zeile.startswith("## "):
+            vorlage, hm = zeile.strip().lower().startswith("## vorlage"), None
+        elif vorlage:
+            continue
+        elif zeile.startswith("### "):
+            m = _KOPF.match(zeile)
+            hm = m.group(1) if m else None
+        elif hm and (s := _STATUS.match(zeile)):
+            if s.group(1) in status:
+                ergebnis.append(hm)
+            hm = None
+    return ergebnis
+
+
+def fund(text, hm):
+    """Der Fund hm: titel, status, block (ohne Kopf), dateien (Pfade in Backticks), reproducer (Pfad oder None)."""
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    treffer = [i for i, z in enumerate(zeilen) if (m := _KOPF.match(z)) and m.group(1) == hm]
+    if not treffer:
+        raise FrankFalsch(f"{hm} steht nicht im Beutebuch")
+    if len(treffer) > 1:
+        raise FrankFalsch(f"{hm} steht mehrfach im Beutebuch")
+    start = treffer[0]
+    ende = next((j for j in range(start + 1, len(zeilen)) if zeilen[j].startswith(("### ", "## "))), len(zeilen))
+    block = zeilen[start + 1:ende]
+    status = next((s.group(1) for z in block if (s := _STATUS.match(z))), None)
+    reproducer = None
+    for z in block:
+        r = _REPRODUCER.match(z)
+        if r:
+            pfad = _DATEI.search(r.group(1))
+            reproducer = pfad.group(1) if pfad else None
+            break
+    titel = re.sub(r"^[^\w`]+", "", _KOPF.match(zeilen[start]).group(2)).strip() or hm
+    return {"hm": hm, "titel": titel, "status": status, "block": "\n".join(block).strip(),
+            "dateien": list(dict.fromkeys(_DATEI.findall("\n".join(block)))), "reproducer": reproducer}
+
+
+def akte(wurzel, hm):
+    """Die neueste Ermittlungsakte zum Fund (K24): plans/ermittlungsakten/AX-<n>.md, deren erste Zeile auf
+    (Bezug: HM-<n>) endet; sonst None."""
+    treffer = []
+    for p in (Path(wurzel) / AKTEN).glob("AX-*.md"):
+        m = re.fullmatch(r"AX-(\d+)\.md", p.name)
+        kopf = p.read_text(encoding="utf-8", errors="replace").split("\n", 1)[0].rstrip() if m else ""
+        if kopf.endswith(f"(Bezug: {hm})"):
+            treffer.append((int(m.group(1)), f"{AKTEN}/{p.name}"))
+    return max(treffer)[1] if treffer else None
+
+
+def pruefe(f, wurzel):
+    """(aendern, lesen) für bau: die genannten vorhandenen Dateien unter src/ und Tests ohne den Reproducer; mit
+    Status FIX_PLAN dazu die Akte (K24)."""
+    hm, reproducer = f["hm"], f["reproducer"]
+    if f["status"] not in (OFFEN, FIX_PLAN):
+        raise FrankFalsch(f"{hm}: Status ist {f['status']}, nicht {OFFEN} oder {FIX_PLAN}")
+    if not reproducer or not _TESTDATEI.fullmatch(reproducer):
+        raise FrankFalsch(f"{hm}: die Zeile Reproducer-Test nennt keine Datei tests/test_*.py in Backticks")
+    wurzel = Path(wurzel)
+    aendern = [p for p in f["dateien"] if p.startswith("src/") and p.endswith(".py") and (wurzel / p).is_file()]
+    if not aendern:
+        raise FrankFalsch(f"{hm}: der Fund nennt keine vorhandene Datei unter src/ in Backticks")
+    lesen = [p for p in f["dateien"]
+             if p.startswith("tests/") and p.endswith(".py") and p != reproducer and (wurzel / p).is_file()]
+    if f["status"] == FIX_PLAN:
+        pfad = akte(wurzel, hm)
+        if pfad is None:
+            raise FrankFalsch(f"{hm}: {FIX_PLAN}, aber keine Akte unter {AKTEN}/ nennt den Fund")
+        lesen.append(pfad)
+    return aendern, lesen
+
+
+def plan_pfad(hm):
+    """Der Ein-Stufen-Plan des Funds: plans/frank/hm-<n>.md."""
+    return f"{ORDNER}/{hm.lower()}.md"
+
+
+def quelle_pfad(hm, reproducer):
+    """Die Abnahmequelle, wo bau sie zum Plan sucht."""
+    return f"{ORDNER}/{hm.lower()}/stufe-1/{reproducer}"
+
+
+_ORT = re.compile(r"^-\s+\*\*Ort des Fixes\*\*:\s*(.*)$")
+
+
+def ort_namen(block):
+    """Die Funktionen aus der Zeile Ort des Fixes (K25, BL-34): jedes Wort in Backticks ohne Pfad und ohne Endung
+    einer Datei, bei modul.name der Name, bei name(...) ohne Klammer; jeder Name einmal, in seiner Folge."""
+    namen = []
+    for zeile in block.replace("\r\n", "\n").split("\n"):
+        m = _ORT.match(zeile)
+        for wort in re.findall(r"`([^`]+)`", m.group(1)) if m else []:
+            wort = wort.split("(")[0].strip()
+            if "/" in wort or re.search(r"\.(py|md|toml|json|txt)$", wort):
+                continue
+            name = wort.split(".")[-1]
+            if name.isidentifier() and name not in namen:
+                namen.append(name)
+    return namen
+
+
+def akte_namen(text, inhalte):
+    """Die Funktionen aus dem Fix-Plan einer Akte (K26): jedes Wort in Backticks im Abschnitt Schrittweiser Fix-Plan,
+    bei name(...) ohne Klammer, bei modul.name der Name, das in einem der Texte aus inhalte ein Name oberster Ebene
+    ist (Funktion, Klasse oder Wert); jeder Name einmal, in seiner Folge."""
+    m = re.search(r"(?ms)^## Schrittweiser Fix-Plan[ \t]*\n(.*?)(?=^## |\Z)", text.replace("\r\n", "\n"))
+    if not m:
+        return []
+    oben = set()
+    for inhalt in inhalte.values():
+        try:
+            baum = ast.parse(inhalt.lstrip(chr(0xFEFF)))
+        except SyntaxError:
+            continue
+        for knoten in baum.body:
+            if getattr(knoten, "name", None):
+                oben.add(knoten.name)
+            oben.update(z.id for z in getattr(knoten, "targets", []) if isinstance(z, ast.Name))
+            if isinstance(knoten, ast.AnnAssign) and isinstance(knoten.target, ast.Name):
+                oben.add(knoten.target.id)
+    namen = []
+    for wort in re.findall(r"`([^`\n]+)`", m.group(1)):
+        name = wort.split("(")[0].strip().split(".")[-1]
+        if name in oben and name not in namen:
+            namen.append(name)
+    return namen
+
+
+ZITAT_MIN = 8  # K31: kürzere Wörter in Backticks sind Namen, kein zitierter Code
+
+
+def zitat_namen(block, inhalte):
+    """Die Namen oberster Ebene um zitierten Code im Fund (K31): Ein Wort in Backticks im Block mit mindestens
+    ZITAT_MIN Zeichen, das kein bloßer Name und kein Dateipfad ist, zählt als Zitat. Steht ein Zitat in den Zeilen
+    eines Knotens oberster Ebene (Funktion, Klasse oder Wert) eines Texts aus inhalte, kommt sein Name dazu. Jeder
+    Name einmal, in der Folge der Zitate; ein Text, der kein Python ist, zählt nicht."""
+    zitate = []
+    for wort in re.findall(r"`([^`\n]+)`", block):
+        zitat = wort.strip()
+        if (len(zitat) >= ZITAT_MIN and not zitat.isidentifier() and zitat not in zitate
+                and not re.fullmatch(r"[\w./-]+\.(py|md|toml|json|txt)", zitat)):
+            zitate.append(zitat)
+    stellen = []
+    for inhalt in inhalte.values():
+        text = inhalt.replace("\r\n", "\n").lstrip(chr(0xFEFF))
+        try:
+            baum = ast.parse(text)
+        except SyntaxError:
+            continue
+        zeilen = text.split("\n")
+        for knoten in baum.body:
+            ziele = getattr(knoten, "targets", None) or [getattr(knoten, "target", None)]
+            namen = [knoten.name] if getattr(knoten, "name", None) else [z.id for z in ziele if isinstance(z, ast.Name)]
+            if namen:
+                stellen.append((namen[0], "\n".join(zeilen[knoten.lineno - 1:knoten.end_lineno])))
+    namen = []
+    for zitat in zitate:
+        for name, rumpf in stellen:
+            if zitat in rumpf and name not in namen:
+                namen.append(name)
+    return namen
+
+
+def plan_text(f, aendern, lesen, wurzel=None):
+    """Der Plan für bau: Aufgabe ist der Fund, Abnahme der Reproducer-Test. Je Name aus der Zeile Ort des Fixes
+    (ort_namen) eine Zeile funktion; mit wurzel dazu die Namen, die der Fix-Plan einer Akte unter lesen nennt
+    (akte_namen über die Dateien aus aendern, K26), und die Namen um zitierten Code im Fund (zitat_namen über
+    dieselben Dateien, K31)."""
+    namen = ort_namen(f["block"])
+    if wurzel is not None:
+        wurzel = Path(wurzel)
+        inhalte = {p: (wurzel / p).read_text(encoding="utf-8", errors="replace") for p in aendern
+                   if (wurzel / p).is_file()}
+        for p in lesen:
+            if p.startswith(AKTEN + "/") and (wurzel / p).is_file():
+                for name in akte_namen((wurzel / p).read_text(encoding="utf-8", errors="replace"), inhalte):
+                    if name not in namen:
+                        namen.append(name)
+        for name in zitat_namen(f["block"], inhalte):
+            if name not in namen:
+                namen.append(name)
+    zaun = ("".join(f"aendern: {p}\n" for p in aendern) + "".join(f"lesen: {p}\n" for p in lesen)
+            + "".join(f"funktion: {n}\n" for n in namen))
+    return (f"# Frank lokal: {f['hm']}\n\n"
+            f"Geschrieben von werkbank.py frank aus {BEUTEBUCH}.\n\n"
+            f"## Stufe 1: {f['titel']} ({f['hm']})\n\n"
+            "Behebe den Fund unten im Code. Der Abnahmetest zeigt den Fehler: Er schlägt jetzt fehl und wird mit "
+            "dem Fix grün. Alle anderen Tests bleiben grün.\n\n"
+            f"{f['block']}\n\n"
+            f"{ZAUN}bauauftrag\n{zaun}abnahme: {f['reproducer']}\n{ZAUN}\n")
+
+
+def ohne_xfail(text):
+    """Der Test ohne xfail-Marken (Dekoratoren und pytestmark), damit er rot zählt; nicht lesbar: unverändert."""
+    try:
+        baum = ast.parse(text)
+    except SyntaxError:
+        return text
+    weg = set()
+    for knoten in ast.walk(baum):
+        for d in getattr(knoten, "decorator_list", []):
+            if "xfail" in ast.unparse(d):
+                weg.update(range(d.lineno - 1, d.end_lineno))
+        if (isinstance(knoten, ast.Assign) and "xfail" in ast.unparse(knoten.value)
+                and any(getattr(z, "id", None) == "pytestmark" for z in knoten.targets)):
+            weg.update(range(knoten.lineno - 1, knoten.end_lineno))
+    zeilen = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    return "\n".join(z for i, z in enumerate(zeilen) if i not in weg)
+
+
+_NAME = re.compile(r"`([A-Za-z_]\w*)\.([A-Za-z_]\w*)(?:\([^`]*\))?`")
+
+
+def code_aus_erwartung(wurzel, f, gezeigt):
+    """Der Code, den die Erwartung des Funds als `modul.name` nennt (K24): Funktion, Klasse oder Konstante aus
+    src/<modul>.py. Dateien in gezeigt stehen schon ganz im Auftrag und fehlen hier; leer, wenn nichts passt."""
+    zeilen = f["block"].split("\n")
+    i = next((j for j, z in enumerate(zeilen) if z.startswith("- **Erwartung**:")), None)
+    if i is None:
+        return ""
+    erwartung = [zeilen[i]]
+    for z in zeilen[i + 1:]:
+        if not z.startswith("  "):
+            break
+        erwartung.append(z)
+    teile = []
+    for modul, name in dict.fromkeys(_NAME.findall("\n".join(erwartung))):
+        pfad = f"src/{modul}.py"
+        if pfad in gezeigt or not (Path(wurzel) / pfad).is_file():
+            continue
+        text = (Path(wurzel) / pfad).read_text(encoding="utf-8", errors="replace")
+        try:
+            baum = ast.parse(text)
+        except SyntaxError:
+            continue
+        for knoten in baum.body:
+            if isinstance(knoten, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                namen = [knoten.name]
+            else:
+                namen = [z.id for z in getattr(knoten, "targets", []) if isinstance(z, ast.Name)]
+            if name in namen:
+                teile.append(f"--- {pfad}: {name} ---\n"
+                             + bauauftrag.umzaeunen(ast.get_source_segment(text, knoten), "python"))
+                break
+    return "=== CODE AUS DER ERWARTUNG ===\n" + "\n".join(teile) + "\n" if teile else ""
+
+
+def raise_zeilen(wurzel, f):
+    """Wie der Code die Ausnahmen wirft, die der Fund in Backticks nennt (K25): jede raise-Anweisung unter src/, die
+    einen dieser Namen wirft, mit Datei und Zeile, höchstens 20; leer, wenn der Code keinen davon wirft. Im Kit
+    ist src/ der Produktivcode aus TEAM_PRODUKTIVCODE (Welle S5b)."""
+    namen = {w.split("(")[0].strip().split(".")[-1] for w in re.findall(r"`([^`]+)`", f["block"])}
+    funde = []
+    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
+        text = pfad.read_text(encoding="utf-8", errors="replace")
+        try:
+            baum = ast.parse(text)
+        except SyntaxError:
+            continue
+        stellen = []
+        for knoten in ast.walk(baum):
+            if isinstance(knoten, ast.Raise) and knoten.exc is not None:
+                ziel = knoten.exc.func if isinstance(knoten.exc, ast.Call) else knoten.exc
+                name = ziel.attr if isinstance(ziel, ast.Attribute) else getattr(ziel, "id", None)
+                if name in namen:
+                    stellen.append((knoten.lineno, ast.get_source_segment(text, knoten)))
+        funde += [f"src/{pfad.name}:{nr}: {quelle}" for nr, quelle in sorted(stellen)]
+    if not funde:
+        return ""
+    return "=== SO WIRFT DER CODE DIE GENANNTEN AUSNAHMEN ===\n" + "\n".join(funde[:20]) + "\n\n"
+
+
+TEIL_ZUSAGE = ("\n=== TEIL {k} VON {n} ===\nSchreibe in diesem Teil nur Tests für diese Zusagen der Erwartung:\n"
+               "{liste}\n")
+
+
+def zusagen(f):
+    """Die Zusagen der Erwartung (K25, BL-34), je Satz eine: der Text nach der Zusicherung und ihrem Doppelpunkt,
+    ohne Zusicherung der ganze Text der Zeile Erwartung samt Folgezeilen. Den Namen der Zusicherung erkennt zusagen
+    nur in geraden Anführungszeichen, wie in sweep.REGELN; mit anderen Anführungszeichen gilt die Erwartung als ohne
+    Zusicherung."""
+    zeilen = f["block"].split("\n")
+    i = next((j for j, z in enumerate(zeilen) if z.startswith("- **Erwartung**:")), None)
+    if i is None:
+        return []
+    stuecke = [zeilen[i][len("- **Erwartung**:"):].strip()]
+    for z in zeilen[i + 1:]:
+        if not z.startswith("  "):
+            break
+        stuecke.append(z.strip())
+    text = " ".join(stuecke)
+    m = re.match(r'Zusicherung\b(?:\s+"[^"]*")?:\s+', text)
+    rumpf = text[m.end():] if m else text
+    return [s.strip() for s in re.split(r'(?<=[.!?])\s+(?=[A-Z`"])', rumpf) if s.strip()]
+
+
+def teile_der_zusagen(f):
+    """Je Gruppe der Zusagen ein Text für den Testschreiber, höchstens teile.TEILE (K25); unter zwei Gruppen keiner."""
+    gruppen = teile.gruppen(zusagen(f))
+    if len(gruppen) < 2:
+        return []
+    return [TEIL_ZUSAGE.format(k=k, n=len(gruppen), liste="\n".join(f"- {z}" for z in gruppe))
+            for k, gruppe in enumerate(gruppen, 1)]
+
+
+def changelog_zeile(f, commit):
+    """Der Eintrag im CHANGELOG: Titel, Fund, Commit, Nachweis."""
+    return (f"- **{f['titel']} ({f['hm']}, {commit}).** Behoben von Frank lokal (werkbank.py frank); "
+            f"Nachweis `{f['reproducer']}`.")
+
+
+def changelog_neu(text, zeile):
+    """Der CHANGELOG mit zeile als erstem Eintrag unter ### Fixes im Abschnitt ## [Unreleased], mit LF."""
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    start = next((i for i, z in enumerate(zeilen) if z.startswith("## [Unreleased]")), None)
+    if start is None:
+        raise FrankFalsch(f"{CHANGELOG}: Abschnitt ## [Unreleased] fehlt")
+    for i in range(start + 1, len(zeilen)):
+        if zeilen[i].startswith("## "):
+            break
+        if zeilen[i].strip() == "### Fixes":
+            j = i + 1
+            while j < len(zeilen) and zeilen[j] == "":
+                j += 1
+            rest = zeilen[j:]
+            trenner = [] if rest and rest[0].startswith("- ") else [""]
+            return "\n".join(zeilen[:i + 1] + ["", zeile] + trenner + rest)
+    raise FrankFalsch(f"{CHANGELOG}: ### Fixes fehlt unter ## [Unreleased]")
+
+
+def status_setzen(wurzel, hm, commit):
+    """Status auf erledigt (Frank-Fix, commit) über das Werkzeug des Kits; scheitert es: FrankFalsch."""
+    r = subprocess.run([sys.executable, str(WERKZEUG), "--pfad", str(Path(wurzel) / BEUTEBUCH),
+                        "set", hm, f"erledigt (Frank-Fix, {commit})"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise FrankFalsch(f"Status von {hm} nicht gesetzt: {(r.stderr or r.stdout).strip()}")
+
+
+TESTSCHREIBER = """Du schreibst den Reproducer-Test zu einem Fund aus dem Beutebuch eines Python-Projekts. Unten stehen der Fund, die Dateien, wie sie jetzt sind, und der Name der Testdatei. Der Test soll jetzt fehlschlagen, weil der Fehler aus dem Fund im Code steckt, und grün werden, sobald er behoben ist.
+
+Regeln:
+- Antworte nur mit dem Inhalt der Testdatei, ohne Text davor oder danach.
+- pytest: Jede Testfunktion heißt test_… und prüft mit assert oder pytest.raises.
+- Je Zusage der Zeile Erwartung genau ein assert oder pytest.raises. Prüfe nichts, was die Erwartung nicht zusagt.
+- Der Test scheitert nur an einer Prüfung, nie an sich selbst: keine Ausnahme im eigenen Code des Tests.
+- Kein skip, kein xfail. Dateien schreibst du nur unter tmp_path.
+- Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, ersetzt der Test beide mit monkeypatch durch Attrappen.
+- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft (Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.
+- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
+
+GEGENLESER = (
+    "Du liest einen Reproducer-Test gegen den Fund, für den er geschrieben ist. Prüfe zweierlei: Verlangt eine "
+    "Testfunktion etwas, das die Erwartung des Funds nicht zusagt? Fehlt eine Zusage der Erwartung, die kein assert "
+    "prüft?\n\n"
+    "Antworte mit OK, wenn alles passt. Sonst schreibe je Einwand genau eine Zeile in einer dieser Formen:\n"
+    'test_name: "wörtliches Zitat aus dem Fund" Grund\n'
+    'fehlt: "wörtliches Zitat aus der Erwartung" Grund\n'
+    "Das Zitat steht Zeichen für Zeichen im Fund. Kein anderer Text.")
+
+
+def _urteil(erg):
+    """Warum ein Lauf nicht als rot zählt, oder None (K22): rot heißt, ein Test scheitert an einer Prüfung, keiner an
+    sich selbst, ohne Sammel- oder Setup-Fehler; K24: ohne LM Studio (tests/conftest.py sperrt es mit KEIN_LM)."""
+    if KEIN_LM in (erg.get("ausgabe") or ""):
+        return ("Der Test erreicht LM Studio: lmsteuerung.Sitzung und lmrest.auftrag gehören als Attrappe in den Test "
+                "(monkeypatch), nie das echte LM Studio.")
+    if erg.get("sammelfehler") or erg.get("fehler"):
+        return "Der Test sammelt nicht oder scheitert im Setup: Er muss laufen und an einer Prüfung scheitern."
+    if erg.get("an_sich"):
+        return ("Der Test scheitert an sich selbst, nicht an einer Prüfung (Ausnahme im eigenen Code des Tests): "
+                + "; ".join(erg["an_sich"]))
+    if erg.get("code") != 1 or not erg.get("gescheitert"):
+        return f"Der Test schlägt ohne Fix nicht fehl (Code {erg.get('code')}): Er zeigt den Fehler aus dem Fund nicht."
+    return None
+
+
+def _laufen(wurzel, inhalt, ziel):
+    """Test (Bytes) an sein Ziel, laufen lassen, wieder weg; das Ergebnis von bausteine.abnahme."""
+    pfad = Path(wurzel) / ziel
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_bytes(inhalt)
+    try:
+        return bausteine.abnahme(wurzel, [ziel])
+    finally:
+        pfad.unlink()
+
+
+ATTRAPPE = "Der Test ersetzt eine Funktion aus dem Fund durch eine Attrappe und prüft sie so nicht"
+FREIE_ATTRAPPEN = (("lmsteuerung", "Sitzung"), ("lmrest", "auftrag"))
+
+
+def attrappen(test, block):
+    """Die Funktionen aus dem Fund, die der Test durch eine Attrappe ersetzt (K30, Entscheid des Owners Nr. 4): je Aufruf
+    setattr(modul, "name", ...) oder setattr("modul.name", ...) im Test, auch monkeypatch.setattr, das Paar (modul,
+    name), wenn der Fund es nennt: im Ort des Fixes (eine Datei src/<modul>.py und ein Name aus ort_namen) oder in
+    der Zeile Realität als modul.name in Backticks. FREIE_ATTRAPPEN zählen nie. Liste modul.name, sortiert, jedes
+    einmal; ein Test, der nicht kompiliert, hat keine."""
+    try:
+        baum = ast.parse(test)
+    except SyntaxError:
+        return []
+    zeilen = block.replace("\r\n", "\n").split("\n")
+    ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
+    realitaet = next((z for z in zeilen if z.startswith("- **Realität**:")), "")
+    namen = {(Path(p).stem, n) for p in re.findall(r"`src/([\w/]+)\.py`", ort) for n in ort_namen(block)}
+    for stueck in re.findall(r"`([^`]+)`", realitaet):
+        namen.update(re.findall(r"\b([a-z_]\w*)\.([A-Za-z_]\w*)", stueck))
+    ergebnis = set()
+    for knoten in ast.walk(baum):
+        if not (isinstance(knoten, ast.Call) and len(knoten.args) >= 2
+                and getattr(knoten.func, "attr", getattr(knoten.func, "id", None)) == "setattr"):
+            continue
+        ziel, name = knoten.args[0], knoten.args[1]
+        if (isinstance(name, ast.Constant) and isinstance(name.value, str)
+                and not (isinstance(ziel, ast.Constant) and isinstance(ziel.value, str) and "." in ziel.value)):
+            modul = (ziel.value.rsplit(".", 1)[-1]
+                    if isinstance(ziel, ast.Constant) and isinstance(ziel.value, str)
+                    else getattr(ziel, "attr", getattr(ziel, "id", "")))
+            paar = (modul, name.value)
+        elif isinstance(ziel, ast.Constant) and isinstance(ziel.value, str) and "." in ziel.value:
+            modul, _, name = ziel.value.rpartition(".")
+            modul = modul.rsplit(".", 1)[-1]
+            if (modul, name) in namen and (modul, name) not in FREIE_ATTRAPPEN:
+                ergebnis.add(f"{modul}.{name}")
+            continue
+        else:
+            continue
+        if paar in namen and paar not in FREIE_ATTRAPPEN:
+            ergebnis.add(".".join(paar))
+    return sorted(ergebnis)
+
+
+def rot(wurzel, quelle, ziel, block=""):
+    """Test an sein Ziel, laufen lassen, wieder weg. (rot, Ausgabe); rot nach _urteil, sonst steht der Grund am Ende.
+    Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30), ist er nicht rot, ohne Lauf."""
+    test = (Path(wurzel) / quelle).read_bytes()
+    falsch = attrappen(test.decode("utf-8", "replace"), block)
+    if falsch:
+        return False, f"{ATTRAPPE}: {', '.join(falsch)}"
+    erg = _laufen(wurzel, test, ziel)
+    grund = _urteil(erg)
+    return grund is None, erg["ausgabe"] if grund is None else f"{erg['ausgabe']}\n{grund}"
+
+
+def ohne_fix_gruen(wurzel, hm, reproducer):
+    """Ist der Test des Plans zu hm schon ohne Änderung grün (K29, Lücke aus K28)? Nur wenn die Quelle unter
+    plans/frank/ liegt und reproducer unter tests/ fehlt: dann die Ausgabe des Laufs, wenn jeder Test grün ist, sonst
+    None. Ohne reproducer, ohne Quelle oder mit einer Datei am Ort von reproducer: None."""
+    wurzel = Path(wurzel)
+    if not reproducer:
+        return None
+    quelle = quelle_pfad(hm, reproducer)
+    if (wurzel / reproducer).exists() or not (wurzel / quelle).is_file():
+        return None
+    erg = _laufen(wurzel, (wurzel / quelle).read_bytes(), reproducer)
+    return erg["ausgabe"] if erg["code"] == 0 else None
+
+
+def _pruefer(wurzel, ziel, block=""):
+    """Prüfung für den Testschreiber (K22): leer, wenn der Test rot ist, sonst der Grund und das Ende der Ausgabe.
+    Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30), ist das der Grund, ohne Lauf."""
+    def pruefen(test):
+        falsch = attrappen(test, block)
+        if falsch:
+            return [f"{ATTRAPPE}: {', '.join(falsch)}"]
+        erg = _laufen(wurzel, test.encode("utf-8"), ziel)
+        grund = _urteil(erg)
+        return [] if grund is None else [f"{grund}\n{erg['ausgabe'][-1500:]}"]
+    return pruefen
+
+
+def _ablage(wurzel, hm, quelle):
+    """Kopie des Tests für den Menschen unter <Notizordner>/frank/; liefert den Pfad oder None."""
+    ziel = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "frank" / f"{hm.lower()}-{Path(quelle).name}"
+    try:
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(wurzel) / quelle, ziel)
+    except OSError:
+        return None
+    return ziel
+
+
+def _aufraeumen(wurzel, plan, quelle, ziel, vorhanden):
+    """Der Baum wie vor auftrag_anlegen: Plan und Quelle weg, ein entfernter Test des Red Teams wieder da."""
+    for pfad in (plan, quelle):
+        (Path(wurzel) / pfad).unlink(missing_ok=True)
+    if vorhanden:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", ziel)
+
+
+def _geteilte_datei(text):
+    """True wenn die Datei mehrere Testfunktionen enthält und mindestens eine xfail trägt."""
+    try:
+        baum = ast.parse(text)
+    except SyntaxError:
+        return False
+    test_funktionen = [k for k in ast.walk(baum)
+                       if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef))
+                       and k.name.startswith("test_")]
+    if len(test_funktionen) <= 1:
+        return False
+    for knoten in ast.walk(baum):
+        for d in getattr(knoten, "decorator_list", []):
+            if "xfail" in ast.unparse(d):
+                return True
+    return False
+
+
+def auftrag_anlegen(wurzel, f, aendern, lesen):
+    """Plan und Test anlegen, rot prüfen, committen. (Exit-Code, Meldung); außer bei 0 bleibt der Baum, wie er war."""
+    wurzel, hm, ziel = Path(wurzel), f["hm"], f["reproducer"]
+    plan, quelle = plan_pfad(hm), quelle_pfad(hm, ziel)
+    vorhanden = (wurzel / ziel).is_file()
+    (wurzel / plan).parent.mkdir(parents=True, exist_ok=True)
+    (wurzel / plan).write_text(plan_text(f, aendern, lesen, wurzel), encoding="utf-8", newline="\n")
+    try:
+        if vorhanden:
+            text = (wurzel / ziel).read_text(encoding="utf-8")
+            eigen = Path(ziel).name.startswith(f"test_{hm.lower().replace('-', '')}_")
+            if not eigen and _geteilte_datei(text):
+                _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
+                return EXIT_FALSCH, f"{hm}: Reproducer-Datei {ziel} enthält weitere Tests mit xfail-Marken"
+            (wurzel / quelle).parent.mkdir(parents=True, exist_ok=True)
+            (wurzel / quelle).write_text(ohne_xfail(text), encoding="utf-8", newline="\n")
+            (wurzel / ziel).unlink()
+        else:
+            erg = abnahmetest.abnahme_lokal(wurzel, plan, 1, vorlage=TESTSCHREIBER, gegenleser=GEGENLESER,
+                                            pruefen=_pruefer(wurzel, ziel, f["block"]),
+                                            zusatz=(code_aus_erwartung(wurzel, f, aendern + lesen)
+                                                    + raise_zeilen(wurzel, f)),
+                                            teile=teile_der_zusagen(f))
+            if erg["code"] != 0:
+                _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
+                return erg["code"], f"{hm}: kein Test geschrieben (Code {erg['code']}): {'; '.join(erg['fehler'])}"
+        try:
+            bauauftrag.lies(wurzel, plan, 1)
+        except bauauftrag.AuftragFalsch as e:
+            _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
+            return EXIT_FALSCH, f"{hm}: Plan nicht lesbar: {e}"
+        ist_rot, ausgabe = rot(wurzel, quelle, ziel, f["block"])
+        if not ist_rot:
+            kopie = _ablage(wurzel, hm, quelle)
+            _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
+            return 6, (f"{hm}: der Test schlägt ohne Fix nicht fehl oder sammelt nicht, Fund nicht nachgestellt; "
+                       f"Test: {kopie}\n{ausgabe[-1500:]}")
+        bausteine.committe(wurzel, [plan, quelle] + ([ziel] if vorhanden else []),
+                           f"docs(frank): {hm} Auftrag und Reproducer-Test für Frank lokal")
+    except BaseException:
+        _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
+        raise
+    return 0, ""
+
+
+def _behebe(wurzel, hm):
+    """Ein Fund: Auftrag (oder der vorhandene), bau, volle Suite, Dreisatz. (Exit-Code, Meldung); sonst bleibt
+    der Status. Ist der Test eines vorhandenen Auftrags ohne Änderung grün (ohne_fix_gruen), Exit 6 ohne
+    bau (K29). Bricht die Suite ab (Strg+C), ist der Fix zurückgenommen, wenn er oben liegt; sonst ändert sich
+    nichts (HM-192), und der Abbruch geht weiter. Steht ein Fix ohne Doku, läuft vor dem Dreisatz die volle Suite;
+    rot nimmt sie den Fix zurück, wenn er oben liegt (Exit 6), sonst Exit 3 (K30)."""
+    wurzel = Path(wurzel)
+    if bausteine.unsauber(wurzel):
+        raise FrankHalt("Baum nicht sauber: erst committen oder aufräumen")
+    try:
+        f = fund((wurzel / BEUTEBUCH).read_text(encoding="utf-8"), hm)
+        changelog = (wurzel / CHANGELOG).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise FrankFalsch(f"nicht lesbar: {e}") from None
+    aendern, lesen = pruefe(f, wurzel)
+    changelog_neu(changelog, "")
+    if not WERKZEUG.is_file():
+        raise FrankHalt(f"Werkzeug fehlt: {WERKZEUG}")
+    plan = plan_pfad(hm)
+    if (wurzel / plan).exists():
+        plan_inhalt = (wurzel / plan).read_text(encoding="utf-8")
+        preamble_ende = "Alle anderen Tests bleiben grün.\n\n"
+        zaun_anfang = "\n\n" + ZAUN + "bauauftrag"
+        i_anfang = plan_inhalt.find(preamble_ende)
+        i_ende = plan_inhalt.find(zaun_anfang)
+        if i_anfang != -1 and i_ende != -1:
+            block_im_plan = plan_inhalt[i_anfang + len(preamble_ende):i_ende].strip()
+            if block_im_plan != f["block"]:
+                return EXIT_FALSCH, f"{hm}: Fund-Block hat sich seit dem Auftrag geändert; alter Plan in {plan}"
+        if (wurzel / f["reproducer"]).is_file():
+            commit = bausteine.git(wurzel, "log", "-F", "--grep", f"Werkbank-Plan: {plan}", "-1", "--format=%h").strip()
+            if commit:
+                try:
+                    suite, ausgabe, _ = bausteine.smoke_test(wurzel)
+                except BaseException:  # bricht die Suite ab (Strg+C): der Fix zurück, wenn er oben liegt (HM-192)
+                    oben = bausteine.git(wurzel, "rev-parse", "HEAD").strip()
+                    if oben == bausteine.git(wurzel, "rev-parse", commit).strip():
+                        bausteine.git(wurzel, "reset", "-q", "--hard", "HEAD~1")
+                    raise
+                if suite != 0:
+                    oben = bausteine.git(wurzel, "rev-parse", "HEAD").strip()
+                    if oben != bausteine.git(wurzel, "rev-parse", commit).strip():
+                        return EXIT_FALSCH, (f"{hm}: volle Suite nach dem Fix {commit} rot (Code {suite}); der Fix "
+                                             f"liegt nicht oben, erst der Mensch\n{ausgabe[-1500:]}")
+                    bausteine.git(wurzel, "reset", "-q", "--hard", "HEAD~1")
+                    return 6, (f"{hm}: volle Suite nach dem Fix rot (Code {suite}), Fix zurückgenommen\n"
+                               f"{ausgabe[-1500:]}")
+                (wurzel / CHANGELOG).write_text(changelog_neu(changelog, changelog_zeile(f, commit)), encoding="utf-8",
+                                                newline="\n")
+                try:
+                    status_setzen(wurzel, hm, commit)
+                except FrankFalsch:
+                    bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", CHANGELOG)
+                    return EXIT_FALSCH, f"{hm}: Fix steht (Commit {commit}), nur der Status fehlt"
+                bausteine.committe(wurzel, [CHANGELOG, BEUTEBUCH], f"docs: {hm} erledigt, CHANGELOG ({hm})")
+                return 0, f"{hm} erledigt: Frank lokal, Fix {commit}"
+            if f["status"] != FIX_PLAN:
+                return EXIT_FALSCH, f"{hm}: Fix-Commit fehlt (kein Commit mit 'Werkbank-Plan: {plan}' im Text); Status unverändert"
+        gruen = ohne_fix_gruen(wurzel, hm, f["reproducer"])
+        if gruen is not None:
+            return 6, (f"{hm}: Test ohne Änderung grün (ein Doppel, schon behoben, oder der Test prüft nichts); "
+                       f"Auftrag in {plan}\n{gruen[-1500:]}")
+    else:
+        try:
+            code, meldung = auftrag_anlegen(wurzel, f, aendern, lesen)
+        except bauauftrag.AuftragFalsch as e:
+            raise FrankFalsch(f"{hm}: {e}") from None
+        if code != 0:
+            return code, meldung
+    vorher = bausteine.git(wurzel, "rev-parse", "HEAD").strip()
+    code = bau.baue_stufe(plan, 1, wurzel=wurzel)
+    if code != 0:
+        return code, f"{hm}: nicht behoben (bau Exit {code}); der Auftrag bleibt in {plan}"
+    try:
+        suite, ausgabe, _ = bausteine.smoke_test(wurzel)
+    except BaseException:  # K30: bricht die Suite ab (Strg+C), ist der Fix zurückgenommen
+        bausteine.git(wurzel, "reset", "-q", "--hard", vorher)
+        raise
+    if suite != 0:
+        bausteine.git(wurzel, "reset", "-q", "--hard", vorher)
+        return 6, f"{hm}: volle Suite nach dem Fix rot (Code {suite}), Fix zurückgenommen\n{ausgabe[-1500:]}"
+    commit = bausteine.git(wurzel, "rev-parse", "--short=7", "HEAD").strip()
+    (wurzel / CHANGELOG).write_text(changelog_neu(changelog, changelog_zeile(f, commit)), encoding="utf-8",
+                                    newline="\n")
+    try:
+        status_setzen(wurzel, hm, commit)
+    except FrankFalsch:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", CHANGELOG)
+        raise
+    bausteine.committe(wurzel, [CHANGELOG, BEUTEBUCH], f"docs: {hm} erledigt, CHANGELOG ({hm})")
+    return 0, f"{hm} erledigt: Frank lokal, Fix {commit}"
+
+
+def _status(wurzel, hm, wert):
+    """Status setzen über das Werkzeug des Kits (K24); scheitert es: FrankFalsch."""
+    r = subprocess.run([sys.executable, str(WERKZEUG), "--pfad", str(Path(wurzel) / BEUTEBUCH), "set", hm, wert],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise FrankFalsch(f"Status von {hm} nicht gesetzt: {(r.stderr or r.stdout).strip()}")
+
+
+def behebe(wurzel, hm):
+    """Ein Fund (K24): wie _behebe; endet er mit Exit 6 oder 7 (K25: zu lang, auch in Teilen), geht er an Axel, nach
+    einem Fix-Plan an den Menschen. Franks Meldung steht dann unter <Notizordner>/axel/<hm>.md, der neue Status im
+    Beutebuch (eigener Commit)."""
+    code, meldung = _behebe(wurzel, hm)
+    if code not in (6, bau.EXIT_ZU_LANG):
+        return code, meldung
+    wurzel = Path(wurzel)
+    f = fund((wurzel / BEUTEBUCH).read_text(encoding="utf-8"), hm)
+    neu = AN_MENSCH if f["status"] == FIX_PLAN else AN_AXEL
+    notiz = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "axel" / f"{hm.lower()}.md"
+    notiz.parent.mkdir(parents=True, exist_ok=True)
+    notiz.write_text(f"# Frank lokal: {hm}, Exit {code}\n\n{meldung}\n", encoding="utf-8", newline="\n")
+    _status(wurzel, hm, neu)
+    try:
+        bausteine.committe(wurzel, [BEUTEBUCH], f"docs(beute): {hm} {neu} (Frank lokal Exit {code})")
+    except BaseException:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", BEUTEBUCH)
+        raise
+    return code, f"{meldung}\n{hm}: Status {neu}"
+
+
+HALT = (1, 2, 4, 130)
+
+
+def frank(wurzel, hm=None):
+    """Ein Fund oder alle offenen nacheinander (K23): scheitert einer, geht es mit dem nächsten weiter, am Ende
+    nennt die Meldung alle offenen. Halt nur bei einem Fehler, der jeden Fund trifft: FrankHalt, Exit 1, 2, 4, 130."""
+    wurzel = Path(wurzel)
+    if hm is not None:
+        return behebe(wurzel, hm.strip().upper())
+    try:
+        liste = offene((wurzel / BEUTEBUCH).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as e:
+        raise FrankFalsch(f"{BEUTEBUCH} nicht lesbar: {e}") from None
+    if not liste:
+        return 0, f"nichts zu tun: kein Fund mit Status {OFFEN}"
+    meldungen, offen, ergebnis = [], [], 0
+    for i, nummer in enumerate(liste):
+        halt = False
+        try:
+            code, meldung = behebe(wurzel, nummer)
+        except FrankHalt as e:
+            code, meldung, halt = EXIT_FALSCH, str(e), True
+        except FrankFalsch as e:
+            code, meldung = EXIT_FALSCH, str(e)
+        meldungen.append(meldung)
+        if code != 0:
+            offen.append(nummer)
+            if code == bau.EXIT_ZU_LANG:
+                ergebnis = bau.EXIT_ZU_LANG
+            elif ergebnis == 0:
+                ergebnis = code
+            if halt or code in HALT:
+                offen.extend(liste[i + 1:])
+                break
+    if offen:
+        meldungen.append(f"offen: {', '.join(offen)}")
+    return ergebnis, "\n".join(meldungen)

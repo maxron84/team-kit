@@ -386,8 +386,9 @@ def rollen_weg_befunde(umgebung, ab_phase):
         if saetze:
             befunde.append((ABBRUCH, [
                 "Die Rollen ueber ihr Programm passen nicht zu dessen festen "
-                "Pfaden — die Werkbank liest die Ordner des Kits nicht, bis "
-                "S5 sie aus der Konfiguration nimmt (Kit-BL-354):"]
+                "Pfaden — dieses Programm liest die Ordner des Kits nicht; die "
+                "Werkbank des Kits (install --lokal) nimmt sie aus der "
+                "Konfiguration (Kit-BL-354):"]
                 + [f"    {satz}" for satz in saetze]
                 + ["  Angleichen oder die Rolle ueber die Agenten-CLI fahren "
                    "(TEAM_WEG_<ROLLE>=entfernt, fuer einen Lauf --entfernt), "

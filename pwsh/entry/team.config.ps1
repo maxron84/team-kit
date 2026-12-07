@@ -338,8 +338,13 @@ $TEAM_WEG_AXEL = Team-Wert 'TEAM_WEG_AXEL' 'entfernt'
 # Die Befehle fuer `lokal` und `openrouter`, ausgefuehrt in der Wurzel des
 # Repos. Die Sweeps brauchen {plan} (der aktive Plan) und {von} (der Commit
 # seit dem letzten Sweep), Frank und Axel {hm} (der Fund). In einfachen
-# Anfuehrungszeichen eintragen, wie im Beispiel (Kit-BL-377). Beispiel
-# (Werkbank in src\):
+# Anfuehrungszeichen eintragen, wie im Beispiel (Kit-BL-377). Die Werkbank
+# des Kits traegt install -Lokal am Ende der Datei ein:
+#     $TEAM_PROGRAMM_HARRY = Team-Wert 'TEAM_PROGRAMM_HARRY' 'python team/werkbank/werkbank.py harry --plan {plan} --von {von}'
+#     $TEAM_PROGRAMM_MARV = Team-Wert 'TEAM_PROGRAMM_MARV' 'python team/werkbank/werkbank.py marv --plan {plan} --von {von}'
+#     $TEAM_PROGRAMM_FRANK = Team-Wert 'TEAM_PROGRAMM_FRANK' 'python team/werkbank/werkbank.py frank {hm}'
+#     $TEAM_PROGRAMM_AXEL = Team-Wert 'TEAM_PROGRAMM_AXEL' 'python team/werkbank/werkbank.py axel {hm}'
+# Ein anderes Programm geht genauso, etwa eine Werkbank in src\:
 #     $TEAM_PROGRAMM_HARRY = Team-Wert 'TEAM_PROGRAMM_HARRY' 'python src\werkbank.py harry --plan {plan} --von {von}'
 #     $TEAM_PROGRAMM_MARV = Team-Wert 'TEAM_PROGRAMM_MARV' 'python src\werkbank.py marv --plan {plan} --von {von}'
 #     $TEAM_PROGRAMM_FRANK = Team-Wert 'TEAM_PROGRAMM_FRANK' 'python src\werkbank.py frank {hm}'

@@ -43,6 +43,7 @@ im Loop (`BL-354`, mit `BL-379`, gebaut am 2026-12-07): drei Punkte.
 Dazu Python 3.11 als Mindeststand des ganzen Kits (vor Welle S5): ein Punkt.
 Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 -Lokal`): drei Punkte.
+Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -75,6 +76,7 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl354_s4_der_architekt.py `
   geteilt/tests/test_bl354_s5_python_311.py `
   geteilt/tests/test_bl354_s5a_die_werkbank_im_kit.py `
+  geteilt/tests/test_bl354_s5b_die_pruefrollen_der_werkbank.py `
   geteilt/tests/test_bahn_kopfzeile.py `
   geteilt/tests/test_bl223_hilfe_und_zurueckweisung.py `
   geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
@@ -298,6 +300,13 @@ was dastehen muss.
   Erwartet: 840 passed.
 - [ ] Welle S5a — Schritt 4: `kit-test.ps1` mit dem neuen Schritt 6d
   (Installation mit `-Lokal`, fünf Prüfungen, `PruefungenSoll` 84) grün.
+- [ ] Welle S5b, die Prüfrollen der Werkbank (gebaut 2026-12-07) — Schritt 3:
+  `test_bl354_s5b_…` (unter Windows auch der Weg durchs Werkzeug: Marv lokal
+  über die Werkbank des Kits, „nichts zu tun“) und die Suite der Werkbank
+  (`python -m pytest geteilt/werkbank/tests -q`, erwartet 1205 passed). Blind
+  geschrieben sind in `pwsh/install.ps1` `Werkbank-Zeilen` (fünf Befehle statt
+  einem; beim `-Update -Lokal` nur die fehlenden) und in `pwsh/lib.psm1`
+  `TEAM_WEITERER_CODE` in `team_programmrolle`.
 
 ## Nach dem Lauf
 

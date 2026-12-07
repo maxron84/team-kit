@@ -2184,6 +2184,8 @@ function team_programmrolle {
         TEAM_ERMITTLUNGSAKTEN = "$TEAM_ERMITTLUNGSAKTEN"
         TEAM_CHANGELOG = $changelog
         TEAM_FIX_PRAEFIX = "$TEAM_FIX_PRAEFIX"
+        # Welle S5b: weiterer Code, wie beim Bau (team/werkbank/kitpfade.py).
+        TEAM_WEITERER_CODE = "$TEAM_WEITERER_CODE"
         TEAM_PROGRAMM_OPENROUTER = "$TEAM_PROGRAMM_OPENROUTER"
     }
     if ($rc -eq -1) {

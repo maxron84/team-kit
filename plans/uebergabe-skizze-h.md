@@ -115,6 +115,11 @@ hinten.
   passed, `kit-test.sh` grün am 2026-12-07 (1456 s, Linux, ohne pwsh) auf dem
   Stand von `4a7ffdd`, im ersten Anlauf — darin Schritt 5d: eine Installation
   mit `--lokal`, ihre Suite dort 840 passed.
+- **S5b ist gebaut** (2026-12-07): die Prüfrollen der Werkbank — `harry`,
+  `marv`, `frank`, `axel` — im Kit, mit den Pfaden aus der Konfiguration; für
+  sie fällt die Prüfung fester Pfade weg. Was der Vertrag offen ließ, steht
+  unten im Abschnitt S5b; die pwsh-Hälfte mit einem Punkt in
+  [`windows-nachweis.md`](windows-nachweis.md).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -171,7 +176,7 @@ hinten.
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
 | S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`; gebaut 2026-12-07** | `BL-354`, `BL-379` | L |
-| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
+| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) und (b) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
@@ -565,6 +570,44 @@ auf:
   ums Modell (d), mit `notiz` und den Messtests. `Feld H` kann auf die
   Werkbank des Kits umstellen (`--update --lokal`); seine Tabelle `[wege]`
   gilt dann nicht mehr.
+
+### S5b — Die Prüfrollen (gebaut am 2026-12-07)
+
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`). Übernommen
+aus `Feld H`, Stand `5a1631c`: `sweep` (Harry und Marv), `frank`, `axel`,
+dazu 105 Testdateien. Was der Vertrag offen ließ und beim Bau entschieden
+wurde:
+
+- **Die Pfade** kommen wie in S5a aus der Konfiguration, jetzt auch
+  `TEAM_BEUTEBUCH`, `TEAM_ERMITTLUNGSAKTEN`, `TEAM_CHANGELOG`,
+  `TEAM_FIX_PRAEFIX` (`kitpfade.py`). `frank.py` liest sie beim Start, als
+  Konstanten — die Tests aus `Feld H` setzen diese Konstanten; die Fälle mit
+  anderen Werten laufen als eigener Prozess. `beutebuch.py` liegt neben der
+  Werkbank unter `../tools/` (im Kit `geteilt/tools/`, im Projekt
+  `team/tools/`).
+- **Die festen Pfade fallen für die Werkbank des Kits:** `programmstufe.py`
+  erkennt sie am Befehl (`team/werkbank/werkbank.py`, im Kit
+  `geteilt/werkbank/werkbank.py`) und prüft nur noch ein anderes Programm
+  gegen `FESTE_PFADE`. Der Notizordner und Franks `### Fixes` gelten für
+  beide — bei der Werkbank des Kits im CHANGELOG aus `TEAM_CHANGELOG`. Die
+  Zeilen des Architekten bleiben, bis S5c seine Verben bringt.
+- **Der Stand der Sweeps:** In `Feld H` setzte der Sweep `.<rolle>-state`
+  selbst, wenn `werkbank.toml` die Rolle lokal führte. Im Kit setzt ihn nur
+  das Kit (Welle S2); die Werkbank liest ihn ohne `--von` und lässt ihn
+  stehen. Axel prüft keine Tabelle `[wege]` mehr.
+- **Abnahmetests unter `ralph-kaskade-*`:** Axel suchte den Abnahmetest einer
+  Kaskade nur unter `plans/team-kaskade-*`; im Kit heißen Pläne auch
+  `ralph-kaskade-*`.
+- **„an den Menschen“** statt eines Namens, auch im Zähler des Sweeps (der
+  Schlüssel heißt jetzt `an_menschen`); das Kit las diese Texte nie.
+- **Nicht übernommen:** die Hilfetests der ganzen CLI aus `Feld H` (sie
+  prüften die Reihenfolge der Verben und den Absatz über `[wege]`) und die
+  Tests zu `[wege]` und `gemischt` bei Axel.
+- **Offen:** der Wächter über die zwei Fassungen je Rolle (`BL-364`) — die
+  kurzen Aufträge stehen jetzt im Kit (`sweep.py`, `frank.py`, `axel.py`),
+  die langen sind die Briefings. Was er gegeneinander halten soll, ist eine
+  Entscheidung über Inhalt; vorgeschlagen: je Rolle die NORM-Sätze des
+  Briefings, die lokal gelten, als Zitat-Paare wie im Regel-Inventar.
 
 ## S6 — Der Rückkanal als Pflicht (Compliance)
 

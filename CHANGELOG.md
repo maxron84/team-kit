@@ -11,6 +11,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit, Verbgruppe (b): die Pruefrollen** (`BL-354`;
+  Skizze H, Welle S5b). Harry, Marv, Frank und Axel lokal liefen bis hier
+  ueber ein fremdes Programm mit festen Pfaden (in `Feld H` `src/`, `tests/`,
+  `plans/beutebuch.md`, `CHANGELOG.md`, „fix(uat):“), und das Kit lehnte jedes
+  Projekt mit anderen Werten ab — „bis S5 die Pfade aus der Konfiguration
+  nimmt“. Jetzt bringt die Werkbank des Kits die Verben selbst mit
+  (`werkbank.py harry`, `marv`, `frank`, `axel`; `sweep`, `frank` und `axel`
+  aus `Feld H`, samt 105 Testdateien), und sie nehmen ihre Pfade aus der
+  Konfiguration (`TEAM_BEUTEBUCH`, `TEAM_ERMITTLUNGSAKTEN`, `TEAM_CHANGELOG`,
+  `TEAM_FIX_PRAEFIX`, dazu die Ordner aus S5a; die Rollen bekommen jetzt auch
+  `TEAM_WEITERER_CODE`). Fuer eine Rolle, deren Befehl die Werkbank des Kits
+  ruft, faellt die Pruefung fester Pfade weg (`programmstufe.py`,
+  Startpruefung); ein anderes Programm wird weiter geprueft, und Franks
+  `### Fixes` gilt dann im CHANGELOG aus `TEAM_CHANGELOG`. Den Stand der
+  Sweeps setzt die Werkbank nie selbst — das tut das Kit (Welle S2); Axel
+  prueft keine Tabelle `[wege]` mehr und findet Abnahmetests auch unter
+  `ralph-kaskade-*`. `install --lokal` traegt die vier Rollenbefehle mit ein,
+  ein Update nennt die, die noch fehlen. Meldungen und Zaehler sagen „an den
+  Menschen“. Test: `test_bl354_s5b_die_pruefrollen_der_werkbank.py` — darin
+  laeuft Marv lokal ueber die Werkbank des Kits —, dazu
+  `geteilt/werkbank/tests/test_kit_s5b_pruefrollen.py`; am Stand davor rot.
 - **Die Werkbank des local kit, Verbgruppe (a): `install --lokal`**
   (`BL-354`; Skizze H, Welle S5a; Entscheide des Owners vor S5, 2026-12-07:
   „geteilt/werkbank/, nur --lokal (Recommended)“ und „werkbank.toml ohne

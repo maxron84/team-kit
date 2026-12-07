@@ -1262,6 +1262,37 @@ function Werkbank-Gewollt {
     return ($Lokal -or (Test-Path -LiteralPath (Join-Path $Ziel 'team\werkbank') -PathType Container))
 }
 
+# Die Zeilen der Werkbank in team.config.* (Welle S5a, S5b): der Bau und die
+# vier Pruefrollen, je ihr Verb mit den Platzhaltern, die programmstufe.py
+# verlangt. Gegenstueck zu werkbank_zeilen in install.sh.
+$script:WerkbankVerben = [ordered]@{
+    BAU   = 'bau {plan} {stufe}'
+    HARRY = 'harry --plan {plan} --von {von}'
+    MARV  = 'marv --plan {plan} --von {von}'
+    FRANK = 'frank {hm}'
+    AXEL  = 'axel {hm}'
+}
+
+function Werkbank-Zeilen {
+    <# Die Zuweisungen fuer team.config.sh ('sh') oder team.config.ps1 ('ps1');
+       mit -NurFehlende <datei> nur die, die dort noch nicht auf die Werkbank zeigen. #>
+    param([string]$Art, [string]$Python, [string]$NurFehlende = '')
+    $zeilen = @()
+    foreach ($name in $script:WerkbankVerben.Keys) {
+        $verb = $script:WerkbankVerben[$name]
+        if ($NurFehlende -and (Test-Path -LiteralPath $NurFehlende) -and
+            (Select-String -LiteralPath $NurFehlende -Pattern "^[^#]*TEAM_PROGRAMM_$name[^A-Z_].*team/werkbank/werkbank\.py" -Quiet)) {
+            continue
+        }
+        if ($Art -eq 'sh') {
+            $zeilen += 'TEAM_PROGRAMM_' + $name + '="$TEAM_PYTHON team/werkbank/werkbank.py ' + $verb + '"'
+        } else {
+            $zeilen += "`$TEAM_PROGRAMM_$name = Team-Wert 'TEAM_PROGRAMM_$name' '$Python team/werkbank/werkbank.py $verb'"
+        }
+    }
+    return $zeilen
+}
+
 function Kopiere-Werkbank {
     param([switch]$Immer)
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank') -Filter '*.py' -File)) {
@@ -1637,20 +1668,17 @@ if ($Update) {
         Kopiere-Werkbank -Immer
         Werkbank-Toml
         Werkbank-Gitignore
-        # Das Update fasst die Konfiguration nicht an — die Zeile nennt es nur.
-        $gesetzt = $false
+        # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
+        $pyHier = Python-Fuer-Config
         foreach ($n in @('team.config.sh', 'team.config.ps1')) {
             $d = Join-Path $Ziel $n
-            if ((Test-Path -LiteralPath $d) -and
-                (Select-String -LiteralPath $d -Pattern '^[^#]*team/werkbank/werkbank\.py bau' -Quiet)) { $gesetzt = $true }
-        }
-        if (-not $gesetzt) {
-            $pyHier = Python-Fuer-Config
-            Gelb "  [!] TEAM_PROGRAMM_BAU zeigt noch nicht auf die Werkbank (das Update fasst"
-            Gelb "      team.config.* nicht an). Eintragen, in team.config.ps1:"
-            Gelb "        `$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '$pyHier team/werkbank/werkbank.py bau {plan} {stufe}'"
-            Gelb "      in team.config.sh:"
-            Gelb "        TEAM_PROGRAMM_BAU=`"`$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}`""
+            if (-not (Test-Path -LiteralPath $d)) { continue }
+            $art = if ($n -eq 'team.config.sh') { 'sh' } else { 'ps1' }
+            $fehlend = @(Werkbank-Zeilen -Art $art -Python $pyHier -NurFehlende $d)
+            if ($fehlend.Count -eq 0) { continue }
+            Gelb "  [!] ${n}: Diese Befehle zeigen noch nicht auf die Werkbank (das Update"
+            Gelb "      fasst die Konfiguration nicht an). Eintragen:"
+            foreach ($z in $fehlend) { Gelb "        $z" }
         }
     }
 
@@ -2411,19 +2439,18 @@ if ($Lokal) {
         $datei = Join-Path $Ziel $n
         if (-not (Test-Path -LiteralPath $datei)) { continue }
         if ($n -eq 'team.config.sh') {
-            $zeilen = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------`n" +
-                      "# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein`n" +
-                      "# Zuruf (./ralph.sh --lokal); als EINFACHE Zuweisung, wegen der Klammern`n" +
-                      "# (Kit-BL-377).`n" +
-                      'TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"' + "`n"
-            [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
+            $kopf = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------`n" +
+                    "# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt`n" +
+                    "# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (./ralph.sh --lokal); als EINFACHE`n" +
+                    "# Zuweisung, wegen der Klammern (Kit-BL-377).`n"
+            $zeilen = $kopf + ((Werkbank-Zeilen -Art 'sh' -Python $pyKonfig) -join "`n") + "`n"
         } else {
-            $zeilen = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------`n" +
-                      "# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein`n" +
-                      "# Zuruf (.\ralph.cmd --lokal).`n" +
-                      "`$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '$pyKonfig team/werkbank/werkbank.py bau {plan} {stufe}'`n"
-            [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
+            $kopf = "`n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------`n" +
+                    "# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt`n" +
+                    "# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (.\ralph.cmd --lokal).`n"
+            $zeilen = $kopf + ((Werkbank-Zeilen -Art 'ps1' -Python $pyKonfig) -join "`n") + "`n"
         }
+        [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
     }
     Werkbank-Toml
 }

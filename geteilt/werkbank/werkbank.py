@@ -3,8 +3,9 @@
 """Werkbank: das lokale Modell baut eine Stufe (Skizze H, Welle S5a).
 
 Uebernommen aus `Feld H` (Stand 5a1631c), Verbgruppe (a): der Bau samt
-Modellzugang. Die Verben der Pruefrollen, des Architekten und die Werkzeuge
-rund ums Modell folgen mit S5b bis S5d. Gerufen wird die Werkbank vom Kit
+Modellzugang (Welle S5a), und (b): die Pruefrollen Harry, Marv, Frank und
+Axel (Welle S5b). Die Verben des Architekten und die Werkzeuge rund ums
+Modell folgen mit S5c und S5d. Gerufen wird die Werkbank vom Kit
 ueber die Naht (`TEAM_PROGRAMM_BAU`, `programmstufe.py fahren`) oder von Hand
 aus der Wurzel des Projekts.
 """
@@ -14,9 +15,13 @@ import os
 import sys
 from pathlib import Path
 
+import axel
 import bau
+import frank
+import lmrest
 import lmsteuerung
 import openrouter
+import sweep
 
 PROGRAMM = "werkbank"
 
@@ -50,6 +55,48 @@ HILFE_ENDE = """Verben:
                                 werkbank.toml (Tabelle [openrouter], Vorgabe qwen/qwen3.8-27b)
                                 Exit 3: OPENROUTER_API_KEY fehlt, ohne Limit, zu wenig Rest oder Modell unbekannt
                                 Exit 4: OpenRouter nicht erreichbar
+  frank [HM-<n>]                Frank lokal: behebt den Fund HM-<n> oder jeden mit Status
+                                "an Frank uebergeben" aus dem Beutebuch; das lokale Modell
+                                schreibt den Reproducer-Test und den Fix (ueber bau), das Programm
+                                committet und traegt CHANGELOG und Status ein; aus der Wurzel aufrufen
+                                Ohne Nummer geht es nach einem Fund, der nicht gelingt, mit dem
+                                naechsten weiter; am Ende nennt die Zeile "offen:" alle offenen
+                                Mit Status "Fix-Plan liegt vor" steht Axels Akte im Plan unter lesen
+                                Exit 3: Fund, Beutebuch, CHANGELOG oder Baum nicht in Ordnung
+                                Exit 4: LM Studio nicht erreichbar
+                                Exit 6: nicht behoben; Status "an Axel uebergeben", nach einem
+                                Fix-Plan "an Mensch eskaliert"; Bericht im Notizordner
+                                Ist der Test eines vorhandenen Auftrags ohne Aenderung gruen, ebenso
+                                Exit 6 und an Axel (ein Doppel oder ein Test, der nichts prueft)
+                                Exit 7: wie Exit 6, die Antwort passte auch in Teilen nicht
+  harry [--plan <plan>] [--von <commit>]
+                                Harry lokal: je naht im fokus-Zaun des Plans (Vorgabe .ralph-plan)
+                                ein Auftrag mit den geaenderten Dateien im Produktivcode seit <commit>
+                                (Vorgabe .harry-state; weitergesetzt wird er vom Kit, nicht hier); ein
+                                Fund zaehlt nur mit einem Test, der heute an einer Pruefung scheitert:
+                                Block im Beutebuch und Auftrag fuer Frank unter <Plan-Ordner>/frank/;
+                                sonst eine Notiz im Notizordner; aus der Wurzel aufrufen
+  marv [--plan <plan>] [--von <commit>]
+                                Marv lokal: wie harry, dazu die marv-Zeilen des Fokus; Stand aus
+                                .marv-state
+                                Exit 3: Plan, Fokus, Stand, Baum oder Werkzeug nicht in Ordnung
+                                Exit 4: LM Studio nicht erreichbar
+                                Exit 7: ein Punkt blieb auch in Teilen ohne Antwort (an den Menschen)
+  axel [HM-<n>]                 Axel lokal: ermittelt beim Fund HM-<n> oder jedem mit Status
+                                "an Axel uebergeben", warum Frank scheiterte: Akte AX-<n> unter den
+                                Ermittlungsakten; nennt sie einen Test als Ursache, schreibt Axel ihn
+                                neu (Abnahmetest rot ohne Fix, Bestandstest gruen) und er muss mit
+                                einem Versuch von Frank gruen sein; Status "Fix-Plan liegt vor", bei
+                                Ursache im Fund "an Mensch eskaliert"; aus der Wurzel aufrufen
+                                Ursache Test ohne neuen Test (zwei Runden): "an Mensch eskaliert"
+                                Ist der Test der Reproducer eines erledigten oder ueberholten Funds,
+                                schreibt Axel ihn nie neu: "an Mensch eskaliert"
+                                Ist Franks Test ohne Aenderung gruen, fragt Axel nach Doppel, Test oder
+                                Fund; bei einem Doppel Status "ueberholt (Doppel von HM-<n>, AX-<n>)"
+                                Exit 3: Fund, Status, Baum oder Werkzeug nicht in Ordnung
+                                Exit 4: LM Studio nicht erreichbar
+                                Exit 6: keine Akte, der Status bleibt; Antwort im Notizordner
+                                Exit 7: auch in Teilen ohne Antwort; an den Menschen, der Status bleibt
   openrouter                    OpenRouter pruefen: Schluessel, Limit, Rest und Modell; nennt die
                                 Einstellungen fuer Cline. Zeigt den Schluessel nie.
                                 Exit 3: Schluessel fehlt, ohne Limit, zu wenig Rest, Modell unbekannt
@@ -68,6 +115,11 @@ Die Ordner des Projekts kommen aus der Konfiguration des Kits (Vorgabe in Klamme
   TEAM_PRODUKTIVCODE  Produktivcode (src)
   TEAM_TEST_ORDNER    Tests, auch die Ziele der Abnahmetests (tests)
   TEAM_PLAN_ORDNER    Plaene und Abnahmequellen, nie Ziel eines Bauauftrags (plans)
+  TEAM_WEITERER_CODE  weiterer Code ausserhalb des Produktivcodes (leer)
+  TEAM_BEUTEBUCH      das Beutebuch (<Plan-Ordner>/beutebuch.md)
+  TEAM_ERMITTLUNGSAKTEN  Axels Akten (<Plan-Ordner>/ermittlungsakten)
+  TEAM_CHANGELOG      Franks Eintrag unter ### Fixes in [Unreleased] (CHANGELOG.md)
+  TEAM_FIX_PRAEFIX    der Anfang von Franks Fix-Commit (fix(uat))
 
 Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_URL      Basis der OpenAI-kompatiblen Schnittstelle (http://127.0.0.1:1234)
@@ -101,9 +153,75 @@ def _parser():
     b.add_argument("stufe", type=int)
     b.add_argument("--trocken", action="store_true")
     b.add_argument("--entfernt", action="store_true")
+    fr = verben.add_parser("frank", add_help=False, help="Funde lokal beheben")
+    fr.add_argument("hm", nargs="?")
+    ax = verben.add_parser("axel", add_help=False, help="Axel lokal: ermitteln, warum Frank scheiterte")
+    ax.add_argument("hm", nargs="?")
+    for rolle in ("harry", "marv"):
+        sw = verben.add_parser(rolle, add_help=False, help=f"{rolle.capitalize()} lokal: Sweep je Fokus-Punkt")
+        sw.add_argument("--plan")
+        sw.add_argument("--von")
     verben.add_parser("openrouter", add_help=False, help="OpenRouter pruefen")
     verben.add_parser("entladen", add_help=False, help="Modelle der Werkbank entladen, verdraengte zurueckladen")
     return parser
+
+
+def _frank(hm):
+    """Frank lokal: einen Fund oder alle mit Status an Frank übergeben aus dem Beutebuch beheben."""
+    try:
+        code, meldung = frank.frank(Path(os.getcwd()), hm)
+    except frank.FrankFalsch as fehler:
+        print(f"{PROGRAMM}: frank: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: frank: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except (OSError, bau.bausteine.BausteinFehler) as fehler:
+        print(f"{PROGRAMM}: frank: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung, file=sys.stdout if code == EXIT_OK else sys.stderr)
+    return code
+
+
+def _sweep(rolle, plan, von):
+    """Harry oder Marv lokal (K23): je naht im fokus-Zaun des Plans ein Auftrag; ein Fund nur mit rotem Test."""
+    try:
+        code, meldung = sweep.sweep(Path(os.getcwd()), rolle, plan, von)
+    except sweep.SweepFalsch as fehler:
+        print(f"{PROGRAMM}: {rolle}: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: {rolle}: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except (OSError, bau.bausteine.BausteinFehler) as fehler:
+        print(f"{PROGRAMM}: {rolle}: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung, file=sys.stdout if code == EXIT_OK else sys.stderr)
+    return code
+
+
+def _axel(hm):
+    """Axel lokal (K24): ermittelt beim Fund HM-<n> oder jedem mit Status an Axel übergeben, warum Frank scheiterte.
+    Im Kit ohne die Pruefung von werkbank.toml [wege] davor: Den Weg gibt das Kit (Welle S5)."""
+    try:
+        code, meldung = axel.axel(Path(os.getcwd()), hm)
+    except (axel.AxelFalsch, frank.FrankFalsch) as fehler:
+        print(f"{PROGRAMM}: axel: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: axel: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except (OSError, bau.bausteine.BausteinFehler) as fehler:
+        print(f"{PROGRAMM}: axel: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung, file=sys.stdout if code == EXIT_OK else sys.stderr)
+    return code
 
 
 def _openrouter():
@@ -150,6 +268,12 @@ def main(argv=None):
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.verb == "bau":
         return bau.baue_stufe(args.plan, args.stufe, args.trocken, entfernt=args.entfernt)
+    if args.verb == "frank":
+        return _frank(args.hm)
+    if args.verb == "axel":
+        return _axel(args.hm)
+    if args.verb in ("harry", "marv"):
+        return _sweep(args.verb, args.plan, args.von)
     if args.verb == "openrouter":
         return _openrouter()
     if args.verb == "entladen":

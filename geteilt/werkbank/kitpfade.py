@@ -10,6 +10,13 @@ reicht sie der Werkbank in die Umgebung:
   TEAM_WEITERER_CODE   weiterer Code ausserhalb des Produktivcodes, durch Leerzeichen
                        getrennt, Ordner und einzelne Dateien (leer)
 
+Fuer die Pruefrollen (Welle S5b), wie team.config sie ableitet:
+
+  TEAM_BEUTEBUCH         das Beutebuch (<Plan-Ordner>/beutebuch.md)
+  TEAM_ERMITTLUNGSAKTEN  Axels Akten (<Plan-Ordner>/ermittlungsakten)
+  TEAM_CHANGELOG         Franks Eintrag unter ### Fixes (CHANGELOG.md)
+  TEAM_FIX_PRAEFIX       der Anfang von Franks Fix-Commit (fix(uat))
+
 Ohne Wert gilt die Vorgabe des Kits. Geliefert wird je Ordner ein relativer
 Pfad mit `/`, ohne `./` davor und ohne `/` dahinter.
 """
@@ -50,3 +57,30 @@ def unter(pfad, ordner):
     """Liegt der relative Pfad (mit `/`) unter dem Ordner? Gross- und Kleinschreibung wie unter Windows egal."""
     teile, oben = _norm(pfad).casefold().split("/"), ordner.casefold().split("/")
     return len(teile) > len(oben) and teile[:len(oben)] == oben
+
+
+def beutebuch():
+    return _norm(os.environ.get("TEAM_BEUTEBUCH")) or f"{planordner()}/beutebuch.md"
+
+
+def beutebuch_archiv():
+    """Wie beutebuch.py des Kits: <Plan-Ordner>/beutebuch-archiv.md."""
+    return f"{planordner()}/beutebuch-archiv.md"
+
+
+def ermittlungsakten():
+    return _norm(os.environ.get("TEAM_ERMITTLUNGSAKTEN")) or f"{planordner()}/ermittlungsakten"
+
+
+def frank_ordner():
+    """Franks Auftraege, einer je Fund: <Plan-Ordner>/frank."""
+    return f"{planordner()}/frank"
+
+
+def changelog():
+    return _norm(os.environ.get("TEAM_CHANGELOG")) or "CHANGELOG.md"
+
+
+def fix_praefix():
+    return (os.environ.get("TEAM_FIX_PRAEFIX") or "").strip() or "fix(uat)"
+

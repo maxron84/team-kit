@@ -457,7 +457,7 @@ def _nachricht(auftrag, laden_s, versuche, modelle):
     weg = f"entfernt über OpenRouter — {usd:.4f} USD" if entfernt else "lokal — nicht in USD"
     # Frank lokal (BL-25): ein Plan unter <Plan-Ordner>/frank/ ist ein Fund, kein Stufenplan
     if kitpfade.unter(str(auftrag.plan), f"{kitpfade.planordner()}/frank"):
-        kopf = f"fix(uat): {auftrag.titel}"
+        kopf = f"{kitpfade.fix_praefix()}: {auftrag.titel}"
     else:
         kopf = f"feat(stufe{auftrag.stufe}): {auftrag.titel}"
     return (

@@ -698,14 +698,20 @@ dem lokalen Modell kleine, feste Aufträge gibt und das Ergebnis selbst prüft. 
 kommt nur mit `install --lokal` (pwsh `-Lokal`) ins Projekt, nach
 `team/werkbank/`. Dazu legt der Installer `werkbank.toml` in die Wurzel, wenn
 sie fehlt, trägt `/notizen/` in die `.gitignore` ein und setzt in einer frisch
-geschriebenen `{{KONFIG}}` `TEAM_PROGRAMM_BAU` auf die Werkbank:
+geschriebenen `{{KONFIG}}` die Befehle des Baus und der Prüfrollen auf die
+Werkbank (Welle S5b):
 
 ```bash
 TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"
+TEAM_PROGRAMM_HARRY="$TEAM_PYTHON team/werkbank/werkbank.py harry --plan {plan} --von {von}"
+TEAM_PROGRAMM_MARV="$TEAM_PYTHON team/werkbank/werkbank.py marv --plan {plan} --von {von}"
+TEAM_PROGRAMM_FRANK="$TEAM_PYTHON team/werkbank/werkbank.py frank {hm}"
+TEAM_PROGRAMM_AXEL="$TEAM_PYTHON team/werkbank/werkbank.py axel {hm}"
 ```
 
-- **Den Weg wählst du:** `TEAM_WEG_RALPH` bleibt, wie es ist. Für einen Lauf
-  rufst du `--lokal` zu, für alle setzt du `TEAM_WEG_RALPH=lokal`. Die
+- **Den Weg wählst du:** `TEAM_WEG_RALPH` und `TEAM_WEG_<ROLLE>` bleiben, wie
+  sie sind. Für einen Lauf rufst du `--lokal` zu, für alle setzt du den Weg in
+  `{{KONFIG}}` auf `lokal`. Die
   Werkbank liest keinen Weg — eine Tabelle `[wege]` in `werkbank.toml` gilt
   nicht, und `bau` nennt sie als Hinweis.
 - **Was die Stufe tragen muss:** genau einen `bauauftrag`-Zaun — `aendern:` oder
@@ -723,9 +729,9 @@ TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.
 - **Das Update** frischt eine vorhandene Werkbank auf; `werkbank.toml` fasst es
-  nicht an. Ein späteres `--update --lokal` holt die Werkbank nach — die Zeile
-  `TEAM_PROGRAMM_BAU` trägst du dann selbst ein (das Update fasst `{{KONFIG}}`
-  nicht an und nennt sie dir).
+  nicht an. Ein späteres `--update --lokal` holt die Werkbank nach — die
+  Befehle trägst du dann selbst ein (das Update fasst `{{KONFIG}}` nicht an und
+  nennt dir die, die noch fehlen).
 
 ### Laufen auch die Prüfrollen über ein Programm?
 
@@ -755,11 +761,15 @@ Akte und committet selbst; das Kit prüft danach am Diff.
   Fund geht an dich (Exit 46, die Fix-Phase nimmt den nächsten). Bei Harry und
   Marv zählt der Sweep als gelaufen, der Abschlussbericht nennt den Punkt.
   Erreicht das Programm das Modell nicht, pausiert der Lauf (Exit 42).
-- **Die festen Pfade:** Die Werkbank liest die Ordner des Kits noch nicht. Sie
-  arbeitet unter `src/`, `tests/` und `plans/`, liest `plans/beutebuch.md` und
-  `CHANGELOG.md` (mit `### Fixes` im `[Unreleased]`-Block), schreibt Franks Fix
-  als `fix(uat):` und ihre Notizen nach `notizen/` — das gehört in die
-  `.gitignore`. Weicht das Projekt ab, startet die Rolle nicht (Exit 2).
+- **Die Pfade:** Die Werkbank des Kits (unten, `install --lokal`) nimmt die
+  Ordner und Dateien aus `{{KONFIG}}` (`TEAM_PRODUKTIVCODE`, `TEAM_TEST_ORDNER`,
+  `TEAM_PLAN_ORDNER`, `TEAM_BEUTEBUCH`, `TEAM_ERMITTLUNGSAKTEN`,
+  `TEAM_CHANGELOG`, `TEAM_FIX_PRAEFIX`). Sie braucht `### Fixes` im
+  `[Unreleased]`-Block des CHANGELOG und schreibt ihre Notizen nach `notizen/`
+  — das gehört in die `.gitignore`. Ein anderes Programm mit festen Pfaden
+  (wie die Werkbank aus `Feld H`: `src/`, `tests/`, `plans/beutebuch.md`,
+  `fix(uat):`) prüft das Kit gegen diese Werte; weicht das Projekt ab,
+  startet die Rolle nicht (Exit 2).
 - **Kosten:** Die Token stehen im Protokoll des Programms
   (`TEAM_PROGRAMM_PROTOKOLL`, die Werkbank: `notizen/protokoll.jsonl`); die
   Zeile der Rollen im Ledger trägt `auth` `lokal`, je Lauf Rolle, Sekunden und

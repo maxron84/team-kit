@@ -346,11 +346,12 @@ TEAM_PROGRAMM_BAU_FRIST="${TEAM_PROGRAMM_BAU_FRIST:-10800}"
 #
 # Lokal nimmt ein Sweep seinen Fokus aus dem ```fokus-Zaun des Plans (Zeilen
 # naht:, bewusst:, marv:), nicht aus TEAM_REDTEAM_FOCUS; den Stand
-# (.harry-state, .marv-state) fuehrt das Kit. Die Werkbank liest feste Pfade:
-# src/, tests/, plans/, plans/beutebuch.md, CHANGELOG.md mit "### Fixes",
-# Franks Commit "fix(uat):", ihre Notizen unter notizen/ (in die .gitignore).
-# Ein Projekt mit anderen Werten lehnt die Startpruefung ab, bis S5 die
-# Pfade aus der Konfiguration nimmt. `openrouter` (Welle S3) ist dasselbe
+# (.harry-state, .marv-state) fuehrt das Kit. Die Werkbank des Kits
+# (install --lokal, Welle S5b) nimmt ihre Pfade aus dieser Datei; sie braucht
+# CHANGELOG mit "### Fixes" und ihre Notizen unter notizen/ (in die
+# .gitignore). Ein anderes Programm mit festen Pfaden (wie die Werkbank aus
+# Feld H: src/, tests/, plans/, "fix(uat):") prueft die Startpruefung gegen
+# diese Werte und lehnt Abweichungen ab. `openrouter` (Welle S3) ist dasselbe
 # Programm ueber OpenRouter; den Betrag einer Pruefrolle nennt es nicht.
 # Fuer EINEN Lauf: ./frank.sh --openrouter (ebenso --lokal, --entfernt).
 TEAM_WEG_HARRY="${TEAM_WEG_HARRY:-entfernt}"
@@ -362,8 +363,13 @@ TEAM_WEG_AXEL="${TEAM_WEG_AXEL:-entfernt}"
 # Repos. Die Sweeps brauchen {plan} (der aktive Plan) und {von} (der Commit
 # seit dem letzten Sweep), Frank und Axel {hm} (der Fund). Als EINFACHE
 # Zuweisung eintragen, wie im Beispiel — in der Vorgabeform "${NAME:-…}"
-# zerbraeche bash die Platzhalter an der ersten "}" (Kit-BL-377). Beispiel
-# (Werkbank in src/):
+# zerbraeche bash die Platzhalter an der ersten "}" (Kit-BL-377). Die
+# Werkbank des Kits traegt install --lokal am Ende der Datei ein:
+#     TEAM_PROGRAMM_HARRY="$TEAM_PYTHON team/werkbank/werkbank.py harry --plan {plan} --von {von}"
+#     TEAM_PROGRAMM_MARV="$TEAM_PYTHON team/werkbank/werkbank.py marv --plan {plan} --von {von}"
+#     TEAM_PROGRAMM_FRANK="$TEAM_PYTHON team/werkbank/werkbank.py frank {hm}"
+#     TEAM_PROGRAMM_AXEL="$TEAM_PYTHON team/werkbank/werkbank.py axel {hm}"
+# Ein anderes Programm geht genauso, etwa eine Werkbank in src/:
 #     TEAM_PROGRAMM_HARRY="python3 src/werkbank.py harry --plan {plan} --von {von}"
 #     TEAM_PROGRAMM_MARV="python3 src/werkbank.py marv --plan {plan} --von {von}"
 #     TEAM_PROGRAMM_FRANK="python3 src/werkbank.py frank {hm}"

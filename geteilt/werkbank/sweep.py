@@ -1,0 +1,479 @@
+"""Harry und Marv lokal (BL-25, K23): je Fokus-Punkt des Plans ein Auftrag ans lokale Modell. Ein Fund zählt nur
+mit einem Test, der heute an einer Prüfung scheitert; den Test schreibt Franks Testschreiber, der Fund geht an Frank."""
+import ast
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+import bauauftrag
+import bausteine
+import frank
+import lmrest
+import lmsteuerung
+import openrouter
+import kitpfade
+import protokoll
+import teile
+
+ARCHIV = kitpfade.beutebuch_archiv()
+NAME = {"harry": "Harry", "marv": "Marv"}
+FELDER = ("Schweregrad", "Reproschritte", "Erwartung", "Realität")
+SCHWEREGRADE = ("kritisch", "hoch", "mittel", "klein")
+
+
+class SweepFalsch(Exception):
+    """Plan, Fokus, Stand, Baum oder Werkzeug passen nicht (Exit 3)."""
+
+
+class FormFalsch(Exception):
+    """Die Antwort ist weder KEIN FUND noch ein Fund in Form."""
+
+
+def punkte(text):
+    """(naht, bewusst, marv) aus dem fokus-Zaun des Plans, je eine Liste der Zeilen ohne Kennwort (K23)."""
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    zaun = [(z, auf) for z, zustand, auf in bauauftrag._zeilen_mit_zaun(zeilen) if zustand == "fokus"]
+    if sum(1 for _, auf in zaun if auf) != 1:
+        raise SweepFalsch("Plan: genau ein fokus-Zaun erwartet")
+    listen = {"naht:": [], "bewusst:": [], "marv:": []}
+    for zeile, _ in zaun[1:-1]:
+        kennwort = next((k for k in listen if zeile.startswith(k)), None)
+        if kennwort:
+            listen[kennwort].append(zeile[len(kennwort):].strip())
+        elif zeile.strip():
+            raise SweepFalsch(f"fokus: unbekannte Zeile: {zeile}")
+    if not listen["naht:"]:
+        raise SweepFalsch("fokus: keine naht")
+    return listen["naht:"], listen["bewusst:"], listen["marv:"]
+
+
+def dateien(punkt, geaendert):
+    """Die geänderten Dateien src/*.py, deren Stamm im Punkt als eigenes Wort steht, groß wie klein (K23)."""
+    klein = punkt.lower()
+    return [p for p in geaendert if p.startswith("src/") and p.endswith(".py")
+            and re.search(r"(?<![\w-])" + re.escape(Path(p).stem.lower()) + r"(?![\w-])", klein)]
+
+
+HARRY = """Du bist Harry, das Red Team für Sicherheit in einem Python-Projekt. Du suchst einen Fehler an einer Naht, dort, wo neuer Code in einen bestehenden Vertrag greift. Unten stehen die Naht, was bewusst so ist, die Änderungen und die Dateien, wie sie jetzt sind. Suche, wo der Code eine Zusage der Naht nicht hält: Prüfungen, die sich umgehen lassen, Pfade und Eingaben von außen, Geheimes in Meldungen und Dateien, Fehlerpfade."""
+
+MARV = """Du bist Marv, das Red Team für Chaos und Regression in einem Python-Projekt. Du suchst einen Fehler an einer Naht, dort, wo neuer Code in einen bestehenden Vertrag greift. Unten stehen die Naht, was bewusst so ist, deine Zusatzpunkte, die Änderungen und die Dateien, wie sie jetzt sind. Suche, wo der Code eine Zusage der Naht nicht hält: leere, kaputte oder riesige Eingaben, andere Kodierung, Abbruch mitten im Lauf, ein zweiter Aufruf, was vorher lief und jetzt nicht mehr."""
+
+REGELN = """Regeln:
+- Ein Fund ist ein Fehler, den der Code heute zeigt und den ein Test mit assert zeigen kann. Was unter BEWUSST steht, ist kein Fund.
+- Melde höchstens einen Fund, den wichtigsten.
+- Findest du keinen, antworte nur mit: KEIN FUND
+- Sonst antworte nur mit diesem Block, ohne Text davor oder danach:
+### <Kurztitel>
+- **Schweregrad**: <kritisch, hoch, mittel oder klein>
+- **Reproschritte**:
+  1. <Aufruf mit Eingabe>
+- **Erwartung**: Zusicherung "<Zusage aus der Naht oder dem Code>": <was gelten muss>
+- **Realität**: <was der Code stattdessen tut>"""
+
+
+def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
+    """Der Auftrag für einen Fokus-Punkt (K23): Vorlage der Rolle, Regeln, Naht, Bewusst, für Marv die
+    marv-Zeilen, dann Diff und Dateien."""
+    teile = [HARRY if rolle == "harry" else MARV, REGELN, "=== NAHT ===\n" + punkt,
+             "=== BEWUSST ===\n" + ("\n".join(f"- {b}" for b in bewusst) or "-")]
+    if rolle == "marv" and marv:
+        teile.append("=== ZUSATZPUNKTE FÜR MARV ===\n" + "\n".join(marv))
+    teile.append("=== ÄNDERUNGEN ===\n" + (bauauftrag.umzaeunen(diff, "diff") if diff.strip() else "nur neue Dateien"))
+    teile.append("=== DATEIEN ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, 'python')}\n"
+                                             for pfad, inhalt in inhalte.items()))
+    return "\n\n".join(teile) + "\n"
+
+
+TEIL = ("=== TEIL {k} VON {n} ===\nDer Auftrag blieb zweimal ohne Antwort; dieser Teil zeigt nur {was}. Melde einen "
+        "Fund nur, wenn er in diesem Teil steckt.\n")
+
+
+def _diff_je_datei(diff):
+    """Der Diff je Datei als {Pfad: Abschnitt ab der Zeile diff --git} (K25)."""
+    abschnitte, pfad = {}, None
+    for zeile in diff.split("\n"):
+        m = re.match(r"diff --git a/(\S+) b/", zeile)
+        if m:
+            pfad = m.group(1)
+            abschnitte[pfad] = []
+        if pfad:
+            abschnitte[pfad].append(zeile)
+    return {p: "\n".join(z).rstrip("\n") + "\n" for p, z in abschnitte.items()}
+
+
+def _hunks(diff, bereiche):
+    """Der Kopf des Diffs und die Hunks, deren neue Zeilen einen der Bereiche (von, bis) berühren (K25); leer, wenn
+    keiner."""
+    zeilen = diff.split("\n")
+    erster = next((i for i, z in enumerate(zeilen) if z.startswith("@@")), len(zeilen))
+    behalten, an = [], False
+    for zeile in zeilen[erster:]:
+        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", zeile)
+        if m:
+            von, zahl = int(m.group(1)), max(int(m.group(2) or 1), 1)
+            an = any(von <= bis and von + zahl - 1 >= a for a, bis in bereiche)
+        if an:
+            behalten.append(zeile)
+    return "\n".join(zeilen[:erster] + behalten).rstrip("\n") + "\n" if behalten else ""
+
+
+def teiltexte(rolle, punkt, fokus, diff, inhalte):
+    """Die Aufträge der Teile eines Punkts (K25, BL-34), höchstens teile.TEILE, je mit TEIL am Ende: bei zwei und mehr
+    Dateien je Gruppe von Dateien mit ihrem Diff; bei einer Datei je Gruppe der Funktionen und Klassen, die der Punkt
+    nennt (nennt er keine: alle), mit den Hunks, die sie berühren. Leer bei einer Datei mit weniger als zwei."""
+    pfade = list(inhalte)
+    texte = []
+    if len(pfade) >= 2:
+        je_datei = _diff_je_datei(diff)
+        gruppen = teile.gruppen(pfade)
+        for k, gruppe in enumerate(gruppen, 1):
+            text = anfrage(rolle, punkt, *fokus, "".join(je_datei.get(p, "") for p in gruppe),
+                           {p: inhalte[p] for p in gruppe})
+            texte.append(text + TEIL.format(k=k, n=len(gruppen), was=", ".join(gruppe)))
+        return texte
+    if not pfade:
+        return []
+    pfad, inhalt = pfade[0], inhalte[pfade[0]]
+    try:
+        knoten = [k for k in ast.parse(inhalt).body
+                  if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+    except SyntaxError:
+        return []
+    if len(knoten) < 2:
+        return []
+    klein = punkt.lower()
+    genannt = [k for k in knoten if re.search(r"(?<![\w-])" + re.escape(k.name.lower()) + r"(?![\w-])", klein)]
+    zeilen = inhalt.split("\n")
+    gruppen = teile.gruppen(genannt or knoten)
+    for k, gruppe in enumerate(gruppen, 1):
+        bereiche = [(min([n.lineno] + [d.lineno for d in n.decorator_list]), n.end_lineno) for n in gruppe]
+        code = "\n\n\n".join("\n".join(zeilen[a - 1:b]) for a, b in bereiche) + "\n"
+        name = f"{pfad} ({', '.join(n.name for n in gruppe)})"
+        text = anfrage(rolle, punkt, *fokus, _hunks(diff, bereiche), {name: code})
+        texte.append(text + TEIL.format(k=k, n=len(gruppen), was=name))
+    return texte
+
+
+def lies_antwort(text):
+    """None bei KEIN FUND, sonst der Fund: titel und die Felder aus FELDER (Schweregrad als Text, die anderen als
+    Liste ihrer Zeilen); jede andere Antwort ist FormFalsch (K23)."""
+    zeilen = [z.rstrip() for z in text.replace("\r\n", "\n").strip().split("\n")]
+    if len(zeilen) >= 2 and zeilen[0].startswith("```") and zeilen[-1].strip() == "```":
+        zeilen = [z.rstrip() for z in "\n".join(zeilen[1:-1]).strip().split("\n")]
+    if re.fullmatch(r"kein fund\.?", " ".join(zeilen).strip().lower()):
+        return None
+    if not zeilen[0].startswith("### ") or not zeilen[0][4:].strip():
+        raise FormFalsch("die erste Zeile ist nicht ### <Kurztitel>")
+    fund, feld = {"titel": zeilen[0][4:].strip()}, None
+    for zeile in zeilen[1:]:
+        m = re.match(r"-\s+\*\*([^*]+)\*\*:\s*(.*)$", zeile)
+        if m:
+            feld = m.group(1).strip() if m.group(1).strip() in FELDER else None
+            if feld in fund:
+                raise FormFalsch(f"Feld {feld} doppelt")
+            if feld:
+                fund[feld] = [m.group(2).strip()] if m.group(2).strip() else []
+        elif feld and zeile.strip():
+            fund[feld].append(zeile.strip())
+    fehlt = [f for f in FELDER if not fund.get(f)]
+    if fehlt:
+        raise FormFalsch("es fehlt: " + ", ".join(fehlt))
+    fund["Schweregrad"] = " ".join(fund["Schweregrad"]).lower()
+    if fund["Schweregrad"] not in SCHWEREGRADE:
+        raise FormFalsch(f"Schweregrad unbekannt: {fund['Schweregrad']}")
+    return fund
+
+
+OFFENE = ("offen", frank.OFFEN, frank.AN_AXEL, frank.FIX_PLAN, frank.AN_MENSCH)
+
+
+def zusage(erwartung):
+    """Die Zusage aus Zusicherung "<Zusage>" in geraden Anführungszeichen, klein und mit einfachem Leerraum; sonst
+    None (K25)."""
+    m = re.search(r'Zusicherung[^"]*"([^"]+)"', erwartung)
+    return " ".join(m.group(1).lower().split()) if m else None
+
+
+def doppel(text, fund, eigene):
+    """Die Nummer eines offenen Funds mit gleicher Zusage und gleichem Ort (K25), sonst None. Offen heißt ein Status
+    aus OFFENE; der Ort sind die Dateien unter src/ in Backticks in der Zeile Ort des Fixes."""
+    neu = zusage(" ".join(fund["Erwartung"]))
+    if neu is None:
+        return None
+    for hm in frank.offene(text, OFFENE):
+        try:
+            zeilen = frank.fund(text, hm)["block"].split("\n")
+        except frank.FrankFalsch:
+            continue
+        i = next((j for j, z in enumerate(zeilen) if z.startswith("- **Erwartung**:")), None)
+        erwartung = []
+        for z in zeilen[i:] if i is not None else []:
+            if erwartung and not z.startswith("  "):
+                break
+            erwartung.append(z)
+        ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
+        if zusage(" ".join(erwartung)) == neu and set(re.findall(r"`(src/[^`]+\.py)`", ort)) == set(eigene):
+            return hm
+    return None
+
+
+def ziel(hm, eigene):
+    """Der Reproducer-Test des Funds: tests/test_hm<n>_<Stamm der ersten Datei>.py (K23)."""
+    return f"tests/test_{hm.lower().replace('-', '')}_{Path(eigene[0]).stem}.py"
+
+
+def ort_namen(fund, inhalte):
+    """Die Funktionen und Klassen oberster Ebene der Dateien, die der Fund in Reproschritten, Erwartung oder Realität
+    in Backticks nennt, auch als modul.name oder name(...), in der Folge der Dateien (K25)."""
+    worte = set()
+    for feld in FELDER[1:]:
+        for stueck in re.findall(r"`([^`]+)`", " ".join(fund[feld])):
+            stueck = re.sub(r"[A-Za-z_]\w*\.(?=[A-Za-z_]\w*)", "", stueck)
+            worte.update(re.findall(r"[A-Za-z_]\w*", stueck))
+    namen = []
+    for inhalt in inhalte.values():
+        try:
+            baum = ast.parse(inhalt)
+        except SyntaxError:
+            continue
+        namen += [k.name for k in baum.body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                  and k.name in worte and k.name not in namen]
+    return namen
+
+
+def block(hm, rolle, fund, eigene, test, stand, namen=()):
+    """Der Fundblock in der Form der Vorlage im Beutebuch, dazu Ort des Fixes (K23), mit den Funktionen aus namen
+    (K25); ab der zweiten Zeile eines Felds eingerückt."""
+    zeilen = [f"### {hm} — {fund['titel']}", f"- **Angreifer**: {NAME[rolle]} (lokal)",
+              f"- **Schweregrad**: {fund['Schweregrad']}", f"- **Status**: {frank.OFFEN}",
+              f"- **Stand**: {date.today().isoformat()} — {stand}"]
+    for feld in FELDER[1:]:
+        erste, *rest = fund[feld]
+        zeilen += [f"- **{feld}**: {erste}"] + [f"  {z}" for z in rest]
+    ort = ", ".join(f"`{p}`" for p in eigene) + (" (" + ", ".join(f"`{n}`" for n in namen) + ")" if namen else "")
+    zeilen += ["- **Ort des Fixes**: " + ort, f"- **Reproducer-Test**: `{test}`"]
+    return "\n".join(zeilen) + "\n"
+
+
+def anhaengen(text, neu):
+    """Das Beutebuch mit dem Block am Ende (Kit-BL-254), eine Leerzeile davor, mit LF (K23)."""
+    return text.replace("\r\n", "\n").rstrip("\n") + "\n\n" + neu
+
+
+def vermutung(rolle, plan, i, punkt, antwort, grund):
+    """Eine Vermutung ohne roten Test als Notiz <Notizordner>/<rolle>/<Plan>-punkt-<i>.md, nicht im Beutebuch;
+    liefert den Pfad (K23)."""
+    pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / rolle / f"{Path(plan).stem}-punkt-{i}.md"
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(f"# Vermutung {NAME[rolle]} lokal: Punkt {i} aus {plan}\n\nGrund: {grund}\n\n## Punkt\n\n{punkt}\n\n"
+                    f"## Antwort\n\n{antwort.strip()}\n", encoding="utf-8", newline="\n")
+    return pfad
+
+
+def aus_teilen(letzte):
+    """Ein Ergebnis für den Punkt aus den Teilen (K25, BL-34); letzte: je Teil (Ergebnis oder None, Grund) seines
+    letzten Versuchs. Ein Fund in einem Teil gilt für den ganzen Punkt; sonst die erste Antwort nicht in Form, sonst
+    der erste Teil. Fehlt einem Teil die Antwort und hat keiner einen Fund: (None, Grund)."""
+    arten = []
+    for erg, grund in letzte:
+        if grund:
+            arten.append(None)
+            continue
+        try:
+            antwort = lies_antwort(erg.text)
+        except FormFalsch:
+            arten.append("form")
+            continue
+        if antwort is not None:
+            arten.append("fund")
+        elif erg.text.strip().lower() == "kein fund":
+            arten.append("ohne")
+        else:
+            arten.append("ohne_variant")
+    if "fund" in arten:
+        return letzte[arten.index("fund")][0], ""
+    if None in arten:
+        k = arten.index(None)
+        return None, f"auch in Teilen ohne Antwort (Teil {k + 1} von {len(letzte)}): {letzte[k][1]}"
+    if "form" in arten:
+        return letzte[arten.index("form")][0], ""
+    return letzte[0][0], ""
+
+
+def leer_ablegen(rolle, plan, punkt, nr, erg):
+    """Rohtext und Ende des Denkens einer leeren Antwort als Notiz <Notizordner>/<rolle>/<Plan>-punkt-<punkt>-leer-
+    <nr>.md (K25, BL-34); liefert den Pfad."""
+    ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / rolle
+    pfad = ordner / f"{Path(plan).stem}-punkt-{punkt}-leer-{nr}.md"
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(f"# Leere Antwort {NAME[rolle]} lokal: Punkt {punkt}, Versuch {nr}\n\n## Antwort vor dem "
+                    f"Bereinigen\n\n{bauauftrag.umzaeunen(getattr(erg, 'roh', '') or '(leer)')}\n## Ende des Denkens"
+                    f"\n\n{bauauftrag.umzaeunen(getattr(erg, 'denken', '') or '(leer)')}", encoding="utf-8",
+                    newline="\n")
+    return pfad
+
+
+def next_id(wurzel):
+    """Die nächste freie Nummer über das Werkzeug des Kits, mit dem Archiv des Projekts; scheitert es: SweepFalsch."""
+    r = subprocess.run([sys.executable, str(frank.WERKZEUG), "--pfad", str(Path(wurzel) / frank.BEUTEBUCH),
+                        "--archiv-pfad", str(Path(wurzel) / ARCHIV), "next-id"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    hm = r.stdout.strip()
+    if r.returncode != 0 or not re.fullmatch(r"HM-\d+", hm):
+        raise SweepFalsch(f"next-id gescheitert: {(r.stderr or r.stdout).strip()[-300:]}")
+    return hm
+
+
+DENKSTUFEN = ("medium", "low")
+
+
+def suche(url, modell, text):
+    """Die Suche für einen Punkt (K24): Grenze ist der Rest des Fensters. Ist die Antwort leer oder abgeschnitten,
+    folgt ein zweiter Versuch mit kurzer Denkstufe. Liste der Versuche als (Ergebnis oder None, Grund, Sekunden)."""
+    grenze = lmsteuerung.FENSTER[modell] - bauauftrag.schaetze(text)
+    versuche = []
+    for denkstufe in DENKSTUFEN:
+        start = time.monotonic()
+        try:
+            erg, grund = openrouter.auftrag(url, modell, text, max_tokens=grenze, denkstufe=denkstufe), ""
+        except lmrest.AntwortUnbrauchbar as e:
+            erg, grund = getattr(e, "ergebnis", None), f"Antwort unbrauchbar: {e}"
+        versuche.append((erg, grund, round(time.monotonic() - start, 2)))
+        if not grund or erg is None:
+            break
+    return versuche
+
+
+def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
+    """Ein Fokus-Punkt (K23): (Art, Text), Art fund, ohne, vermutung, ungeprueft oder an_menschen (K25: auch in Teilen
+    ohne Antwort). Ein Fund steht erst im Beutebuch und wird zum Auftrag für Frank; ohne roten Test nimmt der Lauf
+    ihn wieder heraus."""
+    wurzel = Path(wurzel)
+    eigene = dateien(punkt, geaendert)
+    if not eigene:
+        return "ungeprueft", "nicht geprüft — der Punkt nennt keine geänderte Datei unter src/"
+    diff = bausteine.git(wurzel, "diff", "--diff-filter=M", von, stand, "--", *eigene)
+    try:
+        inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in eigene}
+    except UnicodeDecodeError as e:
+        return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
+    text = anfrage(rolle, punkt, *fokus, diff, inhalte)
+    modell = bauauftrag.modell_fuer(text)
+    if modell is None:
+        return "ungeprueft", f"nicht geprüft — Auftrag zu groß ({bauauftrag.schaetze(text)} Token geschätzt)"
+    url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+    start, grund = time.monotonic(), ""
+    laden_s = None
+    erg = None
+    try:
+        with openrouter.sitzung(url) as sitzung:
+            laden_s = sitzung.modell(modell)
+            versuche = suche(url, modell, text)
+            teil_versuche = []
+            if versuche[-1][1] and versuche[-1][0] is not None:
+                teil_versuche = [suche(url, modell, t) for t in teiltexte(rolle, punkt, fokus, diff, inhalte)]
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
+        notizen_pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+        notizen_pfad.mkdir(parents=True, exist_ok=True)
+        protokoll.anhaengen(notizen_pfad, art=rolle, quelle=f"{plan}#punkt-{i}", modell=modell,
+                            ergebnis="fehler", grund=str(e), exit=4,
+                            sekunden=round(time.monotonic() - start, 2), laden_s=laden_s)
+        raise
+    for t, liste in enumerate([versuche] + teil_versuche):
+        stelle = f"{i}-teil-{t}" if t else i
+        for nr, (erg, grund, sekunden) in enumerate(liste, 1):
+            zahlen = {} if erg is None else {k: getattr(erg, k) for k in ("einlesen_s", "erzeugen_s", "prompt_token",
+                                                                           "ausgabe_token", "denk_token")}
+            protokoll.anhaengen(Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen"), art=rolle,
+                                quelle=f"{plan}#punkt-{stelle}", modell=modell, ergebnis="fehler" if grund else "ok",
+                                grund=grund, exit=0, sekunden=sekunden,
+                                laden_s=laden_s if nr == 1 and not t else None, versuch=nr, **zahlen)
+            if erg is not None and grund.endswith("leere Antwort"):
+                leer_ablegen(rolle, plan, stelle, nr, erg)
+    erg, grund = versuche[-1][0], versuche[-1][1]
+    if grund and teil_versuche:
+        erg, grund = aus_teilen([liste[-1][:2] for liste in teil_versuche])
+    if grund:
+        if versuche[-1][0] is None:
+            return "ungeprueft", f"nicht geprüft — {grund}"
+        return "an_menschen", f"an den Menschen — {grund}"
+    try:
+        fund = lies_antwort(erg.text)
+    except FormFalsch as e:
+        return "vermutung", f"Vermutung: {vermutung(rolle, plan, i, punkt, erg.text, f'Antwort nicht in Form: {e}')}"
+    if fund is None:
+        return "ohne", "geprüft, ohne Befund"
+    gleich = doppel((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), fund, eigene)
+    if gleich:
+        return "vermutung", f"Doppel von {gleich}: {vermutung(rolle, plan, i, punkt, erg.text, f'Doppel von {gleich}')}"
+    hm = next_id(wurzel)
+    neu = block(hm, rolle, fund, eigene, ziel(hm, eigene), f"lokal (werkbank.py {rolle}), Punkt {i} aus {plan}",
+                ort_namen(fund, inhalte))
+    buch = wurzel / frank.BEUTEBUCH
+    buch.write_text(anhaengen(buch.read_text(encoding="utf-8"), neu), encoding="utf-8", newline="\n")
+    try:
+        f = frank.fund(buch.read_text(encoding="utf-8"), hm)
+        code, meldung = frank.auftrag_anlegen(wurzel, f, *frank.pruefe(f, wurzel))
+        if code == 0:
+            bausteine.committe(wurzel, [frank.BEUTEBUCH], f"docs(beute): {NAME[rolle]} lokal: {hm} — {fund['titel']}")
+            return "fund", f"Fund {hm}"
+    except (frank.FrankFalsch, bauauftrag.AuftragFalsch) as e:
+        code, meldung = frank.EXIT_FALSCH, str(e)
+    except BaseException:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", frank.BEUTEBUCH)
+        raise
+    bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", frank.BEUTEBUCH)
+    if code == 130:
+        raise KeyboardInterrupt
+    if code == 4:
+        raise lmsteuerung.LmStudioFehler(meldung)
+    return "vermutung", f"Vermutung: {vermutung(rolle, plan, i, punkt, neu, f'kein roter Test (Code {code}): {meldung}')}"
+
+
+def sweep(wurzel, rolle, plan=None, von=None):
+    """Harry oder Marv lokal über die Commits seit von, je naht ein Auftrag; jeder Punkt druckt seine Zeile (K23).
+    Ohne von gilt .<rolle>-state. Weitergesetzt wird er hier nie: Den Stand der Sweeps führt das Kit (Welle S2),
+    und werkbank.toml trägt keinen Weg mehr (Welle S5). (Exit-Code, Meldung)."""
+    wurzel = Path(wurzel)
+    if rolle not in NAME:
+        raise SweepFalsch(f"unbekannte Rolle: {rolle}")
+    if bausteine.unsauber(wurzel):
+        raise SweepFalsch("Baum nicht sauber: erst committen oder aufräumen")
+    if not frank.WERKZEUG.is_file() or not (wurzel / frank.BEUTEBUCH).is_file():
+        raise SweepFalsch(f"es fehlt {frank.WERKZEUG} oder {frank.BEUTEBUCH}")
+    try:
+        weiter = False
+        plan = plan or (wurzel / ".ralph-plan").read_text(encoding="utf-8-sig").strip()
+        naht, bewusst, marv = punkte((wurzel / plan).read_text(encoding="utf-8"))
+        von = von or (wurzel / f".{rolle}-state").read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeDecodeError) as e:
+        raise SweepFalsch(f"nicht lesbar: {e} (--plan, --von)") from None
+    try:
+        start = bausteine.git(wurzel, "rev-parse", "--verify", "-q", f"{von}^{{commit}}").strip()
+    except bausteine.BausteinFehler:
+        raise SweepFalsch(f"Stand unbekannt: {von}") from None
+    stand = bausteine.git(wurzel, "rev-parse", "HEAD").strip()
+    if start == stand:
+        return 0, f"{NAME[rolle]} lokal: nichts zu tun, kein neuer Commit seit {stand[:7]}"
+    geaendert = bausteine.git(wurzel, "diff", "--name-only", "--diff-filter=d", start, stand, "--",
+                              kitpfade.produktivcode()).splitlines()
+    zahl = dict.fromkeys(("fund", "vermutung", "ohne", "ungeprueft", "an_menschen"), 0)
+    for i, punkt in enumerate(naht, 1):
+        try:
+            art, zeile = pruefe_punkt(wurzel, rolle, plan, i, punkt, (bewusst, marv), start, stand, geaendert)
+        except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
+            print(f"Punkt {i}: Halt, LM Studio: {e}", flush=True)
+            return 4, f"{NAME[rolle]} lokal: Halt bei Punkt {i} von {len(naht)}, LM Studio nicht erreichbar"
+        zahl[art] += 1
+        print(f"Punkt {i}: {zeile}", flush=True)
+    if weiter:
+        (wurzel / f".{rolle}-state").write_text(stand + "\n", encoding="utf-8")
+    bilanz = (f"{NAME[rolle]} lokal über {start[:7]}..{stand[:7]}: Funde {zahl['fund']}, Vermutungen "
+              f"{zahl['vermutung']}, ohne Befund {zahl['ohne']}, nicht geprüft {zahl['ungeprueft']}")
+    if zahl["an_menschen"]:
+        return 7, f"{bilanz}, an den Menschen {zahl['an_menschen']} (auch in Teilen ohne Antwort)"
+    return 0, bilanz

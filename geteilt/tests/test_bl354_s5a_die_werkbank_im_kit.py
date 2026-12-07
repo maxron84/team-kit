@@ -73,6 +73,12 @@ def _installiere(ziel, *schalter):
     return r.returncode, re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
 
 
+# Die Zeilen, die install --lokal in eine frische Konfiguration schreibt (Welle S5a: der Bau, S5b: die
+# Pruefrollen) — je Verb die Platzhalter, die programmstufe.py verlangt.
+ZEILEN = (("BAU", "bau {plan} {stufe}"), ("HARRY", "harry --plan {plan} --von {von}"),
+          ("MARV", "marv --plan {plan} --von {von}"), ("FRANK", "frank {hm}"), ("AXEL", "axel {hm}"))
+
+
 def _namen(ordner, muster="*"):
     return sorted(p.relative_to(ordner).as_posix() for p in ordner.rglob(muster)
                   if p.is_file() and "__pycache__" not in p.parts)
@@ -90,11 +96,12 @@ def test_lokal_legt_die_werkbank_an(tmp_path):
     assert (ziel / "werkbank.toml").read_bytes() == VORLAGE.read_bytes()
     assert "/notizen/" in (ziel / ".gitignore").read_text(encoding="utf-8").splitlines()
     sh = (ziel / "team.config.sh").read_text(encoding="utf-8")
-    assert sh.rstrip().endswith(
-        'TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"'), sh[-400:]
+    ende = sh.rstrip().split("\n")[-5:]
+    assert ende == [f'TEAM_PROGRAMM_{n}="$TEAM_PYTHON team/werkbank/werkbank.py {v}"' for n, v in ZEILEN], ende
     ps1 = (ziel / "team.config.ps1").read_text(encoding="utf-8-sig")
-    assert re.search(r"\$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '\S+ team/werkbank/werkbank\.py "
-                     r"bau \{plan\} \{stufe\}'\s*$", ps1), ps1[-400:]
+    for n, v in ZEILEN:
+        assert re.search(rf"^\$TEAM_PROGRAMM_{n} = Team-Wert 'TEAM_PROGRAMM_{n}' '\S+ team/werkbank/werkbank\.py "
+                         + re.escape(v) + "'$", ps1, re.M), (n, ps1[-600:])
     assert 'TEAM_WEG_RALPH="${TEAM_WEG_RALPH:-entfernt}"' in sh, "Kein Weg wechselt von selbst."
     stand = (ziel / "team" / ".kit-stand").read_text(encoding="utf-8")
     assert "team/werkbank/bau.py" in stand and "team/werkbank/tests/conftest.py" in stand, stand[:300]
@@ -135,6 +142,8 @@ def test_das_update_frischt_die_werkbank_auf_und_laesst_die_toml(tmp_path):
     assert (ziel / "werkbank.toml").read_text(encoding="utf-8") == '[openrouter]\nmodell = "anbieter/eigenes"\n'
     sh = (ziel / "team.config.sh").read_text(encoding="utf-8")
     assert sh.count("team/werkbank/werkbank.py bau") == 2, "Die Zeile kam doppelt (oder fehlt): Beispiel + Wert."
+    assert sh.count("team/werkbank/werkbank.py frank {hm}") == 2, "Beispiel + Wert"
+    assert "Diese Befehle zeigen noch nicht auf die Werkbank" not in aus, aus
     assert (ziel / ".gitignore").read_text(encoding="utf-8").count("/notizen/") == 1
 
 
@@ -151,8 +160,9 @@ def test_ein_update_mit_lokal_holt_die_werkbank_nach_und_nennt_die_zeile(tmp_pat
     assert rc == 0, aus
     assert (ziel / "team" / "werkbank" / "werkbank.py").is_file() and (ziel / "werkbank.toml").is_file()
     assert (ziel / "team.config.sh").read_bytes() == vorher
-    assert "TEAM_PROGRAMM_BAU zeigt noch nicht auf die Werkbank" in aus, aus
-    assert 'TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"' in aus, aus
+    assert "team.config.sh: Diese Befehle zeigen noch nicht auf die Werkbank" in aus, aus
+    for n, v in ZEILEN:
+        assert f'TEAM_PROGRAMM_{n}="$TEAM_PYTHON team/werkbank/werkbank.py {v}"' in aus, (n, aus)
 
 def test_eine_alte_werkbank_toml_bleibt_und_ihre_wege_werden_genannt(tmp_path):
     _nur_im_kit()

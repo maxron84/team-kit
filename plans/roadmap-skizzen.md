@@ -514,7 +514,9 @@ nach den Entscheiden vor S5: Python 3.11 als Mindeststand des ganzen Kits, dann
 Welle S5a — die Werkbank zieht ein, zuerst ihr Bau samt Modellzugang. Sie liegt
 unter `geteilt/werkbank/`, kommt mit `install --lokal` nach `team/werkbank/`,
 nimmt die Ordner aus der Konfiguration und liest keinen Weg; `./ralph.sh
---lokal` baut damit eine Stufe.
+--lokal` baut damit eine Stufe. Danach Welle S5b: die Prüfrollen der Werkbank,
+ebenso mit den Pfaden aus der Konfiguration; für sie fällt die Prüfung fester
+Pfade weg.
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles

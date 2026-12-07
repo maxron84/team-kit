@@ -866,6 +866,30 @@ pytest_mitschnitt() {
 werkbank_gewollt() {
     [ "$LOKAL" -eq 1 ] || [ -d "$ZIEL/team/werkbank" ]
 }
+# Die Zeilen der Werkbank in team.config.* (Welle S5a, S5b): der Bau und die
+# vier Pruefrollen, je ihr Verb mit den Platzhaltern, die programmstufe.py
+# verlangt. bash als EINFACHE Zuweisung — in der Vorgabeform endete
+# "${NAME:-…}" an der ersten "}" (Kit-BL-377).
+WERKBANK_VERBEN="BAU:bau {plan} {stufe}
+HARRY:harry --plan {plan} --von {von}
+MARV:marv --plan {plan} --von {von}
+FRANK:frank {hm}
+AXEL:axel {hm}"
+werkbank_zeilen() {  # werkbank_zeilen sh|ps1 [nur-fehlende <datei>]
+    local art="$1" datei="${3:-}" zeile name verb
+    while IFS= read -r zeile; do
+        name="${zeile%%:*}"; verb="${zeile#*:}"
+        if [ -n "$datei" ] && grep -qsE "^[^#]*TEAM_PROGRAMM_${name}[^A-Z_].*team/werkbank/werkbank\.py" "$datei"; then
+            continue
+        fi
+        if [ "$art" = "sh" ]; then
+            printf 'TEAM_PROGRAMM_%s="$TEAM_PYTHON team/werkbank/werkbank.py %s"\n' "$name" "$verb"
+        else
+            printf "\$TEAM_PROGRAMM_%s = Team-Wert 'TEAM_PROGRAMM_%s' '%s team/werkbank/werkbank.py %s'\n" \
+                "$name" "$name" "$PYTHON" "$verb"
+        fi
+    done <<< "$WERKBANK_VERBEN"
+}
 werkbank_kopieren() {
     local f
     for f in "$KIT"/geteilt/werkbank/*.py; do
@@ -1406,14 +1430,15 @@ PY
         werkbank_kopieren
         werkbank_toml
         werkbank_gitignore
-        # Das Update fasst die Konfiguration nicht an — die Zeile nennt es nur.
-        if ! grep -qsE '^[^#]*team/werkbank/werkbank\.py bau' "$ZIEL/team.config.sh" "$ZIEL/team.config.ps1"; then
-            gelb "  ! TEAM_PROGRAMM_BAU zeigt noch nicht auf die Werkbank (das Update fasst"
-            gelb "    team.config.* nicht an). Eintragen, in team.config.sh:"
-            gelb "      TEAM_PROGRAMM_BAU=\"\$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}\""
-            gelb "    in team.config.ps1:"
-            gelb "      \$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '$PYTHON team/werkbank/werkbank.py bau {plan} {stufe}'"
-        fi
+        # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
+        for name in team.config.sh team.config.ps1; do
+            [ -f "$ZIEL/$name" ] || continue
+            fehlend="$(werkbank_zeilen "${name##*.}" nur-fehlende "$ZIEL/$name")"
+            [ -n "$fehlend" ] || continue
+            gelb "  ! $name: Diese Befehle zeigen noch nicht auf die Werkbank (das Update"
+            gelb "    fasst die Konfiguration nicht an). Eintragen:"
+            printf '%s\n' "$fehlend" | while IFS= read -r z; do gelb "      $z"; done
+        done
     fi
     FREMDE_TESTS=""
     for f in "$ZIEL"/team/tests/test_*.py; do
@@ -2338,9 +2363,11 @@ if [ "$LOKAL" -eq 1 ]; then
         [ -f "$ZIEL/$name" ] || continue
         case "$name" in
             team.config.sh)
-                printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------\n# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein\n# Zuruf (./ralph.sh --lokal); als EINFACHE Zuweisung, wegen der Klammern\n# (Kit-BL-377).\nTEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"\n' >> "$ZIEL/$name" ;;
+                { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (./ralph.sh --lokal); als EINFACHE\n# Zuweisung, wegen der Klammern (Kit-BL-377).\n'
+                  werkbank_zeilen sh; } >> "$ZIEL/$name" ;;
             team.config.ps1)
-                printf "\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5a) ---------\n# Gesetzt von install --lokal. Der Weg bleibt TEAM_WEG_RALPH (oben) oder ein\n# Zuruf (.\\\\ralph.cmd --lokal).\n\$TEAM_PROGRAMM_BAU = Team-Wert 'TEAM_PROGRAMM_BAU' '%s team/werkbank/werkbank.py bau {plan} {stufe}'\n" "$PYTHON" >> "$ZIEL/$name" ;;
+                { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: der Bau und die Pruefrollen. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (.\\ralph.cmd --lokal).\n'
+                  werkbank_zeilen ps1; } >> "$ZIEL/$name" ;;
         esac
     done
     werkbank_toml
