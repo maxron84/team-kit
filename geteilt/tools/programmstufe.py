@@ -3,7 +3,8 @@
 """programmstufe.py — baut eine Stufe mit einem konfigurierten Programm statt
 der Agenten-CLI und prueft die Quittung am Diff (Kit-BL-352, Kit-BL-354
 Ebene 1, Kit-BL-247 Punkt 4); ebenso fuer die Pruefrollen Harry, Marv, Frank
-und Axel (Verb `rolle`, Welle S2, Kit-BL-354).
+und Axel (Verb `rolle`, Welle S2, Kit-BL-354) und fuer den Architekten
+(Verb `architekt`, Welle S4).
 
 DIE LAGE
     Ein lokales Modell baut nicht ueber die Agenten-CLI, sondern ueber ein
@@ -140,6 +141,45 @@ DER WEG (`--weg`, Welle S3, Entscheid des Owners 2026-12-06)
     (die Werkbank schreibt ihn fuer den Bau). Fehlt er, steht
     `usd_unbekannt` im Ergebnis, und die Kosten zaehlen mit 0 — unter `api`.
 
+DER ARCHITEKT (Verb `architekt`, Welle S4, Entscheid des Owners 2026-12-07)
+    Steht `TEAM_WEG_ARCHITEKT` auf `lokal` oder `openrouter` (Vorgabe
+    `entfernt`: Claude in der Sitzung des Menschen — dann ruft niemand dieses
+    Verb), faehrt der Einstieg `architekt` je Verb ein Programm ueber dieselbe
+    Naht: `plan` mit `{auftrag}` (`plans/team-kaskade-<N>-<name>/auftrag.md`),
+    `aushaertung` und `abschluss` mit `{plan}`. Die Programme committen nicht;
+    was sie schreiben, liest Claude oder der Mensch gegen und committet es.
+    Einen sauberen Baum verlangt das Verb deshalb nicht: Es haelt vor dem Lauf
+    die Pruefsummen aller geaenderten Pfade fest und vergleicht danach.
+
+    Die Quittung (sonst 47, ohne Rollback): HEAD steht still; geschrieben ist
+    nur in der Zone des Verbs — `plan`: die Plandatei
+    `plans/team-kaskade-<N>-<name>.md` und Abnahmequellen unter
+    `<planstamm>/stufe-<N>/`, und mit Exit 0 liegt die Plandatei da;
+    `aushaertung`: neue Abnahmequellen und `<planstamm>/sequenz.md`, weder
+    der Plan noch eine Quelle, die schon lag; `abschluss`: nur
+    `kaskade-<N>-abschluss.md` und `kaskade-<N>-abschluss-fragen.md` neben
+    dem Plan. Dazu die Regel des Wegs (DER WEG); bestellt `openrouter`, ohne
+    dass das Protokoll OpenRouter belegt, gibt es nur einen Hinweis (in
+    `Feld H` kennt `abschluss` keinen Weg ueber OpenRouter). Der Ausgang
+    des Programms:
+    0 -> 0, 7 -> 46 (offen, an den Menschen: der Plan, die Aushaertung —
+    bis S5 etwa der Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND` — oder die
+    Fragen des Abschlusses), 6 -> 1, 3 und 2 -> 2, 4 -> 42, 130 -> 130,
+    sonst 1.
+
+    Jeder Lauf, der das Programm rief, bucht sich sofort unter Kaskade N als
+    Architektenzeile (`kosten.akteur_abschluss`, `--addieren`): `auth` `lokal`
+    mit 0 USD, ueber OpenRouter `api` mit unbekanntem Betrag; Sekunden und
+    Token stehen in der Quelle (`laeufe`). Die Domaene ist die der
+    Architektenzeile unter N, sonst die erste erlaubte (`TEAM_DOMAENEN`). Die Zeile
+    ist nicht committet — die Buchung der Sitzung nimmt sie mit. Misslingt
+    sie, sagt die Meldung, wie man nachtraegt; der Ausgang bleibt.
+
+    Vorab, ohne Aufruf (Exit 2): das Verb, der Weg (`entfernt` lehnt ab), der
+    Befehl mit seinem Platzhalter, das Ziel und seine Form, die festen Pfade
+    des Programms (`plans`, `tests`, `src`, bis S5 die Pfade aus der
+    Konfiguration nimmt).
+
 Aufruf:
   programmstufe.py fahren --plan P --stufe N --befehl B --log DATEI [--frist S]
                    [--weg lokal|openrouter]
@@ -147,6 +187,9 @@ Aufruf:
   programmstufe.py rolle --rolle R --befehl B --log DATEI [--frist S]
                    [--plan P --stand-datei D] [--hm HM-<n>] [--zone REGEX]
                    [--protokoll DATEI] [--weg lokal|openrouter]
+  programmstufe.py architekt --verb V --befehl B --log DATEI [--frist S]
+                   (--auftrag A | --plan P) [--protokoll DATEI]
+                   [--ledger DATEI] [--weg lokal|openrouter]
   programmstufe.py --hilfe          diesen Kopf zeigen (auch --help, -h)
 Exit: fahren: 0 = quittiert · 47 = nicht quittiert (Grund und die letzten
       Zeilen auf stderr) · 2 = vorab abgelehnt oder Bedienfehler, das
@@ -155,7 +198,12 @@ Exit: fahren: 0 = quittiert · 47 = nicht quittiert (Grund und die letzten
       Grund auf stderr, der Baum wie vorher) · 2 = Bedienfehler
       rolle: der Ausgang der Rolle nach der Tabelle oben · 47 = nicht
       quittiert · 2 = vorab abgelehnt, das Programm lief nicht
+      architekt: 0 = geschrieben und gebucht · 46 = offen, an den Menschen ·
+      47 = nicht quittiert · 42 = das Modell war nicht erreichbar · 1 = ohne
+      Ergebnis · 2 = vorab abgelehnt, das Programm lief nicht · 130 =
+      abgebrochen
 """
+import hashlib
 import json
 import os
 import re
@@ -314,13 +362,18 @@ def planstamm(plan_rel):
     return plan_rel[:-3] if plan_rel.lower().endswith(".md") else plan_rel
 
 
+def _fuer_die_zeile(pfad, betriebssystem=None):
+    """Ein Pfad fuer die Befehlszeile, gequotet, wo er es braucht (dieselbe
+    Regel wie gegenprobe.py)."""
+    if (betriebssystem or os.name) == "nt":
+        return f'"{pfad}"' if " " in pfad else pfad
+    return shlex.quote(pfad)
+
+
 def befehl_fuer(befehl, plan, stufe, betriebssystem=None):
     """Der Befehl mit `{plan}` und `{stufe}` ersetzt. Der Plan wird fuer die
     Shell gequotet, wo er es braucht (dieselbe Regel wie gegenprobe.py)."""
-    if (betriebssystem or os.name) == "nt":
-        zitiert = f'"{plan}"' if " " in plan else plan
-    else:
-        zitiert = shlex.quote(plan)
+    zitiert = _fuer_die_zeile(plan, betriebssystem)
     return befehl.replace("{plan}", zitiert).replace("{stufe}", str(stufe))
 
 
@@ -790,7 +843,8 @@ def changelog(log, datei):
 MARKE_ROLLEN = "Kit-BL-354"
 ROLLEN = ("harry", "marv", "frank", "axel")
 SWEEPS = ("harry", "marv")
-NAME = {"harry": "Harry", "marv": "Marv", "frank": "Frank", "axel": "Axel"}
+NAME = {"harry": "Harry", "marv": "Marv", "frank": "Frank", "axel": "Axel",
+        "architekt": "Architekt"}
 PLATZHALTER = {"harry": ("{plan}", "{von}"), "marv": ("{plan}", "{von}"),
                "frank": ("{hm}",), "axel": ("{hm}",)}
 # Die Ausgaenge der Rollen, wie ihre Einstiege und die Fix-Phase sie kennen.
@@ -824,6 +878,15 @@ FESTE_PFADE = (
      "Frank trägt seinen Fix in CHANGELOG.md ein"),
     ("TEAM_FIX_PRAEFIX", "fix(uat)", ("frank",),
      "Franks Fix-Commit beginnt bei ihr mit fix(uat):"),
+    # Welle S4: der Architekt ueber sein Programm (`plan`, `aushaertung`,
+    # `abschluss` der Werkbank).
+    ("TEAM_PLAN_ORDNER", "plans", ("architekt",),
+     "sie liest den Auftrag nur unter plans/team-kaskade-<N>-<name>/ und "
+     "schreibt Plan, Abnahmetests und Abschluss-Doc unter plans/"),
+    ("TEAM_TEST_ORDNER", "tests", ("architekt",),
+     "die Abnahmetests ihres Plans zielen auf tests/"),
+    ("TEAM_PRODUKTIVCODE", "src", ("architekt",),
+     "die Bauaufträge ihres Plans nennen Dateien unter src/"),
 )
 
 
@@ -864,8 +927,9 @@ def changelog_fixes_befund(pfad):
 def feste_pfade_befunde(rollen, umgebung, wurzel="."):
     """Je Befund ein Satz: was am Projekt nicht zu den festen Pfaden des
     Programms passt, fuer die lokalen Rollen in `rollen`. Ein Wert, den die
-    Umgebung nicht oder leer traegt (Aufruf von Hand), bleibt ungeprueft."""
-    rollen = [r for r in rollen if r in ROLLEN]
+    Umgebung nicht oder leer traegt (Aufruf von Hand), bleibt ungeprueft.
+    `architekt` (Welle S4) nimmt nur, wer ihn ausdruecklich nennt."""
+    rollen = [r for r in rollen if r in ROLLEN or r == "architekt"]
     if not rollen:
         return []
     befunde = []
@@ -1394,6 +1458,424 @@ def rolle_fahren(rolle, befehl, log, frist, plan=None, stand_datei=None, hm=None
     return ausgang
 
 
+# --- Der Architekt ueber sein Programm (Verb `architekt`, Welle S4) --------------
+
+VERBEN_ARCHITEKT = ("plan", "aushaertung", "abschluss")
+PLATZ_ARCHITEKT = {"plan": "{auftrag}", "aushaertung": "{plan}", "abschluss": "{plan}"}
+AUFTRAG_RE = re.compile(r"^plans/team-kaskade-(\d+)-[A-Za-z0-9-]+/auftrag\.md$")
+PLAN_NUMMER_RE = re.compile(r"(?:^|/)(?:team|ralph)-kaskade-(\d+)-[^/]*\.md$")
+
+
+def _pruefsumme(pfad):
+    try:
+        with open(pfad, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def baum_abbild(wurzel, umgebung):
+    """{pfad: Pruefsumme, oder None fuer geloescht} fuer alles, was git im
+    Arbeitsbaum als geaendert oder neu sieht — ohne Laufzeitartefakte und
+    Ignoriertes. Zwei Abbilder um einen Lauf herum zeigen, was das Programm
+    geschrieben hat, auch in einem Baum, der vorher nicht sauber war (der
+    Plan liegt nach `plan` uncommittet, bis ihn jemand gegengelesen hat)."""
+    laufzeit = umgebung.get("TEAM_GUARD_LAUFZEIT") or LAUFZEIT_OHNE_BIBLIOTHEK
+    ignoriert = umgebung.get("TEAM_GUARD_IGNORIERT") or ""
+    r = _git("status", "--porcelain", "-z", "--untracked-files=all", cwd=wurzel)
+    abbild = {}
+    if r.returncode != 0:
+        return abbild
+    teile = r.stdout.split("\0")
+    i = 0
+    while i < len(teile):
+        eintrag = teile[i]
+        i += 1
+        if len(eintrag) < 4:
+            continue
+        art, pfad = eintrag[:2], eintrag[3:]
+        if "R" in art or "C" in art:
+            i += 1          # der alte Name folgt als eigenes Feld
+        if re.search(laufzeit, pfad) or (ignoriert and re.search(ignoriert, pfad)):
+            continue
+        abbild[pfad] = _pruefsumme(os.path.join(wurzel, pfad))
+    return abbild
+
+
+def geschrieben_zwischen(vorher, nachher):
+    """Die Pfade, die zwischen zwei Abbildern anders stehen — ein Pfad, der
+    in einem fehlt, steht dort wie im HEAD."""
+    fehlt = object()
+    return sorted(p for p in set(vorher) | set(nachher)
+                  if vorher.get(p, fehlt) != nachher.get(p, fehlt))
+
+
+def architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon):
+    """Die Gruende, aus denen das, was das Programm geschrieben hat, nicht zu
+    seinem Verb passt. `lag_schon(pfad)` sagt, ob ein Pfad vor dem Lauf da
+    war. Die Werkbank schreibt bei `plan` den Plan und die Abnahmequellen
+    (`<planstamm>/stufe-<N>/`), bei `aushaertung` die Startsequenz
+    (`<planstamm>/sequenz.md`) und fehlende Abnahmequellen, bei `abschluss`
+    das Abschluss-Doc und seine Fragen."""
+    stamm = planstamm(plan_rel)
+    stufen = re.compile(rf"^{re.escape(stamm)}/stufe-\d+/.")
+    gruende = []
+    if verb == "plan":
+        zone = f"{plan_rel} und {stamm}/stufe-<N>/"
+        aussen = [p for p in geschrieben if p != plan_rel and not stufen.match(p)]
+    elif verb == "aushaertung":
+        zone = f"{stamm}/sequenz.md und neue Abnahmequellen unter {stamm}/stufe-<N>/"
+        if plan_rel in geschrieben:
+            gruende.append(f"Das Programm hat den Plan geändert ({plan_rel}) — die "
+                           f"Aushärtung prüft ihn und ergänzt Abnahmetests; den "
+                           f"Plan schreibt der Architekt.")
+        quellen = [p for p in geschrieben if stufen.match(p) and lag_schon(p)]
+        if quellen:
+            gruende.append("Das Programm hat eine Abnahmequelle geändert, die schon "
+                           "lag: " + ", ".join(quellen[:5])
+                           + (" …" if len(quellen) > 5 else "")
+                           + " — eine fehlende darf die Aushärtung schreiben, eine "
+                           "vorhandene ist die Abnahme des Architekten.")
+        aussen = [p for p in geschrieben if p not in (plan_rel, f"{stamm}/sequenz.md")
+                  and not stufen.match(p)]
+    else:
+        ordner = os.path.dirname(plan_rel)
+        vorn = f"{ordner}/" if ordner else ""
+        erlaubt = (f"{vorn}kaskade-{kaskade}-abschluss.md",
+                   f"{vorn}kaskade-{kaskade}-abschluss-fragen.md")
+        zone = " und ".join(erlaubt)
+        aussen = [p for p in geschrieben if p not in erlaubt]
+    if aussen:
+        gruende.append(f"Das Programm hat ausserhalb seiner Zone geschrieben ({zone}): "
+                       + ", ".join(aussen[:5]) + (" …" if len(aussen) > 5 else ""))
+    return gruende
+
+
+def architekt_abbilden(verb, code, weg="lokal"):
+    """(Ausgang, Satz) fuer den Exit des Programms — die Tabelle im Kopf.
+    Gerufen nur, wenn der Lauf quittiert ist."""
+    if code == 0:
+        return ROLLE_OK, ""
+    if code == ABGEBROCHEN:
+        return ABGEBROCHEN, "Das Programm wurde abgebrochen (Exit 130)."
+    if code == 4:
+        ziel = "OpenRouter" if weg == "openrouter" else "das lokale Modell"
+        return PAUSE, (f"Das Programm erreichte {ziel} nicht (Exit 4) — wie eine "
+                       f"Pause: nichts zurückgerollt, der Stand bleibt.")
+    if code in (2, 3):
+        return BEDIENFEHLER, (f"Das Programm lehnte ab, bevor es das Modell fragte "
+                              f"(Exit {code}, Grund darüber).")
+    if code == 7:
+        satz = {
+            "plan": "Der Plan ist offen (Exit 7, die Meldung steht darüber) — an "
+                    "den Menschen.",
+            "aushaertung": "Die Aushärtung ist offen (Exit 7, ihre Meldung steht "
+                           "darüber) — an den Menschen. Bis S5 verlangt die Werkbank "
+                           "den Plan-Ordner in TEAM_PLAN_ORDNER_BESTAND; das Kit baut "
+                           "keinen Umweg (Entscheid des Owners 2026-12-07).",
+            "abschluss": "Fragen offen (Exit 7, die Datei steht darüber) — an den "
+                         "Menschen: beantworten, dann abschluss noch einmal.",
+        }[verb]
+        return AN_MENSCH, satz
+    if code == 6:
+        return FEHLVERSUCH, ("Die Antwort des Modells kam auch nach allen Versuchen "
+                             "nicht in Form (Exit 6) — nichts zurückgerollt.")
+    return FEHLVERSUCH, f"Das Programm endete mit Exit {code}."
+
+
+def architekt_tokens(nutzung):
+    """Token je Modell in der Form des Quellenfelds (`input`, `output`, ohne
+    Nullen) — wie kosten.py tokens_kompakt sie aus `modelUsage` macht."""
+    kompakt = {}
+    for modell, eintrag in sorted(nutzung.items()):
+        werte = {art: eintrag.get(feld, 0) for art, feld in
+                 (("input", "inputTokens"), ("output", "outputTokens"))}
+        werte = {art: n for art, n in werte.items() if n}
+        if werte:
+            kompakt[modell] = werte
+    return kompakt
+
+
+def architekt_buchen(ledger, kaskade, verb, weg, sekunden, tokens, notiz):
+    """Bucht den Lauf sofort unter Kaskade N als Architektenzeile (Entscheid
+    des Owners 2026-12-07): `auth` `lokal` mit 0 USD, ueber OpenRouter `api`
+    mit unbekanntem Betrag; Weg, Sekunden und Token im Quellenfeld. Steht
+    unter N schon eine Architektenzeile (die Sitzung von Claude), kommt der
+    Lauf hinzu, mit ihrer Domaene. (ok, Satz)."""
+    werkzeuge = os.path.dirname(os.path.abspath(__file__))
+    if werkzeuge not in sys.path:
+        sys.path.insert(0, werkzeuge)
+    try:
+        import kosten
+    except Exception as fehler:  # noqa: BLE001 — ohne kosten.py keine Buchung
+        return False, f"kosten.py liess sich nicht laden ({fehler})"
+    lauf = {"rolle": "architekt", "verb": verb, "weg": weg,
+            "sekunden": round(sekunden, 1)}
+    if weg == "openrouter":
+        lauf["usd_unbekannt"] = True
+    if tokens:
+        lauf["tokens"] = tokens
+    quelle = {"logs": 1, "laeufe": [lauf]}
+    if tokens:
+        quelle["tokens"] = tokens
+    auth = "api" if weg == "openrouter" else "lokal"
+    domaene = None
+    # Alles, was den Ledger liest oder schreibt, steht im try: Das Programm ist
+    # schon gelaufen, eine misslungene Buchung darf das Ergebnis nicht kosten.
+    try:
+        if os.path.exists(ledger):
+            domaene = next((z["domaene"] for z in kosten.ledger_zeilen(ledger)
+                            if z.get("kaskade") == kaskade
+                            and z.get("rolle") == "architekt"), None)
+        domaene = domaene or kosten.erlaubte_domaenen()[0]
+        kosten.akteur_abschluss(0.0, domaene, kaskade, "architekt", auth,
+                                notiz=notiz, pfad=ledger, bestand="addieren",
+                                quelle=quelle)
+    except Exception as fehler:  # noqa: BLE001 — der Ausgang bleibt, die Meldung sagt's
+        return False, (str(fehler).splitlines() or [type(fehler).__name__])[0]
+    summe = sum(sum(t.values()) for t in tokens.values())
+    betrag = "0 USD, Betrag unbekannt" if weg == "openrouter" else "0 USD"
+    return True, (f"Gebucht: Kaskade {kaskade}, Architektenzeile ({auth}, {betrag}, "
+                  f"{sekunden:.0f} s, {summe} Token; Domäne {domaene}) in "
+                  f"{os.path.basename(ledger)} — nicht committet: Die Buchung der "
+                  f"Sitzung nimmt sie mit.")
+
+
+def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
+                     ledger=".budget-ledger", umgebung=None, konsole=None,
+                     weg="lokal"):
+    """Der Architekt ueber sein Programm (Welle S4): `plan`, `aushaertung`
+    oder `abschluss`. Gibt den Ausgang zurueck — die Tabelle im Kopf, 47 oder
+    2."""
+    umgebung = os.environ if umgebung is None else umgebung
+    if verb not in VERBEN_ARCHITEKT:
+        return _fehler(f"architekt: unbekanntes Verb '{verb}' — bekannt sind "
+                       f"{', '.join(VERBEN_ARCHITEKT)}.")
+    if weg == "entfernt":
+        return _fehler("--weg 'entfernt' ist beim Architekten Claude in der Sitzung "
+                       "des Menschen — dieses Werkzeug faehrt nur sein Programm: "
+                       f"{', '.join(WEGE)}.")
+    if weg not in WEGE:
+        return _fehler(f"--weg '{weg}' ist unbekannt — {', '.join(WEGE)}.")
+    wie = weg_text(weg)
+    oben = _git("rev-parse", "--show-toplevel")
+    if oben.returncode != 0:
+        return _rolle_vorab("kein Git-Arbeitsbaum.")
+    wurzel = oben.stdout.strip()
+    variable = f"TEAM_PROGRAMM_{verb.upper()}"
+    platz = PLATZ_ARCHITEKT[verb]
+    if not befehl.strip():
+        return _rolle_vorab(f"Der Befehl ist leer — {variable} eintragen.")
+    if platz not in befehl:
+        return _rolle_vorab(f"{variable} traegt {platz} nicht — ohne Platzhalter "
+                            f"arbeitete das Programm an etwas anderem, als das Kit "
+                            f"bucht.")
+    if not ziel:
+        return _fehler(f"architekt {verb} braucht "
+                       f"{'--auftrag' if verb == 'plan' else '--plan'}.")
+    ziel_rel = plan_relativ(ziel, wurzel)
+    if not os.path.isfile(os.path.join(wurzel, ziel_rel)):
+        return _rolle_vorab(f"{'Der Auftrag' if verb == 'plan' else 'Der Plan'} "
+                            f"{ziel_rel} fehlt.")
+    if verb == "plan":
+        treffer = AUFTRAG_RE.match(ziel_rel)
+        if not treffer:
+            return _rolle_vorab(f"Der Auftrag {ziel_rel} liegt nicht unter "
+                                f"plans/team-kaskade-<N>-<name>/auftrag.md — nur dort "
+                                f"liest ihn das Programm, und daneben schreibt es "
+                                f"Plan und Abnahmetests.")
+        plan_rel = ziel_rel[:-len("/auftrag.md")] + ".md"
+    else:
+        treffer = PLAN_NUMMER_RE.search(ziel_rel)
+        if not treffer:
+            return _rolle_vorab(f"Der Plan {ziel_rel} heisst nicht "
+                                f"team-kaskade-<N>-<name>.md — ohne die Nummer wuesste "
+                                f"das Kit nicht, unter welcher Kaskade es den Lauf "
+                                f"bucht.")
+        plan_rel = ziel_rel
+    kaskade = treffer.group(1)
+    befunde = feste_pfade_befunde(["architekt"], umgebung, wurzel)
+    if befunde:
+        print(f"programmstufe.py: Der Architekt {wie} passt nicht zu den festen "
+              f"Pfaden des Programms (bis S5 nimmt die Werkbank sie nicht aus der "
+              f"Konfiguration):", file=sys.stderr)
+        for satz in befunde:
+            print(f"  - {satz}", file=sys.stderr)
+        return _rolle_vorab("Werte angleichen oder in der Sitzung von Claude planen "
+                            "(TEAM_WEG_ARCHITEKT=entfernt).")
+    programm_env, grund = programm_umgebung(weg, umgebung)
+    if grund:
+        return _rolle_vorab(f"{grund} (Welle S3)")
+    ledger_pfad = ledger if os.path.isabs(ledger) else os.path.join(wurzel, ledger)
+    vorher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
+    abbild_vorher = baum_abbild(wurzel, umgebung)
+    ausgefuellt = befehl.replace(platz, _fuer_die_zeile(ziel_rel))
+    start_zeit = _jetzt()
+    stub = {"is_error": True, "result": "", "total_cost_usd": None,
+            "team_versuch": "abgebrochen", "team_rolle": "architekt",
+            "team_start": start_zeit, "team_weg": weg,
+            "team_programm": {"befehl": ausgefuellt, "rolle": "architekt",
+                              "verb": verb, "kaskade": kaskade}}
+    try:
+        os.makedirs(os.path.dirname(log) or ".", exist_ok=True)
+        _json_schreiben(log, stub)
+    except OSError as fehler:
+        return _rolle_vorab(f"Der Stub liess sich nicht nach {log} schreiben "
+                            f"({fehler}).")
+    neben = (log[:-5] if log.endswith(".json") else log) + ".ausgabe"
+    protokoll_pfad = os.path.join(wurzel, protokoll) if protokoll else None
+    protokoll_ab = protokoll_groesse(protokoll_pfad) if protokoll_pfad else None
+    print(f"Architekt {wie}: {verb} {ziel_rel} (Kaskade {kaskade}).", flush=True)
+    if os.name != "nt":
+        signal.signal(signal.SIGTERM, _bei_signal)
+    try:
+        code, sekunden, abgebrochen = programm_fahren(ausgefuellt, wurzel, frist,
+                                                      neben, konsole,
+                                                      env=programm_env)
+    finally:
+        if os.name != "nt":
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    zeilen = protokoll_lesen(protokoll_pfad, protokoll_ab) if protokoll_pfad else []
+    nutzung, token, modelle, _fern = protokoll_token(zeilen)
+    tokens = architekt_tokens(nutzung)
+    notiz = f"Architekt {wie}: {verb} {ziel_rel}"
+    if abgebrochen:
+        # Auch ein abgebrochener Lauf hat das Modell beschaeftigt: gebucht wird
+        # er trotzdem; das Log bleibt der Stub (Kit-BL-326).
+        _ok, buchung = architekt_buchen(ledger_pfad, kaskade, verb, weg, sekunden,
+                                        tokens, f"{notiz}, abgebrochen")
+        print(f"programmstufe.py: abgebrochen — der Architekt {wie} ist nicht "
+              f"quittiert. Der Stub bleibt in {log} (Kit-BL-326); der Baum steht, "
+              f"wie das Programm ihn hinterlassen hat. Die Ausgabe: {neben}",
+              file=sys.stderr)
+        print(f"  {buchung}", file=sys.stderr)
+        return ABGEBROCHEN
+    gruende = []
+    if code is None:
+        gruende.append(f"Das Programm riss die Frist von {frist} s "
+                       f"(TEAM_PROGRAMM_ROLLEN_FRIST) und wurde beendet.")
+    nachher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
+    auf_vorher = _git("merge-base", "--is-ancestor", vorher, "HEAD",
+                      cwd=wurzel).returncode == 0
+    geschrieben = geschrieben_zwischen(abbild_vorher, baum_abbild(wurzel, umgebung))
+    programm_commits = []
+    if nachher != vorher:
+        gruende.append(f"Das Programm hat committet ({vorher[:7]} → {nachher[:7]}) — "
+                       f"die Programme des Architekten committen nicht: Was sie "
+                       f"schreiben, liest erst Claude oder der Mensch gegen.")
+        if auf_vorher:
+            programm_commits = neue_commits(wurzel, vorher)
+            r = _git("diff", "--name-only", vorher, "HEAD", cwd=wurzel)
+            geschrieben = sorted(set(geschrieben)
+                                 | {z.strip() for z in r.stdout.splitlines() if z.strip()})
+
+    def lag_schon(pfad):
+        if pfad in abbild_vorher:
+            return abbild_vorher[pfad] is not None
+        return bool(vorher) and _git("cat-file", "-e", f"{vorher}:{pfad}",
+                                     cwd=wurzel).returncode == 0
+
+    gruende += architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon)
+    if code == 0 and verb == "plan" and plan_rel not in geschrieben:
+        gruende.append(f"Das Programm endete mit Exit 0, aber unter {plan_rel} liegt "
+                       f"kein Plan aus diesem Lauf.")
+    belege = fern_belegt(programm_commits, [d.get("modell") for d in zeilen])
+    gruende += weg_gruende(weg, belege)
+    satz = ""
+    if gruende:
+        ausgang = NICHT_QUITTIERT
+    else:
+        ausgang, satz = architekt_abbilden(verb, code, weg)
+    gebucht, buchung = architekt_buchen(
+        ledger_pfad, kaskade, verb, weg, sekunden, tokens,
+        f"{notiz}, Exit {code if code is not None else 'Frist'}")
+    letzte = letzte_zeilen(neben)
+    erfolg = ausgang in (ROLLE_OK, AN_MENSCH)
+    ergebnis = {
+        "type": "result",
+        "subtype": "success" if erfolg else "error",
+        "is_error": not erfolg,
+        "total_cost_usd": 0,
+        "duration_ms": int(sekunden * 1000),
+        "num_turns": 0,
+        "result": "\n".join(letzte),
+        "team_rolle": "architekt",
+        "team_start": start_zeit,
+        "team_weg": weg,
+        "team_programm": {
+            "befehl": ausgefuellt, "rolle": "architekt", "verb": verb,
+            "kaskade": kaskade, "ziel": ziel_rel, "plan": plan_rel,
+            "exit": code, "ausgang": ausgang, "frist_s": frist,
+            "sekunden": round(sekunden, 1),
+            "head_vorher": vorher, "head_nachher": nachher,
+            "geschrieben": geschrieben,
+            "quittiert": not gruende, "gruende": gruende,
+            "modell": ", ".join(modelle) or None, "token": token,
+            "token_quelle": "protokoll" if token is not None else None,
+            "ausgabe": os.path.basename(neben), "fern_belegt": belege,
+            "usd_unbekannt": weg == "openrouter",
+            "gebucht": gebucht,
+        },
+    }
+    if nutzung:
+        ergebnis["modelUsage"] = nutzung
+    _json_schreiben(log, ergebnis)
+    buchungszeile = (buchung if gebucht else
+                     f"NICHT gebucht ({buchung}) — von Hand nachtragen: team-status "
+                     f"--akteur-abschluss architekt {'api' if weg == 'openrouter' else 'lokal'} "
+                     f"0 <domaene> \"{notiz}\" --kaskade {kaskade} --addieren")
+    # Bestellt OpenRouter, ohne dass das Programm es belegt: nur ein Hinweis,
+    # wie beim Bau (Welle S3). Ein Befehl mit `--lokal` etwa bleibt lokal —
+    # in `Feld H` kennt `abschluss` keinen Weg ueber OpenRouter.
+    fern_hinweis = (f"programmstufe.py: Bestellt war OpenRouter, das Programm nennt "
+                    f"aber keinen Lauf über OpenRouter (kein Modell {FERN_PRAEFIX}… "
+                    f"im Protokoll) — womöglich lief es lokal; gebucht ist der Lauf "
+                    f"unter api, Betrag unbekannt (Welle S4)."
+                    if weg == "openrouter" and not belege else "")
+    if ausgang == NICHT_QUITTIERT:
+        print(f"programmstufe.py: Der Architekt {wie} ({verb}) ist NICHT quittiert "
+              f"({MARKE_ROLLEN}) — nichts zurückgerollt, der Mensch entscheidet:",
+              file=sys.stderr)
+        for grund in gruende:
+            print(f"  - {grund}", file=sys.stderr)
+        if letzte:
+            print(f"  Die letzten Zeilen des Programms ({neben}):", file=sys.stderr)
+            for zeile in letzte:
+                print(f"    | {zeile}", file=sys.stderr)
+        print(f"  {buchungszeile}", file=sys.stderr)
+        return NICHT_QUITTIERT
+    if ausgang == ROLLE_OK:
+        neu = [p for p in geschrieben if p != plan_rel]
+        if verb == "plan":
+            print(f"Architekt {wie}: Plan geschrieben — {plan_rel} und "
+                  f"{len(neu)} Abnahmequelle(n); nicht committet ({sekunden:.0f} s; "
+                  f"{MARKE_ROLLEN}).")
+            print("  Jetzt gegenlesen: je Stufe genau ein bauauftrag-Zaun, ein "
+                  "fokus-Zaun, die Abnahmetests — dann architekt aushaertung "
+                  f"{plan_rel}.")
+        elif verb == "aushaertung":
+            print(f"Architekt {wie}: Aushärtung fertig — geschrieben: "
+                  f"{', '.join(geschrieben) or 'nichts'}; nicht committet "
+                  f"({sekunden:.0f} s; {MARKE_ROLLEN}).")
+            print("  Gegenlesen, dann Plan, Abnahmetests und Startsequenz "
+                  "committen und die Planungssitzung buchen.")
+        else:
+            print(f"Architekt {wie}: Abschluss geschrieben — "
+                  f"{', '.join(geschrieben) or 'nichts'}; nicht committet "
+                  f"({sekunden:.0f} s; {MARKE_ROLLEN}).")
+            print("  Gegenlesen und committen, dann die Sitzung buchen.")
+        if fern_hinweis:
+            print(fern_hinweis, file=sys.stderr)
+        print(f"  {buchungszeile}", file=sys.stdout if gebucht else sys.stderr)
+        return ausgang
+    print(f"Architekt {wie} ({verb}): Exit {code} des Programms, Ausgang {ausgang} — "
+          f"{satz} ({sekunden:.0f} s, {weg}; {MARKE_ROLLEN})", file=sys.stderr)
+    if fern_hinweis:
+        print(fern_hinweis, file=sys.stderr)
+    print(f"  {buchungszeile}", file=sys.stderr)
+    return ausgang
+
+
 # --- Aufruf ----------------------------------------------------------------------
 
 def _werte(rest, erlaubt):
@@ -1450,9 +1932,37 @@ def main(argv):
                             zone=werte["--zone"] or None,
                             protokoll=werte["--protokoll"] or None,
                             weg=werte["--weg"] or "lokal")
+    if verb == "architekt":
+        werte, rc = _werte(rest, {"--verb": None, "--befehl": None, "--log": None,
+                                  "--frist": str(FRIST_DEFAULT), "--auftrag": None,
+                                  "--plan": None, "--protokoll": None,
+                                  "--ledger": None, "--weg": "lokal"})
+        if werte is None:
+            return rc
+        fehlt = [k for k in ("--verb", "--log") if not werte[k]]
+        if werte["--befehl"] is None:
+            fehlt.append("--befehl")
+        if fehlt:
+            return _fehler(f"architekt braucht {', '.join(fehlt)}.")
+        art = "--auftrag" if werte["--verb"] == "plan" else "--plan"
+        falsch = "--plan" if art == "--auftrag" else "--auftrag"
+        if werte["--verb"] in VERBEN_ARCHITEKT and werte[falsch]:
+            return _fehler(f"architekt {werte['--verb']} nimmt {art}, nicht {falsch}.")
+        try:
+            frist = int(werte["--frist"] or FRIST_DEFAULT)
+        except ValueError:
+            return _fehler(f"--frist braucht eine Zahl in Sekunden, nicht "
+                           f"'{werte['--frist']}'.")
+        ledger = (werte["--ledger"] or os.environ.get("TEAM_LEDGER")
+                  or ".budget-ledger")
+        return architekt_fahren(werte["--verb"], werte["--befehl"], werte["--log"],
+                                max(frist, 1), ziel=werte[art] or None,
+                                protokoll=werte["--protokoll"] or None,
+                                ledger=ledger, weg=werte["--weg"] or "lokal")
     if verb != "fahren":
         return _fehler(f"unbekanntes Verb '{verb}' — bekannt sind 'fahren', "
-                       f"'changelog' und 'rolle' (--hilfe zeigt den Kopf).")
+                       f"'changelog', 'rolle' und 'architekt' (--hilfe zeigt den "
+                       f"Kopf).")
     werte, rc = _werte(rest, {"--plan": None, "--stufe": None, "--befehl": None,
                               "--log": None, "--frist": str(FRIST_DEFAULT),
                               "--weg": "lokal"})

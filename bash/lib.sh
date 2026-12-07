@@ -15,8 +15,9 @@
 # Umgebung (die Vorgabeform `${NAME:-…}` in team.config.sh laesst einen Wert
 # aus der Umgebung stehen) oder vom Zuruf dieses Laufs. Die Startpruefung und
 # team-status nennen es; dafuer merkt sich die Bibliothek VOR der
-# Konfiguration, was die Umgebung mitbrachte.
-for _team_rolle in RALPH HARRY MARV FRANK AXEL; do
+# Konfiguration, was die Umgebung mitbrachte. Welle S4: ebenso fuer den Weg
+# des Architekten.
+for _team_rolle in RALPH HARRY MARV FRANK AXEL ARCHITEKT; do
     _team_name="TEAM_WEG_${_team_rolle}"
     printf -v "_TEAM_WEG_ENV_${_team_rolle}" '%s' "${!_team_name:-}"
 done
@@ -142,12 +143,22 @@ TEAM_PROGRAMM_PROTOKOLL="${TEAM_PROGRAMM_PROTOKOLL:-notizen/protokoll.jsonl}"
 # Schalter der Werkbank. Bei `lokal` nimmt es dieselben Namen und
 # OPENROUTER_API_KEY heraus (programmstufe.py).
 TEAM_PROGRAMM_OPENROUTER="${TEAM_PROGRAMM_OPENROUTER:-WERKBANK_OPENROUTER=1}"
+# BL-354, Welle S4: der Weg des Architekten (siehe team.config.sh). entfernt =
+# Claude in der Sitzung des Menschen, wie bisher — architekt.sh lehnt dann
+# ab; lokal und openrouter = je Verb das Programm aus TEAM_PROGRAMM_PLAN
+# ({auftrag}), TEAM_PROGRAMM_AUSHAERTUNG und TEAM_PROGRAMM_ABSCHLUSS ({plan}),
+# mit Frist und Protokoll wie bei den Rollen. Der Architekt steht NICHT in
+# TEAM_WEG_ROLLEN: Die Orchestratoren starten ihn nie.
+TEAM_WEG_ARCHITEKT="${TEAM_WEG_ARCHITEKT:-entfernt}"
+TEAM_PROGRAMM_PLAN="${TEAM_PROGRAMM_PLAN:-}"
+TEAM_PROGRAMM_AUSHAERTUNG="${TEAM_PROGRAMM_AUSHAERTUNG:-}"
+TEAM_PROGRAMM_ABSCHLUSS="${TEAM_PROGRAMM_ABSCHLUSS:-}"
 # Der Zuruf dieses Laufs (--lokal, --openrouter, --entfernt) — gesetzt nur von
 # den Optionen eines Einstiegs, nie aus der Umgebung (team_zuruf_lesen).
 TEAM_WEG_ZURUF=""
 # Die Herkunft je Weg: umgebung, wenn der Wert aus der Umgebung stehen blieb,
 # sonst konfiguration; ein Zuruf setzt zuruf (team_weg_zurufen).
-for _team_rolle in RALPH HARRY MARV FRANK AXEL; do
+for _team_rolle in RALPH HARRY MARV FRANK AXEL ARCHITEKT; do
     _team_name="TEAM_WEG_${_team_rolle}"
     _team_env="_TEAM_WEG_ENV_${_team_rolle}"
     if [ -n "${!_team_env:-}" ] && [ "${!_team_name:-}" = "${!_team_env}" ]; then
@@ -2101,7 +2112,9 @@ team_zuruf_pruefen() {
 team_weg_zurufen() {
     [ -n "${TEAM_WEG_ZURUF:-}" ] || return 0
     local rolle gross
-    for rolle in $TEAM_WEG_ROLLEN; do
+    # Welle S4: der Architekt dazu — er steht nicht in TEAM_WEG_ROLLEN, weil
+    # kein Orchestrator ihn startet, aber sein Einstieg nimmt denselben Zuruf.
+    for rolle in $TEAM_WEG_ROLLEN architekt; do
         gross="$(printf '%s' "$rolle" | tr '[:lower:]' '[:upper:]')"
         printf -v "TEAM_WEG_${gross}" '%s' "$TEAM_WEG_ZURUF"
         printf -v "TEAM_WEG_QUELLE_${gross}" '%s' zuruf
@@ -2203,6 +2216,42 @@ team_programmrolle() {
         --zone "$zone" --protokoll "${TEAM_PROGRAMM_PROTOKOLL:-}" \
         --weg "$(team_weg_der_rolle "$rolle")" "$@" || rc=$?
     [ -f "$out" ] && TEAM_LAST_COST="$(team_extract_cost_usd "$out")"
+    return "$rc"
+}
+
+# team_programmarchitekt <verb> <out> (--auftrag A | --plan P)
+#   Faehrt ein Verb des Architekten (plan, aushaertung, abschluss) mit dem
+#   Programm aus TEAM_PROGRAMM_<VERB> (team/tools/programmstufe.py
+#   architekt). Rueckgabe wie das Werkzeug: 0, 1, 2, 42, 46 (offen — an den
+#   Menschen), 47 (nicht quittiert) oder 130. Der Lauf steht danach im
+#   Ledger, als Architektenzeile unter seiner Kaskade (nicht committet).
+#
+# WAS DAS LOESTE (Skizze H, Welle S4). In `Feld H` plante die Werkbank lokal
+# (`werkbank.py plan`), Aushaertung und Abschluss liefen daneben — von Hand,
+# neben dem Kit, und keiner dieser Laeufe stand im Ledger. Jetzt ruft sie
+# architekt.sh ueber dieselbe Naht wie die Rollen; das Werkzeug prueft am
+# Arbeitsbaum, was das Programm schrieb (die Programme committen nicht), und
+# bucht den Lauf sofort (Entscheid des Owners 2026-12-07).
+team_programmarchitekt() {
+    local verb="$1" out="$2" werkzeug befehl_var rc=0
+    shift 2
+    TEAM_LAST_OUT="$out"
+    TEAM_LAST_COST="0"
+    werkzeug="$(dirname "${BASH_SOURCE[0]}")/tools/programmstufe.py"
+    if [ ! -f "$werkzeug" ]; then
+        echo "[architekt] team/tools/programmstufe.py fehlt — der Architekt läuft nicht über sein Programm (Kit-BL-354)." >&2
+        return 2
+    fi
+    befehl_var="TEAM_PROGRAMM_$(printf '%s' "$verb" | tr '[:lower:]' '[:upper:]')"
+    TEAM_GUARD_LAUFZEIT="$TEAM_GUARD_LAUFZEIT" TEAM_GUARD_IGNORIERT="$TEAM_GUARD_IGNORIERT" \
+    TEAM_PRODUKTIVCODE="${TEAM_PRODUKTIVCODE:-}" TEAM_TEST_ORDNER="${TEAM_TEST_ORDNER:-}" \
+    TEAM_PLAN_ORDNER="${TEAM_PLAN_ORDNER:-}" TEAM_DOMAENEN="${TEAM_DOMAENEN:-}" \
+    TEAM_PROGRAMM_OPENROUTER="$TEAM_PROGRAMM_OPENROUTER" \
+        "$TEAM_PYTHON" "$werkzeug" architekt --verb "$verb" --befehl "${!befehl_var:-}" \
+        --log "$out" --frist "${TEAM_PROGRAMM_ROLLEN_FRIST:-10800}" \
+        --protokoll "${TEAM_PROGRAMM_PROTOKOLL:-}" \
+        --ledger "${TEAM_LEDGER:-.budget-ledger}" \
+        --weg "$(team_weg_der_rolle architekt)" "$@" || rc=$?
     return "$rc"
 }
 

@@ -89,8 +89,13 @@ nichts, was ich nachlesen kann.
    Abnahmetests vor dem Bau** (`Kit-BL-352`): je Stufe unter
    `<planstamm>/stufe-<N>/<ziel>` — der Planstamm ist der Pfad dieses Plans
    ohne `.md`, das Ziel der Pfad im Repo —, rot am Stand vor der Stufe und mit
-   dem Plan committet. Was die Stufe sonst tragen muss, verlangt das Programm
-   (die Werkbank etwa einen `bauauftrag`-Zaun je Stufe). Der Loop quittiert
+   dem Plan committet. **Im local kit trägt der Plan
+   je Stufe genau einen `bauauftrag`-Zaun** (`Kit-BL-354`): `aendern:` oder `neu:` je Datei
+   (mindestens eine), `lesen:` je Datei, die das Modell nur liest,
+   `abnahme:` je Ziel unter dem Test-Ordner (mindestens eines) und
+   `funktion:` je Funktion, die es einzeln schreibt — dazu genau einen
+   `fokus`-Zaun (unten). Eine Stufe ohne den Zaun baut das Programm nicht,
+   ein Plan ohne den `fokus`-Zaun startet nicht. Der Loop quittiert
    die Stufe ohne Promise: Exit 0, ein neuer Commit, ein sauberer Baum und
    jedes Ziel byte-gleich seiner Quelle. Sonst hält er mit **Exit 47** an,
    ohne Rückfall auf die CLI und ohne Rollback. Dann lese ich den Bericht des
@@ -108,6 +113,24 @@ nichts, was ich nachlesen kann.
    bleibt „nicht geprüft". Lokal laufen die Rollen über ihr Programm, ohne
    Rückfall auf die CLI: Frank und Axel geben einen Fund, den sie nicht
    schaffen, selbst weiter, Exit 7 heißt dort „an den Menschen“.
+   **Plane ich über ein Programm** (`TEAM_WEG_ARCHITEKT` auf `lokal` oder
+   `openrouter`, Welle S4 von `Kit-BL-354`), schreibe ich den Auftrag nach
+   `{{PLAN_ORDNER}}/team-kaskade-N-<name>/auftrag.md` (der Plankopf oben,
+   darunter der Auftrag in Worten) und rufe
+   `{{RUF}}architekt{{ENDUNG}} plan <auftrag>`: Das Programm schreibt Plan
+   und Abnahmetests daneben und committet nicht. Ich lese gegen — das Format
+   oben, die Abnahmetests rot am Stand davor — und rufe
+   `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`: Es prüft den Plan und
+   schreibt fehlende Abnahmetests und seine Startsequenz. Exit 46 heißt offen,
+   die Meldung steht darüber (bis S5 verlangt die Werkbank den Plan-Ordner in
+   `TEAM_PLAN_ORDNER_BESTAND`); Exit 47 heißt, es schrieb, wo es nicht durfte —
+   nichts ist zurückgerollt. Erst danach committe ich Plan und Abnahmetests
+   und buche meine Sitzung. Jeden Programmlauf hat der Einstieg schon
+   gebucht, als Architektenzeile unter Kaskade N (lokal 0 USD, über
+   OpenRouter `api` mit unbekanntem Betrag); die Zeilen gehen mit der
+   Buchung meiner Sitzung ins Ledger-Commit. Steht der Weg auf `entfernt`
+   (Vorgabe), plane ich selbst, wie hier beschrieben, und der Einstieg lehnt
+   ab.
    **Vor jedem Stufenschnitt beantworte ich eine Frage:** *Mit welchem Befehl
    wird diese Zusicherung ROT — und läuft dieser Befehl in der Umgebung, in der
    wir prüfen?* Kann unsere Prüfumgebung die Eigenschaft prinzipiell nicht
@@ -145,6 +168,13 @@ nichts, was ich nachlesen kann.
    in der Sitzung stehen, und der nächste Lauf fährt still mit dem Fokus und
    dem Deckel der vorigen Kaskade; in bash hält die Klammer sie heraus.
    Python heißt hier `{{PYTHON}}`. Weiß ich die Bahn nicht, frage ich.
+   **Plant ein Programm, nennt die Scharfschalt-Sequenz seine Befehle**
+   (`TEAM_WEG_ARCHITEKT=lokal`): im Kopf als Kommentarzeile, welche Läufe von
+   `{{RUF}}architekt{{ENDUNG}} plan` und
+   `{{RUF}}architekt{{ENDUNG}} aushaertung` mit Exit 0 vorausgingen, und
+   hinter dem Start, mit `&&` angehängt, `{{RUF}}architekt{{ENDUNG}} abschluss`.
+   Die Aushärtung steht nie in der Sequenz: Ihr Lauf bucht sich selbst, und
+   ein ungecommittetes Ledger hielte `--pruefen` mit Exit 3 an.
    **Den Fokus setze ich bei jeder Kaskade**, auch bei reinem Produktivcode —
    ein alter Fokus lenkt sonst den nächsten Sweep, und ein fehlender lässt ihn
    ohne Schwerpunkt laufen. Ohne Fokus startet die Vollautomatik nicht, sobald
@@ -227,7 +257,10 @@ zahlt pro Stufe einen Kaltstart und liest die gewachsene Datei erneut — im Fel
 kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
 
 **Nach jedem Lauf (Closeout, Pflicht):**
-1. `{{PLAN_ORDNER}}/kaskade-N-abschluss.md` schreiben — vorneweg **Für
+1. `{{PLAN_ORDNER}}/kaskade-N-abschluss.md` schreiben — plant ein Programm,
+   schreibt es `{{RUF}}architekt{{ENDUNG}} abschluss` (Exit 46: Fragen offen,
+   sie stehen in `kaskade-N-abschluss-fragen.md` — beantworten, dann noch
+   einmal), und ich lese gegen und committe. Das Doc trägt vorneweg **Für
    Menschen**, dann sieben Abschnitte: Ist-Stand · Bewertung des Bauwegs ·
    Funde des Red Teams · Closeout-Funde · echte Lauf-Kosten ·
    Release-Strategie · offene operative Schritte.

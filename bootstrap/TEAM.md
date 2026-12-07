@@ -557,9 +557,9 @@ nächsten `--update`.
 | `3` | nichts zu tun | normal, kein Fehler |
 | `42` | **Session-Limit**, **Abo-Anmeldung abgelaufen** oder **Wiederanlauf nach einem Abbruch** — Lauf pausiert | **kein Fehler.** Kein Datenverlust, State steht. Beim Limit später erneut starten; bei abgelaufener Anmeldung erst neu anmelden (`claude` starten, `/login`); nach einem abgebrochenen Rollenaufruf erst die liegengebliebenen Änderungen sichten (committen oder verwerfen) — die Zeile darüber sagt, welcher Fall vorliegt. |
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |
-| `46` | **Fund an den Menschen eskaliert** (`frank`, `Kit-BL-372`; lokal auch `axel`, `Kit-BL-354`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist); lokal auch, wenn die Antwort des Modells auch in Teilen ohne Form blieb (Exit 7 des Programms) | Die Zeile `Stand` des Funds nennt, was fehlt. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
+| `46` | **Fund an den Menschen eskaliert** (`frank`, `Kit-BL-372`; lokal auch `axel`, `Kit-BL-354`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist); lokal auch, wenn die Antwort des Modells auch in Teilen ohne Form blieb (Exit 7 des Programms). Ebenso **der Architekt über sein Programm** (`architekt`, Welle S4): Plan, Aushärtung oder Abschluss sind offen (Exit 7 des Programms) | Die Zeile `Stand` des Funds nennt, was fehlt. Beim Architekten steht die Meldung des Programms über der Zeile, beim Abschluss die Fragen-Datei. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
-| `47` | **Stufe über das Programm nicht quittiert** (bei `TEAM_WEG_RALPH` `lokal` oder `openrouter`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig, hat die Abnahmetests verändert oder lief lokal bestellt doch über OpenRouter. Ebenso eine **Prüfrolle, die über ihr Programm läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf über OpenRouter bauen lassen (`{{RUF}}ralph{{ENDUNG}} --openrouter`, bei einer Rolle ebenso) oder den Plan ändern und neu starten. |
+| `47` | **Stufe über das Programm nicht quittiert** (bei `TEAM_WEG_RALPH` `lokal` oder `openrouter`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig, hat die Abnahmetests verändert oder lief lokal bestellt doch über OpenRouter. Ebenso eine **Prüfrolle, die über ihr Programm läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen. Und **der Architekt über sein Programm** (Welle S4): Es hat committet, außerhalb seiner Zone geschrieben, eine vorhandene Abnahmequelle oder den Plan geändert, oder `plan` endete ohne Plan | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf über OpenRouter bauen lassen (`{{RUF}}ralph{{ENDUNG}} --openrouter`, bei einer Rolle ebenso) oder den Plan ändern und neu starten. |
 
 `42` ist die häufigste Verwechslung: Das ist kein Absturz, sondern eine saubere
 Pause. Nichts ist verloren, der Lauf setzt beim nächsten Start fort.
@@ -730,6 +730,47 @@ Akte und committet selbst; das Kit prüft danach am Diff.
   Token im Quellenfeld. `TEAM_PROGRAMM_ROLLEN_FRIST` (Default 10800 s) schützt
   den Lauf vor einem hängenden Programm.
 
+### Plant ein Programm?
+
+Auch der Architekt kann über ein Programm laufen (`Kit-BL-354`, Welle S4) — in
+`Feld H` die Verben `plan`, `aushaertung` und `abschluss` einer Werkbank. Dann
+trag in `{{KONFIG}}` `TEAM_WEG_ARCHITEKT` auf `lokal` und je Verb den Befehl
+ein: `TEAM_PROGRAMM_PLAN` mit `{auftrag}`, `TEAM_PROGRAMM_AUSHAERTUNG` und
+`TEAM_PROGRAMM_ABSCHLUSS` mit `{plan}`. Gerufen wird jedes Verb von Hand:
+
+```bash
+{{RUF}}architekt{{ENDUNG}} plan plans/team-kaskade-8-teiler/auftrag.md   # Plan und Abnahmetests
+{{RUF}}architekt{{ENDUNG}} aushaertung plans/team-kaskade-8-teiler.md    # fehlende Tests, Startsequenz
+{{RUF}}architekt{{ENDUNG}} abschluss                                     # Abschluss-Doc des aktiven Plans
+```
+
+- **Der Weg `entfernt`** (Vorgabe) ist Claude in deiner Sitzung: Dort planst
+  du wie bisher, und der Einstieg lehnt ab (Exit 2). Für einen Lauf rufst du
+  `--lokal` oder `--openrouter` zu.
+- **Die Programme committen nicht.** Das Kit prüft am Arbeitsbaum, was sie
+  schrieben: `plan` den Plan und die Abnahmetests unter dem Planstamm,
+  `aushaertung` die Startsequenz und fehlende Abnahmetests — keine vorhandene
+  Abnahmequelle, nicht den Plan —, `abschluss` das Abschluss-Doc und seine
+  Fragen. Was danebenliegt, ein Commit oder ein Lauf ohne Plan hält mit Exit 47
+  an, ohne Rollback. Gegenlesen und committen bleibt bei Claude oder dir.
+- **Exit 7 des Programms heißt offen** (Exit 46): Der Plan, die Aushärtung oder
+  die Fragen des Abschlusses brauchen dich; die Meldung des Programms steht
+  darüber. Bis S5 verlangt die Werkbank bei `aushaertung` den Plan-Ordner in
+  `TEAM_PLAN_ORDNER_BESTAND` — das Kit zeigt ihre Meldung und baut keinen Umweg.
+- **Kosten:** Jeden Lauf bucht der Einstieg sofort als Architektenzeile unter
+  Kaskade N — lokal 0 USD mit `auth` `lokal`, über OpenRouter `api` mit
+  unbekanntem Betrag; Verb, Sekunden und Token stehen im Quellenfeld. Die
+  Zeile ist nicht committet: Die Buchung der Planungssitzung nimmt sie mit.
+  Deshalb läuft die Aushärtung vor dem Commit des Plans, nie in der
+  Scharfschalt-Sequenz. Die Startprüfung fragt weiter nur nach der Sitzung von
+  Claude — gebucht ist sie, wenn unter N eine Architektenzeile mit einem
+  Transkript steht, das nach dem Commit des Plans endet, gleich aus welchem
+  Ordner (`Kit-BL-379`).
+- **Feste Pfade und Fristen** wie bei den Prüfrollen: Die Werkbank liest den
+  Auftrag nur unter `plans/team-kaskade-<N>-<name>/auftrag.md`;
+  `TEAM_PROGRAMM_ROLLEN_FRIST` und `TEAM_PROGRAMM_PROTOKOLL` gelten auch hier.
+  Die Logs liegen unter `.team-logs/architekt/`.
+
 ### Ein Lauf auf einem anderen Weg?
 
 Den Weg stellt `{{KONFIG}}` je Rolle ein; für **einen** Lauf rufst du ihn
@@ -741,9 +782,10 @@ zu, statt die Datei zu ändern (`Kit-BL-354`):
 {{RUF}}frank{{ENDUNG}} --entfernt             # die Agenten-CLI
 ```
 
-Das gilt an jedem Einstieg einer Rolle, an Halb- und Vollautomatik, an der
-Fix-Phase und an `team-status` (dort zeigt es die Wege, die ein solcher Lauf
-nähme); die Automatiken reichen den Zuruf an jede Rolle weiter. **Kein Weg
+Das gilt an jedem Einstieg einer Rolle, am Architekten, an Halb- und
+Vollautomatik, an der Fix-Phase und an `team-status` (dort zeigt es die Wege,
+die ein solcher Lauf nähme); die Automatiken reichen den Zuruf an jede Rolle
+weiter. **Kein Weg
 wechselt von selbst:** Ein Programm-Weg ohne Programm, zwei verschiedene
 Zurufe oder ein unbekannter Wert enden mit Exit 2, bevor etwas läuft — nie mit
 einem Rückfall. Die Startprüfung (Zeile „Wege beim Start“), die Kopfzeilen und

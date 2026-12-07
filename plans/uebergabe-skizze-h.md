@@ -88,6 +88,16 @@ hinten.
   zwei rote Läufe, einer an einem neuen Test (behoben), einer an `BL-382`
   (lief um 0:01). `kit-test.ps1` offen, als Punkt in
   [`windows-nachweis.md`](windows-nachweis.md).
+- **S4 ist gebaut** (2026-12-07): der Einstieg `architekt` mit `plan`,
+  `aushaertung` und `abschluss` auf beiden Bahnen, `TEAM_WEG_ARCHITEKT`,
+  `TEAM_PROGRAMM_PLAN`, `_AUSHAERTUNG`, `_ABSCHLUSS`, `programmstufe.py
+  architekt`; das Planformat des local kit und die Befehle des Architekten in
+  der Sequenz als Regel in Vorlage und Briefing; dazu `BL-379` (vor dem Bau
+  entschieden, oben „Fragen an den Owner — vor S4“). Was der Vertrag offen
+  ließ, steht unten im Abschnitt S4; die pwsh-Hälfte mit drei Punkten in
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** schnelle
+  Prüfer grün, Kit-Suite grün bis auf `test_bl173`; `kit-test.sh` folgt auf
+  dem Stand des Bau-Commits.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -143,7 +153,7 @@ hinten.
 | S1 | Der Bau lokal über die Naht — **gebaut 2026-12-06** | `BL-352`, `BL-354` Ebene 1, `BL-247` (4) | L |
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
-| S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`** | `BL-354`, `BL-379` | L |
+| S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`; gebaut 2026-12-07** | `BL-354`, `BL-379` | L |
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
@@ -378,9 +388,70 @@ kit nur auf ausdrücklichen Zuruf erlaubt. Mit S3 gebaut werden `BL-377`,
 `BL-380` und `BL-381`. **Falle:** `ralph.sh` lehnte bis S3 jedes Argument ab
 (`BL-223`) — jetzt nimmt es genau den Zuruf, alles andere bleibt Exit 2.
 
-## S4 — Der Architekt im Loop
+## S4 — Der Architekt im Loop (gebaut am 2026-12-07)
 
-`plan` (der Plan aus einem Auftrag), `aushaertung` (prüft den Plan, schreibt
+Vertrag und Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`, und
+`### Fixed` für `BL-379`) und bei `BL-354` im Backlog, `BL-379` im Archiv.
+Was der Vertrag offen ließ und beim Bau entschieden wurde — S5 baut darauf
+auf:
+
+- **Buchen ohne Commit:** Ein Programmlauf bucht seine Architektenzeile
+  sofort, committet sie aber nicht — die Programme committen nicht, und das
+  Kit committet nicht für sie. Die Buchung der Sitzung nimmt die Zeile mit.
+  Deshalb läuft die Aushärtung vor dem Commit des Plans, nie in der Sequenz:
+  Ein ungecommitteter Ledger hielte `vollautomatik --pruefen` mit Exit 3 an.
+- **Die Sequenz bei `lokal`:** Eine Kommentarzeile im Kopf nennt die Läufe
+  von `architekt plan` und `architekt aushaertung`, die mit Exit 0
+  vorausgingen; hinter dem Start hängt `&& architekt abschluss`. Ohne Plan
+  nimmt `abschluss` den aktiven aus `.ralph-plan`, und den lässt die
+  Vollautomatik stehen.
+- **Was gebucht wird:** jeder Lauf, der das Programm rief — auch ein
+  Fehlschlag, ein nicht quittierter (47) und ein Abbruch (130). Was vorab mit
+  Exit 2 endet, bucht nichts. Misslingt die Buchung (ein Ledger, der sich
+  nicht lesen oder schreiben lässt), bleibt der Ausgang; die Meldung nennt
+  den Nachtrag über `team-status --akteur-abschluss`. Die Domäne ist die der
+  Architektenzeile unter N, sonst die erste aus `TEAM_DOMAENEN`; je Rolle und
+  Kaskade bleibt es eine Zeile (`--addieren`), mit den Läufen als Quellen.
+  Die Notiz trägt nicht den Zusatz „ohne Rohlog“ aus `BL-380` — das Log
+  liegt unter `.team-logs/architekt/`, nicht daneben, sonst buchte
+  `--rollen-abschluss` es ein zweites Mal.
+- **Die Quittung am Arbeitsbaum:** Einen sauberen Baum verlangt der
+  Architekt nicht, er arbeitet zwischen Commits. Das Kit hält vor dem Lauf
+  die Prüfsummen aller geänderten Pfade fest und vergleicht danach; HEAD
+  darf nicht weiterrücken. Die Zone: `plan` den Plan und
+  `<planstamm>/stufe-<N>/`; `aushaertung` `<planstamm>/sequenz.md` und neue
+  Abnahmequellen, nie den Plan oder eine Quelle, die schon lag; `abschluss`
+  `kaskade-<N>-abschluss.md` und `-abschluss-fragen.md` neben dem Plan.
+  `plan` mit Exit 0 ohne Plandatei ist 47.
+- **Der Weg des Architekten steht nicht in `TEAM_WEG_ROLLEN`:** Die
+  Orchestratoren starten ihn nie; den Zuruf nimmt `team_weg_zurufen` für ihn
+  eigens mit. Der Einstieg nimmt `team_lock architekt`, denselben Lock wie die
+  Pipeline.
+- **Das Planformat prüft das Programm:** Ob je Stufe ein `bauauftrag`-Zaun
+  steht, prüfen die Aushärtung und der Bau der Werkbank; die Startprüfung des
+  Kits nicht. Mit S5 kann die Prüfung ins Kit ziehen.
+- **`BL-379` ohne Commit des Plans:** Findet sich kein Commit, der die
+  Plandatei anlegte, gilt das alte Urteil der Startprüfung.
+- **Offen für S5 — `abschluss` über OpenRouter:** Die Werkbank kennt für
+  `abschluss` keinen Weg über OpenRouter: `--lokal` bleibt lokal, auch unter
+  `WERKBANK_OPENROUTER`, und `--entfernt` ist dort der Architekt in der Cloud.
+  Ein `openrouter` bestellter Abschluss läuft deshalb lokal. Das Kit sagt es
+  (ein Hinweis wie beim Bau, kein Halt) und bucht nach dem Entscheid unter
+  `api` mit unbekanntem Betrag. Mit S5 bekommt `abschluss` den Weg über
+  OpenRouter, oder das Kit lehnt `openrouter` für ihn ab.
+- **Nicht gebaut:** `team-status`, die Startprüfung und die Kopfzeilen der
+  Automatiken nennen den Weg des Architekten nicht; nur sein Einstieg tut es.
+  Den Betrag eines Laufs über OpenRouter kennt das Kit nicht, wie bei den
+  Prüfrollen (mit S5).
+- **Im Nachweis gefunden:** Die Suite fing zwei Fehler im neuen Stand — eine
+  ausgeschriebene Platzhalter-Marke in der neuen Testdatei (`BL-163`) und
+  ein „Vorneweg“ im Briefing, das den Test von `BL-243` brach. Beim Lesen
+  des Codes dazu: Ein unlesbarer Ledger hätte das Werkzeug nach dem Lauf des
+  Programms ohne Ergebnis-Log abstürzen lassen — jetzt eine Zeile in der
+  Meldung, mit Test.
+
+Der Auftrag vor dem Bau lautete: `plan` (der Plan aus einem Auftrag),
+`aushaertung` (prüft den Plan, schreibt
 fehlende Abnahmetests rot am Stand davor, schreibt die Startsequenz) und
 `abschluss` (das Abschluss-Doc aus Fakten, „Für Menschen" lokal) als
 Einstiege des Kits über dieselbe Naht. Das Plan-Format des local kit wird

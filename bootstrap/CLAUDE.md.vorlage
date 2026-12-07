@@ -401,6 +401,17 @@ liegen die Abnahmetests jeder Stufe vor dem Bau unter
 `Kit-BL-354`), **trägt der Plan genau einen `fokus`-Zaun** mit je einer Zeile
 `naht:` pro Naht (Pflicht), `bewusst:` und `marv:` — er ersetzt
 `TEAM_REDTEAM_FOCUS`, und ohne ihn startet die Vollautomatik nicht.
+**Im local kit** (ein Programm baut und sweept) **trägt der Plan
+je Stufe genau einen `bauauftrag`-Zaun** — `aendern:` oder `neu:` je Datei,
+`lesen:`, `abnahme:` je Ziel unter dem Test-Ordner, `funktion:` — **und genau
+einen `fokus`-Zaun** (`Kit-BL-354`). **Plant ein Programm**
+(`TEAM_WEG_ARCHITEKT` auf `lokal` oder `openrouter`), schreibt
+`{{RUF}}architekt{{ENDUNG}} plan <auftrag>` Plan und Abnahmetests aus
+`{{PLAN_ORDNER}}/team-kaskade-N-<name>/auftrag.md`,
+`{{RUF}}architekt{{ENDUNG}} aushaertung <plan>` fehlende Abnahmetests und die
+Startsequenz, `{{RUF}}architekt{{ENDUNG}} abschluss` das Abschluss-Doc. **Die
+Programme committen nicht** — was sie schreiben, liest der Architekt gegen;
+jeden Lauf bucht der Einstieg sofort unter Kaskade N.
 
 **3. Nummerierung erst bei der Aushärtung.** Der Start richtet sich nach dem
 **aktuellen** Stand in [`.ralph-state`](.ralph-state) — es entstehen keine
@@ -412,7 +423,12 @@ Plankopf abgeleitet und ohne Platzhalter (Altlasten wegräumen → Zeiger umlege
 Budget → Red-Team-Fokus → Konsistenz-Check → Start; der Check ist
 `{{RUF}}vollautomatik{{ENDUNG}} --pruefen`, die Startprüfung ohne Start). **Seine eigene Sitzung bucht
 er davor selbst** — mit `sitzung-messen --buchen`, vor dem Start (`Kit-BL-291`),
-und der Mensch schreibt keinen Wert ab (`Kit-BL-356`). **Grenze:** Der Architekt
+und der Mensch schreibt keinen Wert ab (`Kit-BL-356`). **Plant ein Programm,
+nennt die Sequenz seine Befehle:** im Kopf, welche Läufe von
+`{{RUF}}architekt{{ENDUNG}} plan` und `{{RUF}}architekt{{ENDUNG}} aushaertung`
+mit Exit 0 vorausgingen, und nach dem Start `{{RUF}}architekt{{ENDUNG}} abschluss`.
+Die Aushärtung läuft vor dem Commit des Plans, nie in der Sequenz: Ihr Lauf
+bucht sich, und ein ungecommittetes Ledger hielte `--pruefen` mit Exit 3 an. **Grenze:** Der Architekt
 **gibt die Sequenz nur aus** — das Umschalten von
 `.ralph-plan`/[`.ralph-state`](.ralph-state) und der Start bleiben
 Stakeholder-Handarbeit.

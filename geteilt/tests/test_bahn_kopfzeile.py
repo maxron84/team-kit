@@ -65,7 +65,8 @@ BAHN_JE_ENDUNG = {".sh": "bash", ".ps1": "pwsh", ".psm1": "pwsh",
 
 # Was das Kit ausliefert — Basisnamen ohne Endung, Ablage-unabhaengig.
 ENTRYPOINTS = ("ralph", "frank", "axel", "harry", "marv", "vollautomatik",
-               "halbautomatik", "team-status", "team-test", "team.config")
+               "halbautomatik", "team-status", "team-test", "team.config",
+               "architekt")
 KIT_INTERN = ("install", "kit-test", "kit-einrichten", "pruefe-windows",
               "team-init", "team-auth-setup", "lib", "redteam")
 

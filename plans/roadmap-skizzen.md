@@ -311,7 +311,8 @@ zuerst, die API als automatischer Rückfall (Entscheid 2026-07-10), seit
 `team-auth-setup`, das sich selbst „ein Beispiel, keine Kit-Mechanik" nennt.
 Der Architekt ist die Sitzung des Menschen; ihr Modell wählt der Mensch, nicht
 das Kit. (Überholt am 2026-12-06: Ziel ist der Architekt im Loop und der
-Berater lokal, siehe unten.)
+Berater lokal, siehe unten. Der Architekt im Loop ist seit dem 2026-12-07
+gebaut, Welle S4.)
 
 **Grober Umfang — drei Ebenen derselben Wahl:**
 
@@ -486,7 +487,7 @@ Rechnern im eigenen Netz (vom Owner erlaubt) und die Bindung der Werkbank an
 einen einzigen lokalen Server (ein zweiter ist zurückgestellt). Die übrigen
 sechs gehören zur Werkbank und ziehen mit ihr um.
 
-**Gebaut, Stand 2026-12-06:** Welle S1, die Programm-Stufe im Bau — `BL-352`
+**Gebaut, Stand 2026-12-07:** Welle S1, die Programm-Stufe im Bau — `BL-352`
 (im Archiv), `BL-354` Ebene 1, `BL-247` Punkt 4. Welle S2, die Prüfrollen
 lokal über dieselbe Naht — Harry, Marv, Frank und Axel bei
 `TEAM_WEG_<ROLLE>=lokal` über ihr Programm (`BL-354`, `BL-364` zum Teil); was
@@ -499,7 +500,16 @@ Lauf, die Automatiken reichen ihn an jede Rolle weiter, und Startprüfung,
 Kopfzeilen und `team-status` nennen den Weg mit seiner Herkunft (Zuruf,
 Umgebung, Konfiguration). „Entfernt“ heißt im local kit der eigene Weg
 `openrouter`; lokal bestellt und über OpenRouter gelaufen hält mit 47 an.
-Mitgebaut sind `BL-377`, `BL-380` und `BL-381` (im Archiv).
+Mitgebaut sind `BL-377`, `BL-380` und `BL-381` (im Archiv). Am 2026-12-07 Welle
+S4, der Architekt im Loop: ein Einstieg `architekt` mit `plan`,
+`aushaertung` und `abschluss` über dieselbe Naht, der Weg
+`TEAM_WEG_ARCHITEKT` mit `entfernt` als Vorgabe (Claude in der Sitzung des
+Menschen). Die Programme committen nicht; das Kit prüft am Arbeitsbaum die
+Zone je Verb, und jeder Lauf bucht sich sofort unter Kaskade N. Das
+Planformat des local kit — je Stufe ein `bauauftrag`-Zaun, dazu ein
+`fokus`-Zaun — ist Regel in Vorlage und Briefing, und die
+Scharfschalt-Sequenz nennt bei `lokal` die Befehle des Architekten.
+Mitgebaut ist `BL-379` (im Archiv).
 
 **Neu entschieden am 2026-12-06 (Owner) — das local kit, ganz lokal.** Nach
 S1, wörtlich: „Das lokale Teamkit soll 100% lokal laufen." — „Es soll alles

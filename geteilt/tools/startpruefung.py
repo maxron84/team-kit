@@ -54,7 +54,12 @@ DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
        juengste interaktive Sitzung nicht unter Kaskade N im Ledger, wird
        gewarnt (`sitzungen-pruefen --kaskade N`, BL-332). Ohne Transkript
        bleibt es still; eine Sitzung aus der Zeit der Buchungen ohne Kennung
-       ist keine Luecke.
+       ist keine Luecke. BL-379: Steht unter N eine Architekten-Zeile mit
+       einem Transkript, dessen Fenster nach dem Commit des Plans endet, ist
+       die Planung gebucht, gleich aus welchem Ordner sie lief; die Zeile
+       eines Programmlaufs des Architekten zaehlt nicht (sie traegt kein
+       Transkript, Welle S4). Eine Sitzung, die unter einer anderen Kaskade
+       steht, schlaegt die Warnung nie zum Buchen unter N vor.
 
     Der Abbruch kostet nichts, und der Mensch ist da — die Begruendung aus
     BL-31 ("ein Werkzeug, das den Lauf verweigert, wird umgangen") gilt fuer
@@ -559,20 +564,27 @@ def buchungs_befunde():
                            f"nicht pruefen ({fehler}) — NICHT geprueft "
                            f"(Kit-BL-330)."])]
     s = urteil["sitzung"]
-    if s is None or urteil["status"] == "gebucht":
+    if s is None or urteil["status"] in ("gebucht", "planung"):
         return []
     if s.get("status") == "ohne zuordnung":
         return []
     wer = (f"die juengste Sitzung {s['kennung']} "
            f"({s['letzte'].astimezone():%Y-%m-%d %H:%M}, {s['usd']:.4f} USD)")
     if urteil["status"] == "andere kaskade":
-        was = (f"ist unter Kaskade {', '.join(urteil['unter'])} gebucht, "
-               f"NICHT unter Kaskade {kaskade}")
-    else:
-        was = "ist NICHT gebucht"
+        # BL-379: Diese Sitzung gehoert zu der Kaskade, unter der sie steht —
+        # sie unter N nachzubuchen, buchte jene doppelt. Die Planung von N lief
+        # womoeglich in einem anderen Ordner.
+        return [(WARNUNG, [
+            f"Kaskade {kaskade}: Die Planung steht nicht im Ledger — {wer} ist "
+            f"unter Kaskade {', '.join(urteil['unter'])} gebucht und gehoert "
+            f"dorthin (Kit-BL-330, Kit-BL-379).",
+            f"  Der Lauf startet trotzdem. Lief die Planung in einem anderen "
+            f"Ordner: dort buchen, kosten.py sitzung-messen <Transkript der "
+            f"Planung> --buchen <domaene> --kaskade {kaskade} — sie zaehlt, "
+            f"wenn ihr Fenster nach dem Commit des Plans endet."])]
     return [(WARNUNG, [
-        f"Kaskade {kaskade}: {was} — {wer}. Vermutlich die Aushaertung "
-        f"(Kit-BL-330).",
+        f"Kaskade {kaskade}: ist NICHT gebucht — {wer}. Vermutlich die "
+        f"Aushaertung (Kit-BL-330).",
         f"  Der Lauf startet trotzdem; nachholen ueber den Transkriptpfad: "
         f"kosten.py sitzung-messen {s['pfad']} --buchen <domaene> "
         f"--kaskade {kaskade}"])]

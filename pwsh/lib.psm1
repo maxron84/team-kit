@@ -101,9 +101,9 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 # BL-354, Welle S3: Woher ein Weg kommt — Konfiguration, Umgebung (Team-Wert
 # laesst einen Wert aus der Umgebung gewinnen) oder Zuruf dieses Laufs.
 # Ausfuehrlich in lib.sh. Gemerkt wird VOR der Konfiguration, was die
-# Umgebung mitbrachte.
+# Umgebung mitbrachte. Welle S4: ebenso fuer den Weg des Architekten.
 $script:_TEAM_WEG_ENV = @{}
-foreach ($_teamRolle in @('RALPH', 'HARRY', 'MARV', 'FRANK', 'AXEL')) {
+foreach ($_teamRolle in @('RALPH', 'HARRY', 'MARV', 'FRANK', 'AXEL', 'ARCHITEKT')) {
     $script:_TEAM_WEG_ENV[$_teamRolle] = "$([Environment]::GetEnvironmentVariable("TEAM_WEG_$_teamRolle"))"
 }
 $_konfig = Join-Path (Split-Path -Parent $PSScriptRoot) 'team.config.ps1'
@@ -374,12 +374,20 @@ $TEAM_PROGRAMM_PROTOKOLL = Team-Default 'TEAM_PROGRAMM_PROTOKOLL' 'notizen/proto
 # BL-354, Welle S3: `openrouter` — dasselbe Programm ueber OpenRouter, und
 # was das Kit ihm dafuer in die Umgebung setzt (ausfuehrlich in lib.sh).
 $TEAM_PROGRAMM_OPENROUTER = Team-Default 'TEAM_PROGRAMM_OPENROUTER' 'WERKBANK_OPENROUTER=1'
+# BL-354, Welle S4: der Weg des Architekten (siehe team.config.ps1) —
+# ausfuehrlich in lib.sh. entfernt = Claude in der Sitzung des Menschen
+# (architekt.ps1 lehnt dann ab), lokal und openrouter = je Verb das Programm.
+# Der Architekt steht NICHT in TEAM_WEG_ROLLEN: Kein Orchestrator startet ihn.
+$TEAM_WEG_ARCHITEKT = Team-Default 'TEAM_WEG_ARCHITEKT' 'entfernt'
+$TEAM_PROGRAMM_PLAN = Team-Default 'TEAM_PROGRAMM_PLAN' ''
+$TEAM_PROGRAMM_AUSHAERTUNG = Team-Default 'TEAM_PROGRAMM_AUSHAERTUNG' ''
+$TEAM_PROGRAMM_ABSCHLUSS = Team-Default 'TEAM_PROGRAMM_ABSCHLUSS' ''
 # Der Zuruf dieses Laufs — gesetzt nur von den Optionen eines Einstiegs.
 $TEAM_WEG_ZURUF = ''
 # Die Herkunft je Weg: umgebung, wenn der Wert aus der Umgebung stehen
 # blieb, sonst konfiguration; ein Zuruf setzt zuruf.
 $script:TEAM_WEG_QUELLE = @{}
-foreach ($_teamRolle in @('RALPH', 'HARRY', 'MARV', 'FRANK', 'AXEL')) {
+foreach ($_teamRolle in @('RALPH', 'HARRY', 'MARV', 'FRANK', 'AXEL', 'ARCHITEKT')) {
     $_teamWert = "$(Get-Variable -Name "TEAM_WEG_$_teamRolle" -Scope Script -ValueOnly -ErrorAction SilentlyContinue)"
     $_teamEnv = $script:_TEAM_WEG_ENV[$_teamRolle]
     $script:TEAM_WEG_QUELLE[$_teamRolle.ToLower()] = if ($_teamEnv -and $_teamWert -eq $_teamEnv) { 'umgebung' } else { 'konfiguration' }
@@ -2078,7 +2086,9 @@ function team_weg_zurufen {
       Herkunft; ohne Zuruf tut es nichts. Kein Rueckgabewert.
     #>
     if (-not $script:TEAM_WEG_ZURUF) { return }
-    foreach ($r in $TEAM_WEG_ROLLEN) {
+    # Welle S4: der Architekt dazu — nicht in TEAM_WEG_ROLLEN, weil kein
+    # Orchestrator ihn startet, aber sein Einstieg nimmt denselben Zuruf.
+    foreach ($r in (@($TEAM_WEG_ROLLEN) + @('architekt'))) {
         Set-Variable -Name ("TEAM_WEG_" + $r.ToUpper()) -Value $script:TEAM_WEG_ZURUF -Scope Script
         $script:TEAM_WEG_QUELLE[$r] = 'zuruf'
     }
@@ -2176,6 +2186,53 @@ function team_programmrolle {
     }
     if (Test-Path -LiteralPath $Out -PathType Leaf) {
         $script:TEAM_LAST_COST = "$(team_extract_cost_usd $Out)".Trim()
+    }
+    return [int]$rc
+}
+
+function team_programm_des_architekten {
+    <#
+      BL-354, Welle S4: der Befehl aus TEAM_PROGRAMM_<VERB> fuer ein Verb des
+      Architekten (plan, aushaertung, abschluss), oder ''. Gelesen wird im
+      Modul — architekt.ps1 fragt hier, statt die Variable selbst zu lesen.
+    #>
+    param([string]$Verb)
+    $wert = Get-Variable -Name ("TEAM_PROGRAMM_" + $Verb.ToUpper()) -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+    return "$wert"
+}
+
+function team_programmarchitekt {
+    <#
+      BL-354, Welle S4: faehrt ein Verb des Architekten mit dem Programm aus
+      TEAM_PROGRAMM_<VERB> (team/tools/programmstufe.py architekt) —
+      ausfuehrlich in lib.sh. $Ziel ist der Auftrag (plan) oder der Plan.
+      Rueckgabe ein [int] wie das Werkzeug: 0, 1, 2, 42, 46 (offen, an den
+      Menschen), 47 (nicht quittiert), 130. Der Lauf steht danach im Ledger
+      als Architektenzeile unter seiner Kaskade (nicht committet).
+    #>
+    param([string]$Verb, [string]$Out, [string]$Ziel)
+    $script:TEAM_LAST_OUT = $Out
+    $script:TEAM_LAST_COST = '0'
+    $befehl = team_programm_des_architekten $Verb
+    $frist = if ($TEAM_PROGRAMM_ROLLEN_FRIST) { "$TEAM_PROGRAMM_ROLLEN_FRIST" } else { '10800' }
+    $ledger = if ($TEAM_LEDGER) { "$TEAM_LEDGER" } else { '.budget-ledger' }
+    $option = if ($Verb -eq 'plan') { '--auftrag' } else { '--plan' }
+    $argumente = @('architekt', '--verb', $Verb, '--befehl', "$befehl", '--log', $Out,
+                   '--frist', $frist, '--protokoll', "$TEAM_PROGRAMM_PROTOKOLL",
+                   '--ledger', $ledger, '--weg', (team_weg_der_rolle 'architekt'),
+                   $option, $Ziel)
+    $rc = Team-WerkzeugDirekt 'programmstufe.py' $argumente @{
+        TEAM_GUARD_LAUFZEIT = "$TEAM_GUARD_LAUFZEIT"
+        TEAM_GUARD_IGNORIERT = "$TEAM_GUARD_IGNORIERT"
+        TEAM_PRODUKTIVCODE = "$TEAM_PRODUKTIVCODE"
+        TEAM_TEST_ORDNER = "$TEAM_TEST_ORDNER"
+        TEAM_PLAN_ORDNER = "$TEAM_PLAN_ORDNER"
+        TEAM_DOMAENEN = "$TEAM_DOMAENEN"
+        TEAM_PROGRAMM_OPENROUTER = "$TEAM_PROGRAMM_OPENROUTER"
+    }
+    if ($rc -eq -1) {
+        Team-Fehler '[architekt] team/tools/programmstufe.py oder der Interpreter fehlt — der Architekt läuft nicht über sein Programm (Kit-BL-354).'
+        return 2
     }
     return [int]$rc
 }
@@ -3724,6 +3781,10 @@ Export-ModuleMember -Function * -Variable @(
     # des Moduls die Wege nennt (vollautomatik.ps1, halbautomatik.ps1,
     # team-status.ps1); gesetzt werden sie nur hier (team_weg_zurufen).
     'TEAM_PROGRAMM_OPENROUTER', 'TEAM_WEG_ZURUF', 'TEAM_WEG_ROLLEN',
+    # BL-354, Welle S4: den Weg des Architekten nennt team-status.ps1, und
+    # architekt.ps1 laeuft ausserhalb des Moduls.
+    'TEAM_WEG_ARCHITEKT', 'TEAM_PROGRAMM_PLAN', 'TEAM_PROGRAMM_AUSHAERTUNG',
+    'TEAM_PROGRAMM_ABSCHLUSS',
     'TEAM_SMOKE_PARALLEL_ZEILE',
     'TEAM_MODEL_LOOP', 'TEAM_MODEL_STRONG',
     'TEAM_ROLE_BUDGET_USD', 'TEAM_ROLE_HARDCAP_USD',

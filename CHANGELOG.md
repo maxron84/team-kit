@@ -11,6 +11,54 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Architekt im Loop: `architekt plan | aushaertung | abschluss`**
+  (`BL-354`; Welle S4 von Skizze H, die drei Fragen vor S4 am 2026-12-07 wie
+  empfohlen entschieden). Den Plan, die Aushaertung und das Abschluss-Doc
+  schrieb bisher immer Claude in der Sitzung des Menschen; ein Programm, das
+  plant (in `Feld H` die Verben `plan`, `aushaertung` und `abschluss` der
+  Werkbank), lief neben dem Kit, ohne Log und ohne Buchung. Jetzt gibt es auf
+  beiden Bahnen einen Einstieg `architekt` (`./architekt.sh`,
+  `.\architekt.cmd`) mit drei Verben und dem Weg `TEAM_WEG_ARCHITEKT`:
+  `entfernt` (Vorgabe) ist Claude in der Sitzung — der Einstieg lehnt dann ab
+  (Exit 2) —, `lokal` und `openrouter` fahren das Programm aus
+  `TEAM_PROGRAMM_PLAN` (`{auftrag}`), `TEAM_PROGRAMM_AUSHAERTUNG` oder
+  `TEAM_PROGRAMM_ABSCHLUSS` (`{plan}`) ueber dieselbe Naht wie die Rollen
+  (`programmstufe.py architekt`: Stub, Frist, Protokoll, Nebendatei
+  `.ausgabe`, Abbruch), mit dem Zuruf aus S3. Kein Weg wechselt von selbst;
+  ein Programm-Weg ohne Programm ist Exit 2. Die Programme committen nicht:
+  Das Kit prueft am Arbeitsbaum, dass HEAD stillsteht und jedes Verb nur in
+  seiner Zone schrieb — `plan` den Plan und seine Abnahmequellen,
+  `aushaertung` die Startsequenz und fehlende Abnahmequellen, nie den Plan
+  oder eine Quelle, die schon lag, `abschluss` das Abschluss-Doc und seine
+  Fragen —, sonst Exit 47 ohne Rollback. Exit 7 des Programms ist 46: offen,
+  an den Menschen (bis S5 meldet die Aushaertung der Werkbank so auch einen
+  Plan-Ordner, der nicht in `TEAM_PLAN_ORDNER_BESTAND` steht — das Kit baut
+  keinen Umweg, Entscheid des Owners). Bestellt `openrouter`, ohne dass das
+  Protokoll OpenRouter belegt, gibt es einen Hinweis wie beim Bau: In
+  `Feld H` kennt `abschluss` keinen Weg ueber OpenRouter. Jeder Lauf bucht
+  sich sofort unter
+  Kaskade N als Architektenzeile — `auth` `lokal` mit 0 USD, ueber OpenRouter
+  `api` mit unbekanntem Betrag, Sekunden und Token im Quellenfeld, ohne den
+  Zusatz „ohne Rohlog“ (der gilt nur fuer den Nachtrag von Hand, `BL-380`);
+  misslingt die Buchung, bleibt der Ausgang, und die Meldung nennt den
+  Nachtrag. Logs unter `.team-logs/architekt/`. Die Vorlagen von
+  `team.config.sh` und `team.config.ps1` tragen den Weg und die drei Befehle
+  (die Werkbank als Beispiel, einfache Zuweisung), die Installer kennen die
+  neuen Einstiege, `TEAM.md` erklaert sie („Plant ein Programm?“). Test:
+  `test_bl354_s4_der_architekt.py`, am Stand davor rot.
+- **Das Planformat des local kit und die Befehle des Architekten in der
+  Sequenz sind Regel** (Welle S4). Vorlage und Briefing des Architekten
+  sagen jetzt: Im local kit traegt der Plan je Stufe genau einen
+  `bauauftrag`-Zaun (`aendern:` oder `neu:`, `lesen:`, `abnahme:` unter dem
+  Test-Ordner, `funktion:`) und genau einen `fokus`-Zaun — bisher verlangte
+  das nur das Programm, und ein Plan ohne die Zaeune scheiterte erst bei der
+  Aushaertung oder beim Bau. Plant ein Programm, nennt die
+  Scharfschalt-Sequenz seine Befehle: im Kopf die Laeufe von `architekt
+  plan` und `architekt aushaertung`, die mit Exit 0 vorausgingen, und nach
+  dem Start `&& architekt abschluss`. Die Aushaertung steht nie in der
+  Sequenz — ihr Lauf bucht sich, und ein ungecommitteter Ledger hielte
+  `--pruefen` mit Exit 3 an. Sechs neue NORM-Zeilen im Regel-Inventar. Test:
+  `test_bl354_s4_der_architekt.py`, am Stand davor rot.
 - **Der Zuruf: ein Weg fuer einen Lauf — `--lokal`, `--openrouter`,
   `--entfernt`** (`BL-354` Ebene 3; Welle S3 von Skizze H, die zwei Fragen
   vor S3 am 2026-12-06 wie empfohlen entschieden). Den Weg einer Rolle stellte
@@ -990,6 +1038,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Die Startpruefung fand eine Planung aus einem anderen Ordner nicht und
+  schlug vor, eine Sitzung unter der falschen Kaskade zu buchen** (`BL-379`;
+  mit S4 entschieden, wie empfohlen). Sie suchte die Planungssitzung nur im
+  Transkriptordner des Projekts. Plante der Architekt aus einem anderen Ordner
+  und buchte dort, meldete sie die juengste Sitzung des Projekts — unter einer
+  anderen Kaskade gebucht — und nannte deren ungebuchten Rest zum Buchen unter
+  der neuen. Jetzt gilt die Planung als gebucht, wenn unter Kaskade N eine
+  Architektenzeile mit einem Transkript steht, dessen Fenster nach dem Commit
+  des Plans endet, gleich aus welchem Ordner (Startpruefung,
+  `vollautomatik --pruefen`, `sitzungen-pruefen --kaskade N`). Eine Sitzung,
+  die unter einer anderen Kaskade gebucht ist, schlaegt das Kit nie mehr zum
+  Buchen vor; der Hinweis sagt stattdessen, wie man die Planung aus dem
+  anderen Ordner bucht. Eine Architektenzeile, die nur Programmlaeufe traegt
+  (S4), gilt dabei nicht als Zeile ohne Kennung, in der eine Sitzung stecken
+  koennte — sie verdeckt eine ungebuchte Sitzung nicht. Test:
+  `test_bl354_s4_der_architekt.py`, am Stand davor rot.
 - **Ein Programmbefehl aus der Vorgabeform von `team.config.sh` hielt mit
   einem Grund an, der nicht zur Datei passte** (`BL-377`, Abnahmekaskade nach
   S2; mit S3 entschieden). In `NAME="${NAME:-…}"` beendet bash die Expansion an

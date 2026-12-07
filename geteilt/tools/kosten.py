@@ -3246,7 +3246,43 @@ def _diese_sitzung(ergebnis, jetzt, umgebung):
         letzte["status"], letzte["diese"] = "laeuft", "vermutlich"
 
 
-def _kaskade_pruefen(ergebnis, kaskade):
+def planung_gebucht(ledger_pfad, kaskade, repo="."):
+    """BL-379: Steht die Planung der Kaskade N im Ledger, gleich aus welchem
+    Ordner sie lief? Ja, wenn unter N eine Architekten-Zeile ein Transkript
+    traegt, dessen gebuchtes Fenster nach dem Commit endet, der den Plan
+    anlegte (`kaskade_beginn`) — ein offenes Fenster zaehlt mit. Rueckgabe
+    {"transkript", "bis"} der juengsten solchen Quelle, sonst None.
+
+    WAS FEHLTE. Die Pruefung suchte die Planungssitzung nur im
+    Transkriptordner des Projekts. Plante Claude aus einem anderen Ordner (im
+    Feld: aus dem Kit), war die juengste Sitzung dort die der vorigen
+    Kaskade — gebucht unter ihr —, und die Startpruefung schlug vor, deren
+    Rest unter der neuen zu buchen. Der Commit des Plans trennt die Planung
+    von der Skizze, die oft schon frueher unter N steht. Ohne den Commit
+    (kein Plan, kein Git) wird nicht geraten: dann gilt die alte Frage nach
+    der juengsten Sitzung. Ein Programmlauf des Architekten (Welle S4) traegt
+    kein Transkript und zaehlt nie als Planung."""
+    beginn = kaskade_beginn(kaskade, repo)
+    if beginn is None or not os.path.exists(ledger_pfad):
+        return None
+    treffer = []
+    for z in ledger_zeilen(ledger_pfad):
+        if z["rolle"] != "architekt" or str(z["kaskade"]) != str(kaskade):
+            continue
+        for q in (z["meta"] or {}).get("quellen", []):
+            if not q.get("transkript"):
+                continue
+            bis = _zeit_oder_none(q.get("bis"))
+            if bis is None or bis.timestamp() >= beginn:
+                treffer.append((bis.timestamp() if bis else float("inf"),
+                                {"transkript": q["transkript"],
+                                 "bis": q.get("bis")}))
+    if not treffer:
+        return None
+    return max(treffer, key=lambda t: t[0])[1]
+
+
+def _kaskade_pruefen(ergebnis, kaskade, planung=None):
     """BL-332, `--kaskade N`: Steht die JUENGSTE interaktive Sitzung mit ihrer
     Kennung in einer Architekten-Zeile fuer Kaskade N?
 
@@ -3254,22 +3290,26 @@ def _kaskade_pruefen(ergebnis, kaskade):
     Sitzung vergessen ist, sondern ob DIESE Kaskade ihre Planung gebucht hat.
     Ein Zuwachs danach ist keine Luecke (die Sitzung lief nach der Buchung
     weiter, etwa fuer die Sequenz selbst). Eine Buchung unter einer anderen
-    Kaskade wird benannt: So bucht `--architekt-abschluss` ohne `--kaskade`,
-    solange `.ralph-plan` noch auf die vorige zeigt."""
-    if not ergebnis:
-        return {"kaskade": str(kaskade), "sitzung": None,
-                "status": "keine sitzung", "unter": []}
-    s = ergebnis[-1]
+    Kaskade wird benannt, aber nie zum Buchen unter N vorgeschlagen.
+
+    BL-379: `planung` (aus `planung_gebucht`) — die Planung steht unter N,
+    aus welchem Ordner auch immer; dann ist die Kaskade gebucht ("planung"),
+    auch wenn die juengste Sitzung hier zu einer anderen gehoert."""
+    s = ergebnis[-1] if ergebnis else None
     unter = sorted({str(z["kaskade"]) for z, _q in s["buchungen"]
-                    if z["rolle"] == "architekt"}, key=_kaskade_key)
-    if str(kaskade) in unter:
+                    if z["rolle"] == "architekt"}, key=_kaskade_key) if s else []
+    if s is not None and str(kaskade) in unter:
         status = "gebucht"
+    elif planung is not None:
+        status = "planung"
+    elif s is None:
+        status = "keine sitzung"
     elif unter:
         status = "andere kaskade"
     else:
         status = "nicht gebucht"
     return {"kaskade": str(kaskade), "sitzung": s, "status": status,
-            "unter": unter}
+            "unter": unter, "planung": planung}
 
 
 def _kaskade_bericht(urteil):
@@ -3279,9 +3319,21 @@ def _kaskade_bericht(urteil):
     (BL-332): Exit 3 haelt die Kette an."""
     n = urteil["kaskade"]
     s = urteil["sitzung"]
+    if urteil["status"] == "planung":
+        p = urteil["planung"]
+        print(f"Kaskade {n}: Die Planung ist gebucht — Transkript "
+              f"{p['transkript']} unter Kaskade {n}, Fenster bis "
+              f"{p['bis'] or 'offen'}, nach dem Commit des Plans; gleich aus "
+              f"welchem Ordner (Kit-BL-379).")
+        if s is not None and urteil["unter"]:
+            print(f"  Die juengste Sitzung hier ({s['kennung'][:8]}) steht unter "
+                  f"Kaskade {', '.join(urteil['unter'])} — sie gehoert dorthin, "
+                  f"nicht zur Planung.")
+        return 0
     if s is None:
         print(f"Kaskade {n}: keine interaktive Sitzung in der Ablage — die "
-              f"Planungssitzung muesste hier liegen (Kit-BL-332).")
+              f"Planungssitzung muesste hier liegen (Kit-BL-332), oder unter "
+              f"Kaskade {n} mit ihrem Transkript gebucht sein (Kit-BL-379).")
         return 3
     wer = (f"die juengste Sitzung {s['kennung'][:8]} "
            f"({s['erste'].astimezone():%Y-%m-%d %H:%M} bis "
@@ -3298,11 +3350,16 @@ def _kaskade_bericht(urteil):
     if urteil["status"] == "andere kaskade":
         print(f"Kaskade {n}: {wer} ist unter Kaskade "
               f"{', '.join(urteil['unter'])} gebucht, NICHT unter Kaskade "
-              f"{n} (Kit-BL-332).")
-        print(f"  So bucht `--architekt-abschluss` ohne `--kaskade`, solange "
-              f"`.ralph-plan` noch auf die vorige Kaskade zeigt. Die Zeile "
-              f"gehoert unter Kaskade {n}: dort buchen, die falsche "
-              f"berichtigen.")
+              f"{n} (Kit-BL-332) — und die Planung von Kaskade {n} steht nicht "
+              f"im Ledger (Kit-BL-379).")
+        print(f"  Lief die Planung in einem anderen Ordner: dort buchen, "
+              f"`kosten.py sitzung-messen <Transkript der Planung> --buchen "
+              f"<domaene> --kaskade {n}` — sie zaehlt, wenn ihr Fenster nach "
+              f"dem Commit des Plans endet. War diese Sitzung die Planung und "
+              f"nur falsch beschriftet (`--architekt-abschluss` ohne "
+              f"`--kaskade`, solange `.ralph-plan` auf die vorige zeigte): die "
+              f"Zeile berichtigen. Diese Sitzung unter Kaskade {n} "
+              f"nachzubuchen, buchte die vorige Kaskade doppelt.")
         return 3
     print(f"Kaskade {n}: {wer} ist NICHT gebucht (Kit-BL-332).")
     print(f"  `kosten.py sitzung-messen {s['pfad']}` druckt die "
@@ -3337,7 +3394,9 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
 
     Mit `kaskade` (BL-332) gibt es keine Ausnahme; der Bericht traegt dann
     unter "kaskade" das Urteil ueber die juengste Sitzung
-    (`_kaskade_pruefen`). `umgebung` ist fuer Tests; Default os.environ.
+    (`_kaskade_pruefen`) — oder, BL-379, ueber die Planung, die unter N mit
+    ihrem Transkript gebucht ist, gleich aus welchem Ordner
+    (`planung_gebucht`). `umgebung` ist fuer Tests; Default os.environ.
     """
     ledger_pfad = ledger_pfad or os.path.join(projekt, ".budget-ledger")
     jetzt = jetzt or datetime.now(timezone.utc)
@@ -3358,7 +3417,12 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
     for z in zeilen:
         if z["rolle"] in (None, "ralph", "roles"):
             continue
-        if any(q.get("transkript") for q in (z["meta"] or {}).get("quellen", [])):
+        quellen = (z["meta"] or {}).get("quellen", [])
+        if any(q.get("transkript") for q in quellen):
+            continue
+        # Welle S4: Eine Zeile aus lauter Programmlaeufen (der Architekt ueber
+        # sein Programm bucht jeden Lauf selbst) traegt keine Sitzung in sich.
+        if quellen and all(q.get("laeufe") or q.get("stufen") for q in quellen):
             continue
         try:
             ohne_kennung.append(date.fromisoformat(z["datum"]))
@@ -3403,7 +3467,8 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
         ergebnis.append(s)
     urteil = None
     if kaskade is not None:
-        urteil = _kaskade_pruefen(ergebnis, kaskade)
+        urteil = _kaskade_pruefen(ergebnis, kaskade,
+                                  planung_gebucht(ledger_pfad, kaskade, projekt))
     else:
         _diese_sitzung(ergebnis, jetzt,
                        os.environ if umgebung is None else umgebung)
@@ -4177,7 +4242,9 @@ def akteur_abschluss(usd, domaene, kaskade, rolle, auth, notiz="",
     Rohlog — 0 USD, ohne Transkript; die Notiz sagt "lokal, ohne Rohlog
     nachgetragen". So schliesst ein Feld die Luecken aus der Zeit vor der
     Programm-Stufe, ohne die Null ohne Kennung, die `--rollen-abschluss`
-    ohne Log buchte (`auth` `abo`)."""
+    ohne Log buchte (`auth` `abo`). Traegt die Quelle `laeufe` (Welle S4:
+    der Architekt ueber sein Programm bucht jeden Lauf selbst), ist es kein
+    Nachtrag, und die Notiz bleibt, wie sie ist."""
     pruefe_domaene(domaene)
     if auth not in ("abo", "api", "lokal"):
         raise ValueError(f"auth muss 'abo', 'api' oder 'lokal' sein, nicht "
@@ -4199,7 +4266,9 @@ def akteur_abschluss(usd, domaene, kaskade, rolle, auth, notiz="",
             ".ralph-plan pruefen)")
 
     notiz_sauber = _sanitize_pipe_feld(notiz)
-    if auth == "lokal":
+    # Welle S4: Der Architekt ueber sein Programm bucht seinen Lauf selbst, mit
+    # Log und Messung (`laeufe`) — das ist kein Nachtrag ohne Rohlog.
+    if auth == "lokal" and not (quelle or {}).get("laeufe"):
         zusatz = "lokal, ohne Rohlog nachgetragen (Kit-BL-380)"
         notiz_sauber = f"{notiz_sauber} — {zusatz}" if notiz_sauber else zusatz
     # BL-247/BL-298: Jede Buchung ist EINE Quelle. Traegt sie eine Messung

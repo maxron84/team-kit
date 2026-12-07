@@ -23,7 +23,7 @@ belegter Punkt wird abgehakt (`- [x]`, mit Datum und Ergebnis). Ein roter
 bekommt den Befund dazu, und gebaut wird zuerst der Fix. Sind alle Punkte
 abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
 
-**Stand 2026-12-06, nach Welle S1:** Zwei Läufe sind abgeräumt, der erste
+**Stand 2026-12-07, nach Welle S4:** Zwei Läufe sind abgeräumt, der erste
 mit 21 Punkten (belegt am 2026-12-04 und 2026-12-05, Stand `4cc915e`), der
 zweite mit 13 Punkten (belegt am 2026-12-05 und 2026-12-06, Stand `2183ed4`).
 Ihre Belege stehen im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows
@@ -37,6 +37,9 @@ von Welle S2, den Prüfrollen lokal (`BL-354`, gebaut am selben Tag): vier
 Punkte. Und zwei aus der Abnahmekaskade nach S2 (Kaskade 44 in `Feld H`,
 am selben Tag unter Linux gelaufen): die pwsh-Fälle eines Testfixes, den die
 Kaskade auslöste, und `kit-test.ps1` für das Kriterium aus Frage 6.
+Dazu die pwsh-Hälfte von Welle S3, dem Zuruf (`BL-354` Ebene 3, gebaut am
+selben Tag): vier Punkte. Und die pwsh-Hälfte von Welle S4, dem Architekten
+im Loop (`BL-354`, mit `BL-379`, gebaut am 2026-12-07): drei Punkte.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -66,6 +69,8 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl352_die_programmstufe_im_bau.py `
   geteilt/tests/test_bl354_die_pruefrollen_lokal.py `
   geteilt/tests/test_bl354_s3_der_zuruf.py `
+  geteilt/tests/test_bl354_s4_der_architekt.py `
+  geteilt/tests/test_bahn_kopfzeile.py `
   geteilt/tests/test_bl223_hilfe_und_zurueckweisung.py `
   geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
   geteilt/tests/test_bl328_rollenumgebung_erreicht_die_suite_nicht.py `
@@ -222,6 +227,40 @@ was dastehen muss.
   Linux belegt (Skizze H, Frage 6). Derselbe Lauf wie die zwei Punkte zu
   Schritt 4 darüber; grün hakt alle drei ab, und erst dann ist die Abnahme
   ganz bestanden.
+- [ ] `BL-354` Welle S4 (gebaut 2026-12-07, mit `BL-379`) — Schritt 3, zuerst
+  die Syntax: `test_bl229_…` parst `pwsh/entry/architekt.ps1` und das
+  geänderte `pwsh/lib.psm1`. Blind geschrieben sind der Einstieg
+  `architekt.ps1` (der Zuruf über `team_zuruf_lesen`, Verb und Ziel,
+  `.ralph-plan` über `Get-Content -TotalCount 1`, `team_lock architekt`, die
+  Logs unter `.team-logs/architekt/`, die Meldungen je Exit), `architekt.cmd`,
+  in `pwsh/lib.psm1` `team_programm_des_architekten`, `team_programmarchitekt`
+  (über `Team-WerkzeugDirekt`, die Pfade und `TEAM_PROGRAMM_OPENROUTER` als
+  Umgebung), der Architekt in `team_weg_zurufen` und die vier neuen Werte mit
+  `Team-Default` und Export (`TEAM_WEG_ARCHITEKT`, `TEAM_PROGRAMM_PLAN`,
+  `TEAM_PROGRAMM_AUSHAERTUNG`, `TEAM_PROGRAMM_ABSCHLUSS`); dazu der Abschnitt
+  in `team.config.ps1` und das Muster in `pwsh/install.ps1`. Dazu
+  `test_bl275_…` (die vier Exporte), `test_bl200_…` (die vier Werte in beiden
+  Vorlagen), `test_bahn_kopfzeile.py` und `test_bl223_…`. Erwartet: grün.
+- [ ] `BL-354` Welle S4 — Schritt 3: der Architekt auf der pwsh-Bahn.
+  `test_bl354_s4_…::test_entfernt_ist_claude_in_der_sitzung_und_der_einstieg_lehnt_ab[pwsh]`
+  — Exit 2, „Claude in deiner Sitzung“, das Programm lief nicht, kein
+  Ledger. `test_bl354_s4_…::test_plan_lokal_auf_zuruf[pwsh]` — Exit 0, der
+  Plan liegt, „(Zuruf --lokal;“, genau ein Log unter `.team-logs/architekt/`
+  und keins daneben, eine Architektenzeile `lokal` unter Kaskade 8.
+  `test_bl354_s4_…::test_ein_programmweg_ohne_programm_endet_mit_2[pwsh]`
+  („TEAM_PROGRAMM_PLAN ist leer“),
+  `test_bl354_s4_…::test_aushaertung_exit_7_ist_46_mit_der_meldung_der_werkbank[pwsh]`
+  (Exit 46, die Meldung der Attrappe, „(Konfiguration;“),
+  `test_bl354_s4_…::test_abschluss_nimmt_ohne_plan_den_aktiven[pwsh]` (der
+  Plan aus `.ralph-plan`), `test_bl354_s4_…::test_ueber_openrouter_auf_zuruf[pwsh]`
+  (das Programm sah `WERKBANK_OPENROUTER=1`, gebucht unter `api`),
+  `test_bl354_s4_…::test_die_bedienung` (die sechs `[pwsh-…]`-Fälle je Exit 2
+  mit Grund) und `test_bl354_s4_…::test_die_hilfe_kommt_aus_dem_dateikopf[pwsh]`.
+- [ ] `BL-354` Welle S4 — Schritt 4: `kit-test.ps1` grün, darin die Dateizahl
+  an einer frischen Installation (jetzt mit `architekt.ps1` und
+  `architekt.cmd`) und das Update, dessen Konfig-Abgleich
+  `TEAM_WEG_ARCHITEKT` und die drei Befehle nennt (`BL-200`). Derselbe Lauf
+  wie die Punkte zu Schritt 4 darüber.
 
 ## Nach dem Lauf
 

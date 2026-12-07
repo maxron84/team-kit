@@ -386,6 +386,37 @@ TEAM_PROGRAMM_PROTOKOLL="${TEAM_PROGRAMM_PROTOKOLL:-notizen/protokoll.jsonl}"
 # Den Schluessel OPENROUTER_API_KEY bringt die Umgebung mit (Welle S3).
 TEAM_PROGRAMM_OPENROUTER="${TEAM_PROGRAMM_OPENROUTER:-WERKBANK_OPENROUTER=1}"
 
+# --- Der Weg des Architekten (BL-354, Welle S4) -------------------------------
+# Wer plant, haertet aus und schliesst ab. `entfernt` (Default): Claude in der
+# Sitzung des Menschen, wie bisher — ./architekt.sh lehnt dann ab. `lokal`:
+# das PROGRAMM des Architekten, etwa die Verben plan, aushaertung und
+# abschluss einer Werkbank mit lokalem Modell; `openrouter` dasselbe Programm
+# ueber OpenRouter. Gerufen wird es von Hand, je Verb ein Lauf:
+#     ./architekt.sh plan plans/team-kaskade-<N>-<name>/auftrag.md
+#     ./architekt.sh aushaertung plans/team-kaskade-<N>-<name>.md
+#     ./architekt.sh abschluss        (ohne Plan: der aktive aus .ralph-plan)
+# Die Programme committen nicht. Das Kit prueft am Arbeitsbaum, was sie
+# geschrieben haben (plan: Plan und Abnahmetests; aushaertung: Startsequenz
+# und fehlende Abnahmetests; abschluss: das Abschluss-Doc und seine Fragen),
+# und bucht jeden Lauf sofort als Architektenzeile unter Kaskade N — lokal
+# 0 USD, ueber OpenRouter `api` mit unbekanntem Betrag. Frist und Protokoll
+# wie bei den Pruefrollen (oben). Exit 7 des Programms heisst "offen, an den
+# Menschen" (46). Kein Weg wechselt von selbst; ein Programm-Weg ohne
+# Programm ist Exit 2. Fuer EINEN Lauf: --lokal, --openrouter, --entfernt.
+TEAM_WEG_ARCHITEKT="${TEAM_WEG_ARCHITEKT:-entfernt}"
+
+# Die Befehle je Verb, ausgefuehrt in der Wurzel des Repos: `plan` braucht
+# {auftrag}, `aushaertung` und `abschluss` brauchen {plan}. Als EINFACHE
+# Zuweisung eintragen, wie im Beispiel (Kit-BL-377). Beispiel (Werkbank in
+# src/; --lokal laesst ihr Modell statt des Architekten in der Cloud
+# schreiben):
+#     TEAM_PROGRAMM_PLAN="python3 src/werkbank.py plan {auftrag}"
+#     TEAM_PROGRAMM_AUSHAERTUNG="python3 src/werkbank.py aushaertung {plan} --lokal"
+#     TEAM_PROGRAMM_ABSCHLUSS="python3 src/werkbank.py abschluss {plan} --lokal"
+TEAM_PROGRAMM_PLAN="${TEAM_PROGRAMM_PLAN:-}"
+TEAM_PROGRAMM_AUSHAERTUNG="${TEAM_PROGRAMM_AUSHAERTUNG:-}"
+TEAM_PROGRAMM_ABSCHLUSS="${TEAM_PROGRAMM_ABSCHLUSS:-}"
+
 # --- Budget (Defaults aus dem Feld, HM-32/BL-30) ------------------------------
 # Soft-Cap gilt für alle Rollen (nur Hinweis bei Frank/Axel), Hard-Cap bricht ab.
 # Zu tiefe Pro-Fall-Caps VERVIELFACHEN die Kosten, statt zu sparen — sie werfen
