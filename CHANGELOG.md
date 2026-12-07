@@ -11,6 +11,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit: die Zahlen in „Für Menschen“** (`BL-354`;
+  Skizze H, Welle S7d; vor S7d am 2026-12-07 wie empfohlen entschieden,
+  „Zahlen prüfen (Recommended)“). In der zweiten Probe an K44 bestand der
+  Berater, aber das Modell in `abschluss --lokal` nannte in „Für Menschen“
+  eine Zahl, die die Antworten nicht tragen (20,5 statt 27,5 Sekunden); die
+  Prüfung kannte nur die Form. Jetzt muss jede Zahl in Ziffern in den
+  Antworten 1 bis 5 stehen — gerundet auf ihre Nachkommastellen darf sie
+  sein —, und eine Zahl über zwölf steht in Ziffern; die Vorgabe für das
+  Modell sagt es. Passt eine nicht, bekommt das Modell den Fehler im nächsten
+  Versuch; nach drei Versuchen endet `abschluss` mit Exit 6 und nennt den Weg
+  ohne `--lokal`, auf dem Abschnitt 6 offen in die Fragen-Datei kommt.
+  Dieselbe Prüfung gilt in `werkbank.py fakten`, wenn der Berater „Für
+  Menschen“ als Antwort 6 schreibt. Test:
+  `test_bl354_s7d_die_zahlen_in_fuer_menschen.py` und
+  `geteilt/werkbank/tests/test_kit_s7d_zahlen.py`; am Stand davor rot.
 - **Die Werkbank des local kit: die Nachbesserung aus der Probe an K44**
   (`BL-354`; Skizze H, Welle S7c). In der Probe schrieb der Berater in Cline
   mit dem lokalen Modell den Closeout von K44 neu: Der Ablauf bestand, keine

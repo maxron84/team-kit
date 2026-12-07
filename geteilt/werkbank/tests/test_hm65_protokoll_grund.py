@@ -37,7 +37,7 @@ def _vorbereiten(monkeypatch, tmp_path, sitzung_fehler=None, menschen=None):
 
 
 def test_formfehler_steht_als_grund_im_protokoll(monkeypatch, tmp_path):
-    def menschen(url, modell, anfrage):
+    def menschen(url, modell, anfrage, belege=None):
         return {"text": None, "fehler": ["Sätze: 2"], "versuche": 3, "prompt_token": 10,
                 "ausgabe_token": 5, "denk_token": 1, "einlesen_s": 0.1, "erzeugen_s": 0.2}
     _vorbereiten(monkeypatch, tmp_path, menschen=menschen)
@@ -57,7 +57,7 @@ def test_lm_studio_fehler_grund_und_keine_leeren_zahlen(monkeypatch, tmp_path):
 
 
 def test_erfolg_hat_keinen_grund(monkeypatch, tmp_path):
-    def menschen(url, modell, anfrage):
+    def menschen(url, modell, anfrage, belege=None):
         return {"text": "ok", "fehler": [], "versuche": 1, "prompt_token": 1,
                 "ausgabe_token": 1, "denk_token": 0, "einlesen_s": 0.1, "erzeugen_s": 0.1}
     _vorbereiten(monkeypatch, tmp_path, menschen=menschen)

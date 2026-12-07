@@ -56,7 +56,8 @@ TEIL = 8000  # Zeichen je Teil der Belege; Cline kürzte 12015 Zeichen in der Mi
 ROLLEN = ("harry", "marv", "frank", "axel")
 ENDGUELTIG = ("erledigt", "überholt")  # Status eines Funds, der nichts mehr offen lässt (K42, 03.12.)
 FORM = ("Form: 3 bis 10 Sätze, höchstens 2000 Zeichen, ohne Überschrift, Hash, Pfad, Liste und Nummer wie HM-<n> "
-        "oder BL-<n>")
+        "oder BL-<n>; Zahlen bis zwölf als Wort, größere in Ziffern, jede aus den Antworten 1 bis 5 (gerundet darf "
+        "sie sein)")
 
 
 def plaene(name):
@@ -104,6 +105,12 @@ def grund(d):
 
 def rel(pfad):
     return pfad.relative_to(WURZEL).as_posix()
+
+
+def menschenfehler(text, antworten):
+    """Die Fehler einer Antwort 6 „Für Menschen“: die Form (abschluss.formfehler) und jede Zahl, die die Antworten 1
+    bis 5 nicht tragen (abschluss.zahlenfehler, Welle S7d, Entscheid des Owners „Zahlen prüfen (Recommended)“)."""
+    return abschluss.formfehler(text) + abschluss.zahlenfehler(text, abschluss.belege_der_antworten(antworten))
 
 
 def verlangt(n):
@@ -611,7 +618,7 @@ def antwort_6(f):
         print(f"Antwort {k}: {f['antworten'].get(k, '').strip() or 'offen'}")
     print(FORM)
     if f["antworten"].get(6, "").strip():
-        fehler = abschluss.formfehler(f["antworten"][6])
+        fehler = menschenfehler(f["antworten"][6], f["antworten"])
         print("Antwort 6 steht: " + (f"Formfehler: {', '.join(fehler)}" if fehler else "in Form"))
 
 
@@ -697,7 +704,7 @@ def main(argv=None, wurzel=None):
     k = int(argv[1]) if len(argv) >= 2 else (offen[0] if offen else None)
     teil = int(argv[2]) if len(argv) == 3 else 1
     if k is None:
-        fehler = abschluss.formfehler(antworten.get(6, "")) if letzte == 6 else []
+        fehler = menschenfehler(antworten.get(6, ""), antworten) if letzte == 6 else []
         if fehler:
             print(f"Antwort 6 Formfehler: {', '.join(fehler)}; Belege und Form: {aufruf()} {plan} 6")
         else:
@@ -728,7 +735,7 @@ def main(argv=None, wurzel=None):
         print(f"Noch nicht schreiben. Erst den nächsten Teil: {aufruf()} {plan} {k} {teil + 1}")
         return 0
     if antworten.get(k, "").strip():
-        fehler = abschluss.formfehler(antworten[k]) if k == 6 else []
+        fehler = menschenfehler(antworten[k], antworten) if k == 6 else []
         if fehler:
             print(f"\nJetzt: Antwort 6 in Form bringen ({', '.join(fehler)}), nur aus den Antworten 1 bis 5. Mit dem "
                   f"editor in {rel(fragen)}: old_text der jetzige Text der Antwort 6, new_text die neue Fassung.")

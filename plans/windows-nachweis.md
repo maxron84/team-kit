@@ -46,7 +46,8 @@ Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Architekt der Werkbank: ein
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
-Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt.
+Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
+„Für Menschen“: ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -363,6 +364,11 @@ was dastehen muss.
   Cline zeigt die Meldung mit dem Ordner des Projekts, das Terminal einmal
   `[consultant] Cline ist in …`; dann Cline im Ordner des Projekts mit einer
   neuen Aufgabe — der Berater antwortet.
+- [ ] Welle S7d, die Zahlen in „Für Menschen“ (gebaut 2026-12-07) — Schritt 3:
+  `test_bl354_s7d_…` und die Suite der Werkbank (unter Linux 2207 passed, 12
+  skipped). Blind ist nichts geschrieben: Die Prüfung liegt ganz in Python
+  (`abschluss.zahlenfehler`), mit Ziffern, Komma und Punkt wie unter Linux; von
+  Hand ist nichts zu belegen.
 
 ## Nach dem Lauf
 

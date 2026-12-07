@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import time
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 import bausteine
@@ -592,6 +593,9 @@ def verb(plan, ziel=None, lokal=None):
                 return 0
             elif erg["code"] == 6:
                 print(f"werkbank: abschluss: Text für Menschen nach 3 Versuchen nicht in Form: {'; '.join(erg['fehler'])}", file=sys.stderr)
+                # Welle S7d: „nach drei Versuchen bleibt der Abschnitt offen“ — ohne --lokal hängt abschluss ihn an.
+                print(f"werkbank: abschluss: Für Menschen bleibt offen: ohne --lokal hängt abschluss Abschnitt 6 an "
+                      f"die Fragen-Datei; die Belege und die Form zeigt werkbank.py fakten {plan} 6", file=sys.stderr)
                 return 6
             elif erg["code"] == 4:
                 print(f"werkbank: abschluss: LM Studio: {'; '.join(erg['fehler'])}", file=sys.stderr)
@@ -726,6 +730,55 @@ def formfehler(text):
     return fehler
 
 
+# Welle S7d (Entscheid des Owners vor S7d, wörtlich „Zahlen prüfen (Recommended)“): In der zweiten Probe an K44
+# nannte das Modell die Bauschritte „zwanzigundeinhalb Sekunden“, die Antworten sagten 27,5. Eine Zahl in Ziffern muss
+# in den Antworten 1 bis 5 stehen, gerundet darf sie sein; über zwölf steht sie in Ziffern, sonst ließe sie sich nicht
+# prüfen. Bis zwölf darf sie ein Wort sein, wie üblich.
+_ZAHL_RE = re.compile(r"\d+(?:[.,]\d+)*")
+_ZAHLWORT_RE = re.compile(
+    r"\b(?:(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und)?"
+    r"(?:zwanzig|dreißig|dreissig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)\w*"
+    r"|\b(?:drei|vier|fünf|sech|sieb|acht|neun)zehn\w*"
+    r"|\b(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)?(?:hundert|tausend)\w*", re.I)
+
+
+def _lesarten(zahl):
+    """(Wert, Nachkommastellen) je Lesart einer Zahl in Ziffern: das Komma als Dezimalzeichen und der Punkt als
+    Gliederung der Tausender, oder umgekehrt; eine Gliederung hat je Gruppe drei Ziffern."""
+    lesarten = set()
+    for dezimal, gliederung in ((",", "."), (".", ",")):
+        ganz, _, nach = zahl.partition(dezimal)
+        gruppen = ganz.split(gliederung)
+        if dezimal in nach or gliederung in nach or any(len(g) != 3 for g in gruppen[1:]):
+            continue
+        lesarten.add((Decimal("".join(gruppen) + ("." + nach if nach else "")), len(nach)))
+    return lesarten
+
+
+def _gerundet(wert, stellen):
+    try:
+        return wert.quantize(Decimal(1).scaleb(-stellen), rounding=ROUND_HALF_UP)
+    except InvalidOperation:
+        return None
+
+
+def zahlenfehler(text, belege):
+    """Die Zahlen in text, die belege (die Antworten 1 bis 5) nicht tragen: je Zahl in Ziffern, die keine Zahl der
+    Belege auf ihre Nachkommastellen gerundet ergibt, und je Zahl über zwölf in Worten ein Fehler. Leer heißt: alle
+    getragen."""
+    werte = {wert for zahl in _ZAHL_RE.findall(belege or "") for wert, _ in _lesarten(zahl)}
+    fehler = [f"Zahl {zahl} steht nicht in den Antworten 1 bis 5" for zahl in dict.fromkeys(_ZAHL_RE.findall(text))
+              if not any(_gerundet(wert, stellen) == lesart for lesart, stellen in _lesarten(zahl) for wert in werte)]
+    fehler += [f"Zahl über zwölf in Worten: {wort}, in Ziffern schreiben"
+               for wort in dict.fromkeys(m.group(0) for m in _ZAHLWORT_RE.finditer(text))]
+    return fehler
+
+
+def belege_der_antworten(antworten):
+    """Die Antworten 1 bis 5 (dict Nummer → Text) als ein Text, die Belege für zahlenfehler."""
+    return "\n\n".join(str(antworten.get(i) or "") for i in range(1, 6))
+
+
 AUFTRAG_MENSCHEN = (
     "Du schreibst den Abschnitt \u201eF\u00fcr Menschen\u201c eines Abschluss-Protokolls: "
     "was die Frage war, was gebaut wurde, was \u00fcberrascht hat, was es gekostet hat "
@@ -736,6 +789,8 @@ AUFTRAG_MENSCHEN = (
     "- Keine \u00dcberschrift, keine Liste, keine Commit-Hashes, keine Dateipfade, "
     "keine Fund- oder Backlog-Nummern wie HM-53 oder BL-20.\n"
     "- Nur Fakten aus dem Material unten, nichts dazu erfinden.\n"
+    "- Zahlen bis zwölf als Wort, größere in Ziffern; jede Zahl so, wie sie in den Antworten steht, gerundet "
+    "darf sie sein.\n"
     "- Antworte nur mit dem Text."
 )
 
@@ -755,8 +810,9 @@ def auftrag_menschen(thema, auftrag, tabellen, antworten):
 # Seit Welle S5a liegt sie in bauauftrag (abnahmetest brauchte sie vor abschluss); der Name bleibt hier.
 wiederholung_menschen = bauauftrag.wiederholung_menschen
 
-def menschen(url, modell, anfrage):
-    """Das lokale Modell schreibt den Abschnitt „Für Menschen", bis zu drei Versuche."""
+def menschen(url, modell, anfrage, belege=None):
+    """Das lokale Modell schreibt den Abschnitt „Für Menschen", bis zu drei Versuche. Mit belege (den Antworten 1 bis
+    5) zählt auch jede Zahl, die sie nicht tragen, als Fehler (zahlenfehler, Welle S7d)."""
     text = anfrage
     prompt_token = 0
     ausgabe_token = 0
@@ -796,7 +852,7 @@ def menschen(url, modell, anfrage):
         erzeugen_s += ergebnis.erzeugen_s
 
         antwort = ergebnis.text.strip()
-        fehler = formfehler(antwort)
+        fehler = formfehler(antwort) + (zahlenfehler(antwort, belege) if belege is not None else [])
 
         if not fehler:
             return {
@@ -846,7 +902,7 @@ def lokal_lauf(wurzel, plan, antworten):
     try:
         with openrouter.sitzung(url, wurzel) as sitzung:
             laden_s = sitzung.modell(modell)
-            erg = menschen(url, modell, anfrage)
+            erg = menschen(url, modell, anfrage, belege=belege_der_antworten(antworten))
             code = 0 if erg["text"] is not None else 6
             text = erg["text"]
             fehler = erg["fehler"]
