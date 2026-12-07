@@ -128,7 +128,11 @@ hinten.
   `abschluss` über OpenRouter (vor dem Bau entschieden, oben „Fragen an den
   Owner — vor S5c“). Was der Vertrag offen ließ, steht unten im Abschnitt
   S5c; die pwsh-Hälfte mit einem Punkt in
-  [`windows-nachweis.md`](windows-nachweis.md).
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** schnelle
+  Prüfer grün, Kit-Suite 2554 passed (rot nur `test_bl173`), Suite der
+  Werkbank 1648 passed, `kit-test.sh` grün am 2026-12-07 (1489 s, Linux, ohne
+  pwsh) auf dem Stand von `30faba8`, im zweiten Anlauf — der erste war in
+  Schritt 5d rot (unten im Abschnitt S5c, „Im Nachweis gefunden“).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -263,6 +267,23 @@ Kits (Recommended)“ und „Ja, wie plan (Recommended)“.
 |---|---|
 | Was schreibt `aushaertung` der Werkbank im Kit als Startsequenz (`sequenz.md`)? | die Scharfschalt-Sequenz des Kits: `.ralph-plan`, `.ralph-state`, `vollautomatik --pruefen`, der Start, dann `&& architekt abschluss`. Die Bau-Kette aus `Feld H` (`werkbank.py bau … && echo N > .ralph-state`) fällt weg — den Bau fährt seit S1 der Loop des Kits |
 | Soll `abschluss --lokal` mit dem Schalter `WERKBANK_OPENROUTER` über OpenRouter laufen (offen aus S4)? | ja, wie `plan` und `aushaertung`: `abschluss` fragt mit dem Schalter OpenRouter statt LM Studio, und das Kit bucht den Lauf zu Recht unter `api` |
+
+---
+
+## Fragen an den Owner — vor S5d, entschieden 2026-12-07
+
+Nur was S5d, die Werkzeuge rund ums Modell, blockierte. **Beide Fragen hat der
+Owner wie empfohlen entschieden.** Auf die erste fragte er zuerst zurück,
+wörtlich: „Erkläre mir mal die genauen Konsequenzen jeweils.“ Nach der
+Erklärung (zwei Varianten, die Folgen je Variante für Kit, Daten, Projekte
+und `Feld H`) wählte er, wörtlich: „Verstanden, deine Empfehlung.“ Die zweite
+Frage kam beim Lesen der Skripte auf; die Erklärung hatte sie übersehen.
+Gewählt hat er, wörtlich: „Bleibt in Feld H (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Was zieht mit S5d ins Kit, und wohin kommen die Daten der Benchmarks (bis 1,8 GB)? | **Variante 1, alles:** die sieben Werkzeuge (`ausschau`, `notiz`, `interview`, `textmass`, `durchsicht`, `stresstest`, `benchmark`), der Messstand (`messstand/` und der Lader der Datensätze aus `pruefstand/`) und zwei kleine Ergebnisdateien aus `Feld H`, Sieb und Stichprobe aus K5 (rund 160 KB). Die Datensätze lädt der Lader je Maschine nach `~/.werkbank/`; ins Kit-Repo kommen sie nie. Jedes Projekt mit `--lokal` bekommt die Werkzeuge; sie laufen nur auf Befehl. Verworfen: Variante 2, ohne `benchmark` und `stresstest fenster` — `Feld H` hätte dafür seine alte Werkbank weiter gepflegt |
+| Die Fenster-Messung (`stresstest fenster`, `pruefstand/fenster.py` mit `messung.py`) braucht das Python-Paket von LM Studio, läuft nur unter Windows und nur mit einem festen Modell. Wie damit umgehen? | **sie bleibt in `Feld H`.** Alles andere aus Variante 1 kommt ins Kit; `stresstest fenster` meldet dort, dass die Messung fehlt, und ein Backlog-Eintrag hält „Fenster-Messung über REST, für jede Karte“ fest. `Feld H` braucht man nur noch dafür. Verworfen: ins Kit mit dem Zusatzpaket (bricht „nur Standardbibliothek und REST“) und ein Neubau über REST (kein Umzug, braucht zum Nachweis die echte Karte) |
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -664,6 +685,14 @@ brauchen. Was der Vertrag offen ließ und beim Bau entschieden wurde:
 - **Der Berater zieht mit S7:** `consultant` samt Vermittler und Käfig stand
   in der Liste für (c). Er gehört zu S7 („Der Berater, mit Stützen und einer
   Probe“) und kommt dort ins Kit, nicht als halber Umzug davor.
+- **Im Nachweis gefunden:** Der erste `kit-test.sh` war in Schritt 5d rot, an
+  einem Test der Werkbank: `test_plan_ohne_commit_ist_falsch` nahm den Ordner
+  der Werkbank als Git-Repo. In der Installation mit `--lokal` liegt er in
+  einem Projekt ohne Commit; `git log` endete dort mit 128 statt mit dem
+  Befund. Jetzt läuft der Test an einem Test-Repo (`30faba8`), ebenso drei
+  Tests aus `test_bl19_verb.py`, die im Kit aus dem falschen Grund grün waren:
+  Im Ordner der Werkbank fehlt der Plan, also endete jeder Lauf mit „Plan
+  fehlt“ statt mit seinem Befund.
 
 ## S6 — Der Rückkanal als Pflicht (Compliance)
 

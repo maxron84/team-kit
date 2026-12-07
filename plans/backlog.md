@@ -34,6 +34,10 @@ Werkbank:** `plan`, `aushaertung` und `abschluss` liegen in der Werkbank des
 Kits; `aushaertung` schreibt die Sequenz des Kits, `abschluss` läuft mit dem
 Schalter über OpenRouter (beides vor dem Bau wie empfohlen entschieden), die
 Prüfung auf `TEAM_PLAN_ORDNER_BESTAND` ist weg. Der Berater zieht mit S7.
+`kit-test.sh` ist grün (2026-12-07, 1489 s, auf dem Stand von `30faba8`). Vor
+S5d hat der Owner zwei Fragen wie empfohlen entschieden: Alle Werkzeuge rund
+ums Modell ziehen samt Messstand ein, die Datensätze liegen je Maschine unter
+`~/.werkbank/`; die Fenster-Messung bleibt in `Feld H`.
 
 **Stand 2026-12-07, Fortsetzung — Welle S5b ist gebaut, die Prüfrollen der
 Werkbank:** `harry`, `marv`, `frank` und `axel` der Werkbank liegen im Kit und

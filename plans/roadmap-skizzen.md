@@ -596,3 +596,16 @@ wörtlich: „Die Sequenz des Kits (Recommended)“ und „Ja, wie plan
 Scharfschalt-Sequenz des Kits statt der Bau-Kette aus `Feld H`, und
 `abschluss --lokal` läuft mit dem Schalter `WERKBANK_OPENROUTER` über
 OpenRouter wie `plan` und `aushaertung` — der offene Punkt aus S4.
+
+**Vor S5d entschieden am 2026-12-07 (Owner, wie empfohlen).** Zwei Fragen
+blockierten die Werkzeuge rund ums Modell. Auf die erste fragte der Owner
+zurück, wörtlich: „Erkläre mir mal die genauen Konsequenzen jeweils.“ Nach der
+Erklärung wählte er, wörtlich: „Verstanden, deine Empfehlung.“ Die zweite kam
+beim Lesen der Skripte auf; gewählt hat er, wörtlich: „Bleibt in Feld H
+(Recommended)“. Damit ziehen alle Werkzeuge ins Kit — `ausschau`, `notiz`,
+`interview`, `textmass`, `durchsicht`, `stresstest`, `benchmark` — samt
+Messstand und den Ergebnissen aus K5, mit denen `benchmark` arbeitet. Die
+Datensätze der Benchmarks lädt ein Lader je Maschine nach `~/.werkbank/`, nie
+ins Kit-Repo. Die Fenster-Messung bleibt in `Feld H`: Sie braucht das
+Python-Paket von LM Studio, läuft nur unter Windows und nur mit einem festen
+Modell; ein Backlog-Eintrag hält die Messung über REST für jede Karte fest.
