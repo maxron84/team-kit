@@ -81,12 +81,13 @@ hinten.
   entschieden, unten „Fragen an den Owner — vor S3“), die Herkunft je Weg,
   dazu `BL-377`, `BL-380` und `BL-381`. Was der Vertrag offen ließ, steht
   unten im Abschnitt S3; die pwsh-Hälfte mit ihren Punkten in
-  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis, Stand
-  2026-12-07 0:10:** schnelle Prüfer grün, Kit-Suite 2462 passed (rot nur
-  `test_bl173`); `kit-test.sh` im zweiten Lauf grün bis auf Schritt 8, dort
-  rot nur `BL-382` (der Lauf erreichte ihn um 0:01). **Offen: ein dritter
-  `kit-test.sh`, nicht über Mitternacht** — auf Ansage des Owners nicht mehr
-  gestartet; zuerst in der nächsten Sitzung.
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** schnelle
+  Prüfer grün, Kit-Suite 2462 passed (rot nur `test_bl173`), `kit-test.sh`
+  grün am 2026-12-07 (1246 s, Linux, ohne pwsh) auf dem Stand von `ae35e30`.
+  Der Weg dorthin steht unten im Abschnitt S3 („Im Nachweis gefunden“):
+  zwei rote Läufe, einer an einem neuen Test (behoben), einer an `BL-382`
+  (lief um 0:01). `kit-test.ps1` offen, als Punkt in
+  [`windows-nachweis.md`](windows-nachweis.md).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter

@@ -48,6 +48,8 @@ geschriebene pwsh-Hälfte in [`windows-nachweis.md`](windows-nachweis.md).
 Beim Nachweis kam ein kit-eigener Fund dazu, `BL-382`: `sitzungen-pruefen`
 übersieht eine Sitzung vom Vortag, wenn das Ledger nur Zeilen von heute
 trägt; der Test dazu ist zwischen 0:00 und 0:05 rot, auch am Stand vor S3.
+`kit-test.sh` ist grün (2026-12-07, 1246 s); `kit-test.ps1` steht als Punkt
+in [`windows-nachweis.md`](windows-nachweis.md).
 
 **Stand 2026-12-06, Fortsetzung — die Abnahmekaskade nach S2 ist gelaufen:**
 In `Feld H` lief Kaskade 44 durch die Vollautomatik des Kits, Bau und
