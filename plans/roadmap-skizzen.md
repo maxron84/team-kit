@@ -682,3 +682,11 @@ offen. Danach ein kurzer Lauf von `abschluss --lokal` zur Probe.
 gegen die Antworten 1 bis 5, im Lauf des Modells wie in Antwort 6 des
 Beraters; die Vorgabe für das Modell verlangt Zahlen über zwölf in Ziffern.
 Es folgt der kurze Lauf von `abschluss --lokal` an K44.
+
+**Probe an K44 bestanden am 2026-12-07; S7 ist fertig.** Im kurzen Lauf von
+`abschluss --lokal` schrieb das Modell „Für Menschen“ im ersten Versuch, in
+Form und jede Zahl aus den Antworten; der Berater bestand schon in der zweiten
+Probe. Damit ist der Strang von Skizze H gebaut, S1 bis S7. Es folgt die
+zweite Abnahmekaskade, das neue Feld des Owners, ganz lokal; danach im
+Standard-Kit die Abnahme als Phase (`BL-340` Teil B), der ausdrückliche
+Rückfall vom Abo auf die API (Frage 1), `gemischt` und `BL-358`.

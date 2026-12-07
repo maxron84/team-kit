@@ -201,6 +201,12 @@ hinten.
   `test_bl173`), Suite der Werkbank 2207 passed und 12 skipped, `kit-test.sh`
   grün am 2026-12-07 (1642 s, Linux, ohne pwsh) auf dem Stand von `6b6090a`, im
   ersten Anlauf. Es folgt der kurze Lauf von `abschluss --lokal` zur Probe.
+- **Die Probe an K44 besteht** (2026-12-07): Im kurzen Lauf von `abschluss
+  --lokal` schrieb das Modell „Für Menschen“ im ersten Versuch, in Form und
+  jede Zahl aus den Antworten (unten im Abschnitt S7, „Der Lauf zur Probe“);
+  der Berater bestand schon in der zweiten Probe. Damit ist S7 fertig und der
+  Strang von Skizze H gebaut. Es folgt die zweite Abnahmekaskade, das neue Feld
+  des Owners, ganz lokal.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -1093,6 +1099,24 @@ Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`). Was der Bau entschied:
 - **Gegenprobe an den Texten des Tages:** Den Text der zweiten Probe hielte die
   Prüfung an („zwanzigundeinhalb“, „vierundzwanzig“); die richtigen Zahlen aus
   der ersten Probe und aus Antwort 6 in `Feld H` gehen durch.
+
+### Der Lauf zur Probe (2026-12-07)
+
+In einer dritten Wegwerf-Kopie: die Antworten 1 bis 5 aus der zweiten Probe
+committet, kein Doc, die Werkbank nach S7d. Der Owner fuhr nur `abschluss
+--lokal`.
+
+- **Exit 0, ein Versuch:** `…-44k-turbo`, 42 s. „Für Menschen“ ist in Form;
+  die vier Zahlen in Ziffern (27,5; 2484; 54,85; 24,32) stehen alle in den
+  Antworten, „zwölf“ steht als Wort.
+- **Gelesen gegen die Belege:** die Aufgabe im ersten Satz; zwei Stufen, beide
+  ohne Abweichung von der Vorlage; der Fehler als Köder, den der Architekt
+  absichtlich setzte, und behoben; die Kosten 24,32 Dollar im Abo, die lokalen
+  Rollen ohne Kosten; offen nichts. Keine Verdrehung, keine Zahl, die die
+  Antworten nicht tragen.
+
+**Urteil:** Die Probe an K44 besteht — der Berater seit der zweiten Probe,
+„Für Menschen“ mit S7d. S7 ist fertig.
 
 ## Die Abnahmekaskaden
 
