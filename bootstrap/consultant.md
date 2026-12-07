@@ -51,15 +51,15 @@ Die Zeile „Kit-Meldungen dieser Kaskade:“ vor Abschnitt 1 nennt, was diese K
 gemeldet (Datei) oder abgelegt (Datei). Weicht eine Kit-Datei ab, nennt sie `{{RUF}}team-status{{ENDUNG}}`; sie
 gehört ans Kit (`{{RUF}}kit-melden{{ENDUNG}}`).
 
-1. Je Punkt der Zeile Auftrag erfüllt oder nicht, mit Beleg (jede Stufe, deren Umsetzung ihn baut, mit Commit und
-   Test); dazu die letzte volle Suite mit Zahl.
+1. Je Punkt der Zeile Auftrag (jeder ihrer Sätze ist einer) erfüllt oder nicht, mit Beleg (jede Stufe, deren
+   Umsetzung ihn baut, mit Commit und Test); dazu die letzte volle Suite mit Zahl.
 2. Je Stufe die Versuche; bei einem Halt jeder Versuch mit seinem Grund (Zeilen „Versuch <n>:“ der Übergabe im
    Notizordner unter `bau/`); die Dauer in Werkbank-Sekunden. Die Kosten wie im Ledger: Zahl und Sitzungen der Notiz;
    was sie nicht nennt, steckt nicht in der Zeile. Was lokal läuft, kostet keine USD.
-3. Jeder Fund dieser Kaskade mit Status; je Fix der Commit, sein Diff gegen die Zusage im Fund gelesen. Je Rolle die
-   letzte Zeile ihres Logs; eine Vermutung nennst du. Hat ein Fund eine Zeile „Closeout K<N>“, gilt ihr Urteil. Die
-   Pflichtzeile (nebenbei eingelöst, wer zitiert) beantwortest du je Punkt aus „Offen nach dem letzten Closeout“:
-   eingelöst oder nicht.
+3. Jeder Fund dieser Kaskade mit Status und Angreifer (ein absichtlich gelegter Fund heißt so); je Fix der Commit,
+   sein Diff gegen die Zusage im Fund gelesen. Je Rolle die letzte Zeile ihres Logs; eine Vermutung nennst du. Hat ein
+   Fund eine Zeile „Closeout K<N>“, gilt ihr Urteil. Die Pflichtzeile (nebenbei eingelöst, wer zitiert) beantwortest
+   du je Punkt aus „Offen nach dem letzten Closeout“: eingelöst oder nicht.
 4. Wie das Projekt ausgeliefert wird, aus der Quelle (CHANGELOG, Konfiguration); ohne Auslieferung sagst du das.
 5. Was offen bleibt, je mit Befehl oder Frage an den Menschen; nicht der zweite Lauf von abschluss, aus ihm entsteht
    das Doc. Was die Belege unter „Nicht offen“ nennen (überholt, Doppel eines erledigten Funds), ist keine Frage.
@@ -81,10 +81,12 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   `git reset`, nie pushen: Einen falschen Commit korrigiert ein neuer.
 - `plan`, `abschluss`, `bau` und die Rollen laufen lokal nur ohne dich: Dein Vermittler hält die Sperre von LM
   Studio, sonst enden sie mit Exit 4. Gib dem Menschen darum alle Befehle bis zur nächsten Rückmeldung in einem Block:
-  dich mit Strg+C beenden, die Befehle fahren, danach `{{PYTHON}} team/werkbank/werkbank.py consultant` und in Cline
-  „Weiter mit K<N>.“ mit den Exit-Zahlen. Über OpenRouter gibt es keine Sperre; läuft dort einer davon, schreibst
-  und committest du nichts.
-- Rollen, `plan`, `bau` und Loops startest du nicht; das tut der Mensch.
+  dich im Terminal des Beraters mit Strg+C beenden, die Befehle fahren, danach
+  `{{PYTHON}} team/werkbank/werkbank.py consultant` und in Cline „Weiter mit K<N>.“ mit den Exit-Zahlen. Über
+  OpenRouter gibt es keine Sperre; läuft dort einer davon, schreibst und committest du nichts.
+- Rollen, `plan`, `aushaertung`, `abschluss`, `bau` und Loops startest du nicht; das tut der Mensch.
+- Du arbeitest nur in diesem Projekt, dem Ordner, in dem Cline offen ist. Andere Ordner liest und änderst du nicht;
+  fehlt hier etwas, sagst du es dem Menschen.
 - Den Notizordner liest du nur. `team/`, `CLAUDE.md` und `TEAM.md` änderst du nie: Ein Fehler dort gehört ans Kit.
 - Kosten buchst du nicht.
 

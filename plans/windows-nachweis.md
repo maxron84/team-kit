@@ -46,7 +46,7 @@ Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Architekt der Werkbank: ein
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
-Punkt.
+Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -352,6 +352,17 @@ was dastehen muss.
   gerufen nach `Werkbank-Toml` in Einrichtung und Update. Von Hand belegen: In
   einer Installation mit `-Lokal` nennt das Briefing `.\architekt.cmd` und
   `python team/werkbank/werkbank.py stand`, ohne `{{`.
+- [ ] Welle S7c, die Nachbesserung aus der Probe an K44 (gebaut 2026-12-07) —
+  Schritt 3: `test_bl354_s7c_…` und die Suite der Werkbank (unter Linux 2199
+  passed, 12 skipped). Blind ist nichts geschrieben — die Nachbesserung liegt
+  in Python und im Briefing —, aber den Vergleich der Ordner
+  (`consultant.gleicher_ordner`) prüft Linux nur mit Schrägstrichen: Unter
+  Windows nennt Cline den Ordner mit Laufwerksbuchstaben (`c:\…`), und der
+  Vergleich muss Groß- und Kleinschreibung übergehen. Von Hand belegen:
+  `consultant` im Projekt starten und Cline in einem anderen Ordner öffnen —
+  Cline zeigt die Meldung mit dem Ordner des Projekts, das Terminal einmal
+  `[consultant] Cline ist in …`; dann Cline im Ordner des Projekts mit einer
+  neuen Aufgabe — der Berater antwortet.
 
 ## Nach dem Lauf
 

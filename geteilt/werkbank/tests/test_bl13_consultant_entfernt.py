@@ -148,7 +148,7 @@ def entfernt(monkeypatch, tmp_path, kaefig_attrappe):
 
     gestartet = []
 
-    def starte(ziel, datei=None, port=consultant.PORT, schluessel=None, modell=None):
+    def starte(ziel, datei=None, port=consultant.PORT, schluessel=None, modell=None, wurzel=None):
         gestartet.append((ziel, datei, schluessel, modell))
         gestartet.append(_Server())
         return gestartet[-1]

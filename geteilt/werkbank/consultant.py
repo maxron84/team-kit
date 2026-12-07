@@ -3,7 +3,11 @@ werkbank.toml hält der Vermittler jede Anfrage und Antwort für den Architekten
 
 Im Kit seit Skizze H, Welle S7, in der Fassung von `Feld H` vor dem Käfig (K42): Entscheid des Owners vor S7,
 wörtlich „Ohne Käfig“ — der Käfig bleibt in `Feld H`. Die Vorlage von werkbank.toml trägt die Tabelle
-[consultant] nicht (Entscheid vor S5); ohne sie schreibt niemand mit."""
+[consultant] nicht (Entscheid vor S5); ohne sie schreibt niemand mit.
+
+Seit Welle S7c weist der Vermittler eine Anfrage ab, wenn Cline in einem anderen Ordner offen ist als dem Projekt: In
+der Probe an K44 (2026-12-07) war Cline im Ordner des Kits offen, der Berater fand dort kein Briefing, suchte die
+Kaskade selbst und committete in einem anderen Repo."""
 import http.client
 import http.server
 import json
@@ -26,6 +30,9 @@ CLINE_FENSTER = 73728  # wie LM Studio, lmsteuerung.FENSTER[MODELL_GROSS] (K40: 
 ORDNER = "consultant"
 HOECHSTENS = 4000
 UMGEBUNG = re.compile(r"<environment_details>.*?</environment_details>", re.S)
+# Clines Systemtext (Cline 4: im Block <env> die Zeile „4. Working Directory: <Ordner>“); ohne <env> die Zeile frei.
+ORT_ENV = re.compile(r"<env>.*?Working Directory:[ \t]*([^\n]*?)[ \t]*\n.*?</env>", re.S)
+ORT_FREI = re.compile(r"^[ \t]*(?:\d+\.[ \t]*)?(?:Current )?Working Directory:[ \t]*(\S[^\n]*?)[ \t]*$", re.M)
 
 
 class ConsultantFalsch(Exception):
@@ -69,6 +76,30 @@ def _inhalt(inhalt):
         return "\n".join(t["text"] for t in inhalt
                          if isinstance(t, dict) and t.get("type") == "text" and isinstance(t.get("text"), str))
     return ""
+
+
+def cline_ordner(daten):
+    """Der Ordner, in dem Cline offen ist, aus dem Systemtext einer Anfrage (daten: der Körper als dict; Rolle system
+    oder developer), sonst None. Nur der Systemtext zählt: Eine Datei, die der Berater liest, kann denselben Satz
+    tragen (Welle S7c)."""
+    nachrichten = daten.get("messages") if isinstance(daten, dict) else None
+    for nachricht in nachrichten if isinstance(nachrichten, list) else []:
+        if isinstance(nachricht, dict) and nachricht.get("role") in ("system", "developer"):
+            text = _inhalt(nachricht.get("content"))
+            treffer = ORT_ENV.search(text) or ORT_FREI.search(text)
+            if treffer and treffer.group(1).strip():
+                return treffer.group(1).strip()
+    return None
+
+
+def _norm(ordner):
+    return os.path.normcase(os.path.realpath(os.path.expanduser(str(ordner).strip())))
+
+
+def gleicher_ordner(ordner, wurzel):
+    """True, wenn ordner (wie Cline ihn nennt) die Wurzel des Projekts ist: nach Auflösen von ~, Verweisen und dem
+    Schrägstrich am Ende, unter Windows ohne Unterschied in Groß- und Kleinschreibung. Ein Unterordner ist es nicht."""
+    return _norm(ordner) == _norm(wurzel)
 
 
 def frage(koerper):
@@ -136,11 +167,14 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     (Transfer-Encoding chunked) liest er ganz (HM-185); Server und Date schreibt er nicht dazu (HM-189). Der Pfad
     von ziel steht vor dem Pfad der Anfrage, https geht verschlüsselt. Mit schluessel geht es zu OpenRouter
     (lauf_entfernt): Authorization mit diesem Schlüssel statt Clines, im Körper einer Anfrage mit messages das
-    Modell modell und nur Anbieter ohne Speichern und Training (openrouter.zusatz)."""
+    Modell modell und nur Anbieter ohne Speichern und Training (openrouter.zusatz). Mit wurzel weist er eine Anfrage
+    ab, deren Systemtext einen anderen Ordner nennt (_abweisen, Welle S7c)."""
     ziel = lmsteuerung.VORGABE_URL
     datei = None
     schluessel = None
     modell = None
+    wurzel = None
+    gemeldet = set()
     sperre = threading.Lock()
     WEG = ("host", "connection", "keep-alive", "content-length", "transfer-encoding", "accept-encoding", "date",
            "server")
@@ -156,6 +190,28 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(f"<html><body><h1>{code} {message or ''}</h1></body></html>\n".encode("utf-8"))
             self.wfile.flush()
+
+    def _abweisen(self, ordner):
+        """Cline ist in ordner offen, nicht in der Wurzel des Projekts (Welle S7c): Antwort 400 mit einer Meldung im
+        JSON, die Cline zeigt, und einmal je Ordner dieselbe Zeile im Terminal; nichts geht weiter."""
+        wurzel = os.path.realpath(self.wurzel)
+        text = (f"Cline ist in {ordner} offen, der Berater gehört aber zu {wurzel}. Öffne in VSCodium oder VS Code "
+                f"den Ordner {wurzel} (etwa: codium {wurzel}) und beginne dort in Cline eine neue Aufgabe.")
+        with self.sperre:
+            neu = ordner not in self.gemeldet
+            self.gemeldet.add(ordner)
+        if neu:
+            sys.stderr.write(f"[consultant] {text}\n")
+            sys.stderr.flush()
+        daten = json.dumps({"error": {"message": text, "type": "invalid_request_error", "code": "falscher_ordner"}},
+                           ensure_ascii=False).encode("utf-8")
+        self.send_response_only(400, "Bad Request")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(daten)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(daten)
+        self.wfile.flush()
 
     def _strom_ereignis(self, ereignis):
         """Ein SSE-Ereignis (Zeilen ohne den trennenden Leerzeile): reasoning_content aus den
@@ -205,6 +261,10 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             except (ValueError, UnicodeDecodeError):
                 daten = None
             if isinstance(daten, dict) and isinstance(daten.get("messages"), list):
+                ordner = cline_ordner(daten) if self.wurzel is not None else None
+                if ordner and not gleicher_ordner(ordner, self.wurzel):
+                    self._abweisen(ordner)
+                    return
                 if any(isinstance(n, dict) and n.get("role") == "assistant" and "reasoning_content" in n
                        for n in daten["messages"]):
                     for n in daten["messages"]:
@@ -293,13 +353,14 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_DELETE = do_OPTIONS = _weiter
 
 
-def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None):
+def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=None):
     """Der Vermittler auf 127.0.0.1:port im Hintergrund (K30), zu ziel (Basis von LM Studio), mit datei als
     Mitschnitt oder ohne (None); Port 0 heißt ein freier. Mit schluessel und modell zu OpenRouter (lauf_entfernt).
-    Den Kern hat _Vermittler, hier steht er nicht noch einmal (K31). Liefert den Server; beenden mit shutdown() und
-    server_close(). Ist der Port belegt: OSError."""
+    Mit wurzel weist er ab, wenn Cline in einem anderen Ordner offen ist (Welle S7c). Den Kern hat _Vermittler, hier
+    steht er nicht noch einmal (K31). Liefert den Server; beenden mit shutdown() und server_close(). Ist der Port
+    belegt: OSError."""
     klasse = type("Vermittler", (_Vermittler,), {"ziel": ziel, "datei": datei, "schluessel": schluessel,
-                                                 "modell": modell})
+                                                 "modell": modell, "wurzel": wurzel, "gemeldet": set()})
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), klasse)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -351,7 +412,7 @@ def lauf(wurzel, warten=_warten):
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     with lmsteuerung.Sitzung(url=url) as sitzung:
         sitzung.modell(MODELL_GROSS)
-        server = starte(url, datei, PORT)
+        server = starte(url, datei, PORT, wurzel=wurzel)
         try:
             _ansage(server, datei)
             warten()
@@ -374,7 +435,8 @@ def lauf_entfernt(wurzel, warten=_warten):
     openrouter.OpenRouterWeg und OSError (Port belegt)."""
     datei = _datei(wurzel)
     with openrouter.Sitzung(wurzel) as sitzung:
-        server = starte(openrouter.URL, datei, PORT, schluessel=sitzung.schluessel, modell=sitzung.modell_id)
+        server = starte(openrouter.URL, datei, PORT, schluessel=sitzung.schluessel, modell=sitzung.modell_id,
+                        wurzel=wurzel)
         try:
             print(f"Weiter zu OpenRouter, Modell {sitzung.modell_id}; kein lokales Modell geladen", flush=True)
             _ansage(server, datei)

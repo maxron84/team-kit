@@ -11,6 +11,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit: die Nachbesserung aus der Probe an K44**
+  (`BL-354`; Skizze H, Welle S7c). In der Probe schrieb der Berater in Cline
+  mit dem lokalen Modell den Closeout von K44 neu: Der Ablauf bestand, keine
+  Zahl war erfunden, aber zwei Lücken gegen die Belege lagen an der Stütze,
+  und im ersten Versuch war Cline im falschen Ordner offen — der Berater
+  suchte die Kaskade selbst und committete in einem anderen Repo. Jetzt weist
+  der Vermittler jede Anfrage ab, deren Systemtext einen anderen Ordner nennt
+  als das Projekt (Cline 4: „Working Directory“ im Block `<env>`): Cline zeigt
+  die Meldung mit dem richtigen Ordner, das Terminal nennt sie einmal je
+  Ordner, nichts geht an LM Studio oder OpenRouter. `werkbank.py fakten`
+  nennt in Antwort 1 jeden Satz der Zeile Auftrag als Punkt (die Tabelle
+  Entscheide sind dann die Entscheide dazu) und die Logs je Rolle, in Antwort
+  3 den Angreifer eines Funds auf eigener Zeile — dort stand der Köder von
+  K44 in der Klammer vor dem Schweregrad. Das Briefing sagt dasselbe, dazu:
+  nur im Ordner des Projekts arbeiten, Strg+C im Terminal des Beraters, und
+  auch `aushaertung` und `abschluss` startet nur der Mensch. Test:
+  `test_bl354_s7c_die_nachbesserung_aus_der_probe.py` und
+  `geteilt/werkbank/tests/test_kit_s7c_nachbesserung.py`; am Stand davor rot.
 - **Die Werkbank des local kit: die Stützen des Beraters und sein Briefing**
   (`BL-354`; Skizze H, Welle S7b; vor S7b am 2026-12-07 wie empfohlen
   entschieden). Zwei Gedächtnisstützen ohne Modell aus `Feld H`, für den Kit

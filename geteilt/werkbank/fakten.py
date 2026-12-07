@@ -7,12 +7,14 @@ Aufruf aus dem Projektordner:
 python3 team/werkbank/werkbank.py fakten <Plan-Ordner>/team-kaskade-<N>-<name>.md [<antwort> [<teil>]]
 Ohne Modell, nur lesen, in einer Sekunde. Druckt für die erste offene Antwort der Fragen-Datei (oder die genannte, 1
 bis 6), was das Briefing für sie verlangt, die Belege dazu und wohin sie kommt; steht sie, zeigt derselbe Aufruf die
-nächste. Antwort 1: Punkte des Auftrags, Stufen mit Commit, Abnahmetest und Umsetzung, letzte Suite. 2: Versuche und
-Sekunden je Stufe, Übergaben von bau, Läufe und Halte von plan aus dem Protokoll (auch ein Halt ohne Entwurf), Kosten
-mit den Sitzungen aus den Belegen der Zeile. 3: je Fund Zusage, Urteil im Closeout, entfernter Reproducer, Fix mit
-Diff unter src/ und Versuchen, je Rolle das Log, Vermutungen und leere Antworten, was der letzte Closeout offen ließ,
-was die Liste der Kaskaden zu ihm sagt, was die Skizzen-Datei seither zu ihm entschied und welche Stellen BL und
-Skizze dieser Kaskade zitieren. 4: der feste Satz. 5: was offen ist und was nicht (erledigt, überholt, Doppel). 6: die Antworten 1 bis 5 und die Form. Sind die Belege länger als TEIL Zeichen, kommen sie in Teilen
+nächste. Antwort 1: Punkte des Auftrags (hat die Zeile Auftrag mehr als einen Satz, ist jeder Satz ein Punkt und die
+Tabelle Entscheide sind die Entscheide dazu), Stufen mit Commit, Abnahmetest und Umsetzung, letzte Suite, die Logs je
+Rolle. 2: Versuche und Sekunden je Stufe, Übergaben von bau, Läufe und Halte von plan aus dem Protokoll (auch ein Halt
+ohne Entwurf), Kosten mit den Sitzungen aus den Belegen der Zeile. 3: je Fund der Angreifer auf eigener Zeile, Zusage,
+Urteil im Closeout, entfernter Reproducer, Fix mit Diff unter src/ und Versuchen, je Rolle das Log, Vermutungen und
+leere Antworten, was der letzte Closeout offen ließ, was die Liste der Kaskaden zu ihm sagt, was die Skizzen-Datei
+seither zu ihm entschied und welche Stellen BL und Skizze dieser Kaskade zitieren. 4: der feste Satz. 5: was offen ist
+und was nicht (erledigt, überholt, Doppel). 6: die Antworten 1 bis 5 und die Form. Sind die Belege länger als TEIL Zeichen, kommen sie in Teilen
 (K40, 29.11.: Cline schnitt 12015 Zeichen in der Mitte ab); jeder Teil nennt den Aufruf für den nächsten, erst der
 letzte sagt, was zu schreiben ist. Die Tabellen setzt abschluss selbst ins Doc. Exit 0; 2: Aufruf, Plan oder Teil
 falsch.
@@ -22,6 +24,10 @@ Im Kit (Welle S7b, Entscheid des Owners „Kit-Fassung nach Feld H (Recommended)
 abschluss` statt des Aufrufs aus `Feld H`. Ohne Abschnitt 6 in der Fragen-Datei (`abschluss --lokal`, so ruft es
 das Kit) schreibt das Modell „Für Menschen“, und Antwort 6 ist nicht offen. Ist die Zeile „Kit-Meldungen dieser
 Kaskade“ offen (Welle S6), kommt sie zuerst. Skizzen-Datei und Backlog liest die Stütze, wo sie liegen.
+
+Nachgebessert aus der Probe an K44 (Welle S7c, 2026-12-07): Der Berater beurteilte dort nur die drei Punkte der
+Tabelle Entscheide, nicht den zweiten Satz der Zeile Auftrag, und übersah einen gelegten Köder, weil der Angreifer nur
+in der Klammer vor dem Schweregrad stand.
 """
 import contextlib
 import io
@@ -131,6 +137,33 @@ def entscheide(text):
         if zeile.startswith("|") and len(zellen) >= 2 and zellen[0] != "Frage" and not set(zeile) <= set("|-: "):
             ergebnis.append(kurz(f"{zellen[0]}: {' | '.join(zellen[1:])}", PUNKT))
     return ergebnis
+
+
+ABKUERZUNGEN = {"a", "B", "bspw", "bzw", "ca", "d", "etc", "evtl", "ggf", "h", "inkl", "Nr", "o", "s", "sog", "u",
+                "usw", "vgl", "z"}
+
+
+def saetze(text):
+    """Die Sätze von text (der Zeile Auftrag ohne „Auftrag: “), je ohne Leerraum an den Enden: getrennt nach . ! oder ?
+    vor Leerraum und einem Großbuchstaben, „ oder `; nicht in `…`, nicht in „…“ und nicht nach einer Abkürzung wie
+    „z. B.“ (Welle S7c: In der Probe an K44 blieb der zweite Satz der Zeile ohne Urteil)."""
+    ergebnis, anfang, code, zitat = [], 0, False, 0
+    for i, zeichen in enumerate(text):
+        if zeichen == "`":
+            code = not code
+        elif code:
+            continue
+        elif zeichen == "„":
+            zitat += 1
+        elif zeichen == "“" and zitat:
+            zitat -= 1
+        elif zeichen in ".!?" and not zitat and re.match(r"\s+[A-ZÄÖÜ„`]", text[i + 1:]):
+            wort = re.search(r"(\w+)$", text[anfang:i])
+            if not (wort and wort.group(1) in ABKUERZUNGEN):
+                ergebnis.append(text[anfang:i + 1].strip())
+                anfang = i + 1
+    rest = text[anfang:].strip()
+    return ergebnis + ([rest] if rest else [])
 
 
 KIT_LOG = re.compile(r"(harry|marv|frank|axel|volle-suite)-.*\.(log|ausgabe)")
@@ -350,9 +383,17 @@ def antwort_1(f):
     auftrag_zeile = next((z for z in f["text"].split("\n") if z.startswith("Auftrag: ")), "")
     if auftrag_zeile:
         print(f"Zeile {kurz(auftrag_zeile, 2 * PUNKT)}")
+    # Welle S7c: In der Probe an K44 hielt der Berater die Tabelle für alle Punkte; der zweite Satz der Zeile blieb
+    # ohne Urteil. Hat die Zeile mehr als einen Satz, ist jeder ein Punkt, und die Tabelle trägt die Entscheide dazu.
+    saetze_der_zeile = saetze(auftrag_zeile[len("Auftrag: "):])
+    if len(saetze_der_zeile) > 1:
+        print("Punkte der Zeile Auftrag (je Punkt ein Urteil, auch für einen, den keine Stufe baut):")
+        for i, satz in enumerate(saetze_der_zeile, 1):
+            print(f"{i}. {kurz(satz, 2 * PUNKT)}")
     pfad = WURZEL / f["plan"][:-3] / "auftrag.md"
     punkte = entscheide(pfad.read_text(encoding="utf-8")) if pfad.is_file() else []
-    print(f"Punkte des Auftrags (Tabelle Entscheide, {rel(pfad)}):")
+    print(f"{'Entscheide dazu' if len(saetze_der_zeile) > 1 else 'Punkte des Auftrags'} (Tabelle Entscheide, "
+          f"{rel(pfad)}):")
     for zeile in punkte or ["keine Tabelle Entscheide"]:
         print(f"- {zeile}")
     print("Stufen mit Commit, Abnahmetest und Umsetzung (ein Punkt gehört zu jeder Stufe, deren Umsetzung ihn baut, "
@@ -369,6 +410,27 @@ def antwort_1(f):
     print("Letzte volle Suite: " + (f"{kurz((suite[2] or ['leer'])[-1])} ({suite[0]}, {suite[1]})" if suite
                                     else "kein Log der vollen Suite seit dem Beginn der Kaskade (.team-logs/"
                                          "volle-suite-<zeit>.log oder suite-k<N>.log), offen"))
+    logs_je_rolle(f, je_fund=False)  # Welle S7c: die Qualitäts-Gates, und wie Loop und Rollen liefen
+
+
+def logs_je_rolle(f, je_fund=True):
+    """Je Rolle die Logs seit dem Beginn der Kaskade, das neueste zuerst: die letzte Zeile, mit je_fund bei Frank und
+    Axel die Zeilen je Fund; ein älteres Log derselben Rolle als abgelöst; eine Rolle ohne Log als nicht gelaufen."""
+    print("Logs je Rolle (.team-logs/, das neueste zuerst):")
+    gezeigt = {}
+    for rolle, name, z, alle in logs(f["n"], f["seit"]):
+        if rolle == "suite":
+            continue
+        fund = [x for x in alle if re.match(r"(HM|AX)-\d+ |offen", x)][:10] \
+            if je_fund and rolle in ("frank", "axel") else []
+        art = (f"älter, abgelöst durch {gezeigt[rolle]}" if rolle in gezeigt else
+               "je Fund" if fund else "letzte Zeile")
+        gezeigt.setdefault(rolle, name)
+        for zeile in (fund or alle[-1:]) or ["leer"]:
+            print(f"- {name} ({z}, {art}): {kurz(zeile)}")
+    for rolle in ROLLEN:
+        if rolle not in gezeigt:
+            print(f"- {rolle}: kein Log, lief in dieser Kaskade nicht")
 
 
 def antwort_2(f):
@@ -449,7 +511,9 @@ def antwort_3(f):
     print(f"Funde dieser Kaskade ({len(f['funde'])}, {kitpfade.beutebuch()}):")
     for e in f["funde"]:
         felder = buch.get(e["nummer"], {})
-        print(f"- {e['nummer']} ({e['angreifer']}, {e['schweregrad']}): {e['status']}. {e['titel']}")
+        print(f"- {e['nummer']} ({e['schweregrad']}): {e['status']}. {e['titel']}")
+        # Welle S7c: In der Klammer vor dem Schweregrad übersah der Berater in der Probe an K44 einen gelegten Köder.
+        print(f"  Angreifer: {kurz(e['angreifer'], ZUSAGE)}")
         print(f"  Zusage: {kurz(felder.get('Erwartung', '—'), ZUSAGE)}")
         print(f"  Ort des Fixes: {kurz(felder.get('Ort des Fixes', '—'))}; Reproducer-Test: "
               f"{kurz(felder.get('Reproducer-Test', '—'))}")
@@ -483,20 +547,7 @@ def antwort_3(f):
             if str(d.get("quelle") or "").startswith(f"{kitpfade.frank_ordner()}/hm-{nr}.md") and d.get("art") == "bau" \
                     and d.get("exit") not in (0, None):
                 print(f"  bau ohne Erfolg, {zeit(str(d.get('zeit')))}: {grund(d)}")
-    print("Logs je Rolle (.team-logs/, das neueste zuerst):")
-    gezeigt = {}
-    for rolle, name, z, alle in logs(f["n"], f["seit"]):
-        if rolle == "suite":
-            continue
-        je_fund = [x for x in alle if re.match(r"(HM|AX)-\d+ |offen", x)][:10] if rolle in ("frank", "axel") else []
-        art = (f"älter, abgelöst durch {gezeigt[rolle]}" if rolle in gezeigt else
-               "je Fund" if je_fund else "letzte Zeile")
-        gezeigt.setdefault(rolle, name)
-        for zeile in (je_fund or alle[-1:]) or ["leer"]:
-            print(f"- {name} ({z}, {art}): {kurz(zeile)}")
-    for rolle in ROLLEN:
-        if rolle not in gezeigt:
-            print(f"- {rolle}: kein Log, lief in dieser Kaskade nicht")
+    logs_je_rolle(f)
     notizen = notizen_der_rollen(Path(f["plan"]).stem)
     print("Notizen der Rollen (eine Vermutung ist kein Fund, sie nennst du; eine leere Antwort ist weder Fund noch "
           "Vermutung, nur ein verworfener Versuch):")
