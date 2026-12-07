@@ -110,7 +110,11 @@ hinten.
   der Bau samt Modellzugang — unter `geteilt/werkbank/`, installiert mit
   `install --lokal`. Was der Vertrag offen ließ, steht unten im Abschnitt S5;
   die pwsh-Hälfte mit drei Punkten in
-  [`windows-nachweis.md`](windows-nachweis.md).
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** schnelle Prüfer
+  grün, Kit-Suite 2538 passed (rot nur `test_bl173`), Suite der Werkbank 840
+  passed, `kit-test.sh` grün am 2026-12-07 (1456 s, Linux, ohne pwsh) auf dem
+  Stand von `4a7ffdd`, im ersten Anlauf — darin Schritt 5d: eine Installation
+  mit `--lokal`, ihre Suite dort 840 passed.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter

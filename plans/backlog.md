@@ -42,6 +42,9 @@ rot. `install --lokal` legt sie nach `team/werkbank/`, und `./ralph.sh
 `BL-354` bleibt `teilweise` (S5b bis S7). Was der Vertrag offen ließ, steht in
 der [Übergabe](uebergabe-skizze-h.md), die blind geschriebene pwsh-Hälfte in
 [`windows-nachweis.md`](windows-nachweis.md).
+`kit-test.sh` ist grün (2026-12-07, 1456 s, auf dem Stand von `4a7ffdd`), mit
+dem neuen Schritt 5d für eine Installation mit `--lokal`; der Schritt davor,
+Python 3.11, war es schon (1327 s, `2b0ea34`).
 
 **Stand 2026-12-07 — Welle S4 ist gebaut, der Architekt im Loop:** Vor dem
 Bau hat der Owner drei Fragen wie empfohlen entschieden: ein Einstieg
