@@ -620,7 +620,8 @@ if ! bash "$KIT/bash/install.sh" "$LOKAL_ZIEL" --nicht-interaktiv --ohne-selbstt
     exit 1
 fi
 for f in team/werkbank/werkbank.py team/werkbank/bau.py team/werkbank/kitpfade.py \
-         team/werkbank/tests/conftest.py werkbank.toml; do
+         team/werkbank/tests/conftest.py werkbank.toml \
+         team/werkbank/messstand/messstand.py team/werkbank/messstand/ergebnisse/stichprobe-k5.json; do
     if [ ! -f "$LOKAL_ZIEL/$f" ]; then
         rot "  ✗ --lokal: $f fehlt in der Installation."
         exit 1
@@ -635,7 +636,7 @@ if ! grep -qxF '/notizen/' "$LOKAL_ZIEL/.gitignore"; then
     rot "  ✗ --lokal: /notizen/ fehlt in der .gitignore — bau lehnte den Notizordner ab."
     exit 1
 fi
-gruen "  ✓ --lokal: team/werkbank/, werkbank.toml, TEAM_PROGRAMM_BAU, /notizen/"
+gruen "  ✓ --lokal: team/werkbank/ samt Messstand (S5d), werkbank.toml, TEAM_PROGRAMM_BAU, /notizen/"
 if ! (cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/werkbank/tests \
         > "$LOKAL_ZIEL.werkbank.log" 2>&1); then
     rot "  ✗ Die Suite der Werkbank ist in der Installation rot — Log: $LOKAL_ZIEL.werkbank.log"

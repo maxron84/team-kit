@@ -15,3 +15,25 @@ modell = "qwen/qwen3.8-27b"
 # Der Stack des Projekts: python (Vorgabe), dart oder flutter.
 [techstack]
 stack = "python"
+
+# Die Werkzeuge rund ums Modell (Welle S5d). Jede Tabelle darf fehlen; dann
+# gilt die Vorgabe, die hier steht.
+
+# ausschau: wie weit zurueck (Tage) und wie viele Modelle je Suche.
+[ausschau]
+tage = 30
+je_suche = 30
+
+# stresstest: rot ab abfall_prozent weniger Tempo, im Lauf oder gegen den
+# ersten Lauf der Maschine, und ab geteilt_gb geteiltem Grafikspeicher
+# (Auslagern). hwinfo ist der Pfad zur CSV von HWiNFO64 (Logging Start),
+# leer heisst ohne. Der Verlauf der Maschine liegt in ~/.werkbank/.
+[stresstest]
+abfall_prozent = 10
+geteilt_gb = 1
+hwinfo = ""
+
+# benchmark: Strompreis in Euro je kWh fuer Wh und Cent je geloester
+# Aufgabe; gemessen wird nur die Karte.
+[benchmark]
+strompreis = 0.35

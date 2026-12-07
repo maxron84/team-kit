@@ -904,6 +904,14 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/tests/daten/*; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/tests/daten/$(basename "$f")"
     done
+    # Welle S5d: der Messstand samt Sieb und Stichprobe aus K5; die Datensaetze laedt
+    # `werkbank.py benchmark laden` je Maschine nach ~/.werkbank/, nie ins Projekt.
+    for f in "$KIT"/geteilt/werkbank/messstand/*.py "$KIT"/geteilt/werkbank/messstand/*.md; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/messstand/$(basename "$f")"
+    done
+    for f in "$KIT"/geteilt/werkbank/messstand/ergebnisse/*.json; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/messstand/ergebnisse/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.

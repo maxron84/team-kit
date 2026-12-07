@@ -11,6 +11,29 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank des local kit, Verbgruppe (d): die Werkzeuge rund ums
+  Modell** (`BL-354`; Skizze H, Welle S5d; die zwei Fragen vor S5d am
+  2026-12-07 wie empfohlen entschieden). `notiz`, `textmass`, `ausschau`,
+  `interview`, `stresstest`, `benchmark` und `durchsicht` aus `Feld H` (mit
+  `messkern`, `kartenlast`, `last` und `hwinfo`) liegen jetzt in der Werkbank
+  des Kits, dazu der Messstand unter `messstand/` samt Sieb und Stichprobe aus
+  K5 — `install --lokal` legt beides mit. Die Daten der Maschine liegen unter
+  `~/.werkbank/` (`WERKBANK_HEIM`), nie im Projekt: die Verlaeufe von
+  Stresstest und Benchmark, die Arbeitsordner und die Datensaetze der
+  Benchmarks, die `werkbank.py benchmark laden` einmal je Maschine laedt und
+  gegen ihre Pruefsummen prueft (zwei Parquet-Dateien brauchen einmalig
+  `pyarrow`). Die Pfade kommen aus der Konfiguration: `interview` legt die
+  Fragen unter den Plan-Ordner und schreibt keine Tabelle `[wege]` mehr,
+  `durchsicht` sieht Produktivcode, Tests und weiteren Code aus
+  `TEAM_PRODUKTIVCODE`, `TEAM_TEST_ORDNER` und `TEAM_WEITERER_CODE`, und der
+  innere Bau einer Aufgabe des Messstands erbt die Ordner des Projekts nicht.
+  `werkbank.toml` traegt die Tabellen `[ausschau]`, `[stresstest]` (mit
+  leerem `hwinfo`) und `[benchmark]`. Die Fenster-Messung bleibt in `Feld H`
+  (Entscheid des Owners): `stresstest fenster` endet ohne eigenen Pruefstand
+  mit Exit 3 und nennt `BL-383`. Der Berater (`consultant`) zieht mit S7.
+  Test: `test_bl354_s5d_die_werkzeuge_der_werkbank.py` (der Installer und die
+  Verben durchs Programm, ohne Karte) und
+  `geteilt/werkbank/tests/test_kit_s5d_werkzeuge.py`; am Stand davor rot.
 - **Die Werkbank des local kit, Verbgruppe (c): der Architekt** (`BL-354`;
   Skizze H, Welle S5c; die zwei Fragen vor S5c am 2026-12-07 wie empfohlen
   entschieden). `plan`, `aushaertung` und `abschluss` aus `Feld H` (mit

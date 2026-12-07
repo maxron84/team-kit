@@ -108,8 +108,9 @@ def test_an_sich_selbst_kennt_den_test_ordner(monkeypatch):
 def test_die_importpruefung_kennt_den_weiteren_code(tmp_path, monkeypatch):
     """In `Feld H` war messstand/ fest als Produktivcode eingetragen (HM-85); im Kit ist es TEAM_WEITERER_CODE."""
     (tmp_path / "messstand").mkdir()
-    (tmp_path / "messstand" / "messen.py").write_text("X = 1\n", encoding="utf-8")
-    text = "import messen\n\ndef test_a():\n    assert messen.X\n"
+    # Ein eigener Name: Seit Welle S5d liegt messstand/messen.py der Werkbank im Suchpfad mancher Testmodule.
+    (tmp_path / "messstand" / "messen_s5a.py").write_text("X = 1\n", encoding="utf-8")
+    text = "import messen_s5a\n\ndef test_a():\n    assert messen_s5a.X\n"
     assert abnahmetest.importfehler(text, tmp_path, ()), "Ohne Eintrag ist messstand/ kein Produktivcode."
     monkeypatch.setenv("TEAM_WEITERER_CODE", "main.py messstand/")
     assert abnahmetest.importfehler(text, tmp_path, ()) == []
@@ -177,13 +178,15 @@ def test_eine_alte_tabelle_wege_wird_genannt(tmp_path):
 
 # --- der Aufruf ----------------------------------------------------------------------------------
 
-def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_c():
+def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_d():
+    """Seit Welle S5d mit den Werkzeugen rund ums Modell (d); der Berater (consultant) zieht erst mit S7."""
     r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "--hilfe"], capture_output=True,
                        text=True, encoding="utf-8", errors="replace", timeout=60)
     assert r.returncode == 0, r.stderr
     verben = set(re.findall(r"^  ([a-z]+)\b", r.stdout.split("Verben:")[1].split("\n\n")[0], re.M))
     assert verben == {"bau", "openrouter", "entladen", "harry", "marv", "frank", "axel",
-                      "plan", "aushaertung", "abschluss"}, verben
+                      "plan", "aushaertung", "abschluss",
+                      "notiz", "textmass", "ausschau", "interview", "stresstest", "benchmark", "durchsicht"}, verben
     for satz in ("Den Weg gibt das Kit", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_PRODUKTIVCODE",
                  "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX"):
         assert satz in r.stdout, satz

@@ -19,10 +19,28 @@ Fuer die Pruefrollen (Welle S5b), wie team.config sie ableitet:
 
 Ohne Wert gilt die Vorgabe des Kits. Geliefert wird je Ordner ein relativer
 Pfad mit `/`, ohne `./` davor und ohne `/` dahinter.
+
+Dazu die Daten der Maschine, nie im Repo (Welle S5d): WERKBANK_HEIM, Vorgabe
+~/.werkbank — die Verlaeufe von Stresstest und Benchmark, die Datensaetze der
+Benchmarks und die Arbeitsordner des Messstands.
 """
 import os
+from pathlib import Path
 
 VORGABE = {"TEAM_PRODUKTIVCODE": "src", "TEAM_TEST_ORDNER": "tests", "TEAM_PLAN_ORDNER": "plans"}
+VARIABLEN = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE",
+             "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")
+
+
+def ohne_projekt(umgebung):
+    """Die Umgebung ohne die Ordner des Projekts (VARIABLEN): fuer einen Bau in einem fremden Repo, das wie die
+    Aufgaben des Messstands die Vorgabe src/, tests/, plans/ hat (Welle S5d)."""
+    return {k: v for k, v in umgebung.items() if k.upper() not in VARIABLEN}
+
+
+def heim():
+    """Die Daten der Maschine (Welle S5d): WERKBANK_HEIM, Vorgabe ~/.werkbank."""
+    return Path(os.environ.get("WERKBANK_HEIM") or Path.home() / ".werkbank")
 
 
 def _norm(wert):

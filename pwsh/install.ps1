@@ -1307,6 +1307,15 @@ function Kopiere-Werkbank {
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests\daten') -File -ErrorAction SilentlyContinue)) {
         Kopiere $f.FullName "team/werkbank/tests/daten/$($f.Name)" -Immer:$Immer
     }
+    # Welle S5d: der Messstand samt Sieb und Stichprobe aus K5; die Datensaetze laedt
+    # `werkbank.py benchmark laden` je Maschine nach ~/.werkbank/, nie ins Projekt.
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\messstand') -File -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Extension -in '.py', '.md' })) {
+        Kopiere $f.FullName "team/werkbank/messstand/$($f.Name)" -Immer:$Immer
+    }
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\messstand\ergebnisse') -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+        Kopiere $f.FullName "team/werkbank/messstand/ergebnisse/$($f.Name)" -Immer:$Immer
+    }
     $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }

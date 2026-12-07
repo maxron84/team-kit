@@ -4,27 +4,39 @@
 
 Uebernommen aus `Feld H` (Stand 5a1631c), Verbgruppe (a): der Bau samt
 Modellzugang (Welle S5a), (b): die Pruefrollen Harry, Marv, Frank und Axel
-(Welle S5b), und (c): der Architekt mit plan, aushaertung und abschluss
-(Welle S5c). Die Werkzeuge rund ums Modell folgen mit S5d. Gerufen wird die Werkbank vom Kit
-ueber die Naht (`TEAM_PROGRAMM_BAU`, `programmstufe.py fahren`) oder von Hand
-aus der Wurzel des Projekts.
+(Welle S5b), (c): der Architekt mit plan, aushaertung und abschluss
+(Welle S5c), und (d): die Werkzeuge rund ums Modell — notiz, textmass,
+ausschau, interview, stresstest, benchmark, durchsicht — samt Messstand
+(Welle S5d). Der Berater (consultant) folgt mit S7. Gerufen wird die Werkbank
+vom Kit ueber die Naht (`TEAM_PROGRAMM_BAU`, `programmstufe.py fahren`) oder
+von Hand aus der Wurzel des Projekts.
 """
 
 import argparse
+import contextlib
 import os
 import sys
+import time
 from pathlib import Path
 
 import abschluss
 import aushaertung
+import ausschau
 import axel
 import bau
+import benchmark
+import durchsicht
 import frank
+import interview
 import lmrest
 import lmsteuerung
+import notiz
 import openrouter
 import planer
+import stresstest
 import sweep
+import textmass
+from modellwahl import Abgelehnt, waehle
 
 PROGRAMM = "werkbank"
 
@@ -46,6 +58,10 @@ class _Parser(argparse.ArgumentParser):
 
 
 HILFE_ENDE = """Verben:
+  notiz <datei> [<datei> ...]   Notiz zu jeder Datei in den Notizordner schreiben
+  notiz --alle                  Notiz zu jeder Datei unter dem Eingang ohne aktuelle Notiz
+                                (versteckte Dateien und Ordner uebergangen; erst die
+                                Ablehnungen, dann nach Modell gruppiert; am Ende Zusammenfassung)
   bau <plan> <stufe>            Stufe <stufe> des Plans vom lokalen Modell bauen lassen
   bau <plan> <stufe> --trocken  nur Schaetzung und Auftrag zeigen, nichts senden, nichts aendern
                                 Ziel ist das Git-Repo des aktuellen Ordners (aus dessen Wurzel
@@ -136,6 +152,71 @@ HILFE_ENDE = """Verben:
                                 Sonst bleibt das Modell nach jedem Aufruf geladen; nach 15 Minuten ohne
                                 Anfrage entlaedt LM Studio es selbst, bei Strg+C die Werkbank sofort
                                 Exit 4: LM Studio nicht erreichbar oder Sperre belegt
+  textmass [<datei> ...] [--seit <commit>]
+                                Textmass des Wissens: Token je Datei gegen die Grenze, Woerter
+                                je Satz; ohne Datei alle versionierten .md-Dateien; --seit zeigt
+                                das Wachstum seit <commit>. Kuerzt nie, schreibt nichts.
+                                Exit 3: Eingabe abgelehnt (Datei fehlt, Stand unbekannt)
+                                Exit 7: Hinweise (zu lang)
+                                Exit 130: abgebrochen (Strg+C)
+  ausschau                      neue Modelle bei Hugging Face und OpenRouter suchen, je Art eine
+                                Suche (Sprache, Embedding, Decision); schreibt nur Fakten in den
+                                Notizordner unter ausschau/, nur was ganz auf die 5080 passt (Grenze
+                                im Bericht), laedt nichts herunter.
+                                werkbank.toml [ausschau]: tage (Vorgabe 30), je_suche (30)
+                                Exit 2: Notizordner und Eingang ueberlappen
+                                Exit 3: [ausschau] falsch
+                                Exit 4: Quelle nicht erreichbar
+  interview                     Interview zum Techstack: legt <Plan-Ordner>/techstack.md mit Fragen
+                                an, empfiehlt nach festen Regeln (Zielplattform, Kenntnis mal Gewicht,
+                                was die Werkbank traegt) und traegt den Entscheid in werkbank.toml
+                                ein (Tabelle [techstack]); aus der Wurzel des Projekts aufrufen
+                                Exit 3: Antwort, Entscheid oder werkbank.toml nicht in Ordnung
+                                Exit 7: Fragen oder Entscheid offen
+  stresstest [<komponente> ...] [--minuten <n>]
+                                Stresstest der Maschine, Vorgabe 20 Minuten, nach Gewicht verteilt
+                                auf karte, prozessor, speicher, platte und misch (ohne Namen alle):
+                                Lage vorab, nvidia-smi im Hintergrund, Urteil gruen oder rot je
+                                Pruefung, Bericht im Notizordner unter stresstest/, Verlauf der
+                                Maschine in ~/.werkbank/stresstest.jsonl (Massstab: der erste Lauf)
+  stresstest lage               nur die Lage, ohne Last (unter einer Minute)
+  stresstest fenster            nicht in der Werkbank des Kits: Die Fenster-Messung braucht das
+                                Python-Paket von LM Studio, Windows und ein festes Modell. Ein Projekt
+                                mit eigenem pruefstand/fenster.py und pruefstand/.venv faehrt sie dort
+                                werkbank.toml [stresstest]: abfall_prozent (10), geteilt_gb (1),
+                                hwinfo (CSV von HWiNFO64, leer heisst ohne)
+                                Exit 3: Komponente, Minuten oder [stresstest] nicht in Ordnung, oder
+                                fenster ohne Pruefstand
+                                Exit 4: LM Studio nicht erreichbar oder Sperre belegt
+                                Exit 6: rot
+  benchmark kurz|lang [<modell> ...]
+                                Benchmark: kurz 18 Aufgaben, je Benchmark die ersten drei der
+                                Stichprobe aus K5, lang alle 120; jedes Modell loest jede Aufgabe allein
+                                (bau mit WERKBANK_MODELL); ohne Namen turbo und 72k, sonst Schluessel aus
+                                LM Studio, das Fenster von dort. Bericht je Modell im Notizordner unter
+                                benchmark/: geloest, Zeit, Token, leere und abgeschnittene Antworten, Wh
+                                und Cent je geloeste Aufgabe; Verlauf in ~/.werkbank/benchmark.jsonl, mit
+                                Vergleich und den anderen Modellen; die Daten unter ~/.werkbank/benchmarks/
+                                werkbank.toml [benchmark]: strompreis (0.35 Euro je kWh, nur die Karte)
+                                Exit 3: Art, Modell, Messstand, Daten, [benchmark] nicht in Ordnung oder
+                                ein Modell schon geladen
+                                Exit 4: LM Studio nicht erreichbar oder Sperre belegt
+  benchmark laden               laedt die Datensaetze der Benchmarks einmal je Maschine nach
+                                ~/.werkbank/benchmarks/, nie ins Repo, und prueft jeden gegen seine
+                                Pruefsumme; zwei gibt es nur als Parquet, die Umsetzung braucht einmalig
+                                pyarrow (siehe team/werkbank/messstand/benchmarks_laden.py)
+                                Exit 1: etwas fehlt oder weicht ab (Grund auf stderr)
+  durchsicht                    Durchsicht des Codes: im Produktivcode, in den Tests und im weiteren
+                                Code alte Namen, Funktionen, die kein Code aufruft (nennen Tests sie,
+                                urteilt das lokale Modell: tot oder gebraucht), Tests mit Marke ("alt
+                                oder neu", "vorher wie nachher"); Bericht im Notizordner unter durchsicht/
+                                Exit 4: LM Studio nicht erreichbar
+                                Exit 6: etwas gefunden
+  durchsicht umbenennen         ersetzt jeden alten Namen durch den neuen (MODELL_TURBO, MODELL_GROSS,
+                                GRENZE_TURBO_TOKEN, GRENZE_GROSS_TOKEN); committet nur, wenn jede Datei
+                                kompiliert und die volle Suite gruen ist, sonst ist alles wie vorher
+                                Exit 3: Baum nicht sauber oder ein Fund offen
+                                Exit 6: rot, nichts geaendert
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -159,11 +240,16 @@ Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_NOTIZEN  Notizen und Protokoll (notizen)
   WERKBANK_SPERRE   Sperrdatei, ein LM-Studio-Server pro Maschine (<Temp-Ordner>/werkbank-lmstudio.lock)
                     daneben die Zustandsdatei mit .json: welche Modelle die Werkbank geladen hat
+  WERKBANK_HEIM     Daten der Maschine, nie im Repo: Verlaeufe, Datensaetze der Benchmarks,
+                    Arbeitsordner des Messstands (~/.werkbank)
+  WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl
+  WERKBANK_NVIDIA_SMI  nvidia-smi fuer den Messkern (nvidia-smi aus dem PATH)
   OPENROUTER_API_KEY  Schluessel fuer OpenRouter, nur fuer bau --entfernt und openrouter (keiner)
   WERKBANK_OPENROUTER  gesetzt (nicht 0): bau, harry, marv, frank, axel, plan, aushaertung und
                       abschluss fragen OpenRouter statt LM Studio (Modell aus [openrouter],
                       Fehler bei OpenRouter mit Grund als Exit 3 oder 4); entladen ohne LM Studio
-                      meldet nichts statt Exit 4 (leer)
+                      meldet nichts statt Exit 4; stresstest, benchmark, durchsicht und notiz
+                      bleiben lokal (leer)
 """
 
 
@@ -179,6 +265,9 @@ def _parser():
         "--hilfe", "-h", action="help", help="diese Hilfe zeigen"
     )
     verben = parser.add_subparsers(dest="verb", metavar="verb")
+    n = verben.add_parser("notiz", add_help=False, help="Notiz zu einzelnen Dateien")
+    n.add_argument("dateien", nargs="*", metavar="datei")
+    n.add_argument("--alle", action="store_true")
     b = verben.add_parser("bau", add_help=False, help="Stufe eines Plans bauen")
     b.add_argument("plan")
     b.add_argument("stufe", type=int)
@@ -207,7 +296,257 @@ def _parser():
     a_gruppe.add_argument("--entfernt", action="store_true")
     verben.add_parser("openrouter", add_help=False, help="OpenRouter pruefen")
     verben.add_parser("entladen", add_help=False, help="Modelle der Werkbank entladen, verdraengte zurueckladen")
+    t = verben.add_parser("textmass", add_help=False, help="Textmass des Wissens im Repo")
+    t.add_argument("pfade", nargs="*", metavar="datei")
+    t.add_argument("--seit")
+    verben.add_parser("ausschau", add_help=False, help="neue Modelle suchen")
+    verben.add_parser("interview", add_help=False, help="Interview zum Techstack")
+    st = verben.add_parser("stresstest", add_help=False, help="Stresstest der Maschine, Komponenten waehlbar")
+    st.add_argument("namen", nargs="*", metavar="komponente")
+    st.add_argument("--minuten", type=float, default=stresstest.MINUTEN)
+    bm = verben.add_parser("benchmark", add_help=False, help="Benchmark kurz oder lang, Modelle vergleichen")
+    bm.add_argument("art", metavar="kurz|lang|laden")
+    bm.add_argument("namen", nargs="*", metavar="modell")
+    ds = verben.add_parser("durchsicht", add_help=False, help="alte Namen und Reste suchen, umbenennen")
+    ds.add_argument("was", nargs="?", choices=("umbenennen",))
     return parser
+
+
+def _ueberlappen(raw, notizen):
+    raw, notizen = Path(raw).resolve(), Path(notizen).resolve()
+    return raw == notizen or raw in notizen.parents or notizen in raw.parents
+
+
+def _reihenfolge(dateien):
+    """Ablehnungen zuerst (kosten keinen Modellaufruf), dann nach Modell gruppiert."""
+    abgelehnt, nach_modell = [], {}
+    for datei in dateien:
+        try:
+            nach_modell.setdefault(waehle(datei).modell, []).append(datei)
+        except Abgelehnt:
+            abgelehnt.append(datei)
+    return abgelehnt + [d for modell in sorted(nach_modell) for d in nach_modell[modell]]
+
+
+def _zusammenfassung(zeilen):
+    print("\nZusammenfassung:")
+    summen = {}
+    for datei, ergebnis, modell, sekunden in zeilen:
+        print(f"  {datei}: {ergebnis}, {modell or '-'}, {sekunden:.1f} s")
+        if modell:
+            summen[modell] = summen.get(modell, 0.0) + sekunden
+    for modell in sorted(summen):
+        print(f"  Summe {modell}: {summen[modell]:.1f} s")
+
+
+def _notiz(dateien, alle=False):
+    url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+    raw = os.environ.get("WERKBANK_RAW") or "raw"
+    notizen = os.environ.get("WERKBANK_NOTIZEN") or "notizen"
+    if _ueberlappen(raw, notizen):
+        sys.stderr.write(f"{PROGRAMM}: Notizordner und Eingang überlappen: {notizen} / {raw}\n")
+        return EXIT_AUFRUF
+    if alle:
+        if dateien:
+            sys.stderr.write(f"{PROGRAMM}: --alle und Dateien schließen sich aus\n")
+            return EXIT_AUFRUF
+        if not Path(raw).is_dir():
+            sys.stderr.write(f"{PROGRAMM}: Eingang fehlt: {raw}\n")
+            return EXIT_AUFRUF
+        dateien = _reihenfolge(notiz.offene_dateien(raw, notizen))
+    elif not dateien:
+        sys.stderr.write(f"{PROGRAMM}: Datei oder --alle angeben\n")
+        return EXIT_AUFRUF
+    code = EXIT_OK
+    zeilen = []
+    with contextlib.ExitStack() as stapel:
+        sitzung = []
+        gescheitert = {}
+
+        class _Gemerkt:
+            """Merkt gescheiterte Modell-Ladungen: kein zweiter Versuch je Modell (HM-6)."""
+
+            def __init__(self, echt):
+                self.echt = echt
+
+            def modell(self, name):
+                if name in gescheitert:
+                    raise gescheitert[name]
+                try:
+                    return self.echt.modell(name)
+                except lmsteuerung.LmStudioFehler as fehler:
+                    gescheitert[name] = fehler
+                    raise
+
+        def sitzung_fn():
+            # Scheitert der Eintritt (Server kommt nicht hoch), nicht fuer jede Datei
+            # neu versuchen: sonst kostet jede Datei eine volle Frist (HM-6).
+            if not sitzung:
+                try:
+                    sitzung.append(_Gemerkt(stapel.enter_context(lmsteuerung.Sitzung(url=url))))
+                except lmsteuerung.LmStudioFehler as fehler:
+                    sitzung.append(fehler)
+                    print(f"{PROGRAMM}: Sitzung: {fehler}", file=sys.stderr)
+            if isinstance(sitzung[0], Exception):
+                raise sitzung[0]
+            return sitzung[0]
+
+        try:
+            for datei in dateien:
+                start = time.monotonic()
+                try:
+                    modell = waehle(datei).modell
+                except Abgelehnt:
+                    modell = None
+                ergebnis = "ok"
+                try:
+                    ziel = notiz.erzeuge(datei, raw, notizen, url, sitzung_fn)
+                    print(f"{datei}: ok -> {ziel}")
+                except Abgelehnt as grund:
+                    print(f"{datei}: abgelehnt: {grund}", file=sys.stderr)
+                    code = max(code, EXIT_EINGABE_ABGELEHNT)
+                    ergebnis = "abgelehnt"
+                except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+                    print(f"{datei}: LM Studio: {fehler}", file=sys.stderr)
+                    code = max(code, EXIT_LMSTUDIO)
+                    ergebnis = "LM Studio"
+                except lmrest.AntwortUnbrauchbar as fehler:
+                    print(f"{datei}: Antwort unbrauchbar: {fehler}", file=sys.stderr)
+                    code = max(code, EXIT_ANTWORT_UNBRAUCHBAR)
+                    ergebnis = "Antwort unbrauchbar"
+                except Exception as fehler:
+                    print(f"{datei}: Programmfehler: {fehler!r}", file=sys.stderr)
+                    code = max(code, EXIT_PROGRAMMFEHLER)
+                    ergebnis = "Programmfehler"
+                zeilen.append((datei, ergebnis, modell, time.monotonic() - start))
+        except KeyboardInterrupt:
+            if sitzung and not isinstance(sitzung[0], Exception):
+                sitzung[0].echt.abbruch()
+            return EXIT_ABGEBROCHEN
+    if alle:
+        _zusammenfassung(zeilen)
+    return code
+
+
+def _ausschau():
+    """Sucht neue Modelle bei Hugging Face und OpenRouter, schreibt den Bericht mit dem, was ganz auf die 5080 passt."""
+    raw = os.environ.get("WERKBANK_RAW") or "raw"
+    notizen = os.environ.get("WERKBANK_NOTIZEN") or "notizen"
+    if _ueberlappen(raw, notizen):
+        sys.stderr.write(f"{PROGRAMM}: Notizordner und Eingang überlappen: {notizen} / {raw}\n")
+        return EXIT_AUFRUF
+    try:
+        ziel, anzahl = ausschau.ausschau(Path(os.getcwd()), notizen)
+    except ausschau.AusschauFalsch as fehler:
+        print(f"{PROGRAMM}: ausschau: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except ausschau.AusschauWeg as fehler:
+        print(f"{PROGRAMM}: ausschau: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except OSError as fehler:
+        print(f"{PROGRAMM}: ausschau: Bericht nicht schreibbar: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(f"Ausschau: {anzahl} neue Modelle, Bericht: {ziel}")
+    return EXIT_OK
+
+
+def _interview():
+    """Interview zum Techstack im aktuellen Ordner: Fragen anlegen, nach Regeln empfehlen, Entscheid eintragen."""
+    try:
+        code, meldung = interview.interview(Path(os.getcwd()))
+    except interview.InterviewFalsch as fehler:
+        print(f"{PROGRAMM}: interview: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except OSError as fehler:
+        print(f"{PROGRAMM}: interview: nicht schreibbar: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung)
+    return code
+
+
+def _stresstest(namen, minuten):
+    """Stresstest (K27, BL-35): Komponenten an- und abwählbar, Urteil grün oder rot, Bericht im Notizordner unter
+    stresstest/."""
+    try:
+        code, meldung = stresstest.lauf(Path(os.getcwd()), namen, minuten)
+    except stresstest.StresstestFalsch as fehler:
+        print(f"{PROGRAMM}: stresstest: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: stresstest: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except OSError as fehler:
+        print(f"{PROGRAMM}: stresstest: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung)
+    return code
+
+
+def _benchmark(art, namen):
+    """Benchmark (K28, BL-35): kurz oder lang, Modelle als Namen; Bericht im Notizordner unter benchmark/. Mit laden
+    (Welle S5d) laedt und prueft der Lader des Messstands die Datensaetze der Maschine."""
+    if art == "laden":
+        return _benchmark_laden(namen)
+    try:
+        code, meldung = benchmark.lauf(Path(os.getcwd()), art, namen)
+    except benchmark.BenchmarkFalsch as fehler:
+        print(f"{PROGRAMM}: benchmark: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: benchmark: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except OSError as fehler:
+        print(f"{PROGRAMM}: benchmark: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung)
+    return code
+
+
+def _benchmark_laden(namen):
+    """benchmark laden (Welle S5d): der Lader des Messstands (messstand/benchmarks_laden.py), wie von Hand gerufen;
+    die Datensaetze kommen nach <WERKBANK_HEIM>/benchmarks, nie ins Repo. Exit 0 oder 1 vom Lader."""
+    if namen:
+        print(f"{PROGRAMM}: benchmark laden nimmt keine Modelle: {' '.join(namen)}", file=sys.stderr)
+        return EXIT_AUFRUF
+    ordner = str(benchmark.MESSSTAND)
+    if ordner not in sys.path:
+        sys.path.insert(0, ordner)
+    import benchmarks_laden
+    try:
+        return benchmarks_laden.main([])
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+
+
+def _durchsicht(was):
+    """Durchsicht (K29, BL-36): ohne was die Suche mit Bericht im Notizordner unter durchsicht/, mit umbenennen die alten
+    Namen ersetzen, nur mit grüner Suite."""
+    try:
+        if was == "umbenennen":
+            code, meldung = durchsicht.umbenennen(Path(os.getcwd()))
+        else:
+            code, meldung = durchsicht.suche(Path(os.getcwd()))
+    except durchsicht.DurchsichtFalsch as fehler:
+        print(f"{PROGRAMM}: durchsicht: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: durchsicht: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except OSError as fehler:
+        print(f"{PROGRAMM}: durchsicht: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    print(meldung)
+    return code
 
 
 def _frank(hm):
@@ -354,6 +693,20 @@ def main(argv=None):
         return _openrouter()
     if args.verb == "entladen":
         return _entladen()
+    if args.verb == "notiz":
+        return _notiz(args.dateien, args.alle)
+    if args.verb == "textmass":
+        return textmass.verb(args.pfade, args.seit)
+    if args.verb == "ausschau":
+        return _ausschau()
+    if args.verb == "interview":
+        return _interview()
+    if args.verb == "stresstest":
+        return _stresstest(args.namen, args.minuten)
+    if args.verb == "benchmark":
+        return _benchmark(args.art, args.namen)
+    if args.verb == "durchsicht":
+        return _durchsicht(args.was)
     parser.print_help()
     return EXIT_OK
 

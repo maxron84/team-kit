@@ -640,8 +640,10 @@ $lokalLog = Join-Path $basis 'install-lokal.log'
 & (Join-Path $KIT 'pwsh\install.ps1') $lokalZiel -NichtInteraktiv -OhneSelbsttest -Lokal *> $lokalLog
 $werkbankDa = (Test-Path (Join-Path $lokalZiel 'team\werkbank\werkbank.py')) -and
               (Test-Path (Join-Path $lokalZiel 'team\werkbank\kitpfade.py')) -and
-              (Test-Path (Join-Path $lokalZiel 'team\werkbank\tests\conftest.py'))
-Pruefe '-Lokal: team/werkbank/ liegt da, samt Tests' $werkbankDa $true
+              (Test-Path (Join-Path $lokalZiel 'team\werkbank\tests\conftest.py')) -and
+              (Test-Path (Join-Path $lokalZiel 'team\werkbank\messstand\messstand.py')) -and
+              (Test-Path (Join-Path $lokalZiel 'team\werkbank\messstand\ergebnisse\stichprobe-k5.json'))
+Pruefe '-Lokal: team/werkbank/ liegt da, samt Tests und Messstand (S5d)' $werkbankDa $true
 Pruefe '-Lokal: werkbank.toml aus der Vorlage' (Test-Path (Join-Path $lokalZiel 'werkbank.toml')) $true
 $konfigPs1 = Get-Content -Raw -LiteralPath (Join-Path $lokalZiel 'team.config.ps1') -ErrorAction SilentlyContinue
 Pruefe '-Lokal: TEAM_PROGRAMM_BAU zeigt auf die Werkbank' `

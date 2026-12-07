@@ -1,0 +1,728 @@
+{
+ "stand": "5868b59",
+ "zeit": "2026-10-29T11:57:10+01:00",
+ "sieb": "pruefstand/ergebnisse/sieb-k5.json",
+ "anzahl": 20,
+ "aufgaben": [
+  {
+   "benchmark": "quixbugs",
+   "name": "shunting_yard",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "next_palindrome",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "lis",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "lcs_length",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "powerset",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "topological_ordering",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "bucketsort",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "shortest_paths",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "bitcount",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "reverse_linked_list",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "get_factors",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "is_valid_parenthesization",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "kheapsort",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "detect_cycle",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "kth",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "shortest_path_length",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "find_in_sorted",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "longest_common_subsequence",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "depth_first_search",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "quixbugs",
+   "name": "sqrt",
+   "art": "fehler",
+   "teil": ""
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-53",
+   "art": "fehler",
+   "teil": "excess logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-29",
+   "art": "fehler",
+   "teil": "function misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-105",
+   "art": "fehler",
+   "teil": "missing logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-3",
+   "art": "fehler",
+   "teil": "operator misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-101",
+   "art": "fehler",
+   "teil": "value misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-102",
+   "art": "fehler",
+   "teil": "variable misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-139",
+   "art": "fehler",
+   "teil": "excess logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-115",
+   "art": "fehler",
+   "teil": "function misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-155",
+   "art": "fehler",
+   "teil": "missing logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-36",
+   "art": "fehler",
+   "teil": "operator misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-45",
+   "art": "fehler",
+   "teil": "value misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-68",
+   "art": "fehler",
+   "teil": "variable misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-113",
+   "art": "fehler",
+   "teil": "excess logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-27",
+   "art": "fehler",
+   "teil": "function misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-93",
+   "art": "fehler",
+   "teil": "missing logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-112",
+   "art": "fehler",
+   "teil": "operator misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-31",
+   "art": "fehler",
+   "teil": "value misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-110",
+   "art": "fehler",
+   "teil": "variable misuse"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-83",
+   "art": "fehler",
+   "teil": "excess logic"
+  },
+  {
+   "benchmark": "humanevalfix",
+   "name": "python-66",
+   "art": "fehler",
+   "teil": "function misuse"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "48_max_sum_subarray-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "89_palindrome_detector-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "91_interest_calculator-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "107_multiindex_sort-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "90_dna_transcriber-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "2_cov_corr-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "14_matrix_operations-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "31_bookkeeping-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "55_bm25-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "20_html_parser-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "56_interference_vars-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "56_interference_vars-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "102_nfa-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "112_elliptic_curves-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "111_coprime_euler-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "18_deck_of_cards-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "50_syllable_count-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "103_postfix-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "101_house_prices-ausfuehrlich",
+   "art": "anweisung",
+   "teil": "ausfuehrlich"
+  },
+  {
+   "benchmark": "canitedit",
+   "name": "3_hello_world-knapp",
+   "art": "anweisung",
+   "teil": "knapp"
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-85",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-20",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-33",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-3",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-99",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-78",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-18",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-83",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-22",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-60",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-13",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-47",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-2",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-98",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-68",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-24",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-58",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-86",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-26",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "classeval",
+   "name": "classeval-43",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "pov",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "go-counting",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "hangman",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "wordy",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "list-ops",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "dominoes",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "forth",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "bottle-song",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "poker",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "react",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "phone-number",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "scale-generator",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "sgf-parsing",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "transpose",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "food-chain",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "affine-cipher",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "zipper",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "pig-latin",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "paasio",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "polyglot",
+   "name": "dot-dsl",
+   "art": "vorgabe",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "i18n_JavaScriptCatalog_get_paths",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "feedgenerator_Atom1Feed_add_item_elements",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "builtin_BuiltinVariable_call_setattr",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "checks_BaseModelAdminChecks__check_raw_id_fields_item",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "shell_Command_python",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "doc_DocCLI_display_plugin_list",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "config_AppConfig__path_from_module",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "diffsettings_Command_output_hash",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "weather_NWSWeather__forecast",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "quiver_Barbs__make_barbs",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "finders_FileSystemFinder_check",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "checks_ModelAdminChecks__check_inlines_item",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "kernel_SpyderKernel_get_fault_text",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "gateway_Gateway_get_and_delete_all_sms",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "doc_DocCLI_get_role_man_text",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "group_batch_fusion_GroupLinearFusion_fuse",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "operations_DatabaseOperations_bulk_insert_sql",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "split_cat_SplitCatSimplifier_replace_cat",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "generator_GenOpTestCase_out_variant_op_test_case_generator",
+   "art": "refactoring",
+   "teil": ""
+  },
+  {
+   "benchmark": "refactor",
+   "name": "checks_BaseModelAdminChecks__check_autocomplete_fields_item",
+   "art": "refactoring",
+   "teil": ""
+  }
+ ]
+}

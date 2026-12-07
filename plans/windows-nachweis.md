@@ -44,7 +44,7 @@ Dazu Python 3.11 als Mindeststand des ganzen Kits (vor Welle S5): ein Punkt.
 Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 -Lokal`): drei Punkte.
 Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Architekt der Werkbank: ein
-Punkt.
+Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -316,6 +316,15 @@ was dastehen muss.
   Sequenz in pwsh: `Set-Content`, `.\vollautomatik.cmd --pruefen &&` …,
   `Remove-Item Env:TEAM_REDTEAM_FOCUS`). Blind geschrieben sind die drei
   Befehle des Architekten in `Werkbank-Zeilen` (`pwsh/install.ps1`).
+- [ ] Welle S5d, die Werkzeuge rund ums Modell (gebaut 2026-12-07) — Schritt 3:
+  `test_bl354_s5d_…` (`-Lokal` legt den Messstand; die Verben durchs Programm,
+  ohne Karte) und die Suite der Werkbank (`python -m pytest
+  geteilt/werkbank/tests -q`; unter Linux 2095 passed und 12 skipped — die 12
+  sind Fälle der Windows-Dateinamen im Messstand, `test_hm41_…` und
+  `test_hm42_…`, unter Windows laufen sie mit). Blind geschrieben sind in
+  `pwsh/install.ps1` die zwei Schleifen von `Kopiere-Werkbank`, die
+  `messstand/` und `messstand/ergebnisse/` legen, und in `kit-test.ps1`,
+  Schritt 6d, die zwei Dateien des Messstands in der ersten Prüfung.
 
 ## Nach dem Lauf
 

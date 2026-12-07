@@ -81,7 +81,11 @@ def kit_dateien(kit, ziel):
             # Welle S5a: die Werkbank des local kit, nur wo sie liegt (--lokal).
             ("geteilt/werkbank", "*.py", "team/werkbank"),
             ("geteilt/werkbank/tests", "*.py", "team/werkbank/tests"),
-            ("geteilt/werkbank/tests/daten", "*", "team/werkbank/tests/daten")):
+            ("geteilt/werkbank/tests/daten", "*", "team/werkbank/tests/daten"),
+            # Welle S5d: der Messstand samt Sieb und Stichprobe aus K5.
+            ("geteilt/werkbank/messstand", "*.py", "team/werkbank/messstand"),
+            ("geteilt/werkbank/messstand", "*.md", "team/werkbank/messstand"),
+            ("geteilt/werkbank/messstand/ergebnisse", "*.json", "team/werkbank/messstand/ergebnisse")):
         for f in glob.glob(os.path.join(kit, ordner, muster)):
             if os.path.isfile(f):
                 paare.append(f"{ziel_ordner}/{os.path.basename(f)}")

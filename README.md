@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3021](https://img.shields.io/badge/Regressionstests-3021-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3028](https://img.shields.io/badge/Regressionstests-3028-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 321 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 322 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3021 Regressionstests.
+`TEAM.md` und 3028 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 8 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 9 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -147,7 +147,9 @@ Welle, der Zuruf für einen Lauf, hat drei davon mitgebaut (`BL-377`, `BL-380`,
 `BL-381`), die vierte, der Architekt im Loop, `BL-379`; `BL-378` folgt mit der
 sechsten. Beim Nachweis der dritten Welle kam ein kit-eigener dazu: Die Startprüfung
 übersieht eine ungebuchte Sitzung von kurz vor Mitternacht, wenn das Ledger
-nur Zeilen von heute trägt (`BL-382`).
+nur Zeilen von heute trägt (`BL-382`). Beim Umzug der Werkzeuge in Welle S5d
+blieb die Fenster-Messung in `Feld H`: Sie braucht das Python-Paket von LM
+Studio und Windows (`BL-383`, Entscheid des Owners).
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -454,7 +456,8 @@ konfiguriertes Programm statt der Agenten-CLI, etwa eine Werkbank mit lokalem
 Modell, und der Loop quittiert die Stufe am Diff (`BL-352`, Abschnitt in
 `TEAM.md`). Seit Welle S5a bringt das Kit diese Werkbank selbst mit:
 `install --lokal` legt sie nach `team/werkbank/`, und die Befehle des Baus,
-der Prüfrollen und des Architekten zeigen auf sie (S5b, S5c). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
+der Prüfrollen und des Architekten zeigen auf sie (S5b, S5c); seit S5d mit
+den Werkzeugen rund ums Modell, vom Stresstest bis zum Benchmark. Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
 laufen auch die Prüfrollen über ihr Programm; das Kit prüft am Diff und am
 Beutebuch, ohne Rückfall auf die CLI (`BL-354`). Für einen Lauf setzt der
 Zuruf `--lokal`, `--openrouter` oder `--entfernt` den Weg, an jedem Einstieg;
@@ -499,7 +502,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld I`** | Greenfield, Windows 11, **einbahnig pwsh**: Workflow-Definitionen (XML) einer Software für verwalteten Dateitransfer, dazu eine Prüfkette in Python — die Rollen erreichen das Zielsystem nicht, Laufzeitbelege kommen als Joblog eines Handlaufs | Acht Kaskaden vom 2026-10-29 bis zum 2026-11-25 (Stand der jüngsten Meldung), eine erste Version nach der zweiten Kaskade; die Suite wuchs dabei auf rund 1400 Tests in `Feld I`. `BL-367`…`BL-376` — **zehn Funde aus elf Meldungen**, darunter CHANGELOG-Einträge, die nach einem Versionsschnitt unter der alten Version landen, bei Frank wie bei Ralph (`BL-369`), die Auto-Memory des Architekten im Kontext jeder Rolle (`BL-370`) und Funde, die den Menschen brauchen und im Loop keinen Ausgang haben (`BL-372`) |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-382`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-383`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (311 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -554,8 +557,10 @@ Anwender, nie vom Installer.
 **Das local kit: `--lokal`** (`-Lokal`; Skizze H, Welle S5a). Dazu kommt die
 Werkbank des Kits nach `team/werkbank/` — ein Programm, das dem lokalen
 Modell kleine, feste Aufträge gibt und das Ergebnis selbst prüft —, samt
-ihren Tests, dazu `werkbank.toml` (wenn sie fehlt) und `/notizen/` in der
-`.gitignore`. In einer frisch geschriebenen Konfiguration zeigt
+ihren Tests und dem Messstand der Benchmarks, dazu `werkbank.toml` (wenn sie
+fehlt) und `/notizen/` in der `.gitignore`. Die Datensätze der Benchmarks
+lädt `werkbank.py benchmark laden` je Maschine nach `~/.werkbank/`, nie ins
+Projekt. In einer frisch geschriebenen Konfiguration zeigt
 `TEAM_PROGRAMM_BAU` auf sie; den Weg wählt weiter der Mensch
 (`TEAM_WEG_RALPH`, Zuruf `--lokal`). Ohne den Schalter kommt sie nicht ins
 Projekt, und die Zahlen oben gelten für diesen Fall. Ein Projekt, das sie
@@ -762,11 +767,12 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       eine zweite ORCHESTRIERUNG, kein zweiter Zustandscode
 ├── prompts/            Sechs Rollen-Briefings (inkl. Architekt)
 ├── werkbank/           Die Werkbank des local kit (Skizze H, Welle S5): der
-│                       Bau samt Modellzugang, die Prüfrollen und der
-│                       Architekt, übernommen aus `Feld H`; nur mit
-│                       install --lokal im Projekt, ihre Suite unter
-│                       tests/ läuft für sich
-├── tests/              246 Testdateien, 3021 Fälle — der Doppelbahn-Harnisch
+│                       Bau samt Modellzugang, die Prüfrollen, der
+│                       Architekt und die Werkzeuge rund ums Modell,
+│                       übernommen aus `Feld H`, unter messstand/ der
+│                       Messstand der Benchmarks; nur mit install --lokal
+│                       im Projekt, ihre Suite unter tests/ läuft für sich
+├── tests/              247 Testdateien, 3028 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -920,7 +926,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-382` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-383` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -975,7 +981,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-382`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-383`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —
@@ -1030,11 +1036,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3021 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3028 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 3021 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 3028 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1072,7 +1078,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 321 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 322 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

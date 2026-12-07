@@ -734,6 +734,15 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   abschluss`), `abschluss` legt das Abschluss-Doc neben den Plan und fragt mit
   dem Weg `openrouter` OpenRouter. Ohne `--lokal` schreiben beide nur den Teil
   ohne Modell und lassen den Rest dir oder Claude.
+- **Die Werkzeuge rund ums Modell** (Welle S5d) laufen nur auf deinen Befehl:
+  `notiz`, `textmass`, `ausschau` (neue Modelle), `interview` (Techstack,
+  Fragen unter `<Plan-Ordner>/techstack.md`), `stresstest` (die Maschine unter
+  Last), `benchmark kurz|lang` (Modelle vergleichen, mit dem Messstand unter
+  `team/werkbank/messstand/`) und `durchsicht` (alte Namen, Funktionen ohne
+  Aufruf im Produktivcode). Die Daten der Maschine — Verläufe und die
+  Datensätze der Benchmarks, einmal geladen mit `benchmark laden` — liegen
+  unter `~/.werkbank/`, nie im Projekt. Die Fenster-Messung (`stresstest
+  fenster`) bringt das Kit nicht mit.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.
