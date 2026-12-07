@@ -3781,8 +3781,10 @@ Export-ModuleMember -Function * -Variable @(
     # des Moduls die Wege nennt (vollautomatik.ps1, halbautomatik.ps1,
     # team-status.ps1); gesetzt werden sie nur hier (team_weg_zurufen).
     'TEAM_PROGRAMM_OPENROUTER', 'TEAM_WEG_ZURUF', 'TEAM_WEG_ROLLEN',
-    # BL-354, Welle S4: den Weg des Architekten nennt team-status.ps1, und
-    # architekt.ps1 laeuft ausserhalb des Moduls.
+    # BL-354, Welle S4: der Weg des Architekten und seine drei Befehle.
+    # architekt.ps1 liest sie nicht selbst (BL-275), sondern ueber
+    # team_weg_der_rolle und team_programm_des_architekten; team-status.ps1
+    # nennt den Weg des Architekten nicht (offen, Uebergabe zu S4).
     'TEAM_WEG_ARCHITEKT', 'TEAM_PROGRAMM_PLAN', 'TEAM_PROGRAMM_AUSHAERTUNG',
     'TEAM_PROGRAMM_ABSCHLUSS',
     'TEAM_SMOKE_PARALLEL_ZEILE',

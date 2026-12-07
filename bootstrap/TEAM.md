@@ -759,7 +759,9 @@ ein: `TEAM_PROGRAMM_PLAN` mit `{auftrag}`, `TEAM_PROGRAMM_AUSHAERTUNG` und
   `TEAM_PLAN_ORDNER_BESTAND` — das Kit zeigt ihre Meldung und baut keinen Umweg.
 - **Kosten:** Jeden Lauf bucht der Einstieg sofort als Architektenzeile unter
   Kaskade N — lokal 0 USD mit `auth` `lokal`, über OpenRouter `api` mit
-  unbekanntem Betrag; Verb, Sekunden und Token stehen im Quellenfeld. Die
+  unbekanntem Betrag; Verb, Sekunden und Token stehen im Quellenfeld. Nennt
+  ein über OpenRouter bestellter Lauf keinen Lauf über OpenRouter, sagt das
+  Kit es in einem Hinweis: In `Feld H` bleibt `abschluss` lokal. Die
   Zeile ist nicht committet: Die Buchung der Planungssitzung nimmt sie mit.
   Deshalb läuft die Aushärtung vor dem Commit des Plans, nie in der
   Scharfschalt-Sequenz. Die Startprüfung fragt weiter nur nach der Sitzung von

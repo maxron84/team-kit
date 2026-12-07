@@ -45,6 +45,8 @@ des Architekten in der Sequenz sind Regel in Vorlage und Briefing. Mitgebaut
 ist `BL-379`, jetzt im Archiv; `BL-354` bleibt `teilweise` (S5 bis S7). Was
 der Vertrag offen ließ, steht in der [Übergabe](uebergabe-skizze-h.md), die
 blind geschriebene pwsh-Hälfte in [`windows-nachweis.md`](windows-nachweis.md).
+`kit-test.sh` ist grün (2026-12-07, 1324 s, auf dem Stand von `c254bb5`);
+`kit-test.ps1` steht als Punkt in [`windows-nachweis.md`](windows-nachweis.md).
 
 **Stand 2026-12-06, Fortsetzung — Welle S3 ist gebaut, der Zuruf:** Vor dem
 Bau hat der Owner zwei Fragen wie empfohlen entschieden: „Entfernt“ heißt im

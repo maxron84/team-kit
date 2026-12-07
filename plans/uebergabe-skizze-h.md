@@ -96,8 +96,12 @@ hinten.
   entschieden, oben „Fragen an den Owner — vor S4“). Was der Vertrag offen
   ließ, steht unten im Abschnitt S4; die pwsh-Hälfte mit drei Punkten in
   [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** schnelle
-  Prüfer grün, Kit-Suite grün bis auf `test_bl173`; `kit-test.sh` folgt auf
-  dem Stand des Bau-Commits.
+  Prüfer grün, Kit-Suite 2514 passed (rot nur `test_bl173`), `kit-test.sh`
+  grün am 2026-12-07 (1324 s, Linux, ohne pwsh) auf dem Stand von `c254bb5`,
+  im ersten Anlauf. Danach änderten sich nur ein Kommentar in
+  `pwsh/lib.psm1` und ein Satz in `TEAM.md` (unten, „Im Nachweis
+  gefunden“). `kit-test.ps1` offen, als Punkt in
+  [`windows-nachweis.md`](windows-nachweis.md).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -448,7 +452,10 @@ auf:
   ein „Vorneweg“ im Briefing, das den Test von `BL-243` brach. Beim Lesen
   des Codes dazu: Ein unlesbarer Ledger hätte das Werkzeug nach dem Lauf des
   Programms ohne Ergebnis-Log abstürzen lassen — jetzt eine Zeile in der
-  Meldung, mit Test.
+  Meldung, mit Test. Nach dem Bau-Commit beim Gegenlesen: Der Kommentar zur
+  Exportliste in `pwsh/lib.psm1` behauptete, `team-status.ps1` nenne den
+  Weg des Architekten; und `TEAM.md` sagt jetzt, dass ein über OpenRouter
+  bestellter Abschluss in `Feld H` lokal bleibt.
 
 Der Auftrag vor dem Bau lautete: `plan` (der Plan aus einem Auftrag),
 `aushaertung` (prüft den Plan, schreibt
