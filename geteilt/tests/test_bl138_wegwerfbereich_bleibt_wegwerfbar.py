@@ -202,7 +202,8 @@ def _hook_rumpf_ohne_docstring():
     eindeutig.
 
     Bewusst ohne `ast.unparse` — das gibt es erst ab Python 3.9, und das Kit
-    verlangt 3.8 (dieselbe Schranke wie bei `newline=""` in BL-137).
+    verlangte damals 3.8 (dieselbe Schranke wie bei `newline=""` in BL-137;
+    seit Skizze H, Welle S5 verlangt es 3.11).
     """
     text = _conftest_quelle()
     baum = ast.parse(text)

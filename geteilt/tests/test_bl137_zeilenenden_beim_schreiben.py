@@ -71,10 +71,11 @@ WARUM DER pwsh-INSTALLER DEN FEHLER NIE HATTE
     BL-131 und BL-133, nur andersherum.
 
 WARUM `newline=""` UND NICHT `write_text(..., newline=...)`
-    Den Parameter hat `write_text` erst seit Python 3.10. Das Kit verlangt 3.8
-    (`kit-einrichten.sh`, `finde_python()`), und ein Installer, der auf einer
-    Maschine mit 3.9 mit `TypeError` abbricht, ist schlimmer als der Fehler,
-    den er beheben soll. `p.open("w", ..., newline="")` gibt es seit 3.4.
+    Den Parameter hat `write_text` erst seit Python 3.10. Das Kit verlangte
+    damals 3.8 (`kit-einrichten.sh`, `finde_python()`), und ein Installer, der
+    auf einer Maschine mit 3.9 mit `TypeError` abbricht, ist schlimmer als der
+    Fehler, den er beheben soll. `p.open("w", ..., newline="")` gibt es seit
+    3.4. Seit Skizze H, Welle S5 verlangt das Kit 3.11; der Weg bleibt richtig.
 
 WARUM DER ABGLEICH MITZIEHEN MUSSTE
     `--update` rendert die Kit-Fassung von TEAM.md/CLAUDE.md frisch und

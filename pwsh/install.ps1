@@ -483,8 +483,9 @@ function Finde-Python {
          Ein Kandidat, der nicht laeuft, wird UEBERSPRUNGEN, nie zum Abbruch.
 
       3. VERSION STATT LEBENSZEICHEN. `print(1)` beantwortet auch ein Python 2
-         klaglos. Gefragt wird deshalb nach der Version, und 3.8 ist die
-         Untergrenze — dieselbe wie in kit-einrichten.ps1.
+         klaglos. Gefragt wird deshalb nach der Version, und 3.11 ist die
+         Untergrenze — dieselbe wie in kit-einrichten.ps1 (seit Skizze H,
+         Welle S5; die Werkbank braucht tomllib).
 
       Rueckgabe: der Befehlsname, oder $null. KEIN stiller Rueckfall mehr auf
       'python3': Der trug sich unter Windows in team.config.ps1 ein und liess
@@ -507,7 +508,7 @@ function Finde-Python {
         # gelesen, was nicht sichtbar gesetzt wurde.
         if ("$v".Trim() -match '^(\d+)\.(\d+)$') {
             $gross = [int]$Matches[1]; $klein = [int]$Matches[2]
-            if ($gross -gt 3 -or ($gross -eq 3 -and $klein -ge 8)) {
+            if ($gross -gt 3 -or ($gross -eq 3 -and $klein -ge 11)) {
                 $script:GefundenesPython = $kandidat
                 return $kandidat
             }
@@ -750,7 +751,7 @@ function Python-Fuer-Config {
     $p = Finde-Python
     if ($p) { return $p }
     $vorgabe = if ($IsWindows) { 'python' } else { 'python3' }
-    Gelb "  [!] Kein lauffaehiger Python 3.8+ gefunden (geprueft: Start UND Version)."
+    Gelb "  [!] Kein lauffaehiger Python 3.11+ gefunden (geprueft: Start UND Version)."
     Gelb "      team.config.ps1 bekommt '$vorgabe' — Kosten und Beutebuch laufen"
     Gelb "      erst, wenn ein Interpreter unter diesem Namen im PATH steht."
     return $vorgabe
@@ -1100,19 +1101,34 @@ function Python-Abgleich {
         $laeuft = $false
         if (Get-Command $interpreter -ErrorAction SilentlyContinue) {
             try {
-                & $interpreter -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)' 2>$null | Out-Null
+                & $interpreter -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' 2>$null | Out-Null
                 $laeuft = ($LASTEXITCODE -eq 0)
             } catch { $laeuft = $false }
         }
         if ($laeuft) {
-            Gruen "  [ok] ${name}: '$interpreter' startet und ist Python 3.8+"
+            Gruen "  [ok] ${name}: '$interpreter' startet und ist Python 3.11+"
             continue
         }
         $kaputt = $true
-        Rot  "  [x] ${name}: '$interpreter' antwortet auf dieser Maschine nicht."
+        # Startet er, ist er nur zu alt (seit Skizze H, Welle S5 verlangt das
+        # Kit 3.11): Die Abhilfe ist ein neueres Python, nicht ein anderer Name
+        # — dieselbe Unterscheidung wie in kit-einrichten.ps1.
+        $alt = $null
+        if (Get-Command $interpreter -ErrorAction SilentlyContinue) {
+            try {
+                $alt = & $interpreter -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>$null
+                if ($LASTEXITCODE -ne 0) { $alt = $null }
+            } catch { $alt = $null }
+        }
+        if ($alt) {
+            Rot  "  [x] ${name}: '$interpreter' ist Python $("$alt".Trim()) — zu alt (gebraucht wird 3.11 oder neuer)."
+        } else {
+            Rot  "  [x] ${name}: '$interpreter' antwortet auf dieser Maschine nicht."
+        }
         $hier = Finde-Python
-        if ($hier) { Gelb "      Hier laeuft Python unter dem Namen '$hier'." }
-        else       { Gelb "      Es liess sich auch kein anderer Name finden — Python fehlt."; $hier = 'python' }
+        if ($hier)    { Gelb "      Hier laeuft Python 3.11+ unter dem Namen '$hier'." }
+        elseif ($alt) { Gelb "      Es liess sich kein Python 3.11+ finden — erst Python aktualisieren."; $hier = 'python' }
+        else          { Gelb "      Es liess sich auch kein anderer Name finden — Python fehlt."; $hier = 'python' }
         Gelb "      Nachtragen (-Update fasst die Datei nicht an):"
         if ($name -eq 'team.config.sh') {
             Gelb "        TEAM_PYTHON=`"`${TEAM_PYTHON:-$hier}`""

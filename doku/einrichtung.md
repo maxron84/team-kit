@@ -7,7 +7,7 @@ gern verwechselt werden:
 | Vorgang | Was passiert | Wie oft |
 |---|---|---|
 | **Klonen und einrichten** | Das Kit-Repo landet auf der Maschine, die Bordmittel werden geprüft, die Auth des Agenten-Werkzeugs steht | einmal pro Maschine |
-| **Einbinden** | `install.sh` legt die 317 Dateien in ein **Zielprojekt** | einmal pro Projekt |
+| **Einbinden** | `install.sh` legt die 318 Dateien in ein **Zielprojekt** | einmal pro Projekt |
 
 Der kurze Weg steht ganz oben; alles darunter ist die Begründung und der
 Fehlerfall.
@@ -23,7 +23,7 @@ Produktnamen niemanden zum Laufen bringt. Die Trennlinie:
 | Schicht | Pflicht | Beispiel in dieser Anleitung | Warum die Pflicht Pflicht ist |
 |---|---|---|---|
 | Betriebssystem | **entweder** POSIX mit `bash` ≥ 4 **oder** PowerShell ≥ 7 | Linux; Windows über WSL2 (WSL1 nur mit [Gegenprobe](#wenn-nur-wsl-1-geht--vm-gesperrte-firmware-verwalteter-rechner)); Windows nativ | Das Kit hat **zwei Orchestrierungen** — Bash und PowerShell — die dieselben Python-Werkzeuge und dieselben Rollen-Briefings benutzen. Siehe [Windows nativ](#der-kurze-weg--windows-nativ-ohne-wsl) |
-| Bordmittel | `git`, `python3` ≥ 3.8; auf dem Bash-Weg **empfohlen** `flock` | — | Git trägt Commit, Rollback und Guard; `team/tools/` ist Python. Die Loop-Sperre nimmt auf dem Bash-Weg `flock`, wo es da ist, und sonst einen `mkdir`-Sperrordner (`BL-190`) — **fehlendes `flock` ist damit kein Abbruchgrund mehr**; auf dem PowerShell-Weg sperrt `[System.IO.FileStream]`, dort braucht es ohnehin **kein** `flock`. Die Ledger-Datei serialisiert Python selbst |
+| Bordmittel | `git`, `python3` ≥ 3.11; auf dem Bash-Weg **empfohlen** `flock` | — | Git trägt Commit, Rollback und Guard; `team/tools/` ist Python. Die Loop-Sperre nimmt auf dem Bash-Weg `flock`, wo es da ist, und sonst einen `mkdir`-Sperrordner (`BL-190`) — **fehlendes `flock` ist damit kein Abbruchgrund mehr**; auf dem PowerShell-Weg sperrt `[System.IO.FileStream]`, dort braucht es ohnehin **kein** `flock`. Die Ledger-Datei serialisiert Python selbst |
 | Testrunner | `pytest` (nur für `team-test.sh`/`kit-test.sh`/`kit-test.ps1`) | — | Die Rollen selbst brauchen ihn nicht |
 | **IDE** | **keine** | VS Codium (Linux), VS Code + WSL-Erweiterung (Windows) | Das Kit wird im Terminal bedient. Ein Editor ist Komfort |
 | **Agenten-Werkzeug** | **eine** CLI, die headless arbeitet und ein maschinenlesbares Ergebnis liefert | Claude Code (`claude -p`) | Die einzige Aufrufstelle ist `team_claude()` in [team/lib.sh](../bash/lib.sh) |
@@ -147,7 +147,7 @@ Fünf Abschnitte, in dieser Reihenfolge:
 1. **Umgebung** — Linux oder WSL, und ob es WSL2 ist. WSL1 ist eine Warnung,
    kein Abbruch — was dann zu tun ist, steht unter
    [Wenn nur WSL 1 geht](#wenn-nur-wsl-1-geht--vm-gesperrte-firmware-verwalteter-rechner).
-2. **Werkzeuge** — `bash` ≥ 4, `git` und `python3` ≥ 3.8 sind Fehler, wenn sie
+2. **Werkzeuge** — `bash` ≥ 4, `git` und `python3` ≥ 3.11 sind Fehler, wenn sie
    fehlen; `flock`, `pytest` und die Agenten-CLI nur Hinweise. Bei `flock`
    nennt der Hinweis den Ersatzweg (`BL-190`).
 3. **Lage des Klons** — Zeilenenden, Dateisystem, und zwei **Proben** statt

@@ -220,7 +220,7 @@ case "$(uname -s 2>/dev/null)" in
 esac
 for _py in $EINR_PY_KANDIDATEN; do
     command -v "$_py" >/dev/null 2>&1 || continue
-    if "$_py" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)' \
+    if "$_py" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' \
             >/dev/null 2>&1; then
         EINR_PY="$_py"; break
     fi
@@ -237,8 +237,8 @@ else
         if "$_py" -c 'import sys' >/dev/null 2>&1; then EINR_PY_ALT="$_py"; break; fi
     done
     if [ -n "$EINR_PY_ALT" ]; then
-        fehler "Python $("$EINR_PY_ALT" -c 'import sys; print("%d.%d" % sys.version_info[:2])') ist zu alt (gebraucht wird 3.8 oder neuer)." \
-               "team/tools/kosten.py und beutebuch.py setzen es voraus."
+        fehler "Python $("$EINR_PY_ALT" -c 'import sys; print("%d.%d" % sys.version_info[:2])') ist zu alt (gebraucht wird 3.11 oder neuer)." \
+               "Die Team-Werkzeuge setzen es voraus, die Werkbank des local kit braucht tomllib."
     else
         fehler "Python fehlt (gesucht als: $EINR_PY_KANDIDATEN)." \
                "Die Team-Werkzeuge (Kosten, Beutebuch) sind Python — das ist eine" \

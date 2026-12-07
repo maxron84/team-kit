@@ -249,11 +249,11 @@ foreach ($kandidat in $script:PythonKandidaten) {
     if ($LASTEXITCODE -ne 0 -or -not $v) { continue }
     $script:PythonBefehl = $kandidat
     $teile = $v.Trim().Split('.')
-    if ([int]$teile[0] -gt 3 -or ([int]$teile[0] -eq 3 -and [int]$teile[1] -ge 8)) {
+    if ([int]$teile[0] -gt 3 -or ([int]$teile[0] -eq 3 -and [int]$teile[1] -ge 11)) {
         Ok "$kandidat $($v.Trim())"
     } else {
-        Fehler "$kandidat $($v.Trim()) ist zu alt (gebraucht wird 3.8 oder neuer)." @(
-            "geteilt/tools/kosten.py und beutebuch.py setzen es voraus."
+        Fehler "$kandidat $($v.Trim()) ist zu alt (gebraucht wird 3.11 oder neuer)." @(
+            "Die Team-Werkzeuge setzen es voraus, die Werkbank des local kit braucht tomllib."
         )
     }
     break

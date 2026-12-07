@@ -40,6 +40,7 @@ Kaskade auslöste, und `kit-test.ps1` für das Kriterium aus Frage 6.
 Dazu die pwsh-Hälfte von Welle S3, dem Zuruf (`BL-354` Ebene 3, gebaut am
 selben Tag): vier Punkte. Und die pwsh-Hälfte von Welle S4, dem Architekten
 im Loop (`BL-354`, mit `BL-379`, gebaut am 2026-12-07): drei Punkte.
+Dazu Python 3.11 als Mindeststand des ganzen Kits (vor Welle S5): ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -70,6 +71,7 @@ python -m pytest -q -rs `
   geteilt/tests/test_bl354_die_pruefrollen_lokal.py `
   geteilt/tests/test_bl354_s3_der_zuruf.py `
   geteilt/tests/test_bl354_s4_der_architekt.py `
+  geteilt/tests/test_bl354_s5_python_311.py `
   geteilt/tests/test_bahn_kopfzeile.py `
   geteilt/tests/test_bl223_hilfe_und_zurueckweisung.py `
   geteilt/tests/test_bl275_modulvariablen_sind_exportiert.py `
@@ -261,6 +263,16 @@ was dastehen muss.
   `architekt.cmd`) und das Update, dessen Konfig-Abgleich
   `TEAM_WEG_ARCHITEKT` und die drei Befehle nennt (`BL-200`). Derselbe Lauf
   wie die Punkte zu Schritt 4 darüber.
+- [ ] Python 3.11 als Mindeststand (Skizze H, vor Welle S5, gebaut
+  2026-12-07) — Schritt 2: `pwsh/pruefe-windows.ps1` und danach
+  `pwsh/kit-einrichten.ps1` nehmen das Python der Maschine (3.12) und melden
+  es als „ok“. Schritt 3: `test_bl354_s5_python_311.py` grün; dort sind die
+  pwsh-Stellen nur am Text geprüft — blind geschrieben sind der Vergleich
+  `-ge 11` in `Finde-Python` (`pwsh/install.ps1`) und in
+  `kit-einrichten.ps1`, die Meldungen „Python 3.11+“ und „gebraucht wird 3.11
+  oder neuer“ und im Abgleich der konfigurierten Interpreter der neue Fall
+  „ist Python X.Y — zu alt“. Schritt 4: `kit-test.ps1` grün (die Installation
+  findet dasselbe Python).
 
 ## Nach dem Lauf
 

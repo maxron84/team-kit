@@ -457,7 +457,7 @@ basis_werkzeug() {  # basis_werkzeug <verb> <argumente>...
 }
 
 python_abgleich() {
-    local datei name gefunden=0 kaputt=0
+    local datei name gefunden=0 kaputt=0 alt
     for datei in "$ZIEL/team.config.sh" "$ZIEL/team.config.ps1"; do
         [ -f "$datei" ] || continue
         gefunden=1
@@ -468,15 +468,28 @@ python_abgleich() {
             continue
         fi
         if command -v "$name" >/dev/null 2>&1 && \
-           "$name" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)' \
+           "$name" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' \
                 >/dev/null 2>&1; then
-            gruen "  ✓ $(basename "$datei"): '$name' startet und ist Python 3.8+"
+            gruen "  ✓ $(basename "$datei"): '$name' startet und ist Python 3.11+"
             continue
         fi
         kaputt=1
-        rot   "  ✗ $(basename "$datei"): '$name' antwortet auf dieser Maschine nicht."
+        # Startet er, ist er nur zu alt (seit Skizze H, Welle S5 verlangt das
+        # Kit 3.11): Die Abhilfe ist ein neueres Python, nicht ein anderer Name
+        # — dieselbe Unterscheidung wie in kit-einrichten.sh.
+        alt=""
+        if command -v "$name" >/dev/null 2>&1; then
+            alt="$("$name" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)" || alt=""
+        fi
+        if [ -n "$alt" ]; then
+            rot   "  ✗ $(basename "$datei"): '$name' ist Python $alt — zu alt (gebraucht wird 3.11 oder neuer)."
+        else
+            rot   "  ✗ $(basename "$datei"): '$name' antwortet auf dieser Maschine nicht."
+        fi
         if [ "$PYTHON_GEFUNDEN" -eq 1 ]; then
-            gelb "    Hier laeuft Python unter dem Namen '$PYTHON'."
+            gelb "    Hier laeuft Python 3.11+ unter dem Namen '$PYTHON'."
+        elif [ -n "$alt" ]; then
+            gelb "    Es liess sich kein Python 3.11+ finden — erst Python aktualisieren."
         else
             gelb "    Es liess sich auch kein anderer Name finden — Python fehlt."
         fi
@@ -557,7 +570,7 @@ finde_python() {
     local py
     for py in $kandidaten; do
         command -v "$py" >/dev/null 2>&1 || continue
-        if "$py" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)' \
+        if "$py" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' \
                 >/dev/null 2>&1; then
             printf '%s' "$py"; return 0
         fi
@@ -1240,7 +1253,8 @@ for a, b in [("{{PROJEKTNAME}}", projekt), ("{{PRODUKTIVCODE}}", prod),
 # was nur kopiert wurde, blieb heil.
 #
 # `p.open(..., newline="")` und nicht `write_text(..., newline=...)`:
-# Letzteres gibt es erst ab Python 3.10, das Kit verlangt 3.8.
+# Letzteres gibt es erst ab Python 3.10; das Kit verlangte damals 3.8 (seit
+# Skizze H, Welle S5: 3.11 — der Weg bleibt, er ist richtig).
 with p.open("w", newline="",
             encoding=("utf-8-sig" if p.suffix in (".ps1", ".psm1")
                       else "utf-8")) as fh:

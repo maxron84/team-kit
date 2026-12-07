@@ -166,7 +166,7 @@ kit_python() {
     local py
     for py in $kandidaten; do
         command -v "$py" >/dev/null 2>&1 || continue
-        if "$py" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 8) else 1)' \
+        if "$py" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' \
                 >/dev/null 2>&1; then
             printf '%s' "$py"; return 0
         fi
@@ -175,7 +175,7 @@ kit_python() {
 }
 
 if ! KIT_PYTHON="$(kit_python)"; then
-    rot "FEHLER: Kein lauffaehiges Python 3.8+ gefunden."
+    rot "FEHLER: Kein lauffaehiges Python 3.11+ gefunden."
     echo '  Geprueft wurde START UND VERSION, nicht blosse Anwesenheit: Unter' >&2
     echo '  Windows ist "python3" der App-Execution-Alias aus dem Microsoft' >&2
     echo '  Store. Er beantwortet "command -v", ohne einen Interpreter zu' >&2

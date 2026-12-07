@@ -554,6 +554,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Das Kit verlangt Python 3.11** (Skizze H, vor Welle S5; Entscheid des
+  Owners 2026-12-07, woertlich „Ganzes Kit auf 3.11“). Die Werkbank, die mit
+  S5 ins Kit zieht, braucht `tomllib`; gefragt war, ob nur `install --lokal`
+  3.11 verlangt — der Owner waehlte einen Mindeststand fuer alles. Die
+  Installer beider Bahnen (`finde_python`, `Finde-Python`, der Abgleich der
+  konfigurierten Interpreter), `kit-einrichten` beider Bahnen und
+  `kit-test.sh` nehmen kein Python unter 3.11 mehr und sagen es; README und
+  `doku/einrichtung.md` nennen die Untergrenze. **Fuer Bestandsprojekte:**
+  Ist der konfigurierte Interpreter aelter, nennt das naechste Update ihn
+  jetzt beim Namen und mit seiner Version („ist Python 3.10 — zu alt“), statt
+  zu melden, er antworte nicht — erst Python aktualisieren, dann den Namen
+  nachtragen, den das Update nennt. Test: `test_bl354_s5_python_311.py`, am
+  Stand davor rot.
 - **`team-status` zaehlt das Beutebuch je Merkwort und nennt die
   Agenten-CLI nur, wenn ein Weg sie ruft** (`BL-381`, Abnahmekaskade nach S2;
   mit S3 entschieden). `beutebuch.py count` zaehlte je Status-Text — ein
