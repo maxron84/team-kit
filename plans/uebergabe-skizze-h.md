@@ -158,7 +158,7 @@ hinten.
 | S2 | Die Prüfrollen lokal über dieselbe Naht: Harry, Marv, Frank, Axel — **gebaut 2026-12-06** | `BL-354`, `BL-364` | L |
 | S3 | Der Zuruf für einen Lauf, und was „entfernt" im local kit heißt — **entschieden 2026-12-06: `openrouter`; gebaut 2026-12-06** | `BL-354` Ebene 3, `BL-377`, `BL-380`, `BL-381` | M |
 | S4 | Der Architekt im Loop: `plan`, `aushaertung`, `abschluss` — **entschieden 2026-12-07: ein Einstieg `architekt`; gebaut 2026-12-07** | `BL-354`, `BL-379` | L |
-| S5 | Die Werkbank zieht ins Kit, je Verbgruppe | Skizze H, Frage 3 | XL |
+| S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
@@ -210,6 +210,19 @@ Empfehlungen sind damit Auftrag.
 | Wie kommen `plan`, `aushaertung` und `abschluss` ins Kit, und welche Werte stehen in `team.config.*`? | ein Einstieg `architekt` mit drei Verben: `./architekt.sh plan <auftrag>`, `aushaertung <plan>`, `abschluss [<plan>]` (pwsh `.\architekt.cmd`). Der Weg steht in `TEAM_WEG_ARCHITEKT`: `entfernt` ist Claude in der Sitzung des Menschen (Vorgabe; der Einstieg lehnt dann ab), dazu `lokal` und `openrouter`. Je Verb ein Befehl: `TEAM_PROGRAMM_PLAN` (`{auftrag}`), `TEAM_PROGRAMM_AUSHAERTUNG` und `TEAM_PROGRAMM_ABSCHLUSS` (`{plan}`); Frist und Protokoll wie bei den Rollen. Die Programme committen nicht — gegengelesen und committet wird wie in `Feld H` |
 | Was heißt „die Planung ist gebucht“, wenn ein Programm plant (`BL-379`)? | Jeden Programmlauf bucht der Einstieg sofort unter Kaskade N als Architektenzeile: `auth` `lokal`, 0 USD, Sekunden und Token (über OpenRouter unter `api`, Betrag unbekannt). Die Startprüfung fragt weiter nur nach der Sitzung von Claude: Sie gilt als gebucht, wenn unter N eine Architektenzeile mit einem Transkript steht, das nach dem Plan-Commit endet — gleich aus welchem Ordner. Eine Sitzung, die unter einer anderen Kaskade steht, schlägt die Startprüfung nie zum Buchen vor |
 | Wie löst sich die Forderung der Werkbank nach dem Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND` (`aushaertung` Exit 7)? | Die Prüfung fällt, wenn die Werkbank mit S5 ins Kit zieht: Das Kit schützt die Abnahmetests seit S1 selbst (`*/stufe-*/*`), und ein Projekt mit nur einer Bahn bräuchte sonst eine zweite Konfiguration. Bis dahin trägt man den Ordner in `Feld H` von Hand ein, wie bisher; das Kit baut keinen Umweg, sein Einstieg zeigt die Meldung der Werkbank (Exit 7 wird 46, an den Menschen) |
+
+## Fragen an den Owner — vor S5, entschieden 2026-12-07
+
+Nur was S5 blockierte. **Zwei hat der Owner wie empfohlen entschieden, eine
+anders**; gewählt hat er, wörtlich: „geteilt/werkbank/, nur --lokal
+(Recommended)“, „Ganzes Kit auf 3.11“ und „werkbank.toml ohne [wege]
+(Recommended)“. Die Antworten sind damit Auftrag.
+
+| Frage | Entschieden |
+|---|---|
+| Wo liegt die Werkbank im Kit, und wer bekommt sie? | unter `geteilt/werkbank/`; installiert nur mit `install --lokal` (pwsh `-Lokal`) nach `team/werkbank/`. Ihre Tests laufen im Kit immer, in einer Installation nur dort (wie empfohlen) |
+| Die Werkbank braucht Python 3.11 (`tomllib`; `ast.unparse` ab 3.9), das Kit verlangte 3.8. Was gilt? | **das ganze Kit auf 3.11** — ein Mindeststand für alles; ältere Installationen müssen Python aktualisieren. Empfohlen war: nur `--lokal` verlangt 3.11, das Kit bleibt bei 3.8 |
+| Wo stehen Modell, OpenRouter-Modell und Schwellen der Werkbank im Kit? | in `werkbank.toml`, als Vorlage installiert, ohne die Tabelle `[wege]` — den Weg gibt nur das Kit (Zuruf, `team.config.*`) — und ohne `[consultant] mitschnitt`, wie in `Feld H` vorgesehen (wie empfohlen) |
 
 ---
 
@@ -483,10 +496,10 @@ Modellzugang (`bau`, `lmrest`, `lmsteuerung`, `modellwahl`, `bauauftrag`,
 `durchsicht`) zuletzt. Bedingungen: die Pfade aus der Konfiguration des Kits;
 nur die Standardbibliothek und REST, Tests ohne Karte mit Attrappe (Entscheid
 7 in `Feld H`); beide Bahnen, wo das Programm es zulässt — der Käfig bleibt
-Linux. **Vor S5 zu entscheiden:** wo die Werkbank im Kit liegt und wer sie
-bekommt. Empfehlung: `geteilt/werkbank/`, installiert nur in Projekten, die
-lokal fahren (`install.sh --lokal`); ihre Tests laufen im Kit immer, in einer
-Installation nur dort.
+Linux. **Vor dem Bau entschieden am 2026-12-07** (oben, „Fragen an den Owner
+— vor S5“): `geteilt/werkbank/`, installiert nur mit `--lokal`, ihre Tests
+im Kit immer; das ganze Kit verlangt Python 3.11; `werkbank.toml` bleibt,
+ohne `[wege]` und ohne `[consultant] mitschnitt`.
 
 ## S6 — Der Rückkanal als Pflicht (Compliance)
 

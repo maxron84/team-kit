@@ -568,3 +568,14 @@ eine Sitzung, die unter einer anderen Kaskade steht, schlägt sie nie zum
 Buchen vor (`BL-379`). Die Forderung der Werkbank nach dem Plan-Ordner in
 `TEAM_PLAN_ORDNER_BESTAND` fällt mit S5, wenn die Werkbank ins Kit zieht; bis
 dahin trägt man ihn in `Feld H` von Hand ein.
+
+**Vor S5 entschieden am 2026-12-07 (Owner).** Drei Fragen blockierten den
+Umzug der Werkbank. Gewählt hat der Owner, wörtlich: „geteilt/werkbank/, nur
+--lokal (Recommended)“, „Ganzes Kit auf 3.11“ und „werkbank.toml ohne [wege]
+(Recommended)“. Damit liegt die Werkbank im Kit unter `geteilt/werkbank/` und
+kommt nur mit `install --lokal` in ein Projekt; ihre Tests laufen im Kit
+immer. Anders als empfohlen verlangt das ganze Kit Python 3.11, nicht nur das
+local kit — die Werkbank braucht `tomllib`. Ihre Einstellungen (Modelle,
+Server, OpenRouter-Modell, Schwellen) bleiben in `werkbank.toml`; die Tabelle
+`[wege]` fällt, den Weg gibt nur das Kit, und `[consultant] mitschnitt` fällt
+wie in `Feld H` vorgesehen.
