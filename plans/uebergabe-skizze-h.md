@@ -119,7 +119,10 @@ hinten.
   `marv`, `frank`, `axel` — im Kit, mit den Pfaden aus der Konfiguration; für
   sie fällt die Prüfung fester Pfade weg. Was der Vertrag offen ließ, steht
   unten im Abschnitt S5b; die pwsh-Hälfte mit einem Punkt in
-  [`windows-nachweis.md`](windows-nachweis.md).
+  [`windows-nachweis.md`](windows-nachweis.md). **Nachweis:** Kit-Suite 2550
+  passed (rot nur `test_bl173`), Suite der Werkbank 1205 passed,
+  `kit-test.sh` grün am 2026-12-07 (1472 s, Linux, ohne pwsh) auf dem Stand
+  von `ff59e46`.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -243,6 +246,17 @@ anders**; gewählt hat er, wörtlich: „geteilt/werkbank/, nur --lokal
 | Wo stehen Modell, OpenRouter-Modell und Schwellen der Werkbank im Kit? | in `werkbank.toml`, als Vorlage installiert, ohne die Tabelle `[wege]` — den Weg gibt nur das Kit (Zuruf, `team.config.*`) — und ohne `[consultant] mitschnitt`, wie in `Feld H` vorgesehen (wie empfohlen) |
 
 ---
+
+## Fragen an den Owner — vor S5c, entschieden 2026-12-07
+
+Nur was S5c, den Architekten der Werkbank im Kit, blockierte. **Der Owner hat
+beide wie empfohlen entschieden**; gewählt hat er, wörtlich: „Die Sequenz des
+Kits (Recommended)“ und „Ja, wie plan (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Was schreibt `aushaertung` der Werkbank im Kit als Startsequenz (`sequenz.md`)? | die Scharfschalt-Sequenz des Kits: `.ralph-plan`, `.ralph-state`, `vollautomatik --pruefen`, der Start, dann `&& architekt abschluss`. Die Bau-Kette aus `Feld H` (`werkbank.py bau … && echo N > .ralph-state`) fällt weg — den Bau fährt seit S1 der Loop des Kits |
+| Soll `abschluss --lokal` mit dem Schalter `WERKBANK_OPENROUTER` über OpenRouter laufen (offen aus S4)? | ja, wie `plan` und `aushaertung`: `abschluss` fragt mit dem Schalter OpenRouter statt LM Studio, und das Kit bucht den Lauf zu Recht unter `api` |
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 

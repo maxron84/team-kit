@@ -586,3 +586,11 @@ local kit — die Werkbank braucht `tomllib`. Ihre Einstellungen (Modelle,
 Server, OpenRouter-Modell, Schwellen) bleiben in `werkbank.toml`; die Tabelle
 `[wege]` fällt, den Weg gibt nur das Kit, und `[consultant] mitschnitt` fällt
 wie in `Feld H` vorgesehen.
+
+**Vor S5c entschieden am 2026-12-07 (Owner, wie empfohlen).** Zwei Fragen
+blockierten den Architekten der Werkbank im Kit. Gewählt hat der Owner,
+wörtlich: „Die Sequenz des Kits (Recommended)“ und „Ja, wie plan
+(Recommended)“. Damit schreibt `aushaertung` als Startsequenz die
+Scharfschalt-Sequenz des Kits statt der Bau-Kette aus `Feld H`, und
+`abschluss --lokal` läuft mit dem Schalter `WERKBANK_OPENROUTER` über
+OpenRouter wie `plan` und `aushaertung` — der offene Punkt aus S4.

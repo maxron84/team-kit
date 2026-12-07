@@ -35,6 +35,10 @@ nehmen ihre Pfade aus der Konfiguration; für eine Rolle, die die Werkbank des
 Kits ruft, fällt die Prüfung fester Pfade weg. `install --lokal` trägt ihre
 Befehle mit ein. Den Stand der Sweeps setzt weiter nur das Kit. Offen aus
 `BL-364` bleibt der Wächter über die zwei Fassungen je Rolle.
+`kit-test.sh` ist grün (2026-12-07, 1472 s, auf dem Stand von `ff59e46`). Vor
+S5c hat der Owner zwei Fragen wie empfohlen entschieden: `aushaertung`
+schreibt die Sequenz des Kits, und `abschluss` läuft mit dem Schalter über
+OpenRouter.
 
 **Stand 2026-12-07, Fortsetzung — Welle S5a ist gebaut, die Werkbank im Kit:**
 Vor S5 hat der Owner drei Fragen entschieden: Die Werkbank liegt unter
