@@ -193,6 +193,14 @@ hinten.
   `abschluss --lokal`, steht eine falsche Zahl (unten im Abschnitt S7, „Die
   zweite Probe an K44“). Vor S7d entschieden (oben, „Fragen an den Owner — vor
   S7d“): „Zahlen prüfen (Recommended)“.
+- **S7d ist gebaut** (2026-12-07): `abschluss` prüft jede Zahl in „Für
+  Menschen“ gegen die Antworten 1 bis 5, im Lauf des Modells wie in Antwort 6
+  des Beraters. Was der Bau entschied, steht unten im Abschnitt S7d; die
+  pwsh-Hälfte mit einem Punkt in [`windows-nachweis.md`](windows-nachweis.md).
+  **Nachweis:** schnelle Prüfer grün, Kit-Suite 2578 passed (rot nur
+  `test_bl173`), Suite der Werkbank 2207 passed und 12 skipped, `kit-test.sh`
+  grün am 2026-12-07 (1642 s, Linux, ohne pwsh) auf dem Stand von `6b6090a`, im
+  ersten Anlauf. Es folgt der kurze Lauf von `abschluss --lokal` zur Probe.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -1061,6 +1069,30 @@ wie in der ersten Probe; neu war der Schritt danach: den Berater neu starten,
 **Urteil:** Der Berater besteht. Das Doc noch nicht, wegen einer Zahl, die das
 Modell in `abschluss --lokal` schrieb. Vor S7d entschieden: „Zahlen prüfen
 (Recommended)“ — danach ein kurzer Lauf von `abschluss --lokal` zur Probe.
+
+### S7d — Die Zahlen in „Für Menschen“ (gebaut am 2026-12-07)
+
+Vor dem Bau entschieden (oben, „Fragen an den Owner — vor S7d“). Vertrag und
+Bau stehen im CHANGELOG (`[Unreleased]`, `### Added`). Was der Bau entschied:
+
+- **Ziffern sind prüfbar, Worte bis zwölf frei:** Eine Zahl in Ziffern muss
+  eine Zahl der Antworten 1 bis 5 sein, gerundet auf ihre eigenen
+  Nachkommastellen (24,32 aus 24,3185, ebenso rund 24). Komma und Punkt gelten
+  je als Dezimalzeichen oder als Gliederung der Tausender, eine Gliederung mit
+  drei Ziffern je Gruppe. Zahlwörter über zwölf (zwanzig bis neunzig samt
+  „…und…“, dreizehn bis neunzehn, hundert, tausend) sind ein Fehler; bis zwölf
+  darf eine Zahl ein Wort sein und bleibt ungeprüft.
+- **Die Belege sind die Antworten 1 bis 5,** nicht die Tabellen des Docs — so
+  sagt es das Briefing für Antwort 6, und so hat es der Owner gewählt.
+- **Wo:** in `menschen()` neben den Formfehlern (mit `belege`; `abschluss
+  --lokal` gibt die Antworten mit, ohne `belege` bleibt es beim Alten) und in
+  `fakten` für Antwort 6 des Beraters, an allen drei Stellen.
+- **Nach drei Versuchen:** Exit 6 wie bisher, dazu der Weg: Ohne `--lokal`
+  hängt `abschluss` Abschnitt 6 an die Fragen-Datei, und `werkbank.py fakten
+  <plan> 6` zeigt Belege und Form.
+- **Gegenprobe an den Texten des Tages:** Den Text der zweiten Probe hielte die
+  Prüfung an („zwanzigundeinhalb“, „vierundzwanzig“); die richtigen Zahlen aus
+  der ersten Probe und aus Antwort 6 in `Feld H` gehen durch.
 
 ## Die Abnahmekaskaden
 

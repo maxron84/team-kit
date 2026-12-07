@@ -435,9 +435,9 @@ verstreut. **Gebaut ist davon nichts**; im Kit steht dafür bis heute keine
 Zeile Code. Das Abzeichen oben nennt Codex, weil es der beschlossene nächste
 Schritt ist, und trägt deshalb 🟠 — *gewollt, nicht abgenommen*. Cline nennt
 es, weil der Berater des local kit darin läuft (`consultant`, über einen
-Vermittler zum lokalen Modell; Skizze H, Welle S7) — gebaut; die erste Probe
-an einem echten Closeout (K44) bestand im Ablauf, die zweite nach der
-Nachbesserung (S7c) steht aus. Was ein
+Vermittler zum lokalen Modell; Skizze H, Welle S7) — gebaut und an einem
+echten Closeout (K44) geprobt: Der Berater besteht; die Zahlen in „Für
+Menschen“ prüft `abschluss` seit S7d, der Lauf dazu steht aus. Was ein
 Zweitweg mitbringen muss und woran er gemessen wird, steht in
 [anhang-a.md, A.11](doku/anhang-a.md); der Strang selbst als **Skizze F** in
 den [Roadmap-Skizzen](plans/roadmap-skizzen.md).

@@ -677,3 +677,8 @@ prüfen (Recommended)“ — `abschluss` prüft jede Zahl in „Für Menschen“
 Antworten 1 bis 5, Runden erlaubt, Zahlen über zwölf in Ziffern; passt eine
 nicht, folgt ein neuer Versuch mit dem Fehler, nach drei bleibt der Abschnitt
 offen. Danach ein kurzer Lauf von `abschluss --lokal` zur Probe.
+
+**S7d gebaut am 2026-12-07.** `abschluss` prüft jede Zahl in „Für Menschen“
+gegen die Antworten 1 bis 5, im Lauf des Modells wie in Antwort 6 des
+Beraters; die Vorgabe für das Modell verlangt Zahlen über zwölf in Ziffern.
+Es folgt der kurze Lauf von `abschluss --lokal` an K44.
