@@ -76,8 +76,11 @@ function Schritt-Ausfuehren {
         Team-Fehler "Unbekannter Schritt: $Schritt"
         return 2
     }
-    # BL-354, Welle S3: Der Zuruf der Sitzung geht als Argument an jeden Schritt.
-    & pwsh -NoProfile -File "./$Schritt.ps1" @script:zurufArgs
+    # BL-354, Welle S3: Der Zuruf der Sitzung geht als Argument an jeden
+    # Schritt. Erst in eine lokale Variable: Splatting mit Bereichspraefix
+    # (`@script:…`) ist die Sorte Feinheit, die hier keiner gefahren hat.
+    $zurufDesSchritts = @($script:zurufArgs)
+    & pwsh -NoProfile -File "./$Schritt.ps1" @zurufDesSchritts
     return $LASTEXITCODE
 }
 
@@ -138,7 +141,7 @@ foreach ($a in $liste) {
 }
 team_weg_zurufen
 $zuruf = team_zuruf_option
-$script:zurufArgs = @($zuruf | Where-Object { $_ })
+$zurufArgs = @($zuruf | Where-Object { $_ })
 
 function Zuruf-Programme-Pruefen {
     # Ruft die Sitzung einen Programm-Weg zu, braucht jede Rolle ihr
@@ -160,7 +163,7 @@ function Zuruf-Programme-Pruefen {
 # --- Einzelschritt-Modus (nicht-interaktiv) -----------------------------------
 if ($schritt) {
     switch ($schritt) {
-        'status' { & pwsh -NoProfile -File ./team-status.ps1 @script:zurufArgs; exit $LASTEXITCODE }
+        'status' { & pwsh -NoProfile -File ./team-status.ps1 @zurufArgs; exit $LASTEXITCODE }
         'next'   { [Console]::Out.WriteLine((Naechster-Schritt)); exit 0 }
         { $_ -in @('ralph', 'harry', 'marv', 'frank', 'axel') } {
             if (-not (team_lock 'halbautomatik')) { exit 1 }
@@ -217,7 +220,7 @@ while ($true) {
         '^(m|marv)$'  { $rc = Schritt-Ausfuehren 'marv';  Deute-Exit 'marv'  $rc; break }
         '^(f|frank)$' { $rc = Schritt-Ausfuehren 'frank'; Deute-Exit 'frank' $rc; break }
         '^(a|axel)$'  { $rc = Schritt-Ausfuehren 'axel';  Deute-Exit 'axel'  $rc; break }
-        '^(s|status)$' { & pwsh -NoProfile -File ./team-status.ps1 @script:zurufArgs; break }
+        '^(s|status)$' { & pwsh -NoProfile -File ./team-status.ps1 @zurufArgs; break }
         '^(q|quit|exit)$' {
             [Console]::Out.WriteLine('  Halbautomatik beendet. Der Rest wartet geduldig.')
             return
