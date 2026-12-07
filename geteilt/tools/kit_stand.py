@@ -38,6 +38,27 @@ NUTZUNG (aus den Installern, nicht von Hand)
     kit_stand.py commit-vorschlag --ziel Z --nachricht N
                                                 die Commit-Zeilen nur ueber
                                                 die eigenen Pfade (Kit-BL-318)
+
+DER RUECKKANAL ALS PFLICHT (Skizze H, Welle S6)
+    Bis S6 sah eine Abweichung erst das naechste Update. Jetzt prueft das
+    Projekt laufend, ohne das Kit daneben — gegen die Liste selbst:
+
+    kit_stand.py abweichend --ziel Z            je Kit-Datei, die von der
+                                                Liste abweicht, eine Zeile
+                                                "geaendert  <pfad>" oder
+                                                "fehlt  <pfad>". Exit 3 ohne
+                                                Liste, sonst 0.
+
+    kit_stand.py tests-zu --ziel Z --test-ordner T PFAD...
+                                                je ersetzter .py-Datei die
+                                                Tests des Projekts, die ihren
+                                                Modulnamen nennen: "PFAD:
+                                                test, test" (Kit-BL-378)
+
+    Startpruefung und team-status nennen sie mit dem Weg ueber kit-melden,
+    ohne anzuhalten; der Closeout verlangt im Abschluss-Doc die Zeile
+    "Kit-Meldungen dieser Kaskade:" (gemeldet, abgelegt oder keine) —
+    Entscheid des Owners vor S6: "Warnen, Closeout-Pflicht (Recommended)".
 """
 import glob
 import hashlib
@@ -113,6 +134,71 @@ def liste_lesen(ziel):
             if len(teile) == 2 and len(teile[0]) == 64:
                 stand[teile[1]] = teile[0]
     return stand
+
+
+def abweichungen(ziel):
+    """Die Kit-Dateien des Projekts, die von `team/.kit-stand` abweichen, als
+    Liste (Pfad, "geaendert" oder "fehlt") in der Folge der Liste; None, wenn
+    es keine Liste gibt (Welle S6). Braucht das Kit nicht."""
+    stand = liste_lesen(ziel)
+    if stand is None:
+        return None
+    ergebnis = []
+    for rel, summe in stand.items():
+        pfad = os.path.join(ziel, rel)
+        if not os.path.isfile(pfad):
+            ergebnis.append((rel, "fehlt"))
+        elif pruefsumme(pfad) != summe:
+            ergebnis.append((rel, "geaendert"))
+    return ergebnis
+
+
+# Die Pflichtzeile des Abschluss-Docs (Welle S6): "Kit-Meldungen dieser
+# Kaskade:" mit einem Wert — gemeldet (Datei), abgelegt (Datei) oder keine.
+# Fett gesetzt oder nicht, am Zeilenanfang; ein leerer Wert zaehlt nicht.
+ZEILE = "Kit-Meldungen dieser Kaskade"
+
+
+def zeile_wert(text):
+    """Der Wert der Pflichtzeile im Text eines Abschluss-Docs, sonst None."""
+    import re
+    for zeile in (text or "").replace("\r\n", "\n").split("\n"):
+        m = re.match(r"^\s*(?:[-*]\s+)?\**" + re.escape(ZEILE) + r":?\**:?\s*(.*?)\s*$", zeile)
+        if m and m.group(1).strip("* "):
+            return m.group(1).strip("* ")
+    return None
+
+
+def tests_zu(ziel, test_ordner, pfade):
+    """Kit-BL-378 (mit Welle S6): Ersetzt ein Update eine im Projekt
+    geaenderte Kit-Datei, kann ein Test des Projekts an der alten Fassung
+    haengen — im Feld rief einer `umgebung(befehl, wurzel=…)` aus
+    smoke_warten.py, und erst die naechste volle Suite war rot. Je .py-Datei
+    aus `pfade`: die Testdateien unter `test_ordner`, die ihren Modulnamen
+    als Wort nennen, als Liste (Pfad, [Testdateien]). Entscheid des Owners
+    vor S6: „Betroffene Tests nennen (Recommended)“ — keine Suite beim
+    Update."""
+    import re
+    ordner = os.path.join(ziel, (test_ordner or "tests").strip().rstrip("/\\") or "tests")
+    if not os.path.isdir(ordner):
+        return []
+    texte = []
+    for f in sorted(glob.glob(os.path.join(ordner, "**", "*.py"), recursive=True)):
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                texte.append((os.path.relpath(f, ziel).replace(os.sep, "/"), fh.read()))
+        except OSError:
+            continue
+    ergebnis = []
+    for rel in pfade:
+        if not rel.endswith(".py"):
+            continue
+        modul = os.path.splitext(os.path.basename(rel))[0]
+        muster = re.compile(r"(?<!\w)" + re.escape(modul) + r"(?!\w)")
+        treffer = [name for name, text in texte if muster.search(text)]
+        if treffer:
+            ergebnis.append((rel, treffer))
+    return ergebnis
 
 
 def pruefen(ziel, kit):
@@ -302,7 +388,8 @@ def main(argv):
     if any(a in HILFE_SCHALTER for a in argv):
         print(__doc__.strip())
         return 0
-    verben = ("pruefen", "sichern", "schreiben", "vorher", "commit-vorschlag")
+    verben = ("pruefen", "sichern", "schreiben", "vorher", "commit-vorschlag", "abweichend",
+              "tests-zu")
     if not argv or argv[0] not in verben:
         was = f"unbekanntes Verb '{argv[0]}'" if argv else "Verb fehlt"
         print(f"kit_stand.py: {was} — erlaubt: {', '.join(verben)}. "
@@ -310,7 +397,7 @@ def main(argv):
         return 2
     verb, rest = argv[0], argv[1:]
     werte = {"--ziel": None, "--kit": None, "--stempel": None,
-             "--nachricht": None}
+             "--nachricht": None, "--test-ordner": None}
     alle = False
     pfade = []
     i = 0
@@ -327,6 +414,23 @@ def main(argv):
     ziel, kit, stempel = werte["--ziel"], werte["--kit"], werte["--stempel"]
     if verb == "vorher":
         return vorher(ziel) if ziel else 2
+    if verb == "tests-zu":
+        if not ziel:
+            print("Fehler: tests-zu braucht --ziel", file=sys.stderr)
+            return 2
+        for rel, treffer in tests_zu(ziel, werte["--test-ordner"], pfade):
+            print(f"{rel}: {', '.join(treffer)}")
+        return 0
+    if verb == "abweichend":
+        if not ziel:
+            print("Fehler: abweichend braucht --ziel", file=sys.stderr)
+            return 2
+        liste = abweichungen(ziel)
+        if liste is None:
+            return 3
+        for rel, art in liste:
+            print(f"{art}  {rel}")
+        return 0
     if verb == "commit-vorschlag":
         if not ziel or not werte["--nachricht"]:
             print("Fehler: commit-vorschlag braucht --ziel und --nachricht",

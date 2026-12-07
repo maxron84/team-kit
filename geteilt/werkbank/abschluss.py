@@ -346,12 +346,57 @@ def tabelle_kosten(eintraege):
     return "\n".join(zeilen)
 
 
-def fragen(n, auftrag, lokal=False):
+# Skizze H, Welle S6 — der Rueckkanal als Pflicht: Der Closeout verlangt im Abschluss-Doc die Zeile
+# „Kit-Meldungen dieser Kaskade:“ (gemeldet, abgelegt oder keine; Entscheid des Owners vor S6). Die Fragen-Datei
+# traegt sie vorn, vorbelegt mit „keine“, wenn keine Kit-Datei von team/.kit-stand abweicht; sonst ist sie offen.
+KIT_ZEILE = "Kit-Meldungen dieser Kaskade"
+KIT_ERKLAERUNG = "Was diese Kaskade ans Kit gemeldet hat: gemeldet (Datei), abgelegt (Datei) oder keine."
+
+
+def _kit_stand():
+    """kit_stand.py des Kits neben der Werkbank (../tools/; im Projekt team/tools/), sonst None."""
+    werkzeuge = Path(__file__).resolve().parent.parent / "tools"
+    if not (werkzeuge / "kit_stand.py").is_file():
+        return None
+    if str(werkzeuge) not in sys.path:
+        sys.path.insert(0, str(werkzeuge))
+    import kit_stand
+    return kit_stand
+
+
+def kit_vorbelegung(wurzel):
+    """(Wert, Hinweis) fuer die Zeile der Kit-Meldungen: „keine“ ohne Hinweis, wenn keine Kit-Datei des Projekts
+    von team/.kit-stand abweicht (oder es keine Liste gibt); sonst leer — offen — mit den abweichenden Dateien."""
+    werkzeug = _kit_stand()
+    liste = werkzeug.abweichungen(str(wurzel)) if werkzeug else None
+    if not liste:
+        return "keine", ""
+    namen = ", ".join(rel for rel, _ in liste[:5]) + (" …" if len(liste) > 5 else "")
+    return "", f"Abweichend von team/.kit-stand: {namen} — eine Aenderung am Kit gehoert ans Kit (kit-melden).\n"
+
+
+def kit_block(wert="keine", hinweis=""):
+    return f"{KIT_ZEILE}: {wert}\n{KIT_ERKLAERUNG}\n{hinweis}\n"
+
+
+def kit_meldungen(text):
+    """Der Wert der Zeile „Kit-Meldungen dieser Kaskade:“ vor dem ersten Abschnitt der Fragen-Datei: None ohne Zeile
+    (eine Datei von vor Welle S6), "" offen."""
+    for zeile in text.replace("\r\n", "\n").split("\n"):
+        if zeile.startswith("## "):
+            break
+        if zeile.startswith(KIT_ZEILE + ":"):
+            return zeile[len(KIT_ZEILE) + 1:].strip()
+    return None
+
+
+def fragen(n, auftrag, lokal=False, kit=("keine", "")):
     text = (
         f"# Fragen zum Abschluss von Kaskade {n}\n"
         "\n"
         "Die Antwort kommt unter die Zeile \u201eAntwort:\u201c. Leer heißt offen.\n"
         "\n"
+        + kit_block(*kit) +
         "## 1. Abnahme und Qualitäts-Gates\n"
         "\n"
         f"Auftrag: {auftrag}\n"
@@ -504,9 +549,18 @@ def verb(plan, ziel=None, lokal=None):
             auftrag = kopf(text).get("Auftrag", "")
             fragen_pfad.parent.mkdir(parents=True, exist_ok=True)
             with open(fragen_pfad, "w", encoding="utf-8", newline="\n") as f:
-                f.write(fragen(n, auftrag, lokal=lokal))
+                f.write(fragen(n, auftrag, lokal=lokal, kit=kit_vorbelegung(wurzel)))
 
         fragen_text = fragen_pfad.read_text(encoding="utf-8")
+        if kit_meldungen(fragen_text) is None:
+            # Eine Fragen-Datei von vor Welle S6: die Zeile vor Abschnitt 1 einfuegen, vorbelegt wie eine neue.
+            marke = "\n## 1. "
+            stelle = fragen_text.find(marke) + 1 if marke in fragen_text else len(fragen_text)
+            neu = fragen_text[:stelle] + kit_block(*kit_vorbelegung(wurzel)) + fragen_text[stelle:]
+            with open(fragen_pfad, "w", encoding="utf-8", newline="\n") as f:
+                f.write(neu)
+            fragen_text = neu
+            print(f"Die Zeile {KIT_ZEILE} fehlte in {fragen_pfad} und wurde eingefügt (Welle S6).")
         if not lokal and not re.search(r"^## 6\. ", fragen_text, re.MULTILINE):
             # Datei stammt aus einem --lokal-Lauf (ohne Abschnitt 6): Abschnitt
             # anhängen, sonst wäre Frage 6 offen und nichts könnte sie füllen (HM-64).
@@ -520,7 +574,10 @@ def verb(plan, ziel=None, lokal=None):
 
         antw = antworten(fragen_text)
 
-        offen =[i for i in range(1, 6 if lokal else 7) if not antw.get(i)]
+        offen = [i for i in range(1, 6 if lokal else 7) if not antw.get(i)]
+        kit = kit_meldungen(fragen_text)
+        if not kit:
+            offen = [KIT_ZEILE] + offen
         if offen:
             print(f"Fragen offen: {', '.join(str(i) for i in offen)} in {fragen_pfad}")
             return EXIT_FRAGEN_OFFEN
@@ -529,7 +586,7 @@ def verb(plan, ziel=None, lokal=None):
             erg = lokal_lauf(wurzel, plan, antw)
             if erg["code"] == 0:
                 antw[6] = erg["text"]
-                doc_text = doc(wurzel, plan, antw, fragen_pfad.name)
+                doc_text = doc(wurzel, plan, antw, fragen_pfad.name, kit_meldungen=kit)
                 _schreibe_ziel(ziel_path, doc_text)
                 print(f"Abschluss-Doc: {ziel_path}")
                 return 0
@@ -542,7 +599,7 @@ def verb(plan, ziel=None, lokal=None):
             else:
                 return 130
 
-        doc_text = doc(wurzel, plan, antw, fragen_pfad.name)
+        doc_text = doc(wurzel, plan, antw, fragen_pfad.name, kit_meldungen=kit)
         _schreibe_ziel(ziel_path, doc_text)
         print(f"Abschluss-Doc: {ziel_path}")
         return 0
@@ -563,7 +620,7 @@ def verb(plan, ziel=None, lokal=None):
         return 130
 
 
-def doc(wurzel, plan, antworten, fragen_name):
+def doc(wurzel, plan, antworten, fragen_name, kit_meldungen="keine"):
     n = kaskade(plan)
     text = (wurzel / plan).read_text(encoding="utf-8")
     werte = kopf(text)
@@ -593,7 +650,8 @@ def doc(wurzel, plan, antworten, fragen_name):
         f"`BUDGET_EMPFEHLUNG_USD={werte['BUDGET_EMPFEHLUNG_USD']}`. **Typ:** {werte['Typ']}\n"
         f"{lauf}\n"
         f"**Erzeugt** mit `werkbank.py abschluss`: Tabellen aus Trailern, Beutebuch und Ledger; "
-        f"Text aus `{fragen_name}`.\n\n"
+        f"Text aus `{fragen_name}`.\n"
+        f"**{KIT_ZEILE}:** {kit_meldungen}\n\n"
         f"## 0. Für Menschen\n\n{antworten[6]}\n\n"
         f"## 1. Ist-Stand\n\n{t_stufen}\n\n"
         f"### Abnahme und Qualitäts-Gates\n\n{antworten[1]}\n\n"

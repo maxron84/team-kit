@@ -11,6 +11,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Rückkanal als Pflicht** (`BL-354`, mit `BL-378`; Skizze H, Welle S6;
+  die zwei Fragen vor S6 am 2026-12-07 wie empfohlen entschieden). Eine
+  Änderung an einer Kit-Datei im Projekt fiel bisher erst beim nächsten
+  Update auf. Jetzt prüft das Projekt laufend gegen `team/.kit-stand`, ohne
+  das Kit daneben (`kit_stand.py abweichend`): Startprüfung und `team-status`
+  nennen jede geänderte oder fehlende Kit-Datei mit dem Weg über `kit-melden`
+  und halten nicht an. Der Closeout verlangt im Abschluss-Doc die Zeile
+  „Kit-Meldungen dieser Kaskade:“ (gemeldet, abgelegt oder keine): Liegt das
+  Doc der Kaskade neben dem Plan und fehlt ihm die Zeile, bucht der
+  Kostenabschluss (`--rollen-abschluss`, `--ralph-abschluss`) nicht. Das
+  Briefing des Architekten nennt die Zeile im Closeout. Die Werkbank führt sie
+  in der Fragen-Datei vor Abschnitt 1, vorbelegt mit „keine“, wenn keine
+  Kit-Datei abweicht, sonst offen. Ersetzt ein Update eine im Projekt
+  geänderte `.py`-Datei, nennt es die Tests unter `TEAM_TEST_ORDNER`, die
+  ihren Modulnamen nennen (`BL-378`, `kit_stand.py tests-zu`). Test:
+  `test_bl354_s6_der_rueckkanal.py` und
+  `geteilt/werkbank/tests/test_kit_s6_rueckkanal.py`; am Stand davor rot.
 - **Die Werkbank des local kit, Verbgruppe (d): die Werkzeuge rund ums
   Modell** (`BL-354`; Skizze H, Welle S5d; die zwei Fragen vor S5d am
   2026-12-07 wie empfohlen entschieden). `notiz`, `textmass`, `ausschau`,

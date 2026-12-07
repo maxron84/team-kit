@@ -44,7 +44,8 @@ Dazu Python 3.11 als Mindeststand des ganzen Kits (vor Welle S5): ein Punkt.
 Und die pwsh-Hälfte von Welle S5a, der Werkbank des local kit (`install
 -Lokal`): drei Punkte.
 Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Architekt der Werkbank: ein
-Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt.
+Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
+als Pflicht (mit `BL-378`): ein Punkt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -325,6 +326,17 @@ was dastehen muss.
   `pwsh/install.ps1` die zwei Schleifen von `Kopiere-Werkbank`, die
   `messstand/` und `messstand/ergebnisse/` legen, und in `kit-test.ps1`,
   Schritt 6d, die zwei Dateien des Messstands in der ersten Prüfung.
+- [ ] Welle S6, der Rückkanal als Pflicht (gebaut 2026-12-07) — Schritt 3:
+  `test_bl354_s6_…` (unter Windows laufen `team-status` und das Update über die
+  bash-Bahn des Tests; die pwsh-Hälften prüft erst `kit-test.ps1`) und die Suite
+  der Werkbank (unter Linux 2098 passed, 12 skipped). Blind geschrieben sind in
+  `pwsh/entry/team-status.ps1` der Block „Kit-Stand (Welle S6)“ nach der
+  Schreibzone und in `pwsh/install.ps1` im Abschnitt „Im Projekt geaendert und
+  ersetzt“ der Aufruf `kit_stand.py tests-zu` (`Kit-BL-378`). Von Hand
+  belegen: In einer Installation eine Zeile an `team/lib.psm1`
+  anhängen, dann `.\team-status.cmd` (der Block nennt `geaendert
+  team/lib.psm1`) und `install.ps1 -Update` mit einem Test unter `tests/`, der
+  `smoke_warten` importiert, nach einer Änderung an `team/tools/smoke_warten.py`.
 
 ## Nach dem Lauf
 

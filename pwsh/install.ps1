@@ -1764,6 +1764,17 @@ if ($Update) {
         Gelb "  hat — eine Anpassung im Projekt. Ersetzt durch die Kit-Fassung; die"
         Gelb "  alte liegt in der Sicherung. Gehoert die Anpassung ins Kit: melden"
         Gelb "  (kit-melden). Muss sie bleiben: aus der Sicherung zurueckholen."
+        # Kit-BL-378 (Skizze H, Welle S6): die Tests des Projekts, die den
+        # Modulnamen einer ersetzten .py-Datei nennen — gefahren wird nichts.
+        try {
+            $betroffen = @(& $standPy $standTool tests-zu --ziel $Ziel `
+                             --test-ordner $TestOrdner @lokalGeaendert 2>$null | Where-Object { $_ })
+            if ($betroffen.Count) {
+                Gelb "  Tests des Projekts, die eine ersetzte Datei nennen (Kit-BL-378) —"
+                Gelb "  vor dem naechsten Lauf fahren, sie pruefen womoeglich die alte Fassung:"
+                foreach ($b in $betroffen) { Write-Host "    $b" }
+            }
+        } catch { }
     } elseif ($standPy -and -not $standLiegt) {
         Gelb "  [!] Erstes Update mit Pruefsummenliste: alle Kit-Dateien gesichert unter"
         Gelb "      backups/update-$standStempel/ (Kit-BL-270). Ab dem naechsten Update"

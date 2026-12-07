@@ -254,6 +254,17 @@ status_einmal() {
         echo "  ──────── Schreibzone ────────"
         printf '%s\n' "$zone"
     fi
+    # Skizze H, Welle S6 — der Rueckkanal als Pflicht: Weicht eine Kit-Datei
+    # von team/.kit-stand ab, steht sie hier, mit dem Weg ueber kit-melden. Ein
+    # Hinweis, kein Abbruch (Entscheid des Owners vor S6: warnen, nicht
+    # anhalten). Ohne Liste (ein Projekt vor Kit-BL-270) bleibt es still.
+    local kitstand
+    kitstand="$("${py_zone:-python3}" team/tools/kit_stand.py abweichend --ziel . 2>/dev/null || true)"
+    if [ -n "$kitstand" ]; then
+        echo "  ──────── Kit-Stand (Welle S6) ────────"
+        printf '%s\n' "$kitstand" | head -10 | sed 's/^/    /'
+        echo "    → Eine Aenderung am Kit gehoert ans Kit: ./kit-melden.sh neu --titel \"…\""
+    fi
 
     # Letzte Aktivität
     echo "  ──────── Letzte Commits ────────"

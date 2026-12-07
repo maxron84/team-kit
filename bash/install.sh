@@ -1495,6 +1495,20 @@ PY
         gelb "  hat — eine Anpassung im Projekt. Ersetzt durch die Kit-Fassung; die"
         gelb "  alte liegt in der Sicherung. Gehoert die Anpassung ins Kit: melden"
         gelb "  (kit-melden). Muss sie bleiben: aus der Sicherung zurueckholen."
+        # Kit-BL-378 (Skizze H, Welle S6): Haengt ein Test des Projekts an der
+        # alten Fassung, sah das bisher erst die naechste volle Suite. Genannt
+        # werden die Tests, die den Modulnamen einer ersetzten .py-Datei nennen
+        # (Entscheid des Owners vor S6) — gefahren wird nichts.
+        _ersetzt=()   # ohne mapfile: die bash-Bahn laeuft auch unter bash 3.2
+        while IFS= read -r _f; do [ -n "$_f" ] && _ersetzt+=("$_f"); done <<< "$LOKAL_GEAENDERT"
+        _betroffen="$("$PYTHON" "$STAND_TOOL" tests-zu --ziel "$ZIEL" \
+                      --test-ordner "${TEST_ORDNER:-tests/}" "${_ersetzt[@]}" 2>/dev/null || true)"
+        if [ -n "$_betroffen" ]; then
+            gelb "  Tests des Projekts, die eine ersetzte Datei nennen (Kit-BL-378) —"
+            gelb "  vor dem naechsten Lauf fahren, sie pruefen womoeglich die alte Fassung:"
+            printf '%s\n' "$_betroffen" | while IFS= read -r f; do echo "    $f"; done
+        fi
+        unset _ersetzt _betroffen _f
     elif [ "$STAND_LIEGT" -eq 0 ]; then
         gelb "  ! Erstes Update mit Pruefsummenliste: alle Kit-Dateien gesichert unter"
         gelb "    backups/update-$STAND_STEMPEL/ (Kit-BL-270). Ab dem naechsten Update"

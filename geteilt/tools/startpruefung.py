@@ -60,6 +60,10 @@ DIE PRUEFUNGEN, IN DIESER REIHENFOLGE
        eines Programmlaufs des Architekten zaehlt nicht (sie traegt kein
        Transkript, Welle S4). Eine Sitzung, die unter einer anderen Kaskade
        steht, schlaegt die Warnung nie zum Buchen unter N vor.
+    7. Bei jedem Start: Weicht eine Kit-Datei von `team/.kit-stand` ab, wird
+       gewarnt — sie gehoert ans Kit (`kit-melden`), und der Closeout nennt
+       die Meldung in der Zeile „Kit-Meldungen dieser Kaskade“ (Skizze H,
+       Welle S6; Entscheid des Owners: warnen, nicht anhalten).
 
     Der Abbruch kostet nichts, und der Mensch ist da — die Begruendung aus
     BL-31 ("ein Werkzeug, das den Lauf verweigert, wird umgangen") gilt fuer
@@ -591,6 +595,34 @@ def buchungs_befunde():
         f"--kaskade {kaskade}"])]
 
 
+def kit_stand_befunde(ziel="."):
+    """7. Keine Kit-Datei weicht von `team/.kit-stand` ab (Skizze H, Welle S6).
+    Eine Abweichung ist eine Aenderung am Kit, die ans Kit gehoert; gewarnt
+    wird, angehalten nicht (Entscheid des Owners vor S6: „Warnen,
+    Closeout-Pflicht (Recommended)“). Ohne Liste — ein Projekt vor Kit-BL-270
+    — nichts."""
+    werkzeuge = os.path.dirname(os.path.abspath(__file__))
+    if werkzeuge not in sys.path:
+        sys.path.insert(0, werkzeuge)
+    try:
+        import kit_stand
+        liste = kit_stand.abweichungen(ziel)
+    except Exception:  # noqa: BLE001 — eine Warnung, nie ein Absturz der Startpruefung
+        return []
+    if not liste:
+        return []
+    zeilen = [f"Kit-Stand: {len(liste)} Kit-Datei(en) weichen von team/.kit-stand "
+              f"ab — eine Aenderung am Kit gehoert ans Kit (Skizze H, Welle S6):"]
+    zeilen += [f"    {art:<10} {rel}" for rel, art in liste[:10]]
+    if len(liste) > 10:
+        zeilen.append(f"    … und {len(liste) - 10} weitere")
+    zeilen += ["  Der Lauf startet trotzdem. Melden: kit-melden neu --titel \"…\", "
+               "ausfuellen, pruefen, dann ablegen oder senden; der Closeout nennt sie "
+               "in der Zeile „Kit-Meldungen dieser Kaskade“. Ohne Meldung ersetzt "
+               "das naechste Update die Aenderung (gesichert unter backups/)."]
+    return [(WARNUNG, zeilen)]
+
+
 def _drucken(befunde, fokuslage, wege=None):
     for marke, zeilen in befunde:
         print(f"{marke} {zeilen[0]}")
@@ -662,6 +694,7 @@ def vollautomatik(ab_phase, uebernommen=False, umgebung=None):
     if ab_phase <= 1:
         befunde += schmutz_befunde(laufzeit, ignoriert)
         befunde += buchungs_befunde()
+    befunde += kit_stand_befunde()
     _drucken(befunde, fokuslage, wege_zeile(umgebung, ab_phase, ab_phase <= 1))
     return _ergebnis(befunde)
 

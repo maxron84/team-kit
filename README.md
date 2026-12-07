@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3028](https://img.shields.io/badge/Regressionstests-3028-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3037](https://img.shields.io/badge/Regressionstests-3037-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 322 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 323 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3028 Regressionstests.
+`TEAM.md` und 3037 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 9 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 8 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -144,8 +144,8 @@ die die Planungssitzung im falschen Ordner sucht, eine Bauzeile, die sich
 ohne Log nicht als lokal nachtragen lässt, und ein Abschlussbericht, der
 das Beutebuch je Commit-Hash auflistet. Keiner hält den Strang auf. Die dritte
 Welle, der Zuruf für einen Lauf, hat drei davon mitgebaut (`BL-377`, `BL-380`,
-`BL-381`), die vierte, der Architekt im Loop, `BL-379`; `BL-378` folgt mit der
-sechsten. Beim Nachweis der dritten Welle kam ein kit-eigener dazu: Die Startprüfung
+`BL-381`), die vierte, der Architekt im Loop, `BL-379`, die sechste, der
+Rückkanal als Pflicht, `BL-378`. Beim Nachweis der dritten Welle kam ein kit-eigener dazu: Die Startprüfung
 übersieht eine ungebuchte Sitzung von kurz vor Mitternacht, wenn das Ledger
 nur Zeilen von heute trägt (`BL-382`). Beim Umzug der Werkzeuge in Welle S5d
 blieb die Fenster-Messung in `Feld H`: Sie braucht das Python-Paket von LM
@@ -184,7 +184,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (311 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (312 Einträge).
 
 ---
 
@@ -504,7 +504,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-383`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (311 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (312 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -772,7 +772,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       übernommen aus `Feld H`, unter messstand/ der
 │                       Messstand der Benchmarks; nur mit install --lokal
 │                       im Projekt, ihre Suite unter tests/ läuft für sich
-├── tests/              247 Testdateien, 3028 Fälle — der Doppelbahn-Harnisch
+├── tests/              248 Testdateien, 3037 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -960,6 +960,13 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   erreichbar ist. Ein Eintrag, der nur im Feld liegt, hat eine Verfallszeit —
   sie endet beim nächsten `--update`. Genau so ging `BL-42` verloren und musste
   als `BL-58` ein zweites Mal gemeldet werden.
+- **Eine Änderung am Kit bleibt nicht still** (Skizze H, Welle S6). Weicht
+  eine Kit-Datei von `team/.kit-stand` ab, nennen sie die Startprüfung und
+  `team-status` mit dem Weg über `kit-melden` — ohne anzuhalten. Der Closeout
+  verlangt im Abschluss-Doc die Zeile „Kit-Meldungen dieser Kaskade“
+  (gemeldet, abgelegt oder keine); ohne sie bucht der Kostenabschluss nicht.
+  Ersetzt ein Update eine im Projekt geänderte Datei, nennt es die Tests des
+  Projekts, die ihr Modul nennen (`BL-378`).
 
 > **Belegstand 🟠:** Der Weg ist gebaut und auf der bash-Bahn gefahren
 > (`neu`, `pruefen`, `issue-link`, die Suchkaskade). **Der Pull Request selbst
@@ -1036,11 +1043,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3028 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3037 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 3028 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 3037 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1078,7 +1085,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 322 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 323 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

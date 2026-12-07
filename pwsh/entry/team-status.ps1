@@ -227,6 +227,16 @@ function Status-Einmal {
             foreach ($z in $zone) { [Console]::Out.WriteLine($z) }
         }
     } catch { }
+    # Skizze H, Welle S6 — der Rueckkanal als Pflicht (Gegenstueck zu
+    # team-status.sh): abweichende Kit-Dateien mit dem Weg ueber kit-melden.
+    try {
+        $kitStand = @(Team-Werkzeug "$pyZone team/tools/kit_stand.py" @('abweichend', '--ziel', '.') 2>$null)
+        if ($kitStand.Count) {
+            [Console]::Out.WriteLine('  ──────── Kit-Stand (Welle S6) ────────')
+            foreach ($z in ($kitStand | Select-Object -First 10)) { [Console]::Out.WriteLine("    $z") }
+            [Console]::Out.WriteLine('    → Eine Aenderung am Kit gehoert ans Kit: .\kit-melden.cmd neu --titel "…"')
+        }
+    } catch { }
 
     # Letzte Aktivitaet
     [Console]::Out.WriteLine('  ──────── Letzte Commits ────────')

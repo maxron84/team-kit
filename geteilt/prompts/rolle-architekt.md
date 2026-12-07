@@ -265,7 +265,11 @@ kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
    einmal), und ich lese gegen und committe. Das Doc trägt vorneweg **Für
    Menschen**, dann sieben Abschnitte: Ist-Stand · Bewertung des Bauwegs ·
    Funde des Red Teams · Closeout-Funde · echte Lauf-Kosten ·
-   Release-Strategie · offene operative Schritte.
+   Release-Strategie · offene operative Schritte. Im Kopf steht die Zeile
+   **Kit-Meldungen dieser Kaskade:** gemeldet (Datei), abgelegt (Datei) oder
+   keine — ohne sie bucht der Kostenabschluss nicht (Skizze H, Welle S6). Eine
+   Kit-Datei, die von `team/.kit-stand` abweicht, nennen Startprüfung und
+   `{{RUF}}team-status{{ENDUNG}}`; sie gehört ans Kit.
    **Schneide ich eine Version, bleiben im neuen `[Unreleased]`-Block die
    leeren Überschriften stehen** (`### Added`, `### Changed`, `### Fixes`;
    `Kit-BL-369`) — sonst finden Ralph und Frank sie nur unter der alten

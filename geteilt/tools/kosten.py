@@ -5990,6 +5990,32 @@ def _main(argv):
                     f"die Buchung.",
                     file=sys.stderr)
                 return 1
+        # Skizze H, Welle S6 — der Rueckkanal als Pflicht: Der Closeout
+        # verlangt im Abschluss-Doc die Zeile "Kit-Meldungen dieser Kaskade:"
+        # (gemeldet, abgelegt oder keine; Entscheid des Owners vor S6). Liegt
+        # das Doc der Kaskade neben dem Plan und fehlt ihm die Zeile, wird
+        # nicht gebucht — der Kostenabschluss ist Schritt 2 des Closeouts,
+        # nach dem Doc. Fehlt das Doc noch, bleibt es still: `vor-N` und
+        # Buchungen ausserhalb eines Closeouts haben keines.
+        if str(kaskade).isdigit():
+            abschluss_doc = os.path.join(plan_repo, plan_ordner(),
+                                         f"kaskade-{kaskade}-abschluss.md")
+            if os.path.isfile(abschluss_doc):
+                import kit_stand
+                with open(abschluss_doc, encoding="utf-8", errors="replace") as fh:
+                    doc_text = fh.read()
+                if kit_stand.zeile_wert(doc_text) is None:
+                    print(
+                        f"Fehler: {abschluss_doc} traegt die Zeile "
+                        f"„{kit_stand.ZEILE}:“ nicht -- nicht gebucht "
+                        f"(Skizze H, Welle S6).\n"
+                        f"  Der Closeout nennt dort, was diese Kaskade ans Kit "
+                        f"gemeldet hat: gemeldet (Datei), abgelegt (Datei) "
+                        f"oder keine. Eine geaenderte Kit-Datei nennt "
+                        f"`kit_stand.py abweichend --ziel .`; danach noch "
+                        f"einmal.",
+                        file=sys.stderr)
+                    return 1
         if not logs:
             logs = [logs_default]
 

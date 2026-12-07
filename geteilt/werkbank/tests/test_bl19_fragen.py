@@ -1,9 +1,15 @@
-"""Abnahme K12, Stufe 4 (BL-19): die Vorlage der Fragen-Datei und das Lesen der Antworten."""
+"""Abnahme K12, Stufe 4 (BL-19): die Vorlage der Fragen-Datei und das Lesen der Antworten.
+
+Im Kit (Skizze H, Welle S6) traegt die Vorlage vor Abschnitt 1 die Zeile „Kit-Meldungen dieser Kaskade:“, vorbelegt
+mit „keine“, wenn keine Kit-Datei von team/.kit-stand abweicht."""
 import abschluss
 
 FRAGEN = """# Fragen zum Abschluss von Kaskade <N>
 
 Die Antwort kommt unter die Zeile „Antwort:“. Leer heißt offen.
+
+Kit-Meldungen dieser Kaskade: keine
+Was diese Kaskade ans Kit gemeldet hat: gemeldet (Datei), abgelegt (Datei) oder keine.
 
 ## 1. Abnahme und Qualitäts-Gates
 

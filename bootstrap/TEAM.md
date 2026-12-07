@@ -950,6 +950,15 @@ Sicherung ist ein Netz, kein Ablageort: Eine Anpassung, die bleiben muss,
 gehört ans Kit gemeldet (`{{RUF}}kit-melden{{ENDUNG}}`), sonst holst du sie nach
 jedem Update von Hand zurück.
 
+**Seit Skizze H, Welle S6 fällt sie schon vorher auf:** Die Startprüfung und
+`{{RUF}}team-status{{ENDUNG}}` nennen jede Kit-Datei, die von `team/.kit-stand`
+abweicht, mit dem Weg über `kit-melden` — sie halten nicht an. Der Closeout
+verlangt im Abschluss-Doc die Zeile **Kit-Meldungen dieser Kaskade:** gemeldet
+(Datei), abgelegt (Datei) oder keine; ohne sie bucht der Kostenabschluss
+(`--rollen-abschluss`) nicht. Ersetzt ein Update eine geänderte `.py`-Datei,
+nennt es die Tests unter `{{TEST_ORDNER}}`, die ihr Modul nennen
+(`Kit-BL-378`) — fahre sie vor dem nächsten Lauf.
+
 Was sich zwischen den Versionen geändert hat, steht im `CHANGELOG.md` **des
 Kit-Repos** (nicht in deinem — deiner gehört deinem Projekt).
 
