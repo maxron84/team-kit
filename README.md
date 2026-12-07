@@ -11,7 +11,7 @@
 [![Projekt-Stack agnostisch](https://img.shields.io/badge/Projekt--Stack-agnostisch-2ea44f?style=flat-square)](#grenzen)
 [![Antrieb — Nutzen je Token](https://img.shields.io/badge/Antrieb-Nutzen_je_Token-8957e5?style=flat-square)](#der-antrieb-nutzen-je-token)
 [![Modelle agnostisch](https://img.shields.io/badge/Modelle-agnostisch-8957e5?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
-[![Agenten-CLI Claude Code, Codex](https://img.shields.io/badge/Agenten--CLI-Claude_Code,_Codex-fe7d37?style=flat-square)](#grenzen)
+[![Agenten-CLI Claude Code, Codex, Cline](https://img.shields.io/badge/Agenten--CLI-Claude_Code,_Codex,_Cline-fe7d37?style=flat-square)](#grenzen)
 [![Sprachen Deutsch, Englisch geplant](https://img.shields.io/badge/Sprachen-Deutsch,_Englisch_geplant-fe7d37?style=flat-square)](#grenzen)
 [![Lokale Modelle in Entwicklung](https://img.shields.io/badge/Lokale_Modelle-in_Entwicklung-fe7d37?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Binary in Planung](https://img.shields.io/badge/Binary-in_Planung-fe7d37?style=flat-square)](#grenzen)
@@ -433,7 +433,10 @@ Code, nicht als Ersatz: Erst wenn dieselbe Kaskade über zwei CLIs läuft, ist
 belegt, dass die Bindung wirklich an einer Funktion hängt und nicht überall
 verstreut. **Gebaut ist davon nichts**; im Kit steht dafür bis heute keine
 Zeile Code. Das Abzeichen oben nennt Codex, weil es der beschlossene nächste
-Schritt ist, und trägt deshalb 🟠 — *gewollt, nicht abgenommen*. Was ein
+Schritt ist, und trägt deshalb 🟠 — *gewollt, nicht abgenommen*. Cline nennt
+es, weil der Berater des local kit darin läuft (`consultant`, über einen
+Vermittler zum lokalen Modell; Skizze H, Welle S7) — gebaut, die Probe an
+einem echten Closeout steht aus. Was ein
 Zweitweg mitbringen muss und woran er gemessen wird, steht in
 [anhang-a.md, A.11](doku/anhang-a.md); der Strang selbst als **Skizze F** in
 den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
