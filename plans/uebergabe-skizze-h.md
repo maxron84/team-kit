@@ -235,7 +235,7 @@ hinten.
   Der Selbsttest des Updates war rot (22 failed) — die Tests kopieren die
   Konfiguration des Projekts und erwarten die Wege der Vorgabe (`BL-391`).
   Danach nannte `stand` Schritt 1, obwohl der Auftrag committet ist
-  (`BL-392`). Beide kommen mit Welle S7f.
+  (`BL-392`). Beide hat Welle S7f am selben Tag behoben (`62210ea`).
 - **S8a ist gebaut** (2026-12-08, `3f8b695`): `stack = "bash"`, `bash -n` vor
   den Tests, die Tests zu einer `.sh`, ein Bash-Projekt im Bauauftrag; dazu
   `BL-390` behoben. `BL-385` ist damit `teilweise`.
@@ -299,7 +299,7 @@ hinten.
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
-| S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant 2026-12-08, vor dem nächsten Gespräch in `Feld J`** | `BL-391`, `BL-392` | M |
+| S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) gebaut 2026-12-08** | `BL-385` | XL |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
@@ -1272,7 +1272,7 @@ aus einer frischen Installation: 3049 Fälle, 253 Testdateien, 328 Dateien.
 Die pwsh-Hälfte ist blind geschrieben und steht als Punkt in
 [`windows-nachweis.md`](windows-nachweis.md).
 
-## S7f — Was das Update von `Feld J` zeigte (eingeplant am 2026-12-08)
+## S7f — Was das Update von `Feld J` zeigte (gebaut am 2026-12-08)
 
 Nach S7e hob Claude `Feld J` mit `install --update --lokal` auf den neuen
 Stand (`c739b40` in `Feld J`). Das Briefing kam an, die Regel auch. Zwei
@@ -1302,6 +1302,30 @@ Dinge trugen nicht:
    allen Wegen auf `lokal`, damit ein neuer Test dieser Art auffällt.
 
 Größe M. Gebaut wird S7f vor dem nächsten Gespräch in `Feld J`.
+
+**Gebaut** (`62210ea`, 2026-12-08), wie vorgeschlagen; gefragt wurde nichts.
+
+- `geteilt/werkbank/stand.py`: `plan_zum_auftrag` — ohne `.ralph-plan` der
+  Plan zum Auftrag der höchsten Kaskade im Plan-Ordner; die Zeile „Kaskade N:
+  Plan …“ sagt dann „.ralph-plan fehlt; der Plan zum Auftrag der höchsten
+  Kaskade“.
+- `geteilt/tests/conftest.py`: `wege_der_vorgabe` und `kopiere_konfig` (beide
+  Bahnen, BOM und Zeilenenden bleiben); genutzt an den sieben Stellen, an
+  denen Tests die Konfiguration kopieren oder ableiten (`test_bl114`,
+  `test_bl117` und damit `test_bl324`, `test_bl206`, `test_bl41`,
+  `test_bl47`, `test_bl51`, `test_bl52`). `test_bl131` lässt in einer
+  Installation die `team.config.sh` des Projekts aus.
+- `bash/kit-test.sh` Schritt 5 und `pwsh/kit-test.ps1` Schritt 6 (blind):
+  alle sechs Wege auf `lokal`, neben Caps, Präfixen und Domänen.
+
+**Nachweis:** Vor dem Fix nachgestellt — eine frische Installation mit allen
+Wegen auf `lokal` hatte genau die 21 roten Tests aus `Feld J`; mit dem Fix
+und dazu `python3` im Prüfbefehl 2035 passed. `test_bl391_s7f_…` und
+`test_kit_s7f_stand.py`, am Stand davor rot. Kit-Suite 2585 passed, rot nur
+`test_bl173`; Werkbank 2216 passed, 12 skipped; `kit-test.sh` grün in
+1642 s, Schritt 5 mit allen Wegen auf `lokal` 2035 passed. README nach einer
+frischen Installation: 3052 Fälle, 255 Testdateien, 330 Dateien. Die
+pwsh-Hälfte steht in [`windows-nachweis.md`](windows-nachweis.md).
 
 ## S8 — Die Werkbank lernt Bash (entschieden am 2026-12-08)
 
@@ -1501,8 +1525,8 @@ Auftrag des Owners vom 2026-12-08.
    und Ralphs Prompt nennen jetzt den Prüfbefehl. Der Selbsttest war rot
    (`BL-391`), `stand` übersah den Auftrag (`BL-392`) — beides mit S7f.
 
-   **Die nächsten Schritte in `Feld J`:** Erst S7f, S8b und S8c bauen, dann
-   `Feld J` auf den neuen Stand heben. Danach ein Gespräch mit dem Berater:
+   **Die nächsten Schritte in `Feld J`:** S7f ist gebaut; erst S8b und S8c
+   bauen, dann `Feld J` auf den neuen Stand heben. Danach ein Gespräch mit dem Berater:
    die Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
    Roadmap, je eine Skizze, und dann `architekt plan` mit dem Auftrag. So
    braucht der Owner ein Gespräch statt zwei.

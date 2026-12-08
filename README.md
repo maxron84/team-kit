@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 14 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 12 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -164,7 +164,7 @@ Welle fiel auf, dass `bau` den Stack der eigenen Vorlage abwies (`BL-390`);
 die Welle S8a hat ihn behoben, und seitdem kennt die Werkbank den Stack
 `bash`. Das Update von `Feld J` zeigte einen Selbsttest, der in einem ganz
 lokalen Projekt rot ist (`BL-391`), und einen Stand, der einen Auftrag ohne
-Plan übersieht (`BL-392`).
+Plan übersieht (`BL-392`); beide hat die Welle S7f am selben Tag behoben.
 Sechs sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -199,7 +199,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (315 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (317 Einträge).
 
 ---
 
@@ -528,7 +528,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-392`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (315 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (317 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
