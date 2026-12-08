@@ -1323,8 +1323,24 @@ function Kopiere-Werkbank {
 function Werkbank-Berater {
     # Das Briefing des Beraters fuer Cline (Skizze H, Welle S7b; Gegenstueck zu
     # werkbank_berater in install.sh): gehoert dem Projekt — gelegt nur, wenn es fehlt.
+    # Kit-BL-389: Im Update gleicht kit_basis.py es ab. Gleicht es einer frueheren
+    # Fassung des Kits, hat das Projekt es nie angepasst, und es wird auf die
+    # jetzige gehoben; sonst bleibt es, und ein Vorschlag liegt im Temp-Bereich.
     $datei = Join-Path $Ziel '.clinerules\consultant.md'
     if (Test-Path -LiteralPath $datei) {
+        if ($Update) {
+            $ablage = Join-Path ([System.IO.Path]::GetTempPath()) `
+                                ("team-kit-briefing-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+            New-Item -ItemType Directory -Force -Path $ablage | Out-Null
+            $gerendert = Join-Path $ablage 'consultant.md'
+            Copy-Item -LiteralPath (Join-Path $KIT 'bootstrap\consultant.md') -Destination $gerendert -Force
+            Fuelle-Datei -Pfad $gerendert
+            $rc = Basis-Werkzeug @('briefing', '--ziel', $Ziel, '--kit', $KIT, '--neu', $gerendert,
+                                   '--ablage', $ablage, '--bahn', 'ps1')
+            Remove-Item -LiteralPath $gerendert -Force -ErrorAction SilentlyContinue
+            if ($rc -ne 10) { Remove-Item -LiteralPath $ablage -Recurse -Force -ErrorAction SilentlyContinue }
+            if ($rc -eq 0 -or $rc -eq 10) { return }
+        }
         Gelb "  - .clinerules/consultant.md liegt schon — unangetastet (Projektdatei)."
         return
     }

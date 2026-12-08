@@ -381,7 +381,9 @@ als vierter Ausgang mit stehendem Lauf.
 **1. Skizze zuerst.** Neue Themen/Stränge werden **zunächst als Skizze** in
 [`{{PLAN_ORDNER}}/roadmap-skizzen.md`]({{PLAN_ORDNER}}/roadmap-skizzen.md)
 gehalten: Ziel, grober Umfang, Bezug, offene Fragen — **ohne** feste
-Stufen-Nummern, **ohne** Cap.
+Stufen-Nummern, **ohne** Cap. **Eine Kaskade, eine Verantwortung**
+(`Kit-BL-388`): Trägt ein Strang mehrere Fähigkeiten, wird er vor dem Aushärten
+geschnitten — je Fähigkeit eine Kaskade, die übrigen bleiben Skizzen.
 
 **2. Aushärtung on demand.** **Erst wenn ein Strang zur nächsten Kaskade wird**
 (der Stakeholder gibt frei), härtet der Architekt ihn voll aus: eigene

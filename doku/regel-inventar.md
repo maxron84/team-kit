@@ -116,6 +116,8 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | Nur wenn **selbst Axel** nicht weiterkommt: `an Mensch eskaliert`. |
 | Axel — Read-Only Forensiker  ✅ erprobt (manuell) | NORM | Regeldatei | **Frank eskaliert auch selbst an den Menschen** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **1. Skizze zuerst.** |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Eine Kaskade, eine Verantwortung** (`Kit-BL-388`): Trägt ein Strang mehrere Fähigkeiten, wird er vor dem Aushärten geschnitten |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | rolle-architekt | schneide ich ihn vor dem Aushärten, je Verantwortung eine Kaskade |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | Nur die **jeweils nächste** Kaskade wird so ausgehärtet; alles Fernere bleibt Skizze. |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **Jeder ausgehärtete Plan trägt einen Abschnitt `## Verträge`** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | **keine Rolle ändert die Abnahmetests unter dem Planstamm.** |

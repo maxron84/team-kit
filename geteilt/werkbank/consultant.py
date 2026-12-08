@@ -33,6 +33,9 @@ UMGEBUNG = re.compile(r"<environment_details>.*?</environment_details>", re.S)
 # Clines Systemtext (Cline 4: im Block <env> die Zeile „4. Working Directory: <Ordner>“); ohne <env> die Zeile frei.
 ORT_ENV = re.compile(r"<env>.*?Working Directory:[ \t]*([^\n]*?)[ \t]*\n.*?</env>", re.S)
 ORT_FREI = re.compile(r"^[ \t]*(?:\d+\.[ \t]*)?(?:Current )?Working Directory:[ \t]*(\S[^\n]*?)[ \t]*$", re.M)
+# Clines Bitte um eine Verdichtung kommt in der Rolle user wie der Mensch; im ersten Gespräch in `Feld J` (2026-12-08)
+# stand sie im Mitschnitt als „Mensch“ (BL-389).
+VERDICHTUNG = "Summarize this session for continuation"
 
 
 class ConsultantFalsch(Exception):
@@ -155,9 +158,13 @@ def antwort(strom):
 
 
 def eintrag(zeit, rolle, frage_text, antwort_text):
-    """Ein Eintrag im Mitschnitt (Markdown): Überschrift mit zeit, dann die Anfrage mit ihrer Rolle (user heißt Mensch)
-    und die Antwort des Consultants, je als Absatz; ein leerer Teil als (leer)."""
-    wer = "Mensch" if rolle == "user" else rolle or "?"
+    """Ein Eintrag im Mitschnitt (Markdown): Überschrift mit zeit, dann die Anfrage mit ihrer Rolle (user heißt Mensch,
+    Clines Bitte um eine Verdichtung Cline (Verdichtung)) und die Antwort des Consultants, je als Absatz; ein leerer
+    Teil als (leer)."""
+    if rolle == "user":
+        wer = "Cline (Verdichtung)" if (frage_text or "").startswith(VERDICHTUNG) else "Mensch"
+    else:
+        wer = rolle or "?"
     return f"## {zeit}\n\n**{wer}:** {frage_text or '(leer)'}\n\n**Consultant:** {antwort_text or '(leer)'}\n\n"
 
 

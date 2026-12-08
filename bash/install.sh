@@ -930,9 +930,24 @@ werkbank_toml() {
 }
 # Das Briefing des Beraters fuer Cline (Skizze H, Welle S7b): gehoert dem
 # Projekt wie werkbank.toml — gelegt nur, wenn es fehlt, dann gefuellt.
+# Kit-BL-389: Im Update gleicht kit_basis.py es ab. Gleicht es einer frueheren
+# Fassung des Kits, hat das Projekt es nie angepasst, und es wird auf die
+# jetzige gehoben; sonst bleibt es, und ein Vorschlag liegt im Temp-Bereich
+# (wie bei der CLAUDE.md: eine uncommittete Datei im Projekt saehe fuer den
+# Waechter aus wie ein Regelbruch). fuelle_abs gibt es nur im Update.
 werkbank_berater() {
-    local ziel_datei="$ZIEL/.clinerules/consultant.md"
+    local ziel_datei="$ZIEL/.clinerules/consultant.md" ablage rc=0
     if [ -e "$ziel_datei" ]; then
+        if declare -F fuelle_abs >/dev/null; then
+            ablage="$(mktemp -d "${TMPDIR:-/tmp}/team-kit-briefing-XXXXXX")"
+            cp "$KIT/bootstrap/consultant.md" "$ablage/consultant.md"
+            fuelle_abs "$ablage/consultant.md"
+            basis_werkzeug briefing --ziel "$ZIEL" --kit "$KIT" \
+                --neu "$ablage/consultant.md" --ablage "$ablage" --bahn sh || rc=$?
+            rm -f "$ablage/consultant.md"
+            [ "$rc" -eq 10 ] || rmdir "$ablage" 2>/dev/null || true
+            case "$rc" in 0|10) return 0 ;; esac
+        fi
         gelb "  · .clinerules/consultant.md liegt schon — unangetastet (Projektdatei)."
         return 0
     fi

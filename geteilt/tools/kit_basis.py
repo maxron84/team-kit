@@ -63,10 +63,13 @@ NUTZUNG (aus den Installern, nicht von Hand)
     kit_basis.py konfig    --ziel Z --kit K
     kit_basis.py claude    --ziel Z --kit K --neu DATEI --sicherung ORDNER
                            --ablage ORDNER --bahn sh|ps1
+    kit_basis.py briefing  --ziel Z --kit K --neu DATEI --ablage ORDNER
+                           --bahn sh|ps1
 
     Ausgabe je Zeile "<marke> <text>", Marke `ok`, `!` oder `-`; der Installer
     faerbt sie. `claude` endet mit 0 (nichts offen), 10 (ein Vorschlag wartet
     auf den Menschen) oder 11 (keine Basis — der Installer meldet wie bisher).
+    `briefing` ebenso, fuer `.clinerules/consultant.md` (Kit-BL-389).
 
     `schreiben --claude DATEI` ist auch der Weg von Hand: Wer einen Vorschlag
     uebernommen hat, vermerkt damit die gerenderte Kit-Fassung sofort als
@@ -91,6 +94,7 @@ BASIS = os.path.join("team", ".kit-basis")
 KONFIGS = (("team.config.sh", "sh", os.path.join("bash", "entry", "team.config.sh")),
            ("team.config.ps1", "ps1", os.path.join("pwsh", "entry", "team.config.ps1")))
 VORLAGE_CLAUDE = "bootstrap/CLAUDE.md.vorlage"
+VORLAGE_BRIEFING = "bootstrap/consultant.md"
 PLATZHALTER = re.compile(r"\{\{([A-Z_]+)\}\}")
 OFFEN, OHNE_BASIS = 10, 11
 # BL-344: die Kit-Fassung des letzten Vorschlags und die Pruefsumme der
@@ -407,21 +411,22 @@ def _werte(vorlage, gerendert):
     return werte
 
 
-def basis_schaetzen(kit, kit_jetzt, projekt):
+def basis_schaetzen(kit, kit_jetzt, projekt, vorlage_rel=VORLAGE_CLAUDE):
     """(Basis, Commit, Datum) — die historische Kit-Fassung, die dem Projekt am
     naechsten liegt, mit den Werten des Projekts gerendert. None, wenn das
-    Kit kein Git-Klon ist."""
+    Kit kein Git-Klon ist. vorlage_rel: die Vorlage im Kit, Vorgabe die der
+    CLAUDE.md (das Briefing des Beraters, Kit-BL-389)."""
     def git(*args):
         return subprocess.run(["git", "-C", kit, *args], capture_output=True,
                               text=True, encoding="utf-8", errors="replace")
-    vorlage = os.path.join(kit, *VORLAGE_CLAUDE.split("/"))
+    vorlage = os.path.join(kit, *vorlage_rel.split("/"))
     if git("rev-parse", "--is-inside-work-tree").returncode != 0 \
             or not os.path.isfile(vorlage):
         return None
     werte = _werte(lesen(vorlage)[0], kit_jetzt)
     beste = None
     log = git("log", "--follow", "--format=@%h %ad", "--date=short",
-              "--name-only", "--", VORLAGE_CLAUDE).stdout.split("\n")
+              "--name-only", "--", vorlage_rel).stdout.split("\n")
     kopf = None
     for z in log:
         if z.startswith("@"):
@@ -536,6 +541,60 @@ def claude(ziel, kit, neu, sicherung, ablage, bahn):
     return OFFEN
 
 
+# --- Das Briefing des Beraters (Kit-BL-389) ------------------------------------
+# install --lokal legt .clinerules/consultant.md nur an, wenn es fehlt; danach
+# gehoert es dem Projekt. Ein geaendertes Briefing des Kits erreichte darum nie
+# ein Projekt: Die Regel „eine Verantwortung je Kaskade" (Kit-BL-388) kam nach
+# dem ersten Gespraech in `Feld J` (2026-12-08) ins Kit, `Feld J` behielt die
+# alte Fassung. Gleicht das Briefing einer frueheren Fassung des Kits, mit den
+# Werten des Projekts gefuellt, hat das Projekt es nie angepasst: Das Update
+# hebt es auf die jetzige. Sonst bleibt es, und neben ihm liegt ein Vorschlag
+# aus dem Dreiwege-Abgleich (Projekt, naechste fruehere Fassung, jetzige).
+
+def briefing(ziel, kit, neu, ablage, bahn):
+    pfad = os.path.join(ziel, ".clinerules", "consultant.md")
+    if not (os.path.isfile(pfad) and os.path.isfile(neu)):
+        return OHNE_BASIS
+    projekt, bom, crlf = lesen(pfad)
+    kit_jetzt = lesen(neu)[0]
+    if projekt == kit_jetzt:
+        print("ok .clinerules/consultant.md: das Briefing des Beraters ist die "
+              "jetzige Fassung des Kits.")
+        return 0
+    schaetzung = basis_schaetzen(kit, kit_jetzt, projekt, VORLAGE_BRIEFING)
+    if schaetzung is not None and schaetzung[0] == projekt:
+        schreiben_wie(pfad, kit_jetzt, bom, crlf)
+        print(f"ok .clinerules/consultant.md: seit der Fassung vom {schaetzung[2]} "
+              f"({schaetzung[1]}) unveraendert — auf die jetzige Fassung gehoben "
+              f"(Kit-BL-389).")
+        return 0
+    if schaetzung is None:
+        vorschlag_text, konflikte = kit_jetzt, 0
+        was = "Die jetzige Fassung des Kits (ohne seine Geschichte kein Abgleich)"
+    else:
+        vorschlag_text, konflikte = dreiwege(projekt, schaetzung[0], kit_jetzt)
+        if not konflikte and vorschlag_text == projekt:
+            print("ok .clinerules/consultant.md liegt schon — unangetastet "
+                  "(Projektdatei); die jetzige Fassung des Kits steckt schon darin.")
+            return 0
+        was = "Vorschlag mit der jetzigen Fassung und deinen Anpassungen"
+    os.makedirs(ablage, exist_ok=True)
+    vorschlag = os.path.join(ablage, "consultant.md.vorschlag")
+    schreiben_wie(vorschlag, vorschlag_text, bom, crlf)
+    if bahn == "sh":
+        vorschlag, pfad = vorschlag.replace("\\", "/"), pfad.replace("\\", "/")
+    print("! .clinerules/consultant.md liegt schon — unangetastet (Projektdatei); "
+          "das Kit hat eine neuere Fassung (Kit-BL-389).")
+    zusatz = f", {konflikte} Stelle(n) mit Konfliktmarken" if konflikte else ""
+    print(f"-     {was}{zusatz}:")
+    print(f"-       {vorschlag}")
+    befehl = (f"Copy-Item -LiteralPath '{vorschlag}' -Destination '{pfad}'"
+              if bahn == "ps1" else f"cp \"{vorschlag}\" \"{pfad}\"")
+    print(f"-     Ansehen{', Konflikte aufloesen' if konflikte else ''}, "
+          f"dann uebernehmen:  {befehl}")
+    return OFFEN
+
+
 # --- Aufruf ---------------------------------------------------------------------
 
 def _argumente(argv, erlaubt):
@@ -576,6 +635,10 @@ def main(argv):
             a = _argumente(rest, {"ziel", "kit", "neu", "sicherung", "ablage", "bahn"})
             return claude(a["ziel"], a["kit"], a["neu"], a["sicherung"],
                           a["ablage"], a.get("bahn", "sh"))
+        if verb == "briefing":
+            a = _argumente(rest, {"ziel", "kit", "neu", "ablage", "bahn"})
+            return briefing(a["ziel"], a["kit"], a["neu"], a["ablage"],
+                            a.get("bahn", "sh"))
     except (KeyError, ValueError) as fehler:
         print(f"Fehler: {fehler}", file=sys.stderr)
         return 2

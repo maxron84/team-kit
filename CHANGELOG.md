@@ -11,6 +11,30 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Eine Verantwortung je Kaskade, und das Briefing des Beraters kommt mit dem
+  Update ins Projekt** (`BL-388`, `BL-389`; Skizze H, Welle S7e). Im ersten
+  Gespräch mit dem Berater in `Feld J` (2026-12-08) legte er für Kaskade 1
+  eine Frage mit drei nummerierten Antworten vor; der Owner antwortete auf
+  jede Nummer, und der Berater schrieb einen Auftrag mit allen drei
+  Fähigkeiten. Der Owner, wörtlich: „Das lokale Teamkit muss lernen,
+  Projektschritte möglichst granular zu gestalten. SRP Prinzip. An den
+  Teamkitverwalter, das so festhalten und künftig einplanen!“ Jetzt trägt ein
+  Auftrag eine Verantwortung: Nennt der Mensch mehrere, schlägt der Berater
+  den Schnitt vor, und jede weitere wird eine Skizze in der Roadmap des
+  Projekts. Dieselbe Regel steht in den Kaskaden-Planungsregeln der
+  `CLAUDE.md` und im Briefing des Architekten. Aus dem Gegenlesen des
+  Mitschnitts kamen ins Briefing: die Antworten einer Frage mit A, B und C,
+  eine Rückfrage bei einer mehrdeutigen Antwort, Deutsch auch zwischen den
+  Werkzeugaufrufen, aufeinander aufbauende Befehle mit `&&` (Cline führt die
+  Befehle eines Aufrufs gleichzeitig aus), das Kit nur über `kit-melden`, den
+  eigenen Mitschnitt nie. Der Vermittler führt Clines Bitte um eine
+  Verdichtung im Mitschnitt als „Cline (Verdichtung)“ statt als „Mensch“.
+  `install --update --lokal` gleicht `.clinerules/consultant.md` jetzt ab
+  (`kit_basis.py briefing`): Gleicht es einer früheren Fassung des Kits, wird
+  es auf die jetzige gehoben; ein angepasstes bleibt, und ein Vorschlag aus
+  dem Dreiwege-Abgleich liegt im Temp-Bereich. Vorher erreichte ein neues
+  Briefing ein Projekt nie. Test:
+  `test_bl388_bl389_s7e_eine_verantwortung_je_kaskade.py`; am Stand davor rot.
 - **Die Werkbank des local kit: die Zahlen in „Für Menschen“** (`BL-354`;
   Skizze H, Welle S7d; vor S7d am 2026-12-07 wie empfohlen entschieden,
   „Zahlen prüfen (Recommended)“). In der zweiten Probe an K44 bestand der

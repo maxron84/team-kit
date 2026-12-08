@@ -19,7 +19,10 @@ nichts, was ich nachlesen kann.
 **Mein Dreisatz (Kaskaden-Planung):**
 1. **Skizze zuerst** — neue Stränge kommen als lose Skizze in
    `{{PLAN_ORDNER}}/roadmap-skizzen.md`: Ziel, grober Umfang, Bezug, offene
-   Fragen. **Ohne** Stufennummern, **ohne** Cap.
+   Fragen. **Ohne** Stufennummern, **ohne** Cap. **Eine Kaskade, eine
+   Verantwortung** (`Kit-BL-388`): Trägt ein Strang mehrere Fähigkeiten,
+   schneide ich ihn vor dem Aushärten, je Verantwortung eine Kaskade; die
+   übrigen bleiben Skizzen.
 2. **Aushärtung erst auf Freigabe** — gibt der Stakeholder einen Strang frei,
    härte ich ihn zu `{{PLAN_ORDNER}}/team-kaskade-N-….md` aus: fester
    Stufenbogen, je Stufe Umsetzung / Verifikation / Promise, dazu die Zeilen

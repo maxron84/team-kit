@@ -369,6 +369,19 @@ was dastehen muss.
   skipped). Blind ist nichts geschrieben: Die Prüfung liegt ganz in Python
   (`abschluss.zahlenfehler`), mit Ziffern, Komma und Punkt wie unter Linux; von
   Hand ist nichts zu belegen.
+- [ ] Welle S7e, eine Verantwortung je Kaskade (`BL-388`, `BL-389`, gebaut
+  2026-12-08) — Schritt 3: `test_bl388_bl389_s7e_…` und die Suite der
+  Werkbank. Blind geschrieben ist in `pwsh/install.ps1` der Zweig mit
+  `$Update` in `Werkbank-Berater`: Er füllt die Vorlage in einen Ordner unter
+  `GetTempPath()`, ruft `Basis-Werkzeug briefing … --bahn ps1` und räumt den
+  Ordner weg, außer bei Exit 10 (dann liegt dort der Vorschlag). Von Hand
+  belegen: In einer Installation mit `-Lokal` eine frühere Fassung des
+  Briefings einsetzen (`git show <commit>:bootstrap/consultant.md`, gefüllt)
+  und committen, dann `install.ps1 -Update -Lokal` — die Zeile „auf die
+  jetzige Fassung gehoben“, danach gleicht das Briefing der Vorlage. Dieselbe
+  frühere Fassung mit einer eigenen Zeile darunter: Das Briefing bleibt, die
+  Ausgabe nennt `Copy-Item -LiteralPath '…\consultant.md.vorschlag'`, und der
+  Vorschlag trägt die neue Regel und die Zeile des Projekts.
 
 ## Nach dem Lauf
 
