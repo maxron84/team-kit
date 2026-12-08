@@ -2,6 +2,7 @@
 einem Commit oder einem Übergabe-Bericht."""
 
 import os
+import re
 import shutil
 import sys
 import time
@@ -486,6 +487,8 @@ def _tests_der_aenderung(wurzel, pfade, stack="python"):
     """Testdateien als Text relativ zur Wurzel mit `/`: die geänderten Tests, je geänderter Datei
     <Test-Ordner>/test_<stamm>.py und dazu jede Testdatei unter dem Test-Ordner, die einen geänderten Stamm
     lädt (K22; der Test-Ordner aus TEAM_TEST_ORDNER, Vorgabe tests).
+    In einer anderen Sprache aus wege.SPRACHEN (Welle S8a, Bash): je geänderter Datei mit ihrer Endung
+    test_<stamm>.py, auch mit _ statt -, und jede Testdatei, die <stamm><endung> nennt; die Tests bleiben pytest.
     Bei dart/flutter: je geänderter lib/<stamm>.dart die Datei test/<stamm>_test.dart, dazu jede
     geänderte Testdatei unter test/."""
     wurzel = Path(wurzel)
@@ -511,28 +514,61 @@ def _tests_der_aenderung(wurzel, pfade, stack="python"):
     gesehen = set()
     staemme = set()
     tests = kitpfade.testordner()
+    sprache = wege.sprache(stack) or wege.SPRACHEN["python"]
     for pfad in pfade:
         p = Path(pfad)
-        if p.suffix != ".py":
+        if p.suffix == ".py" and p.parent.as_posix() == tests and p.name.startswith("test_"):
+            ziele = [pfad]
+        elif p.suffix != sprache.endung:
             continue
-        if p.parent.as_posix() == tests and p.name.startswith("test_"):
-            ziel = pfad
         else:
-            ziel = f"{tests}/test_{p.stem}.py"
+            unter = p.stem.replace("-", "_")
+            ziele = list(dict.fromkeys([f"{tests}/test_{p.stem}.py", f"{tests}/test_{unter}.py"]))
             staemme.add(p.stem)
-        if ziel in gesehen:
-            continue
-        if not (wurzel / ziel).is_file():
-            continue
-        gesehen.add(ziel)
-        resultat.append(ziel)
+        for ziel in ziele:
+            if ziel in gesehen or not (wurzel / ziel).is_file():
+                continue
+            gesehen.add(ziel)
+            resultat.append(ziel)
     if staemme and (wurzel / tests).is_dir():
+        namen = {f"{s}{sprache.endung}" for s in staemme}
         for datei in sorted((wurzel / tests).glob("test_*.py")):
             ziel = f"{tests}/{datei.name}"
-            if ziel not in gesehen and _laedt(datei, staemme):
+            if ziel in gesehen:
+                continue
+            if _laedt(datei, staemme) if sprache.name == "python" else _nennt(datei, namen):
                 gesehen.add(ziel)
                 resultat.append(ziel)
     return resultat
+
+
+def _nennt(datei, namen):
+    """Nennt die Datei einen der Dateinamen (etwa status.sh), nicht als Teil eines längeren Namens (Welle S8a)?"""
+    try:
+        text = datei.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return any(re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w.-])", text) for name in namen)
+
+
+def _syntaxfehler(wurzel, pfade, stack):
+    """Die Meldung der Syntaxprüfung der Sprache (bash -n, Welle S8a) für die erste geänderte Datei mit ihrer
+    Endung, die sie nicht besteht, in einer Zeile; leer, wenn alle bestehen, die Sprache keine Prüfung hat oder ihr
+    Programm fehlt (dann sagt es das Log)."""
+    sprache = wege.sprache(stack)
+    if not sprache or not sprache.syntax:
+        return ""
+    if not shutil.which(sprache.syntax[0]):
+        _log(f"syntax uebersprungen: {sprache.syntax[0]} fehlt")
+        return ""
+    for pfad in pfade:
+        if Path(pfad).suffix != sprache.endung or not (Path(wurzel) / pfad).is_file():
+            continue
+        code, aus, _ = bausteine.pruefe(wurzel, [*sprache.syntax, pfad], bausteine.FRIST_SMOKE_S, rein=False)
+        if code != 0:
+            meldung = "; ".join(z.strip() for z in aus.splitlines() if z.strip())
+            return f"{' '.join(sprache.syntax)} {pfad}: {meldung or f'Code {code}'}"
+    return ""
 
 
 def _laedt(datei, staemme):
@@ -638,6 +674,10 @@ def _versuch(lauf, v, text, rot, url):
     ziele = lauf.ziele
     start = time.monotonic()
     try:
+        # Welle S8a: Bash zuerst mit bash -n — die Meldung ist für das Modell klarer als ein roter Test
+        syntax = _syntaxfehler(wurzel, list(lauf.aendern) + list(lauf.neu), stack)
+        if syntax:
+            raise _Gescheitert(f"Versuch {nr}: Syntax: {syntax}")
         nach = bausteine.abnahme(wurzel, ziele, stack=stack)
         v.ausgabe = nach["ausgabe"]
         if nach["code"] != 0:

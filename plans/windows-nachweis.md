@@ -382,6 +382,15 @@ was dastehen muss.
   frühere Fassung mit einer eigenen Zeile darunter: Das Briefing bleibt, die
   Ausgabe nennt `Copy-Item -LiteralPath '…\consultant.md.vorschlag'`, und der
   Vorschlag trägt die neue Regel und die Zeile des Projekts.
+- [ ] Welle S8a, die Werkbank lernt Bash: der Stack und der Bau (`BL-385`,
+  `BL-390`, gebaut 2026-12-08) — Schritt 3: `test_bl385_bl390_s8a_…` und die
+  Suite der Werkbank mit `test_kit_s8a_bash.py`. Blind ist nichts geschrieben,
+  alles liegt in Python. Aber `bash -n` braucht unter Windows ein `bash` im
+  PATH (Git Bash): Fehlt es, überspringt `bau` die Syntaxprüfung und sagt es
+  im Log („syntax uebersprungen: bash fehlt“), und die beiden Tests mit `bau`
+  in Bash überspringen. Von Hand belegen: In einem Projekt mit
+  `stack = "bash"` baut `bau` eine Stufe an einer `.sh`, mit Git Bash im
+  PATH.
 
 ## Nach dem Lauf
 

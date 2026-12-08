@@ -7,10 +7,47 @@ Zuruf, an die Werkbank weitergereicht als `--entfernt` bzw. als Schalter
 „werkbank.toml ohne [wege]“). Steht die Tabelle noch in einer Datei, gilt sie
 nicht — `alte_wege` sagt das, statt sie still zu uebergehen.
 """
+import re
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 DATEI = "werkbank.toml"
+
+
+@dataclass(frozen=True)
+class Sprache:
+    """Eine Sprache des Produkts, deren Tests pytest sind (Skizze H, Welle S8a, BL-385): die Endung der Dateien unter
+    src/, die Sprache des Codezauns im Bauauftrag, der Name im Satz „in einem <projekt>-Projekt“, der Befehl der
+    Syntaxprüfung vor den Tests (die Datei kommt als letztes Argument dazu; leer: keine eigene) und das Muster einer
+    Funktion oberster Ebene (der Name in Gruppe 1 oder 2)."""
+    name: str
+    endung: str
+    zaun: str
+    projekt: str
+    syntax: tuple
+    funktion: str
+
+
+# pwsh (BL-387) ist eine weitere Zeile: .ps1, Zaun powershell, der Parser von PowerShell als Syntaxprüfung, das
+# Muster function <Name>.
+SPRACHEN = {
+    "python": Sprache("python", ".py", "python", "Python", (), r"^(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)"),
+    "bash": Sprache("bash", ".sh", "bash", "Bash", ("bash", "-n"),
+                    r"^(?:function[ \t]+)?([A-Za-z_][\w:.-]*)[ \t]*\(\)|^function[ \t]+([A-Za-z_][\w:.-]*)"),
+}
+# dart und flutter gelten nur in bau, mit eigenem Testlauf (K40).
+STACKS = (*SPRACHEN, "dart", "flutter")
+
+
+def sprache(stack):
+    """Die Sprache zu einem Stack aus SPRACHEN; None bei dart und flutter."""
+    return SPRACHEN.get(stack)
+
+
+def funktionen(sprache, text):
+    """Die Namen der Funktionen oberster Ebene in text, nach dem Muster der Sprache, in ihrer Folge."""
+    return [next(g for g in m.groups() if g) for m in re.finditer(sprache.funktion, text, re.M)]
 
 
 class WegFalsch(Exception):
@@ -30,16 +67,17 @@ def _lies(wurzel):
 
 def stack(wurzel):
     """Stack aus werkbank.toml, Tabelle [techstack], Schlüssel stack: ohne Datei, Tabelle oder Schlüssel
-    python; dart oder flutter der Wert; jeder andere Wert WegFalsch."""
+    python; ein Wert aus STACKS der Wert; jeder andere Wert WegFalsch. Ein ausdrückliches python gilt wie keins —
+    die Vorlage trägt es, und bis Welle S8a endete bau daran mit Exit 3 (BL-390)."""
     tabelle = _lies(wurzel).get("techstack")
     if not isinstance(tabelle, dict):
         return "python"
     wert = tabelle.get("stack")
     if wert is None:
         return "python"
-    if wert in ("dart", "flutter"):
+    if wert in STACKS:
         return wert
-    raise WegFalsch(f"{DATEI}: stack = {wert}: erlaubt sind python, dart, flutter")
+    raise WegFalsch(f"{DATEI}: stack = {wert}: erlaubt sind {', '.join(STACKS)}")
 
 
 def alte_wege(wurzel):

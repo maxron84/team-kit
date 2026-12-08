@@ -11,6 +11,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank lernt Bash: der Stack und der Bau** (`BL-385`, `BL-390`;
+  Skizze H, Welle S8a; Entscheid des Owners „Bash, erst Kit-Wellen“). In
+  `werkbank.toml` gilt jetzt `stack = "bash"`: Das Produkt liegt unter `src/`
+  in `.sh`, die Tests bleiben pytest und rufen die Skripte als Prozess auf.
+  `wege.py` trägt dafür eine Tabelle der Sprachen — je Sprache Endung, Zaun,
+  Syntaxprüfung und das Muster einer Funktion —, in die pwsh (`BL-387`) als
+  weitere Zeile kommt. `bau` prüft eine geänderte `.sh` mit `bash -n`, bevor
+  die Tests laufen; ein Syntaxfehler ist ein gescheiterter Versuch, und das
+  Modell bekommt die Meldung von bash. Zu einer geänderten `src/<stamm>.sh`
+  laufen `test_<stamm>.py` (auch mit `_` statt `-`) und jede Testdatei, die
+  `<stamm>.sh` nennt. Der Bauauftrag nennt ein Bash-Projekt und zäunt `.sh`
+  als `bash` ein. Planer, Aushärtung und Prüfrollen folgen mit S8b und S8c.
+  Test: `geteilt/werkbank/tests/test_kit_s8a_bash.py` und
+  `test_bl385_bl390_s8a_der_stack_der_vorlage.py`; am Stand davor rot.
+
 - **Eine Verantwortung je Kaskade, und das Briefing des Beraters kommt mit dem
   Update ins Projekt** (`BL-388`, `BL-389`; Skizze H, Welle S7e). Im ersten
   Gespräch mit dem Berater in `Feld J` (2026-12-08) legte er für Kaskade 1
@@ -1248,6 +1263,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **`bau` weist den Stack der eigenen Vorlage nicht mehr ab** (`BL-390`). Die
+  Vorlage von `werkbank.toml` trägt `stack = "python"`, aber `wege.stack()`
+  nahm ausdrücklich nur `dart` und `flutter`: `bau` endete in jedem Projekt
+  mit der Vorlage mit Exit 3, bevor eine Stufe begann. Gekommen mit Welle
+  S5a; gefunden beim Lesen für S8a. Ein ausdrückliches `python` gilt jetzt wie
+  keins.
 
 - **Die Startpruefung fand eine Planung aus einem anderen Ordner nicht und
   schlug vor, eine Sitzung unter der falschen Kaskade zu buchen** (`BL-379`;

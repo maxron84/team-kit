@@ -9,6 +9,7 @@ from pathlib import Path
 from lmsteuerung import FENSTER
 from modellwahl import MODELL_TURBO, MODELL_GROSS
 import kitpfade
+import wege
 
 BYTE_JE_TOKEN_CODE = 3.0
 AUSGABE_TOKEN = 16384
@@ -58,7 +59,8 @@ Gib die Änderungsblöcke noch einmal vollständig an. Sie gelten für die Datei
 FRUEHERE = "\n=== FRÜHERE VERSUCHE ===\nAuch diese Versuche sind gescheitert. Wiederhole ihre Fehler nicht.\n\n{liste}\n"
 
 ROLLE = {"lesen": "nur lesen", "abnahme": "Abnahmetest, nicht ändern", "aendern": "ändern"}
-SPRACHE = {".py": "python", ".md": "markdown", ".json": "json", ".toml": "toml", ".dart": "dart"}
+SPRACHE = {".py": "python", ".md": "markdown", ".json": "json", ".toml": "toml", ".dart": "dart",
+           **{s.endung: s.zaun for s in wege.SPRACHEN.values()}}  # Welle S8a: .sh als bash
 
 _STUFE = re.compile(r"^(#{2,4})[ \t]*Stufe[ \t]+(\d+)(?![0-9])(.*)$")
 _UEBERSCHRIFT = re.compile(r"^(#{1,6})(?:[ \t]|$)")
@@ -321,6 +323,8 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
         text = text.replace("Python-Projekt", "Dart-Projekt")
     elif stack == "flutter":
         text = text.replace("Python-Projekt", "Flutter-Projekt")
+    elif wege.sprache(stack):  # Welle S8a: in einem Bash-Projekt
+        text = text.replace("Python-Projekt", f"{wege.sprache(stack).projekt}-Projekt")
     return text
 
 
