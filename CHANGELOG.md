@@ -11,6 +11,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank lernt Bash: Harry und Marv** (`BL-385`; Skizze H, Welle
+  S8c1). Die Sweeps nahmen nur geänderte `src/*.py`; in einem Projekt wie
+  `Feld J` hätten sie jeden Punkt still als „nicht geprüft“ gemeldet. Jetzt
+  nehmen sie auch `src/*.sh`, deren Stamm im Punkt steht (auch mit `-`),
+  sagen dem Modell „in einem Bash-Projekt“ und zäunen ein Skript als `bash`
+  ein. Bleibt die Antwort leer, zerlegen sie ein Skript nach seinen
+  Funktionen (`bashteile`); Doppel und Orte erkennen sie auch an `.sh`, der
+  Reproducer-Test heißt bei `debian-assistent.sh` `test_hm<n>_debian_assistent.py`.
+  `test_kit_s5b` prüft jetzt genauer: Aus `wege` nimmt der Sweep nur die
+  Tabelle der Sprachen, keinen Wert aus `werkbank.toml`. Test:
+  `geteilt/werkbank/tests/test_kit_s8c1_sweep_bash.py`; am Stand davor rot.
 - **Die Werkbank lernt Bash: `aushaertung` und `funktion:` in `bau`**
   (`BL-385`; Skizze H, Welle S8b2). `bau` lehnt jetzt auch bei einem Skript
   in Bash einen Versuch ab, der außerhalb der Teile aus `funktion:` ändert —

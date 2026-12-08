@@ -413,6 +413,10 @@ was dastehen muss.
   `test_kit_s8b2_bash.py`. Blind ist nichts geschrieben; der Test mit `bau`
   braucht `bash` im PATH (Git Bash), sonst überspringt er. Von Hand ist
   nichts zu belegen, was Schritt 3 nicht schon zeigt.
+- [ ] Welle S8c1, Harry und Marv lesen Bash (`BL-385`, gebaut 2026-12-08) —
+  Schritt 3: die Suite der Werkbank mit `test_kit_s8c1_sweep_bash.py`. Blind
+  ist nichts geschrieben, und die Tests brauchen kein `bash`: Sie lesen
+  Skripte nur als Text.
 
 ## Nach dem Lauf
 

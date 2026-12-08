@@ -71,4 +71,5 @@ def test_franks_fix_traegt_den_praefix_der_konfiguration(monkeypatch):
 def test_der_sweep_setzt_keinen_stand():
     """Die Werkbank liest .<rolle>-state nur; weiter setzt ihn das Kit nach einem quittierten Lauf."""
     quelle = (WERKBANK / "sweep.py").read_text(encoding="utf-8")
-    assert "weiter = False" in quelle and "wege." not in quelle
+    # Welle S8c1: Aus wege nimmt der Sweep nur die feste Tabelle der Sprachen — keinen Wert aus werkbank.toml.
+    assert "weiter = False" in quelle and "wege." not in quelle.replace("wege.SPRACHEN", "")

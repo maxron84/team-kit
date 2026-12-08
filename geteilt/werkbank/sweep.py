@@ -9,6 +9,7 @@ import time
 from datetime import date
 from pathlib import Path
 
+import bashteile
 import bauauftrag
 import bausteine
 import frank
@@ -18,6 +19,7 @@ import openrouter
 import kitpfade
 import protokoll
 import teile
+import wege
 
 ARCHIV = kitpfade.beutebuch_archiv()
 NAME = {"harry": "Harry", "marv": "Marv"}
@@ -51,10 +53,23 @@ def punkte(text):
     return listen["naht:"], listen["bewusst:"], listen["marv:"]
 
 
+# Welle S8c1: die Endungen der Sprachen des Produkts aus der Tabelle (wege.SPRACHEN) — Python und Bash.
+ENDUNGEN = tuple(s.endung for s in wege.SPRACHEN.values())
+
+
+def _sprache(pfade):
+    """Die Sprache der Dateien eines Auftrags: Bash, wenn jede eine .sh ist, sonst Python (Welle S8c1); ein Pfad darf
+    hinter einem Leerzeichen die Namen der Teile tragen."""
+    pfade = [p.split(" ", 1)[0] for p in pfade]
+    return next((s for s in wege.SPRACHEN.values() if s.name != "python" and pfade
+                 and all(p.endswith(s.endung) for p in pfade)), wege.SPRACHEN["python"])
+
+
 def dateien(punkt, geaendert):
-    """Die geänderten Dateien src/*.py, deren Stamm im Punkt als eigenes Wort steht, groß wie klein (K23)."""
+    """Die geänderten Dateien src/*.py und src/*.sh (ENDUNGEN), deren Stamm im Punkt als eigenes Wort steht, groß wie
+    klein (K23)."""
     klein = punkt.lower()
-    return [p for p in geaendert if p.startswith("src/") and p.endswith(".py")
+    return [p for p in geaendert if p.startswith("src/") and p.endswith(ENDUNGEN)
             and re.search(r"(?<![\w-])" + re.escape(Path(p).stem.lower()) + r"(?![\w-])", klein)]
 
 
@@ -78,13 +93,16 @@ REGELN = """Regeln:
 def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
     """Der Auftrag für einen Fokus-Punkt (K23): Vorlage der Rolle, Regeln, Naht, Bewusst, für Marv die
     marv-Zeilen, dann Diff und Dateien."""
-    teile = [HARRY if rolle == "harry" else MARV, REGELN, "=== NAHT ===\n" + punkt,
+    sprache = _sprache(list(inhalte))  # Welle S8c1: „in einem Bash-Projekt“, .sh im Zaun bash
+    vorlage = (HARRY if rolle == "harry" else MARV).replace("in einem Python-Projekt",
+                                                            f"in einem {sprache.projekt}-Projekt")
+    teile = [vorlage, REGELN, "=== NAHT ===\n" + punkt,
              "=== BEWUSST ===\n" + ("\n".join(f"- {b}" for b in bewusst) or "-")]
     if rolle == "marv" and marv:
         teile.append("=== ZUSATZPUNKTE FÜR MARV ===\n" + "\n".join(marv))
     teile.append("=== ÄNDERUNGEN ===\n" + (bauauftrag.umzaeunen(diff, "diff") if diff.strip() else "nur neue Dateien"))
-    teile.append("=== DATEIEN ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, 'python')}\n"
-                                             for pfad, inhalt in inhalte.items()))
+    teile.append("=== DATEIEN ===\n" + "".join(
+        f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, _sprache([pfad]).zaun)}\n" for pfad, inhalt in inhalte.items()))
     return "\n\n".join(teile) + "\n"
 
 
@@ -138,24 +156,42 @@ def teiltexte(rolle, punkt, fokus, diff, inhalte):
     if not pfade:
         return []
     pfad, inhalt = pfade[0], inhalte[pfade[0]]
-    try:
-        knoten = [k for k in ast.parse(inhalt).body
-                  if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
-    except SyntaxError:
-        return []
+    knoten = _knoten(pfad, inhalt)  # je Funktion (Name, erste Zeile, letzte Zeile), ab 1
     if len(knoten) < 2:
         return []
     klein = punkt.lower()
-    genannt = [k for k in knoten if re.search(r"(?<![\w-])" + re.escape(k.name.lower()) + r"(?![\w-])", klein)]
+    genannt = [k for k in knoten if re.search(r"(?<![\w-])" + re.escape(k[0].lower()) + r"(?![\w-])", klein)]
     zeilen = inhalt.split("\n")
     gruppen = teile.gruppen(genannt or knoten)
     for k, gruppe in enumerate(gruppen, 1):
-        bereiche = [(min([n.lineno] + [d.lineno for d in n.decorator_list]), n.end_lineno) for n in gruppe]
+        bereiche = [(a, b) for _, a, b in gruppe]
         code = "\n\n\n".join("\n".join(zeilen[a - 1:b]) for a, b in bereiche) + "\n"
-        name = f"{pfad} ({', '.join(n.name for n in gruppe)})"
+        name = f"{pfad} ({', '.join(n for n, _, _ in gruppe)})"
         text = anfrage(rolle, punkt, *fokus, _hunks(diff, bereiche), {name: code})
         texte.append(text + TEIL.format(k=k, n=len(gruppen), was=name))
     return texte
+
+
+def _knoten(pfad, inhalt):
+    """Die Funktionen und Klassen oberster Ebene einer Datei als (Name, erste Zeile, letzte Zeile), Zeilen ab 1, mit
+    Dekoratoren; in Bash (Welle S8c1) die Funktionen nach bashteile. Leer, wenn sich die Datei nicht lesen lässt."""
+    if pfad.endswith(".sh"):
+        try:
+            alle = bashteile.teile(inhalt)
+        except bashteile.TeilFalsch:
+            return []
+        knoten, i = [], 0
+        for t in alle:
+            if t.art == "funktion":
+                knoten.append((t.name, i + 1, i + len(t.zeilen)))
+            i += len(t.zeilen)
+        return knoten
+    try:
+        baum = ast.parse(inhalt)
+    except SyntaxError:
+        return []
+    return [(k.name, min([k.lineno] + [d.lineno for d in k.decorator_list]), k.end_lineno) for k in baum.body
+            if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
 
 
 def lies_antwort(text):
@@ -216,14 +252,15 @@ def doppel(text, fund, eigene):
                 break
             erwartung.append(z)
         ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
-        if zusage(" ".join(erwartung)) == neu and set(re.findall(r"`(src/[^`]+\.py)`", ort)) == set(eigene):
+        if zusage(" ".join(erwartung)) == neu and set(re.findall(r"`(src/[^`]+\.(?:py|sh))`", ort)) == set(eigene):
             return hm
     return None
 
 
 def ziel(hm, eigene):
-    """Der Reproducer-Test des Funds: tests/test_hm<n>_<Stamm der ersten Datei>.py (K23)."""
-    return f"tests/test_{hm.lower().replace('-', '')}_{Path(eigene[0]).stem}.py"
+    """Der Reproducer-Test des Funds: tests/test_hm<n>_<Stamm der ersten Datei>.py (K23), ein - im Stamm als _ (ein
+    Skript wie debian-assistent.sh, Welle S8c1)."""
+    return f"tests/test_{hm.lower().replace('-', '')}_{Path(eigene[0]).stem.replace('-', '_')}.py"
 
 
 def ort_namen(fund, inhalte):
@@ -235,13 +272,8 @@ def ort_namen(fund, inhalte):
             stueck = re.sub(r"[A-Za-z_]\w*\.(?=[A-Za-z_]\w*)", "", stueck)
             worte.update(re.findall(r"[A-Za-z_]\w*", stueck))
     namen = []
-    for inhalt in inhalte.values():
-        try:
-            baum = ast.parse(inhalt)
-        except SyntaxError:
-            continue
-        namen += [k.name for k in baum.body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-                  and k.name in worte and k.name not in namen]
+    for pfad, inhalt in inhalte.items():
+        namen += [k[0] for k in _knoten(pfad, inhalt) if k[0] in worte and k[0] not in namen]
     return namen
 
 
