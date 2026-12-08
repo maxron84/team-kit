@@ -239,6 +239,11 @@ hinten.
 - **S8a ist gebaut** (2026-12-08, `3f8b695`): `stack = "bash"`, `bash -n` vor
   den Tests, die Tests zu einer `.sh`, ein Bash-Projekt im Bauauftrag; dazu
   `BL-390` behoben. `BL-385` ist damit `teilweise`.
+- **S8b ist gebaut** (2026-12-08, S8b1 `9b1079f`, S8b2 `1d037d7`): `plan`
+  plant in Bash — Schnitt, Vorlage im Zaun `bash` mit `bash -n`, Teile eines
+  Skripts mit dem Startblock `start`, Einsetzen, Wortlaut, Testschreiber —,
+  und `aushaertung` und `funktion:` in `bau` gelten für `.sh`. Es fehlen die
+  Prüfrollen: S8c1 (Harry, Marv) und S8c2 (Frank, Axel).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -300,7 +305,7 @@ hinten.
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
-| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) gebaut 2026-12-08** | `BL-385` | XL |
+| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a), (b1) und (b2) gebaut 2026-12-08** | `BL-385` | XL |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -1418,6 +1423,51 @@ Bau mit `stack = "python"` mit genau der Meldung aus dem Fund. Kit-Suite
 2214). README nach einer frischen Installation: 3050 Fälle, 254
 Testdateien, 329 Dateien. Blind ist nichts geschrieben; der Punkt in
 [`windows-nachweis.md`](windows-nachweis.md) nennt Git Bash für `bash -n`.
+
+**S8b1 gebaut** (`9b1079f`, 2026-12-08). Gefragt wurde nichts.
+
+- `geteilt/werkbank/bashteile.py` (neu): die Teile eines Skripts —
+  Funktionen, Zuweisungen oberster Ebene, der Startblock nach der letzten
+  Funktion (`start`) —, `einsetzen`, `code_namen`, `zeichenketten` (auch
+  Heredocs) und `syntaxfehler` (`bash -n`). Kommentare direkt über einer
+  Funktion gehören zu ihr, der Kopf (Shebang, Kommentare, `set`) bleibt.
+- `planer.py`: die Sprache aus `werkbank.toml`; Übersicht je Skript mit
+  seinen Teilen; Schnitt mit `src/<name>.sh` (auch mit `-`) und `start`;
+  Vorlage im Zaun `bash`, `bash -n`, bei `aendern` nur Teile; eigene Vorgaben
+  für Bash (Schnitt, Vorlage, Fokus, Runde). Der Weg in Python bleibt Aufruf
+  für Aufruf gleich: Die Tests aus K37 und K38 ersetzen Funktionen des
+  Planers mit der alten Zahl der Argumente, die Sprache geht darum nur in
+  Bash mit (`_s`); `fokus_lesen` nimmt die Stämme jeder Endung der Tabelle.
+- `selbstpruefung.py`: das Einsetzen je Endung, der Wortlaut aus Bash.
+- `abnahmetest.py`: eine Vorgabe für Bash (`AUFTRAG_TEST_BASH`) — der Test
+  ruft die Skripte als Prozess auf, `apt` und `sudo` als Attrappen.
+- `aushaertung.naht_fehler`: Skripte mit `-` im Namen.
+
+**Nachweis S8b1:** `test_kit_s8b1_bashteile.py` (10) und
+`test_kit_s8b1_plan_bash.py` (6, darin ein ganzer Lauf von `plan` an einem
+Projekt wie `Feld J`: neu `src/status.sh`, dann `aendern` am Einstieg mit
+`funktion: start`; die Selbstprüfung setzt beide ein und fährt die Tests
+gegen die Skripte), am Stand davor rot. Der erste Lauf der ganzen Suite der
+Werkbank zeigte 26 rote Tests aus K37 und K38 — daher `_s`. Kit-Suite 2585
+passed, Werkbank 2232 passed, `kit-test.sh` grün in 1643 s.
+
+**S8b2 gebaut** (`1d037d7`, 2026-12-08). Gefragt wurde nichts.
+
+- `bashteile.ausserhalb` wie `teile.ausserhalb`; `bau` lehnt einen Versuch
+  ab, der in einer `.sh` außerhalb von `funktion:` ändert.
+- `aushaertung`: die Stämme der Naht aus `.py` und `.sh` (Endungen aus der
+  Tabelle), `funktion:` gegen die Teile des Skripts und die Vorlagen im Zaun
+  `bash`, eine `.sh` ohne `funktion:` als Hinweis.
+
+**Nachweis S8b2:** `test_kit_s8b2_bash.py` (3), am Stand davor rot.
+Kit-Suite 2585 passed, Werkbank 2235 passed, `kit-test.sh` grün in 1647 s.
+
+**S8c, geteilt am 2026-12-08** — wie S8b: S8c1 Harry und Marv
+(`sweep.py`: welche geänderten Dateien ein Punkt nennt, die Vorgabe „in
+einem Bash-Projekt“, der Zaun, das Zerlegen nach Funktionen, Doppel, Ort
+und der Name des Reproducer-Tests), S8c2 Frank und Axel (`frank.py`,
+`axel.py`: die Dateien eines Funds, die Namen am Ort, der Testschreiber,
+`raise_zeilen` und die Vorgaben).
 
 **Danach im Backlog:** `BL-387`, dieselben Stellen für pwsh unter Windows —
 Auftrag des Owners vom 2026-12-08.

@@ -718,4 +718,6 @@ des Projekts. Mit ihr kommen die Lehren aus dem Gegenlesen des Mitschnitts
 `BL-390` dazu (`bau` weist den Stack der eigenen Vorlage ab), S8a hat ihn
 behoben (`3f8b695`): Die Werkbank kennt den Stack `bash` und prüft `.sh` mit
 `bash -n`. Das Update von `Feld J` auf S7e brachte `BL-391` und `BL-392`;
-Welle S7f hat beide am selben Tag behoben (`62210ea`).
+Welle S7f hat beide am selben Tag behoben (`62210ea`). Danach S8b: `plan`, `aushaertung` und
+`funktion:` in `bau` für Bash (`9b1079f`, `1d037d7`); es fehlen die
+Prüfrollen (S8c).
