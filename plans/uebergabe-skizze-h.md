@@ -1359,9 +1359,38 @@ blockiert:
 | Welle | Was | Größe |
 |---|---|---|
 | S8a | Der Stack und der Bau: `[techstack] stack = "bash"`, und ein ausdrückliches `"python"` gilt wieder (`BL-390`); `bau` prüft geänderte `.sh` mit `bash -n`, bevor die Tests laufen, findet die Tests einer Änderung auch zu `.sh` und zäunt Bash als `bash` ein. Der Stack wird so gebaut, dass pwsh (`BL-387`) eine weitere Zeile ist: Endung, Zaun, Syntaxprüfung, Muster einer Funktion | M |
-| S8b | Planer, Aushärtung und Selbstprüfung: je Stufe eine Datei `src/<name>.sh`, die Vorlage als Codeblock `bash` (geprüft mit `bash -n`), bei `aendern` ganze Funktionen; die Übersicht nennt die Funktionen je Skript; Schnittstelle und Naht auch aus `.sh` | L |
+| S8b | Planer, Aushärtung und Selbstprüfung: je Stufe eine Datei `src/<name>.sh`, die Vorlage als Codeblock `bash` (geprüft mit `bash -n`), bei `aendern` ganze Funktionen; die Übersicht nennt die Funktionen je Skript; Schnittstelle und Naht auch aus `.sh` — **geteilt am 2026-12-08 in S8b1 und S8b2, siehe unten** | XL |
 | S8c | Die Prüfrollen: Harry und Marv über geänderte `.sh`, mit dem Stack in der Vorgabe; Frank ändert `.sh`, Axel liest sie | L |
 | — | Die zweite Abnahmekaskade: Kaskade 1 in `Feld J`, ganz lokal (unten, „Die Abnahmekaskaden“, Punkt 2) | Owner |
+
+**S8b, geteilt am 2026-12-08** — beim Lesen von `planer.py` zeigte sich: `plan`
+lässt das Modell je Stufe den ganzen Code schreiben (die Vorlage), setzt die
+Vorlagen in einer Wegwerf-Kopie ein (`selbstpruefung.einsetzen`, über den
+Syntaxbaum von Python) und fährt die Abnahmetests dagegen. Dazu kommen der
+Abgleich des Wortlauts (Zeichenketten aus `ast`) und der Testschreiber, der dem
+Modell sagt, die Module unter `src/` würden importiert. Und der Einstieg von
+`Feld J` trägt sein `case` oben im Skript, nicht in einer Funktion — Kaskade 1
+muss genau ihn erweitern. In Python darf eine Stufe nur Funktionen, Klassen,
+Konstanten und imports setzen, nie Code oberster Ebene.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S8b1 | `plan` für Bash: Übersicht (Skripte mit ihren Funktionen), Schnitt (`src/<name>.sh`, Namen mit `-`), Vorlage (Zaun `bash`, `bash -n`, bei `aendern` nur die genannten Teile), Wortlaut (Zeichenketten aus Bash), Fokus, Runde, die Vorgaben an das Modell; das Einsetzen für Bash; der Testschreiber ruft Skripte als Prozess auf | L |
+| S8b2 | `aushaertung` für Bash (Stämme der Naht, Namen aus `aendern`) und in `bau` die Zeile `funktion:` für `.sh` (nichts außerhalb der genannten Teile) | M |
+
+**Die Teile eines Skripts in Bash** (für das Einsetzen, den Schnitt und
+`funktion:`), wie in Python die Namen oberster Ebene:
+
+- eine **Funktion** beginnt in Spalte 0 mit `name() {` oder `function name`
+  und endet mit `}` allein in Spalte 0;
+- eine **Zuweisung** oberster Ebene (`NAME=…` in Spalte 0) gilt wie eine
+  Konstante in Python;
+- der **Startblock** ist alles oberster Ebene nach der letzten Funktion (in
+  `Feld J` das `case`); im Schnitt heißt er `start`.
+
+Eine Stufe mit `aendern` ersetzt ihre Teile nach Namen; eine neue Funktion
+kommt hinter die letzte, vor den Startblock; ein Startblock im Code ersetzt
+den der Datei. Shebang, Kommentare und `set` vor der ersten Funktion bleiben.
 
 **S8a gebaut** (`3f8b695`, 2026-12-08). Gefragt wurde nichts.
 
