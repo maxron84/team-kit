@@ -316,6 +316,7 @@ hinten.
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
+| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst** | `BL-397` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -512,6 +513,51 @@ nicht.
 Dazu der Owner, wörtlich: „Pwsh wird auf der Windowsmaschine integriert, nur zur Erinnerung, also nicht auf dieser hier.“
 Die Probe und die Welle für PowerShell laufen also in einer Sitzung auf der
 Windows-Maschine; auf der Linux-Maschine kommt kein pwsh dazu.
+
+## Fragen an den Owner — vor S9, entschieden 2026-12-08
+
+Der Owner, wörtlich: „Kannst du für alle Sprachen die in Frage kommen die Dokumentationen in "Markdown-Datei-Clustern" für das lokale Teamkit integrieren zum Abrufen bei der jeweiligen Installation, so aufbereitet dass der dortige Consultant bzw. Planer möglichst zweckbezogen und Kontextreduziert nachschlägt?“ Und dazu: „So dass wir Modellunabhängig die gleiche Programmierqualität gewährleisten können.“ Dann
+korrigiert, wörtlich: „Korrektur: Mindestens eine gute bis sehr gute Programmierqualität gewährleisten können.“
+
+| Frage | Entschieden |
+|---|---|
+| Woraus bestehen die Karten? | **eigene Spickzettel** (wie empfohlen): kurze Karten, für die Arbeit des Kits geschrieben — Tests, Fehler, Konventionen der Werkbank, typische Aufgaben —, jedes Beispiel automatisch geprüft; keine Lizenzfragen, das Repo ist öffentlich. Verworfen: Auszüge offizieller Dokus |
+| In welcher Sprache? | **Deutsch** (wie empfohlen), wie alle Vorgaben des Kits; Fachbegriffe und Code bleiben englisch |
+| Welche Reihenfolge? | **Python und Bash zuerst** (wie empfohlen); Dart/Flutter, HTML/CSS/JS und PowerShell mit ihrer Probe (`BL-394`), PowerShell auf der Windows-Maschine |
+
+## S9 — Wissen je Sprache (eingeplant am 2026-12-08)
+
+Aus `BL-397`. Der Maßstab ist das Ziel des Owners, korrigiert: mindestens gute
+bis sehr gute Qualität, gleich welches Modell schreibt. Die Karten sagen darum
+nicht, was eine Sprache alles kann, sondern wie im Kit in ihr programmiert
+wird; eine Prüfung im Bau hält die Untergrenze (S9c).
+
+**Vorschlag** — gefragt wird nur, was blockiert:
+
+- Je Sprache ein Ordner `geteilt/werkbank/wissen/<sprache>/`: ein Index
+  (je Karte eine Zeile: Thema, Stichworte, Datei) und Karten mit je einem
+  Thema, jede unter rund 1.500 Token, je mit Regel, Beispiel und dem, was
+  man nicht tut. `install --lokal` legt sie nach `team/werkbank/wissen/`, das
+  Update hält sie aktuell.
+- `werkbank.py wissen [<sprache> [<thema>]]`: die Sprachen, der Index einer
+  Sprache oder eine Karte — der Berater schlägt so nach, nie den ganzen
+  Ordner; sein Briefing sagt es.
+- `plan` legt in die Anfrage nach der Vorlage die Karten, deren Stichworte im
+  Auftrag und in der Stufe stehen, höchstens drei und unter einer festen
+  Grenze an Token.
+- Ein Test prüft jede Karte: Größe, Eintrag im Index, und jedes Codebeispiel
+  ihrer Sprache besteht die Syntaxprüfung (`bash -n`, Python übersetzt).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S9a | Die Mechanik (Ordner, Index, `wissen`, Installation, Briefing, `plan`) und die Karten für Bash | L |
+| S9b | Die Karten für Python | M |
+| S9c | Die Mindestqualität im Bau: `shellcheck` für Bash, `ruff` für Python — ein Befund ist ein gescheiterter Versuch, das Modell bekommt ihn; ohne Werkzeug sagt es das Log. Auf der Maschine fehlen beide (2026-12-08; `shellcheck` 0.10.0 liegt in Debian) | M |
+
+Danach bekommen Dart/Flutter, das Frontend und PowerShell ihre Karten mit
+ihrer Welle. Empfehlung an den Owner: Das nächste Gespräch in `Feld J` und
+`architekt plan` erst nach S9a, damit der erste Plan in Bash schon mit den
+Karten entsteht.
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 

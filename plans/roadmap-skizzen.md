@@ -724,4 +724,8 @@ Prüfrollen (S8c). Am Abend war S8 fertig (`51238ba`, `18fe213`): Die
 Werkbank baut, plant und prüft Bash. Danach legte der Owner die Reihenfolge
 der Sprachen im lokalen Kit fest: PowerShell, ein Frontend in plain HTML,
 CSS und JS, Dart/Flutter für Android-Apps, den Rest nicht — jede neue
-Sprache erst nach einer Probe mit dem lokalen Modell (`BL-394` bis `BL-396`).
+Sprache erst nach einer Probe mit dem lokalen Modell (`BL-394` bis `BL-396`). Dazu
+Welle S9 (`BL-397`, entschieden 2026-12-08): Wissen je Sprache als kurze Karten
+für Berater und Planer, eigene Spickzettel auf Deutsch, Python und Bash
+zuerst — damit, wörtlich, „Mindestens eine gute bis sehr gute
+Programmierqualität“ gewährleistet ist, gleich welches Modell schreibt.
