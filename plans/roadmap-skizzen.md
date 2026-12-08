@@ -715,4 +715,7 @@ Alles andere zugestimmt.“ Festgehalten in `BL-388`, eingeplant als Welle S7e,
 vor S8: eine Verantwortung je Kaskade, jede weitere als Skizze in die Roadmap
 des Projekts. Mit ihr kommen die Lehren aus dem Gegenlesen des Mitschnitts
 (`BL-389`). S7e ist am selben Tag gebaut (`622fd8b`); beim Lesen für S8a kam
-`BL-390` dazu (`bau` weist den Stack der eigenen Vorlage ab), S8a behebt es.
+`BL-390` dazu (`bau` weist den Stack der eigenen Vorlage ab), S8a hat ihn
+behoben (`3f8b695`): Die Werkbank kennt den Stack `bash` und prüft `.sh` mit
+`bash -n`. Das Update von `Feld J` auf S7e brachte `BL-391` und `BL-392`,
+eingeplant als Welle S7f vor dem nächsten Gespräch in `Feld J`.

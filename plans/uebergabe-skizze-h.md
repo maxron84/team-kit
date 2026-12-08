@@ -230,6 +230,15 @@ hinten.
   neues Briefing ins Projekt. `BL-388` und `BL-389` sind abgetragen. Beim
   Lesen für S8a kam `BL-390`: `bau` weist den Stack der eigenen Vorlage ab
   (`stack = "python"`); S8a behebt es.
+- **`Feld J` ist auf S7e aktualisiert** (2026-12-08, `c739b40` in `Feld J`):
+  Das Briefing wurde gehoben, die Regel in die `CLAUDE.md` eingearbeitet.
+  Der Selbsttest des Updates war rot (22 failed) — die Tests kopieren die
+  Konfiguration des Projekts und erwarten die Wege der Vorgabe (`BL-391`).
+  Danach nannte `stand` Schritt 1, obwohl der Auftrag committet ist
+  (`BL-392`). Beide kommen mit Welle S7f.
+- **S8a ist gebaut** (2026-12-08, `3f8b695`): `stack = "bash"`, `bash -n` vor
+  den Tests, die Tests zu einer `.sh`, ein Bash-Projekt im Bauauftrag; dazu
+  `BL-390` behoben. `BL-385` ist damit `teilweise`.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -290,7 +299,8 @@ hinten.
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
-| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`** | `BL-385` | XL |
+| S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant 2026-12-08, vor dem nächsten Gespräch in `Feld J`** | `BL-391`, `BL-392` | M |
+| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) gebaut 2026-12-08** | `BL-385` | XL |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -1262,6 +1272,37 @@ aus einer frischen Installation: 3049 Fälle, 253 Testdateien, 328 Dateien.
 Die pwsh-Hälfte ist blind geschrieben und steht als Punkt in
 [`windows-nachweis.md`](windows-nachweis.md).
 
+## S7f — Was das Update von `Feld J` zeigte (eingeplant am 2026-12-08)
+
+Nach S7e hob Claude `Feld J` mit `install --update --lokal` auf den neuen
+Stand (`c739b40` in `Feld J`). Das Briefing kam an, die Regel auch. Zwei
+Dinge trugen nicht:
+
+- **Der Selbsttest war rot** (`BL-391`): 22 failed, 2025 passed, die
+  Werkbank grün. Die Tests kopieren die `team.config.sh` des Projekts und
+  erwarten bei Ralph, Harry, Marv und Frank den Weg über die Agenten-CLI; in
+  `Feld J` stehen alle sechs Wege auf `lokal`. Beim Anlegen war der
+  Selbsttest grün, weil die Wege da noch auf der Vorgabe standen. Einer der
+  22 hat eine andere Ursache: `test_bl131` sucht einen festen Namen `python3`
+  auch in der `team.config.sh` des Projekts, und dort steht der Prüfbefehl
+  des Projekts.
+- **`stand` nannte Schritt 1** (`BL-392`), obwohl der Auftrag von Kaskade 1
+  committet ist: Ohne `.ralph-plan` sucht es keinen Auftrag. Der Berater fährt
+  `stand` am Anfang jedes Gesprächs und nach jeder Verdichtung.
+
+**Vorschlag** — gefragt wird nur, was blockiert:
+
+1. `stand`: Fehlt `.ralph-plan`, nimmt es den Plan zum Auftrag der höchsten
+   Kaskade im Plan-Ordner und nennt Schritt 2 (`architekt plan`) oder, wenn
+   der Plan schon liegt, Schritt 3 (`architekt aushaertung`).
+2. Die Tests, die die Konfiguration des Projekts kopieren, setzen die Wege
+   auf die Vorgabe — so wie die Tests zu `BL-51` und `BL-52` schon die
+   Bestandswerte. `test_bl131` lässt die Konfiguration des Projekts aus;
+   sie ist kein Entrypoint. `kit-test.sh` fährt dazu eine Konfiguration mit
+   allen Wegen auf `lokal`, damit ein neuer Test dieser Art auffällt.
+
+Größe M. Gebaut wird S7f vor dem nächsten Gespräch in `Feld J`.
+
 ## S8 — Die Werkbank lernt Bash (entschieden am 2026-12-08)
 
 Aus `Feld J` (`BL-385`): Als Sprache des Produkts kennt die Werkbank nur
@@ -1297,6 +1338,33 @@ blockiert:
 | S8b | Planer, Aushärtung und Selbstprüfung: je Stufe eine Datei `src/<name>.sh`, die Vorlage als Codeblock `bash` (geprüft mit `bash -n`), bei `aendern` ganze Funktionen; die Übersicht nennt die Funktionen je Skript; Schnittstelle und Naht auch aus `.sh` | L |
 | S8c | Die Prüfrollen: Harry und Marv über geänderte `.sh`, mit dem Stack in der Vorgabe; Frank ändert `.sh`, Axel liest sie | L |
 | — | Die zweite Abnahmekaskade: Kaskade 1 in `Feld J`, ganz lokal (unten, „Die Abnahmekaskaden“, Punkt 2) | Owner |
+
+**S8a gebaut** (`3f8b695`, 2026-12-08). Gefragt wurde nichts.
+
+- `geteilt/werkbank/wege.py`: `SPRACHEN` mit einer Zeile je Sprache — Endung,
+  Zaun, Name im Bauauftrag, Syntaxprüfung, Muster einer Funktion oberster
+  Ebene —, dazu `sprache()` und `funktionen()`. `stack()` nimmt python,
+  bash, dart und flutter; ein ausdrückliches `python` gilt wie keins
+  (`BL-390`). pwsh (`BL-387`) wird eine weitere Zeile.
+- `bau.py`: Vor den Abnahmetests geht jede geänderte Datei der Sprache durch
+  ihre Syntaxprüfung (`bash -n`); ein Fehler ist ein gescheiterter Versuch
+  mit der Meldung von bash in einer Zeile. Fehlt `bash`, sagt es das Log.
+  Die Tests einer Änderung an `src/<stamm>.sh`: `test_<stamm>.py`, auch mit
+  `_` statt `-`, und jede Testdatei, die `<stamm>.sh` nennt.
+- `bauauftrag.py`: „in einem Bash-Projekt“, `.sh` im Zaun `bash`.
+- Die Vorlage von `werkbank.toml` nennt bash.
+- Noch nicht: `funktion:` gilt in `bau` weiter nur für Python; das kommt mit
+  S8b, zusammen mit dem Planer. Im Interview der Werkbank zählt bash erst
+  nach S8c als getragen (`interview.GETRAGEN`).
+
+**Nachweis:** `geteilt/werkbank/tests/test_kit_s8a_bash.py` (7 Tests) und
+`test_bl385_bl390_s8a_der_stack_der_vorlage.py`, am Stand davor rot — der
+Bau mit `stack = "python"` mit genau der Meldung aus dem Fund. Kit-Suite
+2583 passed, rot nur `test_bl173`; Werkbank 2214 passed, 12 skipped;
+`kit-test.sh` grün in 1643 s (in der Installation 2034 passed, die Werkbank
+2214). README nach einer frischen Installation: 3050 Fälle, 254
+Testdateien, 329 Dateien. Blind ist nichts geschrieben; der Punkt in
+[`windows-nachweis.md`](windows-nachweis.md) nennt Git Bash für `bash -n`.
 
 **Danach im Backlog:** `BL-387`, dieselben Stellen für pwsh unter Windows —
 Auftrag des Owners vom 2026-12-08.
@@ -1427,6 +1495,14 @@ Auftrag des Owners vom 2026-12-08.
    - Das Feldkürzel fehlte in der Meldung. Claude hat es beim Triage vergeben:
      `TEAM_FELD_KUERZEL` steht in `Feld J` auf `Feld J` (`1283167`).
 
-   **Die nächsten Schritte in `Feld J`:** Nach S7e das neue Briefing ins
-   Projekt; im nächsten Gespräch die Entscheide zu Beratung und Setup in die
-   Roadmap. Nach S8 `architekt plan` mit dem Auftrag von Kaskade 1.
+   **Das Update nach S7e** (2026-12-08, `c739b40` in `Feld J`): Das Briefing
+   wurde gehoben („seit der Fassung vom 2026-12-07 unverändert“), die Regel
+   in die `CLAUDE.md` eingearbeitet (+3/−1 Zeilen, ohne Konflikt); `TEAM.md`
+   und Ralphs Prompt nennen jetzt den Prüfbefehl. Der Selbsttest war rot
+   (`BL-391`), `stand` übersah den Auftrag (`BL-392`) — beides mit S7f.
+
+   **Die nächsten Schritte in `Feld J`:** Erst S7f, S8b und S8c bauen, dann
+   `Feld J` auf den neuen Stand heben. Danach ein Gespräch mit dem Berater:
+   die Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
+   Roadmap, je eine Skizze, und dann `architekt plan` mit dem Auftrag. So
+   braucht der Owner ein Gespräch statt zwei.

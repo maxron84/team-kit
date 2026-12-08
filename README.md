@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 13 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 14 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -160,8 +160,12 @@ Im ersten Gespräch mit dem Berater in `Feld J` gab der Owner dem Kit auf,
 jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das Gegenlesen
 des Mitschnitts brachte Lehren für das Briefing des Beraters (`BL-389`).
 Beide hat die Welle S7e am selben Tag gebaut. Beim Lesen für die nächste
-Welle fiel auf, dass `bau` den Stack der eigenen Vorlage abweist (`BL-390`).
-Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
+Welle fiel auf, dass `bau` den Stack der eigenen Vorlage abwies (`BL-390`);
+die Welle S8a hat ihn behoben, und seitdem kennt die Werkbank den Stack
+`bash`. Das Update von `Feld J` zeigte einen Selbsttest, der in einem ganz
+lokalen Projekt rot ist (`BL-391`), und einen Stand, der einen Auftrag ohne
+Plan übersieht (`BL-392`).
+Sechs sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
 Hand und eine Skizze.
@@ -195,7 +199,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (314 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (315 Einträge).
 
 ---
 
@@ -522,9 +526,9 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-390`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-392`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (314 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (315 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -946,7 +950,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-390` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-392` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1008,7 +1012,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-390`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-392`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —
