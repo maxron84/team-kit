@@ -207,6 +207,16 @@ hinten.
   der Berater bestand schon in der zweiten Probe. Damit ist S7 fertig und der
   Strang von Skizze H gebaut. Es folgt die zweite Abnahmekaskade, das neue Feld
   des Owners, ganz lokal.
+- **`Feld J` ist angelegt** (2026-12-08): das neue Feld des Owners für die
+  zweite Abnahmekaskade, ganz lokal — ein Setup-Assistent für Debian im
+  Terminal, das Produkt in Bash, die Tests in pytest. Vor dem Anlegen
+  entschieden (unten, „Fragen an den Owner — vor `Feld J`“). Beim Anlegen kam
+  `BL-385`: Die Werkbank kennt als Sprache des Produkts nur Python. Entschieden:
+  „Bash, erst Kit-Wellen“ — es folgt Welle S8 (unten); das Gespräch über den
+  Auftrag von Kaskade 1 geht schon vorher. Dazu `BL-386` (der Installer führt
+  `__pycache__` als Bestand) und auf Ansage des Owners `BL-387` (pwsh unter
+  Windows, nach S8). Wie angelegt und geprüft wurde, steht unten unter „Die
+  Abnahmekaskaden“, Punkt 2.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -266,11 +276,13 @@ hinten.
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) bis (c) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
-| — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 | `BL-377` bis `BL-381` | Owner |
+| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`** | `BL-385` | XL |
+| — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
 S3), der ausdrückliche Rückfall vom Abo auf die API (Frage 1, die alte S4),
-`gemischt` (die Auswahl je Stufe), dann `BL-358`.
+`gemischt` (die Auswahl je Stufe), dann `BL-358`. Im Backlog steht dazu `BL-387`:
+Unter Windows lernt die Werkbank pwsh, nach S8 (Auftrag des Owners).
 
 **Warum so.** Nach S2 läuft ein Lauf wie in `Feld H` durch die Vollautomatik
 des Kits — Bau, Sweeps, Fix-Phase —, während die Werkbank noch als Programm
@@ -395,6 +407,28 @@ prüfen (Recommended)“.
 | Frage | Entschieden |
 |---|---|
 | Im Doc steht in „Für Menschen“ eine falsche Zahl (20,5 statt 27,5 Sekunden). Diesen Abschnitt schreibt das Modell in `abschluss --lokal`, und dessen Prüfung kennt nur die Form. Was soll passieren? | **Zahlen prüfen:** `abschluss` prüft jede Zahl in „Für Menschen“ gegen die Antworten 1 bis 5 (Runden erlaubt, Zahlen über zwölf in Ziffern). Passt eine nicht, folgt ein neuer Versuch mit dem Fehler; nach drei Versuchen bleibt der Abschnitt offen. Danach ein kurzer Lauf von `abschluss --lokal` zur Probe. Die anderen Wege waren: der Berater schreibt „Für Menschen“ auch lokal als Antwort 6, oder so lassen mit einem Eintrag im Backlog |
+
+## Fragen an den Owner — vor `Feld J`, entschieden 2026-12-08
+
+Nur was das Anlegen blockierte. **Zwei hat der Owner wie empfohlen
+entschieden, die Sprache anders**; gewählt hat er, wörtlich: „Ja, privat
+(Recommended)“, „Ja, Mitschnitt an (Recommended)“ und „Shellscript“. Den Zweck
+schrieb er selbst, den Namen wählte er auf Nachfrage wie empfohlen; im Kit
+heißt das Projekt `Feld J`. Die zweite Nachfrage galt den Tests; gewählt,
+wörtlich: „Bash + pytest (Recommended)“. Die Empfehlung dazu sagte, das laufe
+ohne Kit-Änderung — das stimmte nur für `bau` (`BL-385`). Auf die Korrektur
+wählte der Owner anders als empfohlen, wörtlich: „Bash, erst Kit-Wellen“.
+Während des Anlegens kam ein Auftrag dazu, wörtlich: „Außerdem noch alles für
+Windows vorbereiten, Werkbank soll dort pwsh lernen, ins Backlog damit.“ Er
+steht als `BL-387` im Backlog.
+
+| Frage | Entschieden |
+|---|---|
+| Name und Zweck in einem Satz? | Zweck, wörtlich: „Ein persönlicher Setup Assistent und Consultant für Debian, wahlweise automatisch oder copy and paste, alles im Terminal.“ Den Namen wie empfohlen |
+| Sprache Python? Empfohlen: ja, die Werkbank ist nur an Python geprobt | **„Shellscript“.** Die Tests auf Nachfrage wie empfohlen in pytest: Sie rufen die Skripte als Prozess auf, mit Attrappen für `apt` und `sudo`, so wie das Kit sich selbst testet. Verworfen: bats, das die Werkbank nicht kennt |
+| Nach der Korrektur — die Werkbank kennt nur Python (`BL-385`): Python, oder Bash und vorher Kit-Wellen? | **„Bash, erst Kit-Wellen“:** Die Werkbank lernt Bash (Welle S8, unten), Größe wie S5. Das Gespräch über den Auftrag von Kaskade 1 geht schon vorher, geplant wird erst danach. Empfohlen war Python: Es liefe heute ganz lokal, so wie die Werkbank geprobt ist |
+| Ein privates GitHub-Repo wie bei `Feld H`? | wie empfohlen: Der Owner legt es auf github.com an (`gh` fehlt); verbunden und gepusht wird nur auf seine Ansage |
+| Mitschnitt des Beraters? | wie empfohlen: `[consultant] mitschnitt = true` in `werkbank.toml`; `notizen/` ist ignoriert, und Claude liest gegen |
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -1118,6 +1152,45 @@ committet, kein Doc, die Werkbank nach S7d. Der Owner fuhr nur `abschluss
 **Urteil:** Die Probe an K44 besteht — der Berater seit der zweiten Probe,
 „Für Menschen“ mit S7d. S7 ist fertig.
 
+## S8 — Die Werkbank lernt Bash (entschieden am 2026-12-08)
+
+Aus `Feld J` (`BL-385`): Als Sprache des Produkts kennt die Werkbank nur
+Python; allein `bau` wendet Änderungen sprachneutral an. Der Owner hat
+entschieden: „Bash, erst Kit-Wellen“ — sie lernt Bash, bevor `Feld J` plant.
+Die Tests bleiben pytest; sie rufen die Skripte als Prozess auf.
+
+**Was heute an Python hängt** (gelesen am 2026-12-08 in `geteilt/werkbank/`):
+
+- `wege.py`: `[techstack] stack` kennt `python`, `dart` und `flutter`; dart
+  und flutter gelten nur in `bau`.
+- `planer.py`: Jede Stufe ist eine Datei `src/<name>.py`; die Vorlage ist genau
+  ein Codeblock `python` und muss sich mit `ast` lesen lassen, bei `aendern`
+  nur ganze Namen oberster Ebene. Die Übersicht über den Produktivcode nennt die
+  `def`-Zeilen der `.py`-Dateien; Dateien im Auftrag erkennt er nur mit den
+  Endungen `py`, `md`, `toml`, `txt` und `json`.
+- `selbstpruefung.py`: oberste Namen und Zeichenketten einer Vorlage über
+  `ast` (die Prüfung der Schnittstelle).
+- `aushaertung.py`: die Stämme der `naht:`-Zeilen und die Namen aus `aendern`
+  nur aus `.py`.
+- `bau.py`: die Tests einer Änderung nur zu `.py`, `funktion:` nur für Python;
+  `bauauftrag.py` kennt für den Zaun keine Endung `.sh`.
+- `sweep.py` (Harry, Marv): nur geänderte `src/*.py`, ihre Teile über `ast`,
+  und die Vorgabe sagt dem Modell „in einem Python-Projekt“.
+- `frank.py`, `axel.py`: nur `src/*.py`, über `ast`.
+
+**Vorschlag für den Schnitt** — vor jeder Welle wird nur gefragt, was
+blockiert:
+
+| Welle | Was | Größe |
+|---|---|---|
+| S8a | Der Stack und der Bau: `[techstack] stack = "bash"`; `bau` prüft geänderte `.sh` mit `bash -n`, bevor die Tests laufen, findet die Tests einer Änderung auch zu `.sh` und zäunt Bash als `bash` ein. Der Stack wird so gebaut, dass pwsh (`BL-387`) eine weitere Zeile ist: Endung, Zaun, Syntaxprüfung, Muster einer Funktion | M |
+| S8b | Planer, Aushärtung und Selbstprüfung: je Stufe eine Datei `src/<name>.sh`, die Vorlage als Codeblock `bash` (geprüft mit `bash -n`), bei `aendern` ganze Funktionen; die Übersicht nennt die Funktionen je Skript; Schnittstelle und Naht auch aus `.sh` | L |
+| S8c | Die Prüfrollen: Harry und Marv über geänderte `.sh`, mit dem Stack in der Vorgabe; Frank ändert `.sh`, Axel liest sie | L |
+| — | Die zweite Abnahmekaskade: Kaskade 1 in `Feld J`, ganz lokal (unten, „Die Abnahmekaskaden“, Punkt 2) | Owner |
+
+**Danach im Backlog:** `BL-387`, dieselben Stellen für pwsh unter Windows —
+Auftrag des Owners vom 2026-12-08.
+
 ## Die Abnahmekaskaden
 
 1. **Nach S2, in `Feld H`**, das dafür wieder geöffnet wird: eine Kaskade
@@ -1162,3 +1235,59 @@ committet, kein Doc, die Werkbank nach S7d. Der Owner fuhr nur `abschluss
    schützt — zu klären mit S4 und S5.
 2. **Das neue Feld des Owners, nach S6:** ganz lokal bis auf das, was S7 noch
    nicht trägt; jede Änderung am Kit geht über den Rückkanal zurück.
+
+   **Angelegt am 2026-12-08 als `Feld J`** (Linux, Debian 13; beide Bahnen
+   installiert, gearbeitet wird auf der bash-Bahn; Kit ab `201e2c2`; noch ohne
+   Remote). Ein persönlicher Setup-Assistent und Berater für Debian im
+   Terminal, das Produkt in Bash, die Tests in pytest. Das Rezept vom
+   2026-12-07, für Bash angepasst:
+
+   - Gerüst (`e77790a` in `Feld J`): unter `src/` ein Einstieg in Bash, der nur
+     seine Hilfe zeigt; unter `tests/` ein erster Test in pytest — jedes Skript
+     unter `src/` besteht `bash -n`, dazu die Hilfe und Exit 2 bei einer
+     unbekannten Angabe; gegengeprüft: Ein kaputtes Skript macht ihn rot.
+     `pyproject.toml` nur mit `testpaths`, ohne `pythonpath` — unter `src/`
+     liegt kein Python.
+   - `install.sh <ziel> --lokal --nicht-interaktiv` ohne `CLAUDE*`, `TEAM_*`,
+     `WERKBANK_*` und `OPENROUTER*`: Exit 0 nach 8 min, 874 Dateien, die
+     Regressionstests der Installation 2047 passed, die Suite der Werkbank
+     2207 passed. Committet wurden genau die Pfade des Installers (`d04a452`).
+   - `team.config.sh` und `team.config.ps1` (`a17f57d`): die sechs Wege auf
+     `lokal`; `TEAM_SMOKE_TEST` ist `python3 -m pytest -q`; dazu
+     `TEAM_EINZELTEST` mit `python3 -m pytest -q {datei}` als einfache
+     Zuweisung (`BL-377`) — der Installer belegt ihn nur vor, wenn er den
+     Prüfbefehl schon kennt, und ohne ihn liefe Franks Gegenprobe nicht (so
+     auch in `Feld H`). Im Bestand des Test-Ordners steht nur der eigene Test
+     (`BL-386`). In `CLAUDE.md` die Zeile Tech-Stack und der Prüfbefehl an allen
+     drei Stellen, die noch das TODO trugen; Skizze 1 („Verifikationsfähigkeit
+     herstellen“) ist gestrichen, wie sie es selbst vorsieht. `werkbank.toml`:
+     `[consultant] mitschnitt = true`; `[techstack] stack` bleibt `python`, bis
+     S8a `bash` bringt.
+   - Geprüft, alles ohne die vier Gruppen von Variablen: `team-status` zeigt im
+     Block „Wege“ Bau, Harry, Marv, Frank und Axel `lokal` (den Architekten
+     nicht, `BL-384`); `werkbank.py stand` nennt als Schritt 1 den Auftrag;
+     `kit_stand.py abweichend --ziel .` gibt nichts aus; der Prüfbefehl ist
+     grün mit den Tests des Gerüsts.
+   - **Für das nächste Feld:** Wer den Prüfbefehl erst nach der Installation
+     einträgt, zieht `TEAM_EINZELTEST`, die drei Stellen in `CLAUDE.md` und
+     Skizze 1 von Hand nach. Kürzer ginge es mit `TEAM_INIT_SMOKE_TEST` und
+     `TEAM_INIT_TECH_STACK` beim Installieren; das wären zwei `TEAM_*` in der
+     Umgebung, gegen das Rezept — beim nächsten Feld eine Frage an den Owner.
+
+   **Das erste Gespräch mit dem Berater** schreibt mit dem Owner den Auftrag
+   von Kaskade 1 (`<Plan-Ordner>/team-kaskade-1-<name>/auftrag.md`), und der
+   Berater committet ihn. `architekt plan` kommt erst nach S8; bis dahin
+   hielte der Planer an der ersten Stufe in Bash (`BL-385`). Die Schritte für
+   den Owner:
+
+   1. Der Bildschirm hängt an der iGPU, nicht an der Nvidia-Karte (am
+      2026-12-08 schon so: die Karte ohne Anzeige, 15 MiB belegt).
+   2. `cd <ziel>`, dann `env -u OPENROUTER_API_KEY python3
+      team/werkbank/werkbank.py consultant`.
+   3. In einem zweiten Terminal `codium <absoluter Pfad>`, in Cline eine neue
+      Aufgabe. Ist Cline in einem anderen Ordner offen, weist der Vermittler
+      ab.
+   4. Mit dem Berater den Auftrag schreiben; er committet ihn. `architekt
+      plan` noch nicht.
+   5. Danach liest Claude gegen: den Auftrag gegen das Gespräch, den
+      Mitschnitt unter `notizen/consultant/` auf den Ordner.

@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 9 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 12 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -151,7 +151,11 @@ nur Zeilen von heute trägt (`BL-382`). Beim Umzug der Werkzeuge in Welle S5d
 blieb die Fenster-Messung in `Feld H`: Sie braucht das Python-Paket von LM
 Studio und Windows (`BL-383`, Entscheid des Owners). Bei der Vorbereitung
 des ersten lokalen Projekts fiel auf, dass `team-status` den Weg des
-Architekten nicht nennt (`BL-384`).
+Architekten nicht nennt (`BL-384`). Beim Anlegen von `Feld J`, dessen Produkt
+in Bash steht, zeigte sich, dass die Werkbank nur Python kennt (`BL-385`); sie
+lernt Bash, bevor `Feld J` plant (Entscheid des Owners). Dabei führte der
+Installer einen Cache-Ordner als Bestand des Test-Ordners (`BL-386`). Unter
+Windows soll die Werkbank danach pwsh lernen (`BL-387`, Auftrag des Owners).
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -510,9 +514,10 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld G`** | Greenfield, Linux, bash-Bahn: Prüfwerkzeuge in Python über den Ausgaben einer Analyse-Werkzeugkette für Binärdateien, gehalten gegen ein quelloffenes Referenz-Binary — die Eingaben sind große Fremddaten | Sieben Kaskaden mit 45 Stufen in `Feld G` vom 2026-10-12 bis 2026-10-17, dann abgeschlossen; alle Loop-Rollen auf `claude-sonnet-5-5`, rund 306 USD Abo-Gegenwert laut Ledger, davon rund drei Viertel für Planung und Abschluss durch den Architekten. `BL-328`…`BL-339` — **zwölf Funde**, darunter drei über das, was die Vollautomatik beim Start nicht prüft (`BL-330`, `BL-333`, `BL-336`; drei Kaskaden hintereinander lief der Bau ohne gebuchte Aushärtung), und der erste Beleg, dass die Messung einer ganzen Modellreihe falsch war, während die Selbsteichung „geeicht" meldete (`BL-339`) |
 | **`Feld H`** | Greenfield: ein Python-Produkt, das ein lokales Sprachmodell (anfangs 32K-, zuletzt 72K-Fenster) über einen lokalen Server arbeiten lässt — ab der dritten Kaskade baut ein Programm im Produktivcode einzelne Stufen mit diesem Modell. Zuerst Windows 11 mit beiden Bahnen, gearbeitet auf der pwsh-Bahn; ab dem 2026-11-17 nur Linux | 42 Kaskaden vom 2026-10-26 bis zum 2026-12-03, dann abgeschlossen. Entstanden ist neben dem Kit eine Werkbank, die dem lokalen Modell kleine, feste Aufträge gibt und das Ergebnis selbst prüft; zuletzt liefen Bau, Plan und alle Prüfrollen lokal auf einer Karte mit 16 GB. Beim entfernten Architekten blieben Vorbereitung und Gegenlesen; er trug 96 % von rund 1760 USD Abo-Gegenwert. Ihre Überführung ins Kit ist Skizze H. `BL-349`…`BL-354` und `BL-359`…`BL-366` — **vierzehn Funde**, darunter die stumme Buchung jedes Closeouts auf der pwsh-Bahn (`BL-349`), zwei Planverträge, die ein Red-Team-Fund über Franks Fix umstellte (`BL-351`), die erste Stufe, die kein Agent gebaut hat (`BL-352`) — samt der Auflage des Owners, jede Rolle jederzeit lokal oder entfernt fahren zu können (`BL-354`) —, ein fremdes Grün aus `smoke_warten.py` (`BL-359`) und Regeldateien, die für ein 32K-Fenster zu lang sind (`BL-364`) |
 | **`Feld I`** | Greenfield, Windows 11, **einbahnig pwsh**: Workflow-Definitionen (XML) einer Software für verwalteten Dateitransfer, dazu eine Prüfkette in Python — die Rollen erreichen das Zielsystem nicht, Laufzeitbelege kommen als Joblog eines Handlaufs | Acht Kaskaden vom 2026-10-29 bis zum 2026-11-25 (Stand der jüngsten Meldung), eine erste Version nach der zweiten Kaskade; die Suite wuchs dabei auf rund 1400 Tests in `Feld I`. `BL-367`…`BL-376` — **zehn Funde aus elf Meldungen**, darunter CHANGELOG-Einträge, die nach einem Versionsschnitt unter der alten Version landen, bei Frank wie bei Ralph (`BL-369`), die Auto-Memory des Architekten im Kontext jeder Rolle (`BL-370`) und Funde, die den Menschen brauchen und im Loop keinen Ausgang haben (`BL-372`) |
+| **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt; noch keine Kaskade. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist |
 
-Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen zehn Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-384`; was davon behoben ist, steht im
+Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
+kommen die Backlog-Einträge `BL-1`…`BL-387`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (312 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -936,7 +941,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-384` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-387` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -964,7 +969,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   gerade eine **private** Codebasis gelesen hat. `pruefen` sucht absolute
   Pfade, Konto- und Rechnernamen, Schlüssel, E-Mail — und den **Namen deines
   Projekts**: Das Kit führt seine eigenen Feldbelege aus genau diesem Grund
-  unter `Feld A`…`Feld I`. `senden` geht darüber nicht hinweg, ohne dass man es
+  unter `Feld A`…`Feld J`. `senden` geht darüber nicht hinweg, ohne dass man es
   ausdrücklich sagt.
 - **Die Meldung wird immer als Datei abgelegt**, auch wenn das Kit gerade nicht
   erreichbar ist. Ein Eintrag, der nur im Feld liegt, hat eine Verfallszeit —
@@ -998,7 +1003,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-384`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-387`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —

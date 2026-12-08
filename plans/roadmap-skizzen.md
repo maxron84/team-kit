@@ -690,3 +690,16 @@ Probe. Damit ist der Strang von Skizze H gebaut, S1 bis S7. Es folgt die
 zweite Abnahmekaskade, das neue Feld des Owners, ganz lokal; danach im
 Standard-Kit die Abnahme als Phase (`BL-340` Teil B), der ausdrückliche
 Rückfall vom Abo auf die API (Frage 1), `gemischt` und `BL-358`.
+
+**`Feld J` angelegt, vor S8 entschieden am 2026-12-08 (Owner).** Das neue Feld
+für die zweite Abnahmekaskade ist angelegt, ganz lokal: ein Setup-Assistent für
+Debian im Terminal. Zur Sprache wählte der Owner, wörtlich: „Shellscript“
+(empfohlen war Python), zu den Tests „Bash + pytest (Recommended)“. Beim
+Anlegen zeigte sich, dass die Werkbank als Sprache des Produkts nur Python
+kennt (`BL-385`). Auf die Korrektur wählte der Owner, wörtlich: „Bash, erst
+Kit-Wellen“ — Welle S8 lehrt die Werkbank Bash, bevor `Feld J` plant: S8a der
+Stack und der Bau, S8b Planer und Aushärtung, S8c die Prüfrollen. Dazu kam der
+Auftrag, wörtlich: „Außerdem noch alles für Windows vorbereiten, Werkbank soll
+dort pwsh lernen, ins Backlog damit.“ (`BL-387`, nach S8). Repo privat und der
+Mitschnitt des Beraters wie empfohlen. Bauplan und Rezept stehen in der
+[Übergabe](uebergabe-skizze-h.md).
