@@ -703,3 +703,15 @@ Auftrag, wörtlich: „Außerdem noch alles für Windows vorbereiten, Werkbank s
 dort pwsh lernen, ins Backlog damit.“ (`BL-387`, nach S8). Repo privat und der
 Mitschnitt des Beraters wie empfohlen. Bauplan und Rezept stehen in der
 [Übergabe](uebergabe-skizze-h.md).
+
+**Erstes Gespräch in `Feld J`, Auftrag des Owners an das Kit am 2026-12-08.**
+Mit dem Berater entstand der Auftrag von Kaskade 1, nur der Systemstand. Zuvor
+hatte der Berater alle drei Fähigkeiten in einen Auftrag geschrieben. Der Owner
+korrigierte, wörtlich: „Korrektur, das war ein Missverständnis. K1 baut nur
+Systemstand, Beratung und Setup werden jeweils eigene Kaskaden. Das lokale
+Teamkit muss lernen, Projektschritte möglichst granular zu gestalten. SRP
+Prinzip. An den Teamkitverwalter, das so festhalten und künftig einplanen!
+Alles andere zugestimmt.“ Festgehalten in `BL-388`, eingeplant als Welle S7e,
+vor S8: eine Verantwortung je Kaskade, jede weitere als Skizze in die Roadmap
+des Projekts. Mit ihr kommen die Lehren aus dem Gegenlesen des Mitschnitts
+(`BL-389`).

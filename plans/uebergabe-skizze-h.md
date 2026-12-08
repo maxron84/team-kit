@@ -217,6 +217,13 @@ hinten.
   `__pycache__` als Bestand) und auf Ansage des Owners `BL-387` (pwsh unter
   Windows, nach S8). Wie angelegt und geprüft wurde, steht unten unter „Die
   Abnahmekaskaden“, Punkt 2.
+- **Das erste Gespräch mit dem Berater in `Feld J` ist gelaufen**
+  (2026-12-08, 09:30 bis 12:41): Der Auftrag von Kaskade 1 ist committet,
+  nur der Systemstand. Der Owner gab dem Kit dabei einen Auftrag, wörtlich
+  unten im Abschnitt S7e: eine Verantwortung je Kaskade (`BL-388`). Claude
+  las den Mitschnitt gegen; die Lehren für das Briefing stehen in `BL-389`.
+  Beide kommen mit Welle S7e, vor S8. Das Ergebnis des Gesprächs steht unten
+  unter „Die Abnahmekaskaden“, Punkt 2.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -276,6 +283,7 @@ hinten.
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) bis (c) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
+| S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; vor S8** | `BL-388`, `BL-389` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`** | `BL-385` | XL |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
@@ -1152,6 +1160,65 @@ committet, kein Doc, die Werkbank nach S7d. Der Owner fuhr nur `abschluss
 **Urteil:** Die Probe an K44 besteht — der Berater seit der zweiten Probe,
 „Für Menschen“ mit S7d. S7 ist fertig.
 
+## S7e — Eine Verantwortung je Kaskade (eingeplant am 2026-12-08)
+
+Aus dem ersten Gespräch mit dem Berater in `Feld J` (`BL-388`, `BL-389`).
+Der Berater legte für Kaskade 1 eine Frage mit drei nummerierten Antworten
+vor: Systemstand (empfohlen), Beratung, Setup. Der Owner antwortete auf jede
+Nummer, und der Berater schrieb einen Auftrag mit allen drei. Darauf der
+Owner, wörtlich:
+
+> „Korrektur, das war ein Missverständnis. K1 baut nur Systemstand, Beratung
+> und Setup werden jeweils eigene Kaskaden. Das lokale Teamkit muss lernen,
+> Projektschritte möglichst granular zu gestalten. SRP Prinzip. An den
+> Teamkitverwalter, das so festhalten und künftig einplanen! Alles andere
+> zugestimmt.“
+
+Festgehalten ist es in `BL-388`, eingeplant als diese Welle, vor S8. Die
+Meldung des Beraters liegt unter
+`plans/meldungen/2026-12-08-eine-kaskade-je-verantwortung-projektschritte-so-granular-wi.md`.
+
+**Was heute fehlt** (gelesen am 2026-12-08):
+
+- Der Planer begrenzt die Stufen: eine Datei je Stufe, rund 80 Zeilen, eine
+  Höchstzahl (`planer.py`). Wie viele Verantwortungen ein Auftrag trägt,
+  begrenzt nichts — weder die Kaskaden-Planungsregeln
+  (`bootstrap/CLAUDE.md.vorlage`) noch das Briefing des Architekten oder das
+  des Beraters.
+- Das Briefing des Beraters (`bootstrap/consultant.md`) verlangt eine
+  Entscheidung als „Frage mit zwei oder drei Antworten“. Nummeriert lesen sie
+  sich wie drei Fragen.
+- Die übrigen Lehren aus dem Mitschnitt stehen in `BL-389`: Englisch
+  zwischen den Werkzeugaufrufen, gleichzeitige Befehle in Cline, Lesen
+  außerhalb des Projekts, der eigene Mitschnitt, Clines Bitte um eine
+  Verdichtung als „Mensch“.
+- `install --lokal` legt das Briefing nur an, wenn es fehlt. Was S7e am
+  Briefing ändert, erreicht `Feld J` darum nicht von selbst.
+
+**Vorschlag** — gefragt wird nur, was blockiert:
+
+1. Das Briefing des Beraters: Ein Auftrag trägt eine Verantwortung, eine
+   Fähigkeit des Produkts, die sich für sich prüfen lässt. Nennt der Mensch
+   mehrere, schlägt der Berater den Schnitt vor: Die erste wird der Auftrag,
+   jede weitere eine Skizze in der Roadmap des Projekts, mit den Entscheiden
+   wörtlich. Im Auftrag stehen nur Entscheide dieser Kaskade. Eine
+   Entscheidung ist eine Frage, die Antworten tragen A, B und C, und der
+   Mensch wählt eine. Eine mehrdeutige Antwort klärt eine Rückfrage, nie ein
+   größerer Umfang. Dazu die Lehren aus `BL-389`.
+2. Dieselbe Regel in einem Satz in den Kaskaden-Planungsregeln und im
+   Briefing des Architekten: Beide Kits planen mit dieser Vorlage.
+3. Der Vermittler führt Clines Bitte um eine Verdichtung im Mitschnitt unter
+   eigenem Namen.
+4. Das Update gleicht `.clinerules/consultant.md` ab wie die `CLAUDE.md`, im
+   Dreiwege-Abgleich mit der Basis (`kit_basis.py`, `BL-311`). Reicht die
+   Größe dafür nicht, meldet das Update ein neueres Briefing, und Claude
+   ersetzt es in `Feld J` von Hand, mit Commit.
+
+Größe M. Danach in `Feld J`: Im nächsten Gespräch zieht der Berater die
+Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
+Roadmap, je eine Skizze. So plant `architekt plan` nach S8 nur den
+Systemstand.
+
 ## S8 — Die Werkbank lernt Bash (entschieden am 2026-12-08)
 
 Aus `Feld J` (`BL-385`): Als Sprache des Produkts kennt die Werkbank nur
@@ -1291,3 +1358,32 @@ Auftrag des Owners vom 2026-12-08.
       plan` noch nicht.
    5. Danach liest Claude gegen: den Auftrag gegen das Gespräch, den
       Mitschnitt unter `notizen/consultant/` auf den Ordner.
+
+   **Das erste Gespräch** (2026-12-08, 09:30 bis 12:41; der Owner meldete
+   „Alle Schritte verarbeitet, Exit 0.“). Der Berater schrieb und committete
+   den Auftrag `plans/team-kaskade-1-systemstand/auftrag.md` (`b1de9ee` in
+   `Feld J`): Der Systemstand der Maschine — Version, wartende Updates, die
+   Versionen von bash und apt —, und was sudo braucht, nur als Zeile zum
+   Kopieren. Dazu legte er die Meldung zu `BL-388` ins Kit (`333938f`, ein
+   Nachtrag `77dcd45`; im Feld `6d53468`). Gepusht hat niemand.
+
+   Gegengelesen von Claude, Auftrag gegen Mitschnitt:
+
+   - Der Ordner stimmt: Cline war in `Feld J` offen.
+   - Der Auftrag ist maschinenlesbar. Der Berater prüfte ihn selbst mit
+     `planer.auftrag_lesen` (Kaskade 1, alle Kopfzeilen). Die Entscheide des
+     Owners stehen wörtlich darin, die Lage stimmt mit den Commits und der
+     Suite (3 passed).
+   - `architekt plan` lief nicht. Code und Tests hat er nicht angefasst.
+   - Was nicht trug, steht in `BL-388` und `BL-389`. Das Missverständnis um
+     den Umfang kostete eine Runde: Der Owner antwortete nach rund einer
+     Stunde und korrigierte nach einer weiteren.
+   - Im Auftrag von Kaskade 1 stehen auch die Entscheide zu Beratung und
+     Setup, „als Richtung für die Folgekaskaden“. Nach `BL-388` gehören sie in
+     die Roadmap des Projekts (S7e, Abschnitt oben).
+   - Das Feldkürzel fehlte in der Meldung. Claude hat es beim Triage vergeben:
+     `TEAM_FELD_KUERZEL` steht in `Feld J` auf `Feld J` (`1283167`).
+
+   **Die nächsten Schritte in `Feld J`:** Nach S7e das neue Briefing ins
+   Projekt; im nächsten Gespräch die Entscheide zu Beratung und Setup in die
+   Roadmap. Nach S8 `architekt plan` mit dem Auftrag von Kaskade 1.
