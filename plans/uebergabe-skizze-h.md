@@ -244,6 +244,10 @@ hinten.
   Skripts mit dem Startblock `start`, Einsetzen, Wortlaut, Testschreiber —,
   und `aushaertung` und `funktion:` in `bau` gelten für `.sh`. Es fehlen die
   Prüfrollen: S8c1 (Harry, Marv) und S8c2 (Frank, Axel).
+- **`Feld J` steht auf S8** (2026-12-08, `7dd9901` und `088f12e` in
+  `Feld J`): Das Update lief mit grünem Selbsttest (2048 passed, vorher 22
+  failed — `BL-391` trägt), `werkbank.toml` trägt `stack = "bash"`, und
+  `stand` nennt Schritt 2, `architekt plan` mit dem Auftrag von Kaskade 1.
 - **S8 ist fertig** (2026-12-08, S8c1 `51238ba`, S8c2 `18fe213`): Harry,
   Marv, Frank und Axel lesen Bash. `BL-385` ist abgetragen. Nach S8 fragte
   der Owner, welche Sprachen das lokale Kit sonst tragen könnte; entschieden
@@ -504,6 +508,10 @@ Python (gebaut), Bash (gebaut, S8), PowerShell (`BL-387`), Frontend in plain
 HTML/CSS/JS (`BL-395`), Dart/Flutter für Android-Apps (`BL-396`); jede neue
 Sprache mit der Probe vorher (`BL-394`). Den Rest plant das lokale Kit
 nicht.
+
+Dazu der Owner, wörtlich: „Pwsh wird auf der Windowsmaschine integriert, nur zur Erinnerung, also nicht auf dieser hier.“
+Die Probe und die Welle für PowerShell laufen also in einer Sitzung auf der
+Windows-Maschine; auf der Linux-Maschine kommt kein pwsh dazu.
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -1677,8 +1685,13 @@ Auftrag des Owners vom 2026-12-08.
    und Ralphs Prompt nennen jetzt den Prüfbefehl. Der Selbsttest war rot
    (`BL-391`), `stand` übersah den Auftrag (`BL-392`) — beides mit S7f.
 
-   **Die nächsten Schritte in `Feld J`:** S7f ist gebaut; erst S8b und S8c
-   bauen, dann `Feld J` auf den neuen Stand heben. Danach ein Gespräch mit dem Berater:
-   die Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
-   Roadmap, je eine Skizze, und dann `architekt plan` mit dem Auftrag. So
-   braucht der Owner ein Gespräch statt zwei.
+   **Das Update nach S8** (2026-12-08, `7dd9901` und `088f12e` in
+   `Feld J`): Selbsttest grün (2048 passed), die Werkbank 2242 passed;
+   `stack = "bash"` in `werkbank.toml`; `stand` nennt Schritt 2.
+
+   **Die nächsten Schritte in `Feld J`:** S7f und S8 sind gebaut, `Feld J`
+   steht auf dem neuen Stand. Jetzt ein Gespräch mit dem Berater: die
+   Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
+   Roadmap, je eine Skizze, die Lage auf den neuen Stand (die Werkbank kann
+   Bash), dann `architekt plan` mit dem Auftrag — der erste Lauf mit dem
+   lokalen Modell in Bash. So braucht der Owner ein Gespräch statt zwei.
