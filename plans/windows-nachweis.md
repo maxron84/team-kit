@@ -408,6 +408,11 @@ was dastehen muss.
   mit `bash`. `bashteile` liest Zeilenenden CRLF wie LF. Von Hand belegen:
   ein ganzer Lauf von `plan` in einem Projekt mit `stack = "bash"`, mit Git
   Bash im PATH.
+- [ ] Welle S8b2, `aushaertung` und `funktion:` in `bau` für Bash (`BL-385`,
+  gebaut 2026-12-08) — Schritt 3: die Suite der Werkbank mit
+  `test_kit_s8b2_bash.py`. Blind ist nichts geschrieben; der Test mit `bau`
+  braucht `bash` im PATH (Git Bash), sonst überspringt er. Von Hand ist
+  nichts zu belegen, was Schritt 3 nicht schon zeigt.
 
 ## Nach dem Lauf
 

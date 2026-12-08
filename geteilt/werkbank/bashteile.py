@@ -225,6 +225,24 @@ def einsetzen(text, code, neu):
     return "\n".join(aus).strip("\n") + "\n"
 
 
+def _rest(text, namen):
+    """Die Zeilen ohne die Teile mit diesen Namen (START für den Startblock) und ohne Leerzeilen; None, wenn sich der
+    Text nicht zerlegen lässt."""
+    try:
+        alle = _zerlege(_zeilen(text))
+    except TeilFalsch:
+        return None
+    return [z for t in alle if not (t.name and t.name in namen) for z in t.zeilen if z.strip()]
+
+
+def ausserhalb(vorher, nachher, namen):
+    """True, wenn sich zwischen vorher und nachher etwas außerhalb der Teile namen geändert hat, wie teile.ausserhalb in
+    Python (Welle S8b2); ein neuer Teil mit einem der Namen zählt nicht, Leerzeilen zählen nicht. Lässt sich einer der
+    Texte nicht zerlegen: False, das zeigen die Tests."""
+    alt, neu = _rest(vorher, namen), _rest(nachher, namen)
+    return alt is not None and neu is not None and alt != neu
+
+
 def zeichenketten(code):
     """Die Zeichenketten eines Bash-Codes für den Abgleich mit dem Wortlaut: der Rumpf jedes Heredocs (seine Zeilen
     mit Zeilenende dazwischen) und jeder Text in "…" oder '…' außerhalb davon."""

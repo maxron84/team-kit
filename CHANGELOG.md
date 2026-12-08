@@ -11,6 +11,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank lernt Bash: `aushaertung` und `funktion:` in `bau`**
+  (`BL-385`; Skizze H, Welle S8b2). `bau` lehnt jetzt auch bei einem Skript
+  in Bash einen Versuch ab, der außerhalb der Teile aus `funktion:` ändert —
+  Funktionen, Zuweisungen oder `start`, der Startblock
+  (`bashteile.ausserhalb`, wie `teile.ausserhalb` in Python). `aushaertung`
+  nimmt die Stämme der Naht auch aus `.sh`, prüft `funktion:` gegen die Teile
+  des Skripts und die Vorlagen im Zaun `bash` und nennt eine `.sh` ohne
+  `funktion:` als Hinweis. Die Endungen kommen aus der Tabelle der Sprachen.
+  Test: `geteilt/werkbank/tests/test_kit_s8b2_bash.py`; am Stand davor rot.
 - **Die Werkbank lernt Bash: `plan`** (`BL-385`; Skizze H, Welle S8b1). In
   einem Projekt mit `stack = "bash"` schneidet `plan` den Auftrag in Stufen
   an `src/<name>.sh` (auch mit `-` im Namen), lässt die Vorlage im Zaun `bash`

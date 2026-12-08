@@ -9,10 +9,12 @@ from pathlib import Path
 
 import abnahmetest
 import abschluss
+import bashteile
 import bau
 import bauauftrag
 import bausteine
 import textmass
+import wege
 from modellwahl import MODELL_GROSS
 
 
@@ -138,9 +140,13 @@ def naht_fehler(naehte, staemme):
     return fehler
 
 
+# Welle S8b2: die Endungen der Sprachen des Produkts aus der Tabelle (wege.SPRACHEN) — Python und Bash.
+ENDUNGEN = tuple(s.endung for s in wege.SPRACHEN.values())
+
+
 def naht_pruefen(wurzel, plan):
-    """Den fokus-Zaun des Plans lesen, die Stämme aller .py-Dateien aus aendern und neu aller Stufen mit
-    Zaun bauauftrag sammeln und naht_fehler liefern; ohne einen Stamm eine leere Liste."""
+    """Den fokus-Zaun des Plans lesen, die Stämme aller .py- und .sh-Dateien (ENDUNGEN) aus aendern und neu aller
+    Stufen mit Zaun bauauftrag sammeln und naht_fehler liefern; ohne einen Stamm eine leere Liste."""
     text = (wurzel / plan).read_text(encoding="utf-8")
     zeilen = text.replace("\r\n", "\n").split("\n")
     fokus_zeilen = [z for z, state, _ in bauauftrag._zeilen_mit_zaun(zeilen) if state == "fokus"]
@@ -155,7 +161,7 @@ def naht_pruefen(wurzel, plan):
         except bauauftrag.AuftragFalsch:
             continue
         for pfad in auftrag.aendern + auftrag.neu:
-            if pfad.endswith(".py"):
+            if pfad.endswith(ENDUNGEN):
                 staemme.add(Path(pfad).stem)
     if not staemme:
         return []
@@ -248,7 +254,8 @@ def funktion_pruefen(wurzel, plan):
     """Die Zeilen funktion je Stufe (K26): (fehler, hinweise). Ein Fehler ist ein Name, der weder oberster Ebene in
     einer .py-Datei aus aendern steht noch in einer Python-Vorlage des Plans eine Zeile mit def, class oder name =
     beginnt; bau lehnte sonst jeden Versuch ab. Ein Hinweis ist eine Stufe, die eine .py-Datei ändert und keine Zeile
-    funktion hat: bau zäunt sie nicht ein und teilt sie nicht."""
+    funktion hat: bau zäunt sie nicht ein und teilt sie nicht. In Bash (Welle S8b2) gelten die Teile eines Skripts aus
+    aendern und die Teile der Vorlagen im Zaun bash (bashteile), und eine .sh ohne Zeile funktion ist ein Hinweis."""
     text = (wurzel / plan).read_text(encoding="utf-8").replace("\r\n", "\n")
     muster = re.compile(r"(?:async def|def|class) (\w+)|(\w+) *=(?!=)")
     vorlagen = set()
@@ -256,6 +263,8 @@ def funktion_pruefen(wurzel, plan):
         m = muster.match(zeile) if zaun == "python" and not oeffnet else None
         if m:
             vorlagen.add(m.group(1) or m.group(2))
+    for _, code in re.findall(r"^(`{3,})[ \t]*bash[^\n]*\n(.*?)^\1[ \t]*$", text, re.M | re.S):
+        vorlagen.update(bashteile.code_namen(code))
     fehler, hinweise = [], []
     for n in sorted(set(stufen(text))):
         try:
@@ -263,9 +272,15 @@ def funktion_pruefen(wurzel, plan):
         except bauauftrag.AuftragFalsch:
             continue
         py = [p for p in auftrag.aendern if p.endswith(".py")]
-        if py and not auftrag.funktionen:
-            hinweise.append(f"Stufe {n}: ändert {', '.join(py)} ohne Zeile funktion (kein Zaun, keine Teile)")
+        sh = [p for p in auftrag.aendern if p.endswith(".sh")]
+        if (py or sh) and not auftrag.funktionen:
+            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh)} ohne Zeile funktion (kein Zaun, keine Teile)")
         oben = set()
+        for p in sh:
+            try:
+                oben.update(bashteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))
+            except (OSError, ValueError, bashteile.TeilFalsch):
+                continue
         for p in py:
             try:
                 baum = ast.parse((wurzel / p).read_text(encoding="utf-8-sig"))

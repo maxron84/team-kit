@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import aenderung
+import bashteile
 import bauauftrag
 import bausteine
 import lmrest
@@ -664,9 +665,11 @@ def _versuch(lauf, v, text, rot, url):
     except aenderung.Unbrauchbar as grund:
         raise _Gescheitert(f"Versuch {nr}: {grund}") from None
     namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
-    fremd = [p for p in lauf.aendern if namen and p.endswith(".py")
-             and teile.ausserhalb(lauf.stand.vorher[p].decode("utf-8", "replace"),
-                                  (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
+    # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
+    pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb}
+    fremd = [p for p in lauf.aendern if namen and Path(p).suffix in pruefer
+             and pruefer[Path(p).suffix](lauf.stand.vorher[p].decode("utf-8", "replace"),
+                                         (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
     if fremd:
         raise _Gescheitert(f"Versuch {nr}: geändert außerhalb von funktion: {', '.join(namen)} (in "
                            f"{', '.join(fremd)}); ändere nur diese Funktionen und import-Zeilen")
