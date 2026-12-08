@@ -720,4 +720,8 @@ behoben (`3f8b695`): Die Werkbank kennt den Stack `bash` und prüft `.sh` mit
 `bash -n`. Das Update von `Feld J` auf S7e brachte `BL-391` und `BL-392`;
 Welle S7f hat beide am selben Tag behoben (`62210ea`). Danach S8b: `plan`, `aushaertung` und
 `funktion:` in `bau` für Bash (`9b1079f`, `1d037d7`); es fehlen die
-Prüfrollen (S8c).
+Prüfrollen (S8c). Am Abend war S8 fertig (`51238ba`, `18fe213`): Die
+Werkbank baut, plant und prüft Bash. Danach legte der Owner die Reihenfolge
+der Sprachen im lokalen Kit fest: PowerShell, ein Frontend in plain HTML,
+CSS und JS, Dart/Flutter für Android-Apps, den Rest nicht — jede neue
+Sprache erst nach einer Probe mit dem lokalen Modell (`BL-394` bis `BL-396`).

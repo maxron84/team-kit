@@ -244,6 +244,12 @@ hinten.
   Skripts mit dem Startblock `start`, Einsetzen, Wortlaut, Testschreiber —,
   und `aushaertung` und `funktion:` in `bau` gelten für `.sh`. Es fehlen die
   Prüfrollen: S8c1 (Harry, Marv) und S8c2 (Frank, Axel).
+- **S8 ist fertig** (2026-12-08, S8c1 `51238ba`, S8c2 `18fe213`): Harry,
+  Marv, Frank und Axel lesen Bash. `BL-385` ist abgetragen. Nach S8 fragte
+  der Owner, welche Sprachen das lokale Kit sonst tragen könnte; entschieden
+  ist eine Probe mit dem lokalen Modell vor jeder neuen Sprache (`BL-394`,
+  unten „Fragen an den Owner — nach S8“). Neu ist `BL-393`: Das Interview
+  der Werkbank kennt Bash nicht und bietet PowerShell an.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -305,7 +311,7 @@ hinten.
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
-| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a), (b1) und (b2) gebaut 2026-12-08** | `BL-385` | XL |
+| S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -458,6 +464,46 @@ steht als `BL-387` im Backlog.
 | Nach der Korrektur — die Werkbank kennt nur Python (`BL-385`): Python, oder Bash und vorher Kit-Wellen? | **„Bash, erst Kit-Wellen“:** Die Werkbank lernt Bash (Welle S8, unten), Größe wie S5. Das Gespräch über den Auftrag von Kaskade 1 geht schon vorher, geplant wird erst danach. Empfohlen war Python: Es liefe heute ganz lokal, so wie die Werkbank geprobt ist |
 | Ein privates GitHub-Repo wie bei `Feld H`? | wie empfohlen: Der Owner legt es auf github.com an (`gh` fehlt); verbunden und gepusht wird nur auf seine Ansage |
 | Mitschnitt des Beraters? | wie empfohlen: `[consultant] mitschnitt = true` in `werkbank.toml`; `notizen/` ist ignoriert, und Claude liest gegen |
+
+## Fragen an den Owner — nach S8, entschieden 2026-12-08
+
+Der Owner fragte, wörtlich: „Was ist eigentlich mit anderen gängigen
+Frameworks, Programmiersprachen?“ und danach „Welche davon sind realistisch
+mit dem lokalen Teamkit verwendbar?“. Claudes Antwort: Im Standard-Kit ist die
+Sprache egal, die Rollen sind Agenten (im Feld liefen Python, Electron mit
+Python, Dart/Flutter, ein Stack aus Spielskripten und XML-Workflows). Im
+local kit ist sie gebunden, weil die Werkbank dem kleinen Modell eng
+geschnittene Aufgaben gibt und das Programm die Sprache kennen muss.
+Einschätzung, nicht gemessen:
+
+| Sprache | Lokal realistisch? | Warum |
+|---|---|---|
+| Python | ja | gebaut, im Feld erprobt (`Feld H`) |
+| Bash | ja | gebaut (S8); mit dem Modell erprobt erst mit Kaskade 1 in `Feld J` |
+| PowerShell | ja | Skripte aus Funktionen, Tests bleiben pytest (`BL-387`) |
+| JavaScript / TypeScript | ja, mit Aufwand | Funktionen in Modulen, viel Übungsmaterial, Testwerkzeuge mit lesbarer Ausgabe, `tsc` als Prüfung |
+| Go | eher ja | Funktionen oberster Ebene, übersetzt schnell, `go test -json` |
+| Dart / Flutter | eingeschränkt | der Bau ist da; Oberflächen sind tief verschachtelt |
+| Java, C#, Kotlin | eher nein | alles in Klassen, viel Gerüst je Änderung, oft mehrere Dateien, langsame Builds |
+| Rust | eher nein | die Prüfungen des Compilers kosten viele Versuche, jeder übersetzt langsam |
+| C++ | nein | kein fester Weg für Build und Tests |
+
+Vorschlag: Sprache für Sprache nach Bedarf, angestoßen von einem echten
+Projekt; vor der Welle einer Sprache eine kleine Probe mit dem lokalen
+Modell, fünf bis zehn typische Aufgaben über die Werkbank. Der Owner,
+wörtlich: „Vorschlag angenommen.“ Festgehalten in `BL-394`; zuerst für
+PowerShell (`BL-387`).
+
+Danach legte der Owner die Reihenfolge fest, wörtlich: „Reihenfolge: Python, Bash, Pwsh, plain HTML CSS JS für das Frontend möglich? Danach dann noch Dart Flutter für Android Apps, den Rest können wir uns sparen.“
+Claudes Antwort: plain HTML, CSS und JS sind möglich — JavaScript in Modulen
+aus Funktionen passt zur Werkbank, die Logik in Funktionen, das DOM dünn,
+HTML und CSS als kleine Dateien ganz ersetzt, die Tests der Logik mit
+`node --test` (ohne Paket). Auf der Maschine fehlen Node.js und pwsh; Dart
+3.14 und Flutter sind da (2026-12-08). Die Reihenfolge im lokalen Kit:
+Python (gebaut), Bash (gebaut, S8), PowerShell (`BL-387`), Frontend in plain
+HTML/CSS/JS (`BL-395`), Dart/Flutter für Android-Apps (`BL-396`); jede neue
+Sprache mit der Probe vorher (`BL-394`). Den Rest plant das lokale Kit
+nicht.
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 
@@ -1468,6 +1514,33 @@ einem Bash-Projekt“, der Zaun, das Zerlegen nach Funktionen, Doppel, Ort
 und der Name des Reproducer-Tests), S8c2 Frank und Axel (`frank.py`,
 `axel.py`: die Dateien eines Funds, die Namen am Ort, der Testschreiber,
 `raise_zeilen` und die Vorgaben).
+
+**S8c1 gebaut** (`51238ba`, 2026-12-08). `sweep.py`: `dateien` nimmt `.sh`
+(auch mit `-` im Stamm), `anfrage` nennt ein Bash-Projekt und zäunt nach
+Endung, `teiltexte` und `ort_namen` lesen ein Skript nach seinen Funktionen
+(`_knoten` für beide Sprachen), `doppel` erkennt einen Ort in `.sh`, `ziel`
+macht aus `-` im Stamm `_`. `test_kit_s5b` prüfte im Quelltext, dass der
+Sweep kein `wege.` nennt (gemeint: keinen Weg aus `werkbank.toml`); er
+erlaubt jetzt genau die Tabelle der Sprachen. **Nachweis:**
+`test_kit_s8c1_sweep_bash.py` (4), am Stand davor rot; Kit-Suite 2585
+passed, Werkbank 2239, `kit-test.sh` grün in 1652 s.
+
+**S8c2 gebaut** (`18fe213`, 2026-12-08). `frank.py`: Dateien eines Funds
+auch `.sh`, Namen am Ort, im Fix-Plan und um Zitate aus einem Skript, der
+Code aus der Erwartung aus `src/<modul>.sh`, `TESTSCHREIBER_BASH` (der
+Reproducer-Test ruft die Skripte als Prozess auf). `axel.py`: ein
+Bash-Projekt in der Vorgabe, der Zaun nach Endung, die Vorgabe für Bash bei
+einem neuen oder bestehenden Test, die Wörter des Codes auch aus `.sh`; die
+Namen von `subprocess` und `os` zählen nicht mehr als fehlend, auch in
+Python nicht. `wege.sprache_aus_dateien`. Bash im Interview der Werkbank zu
+ergänzen hätte drei Tests aus `BL-9` und damit die Empfehlung geändert —
+das bleibt eine Frage an den Owner (`BL-393`). **Nachweis:**
+`test_kit_s8c2_frank_axel_bash.py` (3), am Stand davor rot; Kit-Suite 2585
+passed, Werkbank 2242, `kit-test.sh` grün in 1651 s.
+
+**Welle S8 ist fertig** (2026-12-08): Die Werkbank baut, plant und prüft
+Bash. Den ersten echten Lauf mit dem lokalen Modell bringt Kaskade 1 in
+`Feld J`.
 
 **Danach im Backlog:** `BL-387`, dieselben Stellen für pwsh unter Windows —
 Auftrag des Owners vom 2026-12-08.
