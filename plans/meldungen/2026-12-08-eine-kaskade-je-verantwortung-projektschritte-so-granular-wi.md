@@ -20,7 +20,7 @@
 - **Kit-Version**: 2.13.1
 - **Bahn**: bash
 - **Plattform**: linux
-- **Feldkuerzel**: nicht eingetragen — TEAM_FELD_KUERZEL in team.config.* ist leer, der Maintainer vergibt es.
+- **Feldkürzel**: nicht eingetragen — TEAM_FELD_KUERZEL in team.config.* ist leer, der Maintainer vergibt es.
 - **Lage des Projekts**: Greenfield, Linux, bash-Bahn, Produkt reines Bash unter src/, Tests mit pytest.
 
 ## Was passiert ist
