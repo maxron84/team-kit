@@ -400,6 +400,14 @@ was dastehen muss.
   `wege_der_vorgabe` setzt dort `Team-Wert '…' 'entfernt'`. Von Hand belegen:
   `pwsh/kit-test.ps1` läuft durch Schritt 6 („alle Wege lokal — in BEIDEN
   Konfigurationen“), und die Suite bleibt dort grün.
+- [ ] Welle S8b1, `plan` für Bash (`BL-385`, gebaut 2026-12-08) — Schritt 3:
+  die Suite der Werkbank mit `test_kit_s8b1_bashteile.py` und
+  `test_kit_s8b1_plan_bash.py`. Blind ist nichts geschrieben, alles liegt in
+  Python. Aber `bash -n` und die Selbstprüfung (Tests rufen `bash`) brauchen
+  unter Windows ein `bash` im PATH (Git Bash); ohne es überspringen die Tests
+  mit `bash`. `bashteile` liest Zeilenenden CRLF wie LF. Von Hand belegen:
+  ein ganzer Lauf von `plan` in einem Projekt mit `stack = "bash"`, mit Git
+  Bash im PATH.
 
 ## Nach dem Lauf
 

@@ -1,0 +1,263 @@
+"""Die Teile eines Bash-Skripts (Skizze H, Welle S8b1, BL-385): was in Python die Namen oberster Ebene sind.
+
+`plan` setzt die Vorlagen einer Kaskade in einer Wegwerf-Kopie ein und fährt die Abnahmetests dagegen
+(selbstpruefung.gruen). In Python geht das über den Syntaxbaum; ein Bash-Skript hat keinen, also gelten Regeln, die
+ein Modell einhalten kann und die die Vorgaben an das Modell nennen:
+
+- Eine Funktion beginnt in Spalte 0 mit `name() {`, mit `name()` und `{` allein in der nächsten Zeile oder mit
+  `function name`, und sie endet mit `}` allein in Spalte 0; eine Funktion in einer Zeile endet in ihr. Kommentare
+  direkt über ihr (ohne Leerzeile, nicht hinter dem Kopf) gehören zu ihr.
+- Eine Zuweisung oberster Ebene (`NAME=…`, auch mit export, readonly oder declare davor) vor der letzten Funktion
+  gilt wie eine Konstante in Python; eine Liste `NAME=(` reicht bis zur Zeile, die mit `)` beginnt.
+- Der Startblock ist alles oberster Ebene nach der letzten Funktion; der Schnitt nennt ihn START. In `Feld J` ist es
+  das case des Einstiegs. Ohne Funktion ist es alles nach dem Kopf.
+- Der Kopf (Shebang, Kommentare, Leerzeilen, set) und was sonst zwischen den Teilen steht, bleiben, wie sie sind.
+"""
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass, field
+
+START = "start"
+_FUNKTION = re.compile(r"^(?:function[ \t]+([A-Za-z_][\w:.-]*)(?:[ \t]*\([ \t]*\))?|([A-Za-z_][\w:.-]*)[ \t]*\([ \t]*\))"
+                       r"[ \t]*(\{.*)?$")
+_ZUWEISUNG = re.compile(r"^(?:(?:export|readonly|declare(?:[ \t]+-[A-Za-z]+)*)[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=")
+_ENDE = re.compile(r"^\}[ \t]*(?:#.*)?$")
+_KOPF = re.compile(r"^(?:#.*|[ \t]*|set(?:[ \t].*)?)$")
+_HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+_KETTE = re.compile(r"\"((?:[^\"\\\n]|\\.)*)\"|'([^'\n]*)'")
+
+
+class TeilFalsch(Exception):
+    """Ein Skript oder ein Code lässt sich nicht in seine Teile zerlegen oder einsetzen; der Text nennt den Grund."""
+
+
+@dataclass
+class Teil:
+    """Ein Abschnitt des Skripts in seiner Folge: art kopf (bleibt), leer, funktion, zuweisung oder start; name bei
+    funktion, zuweisung und start; zeilen ohne Zeilenende."""
+    art: str
+    name: str | None = None
+    zeilen: list = field(default_factory=list)
+
+
+def _funktion(zeilen, i):
+    """(Name, Ende ausschließlich), wenn in Zeile i eine Funktion beginnt; sonst None. TeilFalsch, wenn sie nicht
+    endet."""
+    m = _FUNKTION.match(zeilen[i])
+    if not m:
+        return None
+    name, rest = m.group(1) or m.group(2), (m.group(3) or "").strip()
+    if rest.startswith("{") and len(rest) > 1 and rest.endswith("}"):
+        return name, i + 1
+    j = i + 1
+    if not rest:
+        if j >= len(zeilen) or zeilen[j].strip() != "{":
+            raise TeilFalsch(f"Zeile {i + 1}: Funktion {name} ohne {{")
+        j += 1
+    while j < len(zeilen) and not _ENDE.match(zeilen[j]):
+        j += 1
+    if j >= len(zeilen):
+        raise TeilFalsch(f"Zeile {i + 1}: Funktion {name} ohne }} allein in Spalte 0")
+    return name, j + 1
+
+
+def _zuweisung(zeilen, i):
+    """(Name, Ende ausschließlich), wenn in Zeile i eine Zuweisung beginnt; eine Liste NAME=( bis zur Zeile mit )."""
+    m = _ZUWEISUNG.match(zeilen[i])
+    if not m:
+        return None
+    rest = zeilen[i][m.end():]
+    if rest.startswith("(") and ")" not in rest:
+        j = i + 1
+        while j < len(zeilen) and not zeilen[j].startswith(")"):
+            j += 1
+        return m.group(1), min(j + 1, len(zeilen))
+    return m.group(1), i + 1
+
+
+def _zeilen(text):
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    return zeilen[:-1] if zeilen and zeilen[-1] == "" else zeilen
+
+
+def _zerlege(zeilen, code=False):
+    """Die Teile in ihrer Folge. code=True (eine Vorlage): kein Kopf — eine Zeile oberster Ebene vor der letzten
+    Funktion, die keine Leerzeile, kein Kommentar und keine Zuweisung ist, ist TeilFalsch."""
+    funktionen, i = [], 0
+    while i < len(zeilen):
+        f = _funktion(zeilen, i)
+        if f:
+            funktionen.append((i, f[1]))
+            i = f[1]
+        else:
+            i += 1
+    if not funktionen:
+        k = 0
+        while not code and k < len(zeilen) and _KOPF.match(zeilen[k]):
+            k += 1
+        teile = [Teil("kopf", None, zeilen[:k])] if k else []
+        rest = zeilen[k:]
+        leer = 0
+        while leer < len(rest) and not rest[leer].strip():
+            leer += 1
+        if leer:
+            teile.append(Teil("leer", None, rest[:leer]))
+        if rest[leer:]:
+            teile.append(Teil("start", START, rest[leer:]))
+        return teile
+    letzte = funktionen[-1][1]
+    teile, i, offen = [], 0, []
+    starts = {a: e for a, e in funktionen}
+    while i < letzte:
+        z = zeilen[i]
+        if i in starts or _zuweisung(zeilen, i):
+            art = "funktion" if i in starts else "zuweisung"
+            name, ende = (_funktion(zeilen, i) if i in starts else _zuweisung(zeilen, i))
+            # Kommentare direkt darüber gehören dazu — nicht, wenn sie am Kopf hängen
+            vor = []
+            while offen and offen[-1].startswith("#") and not offen[-1].startswith("#!"):
+                vor.insert(0, offen.pop())
+            if vor and offen and offen[-1].strip():
+                offen += vor
+                vor = []
+            if offen:
+                teile.append(Teil("kopf", None, offen))
+                offen = []
+            teile.append(Teil(art, name, vor + zeilen[i:ende]))
+            i = ende
+            continue
+        if code and z.strip() and not z.startswith("#"):
+            raise TeilFalsch(f"Zeile {i + 1} des Codes: vor der letzten Funktion nur Funktionen und Zuweisungen")
+        offen.append(z)
+        i += 1
+    if offen:
+        teile.append(Teil("kopf", None, offen))
+    rest = zeilen[letzte:]
+    leer = 0
+    while leer < len(rest) and not rest[leer].strip():
+        leer += 1
+    if leer:
+        teile.append(Teil("leer", None, rest[:leer]))
+    if any(z.strip() and not z.startswith("#") for z in rest[leer:]):
+        teile.append(Teil("start", START, rest[leer:]))
+    elif rest[leer:]:
+        teile.append(Teil("kopf", None, rest[leer:]))
+    return teile
+
+
+def teile(text):
+    """Die Teile des Skripts in ihrer Folge (siehe oben); TeilFalsch, wenn eine Funktion nicht endet."""
+    return _zerlege(_zeilen(text))
+
+
+def namen(text):
+    """Die Namen der Funktionen und Zuweisungen in ihrer Folge, dazu START, wenn es einen Startblock gibt."""
+    return [t.name for t in teile(text) if t.name]
+
+
+def code_namen(code):
+    """Die Namen der Teile eines Codes in ihrer Folge, jeder einmal: als Teile einer Stufe aendern (vor der letzten
+    Funktion nur Funktionen und Zuweisungen); passt er so nicht, als ganzes Skript (eine Stufe neu); sonst leer."""
+    for zerlege in (lambda: _zerlege(_zeilen(code), code=True), lambda: _zerlege(_zeilen(code))):
+        try:
+            return list(dict.fromkeys(t.name for t in zerlege() if t.name))
+        except TeilFalsch:
+            continue
+    return []
+
+
+def einsetzen(text, code, neu):
+    """Die Datei nach der Vorlage einer Stufe, Zeilenenden LF; bei neu der Code allein. Sonst ersetzt jeder Teil des
+    Codes den gleichnamigen der Datei an seiner Stelle; eine neue Funktion kommt hinter die letzte Funktion der Datei
+    (ohne Funktion vor den Startblock), eine neue Zuweisung vor die erste Funktion (ohne Funktion vor den
+    Startblock); ein Startblock im Code ersetzt den der Datei (ohne ihn ans Ende). TeilFalsch, wenn Datei oder Code
+    sich nicht zerlegen lassen."""
+    code = code.replace("\r\n", "\n").strip("\n") + "\n"
+    if neu:
+        return code
+    datei = _zerlege(_zeilen(text))
+    neue = [t for t in _zerlege(_zeilen(code), code=True) if t.art in ("funktion", "zuweisung", "start")]
+    vorhanden = {(t.art if t.art != "start" else "start", t.name): t for t in datei if t.name}
+    neu_funktionen, neu_zuweisungen, start = [], [], None
+    for t in neue:
+        alt = vorhanden.get((t.art, t.name))
+        if t.art == "start":
+            start = t
+        elif alt is not None:
+            alt.zeilen = t.zeilen
+        elif t.art == "funktion":
+            neu_funktionen.append(t)
+        else:
+            neu_zuweisungen.append(t)
+    if start is not None:
+        alt = vorhanden.get(("start", START))
+        if alt is not None:
+            alt.zeilen = start.zeilen
+        else:
+            datei += [Teil("leer", None, [""]), start]
+    funktionen = [k for k, t in enumerate(datei) if t.art == "funktion"]
+    start_bei = next((k for k, t in enumerate(datei) if t.art == "start"), len(datei))
+
+    def mit_abstand(liste):
+        aus = []
+        for t in liste:
+            aus += [Teil("leer", None, [""]), t]
+        return aus
+
+    if neu_funktionen:
+        bei = funktionen[-1] + 1 if funktionen else start_bei
+        datei[bei:bei] = mit_abstand(neu_funktionen)
+        funktionen = [k for k, t in enumerate(datei) if t.art == "funktion"]
+        start_bei = next((k for k, t in enumerate(datei) if t.art == "start"), len(datei))
+    if neu_zuweisungen:
+        bei = funktionen[0] if funktionen else start_bei
+        datei[bei:bei] = [t for z in neu_zuweisungen for t in (z, Teil("leer", None, [""]))]
+    zeilen = [z for t in datei for z in t.zeilen]
+    # Leerzeilen an den Nähten nicht doppeln
+    aus = []
+    for z in zeilen:
+        if not z.strip() and aus and not aus[-1].strip():
+            continue
+        aus.append(z)
+    return "\n".join(aus).strip("\n") + "\n"
+
+
+def zeichenketten(code):
+    """Die Zeichenketten eines Bash-Codes für den Abgleich mit dem Wortlaut: der Rumpf jedes Heredocs (seine Zeilen
+    mit Zeilenende dazwischen) und jeder Text in "…" oder '…' außerhalb davon."""
+    zeilen, ketten, i = _zeilen(code), [], 0
+    while i < len(zeilen):
+        m = _HEREDOC.search(zeilen[i])
+        if m:
+            ende = m.group(2)
+            j = i + 1
+            while j < len(zeilen) and zeilen[j].strip() != ende:
+                j += 1
+            ketten.append("\n".join(zeilen[i + 1:j]))
+            vorne = zeilen[i][:m.start()]
+            ketten += [a if a else b for a, b in _KETTE.findall(vorne) if a or b]
+            i = j + 1
+            continue
+        ketten += [a if a else b for a, b in _KETTE.findall(zeilen[i]) if a or b]
+        i += 1
+    return ketten
+
+
+def syntaxfehler(code):
+    """Die Meldung von bash -n über den Code in einer Zeile; leer, wenn er besteht oder bash fehlt."""
+    if not shutil.which("bash"):
+        return ""
+    with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False, encoding="utf-8", newline="\n") as f:
+        f.write(code)
+        pfad = f.name
+    try:
+        r = subprocess.run(["bash", "-n", pfad], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=60)
+    finally:
+        os.unlink(pfad)
+    if r.returncode == 0:
+        return ""
+    return "; ".join(z.strip().replace(pfad, "<code>") for z in (r.stderr or r.stdout).splitlines() if z.strip())

@@ -12,6 +12,7 @@ import lmrest
 import openrouter
 import kitpfade
 import protokoll
+import wege
 
 AUFTRAG_TEST = """Du schreibst den Abnahmetest für einen Bauschritt in einem Python-Projekt. Unten stehen die Aufgabe, die Dateien, wie sie vor dem Bau sind, und der Name der Testdatei. Der Test soll jetzt fehlschlagen und grün werden, sobald die Aufgabe erfüllt ist.
 
@@ -21,6 +22,30 @@ Regeln:
 - Prüfe, was die Aufgabe zusagt: Namen, Werte, Texte und Fehlerfälle, die dort stehen. Erfinde nichts dazu.
 - Kein skip, kein xfail. Dateien schreibst du nur unter tmp_path.
 - Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
+
+# Welle S8b1 (BL-385): in einem Bash-Projekt bleibt der Test pytest und ruft die Skripte als Prozess auf.
+AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem Bash-Projekt")
+                     .replace("prüft mit assert oder pytest.raises.\n- Prüfe, was die Aufgabe zusagt: Namen, Werte, "
+                              "Texte und Fehlerfälle",
+                              "prüft mit assert oder pytest.raises.\n- Prüfe, was die Aufgabe zusagt: Ausgaben, "
+                              "Exit-Codes, Texte und Fehlerfälle")
+                     .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
+                              "stehen in tests/conftest.py.",
+                              "- Die Skripte unter src/ ruft der Test als Prozess auf: WURZEL = "
+                              "Path(__file__).resolve().parents[1], dann subprocess.run([\"bash\", str(WURZEL / "
+                              "\"src\" / \"<name>.sh\"), ...], capture_output=True, text=True). Programme wie apt "
+                              "oder sudo ersetzt er durch Attrappen in einem Ordner unter tmp_path, den er vorn in PATH "
+                              "setzt, oder über die Umgebungsvariablen, die die Aufgabe nennt. Die Fixtures stehen in "
+                              "tests/conftest.py."))
+
+
+def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
+    """AUFTRAG_TEST_BASH statt AUFTRAG_TEST, wenn das Projekt den Stack bash hat (Welle S8b1); eine andere Vorlage
+    bleibt, ebenso jede, wenn werkbank.toml nicht passt (das meldet bau)."""
+    try:
+        return AUFTRAG_TEST_BASH if vorlage is AUFTRAG_TEST and wege.stack(wurzel) == "bash" else vorlage
+    except wege.WegFalsch:
+        return vorlage
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
@@ -396,7 +421,7 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
     anfragen = []
     modelle = []
     for a in fehlend:
-        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage, zusatz)
+        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage_fuer(wurzel, vorlage), zusatz)
         if anfrage is None:
             raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
         gewaehlt = bauauftrag.modell_fuer(anfrage) if modell is None else modell

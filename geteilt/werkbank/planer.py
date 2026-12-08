@@ -11,6 +11,7 @@ from pathlib import Path
 
 import abnahmetest
 import abschluss
+import bashteile
 import kitpfade
 import aushaertung
 import bauauftrag
@@ -19,6 +20,7 @@ import lmsteuerung
 import openrouter
 import protokoll
 import selbstpruefung
+import wege
 from modellwahl import MODELL_GROSS
 
 MODELL = MODELL_GROSS
@@ -44,16 +46,38 @@ def _mit_ordnern(text):
     if tests != "tests":
         text = re.sub(r"(?<![\w/.])tests/", tests + "/", text)
     return text
-_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|txt|json))`")
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|md|toml|txt|json))`")
+PY = wege.SPRACHEN["python"]
 
 
-def _genannte_ordner(text):
+def _stamm(sprache):
+    """Die Zeichen eines Dateinamens ohne Endung im Schnitt: in Python ein Name, in Bash auch mit - (Welle S8b1)."""
+    return "[A-Za-z0-9_]" if sprache.name == "python" else "[A-Za-z0-9_-]"
+
+
+def _s(sprache):
+    """Die Sprache als weiteres Argument, nur wenn sie nicht Python ist (Welle S8b1): Die Tests aus K37 und K38
+    ersetzen Funktionen des Planers durch welche mit der alten Zahl der Argumente; der Weg in Python bleibt so, wie er
+    war."""
+    return () if sprache.name == "python" else (sprache,)
+
+
+def sprache_von(wurzel):
+    """Die Sprache des Produkts aus werkbank.toml (wege.stack); python bei python, dart und flutter. PlanFalsch, wenn
+    die Datei nicht passt (Welle S8b1)."""
+    try:
+        return wege.sprache(wege.stack(wurzel)) or PY
+    except wege.WegFalsch as e:
+        raise PlanFalsch(str(e)) from None
+
+
+def _genannte_ordner(text, sprache=PY):
     """Die Menge der Ordner (als Pfad ohne schließenden Schrägstrich, z. B. "src" oder "src/ordner"), die der
-    Auftragstext in Backticks über mindestens eine Datei src/.../name.py direkt in dem Ordner nennt; eine Datei
-    src/name.py nennt src/."""
+    Auftragstext in Backticks über mindestens eine Datei src/.../name.py (in Bash .sh) direkt in dem Ordner nennt;
+    eine Datei src/name.py nennt src/."""
     ordner = set()
-    prod = re.escape(kitpfade.produktivcode())
-    for pfad in re.findall(rf"`({prod}/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.py)`", text):
+    prod, st = re.escape(kitpfade.produktivcode()), _stamm(sprache)
+    for pfad in re.findall(rf"`({prod}/{st}+(?:/{st}+)*{re.escape(sprache.endung)})`", text):
         ordner.add(pfad.rsplit("/", 1)[0])
     return ordner
 
@@ -111,72 +135,79 @@ def auftrag_lesen(wurzel, pfad):
     return {"pfad": p, "plan": plan, "n": n, "text": text, "kopf": kopf, "rumpf": rumpf, "dateien": dateien}
 
 
-def uebersicht(wurzel, text=""):
+def _datei_zeilen(p, rel, sprache=PY):
+    """Die Zeilen einer Datei in der Übersicht: der Pfad und die erste Zeile des Docstrings, darunter je Name oberster
+    Ebene eine eingerückte Zeile; in Bash (Welle S8b1) die erste Kommentarzeile nach dem Shebang und je Teil eine
+    Zeile (name(), NAME= oder start). Eine Datei, die sich nicht lesen lässt, steht mit (nicht lesbar) da."""
+    text = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
+    if sprache.name != "python":
+        try:
+            teile = bashteile.teile(text)
+        except bashteile.TeilFalsch:
+            return [f"{rel} (nicht lesbar)"]
+        kommentar = next((z.lstrip("#").strip() for z in text.split("\n")[:12]
+                          if z.startswith("#") and not z.startswith("#!") and z.lstrip("#").strip()), "")
+        zeilen = [f"{rel}: {kommentar}"]
+        for t in teile:
+            if t.art == "funktion":
+                zeilen.append(f"  {t.name}()")
+            elif t.art == "zuweisung":
+                zeilen.append(f"  {t.name}=")
+            elif t.art == "start":
+                zeilen.append(f"  {bashteile.START} (Startblock)")
+        return zeilen
+    try:
+        baum = ast.parse(text)
+    except SyntaxError:
+        return [f"{rel} (nicht lesbar)"]
+    zeilen = [f"{rel}: {(ast.get_docstring(baum) or '').split(chr(10))[0]}"]
+    for k in baum.body:
+        if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            zeilen.append(f"  def {k.name}({ast.unparse(k.args)})")
+        elif isinstance(k, ast.ClassDef):
+            zeilen.append(f"  class {k.name}")
+        else:
+            zeilen += [f"  {z.id}" for z in getattr(k, "targets", []) if isinstance(z, ast.Name)]
+    return zeilen
+
+
+def uebersicht(wurzel, text="", sprache=PY):
     """Die Übersicht über src/: ist die Token-Zahl der flachen Übersicht nicht mehr als GRENZE_UEBERSICHT_TOKEN,
-    die flache Übersicht; sonst gestaffelt \u2014 je Ordner mit .py-Dateien direkt in ihm eine Zeile (Pfad mit
-    Schrägstrich, Leerzeichen, in Klammern die Zahl, Leerzeichen, Module), danach je genanntem Ordner (sortiert)
-    die Detailzeilen der Dateien direkt in ihm im Format der flachen Übersicht."""
-    if not _uebersicht_grenze(wurzel):
-        return _uebersicht_flach(wurzel)
+    die flache Übersicht; sonst gestaffelt \u2014 je Ordner mit .py-Dateien (in Bash .sh) direkt in ihm eine Zeile
+    (Pfad mit Schrägstrich, Leerzeichen, in Klammern die Zahl, Leerzeichen, Module), danach je genanntem Ordner
+    (sortiert) die Detailzeilen der Dateien direkt in ihm im Format der flachen Übersicht."""
+    if not _uebersicht_grenze(wurzel, *_s(sprache)):
+        return _uebersicht_flach(wurzel, *_s(sprache))
     wurzel = Path(wurzel)
     src = wurzel / kitpfade.produktivcode()
     ordner_dateien = {}
-    for p in sorted(src.rglob("*.py"), key=lambda q: q.relative_to(wurzel).as_posix()):
+    for p in sorted(src.rglob(f"*{sprache.endung}"), key=lambda q: q.relative_to(wurzel).as_posix()):
         ordner = p.parent.relative_to(wurzel).as_posix()
         ordner_dateien.setdefault(ordner, []).append(p)
     zeilen = [f"{o}/ ({len(d)} Module)" for o, d in sorted(ordner_dateien.items())]
-    for ordner in sorted(_genannte_ordner(text)):
+    for ordner in sorted(_genannte_ordner(text, *_s(sprache))):
         if ordner not in ordner_dateien:
             continue
         for p in ordner_dateien[ordner]:
-            rel = p.relative_to(wurzel).as_posix()
-            text_p = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
-            try:
-                baum = ast.parse(text_p)
-            except SyntaxError:
-                zeilen.append(f"{rel} (nicht lesbar)")
-                continue
-            zeilen.append(f"{rel}: {(ast.get_docstring(baum) or '').split(chr(10))[0]}")
-            for k in baum.body:
-                if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    zeilen.append(f"  def {k.name}({ast.unparse(k.args)})")
-                elif isinstance(k, ast.ClassDef):
-                    zeilen.append(f"  class {k.name}")
-                else:
-                    zeilen += [f"  {z.id}" for z in getattr(k, "targets", []) if isinstance(z, ast.Name)]
+            zeilen += _datei_zeilen(p, p.relative_to(wurzel).as_posix(), sprache)
     return "\n".join(zeilen) + "\n"
 
 
-def _uebersicht_flach(wurzel):
-    """Die flache Übersicht über alle .py-Dateien unter src/ (rglob, sortiert nach dem Pfad relativ zur
-    Wurzel): je Datei eine Zeile mit dem vollständigen Pfad relativ zur Wurzel und der ersten Zeile des
-    Docstrings, darunter je Name oberster Ebene eine eingerückte Zeile; eine Datei mit SyntaxError steht
-    mit (nicht lesbar) da."""
+def _uebersicht_flach(wurzel, sprache=PY):
+    """Die flache Übersicht über alle .py-Dateien (in Bash .sh) unter src/ (rglob, sortiert nach dem Pfad relativ
+    zur Wurzel): je Datei die Zeilen aus _datei_zeilen."""
     wurzel = Path(wurzel)
     zeilen = []
-    for p in sorted((wurzel / kitpfade.produktivcode()).rglob("*.py"), key=lambda q: q.relative_to(wurzel).as_posix()):
-        rel = p.relative_to(wurzel).as_posix()
-        text = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
-        try:
-            baum = ast.parse(text)
-        except SyntaxError:
-            zeilen.append(f"{rel} (nicht lesbar)")
-            continue
-        zeilen.append(f"{rel}: {(ast.get_docstring(baum) or '').split(chr(10))[0]}")
-        for k in baum.body:
-            if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                zeilen.append(f"  def {k.name}({ast.unparse(k.args)})")
-            elif isinstance(k, ast.ClassDef):
-                zeilen.append(f"  class {k.name}")
-            else:
-                zeilen += [f"  {z.id}" for z in getattr(k, "targets", []) if isinstance(z, ast.Name)]
+    for p in sorted((wurzel / kitpfade.produktivcode()).rglob(f"*{sprache.endung}"),
+                    key=lambda q: q.relative_to(wurzel).as_posix()):
+        zeilen += _datei_zeilen(p, p.relative_to(wurzel).as_posix(), sprache)
     return "\n".join(zeilen) + "\n"
 
 
-def _uebersicht_grenze(wurzel):
+def _uebersicht_grenze(wurzel, sprache=PY):
     """True, wenn die Token-Zahl der flachen Übersicht (bauauftrag.schaetze über _uebersicht_flach) mehr als
     GRENZE_UEBERSICHT_TOKEN ist; uebersicht und schnitt_lesen nutzen diese Funktion gemeinsam."""
-    return bauauftrag.schaetze(_uebersicht_flach(wurzel)) > GRENZE_UEBERSICHT_TOKEN
+    return bauauftrag.schaetze(_uebersicht_flach(wurzel, *_s(sprache))) > GRENZE_UEBERSICHT_TOKEN
 
 
 def stuecke(wurzel, dateien):
@@ -188,17 +219,19 @@ def stuecke(wurzel, dateien):
     return "\n".join(teile)
 
 
-def schnitt_lesen(text, wurzel):
+def schnitt_lesen(text, wurzel, sprache=PY):
     """Der Schnitt aus der Antwort: je Stufe ein dict mit nr, titel, datei, neu (True bei neu:), funktionen (Liste)
     und inhalt. Eine Stufe beginnt mit einer Überschrift Stufe <n>; darunter zählen nur die Zeilen neu:, aendern:,
     funktion: (Namen durch Komma getrennt, Backticks fallen weg) und inhalt:. NichtInForm mit allen Fehlern: keine
     Stufe, mehr als STUFEN_HOECHSTENS, Nummern nicht 1 bis n, nicht genau eine Zeile neu: oder aendern:, eine Datei
     nicht als src/<name>.py, neu und die Datei gibt es schon, aendern und die Datei gibt es weder unter wurzel noch
-    aus einer früheren Stufe, aendern ohne funktion, ein Name, der keiner ist, Titel oder inhalt leer."""
+    aus einer früheren Stufe, aendern ohne funktion, ein Name, der keiner ist, Titel oder inhalt leer. In Bash (Welle
+    S8b1) ist die Datei src/<name>.sh, der Name darf - tragen, und funktion nennt Funktionen, Zuweisungen oder
+    bashteile.START."""
     stufen, fehler, angelegt = [], [], set()
-    gestaffelt = _uebersicht_grenze(wurzel)
+    gestaffelt = _uebersicht_grenze(wurzel, *_s(sprache))
     prod = kitpfade.produktivcode()  # Welle S5c: im Kit aus TEAM_PRODUKTIVCODE (Vorgabe src)
-    pr = re.escape(prod)
+    pr, st, en = re.escape(prod), _stamm(sprache), re.escape(sprache.endung)
     for zeile in text.replace("\r\n", "\n").split("\n"):
         m = re.fullmatch(r"#{2,4} *Stufe +(\d+)[ :\u2013\u2014-]*(.*?) *", zeile.strip())
         if m:
@@ -228,30 +261,31 @@ def schnitt_lesen(text, wurzel):
         else:
             d = s["datei"] = s["datei"][0]
             if gestaffelt:
-                if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.py", d):
+                if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
                     fehler.append(f"{wo}: {d} ist keine Datei in {prod}/")
                 elif s["neu"] and (d in angelegt or (Path(wurzel) / d).exists()):
                     fehler.append(f"{wo}: neu: {d}, die Datei gibt es schon")
                 elif not s["neu"] and d not in angelegt and not (Path(wurzel) / d).is_file():
                     fehler.append(f"{wo}: aendern: {d}, die Datei gibt es nicht")
             else:
-                if re.fullmatch(rf"{pr}/[A-Za-z0-9_]+\.py", d):
+                if re.fullmatch(rf"{pr}/{st}+{en}", d):
                     if s["neu"] and (d in angelegt or (Path(wurzel) / d).exists()):
                         fehler.append(f"{wo}: neu: {d}, die Datei gibt es schon")
                     elif not s["neu"] and d not in angelegt and not (Path(wurzel) / d).is_file():
                         fehler.append(f"{wo}: aendern: {d}, die Datei gibt es nicht")
-                elif re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)+[A-Za-z0-9_]+\.py", d):
+                elif re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)+{st}+{en}", d):
                     if s["neu"] or not (Path(wurzel) / d).is_file():
                         fehler.append(
                             f"{wo}: {d} ist eine Datei in einem Unterordner von {prod}/, Unterordner erst "
                             f"ab der gestaffelten Übersicht")
                 else:
-                    fehler.append(f"{wo}: {d} ist keine Datei {prod}/<name>.py")
+                    fehler.append(f"{wo}: {d} ist keine Datei {prod}/<name>{sprache.endung}")
             if s["neu"]:
                 angelegt.add(d)
             elif not s["funktionen"]:
                 fehler.append(f"{wo}: aendern ohne Zeile funktion")
-        falsch = [w for w in s["funktionen"] if not w.isidentifier()]
+        falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name == "python" else
+                                                         re.fullmatch(r"[A-Za-z_][\w:.-]*", w))]
         if falsch:
             fehler.append(f"{wo}: funktion {', '.join(falsch)} ist kein Name")
         if not s["titel"] or not s["inhalt"]:
@@ -276,16 +310,32 @@ def schnitt_text(schnitt):
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
 
 
-def vorlage_lesen(text, neu=True):
+def vorlage_lesen(text, neu=True, sprache=PY):
     """Der Text einer Stufe aus der Antwort, ohne Leerraum am Rand. NichtInForm mit allen Fehlern: nicht genau ein
     Codezaun, der Zaun nicht python, sein Inhalt kein Python (eingerückter Code zählt ohne seine Einrückung), eine
     Überschrift oder eine Zeile **Verifikation außerhalb des Zauns (beides schreibt das Programm); ohne neu (eine
     Stufe aendern, K32) auch jede Zeile oberster Ebene, die nach selbstpruefung.oberste nichts ist, also keine
-    Funktion, Klasse, Konstante, kein import und kein Docstring des Moduls."""
+    Funktion, Klasse, Konstante, kein import und kein Docstring des Moduls. In Bash (Welle S8b1) ist der Zaun bash,
+    der Code besteht bash -n (bashteile.syntaxfehler), und ohne neu trägt er nur Teile (bashteile): vor der letzten
+    Funktion nur Funktionen und Zuweisungen, danach den Startblock."""
     text = text.replace("\r\n", "\n").strip()
     fehler, zaeune = [], _CODE.findall(text)
     if len(zaeune) != 1:
         fehler.append(f"genau ein Codeblock, gefunden {len(zaeune)}")
+    elif sprache.name != "python":
+        if zaeune[0][1] != sprache.zaun:
+            fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht {sprache.zaun}")
+        elif not zaeune[0][2].strip():
+            fehler.append("der Codeblock ist leer")
+        else:
+            syntax = bashteile.syntaxfehler(zaeune[0][2])
+            if syntax:
+                fehler.append(f"der Code besteht bash -n nicht: {syntax}")
+            elif not neu:
+                try:
+                    bashteile.einsetzen("", zaeune[0][2], neu=False)
+                except bashteile.TeilFalsch as e:
+                    fehler.append(str(e))
     elif zaeune[0][1] != "python":
         fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht python")
     else:
@@ -310,13 +360,16 @@ def vorlage_lesen(text, neu=True):
     return text
 
 
-def zaun_namen(text):
+def zaun_namen(text, sprache=PY):
     """Die Namen für den Zaun bauauftrag einer Stufe aendern aus ihrem Text (K33, Entscheid des Owners): je Knoten oberster
     Ebene im ersten Codezaun python die Namen, die er bindet (selbstpruefung._namen), in ihrer Folge, jeder einmal;
-    import und Docstring bringen keinen. Ohne Codezaun python oder mit Code, der kein Python ist, leer."""
-    zaeune = [z for z in _CODE.findall(text.replace("\r\n", "\n")) if z[1] == "python"]
+    import und Docstring bringen keinen. Ohne Codezaun python oder mit Code, der kein Python ist, leer. In Bash (Welle
+    S8b1) die Teile aus dem ersten Codezaun bash (bashteile): Funktionen, Zuweisungen und START."""
+    zaeune = [z for z in _CODE.findall(text.replace("\r\n", "\n")) if z[1] == sprache.zaun]
     if not zaeune:
         return []
+    if sprache.name != "python":
+        return bashteile.code_namen(zaeune[0][2])
     try:
         mod = ast.parse(textwrap.dedent(zaeune[0][2]))
     except SyntaxError:
@@ -339,7 +392,8 @@ def fokus_lesen(text, schnitt=None):
     fehler += [f"Hochkomma in {z[:60]}" for z in zeilen if any(c in z for c in aushaertung.HOCHKOMMA)]
     if schnitt is not None:
         naehte = [z[len("naht:"):].strip() for z in zeilen if z.startswith("naht:")]
-        staemme = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(".py")}
+        endungen = tuple(s.endung for s in wege.SPRACHEN.values())  # Welle S8b1: .py und .sh
+        staemme = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(endungen)}
         if staemme:
             fehler += aushaertung.naht_fehler(naehte, staemme)
     if fehler:
@@ -407,7 +461,63 @@ RUNDE = ("Du bist der Architekt eines Python-Projekts. Das Programm hat die Vorl
          "Codeblock python; bei Urteil: Test nichts weiter, den Test schreibt danach der Testschreiber neu.\n")
 
 
-def runde_lesen(text, neu=True):
+# Welle S8b1 (BL-385): dieselben Vorgaben für ein Projekt in Bash. Die Tests bleiben pytest und rufen die Skripte als
+# Prozess auf; die Teile eines Skripts nennt bashteile.
+SCHNITT_BASH = ("Du bist der Architekt eines Bash-Projekts. Schneide den Auftrag unten in Stufen. Jede Stufe setzt "
+                "später ein kleines lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, das Skript und "
+                "einen Abnahmetest und antwortet mit Blöcken SEARCH/REPLACE.\n\n"
+                "Regeln:\n"
+                "- Jede Stufe ändert genau ein Skript src/<name>.sh oder legt es neu an.\n"
+                "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 "
+                "Zeilen.\n"
+                "- Erst die Bausteine, dann ihre Verdrahtung; jede Verdrahtung in einem bestehenden Skript (Aufruf, "
+                "Befehl, Hilfe) ist eine eigene Stufe.\n"
+                "- Halte die Schnittstelle aus dem Auftrag ein: Skripte, Befehle, Ausgaben und Exit-Codes.\n"
+                f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
+                "Antworte nur mit den Stufen, je genau so:\n"
+                f"## Stufe <n> {STRICH} <Titel>\n"
+                "neu: src/<name>.sh   (oder aendern: src/<name>.sh)\n"
+                "funktion: <Name>, <Name>   (bei aendern Pflicht: jede Funktion und jede Zuweisung oberster Ebene, die "
+                "die Stufe ändert oder anlegt; den Code nach der letzten Funktion, etwa das case des Einstiegs, "
+                f"nennt {bashteile.START})\n"
+                "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
+VORLAGE_BASH = ("Du bist der Architekt eines Bash-Projekts und schreibst den Text einer Stufe aus dem Schnitt unten. "
+                "Ein kleines lokales Modell setzt ihn um: Es bekommt deinen Text, das Skript und einen Abnahmetest und "
+                "übernimmt deinen Code wörtlich.\n\n"
+                "Antworte genau so, ohne Überschrift:\n"
+                "**Umsetzung:** <was die Stufe baut; bei neu das neue Skript mit genau diesem Inhalt. Nenne jedes "
+                "Skript und jede Funktion aus einem anderen Skript, die der Code aufruft, mit Aufruf und Ausgabe. "
+                "Schließe mit: Alles andere bleibt, wie es ist.>\n\n"
+                f"{ZAUN}bash\n<der ganze Code der Stufe: vollständige Funktionen, ohne Auslassung>\n{ZAUN}\n\n"
+                "Regeln:\n"
+                "- Genau ein Codeblock, kein Test.\n"
+                "- Bei neu das ganze Skript: #!/usr/bin/env bash, set -euo pipefail, die Funktionen, am Ende der Code, "
+                "der sie aufruft.\n"
+                "- Eine Funktion beginnt in Spalte 0 mit name() { und endet mit } allein in Spalte 0; ihr Rumpf ist "
+                "eingerückt.\n"
+                "- Bei aendern nur ganze Teile: Funktion, Zuweisung oberster Ebene (NAME=...) und, nach der letzten "
+                "Funktion, der Code oberster Ebene. Jede Funktion und Zuweisung ersetzt die gleichnamige des Skripts; "
+                "eine neue Funktion kommt hinter die letzte, eine neue Zuweisung vor die erste Funktion; der Code nach "
+                "der letzten Funktion ersetzt den des Skripts. Was du änderst, steht ganz da.\n"
+                "- Namen, Befehle, Ausgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
+                "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut auf stderr mit einem "
+                "Exit-Code ungleich 0, nie still.\n"
+                "- Zeilen höchstens 120 Zeichen.\n")
+FOKUS_BASH = FOKUS.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
+    "naht: <modul>.<funktion>:", "naht: <skript>.<funktion>:").replace(
+    "der Dateiname <modul>.py steht", "das Skript <skript>.sh steht")
+RUNDE_BASH = RUNDE.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
+    "Codeblock python;", "Codeblock bash;")
+
+
+def vorgaben(sprache=PY):
+    """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1)."""
+    if sprache.name == "python":
+        return {"schnitt": SCHNITT, "vorlage": VORLAGE, "fokus": FOKUS, "runde": RUNDE}
+    return {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH}
+
+
+def runde_lesen(text, neu=True, sprache=PY):
     """Die Antwort einer Runde der Selbstprüfung (K32): (urteil, grund, vorlage). Die erste Zeile mit Inhalt ist
     Urteil: Vorlage oder Urteil: Test (auch fett), die nächste Grund: mit Text; bei Vorlage ist vorlage der Rest
     danach nach vorlage_lesen(rest, neu), bei Test None. NichtInForm mit allen Fehlern."""
@@ -422,7 +532,7 @@ def runde_lesen(text, neu=True):
         fehler.append("die zweite Zeile ist nicht Grund: mit einem Satz")
     if kopf and kopf.group(1) == "Vorlage":
         try:
-            vorlage = vorlage_lesen("\n".join(zeilen[voll[1] + 1:]), neu)
+            vorlage = vorlage_lesen("\n".join(zeilen[voll[1] + 1:]), neu, *_s(sprache))
         except NichtInForm as e:
             fehler.append(str(e))
     if fehler:
@@ -447,9 +557,10 @@ def anfrage_schnitt(a, wurzel):
     """Die Anfrage nach dem Schnitt: SCHNITT, der Auftrag, die Übersicht über src/ (mit dem Auftragstext für die
     gestaffelte Ansicht) und die Dateien aus dem Auftrag ganz. PlanFalsch, wenn sie nicht ins Fenster von MODELL
     passt."""
-    return _passt(f"{_mit_ordnern(SCHNITT)}\n=== AUFTRAG ===\n{a['text']}\n"
+    sprache = a.get("sprache", PY)
+    return _passt(f"{_mit_ordnern(vorgaben(sprache)['schnitt'])}\n=== AUFTRAG ===\n{a['text']}\n"
                   f"=== ÜBERSICHT ÜBER {kitpfade.produktivcode()}/ ===\n"
-                  f"{uebersicht(wurzel, a['text'])}\n=== DATEIEN ===\n"
+                  f"{uebersicht(wurzel, a['text'], *_s(sprache))}\n=== DATEIEN ===\n"
                   f"{stuecke(wurzel, a['dateien'])}", "Schnitt")
 
 
@@ -460,7 +571,8 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
     dateien = list(a["dateien"])
     if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
         dateien.append(s["datei"])
-    return _passt(f"{_mit_ordnern(VORLAGE)}\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+    return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['vorlage'])}\n=== AUFTRAG ===\n{a['text']}\n"
+                  f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
                   f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
                   f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}", f"Stufe {s['nr']}")
 
@@ -468,7 +580,8 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
 def anfrage_fokus(a, schnitt, texte):
     """Die Anfrage nach dem Fokus: FOKUS, der Auftrag, der Schnitt und die Texte aller Stufen. PlanFalsch, wenn sie
     nicht ins Fenster von MODELL passt."""
-    return _passt(f"{_mit_ordnern(FOKUS)}\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+    return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['fokus'])}\n=== AUFTRAG ===\n{a['text']}\n"
+                  f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
                   f"\n=== STUFEN ===\n{_stufen_text(schnitt, texte)}", "Fokus")
 
 
@@ -479,7 +592,8 @@ def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
     i, dateien = s["nr"] - 1, list(a["dateien"])
     if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
         dateien.append(s["datei"])
-    return _passt(f"{_mit_ordnern(RUNDE)}\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+    return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['runde'])}\n=== AUFTRAG ===\n{a['text']}\n"
+                  f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
                   f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== TEST ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
@@ -507,7 +621,7 @@ def plan_text(a, schnitt, texte, fokus):
     for s, text in zip(schnitt, texte):
         zaun = f"{'neu' if s['neu'] else 'aendern'}: {s['datei']}\n"
         if not s["neu"]:
-            zaun += "".join(f"funktion: {name}\n" for name in zaun_namen(text))
+            zaun += "".join(f"funktion: {name}\n" for name in zaun_namen(text, *_s(a.get("sprache", PY))))
         teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
                      f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{ZAUN}\n\n")
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
@@ -596,7 +710,8 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
         with openrouter.sitzung(url, wurzel) as sitzung:
             sitzung.modell(MODELL)
             antwort, _ = fragen(url, anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe),
-                                lambda t: runde_lesen(t, s["neu"]), notizen, f"{a['plan']}#runde-{s['nr']}")
+                                lambda t: runde_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
+                                f"{a['plan']}#runde-{s['nr']}")
         if antwort is None:
             continue
         urteil, grund, vorlage = antwort
@@ -622,11 +737,11 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             return erg["code"], f"Testschreiber Code {erg['code']}: {'; '.join(erg['fehler'])}"
 
 
-def wortlaut_fehler(stueck, code):
+def wortlaut_fehler(stueck, code, sprache=PY):
     """Der Fehler zu einem Stück aus der Schnittstelle, das in keiner Vorlage steht (K34, Entscheid des Owners): das Stück,
     dann die Zeichenkette aus code, die ihm am nächsten kommt (selbstpruefung.naechste), ohne Zeichenkette der Satz,
     dass die Vorlage keine hat, dann die Bitte, das Stück als eine zusammenhängende Zeichenkette zu schreiben."""
-    kette = selbstpruefung.naechste(stueck, code)
+    kette = selbstpruefung.naechste(stueck, code, *(s.name for s in _s(sprache)))
     naechste = (f"Am nächsten kommt deine Zeichenkette \u201e{kette}\u201c." if kette is not None
                 else "Deine Vorlage hat keine Zeichenkette.")
     return (f"Text aus der Schnittstelle fehlt Zeichen für Zeichen: \u201e{stueck}\u201c. {naechste} Schreib das "
@@ -643,7 +758,8 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
     stuecke = selbstpruefung.wortlaut(a["rumpf"])
     while True:
         je = {}
-        for _, stueck, i in selbstpruefung.fehlende(stuecke, [_CODE.findall(t)[0][2] for t in texte]):
+        for _, stueck, i in selbstpruefung.fehlende(stuecke, [_CODE.findall(t)[0][2] for t in texte],
+                                                    *(s.name for s in _s(a.get("sprache", PY)))):
             je.setdefault(i, []).append(stueck)
         offen = [i for i in sorted(je) if rest[schnitt[i]["nr"]] > 0]
         if not offen:
@@ -651,10 +767,12 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
         for i in offen:
             s = schnitt[i]
             rest[s["nr"]] -= 1
-            fehler = [wortlaut_fehler(x, _CODE.findall(texte[i])[0][2]) for x in je[i]]
+            fehler = [wortlaut_fehler(x, _CODE.findall(texte[i])[0][2], *_s(a.get("sprache", PY)))
+                      for x in je[i]]
             meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
                                                      fehler, MODELL)
-            text, _ = fragen(url, meldung, lambda t: vorlage_lesen(t, s["neu"]), notizen,
+            text, _ = fragen(url, meldung,
+                             lambda t: vorlage_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
                              f"{a['plan']}#wortlaut-{s['nr']}")
             if text is not None:
                 texte[i] = text
@@ -697,14 +815,16 @@ def _lauf(wurzel, a, url, notizen, stand):
     sobald der Wortlaut-Abgleich lief. Liefert (Exit-Code, Meldung)."""
     with openrouter.sitzung(url, wurzel) as sitzung:
         sitzung.modell(MODELL)
-        schnitt, fehler = fragen(url, anfrage_schnitt(a, wurzel), lambda t: schnitt_lesen(t, wurzel), notizen,
-                                 f"{a['plan']}#schnitt")
+        sprache = a.get("sprache", PY)
+        schnitt, fehler = fragen(url, anfrage_schnitt(a, wurzel),
+                                 lambda t: schnitt_lesen(t, wurzel, *_s(sprache)), notizen, f"{a['plan']}#schnitt")
         if schnitt is None:
             return 6, f"Schnitt nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
         stand["schnitt"], texte = schnitt, stand["texte"]
         for s in schnitt:
             text, fehler = fragen(url, anfrage_vorlage(a, wurzel, schnitt, texte, s),
-                                  lambda t: vorlage_lesen(t, s["neu"]), notizen, f"{a['plan']}#stufe-{s['nr']}")
+                                  lambda t: vorlage_lesen(t, s["neu"], *_s(sprache)), notizen,
+                                  f"{a['plan']}#stufe-{s['nr']}")
             if text is None:
                 return 6, f"Stufe {s['nr']} nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
             texte.append(text)
@@ -750,6 +870,7 @@ def lauf(wurzel, auftrag):
     K34). Meldung, Exit-Code und Ausnahme ändert der Entwurf nicht; vor dem Schnitt und bei Exit 0 gibt es keinen."""
     wurzel = Path(wurzel)
     a = auftrag_lesen(wurzel, auftrag)
+    a["sprache"] = sprache_von(wurzel)  # Welle S8b1: python oder bash, aus werkbank.toml
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
     stand = {"schnitt": None, "texte": [], "fehlt": None}

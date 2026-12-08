@@ -6,6 +6,7 @@ import re
 import sys
 import textwrap
 
+import bashteile
 import bausteine
 
 SCHNITTSTELLE = "## Schnittstelle"
@@ -53,9 +54,11 @@ def wortlaut(rumpf):
     return list(dict.fromkeys(stuecke + _zitate(prosa)))
 
 
-def _zeichenketten(code):
+def _zeichenketten(code, sprache="python"):
     """Jede Zeichenkette im Code einer Vorlage, auch die Teile einer f-Zeichenkette und jeder Docstring; ein Code, der
-    kein Python ist, hat keine."""
+    kein Python ist, hat keine. In Bash (Welle S8b1) die aus bashteile.zeichenketten."""
+    if sprache == "bash":
+        return bashteile.zeichenketten(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -72,12 +75,12 @@ def _aehnlich(stueck, kette):
     return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size / len(a)
 
 
-def fehlende(stuecke, codes):
+def fehlende(stuecke, codes, sprache="python"):
     """Die Stücke aus wortlaut, die in keiner Vorlage stehen (K32): codes ist je Stufe der Code ihrer Vorlage. Ein
     Stück steht da, wenn es Teil einer Zeichenkette aus _zeichenketten ist; ein zitat vergleicht mit Leerraum zu einem
     Leerzeichen auf beiden Seiten, eine zeile Zeichen für Zeichen. Liste (art, stueck, i) in der Folge von stuecke: i
     ist die Stufe ab 0, deren Zeichenkette dem Stück am ähnlichsten ist (_aehnlich), bei Gleichstand die erste."""
-    roh = [_zeichenketten(c) for c in codes]
+    roh = [_zeichenketten(c, sprache) for c in codes]
     platt = [[" ".join(k.split()) for k in liste] for liste in roh]
     fehlt = []
     for art, stueck in stuecke:
@@ -92,13 +95,13 @@ def fehlende(stuecke, codes):
 NAECHSTE_ZEICHEN = 200
 
 
-def naechste(stueck, code):
+def naechste(stueck, code, sprache="python"):
     """Die Zeichenkette aus dem Code einer Vorlage, die stueck am nächsten kommt (K34, Entscheid des Owners): unter den
     Zeichenketten aus _zeichenketten, Leerraum zu einem Leerzeichen, die mit dem größten Wert nach _aehnlich, bei
     Gleichstand die erste. Ist sie länger als NAECHSTE_ZEICHEN, nur ihr Ausschnitt mit NAECHSTE_ZEICHEN Zeichen um
     den längsten gemeinsamen Teil, ohne Groß- und Kleinschreibung wie bei _aehnlich. None, wenn der Code keine
     Zeichenkette hat, auch wenn er kein Python ist."""
-    ketten = [" ".join(k.split()) for k in _zeichenketten(code)]
+    ketten = [" ".join(k.split()) for k in _zeichenketten(code, sprache)]
     if not ketten:
         return None
     werte = [_aehnlich(stueck, k) for k in ketten]
@@ -270,9 +273,11 @@ def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
             pfad = (ort / datei).resolve()
             if not pfad.is_relative_to(ort_abs):
                 return False, f"{datei}: Pfad verlässt die Kopie"
+            # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python
+            setzen = bashteile.einsetzen if pfad.suffix == ".sh" else einsetzen
             try:
-                text = einsetzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
-            except (OSError, UnicodeDecodeError, EinsetzenFalsch) as fehler:
+                text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
+            except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch) as fehler:
                 return False, f"{datei}: Vorlage nicht einsetzbar: {fehler}"
             pfad.parent.mkdir(parents=True, exist_ok=True)
             pfad.write_text(text, encoding="utf-8", newline="\n")

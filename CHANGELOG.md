@@ -11,6 +11,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank lernt Bash: `plan`** (`BL-385`; Skizze H, Welle S8b1). In
+  einem Projekt mit `stack = "bash"` schneidet `plan` den Auftrag in Stufen
+  an `src/<name>.sh` (auch mit `-` im Namen), lässt die Vorlage im Zaun `bash`
+  schreiben und prüft sie mit `bash -n`. Bei `aendern` trägt sie nur Teile
+  eines Skripts: Funktionen, Zuweisungen oberster Ebene und den Startblock,
+  alles nach der letzten Funktion, im Schnitt `start` — so lässt sich auch das
+  `case` eines Einstiegs ändern, wie in `Feld J`. Das neue Modul
+  `bashteile.py` zerlegt ein Skript in diese Teile und setzt eine Vorlage ein;
+  die Selbstprüfung nimmt es für jede `.sh`. Der Wortlaut der Schnittstelle
+  kommt aus den Zeichenketten und Heredocs von Bash, die Übersicht nennt je
+  Skript seine Teile, der Fokus nimmt Skripte mit `-`. Der Testschreiber
+  bekommt für Bash eine eigene Vorgabe: Der Test bleibt pytest und ruft die
+  Skripte als Prozess auf, `apt` und `sudo` als Attrappen. Python bleibt, wie
+  es war. Test: `geteilt/werkbank/tests/test_kit_s8b1_bashteile.py` und
+  `test_kit_s8b1_plan_bash.py`, darin ein ganzer Lauf von `plan` an einem
+  Projekt wie `Feld J`; am Stand davor rot.
 - **Die Werkbank lernt Bash: der Stack und der Bau** (`BL-385`, `BL-390`;
   Skizze H, Welle S8a; Entscheid des Owners „Bash, erst Kit-Wellen“). In
   `werkbank.toml` gilt jetzt `stack = "bash"`: Das Produkt liegt unter `src/`

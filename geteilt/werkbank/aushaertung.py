@@ -129,7 +129,7 @@ def naht_fehler(naehte, staemme):
     in Ordnung."""
     fehler = []
     for naht in naehte:
-        m = re.match(r"^(\w+)\.(\w+): (.+)$", naht)
+        m = re.match(r"^([\w-]+)\.([\w:-]+): (.+)$", naht)  # Welle S8b1: auch Skripte wie debian-assistent
         if not m:
             fehler.append(f"fokus: naht {naht} nicht in der Form modul.funktion: text")
             continue
