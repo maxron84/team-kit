@@ -11,6 +11,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank lernt Bash: Frank und Axel** (`BL-385`; Skizze H, Welle
+  S8c2). Frank nimmt jetzt auch `src/*.sh` als Dateien eines Funds, liest
+  die Namen am Ort, im Fix-Plan einer Akte und um zitierten Code auch aus
+  einem Skript (`bashteile`) und zeigt den Code aus der Erwartung
+  (`status.version`) aus `src/status.sh`. Sein Testschreiber hat für Bash eine
+  eigene Vorgabe (`TESTSCHREIBER_BASH`): Der Reproducer-Test ruft die Skripte
+  als Prozess auf. Axel nennt ein Bash-Projekt, zäunt Skripte als `bash` ein,
+  nimmt für einen neuen oder bestehenden Test die Vorgabe für Bash und liest
+  die Wörter des Codes auch aus `src/*.sh`. Die Namen von `subprocess` und
+  `os`, die jeder Test nennt, der ein Skript ruft (`returncode`, `stdout`,
+  `capture_output` …), meldet er nicht mehr als im Code fehlend — auch in
+  Python nicht. `wege.sprache_aus_dateien` nennt die Sprache der Dateien
+  eines Auftrags. Damit ist Welle S8 fertig: Die Werkbank baut, plant und
+  prüft Bash. Test: `geteilt/werkbank/tests/test_kit_s8c2_frank_axel_bash.py`;
+  am Stand davor rot.
 - **Die Werkbank lernt Bash: Harry und Marv** (`BL-385`; Skizze H, Welle
   S8c1). Die Sweeps nahmen nur geänderte `src/*.py`; in einem Projekt wie
   `Feld J` hätten sie jeden Punkt still als „nicht geprüft“ gemeldet. Jetzt

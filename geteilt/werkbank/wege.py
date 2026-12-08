@@ -45,6 +45,14 @@ def sprache(stack):
     return SPRACHEN.get(stack)
 
 
+def sprache_aus_dateien(pfade):
+    """Die Sprache der Dateien eines Auftrags (Welle S8c2): eine aus SPRACHEN außer python, wenn jede Datei ihre Endung
+    trägt, sonst python; ein Pfad darf hinter einem Leerzeichen die Namen der Teile tragen."""
+    pfade = [p.split(" ", 1)[0] for p in pfade]
+    return next((s for s in SPRACHEN.values() if s.name != "python" and pfade
+                 and all(p.endswith(s.endung) for p in pfade)), SPRACHEN["python"])
+
+
 def funktionen(sprache, text):
     """Die Namen der Funktionen oberster Ebene in text, nach dem Muster der Sprache, in ihrer Folge."""
     return [next(g for g in m.groups() if g) for m in re.finditer(sprache.funktion, text, re.M)]

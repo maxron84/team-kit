@@ -5,6 +5,7 @@ import ast
 import builtins
 import os
 import re
+import subprocess
 from pathlib import Path
 
 import abnahmetest
@@ -18,6 +19,7 @@ import openrouter
 import protokoll
 import sweep
 import teile
+import wege
 
 ABSCHNITTE = ("Ursache", "Warum Franks Versuche scheiterten", "Fix-Plan")
 AUSGABE_ENDE = 1500
@@ -91,6 +93,13 @@ Regeln:
 - Kein skip, kein xfail. Nie das echte LM Studio: lmsteuerung.Sitzung und lmrest.auftrag bleiben Attrappen."""
 
 
+# Welle S8c2: Ein Test, der ein Skript als Prozess ruft (in Bash immer), nennt Namen von subprocess und os; sie stehen
+# nie im Code des Projekts und fehlen dort nicht.
+PROZESS_NAMEN = (frozenset(dir(subprocess)) | frozenset(dir(subprocess.CompletedProcess)) | frozenset(dir(os))
+                 | frozenset(dir(os.path)) | frozenset(("args", "returncode", "stdout", "stderr", "stdin", "input",
+                                                          "capture_output", "text", "check", "timeout", "env", "cwd",
+                                                          "encoding", "errors", "shell")))
+
 PYTEST_NAMEN = frozenset(("raises", "mark", "parametrize", "fixture", "setattr", "setitem", "delattr", "delitem",
                           "setenv", "delenv", "chdir", "syspath_prepend", "match", "value", "approx", "readouterr",
                           "out", "err", "raising", "tmp_path", "monkeypatch", "capsys"))
@@ -105,6 +114,8 @@ def fehlende_namen(wurzel, test):
     except SyntaxError:
         return []
     worte, schluessel_im_code = set(), set()
+    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.sh")):  # Welle S8c2
+        worte.update(re.findall(r"\w+", pfad.read_text(encoding="utf-8", errors="replace")))
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         worte.update(re.findall(r"\w+", text))
@@ -133,7 +144,8 @@ def fehlende_namen(wurzel, test):
         elif (isinstance(k, ast.Call) and isinstance(k.func, ast.Attribute) and k.func.attr == "get" and k.args
               and isinstance(k.args[0], ast.Constant) and isinstance(k.args[0].value, str)):
             schluessel.append(k.args[0].value)
-    vertraut = set(dir(builtins)) | set(dir(str)) | set(dir(dict)) | set(dir(list)) | set(dir(Path)) | PYTEST_NAMEN
+    vertraut = (set(dir(builtins)) | set(dir(str)) | set(dir(dict)) | set(dir(list)) | set(dir(Path)) | PYTEST_NAMEN
+                | PROZESS_NAMEN)
     fehlend = [n for n in attribute if n not in worte] + [n for n in schluessel if n not in schluessel_im_code]
     return sorted({n for n in fehlend if n not in eigene and n not in vertraut})
 
@@ -141,15 +153,18 @@ def fehlende_namen(wurzel, test):
 def anfrage(f, meldung, ziel, test, liste, inhalte, fehlend=()):
     """Der Auftrag an Axel (K24): Rolle, Regeln, Fund, Franks Meldung, Abnahmetest, Versuche, Dateien; K25: nach dem
     Abnahmetest die Namen aus dem Test, die im Code fehlen."""
-    teile = [AXEL, REGELN, "=== FUND ===\n" + f["block"], "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
+    sprache = wege.sprache_aus_dateien(list(inhalte))  # Welle S8c2: „eines Bash-Projekts“, .sh im Zaun bash
+    vorlage = AXEL.replace("eines Python-Projekts", f"eines {sprache.projekt}-Projekts")
+    teile = [vorlage, REGELN, "=== FUND ===\n" + f["block"], "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
              f"=== ABNAHMETEST {ziel} ===\n" + (bauauftrag.umzaeunen(test, "python") if test else "keiner")]
     if fehlend:
         teile.append("=== NAMEN AUS DEM TEST, DIE IM CODE FEHLEN ===\n" + "\n".join(f"- {n}" for n in fehlend))
     for nr, antwort, ausgabe in liste:
         teile.append(f"=== VERSUCH {nr} ===\n{bauauftrag.umzaeunen(antwort)}Ende der Testausgabe:\n"
                      + bauauftrag.umzaeunen(ausgabe or "(keine)"))
-    teile.append("=== DATEIEN ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, 'python')}\n"
-                                             for pfad, inhalt in inhalte.items()))
+    teile.append("=== DATEIEN ===\n" + "".join(
+        f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.sprache_aus_dateien([pfad]).zaun)}\n"
+        for pfad, inhalt in inhalte.items()))
     return "\n\n".join(teile) + "\n"
 
 
@@ -386,7 +401,9 @@ def neuer_test(wurzel, url, sitzung, f, auftrag, akte, alt, liste, gruen=False):
     pruefen, treffer = pruefer(wurzel, ziel, bestand, liste, auftrag.aendern, auftrag.neu, gruen, f["block"])
     zusatz = (f"=== AKTE ===\nUrsache: Test ({ziel}). {akte['grund']}\n\nFix-Plan:\n{akte['plan']}\n\n"
               f"=== ALTER TEST ===\n{bauauftrag.umzaeunen(alt if bestand is None else bestand, 'python')}\n")
-    vorlage = frank.TESTSCHREIBER if bestand is None else BESTANDSTEST
+    vorlage = frank.testschreiber(auftrag.aendern) if bestand is None else BESTANDSTEST
+    if bestand is not None and wege.sprache_aus_dateien(auftrag.aendern).name == "bash":  # Welle S8c2
+        vorlage = BESTANDSTEST.replace("eines Python-Projekts", "eines Bash-Projekts")
     erg, geladen, gruende = None, None, ""
     for runde in range(1, TEST_RUNDEN + 1):
         text = abnahmetest.anfrage_test(wurzel, auftrag, ziel, vorlage, zusatz + gruende)

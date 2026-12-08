@@ -417,6 +417,12 @@ was dastehen muss.
   Schritt 3: die Suite der Werkbank mit `test_kit_s8c1_sweep_bash.py`. Blind
   ist nichts geschrieben, und die Tests brauchen kein `bash`: Sie lesen
   Skripte nur als Text.
+- [ ] Welle S8c2, Frank und Axel lesen Bash (`BL-385`, gebaut 2026-12-08) —
+  Schritt 3: die Suite der Werkbank mit `test_kit_s8c2_frank_axel_bash.py`.
+  Blind ist nichts geschrieben; die Tests lesen Skripte nur als Text. Unter
+  Windows prüfen, dass `PROZESS_NAMEN` in `axel.py` auch dort lädt
+  (`dir(os)` unterscheidet sich je System, an den Namen des Tests ändert
+  das nichts).
 
 ## Nach dem Lauf
 

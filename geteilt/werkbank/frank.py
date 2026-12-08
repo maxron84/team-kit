@@ -9,11 +9,13 @@ import sys
 from pathlib import Path
 
 import abnahmetest
+import bashteile
 import bau
 import bauauftrag
 import bausteine
 import kitpfade
 import teile
+import wege
 
 # Die Pfade aus der Konfiguration des Kits (Welle S5b), beim Start gelesen — der Einstieg reicht sie in die
 # Umgebung. In `Feld H` standen plans/beutebuch.md, CHANGELOG.md, plans/frank und plans/ermittlungsakten fest.
@@ -111,7 +113,9 @@ def pruefe(f, wurzel):
     if not reproducer or not _TESTDATEI.fullmatch(reproducer):
         raise FrankFalsch(f"{hm}: die Zeile Reproducer-Test nennt keine Datei tests/test_*.py in Backticks")
     wurzel = Path(wurzel)
-    aendern = [p for p in f["dateien"] if p.startswith("src/") and p.endswith(".py") and (wurzel / p).is_file()]
+    # Welle S8c2: auch Skripte in Bash (Endungen aus der Tabelle der Sprachen)
+    endungen = tuple(s.endung for s in wege.SPRACHEN.values())
+    aendern = [p for p in f["dateien"] if p.startswith("src/") and p.endswith(endungen) and (wurzel / p).is_file()]
     if not aendern:
         raise FrankFalsch(f"{hm}: der Fund nennt keine vorhandene Datei unter src/ in Backticks")
     lesen = [p for p in f["dateien"]
@@ -145,7 +149,7 @@ def ort_namen(block):
         m = _ORT.match(zeile)
         for wort in re.findall(r"`([^`]+)`", m.group(1)) if m else []:
             wort = wort.split("(")[0].strip()
-            if "/" in wort or re.search(r"\.(py|md|toml|json|txt)$", wort):
+            if "/" in wort or re.search(r"\.(py|sh|md|toml|json|txt)$", wort):
                 continue
             name = wort.split(".")[-1]
             if name.isidentifier() and name not in namen:
@@ -161,7 +165,13 @@ def akte_namen(text, inhalte):
     if not m:
         return []
     oben = set()
-    for inhalt in inhalte.values():
+    for pfad, inhalt in inhalte.items():
+        if pfad.endswith(".sh"):  # Welle S8c2: die Teile eines Skripts (bashteile)
+            try:
+                oben.update(bashteile.namen(inhalt.lstrip(chr(0xFEFF))))
+            except bashteile.TeilFalsch:
+                pass
+            continue
         try:
             baum = ast.parse(inhalt.lstrip(chr(0xFEFF)))
         except SyntaxError:
@@ -192,11 +202,17 @@ def zitat_namen(block, inhalte):
     for wort in re.findall(r"`([^`\n]+)`", block):
         zitat = wort.strip()
         if (len(zitat) >= ZITAT_MIN and not zitat.isidentifier() and zitat not in zitate
-                and not re.fullmatch(r"[\w./-]+\.(py|md|toml|json|txt)", zitat)):
+                and not re.fullmatch(r"[\w./-]+\.(py|sh|md|toml|json|txt)", zitat)):
             zitate.append(zitat)
     stellen = []
-    for inhalt in inhalte.values():
+    for pfad, inhalt in inhalte.items():
         text = inhalt.replace("\r\n", "\n").lstrip(chr(0xFEFF))
+        if pfad.endswith(".sh"):  # Welle S8c2: je Teil eines Skripts sein Name und seine Zeilen
+            try:
+                stellen += [(t.name, "\n".join(t.zeilen)) for t in bashteile.teile(text) if t.name]
+            except bashteile.TeilFalsch:
+                pass
+            continue
         try:
             baum = ast.parse(text)
         except SyntaxError:
@@ -280,6 +296,16 @@ def code_aus_erwartung(wurzel, f, gezeigt):
     teile = []
     for modul, name in dict.fromkeys(_NAME.findall("\n".join(erwartung))):
         pfad = f"src/{modul}.py"
+        skript = f"src/{modul}.sh"  # Welle S8c2: ein Skript in Bash nach seinen Teilen
+        if not (Path(wurzel) / pfad).is_file() and skript not in gezeigt and (Path(wurzel) / skript).is_file():
+            try:
+                alle = bashteile.teile((Path(wurzel) / skript).read_text(encoding="utf-8", errors="replace"))
+            except bashteile.TeilFalsch:
+                continue
+            treffer = next((t for t in alle if t.name == name), None)
+            if treffer is not None:
+                teile.append(f"--- {skript}: {name} ---\n" + bauauftrag.umzaeunen("\n".join(treffer.zeilen), "bash"))
+            continue
         if pfad in gezeigt or not (Path(wurzel) / pfad).is_file():
             continue
         text = (Path(wurzel) / pfad).read_text(encoding="utf-8", errors="replace")
@@ -403,6 +429,24 @@ Regeln:
 - Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft (Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.
 - Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
 
+# Welle S8c2 (BL-385): in einem Bash-Projekt bleibt der Reproducer-Test pytest und ruft die Skripte als Prozess auf.
+TESTSCHREIBER_BASH = (TESTSCHREIBER.replace("eines Python-Projekts", "eines Bash-Projekts")
+                      .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
+                               "stehen in tests/conftest.py.",
+                               "- Die Skripte unter src/ ruft der Test als Prozess auf: WURZEL = "
+                               "Path(__file__).resolve().parents[1], dann subprocess.run([\"bash\", str(WURZEL / "
+                               "\"src\" / \"<name>.sh\"), ...], capture_output=True, text=True). Programme wie "
+                               "apt oder sudo ersetzt er durch Attrappen in einem Ordner unter tmp_path, den er vorn "
+                               "in PATH setzt, oder über die Umgebungsvariablen, die der Fund nennt. Die Fixtures "
+                               "stehen in tests/conftest.py."))
+
+
+def testschreiber(aendern):
+    """Die Vorgabe des Testschreibers für die Dateien des Funds: TESTSCHREIBER_BASH, wenn jede ein Skript in Bash ist,
+    sonst TESTSCHREIBER (Welle S8c2)."""
+    return TESTSCHREIBER_BASH if wege.sprache_aus_dateien(aendern).name == "bash" else TESTSCHREIBER
+
+
 GEGENLESER = (
     "Du liest einen Reproducer-Test gegen den Fund, für den er geschrieben ist. Prüfe zweierlei: Verlangt eine "
     "Testfunktion etwas, das die Erwartung des Funds nicht zusagt? Fehlt eine Zusage der Erwartung, die kein assert "
@@ -457,7 +501,7 @@ def attrappen(test, block):
     zeilen = block.replace("\r\n", "\n").split("\n")
     ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
     realitaet = next((z for z in zeilen if z.startswith("- **Realität**:")), "")
-    namen = {(Path(p).stem, n) for p in re.findall(r"`src/([\w/]+)\.py`", ort) for n in ort_namen(block)}
+    namen = {(Path(p).stem, n) for p in re.findall(r"`src/([\w/-]+)\.(?:py|sh)`", ort) for n in ort_namen(block)}
     for stueck in re.findall(r"`([^`]+)`", realitaet):
         namen.update(re.findall(r"\b([a-z_]\w*)\.([A-Za-z_]\w*)", stueck))
     ergebnis = set()
@@ -579,7 +623,7 @@ def auftrag_anlegen(wurzel, f, aendern, lesen):
             (wurzel / quelle).write_text(ohne_xfail(text), encoding="utf-8", newline="\n")
             (wurzel / ziel).unlink()
         else:
-            erg = abnahmetest.abnahme_lokal(wurzel, plan, 1, vorlage=TESTSCHREIBER, gegenleser=GEGENLESER,
+            erg = abnahmetest.abnahme_lokal(wurzel, plan, 1, vorlage=testschreiber(aendern), gegenleser=GEGENLESER,
                                             pruefen=_pruefer(wurzel, ziel, f["block"]),
                                             zusatz=(code_aus_erwartung(wurzel, f, aendern + lesen)
                                                     + raise_zeilen(wurzel, f)),
