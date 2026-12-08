@@ -222,8 +222,14 @@ hinten.
   nur der Systemstand. Der Owner gab dem Kit dabei einen Auftrag, wörtlich
   unten im Abschnitt S7e: eine Verantwortung je Kaskade (`BL-388`). Claude
   las den Mitschnitt gegen; die Lehren für das Briefing stehen in `BL-389`.
-  Beide kommen mit Welle S7e, vor S8. Das Ergebnis des Gesprächs steht unten
-  unter „Die Abnahmekaskaden“, Punkt 2.
+  Das Ergebnis des Gesprächs steht unten unter „Die Abnahmekaskaden“,
+  Punkt 2.
+- **S7e ist gebaut** (2026-12-08, `622fd8b`): eine Verantwortung je Kaskade
+  im Briefing des Beraters, in den Kaskaden-Planungsregeln und im Briefing
+  des Architekten; die Lehren aus dem Mitschnitt; das Update bringt ein
+  neues Briefing ins Projekt. `BL-388` und `BL-389` sind abgetragen. Beim
+  Lesen für S8a kam `BL-390`: `bau` weist den Stack der eigenen Vorlage ab
+  (`stack = "python"`); S8a behebt es.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -283,7 +289,7 @@ hinten.
 | S5 | Die Werkbank zieht ins Kit, je Verbgruppe — **entschieden 2026-12-07: `geteilt/werkbank/`, nur `--lokal`; das ganze Kit auf Python 3.11; (a) bis (c) gebaut 2026-12-07** | Skizze H, Frage 3 | XL |
 | S6 | Der Rückkanal als Pflicht (Compliance) | neu, `BL-378` | M |
 | S7 | Der Berater, mit Stützen und einer Probe | `BL-354` | L |
-| S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; vor S8** | `BL-388`, `BL-389` | M |
+| S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`** | `BL-385` | XL |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
@@ -1160,7 +1166,7 @@ committet, kein Doc, die Werkbank nach S7d. Der Owner fuhr nur `abschluss
 **Urteil:** Die Probe an K44 besteht — der Berater seit der zweiten Probe,
 „Für Menschen“ mit S7d. S7 ist fertig.
 
-## S7e — Eine Verantwortung je Kaskade (eingeplant am 2026-12-08)
+## S7e — Eine Verantwortung je Kaskade (gebaut am 2026-12-08)
 
 Aus dem ersten Gespräch mit dem Berater in `Feld J` (`BL-388`, `BL-389`).
 Der Berater legte für Kaskade 1 eine Frage mit drei nummerierten Antworten
@@ -1219,6 +1225,43 @@ Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
 Roadmap, je eine Skizze. So plant `architekt plan` nach S8 nur den
 Systemstand.
 
+**Gebaut** (`622fd8b`, 2026-12-08). Gefragt wurde nichts; zwei Punkte hat
+Claude festgelegt und dem Owner gesagt: Die Regel gilt in beiden Kits, weil
+beide mit derselben Vorlage planen. Und ein neues Briefing kommt mit dem
+Update ins Projekt, wenn das Projekt seins nicht angepasst hat; sonst gibt
+es einen Vorschlag.
+
+- `bootstrap/consultant.md`: der Schnitt je Verantwortung (Ablauf, Schritt
+  1), die Frage mit A, B und C samt Rückfrage, Deutsch, `&&`, das Kit nur
+  über `kit-melden`, der Mitschnitt nie; der Berater darf Skizzen in die
+  Roadmap schreiben.
+- `bootstrap/CLAUDE.md.vorlage`, Kaskaden-Planungsregel 1, und
+  `geteilt/prompts/rolle-architekt.md`, Dreisatz Punkt 1: „Eine Kaskade, eine
+  Verantwortung“ (`Kit-BL-388`). Das Regel-Inventar trägt beide Sätze als
+  NORM (159 Aussagen).
+- `geteilt/werkbank/consultant.py`: Clines Bitte um eine Verdichtung
+  (beginnt mit „Summarize this session for continuation“) heißt im
+  Mitschnitt „Cline (Verdichtung)“.
+- `geteilt/tools/kit_basis.py briefing`, gerufen aus `werkbank_berater` in
+  `install.sh` und `Werkbank-Berater` in `install.ps1` (nur im Update): Es
+  rendert die früheren Fassungen von `bootstrap/consultant.md` aus der
+  Geschichte des Kits mit den Werten des Projekts. Gleicht das Briefing einer
+  davon, wird es auf die jetzige gehoben. Sonst bleibt es; steckt die
+  jetzige Fassung nicht schon darin, liegt ein Vorschlag aus dem
+  Dreiwege-Abgleich im Temp-Bereich, und die Ausgabe nennt den Befehl zum
+  Übernehmen.
+
+**Nachweis:** `test_bl388_bl389_s7e_eine_verantwortung_je_kaskade.py`, am
+Stand davor rot (4 failed). Kit-Suite 2582 passed, rot nur `test_bl173`.
+Danach bekam der Test zum Mitschnitt die Sperre auf das Kit, denn in einer
+Installation liegt die Werkbank unter `team/`: im Kit 4 passed, in einer
+frischen Installation 4 skipped. Werkbank 2207 passed, 12 skipped.
+`kit-test.sh` grün in 1641 s (in der Installation 2034 passed, die Werkbank
+2207 passed; pwsh fehlt auf dieser Maschine). Die Zahlen im README stammen
+aus einer frischen Installation: 3049 Fälle, 253 Testdateien, 328 Dateien.
+Die pwsh-Hälfte ist blind geschrieben und steht als Punkt in
+[`windows-nachweis.md`](windows-nachweis.md).
+
 ## S8 — Die Werkbank lernt Bash (entschieden am 2026-12-08)
 
 Aus `Feld J` (`BL-385`): Als Sprache des Produkts kennt die Werkbank nur
@@ -1250,7 +1293,7 @@ blockiert:
 
 | Welle | Was | Größe |
 |---|---|---|
-| S8a | Der Stack und der Bau: `[techstack] stack = "bash"`; `bau` prüft geänderte `.sh` mit `bash -n`, bevor die Tests laufen, findet die Tests einer Änderung auch zu `.sh` und zäunt Bash als `bash` ein. Der Stack wird so gebaut, dass pwsh (`BL-387`) eine weitere Zeile ist: Endung, Zaun, Syntaxprüfung, Muster einer Funktion | M |
+| S8a | Der Stack und der Bau: `[techstack] stack = "bash"`, und ein ausdrückliches `"python"` gilt wieder (`BL-390`); `bau` prüft geänderte `.sh` mit `bash -n`, bevor die Tests laufen, findet die Tests einer Änderung auch zu `.sh` und zäunt Bash als `bash` ein. Der Stack wird so gebaut, dass pwsh (`BL-387`) eine weitere Zeile ist: Endung, Zaun, Syntaxprüfung, Muster einer Funktion | M |
 | S8b | Planer, Aushärtung und Selbstprüfung: je Stufe eine Datei `src/<name>.sh`, die Vorlage als Codeblock `bash` (geprüft mit `bash -n`), bei `aendern` ganze Funktionen; die Übersicht nennt die Funktionen je Skript; Schnittstelle und Naht auch aus `.sh` | L |
 | S8c | Die Prüfrollen: Harry und Marv über geänderte `.sh`, mit dem Stack in der Vorgabe; Frank ändert `.sh`, Axel liest sie | L |
 | — | Die zweite Abnahmekaskade: Kaskade 1 in `Feld J`, ganz lokal (unten, „Die Abnahmekaskaden“, Punkt 2) | Owner |

@@ -714,4 +714,5 @@ Prinzip. An den Teamkitverwalter, das so festhalten und künftig einplanen!
 Alles andere zugestimmt.“ Festgehalten in `BL-388`, eingeplant als Welle S7e,
 vor S8: eine Verantwortung je Kaskade, jede weitere als Skizze in die Roadmap
 des Projekts. Mit ihr kommen die Lehren aus dem Gegenlesen des Mitschnitts
-(`BL-389`).
+(`BL-389`). S7e ist am selben Tag gebaut (`622fd8b`); beim Lesen für S8a kam
+`BL-390` dazu (`bau` weist den Stack der eigenen Vorlage ab), S8a behebt es.
