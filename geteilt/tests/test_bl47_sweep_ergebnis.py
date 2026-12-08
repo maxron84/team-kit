@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import kopiere_konfig  # noqa: E402 (Kit-BL-391)
 from conftest import (BASH, entrypoint_aufruf, kit_pfad,
                       kopiere_team_namensraum, pfad_voran)
 
@@ -76,7 +77,7 @@ def _fixture(tmp_path, stub_body):
     repo = tmp_path / "repo"
     repo.mkdir()
     shutil.copy(HARRY, repo / "harry.sh")
-    shutil.copy(WURZEL / "team.config.sh", repo / "team.config.sh")
+    kopiere_konfig(WURZEL / "team.config.sh", repo / "team.config.sh")  # Kit-BL-391: die Wege der Vorgabe
     kopiere_team_namensraum(repo / "team")
     beutebuch = _konfig("TEAM_BEUTEBUCH")
     for ordner in (_konfig("TEAM_PLAN_ORDNER"), _konfig("TEAM_TEST_ORDNER"),

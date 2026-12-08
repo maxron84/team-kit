@@ -507,6 +507,15 @@ KONFIG_PAARE=(
     "TEAM_FIX_PRAEFIX=fix(qa)"
     "TEAM_FEAT_PRAEFIX=feature"
     "TEAM_DOMAENEN=backend frontend"
+    # Kit-BL-391: alle Wege lokal, wie in `Feld J` — ein Test, der die
+    # Konfiguration des Projekts kopiert und den Weg ueber die Agenten-CLI
+    # erwartet, faellt hier auf statt erst im Update eines Feldprojekts.
+    "TEAM_WEG_RALPH=lokal"
+    "TEAM_WEG_HARRY=lokal"
+    "TEAM_WEG_MARV=lokal"
+    "TEAM_WEG_FRANK=lokal"
+    "TEAM_WEG_AXEL=lokal"
+    "TEAM_WEG_ARCHITEKT=lokal"
 )
 for paar in "${KONFIG_PAARE[@]}"; do
     name="${paar%%=*}"; neu="${paar#*=}"
@@ -530,7 +539,7 @@ for paar in "${KONFIG_PAARE[@]}"; do
         exit 1
     fi
 done
-gruen "  ✓ Caps 10/20, Präfixe fix(qa)/feature, zwei Domänen — in BEIDEN Konfigurationen"
+gruen "  ✓ Caps 10/20, Präfixe fix(qa)/feature, zwei Domänen, alle Wege lokal — in BEIDEN Konfigurationen"
 
 RC=0
 ./team-test.sh "${PYTEST_ARGS[@]}" || RC=$?

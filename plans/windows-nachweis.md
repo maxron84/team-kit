@@ -391,6 +391,15 @@ was dastehen muss.
   in Bash überspringen. Von Hand belegen: In einem Projekt mit
   `stack = "bash"` baut `bau` eine Stufe an einer `.sh`, mit Git Bash im
   PATH.
+- [ ] Welle S7f, der Selbsttest ganz lokal und `stand` vor dem Plan
+  (`BL-391`, `BL-392`, gebaut 2026-12-08) — Schritt 3: `test_bl391_s7f_…`
+  und die Suite der Werkbank mit `test_kit_s7f_stand.py`. Blind geschrieben
+  sind die sechs Wege auf `lokal` in Schritt 6 von `pwsh/kit-test.ps1`
+  (`$paare`). Ungeprüft ist auch die pwsh-Bahn der Tests, die jetzt
+  `kopiere_konfig` nehmen — `test_bl117` kopiert `team.config.ps1` mit BOM,
+  `wege_der_vorgabe` setzt dort `Team-Wert '…' 'entfernt'`. Von Hand belegen:
+  `pwsh/kit-test.ps1` läuft durch Schritt 6 („alle Wege lokal — in BEIDEN
+  Konfigurationen“), und die Suite bleibt dort grün.
 
 ## Nach dem Lauf
 

@@ -117,11 +117,17 @@ def test_die_entrypoints_rufen_python_nicht_unter_festem_namen():
     Verwendung. Es hat sie nur niemand angefasst.
     """
     funde = []
-    for quelle in sorted((WURZEL / "bash" / "entry").glob("*.sh")) or \
-            sorted(WURZEL.glob("*.sh")):
+    im_kit = sorted((WURZEL / "bash" / "entry").glob("*.sh"))
+    for quelle in im_kit or sorted(WURZEL.glob("*.sh")):
         # team-test.sh sucht den Interpreter selbst — sie laeuft VOR jeder
         # Konfiguration und darf (muss) Kandidaten beim Namen nennen.
         if quelle.name == "team-test.sh":
+            continue
+        # Kit-BL-391: In einer Installation gehoert team.config.sh dem Projekt,
+        # kein Entrypoint — dort stehen sein Pruefbefehl und TEAM_EINZELTEST,
+        # in `Feld J` mit `python3 -m pytest`. Im Kit ist sie die Vorlage und
+        # wird geprueft.
+        if not im_kit and quelle.name == "team.config.sh":
             continue
         for nummer, zeile in enumerate(
                 quelle.read_text(encoding="utf-8").splitlines(), 1):

@@ -1264,6 +1264,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Selbsttest gilt auch in einem ganz lokalen Projekt** (`BL-391`; Skizze
+  H, Welle S7f). Nach dem Update von `Feld J` war er rot: 22 failed, obwohl am
+  Kit nichts kaputt war. 21 Tests kopieren die Konfiguration des Projekts und
+  erwarten bei Ralph, Harry, Marv und Frank den Weg über die Agenten-CLI; in
+  `Feld J` stehen alle sechs Wege auf `lokal`. Sie setzen jetzt die Wege der
+  Vorgabe selbst (`conftest.wege_der_vorgabe`, `kopiere_konfig`), wie die
+  Tests zu `BL-51` und `BL-52` die Bestandswerte. Der 22., `test_bl131`, las
+  in einer Installation die `team.config.sh` des Projekts als Entrypoint und
+  fand dort den Prüfbefehl mit `python3`; er lässt sie dort aus. `kit-test.sh`
+  und `kit-test.ps1` fahren in Schritt 5 (pwsh: 6) alle Wege auf `lokal`, damit
+  ein neuer Test dieser Art im Kit auffällt. Test:
+  `test_bl391_s7f_der_selbsttest_ganz_lokal.py`; am Stand davor rot.
+- **`werkbank.py stand` findet den Auftrag, bevor es einen Plan gibt**
+  (`BL-392`; Skizze H, Welle S7f). Ohne `.ralph-plan` hieß der nächste Schritt
+  immer „Schritt 1: der Auftrag“ — in `Feld J` auch, als der Auftrag von
+  Kaskade 1 schon committet war, und der Berater fährt `stand` am Anfang jedes
+  Gesprächs und nach jeder Verdichtung. Jetzt gilt ohne `.ralph-plan` der Plan
+  zum Auftrag der höchsten Kaskade im Plan-Ordner: Schritt 2 (`architekt
+  plan`), mit Plan Schritt 3 (`architekt aushaertung`). Test:
+  `geteilt/werkbank/tests/test_kit_s7f_stand.py`; am Stand davor rot.
+
 - **`bau` weist den Stack der eigenen Vorlage nicht mehr ab** (`BL-390`). Die
   Vorlage von `werkbank.toml` trägt `stack = "python"`, aber `wege.stack()`
   nahm ausdrücklich nur `dart` und `flutter`: `bau` endete in jedem Projekt

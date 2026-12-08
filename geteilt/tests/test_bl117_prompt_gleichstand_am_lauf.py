@@ -57,6 +57,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from conftest import kopiere_konfig  # noqa: E402 (Kit-BL-391)
 from conftest import (BASH, entrypoint_aufruf, kopiere_team_namensraum,  # noqa: E402
                       ueberspringe_ohne_beide_bahnen, verlange_pwsh)
 from test_bl112_prompt_gleichstand import AUSNAHMEN, kanon  # noqa: E402
@@ -190,7 +191,7 @@ def _projekt(tmp_path):
     repo.mkdir()
     for name in ("team.config.sh", "team.config.ps1"):
         if (WURZEL / name).is_file():
-            shutil.copy(WURZEL / name, repo / name)
+            kopiere_konfig(WURZEL / name, repo / name)  # Kit-BL-391: die Wege der Vorgabe
     for rolle in ROLLEN:
         for endung in (".sh", ".ps1"):
             quelle = WURZEL / f"{rolle}{endung}"

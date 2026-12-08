@@ -602,6 +602,34 @@ def kopiere_team_namensraum(ziel):
     return ziel
 
 
+# --- Die Wege der Vorgabe in einer kopierten Konfiguration (Kit-BL-391) -------
+# Viele Tests kopieren die team.config.* der Installation in ein Wegwerf-Projekt
+# und fahren dort eine Rolle mit dem Stub der Agenten-CLI. In einem ganz
+# lokalen Projekt (`Feld J`, 2026-12-08: alle sechs Wege auf `lokal`) nahm die
+# Rolle dann den Weg ueber die Werkbank, und der Selbsttest des Updates war mit
+# 21 Faellen rot, obwohl am Kit nichts kaputt war. Wie bei den Bestandswerten
+# (BL-51, BL-52) setzt der Test den Ausgangszustand selbst: die Wege der
+# Vorgabe, alles andere bleibt die Konfiguration des Projekts.
+WEG_ROLLEN = ("RALPH", "HARRY", "MARV", "FRANK", "AXEL", "ARCHITEKT")
+WEG_VORGABE = "entfernt"
+
+
+def wege_der_vorgabe(text):
+    """Der Text einer team.config.sh oder team.config.ps1 mit den sechs Wegen auf der Vorgabe des Kits; die
+    Zeilenenden bleiben, wie sie sind."""
+    rollen = "|".join(WEG_ROLLEN)
+    text = re.sub(rf"^(TEAM_WEG_(?:{rollen}))=[^\r\n]*", rf'\1="${{\1:-{WEG_VORGABE}}}"', text, flags=re.M)
+    return re.sub(rf"^\$(TEAM_WEG_(?:{rollen}))[ \t]*=[^\r\n]*", rf"$\1 = Team-Wert '\1' '{WEG_VORGABE}'", text,
+                  flags=re.M)
+
+
+def kopiere_konfig(quelle, ziel):
+    """Kopiert eine team.config.* mit den Wegen der Vorgabe (wege_der_vorgabe); ein BOM bleibt."""
+    roh = Path(quelle).read_bytes()
+    bom = b"\xef\xbb\xbf" if roh.startswith(b"\xef\xbb\xbf") else b""
+    Path(ziel).write_bytes(bom + wege_der_vorgabe(roh.decode("utf-8-sig")).encode("utf-8"))
+
+
 # --- Ein Log nach dem Plan-Commit (BL-343) -----------------------------------
 # `kosten.py` haelt jedes Log gegen den Beginn seiner Kaskade: die Commit-Zeit
 # der Plandatei in GANZEN Sekunden (`%ct`) gegen die mtime des Logs

@@ -8,6 +8,8 @@ Plan, Sequenz mit dem letzten Commit, gebaute Stufen, Fragen und Doc des Closeou
 Beutebuch, abweichende Kit-Dateien (Welle S6), den letzten Eintrag im Protokoll der Werkbank, den Arbeitsbaum, die
 letzten Commits und den nächsten Schritt. In `Feld H` las die Stütze die Liste der Kaskaden in seiner Skizzen-Datei;
 im Kit trägt `.ralph-plan` den Plan (Entscheid des Owners vor S7b: „Kit-Fassung nach Feld H (Recommended)“).
+`.ralph-plan` entsteht erst mit der Sequenz; fehlt es, gilt der Plan zum Auftrag der höchsten Kaskade im Plan-Ordner
+(Welle S7f, BL-392: In `Feld J` lag der Auftrag von Kaskade 1 committet, und stand nannte trotzdem Schritt 1).
 Exit 0.
 """
 import json
@@ -104,11 +106,27 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n):
     return "Schritt 1: der Auftrag dieser Kaskade."
 
 
+def plan_zum_auftrag(wurzel):
+    """Der Plan zum Auftrag der höchsten Kaskade im Plan-Ordner: <plan-ordner>/team-kaskade-<N>-<name>/auftrag.md
+    gibt <plan-ordner>/team-kaskade-<N>-<name>.md, relativ zur Wurzel mit `/`; ohne Auftrag leer (BL-392)."""
+    wurzel = Path(wurzel)
+    beste = None
+    for auftrag in (wurzel / kitpfade.planordner()).glob("team-kaskade-*-*/auftrag.md"):
+        m = re.match(r"team-kaskade-(\d+)-", auftrag.parent.name)
+        if m and (beste is None or int(m.group(1)) > beste[0]):
+            beste = (int(m.group(1)), auftrag.parent)
+    return "" if beste is None else beste[1].relative_to(wurzel).as_posix() + ".md"
+
+
 def stand(wurzel):
     """Druckt den Stand (siehe oben) für das Projekt unter wurzel. Exit 0."""
     wurzel = Path(wurzel)
     zeiger = wurzel / ".ralph-plan"
     plan = zeiger.read_text(encoding="utf-8", errors="replace").strip().replace("\\", "/") if zeiger.is_file() else ""
+    herkunft = "aus .ralph-plan"
+    if not plan:
+        plan = plan_zum_auftrag(wurzel)
+        herkunft = ".ralph-plan fehlt; der Plan zum Auftrag der höchsten Kaskade"
     try:
         n = abschluss.kaskade(plan) if plan else None
     except abschluss.AbschlussFalsch:
@@ -123,7 +141,7 @@ def stand(wurzel):
              "fragen": (Path(plan).parent / f"kaskade-{n}-abschluss-fragen.md").as_posix(),
              "doc": (Path(plan).parent / f"kaskade-{n}-abschluss.md").as_posix()}
     da = {k: (wurzel / p).exists() for k, p in pfade.items()}
-    print(f"Kaskade {n}: Plan {plan} (aus .ralph-plan)")
+    print(f"Kaskade {n}: Plan {plan} ({herkunft})")
     for k in ("auftrag", "plan", "sequenz"):
         print(f"{k.capitalize()} {pfade[k]}: {commit(wurzel, pfade[k])}")
     text = (wurzel / plan).read_text(encoding="utf-8", errors="replace") if da["plan"] else ""

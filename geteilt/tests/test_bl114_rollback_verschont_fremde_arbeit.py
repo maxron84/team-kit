@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import kopiere_konfig  # noqa: E402 (Kit-BL-391)
 from conftest import (BASH, Git, Loeschen, Ordner, Ruf, Schreib,
                       entrypoint_aufruf, pfad_voran)
 
@@ -281,7 +282,7 @@ def test_frank_lauf_verschont_fremde_arbeit(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
     shutil.copy(frank, repo / "frank.sh")
-    shutil.copy(wurzel / "team.config.sh", repo / "team.config.sh")
+    kopiere_konfig(wurzel / "team.config.sh", repo / "team.config.sh")  # Kit-BL-391: die Wege der Vorgabe
     shutil.copytree(wurzel / "team", repo / "team")
     beutebuch = konfig("TEAM_BEUTEBUCH")
     produktiv = konfig("TEAM_PRODUKTIVCODE")

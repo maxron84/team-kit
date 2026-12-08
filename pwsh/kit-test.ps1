@@ -479,7 +479,14 @@ $paare = @(
     @{ Sh = 'TEAM_ROLE_HARDCAP_USD'; ShNeu = '20';              Ps = 'TEAM_ROLE_HARDCAP_USD'; PsNeu = '20' },
     @{ Sh = 'TEAM_FIX_PRAEFIX';      ShNeu = 'fix(qa)';         Ps = 'TEAM_FIX_PRAEFIX';      PsNeu = 'fix(qa)' },
     @{ Sh = 'TEAM_FEAT_PRAEFIX';     ShNeu = 'feature';         Ps = 'TEAM_FEAT_PRAEFIX';     PsNeu = 'feature' },
-    @{ Sh = 'TEAM_DOMAENEN';         ShNeu = 'backend frontend'; Ps = 'TEAM_DOMAENEN';        PsNeu = 'backend frontend' }
+    @{ Sh = 'TEAM_DOMAENEN';         ShNeu = 'backend frontend'; Ps = 'TEAM_DOMAENEN';        PsNeu = 'backend frontend' },
+    # Kit-BL-391: alle Wege lokal, wie in `Feld J` (Gegenstueck zu KONFIG_PAARE in kit-test.sh).
+    @{ Sh = 'TEAM_WEG_RALPH'; ShNeu = 'lokal'; Ps = 'TEAM_WEG_RALPH'; PsNeu = 'lokal' },
+    @{ Sh = 'TEAM_WEG_HARRY'; ShNeu = 'lokal'; Ps = 'TEAM_WEG_HARRY'; PsNeu = 'lokal' },
+    @{ Sh = 'TEAM_WEG_MARV'; ShNeu = 'lokal'; Ps = 'TEAM_WEG_MARV'; PsNeu = 'lokal' },
+    @{ Sh = 'TEAM_WEG_FRANK'; ShNeu = 'lokal'; Ps = 'TEAM_WEG_FRANK'; PsNeu = 'lokal' },
+    @{ Sh = 'TEAM_WEG_AXEL'; ShNeu = 'lokal'; Ps = 'TEAM_WEG_AXEL'; PsNeu = 'lokal' },
+    @{ Sh = 'TEAM_WEG_ARCHITEKT'; ShNeu = 'lokal'; Ps = 'TEAM_WEG_ARCHITEKT'; PsNeu = 'lokal' }
 )
 $confShPfad = Join-Path $ziel 'team.config.sh'
 $confPsPfad = Join-Path $ziel 'team.config.ps1'
@@ -533,7 +540,7 @@ if ($fehltWas.Count) {
     Zeile 'Variable umbenannt oder Zeile umgebaut? Dann prueft dieser Schritt nichts mehr.'
     exit 1
 }
-Gruen 'Caps 10/20, Präfixe fix(qa)/feature, zwei Domänen — in BEIDEN Konfigurationen'
+Gruen 'Caps 10/20, Präfixe fix(qa)/feature, zwei Domänen, alle Wege lokal — in BEIDEN Konfigurationen'
 
 if ($ptBefehl -or (Get-Command pytest -ErrorAction SilentlyContinue)) {
     Git-Zwischenstand $ziel 'chore: angepasste Konfiguration'

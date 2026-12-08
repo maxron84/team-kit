@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import wege_der_vorgabe  # noqa: E402 (Kit-BL-391)
 from conftest import (BASH, entrypoint_aufruf, entrypoint_pfad,
                       kopiere_team_namensraum, pfad_voran)
 
@@ -60,7 +61,7 @@ def _neutrale_config():
             if zeile.startswith(name + "="):
                 zeile = f'{name}="${{{name}:-}}"\n'
         zeilen.append(zeile)
-    return "".join(zeilen)
+    return wege_der_vorgabe("".join(zeilen))  # Kit-BL-391: die Wege der Vorgabe
 
 
 def _prompt(tmp_path, zusatz_env):
