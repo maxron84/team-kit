@@ -270,6 +270,11 @@ hinten.
   `ruff` (Python); es zählt nur, was die Änderung neu hineinbringt. `BL-397`
   ist abgetragen. Es folgt das Update von `Feld J`, dann das Gespräch mit dem
   Berater und `architekt plan` (unten, „Die Abnahmekaskaden“, Punkt 2).
+- **Der erste Plan in Bash ist gelaufen und verworfen** (2026-12-09, `Feld J`,
+  Kaskade 1): Der Berater arbeitete sauber, `plan` lief lokal mit Exit 0, aber
+  der Plan ließ sich nicht bauen (unten, „Die Abnahmekaskaden“, Punkt 2). Der
+  Owner hat entschieden: „Kit verbessern, neu planen (Recommended)“ — es folgt
+  Welle S10 (`BL-399` bis `BL-402`), danach `plan` in `Feld J` noch einmal.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -333,6 +338,7 @@ hinten.
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
 | S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
+| S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“** | `BL-399` bis `BL-402` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -552,6 +558,27 @@ Nur was S9c blockierte: Auf der Maschine fehlten `shellcheck` und `ruff`.
 |---|---|
 | S9c prüft Bash im Bau mit `shellcheck`; es fehlt, Debian hat 0.10.0. Installierst du es mit `sudo apt install shellcheck`? | **Ja, mit apt** (wie empfohlen): `/usr/bin/shellcheck`, 0.10.0 |
 | S9c prüft Python im Bau mit `ruff`; es fehlt, Debian hat kein Paket, `pipx` ist da. Installierst du es mit `pipx install ruff`? | **Ja, mit pipx** (wie empfohlen): `~/.local/bin/ruff`, 0.17.6, im PATH |
+
+## Fragen an den Owner — nach dem ersten Plan in `Feld J`, entschieden 2026-12-09
+
+Nur was blockierte: Der erste Plan in Bash ließ sich nicht bauen (unten, „Die
+Abnahmekaskaden“, Punkt 2). Gewählt hat der Owner, wie empfohlen, wörtlich:
+„Kit verbessern, neu planen (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Der Plan für Kaskade 1 lässt sich so nicht bauen: Der apt-Befehl ist kaputt, und ab Stufe 4 sind 7 von 24 Abnahmetests rot. Die Ursachen liegen im Kit. Wie geht es weiter? | **Kit verbessern, neu planen:** den Plan als Beleg unter `notizen/plan/` ablegen und verwerfen, eine kleine Kit-Welle (die Selbstprüfung fährt auch die früheren Tests, der Testschreiber bekommt Karten, eine Regel gegen Befehle in Zeichenketten), dann `plan` in `Feld J` neu. Die anderen Wege waren: den Plan von Hand korrigieren (schneller, aber das Kit lernt nichts) oder so bauen (scheitert sicher an Stufe 4) |
+
+## S10 — Was der erste Plan in Bash zeigte (eingeplant am 2026-12-09)
+
+Aus `BL-399` bis `BL-402`, auf Entscheid des Owners. Gefragt wird nur, was
+blockiert.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S10a | Bash prüfbar: der Startblock im Wächter `if [[ "${BASH_SOURCE[0]}" == "$0" ]]`, damit ein Test ein Skript laden und eine Funktion rufen kann (Karten „Gerüst“ und „Tests“, Vorgaben an Planer und Testschreiber); der Testschreiber bekommt Karten, „Tests mit pytest“ immer; eine Regel in der Vorgabe der Vorlage und eine Prüfung in `plan` gegen ein Programm samt Argumenten in einer Variable; im Briefing des Beraters Befehle für Läufe mit dem Modell mit `env -u OPENROUTER_API_KEY` und jede Zeile mit `echo "Exit $?"` (`BL-400` bis `BL-402`) | L |
+| S10b | Die Selbstprüfung von `plan` fährt die Tests der früheren Stufen gegen die Vorlagen bis zur jetzigen; ist einer rot, entscheidet eine Runde: die Vorlage dieser Stufe oder der frühere Test, den dann der Testschreiber neu schreibt (`BL-399`) | M |
+| — | `plan` in `Feld J` noch einmal, mit dem lokalen Modell; Claude liest gegen | Owner |
 
 ## S9 — Wissen je Sprache (eingeplant am 2026-12-08)
 
@@ -1928,3 +1955,41 @@ Auftrag des Owners vom 2026-12-08.
       (Ordner, Auftrag gegen Gespräch), den Plan gegen den Auftrag, die Karten
       je Stufe in den Annahmen und das Protokoll von `plan`. Committet wird der
       Plan erst danach.
+
+   **Das zweite Gespräch und der erste Plan in Bash** (2026-12-09). Der
+   Berater (14:50 bis 14:52, Mitschnitt `20261209-144907.md`) arbeitete nur im
+   Ordner des Projekts, fuhr zuerst `stand` und den Index des Wissens, zog
+   Beratung und Setup als Skizzen 2 und 3 in die Roadmap, die Entscheide
+   wörtlich, brachte die Lage auf den neuen Stand und committete mit Pfaden
+   (`5ea4b90`). Schwächen (`BL-402`): zweimal Englisch zu Beginn, sein Block
+   ohne `env -u OPENROUTER_API_KEY` und `echo "Exit $?"`.
+
+   `architekt plan` lief lokal von 15:22 bis 15:47 (1476 s, Exit 0, gebucht
+   mit 0 USD): Schnitt und alle sechs Vorlagen im ersten Versuch, der Fokus im
+   zweiten, in den Stufen 2 bis 4 je eine Runde mit dem Urteil „Test“. Die
+   Karten kamen an, die Annahmen nennen sie je Stufe (Stufe 1: dateien,
+   fehler, umgebung; die Karte „Befehle zum Kopieren“ nie, auch nicht in
+   Stufe 3 mit der Zeile für sudo). Gegengelesen von Claude:
+
+   - Stufe 1 ist gut: Quelle über eine Umgebungsvariable, die Lese-Schleife
+     und das Abnehmen der Anführungszeichen wie in der Karte, Meldung auf
+     stderr mit Exit 1.
+   - **Der apt-Befehl ist kaputt** (`BL-401`): Die Vorgabe
+     `apt list --upgradable 2>/dev/null` steht in einer Zeichenkette;
+     gerufen als `$APT_UPDATES_CMD` wird die Umleitung zum Suchmuster, und
+     `apt` endet mit Exit 100. Stufe 2 trägt dasselbe Muster ohne Umleitung.
+     `shellcheck` mit den Regeln aus S9c findet in den zusammengesetzten
+     Skripten nichts.
+   - **Die Tests vertragen sich nicht** (`BL-399`, `BL-400`): Gegen die
+     zusammengesetzten Skripte sind 7 von 24 Abnahmetests rot, alle aus den
+     Stufen 1 bis 3. Die Tests der Stufen 2 und 3 laden das Skript mit
+     `source`, und ab Stufe 4 läuft dabei der ganze Startblock; Stufe 1
+     startet das Skript als Prozess mit nur ihrer Quelle. Die Tests 1, 2 und
+     4 lesen das echte `/etc/os-release`, Test 4 legt Attrappen für Werkzeuge
+     an, die das Skript nicht nutzt. Die Tests 5 und 6 sind gut (Kopie des
+     Einstiegs mit einer Attrappe von `status.sh`).
+
+   Auf Entscheid des Owners verworfen (oben, „Fragen an den Owner — nach dem
+   ersten Plan in `Feld J`“): Plan und Tests liegen als Beleg unter
+   `notizen/plan/verworfen-k1-20261209/`, die Buchung ist committet
+   (`0f4e5ea` in `Feld J`). Es folgt Welle S10, dann `plan` noch einmal.

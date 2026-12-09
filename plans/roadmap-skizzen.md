@@ -751,3 +751,12 @@ hineinbringt; ohne Werkzeug baut `bau` wie bisher, und das Log sagt es.
 `BL-397` ist abgetragen. Es folgt die zweite Abnahmekaskade in `Feld J`: das
 Update, das Gespräch mit dem Berater und der erste Lauf von `architekt plan`
 in Bash.
+
+**Der erste Plan in Bash, nach ihm entschieden am 2026-12-09 (Owner, wie
+empfohlen).** In `Feld J` lief `architekt plan` lokal mit Exit 0, sechs Stufen
+mit ihren Karten. Gegengelesen ließ er sich nicht bauen: Die Vorgabe des
+apt-Befehls steckt in einer Zeichenkette (`apt` endet mit Exit 100), und ab
+Stufe 4 sind 7 von 24 Abnahmetests rot, weil die Selbstprüfung je Stufe nur
+deren eigenen Test fährt und die Tests in Bash den Startblock mitlaufen
+lassen (`BL-399` bis `BL-402`). Der Owner wählte, wörtlich: „Kit verbessern,
+neu planen (Recommended)“ — Welle S10, dann `plan` noch einmal.
