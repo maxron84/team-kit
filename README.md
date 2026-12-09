@@ -173,7 +173,9 @@ ein Frontend in plain HTML, CSS und JS (`BL-395`) und Dart/Flutter für
 Android-Apps (`BL-396`). Damit die Qualität nicht am Modell hängt, bekommt das
 lokale Kit Wissen je Sprache: kurze, geprüfte Karten für Berater und Planer
 (`BL-397`). Die Mechanik und die Karten für Bash hat die Welle S9a gebaut, die
-für Python die Welle S9b; die Prüfung der Mindestqualität im Bau folgt.
+für Python die Welle S9b. Seit S9c prüft `bau` jede geänderte Datei mit
+`shellcheck` oder `ruff`, und nur was eine Änderung neu hineinbringt, lässt
+einen Versuch scheitern.
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von

@@ -1,0 +1,131 @@
+"""Die Mindestqualität im Bau (Skizze H, Welle S9c, Kit-BL-397): shellcheck für Bash, ruff für Python.
+
+Der Owner, wörtlich: „Mindestens eine gute bis sehr gute Programmierqualität gewährleisten können.“ Die Karten des
+Wissens sagen dem Modell, wie das Projekt programmiert (Wellen S9a und S9b); diese Prüfung hält die Untergrenze. Nach
+dem Anwenden einer Änderung und vor den Abnahmetests prüft bau jede geänderte Datei der Sprache mit dem Werkzeug aus
+der Tabelle der Sprachen (wege.SPRACHEN, Feld guete). Es zählt nur, was die Änderung neu hineinbringt: Ein Befund,
+den die Datei vorher schon an derselben Zeile hatte, gilt als alt. Sonst scheiterte jede Stufe an altem Code, den das
+Modell nicht angefasst hat. Ein neuer Befund ist ein gescheiterter Versuch, und das Modell bekommt ihn. Fehlt das
+Werkzeug, endet es mit einem eigenen Fehler oder nicht in der Frist, sagt es das Log, und der Versuch geht weiter.
+
+Die Regeln legt die Werkbank fest, nicht die Fassung des Werkzeugs und nicht das Projekt: shellcheck ab der Stufe info
+(darin das Quoting, SC2086), ruff --isolated mit E4, E7, E9, F und B ohne B905, für Python 3.11. Das Programm nennt
+die Umgebungsvariable WERKBANK_<PROGRAMM> (WERKBANK_SHELLCHECK, WERKBANK_RUFF), sonst kommt es aus dem PATH; die Tests
+der Werkbank setzen sie auf eine Attrappe oder ins Leere.
+"""
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+FRIST_S = 120
+HOECHSTENS = 10
+_BEFUND = re.compile(r"^(?P<pfad>.+?):(?P<zeile>\d+):(?P<spalte>\d+): (?P<rest>.+)$")
+_SC = re.compile(r"\s*\[(SC\d+)\]$")
+_STUFE = re.compile(r"^(?:note|info|style|warning|error): ")
+
+
+@dataclass(frozen=True)
+class Befund:
+    """Ein Befund des Werkzeugs: die Zeile in der Datei, die Regel und ihre Meldung."""
+    zeile: int
+    code: str
+    meldung: str
+
+    def text(self):
+        """Der Befund in einer Zeile für das Modell: Zeile, Regel, Meldung."""
+        return f"Zeile {self.zeile}: {self.code} {self.meldung}"
+
+
+def programm(sprache):
+    """Das Programm der Prüfung einer Sprache: WERKBANK_<NAME> oder der Name aus der Tabelle, über den PATH gesucht;
+    None, wenn die Sprache keine Prüfung hat oder das Programm fehlt."""
+    if sprache is None or not sprache.guete:
+        return None
+    name = sprache.guete[0]
+    return shutil.which(os.environ.get(f"WERKBANK_{name.upper()}") or name)
+
+
+def befunde(ausgabe):
+    """Die Befunde aus der Ausgabe von shellcheck (-f gcc) oder ruff (concise), in ihrer Folge; andere Zeilen fallen
+    weg."""
+    ergebnis = []
+    for zeile in ausgabe.splitlines():
+        m = _BEFUND.match(zeile.strip())
+        if not m:
+            continue
+        rest = m["rest"]
+        sc = _SC.search(rest)
+        if sc:
+            code, meldung = sc.group(1), _STUFE.sub("", rest[:sc.start()])
+        else:
+            code, _, meldung = rest.partition(" ")
+            code, meldung = code.rstrip(":"), meldung.removeprefix("[*] ")
+        ergebnis.append(Befund(int(m["zeile"]), code, meldung.strip()))
+    return ergebnis
+
+
+def _pruefe(befehl, ordner, rel):
+    """(Code, Ausgabe) der Prüfung der Datei rel im Ordner; Code None, wenn sie nicht in FRIST_S endet."""
+    try:
+        lauf = subprocess.run([*befehl, rel], cwd=ordner, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=FRIST_S, check=False)
+    except subprocess.TimeoutExpired:
+        return None, ""
+    return lauf.returncode, lauf.stdout + lauf.stderr
+
+
+def _schluessel(befund, zeilen):
+    """Regel, Meldung und der Text der Zeile: so erkennt neue einen alten Befund, auch wenn er weitergerutscht ist."""
+    text = zeilen[befund.zeile - 1].strip() if 0 < befund.zeile <= len(zeilen) else ""
+    return befund.code, befund.meldung, text
+
+
+def neue(sprache, wurzel, rel, vorher=None):
+    """Die Befunde, die eine Änderung an rel (relativ zu wurzel) neu hineinbringt, als (befunde, hinweis). vorher sind
+    die Bytes der Datei vor der Änderung, None bei einer neuen Datei. Ein Befund ist alt, wenn die Datei vorher einen
+    mit derselben Regel, Meldung und Zeile hatte (je alter einer). Der hinweis nennt, warum nicht geprüft wurde —
+    Werkzeug fehlt, eigener Fehler (Code nicht 0 oder 1), Frist —, und dann sind die Befunde leer."""
+    name, pfad = sprache.guete[0], programm(sprache)
+    if pfad is None:
+        return [], f"{name} fehlt"
+    befehl = [pfad, *sprache.guete[1:]]
+    code, ausgabe = _pruefe(befehl, wurzel, rel)
+    if code is None:
+        return [], f"{name} endete nicht in {FRIST_S} s"
+    if code not in (0, 1):
+        erste = next((z.strip() for z in ausgabe.splitlines() if z.strip()), "")
+        return [], f"{name} Code {code}: {erste[:200]}"
+    jetzt = befunde(ausgabe)
+    if not jetzt or vorher is None:
+        return jetzt, ""
+    with tempfile.TemporaryDirectory() as ordner:
+        alt_pfad = Path(ordner) / rel
+        alt_pfad.parent.mkdir(parents=True, exist_ok=True)
+        alt_pfad.write_bytes(vorher)
+        code_alt, ausgabe_alt = _pruefe(befehl, ordner, rel)
+    alt_zeilen = vorher.decode("utf-8", "replace").splitlines()
+    rest = {}
+    for b in (befunde(ausgabe_alt) if code_alt in (0, 1) else []):
+        k = _schluessel(b, alt_zeilen)
+        rest[k] = rest.get(k, 0) + 1
+    zeilen = (Path(wurzel) / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+    neu = []
+    for b in jetzt:
+        k = _schluessel(b, zeilen)
+        if rest.get(k, 0) > 0:
+            rest[k] -= 1
+        else:
+            neu.append(b)
+    return neu, ""
+
+
+def meldung(name, rel, neu):
+    """Die Befunde einer Datei in einer Zeile für das Modell, höchstens HOECHSTENS, der Rest gezählt."""
+    teile = [b.text() for b in neu[:HOECHSTENS]]
+    if len(neu) > HOECHSTENS:
+        teile.append(f"und {len(neu) - HOECHSTENS} weitere")
+    return f"{name} {rel}: " + "; ".join(teile)

@@ -54,6 +54,15 @@ def _keine_messung_der_maschine(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _keine_pruefwerkzeuge_der_maschine(tmp_path, monkeypatch):
+    """Kein Test fährt shellcheck oder ruff der Maschine (Welle S9c): Liegen sie dort, prüfte bau jede Stufe der
+    Attrappen, und die Suite hinge an der Maschine. Ein Test, der eine Prüfung braucht, setzt WERKBANK_SHELLCHECK
+    oder WERKBANK_RUFF auf eine Attrappe oder das echte Programm."""
+    monkeypatch.setenv("WERKBANK_SHELLCHECK", str(tmp_path / "kein-shellcheck-im-test" / "shellcheck"))
+    monkeypatch.setenv("WERKBANK_RUFF", str(tmp_path / "kein-ruff-im-test" / "ruff"))
+
+
+@pytest.fixture(autouse=True)
 def _kein_openrouter_schalter(monkeypatch):
     """Kein Test erbt den Schalter WERKBANK_OPENROUTER aus der Shell (Owner 2026-11-20): sonst gingen Sitzungen und
     Anfragen der Attrappen ins Netz. Ein Test, der ihn braucht, setzt ihn selbst."""

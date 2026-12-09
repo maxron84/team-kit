@@ -760,6 +760,12 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   je Stufe bis zu drei passende Karten mit und nennt sie im Plan unter
   „Annahmen“. Karten gibt es für Bash und Python; das Update hält sie
   aktuell.
+- **Die Mindestqualität im Bau** (Welle S9c): Vor den Abnahmetests prüft
+  `bau` jede geänderte Datei mit `shellcheck` (Bash) oder `ruff` (Python),
+  mit festen Regeln der Werkbank. Es zählt nur, was die Änderung neu
+  hineinbringt; ein neuer Befund ist ein gescheiterter Versuch, und das
+  Modell bekommt ihn. Fehlt das Werkzeug, baut `bau` wie bisher, und das Log
+  sagt es.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

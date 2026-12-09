@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache) und S9c (Mindestqualität im Bau).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -442,6 +442,17 @@ was dastehen muss.
   geschrieben: `Kopiere-Werkbank` legt jeden Ordner unter `wissen\`, also auch
   `python\`. Von Hand belegen: In einer Installation mit `-Lokal` nennt
   `python team\werkbank\werkbank.py wissen` die Sprachen bash und python.
+- [ ] Welle S9c, die Mindestqualität im Bau (`BL-397`, gebaut 2026-12-09) —
+  Schritt 3: die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s9c_guete.py`. Blind ist nichts
+  geschrieben, alles liegt in Python. Unter Windows überspringen die Fälle mit
+  der Attrappe von `shellcheck` (ein Skript mit Shebang, das Windows nicht
+  direkt startet) und die Fälle mit den echten Werkzeugen, wenn `shellcheck`
+  oder `ruff` fehlen. Von Hand belegen: Mit `ruff` im PATH (etwa
+  `pipx install ruff`) baut `bau` in einem Python-Projekt eine Stufe, und
+  eine Antwort mit einem ungenutzten import scheitert mit
+  „Mindestqualität, neu durch diese Änderung: ruff …: Zeile …: F401“; ohne
+  `ruff` nennt die Ausgabe `[bau] guete uebersprungen: ruff fehlt`.
 
 ## Nach dem Lauf
 

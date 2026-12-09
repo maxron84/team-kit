@@ -20,21 +20,28 @@ class Sprache:
     """Eine Sprache des Produkts, deren Tests pytest sind (Skizze H, Welle S8a, BL-385): die Endung der Dateien unter
     src/, die Sprache des Codezauns im Bauauftrag, der Name im Satz „in einem <projekt>-Projekt“, der Befehl der
     Syntaxprüfung vor den Tests (die Datei kommt als letztes Argument dazu; leer: keine eigene) und das Muster einer
-    Funktion oberster Ebene (der Name in Gruppe 1 oder 2)."""
+    Funktion oberster Ebene (der Name in Gruppe 1 oder 2). Seit Welle S9c dazu die Prüfung der Mindestqualität im Bau
+    (guete.py): das Programm und seine festen Regeln, die Datei kommt als letztes Argument dazu; leer: keine."""
     name: str
     endung: str
     zaun: str
     projekt: str
     syntax: tuple
     funktion: str
+    guete: tuple = ()
 
 
 # pwsh (BL-387) ist eine weitere Zeile: .ps1, Zaun powershell, der Parser von PowerShell als Syntaxprüfung, das
-# Muster function <Name>.
+# Muster function <Name>, als Mindestqualität etwa PSScriptAnalyzer.
+# Welle S9c: Die Regeln der Mindestqualität legt die Werkbank fest, nicht die Fassung des Werkzeugs und nicht das
+# Projekt — shellcheck ab der Stufe info (darin das Quoting), ruff --isolated mit E4, E7, E9, F und B ohne B905.
 SPRACHEN = {
-    "python": Sprache("python", ".py", "python", "Python", (), r"^(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)"),
+    "python": Sprache("python", ".py", "python", "Python", (), r"^(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)",
+                      ("ruff", "check", "--isolated", "--no-cache", "--output-format=concise",
+                       "--select=E4,E7,E9,F,B", "--ignore=B905", "--target-version=py311")),
     "bash": Sprache("bash", ".sh", "bash", "Bash", ("bash", "-n"),
-                    r"^(?:function[ \t]+)?([A-Za-z_][\w:.-]*)[ \t]*\(\)|^function[ \t]+([A-Za-z_][\w:.-]*)"),
+                    r"^(?:function[ \t]+)?([A-Za-z_][\w:.-]*)[ \t]*\(\)|^function[ \t]+([A-Za-z_][\w:.-]*)",
+                    ("shellcheck", "--shell=bash", "--severity=info", "--format=gcc")),
 }
 # dart und flutter gelten nur in bau, mit eigenem Testlauf (K40).
 STACKS = (*SPRACHEN, "dart", "flutter")

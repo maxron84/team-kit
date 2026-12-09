@@ -76,6 +76,10 @@ HILFE_ENDE = """Verben:
                                 Baum und Index sind dann wie vorher (Uebergabe an den Menschen).
                                 Exit 7: Antwort auch in Teilen leer oder abgeschnitten (ein Teil je
                                 Zeile funktion: im bauauftrag); Baum und Index wie bei Exit 6
+                                Vor den Abnahmetests prueft bau jede geaenderte Datei: .sh mit bash -n, dazu
+                                die Mindestqualitaet (shellcheck fuer .sh, ruff fuer .py, feste Regeln der
+                                Werkbank); nur was die Aenderung neu bringt, zaehlt als gescheiterter Versuch,
+                                das Modell bekommt die Befunde; fehlt das Werkzeug, sagt es das Log
   bau <plan> <stufe> --entfernt nur auf Zuruf: dieselbe Stufe ueber OpenRouter bauen, Modell aus
                                 werkbank.toml (Tabelle [openrouter], Vorgabe qwen/qwen3.8-27b)
                                 Exit 3: OPENROUTER_API_KEY fehlt, ohne Limit, zu wenig Rest oder Modell unbekannt
@@ -289,6 +293,8 @@ Umgebungsvariablen (Vorgabe in Klammern):
                     Arbeitsordner des Messstands (~/.werkbank)
   WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl
   WERKBANK_NVIDIA_SMI  nvidia-smi fuer den Messkern (nvidia-smi aus dem PATH)
+  WERKBANK_SHELLCHECK  shellcheck fuer die Mindestqualitaet in bau (shellcheck aus dem PATH)
+  WERKBANK_RUFF     ruff fuer die Mindestqualitaet in bau (ruff aus dem PATH)
   OPENROUTER_API_KEY  Schluessel fuer OpenRouter, nur fuer bau --entfernt, consultant --entfernt und
                       openrouter (keiner)
   WERKBANK_OPENROUTER  gesetzt (nicht 0): bau, harry, marv, frank, axel, plan, aushaertung und

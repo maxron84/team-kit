@@ -14,6 +14,7 @@ import aenderung
 import bashteile
 import bauauftrag
 import bausteine
+import guete
 import lmrest
 import lmsteuerung
 import openrouter
@@ -572,6 +573,30 @@ def _syntaxfehler(wurzel, pfade, stack):
     return ""
 
 
+def _guetefehler(wurzel, lauf, stack):
+    """Die neuen Befunde der Mindestqualität (Welle S9c, guete.neue) in den geänderten und neuen Dateien der Sprache,
+    je Datei ein Teil (guete.meldung), getrennt mit " | "; leer, wenn keine neuen da sind, die Sprache keine Prüfung
+    hat oder das Werkzeug nicht prüfen konnte (dann sagt es das Log). Alt ist, was die Datei vor der Stufe schon
+    hatte (lauf.stand.vorher)."""
+    sprache = wege.sprache(stack)
+    if not sprache or not sprache.guete:
+        return ""
+    meldungen = []
+    for pfad in [*lauf.aendern, *lauf.neu]:
+        if Path(pfad).suffix != sprache.endung or not (Path(wurzel) / pfad).is_file():
+            continue
+        vorher = lauf.stand.vorher.get(pfad) if pfad in lauf.aendern else None
+        neu, hinweis = guete.neue(sprache, wurzel, pfad, vorher)
+        if hinweis:
+            _log(f"guete uebersprungen: {hinweis}")
+            if guete.programm(sprache) is None:
+                return ""
+            continue
+        if neu:
+            meldungen.append(guete.meldung(sprache.guete[0], pfad, neu))
+    return " | ".join(meldungen)
+
+
 def _laedt(datei, staemme):
     """Lädt die Datei einen der Stämme? Eine Zeile import <stamm> oder from <stamm> import (K22)."""
     try:
@@ -681,6 +706,10 @@ def _versuch(lauf, v, text, rot, url):
         syntax = _syntaxfehler(wurzel, list(lauf.aendern) + list(lauf.neu), stack)
         if syntax:
             raise _Gescheitert(f"Versuch {nr}: Syntax: {syntax}")
+        # Welle S9c: die Mindestqualität (shellcheck, ruff) — es zählt nur, was diese Änderung neu hineinbringt
+        befunde = _guetefehler(wurzel, lauf, stack)
+        if befunde:
+            raise _Gescheitert(f"Versuch {nr}: Mindestqualität, neu durch diese Änderung: {befunde}")
         nach = bausteine.abnahme(wurzel, ziele, stack=stack)
         v.ausgabe = nach["ausgabe"]
         if nach["code"] != 0:

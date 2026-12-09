@@ -11,6 +11,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Mindestqualität im Bau: `shellcheck` für Bash, `ruff` für Python**
+  (`BL-397`; Skizze H, Welle S9c). Vor den Abnahmetests prüft `bau` jede
+  geänderte Datei der Sprache mit dem Werkzeug aus der Tabelle der Sprachen
+  (`wege.SPRACHEN`, neues Feld `guete`). Die Regeln legt die Werkbank fest,
+  nicht die Fassung des Werkzeugs und nicht das Projekt: `shellcheck` ab der
+  Stufe `info` (darin das Quoting), `ruff --isolated` mit `E4`, `E7`, `E9`,
+  `F` und `B` ohne `B905`, für Python 3.11. Es zählt nur, was die Änderung
+  neu hineinbringt: Ein Befund, den die Datei vor der Stufe an derselben
+  Zeile schon hatte, gilt als alt, auch wenn er weitergerutscht ist. Ein
+  neuer Befund ist ein gescheiterter Versuch, und das Modell bekommt ihn mit
+  Zeile, Regel und Meldung. Fehlt das Werkzeug oder endet es mit einem
+  eigenen Fehler, baut `bau` wie bisher, und das Log sagt es. Das Programm
+  nennen `WERKBANK_SHELLCHECK` und `WERKBANK_RUFF`; die Tests der Werkbank
+  setzen sie ins Leere oder auf eine Attrappe und hängen so nicht an der
+  Maschine. Neues Modul: `geteilt/werkbank/guete.py`. Jedes Beispiel der
+  Karten besteht die Mindestqualität seiner Sprache. Test:
+  `geteilt/werkbank/tests/test_kit_s9c_guete.py`; am Stand davor rot.
+
 - **Wissen je Sprache: die Karten für Python** (`BL-397`; Skizze H, Welle
   S9b). Zehn Karten unter `geteilt/werkbank/wissen/python/`: Gerüst eines
   Moduls, Fehler und Ausnahmen, Eingaben und Optionen, Dateien und Pfade,
