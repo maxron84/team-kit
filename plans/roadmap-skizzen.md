@@ -795,3 +795,8 @@ zeigte sich, dass die Karten `sudo` voraussetzen, der Nutzer aber root mit `su`
 bekommt (`BL-409`). Der Owner wählte „Kit verbessern (S12), morgen planen
 (Recommended)“ und schärfte den Auftrag: die Zeile zum Kopieren mit `su -c`, die
 Versionen als Nummer.
+
+**S12 gebaut am 2026-12-09.** Den Ablauf als Prozess prüft nur noch der Test der
+Stufe, die den Startblock anlegt oder ändert; wer einen Test neu schreibt,
+erfährt, warum der alte rot war (`be952c3`). `BL-408` ist abgetragen. Am 2026-12-10
+folgen das Update von `Feld J` und `plan` noch einmal.

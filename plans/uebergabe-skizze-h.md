@@ -347,7 +347,7 @@ hinten.
 | S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
 | S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
 | S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
-| S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“** | `BL-408` | S |
+| S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -618,6 +618,36 @@ schon selbst.
 |---|---|---|
 | S12a | Ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert; sonst prüft er ihre Funktionen über `source`. Die Regel in der Vorgabe des Testschreibers, in der Karte „Tests mit pytest“ und in der Runde für frühere Tests; die Prüfung in der Selbstprüfung von `plan` (`BL-408`) | S |
 | — | Das Update von `Feld J`, dann `plan` noch einmal mit dem geschärften Auftrag, am 2026-12-10; Claude liest gegen | Owner |
+
+**S12a gebaut** (`be952c3`, 2026-12-09). Gefragt wurde nichts.
+
+- **Die Regel:** Legt eine Stufe in Bash keinen Startblock an und ändert keinen
+  (ihr Code hat keinen Teil `start`), ist ihr Test rot, ohne dass er läuft,
+  wenn eine Testfunktion ein Skript als Prozess startet
+  (`planer.ablauf_fehler`). Was ein Prozess ist, findet `bashteile.prozesse`
+  im Syntaxbaum des Tests: eine Liste, die mit `bash` oder `sh` beginnt, ohne
+  `-c` und `-n` dahinter, in einer Funktion, die eine Testfunktion erreicht.
+  Ein Helfer `_lauf`, den kein Test ruft, zählt nicht. Die Prüfung steht in
+  `pruefe_stufe`, so gilt sie auch für jede neue Fassung eines Tests.
+- **Der Testschreiber erfährt, warum:** Schreibt er einen Test neu und ist der
+  rot, bekommt er den Kern der Ausgabe (`planer._rot_kern`: die Zeilen mit
+  `FAILED`, `ERROR` und `E`), nicht nur „gegen die Vorlagen rot“. Im dritten
+  Plan blieben so drei Fassungen blind rot. Muss ein früherer Test einer
+  Stufe ohne Startblock neu, sagt der Zusatz es ihm gleich.
+- Die Vorgaben an Testschreiber und Runden in Bash und die Karte „Tests mit
+  pytest“ sagen es (die Karte jetzt 1.480 Token).
+- **Gegen den abgebrochenen Plan gefahren:** Die Prüfung meldet genau den
+  Test von Stufe 2; die Stufen 1, 3 und 4 passen.
+- Der Planlauf aus S11b gab Stufe 2, die nur eine Funktion ändert, einen
+  Prozesstest; er prüft dort jetzt nur die Funktion.
+
+**Nachweis S12a:** `geteilt/werkbank/tests/test_kit_s12a_ablauf.py`, am Stand
+davor rot (5 von 5). Werkbank 2416 passed, 13 skipped; Kit-Suite 2589 passed,
+rot nur `test_bl173`; `kit-test.sh` grün in 1631 s.
+
+**Welle S12 ist fertig** (2026-12-09). Offen sind noch `BL-407` (der Kopf
+eines Bash-Skripts) und `BL-409` (die Karten setzen `sudo` voraus). Am
+2026-12-10 folgen das Update von `Feld J` und `plan` noch einmal.
 
 ## S11 — Was der zweite Plan in Bash zeigte (eingeplant am 2026-12-09)
 

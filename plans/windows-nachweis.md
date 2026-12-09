@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle) und S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle), S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel) und S12a (den Ablauf prüft nur der Test der Stufe mit dem Startblock).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -483,6 +483,12 @@ was dastehen muss.
   geschrieben; das Präfix kommt aus dem Namen des Ordners, unter Windows mit
   demselben Ergebnis. Von Hand ist nichts zu belegen, was Schritt 3 nicht
   schon zeigt.
+- [ ] Welle S12a, den Ablauf prüft nur der Test der Stufe mit dem Startblock
+  (`BL-408`, gebaut 2026-12-09) — Schritt 3: die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s12a_ablauf.py`. Blind ist nichts
+  geschrieben, alles liegt in Python; ohne Git Bash im PATH fallen die Fälle
+  mit `bash` aus. Von Hand ist nichts zu belegen, was Schritt 3 nicht schon
+  zeigt.
 
 ## Nach dem Lauf
 
