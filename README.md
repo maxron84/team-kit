@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 21 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 17 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -190,7 +190,11 @@ einen Namen, den der Testschreiber aus einer Karte abgeschrieben hatte, und die
 Zeile zum Kopieren trug ein Label (`BL-404` bis `BL-406`). Dazu kamen ein
 Selbsttest, der in einem ganz lokalen Projekt 0 USD im Ledger nicht verträgt
 (`BL-403`), und ein Kopfkommentar, den keine Stufe ersetzen kann (`BL-407`).
-Der Owner hat wieder entschieden, erst das Kit zu verbessern (Welle S11).
+Der Owner hat wieder entschieden, erst das Kit zu verbessern. Das hat die Welle
+S11 am selben Tag getan: Der Testschreiber sieht im Plan die Skripte der
+früheren Stufen, die Selbstprüfung weist einen Test ab, der eine Quelle nicht
+oder unter falschem Namen ersetzt, die Karten tragen das Präfix des Projekts,
+und die Karte zum Titel einer Stufe kommt zuerst (`BL-403` bis `BL-406`).
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -225,7 +229,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (323 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (327 Einträge).
 
 ---
 
@@ -557,7 +561,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-407`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (323 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (327 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors

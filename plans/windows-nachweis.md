@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar) und S10b (die Selbstprüfung über die früheren Tests).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle) und S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -466,6 +466,23 @@ was dastehen muss.
   geschrieben, alles liegt in Python; die Fälle mit `pruefe_frueher` fahren
   pytest in einer Wegwerf-Kopie, unter Windows ebenso. Von Hand ist nichts zu
   belegen, was Schritt 3 nicht schon zeigt.
+- [ ] Welle S11a, der Selbsttest mit 0 USD (`BL-403`, gebaut 2026-12-09) —
+  Schritt 4: die Kit-Suite mit `test_bl29_ledger_domaene_rolle.py`. Blind ist
+  nichts geschrieben, der Test liegt in Python. Von Hand ist nichts zu
+  belegen, was Schritt 4 nicht schon zeigt.
+- [ ] Welle S11b, ein Test ersetzt jede Quelle (`BL-404`, gebaut 2026-12-09) —
+  Schritt 3: die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s11b_quellen.py`. Blind ist nichts
+  geschrieben, alles liegt in Python. Ohne Git Bash im PATH fallen die Fälle
+  mit `bash` aus; mit ihm zeigt der Pfad ins Leere die Form
+  `C:/…/nicht-die-echte-maschine/…`, und Git Bash muss ihn als fehlende Datei
+  lesen (`test_rot_wenn_der_test_eine_datei_quelle_nicht_ersetzt`).
+- [ ] Welle S11c, Karten mit dem Präfix des Projekts und die Karte zum Titel
+  (`BL-405`, `BL-406`, gebaut 2026-12-09) — Schritt 3: die Suite der Werkbank
+  mit `geteilt/werkbank/tests/test_kit_s11c_karten.py`. Blind ist nichts
+  geschrieben; das Präfix kommt aus dem Namen des Ordners, unter Windows mit
+  demselben Ergebnis. Von Hand ist nichts zu belegen, was Schritt 3 nicht
+  schon zeigt.
 
 ## Nach dem Lauf
 

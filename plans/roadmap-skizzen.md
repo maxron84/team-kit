@@ -777,3 +777,12 @@ die Quelle unter einem Namen, den der Testschreiber aus einer Karte abschrieb
 —, und die Zeile zum Kopieren trägt ein Label (`BL-403` bis `BL-407`). Der
 Owner wählte wieder, wörtlich: „Kit verbessern, neu planen (Recommended)“ —
 Welle S11, dann `plan` noch einmal.
+
+**S11 gebaut am 2026-12-09.** Der Selbsttest verträgt ein Ledger mit 0 USD
+(`5bcf634`). Der Testschreiber sieht im Plan die Skripte der früheren Stufen,
+und die Selbstprüfung in Bash weist einen Test ab, der eine Quelle nicht oder
+unter falschem Namen ersetzt (`be26f20`). Die Karten tragen das Präfix des
+Projekts, und die Karte zum Titel einer Stufe kommt zuerst (`fa3e013`).
+`BL-403` bis `BL-406` sind abgetragen. Offen ist noch `BL-407`, der Kopf
+eines Bash-Skripts. `Feld J` steht auf dem neuen Stand; es folgt `plan` noch
+einmal.

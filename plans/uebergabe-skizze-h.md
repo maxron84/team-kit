@@ -346,7 +346,7 @@ hinten.
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
 | S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
 | S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
-| S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“** | `BL-403` bis `BL-406` | M |
+| S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -598,6 +598,78 @@ blockiert. `BL-407` (der Kopf eines Bash-Skripts) bleibt offen.
 | S11b | Ein Test ersetzt jede Quelle: Die Selbstprüfung von `plan` weist einen Test ab, der eine Umgebungsvariable setzt, die kein Skript liest, und lässt in der Wegwerf-Kopie die Vorgabe jeder Datei-Quelle ins Leere zeigen (`BL-404`) | M |
 | S11c | Karten, die nicht abgeschrieben werden: das Präfix des Projekts in der Vorgabe, die Namen der Karten als Beispiele gekennzeichnet, kein Label vor einer Zeile zum Kopieren; die Karte zum Titel der Stufe zuerst (`BL-405`, `BL-406`) | M |
 | — | Das Update von `Feld J`, dann `plan` noch einmal mit dem lokalen Modell, am 2026-12-10 (kein Lauf über Mitternacht); Claude liest gegen | Owner |
+
+**S11a gebaut** (`5bcf634`, 2026-12-09). Gefragt wurde nichts.
+
+- `test_bl29` verlangt eine Summe größer als 0 nur, wenn eine Zeile des
+  Ledgers mehr als 0 USD trägt; ein ganz lokales Projekt bucht nur Zeilen
+  mit 0 USD.
+
+**Nachweis S11a:** der neue Fall
+`test_ein_ledger_nur_mit_lokalen_laeufen_summiert_null`, am Stand davor rot;
+grün auch gegen eine Kopie des Ledgers von `Feld J`. 3056 Fälle, gemessen an
+einer frischen Installation. Kit-Suite 2589 passed, rot nur `test_bl173`;
+Werkbank 2388 passed, 13 skipped.
+
+**Nebenbei** (`511c286`): Seit Welle S8 stand in sieben Kit-Dateien der Name
+des Projekts von `Feld J` — als Beispielskript in vier Testdateien der
+Werkbank, in zwei Kommentaren und in einem Satz des CHANGELOG. Das Beispiel
+heißt jetzt `haus-assistent`.
+
+**S11b gebaut** (`be26f20`, 2026-12-09). Gefragt wurde nichts.
+
+- **Die eigentliche Ursache:** Im `plan` ist noch nichts gebaut. Der
+  Testschreiber von Stufe 2 sah das Skript aus Stufe 1 also nicht und riet den
+  Namen der Variable. Jetzt bekommt er die Dateien, wie die Vorlagen der
+  früheren Stufen sie hinterlassen (`planer.stand_vor`; `abnahme_lokal` und
+  `anfrage_test` mit `stand`), beim ersten Test einer Stufe und beim neuen
+  nach einer Runde.
+- **Die Selbstprüfung in Bash** (`selbstpruefung.gruen`): Ein Test, der eine
+  Umgebungsvariable setzt, die kein Skript liest, ist rot; die Ausgabe nennt
+  sie und die Variablen, die die Skripte lesen (`bashteile.fremde_variablen`;
+  welche ein Test setzt, liest `gesetzte_variablen` aus seinem Syntaxbaum,
+  ohne die der Maschine). Vor dem Lauf zeigt in der Wegwerf-Kopie die Vorgabe
+  jeder Datei-Quelle ins Leere (`bashteile.ins_leere`: `/…`, `~` und `$HOME`
+  werden zu `…/nicht-die-echte-maschine/…`). Ein Test, der eine Quelle nicht
+  ersetzt, ist dort rot. Programme wie `apt` bleiben, ein Test ersetzt sie auch
+  über `PATH`.
+- Die Vorgaben an Testschreiber und Runden in Bash sagen es.
+- **Gegen den verworfenen Plan gefahren:** Mit der neuen Selbstprüfung sind
+  genau die Stufen 2 bis 4 rot, mit „Der Test setzt WERKZEUG_OS_RELEASE, aber
+  kein Skript liest diese Umgebungsvariable. Die Skripte lesen:
+  WERKZEUG_OS_RELEASE_FILE, …“.
+
+**Nachweis S11b:** `geteilt/werkbank/tests/test_kit_s11b_quellen.py`, am Stand
+davor rot (12 von 14; die zwei grünen sind Wächter, die vorher und nachher
+gelten). Werkbank 2402 passed, 13 skipped; Kit-Suite 2589 passed, rot nur
+`test_bl173`.
+
+**S11c gebaut** (`fa3e013`, 2026-12-09). Gefragt wurde nichts.
+
+- **Das Präfix des Projekts:** `wissen.praefix` nimmt den Namen des
+  Projektordners (aus `haus-assistent` wird `HAUS_ASSISTENT_`; Umlaute
+  umschrieben, vor einer Ziffer vorn ein `_`). `plan` und der Testschreiber
+  setzen es in die Karten ein (`wissen.abschnitt`, mit einem Satz, der es
+  nennt) und in die Vorgaben (`planer.vorgaben` mit `wurzel`, rückwärtsgleich).
+  Die Vorgabe der Vorlage in Bash verlangt es als Regel.
+- **Die Karte zum Titel:** `wissen.auswahl` mit `titel` nimmt zuerst die
+  Karten, deren Stichworte im Titel der Stufe stehen (`wissen.im_titel`, mehr
+  Treffer zuerst); `plan` gibt den Titel mit. Nachgerechnet an Stufe 4 aus
+  `Feld J`: „Befehle zum Kopieren“ kommt als erste Karte, ohne Titel gar
+  nicht. Der Testschreiber bekommt wie bisher die Karte zu den Tests immer.
+- **Die Karten:** „Befehle zum Kopieren“ verbietet jedes Label vor dem
+  Befehl, auch wenn die anderen Zeilen eins tragen; „Umgebung und Attrappen“
+  nennt das Präfix; „Tests mit pytest“ nimmt die Namen aus dem Skript (jetzt
+  1.485 Token). Beide Indizes erklären `WERKZEUG_`.
+- Die Tests aus S8b1, S9a und S9b, die Anfragen wörtlich vergleichen, rechnen
+  jetzt mit Präfix und Titel.
+
+**Nachweis S11c:** `geteilt/werkbank/tests/test_kit_s11c_karten.py`, am Stand
+davor rot (9 von 9). Werkbank 2411 passed, 13 skipped; Kit-Suite 2589 passed,
+rot nur `test_bl173`; `kit-test.sh` grün in 1627 s.
+
+**Welle S11 ist fertig** (2026-12-09). `BL-407` (der Kopf eines Bash-Skripts)
+bleibt offen. `Feld J` steht auf dem neuen Stand; es folgt `plan` noch einmal.
 
 ## S10 — Was der erste Plan in Bash zeigte (eingeplant am 2026-12-09)
 
@@ -2122,3 +2194,8 @@ Auftrag des Owners vom 2026-12-08.
    `notizen/plan/verworfen-k1-20261209-2/`, die Buchung ist committet
    (`3b99782` in `Feld J`). Es folgt Welle S11, dann das Update und `plan`
    noch einmal, am 2026-12-10.
+
+   **Das Update nach S11** (2026-12-09, `05c287b` in `Feld J`, 22 Pfade): die
+   Werkbank 2410 passed, die Team-Tests 2049 passed — der Selbsttest ist
+   wieder ganz grün (`BL-403`). Der Bildschirm hängt an der iGPU. Der nächste
+   Schritt ist `plan` noch einmal, mit demselben Auftrag.
