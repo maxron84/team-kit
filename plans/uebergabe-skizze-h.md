@@ -346,6 +346,7 @@ hinten.
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
 | S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
 | S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
+| S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“** | `BL-403` bis `BL-406` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -575,6 +576,28 @@ Abnahmekaskaden“, Punkt 2). Gewählt hat der Owner, wie empfohlen, wörtlich:
 | Frage | Entschieden |
 |---|---|
 | Der Plan für Kaskade 1 lässt sich so nicht bauen: Der apt-Befehl ist kaputt, und ab Stufe 4 sind 7 von 24 Abnahmetests rot. Die Ursachen liegen im Kit. Wie geht es weiter? | **Kit verbessern, neu planen:** den Plan als Beleg unter `notizen/plan/` ablegen und verwerfen, eine kleine Kit-Welle (die Selbstprüfung fährt auch die früheren Tests, der Testschreiber bekommt Karten, eine Regel gegen Befehle in Zeichenketten), dann `plan` in `Feld J` neu. Die anderen Wege waren: den Plan von Hand korrigieren (schneller, aber das Kit lernt nichts) oder so bauen (scheitert sicher an Stufe 4) |
+
+## Fragen an den Owner — nach dem zweiten Plan in `Feld J`, entschieden 2026-12-09
+
+Nur was blockierte: Der zweite Plan in Bash hat zwei echte Fehler (unten, „Die
+Abnahmekaskaden“, Punkt 2). Gewählt hat der Owner, wie empfohlen, wörtlich:
+„Kit verbessern, neu planen (Recommended)“.
+
+| Frage | Entschieden |
+|---|---|
+| Der zweite Plan für `Feld J` hat zwei echte Fehler: 5 Tests lesen die echte Maschine (falscher Variablenname aus einer Karte), und die sudo-Zeile ist nicht kopierfertig. Wie weiter? | **Kit verbessern, neu planen:** den Plan verwerfen; Welle S11 im Kit — eine Prüfung, dass jeder Test seine Quellen ersetzt, Beispielnamen in den Karten, die Karte zum Titel der Stufe kommt sicher mit —, danach ein neuer Plan (rund 50 min auf der Karte). Die anderen Wege waren: den Plan behalten und bauen (5 Tests nur auf Debian 13 grün, die sudo-Zeile nicht kopierfertig) oder die Tests von Claude richten lassen (dann misst der Plan nicht mehr, was das lokale Modell kann, und das Kit lernt nichts) |
+
+## S11 — Was der zweite Plan in Bash zeigte (eingeplant am 2026-12-09)
+
+Aus `BL-403` bis `BL-406`, auf Entscheid des Owners. Gefragt wird nur, was
+blockiert. `BL-407` (der Kopf eines Bash-Skripts) bleibt offen.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S11a | Der Selbsttest eines ganz lokalen Projekts: Ein Ledger mit 0 USD ist kein Fehler (`BL-403`) | S |
+| S11b | Ein Test ersetzt jede Quelle: Die Selbstprüfung von `plan` weist einen Test ab, der eine Umgebungsvariable setzt, die kein Skript liest, und lässt in der Wegwerf-Kopie die Vorgabe jeder Datei-Quelle ins Leere zeigen (`BL-404`) | M |
+| S11c | Karten, die nicht abgeschrieben werden: das Präfix des Projekts in der Vorgabe, die Namen der Karten als Beispiele gekennzeichnet, kein Label vor einer Zeile zum Kopieren; die Karte zum Titel der Stufe zuerst (`BL-405`, `BL-406`) | M |
+| — | Das Update von `Feld J`, dann `plan` noch einmal mit dem lokalen Modell, am 2026-12-10 (kein Lauf über Mitternacht); Claude liest gegen | Owner |
 
 ## S10 — Was der erste Plan in Bash zeigte (eingeplant am 2026-12-09)
 
@@ -2054,3 +2077,48 @@ Auftrag des Owners vom 2026-12-08.
    ersten Plan in `Feld J`“): Plan und Tests liegen als Beleg unter
    `notizen/plan/verworfen-k1-20261209/`, die Buchung ist committet
    (`0f4e5ea` in `Feld J`). Es folgt Welle S10, dann `plan` noch einmal.
+
+   **Das Update nach S10** (2026-12-09, `11b5dc1` in `Feld J`, 20 Pfade):
+   die Werkbank 2387 passed; im Selbsttest 1 failed — `test_bl29` verlangt
+   mehr als 0 USD, das Ledger trägt nur die lokalen Läufe (`BL-403`). Für
+   `plan` ohne Belang.
+
+   **Der zweite Plan in Bash** (2026-12-09), ohne neues Gespräch mit dem
+   Berater; der Auftrag stand. `architekt plan` lief lokal von 19:32 bis 20:21
+   (2962 s, Exit 0, gebucht mit 0 USD, `3b99782` in `Feld J`): Schnitt und
+   alle sechs Vorlagen im ersten Versuch, der Fokus im zweiten. Die
+   Selbstprüfung über die früheren Tests (S10b) griff: Gegen Stufe 2 war der
+   Test von Stufe 1 rot, gegen Stufe 4 der von Stufe 3; beide Male schrieb der
+   Testschreiber den früheren Test neu. Stufe 5 brauchte drei Runden. Die
+   Karten je Stufe: dateien, geruest, fehler; umgebung, dateien, geruest;
+   dateien, umgebung, geruest (Stufen 3 und 4); eingaben, geruest, fehler;
+   geruest, eingaben, dateien — „Befehle zum Kopieren“ wieder nie.
+   Gegengelesen von Claude, die Skripte mit `bashteile.einsetzen`
+   zusammengesetzt wie in der Selbstprüfung:
+
+   - Besser als der erste Plan: Alle 32 Abnahmetests sind zusammen grün, dazu
+     `test_geruest.py`; `shellcheck` ist sauber; in keiner Variable steht ein
+     Befehl, jeder Startblock steht im Wächter, die Tests prüfen Funktionen
+     über `source` einzeln. Der echte Lauf auf der Maschine gibt fünf
+     richtige Zeilen mit Exit 0. Stufe 5 prüft den Einstieg an einer Kopie
+     mit einer Attrappe von `status.sh`.
+   - **Fünf Tests lesen die echte Maschine** (`BL-404`): Die Tests der
+     Stufen 2 bis 4 setzen `WERKZEUG_OS_RELEASE`, das Skript liest
+     `WERKZEUG_OS_RELEASE_FILE` — der Name kommt aus dem Beispiel der Karte
+     „Tests mit pytest“. Zeigt die Vorgabe ins Leere, sind 5 von 32 rot; auf
+     Debian 12 wären sie es auch.
+   - **Die Zeile für sudo ist nicht kopierfertig** (`BL-405`, `BL-406`):
+     `sudo: sudo apt update && sudo apt upgrade`.
+   - Kleiner: Alle Umgebungsvariablen heißen `WERKZEUG_…` wie in den Karten
+     (`BL-405`). Die Versionen sind die ganze erste Zeile von `--version`
+     (`apt: apt 3.0.4 (amd64)`); der Auftrag sagt nur „Version“. Der
+     Kopfkommentar des Einstiegs bleibt veraltet stehen (`BL-407`). `ORDNER`
+     landet im Startblock statt vor der ersten Funktion, wie der Text der
+     Stufe sagt: Ohne Funktion im Code ist für `bashteile` alles Startblock.
+     Der Fokus nennt die Variablen des Skripts statt die der Umgebung.
+
+   Auf Entscheid des Owners verworfen (oben, „Fragen an den Owner — nach dem
+   zweiten Plan in `Feld J`“): Plan und Tests liegen als Beleg unter
+   `notizen/plan/verworfen-k1-20261209-2/`, die Buchung ist committet
+   (`3b99782` in `Feld J`). Es folgt Welle S11, dann das Update und `plan`
+   noch einmal, am 2026-12-10.

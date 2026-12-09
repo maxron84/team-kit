@@ -767,3 +767,13 @@ bekommt Karten; `plan` weist eine Variable als Befehl ab und fährt in der
 Selbstprüfung auch die Tests der früheren Stufen (`1994ab8`, `1453d2d`).
 `BL-399` bis `BL-402` sind abgetragen. Es folgt `plan` in `Feld J` noch
 einmal.
+
+**Der zweite Plan in Bash, nach ihm entschieden am 2026-12-09 (Owner, wie
+empfohlen).** In `Feld J` lief `architekt plan` noch einmal lokal mit Exit 0.
+Die Selbstprüfung über die früheren Tests griff zweimal; alle 32
+Abnahmetests sind gegen die zusammengesetzten Skripte grün, `shellcheck` ist
+sauber. Gegengelesen lesen aber fünf Tests die echte Maschine — sie ersetzen
+die Quelle unter einem Namen, den der Testschreiber aus einer Karte abschrieb
+—, und die Zeile zum Kopieren trägt ein Label (`BL-403` bis `BL-407`). Der
+Owner wählte wieder, wörtlich: „Kit verbessern, neu planen (Recommended)“ —
+Welle S11, dann `plan` noch einmal.
