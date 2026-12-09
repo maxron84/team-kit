@@ -400,6 +400,45 @@ def fremde_variablen(test, skripte):
     return [n for n in gesetzte_variablen(test) if not liest(n, test) and not any(liest(n, s) for s in skripte)]
 
 
+# Welle S12a (BL-408): Den Ablauf eines Skripts als Prozess prüft nur der Test der Stufe, die seinen Startblock anlegt
+# oder ändert. Im dritten Plan in Bash in `Feld J` startete der Test einer Stufe, die nur eine Funktion hinzufügte, das
+# ganze Skript und brach, als Stufe 4 den Ablauf verdrahtete.
+_SHELLS = ("bash", "sh")
+_OHNE_PROZESS = ("-c", "-n")
+
+
+def _ist_prozess(knoten):
+    """True für eine Liste oder ein Tupel, das mit "bash" oder "sh" beginnt und danach weder -c (eine Funktion über
+    source) noch -n (die Syntax) noch eine Liste mit * trägt."""
+    if not isinstance(knoten, (ast.List, ast.Tuple)) or len(knoten.elts) < 2:
+        return False
+    erst, zweit = knoten.elts[:2]
+    return (isinstance(erst, ast.Constant) and erst.value in _SHELLS and not isinstance(zweit, ast.Starred)
+            and not (isinstance(zweit, ast.Constant) and zweit.value in _OHNE_PROZESS))
+
+
+def prozesse(test):
+    """Die Stellen, an denen ein Abnahmetest in pytest ein Skript als Prozess startet (Welle S12a, BL-408), je „Zeile
+    <n>“ in ihrer Folge: jede Liste nach _ist_prozess in einer Funktion oberster Ebene, die eine Testfunktion (test_…)
+    ruft, selbst oder über andere Funktionen des Tests. Ein Helfer, den kein Test ruft, zählt nicht. Ein Test, der kein
+    Python ist, startet keins."""
+    try:
+        baum = ast.parse(test)
+    except SyntaxError:
+        return []
+    funktionen = {k.name: k for k in baum.body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    erreicht, offen = set(), [n for n in funktionen if n.startswith("test")]
+    while offen:
+        name = offen.pop()
+        if name in erreicht:
+            continue
+        erreicht.add(name)
+        offen += [k.func.id for k in ast.walk(funktionen[name]) if isinstance(k, ast.Call)
+                  and isinstance(k.func, ast.Name) and k.func.id in funktionen and k.func.id not in erreicht]
+    zeilen = {k.lineno for name in erreicht for k in ast.walk(funktionen[name]) if _ist_prozess(k)}
+    return [f"Zeile {n}" for n in sorted(zeilen)]
+
+
 def syntaxfehler(code):
     """Die Meldung von bash -n über den Code in einer Zeile; leer, wenn er besteht oder bash fehlt."""
     if not shutil.which("bash"):

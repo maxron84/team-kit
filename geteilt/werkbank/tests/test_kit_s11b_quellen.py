@@ -125,6 +125,8 @@ def test_updates_mit_apt_aus_path(tmp_path):
     r = _funktion("updates", PATH=f"{ordner}{os.pathsep}{os.environ['PATH']}")
     assert (r.returncode, r.stdout) == (0, "2\\n"), r.stderr
 '''
+# Welle S12a: eine Stufe ohne Startblock prüft nur ihre Funktionen
+TEST_NUR_UPDATES = TEST_KOPF + "def test_updates" + TEST_RICHTIG.split("def test_updates", 1)[1]
 
 
 # --- (1) bashteile --------------------------------------------------------------------------------------------------
@@ -287,7 +289,7 @@ def test_plan_gibt_dem_testschreiber_den_stand_vor_jeder_stufe(tmp_path, monkeyp
         staende[stufe] = weiter.get("stand")
         quelle = wurzel / bauauftrag.lies(wurzel, plan, stufe, "bash").abnahme[0].quelle
         quelle.parent.mkdir(parents=True, exist_ok=True)
-        quelle.write_text(TEST_RICHTIG, encoding="utf-8")
+        quelle.write_text(TEST_RICHTIG if stufe == 1 else TEST_NUR_UPDATES, encoding="utf-8")
         return {"code": 0, "geschrieben": [str(quelle)], "uebersprungen": [], "fehler": []}
 
     monkeypatch.setattr(lmsteuerung, "Sitzung", _Sitzung)

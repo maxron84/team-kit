@@ -526,7 +526,10 @@ RUNDE_BASH = RUNDE.replace("eines Python-Projekts", "eines Bash-Projekts").repla
     # Welle S11b (BL-404): die Quellen, die ein Test ersetzen muss
     "\nIn der Wegwerf-Kopie zeigt die Vorgabe jeder Datei, die ein Skript liest, ins Leere "
     f"(.../{bashteile.LEERE}/...). Nennt die Ausgabe so einen Pfad oder eine Umgebungsvariable, die kein Skript liest, "
-    "hat der Test eine Quelle nicht über ihre Variable ersetzt: Urteil Test.\n")
+    "hat der Test eine Quelle nicht über ihre Variable ersetzt: Urteil Test.\n"
+    # Welle S12a (BL-408): den Ablauf prüft nur der Test der Stufe, die den Startblock anlegt oder ändert
+    "Nennt die Ausgabe, dass der Test ein Skript als Prozess startet, obwohl seine Stufe keinen Startblock anlegt oder "
+    "ändert: Urteil Test.\n")
 # Welle S10b (BL-399): Der eigene Test einer Stufe ist grün, der einer früheren Stufe gegen ihre Vorlagen rot.
 RUNDE_FRUEHER = ("Du bist der Architekt eines Python-Projekts. Das Programm hat die Vorlagen bis zu der Stufe unten in "
                  "eine Wegwerf-Kopie gesetzt. Ihr eigener Abnahmetest ist grün, aber der Abnahmetest einer früheren "
@@ -544,7 +547,9 @@ RUNDE_FRUEHER_BASH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Bash-
     "\nIn der Wegwerf-Kopie zeigt die Vorgabe jeder Datei, die ein Skript liest, ins Leere "
     f"(.../{bashteile.LEERE}/...). Nennt die Ausgabe so einen Pfad oder eine Umgebungsvariable, die kein Skript liest, "
     "hat der frühere Test eine Quelle nicht über ihre Variable ersetzt, etwa eine, die diese Stufe neu liest: Urteil "
-    "Test.\n")
+    "Test.\n"
+    "Wenn der frühere Test ein Skript als Prozess startet, obwohl seine Stufe keinen Startblock anlegt oder ändert, "
+    "ist das Urteil Test: Er prüft dann nur die Funktionen seiner Stufe.\n")
 
 
 def vorgaben(sprache=PY, wurzel=None):
@@ -766,6 +771,41 @@ def fragen(url, anfrage, lesen, notizen, quelle):
     return None, fehler
 
 
+def _ohne_start(schnitt, texte, nr):
+    """True, wenn die Stufe nr ein Skript in Bash anlegt oder ändert, ohne einen Startblock anzulegen oder zu ändern
+    (Welle S12a): Ihr Code hat keinen Teil START (bashteile.code_namen)."""
+    if not schnitt[nr - 1]["datei"].endswith(".sh"):
+        return False
+    zaeune = _CODE.findall(texte[nr - 1])
+    return bool(zaeune) and bashteile.START not in bashteile.code_namen(zaeune[0][2])
+
+
+def ablauf_fehler(schnitt, texte, nr, test):
+    """Der Grund, aus dem der Test der Stufe nr rot ist, ohne dass er läuft (Welle S12a, BL-408): Legt die Stufe in Bash
+    keinen Startblock an und ändert keinen (_ohne_start), startet ihr Test kein Skript als Prozess
+    (bashteile.prozesse). Den Ablauf prüft der Test der Stufe, die den Startblock anlegt oder ändert; eine spätere
+    Stufe, die ihn verdrahtet, bräche sonst diesen Test, wie im dritten Plan in Bash in `Feld J`. Leer, wenn es
+    passt."""
+    stellen = bashteile.prozesse(test) if _ohne_start(schnitt, texte, nr) else []
+    if not stellen:
+        return ""
+    return (f"Stufe {nr} legt keinen Startblock an und ändert keinen, aber ihr Test startet ein Skript als Prozess "
+            f"({', '.join(stellen)}). Prüfe nur die Funktionen dieser Stufe: das Skript mit source laden und die "
+            "Funktion rufen. Den Ablauf prüft der Test der Stufe, die den Startblock anlegt oder ändert; eine spätere "
+            "Stufe, die ihn verdrahtet, bräche diesen Test.")
+
+
+ROT_ZEICHEN = 800
+
+
+def _rot_kern(ausgabe):
+    """Was der Testschreiber aus einer roten Ausgabe braucht (Welle S12a): die Zeilen mit FAILED, ERROR oder E am
+    Anfang, ohne sie die letzten acht Zeilen; mit „ | “ verbunden, höchstens die letzten ROT_ZEICHEN Zeichen."""
+    zeilen = [z.strip() for z in ausgabe.strip().split("\n") if z.strip()]
+    kern = [z for z in zeilen if z.startswith(("FAILED", "ERROR", "E "))] or zeilen[-8:]
+    return " | ".join(kern)[-ROT_ZEICHEN:]
+
+
 def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
     """Die Selbstprüfung der Stufe nr (K32): ihr Abnahmetest aus dem Plan (bauauftrag.lies), mit test dieser Text statt
     der Datei, gegen die Vorlagen der Stufen 1 bis nr in einer Wegwerf-Kopie (selbstpruefung.gruen). Liefert (grün,
@@ -779,6 +819,9 @@ def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
         if not quelle.is_file():
             raise PlanFalsch(f"Abnahmetest Stufe {nr} fehlt: {abnahme.quelle}")
         test = quelle.read_text(encoding="utf-8")
+    fehler = ablauf_fehler(schnitt, texte, nr, test)
+    if fehler:
+        return False, fehler, test
     stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:nr], texte[:nr])]
     gruen, ausgabe = selbstpruefung.gruen(wurzel, stufen, test, abnahme.ziel)
     return gruen, ausgabe, test
@@ -880,18 +923,23 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
                       f"=== ROT GEGEN DIE VORLAGEN ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
 
             def pruefen(t):
-                gruen = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)[0]
-                return [] if gruen else ["gegen die Vorlagen rot"]
+                # Welle S12a: mit dem Kern der roten Ausgabe, sonst rät der Testschreiber
+                gruen, rot, _ = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)
+                return [] if gruen else [f"gegen die Vorlagen rot: {_rot_kern(rot)}"]
         else:
             zusatz = (f"=== DER TEST IST GEGEN EINE SPÄTERE STUFE ROT ===\nGrund: {grund}\nStufe {s['nr']} ändert, "
                       f"worauf dieser Test baut. Schreib ihn so, dass er prüft, was Stufe {k} zusagt, und auch gegen "
-                      f"die Vorlagen bis Stufe {s['nr']} grün ist.\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
+                      f"die Vorlagen bis Stufe {s['nr']} grün ist."
+                      + (f" Stufe {k} legt keinen Startblock an und ändert keinen: Prüfe nur ihre Funktionen über "
+                         "source, starte kein Skript als Prozess." if _ohne_start(schnitt, texte, k) else "")
+                      + f"\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
                       f"=== ROT GEGEN DIE VORLAGEN BIS STUFE {s['nr']} ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
 
             def pruefen(t):
-                eigen = pruefe_stufe(wurzel, a["plan"], schnitt, texte, k, t)[0]
-                return [] if eigen and _gruen_bis(wurzel, a["plan"], schnitt, texte, k, s["nr"], t)[0] else [
-                    f"gegen die Vorlagen bis Stufe {s['nr']} rot"]
+                gruen, rot, _ = pruefe_stufe(wurzel, a["plan"], schnitt, texte, k, t)
+                if gruen:
+                    gruen, rot = _gruen_bis(wurzel, a["plan"], schnitt, texte, k, s["nr"], t)
+                return [] if gruen else [f"gegen die Vorlagen bis Stufe {s['nr']} rot: {_rot_kern(rot)}"]
         quelle.unlink()
         try:
             erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], k, zusatz=zusatz, modell=MODELL, pruefen=pruefen,

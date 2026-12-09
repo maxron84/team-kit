@@ -2,11 +2,11 @@
 
 ## Regel
 
-- Die Tests liegen unter `tests/` und sind pytest. Den ganzen Ablauf prüft ein Test als Prozess:
+- Die Tests liegen unter `tests/` und sind pytest. Den ganzen Ablauf als Prozess prüft nur der Test der Stufe, die
+  den Startblock anlegt oder ändert:
   `subprocess.run(["bash", str(SKRIPT), *angaben], capture_output=True, text=True, env=env, timeout=30)`.
-- Eine Funktion für sich prüft er, indem er das Skript lädt und sie ruft:
-  `["bash", "-c", 'source "$1" && updates_zaehlen', "_", str(SKRIPT)]`. Der Startblock im Wächter läuft dabei
-  nicht; so bricht eine spätere Stufe, die ihn erweitert, diesen Test nicht.
+- Jede andere Stufe prüft ihre Funktionen: Der Test lädt das Skript und ruft sie,
+  `["bash", "-c", 'source "$1" && updates_zaehlen', "_", str(SKRIPT)]`; der Startblock im Wächter läuft nicht.
 - Den Pfad nimmt der Test aus seiner eigenen Lage, nie aus dem Arbeitsordner:
   `WURZEL = Path(__file__).resolve().parents[1]`.
 - Geprüft wird, was die Schnittstelle zusagt: der Exit-Code, die Zeilen auf stdout (ganze Zeilen, wörtlich), die

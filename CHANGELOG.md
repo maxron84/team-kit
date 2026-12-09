@@ -11,6 +11,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Den Ablauf als Prozess prüft nur der Test der Stufe, die den Startblock
+  anlegt oder ändert** (`BL-408`; Skizze H, Welle S12a). Im dritten Plan in
+  Bash in `Feld J` startete der Test einer Stufe, die nur eine Funktion
+  hinzufügt, das ganze Skript und verlangte genau seine damalige Ausgabe;
+  gegen Stufe 4, die den Ablauf verdrahtet, war er rot. Drei neue Fassungen
+  blieben rot, denn der Testschreiber erfuhr nur „gegen die Vorlagen rot“, und
+  der Lauf endete mit Exit 6. Jetzt ist in Bash der Test einer Stufe ohne
+  Startblock rot, ohne dass er läuft, wenn eine Testfunktion ein Skript als
+  Prozess startet (`planer.ablauf_fehler`, `bashteile.prozesse`: nur was eine
+  Testfunktion erreicht; `source` und `bash -n` zählen nicht). Schreibt der
+  Testschreiber einen Test neu, bekommt er bei Rot den Kern der Ausgabe
+  (`planer._rot_kern`). Die Vorgaben an Testschreiber und Runden in Bash und die
+  Karte „Tests mit pytest“ sagen es. Gegen den abgebrochenen Plan gefahren,
+  meldet die Prüfung genau den Test von Stufe 2. Test:
+  `geteilt/werkbank/tests/test_kit_s12a_ablauf.py`; am Stand davor rot (5 von 5).
+
 - **Karten, die das Modell nicht abschreibt, und die Karte zum Titel der
   Stufe** (`BL-405`, `BL-406`; Skizze H, Welle S11c). Im zweiten Plan in Bash in
   `Feld J` hießen alle Umgebungsvariablen des Produkts `WERKZEUG_…` wie in den
