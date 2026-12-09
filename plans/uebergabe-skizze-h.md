@@ -1898,9 +1898,33 @@ Auftrag des Owners vom 2026-12-08.
    `Feld J`): Selbsttest grün (2048 passed), die Werkbank 2242 passed;
    `stack = "bash"` in `werkbank.toml`; `stand` nennt Schritt 2.
 
-   **Die nächsten Schritte in `Feld J`:** S7f und S8 sind gebaut, `Feld J`
+   **Das Update nach S9** (2026-12-09, `cb22bd5` in `Feld J`, Kit-Stand
+   `50570ea`): Selbsttest grün (2048 passed), die Werkbank 2361 passed; das
+   Briefing auf die jetzige Fassung gehoben („seit der Fassung vom 2026-12-08
+   (622fd8b) unveraendert“), die CLAUDE.md ohne neue Regel; committet genau
+   die 38 Pfade des Updates. `werkbank.py wissen` nennt bash und python mit je
+   zehn Karten, `stand` nennt Schritt 2. Der Bildschirm hängt an der iGPU (die
+   Nvidia-Karte ohne Anzeige, 15 MiB belegt, davon 4 MiB `gnome-shell`).
+
+   **Die nächsten Schritte in `Feld J`:** S7f, S8 und S9 sind gebaut, `Feld J`
    steht auf dem neuen Stand. Jetzt ein Gespräch mit dem Berater: die
    Entscheide zu Beratung und Setup aus dem Auftrag von Kaskade 1 in die
    Roadmap, je eine Skizze, die Lage auf den neuen Stand (die Werkbank kann
-   Bash), dann `architekt plan` mit dem Auftrag — der erste Lauf mit dem
-   lokalen Modell in Bash. So braucht der Owner ein Gespräch statt zwei.
+   Bash, Wissen je Sprache, Mindestqualität im Bau), dann `architekt plan` mit
+   dem Auftrag — der erste Lauf mit dem lokalen Modell in Bash. So braucht der
+   Owner ein Gespräch statt zwei. Die Schritte für den Owner (2026-12-09):
+
+   1. Terminal 1: `cd <ziel> && env -u OPENROUTER_API_KEY python3
+      team/werkbank/werkbank.py consultant`.
+   2. Terminal 2: `codium <absoluter Pfad>`, in Cline eine neue Aufgabe mit
+      dem Auftrag an den Berater: die Entscheide zu Beratung und Setup als je
+      eine Skizze in die Roadmap, wörtlich; im Auftrag nur der Systemstand; die
+      Lage auf den neuen Stand, nachgeprüft mit `werkbank.py stand` und dem
+      Index des Wissens; beides committen; dann der Block für `architekt plan`.
+   3. Den Berater mit Strg+C beenden, dann `env -u OPENROUTER_API_KEY
+      ./architekt.sh plan plans/team-kaskade-1-systemstand/auftrag.md; echo
+      "Exit $?"`.
+   4. Danach liest Claude gegen: den Mitschnitt unter `notizen/consultant/`
+      (Ordner, Auftrag gegen Gespräch), den Plan gegen den Auftrag, die Karten
+      je Stufe in den Annahmen und das Protokoll von `plan`. Committet wird der
+      Plan erst danach.
