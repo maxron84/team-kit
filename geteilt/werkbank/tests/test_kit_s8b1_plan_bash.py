@@ -10,7 +10,7 @@ WAS HIER GEPRUEFT WIRD
         Vorlage steht im Zaun bash, besteht bash -n und trägt bei aendern nur Teile; zaun_namen nennt die Teile; der
         Fokus nimmt Skripte mit -; die Übersicht nennt je Skript seine Teile; der Wortlaut kommt aus Bash; der
         Testschreiber bekommt die Vorgabe für Bash.
-    (2) Ein ganzer Lauf: neu src/status.sh, dann aendern src/debian-assistent.sh mit funktion start — die
+    (2) Ein ganzer Lauf: neu src/status.sh, dann aendern src/haus-assistent.sh mit funktion start — die
         Selbstprüfung setzt beide in einer Wegwerf-Kopie ein, die Tests rufen die Skripte als Prozess, alles grün.
 """
 import shutil
@@ -36,39 +36,39 @@ ORT = "plans/team-kaskade-1-systemstand/auftrag.md"
 PLAN = "plans/team-kaskade-1-systemstand.md"
 MIT_BASH = pytest.mark.skipif(shutil.which("bash") is None, reason="bash fehlt")
 EINSTIEG = """#!/usr/bin/env bash
-# debian-assistent — Setup-Assistent für Debian im Terminal.
+# haus-assistent — Setup-Assistent für Debian im Terminal.
 set -euo pipefail
 
 hilfe() {
-    echo "Aufruf: debian-assistent.sh [--hilfe]"
+    echo "Aufruf: haus-assistent.sh [--hilfe]"
 }
 
 case "${1:-}" in
     "" | --hilfe | -h) hilfe ;;
-    *) echo "debian-assistent: unbekannte Angabe: $1" >&2; exit 2 ;;
+    *) echo "haus-assistent: unbekannte Angabe: $1" >&2; exit 2 ;;
 esac
 """
 AUFTRAG = ("**Plan:** Kaskade 1 " + S + " Systemstand\n**Typ:** Produkt\n**Auftrag:** zeigt den Systemstand.\n"
            f"**Vorbild:** keins\n---\n\n## Schnittstelle\n\n- src/status.sh (neu) schreibt {AUF}Debian-Version: 13{ZU}.\n"
-           "- src/debian-assistent.sh: der Befehl status ruft src/status.sh.\n")
+           "- src/haus-assistent.sh: der Befehl status ruft src/status.sh.\n")
 SCHNITT = (f"## Stufe 1 {S} Status\nneu: src/status.sh\ninhalt: zeigt die Version.\n\n"
-           f"## Stufe 2 {S} Einstieg\naendern: src/debian-assistent.sh\nfunktion: start\ninhalt: status im case.\n")
-FOKUS = f"{Z}fokus\nnaht: debian-assistent.start: status ruft status.sh.\n{Z}\n"
+           f"## Stufe 2 {S} Einstieg\naendern: src/haus-assistent.sh\nfunktion: start\ninhalt: status im case.\n")
+FOKUS = f"{Z}fokus\nnaht: haus-assistent.start: status ruft status.sh.\n{Z}\n"
 STATUS = f'**Umsetzung:** neu.\n\n{Z}bash\n#!/usr/bin/env bash\nset -euo pipefail\n\nversion() {{\n    echo "Debian-Version: 13"\n}}\n\nversion\n{Z}\n'
 START = (f'**Umsetzung:** status im case.\n\n{Z}bash\ncase "${{1:-}}" in\n    status) bash "$(dirname "$0")/status.sh" ;;\n'
-         f'    "" | --hilfe | -h) hilfe ;;\n    *) echo "debian-assistent: unbekannte Angabe: $1" >&2; exit 2 ;;\nesac\n{Z}\n')
+         f'    "" | --hilfe | -h) hilfe ;;\n    *) echo "haus-assistent: unbekannte Angabe: $1" >&2; exit 2 ;;\nesac\n{Z}\n')
 TEST_KOPF = ("import subprocess\nfrom pathlib import Path\n\nWURZEL = Path(__file__).resolve().parents[1]\n\n\n")
 TESTS = {1: TEST_KOPF + "def test_status():\n    r = subprocess.run(['bash', str(WURZEL / 'src' / 'status.sh')], "
                         "capture_output=True, text=True)\n    assert r.stdout == 'Debian-Version: 13\\n'\n",
          2: TEST_KOPF + "def test_einstieg():\n    r = subprocess.run(['bash', str(WURZEL / 'src' / "
-                        "'debian-assistent.sh'), 'status'], capture_output=True, text=True)\n"
+                        "'haus-assistent.sh'), 'status'], capture_output=True, text=True)\n"
                         "    assert r.returncode == 0 and 'Debian-Version: 13' in r.stdout\n"}
 
 
 def _wurzel(tmp_path):
     w = tmp_path / "projekt"
     (w / "src").mkdir(parents=True)
-    (w / "src" / "debian-assistent.sh").write_text(EINSTIEG, encoding="utf-8")
+    (w / "src" / "haus-assistent.sh").write_text(EINSTIEG, encoding="utf-8")
     (w / "werkbank.toml").write_text('[techstack]\nstack = "bash"\n', encoding="utf-8")
     (w / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\n', encoding="utf-8")
     return w
@@ -80,7 +80,7 @@ def test_schnitt_nimmt_skripte_mit_bindestrich_und_start(tmp_path):
     w = _wurzel(tmp_path)
     schnitt = planer.schnitt_lesen(SCHNITT, w, BASH)
     assert [(s["datei"], s["neu"], s["funktionen"]) for s in schnitt] == [
-        ("src/status.sh", True, []), ("src/debian-assistent.sh", False, ["start"])]
+        ("src/status.sh", True, []), ("src/haus-assistent.sh", False, ["start"])]
     with pytest.raises(planer.NichtInForm, match=r"src/status\.py ist keine Datei src/<name>\.sh"):
         planer.schnitt_lesen(SCHNITT.replace("src/status.sh", "src/status.py"), w, BASH)
     with pytest.raises(planer.NichtInForm, match="keine Datei src/<name>.py"):
@@ -102,13 +102,13 @@ def test_vorlage_im_zaun_bash_mit_bash_n_und_teilen():
 def test_zaun_namen_und_fokus():
     assert planer.zaun_namen(START, BASH) == [bashteile.START]
     assert planer.zaun_namen(STATUS, BASH) == ["version", bashteile.START]
-    schnitt = [{"datei": "src/status.sh"}, {"datei": "src/debian-assistent.sh"}]
-    assert planer.fokus_lesen(FOKUS, schnitt) == ["naht: debian-assistent.start: status ruft status.sh."]
+    schnitt = [{"datei": "src/status.sh"}, {"datei": "src/haus-assistent.sh"}]
+    assert planer.fokus_lesen(FOKUS, schnitt) == ["naht: haus-assistent.start: status ruft status.sh."]
 
 
 def test_uebersicht_nennt_die_teile_je_skript(tmp_path):
     w = _wurzel(tmp_path)
-    assert planer.uebersicht(w, "", BASH) == ("src/debian-assistent.sh: debian-assistent — Setup-Assistent für "
+    assert planer.uebersicht(w, "", BASH) == ("src/haus-assistent.sh: haus-assistent — Setup-Assistent für "
                                               "Debian im Terminal.\n  hilfe()\n  start (Startblock)\n")
     assert planer.uebersicht(w, "") == "\n"
 
@@ -169,5 +169,5 @@ def test_ein_ganzer_lauf_in_bash(tmp_path, monkeypatch):
     assert code == 0, meldung
     assert anfragen == ["schnitt", "vorlage", "vorlage", "fokus"]
     plan = (w / PLAN).read_text(encoding="utf-8")
-    assert "neu: src/status.sh\n" in plan and "aendern: src/debian-assistent.sh\nfunktion: start\n" in plan
-    assert (w / "src" / "debian-assistent.sh").read_text(encoding="utf-8") == EINSTIEG, "Das Repo bleibt, wie es ist."
+    assert "neu: src/status.sh\n" in plan and "aendern: src/haus-assistent.sh\nfunktion: start\n" in plan
+    assert (w / "src" / "haus-assistent.sh").read_text(encoding="utf-8") == EINSTIEG, "Das Repo bleibt, wie es ist."

@@ -88,16 +88,16 @@ def _plan(wurzel, stufe, fokus):
 
 
 def test_aushaertung_prueft_naht_und_funktion_in_bash(tmp_path):
-    _schreibe(tmp_path, "src/debian-assistent.sh", SKRIPT_ALT)
-    plan = _plan(tmp_path, "aendern: src/debian-assistent.sh\nfunktion: eins\nfunktion: zwei\nfunktion: start\n",
-                 "naht: debian-assistent.eins: gibt 1 aus.\n")
+    _schreibe(tmp_path, "src/haus-assistent.sh", SKRIPT_ALT)
+    plan = _plan(tmp_path, "aendern: src/haus-assistent.sh\nfunktion: eins\nfunktion: zwei\nfunktion: start\n",
+                 "naht: haus-assistent.eins: gibt 1 aus.\n")
     assert aushaertung.naht_pruefen(tmp_path, plan) == []
     assert aushaertung.funktion_pruefen(tmp_path, plan) == ([], [])
-    plan = _plan(tmp_path, "aendern: src/debian-assistent.sh\nfunktion: drei\n", "naht: andere.x: nichts.\n")
+    plan = _plan(tmp_path, "aendern: src/haus-assistent.sh\nfunktion: drei\n", "naht: andere.x: nichts.\n")
     assert aushaertung.naht_pruefen(tmp_path, plan) == [
         "fokus: naht andere.x: nichts. nennt keine Datei aus aendern oder neu einer Stufe"]
     assert aushaertung.funktion_pruefen(tmp_path, plan)[0] == [
         "Stufe 1: funktion drei steht in keiner Datei aus aendern und in keiner Vorlage"]
-    plan = _plan(tmp_path, "aendern: src/debian-assistent.sh\n", "naht: debian-assistent.eins: gibt 1 aus.\n")
+    plan = _plan(tmp_path, "aendern: src/haus-assistent.sh\n", "naht: haus-assistent.eins: gibt 1 aus.\n")
     assert aushaertung.funktion_pruefen(tmp_path, plan)[1] == [
-        "Stufe 1: ändert src/debian-assistent.sh ohne Zeile funktion (kein Zaun, keine Teile)"]
+        "Stufe 1: ändert src/haus-assistent.sh ohne Zeile funktion (kein Zaun, keine Teile)"]

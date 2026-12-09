@@ -259,7 +259,7 @@ def doppel(text, fund, eigene):
 
 def ziel(hm, eigene):
     """Der Reproducer-Test des Funds: tests/test_hm<n>_<Stamm der ersten Datei>.py (K23), ein - im Stamm als _ (ein
-    Skript wie debian-assistent.sh, Welle S8c1)."""
+    Skript wie haus-assistent.sh, Welle S8c1)."""
     return f"tests/test_{hm.lower().replace('-', '')}_{Path(eigene[0]).stem.replace('-', '_')}.py"
 
 

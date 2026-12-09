@@ -16,12 +16,12 @@ import sweep
 
 SKRIPT = ("#!/usr/bin/env bash\nset -euo pipefail\n\nversion() {\n    echo 13\n}\n\nupdates() {\n    echo 0\n}\n\n"
           "version\nupdates\n")
-PUNKT = "debian-assistent.start: status ruft status.sh; version und updates geben je eine Zeile aus."
+PUNKT = "haus-assistent.start: status ruft status.sh; version und updates geben je eine Zeile aus."
 
 
 def test_dateien_nimmt_skripte():
-    geaendert = ["src/debian-assistent.sh", "src/status.sh", "src/fremd.sh", "src/x.py"]
-    assert sweep.dateien(PUNKT, geaendert) == ["src/debian-assistent.sh", "src/status.sh"]
+    geaendert = ["src/haus-assistent.sh", "src/status.sh", "src/fremd.sh", "src/x.py"]
+    assert sweep.dateien(PUNKT, geaendert) == ["src/haus-assistent.sh", "src/status.sh"]
 
 
 def test_anfrage_nennt_die_sprache_der_dateien():
@@ -45,7 +45,7 @@ def test_doppel_ziel_und_ort_namen_in_bash():
             "- **Reproducer-Test**: `tests/test_hm5_status.py`\n")
     fund = {"Erwartung": ['Zusicherung "version zeigt 13": 13']}
     assert sweep.doppel(buch, fund, ["src/status.sh"]) == "HM-5"
-    assert sweep.ziel("HM-7", ["src/debian-assistent.sh"]) == "tests/test_hm7_debian_assistent.py"
+    assert sweep.ziel("HM-7", ["src/haus-assistent.sh"]) == "tests/test_hm7_haus_assistent.py"
     fund = {"Reproschritte": ["1. `bash src/status.sh`"], "Erwartung": ["`version` gibt 13 aus"],
             "Realität": ["`updates` fehlt"]}
     assert sweep.ort_namen(fund, {"src/status.sh": SKRIPT}) == ["version", "updates"]

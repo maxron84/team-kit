@@ -22,22 +22,22 @@ import pytest
 import bashteile
 
 GERUEST = """#!/usr/bin/env bash
-# debian-assistent — Setup-Assistent
+# haus-assistent — Setup-Assistent
 #
 # Gerüst.
 set -euo pipefail
 
 hilfe() {
     cat <<'EOF'
-debian-assistent — Setup-Assistent und Berater für Debian, im Terminal.
+haus-assistent — Setup-Assistent und Berater für Debian, im Terminal.
 
-Aufruf: debian-assistent.sh [--hilfe]
+Aufruf: haus-assistent.sh [--hilfe]
 EOF
 }
 
 case "${1:-}" in
     "" | --hilfe | -h) hilfe ;;
-    *) echo "debian-assistent: unbekannte Angabe: $1" >&2; hilfe >&2; exit 2 ;;
+    *) echo "haus-assistent: unbekannte Angabe: $1" >&2; hilfe >&2; exit 2 ;;
 esac
 """
 
@@ -80,7 +80,7 @@ def test_einsetzen_ersetzt_fuegt_ein_und_tauscht_den_startblock():
             "hilfe() {\n    echo neu\n}\n\nstatus() {\n    echo status\n}\n\n"
             'case "${1:-}" in\n    status) status ;;\n    *) hilfe ;;\nesac\n')
     neu = bashteile.einsetzen(GERUEST, code, neu=False)
-    assert neu.startswith("#!/usr/bin/env bash\n# debian-assistent — Setup-Assistent\n")
+    assert neu.startswith("#!/usr/bin/env bash\n# haus-assistent — Setup-Assistent\n")
     assert neu.count("hilfe() {") == 1 and "    echo neu\n" in neu and "cat <<'EOF'" not in neu
     assert neu.index('STATUS_QUELLE="') < neu.index("hilfe() {") < neu.index("status() {") < neu.index('case "${1:-}"')
     assert "status) status ;;" in neu and "unbekannte Angabe" not in neu
@@ -101,10 +101,10 @@ def test_code_oberster_ebene_vor_der_letzten_funktion_des_codes_ist_ein_fehler()
 
 def test_zeichenketten():
     code = ("hilfe() {\n    cat <<'EOF'\nAufruf: x [--hilfe]\nZweite Zeile\nEOF\n}\n"
-            "echo \"debian-assistent: unbekannte Angabe: $1\" >&2\nprintf '%s\\n' 'Version:'\n")
+            "echo \"haus-assistent: unbekannte Angabe: $1\" >&2\nprintf '%s\\n' 'Version:'\n")
     ketten = bashteile.zeichenketten(code)
     assert "Aufruf: x [--hilfe]\nZweite Zeile" in ketten
-    assert "debian-assistent: unbekannte Angabe: $1" in ketten and "Version:" in ketten
+    assert "haus-assistent: unbekannte Angabe: $1" in ketten and "Version:" in ketten
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash fehlt")

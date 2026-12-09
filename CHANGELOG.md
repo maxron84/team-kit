@@ -121,7 +121,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   sagen dem Modell „in einem Bash-Projekt“ und zäunen ein Skript als `bash`
   ein. Bleibt die Antwort leer, zerlegen sie ein Skript nach seinen
   Funktionen (`bashteile`); Doppel und Orte erkennen sie auch an `.sh`, der
-  Reproducer-Test heißt bei `debian-assistent.sh` `test_hm<n>_debian_assistent.py`.
+  Reproducer-Test heißt bei `haus-assistent.sh` `test_hm<n>_haus_assistent.py`.
   `test_kit_s5b` prüft jetzt genauer: Aus `wege` nimmt der Sweep nur die
   Tabelle der Sprachen, keinen Wert aus `werkbank.toml`. Test:
   `geteilt/werkbank/tests/test_kit_s8c1_sweep_bash.py`; am Stand davor rot.
