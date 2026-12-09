@@ -254,6 +254,14 @@ hinten.
   ist eine Probe mit dem lokalen Modell vor jeder neuen Sprache (`BL-394`,
   unten „Fragen an den Owner — nach S8“). Neu ist `BL-393`: Das Interview
   der Werkbank kennt Bash nicht und bietet PowerShell an.
+- **S9a ist gebaut** (2026-12-09, `24019aa`): Wissen je Sprache — je Sprache
+  ein Ordner `geteilt/werkbank/wissen/<sprache>/` mit Index und Karten,
+  `werkbank.py wissen [<sprache> [<thema>]]` für den Berater, bis zu drei
+  passende Karten in der Anfrage nach der Vorlage und in den Annahmen des
+  Plans, Installation, Update, Kit-Stand und das Briefing des Beraters; dazu
+  zehn Karten für Bash. Gefragt wurde nichts; was der Bau entschied, steht
+  unten im Abschnitt S9. Vor S9c hat der Owner `shellcheck` und `ruff`
+  installiert (unten, „Fragen an den Owner — vor S9c“).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -316,7 +324,7 @@ hinten.
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
-| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst** | `BL-397` | L |
+| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert** | `BL-397` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -525,6 +533,18 @@ korrigiert, wörtlich: „Korrektur: Mindestens eine gute bis sehr gute Programm
 | In welcher Sprache? | **Deutsch** (wie empfohlen), wie alle Vorgaben des Kits; Fachbegriffe und Code bleiben englisch |
 | Welche Reihenfolge? | **Python und Bash zuerst** (wie empfohlen); Dart/Flutter, HTML/CSS/JS und PowerShell mit ihrer Probe (`BL-394`), PowerShell auf der Windows-Maschine |
 
+## Fragen an den Owner — vor S9c, entschieden 2026-12-09
+
+Nur was S9c blockierte: Auf der Maschine fehlten `shellcheck` und `ruff`.
+**Der Owner hat beide wie empfohlen entschieden**, wörtlich: „Ja, mit apt
+(Recommended)“ und „Ja, mit pipx (Recommended)“. Danach, wörtlich:
+„shellcheck und ruff sind installiert“.
+
+| Frage | Entschieden |
+|---|---|
+| S9c prüft Bash im Bau mit `shellcheck`; es fehlt, Debian hat 0.10.0. Installierst du es mit `sudo apt install shellcheck`? | **Ja, mit apt** (wie empfohlen): `/usr/bin/shellcheck`, 0.10.0 |
+| S9c prüft Python im Bau mit `ruff`; es fehlt, Debian hat kein Paket, `pipx` ist da. Installierst du es mit `pipx install ruff`? | **Ja, mit pipx** (wie empfohlen): `~/.local/bin/ruff`, 0.17.6, im PATH |
+
 ## S9 — Wissen je Sprache (eingeplant am 2026-12-08)
 
 Aus `BL-397`. Der Maßstab ist das Ziel des Owners, korrigiert: mindestens gute
@@ -558,6 +578,69 @@ Danach bekommen Dart/Flutter, das Frontend und PowerShell ihre Karten mit
 ihrer Welle. Empfehlung an den Owner: Das nächste Gespräch in `Feld J` und
 `architekt plan` erst nach S9a, damit der erste Plan in Bash schon mit den
 Karten entsteht.
+
+**S9a gebaut** (`24019aa`, 2026-12-09). Gefragt wurde nichts. Was der Bau
+entschied:
+
+- **Die Karten:** je Sprache `geteilt/werkbank/wissen/<sprache>/`, darin
+  `index.md` (eine Tabelle `| Thema | Stichworte | Datei |`) und die Karten.
+  Eine Karte beginnt mit `# <Thema>` wie im Index, hat die Abschnitte
+  `## Regel`, `## Beispiel` und `## Nicht so` und höchstens 1.500 Token nach
+  dem Schätzer der Werkbank. Jedes Codebeispiel nennt seine Sprache im Zaun;
+  `bash` besteht `bash -n`, `python` den Übersetzer. Was man nicht tut,
+  steht als Text mit Code in Backticks, nicht als Codeblock: Jeder Block ist
+  ein gutes Beispiel, und S9c kann ihn mit `shellcheck` und `ruff` prüfen.
+- **Die Karten für Bash:** Gerüst eines Skripts (nach `bashteile`), Quoting,
+  Fehler und Exit-Codes, Eingaben und Optionen, Umgebung und Attrappen,
+  Dateien und Text, Befehle zum Kopieren, Tests mit pytest, Stil, Fallen; 694
+  bis 1.130 Token. Die Beispiele heißen `werkzeug`, nicht wie ein Feld; Ziel
+  ist Bash ab 4.4.
+- **Die Auswahl** (`wissen.auswahl`): je Stichwort einer Karte, das in der
+  Stufe steht (Schnitt: Titel, `neu:` oder `aendern:`, `funktion:`,
+  `inhalt:`), zwei Punkte, je Stichwort im Auftrag einen. Ein Stichwort zählt
+  am Anfang eines Worts, groß oder klein. Höchstens drei Karten mit Punkten,
+  bei Gleichstand in der Folge des Index, zusammen höchstens 4.500 Token.
+- **In der Anfrage nach der Vorlage** stehen die Karten gleich nach der
+  Vorgabe, vor dem Auftrag, unter `=== WISSEN ===`, mit den Ordnern des
+  Projekts (`_mit_ordnern`). Ohne Karten ist die Anfrage Zeichen für Zeichen
+  wie vorher. Passt sie mit Karten nicht ins Fenster, fällt die letzte weg,
+  und stderr nennt es; der Plan hält nie an den Karten. Die Annahmen des Plans
+  nennen die Karten je Stufe, als Spur für das Gegenlesen.
+- **Nicht in S9a:** Die Runde der Selbstprüfung und der Testschreiber bekommen
+  keine Karten; die Runden des Wortlauts schon, sie wiederholen die Anfrage
+  nach der Vorlage.
+- **Das Verb:** ohne Wert die Sprachen mit der Zahl ihrer Karten, mit Sprache
+  der Index, mit Thema die Karte (die Datei mit oder ohne `.md` oder das
+  Thema). Unbekanntes endet mit Exit 2 und nennt, was es gibt, bei einem
+  Stichwort auch die Karten, die es tragen; ein kaputter Index endet mit
+  Exit 3.
+- **Installation:** `install.sh` und `install.ps1` (blind) legen jede Karte
+  nach `team/werkbank/wissen/<sprache>/`; `kit_stand.kit_dateien` kennt sie,
+  und das Update setzt eine geänderte zurück und sichert sie. Eine Karte, die
+  das Kit entfernt, bleibt im Projekt liegen, wie eine entfernte `.py`.
+- **Das Briefing des Beraters:** Für die Schnittstelle schlägt er nach; erst
+  der Index, dann die eine Karte, die passt, nie den ganzen Ordner. `TEAM.md`
+  nennt das Wissen bei der Werkbank; `test_kit_s5a` kennt das neue Verb.
+
+**Nachweis S9a:** `geteilt/werkbank/tests/test_kit_s9a_wissen.py` (35) und
+`geteilt/tests/test_bl397_s9a_wissen_je_sprache.py` (3), am Stand davor rot.
+Schnelle Prüfer grün; README nach einer frischen Installation: 3055 Fälle,
+256 Testdateien, 331 Dateien. Kit-Suite 2588 passed, rot nur `test_bl173`;
+Werkbank 2277 passed, 12 skipped; `kit-test.sh` grün in 1645 s, in der
+Installation mit `--lokal` die Werkbank 2277 passed. Der erste Lauf von
+`kit-test.sh` brach ab: Der Owner hatte sich versehentlich abgemeldet
+(Strg+Alt+Entf in GNOME meldet nach 60 Sekunden ab). Er hat die
+Tastenkombination abgestellt; der zweite Lauf war grün.
+
+**Für S9c schon gelesen** (2026-12-09): `shellcheck` findet in den Beispielen
+der Bash-Karten nichts, auch auf der Stufe `style`. `ruff` 0.17.6 prüft schon
+ohne Konfiguration mehr als früher (die Ordnung der imports, `check` bei
+`subprocess.run`); S9c legt die Regeln darum selbst fest. Vorschlag:
+`shellcheck -S info` (darin das Quoting, SC2086) und `ruff check --isolated`
+mit `E4`, `E7`, `E9`, `F` und `B` ohne `B905`. Es zählt nur, was die
+Änderung neu hineinbringt, sonst scheitert jede Stufe an altem Code. Die Tests
+nehmen Attrappen über `WERKBANK_SHELLCHECK` und `WERKBANK_RUFF`; so bleibt die
+Suite gleich, ob die Werkzeuge auf der Maschine liegen oder nicht.
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 

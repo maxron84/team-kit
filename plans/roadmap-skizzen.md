@@ -729,3 +729,12 @@ Welle S9 (`BL-397`, entschieden 2026-12-08): Wissen je Sprache als kurze Karten
 für Berater und Planer, eigene Spickzettel auf Deutsch, Python und Bash
 zuerst — damit, wörtlich, „Mindestens eine gute bis sehr gute
 Programmierqualität“ gewährleistet ist, gleich welches Modell schreibt.
+
+**S9a gebaut, vor S9c entschieden am 2026-12-09 (Owner, wie empfohlen).** Die
+Werkbank bringt Wissen je Sprache mit (`24019aa`): je Sprache ein Ordner mit
+Index und Karten, `werkbank.py wissen` für den Berater und bis zu drei
+passende Karten in der Anfrage nach der Vorlage für den Planer; dazu zehn
+Karten für Bash. Für S9c, die Mindestqualität im Bau, fehlten `shellcheck` und
+`ruff`. Der Owner wählte, wörtlich: „Ja, mit apt (Recommended)“ und „Ja, mit
+pipx (Recommended)“, und meldete: „shellcheck und ruff sind installiert“. Es
+folgen S9b, die Karten für Python, und S9c.
