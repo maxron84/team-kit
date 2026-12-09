@@ -270,7 +270,7 @@ def test_plan_gibt_dem_testschreiber_den_stand_vor_jeder_stufe(tmp_path, monkeyp
                          "**Vorbild:** keins\n---\n\n## Lage\n\nNeu.\n", encoding="utf-8")
     (w / "werkbank.toml").write_text('[techstack]\nstack = "bash"\n', encoding="utf-8")
     (w / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\n', encoding="utf-8")
-    vorgaben, vorlagen, staende = planer.vorgaben(BASH), [EINS, ZWEI], {}
+    vorgaben, vorlagen, staende = planer.vorgaben(BASH, w), [EINS, ZWEI], {}
     schnitt = (f"## Stufe 1 {S} Version\nneu: src/status.sh\ninhalt: zeigt die Version.\n\n"
                f"## Stufe 2 {S} Hilfe\naendern: src/status.sh\nfunktion: hilfe\ninhalt: die Hilfe.\n")
     fokus = f"{Z}fokus\nnaht: status.hilfe: gibt die Hilfe aus.\n{Z}\n"

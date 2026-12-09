@@ -16,7 +16,12 @@ Wer nachschlägt:
 - der Berater mit werkbank.py wissen [<sprache> [<thema>]] (main): erst der Index, dann eine Karte, nie der ganze
   Ordner — so sagt es sein Briefing;
 - plan in der Anfrage nach der Vorlage (auswahl, abschnitt): höchstens HOECHSTENS Karten, deren Stichworte in der Stufe
-  (doppelt gezählt) und im Auftrag (einfach) stehen, zusammen höchstens GRENZE_ANFRAGE_TOKEN.
+  (doppelt gezählt) und im Auftrag (einfach) stehen, zusammen höchstens GRENZE_ANFRAGE_TOKEN; zuerst die, deren
+  Stichworte im Titel der Stufe stehen (Welle S11c).
+
+In den Karten steht BEISPIEL_PRAEFIX für das Präfix der Umgebungsvariablen eines Projekts. plan und der Testschreiber
+setzen das des Projekts ein (praefix, Welle S11c): Im zweiten Plan in Bash in `Feld J` hießen sonst alle Variablen
+des Produkts WERKZEUG_…, abgeschrieben aus Karten und Vorgabe.
 """
 import re
 import sys
@@ -32,6 +37,8 @@ TEILE = ("Regel", "Beispiel", "Nicht so")
 HOECHSTENS = 3
 GRENZE_KARTE_TOKEN = 1500
 GRENZE_ANFRAGE_TOKEN = 4500
+BEISPIEL_PRAEFIX = "WERKZEUG_"
+_UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 _ZEILE = re.compile(r"^\|(.*)\|$")
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
 
@@ -111,19 +118,26 @@ def punkte(karte, auftrag, stufe):
     return sum(2 * trifft(w, stufe) + trifft(w, auftrag) for w in karte.stichworte)
 
 
-def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=()):
+def im_titel(karte, titel):
+    """Wie viele Stichworte einer Karte im Titel einer Stufe stehen (trifft; Welle S11c, BL-406)."""
+    return sum(trifft(w, titel) for w in karte.stichworte) if titel else 0
+
+
+def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel=""):
     """Die Karten für eine Anfrage, je (Karte, Text): zuerst die Karten aus pflicht (Dateien, in dieser Folge, gleich
-    welche Punkte; Welle S10a: der Testschreiber bekommt immer die Karte zu den Tests), dann die übrigen nach Punkten
-    (punkte), bei Gleichstand in der Folge des Index; nur Karten mit Punkten, zusammen höchstens HOECHSTENS. Eine
-    Karte, mit der der Abschnitt (abschnitt) über grenze (Vorgabe GRENZE_ANFRAGE_TOKEN) käme, fällt aus, und die
-    nächste wird versucht. Ohne Karten der Sprache keine; WissenFalsch aus index."""
+    welche Punkte; Welle S10a: der Testschreiber bekommt immer die Karte zu den Tests), dann die übrigen, zuerst nach
+    den Stichworten im Titel der Stufe (im_titel, mehr zuerst; Welle S11c, BL-406 — der Titel nennt das Thema der
+    Stufe), dann nach Punkten (punkte), bei Gleichstand in der Folge des Index; nur Karten mit Punkten oder einem
+    Treffer im Titel, zusammen höchstens HOECHSTENS. Ohne titel zählen nur die Punkte. Eine Karte, mit der der
+    Abschnitt (abschnitt) über grenze (Vorgabe GRENZE_ANFRAGE_TOKEN) käme, fällt aus, und die nächste wird versucht.
+    Ohne Karten der Sprache keine; WissenFalsch aus index."""
     grenze = GRENZE_ANFRAGE_TOKEN if grenze is None else grenze
     karten = index(sprache)
     vorne = [k for datei in pflicht for k in karten if k.datei == datei]
-    rang = sorted(((punkte(k, auftrag, stufe), i, k) for i, k in enumerate(karten) if k not in vorne),
-                  key=lambda t: (-t[0], t[1]))
+    rang = sorted(((im_titel(k, titel), punkte(k, auftrag, stufe), i, k) for i, k in enumerate(karten)
+                   if k not in vorne), key=lambda t: (-t[0], -t[1], t[2]))
     gewaehlt = []
-    for karte in vorne + [k for wert, _, k in rang if wert > 0]:
+    for karte in vorne + [k for oben, wert, _, k in rang if oben or wert > 0]:
         if len(gewaehlt) >= HOECHSTENS:
             break
         kandidat = gewaehlt + [(karte, lesen(sprache, karte))]
@@ -132,16 +146,37 @@ def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=()):
     return gewaehlt
 
 
-def abschnitt(karten, sprache):
+def praefix(wurzel):
+    """Das Präfix der Umgebungsvariablen eines Projekts (Welle S11c, BL-405): der Name seines Ordners in
+    Großbuchstaben, Umlaute umschrieben, jedes andere Zeichen außer Buchstabe und Ziffer als _, dazu _ am Ende — aus
+    haus-assistent wird HAUS_ASSISTENT_; beginnt er mit einer Ziffer, steht _ davor. Ohne Buchstabe und Ziffer
+    BEISPIEL_PRAEFIX."""
+    name = re.sub(r"[^A-Za-z0-9]+", "_", Path(wurzel).resolve().name.translate(_UMLAUTE)).strip("_").upper()
+    if not name:
+        return BEISPIEL_PRAEFIX
+    return f"{'_' if name[0].isdigit() else ''}{name}_"
+
+
+def mit_praefix(text, praefix_des_projekts):
+    """Der Text mit dem Präfix des Projekts statt BEISPIEL_PRAEFIX (Welle S11c)."""
+    return text.replace(BEISPIEL_PRAEFIX, praefix_des_projekts)
+
+
+def abschnitt(karten, sprache, praefix_des_projekts=None):
     """Der Abschnitt der Anfrage: leer ohne Karte; sonst eine Leerzeile, === WISSEN ===, ein Satz, wofür die Karten
-    gelten, und je Karte die Zeile --- wissen/<sprache>/<datei> --- mit ihrem Text."""
+    gelten, und je Karte die Zeile --- wissen/<sprache>/<datei> --- mit ihrem Text. Mit praefix_des_projekts
+    (Welle S11c, BL-405) steht es in den Karten statt BEISPIEL_PRAEFIX, und ein Satz nennt es."""
     if not karten:
         return ""
     name = getattr(wege.sprache(sprache), "projekt", sprache)
     teile = [f"\n=== WISSEN ===\nSo programmiert dieses Projekt in {name}: die Karten unten, gewählt nach den "
              "Stichworten dieser Stufe und des Auftrags. Halte dich an sie, wo sie deine Stufe betreffen; die Regeln "
              "oben und die Schnittstelle im Auftrag gehen vor.\n"]
-    teile += [f"\n--- wissen/{sprache}/{k.datei} ---\n{text.rstrip()}\n" for k, text in karten]
+    if praefix_des_projekts and praefix_des_projekts != BEISPIEL_PRAEFIX:
+        teile.append(f"Die Umgebungsvariablen dieses Projekts beginnen mit {praefix_des_projekts}.\n")
+    for k, text in karten:
+        text = mit_praefix(text, praefix_des_projekts) if praefix_des_projekts else text
+        teile.append(f"\n--- wissen/{sprache}/{k.datei} ---\n{text.rstrip()}\n")
     return "".join(teile)
 
 

@@ -74,9 +74,10 @@ def test_jede_zeile_jeder_karte_hat_hoechstens_120_zeichen(sprache, karte):
 def test_plan_gibt_in_python_die_passenden_karten_mit(tmp_path):
     a = {"text": AUFTRAG, "dateien": [], "sprache": PY}
     text = planer.anfrage_vorlage(a, tmp_path, SCHNITT, [], SCHNITT[0])
-    karten = wissen.auswahl("python", AUFTRAG, planer.schnitt_text(SCHNITT))
+    karten = wissen.auswahl("python", AUFTRAG, planer.schnitt_text(SCHNITT), titel=SCHNITT[0]["titel"])
     assert "umgebung.md" in [k.datei for k, _ in karten], [k.datei for k, _ in karten]
-    assert text.startswith(planer.VORLAGE + wissen.abschnitt(karten, "python") + "\n=== AUFTRAG ===\n")
+    assert text.startswith(planer.VORLAGE + wissen.abschnitt(karten, "python", wissen.praefix(tmp_path))
+                           + "\n=== AUFTRAG ===\n")
     assert "So programmiert dieses Projekt in Python:" in text
 
 
@@ -87,6 +88,7 @@ def test_die_annahmen_nennen_die_karten_auch_in_python():
          "pfad": "plans/team-kaskade-2-pakete/auftrag.md"}
     vorlage = '**Umsetzung:** neu.\n\n```python\n"""pakete: fehlende Pakete."""\n\n\ndef f():\n    """Nichts."""\n```'
     text = planer.plan_text(a, SCHNITT, [vorlage], ["naht: pakete.f: f sagt nichts."])
-    namen = ", ".join(k.datei[:-3] for k, _ in wissen.auswahl("python", AUFTRAG, planer.schnitt_text(SCHNITT)))
+    namen = ", ".join(k.datei[:-3] for k, _ in wissen.auswahl("python", AUFTRAG, planer.schnitt_text(SCHNITT),
+                                                              titel=SCHNITT[0]["titel"]))
     assert ("- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen python <thema>): "
             f"Stufe 1: {namen}.\n") in text

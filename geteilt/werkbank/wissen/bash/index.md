@@ -3,7 +3,9 @@
 So programmiert dieses Projekt in Bash. Je Karte eine Zeile: Thema, Stichworte, Datei. Nachschlagen heißt: erst
 diese Tabelle, dann die eine Karte, die passt — `python3 team/werkbank/werkbank.py wissen bash <thema>`, das Thema
 als Name der Datei ohne `.md`. `plan` gibt dem Modell je Stufe bis zu drei Karten, deren Stichworte in der Stufe und
-im Auftrag stehen; `neu:` und `start` treffen den Schnitt einer Stufe.
+im Auftrag stehen, zuerst die mit Stichworten im Titel der Stufe; `neu:` und `start` treffen den Schnitt einer Stufe.
+`WERKZEUG_` steht in den Karten für das Präfix der Umgebungsvariablen; `plan` und der Testschreiber setzen das des
+Projekts ein, aus dem Namen seines Ordners.
 
 | Thema | Stichworte | Datei |
 |---|---|---|

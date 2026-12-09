@@ -156,11 +156,12 @@ def test_ein_index_mit_einer_fehlenden_karte_ist_wissenfalsch(tmp_path, monkeypa
 def test_die_anfrage_nach_der_vorlage_traegt_die_karten_gleich_nach_der_vorgabe(tmp_path):
     a = {"text": AUFTRAG, "dateien": [], "sprache": BASH}
     text = planer.anfrage_vorlage(a, tmp_path, SCHNITT, [], SCHNITT[0])
-    karten = wissen.auswahl("bash", AUFTRAG, planer.schnitt_text([SCHNITT[0]]))
+    karten = wissen.auswahl("bash", AUFTRAG, planer.schnitt_text([SCHNITT[0]]), titel=SCHNITT[0]["titel"])
     assert 1 <= len(karten) <= wissen.HOECHSTENS
-    assert text.startswith(planer.vorgaben(BASH)["vorlage"] + wissen.abschnitt(karten, "bash") + "\n=== AUFTRAG ===\n")
+    assert text.startswith(planer.vorgaben(BASH, tmp_path)["vorlage"]  # Welle S11c: mit dem Präfix des Projekts
+                           + wissen.abschnitt(karten, "bash", wissen.praefix(tmp_path)) + "\n=== AUFTRAG ===\n")
     assert "\n=== WISSEN ===\n" in text and text.index("=== WISSEN ===") < text.index("=== AUFTRAG ===")
-    assert all(inhalt in text for _, inhalt in karten)
+    assert all(wissen.mit_praefix(inhalt, wissen.praefix(tmp_path)).rstrip() in text for _, inhalt in karten)
     assert "umgebung.md" in [k.datei for k, _ in karten], "Umgebungsvariablen und Attrappen stehen in der Stufe."
 
 
@@ -179,7 +180,7 @@ def test_ohne_karten_ist_die_anfrage_zeichen_fuer_zeichen_wie_vorher(tmp_path, m
     monkeypatch.setattr(wissen, "ORDNER", tmp_path / "leer")
     a = {"text": AUFTRAG, "dateien": [], "sprache": BASH}
     text = planer.anfrage_vorlage(a, tmp_path, SCHNITT, [], SCHNITT[0])
-    assert text == (f"{planer.vorgaben(BASH)['vorlage']}\n=== AUFTRAG ===\n{AUFTRAG}\n=== SCHNITT ===\n"
+    assert text == (f"{planer.vorgaben(BASH, tmp_path)['vorlage']}\n=== AUFTRAG ===\n{AUFTRAG}\n=== SCHNITT ===\n"
                     f"{planer.schnitt_text(SCHNITT)}\n=== DIESE STUFE ===\n{planer.schnitt_text(SCHNITT)}"
                     f"\n=== FRÜHERE STUFEN ===\nkeine\n\n=== DATEIEN ===\n")
 
@@ -205,7 +206,8 @@ def test_die_annahmen_des_plans_nennen_die_karten_je_stufe(tmp_path, monkeypatch
     vorlage = "**Umsetzung:** neu.\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n\nv() {\n    :\n}\n\nv\n```"
     fokus = ["naht: status.v: v sagt nichts."]
     text = planer.plan_text(a, SCHNITT, [vorlage], fokus)
-    namen = ", ".join(Path(k.datei).stem for k, _ in wissen.auswahl("bash", AUFTRAG, planer.schnitt_text(SCHNITT)))
+    namen = ", ".join(Path(k.datei).stem for k, _ in wissen.auswahl("bash", AUFTRAG, planer.schnitt_text(SCHNITT),
+                                                                    titel=SCHNITT[0]["titel"]))
     assert ("\n- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen bash <thema>): "
             f"Stufe 1: {namen}.\n") in text, text[text.find("## Annahmen"):]
     monkeypatch.setattr(wissen, "ORDNER", tmp_path / "leer")

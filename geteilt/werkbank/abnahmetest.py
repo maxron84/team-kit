@@ -425,7 +425,7 @@ def _wissen(wurzel, aufgabe):
         karten = wissen.auswahl(sprache.name, "", aufgabe, pflicht=("tests.md",))
     except (wege.WegFalsch, wissen.WissenFalsch):
         return ""
-    return wissen.abschnitt(karten, sprache.name).lstrip("\n") + "\n" if karten else ""
+    return wissen.abschnitt(karten, sprache.name, wissen.praefix(wurzel)).lstrip("\n") + "\n" if karten else ""
 
 
 def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_GEGENLESER, pruefen=None,

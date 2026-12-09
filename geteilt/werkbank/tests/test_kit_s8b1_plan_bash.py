@@ -144,7 +144,7 @@ def test_ein_ganzer_lauf_in_bash(tmp_path, monkeypatch):
     w = _wurzel(tmp_path)
     (w / ORT).parent.mkdir(parents=True)
     (w / ORT).write_text(AUFTRAG, encoding="utf-8")
-    vorgaben, anfragen, vorlagen = planer.vorgaben(BASH), [], [STATUS, START]
+    vorgaben, anfragen, vorlagen = planer.vorgaben(BASH, w), [], [STATUS, START]
 
     def auftrag(url, modell, text, max_tokens=0, denkstufe=""):
         for was in ("runde", "vorlage", "schnitt", "fokus"):

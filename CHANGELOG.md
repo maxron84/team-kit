@@ -11,6 +11,25 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Karten, die das Modell nicht abschreibt, und die Karte zum Titel der
+  Stufe** (`BL-405`, `BL-406`; Skizze H, Welle S11c). Im zweiten Plan in Bash in
+  `Feld J` hießen alle Umgebungsvariablen des Produkts `WERKZEUG_…` wie in den
+  Karten und in der Vorgabe, und die Zeile für sudo trug ein Label
+  (`sudo: sudo apt update && …`). Die Karte „Befehle zum Kopieren“ kam in keiner
+  Stufe mit, auch nicht in Stufe 4 „sudo-Befehl zum Kopieren“: Karten mit vielen
+  breiten Stichworten sammelten mehr Punkte. Jetzt setzen `plan` und der
+  Testschreiber das Präfix des Projekts ein, aus dem Namen seines Ordners
+  (`wissen.praefix`; aus `haus-assistent` wird `HAUS_ASSISTENT_`): in die Karten
+  (`wissen.abschnitt`, mit einem Satz, der es nennt) und in die Vorgaben
+  (`planer.vorgaben` mit `wurzel`); die Vorgabe der Vorlage in Bash verlangt es
+  als Regel. `wissen.auswahl` nimmt mit `titel` zuerst die Karten, deren
+  Stichworte im Titel der Stufe stehen (`wissen.im_titel`), und `plan` gibt den
+  Titel mit; Stufe 4 aus `Feld J` bekäme „Befehle zum Kopieren“ als erste Karte.
+  Die Karte „Befehle zum Kopieren“ verbietet jedes Label vor dem Befehl,
+  „Umgebung und Attrappen“ nennt das Präfix, „Tests mit pytest“ nimmt die Namen
+  aus dem Skript. Test: `geteilt/werkbank/tests/test_kit_s11c_karten.py`; am
+  Stand davor rot (9 von 9).
+
 - **Ein Abnahmetest in Bash ersetzt jede Quelle; die echte Maschine liest er
   nie** (`BL-404`; Skizze H, Welle S11b). Im zweiten Plan in Bash in `Feld J`
   setzten die Tests der Stufen 2 bis 4 `WERKZEUG_OS_RELEASE`, das Skript las

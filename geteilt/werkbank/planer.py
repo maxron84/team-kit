@@ -336,7 +336,7 @@ def vorlage_lesen(text, neu=True, sprache=PY):
             else:
                 # Welle S10a (BL-401): eine ungequotete Variable als Befehl trägt Argumente oder Umleitungen in sich
                 fehler += [f"{stelle.replace(': ', ' des Codes: ', 1)} steht ungequotet als Befehl; in der Variable "
-                           "steht nur das Programm, etwa APT=\"${WERKZEUG_APT:-apt}\", und der Aufruf trägt Argumente "
+                           "steht nur das Programm, wie in den Regeln oben, und der Aufruf trägt Argumente "
                            "und Umleitungen: \"$APT\" list --upgradable 2>/dev/null"
                            for stelle in bashteile.befehle_in_variablen(zaeune[0][2])]
                 if not neu:
@@ -505,6 +505,9 @@ VORLAGE_BASH = ("Du bist der Architekt eines Bash-Projekts und schreibst den Tex
                 "- Ein Programm, das ein Test ersetzen muss, steht in einer Variable, und darin nur das Programm: "
                 "APT=\"${WERKZEUG_APT:-apt}\". Der Aufruf quotet sie und trägt Argumente und Umleitungen: "
                 "\"$APT\" list --upgradable 2>/dev/null. Nie eine ungequotete Variable als Befehl.\n"
+                # Welle S11c (BL-405): vorgaben mit wurzel setzt das Präfix des Projekts ein
+                "- Jede Umgebungsvariable, über die ein Test eine Quelle ersetzt, beginnt mit WERKZEUG_, dem Präfix "
+                "dieses Projekts.\n"
                 "- Eine Funktion beginnt in Spalte 0 mit name() { und endet mit } allein in Spalte 0; ihr Rumpf ist "
                 "eingerückt.\n"
                 "- Bei aendern nur ganze Teile: Funktion, Zuweisung oberster Ebene (NAME=...) und, nach der letzten "
@@ -544,14 +547,20 @@ RUNDE_FRUEHER_BASH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Bash-
     "Test.\n")
 
 
-def vorgaben(sprache=PY):
+def vorgaben(sprache=PY, wurzel=None):
     """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1), dazu
-    runde_frueher (Welle S10b)."""
+    runde_frueher (Welle S10b). Mit wurzel steht in jeder das Präfix des Projekts statt wissen.BEISPIEL_PRAEFIX
+    (Welle S11c, BL-405)."""
     if sprache.name == "python":
-        return {"schnitt": SCHNITT, "vorlage": VORLAGE, "fokus": FOKUS, "runde": RUNDE,
-                "runde_frueher": RUNDE_FRUEHER}
-    return {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
-            "runde_frueher": RUNDE_FRUEHER_BASH}
+        werte = {"schnitt": SCHNITT, "vorlage": VORLAGE, "fokus": FOKUS, "runde": RUNDE,
+                 "runde_frueher": RUNDE_FRUEHER}
+    else:
+        werte = {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
+                 "runde_frueher": RUNDE_FRUEHER_BASH}
+    if wurzel is None:
+        return werte
+    praefix = wissen.praefix(wurzel)
+    return {was: wissen.mit_praefix(text, praefix) for was, text in werte.items()}
 
 
 def runde_lesen(text, neu=True, sprache=PY):
@@ -607,7 +616,7 @@ def _wissen(a, s):
     Tests plan_text), gelten sie als leer. PlanFalsch, wenn ein Index nicht passt."""
     s = {"titel": "", "funktionen": [], "inhalt": "", **s}
     try:
-        return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]))
+        return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]), titel=s["titel"])
     except wissen.WissenFalsch as e:
         raise PlanFalsch(f"wissen: {e}") from None
 
@@ -622,19 +631,19 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
     if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
         dateien.append(s["datei"])
     sprache = a.get("sprache", PY)
-    vorgabe = _mit_ordnern(vorgaben(sprache)["vorlage"])
+    vorgabe, praefix = _mit_ordnern(vorgaben(sprache, wurzel)["vorlage"]), wissen.praefix(wurzel)
     rest = (f"\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
             f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
             f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}")
     karten = _wissen(a, s)
     gewaehlt = len(karten)
-    while karten and not bauauftrag.passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name)) + rest,
-                                          MODELL):
+    while karten and not bauauftrag.passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix))
+                                          + rest, MODELL):
         karten = karten[:-1]
     if len(karten) < gewaehlt:
         print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {len(karten)} von {gewaehlt} Karten des Wissens",
               file=sys.stderr)
-    return _passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name)) + rest, f"Stufe {s['nr']}")
+    return _passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix)) + rest, f"Stufe {s['nr']}")
 
 
 def anfrage_fokus(a, schnitt, texte):

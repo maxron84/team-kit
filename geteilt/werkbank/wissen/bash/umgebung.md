@@ -4,7 +4,7 @@
 
 - Jede Quelle, die ein Test ersetzen muss, ist eine Zuweisung oben im Skript, mit Umgebungsvariable und Vorgabe:
   eine Datei `OS_RELEASE="${WERKZEUG_OS_RELEASE:-/etc/os-release}"`, ein Programm `APT="${WERKZEUG_APT:-apt}"`.
-  Der Name beginnt mit dem des Werkzeugs, groß geschrieben; nennt die Schnittstelle ihn, dann so.
+  Der Name beginnt mit dem Präfix des Projekts, hier `WERKZEUG_`; nennt die Schnittstelle einen Namen, dann so.
 - In der Variable steht nur das Programm, nie Argumente oder Umleitungen. Du rufst sie gequotet, der Aufruf trägt
   den Rest: `"$APT" list --upgradable 2>/dev/null`. Der Test setzt die Variable auf eine Attrappe unter
   `tmp_path` oder stellt einen Ordner mit Attrappen vorn in `PATH`.

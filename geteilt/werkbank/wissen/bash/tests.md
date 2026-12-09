@@ -12,7 +12,8 @@
 - Geprüft wird, was die Schnittstelle zusagt: der Exit-Code, die Zeilen auf stdout (ganze Zeilen, wörtlich), die
   Meldung auf stderr.
 - Jede Quelle ist eine Attrappe unter `tmp_path`: eine Datei statt `/etc/os-release`, ein kleines Skript statt
-  `apt` oder `sudo`, gesetzt über die Umgebungsvariable der Schnittstelle oder vorn in `PATH`. Ein Test des
+  `apt` oder `sudo`, gesetzt über die Variable aus der Zuweisung oben im Skript (ihren Namen von dort, nie aus
+  diesem Beispiel) oder vorn in `PATH`. Ein Test des
   Ablaufs setzt sie für jede Quelle des Skripts, auch für die, die er nicht prüft. Kein Test liest die echte
   Maschine, ruft das echte `apt` oder `sudo` oder geht ins Netz.
 - Eine Attrappe schreibt ihren Aufruf in eine Spur; was nicht laufen darf, prüft der Test an der fehlenden Spur.
