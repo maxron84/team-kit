@@ -262,6 +262,9 @@ hinten.
   zehn Karten für Bash. Gefragt wurde nichts; was der Bau entschied, steht
   unten im Abschnitt S9. Vor S9c hat der Owner `shellcheck` und `ruff`
   installiert (unten, „Fragen an den Owner — vor S9c“).
+- **S9b ist gebaut** (2026-12-09, `30a9972`): zehn Karten für Python; `plan`
+  gibt damit auch in einem Python-Projekt die passenden Karten mit. Gefragt
+  wurde nichts; was der Bau entschied, steht unten im Abschnitt S9.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -324,7 +327,7 @@ hinten.
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
-| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert** | `BL-397` | L |
+| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b gebaut 2026-12-09** | `BL-397` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -641,6 +644,37 @@ mit `E4`, `E7`, `E9`, `F` und `B` ohne `B905`. Es zählt nur, was die
 Änderung neu hineinbringt, sonst scheitert jede Stufe an altem Code. Die Tests
 nehmen Attrappen über `WERKBANK_SHELLCHECK` und `WERKBANK_RUFF`; so bleibt die
 Suite gleich, ob die Werkzeuge auf der Maschine liegen oder nicht.
+
+**S9b gebaut** (`30a9972`, 2026-12-09). Gefragt wurde nichts.
+
+- **Zehn Karten für Python:** Gerüst eines Moduls, Fehler und Ausnahmen,
+  Eingaben und Optionen (`argparse`), Dateien und Pfade, Programme und
+  Umgebung, Daten und Typen, Text und Ausgaben, Tests mit pytest, Stil,
+  Fallen; 739 bis 1.044 Token. Sie folgen den Regeln, die `plan` dem Modell
+  für Python gibt (auf oberster Ebene Docstring, imports, Namen und der
+  Startblock `if __name__ == "__main__":`; typografische Zeichen nur als
+  Escape; Zeilen bis 120 Zeichen), und dem Testschreiber (`import <modul>`,
+  Fixtures in `tests/conftest.py`).
+- **Quellen für Attrappen** sind in Python Konstanten oben im Modul, gelesen
+  beim Aufruf (`datei = datei or OS_RELEASE`); der Test setzt sie mit
+  `monkeypatch`. Ein Vorgabewert eines Parameters bände sie beim Laden — die
+  Karte „Fallen“ sagt es.
+- `test_kit_s9b` prüft die Python-Beispiele gegen die Regeln der Vorlage
+  (`selbstpruefung.oberste`) und jede Karte jeder Sprache auf Zeilen bis 120
+  Zeichen.
+- **Im Nachweis gefunden:** Die ganze Suite der Werkbank fand einen Test aus
+  `Feld H` (`test_hm200`), der `plan_text` mit Stufen ohne `funktionen` und
+  `inhalt` ruft; mit Karten für Python fragte die Zeile der Annahmen danach.
+  `_wissen` nimmt fehlende Felder jetzt als leer.
+- **Mit den echten Werkzeugen gegengeprüft:** Alle Beispiele beider Sprachen
+  bestehen `shellcheck` und `ruff` mit den Regeln, die S9c vorschlägt. Drei
+  Aufrufe von `subprocess.run` tragen dafür ein ausdrückliches `check=False`.
+
+**Nachweis S9b:** `geteilt/werkbank/tests/test_kit_s9b_wissen_python.py`, am
+Stand davor rot. Schnelle Prüfer grün, die Zahlen im README unverändert
+(3055 Fälle, 256 Testdateien, 331 Dateien). Kit-Suite 2588 passed, rot nur
+`test_bl173`; Werkbank 2331 passed, 12 skipped; `kit-test.sh` grün in 1650 s,
+in der Installation mit `--lokal` die Werkbank 2331 passed.
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 

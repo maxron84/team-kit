@@ -738,3 +738,8 @@ Karten für Bash. Für S9c, die Mindestqualität im Bau, fehlten `shellcheck` un
 `ruff`. Der Owner wählte, wörtlich: „Ja, mit apt (Recommended)“ und „Ja, mit
 pipx (Recommended)“, und meldete: „shellcheck und ruff sind installiert“. Es
 folgen S9b, die Karten für Python, und S9c.
+
+**S9b gebaut am 2026-12-09.** Zehn Karten für Python (`30a9972`); `plan` gibt
+damit auch in einem Python-Projekt die passenden Karten mit. Alle Beispiele
+beider Sprachen bestehen `shellcheck` und `ruff`. Es folgt S9c, die
+Mindestqualität im Bau.
