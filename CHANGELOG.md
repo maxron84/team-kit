@@ -11,6 +11,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Wissen je Sprache: die Karten für Python** (`BL-397`; Skizze H, Welle
+  S9b). Zehn Karten unter `geteilt/werkbank/wissen/python/`: Gerüst eines
+  Moduls, Fehler und Ausnahmen, Eingaben und Optionen, Dateien und Pfade,
+  Programme und Umgebung, Daten und Typen, Text und Ausgaben, Tests mit
+  pytest, Stil und Fallen, je mit Regel, geprüftem Beispiel und dem, was man
+  nicht tut. Die Beispiele halten die Regeln, die `plan` dem Modell für
+  Python gibt: auf oberster Ebene nur Docstring, imports, Namen und der
+  Startblock `if __name__ == "__main__":`, typografische Zeichen in
+  Zeichenketten nur als Escape, Zeilen höchstens 120 Zeichen (die Länge gilt
+  jetzt für jede Karte). Damit gibt `plan` auch in einem Python-Projekt bis
+  zu drei passende Karten mit. Test:
+  `geteilt/werkbank/tests/test_kit_s9b_wissen_python.py`; am Stand davor rot.
+
 - **Wissen je Sprache: die Mechanik und die Karten für Bash** (`BL-397`;
   Skizze H, Welle S9a). Die Werkbank bringt je Sprache kurze Karten mit, die
   festlegen, wie das Projekt in ihr programmiert — damit die Qualität nicht am

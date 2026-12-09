@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2 und S9a (Wissen je Sprache).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -436,6 +436,12 @@ was dastehen muss.
   `index.md` und zehn Karten, `team\.kit-stand` nennt sie, und
   `python team\werkbank\werkbank.py wissen bash quoting` zeigt die Karte mit
   Umlauten.
+- [ ] Welle S9b, die Karten für Python (`BL-397`, gebaut 2026-12-09) —
+  Schritt 3: die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s9b_wissen_python.py`. Blind ist nichts
+  geschrieben: `Kopiere-Werkbank` legt jeden Ordner unter `wissen\`, also auch
+  `python\`. Von Hand belegen: In einer Installation mit `-Lokal` nennt
+  `python team\werkbank\werkbank.py wissen` die Sprachen bash und python.
 
 ## Nach dem Lauf
 

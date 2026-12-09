@@ -758,7 +758,8 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   dem, was man nicht tut. `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>`
   zeigt den Index, mit einem Thema dahinter die Karte. `plan` gibt dem Modell
   je Stufe bis zu drei passende Karten mit und nennt sie im Plan unter
-  „Annahmen“. Karten gibt es bisher für Bash; das Update hält sie aktuell.
+  „Annahmen“. Karten gibt es für Bash und Python; das Update hält sie
+  aktuell.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

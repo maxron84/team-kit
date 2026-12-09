@@ -567,7 +567,9 @@ def anfrage_schnitt(a, wurzel):
 
 def _wissen(a, s):
     """Die Karten zur Stufe s (Welle S9a, Kit-BL-397): wissen.auswahl über den Auftrag und den Schnitt dieser Stufe, je
-    (Karte, Text); ohne Karten der Sprache keine. PlanFalsch, wenn ein Index nicht passt."""
+    (Karte, Text); ohne Karten der Sprache keine. Fehlen der Stufe Titel, funktionen oder inhalt (so rufen ältere
+    Tests plan_text), gelten sie als leer. PlanFalsch, wenn ein Index nicht passt."""
+    s = {"titel": "", "funktionen": [], "inhalt": "", **s}
     try:
         return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]))
     except wissen.WissenFalsch as e:

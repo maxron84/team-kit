@@ -172,8 +172,8 @@ Kits, jede erst nach einer Probe mit dem lokalen Modell (`BL-394`): PowerShell,
 ein Frontend in plain HTML, CSS und JS (`BL-395`) und Dart/Flutter für
 Android-Apps (`BL-396`). Damit die Qualität nicht am Modell hängt, bekommt das
 lokale Kit Wissen je Sprache: kurze, geprüfte Karten für Berater und Planer
-(`BL-397`). Die Mechanik und die Karten für Bash hat die Welle S9a gebaut; die
-Karten für Python und die Prüfung der Mindestqualität im Bau folgen.
+(`BL-397`). Die Mechanik und die Karten für Bash hat die Welle S9a gebaut, die
+für Python die Welle S9b; die Prüfung der Mindestqualität im Bau folgt.
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -492,7 +492,7 @@ Briefing und zwei Stützen ohne Modell (`stand`, `fakten`); ist Cline nicht im
 Ordner des Projekts offen, weist der Vermittler ab (S7c). Seit S9a bringt sie
 Wissen je Sprache mit: kurze, geprüfte Karten, die festlegen, wie das Projekt
 programmiert, nachgeschlagen vom Berater (`wissen`) und mitgegeben in `plan`;
-für Bash stehen sie. Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
+für Bash und Python stehen sie (S9b). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
 laufen auch die Prüfrollen über ihr Programm; das Kit prüft am Diff und am
 Beutebuch, ohne Rückfall auf die CLI (`BL-354`). Für einen Lauf setzt der
 Zuruf `--lokal`, `--openrouter` oder `--entfernt` den Weg, an jedem Einstieg;
