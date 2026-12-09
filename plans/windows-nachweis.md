@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau) und S10a (Bash prüfbar).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar) und S10b (die Selbstprüfung über die früheren Tests).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -460,6 +460,12 @@ was dastehen muss.
   laufen die Fälle mit `bash` (der Wächter, die Prüfung der Vorlage). Von Hand
   belegen: Das Briefing in einer Installation mit `-Lokal` nennt für pwsh
   `Remove-Item Env:OPENROUTER_API_KEY` und `; "Exit $LASTEXITCODE"`.
+- [ ] Welle S10b, die Selbstprüfung über die früheren Tests (`BL-399`, gebaut
+  2026-12-09) — Schritt 3: die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s10b_selbst_frueher.py`. Blind ist nichts
+  geschrieben, alles liegt in Python; die Fälle mit `pruefe_frueher` fahren
+  pytest in einer Wegwerf-Kopie, unter Windows ebenso. Von Hand ist nichts zu
+  belegen, was Schritt 3 nicht schon zeigt.
 
 ## Nach dem Lauf
 

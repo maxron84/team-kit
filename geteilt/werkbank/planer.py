@@ -520,13 +520,30 @@ FOKUS_BASH = FOKUS.replace("eines Python-Projekts", "eines Bash-Projekts").repla
     "der Dateiname <modul>.py steht", "das Skript <skript>.sh steht")
 RUNDE_BASH = RUNDE.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
     "Codeblock python;", "Codeblock bash;")
+# Welle S10b (BL-399): Der eigene Test einer Stufe ist grün, der einer früheren Stufe gegen ihre Vorlagen rot.
+RUNDE_FRUEHER = ("Du bist der Architekt eines Python-Projekts. Das Programm hat die Vorlagen bis zu der Stufe unten in "
+                 "eine Wegwerf-Kopie gesetzt. Ihr eigener Abnahmetest ist grün, aber der Abnahmetest einer früheren "
+                 "Stufe ist jetzt rot. Entscheide am Auftrag, was ihm widerspricht: die Vorlage dieser Stufe, die "
+                 "bricht, was die frühere Stufe zusagt, oder der frühere Test, der an etwas hängt, das diese Stufe "
+                 "nach dem Auftrag ändern darf.\n\n"
+                 "Antworte genau so, im Urteil Vorlage oder Test:\n"
+                 "Urteil: Vorlage\n"
+                 "Grund: <ein Satz mit der Stelle im Auftrag>\n"
+                 "Bei Urteil: Vorlage danach der ganze neue Text dieser Stufe, wie zuvor mit **Umsetzung:** und genau "
+                 "einem Codeblock python; bei Urteil: Test nichts weiter, den früheren Test schreibt danach der "
+                 "Testschreiber neu.\n")
+RUNDE_FRUEHER_BASH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
+    "Codeblock python;", "Codeblock bash;")
 
 
 def vorgaben(sprache=PY):
-    """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1)."""
+    """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1), dazu
+    runde_frueher (Welle S10b)."""
     if sprache.name == "python":
-        return {"schnitt": SCHNITT, "vorlage": VORLAGE, "fokus": FOKUS, "runde": RUNDE}
-    return {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH}
+        return {"schnitt": SCHNITT, "vorlage": VORLAGE, "fokus": FOKUS, "runde": RUNDE,
+                "runde_frueher": RUNDE_FRUEHER}
+    return {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
+            "runde_frueher": RUNDE_FRUEHER_BASH}
 
 
 def runde_lesen(text, neu=True, sprache=PY):
@@ -636,6 +653,23 @@ def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
                   f"Runde Stufe {s['nr']}")
 
 
+def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
+    """Die Anfrage einer Runde, wenn der Test der früheren Stufe k gegen die Vorlagen bis zur Stufe s rot ist (Welle
+    S10b, BL-399): RUNDE_FRUEHER, der Auftrag, der Schnitt, diese Stufe, die Texte der früheren Stufen, ihr Text, der
+    frühere Test, die rote Ausgabe und die Dateien wie bei anfrage_runde. PlanFalsch, wenn sie nicht ins Fenster von
+    MODELL passt."""
+    i, dateien = s["nr"] - 1, list(a["dateien"])
+    if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
+        dateien.append(s["datei"])
+    return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['runde_frueher'])}\n=== AUFTRAG ===\n{a['text']}\n"
+                  f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
+                  f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
+                  f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
+                  f"\n=== DER TEST VON STUFE {k} ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
+                  f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}",
+                  f"Runde Stufe {s['nr']}")
+
+
 def abnahme_pfad(n, nr):
     """Der Abnahmetest der Stufe nr in Kaskade n: <Test-Ordner>/test_k<n>_stufe<nr>.py (TEAM_TEST_ORDNER)."""
     return f"{kitpfade.testordner()}/test_k{n}_stufe{nr}.py"
@@ -733,6 +767,34 @@ def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
     return gruen, ausgabe, test
 
 
+def _gruen_bis(wurzel, plan, schnitt, texte, k, bis, test):
+    """(grün, Ausgabe) des Tests der Stufe k (Text test) gegen die Vorlagen der Stufen 1 bis bis, in einer
+    Wegwerf-Kopie (selbstpruefung.gruen; Welle S10b)."""
+    abnahme = bauauftrag.lies(Path(wurzel), plan, k).abnahme[0]
+    stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:bis], texte[:bis])]
+    return selbstpruefung.gruen(wurzel, stufen, test, abnahme.ziel)
+
+
+def pruefe_frueher(wurzel, plan, schnitt, texte, nr):
+    """Die Abnahmetests der Stufen 1 bis nr-1 gegen die Vorlagen bis nr (Welle S10b, BL-399): (k, Ausgabe, Test) des
+    ersten, der rot ist; None, wenn alle grün sind. Eine Stufe ohne Abnahmetest oder ohne seine Datei zählt nicht.
+    So zeigt sich vor dem Bau, wenn eine spätere Stufe den Vertrag einer früheren bricht — im ersten Plan in Bash in
+    `Feld J` liefen die Tests der Stufen 1 bis 3 erst gegen Stufe 4 rot."""
+    for k in range(1, nr):
+        try:
+            abnahme = bauauftrag.lies(Path(wurzel), plan, k).abnahme
+        except bauauftrag.AuftragFalsch:
+            continue
+        quelle = Path(wurzel) / abnahme[0].quelle if abnahme else None
+        if quelle is None or not quelle.is_file():
+            continue
+        test = quelle.read_text(encoding="utf-8")
+        gruen, ausgabe = _gruen_bis(wurzel, plan, schnitt, texte, k, nr, test)
+        if not gruen:
+            return k, ausgabe, test
+    return None
+
+
 def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
     """Die Selbstprüfung der Stufe s mit den Runden, die sie noch hat (rest, je Nummer; K32): Ist ihr Test gegen die
     Vorlagen rot (pruefe_stufe), fragt eine Runde unter einer Sitzung mit MODELL nach dem Urteil (anfrage_runde,
@@ -746,16 +808,23 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
     i, wurzel = s["nr"] - 1, Path(wurzel)
     while True:
         gruen, ausgabe, test = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"])
-        if gruen:
+        frueher = pruefe_frueher(wurzel, a["plan"], schnitt, texte, s["nr"]) if gruen else None
+        if gruen and frueher is None:
             return 0, ""
+        k = s["nr"] if frueher is None else frueher[0]
+        if frueher is not None:
+            ausgabe, test = frueher[1], frueher[2]
         if rest[s["nr"]] <= 0:
             zeilen = [z for z in ausgabe.strip().split("\n") if z.strip()] or ["rot"]
             zeile = next((z for z in reversed(zeilen) if z.startswith(("FAILED", "ERROR"))), zeilen[-1])
-            return 6, f"rot nach den Runden: {zeile[:200]}"
+            wo = "" if frueher is None else f" (der Test von Stufe {k})"
+            return 6, f"rot nach den Runden{wo}: {zeile[:200]}"
         rest[s["nr"]] -= 1
+        anfrage = (anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe) if frueher is None
+                   else anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe))
         with openrouter.sitzung(url, wurzel) as sitzung:
             sitzung.modell(MODELL)
-            antwort, _ = fragen(url, anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe),
+            antwort, _ = fragen(url, anfrage,
                                 lambda t: runde_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
                                 f"{a['plan']}#runde-{s['nr']}")
         if antwort is None:
@@ -765,18 +834,30 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             texte[i] = vorlage
             (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
             continue
-        quelle = wurzel / bauauftrag.lies(wurzel, a["plan"], s["nr"]).abnahme[0].quelle
-        zusatz = (f"=== DER ALTE TEST WAR FALSCH ===\nGrund: {grund}\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
-                  f"=== ROT GEGEN DIE VORLAGEN ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+        quelle = wurzel / bauauftrag.lies(wurzel, a["plan"], k).abnahme[0].quelle
+        if frueher is None:
+            zusatz = (f"=== DER ALTE TEST WAR FALSCH ===\nGrund: {grund}\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
+                      f"=== ROT GEGEN DIE VORLAGEN ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+
+            def pruefen(t):
+                gruen = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)[0]
+                return [] if gruen else ["gegen die Vorlagen rot"]
+        else:
+            zusatz = (f"=== DER TEST IST GEGEN EINE SPÄTERE STUFE ROT ===\nGrund: {grund}\nStufe {s['nr']} ändert, "
+                      f"worauf dieser Test baut. Schreib ihn so, dass er prüft, was Stufe {k} zusagt, und auch gegen "
+                      f"die Vorlagen bis Stufe {s['nr']} grün ist.\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
+                      f"=== ROT GEGEN DIE VORLAGEN BIS STUFE {s['nr']} ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+
+            def pruefen(t):
+                eigen = pruefe_stufe(wurzel, a["plan"], schnitt, texte, k, t)[0]
+                return [] if eigen and _gruen_bis(wurzel, a["plan"], schnitt, texte, k, s["nr"], t)[0] else [
+                    f"gegen die Vorlagen bis Stufe {s['nr']} rot"]
         quelle.unlink()
         try:
-            erg = abnahmetest.abnahme_lokal(
-                wurzel, a["plan"], s["nr"], zusatz=zusatz, modell=MODELL,
-                pruefen=lambda t: [] if pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)[0]
-                else ["gegen die Vorlagen rot"])
+            erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], k, zusatz=zusatz, modell=MODELL, pruefen=pruefen)
         except bauauftrag.AuftragFalsch as e:
             quelle.write_text(test, encoding="utf-8", newline="\n")
-            raise PlanFalsch(f"Abnahmetest Stufe {s['nr']}: {e}") from None
+            raise PlanFalsch(f"Abnahmetest Stufe {k}: {e}") from None
         if erg["code"] != 0:
             quelle.write_text(test, encoding="utf-8", newline="\n")
         if erg["code"] not in (0, 6, 7):

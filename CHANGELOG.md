@@ -11,6 +11,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Selbstprüfung von `plan` fährt auch die Tests der früheren Stufen**
+  (`BL-399`; Skizze H, Welle S10b). Bisher fuhr sie je Stufe nur deren
+  eigenen Abnahmetest; im ersten Plan in Bash in `Feld J` waren so 7 von 24
+  Tests erst gegen Stufe 4 rot, und `bau` wäre dort gescheitert. Jetzt fährt
+  `selbst` nach dem eigenen Test die Tests der Stufen 1 bis n−1 gegen die
+  Vorlagen bis n (`planer.pruefe_frueher`). Ist einer rot, entscheidet eine
+  Runde mit eigener Vorgabe (`RUNDE_FRUEHER`, für Bash `RUNDE_FRUEHER_BASH`):
+  „Vorlage“ ersetzt den Text dieser Stufe, „Test“ lässt den Testschreiber den
+  früheren Test neu schreiben, grün gegen seine Stufe und gegen die Vorlagen
+  bis zu dieser. Die Runde zählt bei der Stufe, die prüft; ohne Runde bleibt
+  es rot, und der Grund nennt den Test der früheren Stufe. Test:
+  `geteilt/werkbank/tests/test_kit_s10b_selbst_frueher.py`; am Stand davor
+  rot.
+
 - **Bash prüfbar: der Startblock im Wächter, Karten für den Testschreiber,
   keine Befehle in Zeichenketten** (`BL-400` bis `BL-402`; Skizze H, Welle
   S10a). Was der erste Plan in Bash in `Feld J` zeigte: Die Tests der
