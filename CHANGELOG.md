@@ -1403,6 +1403,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Selbsttest verträgt ein Ledger mit 0 USD** (`BL-403`; Skizze H, Welle
+  S11a). `test_bl29::test_echtes_budget_ledger_bleibt_parsebar` verlangte eine
+  Summe größer als 0, sobald das Ledger Zeilen trägt. Im local kit bucht jeder
+  Lauf mit `auth` `lokal` 0.0000 USD; nach dem Update auf Welle S10 war der
+  Selbsttest in `Feld J` deshalb rot (1 failed). Jetzt verlangt der Test eine
+  Summe größer als 0 nur, wenn eine Zeile mehr als 0 USD trägt, sonst 0. Test:
+  `test_ein_ledger_nur_mit_lokalen_laeufen_summiert_null` in derselben Datei;
+  am Stand davor rot.
 - **Der Selbsttest gilt auch in einem ganz lokalen Projekt** (`BL-391`; Skizze
   H, Welle S7f). Nach dem Update von `Feld J` war er rot: 22 failed, obwohl am
   Kit nichts kaputt war. 21 Tests kopieren die Konfiguration des Projekts und

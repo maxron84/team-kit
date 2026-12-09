@@ -109,18 +109,50 @@ def test_fehlende_datei_ergibt_null():
     assert float(out) == 0.0
 
 
-def test_echtes_budget_ledger_bleibt_parsebar():
+def _traegt_dollar(ledger):
+    """True, wenn eine Zeile des Ledgers mehr als 0 USD traegt (dritte Spalte);
+    Kommentare und Zeilen ohne Zahl dort zaehlen nicht (BL-403)."""
+    for zeile in ledger.read_text(encoding="utf-8").splitlines():
+        teile = [t.strip() for t in zeile.split("|")]
+        if zeile.lstrip().startswith("#") or len(teile) < 3:
+            continue
+        try:
+            if float(teile[2]) > 0:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _pruefe_ledger(ledger):
     # Regressionsschutz: das committete .budget-ledger (Mischung aus
     # historischen Zeilen) muss weiterhin fehlerfrei summiert werden.
     #
     # T.E.A.M.-Starterkit: In einem frisch eingerichteten Projekt ist das
     # Ledger noch leer — dann ist nur die FEHLERFREIHEIT pruefbar, nicht eine
-    # Summe > 0. Sobald die erste Kaskade geledgert ist, greift die volle
-    # Pruefung automatisch.
-    ledger = REPO_ROOT / ".budget-ledger"
+    # Summe > 0. Sobald die erste Kaskade mit Dollar geledgert ist, greift die
+    # volle Pruefung automatisch. Ein ganz lokales Projekt (local kit) bucht
+    # nur Zeilen mit 0.0000 USD; dann ist die Summe 0 (BL-403).
     rc, out, _ = _run_ledger(ledger)
     assert rc == 0
-    if not ledger.exists() or not ledger.read_text(encoding="utf-8").strip():
+    if not ledger.exists() or not _traegt_dollar(ledger):
         assert float(out) == 0.0
         return
     assert float(out) > 0
+
+
+def test_echtes_budget_ledger_bleibt_parsebar():
+    _pruefe_ledger(REPO_ROOT / ".budget-ledger")
+
+
+def test_ein_ledger_nur_mit_lokalen_laeufen_summiert_null(tmp_path):
+    """BL-403 (Feld J, 2026-12-09): Im local kit bucht jeder Lauf mit auth
+    lokal 0.0000 USD. Nach dem ersten Lauf von architekt plan traegt das
+    Ledger eine Zeile, und die Summe bleibt 0 -- das ist kein Fehler."""
+    ledger = tmp_path / ".budget-ledger"
+    ledger.write_text(
+        "2026-12-09 | 1 | 0.0000 | lokal | produkt | architekt | Architekt lokal: plan, Exit 0\n"
+        "2026-12-09 | 1 | 0.0000 | lokal | produkt | ralph | Bau lokal: Stufe 1, Exit 0\n",
+        encoding="utf-8",
+    )
+    _pruefe_ledger(ledger)
