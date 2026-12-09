@@ -786,3 +786,12 @@ Projekts, und die Karte zum Titel einer Stufe kommt zuerst (`fa3e013`).
 `BL-403` bis `BL-406` sind abgetragen. Offen ist noch `BL-407`, der Kopf
 eines Bash-Skripts. `Feld J` steht auf dem neuen Stand; es folgt `plan` noch
 einmal.
+
+**Der dritte Plan in Bash, nach ihm entschieden am 2026-12-09 (Owner, wie
+empfohlen).** Der Lauf brach an Stufe 4 ab: Der Test einer Stufe, die nur eine
+Funktion hinzufügt, startete das ganze Skript als Prozess und brach, als Stufe 4
+den Ablauf verdrahtete (`BL-408`). Das Präfix des Projekts stimmte. Dabei
+zeigte sich, dass die Karten `sudo` voraussetzen, der Nutzer aber root mit `su`
+bekommt (`BL-409`). Der Owner wählte „Kit verbessern (S12), morgen planen
+(Recommended)“ und schärfte den Auftrag: die Zeile zum Kopieren mit `su -c`, die
+Versionen als Nummer.

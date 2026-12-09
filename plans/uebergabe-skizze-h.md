@@ -347,6 +347,7 @@ hinten.
 | S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
 | S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
 | S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
+| S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“** | `BL-408` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -586,6 +587,37 @@ Abnahmekaskaden“, Punkt 2). Gewählt hat der Owner, wie empfohlen, wörtlich:
 | Frage | Entschieden |
 |---|---|
 | Der zweite Plan für `Feld J` hat zwei echte Fehler: 5 Tests lesen die echte Maschine (falscher Variablenname aus einer Karte), und die sudo-Zeile ist nicht kopierfertig. Wie weiter? | **Kit verbessern, neu planen:** den Plan verwerfen; Welle S11 im Kit — eine Prüfung, dass jeder Test seine Quellen ersetzt, Beispielnamen in den Karten, die Karte zum Titel der Stufe kommt sicher mit —, danach ein neuer Plan (rund 50 min auf der Karte). Die anderen Wege waren: den Plan behalten und bauen (5 Tests nur auf Debian 13 grün, die sudo-Zeile nicht kopierfertig) oder die Tests von Claude richten lassen (dann misst der Plan nicht mehr, was das lokale Modell kann, und das Kit lernt nichts) |
+
+## Fragen an den Owner — nach dem dritten Plan in `Feld J`, entschieden 2026-12-09
+
+Was blockierte: Der dritte Plan brach an Stufe 4 ab (unten, „Die
+Abnahmekaskaden“, Punkt 2), und der Auftrag ließ offen, welcher Befehl zum
+Kopieren kommt und wie eine Version aussieht. Auf die zweite Frage antwortete
+der Owner zuerst mit einer Gegenfrage, wörtlich: „Mal abgesehen davon dass es garkein sudo hier in Debian gibt, wie kommen wir beim testen überhaupt an root Rechte? Ist das notwendig?“ Claude
+antwortete: Kein Test und kein Lauf von `status` braucht root, jede Quelle ist
+in den Tests eine Attrappe; `sudo` ist installiert, sein Nutzer aber nicht in
+der Gruppe `sudo`, root bekommt er mit `su`. Danach entschied er alles wie
+empfohlen.
+
+| Frage | Entschieden |
+|---|---|
+| Plan 3 brach an Stufe 4 ab: Der Test von Stufe 2 startet das ganze Skript als Prozess, obwohl Stufe 2 den Ablauf nicht ändert. Wie weiter? | **„Kit verbessern (S12), morgen planen (Recommended)“:** eine Regel und eine Prüfung, dass ein Test ein Skript nur als Prozess startet, wenn seine Stufe den Startblock ändert; heute bauen, morgen der lange Nachweis und der neue Plan, kein Lauf über Mitternacht. Der andere Weg war, ohne Änderung neu zu planen |
+| Welche Zeile zum Kopieren soll `status` ausgeben, wenn Updates warten? | **„su -c '…' (Recommended)“:** `su -c 'apt update && apt upgrade'`, nur wenn Updates warten. Die anderen Wege waren `sudo` oder `su` je nach Gruppe und keine Zeile in Kaskade 1 |
+| Wie soll `status` die Versionen zeigen? | **„Nur die Nummer (Recommended)“:** etwa `debian: 13`, `bash: 5.2.37`, `apt: 3.0.4`. Der andere Weg war die ganze erste Zeile wie in Plan 2 und 3 |
+
+Beides steht wörtlich im Auftrag von Kaskade 1, die Zeile zum Kopieren auch in
+der Schnittstelle (`f385f53` in `Feld J`).
+
+## S12 — Was der dritte Plan in Bash zeigte (eingeplant am 2026-12-09)
+
+Aus `BL-408`, auf Entscheid des Owners. `BL-409` (die Karten setzen `sudo`
+voraus) bleibt offen; der Auftrag von Kaskade 1 nennt die Zeile mit `su`
+schon selbst.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S12a | Ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert; sonst prüft er ihre Funktionen über `source`. Die Regel in der Vorgabe des Testschreibers, in der Karte „Tests mit pytest“ und in der Runde für frühere Tests; die Prüfung in der Selbstprüfung von `plan` (`BL-408`) | S |
+| — | Das Update von `Feld J`, dann `plan` noch einmal mit dem geschärften Auftrag, am 2026-12-10; Claude liest gegen | Owner |
 
 ## S11 — Was der zweite Plan in Bash zeigte (eingeplant am 2026-12-09)
 
@@ -2199,3 +2231,24 @@ Auftrag des Owners vom 2026-12-08.
    Werkbank 2410 passed, die Team-Tests 2049 passed — der Selbsttest ist
    wieder ganz grün (`BL-403`). Der Bildschirm hängt an der iGPU. Der nächste
    Schritt ist `plan` noch einmal, mit demselben Auftrag.
+
+   **Der dritte Plan in Bash** (2026-12-09, 22:13 bis 22:47, lokal, Exit 6;
+   der Owner sah Exit 1): Schnitt und alle sechs Vorlagen im ersten Versuch,
+   der Fokus im zweiten; das Präfix aus dem Namen des Ordners stimmte. Nach
+   Stufe 4 war der Test von Stufe 1 rot; die Runde ließ ihn neu schreiben, und
+   er wurde grün. Dann war der Test von Stufe 2 rot: Er startet das ganze
+   Skript als Prozess und verlangt genau `debian: 13`, obwohl Stufe 2 nur eine
+   Funktion hinzufügt und erst Stufe 4 den Startblock verdrahtet. Gegen Stufe 4
+   endet er mit Exit 127, weil er die Quelle für bash nicht ersetzt und ihre
+   Vorgabe ins Leere zeigt. Drei neue Fassungen blieben rot, die Runden von
+   Stufe 4 waren verbraucht (`BL-408`). Gegengefahren mit der Werkbank des
+   Kits: Alle anderen Tests sind auch gegen Stufe 4 grün. Inhaltlich gab
+   Stufe 2 bei einem Fehler von apt `sudo apt list --upgradable` zum Kopieren
+   aus, was gar kein root braucht; der Auftrag ließ offen, welcher Befehl
+   gemeint ist (`BL-409`). Plan und Tests liegen als Beleg unter
+   `notizen/plan/abgebrochen-k1-20261209-3/`, die Buchung ist committet
+   (`30dc722` in `Feld J`). Auf Entscheid des Owners (oben, „Fragen an den
+   Owner — nach dem dritten Plan in `Feld J`“) ist der Auftrag geschärft
+   (`f385f53`): die Zeile zum Kopieren `su -c 'apt update && apt upgrade'`,
+   die Versionen als Nummer. Es folgt Welle S12, dann das Update und `plan`
+   noch einmal, am 2026-12-10.
