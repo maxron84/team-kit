@@ -11,6 +11,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Bash prüfbar: der Startblock im Wächter, Karten für den Testschreiber,
+  keine Befehle in Zeichenketten** (`BL-400` bis `BL-402`; Skizze H, Welle
+  S10a). Was der erste Plan in Bash in `Feld J` zeigte: Die Tests der
+  Stufen 2 und 3 luden das Skript mit `source`, und ab Stufe 4 lief dabei der
+  ganze Startblock mit; die Tests lasen die echte Maschine; der apt-Befehl
+  stand samt `2>/dev/null` in einer Zeichenkette, und `apt` endete mit
+  Exit 100. Jetzt steht der Startblock im Wächter
+  `if [[ "${BASH_SOURCE[0]}" == "$0" ]]` (`bashteile.WAECHTER`): Ein Test lädt
+  das Skript und ruft eine Funktion, ohne dass der Ablauf läuft. Die Vorgabe
+  der Vorlage verlangt ihn und sagt, dass in einer Variable nur das Programm
+  steht (`"$APT" list --upgradable 2>/dev/null`); `plan` weist eine Vorlage
+  ab, in der eine Variable ungequotet als Befehl steht
+  (`bashteile.befehle_in_variablen`). Der Testschreiber bekommt die Karte
+  „Tests mit pytest“ immer und passende weitere (`wissen.auswahl` mit
+  `pflicht`), in Bash wie in Python; seine Vorgabe für Bash sagt, wie ein
+  Baustein (laden, Funktion rufen) und der Ablauf (als Prozess) geprüft
+  werden, jede Quelle als Attrappe. Die Beispiele der Bash-Karten tragen den
+  Wächter. Das Briefing des Beraters gibt Befehle, die das Modell laden, ohne
+  `OPENROUTER_API_KEY` und jede Zeile mit der Exit-Zahl. Test:
+  `geteilt/werkbank/tests/test_kit_s10a_bash_pruefbar.py`; am Stand davor rot.
+
 - **Die Mindestqualität im Bau: `shellcheck` für Bash, `ruff` für Python**
   (`BL-397`; Skizze H, Welle S9c). Vor den Abnahmetests prüft `bau` jede
   geänderte Datei der Sprache mit dem Werkzeug aus der Tabelle der Sprachen

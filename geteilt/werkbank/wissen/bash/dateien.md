@@ -46,12 +46,14 @@ schreiben() {
     mv -- "$tmp" "$ziel"
 }
 
-if ! version="$(wert_aus "$OS_RELEASE" VERSION_ID)"; then
-    printf 'werkzeug: keine VERSION_ID in %s\n' "$OS_RELEASE" >&2
-    exit 1
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    if ! version="$(wert_aus "$OS_RELEASE" VERSION_ID)"; then
+        printf 'werkzeug: keine VERSION_ID in %s\n' "$OS_RELEASE" >&2
+        exit 1
+    fi
+    printf '%s: %s\n' "Debian-Version" "$version"
+    schreiben "$DATEN/stand.txt" "Debian-Version: $version"
 fi
-printf '%s: %s\n' "Debian-Version" "$version"
-schreiben "$DATEN/stand.txt" "Debian-Version: $version"
 ```
 
 ## Nicht so

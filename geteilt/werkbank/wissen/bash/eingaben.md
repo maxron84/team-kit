@@ -59,11 +59,13 @@ status() {
     fi
 }
 
-case "${1:-}" in
-    status) shift; status "$@" ;;
-    "" | --hilfe | -h) hilfe ;;
-    *) aufruf_falsch "unbekannte Angabe: $1" ;;
-esac
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    case "${1:-}" in
+        status) shift; status "$@" ;;
+        "" | --hilfe | -h) hilfe ;;
+        *) aufruf_falsch "unbekannte Angabe: $1" ;;
+    esac
+fi
 ```
 
 ## Nicht so

@@ -42,10 +42,12 @@ suchen() {
     grep "${argumente[@]}"
 }
 
-dateien=("mein bericht.txt" "notiz.md")
-sichern "${TMPDIR:-/tmp}" "${dateien[@]}"
-if ist_skript "start.sh"; then
-    suchen "set -e" "start.sh"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    dateien=("mein bericht.txt" "notiz.md")
+    sichern "${TMPDIR:-/tmp}" "${dateien[@]}"
+    if ist_skript "start.sh"; then
+        suchen "set -e" "start.sh"
+    fi
 fi
 ```
 
@@ -55,5 +57,7 @@ fi
   (`for datei in "$ordner"/*.txt`) oder `while IFS= read -r zeile`.
 - `$@` oder `$*` ohne Anführungszeichen: Ein Argument mit Leerzeichen wird zu zweien.
 - `eval "$befehl"` und Befehle in Zeichenketten: Jedes Zeichen im Wert wird zu Code.
+- Eine ungequotete Variable als Befehl (`$CMD --version`): Steht darin mehr als das Programm, zerfällt es an
+  Leerzeichen, und eine Umleitung wird zum Argument.
 - Backticks für Ausgaben: nimm `$(befehl)`.
 - `[ $a = $b ]`: Ist `$a` leer, ist der Test kaputt; nimm `[[ "$a" == "$b" ]]`.

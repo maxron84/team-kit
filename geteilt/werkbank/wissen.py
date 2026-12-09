@@ -111,17 +111,20 @@ def punkte(karte, auftrag, stufe):
     return sum(2 * trifft(w, stufe) + trifft(w, auftrag) for w in karte.stichworte)
 
 
-def auswahl(sprache, auftrag, stufe, grenze=None):
-    """Die Karten für eine Anfrage, je (Karte, Text): nach Punkten (punkte), bei Gleichstand in der Folge des Index;
-    nur Karten mit Punkten, höchstens HOECHSTENS. Eine Karte, mit der der Abschnitt (abschnitt) über grenze (Vorgabe
-    GRENZE_ANFRAGE_TOKEN) käme, fällt aus, und die nächste wird versucht. Ohne Karten der Sprache keine; WissenFalsch
-    aus index."""
+def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=()):
+    """Die Karten für eine Anfrage, je (Karte, Text): zuerst die Karten aus pflicht (Dateien, in dieser Folge, gleich
+    welche Punkte; Welle S10a: der Testschreiber bekommt immer die Karte zu den Tests), dann die übrigen nach Punkten
+    (punkte), bei Gleichstand in der Folge des Index; nur Karten mit Punkten, zusammen höchstens HOECHSTENS. Eine
+    Karte, mit der der Abschnitt (abschnitt) über grenze (Vorgabe GRENZE_ANFRAGE_TOKEN) käme, fällt aus, und die
+    nächste wird versucht. Ohne Karten der Sprache keine; WissenFalsch aus index."""
     grenze = GRENZE_ANFRAGE_TOKEN if grenze is None else grenze
-    rang = sorted(((punkte(k, auftrag, stufe), i, k) for i, k in enumerate(index(sprache))),
+    karten = index(sprache)
+    vorne = [k for datei in pflicht for k in karten if k.datei == datei]
+    rang = sorted(((punkte(k, auftrag, stufe), i, k) for i, k in enumerate(karten) if k not in vorne),
                   key=lambda t: (-t[0], t[1]))
     gewaehlt = []
-    for wert, _, karte in rang:
-        if wert <= 0 or len(gewaehlt) >= HOECHSTENS:
+    for karte in vorne + [k for wert, _, k in rang if wert > 0]:
+        if len(gewaehlt) >= HOECHSTENS:
             break
         kandidat = gewaehlt + [(karte, lesen(sprache, karte))]
         if bauauftrag.schaetze(abschnitt(kandidat, sprache)) <= grenze:

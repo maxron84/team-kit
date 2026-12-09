@@ -56,12 +56,14 @@ liste_txt() {
     done
 }
 
-text="$(printf '%s\n' "Listing..." "a/stabil" "b/stabil")"
-zaehlen "/" "$text"
-if enthaelt "b/stabil" "$text"; then
-    erste_zeile printf '%s\n' "erste" "zweite"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    text="$(printf '%s\n' "Listing..." "a/stabil" "b/stabil")"
+    zaehlen "/" "$text"
+    if enthaelt "b/stabil" "$text"; then
+        erste_zeile printf '%s\n' "erste" "zweite"
+    fi
+    liste_txt "${TMPDIR:-/tmp}"
 fi
-liste_txt "${TMPDIR:-/tmp}"
 ```
 
 ## Nicht so

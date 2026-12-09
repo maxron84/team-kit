@@ -13,6 +13,7 @@ import openrouter
 import kitpfade
 import protokoll
 import wege
+import wissen
 
 AUFTRAG_TEST = """Du schreibst den Abnahmetest für einen Bauschritt in einem Python-Projekt. Unten stehen die Aufgabe, die Dateien, wie sie vor dem Bau sind, und der Name der Testdatei. Der Test soll jetzt fehlschlagen und grün werden, sobald die Aufgabe erfüllt ist.
 
@@ -31,12 +32,16 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                               "Exit-Codes, Texte und Fehlerfälle")
                      .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
                               "stehen in tests/conftest.py.",
-                              "- Die Skripte unter src/ ruft der Test als Prozess auf: WURZEL = "
-                              "Path(__file__).resolve().parents[1], dann subprocess.run([\"bash\", str(WURZEL / "
-                              "\"src\" / \"<name>.sh\"), ...], capture_output=True, text=True). Programme wie apt "
-                              "oder sudo ersetzt er durch Attrappen in einem Ordner unter tmp_path, den er vorn in PATH "
-                              "setzt, oder über die Umgebungsvariablen, die die Aufgabe nennt. Die Fixtures stehen in "
-                              "tests/conftest.py."))
+                              "- WURZEL = Path(__file__).resolve().parents[1]. Eine Funktion prüft der Test, indem er "
+                              "das Skript lädt und sie ruft: subprocess.run([\"bash\", \"-c\", 'source \"$1\" && "
+                              "<funktion>', \"_\", str(WURZEL / \"src\" / \"<name>.sh\")], capture_output=True, "
+                              "text=True, env=env); der Startblock läuft dabei nicht. Den ganzen Ablauf prüft er als "
+                              "Prozess: subprocess.run([\"bash\", str(WURZEL / \"src\" / \"<name>.sh\"), ...], "
+                              "capture_output=True, text=True, env=env).\n"
+                              "- Für jede Quelle, die das Skript liest oder ruft — Dateien wie /etc/os-release, "
+                              "Programme wie apt oder sudo —, setzt er eine Attrappe unter tmp_path, über die "
+                              "Umgebungsvariablen aus der Aufgabe oder einen Ordner vorn in PATH; ein Test liest nie die "
+                              "echte Maschine. Die Fixtures stehen in tests/conftest.py."))
 
 
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
@@ -398,6 +403,21 @@ def _protokoll_zeile(notizen_pfad, plan, stufe, modell, code, fehler, sekunden, 
                         erzeugen_s=erzeugen_s)
 
 
+def _wissen(wurzel, aufgabe):
+    """Die Karten für den Testschreiber (Welle S10a, BL-400) als Teil der Anfrage: die Karte zu den Tests immer, dazu
+    die passenden nach den Stichworten der Aufgabe, höchstens wissen.HOECHSTENS (wissen.auswahl mit pflicht). Leer
+    ohne Karten der Sprache, bei einem Stack ohne Sprache (dart, flutter) oder wenn werkbank.toml oder ein Index nicht
+    passt — das melden bau und plan."""
+    try:
+        sprache = wege.sprache(wege.stack(wurzel))
+        if sprache is None:
+            return ""
+        karten = wissen.auswahl(sprache.name, "", aufgabe, pflicht=("tests.md",))
+    except (wege.WegFalsch, wissen.WissenFalsch):
+        return ""
+    return wissen.abschnitt(karten, sprache.name).lstrip("\n") + "\n" if karten else ""
+
+
 def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
                   zusatz="", teile=(), modell=None):
     """Schreibt je fehlenden Abnahmetest der Stufe einen Test mit dem lokalen Modell (K13). Ohne modell wählt
@@ -414,6 +434,7 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
             pass
 
     fehlend = [a for a in auftrag.abnahme if not (wurzel / a.quelle).exists()]
+    zusatz = _wissen(wurzel, auftrag.aufgabe) + zusatz  # Welle S10a: die Karten vor dem Zusatz einer Runde
 
     if not fehlend:
         return {"code": 0, "geschrieben": [], "uebersprungen": [], "fehler": []}

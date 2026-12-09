@@ -21,6 +21,9 @@ import tempfile
 from dataclasses import dataclass, field
 
 START = "start"
+# Welle S10a (BL-400): Der Startblock läuft nur, wenn das Skript ausgeführt wird. Geladen (source) definiert es nur
+# seine Funktionen — so prüft ein Test einen Baustein für sich, und eine spätere Stufe bricht seinen Test nicht.
+WAECHTER = 'if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then'
 _FUNKTION = re.compile(r"^(?:function[ \t]+([A-Za-z_][\w:.-]*)(?:[ \t]*\([ \t]*\))?|([A-Za-z_][\w:.-]*)[ \t]*\([ \t]*\))"
                        r"[ \t]*(\{.*)?$")
 _ZUWEISUNG = re.compile(r"^(?:(?:export|readonly|declare(?:[ \t]+-[A-Za-z]+)*)[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=")
@@ -262,6 +265,34 @@ def zeichenketten(code):
         ketten += [a if a else b for a, b in _KETTE.findall(zeilen[i]) if a or b]
         i += 1
     return ketten
+
+
+# Welle S10a (BL-401): eine Variable, ungequotet als Befehl — am Zeilenanfang, nach ; & | ( { $( oder einem
+# Schlüsselwort, auch hinter Zuweisungen wie LC_ALL=C.
+_BEFEHL_AUS_VARIABLE = re.compile(
+    r"(?:^|[;&|({]|\$\(|(?<![\w-])(?:then|do|else|elif|if|while|until)[ \t])[ \t]*"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*=\S*[ \t]+)*\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?(?=[ \t;)|&]|$)")
+
+
+def befehle_in_variablen(code):
+    """Die Stellen, an denen eine Variable ungequotet als Befehl steht (Welle S10a, BL-401), je „Zeile <n>: $<NAME>“
+    in ihrer Folge; Kommentarzeilen und die Rümpfe der Heredocs zählen nicht. In so einer Variable steht ein Befehl
+    samt Argumenten oder Umleitungen, und beim Aufruf wird die Umleitung zum Argument: In `Feld J` bekam apt so
+    „2>/dev/null“ als Suchmuster und endete mit Exit 100."""
+    zeilen, funde, i = _zeilen(code), [], 0
+    while i < len(zeilen):
+        m = _HEREDOC.search(zeilen[i])
+        zeile = zeilen[i][:m.start()] if m else zeilen[i]
+        if not zeile.lstrip().startswith("#"):
+            funde += [f"Zeile {i + 1}: ${t.group(1)}" for t in _BEFEHL_AUS_VARIABLE.finditer(zeile)]
+        if m:
+            ende, j = m.group(2), i + 1
+            while j < len(zeilen) and zeilen[j].strip() != ende:
+                j += 1
+            i = j + 1
+            continue
+        i += 1
+    return funde
 
 
 def syntaxfehler(code):

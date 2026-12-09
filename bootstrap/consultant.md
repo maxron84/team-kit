@@ -93,6 +93,9 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   dich im Terminal des Beraters mit Strg+C beenden, die Befehle fahren, danach
   `{{PYTHON}} team/werkbank/werkbank.py consultant` und in Cline „Weiter mit K<N>.“ mit den Exit-Zahlen. Über
   OpenRouter gibt es keine Sperre; läuft dort einer davon, schreibst und committest du nichts.
+- Ein Befehl, der das Modell lädt, läuft ohne `OPENROUTER_API_KEY` (bash: `env -u OPENROUTER_API_KEY` davor,
+  pwsh: vorher `Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue`). Jede Befehlszeile für den
+  Menschen endet so, dass er die Exit-Zahl sieht (bash: `; echo "Exit $?"`, pwsh: `; "Exit $LASTEXITCODE"`).
 - Rollen, `plan`, `aushaertung`, `abschluss`, `bau` und Loops startest du nicht; das tut der Mensch.
 - Du arbeitest nur in diesem Projekt, dem Ordner, in dem Cline offen ist. Andere Ordner liest und änderst du nicht;
   fehlt hier etwas, sagst du es dem Menschen. Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab.

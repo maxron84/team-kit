@@ -34,7 +34,9 @@ vorschlag_update() {
     zum_kopieren sudo apt-get install --only-upgrade "$paket"
 }
 
-vorschlag_update "bash"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    vorschlag_update "bash"
+fi
 ```
 
 Ausgabe:

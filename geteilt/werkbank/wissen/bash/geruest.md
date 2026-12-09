@@ -9,12 +9,14 @@
      `OS_RELEASE="${WERKZEUG_OS_RELEASE:-/etc/os-release}"`.
   3. Die Funktionen: `name() {` in Spalte 0, der Rumpf vier Leerzeichen eingerückt, `}` allein in Spalte 0. Eine
      Kommentarzeile direkt darüber, ohne Leerzeile, sagt, was sie tut, und gehört zu ihr.
-  4. Der Startblock nach der letzten Funktion: das `case` über die erste Angabe, das nur Funktionen ruft. Im
-     Schnitt heißt er `start`.
+  4. Der Startblock nach der letzten Funktion, im Wächter `if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then … fi`:
+     Er läuft, wenn das Skript ausgeführt wird, nicht wenn ein Test es mit `source` lädt. Darin das `case` über
+     die erste Angabe, das nur Funktionen ruft. Im Schnitt heißt er `start`.
 - Zwischen den Funktionen steht kein Befehl: Eine Stufe ersetzt nur ganze Teile — Funktion, Zuweisung, `start`.
 - Eine Funktion gibt ihr Ergebnis auf stdout aus oder meldet mit `return 1`. `exit` steht nur im Startblock und in
   den Funktionen, die dafür da sind (`fehler`, `aufruf_falsch`).
-- Ein anderes Skript des Projekts rufst du als Prozess: `bash "$ORDNER/updates.sh"`, nie mit `source`.
+- Ein anderes Skript des Projekts rufst du als Prozess: `bash "$ORDNER/updates.sh"`. `source` nimmt nur ein
+  Test, um eine Funktion für sich zu prüfen.
 - Bei `aendern` steht jeder Teil, den du änderst, ganz da: die Funktion mit ihrem Kommentar, das ganze `case`.
 
 ## Beispiel
@@ -56,12 +58,14 @@ version() {
     printf 'Version: %s\n' "${zeile//\"/}"
 }
 
-case "${1:-}" in
-    status) version || fehler "keine Version in $OS_RELEASE" ;;
-    updates) bash "$ORDNER/updates.sh" ;;
-    "" | --hilfe | -h) hilfe ;;
-    *) aufruf_falsch "unbekannte Angabe: $1" ;;
-esac
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    case "${1:-}" in
+        status) version || fehler "keine Version in $OS_RELEASE" ;;
+        updates) bash "$ORDNER/updates.sh" ;;
+        "" | --hilfe | -h) hilfe ;;
+        *) aufruf_falsch "unbekannte Angabe: $1" ;;
+    esac
+fi
 ```
 
 ## Nicht so
@@ -73,3 +77,5 @@ esac
 - `source "$ORDNER/gemeinsam.sh"`: Jedes Skript steht für sich; Gemeinsames ist ein eigenes Skript, als Prozess
   gerufen.
 - Ein Startblock, der selbst liest, rechnet oder schreibt: Er verteilt nur.
+- Ein Startblock ohne Wächter: Lädt ein Test das Skript, um eine Funktion zu prüfen, läuft der ganze Ablauf mit,
+  und jede Stufe, die den Startblock erweitert, bricht die Tests der früheren.

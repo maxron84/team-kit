@@ -48,9 +48,11 @@ klein() {
     done
 }
 
-anzahl="$(mit_praefix lib libc6 libssl3 bash)"
-zeile_mit_label "Bibliotheken" "$anzahl"
-klein "Bash" "APT"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    anzahl="$(mit_praefix lib libc6 libssl3 bash)"
+    zeile_mit_label "Bibliotheken" "$anzahl"
+    klein "Bash" "APT"
+fi
 ```
 
 ## Nicht so

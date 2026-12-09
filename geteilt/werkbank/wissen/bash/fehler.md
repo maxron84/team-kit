@@ -38,12 +38,14 @@ debian_version() {
     printf '%s\n' "${zeile//\"/}"
 }
 
-arbeit="$(mktemp -d)"
-trap 'rm -rf -- "$arbeit"' EXIT
-if ! version="$(debian_version)"; then
-    fehler "keine Debian-Version in $OS_RELEASE"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    arbeit="$(mktemp -d)"
+    trap 'rm -rf -- "$arbeit"' EXIT
+    if ! version="$(debian_version)"; then
+        fehler "keine Debian-Version in $OS_RELEASE"
+    fi
+    printf 'Debian-Version: %s\n' "$version" | tee "$arbeit/stand.txt"
 fi
-printf 'Debian-Version: %s\n' "$version" | tee "$arbeit/stand.txt"
 ```
 
 ## Nicht so

@@ -66,8 +66,10 @@ def test_schreibt_fehlenden_test(tmp_path, monkeypatch):
     assert (w / QUELLE).read_bytes() == GUT.encode("utf-8")
     assert len(anfragen) in (1, 2)  # K15: dazu der Gegenleser
     anfrage = anfragen[0]
+    # Welle S10a (Kit-BL-400): vor dem Zusatz stehen die Karten des Wissens für den Testschreiber
+    auftrag = bauauftrag.lies(w, PLAN, 1)
     assert anfrage["koerper"]["messages"][0]["content"][0]["text"] == abnahmetest.anfrage_test(
-        w, bauauftrag.lies(w, PLAN, 1), "tests/test_modul.py")
+        w, auftrag, "tests/test_modul.py", zusatz=abnahmetest._wissen(w, auftrag.aufgabe))
     assert [x[1] for x in lms["aufrufe"] if x[:1] == ["load"]] == [MODELL_TURBO]
     (z,) = _protokoll(tmp_path)
     assert (z["art"], z["quelle"], z["modell"], z["ergebnis"], z["exit"], z["versuch"], z["prompt_token"]) == (

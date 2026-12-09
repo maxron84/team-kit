@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache) und S9c (Mindestqualität im Bau).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau) und S10a (Bash prüfbar).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -453,6 +453,13 @@ was dastehen muss.
   eine Antwort mit einem ungenutzten import scheitert mit
   „Mindestqualität, neu durch diese Änderung: ruff …: Zeile …: F401“; ohne
   `ruff` nennt die Ausgabe `[bau] guete uebersprungen: ruff fehlt`.
+- [ ] Welle S10a, Bash prüfbar (`BL-400` bis `BL-402`, gebaut 2026-12-09) —
+  Schritt 3: die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s10a_bash_pruefbar.py`. Blind ist nichts
+  geschrieben, alles liegt in Python und in den Karten. Mit Git Bash im PATH
+  laufen die Fälle mit `bash` (der Wächter, die Prüfung der Vorlage). Von Hand
+  belegen: Das Briefing in einer Installation mit `-Lokal` nennt für pwsh
+  `Remove-Item Env:OPENROUTER_API_KEY` und `; "Exit $LASTEXITCODE"`.
 
 ## Nach dem Lauf
 

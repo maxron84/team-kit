@@ -318,7 +318,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     Stufe aendern, K32) auch jede Zeile oberster Ebene, die nach selbstpruefung.oberste nichts ist, also keine
     Funktion, Klasse, Konstante, kein import und kein Docstring des Moduls. In Bash (Welle S8b1) ist der Zaun bash,
     der Code besteht bash -n (bashteile.syntaxfehler), und ohne neu trägt er nur Teile (bashteile): vor der letzten
-    Funktion nur Funktionen und Zuweisungen, danach den Startblock."""
+    Funktion nur Funktionen und Zuweisungen, danach den Startblock. Seit Welle S10a (BL-401) steht darin keine
+    Variable ungequotet als Befehl (bashteile.befehle_in_variablen)."""
     text = text.replace("\r\n", "\n").strip()
     fehler, zaeune = [], _CODE.findall(text)
     if len(zaeune) != 1:
@@ -332,11 +333,17 @@ def vorlage_lesen(text, neu=True, sprache=PY):
             syntax = bashteile.syntaxfehler(zaeune[0][2])
             if syntax:
                 fehler.append(f"der Code besteht bash -n nicht: {syntax}")
-            elif not neu:
-                try:
-                    bashteile.einsetzen("", zaeune[0][2], neu=False)
-                except bashteile.TeilFalsch as e:
-                    fehler.append(str(e))
+            else:
+                # Welle S10a (BL-401): eine ungequotete Variable als Befehl trägt Argumente oder Umleitungen in sich
+                fehler += [f"{stelle.replace(': ', ' des Codes: ', 1)} steht ungequotet als Befehl; in der Variable "
+                           "steht nur das Programm, etwa APT=\"${WERKZEUG_APT:-apt}\", und der Aufruf trägt Argumente "
+                           "und Umleitungen: \"$APT\" list --upgradable 2>/dev/null"
+                           for stelle in bashteile.befehle_in_variablen(zaeune[0][2])]
+                if not neu:
+                    try:
+                        bashteile.einsetzen("", zaeune[0][2], neu=False)
+                    except bashteile.TeilFalsch as e:
+                        fehler.append(str(e))
     elif zaeune[0][1] != "python":
         fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht python")
     else:
@@ -493,7 +500,11 @@ VORLAGE_BASH = ("Du bist der Architekt eines Bash-Projekts und schreibst den Tex
                 "Regeln:\n"
                 "- Genau ein Codeblock, kein Test.\n"
                 "- Bei neu das ganze Skript: #!/usr/bin/env bash, set -euo pipefail, die Funktionen, am Ende der Code, "
-                "der sie aufruft.\n"
+                f"der sie aufruft, im Wächter {bashteile.WAECHTER} … fi. So lädt ein Test das Skript mit source und "
+                "ruft eine Funktion, ohne dass der Rest läuft.\n"
+                "- Ein Programm, das ein Test ersetzen muss, steht in einer Variable, und darin nur das Programm: "
+                "APT=\"${WERKZEUG_APT:-apt}\". Der Aufruf quotet sie und trägt Argumente und Umleitungen: "
+                "\"$APT\" list --upgradable 2>/dev/null. Nie eine ungequotete Variable als Befehl.\n"
                 "- Eine Funktion beginnt in Spalte 0 mit name() { und endet mit } allein in Spalte 0; ihr Rumpf ist "
                 "eingerückt.\n"
                 "- Bei aendern nur ganze Teile: Funktion, Zuweisung oberster Ebene (NAME=...) und, nach der letzten "
