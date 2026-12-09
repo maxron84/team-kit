@@ -760,3 +760,10 @@ Stufe 4 sind 7 von 24 Abnahmetests rot, weil die Selbstprüfung je Stufe nur
 deren eigenen Test fährt und die Tests in Bash den Startblock mitlaufen
 lassen (`BL-399` bis `BL-402`). Der Owner wählte, wörtlich: „Kit verbessern,
 neu planen (Recommended)“ — Welle S10, dann `plan` noch einmal.
+
+**S10 gebaut am 2026-12-09.** Ein Skript in Bash lässt sich jetzt Funktion für
+Funktion testen, weil der Startblock im Wächter steht; der Testschreiber
+bekommt Karten; `plan` weist eine Variable als Befehl ab und fährt in der
+Selbstprüfung auch die Tests der früheren Stufen (`1994ab8`, `1453d2d`).
+`BL-399` bis `BL-402` sind abgetragen. Es folgt `plan` in `Feld J` noch
+einmal.

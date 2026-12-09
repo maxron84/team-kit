@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 20 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 16 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -181,7 +181,10 @@ Tagen, und ein Closeout, der später kommt, sieht die Lücke nicht (`BL-398`). D
 in `Feld J` lief lokal durch, ließ sich aber nicht bauen: Ein Befehl steckte in
 einer Zeichenkette, und die Tests früherer Stufen brachen an späteren
 (`BL-399` bis `BL-402`). Der Owner hat entschieden, erst das Kit zu verbessern
-und dann neu zu planen.
+und dann neu zu planen. Das hat die Welle S10 am selben Tag getan: Ein Skript
+in Bash lässt sich jetzt Funktion für Funktion testen, der Testschreiber
+bekommt Karten, `plan` weist Befehle in Zeichenketten ab und fährt in der
+Selbstprüfung auch die Tests der früheren Stufen.
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -216,7 +219,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (319 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (323 Einträge).
 
 ---
 
@@ -548,7 +551,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-402`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (319 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (323 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors

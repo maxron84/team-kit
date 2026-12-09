@@ -275,6 +275,13 @@ hinten.
   der Plan ließ sich nicht bauen (unten, „Die Abnahmekaskaden“, Punkt 2). Der
   Owner hat entschieden: „Kit verbessern, neu planen (Recommended)“ — es folgt
   Welle S10 (`BL-399` bis `BL-402`), danach `plan` in `Feld J` noch einmal.
+- **S10 ist gebaut** (2026-12-09, S10a `1994ab8`, S10b `1453d2d`): Ein Skript
+  in Bash lässt sich Funktion für Funktion testen (der Startblock im
+  Wächter), der Testschreiber bekommt Karten, `plan` weist eine Variable als
+  Befehl ab und fährt in der Selbstprüfung auch die Tests der früheren
+  Stufen; das Briefing gibt Befehle ohne `OPENROUTER_API_KEY` und mit der
+  Exit-Zahl. `BL-399` bis `BL-402` sind abgetragen. Es folgt das Update von
+  `Feld J`, dann `plan` noch einmal.
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -338,7 +345,7 @@ hinten.
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
 | S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
-| S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“** | `BL-399` bis `BL-402` | L |
+| S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -579,6 +586,60 @@ blockiert.
 | S10a | Bash prüfbar: der Startblock im Wächter `if [[ "${BASH_SOURCE[0]}" == "$0" ]]`, damit ein Test ein Skript laden und eine Funktion rufen kann (Karten „Gerüst“ und „Tests“, Vorgaben an Planer und Testschreiber); der Testschreiber bekommt Karten, „Tests mit pytest“ immer; eine Regel in der Vorgabe der Vorlage und eine Prüfung in `plan` gegen ein Programm samt Argumenten in einer Variable; im Briefing des Beraters Befehle für Läufe mit dem Modell mit `env -u OPENROUTER_API_KEY` und jede Zeile mit `echo "Exit $?"` (`BL-400` bis `BL-402`) | L |
 | S10b | Die Selbstprüfung von `plan` fährt die Tests der früheren Stufen gegen die Vorlagen bis zur jetzigen; ist einer rot, entscheidet eine Runde: die Vorlage dieser Stufe oder der frühere Test, den dann der Testschreiber neu schreibt (`BL-399`) | M |
 | — | `plan` in `Feld J` noch einmal, mit dem lokalen Modell; Claude liest gegen | Owner |
+
+**S10a gebaut** (`1994ab8`, 2026-12-09). Gefragt wurde nichts.
+
+- **Der Wächter:** `bashteile.WAECHTER`, also
+  `if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then`. Die Vorgabe der Vorlage
+  verlangt ihn bei `neu`, die Karte „Gerüst“ für jeden Startblock, und jedes
+  Beispiel der Bash-Karten trägt ihn. Ein Test lädt das Skript mit `source`
+  und ruft eine Funktion, ohne dass der Ablauf läuft; der Startblock bleibt
+  für `bashteile` alles nach der letzten Funktion.
+- **Keine Befehle in Zeichenketten:** die Regel in der Vorgabe (nur das
+  Programm in der Variable, gequotet gerufen, Argumente und Umleitungen im
+  Aufruf) und in den Karten „Umgebung“ und „Quoting“.
+  `bashteile.befehle_in_variablen` findet eine ungequotete Variable als
+  Befehl — am Zeilenanfang, nach `;`, `&`, `|`, `(`, `{`, `$(` und den
+  Schlüsselwörtern, auch hinter `LC_ALL=C` —, ohne Heredocs und Kommentare;
+  `vorlage_lesen` weist die Vorlage ab. Am verworfenen Plan fände sie alle
+  drei Stellen, am Einstieg von `Feld J` keine. `shellcheck` meldet so etwas
+  nicht.
+- **Der Testschreiber bekommt Karten** (`abnahmetest._wissen`,
+  `wissen.auswahl` mit `pflicht`): die Karte zu den Tests immer, dazu
+  passende nach den Stichworten der Aufgabe, höchstens drei, vor dem Zusatz
+  einer Runde; in Bash wie in Python. Seine Vorgabe für Bash: ein Baustein
+  über `source` und den Aufruf der Funktion, der Ablauf als Prozess, eine
+  Attrappe für jede Quelle, nie die echte Maschine. `test_bl19` aus `Feld H`
+  hielt die Anfrage ohne Karten fest; er erwartet sie jetzt mit.
+- **Das Briefing des Beraters:** Befehle, die das Modell laden, ohne
+  `OPENROUTER_API_KEY`, und jede Befehlszeile mit der Exit-Zahl, für bash
+  und pwsh genannt.
+- Die Karte „Tests mit pytest“ hat jetzt 1.466 Token, knapp unter der Grenze.
+
+**Nachweis S10a:** `geteilt/werkbank/tests/test_kit_s10a_bash_pruefbar.py`,
+am Stand davor rot (20 failed). Werkbank 2382 passed, 13 skipped; Kit-Suite
+2588 passed, rot nur `test_bl173`; `kit-test.sh` grün in 1653 s.
+
+**S10b gebaut** (`1453d2d`, 2026-12-09). Gefragt wurde nichts.
+
+- `planer.pruefe_frueher` fährt nach dem grünen eigenen Test die Tests der
+  Stufen 1 bis n−1 gegen die Vorlagen bis n, je in einer Wegwerf-Kopie; der
+  erste rote zählt, eine Stufe ohne Test nicht.
+- Die Runde (`RUNDE_FRUEHER`, für Bash `RUNDE_FRUEHER_BASH`,
+  `anfrage_runde_frueher`): „Vorlage“ ersetzt den Text dieser Stufe; „Test“
+  lässt den Testschreiber den früheren Test neu schreiben, mit Grund, altem
+  Test und roter Ausgabe. Er muss gegen seine Stufe und gegen die Vorlagen bis
+  zu dieser grün sein, sonst steht der alte wieder da. Die Runde zählt bei der
+  prüfenden Stufe.
+- Ohne roten früheren Test ist der Weg der alte; die Tests aus K32 und der
+  ganze Lauf in Bash aus S8b1 laufen unverändert.
+
+**Nachweis S10b:** `geteilt/werkbank/tests/test_kit_s10b_selbst_frueher.py`,
+am Stand davor rot. Werkbank 2388 passed, 13 skipped; Kit-Suite 2588 passed,
+rot nur `test_bl173`; `kit-test.sh` grün in 1652 s.
+
+**Welle S10 ist fertig** (2026-12-09). Es folgt das Update von `Feld J`, dann
+`plan` noch einmal.
 
 ## S9 — Wissen je Sprache (eingeplant am 2026-12-08)
 
