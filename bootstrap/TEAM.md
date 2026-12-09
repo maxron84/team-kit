@@ -752,6 +752,13 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   Stützen ohne Modell führen ihn (Welle S7b): `werkbank.py stand` sagt, wo die
   Kaskade steht und was als Nächstes kommt; `werkbank.py fakten <plan>` zeigt
   im Closeout die Belege der nächsten offenen Antwort.
+- **Das Wissen je Sprache** (Welle S9a): kurze Karten unter
+  `team/werkbank/wissen/<sprache>/`, die festlegen, wie das Projekt in seiner
+  Sprache programmiert — je Thema eine Karte mit Regel, geprüftem Beispiel und
+  dem, was man nicht tut. `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>`
+  zeigt den Index, mit einem Thema dahinter die Karte. `plan` gibt dem Modell
+  je Stufe bis zu drei passende Karten mit und nennt sie im Plan unter
+  „Annahmen“. Karten gibt es bisher für Bash; das Update hält sie aktuell.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

@@ -8,7 +8,8 @@ Modellzugang (Welle S5a), (b): die Pruefrollen Harry, Marv, Frank und Axel
 (Welle S5c), (d): die Werkzeuge rund ums Modell — notiz, textmass,
 ausschau, interview, stresstest, benchmark, durchsicht — samt Messstand
 (Welle S5d), und der Berater mit dem Vermittler, ohne Kaefig (Welle S7;
-der Kaefig bleibt in `Feld H`, Entscheid des Owners). Gerufen wird die Werkbank
+der Kaefig bleibt in `Feld H`, Entscheid des Owners), seit Welle S9a mit dem Wissen je Sprache (wissen.py, Verb
+wissen: Karten, die Berater und Planer nachschlagen, Kit-BL-397). Gerufen wird die Werkbank
 vom Kit ueber die Naht (`TEAM_PROGRAMM_BAU`, `programmstufe.py fahren`) oder
 von Hand aus der Wurzel des Projekts.
 """
@@ -40,6 +41,7 @@ import stand
 import stresstest
 import sweep
 import textmass
+import wissen
 from modellwahl import Abgelehnt, waehle
 
 PROGRAMM = "werkbank"
@@ -253,6 +255,13 @@ HILFE_ENDE = """Verben:
                                 Zeile Kit-Meldungen dieser Kaskade, wenn sie offen ist; lange Belege in
                                 Teilen, jeder nennt den Aufruf fuer den naechsten
                                 Exit 2: Aufruf, Plan oder Teil falsch
+  wissen [<sprache> [<thema>]]  Wissen je Sprache, ohne Modell: so programmiert das Projekt in der Sprache.
+                                Ohne Angabe die Sprachen mit Karten, mit Sprache ihr Index (je Karte Thema,
+                                Stichworte, Datei), mit Thema die Karte (Datei mit oder ohne .md oder das Thema);
+                                erst der Index, dann eine Karte. plan legt hoechstens drei passende Karten in die
+                                Anfrage nach der Vorlage und nennt sie im Plan unter Annahmen
+                                Exit 2: Aufruf falsch, Sprache oder Thema unbekannt (nennt, was es gibt)
+                                Exit 3: ein Index ist nicht in Ordnung
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -352,6 +361,8 @@ def _parser():
     verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
     fa.add_argument("werte", nargs="+", metavar="plan")
+    wi = verben.add_parser("wissen", add_help=False, help="Wissen je Sprache: Index oder Karte, ohne Modell")
+    wi.add_argument("werte", nargs="*", metavar="sprache")
     return parser
 
 
@@ -785,6 +796,8 @@ def main(argv=None):
         return stand.stand(Path(os.getcwd()))
     if args.verb == "fakten":
         return fakten.main(args.werte, Path(os.getcwd()))
+    if args.verb == "wissen":
+        return wissen.main(args.werte, Path(os.getcwd()))
     parser.print_help()
     return EXIT_OK
 

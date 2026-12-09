@@ -1316,6 +1316,13 @@ function Kopiere-Werkbank {
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\messstand\ergebnisse') -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
         Kopiere $f.FullName "team/werkbank/messstand/ergebnisse/$($f.Name)" -Immer:$Immer
     }
+    # Welle S9a (Kit-BL-397): das Wissen je Sprache — je Ordner wissen\<sprache>\
+    # der Index und die Karten, die Berater und Planer nachschlagen.
+    foreach ($sprache in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\wissen') -Directory -ErrorAction SilentlyContinue)) {
+        foreach ($f in (Get-ChildItem $sprache.FullName -Filter '*.md' -File)) {
+            Kopiere $f.FullName "team/werkbank/wissen/$($sprache.Name)/$($f.Name)" -Immer:$Immer
+        }
+    }
     $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }

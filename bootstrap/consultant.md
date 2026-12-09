@@ -31,7 +31,8 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade.
    Kopf mit den Zeilen Plan (beginnt mit „Kaskade <N> — “), Typ, Auftrag und Vorbild, dann eine Zeile
    `---`, dann die Abschnitte Lage, Entscheide und Schnittstelle. Kein Code, keine Tests, keine Überschrift Stufe.
-   Entscheide des Menschen stehen wörtlich darin. Committen.
+   Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
+   (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Committen.
 2. Der Mensch: `{{RUF}}architekt{{ENDUNG}} plan {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`. Bei Exit 0
    liest du den Plan gegen den Auftrag und committest ihn mit seinen Abnahmetests (unter `<planstamm>/stufe-<n>/`).
 3. Der Mensch: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Bei Exit 0 committest du `<planstamm>/sequenz.md`.
@@ -105,6 +106,10 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   der Wurzel des Projekts.
 - Stand: `werkbank.py stand` und das neueste `{{PLAN_ORDNER}}/kaskade-*-abschluss.md`. Offene Funde: das Beutebuch,
   die Zeile Status.
+- Wie das Projekt in seiner Sprache programmiert (die Sprache steht in `werkbank.toml` unter `[techstack]`):
+  `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>` zeigt den Index, je Karte Thema, Stichworte und Datei; mit
+  `<thema>` dahinter eine Karte. Nachschlagen heißt: erst der Index, dann die eine Karte, die passt; nie den ganzen
+  Ordner. Dieselben Karten bekommt das Modell in `plan`.
 - Dein Fenster hat 72K Token; Cline verdichtet ab rund 57K. Was du denkst, geht vom Platz deiner Antwort ab: Denkst
   du in einem Schritt zu lange, bleibt die Antwort leer. Schreib jeden Teil, sobald du ihn hast. Lies keine Datei
   ganz: erst die Zeile suchen (`grep -n`), dann nur den Abschnitt, bei Code höchstens 60 Zeilen.

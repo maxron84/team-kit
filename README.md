@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3052](https://img.shields.io/badge/Regressionstests-3052-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3055](https://img.shields.io/badge/Regressionstests-3055-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -88,10 +88,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 330 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 331 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3052 Regressionstests.
+`TEAM.md` und 3055 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -172,7 +172,8 @@ Kits, jede erst nach einer Probe mit dem lokalen Modell (`BL-394`): PowerShell,
 ein Frontend in plain HTML, CSS und JS (`BL-395`) und Dart/Flutter für
 Android-Apps (`BL-396`). Damit die Qualität nicht am Modell hängt, bekommt das
 lokale Kit Wissen je Sprache: kurze, geprüfte Karten für Berater und Planer
-(`BL-397`).
+(`BL-397`). Die Mechanik und die Karten für Bash hat die Welle S9a gebaut; die
+Karten für Python und die Prüfung der Mindestqualität im Bau folgen.
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -488,7 +489,10 @@ der Prüfrollen und des Architekten zeigen auf sie (S5b, S5c); seit S5d mit
 den Werkzeugen rund ums Modell, vom Stresstest bis zum Benchmark, seit S7 mit
 dem Berater (`consultant`, Cline über einen Vermittler, ohne Käfig), seinem
 Briefing und zwei Stützen ohne Modell (`stand`, `fakten`); ist Cline nicht im
-Ordner des Projekts offen, weist der Vermittler ab (S7c). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
+Ordner des Projekts offen, weist der Vermittler ab (S7c). Seit S9a bringt sie
+Wissen je Sprache mit: kurze, geprüfte Karten, die festlegen, wie das Projekt
+programmiert, nachgeschlagen vom Berater (`wissen`) und mitgegeben in `plan`;
+für Bash stehen sie. Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
 laufen auch die Prüfrollen über ihr Programm; das Kit prüft am Diff und am
 Beutebuch, ohne Rückfall auf die CLI (`BL-354`). Für einen Lauf setzt der
 Zuruf `--lokal`, `--openrouter` oder `--entfernt` den Weg, an jedem Einstieg;
@@ -802,9 +806,10 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       Bau samt Modellzugang, die Prüfrollen, der
 │                       Architekt und die Werkzeuge rund ums Modell,
 │                       übernommen aus `Feld H`, unter messstand/ der
-│                       Messstand der Benchmarks; nur mit install --lokal
+│                       Messstand der Benchmarks, unter wissen/ die Karten
+│                       je Sprache (S9a); nur mit install --lokal
 │                       im Projekt, ihre Suite unter tests/ läuft für sich
-├── tests/              255 Testdateien, 3052 Fälle — der Doppelbahn-Harnisch
+├── tests/              256 Testdateien, 3055 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -1075,11 +1080,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3052 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3055 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 3052 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 3055 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1117,7 +1122,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 330 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 331 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

@@ -11,6 +11,28 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Wissen je Sprache: die Mechanik und die Karten für Bash** (`BL-397`;
+  Skizze H, Welle S9a). Die Werkbank bringt je Sprache kurze Karten mit, die
+  festlegen, wie das Projekt in ihr programmiert — damit die Qualität nicht am
+  Modell hängt. Für Bash sind es zehn: Gerüst eines Skripts, Quoting, Fehler
+  und Exit-Codes, Eingaben und Optionen, Umgebung und Attrappen, Dateien und
+  Text, Befehle zum Kopieren, Tests mit pytest, Stil und Fallen; jede mit
+  Regel, geprüftem Beispiel und dem, was man nicht tut, unter 1.500 Token.
+  Sie liegen unter `geteilt/werkbank/wissen/<sprache>/`, dazu ein Index mit
+  Thema, Stichworten und Datei je Karte. `install --lokal` legt sie nach
+  `team/werkbank/wissen/`, das Update hält sie aktuell, der Kit-Stand kennt
+  sie. Der Berater schlägt mit `werkbank.py wissen [<sprache> [<thema>]]`
+  nach, erst den Index, dann eine Karte; sein Briefing sagt es, auch für die
+  Schnittstelle eines Auftrags. `plan` legt in die Anfrage nach der Vorlage
+  bis zu drei Karten, deren Stichworte in der Stufe (doppelt gezählt) und im
+  Auftrag stehen, zusammen höchstens 4.500 Token, mit den Ordnern des
+  Projekts; passt die Anfrage damit nicht ins Fenster, fallen Karten weg,
+  nicht der Plan. Die Annahmen des Plans nennen die Karten je Stufe. Tests:
+  `geteilt/werkbank/tests/test_kit_s9a_wissen.py` (jede Karte: Index, Größe,
+  Aufbau und jedes Beispiel durch `bash -n` oder den Übersetzer von Python)
+  und `geteilt/tests/test_bl397_s9a_wissen_je_sprache.py`; am Stand davor
+  rot. Blind geschrieben ist die pwsh-Hälfte in `Kopiere-Werkbank`.
+
 - **Die Werkbank lernt Bash: Frank und Axel** (`BL-385`; Skizze H, Welle
   S8c2). Frank nimmt jetzt auch `src/*.sh` als Dateien eines Funds, liest
   die Namen am Ort, im Fix-Plan einer Akte und um zitierten Code auch aus

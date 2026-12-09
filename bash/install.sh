@@ -912,6 +912,11 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/messstand/ergebnisse/*.json; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/messstand/ergebnisse/$(basename "$f")"
     done
+    # Welle S9a (Kit-BL-397): das Wissen je Sprache — je Ordner wissen/<sprache>/
+    # der Index und die Karten, die Berater und Planer nachschlagen.
+    for f in "$KIT"/geteilt/werkbank/wissen/*/*.md; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/wissen/$(basename "$(dirname "$f")")/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.

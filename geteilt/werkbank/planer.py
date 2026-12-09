@@ -21,6 +21,7 @@ import openrouter
 import protokoll
 import selbstpruefung
 import wege
+import wissen
 from modellwahl import MODELL_GROSS
 
 MODELL = MODELL_GROSS
@@ -564,17 +565,38 @@ def anfrage_schnitt(a, wurzel):
                   f"{stuecke(wurzel, a['dateien'])}", "Schnitt")
 
 
+def _wissen(a, s):
+    """Die Karten zur Stufe s (Welle S9a, Kit-BL-397): wissen.auswahl über den Auftrag und den Schnitt dieser Stufe, je
+    (Karte, Text); ohne Karten der Sprache keine. PlanFalsch, wenn ein Index nicht passt."""
+    try:
+        return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]))
+    except wissen.WissenFalsch as e:
+        raise PlanFalsch(f"wissen: {e}") from None
+
+
 def anfrage_vorlage(a, wurzel, schnitt, texte, s):
-    """Die Anfrage nach dem Text der Stufe s: VORLAGE, der Auftrag, der Schnitt, diese Stufe, die Texte der früheren
-    Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei der Stufe, wenn es sie unter wurzel gibt. PlanFalsch,
-    wenn sie nicht ins Fenster von MODELL passt."""
+    """Die Anfrage nach dem Text der Stufe s: VORLAGE, die Karten zur Stufe (_wissen, wissen.abschnitt; Welle S9a), der
+    Auftrag, der Schnitt, diese Stufe, die Texte der früheren Stufen und die Dateien aus dem Auftrag ganz, dazu die
+    Datei der Stufe, wenn es sie unter wurzel gibt. Vorgabe und Karten nennen die Ordner des Projekts (_mit_ordnern).
+    Passt sie mit den Karten nicht ins Fenster von MODELL, fällt die
+    letzte Karte weg, dann die nächste, und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt."""
     dateien = list(a["dateien"])
     if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
         dateien.append(s["datei"])
-    return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['vorlage'])}\n=== AUFTRAG ===\n{a['text']}\n"
-                  f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
-                  f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
-                  f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}", f"Stufe {s['nr']}")
+    sprache = a.get("sprache", PY)
+    vorgabe = _mit_ordnern(vorgaben(sprache)["vorlage"])
+    rest = (f"\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
+            f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
+            f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}")
+    karten = _wissen(a, s)
+    gewaehlt = len(karten)
+    while karten and not bauauftrag.passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name)) + rest,
+                                          MODELL):
+        karten = karten[:-1]
+    if len(karten) < gewaehlt:
+        print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {len(karten)} von {gewaehlt} Karten des Wissens",
+              file=sys.stderr)
+    return _passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name)) + rest, f"Stufe {s['nr']}")
 
 
 def anfrage_fokus(a, schnitt, texte):
@@ -611,7 +633,7 @@ def plan_text(a, schnitt, texte, fokus):
     BUDGET_EMPFEHLUNG_USD=0, dann der Rumpf des Auftrags; je Stufe die Überschrift, ihr Text, die Verifikation und
     der Zaun bauauftrag (neu oder aendern, bei aendern je Name aus dem Text der Stufe nach zaun_namen eine Zeile
     funktion (K33), abnahme nach abnahme_pfad); dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan
-    schrieb."""
+    schrieb, mit Karten des Wissens auch die, welche je Stufe (Welle S9a)."""
     k, n = a["kopf"], len(schnitt)
     _m = re.search(r"Kaskade (\d+)", k["Plan"])
     kaskade = int(_m.group(1)) if _m else n
@@ -627,7 +649,18 @@ def plan_text(a, schnitt, texte, fokus):
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
                  + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
+    teile.append(_wissen_annahme(a, schnitt))
     return "".join(teile)
+
+
+def _wissen_annahme(a, schnitt):
+    """Die Zeile der Annahmen mit den Karten des Wissens je Stufe (Welle S9a), wie _wissen sie wählt; leer, wenn die
+    Sprache keine Karten hat."""
+    sprache = a.get("sprache", PY).name
+    if sprache not in wissen.sprachen():
+        return ""
+    je = [f"Stufe {s['nr']}: " + (", ".join(Path(k.datei).stem for k, _ in _wissen(a, s)) or "keine") for s in schnitt]
+    return f"- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen {sprache} <thema>): {'; '.join(je)}.\n"
 
 
 def _zeile(notizen, quelle, versuch, erg, sekunden, fehler):

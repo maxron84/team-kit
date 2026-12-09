@@ -110,6 +110,11 @@ def kit_dateien(kit, ziel):
         for f in glob.glob(os.path.join(kit, ordner, muster)):
             if os.path.isfile(f):
                 paare.append(f"{ziel_ordner}/{os.path.basename(f)}")
+    # Welle S9a (Kit-BL-397): das Wissen je Sprache, je Ordner wissen/<sprache>/.
+    for f in glob.glob(os.path.join(kit, "geteilt", "werkbank", "wissen", "*", "*.md")):
+        if os.path.isfile(f):
+            sprache = os.path.basename(os.path.dirname(f))
+            paare.append(f"team/werkbank/wissen/{sprache}/{os.path.basename(f)}")
     paare += ["team/tests/conftest.py", "TEAM.md"]
     return sorted(p for p in set(paare)
                   if os.path.isfile(os.path.join(ziel, p)))

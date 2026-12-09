@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt.
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2 und S9a (Wissen je Sprache).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -423,6 +423,19 @@ was dastehen muss.
   Windows prüfen, dass `PROZESS_NAMEN` in `axel.py` auch dort lädt
   (`dir(os)` unterscheidet sich je System, an den Namen des Tests ändert
   das nichts).
+- [ ] Welle S9a, das Wissen je Sprache (`BL-397`, gebaut 2026-12-09) —
+  Schritt 3: `test_bl397_s9a_…` (darin
+  `test_bl397_s9a_…::test_lokal_legt_jede_karte_und_das_briefing_nennt_den_weg`,
+  unter Windows über die bash-Bahn des Tests) und die Suite der Werkbank mit
+  `geteilt/werkbank/tests/test_kit_s9a_wissen.py`; die Syntaxprüfung der
+  Beispiele in Bash braucht Git Bash im PATH, sonst überspringt sie. Blind
+  geschrieben ist in `pwsh/install.ps1`, in `Kopiere-Werkbank`, die Schleife
+  über die Ordner unter `geteilt\werkbank\wissen\` nach
+  `team/werkbank/wissen/<sprache>/`. Von Hand belegen: `install.ps1` mit
+  `-Lokal` in ein leeres Repo — `team\werkbank\wissen\bash\` trägt
+  `index.md` und zehn Karten, `team\.kit-stand` nennt sie, und
+  `python team\werkbank\werkbank.py wissen bash quoting` zeigt die Karte mit
+  Umlauten.
 
 ## Nach dem Lauf
 
