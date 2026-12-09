@@ -5,9 +5,11 @@ import difflib
 import re
 import sys
 import textwrap
+from pathlib import Path
 
 import bashteile
 import bausteine
+import kitpfade
 
 SCHNITTSTELLE = "## Schnittstelle"
 ZAUN_TEXT = "text"
@@ -260,13 +262,34 @@ def einsetzen(text, code, neu):
     return "\n".join(zeilen).strip("\n") + "\n"
 
 
+def _skripte(ort, stufen):
+    """Die Skripte in Bash in der Kopie (Welle S11b): jede Datei .sh unter dem Produktivcode und jede Datei .sh einer
+    Stufe, in fester Folge."""
+    ort = Path(ort)
+    pfade = {ort / d for d, _, _ in stufen if d.endswith(".sh")} | set((ort / kitpfade.produktivcode()).rglob("*.sh"))
+    return sorted(p for p in pfade if p.is_file())
+
+
+def _fremd(fremd, texte):
+    """Die Ausgabe der Selbstprüfung, wenn der Test Variablen setzt, die kein Skript liest (Welle S11b, BL-404)."""
+    gelesen = list(dict.fromkeys(u for t in texte for u, _ in bashteile.quellen(t)))
+    was = "diese Umgebungsvariable" if len(fremd) == 1 else "diese Umgebungsvariablen"
+    return (f"Der Test setzt {', '.join(fremd)}, aber kein Skript liest {was}. "
+            + (f"Die Skripte lesen: {', '.join(gelesen)}. " if gelesen else "")
+            + "Ein Test ersetzt eine Quelle nur über die Variable, die das Skript liest; sonst liest er die echte "
+              "Maschine.")
+
+
 def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     """Der Test einer Stufe gegen die Vorlagen bis zu ihr, in einer Wegwerf-Kopie (K32, bausteine.kopie): stufen ist
     je Stufe (datei, code, neu) in ihrer Folge, jede eingesetzt mit einsetzen; der Test (Text) liegt in der Kopie
     unter ziel. pytest -q ohne Farben und ohne addopts mit dem Interpreter dieses Programms, über bausteine.pruefe
     (Umgebung wie die Abnahme). Liefert (grün, Ausgabe): grün bei Code 0, die Ausgabe höchstens die letzten
-    AUSGABE_ZEICHEN Zeichen; eine Vorlage, die sich nicht einsetzen lässt, ist rot mit dem Grund. Das Repo unter
-    wurzel bleibt, wie es ist."""
+    AUSGABE_ZEICHEN Zeichen; eine Vorlage, die sich nicht einsetzen lässt, ist rot mit dem Grund. In Bash (eine Stufe
+    mit .sh; Welle S11b, BL-404) ist ein Test rot, der eine Umgebungsvariable setzt, die kein Skript liest
+    (bashteile.fremde_variablen), und vor dem Lauf zeigt in jedem Skript der Kopie die Vorgabe jeder Datei-Quelle ins
+    Leere (bashteile.ins_leere): So ist ein Test rot, der eine Quelle nicht ersetzt, statt die echte Maschine zu
+    lesen. Das Repo unter wurzel bleibt, wie es ist."""
     with bausteine.kopie(wurzel) as ort:
         ort_abs = ort.resolve()
         for datei, code, neu in stufen:
@@ -281,6 +304,14 @@ def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
                 return False, f"{datei}: Vorlage nicht einsetzbar: {fehler}"
             pfad.parent.mkdir(parents=True, exist_ok=True)
             pfad.write_text(text, encoding="utf-8", newline="\n")
+        if any(datei.endswith(".sh") for datei, _, _ in stufen):
+            skripte = _skripte(ort, stufen)
+            texte = [p.read_text(encoding="utf-8") for p in skripte]
+            fremd = bashteile.fremde_variablen(test, texte)
+            if fremd:
+                return False, _fremd(fremd, texte)
+            for pfad, text in zip(skripte, texte):
+                pfad.write_text(bashteile.ins_leere(text, ort_abs), encoding="utf-8", newline="")
         ziel_pfad = (ort / ziel).resolve()
         if not ziel_pfad.is_relative_to(ort_abs):
             return False, f"{ziel}: Pfad verlässt die Kopie"

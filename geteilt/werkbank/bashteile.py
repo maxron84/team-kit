@@ -13,12 +13,14 @@ ein Modell einhalten kann und die die Vorgaben an das Modell nennen:
   das case des Einstiegs. Ohne Funktion ist es alles nach dem Kopf.
 - Der Kopf (Shebang, Kommentare, Leerzeilen, set) und was sonst zwischen den Teilen steht, bleiben, wie sie sind.
 """
+import ast
 import os
 import re
 import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
+from pathlib import Path
 
 START = "start"
 # Welle S10a (BL-400): Der Startblock läuft nur, wenn das Skript ausgeführt wird. Geladen (source) definiert es nur
@@ -293,6 +295,109 @@ def befehle_in_variablen(code):
             continue
         i += 1
     return funde
+
+
+# Welle S11b (BL-404): Eine Quelle, die ein Test ersetzen muss, steht in Spalte 0 als NAME="${UMGEBUNG:-Vorgabe}"
+# (Karte „Umgebung und Attrappen“). In der Selbstprüfung zeigt die Vorgabe einer Datei ins Leere, und ein Test setzt
+# nur Variablen, die ein Skript liest: Im zweiten Plan in Bash in `Feld J` setzten die Tests WERKZEUG_OS_RELEASE, das
+# Skript las WERKZEUG_OS_RELEASE_FILE, und fünf Tests lasen die echte /etc/os-release.
+LEERE = "nicht-die-echte-maschine"
+_QUELLE = re.compile(r'^((?:(?:export|readonly|declare(?:[ \t]+-[A-Za-z]+)*)[ \t]+)?[A-Za-z_][A-Za-z0-9_]*="\$\{)'
+                     r'([A-Za-z_][A-Za-z0-9_]*)(:?-)((?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|[^}"])*)(\}"[ \t]*(?:#.*)?)$')
+_HEIM = re.compile(r"^(?:~(?=/|$)|\$HOME(?![A-Za-z0-9_])|\$\{HOME\})")
+# Die Variablen der Maschine und der Werkzeuge: Ein Test setzt sie, ohne dass ein Skript des Projekts sie liest.
+SYSTEM = frozenset({"PATH", "HOME", "USER", "LOGNAME", "SHELL", "PWD", "OLDPWD", "TERM", "LANG", "LANGUAGE", "TZ",
+                    "TMPDIR", "TMP", "TEMP", "IFS", "COLUMNS", "LINES", "NO_COLOR", "FORCE_COLOR", "CI", "PYTHONPATH",
+                    "PYTHONIOENCODING", "PYTHONUTF8", "PYTHONDONTWRITEBYTECODE", "PYTHONHASHSEED", "SYSTEMROOT",
+                    "COMSPEC", "PATHEXT", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "PROGRAMDATA", "WINDIR"})
+_SYSTEM_ANFANG = ("LC_", "XDG_", "GIT_", "PYTEST_")
+_GROSS = re.compile(r"[A-Z][A-Z0-9_]*\Z")
+
+
+def _ausserhalb_heredoc(zeilen):
+    """(Nummer ab 0, Zeile) jeder Zeile außerhalb der Rümpfe der Heredocs, in ihrer Folge."""
+    i = 0
+    while i < len(zeilen):
+        yield i, zeilen[i]
+        m = _HEREDOC.search(zeilen[i])
+        if m:
+            ende, j = m.group(2), i + 1
+            while j < len(zeilen) and zeilen[j].rstrip("\r").strip() != ende:
+                j += 1
+            i = j + 1
+            continue
+        i += 1
+
+
+def quellen(text):
+    """Die Quellen eines Skripts (Welle S11b, BL-404), je (Umgebungsvariable, Vorgabe) in ihrer Folge: jede Zeile in
+    Spalte 0 der Form NAME="${UMGEBUNG:-Vorgabe}", auch mit export, readonly oder declare davor; nicht im Rumpf
+    eines Heredocs."""
+    funde = (_QUELLE.match(z.rstrip("\r")) for _, z in _ausserhalb_heredoc(_zeilen(text)))
+    return [(m.group(2), m.group(4)) for m in funde if m]
+
+
+def ins_leere(text, ort):
+    """Der Text, in dem die Vorgabe jeder Datei-Quelle ins Leere zeigt (Welle S11b, BL-404): Ist die Vorgabe einer
+    Quelle (quellen) ein Pfad — sie beginnt mit /, ~, $HOME oder ${HOME} —, wird sie zu <ort>/LEERE/<Pfad>, mit
+    HOME für ~ und $HOME. Ein Test, der diese Quelle nicht über ihre Variable ersetzt, liest dann nichts statt der
+    echten Maschine. Ein Programm wie apt bleibt: Ein Test ersetzt es über die Variable oder über PATH. Jede andere
+    Zeile bleibt, wie sie ist, auch ihr Zeilenende."""
+    leer = f"{Path(ort).as_posix().rstrip('/')}/{LEERE}"
+    zeilen = text.split("\n")
+    for i, zeile in _ausserhalb_heredoc(zeilen):
+        roh = zeile.rstrip("\r")
+        m = _QUELLE.match(roh)
+        if not m:
+            continue
+        vorgabe = m.group(4)
+        if vorgabe.startswith("/"):
+            neu = leer + vorgabe
+        elif _HEIM.match(vorgabe):
+            neu = f"{leer}/HOME{_HEIM.sub('', vorgabe, count=1)}"
+        else:
+            continue
+        zeilen[i] = m.group(1) + m.group(2) + m.group(3) + neu + m.group(5) + zeile[len(roh):]
+    return "\n".join(zeilen)
+
+
+def _umgebungsname(name):
+    return (isinstance(name, str) and _GROSS.match(name) is not None and name not in SYSTEM
+            and not name.startswith(_SYSTEM_ANFANG))
+
+
+def gesetzte_variablen(test):
+    """Die Umgebungsvariablen, die ein Abnahmetest in pytest setzt (Welle S11b, BL-404), jede einmal in der Folge
+    des Tests: Namen in Großbuchstaben als Schlüsselwort eines Aufrufs (dict(os.environ, NAME=...)), als Schlüssel
+    eines dict, als Index einer Zuweisung (env["NAME"] = ...) und als erstes Argument von setenv oder putenv; ohne
+    die der Maschine (SYSTEM, LC_ und andere). Ein Test, der kein Python ist, setzt keine."""
+    try:
+        baum = ast.parse(test)
+    except SyntaxError:
+        return []
+    funde = []
+    for k in ast.walk(baum):
+        if isinstance(k, ast.Call):
+            funde += [(w.value.lineno, w.value.col_offset, w.arg) for w in k.keywords if w.arg]
+            if (isinstance(k.func, ast.Attribute) and k.func.attr in ("setenv", "putenv") and k.args
+                    and isinstance(k.args[0], ast.Constant)):
+                funde.append((k.args[0].lineno, k.args[0].col_offset, k.args[0].value))
+        elif isinstance(k, ast.Dict):
+            funde += [(s.lineno, s.col_offset, s.value) for s in k.keys if isinstance(s, ast.Constant)]
+        elif isinstance(k, (ast.Assign, ast.AugAssign)):
+            for z in (k.targets if isinstance(k, ast.Assign) else [k.target]):
+                if isinstance(z, ast.Subscript) and isinstance(z.slice, ast.Constant):
+                    funde.append((z.slice.lineno, z.slice.col_offset, z.slice.value))
+    return list(dict.fromkeys(n for _, _, n in sorted(funde, key=lambda f: f[:2]) if _umgebungsname(n)))
+
+
+def fremde_variablen(test, skripte):
+    """Die Variablen aus gesetzte_variablen, die kein Skript liest (Welle S11b, BL-404): kein $NAME und kein ${NAME in
+    einem der Texte skripte und auch nicht im Test selbst — dort liest sie eine Attrappe, die der Test schreibt. In
+    der Folge des Tests."""
+    def liest(name, text):
+        return re.search(r"\$\{?" + re.escape(name) + r"(?![A-Za-z0-9_])", text) is not None
+    return [n for n in gesetzte_variablen(test) if not liest(n, test) and not any(liest(n, s) for s in skripte)]
 
 
 def syntaxfehler(code):

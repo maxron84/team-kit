@@ -519,7 +519,11 @@ FOKUS_BASH = FOKUS.replace("eines Python-Projekts", "eines Bash-Projekts").repla
     "naht: <modul>.<funktion>:", "naht: <skript>.<funktion>:").replace(
     "der Dateiname <modul>.py steht", "das Skript <skript>.sh steht")
 RUNDE_BASH = RUNDE.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
-    "Codeblock python;", "Codeblock bash;")
+    "Codeblock python;", "Codeblock bash;") + (
+    # Welle S11b (BL-404): die Quellen, die ein Test ersetzen muss
+    "\nIn der Wegwerf-Kopie zeigt die Vorgabe jeder Datei, die ein Skript liest, ins Leere "
+    f"(.../{bashteile.LEERE}/...). Nennt die Ausgabe so einen Pfad oder eine Umgebungsvariable, die kein Skript liest, "
+    "hat der Test eine Quelle nicht über ihre Variable ersetzt: Urteil Test.\n")
 # Welle S10b (BL-399): Der eigene Test einer Stufe ist grün, der einer früheren Stufe gegen ihre Vorlagen rot.
 RUNDE_FRUEHER = ("Du bist der Architekt eines Python-Projekts. Das Programm hat die Vorlagen bis zu der Stufe unten in "
                  "eine Wegwerf-Kopie gesetzt. Ihr eigener Abnahmetest ist grün, aber der Abnahmetest einer früheren "
@@ -533,7 +537,11 @@ RUNDE_FRUEHER = ("Du bist der Architekt eines Python-Projekts. Das Programm hat 
                  "einem Codeblock python; bei Urteil: Test nichts weiter, den früheren Test schreibt danach der "
                  "Testschreiber neu.\n")
 RUNDE_FRUEHER_BASH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
-    "Codeblock python;", "Codeblock bash;")
+    "Codeblock python;", "Codeblock bash;") + (
+    "\nIn der Wegwerf-Kopie zeigt die Vorgabe jeder Datei, die ein Skript liest, ins Leere "
+    f"(.../{bashteile.LEERE}/...). Nennt die Ausgabe so einen Pfad oder eine Umgebungsvariable, die kein Skript liest, "
+    "hat der frühere Test eine Quelle nicht über ihre Variable ersetzt, etwa eine, die diese Stufe neu liest: Urteil "
+    "Test.\n")
 
 
 def vorgaben(sprache=PY):
@@ -767,6 +775,29 @@ def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
     return gruen, ausgabe, test
 
 
+def stand_vor(wurzel, schnitt, texte, nr):
+    """Die Dateien, wie die Vorlagen der Stufen 1 bis nr-1 sie hinterlassen (Welle S11b, BL-404), je Pfad der Text:
+    jede Datei einer früheren Stufe, eingesetzt wie in der Selbstprüfung (bashteile.einsetzen für .sh, sonst
+    selbstpruefung.einsetzen) auf den Stand im Repo. So sieht der Testschreiber einer Stufe die Datei, die sie
+    ändert, samt den Namen ihrer Quellen; im plan ist noch nichts gebaut. Eine Vorlage, die sich nicht einsetzen
+    lässt, fällt weg; das zeigt die Selbstprüfung."""
+    stand = {}
+    for s, t in zip(schnitt[:nr - 1], texte[:nr - 1]):
+        zaeune, datei = _CODE.findall(t), s["datei"]
+        if not zaeune:
+            continue
+        alt = stand.get(datei)
+        if alt is None and not s["neu"]:
+            pfad = Path(wurzel) / datei
+            alt = pfad.read_text(encoding="utf-8") if pfad.is_file() else ""
+        setzen = bashteile.einsetzen if datei.endswith(".sh") else selbstpruefung.einsetzen
+        try:
+            stand[datei] = setzen(alt or "", zaeune[0][2], s["neu"])
+        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch):
+            continue
+    return stand
+
+
 def _gruen_bis(wurzel, plan, schnitt, texte, k, bis, test):
     """(grün, Ausgabe) des Tests der Stufe k (Text test) gegen die Vorlagen der Stufen 1 bis bis, in einer
     Wegwerf-Kopie (selbstpruefung.gruen; Welle S10b)."""
@@ -854,7 +885,8 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
                     f"gegen die Vorlagen bis Stufe {s['nr']} rot"]
         quelle.unlink()
         try:
-            erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], k, zusatz=zusatz, modell=MODELL, pruefen=pruefen)
+            erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], k, zusatz=zusatz, modell=MODELL, pruefen=pruefen,
+                                            stand=stand_vor(wurzel, schnitt, texte, k))
         except bauauftrag.AuftragFalsch as e:
             quelle.write_text(test, encoding="utf-8", newline="\n")
             raise PlanFalsch(f"Abnahmetest Stufe {k}: {e}") from None
@@ -967,7 +999,8 @@ def _lauf(wurzel, a, url, notizen, stand):
         f.write(plan_text(a, schnitt, texte, fokus))
     for s in schnitt:
         try:
-            erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL)
+            erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL,
+                                            stand=stand_vor(wurzel, schnitt, texte, s["nr"]))
         except bauauftrag.AuftragFalsch as e:
             raise PlanFalsch(f"Plan geschrieben: {a['plan']}; Abnahmetest Stufe {s['nr']}: {e}") from None
         if erg["code"] != 0:

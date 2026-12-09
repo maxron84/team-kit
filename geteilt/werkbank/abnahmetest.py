@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 
+import bashteile
 import bauauftrag
 import lmsteuerung
 import lmrest
@@ -41,7 +42,10 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                               "- Für jede Quelle, die das Skript liest oder ruft — Dateien wie /etc/os-release, "
                               "Programme wie apt oder sudo —, setzt er eine Attrappe unter tmp_path, über die "
                               "Umgebungsvariablen aus der Aufgabe oder einen Ordner vorn in PATH; ein Test liest nie die "
-                              "echte Maschine. Die Fixtures stehen in tests/conftest.py."))
+                              "echte Maschine. Die Namen der Variablen nimmst du aus den Zuweisungen oben im "
+                              "Skript, nie aus einem Beispiel. In der Selbstprüfung zeigt die Vorgabe jeder Datei ins "
+                              f"Leere (.../{bashteile.LEERE}/...), und eine Variable, die kein Skript liest, macht den "
+                              "Test rot. Die Fixtures stehen in tests/conftest.py."))
 
 
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
@@ -106,7 +110,12 @@ def einwaende(antwort, test, aufgabe):
     return ergebnis
 
 
-def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz=""):
+def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz="", stand=None):
+    """Die Anfrage an den Testschreiber: die Vorgabe, die Aufgabe, die Dateien aus lesen und aendern und die conftest.py
+    der Tests, dann der Zusatz und der Name der Testdatei. stand (Welle S11b, BL-404) ist je Pfad der Text, wie die
+    Vorlagen der früheren Stufen eines Plans ihn hinterlassen: Er gilt statt der Datei im Repo, die es im plan oft
+    noch nicht gibt."""
+    stand = stand or {}
     liste = list(auftrag.lesen) + list(auftrag.aendern) + [f"{kitpfade.testordner()}/conftest.py"]
     gesehen = set()
     eindeutig = []
@@ -117,8 +126,9 @@ def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz=""):
     dateien = ""
     for pfad in eindeutig:
         voll = wurzel / pfad
-        if voll.is_file():
-            inhalt = voll.read_bytes().decode("utf-8").replace("\r\n", "\n")
+        if pfad in stand or voll.is_file():
+            inhalt = stand[pfad] if pfad in stand else voll.read_bytes().decode("utf-8")
+            inhalt = inhalt.replace("\r\n", "\n")
             endung = Path(pfad).suffix.lower()
             sprache = bauauftrag.SPRACHE.get(endung, "")
             dateien += "--- " + pfad + " ---\n" + bauauftrag.umzaeunen(inhalt, sprache) + "\n"
@@ -419,10 +429,10 @@ def _wissen(wurzel, aufgabe):
 
 
 def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
-                  zusatz="", teile=(), modell=None):
+                  zusatz="", teile=(), modell=None, stand=None):
     """Schreibt je fehlenden Abnahmetest der Stufe einen Test mit dem lokalen Modell (K13). Ohne modell wählt
     bauauftrag.modell_fuer nach Größe; mit modell schreibt dieses, und passt die Anfrage nicht in sein
-    Fenster: AuftragFalsch (K31, der Architekt im Loop nimmt das 72K)."""
+    Fenster: AuftragFalsch (K31, der Architekt im Loop nimmt das 72K). stand geht an anfrage_test (Welle S11b)."""
     auftrag = bauauftrag.lies(wurzel, plan, stufe)
 
     # HM-244: Module, die eine frühere Stufe desselben Plans neu anlegt, gelten als bekannt
@@ -442,7 +452,7 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
     anfragen = []
     modelle = []
     for a in fehlend:
-        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage_fuer(wurzel, vorlage), zusatz)
+        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage_fuer(wurzel, vorlage), zusatz, stand)
         if anfrage is None:
             raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
         gewaehlt = bauauftrag.modell_fuer(anfrage) if modell is None else modell

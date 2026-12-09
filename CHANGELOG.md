@@ -11,6 +11,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Ein Abnahmetest in Bash ersetzt jede Quelle; die echte Maschine liest er
+  nie** (`BL-404`; Skizze H, Welle S11b). Im zweiten Plan in Bash in `Feld J`
+  setzten die Tests der Stufen 2 bis 4 `WERKZEUG_OS_RELEASE`, das Skript las
+  `WERKZEUG_OS_RELEASE_FILE`. Der Testschreiber sah das Skript nach Stufe 1
+  nicht — im `plan` ist noch nichts gebaut — und nahm den Namen aus einer
+  Karte; fünf Tests lasen so die echte `/etc/os-release` und waren nur auf
+  Debian 13 grün. Jetzt sieht der Testschreiber die Dateien, wie die Vorlagen
+  der früheren Stufen sie hinterlassen (`planer.stand_vor`,
+  `abnahmetest.anfrage_test` mit `stand`), beim ersten Test einer Stufe und
+  beim neuen nach einer Runde. In Bash weist die Selbstprüfung
+  (`selbstpruefung.gruen`) einen Test ab, der eine Umgebungsvariable setzt,
+  die kein Skript liest, und nennt beide Seiten
+  (`bashteile.fremde_variablen`). Vor dem Lauf zeigt in der Wegwerf-Kopie die
+  Vorgabe jeder Datei-Quelle ins Leere (`bashteile.ins_leere`,
+  `…/nicht-die-echte-maschine/…`): Ein Test, der eine Quelle nicht ersetzt,
+  ist dort rot. Programme wie `apt` bleiben, ein Test ersetzt sie auch über
+  `PATH`. Die Vorgaben an Testschreiber und Runden in Bash sagen es. Gegen den
+  verworfenen Plan aus `Feld J` gefahren, ist die Selbstprüfung genau in den
+  Stufen 2 bis 4 rot. Test: `geteilt/werkbank/tests/test_kit_s11b_quellen.py`;
+  am Stand davor rot (12 von 14).
+
 - **Die Selbstprüfung von `plan` fährt auch die Tests der früheren Stufen**
   (`BL-399`; Skizze H, Welle S10b). Bisher fuhr sie je Stufe nur deren
   eigenen Abnahmetest; im ersten Plan in Bash in `Feld J` waren so 7 von 24
