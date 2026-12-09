@@ -265,6 +265,11 @@ hinten.
 - **S9b ist gebaut** (2026-12-09, `30a9972`): zehn Karten für Python; `plan`
   gibt damit auch in einem Python-Projekt die passenden Karten mit. Gefragt
   wurde nichts; was der Bau entschied, steht unten im Abschnitt S9.
+- **S9c ist gebaut, Welle S9 ist fertig** (2026-12-09, `e354dcd`): Vor den
+  Abnahmetests prüft `bau` jede geänderte Datei mit `shellcheck` (Bash) oder
+  `ruff` (Python); es zählt nur, was die Änderung neu hineinbringt. `BL-397`
+  ist abgetragen. Es folgt das Update von `Feld J`, dann das Gespräch mit dem
+  Berater und `architekt plan` (unten, „Die Abnahmekaskaden“, Punkt 2).
 - **Die Abnahmekaskade nach S2 ist gelaufen** (2026-12-06, Kaskade 44 in
   `Feld H`): Bau, Harry, Marv und Frank lokal durch den Loop des Kits, Axel
   offen; fünf Funde, `BL-377` bis `BL-381`. Das Ergebnis steht unten unter
@@ -327,7 +332,7 @@ hinten.
 | S7e | Eine Verantwortung je Kaskade, und was das erste Gespräch in `Feld J` am Berater zeigte — **Auftrag des Owners vom 2026-12-08: „festhalten und künftig einplanen“; gebaut 2026-12-08** | `BL-388`, `BL-389` | M |
 | S7f | Was das Update von `Feld J` zeigte: der Selbsttest in einem ganz lokalen Projekt, `stand` vor dem Plan — **eingeplant und gebaut 2026-12-08** | `BL-391`, `BL-392` | M |
 | S8 | Die Werkbank lernt Bash: der Stack und der Bau, Planer und Aushärtung, die Prüfrollen — **entschieden 2026-12-08: vor dem Plan von `Feld J`; (a) bis (c2) gebaut 2026-12-08 — fertig** | `BL-385` | XL |
-| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b gebaut 2026-12-09** | `BL-397` | L |
+| S9 | Wissen je Sprache: Karten für Berater und Planer, damit die Qualität nicht am Modell hängt — **entschieden 2026-12-08: eigene Spickzettel, Deutsch, Python und Bash zuerst; S9a gebaut 2026-12-09; vor S9c `shellcheck` und `ruff` installiert; S9b und S9c gebaut 2026-12-09 — fertig** | `BL-397` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -675,6 +680,47 @@ Stand davor rot. Schnelle Prüfer grün, die Zahlen im README unverändert
 (3055 Fälle, 256 Testdateien, 331 Dateien). Kit-Suite 2588 passed, rot nur
 `test_bl173`; Werkbank 2331 passed, 12 skipped; `kit-test.sh` grün in 1650 s,
 in der Installation mit `--lokal` die Werkbank 2331 passed.
+
+**S9c gebaut** (`e354dcd`, 2026-12-09). Gefragt wurde nichts; vorher hatte der
+Owner beide Werkzeuge installiert (oben, „Fragen an den Owner — vor S9c“).
+
+- **Die Tabelle der Sprachen** (`wege.SPRACHEN`) hat ein Feld `guete`: das
+  Programm und seine festen Regeln. Bash: `shellcheck --shell=bash
+  --severity=info --format=gcc`. Python: `ruff check --isolated --no-cache
+  --output-format=concise --select=E4,E7,E9,F,B --ignore=B905
+  --target-version=py311`. Das Programm nennen `WERKBANK_SHELLCHECK` und
+  `WERKBANK_RUFF`, sonst kommt es aus dem PATH. pwsh bekommt mit `BL-387` eine
+  weitere Zeile.
+- **`guete.py`** (neu) liest beide Formate und zählt nur, was eine Änderung
+  neu hineinbringt: Ein Befund gilt als alt, wenn die Datei vor der Stufe
+  einen mit derselben Regel, Meldung und Zeile hatte, auch wenn er
+  weitergerutscht ist. Fehlt das Werkzeug, endet es mit eigenem Fehler (Code
+  nicht 0 oder 1) oder nicht in 120 s, gibt es einen Hinweis und keinen
+  Befund.
+- **In `bau`** läuft die Prüfung nach `bash -n` und vor den Abnahmetests. Ein
+  neuer Befund ist ein gescheiterter Versuch: „Mindestqualität, neu durch
+  diese Änderung: shellcheck src/status.sh: Zeile 5: SC2086 …“, je Datei
+  höchstens zehn. Ohne Werkzeug sagt das Log `[bau] guete uebersprungen:
+  shellcheck fehlt`, und `bau` baut wie bisher.
+- **Nicht in S9c:** `plan` prüft die Vorlagen nicht mit den Werkzeugen; ein
+  Befund in einer Vorlage zeigt sich erst im Bau, und das Modell bessert ihn
+  dort nach.
+- **Die Tests** fahren die Werkzeuge der Maschine nicht: Eine Fixture in
+  `conftest.py` setzt beide ins Leere. Die Fälle mit Befund nehmen eine
+  Attrappe von `shellcheck` (unter Windows übersprungen, ein Skript mit
+  Shebang), dazu Fälle mit den echten Werkzeugen, wo sie liegen, und jedes
+  Beispiel der Karten muss die Mindestqualität seiner Sprache bestehen.
+
+**Nachweis S9c:** `geteilt/werkbank/tests/test_kit_s9c_guete.py` (30), am
+Stand davor rot. Schnelle Prüfer grün, die Zahlen im README unverändert.
+Kit-Suite 2588 passed, rot nur `test_bl173`; Werkbank 2361 passed, 12
+skipped; `kit-test.sh` grün in 1653 s, in der Installation mit `--lokal` die
+Werkbank 2361 passed.
+
+**Welle S9 ist fertig** (2026-12-09): Die Werkbank bringt Wissen je Sprache
+mit und hält im Bau eine Untergrenze. `BL-397` ist abgetragen; die nächsten
+Sprachen bringen ihre Karten und ihr Werkzeug mit ihrer Welle (`BL-387`,
+`BL-395`, `BL-396`).
 
 ## S1 — Der Bau lokal (gebaut am 2026-12-06)
 

@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 16 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 15 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -175,7 +175,7 @@ lokale Kit Wissen je Sprache: kurze, geprüfte Karten für Berater und Planer
 (`BL-397`). Die Mechanik und die Karten für Bash hat die Welle S9a gebaut, die
 für Python die Welle S9b. Seit S9c prüft `bau` jede geänderte Datei mit
 `shellcheck` oder `ruff`, und nur was eine Änderung neu hineinbringt, lässt
-einen Versuch scheitern.
+einen Versuch scheitern; `BL-397` ist damit abgetragen.
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -210,7 +210,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (318 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (319 Einträge).
 
 ---
 
@@ -542,7 +542,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-397`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (318 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (319 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors

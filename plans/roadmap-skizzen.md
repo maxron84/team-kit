@@ -743,3 +743,11 @@ folgen S9b, die Karten für Python, und S9c.
 damit auch in einem Python-Projekt die passenden Karten mit. Alle Beispiele
 beider Sprachen bestehen `shellcheck` und `ruff`. Es folgt S9c, die
 Mindestqualität im Bau.
+
+**S9c gebaut am 2026-12-09; Welle S9 ist fertig.** Vor den Abnahmetests prüft
+`bau` jede geänderte Datei mit `shellcheck` (Bash) oder `ruff` (Python), mit
+festen Regeln der Werkbank (`e354dcd`). Es zählt nur, was eine Änderung neu
+hineinbringt; ohne Werkzeug baut `bau` wie bisher, und das Log sagt es.
+`BL-397` ist abgetragen. Es folgt die zweite Abnahmekaskade in `Feld J`: das
+Update, das Gespräch mit dem Berater und der erste Lauf von `architekt plan`
+in Bash.
