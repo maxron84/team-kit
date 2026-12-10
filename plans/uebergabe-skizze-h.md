@@ -2282,3 +2282,8 @@ Auftrag des Owners vom 2026-12-08.
    (`f385f53`): die Zeile zum Kopieren `su -c 'apt update && apt upgrade'`,
    die Versionen als Nummer. Es folgt Welle S12, dann das Update und `plan`
    noch einmal, am 2026-12-10.
+
+   **Das Update nach S12** (2026-12-10, `4c5bdba` in `Feld J`, 7 Pfade): die
+   Team-Tests 2049 passed, die Werkbank 2415 passed; das Briefing ist die
+   jetzige Fassung, die CLAUDE.md ohne neue Regel. Die Karte ohne Anzeige,
+   15 MiB belegt. Der nächste Schritt ist `plan` mit dem geschärften Auftrag.
