@@ -349,7 +349,7 @@ hinten.
 | S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
-| S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“** | `BL-413` | S |
+| S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -637,6 +637,27 @@ Aus `BL-413`, auf Entscheid des Owners. `BL-414` (eine Funktion namens
 |---|---|---|
 | S14a | Der Fokus nimmt eine Naht an, die das Skript mit seiner Endung nennt (`naht: status.sh.funktion:`), und schreibt sie ohne Endung in den Plan; so in Python und Bash, nur für eine Datei aus dem Schnitt (`BL-413`) | S |
 | — | Das Update von `Feld J`, dann `plan` noch einmal, am 2026-12-10; Claude liest gegen | Owner |
+
+**S14a gebaut** (`3d1ede2`, 2026-12-10). Gefragt wurde nichts.
+
+- **Die Naht ohne Endung:** Nennt eine Naht im Fokus eine Datei aus dem
+  Schnitt mit ihrer Endung (`naht: status.sh.read_debian_version: …`), schreibt
+  `planer.fokus_lesen` sie ohne Endung in den Plan
+  (`naht: status.read_debian_version: …`), in Bash und in Python. Eine Endung,
+  die zu keiner Datei des Schnitts passt, und jeder andere Formfehler bleiben
+  Fehler; die Meldung „nicht in der Form modul.funktion: text“ bleibt, denn
+  Tests aus `Feld H` halten sie fest.
+- **Gegen den Halt gefahren:** In allen drei Versuchen von Plan 5 war jede der
+  7 Nähte nur wegen `.sh` nicht in Form; ohne Endung sind alle in Form.
+
+**Nachweis S14:** `geteilt/werkbank/tests/test_kit_s14a_fokus.py`, am Stand
+davor rot (2 von 6; die anderen sichern, dass Fehler Fehler bleiben).
+Werkbank 2433 passed, 13 skipped; Kit-Suite 2589 passed, rot nur
+`test_bl173`; `kit-test.sh` grün in 1624 s.
+
+**Welle S14 ist fertig** (2026-12-10). Offen sind noch `BL-407`, `BL-409`,
+`BL-412` und `BL-414`. Es folgen das Update von `Feld J` und `plan` noch
+einmal.
 
 ## S13 — Was der vierte Plan in Bash zeigte (eingeplant am 2026-12-10)
 

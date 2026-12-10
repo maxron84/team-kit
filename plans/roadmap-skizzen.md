@@ -823,3 +823,7 @@ aus S13. Der Fokus nicht: Das Modell schrieb jede Naht als `status.sh.<funktion>
 das Kit verlangt `status.<funktion>` (`BL-413`). Dazu legte eine Stufe eine
 Funktion `start` an, wie der Startblock im Schnitt heißt (`BL-414`, offen). Der
 Owner wählte „Kit verbessern (S14), heute neu planen (Recommended)“.
+
+**S14 gebaut am 2026-12-10.** Der Fokus schreibt eine Naht, die das Skript mit
+seiner Endung nennt, ohne Endung in den Plan (`3d1ede2`). `BL-413` ist abgetragen.
+Es folgen das Update von `Feld J` und `plan` noch einmal.
