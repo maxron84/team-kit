@@ -800,3 +800,12 @@ Versionen als Nummer.
 Stufe, die den Startblock anlegt oder ändert; wer einen Test neu schreibt,
 erfährt, warum der alte rot war (`be952c3`). `BL-408` ist abgetragen. Am 2026-12-10
 folgen das Update von `Feld J` und `plan` noch einmal.
+
+**Der vierte Plan in Bash, nach ihm entschieden am 2026-12-10 (Owner, wie
+empfohlen).** Der Lauf brach wieder an Stufe 4 ab. Ein neues Skript bringt
+immer einen Startblock mit; der Test von Stufe 1 prüfte diesen Platzhalter als
+Prozess, und Stufe 4 verdrahtete ihn neu. Beide Runden schrieben Stufe 4 neu
+statt den Test (`BL-410`). Dazu führte Stufe 2 apt mit `eval` aus einer
+Zeichenkette aus (`BL-411`), und gegen Stufe 6 rief derselbe Test das echte apt
+(`BL-412`, offen). Der Owner wählte „Kit verbessern (S13), heute neu planen
+(Recommended)“.

@@ -348,6 +348,7 @@ hinten.
 | S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
 | S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
+| S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“** | `BL-410`, `BL-411` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -607,6 +608,27 @@ empfohlen.
 
 Beides steht wörtlich im Auftrag von Kaskade 1, die Zeile zum Kopieren auch in
 der Schnittstelle (`f385f53` in `Feld J`).
+
+## Fragen an den Owner — nach dem vierten Plan in `Feld J`, entschieden 2026-12-10
+
+Was blockierte: Der vierte Plan brach an Stufe 4 ab (unten, „Die
+Abnahmekaskaden“, Punkt 2).
+
+| Frage | Entschieden |
+|---|---|
+| Plan 4 hielt an Stufe 4 an (Exit 6). Der Test von Stufe 1 prüft einen Startblock, der nur ein Platzhalter ist; Stufe 4 verdrahtet ihn neu. Die Runden schrieben zweimal Stufe 4 um statt den Test. Dazu führt Stufe 2 apt mit eval aus, und das weist das Kit nicht ab. Wie weiter? | **„Kit verbessern (S13), heute neu planen (Recommended)“:** Welle S13 — ein Platzhalter-Startblock wird nur über Funktionen geprüft, einen Grund, den das Programm selbst erkennt, urteilt keine Runde, `eval` wird abgewiesen —, dann das Update von `Feld J` und `plan` noch am selben Tag. Der andere Weg war dieselbe Welle und `plan` erst am nächsten Tag |
+
+## S13 — Was der vierte Plan in Bash zeigte (eingeplant am 2026-12-10)
+
+Aus `BL-410` und `BL-411`, auf Entscheid des Owners. `BL-412` (die Vorgabe
+eines Programms bleibt in der Selbstprüfung stehen) bleibt offen, ebenso
+`BL-407` und `BL-409`.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S13a | Legt eine Stufe ein Skript neu an und ändert eine spätere seinen Startblock, ist der Startblock bis dahin ein Platzhalter: Der Test der neuen Stufe prüft nur ihre Funktionen über `source`. Der Testschreiber erfährt das vorab; ist ein Test aus einem Grund rot, den das Programm selbst erkennt, urteilt keine Runde, der Test wird neu geschrieben (`BL-410`) | S |
+| S13b | Kein Befehl aus einer Zeichenkette: `plan` weist eine Vorlage ab, die `eval` nutzt oder `bash -c` mit einer Variable (`BL-411`) | S |
+| — | Das Update von `Feld J`, dann `plan` noch einmal, am 2026-12-10; Claude liest gegen | Owner |
 
 ## S12 — Was der dritte Plan in Bash zeigte (eingeplant am 2026-12-09)
 
@@ -2287,3 +2309,25 @@ Auftrag des Owners vom 2026-12-08.
    Team-Tests 2049 passed, die Werkbank 2415 passed; das Briefing ist die
    jetzige Fassung, die CLAUDE.md ohne neue Regel. Die Karte ohne Anzeige,
    15 MiB belegt. Der nächste Schritt ist `plan` mit dem geschärften Auftrag.
+
+   **Der vierte Plan in Bash** (2026-12-10, 12:45 bis 13:17, lokal, Exit 6;
+   der Owner sah Exit 1): Schnitt, Fokus und alle sechs Vorlagen in Form,
+   Stufe 2 und der Fokus im zweiten Versuch. Das Präfix stimmte, die Zeile zum
+   Kopieren und die Versionen folgen dem geschärften Auftrag. Die Tests der
+   Stufen 1 bis 4 waren je gegen ihre Stufe grün. Gegen Stufe 4 war der Test
+   von Stufe 1 rot: Er startet das Skript als Prozess und verlangt genau die
+   Zeile `debian: 13`. Stufe 1 musste nach den Regeln des Kits einen
+   Startblock anlegen, der nur ein Platzhalter ist; Stufe 4 verdrahtet ihn mit
+   vier Zeilen, wie der Auftrag es will. Beide Runden urteilten „Vorlage“ und
+   schrieben Stufe 4 neu statt den Test, dann waren sie verbraucht
+   (`BL-410`). Gegen die Vorlagen bis Stufe 6 rief derselbe Test das echte apt
+   der Maschine und las `updates: 6`, denn die Selbstprüfung lässt die Vorgabe
+   eines Programms stehen (`BL-412`). Stufe 2 führt `apt list --upgradable`
+   mit `eval` aus einer Zeichenkette aus; die Prüfung aus S10a sieht nur eine
+   ungequotete Variable als Befehl (`BL-411`). Gegengefahren mit der Werkbank
+   des Kits: Die Tests der Stufen 2 bis 4 sind auch gegen Stufe 6 grün,
+   `shellcheck` ist sauber. Plan und Tests liegen als Beleg unter
+   `notizen/plan/abgebrochen-k1-20261210-4/`, die Buchung ist committet
+   (`213ac00` in `Feld J`). Auf Entscheid des Owners (oben, „Fragen an den
+   Owner — nach dem vierten Plan in `Feld J`“) folgt Welle S13, dann das
+   Update und `plan` noch einmal, am selben Tag.
