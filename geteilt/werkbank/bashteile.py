@@ -297,6 +297,29 @@ def befehle_in_variablen(code):
     return funde
 
 
+# Welle S13b (BL-411): ein Befehl aus einer Zeichenkette, auch gequotet — eval an der Stelle eines Befehls, oder bash -c
+# und sh -c mit einer Variable als Befehl. Im vierten Plan in Bash in `Feld J` lief apt list --upgradable aus der
+# Vorgabe einer Variable über eval "$APT_UPGRADABLE_CMD"; die Prüfung aus S10a sah nur eine ungequotete Variable.
+_BEFEHL_AUS_KETTE = re.compile(
+    r"(?:^|[;&|({]|\$\(|(?<![\w-])(?:then|do|else|elif|if|while|until)[ \t])[ \t]*"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*=\S*[ \t]+)*(?:(eval)(?=[ \t]|$)|(bash|sh)[ \t]+-c[ \t]+\"?\$)")
+
+
+def befehle_aus_ketten(code):
+    """Die Stellen, an denen eine Zeichenkette als Befehl läuft (Welle S13b, BL-411), je „Zeile <n>: eval“ oder
+    „Zeile <n>: bash -c“ (sh -c) in ihrer Folge: eval an der Stelle eines Befehls, bash -c oder sh -c mit einer
+    Variable als Befehl. Kommentarzeilen und die Rümpfe der Heredocs zählen nicht, ebenso bash -c mit festem Text in
+    einfachen Anführungszeichen."""
+    funde = []
+    for i, zeile in _ausserhalb_heredoc(_zeilen(code)):
+        m = _HEREDOC.search(zeile)
+        zeile = zeile[:m.start()] if m else zeile
+        if zeile.lstrip().startswith("#"):
+            continue
+        funde += [f"Zeile {i + 1}: {t.group(1) or t.group(2) + ' -c'}" for t in _BEFEHL_AUS_KETTE.finditer(zeile)]
+    return funde
+
+
 # Welle S11b (BL-404): Eine Quelle, die ein Test ersetzen muss, steht in Spalte 0 als NAME="${UMGEBUNG:-Vorgabe}"
 # (Karte „Umgebung und Attrappen“). In der Selbstprüfung zeigt die Vorgabe einer Datei ins Leere, und ein Test setzt
 # nur Variablen, die ein Skript liest: Im zweiten Plan in Bash in `Feld J` setzten die Tests WERKZEUG_OS_RELEASE, das

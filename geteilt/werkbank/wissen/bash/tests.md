@@ -3,7 +3,8 @@
 ## Regel
 
 - Die Tests liegen unter `tests/` und sind pytest. Den ganzen Ablauf als Prozess prüft nur der Test der Stufe, die
-  den Startblock anlegt oder ändert:
+  den Startblock anlegt oder ändert; den Platzhalter eines neuen Skripts, den eine spätere Stufe verdrahtet, prüft
+  erst deren Test:
   `subprocess.run(["bash", str(SKRIPT), *angaben], capture_output=True, text=True, env=env, timeout=30)`.
 - Jede andere Stufe prüft ihre Funktionen: Der Test lädt das Skript und ruft sie,
   `["bash", "-c", 'source "$1" && updates_zaehlen', "_", str(SKRIPT)]`; der Startblock im Wächter läuft nicht.
@@ -88,7 +89,6 @@ def test_sudo_steht_nur_zum_kopieren_da(tmp_path):
 ## Nicht so
 
 - `shell=True` oder ein Befehl als Zeichenkette.
-- `subprocess.run(["bash", "src/werkzeug.sh"])`: läuft nur aus der Wurzel des Projekts.
 - Ein Skript laden, dessen Startblock nicht im Wächter steht: Dann läuft der ganze Ablauf mit.
 - `assert "13" in r.stdout`: trifft auch `113`; vergleiche ganze Zeilen.
 - Ein Test ohne Attrappe für `apt`, `sudo`, `/etc/os-release` oder das Netz.

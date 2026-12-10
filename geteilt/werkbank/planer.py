@@ -319,7 +319,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     Funktion, Klasse, Konstante, kein import und kein Docstring des Moduls. In Bash (Welle S8b1) ist der Zaun bash,
     der Code besteht bash -n (bashteile.syntaxfehler), und ohne neu trägt er nur Teile (bashteile): vor der letzten
     Funktion nur Funktionen und Zuweisungen, danach den Startblock. Seit Welle S10a (BL-401) steht darin keine
-    Variable ungequotet als Befehl (bashteile.befehle_in_variablen)."""
+    Variable ungequotet als Befehl (bashteile.befehle_in_variablen), seit Welle S13b (BL-411) läuft keine
+    Zeichenkette über eval oder bash -c als Befehl (bashteile.befehle_aus_ketten)."""
     text = text.replace("\r\n", "\n").strip()
     fehler, zaeune = [], _CODE.findall(text)
     if len(zaeune) != 1:
@@ -339,6 +340,11 @@ def vorlage_lesen(text, neu=True, sprache=PY):
                            "steht nur das Programm, wie in den Regeln oben, und der Aufruf trägt Argumente "
                            "und Umleitungen: \"$APT\" list --upgradable 2>/dev/null"
                            for stelle in bashteile.befehle_in_variablen(zaeune[0][2])]
+                # Welle S13b (BL-411): dasselbe gequotet, über eval oder bash -c
+                fehler += [f"{stelle.replace(': ', ' des Codes: ', 1)} führt eine Zeichenkette als Befehl aus; in der "
+                           "Variable steht nur das Programm, wie in den Regeln oben, und der Aufruf trägt Argumente "
+                           "und Umleitungen: \"$APT\" list --upgradable 2>/dev/null"
+                           for stelle in bashteile.befehle_aus_ketten(zaeune[0][2])]
                 if not neu:
                     try:
                         bashteile.einsetzen("", zaeune[0][2], neu=False)
@@ -549,7 +555,10 @@ RUNDE_FRUEHER_BASH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Bash-
     "hat der frühere Test eine Quelle nicht über ihre Variable ersetzt, etwa eine, die diese Stufe neu liest: Urteil "
     "Test.\n"
     "Wenn der frühere Test ein Skript als Prozess startet, obwohl seine Stufe keinen Startblock anlegt oder ändert, "
-    "ist das Urteil Test: Er prüft dann nur die Funktionen seiner Stufe.\n")
+    "ist das Urteil Test: Er prüft dann nur die Funktionen seiner Stufe.\n"
+    # Welle S13a (BL-410): im vierten Plan urteilten zwei Runden hier Vorlage
+    "Verlangt der frühere Test die ganze Ausgabe des Ablaufs, und ändert diese Stufe den Startblock, wie der Auftrag "
+    "es will, ist das Urteil Test.\n")
 
 
 def vorgaben(sprache=PY, wurzel=None):
@@ -780,19 +789,61 @@ def _ohne_start(schnitt, texte, nr):
     return bool(zaeune) and bashteile.START not in bashteile.code_namen(zaeune[0][2])
 
 
+def _platzhalter(schnitt, texte, nr):
+    """Die Nummer der ersten späteren Stufe, deren Code den Startblock des Skripts ändert, das die Stufe nr in Bash neu
+    anlegt (Welle S13a, BL-410): Bis dahin ist der Startblock der Stufe nr ein Platzhalter, den ein neues Skript nach
+    den Regeln mitbringt. None, wenn die Stufe kein Skript neu anlegt oder keine spätere seinen Startblock ändert."""
+    s = schnitt[nr - 1]
+    if not (s["neu"] and s["datei"].endswith(".sh")):
+        return None
+    for spaeter, text in zip(schnitt[nr:], texte[nr:]):
+        zaeune = _CODE.findall(text)
+        if spaeter["datei"] == s["datei"] and zaeune and bashteile.START in bashteile.code_namen(zaeune[0][2]):
+            return spaeter["nr"]
+    return None
+
+
+def _platzhalter_satz(schnitt, nr, m):
+    return (f"Stufe {nr} legt {schnitt[nr - 1]['datei']} neu an, und Stufe {m} ändert danach seinen Startblock; bis "
+            "dahin ist er ein Platzhalter.")
+
+
+def ablauf_hinweis(schnitt, texte, nr):
+    """Was der Testschreiber vorab über den Ablauf der Stufe nr wissen muss (Welle S13a, BL-410), ein Satz oder leer:
+    Legt sie keinen Startblock an und ändert keinen (_ohne_start, Welle S12a) oder ist ihr Startblock ein Platzhalter
+    (_platzhalter), prüft ihr Test nur ihre Funktionen über source."""
+    if _ohne_start(schnitt, texte, nr):
+        return (f"Stufe {nr} legt keinen Startblock an und ändert keinen: Prüfe nur ihre Funktionen über source, "
+                "starte kein Skript als Prozess.")
+    m = _platzhalter(schnitt, texte, nr)
+    if m is None:
+        return ""
+    return (f"{_platzhalter_satz(schnitt, nr, m)} Prüfe nur die Funktionen von Stufe {nr} über source, starte kein "
+            f"Skript als Prozess; den Ablauf prüft der Test von Stufe {m}.")
+
+
 def ablauf_fehler(schnitt, texte, nr, test):
     """Der Grund, aus dem der Test der Stufe nr rot ist, ohne dass er läuft (Welle S12a, BL-408): Legt die Stufe in Bash
     keinen Startblock an und ändert keinen (_ohne_start), startet ihr Test kein Skript als Prozess
     (bashteile.prozesse). Den Ablauf prüft der Test der Stufe, die den Startblock anlegt oder ändert; eine spätere
-    Stufe, die ihn verdrahtet, bräche sonst diesen Test, wie im dritten Plan in Bash in `Feld J`. Leer, wenn es
-    passt."""
-    stellen = bashteile.prozesse(test) if _ohne_start(schnitt, texte, nr) else []
+    Stufe, die ihn verdrahtet, bräche sonst diesen Test, wie im dritten Plan in Bash in `Feld J`. Seit Welle S13a
+    (BL-410) ebenso, wenn die Stufe das Skript neu anlegt und eine spätere seinen Startblock ändert (_platzhalter):
+    Im vierten Plan prüfte der Test von Stufe 1 so einen Platzhalter, und Stufe 4 brach ihn. Leer, wenn es passt."""
+    if _ohne_start(schnitt, texte, nr):
+        stellen = bashteile.prozesse(test)
+        if not stellen:
+            return ""
+        return (f"Stufe {nr} legt keinen Startblock an und ändert keinen, aber ihr Test startet ein Skript als "
+                f"Prozess ({', '.join(stellen)}). Prüfe nur die Funktionen dieser Stufe: das Skript mit source laden "
+                "und die Funktion rufen. Den Ablauf prüft der Test der Stufe, die den Startblock anlegt oder ändert; "
+                "eine spätere Stufe, die ihn verdrahtet, bräche diesen Test.")
+    m = _platzhalter(schnitt, texte, nr)
+    stellen = bashteile.prozesse(test) if m is not None else []
     if not stellen:
         return ""
-    return (f"Stufe {nr} legt keinen Startblock an und ändert keinen, aber ihr Test startet ein Skript als Prozess "
+    return (f"{_platzhalter_satz(schnitt, nr, m)} Ihr Test startet aber ein Skript als Prozess "
             f"({', '.join(stellen)}). Prüfe nur die Funktionen dieser Stufe: das Skript mit source laden und die "
-            "Funktion rufen. Den Ablauf prüft der Test der Stufe, die den Startblock anlegt oder ändert; eine spätere "
-            "Stufe, die ihn verdrahtet, bräche diesen Test.")
+            f"Funktion rufen. Den Ablauf prüft der Test von Stufe {m}.")
 
 
 ROT_ZEICHEN = 800
@@ -887,7 +938,8 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
     wieder da. Jede Runde zählt, auch eine ohne Antwort in Form. Liefert (Code, Grund): 0 grün; 6 rot und keine Runde
     mehr, Grund rot nach den Runden und die letzte Zeile der Ausgabe mit FAILED oder ERROR am Anfang, sonst ihre
     letzte Zeile; sonst der Code des Testschreibers außer 6 und 7. texte ändert sich an Ort und Stelle; PlanFalsch,
-    wenn der Testschreiber die Stufe ablehnt."""
+    wenn der Testschreiber die Stufe ablehnt. Erklärt ablauf_fehler den roten Test (Welle S13a, BL-410), fragt keine
+    Runde: Das Urteil ist Test, der Grund ist dessen Satz, und die Runde zählt."""
     i, wurzel = s["nr"] - 1, Path(wurzel)
     while True:
         gruen, ausgabe, test = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"])
@@ -903,13 +955,19 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             wo = "" if frueher is None else f" (der Test von Stufe {k})"
             return 6, f"rot nach den Runden{wo}: {zeile[:200]}"
         rest[s["nr"]] -= 1
-        anfrage = (anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe) if frueher is None
-                   else anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe))
-        with openrouter.sitzung(url, wurzel) as sitzung:
-            sitzung.modell(MODELL)
-            antwort, _ = fragen(url, anfrage,
-                                lambda t: runde_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
-                                f"{a['plan']}#runde-{s['nr']}")
+        # Welle S13a (BL-410): einen Grund, den das Programm selbst erkennt, urteilt keine Runde; im vierten Plan in
+        # Bash schrieben zwei Runden die falsche Seite neu
+        mechanisch = ablauf_fehler(schnitt, texte, k, test)
+        if mechanisch:
+            antwort = ("Test", mechanisch, None)
+        else:
+            anfrage = (anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe) if frueher is None
+                       else anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe))
+            with openrouter.sitzung(url, wurzel) as sitzung:
+                sitzung.modell(MODELL)
+                antwort, _ = fragen(url, anfrage,
+                                    lambda t: runde_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
+                                    f"{a['plan']}#runde-{s['nr']}")
         if antwort is None:
             continue
         urteil, grund, vorlage = antwort
@@ -927,11 +985,11 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
                 gruen, rot, _ = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)
                 return [] if gruen else [f"gegen die Vorlagen rot: {_rot_kern(rot)}"]
         else:
+            hinweis = ablauf_hinweis(schnitt, texte, k)  # Welle S12a, seit S13a auch für einen Platzhalter
             zusatz = (f"=== DER TEST IST GEGEN EINE SPÄTERE STUFE ROT ===\nGrund: {grund}\nStufe {s['nr']} ändert, "
                       f"worauf dieser Test baut. Schreib ihn so, dass er prüft, was Stufe {k} zusagt, und auch gegen "
                       f"die Vorlagen bis Stufe {s['nr']} grün ist."
-                      + (f" Stufe {k} legt keinen Startblock an und ändert keinen: Prüfe nur ihre Funktionen über "
-                         "source, starte kein Skript als Prozess." if _ohne_start(schnitt, texte, k) else "")
+                      + (f" {hinweis}" if hinweis else "")
                       + f"\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
                       f"=== ROT GEGEN DIE VORLAGEN BIS STUFE {s['nr']} ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
 
@@ -1028,7 +1086,8 @@ def _lauf(wurzel, a, url, notizen, stand):
     """Der Ablauf von lauf ohne den Entwurf (K31, K32): Schnitt, Texte der Stufen, Wortlaut, Fokus, Plan,
     Abnahmetests und Selbstprüfung, mit Meldungen und Exit-Codes wie bei lauf. Für den Entwurf (K34) trägt stand
     schnitt, sobald der Schnitt in Form ist, texte (dieselbe Liste, die sich an Ort und Stelle ändert) und fehlt,
-    sobald der Wortlaut-Abgleich lief. Liefert (Exit-Code, Meldung)."""
+    sobald der Wortlaut-Abgleich lief. Den ersten Test einer Stufe schreibt der Testschreiber mit dem Satz aus
+    ablauf_hinweis unter === DER STARTBLOCK === (Welle S13a). Liefert (Exit-Code, Meldung)."""
     with openrouter.sitzung(url, wurzel) as sitzung:
         sitzung.modell(MODELL)
         sprache = a.get("sprache", PY)
@@ -1055,9 +1114,12 @@ def _lauf(wurzel, a, url, notizen, stand):
     with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
         f.write(plan_text(a, schnitt, texte, fokus))
     for s in schnitt:
+        # Welle S13a (BL-410): was der Testschreiber über den Ablauf der Stufe wissen muss, schon beim ersten Test
+        hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
+        weiter = {"zusatz": f"=== DER STARTBLOCK ===\n{hinweis}\n\n"} if hinweis else {}
         try:
             erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL,
-                                            stand=stand_vor(wurzel, schnitt, texte, s["nr"]))
+                                            stand=stand_vor(wurzel, schnitt, texte, s["nr"]), **weiter)
         except bauauftrag.AuftragFalsch as e:
             raise PlanFalsch(f"Plan geschrieben: {a['plan']}; Abnahmetest Stufe {s['nr']}: {e}") from None
         if erg["code"] != 0:

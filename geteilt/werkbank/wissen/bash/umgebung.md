@@ -54,6 +54,8 @@ fi
 - `sudo` im Skript, nur um einen Fakt zu lesen.
 - `APT_CMD="${WERKZEUG_APT_CMD:-apt list --upgradable 2>/dev/null}"` und `$APT_CMD`: Die Umleitung wird zum
   Argument, `apt` sucht ein Paket „2>/dev/null“ und endet mit Exit 100. `plan` weist das ab.
+- `APT_CMD="${WERKZEUG_APT_CMD:-apt list --upgradable}"` mit `eval "$APT_CMD"` oder `bash -c "$APT_CMD"`:
+  wieder ein Befehl in einer Zeichenkette. `plan` weist auch das ab.
 - `which apt` statt `command -v "$APT"`.
 - Die Ausgabe eines Programms ohne `LC_ALL=C` zerlegen: Auf einer deutschen Maschine steht dort anderer Text.
 - Eine Variable der Umgebung erst tief in einer Funktion lesen: Alle stehen oben, mit Vorgabe.

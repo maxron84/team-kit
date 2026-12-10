@@ -11,6 +11,41 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Kein Befehl aus einer Zeichenkette, auch nicht über `eval`** (`BL-411`;
+  Skizze H, Welle S13b). Im vierten Plan in Bash in `Feld J` stand der ganze
+  Aufruf `apt list --upgradable` in der Vorgabe einer Variable und lief über
+  `eval "$APT_UPGRADABLE_CMD"`. Die Prüfung aus S10a sah nur eine ungequotete
+  Variable als Befehl. Jetzt weist `plan` auch eine Vorlage ab, in der `eval` an
+  der Stelle eines Befehls steht oder `bash -c` und `sh -c` eine Variable als
+  Befehl bekommen (`bashteile.befehle_aus_ketten`; ein Kommentar, ein Heredoc
+  und `bash -c` mit festem Text zählen nicht). Die Meldung nennt die Regel aus
+  S10a: In der Variable steht nur das Programm. Die Karte „Umgebung und
+  Attrappen“ nennt es. Gegen den abgebrochenen Plan gefahren, meldet die Prüfung
+  genau Stufe 2. Test: `geteilt/werkbank/tests/test_kit_s13b_eval.py`; am Stand
+  davor rot (4 von 4).
+
+- **Der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere
+  Stufe ihn ändert; einen Grund, den das Programm selbst erkennt, urteilt keine
+  Runde** (`BL-410`; Skizze H, Welle S13a). Ein neues Skript bringt nach den
+  Regeln des Kits immer einen Startblock mit. Im vierten Plan in Bash in
+  `Feld J` prüfte der Test von Stufe 1 diesen Startblock als Prozess und
+  verlangte genau eine Zeile; Stufe 4 verdrahtet ihn mit vier Zeilen, wie der
+  Auftrag es will. Beide Runden urteilten „Vorlage“ und schrieben Stufe 4 neu
+  statt den Test, und der Lauf endete mit Exit 6. Jetzt ist in Bash der Test
+  einer Stufe, die ein Skript neu anlegt, rot, ohne dass er läuft, wenn er ein
+  Skript als Prozess startet und eine spätere Stufe den Startblock dieses
+  Skripts ändert (`planer.ablauf_fehler`, `planer._platzhalter`). Eine Stufe,
+  die einen Startblock ändert, prüft den Ablauf weiter. Der Testschreiber
+  erfährt es schon beim ersten Test der Stufe, unter `=== DER STARTBLOCK ===`
+  (`planer.ablauf_hinweis`, auch für eine Stufe ohne Startblock aus S12a).
+  Erklärt `ablauf_fehler` einen roten Test, eigenen oder früheren, fragt
+  `selbst` keine Runde: Das Urteil ist Test, und die Runde zählt. Die Vorgaben
+  an Testschreiber und Runde und die Karte „Tests mit pytest“ sagen es (die
+  Karte 1.484 Token). Gegen den abgebrochenen Plan gefahren, meldet die
+  Prüfung genau den Test von Stufe 1. Test:
+  `geteilt/werkbank/tests/test_kit_s13a_platzhalter.py`; am Stand davor rot
+  (6 von 7; der siebte sichert die Fälle, die erlaubt bleiben).
+
 - **Den Ablauf als Prozess prüft nur der Test der Stufe, die den Startblock
   anlegt oder ändert** (`BL-408`; Skizze H, Welle S12a). Im dritten Plan in
   Bash in `Feld J` startete der Test einer Stufe, die nur eine Funktion
