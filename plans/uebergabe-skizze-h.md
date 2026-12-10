@@ -350,7 +350,7 @@ hinten.
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
 | S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
-| — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
+| — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
 S3), der ausdrückliche Rückfall vom Abo auf die API (Frage 1, die alte S4),
@@ -627,6 +627,15 @@ Abnahmekaskaden“, Punkt 2).
 | Frage | Entschieden |
 |---|---|
 | Plan 5 hielt beim Fokus an (Exit 6). Das Modell schrieb jede Naht als status.sh.funktion, das Kit verlangt status.funktion. Alle 3 Versuche scheiterten nur daran, die sechs Vorlagen sind sonst in Ordnung. Wie weiter? | **„Kit verbessern (S14), heute neu planen (Recommended)“:** Welle S14a — der Fokus nimmt `status.sh.funktion` an und schreibt `status.funktion` —, dann das Update von `Feld J` und `plan` noch am selben Abend. Der andere Weg war dieselbe Welle und `plan` erst am nächsten Tag |
+
+## Fragen an den Owner — nach dem sechsten Plan in `Feld J`, entschieden 2026-12-10
+
+Was zu entscheiden war: Der sechste Plan lief durch und ist grün, hat aber
+kleine Fehler (unten, „Die Abnahmekaskaden“, Punkt 2).
+
+| Frage | Entschieden |
+|---|---|
+| Plan 6 ist vollständig und grün: 21 Tests grün, shellcheck sauber, status zeigt hier debian: 13, updates: 6, bash: 5.2.37, apt: 3.0.4 und die su-Zeile. Funde: (1) Der Test von Stufe 5 startet status ohne Attrappen auf der echten Maschine (nur lesend) und prüft nur Exit ≠ 2 — gegen „in den Tests ist jede Quelle eine Attrappe“. (2) Scheitert apt, endet status still mit Exit 1. (3) Tippfehler in Namen (…_BEFEBL, lesse_…), und eine Variable überschreibt BASH_VERSION. Wie weiter? | **„Plan behalten, aushärten (Recommended)“:** Plan und Tests bleiben, wie das Modell sie schrieb; die Funde gehen als Einträge ins Backlog des Kits (`BL-415`, `BL-416`). Den apt-Fehler prüft Marv laut Fokus; Namen und Test 5 richtet eine spätere Kaskade. Die anderen Wege waren Welle S15 und ein neuer Plan, am selben Abend oder am nächsten Tag |
 
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 
@@ -2431,3 +2440,27 @@ Auftrag des Owners vom 2026-12-08.
    Entscheid des Owners (oben, „Fragen an den Owner — nach dem fünften Plan in
    `Feld J`“) folgt Welle S14, dann das Update und `plan` noch einmal, am
    selben Abend.
+
+   **Das Update nach S14** (2026-12-10, `c5d04da` in `Feld J`, 3 Pfade): die
+   Team-Tests 2049 passed, die Werkbank 2432 passed.
+
+   **Der sechste Plan in Bash** (2026-12-10, 19:04 bis 19:27, lokal, Exit 0):
+   Schnitt, Vorlagen und Fokus in Form, Stufe 2 im zweiten Versuch, der Fokus
+   im ersten (S14a). Keine Stufe brauchte eine Runde. Gegengefahren mit der
+   Werkbank des Kits: Jeder Test ist gegen seine Stufe und gegen die letzte
+   grün, alle 21 zusammen grün, `shellcheck` sauber. Der Test von Stufe 1
+   prüft nur die Funktion (S13a), kein `eval` (S13b). Auf dieser Maschine
+   zeigt `status` `debian: 13`, `updates: 6`, `bash: 5.2.37`, `apt: 3.0.4` und
+   die Zeile `su -c 'apt update && apt upgrade'`; die Hilfe nennt `status`.
+   Funde: Der Test von Stufe 5 startet den Einstieg mit `status` ohne
+   Attrappe und prüft nur, dass der Exit-Code nicht 2 ist; die Wache beim
+   Gegenlesen fand das echte `apt list --upgradable` (`BL-415`). Scheitert
+   apt oder `bash --version`, endet `status` mit Exit 1 ohne Meldung. Die
+   Namen tragen Tippfehler (`APT_UPGRADABLE_BEFEBL`, `APT_VERSION_BEFEBL`,
+   `BASH_VERSION_BEFEBL` samt ihren Umgebungsvariablen, `lesse_…`), es gibt
+   zwei Variablen für apt, und Stufe 1 überschreibt `BASH_VERSION` (`BL-416`).
+   Auf Entscheid des Owners (oben, „Fragen an den Owner — nach dem sechsten
+   Plan in `Feld J`“) bleibt der Plan; offen im Produkt sind Test 5, der
+   stille Exit und die Namen, für eine spätere Kaskade. Es folgt
+   `architekt aushaertung`; danach werden Plan, Tests, Sequenz und Buchung
+   zusammen committet.

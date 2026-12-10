@@ -827,3 +827,11 @@ Owner wählte „Kit verbessern (S14), heute neu planen (Recommended)“.
 **S14 gebaut am 2026-12-10.** Der Fokus schreibt eine Naht, die das Skript mit
 seiner Endung nennt, ohne Endung in den Plan (`3d1ede2`). `BL-413` ist abgetragen.
 Es folgen das Update von `Feld J` und `plan` noch einmal.
+
+**Der sechste Plan in Bash, nach ihm entschieden am 2026-12-10 (Owner, wie
+empfohlen).** Der erste Plan, der durchlief und grün ist: sechs Stufen, je ein
+Test, keine Runde, und `status` zeigt auf der Maschine Version, Updates,
+Werkzeuge und die Zeile mit `su -c`. Ein Test startet aber ein Skript ohne
+Attrappe (`BL-415`), eine Stufe überschreibt `BASH_VERSION` (`BL-416`), und die
+Namen tragen Tippfehler. Der Owner wählte „Plan behalten, aushärten
+(Recommended)“; Namen und den Test richtet eine spätere Kaskade.
