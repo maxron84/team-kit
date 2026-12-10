@@ -391,14 +391,33 @@ def zaun_namen(text, sprache=PY):
     return list(dict.fromkeys(n for k in mod.body for n in selbstpruefung._namen(k)))
 
 
+_NAHT_MIT_ENDUNG = re.compile(r"naht:\s*([\w-]+\.\w+)\.")
+
+
+def _ohne_endung(zeile, dateien):
+    """Die Zeile naht: <datei>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <datei> der Name einer Datei aus
+    dateien ist (Welle S14a, BL-413); jede andere Zeile, wie sie ist."""
+    m = _NAHT_MIT_ENDUNG.match(zeile)
+    if m is None or m.group(1) not in dateien:
+        return zeile
+    return f"naht: {Path(m.group(1)).stem}.{zeile[m.end():]}"
+
+
 def fokus_lesen(text, schnitt=None):
     """Die Zeilen des Fokus aus der Antwort: aus dem ersten Codezaun fokus, ohne ihn aus der ganzen Antwort; jede
     ohne Leerraum am Rand, leere fallen weg. NichtInForm mit allen Fehlern: eine Zeile beginnt nicht mit naht:,
     bewusst: oder marv:, keine naht:, ein Hochkomma (aushaertung.HOCHKOMMA) in einer Zeile; mit schnitt zusätzlich
-    aushaertung.naht_fehler für die naht-Zeilen gegen die Stämme der .py-Dateien aus schnitt."""
+    aushaertung.naht_fehler für die naht-Zeilen gegen die Stämme der .py-Dateien aus schnitt. Seit Welle S14a
+    (BL-413) steht mit schnitt eine Naht, die eine Datei aus schnitt mit ihrer Endung nennt (naht: status.sh.f: …),
+    ohne Endung da (naht: status.f: …): Im fünften Plan in Bash schrieb das Modell jede Naht so, und kein Versuch
+    kam in Form."""
     text = text.replace("\r\n", "\n")
     zaun = next((z for z in _CODE.findall(text) if z[1] == "fokus"), None)
     zeilen = [z.strip() for z in (zaun[2] if zaun else text).split("\n") if z.strip()]
+    if schnitt is not None:
+        endungen = tuple(s.endung for s in wege.SPRACHEN.values())
+        dateien = {Path(s["datei"]).name for s in schnitt if s["datei"].endswith(endungen)}
+        zeilen = [_ohne_endung(z, dateien) for z in zeilen]
     fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
               if not z.startswith(("naht:", "bewusst:", "marv:"))]
     if not any(z.startswith("naht:") for z in zeilen):

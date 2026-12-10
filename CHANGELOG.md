@@ -11,6 +11,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Fokus nimmt eine Naht an, die das Skript mit seiner Endung nennt**
+  (`BL-413`; Skizze H, Welle S14a). Im fünften Plan in Bash in `Feld J` kamen
+  Schnitt und alle sechs Vorlagen in Form, der Fokus in keinem der drei
+  Versuche: Das Modell schrieb jede Naht als `naht: status.sh.<funktion>: …`,
+  das Kit verlangt `status.<funktion>`, und die Meldung sagte nur „nicht in der
+  Form modul.funktion: text“. Der Lauf endete mit Exit 6, bevor ein Plan
+  geschrieben war. Jetzt schreibt `planer.fokus_lesen` eine Naht, die eine Datei
+  aus dem Schnitt mit ihrer Endung nennt, ohne Endung in den Plan, in Bash und
+  in Python. Eine Endung, die zu keiner Datei des Schnitts passt, und jeder
+  andere Formfehler bleiben Fehler, mit der Meldung von bisher. Test:
+  `geteilt/werkbank/tests/test_kit_s14a_fokus.py`; am Stand davor rot (2 von 6;
+  die anderen sichern, dass Fehler Fehler bleiben).
+
 - **Kein Befehl aus einer Zeichenkette, auch nicht über `eval`** (`BL-411`;
   Skizze H, Welle S13b). Im vierten Plan in Bash in `Feld J` stand der ganze
   Aufruf `apt list --upgradable` in der Vorgabe einer Variable und lief über
