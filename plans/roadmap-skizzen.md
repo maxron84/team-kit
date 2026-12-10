@@ -809,3 +809,10 @@ statt den Test (`BL-410`). Dazu führte Stufe 2 apt mit `eval` aus einer
 Zeichenkette aus (`BL-411`), und gegen Stufe 6 rief derselbe Test das echte apt
 (`BL-412`, offen). Der Owner wählte „Kit verbessern (S13), heute neu planen
 (Recommended)“.
+
+**S13 gebaut am 2026-12-10.** Den Platzhalter-Startblock eines neuen Skripts
+prüft der Test seiner Stufe nur über Funktionen, und der Testschreiber erfährt
+es vorab; einen Grund, den das Programm selbst erkennt, urteilt keine Runde.
+`plan` weist `eval` und `bash -c` mit einer Variable ab (`d51021e`). `BL-410` und
+`BL-411` sind abgetragen. Es folgen das Update von `Feld J` und `plan` noch
+einmal.

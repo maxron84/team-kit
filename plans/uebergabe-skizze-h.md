@@ -348,7 +348,7 @@ hinten.
 | S10 | Was der erste Plan in Bash zeigte: S10a Bash prüfbar (Startblock im Wächter, Karten für den Testschreiber, keine Befehle in Zeichenketten, Befehle des Beraters), S10b die Selbstprüfung über die früheren Tests — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S10a und S10b gebaut 2026-12-09 — fertig** | `BL-399` bis `BL-402` | L |
 | S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
-| S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“** | `BL-410`, `BL-411` | S |
+| S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -629,6 +629,43 @@ eines Programms bleibt in der Selbstprüfung stehen) bleibt offen, ebenso
 | S13a | Legt eine Stufe ein Skript neu an und ändert eine spätere seinen Startblock, ist der Startblock bis dahin ein Platzhalter: Der Test der neuen Stufe prüft nur ihre Funktionen über `source`. Der Testschreiber erfährt das vorab; ist ein Test aus einem Grund rot, den das Programm selbst erkennt, urteilt keine Runde, der Test wird neu geschrieben (`BL-410`) | S |
 | S13b | Kein Befehl aus einer Zeichenkette: `plan` weist eine Vorlage ab, die `eval` nutzt oder `bash -c` mit einer Variable (`BL-411`) | S |
 | — | Das Update von `Feld J`, dann `plan` noch einmal, am 2026-12-10; Claude liest gegen | Owner |
+
+**S13a und S13b gebaut** (`d51021e`, 2026-12-10). Gefragt wurde nichts.
+
+- **Der Platzhalter:** Legt eine Stufe in Bash ein Skript neu an und ändert
+  eine spätere seinen Startblock (`planer._platzhalter`), ist ihr Test rot,
+  ohne dass er läuft, wenn er ein Skript als Prozess startet
+  (`planer.ablauf_fehler`). Eine Stufe, die einen Startblock ändert, prüft den
+  Ablauf weiter, auch wenn eine spätere ihn noch einmal ändert; so bleibt eine
+  Verdrahtung nach der anderen prüfbar.
+- **Vorab:** Den ersten Test einer Stufe schreibt der Testschreiber mit dem
+  Satz aus `planer.ablauf_hinweis` unter `=== DER STARTBLOCK ===`, für einen
+  Platzhalter und für eine Stufe ohne Startblock (S12a). Der Plan 4 hätte
+  ihn für die Stufen 1, 2, 3 und 5 gebracht.
+- **Kein Urteil für einen mechanischen Grund:** Erklärt `ablauf_fehler` einen
+  roten Test, eigenen oder früheren, fragt `selbst` keine Runde; das Urteil
+  ist Test, der Grund dessen Satz, und die Runde zählt. Im Plan 4 brauchte
+  jede der beiden Runden rund sechs Minuten und urteilte falsch.
+- **Kein Befehl aus einer Zeichenkette:** `plan` weist eine Vorlage ab, in der
+  `eval` an der Stelle eines Befehls steht oder `bash -c` und `sh -c` eine
+  Variable als Befehl bekommen (`bashteile.befehle_aus_ketten`), mit der Regel
+  aus S10a. Die Karte „Umgebung und Attrappen“ nennt es.
+- Die Vorgaben an Testschreiber und Runde und die Karte „Tests mit pytest“
+  sagen es (die Karte jetzt 1.484 Token; der Satz, dass ein Pfad aus dem
+  Arbeitsordner nur aus der Wurzel läuft, fiel als Doppel der Regel weg).
+- **Gegen den abgebrochenen Plan gefahren:** gemeldet genau der Test von
+  Stufe 1 und `eval` in Stufe 2; die Tests der Stufen 2 bis 4 passen.
+
+**Nachweis S13:** `geteilt/werkbank/tests/test_kit_s13a_platzhalter.py`, am
+Stand davor rot (6 von 7; der siebte sichert die erlaubten Fälle), und
+`geteilt/werkbank/tests/test_kit_s13b_eval.py`, am Stand davor rot (4 von 4).
+Werkbank 2427 passed, 13 skipped; Kit-Suite 2589 passed, rot nur
+`test_bl173`; `kit-test.sh` grün in 1624 s.
+
+**Welle S13 ist fertig** (2026-12-10). Offen sind noch `BL-407` (der Kopf
+eines Bash-Skripts), `BL-409` (die Karten setzen `sudo` voraus) und `BL-412`
+(die Vorgabe eines Programms in der Selbstprüfung). Es folgen das Update von
+`Feld J` und `plan` noch einmal.
 
 ## S12 — Was der dritte Plan in Bash zeigte (eingeplant am 2026-12-09)
 
