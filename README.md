@@ -127,7 +127,7 @@ und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff
 mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
 gedreht.
 
-**Offen sind 19 Einträge.** Einer kommt aus der Triage vom 2026-12-03
+**Offen sind 21 Einträge.** Einer kommt aus der Triage vom 2026-12-03
 (`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
 2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
 Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
@@ -207,6 +207,9 @@ Prüfung vorbei (`BL-411`), und ein Test rief das echte apt (`BL-412`). Die
 Welle S13 hat die ersten beiden am selben Tag gebaut: Den Platzhalter eines
 neuen Skripts prüft der Test seiner Stufe nur über Funktionen, einen Grund, den
 das Programm selbst erkennt, urteilt keine Runde, und `plan` weist `eval` ab.
+Der fünfte Plan hielt beim Fokus an, weil jede Naht das Skript mit `.sh` nannte
+(`BL-413`); dabei fiel eine Funktion `start` auf, die so heißt wie der Startblock
+im Schnitt (`BL-414`). Die Welle S14 nimmt sich das erste vor.
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
@@ -571,7 +574,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-412`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-414`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (330 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -996,7 +999,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-412` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-414` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1058,7 +1061,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-412`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-414`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —

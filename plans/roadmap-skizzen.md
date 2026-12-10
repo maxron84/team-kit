@@ -816,3 +816,10 @@ es vorab; einen Grund, den das Programm selbst erkennt, urteilt keine Runde.
 `plan` weist `eval` und `bash -c` mit einer Variable ab (`d51021e`). `BL-410` und
 `BL-411` sind abgetragen. Es folgen das Update von `Feld J` und `plan` noch
 einmal.
+
+**Der fünfte Plan in Bash, nach ihm entschieden am 2026-12-10 (Owner, wie
+empfohlen).** Schnitt und alle sechs Vorlagen kamen in Form und folgen den Regeln
+aus S13. Der Fokus nicht: Das Modell schrieb jede Naht als `status.sh.<funktion>`,
+das Kit verlangt `status.<funktion>` (`BL-413`). Dazu legte eine Stufe eine
+Funktion `start` an, wie der Startblock im Schnitt heißt (`BL-414`, offen). Der
+Owner wählte „Kit verbessern (S14), heute neu planen (Recommended)“.

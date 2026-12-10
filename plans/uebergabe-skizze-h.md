@@ -349,6 +349,7 @@ hinten.
 | S11 | Was der zweite Plan in Bash zeigte: S11a der Selbsttest mit 0 USD im Ledger, S11b ein Test ersetzt jede Quelle (die Selbstprüfung prüft die Namen und lässt die Vorgaben der Dateien ins Leere zeigen), S11c Karten, die nicht abgeschrieben werden, und die Karte zum Titel der Stufe — **entschieden 2026-12-09: „Kit verbessern, neu planen (Recommended)“; S11a bis S11c gebaut 2026-12-09 — fertig** | `BL-403` bis `BL-406` | M |
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
+| S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“** | `BL-413` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -617,6 +618,25 @@ Abnahmekaskaden“, Punkt 2).
 | Frage | Entschieden |
 |---|---|
 | Plan 4 hielt an Stufe 4 an (Exit 6). Der Test von Stufe 1 prüft einen Startblock, der nur ein Platzhalter ist; Stufe 4 verdrahtet ihn neu. Die Runden schrieben zweimal Stufe 4 um statt den Test. Dazu führt Stufe 2 apt mit eval aus, und das weist das Kit nicht ab. Wie weiter? | **„Kit verbessern (S13), heute neu planen (Recommended)“:** Welle S13 — ein Platzhalter-Startblock wird nur über Funktionen geprüft, einen Grund, den das Programm selbst erkennt, urteilt keine Runde, `eval` wird abgewiesen —, dann das Update von `Feld J` und `plan` noch am selben Tag. Der andere Weg war dieselbe Welle und `plan` erst am nächsten Tag |
+
+## Fragen an den Owner — nach dem fünften Plan in `Feld J`, entschieden 2026-12-10
+
+Was blockierte: Der fünfte Plan hielt beim Fokus an (unten, „Die
+Abnahmekaskaden“, Punkt 2).
+
+| Frage | Entschieden |
+|---|---|
+| Plan 5 hielt beim Fokus an (Exit 6). Das Modell schrieb jede Naht als status.sh.funktion, das Kit verlangt status.funktion. Alle 3 Versuche scheiterten nur daran, die sechs Vorlagen sind sonst in Ordnung. Wie weiter? | **„Kit verbessern (S14), heute neu planen (Recommended)“:** Welle S14a — der Fokus nimmt `status.sh.funktion` an und schreibt `status.funktion` —, dann das Update von `Feld J` und `plan` noch am selben Abend. Der andere Weg war dieselbe Welle und `plan` erst am nächsten Tag |
+
+## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
+
+Aus `BL-413`, auf Entscheid des Owners. `BL-414` (eine Funktion namens
+`start`) bleibt offen, ebenso `BL-407`, `BL-409` und `BL-412`.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S14a | Der Fokus nimmt eine Naht an, die das Skript mit seiner Endung nennt (`naht: status.sh.funktion:`), und schreibt sie ohne Endung in den Plan; so in Python und Bash, nur für eine Datei aus dem Schnitt (`BL-413`) | S |
+| — | Das Update von `Feld J`, dann `plan` noch einmal, am 2026-12-10; Claude liest gegen | Owner |
 
 ## S13 — Was der vierte Plan in Bash zeigte (eingeplant am 2026-12-10)
 
@@ -2368,3 +2388,25 @@ Auftrag des Owners vom 2026-12-08.
    (`213ac00` in `Feld J`). Auf Entscheid des Owners (oben, „Fragen an den
    Owner — nach dem vierten Plan in `Feld J`“) folgt Welle S13, dann das
    Update und `plan` noch einmal, am selben Tag.
+
+   **Das Update nach S13** (2026-12-10, `c2a1741` in `Feld J`, 8 Pfade): die
+   Team-Tests 2049 passed, die Werkbank 2426 passed. Die Karte ohne Anzeige,
+   15 MiB belegt.
+
+   **Der fünfte Plan in Bash** (2026-12-10, 17:38 bis 17:51, lokal, Exit 6;
+   der Owner sah Exit 1): Schnitt und alle sechs Vorlagen in Form, Stufe 2 im
+   zweiten Versuch. Die Vorlagen folgen dem geschärften Auftrag und den Regeln
+   aus S13: In den Variablen steht nur das Programm `apt`, kein `eval`, der
+   Startblock von Stufe 1 ist ein Platzhalter, den Stufe 4 verdrahtet. Der
+   Fokus kam in keinem der drei Versuche in Form: Das Modell schrieb jede der
+   7 Nähte als `status.sh.<funktion>`, das Kit verlangt `status.<funktion>`,
+   und die Meldung sagt nur „nicht in der Form modul.funktion: text“
+   (`BL-413`). Ohne `.sh` wären alle drei Antworten in Form gewesen. Ein Plan ist
+   nicht geschrieben; der Entwurf liegt unter
+   `notizen/plan/team-kaskade-1-systemstand-20261210-175108.md`, die Buchung
+   ist committet (`37cde41` in `Feld J`). Beim Gegenlesen der Vorlagen fiel
+   auf: Stufe 4 legt eine Funktion `start` an, weil der Schnitt `start` für den
+   Startblock nennt (`BL-414`, offen); das Skript läuft trotzdem richtig. Auf
+   Entscheid des Owners (oben, „Fragen an den Owner — nach dem fünften Plan in
+   `Feld J`“) folgt Welle S14, dann das Update und `plan` noch einmal, am
+   selben Abend.
