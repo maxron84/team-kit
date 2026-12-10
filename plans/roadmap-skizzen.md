@@ -835,3 +835,11 @@ Werkzeuge und die Zeile mit `su -c`. Ein Test startet aber ein Skript ohne
 Attrappe (`BL-415`), eine Stufe überschreibt `BASH_VERSION` (`BL-416`), und die
 Namen tragen Tippfehler. Der Owner wählte „Plan behalten, aushärten
 (Recommended)“; Namen und den Test richtet eine spätere Kaskade.
+
+**Der Bau von Kaskade 1, entschieden am 2026-12-10 (Owner, wie empfohlen).**
+Auf Wunsch des Owners startete Claude den Bau. Die sechs Stufen standen in
+einer Minute, Harry und Marv fanden 7 Funde, Frank behob 4; drei gingen an den
+Owner, der HM-2 als „überholt“ und HM-5 und HM-7 als „erledigt (durch HM-4)“
+schloss. Kaskade 1 von `Feld J` ist abgeschlossen, ganz lokal, 0 USD: `status`
+zeigt Version, Updates, Werkzeuge und die Zeile mit `su -c`. Die Fix-Phase
+zeigte drei Lücken (`BL-417` bis `BL-419`).

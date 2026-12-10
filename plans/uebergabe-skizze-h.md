@@ -637,6 +637,20 @@ kleine Fehler (unten, „Die Abnahmekaskaden“, Punkt 2).
 |---|---|
 | Plan 6 ist vollständig und grün: 21 Tests grün, shellcheck sauber, status zeigt hier debian: 13, updates: 6, bash: 5.2.37, apt: 3.0.4 und die su-Zeile. Funde: (1) Der Test von Stufe 5 startet status ohne Attrappen auf der echten Maschine (nur lesend) und prüft nur Exit ≠ 2 — gegen „in den Tests ist jede Quelle eine Attrappe“. (2) Scheitert apt, endet status still mit Exit 1. (3) Tippfehler in Namen (…_BEFEBL, lesse_…), und eine Variable überschreibt BASH_VERSION. Wie weiter? | **„Plan behalten, aushärten (Recommended)“:** Plan und Tests bleiben, wie das Modell sie schrieb; die Funde gehen als Einträge ins Backlog des Kits (`BL-415`, `BL-416`). Den apt-Fehler prüft Marv laut Fokus; Namen und Test 5 richtet eine spätere Kaskade. Die anderen Wege waren Welle S15 und ein neuer Plan, am selben Abend oder am nächsten Tag |
 
+## Fragen an den Owner — beim Bau von Kaskade 1 in `Feld J`, entschieden 2026-12-10
+
+Was blockierte: Zweimal kam ein Lauf, den der Owner mit „Exit 0“ meldete, in
+`Feld J` nicht an — die Aushärtung (Claude fuhr sie danach selbst, ohne Modell)
+und der Bau. Nach dem Bau gingen drei Funde an den Menschen, und der Abschluss
+hatte fünf offene Fragen (unten, „Die Abnahmekaskaden“, Punkt 2).
+
+| Frage | Entschieden |
+|---|---|
+| Der Bau kam in Feld J nicht an: kein Commit, kein Log, die Karte blieb leer, die Zeiger sind noch von 19:45. Bei der Aushärtung war es genauso. Vermutlich lief ein leerer Befehl, der Exit 0 meldet. Wie starten wir den Bau (1–2 Stunden auf der Karte)? | **„Claude startet den Bau (Recommended)“:** Claude fährt den Block aus `sequenz.md` im Hintergrund, ohne `OPENROUTER_API_KEY` und ohne die Variablen der Sitzung. Der andere Weg war ein Skript für den Owner |
+| HM-2 (an dich eskaliert): Die Hilfe schreibt „Systemstand: Version, …“ mit Doppelpunkt, Harry verlangte ein Komma wie in der Umschreibung im Fokus. Vorlage und Abnahmetest von Stufe 6 legen den Doppelpunkt fest, der Auftrag verlangt nur, dass die Hilfe status nennt. Was tun mit HM-2? | **„Schließen, kein Fehler (Recommended)“:** Status „überholt“. Der andere Weg war, das Komma zu übernehmen und den Abnahmetest zu ändern |
+| HM-5 und HM-7 (an dich eskaliert): Bricht status ab, wenn ein Versionsbefehl keine Nummer liefert? Seit Franks Fix zu HM-4 nicht mehr: status schreibt alle Zeilen, die Version bleibt leer, Exit 0. Axel sieht das genauso. Was tun? | **„Als erledigt durch HM-4 schließen (Recommended)“:** Status „erledigt (durch HM-4, 86f2c1b)“. Der andere Weg war, offen zu lassen und eine Meldung auf stderr zu verlangen |
+| Den Abschluss beantworte ich mit Belegen: (1) Abnahme erfüllt bis auf Test 5, der die echte Maschine liest; Suite 25 grün, shellcheck sauber. (2) Bauweg lokal, 0 USD, Bau bis Abschluss 43 min, Frank behob 4 von 7 Funden. (3) Keine Closeout-Funde. (4) Kein Release, Feld J bleibt lokal. (5) Offen: Namen mit Tippfehlern, Test 5, set +e in drei Funktionen, stille leere Werte. Danach fahre ich den Abschluss noch einmal, kurz auf der Karte. Einverstanden? | **„So eintragen, Abschluss fahren (Recommended)“.** Der andere Weg war, die Antworten erst zu zeigen |
+
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 
 Aus `BL-413`, auf Entscheid des Owners. `BL-414` (eine Funktion namens
@@ -2464,3 +2478,26 @@ Auftrag des Owners vom 2026-12-08.
    stille Exit und die Namen, für eine spätere Kaskade. Es folgt
    `architekt aushaertung`; danach werden Plan, Tests, Sequenz und Buchung
    zusammen committet.
+
+   **Aushärtung und Bau von Kaskade 1** (2026-12-10): Die Aushärtung des Owners
+   kam nicht an; Claude fuhr sie um 19:45 selbst (Exit 0, ohne Modell, nur die
+   Startsequenz), committet mit Plan, Tests und Buchung (`67e75b3` in `Feld J`).
+   `vollautomatik.sh --pruefen` hatte nichts zu melden. Auch der Bau des Owners
+   kam nicht an; auf seinen Entscheid (oben, „Fragen an den Owner — beim Bau
+   von Kaskade 1“) startete Claude ihn um 20:28. Ralph baute die sechs Stufen in
+   einer Minute, je ein Commit, jeder Abnahmetest vorher rot und danach grün.
+   Harry fand 2 Funde, Marv 5; Frank behob HM-1, HM-3, HM-4 und HM-6, Axel
+   schrieb 4 Akten, und HM-2, HM-5 und HM-7 gingen an den Menschen. Der schloss
+   HM-2 als „überholt“ (Harry nahm die Umschreibung im Fokus als Vertrag,
+   `BL-418`) und HM-5 und HM-7 als „erledigt (durch HM-4)“ (`BL-419`). Franks
+   Fix zu HM-6 setzt `set +e` in drei Funktionen und schaltet damit `set -e`
+   für das ganze Skript ab (`BL-417`). Die volle Suite ist grün (25 passed),
+   `shellcheck` sauber; die Wache findet weiter nur Test 5 an der echten
+   Maschine. Den Abschluss beantwortete Claude mit Belegen, der Owner gab die
+   Antworten frei; `architekt abschluss` schrieb das Doc mit „Für Menschen“ vom
+   lokalen Modell. Eine falsche Zahl in Claudes Antwort (Frank habe drei Funde
+   mit `set +e` behoben; es war einer) ging ins Doc über; Claude korrigierte
+   die Antwort und fuhr den Abschluss neu. Committet mit dem Beutebuch und der
+   Buchung (`6b27a5b`, `3277e6b` in `Feld J`). Kaskade 1 von `Feld J` ist
+   abgeschlossen; offen im Produkt bleiben Test 5, die Namen, `set +e` und
+   stille leere Werte.
