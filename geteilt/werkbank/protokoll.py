@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+import meldung
+
 DATEINAME = "protokoll.jsonl"
 
 FELDER = (
@@ -12,6 +14,9 @@ FELDER = (
     "versuch", "commit",
 )
 ERGEBNISSE = ("ok", "abgelehnt", "fehler")
+# Kit-BL-425: die Stufe der Zeile auf dem Bildschirm. Ein gescheiterter Versuch heißt ERROR, auch wenn ein
+# weiterer folgt; die Zeile nennt den Versuch.
+STUFE_NACH_ERGEBNIS = {"ok": "INFO", "abgelehnt": "WARNING", "fehler": "ERROR"}
 
 
 def zeile(**werte):
@@ -34,7 +39,39 @@ def anhaengen(notizordner, **werte):
     ordner.mkdir(parents=True, exist_ok=True)
     with open(ordner / DATEINAME, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
+    meldung.melde(STUFE_NACH_ERGEBNIS[eintrag["ergebnis"]], eintrag.get("art") or "werkbank", lesbar(eintrag))
     return eintrag
+
+
+def lesbar(eintrag):
+    """Ein Eintrag als Zeile für den Bildschirm (Kit-BL-425): Schritt (was in der Quelle hinter # steht, sonst der
+    Dateiname), Versuch, Ergebnis, Exit, Sekunden, Token, Modell, Commit, zuletzt der Grund."""
+    quelle = str(eintrag.get("quelle") or "")
+    schritt = quelle.rsplit("#", 1)[1] if "#" in quelle else (Path(quelle).name or quelle or "-")
+    if eintrag.get("versuch"):
+        schritt += f", Versuch {eintrag['versuch']}"
+    text = f"{schritt}: {eintrag.get('ergebnis')}"
+    if eintrag.get("exit") not in (None, 0):
+        text += f" (Exit {eintrag['exit']})"
+    zahlen = []
+    if isinstance(eintrag.get("sekunden"), (int, float)):
+        zahlen.append(f"{eintrag['sekunden']:.0f} s")
+    if eintrag.get("ausgabe_token"):
+        token = f"{eintrag['ausgabe_token']} Token"
+        if eintrag.get("denk_token"):
+            token += f" (davon {eintrag['denk_token']} Denken)"
+        zahlen.append(token)
+    if eintrag.get("prompt_token"):
+        zahlen.append(f"Prompt {eintrag['prompt_token']} Token")
+    if eintrag.get("modell"):
+        zahlen.append(str(eintrag["modell"]))
+    if eintrag.get("commit"):
+        zahlen.append(f"Commit {eintrag['commit']}")
+    if zahlen:
+        text += ", " + ", ".join(zahlen)
+    if eintrag.get("grund"):
+        text += f" — {eintrag['grund']}"
+    return text
 
 
 def lies(notizordner):

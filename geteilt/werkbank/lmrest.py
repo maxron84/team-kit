@@ -12,6 +12,8 @@ from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
+import meldung
+
 PAUSE_S = 300
 DENKEN_ENDE = 2000
 STROM_ENDE = 20
@@ -152,6 +154,9 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
         headers=kopf,
         method="POST",
     )
+    # Kit-BL-425: Anfrage, Lebenszeichen und Ende stehen auf dem Bildschirm, für jede Rolle an dieser einen Stelle.
+    meldung.info("modell", f"Anfrage an {modell} ({name}), {len(text)} Zeichen"
+                 + (f", {len(bilder)} Bild(er)" if bilder else ""))
     gesendet = time.monotonic()
     try:
         antwort = urllib.request.urlopen(anfrage, timeout=pause_s)
@@ -181,6 +186,9 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
     erstes = None
     fertig = False
     zeilen = deque(maxlen=STROM_ENDE)
+    puls = meldung.puls_s()
+    gemeldet = gesendet
+    stuecke = denk_stuecke = 0
     try:
         with antwort:
             try:
@@ -239,11 +247,18 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
                             )
                         if isinstance(inhalt, str) and inhalt:
                             antwortteile.append(inhalt)
+                            stuecke += 1
                         denk = delta.get("reasoning_content") or delta.get("reasoning")
                         if isinstance(denk, str) and denk:
                             denkteile.append(denk)
+                            stuecke += 1
+                            denk_stuecke += 1
                         if wahl.get("finish_reason"):
                             stopgrund = wahl["finish_reason"]
+                    if puls and time.monotonic() - gemeldet >= puls:
+                        gemeldet = time.monotonic()
+                        meldung.info("modell", f"arbeitet seit {gemeldet - gesendet:.0f} s: rund {stuecke} Token, "
+                                               f"davon {denk_stuecke} Denken")
             except TimeoutError as fehler:
                 raise AntwortUnbrauchbar(f"{pause_s} s ohne neues Stueck von {url}") from fehler
             except (http.client.HTTPException, ConnectionError) as fehler:
@@ -275,7 +290,12 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
             )
         if not ergebnis_text:
             raise AntwortUnbrauchbar("leere Antwort", ergebnis=ergebnis)
+        meldung.info("modell", f"Antwort nach {ende - gesendet:.0f} s: {ergebnis.ausgabe_token} Token (davon "
+                               f"{ergebnis.denk_token} Denken), Prompt {ergebnis.prompt_token} Token"
+                               + (f", {ergebnis.usd:.4f} USD" if ergebnis.usd else ""))
         return ergebnis
     except AntwortUnbrauchbar as fehler:
-        strom_notiz(modell, fehler, stopgrund, usage, zeilen, time.monotonic() - gesendet, fertig)
+        pfad = strom_notiz(modell, fehler, stopgrund, usage, zeilen, time.monotonic() - gesendet, fertig)
+        meldung.warnung("modell", f"Antwort unbrauchbar nach {time.monotonic() - gesendet:.0f} s: {fehler}"
+                                  + (f" (Notiz: {pfad})" if pfad else ""))
         raise
