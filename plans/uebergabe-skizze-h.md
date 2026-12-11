@@ -350,6 +350,7 @@ hinten.
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
 | S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
+| S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“**; danach das Howto für die Einrichtung von Hand | `BL-420` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -650,6 +651,32 @@ hatte fünf offene Fragen (unten, „Die Abnahmekaskaden“, Punkt 2).
 | HM-2 (an dich eskaliert): Die Hilfe schreibt „Systemstand: Version, …“ mit Doppelpunkt, Harry verlangte ein Komma wie in der Umschreibung im Fokus. Vorlage und Abnahmetest von Stufe 6 legen den Doppelpunkt fest, der Auftrag verlangt nur, dass die Hilfe status nennt. Was tun mit HM-2? | **„Schließen, kein Fehler (Recommended)“:** Status „überholt“. Der andere Weg war, das Komma zu übernehmen und den Abnahmetest zu ändern |
 | HM-5 und HM-7 (an dich eskaliert): Bricht status ab, wenn ein Versionsbefehl keine Nummer liefert? Seit Franks Fix zu HM-4 nicht mehr: status schreibt alle Zeilen, die Version bleibt leer, Exit 0. Axel sieht das genauso. Was tun? | **„Als erledigt durch HM-4 schließen (Recommended)“:** Status „erledigt (durch HM-4, 86f2c1b)“. Der andere Weg war, offen zu lassen und eine Meldung auf stderr zu verlangen |
 | Den Abschluss beantworte ich mit Belegen: (1) Abnahme erfüllt bis auf Test 5, der die echte Maschine liest; Suite 25 grün, shellcheck sauber. (2) Bauweg lokal, 0 USD, Bau bis Abschluss 43 min, Frank behob 4 von 7 Funden. (3) Keine Closeout-Funde. (4) Kein Release, Feld J bleibt lokal. (5) Offen: Namen mit Tippfehlern, Test 5, set +e in drei Funktionen, stille leere Werte. Danach fahre ich den Abschluss noch einmal, kurz auf der Karte. Einverstanden? | **„So eintragen, Abschluss fahren (Recommended)“.** Der andere Weg war, die Antworten erst zu zeigen |
+
+## Fragen an den Owner — nach Kaskade 1 in `Feld J`, entschieden 2026-12-11
+
+Der Auftrag des Owners, wörtlich: „Du löscht das Projekt jetzt wieder und wir fangen von vorne an, ich richte das teamkit händisch ein, dazu schreibst du mir ein howto, danach arbeite ich dort ausschließlich mit Cline. Bevor wir damit anfangen jedoch eine Sache die mir aufgefallen ist, wir haben standardmäßig eine CLAUDE.md auch für lokale Modelle angelegt. Wollen wir das ändern?“
+
+Geprüft vor der Frage: `CLAUDE.md` trägt 850 Zeilen Regeln für Claude Code.
+Im local kit liest sie niemand — die Rollen laufen über die Werkbank mit
+eigenen Vorgaben, und Cline 4.1.28 lädt nur `.clinerules/` und `AGENTS.md`
+des Projekts (`CLAUDE.md` kennt es nur als Einstellung für Firmen). Das
+Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
+
+| Frage | Entschieden |
+|---|---|
+| CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
+| Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S15 — Was der Owner nach Kaskade 1 bemerkte (eingeplant am 2026-12-11)
+
+Aus `BL-420`, auf Entscheid des Owners. Danach schreibt Claude das Howto,
+mit dem der Owner ein neues Projekt von Hand einrichtet und dann nur mit
+Cline arbeitet; es bekommt den nächsten Buchstaben, `Feld K`.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S15a | `install --lokal` legt keine `CLAUDE.md` an, sondern eine kurze `AGENTS.md`: Zweck, Technik, Prüfbefehl, wo was liegt, und der Verweis auf das Briefing des Beraters und auf `TEAM.md`. Beide Installer, das Briefing des Beraters, die Schlussmeldung; ein Update legt in einem Projekt ohne `CLAUDE.md` keine an (`BL-420`) | M |
+| — | Das Howto: ein neues Projekt von Hand einrichten, dann nur mit Cline | Claude, dann Owner |
 
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 
@@ -2501,3 +2528,9 @@ Auftrag des Owners vom 2026-12-08.
    Buchung (`6b27a5b`, `3277e6b` in `Feld J`). Kaskade 1 von `Feld J` ist
    abgeschlossen; offen im Produkt bleiben Test 5, die Namen, `set +e` und
    stille leere Werte.
+
+   **`Feld J` ist gelöscht** (2026-12-11, 10:29, ohne Kopie, auf Wort des
+   Owners; oben, „Fragen an den Owner — nach Kaskade 1 in `Feld J`“). Der
+   Owner fängt von vorn an: Er richtet ein neues Projekt nach dem Howto von
+   Hand ein und arbeitet dort nur mit Cline; es wird `Feld K`. Vorher kommt
+   Welle S15.

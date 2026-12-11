@@ -843,3 +843,10 @@ Owner, der HM-2 als „überholt“ und HM-5 und HM-7 als „erledigt (durch HM-
 schloss. Kaskade 1 von `Feld J` ist abgeschlossen, ganz lokal, 0 USD: `status`
 zeigt Version, Updates, Werkzeuge und die Zeile mit `su -c`. Die Fix-Phase
 zeigte drei Lücken (`BL-417` bis `BL-419`).
+
+**Nach Kaskade 1, entschieden am 2026-12-11 (Owner).** Der Owner ließ `Feld J`
+löschen, ohne Kopie, und fängt von vorn an: Er richtet das nächste Projekt nach
+einem Howto von Hand ein und arbeitet dort nur mit Cline. Vorher kommt Welle
+S15: `install --lokal` legt keine `CLAUDE.md` mehr an, die im local kit niemand
+liest, sondern eine kurze `AGENTS.md` (`BL-420`); sein Entscheid: „Keine
+CLAUDE.md, Projekt in AGENTS.md“.
