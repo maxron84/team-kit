@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle), S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel) S12a (den Ablauf prüft nur der Test der Stufe mit dem Startblock), S13a (der Startblock eines neuen Skripts als Platzhalter), S13b (kein Befehl aus einer Zeichenkette über `eval`), S14a (der Fokus nimmt eine Naht mit der Endung des Skripts an) und S15a (`-Lokal` legt `AGENTS.md` statt `CLAUDE.md` an).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle), S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel) S12a (den Ablauf prüft nur der Test der Stufe mit dem Startblock), S13a (der Startblock eines neuen Skripts als Platzhalter), S13b (kein Befehl aus einer Zeichenkette über `eval`), S14a (der Fokus nimmt eine Naht mit der Endung des Skripts an) S15a (`-Lokal` legt `AGENTS.md` statt `CLAUDE.md` an) und S15b (`kit-test.ps1` fährt die Tests des Kits in der Installation mit `-Lokal`).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -514,6 +514,15 @@ was dastehen muss.
   legt `AGENTS.md` an (ohne `{{`, mit `.\kit-melden.cmd`), keine `CLAUDE.md`,
   und die Schlussmeldung nennt `notepad "...\AGENTS.md"`; ohne `-Lokal` bleibt
   es bei `CLAUDE.md`.
+- [ ] Welle S15b, `kit-test.ps1` fährt in Schritt 6d auch `team/tests` in
+  der Installation mit `-Lokal`, über `Suite-Mitschnitt` (`BL-423`, gebaut
+  2026-12-11). **Blind geschrieben:** der Block nach der Suite der Werkbank
+  in `pwsh/kit-test.ps1`, dazu `PruefungenSoll = 85` und sieben
+  Suite-Durchgänge; unter Linux prüfen ihn
+  `test_bl423_s15b_kit_tests_im_local_kit.py`, `test_bl179` und `test_bl230`
+  nur am Quelltext. Von Hand: `kit-test.ps1` ganz fahren; Schritt 6d zeigt den
+  Lauf eingerückt und meldet „Regressionstests in der Installation mit -Lokal
+  grün“, das Ergebnis nennt sieben Suite-Durchgänge.
 
 ## Nach dem Lauf
 

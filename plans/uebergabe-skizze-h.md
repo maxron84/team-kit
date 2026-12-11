@@ -350,7 +350,7 @@ hinten.
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
 | S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
-| S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“; S15a gebaut 2026-12-11, das Howto geschrieben — fertig** | `BL-420` | M |
+| S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“; S15a gebaut 2026-12-11, das Howto geschrieben; S15b (die Tests des Kits mit `--lokal`) gebaut 2026-12-11 — fertig** | `BL-420`, `BL-423` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -676,6 +676,7 @@ Cline arbeitet; es bekommt den nächsten Buchstaben, `Feld K`.
 | Welle | Was | Größe |
 |---|---|---|
 | S15a | `install --lokal` legt keine `CLAUDE.md` an, sondern eine kurze `AGENTS.md`: Zweck, Technik, Prüfbefehl, wo was liegt, und der Verweis auf das Briefing des Beraters und auf `TEAM.md`. Beide Installer, das Briefing des Beraters, die Schlussmeldung; ein Update legt in einem Projekt ohne `CLAUDE.md` keine an (`BL-420`) | M |
+| S15b | Die Tests des Kits laufen in einer Installation mit `--lokal`: `test_bl15` überspringt die fehlende Regeldatei sichtbar, `kit-test.sh` (5d) und `kit-test.ps1` (6d) fahren `team/tests` dort über den Mitschnitt; das Howto nennt den Prüfbefehl mit Ordner (`BL-423`, `BL-424`) | S |
 | — | Das Howto: ein neues Projekt von Hand einrichten, dann nur mit Cline | Claude, dann Owner |
 
 **S15a gebaut** (`71ae9ff`, 2026-12-11). Gefragt wurde nichts.
@@ -716,6 +717,41 @@ nach dem Howto ein; es wird `Feld K`. Dabei fragte er, wie lokal abgerechnet
 wird: „Mir fällt gerade ein, wie wird lokal abgerechnet? kWh? Wenn ja,
 Grundlage?“ Notiert als `BL-422` (offen), mit seinem Zusatz: „Die Kosten pro
 kWh sollen pro lokalem Projekt bestimmt werden, Standard sind 35 Cent.“
+
+**S15b gebaut** (`6544368`, `7e05a48`, 2026-12-11), ohne Frage an den Owner.
+Beim Einrichten nach dem Howto schickte er die Ausgabe des Selbsttests: Er
+brach beim Sammeln ab, weil `test_bl15` die `CLAUDE.md` verlangte, die
+`--lokal` seit S15a nicht mehr anlegt (`BL-423`). Gemessen an einer frischen
+Installation mit `--lokal` vor dem Fix: 2036 passed, 1010 skipped, 1 Fehler,
+eben dieser. Jetzt überspringt `test_bl15` die Regeldatei dort sichtbar, und
+der Selbsttest des Kits fährt `team/tests` in der Installation mit `--lokal`
+(`kit-test.sh` Schritt 5d; `kit-test.ps1` Schritt 6d, blind). Die volle
+Kit-Suite fand danach zwei Fehler im blind geschriebenen pwsh-Block: Er
+schrieb den Lauf stumm ins Log (`BL-179`) und zog `PruefungenSoll` nicht
+nach (`BL-231`). Der bash-Block hatte denselben stummen Lauf, nur mit der
+Umleitung auf einer Fortsetzungszeile, an der der Wächter vorbeisah. Beide
+fahren jetzt über den Mitschnitt, und der Wächter liest Fortsetzungszeilen
+mit (`7e05a48`). Das Howto empfahl als Prüfbefehl `python3 -m pytest -q`;
+ohne Ordner sammelt pytest auch die Tests des Kits ein, 5493 statt der
+eigenen. Es nennt jetzt `python3 -m pytest -q tests` (`BL-424`, teilweise:
+der Installer warnt noch nicht).
+
+**`Feld K` eingerichtet** (2026-12-11). Der Selbsttest des Installers lief
+dort mit dem Fix grün (2047 passed). In derselben Installation hatte der
+Owner im Prüfbefehl `tests#` getippt; der Fehler stand in sechs Dateien,
+zwei davon gehören dem Kit. Auf Empfehlung installierte er neu, ohne
+Selbsttest; daraus wurde `BL-424` Punkt 2. Schritt 3 des Howtos stellte
+Claude auf seinen Zuruf ein („4. kannst du eben machen!“): `stack = "bash"`,
+die sechs Rollen auf `lokal`, Zweck und Auslieferung in der `AGENTS.md`.
+
+**Nachweis S15b:** `test_bl423_s15b_kit_tests_im_local_kit.py`, am Stand
+davor rot (3 von 3). Eine frische Installation mit `--lokal` und Selbsttest:
+Regressionstests grün (2047 passed), Werkbank grün (2432 passed), 488 s.
+Kit-Suite 2598 passed, rot nur `test_bl173`; `kit-test.sh` grün in 1833 s,
+Schritt 5d mit `team/tests` in der Installation mit `--lokal` (2048 passed).
+README-Prüfer mit den gemessenen Zahlen grün: 3065 Fälle, 258 Testdateien,
+333 Dateien. Die Suite der Werkbank lief nur in `kit-test.sh` (Schritt 5d);
+ihr Code ist nicht berührt.
 
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 

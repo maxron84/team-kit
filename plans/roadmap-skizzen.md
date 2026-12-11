@@ -864,3 +864,10 @@ und Token, S1); Strom misst nur der Benchmark, mit dem Preis aus
 `werkbank.toml`. Sein Entscheid: „Verstanden. Notieren.“ Dazu: „Die Kosten
 pro kWh sollen pro lokalem Projekt bestimmt werden, Standard sind 35 Cent.“
 (`BL-422`, offen).
+
+**S15b gebaut am 2026-12-11** (`6544368`, `7e05a48`). Der Selbsttest des
+Installers brach in einer Installation mit `--lokal` beim Sammeln ab: Ein
+Test des Kits verlangte die `CLAUDE.md` (`BL-423`). Er überspringt sie dort
+jetzt sichtbar, und der Selbsttest des Kits fährt die Tests des Kits auch in
+der Installation mit `--lokal`, sichtbar über den Mitschnitt. Das Howto
+nennt den Prüfbefehl mit dem Ordner der Tests (`BL-424`, teilweise).

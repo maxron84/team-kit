@@ -1529,6 +1529,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Die Tests des Kits laufen auch in einer Installation mit `--lokal`**
+  (`BL-423`; Skizze H, Welle S15b). Beim Einrichten des nächsten Projekts nach
+  dem Howto brach der Selbsttest des Installers schon beim Sammeln ab:
+  `test_bl15_reproducer_zeile_ankertauglich.py` suchte seine Zeile in der
+  `CLAUDE.md` des Projekts, die `--lokal` seit Welle S15a nicht mehr anlegt.
+  Jetzt überspringt er die Regeldatei in einem Projekt mit `AGENTS.md` sichtbar,
+  mit `Kit-BL-423` im Grund. Durchgerutscht war es, weil die Tests aus S15a ohne
+  Selbsttest installierten und `kit-test.sh` in der Installation mit `--lokal`
+  nur die Suite der Werkbank fuhr; jetzt fährt Schritt 5d auch `team/tests`,
+  sichtbar über den Mitschnitt (pwsh: Schritt 6d, blind). Der Wächter aus
+  `BL-179` liest jetzt Fortsetzungszeilen mit; an einer solchen sah er beim
+  ersten Wurf vorbei. Gemessen vor dem Fix: 2036 passed, 1010 skipped, 1 Fehler,
+  eben dieser. Das Howto nennt als Prüfbefehl jetzt `python3 -m pytest -q
+  tests`: Ohne Ordner sammelt pytest auch die Tests des Kits unter `team/` ein,
+  5493 statt der eigenen (`BL-424`, teilweise). Tests:
+  `geteilt/tests/test_bl423_s15b_kit_tests_im_local_kit.py`, am Stand davor rot
+  (3 von 3), und ein neuer Fall in `test_bl179_selbsttest_laeuft_sichtbar.py`.
+
 - **Der Selbsttest verträgt ein Ledger mit 0 USD** (`BL-403`; Skizze H, Welle
   S11a). `test_bl29::test_echtes_budget_ledger_bleibt_parsebar` verlangte eine
   Summe größer als 0, sobald das Ledger Zeilen trägt. Im local kit bucht jeder
