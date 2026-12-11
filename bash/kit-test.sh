@@ -654,6 +654,19 @@ if ! (cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/we
 fi
 gruen "  ✓ Suite der Werkbank in der Installation grün ($(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.werkbank.log" | head -1))"
 rm -f "$LOKAL_ZIEL.werkbank.log"
+# Kit-BL-423 (Welle S15b): Seit S15a legt --lokal statt der CLAUDE.md eine
+# AGENTS.md an. Damit sind die Team-Tests dieser Installation keine
+# Wiederholung von Schritt 2 mehr (BL-195): Ein Test, der die CLAUDE.md
+# verlangte, brach im Feld den Selbsttest des Installers schon beim Sammeln
+# ab, und kein Schritt hier hatte die Suite in dieser Installation gefahren.
+if ! (cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/tests \
+        > "$LOKAL_ZIEL.team.log" 2>&1); then
+    rot "  ✗ Die Regressionstests sind in der Installation mit --lokal rot — Log: $LOKAL_ZIEL.team.log"
+    tail -20 "$LOKAL_ZIEL.team.log" >&2
+    exit 1
+fi
+gruen "  ✓ Regressionstests in der Installation mit --lokal grün ($(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.team.log" | head -1))"
+rm -f "$LOKAL_ZIEL.team.log"
 
 # BL-8: --update ist der einzige sichere Weg, ein gelebtes Projekt auf eine
 # neue Kit-Version zu heben. Der Beweis dafuer gehoert ins Gate, nicht in ein

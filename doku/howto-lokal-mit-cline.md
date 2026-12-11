@@ -41,7 +41,7 @@ Der Installer fragt neun Dinge. Wo du nichts weißt, drück Enter:
 | Ordner für Tests | Enter (`tests/`) |
 | Ordner für Pläne und Berichte | Enter (`plans/`) |
 | Weiterer Code | Enter (keiner) |
-| Prüfbefehl | `python3 -m pytest -q`, wenn die Tests pytest sind; sonst Enter |
+| Prüfbefehl | `python3 -m pytest -q tests`, wenn die Tests pytest sind; sonst Enter. Das `tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die rund 5500 Tests des Kits unter `team/` ein |
 | Technik in einer Zeile | etwa `Bash 5 unter src/, Tests mit pytest`, sonst Enter |
 | Kostenkonten | Enter (`produkt`) |
 | Architekt committet selbst? | Enter (`n`) |

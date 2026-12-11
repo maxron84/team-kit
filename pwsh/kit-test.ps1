@@ -666,6 +666,16 @@ if ($ptBefehl) {
     } finally { Pop-Location }
     Pruefe 'Suite der Werkbank in der Installation grün' $werkbankGruen $true
     if (-not $werkbankGruen) { Get-Content -Tail 20 $werkbankLog | ForEach-Object { Zeile $_ } }
+    # Kit-BL-423 (Welle S15b): Seit S15a legt -Lokal statt der CLAUDE.md eine AGENTS.md an;
+    # die Team-Tests dieser Installation sind keine Wiederholung von Schritt 2 mehr.
+    $teamLog = Join-Path $basis 'lokal-team-pytest.log'
+    Push-Location $lokalZiel
+    try {
+        & $ptBefehl -m pytest -q -p no:cacheprovider team/tests *> $teamLog
+        $teamGruen = ($LASTEXITCODE -eq 0)
+    } finally { Pop-Location }
+    Pruefe 'Regressionstests in der Installation mit -Lokal grün' $teamGruen $true
+    if (-not $teamGruen) { Get-Content -Tail 20 $teamLog | ForEach-Object { Zeile $_ } }
 } else {
     Gelb 'Python fehlt — die Suite der Werkbank ist UNGEPRÜFT.'
     $script:Fehler = 1

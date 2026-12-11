@@ -84,6 +84,13 @@ def _quellen():
     installierten Projekt unter dem Plan-Ordner bzw. als CLAUDE.md. Die
     Rollen-Briefings liegen im Kit unter geteilt/prompts, im Projekt
     unter team/prompts.
+
+    Ein Projekt des local kit hat keine Regeldatei: `install --lokal` legt
+    statt der CLAUDE.md eine kurze AGENTS.md an (Kit-BL-420, Welle S15a).
+    Dort steht die Regeldatei als (name, None) in der Liste und wird in
+    jedem Fall sichtbar uebersprungen (Kit-BL-423). Bis dahin brach hier
+    ein AssertionError schon das Sammeln ab — und mit ihm den ganzen
+    Selbsttest des Installers.
     """
     paare = [
         ("Beutebuch-Vorlage",
@@ -103,6 +110,9 @@ def _quellen():
                 gefunden.append((name, pfad))
                 break
         else:
+            if name == "Regeldatei" and (WURZEL / "AGENTS.md").is_file():
+                gefunden.append((name, None))  # local kit, Kit-BL-423
+                continue
             raise AssertionError(f"{name}: keine der Quellen existiert: {kandidaten}")
     return gefunden
 
@@ -121,6 +131,14 @@ def _feldzeilen(pfad):
     return [z for z in pfad.read_text(encoding="utf-8").splitlines() if FELD in z]
 
 
+def _vorhanden(pfad):
+    """Kit-BL-423: Im local kit fehlt die Regeldatei mit Absicht."""
+    if pfad is None:
+        pytest.skip("Ein Projekt des local kit hat statt der CLAUDE.md eine "
+                    "kurze AGENTS.md ohne diese Zeile (Kit-BL-420); ob sie "
+                    "dasteht, prueft die Vorlage im Kit (Kit-BL-423).")
+
+
 QUELLEN = _quellen()
 
 
@@ -132,6 +150,7 @@ def test_quelle_liefert_die_zeile_ueberhaupt(name, pfad):
     Briefings. Regeldatei und Beutebuch eines installierten Projekts gehoeren
     dem Projekt, das Update fasst sie nicht an — dort pruefen die beiden Faelle
     unten die FORM der Zeilen, die es gibt."""
+    _vorhanden(pfad)
     rel = pfad.relative_to(WURZEL).as_posix()
     if name in ("Beutebuch-Vorlage", "Regeldatei") and \
             not rel.startswith("bootstrap/"):
@@ -152,6 +171,7 @@ def test_ausgelieferte_zeile_ist_fuer_datei_re_sichtbar(name, pfad):
     nicht mehr sieht — und damit, bevor der naechste Fix stillschweigend
     zurueckgerollt wird.
     """
+    _vorhanden(pfad)
     datei_re = _lade_datei_re()
     for zeile in _feldzeilen(pfad):
         treffer = datei_re.findall(_ausgefuellt(zeile))
@@ -182,6 +202,7 @@ def test_zeile_ist_nicht_als_optional_ausgewiesen(name, pfad):
     Der Wortstamm darf in der Zeile selbst nicht vorkommen. Dass ANLEGEN des
     Tests optional bleibt, steht im Fliesstext daneben — nicht im Feld.
     """
+    _vorhanden(pfad)
     for zeile in _feldzeilen(pfad):
         assert "optional" not in zeile.lower(), (
             f"{name} ({pfad.relative_to(WURZEL)}): Die Zeile ist wieder als "
