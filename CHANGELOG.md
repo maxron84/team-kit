@@ -11,6 +11,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank meldet auf dem Bildschirm, was sie tut**
+  (`BL-425`; Skizze H, Welle S16). Beim ersten Plan im nächsten Projekt zeigte
+  der Bildschirm minutenlang nur `[sperre] erhalten`; was geschah, stand nur in
+  `notizen/protokoll.jsonl`. Der Owner: „Ich möchte aber in Zukunft deutlich
+  mehr Rückmeldungen haben und nicht nur "sperre erhalten".“ Jetzt steht jeder
+  Eintrag des Protokolls als lesbare Zeile auf stderr, mit Uhrzeit und Stufe
+  (INFO, WARNING, ERROR), Rolle, Schritt, Versuch, Sekunden, Token und Grund.
+  Jede Anfrage ans Modell meldet Start, alle 30 s ein Lebenszeichen
+  (`WERKBANK_PULS_S`, 0 schaltet ab) und Ende; eine unbrauchbare Antwort meldet
+  sich als WARNING. Neu: `geteilt/werkbank/meldung.py`. Test:
+  `geteilt/werkbank/tests/test_bl425_s16_meldungen.py`, am Stand davor rot (8
+  von 16).
+
 - **`install --lokal` legt eine kurze `AGENTS.md` statt der `CLAUDE.md` an**
   (`BL-420`; Skizze H, Welle S15a). Nach Kaskade 1 in `Feld J` bemerkte der
   Owner, dass das local kit eine `CLAUDE.md` anlegt. Sie trägt 850 Zeilen

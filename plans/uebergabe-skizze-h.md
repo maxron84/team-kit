@@ -351,6 +351,7 @@ hinten.
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
 | S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
 | S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“; S15a gebaut 2026-12-11, das Howto geschrieben; S15b (die Tests des Kits mit `--lokal`) gebaut 2026-12-11 — fertig** | `BL-420`, `BL-423` | M |
+| S16 | Was der erste Plan im nächsten Projekt zeigte: Die Werkbank meldet auf dem Bildschirm, was sie tut — **gewünscht 2026-12-11: „Ich möchte aber in Zukunft deutlich mehr Rückmeldungen haben und nicht nur "sperre erhalten".“; S16 gebaut 2026-12-11 — fertig** | `BL-425` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -666,6 +667,41 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S16 — Was der erste Plan im nächsten Projekt zeigte (eingeplant am 2026-12-11)
+
+Aus `BL-425`, auf Wunsch des Owners. Sein erster Plan in `Feld K` brauchte
+für Schnitt und sechs Stufen rund sieben Minuten, zwei Stufen im zweiten
+Versuch. Der Bildschirm zeigte davon nichts, nur `[sperre] erhalten`. Der
+Owner: „Ich möchte aber in Zukunft deutlich mehr Rückmeldungen haben und
+nicht nur "sperre erhalten".“ Auf den Rat, `notizen/protokoll.jsonl` mit
+`tail -f` mitzulesen: „Ja eben genau diesen tailen im Terminal ohne dass ich
+das extra machen muss“, und: „Und leserlich, INFO ERROR WARNING levels
+meinetwegen, und sonstiges“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S16 | Jeder Eintrag des Protokolls als lesbare Zeile mit Uhrzeit und Stufe auf stderr (`protokoll.py`); Anfrage, Lebenszeichen alle 30 s und Ende jeder Antwort des Modells (`lmrest.py`); das Howto sagt, was ein ERROR bei „Versuch 1“ heißt | S |
+
+**S16 gebaut** (`1288ef2`, `8bfc1fe`, `38b118e`, 2026-12-11), ohne weitere
+Frage. Die Stufe folgt dem Ergebnis: `ok` INFO, `abgelehnt` WARNING,
+`fehler` ERROR; ein gescheiterter Versuch heißt ERROR, auch wenn ein
+weiterer folgt, und die Zeile nennt den Versuch. Das Lebenszeichen zählt die
+Stücke des Stroms, rund ein Token je Stück. Die alten Zeilen (`[sperre]`,
+`[lms]`, `[bau]`) bleiben, wie sie sind: Die Marke `[bau]` wird ausgewertet.
+In `Feld K` kommt das mit dem nächsten Update des Kits an. Beim Nachweis
+gefunden: Die Hilfe der Werkbank nannte `WERKBANK_PULS_S` nicht
+(`test_notiz`, HM-9; `8bfc1fe`), und `test_hm184_consultant.py` band den
+echten Port 1235 des Vermittlers. Weil der Berater des Owners in `Feld K`
+lief, war die Suite rot; der Test nimmt jetzt wie die übrigen einen freien
+Port (`38b118e`).
+
+**Nachweis S16:** `test_bl425_s16_meldungen.py`, am Stand davor rot (8 von
+16; die übrigen prüfen das neue Modul selbst). Werkbank-Suite 2449 passed;
+Kit-Suite 2598 passed, rot nur `test_bl173`; `kit-test.sh` grün in 1776 s,
+Schritt 5d mit der Suite der Werkbank (2448 passed) und `team/tests` (2048
+passed) in der Installation mit `--lokal`. README-Prüfer grün: 334
+Archiv-Einträge, höchste Nummer `BL-425`.
 
 ## S15 — Was der Owner nach Kaskade 1 bemerkte (eingeplant am 2026-12-11)
 

@@ -871,3 +871,9 @@ Test des Kits verlangte die `CLAUDE.md` (`BL-423`). Er überspringt sie dort
 jetzt sichtbar, und der Selbsttest des Kits fährt die Tests des Kits auch in
 der Installation mit `--lokal`, sichtbar über den Mitschnitt. Das Howto
 nennt den Prüfbefehl mit dem Ordner der Tests (`BL-424`, teilweise).
+
+**S16 gebaut am 2026-12-11** (`1288ef2`, `8bfc1fe`, `38b118e`). Beim ersten
+Plan im nächsten Projekt zeigte der Bildschirm minutenlang nur `[sperre]
+erhalten`. Jetzt meldet die Werkbank jeden Schritt als Zeile mit Uhrzeit und
+Stufe (INFO, WARNING, ERROR), dazu Anfrage, Lebenszeichen und Ende jeder
+Antwort des Modells (`BL-425`).

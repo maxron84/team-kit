@@ -83,7 +83,10 @@ der Selbsttest des Installers ab: Ein Test des Kits verlangte die `CLAUDE.md`,
 die `--lokal` seit S15a nicht mehr anlegt (`BL-423`). Welle S15b hat ihn am
 selben Tag behoben; er ist abgetragen. Der Installer nimmt jeden Prüfbefehl
 still hin, auch einen ohne Ordner, der die Tests des Kits mit einsammelt
-(`BL-424`); das Howto ist korrigiert, der Installer noch nicht.
+(`BL-424`); das Howto ist korrigiert, der Installer noch nicht. Beim ersten
+Plan im nächsten Projekt zeigte der Bildschirm minutenlang nur `[sperre]
+erhalten`; seit Welle S16 meldet die Werkbank jeden Schritt (`BL-425`,
+abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

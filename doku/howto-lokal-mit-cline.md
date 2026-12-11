@@ -114,7 +114,9 @@ Terminal; danach startest du ihn wieder (Schritt 5, Befehl genügt).
    env -u OPENROUTER_API_KEY ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md; echo "Exit $?"
    ```
 
-   `Exit 0` heißt: Plan und Tests sind geschrieben.
+   Während des Laufs zeigt das Terminal jeden Schritt als Zeile mit Uhrzeit
+   und Stufe (INFO, WARNING, ERROR), dazu alle 30 Sekunden ein Lebenszeichen
+   des Modells. `Exit 0` heißt: Plan und Tests sind geschrieben.
 3. **Gegenlesen** (Berater starten): Bitte ihn, `plans/team-kaskade-1-THEMA.md`
    gegen den Auftrag zu lesen. Ist der Plan schlecht, richte ihn **nicht** von
    Hand: lieber neu planen, und was das Kit falsch macht, meldest du mit
@@ -156,6 +158,7 @@ Berater als Skizzen in `plans/roadmap-skizzen.md`.
 | Du siehst | Das hilft |
 |---|---|
 | `[sperre] belegt` | Ein anderer Lauf oder der Berater hält das Modell: beenden, dann neu starten. |
+| `ERROR` bei „Versuch 1“ | Dieser Versuch ist gescheitert, die Werkbank versucht es noch einmal. Ein Fehler des ganzen Laufs ist erst ein Exit ungleich 0 am Ende. |
 | Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
 | Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |
