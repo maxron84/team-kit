@@ -25,6 +25,9 @@ def test_abbruch_wird_bei_normalem_ende_aufgerufen(tmp_path, monkeypatch, kaefig
             ereignisse.append("abbruch")
 
     monkeypatch.setattr(lmsteuerung, "Sitzung", Fehlsitzung)
+    # Kit-BL-425 (S16, beim Nachweis): ein freier Port wie in den übrigen Tests des Beraters. Auf 1235 lief der
+    # Vermittler eines echten Beraters auf derselben Maschine, und dieser Test war rot.
+    monkeypatch.setattr(consultant, "PORT", 0)
 
     consultant.lauf(str(tmp_path), warten=lambda: None)
 
