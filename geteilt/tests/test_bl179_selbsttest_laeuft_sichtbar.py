@@ -74,6 +74,26 @@ def _ist_stummer_lauf(zeile):
     return bool(UMLEITUNG.search(zeile))
 
 
+def _logische_zeilen(text):
+    """Kit-BL-423: Eine Fortsetzungszeile gehoert zur Zeile davor, `\\` in bash,
+    der Backtick in pwsh. In Welle S15b stand die Umleitung eines Laufs auf der
+    Fortsetzungszeile, und die Gattungspruefung sah sie nicht. Eine Kommentarzeile
+    setzt nichts fort. Geliefert wird die Nummer der ersten Zeile."""
+    start, teile = None, []
+    for nr, zeile in enumerate(text.splitlines(), start=1):
+        if start is None:
+            start = nr
+        rechts = zeile.rstrip()
+        if not rechts.lstrip().startswith("#") and rechts.endswith(("\\", "`")):
+            teile.append(rechts[:-1])
+            continue
+        teile.append(zeile)
+        yield start, " ".join(teile)
+        start, teile = None, []
+    if teile:
+        yield start, " ".join(teile)
+
+
 def _quelle(rel):
     p = REPO_ROOT / rel
     if not p.is_file():
@@ -86,7 +106,7 @@ def test_kein_pytest_lauf_verschwindet_vollstaendig_im_log(rel):
     """Die Gattungspruefung. Sie nennt die Zeile, damit der Befund nicht
     gesucht werden muss."""
     treffer = []
-    for nr, zeile in enumerate(_quelle(rel).splitlines(), start=1):
+    for nr, zeile in _logische_zeilen(_quelle(rel)):
         nackt = zeile.strip()
         # Kommentarzeilen erklaeren die alte Bauart oft woertlich — sie sind
         # der Grund, warum die Stelle heute richtig ist, nicht ihr Rest.
@@ -100,6 +120,19 @@ def test_kein_pytest_lauf_verschwindet_vollstaendig_im_log(rel):
         "nicht von einem haengenden unterscheiden:\n  " + "\n  ".join(treffer)
         + "\n\nBauart: roh ins Log, eingerueckt auf den Bildschirm — "
         "`| tee <log> | sed` bzw. `| Tee-Object -FilePath <log> | ForEach-Object`.")
+
+
+def test_die_gattungspruefung_sieht_durch_fortsetzungszeilen():
+    """Kit-BL-423: die Gegenprobe am Muster, an dem sie in Welle S15b vorbeisah.
+    Und eine Kommentarzeile mit `\\` am Ende verschluckt den Lauf darunter nicht."""
+    bash = ('if ! (cd "$Z" && "$PY" -m pytest -q team/tests \\\n'
+            '        > "$Z.log" 2>&1); then\n')
+    pwsh = "& $pt -m pytest -q `\n    team/tests *> $log\n"
+    kommentar = "# die alte Bauart \\\n& $pt -m pytest -q team/tests *> $log\n"
+    for text, soll in ((bash, [1]), (pwsh, [1]), (kommentar, [2])):
+        treffer = [nr for nr, zeile in _logische_zeilen(text)
+                   if not zeile.strip().startswith("#") and _ist_stummer_lauf(zeile)]
+        assert treffer == soll, (text, treffer)
 
 
 @pytest.mark.parametrize("rel,marke", [

@@ -659,10 +659,10 @@ rm -f "$LOKAL_ZIEL.werkbank.log"
 # Wiederholung von Schritt 2 mehr (BL-195): Ein Test, der die CLAUDE.md
 # verlangte, brach im Feld den Selbsttest des Installers schon beim Sammeln
 # ab, und kein Schritt hier hatte die Suite in dieser Installation gefahren.
-if ! (cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/tests \
-        > "$LOKAL_ZIEL.team.log" 2>&1); then
+# Sichtbar wie jeder Lauf von team/tests (BL-179): roh ins Log, eingerueckt
+# auf den Bildschirm.
+if ! (cd "$LOKAL_ZIEL" && suite_mitschnitt "$LOKAL_ZIEL.team.log" "$KIT_PYTHON"); then
     rot "  ✗ Die Regressionstests sind in der Installation mit --lokal rot — Log: $LOKAL_ZIEL.team.log"
-    tail -20 "$LOKAL_ZIEL.team.log" >&2
     exit 1
 fi
 gruen "  ✓ Regressionstests in der Installation mit --lokal grün ($(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.team.log" | head -1))"

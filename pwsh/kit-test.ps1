@@ -166,7 +166,7 @@ function Dateien-Mit-Endung {
 # Schritt 7). Skizze H, Welle S5a fuenf (die Werkbank mit -Lokal, 6d). Wer eine
 # Pruefung ergaenzt, zieht die
 # Zahl nach — sonst meldet der Lauf am Ende, ein Schritt sei uebersprungen.
-$script:PruefungenSoll = 84
+$script:PruefungenSoll = 85
 
 # BL-195: Die Installer- und Update-Aufrufe ab Schritt 5 laufen mit
 # -OhneSelbsttest. Der Installer wuerde sonst jedes Mal die volle Suite
@@ -668,14 +668,11 @@ if ($ptBefehl) {
     if (-not $werkbankGruen) { Get-Content -Tail 20 $werkbankLog | ForEach-Object { Zeile $_ } }
     # Kit-BL-423 (Welle S15b): Seit S15a legt -Lokal statt der CLAUDE.md eine AGENTS.md an;
     # die Team-Tests dieser Installation sind keine Wiederholung von Schritt 2 mehr.
+    # Sichtbar wie jeder Lauf von team/tests (BL-179).
     $teamLog = Join-Path $basis 'lokal-team-pytest.log'
-    Push-Location $lokalZiel
-    try {
-        & $ptBefehl -m pytest -q -p no:cacheprovider team/tests *> $teamLog
-        $teamGruen = ($LASTEXITCODE -eq 0)
-    } finally { Pop-Location }
-    Pruefe 'Regressionstests in der Installation mit -Lokal grün' $teamGruen $true
-    if (-not $teamGruen) { Get-Content -Tail 20 $teamLog | ForEach-Object { Zeile $_ } }
+    $script:SuiteLaeufe++
+    $rcLokal = Suite-Mitschnitt $lokalZiel $teamLog $ptBefehl @('-m', 'pytest')
+    Pruefe 'Regressionstests in der Installation mit -Lokal grün' $rcLokal 0
 } else {
     Gelb 'Python fehlt — die Suite der Werkbank ist UNGEPRÜFT.'
     $script:Fehler = 1
@@ -1159,16 +1156,16 @@ Kopf 'Ergebnis'
 # BL-195: Die Zahl der wirklich gefahrenen Suite-Durchgaenge gehoert ins
 # Ergebnis. Ohne sie waere ein Schalter, der versehentlich auch einen echten
 # Durchgang abstellt, von einem gruenen Lauf nicht zu unterscheiden.
-if ($script:SuiteLaeufe -ne 6) {
-    Rot "$($script:SuiteLaeufe) statt 6 Suite-Durchgängen gefahren."
-    Zeile 'Die sechs sind: der Selbsttest des Installers (2, BL-127),'
+if ($script:SuiteLaeufe -ne 7) {
+    Rot "$($script:SuiteLaeufe) statt 7 Suite-Durchgängen gefahren."
+    Zeile 'Die sieben sind: der Selbsttest des Installers (2, BL-127),'
     Zeile 'Auslieferungswerte (4), angepasste Konfiguration (6), verdrehte'
     Zeile 'Sprachmarken (6b, BL-194), das Update eines Bestandsprojekts (6c,'
-    Zeile 'BL-307), einbahnige Ablage (8). Fehlt einer, ist die Zusicherung'
-    Zeile 'dahinter offen.'
+    Zeile 'BL-307), die Installation mit -Lokal (6d, Kit-BL-423), einbahnige'
+    Zeile 'Ablage (8). Fehlt einer, ist die Zusicherung dahinter offen.'
     $script:Fehler = 1
 } else {
-    Zeile 'Suite-Durchgänge: 6 — die uebrigen Installer-Aufrufe liefen mit'
+    Zeile 'Suite-Durchgänge: 7 — die uebrigen Installer-Aufrufe liefen mit'
     Zeile '-OhneSelbsttest (BL-195); sie haetten nur wiederholt.'
 }
 if ($script:Gepruefte -lt $script:PruefungenSoll) {

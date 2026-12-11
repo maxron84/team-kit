@@ -58,11 +58,11 @@ def test_die_tests_des_kits_sammeln_sich_in_einer_installation_mit_lokal(tmp_pat
 def test_der_selbsttest_des_kits_faehrt_die_tests_des_kits_in_der_installation_mit_lokal():
     h5a._nur_im_kit()
     sh = (WURZEL / "bash" / "kit-test.sh").read_text(encoding="utf-8")
-    aufruf = 'cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/tests \\\n'
+    aufruf = '(cd "$LOKAL_ZIEL" && suite_mitschnitt "$LOKAL_ZIEL.team.log" "$KIT_PYTHON")'
     assert aufruf in sh, "kit-test.sh, Schritt 5d"
     assert sh.index('kopf "5d/11') < sh.index(aufruf) < sh.index("# BL-8: --update")
     ps1 = (WURZEL / "pwsh" / "kit-test.ps1").read_text(encoding="utf-8-sig")
-    aufruf = "& $ptBefehl -m pytest -q -p no:cacheprovider team/tests *> $teamLog"
+    aufruf = "$rcLokal = Suite-Mitschnitt $lokalZiel $teamLog $ptBefehl @('-m', 'pytest')"
     assert aufruf in ps1, "kit-test.ps1, Schritt 6d"
     assert ps1.index("Kopf '6d/9") < ps1.index(aufruf) < ps1.index("Kopf '7/9")
 
