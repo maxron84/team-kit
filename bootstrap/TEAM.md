@@ -699,7 +699,13 @@ kommt nur mit `install --lokal` (pwsh `-Lokal`) ins Projekt, nach
 `team/werkbank/`. Dazu legt der Installer `werkbank.toml` in die Wurzel, wenn
 sie fehlt, trägt `/notizen/` in die `.gitignore` ein und setzt in einer frisch
 geschriebenen `{{KONFIG}}` die Befehle des Baus, der Prüfrollen und des
-Architekten auf die Werkbank (Wellen S5a bis S5c):
+Architekten auf die Werkbank (Wellen S5a bis S5c). Statt der `CLAUDE.md` legt
+er eine kurze `AGENTS.md` an (`Kit-BL-420`, Welle S15a): Zweck, Technik,
+Prüfbefehl und wo was liegt. Cline liest sie von selbst; die Regeln für
+Claude Code braucht das local kit nicht, die Rollen tragen ihre Vorgaben in
+der Werkbank. Eine `CLAUDE.md`, die schon da ist, bleibt, wie sie ist.
+
+Die Befehle in der `{{KONFIG}}`:
 
 ```bash
 TEAM_PROGRAMM_BAU="$TEAM_PYTHON team/werkbank/werkbank.py bau {plan} {stufe}"

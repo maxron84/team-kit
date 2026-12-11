@@ -15,10 +15,10 @@
     -Update           Nur die Team-INFRASTRUKTUR aktualisieren — Entrypoints,
                       team\lib.psm1, team\tools, team\prompts, team\tests und
                       TEAM.md, die Bedienungsanleitung. Ruehrt KEINE
-                      Projektdaten an: team.config.*, CLAUDE.md, CHANGELOG.md,
-                      Ledger, State und plans\ bleiben, wie sie sind. Der
-                      richtige Weg, um ein bestehendes Projekt auf eine neue
-                      Kit-Version zu heben.
+                      Projektdaten an: team.config.*, CLAUDE.md (mit -Lokal
+                      AGENTS.md), CHANGELOG.md, Ledger, State und plans\
+                      bleiben, wie sie sind. Der richtige Weg, um ein
+                      bestehendes Projekt auf eine neue Kit-Version zu heben.
     -Force            Vorhandene Dateien ueberschreiben (Standard: ueberspringen).
 
     ACHTUNG  -Force ist NUR fuer eine kaputte Erstinstallation gedacht, NIE fuer
@@ -160,6 +160,11 @@ if ($NurBash -and $NurPwsh) {
     exit 2
 }
 $NurBahn = if ($NurBash) { 'bash' } elseif ($NurPwsh) { 'pwsh' } else { '' }
+# Kit-BL-420 (Skizze H, Welle S15a): die Datei, die das Projekt beschreibt. Im
+# local kit liest niemand eine CLAUDE.md — die Rollen tragen ihre Vorgaben in
+# der Werkbank, und Cline laedt nur .clinerules/ und AGENTS.md. Mit -Lokal
+# kommt deshalb eine kurze AGENTS.md statt der 850 Zeilen fuer Claude Code.
+$Regeln = if ($Lokal) { 'AGENTS.md' } else { 'CLAUDE.md' }
 if ($BeideBahnen -and $NurBahn) {
     $abwahl = if ($NurBahn -eq 'pwsh') { '-NurPwsh' } else { '-NurBash' }
     Write-Host "FEHLER: -BeideBahnen und $abwahl schliessen sich aus." -ForegroundColor Red
@@ -1841,7 +1846,7 @@ if ($Update) {
     # CLAUDE.md um das, was die Kit-Fassung seit dem letzten Update neu hat;
     # ersetzt wird keine davon. Die Abschnitte unten nennen jede Ergaenzung.
     Kopf "Nicht ersetzt (Projektdaten)"
-    foreach ($d in @('team.config.sh', 'team.config.ps1', 'CLAUDE.md', 'CHANGELOG.md',
+    foreach ($d in @('team.config.sh', 'team.config.ps1', 'CLAUDE.md', 'AGENTS.md', 'CHANGELOG.md',
                      '.budget-ledger', '.ralph-state', '.gitignore', $PlanOrdner)) {
         if (Test-Path (Join-Path $Ziel $d)) { Write-Host "  - $d" }
     }
@@ -2310,7 +2315,7 @@ $SmokeTest = Frage 'SMOKE_TEST' 'Pruefbefehl (leer = gibt es noch nicht)' ''
 Erklaerung @("Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt,",
              "worauf sie sich einstellen muessen. Reine Beschreibung, nichts wird",
              "davon ausgefuehrt.")
-$TechStack = Frage 'TECH_STACK' 'Technik in einer Zeile' 'TODO: in CLAUDE.md nachtragen'
+$TechStack = Frage 'TECH_STACK' 'Technik in einer Zeile' ('TODO: in ' + $Regeln + ' nachtragen')
 
 Erklaerung @("Auf welches Konto sollen die Kosten gebucht werden?",
              "EIN Konto ist fast immer richtig: Dann landet jeder Lauf auf",
@@ -2435,7 +2440,7 @@ $CommitEntscheid = if ($CommitModus.ToLower() -in @('j', 'ja', 'y', 'yes')) {
 }
 
 Setze-Werte $Projekt $Produktivcode $TestOrdner $PlanOrdner $SmokeTest `
-            $TechStack 'TODO: in CLAUDE.md nachtragen' 'keine' `
+            $TechStack ('TODO: in ' + $Regeln + ' nachtragen') 'keine' `
             $Domaenen $CommitEntscheid $WeitererCode $TestBestand $PlanBestand (Python-Fuer-Config) (ClaudeBin-Fuer-Config)
 
 # ------------------------------------------------------------------ Kopieren
@@ -2463,8 +2468,15 @@ Kopf "A.0 — Bootstrap-Dateien"
 # Kit-BL-311: Schreibt dieser Lauf die CLAUDE.md, ist sie danach genau die
 # gerenderte Vorlage — die Basis fuer den Abgleich des naechsten Updates. Eine
 # vorgefundene CLAUDE.md ist es nicht; dann schaetzt das erste Update.
-$claudeFrisch = $Force -or -not (Test-Path (Join-Path $Ziel 'CLAUDE.md'))
-Kopiere (Join-Path $KIT 'bootstrap\CLAUDE.md.vorlage') 'CLAUDE.md'
+$claudeFrisch = $false
+if ($Lokal) {
+    # Kit-BL-420: AGENTS.md statt CLAUDE.md; eine vorhandene CLAUDE.md eines
+    # Bestandsprojekts bleibt, wie sie ist, und bekommt keine Basis.
+    Kopiere (Join-Path $KIT 'bootstrap\AGENTS.md.vorlage') 'AGENTS.md'
+} else {
+    $claudeFrisch = $Force -or -not (Test-Path (Join-Path $Ziel 'CLAUDE.md'))
+    Kopiere (Join-Path $KIT 'bootstrap\CLAUDE.md.vorlage') 'CLAUDE.md'
+}
 Kopiere (Join-Path $KIT 'bootstrap\TEAM.md')           'TEAM.md'
 Kopiere (Join-Path $KIT 'bootstrap\CHANGELOG.md')      'CHANGELOG.md'
 Kopiere (Join-Path $KIT 'bootstrap\beutebuch.md')      "${PlanOrdner}beutebuch.md"
@@ -2478,12 +2490,12 @@ New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $TestOrdner) | Out-Nu
 # dem Menschen, und ein vorhandener bleibt, wie er ist (-Force legt nur an).
 # Nicht versioniert: Das gitignore-Fragment unten nimmt ihn heraus.
 New-Item -ItemType Directory -Force -Path (Join-Path $Ziel 'raw') | Out-Null
-Gruen "  [ok] CLAUDE.md, CHANGELOG, Beutebuch, Roadmap, Backlog, Ledger, State"
+Gruen "  [ok] $Regeln, CHANGELOG, Beutebuch, Roadmap, Backlog, Ledger, State"
 Gruen "  [ok] raw/ — Rohmaterial des Stakeholders, das T.E.A.M. liest dort nur (nicht versioniert)"
 
 # Platzhalter fuellen — auch in den Briefings: sie sind selbst Prompts und
 # nennen sonst die Pfade des Ursprungsprojekts (falsche Guard-Grenze!).
-foreach ($d in @('CLAUDE.md', 'TEAM.md', 'team.config.sh', 'team.config.ps1', 'CHANGELOG.md',
+foreach ($d in @($Regeln, 'TEAM.md', 'team.config.sh', 'team.config.ps1', 'CHANGELOG.md',
                  "${PlanOrdner}roadmap-skizzen.md", "${PlanOrdner}backlog.md",
                  "${PlanOrdner}beutebuch.md")) {
     Fuelle-Datei (Join-Path $Ziel $d)
@@ -2605,7 +2617,7 @@ Write-Host @"
 Naechste Schritte im Zielprojekt:
 
   1. Werte pruefen:      notepad "$Ziel\team.config.ps1"
-  2. Regeln pruefen:     notepad "$Ziel\CLAUDE.md"   (TODO-Stellen fuellen)
+  2. Regeln pruefen:     notepad "$Ziel\$Regeln"   (TODO-Stellen fuellen)
   3. Committen — genau das, was die Einrichtung angelegt hat (Kit-BL-318):
 "@
 Commit-Vorschlag 'chore: T.E.A.M. eingerichtet' '  '

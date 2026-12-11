@@ -11,6 +11,28 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **`install --lokal` legt eine kurze `AGENTS.md` statt der `CLAUDE.md` an**
+  (`BL-420`; Skizze H, Welle S15a). Nach Kaskade 1 in `Feld J` bemerkte der
+  Owner, dass das local kit eine `CLAUDE.md` anlegt. Sie trägt 850 Zeilen
+  Regeln für Claude Code, und im local kit liest sie niemand: Die Rollen laufen
+  über die Werkbank mit eigenen Vorgaben, und Cline (4.1.28) lädt nur
+  `.clinerules/` und `AGENTS.md` des Projekts. Sein Entscheid: „Keine CLAUDE.md,
+  Projekt in AGENTS.md“. Jetzt legen beide Installer mit `--lokal` (pwsh
+  `-Lokal`) die neue Vorlage `bootstrap/AGENTS.md.vorlage` an: Zweck, Technik,
+  Produktivcode, Tests, Prüfbefehl, Auslieferung, wo was liegt und die Regel
+  „Eine Kaskade, eine Verantwortung“, gut 30 Zeilen. Die Schlussmeldung nennt
+  sie, der Platzhalter für die Technik heißt „TODO: in AGENTS.md nachtragen“.
+  Eine vorhandene `CLAUDE.md` eines Bestandsprojekts bleibt, wie sie ist, und
+  ein Update legt keine an; `AGENTS.md` gehört dem Projekt und bleibt beim
+  Update stehen. Ohne `--lokal` bleibt alles bei `CLAUDE.md`. Das Briefing des
+  Beraters nennt `AGENTS.md` (ändern nur auf Wort des Menschen), `TEAM.md` sagt
+  es im Abschnitt zur Werkbank, und `werkbank.py interview` schickt den Entscheid
+  zur Technik nach `AGENTS.md`. Test:
+  `geteilt/tests/test_bl420_s15a_agents_statt_claude.py`; am Stand davor rot
+  (4 von 5; der fünfte sichert das Standard-Kit). Angepasst:
+  `test_bl388_bl389_s7e_eine_verantwortung_je_kaskade.py` und die beiden Tests
+  zu `interview` in der Werkbank.
+
 - **Der Fokus nimmt eine Naht an, die das Skript mit seiner Endung nennt**
   (`BL-413`; Skizze H, Welle S14a). Im fünften Plan in Bash in `Feld J` kamen
   Schnitt und alle sechs Vorlagen in Form, der Fokus in keinem der drei

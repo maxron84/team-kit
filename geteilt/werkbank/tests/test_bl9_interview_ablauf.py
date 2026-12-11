@@ -30,7 +30,7 @@ def test_drei_laeufe(tmp_path):
     assert text.startswith(interview.KOPF + "## Empfehlung\n") and "Antwort:\nNotizen ordnen\n" in text
     p.write_bytes((text + "csharp\n").encode("utf-8"))
     code, meldung = interview.interview(tmp_path)
-    assert code == 0 and meldung.endswith("Für CLAUDE.md, Zeile Tech-Stack: C# (.NET)")
+    assert code == 0 and meldung.endswith("Für AGENTS.md, Zeile Technik: C# (.NET)")  # Kit-BL-420, Welle S15a
     toml = tomllib.loads((tmp_path / "werkbank.toml").read_text(encoding="utf-8"))
     assert toml["techstack"]["stack"] == "csharp" and "wege" not in toml  # im Kit kein Weg (Welle S5d)
     assert p.read_text(encoding="utf-8").count("## Empfehlung") == 1

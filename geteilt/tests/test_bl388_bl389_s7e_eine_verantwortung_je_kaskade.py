@@ -79,8 +79,11 @@ def test_das_briefing_schneidet_je_verantwortung_und_die_regeln_tragen_es_mit(tm
                  "den Mitschnitt unter `consultant/` nie"):
         assert satz in text, satz
     assert "{{" not in text, [z for z in text.splitlines() if "{{" in z][:3]
-    regeln = (ziel / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**Eine Kaskade, eine Verantwortung**" in regeln
+    # Kit-BL-420 (Welle S15a): mit --lokal steht die Regel in AGENTS.md, die CLAUDE.md-Vorlage trägt sie weiter
+    regeln = (ziel / "AGENTS.md").read_text(encoding="utf-8")
+    assert "**Eine Kaskade, eine Verantwortung:**" in regeln and not (ziel / "CLAUDE.md").exists()
+    vorlage = (h5a.WURZEL / "bootstrap" / "CLAUDE.md.vorlage").read_text(encoding="utf-8")
+    assert "**Eine Kaskade, eine Verantwortung**" in vorlage
     architekt = (ziel / "team" / "prompts" / "rolle-architekt.md").read_text(encoding="utf-8")
     assert "je Verantwortung eine Kaskade" in architekt
 

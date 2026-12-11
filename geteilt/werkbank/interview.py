@@ -240,4 +240,4 @@ def interview(wurzel):
         return 7, f"Empfehlung in {DATEI}:\n{rang}\nEntscheid unter 6. eintragen, dann erneut aufrufen."
     name = STACKS[daten["entscheid"]][0]
     return 0, (f"Entscheid {name}: werkbank.toml, Tabelle [techstack], eingetragen.\n"
-               f"Für CLAUDE.md, Zeile Tech-Stack: {name}")
+               f"Für AGENTS.md, Zeile Technik: {name}")  # Kit-BL-420: im local kit keine CLAUDE.md

@@ -18,10 +18,10 @@
 #                       ausser team.config.sh, team/lib.sh, team/redteam.sh,
 #                       team/tools/, team/prompts/, team/tests/ und TEAM.md,
 #                       die Bedienungsanleitung). Rührt KEINE Projektdaten an:
-#                       team.config.*, CLAUDE.md, CHANGELOG.md, Ledger, State
-#                       und plans/ bleiben, wie sie sind. Der richtige Weg, um
-#                       ein bestehendes Projekt auf eine neue Kit-Version zu
-#                       heben.
+#                       team.config.*, CLAUDE.md (mit --lokal AGENTS.md),
+#                       CHANGELOG.md, Ledger, State und plans/ bleiben, wie sie
+#                       sind. Der richtige Weg, um ein bestehendes Projekt auf
+#                       eine neue Kit-Version zu heben.
 #   --force             Vorhandene Dateien überschreiben (Standard: überspringen).
 #
 #   ⚠  --force ist NUR für eine kaputte Erstinstallation gedacht, NIE für ein
@@ -161,6 +161,13 @@ fi
 # BL-139: Erst JETZT stehen die Schalter fest — vorher waeren die Werte geraten.
 # (Nach der Bahn-Erkennung im Update-Pfad wird erneut gerufen, BL-147.)
 bahn_werte
+
+# Kit-BL-420 (Skizze H, Welle S15a): die Datei, die das Projekt beschreibt. Im
+# local kit liest niemand eine CLAUDE.md — die Rollen tragen ihre Vorgaben in
+# der Werkbank, und Cline laedt nur .clinerules/ und AGENTS.md. Mit --lokal
+# kommt deshalb eine kurze AGENTS.md statt der 850 Zeilen fuer Claude Code.
+REGELN="CLAUDE.md"
+[ "$LOKAL" -eq 1 ] && REGELN="AGENTS.md"
 
 # Gehoert die Datei zu einer abgewaehlten Bahn? Entscheidet ueber die ENDUNG,
 # weil das Kit an dieser Stelle Kit-Pfade (bash/entry/…) auf Projekt-Pfade
@@ -1576,7 +1583,7 @@ PY
     # Seit Kit-BL-311 ERGAENZT es .gitignore, Konfiguration und CLAUDE.md um
     # das, was die Kit-Fassung seit dem letzten Update neu hat; die Abschnitte
     # unten nennen jede Ergaenzung.
-    for d in team.config.sh team.config.ps1 CLAUDE.md CHANGELOG.md .budget-ledger .ralph-state \
+    for d in team.config.sh team.config.ps1 CLAUDE.md AGENTS.md CHANGELOG.md .budget-ledger .ralph-state \
              .gitignore "${PLAN_ORDNER}"; do
         [ -e "$ZIEL/$d" ] && echo "  · $d"
     done
@@ -2048,7 +2055,7 @@ erklaerung "Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt," \
            "worauf sie sich einstellen müssen. Reine Beschreibung, nichts wird" \
            "davon ausgeführt." \
            "Beispiel: \"python3 tkinter sqlite\" oder \"TypeScript React Vite\"."
-frage TECH_STACK "Technik in einer Zeile" "TODO: in CLAUDE.md nachtragen"
+frage TECH_STACK "Technik in einer Zeile" "TODO: in $REGELN nachtragen"
 
 erklaerung "Auf welches Konto sollen die Kosten gebucht werden?" \
            "EIN Konto ist fast immer richtig: Dann landet jeder Lauf auf" \
@@ -2188,7 +2195,7 @@ if [ -z "$PLAN_ORDNER_BESTAND" ] && [ -z "$TEST_ORDNER_BESTAND" ]; then
     gruen "  ✓ beide Ordner leer oder neu — nichts fremdes in der Schreibzone"
 fi
 
-DEPLOY="TODO: in CLAUDE.md nachtragen"
+DEPLOY="TODO: in $REGELN nachtragen"
 DEPLOY_AUSNAHMEN="keine"
 case "${COMMIT_MODUS,,}" in
     j|ja|y|yes) COMMIT_ENTSCHEID="Ich committe Plan-/Doku-Änderungen selbst (docs(plan): …)." ;;
@@ -2383,9 +2390,16 @@ kopf "A.0 — Bootstrap-Dateien"
 # Kit-BL-311: Schreibt dieser Lauf die CLAUDE.md, ist sie danach genau die
 # gerenderte Vorlage — die Basis fuer den Abgleich des naechsten Updates. Eine
 # vorgefundene CLAUDE.md ist es nicht; dann schaetzt das erste Update.
-CLAUDE_FRISCH=1
-[ -e "$ZIEL/CLAUDE.md" ] && [ "$FORCE" -eq 0 ] && CLAUDE_FRISCH=0
-kopiere "$KIT/bootstrap/CLAUDE.md.vorlage"    "CLAUDE.md"
+CLAUDE_FRISCH=0
+if [ "$LOKAL" -eq 1 ]; then
+    # Kit-BL-420: AGENTS.md statt CLAUDE.md; eine vorhandene CLAUDE.md eines
+    # Bestandsprojekts bleibt, wie sie ist, und bekommt keine Basis.
+    kopiere "$KIT/bootstrap/AGENTS.md.vorlage"    "AGENTS.md"
+else
+    CLAUDE_FRISCH=1
+    [ -e "$ZIEL/CLAUDE.md" ] && [ "$FORCE" -eq 0 ] && CLAUDE_FRISCH=0
+    kopiere "$KIT/bootstrap/CLAUDE.md.vorlage"    "CLAUDE.md"
+fi
 kopiere "$KIT/bootstrap/TEAM.md"               "TEAM.md"
 kopiere "$KIT/bootstrap/CHANGELOG.md"          "CHANGELOG.md"
 kopiere "$KIT/bootstrap/beutebuch.md"          "${PLAN_ORDNER}beutebuch.md"
@@ -2400,12 +2414,12 @@ mkdir -p "$ZIEL/${TEST_ORDNER}"
 # dem Menschen, und ein vorhandener bleibt, wie er ist (mkdir -p). Nicht
 # versioniert: Das gitignore-Fragment unten nimmt ihn heraus.
 mkdir -p "$ZIEL/raw"
-gruen "  ✓ CLAUDE.md, CHANGELOG, Beutebuch (mit Vorlage-Block), Roadmap, Backlog, Ledger, State"
+gruen "  ✓ $REGELN, CHANGELOG, Beutebuch (mit Vorlage-Block), Roadmap, Backlog, Ledger, State"
 gruen "  ✓ raw/ — Rohmaterial des Stakeholders, das T.E.A.M. liest dort nur (nicht versioniert)"
 
 # Platzhalter füllen — auch in den Briefings: sie sind selbst Prompts und
 # nennen sonst die Pfade des Ursprungsprojekts (falsche Guard-Grenze!).
-for d in CLAUDE.md TEAM.md team.config.sh team.config.ps1 CHANGELOG.md \
+for d in "$REGELN" TEAM.md team.config.sh team.config.ps1 CHANGELOG.md \
          "${PLAN_ORDNER}roadmap-skizzen.md" "${PLAN_ORDNER}backlog.md" \
          "${PLAN_ORDNER}beutebuch.md"; do
     fuelle "$d"
@@ -2511,7 +2525,7 @@ cat <<EOF
 Nächste Schritte im Zielprojekt:
 
   1. Werte prüfen:      \$EDITOR "$ZIEL/team.config.sh"
-  2. Regeln prüfen:     \$EDITOR "$ZIEL/CLAUDE.md"   (TODO-Stellen füllen)
+  2. Regeln prüfen:     \$EDITOR "$ZIEL/$REGELN"   (TODO-Stellen füllen)
   3. Committen — genau das, was die Einrichtung angelegt hat (Kit-BL-318):
 EOF
 commit_vorschlag "chore: T.E.A.M. eingerichtet" | sed 's/^/  /'

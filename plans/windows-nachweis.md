@@ -47,7 +47,7 @@ Dazu Welle S5b, die Prüfrollen der Werkbank: ein Punkt. Dazu Welle S5c, der Arc
 Punkt. Dazu Welle S5d, die Werkzeuge rund ums Modell: ein Punkt. Dazu Welle S6, der Rückkanal
 als Pflicht (mit `BL-378`): ein Punkt. Dazu Welle S7a, der Berater ohne Käfig: ein Punkt. Dazu Welle S7b, die Stützen und das Briefing: ein
 Punkt. Dazu Welle S7c, die Nachbesserung aus der Probe an K44: ein Punkt. Dazu Welle S7d, die Zahlen in
-„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle), S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel) S12a (den Ablauf prüft nur der Test der Stufe mit dem Startblock), S13a (der Startblock eines neuen Skripts als Platzhalter), S13b (kein Befehl aus einer Zeichenkette über `eval`) und S14a (der Fokus nimmt eine Naht mit der Endung des Skripts an).
+„Für Menschen“: ein Punkt. Dazu je ein Punkt für die Wellen S7e, S7f, S8a bis S8c2, S9a und S9b (Wissen je Sprache), S9c (Mindestqualität im Bau), S10a (Bash prüfbar), S10b (die Selbstprüfung über die früheren Tests), S11a (der Selbsttest mit 0 USD), S11b (ein Test ersetzt jede Quelle), S11c (Karten mit dem Präfix des Projekts, die Karte zum Titel) S12a (den Ablauf prüft nur der Test der Stufe mit dem Startblock), S13a (der Startblock eines neuen Skripts als Platzhalter), S13b (kein Befehl aus einer Zeichenkette über `eval`), S14a (der Fokus nimmt eine Naht mit der Endung des Skripts an) und S15a (`-Lokal` legt `AGENTS.md` statt `CLAUDE.md` an).
 
 ## Befehle für die pwsh-Sitzung
 
@@ -505,6 +505,15 @@ was dastehen muss.
   `geteilt/werkbank/tests/test_kit_s14a_fokus.py`. Blind ist nichts
   geschrieben; die Prüfung liest nur Text. Von Hand ist nichts zu belegen, was
   Schritt 3 nicht schon zeigt.
+- [ ] Welle S15a, `install.ps1 -Lokal` legt `AGENTS.md` statt `CLAUDE.md` an
+  (`BL-420`, gebaut 2026-12-11). **Blind geschrieben:** `$Regeln`, die Weiche
+  in A.0, der Default der Technik, die Schleife der Platzhalter, die Liste
+  „Nicht ersetzt“ und die Schlussmeldung in `pwsh/install.ps1`; unter Linux
+  prüft `test_bl420_s15a_agents_statt_claude.py` sie nur am Quelltext. Von
+  Hand: `install.ps1 <leeres Repo> -NichtInteraktiv -OhneSelbsttest -Lokal`
+  legt `AGENTS.md` an (ohne `{{`, mit `.\kit-melden.cmd`), keine `CLAUDE.md`,
+  und die Schlussmeldung nennt `notepad "...\AGENTS.md"`; ohne `-Lokal` bleibt
+  es bei `CLAUDE.md`.
 
 ## Nach dem Lauf
 

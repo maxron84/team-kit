@@ -31,7 +31,7 @@ def test_entscheid_exit_0(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
     _datei(tmp_path, "A", "daten", "python 2", "", "mittel", "python")
     assert werkbank.main(["interview"]) == 0
-    assert "Zeile Tech-Stack: Python" in capsys.readouterr().out
+    assert "Für AGENTS.md, Zeile Technik: Python" in capsys.readouterr().out  # Kit-BL-420, Welle S15a
     assert "[techstack]" in (tmp_path / "werkbank.toml").read_text(encoding="utf-8")
 
 

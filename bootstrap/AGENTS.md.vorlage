@@ -1,0 +1,31 @@
+# AGENTS.md — {{PROJEKTNAME}}
+
+Eingerichtet mit dem T.E.A.M.-Starterkit, local kit (`install --lokal`). Diese Datei lesen Cline und andere
+Werkzeuge von selbst: Sie sagt, was dieses Projekt ist und wo was liegt. Wie der Berater arbeitet, steht in
+`.clinerules/consultant.md`; wie der Mensch das Team bedient, in `TEAM.md`.
+
+## Das Projekt
+
+| Was | Wert |
+|---|---|
+| Zweck | TODO: in AGENTS.md nachtragen — ein Satz, wofür es das Projekt gibt |
+| Technik | {{TECH_STACK}} |
+| Produktivcode | `{{PRODUKTIVCODE}}` |
+| Tests | `{{TEST_ORDNER}}` |
+| Prüfbefehl | `{{SMOKE_TEST}}` |
+| Auslieferung | {{DEPLOY}} |
+
+## Wo was liegt
+
+- `{{PLAN_ORDNER}}/`: Aufträge, Pläne, Beutebuch, Backlog und die Skizzen in
+  `{{PLAN_ORDNER}}/roadmap-skizzen.md`.
+- `team/`, `TEAM.md` und die Einstiege im Wurzelordner gehören dem Kit: nie ändern. Ein Fehler dort geht mit
+  `{{RUF}}kit-melden{{ENDUNG}}` ans Kit.
+- `notizen/` schreibt die Werkbank; `raw/` gehört dem Menschen und wird nur gelesen.
+
+## Regeln
+
+- **Eine Kaskade, eine Verantwortung:** Eine Kaskade baut eine Sache; jede weitere wird eine Skizze in
+  `{{PLAN_ORDNER}}/roadmap-skizzen.md`.
+- Rollen, Pläne und Läufe startet der Mensch. Jeder Befehl startet aus der Wurzel des Projekts.
+- Fertig ist, was der Prüfbefehl grün zeigt.
