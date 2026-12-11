@@ -16,6 +16,7 @@
 [![Lokale Modelle in Entwicklung](https://img.shields.io/badge/Lokale_Modelle-in_Entwicklung-fe7d37?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Lokal getestet auf RTX 5060 Ti 16 GB und RTX 5080](https://img.shields.io/badge/Lokal_getestet-RTX_5060_Ti_16_GB,_RTX_5080-76b900?style=flat-square&logo=nvidia&logoColor=white)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Modellhoster getestet: LM Studio und vLLM](https://img.shields.io/badge/Modellhoster_getestet-LM_Studio,_vLLM-76b900?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
+[![Lokales Modell geeignet: qwen3.8-27b-gsq-rco](https://img.shields.io/badge/Lokales_Modell_geeignet-qwen3.8--27b--gsq--rco-76b900?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF)
 [![Binary in Planung](https://img.shields.io/badge/Binary-in_Planung-fe7d37?style=flat-square)](#grenzen)
 
 > **Der Farbcode ist der Belegstand des Kits, nicht die Wunschliste:**
@@ -555,7 +556,9 @@ zuletzt in `Feld H`: alle Rollen samt Plan und Abschluss, das Gespräch beim
 Berater; entfernt nur in Ausnahmefällen über OpenRouter. Den Weg dorthin trägt
 Skizze H. Als Hardware für lokale Modelle getestet sind bisher die Grafikkarten
 RTX 5060 Ti 16 GB und RTX 5080; als Modellhoster werden derzeit LM Studio
-(`lms`) und vLLM getestet (Owner, 2026-12-11).
+(`lms`) und vLLM getestet (Owner, 2026-12-11). Als lokales Modell geeignet ist
+[`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF)
+(Owner, 2026-12-11).
 
 ## Herkunft
 
