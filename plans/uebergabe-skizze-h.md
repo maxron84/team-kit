@@ -711,8 +711,11 @@ geht mit ins Projekt: frisch gemessen 332 Dateien, 257 Testdateien, 3061
 Fälle. Werkbank 2433 passed, 13 skipped; Kit-Suite 2594 passed,
 rot nur `test_bl173`; `kit-test.sh` grün in 1629 s.
 
-**Welle S15 ist fertig** (2026-12-11). Der Owner richtet das nächste
-Projekt nach dem Howto ein; es wird `Feld K`.
+**Welle S15 ist fertig** (2026-12-11). Der Owner richtet das nächste Projekt
+nach dem Howto ein; es wird `Feld K`. Dabei fragte er, wie lokal abgerechnet
+wird: „Mir fällt gerade ein, wie wird lokal abgerechnet? kWh? Wenn ja,
+Grundlage?“ Notiert als `BL-422` (offen), mit seinem Zusatz: „Die Kosten pro
+kWh sollen pro lokalem Projekt bestimmt werden, Standard sind 35 Cent.“
 
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 

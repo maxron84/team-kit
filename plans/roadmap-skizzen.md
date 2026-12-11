@@ -856,3 +856,11 @@ statt `CLAUDE.md` an, und das Howto für die Einrichtung von Hand steht in
 `doku/howto-lokal-mit-cline.md`. `BL-420` ist abgetragen; offen ist die
 Schlussmeldung von `install --lokal`, die noch die Schritte für Claude Code
 nennt (`BL-421`).
+
+**Strom je lokalem Lauf (2026-12-11):** Beim Einrichten nach dem Howto
+fragte der Owner: „Mir fällt gerade ein, wie wird lokal abgerechnet? kWh?
+Wenn ja, Grundlage?“ Lokal bucht das Kit kein Geld (`auth` `lokal`, Sekunden
+und Token, S1); Strom misst nur der Benchmark, mit dem Preis aus
+`werkbank.toml`. Sein Entscheid: „Verstanden. Notieren.“ Dazu: „Die Kosten
+pro kWh sollen pro lokalem Projekt bestimmt werden, Standard sind 35 Cent.“
+(`BL-422`, offen).
