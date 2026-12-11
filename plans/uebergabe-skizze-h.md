@@ -350,7 +350,7 @@ hinten.
 | S12 | Was der dritte Plan in Bash zeigte: S12a ein Test startet ein Skript nur als Prozess, wenn seine Stufe einen Startblock anlegt oder ändert — **entschieden 2026-12-09: „Kit verbessern (S12), morgen planen (Recommended)“; S12a gebaut 2026-12-09 — fertig** | `BL-408` | S |
 | S13 | Was der vierte Plan in Bash zeigte: S13a der Startblock eines neuen Skripts ist ein Platzhalter, wenn eine spätere Stufe ihn ändert, und einen Grund, den das Programm selbst erkennt, urteilt keine Runde; S13b kein Befehl aus einer Zeichenkette über `eval` — **entschieden 2026-12-10: „Kit verbessern (S13), heute neu planen (Recommended)“; S13a und S13b gebaut 2026-12-10 — fertig** | `BL-410`, `BL-411` | S |
 | S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
-| S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“**; danach das Howto für die Einrichtung von Hand | `BL-420` | M |
+| S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“; S15a gebaut 2026-12-11, das Howto geschrieben — fertig** | `BL-420` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -677,6 +677,42 @@ Cline arbeitet; es bekommt den nächsten Buchstaben, `Feld K`.
 |---|---|---|
 | S15a | `install --lokal` legt keine `CLAUDE.md` an, sondern eine kurze `AGENTS.md`: Zweck, Technik, Prüfbefehl, wo was liegt, und der Verweis auf das Briefing des Beraters und auf `TEAM.md`. Beide Installer, das Briefing des Beraters, die Schlussmeldung; ein Update legt in einem Projekt ohne `CLAUDE.md` keine an (`BL-420`) | M |
 | — | Das Howto: ein neues Projekt von Hand einrichten, dann nur mit Cline | Claude, dann Owner |
+
+**S15a gebaut** (`71ae9ff`, 2026-12-11). Gefragt wurde nichts.
+
+- **Die Weiche:** Beide Installer setzen nach den Schaltern die Datei, die
+  das Projekt beschreibt (`REGELN`, pwsh `$Regeln`): mit `--lokal`
+  `AGENTS.md`, sonst `CLAUDE.md`. Die neue Vorlage
+  `bootstrap/AGENTS.md.vorlage` hat gut 30 Zeilen: Zweck, Technik,
+  Produktivcode, Tests, Prüfbefehl, Auslieferung, wo was liegt, die Regel
+  „Eine Kaskade, eine Verantwortung“. Die Schlussmeldung und der Platzhalter
+  der Technik nennen sie.
+- **Was bleibt:** Eine `CLAUDE.md` eines Bestandsprojekts bleibt bei
+  `--lokal` unangetastet und bekommt keine Basis (`Kit-BL-311`). Ein Update
+  legt keine `CLAUDE.md` an — der Abgleich übersprang eine fehlende schon
+  immer —, und `AGENTS.md` gehört dem Projekt. Ohne `--lokal` ändert sich
+  nichts; das Update bleibt beim Text der `CLAUDE.md`.
+- **Wer es sagt:** Das Briefing des Beraters (`AGENTS.md` nur auf Wort des
+  Menschen ändern, dort nachlesen), `TEAM.md` im Abschnitt zur Werkbank und
+  `werkbank.py interview` (der Entscheid zur Technik geht nach `AGENTS.md`).
+- **Die pwsh-Hälfte** ist blind geschrieben und steht in
+  `plans/windows-nachweis.md`.
+- **Das Howto:** `doku/howto-lokal-mit-cline.md`, für den Owner, der ein
+  Projekt von Hand einrichtet und nur mit Cline arbeitet: Voraussetzungen
+  samt der getesteten Karten, Ordner, Installation mit den neun Fragen, die
+  sechs Wege auf `lokal`, Commit, Cline mit dem Berater, eine Kaskade von
+  Auftrag bis Abschluss. Dabei fiel auf, dass die Schlussmeldung von
+  `install --lokal` die Schritte für Claude Code nennt (`BL-421`, offen).
+
+**Nachweis S15:** `geteilt/tests/test_bl420_s15a_agents_statt_claude.py`, am
+Stand davor rot (4 von 5; der fünfte sichert das Standard-Kit). Angepasst:
+der Test aus S7e und die beiden Tests zu `interview`. Die neue Testdatei
+geht mit ins Projekt: frisch gemessen 332 Dateien, 257 Testdateien, 3061
+Fälle. Werkbank 2433 passed, 13 skipped; Kit-Suite 2594 passed,
+rot nur `test_bl173`; `kit-test.sh` grün in 1629 s.
+
+**Welle S15 ist fertig** (2026-12-11). Der Owner richtet das nächste
+Projekt nach dem Howto ein; es wird `Feld K`.
 
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 

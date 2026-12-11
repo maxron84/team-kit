@@ -850,3 +850,9 @@ einem Howto von Hand ein und arbeitet dort nur mit Cline. Vorher kommt Welle
 S15: `install --lokal` legt keine `CLAUDE.md` mehr an, die im local kit niemand
 liest, sondern eine kurze `AGENTS.md` (`BL-420`); sein Entscheid: „Keine
 CLAUDE.md, Projekt in AGENTS.md“.
+
+**S15 gebaut am 2026-12-11** (`71ae9ff`). `install --lokal` legt `AGENTS.md`
+statt `CLAUDE.md` an, und das Howto für die Einrichtung von Hand steht in
+`doku/howto-lokal-mit-cline.md`. `BL-420` ist abgetragen; offen ist die
+Schlussmeldung von `install --lokal`, die noch die Schritte für Claude Code
+nennt (`BL-421`).
