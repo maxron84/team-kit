@@ -64,6 +64,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -261,6 +262,15 @@ def schreiben(ziel, kit):
 VORHER = "team-arbeitsbaum-vorher.json"
 PFADE = "team-commit-pfade"
 
+# BL-437 (Skizze H, Welle S21): Ein Cache von Python gehoert nie in Git. Im
+# Feld lag vor einem Update `tests/__pycache__/` im Baum, und der Vorschlag
+# nannte jede Datei darin unter "Getrennt committen". Das Muster ist der Teil
+# von TEAM_GUARD_LAUFZEIT (bash/lib.sh, pwsh/lib.psm1, BL-432), den das
+# gitignore-Fragment mit Absicht nicht abdeckt: Es nimmt nur
+# team/**/__pycache__/ aus Git, ohne Eintraege fuer den Stack des Projekts.
+# Solche Pfade stehen in keiner Liste und nie im Commit; eine Zeile nennt sie.
+CACHE = re.compile(r"^([^/]+/)*__pycache__/")
+
 
 def _git(ziel, *args):
     return subprocess.run(["git", "-C", ziel, *args], capture_output=True)
@@ -330,6 +340,8 @@ def commit_vorschlag(ziel, nachricht):
         print(f'    git -C "{ziel}" add -A; git -C "{ziel}" commit -m "{nachricht}"')
         print("    (Kein Git-Arbeitsbaum erkannt — vorher `git status` ansehen.)")
         return 0
+    cache = sorted(p for p in nachher if CACHE.match(p))
+    nachher = {p: f for p, f in nachher.items() if not CACHE.match(p)}
     stand_datei = _git_datei(ziel, VORHER)
     stand = None
     if stand_datei and os.path.isfile(stand_datei):
@@ -371,6 +383,10 @@ def commit_vorschlag(ziel, nachricht):
         print("    Im Commit, aber schon VORHER geändert — prüfe, ob deine "
               "eigene Änderung daran mit hinein soll:")
         _auflisten(gemischt)
+    if cache:
+        anzahl = "1 Datei" if len(cache) == 1 else f"{len(cache)} Dateien"
+        print(f"    Nie committen: {anzahl} unter __pycache__/, ein Cache von "
+              f"Python, gehört nicht in Git (Kit-BL-437).")
     return 0
 
 
