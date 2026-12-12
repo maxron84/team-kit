@@ -889,8 +889,10 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
         lauf.bestand_s = time.monotonic() - start
         # Im Kit (Welle S5a): Ein frisches Projekt hat noch keinen Test — pytest endet dann mit 5 („no tests
         # ran“), oder mit 4, wenn der Test-Ordner noch gar nicht da ist (Git legt leere Ordner nicht an). Ein
-        # leerer Bestand ist nicht rot; die Abnahmetests der Stufe sind dann die ersten Tests.
-        leer = stack == "python" and (
+        # leerer Bestand ist nicht rot; die Abnahmetests der Stufe sind dann die ersten Tests. Seit Welle S17
+        # (Kit-BL-428) gilt das für jeden Stack, dessen Tests pytest fährt, auch bash: Ein frisches Projekt mit
+        # stack = "bash" lehnte die erste Stufe sonst mit „Bestand rot (Code 5)“ ab, bevor das Modell lief.
+        leer = bausteine.mit_pytest(stack) and (
             code == bausteine.PYTEST_KEINE_TESTS
             or (code == bausteine.PYTEST_AUFRUF_FALSCH and not (wurzel / kitpfade.testordner()).exists()))
         if code != 0 and not leer:

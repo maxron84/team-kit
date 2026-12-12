@@ -258,6 +258,12 @@ PYTEST_KEINE_TESTS = 5
 PYTEST_AUFRUF_FALSCH = 4
 
 
+def mit_pytest(stack):
+    """Ob der Smoke-Test dieses Stacks pytest fährt: jeder außer dart und flutter, auch bash. Kit-BL-428 (Welle S17):
+    Ein Produkt in Bash wird mit pytest getestet, und die Ausnahme für einen leeren Bestand galt nur für python."""
+    return (stack or "python").lower() not in ("dart", "flutter")
+
+
 def smoke_test(wurzel, stack="python"):
     """Smoke-Test in der Wurzel: python läuft pytest, dart und flutter den jeweiligen Testbefehl;
     Frist FRIST_SMOKE_S, Rückgabe (Code, Ausgabe, Sekunden)."""
