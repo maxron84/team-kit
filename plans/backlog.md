@@ -105,7 +105,10 @@ nach einer leeren Antwort selbst in den Produktivcode (`BL-431`), und sein
 pytest hätte die Sequenz vor dem Loop angehalten (`BL-432`). Welle S19 hat
 das am selben Tag behoben (`BL-430` bis `BL-433`, abgetragen). Notiert sind
 dazu ein zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als
-Alternative zu Cline (`BL-435`).
+Alternative zu Cline (`BL-435`). Im Loop danach gingen zwei Funde an den
+Menschen, die Franks Fix zu einem dritten schon behoben hatte: Axel suchte
+ein Doppel nur in Python; Welle S20 hat das am selben Tag behoben
+(`BL-436`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

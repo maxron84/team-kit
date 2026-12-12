@@ -912,3 +912,8 @@ Schreiben in den Produktivcode (`BL-431`), ein Cache von Python hält die
 Sequenz nicht mehr an (`BL-432`), und `stand` sagt, wenn nach einem Halt ein
 Update kam (`BL-433`). Offen: ein zweiter Agent auf CPU und RAM (`BL-434`)
 und OpenCode als Alternative zu Cline (`BL-435`).
+
+**S20 gebaut am 2026-12-12** (`5b52826`). Im Loop danach fanden Harry und Marv
+denselben Fehler dreimal; Franks Fix zum ersten behob alle drei, aber Axel
+suchte ein Doppel nur in Python, und zwei Funde gingen an den Menschen. Jetzt
+erkennt Axel ein Doppel auch in einem Projekt in Bash (`BL-436`).

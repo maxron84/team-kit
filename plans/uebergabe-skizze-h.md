@@ -355,6 +355,7 @@ hinten.
 | S17 | Was die erste Stufe im nächsten Projekt zeigte: Ein leerer Bestand ist auch bei Bash nicht rot — **gemeldet 2026-12-12 aus `Feld K`; S17 gebaut 2026-12-12 — fertig** | `BL-428` | S |
 | S18 | Was Stufe 6 im nächsten Projekt zeigte: In Bash bleibt der Startblock am Ende, und eine Stufe kann ihn verdrahten — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S18 gebaut 2026-12-12 — fertig** | `BL-429` | S |
 | S19 | Was die Sitzung des Beraters nach S18 zeigte: Der Berater verliert keine Stunden mehr an Denken, leere Antworten und doppelte Suche — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S19 gebaut 2026-12-12 — fertig** | `BL-430`…`BL-433` | M |
+| S20 | Was der Loop ab Stufe 6 im nächsten Projekt zeigte: Axel erkennt ein Doppel auch in Bash — **gefunden 2026-12-12 in `Feld K`, in der Analyse nach dem Loop; S20 gebaut 2026-12-12 — fertig** | `BL-436` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -670,6 +671,38 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S20 — Was der Loop ab Stufe 6 zeigte (eingeplant am 2026-12-12)
+
+Nach dem Update auf S19 bat der Owner um die Anleitung „Nochmal kurz und for
+dummies.“ und startete den Loop in `Feld K` ab Stufe 6 mit Schritt 2 der
+Sequenz. Seine Meldung danach: „2. Exit 46“. Der Lauf, aus den Logs: 21:54
+bis 22:15. Stufe 6 im ersten Versuch (17 s), Harry rund 8 und Marv rund 12
+Minuten mit je sieben Punkten, die Fix-Phase 100 Sekunden, dann der
+Abschluss mit fünf Fragen (Exit 46, wie vorgesehen).
+
+Der Befund: Harry fand `HM-2`, Marv danach `HM-3` und `HM-4`, denselben
+Fehler mit anderen Eingaben. Franks Fix zu `HM-2` behob alle drei. Die Tests
+von `HM-3` und `HM-4` waren danach ohne Änderung grün; Frank gab sie an Axel
+(K29), und Axel gab sie an den Menschen. Seine Akte sagte selbst, dass der
+Code den Fall schon abfängt; „Doppel“ durfte er nicht sagen, weil
+`doppel_kandidaten` nur Dateien `src/….py` nahm und er in einem Projekt in
+Bash keinen Kandidaten bekam (`BL-436`). Belegt an Kopien des Baums: Beide
+Tests waren rot bis zu Franks Fix zu `HM-2` und danach grün. Nach der Regel
+des Owners vom selben Tag („In Zukunft wird bei Analysen wenn
+Auffälligkeiten sind sofort ein Fix erarbeitet und das Feld updated, nach
+meiner Freigabe.“) baute Claude den Fix gleich; dem Owner gab er für den
+Abschluss den Satz an den Berater mit, dass beide Funde Doppel von `HM-2`
+sind.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S20 | Axel nimmt auf dem Weg K29 die Endungen aus der Tabelle der Sprachen: Kandidaten für ein Doppel auch an einem Skript in Bash, die Sprache im ersten Satz, jede Datei im Zaun ihrer Sprache, und ohne Franks Plan liest er das Skript (`BL-436`) | S |
+
+**S20 gebaut** (`5b52826`, 2026-12-12). Das Update in `Feld K` wartet auf
+die Freigabe des Owners.
+
+**Nachweis S20:** offen.
 
 ## S19 — Was die Sitzung des Beraters nach S18 zeigte (eingeplant am 2026-12-12)
 

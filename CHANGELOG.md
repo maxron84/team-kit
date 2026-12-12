@@ -1571,6 +1571,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Axel erkennt ein Doppel auch in einem Projekt in Bash** (`BL-436`; Skizze H,
+  Welle S20). Im Feld fanden Harry und Marv denselben Fehler dreimal; Franks Fix zum
+  ersten behob alle drei, und die Tests der beiden anderen waren danach ohne
+  Änderung grün. Axel sollte sie als Doppel erkennen, bekam aber keinen Kandidaten,
+  denn er suchte nur in Dateien `src/….py`. Beide Funde gingen an den Menschen.
+  Jetzt kommen die Endungen aus der Tabelle der Sprachen, wie bei Frank seit Welle
+  S8c2, und der Auftrag an Axel nennt die Sprache und zäunt das Skript in Bash ein.
+
 - **`stand` sagt, wenn nach einem Halt ein Update kam, und ein Cache von Python hält
   die Sequenz nicht an** (`BL-432`, `BL-433`; Skizze H, Welle S19). Im Feld suchte
   der Berater nach einem Update fast zwei Stunden die Ursache eines Halts, die das
