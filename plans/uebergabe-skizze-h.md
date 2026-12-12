@@ -703,6 +703,23 @@ Schritt 5d mit der Suite der Werkbank (2448 passed) und `team/tests` (2048
 passed) in der Installation mit `--lokal`. README-Prüfer grün: 334
 Archiv-Einträge, höchste Nummer `BL-425`.
 
+**Nach S16 (2026-12-12):** Bei der Arbeit mit dem Berater in `Feld K` („wir
+machen Fortschritte, es ist aber noch sehr zäh“) fragte der Owner: „Besteht
+die Möglichkeit in Cline während einer Sitzung für den Consultant selbst
+nach OpenRouter selbständig auszuweichen wenn gewisse Bedingungen erfüllt
+sind? Z.B. ständiges im Kreis drehen etc ?“ Cline 4.1.28 mahnt bei einem
+Kreis und hält an, wechselt aber nie das Modell; der Berater des Kits
+wechselt nur mit Neustart (`--entfernt`), und Clines Fenster (73728) bleibt,
+bis der Mensch es hochsetzt. Notiert als `BL-426` (offen), wie empfohlen:
+Die Regel bleibt, der Vermittler erkennt den Kreis und meldet ihn,
+gewechselt wird auf Zuruf. Seine Nachfragen: „Ja, qwen3.8 27b mit 262k
+Context reicht nicht zum Rückfall?“, „Ich habe sogar 1M Kontext auf
+OpenRouter.“, „Kreis drehungen sind doch meist wegen dem zu kleinen Fenster
+lokal von 72k oder nicht?“, „Oder verstehe ich das falsch?“ Die Antwort: zum
+Teil. Das kleine Fenster ist ein häufiger Grund, nicht der einzige.
+Empfohlen sind 262k als Rückfall; 1M gibt es unter dem Filter des Kits nur
+bei einem Anbieter, in fp4 und rund zehnmal so teuer.
+
 ## S15 — Was der Owner nach Kaskade 1 bemerkte (eingeplant am 2026-12-11)
 
 Aus `BL-420`, auf Entscheid des Owners. Danach schreibt Claude das Howto,

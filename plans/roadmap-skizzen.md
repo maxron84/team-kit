@@ -877,3 +877,13 @@ Plan im nächsten Projekt zeigte der Bildschirm minutenlang nur `[sperre]
 erhalten`. Jetzt meldet die Werkbank jeden Schritt als Zeile mit Uhrzeit und
 Stufe (INFO, WARNING, ERROR), dazu Anfrage, Lebenszeichen und Ende jeder
 Antwort des Modells (`BL-425`).
+
+**Der Berater im Kreis (2026-12-12):** Bei der Arbeit mit dem Berater fragte
+der Owner: „Besteht die Möglichkeit in Cline während einer Sitzung für den
+Consultant selbst nach OpenRouter selbständig auszuweichen wenn gewisse
+Bedingungen erfüllt sind? Z.B. ständiges im Kreis drehen etc ?“ Cline hält
+bei einem Kreis an, wechselt aber nie das Modell; der Berater des Kits
+wechselt nur mit Neustart und einem Wert in Cline von Hand. Auf die
+Empfehlung (die Regel bleibt, der Vermittler erkennt den Kreis und meldet
+ihn, gewechselt wird auf Zuruf): „Ja, qwen3.8 27b mit 262k Context reicht
+nicht zum Rückfall?“ (`BL-426`, offen).
