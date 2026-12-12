@@ -8,6 +8,7 @@ from pathlib import Path
 
 from lmsteuerung import FENSTER
 from modellwahl import MODELL_TURBO, MODELL_GROSS
+import bashteile
 import kitpfade
 import wege
 
@@ -55,6 +56,11 @@ WIEDERHOLUNG = """
 
 Gib die Änderungsblöcke noch einmal vollständig an. Sie gelten für die Dateien, wie sie oben stehen; dein voriger Versuch ist verworfen.
 """
+
+REGEL_ENDE = "- Kein Text außerhalb der Blöcke.\n"
+# Welle S18 (Kit-BL-429): die Regel für ein Skript in Bash, im Bauauftrag nach REGEL_ENDE
+REGEL_BASH = (f"- In einem Skript in Bash steht der Startblock ({bashteile.WAECHTER} … fi) am Ende: eine neue "
+              "Funktion kommt davor, nicht dahinter.\n")
 
 FRUEHERE = "\n=== FRÜHERE VERSUCHE ===\nAuch diese Versuche sind gescheitert. Wiederhole ihre Fehler nicht.\n\n{liste}\n"
 
@@ -325,6 +331,10 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
         text = text.replace("Python-Projekt", "Flutter-Projekt")
     elif wege.sprache(stack):  # Welle S8a: in einem Bash-Projekt
         text = text.replace("Python-Projekt", f"{wege.sprache(stack).projekt}-Projekt")
+        if stack == "bash":
+            # Welle S18 (Kit-BL-429): Im Feld hängte das Modell neue Funktionen hinter den Startblock, und eine
+            # spätere Stufe konnte ihn nicht mehr verdrahten; bau lehnt das jetzt ab (hinter_dem_startblock)
+            text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_BASH, 1)
     return text
 
 

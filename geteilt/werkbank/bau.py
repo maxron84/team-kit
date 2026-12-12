@@ -696,8 +696,23 @@ def _versuch(lauf, v, text, rot, url):
              and pruefer[Path(p).suffix](lauf.stand.vorher[p].decode("utf-8", "replace"),
                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
     if fremd:
+        # Welle S18 (Kit-BL-429): In Bash gibt es keine import-Zeilen, und was start ist, sagt die Meldung dazu
+        if all(Path(p).suffix == ".sh" for p in fremd):
+            rat = (f"ändere nur diese Teile; start ist der Startblock: der Block im Wächter {bashteile.WAECHTER} … fi "
+                   "und alles nach der letzten Funktion")
+        else:
+            rat = "ändere nur diese Funktionen und import-Zeilen"
         raise _Gescheitert(f"Versuch {nr}: geändert außerhalb von funktion: {', '.join(namen)} (in "
-                           f"{', '.join(fremd)}); ändere nur diese Funktionen und import-Zeilen")
+                           f"{', '.join(fremd)}); {rat}")
+    # Welle S18 (Kit-BL-429): In Bash bleibt der Startblock am Ende; eine neue Funktion dahinter wäre beim Aufruf noch
+    # nicht definiert, und die Selbstprüfung des Plans setzt sie davor (bashteile.einsetzen)
+    for p in lauf.aendern:
+        if Path(p).suffix == ".sh" and p in lauf.stand.vorher:
+            name = bashteile.hinter_dem_startblock(lauf.stand.vorher[p].decode("utf-8", "replace"),
+                                                   (wurzel / p).read_text(encoding="utf-8", errors="replace"))
+            if name:
+                raise _Gescheitert(f"Versuch {nr}: {p}: die Funktion {name} steht hinter dem Startblock; neue "
+                                   f"Funktionen kommen davor, vor die Zeile {bashteile.WAECHTER}")
     v.diff = lauf.diff()
     ziele = lauf.ziele
     start = time.monotonic()

@@ -10,7 +10,9 @@ ein Modell einhalten kann und die die Vorgaben an das Modell nennen:
 - Eine Zuweisung oberster Ebene (`NAME=…`, auch mit export, readonly oder declare davor) vor der letzten Funktion
   gilt wie eine Konstante in Python; eine Liste `NAME=(` reicht bis zur Zeile, die mit `)` beginnt.
 - Der Startblock ist alles oberster Ebene nach der letzten Funktion; der Schnitt nennt ihn START. In `Feld J` ist es
-  das case des Einstiegs. Ohne Funktion ist es alles nach dem Kopf.
+  das case des Einstiegs. Ohne Funktion ist es alles nach dem Kopf. Er bleibt am Ende (Welle S18, Kit-BL-429): Eine
+  neue Funktion kommt vor seinen Wächter, und darf eine Stufe ihn ändern, zählt ein Block im Wächter vor der
+  letzten Funktion zu ihm.
 - Der Kopf (Shebang, Kommentare, Leerzeilen, set) und was sonst zwischen den Teilen steht, bleiben, wie sie sind.
 """
 import ast
@@ -105,6 +107,32 @@ def _zerlege(zeilen, code=False):
             k += 1
         teile = [Teil("kopf", None, zeilen[:k])] if k else []
         rest = zeilen[k:]
+        if code:
+            # Welle S18 (Kit-BL-429): In einer Vorlage ohne Funktion sind die Zuweisungen vorn Zuweisungen, wie vor
+            # einer Funktion; der Startblock beginnt erst mit der ersten anderen Zeile. Sonst ersetzte eine Vorlage,
+            # die nur eine Zuweisung bringt, den ganzen Startblock der Datei.
+            i, offen = 0, []
+            while i < len(rest):
+                if not rest[i].strip() or rest[i].startswith("#"):
+                    offen.append(rest[i])
+                    i += 1
+                    continue
+                zuweisung = _zuweisung(rest, i)
+                if zuweisung is None:
+                    break
+                vor = []
+                while offen and offen[-1].startswith("#"):
+                    vor.insert(0, offen.pop())
+                if offen:
+                    teile.append(Teil("kopf", None, offen))
+                    offen = []
+                teile.append(Teil("zuweisung", zuweisung[0], vor + rest[i:zuweisung[1]]))
+                i = zuweisung[1]
+            if i == len(rest):
+                if offen:
+                    teile.append(Teil("kopf", None, offen))
+                return teile
+            rest = offen + rest[i:]
         leer = 0
         while leer < len(rest) and not rest[leer].strip():
             leer += 1
@@ -174,12 +202,34 @@ def code_namen(code):
     return []
 
 
+def _vor_wache(start):
+    """Welle S18 (Kit-BL-429): Den Startblock einer Datei ohne Funktion an seiner Zeile WAECHTER teilen: davor die
+    Zuweisungen (als kopf), ab ihr der Startblock. Steht vor dem Wächter anderes als Zuweisungen, Kommentare und
+    Leerzeilen, oder gibt es keinen: [start], wie bisher."""
+    zeilen, i = start.zeilen, 0
+    wache = next((k for k, z in enumerate(zeilen) if z.rstrip() == WAECHTER), None)
+    if not wache:
+        return [start]
+    while i < wache:
+        if not zeilen[i].strip() or zeilen[i].startswith("#"):
+            i += 1
+            continue
+        zuweisung = _zuweisung(zeilen, i)
+        if zuweisung is None:
+            return [start]
+        i = zuweisung[1]
+    if i != wache:
+        return [start]
+    return [Teil("kopf", None, zeilen[:wache]), Teil("start", START, zeilen[wache:])]
+
+
 def einsetzen(text, code, neu):
     """Die Datei nach der Vorlage einer Stufe, Zeilenenden LF; bei neu der Code allein. Sonst ersetzt jeder Teil des
     Codes den gleichnamigen der Datei an seiner Stelle; eine neue Funktion kommt hinter die letzte Funktion der Datei
     (ohne Funktion vor den Startblock), eine neue Zuweisung vor die erste Funktion (ohne Funktion vor den
-    Startblock); ein Startblock im Code ersetzt den der Datei (ohne ihn ans Ende). TeilFalsch, wenn Datei oder Code
-    sich nicht zerlegen lassen."""
+    Startblock); ein Startblock im Code ersetzt den der Datei (ohne ihn ans Ende). Seit Welle S18 (Kit-BL-429)
+    heißt „vor den Startblock“ ohne Funktion: hinter die Zuweisungen oben, vor die Zeile WAECHTER. TeilFalsch, wenn
+    Datei oder Code sich nicht zerlegen lassen."""
     code = code.replace("\r\n", "\n").strip("\n") + "\n"
     if neu:
         return code
@@ -205,6 +255,11 @@ def einsetzen(text, code, neu):
             datei += [Teil("leer", None, [""]), start]
     funktionen = [k for k, t in enumerate(datei) if t.art == "funktion"]
     start_bei = next((k for k, t in enumerate(datei) if t.art == "start"), len(datei))
+    if not funktionen and start_bei < len(datei) and (neu_funktionen or neu_zuweisungen):
+        # Welle S18 (Kit-BL-429): Ohne Funktion beginnt der Startblock schon mit den Zuweisungen oben; was neu
+        # dazukommt, gehört hinter sie, vor den Wächter — so wie bau es verlangt (hinter_dem_startblock).
+        datei[start_bei:start_bei + 1] = _vor_wache(datei[start_bei])
+        start_bei = next((k for k, t in enumerate(datei) if t.art == "start"), len(datei))
 
     def mit_abstand(liste):
         aus = []
@@ -230,22 +285,105 @@ def einsetzen(text, code, neu):
     return "\n".join(aus).strip("\n") + "\n"
 
 
-def _rest(text, namen):
-    """Die Zeilen ohne die Teile mit diesen Namen (START für den Startblock) und ohne Leerzeilen; None, wenn sich der
+def _wachen(alle):
+    """Je Teil die Nummern (ab 0, im Teil) seiner Zeilen, die in einem Block im Wächter oberster Ebene stehen: von der
+    Zeile WAECHTER bis zum fi in Spalte 0. Nur in den Teilen kopf und start, nie in einer Funktion."""
+    wachen = []
+    for t in alle:
+        nummern, i = set(), 0
+        while t.art in ("kopf", "start") and i < len(t.zeilen):
+            if t.zeilen[i].rstrip() == WAECHTER:
+                j = i + 1
+                while j < len(t.zeilen) and t.zeilen[j].rstrip() != "fi":
+                    j += 1
+                if j < len(t.zeilen):
+                    nummern.update(range(i, j + 1))
+                    i = j + 1
+                    continue
+            i += 1
+        wachen.append(nummern)
+    return wachen
+
+
+def _code(zeilen):
+    """Die Zeilen ohne Kommentare und Leerzeilen, rechts ohne Leerraum."""
+    return [z.rstrip() for z in zeilen if z.strip() and not z.lstrip().startswith("#")]
+
+
+def _startzeilen(text):
+    """Die Zeilen des Startblocks (rechts ohne Leerraum): der Teil START und jeder Block im Wächter; leer, wenn sich der
     Text nicht zerlegen lässt."""
     try:
         alle = _zerlege(_zeilen(text))
     except TeilFalsch:
+        return set()
+    zeilen = set()
+    for t, nummern in zip(alle, _wachen(alle)):
+        zeilen.update(z.rstrip() for k, z in enumerate(t.zeilen) if t.art == "start" or k in nummern)
+    return zeilen
+
+
+def _rest(text, namen, mitnehmen=frozenset()):
+    """Die Zeilen ohne die Teile mit diesen Namen (START für den Startblock) und ohne Leerzeilen; None, wenn sich der
+    Text nicht zerlegen lässt. Mit START in namen (Welle S18, Kit-BL-429) zählt auch ein Block im Wächter vor der
+    letzten Funktion zum Startblock, und eine Zuweisung, deren Code ganz in mitnehmen steht, fehlt ebenso."""
+    try:
+        alle = _zerlege(_zeilen(text))
+    except TeilFalsch:
         return None
-    return [z for t in alle if not (t.name and t.name in namen) for z in t.zeilen if z.strip()]
+    start = START in namen
+    wachen = _wachen(alle) if start else [set()] * len(alle)
+    rest = []
+    for t, nummern in zip(alle, wachen):
+        if (t.name and t.name in namen) or (start and t.art == "zuweisung" and _code(t.zeilen)
+                                            and set(_code(t.zeilen)) <= mitnehmen):
+            continue
+        rest += [z for k, z in enumerate(t.zeilen) if z.strip() and k not in nummern]
+    return rest
 
 
 def ausserhalb(vorher, nachher, namen):
     """True, wenn sich zwischen vorher und nachher etwas außerhalb der Teile namen geändert hat, wie teile.ausserhalb in
     Python (Welle S8b2); ein neuer Teil mit einem der Namen zählt nicht, Leerzeilen zählen nicht. Lässt sich einer der
-    Texte nicht zerlegen: False, das zeigen die Tests."""
-    alt, neu = _rest(vorher, namen), _rest(nachher, namen)
+    Texte nicht zerlegen: False, das zeigen die Tests.
+
+    Welle S18 (Kit-BL-429): Darf die Stufe den Startblock ändern (START in namen), zählt ein Block im Wächter auch dann
+    zu ihm, wenn er vor der letzten Funktion steht — so darf er ans Ende wandern. Eine Zuweisung, deren Zeilen
+    unverändert im Startblock von nachher stehen, zählt nicht als Änderung: Sie darf mit ihm wandern. Eine geänderte
+    Zuweisung zählt weiter."""
+    mitnehmen = frozenset(_startzeilen(nachher)) if START in namen else frozenset()
+    alt, neu = _rest(vorher, namen, mitnehmen), _rest(nachher, namen, mitnehmen)
     return alt is not None and neu is not None and alt != neu
+
+
+def _wache_und_funktionen(text):
+    """(Nummer der Zeile WAECHTER oberster Ebene oder None, [(erste Zeile, Name) jeder Funktion]), Nummern ab 0 im
+    Text; None, wenn sich der Text nicht zerlegen lässt."""
+    try:
+        alle = _zerlege(_zeilen(text))
+    except TeilFalsch:
+        return None
+    wache, funktionen, nr = None, [], 0
+    for t, nummern in zip(alle, _wachen(alle)):
+        if t.art == "funktion":
+            kopf = next((k for k, z in enumerate(t.zeilen) if _FUNKTION.match(z)), 0)
+            funktionen.append((nr + kopf, t.name))
+        elif wache is None and nummern:
+            wache = nr + min(nummern)
+        nr += len(t.zeilen)
+    return wache, funktionen
+
+
+def hinter_dem_startblock(vorher, nachher):
+    """Welle S18 (Kit-BL-429): Der Name der ersten Funktion, die in nachher hinter der Zeile WAECHTER steht, wenn sie in
+    vorher hinter der letzten Funktion stand (oder es noch keine gab); sonst None. Stand der Wächter schon vorher vor
+    einer Funktion, oder gibt es keinen, ist nichts zu prüfen."""
+    alt, neu = _wache_und_funktionen(vorher), _wache_und_funktionen(nachher)
+    if alt is None or neu is None or alt[0] is None or neu[0] is None:
+        return None
+    if any(erste > alt[0] for erste, _ in alt[1]):
+        return None
+    return next((name for erste, name in neu[1] if erste > neu[0]), None)
 
 
 def zeichenketten(code):
