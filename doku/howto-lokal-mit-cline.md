@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S15 (2026-12-11).
+du dafür nicht. Stand: Kit nach Welle S16, mit Tipps zur Laufzeit (2026-12-12).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -153,7 +153,87 @@ Terminal; danach startest du ihn wieder (Schritt 5, Befehl genügt).
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.
 
-## 7. Wenn etwas hakt
+## 7. Tipps zur Laufzeit
+
+**Wo du stehst, ohne Modell.** Das geht jederzeit, auch ohne Berater:
+
+```bash
+python3 team/werkbank/werkbank.py stand
+```
+
+Es zeigt die Kaskade, was schon gebaut ist, offene Funde und den nächsten
+Schritt.
+
+**Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
+Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
+Antworten kommen schneller, und der Berater holt sich den Stand am Anfang
+selbst. Mit `/newtask` nimmt Cline eine Zusammenfassung in die neue Aufgabe mit.
+
+**Wenn Cline zusammenfasst.** Das Fenster des Beraters hat 72K Token; ab rund
+57K fasst Cline den Verlauf zusammen, im Chat steht dann „Context compacted“.
+Danach fehlen Einzelheiten. Der Berater holt sich den Stand sofort neu; tut er
+es nicht, schreib: „Lies den Stand.“ Was wichtig ist, gehört in eine Datei:
+Nur die übersteht das Zusammenfassen.
+
+**Der Berater dreht sich im Kreis.** Cline merkt das selbst: Nach drei gleichen
+Aufrufen hintereinander mahnt es das Modell, nach fünf gleichen oder sechs
+Fehlern hintereinander hält es an („Cline ran into … errors in a row“). Dann:
+
+- Sag in einem Satz, was er anders machen soll, oder beginne eine neue Aufgabe.
+- Fing der Kreis kurz nach einem „Context compacted“ an, war das Fenster zu
+  klein. Dann hilft der Wechsel zu OpenRouter (nächster Tipp).
+- Dreht er sich auch in einer frischen Aufgabe, schafft das Modell die Aufgabe
+  nicht. Ein größeres Fenster hilft dann wenig; schneide die Aufgabe kleiner.
+
+**Den Berater mitten in einer Aufgabe zu OpenRouter wechseln.** Nur wenn du es
+willst, von selbst wechselt nichts. Über OpenRouter läuft dasselbe Modell
+(`qwen/qwen3.8-27b`, so steht es in `werkbank.toml` unter `[openrouter]`), aber
+mit einem Fenster bis 1M. Das kostet Geld: Du brauchst einen Schlüssel in
+`OPENROUTER_API_KEY`, und jede Anfrage schickt den ganzen Verlauf mit.
+
+1. Im Terminal des Beraters **Strg+C**.
+2. Den Berater über OpenRouter starten:
+
+   ```bash
+   python3 team/werkbank/werkbank.py consultant --entfernt
+   ```
+
+   Eine Warnung zur Context Window Size beim Start ist hier in Ordnung.
+3. In Cline für Act und Plan die Context Window Size auf `1000000` stellen,
+   nicht `1048576`: Über 262K bietet unter dem Filter des Kits (nur Anbieter,
+   die nichts speichern) ein einziger Anbieter das Modell an, und der nimmt
+   höchstens 1 000 000 (Stand 2026-12-12).
+4. In Cline „weiter“ schreiben. Die Aufgabe läuft mit dem ganzen Verlauf
+   weiter.
+
+Zurück: Strg+C (der Berater nennt dann, was OpenRouter gekostet hat), den
+Berater wie in Schritt 5 starten und die Context Window Size wieder auf
+`73728` stellen.
+
+**Lebenszeichen seltener.** Während eines Laufs meldet sich das Modell alle 30
+Sekunden. `WERKBANK_PULS_S` vor dem Befehl ändert das, `0` schaltet die
+Lebenszeichen ab; die Zeilen je Schritt bleiben:
+
+```bash
+env -u OPENROUTER_API_KEY WERKBANK_PULS_S=120 ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md; echo "Exit $?"
+```
+
+**Ein Lauf endet nicht mit Exit 0.** Die letzten Zeilen mit `ERROR` sagen, wo
+es hing; jeder Schritt steht auch in `notizen/protokoll.jsonl`. Starte den
+Berater und bitte ihn: „Lies das Protokoll und erklär mir den letzten Fehler.“
+Was eine Exit-Zahl bedeutet, steht in `TEAM.md`.
+
+**Das Modell bleibt auf der Karte.** Nach Strg+C entlädt die Werkbank das
+Modell sofort. Ist ein Terminal abgestürzt oder einfach geschlossen worden,
+kann es geladen bleiben. `lms ps` zeigt, was geladen ist; `lms unload --all`
+gibt die Karte frei. Sonst entlädt LM Studio es nach 15 Minuten ohne Anfrage
+selbst.
+
+**Während eines Laufs nicht abmelden.** Unter GNOME öffnet Strg+Alt+Entf das
+Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
+„Abbrechen“ klicken.
+
+## 8. Wenn etwas hakt
 
 | Du siehst | Das hilft |
 |---|---|
