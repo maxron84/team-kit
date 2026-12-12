@@ -699,10 +699,20 @@ sind.
 |---|---|---|
 | S20 | Axel nimmt auf dem Weg K29 die Endungen aus der Tabelle der Sprachen: Kandidaten für ein Doppel auch an einem Skript in Bash, die Sprache im ersten Satz, jede Datei im Zaun ihrer Sprache, und ohne Franks Plan liest er das Skript (`BL-436`) | S |
 
-**S20 gebaut** (`5b52826`, 2026-12-12). Das Update in `Feld K` wartet auf
-die Freigabe des Owners.
+**S20 gebaut** (`5b52826`, 2026-12-12). Auf die Frage nach dem Update
+antwortete der Owner: „Der Berater ist aus.“ Das Update in `Feld K` lief um
+23:22 (`7200b1f`, 3 Pfade, Selbsttest 2051 und 2490 passed). Der offene
+Abschluss von Kaskade 1 (Fragen-Datei, `.budget-ledger`) blieb unverändert
+und uncommittet; committet sind genau die Pfade des Updates.
 
-**Nachweis S20:** offen.
+**Nachweis S20:** `test_bl436_s20_axel_doppel_bash.py` (sieben Fälle,
+sechs davon ohne den Fix rot). Werkbank-Suite 2491 passed, 13 skipped
+(`5b52826`); Kit-Suite 2601 passed, rot nur `test_bl173` (`a589d51`).
+`kit-test.sh` grün in 1845 s am Stand `a589d51`, Schritt 5d mit der Suite
+der Werkbank in der Installation (2490 passed). Die Zahlen der Installation
+bleiben (334 Dateien, 259 Testdateien, 3071 Fälle), denn die Tests der
+Werkbank zählen nur mit `--lokal`. README-Prüfer grün: 342
+Archiv-Einträge, höchste Nummer `BL-436`, 31 offene Einträge.
 
 ## S19 — Was die Sitzung des Beraters nach S18 zeigte (eingeplant am 2026-12-12)
 
