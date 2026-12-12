@@ -493,11 +493,19 @@ Der Test war ohne Änderung grün, dann ein Satz, warum
 1. <Schritt, so genau, dass Frank ihn umsetzen kann; bei Doppel: nichts zu ändern>"""
 
 
+def _code_endungen():
+    """Die Endungen der Dateien unter src/, die Axel liest: eine je Sprache aus wege.SPRACHEN, wie in frank.pruefe
+    seit Welle S8c2 (Welle S20, BL-436: bis dahin nahm Axel auf dem Weg K29 nur .py)."""
+    return tuple(s.endung for s in wege.SPRACHEN.values())
+
+
 def doppel_kandidaten(text, f, hoechstens=DOPPEL_HOECHSTENS):
     """Die Funde aus dem Beutebuch text, von denen f ein Doppel sein kann (K29, Lücke aus K28): Status beginnt mit
-    erledigt, mindestens eine Datei src/….py in Backticks gemeinsam mit f, ohne f selbst; die mit der höchsten Nummer
-    zuerst, höchstens hoechstens. Liste von frank.fund; ein Fund, den frank.fund nicht liest, fehlt."""
-    eigene = {p for p in f["dateien"] if p.startswith("src/") and p.endswith(".py")}
+    erledigt, mindestens eine Datei unter src/ mit einer Endung aus _code_endungen in Backticks gemeinsam mit f, ohne
+    f selbst; die mit der höchsten Nummer zuerst, höchstens hoechstens. Liste von frank.fund; ein Fund, den frank.fund
+    nicht liest, fehlt. Bis Welle S20 nur src/….py: In einem Projekt in Bash gab es nie einen Kandidaten, und jedes
+    Doppel ging an den Menschen (BL-436)."""
+    eigene = {p for p in f["dateien"] if p.startswith("src/") and p.endswith(_code_endungen())}
     nummern = []
     for zeile in text.replace("\r\n", "\n").split("\n"):
         m = frank._KOPF.match(zeile)
@@ -518,14 +526,17 @@ def doppel_kandidaten(text, f, hoechstens=DOPPEL_HOECHSTENS):
 
 def anfrage_gruen(f, meldung, ziel, test, kandidaten, inhalte):
     """Der Auftrag an Axel, wenn Franks Test ohne Änderung grün ist (K29): Rolle, Regeln, Fund, Franks Meldung, der
-    Test, je Fund aus kandidaten Kopf und Block (sonst keine), die Dateien."""
+    Test, je Fund aus kandidaten Kopf und Block (sonst keine), die Dateien. Seit Welle S20 (BL-436) wie anfrage: der
+    erste Satz nennt die Sprache der Dateien, jede Datei steht im Zaun ihrer Sprache; der Test bleibt Python."""
+    sprache = wege.sprache_aus_dateien(list(inhalte))
     erledigt = "\n\n".join(f"### {k['hm']} — {k['titel']}\n{k['block']}" for k in kandidaten) or "keine"
-    teile = [AXEL_GRUEN, REGELN_GRUEN, "=== FUND ===\n" + f["block"],
-             "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
+    teile = [AXEL_GRUEN.replace("eines Python-Projekts", f"eines {sprache.projekt}-Projekts"), REGELN_GRUEN,
+             "=== FUND ===\n" + f["block"], "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
              f"=== TEST {ziel} ===\n" + (bauauftrag.umzaeunen(test, "python") if test else "keiner"),
              "=== ERLEDIGTE FUNDE AN DENSELBEN DATEIEN ===\n" + erledigt,
-             "=== DATEIEN ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, 'python')}\n"
-                                          for pfad, inhalt in inhalte.items())]
+             "=== DATEIEN ===\n" + "".join(
+                 f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.sprache_aus_dateien([pfad]).zaun)}\n"
+                 for pfad, inhalt in inhalte.items())]
     return "\n\n".join(teile) + "\n"
 
 
@@ -549,8 +560,8 @@ def ermittle(wurzel, hm):
     if f["status"] != frank.AN_AXEL:
         raise AxelFalsch(f"{hm}: Status ist {f['status']}, nicht {frank.AN_AXEL}")
     notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
-    aendern = auftrag.aendern if auftrag else [p for p in f["dateien"]
-                                              if p.startswith("src/") and p.endswith(".py") and (wurzel / p).is_file()]
+    aendern = auftrag.aendern if auftrag else [p for p in f["dateien"] if p.startswith("src/")
+                                              and p.endswith(_code_endungen()) and (wurzel / p).is_file()]
     ziel = auftrag.abnahme[0].ziel if auftrag else (f["reproducer"] or "-")
     quelle = wurzel / auftrag.abnahme[0].quelle if auftrag else None
     alt = quelle.read_text(encoding="utf-8") if quelle and quelle.is_file() else ""
