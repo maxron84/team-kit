@@ -5,7 +5,9 @@ import threading
 import consultant
 
 
-def test_chunked_rumpf_wird_weitergereicht():
+def test_chunked_rumpf_wird_weitergereicht(monkeypatch):
+    # Kit-BL-430: ohne Denkstufe reicht er den Rumpf wie bisher weiter; die Denkstufe prüft test_bl430_s19_berater.
+    monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     ergebnis = []
 
     class _Ziel(http.server.BaseHTTPRequestHandler):

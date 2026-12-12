@@ -11,11 +11,17 @@ im Kit trägt `.ralph-plan` den Plan (Entscheid des Owners vor S7b: „Kit-Fassu
 `.ralph-plan` entsteht erst mit der Sequenz; fehlt es, gilt der Plan zum Auftrag der höchsten Kaskade im Plan-Ordner
 (Welle S7f, BL-392: In `Feld J` lag der Auftrag von Kaskade 1 committet, und stand nannte trotzdem Schritt 1).
 Exit 0.
+
+Welle S19 (Kit-BL-433): Kam nach dem letzten Halt im Protokoll ein Update des Kits (ein Commit an `team/.kit-stand`),
+sagt `stand` das und nennt als nächsten Schritt den Neustart ab der Stufe in `.ralph-state`, mit Schritt 2 der Sequenz
+(Schritt 1 setzt `.ralph-state` auf 1). Im Feld (2026-12-12) suchte der Berater nach dem Update zweieinhalb Stunden
+die Ursache eines Halts, den das Update schon behoben hatte.
 """
 import json
 import os
 import re
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import abschluss
@@ -82,8 +88,28 @@ def stufen_im_plan(text):
     return len(re.findall(r"^## Stufe \d+", text, re.M))
 
 
-def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n):
-    """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt."""
+KIT_STAND = "team/.kit-stand"
+
+
+def update_nach_halt(wurzel, eintrag):
+    """Kit-BL-433: Ist eintrag (der letzte im Protokoll) ein Halt, also kein ok, und liegt der letzte Commit an
+    team/.kit-stand (den schreibt jedes Update) danach, dieser Commit als „<Kurzhash> <Zeit> <Betreff>“; sonst ""."""
+    if not isinstance(eintrag, dict) or eintrag.get("ergebnis") in (None, "ok"):
+        return ""
+    try:
+        halt = datetime.fromisoformat(str(eintrag.get("zeit"))).timestamp()
+    except (TypeError, ValueError, OverflowError):
+        return ""
+    zeile = _git(wurzel, "log", "-1", "--format=%ct %h %ad %s", "--date=format:%d.%m. %H:%M", "--", KIT_STAND)
+    zeit, _, rest = zeile.partition(" ")
+    if not zeit.isdigit() or int(zeit) <= halt:
+        return ""
+    return rest[:100]
+
+
+def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update=""):
+    """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
+    (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433)."""
     auftrag = f"{plan[:-3]}/auftrag.md"
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
@@ -97,8 +123,15 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n):
     if im_plan and gebaut >= im_plan:
         return f"Schritt 4: Closeout; der Mensch: architekt abschluss {plan} (legt die Fragen an)."
     if da["sequenz"]:
-        return (f"Schritt 3: Die Sequenz fährt der Mensch ({plan[:-3]}/sequenz.md); gebaut sind {gebaut} von "
-                f"{im_plan} Stufen.")
+        schritt = (f"Schritt 3: Die Sequenz fährt der Mensch ({plan[:-3]}/sequenz.md); gebaut sind {gebaut} von "
+                   f"{im_plan} Stufen.")
+        if gebaut and naechste.isdigit():
+            schritt += (f" Weiter ab Stufe {naechste} nur mit Schritt 2 der Sequenz: Schritt 1 setzt .ralph-state "
+                        "auf 1.")
+        if update:
+            schritt += (f" Der letzte Halt lief mit dem alten Kit, danach kam das Update ({update}): erst neu "
+                        "starten; die Ursache nur suchen, wenn es wieder hält.")
+        return schritt
     if da["plan"]:
         return f"Schritt 3: Plan committen, falls nicht committet; dann der Mensch: architekt aushaertung {plan}"
     if da["auftrag"]:
@@ -168,9 +201,12 @@ def stand(wurzel):
     if hinweis:
         print(f"Kit-Stand: {hinweis.strip()}")
     e = letzter_eintrag()
+    update = update_nach_halt(wurzel, e)
     if e:
         print(f"Letzter Eintrag im Protokoll: {e.get('zeit')} {e.get('art')} {e.get('ergebnis')} Exit {e.get('exit')} "
               f"{str(e.get('grund') or '')[:80]}")
+    if update:
+        print(f"Nach diesem Halt kam ein Update des Kits: {update}. Der Halt lief mit dem alten Kit.")
     status = _git(wurzel, "status", "--short")
     print("Arbeitsbaum: " + ("leer" if not status else "nicht leer: " + "; ".join(status.split("\n")[:5])))
     print("Letzte Commits:")
@@ -178,5 +214,5 @@ def stand(wurzel):
         if zeile:
             print(zeile[:110])
     print("Nächster Schritt laut Briefing: "
-          + naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n))
+          + naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update))
     return 0

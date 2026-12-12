@@ -2264,7 +2264,9 @@ team_guard_begin() {
     TEAM_GUARD_HASH="$(git rev-parse HEAD)"
     TEAM_GUARD_VORHER="$(team_guard_schnappschuss)"
     if [ -n "$TEAM_GUARD_VORHER" ]; then
-        team_guard_warnung "$(printf '%s\n' "$TEAM_GUARD_VORHER" | sed 's/^[^ ]* //')"
+        # BL-432: Laufzeit und Werkzeugordner nennt die Warnung nicht; der Schnappschuss behaelt sie.
+        team_guard_warnung "$(printf '%s\n' "$TEAM_GUARD_VORHER" | sed 's/^[^ ]* //' \
+            | grep -Ev "$TEAM_GUARD_LAUFZEIT" | grep -Ev "$TEAM_GUARD_IGNORIERT" || true)"
     fi
     # BL-263: Git sieht die Rohmaterial-Zone nicht, also braucht sie ihren
     # eigenen Startstand. Hier statt in jedem Aufrufer: Wer den Guard beginnt,
@@ -2312,7 +2314,11 @@ team_guard_fremdpfade() {
 # Welche Datei hierher gehört, hält test_bl269_laufzeitartefakte_an_allen_stellen.py
 # gegen das gitignore-Fragment und gegen die Namen, die der Code schreibt.
 _team_gate_re="$(printf '%s' "$TEAM_GATE_DATEI" | sed 's/[][\\.*^$(){}?+|]/\\&/g')"
-TEAM_GUARD_LAUFZEIT='^(\.team-logs/|\.ralph-logs/|\.team-protokolle/|\.team-loop\.lock$|\.team-loop\.lock\.d/|\.ralph-state$|\.harry-state$|\.marv-state$|\.vollautomatik-state$|\.ralph-uebersprungen$|\.frank-attempts$|\.team-focus-[a-z]+$|\.budget-ledger\.lock$|'"$_team_gate_re"'$)'
+# BL-432 (Welle S19): Python legt __pycache__/ neben jedes Modul, das es laedt, auch neben
+# Tests. Im Feld lag nach einem pytest des Beraters tests/__pycache__/ im Baum: Die
+# Startpruefung warnte, und Schritt 2 der Sequenz hielt vor dem Loop. Kein Werk einer
+# Rolle, darum zaehlt es wie die Zustandsdateien nicht als Arbeit, in jedem Ordner.
+TEAM_GUARD_LAUFZEIT='^(\.team-logs/|\.ralph-logs/|\.team-protokolle/|\.team-loop\.lock$|\.team-loop\.lock\.d/|\.ralph-state$|\.harry-state$|\.marv-state$|\.vollautomatik-state$|\.ralph-uebersprungen$|\.frank-attempts$|\.team-focus-[a-z]+$|\.budget-ledger\.lock$|([^/]+/)*__pycache__/|'"$_team_gate_re"'$)'
 
 # Werkzeug-Ordner des Stakeholders, die das T.E.A.M. KOMPLETT ignoriert
 # (BL-263): weder angelastet noch zurueckgesetzt, weder gelesen noch

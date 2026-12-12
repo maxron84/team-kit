@@ -1636,7 +1636,11 @@ function team_briefing {
 # Default. Welche Datei hierher gehoert, haelt
 # test_bl269_laufzeitartefakte_an_allen_stellen.py gegen das gitignore-Fragment
 # und gegen die Namen, die der Code schreibt.
-$TEAM_GUARD_LAUFZEIT = '^(\.team-logs/|\.ralph-logs/|\.team-protokolle/|\.team-loop\.lock$|\.team-loop\.lock\.d/|\.ralph-state$|\.harry-state$|\.marv-state$|\.vollautomatik-state$|\.ralph-uebersprungen$|\.frank-attempts$|\.team-focus-[a-z]+$|\.budget-ledger\.lock$|' + [regex]::Escape($TEAM_GATE_DATEI) + '$)'
+# BL-432 (Welle S19): Python legt __pycache__/ neben jedes Modul, das es laedt, auch neben
+# Tests. Im Feld lag nach einem pytest des Beraters tests/__pycache__/ im Baum: Die
+# Startpruefung warnte, und Schritt 2 der Sequenz hielt vor dem Loop. Kein Werk einer
+# Rolle, darum zaehlt es wie die Zustandsdateien nicht als Arbeit, in jedem Ordner.
+$TEAM_GUARD_LAUFZEIT = '^(\.team-logs/|\.ralph-logs/|\.team-protokolle/|\.team-loop\.lock$|\.team-loop\.lock\.d/|\.ralph-state$|\.harry-state$|\.marv-state$|\.vollautomatik-state$|\.ralph-uebersprungen$|\.frank-attempts$|\.team-focus-[a-z]+$|\.budget-ledger\.lock$|([^/]+/)*__pycache__/|' + [regex]::Escape($TEAM_GATE_DATEI) + '$)'
 
 $script:TEAM_GUARD_HASH = ''
 $script:TEAM_GUARD_VORHER = @()
@@ -2266,7 +2270,10 @@ function team_guard_begin {
     $script:TEAM_GUARD_HASH = (& git rev-parse HEAD 2>$null)
     $script:TEAM_GUARD_VORHER = @(team_guard_schnappschuss)
     if ($script:TEAM_GUARD_VORHER.Count) {
-        team_guard_warnung @($script:TEAM_GUARD_VORHER | ForEach-Object { $_ -replace '^\S+\s', '' })
+        # BL-432: Laufzeit und Werkzeugordner nennt die Warnung nicht; der Schnappschuss behaelt sie.
+        team_guard_warnung @($script:TEAM_GUARD_VORHER | ForEach-Object { $_ -replace '^\S+\s', '' } |
+                             Where-Object { $_ -notmatch $TEAM_GUARD_LAUFZEIT -and
+                                            $_ -notmatch $TEAM_GUARD_IGNORIERT })
     }
     # BL-263: Git sieht die Rohmaterial-Zone nicht, also braucht sie ihren
     # eigenen Startstand. Hier statt in jedem Aufrufer: Wer den Guard beginnt,

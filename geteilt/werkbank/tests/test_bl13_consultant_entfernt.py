@@ -77,7 +77,9 @@ def test_vermittler_zu_openrouter():
     assert "reasoning_content" not in daten["messages"][0] and daten["messages"][1] == KOERPER["messages"][1]
 
 
-def test_vermittler_ohne_schluessel_wie_bisher():
+def test_vermittler_ohne_schluessel_wie_bisher(monkeypatch):
+    # Kit-BL-430: ohne Denkstufe reicht er den Rumpf wie bisher weiter; die Denkstufe prüft test_bl430_s19_berater.
+    monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     _Ziel.erhalten = []
     ziel = _server(_Ziel)
     vermittler = consultant.starte(f"http://127.0.0.1:{ziel.server_address[1]}", None, port=0)

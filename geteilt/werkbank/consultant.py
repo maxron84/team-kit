@@ -7,7 +7,13 @@ wörtlich „Ohne Käfig“ — der Käfig bleibt in `Feld H`. Die Vorlage von w
 
 Seit Welle S7c weist der Vermittler eine Anfrage ab, wenn Cline in einem anderen Ordner offen ist als dem Projekt: In
 der Probe an K44 (2026-12-07) war Cline im Ordner des Kits offen, der Berater fand dort kein Briefing, suchte die
-Kaskade selbst und committete in einem anderen Repo."""
+Kaskade selbst und committete in einem anderen Repo.
+
+Seit Welle S19 (Kit-BL-430, BL-431) steht je Antwort eine Zeile im Terminal (Dauer, Token, Denken). Eine Anfrage ohne
+Denkstufe bekommt zu LM Studio `medium` wie in der Werkbank, nach einer leeren Antwort an der Grenze einmal `low`; eine
+solche Antwort meldet der Vermittler als WARNING mit dem Rat für Cline. Schreibt der Berater mit `editor` in den
+Produktivcode, die Tests, `team/`, `TEAM.md` oder den Notizordner, meldet er das als WARNING und hängt der nächsten
+Anfrage einen Hinweis an das Modell an. Gesperrt wird nichts (Entscheid des Owners vor S7: „Ohne Käfig“)."""
 import http.client
 import http.server
 import json
@@ -20,8 +26,11 @@ import tomllib
 import urllib.parse
 from datetime import datetime
 from pathlib import Path
+from typing import ClassVar
 
+import kitpfade
 import lmsteuerung
+import meldung
 import openrouter
 from modellwahl import MODELL_GROSS
 
@@ -36,6 +45,15 @@ ORT_FREI = re.compile(r"^[ \t]*(?:\d+\.[ \t]*)?(?:Current )?Working Directory:[ 
 # Clines Bitte um eine Verdichtung kommt in der Rolle user wie der Mensch; im ersten Gespräch in `Feld J` (2026-12-08)
 # stand sie im Mitschnitt als „Mensch“ (BL-389).
 VERDICHTUNG = "Summarize this session for continuation"
+# Kit-BL-430: Cline schickt keine Denkstufe, und ohne sie dachte das Modell im Feld je Schritt 10000 bis 19000 Token,
+# bis an die Grenze von max_tokens. Gemessen am 2026-12-12 an zwei kleinen Aufgaben: ohne Stufe 868 und 592 Denk-Token,
+# medium 676 und 455 (beide Antworten richtig), low 454 und 185 (eine falsch). Darum medium wie die Werkbank, low nur
+# nach einer leeren Antwort. WERKBANK_BERATER_DENKSTUFE setzt low, medium oder high; aus setzt keine.
+DENKSTUFE = "medium"
+DENKSTUFE_NACH_LEER = "low"
+DENKSTUFEN = ("low", "medium", "high")
+# Kit-BL-431: Clines Werkzeug, das Dateien schreibt (Cline 4.1.28: editor mit path, old_text, new_text).
+SCHREIBEND = ("editor",)
 
 
 class ConsultantFalsch(Exception):
@@ -157,6 +175,161 @@ def antwort(strom):
     return _kurz("".join(teile) + "".join(f"\n[{name}] {argumente}" for name, argumente in werkzeuge.values()))
 
 
+def _stuecke(text):
+    """Die JSON-Stücke einer Antwort: je data:-Zeile des Stroms eines; ohne Strom der JSON-Körper als ein Stück, seine
+    choices[].message als delta."""
+    stuecke = []
+    for zeile in text.splitlines():
+        zeile = zeile.strip()
+        if not zeile.startswith("data:") or zeile[5:].strip() == "[DONE]":
+            continue
+        try:
+            stuecke.append(json.loads(zeile[5:]))
+        except ValueError:
+            continue
+    if stuecke:
+        return stuecke
+    try:
+        daten = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(daten, dict):
+        return []
+    wahlen = [{"delta": w.get("message") if isinstance(w.get("message"), dict) else {},
+               "finish_reason": w.get("finish_reason")}
+              for w in (daten.get("choices") if isinstance(daten.get("choices"), list) else []) if isinstance(w, dict)]
+    return [{"choices": wahlen, "usage": daten.get("usage")}]
+
+
+def auswertung(strom):
+    """Was eine Antwort trug (Kit-BL-430, BL-431), aus ihrem Körper (Bytes, Strom oder JSON), samt Denken: text (der
+    content), denken (Zeichen in reasoning_content oder reasoning), grund (der letzte finish_reason), aus_token und
+    denk_token (aus usage, sonst None) und aufrufe (je Werkzeugaufruf Name und Argumente als Text, in der Folge)."""
+    lage = {"text": "", "denken": 0, "grund": None, "aus_token": None, "denk_token": None, "aufrufe": []}
+    teile, werkzeuge = [], {}
+    for stueck in _stuecke((strom or b"").decode("utf-8", "replace")):
+        if not isinstance(stueck, dict):
+            continue
+        nutzung = stueck.get("usage")
+        if isinstance(nutzung, dict):
+            lage["aus_token"] = nutzung.get("completion_tokens")
+            details = nutzung.get("completion_tokens_details")
+            if isinstance(details, dict):
+                lage["denk_token"] = details.get("reasoning_tokens")
+        for wahl in stueck.get("choices") if isinstance(stueck.get("choices"), list) else []:
+            if not isinstance(wahl, dict):
+                continue
+            delta = wahl.get("delta")
+            if isinstance(delta, dict):
+                if isinstance(delta.get("content"), str):
+                    teile.append(delta["content"])
+                for feld in ("reasoning_content", "reasoning"):
+                    if isinstance(delta.get(feld), str):
+                        lage["denken"] += len(delta[feld])
+                aufrufe = delta.get("tool_calls")
+                for aufruf in aufrufe if isinstance(aufrufe, list) else []:
+                    funktion = aufruf.get("function") if isinstance(aufruf, dict) else None
+                    if not isinstance(funktion, dict):
+                        continue
+                    nr = str(aufruf.get("index", 0))
+                    name, argumente = werkzeuge.get(nr, ("", ""))
+                    werkzeuge[nr] = (name + str(funktion.get("name") or ""),
+                                     argumente + str(funktion.get("arguments") or ""))
+            if wahl.get("finish_reason"):
+                lage["grund"] = wahl["finish_reason"]
+    lage["text"] = "".join(teile)
+    lage["aufrufe"] = list(werkzeuge.values())
+    return lage
+
+
+def leer_an_der_grenze(lage):
+    """Kit-BL-430: Die Antwort endete an max_tokens (finish_reason length) ohne Text und ohne Werkzeugaufruf: Das
+    Modell hat bis an die Grenze gedacht, Cline bekommt nichts und meldet „cut off“."""
+    return lage["grund"] == "length" and not lage["text"].strip() and not lage["aufrufe"]
+
+
+def denkstufe(umgebung=None):
+    """Die Denkstufe für eine Anfrage ohne eigene (Kit-BL-430): WERKBANK_BERATER_DENKSTUFE, wenn low, medium oder high;
+    None bei aus; sonst DENKSTUFE."""
+    wert = ((os.environ if umgebung is None else umgebung).get("WERKBANK_BERATER_DENKSTUFE") or "").strip().lower()
+    if wert == "aus":
+        return None
+    return wert if wert in DENKSTUFEN else DENKSTUFE
+
+
+def _relativ(pfad, wurzel):
+    """pfad (wie im Werkzeugaufruf, absolut oder relativ zur Wurzel) relativ zur Wurzel mit `/`; None, wenn er außerhalb
+    des Projekts liegt."""
+    pfad = str(pfad or "").strip().replace("\\", "/")
+    if not pfad:
+        return None
+    if os.path.isabs(pfad):
+        try:
+            pfad = Path(os.path.realpath(pfad)).relative_to(os.path.realpath(wurzel)).as_posix()
+        except ValueError:
+            return None
+    teile = [t for t in pfad.split("/") if t not in ("", ".")]
+    if not teile or ".." in teile:
+        return None
+    return "/".join(teile)
+
+
+def bau_bereich(pfad, wurzel, umgebung=None):
+    """Kit-BL-431: (Pfad relativ zur Wurzel, Bereich), wenn ein Schreiben an pfad in einen Teil des Projekts geht, den
+    der Berater laut Briefing nie ändert: Produktivcode, Tests, weiterer Code, team/, TEAM.md, Notizordner; sonst
+    None, auch für einen Pfad außerhalb des Projekts (eine Wegwerf-Kopie unter /tmp ist erlaubt)."""
+    rel = _relativ(pfad, wurzel)
+    if rel is None:
+        return None
+    umgebung = os.environ if umgebung is None else umgebung
+    notizen = _relativ(umgebung.get("WERKBANK_NOTIZEN") or "notizen", wurzel)
+    bereiche = [(kitpfade.produktivcode(), "den Produktivcode"), (kitpfade.testordner(), "die Tests")]
+    bereiche += [(w, "den weiteren Code") for w in kitpfade.weiterer_code()]
+    bereiche += [("team", "team/"), ("TEAM.md", "TEAM.md")]
+    if notizen:
+        bereiche.append((notizen, "den Notizordner"))
+    for ordner, name in bereiche:
+        if rel.casefold() == ordner.casefold() or kitpfade.unter(rel, ordner):
+            return rel, name
+    return None
+
+
+def schreibende_aufrufe(lage, wurzel, umgebung=None):
+    """Kit-BL-431: je Aufruf von SCHREIBEND in lage, dessen path in einen Bau-Bereich geht (bau_bereich), (Pfad,
+    Bereich), jeder Pfad einmal."""
+    funde = []
+    for name, argumente in lage["aufrufe"]:
+        if name not in SCHREIBEND:
+            continue
+        try:
+            daten = json.loads(argumente or "{}")
+        except ValueError:
+            continue
+        treffer = bau_bereich(daten.get("path") if isinstance(daten, dict) else None, wurzel, umgebung)
+        if treffer and treffer not in funde:
+            funde.append(treffer)
+    return funde
+
+
+def hinweis_an_das_modell(funde):
+    """Kit-BL-431: Der Hinweis, den der Vermittler der nächsten Anfrage anhängt, nachdem der Berater in einen
+    Bau-Bereich geschrieben hat."""
+    pfade = ", ".join(p for p, _ in funde)
+    bereiche = ", ".join(dict.fromkeys(b for _, b in funde))
+    return (f"[Hinweis des Kits] Dein Aufruf editor schreibt in {pfade}. Laut Briefing (Deine Grenzen) änderst du "
+            f"{bereiche} nie: Das baut der Loop. Hat der Mensch es nicht ausdrücklich verlangt, mach die Änderung "
+            f"rückgängig (git restore <Pfad>, eine neue Datei löschen) und sag es ihm.")
+
+
+def _anhaengen(nachricht, text):
+    """text an den Inhalt der Nachricht anhängen: an einen Text mit Leerzeile, an eine Liste als neues Textstück."""
+    inhalt = nachricht.get("content")
+    if isinstance(inhalt, list):
+        nachricht["content"] = inhalt + [{"type": "text", "text": text}]
+    else:
+        nachricht["content"] = (f"{inhalt}\n\n" if inhalt else "") + text
+
+
 def eintrag(zeit, rolle, frage_text, antwort_text):
     """Ein Eintrag im Mitschnitt (Markdown): Überschrift mit zeit, dann die Anfrage mit ihrer Rolle (user heißt Mensch,
     Clines Bitte um eine Verdichtung Cline (Verdichtung)) und die Antwort des Consultants, je als Absatz; ein leerer
@@ -182,6 +355,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     modell = None
     wurzel = None
     gemeldet = set()
+    zustand: ClassVar[dict] = {"leer": False, "hinweise": []}
     sperre = threading.Lock()
     WEG = ("host", "connection", "keep-alive", "content-length", "transfer-encoding", "accept-encoding", "date",
            "server")
@@ -219,6 +393,42 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(daten)
         self.wfile.flush()
+
+    def _melden(self, status, lage, dauer, anfrage, stufe, name, gesetzt=False):
+        """Kit-BL-430, BL-431: je Antwort eine Zeile INFO im Terminal; WARNING für eine Antwort mit Fehler, für eine
+        leere an der Grenze (die nächste Anfrage geht dann mit DENKSTUFE_NACH_LEER) und je Schreiben in einen
+        Bau-Bereich (die nächste Anfrage trägt dann hinweis_an_das_modell)."""
+        if status >= 400:
+            meldung.warnung("consultant", f"{name} antwortete nach {dauer:.0f} s mit {status}: "
+                                          f"{(lage['text'] or 'ohne Text')[:160]}")
+            return
+        grenze = anfrage.get("max_tokens") or anfrage.get("max_completion_tokens")
+        if lage["denk_token"] is not None:
+            denken = f"davon {lage['denk_token']} Denken"
+        else:
+            denken = f"Denken {lage['denken']} Zeichen" if lage["denken"] else "ohne Denken"
+        meldung.info("consultant", f"Antwort nach {dauer:.0f} s: {lage['aus_token'] or '?'} Token, {denken}"
+                                   + (f", Denkstufe {stufe}" if stufe else "")
+                                   + (f", max_tokens {grenze}" if grenze else "")
+                                   + (f", {len(lage['aufrufe'])} Werkzeugaufruf(e)" if lage["aufrufe"] else ""))
+        leer = leer_an_der_grenze(lage)
+        with self.sperre:
+            self.zustand["leer"] = leer
+        if leer:
+            danach = f" Die nächste Anfrage geht mit Denkstufe {DENKSTUFE_NACH_LEER}." if gesetzt else ""
+            meldung.warnung("consultant", f"Antwort leer: Das Modell hat bis an die Grenze gedacht (max_tokens "
+                                          f"{grenze or '?'}), Cline meldet „cut off“.{danach} Hält es wieder an, in "
+                                          f"Cline /compact oder /newtask (Kit-BL-430).")
+        if self.wurzel is None:
+            return
+        funde = schreibende_aufrufe(lage, self.wurzel)
+        for pfad, bereich in funde:
+            meldung.warnung("consultant", f"Der Berater schreibt in {pfad}: {bereich} ändert er laut Briefing nie, das "
+                                          f"baut der Loop (Kit-BL-431). Er bekommt mit der nächsten Anfrage einen "
+                                          f"Hinweis; zurück von Hand: git restore {pfad}")
+        if funde:
+            with self.sperre:
+                self.zustand["hinweise"].append(hinweis_an_das_modell(funde))
 
     def _strom_ereignis(self, ereignis):
         """Ein SSE-Ereignis (Zeilen ohne den trennenden Leerzeile): reasoning_content aus den
@@ -262,6 +472,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         else:
             laenge = int(self.headers.get("Content-Length") or 0)
             koerper = self.rfile.read(laenge) if laenge > 0 else None
+        anfrage, stufe, gesetzt = None, None, False
         if koerper is not None:
             try:
                 daten = json.loads(koerper)
@@ -272,16 +483,36 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 if ordner and not gleicher_ordner(ordner, self.wurzel):
                     self._abweisen(ordner)
                     return
+                geaendert = False
                 if any(isinstance(n, dict) and n.get("role") == "assistant" and "reasoning_content" in n
                        for n in daten["messages"]):
                     for n in daten["messages"]:
                         if isinstance(n, dict) and n.get("role") == "assistant" and "reasoning_content" in n:
                             del n["reasoning_content"]
-                    koerper = json.dumps(daten, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                    geaendert = True
                 if self.schluessel:
                     daten["model"] = self.modell or daten.get("model")
                     daten["provider"] = openrouter.zusatz(None)["provider"]
+                    geaendert = True
+                elif "reasoning_effort" in daten or "reasoning" in daten:
+                    stufe = daten.get("reasoning_effort")
+                else:
+                    # Kit-BL-430: zu LM Studio eine Denkstufe, nach einer leeren Antwort an der Grenze einmal low
+                    stufe = denkstufe()
+                    with self.sperre:
+                        if stufe and self.zustand["leer"]:
+                            stufe = DENKSTUFE_NACH_LEER
+                    if stufe:
+                        daten["reasoning_effort"] = stufe
+                        geaendert = gesetzt = True
+                with self.sperre:
+                    hinweise, self.zustand["hinweise"] = self.zustand["hinweise"], []
+                if hinweise and daten["messages"] and isinstance(daten["messages"][-1], dict):
+                    _anhaengen(daten["messages"][-1], "\n\n".join(hinweise))  # Kit-BL-431
+                    geaendert = True
+                if geaendert:
                     koerper = json.dumps(daten, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                anfrage = daten
         ort = urllib.parse.urlsplit(self.ziel)
         if ort.scheme == "https":
             verbindung = http.client.HTTPSConnection(ort.hostname, ort.port or 443, timeout=600)
@@ -292,6 +523,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             kopf = {k: v for k, v in kopf.items() if k.lower() != "authorization"}
             kopf["Authorization"] = f"Bearer {self.schluessel}"
         name = "OpenRouter" if self.schluessel else "LM Studio"
+        gesendet = time.monotonic()
         try:
             verbindung.request(self.command, ort.path.rstrip("/") + self.path, body=koerper, headers=kopf)
             erg = verbindung.getresponse()
@@ -348,6 +580,10 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             pass
         finally:
             verbindung.close()
+        if anfrage is not None and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith(
+                "/chat/completions"):
+            self._melden(erg.status, auswertung(b"".join(gesammelt)), time.monotonic() - gesendet, anfrage, stufe,
+                         name, gesetzt)
         if self.datei and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith("/chat/completions"):
             rolle, text = frage(koerper)
             zeit = datetime.now().astimezone().isoformat(timespec="seconds")
@@ -367,7 +603,8 @@ def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=Non
     steht er nicht noch einmal (K31). Liefert den Server; beenden mit shutdown() und server_close(). Ist der Port
     belegt: OSError."""
     klasse = type("Vermittler", (_Vermittler,), {"ziel": ziel, "datei": datei, "schluessel": schluessel,
-                                                 "modell": modell, "wurzel": wurzel, "gemeldet": set()})
+                                                 "modell": modell, "wurzel": wurzel, "gemeldet": set(),
+                                                 "zustand": {"leer": False, "hinweise": []}})
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), klasse)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server

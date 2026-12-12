@@ -45,6 +45,8 @@ summary“ oder trägt ein SYSTEM_NOTICE).
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
+Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Gib dem Menschen gleich
+die Befehle für den Neustart; die Ursache suchst du erst, wenn es wieder hält.
 
 ## Antworten im Closeout
 

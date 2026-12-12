@@ -58,7 +58,9 @@ def _frage(text):
     return json.dumps({"messages": [{"role": "user", "content": text}]}).encode("utf-8")
 
 
-def test_vermittler_reicht_weiter_und_haelt_fest(lm_studio, tmp_path):
+def test_vermittler_reicht_weiter_und_haelt_fest(lm_studio, tmp_path, monkeypatch):
+    # Kit-BL-430: ohne Denkstufe reicht er den Rumpf wie bisher weiter; die Denkstufe prüft test_bl430_s19_berater.
+    monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     datei = tmp_path / "mitschnitt.md"
     server = consultant.starte(lm_studio, datei, port=0)
     try:
