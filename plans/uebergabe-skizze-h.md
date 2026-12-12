@@ -720,6 +720,22 @@ nennt dort das Update nach dem Halt und den Neustart ab Stufe 6.
 Empfehlung: nicht jetzt, erst eine Probe) und OpenCode als Alternative zu
 Cline (`BL-435`), beides auf Wunsch des Owners während der Welle.
 
+**Nachweis S19:** `test_bl430_s19_berater.py` (16 Fälle) und
+`test_bl432_s19_pycache_ist_laufzeit.py` (drei Fälle je Bahn; die pwsh-Bahn
+steht auf der Windows-Liste). Die ganze Suite der Werkbank fand zwei alte
+Tests, die ein gezielter Lauf nicht sah: einen, der den Rumpf des
+Vermittlers Byte für Byte prüft, und einen, der jede Variable in der Hilfe
+verlangt (`fd18007`). Werkbank-Suite 2484 passed, 13 skipped; Kit-Suite 2601
+passed, rot nur `test_bl173` (beide am Stand `fd18007`). `kit-test.sh` grün
+in 1841 s am Stand `94db9c5`, Schritt 5d mit der Suite der Werkbank (2483
+passed) und `team/tests` (2051 passed) in der Installation mit `--lokal`;
+zwei Läufe davor hielten an den Zahlen im README an, jetzt 334 Dateien, 259
+Testdateien, 3071 Fälle (`82eecdf`, `94db9c5`). README-Prüfer grün: 341
+Archiv-Einträge, höchste Nummer `BL-435`, 31 offene Einträge. Update in
+`Feld K` am selben Abend (`82e0d4f`, 13 Pfade, Selbsttest 2051 und 2483
+passed); `stand` nennt dort das Update nach dem Halt und den Neustart ab
+Stufe 6.
+
 ## S18 — Was Stufe 6 im nächsten Projekt zeigte (eingeplant am 2026-12-12)
 
 Mit der Merkdatei von Hand (vor S17) baute Ralph in `Feld K` die Stufen 1
