@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Howto sagt, was „cut off“ in Cline heißt** (`BL-430`, der Vermittler
+  noch offen). Mit vollem Verlauf gibt Cline dem Modell wenig Platz für die
+  Antwort; denkt es länger, kommt nach Minuten eine leere Antwort. Der Tipp in
+  Abschnitt 7: `/compact` oder `/newtask`, nicht warten.
+
 - **Das Howto hat Tipps zur Laufzeit**
   (`BL-427`; Skizze H). Der Owner: „Das Howto soll um diesen und weitere Tipps
   und Tricks zur Laufzeit erweitert werden.“ Neuer Abschnitt 7 in
@@ -1552,6 +1557,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **In Bash bleibt der Startblock am Ende, und eine Stufe kann ihn verdrahten**
+  (`BL-429`; Skizze H, Welle S18). Aus dem Feld: Im Bau hängte das Modell neue
+  Funktionen hinter den Startblock, und `bau` ließ das durch; die Selbstprüfung
+  des Plans hatte sie vor die Zuweisungen gesetzt. Die Stufe, die den Startblock
+  verdrahten sollte (`funktion: start`), war dann nicht zu bauen: Das Modell
+  schob Wächter und Zuweisungen ans Ende, wie es richtig ist, und `bau` lehnte
+  dreimal ab, „geändert außerhalb von funktion: start“. Jetzt zählt ein Block im
+  Wächter auch vor der letzten Funktion zum Startblock, eine Zuweisung darf
+  unverändert mit ihm wandern, `bau` lehnt eine neue Funktion hinter dem Wächter
+  ab und nennt den Grund, der Bauauftrag in Bash nennt die Regel, und die
+  Selbstprüfung setzt Neues in einer Datei ohne Funktion hinter die Zuweisungen.
+  Die drei Antworten des Modells aus dem Feld bestehen damit Zaun und Tests.
+  Test: `geteilt/werkbank/tests/test_bl429_s18_startblock_bash.py`, am Stand
+  davor rot (8 von 10).
 
 - **Ein frisches Projekt mit Bash als Sprache kommt über die erste Stufe**
   (`BL-428`; Skizze H, Welle S17). Gemeldet aus dem Feld: `bau` lehnte die erste

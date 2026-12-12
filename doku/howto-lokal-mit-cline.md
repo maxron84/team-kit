@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S16, mit Tipps zur Laufzeit (2026-12-12).
+du dafür nicht. Stand: Kit nach Welle S18, mit Tipps zur Laufzeit (2026-12-12).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -184,6 +184,19 @@ Fehlern hintereinander hält es an („Cline ran into … errors in a row“). D
   klein. Dann hilft der Wechsel zu OpenRouter (nächster Tipp).
 - Dreht er sich auch in einer frischen Aufgabe, schafft das Modell die Aufgabe
   nicht. Ein größeres Fenster hilft dann wenig; schneide die Aufgabe kleiner.
+
+**Cline meldet „cut off“.** Cline gibt dem Modell für jede Antwort nur so viel
+Platz, wie im Fenster noch frei ist, höchstens 32K Token; mit vollem Verlauf
+sind es rund 20K, kurz vor dem Zusammenfassen rund 11K. Denkt das Modell
+länger, kommt nach 5 bis 9 Minuten eine leere Antwort, und Cline meldet
+„Your previous response was cut off because it reached the model's
+output-token limit“. Warte dann nicht auf den nächsten Versuch:
+
+- Schreib `/compact`: Cline fasst den Verlauf jetzt zusammen, und das Modell
+  hat wieder Platz.
+- Oder beginne mit `/newtask` eine neue Aufgabe.
+- Kommt die Meldung in einer frischen Aufgabe wieder, ist der Schritt zu groß:
+  Schneide ihn kleiner, oder wechsle zu OpenRouter (nächster Tipp).
 
 **Den Berater mitten in einer Aufgabe zu OpenRouter wechseln.** Nur wenn du es
 willst, von selbst wechselt nichts. Über OpenRouter läuft dasselbe Modell

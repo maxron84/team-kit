@@ -353,6 +353,7 @@ hinten.
 | S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“; S15a gebaut 2026-12-11, das Howto geschrieben; S15b (die Tests des Kits mit `--lokal`) gebaut 2026-12-11 — fertig** | `BL-420`, `BL-423` | M |
 | S16 | Was der erste Plan im nächsten Projekt zeigte: Die Werkbank meldet auf dem Bildschirm, was sie tut — **gewünscht 2026-12-11: „Ich möchte aber in Zukunft deutlich mehr Rückmeldungen haben und nicht nur "sperre erhalten".“; S16 gebaut 2026-12-11 — fertig** | `BL-425` | S |
 | S17 | Was die erste Stufe im nächsten Projekt zeigte: Ein leerer Bestand ist auch bei Bash nicht rot — **gemeldet 2026-12-12 aus `Feld K`; S17 gebaut 2026-12-12 — fertig** | `BL-428` | S |
+| S18 | Was Stufe 6 im nächsten Projekt zeigte: In Bash bleibt der Startblock am Ende, und eine Stufe kann ihn verdrahten — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S18 gebaut 2026-12-12 — fertig** | `BL-429` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -668,6 +669,46 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S18 — Was Stufe 6 im nächsten Projekt zeigte (eingeplant am 2026-12-12)
+
+Mit der Merkdatei von Hand (vor S17) baute Ralph in `Feld K` die Stufen 1
+bis 5 der Kaskade 1 in einer Minute. Stufe 6 („Startblock verdrahten“,
+`funktion: start`) scheiterte dreimal: „geändert außerhalb von funktion:
+start“. Der Berater untersuchte das rund zwei Stunden, dann der Owner,
+wörtlich: „Ich habe die neueste Sitzung jetzt abgebrochen, du darfst
+analysieren und reparieren, und auch updaten (vorher updaten?).“ Claude
+empfahl: erst das Kit reparieren, dann einmal updaten (S17 und S18
+zusammen), dann Stufe 6 neu bauen.
+
+Der Befund: Ohne Funktion zählt `bashteile` alles nach dem Kopf zum
+Startblock, auch die Zuweisungen. Die Selbstprüfung des Plans setzte die
+Funktionen deshalb vor die Zuweisungen, das Modell im Bau hinter den
+Wächter, und `bau` ließ das durch. Nach Stufe 5 stand der Startblock oben;
+Stufe 6 sollte „den Code nach der letzten Funktion“ ersetzen, und dort stand
+nichts. Das Modell schob Wächter und Zuweisungen ans Ende, wie es richtig
+ist; der Zaun nannte das außerhalb. Der Plan stimmte, er folgte der
+Selbstprüfung.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S18 | Ein Block im Wächter zählt zum Startblock, auch vor der letzten Funktion, und eine Zuweisung darf unverändert mit ihm wandern (`bashteile.ausserhalb`); `bau` lehnt eine neue Funktion hinter dem Wächter ab (`hinter_dem_startblock`), der Bauauftrag in Bash nennt die Regel; die Selbstprüfung setzt Neues in einer Datei ohne Funktion vor den Wächter; die Meldung zum Zaun sagt, was `start` in Bash ist | S |
+
+**S18 gebaut** (`f6b99e5`, 2026-12-12), auf das Wort des Owners. Gegenprobe
+mit den Daten aus dem Feld: Die drei Antworten des Modells aus dem Bericht
+von Stufe 6 bestehen mit S18 den Zaun und die Tests (19 passed), shellcheck
+ohne Befund — das Modell hatte die Stufe schon im ersten Versuch richtig
+gebaut. In `Feld K` bleibt der Plan, wie er ist; nach dem Update baut Ralph
+Stufe 6 neu. Die Merkdatei `notizen/bau/bestand.txt` braucht es nach dem
+Update nicht mehr.
+
+**Dabei gefunden (`BL-430`, offen):** Die Arbeit mit dem Berater war zäh,
+weil Cline dem Modell mit vollem Verlauf wenig Platz lässt (`max_tokens`
+20690, kurz vor dem Zusammenfassen 11411). Viermal dachte das Modell bis
+genau an diese Grenze, 5 bis 9 Minuten je Anfrage, und Cline bekam eine
+leere Antwort („cut off“); zusammen rund 40 Minuten. Das Howto sagt jetzt,
+was dann hilft (`/compact`, `/newtask`); der Vermittler soll es künftig
+melden.
 
 ## S17 — Was die erste Stufe im nächsten Projekt zeigte (eingeplant am 2026-12-12)
 

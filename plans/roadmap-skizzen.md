@@ -894,3 +894,11 @@ nächsten Projekt lehnte `bau` die erste Stufe ab, weil ein leerer Bestand
 nur bei python als grün galt. Jetzt gilt das für jeden Stack, dessen Tests
 pytest fährt (`BL-428`). Das Howto hat seit demselben Tag Tipps zur Laufzeit
 (`BL-427`, `0cd22dc`).
+
+**S18 gebaut am 2026-12-12** (`f6b99e5`). Stufe 6 der ersten Kaskade im
+nächsten Projekt sollte den Startblock verdrahten; das Modell hatte die
+Funktionen in den Stufen davor hinter ihn gehängt, und `bau` nannte jede
+richtige Lösung eine Änderung außerhalb. Jetzt bleibt der Startblock in Bash
+am Ende, und eine Stufe darf ihn dorthin schieben (`BL-429`). Dabei fiel
+auf, dass der Berater mit vollem Verlauf leere Antworten bekommt, weil das
+Modell bis an die Grenze denkt, die Cline ihm lässt (`BL-430`, offen).
