@@ -11,8 +11,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
-- **Das Howto sagt, was „cut off“ in Cline heißt** (`BL-430`, der Vermittler
-  noch offen). Mit vollem Verlauf gibt Cline dem Modell wenig Platz für die
+- **Der Vermittler des Beraters setzt eine Denkstufe und meldet, was das Modell tut**
+  (`BL-430`, `BL-431`; Skizze H, Welle S19). Im Feld lief der Berater nach einem
+  Update fast drei Stunden: Cline schickt keine Denkstufe, und das Modell dachte
+  je Schritt bis 19000 Token, einmal bis zur leeren Antwort; gleich danach schrieb
+  es selbst in den Produktivcode. Jetzt setzt der Vermittler zu LM Studio
+  `medium`, wo eine Anfrage keine trägt, nach einer leeren Antwort an der Grenze
+  einmal `low` (`WERKBANK_BERATER_DENKSTUFE` wählt `low`, `medium`, `high` oder
+  `aus`). Je Antwort steht eine Zeile im Terminal: Dauer, Token, davon Denken. Eine
+  leere Antwort an der Grenze meldet er als WARNING mit dem Rat `/compact` oder
+  `/newtask`; ein Schreiben mit `editor` in den Produktivcode, die Tests, `team/`,
+  `TEAM.md` oder den Notizordner ebenso, und die nächste Anfrage trägt einmal einen
+  Hinweis an das Modell. Gesperrt wird nichts.
+
+- **Das Howto sagt, was „cut off“ in Cline heißt** (`BL-430`; der
+  Vermittler meldet es seit Welle S19 selbst). Mit vollem Verlauf gibt Cline dem Modell wenig Platz für die
   Antwort; denkt es länger, kommt nach Minuten eine leere Antwort. Der Tipp in
   Abschnitt 7: `/compact` oder `/newtask`, nicht warten.
 
@@ -1557,6 +1570,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **`stand` sagt, wenn nach einem Halt ein Update kam, und ein Cache von Python hält
+  die Sequenz nicht an** (`BL-432`, `BL-433`; Skizze H, Welle S19). Im Feld suchte
+  der Berater nach einem Update fast zwei Stunden die Ursache eines Halts, die das
+  Update schon behoben hatte: `stand` nannte den Halt, aber nicht das Update danach.
+  Jetzt sagt es das und nennt den Neustart ab der Stufe in `.ralph-state` mit
+  Schritt 2 der Sequenz, denn Schritt 1 setzt `.ralph-state` auf 1. Ein pytest des
+  Beraters legte `tests/__pycache__/` an; die Startprüfung hätte den Baum als
+  schmutzig gemeldet, `--pruefen` mit Exit 3, und Schritt 2 der Sequenz hätte vor
+  dem Loop gehalten. `__pycache__/` zählt jetzt in beiden Bahnen als Laufzeit, und die Warnung
+  beim Rollenstart nennt Laufzeit und Werkzeugordner nicht mehr.
 
 - **In Bash bleibt der Startblock am Ende, und eine Stufe kann ihn verdrahten**
   (`BL-429`; Skizze H, Welle S18). Aus dem Feld: Im Bau hängte das Modell neue

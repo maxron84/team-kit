@@ -14,7 +14,7 @@ Exit 0.
 
 Welle S19 (Kit-BL-433): Kam nach dem letzten Halt im Protokoll ein Update des Kits (ein Commit an `team/.kit-stand`),
 sagt `stand` das und nennt als nächsten Schritt den Neustart ab der Stufe in `.ralph-state`, mit Schritt 2 der Sequenz
-(Schritt 1 setzt `.ralph-state` auf 1). Im Feld (2026-12-12) suchte der Berater nach dem Update zweieinhalb Stunden
+(Schritt 1 setzt `.ralph-state` auf 1). Im Feld (2026-12-12) suchte der Berater nach dem Update fast zwei Stunden
 die Ursache eines Halts, den das Update schon behoben hatte.
 """
 import json

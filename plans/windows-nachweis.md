@@ -523,6 +523,15 @@ was dastehen muss.
   nur am Quelltext. Von Hand: `kit-test.ps1` ganz fahren; Schritt 6d zeigt den
   Lauf eingerückt und meldet „Regressionstests in der Installation mit -Lokal
   grün“, das Ergebnis nennt sieben Suite-Durchgänge.
+- [ ] Welle S19, `__pycache__/` zählt in pwsh als Laufzeit, und die Warnung
+  beim Rollenstart nennt es nicht (`BL-432`, gebaut 2026-12-12). **Blind
+  geschrieben:** das Muster `$TEAM_GUARD_LAUFZEIT` und der Filter in
+  `team_guard_begin` in `pwsh/lib.psm1`. Schritt 4: die Kit-Suite mit
+  `geteilt/tests/test_bl432_s19_pycache_ist_laufzeit.py` (drei Fälle auf der
+  pwsh-Bahn) und `test_bl269_laufzeitartefakte_an_allen_stellen.py`, Fall
+  `test_beide_bahnen_rendern_dasselbe_muster`. Grün heißt: Das Muster trifft
+  `tests/__pycache__/`, beide Bahnen rendern dasselbe, und der Wächter warnt
+  nicht wegen des Caches.
 
 ## Nach dem Lauf
 

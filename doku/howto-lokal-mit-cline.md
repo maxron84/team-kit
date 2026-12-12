@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S18, mit Tipps zur Laufzeit (2026-12-12).
+du dafür nicht. Stand: Kit nach Welle S19, mit Tipps zur Laufzeit (2026-12-12).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -162,7 +162,8 @@ python3 team/werkbank/werkbank.py stand
 ```
 
 Es zeigt die Kaskade, was schon gebaut ist, offene Funde und den nächsten
-Schritt.
+Schritt. Kam nach dem letzten Halt ein Update des Kits, sagt es das auch: Dann
+zuerst neu starten, nicht die Ursache suchen.
 
 **Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
 Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
@@ -190,13 +191,28 @@ Platz, wie im Fenster noch frei ist, höchstens 32K Token; mit vollem Verlauf
 sind es rund 20K, kurz vor dem Zusammenfassen rund 11K. Denkt das Modell
 länger, kommt nach 5 bis 9 Minuten eine leere Antwort, und Cline meldet
 „Your previous response was cut off because it reached the model's
-output-token limit“. Warte dann nicht auf den nächsten Versuch:
+output-token limit“. Seit Welle S19 steht das als WARNING im Terminal des
+Beraters, und Cline fragt neu, mit Denkstufe low. Hält es wieder an, warte
+nicht auf den nächsten Versuch:
 
 - Schreib `/compact`: Cline fasst den Verlauf jetzt zusammen, und das Modell
   hat wieder Platz.
 - Oder beginne mit `/newtask` eine neue Aufgabe.
 - Kommt die Meldung in einer frischen Aufgabe wieder, ist der Schritt zu groß:
   Schneide ihn kleiner, oder wechsle zu OpenRouter (nächster Tipp).
+
+**Was das Terminal des Beraters zeigt.** Je Antwort eine Zeile `INFO`: Dauer,
+Token, davon Denken, Denkstufe. Der Vermittler setzt `medium`, wenn Cline keine
+schickt. Eine andere wählst du vor dem Start, etwa für einen Vergleich:
+
+```bash
+WERKBANK_BERATER_DENKSTUFE=low python3 team/werkbank/werkbank.py consultant
+```
+
+Erlaubt sind `low`, `medium`, `high` und `aus`. Eine `WARNING` kommt bei einer
+leeren Antwort und wenn der Berater in den Produktivcode, die Tests, `team/`,
+`TEAM.md` oder den Notizordner schreibt; dann bekommt er mit der nächsten
+Anfrage einen Hinweis. Schau in Cline nach, was er geändert hat.
 
 **Den Berater mitten in einer Aufgabe zu OpenRouter wechseln.** Nur wenn du es
 willst, von selbst wechselt nichts. Über OpenRouter läuft dasselbe Modell

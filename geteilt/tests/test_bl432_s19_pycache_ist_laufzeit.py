@@ -4,8 +4,9 @@
 WAS IM FELD PASSIERT IST (2026-12-12)
     Der Berater fuhr in einem Projekt in Bash die Tests mit pytest. Python legte `tests/__pycache__/` an, und das
     gitignore-Fragment des Kits nimmt mit Absicht nur `team/**/__pycache__/` aus Git (keine Eintraege fuer den Stack
-    des Projekts). Die Startpruefung meldete den Ordner als schmutzigen Baum, `vollautomatik --pruefen` endete mit
-    Exit 3, und Schritt 2 der Sequenz (`--pruefen && ./vollautomatik.sh`) hielt vor dem Loop an.
+    des Projekts). Die Startpruefung haette den Ordner als schmutzigen Baum gemeldet, `vollautomatik --pruefen`
+    haette mit Exit 3 geendet, und Schritt 2 der Sequenz (`--pruefen && ./vollautomatik.sh`) haette vor dem Loop
+    gehalten; der Owner loeschte den Ordner vorher von Hand.
 
 DER WEG
     Nicht das Fragment (ein Update fasst die `.gitignore` eines Projekts nicht an, siehe BL-269), sondern das Muster,

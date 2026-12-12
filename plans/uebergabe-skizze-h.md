@@ -354,6 +354,7 @@ hinten.
 | S16 | Was der erste Plan im nächsten Projekt zeigte: Die Werkbank meldet auf dem Bildschirm, was sie tut — **gewünscht 2026-12-11: „Ich möchte aber in Zukunft deutlich mehr Rückmeldungen haben und nicht nur "sperre erhalten".“; S16 gebaut 2026-12-11 — fertig** | `BL-425` | S |
 | S17 | Was die erste Stufe im nächsten Projekt zeigte: Ein leerer Bestand ist auch bei Bash nicht rot — **gemeldet 2026-12-12 aus `Feld K`; S17 gebaut 2026-12-12 — fertig** | `BL-428` | S |
 | S18 | Was Stufe 6 im nächsten Projekt zeigte: In Bash bleibt der Startblock am Ende, und eine Stufe kann ihn verdrahten — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S18 gebaut 2026-12-12 — fertig** | `BL-429` | S |
+| S19 | Was die Sitzung des Beraters nach S18 zeigte: Der Berater verliert keine Stunden mehr an Denken, leere Antworten und doppelte Suche — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S19 gebaut 2026-12-12 — fertig** | `BL-430`…`BL-433` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -669,6 +670,55 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S19 — Was die Sitzung des Beraters nach S18 zeigte (eingeplant am 2026-12-12)
+
+Nach dem Update auf S18 gab der Owner dem Berater in `Feld K` den Auftrag,
+den Claude vorgeschlagen hatte: „Weiter mit K1 ab Stufe 6: nur Schritt 2 aus
+sequenz.md, .ralph-state bleibt auf 6.“ Die Sitzung lief von 13:25 bis
+16:10. Danach der Owner: „Ist nach Stunden durchgelaufen und bereit für den
+ralph loop. Bitte nochmal analysieren und nichts weiter tun.“
+
+Der Befund aus dem Verlauf von Cline und dem Log von LM Studio:
+
+- 87 Anfragen, 165 Minuten im Modell; 18 davon über drei Minuten, zusammen
+  100 Minuten, bis 19000 Denk-Token je Schritt. Einmal, 15:40 bis 15:45,
+  füllte das Denken das Fenster bis 72411 Token, und Cline meldete „cut off“
+  (`BL-430`).
+- Der Berater suchte fast zwei Stunden (13:25 bis 15:09) die Ursache des
+  Halts von Stufe 6, die S18 schon behoben hatte: Er las die Werkbank selbst
+  und spielte die Prüfung in einer Kopie unter `/tmp` nach. `stand` nannte das
+  Update nach dem Halt nicht, und der Auftrag nannte den Grund nicht (`BL-433`).
+- Gleich nach dem „cut off“ schrieb er Stufe 6 selbst in den Produktivcode
+  und nahm es um 15:56 zurück (`BL-431`).
+- Sein pytest um 16:01 legte `tests/__pycache__/` an. Die Startprüfung hätte
+  gewarnt, `--pruefen` mit Exit 3, und Schritt 2 der Sequenz hätte vor dem
+  Loop gehalten (`BL-432`).
+
+Claude berichtete und änderte nichts. Der Owner dann: „Du trägst es ein und
+arbeitest jetzt das Backlog ab und fährst selbständig ein Update des
+Feldes.“ Als Regel für künftige Analysen: „In Zukunft wird bei Analysen wenn
+Auffälligkeiten sind sofort ein Fix erarbeitet und das Feld updated, nach
+meiner Freigabe.“ und „Vor allem was erheblich Verzögerungen wie heute
+angeht, und allgemeine unnötige Verzögerungen, das ist selbstredend zu
+beheben.“ Für die Messung auf der Karte gab er sein Ja: „Ja, jetzt messen
+(Recommended)“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S19 | Der Vermittler setzt die Denkstufe (`medium`, nach einer leeren Antwort `low`), meldet je Antwort Dauer und Denken und eine leere Antwort an der Grenze (`BL-430`); er meldet ein Schreiben in den Bau-Bereich und gibt dem Modell einmal einen Hinweis (`BL-431`); `__pycache__/` zählt als Laufzeit, in beiden Bahnen (`BL-432`); `stand` nennt ein Update nach dem Halt und den Neustart mit Schritt 2 (`BL-433`) | M |
+
+**S19 gebaut** (`ed9daa2`, 2026-12-12). Die Messung auf der Karte (RTX 5080,
+Hausmodell, zwei kleine Aufgaben): ohne Denkstufe 868 und 592 Denk-Token,
+`medium` 676 und 455, `low` 454 und 185 (eine Antwort falsch), `high` 565
+und 506. LM Studio beachtet die Stufe. Ob `medium` die langen Schritte des
+Feldes kürzt, zeigt die nächste Sitzung des Beraters, denn der Vermittler
+nennt jetzt je Antwort das Denken. Gegenprobe am Feld, nur lesend: `stand`
+nennt dort das Update nach dem Halt und den Neustart ab Stufe 6.
+
+**Dazu notiert (offen):** ein zweiter Agent auf CPU und RAM (`BL-434`,
+Empfehlung: nicht jetzt, erst eine Probe) und OpenCode als Alternative zu
+Cline (`BL-435`), beides auf Wunsch des Owners während der Welle.
 
 ## S18 — Was Stufe 6 im nächsten Projekt zeigte (eingeplant am 2026-12-12)
 

@@ -902,3 +902,13 @@ richtige Lösung eine Änderung außerhalb. Jetzt bleibt der Startblock in Bash
 am Ende, und eine Stufe darf ihn dorthin schieben (`BL-429`). Dabei fiel
 auf, dass der Berater mit vollem Verlauf leere Antworten bekommt, weil das
 Modell bis an die Grenze denkt, die Cline ihm lässt (`BL-430`, offen).
+
+**S19 gebaut am 2026-12-12** (`ed9daa2`). Nach dem Update lief der Berater im
+nächsten Projekt fast drei Stunden: Ohne Denkstufe dachte das Modell je
+Schritt bis 19000 Token, einmal bis zur leeren Antwort, und es suchte eine
+Ursache, die das Update schon behoben hatte. Jetzt setzt der Vermittler eine
+Denkstufe und meldet je Antwort, was das Modell tat (`BL-430`), er meldet ein
+Schreiben in den Produktivcode (`BL-431`), ein Cache von Python hält die
+Sequenz nicht mehr an (`BL-432`), und `stand` sagt, wenn nach einem Halt ein
+Update kam (`BL-433`). Offen: ein zweiter Agent auf CPU und RAM (`BL-434`)
+und OpenCode als Alternative zu Cline (`BL-435`).
