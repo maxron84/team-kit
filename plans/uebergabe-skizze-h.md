@@ -690,7 +690,12 @@ nach der Regel des Owners vom selben Tag.
 dem Kit, nicht aus dem Projekt: Das nächste Update meldet schon richtig, ein
 eigenes Update des Feldes braucht es dafür nicht.
 
-**Nachweis S21:** offen; `kit-test.sh` läuft nicht über Mitternacht.
+**Nachweis S21:** `test_bl437_s21_cache_nicht_committen.py` (vier Fälle,
+drei davon ohne den Fix rot). Kit-Suite 2605 passed, rot nur `test_bl173`
+(`e70c693`). README-Prüfer grün mit den Zahlen aus einer frischen
+Installation: 335 Dateien, 260 Testdateien, 3075 Fälle, 343
+Archiv-Einträge, höchste Nummer `BL-437`. Offen: `kit-test.sh`, am
+2026-12-13, denn er läuft nicht über Mitternacht.
 
 ## S20 — Was der Loop ab Stufe 6 zeigte (eingeplant am 2026-12-12)
 
