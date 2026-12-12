@@ -690,6 +690,14 @@ mitbringen. Der Melder fand als einzigen Ausweg im Projekt, die Merkdatei
 ist das nicht mehr nötig. In `Feld K` kommt der Fix mit dem nächsten Update
 des Kits an.
 
+**Nachweis S17:** `test_bl428_s17_leerer_bestand_bash.py`, am Stand davor
+rot (8 von 9; ein roter Bestand war auch vorher rot), mit dem Grund aus der
+Meldung: „Bestand rot (Code 5): no tests ran“, Exit 3. Werkbank-Suite 2458
+passed; Kit-Suite 2598 passed, rot nur `test_bl173`; `kit-test.sh` grün in
+1770 s, Schritt 5d mit der Suite der Werkbank (2457 passed) und `team/tests`
+(2048 passed) in der Installation mit `--lokal`. README-Prüfer grün: 336
+Archiv-Einträge, höchste Nummer `BL-428`, 29 offene Einträge.
+
 ## S16 — Was der erste Plan im nächsten Projekt zeigte (eingeplant am 2026-12-11)
 
 Aus `BL-425`, auf Wunsch des Owners. Sein erster Plan in `Feld K` brauchte
