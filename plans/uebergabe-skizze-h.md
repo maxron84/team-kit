@@ -710,6 +710,14 @@ leere Antwort („cut off“); zusammen rund 40 Minuten. Das Howto sagt jetzt,
 was dann hilft (`/compact`, `/newtask`); der Vermittler soll es künftig
 melden.
 
+**Nachweis S18:** `test_bl429_s18_startblock_bash.py`, am Stand davor rot (8
+von 10), mit dem Grund aus dem Feld: dreimal „geändert außerhalb von
+funktion: start“, Exit 6. Werkbank-Suite 2468 passed; Kit-Suite 2598 passed,
+rot nur `test_bl173`; `kit-test.sh` grün in 1839 s, Schritt 5d mit der Suite
+der Werkbank (2467 passed) und `team/tests` (2048 passed) in der
+Installation mit `--lokal`. README-Prüfer grün: 337 Archiv-Einträge, höchste
+Nummer `BL-430`, 30 offene Einträge.
+
 ## S17 — Was die erste Stufe im nächsten Projekt zeigte (eingeplant am 2026-12-12)
 
 Aus `BL-428`, einer Meldung aus `Feld K`
