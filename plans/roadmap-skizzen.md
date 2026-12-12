@@ -886,4 +886,5 @@ bei einem Kreis an, wechselt aber nie das Modell; der Berater des Kits
 wechselt nur mit Neustart und einem Wert in Cline von Hand. Auf die
 Empfehlung (die Regel bleibt, der Vermittler erkennt den Kreis und meldet
 ihn, gewechselt wird auf Zuruf): „Ja, qwen3.8 27b mit 262k Context reicht
-nicht zum Rückfall?“ (`BL-426`, offen).
+nicht zum Rückfall?“ Zum Ziel des Wechsels entschied er: „Wir bleiben
+erstmal bei qwen 1M.“ (`BL-426`, offen).

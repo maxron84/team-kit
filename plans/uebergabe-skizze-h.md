@@ -717,8 +717,12 @@ Context reicht nicht zum Rückfall?“, „Ich habe sogar 1M Kontext auf
 OpenRouter.“, „Kreis drehungen sind doch meist wegen dem zu kleinen Fenster
 lokal von 72k oder nicht?“, „Oder verstehe ich das falsch?“ Die Antwort: zum
 Teil. Das kleine Fenster ist ein häufiger Grund, nicht der einzige.
-Empfohlen sind 262k als Rückfall; 1M gibt es unter dem Filter des Kits nur
-bei einem Anbieter, in fp4 und rund zehnmal so teuer.
+Empfohlen waren 262k als Rückfall; 1M gibt es unter dem Filter des Kits nur
+bei einem Anbieter, in fp4 und rund zehnmal so teuer. Auf seine Frage
+„Welches Modell zum ausweichen ist empfohlen?“ nannte Claude für den Fall,
+dass das Modell die Aufgabe nicht schafft, Claude Sonnet 5.5, günstiger Kimi
+K3.1 Pro. Sein Entscheid: „Wir bleiben erstmal bei qwen 1M.“ Beim Wechsel
+kommt Clines Fenster dann auf 1000000.
 
 ## S15 — Was der Owner nach Kaskade 1 bemerkte (eingeplant am 2026-12-11)
 
