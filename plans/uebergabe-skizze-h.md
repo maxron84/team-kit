@@ -352,6 +352,7 @@ hinten.
 | S14 | Was der fünfte Plan in Bash zeigte: S14a der Fokus nimmt eine Naht mit der Endung des Skripts an (`status.sh.funktion`) und schreibt sie ohne — **entschieden 2026-12-10: „Kit verbessern (S14), heute neu planen (Recommended)“; S14a gebaut 2026-12-10 — fertig** | `BL-413` | S |
 | S15 | Was der Owner nach Kaskade 1 in `Feld J` bemerkte: S15a `install --lokal` legt statt `CLAUDE.md` eine kurze `AGENTS.md` an, die Cline liest — **entschieden 2026-12-11: „Keine CLAUDE.md, Projekt in AGENTS.md“; S15a gebaut 2026-12-11, das Howto geschrieben; S15b (die Tests des Kits mit `--lokal`) gebaut 2026-12-11 — fertig** | `BL-420`, `BL-423` | M |
 | S16 | Was der erste Plan im nächsten Projekt zeigte: Die Werkbank meldet auf dem Bildschirm, was sie tut — **gewünscht 2026-12-11: „Ich möchte aber in Zukunft deutlich mehr Rückmeldungen haben und nicht nur "sperre erhalten".“; S16 gebaut 2026-12-11 — fertig** | `BL-425` | S |
+| S17 | Was die erste Stufe im nächsten Projekt zeigte: Ein leerer Bestand ist auch bei Bash nicht rot — **gemeldet 2026-12-12 aus `Feld K`; S17 gebaut 2026-12-12 — fertig** | `BL-428` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -668,6 +669,27 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
 
+## S17 — Was die erste Stufe im nächsten Projekt zeigte (eingeplant am 2026-12-12)
+
+Aus `BL-428`, einer Meldung aus `Feld K`
+(`plans/meldungen/2026-12-12-bau-leerer-bestand-bei-stack-bash-gilt-als-rot-pytest-code-5.md`,
+abgelegt mit `./kit-melden.sh`, Commit `5eae449`): Beim Bau der ersten
+Kaskade lehnte `bau` die erste Stufe mit „Bestand rot (Code 5): no tests
+ran“ ab, bevor das Modell lief. Die Ausnahme für einen leeren Bestand aus
+S5a galt nur für `stack = "python"`.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S17 | Die Ausnahme für einen leeren Bestand gilt für jeden Stack, dessen Tests pytest fährt (`bausteine.mit_pytest`), auch bash; ein roter Bestand bleibt rot | S |
+
+**S17 gebaut** (`7c4e0af`, 2026-12-12), ohne weitere Frage: Der Fehler hielt
+den Bau im Feld an. Durchgerutscht war er, weil der Test aus S5a nur ein
+Python-Projekt baut und die Bash-Tests aus S8a immer schon eine Suite
+mitbringen. Der Melder fand als einzigen Ausweg im Projekt, die Merkdatei
+`notizen/bau/bestand.txt` von Hand zu schreiben; nach dem Update des Kits
+ist das nicht mehr nötig. In `Feld K` kommt der Fix mit dem nächsten Update
+des Kits an.
+
 ## S16 — Was der erste Plan im nächsten Projekt zeigte (eingeplant am 2026-12-11)
 
 Aus `BL-425`, auf Wunsch des Owners. Sein erster Plan in `Feld K` brauchte
@@ -722,7 +744,9 @@ bei einem Anbieter, in fp4 und rund zehnmal so teuer. Auf seine Frage
 „Welches Modell zum ausweichen ist empfohlen?“ nannte Claude für den Fall,
 dass das Modell die Aufgabe nicht schafft, Claude Sonnet 5.5, günstiger Kimi
 K3.1 Pro. Sein Entscheid: „Wir bleiben erstmal bei qwen 1M.“ Beim Wechsel
-kommt Clines Fenster dann auf 1000000.
+kommt Clines Fenster dann auf 1000000. Danach wünschte er: „Das Howto soll
+um diesen und weitere Tipps und Tricks zur Laufzeit erweitert werden.“
+Gebaut als Abschnitt 7 des Howtos (`BL-427`, `0cd22dc`).
 
 ## S15 — Was der Owner nach Kaskade 1 bemerkte (eingeplant am 2026-12-11)
 

@@ -11,6 +11,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Howto hat Tipps zur Laufzeit**
+  (`BL-427`; Skizze H). Der Owner: „Das Howto soll um diesen und weitere Tipps
+  und Tricks zur Laufzeit erweitert werden.“ Neuer Abschnitt 7 in
+  `doku/howto-lokal-mit-cline.md`: der Stand ohne Modell, eine neue Aufgabe
+  statt einer langen, was nach „Context compacted“ zu tun ist, was hilft, wenn
+  der Berater sich im Kreis dreht, der Wechsel des Beraters zu OpenRouter mitten
+  in einer Aufgabe (qwen mit 1M; Clines Fenster 1000000, zurück 73728),
+  seltenere Lebenszeichen, ein Lauf ohne Exit 0, ein Modell, das auf der Karte
+  bleibt, und Strg+Alt+Entf unter GNOME. „Wenn etwas hakt“ ist jetzt Abschnitt
+  8.
+
 - **Die Werkbank meldet auf dem Bildschirm, was sie tut**
   (`BL-425`; Skizze H, Welle S16). Beim ersten Plan im nächsten Projekt zeigte
   der Bildschirm minutenlang nur `[sperre] erhalten`; was geschah, stand nur in
@@ -1541,6 +1552,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **Ein frisches Projekt mit Bash als Sprache kommt über die erste Stufe**
+  (`BL-428`; Skizze H, Welle S17). Gemeldet aus dem Feld: `bau` lehnte die erste
+  Stufe mit „Bestand rot (Code 5): no tests ran“ ab, bevor das Modell lief. Die
+  Ausnahme für einen leeren Bestand galt nur für `stack = "python"`, obwohl die
+  Tests eines Produkts in Bash pytest bleiben. Jetzt gilt sie für jeden Stack,
+  dessen Tests pytest fährt; ein roter Bestand bleibt rot. Test:
+  `geteilt/werkbank/tests/test_bl428_s17_leerer_bestand_bash.py`, am Stand davor
+  rot (8 von 9).
 
 - **Die Tests des Kits laufen auch in einer Installation mit `--lokal`**
   (`BL-423`; Skizze H, Welle S15b). Beim Einrichten des nächsten Projekts nach

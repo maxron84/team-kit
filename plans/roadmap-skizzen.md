@@ -888,3 +888,9 @@ Empfehlung (die Regel bleibt, der Vermittler erkennt den Kreis und meldet
 ihn, gewechselt wird auf Zuruf): „Ja, qwen3.8 27b mit 262k Context reicht
 nicht zum Rückfall?“ Zum Ziel des Wechsels entschied er: „Wir bleiben
 erstmal bei qwen 1M.“ (`BL-426`, offen).
+
+**S17 gebaut am 2026-12-12** (`7c4e0af`). Beim Bau der ersten Kaskade im
+nächsten Projekt lehnte `bau` die erste Stufe ab, weil ein leerer Bestand
+nur bei python als grün galt. Jetzt gilt das für jeden Stack, dessen Tests
+pytest fährt (`BL-428`). Das Howto hat seit demselben Tag Tipps zur Laufzeit
+(`BL-427`, `0cd22dc`).

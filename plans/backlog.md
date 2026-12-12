@@ -90,7 +90,11 @@ abgetragen). Bei der Arbeit mit dem Berater fragte der Owner, ob er bei
 einem Kreis selbst zu OpenRouter ausweichen kann. Cline wechselt das Modell
 nie, und der Berater wechselt nur mit Neustart; die Regel bleibt: Der
 Vermittler soll den Kreis erkennen und melden, gewechselt wird auf Zuruf
-(`BL-426`).
+(`BL-426`). Auf seinen Wunsch hat das Howto seit demselben Tag Tipps zur
+Laufzeit (`BL-427`, abgetragen). Aus dem Feld kam eine Meldung: Ein frisches
+Projekt mit `stack = "bash"` kam nicht über die erste Stufe, weil ein leerer
+Bestand nur bei python als grün galt; Welle S17 hat das am selben Tag
+behoben (`BL-428`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
