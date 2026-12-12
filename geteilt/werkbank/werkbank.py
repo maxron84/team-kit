@@ -288,6 +288,8 @@ Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_RAW      Eingang, nur lesen (raw)
   WERKBANK_NOTIZEN  Notizen und Protokoll (notizen)
   WERKBANK_PULS_S   Sekunden zwischen zwei Lebenszeichen des Modells auf dem Bildschirm, 0 schaltet sie ab (30)
+  WERKBANK_BERATER_DENKSTUFE  Denkstufe des Beraters, wo Cline keine schickt: low, medium, high oder aus
+                    (medium; nach einer leeren Antwort an der Grenze einmal low)
   WERKBANK_SPERRE   Sperrdatei, ein LM-Studio-Server pro Maschine (<Temp-Ordner>/werkbank-lmstudio.lock)
                     daneben die Zustandsdatei mit .json: welche Modelle die Werkbank geladen hat
   WERKBANK_HEIM     Daten der Maschine, nie im Repo: Verlaeufe, Datensaetze der Benchmarks,

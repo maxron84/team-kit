@@ -98,7 +98,9 @@ def test_compact_serialisierung():
         ms.shutdown(); ms.server_close()
 
 
-def test_ohne_reasoning_content_byte_fuer_byte():
+def test_ohne_reasoning_content_byte_fuer_byte(monkeypatch):
+    # Kit-BL-430: ohne Denkstufe geht der Rumpf wie bisher durch; die Denkstufe prüft test_bl430_s19_berater.
+    monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     ms, mp, recv = _mock_backend()
     vs, vp = _vermittler(mp)
     try:
