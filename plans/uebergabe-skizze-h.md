@@ -356,6 +356,7 @@ hinten.
 | S18 | Was Stufe 6 im nächsten Projekt zeigte: In Bash bleibt der Startblock am Ende, und eine Stufe kann ihn verdrahten — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S18 gebaut 2026-12-12 — fertig** | `BL-429` | S |
 | S19 | Was die Sitzung des Beraters nach S18 zeigte: Der Berater verliert keine Stunden mehr an Denken, leere Antworten und doppelte Suche — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S19 gebaut 2026-12-12 — fertig** | `BL-430`…`BL-433` | M |
 | S20 | Was der Loop ab Stufe 6 im nächsten Projekt zeigte: Axel erkennt ein Doppel auch in Bash — **gefunden 2026-12-12 in `Feld K`, in der Analyse nach dem Loop; S20 gebaut 2026-12-12 — fertig** | `BL-436` | S |
+| S21 | Was das Update auf S20 zeigte: Die Schlussmeldung des Updates rät nicht, einen Cache von Python zu committen — **gefunden 2026-12-12 beim Update in `Feld K`; S21 gebaut 2026-12-12** | `BL-437` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -671,6 +672,25 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S21 — Was das Update auf S20 zeigte (eingeplant am 2026-12-12)
+
+Beim Update von `Feld K` auf S20 (23:22) lag vorher `tests/__pycache__/` im
+Baum; der Loop hatte die Tests mit pytest gefahren. Die Schlussmeldung des
+Installers nannte die acht Dateien darin unter „Nicht im Commit … Getrennt
+committen:“. Der Commit des Updates selbst war richtig (3 Pfade), aber wer
+dem Rat folgt, committet Bytecode (`BL-437`). Claude baute den Fix gleich,
+nach der Regel des Owners vom selben Tag.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S21 | `kit_stand.py commit-vorschlag` nimmt Pfade unter `__pycache__/` aus beiden Listen und aus der Pfadliste des Commits und nennt ihre Zahl als „nie committen“ (`BL-437`) | S |
+
+**S21 gebaut** (`118f62b`, 2026-12-12). Der Installer ruft das Werkzeug aus
+dem Kit, nicht aus dem Projekt: Das nächste Update meldet schon richtig, ein
+eigenes Update des Feldes braucht es dafür nicht.
+
+**Nachweis S21:** offen; `kit-test.sh` läuft nicht über Mitternacht.
 
 ## S20 — Was der Loop ab Stufe 6 zeigte (eingeplant am 2026-12-12)
 

@@ -1571,6 +1571,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Die Schlussmeldung des Updates rät nicht mehr, einen Cache von Python zu committen**
+  (`BL-437`; Skizze H, Welle S21). Im Feld lag vor einem Update `tests/__pycache__/`
+  im Baum, und die Meldung nannte jede Datei darin unter „Getrennt committen“. Jetzt
+  stehen Pfade unter `__pycache__/` in keiner Liste und nie im Commit des Updates;
+  eine Zeile nennt ihre Zahl.
+
 - **Axel erkennt ein Doppel auch in einem Projekt in Bash** (`BL-436`; Skizze H,
   Welle S20). Im Feld fanden Harry und Marv denselben Fehler dreimal; Franks Fix zum
   ersten behob alle drei, und die Tests der beiden anderen waren danach ohne

@@ -917,3 +917,7 @@ und OpenCode als Alternative zu Cline (`BL-435`).
 denselben Fehler dreimal; Franks Fix zum ersten behob alle drei, aber Axel
 suchte ein Doppel nur in Python, und zwei Funde gingen an den Menschen. Jetzt
 erkennt Axel ein Doppel auch in einem Projekt in Bash (`BL-436`).
+
+**S21 gebaut am 2026-12-12** (`118f62b`). Beim Update auf S20 riet die
+Schlussmeldung des Installers, einen Cache von Python zu committen; jetzt
+nennt sie ihn nur noch als „nie committen“ (`BL-437`).

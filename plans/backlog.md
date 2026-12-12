@@ -108,7 +108,9 @@ dazu ein zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als
 Alternative zu Cline (`BL-435`). Im Loop danach gingen zwei Funde an den
 Menschen, die Franks Fix zu einem dritten schon behoben hatte: Axel suchte
 ein Doppel nur in Python; Welle S20 hat das am selben Tag behoben
-(`BL-436`, abgetragen).
+(`BL-436`, abgetragen). Beim Update danach riet die Schlussmeldung des
+Installers, einen Cache von Python zu committen; Welle S21 hat das am
+selben Tag behoben (`BL-437`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
