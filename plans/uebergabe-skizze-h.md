@@ -761,6 +761,19 @@ skipped (Inhalt von `5e7707d`, vor dem Commit); Kit-Suite 2609 passed, rot nur
 Schritt 5d mit der Suite der Werkbank in der Installation (2529 passed); die
 README-Zahlen gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+**Im Feld gesehen (2026-12-13, 17:52).** Der Owner schickte einen
+Screenshot aus Cline: „Das ist bei Cline sichtbar.“ Zu sehen war eine neue
+Aufgabe, darunter „Hook: TaskStart“ und „Aborted“, sonst nichts. Der Berater
+lief nicht, und der Hook hielt richtig an; den Satz mit dem Befehl zeigt
+Cline 4.1.28 aber nicht. Im Code setzt seine Laufzeit für TaskStart nur den
+Status in die Zeile des Hooks, und den Grund aus `errorMessage` gibt sie
+nirgends aus. Claude legte vor: „A (Empfehlung): Im Howto steht dann bei den
+Regeln: „Hook: TaskStart“ mit „Aborted“ heißt: Berater starten, Nachricht
+noch einmal schicken. Sonst ändert sich nichts.“ und „B: Zusätzlich erscheint
+oben auf dem Bildschirm eine Meldung von GNOME mit dem Befehl.“ Der Owner:
+„A“. Regel 2 im Howto sagt es jetzt, und der Kopf von `cline_hook.py` nennt
+den Befund. Das Feld braucht dafür kein Update: Die Hooks dort tun dasselbe.
+
 ## S25 — Ein Auftrag mit Testdatei, ein roter Plan (eingeplant am 2026-12-13)
 
 Gefunden am laufenden Plan in `Feld K`, beobachtet auf Zuruf des Owners

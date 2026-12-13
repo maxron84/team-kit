@@ -13,8 +13,10 @@ WARUM
 WIE
     Cline 4.1.28 ruft unter Linux jede ausführbare Datei .clinerules/hooks/<Ereignis> des Projekts, schreibt die Daten
     des Ereignisses als JSON auf stdin, schließt stdin und liest von stdout ein JSON-Objekt mit cancel,
-    contextModification und errorMessage: cancel hält an, errorMessage ist der Grund, den Cline zeigt. Nach 30
-    Sekunden bricht Cline einen Hook ab, und ein Hook, der scheitert, hält nichts an. install --lokal legt diese
+    contextModification und errorMessage: cancel hält an. Den Grund in errorMessage zeigt Cline 4.1.28 nicht,
+    nur „Aborted“ in der Zeile „Hook: TaskStart“ (im Feld gesehen, 2026-12-13); darum sagt das Howto, was das
+    heißt (Wahl des Owners: „A“). Nach 30 Sekunden bricht Cline einen Hook ab, und ein Hook, der scheitert,
+    hält nichts an. install --lokal legt diese
     Datei dreimal dorthin, als TaskStart, TaskResume und UserPromptSubmit, auch das Update. Unter Windows erwartet
     Cline <Ereignis>.ps1; die legt die pwsh-Bahn noch nicht an (die Werkbank kann dort noch kein pwsh, Kit-BL-387).
 

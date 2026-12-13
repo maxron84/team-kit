@@ -31,8 +31,11 @@ pflegt.
 2. **Nach jedem Lauf** startest du den Berater wieder und beginnst in Cline
    eine neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter
    mit K1, Exit 0.“ Er liest den Stand selbst und sagt dir, was als Nächstes
-   kommt. Vergisst du ihn, hält Cline deine Nachricht an und nennt dir den
-   Befehl: `python3 team/werkbank/werkbank.py consultant`.
+   kommt. Vergisst du ihn, hält Cline deine Nachricht an: Dort steht dann
+   „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
+   und darunter „Aborted“. Das heißt: Berater starten mit
+   `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
+   einmal schicken.
 3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
    `python3 team/werkbank/werkbank.py stand`
 

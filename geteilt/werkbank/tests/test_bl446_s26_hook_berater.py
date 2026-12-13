@@ -106,5 +106,8 @@ def test_das_howto_nennt_es():
     howto = WURZEL / "doku" / "howto-lokal-mit-cline.md"
     if not howto.is_file():
         pytest.skip("Howto liegt hier nicht (Installation des Projekts)")
-    assert ("Vergisst du ihn, hält Cline deine Nachricht an und nennt dir den\n   Befehl: "
-            "`python3 team/werkbank/werkbank.py consultant`.") in howto.read_text(encoding="utf-8")
+    """Cline 4.1.28 zeigt den Grund eines Hooks nicht, nur „Aborted“ (im Feld gesehen); das Howto sagt, was das
+    heißt."""
+    assert ("„Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)\n   und darunter "
+            "„Aborted“. Das heißt: Berater starten mit\n   `python3 team/werkbank/werkbank.py consultant`") in \
+        howto.read_text(encoding="utf-8")
