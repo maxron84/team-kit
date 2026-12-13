@@ -11,6 +11,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Werkbank einstellen** (`BL-455`; Skizze H, Welle S30). `werkbank.py einstellen` zeigt, was die
+  Werkbank auf diesem Rechner nimmt: Hoster (LM Studio oder vLLM), Adresse, ob ein Schlüssel gesetzt ist,
+  Modell und Turbo samt Fenster. Mit `name=wert` ändert es sie jederzeit, für jedes Projekt auf dem Rechner,
+  in einer Datei unter `~/.werkbank`, nie im Repo; den Schlüssel fragt es ab. `--aus-cline` übernimmt Modell
+  und Fenster aus Clines Einstellungen, nur auf diesen Befehl. OpenRouter bleibt, wie es ist.
+
 - **Cline startet den Berater im Terminal** (`BL-451`; Skizze H, Welle S28). Läuft der Berater nicht und
   steht das Terminal des Projekts in tmux frei, tippt der Hook den Befehl dort ein, wie von Hand: Die Ausgabe
   steht dort, Strg+C beendet ihn dort, und die Nachricht geht weiter, sobald er lauscht. Sonst hält Cline an

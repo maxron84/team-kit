@@ -962,3 +962,7 @@ Test, den eine Stufe mit Absicht ändert, fällt schon im Plan auf und wird
 angepasst, wenn der Auftrag ihn nennt (`BL-453`); `verwerfen` räumt einen
 committeten Plan, solange nichts gebaut ist (`BL-452`); der Berater gibt
 die Sequenz wörtlich weiter (`BL-454`).
+
+**S30 gebaut am 2026-12-13** (`c270ac3`). Die Werkbank lässt sich je
+Rechner einstellen: Hoster (LM Studio oder vLLM), Adresse, Schlüssel und
+Modell samt Fenster, mit `werkbank.py einstellen`, jederzeit (`BL-455`).

@@ -365,7 +365,7 @@ hinten.
 | S27 | Was Kaskade 2 unnötig stolpern ließ: Eine Stufe ohne Neues fällt im Plan auf, `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S27 gebaut 2026-12-13** | `BL-447` bis `BL-450` | M |
 | S28 | Läuft der Berater nicht, tippt der Hook den Befehl in das Terminal des Projekts in tmux, wie von Hand; Ausgabe und Strg+C bleiben dort — **gewünscht 2026-12-13 während Kaskade 3; S28 gebaut 2026-12-13** | `BL-451` | S |
 | S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S29 gebaut 2026-12-13** | `BL-452` bis `BL-454` | M |
-| S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; eingeplant nach S29** | – | M |
+| S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; S30 gebaut 2026-12-13** | `BL-455` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -770,6 +770,20 @@ Befehl, nie von selbst.
 | Welle | Was | Größe |
 |---|---|---|
 | S30 | `werkbank.py einstellen` zeigt, was die Werkbank auf diesem Rechner nimmt: Hoster, Adresse, Modell und Turbo samt Fenster, und ob ein Schlüssel gesetzt ist (nie den Schlüssel selbst); mit `name=wert` ändert er es, jederzeit, in `~/.werkbank`, nie im Repo. Jede Rolle und der Berater nehmen es, `WERKBANK_URL` geht vor. `--aus-cline` übernimmt Modell und Fenster aus Clines Einstellungen. Mit vLLM als Hoster lädt die Werkbank nichts selbst | M |
+
+**S30 gebaut** (`c270ac3`, 2026-12-13). Die Werte liest die Werkbank einmal je
+Aufruf, beim Import von `modellwahl` und `lmsteuerung`; so bleiben die Namen
+`MODELL_GROSS` und `FENSTER`, die über achtzig Tests und jede Rolle nutzen.
+Die Grenzen einer Notiz rechnen sich aus dem Fenster (die Vorgabe bleibt 36000
+und 64000). Ohne eigenen Turbo ist der Turbo das Modell. Mit LM Studio liegt
+die Adresse auf diesem Rechner, denn `lms` steuert nur das LM Studio hier; ein
+Server anderswo heißt `hoster=vllm`. Der Vermittler des Beraters setzt das
+Modell der Werkbank in jede Anfrage, was Cline auch schickt; weicht Clines
+Model ID ab, warnt `einstellen` in einer Zeile. Die Tests lesen nie die
+Einstellungen der Maschine: Beide conftests setzen `WERKBANK_EINSTELLUNGEN` vor
+jedem Import. Offen: eine Probe mit einem echten vLLM (die Karte, vorher
+Bescheid) und mit einem Schlüssel an LM Studio.
+
 
 ## S28 — Cline startet den Berater im Terminal (eingeplant am 2026-12-13)
 
