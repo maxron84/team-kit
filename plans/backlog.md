@@ -128,7 +128,10 @@ Cline an den Berater, wenn er nicht läuft; der Hook startet selbst nichts
 (`BL-446`, Welle S26, abgetragen). Was Kaskade 2 im Feld unnötig stolpern
 ließ, fängt Welle S27 ab (`BL-447` bis `BL-450`, abgetragen). Auf Wunsch des
 Owners startet Cline den Berater im Terminal des Projekts, wenn er nicht
-läuft, wie von Hand (`BL-451`, Welle S28, abgetragen).
+läuft, wie von Hand (`BL-451`, Welle S28, abgetragen). Was Kaskade 3 im
+Feld zeigte, fängt Welle S29 ab: ein alter Test, den eine Stufe mit Absicht
+ändert, ein committeter Plan, der veraltet ist, und die gekürzte Sequenz
+(`BL-452` bis `BL-454`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

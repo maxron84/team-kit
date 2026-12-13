@@ -364,7 +364,7 @@ hinten.
 | S26 | Läuft der Berater nicht, hält Cline die Nachricht an und nennt den Befehl; der Hook startet selbst nichts — **gewünscht 2026-12-13, „B“; S26 gebaut 2026-12-13** | `BL-446` | S |
 | S27 | Was Kaskade 2 unnötig stolpern ließ: Eine Stufe ohne Neues fällt im Plan auf, `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S27 gebaut 2026-12-13** | `BL-447` bis `BL-450` | M |
 | S28 | Läuft der Berater nicht, tippt der Hook den Befehl in das Terminal des Projekts in tmux, wie von Hand; Ausgabe und Strg+C bleiben dort — **gewünscht 2026-12-13 während Kaskade 3; S28 gebaut 2026-12-13** | `BL-451` | S |
-| S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; eingeplant** | – | M |
+| S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S29 gebaut 2026-12-13** | `BL-452` bis `BL-454` | M |
 | S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; eingeplant nach S29** | – | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
@@ -714,7 +714,22 @@ Minuten grün (19:17), die Sequenz um 19:19. Danach stolperte sie fünfmal:
 
 | Welle | Was | Größe |
 |---|---|---|
-| S29 | `verwerfen` räumt auch einen committeten Plan samt Abnahmequellen und Sequenz, solange keine seiner Stufen gebaut ist, in einem Commit; `plan` und `stand` nennen das. Die Selbstprüfung von `plan` fährt auch die vorhandenen Tests der Dateien, die eine Stufe ändert; macht die Vorlage einen davon rot, hält `plan` vor dem Commit an und nennt den Test (Auftrag ergänzen). `abschluss` hält an, solange keine Stufe gebaut ist. Das Briefing: die Sequenz wörtlich und ganz, kein Befehl vor dem eigenen Schritt | M |
+| S29 | `verwerfen` räumt auch einen committeten Plan samt Abnahmequellen und Sequenz, solange keine seiner Stufen gebaut ist, in einem Commit; `plan` und `stand` nennen das (`BL-452`). `plan` fährt die vorhandenen Tests der Datei jeder Stufe gegen die Vorlage; nennt der Auftrag einen roten, passt der Testschreiber ihn an (er gilt vor und nach der Stufe), bau legt die Fassung hin (`bestand:`), sonst Exit 7 (`BL-453`). Das Briefing: die Sequenz wörtlich und ganz, kein Befehl zusammen mit einer Frage oder vor dem eigenen Schritt (`BL-454`) | M |
+
+**S29 gebaut** (`9e7eeb8`, 2026-12-13). Beim Bau gesehen: Eine Stufe darf im
+Plan nur Produktivcode ändern, und bau lehnt ein Abnahmeziel ab, das es schon
+gibt. Einen vorhandenen Test konnte darum kein Weg anpassen; die Regel dafür
+gab es schon bei Axel (ein Bestandstest gilt vor und nach dem Fix). Die
+Fassung schreibt der Testschreiber mit dem 72K, geprüft wird sie am
+Syntaxbaum (nur die roten Fälle anders, neu nur import-Zeilen), auf skip und
+xfail und mit zwei Läufen in Wegwerf-Kopien: vor der Stufe und gegen ihre
+Vorlage grün. Zurückgestellt, weil sie viele Tests des Abschlusses umbauen
+würde: eine Prüfung in `abschluss`, solange keine Stufe gebaut ist; ebenso eine
+Startprüfung für einen Zeiger auf eine abgeschlossene Kaskade (beide Bahnen).
+In `Feld K` geht Kaskade 3 nach dem Update so weiter: Der Auftrag nennt den
+Test schon, `stand` nennt `verwerfen` und `plan` neu. Der Fund HM-5 ist kein
+Fehler des Produkts; überholt setzt ihn der Berater mit dem Wort des Owners.
+
 
 ## S30 — Die Werkbank einstellen (eingeplant am 2026-12-13)
 

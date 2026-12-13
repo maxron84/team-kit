@@ -956,3 +956,9 @@ und `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne
 **S28 gebaut am 2026-12-13** (`dc815fa`). Läuft der Berater nicht, tippt
 der Hook den Befehl in das Terminal des Projekts in tmux, wie der Mensch
 es von Hand täte; Ausgabe und Strg+C bleiben dort (`BL-451`).
+
+**S29 gebaut am 2026-12-13** (`9e7eeb8`). Was Kaskade 3 zeigte: Ein alter
+Test, den eine Stufe mit Absicht ändert, fällt schon im Plan auf und wird
+angepasst, wenn der Auftrag ihn nennt (`BL-453`); `verwerfen` räumt einen
+committeten Plan, solange nichts gebaut ist (`BL-452`); der Berater gibt
+die Sequenz wörtlich weiter (`BL-454`).

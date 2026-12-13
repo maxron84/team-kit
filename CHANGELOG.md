@@ -1598,6 +1598,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein alter Test, den eine Stufe mit Absicht ändert, fällt schon im Plan auf** (`BL-453`; Skizze H, Welle
+  S29). `plan` fährt die vorhandenen Tests der Datei jeder Stufe gegen die Vorlage. Nennt der Auftrag die
+  Testdatei, passt der Testschreiber ihre roten Fälle an, so dass sie vor und nach der Stufe gelten; bau legt
+  die Fassung vor dem Modell hin und committet sie mit (`bestand:` im Bauauftrag). Sonst hält `plan` mit Exit 7
+  an und nennt den Test. Bisher hielt ein solcher Test erst den Bau auf, dreimal.
+- **`verwerfen` räumt auch einen committeten Plan, solange keine Stufe gebaut ist** (`BL-452`; Skizze H,
+  Welle S29), in einem eigenen Commit. Bisher stand eine Kaskade still, deren Plan committet und veraltet war.
+- **Der Berater gibt die Sequenz wörtlich und ganz weiter** (`BL-454`; Skizze H, Welle S29), und zusammen mit
+  einer Frage A, B oder C gibt er keinen Befehl.
 - **Eine Stufe, die nichts Neues bringt, fällt schon im Plan auf** (`BL-448`; Skizze H, Welle S27). Sind
   ihre Abnahmetests schon vor ihr grün, legt `plan` die letzte Stufe mit der davor zusammen, ohne einen
   Test zu verlieren; bringt schon Stufe 1 nichts Neues, hält `plan` an (Exit 7). Bisher lehnte erst `bau`
