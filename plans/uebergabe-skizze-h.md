@@ -367,6 +367,7 @@ hinten.
 | S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S29 gebaut 2026-12-13** | `BL-452` bis `BL-454` | M |
 | S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; S30 gebaut 2026-12-13** | `BL-455` | M |
 | S31 | Was der Plan nach S29 zeigte: Eine Naht des Fokus mit dem Ordner davor hält `plan` nicht mehr an — **gefunden 2026-12-13 in `Feld K`; S31 gebaut 2026-12-13** | `BL-456` | S |
+| S32 | Was der Abschluss von Kaskade 3 zeigte: Ein Fehler des Plans oder des Kits ist kein Fund im Beutebuch, einen Status setzt der Berater mit `beutebuch.py set`; das Buchen der Kosten committet den Ledger gleich mit — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; eingeplant für den 2026-12-14** | – | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -751,6 +752,32 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S32 — Was der Abschluss von Kaskade 3 zeigte (eingeplant am 2026-12-13)
+
+Nach dem Abschluss schrieb der Owner: „K3 ist abgeschlossen, Analyse und Vorschläge bitte.“ Kaskade 3 lief nach dem
+Update auf S29 von 21:59 bis 22:47 durch, alles lokal: Der Berater startete
+fünfmal von selbst (S28), keine Nachricht kam doppelt; `verwerfen` räumte den
+committeten Plan, der Testschreiber passte den alten Test an, bau baute Stufe 1
+im ersten Versuch (S29), und der Berater gab die Sequenz wörtlich weiter. Harry
+fand einen Fund, Frank behob ihn. Drei Stolpersteine blieben:
+
+1. Der erste Plan endete am Fokus mit Exit 6 (Ordner vor der Naht), und der
+   Berater ergänzte den Auftrag um eine Regel für die Form: S31.
+2. Der Fund HM-5 war ein Fehler des Plans, kein Fehler des Produkts. Beim
+   Schließen griff der Berater erst zu `werkbank.py doppel HM-5 --setzen`
+   (Exit 1, kein Doppel), dann zu `beutebuch.py set`.
+3. Nach dem Buchen der Kosten (`team-status --rollen-abschluss`) lag
+   `.budget-ledger` uncommittet; beim nächsten Start holt der Berater es nach,
+   ein unnötiger Schritt.
+
+Zur Wahl standen „A (Empfehlung): Sobald der Nachweis von S31 grün ist (gegen 23:15), spiele ich S30 („einstellen“)
+und S31 in dein Projekt ein … S32 baue ich morgen“ und „B: Alles erst morgen
+zusammen.“ Der Owner: „A“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S32 | Das Briefing: Ein Fehler des Plans oder des Kits kommt nicht ins Beutebuch (der Plan wird verworfen, ein Fehler des Kits geht mit `./kit-melden.sh` ans Kit); einen Status setzt der Berater nach dem Wort des Menschen mit `beutebuch.py set`, `doppel --setzen` nur, wo `stand` es vorschlägt. `stand` nennt im Schritt 4 das Buchen der Kosten samt Commit des Ledgers in einem Befehl | S |
+
 ## S31 — Was der Plan nach S29 zeigte (eingeplant am 2026-12-13)
 
 Nach dem Update auf S29 führte der Owner Kaskade 3 in `Feld K` weiter (sein
@@ -769,6 +796,21 @@ Auftrag um die Form der Naht, und der zweite Lauf ging durch.
 
 **S31 gebaut** (`0185a43`, 2026-12-13). Ins Feld kommt S31 mit S30 in der
 nächsten Pause; die laufende Kaskade 3 braucht es nicht mehr.
+
+**Nachweis S31:** `test_bl456_s31_naht_ohne_ordner.py` (zwei Fälle).
+Gegenprobe: `_ohne_ordner` aus `fokus_lesen` genommen, der erste Fall wird rot.
+Werkbank-Suite 2598 passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide
+vor dem Commit). `kit-test.sh` grün in 1870 s am Stand `a94bc9c`, Schritt 5d
+mit der Suite der Werkbank in der Installation (2587 passed); die
+README-Zahlen gemessen (336 Dateien, 261 Testdateien, 3079
+Fälle).
+
+**Im Feld gesehen (S29):** Nach dem zweiten Plan baute bau Stufe 1 der Kaskade
+3 um 22:29 in 11 s im ersten Versuch. Ihr Commit trägt drei Dateien: die
+geänderte Datei, den Abnahmetest und die angepasste Fassung des alten Tests.
+Aus dem Vergleich mit dem ganzen alten Text wurde einer auf die Rolle und den
+Anfang, der vor und nach der Stufe gilt. Danach liefen Harry, Frank (ein Fund,
+behoben) und Marv; der Abschluss lief, als dieser Nachweis endete.
 
 ## S30 — Die Werkbank einstellen (eingeplant am 2026-12-13)
 
