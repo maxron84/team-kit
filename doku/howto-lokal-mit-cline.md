@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S27, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S28, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -28,14 +28,18 @@ pflegt.
 1. **Das Modell kann nur einer nutzen.** Vor jedem Lauf beendest du den
    Berater mit **Strg+C** in seinem Terminal. Läuft er noch, endet der Lauf mit
    Exit 42, und die Meldung sagt: „Der Berater läuft und hält die Sperre“.
-2. **Nach jedem Lauf** startest du den Berater wieder und beginnst in Cline
-   eine neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter
-   mit K1, Exit 0.“ Er liest den Stand selbst und sagt dir, was als Nächstes
-   kommt. Vergisst du ihn, hält Cline deine Nachricht an: Dort steht dann
+2. **Nach jedem Lauf** beginnst du in Cline eine neue Aufgabe mit „Weiter mit
+   K<N>.“ und der Exit-Zahl, etwa „Weiter mit K1, Exit 0.“ Der Berater liest
+   den Stand selbst und sagt dir, was als Nächstes kommt. Starten musst du ihn
+   dafür nicht: Läuft dein Terminal in tmux und steht es im Ordner des
+   Projekts, ohne dass dort gerade etwas läuft, tippt Cline den Befehl dort
+   selbst ein, so wie du es tätest; die Ausgabe steht dort, und Strg+C beendet
+   ihn dort. Sonst hält Cline deine Nachricht an: Dort steht dann
    „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
    und darunter „Aborted“. Das heißt: Berater starten mit
    `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
-   einmal schicken.
+   einmal schicken. Steht dort „Aborted“, obwohl Cline den Befehl getippt hat,
+   ging der Berater gleich wieder aus; den Grund zeigt das Terminal.
 3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
    `python3 team/werkbank/werkbank.py stand`
 
@@ -164,7 +168,9 @@ python3 team/werkbank/werkbank.py consultant
 ```
 
 Das lädt das Modell, startet einen Vermittler und zeigt die Einstellungen für
-Cline. Lass dieses Terminal laufen. In Cline, unter den Einstellungen, für
+Cline. Lass dieses Terminal laufen. Läuft es in tmux (im Ordner des Projekts
+`tmux new -s NAME`), startet Cline den Berater später selbst, wenn er nicht
+läuft (Regel 2 oben). In Cline, unter den Einstellungen, für
 **Act** und für **Plan**:
 
 | Feld | Wert |
@@ -186,7 +192,8 @@ startest du selbst, im Terminal.
 
 **Wichtig:** Das Modell kann immer nur einer nutzen. Vor jedem Lauf (Plan,
 Aushärtung, Bau, Abschluss) beendest du den Berater mit **Strg+C** in seinem
-Terminal; danach startest du ihn wieder (Schritt 5, Befehl genügt).
+Terminal; danach startet ihn deine nächste Nachricht in Cline (Regel 2), sonst
+startest du ihn wieder (Schritt 5, Befehl genügt).
 
 1. **Auftrag:** Erzähl dem Berater, was du willst. Er fragt nach, mit
    Antworten A, B und C, und schreibt den Auftrag nach

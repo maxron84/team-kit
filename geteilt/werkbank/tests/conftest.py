@@ -63,6 +63,15 @@ def _keine_pruefwerkzeuge_der_maschine(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _kein_tmux_der_maschine(tmp_path, monkeypatch):
+    """Kein Test tippt in ein Terminal der Maschine (Welle S28, Kit-BL-451): Der Hook für Cline tippt den Befehl des
+    Beraters über tmux; im Test zeigt WERKBANK_TMUX ins Leere, und TMUX (der Server, in dem die Suite vielleicht
+    läuft) ist weg. Ein Test, der tmux braucht, startet einen eigenen Server mit eigenem Socket."""
+    monkeypatch.setenv("WERKBANK_TMUX", str(tmp_path / "kein-tmux-im-test" / "tmux"))
+    monkeypatch.delenv("TMUX", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _kein_openrouter_schalter(monkeypatch):
     """Kein Test erbt den Schalter WERKBANK_OPENROUTER aus der Shell (Owner 2026-11-20): sonst gingen Sitzungen und
     Anfragen der Attrappen ins Netz. Ein Test, der ihn braucht, setzt ihn selbst."""

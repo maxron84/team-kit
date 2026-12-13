@@ -250,6 +250,9 @@ HILFE_ENDE = """Verben:
                                 Exit 4: LM Studio nicht erreichbar oder Sperre belegt
                                 Sein Briefing fuer Cline: .clinerules/consultant.md (install --lokal
                                 legt es, wenn es fehlt)
+                                Fehlt er, startet ihn der Hook in Cline (.clinerules/hooks/), wenn das
+                                Terminal des Projekts in tmux frei ist: er tippt diesen Befehl dort ein,
+                                wie von Hand (Welle S28); sonst haelt Cline die Nachricht an
   verwerfen <plan>              Verwirft einen Plan, der nicht committet ist, etwa nach einem roten
                                 plan: die Datei des Plans und <planstamm>/stufe-<n>/; der Auftrag und
                                 der Entwurf im Notizordner bleiben
@@ -299,7 +302,11 @@ Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_BERATER_DENKSTUFE  Denkstufe des Beraters, wo Cline keine schickt: low, medium, high oder aus
                     (medium; nach einer leeren Antwort an der Grenze einmal low)
   WERKBANK_SPERRE   Sperrdatei, ein LM-Studio-Server pro Maschine (<Temp-Ordner>/werkbank-lmstudio.lock)
-                    daneben die Zustandsdatei mit .json: welche Modelle die Werkbank geladen hat
+                    daneben die Zustandsdatei mit .json: welche Modelle die Werkbank geladen hat, und die
+                    Sperre des Hooks in Cline mit .start
+  WERKBANK_BERATER_PORT  der Port, den der Hook in Cline prueft (1235 wie der Vermittler; fuer die Tests)
+  WERKBANK_TMUX     Aufruf von tmux fuer den Hook in Cline (tmux; die Tests geben einen eigenen Server an)
+  WERKBANK_HOOK_WARTEN_S  so lange wartet der Hook in Cline, bis der Berater lauscht, den er gestartet hat (25)
   WERKBANK_HEIM     Daten der Maschine, nie im Repo: Verlaeufe, Datensaetze der Benchmarks,
                     Arbeitsordner des Messstands (~/.werkbank)
   WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl

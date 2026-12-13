@@ -1,35 +1,62 @@
 #!/usr/bin/env python3
-"""Hook des local kit für Cline (Skizze H, Welle S26, Kit-BL-446): Läuft der Berater nicht, hält Cline die Nachricht
-an und nennt den Befehl, der ihn startet. Der Hook startet selbst nichts.
+"""Hook des local kit für Cline (Skizze H, Welle S26, Kit-BL-446; Welle S28, Kit-BL-451): Läuft der Berater nicht,
+tippt der Hook den Befehl in das Terminal des Projekts, wie der Mensch es von Hand täte, und wartet, bis der Berater
+lauscht. Geht das nicht, hält Cline die Nachricht an.
 
 WARUM
-    Vergisst der Mensch den Berater, schickt Cline seine Nachricht an 127.0.0.1:1235, und dort lauscht niemand; Cline
-    meldet dann nur einen Fehler der Verbindung. Der Owner fragte am 2026-12-13: „Wenn ich den Consultant in Cline
-    anschreibe, können wir den command "python3 team/werkbank/werkbank.py consultant" automatisch starten falls ich ihn
-    vergesse?“ Ein Start durch den Hook hätte den Berater aus seinem Terminal geholt. Der Owner: „Negativ, das
-    Terminalerlebnis soll bleiben wie es ist, nur die hook als Komfort.“ Gewählt hat er „B“: Der Hook startet
-    nichts, er hält die Nachricht an und nennt den Befehl.
+    Vergisst der Mensch den Berater, schickt Cline seine Nachricht an 127.0.0.1:1235, und dort lauscht niemand. Der
+    Owner fragte am 2026-12-13: „Wenn ich den Consultant in Cline anschreibe, können wir den command "python3
+    team/werkbank/werkbank.py consultant" automatisch starten falls ich ihn vergesse?“ Zu einem Start im Hintergrund:
+    „Negativ, das Terminalerlebnis soll bleiben wie es ist, nur die hook als Komfort.“ Gewählt hat er zuerst „B“: Der
+    Hook hielt nur an (Welle S26). Am Abend, mitten in Kaskade 3: „Ich brauche doch einen automatischen Consultant
+    Start über Cline Hook, es ist nervig ohne.“ und „Wie besprochen soll das Terminal Erlebnis das gleiche bleiben
+    wie per Hand.“ Darum startet der Hook nichts im Hintergrund und öffnet kein Fenster: Er tippt den Befehl in das
+    Terminal, in dem der Mensch ihn sonst selbst tippt. Die Ausgabe steht dort, Strg+C beendet den Berater dort.
 
 WIE
     Cline 4.1.28 ruft unter Linux jede ausführbare Datei .clinerules/hooks/<Ereignis> des Projekts, schreibt die Daten
     des Ereignisses als JSON auf stdin, schließt stdin und liest von stdout ein JSON-Objekt mit cancel,
-    contextModification und errorMessage: cancel hält an. Den Grund in errorMessage zeigt Cline 4.1.28 nicht,
-    nur „Aborted“ in der Zeile „Hook: TaskStart“ (im Feld gesehen, 2026-12-13); darum sagt das Howto, was das
-    heißt (Wahl des Owners: „A“). Nach 30 Sekunden bricht Cline einen Hook ab, und ein Hook, der scheitert,
-    hält nichts an. install --lokal legt diese
-    Datei dreimal dorthin, als TaskStart, TaskResume und UserPromptSubmit, auch das Update. Unter Windows erwartet
-    Cline <Ereignis>.ps1; die legt die pwsh-Bahn noch nicht an (die Werkbank kann dort noch kein pwsh, Kit-BL-387).
+    contextModification und errorMessage: cancel hält an. Den Grund in errorMessage zeigt Cline 4.1.28 nicht, nur
+    „Aborted“ in der Zeile „Hook: TaskStart“ (im Feld gesehen, 2026-12-13); darum sagt das Howto, was das heißt.
+    Nach 30 Sekunden bricht Cline einen Hook ab, und ein Hook, der scheitert, hält nichts an. install --lokal legt
+    diese Datei dreimal dorthin, als TaskStart, TaskResume und UserPromptSubmit, auch das Update. Unter Windows
+    erwartet Cline <Ereignis>.ps1; die legt die pwsh-Bahn noch nicht an (die Werkbank kann dort noch kein pwsh,
+    Kit-BL-387).
 
-    WERKBANK_BERATER_PORT setzt einen anderen Port (für die Tests); sonst gilt 1235 wie consultant.PORT.
+    Lauscht niemand, sucht der Hook in tmux einen freien Bereich (pane) des Projekts: in einer Sitzung, die an einem
+    Bildschirm hängt, im sichtbaren Fenster, im Ordner des Projekts (zwei Ebenen über dieser Datei, dort liegt
+    team/werkbank/werkbank.py), die Shell ohne Programm im Vordergrund und ohne Kind, nicht im Kopiermodus; der
+    aktive Bereich zuerst. Dorthin tippt er BEFEHL und Enter und wartet, bis der Vermittler lauscht, höchstens
+    WARTEN_S Sekunden. Lauscht er, geht die Nachricht weiter; läuft der Befehl nach der Frist noch, auch (Cline
+    versucht es dann selbst). Endet der Befehl vorher, etwa weil ein Lauf die Sperre von LM Studio hält, steht der
+    Grund im Terminal, und Cline hält an. Ohne tmux oder ohne freien Bereich tippt er nichts und hält an wie in S26.
+    Feuern zwei Hooks zugleich, wartet der zweite an einer Sperre neben der von LM Studio und sieht dann den Berater.
+
+    Für die Tests: WERKBANK_BERATER_PORT (sonst 1235 wie consultant.PORT), WERKBANK_TMUX (der Aufruf von tmux, etwa
+    mit einem eigenen Server; sonst tmux), WERKBANK_HOOK_WARTEN_S (sonst WARTEN_S) und WERKBANK_SPERRE (wie
+    lmsteuerung.sperrdatei; die Sperre des Starts liegt daneben, mit der Endung .start).
 """
+import contextlib
 import json
 import os
+import shlex
 import socket
+import subprocess
 import sys
+import tempfile
+import time
+from pathlib import Path
 
 PORT = 1235
 BEFEHL = "python3 team/werkbank/werkbank.py consultant"
 MELDUNG = f"Der Berater läuft nicht. Starte ihn mit {BEFEHL}, dann schick die Nachricht noch einmal."
+MELDUNG_ENDE = ("Der Berater ist gleich wieder ausgegangen; der Grund steht im Terminal des Projekts. Danach schick "
+                "die Nachricht noch einmal.")
+WARTEN_S = 25  # Cline bricht einen Hook nach 30 s ab
+ANLAUF_S = 1.5  # so lange darf die Shell brauchen, bis der getippte Befehl läuft
+SHELLS = frozenset({"bash", "zsh", "sh", "dash", "fish", "ksh", "mksh", "tcsh", "csh"})
+FORMAT = "\t".join(("#{pane_id}", "#{pane_pid}", "#{pane_current_command}", "#{pane_in_mode}", "#{pane_dead}",
+                    "#{session_attached}", "#{window_active}", "#{pane_active}", "#{pane_current_path}"))
 
 
 def berater_laeuft(port):
@@ -41,15 +68,147 @@ def berater_laeuft(port):
         return False
 
 
-def antwort(laeuft):
-    """Die Antwort an Cline: weiter, oder anhalten mit MELDUNG."""
-    return {"cancel": not laeuft, "contextModification": "", "errorMessage": "" if laeuft else MELDUNG}
+def antwort(laeuft, meldung=MELDUNG):
+    """Die Antwort an Cline: weiter, oder anhalten mit meldung."""
+    return {"cancel": not laeuft, "contextModification": "", "errorMessage": "" if laeuft else meldung}
+
+
+def _tmux(*args):
+    """tmux mit args (der Aufruf aus WERKBANK_TMUX, sonst tmux); die Ausgabe, oder None, wenn es nicht geht."""
+    befehl = shlex.split(os.environ.get("WERKBANK_TMUX") or "tmux") + list(args)
+    try:
+        r = subprocess.run(befehl, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def kinder(pid):
+    """Die Kinder des Prozesses pid laut /proc; None, wenn /proc es nicht sagt (dann gilt die Shell als belegt)."""
+    if not os.path.isdir(f"/proc/{pid}"):
+        return None
+    gefunden = []
+    for eintrag in os.listdir("/proc"):
+        if not eintrag.isdigit():
+            continue
+        try:
+            with open(f"/proc/{eintrag}/stat", encoding="utf-8", errors="replace") as datei:
+                stat = datei.read()
+        except OSError:
+            continue
+        felder = stat[stat.rfind(")") + 2:].split()  # nach „pid (Name) “: Zustand, Eltern, …
+        if len(felder) > 1 and felder[1] == str(pid):
+            gefunden.append(int(eintrag))
+    return gefunden
+
+
+def freie_bereiche(wurzel):
+    """Die Bereiche von tmux, in die der Hook tippen darf, der aktive zuerst: sichtbar (die Sitzung hängt an einem
+    Bildschirm, das Fenster ist ihr aktives), im Ordner wurzel, die Shell ohne Programm im Vordergrund und ohne
+    Kind, nicht im Kopiermodus. Liefert [(Bereich, pid der Shell), ...]; ohne tmux []."""
+    ausgabe = _tmux("list-panes", "-a", "-F", FORMAT)
+    if not ausgabe:
+        return []
+    ziel = Path(wurzel).resolve()
+    frei = []
+    for zeile in ausgabe.splitlines():
+        teile = zeile.split("\t", 8)
+        if len(teile) != 9:
+            continue
+        bereich, pid, befehl, modus, tot, angehaengt, fenster, aktiv, ort = teile
+        if modus != "0" or tot != "0" or angehaengt in ("", "0") or fenster != "1":
+            continue
+        if befehl.lstrip("-") not in SHELLS or not pid.isdigit() or not ort:
+            continue
+        try:
+            if Path(ort).resolve() != ziel:
+                continue
+        except OSError:
+            continue
+        if kinder(int(pid)) != []:
+            continue
+        frei.append((aktiv != "1", bereich, int(pid)))
+    return [(bereich, pid) for _, bereich, pid in sorted(frei)]
+
+
+def tippen(bereich):
+    """Tippt BEFEHL und Enter in den Bereich, wie der Mensch von Hand."""
+    if _tmux("send-keys", "-t", bereich, "-l", BEFEHL) is None:
+        return False
+    return _tmux("send-keys", "-t", bereich, "Enter") is not None
+
+
+def warten(port, pid, ende):
+    """Nach dem Tippen: "laeuft", sobald auf port jemand lauscht; "beendet", wenn die Shell pid nach ANLAUF_S kein
+    Kind mehr hat (der Befehl ist ausgegangen); bei ende "laedt", solange er noch läuft, sonst "beendet"."""
+    anlauf = time.monotonic() + ANLAUF_S
+    while True:
+        if berater_laeuft(port):
+            return "laeuft"
+        jetzt = time.monotonic()
+        if jetzt >= ende:
+            return "laedt" if kinder(pid) else "beendet"
+        if jetzt >= anlauf and not kinder(pid):
+            return "beendet"
+        time.sleep(0.2)
+
+
+@contextlib.contextmanager
+def startsperre(ende):
+    """Die Sperre des Starts neben der Sperre von LM Studio (Endung .start), höchstens bis ende: Feuern zwei Hooks
+    zugleich, tippt nur einer. Liefert True, wenn sie gehalten wird; ohne fcntl (Windows) oder nach ende False."""
+    try:
+        import fcntl
+    except ImportError:
+        yield False
+        return
+    sperre = Path(os.environ.get("WERKBANK_SPERRE") or Path(tempfile.gettempdir()) / "werkbank-lmstudio.lock")
+    try:
+        datei = open(sperre.with_suffix(".start"), "a+b")
+    except OSError:
+        yield False
+        return
+    with datei:
+        gehalten = False
+        while not gehalten:
+            try:
+                fcntl.flock(datei.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                gehalten = True
+            except OSError:
+                if time.monotonic() >= ende:
+                    break
+                time.sleep(0.2)
+        yield gehalten
+
+
+def starten(wurzel, port, ende):
+    """Tippt BEFEHL in den ersten freien Bereich und wartet (warten); ohne freien Bereich oder ohne
+    team/werkbank/werkbank.py unter wurzel None."""
+    if not (Path(wurzel) / "team" / "werkbank" / "werkbank.py").is_file():
+        return None
+    for bereich, pid in freie_bereiche(wurzel)[:1]:
+        if tippen(bereich):
+            sys.stderr.write(f"[hook] Berater gestartet: {BEFEHL} in tmux {bereich}\n")
+            return warten(port, pid, ende)
+    return None
 
 
 def main():
     sys.stdin.read()  # die Daten des Ereignisses: ganz lesen, Cline schließt stdin danach
     port = int(os.environ.get("WERKBANK_BERATER_PORT") or PORT)
-    print(json.dumps(antwort(berater_laeuft(port)), ensure_ascii=False))
+    ergebnis = "laeuft" if berater_laeuft(port) else None
+    if ergebnis is None:
+        ende = time.monotonic() + float(os.environ.get("WERKBANK_HOOK_WARTEN_S") or WARTEN_S)
+        wurzel = Path(os.path.abspath(__file__)).parents[2]  # .clinerules/hooks/<Ereignis> im Projekt
+        with startsperre(ende) as gehalten:
+            if berater_laeuft(port):  # ein anderer Hook hat ihn eben gestartet
+                ergebnis = "laeuft"
+            elif gehalten:
+                ergebnis = starten(wurzel, port, ende)
+    if ergebnis in ("laeuft", "laedt"):
+        print(json.dumps(antwort(True), ensure_ascii=False))
+    else:
+        print(json.dumps(antwort(False, MELDUNG_ENDE if ergebnis == "beendet" else MELDUNG), ensure_ascii=False))
     return 0
 
 
