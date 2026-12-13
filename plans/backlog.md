@@ -110,7 +110,11 @@ Menschen, die Franks Fix zu einem dritten schon behoben hatte: Axel suchte
 ein Doppel nur in Python; Welle S20 hat das am selben Tag behoben
 (`BL-436`, abgetragen). Beim Update danach riet die Schlussmeldung des
 Installers, einen Cache von Python zu committen; Welle S21 hat das am
-selben Tag behoben (`BL-437`, abgetragen).
+selben Tag behoben (`BL-437`, abgetragen). Im Abschluss danach plante der
+Berater auf unvollständige Belege hin eine Kaskade für zwei behobene Fehler
+(`BL-438`) und ließ den Abschluss fahren, während er selbst die Sperre von
+LM Studio hielt (`BL-439`); Welle S22 hat beides am 2026-12-13 behoben
+(abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

@@ -921,3 +921,10 @@ erkennt Axel ein Doppel auch in einem Projekt in Bash (`BL-436`).
 **S21 gebaut am 2026-12-12** (`118f62b`). Beim Update auf S20 riet die
 Schlussmeldung des Installers, einen Cache von Python zu committen; jetzt
 nennt sie ihn nur noch als „nie committen“ (`BL-437`).
+
+**S22 gebaut am 2026-12-13** (`fe1e6f5`). Im Abschluss der ersten Kaskade
+im nächsten Projekt meldete `fakten` zu zwei Funden, ihr Test fehle; er lag
+unter `plans/frank/` und war grün, und der Berater plante eine Kaskade für
+zwei behobene Fehler. Jetzt nennt `fakten` Franks Test, sein Urteil und die
+Akte (`BL-438`), und eine belegte Sperre nennt den Berater (`BL-439`). Die
+Denkstufe aus S19 wirkte: 11 statt 165 Minuten im Modell.

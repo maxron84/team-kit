@@ -1571,6 +1571,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Im Abschluss nennt `fakten` Franks Test und Axels Akte, und eine belegte Sperre nennt den Berater**
+  (`BL-438`, `BL-439`; Skizze H, Welle S22). Im Feld meldete `fakten` zu zwei Funden, ihr Test sei
+  nicht da. Franks Test lag aber unter `plans/frank/` und war grün, denn ein anderer Fix hatte den
+  Fehler behoben, und der Berater plante darauf eine Kaskade für zwei behobene Fehler. Jetzt lässt
+  `fakten` Franks Fassung in einer Wegwerf-Kopie laufen und nennt ihr Urteil, die Commits seither und
+  die Akte; ist der Test grün, heißt die Frage an den Menschen „überholt?“. Außerdem ließ der Berater
+  den Abschluss fahren, während er selbst die Sperre von LM Studio hielt. Die Meldung nennt jetzt den
+  Berater und den Weg, und sein Briefing nennt die 42 von `architekt.sh`.
+
 - **Die Schlussmeldung des Updates rät nicht mehr, einen Cache von Python zu committen**
   (`BL-437`; Skizze H, Welle S21). Im Feld lag vor einem Update `tests/__pycache__/`
   im Baum, und die Meldung nannte jede Datei darin unter „Getrennt committen“. Jetzt

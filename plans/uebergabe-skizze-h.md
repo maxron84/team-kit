@@ -357,6 +357,7 @@ hinten.
 | S19 | Was die Sitzung des Beraters nach S18 zeigte: Der Berater verliert keine Stunden mehr an Denken, leere Antworten und doppelte Suche — **gefunden 2026-12-12 in `Feld K`, auf Zuruf analysiert; S19 gebaut 2026-12-12 — fertig** | `BL-430`…`BL-433` | M |
 | S20 | Was der Loop ab Stufe 6 im nächsten Projekt zeigte: Axel erkennt ein Doppel auch in Bash — **gefunden 2026-12-12 in `Feld K`, in der Analyse nach dem Loop; S20 gebaut 2026-12-12 — fertig** | `BL-436` | S |
 | S21 | Was das Update auf S20 zeigte: Die Schlussmeldung des Updates rät nicht, einen Cache von Python zu committen — **gefunden 2026-12-12 beim Update in `Feld K`; S21 gebaut 2026-12-12** | `BL-437` | S |
+| S22 | Was der Abschluss von Kaskade 1 zeigte: `fakten` nennt Franks grünen Test und die Akte, eine belegte Sperre nennt den Berater — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S22 gebaut 2026-12-13** | `BL-438`, `BL-439` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -672,6 +673,44 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S22 — Was der Abschluss von Kaskade 1 zeigte (eingeplant am 2026-12-13)
+
+Am Morgen schrieb der Owner: „Abschluss ist ok, ich habe den Consultant
+darüber hinaus getrieben. Du darfst alle Tests fahren, pushen und den Verlauf
+im Felde analysieren.“ Kurz danach: „Ich habe ihn jetzt beendet“. Die Sitzung
+des Beraters in `Feld K` lief von 10:41 bis 11:10, mit dem Auftrag „Weiter mit
+K1, closeout.“; der Satz zu `HM-3` und `HM-4`, den Claude am Abend mitgegeben
+hatte, kam darin nicht vor.
+
+Der Befund aus dem Verlauf von Cline und dem Log von LM Studio:
+
+- Die Denkstufe aus S19 wirkt: 46 Anfragen, alle mit `medium`, zusammen 11,4
+  Minuten im Modell, die längste 66 s. Die Sitzung vom 12.12. hatte 87
+  Anfragen und 165 Minuten, 18 davon über drei Minuten.
+- Die fünf Antworten schrieb der Berater in drei Minuten, aus `fakten`. Zu
+  `HM-3` und `HM-4` stand dort „Reproducer-Test … gibt es nicht“; Franks
+  Fassung unter `plans/frank/` war grün, und Axels Akten sagten „Nichts
+  ändern“. Der Berater empfahl, die Tests schreiben zu lassen; der Owner
+  wählte „A“, und am Ende stand der Auftrag einer Kaskade 2 für die beiden
+  Funde (`BL-438`). An einer Kopie geprüft: Beide Fälle enden mit Exit 1 und
+  einer Meldung; offen ist nur eine leere Antwort des Modells.
+- Der Berater gab den Abschluss zu fahren, ohne sich zuerst beenden zu
+  lassen. Exit 42, die Meldung nannte nur die Sperre, und er widersprach der
+  richtigen 42 des Owners (`BL-439`). Danach gab er den Weg richtig an.
+
+Claude empfahl dem Owner, `HM-3` und `HM-4` auf überholt zu setzen und den
+Auftrag der Kaskade 2 auf die leere Antwort zu beschränken; das ändert der
+Berater mit ihm, nicht Claude.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S22 | `fakten` lässt Franks Fassung eines Reproducers in einer Wegwerf-Kopie laufen und nennt ihr Urteil, die Commits seither und die Akte; Antwort 5 fragt dann nach überholt (`BL-438`). Die Meldung einer belegten Sperre nennt den Berater, das Briefing die 42 von `architekt.sh` (`BL-439`) | S |
+
+**S22 gebaut** (`fe1e6f5`, 2026-12-13). Das Update in `Feld K` wartet auf die
+Freigabe des Owners.
+
+**Nachweis S22:** offen.
 
 ## S21 — Was das Update auf S20 zeigte (eingeplant am 2026-12-12)
 
