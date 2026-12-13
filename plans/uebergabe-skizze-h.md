@@ -708,7 +708,15 @@ so zeigt, wie er gemeint ist, zeigt erst das Update. Offen: Unter Windows
 erwartet Cline `<Ereignis>.ps1`, die legt die pwsh-Bahn noch nicht an
 (`BL-387`).
 
-**Nachweis S26:** offen.
+**Nachweis S26:** `test_bl446_s26_hook_berater.py` (sechs Fälle; in einer
+Installation laufen drei, die anderen brauchen die Kit-Ablage). Gegenprobe:
+fünf Stellen einzeln zurückgedreht, je wird der passende Fall rot. Eine
+frische Installation mit `--lokal` legte die drei Hooks ausführbar ab, und
+der Hook antwortete ohne Berater mit dem Satz. Werkbank-Suite 2536 passed, 13
+skipped (Inhalt von `5e7707d`, vor dem Commit); Kit-Suite 2609 passed, rot nur
+`test_bl173` (`b3f28f4`). `kit-test.sh` grün in 1840 s am Stand `b3f28f4`,
+Schritt 5d mit der Suite der Werkbank in der Installation (2529 passed); die
+README-Zahlen gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 ## S25 — Ein Auftrag mit Testdatei, ein roter Plan (eingeplant am 2026-12-13)
 
