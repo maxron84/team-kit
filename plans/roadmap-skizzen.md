@@ -943,3 +943,7 @@ Git (`BL-443`).
 **S25 gebaut am 2026-12-13** (`7e3bb0d`). Ein Auftrag mit neuer Testdatei
 hält `plan` vor dem Modell an (`BL-444`), und einen Plan aus einem roten
 Lauf nennt `stand` beim Namen, mit `werkbank.py verwerfen` (`BL-445`).
+
+**S26 gebaut am 2026-12-13** (`5e7707d`). Läuft der Berater nicht, hält
+Cline die Nachricht an und nennt den Befehl, der ihn startet; der Hook
+startet selbst nichts, das Terminal bleibt, wie es ist (`BL-446`).

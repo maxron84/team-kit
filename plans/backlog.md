@@ -123,7 +123,9 @@ beweisen, was der Mensch nicht sehen kann (`BL-442`), und nimmt den Cache
 von Python aus Git (`BL-443`); beides abgetragen. Am Plan der nächsten
 Kaskade zeigte sich, dass ein Auftrag mit neuer Testdatei den Planer in die
 Irre führt und `stand` einen roten Plan nicht erkannte; Welle S25 fängt
-beides ab (`BL-444`, `BL-445`, abgetragen).
+beides ab (`BL-444`, `BL-445`, abgetragen). Auf Wunsch des Owners erinnert
+Cline an den Berater, wenn er nicht läuft; der Hook startet selbst nichts
+(`BL-446`, Welle S26, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

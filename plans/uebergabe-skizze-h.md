@@ -361,6 +361,7 @@ hinten.
 | S23 | Was der Owner nach dem Abschluss brauchte: eine Übersicht im Howto und gegliederte Antworten des Beraters, ab einer Schwelle kurz und ausführlich — **gewünscht 2026-12-13; S23 gebaut 2026-12-13** | `BL-440`, `BL-441` | S |
 | S24 | „Proper guidance“: Das Kit beweist ein Doppel selbst, `stand` führt den Berater, und der Mensch antwortet nur mit „ja“ oder A, B, C; `--lokal` nimmt den Cache von Python aus Git — **entschieden 2026-12-13: „A“; S24 gebaut 2026-12-13** | `BL-442`, `BL-443` | M |
 | S25 | Ein Auftrag mit neuer Testdatei hält `plan` vor dem Modell an, und `stand` nennt einen roten Plan beim Namen, mit `verwerfen` — **gefunden 2026-12-13 am Plan in `Feld K`; S25 gebaut 2026-12-13** | `BL-444`, `BL-445` | S |
+| S26 | Läuft der Berater nicht, hält Cline die Nachricht an und nennt den Befehl; der Hook startet selbst nichts — **gewünscht 2026-12-13, „B“; S26 gebaut 2026-12-13** | `BL-446` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -676,6 +677,38 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S26 — Cline erinnert an den Berater (eingeplant am 2026-12-13)
+
+Während der Kaskade 2 in `Feld K` fragte der Owner: „Wenn ich den Consultant in Cline anschreibe, können wir den command "python3 team/werkbank/werkbank.py consultant" automatisch starten falls ich ihn vergesse?“ Cline 4.1.28
+kennt Hooks: ausführbare Dateien unter `.clinerules/hooks/`, die es vor dem
+Start einer Aufgabe und vor jeder Nachricht ruft und die anhalten können.
+Claude schlug vor, dass der Hook den Berater im Hintergrund startet und ein
+Lauf ihn selbst beendet. Der Owner: „Ich möchte die Ausgaben weiterhin im Terminal haben, und noch eine Zwischenfrage, wir entwickeln gerade nur lokal und nicht cloud, richtig? Cloud soll nur bei meiner expliziten Anweisung dran kommen, ich mag es so wie es derzeit ist.“ Auf ein eigenes
+Terminalfenster: „Negativ, das Terminalerlebnis soll bleiben wie es ist, nur die hook als Komfort.“ Zur Wahl standen dann „A (Empfehlung): Fehlt der
+Berater, startet der Hook ihn in deinem tmux …“ und „B: Der Hook startet
+nichts. Er hält deine Nachricht an und sagt dir: „Der Berater läuft nicht. Starte ihn mit python3 team/werkbank/werkbank.py consultant, dann schick die Nachricht noch einmal.““ Der Owner: „B“.
+
+Zur Zwischenfrage bestätigte Claude: Alles in diesem Strang ist für das local
+kit, mit dem Modell auf seiner Karte; entfernt (OpenRouter) nur auf
+ausdrücklichen Zuruf, so wie es die Regel des Kits schon sagt.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S26 | `geteilt/werkbank/cline_hook.py`: Nimmt auf 127.0.0.1:1235 niemand die Verbindung an, hält Cline mit dem Satz an, sonst geht die Nachricht weiter; startet nichts. `install --lokal` und das Update legen ihn als `TaskStart`, `TaskResume` und `UserPromptSubmit` unter `.clinerules/hooks/` ab, ausführbar; eine fremde Datei dieses Namens bleibt. Das Howto nennt es in Regel 2 (`BL-446`) | S |
+
+**S26 gebaut** (`5e7707d`, 2026-12-13). Nachgelesen in Cline 4.1.28: Unter Linux
+ruft Cline `.clinerules/hooks/<Ereignis>`, wenn die Datei ausführbar ist,
+schreibt JSON auf stdin und schließt es, wartet höchstens 30 Sekunden und
+liest ein JSON-Objekt mit `cancel`, `contextModification` und
+`errorMessage`; Hooks sind ab Werk an. Eine frische Installation mit
+`--lokal` legt die drei Hooks ausführbar ab, und der Hook antwortet ohne
+Berater mit dem Satz. Im Feld ist er noch nicht gesehen: Ob Cline den Satz
+so zeigt, wie er gemeint ist, zeigt erst das Update. Offen: Unter Windows
+erwartet Cline `<Ereignis>.ps1`, die legt die pwsh-Bahn noch nicht an
+(`BL-387`).
+
+**Nachweis S26:** offen.
 
 ## S25 — Ein Auftrag mit Testdatei, ein roter Plan (eingeplant am 2026-12-13)
 

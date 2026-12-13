@@ -11,6 +11,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Cline erinnert an den Berater** (`BL-446`; Skizze H, Welle S26). Läuft der Berater nicht, hält ein
+  Hook in `.clinerules/hooks/` die Nachricht an und nennt den Befehl, der ihn startet; er startet selbst
+  nichts, das Terminal bleibt, wie es ist. `install --lokal` und das Update legen ihn ab.
+
 - **„Proper guidance“: Was das Kit beweisen kann, beweist es selbst** (`BL-442`; Skizze H, Welle S24).
   Der Owner: „Das ist viel zu technisch und außerhalb meines scopes als Anwender des teamkit local.“ Ist
   Franks Test eines Funds ohne Änderung grün, sucht das Kit ohne Modell den Commit, der ihn grün gemacht
