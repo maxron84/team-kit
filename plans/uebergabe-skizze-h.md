@@ -366,6 +366,7 @@ hinten.
 | S28 | Läuft der Berater nicht, tippt der Hook den Befehl in das Terminal des Projekts in tmux, wie von Hand; Ausgabe und Strg+C bleiben dort — **gewünscht 2026-12-13 während Kaskade 3; S28 gebaut 2026-12-13** | `BL-451` | S |
 | S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S29 gebaut 2026-12-13** | `BL-452` bis `BL-454` | M |
 | S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; S30 gebaut 2026-12-13** | `BL-455` | M |
+| S31 | Was der Plan nach S29 zeigte: Eine Naht des Fokus mit dem Ordner davor hält `plan` nicht mehr an — **gefunden 2026-12-13 in `Feld K`; S31 gebaut 2026-12-13** | `BL-456` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -749,6 +750,25 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S31 — Was der Plan nach S29 zeigte (eingeplant am 2026-12-13)
+
+Nach dem Update auf S29 führte der Owner Kaskade 3 in `Feld K` weiter (sein
+Terminal frisch: „Jetzt ist tmux frisch“). `verwerfen` räumte den committeten
+Plan in einem Commit (`BL-452`), und im zweiten Plan passte der Testschreiber
+den alten Test aus Kaskade 1 im ersten Versuch an (`bestand-1`, 45 s,
+`BL-453`); der Plan trägt `bestand: tests/test_k1_stufe3.py`. Der erste Plan
+endete aber nach drei Versuchen am Fokus mit Exit 6: Das Modell schrieb die
+Naht jedes Mal mit dem Ordner davor (`naht: src/<datei>.sh.<funktion>: …`),
+der Leser verlangt `<modul>.<funktion>`. Der Berater ergänzte daraufhin den
+Auftrag um die Form der Naht, und der zweite Lauf ging durch.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S31 | `fokus_lesen` nimmt vor einer Naht den Ordner einer Datei aus dem Schnitt weg, wie seit S14a die Endung; das Briefing: Regeln für die Form des Plans gehören nicht in den Auftrag (`BL-456`) | S |
+
+**S31 gebaut** (`0185a43`, 2026-12-13). Ins Feld kommt S31 mit S30 in der
+nächsten Pause; die laufende Kaskade 3 braucht es nicht mehr.
 
 ## S30 — Die Werkbank einstellen (eingeplant am 2026-12-13)
 

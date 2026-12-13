@@ -1604,6 +1604,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine Naht des Fokus mit dem Ordner davor bringt `plan` nicht mehr zu Fall** (`BL-456`; Skizze H, Welle
+  S31). Schreibt das Modell `naht: src/<datei>.<funktion>: …`, fällt der Ordner einer Datei aus dem Schnitt weg,
+  wie seit S14a die Endung. Bisher endete `plan` nach drei solchen Antworten mit Exit 6.
 - **Ein alter Test, den eine Stufe mit Absicht ändert, fällt schon im Plan auf** (`BL-453`; Skizze H, Welle
   S29). `plan` fährt die vorhandenen Tests der Datei jeder Stufe gegen die Vorlage. Nennt der Auftrag die
   Testdatei, passt der Testschreiber ihre roten Fälle an, so dass sie vor und nach der Stufe gelten; bau legt

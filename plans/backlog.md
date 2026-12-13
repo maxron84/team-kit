@@ -132,7 +132,8 @@ läuft, wie von Hand (`BL-451`, Welle S28, abgetragen). Was Kaskade 3 im
 Feld zeigte, fängt Welle S29 ab: ein alter Test, den eine Stufe mit Absicht
 ändert, ein committeter Plan, der veraltet ist, und die gekürzte Sequenz
 (`BL-452` bis `BL-454`, abgetragen). Auf Wunsch des Owners lässt sich die
-Werkbank je Rechner einstellen (`BL-455`, Welle S30, abgetragen).
+Werkbank je Rechner einstellen (`BL-455`, Welle S30, abgetragen). Eine Naht
+mit dem Ordner davor hält `plan` nicht mehr an (`BL-456`, Welle S31, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
