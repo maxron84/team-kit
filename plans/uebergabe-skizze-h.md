@@ -700,7 +700,12 @@ Menschen. Die kurze Fassung steht oben, damit er sie zuerst liest; „Jetzt
 du:“ bleibt am Ende. Das Update in `Feld K` wartet auf die Freigabe des
 Owners.
 
-**Nachweis S23:** offen.
+**Nachweis S23:** `test_bl440_bl441_s23_howto_und_berater.py` (vier Fälle,
+alle vier gegen den Stand vor S23 rot). Werkbank-Suite 2503 passed, 13
+skipped; Kit-Suite 2609 passed, rot nur `test_bl173` (beide an `4a20c9c`).
+`kit-test.sh` grün in 1807 s am Stand `4a20c9c`, Schritt 5d mit der Suite der
+Werkbank in der Installation (2502 passed); die README-Zahlen gemessen (336
+Dateien, 261 Testdateien, 3079 Fälle).
 
 ## S22 — Was der Abschluss von Kaskade 1 zeigte (eingeplant am 2026-12-13)
 
