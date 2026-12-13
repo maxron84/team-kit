@@ -710,7 +710,16 @@ Berater mit ihm, nicht Claude.
 **S22 gebaut** (`fe1e6f5`, 2026-12-13). Das Update in `Feld K` wartet auf die
 Freigabe des Owners.
 
-**Nachweis S22:** offen.
+**Nachweis S22:** `test_bl438_bl439_s22_abschluss.py` (zwölf Fälle, zehn
+davon ohne den Fix rot). Der erste Lauf zeigte eine Lücke im eigenen Entwurf:
+Ein Test, der schon beim Sammeln scheitert, hieß „Der Fehler besteht“; jetzt
+heißt er „läuft nicht sauber“, rot ist nur ein Lauf, der an einer Prüfung
+scheitert. Werkbank-Suite 2503 passed, 13 skipped (`fe1e6f5`); Kit-Suite 2605
+passed, rot nur `test_bl173` (`1340402`). `kit-test.sh` grün in 1852 s am
+Stand `1340402`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2502 passed). README-Prüfer grün: 345 Archiv-Einträge, höchste Nummer
+`BL-439`, 31 offene Einträge; die Zahlen der Installation bleiben (335
+Dateien, 260 Testdateien, 3075 Fälle).
 
 ## S21 — Was das Update auf S20 zeigte (eingeplant am 2026-12-12)
 
