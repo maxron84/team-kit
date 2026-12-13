@@ -730,6 +730,25 @@ In `Feld K` geht Kaskade 3 nach dem Update so weiter: Der Auftrag nennt den
 Test schon, `stand` nennt `verwerfen` und `plan` neu. Der Fund HM-5 ist kein
 Fehler des Produkts; überholt setzt ihn der Berater mit dem Wort des Owners.
 
+**Nachweis S29:** `test_bl452_bl454_s29_was_kaskade3_zeigte.py` (zwölf
+Fälle, drei davon fahren bau als Prozess gegen eine Attrappe des Servers: mit
+der Fassung aus dem Plan grün, auch erst im zweiten Versuch, ohne sie Exit 6
+wie in `Feld K`). Gegenprobe: elf Stellen einzeln zurückgedreht, je wird der
+passende Fall rot; dabei fiel auf, dass Python einen gleich großen Stand aus
+derselben Sekunde aus seinem Cache lud, die Gegenprobe läuft darum ohne Cache.
+Der Test von S25, der einen committeten Plan stehen sah, prüft jetzt einen, nach
+dem gebaut wurde. Elf ältere Tests bauen sich einen Lauf von bau ohne das neue
+Feld; bau liest es darum nachsichtig, wie die Notiz zu Signaturen in Tests es
+verlangt (die erste Werkbank-Suite war deshalb elfmal rot). An einer Kopie
+von `Feld K` nennt `stand` den Test `tests/test_k1_stufe3.py` aus dem Grund
+des Baus und als Weg `verwerfen` und `plan` neu; `verwerfen` räumte dort den
+Plan von Kaskade 3 samt Sequenz und Abnahmequelle in einem Commit weg.
+Werkbank-Suite 2577
+passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
+`kit-test.sh` grün in 1871 s am Stand `c33ea04`, Schritt 5d mit der Suite
+der Werkbank in der Installation (2567 passed); die README-Zahlen
+gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
+
 
 ## S30 — Die Werkbank einstellen (eingeplant am 2026-12-13)
 
