@@ -709,7 +709,17 @@ Closeout. Sie zählt jetzt nur vor dem Closeout (ein eigener Fall). An der
 Kopie nennt Schritt 4 jetzt „team-status --rollen-abschluss 2 produkt“. Das
 Update in `Feld K` kommt nach dem Nachweis, mit dem Wort des Owners.
 
-**Nachweis S27:** offen.
+**Nachweis S27:** `test_bl447_bl450_s27_stufe_ledger_domaene.py` (elf
+Fälle). Gegenprobe: neun Stellen einzeln zurückgedreht, je wird der passende
+Fall rot. Der Test des Plan-Laufs (`test_k31_planer_lauf.py`) baute mit
+Abnahmetests, die schon vor jeder Stufe grün waren; die neue Prüfung hielt
+ihn mit Exit 7 an, und er bekam Tests, die vor ihrer Stufe rot sind. An einer
+Kopie des Felds nach Kaskade 2 nennt `stand` jetzt Schritt 4 mit „produkt“.
+Werkbank-Suite 2547 passed, 13 skipped; Kit-Suite 2609 passed, rot nur
+`test_bl173` (beide an `a1feea2`). `kit-test.sh` grün in 1858 s am Stand
+`a1feea2`, Schritt 5d mit der Suite der Werkbank in der Installation (2539
+passed); die README-Zahlen gemessen (336 Dateien, 261 Testdateien, 3079
+Fälle).
 
 ## S26 — Cline erinnert an den Berater (eingeplant am 2026-12-13)
 
