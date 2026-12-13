@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S24, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S25, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -58,7 +58,7 @@ dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
 | 46 | Fragen oder Funde an dich; am Ende des Baus normal | Berater starten: „Weiter mit K<N>, Exit 46.“ |
 | 42 | Das Modell war nicht erreichbar, meist lief der Berater noch. | Berater beenden, den Befehl noch einmal fahren |
 | 47 | nicht quittiert: Ein Lauf schrieb, wo er nicht durfte. | Berater starten und fragen; nichts von Hand richten |
-| 1 | ohne Ergebnis | Berater: „Lies das Protokoll und erklär mir den letzten Fehler.“ |
+| 1 | ohne Ergebnis, etwa ein Plan, dessen Prüfung rot blieb | Berater starten: „Weiter mit K<N>, Exit 1.“ |
 | 2 | falsch bedient, es lief nichts | Befehl prüfen, den Berater fragen |
 | 130 | Du hast abgebrochen (Strg+C). | den Befehl noch einmal fahren |
 

@@ -42,10 +42,14 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade.
    Kopf mit den Zeilen Plan (beginnt mit „Kaskade <N> — “), Typ, Auftrag und Vorbild, dann eine Zeile
    `---`, dann die Abschnitte Lage, Entscheide und Schnittstelle. Kein Code, keine Tests, keine Überschrift Stufe.
+   Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest; nennt der Auftrag eine
+   Datei unter dem Testordner, die es nicht gibt, hält `plan` vor dem Modell an (Exit 46).
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Committen.
 2. Der Mensch: `{{RUF}}architekt{{ENDUNG}} plan {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`. Bei Exit 0
    liest du den Plan gegen den Auftrag und committest ihn mit seinen Abnahmetests (unter `<planstamm>/stufe-<n>/`).
+   Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
+   `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
 3. Der Mensch: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Bei Exit 0 committest du `<planstamm>/sequenz.md`.
    Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits.
 4. Closeout: Der Mensch fährt `{{RUF}}architekt{{ENDUNG}} abschluss <plan>`. Der erste Lauf legt

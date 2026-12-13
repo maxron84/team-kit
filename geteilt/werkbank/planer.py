@@ -2,8 +2,10 @@
 erst den Schnitt der Stufen, dann je Stufe die Vorlage, dann den Fokus. Das Programm legt die Stücke hin, prüft jede
 Antwort, setzt den Plan zusammen und lässt danach je Stufe den Abnahmetest schreiben, mit demselben Modell."""
 import ast
+import contextlib
 import os
 import re
+import subprocess
 import sys
 import textwrap
 import time
@@ -105,7 +107,8 @@ def auftrag_lesen(wurzel, pfad):
     plan, wurzel = m.group(1) + ".md", Path(wurzel)
     n = abschluss.kaskade(plan)
     if (wurzel / plan).exists():
-        raise PlanFalsch(f"{plan}: den Plan gibt es schon")
+        raise PlanFalsch(f"{plan}: den Plan gibt es schon; ist er nicht committet, räumt ihn werkbank.py verwerfen "
+                         f"{plan} weg (Kit-BL-445)")
     try:
         text = (wurzel / p).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError) as fehler:
@@ -134,6 +137,74 @@ def auftrag_lesen(wurzel, pfad):
         if pfad.is_file() and pfad.is_relative_to(wurzel_res):
             dateien.append(d)
     return {"pfad": p, "plan": plan, "n": n, "text": text, "kopf": kopf, "rumpf": rumpf, "dateien": dateien}
+
+
+# Welle S25 (Kit-BL-444): Ein Auftrag, der eine neue Testdatei verlangt, führt den Planer zu einer Stufe, die eine
+# zweite Datei anlegt, und das kann keine Stufe. Im Feld legte das Modell die Testdatei darum aus dem Startblock des
+# Skripts an, und die Selbstprüfung blieb nach 25 Minuten rot.
+_ABNAHMETEST = re.compile(r"(?:^|/)test_k\d+_stufe\d+\.py$")
+
+
+def neue_testdateien(wurzel, text):
+    """Die Pfade unter dem Testordner (kitpfade.testordner), die text nennt und die es unter wurzel nicht gibt, jeder
+    einmal, in ihrer Folge; ohne die Abnahmetests der Werkbank (test_k<N>_stufe<M>.py). Ein Pfad beginnt mit einem
+    Wort: plans/frank/hm-3/stufe-1/tests/… zählt nicht (Welle S25, Kit-BL-444)."""
+    ordner = re.escape(kitpfade.testordner())
+    muster = re.compile(rf"(?<![\w./-]){ordner}/(?:[\w-]+/)*[\w.-]*[\w-]\.[A-Za-z0-9]+\b")
+    return [d for d in dict.fromkeys(muster.findall(text))
+            if not _ABNAHMETEST.search(d) and not (Path(wurzel) / d).exists()]
+
+
+def testdatei_meldung(wurzel, auftrag):
+    """Ein Satz, wenn der Auftrag eine neue Testdatei verlangt (neue_testdateien), sonst leer; ohne lesbaren Auftrag
+    leer, den Fehler meldet dann auftrag_lesen (Welle S25, Kit-BL-444)."""
+    try:
+        text = (Path(wurzel) / auftrag).read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return ""
+    neu = neue_testdateien(wurzel, text)
+    if not neu:
+        return ""
+    return (f"Der Auftrag verlangt eine neue Testdatei: {', '.join(neu)}. Die Tests schreibt die Werkbank selbst, je "
+            f"Stufe einen Abnahmetest unter {kitpfade.testordner()}/, und eine Stufe ändert nur Code. Nimm die Datei "
+            "aus dem Auftrag; das Verhalten, das sie prüfen sollte, bleibt stehen (Kit-BL-444).")
+
+
+def _test_oder(datei, satz):
+    """satz, und liegt datei unter dem Testordner, der Grund dazu (Welle S25, Kit-BL-444): Im Feld folgte auf „keine
+    Datei src/<name>.sh“ eine Stufe, die die Testdatei aus dem Code anlegte."""
+    if kitpfade.unter(os.path.normpath(datei).replace(os.sep, "/"), kitpfade.testordner()):
+        return (f"{satz}; sie ist eine Testdatei, und die Tests schreibt die Werkbank selbst, je Stufe den "
+                "Abnahmetest: Diese Stufe entfällt, und keine andere legt die Datei an. Das Verhalten prüft der "
+                "Abnahmetest der Stufe, die es baut")
+    return satz
+
+
+def verwerfen(wurzel, plan):
+    """Verwirft einen Plan, der nicht committet ist: die Datei des Plans und jede Datei unter <planstamm>/stufe-<n>/;
+    der Auftrag und der Entwurf im Notizordner bleiben (Welle S25, Kit-BL-445). Liefert die verworfenen Pfade.
+    PlanFalsch, wenn plan kein Plan ist, es nichts zu verwerfen gibt oder Git eine der Dateien kennt."""
+    p, wurzel = Path(plan).as_posix(), Path(wurzel)
+    if not re.fullmatch(rf"{re.escape(kitpfade.planordner())}/team-kaskade-\d+-[A-Za-z0-9-]+\.md", p):
+        raise PlanFalsch(f"{plan} ist kein Plan ({kitpfade.planordner()}/team-kaskade-<N>-<name>.md)")
+    stamm = wurzel / p[:-3]
+    dateien = ([wurzel / p] if (wurzel / p).is_file() else []) + sorted(
+        f for f in stamm.glob("stufe-*/**/*") if f.is_file())
+    if not dateien:
+        raise PlanFalsch(f"{p}: nichts zu verwerfen")
+    rel = [f.relative_to(wurzel).as_posix() for f in dateien]
+    r = subprocess.run(["git", "-C", str(wurzel), "ls-files", "-z", "--", *rel], capture_output=True)
+    if r.returncode != 0:
+        raise PlanFalsch(f"{p}: git ls-files scheiterte: {r.stderr.decode('utf-8', 'replace').strip()[-200:]}")
+    erfasst = [d for d in r.stdout.decode("utf-8", "replace").split("\0") if d]
+    if erfasst:
+        raise PlanFalsch(f"{p}: Git kennt {', '.join(erfasst[:3])}; was committet ist, verwirft verwerfen nicht")
+    for f in dateien:
+        f.unlink()
+    for d in sorted((d for d in stamm.glob("stufe-*/**") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
+        with contextlib.suppress(OSError):
+            d.rmdir()
+    return rel
 
 
 def _datei_zeilen(p, rel, sprache=PY):
@@ -263,7 +334,7 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             d = s["datei"] = s["datei"][0]
             if gestaffelt:
                 if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
-                    fehler.append(f"{wo}: {d} ist keine Datei in {prod}/")
+                    fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei in {prod}/"))
                 elif s["neu"] and (d in angelegt or (Path(wurzel) / d).exists()):
                     fehler.append(f"{wo}: neu: {d}, die Datei gibt es schon")
                 elif not s["neu"] and d not in angelegt and not (Path(wurzel) / d).is_file():
@@ -280,7 +351,7 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                             f"{wo}: {d} ist eine Datei in einem Unterordner von {prod}/, Unterordner erst "
                             f"ab der gestaffelten Übersicht")
                 else:
-                    fehler.append(f"{wo}: {d} ist keine Datei {prod}/<name>{sprache.endung}")
+                    fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/<name>{sprache.endung}"))
             if s["neu"]:
                 angelegt.add(d)
             elif not s["funktionen"]:
@@ -1165,19 +1236,31 @@ def lauf(wurzel, auftrag):
     lmrest.ServerNichtErreichbar, OSError und KeyboardInterrupt. Bei jedem Halt nach dem Schnitt, einem Exit-Code
     ungleich 0 wie einer Ausnahme, sichert er vorher den Entwurf unter WERKBANK_NOTIZEN (entwurf mit dem Schnitt, den
     Texten der Stufen, die es gibt, den fehlenden Stücken und als Grund der Meldung oder Name und Text der Ausnahme;
-    K34). Meldung, Exit-Code und Ausnahme ändert der Entwurf nicht; vor dem Schnitt und bei Exit 0 gibt es keinen."""
+    K34). Meldung, Exit-Code und Ausnahme ändert der Entwurf nicht; vor dem Schnitt und bei Exit 0 gibt es keinen.
+    Am Ende steht der Lauf als eine Zeile im Protokoll, Quelle der Plan (_ende, Welle S25, Kit-BL-445)."""
     wurzel = Path(wurzel)
     a = auftrag_lesen(wurzel, auftrag)
     a["sprache"] = sprache_von(wurzel)  # Welle S8b1: python oder bash, aus werkbank.toml
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
-    stand = {"schnitt": None, "texte": [], "fehlt": None}
+    stand, beginn = {"schnitt": None, "texte": [], "fehlt": None}, time.monotonic()
     try:
         code, meldung = _lauf(wurzel, a, url, notizen, stand)
     except BaseException as e:
         if stand["schnitt"] is not None:
             entwurf(notizen, a, stand["schnitt"], stand["texte"], stand["fehlt"], f"{type(e).__name__}: {e}")
+        _ende(notizen, a, None, f"{type(e).__name__}: {e}", beginn)
         raise
     if code != 0 and stand["schnitt"] is not None:
         entwurf(notizen, a, stand["schnitt"], stand["texte"], stand["fehlt"], meldung)
+    _ende(notizen, a, code, meldung, beginn)
     return code, meldung
+
+
+def _ende(notizen, a, code, meldung, beginn):
+    """Das Ende eines Laufs als Zeile im Protokoll, Quelle der Plan ohne # (Welle S25, Kit-BL-445): Bis dahin war die
+    letzte Zeile die der letzten Anfrage, im Feld ein ok, obwohl der Lauf rot endete. code None heißt Ausnahme."""
+    with contextlib.suppress(OSError):
+        protokoll.anhaengen(notizen, quelle=a["plan"], art="plan", modell=None,
+                            ergebnis="ok" if code == 0 else "fehler", grund="" if code == 0 else str(meldung)[:300],
+                            exit=code, sekunden=round(time.monotonic() - beginn, 1))

@@ -23,6 +23,11 @@ behoben ist (doppel.beweis: Franks Test läuft in Kopien des Stands, ohne Modell
 dem Befehl, der den Status setzt. Gilt der Auftrag der Kaskade einem Fund, der behoben ist, ohne dass das Beutebuch
 es sagt, und keinem offenen, sagt `stand` das, und der nächste Schritt ist, den Auftrag neu zu schneiden. Mit solchen
 Funden braucht `stand` ein paar Sekunden.
+
+Welle S25 (Kit-BL-444, Kit-BL-445): Liegt der Plan, ohne committet zu sein, und hat ein Lauf von `plan` danach seinen
+Entwurf gesichert (das tut er nur, wenn er nicht grün endet), sagt `stand`: nie committen, verwerfen
+(`werkbank.py verwerfen <plan>`). Im Feld stand dort „Plan committen; dann aushaertung“, und der Plan trug eine Stufe,
+die eine Testdatei aus dem Startblock anlegt. Verlangt der Auftrag eine neue Testdatei, sagt `stand` auch das.
 """
 import json
 import os
@@ -34,6 +39,7 @@ from pathlib import Path
 import abschluss
 import doppel
 import kitpfade
+import planer
 
 ENDGUELTIG = ("erledigt", "überholt")
 
@@ -159,6 +165,26 @@ def plan_zum_auftrag(wurzel):
     return "" if beste is None else beste[1].relative_to(wurzel).as_posix() + ".md"
 
 
+def roter_plan(wurzel, plan):
+    """Der Entwurf, den ein Lauf von plan zuletzt im Notizordner sicherte (planer.entwurf), wenn er nicht älter ist als
+    die Datei des Plans: Dann stammt der Plan aus einem Lauf, der nicht grün endete (Welle S25, Kit-BL-445); sonst
+    leer. Ein grüner Lauf sichert keinen Entwurf, und einen neuen Plan schreibt plan erst, wenn der alte weg ist."""
+    ordner = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "plan"
+    name = re.compile(rf"{re.escape(Path(plan).stem)}-\d{{8}}-\d{{6}}(?:-\d+)?\.md")
+    try:
+        geschrieben = (Path(wurzel) / plan).stat().st_mtime
+        entwuerfe = sorted((e.stat().st_mtime, e.name) for e in ordner.iterdir() if name.fullmatch(e.name))
+    except OSError:
+        return ""
+    if not entwuerfe or entwuerfe[-1][0] < geschrieben:
+        return ""
+    datei = ordner / entwuerfe[-1][1]
+    try:
+        return datei.relative_to(Path(wurzel)).as_posix()
+    except ValueError:
+        return datei.as_posix()
+
+
 def naechste_kaskade(wurzel, plan, herkunft):
     """Ist die Kaskade von plan abgeschlossen (ihr Doc liegt) und liegt der Auftrag einer höheren, gilt die höhere
     (Welle S24, BL-442: Im Feld zeigte stand nach dem Abschluss weiter Kaskade 1, und der Auftrag der Kaskade 2 lag
@@ -227,6 +253,14 @@ def stand(wurzel):
     auftrag_satz = doppel.auftrag_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
     if auftrag_satz:
         print(auftrag_satz)
+    lose = da["plan"] and not _git(wurzel, "ls-files", "--", plan)
+    test_satz = planer.testdatei_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and (lose or not da["plan"]) else ""
+    if test_satz:
+        print(test_satz)
+    rot = roter_plan(wurzel, plan) if lose else ""
+    if rot:
+        print(f"Der Plan ist nicht committet und stammt aus einem Lauf, der nicht grün endete (Entwurf {rot}): nie "
+              "committen, verwerfen (Kit-BL-445).")
     _wert, hinweis = abschluss.kit_vorbelegung(wurzel)
     if hinweis:
         print(f"Kit-Stand: {hinweis.strip()}")
@@ -248,5 +282,11 @@ def stand(wurzel):
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
                    "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
                    "plan.")
+    elif test_satz or rot:
+        weg = f"den Plan verwerfen (werkbank.py verwerfen {plan}), " if lose else ""
+        schritt = (f"Schritt 1: {weg}den Auftrag ohne die Testdatei neu schreiben, das Verhalten bleibt stehen, und "
+                   f"committen; dann der Mensch: architekt plan {pfade['auftrag']}." if test_satz else
+                   f"Schritt 2: {weg}die Ursache aus dem Entwurf dem Menschen in einem Satz sagen; liegt sie im "
+                   f"Auftrag, ihn mit ihm richten und committen; dann der Mensch: architekt plan {pfade['auftrag']}.")
     print("Nächster Schritt laut Briefing: " + schritt)
     return 0

@@ -250,6 +250,9 @@ HILFE_ENDE = """Verben:
                                 Exit 4: LM Studio nicht erreichbar oder Sperre belegt
                                 Sein Briefing fuer Cline: .clinerules/consultant.md (install --lokal
                                 legt es, wenn es fehlt)
+  verwerfen <plan>              Verwirft einen Plan, der nicht committet ist, etwa nach einem roten
+                                plan: die Datei des Plans und <planstamm>/stufe-<n>/; der Auftrag und
+                                der Entwurf im Notizordner bleiben
   doppel HM-<n> [--setzen]      Beweis eines Doppels, ohne Modell: Franks Test laeuft in Kopien des
                                 Stands; rot beim Auftrag, gruen seit einem Fix heisst behoben. Mit
                                 --setzen der Status ueberholt und der Commit des Beutebuchs
@@ -373,6 +376,8 @@ def _parser():
                            help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
     co.add_argument("--entfernt", action="store_true")
     verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
+    vw = verben.add_parser("verwerfen", add_help=False, help="Plan verwerfen, der nicht committet ist")
+    vw.add_argument("plan")
     dp = verben.add_parser("doppel", add_help=False, help="Beweis eines Doppels, ohne Modell")
     dp.add_argument("hm")
     dp.add_argument("--setzen", action="store_true")
@@ -711,8 +716,9 @@ def _plan(auftrag):
     """Architekt im Loop (K31): das Modell schreibt aus dem Auftrag den Plan daneben, Schritt für Schritt, und je
     Stufe den Abnahmetest; im aktuellen Ordner. Gilt der Auftrag einem Fund, der behoben ist, ohne dass das Beutebuch
     es sagt, und keinem offenen, hält plan vor dem Modell an: Exit 7, über architekt.sh 46, offen für den Menschen
-    (Welle S24, BL-442)."""
-    meldung = doppel.auftrag_meldung(Path(os.getcwd()), auftrag)
+    (Welle S24, BL-442); ebenso, wenn der Auftrag eine neue Testdatei verlangt (Welle S25, BL-444)."""
+    meldung = (doppel.auftrag_meldung(Path(os.getcwd()), auftrag)
+               or planer.testdatei_meldung(Path(os.getcwd()), auftrag))
     if meldung:
         print(f"{PROGRAMM}: plan: {meldung}", file=sys.stderr)
         return EXIT_OFFEN
@@ -759,6 +765,19 @@ def _doppel(hm, setzen):
             print(f"{PROGRAMM}: doppel: {fehler}", file=sys.stderr)
             return EXIT_PROGRAMMFEHLER
         print(f"{hm}: Status {status}, das Beutebuch ist committet")
+    return EXIT_OK
+
+
+def _verwerfen(plan):
+    """Verwirft einen Plan, der nicht committet ist (planer.verwerfen, Welle S25, BL-445). Exit 0 verworfen, 1 nichts
+    zu verwerfen oder etwas davon committet, 2 kein Plan."""
+    try:
+        weg = planer.verwerfen(Path(os.getcwd()), plan)
+    except planer.PlanFalsch as fehler:
+        print(f"{PROGRAMM}: verwerfen: {fehler}", file=sys.stderr)
+        return EXIT_AUFRUF if "ist kein Plan" in str(fehler) else EXIT_PROGRAMMFEHLER
+    print(f"{plan}: verworfen, {len(weg)} Dateien ({', '.join(weg[:4])}{' …' if len(weg) > 4 else ''}); der Auftrag "
+          "und der Entwurf im Notizordner bleiben")
     return EXIT_OK
 
 
@@ -842,6 +861,8 @@ def main(argv=None):
         return stand.stand(Path(os.getcwd()))
     if args.verb == "doppel":
         return _doppel(args.hm, args.setzen)
+    if args.verb == "verwerfen":
+        return _verwerfen(args.plan)
     if args.verb == "fakten":
         return fakten.main(args.werte, Path(os.getcwd()))
     if args.verb == "wissen":
