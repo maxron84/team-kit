@@ -60,10 +60,14 @@ def projekt(tmp_path, monkeypatch):
 
     def abnahme_lokal(wurzel, plan, stufe, **weiter):
         p.tests.append((plan, stufe, weiter.get("modell")))
-        # ein grüner Test an seinem Ort; die Selbstprüfung (K32) fährt ihn
+        # ein Test an seinem Ort, grün mit der Vorlage der Stufe; die Selbstprüfung (K32) fährt ihn. Seit Welle S27
+        # (Kit-BL-448) muss er vor der Stufe rot sein, sonst bringt sie nichts Neues: Er sucht die Vorlage in der Datei.
         quelle = wurzel / bauauftrag.lies(wurzel, plan, stufe).abnahme[0].quelle
         quelle.parent.mkdir(parents=True, exist_ok=True)
-        quelle.write_text("def test_x():\n    assert True\n", encoding="utf-8")
+        datei = {1: "src/eins.py", 2: "src/a.py"}[stufe]
+        quelle.write_text("from pathlib import Path\n\n\ndef test_x():\n"
+                          "    wurzel = Path(__file__).resolve().parents[1]\n"
+                          f"    assert 'def f' in (wurzel / '{datei}').read_text(encoding='utf-8')\n", encoding="utf-8")
         return {"code": 0, "geschrieben": [], "uebersprungen": [], "fehler": []}
 
     _Sitzung.geladen = []

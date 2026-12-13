@@ -51,15 +51,19 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
 3. Der Mensch: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Bei Exit 0 committest du `<planstamm>/sequenz.md`.
-   Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits.
+   Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits. Jeder Lauf des Architekten
+   bucht eine Zeile in `.budget-ledger`; die committest du mit, sonst hält die Startprüfung der Sequenz (Exit 3).
 4. Closeout: Der Mensch fährt `{{RUF}}architekt{{ENDUNG}} abschluss <plan>`. Der erste Lauf legt
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen. Du schreibst die Zeile der Kit-Meldungen und
    die Antworten 1 bis 5 (unten), eine nach der anderen. Derselbe Befehl noch einmal schreibt das Doc
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss.md`; den Abschnitt „Für Menschen“ schreibt dabei das Modell. Beides
-   committen. Danach bucht der Mensch die Kosten: `{{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene>`.
+   committen. Danach bucht der Mensch die Kosten: `{{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene>`;
+   die Domäne nennt `stand` im Schritt 4.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
+Lehnt `bau` eine Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, fährst du die Sequenz nicht noch einmal
+und baust sie in keinen Befehl ein: `stand` sagt, wie es weitergeht.
 Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Gib dem Menschen gleich
 die Befehle für den Neustart; die Ursache suchst du erst, wenn es wieder hält.
 

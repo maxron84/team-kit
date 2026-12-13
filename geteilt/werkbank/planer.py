@@ -5,6 +5,7 @@ import ast
 import contextlib
 import os
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -205,6 +206,62 @@ def verwerfen(wurzel, plan):
         with contextlib.suppress(OSError):
             d.rmdir()
     return rel
+
+
+def stufe_ueberfluessig(wurzel, plan, schnitt, texte, nr):
+    """Sind alle Abnahmetests der Stufe nr schon gegen die Vorlagen der Stufen davor grün (Welle S27, Kit-BL-448)?
+    Dann bringt die Stufe nichts Neues, und bau lehnte sie ab: „Abnahmetests ohne Änderung grün“. Je Test in einer
+    Wegwerf-Kopie (selbstpruefung.gruen), für Stufe 1 gegen den Stand im Repo. Ohne lesbaren Bauauftrag nein."""
+    try:
+        abnahmen = bauauftrag.lies(Path(wurzel), plan, nr).abnahme
+    except bauauftrag.AuftragFalsch:
+        return False
+    stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:nr - 1], texte[:nr - 1])]
+    for ab in abnahmen:
+        quelle = Path(wurzel) / ab.quelle
+        if not quelle.is_file() or not selbstpruefung.gruen(wurzel, stufen, quelle.read_text(encoding="utf-8"),
+                                                            ab.ziel)[0]:
+            return False
+    return bool(abnahmen)
+
+
+def ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus):
+    """Welle S27 (Kit-BL-448): Solange die letzte Stufe nichts Neues bringt (stufe_ueberfluessig) und es eine davor
+    gibt, entfällt sie. Ihre Abnahmetests wandern zur Stufe davor (abnahme_dazu, die Quelle nach
+    <planstamm>/stufe-<nr-1>/): Gegen deren Vorlagen sind sie grün, kein Test geht verloren. Danach steht der Plan neu
+    da. Im Feld (Kaskade 2) war Stufe 2 nach Stufe 1 schon grün, bau lehnte sie zweimal ab, und der Mensch musste
+    entscheiden. schnitt und texte ändern sich an Ort und Stelle; liefert die Nummern der Stufen, die entfielen."""
+    wurzel, entfallen = Path(wurzel), []
+    stamm = wurzel / a["plan"][:-3]
+    while len(schnitt) > 1 and stufe_ueberfluessig(wurzel, a["plan"], schnitt, texte, len(schnitt)):
+        nr, davor = len(schnitt), schnitt[-2]
+        for ab in bauauftrag.lies(wurzel, a["plan"], nr).abnahme:
+            neu = stamm / f"stufe-{nr - 1}" / ab.ziel
+            neu.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(wurzel / ab.quelle, neu)
+            davor["abnahme_dazu"] = [*davor.get("abnahme_dazu", []), ab.ziel]
+        shutil.rmtree(stamm / f"stufe-{nr}", ignore_errors=True)
+        del schnitt[-1], texte[-1]
+        entfallen.append(nr)
+        with open(wurzel / a["plan"], "w", encoding="utf-8", newline="\n") as f:
+            f.write(plan_text(a, schnitt, texte, fokus))
+    return entfallen
+
+
+def ueberfluessig_halt(wurzel, a, schnitt, texte):
+    """(Exit-Code, Meldung) für eine Stufe, die nach dem Zusammenlegen noch nichts Neues bringt (Welle S27, BL-448),
+    sonst None: Stufe 1 heißt Exit 7, offen für den Menschen (steht der Auftrag schon, oder prüfen die Tests nichts?);
+    eine Stufe mitten im Plan Exit 6, der Plan ist rot."""
+    for s in schnitt:
+        if not stufe_ueberfluessig(wurzel, a["plan"], schnitt, texte, s["nr"]):
+            continue
+        if s["nr"] == 1:
+            return 7, (f"Plan geschrieben: {a['plan']}; Stufe 1 bringt nichts Neues: Ihre Abnahmetests sind schon ohne "
+                       "Änderung grün. Steht das Verhalten schon, braucht es keinen Bau; sonst prüfen die Tests nichts "
+                       "(Kit-BL-448).")
+        return 6, (f"Plan geschrieben: {a['plan']}; Stufe {s['nr']} bringt nichts Neues: Ihre Abnahmetests sind schon "
+                   f"nach Stufe {s['nr'] - 1} grün, und danach folgen noch Stufen (Kit-BL-448).")
+    return None
 
 
 def _datei_zeilen(p, rel, sprache=PY):
@@ -800,8 +857,9 @@ def plan_text(a, schnitt, texte, fokus):
     """Der Plan: Kopf aus dem Auftrag (Plan, Typ, Auftrag, Vorbild) mit Stufen 1 bis n, RALPH_CAP=n und
     BUDGET_EMPFEHLUNG_USD=0, dann der Rumpf des Auftrags; je Stufe die Überschrift, ihr Text, die Verifikation und
     der Zaun bauauftrag (neu oder aendern, bei aendern je Name aus dem Text der Stufe nach zaun_namen eine Zeile
-    funktion (K33), abnahme nach abnahme_pfad); dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan
-    schrieb, mit Karten des Wissens auch die, welche je Stufe (Welle S9a)."""
+    funktion (K33), abnahme nach abnahme_pfad, dazu je Ziel in abnahme_dazu der Stufe eine Zeile abnahme, Welle S27);
+    dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan schrieb, mit Karten des Wissens auch die,
+    welche je Stufe (Welle S9a)."""
     k, n = a["kopf"], len(schnitt)
     _m = re.search(r"Kaskade (\d+)", k["Plan"])
     kaskade = int(_m.group(1)) if _m else n
@@ -812,8 +870,9 @@ def plan_text(a, schnitt, texte, fokus):
         zaun = f"{'neu' if s['neu'] else 'aendern'}: {s['datei']}\n"
         if not s["neu"]:
             zaun += "".join(f"funktion: {name}\n" for name in zaun_namen(text, *_s(a.get("sprache", PY))))
+        dazu = "".join(f"abnahme: {ziel}\n" for ziel in s.get("abnahme_dazu", ()))
         teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
-                     f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{ZAUN}\n\n")
+                     f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{dazu}{ZAUN}\n\n")
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
                  + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
@@ -1218,6 +1277,16 @@ def _lauf(wurzel, a, url, notizen, stand):
         code, grund = selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest)
         if code != 0:
             return code, f"Plan geschrieben: {a['plan']}; Selbstprüfung Stufe {s['nr']}: {grund}"
+    # Welle S27 (Kit-BL-448): eine Stufe, deren Tests schon vor ihr grün sind, lehnte bau ab; das zeigt sich hier
+    entfallen = ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus)
+    halt = ueberfluessig_halt(wurzel, a, schnitt, texte)
+    if halt:
+        return halt
+    if entfallen:
+        weg = ", ".join(map(str, sorted(entfallen)))
+        return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, jede Stufe gegen ihre Tests grün; Stufe "
+                   f"{weg} entfiel, ihre Tests waren nach der Stufe davor schon grün und prüfen jetzt sie "
+                   f"(Kit-BL-448).\nNächster Schritt: architekt aushaertung {a['plan']}")
     return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, je ein Abnahmetest, jede Stufe gegen ihren "
                f"Test grün.\nNächster Schritt: architekt aushaertung {a['plan']}")
 

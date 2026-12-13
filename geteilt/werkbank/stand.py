@@ -28,6 +28,12 @@ Welle S25 (Kit-BL-444, Kit-BL-445): Liegt der Plan, ohne committet zu sein, und 
 Entwurf gesichert (das tut er nur, wenn er nicht grün endet), sagt `stand`: nie committen, verwerfen
 (`werkbank.py verwerfen <plan>`). Im Feld stand dort „Plan committen; dann aushaertung“, und der Plan trug eine Stufe,
 die eine Testdatei aus dem Startblock anlegt. Verlangt der Auftrag eine neue Testdatei, sagt `stand` auch das.
+
+Welle S27 (Kit-BL-447, BL-449, BL-450), aus Kaskade 2 im Feld: Steht in `.budget-ledger` eine Zeile uncommittet, sagt
+der nächste Schritt, sie mit zu committen (die Startprüfung der Sequenz hielt daran mit Exit 3). Lehnte bau die
+letzte offene Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, geht der Schritt zum Closeout statt zu einem
+neuen Lauf der Sequenz (im Feld baute der Berater ihn trotzdem in den Befehl ein, Exit 47). Schritt 4 nennt die
+Domäne aus der Konfiguration statt `<domaene>` (der Berater riet den Namen des Projekts).
 """
 import json
 import os
@@ -121,13 +127,15 @@ def update_nach_halt(wurzel, eintrag):
     return rest[:100]
 
 
-def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update=""):
+def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
+                      domaene="<domaene>"):
     """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
-    (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433)."""
+    (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433); mit
+    domaene (domaene) die Buchung der Kosten (Welle S27, Kit-BL-450)."""
     auftrag = f"{plan[:-3]}/auftrag.md"
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
-                f"{n} <domaene>. Danach beginnt die nächste Kaskade mit dem Auftrag.")
+                f"{n} {domaene}. Danach beginnt die nächste Kaskade mit dem Auftrag.")
     if da["fragen"]:
         if kit_offen or offen_fragen:
             was = ([abschluss.KIT_ZEILE] if kit_offen else []) + [f"Antwort {k}" for k in offen_fragen]
@@ -183,6 +191,55 @@ def roter_plan(wurzel, plan):
         return datei.relative_to(Path(wurzel)).as_posix()
     except ValueError:
         return datei.as_posix()
+
+
+def domaene(wurzel):
+    """Die Domäne für team-status --rollen-abschluss (Welle S27, Kit-BL-450): das erste Wort aus TEAM_DOMAENEN in der
+    Umgebung, sonst aus der Vorgabe in team.config.sh, sonst die Spalte Domäne der letzten Zeile in .budget-ledger;
+    sonst <domaene>. Im Feld stand hier <domaene>, und der Berater riet den Namen des Projekts."""
+    werte = os.environ.get("TEAM_DOMAENEN", "").split()
+    if werte:
+        return werte[0]
+    try:
+        text = (Path(wurzel) / "team.config.sh").read_text(encoding="utf-8", errors="replace")
+        m = re.search(r'^TEAM_DOMAENEN="\$\{TEAM_DOMAENEN:-([^}"]*)\}"', text, re.M)
+        if m and m.group(1).split():
+            return m.group(1).split()[0]
+    except OSError:
+        pass
+    try:
+        zeilen = (Path(wurzel) / ".budget-ledger").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        zeilen = []
+    for zeile in reversed(zeilen):
+        teile = [z.strip() for z in zeile.split("|")]
+        if len(teile) > 4 and re.fullmatch(r"[A-Za-z0-9_-]+", teile[4]):
+            return teile[4]
+    return "<domaene>"
+
+
+def bau_abgelehnt(wurzel, plan):
+    """Die Stufe von plan, deren letzter Bau laut Protokoll abgelehnt wurde, weil ihre Abnahmetests ohne Änderung grün
+    sind (bau: „Abnahmetests ohne Änderung grün“); sonst None (Welle S27, Kit-BL-449). Zählt nur der letzte Eintrag
+    je Stufe: Ein späterer Bau, der durchging, hebt die Ablehnung auf."""
+    pfad = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
+    try:
+        zeilen = pfad.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    letzte = {}
+    for zeile in zeilen:
+        try:
+            d = json.loads(zeile)
+        except ValueError:
+            continue
+        quelle = str(d.get("quelle") or "") if isinstance(d, dict) else ""
+        m = re.fullmatch(re.escape(plan) + r"#stufe-(\d+)", quelle)
+        if m and d.get("art") == "bau":
+            letzte[int(m.group(1))] = (d.get("ergebnis"), str(d.get("grund") or ""))
+    abgelehnt = [nr for nr, (ergebnis, grund) in letzte.items()
+                 if ergebnis == "abgelehnt" and grund.startswith("Abnahmetests ohne Änderung grün")]
+    return max(abgelehnt) if abgelehnt else None
 
 
 def naechste_kaskade(wurzel, plan, herkunft):
@@ -258,6 +315,15 @@ def stand(wurzel):
     if test_satz:
         print(test_satz)
     rot = roter_plan(wurzel, plan) if lose else ""
+    vor_dem_closeout = da["sequenz"] and not da["fragen"] and not da["doc"] and im_plan and gebaut < im_plan
+    abgelehnt = bau_abgelehnt(wurzel, plan) if vor_dem_closeout else None
+    if abgelehnt is not None and abgelehnt != gebaut + 1:
+        abgelehnt = None
+    if abgelehnt:
+        print(f"Stufe {abgelehnt}: bau lehnte sie ab, ihre Abnahmetests sind ohne Änderung grün (Protokoll). Steht ihr "
+              "Verhalten schon, bringt sie nichts Neues; die Sequenz noch einmal zu fahren endet wieder so "
+              "(Kit-BL-449).")
+    ledger = bool(_git(wurzel, "status", "--short", "--", ".budget-ledger"))
     if rot:
         print(f"Der Plan ist nicht committet und stammt aus einem Lauf, der nicht grün endete (Entwurf {rot}): nie "
               "committen, verwerfen (Kit-BL-445).")
@@ -277,7 +343,8 @@ def stand(wurzel):
     for zeile in _git(wurzel, "log", "--format=%h %s", "-3").split("\n"):
         if zeile:
             print(zeile[:110])
-    schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update)
+    schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
+                                domaene(wurzel))
     if auftrag_satz:
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
                    "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
@@ -288,5 +355,16 @@ def stand(wurzel):
                    f"committen; dann der Mensch: architekt plan {pfade['auftrag']}." if test_satz else
                    f"Schritt 2: {weg}die Ursache aus dem Entwurf dem Menschen in einem Satz sagen; liegt sie im "
                    f"Auftrag, ihn mit ihm richten und committen; dann der Mensch: architekt plan {pfade['auftrag']}.")
+    elif abgelehnt and abgelehnt == im_plan:
+        schritt = (f"Schritt 4: Stufe {abgelehnt} bringt nichts Neues, die Stufen davor sind gebaut; das dem "
+                   f"Menschen in einem Satz sagen und den Closeout empfehlen, der Mensch: architekt abschluss {plan} "
+                   "(legt die Fragen an). Die Sequenz nicht noch einmal fahren.")
+    elif abgelehnt:
+        schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
+                   "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "
+                   "ein neuer Plan ohne die Stufe, mit einem Auftrag für das, was noch fehlt.")
+    if ledger:
+        schritt += (" Dazu .budget-ledger committen: Die Läufe haben dort Zeilen gebucht, und die Startprüfung der "
+                    "Sequenz hält an einem Baum an, der nicht leer ist (Exit 3, Kit-BL-447).")
     print("Nächster Schritt laut Briefing: " + schritt)
     return 0
