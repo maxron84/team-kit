@@ -784,6 +784,19 @@ Einstellungen der Maschine: Beide conftests setzen `WERKBANK_EINSTELLUNGEN` vor
 jedem Import. Offen: eine Probe mit einem echten vLLM (die Karte, vorher
 Bescheid) und mit einem Schlüssel an LM Studio.
 
+**Nachweis S30:** `test_bl455_s30_einstellen.py` (19 Fälle: `einstellen` als
+Prozess mit eigener Datei, die Werte in einem neuen Prozess in jeder Rolle, der
+Schlüssel im Kopf jeder Anfrage und beim Vermittler, vLLM ohne `lms`, eine
+Datei, die nicht passt, und `--aus-cline`). Entworfen in einer Kopie, solange
+der Nachweis von S28 lief, dort grün, dann ins Kit. Ein älterer Test prüft den
+Kommentar zu den Plätzen in `modellwahl.py` wörtlich: Die Zeile blieb, der
+Hinweis auf S30 steht darunter. Werkbank-Suite 2595 passed, rot nur dieser
+Test, danach mit ihm gezielt grün; Kit-Suite 2609 passed, rot nur `test_bl173`
+(beide vor dem Commit).
+`kit-test.sh` grün in 1861 s am Stand `f78d97e`, Schritt 5d mit der Suite
+der Werkbank in der Installation (2585 passed); die README-Zahlen
+gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
+
 
 ## S28 — Cline startet den Berater im Terminal (eingeplant am 2026-12-13)
 
