@@ -1587,6 +1587,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Auftrag mit neuer Testdatei hält `plan` vor dem Modell an** (`BL-444`; Skizze H, Welle S25). Die
+  Tests schreibt die Werkbank selbst, je Stufe einen Abnahmetest; nennt ein Auftrag eine neue Datei unter
+  dem Testordner, endet `plan` sofort mit Exit 7 (über `architekt.sh` 46) statt nach einer roten
+  Selbstprüfung. Der Schnitt nennt dem Modell den Grund, wenn es eine Stufe für eine Testdatei schneidet.
+- **Einen roten Plan nennt `stand` beim Namen** (`BL-445`; Skizze H, Welle S25). Das Ende jedes Laufs von
+  `plan` steht im Protokoll, `stand` erkennt einen Plan aus einem roten Lauf an seinem Entwurf und rät
+  nicht mehr, ihn zu committen, und `werkbank.py verwerfen <plan>` räumt einen Plan weg, der nicht
+  committet ist.
 - **`--lokal` nimmt den Cache von Python aus Git** (`BL-443`; Skizze H, Welle S24). Die Tests des local
   kit laufen immer mit pytest, und `tests/__pycache__/` lag als unversionierte Dateien im Arbeitsbaum;
   VSCodium bot sie zum Commit an. Der Schritt der Werkbank im Installer trägt `__pycache__/` in die

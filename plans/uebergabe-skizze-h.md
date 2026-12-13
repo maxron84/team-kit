@@ -360,6 +360,7 @@ hinten.
 | S22 | Was der Abschluss von Kaskade 1 zeigte: `fakten` nennt Franks grünen Test und die Akte, eine belegte Sperre nennt den Berater — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S22 gebaut 2026-12-13** | `BL-438`, `BL-439` | S |
 | S23 | Was der Owner nach dem Abschluss brauchte: eine Übersicht im Howto und gegliederte Antworten des Beraters, ab einer Schwelle kurz und ausführlich — **gewünscht 2026-12-13; S23 gebaut 2026-12-13** | `BL-440`, `BL-441` | S |
 | S24 | „Proper guidance“: Das Kit beweist ein Doppel selbst, `stand` führt den Berater, und der Mensch antwortet nur mit „ja“ oder A, B, C; `--lokal` nimmt den Cache von Python aus Git — **entschieden 2026-12-13: „A“; S24 gebaut 2026-12-13** | `BL-442`, `BL-443` | M |
+| S25 | Ein Auftrag mit neuer Testdatei hält `plan` vor dem Modell an, und `stand` nennt einen roten Plan beim Namen, mit `verwerfen` — **gefunden 2026-12-13 am Plan in `Feld K`; S25 gebaut 2026-12-13** | `BL-444`, `BL-445` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -675,6 +676,48 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S25 — Ein Auftrag mit Testdatei, ein roter Plan (eingeplant am 2026-12-13)
+
+Gefunden am laufenden Plan in `Feld K`, beobachtet auf Zuruf des Owners
+(„Verstanden, weiter mit dem Plan von vorhin.“). Der Berater hatte den
+Auftrag der Kaskade 2 um 12:59 neu geschrieben, auf den Satz, den der Owner
+ihm gab, und darin eine neue Testdatei unter `tests/` genannt; sein Briefing
+sagt „Kein Code, keine Tests“. Der Planer schnitt dafür eine dritte Stufe,
+die der Schnitt ablehnte („keine Datei src/<name>.sh“), und legte die
+Testdatei dann in Stufe 2 an, mit einem Heredoc hinter dem Wächter des
+Startblocks; deren Abnahmetest prüfte, dass es die Datei gibt. Nach 25
+Minuten endete `plan` mit Exit 6 (über `architekt.sh` 1). Der Plan lag nicht
+committet da, im Protokoll stand zuletzt ein ok, und `stand` hätte dem
+Berater gesagt: „Plan committen; dann aushaertung“. Gebaut wäre dann ein
+Skript, das bei jedem Start eine Testdatei schreibt.
+
+Claude legte dem Owner vor: „A (Empfehlung): Ich (Claude) baue das als S25
+ins Kit und spiele es zusammen mit S24 in dein Projekt ein, gegen 15:30. Bis
+dahin ruht Kaskade 2. Danach genügt „Weiter mit K2.““ und „B: Du startest
+jetzt den Berater mit „Weiter mit K2.“. Er muss die Ursache dann selbst
+finden, und ob er es schafft, ist offen.“ Nach dem zweiten Fund (`stand`)
+riet Claude noch deutlicher zu A. Gebaut wurde S25 sofort, nach der Regel
+des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten sind sofort
+ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“ Dann der
+Owner: „Das lokale Modell ist jetzt entladen, du kannst unaufgefordert das
+update des Feldprojekts fahren sobald du bereit bist und mich dann über den
+Stand informieren und wo ich dort einsteigen soll.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S25 | `plan` hält einen Auftrag mit neuer Testdatei vor dem Modell an (Exit 7, über `architekt.sh` 46), und der Schnitt nennt dem Modell den Grund einer Stufe für eine Testdatei (`BL-444`). Das Ende jedes Laufs von `plan` steht im Protokoll; `stand` erkennt einen roten Plan an seinem Entwurf und sagt „nie committen, verwerfen“; `werkbank.py verwerfen <plan>` räumt einen Plan weg, der nicht committet ist; Briefing und Howto (`BL-445`) | S |
+
+**S25 gebaut** (`7e3bb0d`, 2026-12-13). An einer Kopie des Felds im Zustand nach
+dem Lauf sagt `stand` jetzt: Der Auftrag verlangt eine neue Testdatei; der
+Plan stammt aus einem Lauf, der nicht grün endete, nie committen; nächster
+Schritt: verwerfen, den Auftrag ohne die Testdatei neu schreiben, dann
+`plan`. `plan` hält dort in unter einer Sekunde an, `verwerfen` räumt drei
+Dateien weg. Offen, noch ohne Eintrag im Backlog: eine Regel für Bash, nach
+der hinter dem Wächter des Startblocks oberster Ebene nichts mehr steht; sie
+hätte die Vorlage mit dem Heredoc schon beim Lesen abgelehnt.
+
+**Nachweis S25:** offen.
 
 ## S24 — „Proper guidance“ (eingeplant am 2026-12-13)
 

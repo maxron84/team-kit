@@ -120,7 +120,10 @@ ausführlich (`BL-441`); Welle S23 hat beides am selben Tag gebaut
 (abgetragen). Danach der Owner: „Das ist viel zu technisch und außerhalb
 meines scopes als Anwender des teamkit local.“ Welle S24 lässt das Kit
 beweisen, was der Mensch nicht sehen kann (`BL-442`), und nimmt den Cache
-von Python aus Git (`BL-443`); beides abgetragen.
+von Python aus Git (`BL-443`); beides abgetragen. Am Plan der nächsten
+Kaskade zeigte sich, dass ein Auftrag mit neuer Testdatei den Planer in die
+Irre führt und `stand` einen roten Plan nicht erkannte; Welle S25 fängt
+beides ab (`BL-444`, `BL-445`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

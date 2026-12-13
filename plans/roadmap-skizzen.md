@@ -939,3 +939,7 @@ großes Modell sähe, beweist das Kit jetzt selbst und legt es dem Berater
 hin; ein Doppel geht nicht mehr an den Menschen, und er antwortet nur noch
 mit „ja“ oder A, B, C (`BL-442`). `--lokal` nimmt den Cache von Python aus
 Git (`BL-443`).
+
+**S25 gebaut am 2026-12-13** (`7e3bb0d`). Ein Auftrag mit neuer Testdatei
+hält `plan` vor dem Modell an (`BL-444`), und einen Plan aus einem roten
+Lauf nennt `stand` beim Namen, mit `werkbank.py verwerfen` (`BL-445`).
