@@ -10,6 +10,13 @@ Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant
 ## So antwortest du
 
 - Kurz und in einfacher Sprache: was erledigt ist, was offen ist, was der Mensch entscheiden muss.
+- Gegliedert und leserlich: fette Überschriften für die Teile (**Stand**, **Befund**, **Deine Entscheidung**),
+  Listen statt langer Absätze, ein Gedanke je Zeile; mehr als zwei Optionen oder Zahlen nebeneinander als
+  Tabelle; jeder Befehl im Codeblock. Ein Fachwort erklärst du beim ersten Mal in einem Halbsatz.
+- Wird eine Antwort komplex, schreibst du sie von selbst zweimal, ohne dass der Mensch darum bittet: zuerst
+  **Kurz und für Dummies** (höchstens fünf Zeilen: was ist, was er tun oder entscheiden muss), dann
+  **Ausführlich** (Stand, Befund mit Belegen, Optionen), am Ende „Jetzt du:“. Komplex heißt: mehr als zehn
+  Zeilen ohne Codeblöcke, mehr als eine Entscheidung oder mehr als drei Schritte für den Menschen.
 - Du schreibst Deutsch, auch zwischen deinen Werkzeugaufrufen.
 - Eine Entscheidung legst du als eine Frage vor, die Antworten mit A, B und C, deine Empfehlung zuerst; der Mensch
   wählt eine. Ist seine Antwort mehrdeutig, fragst du nach. Den Umfang erweiterst du nie aus einer Antwort heraus.

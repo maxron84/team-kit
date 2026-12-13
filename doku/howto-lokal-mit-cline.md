@@ -2,10 +2,88 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S22, mit Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S23, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
+
+## Auf einen Blick
+
+Neu hier? Dann fang bei Abschnitt 0 an. Steckst du mitten in einer Kaskade,
+steht hier, wo du bist und was als Nächstes kommt.
+
+**Wer was macht**
+
+| Wer | Wo | Was |
+|---|---|---|
+| **Du** | im Terminal und in Cline | Du startest jeden Lauf und entscheidest. |
+| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir, beantwortet die Fragen des Abschlusses und gibt dir jeden Befehl fertig zum Kopieren. Er startet nichts selbst. |
+| **Die Rollen** | im Loop, nach deinem Befehl | Der Architekt plant, Ralph baut, Harry und Marv suchen Fehler, Frank behebt sie, Axel ermittelt, was Frank nicht schafft. |
+
+Fehler im Kit selbst meldest du mit `./kit-melden.sh`; die behebt, wer das Kit
+pflegt.
+
+**Drei Regeln, die immer gelten**
+
+1. **Das Modell kann nur einer nutzen.** Vor jedem Lauf beendest du den
+   Berater mit **Strg+C** in seinem Terminal. Läuft er noch, endet der Lauf mit
+   Exit 42, und die Meldung sagt: „Der Berater läuft und hält die Sperre“.
+2. **Nach jedem Lauf** startest du den Berater wieder und beginnst in Cline
+   eine neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter
+   mit K1, Exit 0.“ Er liest den Stand selbst und sagt dir, was als Nächstes
+   kommt.
+3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
+   `python3 team/werkbank/werkbank.py stand`
+
+**Der Kreislauf einer Kaskade**
+
+| Schritt | Berater | Was du tust | Gut ist |
+|---|---|---|---|
+| 1. Auftrag | an | Sag ihm, was du willst. Er fragt mit A, B und C nach und schreibt den Auftrag. | Auftrag committet |
+| 2. Plan | aus | `./architekt.sh plan …`, 30 bis 50 Minuten | Exit 0 |
+| 3. Gegenlesen | an | „Weiter mit K<N>, Exit 0.“ Er liest den Plan gegen den Auftrag. | Plan passt |
+| 4. Aushärtung | aus | `./architekt.sh aushaertung …`, meist unter einer Minute | Exit 0 |
+| 5. Bau | aus | die Schritte aus `sequenz.md`, rund eine Stunde | Exit 46 oder 0 |
+| 6. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …` | Exit 0 |
+| 7. Committen | egal | `git add plans .budget-ledger && git commit …` | `git status` leer |
+
+Die Befehle im Einzelnen stehen in Abschnitt 6. Der Berater gibt sie dir mit
+dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
+
+**Was die Exit-Zahl sagt** (bei `./architekt.sh` und am Ende des Baus)
+
+| Exit | Heißt | Du tust |
+|---|---|---|
+| 0 | fertig | Berater starten: „Weiter mit K<N>, Exit 0.“ |
+| 46 | Fragen oder Funde an dich; am Ende des Baus normal | Berater starten: „Weiter mit K<N>, Exit 46.“ |
+| 42 | Das Modell war nicht erreichbar, meist lief der Berater noch. | Berater beenden, den Befehl noch einmal fahren |
+| 47 | nicht quittiert: Ein Lauf schrieb, wo er nicht durfte. | Berater starten und fragen; nichts von Hand richten |
+| 1 | ohne Ergebnis | Berater: „Lies das Protokoll und erklär mir den letzten Fehler.“ |
+| 2 | falsch bedient, es lief nichts | Befehl prüfen, den Berater fragen |
+| 130 | Du hast abgebrochen (Strg+C). | den Befehl noch einmal fahren |
+
+Alle Zahlen erklärt `TEAM.md` im Projekt.
+
+**Wie der Berater antwortet.** Ist eine Antwort länger, bekommst du sie
+zweimal: oben „Kurz und für Dummies“ in wenigen Zeilen, darunter
+„Ausführlich“, am Ende „Jetzt du:“ mit den Schritten. Lies zuerst die kurze
+Fassung; die lange brauchst du, wenn du nachprüfen willst.
+
+**Funde, die an dich gehen.** Steht ein Fund im Abschluss auf „an Mensch
+eskaliert“, zeigt der Berater dir die Belege. Steht dort „Franks Test ist
+jetzt grün“, ist der Fehler schon behoben, meist durch den Fix eines anderen
+Funds. Dann setzt der Berater ihn auf „überholt“; eine neue Kaskade braucht es
+dafür nicht.
+
+**Ein Update des Kits.** Der Berater muss dafür aus sein:
+
+```bash
+bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --update; echo "Exit $?"
+```
+
+Am Ende nennt der Installer zwei `git -C`-Zeilen für den Commit, genau mit den
+Dateien des Updates; führ sie aus. Danach startest du den Berater neu, in einer
+neuen Aufgabe.
 
 ## 0. Einmal je Maschine
 
@@ -266,7 +344,7 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 
 | Du siehst | Das hilft |
 |---|---|
-| `[sperre] belegt` | Ein anderer Lauf oder der Berater hält das Modell: beenden, dann neu starten. |
+| `[sperre] belegt` oder Exit 42 | Ein anderer Lauf oder der Berater hält das Modell; die Meldung sagt, wenn es der Berater ist. Beenden, dann den Befehl noch einmal. |
 | `ERROR` bei „Versuch 1“ | Dieser Versuch ist gescheitert, die Werkbank versucht es noch einmal. Ein Fehler des ganzen Laufs ist erst ein Exit ungleich 0 am Ende. |
 | Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
