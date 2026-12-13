@@ -8,16 +8,25 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import einstellungen
 from modellwahl import MODELL_128K, MODELL_TURBO, MODELL_GROSS
 
 # Mindestfenster der festen Eintraege in LM Studio; kleiner heisst: falsch geladen (gemessen 2026-11-03).
-# MODELL_128K laedt die Werkbank nie; er steht hier, damit er weicht, wenn sie die Karte braucht.
-FENSTER = {MODELL_TURBO: 45056, MODELL_GROSS: 73728, MODELL_128K: 131072}
+# MODELL_128K laedt die Werkbank nie; er steht hier, damit er weicht, wenn sie die Karte braucht. Seit Welle S30
+# (Kit-BL-455) kommen Fenster, Adresse, Hoster und Schluessel aus den Einstellungen dieses Rechners (werkbank.py
+# einstellen); die Vorgabe ist die von vorher. Mit vLLM als Hoster laedt die Werkbank nichts: Der Server haelt das
+# Modell bereit, die Sitzung prueft nur, dass er es anbietet, mit einem Fenster, das reicht.
+_WERTE = einstellungen.geltend()[0]
+FENSTER = {MODELL_128K: 131072, MODELL_TURBO: _WERTE["turbo_fenster"], MODELL_GROSS: _WERTE["fenster"]}
 
-VORGABE_URL = "http://127.0.0.1:1234"
+VORGABE_URL = _WERTE["adresse"]
+HOSTER = _WERTE["hoster"]
+HOSTER_NAME = einstellungen.HOSTER[HOSTER]
+SCHLUESSEL = _WERTE["schluessel"]
 ERREICHBAR_FRIST_S = 3
 SERVERSTART_FRIST_S = 30
 LEERLAUF_S = 900
@@ -63,14 +72,36 @@ def _lms(lms, *args, pruefen=True):
     return r.stdout
 
 
+def _modelle_anfrage(url):
+    """GET /v1/models, mit dem Schluessel der Einstellungen, wenn einer gesetzt ist (Welle S30)."""
+    kopf = {"Authorization": f"Bearer {SCHLUESSEL}"} if SCHLUESSEL else {}
+    return urllib.request.Request(url.rstrip("/") + "/v1/models", headers=kopf)
+
+
 def erreichbar(url):
     """Erreichbar heisst: GET /v1/models antwortet binnen 3 s mit HTTP 200."""
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/v1/models",
-                                    timeout=ERREICHBAR_FRIST_S) as antwort:
+        with urllib.request.urlopen(_modelle_anfrage(url), timeout=ERREICHBAR_FRIST_S) as antwort:
             return antwort.status == 200
     except Exception:
         return False
+
+
+def angebotene_modelle(url):
+    """Was der Server unter /v1/models anbietet (Welle S30, fuer vLLM): {id: Fenster oder None}; vLLM nennt das
+    Fenster als max_model_len. Wirft LmStudioFehler, wenn er nicht antwortet."""
+    try:
+        with urllib.request.urlopen(_modelle_anfrage(url), timeout=ERREICHBAR_FRIST_S) as antwort:
+            daten = json.loads(antwort.read().decode("utf-8"))
+    except Exception as fehler:
+        raise LmStudioFehler(f"{HOSTER_NAME} antwortet nicht unter {url.rstrip('/')}/v1/models: {fehler}") from None
+    angebot = {}
+    for eintrag in daten.get("data", []) if isinstance(daten, dict) else []:
+        if isinstance(eintrag, dict) and isinstance(eintrag.get("id"), str):
+            fenster_dort = eintrag.get("max_model_len")
+            ganz = isinstance(fenster_dort, int) and not isinstance(fenster_dort, bool)
+            angebot[eintrag["id"]] = fenster_dort if ganz else None
+    return angebot
 
 
 def geladene_modelle(lms):
@@ -258,6 +289,11 @@ class Sitzung:
             self._sperre = None
 
     def _eintreten(self):
+        if HOSTER != "lmstudio":  # Welle S30: der Server haelt das Modell bereit, die Werkbank startet und laedt nichts
+            if not self._erreichbar(self.url):
+                raise LmStudioFehler(f"{HOSTER_NAME} nicht erreichbar: {self.url}; die Werkbank startet ihn nicht, "
+                                     "starte ihn mit dem Modell")
+            return self
         lms = self.lms
         if self._erreichbar(self.url):
             self.vorher = set(geladene_modelle(lms))
@@ -268,7 +304,8 @@ class Sitzung:
         # sonst zurueck (HM-5). Ein unnoetiges `server stop` ist harmlos.
         self.server_gestartet = True
         try:
-            _lms(lms, "server", "start", "--bind", "127.0.0.1", "--port", "1234")
+            port = urllib.parse.urlsplit(VORGABE_URL).port or 1234  # Welle S30: der Port der Adresse
+            _lms(lms, "server", "start", "--bind", "127.0.0.1", "--port", str(port))
             ende = time.monotonic() + self.frist_s
             while not self._erreichbar(self.url):
                 if time.monotonic() >= ende:
@@ -284,6 +321,8 @@ class Sitzung:
     def _zustand_uebernehmen(self):
         """Liest die Zustandsdatei (K26, BL-33): Modelle, die eine fruehere Sitzung der Werkbank geladen hat und die
         noch geladen sind, zaehlen als selbst geladen, nicht als vorher geladen; verdraengte kommen nach zurueck."""
+        if HOSTER != "lmstudio":
+            return self
         zustand = zustand_lesen()
         self.benutzt = [s for s in zustand["geladen"] if s in self.vorher]
         self.vorher -= set(self.benutzt)
@@ -292,6 +331,8 @@ class Sitzung:
 
     def _merken(self):
         """Schreibt benutzt und zurueck in die Zustandsdatei; wirft nie, ein Fehler steht auf stderr."""
+        if HOSTER != "lmstudio":
+            return
         try:
             zustand_schreiben({"geladen": self.benutzt, "verdraengt": self.zurueck})
         except OSError as fehler:
@@ -299,7 +340,19 @@ class Sitzung:
 
     def modell(self, schluessel):
         """Stellt sicher, dass `schluessel` geladen ist; gibt `laden_s` zurueck (0.0, wenn schon da). Selbst geladen
-        heisst: mit LEERLAUF_S und in der Zustandsdatei; ist das Fenster zu klein, wird es gleich wieder entladen."""
+        heisst: mit LEERLAUF_S und in der Zustandsdatei; ist das Fenster zu klein, wird es gleich wieder entladen.
+        Mit vLLM (Welle S30) nur die Pruefung, dass der Server das Modell anbietet, mit einem Fenster, das reicht."""
+        if HOSTER != "lmstudio":
+            angebot = angebotene_modelle(self.url)
+            if schluessel not in angebot:
+                raise LmStudioFehler(f"{HOSTER_NAME} unter {self.url} bietet {schluessel} nicht an, nur "
+                                     f"{', '.join(sorted(angebot)) or 'nichts'}: Starte ihn mit diesem Modell oder "
+                                     "stelle die Werkbank um (werkbank.py einstellen modell=<Name>)")
+            gebraucht, gemeldet = FENSTER.get(schluessel), angebot[schluessel]
+            if gebraucht and gemeldet is not None and gemeldet < gebraucht:
+                raise LmStudioFehler(f"Fenster von {schluessel} zu klein: {HOSTER_NAME} nennt {gemeldet}, gebraucht "
+                                     f"{gebraucht} (werkbank.py einstellen fenster=<Zahl>)")
+            return 0.0
         geladen = geladene_modelle(self.lms)
         if schluessel in geladen:
             self._fenster(schluessel)
@@ -356,6 +409,8 @@ class Sitzung:
     def _aufraeumen(self):
         """Bei Strg+C wie der Schlussbefehl (K26): selbst geladene Modelle entladen, verdraengte ohne Leerlauf
         zurueckladen, die Zustandsdatei leeren, den selbst gestarteten Server stoppen; wirft nie (HM-56)."""
+        if HOSTER != "lmstudio":
+            return
         for schluessel in list(self.benutzt):
             try:
                 entladen(self.lms, schluessel)
@@ -392,7 +447,10 @@ def schluss(lms=None):
     """Der Schlussbefehl (K26, BL-33), unter der Sperre: entlaedt jedes Modell, das die Werkbank geladen hat und das
     noch geladen ist, und laedt jedes ohne Leerlauf zurueck, das ihm weichen musste; danach ist die Zustandsdatei
     weg. Scheitert das Entladen, steht es auf stderr, und das Modell fehlt in der ersten Liste. Scheitert das
-    Zurueckladen, steht es auf stderr. Liefert (entladen, zurueck), je eine Liste."""
+    Zurueckladen, steht es auf stderr. Liefert (entladen, zurueck), je eine Liste; mit vLLM (Welle S30) ist nichts
+    zu entladen."""
+    if HOSTER != "lmstudio":
+        return [], []
     pfad = sperrdatei()
     sperre = _sperre_nehmen(pfad)
     if sperre is None:

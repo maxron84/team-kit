@@ -4,13 +4,19 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import einstellungen
+
 # Die Plätze nach Zweck (K29, BL-36): Turbo mit 44K und groß mit 72K.
-MODELL_TURBO = "lokal/qwen3.8-27b-gsq-rco-44k-turbo"
-MODELL_GROSS = "lokal/qwen3.8-27b-gsq-rco-72k"
+# Seit Welle S30 (Kit-BL-455) kommen sie aus den Einstellungen dieses Rechners (werkbank.py einstellen); die Vorgabe
+# ist die von vorher.
+_WERTE = einstellungen.geltend()[0]
+MODELL_TURBO = _WERTE["turbo"]
+MODELL_GROSS = _WERTE["modell"]
 MODELL_128K = "lokal/qwen3.8-27b-gsq-rco-128k"  # nur der Consultant in Cline, mit Auslagerung; nie notiz oder bau
 
-GRENZE_TURBO_TOKEN = 36000
-GRENZE_GROSS_TOKEN = 64000
+# Was eine Notiz an Text höchstens trägt: das Fenster weniger dem Platz für die Antwort (Vorgabe 36000 und 64000).
+GRENZE_TURBO_TOKEN = _WERTE["turbo_fenster"] - 9056
+GRENZE_GROSS_TOKEN = _WERTE["fenster"] - 9728
 BYTE_JE_TOKEN = 3.5
 
 TON = {".wav", ".mp3", ".m4a", ".ogg", ".flac"}

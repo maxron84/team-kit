@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S29, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S30, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -101,7 +101,7 @@ neuen Aufgabe.
 | Linux mit bash, git und Python 3.11 oder neuer | `python3 --version` |
 | Eine Grafikkarte mit 16 GB; getestet sind RTX 5060 Ti 16 GB und RTX 5080 | `nvidia-smi` |
 | Den Bildschirm am Mainboard, nicht an der Karte | `nvidia-smi --query-gpu=display_active,memory.used --format=csv,noheader` zeigt `Disabled` und nur wenige MiB |
-| LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` | `lms ls` |
+| LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` (ein anderes Modell oder vLLM: Abschnitt 7, „Ein anderes Modell“) | `lms ls` |
 | Für ein Produkt in Bash `shellcheck`, in Python `ruff` | `shellcheck --version` oder `ruff --version` |
 | VSCodium mit der Erweiterung Cline | – |
 | Das Kit unter `~/Projects/team-kit` | – |
@@ -328,6 +328,33 @@ mit einem Fenster bis 1M. Das kostet Geld: Du brauchst einen Schlüssel in
 Zurück: Strg+C (der Berater nennt dann, was OpenRouter gekostet hat), den
 Berater wie in Schritt 5 starten und die Context Window Size wieder auf
 `73728` stellen.
+
+**Ein anderes Modell, ein anderer Server.** Was die Werkbank auf diesem
+Rechner nimmt, zeigt:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen
+```
+
+Es nennt Hoster, Adresse, Modell und Turbo samt Fenster, und ob ein Schlüssel
+gesetzt ist; den Schlüssel selbst zeigt es nie. Ändern geht jederzeit, für
+jedes Projekt auf diesem Rechner, etwa ein anderes Modell aus LM Studio:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen modell=NAME fenster=65536
+```
+
+Ohne eigenen Turbo nimmt die Werkbank dann auch für den Turbo dieses Modell.
+Mit `name=` (ohne Wert) gilt wieder die Vorgabe, mit `--vorgabe` alles. Den
+Schlüssel tippst du nie in den Befehl: `werkbank.py einstellen schluessel`
+fragt ihn ab. Hält ein anderer Server das Modell bereit, etwa vLLM, lädt die
+Werkbank nichts selbst: `einstellen hoster=vllm adresse=http://127.0.0.1:8000`.
+Hast du in Cline Model ID und Context Window Size schon geändert, übernimmt
+`einstellen --aus-cline` beide, nur auf diesen Befehl. Läuft der Berater,
+beende ihn danach mit Strg+C; er startet mit den neuen Werten. Der Vermittler
+schickt dem Modell immer das Modell der Werkbank, was in Cline auch steht;
+weicht Cline ab, sagt `einstellen` es in einer Zeile. OpenRouter bleibt, wie
+es ist.
 
 **Lebenszeichen seltener.** Während eines Laufs meldet sich das Modell alle 30
 Sekunden. `WERKBANK_PULS_S` vor dem Befehl ändert das, `0` schaltet die

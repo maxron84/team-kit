@@ -30,6 +30,7 @@ import benchmark
 import consultant
 import doppel
 import durchsicht
+import einstellungen
 import fakten
 import frank
 import interview
@@ -261,6 +262,19 @@ HILFE_ENDE = """Verben:
                                 <planstamm>/stufe-<n>/ und die Sequenz; was Git davon kennt, in einem
                                 Commit (Welle S29). Der Auftrag und der Entwurf im Notizordner bleiben
                                 Exit 1: nichts zu verwerfen oder schon gebaut; Exit 2: kein Plan
+  einstellen [<name>=<wert> ...] [--aus-cline] [--vorgabe]
+                                Die Werkbank auf diesem Rechner (Welle S30): ohne Zusatz zeigt es Hoster
+                                (lmstudio oder vllm), Adresse, Schluessel (nur ob einer gesetzt ist),
+                                Modell und Turbo samt Fenster und woher; name=wert setzt, name= nimmt die
+                                Vorgabe, jederzeit; gilt ab dem naechsten Aufruf, fuer jedes Projekt hier.
+                                Die Datei liegt unter WERKBANK_HEIM (einstellungen.toml), nie im Repo, nur
+                                fuer dich lesbar. Den Schluessel nie auf der Kommandozeile: einstellen
+                                schluessel fragt ihn ab. --aus-cline nimmt Modell und Fenster aus Clines
+                                Einstellungen (Act und Plan gleich), nur auf diesen Befehl; --vorgabe
+                                loescht die Datei. Danach je Abweichung in Cline eine Zeile
+                                Exit 3: Wert, Datei oder Clines Einstellungen nicht in Ordnung; nichts
+                                geaendert. Ist die Datei nicht in Ordnung, endet jedes andere Verb mit
+                                Exit 3 und dem Grund
   doppel HM-<n> [--setzen]      Beweis eines Doppels, ohne Modell: Franks Test laeuft in Kopien des
                                 Stands; rot beim Auftrag, gruen seit einem Fix heisst behoben. Mit
                                 --setzen der Status ueberholt und der Commit des Beutebuchs
@@ -298,7 +312,10 @@ Die Ordner des Projekts kommen aus der Konfiguration des Kits (Vorgabe in Klamme
   TEAM_FIX_PRAEFIX    der Anfang von Franks Fix-Commit (fix(uat))
 
 Umgebungsvariablen (Vorgabe in Klammern):
-  WERKBANK_URL      Basis der OpenAI-kompatiblen Schnittstelle (http://127.0.0.1:1234)
+  WERKBANK_URL      Basis der OpenAI-kompatiblen Schnittstelle, geht der Adresse aus einstellen vor
+                    (die Adresse aus einstellen, sonst http://127.0.0.1:1234)
+  WERKBANK_EINSTELLUNGEN  die Datei der Einstellungen (<WERKBANK_HEIM>/einstellungen.toml)
+  WERKBANK_CLINE    Clines Einstellungen fuer einstellen und consultant (~/.cline/data/globalState.json)
   WERKBANK_LMS      Kommandozeile von LM Studio (lms aus dem PATH, sonst ~/.lmstudio/bin/lms)
   WERKBANK_MODELL   Modell fuer bau, fest in jedem Versuch, ohne Wechsel (leer: nach Groesse)
   WERKBANK_RAW      Eingang, nur lesen (raw)
@@ -388,6 +405,10 @@ def _parser():
                            help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
     co.add_argument("--entfernt", action="store_true")
     verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
+    ei = verben.add_parser("einstellen", add_help=False, help="Hoster, Adresse, Schluessel und Modell der Werkbank")
+    ei.add_argument("zuweisungen", nargs="*", metavar="name=wert")
+    ei.add_argument("--aus-cline", action="store_true", dest="aus_cline")
+    ei.add_argument("--vorgabe", action="store_true")
     vw = verben.add_parser("verwerfen", add_help=False, help="Plan verwerfen, der nicht committet ist")
     vw.add_argument("plan")
     dp = verben.add_parser("doppel", add_help=False, help="Beweis eines Doppels, ohne Modell")
@@ -815,6 +836,43 @@ def _openrouter():
     return EXIT_OK
 
 
+def _schluessel_lesen():
+    """Den Schluessel abfragen, ohne ihn zu zeigen; ohne Terminal eine Zeile von stdin."""
+    if sys.stdin.isatty():
+        import getpass
+        return getpass.getpass("Schluessel (wird nicht angezeigt): ")
+    return sys.stdin.readline().strip()
+
+
+def _einstellen(zuweisungen, aus_cline, vorgabe):
+    """Welle S30 (Kit-BL-455): die Einstellungen der Werkbank auf diesem Rechner zeigen und aendern."""
+    try:
+        if vorgabe:
+            einstellungen.schreiben({})
+        if aus_cline:
+            zuweisungen = consultant.aus_cline(consultant.cline_pfad()) + list(zuweisungen)
+        if zuweisungen:
+            einstellungen.setzen(zuweisungen, schluessel_lesen=_schluessel_lesen)
+        gesetzt = einstellungen.lesen()
+        zeilen = einstellungen.anzeige(gesetzt)
+        werte = einstellungen.wirksam(gesetzt)
+    except einstellungen.EinstellungFalsch as fehler:
+        print(f"{PROGRAMM}: einstellen: {fehler}. Nichts geaendert; alles zurueck auf die Vorgabe: werkbank.py "
+              "einstellen --vorgabe", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    for zeile in zeilen:
+        print(zeile)
+    if zuweisungen or vorgabe:
+        print("Gilt ab dem naechsten Aufruf der Werkbank, fuer jedes Projekt hier. Laeuft der Berater, beende ihn "
+              "mit Strg+C; danach nimmt er die neuen Werte.")
+    for zeile in consultant.cline_abweichungen(consultant.cline_pfad(), consultant.PORT, modell=werte["modell"],
+                                               fenster=werte["fenster"]):
+        print(zeile)
+    print("Aendern: werkbank.py einstellen name=wert ...; zurueck auf die Vorgabe: name= oder --vorgabe; den "
+          "Schluessel: werkbank.py einstellen schluessel")
+    return EXIT_OK
+
+
 def _entladen():
     """Schlussbefehl: Modelle der Werkbank entladen, verdraengte Modelle zurueckladen."""
     try:
@@ -836,6 +894,12 @@ def main(argv=None):
         strom.reconfigure(errors="replace")
     parser = _parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    if args.verb == "einstellen":
+        return _einstellen(args.zuweisungen, args.aus_cline, args.vorgabe)
+    grund = einstellungen.geltend()[1]  # Welle S30: mit einer Datei, die nicht passt, läuft nichts mit der Vorgabe
+    if grund and args.verb:
+        print(f"{PROGRAMM}: {grund}. Zeigen und richten: werkbank.py einstellen", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
     if args.verb == "bau":
         return bau.baue_stufe(args.plan, args.stufe, args.trocken, entfernt=args.entfernt)
     if args.verb == "plan":

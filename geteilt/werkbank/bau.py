@@ -888,9 +888,17 @@ def _festes_modell(entfernt=False):
     if entfernt:
         raise Ablehnung("WERKBANK_MODELL gilt nur lokal, nicht mit --entfernt")
     if fest not in lmsteuerung.FENSTER:
-        fenster = lmsteuerung.fenster(lmsteuerung.finde_lms(), fest)
+        if lmsteuerung.HOSTER == "lmstudio":
+            fenster = lmsteuerung.fenster(lmsteuerung.finde_lms(), fest)
+        else:  # Welle S30: vLLM nennt das Fenster unter /v1/models
+            try:
+                url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+                fenster = lmsteuerung.angebotene_modelle(url).get(fest)
+            except lmsteuerung.LmStudioFehler:
+                fenster = None
         if fenster is None:
-            raise Ablehnung(f"WERKBANK_MODELL {fest}: in LM Studio nicht geladen, das Fenster ist unbekannt")
+            raise Ablehnung(f"WERKBANK_MODELL {fest}: in {lmsteuerung.HOSTER_NAME} nicht geladen, das Fenster ist "
+                            "unbekannt")
         lmsteuerung.FENSTER[fest] = fenster
     if fest not in bauauftrag.GRENZE:
         bauauftrag.GRENZE[fest] = lmsteuerung.FENSTER[fest] - bauauftrag.AUSGABE_TOKEN

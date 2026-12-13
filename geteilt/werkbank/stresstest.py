@@ -507,6 +507,9 @@ def lauf(wurzel, namen, minuten=MINUTEN):
         return fenster(wurzel)
     if isinstance(minuten, bool) or not isinstance(minuten, (int, float)) or not 0 < minuten <= 600:
         raise StresstestFalsch(f"--minuten {minuten!r}: erlaubt über 0 bis 600")
+    if lmsteuerung.HOSTER != "lmstudio":  # Welle S30: die Last auf der Karte kommt über lms
+        raise StresstestFalsch(f"stresstest lädt über lms und braucht LM Studio als Hoster, eingestellt ist "
+                               f"{lmsteuerung.HOSTER_NAME} (werkbank.py einstellen)")
     g = grenzen(wurzel)
     kopf = {"zeit": datetime.now().astimezone().isoformat(timespec="seconds"), "komponenten": komponenten,
             "minuten": minuten, "lage": lage() + [hwinfo_lage(g["hwinfo"])], "karte": messkern.karte_name()}

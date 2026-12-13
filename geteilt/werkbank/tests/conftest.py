@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,11 @@ ORDNER_DES_PROJEKTS = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDN
                        "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")
 for _name in ORDNER_DES_PROJEKTS:
     os.environ.pop(_name, None)
+
+# Die Einstellungen der Werkbank (Welle S30) liest sie beim Import von modellwahl und lmsteuerung; kein Test liest die
+# der Maschine. Die Fälle, die eine Datei brauchen, setzen WERKBANK_EINSTELLUNGEN selbst, meist für einen Prozess.
+os.environ["WERKBANK_EINSTELLUNGEN"] = os.path.join(tempfile.gettempdir(), "werkbank-keine-einstellungen-im-test",
+                                                    "einstellungen.toml")
 
 import bausteine  # noqa: E402
 

@@ -28,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 
+import einstellungen
 import kitpfade
 import lmsteuerung
 import meldung
@@ -35,7 +36,9 @@ import openrouter
 from modellwahl import MODELL_GROSS
 
 PORT = 1235
-CLINE_FENSTER = 73728  # wie LM Studio, lmsteuerung.FENSTER[MODELL_GROSS] (K40: 61440; Entscheid des Owners 2026-12-01)
+# wie LM Studio, lmsteuerung.FENSTER[MODELL_GROSS] (K40: 61440; Entscheid des Owners 2026-12-01: 73728); seit Welle
+# S30 aus den Einstellungen (werkbank.py einstellen)
+CLINE_FENSTER = lmsteuerung.FENSTER[MODELL_GROSS]
 ORDNER = "consultant"
 HOECHSTENS = 4000
 UMGEBUNG = re.compile(r"<environment_details>.*?</environment_details>", re.S)
@@ -348,11 +351,14 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     von ziel steht vor dem Pfad der Anfrage, https geht verschlüsselt. Mit schluessel geht es zu OpenRouter
     (lauf_entfernt): Authorization mit diesem Schlüssel statt Clines, im Körper einer Anfrage mit messages das
     Modell modell und nur Anbieter ohne Speichern und Training (openrouter.zusatz). Mit wurzel weist er eine Anfrage
-    ab, deren Systemtext einen anderen Ordner nennt (_abweisen, Welle S7c)."""
+    ab, deren Systemtext einen anderen Ordner nennt (_abweisen, Welle S7c). Lokal mit modell nimmt er das Modell
+    der Werkbank, was Cline auch schickt, und mit anmeldung den Schlüssel des lokalen Servers statt Clines (Welle
+    S30)."""
     ziel = lmsteuerung.VORGABE_URL
     datei = None
     schluessel = None
     modell = None
+    anmeldung = None
     wurzel = None
     gemeldet = set()
     zustand: ClassVar[dict] = {"leer": False, "hinweise": []}
@@ -490,6 +496,9 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         if isinstance(n, dict) and n.get("role") == "assistant" and "reasoning_content" in n:
                             del n["reasoning_content"]
                     geaendert = True
+                if not self.schluessel and self.modell and daten.get("model") != self.modell:
+                    daten["model"] = self.modell  # Welle S30: das Modell der Werkbank, was Cline auch schickt
+                    geaendert = True
                 if self.schluessel:
                     daten["model"] = self.modell or daten.get("model")
                     daten["provider"] = openrouter.zusatz(None)["provider"]
@@ -519,10 +528,10 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         else:
             verbindung = http.client.HTTPConnection(ort.hostname, ort.port or 80, timeout=600)
         kopf = {k: v for k, v in self.headers.items() if k.lower() not in self.WEG}
-        if self.schluessel:
+        if self.schluessel or self.anmeldung:
             kopf = {k: v for k, v in kopf.items() if k.lower() != "authorization"}
-            kopf["Authorization"] = f"Bearer {self.schluessel}"
-        name = "OpenRouter" if self.schluessel else "LM Studio"
+            kopf["Authorization"] = f"Bearer {self.schluessel or self.anmeldung}"
+        name = "OpenRouter" if self.schluessel else lmsteuerung.HOSTER_NAME
         gesendet = time.monotonic()
         try:
             verbindung.request(self.command, ort.path.rstrip("/") + self.path, body=koerper, headers=kopf)
@@ -596,14 +605,15 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_DELETE = do_OPTIONS = _weiter
 
 
-def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=None):
+def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=None, anmeldung=None):
     """Der Vermittler auf 127.0.0.1:port im Hintergrund (K30), zu ziel (Basis von LM Studio), mit datei als
     Mitschnitt oder ohne (None); Port 0 heißt ein freier. Mit schluessel und modell zu OpenRouter (lauf_entfernt).
-    Mit wurzel weist er ab, wenn Cline in einem anderen Ordner offen ist (Welle S7c). Den Kern hat _Vermittler, hier
-    steht er nicht noch einmal (K31). Liefert den Server; beenden mit shutdown() und server_close(). Ist der Port
-    belegt: OSError."""
+    Mit wurzel weist er ab, wenn Cline in einem anderen Ordner offen ist (Welle S7c). Lokal mit modell und anmeldung
+    das Modell und der Schlüssel der Werkbank (Welle S30). Den Kern hat _Vermittler, hier steht er nicht noch einmal
+    (K31). Liefert den Server; beenden mit shutdown() und server_close(). Ist der Port belegt: OSError."""
     klasse = type("Vermittler", (_Vermittler,), {"ziel": ziel, "datei": datei, "schluessel": schluessel,
                                                  "modell": modell, "wurzel": wurzel, "gemeldet": set(),
+                                                 "anmeldung": anmeldung,
                                                  "zustand": {"leer": False, "hinweise": []}})
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), klasse)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -619,24 +629,50 @@ def _warten():
 CLINE = Path.home() / ".cline" / "data" / "globalState.json"
 
 
-def cline_abweichungen(pfad, port):
+def cline_pfad():
+    """Clines Einstellungen: WERKBANK_CLINE (für die Tests), sonst CLINE."""
+    return Path(os.environ.get("WERKBANK_CLINE") or CLINE)
+
+
+def aus_cline(pfad):
+    """Modell und Fenster aus Clines Einstellungen (OpenAI Compatible, für Act und Plan gleich) als Zuweisungen für
+    einstellungen.setzen (Welle S30, werkbank.py einstellen --aus-cline, nur auf Befehl). Adresse und Schlüssel nie:
+    Clines Base URL ist der Vermittler, sein Schlüssel ein Wort. Wirft einstellungen.EinstellungFalsch."""
+    try:
+        daten = json.loads(Path(pfad).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        daten = None
+    if not isinstance(daten, dict):
+        raise einstellungen.EinstellungFalsch(f"Clines Einstellungen nicht lesbar: {pfad}")
+    modell = {m: daten.get(f"{m.lower()}ModeOpenAiModelId") for m in ("Act", "Plan")}
+    fenster = {m: (daten.get(f"{m.lower()}ModeOpenAiModelInfo") or {}).get("contextWindow") for m in ("Act", "Plan")}
+    if not modell["Act"] or modell["Act"] != modell["Plan"]:
+        raise einstellungen.EinstellungFalsch(f"In Cline ist die Model ID für Act und Plan nicht dieselbe: {modell}")
+    if not isinstance(fenster["Act"], int) or fenster["Act"] != fenster["Plan"]:
+        raise einstellungen.EinstellungFalsch(f"In Cline ist die Context Window Size für Act und Plan nicht dieselbe "
+                                              f"ganze Zahl: {fenster}")
+    return [f"modell={modell['Act']}", f"fenster={fenster['Act']}"]
+
+
+def cline_abweichungen(pfad, port, modell=None, fenster=None):
     """Was in Clines Einstellungen vom Vermittler abweicht (K32): pfad ist globalState.json von Cline. Richtig ist je
     Modus (Act, Plan) der Anbieter openai (OpenAI Compatible), die Model ID MODELL_GROSS und als Context Window Size
     die ganze Zahl CLINE_FENSTER, dazu die Base URL http://127.0.0.1:<port>/v1. Liefert je
     Abweichung eine Zeile Warnung: Cline <Feld>: <Wert dort als JSON>, richtig <Wert>; ist die Datei nicht lesbar oder
-    kein JSON-Objekt, nur die Zeile Hinweis: Clines Einstellungen nicht lesbar: <pfad>. Wirft nicht."""
+    kein JSON-Objekt, nur die Zeile Hinweis: Clines Einstellungen nicht lesbar: <pfad>. Wirft nicht. Mit modell und
+    fenster gegen diese statt MODELL_GROSS und CLINE_FENSTER (werkbank.py einstellen, Welle S30)."""
     try:
         daten = json.loads(Path(pfad).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         daten = None
     if not isinstance(daten, dict):
         return [f"Hinweis: Clines Einstellungen nicht lesbar: {pfad}"]
-    basis, fenster = f"http://127.0.0.1:{port}/v1", CLINE_FENSTER
+    basis, fenster, modell = f"http://127.0.0.1:{port}/v1", fenster or CLINE_FENSTER, modell or MODELL_GROSS
     soll = [("API Provider (Act)", daten.get("actModeApiProvider"), "openai", "OpenAI Compatible"),
             ("API Provider (Plan)", daten.get("planModeApiProvider"), "openai", "OpenAI Compatible"),
             ("Base URL", daten.get("openAiBaseUrl"), basis, basis),
-            ("Model ID (Act)", daten.get("actModeOpenAiModelId"), MODELL_GROSS, MODELL_GROSS),
-            ("Model ID (Plan)", daten.get("planModeOpenAiModelId"), MODELL_GROSS, MODELL_GROSS)]
+            ("Model ID (Act)", daten.get("actModeOpenAiModelId"), modell, modell),
+            ("Model ID (Plan)", daten.get("planModeOpenAiModelId"), modell, modell)]
     for modus in ("Act", "Plan"):
         info = daten.get(f"{modus.lower()}ModeOpenAiModelInfo")
         wert = info.get("contextWindow") if isinstance(info, dict) else None
@@ -656,7 +692,10 @@ def lauf(wurzel, warten=_warten):
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     with lmsteuerung.Sitzung(url=url) as sitzung:
         sitzung.modell(MODELL_GROSS)
-        server = starte(url, datei, PORT, wurzel=wurzel)
+        # Welle S30: das Modell der Werkbank, mit einem Schlüssel des lokalen Servers auch der (nur dann als Wort,
+        # damit eine ältere Attrappe von starte weiter passt)
+        weiter = {"anmeldung": lmsteuerung.SCHLUESSEL} if lmsteuerung.SCHLUESSEL else {}
+        server = starte(url, datei, PORT, wurzel=wurzel, modell=MODELL_GROSS, **weiter)
         try:
             _ansage(server, datei)
             warten()
@@ -713,7 +752,7 @@ def _ansage(server, datei):
     port = server.server_address[1]
     print(f"Cline: API Provider OpenAI Compatible, Base URL http://127.0.0.1:{port}/v1, "
           f"Model ID {MODELL_GROSS}, Context Window Size {CLINE_FENSTER}", flush=True)
-    for zeile in cline_abweichungen(CLINE, port):
+    for zeile in cline_abweichungen(cline_pfad(), port):
         print(zeile, flush=True)
     print(f"Mitschnitt: {datei}" if datei else "ohne Mitschnitt", flush=True)
     print("Ende mit Strg+C", flush=True)

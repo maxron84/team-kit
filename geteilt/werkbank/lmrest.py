@@ -12,6 +12,7 @@ from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
+import einstellungen
 import meldung
 
 PAUSE_S = 300
@@ -145,9 +146,10 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
         daten.update(zusatz)
     koerper = json.dumps(daten).encode("utf-8")
     kopf = {"Content-Type": "application/json"}
-    if schluessel:
-        kopf["Authorization"] = f"Bearer {schluessel}"
-    name = "OpenRouter" if schluessel else "LM Studio"
+    werte = einstellungen.geltend()[0]  # Welle S30: Hoster und Schlüssel des lokalen Servers
+    if schluessel or werte["schluessel"]:
+        kopf["Authorization"] = f"Bearer {schluessel or werte['schluessel']}"
+    name = "OpenRouter" if schluessel else einstellungen.HOSTER[werte["hoster"]]
     anfrage = urllib.request.Request(
         url.rstrip("/") + "/v1/chat/completions",
         data=koerper,

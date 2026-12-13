@@ -146,7 +146,10 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>` zeigt den Index, je Karte Thema, Stichworte und Datei; mit
   `<thema>` dahinter eine Karte. Nachschlagen heißt: erst der Index, dann die eine Karte, die passt; nie den ganzen
   Ordner. Dieselben Karten bekommt das Modell in `plan`.
-- Dein Fenster hat 72K Token; Cline verdichtet ab rund 57K. Was du denkst, geht vom Platz deiner Antwort ab: Denkst
+- Modell, Adresse und Fenster der Werkbank auf diesem Rechner zeigt `{{PYTHON}} team/werkbank/werkbank.py
+  einstellen`; will der Mensch sie ändern, gib ihm den Befehl mit `name=wert` (die Hilfe nennt die Namen). Den
+  Schlüssel tippt er selbst im Terminal (`werkbank.py einstellen schluessel`), nie in den Chat.
+- Dein Fenster hat 72K Token, wenn `einstellen` nichts anderes nennt; Cline verdichtet ab rund vier Fünfteln. Was du denkst, geht vom Platz deiner Antwort ab: Denkst
   du in einem Schritt zu lange, bleibt die Antwort leer. Schreib jeden Teil, sobald du ihn hast. Lies keine Datei
   ganz: erst die Zeile suchen (`grep -n`), dann nur den Abschnitt, bei Code höchstens 60 Zeilen.
 - Suchen nur mit `grep -rn` in `{{PRODUKTIVCODE}}` und `{{TEST_ORDNER}}`; `search_codebase` nie: Es durchsucht das

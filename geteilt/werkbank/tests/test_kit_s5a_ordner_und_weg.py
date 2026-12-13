@@ -190,7 +190,7 @@ def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_d():
                       "plan", "aushaertung", "abschluss",
                       "notiz", "textmass", "ausschau", "interview", "stresstest", "benchmark", "durchsicht",
                       "consultant", "stand", "fakten", "wissen", "doppel",
-                      "verwerfen"}, verben
+                      "verwerfen", "einstellen"}, verben
     for satz in ("Den Weg gibt das Kit", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_PRODUKTIVCODE",
                  "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX"):
         assert satz in r.stdout, satz

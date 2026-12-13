@@ -85,6 +85,7 @@ import stat
 import subprocess
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -331,6 +332,11 @@ os.environ["TEAM_REDTEAM_OHNE_FOKUS"] = "1"
 # Wie oben kein `setdefault`: Ein Wert aus der Sitzung des Wirts ist genauso
 # ein Projektwert und gehoert genauso wenig in den Harnisch.
 os.environ["TEAM_PREISE"] = ""
+
+# Die Einstellungen der Werkbank (Skizze H, Welle S30, Kit-BL-455) liegen je Rechner unter ~/.werkbank; ein Test, der
+# die Werkbank in einer Installation fährt, läse sonst die des Wirts. Wie oben kein `setdefault`.
+os.environ["WERKBANK_EINSTELLUNGEN"] = os.path.join(tempfile.gettempdir(), "werkbank-keine-einstellungen-im-test",
+                                                    "einstellungen.toml")
 
 
 # Die Variablen, ohne die ein Windows-Kindprozess nicht arbeiten kann. Die

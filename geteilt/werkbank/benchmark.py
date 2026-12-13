@@ -294,6 +294,9 @@ def lauf(wurzel, art, namen):
     KeyboardInterrupt bei Exit 130."""
     if art not in ARTEN:
         raise BenchmarkFalsch(f"Art {art!r}: erlaubt kurz oder lang")
+    if lmsteuerung.HOSTER != "lmstudio":  # Welle S30: der Benchmark lädt und misst je Modell über lms
+        raise BenchmarkFalsch(f"benchmark lädt jedes Modell über lms und braucht LM Studio als Hoster, eingestellt ist "
+                              f"{lmsteuerung.HOSTER_NAME} (werkbank.py einstellen)")
     gewaehlt, preis = modelle(namen), strompreis(wurzel)
     aufgaben, ein_lauf, innen = laden(wurzel, art)
     arbeit = kitpfade.heim() / "arbeit" / "benchmark"  # im Kit je Maschine (Welle S5d), in `Feld H` unter pruefstand/
