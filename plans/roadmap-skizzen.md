@@ -952,3 +952,7 @@ startet selbst nichts, das Terminal bleibt, wie es ist (`BL-446`).
 stolpern ließ: Eine Stufe ohne Neues fällt schon im Plan auf (`BL-448`),
 und `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne
 (`BL-447`, `BL-449`, `BL-450`).
+
+**S28 gebaut am 2026-12-13** (`dc815fa`). Läuft der Berater nicht, tippt
+der Hook den Befehl in das Terminal des Projekts in tmux, wie der Mensch
+es von Hand täte; Ausgabe und Strg+C bleiben dort (`BL-451`).

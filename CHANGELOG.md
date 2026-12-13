@@ -11,6 +11,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Cline startet den Berater im Terminal** (`BL-451`; Skizze H, Welle S28). Läuft der Berater nicht und
+  steht das Terminal des Projekts in tmux frei, tippt der Hook den Befehl dort ein, wie von Hand: Die Ausgabe
+  steht dort, Strg+C beendet ihn dort, und die Nachricht geht weiter, sobald er lauscht. Sonst hält Cline an
+  wie seit S26 („Aborted“). Der Owner: „Wie besprochen soll das Terminal Erlebnis das gleiche bleiben wie per
+  Hand.“
+
 - **Cline erinnert an den Berater** (`BL-446`; Skizze H, Welle S26). Läuft der Berater nicht, hält ein
   Hook in `.clinerules/hooks/` die Nachricht an und nennt den Befehl, der ihn startet; er startet selbst
   nichts, das Terminal bleibt, wie es ist. `install --lokal` und das Update legen ihn ab. Cline 4.1.28

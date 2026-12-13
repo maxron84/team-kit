@@ -363,6 +363,9 @@ hinten.
 | S25 | Ein Auftrag mit neuer Testdatei hält `plan` vor dem Modell an, und `stand` nennt einen roten Plan beim Namen, mit `verwerfen` — **gefunden 2026-12-13 am Plan in `Feld K`; S25 gebaut 2026-12-13** | `BL-444`, `BL-445` | S |
 | S26 | Läuft der Berater nicht, hält Cline die Nachricht an und nennt den Befehl; der Hook startet selbst nichts — **gewünscht 2026-12-13, „B“; S26 gebaut 2026-12-13** | `BL-446` | S |
 | S27 | Was Kaskade 2 unnötig stolpern ließ: Eine Stufe ohne Neues fällt im Plan auf, `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S27 gebaut 2026-12-13** | `BL-447` bis `BL-450` | M |
+| S28 | Läuft der Berater nicht, tippt der Hook den Befehl in das Terminal des Projekts in tmux, wie von Hand; Ausgabe und Strg+C bleiben dort — **gewünscht 2026-12-13 während Kaskade 3; S28 gebaut 2026-12-13** | `BL-451` | S |
+| S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; eingeplant** | – | M |
+| S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; eingeplant nach S29** | – | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -678,6 +681,89 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S29 — Was Kaskade 3 zeigte (eingeplant am 2026-12-13)
+
+Während die Suiten von S28 liefen, schrieb der Owner: „Okay, nach den Suiten fährst du selbständig das Update, du darfst nebenbei das Feldprojekt und den Versuch K3 analysieren und handeln.“
+
+Kaskade 3 in `Feld K` hat eine Stufe: Sie ändert einen Text im Produktivcode,
+den ein Test aus Kaskade 1 wörtlich prüft. Auftrag um 18:48, der Plan in vier
+Minuten grün (19:17), die Sequenz um 19:19. Danach stolperte sie fünfmal:
+
+1. Der Berater gab die Sequenz ohne ihre zwei ersten Zeilen weiter, die
+   `.ralph-plan` und `.ralph-state` setzen. Die Vollautomatik fuhr darum
+   Stufe 2 der abgeschlossenen Kaskade 2, und bau lehnte sie ab (Exit 47).
+   `stand` hatte gesagt, dass `.ralph-plan` noch auf Kaskade 2 zeigt.
+2. Mit den Zeilen baute Ralph Stufe 1 dreimal: Abnahme grün, aber der alte
+   Test wurde rot (Exit 6). Der Plan nannte ihn nicht; die Selbstprüfung von
+   `plan` fährt nur die Abnahmetests, nicht die vorhandenen Tests der Dateien,
+   die eine Stufe ändert. bau fährt sie.
+3. Der Berater gab vier Befehle auf einmal, deren erster an seinem eigenen
+   nächsten Schritt hing (den Auftrag ergänzen). Der Mensch fuhr sie, bevor
+   der Berater ihn tat: `plan` hielt („den Plan gibt es schon“), die
+   Vollautomatik am Baum (Exit 3), und `abschluss` legte die Fragen an,
+   obwohl keine Stufe gebaut war (Exit 46).
+4. Danach ergänzte der Berater den Auftrag richtig. Einen committeten Plan
+   schreibt `plan` aber nicht neu, und `verwerfen` räumt nur einen, den Git
+   nicht kennt. Der Berater bot an: den Plan mit `git rm` löschen (A), ihn von
+   Hand richten (B) oder anhalten (C). Der Owner wählte „C“: Kaskade 3 ist
+   geparkt, die Lücke steht als Fund HM-5 im Beutebuch, obwohl es kein Fehler
+   des Produkts ist.
+5. Fünf Nachrichten schickte der Mensch zwei- oder dreimal: Cline hielt sie
+   an, weil der Berater nicht lief. Das nimmt S28.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S29 | `verwerfen` räumt auch einen committeten Plan samt Abnahmequellen und Sequenz, solange keine seiner Stufen gebaut ist, in einem Commit; `plan` und `stand` nennen das. Die Selbstprüfung von `plan` fährt auch die vorhandenen Tests der Dateien, die eine Stufe ändert; macht die Vorlage einen davon rot, hält `plan` vor dem Commit an und nennt den Test (Auftrag ergänzen). `abschluss` hält an, solange keine Stufe gebaut ist. Das Briefing: die Sequenz wörtlich und ganz, kein Befehl vor dem eigenen Schritt | M |
+
+## S30 — Die Werkbank einstellen (eingeplant am 2026-12-13)
+
+Mitten in Kaskade 3 in `Feld K`, vor dem Wunsch, der S28 wurde, schrieb der
+Owner: „Ich brauche noch ein Feature, per Befehl die Werkbank zu konfigurieren, jederzeit, oder die Credentials wie URI, Key, Modell usw passen sich automatisch an derer in Cline an.“
+
+Nachgesehen: Die Werkbank nimmt die Adresse aus `WERKBANK_URL` (Vorgabe
+`http://127.0.0.1:1234`), die Modelle und ihre Fenster stehen fest im Code
+(`modellwahl.py`, `lmsteuerung.FENSTER`), einen Schlüssel für den lokalen
+Server kennt sie nicht, und sie lädt über `lms`. Cline zeigt auf den
+Vermittler (`http://127.0.0.1:1235/v1`), nicht auf das Modell: Adresse und
+Schlüssel des Modells kennt nur die Werkbank, aus Cline kämen nur Modell und
+Fenster. Still umstellen soll sich nichts („Kein Weg wechselt von selbst“),
+und OpenRouter bleibt, wie es ist („Cloud soll nur bei meiner expliziten
+Anweisung dran kommen, ich mag es so wie es derzeit ist.“). Darum der erste
+Weg, den der Owner nannte: ein Befehl. Die Übernahme aus Cline nur auf
+Befehl, nie von selbst.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S30 | `werkbank.py einstellen` zeigt, was die Werkbank auf diesem Rechner nimmt: Hoster, Adresse, Modell und Turbo samt Fenster, und ob ein Schlüssel gesetzt ist (nie den Schlüssel selbst); mit `name=wert` ändert er es, jederzeit, in `~/.werkbank`, nie im Repo. Jede Rolle und der Berater nehmen es, `WERKBANK_URL` geht vor. `--aus-cline` übernimmt Modell und Fenster aus Clines Einstellungen. Mit vLLM als Hoster lädt die Werkbank nichts selbst | M |
+
+## S28 — Cline startet den Berater im Terminal (eingeplant am 2026-12-13)
+
+Mitten in Kaskade 3 in `Feld K` schrieb der Owner: „Ich brauche doch einen automatischen Consultant Start über Cline Hook, es ist nervig ohne.“ Gleich
+darauf: „Wie besprochen soll das Terminal Erlebnis das gleiche bleiben wie per Hand.“ Besprochen war in S26 der Weg A: Fehlt der Berater,
+startet der Hook ihn in seinem tmux. Sein Terminal in VSCodium läuft in tmux,
+und der Berater lief dort im Ordner des Projekts, von Hand gestartet.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S28 | `geteilt/werkbank/cline_hook.py`: Lauscht auf 127.0.0.1:1235 niemand, sucht der Hook in tmux einen freien Bereich des Projekts, tippt dort `python3 team/werkbank/werkbank.py consultant` und Enter, wie von Hand, und wartet höchstens 25 Sekunden, bis der Berater lauscht. Ohne tmux oder ohne freien Bereich hält Cline an wie in S26. Das Howto sagt es in Regel 2 und in Schritt 5 (`BL-451`) | S |
+
+**S28 gebaut** (`dc815fa`, 2026-12-13). Nachgelesen in Cline 4.1.28: Die Daten
+des Ereignisses tragen `workspaceRoots`, der Hook läuft mit der Umgebung von
+VSCodium, und nach 30 Sekunden beendet Cline ihn. Darum startet der Hook den
+Berater nicht als sein Kind, sondern tippt in die Shell des Menschen: Der
+Berater ist dann ihr Kind, wie von Hand. Frei heißt: Die Sitzung hängt an
+einem Bildschirm, das Fenster ist ihr aktives, der Bereich steht im Ordner des
+Projekts (zwei Ebenen über dem Hook, dort liegt `team/werkbank/werkbank.py`),
+die Shell hat kein Programm im Vordergrund und kein Kind, und der Bereich ist
+nicht im Kopiermodus; der aktive zuerst. Laut Protokoll des Felds lädt das
+Modell in rund 2,6 Sekunden; der Berater lauscht also weit vor der Frist.
+Läuft der Befehl nach 25 Sekunden noch, geht die Nachricht trotzdem weiter.
+Geht er gleich wieder aus, etwa weil ein Lauf die Sperre von LM Studio hält,
+steht der Grund im Terminal, und Cline hält an. Feuern zwei Hooks zugleich,
+wartet der zweite an einer Sperre und tippt nicht. Am echten Terminal des
+Owners ist der Hook noch nicht gesehen: Dorthin kommt er mit dem Update, und
+das braucht eine Pause.
 
 ## S27 — Was Kaskade 2 zeigte (eingeplant am 2026-12-13)
 
