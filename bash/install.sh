@@ -969,6 +969,23 @@ werkbank_berater() {
     GESCHRIEBEN=$((GESCHRIEBEN + 1))
     gruen "  ✓ .clinerules/consultant.md (das Briefing des Beraters fuer Cline)"
 }
+# Welle S26 (Kit-BL-446): Hooks fuer Cline. Laeuft der Berater nicht, haelt
+# Cline die Nachricht an und nennt den Befehl, der ihn startet; der Hook selbst
+# startet nichts (Entscheid des Owners, 2026-12-13: „B“). Cline ruft unter Linux
+# jede ausfuehrbare Datei .clinerules/hooks/<Ereignis>. Eine Datei dieses Namens,
+# die nicht vom Kit ist, bleibt unangetastet. Unter Windows erwartet Cline
+# <Ereignis>.ps1; die legt die pwsh-Bahn noch nicht an (Kit-BL-387).
+werkbank_hooks() {
+    local name
+    for name in TaskStart TaskResume UserPromptSubmit; do
+        if [ -e "$ZIEL/.clinerules/hooks/$name" ] && ! grep -q "Kit-BL-446" "$ZIEL/.clinerules/hooks/$name" 2>/dev/null; then
+            gelb "  · .clinerules/hooks/$name liegt schon und ist nicht vom Kit — unangetastet."
+            continue
+        fi
+        kopiere "$KIT/geteilt/werkbank/cline_hook.py" ".clinerules/hooks/$name" 755
+    done
+    gruen "  ✓ .clinerules/hooks/ (Cline erinnert an den Berater, wenn er nicht laeuft)"
+}
 # /notizen/: Notizen und Protokoll der Werkbank. bau lehnt einen Notizordner
 # ab, den Git nicht ignoriert — ein frisches Projekt scheiterte sonst an der
 # ersten Stufe. Versioniert das Projekt selbst einen Ordner notizen/, bleibt
@@ -1490,6 +1507,7 @@ PY
         werkbank_kopieren
         werkbank_toml
         werkbank_berater
+        werkbank_hooks
         werkbank_gitignore
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
         for name in team.config.sh team.config.ps1; do
@@ -2454,6 +2472,7 @@ if [ "$LOKAL" -eq 1 ]; then
     done
     werkbank_toml
     werkbank_berater
+    werkbank_hooks
 fi
 
 # ---------------------------------------------------------------- .gitignore

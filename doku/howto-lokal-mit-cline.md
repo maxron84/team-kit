@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S25, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S26, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -31,7 +31,8 @@ pflegt.
 2. **Nach jedem Lauf** startest du den Berater wieder und beginnst in Cline
    eine neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter
    mit K1, Exit 0.“ Er liest den Stand selbst und sagt dir, was als Nächstes
-   kommt.
+   kommt. Vergisst du ihn, hält Cline deine Nachricht an und nennt dir den
+   Befehl: `python3 team/werkbank/werkbank.py consultant`.
 3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
    `python3 team/werkbank/werkbank.py stand`
 
