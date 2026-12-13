@@ -765,6 +765,25 @@ wartet der zweite an einer Sperre und tippt nicht. Am echten Terminal des
 Owners ist der Hook noch nicht gesehen: Dorthin kommt er mit dem Update, und
 das braucht eine Pause.
 
+**Nachweis S28:** `test_bl451_s28_berater_startet.py` (18 Fälle, zwei davon
+mit einem eigenen tmux-Server und einem Client an einem pty, nie mit dem tmux
+der Maschine). Gegenprobe: 13 Stellen einzeln zurückgedreht, je wird der
+passende Fall rot. Werkbank-Suite 2565 passed, 13 skipped; Kit-Suite rot nur
+`test_bl173` (beide vor dem Commit; die zweite Zahl des Archivs im README war
+zuerst nicht nachgezogen, die Suite fand es). `kit-test.sh` grün in 1857 s am
+Stand `853cd60`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2556 passed); die README-Zahlen gemessen (336 Dateien, 261
+Testdateien, 3079 Fälle).
+
+**Update in `Feld K`** (`a5c27ef`, 20:07, mit dem Wort des Owners: „Okay, nach den Suiten fährst du selbständig das Update, du darfst nebenbei das Feldprojekt und den Versuch K3 analysieren und handeln.“): neun Pfade, Selbsttest grün. Ein Blick ohne Tippen
+zeigte: Der Bereich des Projekts in tmux war nicht frei. Seit 19:32 lief dort
+eine Shell in der Shell, in einer Ersetzung mit Backticks, die wohl ein
+eingefügter Codeblock samt seinen Zeilen mit drei Backticks gestartet hatte;
+ihre Ausgabe ging in eine Röhre statt ins Terminal. Der Hook tippte zu Recht
+nicht hinein. Den Bereich neu zu starten verbot die Sicherheitsregel von
+Claude Code; der Owner bekam die Schritte (Strg+B, x, y, dann `tmux`). Das
+Howto nennt den Fall seit S29 unter „Wenn etwas hakt“.
+
 ## S27 — Was Kaskade 2 zeigte (eingeplant am 2026-12-13)
 
 Auf Claudes Frage nach einer Pause für das Update auf S26 schrieb der Owner:
