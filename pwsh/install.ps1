@@ -1382,6 +1382,15 @@ function Werkbank-Toml {
 function Werkbank-Gitignore {
     # /notizen/: bau lehnt einen Notizordner ab, den Git nicht ignoriert.
     $datei = Join-Path $Ziel '.gitignore'
+    # Kit-BL-443 (Welle S24): Die Tests des local kit laufen immer mit pytest; der Cache __pycache__/ entsteht neben
+    # jedem Test und gehoert nie in Git. Auch das Update traegt die Zeile nach.
+    if (-not ((Test-Path -LiteralPath $datei) -and
+              (Select-String -LiteralPath $datei -Pattern '^__pycache__/$' -Quiet))) {
+        $cache = "`n# --- Tests des local kit (pytest) -----------------------------------------------`n" +
+                 "# Der Cache von Python entsteht neben jedem Test; nie versionieren (Kit-BL-443).`n__pycache__/`n"
+        [System.IO.File]::AppendAllText($datei, $cache, (New-Object System.Text.UTF8Encoding($false)))
+        Gruen "  [ok] .gitignore: __pycache__/ (Tests des local kit)"
+    }
     if ((Test-Path -LiteralPath $datei) -and
         (Select-String -LiteralPath $datei -Pattern '^/notizen/$' -Quiet)) { return }
     $versioniert = @(& git -C $Ziel ls-files -- notizen 2>$null)

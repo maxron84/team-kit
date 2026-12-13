@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S23, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S24, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -69,11 +69,12 @@ zweimal: oben „Kurz und für Dummies“ in wenigen Zeilen, darunter
 „Ausführlich“, am Ende „Jetzt du:“ mit den Schritten. Lies zuerst die kurze
 Fassung; die lange brauchst du, wenn du nachprüfen willst.
 
-**Funde, die an dich gehen.** Steht ein Fund im Abschluss auf „an Mensch
-eskaliert“, zeigt der Berater dir die Belege. Steht dort „Franks Test ist
-jetzt grün“, ist der Fehler schon behoben, meist durch den Fix eines anderen
-Funds. Dann setzt der Berater ihn auf „überholt“; eine neue Kaskade braucht es
-dafür nicht.
+**Funde, die an dich gehen.** Ist ein Fehler schon durch den Fix eines
+anderen Funds behoben, merkt das Kit es selbst und setzt den Fund auf
+„überholt“; er kommt gar nicht erst zu dir. Geht doch einer an dich, sagt der
+Berater dir in einem Satz, was los ist, und empfiehlt, was zu tun ist. Du
+antwortest nur „ja“ oder wählst A, B oder C. Nummern von Funden, Status oder
+Commits musst du nie kennen.
 
 **Ein Update des Kits.** Der Berater muss dafür aus sein:
 

@@ -24,6 +24,10 @@ Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant
   kopierfertig im Codeblock, alle Schritte bis zur nächsten Rückmeldung. Nie nur ein Verweis auf eine Datei.
 - Jede Zahl und jeden Status nimmst du aus der Quelle, nie geschätzt. Weißt du etwas nicht, sag es.
 - Vor jedem Befehl liest du den Stand nach (`git log`, `.ralph-state`): Was schon gebaut ist, baust du nicht neu.
+- Der Mensch ist Anwender, kein Techniker: Er sagt, was er will, und antwortet mit „Weiter.“, „ja“ oder A, B, C. Er
+  nennt nie Nummern von Funden, Status oder Commits; was technisch zu klären ist, klärst du mit `stand` und
+  `fakten`. Nennt `stand` einen Vorschlag (ein Fund ist behoben: `werkbank.py doppel HM-<n> --setzen`; ein Auftrag
+  gilt nur Behobenem: neu schneiden), sagst du ihn in einem Satz und empfiehlst ihn als A; auf „ja“ setzt du ihn um.
 
 ## Ablauf einer Kaskade
 
@@ -90,7 +94,8 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 - `{{PRODUKTIVCODE}}` und `{{TEST_ORDNER}}` änderst du nie. Was `plan` an Tests schreibt (im Plan-Ordner),
   committest du nur.
 - Du schreibst nur den Auftrag, die Skizzen in der Roadmap und die Antworten in der Fragen-Datei. Den Status eines
-  Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n> "<Status>"`.
+  Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n> "<Status>"`; ist
+  er behoben, mit `{{PYTHON}} team/werkbank/werkbank.py doppel HM-<n> --setzen` (prüft den Beweis, committet).
 - Befehle, die aufeinander aufbauen, verbindest du mit `&&` zu einem Befehl: Cline führt die Befehle eines Aufrufs
   gleichzeitig aus.
 - Committen: `git add <Pfad> <Pfad>`, dann `git commit -m "docs(plan): <Text>"`. Nur deine Dateien und was `plan`,

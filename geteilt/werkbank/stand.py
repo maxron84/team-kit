@@ -16,6 +16,13 @@ Welle S19 (Kit-BL-433): Kam nach dem letzten Halt im Protokoll ein Update des Ki
 sagt `stand` das und nennt als nächsten Schritt den Neustart ab der Stufe in `.ralph-state`, mit Schritt 2 der Sequenz
 (Schritt 1 setzt `.ralph-state` auf 1). Im Feld (2026-12-12) suchte der Berater nach dem Update fast zwei Stunden
 die Ursache eines Halts, den das Update schon behoben hatte.
+
+Welle S24 (Kit-BL-442, „proper guidance“): Ist die Kaskade aus `.ralph-plan` abgeschlossen (Doc da) und liegt der
+Auftrag einer höheren, gilt die höhere. Bei jedem Fund, der an den Menschen ging, sagt `stand`, ob sein Fehler
+behoben ist (doppel.beweis: Franks Test läuft in Kopien des Stands, ohne Modell, das Projekt bleibt unberührt), mit
+dem Befehl, der den Status setzt. Gilt der Auftrag der Kaskade einem Fund, der behoben ist, ohne dass das Beutebuch
+es sagt, und keinem offenen, sagt `stand` das, und der nächste Schritt ist, den Auftrag neu zu schneiden. Mit solchen
+Funden braucht `stand` ein paar Sekunden.
 """
 import json
 import os
@@ -25,6 +32,7 @@ from datetime import datetime
 from pathlib import Path
 
 import abschluss
+import doppel
 import kitpfade
 
 ENDGUELTIG = ("erledigt", "überholt")
@@ -151,6 +159,20 @@ def plan_zum_auftrag(wurzel):
     return "" if beste is None else beste[1].relative_to(wurzel).as_posix() + ".md"
 
 
+def naechste_kaskade(wurzel, plan, herkunft):
+    """Ist die Kaskade von plan abgeschlossen (ihr Doc liegt) und liegt der Auftrag einer höheren, gilt die höhere
+    (Welle S24, BL-442: Im Feld zeigte stand nach dem Abschluss weiter Kaskade 1, und der Auftrag der Kaskade 2 lag
+    daneben). Liefert (plan, herkunft)."""
+    hoeher = plan_zum_auftrag(wurzel)
+    try:
+        n, m = abschluss.kaskade(plan), abschluss.kaskade(hoeher) if hoeher else None
+    except abschluss.AbschlussFalsch:
+        return plan, herkunft
+    if m is None or m <= n or not (Path(wurzel) / Path(plan).parent / f"kaskade-{n}-abschluss.md").exists():
+        return plan, herkunft
+    return hoeher, f"die nächste Kaskade; Kaskade {n} ist abgeschlossen, .ralph-plan zeigt noch auf sie"
+
+
 def stand(wurzel):
     """Druckt den Stand (siehe oben) für das Projekt unter wurzel. Exit 0."""
     wurzel = Path(wurzel)
@@ -160,6 +182,8 @@ def stand(wurzel):
     if not plan:
         plan = plan_zum_auftrag(wurzel)
         herkunft = ".ralph-plan fehlt; der Plan zum Auftrag der höchsten Kaskade"
+    else:
+        plan, herkunft = naechste_kaskade(wurzel, plan, herkunft)
     try:
         n = abschluss.kaskade(plan) if plan else None
     except abschluss.AbschlussFalsch:
@@ -196,7 +220,13 @@ def stand(wurzel):
           + (f" (offen: {', '.join(([abschluss.KIT_ZEILE] if kit_offen else []) + [str(k) for k in offen_fragen])})"
              if kit_offen or offen_fragen else "") + f", Doc {'ja' if da['doc'] else 'nein'}")
     for hm, status in offene_funde(wurzel):
-        print(f"Offen im Beutebuch: {hm} ({status})")
+        b = doppel.beweis(wurzel, hm) if status.startswith("an Mensch eskaliert") else None
+        print(f"Offen im Beutebuch: {hm} ({status})" + (
+            f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt)"
+            if b else ""))
+    auftrag_satz = doppel.auftrag_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
+    if auftrag_satz:
+        print(auftrag_satz)
     _wert, hinweis = abschluss.kit_vorbelegung(wurzel)
     if hinweis:
         print(f"Kit-Stand: {hinweis.strip()}")
@@ -213,6 +243,10 @@ def stand(wurzel):
     for zeile in _git(wurzel, "log", "--format=%h %s", "-3").split("\n"):
         if zeile:
             print(zeile[:110])
-    print("Nächster Schritt laut Briefing: "
-          + naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update))
+    schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update)
+    if auftrag_satz:
+        schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
+                   "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
+                   "plan.")
+    print("Nächster Schritt laut Briefing: " + schritt)
     return 0

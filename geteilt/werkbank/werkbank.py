@@ -28,6 +28,7 @@ import axel
 import bau
 import benchmark
 import consultant
+import doppel
 import durchsicht
 import fakten
 import frank
@@ -53,6 +54,7 @@ EXIT_EINGABE_ABGELEHNT = 3
 EXIT_LMSTUDIO = 4
 EXIT_ANTWORT_UNBRAUCHBAR = 5
 EXIT_UEBERGABE = bau.EXIT_UEBERGABE
+EXIT_OFFEN = aushaertung.EXIT_OFFEN  # 7: offen, an den Menschen; architekt.sh meldet 46 (Welle S24)
 EXIT_ABGEBROCHEN = 130
 
 
@@ -248,6 +250,9 @@ HILFE_ENDE = """Verben:
                                 Exit 4: LM Studio nicht erreichbar oder Sperre belegt
                                 Sein Briefing fuer Cline: .clinerules/consultant.md (install --lokal
                                 legt es, wenn es fehlt)
+  doppel HM-<n> [--setzen]      Beweis eines Doppels, ohne Modell: Franks Test laeuft in Kopien des
+                                Stands; rot beim Auftrag, gruen seit einem Fix heisst behoben. Mit
+                                --setzen der Status ueberholt und der Commit des Beutebuchs
   stand                         Gedaechtnisstuetze des Beraters, ohne Modell: Kaskade aus .ralph-plan,
                                 Auftrag, Plan, Sequenz, gebaute Stufen, Fragen und Doc des Closeouts,
                                 offene Funde, abweichende Kit-Dateien, Protokoll, Baum, der naechste
@@ -368,6 +373,9 @@ def _parser():
                            help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
     co.add_argument("--entfernt", action="store_true")
     verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
+    dp = verben.add_parser("doppel", add_help=False, help="Beweis eines Doppels, ohne Modell")
+    dp.add_argument("hm")
+    dp.add_argument("--setzen", action="store_true")
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
     fa.add_argument("werte", nargs="+", metavar="plan")
     wi = verben.add_parser("wissen", add_help=False, help="Wissen je Sprache: Index oder Karte, ohne Modell")
@@ -701,7 +709,13 @@ def _axel(hm):
 
 def _plan(auftrag):
     """Architekt im Loop (K31): das Modell schreibt aus dem Auftrag den Plan daneben, Schritt für Schritt, und je
-    Stufe den Abnahmetest; im aktuellen Ordner."""
+    Stufe den Abnahmetest; im aktuellen Ordner. Gilt der Auftrag einem Fund, der behoben ist, ohne dass das Beutebuch
+    es sagt, und keinem offenen, hält plan vor dem Modell an: Exit 7, über architekt.sh 46, offen für den Menschen
+    (Welle S24, BL-442)."""
+    meldung = doppel.auftrag_meldung(Path(os.getcwd()), auftrag)
+    if meldung:
+        print(f"{PROGRAMM}: plan: {meldung}", file=sys.stderr)
+        return EXIT_OFFEN
     try:
         code, meldung = planer.lauf(Path(os.getcwd()), auftrag)
     except planer.PlanFalsch as fehler:
@@ -723,6 +737,29 @@ def _plan(auftrag):
         return EXIT_ABGEBROCHEN
     print(meldung, file=sys.stdout if code == EXIT_OK else sys.stderr)
     return code
+
+
+def _doppel(hm, setzen):
+    """Der Beweis eines Doppels ohne Modell (doppel.beweis, Welle S24, BL-442); mit setzen der Status überholt und
+    der Commit des Beutebuchs. Exit 0 bewiesen, 1 kein Beweis oder Setzen gescheitert, 2 Aufruf falsch."""
+    if not (hm.upper().startswith("HM-") and hm[3:].isdigit()):
+        print(f"{PROGRAMM}: doppel: {hm} ist keine Nummer eines Funds (HM-<n>)", file=sys.stderr)
+        return EXIT_AUFRUF
+    hm, wurzel = hm.upper(), Path(os.getcwd())
+    b = doppel.beweis(wurzel, hm)
+    if not b:
+        print(f"{hm}: kein Beweis eines Doppels: Franks Test fehlt, war beim Auftrag nicht rot, oder kein Commit "
+              "seither macht ihn grün", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    print(f"{hm}: {doppel.beschreibung(b)}")
+    if setzen:
+        try:
+            status = doppel.setzen(wurzel, hm, b)
+        except doppel.DoppelFalsch as fehler:
+            print(f"{PROGRAMM}: doppel: {fehler}", file=sys.stderr)
+            return EXIT_PROGRAMMFEHLER
+        print(f"{hm}: Status {status}, das Beutebuch ist committet")
+    return EXIT_OK
 
 
 def _openrouter():
@@ -803,6 +840,8 @@ def main(argv=None):
         return _consultant(args.entfernt or openrouter.an())
     if args.verb == "stand":
         return stand.stand(Path(os.getcwd()))
+    if args.verb == "doppel":
+        return _doppel(args.hm, args.setzen)
     if args.verb == "fakten":
         return fakten.main(args.werte, Path(os.getcwd()))
     if args.verb == "wissen":

@@ -12,6 +12,7 @@ import abnahmetest
 import aenderung
 import bauauftrag
 import bausteine
+import doppel
 import frank
 import kitpfade
 import lmsteuerung
@@ -572,6 +573,17 @@ def ermittle(wurzel, hm):
     fehlend = fehlende_namen(wurzel, alt)
     gruen = auftrag is not None and frank.ohne_fix_gruen(wurzel, hm, f["reproducer"]) is not None
     kandidaten = doppel_kandidaten((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), f) if gruen else []
+    if gruen:  # Welle S24 (BL-442): Ein Doppel, das sich beweisen lässt, braucht kein Modell und keinen Menschen
+        b = doppel.beweis(wurzel, hm)
+        if b and b["von"]:
+            akte = lies_akte(doppel.akte_text(b))
+            protokoll.anhaengen(notizen, art="axel", quelle=f"{plan}#akte", modell=None, ergebnis="ok",
+                                grund=f"Doppel von {b['von']} bewiesen, Fix {b['fix']}, ohne Modell", exit=0,
+                                versuch=0)
+            nr, status = ablegen(wurzel, f, akte, pfad.name if pfad else "ohne Bericht",
+                                 "kein neuer Test: ein Doppel, bewiesen vom Kit (Kit-BL-442)")
+            return 0, (f"{hm}: Akte {nr}, Ursache Doppel ({b['von']}), bewiesen ohne Modell: Franks Test rot beim "
+                       f"Auftrag {b['auftrag']}, grün seit {b['fix']}; Status {status}")
     text = (anfrage_gruen(f, meldung, ziel, alt, kandidaten, inhalte) if gruen
             else anfrage(f, meldung, ziel, alt, liste, inhalte, fehlend))
     modell = bauauftrag.modell_fuer(text)

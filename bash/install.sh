@@ -974,6 +974,14 @@ werkbank_berater() {
 # ersten Stufe. Versioniert das Projekt selbst einen Ordner notizen/, bleibt
 # die .gitignore, wie sie ist: Dann gehoert WERKBANK_NOTIZEN woandershin.
 werkbank_gitignore() {
+    # Kit-BL-443 (Welle S24): Die Tests des local kit laufen immer mit pytest,
+    # auch bei einem Produkt in Bash. Der Cache __pycache__/ entsteht neben
+    # jedem Test und gehoert nie in Git; er kommt vom Kit, nicht vom Stack des
+    # Projekts. Auch das Update traegt die Zeile nach.
+    if ! grep -Fxq -- "__pycache__/" "$ZIEL/.gitignore" 2>/dev/null; then
+        printf '\n# --- Tests des local kit (pytest) -----------------------------------------------\n# Der Cache von Python entsteht neben jedem Test; nie versionieren (Kit-BL-443).\n__pycache__/\n' >> "$ZIEL/.gitignore"
+        gruen "  ✓ .gitignore: __pycache__/ (Tests des local kit)"
+    fi
     grep -Fxq -- "/notizen/" "$ZIEL/.gitignore" 2>/dev/null && return 0
     if [ -n "$(git -C "$ZIEL" ls-files -- notizen 2>/dev/null | head -1)" ]; then
         gelb "  ! notizen/ ist in diesem Projekt versioniert — die Werkbank braucht einen"
