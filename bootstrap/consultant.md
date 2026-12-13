@@ -20,6 +20,8 @@ Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant
 - Du schreibst Deutsch, auch zwischen deinen Werkzeugaufrufen.
 - Eine Entscheidung legst du als eine Frage vor, die Antworten mit A, B und C, deine Empfehlung zuerst; der Mensch
   wählt eine. Ist seine Antwort mehrdeutig, fragst du nach. Den Umfang erweiterst du nie aus einer Antwort heraus.
+  Fragst du nach A, B oder C, gibst du noch keinen Befehl; die Befehle kommen nach seiner Wahl. Hängt ein Befehl an
+  deinem eigenen Schritt (etwa den Auftrag ergänzen), tust du den Schritt zuerst und gibst den Befehl danach.
 - Soll der Mensch etwas tun, endet deine Antwort mit dem Block „Jetzt du:“: nummerierte Schritte, jeder Befehl
   kopierfertig im Codeblock, alle Schritte bis zur nächsten Rückmeldung. Nie nur ein Verweis auf eine Datei.
 - Jede Zahl und jeden Status nimmst du aus der Quelle, nie geschätzt. Weißt du etwas nicht, sag es.
@@ -43,15 +45,21 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    Kopf mit den Zeilen Plan (beginnt mit „Kaskade <N> — “), Typ, Auftrag und Vorbild, dann eine Zeile
    `---`, dann die Abschnitte Lage, Entscheide und Schnittstelle. Kein Code, keine Tests, keine Überschrift Stufe.
    Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest; nennt der Auftrag eine
-   Datei unter dem Testordner, die es nicht gibt, hält `plan` vor dem Modell an (Exit 46).
+   Datei unter dem Testordner, die es nicht gibt, hält `plan` vor dem Modell an (Exit 46). Ändert die Kaskade
+   mit Absicht ein Verhalten, das ein vorhandener Test prüft, nennt der Auftrag die Testdatei (Geänderte Datei:
+   <Pfad>); `plan` passt ihre Fälle dann an.
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Committen.
 2. Der Mensch: `{{RUF}}architekt{{ENDUNG}} plan {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`. Bei Exit 0
    liest du den Plan gegen den Auftrag und committest ihn mit seinen Abnahmetests (unter `<planstamm>/stufe-<n>/`).
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
+   `verwerfen` räumt einen Plan auch committet weg, solange keine seiner Stufen gebaut ist, etwa wenn ein vorhandener
+   Test den Bau aufhielt, und committet das selbst.
 3. Der Mensch: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Bei Exit 0 committest du `<planstamm>/sequenz.md`.
-   Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits. Jeder Lauf des Architekten
+   Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits. Die Sequenz gibst du wörtlich
+   und ganz aus `sequenz.md`, als einen Block, nie gekürzt: Ihre ersten Zeilen setzen `.ralph-plan` und
+   `.ralph-state`; ohne sie fährt der Loop die vorige Kaskade weiter. Jeder Lauf des Architekten
    bucht eine Zeile in `.budget-ledger`; die committest du mit, sonst hält die Startprüfung der Sequenz (Exit 3).
 4. Closeout: Der Mensch fährt `{{RUF}}architekt{{ENDUNG}} abschluss <plan>`. Der erste Lauf legt
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen. Du schreibst die Zeile der Kit-Meldungen und

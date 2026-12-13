@@ -137,6 +137,9 @@ HILFE_ENDE = """Verben:
                                 Exit 4: LM Studio nicht erreichbar oder Sperre belegt
                                 Exit 6: eine Antwort nach drei Versuchen nicht in Form, oder auch
                                 nach zwei Runden rot
+                                Exit 7: offen: der Auftrag verlangt eine neue Testdatei, Stufe 1 bringt
+                                nichts Neues, oder die Vorlage macht einen vorhandenen Test rot, den der
+                                Auftrag nicht nennt; nennt er ihn, passt plan ihn an (Welle S29)
   aushaertung <plan> [--lokal] [--entfernt]
                                 Plan einer Kaskade pruefen und die Scharfschalt-Sequenz des Kits
                                 schreiben (<planstamm>/sequenz.md); mit --lokal schreibt das
@@ -253,9 +256,11 @@ HILFE_ENDE = """Verben:
                                 Fehlt er, startet ihn der Hook in Cline (.clinerules/hooks/), wenn das
                                 Terminal des Projekts in tmux frei ist: er tippt diesen Befehl dort ein,
                                 wie von Hand (Welle S28); sonst haelt Cline die Nachricht an
-  verwerfen <plan>              Verwirft einen Plan, der nicht committet ist, etwa nach einem roten
-                                plan: die Datei des Plans und <planstamm>/stufe-<n>/; der Auftrag und
-                                der Entwurf im Notizordner bleiben
+  verwerfen <plan>              Verwirft einen Plan, solange keine seiner Stufen gebaut ist, etwa nach
+                                einem roten plan oder wenn er veraltet ist: die Datei des Plans,
+                                <planstamm>/stufe-<n>/ und die Sequenz; was Git davon kennt, in einem
+                                Commit (Welle S29). Der Auftrag und der Entwurf im Notizordner bleiben
+                                Exit 1: nichts zu verwerfen oder schon gebaut; Exit 2: kein Plan
   doppel HM-<n> [--setzen]      Beweis eines Doppels, ohne Modell: Franks Test laeuft in Kopien des
                                 Stands; rot beim Auftrag, gruen seit einem Fix heisst behoben. Mit
                                 --setzen der Status ueberholt und der Commit des Beutebuchs
@@ -776,15 +781,16 @@ def _doppel(hm, setzen):
 
 
 def _verwerfen(plan):
-    """Verwirft einen Plan, der nicht committet ist (planer.verwerfen, Welle S25, BL-445). Exit 0 verworfen, 1 nichts
-    zu verwerfen oder etwas davon committet, 2 kein Plan."""
+    """Verwirft einen Plan (planer.verwerfen, Welle S25, BL-445; committet seit S29, BL-452, solange keine Stufe
+    gebaut ist). Exit 0 verworfen, 1 nichts zu verwerfen oder schon gebaut, 2 kein Plan."""
     try:
-        weg = planer.verwerfen(Path(os.getcwd()), plan)
+        weg, commit = planer.verwerfen(Path(os.getcwd()), plan)
     except planer.PlanFalsch as fehler:
         print(f"{PROGRAMM}: verwerfen: {fehler}", file=sys.stderr)
         return EXIT_AUFRUF if "ist kein Plan" in str(fehler) else EXIT_PROGRAMMFEHLER
-    print(f"{plan}: verworfen, {len(weg)} Dateien ({', '.join(weg[:4])}{' …' if len(weg) > 4 else ''}); der Auftrag "
-          "und der Entwurf im Notizordner bleiben")
+    print(f"{plan}: verworfen, {len(weg)} Dateien ({', '.join(weg[:4])}{' …' if len(weg) > 4 else ''})"
+          + (f", committet als {commit[:7]}" if commit else "") + "; der Auftrag und der Entwurf im Notizordner "
+          "bleiben")
     return EXIT_OK
 
 

@@ -34,6 +34,20 @@ def kaskade(plan):
     return int(m.group(1))
 
 
+def gebaute_stufen(wurzel, plan):
+    """Wie viele Stufen von plan gebaut sind: die Commits mit einem Betreff feat(stufe…) seit dem Commit, der den Plan
+    zuerst anlegte (so zählte stand schon; seit Welle S29 hier, für stand und werkbank.py verwerfen, Kit-BL-452).
+    Ohne Git oder ohne diesen Commit 0."""
+    def git(*args):
+        r = subprocess.run(["git", "-C", str(wurzel), *args], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace")
+        return r.stdout.strip() if r.returncode == 0 else ""
+    von = git("log", "--format=%h", "--diff-filter=A", "--", plan).split("\n")[-1]
+    if not von:
+        return 0
+    return sum(1 for s in git("log", "--format=%s", f"{von}..HEAD").split("\n") if s.startswith("feat(stufe"))
+
+
 def kopf(text):
     """Zeilen bis zur ersten '---' als dict."""
     ergebnis = {}

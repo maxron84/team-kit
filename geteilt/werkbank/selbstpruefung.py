@@ -280,6 +280,43 @@ def _fremd(fremd, texte):
               "Maschine.")
 
 
+def _vorlagen_einsetzen(ort, stufen):
+    """Setzt die Vorlagen der stufen (je (datei, code, neu)) in die Kopie unter ort; liefert den Grund, wenn eine sich
+    nicht einsetzen lässt, sonst None."""
+    ort_abs = Path(ort).resolve()
+    for datei, code, neu in stufen:
+        pfad = (Path(ort) / datei).resolve()
+        if not pfad.is_relative_to(ort_abs):
+            return f"{datei}: Pfad verlässt die Kopie"
+        # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python
+        setzen = bashteile.einsetzen if pfad.suffix == ".sh" else einsetzen
+        try:
+            text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
+        except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch) as fehler:
+            return f"{datei}: Vorlage nicht einsetzbar: {fehler}"
+        pfad.parent.mkdir(parents=True, exist_ok=True)
+        pfad.write_text(text, encoding="utf-8", newline="\n")
+    return None
+
+
+def tests_gruen(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
+    """Vorhandene Tests (Pfade relativ zur Wurzel) gegen die Vorlagen der stufen, in einer Wegwerf-Kopie wie gruen,
+    ohne die Quellen der Skripte ins Leere zu legen (so fährt bau sie auch); dateien (Pfad: Text) liegen vorher
+    darin, etwa die Fassung eines Tests aus dem Plan (Welle S29, Kit-BL-453). Liefert (grün, Ausgabe); nichts
+    gesammelt (pytest 5) gilt als grün."""
+    with bausteine.kopie(wurzel) as ort:
+        fehler = _vorlagen_einsetzen(ort, stufen)
+        if fehler:
+            return False, fehler
+        for pfad, text in (dateien or {}).items():
+            ziel = ort / pfad
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ziel.write_text(text, encoding="utf-8", newline="\n")
+        code, ausgabe, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short",
+                                                  "-p", "no:cacheprovider", "-o", "addopts=", *tests], frist_s)
+    return code in (0, 5), ausgabe[-AUSGABE_ZEICHEN:]
+
+
 def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     """Der Test einer Stufe gegen die Vorlagen bis zu ihr, in einer Wegwerf-Kopie (K32, bausteine.kopie): stufen ist
     je Stufe (datei, code, neu) in ihrer Folge, jede eingesetzt mit einsetzen; der Test (Text) liegt in der Kopie
@@ -292,18 +329,9 @@ def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     lesen. Das Repo unter wurzel bleibt, wie es ist."""
     with bausteine.kopie(wurzel) as ort:
         ort_abs = ort.resolve()
-        for datei, code, neu in stufen:
-            pfad = (ort / datei).resolve()
-            if not pfad.is_relative_to(ort_abs):
-                return False, f"{datei}: Pfad verlässt die Kopie"
-            # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python
-            setzen = bashteile.einsetzen if pfad.suffix == ".sh" else einsetzen
-            try:
-                text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
-            except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch) as fehler:
-                return False, f"{datei}: Vorlage nicht einsetzbar: {fehler}"
-            pfad.parent.mkdir(parents=True, exist_ok=True)
-            pfad.write_text(text, encoding="utf-8", newline="\n")
+        fehler = _vorlagen_einsetzen(ort, stufen)
+        if fehler:
+            return False, fehler
         if any(datei.endswith(".sh") for datei, _, _ in stufen):
             skripte = _skripte(ort, stufen)
             texte = [p.read_text(encoding="utf-8") for p in skripte]

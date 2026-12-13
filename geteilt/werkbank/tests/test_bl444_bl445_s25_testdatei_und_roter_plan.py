@@ -188,13 +188,16 @@ def test_verwerfen_raeumt_einen_plan_weg_der_nicht_committet_ist(git_repo, monke
 
 
 def test_verwerfen_laesst_committetes_stehen_und_prueft_den_aufruf(git_repo, monkeypatch, capsys):
+    """Seit Welle S29 (Kit-BL-452) räumt verwerfen einen committeten Plan weg, solange keine Stufe gebaut ist;
+    stehen bleibt einer, nach dem gebaut wurde."""
     _projekt(git_repo, OHNE_TESTDATEI)
     _roter_plan(git_repo)
     _git(git_repo, "add", PLAN)
     _git(git_repo, "commit", "-qm", "plan")
+    _git(git_repo, "commit", "--allow-empty", "-qm", "feat(stufe1): Wert")
     monkeypatch.chdir(git_repo)
     assert werkbank.main(["verwerfen", PLAN]) == 1
-    assert f"Git kennt {PLAN}" in capsys.readouterr().err
+    assert "1 Stufe(n) schon gebaut" in capsys.readouterr().err
     assert (git_repo / PLAN).is_file()
     assert (git_repo / "plans/team-kaskade-2-neu/stufe-2/tests/test_k2_stufe2.py").is_file()
     assert werkbank.main(["verwerfen", "plans/irgendwas.md"]) == 2

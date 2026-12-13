@@ -195,6 +195,15 @@ def _zustand_pruefen(wurzel, auftrag):
             probleme.append(f"abnahme: Quelle {a.quelle} ist gegen HEAD geändert")
         elif not _utf8_lesbar(wurzel / a.quelle):
             probleme.append(f"abnahme: Quelle {a.quelle} ist nicht als UTF-8 lesbar")
+    for b in getattr(auftrag, "bestand", []):  # Welle S29 (Kit-BL-453)
+        if not bausteine.versioniert(wurzel, b.ziel):
+            probleme.append(f"bestand: Ziel {b.ziel} ist nicht versioniert")
+        if not bausteine.versioniert(wurzel, b.quelle):
+            probleme.append(f"bestand: Quelle {b.quelle} ist nicht versioniert")
+        elif not bausteine.unveraendert(wurzel, b.quelle):
+            probleme.append(f"bestand: Quelle {b.quelle} ist gegen HEAD geändert")
+        elif not _utf8_lesbar(wurzel / b.quelle):
+            probleme.append(f"bestand: Quelle {b.quelle} ist nicht als UTF-8 lesbar")
     probleme.extend(f"Commit nicht möglich: {g}" for g in bausteine.commit_hindernisse(wurzel))
     return probleme
 
@@ -310,7 +319,10 @@ class _Lauf:
         self.aendern = list(auftrag.aendern)
         self.neu = list(auftrag.neu)
         self.ziele = [a.ziel for a in auftrag.abnahme]
-        self.pfade = self.aendern + self.neu + self.ziele
+        # Welle S29 (Kit-BL-453): vorhandene Tests in der Fassung des Plans; zurück kommen sie wie jede fremde
+        # versionierte Datei (fremde_zurueck), das Modell ändert sie nie (wende_an kennt nur aendern und neu)
+        self.bestand = [b.ziel for b in getattr(auftrag, "bestand", [])]
+        self.pfade = self.aendern + self.neu + self.ziele + self.bestand
         self.stand = None
         self.kopf = _kopf(self.wurzel)
         self.eigener_kopf = None
@@ -410,7 +422,7 @@ class _Lauf:
         """Jeder Versuch beginnt auf dem Stand nach Schritt 4: `aendern` wie im Commit, keine
         Datei aus `neu`, die Abnahmeziele frisch eingelegt."""
         self.zurueck()
-        for a in self.auftrag.abnahme:
+        for a in list(self.auftrag.abnahme) + list(getattr(self.auftrag, "bestand", [])):
             ziel = self.wurzel / a.ziel
             ziel.parent.mkdir(parents=True, exist_ok=True)
             ziel.write_bytes((self.wurzel / a.quelle).read_bytes())
@@ -750,7 +762,8 @@ def _versuch(lauf, v, text, rot, url):
             if rot.get("sammelfehler", rot["code"] == 2) and nach["gesammelt"] < rot["gesammelt"]:
                 raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
                                    f"Rot-Lauf (Sammelfehler) sammelte schon {rot['gesammelt']}")
-        dateien = _tests_der_aenderung(wurzel, list(lauf.aendern) + list(lauf.neu), stack)
+        dateien = _tests_der_aenderung(wurzel, list(lauf.aendern) + list(lauf.neu) + list(getattr(lauf, "bestand", [])),
+                                       stack)
         if dateien:
             if stack in ("dart", "flutter"):
                 code, aus, _ = bausteine.pruefe(wurzel, [stack, "test", *dateien],
@@ -776,7 +789,8 @@ def _versuch(lauf, v, text, rot, url):
     if lauf.fremd_bewegt():
         raise RuntimeError("HEAD wurde während der Prüfung von etwas anderem als der Werkbank "
                            "bewegt (fremder Commit)")
-    pfade = list(lauf.aendern) + [p for p in lauf.neu if (wurzel / p).exists()] + list(ziele)
+    pfade = (list(lauf.aendern) + [p for p in lauf.neu if (wurzel / p).exists()] + list(ziele)
+             + list(getattr(lauf, "bestand", [])))  # Welle S29; ältere Attrappen von lauf kennen es nicht
     try:
         lauf.eigener_kopf = bausteine.committe(wurzel, pfade,
                                                _nachricht(lauf.auftrag, lauf.laden_s, lauf.versuche, lauf.modelle))
@@ -919,7 +933,7 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
         if stand is not None and not trocken:
             _merk_schreiben(stand)
 
-    for a in auftrag.abnahme:
+    for a in list(auftrag.abnahme) + list(getattr(auftrag, "bestand", [])):  # bestand: Welle S29
         ziel = wurzel / a.ziel
         ziel.parent.mkdir(parents=True, exist_ok=True)
         ziel.write_bytes((wurzel / a.quelle).read_bytes())

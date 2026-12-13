@@ -14,6 +14,8 @@ from pathlib import Path
 
 import abnahmetest
 import abschluss
+import bau
+import bausteine
 import bashteile
 import kitpfade
 import aushaertung
@@ -108,8 +110,8 @@ def auftrag_lesen(wurzel, pfad):
     plan, wurzel = m.group(1) + ".md", Path(wurzel)
     n = abschluss.kaskade(plan)
     if (wurzel / plan).exists():
-        raise PlanFalsch(f"{plan}: den Plan gibt es schon; ist er nicht committet, räumt ihn werkbank.py verwerfen "
-                         f"{plan} weg (Kit-BL-445)")
+        raise PlanFalsch(f"{plan}: den Plan gibt es schon; solange keine seiner Stufen gebaut ist, räumt ihn "
+                         f"werkbank.py verwerfen {plan} weg, auch committet (Kit-BL-445, Kit-BL-452)")
     try:
         text = (wurzel / p).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError) as fehler:
@@ -182,15 +184,19 @@ def _test_oder(datei, satz):
 
 
 def verwerfen(wurzel, plan):
-    """Verwirft einen Plan, der nicht committet ist: die Datei des Plans und jede Datei unter <planstamm>/stufe-<n>/;
-    der Auftrag und der Entwurf im Notizordner bleiben (Welle S25, Kit-BL-445). Liefert die verworfenen Pfade.
-    PlanFalsch, wenn plan kein Plan ist, es nichts zu verwerfen gibt oder Git eine der Dateien kennt."""
+    """Verwirft einen Plan: die Datei des Plans, jede Datei unter <planstamm>/stufe-<n>/ und die Sequenz; der Auftrag
+    und der Entwurf im Notizordner bleiben (Welle S25, Kit-BL-445). Seit Welle S29 (Kit-BL-452) auch einen, den Git
+    kennt, solange keine seiner Stufen gebaut ist (abschluss.gebaute_stufen): Was Git kennt, fällt in einem Commit
+    nur dieser Pfade weg. In `Feld K` hielt ein committeter Plan, dem ein vorhandener Test fehlte, die Kaskade an:
+    plan schrieb ihn nicht neu, verwerfen räumte ihn nicht weg. Liefert (die verworfenen Pfade, Commit oder None).
+    PlanFalsch, wenn plan kein Plan ist, es nichts zu verwerfen gibt oder eine Stufe schon gebaut ist."""
     p, wurzel = Path(plan).as_posix(), Path(wurzel)
     if not re.fullmatch(rf"{re.escape(kitpfade.planordner())}/team-kaskade-\d+-[A-Za-z0-9-]+\.md", p):
         raise PlanFalsch(f"{plan} ist kein Plan ({kitpfade.planordner()}/team-kaskade-<N>-<name>.md)")
     stamm = wurzel / p[:-3]
     dateien = ([wurzel / p] if (wurzel / p).is_file() else []) + sorted(
-        f for f in stamm.glob("stufe-*/**/*") if f.is_file())
+        f for f in stamm.glob("stufe-*/**/*") if f.is_file()) + (
+        [stamm / "sequenz.md"] if (stamm / "sequenz.md").is_file() else [])
     if not dateien:
         raise PlanFalsch(f"{p}: nichts zu verwerfen")
     rel = [f.relative_to(wurzel).as_posix() for f in dateien]
@@ -199,13 +205,24 @@ def verwerfen(wurzel, plan):
         raise PlanFalsch(f"{p}: git ls-files scheiterte: {r.stderr.decode('utf-8', 'replace').strip()[-200:]}")
     erfasst = [d for d in r.stdout.decode("utf-8", "replace").split("\0") if d]
     if erfasst:
-        raise PlanFalsch(f"{p}: Git kennt {', '.join(erfasst[:3])}; was committet ist, verwirft verwerfen nicht")
+        gebaut = abschluss.gebaute_stufen(wurzel, p)
+        if gebaut:
+            raise PlanFalsch(f"{p}: {gebaut} Stufe(n) schon gebaut; einen Plan, nach dem gebaut wurde, verwirft "
+                             "verwerfen nicht. Was noch fehlt, bekommt einen neuen Auftrag in der nächsten Kaskade "
+                             "(Kit-BL-452)")
     for f in dateien:
         f.unlink()
     for d in sorted((d for d in stamm.glob("stufe-*/**") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
         with contextlib.suppress(OSError):
             d.rmdir()
-    return rel
+    if not erfasst:
+        return rel, None
+    try:
+        commit = bausteine.committe(wurzel, erfasst, f"docs(plan): Kaskade {abschluss.kaskade(p)} - Plan verworfen, "
+                                                     "keine Stufe gebaut (Kit-BL-452)")
+    except bausteine.BausteinFehler as fehler:
+        raise PlanFalsch(f"{p}: verworfen, aber nicht committet: {fehler}") from None
+    return rel, commit
 
 
 def stufe_ueberfluessig(wurzel, plan, schnitt, texte, nr):
@@ -853,6 +870,134 @@ def abnahme_pfad(n, nr):
     return f"{kitpfade.testordner()}/test_k{n}_stufe{nr}.py"
 
 
+# Welle S29 (Kit-BL-453): In `Feld K` scheiterte der Bau einer Stufe dreimal an einem Test aus Kaskade 1, der den
+# alten Wortlaut prüfte; die Selbstprüfung von plan fuhr nur die Abnahmetests, bau dazu die Tests der geänderten
+# Dateien. Jetzt fährt plan sie auch. Nennt der Auftrag die Testdatei, passt der Testschreiber ihre roten Fälle an,
+# nach der Regel, mit der Axel einen Bestandstest neu schreibt (axel.BESTANDSTEST): Der Fall gilt vor und nach.
+BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die ein Verhalten mit Absicht ändert; "
+           "der Auftrag unten sagt es. Unten stehen der Auftrag, die Stufe mit ihrer Vorlage (dem neuen Code), der "
+           "alte Test, die Namen der Fälle, die gegen die Vorlage rot sind, und die rote Ausgabe.\n\nRegeln:\n"
+           "- Antworte nur mit dem ganzen Inhalt der Testdatei in einem Zaun ```python, ohne Text davor oder danach.\n"
+           "- Ändere nur die roten Fälle; jede andere Funktion und jede andere Zeile bleibt, wie sie ist, jeder Fall "
+           "behält seinen Namen. Neue import-Zeilen sind erlaubt.\n"
+           "- Ein geänderter Fall gilt vor und nach der Stufe: Er prüft, was alter und neuer Code gemeinsam haben, "
+           "oder lässt beides zu. Beispiel: Der alte Fall prüft `assert text == \"alt\"`, die Stufe macht daraus "
+           "\"neu\"; richtig ist `assert text in (\"alt\", \"neu\")` oder eine Prüfung, die für beide gilt. "
+           "Das Neue prüft der Abnahmetest der Stufe.\n"
+           "- Kein skip, kein xfail.")
+
+
+def _rote_faelle(ausgabe):
+    """Aus der Ausgabe von pytest die roten Fälle je Testdatei (Zeilen FAILED und ERROR), in ihrer Folge."""
+    rot = {}
+    for m in re.finditer(r"^(?:FAILED|ERROR) ([^\s:]+\.py)(?:::([\w-]+))?", ausgabe, re.M):
+        faelle = rot.setdefault(m.group(1), [])
+        if m.group(2) and m.group(2) not in faelle:
+            faelle.append(m.group(2))
+    return rot
+
+
+def bestand_tests(wurzel, a, schnitt, nr):
+    """Die vorhandenen Tests der Datei, die Stufe nr ändert oder anlegt, so wie bau sie danach fährt
+    (bau._tests_der_aenderung; Welle S29)."""
+    return bau._tests_der_aenderung(Path(wurzel), [schnitt[nr - 1]["datei"]], a.get("sprache", PY).name)
+
+
+def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe):
+    """Die Anfrage an den Testschreiber für einen vorhandenen Test, den die Vorlage der Stufe s rot macht (BESTAND)."""
+    return (f"{BESTAND}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
+            f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n=== DER ALTE TEST {datei} ===\n"
+            f"{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n{', '.join(faelle) or '?'}\n\n"
+            f"=== ROT GEGEN DIE VORLAGE ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+
+
+def _teile_des_tests(baum):
+    """Die Funktionen und Klassen eines Tests nach Namen (ihr Baum als Text) und die übrigen Anweisungen."""
+    benannt = {k.name: ast.dump(k) for k in baum.body
+               if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    sonst = [k for k in baum.body if not isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+    return benannt, sonst
+
+
+def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
+    """Die neue Fassung eines vorhandenen Tests aus der Antwort (Welle S29): genau ein Zaun python mit der ganzen
+    Datei. NichtInForm, wenn er fehlt oder kein Python ist, ein Fall umbenannt, entfernt oder dazugekommen ist, eine
+    Funktion außerhalb der roten Fälle oder eine andere Anweisung als ein import anders ist, skip oder xfail
+    dazukommt, oder die Fassung vor der Stufe (Vorlagen bis davor) oder danach (bis zu ihr) rot ist."""
+    zaeune = [code for _, sprache, code in _CODE.findall(text) if sprache.lower() in ("python", "py", "")]
+    if len(zaeune) != 1:
+        raise NichtInForm("genau ein Zaun ```python mit dem ganzen Inhalt der Testdatei")
+    neu = zaeune[0]
+    try:
+        alt_baum, neu_baum = ast.parse(alt), ast.parse(neu)
+    except SyntaxError as fehler:
+        raise NichtInForm(f"kein gültiges Python: {fehler}") from None
+    (alt_b, alt_s), (neu_b, neu_s) = _teile_des_tests(alt_baum), _teile_des_tests(neu_baum)
+    if set(alt_b) != set(neu_b):
+        weg, dazu = sorted(set(alt_b) - set(neu_b)), sorted(set(neu_b) - set(alt_b))
+        raise NichtInForm(f"jeder Fall bleibt mit seinem Namen (weg: {', '.join(weg) or 'nichts'}; neu: "
+                          f"{', '.join(dazu) or 'nichts'})")
+    anders = [name for name in alt_b if name not in faelle and alt_b[name] != neu_b[name]]
+    if anders:
+        raise NichtInForm(f"nur die roten Fälle ändern ({', '.join(faelle)}); geändert sind auch {', '.join(anders)}")
+    alt_dumps = [ast.dump(k) for k in alt_s]
+    if any(ast.dump(k) not in [ast.dump(n) for n in neu_s] for k in alt_s) or any(
+            ast.dump(k) not in alt_dumps and not isinstance(k, (ast.Import, ast.ImportFrom)) for k in neu_s):
+        raise NichtInForm("außer den roten Fällen bleibt jede Zeile, neu sind höchstens import-Zeilen")
+    if len(re.findall(r"\b(?:skip|xfail)\b", neu)) > len(re.findall(r"\b(?:skip|xfail)\b", alt)):
+        raise NichtInForm("kein skip, kein xfail")
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen[:-1], [datei], {**angepasst, datei: neu})
+    if not gruen:
+        raise NichtInForm(f"vor der Stufe rot; ein angepasster Fall gilt vor und nach ihr: {_rot_kern(ausgabe)}")
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [datei], {**angepasst, datei: neu})
+    if not gruen:
+        raise NichtInForm(f"gegen die Vorlage der Stufe weiter rot: {_rot_kern(ausgabe)}")
+    return neu
+
+
+def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
+    """Welle S29 (Kit-BL-453): die vorhandenen Tests der Datei der Stufe s (bestand_tests) gegen die Vorlagen bis zu
+    ihr, mit den Fassungen aus angepasst (Pfad: Text) aus früheren Stufen. Grün: (0, ""). Rot, und der Auftrag nennt
+    jede rote Testdatei: Der Testschreiber passt ihre roten Fälle an (anfrage_bestand, bestand_lesen, MODELL), die
+    Fassung liegt unter <planstamm>/stufe-<n>/<Pfad>, s["bestand"] nennt sie, angepasst trägt sie; (0, Satz). Nennt
+    er eine nicht: (7, Satz) mit dem Weg. Gelingt eine Fassung nicht: (6, Satz)."""
+    wurzel = Path(wurzel)
+    tests = bestand_tests(wurzel, a, schnitt, s["nr"])
+    if not tests:
+        return 0, ""
+    stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:s["nr"]], texte[:s["nr"]])]
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
+    if gruen:
+        return 0, ""
+    rot = _rote_faelle(ausgabe)
+    if not rot:
+        return 6, f"vorhandene Tests der Datei rot gegen die Vorlage: {_rot_kern(ausgabe)}"
+    fremd = [d for d in rot if d not in a["text"]]
+    if fremd:
+        faelle = ", ".join(f"{d}::{f}" if f else d for d in fremd for f in (rot[d] or [""]))
+        return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. Ändert die Stufe dieses Verhalten mit Absicht, "
+                   f"nennt der Auftrag die Testdatei (etwa: Geänderte Datei: {fremd[0]}), und plan passt sie an; sonst "
+                   f"ist die Vorlage falsch. Der Plan ist nicht committet: erst werkbank.py verwerfen {a['plan']} "
+                   "(Kit-BL-453)")
+    for datei, faelle in rot.items():
+        alt = angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8")
+        with openrouter.sitzung(url, wurzel) as sitzung:
+            sitzung.modell(MODELL)
+            neu, fehler = fragen(url, anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe),
+                                 lambda t, d=datei, al=alt, f=faelle: bestand_lesen(t, wurzel, stufen, d, al, f,
+                                                                                     angepasst),
+                                 notizen, f"{a['plan']}#bestand-{s['nr']}")
+        if neu is None:
+            return 6, f"der vorhandene Test {datei} nach {VERSUCHE} Versuchen nicht angepasst: {'; '.join(fehler)}"
+        angepasst[datei] = neu
+        quelle = wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
+        quelle.parent.mkdir(parents=True, exist_ok=True)
+        quelle.write_text(neu, encoding="utf-8", newline="\n")
+        s.setdefault("bestand", []).append(datei)
+    return 0, (f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(s['bestand'])} (der Auftrag nennt "
+               "sie; Kit-BL-453)")
+
+
 def plan_text(a, schnitt, texte, fokus):
     """Der Plan: Kopf aus dem Auftrag (Plan, Typ, Auftrag, Vorbild) mit Stufen 1 bis n, RALPH_CAP=n und
     BUDGET_EMPFEHLUNG_USD=0, dann der Rumpf des Auftrags; je Stufe die Überschrift, ihr Text, die Verifikation und
@@ -871,6 +1016,7 @@ def plan_text(a, schnitt, texte, fokus):
         if not s["neu"]:
             zaun += "".join(f"funktion: {name}\n" for name in zaun_namen(text, *_s(a.get("sprache", PY))))
         dazu = "".join(f"abnahme: {ziel}\n" for ziel in s.get("abnahme_dazu", ()))
+        dazu += "".join(f"bestand: {ziel}\n" for ziel in s.get("bestand", ()))  # Welle S29 (Kit-BL-453)
         teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
                      f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{dazu}{ZAUN}\n\n")
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
@@ -1262,6 +1408,7 @@ def _lauf(wurzel, a, url, notizen, stand):
             return 6, f"Fokus nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
     with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
         f.write(plan_text(a, schnitt, texte, fokus))
+    angepasst, saetze = {}, []
     for s in schnitt:
         # Welle S13a (BL-410): was der Testschreiber über den Ablauf der Stufe wissen muss, schon beim ersten Test
         hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
@@ -1277,6 +1424,12 @@ def _lauf(wurzel, a, url, notizen, stand):
         code, grund = selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest)
         if code != 0:
             return code, f"Plan geschrieben: {a['plan']}; Selbstprüfung Stufe {s['nr']}: {grund}"
+        code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)  # Welle S29
+        if code != 0:
+            return code, f"Plan geschrieben: {a['plan']}; Stufe {s['nr']}: {satz}"
+        if satz:
+            saetze.append(satz)
+            (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
     # Welle S27 (Kit-BL-448): eine Stufe, deren Tests schon vor ihr grün sind, lehnte bau ab; das zeigt sich hier
     entfallen = ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus)
     halt = ueberfluessig_halt(wurzel, a, schnitt, texte)
@@ -1287,8 +1440,9 @@ def _lauf(wurzel, a, url, notizen, stand):
         return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, jede Stufe gegen ihre Tests grün; Stufe "
                    f"{weg} entfiel, ihre Tests waren nach der Stufe davor schon grün und prüfen jetzt sie "
                    f"(Kit-BL-448).\nNächster Schritt: architekt aushaertung {a['plan']}")
+    dazu = "".join(f" {satz}." for satz in saetze)
     return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, je ein Abnahmetest, jede Stufe gegen ihren "
-               f"Test grün.\nNächster Schritt: architekt aushaertung {a['plan']}")
+               f"Test grün.{dazu}\nNächster Schritt: architekt aushaertung {a['plan']}")
 
 
 def lauf(wurzel, auftrag):

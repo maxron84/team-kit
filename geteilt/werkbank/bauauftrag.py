@@ -16,7 +16,7 @@ BYTE_JE_TOKEN_CODE = 3.0
 AUSGABE_TOKEN = 16384
 GRENZE = {MODELL_TURBO: FENSTER[MODELL_TURBO] - AUSGABE_TOKEN, MODELL_GROSS: FENSTER[MODELL_GROSS] - AUSGABE_TOKEN}
 
-SCHLUESSEL = ("aendern", "neu", "lesen", "abnahme")
+SCHLUESSEL = ("aendern", "neu", "lesen", "abnahme", "bestand")
 VERBOTEN_OBEN = {".git", "team"}
 TESTKONFIGURATION = {"conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini"}
 
@@ -84,6 +84,14 @@ class Abnahme:
 
 
 @dataclass
+class Bestand:
+    """Ein vorhandener Test, den die Stufe in der Fassung des Plans mitbringt (Welle S29, Kit-BL-453): ziel liegt im
+    Repo, quelle unter <planstamm>/stufe-<n>/<ziel>; bau legt die Quelle vor dem Modell über das Ziel."""
+    ziel: str
+    quelle: str
+
+
+@dataclass
 class Bauauftrag:
     plan: str
     stufe: int
@@ -94,6 +102,7 @@ class Bauauftrag:
     lesen: list = field(default_factory=list)
     abnahme: list = field(default_factory=list)
     funktionen: list = field(default_factory=list)
+    bestand: list = field(default_factory=list)
 
 
 # --- Plan lesen ------------------------------------------------------------------------------
@@ -258,10 +267,10 @@ def lies(wurzel, plan, stufe, stack="python"):
     for schluessel in SCHLUESSEL:
         for pfad in eintraege[schluessel]:
             ziel = _schluessel_pfad(wurzel, pfad, schluessel)
-            if schluessel == "abnahme":
+            if schluessel in ("abnahme", "bestand"):
                 ordner = "test" if stack in ("dart", "flutter") else kitpfade.testordner()
                 if not kitpfade.unter(pfad, ordner):
-                    raise AuftragFalsch(f"abnahme: Ziel muss unter {ordner}/ liegen: {pfad}")
+                    raise AuftragFalsch(f"{schluessel}: Ziel muss unter {ordner}/ liegen: {pfad}")
             schluessel_norm = os.path.normcase(str(ziel))
             if schluessel_norm in gesehen:
                 raise AuftragFalsch(f"bauauftrag: Pfad doppelt: {pfad}")
@@ -274,9 +283,14 @@ def lies(wurzel, plan, stufe, stack="python"):
         quelle = f"{stamm}/stufe-{stufe}/{ziel}"
         quelle_pfad, _ = _aufgeloest(wurzel, quelle, f"abnahme: Quelle {quelle}")
         abnahmen.append((Abnahme(ziel, quelle), quelle_pfad))
+    bestaende = []
+    for ziel in eintraege["bestand"]:
+        quelle = f"{stamm}/stufe-{stufe}/{ziel}"
+        quelle_pfad, _ = _aufgeloest(wurzel, quelle, f"bestand: Quelle {quelle}")
+        bestaende.append((Bestand(ziel, quelle), quelle_pfad))
 
     gesperrt = {os.path.normcase(str(plan_pfad)): "der Plan selbst"}
-    for a, quelle_pfad in abnahmen:
+    for a, quelle_pfad in abnahmen + bestaende:
         gesperrt[os.path.normcase(str(quelle_pfad))] = f"Abnahmequelle {a.quelle}"
     for schluessel in ("aendern", "neu"):
         for pfad in eintraege[schluessel]:
@@ -291,7 +305,8 @@ def lies(wurzel, plan, stufe, stack="python"):
         rest.pop()
     return Bauauftrag(plan=plan, stufe=stufe, titel=titel, aufgabe="\n".join(rest),
                       aendern=eintraege["aendern"], neu=eintraege["neu"],
-                      lesen=eintraege["lesen"], abnahme=[a for a, _ in abnahmen], funktionen=funktionen)
+                      lesen=eintraege["lesen"], abnahme=[a for a, _ in abnahmen], funktionen=funktionen,
+                      bestand=[b for b, _ in bestaende])
 
 
 # --- Auftrag bauen ---------------------------------------------------------------------------

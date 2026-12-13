@@ -242,6 +242,30 @@ def bau_abgelehnt(wurzel, plan):
     return max(abgelehnt) if abgelehnt else None
 
 
+def bestand_rot(wurzel, plan, stufe):
+    """Die Testdateien, an denen der letzte Bau der Stufe stufe von plan scheiterte, weil die Tests der geänderten
+    Dateien rot waren (bau: „Abnahme grün, aber die Tests der geänderten Dateien sind rot“), aus dem Grund im
+    Protokoll; sonst [] (Welle S29, Kit-BL-453: in `Feld K` hielt ein alter Test die Stufe dreimal auf)."""
+    pfad = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
+    try:
+        zeilen = pfad.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    letzter = None
+    for zeile in zeilen:
+        try:
+            d = json.loads(zeile)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get("art") == "bau" and d.get("quelle") == f"{plan}#stufe-{stufe}":
+            letzter = d
+    grund = str((letzter or {}).get("grund") or "")
+    if (letzter or {}).get("ergebnis") != "fehler" or "die Tests der geänderten Dateien sind rot" not in grund:
+        return []
+    ordner = re.escape(kitpfade.testordner())
+    return list(dict.fromkeys(re.findall(rf"(?<![\w./-])({ordner}/[\w./-]*?test_[\w-]+\.py)", grund))) or ["?"]
+
+
 def naechste_kaskade(wurzel, plan, herkunft):
     """Ist die Kaskade von plan abgeschlossen (ihr Doc liegt) und liegt der Auftrag einer höheren, gilt die höhere
     (Welle S24, BL-442: Im Feld zeigte stand nach dem Abschluss weiter Kaskade 1, und der Auftrag der Kaskade 2 lag
@@ -285,9 +309,7 @@ def stand(wurzel):
     for k in ("auftrag", "plan", "sequenz"):
         print(f"{k.capitalize()} {pfade[k]}: {commit(wurzel, pfade[k])}")
     text = (wurzel / plan).read_text(encoding="utf-8", errors="replace") if da["plan"] else ""
-    von = _git(wurzel, "log", "--format=%h", "--diff-filter=A", "--", plan).split("\n")[-1] if da["plan"] else ""
-    betreffe = _git(wurzel, "log", "--format=%s", f"{von}..HEAD").split("\n") if von else []
-    gebaut = sum(1 for s in betreffe if s.startswith("feat(stufe"))
+    gebaut = abschluss.gebaute_stufen(wurzel, plan) if da["plan"] else 0
     im_plan = stufen_im_plan(text)
     zustand = wurzel / ".ralph-state"
     naechste = zustand.read_text(encoding="utf-8", errors="replace").strip() if zustand.is_file() else "?"
@@ -323,6 +345,13 @@ def stand(wurzel):
         print(f"Stufe {abgelehnt}: bau lehnte sie ab, ihre Abnahmetests sind ohne Änderung grün (Protokoll). Steht ihr "
               "Verhalten schon, bringt sie nichts Neues; die Sequenz noch einmal zu fahren endet wieder so "
               "(Kit-BL-449).")
+    bestand = bestand_rot(wurzel, plan, gebaut + 1) if vor_dem_closeout and not abgelehnt else []
+    auftrag_text = ""
+    if bestand and da["auftrag"]:
+        auftrag_text = (wurzel / pfade["auftrag"]).read_text(encoding="utf-8", errors="replace")
+        print(f"Stufe {gebaut + 1}: bau scheiterte an vorhandenen Tests ({', '.join(bestand)}): die Abnahme war grün, "
+              "aber sie prüfen ein Verhalten, das die Stufe ändert. Nennt der Auftrag die Testdatei, passt plan sie "
+              "an (Kit-BL-453).")
     ledger = bool(_git(wurzel, "status", "--short", "--", ".budget-ledger"))
     if rot:
         print(f"Der Plan ist nicht committet und stammt aus einem Lauf, der nicht grün endete (Entwurf {rot}): nie "
@@ -359,6 +388,18 @@ def stand(wurzel):
         schritt = (f"Schritt 4: Stufe {abgelehnt} bringt nichts Neues, die Stufen davor sind gebaut; das dem "
                    f"Menschen in einem Satz sagen und den Closeout empfehlen, der Mensch: architekt abschluss {plan} "
                    "(legt die Fragen an). Die Sequenz nicht noch einmal fahren.")
+    elif bestand and gebaut == 0 and all(d in auftrag_text for d in bestand):
+        schritt = (f"Schritt 2: Der Auftrag nennt die Testdatei; der Plan ist veraltet, die Sequenz noch einmal "
+                   "zu fahren endet wieder so, auch nach einem Update. Den Plan verwerfen "
+                   f"(werkbank.py verwerfen {plan}; er ist committet, aber keine Stufe ist gebaut, verwerfen "
+                   f"committet selbst), dann der Mensch: architekt plan {pfade['auftrag']}, danach die Aushärtung "
+                   "und die Sequenz wie sonst (Kit-BL-452, Kit-BL-453).")
+    elif bestand and gebaut == 0:
+        schritt = (f"Schritt 2: dem Menschen in einem Satz sagen, welcher vorhandene Test die Stufe aufhält "
+                   f"({', '.join(bestand)}) und was er prüft. Soll die Stufe das Verhalten mit Absicht ändern, die "
+                   "Testdatei im Auftrag nennen (Geänderte Datei: <Pfad>) und committen; dann werkbank.py verwerfen "
+                   f"{plan} und der Mensch: architekt plan {pfade['auftrag']}. Sonst ist der Plan falsch: dieselben "
+                   "Schritte ohne die Testdatei (Kit-BL-453).")
     elif abgelehnt:
         schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
                    "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "
