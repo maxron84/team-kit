@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -160,6 +161,30 @@ def zustand_schreiben(zustand):
     pfad.write_text(json.dumps({"geladen": geladen, "verdraengt": verdraengt}), encoding="utf-8")
 
 
+def berater_laeuft(port=None):
+    """BL-439 (Skizze H, Welle S22): Hört der Vermittler des Beraters auf 127.0.0.1 (consultant.PORT)? Solange er
+    läuft, hält er die Sperre von LM Studio (consultant.lauf); dann ist er es, der einen Lauf aufhält."""
+    if port is None:
+        import consultant  # spät: consultant importiert lmsteuerung
+        port = consultant.PORT
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
+def belegt(pfad):
+    """Die Meldung einer belegten Sperre (HM-2); läuft der Berater, nennt sie ihn und den Weg (BL-439). Im Feld
+    (2026-12-13) ließ der Berater den Menschen den Abschluss fahren, während er selbst lief: Exit 4, über
+    architekt.sh 42, und die Meldung nannte nur die Sperre."""
+    text = f"ein anderer Werkbank-Lauf nutzt LM Studio (Sperre {pfad}); danach erneut starten"
+    if berater_laeuft():
+        text += (". Der Berater läuft und hält die Sperre: Beende ihn mit Strg+C in seinem Terminal, fahre den "
+                 "Befehl noch einmal, dann starte den Berater neu")
+    return text
+
+
 def _sperre_nehmen(pfad):
     """Nicht blockierende Dateisperre; das Betriebssystem loest sie auch bei Absturz."""
     datei = open(pfad, "a+b")
@@ -218,8 +243,7 @@ class Sitzung:
         self._sperre = _sperre_nehmen(pfad)
         if self._sperre is None:
             sys.stderr.write("[sperre] belegt\n")
-            raise LmStudioFehler(
-                f"ein anderer Werkbank-Lauf nutzt LM Studio (Sperre {pfad}); danach erneut starten")
+            raise LmStudioFehler(belegt(pfad))
         sys.stderr.write("[sperre] erhalten\n")
         try:
             self._eintreten()
@@ -372,7 +396,7 @@ def schluss(lms=None):
     pfad = sperrdatei()
     sperre = _sperre_nehmen(pfad)
     if sperre is None:
-        raise LmStudioFehler(f"ein anderer Werkbank-Lauf nutzt LM Studio (Sperre {pfad}); danach erneut starten")
+        raise LmStudioFehler(belegt(pfad))
     try:
         lms = lms or finde_lms()
         zustand = zustand_lesen()

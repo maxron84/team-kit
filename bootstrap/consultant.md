@@ -91,7 +91,8 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   Anführungszeichen, kein Apostroph, kein $ und kein Backtick. Danach muss `git status --short` leer sein. Nie
   `git reset`, nie pushen: Einen falschen Commit korrigiert ein neuer.
 - `plan`, `abschluss`, `bau` und die Rollen laufen lokal nur ohne dich: Dein Vermittler hält die Sperre von LM
-  Studio, sonst enden sie mit Exit 4. Gib dem Menschen darum alle Befehle bis zur nächsten Rückmeldung in einem Block:
+  Studio, sonst enden sie mit Exit 4 (über `architekt.sh` mit Exit 42: Meldet der Mensch 42, stimmt das). Gib
+  dem Menschen darum alle Befehle bis zur nächsten Rückmeldung in einem Block:
   dich im Terminal des Beraters mit Strg+C beenden, die Befehle fahren, danach
   `{{PYTHON}} team/werkbank/werkbank.py consultant` und in Cline „Weiter mit K<N>.“ mit den Exit-Zahlen. Über
   OpenRouter gibt es keine Sperre; läuft dort einer davon, schreibst und committest du nichts.

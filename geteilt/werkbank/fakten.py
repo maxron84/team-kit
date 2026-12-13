@@ -41,7 +41,9 @@ from pathlib import Path
 
 import abschluss
 import bau
+import bausteine
 import bauauftrag
+import frank
 import kitpfade
 
 # Die Wurzel des Projekts und der Notizordner; main setzt beide aus dem Aufruf (in `Feld H` der Ort des Skripts).
@@ -513,6 +515,63 @@ def antwort_2(f):
     print("plan, aushaertung und bau laufen lokal, ohne USD.")
 
 
+def franks_test(nummer, reproducer):
+    """BL-438 (Skizze H, Welle S22): Liegt der Reproducer eines Funds nicht unter dem Testordner, aber Franks Fassung
+    im Auftrag (frank.quelle_pfad, K29), läuft sie in einer Wegwerf-Kopie des Arbeitsbaums (bausteine.kopie; das
+    Projekt bleibt, wie es ist). Liefert quelle, gruen, ausgabe, den Commit des Auftrags und die Commits unter dem
+    Produktivcode seither; ohne Franks Fassung None. Im Feld (2026-12-13) nannte fakten „gibt es nicht“, und der
+    Consultant empfahl einen neuen Test und eine Kaskade für zwei Funde, die der Fix eines dritten schon behoben
+    hatte: Franks Test war grün, ohne Änderung."""
+    quelle = frank.quelle_pfad(nummer, reproducer)
+    if not (WURZEL / quelle).is_file():
+        return None
+    with bausteine.kopie(WURZEL) as ort:
+        ziel = Path(ort) / reproducer
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes((WURZEL / quelle).read_bytes())
+        erg = bausteine.abnahme(ort, [reproducer])
+    auftrag = git("log", "-1", "--format=%h", "--diff-filter=A", "--", quelle).strip()
+    seither = [z for z in git("log", "--reverse", "--format=%h %s", f"{auftrag}..HEAD", "--",
+                              kitpfade.produktivcode()).split("\n") if z] if auftrag else []
+    # Rot ist nur ein Lauf, der sammelt und an einer Prüfung scheitert; ein Fehler beim Sammeln sagt nichts
+    rot = erg["code"] != 0 and erg.get("gescheitert", 0) > 0 and not erg.get("fehler", 0)
+    return {"quelle": quelle, "gruen": erg["code"] == 0, "rot": rot, "ausgabe": erg["ausgabe"], "auftrag": auftrag,
+            "seither": seither}
+
+
+def franks_zeile(reproducer, t):
+    """Die Zeile zu franks_test (BL-438): wo Franks Fassung liegt, ihr Urteil jetzt und was daraus folgt."""
+    zeile = (f"  Reproducer-Test {reproducer}: nicht unter {kitpfade.testordner()}/; Franks Fassung liegt unter "
+             f"{t['quelle']}")
+    if not t["gruen"]:
+        letzte = [z for z in str(t["ausgabe"]).splitlines() if z.strip()][-1:]
+        ende = kurz(letzte[0] if letzte else "-", 120)
+        if t["rot"]:
+            return zeile + f"; jetzt ist sie rot ({ende}): Der Fehler besteht."
+        return zeile + f"; jetzt läuft sie nicht sauber ({ende}): Ob der Fehler besteht, sagt das nicht."
+    zeile += ("; jetzt ist sie grün, ohne Änderung: Der Fehler, den sie zeigt, ist behoben. Beim Auftrag"
+              + (f" ({t['auftrag']})" if t["auftrag"] else "") + " war sie rot (Frank legt einen Auftrag nur mit "
+              "rotem Test an)")
+    if t["seither"]:
+        zeile += "; seither änderten den Produktivcode: " + "; ".join(kurz(c, 90) for c in t["seither"][:5])
+    return zeile + (". Die Frage an den Menschen ist, ob der Fund überholt ist (Doppel eines Funds, dessen Fix ihn "
+                    "behob), nicht ein neuer Test.")
+
+
+def akte_zeile(nummer):
+    """BL-438: Die neueste Akte zum Fund (frank.akte): Ursache und der erste Schritt des Fix-Plans, gekürzt; sonst
+    None. Im Feld stand dort „Nichts ändern“, und die Belege nannten es nicht."""
+    pfad = frank.akte(WURZEL, nummer)
+    if not pfad:
+        return None
+    text = (WURZEL / pfad).read_text(encoding="utf-8", errors="replace")
+    ursache = next((z.strip() for z in text.splitlines() if z.startswith("Ursache:")), "")
+    plan = text.split("Fix-Plan", 1)[1] if "Fix-Plan" in text else ""
+    schritt = next((z.strip() for z in plan.splitlines() if re.match(r"\d+\.\s", z.strip())), "")
+    return (f"  Akte {Path(pfad).stem} ({pfad}): {kurz(ursache or '-', ZUSAGE)}"
+            + (f" Fix-Plan: {kurz(schritt, ZUSAGE)}" if schritt else ""))
+
+
 def antwort_3(f):
     buch = beutebuch()
     print(f"Funde dieser Kaskade ({len(f['funde'])}, {kitpfade.beutebuch()}):")
@@ -528,7 +587,14 @@ def antwort_3(f):
         if test and not (WURZEL / test.group(1)).exists():
             weg = git("log", "-1", "--diff-filter=D", "--format=%h %ad", "--date=format:%d.%m. %H:%M", "--",
                       test.group(1)).strip()
-            print(f"  Reproducer-Test {test.group(1)}: " + (f"entfernt in {weg}" if weg else "gibt es nicht"))
+            franks = None if weg else franks_test(e["nummer"], test.group(1))
+            if franks:
+                print(franks_zeile(test.group(1), franks))
+            else:
+                print(f"  Reproducer-Test {test.group(1)}: " + (f"entfernt in {weg}" if weg else "gibt es nicht"))
+        akte = akte_zeile(e["nummer"])
+        if akte:
+            print(akte)
         urteil = felder.get(f"Closeout K{f['n']}")
         if urteil:  # K41, 02.12.: ohne die Zeile nannte der Consultant zwei zurückgenommene Fixe „Zusage erfüllt“
             print(f"  Closeout K{f['n']} (Urteil des Architekten, es gilt vor dem Log von frank): "
@@ -582,16 +648,23 @@ def antwort_3(f):
 def antwort_5(f):
     print("Was offen ist (je mit Befehl oder Frage an den Menschen; nicht der zweite Lauf von abschluss):")
     punkte, nicht = [], []
+    buch = beutebuch()
     for e in f["funde"]:
         if not e["status"].startswith(ENDGUELTIG):
-            punkte.append(f"Fund {e['nummer']}: {e['status']}")
+            hinweis = ""  # BL-438: Ist Franks Test jetzt grün, fragt er nach überholt, nicht nach einem Test
+            test = re.search(r"`([^`]+)`", buch.get(e["nummer"], {}).get("Reproducer-Test", ""))
+            if test and not (WURZEL / test.group(1)).exists():
+                franks = franks_test(e["nummer"], test.group(1))
+                if franks and franks["gruen"]:
+                    hinweis = ("; Franks Test ist jetzt grün, der Fehler also behoben (Belege in Antwort 3): Frage an "
+                               "den Menschen, ob der Fund überholt ist")
+            punkte.append(f"Fund {e['nummer']}: {e['status']}{hinweis}")
         elif not e["status"].startswith("erledigt"):  # überholt: Fehlalarm oder Doppel, sein Urteil steht im Fund
             nicht.append(f"Fund {e['nummer']}: {e['status']}")
     for rolle, name, z, alle in logs(f["n"], f["seit"]):
         m = re.search(r"nicht geprüft (\d+)", (alle or [""])[-1])
         if m and int(m.group(1)) > 0:
             punkte.append(f"{name}: {kurz(alle[-1])}")
-    buch = beutebuch()
     for name, kopf, warum, entwuerfe in notizen_der_rollen(Path(f["plan"]).stem):
         if not kopf.startswith("Vermutung"):
             continue
