@@ -933,3 +933,9 @@ Denkstufe aus S19 wirkte: 11 statt 165 Minuten im Modell.
 das Howto beginnt jetzt mit einer Übersicht (`BL-440`), und der Berater
 antwortet gegliedert, ab einer Schwelle zweimal: kurz und ausführlich
 (`BL-441`).
+
+**S24 gebaut am 2026-12-13** (`60b448a`). „Proper guidance“: Was nur ein
+großes Modell sähe, beweist das Kit jetzt selbst und legt es dem Berater
+hin; ein Doppel geht nicht mehr an den Menschen, und er antwortet nur noch
+mit „ja“ oder A, B, C (`BL-442`). `--lokal` nimmt den Cache von Python aus
+Git (`BL-443`).

@@ -252,6 +252,10 @@ Berater im Abschluss die richtigen Belege zu Funden, deren Fehler schon behoben
 ist, und nennt ihn, wenn er die Sperre von LM Studio hält (`BL-438`, `BL-439`).
 Welle S23 gibt dem Howto eine Übersicht vorn und dem Berater gegliederte
 Antworten, ab einer Schwelle kurz und ausführlich (`BL-440`, `BL-441`).
+Welle S24 lässt das Kit beweisen, was nur ein großes Modell sähe: ein Doppel, einen
+Auftrag für schon Behobenes, die nächste Kaskade; der Mensch antwortet nur noch mit
+„ja“ oder A, B, C (`BL-442`), und `--lokal` nimmt den Cache von Python aus Git
+(`BL-443`).
 Offen sind ein zweiter Agent auf CPU und RAM (`BL-434`) und
 OpenCode als Alternative zu Cline (`BL-435`).
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
@@ -288,7 +292,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (347 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (349 Einträge).
 
 ---
 
@@ -622,9 +626,9 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist. Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-441`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-443`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (347 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (349 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -1050,7 +1054,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-441` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-443` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1112,7 +1116,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-441`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-443`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —

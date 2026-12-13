@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **„Proper guidance“: Was das Kit beweisen kann, beweist es selbst** (`BL-442`; Skizze H, Welle S24).
+  Der Owner: „Das ist viel zu technisch und außerhalb meines scopes als Anwender des teamkit local.“ Ist
+  Franks Test eines Funds ohne Änderung grün, sucht das Kit ohne Modell den Commit, der ihn grün gemacht
+  hat; Axel legt ein solches Doppel selbst ab, der Fund geht nicht mehr an den Menschen. `stand` nennt
+  eskalierte Funde mit dem Beweis und dem Befehl `werkbank.py doppel HM-<n> --setzen`, geht nach dem
+  Abschluss zur nächsten Kaskade und meldet einen Auftrag, der nur schon behobenen Funden gilt; `plan`
+  hält ihn vor dem Modell an. Der Berater fragt den Menschen nur noch nach „ja“ oder A, B, C.
+
 - **Das Howto beginnt mit einer Übersicht, und der Berater antwortet gegliedert, ab einer Schwelle kurz und
   ausführlich** (`BL-440`, `BL-441`; Skizze H, Welle S23). Der Owner: „ich blicke so langsam nicht mehr
   ganz durch“. „Auf einen Blick“ im Howto zeigt, wer was macht, drei Regeln, den Kreislauf einer Kaskade
@@ -1578,6 +1586,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **`--lokal` nimmt den Cache von Python aus Git** (`BL-443`; Skizze H, Welle S24). Die Tests des local
+  kit laufen immer mit pytest, und `tests/__pycache__/` lag als unversionierte Dateien im Arbeitsbaum;
+  VSCodium bot sie zum Commit an. Der Schritt der Werkbank im Installer trägt `__pycache__/` in die
+  `.gitignore` ein, auch beim Update.
 
 - **Im Abschluss nennt `fakten` Franks Test und Axels Akte, und eine belegte Sperre nennt den Berater**
   (`BL-438`, `BL-439`; Skizze H, Welle S22). Im Feld meldete `fakten` zu zwei Funden, ihr Test sei

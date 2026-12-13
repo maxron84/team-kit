@@ -533,6 +533,13 @@ was dastehen muss.
   `tests/__pycache__/`, beide Bahnen rendern dasselbe, und der Wächter warnt
   nicht wegen des Caches.
 
+- [ ] Welle S24, `install.ps1 -Lokal` und das Update tragen `__pycache__/` in
+  die `.gitignore` ein (`BL-443`, gebaut 2026-12-13). **Blind geschrieben:**
+  der Block in `Werkbank-Gitignore` (`pwsh/install.ps1`). Schritt 4: eine
+  Installation mit `-Lokal` in ein leeres Repo, dann `-Update`: Die Zeile
+  `__pycache__/` steht genau einmal in der `.gitignore`, `/notizen/` ebenso,
+  und `git status` zeigt einen Cache unter `tests/` nicht mehr.
+
 ## Nach dem Lauf
 
 Nach dem Muster der ersten beiden Läufe (`4cc915e`, `886e9b3`):

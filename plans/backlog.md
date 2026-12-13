@@ -117,7 +117,10 @@ LM Studio hielt (`BL-439`); Welle S22 hat beides am 2026-12-13 behoben
 (abgetragen). Danach wünschte der Owner eine Übersicht im Howto (`BL-440`)
 und gegliederte Antworten des Beraters, ab einer Schwelle kurz und
 ausführlich (`BL-441`); Welle S23 hat beides am selben Tag gebaut
-(abgetragen).
+(abgetragen). Danach der Owner: „Das ist viel zu technisch und außerhalb
+meines scopes als Anwender des teamkit local.“ Welle S24 lässt das Kit
+beweisen, was der Mensch nicht sehen kann (`BL-442`), und nimmt den Cache
+von Python aus Git (`BL-443`); beides abgetragen.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

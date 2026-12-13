@@ -359,6 +359,7 @@ hinten.
 | S21 | Was das Update auf S20 zeigte: Die Schlussmeldung des Updates rät nicht, einen Cache von Python zu committen — **gefunden 2026-12-12 beim Update in `Feld K`; S21 gebaut 2026-12-12** | `BL-437` | S |
 | S22 | Was der Abschluss von Kaskade 1 zeigte: `fakten` nennt Franks grünen Test und die Akte, eine belegte Sperre nennt den Berater — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S22 gebaut 2026-12-13** | `BL-438`, `BL-439` | S |
 | S23 | Was der Owner nach dem Abschluss brauchte: eine Übersicht im Howto und gegliederte Antworten des Beraters, ab einer Schwelle kurz und ausführlich — **gewünscht 2026-12-13; S23 gebaut 2026-12-13** | `BL-440`, `BL-441` | S |
+| S24 | „Proper guidance“: Das Kit beweist ein Doppel selbst, `stand` führt den Berater, und der Mensch antwortet nur mit „ja“ oder A, B, C; `--lokal` nimmt den Cache von Python aus Git — **entschieden 2026-12-13: „A“; S24 gebaut 2026-12-13** | `BL-442`, `BL-443` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -674,6 +675,41 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S24 — „Proper guidance“ (eingeplant am 2026-12-13)
+
+Auf Claudes Satz für den Berater zu Kaskade 2 (zwei Funde auf überholt, den
+Auftrag neu schneiden) schrieb der Owner: „Wie soll ich denn jemals auf solche Aufträge kommen von selbst? Wir müssen über eine "proper guidance" sprechen, damit der consultant solche Fehler selbst erkennt und garnicht erst aufkommen lässt. Das ist viel zu technisch und außerhalb meines scopes als Anwender des teamkit local.“ Und: „Du als Frontier LLM
+kannst das leicht sehen, ich als Mensch nicht.“ Claude schlug vor, dass das
+Kit selbst beweist, was es ohne Modell beweisen kann, und `stand` dem Berater
+den Vorschlag fertig hinlegt; die Wahl: „A (Empfehlung): So bauen. Kaskade 2
+ruht bis dahin, danach genügt „Weiter mit K2.““ Der Owner: „A“. Dazu: „Sobald
+du alle Neuerungen implementiert und getestet hast, fahren wir ein update des
+Feldprojekts.“
+
+Während der Welle fragte er zu acht Dateien in der Liste von VSCodium:
+„Nebenbei eine Zwischenbemerkung. Ich habe hier Dateien im Arbeitsbaum, die
+ich nicht ganz verstehe, 1. sind sie so korrekt formatiert 2. gehören sie
+dort rein?“ Es war der Cache von Python unter `tests/__pycache__/` (`BL-443`).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S24 | Modul `doppel`: der Beweis eines Doppels ohne Modell, Franks Test in Kopien des Stands vom Auftrag bis HEAD; Axel legt ein bewiesenes Doppel selbst ab; `stand` nennt eskalierte Funde mit Beweis und Befehl, geht zur nächsten Kaskade und meldet einen Auftrag ohne Offenes, `plan` hält ihn an; der Befehl `werkbank.py doppel`; der Leitfaden im Briefing (`BL-442`). `--lokal` trägt `__pycache__/` in die `.gitignore` ein, auch beim Update (`BL-443`) | M |
+
+**S24 gebaut** (`60b448a`, 2026-12-13). Im Feld ging es schneller: Um 12:58
+gab der Owner dem Berater die Korrektur doch, als Satz mit den Nummern. Der
+Berater setzte `HM-3` und `HM-4` auf überholt und schnitt den Auftrag neu,
+72 Sekunden bis zum Commit; um 13:00 startete der Owner den Plan der
+Kaskade 2. Der neue Auftrag nennt beide Funde in seiner Lage, als überholt.
+Daran zeigte sich vor dem Einspielen ein Fehler im Entwurf: Er hielt jeden
+Auftrag an, der Funde nennt und keinen offenen, und hätte diesen gestoppt.
+`plan` hält jetzt nur an, wenn ein Fund behoben ist, das Beutebuch es aber
+noch nicht sagt; ein eigener Fall hält den Auftrag aus dem Feld fest. Im
+Feld wirkt S24 damit beim nächsten Doppel, und nach dem Update geht `stand`
+zur Kaskade 2. Das Update kommt nach dem Nachweis und in einer Pause des
+Felds, wie der Owner es wollte.
+
+**Nachweis S24:** offen.
 
 ## S23 — Was der Owner nach dem Abschluss brauchte (eingeplant am 2026-12-13)
 
