@@ -539,6 +539,19 @@ def zaun_namen(text, sprache=PY):
 _NAHT_MIT_ENDUNG = re.compile(r"naht:\s*([\w-]+\.\w+)\.")
 
 
+def _ohne_ordner(zeile, ordner):
+    """Die Zeile naht: <ordner>/<rest> als naht: <rest>, wenn <ordner> der Ordner einer Datei aus dem Schnitt ist
+    (Welle S31, Kit-BL-456): Im Plan der Kaskade 3 in `Feld K` schrieb das Modell die Naht dreimal mit dem Ordner
+    davor (naht: src/<datei>.sh.<funktion>: …), und plan endete mit Exit 6. Jede andere Zeile, wie sie ist."""
+    if not zeile.startswith("naht:"):
+        return zeile
+    rest = zeile[len("naht:"):].lstrip()
+    for o in sorted((o for o in ordner if o not in ("", ".")), key=len, reverse=True):
+        if rest.startswith(o + "/"):
+            return f"naht: {rest[len(o) + 1:]}"
+    return zeile
+
+
 def _ohne_endung(zeile, dateien):
     """Die Zeile naht: <datei>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <datei> der Name einer Datei aus
     dateien ist (Welle S14a, BL-413); jede andere Zeile, wie sie ist."""
@@ -555,14 +568,15 @@ def fokus_lesen(text, schnitt=None):
     aushaertung.naht_fehler für die naht-Zeilen gegen die Stämme der .py-Dateien aus schnitt. Seit Welle S14a
     (BL-413) steht mit schnitt eine Naht, die eine Datei aus schnitt mit ihrer Endung nennt (naht: status.sh.f: …),
     ohne Endung da (naht: status.f: …): Im fünften Plan in Bash schrieb das Modell jede Naht so, und kein Versuch
-    kam in Form."""
+    kam in Form. Seit Welle S31 (Kit-BL-456) fällt davor der Ordner einer Datei aus schnitt weg (_ohne_ordner)."""
     text = text.replace("\r\n", "\n")
     zaun = next((z for z in _CODE.findall(text) if z[1] == "fokus"), None)
     zeilen = [z.strip() for z in (zaun[2] if zaun else text).split("\n") if z.strip()]
     if schnitt is not None:
         endungen = tuple(s.endung for s in wege.SPRACHEN.values())
         dateien = {Path(s["datei"]).name for s in schnitt if s["datei"].endswith(endungen)}
-        zeilen = [_ohne_endung(z, dateien) for z in zeilen]
+        ordner = {Path(s["datei"]).parent.as_posix() for s in schnitt}
+        zeilen = [_ohne_endung(_ohne_ordner(z, ordner), dateien) for z in zeilen]
     fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
               if not z.startswith(("naht:", "bewusst:", "marv:"))]
     if not any(z.startswith("naht:") for z in zeilen):

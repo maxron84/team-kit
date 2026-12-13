@@ -55,7 +55,9 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
    `verwerfen` räumt einen Plan auch committet weg, solange keine seiner Stufen gebaut ist, etwa wenn ein vorhandener
-   Test den Bau aufhielt, und committet das selbst.
+   Test den Bau aufhielt, und committet das selbst. Endet `plan`, weil eine Antwort des Modells „nach 3 Versuchen
+   nicht in Form“ war, liegt das an der Form, nicht am Auftrag: Regeln für die Form des Plans schreibst du nicht in
+   den Auftrag; `plan` noch einmal, und hält es wieder so, meldet der Mensch es mit `./kit-melden.sh`.
 3. Der Mensch: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Bei Exit 0 committest du `<planstamm>/sequenz.md`.
    Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits. Die Sequenz gibst du wörtlich
    und ganz aus `sequenz.md`, als einen Block, nie gekürzt: Ihre ersten Zeilen setzen `.ralph-plan` und
