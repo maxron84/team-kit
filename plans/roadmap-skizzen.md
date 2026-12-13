@@ -947,3 +947,8 @@ Lauf nennt `stand` beim Namen, mit `werkbank.py verwerfen` (`BL-445`).
 **S26 gebaut am 2026-12-13** (`5e7707d`). Läuft der Berater nicht, hält
 Cline die Nachricht an und nennt den Befehl, der ihn startet; der Hook
 startet selbst nichts, das Terminal bleibt, wie es ist (`BL-446`).
+
+**S27 gebaut am 2026-12-13** (`0b65aa4`). Was Kaskade 2 im Feld unnötig
+stolpern ließ: Eine Stufe ohne Neues fällt schon im Plan auf (`BL-448`),
+und `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne
+(`BL-447`, `BL-449`, `BL-450`).

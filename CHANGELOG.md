@@ -1591,6 +1591,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine Stufe, die nichts Neues bringt, fällt schon im Plan auf** (`BL-448`; Skizze H, Welle S27). Sind
+  ihre Abnahmetests schon vor ihr grün, legt `plan` die letzte Stufe mit der davor zusammen, ohne einen
+  Test zu verlieren; bringt schon Stufe 1 nichts Neues, hält `plan` an (Exit 7). Bisher lehnte erst `bau`
+  die Stufe ab.
+- **`stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne** (`BL-447`, `BL-449`, `BL-450`;
+  Skizze H, Welle S27). Nach einer abgelehnten letzten Stufe heißt der nächste Schritt Closeout statt eines
+  neuen Laufs der Sequenz; steht `.budget-ledger` uncommittet, sagt `stand`: mit committen; Schritt 4 nennt
+  die Domäne aus der Konfiguration statt `<domaene>`.
 - **Ein Auftrag mit neuer Testdatei hält `plan` vor dem Modell an** (`BL-444`; Skizze H, Welle S25). Die
   Tests schreibt die Werkbank selbst, je Stufe einen Abnahmetest; nennt ein Auftrag eine neue Datei unter
   dem Testordner, endet `plan` sofort mit Exit 7 (über `architekt.sh` 46) statt nach einer roten

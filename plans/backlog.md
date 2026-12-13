@@ -125,7 +125,8 @@ Kaskade zeigte sich, dass ein Auftrag mit neuer Testdatei den Planer in die
 Irre führt und `stand` einen roten Plan nicht erkannte; Welle S25 fängt
 beides ab (`BL-444`, `BL-445`, abgetragen). Auf Wunsch des Owners erinnert
 Cline an den Berater, wenn er nicht läuft; der Hook startet selbst nichts
-(`BL-446`, Welle S26, abgetragen).
+(`BL-446`, Welle S26, abgetragen). Was Kaskade 2 im Feld unnötig stolpern
+ließ, fängt Welle S27 ab (`BL-447` bis `BL-450`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

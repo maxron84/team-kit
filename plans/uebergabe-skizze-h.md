@@ -362,6 +362,7 @@ hinten.
 | S24 | „Proper guidance“: Das Kit beweist ein Doppel selbst, `stand` führt den Berater, und der Mensch antwortet nur mit „ja“ oder A, B, C; `--lokal` nimmt den Cache von Python aus Git — **entschieden 2026-12-13: „A“; S24 gebaut 2026-12-13** | `BL-442`, `BL-443` | M |
 | S25 | Ein Auftrag mit neuer Testdatei hält `plan` vor dem Modell an, und `stand` nennt einen roten Plan beim Namen, mit `verwerfen` — **gefunden 2026-12-13 am Plan in `Feld K`; S25 gebaut 2026-12-13** | `BL-444`, `BL-445` | S |
 | S26 | Läuft der Berater nicht, hält Cline die Nachricht an und nennt den Befehl; der Hook startet selbst nichts — **gewünscht 2026-12-13, „B“; S26 gebaut 2026-12-13** | `BL-446` | S |
+| S27 | Was Kaskade 2 unnötig stolpern ließ: Eine Stufe ohne Neues fällt im Plan auf, `stand` führt nach einer Ablehnung, beim Ledger und bei der Domäne — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S27 gebaut 2026-12-13** | `BL-447` bis `BL-450` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -677,6 +678,38 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 |---|---|
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
+
+## S27 — Was Kaskade 2 zeigte (eingeplant am 2026-12-13)
+
+Auf Claudes Frage nach einer Pause für das Update auf S26 schrieb der Owner:
+„Ja, alles einspielen und analysieren, es läuft kein Modell.“ Kaskade 2 in `Feld K` lief von 14:42 bis 16:27 durch, in einer
+Sitzung des Beraters. Mit S25 genügte „Weiter mit K2.“: `stand` nannte den
+roten Plan und die Testdatei, der Berater fuhr `werkbank.py verwerfen`, nahm
+die Datei aus dem Auftrag und committete, in unter einer Minute; der Plan lief
+danach in 9 Minuten grün durch, mit dem Ende des Laufs im Protokoll. Gebaut
+war Stufe 1 in einem Versuch.
+
+Unnötig stolperte die Kaskade an vier Stellen: Die Startprüfung der Sequenz
+hielt am uncommitteten Ledger (Exit 3, `BL-447`); Stufe 2 war nach Stufe 1
+schon erfüllt, und erst bau merkte es (`BL-448`); `stand` riet danach „weiter
+ab Stufe 2“, und der Berater fuhr die Sequenz ein zweites Mal (zweimal Exit
+47, `BL-449`); für die Buchung riet er die Domäne (`BL-450`). Um 16:05 schrieb
+der Owner zudem, als der Berater aus war, und Cline zeigte nur „Cannot connect
+to API: connect ECONNREFUSED 127.0.0.1:1235“: der Fall von S26, das erst um
+16:39 ins Feld kam.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S27 | `plan` lässt nach der Selbstprüfung die Tests jeder Stufe gegen die Vorlagen davor laufen: Eine letzte Stufe ohne Neues entfällt, ihre Tests wandern zur Stufe davor; Stufe 1 ohne Neues heißt Exit 7 (`BL-448`). `stand` nennt eine Ablehnung „ohne Änderung grün“ und vor dem Closeout den Closeout statt eines neuen Laufs (`BL-449`), den uncommitteten Ledger (`BL-447`) und die Domäne (`BL-450`); das Briefing sagt alle drei | M |
+
+**S27 gebaut** (`0b65aa4`, 2026-12-13). Gefunden beim Bau, an einer Kopie des
+Felds nach Kaskade 2: Die Ablehnung von Stufe 2 steht dort noch im Protokoll,
+und der erste Entwurf riet darum nach dem fertigen Abschluss noch einmal zum
+Closeout. Sie zählt jetzt nur vor dem Closeout (ein eigener Fall). An der
+Kopie nennt Schritt 4 jetzt „team-status --rollen-abschluss 2 produkt“. Das
+Update in `Feld K` kommt nach dem Nachweis, mit dem Wort des Owners.
+
+**Nachweis S27:** offen.
 
 ## S26 — Cline erinnert an den Berater (eingeplant am 2026-12-13)
 
