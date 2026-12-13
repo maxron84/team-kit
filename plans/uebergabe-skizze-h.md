@@ -717,7 +717,15 @@ Dateien weg. Offen, noch ohne Eintrag im Backlog: eine Regel für Bash, nach
 der hinter dem Wächter des Startblocks oberster Ebene nichts mehr steht; sie
 hätte die Vorlage mit dem Heredoc schon beim Lesen abgelehnt.
 
-**Nachweis S25:** offen.
+**Nachweis S25:** `test_bl444_bl445_s25_testdatei_und_roter_plan.py` (13
+Fälle). Gegenprobe: zehn Stellen einzeln zurückgedreht, je wird der passende
+Fall rot. An einer Kopie des Felds im Zustand nach dem Lauf sagt `stand` das
+Richtige, `plan` hält in unter einer Sekunde an, `verwerfen` räumt drei
+Dateien weg. Werkbank-Suite 2530 passed, 13 skipped (Inhalt von `7e3bb0d`,
+vor dem Commit); Kit-Suite 2609 passed, rot nur `test_bl173` (`6e1dd95`).
+`kit-test.sh` grün in 1853 s am Stand `6e1dd95`, Schritt 5d mit der Suite der
+Werkbank in der Installation (2526 passed); die README-Zahlen gemessen (336
+Dateien, 261 Testdateien, 3079 Fälle). Das gilt für S24 mit.
 
 ## S24 — „Proper guidance“ (eingeplant am 2026-12-13)
 
@@ -752,7 +760,12 @@ Feld wirkt S24 damit beim nächsten Doppel, und nach dem Update geht `stand`
 zur Kaskade 2. Das Update kommt nach dem Nachweis und in einer Pause des
 Felds, wie der Owner es wollte.
 
-**Nachweis S24:** offen.
+**Nachweis S24:** `test_bl442_bl443_s24_proper_guidance.py` (14 Fälle).
+Gegenprobe: sieben Stellen einzeln zurückgedreht, je wird der passende Fall
+rot, auch der Entwurfsfehler, den der Plan im Feld zeigte. Die
+Werkbank-Suite fand einen Test der Hilfe, der das neue Verb `doppel` noch
+nicht kannte (`test_kit_s5a_ordner_und_weg.py`); er ist mit S24 nachgezogen.
+Kit-Suite und `kit-test.sh` liefen gemeinsam mit S25 (siehe dort).
 
 ## S23 — Was der Owner nach dem Abschluss brauchte (eingeplant am 2026-12-13)
 
