@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3075](https://img.shields.io/badge/Regressionstests-3075-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3079](https://img.shields.io/badge/Regressionstests-3079-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -91,10 +91,10 @@ im Linux-Dateisystem. Die ganze Routine für beide Plattformen, mit IDE (VS
 Codium bzw. VS Code) und Agenten-Werkzeug, steht in
 [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 335 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 336 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3075 Regressionstests.
+`TEAM.md` und 3079 Regressionstests.
 
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
@@ -250,6 +250,8 @@ Menschen (`BL-436`). Welle S21 nimmt einen Cache von Python aus der
 Schlussmeldung des Updates, die riet, ihn zu committen (`BL-437`). Welle S22 gibt dem
 Berater im Abschluss die richtigen Belege zu Funden, deren Fehler schon behoben
 ist, und nennt ihn, wenn er die Sperre von LM Studio hält (`BL-438`, `BL-439`).
+Welle S23 gibt dem Howto eine Übersicht vorn und dem Berater gegliederte
+Antworten, ab einer Schwelle kurz und ausführlich (`BL-440`, `BL-441`).
 Offen sind ein zweiter Agent auf CPU und RAM (`BL-434`) und
 OpenCode als Alternative zu Cline (`BL-435`).
 Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
@@ -286,7 +288,7 @@ erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
 verschwinden.
 
 Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (345 Einträge).
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (347 Einträge).
 
 ---
 
@@ -620,9 +622,9 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist. Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-439`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-441`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (345 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (347 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -894,7 +896,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       Messstand der Benchmarks, unter wissen/ die Karten
 │                       je Sprache (S9a); nur mit install --lokal
 │                       im Projekt, ihre Suite unter tests/ läuft für sich
-├── tests/              260 Testdateien, 3075 Fälle — der Doppelbahn-Harnisch
+├── tests/              261 Testdateien, 3079 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen, aus EINEM
 │                       Testkörper
 ├── kit-regelinventar.py  Prüfer für das Regel-Inventar (Stufe 9). Kit-only —
@@ -1048,7 +1050,7 @@ löschen — dann meldet sich der nächste Lauf wieder normal.
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-439` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-441` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1110,7 +1112,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
   mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-439`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-441`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —
@@ -1165,11 +1167,11 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   was dieses Kit *belegen* könnte. Was eine Übersetzung wirklich kostet, steht
   in der [Roadmap](plans/roadmap-skizzen.md) als **Skizze G**: Nicht die Prosa
   ist die Arbeit, sondern die Kopplungen — das Regel-Inventar zitiert
-  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3075 Regressionstests
+  **wörtlich**, `zitat_lint.py` prüft Zitate, und 3079 Regressionstests
   greifen auf deutsche Zeichenketten zu. Der Name bleibt in jeder Fassung
   `T.E.A.M.`; die Auflösungen dafür stehen in `TEAM.md`.
 - **Selbstverifikation**: `bash bash/kit-test.sh` installiert das Kit in ein
-  Wegwerf-Repo und fährt dort die 3075 Tests — in **vier Konfigurationen**:
+  Wegwerf-Repo und fährt dort die 3079 Tests — in **vier Konfigurationen**:
   mit den Auslieferungswerten, mit angepasster `team.config.sh` (Caps,
   Commit-Präfixe, zwei Domänen), mit verdrehten Sprachmarken (`BL-194`) und
   als gealtertes Bestandsprojekt nach einem Update (`BL-307`). Der zweite
@@ -1207,7 +1209,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 335 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 336 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

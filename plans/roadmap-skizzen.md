@@ -928,3 +928,8 @@ unter `plans/frank/` und war grün, und der Berater plante eine Kaskade für
 zwei behobene Fehler. Jetzt nennt `fakten` Franks Test, sein Urteil und die
 Akte (`BL-438`), und eine belegte Sperre nennt den Berater (`BL-439`). Die
 Denkstufe aus S19 wirkte: 11 statt 165 Minuten im Modell.
+
+**S23 gebaut am 2026-12-13** (`75278fe`). Der Owner verlor den Überblick;
+das Howto beginnt jetzt mit einer Übersicht (`BL-440`), und der Berater
+antwortet gegliedert, ab einer Schwelle zweimal: kurz und ausführlich
+(`BL-441`).

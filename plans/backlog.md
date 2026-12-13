@@ -114,6 +114,9 @@ selben Tag behoben (`BL-437`, abgetragen). Im Abschluss danach plante der
 Berater auf unvollständige Belege hin eine Kaskade für zwei behobene Fehler
 (`BL-438`) und ließ den Abschluss fahren, während er selbst die Sperre von
 LM Studio hielt (`BL-439`); Welle S22 hat beides am 2026-12-13 behoben
+(abgetragen). Danach wünschte der Owner eine Übersicht im Howto (`BL-440`)
+und gegliederte Antworten des Beraters, ab einer Schwelle kurz und
+ausführlich (`BL-441`); Welle S23 hat beides am selben Tag gebaut
 (abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die

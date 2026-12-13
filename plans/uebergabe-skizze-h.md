@@ -358,6 +358,7 @@ hinten.
 | S20 | Was der Loop ab Stufe 6 im nächsten Projekt zeigte: Axel erkennt ein Doppel auch in Bash — **gefunden 2026-12-12 in `Feld K`, in der Analyse nach dem Loop; S20 gebaut 2026-12-12 — fertig** | `BL-436` | S |
 | S21 | Was das Update auf S20 zeigte: Die Schlussmeldung des Updates rät nicht, einen Cache von Python zu committen — **gefunden 2026-12-12 beim Update in `Feld K`; S21 gebaut 2026-12-12** | `BL-437` | S |
 | S22 | Was der Abschluss von Kaskade 1 zeigte: `fakten` nennt Franks grünen Test und die Akte, eine belegte Sperre nennt den Berater — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S22 gebaut 2026-12-13** | `BL-438`, `BL-439` | S |
+| S23 | Was der Owner nach dem Abschluss brauchte: eine Übersicht im Howto und gegliederte Antworten des Beraters, ab einer Schwelle kurz und ausführlich — **gewünscht 2026-12-13; S23 gebaut 2026-12-13** | `BL-440`, `BL-441` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -674,6 +675,33 @@ Briefing des Beraters sagt Cline, `CLAUDE.md` nie zu ändern.
 | CLAUDE.md (850 Zeilen Regeln für Claude Code) liest im lokalen Kit niemand: Die Rollen haben eigene Vorgaben, Cline liest nur .clinerules/ und AGENTS.md. Was soll install --lokal künftig anlegen? | **„Keine CLAUDE.md, Projekt in AGENTS.md“:** eine kurze `AGENTS.md` mit den Fakten des Projekts, die auch andere Werkzeuge als Cline lesen; das Standard-Kit mit Claude Code bleibt. Die anderen Wege waren die Fakten in `.clinerules/projekt.md` (empfohlen) oder keine Änderung |
 | Feld J ([Ordner des Projekts]) hat kein Remote: Gelöscht sind Code, Verlauf und Belege für immer weg. Soll ich vorher eine gepackte Kopie behalten? | **„Nein, ganz löschen“.** Gelöscht am 2026-12-11 um 10:29. Der andere Weg war eine gepackte Kopie |
 
+## S23 — Was der Owner nach dem Abschluss brauchte (eingeplant am 2026-12-13)
+
+Nach der Analyse des Abschlusses gab der Owner das Update auf S22 frei („1. Ja
+2. Ja, wie mache ich das?“) und schrieb: „Außerdem brauche ich das Howto
+erweitert, ich blicke so langsam nicht mehr ganz durch. Verstehst du mich?“
+Gleich danach: „Und der Consultant soll formatierte und klar strukturierte,
+leserliche Antworten und Vorschläge liefern.“ und „Er soll ohne meine
+Anweisung einmal ausführlich und einmal "kurz und for dummies" antworten,
+sobald die Antworten komplex werden, ab einem gewissen Wert.“ Auf Claudes
+Antwort fragte er: „Wen meinst du jetzt mit "ich" ???“ und „Ich sprach aber
+vom Berater, während du auf dich selbst referenziert hast.“ Nach der
+Klärung (die Regeln gelten für den Berater, Claude schreibt sie in sein
+Briefing): „Ok, verstehe.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S23 | Das Howto beginnt mit „Auf einen Blick“: wer was macht, drei Regeln, der Kreislauf einer Kaskade, die Exit-Zahlen (`BL-440`). Das Briefing des Beraters verlangt gegliederte Antworten und ab einer zählbaren Schwelle zwei Fassungen (`BL-441`) | S |
+
+**S23 gebaut** (`75278fe`, 2026-12-13). Die Schwelle legte Claude fest, weil der
+Owner „ab einem gewissen Wert“ offenließ: mehr als zehn Zeilen ohne
+Codeblöcke, mehr als eine Entscheidung oder mehr als drei Schritte für den
+Menschen. Die kurze Fassung steht oben, damit er sie zuerst liest; „Jetzt
+du:“ bleibt am Ende. Das Update in `Feld K` wartet auf die Freigabe des
+Owners.
+
+**Nachweis S23:** offen.
+
 ## S22 — Was der Abschluss von Kaskade 1 zeigte (eingeplant am 2026-12-13)
 
 Am Morgen schrieb der Owner: „Abschluss ist ok, ich habe den Consultant
@@ -707,8 +735,10 @@ Berater mit ihm, nicht Claude.
 |---|---|---|
 | S22 | `fakten` lässt Franks Fassung eines Reproducers in einer Wegwerf-Kopie laufen und nennt ihr Urteil, die Commits seither und die Akte; Antwort 5 fragt dann nach überholt (`BL-438`). Die Meldung einer belegten Sperre nennt den Berater, das Briefing die 42 von `architekt.sh` (`BL-439`) | S |
 
-**S22 gebaut** (`fe1e6f5`, 2026-12-13). Das Update in `Feld K` wartet auf die
-Freigabe des Owners.
+**S22 gebaut** (`fe1e6f5`, 2026-12-13). Auf „1. Ja“ des Owners lief das
+Update in `Feld K` um 12:45 (`fc2ccf6`, 7 Pfade, mit S21; Selbsttest 2055 und
+2502 passed). Die Schlussmeldung des Installers nannte die acht Dateien unter
+`__pycache__/` als „Nie committen“: der Fix aus S21 im echten Lauf.
 
 **Nachweis S22:** `test_bl438_bl439_s22_abschluss.py` (zwölf Fälle, zehn
 davon ohne den Fix rot). Der erste Lauf zeigte eine Lücke im eigenen Entwurf:

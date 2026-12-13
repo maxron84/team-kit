@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Howto beginnt mit einer Übersicht, und der Berater antwortet gegliedert, ab einer Schwelle kurz und
+  ausführlich** (`BL-440`, `BL-441`; Skizze H, Welle S23). Der Owner: „ich blicke so langsam nicht mehr
+  ganz durch“. „Auf einen Blick“ im Howto zeigt, wer was macht, drei Regeln, den Kreislauf einer Kaskade
+  mit dem Zustand des Beraters je Schritt und die Exit-Zahlen mit dem, was dann zu tun ist. Das Briefing
+  des Beraters verlangt Überschriften, Listen und Tabellen; ist eine Antwort komplex (mehr als zehn Zeilen,
+  mehr als eine Entscheidung oder mehr als drei Schritte), schreibt er sie zweimal: „Kurz und für Dummies“,
+  dann „Ausführlich“, am Ende „Jetzt du:“.
+
 - **Der Vermittler des Beraters setzt eine Denkstufe und meldet, was das Modell tut**
   (`BL-430`, `BL-431`; Skizze H, Welle S19). Im Feld lief der Berater nach einem
   Update fast drei Stunden: Cline schickt keine Denkstufe, und das Modell dachte
