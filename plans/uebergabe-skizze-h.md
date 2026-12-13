@@ -694,8 +694,11 @@ eigenes Update des Feldes braucht es dafür nicht.
 drei davon ohne den Fix rot). Kit-Suite 2605 passed, rot nur `test_bl173`
 (`e70c693`). README-Prüfer grün mit den Zahlen aus einer frischen
 Installation: 335 Dateien, 260 Testdateien, 3075 Fälle, 343
-Archiv-Einträge, höchste Nummer `BL-437`. Offen: `kit-test.sh`, am
-2026-12-13, denn er läuft nicht über Mitternacht.
+Archiv-Einträge, höchste Nummer `BL-437`. `kit-test.sh` grün in 1846 s am
+Stand `4a31f21` (2026-12-13, am Morgen danach, denn er läuft nicht über
+Mitternacht); er maß die Zahlen der README selbst nach (260 Testdateien,
+3075 Fälle), Schritt 5d mit der Suite der Werkbank in der Installation
+(2490 passed).
 
 ## S20 — Was der Loop ab Stufe 6 zeigte (eingeplant am 2026-12-12)
 
