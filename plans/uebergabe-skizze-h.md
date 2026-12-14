@@ -779,6 +779,15 @@ den alten zehn Argumenten gibt den alten Satz. An der Kopie von `Feld K`
 nennt `stand` jetzt: „Die Kosten von Kaskade 4 sind gebucht, nicht noch
 einmal buchen … Doc, Fragen und .budget-ledger committen“.
 
+**Nachweis S34:** `test_bl462_s34_schon_gebucht.py` (vier Fälle).
+Gegenprobe: vier Stellen einzeln zurückgedreht (der Zweig im Schritt 4, die
+Rollen im Ledger, die Übergabe in `stand`, das Briefing), je wird der
+passende Fall rot. Werkbank-Suite 2621 passed; Kit-Suite 2609 passed, rot
+nur `test_bl173` (beide vor dem Commit). `kit-test.sh` grün in 1873 s
+am Stand `099db81`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2605 passed); die README-Zahlen gemessen (336 Dateien,
+261 Testdateien, 3079 Fälle).
+
 ## S33 — Weniger Runden je Kaskade (eingeplant am 2026-12-14)
 
 Während der Nachweis von S32 lief, schrieb der Owner: „Du darfst in der
