@@ -11,6 +11,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Sequenz als ein Befehl, Plan und Aushärtung in einer Zeile** (`BL-460`, `BL-461`; Skizze H, Welle
+  S33). `aushaertung` schreibt neben `sequenz.md` ihr Skript; der Mensch fährt es mit einem Befehl, den
+  `werkbank.py stand` nennt. Es setzt Zeiger und Stufe nur für eine neue Kaskade, nach einem Halt fährt
+  derselbe Befehl weiter; sein Exit ist der der Kette, und `entladen` läuft danach immer, auch nach Strg+C.
+  Plan und Aushärtung laufen in einer Zeile, danach committet der Berater alles in einem Gang. Bisher
+  kopierte der Mensch die Sequenz als Block ins Terminal.
+
 - **Die Werkbank einstellen** (`BL-455`; Skizze H, Welle S30). `werkbank.py einstellen` zeigt, was die
   Werkbank auf diesem Rechner nimmt: Hoster (LM Studio oder vLLM), Adresse, ob ein Schlüssel gesetzt ist,
   Modell und Turbo samt Fenster. Mit `name=wert` ändert es sie jederzeit, für jedes Projekt auf dem Rechner,

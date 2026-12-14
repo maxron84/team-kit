@@ -974,3 +974,7 @@ davor steht ohne ihn da, statt `plan` scheitern zu lassen (`BL-456`).
 Stufen, eine Verantwortung bleibt die Regel (`BL-457`); ein Fehler des Plans
 ist kein Fund (`BL-458`); das Buchen der Kosten committet den Ledger mit
 (`BL-459`).
+
+**S33 gebaut am 2026-12-14** (`a978dc5`). Die Sequenz fährt der Mensch mit einem
+Befehl, den `stand` nennt (`BL-460`); Plan und Aushärtung laufen in einer
+Zeile (`BL-461`).

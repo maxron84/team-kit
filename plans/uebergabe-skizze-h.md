@@ -368,6 +368,7 @@ hinten.
 | S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; S30 gebaut 2026-12-13** | `BL-455` | M |
 | S31 | Was der Plan nach S29 zeigte: Eine Naht des Fokus mit dem Ordner davor hält `plan` nicht mehr an — **gefunden 2026-12-13 in `Feld K`; S31 gebaut 2026-12-13** | `BL-456` | S |
 | S32 | Was der Abschluss von Kaskade 3 zeigte: Ein Fehler des Plans oder des Kits ist kein Fund im Beutebuch, einen Status setzt der Berater mit `beutebuch.py set`; das Buchen der Kosten committet den Ledger gleich mit — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S32 gebaut 2026-12-14, mit der Größe der Kaskade** | `BL-457` bis `BL-459` | S |
+| S33 | Weniger Runden je Kaskade: Die Sequenz fährt der Mensch mit einem Befehl, Plan und Aushärtung mit einer Zeile — **vorgeschlagen 2026-12-14 nach Kaskade 4 in `Feld K`; S33 gebaut 2026-12-14** | `BL-460`, `BL-461` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -751,6 +752,52 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S33 — Weniger Runden je Kaskade (eingeplant am 2026-12-14)
+
+Während der Nachweis von S32 lief, schrieb der Owner: „Du darfst in der
+Wartezeit das Feldprojekt analysieren und weitere Verbesserungen
+vorbereiten.“ Kaskade 3 und 4 in `Feld K` zeigten zwei Stellen, an denen eine
+Kaskade mehr Runden braucht als nötig:
+
+1. Die Sequenz kam als Block zum Menschen. Der Berater gab sie aus
+   `sequenz.md` weiter, der Mensch kopierte sie ins Terminal. In Kaskade 3
+   fehlten einmal die zwei Zeilen, die die Zeiger setzen (`BL-454`, seither
+   sagt das Briefing „wörtlich und ganz“), und einmal steckte das Terminal
+   nach einem mitkopierten Zaun aus Backticks in einer zweiten Shell. Den Exit
+   der Kette sah niemand: Zuletzt lief `entladen`, dessen Exit 0 etwa die 46
+   des Abschlusses verdeckte. Nach einem Halt galt nur Schritt 2 der Sequenz,
+   denn Schritt 1 setzte `.ralph-state` auf 1.
+2. Plan und Aushärtung waren zwei Runden: Nach `plan` las der Berater den
+   Plan gegen, dann fuhr der Mensch `aushaertung` und kam für den Commit noch
+   einmal zum Berater.
+
+Zur Wahl standen A (Empfehlung): beides bauen, B: nur die Sequenz als ein
+Befehl, C: so lassen; gefragt war dazu das Update von S32. Der Owner: „Ja, in
+der Reihenfolge. S33 danach ohne weiteres einspielen, ich lasse das
+Feldprojekt solange ruhen.“ Gebaut wie empfohlen (A), nach dem Update von S32
+(16:55, `998a530` in `Feld K`, Selbsttest grün).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S33 | `aushaertung` schreibt neben `sequenz.md` ihr Skript (`sequenz.sh`, blind `sequenz.ps1`); `stand` nennt den einen Befehl in einer eigenen Zeile („Befehl für den Menschen, wörtlich:“), im Schritt 2 für Plan und Aushärtung, im Schritt 3 für die Sequenz; das Briefing und das Howto sagen es (`BL-460`, `BL-461`) | M |
+
+**S33 gebaut** (`a978dc5`, 2026-12-14). Das Skript wechselt in die Wurzel des
+Repos, setzt `.ralph-plan` und `.ralph-state` nur, wenn `.ralph-plan` noch
+nicht diesen Plan nennt, und fährt dann die Kette wie bisher. Ihr Exit ist der
+des Skripts; `entladen` läuft danach immer, auch nach Strg+C: Ein `trap` auf
+INT hält das Skript am Leben, die Kette bricht ab wie bisher. Der Befehl ist
+`env -u OPENROUTER_API_KEY bash <planstamm>/sequenz.sh; echo "Exit $?"`;
+`sequenz.md` nennt ihn vorn und zeigt die Schritte weiter als Block. Die Zone
+der Aushärtung (`programmstufe.py`) lässt das Skript zu, `verwerfen` räumt es
+mit weg. `stand` nennt im Schritt 2 `architekt plan <auftrag> && architekt
+aushaertung <plan>` als eine Zeile, und danach liest der Berater Plan und
+Sequenz gegen den Auftrag und committet alles samt Ledger. Ein Plan von vor
+S33 hat kein Skript; für ihn bleibt alles wie bisher. Ein alter Test hielt
+fest, dass `aushaertung` nur `sequenz.md` schreibt: Er nennt jetzt das Skript
+mit. Der Wächter der Windows-Liste suchte eine genannte Testdatei nur unter
+`geteilt/tests`; die Liste nennt jetzt einen Fall der Werkbank, darum sucht er
+auch unter `geteilt/werkbank/tests` (ein erfundener Name bleibt rot).
 
 ## S32 — Was der Abschluss von Kaskade 3 zeigte (eingeplant am 2026-12-13)
 
