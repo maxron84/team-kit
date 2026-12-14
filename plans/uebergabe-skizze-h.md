@@ -369,6 +369,7 @@ hinten.
 | S31 | Was der Plan nach S29 zeigte: Eine Naht des Fokus mit dem Ordner davor hält `plan` nicht mehr an — **gefunden 2026-12-13 in `Feld K`; S31 gebaut 2026-12-13** | `BL-456` | S |
 | S32 | Was der Abschluss von Kaskade 3 zeigte: Ein Fehler des Plans oder des Kits ist kein Fund im Beutebuch, einen Status setzt der Berater mit `beutebuch.py set`; das Buchen der Kosten committet den Ledger gleich mit — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S32 gebaut 2026-12-14, mit der Größe der Kaskade** | `BL-457` bis `BL-459` | S |
 | S33 | Weniger Runden je Kaskade: Die Sequenz fährt der Mensch mit einem Befehl, Plan und Aushärtung mit einer Zeile — **vorgeschlagen 2026-12-14 nach Kaskade 4 in `Feld K`; S33 gebaut 2026-12-14** | `BL-460`, `BL-461` | M |
+| S34 | Eine schon gebuchte Kaskade: `stand` nennt im Schritt 4 nur noch den Commit — **gefunden 2026-12-14 in `Feld K` nach dem Update auf S33; S34 gebaut 2026-12-14** | `BL-462` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -752,6 +753,31 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S34 — Eine schon gebuchte Kaskade (eingeplant am 2026-12-14)
+
+Nach dem Update auf S33 sah Claude im Feld nach, nur lesend: `stand` nannte
+für Kaskade 4 im Schritt 4 das Buchen der Kosten, obwohl die Buchung schon
+uncommittet in `.budget-ledger` lag; gebucht war sie vor S32, das den Commit
+im selben Befehl nennt. An einer Kopie von `Feld K` endete eine zweite
+Buchung mit Exit 1 („Es wird NICHTS geschrieben“) und schlug `--addieren`
+oder `--ersetzen` vor. Doppelt gebucht wird also nichts, aber der Berater
+hätte zu Beginn von Kaskade 5 eine Runde mehr gebraucht und womöglich
+`--ersetzen` gegeben. Die Regel des Owners für Auffälligkeiten: „In Zukunft
+wird bei Analysen wenn Auffälligkeiten sind sofort ein Fix erarbeitet und das
+Feld updated, nach meiner Freigabe.“ Auf die Frage, S34 nach dem grünen
+Nachweis einzuspielen, sobald im Feld Pause ist, schrieb er: „ja“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S34 | `stand` erkennt eine schon gebuchte Kaskade (eine Zeile `roles` oder `ralph` im Ledger, wie „bereits gebucht“ in `kosten.py`) und nennt im Schritt 4 nur noch den Commit; das Briefing ebenso (`BL-462`) | S |
+
+**S34 gebaut** (`bc56438`, 2026-12-14). `kosten_gebucht` liest den Ledger; die
+Zeilen des Architekten zählen nicht, sie rechnen keine Rohlogs ab.
+`naechster_schritt` nimmt `gebucht` als neues Schlüsselwort, ein Aufruf mit
+den alten zehn Argumenten gibt den alten Satz. An der Kopie von `Feld K`
+nennt `stand` jetzt: „Die Kosten von Kaskade 4 sind gebucht, nicht noch
+einmal buchen … Doc, Fragen und .budget-ledger committen“.
 
 ## S33 — Weniger Runden je Kaskade (eingeplant am 2026-12-14)
 

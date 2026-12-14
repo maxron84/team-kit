@@ -136,7 +136,8 @@ Werkbank je Rechner einstellen (`BL-455`, Welle S30, abgetragen). Eine Naht
 mit dem Ordner davor hält `plan` nicht mehr an (`BL-456`, Welle S31, abgetragen).
 Eine Kaskade füllt wieder 3 bis 5 Stufen (`BL-457` bis `BL-459`, Welle S32,
 abgetragen). Die Sequenz, Plan und Aushärtung je als ein Befehl (`BL-460`,
-`BL-461`, Welle S33, abgetragen).
+`BL-461`, Welle S33, abgetragen). Eine schon gebuchte Kaskade bucht der Berater
+nicht noch einmal (`BL-462`, Welle S34, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

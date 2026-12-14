@@ -978,3 +978,6 @@ ist kein Fund (`BL-458`); das Buchen der Kosten committet den Ledger mit
 **S33 gebaut am 2026-12-14** (`a978dc5`). Die Sequenz fährt der Mensch mit einem
 Befehl, den `stand` nennt (`BL-460`); Plan und Aushärtung laufen in einer
 Zeile (`BL-461`).
+
+**S34 gebaut am 2026-12-14** (`bc56438`). Ist eine Kaskade schon gebucht, nennt
+`stand` im Schritt 4 nur noch den Commit (`BL-462`).

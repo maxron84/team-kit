@@ -1611,6 +1611,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine schon gebuchte Kaskade bucht der Berater nicht noch einmal** (`BL-462`; Skizze H, Welle S34). Trägt
+  der Ledger für die Kaskade schon eine Zeile der Rollen oder des Baus, nennt `werkbank.py stand` im Schritt 4
+  nur noch den Commit. Bisher nannte es das Buchen, und die zweite Buchung endete mit Exit 1.
 - **Eine Kaskade füllt wieder 3 bis 5 Stufen** (`BL-457`; Skizze H, Welle S32). Die Regel „Eine Kaskade, eine
   Verantwortung“ nennt jetzt auch die Größe: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten Schritte
   derselben Skizze dazu. Zuletzt bauten die Kaskaden je eine Stufe. Dazu: ein Fehler des Plans ist kein Fund im
