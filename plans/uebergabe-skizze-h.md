@@ -798,6 +798,22 @@ wenn sie fehlt: In `Feld K` bleibt ihr alter Satz, das Briefing gilt. Ein
 Test aus S27 hielt Wortlaut fest (der Punkt nach der Domäne in Schritt 4):
 Der alte Satz blieb, der neue steht dahinter.
 
+**Nachweis S32:** `test_bl457_bl459_s32_was_der_abschluss_von_k3_zeigte.py`
+(vier Fälle). Gegenprobe: fünf Stellen einzeln zurückgedreht (Schnitt in
+Python und Bash, Ledger in Schritt 4, Größe und Fund im Briefing), je wird der
+passende Fall rot. Nach den Suiten kam eine Zeile in den Schnitt dazu: Eine
+Testdatei ist nie eine Stufe (im ersten Schnitt von Kaskade 4 schlug das Modell
+eine vor), gezielt geprüft. Werkbank-Suite 2602 passed; Kit-Suite 2609 passed,
+rot nur `test_bl173` (beide vor dem Commit). `kit-test.sh` grün in 1874 s am
+Stand `6a98c53`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2588 passed); die README-Zahlen gemessen (336 Dateien, 261 Testdateien, 3079
+Fälle).
+
+**Kaskade 4 in `Feld K`** (vor S32, 2026-12-14): Auftrag 08:50, Plan 6 min mit
+zwei angepassten alten Tests (aus Kaskade 1 und 3), Bau 13:23 in 8 s, Harry und
+Marv ohne Fund, Abschluss 13:31; fünf Nachrichten, keine doppelt. Wieder eine
+Stufe, wieder ein uncommitteter Ledger nach dem Buchen: beides nimmt S32.
+
 
 ## S31 — Was der Plan nach S29 zeigte (eingeplant am 2026-12-13)
 
