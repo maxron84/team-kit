@@ -551,6 +551,12 @@ was dastehen muss.
   und Aushärtung, die im Schritt 3 die Sequenz; ein Exit 46 des Abschlusses
   kommt als „Exit 46“ an, `entladen` läuft danach, auch nach Strg+C, und ein
   zweiter Start nach einem Halt lässt `.ralph-state` stehen.
+- [ ] Welle S35, die volle Suite am Ende der Bauphase, wenn die Werkbank
+  gebaut hat (`BL-464`, gebaut 2026-12-14). **Blind geschrieben:** der Zweig
+  `Bauphase` in `Voller-Smoke-Am-Phasenende` (`pwsh/entry/vollautomatik.ps1`).
+  Schritt 4: die Kit-Suite mit `geteilt/tests/test_bl232_verifikation_waechst_mit.py`,
+  Fall `test_bl232_verifikation_waechst_mit.py::test_pwsh_nach_dem_bau_der_werkbank_misst_die_volle_suite`:
+  Exit 44, „Volle Suite ROT am Ende der Bauphase“ und „Kit-BL-464“.
 
 ## Nach dem Lauf
 

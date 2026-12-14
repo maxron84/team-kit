@@ -420,11 +420,17 @@ SUITE_DAUER_QUELLE=""
 # der FIX-Phase laeuft sie auch ohne den schnellen Befehl, sobald die
 # Fix-Phase committet hat — sonst misst nach Franks letztem Commit niemand.
 # Ohne Commit kein Lauf: Dann gilt, was die Rollen gemessen haben.
+# BL-464 (Welle S35, `Feld K`): Am Ende der BAUphase auch, wenn die Werkbank
+# gebaut hat (Ralph ueber ein Programm): Sie prueft jede Stufe nur mit den
+# Tests der Aenderung, und nach der letzten Stufe mass sonst niemand die
+# volle Suite; dem Abschluss fehlte ihre Zahl.
 voller_smoke_am_phasenende() {
     local phase="$1" ausgabe grund t0
     [ -n "${TEAM_SMOKE_TEST:-}" ] || return 0
     if [ -n "${TEAM_SMOKE_TEST_SCHNELL:-}" ]; then
         grund="die Stufen liefen mit $TEAM_SMOKE_TEST_SCHNELL, Kit-BL-232"
+    elif [ "$phase" = "Bauphase" ] && team_weg_ist_programm ralph; then
+        grund="die Werkbank prüfte jede Stufe nur mit den Tests der Änderung, Kit-BL-464"
     elif [ "$phase" = "Fix-Phase" ] && fix_phase_hat_committet; then
         grund="die Fix-Phase hat seit $(cut -c1-8 "$FIX_START_DATEI") committet — nach Franks letztem Commit misst sonst niemand, Kit-BL-341"
         # BL-341 mit BL-315: Laeuft noch ein Verifikationslauf (der Franks,

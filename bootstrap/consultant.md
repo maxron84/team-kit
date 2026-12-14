@@ -36,7 +36,8 @@ Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant
 Wo du stehst, sagt `{{PYTHON}} team/werkbank/werkbank.py stand`: Kaskade, was schon da ist, nächster Schritt. Du
 fährst es am Anfang jedes Gesprächs und sofort nach einer Verdichtung (dein Verlauf beginnt dann mit „Context
 summary“ oder trägt ein SYSTEM_NOTICE). Nennt es darunter eine Zeile „Befehl für den Menschen, wörtlich:“, gibst du
-dem Menschen genau diese Zeile, ganz und ohne Zusatz.
+dem Menschen genau diese Zeile, ganz und ohne Zusatz. Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis:
+Es nennt auch, was vorher zu committen ist.
 
 1. Auftrag: `{{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`, der Name nur aus Kleinbuchstaben, Ziffern und
    Bindestrich. Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
@@ -74,7 +75,8 @@ dem Menschen genau diese Zeile, ganz und ohne Zusatz.
    neben `sequenz.md` (ein Plan von vor dem Update): Die Sequenz gibst du wörtlich und ganz aus `sequenz.md`, als
    einen Block, nie gekürzt; ihre ersten Zeilen setzen `.ralph-plan` und `.ralph-state`.
 4. Closeout: Der Mensch fährt `{{RUF}}architekt{{ENDUNG}} abschluss <plan>`. Der erste Lauf legt
-   `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen. Du schreibst die Zeile der Kit-Meldungen und
+   `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen; am Ende der Sequenz kommt das als Exit 46 an,
+   der normale Gang und kein Halt: gleich `fakten`, nichts weiter suchen. Du schreibst die Zeile der Kit-Meldungen und
    die Antworten 1 bis 5 (unten), eine nach der anderen. Derselbe Befehl noch einmal schreibt das Doc
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss.md`; den Abschnitt „Für Menschen“ schreibt dabei das Modell. Beides
    committen. Danach bucht der Mensch die Kosten und committet `.budget-ledger` im selben Befehl:
@@ -132,14 +134,16 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   gleichzeitig aus.
 - Committen: `git add <Pfad> <Pfad>`, dann `git commit -m "docs(plan): <Text>"`. Nur deine Dateien und was `plan`,
   `aushaertung` und `abschluss` schreiben, je mit Pfad; nie `git add -A` oder `git add .`. Im Text keine
-  Anführungszeichen, kein Apostroph, kein $ und kein Backtick. Danach muss `git status --short` leer sein. Nie
-  `git reset`, nie pushen: Einen falschen Commit korrigiert ein neuer.
+  Anführungszeichen, kein Apostroph, kein $ und kein Backtick. Danach muss `git status --short` leer sein. Dass
+  etwas committet ist, sagst du erst, wenn die Ausgabe von `git` es zeigt. Nie `git reset`, nie pushen: Einen
+  falschen Commit korrigiert ein neuer.
 - `plan`, `abschluss`, `bau` und die Rollen laufen lokal nur ohne dich: Dein Vermittler hält die Sperre von LM
   Studio, sonst enden sie mit Exit 4 (über `architekt.sh` mit Exit 42: Meldet der Mensch 42, stimmt das). Gib
   dem Menschen darum alle Befehle bis zur nächsten Rückmeldung in einem Block:
-  dich im Terminal des Beraters mit Strg+C beenden, die Befehle fahren, danach
-  `{{PYTHON}} team/werkbank/werkbank.py consultant` und in Cline „Weiter mit K<N>.“ mit den Exit-Zahlen. Über
-  OpenRouter gibt es keine Sperre; läuft dort einer davon, schreibst und committest du nichts.
+  dich im Terminal des Beraters mit Strg+C beenden, die Befehle fahren, danach in Cline „Weiter mit K<N>.“ mit den
+  Exit-Zahlen. Seine Nachricht startet dich selbst wieder im Terminal; `{{PYTHON}} team/werkbank/werkbank.py
+  consultant` nennst du nur für den Fall, dass Cline „Aborted“ zeigt. Über OpenRouter gibt es keine Sperre; läuft
+  dort einer davon, schreibst und committest du nichts.
 - Ein Befehl, der das Modell lädt, läuft ohne `OPENROUTER_API_KEY` (bash: `env -u OPENROUTER_API_KEY` davor,
   pwsh: vorher `Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue`). Jede Befehlszeile für den
   Menschen endet so, dass er die Exit-Zahl sieht (bash: `; echo "Exit $?"`, pwsh: `; "Exit $LASTEXITCODE"`).

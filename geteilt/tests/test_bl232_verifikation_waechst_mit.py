@@ -189,3 +189,50 @@ def test_ohne_schnellen_befehl_keine_zusatzrunde(tmp_path):
     r = v._bash(repo, "vollautomatik.sh", TEAM_SMOKE_TEST=voll)
     aus = r.stdout + r.stderr
     assert "Volle Suite" not in aus, aus
+
+
+# --- BL-464 (Skizze H, Welle S35): die volle Suite nach dem Bau der Werkbank ---------------------------------------
+# Die Werkbank prüft jede Stufe nur mit den Tests der Änderung; nach der letzten Stufe mass sonst niemand die volle
+# Suite, und dem Abschluss fehlte ihre Zahl (`fakten`: „kein Log der vollen Suite“). Gefunden 2026-12-14 in Kaskade 5
+# von `Feld K`. Der Stub von Ralph läuft weiter; am Ende der Bauphase zählt nur der Weg.
+
+WERKBANK = {"TEAM_WEG_RALPH": "lokal", "TEAM_PROGRAMM_BAU": "python3 werkbank.py bau {plan} {stufe}",
+            "TEAM_SMOKE_TEST_SCHNELL": ""}
+
+
+def _suite_gruen(repo):
+    (repo / "voll.sh").write_text("#!/usr/bin/env bash\necho voll\nexit 0\n", encoding="utf-8")
+    (repo / "voll.sh").chmod(0o755)
+    return "./voll.sh"
+
+
+def test_bash_nach_dem_bau_der_werkbank_misst_die_volle_suite(tmp_path):
+    verlange_bash()
+    repo = v._bash_projekt(tmp_path)
+    voll = _suite_rot(repo, "bash")
+    r = v._bash(repo, "vollautomatik.sh", TEAM_SMOKE_TEST=voll, **WERKBANK)
+    aus = r.stdout + r.stderr
+    assert r.returncode == 44, aus
+    assert "Volle Suite ROT am Ende der Bauphase" in aus and "Kit-BL-464" in aus, aus
+
+
+def test_bash_die_volle_suite_nach_dem_bau_hinterlaesst_ihr_log(tmp_path):
+    """Grün: Das Log liegt unter .team-logs/volle-suite-<zeit>.log, wo `fakten` die letzte volle Suite sucht."""
+    verlange_bash()
+    repo = v._bash_projekt(tmp_path)
+    r = v._bash(repo, "vollautomatik.sh", TEAM_SMOKE_TEST=_suite_gruen(repo), **WERKBANK)
+    aus = r.stdout + r.stderr
+    assert r.returncode == 0, aus
+    assert "Volle Suite grün" in aus and "Kit-BL-464" in aus, aus
+    logs = list((repo / ".team-logs").glob("volle-suite-*.log"))
+    assert len(logs) == 1 and "voll" in logs[0].read_text(encoding="utf-8"), logs
+
+
+def test_pwsh_nach_dem_bau_der_werkbank_misst_die_volle_suite(tmp_path):
+    verlange_pwsh()
+    repo = v._pwsh_projekt(tmp_path)
+    voll = _suite_rot(repo, "pwsh")
+    r = v._pwsh(repo, "vollautomatik.ps1", TEAM_SMOKE_TEST=voll, **WERKBANK)
+    aus = r.stdout + r.stderr
+    assert r.returncode == 44, aus
+    assert "Volle Suite ROT am Ende der Bauphase" in aus and "Kit-BL-464" in aus, aus

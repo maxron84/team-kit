@@ -537,12 +537,15 @@ $script:suiteDauerQuelle = ''
 function Voller-Smoke-Am-Phasenende {
     # BL-232 (2) und BL-341 (Entscheid des Owners: eng geschnitten, die
     # Bauphase nicht): Am Ende der FIX-Phase laeuft die volle Suite auch ohne
-    # den schnellen Befehl, sobald die Fix-Phase committet hat. Ausfuehrlich
-    # in der bash-Fassung.
+    # den schnellen Befehl, sobald die Fix-Phase committet hat; BL-464: am
+    # Ende der Bauphase auch, wenn die Werkbank gebaut hat. Ausfuehrlich in
+    # der bash-Fassung.
     param([string]$Phase)
     if (-not $TEAM_SMOKE_TEST) { return }
     if ($TEAM_SMOKE_TEST_SCHNELL) {
         $grund = "die Stufen liefen mit $TEAM_SMOKE_TEST_SCHNELL, Kit-BL-232"
+    } elseif ($Phase -eq 'Bauphase' -and (team_weg_ist_programm 'ralph')) {
+        $grund = "die Werkbank prüfte jede Stufe nur mit den Tests der Änderung, Kit-BL-464"
     } elseif ($Phase -eq 'Fix-Phase' -and (Fix-Phase-Hat-Committet)) {
         $kurz = "$(Get-Content -LiteralPath $fixStartDatei -TotalCount 1)".Trim()
         if ($kurz.Length -gt 8) { $kurz = $kurz.Substring(0, 8) }
