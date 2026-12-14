@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S33, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-14).
+du dafür nicht. Stand: Kit nach Welle S35, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-14).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -51,8 +51,8 @@ pflegt.
 | 2. Plan | aus | `./architekt.sh plan … && ./architekt.sh aushaertung …`, ein Befehl, 30 bis 50 Minuten | Exit 0 |
 | 3. Gegenlesen | an | „Weiter mit K<N>, Exit 0.“ Er liest Plan und Sequenz gegen den Auftrag und committet sie. | Plan committet |
 | 4. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, rund eine Stunde | Exit 46 oder 0 |
-| 5. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …` | Exit 0 |
-| 6. Committen | egal | `git add plans .budget-ledger && git commit …` | `git status` leer |
+| 5. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …`; Doc und Fragen committet er | Exit 0 |
+| 6. Kosten buchen | egal | `./team-status.sh --rollen-abschluss …` samt Commit des Ledgers, eine Zeile vom Berater | `git status` leer |
 
 Die Befehle im Einzelnen stehen in Abschnitt 6. Der Berater gibt sie dir mit
 dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
@@ -196,7 +196,7 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
 
 1. **Auftrag:** Erzähl dem Berater, was du willst. Er fragt nach, mit
    Antworten A, B und C, und schreibt den Auftrag nach
-   `plans/team-kaskade-1-THEMA/auftrag.md`. Committen: Er gibt dir den Befehl.
+   `plans/team-kaskade-1-THEMA/auftrag.md`. Committen tut er ihn selbst.
 2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
 
    ```bash
@@ -219,21 +219,34 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ```
 
    Ralph baut die Stufen, Harry und Marv suchen Fehler, Frank behebt sie, Axel
-   übernimmt, was Frank nicht schafft; zum Schluss kommt der Abschluss. Hält
+   übernimmt, was Frank nicht schafft; nach dem Bau laufen alle Tests, zum
+   Schluss kommt der Abschluss. Hält
    der Bau unterwegs an, fährt derselbe Befehl später ab der Stufe weiter, an
    der er stand. Strg+C hält ihn an; die Modelle der Werkbank räumt er danach
    noch weg.
-5. **Abschluss:** Endet der Bau mit Fragen an dich (Exit 46), stehen sie in
-   `plans/kaskade-1-abschluss-fragen.md`; Funde, die an dich gehen, stehen im
-   Beutebuch (`plans/beutebuch.md`, Status „an Mensch eskaliert“). Starte den
-   Berater: Er beantwortet die Fragen mit Belegen
+5. **Abschluss:** Endet der Bau mit Exit 46, ist das der normale Gang: Der
+   Abschluss hat Fragen an dich angelegt (`plans/kaskade-1-abschluss-fragen.md`);
+   Funde, die an dich gehen, stehen im Beutebuch (`plans/beutebuch.md`, Status
+   „an Mensch eskaliert“). Sag dem Berater „Weiter mit K1, Exit 46.“ Er
+   beantwortet die Fragen mit Belegen
    (`python3 team/werkbank/werkbank.py fakten plans/team-kaskade-1-THEMA.md`),
    und du entscheidest. Danach Berater beenden und:
 
    ```bash
    env -u OPENROUTER_API_KEY ./architekt.sh abschluss plans/team-kaskade-1-THEMA.md; echo "Exit $?"
-   git add plans .budget-ledger && git commit -m "docs(abschluss): Kaskade 1 THEMA"
    ```
+
+   Das schreibt das Abschluss-Doc; Doc und Fragen committet der Berater.
+6. **Kosten buchen:** Zum Schluss bucht die Kaskade ihre Kosten, und der
+   Ledger wird im selben Befehl committet. Die Zeile gibt dir der Berater, mit
+   der Domäne aus `stand`, etwa:
+
+   ```bash
+   ./team-status.sh --rollen-abschluss 1 produkt && git add .budget-ledger && git commit -m "docs: Kaskade 1 - Kosten gebucht"; echo "Exit $?"
+   ```
+
+   Danach ist `git status` leer, und die nächste Kaskade beginnt mit dem
+   Auftrag.
 
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.
@@ -383,6 +396,7 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 | Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
+| Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
 | Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |
 

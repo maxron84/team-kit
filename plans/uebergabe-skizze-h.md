@@ -804,6 +804,17 @@ Stand `a781f8d`, Schritt 5d mit der Suite der Werkbank in der Installation
 (2605 passed); die README-Zahlen gemessen (336 Dateien,
 261 Testdateien, 3082 Fälle).
 
+**Im Feld:** S35 kam um 21:33 (`c09285b`) nach `Feld K`, Selbsttest grün
+(2057 und 2605 passed).
+
+**Das Howto nachgezogen** (2026-12-14). Der Owner fragte danach: „Howto
+Zettel aktuell?“ Es stand auf S33. Nachgezogen: die Kopfzeile auf S35; den
+Auftrag committet der Berater selbst; Doc und Fragen des Abschlusses
+committet er; das Buchen der Kosten ist ein eigener Schritt 6, eine Zeile
+samt Commit des Ledgers (S32); Exit 46 am Ende des Baus ist der normale
+Gang (S35), und Exit 44 steht unter „Wenn etwas hakt“. Die Tabelle der
+Exit-Zahlen folgt weiter dem Kopf von `architekt.sh`.
+
 ## S34 — Eine schon gebuchte Kaskade (eingeplant am 2026-12-14)
 
 Nach dem Update auf S33 sah Claude im Feld nach, nur lesend: `stand` nannte
