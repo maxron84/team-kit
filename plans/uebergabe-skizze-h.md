@@ -788,6 +788,17 @@ am Stand `099db81`, Schritt 5d mit der Suite der Werkbank in der Installation
 (2605 passed); die README-Zahlen gemessen (336 Dateien,
 261 Testdateien, 3079 Fälle).
 
+**Im Feld:** S33 kam um 18:15 (`3353509`), S34 um 19:13 (`fa2425a`) nach
+`Feld K`, je mit grünem Selbsttest; `stand` sagt dort für Kaskade 4 jetzt
+„gebucht, nur committen“.
+
+**Gewünscht danach, nicht jetzt** (2026-12-14): Der Owner schrieb „Ich möchte jetzt eine Option über die Hook oder wie auch immer, in der der Consultant die Option bei meiner Freigabe erhält, im Terminal die Befehle selbständig auszuführen, das Terminalerlebnis für den Nutzer soll wie vorher gleich bleiben!“ Gleich danach: „Außerdem soll er den Verlauf abklopfen und am Ende jeweils den Exit Code auswerten, verarbeiten, weiterverfahren, jeweils mit Haltepunkt oder auch ganz ohne, bis die Kaskade jeweils durch ist.“ Und: „Das ganze soll in den Backlog, nicht jetzt entwickeln, ich arbeite erstmal so mit K5 und evtl noch K6.“
+Notiert als `BL-463` im Backlog, mit dem Entwurf, den Claude bis dahin gelesen
+hatte (`werkbank.py fahren` übergibt die Zeile von `stand` dem Vermittler, der
+beendet sich und tippt sie in seinen tmux-Bereich; die Freigabe je Lauf,
+festgehalten über einen Hook; zum Durchfahren ohne Haltepunkt ein Fahrer
+außerhalb von Cline). Gebaut ist nichts.
+
 ## S33 — Weniger Runden je Kaskade (eingeplant am 2026-12-14)
 
 Während der Nachweis von S32 lief, schrieb der Owner: „Du darfst in der

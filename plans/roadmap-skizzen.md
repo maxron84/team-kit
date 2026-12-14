@@ -981,3 +981,8 @@ Zeile (`BL-461`).
 
 **S34 gebaut am 2026-12-14** (`bc56438`). Ist eine Kaskade schon gebucht, nennt
 `stand` im Schritt 4 nur noch den Commit (`BL-462`).
+
+**Gewünscht am 2026-12-14, nicht jetzt:** Der Berater startet die Läufe auf
+Freigabe selbst im Terminal des Projekts und fährt die Kaskade durch, mit
+Haltepunkt oder ganz ohne (`BL-463`, im Backlog mit den Worten des Owners und
+einem Entwurf). Der Owner arbeitet erst mit Kaskade 5 und vielleicht 6 so weiter.
