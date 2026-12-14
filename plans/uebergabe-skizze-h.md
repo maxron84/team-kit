@@ -799,6 +799,26 @@ mit. Der Wächter der Windows-Liste suchte eine genannte Testdatei nur unter
 `geteilt/tests`; die Liste nennt jetzt einen Fall der Werkbank, darum sucht er
 auch unter `geteilt/werkbank/tests` (ein erfundener Name bleibt rot).
 
+**Nachweis S33:** `test_bl460_bl461_s33_ein_befehl.py` (15 Fälle). Die
+Fälle mit bash fahren das Skript gegen Attrappen der Vollautomatik, des
+Architekten und der Werkbank, aus einem Unterordner, mit Exit 46, 1 und 3 der
+Kette und mit Strg+C an die ganze Prozessgruppe. Gegenprobe: acht Stellen
+einzeln zurückgedreht (das Skript schreiben, Zeiger nur für eine neue
+Kaskade, der `trap`, der Exit der Kette, die Zone, `verwerfen`, die Zeile in
+`stand`, das Briefing), je wird der passende Fall rot. shellcheck ab der Stufe
+info ohne Befund; ein `$` im Fokus bleibt Text (SC2016 im Skript begründet
+abgeschaltet). Der erste `kit-test.sh` (am Stand `cb44618`) hielt in
+Schritt 4 an: `TEAM.md` nannte `sequenz.sh` und `sequenz.ps1` ohne Ordner,
+und der Wächter von `BL-139` prüft in einer Installation jeden Namen eines
+Skripts im Regeltext; in der Kit-Suite überspringt er sich. Behoben in
+`1f29f08` (`<planstamm>/` davor), vorab an zwei frischen Installationen
+geprüft. Werkbank-Suite 2617 passed; Kit-Suite 2609 passed, rot nur
+`test_bl173` (beide vor dem Commit; die Kit-Suite nach dem Fix des Wächters
+noch einmal ganz). `kit-test.sh` grün in 1879 s am
+Stand `1f29f08`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2602 passed); die README-Zahlen gemessen (336 Dateien,
+261 Testdateien, 3079 Fälle).
+
 ## S32 — Was der Abschluss von Kaskade 3 zeigte (eingeplant am 2026-12-13)
 
 Nach dem Abschluss schrieb der Owner: „K3 ist abgeschlossen, Analyse und Vorschläge bitte.“ Kaskade 3 lief nach dem
