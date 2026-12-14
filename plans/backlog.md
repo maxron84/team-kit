@@ -139,7 +139,8 @@ abgetragen). Die Sequenz, Plan und Aushärtung je als ein Befehl (`BL-460`,
 `BL-461`, Welle S33, abgetragen). Eine schon gebuchte Kaskade bucht der Berater
 nicht noch einmal (`BL-462`, Welle S34, abgetragen). Auf Wunsch des Owners notiert,
 nicht jetzt zu bauen: Der Berater startet die Läufe auf Freigabe selbst und fährt
-die Kaskade durch (`BL-463`).
+die Kaskade durch (`BL-463`). Was Kaskade 5 zeigte, fängt Welle S35 ab (`BL-464`
+bis `BL-467`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

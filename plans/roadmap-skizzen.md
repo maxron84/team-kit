@@ -986,3 +986,7 @@ Zeile (`BL-461`).
 Freigabe selbst im Terminal des Projekts und fährt die Kaskade durch, mit
 Haltepunkt oder ganz ohne (`BL-463`, im Backlog mit den Worten des Owners und
 einem Entwurf). Der Owner arbeitet erst mit Kaskade 5 und vielleicht 6 so weiter.
+
+**S35 gebaut am 2026-12-14** (`ad75e2d`). Nach dem Bau der Werkbank läuft die
+volle Suite (`BL-464`); das Briefing des Beraters nach Kaskade 5 (`BL-465` bis
+`BL-467`).

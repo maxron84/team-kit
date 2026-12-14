@@ -1611,6 +1611,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Nach dem Bau der Werkbank läuft die volle Suite** (`BL-464`; Skizze H, Welle S35). Die Werkbank prüft jede
+  Stufe nur mit den Tests der Änderung; jetzt fährt die Vollautomatik am Ende der Bauphase alle Tests, rot
+  setzt das Gate (Exit 44), und der Abschluss findet ihr Log. Dazu das Briefing des Beraters: kein Neustart von
+  Hand, die Zeile für den Menschen frisch aus `stand`, „committet“ erst, wenn `git` es zeigt, und Exit 46 am
+  Ende der Sequenz als normaler Gang (`BL-465` bis `BL-467`).
 - **Eine schon gebuchte Kaskade bucht der Berater nicht noch einmal** (`BL-462`; Skizze H, Welle S34). Trägt
   der Ledger für die Kaskade schon eine Zeile der Rollen oder des Baus, nennt `werkbank.py stand` im Schritt 4
   nur noch den Commit. Bisher nannte es das Buchen, und die zweite Buchung endete mit Exit 1.

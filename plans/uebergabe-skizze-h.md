@@ -370,6 +370,7 @@ hinten.
 | S32 | Was der Abschluss von Kaskade 3 zeigte: Ein Fehler des Plans oder des Kits ist kein Fund im Beutebuch, einen Status setzt der Berater mit `beutebuch.py set`; das Buchen der Kosten committet den Ledger gleich mit — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S32 gebaut 2026-12-14, mit der Größe der Kaskade** | `BL-457` bis `BL-459` | S |
 | S33 | Weniger Runden je Kaskade: Die Sequenz fährt der Mensch mit einem Befehl, Plan und Aushärtung mit einer Zeile — **vorgeschlagen 2026-12-14 nach Kaskade 4 in `Feld K`; S33 gebaut 2026-12-14** | `BL-460`, `BL-461` | M |
 | S34 | Eine schon gebuchte Kaskade: `stand` nennt im Schritt 4 nur noch den Commit — **gefunden 2026-12-14 in `Feld K` nach dem Update auf S33; S34 gebaut 2026-12-14** | `BL-462` | S |
+| S35 | Was Kaskade 5 zeigte: die volle Suite nach dem Bau der Werkbank, dazu das Briefing des Beraters — **gefunden 2026-12-14 in `Feld K`, auf Zuruf analysiert; S35 gebaut 2026-12-14** | `BL-464` bis `BL-467` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -753,6 +754,44 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S35 — Was Kaskade 5 zeigte (eingeplant am 2026-12-14)
+
+Nach Kaskade 5 schrieb der Owner: „Bitte den neuesten Verlauf untersuchen.“
+Kaskade 5 lief in `Feld K` von 19:37 bis 20:14 in einer Sitzung des Beraters
+durch. Er committete zuerst die Buchung von Kaskade 4, ohne neu zu buchen
+(S34), nahm zwei Ideen des Owners als Skizze 2 und 3 in die Roadmap, schrieb
+den Auftrag aus dem Rest von Skizze 1 und gab Plan und Aushärtung als eine
+Zeile (S33). Der Plan hatte eine Stufe: Der Rest der Skizze war klein, und der
+Schnitt erlaubt mehrere Stufen an einer Datei; die Probe für 3 bis 5 Stufen
+ist die nächste Skizze. Die Sequenz kam als eine Zeile und endete mit Exit 46,
+der Abschluss lief, die Kosten wurden in einem Befehl gebucht und committet
+(S32). Vier Kleinigkeiten:
+
+1. Nach dem Bau über die Werkbank fuhr niemand die volle Suite; `fakten`
+   fand kein Log, und der Berater fuhr sie selbst (`BL-464`).
+2. Nach jedem Befehlsblock sagte der Berater „Danach starte mich wieder“;
+   seit S28 tut das die nächste Nachricht (`BL-465`).
+3. Er schrieb „Ich habe ihn committet“, der Auftrag lag aber offen; die
+   Zeile für den Plan gab er ohne `stand` davor (`BL-466`).
+4. Auf Exit 46 am Ende der Sequenz suchte er anderthalb Minuten nach einem
+   Fehler, obwohl `stand` den Schritt nannte (`BL-467`).
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn
+Auffälligkeiten sind sofort ein Fix erarbeitet und das Feld updated, nach
+meiner Freigabe.“ Claude legte den Befund vor und baute S35 gleich.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S35 | Die Vollautomatik fährt die volle Suite am Ende der Bauphase auch, wenn die Werkbank gebaut hat (bash, pwsh blind); das Briefing: kein Neustart von Hand, die Zeile frisch aus `stand`, „committet“ erst nach `git`, Exit 46 am Ende der Sequenz als normaler Gang (`BL-464` bis `BL-467`) | S |
+
+**S35 gebaut** (`ad75e2d`, 2026-12-14). In `voller_smoke_am_phasenende`
+(und `Voller-Smoke-Am-Phasenende`) gibt es einen dritten Grund: Bauphase und
+Ralph über ein Programm. Rot setzt die Suite das Gate wie bisher (Exit 44);
+die Tabelle der Exit-Zahlen im Howto folgt dem Kopf von `architekt.sh` und
+nennt 44 darum nicht, das erklärt der Berater. Die drei neuen Fälle stehen in
+der Datei von `BL-232`; die Installation zählt jetzt 3082 Fälle. Ins Feld
+kommt S35 nach der Freigabe des Owners in einer Pause.
 
 ## S34 — Eine schon gebuchte Kaskade (eingeplant am 2026-12-14)
 
