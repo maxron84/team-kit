@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S30, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-13).
+du dafür nicht. Stand: Kit nach Welle S33, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-14).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -48,12 +48,11 @@ pflegt.
 | Schritt | Berater | Was du tust | Gut ist |
 |---|---|---|---|
 | 1. Auftrag | an | Sag ihm, was du willst. Er fragt mit A, B und C nach und schreibt den Auftrag. | Auftrag committet |
-| 2. Plan | aus | `./architekt.sh plan …`, 30 bis 50 Minuten | Exit 0 |
-| 3. Gegenlesen | an | „Weiter mit K<N>, Exit 0.“ Er liest den Plan gegen den Auftrag. | Plan passt |
-| 4. Aushärtung | aus | `./architekt.sh aushaertung …`, meist unter einer Minute | Exit 0 |
-| 5. Bau | aus | die Schritte aus `sequenz.md`, rund eine Stunde | Exit 46 oder 0 |
-| 6. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …` | Exit 0 |
-| 7. Committen | egal | `git add plans .budget-ledger && git commit …` | `git status` leer |
+| 2. Plan | aus | `./architekt.sh plan … && ./architekt.sh aushaertung …`, ein Befehl, 30 bis 50 Minuten | Exit 0 |
+| 3. Gegenlesen | an | „Weiter mit K<N>, Exit 0.“ Er liest Plan und Sequenz gegen den Auftrag und committet sie. | Plan committet |
+| 4. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, rund eine Stunde | Exit 46 oder 0 |
+| 5. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …` | Exit 0 |
+| 6. Committen | egal | `git add plans .budget-ledger && git commit …` | `git status` leer |
 
 Die Befehle im Einzelnen stehen in Abschnitt 6. Der Berater gibt sie dir mit
 dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
@@ -198,37 +197,33 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
 1. **Auftrag:** Erzähl dem Berater, was du willst. Er fragt nach, mit
    Antworten A, B und C, und schreibt den Auftrag nach
    `plans/team-kaskade-1-THEMA/auftrag.md`. Committen: Er gibt dir den Befehl.
-2. **Plan** (Berater beenden; 30 bis 50 Minuten):
+2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
 
    ```bash
-   env -u OPENROUTER_API_KEY ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md; echo "Exit $?"
+   env -u OPENROUTER_API_KEY ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md && env -u OPENROUTER_API_KEY ./architekt.sh aushaertung plans/team-kaskade-1-THEMA.md; echo "Exit $?"
    ```
 
    Während des Laufs zeigt das Terminal jeden Schritt als Zeile mit Uhrzeit
    und Stufe (INFO, WARNING, ERROR), dazu alle 30 Sekunden ein Lebenszeichen
-   des Modells. `Exit 0` heißt: Plan und Tests sind geschrieben.
-3. **Gegenlesen** (Berater starten): Bitte ihn, `plans/team-kaskade-1-THEMA.md`
-   gegen den Auftrag zu lesen. Ist der Plan schlecht, richte ihn **nicht** von
-   Hand: lieber neu planen, und was das Kit falsch macht, meldest du mit
-   `./kit-melden.sh`.
-4. **Aushärtung** (Berater beenden; meist unter einer Minute):
+   des Modells. Die Aushärtung läuft nur nach einem grünen Plan und braucht
+   meist unter einer Minute. `Exit 0` heißt: Plan, Tests und Sequenz sind
+   geschrieben.
+3. **Gegenlesen** (Berater starten): Sag ihm „Weiter mit K1, Exit 0.“ Er liest
+   den Plan und die Sequenz gegen den Auftrag und committet sie. Ist der Plan
+   schlecht, richte ihn **nicht** von Hand: lieber neu planen, und was das Kit
+   falsch macht, meldest du mit `./kit-melden.sh`.
+4. **Bau** (Berater beenden; rund eine Stunde), ein Befehl:
 
    ```bash
-   env -u OPENROUTER_API_KEY ./architekt.sh aushaertung plans/team-kaskade-1-THEMA.md; echo "Exit $?"
+   env -u OPENROUTER_API_KEY bash plans/team-kaskade-1-THEMA/sequenz.sh; echo "Exit $?"
    ```
 
-5. **Plan committen:**
-
-   ```bash
-   git add plans .budget-ledger && git commit -m "docs(plan): Kaskade 1 THEMA"
-   ```
-
-6. **Bau** (rund eine Stunde): Öffne `plans/team-kaskade-1-THEMA/sequenz.md`.
-   Gib zuerst `unset OPENROUTER_API_KEY` ins Terminal, dann kopierst du die
-   Zeilen **zwischen** den beiden Zeilen mit den drei Backticks hinein. Ralph
-   baut die Stufen, Harry und Marv suchen Fehler, Frank behebt sie, Axel
-   übernimmt, was Frank nicht schafft; zum Schluss kommt der Abschluss.
-7. **Abschluss:** Endet der Bau mit Fragen an dich (Exit 46), stehen sie in
+   Ralph baut die Stufen, Harry und Marv suchen Fehler, Frank behebt sie, Axel
+   übernimmt, was Frank nicht schafft; zum Schluss kommt der Abschluss. Hält
+   der Bau unterwegs an, fährt derselbe Befehl später ab der Stufe weiter, an
+   der er stand. Strg+C hält ihn an; die Modelle der Werkbank räumt er danach
+   noch weg.
+5. **Abschluss:** Endet der Bau mit Fragen an dich (Exit 46), stehen sie in
    `plans/kaskade-1-abschluss-fragen.md`; Funde, die an dich gehen, stehen im
    Beutebuch (`plans/beutebuch.md`, Status „an Mensch eskaliert“). Starte den
    Berater: Er beantwortet die Fragen mit Belegen

@@ -127,7 +127,8 @@ nichts, was ich nachlesen kann.
    oben, die Abnahmetests rot am Stand davor — und rufe
    `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`: Es prüft den Plan und
    schreibt fehlende Abnahmetests und die Scharfschalt-Sequenz des Kits
-   (`<planstamm>/sequenz.md`). Exit 46 heißt offen,
+   (`<planstamm>/sequenz.md`, daneben ihr Skript für einen Befehl,
+   `Kit-BL-460`). Exit 46 heißt offen,
    die Meldung steht darüber (die Werkbank aus `Feld H` verlangt dabei den
    Plan-Ordner in `TEAM_PLAN_ORDNER_BESTAND`, die des Kits nicht); Exit 47
    heißt, es schrieb, wo es nicht durfte —

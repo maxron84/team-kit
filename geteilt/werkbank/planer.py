@@ -184,7 +184,8 @@ def _test_oder(datei, satz):
 
 
 def verwerfen(wurzel, plan):
-    """Verwirft einen Plan: die Datei des Plans, jede Datei unter <planstamm>/stufe-<n>/ und die Sequenz; der Auftrag
+    """Verwirft einen Plan: die Datei des Plans, jede Datei unter <planstamm>/stufe-<n>/ und die Sequenz samt Skript
+    (Welle S33, Kit-BL-460); der Auftrag
     und der Entwurf im Notizordner bleiben (Welle S25, Kit-BL-445). Seit Welle S29 (Kit-BL-452) auch einen, den Git
     kennt, solange keine seiner Stufen gebaut ist (abschluss.gebaute_stufen): Was Git kennt, fällt in einem Commit
     nur dieser Pfade weg. In `Feld K` hielt ein committeter Plan, dem ein vorhandener Test fehlte, die Kaskade an:
@@ -195,8 +196,8 @@ def verwerfen(wurzel, plan):
         raise PlanFalsch(f"{plan} ist kein Plan ({kitpfade.planordner()}/team-kaskade-<N>-<name>.md)")
     stamm = wurzel / p[:-3]
     dateien = ([wurzel / p] if (wurzel / p).is_file() else []) + sorted(
-        f for f in stamm.glob("stufe-*/**/*") if f.is_file()) + (
-        [stamm / "sequenz.md"] if (stamm / "sequenz.md").is_file() else [])
+        f for f in stamm.glob("stufe-*/**/*") if f.is_file()) + [
+        stamm / name for name in ("sequenz.md", *aushaertung.SKRIPT.values()) if (stamm / name).is_file()]
     if not dateien:
         raise PlanFalsch(f"{p}: nichts zu verwerfen")
     rel = [f.relative_to(wurzel).as_posix() for f in dateien]

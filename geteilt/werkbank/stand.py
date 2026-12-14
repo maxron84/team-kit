@@ -43,6 +43,7 @@ from datetime import datetime
 from pathlib import Path
 
 import abschluss
+import aushaertung
 import doppel
 import kitpfade
 import planer
@@ -145,6 +146,16 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
         return f"Schritt 4: alle Antworten stehen; der Mensch: architekt abschluss {plan} (schreibt das Doc)."
     if im_plan and gebaut >= im_plan:
         return f"Schritt 4: Closeout; der Mensch: architekt abschluss {plan} (legt die Fragen an)."
+    if da["sequenz"] and da.get("skript"):
+        schritt = (f"Schritt 3: Die Sequenz fährt der Mensch mit einem Befehl, der Zeile unten; gebaut sind {gebaut} "
+                   f"von {im_plan} Stufen. Vorher Plan, Abnahmetests, Sequenz und Skript committen, falls nicht "
+                   "committet (Kit-BL-460).")
+        if gebaut and naechste.isdigit():
+            schritt += f" Derselbe Befehl fährt ab Stufe {naechste} weiter, er lässt .ralph-state stehen."
+        if update:
+            schritt += (f" Der letzte Halt lief mit dem alten Kit, danach kam das Update ({update}): erst neu "
+                        "starten; die Ursache nur suchen, wenn es wieder hält.")
+        return schritt
     if da["sequenz"]:
         schritt = (f"Schritt 3: Die Sequenz fährt der Mensch ({plan[:-3]}/sequenz.md); gebaut sind {gebaut} von "
                    f"{im_plan} Stufen.")
@@ -158,8 +169,22 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
     if da["plan"]:
         return f"Schritt 3: Plan committen, falls nicht committet; dann der Mensch: architekt aushaertung {plan}"
     if da["auftrag"]:
-        return f"Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan {auftrag}"
+        return (f"Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan {auftrag}, bei "
+                f"Exit 0 gleich architekt aushaertung {plan}, in einem Befehl, der Zeile unten (Kit-BL-461).")
     return "Schritt 1: der Auftrag dieser Kaskade."
+
+
+def naechster_befehl(plan, da, gebaut, im_plan):
+    """Die Zeile, die der Berater dem Menschen zum nächsten Schritt wörtlich gibt (Welle S33), in der Folge von
+    naechster_schritt: im Schritt 2 Plan und Aushärtung in einem Befehl (Kit-BL-461), im Schritt 3 die Sequenz als
+    Skript (Kit-BL-460); sonst leer, auch für eine Sequenz ohne Skript (ein Plan von vor S33)."""
+    if da["doc"] or da["fragen"] or (im_plan and gebaut >= im_plan):
+        return ""
+    if da["sequenz"]:
+        return aushaertung.befehl(plan) if da.get("skript") else ""
+    if da["plan"] or not da["auftrag"]:
+        return ""
+    return aushaertung.befehl_plan(plan)
 
 
 def plan_zum_auftrag(wurzel):
@@ -303,11 +328,12 @@ def stand(wurzel):
         return 0
     stamm = plan[:-3]
     pfade = {"auftrag": f"{stamm}/auftrag.md", "plan": plan, "sequenz": f"{stamm}/sequenz.md",
+             "skript": f"{stamm}/{aushaertung.skriptname()}",
              "fragen": (Path(plan).parent / f"kaskade-{n}-abschluss-fragen.md").as_posix(),
              "doc": (Path(plan).parent / f"kaskade-{n}-abschluss.md").as_posix()}
     da = {k: (wurzel / p).exists() for k, p in pfade.items()}
     print(f"Kaskade {n}: Plan {plan} ({herkunft})")
-    for k in ("auftrag", "plan", "sequenz"):
+    for k in ("auftrag", "plan", "sequenz") + (("skript",) if da["skript"] else ()):
         print(f"{k.capitalize()} {pfade[k]}: {commit(wurzel, pfade[k])}")
     text = (wurzel / plan).read_text(encoding="utf-8", errors="replace") if da["plan"] else ""
     gebaut = abschluss.gebaute_stufen(wurzel, plan) if da["plan"] else 0
@@ -375,6 +401,7 @@ def stand(wurzel):
             print(zeile[:110])
     schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
                                 domaene(wurzel))
+    eigen = schritt
     if auftrag_satz:
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
                    "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
@@ -405,8 +432,11 @@ def stand(wurzel):
         schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
                    "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "
                    "ein neuer Plan ohne die Stufe, mit einem Auftrag für das, was noch fehlt.")
+    zeile = naechster_befehl(plan, da, gebaut, im_plan) if schritt == eigen else ""
     if ledger:
         schritt += (" Dazu .budget-ledger committen: Die Läufe haben dort Zeilen gebucht, und die Startprüfung der "
                     "Sequenz hält an einem Baum an, der nicht leer ist (Exit 3, Kit-BL-447).")
     print("Nächster Schritt laut Briefing: " + schritt)
+    if zeile:
+        print("Befehl für den Menschen, wörtlich: " + zeile)
     return 0

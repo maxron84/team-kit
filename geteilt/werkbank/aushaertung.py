@@ -317,13 +317,121 @@ def _bahn(bahn):
     raise ValueError(f"bahn: {bahn}: erlaubt sind bash, pwsh")
 
 
+# Welle S33 (Kit-BL-460): Die Sequenz als ein Befehl. In `Feld K` kopierte der Mensch den Block aus sequenz.md ins
+# Terminal: einmal kam er gekürzt an, einmal riss ein mitkopierter Zaun aus Backticks die Shell auf, und den Exit der
+# Kette sah niemand, weil zuletzt entladen lief. Das Skript neben sequenz.md fährt dieselben Schritte; sein Exit ist
+# der der Kette.
+SKRIPT = {"bash": "sequenz.sh", "pwsh": "sequenz.ps1"}
+OHNE_SCHLUESSEL_PWSH = "Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue; "
+
+
+def skriptname(bahn=None):
+    """Der Name des Skripts der Sequenz in der Bahn bash oder pwsh; None folgt dem System (Kit-BL-460)."""
+    return SKRIPT[_bahn(bahn)]
+
+
+def befehl(plan, bahn=None):
+    """Der eine Befehl, mit dem der Mensch die Sequenz von plan im Projektordner fährt: ohne OPENROUTER_API_KEY, mit
+    der Exit-Zahl am Ende (Kit-BL-460)."""
+    bahn = _bahn(bahn)
+    pfad = f"{plan[:-3]}/{SKRIPT[bahn]}"
+    if bahn == "pwsh":
+        return f'{OHNE_SCHLUESSEL_PWSH}pwsh -NoProfile -File {pfad}; "Exit $LASTEXITCODE"'
+    return f'env -u OPENROUTER_API_KEY bash {pfad}; echo "Exit $?"'
+
+
+def befehl_plan(plan, bahn=None):
+    """Plan und Aushärtung von plan in einer Zeile für den Menschen (Kit-BL-461): architekt plan mit dem Auftrag
+    <planstamm>/auftrag.md, bei Exit 0 gleich architekt aushaertung; ohne OPENROUTER_API_KEY, mit der Exit-Zahl am
+    Ende. Endet plan anders, läuft die Aushärtung nicht."""
+    bahn = _bahn(bahn)
+    auftrag = f"{plan[:-3]}/auftrag.md"
+    if bahn == "pwsh":
+        return (f"{OHNE_SCHLUESSEL_PWSH}.\\architekt.cmd plan {auftrag} && .\\architekt.cmd aushaertung {plan}; "
+                '"Exit $LASTEXITCODE"')
+    return (f"env -u OPENROUTER_API_KEY ./architekt.sh plan {auftrag} && "
+            f'env -u OPENROUTER_API_KEY ./architekt.sh aushaertung {plan}; echo "Exit $?"')
+
+
+def skript(plan, fokus_text, bahn=None):
+    """Die Sequenz von plan als Skript in der Bahn bash oder pwsh (Kit-BL-460). Es wechselt in die Wurzel des Repos
+    und setzt Zeiger und Stufe nur, wenn .ralph-plan noch nicht plan nennt: Nach einem Halt fährt derselbe Befehl ab
+    der Stufe des Loops weiter. Dann die Kette aus Konsistenz-Check, Start und Abschluss des Architekten; ihr Exit ist
+    der des Skripts. entladen läuft danach immer, auch nach Strg+C."""
+    bahn = _bahn(bahn)
+    nr = abschluss.kaskade(plan)
+    kopf = (f"# Sequenz der Kaskade {nr}, geschrieben von werkbank.py aushaertung aus {plan} (Kit-BL-460).\n"
+            f"# Fahren im Projektordner: {befehl(plan, bahn)}\n"
+            "# Der Exit ist der der Kette (Konsistenz-Check, Start, Abschluss); entladen läuft danach immer.\n")
+    eins = "# 1. Zeiger und Stufe, nur für eine neue Kaskade: Nach einem Halt fährt der Loop ab seiner Stufe weiter\n"
+    zwei = "# 2. Fokus, Konsistenz-Check, Start, dann der Abschluss des Architekten\n"
+    if bahn == "pwsh":
+        return (kopf
+                + "Set-Location (git rev-parse --show-toplevel)\n"
+                + "if ($LASTEXITCODE -ne 0) { exit 2 }\n"
+                + eins
+                + '$zeiger = "$(Get-Content -Path .ralph-plan -TotalCount 1 -ErrorAction SilentlyContinue)".Trim()\n'
+                + f"if ($zeiger -ne '{plan}') {{\n"
+                + f"    Set-Content -Path .ralph-plan -Value '{plan}'\n"
+                + "    Set-Content -Path .ralph-state -Value '1'\n"
+                + "}\n"
+                + f'"Kaskade {nr} ab Stufe $(Get-Content -Path .ralph-state -TotalCount 1)"\n'
+                + zwei
+                + f"$env:TEAM_REDTEAM_FOCUS = '{fokus_text}'\n"
+                + "$code = 1\n"
+                + "try {\n"
+                + "    .\\vollautomatik.cmd --pruefen && .\\vollautomatik.cmd && .\\architekt.cmd abschluss\n"
+                + "    $code = $LASTEXITCODE\n"
+                + "} finally {\n"
+                + "    Remove-Item Env:TEAM_REDTEAM_FOCUS -ErrorAction SilentlyContinue\n"
+                + "    " + SCHLUSS
+                + f"    python {WERKBANK} entladen\n"
+                + "}\n"
+                + "exit $code\n")
+    return ("#!/usr/bin/env bash\n" + kopf
+            + 'cd "$(git rev-parse --show-toplevel)" || exit 2\n'
+            + eins
+            + f"if [ \"$(head -n 1 .ralph-plan 2>/dev/null)\" != '{plan}' ]; then\n"
+            + f"    echo '{plan}' > .ralph-plan\n"
+            + "    echo 1 > .ralph-state\n"
+            + "fi\n"
+            + f'echo "Kaskade {nr} ab Stufe $(cat .ralph-state 2>/dev/null)"\n'
+            + zwei
+            + "# Strg+C beendet die Kette, nicht das Skript: entladen läuft danach noch\n"
+            + "trap : INT\n"
+            + "# shellcheck disable=SC2016 # Der Fokus ist Text: ein $ darin bleibt stehen\n"
+            + f"(export TEAM_REDTEAM_FOCUS='{fokus_text}'; ./vollautomatik.sh --pruefen && ./vollautomatik.sh) && "
+            + "./architekt.sh abschluss\n"
+            + "code=$?\n"
+            + "trap - INT\n"
+            + SCHLUSS
+            + f"python3 {WERKBANK} entladen\n"
+            + 'exit "$code"\n')
+
+
+def skript_schreiben(wurzel, plan, fokus_text, bahn=None):
+    """Schreibt das Skript der Sequenz (skript) nach <planstamm>/<skriptname>, mit LF; in der Bahn pwsh mit BOM wie
+    die Skripte des Kits (Kit-BL-460). Liefert den Pfad."""
+    bahn = _bahn(bahn)
+    pfad = Path(wurzel) / plan[:-3] / SKRIPT[bahn]
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    with open(pfad, "w", encoding="utf-8-sig" if bahn == "pwsh" else "utf-8", newline="\n") as f:
+        f.write(skript(plan, fokus_text, bahn))
+    return pfad
+
+
 def sequenz(plan, fokus_text, bahn=None):
     """Die Scharfschalt-Sequenz des Kits für plan, kopierfertig in der Bahn bash oder pwsh: Zeiger und Stufe,
-    dann Fokus, Konsistenz-Check, Start und Abschluss in einer Zeile, zum Schluss entladen."""
+    dann Fokus, Konsistenz-Check, Start und Abschluss in einer Zeile, zum Schluss entladen. Seit Welle S33 nennt
+    sie vorn den einen Befehl, der dasselbe als Skript fährt (Kit-BL-460)."""
     bahn = _bahn(bahn)
     nr = abschluss.kaskade(plan)
     vorher = (f"Erzeugt von `werkbank.py aushaertung` aus `{plan}`. Vorher mit Exit 0: `architekt plan` und "
-              f"`architekt aushaertung {plan}`. Den Plan committen und die Planungssitzung buchen, dann:\n")
+              f"`architekt aushaertung {plan}`. Den Plan committen und die Planungssitzung buchen, dann als ein "
+              f"Befehl im Projektordner (Kit-BL-460):\n\n`{befehl(plan, bahn)}`\n\n"
+              f"Das Skript `{plan[:-3]}/{SKRIPT[bahn]}` fährt die Schritte unten. Zeiger und Stufe setzt es nur für "
+              "eine neue Kaskade; nach einem Halt fährt derselbe Befehl ab der Stufe des Loops weiter. Sein Exit ist "
+              "der der Kette, entladen läuft danach immer. Die Schritte:\n")
     if bahn == "pwsh":
         return (f"# Scharfschalt-Sequenz (pwsh, im Projektordner)\n\n{vorher}\n```powershell\n"
                 f"# 1. Zeiger und Stufe (Kaskade {nr})\n"
@@ -466,12 +574,13 @@ def verb(plan, lokal=None):
         # 7. (In `Feld H`: der Plan-Ordner in TEAM_PLAN_ORDNER_BESTAND.) Im Kit faellt die Pruefung (Entscheid
         # des Owners vor S4, mit S5): Die Abnahmequellen schuetzt das Kit selbst (*/stufe-*/*).
 
-        # 8. Sequenz schreiben
+        # 8. Sequenz schreiben, daneben ihr Skript für den einen Befehl (Welle S33, Kit-BL-460)
         plan_ohne_md = plan[:-3]
         sequenz_pfad = wurzel / plan_ohne_md / "sequenz.md"
         sequenz_pfad.parent.mkdir(parents=True, exist_ok=True)
         with open(sequenz_pfad, "w", encoding="utf-8", newline="\n") as f:
             f.write(sequenz(plan, text))
+        skript_schreiben(wurzel, plan, text)
 
         print(f"Plan bereit: {plan}")
         print(f"Sequenz: {plan_ohne_md}/sequenz.md")

@@ -143,7 +143,8 @@ HILFE_ENDE = """Verben:
                                 Auftrag nicht nennt; nennt er ihn, passt plan ihn an (Welle S29)
   aushaertung <plan> [--lokal] [--entfernt]
                                 Plan einer Kaskade pruefen und die Scharfschalt-Sequenz des Kits
-                                schreiben (<planstamm>/sequenz.md); mit --lokal schreibt das
+                                schreiben (<planstamm>/sequenz.md, daneben ihr Skript sequenz.sh,
+                                unter Windows sequenz.ps1, fuer einen Befehl); mit --lokal schreibt das
                                 Modell fehlende Abnahmetests, ohne Schalter oder mit --entfernt nicht
                                 Exit 3: Plan, Test, Schnitt oder Fokus nicht in Ordnung
                                 Exit 4: LM Studio nicht erreichbar

@@ -35,7 +35,8 @@ Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant
 
 Wo du stehst, sagt `{{PYTHON}} team/werkbank/werkbank.py stand`: Kaskade, was schon da ist, nächster Schritt. Du
 fährst es am Anfang jedes Gesprächs und sofort nach einer Verdichtung (dein Verlauf beginnt dann mit „Context
-summary“ oder trägt ein SYSTEM_NOTICE).
+summary“ oder trägt ein SYSTEM_NOTICE). Nennt es darunter eine Zeile „Befehl für den Menschen, wörtlich:“, gibst du
+dem Menschen genau diese Zeile, ganz und ohne Zusatz.
 
 1. Auftrag: `{{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`, der Name nur aus Kleinbuchstaben, Ziffern und
    Bindestrich. Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
@@ -53,19 +54,25 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    <Pfad>); `plan` passt ihre Fälle dann an.
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Committen.
-2. Der Mensch: `{{RUF}}architekt{{ENDUNG}} plan {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`. Bei Exit 0
-   liest du den Plan gegen den Auftrag und committest ihn mit seinen Abnahmetests (unter `<planstamm>/stufe-<n>/`).
+2. Der Mensch fährt Plan und Aushärtung in einem Befehl: `{{RUF}}architekt{{ENDUNG}} plan
+   {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md && {{RUF}}architekt{{ENDUNG}} aushaertung
+   {{PLAN_ORDNER}}/team-kaskade-<N>-<name>.md`, als Zeile von `stand`. Bei Exit 0 liest du den Plan und
+   `<planstamm>/sequenz.md` gegen den Auftrag und committest, je mit Pfad: den Plan, seine Abnahmetests (unter
+   `<planstamm>/stufe-<n>/`), die Sequenz samt dem Skript daneben und `.budget-ledger`. Jeder Lauf des Architekten
+   bucht eine Zeile in `.budget-ledger`; die committest du mit, sonst hält die Startprüfung der Sequenz (Exit 3).
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
    `verwerfen` räumt einen Plan auch committet weg, solange keine seiner Stufen gebaut ist, etwa wenn ein vorhandener
    Test den Bau aufhielt, und committet das selbst. Endet `plan`, weil eine Antwort des Modells „nach 3 Versuchen
    nicht in Form“ war, liegt das an der Form, nicht am Auftrag: Regeln für die Form des Plans schreibst du nicht in
    den Auftrag; `plan` noch einmal, und hält es wieder so, meldet der Mensch es mit `./kit-melden.sh`.
-3. Der Mensch: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Bei Exit 0 committest du `<planstamm>/sequenz.md`.
-   Die Sequenz fährt der Mensch: Bau, Sweeps, Frank und Axel laufen im Loop des Kits. Die Sequenz gibst du wörtlich
-   und ganz aus `sequenz.md`, als einen Block, nie gekürzt: Ihre ersten Zeilen setzen `.ralph-plan` und
-   `.ralph-state`; ohne sie fährt der Loop die vorige Kaskade weiter. Jeder Lauf des Architekten
-   bucht eine Zeile in `.budget-ledger`; die committest du mit, sonst hält die Startprüfung der Sequenz (Exit 3).
+3. Die Sequenz fährt der Mensch mit einem Befehl, als Zeile von `stand` (bash: `env -u OPENROUTER_API_KEY bash
+   <planstamm>/sequenz.sh; echo "Exit $?"`): Bau, Sweeps, Frank und Axel laufen im Loop des Kits, zum Schluss der
+   Abschluss des Architekten. Das Skript setzt `.ralph-plan` und `.ralph-state` für eine neue Kaskade; nach einem
+   Halt lässt es sie stehen, und derselbe Befehl fährt weiter. Liegt der Plan ohne Sequenz da, weil die Aushärtung
+   anders endete, fährt der Mensch sie allein: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Liegt kein Skript
+   neben `sequenz.md` (ein Plan von vor dem Update): Die Sequenz gibst du wörtlich und ganz aus `sequenz.md`, als
+   einen Block, nie gekürzt; ihre ersten Zeilen setzen `.ralph-plan` und `.ralph-state`.
 4. Closeout: Der Mensch fährt `{{RUF}}architekt{{ENDUNG}} abschluss <plan>`. Der erste Lauf legt
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen. Du schreibst die Zeile der Kit-Meldungen und
    die Antworten 1 bis 5 (unten), eine nach der anderen. Derselbe Befehl noch einmal schreibt das Doc

@@ -156,8 +156,9 @@ DER ARCHITEKT (Verb `architekt`, Welle S4, Entscheid des Owners 2026-12-07)
     nur in der Zone des Verbs — `plan`: die Plandatei
     `plans/team-kaskade-<N>-<name>.md` und Abnahmequellen unter
     `<planstamm>/stufe-<N>/`, und mit Exit 0 liegt die Plandatei da;
-    `aushaertung`: neue Abnahmequellen und `<planstamm>/sequenz.md`, weder
-    der Plan noch eine Quelle, die schon lag; `abschluss`: nur
+    `aushaertung`: neue Abnahmequellen und `<planstamm>/sequenz.md` samt
+    ihrem Skript (`sequenz.sh`, `sequenz.ps1`; Kit-BL-460), weder der Plan
+    noch eine Quelle, die schon lag; `abschluss`: nur
     `kaskade-<N>-abschluss.md` und `kaskade-<N>-abschluss-fragen.md` neben
     dem Plan. Dazu die Regel des Wegs (DER WEG); bestellt `openrouter`, ohne
     dass das Protokoll OpenRouter belegt, gibt es nur einen Hinweis (in
@@ -1551,8 +1552,9 @@ def architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon):
     seinem Verb passt. `lag_schon(pfad)` sagt, ob ein Pfad vor dem Lauf da
     war. Die Werkbank schreibt bei `plan` den Plan und die Abnahmequellen
     (`<planstamm>/stufe-<N>/`), bei `aushaertung` die Startsequenz
-    (`<planstamm>/sequenz.md`) und fehlende Abnahmequellen, bei `abschluss`
-    das Abschluss-Doc und seine Fragen."""
+    (`<planstamm>/sequenz.md`, seit Welle S33 daneben ihr Skript
+    `sequenz.sh` oder `sequenz.ps1`, Kit-BL-460) und fehlende
+    Abnahmequellen, bei `abschluss` das Abschluss-Doc und seine Fragen."""
     stamm = planstamm(plan_rel)
     stufen = re.compile(rf"^{re.escape(stamm)}/stufe-\d+/.")
     gruende = []
@@ -1560,7 +1562,8 @@ def architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon):
         zone = f"{plan_rel} und {stamm}/stufe-<N>/"
         aussen = [p for p in geschrieben if p != plan_rel and not stufen.match(p)]
     elif verb == "aushaertung":
-        zone = f"{stamm}/sequenz.md und neue Abnahmequellen unter {stamm}/stufe-<N>/"
+        zone = (f"{stamm}/sequenz.md, ihr Skript (sequenz.sh, sequenz.ps1) und neue Abnahmequellen "
+                f"unter {stamm}/stufe-<N>/")
         if plan_rel in geschrieben:
             gruende.append(f"Das Programm hat den Plan geändert ({plan_rel}) — die "
                            f"Aushärtung prüft ihn und ergänzt Abnahmetests; den "
@@ -1572,7 +1575,8 @@ def architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon):
                            + (" …" if len(quellen) > 5 else "")
                            + " — eine fehlende darf die Aushärtung schreiben, eine "
                            "vorhandene ist die Abnahme des Architekten.")
-        aussen = [p for p in geschrieben if p not in (plan_rel, f"{stamm}/sequenz.md")
+        sequenzen = tuple(f"{stamm}/{name}" for name in ("sequenz.md", "sequenz.sh", "sequenz.ps1"))
+        aussen = [p for p in geschrieben if p != plan_rel and p not in sequenzen
                   and not stufen.match(p)]
     else:
         ordner = os.path.dirname(plan_rel)

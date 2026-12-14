@@ -45,6 +45,7 @@ WURZEL = Path(__file__).resolve().parents[2]
 EINSTELLUNGEN = WURZEL / ".claude" / "settings.json"
 LISTE = WURZEL / "plans" / "windows-nachweis.md"
 TESTS = WURZEL / "geteilt" / "tests"
+WERKBANK_TESTS = WURZEL / "geteilt" / "werkbank" / "tests"
 
 pytestmark = pytest.mark.skipif(
     not (WURZEL / "geteilt" / "kit-readme-pruefen.py").is_file(),
@@ -153,8 +154,13 @@ def test_jeder_genannte_testfall_liegt_im_kit():
     Faelle treffen: Eine Schreibweise, die es nicht liest, ist rot."""
     text = _liste()
     fehlt = []
+
+    def dateien_zu(nummer):
+        # Welle S33: Schritt 3 der Liste faehrt die Suite der Werkbank; auch ihre Faelle liegen im Kit.
+        return [d for ordner in (TESTS, WERKBANK_TESTS) for d in ordner.glob(f"test_bl{nummer}_*.py")]
+
     for nummer in sorted(set(re.findall(r"\btest_bl(\d+)", text)), key=int):
-        if not list(TESTS.glob(f"test_bl{nummer}_*.py")):
+        if not dateien_zu(nummer):
             fehlt.append(f"test_bl{nummer}_*.py")
     faelle = re.findall(r"\btest_bl(\d+)_[\w…]*?(?:\.py)?::(test_\w+)", text)
     nennungen = re.findall(r"\btest_bl\d+\S*?::", text)
@@ -163,7 +169,7 @@ def test_jeder_genannte_testfall_liegt_im_kit():
         f"{len(faelle)} — eine Schreibweise, die dieses Muster nicht trifft, "
         "prueft hier niemand: " + ", ".join(nennungen))
     for nummer, fall in faelle:
-        dateien = list(TESTS.glob(f"test_bl{nummer}_*.py"))
+        dateien = dateien_zu(nummer)
         if not any(f"def {fall}(" in d.read_text(encoding="utf-8")
                    for d in dateien):
             fehlt.append(f"test_bl{nummer}_…::{fall}")

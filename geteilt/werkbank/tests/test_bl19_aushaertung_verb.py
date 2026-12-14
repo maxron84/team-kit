@@ -1,6 +1,6 @@
 """Abnahme K13, Stufe 9 (BL-19): Das Verb aushaertung prüft einen lokalen Plan, meldet offene Punkte
-(Exit 7) und Fehler (Exit 3), schreibt sonst nur sequenz.md (Exit 0) und committet nichts. In einem
-Test-Repo unter tmp_path, verb direkt aufgerufen."""
+(Exit 7) und Fehler (Exit 3), schreibt sonst nur sequenz.md (Exit 0; seit Welle S33 daneben ihr Skript,
+Kit-BL-460) und committet nichts. In einem Test-Repo unter tmp_path, verb direkt aufgerufen."""
 import subprocess
 
 import aushaertung
@@ -55,7 +55,8 @@ def test_bereit_schreibt_nur_die_sequenz(git_repo, monkeypatch, capsys):
     vorher = _dateien(git_repo)
     assert aushaertung.verb(PLAN) == 0
     assert capsys.readouterr().out == f"Plan bereit: {PLAN}\nSequenz: {ORDNER}/sequenz.md\n"
-    assert _dateien(git_repo) == vorher | {ORDNER + "/sequenz.md"} and _commits(git_repo) == "1"
+    skript = ORDNER + "/" + aushaertung.skriptname()
+    assert _dateien(git_repo) == vorher | {ORDNER + "/sequenz.md", skript} and _commits(git_repo) == "1"
     erwartet = aushaertung.sequenz(PLAN, aushaertung.fokus(git_repo, PLAN))
     assert (git_repo / ORDNER / "sequenz.md").read_bytes() == erwartet.encode("utf-8")
     (git_repo / ORDNER / "sequenz.md").write_text("alt\n", encoding="utf-8")

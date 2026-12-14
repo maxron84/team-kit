@@ -737,7 +737,11 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
 - **Der Architekt über die Werkbank** (`TEAM_WEG_ARCHITEKT` auf `lokal`):
   `aushaertung` schreibt die Scharfschalt-Sequenz des Kits nach
   `<planstamm>/sequenz.md` (Zeiger, `--pruefen`, Start, dann `&& architekt
-  abschluss`), `abschluss` legt das Abschluss-Doc neben den Plan und fragt mit
+  abschluss`) und daneben dasselbe als Skript (`sequenz.sh`, unter Windows
+  `sequenz.ps1`): Den einen Befehl dafür nennt `{{PYTHON}}
+  team/werkbank/werkbank.py stand`, sein Exit ist der der Kette, und nach
+  einem Halt fährt er ab der Stufe des Loops weiter (`Kit-BL-460`).
+  `abschluss` legt das Abschluss-Doc neben den Plan und fragt mit
   dem Weg `openrouter` OpenRouter. Ohne `--lokal` schreiben beide nur den Teil
   ohne Modell und lassen den Rest dir oder Claude.
 - **Die Werkzeuge rund ums Modell** (Welle S5d) laufen nur auf deinen Befehl:

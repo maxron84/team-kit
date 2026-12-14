@@ -539,6 +539,18 @@ was dastehen muss.
   Installation mit `-Lokal` in ein leeres Repo, dann `-Update`: Die Zeile
   `__pycache__/` steht genau einmal in der `.gitignore`, `/notizen/` ebenso,
   und `git status` zeigt einen Cache unter `tests/` nicht mehr.
+- [ ] Welle S33, die Sequenz als ein Befehl auch unter Windows (`BL-460`,
+  `BL-461`, gebaut 2026-12-14). **Blind geschrieben:** die Zweige `pwsh` von
+  `skript()`, `befehl()` und `befehl_plan()` in
+  `geteilt/werkbank/aushaertung.py`: `aushaertung` schreibt
+  `<planstamm>/sequenz.ps1` mit BOM, `stand` nennt dazu „Befehl für den
+  Menschen, wörtlich:“ mit `pwsh -NoProfile -File …; "Exit $LASTEXITCODE"`.
+  Unter Linux prüft `test_bl460_bl461_s33_ein_befehl.py` den Zweig nur am
+  Text. Schritt 3: die Suite der Werkbank mit dieser Datei. Von Hand, bei der
+  ersten Kaskade unter Windows: Die Zeile aus `stand` im Schritt 2 fährt Plan
+  und Aushärtung, die im Schritt 3 die Sequenz; ein Exit 46 des Abschlusses
+  kommt als „Exit 46“ an, `entladen` läuft danach, auch nach Strg+C, und ein
+  zweiter Start nach einem Halt lässt `.ralph-state` stehen.
 
 ## Nach dem Lauf
 
