@@ -128,12 +128,34 @@ def update_nach_halt(wurzel, eintrag):
     return rest[:100]
 
 
+def kosten_gebucht(wurzel, n):
+    """Ob .budget-ledger für Kaskade n schon eine Zeile trägt, die Rohlogs abgerechnet hat: roles oder ralph, wie
+    „bereits gebucht“ in kosten.py (Kit-BL-295); die Zeilen des Architekten zählen nicht. Dann bucht team-status
+    --rollen-abschluss n nicht noch einmal: Exit 1, „Es wird NICHTS geschrieben“, und die Meldung schlägt --addieren
+    oder --ersetzen vor. In `Feld K` lag die Buchung von Kaskade 4 so uncommittet da, und stand nannte trotzdem das
+    Buchen (Welle S34, Kit-BL-462)."""
+    try:
+        zeilen = (Path(wurzel) / ".budget-ledger").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return False
+    for zeile in zeilen:
+        teile = [z.strip() for z in zeile.split("|")]
+        if len(teile) > 5 and teile[1] == str(n) and teile[5] in ("roles", "ralph"):
+            return True
+    return False
+
+
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
-                      domaene="<domaene>"):
+                      domaene="<domaene>", gebucht=False):
     """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
     (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433); mit
-    domaene (domaene) die Buchung der Kosten (Welle S27, Kit-BL-450)."""
+    domaene (domaene) die Buchung der Kosten (Welle S27, Kit-BL-450); mit gebucht (kosten_gebucht) im Schritt 4 nur
+    noch den Commit (Welle S34, Kit-BL-462)."""
     auftrag = f"{plan[:-3]}/auftrag.md"
+    if da["doc"] and gebucht:
+        return (f"Schritt 4: Die Kosten von Kaskade {n} sind gebucht, nicht noch einmal buchen (auch nicht mit "
+                "--addieren oder --ersetzen). Doc, Fragen und .budget-ledger committen, falls nicht committet: git add "
+                ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462).")
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
                 f"{n} {domaene}. Im selben Befehl git add .budget-ledger und ein Commit, sonst liegt der Ledger beim "
@@ -400,7 +422,7 @@ def stand(wurzel):
         if zeile:
             print(zeile[:110])
     schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
-                                domaene(wurzel))
+                                domaene(wurzel), gebucht=bool(da["doc"]) and kosten_gebucht(wurzel, n))
     eigen = schritt
     if auftrag_satz:
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "

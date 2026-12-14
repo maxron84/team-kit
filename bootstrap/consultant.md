@@ -79,7 +79,8 @@ dem Menschen genau diese Zeile, ganz und ohne Zusatz.
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss.md`; den Abschnitt „Für Menschen“ schreibt dabei das Modell. Beides
    committen. Danach bucht der Mensch die Kosten und committet `.budget-ledger` im selben Befehl:
    `{{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene>`, dann `git add .budget-ledger` und `git commit`;
-   die Domäne nennt `stand` im Schritt 4.
+   die Domäne nennt `stand` im Schritt 4. Sagt `stand`, die Kosten seien schon gebucht, buchst du nicht noch einmal,
+   auch nicht mit `--addieren` oder `--ersetzen`: nur der Commit.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
