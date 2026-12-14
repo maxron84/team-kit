@@ -13,7 +13,7 @@
 [![Modelle agnostisch](https://img.shields.io/badge/Modelle-agnostisch-8957e5?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Agenten-CLI Claude Code, Codex, Cline](https://img.shields.io/badge/Agenten--CLI-Claude_Code,_Codex,_Cline-fe7d37?style=flat-square)](#grenzen)
 [![Sprachen Deutsch, Englisch geplant](https://img.shields.io/badge/Sprachen-Deutsch,_Englisch_geplant-fe7d37?style=flat-square)](#grenzen)
-[![Lokale Modelle in Entwicklung](https://img.shields.io/badge/Lokale_Modelle-in_Entwicklung-fe7d37?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
+[![Lokale Modelle im Feld gelaufen](https://img.shields.io/badge/Lokale_Modelle-im_Feld_gelaufen-2ea44f?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Lokal getestet auf RTX 5060 Ti 16 GB und RTX 5080](https://img.shields.io/badge/Lokal_getestet-RTX_5060_Ti_16_GB,_RTX_5080-76b900?style=flat-square&logo=nvidia&logoColor=white)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Modellhoster getestet: LM Studio und vLLM](https://img.shields.io/badge/Modellhoster_getestet-LM_Studio,_vLLM-76b900?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
 [![Lokales Modell geeignet: qwen3.8-27b-gsq-rco](https://img.shields.io/badge/Lokales_Modell_geeignet-qwen3.8--27b--gsq--rco-76b900?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF)
@@ -66,11 +66,31 @@ ausdauernd und teuer am Ziel vorbei.
 
 **Warum es das gibt.** Der Antrieb ist **Kosten/Nutzen**, nicht Bequemlichkeit —
 agnostisch gesagt: **Nutzen je Token**. Das ist der Unterschied zum Bauen über
-ein oder mehrere Chatfenster, und es ist derselbe Maßstab, der später für ein
+ein oder mehrere Chatfenster, und es ist derselbe Maßstab, der für ein
 **lokales Modell offline** gilt. Ausgeführt unter
 [Der Antrieb](#der-antrieb-nutzen-je-token). Der zweite Grund steht daneben:
 weniger Weisung, ohne dass die Kontrolle mitgeht —
 [hier](#weniger-weisung-ohne-kontrollverlust).
+
+## Zwei Wege: mit Claude Code oder ganz lokal
+
+Dasselbe Team, dieselben Regeln, zwei Wege zum Modell. Welchen ein Projekt
+geht, legt die Installation fest; je Rolle und je Lauf lässt er sich
+umstellen, aber nie von selbst.
+
+| | Mit Claude Code | Ganz lokal: das local kit (`--lokal`) |
+|---|---|---|
+| **Wer plant** | Der Architekt in deiner Sitzung, auf der starken Stufe (Default Opus) | Die Werkbank mit dem lokalen Modell; du liest den Plan mit dem Berater gegen |
+| **Wer baut und prüft** | Ralph, Harry, Marv, Frank und Axel über `claude -p` | Dieselben Rollen über die Werkbank: kleine, feste Aufträge an das Modell, deren Ergebnis sie selbst prüft |
+| **Wer mit dir spricht** | Claude Code | Der Berater in Cline, über einen Vermittler zum lokalen Modell |
+| **Was es kostet** | Abo oder API, je Stufe im Ledger in USD | Keine USD, dafür Zeit, Strom und eine Grafikkarte mit 16 GB |
+| **Was du tust** | Mit dem Architekten planen, dann `./vollautomatik.sh` | Mit dem Berater den Auftrag klären, dann je eine Zeile für Plan und Bau, die er dir gibt; danach beantwortet er mit dir den Abschluss |
+| **Anleitung** | [doku/einrichtung.md](doku/einrichtung.md) | [Howto](doku/howto-lokal-mit-cline.md) |
+
+„Entfernt“ heißt im local kit OpenRouter: dasselbe Programm mit einem Modell im
+Netz. Der Grundsatz des Owners dazu: „Kein Weg wechselt von selbst. Entfernt
+heißt im local kit openrouter, nur auf ausdrücklichen Zuruf, nie als stiller
+Rückfall.“ Im Feld gefahren sind beide Wege, siehe [Herkunft](#herkunft).
 
 ## Schnellstart
 
@@ -96,6 +116,17 @@ Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
 `TEAM.md` und 3082 Regressionstests.
 
+**Ganz lokal, mit Cline:** derselbe Installer mit `--lokal`.
+
+```bash
+bash bash/install.sh ~/Source/mein-projekt --lokal
+```
+
+Dazu kommen die Werkbank unter `team/werkbank/`, eine kurze `AGENTS.md` statt
+der `CLAUDE.md` und unter `.clinerules/` das Briefing des Beraters samt Hooks,
+über die Cline ihn startet. Alles Weitere, vom Modell bis zur ersten fertigen
+Kaskade, steht im [Howto](doku/howto-lokal-mit-cline.md).
+
 > **Was „Version" hier heißt.** Das Kit veröffentlicht **keine Releases**;
 > ausgeliefert wird der **Quellstand** dieses Repos. Die Versionsnummer ist die
 > letzte geschriebene CHANGELOG-Sektion, nicht das, was du beim Klonen bekommst
@@ -104,222 +135,43 @@ Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
 > reicht bis zum jeweils höchsten Backlog-Eintrag. Wer ein Projekt
 > aktualisiert, zieht damit **den Quellstand**, nicht die Marke.
 
-**Letzte Versionsmarke: 2.13.1** (2026-08-25). Drei Fehlerbehebungen aus dem Feld,
-ausgelöst durch eine Frage statt durch eine rote Zeile: „Hängt der Installer
-beim Selbsttest?" Er hing nicht — er war **stumm** (`BL-176`), und ein stummer
-Lauf ist von einem hängenden nicht zu unterscheiden. Beim Nachsehen lag
-darunter der schwerere Fund: **`TEAM.md` fiel durch jedes Update** (`BL-175`),
-die Bedienungsanleitung eines aktualisierten Projekts blieb auf dem Stand des
-Einzugstags. Dessen Rest wurde `BL-177`: Ein Projekt, das vor `BL-139` einzog,
-behält seinen kaputten Regeltext — beide Installer melden das jetzt, ohne ihn
-anzufassen.
+**Letzte Versionsmarke: 2.13.1** (2026-08-25). Seither steht alles unter
+`[Unreleased]`, und der größte Strang darin ist das **local kit**
+(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S35, und seit dem
+2026-12-08 im Feld, ganz lokal mit Cline. Den Windows-Nachweis aus 2.13.0,
+den Selbsttest auf einer echten Windows-Maschine mit 11 von 11 Stufen, trägt
+der [Belegstand](doku/einrichtung.md#belegstand).
 
-**Der Nachweis aus 2.13.0** (2026-08-25) steht unverändert: Der
-Selbsttest des Kits ist auf einer echten Windows-Maschine vollständig
-durchgelaufen — **11 von 11 Stufen, 141 Prüfungen grün**. Bis dahin war die
-pwsh-Bahn an mehreren Stellen geschrieben und nie ausgeführt worden (`BL-146`),
-also eine Behauptung mit Testkörper.
+**Was das local kit seit dem 2026-12-06 bekam**, in Wellen; jede einzeln mit
+Anlass, Entscheid des Owners und Nachweis in den
+[Roadmap-Skizzen](plans/roadmap-skizzen.md) unter Skizze H und im
+[CHANGELOG](CHANGELOG.md):
 
-**Der Ertrag waren die sechs Läufe davor.** Der Erstlauf hat sechs Einträge
-erzeugt, und fünf davon sind auf einem Linux-Wirt prinzipiell unsichtbar: zwei
-Werkzeuge, die unter der Windows-Codepage auf ihrer **Erfolgs**-Spur starben;
-eine Vorflug-Prüfung, die eine Maschine für unbereit erklärte, auf der die
-native Bahn tadellos läuft; ein `--verknuepfen`, das „✓ Verknüpft" meldete und
-eine **Kopie** anlegte; eine Syntaxprüfung, die null statt achtzehn Dateien sah;
-und ein Gleichstands-Prüfer, der **an seinem eigenen Befund starb**, weil `diff`
-mit 1 endet, wenn es etwas findet. Keiner der fallenden Fälle wurde grün
-gedreht.
+| Wellen | Was | Anlass |
+|---|---|---|
+| S1 bis S6 | Bau, Prüfrollen und Architekt über ein Programm statt über die Agenten-CLI; der Zuruf `--lokal`, `--openrouter` oder `--entfernt` für einen Lauf; die Werkbank im Kit (`install --lokal`); der Rückkanal als Pflicht | die Werkbank aus `Feld H` |
+| S7 bis S15 | Der Berater in Cline, mit Briefing, `stand` und `fakten`; eine Verantwortung je Kaskade; Bash als Sprache des Produkts; Wissen je Sprache, `shellcheck` und `ruff` im Bau; `AGENTS.md` statt `CLAUDE.md` und das [Howto](doku/howto-lokal-mit-cline.md) | `Feld J`, das erste Projekt ganz lokal |
+| S16 bis S23 | Die Werkbank zeigt, was sie tut; Stufen in Bash halten; der Berater verliert keine Stunden mehr an Denken; einen Fund, den ein Fix schon behoben hat, erkennt das Kit selbst | die ersten Kaskaden im nächsten Projekt des local kit |
+| S24 bis S35 | Der Berater wird geführt: `stand` nennt jeden Schritt und die Zeile für den Menschen; Cline startet den Berater; Plan mit Aushärtung und die Sequenz je als ein Befehl; eine Kaskade füllt meist 3 bis 5 Stufen; die Werkbank je Rechner einstellen; die volle Suite nach dem Bau | dasselbe Projekt, Kaskade 2 bis 5 |
 
-**Offen sind 32 Einträge.** Einer kommt aus der Triage vom 2026-12-03
-(`Feld H`), einer aus der vom 2026-10-28 (`Feld H`), einer aus der vom
-2026-10-17 (`Feld F`). Alle drei gehören in den Strang von Skizze H, die der
-Owner am 2026-12-03 entschieden hat: `BL-354`, `BL-364` und Teil B von
-`BL-340` (Teil A steht seit dem 2026-12-05). Seit dem 2026-12-06 wird der
-Strang gebaut: Die erste Welle, die Programm-Stufe im Bau (`BL-352`), ist
-abgetragen, und `BL-354` hat damit seine erste Ebene, die Vorgabe je Rolle.
-Die zweite Welle brachte dieselbe Naht für Harry, Marv, Frank und Axel; von
-`BL-364` bleibt der Wächter über die zwei Fassungen je Rolle, er kommt mit
-der Werkbank ins Kit. Am selben Tag lief die erste Abnahmekaskade in
-`Feld H` lokal durch die Vollautomatik, und fünf Einträge kamen aus ihr
-dazu (`BL-377` bis `BL-381`): eine Klammer-Falle in der Konfiguration, ein
-Update, das einen Test des Projekts unbemerkt bricht, eine Startprüfung,
-die die Planungssitzung im falschen Ordner sucht, eine Bauzeile, die sich
-ohne Log nicht als lokal nachtragen lässt, und ein Abschlussbericht, der
-das Beutebuch je Commit-Hash auflistet. Keiner hält den Strang auf. Die dritte
-Welle, der Zuruf für einen Lauf, hat drei davon mitgebaut (`BL-377`, `BL-380`,
-`BL-381`), die vierte, der Architekt im Loop, `BL-379`, die sechste, der
-Rückkanal als Pflicht, `BL-378`. Beim Nachweis der dritten Welle kam ein kit-eigener dazu: Die Startprüfung
-übersieht eine ungebuchte Sitzung von kurz vor Mitternacht, wenn das Ledger
-nur Zeilen von heute trägt (`BL-382`). Beim Umzug der Werkzeuge in Welle S5d
-blieb die Fenster-Messung in `Feld H`: Sie braucht das Python-Paket von LM
-Studio und Windows (`BL-383`, Entscheid des Owners). Bei der Vorbereitung
-des ersten lokalen Projekts fiel auf, dass `team-status` den Weg des
-Architekten nicht nennt (`BL-384`). Beim Anlegen von `Feld J`, dessen Produkt
-in Bash steht, zeigte sich, dass die Werkbank nur Python kennt (`BL-385`); sie
-lernt Bash, bevor `Feld J` plant (Entscheid des Owners). Dabei führte der
-Installer einen Cache-Ordner als Bestand des Test-Ordners (`BL-386`). Unter
-Windows soll die Werkbank danach pwsh lernen (`BL-387`, Auftrag des Owners).
-Im ersten Gespräch mit dem Berater in `Feld J` gab der Owner dem Kit auf,
-jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das Gegenlesen
-des Mitschnitts brachte Lehren für das Briefing des Beraters (`BL-389`).
-Beide hat die Welle S7e am selben Tag gebaut. Beim Lesen für die nächste
-Welle fiel auf, dass `bau` den Stack der eigenen Vorlage abwies (`BL-390`);
-die Welle S8a hat ihn behoben, und seitdem kennt die Werkbank den Stack
-`bash`. Das Update von `Feld J` zeigte einen Selbsttest, der in einem ganz
-lokalen Projekt rot ist (`BL-391`), und einen Stand, der einen Auftrag ohne
-Plan übersieht (`BL-392`); beide hat die Welle S7f am selben Tag behoben.
-Am Abend war die Welle S8 fertig: Die Werkbank baut, plant und prüft Bash
-(`BL-385`). Offen sind dazu das Interview der Werkbank, das Bash nicht kennt
-(`BL-393`), und auf Entscheid des Owners die nächsten Sprachen des lokalen
-Kits, jede erst nach einer Probe mit dem lokalen Modell (`BL-394`): PowerShell,
-ein Frontend in plain HTML, CSS und JS (`BL-395`) und Dart/Flutter für
-Android-Apps (`BL-396`). Damit die Qualität nicht am Modell hängt, bekommt das
-lokale Kit Wissen je Sprache: kurze, geprüfte Karten für Berater und Planer
-(`BL-397`). Die Mechanik und die Karten für Bash hat die Welle S9a gebaut, die
-für Python die Welle S9b. Seit S9c prüft `bau` jede geänderte Datei mit
-`shellcheck` oder `ruff`, und nur was eine Änderung neu hineinbringt, lässt
-einen Versuch scheitern; `BL-397` ist damit abgetragen. Aus `Feld B` kam am
-selben Tag eine Meldung: Die Agenten-CLI löscht ihre Sitzungsprotokolle nach 30
-Tagen, und ein Closeout, der später kommt, sieht die Lücke nicht (`BL-398`). Der erste Plan in Bash
-in `Feld J` lief lokal durch, ließ sich aber nicht bauen: Ein Befehl steckte in
-einer Zeichenkette, und die Tests früherer Stufen brachen an späteren
-(`BL-399` bis `BL-402`). Der Owner hat entschieden, erst das Kit zu verbessern
-und dann neu zu planen. Das hat die Welle S10 am selben Tag getan: Ein Skript
-in Bash lässt sich jetzt Funktion für Funktion testen, der Testschreiber
-bekommt Karten, `plan` weist Befehle in Zeichenketten ab und fährt in der
-Selbstprüfung auch die Tests der früheren Stufen. Der zweite Plan lief durch,
-und alle Tests waren zusammen grün; aber fünf lasen die echte Maschine über
-einen Namen, den der Testschreiber aus einer Karte abgeschrieben hatte, und die
-Zeile zum Kopieren trug ein Label (`BL-404` bis `BL-406`). Dazu kamen ein
-Selbsttest, der in einem ganz lokalen Projekt 0 USD im Ledger nicht verträgt
-(`BL-403`), und ein Kopfkommentar, den keine Stufe ersetzen kann (`BL-407`).
-Der Owner hat wieder entschieden, erst das Kit zu verbessern. Das hat die Welle
-S11 am selben Tag getan: Der Testschreiber sieht im Plan die Skripte der
-früheren Stufen, die Selbstprüfung weist einen Test ab, der eine Quelle nicht
-oder unter falschem Namen ersetzt, die Karten tragen das Präfix des Projekts,
-und die Karte zum Titel einer Stufe kommt zuerst (`BL-403` bis `BL-406`). Der
-dritte Plan brach an Stufe 4 ab, weil ein Test das Skript als Prozess startete,
-obwohl seine Stufe den Ablauf nicht ändert (`BL-408`); dabei zeigte sich, dass
-die Karten `sudo` voraussetzen (`BL-409`). Die Welle S12 hat das erste am selben
-Abend gebaut: Den Ablauf als Prozess prüft nur noch der Test der Stufe, die den
-Startblock anlegt oder ändert, und wer einen Test neu schreibt, erfährt, warum
-der alte rot war. Der vierte Plan brach wieder an Stufe 4 ab: Der Test der
-ersten Stufe prüfte einen Startblock, der nur ein Platzhalter war, und die
-Runden schrieben die falsche Seite neu (`BL-410`); dazu kam `eval` an der
-Prüfung vorbei (`BL-411`), und ein Test rief das echte apt (`BL-412`). Die
-Welle S13 hat die ersten beiden am selben Tag gebaut: Den Platzhalter eines
-neuen Skripts prüft der Test seiner Stufe nur über Funktionen, einen Grund, den
-das Programm selbst erkennt, urteilt keine Runde, und `plan` weist `eval` ab.
-Der fünfte Plan hielt beim Fokus an, weil jede Naht das Skript mit `.sh` nannte
-(`BL-413`); dabei fiel eine Funktion `start` auf, die so heißt wie der Startblock
-im Schnitt (`BL-414`). Die Welle S14 hat das erste am selben Abend gebaut:
-Der Fokus schreibt eine solche Naht ohne Endung in den Plan. Der sechste Plan lief
-durch und ist grün; der Owner behielt ihn. Offen blieben ein Test, der ein
-Skript ohne Attrappe startet (`BL-415`), und eine Stufe, die `BASH_VERSION`
-überschreibt (`BL-416`). Der Bau lief durch, und Kaskade 1 ist abgeschlossen; die
-Fix-Phase zeigte drei Lücken (`BL-417` bis `BL-419`). Danach ließ der Owner das
-Projekt löschen; seit Welle S15 legt `install --lokal` statt `CLAUDE.md` eine
-kurze `AGENTS.md` an. Wer ein Projekt von Hand einrichtet und nur mit Cline
-arbeitet, folgt dem [Howto](doku/howto-lokal-mit-cline.md). Offen bleiben
-die Schlussmeldung von `install --lokal`, die noch die Schritte für Claude Code
-nennt (`BL-421`), und der Strom je lokalem Lauf: Lokal bucht das Kit kein Geld,
-Energie misst nur der Benchmark; den Preis je kWh legt jedes Projekt fest,
-Vorgabe 35 Cent (`BL-422`). Beim Einrichten brach der Selbsttest ab, weil ein
-Test des Kits die `CLAUDE.md` verlangte; Welle S15b hat das behoben (`BL-423`).
-Offen ist, dass der Installer jeden Prüfbefehl still hinnimmt, auch einen ohne
-Ordner (`BL-424`). Seit Welle S16 meldet die Werkbank auf dem Bildschirm, was sie
-tut: je Schritt eine Zeile mit Uhrzeit und Stufe (INFO, WARNING, ERROR), dazu
-Anfrage, Lebenszeichen alle 30 s und Ende jeder Antwort des Modells (`BL-425`).
-Zu OpenRouter wechselt der Berater nur von Hand und mit Neustart; künftig soll
-der Vermittler einen Kreis erkennen und melden, gewechselt wird weiter nur auf
-Zuruf (`BL-426`).
-Das Howto hat seit dem 2026-12-12 Tipps zur Laufzeit (`BL-427`). Welle S17 hat
-am selben Tag einen Fehler aus dem Feld behoben: Ein frisches Projekt mit Bash
-als Sprache kam nicht über die erste Stufe, weil ein leerer Bestand nur bei
-Python als grün galt (`BL-428`).
-Welle S18 hält in Bash den Startblock am Ende: Das Modell hatte Funktionen
-dahinter gehängt, und die Stufe, die ihn verdrahten sollte, galt dann bei jeder
-richtigen Lösung als Änderung außerhalb (`BL-429`). Welle S19 nimmt dem Berater die
-Verzögerungen, die danach auffielen: Der Vermittler setzt eine Denkstufe und
-meldet je Antwort, was das Modell tat (`BL-430`), er meldet ein Schreiben in
-den Produktivcode (`BL-431`), ein Cache von Python hält die Sequenz nicht mehr
-an (`BL-432`), und `stand` sagt, wenn nach einem Halt ein Update kam
-(`BL-433`). Welle S20 lässt Axel ein Doppel auch in einem Projekt in Bash
-erkennen; zwei Funde, die ein Fix schon behoben hatte, gingen sonst an den
-Menschen (`BL-436`). Welle S21 nimmt einen Cache von Python aus der
-Schlussmeldung des Updates, die riet, ihn zu committen (`BL-437`). Welle S22 gibt dem
-Berater im Abschluss die richtigen Belege zu Funden, deren Fehler schon behoben
-ist, und nennt ihn, wenn er die Sperre von LM Studio hält (`BL-438`, `BL-439`).
-Welle S23 gibt dem Howto eine Übersicht vorn und dem Berater gegliederte
-Antworten, ab einer Schwelle kurz und ausführlich (`BL-440`, `BL-441`).
-Welle S24 lässt das Kit beweisen, was nur ein großes Modell sähe: ein Doppel, einen
-Auftrag für schon Behobenes, die nächste Kaskade; der Mensch antwortet nur noch mit
-„ja“ oder A, B, C (`BL-442`), und `--lokal` nimmt den Cache von Python aus Git
-(`BL-443`).
-Welle S25 fängt einen Auftrag mit neuer Testdatei vor dem Modell ab (`BL-444`)
-und nennt einen Plan aus einem roten Lauf beim Namen, samt `werkbank.py verwerfen`
-(`BL-445`).
-Welle S26: Läuft der Berater nicht, hält Cline die Nachricht an und nennt den
-Befehl, der ihn startet; der Hook startet selbst nichts (`BL-446`).
-Welle S27 lässt eine Stufe, die nichts Neues bringt, schon im Plan auffallen
-(`BL-448`); `stand` nennt danach den Closeout statt eines neuen Laufs (`BL-449`),
-den uncommitteten Ledger (`BL-447`) und die Domäne (`BL-450`).
-Welle S28 startet den Berater, wenn er nicht läuft: Der Hook tippt den Befehl
-in das Terminal des Projekts in tmux, wie der Mensch es von Hand täte (`BL-451`).
-Welle S29 lässt einen alten Test, den eine Stufe mit Absicht ändert, schon im Plan auffallen und
-anpassen, wenn der Auftrag ihn nennt (`BL-453`); `verwerfen` räumt einen committeten Plan, solange
-nichts gebaut ist (`BL-452`), und der Berater gibt die Sequenz wörtlich weiter (`BL-454`).
-Welle S30 macht die Werkbank einstellbar: `werkbank.py einstellen` zeigt und ändert
-Hoster (LM Studio oder vLLM), Adresse, Schlüssel und Modell je Rechner, jederzeit (`BL-455`).
-Welle S31 lässt eine Naht des Fokus mit dem Ordner davor gelten, statt `plan` daran scheitern zu lassen
-(`BL-456`).
-Welle S32 gibt der Kaskade wieder ihre Größe: eine Verantwortung, meist 3 bis 5 Stufen (`BL-457`); ein
-Fehler des Plans ist kein Fund (`BL-458`), und das Buchen der Kosten committet den Ledger mit (`BL-459`).
-Welle S33 spart Runden: Die Sequenz fährt der Mensch mit einem Befehl, den `stand` nennt (`BL-460`), Plan
-und Aushärtung laufen in einer Zeile (`BL-461`).
-Welle S34 lässt `stand` eine schon gebuchte Kaskade erkennen: nur noch der Commit, kein zweites Buchen
-(`BL-462`).
-Welle S35 fährt nach dem Bau der Werkbank die volle Suite (`BL-464`) und strafft das Briefing des Beraters:
-kein Neustart von Hand, die Zeile frisch aus `stand`, Exit 46 am Ende der Sequenz als normaler Gang
-(`BL-465` bis `BL-467`).
-Offen sind ein zweiter Agent auf CPU und RAM (`BL-434`),
-OpenCode als Alternative zu Cline (`BL-435`) und ein Berater, der die Läufe auf Freigabe selbst startet
-und die Kaskade durchfährt (`BL-463`, auf Wunsch des Owners nicht jetzt).
-Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
+**Offen sind 32 Einträge.** Die meisten gehören zum local kit: die nächsten
+Sprachen, jede erst nach einer Probe mit dem lokalen Modell (`BL-394` bis
+`BL-396`), ein zweiter Agent auf CPU und RAM (`BL-434`), OpenCode als
+Alternative zu Cline (`BL-435`) und ein Berater, der die Läufe auf Freigabe
+selbst startet und die Kaskade durchfährt (`BL-463`, auf Wunsch des Owners
+nicht jetzt). Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
-Hand und eine Skizze.
-`BL-247` hat seinen ersten Schritt: Das Ledger trägt jetzt die Messung — Token
-je Modell und Sorte — statt nur ihres Dollarwerts, und eine lokal gebaute
-Stufe trägt die Kennung `lokal` statt eines Dollarbetrags. Den zweiten Schritt, die
-Dollar aus den Token nachzurechnen, verschiebt die Meldung selbst, bis es
-Ledger-Zeilen gibt, gegen die er sich prüfen lässt. `BL-243` hat seinen kleinen
-Vorschlag (zehn Sätze für Menschen vorneweg in jedem Abschluss-Doc); das
-Projekttagebuch mit eigener Rolle kommt erst nach einer Probeausgabe von Hand.
+Hand und eine Skizze. `BL-247` hat seinen ersten Schritt: Das Ledger trägt die
+Messung, Token je Modell und Sorte, und eine lokal gebaute Stufe die Kennung
+`lokal` statt eines Dollarbetrags. `BL-243` hat seinen kleinen Vorschlag, zehn
+Sätze für Menschen vorneweg in jedem Abschluss-Doc.
 
-**Alle übrigen sind abgetragen** — die aus der Triage vom 2026-10-03 am
-selben Tag, auch die fünf, die auf eine Entscheidung warteten (`BL-193`,
-`BL-194`, `BL-204`, `BL-206`, `BL-219`); die elf aus der Triage vom
-2026-10-09 (`BL-315` bis `BL-325`, zwölf Meldungen aus `Feld B` und
-`Feld F`) ebenfalls am selben Tag; die zwei aus der Triage vom 2026-10-12
-(`BL-326`, `BL-327`) und fünf aus der vom 2026-10-17 (`BL-328`, `BL-331`,
-`BL-338`, `BL-342`, `BL-343`) am 2026-10-18; am 2026-12-04 sieben aus der vom
-2026-10-17 (`BL-329`, `BL-332`, `BL-334`, `BL-339` und die Startprüfung
-`BL-330`, `BL-333`, `BL-336`), zehn aus der vom 2026-10-28 und ihrem Nachzügler
-(`BL-344` bis `BL-350`, `BL-355` bis `BL-357`) und acht aus der vom
-2026-12-03 (`BL-359`, `BL-363`,
-`BL-361`, `BL-365`, `BL-366`, `BL-373`, `BL-371`, `BL-367`); am 2026-12-05
-`BL-335`, `BL-368`, `BL-369`, `BL-372`, `BL-374`, `BL-341`, `BL-360`, `BL-376`,
-`BL-353`, `BL-375`, `BL-337`, `BL-362`, `BL-370` und `BL-351`; am 2026-12-06
-`BL-352` und mit der dritten Welle `BL-377`, `BL-380` und `BL-381`; am 2026-12-07
-mit der vierten `BL-379`. Die Begründung jeder
-Entscheidung steht im Archiv bei ihrem Eintrag. Dass
-Feldmeldungen offen *dastehen*, ist die Absicht des Rückkanals: Sie sind
-erfasst, begründet und nach Wirkung sortiert, statt in Sitzungsprotokollen zu
-verschwinden.
-
-Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (372 Einträge).
+Alles Abgetragene steht mit Begründung im
+[Archiv](plans/backlog-archiv.md) (372 Einträge), der Rest in
+[plans/backlog.md](plans/backlog.md). Dass Feldmeldungen offen *dastehen*, ist
+die Absicht des Rückkanals: Sie sind erfasst, begründet und nach Wirkung
+sortiert, statt in Sitzungsprotokollen zu verschwinden.
 
 ---
 
@@ -330,22 +182,26 @@ Alles in [plans/backlog.md](plans/backlog.md). Abgetragenes steht in
 > **Windows mit WSL**, mit IDE- und Werkzeug-Beispielen, einer Gegenprobe und
 > elf Fehlerbildern. Dort steht auch die Trennlinie, die für dieses Kit
 > tragend ist: **was Pflicht ist und was nur Beispiel.**
+>
+> **Ganz lokal, mit Cline? → [doku/howto-lokal-mit-cline.md](doku/howto-lokal-mit-cline.md).**
+> Vom leeren Ordner bis zur fertigen Kaskade, ohne Claude Code.
 
 **Diese Seite:**
 
 | Abschnitt | Worum es geht |
 |---|---|
 | [Was das ist — und für wen](#was-das-ist--und-für-wen) | Regiepult statt Autopilot — und die Betriebsbedingung dahinter |
+| [Zwei Wege](#zwei-wege-mit-claude-code-oder-ganz-lokal) | Mit Claude Code oder ganz lokal mit Cline: wer plant, wer baut, was es kostet |
 | [Was das T.E.A.M. ist](#was-das-team-ist) | Die sechs Rollen und das Prinzip *Finder ≠ Fixer* |
 | [Der Antrieb](#der-antrieb-nutzen-je-token) | Nutzen je Token: vier Hebel, die Gegenrechnung zum Chatfenster, die Rolle von Git |
 | [Weniger Weisung, ohne Kontrollverlust](#weniger-weisung-ohne-kontrollverlust) | Der Tausch: Weisungsdichte gegen Prüfdichte — mit dem Tag, an dem die Tore drei Fehler fingen, die niemand gesucht hat |
-| [Modelle](#modelle--agnostisch-aber-nicht-anspruchslos) | Zwei Stufen statt Modellnamen, sechs vorausgesetzte Fähigkeiten, Ziel lokal |
+| [Modelle](#modelle--agnostisch-aber-nicht-anspruchslos) | Zwei Stufen statt Modellnamen, sechs vorausgesetzte Fähigkeiten, das local kit |
 | [Herkunft](#herkunft) | Woher der Code kommt und wo er scharf gelaufen ist |
 | [Installation](#installation) | `install.sh`, das Aufnahme-Interview, `--update` gegen `--force` |
 | [Nach der Installation](#nach-der-installation) | Die sechs Schritte bis zur ersten Kaskade |
 | [In ein bestehendes Projekt](#in-ein-bestehendes-projekt) | Schreibzone und Prüfumfang im Bestand (`BL-51`, `BL-52`) |
 | [Aufbau des Kits](#aufbau-des-kits) | Welche Datei wo liegt — im Kit und im Zielprojekt |
-| [Betrieb](#betrieb) | Befehle und Exit-Codes |
+| [Betrieb](#betrieb) | Befehle und Exit-Codes, auch die des local kit |
 | [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) | Wie ein Fund am Kit zurückkommt — und warum der Mensch sendet |
 | [Grenzen](#grenzen) | Was belegt ist und was ausdrücklich nicht |
 | [Lizenz](#lizenz) | MIT |
@@ -356,6 +212,7 @@ die Bedienanleitung fürs Zielprojekt ist `TEAM.md`:
 | Datei | Für wen | Inhalt |
 |---|---|---|
 | **[doku/einrichtung.md](doku/einrichtung.md)** | **wer das Kit auf eine Maschine holt** | **Die Routine: Klonen, Bordmittel, WSL, IDE, Auth, Einbinden, Fehlerbilder, Belegstand** |
+| [doku/howto-lokal-mit-cline.md](doku/howto-lokal-mit-cline.md) | wer ganz lokal mit Cline arbeitet | Schritt für Schritt vom leeren Ordner bis zur fertigen Kaskade: Modell, Cline, der Berater, die Zeilen je Schritt, was die Exit-Zahlen sagen, was hilft, wenn etwas hakt |
 | [doku/faq.md](doku/faq.md) | wer beim Aufsetzen oder im Betrieb hängt | Vier ganze Fragen statt Symptomzeilen: CLI nicht gefunden, Exit `42`/`43`, abgewählte Bahn zurückholen, Kosten höher als geschätzt |
 | [doku/anhang-a.md](doku/anhang-a.md) | wer wissen will, *warum* es so gebaut ist | Die Warum-Schicht: Bauentscheide und Feld-Betriebslehren (A.0–A.13) |
 | [doku/laufzeit-belege.md](doku/laufzeit-belege.md) | wer ein Programm baut, das erst im Lauf zeigt, was es tut | Spiele, Apps, Oberflächen: Belege aus dem Log statt vom Bildschirm, Proben ohne den Menschen, Vorlage für Handabnahmen (`TEAM_LAUFZEIT_BELEG`) |
@@ -365,6 +222,7 @@ die Bedienanleitung fürs Zielprojekt ist `TEAM.md`:
 | [plans/backlog.md](plans/backlog.md) | wer am Kit mitbaut | Offene Punkte (Abgetragenes im [Archiv](plans/backlog-archiv.md)) |
 | [plans/windows-nativ.md](plans/windows-nativ.md) | wer die pwsh-Bahn versteht oder erweitert | Der Bauplan der zweiten Bahn: Anlass, verworfene Alternativen, Stufen, Abnahmekriterien |
 | [plans/windows-nachweis.md](plans/windows-nachweis.md) | wer den Windows-Nachweis fährt | Was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte und was ein Entscheid vor einem Bau unter Windows belegt sehen will: die Befehle für die pwsh-Sitzung und je Eintrag ein Punkt zum Abhaken. Eine Claude-Code-Sitzung im Kit-Klon auf Windows meldet beim Start die offenen Punkte (`SessionStart`-Hook in `.claude/settings.json`) |
+| [plans/uebergabe-skizze-h.md](plans/uebergabe-skizze-h.md) | wer am local kit weiterbaut | Die Übergabe von Skizze H: jede Welle mit Anlass, den Worten des Owners und Nachweis |
 | [plans/roadmap-skizzen.md](plans/roadmap-skizzen.md) | wer eine Idee sucht statt einer Aufgabe | Ungehärtete Stränge — bewusst noch kein Plan. Hier stehen die drei Vorhaben, die der Kopf dieser Seite in Orange nennt: gepackte Auslieferung (E), Codex als zweite CLI (F), englische Fassung (G) |
 | `TEAM.md` | der Stakeholder im Zielprojekt | Bedienanleitung — wird installiert und liegt danach im Projekt |
 
@@ -555,7 +413,7 @@ heute nachweislich reichen, ist das von **Sonnet** (schwache Stufe) und **Opus**
 6. **mehrstufige Arbeit selbst zu Ende bringen** — eine Stufe umfasst
    Produktivcode *und* die Tests, die sie beweisen.
 
-**Stand heute** laufen alle automatisierten Rollen über **Claude Code**
+**Im Weg mit Claude Code** laufen alle automatisierten Rollen über die CLI
 (`claude -p`), die Weiterentwicklung des Kits selbst ebenfalls. Die eigentliche
 Bindung ist dabei nicht das Modell, sondern die **CLI**: `team_claude()` in
 `team/lib.sh` ist die **einzige** Stelle im Kit, die sie aufruft — dort hängen
@@ -569,56 +427,38 @@ belegt, dass die Bindung wirklich an einer Funktion hängt und nicht überall
 verstreut. **Gebaut ist davon nichts**; im Kit steht dafür bis heute keine
 Zeile Code. Das Abzeichen oben nennt Codex, weil es der beschlossene nächste
 Schritt ist, und trägt deshalb 🟠 — *gewollt, nicht abgenommen*. Cline nennt
-es, weil der Berater des local kit darin läuft (`consultant`, über einen
-Vermittler zum lokalen Modell; Skizze H, Welle S7) — gebaut und an einem
-echten Closeout (K44) geprobt und bestanden: Der Berater schreibt die
-Antworten aus den Belegen, und `abschluss` prüft die Zahlen in „Für Menschen“
-(S7d). Was ein
-Zweitweg mitbringen muss und woran er gemessen wird, steht in
-[anhang-a.md, A.11](doku/anhang-a.md); der Strang selbst als **Skizze F** in
-den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
+es, weil der Berater des local kit darin läuft: Er führt das Gespräch einer
+Kaskade, vom Auftrag über das Gegenlesen bis zum Abschluss, über einen
+Vermittler zum lokalen Modell (`consultant`); die Rollen ruft nicht Cline auf,
+sondern die Werkbank. Was ein Zweitweg mitbringen muss und woran er gemessen
+wird, steht in [anhang-a.md, A.11](doku/anhang-a.md); der Strang selbst als
+**Skizze F** in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
 
-**Das langfristige Ziel ist lokal.** Der Markt der Open-Weights-Modelle wird
-beobachtet; sobald dort bezahlbare Fassungen die obigen Fähigkeiten halten,
-werden sie **schrittweise von unten nach oben** zum Standard: erst die schwache
-Stufe (Bau-Loop, Sweeps, Fixes — die Masse der Aufrufe und der Kosten), später
-die starke (Forensik und Planung). Die Reihenfolge ist Absicht: Unten sind die
-Aufgaben enger umrissen, die Läufe zahlreicher und ein Fehlschlag billiger; oben
-entscheidet sich, ob ein Plan überhaupt taugt. Maßstab für den Wechsel sind
-**nicht Benchmark-Zahlen, sondern die Zusicherungen dieses Kits**: `kit-test.sh`
-grün, der Guard hält, das Promise-Protokoll wird durchgehalten, und der
-Smoke-Test des Feldprojekts bleibt es auch. Bis dahin läuft die Entwicklung mit
-den üblichen Cloud-Modellen weiter. Den Schalter dafür — je Rolle, je Stufe
-oder auf Zuruf lokal, entfernt nur auf ausdrückliche Anweisung — skizziert
-**Skizze H** in den [Roadmap-Skizzen](plans/roadmap-skizzen.md). Gebaut ist
-davon die erste Ebene für den Bau: Mit `TEAM_WEG_RALPH=lokal` baut je Stufe ein
-konfiguriertes Programm statt der Agenten-CLI, etwa eine Werkbank mit lokalem
-Modell, und der Loop quittiert die Stufe am Diff (`BL-352`, Abschnitt in
-`TEAM.md`). Seit Welle S5a bringt das Kit diese Werkbank selbst mit:
-`install --lokal` legt sie nach `team/werkbank/`, und die Befehle des Baus,
-der Prüfrollen und des Architekten zeigen auf sie (S5b, S5c); seit S5d mit
-den Werkzeugen rund ums Modell, vom Stresstest bis zum Benchmark, seit S7 mit
-dem Berater (`consultant`, Cline über einen Vermittler, ohne Käfig), seinem
-Briefing und zwei Stützen ohne Modell (`stand`, `fakten`); ist Cline nicht im
-Ordner des Projekts offen, weist der Vermittler ab (S7c). Seit S9a bringt sie
-Wissen je Sprache mit: kurze, geprüfte Karten, die festlegen, wie das Projekt
-programmiert, nachgeschlagen vom Berater (`wissen`) und mitgegeben in `plan`;
-für Bash und Python stehen sie (S9b). Mit `TEAM_WEG_HARRY`, `_MARV`, `_FRANK` und `_AXEL` auf `lokal`
-laufen auch die Prüfrollen über ihr Programm; das Kit prüft am Diff und am
-Beutebuch, ohne Rückfall auf die CLI (`BL-354`). Für einen Lauf setzt der
-Zuruf `--lokal`, `--openrouter` oder `--entfernt` den Weg, an jedem Einstieg;
-„entfernt“ heißt im lokalen Kit `openrouter`, dasselbe Programm über
-OpenRouter, und kein Weg wechselt von selbst. Auch der Architekt kann über
-ein Programm planen, aushärten und abschließen: `TEAM_WEG_ARCHITEKT` und der
-Einstieg `architekt`; das Programm committet nicht, und jeder Lauf bucht sich
-selbst. Ziel ist seit dem 2026-12-06 ein Team, das ganz lokal läuft wie
-zuletzt in `Feld H`: alle Rollen samt Plan und Abschluss, das Gespräch beim
-Berater; entfernt nur in Ausnahmefällen über OpenRouter. Den Weg dorthin trägt
-Skizze H. Als Hardware für lokale Modelle getestet sind bisher die Grafikkarten
-RTX 5060 Ti 16 GB und RTX 5080; als Modellhoster werden derzeit LM Studio
-(`lms`) und vLLM getestet (Owner, 2026-12-11). Als lokales Modell geeignet ist
+**Ganz lokal ist ein eigener Weg, und er ist im Feld gefahren: das local kit**
+(Skizze H, siehe [Zwei Wege](#zwei-wege-mit-claude-code-oder-ganz-lokal)). Mit
+`install --lokal` plant, baut und prüft eine **Werkbank** mit einem lokalen
+Modell: Sie gibt dem Modell kleine, feste Aufträge und prüft das Ergebnis
+selbst, statt einer Agenten-CLI zu vertrauen. Das Gespräch führt der Berater in
+Cline. Es gelten dieselben Zusicherungen wie im Weg mit Claude Code: Ralph baut
+je Stufe einen Commit, Harry und Marv sweepen, Frank behebt, Axel ermittelt, der
+Architekt schließt ab, und das Kit prüft jede Rolle am Diff und am Beutebuch
+(`BL-352`, `BL-354`). Den Weg wählt die Konfiguration je Rolle
+(`TEAM_WEG_RALPH`, `TEAM_WEG_ARCHITEKT` und so fort) oder ein Zuruf für einen
+Lauf (`--lokal`, `--openrouter`, `--entfernt`).
+
+**Was das local kit braucht und was belegt ist.** Eine Grafikkarte, die das
+Modell trägt: getestet sind die RTX 5060 Ti 16 GB und die RTX 5080. Als
+Modellhoster werden LM Studio (`lms`) und vLLM getestet, als lokales Modell
+geeignet ist
 [`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF)
-(Owner, 2026-12-11).
+(Owner, 2026-12-11); Hoster, Adresse und Modell stellt `werkbank.py einstellen`
+je Rechner ein. Die Karte trägt immer nur ein Modell: Während eines Laufs ist
+der Berater aus. Sprachen des Produkts sind Python und Bash, beide mit Wissen je
+Sprache und mit `shellcheck` oder `ruff` im Bau; die nächsten, PowerShell unter
+Windows, ein Frontend in plain HTML, CSS und JS und Dart/Flutter, kommen erst
+nach einer Probe mit dem lokalen Modell (`BL-394` bis `BL-396`). Gefahren ist der
+Weg in `Feld H`, wo zuletzt Bau, Plan und alle Prüfrollen lokal liefen, und in
+`Feld J`, dem ersten Projekt ganz lokal mit Cline.
 
 ## Herkunft
 
@@ -718,7 +558,9 @@ Projekt, und die Zahlen oben gelten für diesen Fall. Ein Projekt, das sie
 hat, bekommt sie bei jedem Update neu. Statt `CLAUDE.md` legt `--lokal` eine
 kurze `AGENTS.md` an, die Cline von selbst liest (Welle S15a); wie man ein
 solches Projekt von Hand einrichtet und nur mit Cline arbeitet, steht im
-[Howto](doku/howto-lokal-mit-cline.md).
+[Howto](doku/howto-lokal-mit-cline.md). Unter `.clinerules/` legt es das
+Briefing des Beraters ab und Hooks, über die Cline ihn startet, wenn er nicht
+läuft (Wellen S26 und S28).
 
 **Ein Update hält die Bahn** (`BL-147`): Der Installer erkennt eine einbahnige
 Ablage an den Dateien, die das **Kit** ausliefert — nicht an Endungen, ein
@@ -796,6 +638,9 @@ Der Installer ist **idempotent**: Ein zweiter Lauf überschreibt nichts, sondern
 meldet, was bereits vorhanden ist. `--force` überschreibt bewusst.
 
 ## Nach der Installation
+
+So im Weg mit Claude Code; ganz lokal mit Cline führt das
+[Howto](doku/howto-lokal-mit-cline.md) durch dieselben Schritte.
 
 ```bash
 # 1. Werte prüfen
@@ -964,6 +809,10 @@ doku/regel-inventar.md  Jede Regel der Vorlage als NORM/HERLEITUNG/HISTORIE,
                         mit Träger und wörtlichem Zitat
 doku/faq.md             Ganze Fragen mit ganzer Antwort — Installation der
                         Agenten-CLI, PATH-Fallen, was danach noch fehlt
+doku/howto-lokal-mit-cline.md  Ganz lokal mit Cline: vom leeren Ordner bis
+                        zur fertigen Kaskade, Schritt für Schritt
+doku/laufzeit-belege.md Belege aus dem Log für Programme, die erst im Lauf
+                        zeigen, was sie tun
 ```
 
 **In der Wurzel liegt kein einziges Skript** — nur README, CHANGELOG, LICENSE
@@ -1076,7 +925,28 @@ das schon vorher in der Datei stand, ist ein Hinweis und hält nicht an
 Stellen reparieren und committen ·
 `44` = **Lauf durch, aber das Gate ist rot** (`BL-256`): Die Suite war am Ende
 rot, der Bau ist gelaufen. Erst den Baum reparieren; ist er grün, die Gate-Datei
-löschen — dann meldet sich der nächste Lauf wieder normal.
+löschen — dann meldet sich der nächste Lauf wieder normal ·
+`46` = **offen, an den Menschen** (`architekt`): Der Plan, die Aushärtung oder
+die Fragen des Abschlusses brauchen ihn; die Meldung steht darüber. Am Ende der
+Sequenz des local kit ist das der normale Gang: Der Abschluss hat die Fragen
+angelegt · `47` = **nicht quittiert**: Ein Programm hat außerhalb seiner Zone
+geschrieben oder selbst committet; zurückgerollt ist nichts, der Mensch
+entscheidet.
+
+**Im local kit** (mit `--lokal`) kommen diese Befehle dazu; der Berater gibt
+sie dir zur richtigen Zeit, die für Plan und Bau als fertige Zeile aus `stand`.
+Unter Windows heißen sie `.\architekt.cmd` und `python` statt `./architekt.sh`
+und `python3`:
+
+| Befehl | Wirkung |
+|---|---|
+| `python3 team/werkbank/werkbank.py stand` | Wo die Kaskade steht, der nächste Schritt und, wo es einen gibt, die Zeile für den Menschen |
+| `python3 team/werkbank/werkbank.py consultant` | Der Berater für Cline: ein Vermittler zum lokalen Modell. Läuft er nicht, startet Cline ihn im Terminal des Projekts (tmux) |
+| `./architekt.sh plan <auftrag> && ./architekt.sh aushaertung <plan>` | Plan, Abnahmetests und die Sequenz der Kaskade |
+| `bash <planstamm>/sequenz.sh` | Die Kaskade bauen, prüfen und abschließen; nach einem Halt fährt derselbe Befehl weiter |
+| `./architekt.sh abschluss <plan>` | Das Abschluss-Doc, nachdem der Berater die Fragen mit dir beantwortet hat |
+| `python3 team/werkbank/werkbank.py verwerfen <plan>` | Einen Plan wegräumen, solange keine seiner Stufen gebaut ist |
+| `python3 team/werkbank/werkbank.py einstellen` | Hoster, Adresse, Schlüssel und Modell des lokalen Servers je Rechner |
 
 ## Der Rückkanal Feld → Kit
 
@@ -1141,7 +1011,8 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   der pwsh-Bahn kommen `Feld B` (rund vierzig Kaskaden bis 2026-10-26),
   `Feld F` (fünfzehn bis zur Triage vom 2026-10-17) und `Feld I` (acht) dazu,
   unter Linux auf der bash-Bahn `Feld G` (sieben) sowie `Feld D` und `Feld E`
-  mit einer und zwei; `Feld C` hat keine. Beide Plattformen und beide Bahnen
+  mit einer und zwei; `Feld C` hat keine. Ganz lokal mit Cline lief zuerst
+  `Feld J` (eine Kaskade). Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
   `BL-1`…`BL-467`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
@@ -1186,9 +1057,9 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   grün. Der Tausch findet in **einer** Funktion statt (`team_claude()` in
   `team/lib.sh`) — was ein Zweitweg mitbringen muss, steht in
   [anhang-a.md, A.11](doku/anhang-a.md), der Strang in der
-  [Roadmap](plans/roadmap-skizzen.md) als **Skizze F**. Ebenso wenig belegt ist
-  bisher ein Lauf mit einem lokalen Open-Weights-Modell — das ist Ziel, nicht
-  Zustand.
+  [Roadmap](plans/roadmap-skizzen.md) als **Skizze F**. Ohne Agenten-CLI läuft
+  das local kit: Dort ruft die Werkbank das lokale Modell selbst, siehe
+  [Modelle](#modelle--agnostisch-aber-nicht-anspruchslos).
 - **Das Kit spricht Deutsch — eine englische Fassung ist geplant, nicht
   vorhanden.** Deutsch ist nicht nur die Sprache der Doku: Die
   **Rollen-Briefings**, die Auftragstexte, die Meldungen der Werkzeuge und die

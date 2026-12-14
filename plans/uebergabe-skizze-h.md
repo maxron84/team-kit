@@ -815,6 +815,17 @@ samt Commit des Ledgers (S32); Exit 46 am Ende des Baus ist der normale
 Gang (S35), und Exit 44 steht unter „Wenn etwas hakt“. Die Tabelle der
 Exit-Zahlen folgt weiter dem Kopf von `architekt.sh`.
 
+**Die README nachgezogen** (2026-12-14). Der Owner: „Du darfst jetzt hier
+im Teamkit die README.md analysieren und updaten, die wirkt veraltet.“
+Veraltet waren vor allem der Kopf und der Schnellstart: das Abzeichen
+„Lokale Modelle in Entwicklung“, die Geschichte der Versionsmarke 2.13.1 und
+eine Chronik aller Wellen Satz für Satz; „Modelle“ und „Grenzen“ nannten
+lokal noch ein Ziel. Neu: ein Abschnitt „Zwei Wege“ (Claude Code oder ganz
+lokal), der Schnellstart mit `--lokal`, die Wellen als Tabelle in vier
+Gruppen, das Howto und die Übergabe in der Tabelle der Doku, unter Betrieb
+Exit 46 und 47 und die Befehle des local kit; das Abzeichen grün, „im Feld
+gelaufen“ (`Feld H`, `Feld J`). Die README nennt `Feld K` weiter nicht.
+
 ## S34 — Eine schon gebuchte Kaskade (eingeplant am 2026-12-14)
 
 Nach dem Update auf S33 sah Claude im Feld nach, nur lesend: `stand` nannte

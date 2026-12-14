@@ -1114,6 +1114,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Die README zeigt beide Wege** (Skizze H, 2026-12-14). Vorn steht jetzt, was der Weg mit Claude Code und
+  das local kit je tun und kosten, der Schnellstart nennt `install --lokal` und das Howto, die Wellen S1 bis S35
+  stehen als Tabelle statt als Chronik, und unter Betrieb kommen die Befehle und Exit-Zahlen des local kit dazu.
+  Das Abzeichen „Lokale Modelle“ steht auf Grün: im Feld gelaufen. Der Owner: „Du darfst jetzt hier im Teamkit
+  die README.md analysieren und updaten, die wirkt veraltet.“
 - **Das Kit verlangt Python 3.11** (Skizze H, vor Welle S5; Entscheid des
   Owners 2026-12-07, woertlich „Ganzes Kit auf 3.11“). Die Werkbank, die mit
   S5 ins Kit zieht, braucht `tomllib`; gefragt war, ob nur `install --lokal`
