@@ -793,6 +793,17 @@ nennt 44 darum nicht, das erklärt der Berater. Die drei neuen Fälle stehen in
 der Datei von `BL-232`; die Installation zählt jetzt 3082 Fälle. Ins Feld
 kommt S35 nach der Freigabe des Owners in einer Pause.
 
+**Nachweis S35:** drei Fälle in `test_bl232_verifikation_waechst_mit.py`
+(bash rot und grün mit Log, der pwsh-Zwilling für Windows) und
+`test_bl464_bl467_s35_was_kaskade5_zeigte.py` (zwei Fälle). Gegenprobe:
+sieben Stellen einzeln zurückgedreht (der Zweig in bash, im Verhalten und im
+Text, der Zweig in pwsh, die vier Sätze des Briefings), je wird der passende
+Fall rot. Werkbank-Suite 2623 passed; Kit-Suite 2611 passed, rot nur
+`test_bl173` (beide vor dem Commit). `kit-test.sh` grün in 1883 s am
+Stand `a781f8d`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2605 passed); die README-Zahlen gemessen (336 Dateien,
+261 Testdateien, 3082 Fälle).
+
 ## S34 — Eine schon gebuchte Kaskade (eingeplant am 2026-12-14)
 
 Nach dem Update auf S33 sah Claude im Feld nach, nur lesend: `stand` nannte
