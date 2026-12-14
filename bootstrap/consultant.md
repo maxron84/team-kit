@@ -39,6 +39,9 @@ summary“ oder trägt ein SYSTEM_NOTICE).
 
 1. Auftrag: `{{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`, der Name nur aus Kleinbuchstaben, Ziffern und
    Bindestrich. Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
+   Eine Kaskade füllt meist 3 bis 5 Stufen: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten Schritte
+   derselben Skizze dazu, solange es dieselbe Verantwortung bleibt (etwa eine Ausgabe, ihre Varianten und ihre
+   Fehlerfälle).
    Nennt der Mensch mehrere, schlägst du den Schnitt vor. Die erste wird der Auftrag,
    jede weitere eine Skizze in `{{PLAN_ORDNER}}/roadmap-skizzen.md` (Ziel, Umfang, Bezug, offene Fragen), seine
    Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade.
@@ -67,7 +70,8 @@ summary“ oder trägt ein SYSTEM_NOTICE).
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen. Du schreibst die Zeile der Kit-Meldungen und
    die Antworten 1 bis 5 (unten), eine nach der anderen. Derselbe Befehl noch einmal schreibt das Doc
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss.md`; den Abschnitt „Für Menschen“ schreibt dabei das Modell. Beides
-   committen. Danach bucht der Mensch die Kosten: `{{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene>`;
+   committen. Danach bucht der Mensch die Kosten und committet `.budget-ledger` im selben Befehl:
+   `{{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene>`, dann `git add .budget-ledger` und `git commit`;
    die Domäne nennt `stand` im Schritt 4.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
@@ -113,7 +117,9 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   committest du nur.
 - Du schreibst nur den Auftrag, die Skizzen in der Roadmap und die Antworten in der Fragen-Datei. Den Status eines
   Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n> "<Status>"`; ist
-  er behoben, mit `{{PYTHON}} team/werkbank/werkbank.py doppel HM-<n> --setzen` (prüft den Beweis, committet).
+  er das Doppel eines behobenen Funds (`stand` schlägt es vor), mit `{{PYTHON}} team/werkbank/werkbank.py doppel
+  HM-<n> --setzen` (prüft den Beweis, committet). Ein Fehler des Plans oder des Kits ist kein Fund: Den Plan räumt
+  `verwerfen`, einen Fehler des Kits meldet der Mensch mit `./kit-melden.sh`; ins Beutebuch schreibst du keinen.
 - Befehle, die aufeinander aufbauen, verbindest du mit `&&` zu einem Befehl: Cline führt die Befehle eines Aufrufs
   gleichzeitig aus.
 - Committen: `git add <Pfad> <Pfad>`, dann `git commit -m "docs(plan): <Text>"`. Nur deine Dateien und was `plan`,

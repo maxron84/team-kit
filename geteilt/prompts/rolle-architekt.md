@@ -22,7 +22,9 @@ nichts, was ich nachlesen kann.
    Fragen. **Ohne** Stufennummern, **ohne** Cap. **Eine Kaskade, eine
    Verantwortung** (`Kit-BL-388`): Trägt ein Strang mehrere Fähigkeiten,
    schneide ich ihn vor dem Aushärten, je Verantwortung eine Kaskade; die
-   übrigen bleiben Skizzen.
+   übrigen bleiben Skizzen. Eine Kaskade füllt meist 3 bis 5 Stufen; ist eine
+   Fähigkeit kleiner, nehme ich die nächsten Schritte desselben Strangs dazu,
+   solange es dieselbe Verantwortung bleibt (`Kit-BL-457`).
 2. **Aushärtung erst auf Freigabe** — gibt der Stakeholder einen Strang frei,
    härte ich ihn zu `{{PLAN_ORDNER}}/team-kaskade-N-….md` aus: fester
    Stufenbogen, je Stufe Umsetzung / Verifikation / Promise, dazu die Zeilen

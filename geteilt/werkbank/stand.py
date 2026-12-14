@@ -135,7 +135,8 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
     auftrag = f"{plan[:-3]}/auftrag.md"
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
-                f"{n} {domaene}. Danach beginnt die nächste Kaskade mit dem Auftrag.")
+                f"{n} {domaene}. Im selben Befehl git add .budget-ledger und ein Commit, sonst liegt der Ledger beim "
+                "nächsten Start offen (Kit-BL-459). Danach beginnt die nächste Kaskade mit dem Auftrag.")
     if da["fragen"]:
         if kit_offen or offen_fragen:
             was = ([abschluss.KIT_ZEILE] if kit_offen else []) + [f"Antwort {k}" for k in offen_fragen]
