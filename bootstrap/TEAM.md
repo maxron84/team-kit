@@ -737,8 +737,8 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
 - **Der Architekt über die Werkbank** (`TEAM_WEG_ARCHITEKT` auf `lokal`):
   `aushaertung` schreibt die Scharfschalt-Sequenz des Kits nach
   `<planstamm>/sequenz.md` (Zeiger, `--pruefen`, Start, dann `&& architekt
-  abschluss`) und daneben dasselbe als Skript (`sequenz.sh`, unter Windows
-  `sequenz.ps1`): Den einen Befehl dafür nennt `{{PYTHON}}
+  abschluss`) und daneben dasselbe als Skript (`<planstamm>/sequenz.sh`,
+  unter Windows `<planstamm>/sequenz.ps1`): Den einen Befehl dafür nennt `{{PYTHON}}
   team/werkbank/werkbank.py stand`, sein Exit ist der der Kette, und nach
   einem Halt fährt er ab der Stufe des Loops weiter (`Kit-BL-460`).
   `abschluss` legt das Abschluss-Doc neben den Plan und fragt mit
