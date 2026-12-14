@@ -367,7 +367,7 @@ hinten.
 | S29 | Was Kaskade 3 zeigte: einen committeten Plan neu planen, solange keine Stufe gebaut ist; ein alter Test, den die Vorlage rot macht, fällt schon im Plan auf; kein Abschluss vor dem Bau; das Briefing gibt die Sequenz wörtlich — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S29 gebaut 2026-12-13** | `BL-452` bis `BL-454` | M |
 | S30 | Die Werkbank per Befehl einstellen: Adresse, Schlüssel und Modell des lokalen Servers, jederzeit — **gewünscht 2026-12-13 während Kaskade 3; S30 gebaut 2026-12-13** | `BL-455` | M |
 | S31 | Was der Plan nach S29 zeigte: Eine Naht des Fokus mit dem Ordner davor hält `plan` nicht mehr an — **gefunden 2026-12-13 in `Feld K`; S31 gebaut 2026-12-13** | `BL-456` | S |
-| S32 | Was der Abschluss von Kaskade 3 zeigte: Ein Fehler des Plans oder des Kits ist kein Fund im Beutebuch, einen Status setzt der Berater mit `beutebuch.py set`; das Buchen der Kosten committet den Ledger gleich mit — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; eingeplant für den 2026-12-14** | – | S |
+| S32 | Was der Abschluss von Kaskade 3 zeigte: Ein Fehler des Plans oder des Kits ist kein Fund im Beutebuch, einen Status setzt der Berater mit `beutebuch.py set`; das Buchen der Kosten committet den Ledger gleich mit — **gefunden 2026-12-13 in `Feld K`, auf Zuruf analysiert; S32 gebaut 2026-12-14, mit der Größe der Kaskade** | `BL-457` bis `BL-459` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -777,6 +777,27 @@ zusammen.“ Der Owner: „A“.
 | Welle | Was | Größe |
 |---|---|---|
 | S32 | Das Briefing: Ein Fehler des Plans oder des Kits kommt nicht ins Beutebuch (der Plan wird verworfen, ein Fehler des Kits geht mit `./kit-melden.sh` ans Kit); einen Status setzt der Berater nach dem Wort des Menschen mit `beutebuch.py set`, `doppel --setzen` nur, wo `stand` es vorschlägt. `stand` nennt im Schritt 4 das Buchen der Kosten samt Commit des Ledgers in einem Befehl | S |
+
+Am Tag danach, während Kaskade 4 lief, fragte der Owner: „Läuft, aber eine Frage. Er baut jetzt zum wiederholten male nur einen sehr kleinen Ralph Lauf. Wurde das mit SRP zu wörtlich genommen oder ist es Zufall? Eine Kaskade soll ja i.d.R. aus etwa 3 bis 5 Ralph Läufen bestehen mit anschließenden Red Team und Fixing Läufen.“ Kein Zufall: Kaskade 1
+hatte 6 Stufen, Kaskade 2 zwei (eine entfiel), Kaskade 3 und 4 je eine. Die
+Regel „Eine Kaskade, eine Verantwortung“ (S7e, seine Worte vom 2026-12-08:
+„Projektschritte möglichst granular zu gestalten. SRP Prinzip.“) nannte keine
+Größe; der Berater schnitt jede Idee in die kleinste prüfbare Fähigkeit, und
+der Planer macht je Stufe eine Datei, in einem Produkt aus einem Skript also
+eine Stufe. Zur Wahl stand „A (Empfehlung): Ich nehme es in S32 auf“ mit 3
+bis 5 Stufen in Briefing und Planer, oder B: so granular wie jetzt. Der Owner:
+„A jetzt entwickeln und sofort updaten sobald meine Freigabe erteilt wurde.“
+
+**S32 gebaut** (`5a4f4bb`, 2026-12-14). Die Größe steht jetzt neben der
+Verantwortung: im Briefing des Beraters, in der Vorlage der `AGENTS.md`, in den
+Kaskaden-Planungsregeln der `CLAUDE.md`-Vorlage und im Briefing des Architekten,
+je in einem Satz; der Schnitt des Planers (Python und Bash) schneidet so fein,
+wie der Auftrag es hergibt, meist 3 bis 5 Stufen, eine einzige nur für eine
+kleine Änderung. Die `AGENTS.md` eines Projekts legt der Installer nur an,
+wenn sie fehlt: In `Feld K` bleibt ihr alter Satz, das Briefing gilt. Ein
+Test aus S27 hielt Wortlaut fest (der Punkt nach der Domäne in Schritt 4):
+Der alte Satz blieb, der neue steht dahinter.
+
 
 ## S31 — Was der Plan nach S29 zeigte (eingeplant am 2026-12-13)
 

@@ -1604,6 +1604,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine Kaskade füllt wieder 3 bis 5 Stufen** (`BL-457`; Skizze H, Welle S32). Die Regel „Eine Kaskade, eine
+  Verantwortung“ nennt jetzt auch die Größe: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten Schritte
+  derselben Skizze dazu. Zuletzt bauten die Kaskaden je eine Stufe. Dazu: ein Fehler des Plans ist kein Fund im
+  Beutebuch (`BL-458`), und das Buchen der Kosten committet den Ledger im selben Befehl (`BL-459`).
 - **Eine Naht des Fokus mit dem Ordner davor bringt `plan` nicht mehr zu Fall** (`BL-456`; Skizze H, Welle
   S31). Schreibt das Modell `naht: src/<datei>.<funktion>: …`, fällt der Ordner einer Datei aus dem Schnitt weg,
   wie seit S14a die Endung. Bisher endete `plan` nach drei solchen Antworten mit Exit 6.

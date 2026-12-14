@@ -969,3 +969,8 @@ Modell samt Fenster, mit `werkbank.py einstellen`, jederzeit (`BL-455`).
 
 **S31 gebaut am 2026-12-13** (`0185a43`). Eine Naht des Fokus mit dem Ordner
 davor steht ohne ihn da, statt `plan` scheitern zu lassen (`BL-456`).
+
+**S32 gebaut am 2026-12-14** (`5a4f4bb`). Eine Kaskade füllt meist 3 bis 5
+Stufen, eine Verantwortung bleibt die Regel (`BL-457`); ein Fehler des Plans
+ist kein Fund (`BL-458`); das Buchen der Kosten committet den Ledger mit
+(`BL-459`).
