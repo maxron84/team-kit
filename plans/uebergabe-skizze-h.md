@@ -823,6 +823,11 @@ Suite der Werkbank in der Installation (2609 passed); die README-Zahlen
 gemessen (337 Dateien, 262 Testdateien, 3088 Fälle). Der Owner gab das
 Update vorab frei: „ja“.
 
+**Im Feld:** S36 kam um 11:02 (`10f3c03`) nach `Feld K`, Selbsttest grün
+(2060 und 2609 passed). `stand` nennt dort zu HM-7 und HM-8 den Hinweis aus
+`BL-471`; die Frage des Beraters zu beiden Funden beantwortet der Owner erst
+danach, mit „Weiter mit K6.“.
+
 ## S35 — Was Kaskade 5 zeigte (eingeplant am 2026-12-14)
 
 Nach Kaskade 5 schrieb der Owner: „Bitte den neuesten Verlauf untersuchen.“
