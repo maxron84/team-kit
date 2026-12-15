@@ -810,6 +810,19 @@ Sequenz läuft weiter. Die Installation zählt jetzt 337 Dateien, 262
 Testdateien und 3088 Fälle. Ins Feld kommt S36 nach der Freigabe des Owners
 in einer Pause.
 
+**Nachweis S36:** drei Fälle je Bahn in `test_bl469_s36_abbruch_lokal.py`
+(auf bash gegen den alten Stand zwei von drei rot; der Fall mit einem Stub
+aus der Agenten-CLI hält das alte Verhalten fest) und
+`test_bl470_bl473_s36_was_kaskade6_zeigte.py` (fünf Fälle). Gegenprobe:
+fünf Stellen einzeln zurückgedreht (der Hinweis auf liegengebliebene
+Dateien, der Hinweis zu eskalierten Funden, der Eintrag ins Protokoll, die
+zwei Sätze des Briefings), je wird der passende Fall rot. Werkbank-Suite
+2628 passed; Kit-Suite 2614 passed, rot nur `test_bl173` (beide vor dem
+Commit). `kit-test.sh` grün in 1891 s am Stand `422c4d0`, Schritt 5d mit der
+Suite der Werkbank in der Installation (2609 passed); die README-Zahlen
+gemessen (337 Dateien, 262 Testdateien, 3088 Fälle). Der Owner gab das
+Update vorab frei: „ja“.
+
 ## S35 — Was Kaskade 5 zeigte (eingeplant am 2026-12-14)
 
 Nach Kaskade 5 schrieb der Owner: „Bitte den neuesten Verlauf untersuchen.“
