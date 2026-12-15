@@ -826,6 +826,14 @@ Gruppen, das Howto und die Übergabe in der Tabelle der Doku, unter Betrieb
 Exit 46 und 47 und die Befehle des local kit; das Abzeichen grün, „im Feld
 gelaufen“ (`Feld H`, `Feld J`). Die README nennt `Feld K` weiter nicht.
 
+**Gewünscht danach** (2026-12-14): Der Owner schrieb „Ins Backlog: Nicht nur Programmiersprachen Hilfe, sondern auch z.B. Deutsch in unserem Fall, sollte ins Feldprojekt für das Modell zum lernen oder nachschlagen, nicht alle lokalen Modelle sind gut in Deutsch oder anderen Sprachen als Englisch.“
+Notiert als `BL-468` im Backlog, mit einem Entwurf: ein Ordner
+`wissen/deutsch/` neben den Karten für Bash und Python (Umlaute, Komma,
+Satzbau, Ton, die Fachwörter des Kits, typische Fehler), nachgeschlagen vom
+Berater, vielleicht eine Grundkarte für Plan und Abschluss; `wissen.py`
+müsste Karten ohne Code tragen; vor einem Bau eine Probe mit dem lokalen
+Modell, Texte mit und ohne Karten. Gebaut ist nichts.
+
 ## S34 — Eine schon gebuchte Kaskade (eingeplant am 2026-12-14)
 
 Nach dem Update auf S33 sah Claude im Feld nach, nur lesend: `stand` nannte

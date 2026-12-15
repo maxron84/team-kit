@@ -154,12 +154,14 @@ Anlass, Entscheid des Owners und Nachweis in den
 | S16 bis S23 | Die Werkbank zeigt, was sie tut; Stufen in Bash halten; der Berater verliert keine Stunden mehr an Denken; einen Fund, den ein Fix schon behoben hat, erkennt das Kit selbst | die ersten Kaskaden im nächsten Projekt des local kit |
 | S24 bis S35 | Der Berater wird geführt: `stand` nennt jeden Schritt und die Zeile für den Menschen; Cline startet den Berater; Plan mit Aushärtung und die Sequenz je als ein Befehl; eine Kaskade füllt meist 3 bis 5 Stufen; die Werkbank je Rechner einstellen; die volle Suite nach dem Bau | dasselbe Projekt, Kaskade 2 bis 5 |
 
-**Offen sind 32 Einträge.** Die meisten gehören zum local kit: die nächsten
+**Offen sind 33 Einträge.** Die meisten gehören zum local kit: die nächsten
 Sprachen, jede erst nach einer Probe mit dem lokalen Modell (`BL-394` bis
 `BL-396`), ein zweiter Agent auf CPU und RAM (`BL-434`), OpenCode als
-Alternative zu Cline (`BL-435`) und ein Berater, der die Läufe auf Freigabe
+Alternative zu Cline (`BL-435`), ein Berater, der die Läufe auf Freigabe
 selbst startet und die Kaskade durchfährt (`BL-463`, auf Wunsch des Owners
-nicht jetzt). Fünf sind zum Teil gebaut, zwei davon mit Absicht. Einer ist ein
+nicht jetzt), und Karten für Deutsch, in denen ein lokales Modell
+Rechtschreibung, Grammatik und Ton nachschlägt (`BL-468`). Fünf sind zum Teil
+gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
 kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine Probe von
 Hand und eine Skizze. `BL-247` hat seinen ersten Schritt: Das Ledger trägt die
@@ -493,7 +495,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist. Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-467`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-468`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (372 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -951,7 +953,7 @@ und `python3`:
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-467` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-468` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1014,7 +1016,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   mit einer und zwei; `Feld C` hat keine. Ganz lokal mit Cline lief zuerst
   `Feld J` (eine Kaskade). Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-467`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-468`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —

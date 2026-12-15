@@ -990,3 +990,8 @@ einem Entwurf). Der Owner arbeitet erst mit Kaskade 5 und vielleicht 6 so weiter
 **S35 gebaut am 2026-12-14** (`ad75e2d`). Nach dem Bau der Werkbank läuft die
 volle Suite (`BL-464`); das Briefing des Beraters nach Kaskade 5 (`BL-465` bis
 `BL-467`).
+
+**Gewünscht am 2026-12-14:** Karten für Deutsch im Projekt, in denen ein lokales
+Modell Rechtschreibung, Grammatik und Ton nachschlägt, wie heute in den Karten
+für Bash und Python das Programmieren (`BL-468`, im Backlog mit den Worten des
+Owners und einem Entwurf). Vor einem Bau eine Probe mit dem lokalen Modell.
