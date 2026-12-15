@@ -995,3 +995,9 @@ volle Suite (`BL-464`); das Briefing des Beraters nach Kaskade 5 (`BL-465` bis
 Modell Rechtschreibung, Grammatik und Ton nachschlägt, wie heute in den Karten
 für Bash und Python das Programmieren (`BL-468`, im Backlog mit den Worten des
 Owners und einem Entwurf). Vor einem Bau eine Probe mit dem lokalen Modell.
+
+**S36 gebaut am 2026-12-15** (`6539017`). Nach einem Strg+C im Bau fährt derselbe
+Befehl der Sequenz weiter (`BL-469`); `stand` nennt liegengebliebene Dateien
+und lässt eskalierte Funde gegen die Entscheide lesen, ein zweiter Abschluss
+steht im Protokoll, und das Briefing sagt, wie der Berater die Tests einer
+geänderten Ausgabe findet (`BL-470` bis `BL-473`).

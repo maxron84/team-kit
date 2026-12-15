@@ -371,6 +371,7 @@ hinten.
 | S33 | Weniger Runden je Kaskade: Die Sequenz fährt der Mensch mit einem Befehl, Plan und Aushärtung mit einer Zeile — **vorgeschlagen 2026-12-14 nach Kaskade 4 in `Feld K`; S33 gebaut 2026-12-14** | `BL-460`, `BL-461` | M |
 | S34 | Eine schon gebuchte Kaskade: `stand` nennt im Schritt 4 nur noch den Commit — **gefunden 2026-12-14 in `Feld K` nach dem Update auf S33; S34 gebaut 2026-12-14** | `BL-462` | S |
 | S35 | Was Kaskade 5 zeigte: die volle Suite nach dem Bau der Werkbank, dazu das Briefing des Beraters — **gefunden 2026-12-14 in `Feld K`, auf Zuruf analysiert; S35 gebaut 2026-12-14** | `BL-464` bis `BL-467` | S |
+| S36 | Was Kaskade 6 zeigte: nach einem Strg+C fährt derselbe Befehl der Sequenz weiter, dazu `stand`, der Abschluss und das Briefing — **gefunden 2026-12-15 in `Feld K`, auf „Weiter nach plan.“ analysiert; S36 gebaut 2026-12-15** | `BL-469` bis `BL-473` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -754,6 +755,60 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S36 — Was Kaskade 6 zeigte (eingeplant am 2026-12-15)
+
+Kaskade 6 lief in `Feld K` am 2026-12-14 von 21:38 bis 0:03 in einer Sitzung
+des Beraters; der Owner schrieb ihm „Weiter nach Plan.“ und am Morgen danach
+Claude dasselbe: „Weiter nach plan.“ Claude las den Verlauf, nur lesend. Der
+Auftrag kam aus Skizze 2, der Plan hatte vier Stufen (S32 griff), die Sequenz
+kam als eine Zeile (S33), nach dem Bau lief die volle Suite (S35, 64 passed),
+Harry und Marv fanden sieben Funde, Frank behob fünf, zwei gingen über Axel
+an den Menschen. Abschluss und Buchung liefen durch, `stand` sagte danach
+„gebucht“ (S34). Es hakte an fünf Stellen:
+
+1. Fünf Sekunden nach dem Start der Sequenz brach ein Strg+C den Bau ab;
+   danach hielt dieselbe Zeile bei jedem Anlauf mit Exit 3 an: Der
+   Konsistenz-Check meldete den Stub des lokalen Aufrufs als Kostenlücke, und
+   vermerkt hätte ihn erst ein Start. Der Berater umging die Sequenz
+   (`BL-469`).
+2. Dazwischen legte der Mensch auf Vorschlag des Beraters eine Kit-Meldung an,
+   nur mit Titel; sie lag uncommittet, und der Start hielt mit Exit 42 an
+   (`BL-470`).
+3. HM-8 verlangte eine dritte Abfrage, die der Auftrag mit Entscheid 3 („A“)
+   ausschloss; der Berater empfahl, Axels Fix-Plan in einer Kaskade 7
+   umzusetzen (`BL-471`).
+4. Nach dem grünen Abschluss lief `abschluss` ein zweites Mal; das „exit 2“
+   kostete den Berater sechs Minuten (`BL-472`).
+5. Der erste Plan hielt nach 16 Minuten Modellzeit an, weil der Auftrag die
+   Tests der Hilfe nicht nannte (`BL-473`).
+
+Dazu, ohne Fix: Das Modell schrieb „Konfiguração“ in einen Fund und den Commit
+seines Fixes, „Wagenrückhol-Zeichen“ für Carriage Return und „Helifsequenz“ im
+Plan; das sind Belege für `BL-468`, sie stehen dort. Die Kit-Meldung blieb ein
+Gerüst; ihr Inhalt steht jetzt in `BL-469`. Axels Akte AX-3 zu HM-7 nennt als
+Ursache, Franks Änderungen hätten die Datei nie getroffen; die Übergabe, die
+Axel las, zeigt aber zwei ältere Tests, die nach dem Fix rot waren, weil an
+die Ausgabe eine gespeicherte Konfiguration angehängt war, und zweimal eine
+Änderung außerhalb der erlaubten Funktionen. Woher die Konfiguration kam, ist
+nicht geklärt (`bau` hat keine liegengebliebene Datei beiseitegelegt). Eine
+Kaskade 7 für HM-7 fängt das im Plan ab (`Kit-BL-453`).
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn
+Auffälligkeiten sind sofort ein Fix erarbeitet und das Feld updated, nach
+meiner Freigabe.“ Claude baute S36 gleich und bat den Owner, dem Berater auf
+seine Frage zu HM-7 und HM-8 erst nach dem Update zu antworten.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S36 | Nach einem Strg+C im lokalen Bau fährt derselbe Befehl der Sequenz weiter (bash, pwsh blind); `stand` nennt liegengebliebene Dateien vor dem Lauf und lässt eskalierte Funde gegen die Entscheide im Auftrag lesen; ein zweiter Abschluss steht im Protokoll; das Briefing sagt, wie der Berater die Tests einer geänderten Ausgabe findet (`BL-469` bis `BL-473`) | M |
+
+**S36 gebaut** (`6539017`, 2026-12-15). In `team_wiederanlauf_pruefen`
+(und dem pwsh-Zwilling) ist ein Stub, dessen Aufruf lokal lief, keine
+Kostenlücke; `vollautomatik --pruefen` gibt dafür 0 statt 3, und die Kette der
+Sequenz läuft weiter. Die Installation zählt jetzt 337 Dateien, 262
+Testdateien und 3088 Fälle. Ins Feld kommt S36 nach der Freigabe des Owners
+in einer Pause.
 
 ## S35 — Was Kaskade 5 zeigte (eingeplant am 2026-12-14)
 

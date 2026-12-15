@@ -1616,6 +1616,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Nach einem Strg+C im Bau fährt derselbe Befehl der Sequenz weiter** (`BL-469`; Skizze H, Welle S36). Ein
+  abgebrochener lokaler Aufruf ist auf sauberem Baum keine Kostenlücke mehr, auch nicht für den
+  Konsistenz-Check der Sequenz; bisher hielt sie danach bei jedem Anlauf mit Exit 3 an. Dazu: `werkbank.py
+  stand` nennt jede uncommittete Datei vor dem nächsten Lauf (`BL-470`) und lässt eskalierte Funde erst gegen
+  die Entscheide im Auftrag lesen (`BL-471`); ein zweiter Aufruf von `abschluss` steht im Protokoll
+  (`BL-472`); das Briefing sagt, wie der Berater die Tests einer geänderten Ausgabe findet (`BL-473`).
 - **Nach dem Bau der Werkbank läuft die volle Suite** (`BL-464`; Skizze H, Welle S35). Die Werkbank prüft jede
   Stufe nur mit den Tests der Änderung; jetzt fährt die Vollautomatik am Ende der Bauphase alle Tests, rot
   setzt das Gate (Exit 44), und der Abschluss findet ihr Log. Dazu das Briefing des Beraters: kein Neustart von

@@ -137,7 +137,7 @@ Kaskade, steht im [Howto](doku/howto-lokal-mit-cline.md).
 
 **Letzte Versionsmarke: 2.13.1** (2026-08-25). Seither steht alles unter
 `[Unreleased]`, und der größte Strang darin ist das **local kit**
-(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S35, und seit dem
+(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S36, und seit dem
 2026-12-08 im Feld, ganz lokal mit Cline. Den Windows-Nachweis aus 2.13.0,
 den Selbsttest auf einer echten Windows-Maschine mit 11 von 11 Stufen, trägt
 der [Belegstand](doku/einrichtung.md#belegstand).
@@ -152,7 +152,7 @@ Anlass, Entscheid des Owners und Nachweis in den
 | S1 bis S6 | Bau, Prüfrollen und Architekt über ein Programm statt über die Agenten-CLI; der Zuruf `--lokal`, `--openrouter` oder `--entfernt` für einen Lauf; die Werkbank im Kit (`install --lokal`); der Rückkanal als Pflicht | die Werkbank aus `Feld H` |
 | S7 bis S15 | Der Berater in Cline, mit Briefing, `stand` und `fakten`; eine Verantwortung je Kaskade; Bash als Sprache des Produkts; Wissen je Sprache, `shellcheck` und `ruff` im Bau; `AGENTS.md` statt `CLAUDE.md` und das [Howto](doku/howto-lokal-mit-cline.md) | `Feld J`, das erste Projekt ganz lokal |
 | S16 bis S23 | Die Werkbank zeigt, was sie tut; Stufen in Bash halten; der Berater verliert keine Stunden mehr an Denken; einen Fund, den ein Fix schon behoben hat, erkennt das Kit selbst | die ersten Kaskaden im nächsten Projekt des local kit |
-| S24 bis S35 | Der Berater wird geführt: `stand` nennt jeden Schritt und die Zeile für den Menschen; Cline startet den Berater; Plan mit Aushärtung und die Sequenz je als ein Befehl; eine Kaskade füllt meist 3 bis 5 Stufen; die Werkbank je Rechner einstellen; die volle Suite nach dem Bau | dasselbe Projekt, Kaskade 2 bis 5 |
+| S24 bis S36 | Der Berater wird geführt: `stand` nennt jeden Schritt und die Zeile für den Menschen; Cline startet den Berater; Plan mit Aushärtung und die Sequenz je als ein Befehl; eine Kaskade füllt meist 3 bis 5 Stufen; die Werkbank je Rechner einstellen; die volle Suite nach dem Bau; nach einem Abbruch fährt derselbe Befehl weiter | dasselbe Projekt, Kaskade 2 bis 6 |
 
 **Offen sind 33 Einträge.** Die meisten gehören zum local kit: die nächsten
 Sprachen, jede erst nach einer Probe mit dem lokalen Modell (`BL-394` bis
@@ -170,7 +170,7 @@ Messung, Token je Modell und Sorte, und eine lokal gebaute Stufe die Kennung
 Sätze für Menschen vorneweg in jedem Abschluss-Doc.
 
 Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (372 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (377 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md). Dass Feldmeldungen offen *dastehen*, ist
 die Absicht des Rückkanals: Sie sind erfasst, begründet und nach Wirkung
 sortiert, statt in Sitzungsprotokollen zu verschwinden.
@@ -495,9 +495,9 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist. Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-468`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-473`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (372 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (377 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -953,7 +953,7 @@ und `python3`:
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-468` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-473` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1016,7 +1016,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   mit einer und zwei; `Feld C` hat keine. Ganz lokal mit Cline lief zuerst
   `Feld J` (eine Kaskade). Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-468`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-473`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —
