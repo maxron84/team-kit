@@ -826,6 +826,23 @@ vor dem Commit). `kit-test.sh` grün in 1896 s am Stand `28f1303`, Schritt
 5d mit der Suite der Werkbank in der Installation (2661 passed); die
 README-Zahlen gemessen (337 Dateien, 262 Testdateien, 3088 Fälle, unverändert).
 
+**Weggeworfen auf Wort des Owners:** „K6 dann noch wegschmeißen, spurlos, wir
+fangen das neu an.“ und auf die Frage, ob damit nur der Versuch von heute
+gemeint sei (A, empfohlen) oder auch Kaskade 6 von gestern (B): „A“. Er nennt
+die laufende Arbeit nach seinem Satz an den Berater („Weiter mit K6.“), auch
+wenn der Berater sie Kaskade 8 nannte. Claude setzte `Feld K` auf das Update von
+11:02 zurück (`10f3c03`; kein Server, an den gepusht war) und löschte den roten
+Plan, vier Entwürfe, zwölf Logs des Architekten und 34 Zeilen im Protokoll;
+Kaskade 6 bleibt. Eine Sicherung liegt nur im Arbeitsordner von Claude. Die
+nächste Kaskade ist wieder die 7.
+
+**Im Feld:** S37 und S38 kamen um 20:29 (`4b307d4`, 12 Pfade) nach `Feld K`,
+Selbsttest grün (2060 und 2661 passed), die Projektdaten unverändert. `stand`
+nennt dort zu HM-7 und HM-8 Axels Befund und die Entscheide von Kaskade 6.
+Seine Kopie des Howtos in `raw/` ist schon die von S37. Als Nächstes beginnt
+der Owner in Cline eine neue Aufgabe; der Berater startet neu und lädt dabei
+das Kit von S38.
+
 ## S37 — Der Berater fährt auf Freigabe (gebaut am 2026-12-15)
 
 Am 2026-12-15 um 17:18, während Kaskade 6 in `Feld K` weiterlief, schrieb der
