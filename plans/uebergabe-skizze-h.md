@@ -833,6 +833,25 @@ einer Attrappe von LM Studio und von `lms`, dem Vermittler als eigenem Prozess
 mit der echten Sperre, echten Anfragen über HTTP und einem echten Strg+C an die
 Prozessgruppe, nicht mit Cline selbst.
 
+**Nachgebessert** (`4b8cb49`, vor dem Nachweis): Die Freigabe zählt auch eine
+Option, die mit „A.“ oder „A –“ beginnt (so kann sie aus `ask_question`
+kommen); Briefing und Howto sagen, dass der Berater nach einer anderen
+Nachricht des Menschen vor dem nächsten Lauf wieder fragt.
+
+**Nachweis S37:** `test_bl463_s37_der_berater_faehrt.py` (44 Fälle, davon
+der ganze Weg: der Vermittler als eigener Prozess, `werkbank.py fahren`, die
+Sperre ist während des Laufs frei, das Modell bleibt geladen, der Hinweis
+kommt an, Strg+C räumt auf). Gegenprobe: elf Stellen einzeln zurückgedreht
+(die Freigabe, B für einen Lauf, der Baum, das Warten, der Hinweis, Strg+C
+nur für den Lauf, die Sperre ohne Entladen, die Frage in `stand`, die Zeilen
+des Closeouts, `stand` ohne Beweise, die Option mit „A.“), je wird der
+passende Fall rot. Werkbank-Suite 2672 passed; Kit-Suite 2614 passed, rot
+nur `test_bl173` (beide vor dem Commit). `kit-test.sh` grün in 1859 s am
+Stand `4b8cb49`, Schritt 5d mit der Suite der Werkbank in der Installation
+(2652 passed); die README-Zahlen gemessen (337 Dateien, 262 Testdateien,
+3088 Fälle, unverändert: die neue Testdatei liegt nur mit `--lokal` in der
+Installation).
+
 ## S36 — Was Kaskade 6 zeigte (eingeplant am 2026-12-15)
 
 Kaskade 6 lief in `Feld K` am 2026-12-14 von 21:38 bis 0:03 in einer Sitzung
