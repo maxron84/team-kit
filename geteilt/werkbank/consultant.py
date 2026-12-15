@@ -732,6 +732,48 @@ OHNE_BERATER = ("Der Vermittler des Beraters ist nicht zu erreichen, oder er lä
                 "Gib dem Menschen die Zeile aus stand; er fährt sie selbst (Kit-BL-463).")
 
 
+# Welle S40 (Kit-BL-479): was ein Exit nach einem Lauf heißt (wie im Howto und in TEAM.md) und welche der normale
+# Gang sind. Der Owner, 2026-12-15: „Wird auf die jeweiligen Exit Codes entsprechend reagiert vom fahrer?“ Bis dahin
+# nannte der Hinweis nur die Zahl; hielt der Bau an, nannte stand denselben Befehl wieder, und mit der Freigabe A hätte
+# der Berater ihn ohne den Menschen noch einmal fahren können.
+EXIT_BEDEUTUNG = {
+    0: "fertig",
+    1: "ein echter Fehler oder ohne Ergebnis, etwa ein Plan, dessen Prüfung rot blieb",
+    2: "kein Lauf gestartet: falsch bedient, oder die Startprüfung hielt an",
+    3: "die Startprüfung hielt an, etwa an einem Baum, der nicht leer ist, oder an einer Lücke bei den Kosten",
+    4: "das Modell war nicht erreichbar",
+    42: "das Modell war nicht erreichbar, oder ein abgebrochener Aufruf ließ Arbeit liegen",
+    43: "fertig gebaut, aber die Quittung fehlt",
+    44: "der Lauf ist durch, aber die Suite ist rot",
+    46: "offen: der Lauf braucht den Menschen; den Grund nennt die Meldung, stand sagt, wie es weitergeht",
+    47: "nicht quittiert: ein Lauf schrieb, wo er nicht durfte",
+    130: "abgebrochen mit Strg+C",
+}
+NORMAL = {"plan": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}}
+
+
+def art_der_zeile(zeile, plan):
+    """Welche Zeile von stand das ist (Kit-BL-479): plan, sequenz, abschluss, buchen oder ?."""
+    import aushaertung  # spät: die Zeilen des Kits
+    if zeile == aushaertung.befehl_plan(plan):
+        return "plan"
+    if zeile == aushaertung.befehl(plan):
+        return "sequenz"
+    if zeile == aushaertung.befehl_abschluss(plan):
+        return "abschluss"
+    return "buchen" if "--rollen-abschluss" in zeile else "?"
+
+
+def bewertung(art, code):
+    """Welle S40 (Kit-BL-479): (der normale Gang?, Satz, was der Exit heißt) für die Zeile der Art art."""
+    if code == 46 and art in ("sequenz", "abschluss"):
+        bedeutung = ("der Abschluss legte die Fragen an, oder sie sind noch nicht alle beantwortet; weiter mit den "
+                     "Antworten (werkbank.py fakten)")
+    else:
+        bedeutung = EXIT_BEDEUTUNG.get(code, "ein Exit, den das Kit nicht kennt; die Meldung im Terminal sagt mehr")
+    return code in NORMAL.get(art, {0}), f"Exit {code} heißt: {bedeutung}."
+
+
 def fahren_datei():
     """Wo werkbank.py fahren den Vermittler findet (Kit-BL-463): neben der Sperre von LM Studio mit der Endung .fahren;
     JSON mit Port, Schlüssel, Wurzel und pid, nur für den Nutzer lesbar."""
@@ -803,7 +845,8 @@ def freigabe(text):
     durchfahren), "B" für B (nur dieser Lauf), sonst None. Es zählt nur eine kurze Antwort (Füllworte wie bitte
     zählen nicht mit) oder eine Option aus ask_question, die mit A oder B und einem Zeichen danach beginnt (A:, A),
     A., A – …); was anderes, auch C, ist keine."""
-    roh = (text or "").strip().lstrip("„“\"'*").strip()
+    roh = re.sub(r"[*_`]", "", text or "").strip()  # Welle S39 (Kit-BL-478): **A** wie aus der Frage von stand
+    roh = re.sub(r"^[-•]\s+", "", roh).lstrip("„“\"'").strip()
     m = re.match(r"([AaBb])\s*(?:[:)]|[.\-–—](?:\s|$))", roh)
     if m:
         return m.group(1).upper()
@@ -852,6 +895,7 @@ class Fahrer:
         self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
         self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
         self.kaskade_der = {}  # Eingabe mit A: die Kaskade, für die sie gilt
+        self.letzter = None  # Welle S40 (Kit-BL-479): Zeile, Exit, Halt und Eingabe des letzten Laufs
         self.strg_c = False
 
     def eingabe_merken(self, nachrichten):
@@ -929,6 +973,10 @@ class Fahrer:
         if art == "A" and self.kaskade_der.setdefault(eingabe, n) != n:
             return False, (f"Die Freigabe A galt für Kaskade {self.kaskade_der[eingabe]}; das ist Kaskade {n}. Frag "
                            "den Menschen wieder mit der Frage aus stand (Kit-BL-463).")
+        letzter = self.letzter
+        if letzter and letzter["halt"] and letzter["zeile"] == zeile and letzter["eingabe"] == eingabe:
+            return False, (f"Derselbe Befehl hielt eben an (Exit {letzter['code']}). Leg dem Menschen Ursache und "
+                           "Vorschlag vor; noch einmal fährt ihn das Kit erst nach seiner neuen Antwort (Kit-BL-479).")
         erlaubt = set()
         if zeile == aushaertung.befehl_abschluss(plan):
             erlaubt = {".budget-ledger", (Path(plan).parent / f"kaskade-{n}-abschluss-fragen.md").as_posix()}
@@ -942,7 +990,8 @@ class Fahrer:
         with self.bedingung:
             if self.laeuft:
                 return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
-            self.auftrag = {"zeile": zeile, "freigabe": art, "kaskade": n, "eingabe": eingabe}
+            self.auftrag = {"zeile": zeile, "freigabe": art, "kaskade": n, "eingabe": eingabe,
+                            "art": art_der_zeile(zeile, plan)}
             self.laeuft = True
             self.gefahren.add(eingabe)
             self.bedingung.notify_all()
@@ -1012,6 +1061,8 @@ class Fahrer:
         abgebrochen = self.strg_c or code == 130
         if abgebrochen:
             self.zu_ende.add(auftrag["eingabe"])
+        self.letzter = {"zeile": auftrag["zeile"], "code": code, "eingabe": auftrag["eingabe"],
+                        "halt": abgebrochen or not bewertung(auftrag.get("art", "?"), code)[0]}
         try:
             neu = protokoll.lies(notizen)[vorher:] if vorher is not None else []
         except (OSError, ValueError):
@@ -1026,10 +1077,13 @@ class Fahrer:
 
     @staticmethod
     def hinweis(auftrag, befehl, code, dauer, abgebrochen, eintraege, lage):
-        """Der Hinweis des Kits an den Berater nach einem Lauf: Exit, Verlauf im Protokoll, stand, Freigabe."""
+        """Der Hinweis des Kits an den Berater nach einem Lauf: Exit und was er heißt (Welle S40), Verlauf im
+        Protokoll, stand, Freigabe."""
         import protokoll
+        normal, bedeutung = bewertung(auftrag.get("art", "?"), code)
         teile = [f"[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): {befehl} endete nach {_dauer(dauer)} mit "
-                 f"Exit {code}" + (", der Mensch hat ihn mit Strg+C angehalten." if abgebrochen else ".")]
+                 f"Exit {code}" + (", der Mensch hat ihn mit Strg+C angehalten." if abgebrochen else ".")
+                 + ("" if abgebrochen else f" {bedeutung}")]
         if eintraege:
             zeilen = [f"{e.get('art') or '?'} {protokoll.lesbar(e)}"[:160] for e in eintraege[-8:]]
             davor = f" (dazu {len(eintraege) - 8} davor)" if len(eintraege) > 8 else ""
@@ -1042,8 +1096,12 @@ class Fahrer:
         if abgebrochen:
             teile.append("Damit ist die Freigabe zu Ende: Frag den Menschen, wie es weitergeht; fahr nichts ohne seine "
                          "neue Antwort.")
+        elif not normal:
+            teile.append("Das ist ein Halt, kein normaler Gang: Leg dem Menschen Ursache und Vorschlag vor, auch mit "
+                         "Freigabe A; denselben Befehl fährt das Kit erst nach seiner neuen Antwort (Kit-BL-479).")
         elif auftrag["freigabe"] == "A":
-            teile.append(f"Die Freigabe A gilt weiter, bis Kaskade {auftrag['kaskade']} durch ist: Nennt stand wieder "
+            teile.append(f"Das ist der normale Gang. Die Freigabe A gilt weiter, bis Kaskade {auftrag['kaskade']} "
+                         "durch ist: Nennt stand wieder "
                          "einen Befehl, committest du vorher, was stand nennt, und fährst ihn ohne neue Frage mit "
                          "werkbank.py fahren. Braucht ein Schritt den Menschen (eine Entscheidung, ein Fund an ihn, "
                          "ein Halt, dessen Ursache du nicht belegen kannst), hältst du an und fragst ihn.")

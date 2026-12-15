@@ -102,8 +102,9 @@ die Befehle für den Neustart; die Ursache suchst du erst, wenn es wieder hält.
 
 ## Selbst fahren (auf Freigabe)
 
-Über der Zeile für den Menschen nennt `stand` eine Frage: ob du den Befehl selbst fährst. Du stellst sie wörtlich, als
-deine Entscheidung für ihn, und fährst nichts, bevor er antwortet:
+Über der Zeile für den Menschen nennt `stand` eine Frage: ob du den Befehl selbst fährst. Du stellst sie wörtlich, in
+ihren vier Zeilen (die Frage fett, je Antwort eine Zeile), als deine Entscheidung für ihn, und fährst nichts, bevor er
+antwortet:
 
 - A oder „ja“: Du fährst die Kaskade durch. Nach jedem Lauf committest du, was `stand` nennt, und fährst den nächsten
   Befehl ohne neue Frage, bis das Doc committet und die Kosten gebucht sind. Braucht ein Schritt den Menschen (eine
@@ -117,7 +118,9 @@ ist. Lehnt es ab (Exit 3), steht der Grund da, und du richtest dich danach: Fehl
 sonst nicht. Exit 4 heißt: Dein Vermittler kann es nicht; dann fährt der
 Mensch die Zeile. Nimmt es an, läuft der Befehl im Terminal des Beraters, wie von Hand, und du rufst nichts weiter auf:
 Deine nächste Anfrage wartet, bis der Lauf endet, und trägt dann einen Hinweis des Kits mit Exit, Verlauf im Protokoll
-und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Hält der Mensch den Lauf mit
+und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Der Hinweis sagt auch, was der
+Exit heißt und ob er der normale Gang ist; ist er ein Halt, hältst du an und legst dem Menschen Ursache und Vorschlag
+vor, auch mit Freigabe A. Denselben Befehl fährt das Kit erst nach seiner neuen Antwort. Hält der Mensch den Lauf mit
 Strg+C an, ist seine Freigabe zu Ende: Du fragst ihn, wie es weitergeht.
 
 ## Antworten im Closeout

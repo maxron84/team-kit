@@ -59,6 +59,7 @@ Was du dann siehst:
   mit „Exit N“ am Ende. Du musst nichts beenden und nichts kopieren.
 - In Cline steht derweil „API Request“: Der Berater wartet, bis der Lauf zu
   Ende ist. Dann liest er Exit und Verlauf und macht weiter.
+- Hält ein Lauf an, fragt dich der Berater, bevor derselbe Befehl noch einmal läuft.
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
 - Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du

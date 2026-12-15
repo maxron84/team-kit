@@ -291,11 +291,17 @@ OHNE_BEWEIS = "WERKBANK_STAND_OHNE_BEWEIS"
 # der der Consultant die Option bei meiner Freigabe erhält, im Terminal die Befehle selbständig auszuführen, das
 # Terminalerlebnis für den Nutzer soll wie vorher gleich bleiben!“ Die Antworten sind fest, das Kit liest sie
 # (consultant.freigabe): A und ja fahren durch, B fährt einen Lauf.
-FRAGE = ("Soll ich den Befehl selbst im Terminal fahren? A: ja, und die Kaskade weiter bis zum Ende; ich halte nur an, "
-         "wenn ich dich brauche. B: ja, nur diesen Lauf. C: nein, du fährst ihn selbst.")
-SELBST = (f"Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, wörtlich: „{FRAGE}“ Auf A, B oder ja: "
-          "werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Gilt seine Freigabe A dieser "
-          "Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal.")
+FRAGE = "Soll ich den Befehl selbst im Terminal fahren?"
+# Welle S39 (Kit-BL-478): Die Frage steht fett, je Antwort eine Zeile. Der Owner, 2026-12-15, als der Berater sie als
+# einen Absatz stellte: „"Soll ich den Befehl fahren" das kann man auch ansehnlicher formatieren!“
+ANTWORTEN = ("**A** — ja, und die Kaskade weiter bis zum Ende; ich halte nur an, wenn ich dich brauche.",
+             "**B** — ja, nur diesen Lauf.",
+             "**C** — nein, du fährst ihn selbst.")
+FRAGE_BLOCK = f"**{FRAGE}**\n" + "\n".join(f"- {antwort}" for antwort in ANTWORTEN)
+SELBST = ("Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, genau in diesen vier Zeilen:\n"
+          f"{FRAGE_BLOCK}\n"
+          "Auf A, B oder ja: werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Gilt seine "
+          "Freigabe A dieser Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal.")
 
 
 def lage_aus_text(text):

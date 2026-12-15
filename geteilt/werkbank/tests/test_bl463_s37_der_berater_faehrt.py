@@ -161,7 +161,7 @@ def test_stand_fragt_vor_der_zeile_und_nennt_sie_zuletzt(git_repo, monkeypatch, 
     assert stand.stand(git_repo) == 0
     aus = capsys.readouterr().out
     assert aus.endswith(f"\n{stand.SELBST}\nBefehl für den Menschen, wörtlich: {aushaertung.befehl(PLAN)}\n"), aus
-    assert f"wörtlich: „{stand.FRAGE}“" in stand.SELBST and "werkbank.py fahren, allein in einem Aufruf" in stand.SELBST
+    assert stand.FRAGE_BLOCK in stand.SELBST and "werkbank.py fahren, allein in einem Aufruf" in stand.SELBST
     lage = stand.lage_aus_text(aus)
     assert (lage["kaskade"], lage["plan"], lage["zeile"]) == (7, PLAN, aushaertung.befehl(PLAN)), lage
     assert lage["schritt"].startswith("Schritt 3: Die Sequenz fährt der Mensch mit einem Befehl"), lage
@@ -410,7 +410,8 @@ def test_die_anfrage_wartet_bis_der_lauf_endet(git_repo, lm_studio, monkeypatch,
     letzte = _LmStudio.gesehen[1]["messages"][-1]["content"]
     assert letzte.startswith(text) and "[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): " in letzte, letzte
     assert 'echo "ein Lauf"; exit 3 endete nach 0 s mit Exit 3.' in letzte, letzte
-    assert "Die Freigabe A gilt weiter, bis Kaskade 7 durch ist" in letzte and "stand sagt jetzt: Schritt 3" in letzte
+    assert "Exit 3 heißt: die Startprüfung hielt an" in letzte and "stand sagt jetzt: Schritt 3" in letzte, letzte
+    assert "Das ist ein Halt, kein normaler Gang" in letzte and "gilt weiter" not in letzte, "Welle S40 (Kit-BL-479)"
     assert "\nein Lauf\nExit 3\n" in "\n" + capfd.readouterr().out, "im Terminal wie von Hand"
 
 
