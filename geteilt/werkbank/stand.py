@@ -34,6 +34,10 @@ der nächste Schritt, sie mit zu committen (die Startprüfung der Sequenz hielt 
 letzte offene Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, geht der Schritt zum Closeout statt zu einem
 neuen Lauf der Sequenz (im Feld baute der Berater ihn trotzdem in den Befehl ein, Exit 47). Schritt 4 nennt die
 Domäne aus der Konfiguration statt `<domaene>` (der Berater riet den Namen des Projekts).
+
+Welle S37 (Kit-BL-463): Auch der Closeout hat eine Zeile (der Abschluss des Architekten, die Buchung samt Commit des
+Ledgers), und vor jeder Zeile steht die Frage, ob der Berater sie selbst fährt (SELBST): Auf A, B oder ja ruft er
+`werkbank.py fahren`, und sein Vermittler fährt sie im Terminal (consultant.Fahrer).
 """
 import json
 import os
@@ -225,6 +229,51 @@ def naechster_befehl(plan, da, gebaut, im_plan):
     return aushaertung.befehl_plan(plan)
 
 
+def befehl_schluss(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, domaene_wert="<domaene>", gebucht=False):
+    """Die Zeile zum Closeout (Welle S37, Kit-BL-463), in der Folge von naechster_schritt: der Abschluss des
+    Architekten, wenn alle Stufen gebaut sind und die Fragen fehlen oder alle Antworten stehen, die Buchung samt Commit
+    von .budget-ledger, wenn das Doc liegt und nichts gebucht ist; sonst leer. Damit fährt der Berater auf Freigabe
+    die Kaskade bis zum Ende."""
+    if da["doc"]:
+        return "" if gebucht else aushaertung.befehl_buchen(n, domaene_wert)
+    if da["fragen"]:
+        return "" if kit_offen or offen_fragen else aushaertung.befehl_abschluss(plan)
+    if im_plan and gebaut >= im_plan:
+        return aushaertung.befehl_abschluss(plan)
+    return ""
+
+
+# Welle S37 (Kit-BL-463): Gesetzt, rechnet stand keinen Beweis in Kopien (doppel.beweis, doppel.auftrag_meldung). So
+# braucht es für werkbank.py fahren eine Sekunde statt bis zu einer Minute; Cline bricht den Befehl nach 30 s ab. Die
+# Beweise ändern die Zeile nur vor dem Plan, und den ganzen Stand hat der Berater vorher selbst gelesen.
+OHNE_BEWEIS = "WERKBANK_STAND_OHNE_BEWEIS"
+
+# Welle S37 (Kit-BL-463): Der Owner, 2026-12-14: „Ich möchte jetzt eine Option über die Hook oder wie auch immer, in
+# der der Consultant die Option bei meiner Freigabe erhält, im Terminal die Befehle selbständig auszuführen, das
+# Terminalerlebnis für den Nutzer soll wie vorher gleich bleiben!“ Die Antworten sind fest, das Kit liest sie
+# (consultant.freigabe): A und ja fahren durch, B fährt einen Lauf.
+FRAGE = ("Soll ich den Befehl selbst im Terminal fahren? A: ja, und die Kaskade weiter bis zum Ende; ich halte nur an, "
+         "wenn ich dich brauche. B: ja, nur diesen Lauf. C: nein, du fährst ihn selbst.")
+SELBST = (f"Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, wörtlich: „{FRAGE}“ Auf A, B oder ja: "
+          "werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Gilt seine Freigabe A dieser "
+          "Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal.")
+
+
+def lage_aus_text(text):
+    """Was die Ausgabe von stand für einen Lauf nennt (Kit-BL-463): Kaskade (Zahl oder None), Plan, der Text des
+    nächsten Schritts und die Zeile für den Menschen (je "" ohne)."""
+    lage = {"kaskade": None, "plan": "", "schritt": "", "zeile": ""}
+    for zeile in (text or "").split("\n"):
+        m = re.match(r"Kaskade (\d+): Plan (\S+) \(", zeile)
+        if m and lage["kaskade"] is None:
+            lage["kaskade"], lage["plan"] = int(m.group(1)), m.group(2)
+        elif zeile.startswith("Nächster Schritt laut Briefing: "):
+            lage["schritt"] = zeile.split(": ", 1)[1].strip()
+        elif zeile.startswith("Befehl für den Menschen, wörtlich: "):
+            lage["zeile"] = zeile.split(": ", 1)[1].strip()
+    return lage
+
+
 def plan_zum_auftrag(wurzel):
     """Der Plan zum Auftrag der höchsten Kaskade im Plan-Ordner: <plan-ordner>/team-kaskade-<N>-<name>/auftrag.md
     gibt <plan-ordner>/team-kaskade-<N>-<name>.md, relativ zur Wurzel mit `/`; ohne Auftrag leer (BL-392)."""
@@ -390,8 +439,9 @@ def stand(wurzel):
           + (f" (offen: {', '.join(([abschluss.KIT_ZEILE] if kit_offen else []) + [str(k) for k in offen_fragen])})"
              if kit_offen or offen_fragen else "") + f", Doc {'ja' if da['doc'] else 'nein'}")
     eskaliert = False
+    beweisen = not os.environ.get(OHNE_BEWEIS)  # Kit-BL-463: werkbank.py fahren braucht die Kopien nicht
     for hm, status in offene_funde(wurzel):
-        b = doppel.beweis(wurzel, hm) if status.startswith("an Mensch eskaliert") else None
+        b = doppel.beweis(wurzel, hm) if beweisen and status.startswith("an Mensch eskaliert") else None
         eskaliert = eskaliert or status.startswith("an Mensch eskaliert")
         print(f"Offen im Beutebuch: {hm} ({status})" + (
             f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt)"
@@ -400,7 +450,8 @@ def stand(wurzel):
         print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
               "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "
               "setzen, den Entscheid als Grund; keine Kaskade dafür (Kit-BL-471).")
-    auftrag_satz = doppel.auftrag_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
+    auftrag_satz = (doppel.auftrag_meldung(wurzel, pfade["auftrag"])
+                    if beweisen and da["auftrag"] and not da["plan"] else "")
     if auftrag_satz:
         print(auftrag_satz)
     lose = da["plan"] and not _git(wurzel, "ls-files", "--", plan)
@@ -443,8 +494,10 @@ def stand(wurzel):
     for zeile in _git(wurzel, "log", "--format=%h %s", "-3").split("\n"):
         if zeile:
             print(zeile[:110])
+    domaene_wert = domaene(wurzel)
+    gebucht = bool(da["doc"]) and kosten_gebucht(wurzel, n)
     schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
-                                domaene(wurzel), gebucht=bool(da["doc"]) and kosten_gebucht(wurzel, n))
+                                domaene_wert, gebucht=gebucht)
     eigen = schritt
     if auftrag_satz:
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
@@ -476,7 +529,8 @@ def stand(wurzel):
         schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
                    "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "
                    "ein neuer Plan ohne die Stufe, mit einem Auftrag für das, was noch fehlt.")
-    zeile = naechster_befehl(plan, da, gebaut, im_plan) if schritt == eigen else ""
+    zeile = (naechster_befehl(plan, da, gebaut, im_plan) or befehl_schluss(
+        plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, domaene_wert, gebucht)) if schritt == eigen else ""
     if ledger:
         schritt += (" Dazu .budget-ledger committen: Die Läufe haben dort Zeilen gebucht, und die Startprüfung der "
                     "Sequenz hält an einem Baum an, der nicht leer ist (Exit 3, Kit-BL-447).")
@@ -488,5 +542,6 @@ def stand(wurzel):
                     "Startprüfung an (Exit 3), nach einem Abbruch der Wiederanlauf (Exit 42, Kit-BL-470).")
     print("Nächster Schritt laut Briefing: " + schritt)
     if zeile:
+        print(SELBST)
         print("Befehl für den Menschen, wörtlich: " + zeile)
     return 0

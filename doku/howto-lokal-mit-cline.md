@@ -16,8 +16,8 @@ steht hier, wo du bist und was als Nächstes kommt.
 
 | Wer | Wo | Was |
 |---|---|---|
-| **Du** | im Terminal und in Cline | Du startest jeden Lauf und entscheidest. |
-| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir, beantwortet die Fragen des Abschlusses und gibt dir jeden Befehl fertig zum Kopieren. Er startet nichts selbst. |
+| **Du** | in Cline und im Terminal | Du entscheidest; jeden Lauf gibst du frei oder startest ihn selbst. |
+| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. |
 | **Die Rollen** | im Loop, nach deinem Befehl | Der Architekt plant, Ralph baut, Harry und Marv suchen Fehler, Frank behebt sie, Axel ermittelt, was Frank nicht schafft. |
 
 Fehler im Kit selbst meldest du mit `./kit-melden.sh`; die behebt, wer das Kit
@@ -25,11 +25,11 @@ pflegt.
 
 **Drei Regeln, die immer gelten**
 
-1. **Das Modell kann nur einer nutzen.** Vor jedem Lauf beendest du den
-   Berater mit **Strg+C** in seinem Terminal. Läuft er noch, endet der Lauf mit
+1. **Das Modell kann nur einer nutzen.** Fährst du einen Lauf selbst, beendest
+   du vorher den Berater mit **Strg+C** in seinem Terminal. Läuft er noch, endet der Lauf mit
    Exit 42, und die Meldung sagt: „Der Berater läuft und hält die Sperre“.
-2. **Nach jedem Lauf** beginnst du in Cline eine neue Aufgabe mit „Weiter mit
-   K<N>.“ und der Exit-Zahl, etwa „Weiter mit K1, Exit 0.“ Der Berater liest
+2. **Nach jedem Lauf, den du selbst gefahren hast,** beginnst du in Cline eine
+   neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter mit K1, Exit 0.“ Der Berater liest
    den Stand selbst und sagt dir, was als Nächstes kommt. Starten musst du ihn
    dafür nicht: Läuft dein Terminal in tmux und steht es im Ordner des
    Projekts, ohne dass dort gerade etwas läuft, tippt Cline den Befehl dort
@@ -42,6 +42,28 @@ pflegt.
    ging der Berater gleich wieder aus; den Grund zeigt das Terminal.
 3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
    `python3 team/werkbank/werkbank.py stand`
+
+**Der Berater fährt selbst** (seit Welle S37 des Kits)
+
+Bevor ein Lauf ansteht, fragt dich der Berater, ob er ihn selbst fährt. Du
+antwortest mit A, B oder C:
+
+- **A** (oder „ja“): Er fährt die Kaskade durch, Lauf für Lauf bis zum
+  gebuchten Abschluss, und hält nur an, wenn er dich braucht.
+- **B**: Er fährt nur diesen einen Lauf und fragt vor dem nächsten wieder.
+- **C**: Du fährst ihn selbst, wie bisher (die drei Regeln oben).
+
+Was du dann siehst:
+
+- Der Lauf erscheint im Terminal des Beraters, als hättest du ihn getippt,
+  mit „Exit N“ am Ende. Du musst nichts beenden und nichts kopieren.
+- In Cline steht derweil „API Request“: Der Berater wartet, bis der Lauf zu
+  Ende ist. Dann liest er Exit und Verlauf und macht weiter.
+- **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
+  dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
+- Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf.
+- Brichst du die Aufgabe in Cline ab, läuft der Lauf im Terminal weiter.
+  Schreib danach „Weiter mit K<N>.“
 
 **Der Kreislauf einer Kaskade**
 
@@ -187,7 +209,9 @@ Cline ist hier der **Berater**: Er liest sein Briefing
 ## 6. Eine Kaskade
 
 Eine Kaskade baut **eine** Sache. Der Berater hilft dir; Rollen und Läufe
-startest du selbst, im Terminal.
+startest du selbst im Terminal, oder er fährt sie auf deine Freigabe (oben,
+„Der Berater fährt selbst“). Dann entfällt alles, was hier vom Beenden des
+Beraters steht.
 
 **Wichtig:** Das Modell kann immer nur einer nutzen. Vor jedem Lauf (Plan,
 Aushärtung, Bau, Abschluss) beendest du den Berater mit **Strg+C** in seinem

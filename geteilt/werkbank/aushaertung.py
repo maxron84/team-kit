@@ -353,6 +353,42 @@ def befehl_plan(plan, bahn=None):
             f'env -u OPENROUTER_API_KEY ./architekt.sh aushaertung {plan}; echo "Exit $?"')
 
 
+# Welle S37 (Kit-BL-463): Auch der Closeout hat eine Zeile, damit der Berater die Kaskade auf Freigabe bis zum Ende
+# fahren kann (werkbank.py fahren); ohne sie hielt er vor dem Abschluss an.
+ENDE = {"bash": '; echo "Exit $?"', "pwsh": '; "Exit $LASTEXITCODE"'}
+
+
+def befehl_abschluss(plan, bahn=None):
+    """Der Abschluss des Architekten für plan in einer Zeile für den Menschen (Kit-BL-463): der erste Lauf legt die
+    Fragen an, derselbe Befehl schreibt nach den Antworten das Doc; ohne OPENROUTER_API_KEY, mit der Exit-Zahl."""
+    bahn = _bahn(bahn)
+    if bahn == "pwsh":
+        return f"{OHNE_SCHLUESSEL_PWSH}.\\architekt.cmd abschluss {plan}" + ENDE[bahn]
+    return f"env -u OPENROUTER_API_KEY ./architekt.sh abschluss {plan}" + ENDE[bahn]
+
+
+def befehl_buchen(n, domaene, bahn=None):
+    """Die Buchung der Kosten von Kaskade n mit team-status und der Commit von .budget-ledger in einer Zeile
+    (Kit-BL-463, wie Kit-BL-459 verlangt); ohne bekannte Domäne (etwa <domaene>) leer."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", str(domaene or "")):
+        return ""
+    bahn = _bahn(bahn)
+    nachricht = f"chore(budget): Kosten Kaskade {n} gebucht"
+    if bahn == "pwsh":
+        return (f".\\team-status.cmd --rollen-abschluss {n} {domaene}; if ($LASTEXITCODE -eq 0) {{ git add "
+                f'.budget-ledger; git commit -m "{nachricht}" }}' + ENDE[bahn])
+    return (f"./team-status.sh --rollen-abschluss {n} {domaene} && git add .budget-ledger && "
+            f'git commit -m "{nachricht}"' + ENDE[bahn])
+
+
+def ohne_ende(zeile):
+    """Die Zeile ohne die Exit-Zahl am Ende (Kit-BL-463): Das Kit fährt nur den Befehl und nennt den Exit selbst."""
+    for ende in ENDE.values():
+        if zeile.endswith(ende):
+            return zeile[:-len(ende)]
+    return zeile
+
+
 def skript(plan, fokus_text, bahn=None):
     """Die Sequenz von plan als Skript in der Bahn bash oder pwsh (Kit-BL-460). Es wechselt in die Wurzel des Repos
     und setzt Zeiger und Stufe nur, wenn .ralph-plan noch nicht plan nennt: Nach einem Halt fährt derselbe Befehl ab

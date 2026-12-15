@@ -283,6 +283,15 @@ HILFE_ENDE = """Verben:
                                 Auftrag, Plan, Sequenz, gebaute Stufen, Fragen und Doc des Closeouts,
                                 offene Funde, abweichende Kit-Dateien, Protokoll, Baum, der naechste
                                 Schritt laut Briefing
+  fahren                        Der Berater faehrt auf Freigabe des Menschen (Welle S37): Der laufende
+                                Vermittler faehrt die Zeile, die stand nennt, in seinem Terminal, wie
+                                von Hand (Strg+C haelt dort nur den Lauf an), und haelt die naechste
+                                Anfrage des Beraters an, bis der Lauf endet; dann traegt sie Exit,
+                                Verlauf und den naechsten Schritt. Freigabe heisst: die letzte Eingabe
+                                des Menschen ist A oder ja (die Kaskade durch) oder B (ein Lauf) auf die
+                                Frage aus stand. Nur unter Linux
+                                Exit 3: ohne Freigabe, ohne Zeile, Baum nicht leer, ein Lauf laeuft
+                                Exit 4: kein Vermittler mit S37 zu erreichen (die Zeile von Hand fahren)
   fakten <plan> [<antwort> [<teil>]]
                                 Gedaechtnisstuetze des Beraters, ohne Modell: die Belege der ersten
                                 offenen Antwort der Fragen-Datei (oder der genannten, 1 bis 6), was das
@@ -330,6 +339,8 @@ Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_BERATER_PORT  der Port, den der Hook in Cline prueft (1235 wie der Vermittler; fuer die Tests)
   WERKBANK_TMUX     Aufruf von tmux fuer den Hook in Cline (tmux; die Tests geben einen eigenen Server an)
   WERKBANK_HOOK_WARTEN_S  so lange wartet der Hook in Cline, bis der Berater lauscht, den er gestartet hat (25)
+  WERKBANK_STAND_OHNE_BEWEIS  gesetzt: stand rechnet keine Beweise in Kopien (so fragt der Vermittler fuer
+                    fahren, Welle S37; leer)
   WERKBANK_HEIM     Daten der Maschine, nie im Repo: Verlaeufe, Datensaetze der Benchmarks,
                     Arbeitsordner des Messstands (~/.werkbank)
   WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl
@@ -406,6 +417,7 @@ def _parser():
                            help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
     co.add_argument("--entfernt", action="store_true")
     verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
+    verben.add_parser("fahren", add_help=False, help="Zeile von stand auf Freigabe im Terminal des Beraters fahren")
     ei = verben.add_parser("einstellen", add_help=False, help="Hoster, Adresse, Schluessel und Modell der Werkbank")
     ei.add_argument("zuweisungen", nargs="*", metavar="name=wert")
     ei.add_argument("--aus-cline", action="store_true", dest="aus_cline")
@@ -937,6 +949,10 @@ def main(argv=None):
         return _consultant(args.entfernt or openrouter.an())
     if args.verb == "stand":
         return stand.stand(Path(os.getcwd()))
+    if args.verb == "fahren":
+        code, text = consultant.fahren_rufen(Path(os.getcwd()))
+        print(text)
+        return code
     if args.verb == "doppel":
         return _doppel(args.hm, args.setzen)
     if args.verb == "verwerfen":

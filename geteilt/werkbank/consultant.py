@@ -13,12 +13,28 @@ Seit Welle S19 (Kit-BL-430, BL-431) steht je Antwort eine Zeile im Terminal (Dau
 Denkstufe bekommt zu LM Studio `medium` wie in der Werkbank, nach einer leeren Antwort an der Grenze einmal `low`; eine
 solche Antwort meldet der Vermittler als WARNING mit dem Rat für Cline. Schreibt der Berater mit `editor` in den
 Produktivcode, die Tests, `team/`, `TEAM.md` oder den Notizordner, meldet er das als WARNING und hängt der nächsten
-Anfrage einen Hinweis an das Modell an. Gesperrt wird nichts (Entscheid des Owners vor S7: „Ohne Käfig“)."""
+Anfrage einen Hinweis an das Modell an. Gesperrt wird nichts (Entscheid des Owners vor S7: „Ohne Käfig“).
+
+Seit Welle S37 (Kit-BL-463) fährt der Vermittler auf Freigabe des Menschen die Zeile, die `stand` nennt, selbst im
+Terminal des Beraters (Fahrer, werkbank.py fahren). Der Owner, 2026-12-14: „Ich möchte jetzt eine Option über die Hook
+oder wie auch immer, in der der Consultant die Option bei meiner Freigabe erhält, im Terminal die Befehle selbständig
+auszuführen, das Terminalerlebnis für den Nutzer soll wie vorher gleich bleiben!“ und „Außerdem soll er den Verlauf
+abklopfen und am Ende jeweils den Exit Code auswerten, verarbeiten, weiterverfahren, jeweils mit Haltepunkt oder auch
+ganz ohne, bis die Kaskade jeweils durch ist.“ Cline 4.1.28 lässt einen Befehl des Beraters höchstens 30 Sekunden
+laufen (im Modus backgroundExec; im Terminal von VS Code macht es nach 300 Sekunden ohne ihn weiter), und es handelt
+nur auf eine Nachricht des Menschen. Darum fährt nicht Cline den Lauf, sondern der Vermittler: Er gibt die Sperre von
+LM Studio ab, fährt die Zeile im Vordergrund seines Terminals (dieselbe Ausgabe, Strg+C hält dort nur den Lauf an),
+nimmt Sperre und Modell danach wieder und hält bis dahin die nächste Anfrage des Beraters an; sie geht mit einem
+Hinweis des Kits weiter: Exit, Verlauf im Protokoll, der nächste Schritt laut `stand`."""
+import hmac
 import http.client
 import http.server
 import json
 import os
 import re
+import secrets
+import signal
+import subprocess
 import sys
 import threading
 import time
@@ -360,6 +376,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     modell = None
     anmeldung = None
     wurzel = None
+    fahrer = None  # Kit-BL-463: der Fahrer des Beraters (Fahrer), sonst nichts davon
     gemeldet = set()
     zustand: ClassVar[dict] = {"leer": False, "hinweise": []}
     sperre = threading.Lock()
@@ -457,7 +474,64 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 ergebnis.append(zeile)
         return b"\n".join(ergebnis)
 
+    def _fahren_anfrage(self):
+        """Kit-BL-463: werkbank.py fahren bittet um einen Lauf, mit dem Schlüssel aus fahren_datei im Kopf
+        KOPF_SCHLUESSEL; ohne ihn 403. Die Antwort ist JSON mit ok und text (Fahrer.annehmen)."""
+        laenge = int(self.headers.get("Content-Length") or 0)
+        if laenge > 0:
+            self.rfile.read(laenge)
+        schluessel = self.headers.get(KOPF_SCHLUESSEL) or ""
+        if self.command != "POST" or not hmac.compare_digest(schluessel, self.fahrer.schluessel):
+            status, ok, text = 403, False, "Nicht erlaubt: nur werkbank.py fahren mit dem Schlüssel des Vermittlers."
+        else:
+            status = 200
+            ok, text = self.fahrer.annehmen()
+        daten = json.dumps({"ok": ok, "text": text}, ensure_ascii=False).encode("utf-8")
+        self.send_response_only(status, "OK" if status == 200 else "Forbidden")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(daten)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(daten)
+        self.wfile.flush()
+
+    def _halten(self, strom):
+        """Kit-BL-463: Während eines Laufs wartet die Anfrage des Beraters, bis er endet und Sperre und Modell wieder da
+        sind. Mit strom gehen der Kopf gleich und alle LEBENSZEICHEN_S Sekunden ein Kommentar an Cline: So lebt die
+        Verbindung, und das Modell sieht nichts davon. False, wenn Cline gegangen ist oder der Vermittler endet."""
+        try:
+            if strom:
+                self.send_response_only(200, "OK")
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.flush()
+
+            def lebenszeichen():
+                if strom:
+                    self.wfile.write(LEBENSZEICHEN)
+                    self.wfile.flush()
+
+            self.fahrer.warten_bis_frei(lebenszeichen)
+        except OSError:
+            return False
+        return not self.fahrer.ende
+
+    def _strom_fehler(self, text):
+        """Kit-BL-463: Ein Fehler, nachdem der Kopf schon ging (_halten): als Ereignis error im Strom, wie OpenAI ihn
+        schickt; Cline zeigt ihn."""
+        daten = json.dumps({"error": {"message": text, "type": "server_error"}}, ensure_ascii=False)
+        try:
+            self.wfile.write(b"data: " + daten.encode("utf-8") + b"\n\n")
+            self.wfile.flush()
+        except OSError:
+            pass
+
     def _weiter(self):
+        if self.fahrer is not None and self.path.split("?")[0].rstrip("/") == FAHREN_PFAD:
+            self._fahren_anfrage()
+            return
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
             teile = []
             try:
@@ -478,7 +552,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         else:
             laenge = int(self.headers.get("Content-Length") or 0)
             koerper = self.rfile.read(laenge) if laenge > 0 else None
-        anfrage, stufe, gesetzt = None, None, False
+        anfrage, stufe, gesetzt, kopf_gesendet = None, None, False, False
         if koerper is not None:
             try:
                 daten = json.loads(koerper)
@@ -489,6 +563,12 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 if ordner and not gleicher_ordner(ordner, self.wurzel):
                     self._abweisen(ordner)
                     return
+                if self.fahrer is not None:  # Kit-BL-463: die Freigabe merken; während eines Laufs warten
+                    self.fahrer.eingabe_merken(daten["messages"])
+                    if self.fahrer.belegt():
+                        kopf_gesendet = bool(daten.get("stream"))
+                        if not self._halten(kopf_gesendet):
+                            return
                 geaendert = False
                 if any(isinstance(n, dict) and n.get("role") == "assistant" and "reasoning_content" in n
                        for n in daten["messages"]):
@@ -516,6 +596,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         geaendert = gesetzt = True
                 with self.sperre:
                     hinweise, self.zustand["hinweise"] = self.zustand["hinweise"], []
+                if self.fahrer is not None:
+                    hinweise = self.fahrer.hinweise_abholen() + hinweise  # Kit-BL-463: das Ende des Laufs
                 if hinweise and daten["messages"] and isinstance(daten["messages"][-1], dict):
                     _anhaengen(daten["messages"][-1], "\n\n".join(hinweise))  # Kit-BL-431
                     geaendert = True
@@ -539,18 +621,26 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         except OSError as fehler:
             verbindung.close()
             sys.stderr.write(f"[consultant] {name} nicht erreichbar: {fehler}\n")
-            self.send_error(502, f"{name} nicht erreichbar")
+            if kopf_gesendet:
+                self._strom_fehler(f"{name} nicht erreichbar")
+            else:
+                self.send_error(502, f"{name} nicht erreichbar")
             return
         gesammelt = []
         try:
-            self.send_response_only(erg.status, erg.reason)
-            for name, wert in erg.getheaders():
-                if name.lower() not in self.WEG:
-                    self.send_header(name, wert)
-            self.send_header("Connection", "close")
-            self.end_headers()
+            if not kopf_gesendet:  # nach _halten ging der Kopf schon (Kit-BL-463)
+                self.send_response_only(erg.status, erg.reason)
+                for kopfname, wert in erg.getheaders():
+                    if kopfname.lower() not in self.WEG:
+                        self.send_header(kopfname, wert)
+                self.send_header("Connection", "close")
+                self.end_headers()
             inhalt_typ = (erg.getheader("Content-Type") or "").lower()
-            if "text/event-stream" in inhalt_typ:
+            if kopf_gesendet and erg.status >= 400:
+                roh = erg.read()
+                gesammelt.append(roh)
+                self._strom_fehler(f"{name} antwortete mit {erg.status}: {roh[:300].decode('utf-8', 'replace')}")
+            elif "text/event-stream" in inhalt_typ:
                 puffer = b""
                 while True:
                     stueck = erg.read1(65536)
@@ -620,6 +710,454 @@ def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=Non
     return server
 
 
+# --- Welle S37 (Kit-BL-463): Der Berater fährt auf Freigabe -----------------------------------------------------------
+
+FAHREN_PFAD = "/werkbank/fahren"
+KOPF_SCHLUESSEL = "X-Werkbank-Fahren"
+LEBENSZEICHEN = b": werkbank: der Lauf laeuft\n\n"  # ein Kommentar im Strom; Cline und das Modell sehen ihn nicht
+FAHREN_ZEIT_S = 25  # so lange wartet werkbank.py fahren auf den Vermittler; Cline bricht einen Befehl nach 30 s ab
+LEBENSZEICHEN_S = 15  # Abstand der Lebenszeichen an Cline, solange ein Lauf läuft
+WIEDER_S = 120  # so lange sucht der Vermittler nach einem Lauf die Sperre von LM Studio, bevor er aufgibt
+HOOK_RAHMEN = re.compile(r"<hook_context\b.*?</hook_context>", re.S)
+FUELLWORTE = frozenset({"bitte", "gerne", "ok", "okay"})
+OHNE_FREIGABE = ("Ohne Freigabe fährt das Kit keinen Lauf (Kit-BL-463). Frag den Menschen mit der Frage aus stand "
+                 "(Selbst fahren) und ruf werkbank.py fahren erst nach seiner Antwort A, B oder ja; auf C gibst du ihm "
+                 "die Zeile aus stand.")
+OHNE_BERATER = ("Der Vermittler des Beraters ist nicht zu erreichen, oder er läuft mit einem Kit von vor Welle S37: "
+                "Gib dem Menschen die Zeile aus stand; er fährt sie selbst (Kit-BL-463).")
+
+
+def fahren_datei():
+    """Wo werkbank.py fahren den Vermittler findet (Kit-BL-463): neben der Sperre von LM Studio mit der Endung .fahren;
+    JSON mit Port, Schlüssel, Wurzel und pid, nur für den Nutzer lesbar."""
+    return lmsteuerung.sperrdatei().with_suffix(".fahren")
+
+
+def _klartext(inhalt):
+    """Der Text einer Nachricht (_inhalt); ein JSON-Text, wie Cline ein Werkzeugergebnis schickt, ausgepackt: der Wert
+    unter answer, response, text oder result, sonst alle Texte darin."""
+    text = _inhalt(inhalt).strip()
+    if text[:1] not in ('"', "{", "["):
+        return text
+    try:
+        wert = json.loads(text)
+    except ValueError:
+        return text
+    if isinstance(wert, dict):
+        for schluessel in ("answer", "response", "text", "result"):
+            if isinstance(wert.get(schluessel), str):
+                return wert[schluessel].strip()
+    teile = []
+
+    def sammeln(w):
+        if isinstance(w, str):
+            teile.append(w)
+        elif isinstance(w, dict):
+            for v in w.values():
+                sammeln(v)
+        elif isinstance(w, list):
+            for v in w:
+                sammeln(v)
+
+    sammeln(wert)
+    return "\n".join(teile).strip()
+
+
+def letzte_eingabe(nachrichten):
+    """Die letzte Eingabe des Menschen in den Nachrichten einer Anfrage von Cline (Kit-BL-463) als (Stelle, Text):
+    eine Nachricht mit Rolle user ohne Clines Umgebung und ohne Zusatz eines Hooks, die keine Wiederaufnahme und keine
+    Bitte um Verdichtung ist, oder seine Antwort auf Clines Werkzeug ask_question (Rolle tool); sonst None."""
+    if not isinstance(nachrichten, list):
+        return None
+    fragen = set()
+    for n in nachrichten:
+        if isinstance(n, dict) and n.get("role") == "assistant" and isinstance(n.get("tool_calls"), list):
+            for aufruf in n["tool_calls"]:
+                funktion = aufruf.get("function") if isinstance(aufruf, dict) else None
+                if isinstance(funktion, dict) and funktion.get("name") == "ask_question" and aufruf.get("id"):
+                    fragen.add(aufruf["id"])
+    for stelle in range(len(nachrichten) - 1, -1, -1):
+        n = nachrichten[stelle]
+        if not isinstance(n, dict):
+            continue
+        if n.get("role") == "tool" and n.get("tool_call_id") in fragen:
+            return stelle, _klartext(n.get("content"))
+        if n.get("role") != "user":
+            continue
+        text = HOOK_RAHMEN.sub("", UMGEBUNG.sub("", _inhalt(n.get("content")))).strip()
+        if text and not text.startswith(("[TASK RESUMPTION]", VERDICHTUNG)):
+            return stelle, text
+    return None
+
+
+def freigabe(text):
+    """Die Freigabe in einer Eingabe des Menschen auf die Frage aus stand (Kit-BL-463): "A" für A oder ja (die Kaskade
+    durchfahren), "B" für B (nur dieser Lauf), sonst None. Es zählt nur eine kurze Antwort (Füllworte wie bitte
+    zählen nicht mit) oder eine Option aus ask_question, die mit A: oder B: beginnt; was anderes, auch C, ist keine."""
+    roh = (text or "").strip().lstrip("„“\"'*").strip()
+    m = re.match(r"([AaBb])\s*[:)]", roh)
+    if m:
+        return m.group(1).upper()
+    woerter = [w for w in re.findall(r"[a-zäöüß]+", roh.lower()) if w not in FUELLWORTE]
+    if woerter in (["a"], ["ja"], ["ja", "a"], ["a", "ja"]):
+        return "A"
+    if woerter in (["b"], ["ja", "b"], ["b", "ja"]):
+        return "B"
+    return None
+
+
+def _git_offen(wurzel):
+    """Die Pfade aus git status (je Datei, auch in neuen Ordnern), ohne Anführungszeichen; ohne Git leer."""
+    r = subprocess.run(["git", "-C", str(wurzel), "status", "--porcelain", "--untracked-files=all"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        return []
+    return [z[3:].split(" -> ", 1)[-1].strip().strip('"') for z in r.stdout.split("\n") if len(z) > 3]
+
+
+def _dauer(sekunden):
+    minuten = int(sekunden // 60)
+    return f"{minuten} min {int(sekunden % 60)} s" if minuten else f"{int(sekunden)} s"
+
+
+class Fahrer:
+    """Kit-BL-463 (Welle S37): fährt auf Freigabe des Menschen die Zeile, die stand nennt, im Terminal des Beraters.
+
+    werkbank.py fahren fragt über den Vermittler an (annehmen): Das Kit prüft die Freigabe in der letzten Eingabe des
+    Menschen (freigabe; A gilt bis zum Ende der Kaskade, B für einen Lauf), dass stand eine Zeile nennt und der Baum
+    nichts Offenes trägt, was der Lauf nicht selbst schreibt. Den Lauf fährt der Hauptfaden (schleife): Sperre ab,
+    die Zeile ohne die Exit-Zahl in bash im Vordergrund, „Exit N“ wie von Hand, danach stand, Sperre und Modell
+    wieder. Strg+C hält dort nur den Lauf an, und die Freigabe endet. Die Anfragen des Beraters warten so lange
+    (warten_bis_frei) und bekommen dann den Hinweis des Kits (hinweise_abholen)."""
+
+    def __init__(self, wurzel, werkbank=None):
+        self.wurzel = Path(wurzel)
+        self.werkbank = Path(werkbank) if werkbank else Path(__file__).resolve().parent / "werkbank.py"
+        self.schluessel = secrets.token_hex(16)
+        self.bedingung = threading.Condition()
+        self.auftrag = None
+        self.laeuft = False
+        self.ende = False
+        self.hinweise = []
+        self.eingabe = None
+        self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
+        self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
+        self.kaskade_der = {}  # Eingabe mit A: die Kaskade, für die sie gilt
+        self.strg_c = False
+
+    def eingabe_merken(self, nachrichten):
+        eingabe = letzte_eingabe(nachrichten)
+        with self.bedingung:
+            self.eingabe = eingabe
+
+    def belegt(self):
+        with self.bedingung:
+            return self.laeuft
+
+    def hinweise_abholen(self):
+        with self.bedingung:
+            hinweise, self.hinweise = self.hinweise, []
+        return hinweise
+
+    def beenden(self):
+        """Der Vermittler endet: Wartende Anfragen gehen nicht mehr weiter."""
+        with self.bedingung:
+            self.ende = True
+            self.bedingung.notify_all()
+
+    def warten_bis_frei(self, lebenszeichen):
+        """Wartet, bis kein Lauf mehr läuft oder der Vermittler endet; dazwischen alle LEBENSZEICHEN_S Sekunden
+        lebenszeichen() (ein OSError daraus geht an den Aufrufer: Cline ist gegangen)."""
+        while True:
+            with self.bedingung:
+                if not self.laeuft or self.ende:
+                    return
+                self.bedingung.wait(LEBENSZEICHEN_S)
+                if not self.laeuft or self.ende:
+                    return
+            lebenszeichen()
+
+    def lage(self):
+        """stand als eigener Prozess, wie der Berater es fährt, nur ohne Beweise in Kopien (stand.OHNE_BEWEIS), gelesen
+        mit stand.lage_aus_text; dazu der Text unter text."""
+        import stand  # spät: stand zieht den Planer nach
+        umgebung = dict(os.environ, **{stand.OHNE_BEWEIS: "1"})  # ohne Beweise in Kopien: eine Sekunde
+        try:
+            r = subprocess.run([sys.executable, str(self.werkbank), "stand"], cwd=self.wurzel, capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=FAHREN_ZEIT_S - 5,
+                               env=umgebung)
+            text = r.stdout
+        except (OSError, subprocess.SubprocessError) as fehler:
+            text = f"stand nicht gelaufen: {fehler}"
+        lage = stand.lage_aus_text(text)
+        lage["text"] = text
+        return lage
+
+    def annehmen(self):
+        """Prüft Freigabe, Zeile und Baum und nimmt den Lauf an (aus dem Faden der Anfrage von werkbank.py fahren);
+        liefert (True, Text für den Berater) oder (False, Grund)."""
+        import aushaertung  # spät: die Zeilen des Kits
+        if sys.platform == "win32":
+            return False, "Selbst fahren gibt es nur unter Linux (die Werkbank kann noch kein pwsh, Kit-BL-387)."
+        with self.bedingung:
+            if self.laeuft:
+                return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
+            eingabe = self.eingabe
+        art = freigabe(eingabe[1]) if eingabe else None
+        if art is None:
+            return False, OHNE_FREIGABE
+        if eingabe in self.zu_ende:
+            return False, ("Der Mensch hat den letzten Lauf mit Strg+C angehalten; damit endete seine Freigabe. Frag "
+                           "ihn, wie es weitergeht (Kit-BL-463).")
+        if art == "B" and eingabe in self.gefahren:
+            return False, ("Die Freigabe B galt für einen Lauf, und der lief schon. Sag dem Menschen, wie er endete, "
+                           "und frag vor dem nächsten wieder mit der Frage aus stand (Kit-BL-463).")
+        lage = self.lage()
+        zeile, plan, n = lage["zeile"], lage["plan"], lage["kaskade"]
+        if not zeile:
+            return False, (f"stand nennt keinen Befehl für einen Lauf, also gibt es nichts zu fahren: "
+                           f"{lage['schritt'] or lage['text'].strip()[:300]}")
+        if art == "A" and self.kaskade_der.setdefault(eingabe, n) != n:
+            return False, (f"Die Freigabe A galt für Kaskade {self.kaskade_der[eingabe]}; das ist Kaskade {n}. Frag "
+                           "den Menschen wieder mit der Frage aus stand (Kit-BL-463).")
+        erlaubt = set()
+        if zeile == aushaertung.befehl_abschluss(plan):
+            erlaubt = {".budget-ledger", (Path(plan).parent / f"kaskade-{n}-abschluss-fragen.md").as_posix()}
+        elif "team-status" in zeile and "--rollen-abschluss" in zeile:
+            erlaubt = {".budget-ledger"}
+        offen = [p for p in _git_offen(self.wurzel) if p not in erlaubt]
+        if offen:
+            return False, (f"Im Baum liegt noch etwas offen: {', '.join(offen[:5])}{' …' if len(offen) > 5 else ''}. "
+                           "Erst committen, was stand nennt (eine Datei des Menschen erst auf seine Antwort), dann "
+                           "werkbank.py fahren noch einmal; die Freigabe gilt weiter (Kit-BL-463).")
+        with self.bedingung:
+            if self.laeuft:
+                return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
+            self.auftrag = {"zeile": zeile, "freigabe": art, "kaskade": n, "eingabe": eingabe}
+            self.laeuft = True
+            self.gefahren.add(eingabe)
+            self.bedingung.notify_all()
+        weiter = (f"bis Kaskade {n} durch ist" if art == "A" else "für diesen einen Lauf")
+        return True, (f"Der Lauf startet jetzt im Terminal des Beraters (Freigabe {art}, {weiter}): {zeile}\n"
+                      "Er läuft ohne dich. Deine nächste Anfrage wartet, bis er endet; dann trägt sie einen Hinweis "
+                      "des Kits mit Exit, Verlauf und dem nächsten Schritt von stand. Ruf bis dahin nichts weiter auf "
+                      "(Kit-BL-463).")
+
+    def schleife(self, halter):
+        """Der Hauptfaden des Vermittlers: wartet bis Strg+C und fährt dazwischen jeden angenommenen Lauf."""
+        while True:
+            self.ein_lauf(halter, self.naechster())
+
+    def naechster(self):
+        """Wartet auf den nächsten angenommenen Lauf und nimmt ihn (Strg+C kommt dazwischen: KeyboardInterrupt)."""
+        with self.bedingung:
+            while self.auftrag is None:
+                self.bedingung.wait(1.0)
+            auftrag, self.auftrag = self.auftrag, None
+        return auftrag
+
+    def ein_lauf(self, halter, auftrag):
+        """Fährt den Lauf (fahren); danach, auch nach einem Fehler, gehen die wartenden Anfragen weiter."""
+        try:
+            return self.fahren(halter, auftrag)
+        finally:
+            with self.bedingung:
+                self.laeuft = False
+                self.bedingung.notify_all()
+
+    def _strg_c(self, *_):
+        self.strg_c = True
+
+    def fahren(self, halter, auftrag):
+        """Ein Lauf: Sperre ab (das Modell bleibt geladen), die Zeile ohne die Exit-Zahl in bash im Vordergrund des
+        Terminals, „Exit N“, dann stand, Sperre und Modell wieder und der Hinweis für die nächste Anfrage."""
+        import aushaertung
+        import protokoll
+        notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+        notizen = notizen if notizen.is_absolute() else self.wurzel / notizen
+        try:
+            vorher = len(protokoll.lies(notizen))
+        except (OSError, ValueError):
+            vorher = None
+        befehl = aushaertung.ohne_ende(auftrag["zeile"])
+        meldung.info("consultant", f"Lauf auf Freigabe {auftrag['freigabe']} des Menschen (Kit-BL-463): {befehl}")
+        halter.frei()
+        self.strg_c, alt = False, None
+        try:
+            alt = signal.signal(signal.SIGINT, self._strg_c)  # Strg+C trifft den Lauf, der Berater bleibt
+        except ValueError:  # nicht im Hauptfaden (nur in Tests)
+            pass
+        start = time.monotonic()
+        try:
+            code = subprocess.Popen(["bash", "-c", befehl], cwd=self.wurzel).wait()
+            if code < 0:  # vom Signal beendet: wie die Shell 128 und die Nummer, nach Strg+C also 130
+                code = 128 - code
+        except OSError as fehler:
+            sys.stderr.write(f"[consultant] Lauf nicht gestartet: {fehler}\n")
+            code = 127
+        finally:
+            if alt is not None:
+                signal.signal(signal.SIGINT, alt)
+        dauer = time.monotonic() - start
+        print(f"Exit {code}", flush=True)
+        abgebrochen = self.strg_c or code == 130
+        if abgebrochen:
+            self.zu_ende.add(auftrag["eingabe"])
+        try:
+            neu = protokoll.lies(notizen)[vorher:] if vorher is not None else []
+        except (OSError, ValueError):
+            neu = []
+        lage = self.lage()
+        with self.bedingung:  # vor der Sperre: Kommt sie nicht wieder, trägt die wartende Anfrage ihn trotzdem
+            self.hinweise.append(self.hinweis(auftrag, befehl, code, dauer, abgebrochen, neu, lage))
+        meldung.info("consultant", f"Lauf zu Ende nach {_dauer(dauer)}, Exit {code}; der Berater macht weiter, sobald "
+                                   "Sperre und Modell wieder da sind")
+        halter.wieder(WIEDER_S)
+        return code
+
+    @staticmethod
+    def hinweis(auftrag, befehl, code, dauer, abgebrochen, eintraege, lage):
+        """Der Hinweis des Kits an den Berater nach einem Lauf: Exit, Verlauf im Protokoll, stand, Freigabe."""
+        import protokoll
+        teile = [f"[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): {befehl} endete nach {_dauer(dauer)} mit "
+                 f"Exit {code}" + (", der Mensch hat ihn mit Strg+C angehalten." if abgebrochen else ".")]
+        if eintraege:
+            zeilen = [f"{e.get('art') or '?'} {protokoll.lesbar(e)}"[:160] for e in eintraege[-8:]]
+            davor = f" (dazu {len(eintraege) - 8} davor)" if len(eintraege) > 8 else ""
+            teile.append(f"Protokoll des Laufs{davor}: " + "; ".join(zeilen) + ".")
+        else:
+            teile.append("Im Protokoll der Werkbank steht dazu nichts Neues.")
+        if lage.get("schritt"):
+            teile.append(f"stand sagt jetzt: {lage['schritt']}"
+                         + (f" Befehl: {lage['zeile']}" if lage.get("zeile") else ""))
+        if abgebrochen:
+            teile.append("Damit ist die Freigabe zu Ende: Frag den Menschen, wie es weitergeht; fahr nichts ohne seine "
+                         "neue Antwort.")
+        elif auftrag["freigabe"] == "A":
+            teile.append(f"Die Freigabe A gilt weiter, bis Kaskade {auftrag['kaskade']} durch ist: Nennt stand wieder "
+                         "einen Befehl, committest du vorher, was stand nennt, und fährst ihn ohne neue Frage mit "
+                         "werkbank.py fahren. Braucht ein Schritt den Menschen (eine Entscheidung, ein Fund an ihn, "
+                         "ein Halt, dessen Ursache du nicht belegen kannst), hältst du an und fragst ihn.")
+        else:
+            teile.append("Die Freigabe B galt für diesen Lauf: Sag dem Menschen kurz, wie er endete, und frag vor dem "
+                         "nächsten wieder mit der Frage aus stand.")
+        return " ".join(teile)
+
+
+class _Halter:
+    """Die Sitzung des Beraters mit LM Studio (Kit-BL-463): frei() gibt für einen Lauf die Sperre ab, ohne das Modell
+    zu entladen; wieder() nimmt eine neue Sitzung und das Modell. Strg+C außerhalb eines Laufs räumt auf wie vorher."""
+
+    def __init__(self, url, modell):
+        self.url, self.modell, self.sitzung = url, modell, None
+
+    def __enter__(self):
+        self.wieder()
+        return self
+
+    def wieder(self, frist_s=0):
+        """Eine neue Sitzung mit dem Modell; ist die Sperre belegt, bis frist_s Sekunden lang alle 2 s noch einmal."""
+        ende = time.monotonic() + frist_s
+        while True:
+            sitzung = lmsteuerung.Sitzung(url=self.url)
+            try:
+                sitzung = sitzung.__enter__() or sitzung
+            except lmsteuerung.LmStudioFehler:
+                if time.monotonic() >= ende:
+                    raise
+                time.sleep(2)
+                continue
+            try:
+                sitzung.modell(self.modell)
+            except BaseException:
+                sitzung.__exit__(*sys.exc_info())
+                raise
+            self.sitzung = sitzung
+            return
+
+    def frei(self):
+        sitzung, self.sitzung = self.sitzung, None
+        if sitzung is not None:
+            sitzung.__exit__(None, None, None)
+
+    def abbruch(self):
+        if self.sitzung is not None:
+            self.sitzung.abbruch()
+
+    def __exit__(self, *fehler):
+        sitzung, self.sitzung = self.sitzung, None
+        return sitzung.__exit__(*fehler) if sitzung is not None else False
+
+
+class _OhneSitzung:
+    """Der Halter über OpenRouter (lauf_entfernt): keine Sperre, kein Modell (Kit-BL-463)."""
+
+    def frei(self):
+        pass
+
+    def wieder(self, frist_s=0):
+        pass
+
+
+def _fahrer_anbinden(server, fahrer, wurzel):
+    """Hängt den Fahrer an den Vermittler und legt fahren_datei an (Kit-BL-463); eine Attrappe ohne
+    RequestHandlerClass bleibt ohne. Liefert den Pfad der Datei oder None."""
+    klasse = getattr(server, "RequestHandlerClass", None)
+    if not (isinstance(klasse, type) and issubclass(klasse, _Vermittler)):
+        return None
+    klasse.fahrer = fahrer
+    pfad = fahren_datei()
+    daten = {"port": server.server_address[1], "schluessel": fahrer.schluessel, "pid": os.getpid(),
+             "wurzel": os.path.realpath(str(wurzel))}
+    try:
+        pfad.unlink(missing_ok=True)
+        griff = os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(griff, "w", encoding="utf-8") as datei:
+            json.dump(daten, datei)
+    except OSError as fehler:
+        sys.stderr.write(f"[consultant] Selbst fahren nicht möglich, {pfad}: {fehler}\n")
+        return None
+    print("Selbst fahren auf Freigabe (Kit-BL-463): Der Berater fährt die Zeile von stand hier; Strg+C hält dann nur "
+          "den Lauf an", flush=True)
+    return pfad
+
+
+def _fahrer_abbauen(pfad, fahrer):
+    """Löscht fahren_datei, wenn sie noch die dieses Vermittlers ist."""
+    if pfad is None:
+        return
+    try:
+        if json.loads(pfad.read_text(encoding="utf-8")).get("schluessel") == fahrer.schluessel:
+            pfad.unlink()
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def fahren_rufen(wurzel):
+    """werkbank.py fahren (Kit-BL-463): bittet den laufenden Vermittler, die Zeile von stand zu fahren. Liefert (Exit,
+    Text): 0 angenommen, 3 abgelehnt (der Grund im Text), 4 ohne erreichbaren Vermittler."""
+    try:
+        daten = json.loads(fahren_datei().read_text(encoding="utf-8"))
+        port, schluessel, ort = int(daten["port"]), str(daten["schluessel"]), str(daten["wurzel"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 4, OHNE_BERATER
+    if not gleicher_ordner(ort, wurzel):
+        return 3, (f"Der Berater läuft für {ort}, nicht für {os.path.realpath(str(wurzel))}: werkbank.py fahren "
+                   "startet nur aus der Wurzel seines Projekts (Kit-BL-463).")
+    verbindung = http.client.HTTPConnection("127.0.0.1", port, timeout=FAHREN_ZEIT_S)
+    try:
+        verbindung.request("POST", FAHREN_PFAD, body=b"{}",
+                           headers={KOPF_SCHLUESSEL: schluessel, "Content-Type": "application/json"})
+        antwort = json.loads(verbindung.getresponse().read() or b"{}")
+    except (OSError, ValueError):
+        return 4, OHNE_BERATER
+    finally:
+        verbindung.close()
+    if not isinstance(antwort, dict) or "ok" not in antwort:
+        return 4, OHNE_BERATER
+    return (0 if antwort["ok"] is True else 3), str(antwort.get("text") or "")
+
+
 def _warten():
     """Wartet, bis Strg+C kommt."""
     while True:
@@ -687,22 +1225,30 @@ def lauf(wurzel, warten=_warten):
     <Notizordner>/consultant/<Datum>-<Zeit>.md, die Einstellungen für Cline nennen (OpenAI Compatible, K32), je
     Abweichung in Clines Einstellungen unter CLINE eine Zeile (cline_abweichungen) und warten bis Strg+C. Danach ist
     der Vermittler weg, und die Sitzung räumt auf wie bei Strg+C (abbruch). Liefert (0, Meldung); wirft
-    ConsultantFalsch, lmsteuerung.LmStudioFehler und OSError (Port belegt)."""
+    ConsultantFalsch, lmsteuerung.LmStudioFehler und OSError (Port belegt). Seit Welle S37 (Kit-BL-463) fährt er
+    dazwischen auf Freigabe die Zeile von stand (Fahrer); ein Test, der warten gibt, wartet ohne ihn."""
     datei = _datei(wurzel)
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
-    with lmsteuerung.Sitzung(url=url) as sitzung:
-        sitzung.modell(MODELL_GROSS)
+    fahrer = Fahrer(wurzel)
+    with _Halter(url, MODELL_GROSS) as halter:
         # Welle S30: das Modell der Werkbank, mit einem Schlüssel des lokalen Servers auch der (nur dann als Wort,
         # damit eine ältere Attrappe von starte weiter passt)
         weiter = {"anmeldung": lmsteuerung.SCHLUESSEL} if lmsteuerung.SCHLUESSEL else {}
         server = starte(url, datei, PORT, wurzel=wurzel, modell=MODELL_GROSS, **weiter)
+        pfad = None
         try:
             _ansage(server, datei)
-            warten()
-            sitzung.abbruch()
+            pfad = _fahrer_anbinden(server, fahrer, wurzel)
+            if warten is _warten:
+                fahrer.schleife(halter)
+            else:
+                warten()
+            halter.abbruch()
         except KeyboardInterrupt:
-            sitzung.abbruch()
+            halter.abbruch()
         finally:
+            fahrer.beenden()
+            _fahrer_abbauen(pfad, fahrer)
             server.shutdown()
             server.server_close()
     return 0, "consultant beendet" + (f", Mitschnitt {datei}" if datei else "")
@@ -717,16 +1263,24 @@ def lauf_entfernt(wurzel, warten=_warten):
     nachlaufen). Liefert (0, Meldung); wirft ConsultantFalsch, openrouter.OpenRouterFalsch,
     openrouter.OpenRouterWeg und OSError (Port belegt)."""
     datei = _datei(wurzel)
+    fahrer = Fahrer(wurzel)  # Kit-BL-463: auch hier auf Freigabe; ohne Sperre gibt es nichts abzugeben
     with openrouter.Sitzung(wurzel) as sitzung:
         server = starte(openrouter.URL, datei, PORT, schluessel=sitzung.schluessel, modell=sitzung.modell_id,
                         wurzel=wurzel)
+        pfad = None
         try:
             print(f"Weiter zu OpenRouter, Modell {sitzung.modell_id}; kein lokales Modell geladen", flush=True)
             _ansage(server, datei)
-            warten()
+            pfad = _fahrer_anbinden(server, fahrer, wurzel)
+            if warten is _warten:
+                fahrer.schleife(_OhneSitzung())
+            else:
+                warten()
         except KeyboardInterrupt:
             pass
         finally:
+            fahrer.beenden()
+            _fahrer_abbauen(pfad, fahrer)
             server.shutdown()
             server.server_close()
         try:
