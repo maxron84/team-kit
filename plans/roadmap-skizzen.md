@@ -1001,3 +1001,11 @@ Befehl der Sequenz weiter (`BL-469`); `stand` nennt liegengebliebene Dateien
 und lässt eskalierte Funde gegen die Entscheide lesen, ein zweiter Abschluss
 steht im Protokoll, und das Briefing sagt, wie der Berater die Tests einer
 geänderten Ausgabe findet (`BL-470` bis `BL-473`).
+
+**S37 gebaut am 2026-12-15** (`f595cfd`), auf das Wort des Owners, während
+Kaskade 6 lief: „K6 läuft jetzt gerade, du darfst nun das Feature mit der
+Automatik entwickeln.“ Der Berater fährt auf Freigabe (`BL-463`): Er fragt vor
+jedem Lauf mit A (die Kaskade durch), B (ein Lauf) oder C (der Mensch fährt),
+und sein Vermittler fährt die Zeile aus `stand` im selben Terminal wie von
+Hand; die nächste Anfrage des Beraters wartet bis zum Ende des Laufs und trägt
+dann Exit, Verlauf und den nächsten Schritt.

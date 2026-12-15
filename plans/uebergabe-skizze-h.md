@@ -372,6 +372,7 @@ hinten.
 | S34 | Eine schon gebuchte Kaskade: `stand` nennt im Schritt 4 nur noch den Commit — **gefunden 2026-12-14 in `Feld K` nach dem Update auf S33; S34 gebaut 2026-12-14** | `BL-462` | S |
 | S35 | Was Kaskade 5 zeigte: die volle Suite nach dem Bau der Werkbank, dazu das Briefing des Beraters — **gefunden 2026-12-14 in `Feld K`, auf Zuruf analysiert; S35 gebaut 2026-12-14** | `BL-464` bis `BL-467` | S |
 | S36 | Was Kaskade 6 zeigte: nach einem Strg+C fährt derselbe Befehl der Sequenz weiter, dazu `stand`, der Abschluss und das Briefing — **gefunden 2026-12-15 in `Feld K`, auf „Weiter nach plan.“ analysiert; S36 gebaut 2026-12-15** | `BL-469` bis `BL-473` | M |
+| S37 | Der Berater fährt auf Freigabe: Frage mit A, B oder C über jeder Zeile von `stand`, `werkbank.py fahren`, der Vermittler fährt die Zeile im Terminal und hält die nächste Anfrage bis zum Ende des Laufs an — **gewünscht 2026-12-14 nach Kaskade 5, freigegeben 2026-12-15 während Kaskade 6; S37 gebaut 2026-12-15** | `BL-463` | L |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -756,6 +757,82 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S37 — Der Berater fährt auf Freigabe (gebaut am 2026-12-15)
+
+Am 2026-12-15 um 17:18, während Kaskade 6 in `Feld K` weiterlief, schrieb der
+Owner: „K6 läuft jetzt gerade, du darfst nun das Feature mit der Automatik
+entwickeln.“ Gemeint ist `BL-463`, seine Worte vom 2026-12-14 (oben, nach
+S34): „Ich möchte jetzt eine Option über die Hook oder wie auch immer, in der
+der Consultant die Option bei meiner Freigabe erhält, im Terminal die Befehle
+selbständig auszuführen, das Terminalerlebnis für den Nutzer soll wie vorher
+gleich bleiben!“ und „Außerdem soll er den Verlauf abklopfen und am Ende
+jeweils den Exit Code auswerten, verarbeiten, weiterverfahren, jeweils mit
+Haltepunkt oder auch ganz ohne, bis die Kaskade jeweils durch ist.“
+
+Claude las dafür Cline 4.1.28 (die Erweiterung in VSCodium), nicht das Feld:
+
+- Im Modus backgroundExec, so ist Cline beim Owner eingestellt, bricht Cline
+  einen Befehl des Beraters nach 30 Sekunden ab; im Terminal von VS Code
+  macht es nach 300 Sekunden ohne ihn weiter. Ein Lauf dauert 10 bis 60
+  Minuten: Cline kann ihn nicht selbst fahren.
+- Cline handelt nur auf eine Nachricht des Menschen; von außen lässt es sich
+  nicht wecken. Nach jedem Ergebnis eines Werkzeugs fragt es das Modell
+  sofort wieder.
+- Seine Anfragen an das Modell haben keine eigene Frist; ein Kommentar im
+  Strom alle 15 Sekunden hält die Verbindung auch dort offen, wo die Vorgabe
+  von fetch nach 300 Sekunden ohne Daten abbricht.
+- Beim Owner laufen alle Befehle ohne Rückfrage (`executeAllCommands`): Die
+  Freigabe muss das Kit prüfen, nicht Cline.
+- Fragt der Berater mit dem Werkzeug `ask_question`, kommt die Antwort als
+  Ergebnis eines Werkzeugs, nicht als Nachricht.
+
+Daraus der Bau, anders als der Entwurf in `BL-463`: Nicht Cline und kein Hook
+fährt den Lauf, sondern der Vermittler des Beraters, der ohnehin jede Anfrage
+sieht. Eine neue Frage an den Owner brauchte es nicht: Seine Worte nennen beide
+Gänge, und das Briefing legt die Empfehlung als A (Regel des Owners: nur
+fragen, was blockiert).
+
+1. `stand` fragt über jeder Zeile für den Menschen wörtlich: „Soll ich den
+   Befehl selbst im Terminal fahren? A: ja, und die Kaskade weiter bis zum
+   Ende; ich halte nur an, wenn ich dich brauche. B: ja, nur diesen Lauf. C:
+   nein, du fährst ihn selbst.“ Die Zeile bleibt die letzte der Ausgabe.
+   Neu sind Zeilen im Closeout: der Abschluss des Architekten (Fragen
+   anlegen, nach den Antworten das Doc) und die Buchung samt Commit des
+   Ledgers.
+2. Auf A, B oder „ja“ ruft der Berater `werkbank.py fahren`. Der Vermittler
+   prüft die letzte Eingabe des Menschen (eine kurze Antwort; B gilt einen
+   Lauf, A bis zum Ende der Kaskade), dass `stand` eine Zeile nennt und dass
+   der Baum nichts trägt, was der Lauf nicht selbst schreibt; sonst Exit 3
+   mit dem Grund. Ohne Vermittler mit S37 Exit 4: Dann fährt der Mensch.
+3. Der Vermittler gibt die Sperre von LM Studio ab (das Modell bleibt
+   geladen), fährt die Zeile in bash im Vordergrund seines Terminals und
+   schreibt „Exit N“ wie von Hand. Strg+C dort hält nur den Lauf an und
+   beendet die Freigabe; ein zweites beendet den Berater wie bisher.
+4. Die nächste Anfrage des Beraters wartet bis zum Ende des Laufs (der Kopf
+   geht gleich, alle 15 Sekunden ein Kommentar) und geht dann mit einem
+   Hinweis des Kits weiter: Exit, Dauer, die letzten acht Einträge im
+   Protokoll, der nächste Schritt laut `stand`, was die Freigabe noch
+   erlaubt. Das ist das „Verlauf abklopfen“: ohne Modell, aus dem Protokoll.
+5. Für `fahren` rechnet `stand` keine Beweise in Kopien
+   (`WERKBANK_STAND_OHNE_BEWEIS`); mit eskalierten Funden bräuchte es sonst
+   länger als die 30 Sekunden.
+
+**Bewusst nicht:** ein Hook für die Freigabe, ein Fahrer außerhalb von Cline,
+ein Start im Hintergrund oder in einem neuen Fenster, Windows (die Werkbank
+kann dort noch kein pwsh, `Kit-BL-387`; die Zeilen des Closeouts für pwsh sind
+blind geschrieben, `plans/windows-nachweis.md`).
+
+**S37 gebaut** (`f595cfd`, 2026-12-15). Briefing (neuer Abschnitt „Selbst
+fahren“), Howto („Der Berater fährt selbst“), `TEAM.md` und die Hilfe der
+Werkbank nennen es. Ins Feld kommt S37 nach Kaskade 6, nach der Freigabe des
+Owners und in einer Pause; danach muss der Berater einmal neu starten, damit
+sein Vermittler das neue Kit lädt.
+
+**Offen:** die erste Kaskade mit Cline im Feld. Im Kit geprüft ist es mit
+einer Attrappe von LM Studio und von `lms`, dem Vermittler als eigenem Prozess
+mit der echten Sperre, echten Anfragen über HTTP und einem echten Strg+C an die
+Prozessgruppe, nicht mit Cline selbst.
+
 ## S36 — Was Kaskade 6 zeigte (eingeplant am 2026-12-15)
 
 Kaskade 6 lief in `Feld K` am 2026-12-14 von 21:38 bis 0:03 in einer Sitzung
@@ -950,7 +1027,9 @@ Notiert als `BL-463` im Backlog, mit dem Entwurf, den Claude bis dahin gelesen
 hatte (`werkbank.py fahren` übergibt die Zeile von `stand` dem Vermittler, der
 beendet sich und tippt sie in seinen tmux-Bereich; die Freigabe je Lauf,
 festgehalten über einen Hook; zum Durchfahren ohne Haltepunkt ein Fahrer
-außerhalb von Cline). Gebaut ist nichts.
+außerhalb von Cline). Gebaut ist nichts. Gebaut wurde es am 2026-12-15 als
+Welle S37, anders als im Entwurf (unten, „S37 — Der Berater fährt auf
+Freigabe“).
 
 ## S33 — Weniger Runden je Kaskade (eingeplant am 2026-12-14)
 

@@ -557,6 +557,17 @@ was dastehen muss.
   Schritt 4: die Kit-Suite mit `geteilt/tests/test_bl232_verifikation_waechst_mit.py`,
   Fall `test_bl232_verifikation_waechst_mit.py::test_pwsh_nach_dem_bau_der_werkbank_misst_die_volle_suite`:
   Exit 44, „Volle Suite ROT am Ende der Bauphase“ und „Kit-BL-464“.
+- [ ] Welle S37, der Berater fährt auf Freigabe (`BL-463`, gebaut 2026-12-15).
+  **Blind geschrieben:** die Zweige `pwsh` von `befehl_abschluss()` und
+  `befehl_buchen()` in `geteilt/werkbank/aushaertung.py`: `stand` nennt im
+  Closeout `.\architekt.cmd abschluss …; "Exit $LASTEXITCODE"` und
+  `.\team-status.cmd --rollen-abschluss …; if ($LASTEXITCODE -eq 0) { git add
+  .budget-ledger; git commit … }`. Unter Linux prüft
+  `test_bl463_s37_der_berater_faehrt.py` den Zweig nur am Text;
+  `werkbank.py fahren` lehnt unter Windows ab (die Werkbank kann dort noch
+  kein pwsh, `Kit-BL-387`). Von Hand, bei der ersten Kaskade unter Windows:
+  Die Zeilen des Closeouts aus `stand` fahren Abschluss und Buchung, und
+  `git status` ist danach leer.
 - [ ] Welle S36, nach einem Strg+C im lokalen Bau fährt derselbe Befehl der
   Sequenz weiter (`BL-469`, gebaut 2026-12-15). **Blind geschrieben:** das
   Feld `Weg` in `Team-AbgebrocheneAufrufe` und die Zweige `$lokal` in

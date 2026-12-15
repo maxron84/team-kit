@@ -137,7 +137,7 @@ Kaskade, steht im [Howto](doku/howto-lokal-mit-cline.md).
 
 **Letzte Versionsmarke: 2.13.1** (2026-08-25). Seither steht alles unter
 `[Unreleased]`, und der größte Strang darin ist das **local kit**
-(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S36, und seit dem
+(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S37, und seit dem
 2026-12-08 im Feld, ganz lokal mit Cline. Den Windows-Nachweis aus 2.13.0,
 den Selbsttest auf einer echten Windows-Maschine mit 11 von 11 Stufen, trägt
 der [Belegstand](doku/einrichtung.md#belegstand).
@@ -153,13 +153,12 @@ Anlass, Entscheid des Owners und Nachweis in den
 | S7 bis S15 | Der Berater in Cline, mit Briefing, `stand` und `fakten`; eine Verantwortung je Kaskade; Bash als Sprache des Produkts; Wissen je Sprache, `shellcheck` und `ruff` im Bau; `AGENTS.md` statt `CLAUDE.md` und das [Howto](doku/howto-lokal-mit-cline.md) | `Feld J`, das erste Projekt ganz lokal |
 | S16 bis S23 | Die Werkbank zeigt, was sie tut; Stufen in Bash halten; der Berater verliert keine Stunden mehr an Denken; einen Fund, den ein Fix schon behoben hat, erkennt das Kit selbst | die ersten Kaskaden im nächsten Projekt des local kit |
 | S24 bis S36 | Der Berater wird geführt: `stand` nennt jeden Schritt und die Zeile für den Menschen; Cline startet den Berater; Plan mit Aushärtung und die Sequenz je als ein Befehl; eine Kaskade füllt meist 3 bis 5 Stufen; die Werkbank je Rechner einstellen; die volle Suite nach dem Bau; nach einem Abbruch fährt derselbe Befehl weiter | dasselbe Projekt, Kaskade 2 bis 6 |
+| S37 | Der Berater fährt auf Freigabe: Er fragt vor jedem Lauf mit A, B oder C und fährt die Zeile aus `stand` im selben Terminal wie von Hand, mit Haltepunkt oder bis die Kaskade durch ist | Wunsch des Owners nach Kaskade 5 |
 
-**Offen sind 33 Einträge.** Die meisten gehören zum local kit: die nächsten
+**Offen sind 32 Einträge.** Die meisten gehören zum local kit: die nächsten
 Sprachen, jede erst nach einer Probe mit dem lokalen Modell (`BL-394` bis
 `BL-396`), ein zweiter Agent auf CPU und RAM (`BL-434`), OpenCode als
-Alternative zu Cline (`BL-435`), ein Berater, der die Läufe auf Freigabe
-selbst startet und die Kaskade durchfährt (`BL-463`, auf Wunsch des Owners
-nicht jetzt), und Karten für Deutsch, in denen ein lokales Modell
+Alternative zu Cline (`BL-435`) und Karten für Deutsch, in denen ein lokales Modell
 Rechtschreibung, Grammatik und Ton nachschlägt (`BL-468`). Fünf sind zum Teil
 gebaut, zwei davon mit Absicht. Einer ist ein
 Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach gegen die
@@ -170,7 +169,7 @@ Messung, Token je Modell und Sorte, und eine lokal gebaute Stufe die Kennung
 Sätze für Menschen vorneweg in jedem Abschluss-Doc.
 
 Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (377 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (378 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md). Dass Feldmeldungen offen *dastehen*, ist
 die Absicht des Rückkanals: Sie sind erfasst, begründet und nach Wirkung
 sortiert, statt in Sitzungsprotokollen zu verschwinden.
@@ -497,7 +496,7 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-473`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (377 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (378 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -936,7 +935,8 @@ geschrieben oder selbst committet; zurückgerollt ist nichts, der Mensch
 entscheidet.
 
 **Im local kit** (mit `--lokal`) kommen diese Befehle dazu; der Berater gibt
-sie dir zur richtigen Zeit, die für Plan und Bau als fertige Zeile aus `stand`.
+sie dir zur richtigen Zeit, die für Plan, Bau, Abschluss und Buchung als
+fertige Zeile aus `stand`, oder er fährt sie auf deine Freigabe selbst.
 Unter Windows heißen sie `.\architekt.cmd` und `python` statt `./architekt.sh`
 und `python3`:
 
@@ -944,6 +944,7 @@ und `python3`:
 |---|---|
 | `python3 team/werkbank/werkbank.py stand` | Wo die Kaskade steht, der nächste Schritt und, wo es einen gibt, die Zeile für den Menschen |
 | `python3 team/werkbank/werkbank.py consultant` | Der Berater für Cline: ein Vermittler zum lokalen Modell. Läuft er nicht, startet Cline ihn im Terminal des Projekts (tmux) |
+| `python3 team/werkbank/werkbank.py fahren` | Der Berater fährt die Zeile aus `stand` auf deine Freigabe selbst, im Terminal seines Vermittlers, wie von Hand; er fragt vorher mit A (die Kaskade durch), B (ein Lauf) oder C (du fährst) |
 | `./architekt.sh plan <auftrag> && ./architekt.sh aushaertung <plan>` | Plan, Abnahmetests und die Sequenz der Kaskade |
 | `bash <planstamm>/sequenz.sh` | Die Kaskade bauen, prüfen und abschließen; nach einem Halt fährt derselbe Befehl weiter |
 | `./architekt.sh abschluss <plan>` | Das Abschluss-Doc, nachdem der Berater die Fragen mit dir beantwortet hat |

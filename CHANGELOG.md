@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Berater fährt auf Freigabe** (`BL-463`; Skizze H, Welle S37). Über jeder Zeile für den Menschen
+  fragt `werkbank.py stand` jetzt, ob der Berater sie selbst fährt: A — die Kaskade durch, bis Doc und
+  Kosten gebucht sind, mit Halt nur, wenn er den Menschen braucht; B — nur diesen Lauf; C — der Mensch
+  fährt selbst; „ja“ heißt A. Auf A, B oder ja ruft der Berater `werkbank.py fahren`, und sein Vermittler
+  fährt die Zeile im selben Terminal wie von Hand, mit „Exit N“ am Ende; Strg+C dort hält nur den Lauf an.
+  Bis der Lauf endet, wartet die nächste Anfrage des Beraters; dann trägt sie Exit, Verlauf und den
+  nächsten Schritt. Ohne Freigabe startet das Kit keinen Lauf. `stand` nennt dafür auch im Closeout eine
+  Zeile, den Abschluss und die Buchung samt Commit des Ledgers. Bisher beendete der Mensch den Berater mit
+  Strg+C, fuhr die Zeile selbst und meldete den Exit in Cline.
+
 - **Die Sequenz als ein Befehl, Plan und Aushärtung in einer Zeile** (`BL-460`, `BL-461`; Skizze H, Welle
   S33). `aushaertung` schreibt neben `sequenz.md` ihr Skript; der Mensch fährt es mit einem Befehl, den
   `werkbank.py stand` nennt. Es setzt Zeiger und Stufe nur für eine neue Kaskade, nach einem Halt fährt
