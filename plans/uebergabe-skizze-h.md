@@ -792,6 +792,23 @@ passed, rot nur `test_bl173` (beide vor dem Commit). `kit-test.sh` grün in
 Installation (2687 passed); die README-Zahlen gemessen (337 Dateien, 262
 Testdateien, 3088 Fälle, unverändert).
 
+**Kaskade 7 mit S37 und S38, angehalten am 2026-12-15 um 22:3x** auf das Wort
+des Owners: „Ich habe das Projekt jetzt angehalten, du darfst analysieren und
+entsprechend handeln.“ Claude las die Sitzung, nur lesend. **S37 griff im
+echten Lauf:** Der Berater fragte, der Owner antwortete „A“ (im Rahmen
+`<user_input>`, erkannt), `fahren` startete zwei Läufe (20:48 und 21:19), Cline
+hielt die nächste Anfrage 7 und 10 Minuten lang, und der Hinweis kam an: Der
+Berater nannte Exit und Stufe, ohne zu suchen. **S38 griff:** HM-8 auf
+überholt, die Nummer 7, und der Halt von `plan` nannte Opfer und Täter. **Neu
+(`BL-480`, offen):** Für die Täter, zwei grüne Tests, die ins Projekt
+schreiben, hat das Kit keinen Weg: `plan` passt nur rote Tests an, und eine
+Stufe ändert eine Datei. Der Berater improvisierte drei Wege, drei Läufe;
+dann hielt der Owner an. Bau am 2026-12-16 morgens.
+
+**Im Feld:** S39 und S40 kamen um 22:45 (`6c5e641`, 7 Pfade) nach `Feld K`,
+Selbsttest grün (2060 und 2687 passed), die Projektdaten unverändert. Das Howto
+änderte sich mit S40: Der Owner kopiert es neu nach `raw/`.
+
 ## S39 — Die Frage als Liste (gebaut am 2026-12-15)
 
 Gleich nach dem Update auf S38 begann der Owner in Cline eine neue Aufgabe mit
