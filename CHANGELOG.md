@@ -19,7 +19,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Bis der Lauf endet, wartet die nächste Anfrage des Beraters; dann trägt sie Exit, Verlauf und den
   nächsten Schritt. Ohne Freigabe startet das Kit keinen Lauf. `stand` nennt dafür auch im Closeout eine
   Zeile, den Abschluss und die Buchung samt Commit des Ledgers. Bisher beendete der Mensch den Berater mit
-  Strg+C, fuhr die Zeile selbst und meldete den Exit in Cline.
+  Strg+C, fuhr die Zeile selbst und meldete den Exit in Cline. Die Freigabe liest den Rahmen, in dem
+  Cline 4.1.28 jede Nachricht schickt (`<user_input mode="act">…</user_input>`).
 
 - **Die Sequenz als ein Befehl, Plan und Aushärtung in einer Zeile** (`BL-460`, `BL-461`; Skizze H, Welle
   S33). `aushaertung` schreibt neben `sequenz.md` ihr Skript; der Mensch fährt es mit einem Befehl, den
@@ -1625,6 +1626,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **`plan` nennt die Ursache, wenn Tests nur nach anderen Tests rot sind** (`BL-474` bis `BL-477`;
+  Skizze H, Welle S38). Macht die Vorlage vorhandene Tests rot, fährt `plan` jede rote Testdatei allein; ist
+  sie so grün, sagt der Halt, welche Datei der ganze Lauf im Projektordner anlegt und welche Tests sie anlegen.
+  Entfällt beim Planen eine Stufe, steht es im Plan, im Protokoll und in `werkbank.py stand`; das Briefing
+  lässt einen grünen Plan erst auf Wort des Menschen verwerfen. `stand` nennt die Entscheide des Auftrags und
+  Axels Befund neben einem eskalierten Fund und sagt, wenn die Nummer einer Kaskade eine Lücke lässt.
+  Bisher hielt `plan` mit den Opfern an, und der Berater suchte die Ursache selbst.
 
 - **Nach einem Strg+C im Bau fährt derselbe Befehl der Sequenz weiter** (`BL-469`; Skizze H, Welle S36). Ein
   abgebrochener lokaler Aufruf ist auf sauberem Baum keine Kostenlücke mehr, auch nicht für den

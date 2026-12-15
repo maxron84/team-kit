@@ -373,6 +373,7 @@ hinten.
 | S35 | Was Kaskade 5 zeigte: die volle Suite nach dem Bau der Werkbank, dazu das Briefing des Beraters — **gefunden 2026-12-14 in `Feld K`, auf Zuruf analysiert; S35 gebaut 2026-12-14** | `BL-464` bis `BL-467` | S |
 | S36 | Was Kaskade 6 zeigte: nach einem Strg+C fährt derselbe Befehl der Sequenz weiter, dazu `stand`, der Abschluss und das Briefing — **gefunden 2026-12-15 in `Feld K`, auf „Weiter nach plan.“ analysiert; S36 gebaut 2026-12-15** | `BL-469` bis `BL-473` | M |
 | S37 | Der Berater fährt auf Freigabe: Frage mit A, B oder C über jeder Zeile von `stand`, `werkbank.py fahren`, der Vermittler fährt die Zeile im Terminal und hält die nächste Anfrage bis zum Ende des Laufs an — **gewünscht 2026-12-14 nach Kaskade 5, freigegeben 2026-12-15 während Kaskade 6; S37 gebaut 2026-12-15** | `BL-463` | L |
+| S38 | Was die Kaskade nach Kaskade 6 zeigte: die Ursache roter Tests, eine Stufe, die entfiel, die Nummer der Kaskade, die Entscheide neben eskalierten Funden — **gefunden 2026-12-15 in `Feld K`, auf Zuruf analysiert; S38 gebaut 2026-12-15** | `BL-474` bis `BL-477` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -757,6 +758,62 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S38 — Was die Kaskade nach Kaskade 6 zeigte (eingeplant am 2026-12-15)
+
+Nach dem Update auf S36 schrieb der Owner seinem Berater um 16:14 „Weiter mit
+K6.“ Der Berater legte ihm die zwei eskalierten Funde und die nächste Skizze
+vor, der Owner wählte „1. A 2. A 3. A 4. Okay“. Der Berater schrieb einen
+Auftrag für die Fixe von HM-7 und HM-8 und nannte die Kaskade 8. `plan` lief
+fünfmal zwischen 17:01 und 18:55. Um 19:20 brach der Owner ab und schrieb
+Claude: „Ich habe K6 abgebrochen, du kannst eine Analyse fahren und das Update
+einspielen, Reihenfolge nach deinem Ermessen.“ Claude las die Sitzung des
+Beraters und das Protokoll, nur lesend:
+
+1. Jede Nachricht des Menschen kommt bei Cline 4.1.28 als `<user_input
+   mode="act">…</user_input>` an. `fahren` (S37, noch nicht im Feld) hätte
+   damit nie eine Freigabe gesehen. Nachgebessert vor dem Update (`07ff8ab`).
+2. Viermal hielt `plan` mit Exit 7: Die Vorlage mache zwei vorhandene Tests
+   rot (`Kit-BL-453`). Rot waren sie nur nach anderen Tests. Der Fix für HM-7
+   ließ das Skript bis zum Schreiben seiner Konfiguration kommen; zwei ältere
+   Tests, die das Skript ohne eigenen Pfad dafür starten, legten die Datei im
+   Arbeitsordner an, und die zwei Opfer lasen sie. Einmal lag die Datei auch im
+   Projekt selbst und kam so in die Kopie. Der Berater prüfte die Opfer allein,
+   fand sie grün, hielt den Halt zuerst für falsch und fand die Ursache nach
+   anderthalb Stunden; die Täter im Auftrag zu nennen half nicht, weil `plan`
+   nur rote Tests anpasst (`BL-475`). Das erklärt auch die angehängte
+   Konfiguration aus Kaskade 6, die unter S36 offen blieb.
+3. Der dritte Lauf war grün: `plan` hatte Stufe 2 mit Stufe 1 zusammengelegt
+   (`Kit-BL-448`), und das stand nur im Terminal. Der Berater sah eine Stufe,
+   wo der Auftrag zwei entschied, hielt es für einen Fehler des Modells und
+   verwarf den Plan, bevor er den Menschen fragte (`BL-474`).
+4. Er nannte die Kaskade 8, weil er die nächste Skizze als 7 danach bauen
+   wollte; `stand` hätte eine spätere 7 nie gefunden (`BL-476`).
+5. Für HM-8 (Axel: „Ursache: Test“) empfahl er wieder eine Kaskade, obwohl ein
+   Entscheid von Kaskade 6 dem Fund widersprach; den Hinweis aus `BL-471` las
+   er, die Entscheide nicht (`BL-477`).
+
+Dazu, ohne Fix im Kit: Die zwei Tests, die ins Projekt schreiben, sind ein
+Fehler des Projekts; ihn zu richten ist Sache des Menschen mit seinem Berater
+(die Tests legen ihre Datei woanders an, oder das Produkt schreibt
+woandershin). Der Berater fuhr dafür auch die Suite im Projekt und löschte die
+Datei dort; das Briefing verbietet es nicht.
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn
+Auffälligkeiten sind sofort ein Fix erarbeitet und das Feld updated, nach
+meiner Freigabe.“ Die Freigabe gab er mit dem Auftrag zur Analyse. Claude
+baute S38 gleich und spielt S37 und S38 in einem Update ein.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S38 | `plan` nennt die Ursache, wenn Tests nur nach anderen Tests rot sind, und im Plan eine Stufe, die entfiel; `stand` nennt eine Lücke in den Nummern und die Entscheide neben eskalierten Funden; das Briefing dazu (`BL-474` bis `BL-477`) | M |
+
+**S38 gebaut** (`5e79624`, 2026-12-15). Neu sind `selbstpruefung.spuren` (jede
+rote Testdatei allein, dann der ganze Lauf und je Testdatei, wer welche Datei
+anlegt), die Annahme im Plan und der Grund im Protokoll für eine Stufe, die
+entfiel, und in `stand` die Zeilen zu Nummern, Entscheiden und Axels Befund.
+Mit dem neuen Code nennt `stand` im Projekt (nur lesend gefahren) die Lücke
+der Nummern, Axels Befund zu HM-7 und HM-8 und die Entscheide des Auftrags.
+
 ## S37 — Der Berater fährt auf Freigabe (gebaut am 2026-12-15)
 
 Am 2026-12-15 um 17:18, während Kaskade 6 in `Feld K` weiterlief, schrieb der
@@ -851,6 +908,12 @@ Stand `4b8cb49`, Schritt 5d mit der Suite der Werkbank in der Installation
 (2652 passed); die README-Zahlen gemessen (337 Dateien, 262 Testdateien,
 3088 Fälle, unverändert: die neue Testdatei liegt nur mit `--lokal` in der
 Installation).
+
+**Nachgebessert vor dem Feld** (`07ff8ab`): In der Analyse der Kaskade nach
+Kaskade 6 zeigte sich, dass Cline 4.1.28 jede Nachricht als `<user_input
+mode="act">…</user_input>` schickt, nach einem Wechsel des Modus mit
+`<mode_notice>` davor. Die Freigabe liest jetzt den Text im Rahmen; die Tests
+schicken die Nachricht so, wie Cline es tut (S38, oben).
 
 ## S36 — Was Kaskade 6 zeigte (eingeplant am 2026-12-15)
 

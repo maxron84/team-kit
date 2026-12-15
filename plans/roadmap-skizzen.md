@@ -1009,3 +1009,10 @@ jedem Lauf mit A (die Kaskade durch), B (ein Lauf) oder C (der Mensch fährt),
 und sein Vermittler fährt die Zeile aus `stand` im selben Terminal wie von
 Hand; die nächste Anfrage des Beraters wartet bis zum Ende des Laufs und trägt
 dann Exit, Verlauf und den nächsten Schritt.
+
+**S38 gebaut am 2026-12-15** (`5e79624`), nach der Analyse der Kaskade, die der Owner
+abbrach: `plan` nennt die Ursache, wenn Tests nur nach anderen Tests rot sind
+(`BL-475`), eine Stufe, die entfiel, steht im Plan (`BL-474`), und `stand` nennt
+eine Lücke in den Nummern (`BL-476`) und die Entscheide neben eskalierten
+Funden (`BL-477`). Davor die Nachbesserung von S37: Die Freigabe liest den
+Rahmen `<user_input>` von Cline.
