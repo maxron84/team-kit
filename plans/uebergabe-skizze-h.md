@@ -374,6 +374,8 @@ hinten.
 | S36 | Was Kaskade 6 zeigte: nach einem Strg+C fährt derselbe Befehl der Sequenz weiter, dazu `stand`, der Abschluss und das Briefing — **gefunden 2026-12-15 in `Feld K`, auf „Weiter nach plan.“ analysiert; S36 gebaut 2026-12-15** | `BL-469` bis `BL-473` | M |
 | S37 | Der Berater fährt auf Freigabe: Frage mit A, B oder C über jeder Zeile von `stand`, `werkbank.py fahren`, der Vermittler fährt die Zeile im Terminal und hält die nächste Anfrage bis zum Ende des Laufs an — **gewünscht 2026-12-14 nach Kaskade 5, freigegeben 2026-12-15 während Kaskade 6; S37 gebaut 2026-12-15** | `BL-463` | L |
 | S38 | Was die Kaskade nach Kaskade 6 zeigte: die Ursache roter Tests, eine Stufe, die entfiel, die Nummer der Kaskade, die Entscheide neben eskalierten Funden — **gefunden 2026-12-15 in `Feld K`, auf Zuruf analysiert; S38 gebaut 2026-12-15** | `BL-474` bis `BL-477` | M |
+| S39 | Die Frage zum Selbst-Fahren als Liste — **gewünscht 2026-12-15 in Kaskade 7; S39 gebaut 2026-12-15** | `BL-478` | S |
+| S40 | Der Fahrer sagt, was ein Exit heißt, und fährt denselben Befehl nach einem Halt erst nach einer neuen Antwort — **gefragt 2026-12-15 in Kaskade 7; S40 gebaut 2026-12-15** | `BL-479` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -757,6 +759,45 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S40 — Exit und Halt (gebaut am 2026-12-15)
+
+Während S39 gebaut wurde, fragte der Owner: „Wird auf die jeweiligen Exit
+Codes entsprechend reagiert vom fahrer?“ Die Antwort war: teilweise. Der
+Hinweis trug die Zahl, den Verlauf und den nächsten Schritt von `stand`; nach
+einem roten Plan nennt `stand` keinen Befehl, und Strg+C beendet die Freigabe.
+Hielt aber der Bau an (etwa Exit 44), nannte `stand` denselben Befehl wieder,
+und mit A hätte der Berater ihn ohne den Menschen noch einmal fahren können.
+Auf den Vorschlag antwortete der Owner: „A“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S40 | Der Hinweis sagt, was der Exit heißt und ob er der normale Gang ist; nach einem Halt fährt derselbe Befehl erst nach einer neuen Antwort des Menschen (`BL-479`) | S |
+
+**S40 gebaut** (`de187cf`, 2026-12-15). `consultant.bewertung` und `EXIT_BEDEUTUNG`
+nach dem Howto; normal sind nach Sequenz und Abschluss 0 und 46, nach Plan und
+Buchung nur 0. `Fahrer.letzter` hält Zeile, Exit und Eingabe des letzten Laufs;
+`annehmen` lehnt dieselbe Zeile nach einem Halt mit derselben Eingabe ab. Das
+Howto hat einen Satz mehr: Der Owner kopiert es nach dem Update neu nach
+`raw/`.
+
+## S39 — Die Frage als Liste (gebaut am 2026-12-15)
+
+Gleich nach dem Update auf S38 begann der Owner in Cline eine neue Aufgabe mit
+„Weiter mit K7.“ Der Berater setzte HM-8 auf überholt (`908ecc6` in `Feld K`;
+der Hinweis mit den Entscheiden aus `BL-477` griff), schnitt den Auftrag als
+Kaskade 7 (`BL-476` griff) und stellte vor Plan und Aushärtung die Frage aus
+`stand` (S37), wörtlich, als einen Absatz. Der Owner schickte ein Bild davon:
+„"Soll ich den Befehl fahren" das kann man auch ansehnlicher formatieren!“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S39 | Die Frage in vier Zeilen: fett, je Antwort eine Zeile; eine Antwort mit Fettschrift zählt wie das bloße A (`BL-478`) | S |
+
+**S39 gebaut** (`de187cf`, 2026-12-15). `stand.FRAGE_BLOCK` trägt die vier Zeilen,
+`SELBST` nennt sie „genau in diesen vier Zeilen“; `consultant.freigabe` nimmt
+Fettschrift, Backticks und die Marke einer Liste ab. Ins Feld kommt S39 in
+der nächsten Pause, auf das Wort des Owners.
 
 ## S38 — Was die Kaskade nach Kaskade 6 zeigte (eingeplant am 2026-12-15)
 

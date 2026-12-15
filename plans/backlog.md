@@ -143,7 +143,9 @@ S37, abgetragen). Was Kaskade 5 zeigte, fängt Welle S35 ab (`BL-464`
 bis `BL-467`, abgetragen). Auf Wunsch des Owners notiert: Karten für Deutsch, in
 denen ein lokales Modell Rechtschreibung, Grammatik und Ton nachschlägt (`BL-468`).
 Was Kaskade 6 zeigte, fängt Welle S36 ab (`BL-469` bis `BL-473`, abgetragen).
-Was die Kaskade danach zeigte, fängt Welle S38 ab (`BL-474` bis `BL-477`, abgetragen).
+Was die Kaskade danach zeigte, fängt Welle S38 ab (`BL-474` bis `BL-477`, abgetragen). Auf Wunsch des Owners
+steht die Frage zum Selbst-Fahren als Liste (`BL-478`, Welle S39, abgetragen), und nach
+einem Halt fährt derselbe Befehl erst nach seiner neuen Antwort (`BL-479`, Welle S40, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

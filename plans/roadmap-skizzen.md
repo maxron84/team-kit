@@ -1016,3 +1016,10 @@ abbrach: `plan` nennt die Ursache, wenn Tests nur nach anderen Tests rot sind
 eine Lücke in den Nummern (`BL-476`) und die Entscheide neben eskalierten
 Funden (`BL-477`). Davor die Nachbesserung von S37: Die Freigabe liest den
 Rahmen `<user_input>` von Cline.
+
+**S39 gebaut am 2026-12-15** (`de187cf`): Die Frage zum Selbst-Fahren steht als
+Liste, fett, je Antwort eine Zeile (`BL-478`), auf den Wunsch des Owners: „"Soll ich den Befehl fahren" das kann man auch ansehnlicher formatieren!“
+
+**S40 gebaut am 2026-12-15** (`de187cf`): Der Fahrer sagt, was ein Exit heißt, und
+fährt denselben Befehl nach einem Halt erst nach einer neuen Antwort (`BL-479`),
+auf die Frage des Owners: „Wird auf die jeweiligen Exit Codes entsprechend reagiert vom fahrer?“

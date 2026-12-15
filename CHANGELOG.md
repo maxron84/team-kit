@@ -1125,6 +1125,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Der Fahrer sagt, was ein Exit heißt, und hält nach einem Halt an** (`BL-479`; Skizze H, Welle S40).
+  Der Hinweis nach einem Lauf nennt die Bedeutung des Exits und ob er der normale Gang ist (nach Bau und Abschluss
+  0 und 46, sonst nur 0). Nach einem Halt fährt `werkbank.py fahren` denselben Befehl erst nach einer neuen
+  Antwort des Menschen, auch mit Freigabe A. Bisher nannte der Hinweis nur die Zahl.
+
+- **Die Frage zum Selbst-Fahren als Liste** (`BL-478`; Skizze H, Welle S39). `werkbank.py stand` gibt sie
+  in vier Zeilen vor: die Frage fett, je Antwort A, B und C eine Zeile. Der Berater stellt sie so, und eine
+  Antwort mit Fettschrift zählt wie ein bloßes A. Bisher stand alles in einem Absatz.
+
 - **Die README zeigt beide Wege** (Skizze H, 2026-12-14). Vorn steht jetzt, was der Weg mit Claude Code und
   das local kit je tun und kosten, der Schnellstart nennt `install --lokal` und das Howto, die Wellen S1 bis S35
   stehen als Tabelle statt als Chronik, und unter Betrieb kommen die Befehle und Exit-Zahlen des local kit dazu.
