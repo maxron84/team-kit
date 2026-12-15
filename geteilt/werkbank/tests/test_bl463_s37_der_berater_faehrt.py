@@ -48,7 +48,9 @@ STROM = b'data: {"choices": [{"index": 0, "delta": {"content": "Weiter."}}]}\n\n
 @pytest.mark.parametrize("text, art", [
     ("A", "A"), ("a.", "A"), ("ja", "A"), ("Ja!", "A"), ("Ja, A", "A"), ("A bitte", "A"), ("„A“", "A"),
     ("A: ja, und die Kaskade weiter bis zum Ende", "A"), ("B", "B"), ("b", "B"), ("ja, B", "B"), ("B, bitte", "B"),
-    ("B) ja, nur diesen Lauf", "B"), ("C", None), ("nein", None), ("Weiter mit K7.", None), ("Weiter.", None),
+    ("B) ja, nur diesen Lauf", "B"), ("A. ja, und die Kaskade weiter", "A"),
+    ("A – ja, und die Kaskade weiter", "A"), ("B — ja, nur diesen Lauf", "B"), ("A-Team", None), ("C", None),
+    ("nein", None), ("Weiter mit K7.", None), ("Weiter.", None),
     ("ja aber erst committen", None), ("Aber: nein", None), ("", None), (None, None), ("A und B", None),
 ])
 def test_freigabe_zaehlt_nur_eine_kurze_antwort(text, art):

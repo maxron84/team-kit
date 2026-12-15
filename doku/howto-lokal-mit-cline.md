@@ -61,7 +61,9 @@ Was du dann siehst:
   Ende ist. Dann liest er Exit und Verlauf und macht weiter.
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
-- Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf.
+- Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
+  dem Berater zwischendurch etwas anderes, fragt er vor dem nächsten Lauf
+  wieder.
 - Brichst du die Aufgabe in Cline ab, läuft der Lauf im Terminal weiter.
   Schreib danach „Weiter mit K<N>.“
 

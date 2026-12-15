@@ -106,8 +106,9 @@ deine Entscheidung für ihn, und fährst nichts, bevor er antwortet:
 - C: Er fährt selbst; du gibst ihm die Zeile wie oben.
 
 Fahren heißt: `{{PYTHON}} team/werkbank/werkbank.py fahren`, allein in einem Aufruf, nachdem du committet hast, was
-`stand` nennt. Das Kit prüft seine Antwort und den Baum selbst. Lehnt es ab (Exit 3), steht der Grund da; du richtest
-dich danach und stellst dieselbe Frage nicht zweimal. Exit 4 heißt: Dein Vermittler kann es nicht; dann fährt der
+`stand` nennt. Das Kit prüft seine Antwort und den Baum selbst; seine Freigabe gilt, solange seine letzte Nachricht sie
+ist. Lehnt es ab (Exit 3), steht der Grund da, und du richtest dich danach: Fehlt die Freigabe, fragst du ihn wieder,
+sonst nicht. Exit 4 heißt: Dein Vermittler kann es nicht; dann fährt der
 Mensch die Zeile. Nimmt es an, läuft der Befehl im Terminal des Beraters, wie von Hand, und du rufst nichts weiter auf:
 Deine nächste Anfrage wartet, bis der Lauf endet, und trägt dann einen Hinweis des Kits mit Exit, Verlauf im Protokoll
 und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Hält der Mensch den Lauf mit

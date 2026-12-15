@@ -720,9 +720,10 @@ LEBENSZEICHEN_S = 15  # Abstand der Lebenszeichen an Cline, solange ein Lauf lä
 WIEDER_S = 120  # so lange sucht der Vermittler nach einem Lauf die Sperre von LM Studio, bevor er aufgibt
 HOOK_RAHMEN = re.compile(r"<hook_context\b.*?</hook_context>", re.S)
 FUELLWORTE = frozenset({"bitte", "gerne", "ok", "okay"})
-OHNE_FREIGABE = ("Ohne Freigabe fährt das Kit keinen Lauf (Kit-BL-463). Frag den Menschen mit der Frage aus stand "
-                 "(Selbst fahren) und ruf werkbank.py fahren erst nach seiner Antwort A, B oder ja; auf C gibst du ihm "
-                 "die Zeile aus stand.")
+OHNE_FREIGABE = ("Seine letzte Nachricht ist keine Antwort A, B oder ja auf die Frage aus stand, und ohne "
+                 "Freigabe fährt das Kit keinen Lauf (Kit-BL-463). Frag den Menschen mit der Frage aus stand (Selbst "
+                 "fahren) und ruf werkbank.py fahren erst nach seiner Antwort A, B oder ja; auf C gibst du ihm die "
+                 "Zeile aus stand.")
 OHNE_BERATER = ("Der Vermittler des Beraters ist nicht zu erreichen, oder er läuft mit einem Kit von vor Welle S37: "
                 "Gib dem Menschen die Zeile aus stand; er fährt sie selbst (Kit-BL-463).")
 
@@ -793,9 +794,10 @@ def letzte_eingabe(nachrichten):
 def freigabe(text):
     """Die Freigabe in einer Eingabe des Menschen auf die Frage aus stand (Kit-BL-463): "A" für A oder ja (die Kaskade
     durchfahren), "B" für B (nur dieser Lauf), sonst None. Es zählt nur eine kurze Antwort (Füllworte wie bitte
-    zählen nicht mit) oder eine Option aus ask_question, die mit A: oder B: beginnt; was anderes, auch C, ist keine."""
+    zählen nicht mit) oder eine Option aus ask_question, die mit A oder B und einem Zeichen danach beginnt (A:, A),
+    A., A – …); was anderes, auch C, ist keine."""
     roh = (text or "").strip().lstrip("„“\"'*").strip()
-    m = re.match(r"([AaBb])\s*[:)]", roh)
+    m = re.match(r"([AaBb])\s*(?:[:)]|[.\-–—](?:\s|$))", roh)
     if m:
         return m.group(1).upper()
     woerter = [w for w in re.findall(r"[a-zäöüß]+", roh.lower()) if w not in FUELLWORTE]
