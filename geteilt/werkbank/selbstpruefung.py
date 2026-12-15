@@ -317,6 +317,55 @@ def tests_gruen(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMO
     return code in (0, 5), ausgabe[-AUSGABE_ZEICHEN:]
 
 
+# Welle S38 (Kit-BL-475): Was ein Lauf der Tests nebenbei anlegt, ohne die Caches von Python und pytest.
+OHNE_SPUR = ("__pycache__", ".pytest_cache")
+SPUREN_HOECHSTENS = 40  # so viele Testdateien fährt spuren einzeln, um zu finden, wer eine Datei anlegt
+
+
+def _dateien(ort):
+    """Die Dateien unter ort, relativ mit /, ohne OHNE_SPUR."""
+    ort = Path(ort)
+    return {p.relative_to(ort).as_posix() for p in ort.rglob("*")
+            if p.is_file() and not any(teil in OHNE_SPUR for teil in p.relative_to(ort).parts)}
+
+
+def _lauf_mit_spuren(wurzel, stufen, tests, dateien, frist_s):
+    """tests (Pfade) gegen die Vorlagen der stufen in einer Wegwerf-Kopie wie tests_gruen: (grün, die Dateien, die der
+    Lauf neu angelegt hat)."""
+    with bausteine.kopie(wurzel) as ort:
+        if _vorlagen_einsetzen(ort, stufen):
+            return False, set()
+        for pfad, text in (dateien or {}).items():
+            ziel = ort / pfad
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ziel.write_text(text, encoding="utf-8", newline="\n")
+        vorher = _dateien(ort)
+        code, _, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=no", "-p",
+                                            "no:cacheprovider", "-o", "addopts=", *tests], frist_s)
+        return code in (0, 5), _dateien(ort) - vorher
+
+
+def spuren(wurzel, stufen, tests, rote, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
+    """Welle S38 (Kit-BL-475): warum vorhandene Tests gegen die Vorlagen rot sind, ohne Modell. Je Datei aus rote
+    allein: Ist sie so grün, stört sie ein anderer Test. Dann der ganze Lauf von tests: welche Dateien er neu im
+    Projektordner hinterlässt, und je Testdatei allein (höchstens SPUREN_HOECHSTENS), welche sie anlegt. Liefert
+    (rote Dateien, die allein grün sind; neue Dateien; {neue Datei: [Testdateien, die sie anlegen]}).
+
+    Im Feld (Kaskade 8, 2026-12-15) hielt plan viermal an, weil die Vorlage zwei Tests rot machte; rot waren sie nur im
+    ganzen Lauf: Zwei andere Tests legten dort eine Konfigurationsdatei an, sobald die Vorlage das Skript bis zum
+    Schreiben kommen ließ, und die zwei lasen sie. Der Berater suchte das anderthalb Stunden."""
+    allein = [d for d in rote if _lauf_mit_spuren(wurzel, stufen, [d], dateien, frist_s)[0]]
+    if not allein:
+        return [], [], {}
+    neu = sorted(_lauf_mit_spuren(wurzel, stufen, tests, dateien, frist_s)[1])
+    von = {}
+    if neu:
+        for test in [t for t in tests if t not in rote][:SPUREN_HOECHSTENS]:
+            for datei in sorted(_lauf_mit_spuren(wurzel, stufen, [test], dateien, frist_s)[1] & set(neu)):
+                von.setdefault(datei, []).append(test)
+    return allein, neu, von
+
+
 def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     """Der Test einer Stufe gegen die Vorlagen bis zu ihr, in einer Wegwerf-Kopie (K32, bausteine.kopie): stufen ist
     je Stufe (datei, code, neu) in ihrer Folge, jede eingesetzt mit einsetzen; der Test (Text) liegt in der Kopie

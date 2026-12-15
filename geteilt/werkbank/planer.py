@@ -261,6 +261,7 @@ def ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus):
         shutil.rmtree(stamm / f"stufe-{nr}", ignore_errors=True)
         del schnitt[-1], texte[-1]
         entfallen.append(nr)
+        a["entfallen"] = sorted({*a.get("entfallen", ()), nr})  # Welle S38 (Kit-BL-474): plan_text nennt sie
         with open(wurzel / a["plan"], "w", encoding="utf-8", newline="\n") as f:
             f.write(plan_text(a, schnitt, texte, fokus))
     return entfallen
@@ -976,6 +977,19 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
     return neu
 
 
+def spuren_satz(allein, neu, von):
+    """Welle S38 (Kit-BL-475): was selbstpruefung.spuren fand, in Sätzen für den Halt von plan."""
+    satz = (f"Allein laufen {', '.join(allein)} grün: Rot werden sie erst nach anderen Tests, es liegt nicht an "
+            "ihrem Verhalten.")
+    if not neu:
+        return satz + " Eine Datei hinterließ der Lauf nicht; die Reihenfolge der Tests macht den Unterschied."
+    wer = "; ".join(f"{datei} von {', '.join(von[datei])}" if von.get(datei) else datei for datei in neu[:5])
+    return (satz + f" Der Lauf legt im Projektordner an: {wer}. Diese Tests schreiben ins Projekt statt in einen "
+            "eigenen Ordner, und die Vorlage macht das sichtbar. Eine Testdatei im Auftrag zu nennen hilft hier nicht "
+            "(plan passt nur rote Tests an): Leg es dem Menschen vor, die Tests legen ihre Datei woanders an, oder "
+            "das Produkt schreibt woandershin.")
+
+
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     """Welle S29 (Kit-BL-453): die vorhandenen Tests der Datei der Stufe s (bestand_tests) gegen die Vorlagen bis zu
     ihr, mit den Fassungen aus angepasst (Pfad: Text) aus früheren Stufen. Grün: (0, ""). Rot, und der Auftrag nennt
@@ -996,6 +1010,13 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     fremd = [d for d in rot if d not in a["text"]]
     if fremd:
         faelle = ", ".join(f"{d}::{f}" if f else d for d in fremd for f in (rot[d] or [""]))
+        try:  # Welle S38 (Kit-BL-475): rot nur im ganzen Lauf? Dann stört sie ein anderer Test
+            allein, neu, von = selbstpruefung.spuren(wurzel, stufen, tests, fremd, angepasst)
+        except OSError:
+            allein, neu, von = [], [], {}
+        if allein:
+            return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. {spuren_satz(allein, neu, von)} Der Plan "
+                       f"ist nicht committet: erst werkbank.py verwerfen {a['plan']} (Kit-BL-475)")
         return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. Ändert die Stufe dieses Verhalten mit Absicht, "
                    f"nennt der Auftrag die Testdatei (etwa: Geänderte Datei: {fremd[0]}), und plan passt sie an; sonst "
                    f"ist die Vorlage falsch. Der Plan ist nicht committet: erst werkbank.py verwerfen {a['plan']} "
@@ -1025,7 +1046,8 @@ def plan_text(a, schnitt, texte, fokus):
     der Zaun bauauftrag (neu oder aendern, bei aendern je Name aus dem Text der Stufe nach zaun_namen eine Zeile
     funktion (K33), abnahme nach abnahme_pfad, dazu je Ziel in abnahme_dazu der Stufe eine Zeile abnahme, Welle S27);
     dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan schrieb, mit Karten des Wissens auch die,
-    welche je Stufe (Welle S9a)."""
+    welche je Stufe (Welle S9a). Entfiel eine Stufe (a["entfallen"], ueberfluessige_zusammenlegen), sagt das eine
+    Annahme (Welle S38, Kit-BL-474)."""
     k, n = a["kopf"], len(schnitt)
     _m = re.search(r"Kaskade (\d+)", k["Plan"])
     kaskade = int(_m.group(1)) if _m else n
@@ -1044,7 +1066,20 @@ def plan_text(a, schnitt, texte, fokus):
                  + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
     teile.append(_wissen_annahme(a, schnitt))
+    if a.get("entfallen"):
+        teile.append(entfallen_annahme(a["entfallen"]))
     return "".join(teile)
+
+
+def entfallen_annahme(entfallen):
+    """Welle S38 (Kit-BL-474): die Annahme im Plan, wenn Stufen entfielen. Im Feld (Kaskade 8) legte plan Stufe 2
+    zusammen; nur der Bildschirm sagte es, der Plan nannte eine Stufe, wo der Auftrag zwei entschied. Der Berater hielt
+    das für einen Fehler des Modells, verwarf den grünen Plan, und zwei weitere Läufe folgten."""
+    weg = ", ".join(map(str, sorted(entfallen)))
+    stufe = "Stufe" if len(entfallen) == 1 else "Stufen"
+    return (f"- {stufe} {weg} entfiel beim Planen: Ihre Abnahmetests waren nach der Stufe davor schon grün und "
+            "prüfen jetzt sie (Kit-BL-448). Darum hat der Plan weniger Stufen als der Auftrag; das ist kein Fehler des "
+            "Modells (Kit-BL-474).\n")
 
 
 def _wissen_annahme(a, schnitt):
@@ -1504,7 +1539,12 @@ def lauf(wurzel, auftrag):
 def _ende(notizen, a, code, meldung, beginn):
     """Das Ende eines Laufs als Zeile im Protokoll, Quelle der Plan ohne # (Welle S25, Kit-BL-445): Bis dahin war die
     letzte Zeile die der letzten Anfrage, im Feld ein ok, obwohl der Lauf rot endete. code None heißt Ausnahme."""
+    if code == 0:  # Welle S38 (Kit-BL-474): eine Stufe, die entfiel, steht auch im grünen Eintrag
+        treffer = re.search(r"Stufe [\d, ]+ entfiel.*?\(Kit-BL-448\)\.", str(meldung))
+        grund = treffer.group(0) if treffer else ""
+    else:
+        grund = str(meldung)[:300]
     with contextlib.suppress(OSError):
         protokoll.anhaengen(notizen, quelle=a["plan"], art="plan", modell=None,
-                            ergebnis="ok" if code == 0 else "fehler", grund="" if code == 0 else str(meldung)[:300],
+                            ergebnis="ok" if code == 0 else "fehler", grund=grund,
                             exit=code, sekunden=round(time.monotonic() - beginn, 1))

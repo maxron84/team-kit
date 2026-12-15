@@ -108,6 +108,45 @@ def sonst_offen(status, pfade, stamm):
     return offen
 
 
+def entscheide(wurzel, auftrag, hoechstens=6):
+    """Welle S38 (Kit-BL-477): die Zeilen unter „## Entscheide“ im Auftrag, höchstens hoechstens, je bis 160 Zeichen;
+    ohne Auftrag oder Abschnitt leer. Im Feld empfahl der Berater für einen eskalierten Fund eine Kaskade, obwohl ein
+    Entscheid im Auftrag ihm widersprach; stand nannte nur den Pfad des Auftrags."""
+    try:
+        text = (Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    m = re.search(r"^## Entscheide[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    zeilen = [z.strip() for z in (m.group(1) if m else "").split("\n") if z.strip().startswith("- ")]
+    return [z[:160] for z in zeilen[:hoechstens]]
+
+
+def axels_befund(wurzel, hm):
+    """Welle S38 (Kit-BL-477): die Zeile „Ursache: …“ aus Axels Akte zum Fund hm (Titel mit „(Bezug: HM-<n>)“), bis
+    140 Zeichen, mit dem Namen der Akte; sonst leer."""
+    ordner = Path(wurzel) / kitpfade.ermittlungsakten()
+    for akte in sorted(ordner.glob("AX-*.md")) if ordner.is_dir() else []:
+        try:
+            text = akte.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if re.search(rf"\(Bezug: {re.escape(hm)}\)", text.split("\n", 1)[0]):
+            m = re.search(r"^Ursache: .*$", text, re.M)
+            return f"Akte {akte.stem}: {m.group(0)[:140]}" if m else ""
+    return ""
+
+
+def kaskaden_nummern(wurzel):
+    """Die Nummern der Kaskaden im Plan-Ordner (Auftrag oder Plan), aufsteigend (Welle S38, Kit-BL-476)."""
+    ordner = Path(wurzel) / kitpfade.planordner()
+    nummern = set()
+    for pfad in ordner.glob("team-kaskade-*") if ordner.is_dir() else []:
+        m = re.match(r"team-kaskade-(\d+)-", pfad.name)
+        if m:
+            nummern.add(int(m.group(1)))
+    return sorted(nummern)
+
+
 def letzter_eintrag():
     """Der letzte lesbare Eintrag im Protokoll der Werkbank (<Notizordner>/protokoll.jsonl), sonst None."""
     pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
@@ -428,6 +467,13 @@ def stand(wurzel):
     zustand = wurzel / ".ralph-state"
     naechste = zustand.read_text(encoding="utf-8", errors="replace").strip() if zustand.is_file() else "?"
     print(f"Stufen gebaut seit dem Plan: {gebaut} von {im_plan}; .ralph-state: {naechste}")
+    entfiel = re.search(r"^- (Stufen? [\d, ]+ entfiel beim Planen: .*)$", text, re.M)
+    if entfiel:  # Welle S38 (Kit-BL-474)
+        print(f"Plan: {entfiel.group(1)} Den Plan deshalb nicht verwerfen.")
+    kleinere = [k for k in kaskaden_nummern(wurzel) if k < n]
+    if kleinere and n > kleinere[-1] + 1:  # Welle S38 (Kit-BL-476)
+        print(f"Kaskade {n} folgt auf Kaskade {kleinere[-1]}, die Nummern dazwischen fehlen. Die nächste Kaskade trägt "
+              f"die {n + 1}, nie eine kleinere: stand folgt immer der höchsten Nummer (Kit-BL-476).")
     offen_fragen, kit_offen = [], False
     if da["fragen"]:
         fragen_text = (wurzel / pfade["fragen"]).read_text(encoding="utf-8", errors="replace")
@@ -443,13 +489,17 @@ def stand(wurzel):
     for hm, status in offene_funde(wurzel):
         b = doppel.beweis(wurzel, hm) if beweisen and status.startswith("an Mensch eskaliert") else None
         eskaliert = eskaliert or status.startswith("an Mensch eskaliert")
+        befund = axels_befund(wurzel, hm) if status.startswith("an Mensch eskaliert") else ""
         print(f"Offen im Beutebuch: {hm} ({status})" + (
             f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt)"
-            if b else ""))
+            if b else "") + (f" — {befund}" if befund else ""))
     if eskaliert:
         print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
               "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "
               "setzen, den Entscheid als Grund; keine Kaskade dafür (Kit-BL-471).")
+        zeilen = entscheide(wurzel, pfade["auftrag"])
+        if zeilen:  # Welle S38 (Kit-BL-477): die Entscheide gleich daneben
+            print("Die Entscheide dort: " + " ".join(zeilen))
     auftrag_satz = (doppel.auftrag_meldung(wurzel, pfade["auftrag"])
                     if beweisen and da["auftrag"] and not da["plan"] else "")
     if auftrag_satz:

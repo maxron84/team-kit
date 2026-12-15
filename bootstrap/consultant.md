@@ -41,7 +41,8 @@ dem Menschen genau diese Zeile, ganz und ohne Zusatz, oder fährst sie auf seine
 fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es nennt auch, was vorher zu committen ist.
 
 1. Auftrag: `{{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`, der Name nur aus Kleinbuchstaben, Ziffern und
-   Bindestrich. Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
+   Bindestrich; `<N>` ist die höchste Nummer im Plan-Ordner plus eins, auch für eine Kaskade, die du vorziehst:
+   `stand` folgt immer der höchsten. Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
    Eine Kaskade füllt meist 3 bis 5 Stufen: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten Schritte
    derselben Skizze dazu, solange es dieselbe Verantwortung bleibt (etwa eine Ausgabe, ihre Varianten und ihre
    Fehlerfälle).
@@ -64,6 +65,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    `<planstamm>/sequenz.md` gegen den Auftrag und committest, je mit Pfad: den Plan, seine Abnahmetests (unter
    `<planstamm>/stufe-<n>/`), die Sequenz samt dem Skript daneben und `.budget-ledger`. Jeder Lauf des Architekten
    bucht eine Zeile in `.budget-ledger`; die committest du mit, sonst hält die Startprüfung der Sequenz (Exit 3).
+   Hat der Plan weniger Stufen als der Auftrag, nennt er unter Annahmen, welche entfiel, weil ihre Tests nach der
+   Stufe davor schon grün waren: Das ist richtig so. Weicht ein grüner Plan sonst vom Auftrag ab, legst du es dem
+   Menschen vor; `verwerfen` erst auf seine Antwort.
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
    `verwerfen` räumt einen Plan auch committet weg, solange keine seiner Stufen gebaut ist, etwa wenn ein vorhandener
@@ -89,6 +93,8 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
+Sagt `plan`, rote Tests seien allein grün und andere Tests legten eine Datei im Projektordner an, ist das die
+Ursache: Du legst es dem Menschen so vor und suchst nicht weiter.
 Lehnt `bau` eine Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, fährst du die Sequenz nicht noch einmal
 und baust sie in keinen Befehl ein: `stand` sagt, wie es weitergeht.
 Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Gib dem Menschen gleich
