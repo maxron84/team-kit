@@ -719,6 +719,10 @@ FAHREN_ZEIT_S = 25  # so lange wartet werkbank.py fahren auf den Vermittler; Cli
 LEBENSZEICHEN_S = 15  # Abstand der Lebenszeichen an Cline, solange ein Lauf läuft
 WIEDER_S = 120  # so lange sucht der Vermittler nach einem Lauf die Sperre von LM Studio, bevor er aufgibt
 HOOK_RAHMEN = re.compile(r"<hook_context\b.*?</hook_context>", re.S)
+# Cline 4.1.28 schickt jede Nachricht des Menschen als <user_input mode="act">…</user_input>, nach einem Wechsel des
+# Modus mit <mode_notice>…</mode_notice> davor (im Feld gesehen am 2026-12-15, Kaskade 8).
+EINGABE_RAHMEN = re.compile(r"<user_input\b[^>]*>(.*?)</user_input>", re.S)
+MODUS_HINWEIS = re.compile(r"<mode_notice\b.*?</mode_notice>", re.S)
 FUELLWORTE = frozenset({"bitte", "gerne", "ok", "okay"})
 OHNE_FREIGABE = ("Seine letzte Nachricht ist keine Antwort A, B oder ja auf die Frage aus stand, und ohne "
                  "Freigabe fährt das Kit keinen Lauf (Kit-BL-463). Frag den Menschen mit der Frage aus stand (Selbst "
@@ -767,7 +771,8 @@ def _klartext(inhalt):
 def letzte_eingabe(nachrichten):
     """Die letzte Eingabe des Menschen in den Nachrichten einer Anfrage von Cline (Kit-BL-463) als (Stelle, Text):
     eine Nachricht mit Rolle user ohne Clines Umgebung und ohne Zusatz eines Hooks, die keine Wiederaufnahme und keine
-    Bitte um Verdichtung ist, oder seine Antwort auf Clines Werkzeug ask_question (Rolle tool); sonst None."""
+    Bitte um Verdichtung ist, oder seine Antwort auf Clines Werkzeug ask_question (Rolle tool); sonst None. Den
+    Rahmen <user_input …>, in dem Cline 4.1.28 jede Nachricht schickt, nimmt sie ab, ebenso <mode_notice>."""
     if not isinstance(nachrichten, list):
         return None
     fragen = set()
@@ -785,7 +790,9 @@ def letzte_eingabe(nachrichten):
             return stelle, _klartext(n.get("content"))
         if n.get("role") != "user":
             continue
-        text = HOOK_RAHMEN.sub("", UMGEBUNG.sub("", _inhalt(n.get("content")))).strip()
+        text = MODUS_HINWEIS.sub("", HOOK_RAHMEN.sub("", UMGEBUNG.sub("", _inhalt(n.get("content")))))
+        innen = EINGABE_RAHMEN.findall(text)
+        text = (innen[-1] if innen else text).strip()
         if text and not text.startswith(("[TASK RESUMPTION]", VERDICHTUNG)):
             return stelle, text
     return None

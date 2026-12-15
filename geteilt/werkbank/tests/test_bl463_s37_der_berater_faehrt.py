@@ -81,6 +81,25 @@ def test_letzte_eingabe_ueberspringt_werkzeuge_umgebung_und_wiederaufnahme():
     assert consultant.letzte_eingabe(nachrichten + [verdichtung]) == (1, "A")
 
 
+def test_die_eingabe_im_rahmen_von_cline():
+    """Cline 4.1.28 schickt jede Nachricht als <user_input mode="act">…</user_input>, nach einem Wechsel des Modus mit
+    <mode_notice> davor; nach ask_question folgt eine Nachricht nur mit <hook_context>. Im Feld (Kaskade 8) kam so
+    jedes „A“ an: Ohne das Abnehmen des Rahmens hätte fahren nie eine Freigabe gesehen."""
+    nachrichten = [{"role": "user", "content": [{"type": "text", "text": _cline("1. A\n2. A")}]},
+                   {"role": "user", "content": '<mode_notice>The user switched from plan mode to act mode before '
+                                               'sending this message.</mode_notice><user_input mode="act">ja'
+                                               '</user_input>'}]
+    assert consultant.letzte_eingabe(nachrichten) == (1, "ja")
+    assert consultant.freigabe(consultant.letzte_eingabe(nachrichten)[1]) == "A"
+    assert consultant.letzte_eingabe(nachrichten[:1]) == (0, "1. A\n2. A")
+    frage = [{"role": "assistant", "content": "", "tool_calls": [_werkzeug("q1", "ask_question")]},
+             {"role": "tool", "tool_call_id": "q1", "content": "B"},
+             {"role": "user", "content": '<hook_context source="ToolSuccess" tool_name="ask__question" '
+                                         'tool_call_id="q1">\nThe user has answered the question.\n</hook_context>'}]
+    assert consultant.letzte_eingabe(nachrichten + frage) == (3, "B")
+    assert consultant.letzte_eingabe([{"role": "user", "content": _cline("")}]) is None
+
+
 # --- stand: die Zeilen des Closeouts und die Frage --------------------------------------------------------------------
 
 def test_die_zeilen_des_closeouts():
@@ -183,9 +202,14 @@ def _fahrer(repo, monkeypatch, zeile, kaskade=7):
     return fahrer
 
 
+def _cline(text):
+    """Eine Nachricht des Menschen, wie Cline 4.1.28 sie schickt (im Feld gesehen am 2026-12-15)."""
+    return f'<user_input mode="act">{text}</user_input>'
+
+
 def _mensch(text):
-    return [{"role": "system", "content": "s"}, {"role": "user", "content": "Weiter mit K7."},
-            {"role": "assistant", "content": stand.FRAGE}, {"role": "user", "content": text}]
+    return [{"role": "system", "content": "s"}, {"role": "user", "content": _cline("Weiter mit K7.")},
+            {"role": "assistant", "content": stand.FRAGE}, {"role": "user", "content": _cline(text)}]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
