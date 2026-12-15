@@ -555,7 +555,14 @@ def verb(plan, ziel=None, lokal=None):
                 raise AbschlussFalsch(f"Ziel liegt im Eingang (nur lesen): {ziel_path}")
 
         if ziel_path.exists():
-            raise AbschlussFalsch(f"Abschluss-Doc gibt es schon: {ziel_path}")
+            # Welle S36 (Kit-BL-472): Im Feld lief abschluss ein zweites Mal, nachdem der erste Lauf das Doc
+            # geschrieben hatte. Der Mensch meldete „exit 2“, und der Berater suchte sechs Minuten in den Logs: stand
+            # zeigte als letzten Eintrag den grünen Lauf. Jetzt steht der Halt im Protokoll.
+            protokoll.anhaengen(Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen"), art="abschluss", quelle=plan,
+                                ergebnis="abgelehnt", exit=3,
+                                grund="Abschluss-Doc gibt es schon: ein früherer Lauf schrieb es, dieser nichts")
+            raise AbschlussFalsch(f"Abschluss-Doc gibt es schon: {ziel_path}. Ein früherer Lauf schrieb es, dieser "
+                                  "schreibt nichts; weiter mit dem Schritt, den stand nennt")
 
         fragen_pfad = ziel_path.parent / (ziel_path.stem + "-fragen.md")
 

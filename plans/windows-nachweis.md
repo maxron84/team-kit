@@ -557,6 +557,17 @@ was dastehen muss.
   Schritt 4: die Kit-Suite mit `geteilt/tests/test_bl232_verifikation_waechst_mit.py`,
   Fall `test_bl232_verifikation_waechst_mit.py::test_pwsh_nach_dem_bau_der_werkbank_misst_die_volle_suite`:
   Exit 44, „Volle Suite ROT am Ende der Bauphase“ und „Kit-BL-464“.
+- [ ] Welle S36, nach einem Strg+C im lokalen Bau fährt derselbe Befehl der
+  Sequenz weiter (`BL-469`, gebaut 2026-12-15). **Blind geschrieben:** das
+  Feld `Weg` in `Team-AbgebrocheneAufrufe` und die Zweige `$lokal` in
+  `team_wiederanlauf_pruefen` (`pwsh/lib.psm1`). Schritt 4: die Kit-Suite mit
+  `geteilt/tests/test_bl469_s36_abbruch_lokal.py`, je Fall die Bahn `pwsh`:
+  `test_bl469_s36_abbruch_lokal.py::test_ein_lokaler_stub_auf_sauberem_baum_haelt_die_sequenz_nicht_an`
+  (`--pruefen` Exit 0, „Lokal gelaufen“, der Start danach vermerkt den Stub),
+  `test_bl469_s36_abbruch_lokal.py::test_ein_stub_eines_anderen_wegs_bleibt_eine_kostenluecke`
+  (Exit 3, „UNBEKANNT“) und
+  `test_bl469_s36_abbruch_lokal.py::test_ein_lokaler_stub_auf_schmutzigem_baum_haelt_an_wie_bisher`
+  (Exit 2, dann 42).
 
 ## Nach dem Lauf
 

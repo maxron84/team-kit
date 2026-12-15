@@ -52,7 +52,9 @@ Es nennt auch, was vorher zu committen ist.
    Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest; nennt der Auftrag eine
    Datei unter dem Testordner, die es nicht gibt, hält `plan` vor dem Modell an (Exit 46). Ändert die Kaskade
    mit Absicht ein Verhalten, das ein vorhandener Test prüft, nennt der Auftrag die Testdatei (Geänderte Datei:
-   <Pfad>); `plan` passt ihre Fälle dann an.
+   <Pfad>); `plan` passt ihre Fälle dann an. Welche Tests das sind, suchst du vorher: `grep -rln -- '<Name>'
+   {{TEST_ORDNER}}` für jede Funktion, jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die
+   Hilfe). Fehlt eine Datei, hält `plan` erst nach dem Modell an (Exit 46).
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Committen.
 2. Der Mensch fährt Plan und Aushärtung in einem Befehl: `{{RUF}}architekt{{ENDUNG}} plan
@@ -115,6 +117,9 @@ gehört ans Kit (`{{RUF}}kit-melden{{ENDUNG}}`).
 4. Wie das Projekt ausgeliefert wird, aus der Quelle (CHANGELOG, Konfiguration); ohne Auslieferung sagst du das.
 5. Was offen bleibt, je mit Befehl oder Frage an den Menschen; nicht der zweite Lauf von abschluss, aus ihm entsteht
    das Doc. Was die Belege unter „Nicht offen“ nennen (überholt, Doppel eines erledigten Funds), ist keine Frage.
+   Einen eskalierten Fund liest du vorher gegen die Entscheide im Auftrag: Widerspricht er einem, ist er kein
+   Fehler des Produkts; du schlägst vor, ihn auf „überholt“ zu setzen, mit dem Entscheid als Grund, und keine
+   Kaskade dafür.
 6. Für Menschen schreibt das Modell, wenn `abschluss` mit `--lokal` läuft (so ruft es das Kit). Sonst du: zehn Sätze
    ohne Fachkürzel, nur was die Antworten 1 bis 5 tragen; die Aufgabe im ersten Satz wie in Antwort 1.
 

@@ -88,6 +88,22 @@ def offene_funde(wurzel):
     return funde
 
 
+def sonst_offen(status, pfade, stamm):
+    """Die Pfade aus `git status --short`, die kein Schritt von stand nennt (Welle S36, Kit-BL-470): nicht
+    .budget-ledger, nicht der Plan und sein Ordner (Auftrag, Sequenz, Skript, Abnahmetests), nicht Fragen und Doc. Im
+    Feld lag eine Kit-Meldung uncommittet; der Berater ließ sie liegen, und der Start hielt daran an (Exit 42)."""
+    eigen = {pfade["plan"], pfade["fragen"], pfade["doc"], ".budget-ledger"}
+    offen = []
+    for zeile in status.split("\n"):
+        m = re.match(r"\s*\S{1,2}\s+(.+)$", zeile)  # _git schneidet das Leerzeichen vor der ersten Zeile ab
+        if not m:
+            continue
+        pfad = m.group(1).split(" -> ", 1)[-1].strip().strip('"').rstrip("/")
+        if pfad and pfad not in eigen and pfad != stamm and not pfad.startswith(stamm + "/"):
+            offen.append(pfad)
+    return offen
+
+
 def letzter_eintrag():
     """Der letzte lesbare Eintrag im Protokoll der Werkbank (<Notizordner>/protokoll.jsonl), sonst None."""
     pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
@@ -373,11 +389,17 @@ def stand(wurzel):
     print(f"Closeout: Fragen {'ja' if da['fragen'] else 'nein'}"
           + (f" (offen: {', '.join(([abschluss.KIT_ZEILE] if kit_offen else []) + [str(k) for k in offen_fragen])})"
              if kit_offen or offen_fragen else "") + f", Doc {'ja' if da['doc'] else 'nein'}")
+    eskaliert = False
     for hm, status in offene_funde(wurzel):
         b = doppel.beweis(wurzel, hm) if status.startswith("an Mensch eskaliert") else None
+        eskaliert = eskaliert or status.startswith("an Mensch eskaliert")
         print(f"Offen im Beutebuch: {hm} ({status})" + (
             f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt)"
             if b else ""))
+    if eskaliert:
+        print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
+              "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "
+              "setzen, den Entscheid als Grund; keine Kaskade dafür (Kit-BL-471).")
     auftrag_satz = doppel.auftrag_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
     if auftrag_satz:
         print(auftrag_satz)
@@ -458,6 +480,12 @@ def stand(wurzel):
     if ledger:
         schritt += (" Dazu .budget-ledger committen: Die Läufe haben dort Zeilen gebucht, und die Startprüfung der "
                     "Sequenz hält an einem Baum an, der nicht leer ist (Exit 3, Kit-BL-447).")
+    # je Datei, auch in einem neuen Ordner: Zusammengefasst stünde in einem frischen Projekt nur „plans“ da
+    offen = sonst_offen(_git(wurzel, "status", "--short", "--untracked-files=all"), pfade, stamm) if status else []
+    if offen:
+        schritt += (f" Sonst noch offen im Baum: {', '.join(offen[:5])}{' …' if len(offen) > 5 else ''}. Vor dem "
+                    "nächsten Lauf committen, eine Datei des Menschen erst auf seine Antwort; sonst hält die "
+                    "Startprüfung an (Exit 3), nach einem Abbruch der Wiederanlauf (Exit 42, Kit-BL-470).")
     print("Nächster Schritt laut Briefing: " + schritt)
     if zeile:
         print("Befehl für den Menschen, wörtlich: " + zeile)

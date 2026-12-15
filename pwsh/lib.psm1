@@ -3417,7 +3417,8 @@ function Team-ClaudeSchreiben {
 function Team-AbgebrocheneAufrufe {
     <#
       Die noch nicht gesichteten Stubs in .ralph-logs/ und .team-logs/ (nicht
-      im Archiv), als Objekte mit Pfad, Rolle, Start und Sitzung. Gelesen wird
+      im Archiv), als Objekte mit Pfad, Rolle, Start, Sitzung und Weg (der Weg
+      seit Welle S36, Kit-BL-469; ohne team_weg '?'). Gelesen wird
       nur, was das Wort ueberhaupt enthaelt — ein Log-Ordner mit Hunderten
       Dateien kostet so keinen JSON-Lauf je Datei.
 
@@ -3449,9 +3450,10 @@ function Team-AbgebrocheneAufrufe {
             $start = if ($start) { [string]$start } else { '?' }
             $rolle = if ($namen -contains 'team_rolle' -and $daten.team_rolle) { [string]$daten.team_rolle } else { '?' }
             $sitzung = if ($namen -contains 'session_id' -and $daten.session_id) { [string]$daten.session_id } else { '?' }
+            $weg = if ($namen -contains 'team_weg' -and $daten.team_weg) { [string]$daten.team_weg } else { '?' }
             $treffer += [pscustomobject]@{
                 Pfad = "$ordner/$($datei.Name)"; Voll = $datei.FullName
-                Rolle = $rolle; Start = $start; Sitzung = $sitzung
+                Rolle = $rolle; Start = $start; Sitzung = $sitzung; Weg = $weg
             }
         }
     }
@@ -3497,10 +3499,15 @@ function team_wiederanlauf_pruefen {
       -NurLesen (fuer `vollautomatik --pruefen`): dieselbe Pruefung OHNE den
       Vermerk — sonst verbrauchte die Probe das eine Anhalten. Rueckgabe dann
       0 = nichts, 3 = Hinweis (sauberer Baum), 42 = ein Start hielte an.
+
+      Welle S36 (Kit-BL-469): Lief jeder abgebrochene Aufruf lokal (team_weg
+      lokal), gibt es keine Kostenluecke; bei sauberem Baum ist das auch fuer
+      -NurLesen nichts zu melden (0 statt 3). Feldfall in der bash-Fassung.
     #>
     param([switch]$NurLesen)
     $stubs = @(Team-AbgebrocheneAufrufe)
     if ($stubs.Count -eq 0) { return 0 }
+    $lokal = @($stubs | Where-Object { $_.Weg -ne 'lokal' }).Count -eq 0
     $schmutzig = @(team_schmutzige_pfade)
     if ($schmutzig.Count -and $NurLesen) {
         Team-Fehler '[wiederanlauf] Ein Start hielte hier an — ein Rollenaufruf wurde abgebrochen, und im Arbeitsbaum liegen uncommittete Änderungen (Kit-BL-326):'
@@ -3513,6 +3520,10 @@ function team_wiederanlauf_pruefen {
         Team-Fehler "  abgebrochen: $($s.Rolle), gestartet $($s.Start), Sitzung $($s.Sitzung) ($($s.Pfad))"
     }
     if (-not $NurLesen) { Team-StubSichten -Pfade @($stubs | ForEach-Object { $_.Voll }) }
+    if (-not $schmutzig.Count -and $lokal) {
+        Team-Fehler '  Lokal gelaufen: Er kostet keine USD, eine Kostenlücke gibt es nicht (Kit-BL-469).'
+        return 0
+    }
     if (-not $schmutzig.Count) {
         Team-Fehler '  Der Stub bleibt als Kostenlücke liegen: Kosten UNBEKANNT, zu messen über das Transkript der Sitzung (kosten.py sitzung-messen).'
         if ($NurLesen) { return 3 }
@@ -3527,6 +3538,10 @@ function team_wiederanlauf_pruefen {
         Team-Fehler '  Nur geprüft: Der Stub bleibt ungesichtet — erst ein Start vermerkt ihn, und der hält dabei einmal an.'
     } else {
         Team-Fehler '  Der Stub ist als gesichtet vermerkt — er hält den nächsten Start nicht noch einmal an.'
+    }
+    if ($lokal) {
+        Team-Fehler '  Lokal gelaufen: Er kostet keine USD (Kit-BL-469).'
+        return 42
     }
     Team-Fehler '  Seine Kosten sind UNBEKANNT; zu messen über das Transkript der Sitzung (kosten.py sitzung-messen).'
     return 42

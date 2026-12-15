@@ -1027,8 +1027,15 @@ team_claude_schreiben() {
 # OHNE den Vermerk — sonst verbrauchte die Probe das eine Anhalten, und der
 # echte Start liesse die halbe Arbeit durch. Rueckgabe dann 0 = nichts,
 # 3 = Hinweis (sauberer Baum), 42 = ein Start hielte an.
+#
+# Welle S36 (Kit-BL-469): Lief jeder abgebrochene Aufruf lokal (team_weg
+# lokal), gibt es keine Kostenluecke — ein lokaler Aufruf kostet keine USD.
+# Bei sauberem Baum ist das dann auch fuer `--nur-lesen` nichts zu melden
+# (0 statt 3). Im Feld hielt die Sequenz der Werkbank, deren Konsistenz-Check
+# mit `&&` vor dem Start steht, nach einem Strg+C im Bau so bei jedem neuen
+# Anlauf an: Den Stub vermerkt erst ein Start, und zu dem kam es nie.
 team_wiederanlauf_pruefen() {
-    local stubs schmutzig pfad rolle start sitzung anzahl nur_lesen=0
+    local stubs schmutzig pfad rolle start sitzung weg anzahl nur_lesen=0 lokal=1
     local -a pfade=()
     [ "${1:-}" = "--nur-lesen" ] && nur_lesen=1
     stubs="$(team_abgebrochene_aufrufe .ralph-logs .team-logs)"
@@ -1041,12 +1048,17 @@ team_wiederanlauf_pruefen() {
     else
         echo "[wiederanlauf] Hinweis: Ein Rollenaufruf wurde abgebrochen; der Arbeitsbaum ist sauber — der Lauf geht weiter (Kit-BL-326)." >&2
     fi
-    while IFS=$'\t' read -r pfad rolle start sitzung; do
+    while IFS=$'\t' read -r pfad rolle start sitzung weg; do
         [ -n "$pfad" ] || continue
         pfade+=("$pfad")
+        [ "$weg" = "lokal" ] || lokal=0
         echo "  abgebrochen: $rolle, gestartet $start, Sitzung $sitzung ($pfad)" >&2
     done <<< "$stubs"
     [ "${#pfade[@]}" -gt 0 ] && [ "$nur_lesen" -eq 0 ] && team_abgebrochene_sichten "${pfade[@]}"
+    if [ -z "$schmutzig" ] && [ "$lokal" -eq 1 ]; then
+        echo "  Lokal gelaufen: Er kostet keine USD, eine Kostenlücke gibt es nicht (Kit-BL-469)." >&2
+        return 0
+    fi
     if [ -z "$schmutzig" ]; then
         echo "  Der Stub bleibt als Kostenlücke liegen: Kosten UNBEKANNT, zu messen über das Transkript der Sitzung (kosten.py sitzung-messen)." >&2
         [ "$nur_lesen" -eq 1 ] && return 3
@@ -1063,12 +1075,17 @@ team_wiederanlauf_pruefen() {
     else
         echo "  Der Stub ist als gesichtet vermerkt — er hält den nächsten Start nicht noch einmal an." >&2
     fi
-    echo "  Seine Kosten sind UNBEKANNT; zu messen über das Transkript der Sitzung (kosten.py sitzung-messen)." >&2
+    if [ "$lokal" -eq 1 ]; then
+        echo "  Lokal gelaufen: Er kostet keine USD (Kit-BL-469)." >&2
+    else
+        echo "  Seine Kosten sind UNBEKANNT; zu messen über das Transkript der Sitzung (kosten.py sitzung-messen)." >&2
+    fi
     return 42
 }
 
 # team_abgebrochene_aufrufe <ordner…> — die noch nicht gesichteten Stubs, je
-# Zeile "<pfad><TAB><rolle><TAB><start><TAB><sitzung>". Gelesen wird nur, was
+# Zeile "<pfad><TAB><rolle><TAB><start><TAB><sitzung><TAB><weg>" (der Weg seit
+# Welle S36, Kit-BL-469; ohne team_weg "?"). Gelesen wird nur, was
 # das Wort ueberhaupt enthaelt; ein Log mit Hunderten Eintraegen kostet so
 # keinen JSON-Lauf je Datei. Ausgabe binaer mit LF — unter Windows schriebe
 # print() sonst CRLF, und das CR klebte am letzten Feld.
@@ -1091,7 +1108,8 @@ for ordner in sys.argv[1:]:
         if daten.get("team_gesichtet"):
             continue
         felder = [pfad.replace(os.sep, "/"), daten.get("team_rolle"),
-                  daten.get("team_start"), daten.get("session_id")]
+                  daten.get("team_start"), daten.get("session_id"),
+                  daten.get("team_weg")]
         zeilen.append("\t".join(" ".join(str(f or "?").split()) for f in felder))
 sys.stdout.buffer.write("".join(z + "\n" for z in zeilen).encode("utf-8"))
 PY
