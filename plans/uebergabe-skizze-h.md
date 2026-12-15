@@ -814,6 +814,18 @@ entfiel, und in `stand` die Zeilen zu Nummern, Entscheiden und Axels Befund.
 Mit dem neuen Code nennt `stand` im Projekt (nur lesend gefahren) die Lücke
 der Nummern, Axels Befund zu HM-7 und HM-8 und die Entscheide des Auftrags.
 
+**Nachweis S38:** `test_bl474_bl477_s38_was_kaskade8_zeigte.py` (neun Fälle,
+davon `spuren` an einem kleinen Projekt mit Täter und Opfer und der Halt von
+`plan` mit der Ursache, ohne Modell) und der neue Fall zum Rahmen von Cline in
+`test_bl463_s37_der_berater_faehrt.py`. Gegenprobe: elf Stellen einzeln
+zurückgedreht (der Rahmen, die Spuren, allein grün, die Annahme, der Grund im
+Protokoll, das Merken beim Zusammenlegen, `stand` zur Stufe, die Lücke, die
+Entscheide, Axels Befund, das Briefing), je wird der passende Fall rot.
+Werkbank-Suite 2682 passed; Kit-Suite 2614 passed, rot nur `test_bl173` (beide
+vor dem Commit). `kit-test.sh` grün in 1896 s am Stand `28f1303`, Schritt
+5d mit der Suite der Werkbank in der Installation (2661 passed); die
+README-Zahlen gemessen (337 Dateien, 262 Testdateien, 3088 Fälle, unverändert).
+
 ## S37 — Der Berater fährt auf Freigabe (gebaut am 2026-12-15)
 
 Am 2026-12-15 um 17:18, während Kaskade 6 in `Feld K` weiterlief, schrieb der
