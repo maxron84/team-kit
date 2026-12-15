@@ -781,6 +781,17 @@ Buchung nur 0. `Fahrer.letzter` hält Zeile, Exit und Eingabe des letzten Laufs;
 Howto hat einen Satz mehr: Der Owner kopiert es nach dem Update neu nach
 `raw/`.
 
+**Nachweis S39 und S40:** `test_bl478_s39_die_frage_als_liste.py` (elf Fälle)
+und `test_bl479_s40_exit_und_halt.py` (17 Fälle, zwei davon fahren eine echte
+Zeile mit Exit 44 und 0). Gegenprobe: drei Stellen in S39 (die vier Zeilen,
+die Fettschrift, das Briefing) und sechs in S40 (46 als normaler Gang, derselbe
+Befehl nach einem Halt, der Halt im Hinweis, der letzte Lauf, Briefing, Howto),
+je wird der passende Fall rot. Werkbank-Suite 2710 passed; Kit-Suite 2614
+passed, rot nur `test_bl173` (beide vor dem Commit). `kit-test.sh` grün in
+1831 s am Stand `72be2c7`, Schritt 5d mit der Suite der Werkbank in der
+Installation (2687 passed); die README-Zahlen gemessen (337 Dateien, 262
+Testdateien, 3088 Fälle, unverändert).
+
 ## S39 — Die Frage als Liste (gebaut am 2026-12-15)
 
 Gleich nach dem Update auf S38 begann der Owner in Cline eine neue Aufgabe mit
