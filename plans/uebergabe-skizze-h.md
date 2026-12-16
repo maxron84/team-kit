@@ -378,6 +378,7 @@ hinten.
 | S40 | Der Fahrer sagt, was ein Exit heißt, und fährt denselben Befehl nach einem Halt erst nach einer neuen Antwort — **gefragt 2026-12-15 in Kaskade 7; S40 gebaut 2026-12-15** | `BL-479` | S |
 | S41 | Was Kaskade 7 zeigte: `plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt; `fahren` nimmt eine mitgegebene Zeile hin — **gefunden 2026-12-15 und 2026-12-16 in `Feld K`, auf Zuruf analysiert; S41 gebaut 2026-12-16** | `BL-480`, `BL-481` | M |
 | S42 | Was der Abschluss von Kaskade 7 zeigte: ein bewiesen behobener Fund geht auf die Frage des Menschen auf überholt, Franks Test wird Regressionstest; am Ende fragt der Berater mit A, B, C; „ueberholt“ zählt; die belegte Sperre nennt `fahren` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S42 gebaut 2026-12-16** | `BL-482` bis `BL-486` | M |
+| S43 | Die Handabnahme: Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der Mensch aus, was gebaut ist; `stand` nennt sie als Schritt 5, `werkbank.py handabnahme` legt die Datei an und sagt dem Berater, was er vorlegt; Antwort A, B oder C — **Wunsch des Owners 2026-12-16, nach Kaskade 7 in `Feld K`; S43 gebaut 2026-12-16** | `BL-487` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -761,6 +762,45 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S43 — Die Handabnahme nach jeder Kaskade (gebaut am 2026-12-16)
+
+Nach dem Update auf S42 legte der Berater in `Feld K` die offenen Punkte von
+Kaskade 7 vor. Währenddessen schrieb der Owner: „Läuft, mir fällt gerade ein, zwischen der Implementierung echter Features findet keine Aufforderung an den User statt, UATs durchzuführen, es wird einfach weiter drauflos entwickelt.“
+Nachgesehen: Nach der Buchung nannte `stand` nur noch den Auftrag der nächsten
+Kaskade; Briefing und Howto kannten keinen Schritt, in dem der Mensch das
+Programm selbst ausprobiert. Im großen Kit plant der Architekt solche
+Handabnahmen (Vorlage in `doku/laufzeit-belege.md`, Wunsch des Owners aus
+`BL-325`); im local kit fehlte der Platz dafür (`BL-487`). Im Feld, nur
+gesehen (`git log`): HM-7 war schon überholt (S42 griff), der Auftrag von
+Kaskade 8 committet und `plan` für sie gelaufen; abgenommen war keine Kaskade.
+
+Entschieden ohne Rückfrage, nach den Regeln des Owners („Kein Weg wechselt von
+selbst“; Fragen mit A, B, C, die Empfehlung zuerst; nur Blockierendes fragen):
+
+1. Die Handabnahme kommt nach jeder Kaskade, die seit ihrem Plan den
+   Produktivcode geändert hat, als Schritt 5 nach der Buchung, vor dem
+   nächsten Auftrag. Hat die nächste Kaskade schon begonnen, aber noch keine
+   Stufe gebaut, wartet sie; mitten im Bau bleibt es beim Hinweis.
+2. Der Berater schreibt die Schritte (höchstens fünf, je Befehl und was zu
+   sehen ist) aus Zeile Auftrag, Schnittstelle und Produktivcode. Das Programm
+   fährt er nicht selbst: Es kann am Rechner etwas ändern.
+3. Der Mensch antwortet mit A (passt), B (etwas stimmt nicht, sein Satz) oder
+   C (später). B geht als Empfehlung A in den nächsten Auftrag; nach C umfasst
+   die nächste Handabnahme auch diese Kaskade. C geht immer: Es gibt keine
+   Sperre ohne Ausweg.
+4. Die erste Handabnahme eines Projekts umfasst alle Kaskaden mit Doc, im Feld
+   also Kaskade 1 bis 7 (alle sieben haben ein Doc).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S43 | `handabnahme.py` (Lage, Datei, Verb `werkbank.py handabnahme`), Schritt 5 in `stand`, Briefing, Howto, `TEAM.md` (`BL-487`) | M |
+
+**S43 gebaut** (`0072e43`, 2026-12-16). Neu: `handabnahme.lage`, `handabnahme.main`,
+`handabnahme.schritt`, `handabnahme.nachsatz`, `handabnahme.zeile`,
+`handabnahme.vorlage`; `stand.naechster_schritt` nimmt `hand` (ohne bleibt
+alles wie vor S43). An einer Probe im Scratchpad geprüft: Schritt 5 nach der
+Buchung, die Datei, die Antwort B im nächsten Schritt, die wartende Kaskade.
 
 ## S42 — Was der Abschluss von Kaskade 7 zeigte (gebaut am 2026-12-16)
 

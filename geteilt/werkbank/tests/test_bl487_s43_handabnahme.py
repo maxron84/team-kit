@@ -6,7 +6,8 @@ Nach der Buchung nennt stand Schritt 5, wenn die Kaskade den Produktivcode geän
 <Plan-Ordner>/kaskade-<N>-handabnahme.md an und sagt dem Berater, was er dem Menschen vorlegt. Der Mensch probiert aus
 und antwortet mit A (passt), B (etwas stimmt nicht, sein Satz geht in den nächsten Auftrag) oder C (später, die
 nächste Handabnahme umfasst auch diese Kaskade). Hat die nächste Kaskade schon begonnen, aber keine Stufe gebaut,
-wartet sie: Im Feld lagen Auftrag und Plan von Kaskade 8 schon, als der Owner den Wunsch schrieb.
+wartet sie: Im Feld war der Auftrag von Kaskade 8 schon committet und plan für sie gelaufen, als der Owner den
+Wunsch schrieb.
 """
 import subprocess
 import sys
@@ -251,7 +252,7 @@ def test_hat_die_naechste_noch_nichts_gebaut_wartet_sie(git_repo, capsys):
     _schreibe(git_repo, "plans/team-kaskade-2-frage/sequenz.md", "# Sequenz\n")
     _schreibe(git_repo, "plans/team-kaskade-2-frage/sequenz.sh", "echo sequenz\n")
     _commit(git_repo, "docs(plan): Plan Kaskade 2")
-    _wartet(_stand(git_repo, capsys))  # der Fall aus dem Feld: Auftrag und Plan lagen
+    _wartet(_stand(git_repo, capsys))  # Plan und Sequenz liegen, keine Stufe ist gebaut
     _antworten(git_repo, 1, "A")
     aus = _stand(git_repo, capsys)
     assert "Handabnahme nach Kaskade 1:" not in aus and _schritt(aus).startswith("Schritt 3: "), aus

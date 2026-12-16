@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Handabnahme nach jeder Kaskade** (`BL-487`; Skizze H, Welle S43). Hat eine Kaskade den
+  Produktivcode geändert, nennt `werkbank.py stand` nach der Buchung der Kosten Schritt 5: Der Mensch
+  probiert aus, was gebaut ist, bevor die nächste Kaskade beginnt. `werkbank.py handabnahme` legt
+  `<Plan-Ordner>/kaskade-<N>-handabnahme.md` an und zeigt dem Berater, was die Kaskaden seit der letzten
+  Handabnahme zusagen und wie er es vorlegt: kurze Schritte, je Befehl und was zu sehen ist, dann die Frage
+  mit A (passt), B (etwas stimmt nicht) oder C (später). Das Programm fährt der Berater dafür nicht selbst.
+  Die Antwort steht wörtlich in der Datei; mit B beginnt der nächste Auftrag mit dem, was der Mensch fand,
+  nach C umfasst die nächste Handabnahme auch diese Kaskade. Hat die nächste Kaskade schon begonnen, aber
+  noch keine Stufe gebaut, wartet sie. Bisher folgte auf die Buchung gleich der nächste Auftrag.
+
 - **Der Berater fährt auf Freigabe** (`BL-463`; Skizze H, Welle S37). Über jeder Zeile für den Menschen
   fragt `werkbank.py stand` jetzt, ob der Berater sie selbst fährt: A — die Kaskade durch, bis Doc und
   Kosten gebucht sind, mit Halt nur, wenn er den Menschen braucht; B — nur diesen Lauf; C — der Mensch

@@ -9,8 +9,8 @@ seit ihrem Plan der Produktivcode geändert hat. Die Datei <Plan-Ordner>/kaskade
 `werkbank.py handabnahme` an; die Schritte und die Antwort des Menschen schreibt der Berater: A (passt), B (etwas
 stimmt nicht, sein Satz) oder C (später). Eine Antwort A oder B deckt die Kaskaden bis zu ihr; nach C umfasst die
 nächste Handabnahme auch diese. stand nennt sie als Schritt 5, nach der Buchung und vor dem nächsten Auftrag; hat die
-nächste Kaskade schon begonnen, aber noch keine Stufe gebaut, wartet sie auf die Handabnahme (im Feld lagen Auftrag
-und Plan der nächsten schon, als der Owner den Wunsch schrieb).
+nächste Kaskade schon begonnen, aber noch keine Stufe gebaut, wartet sie auf die Handabnahme (im Feld war der Auftrag
+der nächsten schon committet und plan für sie gelaufen, als der Owner den Wunsch schrieb).
 
 Das Programm fährt der Berater dafür nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es der Mensch.
 """

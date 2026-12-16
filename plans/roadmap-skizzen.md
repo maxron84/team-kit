@@ -1033,3 +1033,8 @@ bewiesen behobener Fund geht auf die Frage des Menschen auf überholt, und Frank
 wird Regressionstest (`BL-483`, `BL-486`); am Ende fragt der Berater mit A, B, C
 (`BL-485`); „ueberholt“ zählt wie „überholt“ (`BL-484`), und die belegte Sperre
 nennt dem Berater `fahren` (`BL-482`).
+
+**S43 gebaut am 2026-12-16** (`0072e43`), auf einen Wunsch des Owners nach
+Kaskade 7: Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der
+Mensch aus, was gebaut ist, bevor die nächste beginnt (`BL-487`), mit A (passt),
+B (etwas stimmt nicht) oder C (später).

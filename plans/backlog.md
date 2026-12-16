@@ -147,7 +147,9 @@ Was die Kaskade danach zeigte, fängt Welle S38 ab (`BL-474` bis `BL-477`, abget
 steht die Frage zum Selbst-Fahren als Liste (`BL-478`, Welle S39, abgetragen), und nach
 einem Halt fährt derselbe Befehl erst nach seiner neuen Antwort (`BL-479`, Welle S40, abgetragen). Was
 Kaskade 7 zeigte, fängt Welle S41 ab (`BL-480`, `BL-481`, abgetragen), was ihr
-Abschluss zeigte, Welle S42 (`BL-482` bis `BL-486`, abgetragen).
+Abschluss zeigte, Welle S42 (`BL-482` bis `BL-486`, abgetragen). Auf Wunsch des Owners
+probiert der Mensch nach jeder Kaskade aus, was gebaut ist, bevor die nächste beginnt
+(`BL-487`, Welle S43, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
