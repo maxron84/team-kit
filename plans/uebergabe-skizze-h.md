@@ -796,6 +796,13 @@ erst auf meine Ansage, ich bin noch in der Sitzung.“
 dem Satz, der ihn verlangt (sein Anfang bleibt, wie S39 ihn prüft). Der Test von
 S33 bekam einen Auftrag in Form. Ins Feld erst auf die Ansage des Owners.
 
+**Nachweis S46, am Stand `a92f6d4`:**
+`test_bl494_bl495_s46_die_frage_mit_ihrem_satz.py` mit 7 Fällen, Gegenprobe 6
+von 6. Werkbank-Suite 2769 passed, Kit-Suite rot nur `test_bl173`, `kit-test.sh`
+grün in 1839 s (Suite der Werkbank in der Installation 2740 passed,
+Regressionstests mit `--lokal` 2060 passed). Im Feld noch nicht: Der Owner ist in
+der Sitzung und gibt das Update selbst frei.
+
 ## S45 — Was nach dem Update auf S43 und S44 geschah (gebaut am 2026-12-16)
 
 Nach dem Update um 19:17 antwortete der Owner dem Berater „A“ (Kaskade 8

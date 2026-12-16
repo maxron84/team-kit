@@ -1053,3 +1053,14 @@ Neustart liest er zuerst den Stand (`BL-493`). Entscheid des Owners: „A“.
 **S46 gebaut am 2026-12-16** (`9c0f98a`), nach der ersten Handabnahme: Vor der
 Frage zum Selbst-Fahren sagt der Berater, was jetzt kommt (`BL-494`); einen
 Auftrag, den `plan` ablehnen würde, lässt `stand` vorher richten (`BL-495`).
+
+**Ideen des Owners für die nächsten Felder des local kit** (2026-12-16), wörtlich:
+„Ideen für weitere Feldprojekte: Reversi Game in HTML/CSS/JS; Datenbank für die
+Simulation einer aktuellen Fußballliga von Spieltag 1 bis Ende, sqlite3 engine,
+python3 für die Steuerung und Abfragen; Einfache Todoliste mit Speicher- und
+Ladefunktion in Dart und Flutter mit Android Emulator“. Eingeordnet: Python mit
+sqlite3 trägt das Kit heute. HTML/CSS/JS braucht Node.js auf der Maschine, die
+Probe (`BL-394`) und die Welle `BL-395`; Dart/Flutter die Probe und `BL-396`,
+dazu Android-SDK und Emulator, der Emulator ohne die Karte des Modells. Offen
+ist die Frage an den Owner, ob HTML/CSS/JS vor PowerShell kommt, das die
+Werkbank auf der Windows-Maschine lernt (`BL-387`).
