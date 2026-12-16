@@ -806,6 +806,11 @@ vor dem Commit). `kit-test.sh` grün in 1901 s am Stand `bed06a1`, Schritt
 5d mit der Suite der Werkbank in der Installation (2698 passed); die
 README-Zahlen gemessen (337 Dateien, 262 Testdateien, 3088 Fälle, unverändert).
 
+**Im Feld:** S41 kam um 10:55 (`f9cf477`, 7 Pfade) nach `Feld K`, Selbsttest
+grün (2060 und 2698 passed), die Projektdaten unverändert. Das Howto änderte
+sich nicht; die Kopie in `raw/` ist die von S40. Als Nächstes fährt der Owner
+Kaskade 7 weiter, in einer neuen Aufgabe in Cline.
+
 ## S40 — Exit und Halt (gebaut am 2026-12-15)
 
 Während S39 gebaut wurde, fragte der Owner: „Wird auf die jeweiligen Exit
