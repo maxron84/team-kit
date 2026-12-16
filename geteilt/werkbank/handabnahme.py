@@ -12,7 +12,9 @@ nächste Handabnahme auch diese. stand nennt sie als Schritt 5, nach der Buchung
 nächste Kaskade schon begonnen, aber noch keine Stufe gebaut, wartet sie auf die Handabnahme (im Feld war der Auftrag
 der nächsten schon committet und plan für sie gelaufen, als der Owner den Wunsch schrieb).
 
-Das Programm fährt der Berater dafür nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es der Mensch.
+Das Programm des Projekts startet der Berater dafür nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es
+der Mensch. `werkbank.py handabnahme` dagegen fährt er selbst, wie stand (Welle S45, Kit-BL-491): Im Feld gab er es
+dem Menschen zum Abtippen, weil „das Programm fährst du nicht selbst“ auch auf den Befehl des Kits passte.
 """
 import re
 import subprocess
@@ -150,9 +152,11 @@ def schritt(h, vor=None):
         anfang = (f"Schritt 5: die Handabnahme nach Kaskade {n}. Der Mensch probiert aus, was gebaut ist, bevor die "
                   "nächste Kaskade beginnt (Kit-BL-487). Doc, Fragen und .budget-ledger vorher committen, falls nicht "
                   "committet; hast du ihm noch nicht vorgelegt, was Antwort 5 offen lässt, tust du das zuerst.")
-    return (anfang + f" Sie umfasst {umfang(h)}. Dann werkbank.py handabnahme: Es legt {h['datei']} an und sagt, "
-            "was du ihm wie vorlegst; das Programm fährst du nicht selbst. Seine Antwort (A passt, B etwas stimmt "
-            "nicht, C später) schreibst du wörtlich in die Datei und committest sie. Erst danach "
+    return (anfang + f" Sie umfasst {umfang(h)}. Dann fährst du selbst werkbank.py handabnahme, wie stand, ohne "
+            "Freigabe; dem Menschen gibst du diesen Befehl nicht (Kit-BL-491). Es legt "
+            f"{h['datei']} an und sagt dir, was du ihm wie vorlegst. Nur das Programm des Projekts startest du nicht: "
+            "Ausprobieren tut es der Mensch. Seine Antwort (A passt, B etwas stimmt nicht, C später) schreibst du "
+            "wörtlich in die Datei und committest sie. Erst danach "
             + (f"geht Kaskade {vor} weiter, mit dem Schritt, den stand dann nennt." if vor
                else "der Auftrag der nächsten Kaskade."))
 
@@ -288,8 +292,8 @@ def main(werte=None, wurzel=None):
     print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens fünf Schritte, die der Mensch im Terminal im "
           "Ordner des Projekts macht: je Schritt ein Befehl im Codeblock und ein Satz, was er sehen soll, zu jeder "
           "Zusage oben mindestens einer. Die Befehle nimmst du aus der Schnittstelle und dem Produktivcode (grep -rn), "
-          "nie geraten. Das Programm fährst du nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es der "
-          "Mensch.")
+          "nie geraten. Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas ändern, und sehen "
+          "soll es der Mensch.")
     print("2. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")
     print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
     print("(die Schritte)")

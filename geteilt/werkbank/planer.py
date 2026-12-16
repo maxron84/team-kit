@@ -228,12 +228,24 @@ def verwerfen(wurzel, plan):
     return rel, commit
 
 
+ZURUECK = "zurueckgenommen.md"
+
+
+def zurueck_text(n, datum):
+    """Welle S45 (Kit-BL-492): der Inhalt von <planstamm>/zurueckgenommen.md, der die Nummer n hält."""
+    return (f"# Kaskade {n} — zurückgenommen\n\nDer Auftrag war hinfällig und wurde am {datum} zurückgenommen, keine "
+            f"Stufe gebaut (Kit-BL-490). Die Nummer {n} bleibt vergeben: Ihre Zeilen in .budget-ledger gehören zu ihr, "
+            f"und die nächste Kaskade trägt die {n + 1}; umbenannt wird keine (Kit-BL-492).\n")
+
+
 def zuruecknehmen(wurzel, auftrag):
     """Welle S44 (Kit-BL-490): Nimmt einen Auftrag zurück, der hinfällig ist (das Verhalten steht schon, oder er
     beruhte auf einer falschen Vermutung): den Ordner <planstamm>/ mit Auftrag, Abnahmetests und Sequenz und den Plan
     daneben, solange keine Stufe gebaut und die Kaskade nicht abgeschlossen ist; was Git kennt, fällt in einem Commit
     nur dieser Pfade weg. Der Entwurf im Notizordner und die Zeilen in .budget-ledger bleiben. Im Feld war Kaskade 8
-    so hinfällig, und der Berater wollte den Auftrag von Hand löschen. Liefert (die Pfade, Commit oder None)."""
+    so hinfällig, und der Berater wollte den Auftrag von Hand löschen. Seit Welle S45 (Kit-BL-492) bleibt im Ordner
+    <planstamm>/zurueckgenommen.md (ZURUECK) und hält die Nummer: Ihre Zeilen im Ledger gehören zu ihr, und die
+    nächste Kaskade trägt die nächste Nummer; im selben Commit. Liefert (die Pfade, Commit)."""
     wurzel, p = Path(wurzel), Path(auftrag).as_posix()
     stamm = p[: -len("/auftrag.md")]
     plan = stamm + ".md"
@@ -257,14 +269,16 @@ def zuruecknehmen(wurzel, auftrag):
     for f in dateien:
         f.unlink()
     for d in sorted((d for d in (wurzel / stamm).rglob("*") if d.is_dir()), key=lambda d: len(d.parts),
-                    reverse=True) + [wurzel / stamm]:
+                    reverse=True):
         with contextlib.suppress(OSError):
             d.rmdir()
-    if not erfasst:
-        return rel, None
+    stein = wurzel / stamm / ZURUECK  # Welle S45 (Kit-BL-492): hält die Nummer
+    stein.parent.mkdir(parents=True, exist_ok=True)
+    stein.write_text(zurueck_text(n, time.strftime("%Y-%m-%d")), encoding="utf-8", newline="\n")
     try:
-        commit = bausteine.committe(wurzel, erfasst, f"docs(plan): Kaskade {n} - Auftrag zurückgenommen, keine Stufe "
-                                                     "gebaut (Kit-BL-490)")
+        commit = bausteine.committe(wurzel, erfasst + [stein.relative_to(wurzel).as_posix()],
+                                    f"docs(plan): Kaskade {n} - Auftrag zurückgenommen, keine Stufe gebaut "
+                                    "(Kit-BL-490)")
     except bausteine.BausteinFehler as fehler:
         raise PlanFalsch(f"{p}: zurückgenommen, aber nicht committet: {fehler}") from None
     return rel, commit

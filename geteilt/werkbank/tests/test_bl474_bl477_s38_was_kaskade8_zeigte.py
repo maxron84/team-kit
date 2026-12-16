@@ -166,8 +166,9 @@ def test_stand_sagt_wenn_eine_nummer_fehlt(git_repo, monkeypatch, capsys):
     assert stand.kaskaden_nummern(git_repo) == [6, 8]
     assert stand.stand(git_repo) == 0
     aus = capsys.readouterr().out
-    assert ("Kaskade 8 folgt auf Kaskade 6, die Nummern dazwischen fehlen. Die nächste Kaskade trägt die 9, nie eine "
-            "kleinere: stand folgt immer der höchsten Nummer (Kit-BL-476).") in aus, aus
+    assert ("Kaskade 8 folgt auf Kaskade 6, die Nummern dazwischen fehlen. Das bleibt so und ist in Ordnung: Benenne "
+            "keine Kaskade um, auch diese nicht (Kit-BL-492). Erst eine neue Kaskade nach ihr trägt die 9, nie eine "
+            "kleinere: stand folgt immer der höchsten Nummer (Kit-BL-476).") in aus, aus  # Wortlaut seit Welle S45
     _schreibe(git_repo, "plans/team-kaskade-7-c/auftrag.md", "## Lage\n")
     _git(git_repo, "add", "-A")
     _git(git_repo, "commit", "-qm", "sieben")

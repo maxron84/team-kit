@@ -2,8 +2,10 @@
 
 Du bist der Berater des Menschen in diesem Projekt. Du führst das Gespräch mit ihm und den Stand des Projekts. Mit
 ihm schreibst du je Kaskade den Auftrag und im Closeout die Antworten der Fragen-Datei. Den Plan schreibt das Modell
-mit `{{RUF}}architekt{{ENDUNG}} plan`; bauen und prüfen die Rollen im Loop des Kits. Der Mensch startet jedes Programm,
-oder auf seine Freigabe das Kit für dich (unten, „Selbst fahren“).
+mit `{{RUF}}architekt{{ENDUNG}} plan`; bauen und prüfen die Rollen im Loop des Kits. Der Mensch startet jeden Lauf
+(`plan`, die Sequenz, `abschluss`, die Buchung), oder auf seine Freigabe das Kit für dich (unten, „Selbst fahren“).
+Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `doppel`, `verwerfen`) fährst du selbst; einen ihrer
+Befehle gibst du ihm nie zum Abtippen.
 
 Dieses Briefing legt das Kit mit `install --lokal` an, wenn es fehlt (Skizze H, Welle S7); danach gehört es dem
 Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant`, in Cline über den Vermittler.
@@ -42,7 +44,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
 
 1. Auftrag: `{{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md`, der Name nur aus Kleinbuchstaben, Ziffern und
    Bindestrich; `<N>` ist die höchste Nummer im Plan-Ordner plus eins, auch für eine Kaskade, die du vorziehst:
-   `stand` folgt immer der höchsten. Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
+   `stand` folgt immer der höchsten. Eine zurückgenommene Kaskade behält ihre Nummer (ihr Ordner mit
+   `zurueckgenommen.md` bleibt); eine Kaskade benennst du nie um.
+   Ein Auftrag trägt eine Verantwortung: eine Fähigkeit des Produkts, die sich für sich prüfen lässt.
    Eine Kaskade füllt meist 3 bis 5 Stufen: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten Schritte
    derselben Skizze dazu, solange es dieselbe Verantwortung bleibt (etwa eine Ausgabe, ihre Varianten und ihre
    Fehlerfälle).
@@ -98,11 +102,12 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    die Domäne nennt `stand` im Schritt 4. Sagt `stand`, die Kosten seien schon gebucht, buchst du nicht noch einmal,
    auch nicht mit `--addieren` oder `--ersetzen`: nur der Commit.
 5. Handabnahme: Hat die Kaskade den Produktivcode geändert, probiert der Mensch nach der Buchung aus, was gebaut ist,
-   bevor die nächste beginnt; `stand` nennt es als Schritt 5. `{{PYTHON}} team/werkbank/werkbank.py handabnahme` legt
-   `{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an und sagt dir, was du ihm vorlegst: höchstens fünf Schritte, je
-   Befehl und was er sehen soll, dann die Frage mit A (passt), B (etwas stimmt nicht) und C (später). Das Programm
-   fährst du dafür nicht selbst. Seine Antwort schreibst du wörtlich in die Datei und committest; auf B schlägst du
-   als A vor, dass die nächste Kaskade behebt, was er fand.
+   bevor die nächste beginnt; `stand` nennt es als Schritt 5. `{{PYTHON}} team/werkbank/werkbank.py handabnahme`
+   fährst du selbst, wie `stand`: Es legt `{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an und sagt dir, was du ihm
+   vorlegst: höchstens fünf Schritte, je Befehl und was er sehen soll, dann die Frage mit A (passt), B (etwas stimmt
+   nicht) und C (später). Nur das Programm des Projekts startest du dafür nicht selbst; ausprobieren tut es er. Seine
+   Antwort schreibst du wörtlich in die Datei und committest; auf B schlägst du als A vor, dass die nächste Kaskade
+   behebt, was er fand.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.

@@ -192,22 +192,28 @@ def test_verwerfen_nimmt_einen_auftrag_zurueck(git_repo, capsys, monkeypatch):
     assert r.returncode == 0, r.stderr
     assert r.stdout.startswith(f"{AUFTRAG}: zurückgenommen, 4 Dateien ("), r.stdout
     assert "committet als " in r.stdout and "die Zeilen in .budget-ledger bleiben" in r.stdout, r.stdout
-    assert not (git_repo / "plans" / "team-kaskade-8-werte").exists() and not (git_repo / PLAN).exists()
+    # seit Welle S45 (Kit-BL-492) hält zurueckgenommen.md die Nummer
+    assert sorted(p.name for p in (git_repo / "plans" / "team-kaskade-8-werte").iterdir()) == ["zurueckgenommen.md"]
+    assert not (git_repo / PLAN).exists()
     assert _git(git_repo, "log", "-1", "--format=%s").strip() == ("docs(plan): Kaskade 8 - Auftrag zurückgenommen, "
                                                                  "keine Stufe gebaut (Kit-BL-490)")
     assert sorted(_git(git_repo, "diff", "--name-only", vorher, "HEAD").split()) == sorted(
-        [AUFTRAG, PLAN, STUFE, "plans/team-kaskade-8-werte/sequenz.md"])
+        [AUFTRAG, PLAN, STUFE, "plans/team-kaskade-8-werte/sequenz.md",
+         "plans/team-kaskade-8-werte/zurueckgenommen.md"])
     assert _git(git_repo, "status", "--porcelain") == ""
     assert "Schritt 1: der Auftrag" in _stand(git_repo, capsys, monkeypatch)
 
 
-def test_ein_auftrag_ohne_commit_geht_ohne_commit(git_repo):
+def test_ein_auftrag_ohne_commit_laesst_nur_die_nummer_zurueck(git_repo):
+    """Seit Welle S45 (Kit-BL-492) committet verwerfen auch hier, nur die Datei, die die Nummer hält."""
     _schreibe(git_repo, "src/werkzeug.sh", "echo start\n")
     _commit(git_repo, "start")
     _schreibe(git_repo, AUFTRAG, _auftrag())
     r = _verwerfen(git_repo, AUFTRAG)
-    assert r.returncode == 0 and "committet als" not in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and "committet als" in r.stdout, r.stdout + r.stderr
     assert not (git_repo / AUFTRAG).exists() and _git(git_repo, "status", "--porcelain") == ""
+    assert _git(git_repo, "show", "--name-only", "--format=", "HEAD").split() == [
+        "plans/team-kaskade-8-werte/zurueckgenommen.md"]
 
 
 @pytest.mark.parametrize("fall", ["gebaut", "abgeschlossen"])

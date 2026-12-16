@@ -1166,13 +1166,23 @@ class _OhneSitzung:
         pass
 
 
+# Welle S45 (Kit-BL-493): Nach dem Update auf S44 startete Cline den Berater mit der Antwort des Menschen neu; er
+# handelte aus seinem alten Verlauf, schrieb den nächsten Auftrag und las den Stand erst danach.
+NEU_GESTARTET = ("[Hinweis des Kits] Der Berater ist eben neu gestartet, etwa nach einem Update des Kits (Kit-BL-493): "
+                 "Was in deinem Verlauf über den Stand steht, kann veraltet sein. Fahr zuerst werkbank.py stand, dann "
+                 "handelst du auf die Nachricht des Menschen, mit dem nächsten Schritt, den stand nennt.")
+
+
 def _fahrer_anbinden(server, fahrer, wurzel):
     """Hängt den Fahrer an den Vermittler und legt fahren_datei an (Kit-BL-463); eine Attrappe ohne
-    RequestHandlerClass bleibt ohne. Liefert den Pfad der Datei oder None."""
+    RequestHandlerClass bleibt ohne. Die erste Anfrage danach trägt NEU_GESTARTET (Kit-BL-493). Liefert den Pfad der
+    Datei oder None."""
     klasse = getattr(server, "RequestHandlerClass", None)
     if not (isinstance(klasse, type) and issubclass(klasse, _Vermittler)):
         return None
     klasse.fahrer = fahrer
+    with fahrer.bedingung:
+        fahrer.hinweise.append(NEU_GESTARTET)
     pfad = fahren_datei()
     daten = {"port": server.server_address[1], "schluessel": fahrer.schluessel, "pid": os.getpid(),
              "wurzel": os.path.realpath(str(wurzel))}

@@ -843,9 +843,12 @@ def _verwerfen(plan):
         print(f"{PROGRAMM}: verwerfen: {fehler}", file=sys.stderr)
         return EXIT_AUFRUF if "ist kein Plan" in str(fehler) else EXIT_PROGRAMMFEHLER
     if plan.replace("\\", "/").endswith("/auftrag.md"):  # Welle S44 (Kit-BL-490)
+        stamm = plan.replace("\\", "/")[: -len("/auftrag.md")]
+        n = abschluss.kaskade(stamm + ".md")
         print(f"{plan}: zurückgenommen, {len(weg)} Dateien ({', '.join(weg[:4])}{' …' if len(weg) > 4 else ''})"
               + (f", committet als {commit[:7]}" if commit else "") + "; der Entwurf im Notizordner und die Zeilen in "
-              ".budget-ledger bleiben. Die nächste Kaskade trägt wieder diese Nummer")
+              f".budget-ledger bleiben. Die Nummer {n} bleibt vergeben ({stamm}/{planer.ZURUECK} hält sie): Die "
+              f"nächste Kaskade trägt die {n + 1}, und umbenannt wird keine (Kit-BL-492)")
         return EXIT_OK
     print(f"{plan}: verworfen, {len(weg)} Dateien ({', '.join(weg[:4])}{' …' if len(weg) > 4 else ''})"
           + (f", committet als {commit[:7]}" if commit else "") + "; der Auftrag und der Entwurf im Notizordner "

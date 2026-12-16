@@ -611,8 +611,11 @@ def stand(wurzel):
         print(f"Plan: {entfiel.group(1)} Den Plan deshalb nicht verwerfen.")
     kleinere = [k for k in kaskaden_nummern(wurzel) if k < n]
     if kleinere and n > kleinere[-1] + 1:  # Welle S38 (Kit-BL-476)
-        print(f"Kaskade {n} folgt auf Kaskade {kleinere[-1]}, die Nummern dazwischen fehlen. Die nächste Kaskade trägt "
-              f"die {n + 1}, nie eine kleinere: stand folgt immer der höchsten Nummer (Kit-BL-476).")
+        # Welle S45 (Kit-BL-492): Im Feld las der Berater „Die nächste Kaskade trägt die 10“ als Auftrag, diese
+        # umzubenennen, und benannte Kaskade 9 in 10 um.
+        print(f"Kaskade {n} folgt auf Kaskade {kleinere[-1]}, die Nummern dazwischen fehlen. Das bleibt so und ist in "
+              "Ordnung: Benenne keine Kaskade um, auch diese nicht (Kit-BL-492). Erst eine neue Kaskade nach ihr "
+              f"trägt die {n + 1}, nie eine kleinere: stand folgt immer der höchsten Nummer (Kit-BL-476).")
     offen_fragen, kit_offen = [], False
     if da["fragen"]:
         fragen_text = (wurzel / pfade["fragen"]).read_text(encoding="utf-8", errors="replace")

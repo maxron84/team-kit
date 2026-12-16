@@ -104,7 +104,8 @@ def test_nach_der_buchung_kommt_die_handabnahme(git_repo, capsys):
     schritt = _schritt(aus)
     assert schritt.startswith("Schritt 5: die Handabnahme nach Kaskade 1. Der Mensch probiert aus, was gebaut ist, "
                               "bevor die nächste Kaskade beginnt (Kit-BL-487)."), schritt
-    assert "Dann werkbank.py handabnahme: Es legt plans/kaskade-1-handabnahme.md an" in schritt, schritt
+    assert ("Dann fährst du selbst werkbank.py handabnahme, wie stand, ohne Freigabe; dem Menschen gibst du diesen "
+            "Befehl nicht (Kit-BL-491). Es legt plans/kaskade-1-handabnahme.md an") in schritt, schritt  # seit S45
     assert schritt.endswith("Erst danach der Auftrag der nächsten Kaskade."), schritt
     assert "Befehl für den Menschen" not in aus and "Selbst fahren" not in aus, "ausprobieren kann nur der Mensch"
     assert stand.lage_aus_text(aus)["zeile"] == "", "werkbank.py fahren hat nichts zu fahren"
@@ -154,7 +155,7 @@ def test_das_verb_legt_die_datei_an_und_sagt_was_vorzulegen_ist(git_repo, capsys
                  "Geändert im Produktivcode seit Kaskade 1: src/werkzeug.sh",
                  "Das Projekt (AGENTS.md): Zweck: Ein Werkzeug im Terminal; Produktivcode: `src/`; Auslieferung: "
                  "Keine: läuft aus dem Ordner",
-                 "Das Programm fährst du nicht selbst",
+                 "Das Programm des Projekts startest du nicht selbst",
                  "**Kaskade 1 ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**",
                  "**Wie war es?**\n- **A** — passt, alles wie beschrieben.\n- **B** — etwas stimmt nicht: schreib "
                  "mir in einem Satz, was.\n- **C** — jetzt nicht, später; dann fragt dich die nächste Handabnahme "
@@ -286,9 +287,9 @@ def test_briefing_anleitung_und_team_md_sagen_es():
     briefing = _text("bootstrap", "consultant.md")
     assert "5. Handabnahme: Hat die Kaskade den Produktivcode geändert, probiert der Mensch nach der Buchung aus" \
         in briefing
-    assert "`{{PYTHON}} team/werkbank/werkbank.py handabnahme` legt `{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an" \
-        in briefing
-    assert "Das Programm fährst du dafür nicht selbst." in briefing
+    assert ("`{{PYTHON}} team/werkbank/werkbank.py handabnahme` fährst du selbst, wie `stand`: Es legt "
+            "`{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an") in briefing  # Wortlaut seit Welle S45
+    assert "Nur das Programm des Projekts startest du dafür nicht selbst" in briefing  # Wortlaut seit Welle S45
     assert "abtippen lässt du ihn keinen. Danach die Handabnahme (Schritt 5): Ausprobieren kann nur er." in briefing
     assert "die Antworten in der Fragen-Datei und die Handabnahme." in briefing
     howto = _text("doku", "howto-lokal-mit-cline.md")
