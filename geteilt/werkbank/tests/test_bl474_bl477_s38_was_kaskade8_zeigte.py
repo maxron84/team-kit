@@ -77,7 +77,7 @@ def test_der_satz_zu_den_spuren():
     satz = planer.spuren_satz(["tests/test_b_opfer.py"], [".konfig"], {".konfig": ["tests/test_a_taeter.py"]})
     assert satz.startswith("Allein laufen tests/test_b_opfer.py grün: Rot werden sie erst nach anderen Tests")
     assert "Der Lauf legt im Projektordner an: .konfig von tests/test_a_taeter.py." in satz, satz
-    assert "Eine Testdatei im Auftrag zu nennen hilft hier nicht" in satz, satz
+    assert "Geänderte Datei: tests/test_a_taeter.py), passt plan sie an" in satz, "seit Welle S41 (Kit-BL-480)"
     assert planer.spuren_satz(["t.py"], [], {}).endswith("die Reihenfolge der Tests macht den Unterschied.")
 
 
@@ -212,7 +212,7 @@ def test_das_briefing_sagt_es():
             "der Stufe davor schon grün waren: Das ist richtig so. Weicht ein grüner Plan sonst vom Auftrag ab, legst "
             "du es dem Menschen vor; `verwerfen` erst auf seine Antwort.") in text
     assert ("Sagt `plan`, rote Tests seien allein grün und andere Tests legten eine Datei im Projektordner an, ist das "
-            "die Ursache: Du legst es dem Menschen so vor und suchst nicht weiter.") in text
+            "die Ursache, und du suchst nicht weiter") in text, "seit Welle S41 mit dem Weg (Kit-BL-480)"
 
 
 if __name__ == "__main__":

@@ -345,6 +345,12 @@ def _lauf_mit_spuren(wurzel, stufen, tests, dateien, frist_s):
         return code in (0, 5), _dateien(ort) - vorher
 
 
+def angelegt(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
+    """Welle S41 (Kit-BL-480): (grün, die Dateien, die der Lauf von tests gegen die Vorlagen der stufen neu im
+    Projektordner anlegt), in einer Wegwerf-Kopie; dateien (Pfad: Text) liegen vorher darin."""
+    return _lauf_mit_spuren(wurzel, stufen, tests, dateien, frist_s)
+
+
 def spuren(wurzel, stufen, tests, rote, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
     """Welle S38 (Kit-BL-475): warum vorhandene Tests gegen die Vorlagen rot sind, ohne Modell. Je Datei aus rote
     allein: Ist sie so grün, stört sie ein anderer Test. Dann der ganze Lauf von tests: welche Dateien er neu im

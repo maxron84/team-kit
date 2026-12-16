@@ -417,7 +417,9 @@ def _parser():
                            help="Berater in Cline: Vermittler zu LM Studio, mit --entfernt zu OpenRouter")
     co.add_argument("--entfernt", action="store_true")
     verben.add_parser("stand", add_help=False, help="Stand der Kaskade fuer den Berater, ohne Modell")
-    verben.add_parser("fahren", add_help=False, help="Zeile von stand auf Freigabe im Terminal des Beraters fahren")
+    fh = verben.add_parser("fahren", add_help=False,
+                           help="Zeile von stand auf Freigabe im Terminal des Beraters fahren")
+    fh.add_argument("rest", nargs="*", help=argparse.SUPPRESS)  # Welle S41 (Kit-BL-481): eine Zeile zählt nicht
     ei = verben.add_parser("einstellen", add_help=False, help="Hoster, Adresse, Schluessel und Modell der Werkbank")
     ei.add_argument("zuweisungen", nargs="*", metavar="name=wert")
     ei.add_argument("--aus-cline", action="store_true", dest="aus_cline")
@@ -950,6 +952,8 @@ def main(argv=None):
     if args.verb == "stand":
         return stand.stand(Path(os.getcwd()))
     if args.verb == "fahren":
+        if args.rest:  # Welle S41 (Kit-BL-481): Im Feld gab der Berater die Zeile mit und bekam Exit 2
+            print("fahren nimmt keine Zeile: Es fährt die Zeile, die stand nennt; die Angabe zählt nicht (Kit-BL-481).")
         code, text = consultant.fahren_rufen(Path(os.getcwd()))
         print(text)
         return code

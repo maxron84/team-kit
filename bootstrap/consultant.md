@@ -94,7 +94,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
 Sagt `plan`, rote Tests seien allein grün und andere Tests legten eine Datei im Projektordner an, ist das die
-Ursache: Du legst es dem Menschen so vor und suchst nicht weiter.
+Ursache, und du suchst nicht weiter: Du nennst die Tests, die anlegen, im Auftrag je in einer Zeile wie `plan` sie
+nennt (`Geänderte Datei: <Pfad>`), committest und fährst `plan` neu; die roten Tests nennst du nicht. `plan` passt die
+Tests, die anlegen, selbst an.
 Lehnt `bau` eine Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, fährst du die Sequenz nicht noch einmal
 und baust sie in keinen Befehl ein: `stand` sagt, wie es weitergeht.
 Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Gib dem Menschen gleich

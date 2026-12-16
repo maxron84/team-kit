@@ -909,6 +909,23 @@ BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die
            "- Kein skip, kein xfail.")
 
 
+# Welle S41 (Kit-BL-480): Ein grüner Test, der eine Datei im Projektordner anlegt, die andere Tests rot macht. In
+# `Feld K` hielt plan daran in Kaskade 7 sechsmal an; die Diagnose (Kit-BL-475) nannte die Täter, aber nur rote Tests
+# ließen sich anpassen.
+SPUR = ("Du passt einen bestehenden Test eines Projekts an, der beim Lauf eine Datei im Projektordner anlegt statt in "
+        "seinem eigenen Ordner; andere Tests lesen sie danach und werden rot. Unten stehen der Auftrag, die Stufe mit "
+        "ihrer Vorlage, die Zeilen des Produkts, die den Pfad der Datei nennen, der alte Test und die Dateien, die er "
+        "anlegt.\n\nRegeln:\n"
+        "- Antworte nur mit dem ganzen Inhalt der Testdatei in einem Zaun ```python, ohne Text davor oder danach.\n"
+        "- Der Test legt jede Datei unter tmp_path an (pytest): Er gibt dem Programm den Pfad über die "
+        "Umgebungsvariable oder das Argument, das die Zeilen des Produkts zeigen, mit einem Pfad unter tmp_path. Im "
+        "Projektordner legt er nichts mehr an.\n"
+        "- Was der Test prüft, bleibt: Jeder Fall behält seinen Namen und jede Prüfung (assert). Ein Fall darf den "
+        "Parameter tmp_path oder monkeypatch dazubekommen, eine Hilfsfunktion einen Parameter für den Pfad. Neue "
+        "import-Zeilen sind erlaubt.\n"
+        "- Kein skip, kein xfail.")
+
+
 def _rote_faelle(ausgabe):
     """Aus der Ausgabe von pytest die roten Fälle je Testdatei (Zeilen FAILED und ERROR), in ihrer Folge."""
     rot = {}
@@ -931,6 +948,63 @@ def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe):
             f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n=== DER ALTE TEST {datei} ===\n"
             f"{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n{', '.join(faelle) or '?'}\n\n"
             f"=== ROT GEGEN DIE VORLAGE ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+
+
+def _pfad_zeilen(wurzel, datei, namen, hoechstens=6):
+    """Die Zeilen der Datei des Produkts, die einen der Namen nennen (der Name ohne Ordner), höchstens hoechstens."""
+    try:
+        text = (Path(wurzel) / datei).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    stuecke = {Path(n).name for n in namen}
+    return [z.strip() for z in text.splitlines() if any(s in z for s in stuecke)][:hoechstens]
+
+
+def anfrage_spur(a, schnitt, texte, s, datei, alt, dateien, wurzel):
+    """Die Anfrage an den Testschreiber für einen grünen Test, der dateien im Projektordner anlegt (SPUR; Welle S41)."""
+    zeilen = "\n".join(_pfad_zeilen(wurzel, s["datei"], dateien)) or "(keine)"
+    return (f"{SPUR}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
+            f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n=== ZEILEN DES PRODUKTS MIT DEM PFAD ({s['datei']}) ===\n"
+            f"{zeilen}\n\n=== DER ALTE TEST {datei} ===\n{bauauftrag.umzaeunen(alt, 'python')}\n"
+            f"=== ER LEGT IM PROJEKTORDNER AN ===\n{', '.join(dateien)}\n")
+
+
+def _test_namen(baum):
+    return {k.name for k in baum.body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and k.name.startswith("test")} | {k.name for k in baum.body if isinstance(k, ast.ClassDef)}
+
+
+def spur_lesen(text, wurzel, stufen, datei, alt, angepasst, dateien):
+    """Die neue Fassung eines grünen Tests, der dateien im Projektordner anlegte (Welle S41, Kit-BL-480): genau ein Zaun
+    python mit der ganzen Datei. NichtInForm, wenn er fehlt oder kein Python ist, ein Fall umbenannt, entfernt oder
+    dazugekommen ist, weniger Prüfungen (assert) bleiben, skip oder xfail dazukommt, die Fassung vor oder nach der
+    Stufe rot ist oder sie eine der Dateien noch anlegt."""
+    zaeune = [code for _, sprache, code in _CODE.findall(text) if sprache.lower() in ("python", "py", "")]
+    if len(zaeune) != 1:
+        raise NichtInForm("genau ein Zaun ```python mit dem ganzen Inhalt der Testdatei")
+    neu = zaeune[0]
+    try:
+        alt_baum, neu_baum = ast.parse(alt), ast.parse(neu)
+    except SyntaxError as fehler:
+        raise NichtInForm(f"kein gültiges Python: {fehler}") from None
+    if _test_namen(alt_baum) != _test_namen(neu_baum):
+        weg = sorted(_test_namen(alt_baum) - _test_namen(neu_baum))
+        dazu = sorted(_test_namen(neu_baum) - _test_namen(alt_baum))
+        raise NichtInForm(f"jeder Fall bleibt mit seinem Namen (weg: {', '.join(weg) or 'nichts'}; neu: "
+                          f"{', '.join(dazu) or 'nichts'})")
+    zaehlen = lambda baum: sum(isinstance(k, ast.Assert) for k in ast.walk(baum))  # noqa: E731
+    if zaehlen(neu_baum) < zaehlen(alt_baum):
+        raise NichtInForm("jede Prüfung bleibt: weniger assert als vorher")
+    if len(re.findall(r"\b(?:skip|xfail)\b", neu)) > len(re.findall(r"\b(?:skip|xfail)\b", alt)):
+        raise NichtInForm("kein skip, kein xfail")
+    for bis, wann in ((stufen[:-1], "vor der Stufe"), (stufen, "gegen die Vorlage der Stufe")):
+        gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, bis, [datei], {**angepasst, datei: neu})
+        if not gruen:
+            raise NichtInForm(f"{wann} rot: {_rot_kern(ausgabe)}")
+    noch = sorted(selbstpruefung.angelegt(wurzel, stufen, [datei], {**angepasst, datei: neu})[1] & set(dateien))
+    if noch:
+        raise NichtInForm(f"der Test legt im Projektordner noch an: {', '.join(noch)}; der Pfad gehört unter tmp_path")
+    return neu
 
 
 def _teile_des_tests(baum):
@@ -977,6 +1051,37 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
     return neu
 
 
+def spuren_anpassen(wurzel, a, url, notizen, schnitt, texte, s, angepasst, stufen, tests, taeter, neu):
+    """Welle S41 (Kit-BL-480): Der Auftrag nennt die Tests, die Dateien im Projektordner anlegen; der Testschreiber
+    passt jeden an (anfrage_spur, spur_lesen, MODELL), die Fassung liegt wie ein angepasster roter Test unter
+    <planstamm>/stufe-<n>/<Pfad>, s["bestand"] nennt sie, angepasst trägt sie. Danach der ganze Lauf noch einmal: grün
+    (0, Satz), sonst (7, Satz); gelingt eine Fassung nicht (6, Satz)."""
+    wurzel = Path(wurzel)
+    for datei in taeter:
+        alt = angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8")
+        with openrouter.sitzung(url, wurzel) as sitzung:
+            sitzung.modell(MODELL)
+            text, fehler = fragen(url, anfrage_spur(a, schnitt, texte, s, datei, alt, neu, wurzel),
+                                  lambda t, d=datei, al=alt: spur_lesen(t, wurzel, stufen, d, al, angepasst, neu),
+                                  notizen, f"{a['plan']}#spur-{s['nr']}")
+        if text is None:
+            return 6, (f"der Test {datei}, der im Projektordner {', '.join(neu)} anlegt, nach {VERSUCHE} Versuchen "
+                       f"nicht angepasst: {'; '.join(fehler)} (Kit-BL-480)")
+        angepasst[datei] = text
+        quelle = wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
+        quelle.parent.mkdir(parents=True, exist_ok=True)
+        quelle.write_text(text, encoding="utf-8", newline="\n")
+        if datei not in s.setdefault("bestand", []):
+            s["bestand"].append(datei)
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
+    if not gruen:
+        return 7, (f"Auch nach der Anpassung von {', '.join(taeter)} bleiben Tests gegen die Vorlage rot: "
+                   f"{_rot_kern(ausgabe)}. Der Plan ist nicht committet: erst werkbank.py verwerfen {a['plan']} "
+                   "(Kit-BL-480)")
+    return 0, (f"Stufe {s['nr']} bringt angepasste Tests mit, die nicht mehr ins Projekt schreiben: "
+               f"{', '.join(taeter)} (der Auftrag nennt sie; Kit-BL-480)")
+
+
 def spuren_satz(allein, neu, von):
     """Welle S38 (Kit-BL-475): was selbstpruefung.spuren fand, in Sätzen für den Halt von plan."""
     satz = (f"Allein laufen {', '.join(allein)} grün: Rot werden sie erst nach anderen Tests, es liegt nicht an "
@@ -984,10 +1089,12 @@ def spuren_satz(allein, neu, von):
     if not neu:
         return satz + " Eine Datei hinterließ der Lauf nicht; die Reihenfolge der Tests macht den Unterschied."
     wer = "; ".join(f"{datei} von {', '.join(von[datei])}" if von.get(datei) else datei for datei in neu[:5])
+    taeter = sorted({t for liste in von.values() for t in liste})
+    zeilen = " ".join(f"Geänderte Datei: {t}" for t in taeter) or "Geänderte Datei: <Pfad>"
     return (satz + f" Der Lauf legt im Projektordner an: {wer}. Diese Tests schreiben ins Projekt statt in einen "
-            "eigenen Ordner, und die Vorlage macht das sichtbar. Eine Testdatei im Auftrag zu nennen hilft hier nicht "
-            "(plan passt nur rote Tests an): Leg es dem Menschen vor, die Tests legen ihre Datei woanders an, oder "
-            "das Produkt schreibt woandershin.")
+            "eigenen Ordner, und die Vorlage macht das sichtbar. Nennt der Auftrag die Tests, die anlegen, je in einer "
+            f"Zeile ({zeilen}), passt plan sie an, damit sie unter tmp_path schreiben (Kit-BL-480); die roten Tests "
+            "bleiben, wie sie sind.")
 
 
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
@@ -1014,6 +1121,9 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
             allein, neu, von = selbstpruefung.spuren(wurzel, stufen, tests, fremd, angepasst)
         except OSError:
             allein, neu, von = [], [], {}
+        taeter = sorted({t for liste in von.values() for t in liste})
+        if allein and taeter and all(t in a["text"] for t in taeter):  # Welle S41 (Kit-BL-480)
+            return spuren_anpassen(wurzel, a, url, notizen, schnitt, texte, s, angepasst, stufen, tests, taeter, neu)
         if allein:
             return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. {spuren_satz(allein, neu, von)} Der Plan "
                        f"ist nicht committet: erst werkbank.py verwerfen {a['plan']} (Kit-BL-475)")
