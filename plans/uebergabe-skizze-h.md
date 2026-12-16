@@ -376,6 +376,7 @@ hinten.
 | S38 | Was die Kaskade nach Kaskade 6 zeigte: die Ursache roter Tests, eine Stufe, die entfiel, die Nummer der Kaskade, die Entscheide neben eskalierten Funden — **gefunden 2026-12-15 in `Feld K`, auf Zuruf analysiert; S38 gebaut 2026-12-15** | `BL-474` bis `BL-477` | M |
 | S39 | Die Frage zum Selbst-Fahren als Liste — **gewünscht 2026-12-15 in Kaskade 7; S39 gebaut 2026-12-15** | `BL-478` | S |
 | S40 | Der Fahrer sagt, was ein Exit heißt, und fährt denselben Befehl nach einem Halt erst nach einer neuen Antwort — **gefragt 2026-12-15 in Kaskade 7; S40 gebaut 2026-12-15** | `BL-479` | S |
+| S41 | Was Kaskade 7 zeigte: `plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt; `fahren` nimmt eine mitgegebene Zeile hin — **gefunden 2026-12-15 und 2026-12-16 in `Feld K`, auf Zuruf analysiert; S41 gebaut 2026-12-16** | `BL-480`, `BL-481` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -759,6 +760,40 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S41 — Was Kaskade 7 zeigte (eingeplant am 2026-12-16)
+
+Am Morgen des 2026-12-16 fuhr der Owner Kaskade 7 weiter („Weiter mit K7.“,
+dann „A“), nach dem Update auf S40 von 22:45. Der Berater stellte die Frage als
+Liste (S39), fuhr dreimal selbst (S37), und dreimal hielt `plan` mit derselben
+Ursache wie am Abend (`BL-475`, `BL-480`). Um 09:57 antwortete der Owner „C“
+und schrieb Claude: „Ein neuer Versuch ist jetzt beendet, analysieren und
+handeln.“ Dazu, nachdem Claude angefangen hatte: „Der Berater ist jetzt
+STRG+C'ed, hatte ich vergessen sorry.“ Claude las die Sitzung, nur lesend:
+
+1. Sechs Läufe von `plan` in Kaskade 7 hielten an derselben Stelle: Zwei grüne
+   Tests legen eine Datei im Projektordner an, zwei andere lesen sie. Der
+   Berater nannte die zwei im Auftrag erst in Sätzen, dann in der festen Form
+   (`Geänderte Datei: …`); `plan` passte nur rote Tests an. Er hielt es
+   zuletzt für einen Fehler des Modells und bot sogar an, die Tests selbst zu
+   ändern, was er nicht darf (er nahm es zurück). `BL-480`, gebaut.
+2. Der erste Aufruf von `fahren` trug die Zeile als Argument und endete mit
+   Exit 2 (`BL-481`, gebaut).
+
+Gut lief: die Frage als Liste, die Freigabe A über drei Läufe, `fahren` mit
+dem Baum (Exit 3 mit dem offenen Ledger, der Berater committete und fuhr
+weiter), der Hinweis nach jedem Lauf (Exit 7 und die Stufe).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S41 | `plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt (Testschreiber mit der Vorlage `SPUR`, `spur_lesen` prüft, danach der ganze Lauf); `fahren` nimmt eine Zeile hin (`BL-480`, `BL-481`) | M |
+
+**S41 gebaut** (`9741a28`, 2026-12-16). Neu in `planer.py`: `SPUR`,
+`anfrage_spur` (mit den Zeilen des Produkts, die den Pfad nennen),
+`spur_lesen`, `spuren_anpassen`; in `selbstpruefung.py` `angelegt`. Der Halt
+aus `BL-475` nennt jetzt die Zeilen für den Auftrag wörtlich. Im Feld nennt der
+Auftrag von Kaskade 7 die zwei Tests schon in dieser Form (`5013865`): Der
+nächste Lauf geht den neuen Weg.
 
 ## S40 — Exit und Halt (gebaut am 2026-12-15)
 

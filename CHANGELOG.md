@@ -1636,6 +1636,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **`plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt** (`BL-480`, `BL-481`;
+  Skizze H, Welle S41). Legt ein grüner Test eine Datei im Projektordner an, die andere Tests rot macht, und
+  nennt der Auftrag ihn (`Geänderte Datei: <Pfad>`), lässt `plan` ihn vom Testschreiber so umschreiben, dass er
+  unter `tmp_path` schreibt; jeder Fall und jede Prüfung bleibt, und der ganze Lauf muss danach grün sein.
+  `werkbank.py fahren` nimmt eine mitgegebene Zeile hin und fährt die von `stand`. Bisher hielt `plan` daran
+  immer wieder an, weil es nur rote Tests anpasste.
+
 - **`plan` nennt die Ursache, wenn Tests nur nach anderen Tests rot sind** (`BL-474` bis `BL-477`;
   Skizze H, Welle S38). Macht die Vorlage vorhandene Tests rot, fährt `plan` jede rote Testdatei allein; ist
   sie so grün, sagt der Halt, welche Datei der ganze Lauf im Projektordner anlegt und welche Tests sie anlegen.

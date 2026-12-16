@@ -1023,3 +1023,7 @@ Liste, fett, je Antwort eine Zeile (`BL-478`), auf den Wunsch des Owners: „"So
 **S40 gebaut am 2026-12-15** (`de187cf`): Der Fahrer sagt, was ein Exit heißt, und
 fährt denselben Befehl nach einem Halt erst nach einer neuen Antwort (`BL-479`),
 auf die Frage des Owners: „Wird auf die jeweiligen Exit Codes entsprechend reagiert vom fahrer?“
+
+**S41 gebaut am 2026-12-16** (`9741a28`), nach zwei Halten in Kaskade 7: `plan`
+passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt (`BL-480`), und
+`werkbank.py fahren` nimmt eine mitgegebene Zeile hin (`BL-481`).
