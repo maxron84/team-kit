@@ -1135,6 +1135,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Das README ist neu geordnet: das local kit zuerst.** Auf Wunsch des Owners („Ich möchte dass du die
+  README.md komplett überarbeitest und aktualisierst, mit Prio auf den lokale Teil.“): Vorn stehen die zwei
+  Wege und die sechs Rollen, danach das local kit — was du brauchst, der Schnellstart, eine Kaskade Schritt für
+  Schritt bis zum Ausprobieren, der Berater auf Freigabe, was die Stützen nachrechnen, die Befehle, die Wellen
+  S1 bis S45 und was belegt ist. Der Weg mit Claude Code, die Begründungen, Aufbau, Rückkanal, Herkunft und
+  Grenzen folgen gestrafft; Veraltetes ist nachgezogen (der Berater fährt die Läufe selbst, das Ausprobieren
+  nach jeder Kaskade). Im Howto nennt die Übersicht der Kaskade jetzt auch Schritt 7, das Ausprobieren.
+
 - **Der Fahrer sagt, was ein Exit heißt, und hält nach einem Halt an** (`BL-479`; Skizze H, Welle S40).
   Der Hinweis nach einem Lauf nennt die Bedeutung des Exits und ob er der normale Gang ist (nach Bau und Abschluss
   0 und 46, sonst nur 0). Nach einem Halt fährt `werkbank.py fahren` denselben Befehl erst nach einer neuen

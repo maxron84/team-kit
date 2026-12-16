@@ -79,6 +79,7 @@ Was du dann siehst:
 | 4. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, rund eine Stunde | Exit 46 oder 0 |
 | 5. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …`; Doc und Fragen committet er | Exit 0 |
 | 6. Kosten buchen | egal | `./team-status.sh --rollen-abschluss …` samt Commit des Ledgers, eine Zeile vom Berater | `git status` leer |
+| 7. Ausprobieren | an | Er legt dir kurze Schritte vor, du probierst sie im Terminal aus und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später). Erst danach beginnt die nächste Kaskade. | Antwort committet |
 
 Die Befehle im Einzelnen stehen in Abschnitt 6. Der Berater gibt sie dir mit
 dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
