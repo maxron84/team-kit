@@ -150,7 +150,8 @@ Kaskade 7 zeigte, fängt Welle S41 ab (`BL-480`, `BL-481`, abgetragen), was ihr
 Abschluss zeigte, Welle S42 (`BL-482` bis `BL-486`, abgetragen). Auf Wunsch des Owners
 probiert der Mensch nach jeder Kaskade aus, was gebaut ist, bevor die nächste beginnt
 (`BL-487`, Welle S43, abgetragen). Was der Anfang der Kaskade danach zeigte, fängt Welle S44 ab
-(`BL-488` bis `BL-490`, abgetragen).
+(`BL-488` bis `BL-490`, abgetragen), was nach dem Update geschah, Welle S45 (`BL-491` bis `BL-493`,
+abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

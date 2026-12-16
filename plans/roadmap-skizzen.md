@@ -1044,3 +1044,8 @@ B (etwas stimmt nicht) oder C (später).
 schon steht (`BL-488`); eine Vermutung ohne roten Test prüft er, bevor ein
 Auftrag auf ihr aufbaut (`BL-489`); `verwerfen` nimmt einen hinfälligen Auftrag
 zurück (`BL-490`).
+
+**S45 gebaut am 2026-12-16** (`9d5385c`), nach dem Update auf S43 und S44: Den
+Befehl zum Ausprobieren fährt der Berater selbst (`BL-491`); eine zurückgenommene
+Kaskade behält ihre Nummer, und keine wird umbenannt (`BL-492`); nach einem
+Neustart liest er zuerst den Stand (`BL-493`). Entscheid des Owners: „A“.

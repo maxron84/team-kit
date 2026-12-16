@@ -137,7 +137,7 @@ Kaskade, steht im [Howto](doku/howto-lokal-mit-cline.md).
 
 **Letzte Versionsmarke: 2.13.1** (2026-08-25). Seither steht alles unter
 `[Unreleased]`, und der größte Strang darin ist das **local kit**
-(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S44, und seit dem
+(Skizze H): seit dem 2026-12-06 in Wellen gebaut, S1 bis S45, und seit dem
 2026-12-08 im Feld, ganz lokal mit Cline. Den Windows-Nachweis aus 2.13.0,
 den Selbsttest auf einer echten Windows-Maschine mit 11 von 11 Stufen, trägt
 der [Belegstand](doku/einrichtung.md#belegstand).
@@ -158,6 +158,7 @@ Anlass, Entscheid des Owners und Nachweis in den
 | S42 | Behebt eine Kaskade einen eskalierten Fund, fragt der Berater den Menschen mit A, ihn auf überholt zu setzen, und Franks Test wird Regressionstest; am Ende fragt er mit A, B, C, statt Befehle zum Abtippen zu geben | der Abschluss derselben Kaskade |
 | S43 | Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der Mensch aus, was gebaut ist, bevor die nächste beginnt: Der Berater legt kurze Schritte vor und fragt mit A (passt), B (etwas stimmt nicht) oder C (später) | ein Wunsch des Owners nach derselben Kaskade |
 | S44 | Meldet `plan`, eine Stufe bringe nichts Neues, prüft der Berater zuerst, ob das Verhalten schon steht; eine Vermutung ohne roten Test prüft er, bevor ein Auftrag auf ihr aufbaut; `verwerfen` nimmt einen hinfälligen Auftrag zurück | der Anfang der Kaskade danach |
+| S45 | Den Befehl zum Ausprobieren fährt der Berater selbst; eine zurückgenommene Kaskade behält ihre Nummer, und keine wird umbenannt; nach einem Neustart liest er zuerst den Stand | was nach dem Update auf S43 und S44 geschah |
 
 **Offen sind 32 Einträge.** Die meisten gehören zum local kit: die nächsten
 Sprachen, jede erst nach einer Probe mit dem lokalen Modell (`BL-394` bis
@@ -173,7 +174,7 @@ Messung, Token je Modell und Sorte, und eine lokal gebaute Stufe die Kennung
 Sätze für Menschen vorneweg in jedem Abschluss-Doc.
 
 Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (395 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (398 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md). Dass Feldmeldungen offen *dastehen*, ist
 die Absicht des Rückkanals: Sie sind erfasst, begründet und nach Wirkung
 sortiert, statt in Sitzungsprotokollen zu verschwinden.
@@ -498,9 +499,9 @@ haben und was sie getan haben. Dafür tragen sie feste Kürzel:
 | **`Feld J`** | Greenfield, Linux (Debian), beide Bahnen installiert, gearbeitet wird auf der bash-Bahn: ein persönlicher Setup-Assistent und Berater für Debian im Terminal, der Befehle wahlweise selbst ausführt oder zum Kopieren zeigt — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`, alle Wege auf `lokal`, der Berater mit Mitschnitt. Es trägt die zweite Abnahmekaskade von Skizze H. Der erste Fund kam beim Anlegen: Die Werkbank kennt nur Python als Sprache des Produkts (`BL-385`); auf Entscheid des Owners lernt sie Bash, bevor `Feld J` plant. Den Auftrag von Kaskade 1, den Systemstand, schrieb der Berater am selben Tag mit dem Owner; dabei kam dessen Auftrag ans Kit, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Das erste Feld, dessen Produkt nicht in der Sprache seiner Tests geschrieben ist. Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-490`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-493`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (395 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (398 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 Die konzeptionelle Grundlage steht im LLM-Wiki des Autors
@@ -959,7 +960,7 @@ und `python3`:
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-490` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-493` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -1022,7 +1023,7 @@ Issue-Link; ein GitHub-Konto im Browser genügt. Näheres in
   mit einer und zwei; `Feld C` hat keine. Ganz lokal mit Cline lief zuerst
   `Feld J` (eine Kaskade). Beide Plattformen und beide Bahnen
   sind damit eingelaufen. Jeder Lauf hat Kit-Fehler zutage gefördert —
-  `BL-1`…`BL-490`, von der toten Fixphase über zwei Löcher in der
+  `BL-1`…`BL-493`, von der toten Fixphase über zwei Löcher in der
   Kostenerfassung und die Zeilenenden bis zur vierten Fehlerklasse „Stufe
   fertig, Quittung fehlt". Die Erwartung ist nicht, dass das aufhört; die
   Mechanik dafür ist der [Rückkanal Feld → Kit](#der-rückkanal-feld--kit) —

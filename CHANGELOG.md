@@ -1646,6 +1646,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Nach einem Update fährt der Berater das Ausprobieren selbst, und Nummern bleiben** (`BL-491` bis `BL-493`;
+  Skizze H, Welle S45). Den Befehl `werkbank.py handabnahme` fährt der Berater selbst, wie `stand`; nur
+  das Programm des Projekts startet er nicht. `werkbank.py verwerfen <auftrag>` lässt `zurueckgenommen.md`
+  im Ordner der Kaskade, das ihre Nummer hält, und der Satz von `stand` zu einer Lücke in den Nummern sagt:
+  keine Kaskade umbenennen. Die erste Anfrage nach dem Start des Vermittlers trägt den Hinweis, zuerst
+  `stand` zu fahren. Bisher bekam der Mensch den Befehl zum Abtippen, und eine Kaskade wurde umbenannt.
+
 - **Ein hinfälliger Auftrag wird erkannt und zurückgenommen** (`BL-488` bis `BL-490`; Skizze H, Welle S44).
   Hält `plan`, weil Stufe 1 nichts Neues bringt, nennt `werkbank.py stand` die grünen Tests und sagt, dass
   zuerst zu prüfen ist, ob das Verhalten schon steht; ab dem zweiten Halt sagt es, dass ein schärferer

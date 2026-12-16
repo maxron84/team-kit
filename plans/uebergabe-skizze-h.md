@@ -380,6 +380,7 @@ hinten.
 | S42 | Was der Abschluss von Kaskade 7 zeigte: ein bewiesen behobener Fund geht auf die Frage des Menschen auf überholt, Franks Test wird Regressionstest; am Ende fragt der Berater mit A, B, C; „ueberholt“ zählt; die belegte Sperre nennt `fahren` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S42 gebaut 2026-12-16** | `BL-482` bis `BL-486` | M |
 | S43 | Die Handabnahme: Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der Mensch aus, was gebaut ist; `stand` nennt sie als Schritt 5, `werkbank.py handabnahme` legt die Datei an und sagt dem Berater, was er vorlegt; Antwort A, B oder C — **Wunsch des Owners 2026-12-16, nach Kaskade 7 in `Feld K`; S43 gebaut 2026-12-16** | `BL-487` | M |
 | S44 | Was der Anfang von Kaskade 8 zeigte: Meldet `plan`, eine Stufe bringe nichts Neues, prüft der Berater zuerst, ob das Verhalten schon steht; eine Vermutung ohne roten Test prüft er vor dem Plan; `verwerfen` nimmt einen hinfälligen Auftrag zurück — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S44 gebaut 2026-12-16** | `BL-488` bis `BL-490` | M |
+| S45 | Was nach dem Update auf S43 und S44 geschah: Den Befehl zum Ausprobieren fährt der Berater selbst; eine zurückgenommene Kaskade behält ihre Nummer, keine wird umbenannt; nach einem Neustart zuerst `stand` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert, Entscheid „A“; S45 gebaut 2026-12-16** | `BL-491` bis `BL-493` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -763,6 +764,39 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S45 — Was nach dem Update auf S43 und S44 geschah (gebaut am 2026-12-16)
+
+Nach dem Update um 19:17 antwortete der Owner dem Berater „A“ (Kaskade 8
+abbrechen). Der Berater nahm sie mit `verwerfen <auftrag>` zurück (S44 griff,
+`77feec9`), strich die Skizze dazu, fragte zwei Entscheide für die nächste
+Kaskade ab und schrieb ihren Auftrag als Kaskade 9. Erst danach fuhr er
+`stand`. Der Owner hielt an und schrieb: „Feldprojekt angehalten, analysieren und mich fragen ob Handlungsbedarf vorhanden.“ Claude las den Verlauf, nur
+lesend, und fragte, ob Handlungsbedarf besteht:
+
+1. Den Befehl `werkbank.py handabnahme` gab der Berater dem Menschen zum
+   Abtippen. Der Satz „das Programm fährst du nicht selbst“ aus S43 passte für
+   ihn auch auf den Befehl des Kits (`BL-491`).
+2. Die neue Kaskade benannte er von 9 in 10 um. `verwerfen` hatte gesagt, die
+   Nummer werde wieder frei; `stand` schrieb zur Lücke „Die nächste Kaskade
+   trägt die 10“, und er las das als Auftrag. Seitdem stand dort „11“, er hätte
+   wieder umbenennen können (`BL-492`).
+3. Nach dem Neustart handelte er aus seinem alten Verlauf und las den Stand
+   erst nach dem neuen Auftrag (`BL-493`).
+
+Gut lief: S43 hielt die neue Kaskade an, bis die Handabnahme kommt, und S44
+nahm Kaskade 8 mit einem Befehl zurück. Auf die Frage („A: alle drei, Nachweis,
+Update in dieser Pause“) antwortete der Owner „A“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S45 | Schritt 5, `handabnahme` und Briefing: den Befehl fährt der Berater selbst; `verwerfen <auftrag>` lässt `zurueckgenommen.md`, der Satz zur Lücke sagt „nicht umbenennen“; der Hinweis nach dem Neustart (`BL-491` bis `BL-493`) | S |
+
+**S45 gebaut** (`9d5385c`, 2026-12-16). Neu: `consultant.NEU_GESTARTET` (die erste
+Anfrage nach `_fahrer_anbinden` trägt ihn), `planer.ZURUECK`,
+`planer.zurueck_text`. Angepasst an den neuen Wortlaut: die Tests von S38, S43
+und S44. Im Feld bleibt Kaskade 10 bei ihrer Nummer; vor ihr fehlen 8
+(zurückgenommen, bevor S45 die Datei dafür schrieb) und 9.
 
 ## S44 — Was der Anfang von Kaskade 8 zeigte (gebaut am 2026-12-16)
 
