@@ -19,6 +19,7 @@ import handabnahme
 import stand
 
 WURZEL = Path(__file__).resolve().parents[3]
+WERKBANK = Path(__file__).resolve().parents[1]  # im Kit geteilt/werkbank, im Projekt team/werkbank
 LEDGER = '2026-12-16 | {n} | 0.0000 | lokal | produkt | {rolle} | Notiz | {{"v":2}}\n'
 AGENTS = ("# AGENTS.md\n\n| Was | Wert |\n|---|---|\n| Zweck | Ein Werkzeug im Terminal |\n"
           "| Produktivcode | `src/` |\n| Tests | `tests/` |\n| Auslieferung | Keine: läuft aus dem Ordner |\n")
@@ -175,11 +176,11 @@ def test_ohne_kaskade_mit_doc_endet_das_verb_mit_exit_2(git_repo, capsys):
 
 
 def test_das_verb_steht_in_der_hilfe_und_nimmt_eine_nummer(git_repo):
-    r = subprocess.run([sys.executable, str(WURZEL / "geteilt" / "werkbank" / "werkbank.py"), "--hilfe"],
+    r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "--hilfe"],
                        capture_output=True, text=True, encoding="utf-8")
     assert "  handabnahme [<N>]             Nach dem Closeout, ohne Modell (Welle S43)" in r.stdout, r.stdout[-3000:]
     _kaskade(git_repo, 1)
-    r = subprocess.run([sys.executable, str(WURZEL / "geteilt" / "werkbank" / "werkbank.py"), "handabnahme",
+    r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "handabnahme",
                         "plans/team-kaskade-1-hilfe.md"], cwd=git_repo, capture_output=True, text=True,
                        encoding="utf-8")
     assert r.returncode == 0 and "Handabnahme nach Kaskade 1 (Kit-BL-487)" in r.stdout, r.stdout + r.stderr
