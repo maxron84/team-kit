@@ -192,6 +192,8 @@ def verwerfen(wurzel, plan):
     plan schrieb ihn nicht neu, verwerfen räumte ihn nicht weg. Liefert (die verworfenen Pfade, Commit oder None).
     PlanFalsch, wenn plan kein Plan ist, es nichts zu verwerfen gibt oder eine Stufe schon gebaut ist."""
     p, wurzel = Path(plan).as_posix(), Path(wurzel)
+    if re.fullmatch(rf"{re.escape(kitpfade.planordner())}/team-kaskade-\d+-[A-Za-z0-9-]+/auftrag\.md", p):
+        return zuruecknehmen(wurzel, p)
     if not re.fullmatch(rf"{re.escape(kitpfade.planordner())}/team-kaskade-\d+-[A-Za-z0-9-]+\.md", p):
         raise PlanFalsch(f"{plan} ist kein Plan ({kitpfade.planordner()}/team-kaskade-<N>-<name>.md)")
     stamm = wurzel / p[:-3]
@@ -223,6 +225,48 @@ def verwerfen(wurzel, plan):
                                                      "keine Stufe gebaut (Kit-BL-452)")
     except bausteine.BausteinFehler as fehler:
         raise PlanFalsch(f"{p}: verworfen, aber nicht committet: {fehler}") from None
+    return rel, commit
+
+
+def zuruecknehmen(wurzel, auftrag):
+    """Welle S44 (Kit-BL-490): Nimmt einen Auftrag zurück, der hinfällig ist (das Verhalten steht schon, oder er
+    beruhte auf einer falschen Vermutung): den Ordner <planstamm>/ mit Auftrag, Abnahmetests und Sequenz und den Plan
+    daneben, solange keine Stufe gebaut und die Kaskade nicht abgeschlossen ist; was Git kennt, fällt in einem Commit
+    nur dieser Pfade weg. Der Entwurf im Notizordner und die Zeilen in .budget-ledger bleiben. Im Feld war Kaskade 8
+    so hinfällig, und der Berater wollte den Auftrag von Hand löschen. Liefert (die Pfade, Commit oder None)."""
+    wurzel, p = Path(wurzel), Path(auftrag).as_posix()
+    stamm = p[: -len("/auftrag.md")]
+    plan = stamm + ".md"
+    n = abschluss.kaskade(plan)
+    if not (wurzel / p).is_file():
+        raise PlanFalsch(f"{p}: kein Auftrag, nichts zurückzunehmen")
+    if (wurzel / Path(plan).parent / f"kaskade-{n}-abschluss.md").exists():
+        raise PlanFalsch(f"{p}: Kaskade {n} ist abgeschlossen (Doc liegt); einen abgeschlossenen Auftrag nimmt "
+                         "verwerfen nicht zurück")
+    gebaut = abschluss.gebaute_stufen(wurzel, plan) if (wurzel / plan).is_file() else 0
+    if gebaut:
+        raise PlanFalsch(f"{p}: {gebaut} Stufe(n) schon gebaut; was noch fehlt, bekommt einen neuen Auftrag in der "
+                         "nächsten Kaskade (Kit-BL-452)")
+    dateien = ([wurzel / plan] if (wurzel / plan).is_file() else []) + sorted(
+        f for f in (wurzel / stamm).rglob("*") if f.is_file())
+    rel = [f.relative_to(wurzel).as_posix() for f in dateien]
+    r = subprocess.run(["git", "-C", str(wurzel), "ls-files", "-z", "--", *rel], capture_output=True)
+    if r.returncode != 0:
+        raise PlanFalsch(f"{p}: git ls-files scheiterte: {r.stderr.decode('utf-8', 'replace').strip()[-200:]}")
+    erfasst = [d for d in r.stdout.decode("utf-8", "replace").split("\0") if d]
+    for f in dateien:
+        f.unlink()
+    for d in sorted((d for d in (wurzel / stamm).rglob("*") if d.is_dir()), key=lambda d: len(d.parts),
+                    reverse=True) + [wurzel / stamm]:
+        with contextlib.suppress(OSError):
+            d.rmdir()
+    if not erfasst:
+        return rel, None
+    try:
+        commit = bausteine.committe(wurzel, erfasst, f"docs(plan): Kaskade {n} - Auftrag zurückgenommen, keine Stufe "
+                                                     "gebaut (Kit-BL-490)")
+    except bausteine.BausteinFehler as fehler:
+        raise PlanFalsch(f"{p}: zurückgenommen, aber nicht committet: {fehler}") from None
     return rel, commit
 
 

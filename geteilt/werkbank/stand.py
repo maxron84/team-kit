@@ -42,6 +42,12 @@ Ledgers), und vor jeder Zeile steht die Frage, ob der Berater sie selbst fährt 
 Welle S43 (Kit-BL-487): Nach der Buchung kommt Schritt 5, die Handabnahme (handabnahme.py): Hat die Kaskade den
 Produktivcode geändert, probiert der Mensch aus, was gebaut ist, bevor die nächste beginnt. Hat die nächste schon
 begonnen, aber noch keine Stufe gebaut, wartet sie, bis die Handabnahme eine Antwort trägt (A, B oder C).
+
+Welle S44 (Kit-BL-488, Kit-BL-489): Hielt plan, weil Stufe 1 nichts Neues bringt (Kit-BL-448), nennt stand die grünen
+Tests, zählt, wie oft das für diesen Auftrag geschah, und sagt: erst prüfen, ob das Verhalten schon steht; dann ist
+der Auftrag hinfällig (werkbank.py verwerfen <auftrag>, Kit-BL-490). Stützt sich ein Auftrag auf eine Vermutung (eine
+Notiz einer Prüfrolle ohne roten Test), nennt stand sie mit ihren Reproschritten: erst prüfen, dann planen. Im Feld
+baute Kaskade 8 auf einer falschen Vermutung, plan hielt dreimal so, und der Berater schärfte zweimal den Auftrag.
 """
 import json
 import os
@@ -207,6 +213,113 @@ def kosten_gebucht(wurzel, n):
         if len(teile) > 5 and teile[1] == str(n) and teile[5] in ("roles", "ralph"):
             return True
     return False
+
+
+def _angelegt_um(wurzel, pfad):
+    """Die Unix-Zeit des letzten Commits, der pfad anlegte; 0, wenn Git ihn nicht kennt."""
+    zeit = _git(wurzel, "log", "-1", "--format=%ct", "--diff-filter=A", "--", pfad)
+    return int(zeit) if zeit.isdigit() else 0
+
+
+def nichts_neues(wurzel, plan, seit=0):
+    """Welle S44 (Kit-BL-488): Die Läufe von plan für den Plan plan seit seit (Unix-Zeit), die anhielten, weil eine
+    Stufe nichts Neues bringt (planer.ueberfluessig_halt, Kit-BL-448): (Anzahl, Nummer der Stufe beim letzten oder
+    None, ob der letzte Lauf von plan für diesen Plan so endete). Im Feld hielt plan für Kaskade 8 dreimal so: Das
+    Verhalten stand schon, weil die Vermutung falsch war, auf der der Auftrag beruhte."""
+    pfad = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
+    try:
+        zeilen = pfad.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0, None, False
+    anzahl, stufe, letzter = 0, None, False
+    for zeile in zeilen:
+        try:
+            d = json.loads(zeile)
+        except ValueError:
+            continue
+        if not isinstance(d, dict) or d.get("art") != "plan" or d.get("quelle") != plan:
+            continue
+        try:
+            zeit = datetime.fromisoformat(str(d.get("zeit"))).timestamp()
+        except (TypeError, ValueError, OverflowError):
+            zeit = 0
+        m = re.search(r"Stufe (\d+) bringt nichts Neues", str(d.get("grund") or ""))
+        letzter = bool(m)
+        if m and zeit >= seit:
+            anzahl, stufe = anzahl + 1, int(m.group(1))
+    return anzahl, stufe, letzter
+
+
+def gruene_tests(wurzel, stamm, stufe, hoechstens=8):
+    """Welle S44 (Kit-BL-488): die Namen der Testfunktionen unter <stamm>/stufe-<stufe>/, die plan geschrieben hat
+    (solange sie daliegen), höchstens hoechstens."""
+    namen = []
+    for datei in sorted((Path(wurzel) / stamm / f"stufe-{stufe}").rglob("test_*.py")):
+        try:
+            namen += re.findall(r"^def (test_\w+)", datei.read_text(encoding="utf-8", errors="replace"), re.M)
+        except OSError:
+            continue
+    return namen[:hoechstens]
+
+
+def schritt_nichts_neues(plan, auftrag, stufe, anzahl):
+    """Welle S44 (Kit-BL-488): der Schritt, wenn plan zuletzt hielt, weil Stufe stufe nichts Neues bringt, und der Plan
+    noch daliegt."""
+    text = (f"Schritt 2: Erst prüfen, ob das Verhalten schon steht (Kit-BL-488). Lies die Abnahmetests unter "
+            f"{plan[:-3]}/stufe-{stufe}/ (sie sind gegen den heutigen Code grün) und vergleich sie mit dem Auftrag; "
+            f"danach den Plan verwerfen (werkbank.py verwerfen {plan}). "
+            "Prüfen sie, was der Auftrag verlangt, steht es schon: Der Auftrag ist hinfällig; leg dem Menschen als A "
+            f"vor, ihn zurückzunehmen (werkbank.py verwerfen {auftrag}, Kit-BL-490), keine Kaskade dafür. Nur wenn sie "
+            "etwas anderes prüfen, richtest du den Auftrag mit ihm. Wie ein Test eine Stufe prüft (die Funktionen oder "
+            "den Lauf des ganzen Skripts), legt das Kit fest, nicht der Auftrag: den Lauf nur in der Stufe, die den "
+            "Startblock ändert (Welle S12a).")
+    if anzahl > 1:
+        text += (f" Es ist das {anzahl}. Mal für diesen Auftrag: Ein schärferer Auftrag hat es nicht geändert, das "
+                 "Verhalten steht sehr wahrscheinlich schon.")
+    return text
+
+
+VERMUTUNG = re.compile(r"^#\s*Vermutung\b")
+
+
+def vermutungen(wurzel, auftrag):
+    """Welle S44 (Kit-BL-489): Je Notiz, die der Auftrag nennt (<Notizordner>/<rolle>/<name>.md) und deren erste Zeile
+    mit „# Vermutung“ beginnt: (Pfad, Reproschritte aus der Zeile „**Reproschritte**:“, bis 240 Zeichen, sonst "");
+    ohne eine solche Notiz, aber mit dem Wort Vermutung im Auftrag: [("", "")]. Im Feld beruhte der Auftrag von
+    Kaskade 8 auf Marvs Vermutung zu Leerzeichen; ihre Reproschritte zeigten schon das erwartete Verhalten."""
+    try:
+        text = (Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    ordner = {"notizen", (os.environ.get("WERKBANK_NOTIZEN") or "notizen").rstrip("/")}
+    treffer = []
+    for name in dict.fromkeys(re.findall(r"(?<![\w./-])([\w.-]+/[\w.-]+/[\w.-]+\.md)", text)):
+        if name.split("/", 1)[0] not in ordner:
+            continue
+        try:
+            notiz = (Path(wurzel) / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if VERMUTUNG.match(notiz):
+            m = re.search(r"\*\*Reproschritte\*\*:\s*(.+)", notiz)
+            treffer.append((name, m.group(1).strip()[:240] if m else ""))
+    if not treffer and re.search(r"\bVermutung\b", text):
+        treffer.append(("", ""))
+    return treffer
+
+
+def vermutung_satz(treffer, auftrag):
+    """Welle S44 (Kit-BL-489): der Satz zu den Vermutungen, auf die sich der Auftrag stützt; leer ohne."""
+    if not treffer:
+        return ""
+    notizen = [n for n, _ in treffer if n]
+    wege = [f"{n}: {r}" for n, r in treffer if n and r]
+    return ("Der Auftrag stützt sich auf eine Vermutung ohne roten Test"
+            + (f" ({', '.join(notizen)})" if notizen else "")
+            + ". Bevor plan läuft, prüfst du sie" + (f" mit ihren Reproschritten ({'; '.join(wege)})" if wege else "")
+            + ", in einem Ordner unter /tmp, mit Attrappen wie ein Test. Zeigt der Lauf schon das erwartete Verhalten, "
+            "ist sie falsch: Leg dem Menschen als A vor, den Auftrag zurückzunehmen (werkbank.py verwerfen "
+            f"{auftrag}), keine Kaskade dafür (Kit-BL-489).")
 
 
 # Kit-BL-485 (Welle S42): Am Ende von Kaskade 7 gab der Berater dem Menschen einen Befehl zum Abtippen und zwei Fragen
@@ -544,6 +657,19 @@ def stand(wurzel):
     if test_satz:
         print(test_satz)
     rot = roter_plan(wurzel, plan) if lose else ""
+    # Welle S44 (Kit-BL-488, Kit-BL-489): vor dem Bau, solange keine Stufe gebaut ist
+    vor_dem_bau = da["auftrag"] and not gebaut and not da["fragen"] and not da["doc"]
+    neues = nichts_neues(wurzel, plan, _angelegt_um(wurzel, pfade["auftrag"])) if vor_dem_bau else (0, None, False)
+    halt_neues = neues[2] and (lose or not da["plan"])
+    if halt_neues:
+        namen = gruene_tests(wurzel, stamm, neues[1])
+        print(f"Stufe {neues[1]} bringt nichts Neues (Kit-BL-448)" + (f", zum {neues[0]}. Mal für diesen Auftrag"
+                                                                      if neues[0] > 1 else "")
+              + ": Ihre Abnahmetests sind gegen den heutigen Code grün" + (f" ({', '.join(namen)})" if namen else "")
+              + ". Prüfen sie, was der Auftrag verlangt, steht das Verhalten schon (Kit-BL-488).")
+    vermutet = vermutung_satz(vermutungen(wurzel, pfade["auftrag"]), pfade["auftrag"]) if vor_dem_bau else ""
+    if vermutet:
+        print(vermutet)
     vor_dem_closeout = da["sequenz"] and not da["fragen"] and not da["doc"] and im_plan and gebaut < im_plan
     abgelehnt = bau_abgelehnt(wurzel, plan) if vor_dem_closeout else None
     if abgelehnt is not None and abgelehnt != gebaut + 1:
@@ -586,6 +712,8 @@ def stand(wurzel):
     eigen = schritt
     if hand_vorher:  # Welle S43 (Kit-BL-487): Der Auftrag der nächsten liegt, die Handabnahme der vorigen fehlt
         schritt = handabnahme.schritt(hand, vor=n)
+    elif halt_neues and lose:  # Welle S44 (Kit-BL-488): der Plan liegt noch, ungrün
+        schritt = schritt_nichts_neues(plan, pfade["auftrag"], neues[1], neues[0])
     elif auftrag_satz:
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
                    "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
@@ -618,6 +746,12 @@ def stand(wurzel):
                    "ein neuer Plan ohne die Stufe, mit einem Auftrag für das, was noch fehlt.")
     zeile = (naechster_befehl(plan, da, gebaut, im_plan) or befehl_schluss(
         plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, domaene_wert, gebucht)) if schritt == eigen else ""
+    if halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
+        schritt += (" Vorher: Der letzte Lauf von plan hielt, weil Stufe 1 nichts Neues bringt (oben); erst prüfen, ob "
+                    "das Verhalten schon steht. Steht es, ist der Auftrag hinfällig (werkbank.py verwerfen "
+                    f"{pfade['auftrag']}); ein schärferer Auftrag ändert daran nichts (Kit-BL-488).")
+    if vermutet and schritt == eigen and not da["plan"]:
+        schritt += " Vorher die Vermutung prüfen (oben, Kit-BL-489)."
     if ledger:
         schritt += (" Dazu .budget-ledger committen: Die Läufe haben dort Zeilen gebucht, und die Startprüfung der "
                     "Sequenz hält an einem Baum an, der nicht leer ist (Exit 3, Kit-BL-447).")

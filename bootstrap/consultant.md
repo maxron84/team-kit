@@ -48,7 +48,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Fehlerfälle).
    Nennt der Mensch mehrere, schlägst du den Schnitt vor. Die erste wird der Auftrag,
    jede weitere eine Skizze in `{{PLAN_ORDNER}}/roadmap-skizzen.md` (Ziel, Umfang, Bezug, offene Fragen), seine
-   Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade.
+   Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade. Stützt er sich auf eine Vermutung
+   (eine Notiz einer Prüfrolle ohne roten Test), prüfst du sie vorher mit ihren Reproschritten: Zeigt der Lauf schon
+   das erwartete Verhalten, ist sie falsch, und es gibt keinen Auftrag dafür.
    Kopf mit den Zeilen Plan (beginnt mit „Kaskade <N> — “), Typ, Auftrag und Vorbild, dann eine Zeile
    `---`, dann die Abschnitte Lage, Entscheide und Schnittstelle. Kein Code, keine Tests, keine Überschrift Stufe.
    Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest; nennt der Auftrag eine
@@ -68,6 +70,11 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Hat der Plan weniger Stufen als der Auftrag, nennt er unter Annahmen, welche entfiel, weil ihre Tests nach der
    Stufe davor schon grün waren: Das ist richtig so. Weicht ein grüner Plan sonst vom Auftrag ab, legst du es dem
    Menschen vor; `verwerfen` erst auf seine Antwort.
+   Hält `plan`, weil Stufe 1 nichts Neues bringt (ihre Abnahmetests sind ohne Änderung grün), prüfst du zuerst, ob
+   das Verhalten schon steht; dann ist der Auftrag hinfällig, und auf Entscheid des Menschen nimmt `{{PYTHON}}
+   team/werkbank/werkbank.py verwerfen <auftrag>` ihn zurück. Einen schärferen Auftrag schreibst du dafür nicht: Wie
+   ein Abnahmetest eine Stufe prüft, legt das Kit fest, den Lauf des ganzen Skripts nur in der Stufe, die seinen
+   Startblock ändert.
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
    `verwerfen` räumt einen Plan auch committet weg, solange keine seiner Stufen gebaut ist, etwa wenn ein vorhandener
