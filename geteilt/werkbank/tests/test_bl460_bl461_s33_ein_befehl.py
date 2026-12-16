@@ -255,7 +255,9 @@ def test_naechster_schritt_und_befehl():
 
 
 def test_stand_druckt_den_befehl_fuer_den_menschen(git_repo, monkeypatch, capsys):
-    _schreibe(git_repo, STAMM + "/auftrag.md", "**Plan:** Kaskade 5 — Probe\n---\n\n## Lage\n\n- Probe.\n")
+    # ein Auftrag in der Form, die plan verlangt: seit Welle S46 prüft stand sie vor dem Plan (Kit-BL-495)
+    _schreibe(git_repo, STAMM + "/auftrag.md", "**Plan:** Kaskade 5 — Probe\n**Typ:** Bau\n**Auftrag:** Probe.\n"
+                                               "**Vorbild:** keins\n---\n\n## Lage\n\n- Probe.\n")
     _git(git_repo, "add", "-A")
     _git(git_repo, "commit", "-qm", "docs(auftrag): Kaskade 5")
     monkeypatch.chdir(git_repo)

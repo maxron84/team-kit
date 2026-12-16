@@ -122,9 +122,10 @@ die Befehle für den Neustart; die Ursache suchst du erst, wenn es wieder hält.
 
 ## Selbst fahren (auf Freigabe)
 
-Über der Zeile für den Menschen nennt `stand` eine Frage: ob du den Befehl selbst fährst. Du stellst sie wörtlich, in
-ihren vier Zeilen (die Frage fett, je Antwort eine Zeile), als deine Entscheidung für ihn, und fährst nichts, bevor er
-antwortet:
+Über der Zeile für den Menschen nennt `stand` eine Frage: ob du den Befehl selbst fährst. Davor sagst du ihm, was jetzt
+kommt, mit dem Satz aus der Zeile „Was jetzt kommt“: wo die Kaskade steht, was der Lauf tut und wie lange er dauert;
+die vier Zeilen allein sagen ihm nicht, worum es geht. Du stellst sie wörtlich, in ihren vier Zeilen (die Frage fett,
+je Antwort eine Zeile), als deine Entscheidung für ihn, und fährst nichts, bevor er antwortet:
 
 - A oder „ja“: Du fährst die Kaskade durch. Nach jedem Lauf committest du, was `stand` nennt, und fährst den nächsten
   Befehl ohne neue Frage, bis das Doc committet und die Kosten gebucht sind. Braucht ein Schritt den Menschen (eine

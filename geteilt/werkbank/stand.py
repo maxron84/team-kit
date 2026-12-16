@@ -48,6 +48,11 @@ Tests, zählt, wie oft das für diesen Auftrag geschah, und sagt: erst prüfen, 
 der Auftrag hinfällig (werkbank.py verwerfen <auftrag>, Kit-BL-490). Stützt sich ein Auftrag auf eine Vermutung (eine
 Notiz einer Prüfrolle ohne roten Test), nennt stand sie mit ihren Reproschritten: erst prüfen, dann planen. Im Feld
 baute Kaskade 8 auf einer falschen Vermutung, plan hielt dreimal so, und der Berater schärfte zweimal den Auftrag.
+
+Welle S46 (Kit-BL-494, Kit-BL-495): Vor der Frage zum Selbst-Fahren steht der Satz, den der Berater dem Menschen
+sagt: wo die Kaskade steht, was der Lauf tut und wie lange er etwa dauert (was_jetzt_kommt). Im Feld stellte er nur
+die vier Zeilen, und der Mensch musste nachfragen. Und vor dem Plan prüft stand den Auftrag mit den Regeln von plan
+(planer.auftrag_lesen); ist er nicht in Form, sagt es das und nennt keine Zeile, bis er gerichtet ist.
 """
 import json
 import os
@@ -434,7 +439,63 @@ FRAGE_BLOCK = f"**{FRAGE}**\n" + "\n".join(f"- {antwort}" for antwort in ANTWORT
 SELBST = ("Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, genau in diesen vier Zeilen:\n"
           f"{FRAGE_BLOCK}\n"
           "Auf A, B oder ja: werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Gilt seine "
-          "Freigabe A dieser Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal.")
+          "Freigabe A dieser Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal. Vor den "
+          "vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber (Kit-BL-494).")
+
+# Welle S46 (Kit-BL-494): Im Feld stellte der Berater die Frage in ihren vier Zeilen und sonst nichts; der Mensch
+# schrieb zurück: „Wo stehen wir? Was kommt jetzt als nächstes?“ und danach: „Unschöne Benutzererfahrung, ich musste
+# extra nachfragen.“
+WAS_JETZT = "Was jetzt kommt, sag es dem Menschen vor der Frage wörtlich (Kit-BL-494): "
+
+
+def art_der_zeile(zeile, plan):
+    """Welle S46 (Kit-BL-494): welche Zeile von stand das ist, wie consultant.art_der_zeile: plan, sequenz, abschluss,
+    buchen oder ?."""
+    if zeile == aushaertung.befehl_plan(plan):
+        return "plan"
+    if zeile == aushaertung.befehl(plan):
+        return "sequenz"
+    if zeile == aushaertung.befehl_abschluss(plan):
+        return "abschluss"
+    return "buchen" if "--rollen-abschluss" in zeile else "?"
+
+
+def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
+    """Welle S46 (Kit-BL-494): der Satz, den der Berater dem Menschen vor der Frage zum Selbst-Fahren sagt: wo die
+    Kaskade steht, was der Lauf tut und wie lange er etwa dauert; name ist „Kaskade <N> — <Titel>“ aus dem Kopf des
+    Auftrags, fragen ob die Fragen des Abschlusses schon liegen."""
+    if art == "plan":
+        return (f"{name}: Der Auftrag steht. Als Nächstes schreibt das Modell den Plan, je Stufe einen Abnahmetest, "
+                "und prüft ihn; das dauert je nach Zahl der Stufen einige Minuten bis knapp eine Stunde.")
+    if art == "sequenz":
+        if gebaut:
+            lage = f"{gebaut} von {im_plan} Stufen sind gebaut. Als Nächstes baut das Team ab Stufe {gebaut + 1} weiter"
+        else:
+            lage = (f"Der Plan steht, {im_plan} {'Stufe' if im_plan == 1 else 'Stufen'}. Als Nächstes baut das Team "
+                    "Stufe für Stufe")
+        return (f"{name}: {lage}, danach suchen Harry und Marv Fehler, Frank behebt sie, und der Abschluss legt "
+                "seine Fragen an; das dauert je nach Zahl der Stufen eine Viertelstunde bis einige Stunden.")
+    if art == "abschluss" and fragen:
+        return (f"{name}: Die Antworten des Abschlusses stehen. Als Nächstes schreibt das Modell das Abschluss-Doc "
+                "mit den Sätzen für Menschen; das dauert wenige Minuten.")
+    if art == "abschluss":
+        return (f"{name}: Alle Stufen sind gebaut. Als Nächstes legt der Abschluss seine Fragen an; das dauert "
+                "wenige Minuten.")
+    if art == "buchen":
+        return (f"{name}: Das Abschluss-Doc steht. Als Nächstes werden die Kosten der Kaskade gebucht und committet; "
+                "das dauert Sekunden.")
+    return f"{name}: Als Nächstes der Lauf in der Zeile unten."
+
+
+def kopf_fehler(wurzel, auftrag):
+    """Welle S46 (Kit-BL-495): Was plan am Auftrag beanstanden würde, bevor es das Modell lädt (planer.auftrag_lesen:
+    Ort, Kopf mit Plan, Typ, Auftrag und Vorbild, Rumpf); "" wenn er in Form ist. Im Feld begann der Kopf eines
+    Auftrags mit „# Plan“ statt der Zeile „**Plan:** Kaskade <N> — …“, und stand nannte trotzdem den Befehl."""
+    try:
+        planer.auftrag_lesen(wurzel, auftrag)
+    except planer.PlanFalsch as fehler:
+        return str(fehler)
+    return ""
 
 
 def lage_aus_text(text):
@@ -651,6 +712,10 @@ def stand(wurzel):
         print(handabnahme.zeile(hand))
     hand_vorher = bool(hand and hand["n"] < n and hand["noetig"] and not gebaut and not da["fragen"]
                        and not da["doc"])
+    form = kopf_fehler(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""  # Kit-BL-495
+    if form:
+        print(f"Der Auftrag ist nicht in der Form, die plan verlangt: {form}. plan hielte gleich daran an "
+              "(Kit-BL-495).")
     auftrag_satz = (doppel.auftrag_meldung(wurzel, pfade["auftrag"])
                     if beweisen and da["auftrag"] and not da["plan"] else "")
     if auftrag_satz:
@@ -747,6 +812,11 @@ def stand(wurzel):
         schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
                    "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "
                    "ein neuer Plan ohne die Stufe, mit einem Auftrag für das, was noch fehlt.")
+    elif form:  # Welle S46 (Kit-BL-495): erst den Auftrag richten, dann planen
+        schritt = (f"Schritt 2: den Auftrag in die Form bringen, die plan verlangt ({form}): oben je eine Zeile "
+                   f"**Plan:** Kaskade {n} — <Titel>, **Typ:** <Typ>, **Auftrag:** <was gebaut wird>, **Vorbild:** "
+                   "<Vorbild>, dann eine Zeile ---, darunter Lage, Entscheide und Schnittstelle; committen. Erst dann "
+                   f"der Mensch: architekt plan {pfade['auftrag']} (Kit-BL-495).")
     zeile = (naechster_befehl(plan, da, gebaut, im_plan) or befehl_schluss(
         plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, domaene_wert, gebucht)) if schritt == eigen else ""
     if halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
@@ -766,6 +836,12 @@ def stand(wurzel):
                     "Startprüfung an (Exit 3), nach einem Abbruch der Wiederanlauf (Exit 42, Kit-BL-470).")
     print("Nächster Schritt laut Briefing: " + schritt)
     if zeile:
+        try:  # Welle S46 (Kit-BL-494): der Satz vor der Frage
+            name = handabnahme.kopf((wurzel / pfade["auftrag"]).read_text(encoding="utf-8", errors="replace")
+                                    .replace("\r\n", "\n")).get("Plan") or f"Kaskade {n}"
+        except OSError:
+            name = f"Kaskade {n}"
+        print(WAS_JETZT + was_jetzt_kommt(art_der_zeile(zeile, plan), name, gebaut, im_plan, da["fragen"]))
         print(SELBST)
         print("Befehl für den Menschen, wörtlich: " + zeile)
     return 0
