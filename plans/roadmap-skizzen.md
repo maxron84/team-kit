@@ -1049,3 +1049,7 @@ zurück (`BL-490`).
 Befehl zum Ausprobieren fährt der Berater selbst (`BL-491`); eine zurückgenommene
 Kaskade behält ihre Nummer, und keine wird umbenannt (`BL-492`); nach einem
 Neustart liest er zuerst den Stand (`BL-493`). Entscheid des Owners: „A“.
+
+**S46 gebaut am 2026-12-16** (`9c0f98a`), nach der ersten Handabnahme: Vor der
+Frage zum Selbst-Fahren sagt der Berater, was jetzt kommt (`BL-494`); einen
+Auftrag, den `plan` ablehnen würde, lässt `stand` vorher richten (`BL-495`).

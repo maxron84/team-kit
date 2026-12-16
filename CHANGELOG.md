@@ -1654,6 +1654,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Die Frage zum Selbst-Fahren sagt, worum es geht; ein Auftrag außer Form fällt vor dem Plan auf**
+  (`BL-494`, `BL-495`; Skizze H, Welle S46). Über der Frage nennt `werkbank.py stand` den Satz für den
+  Menschen: wo die Kaskade steht, was der Lauf tut und wie lange er etwa dauert. Vor dem Plan prüft `stand`
+  den Auftrag mit den Regeln von `plan` und nennt keine Zeile, bis er in Form ist. Bisher kam die Frage
+  allein, und ein Auftrag außer Form fiel erst im Lauf auf.
+
 - **Nach einem Update fährt der Berater das Ausprobieren selbst, und Nummern bleiben** (`BL-491` bis `BL-493`;
   Skizze H, Welle S45). Den Befehl `werkbank.py handabnahme` fährt der Berater selbst, wie `stand`; nur
   das Programm des Projekts startet er nicht. `werkbank.py verwerfen <auftrag>` lässt `zurueckgenommen.md`
