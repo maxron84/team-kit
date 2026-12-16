@@ -800,6 +800,24 @@ mit A, B, C, die Empfehlung markiert (nicht immer zuerst).
 Pfad auf `auftrag.md`). Vorab an einer Kopie des Kits geprüft: die neuen
 Fälle und 649 Fälle der Tests zu `stand` und `verwerfen` grün.
 
+**Nachweis S44, mit S43, am Stand `205b292`:**
+`test_bl488_bl490_s44_was_kaskade_8_zeigte.py` mit 11 Fällen, Gegenprobe 16 von
+16. Werkbank-Suite 2757 passed, Kit-Suite rot nur `test_bl173`, `kit-test.sh`
+grün in 1907 s (Suite der Werkbank in der Installation 2730 passed,
+Regressionstests mit `--lokal` 2060 passed).
+
+**Im Feld:** Auf die Frage, wann S43 ins Projekt kommt, antwortete der Owner
+„A“ (in der nächsten Pause nach Kaskade 8) und hielt den Berater nach dessen
+„Guter Nachricht“ an; Kaskade 8 war da hinfällig. S43 und S44 kamen um 19:17
+nach `Feld K` (`e06d445`, 10 Pfade, auch `.clinerules/consultant.md` und
+`TEAM.md`), Selbsttest 2060 und 2730 passed, Projektdaten unverändert, Baum
+leer. `stand` dort nennt als Schritt die Handabnahme nach Kaskade 7 (umfasst
+Kaskade 1 bis 7), auf die Kaskade 8 wartet, dazu den dritten Halt „nichts
+Neues“ und die Vermutung mit ihren Reproschritten. Das Howto änderte sich mit
+S43 (Schritt 7): Der Owner kopiert es neu nach `raw/`. Weiter: Er beantwortet
+die offene Frage des Beraters mit „A“ (Kaskade 8 abbrechen), dann folgt die
+Handabnahme.
+
 ## S43 — Die Handabnahme nach jeder Kaskade (gebaut am 2026-12-16)
 
 Nach dem Update auf S42 legte der Berater in `Feld K` die offenen Punkte von
@@ -838,6 +856,13 @@ selbst“; Fragen mit A, B, C, die Empfehlung zuerst; nur Blockierendes fragen):
 `handabnahme.vorlage`; `stand.naechster_schritt` nimmt `hand` (ohne bleibt
 alles wie vor S43). An einer Probe im Scratchpad geprüft: Schritt 5 nach der
 Buchung, die Datei, die Antwort B im nächsten Schritt, die wartende Kaskade.
+
+**Nachweis S43:** `test_bl487_s43_handabnahme.py` mit 13 Fällen, Gegenprobe
+15 von 15 (je Fix eine Stelle zurückgedreht, der genannte Fall wird rot). Der
+erste Lauf der Werkbank-Suite war rot am Wächter der Verben: `handabnahme` fehlte
+in der erwarteten Liste (`6f95cc8`). Der erste `kit-test.sh` hielt in Schritt 5d:
+Der neue Test suchte `werkbank.py` unter `geteilt/werkbank`, im Projekt liegt sie
+unter `team/werkbank` (`4e93031`). Nachgewiesen zusammen mit S44 (unten).
 
 ## S42 — Was der Abschluss von Kaskade 7 zeigte (gebaut am 2026-12-16)
 
