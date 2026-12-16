@@ -1636,6 +1636,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Abschluss einer Kaskade, die einen eskalierten Fund behebt, endet mit einer klaren Frage** (`BL-482` bis
+  `BL-486`; Skizze H, Welle S42). Ist der Fund bewiesen behoben, nennen `stand` und `fakten` den Beweis und
+  die Frage an den Menschen, ihn auf überholt zu setzen; auf sein Ja fährt der Berater `werkbank.py doppel
+  HM-<n> --setzen`, und Franks Test kommt als Regressionstest in den Testordner, wenn die Suite mit ihm
+  grün bleibt. Am Ende legt der Berater offene Punkte als Fragen mit A, B, C vor und fährt Befehle selbst.
+  `beutebuch.py set` schreibt „überholt“, auch wenn „ueberholt“ getippt ist, und die belegte Sperre nennt
+  dem Berater `werkbank.py fahren`. Bisher las der Berater einen behobenen Fund gegen die Entscheide und
+  gab dem Menschen einen Befehl zum Abtippen.
+
 - **`plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt** (`BL-480`, `BL-481`;
   Skizze H, Welle S41). Legt ein grüner Test eine Datei im Projektordner an, die andere Tests rot macht, und
   nennt der Auftrag ihn (`Geänderte Datei: <Pfad>`), lässt `plan` ihn vom Testschreiber so umschreiben, dass er

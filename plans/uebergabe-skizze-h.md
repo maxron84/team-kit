@@ -377,6 +377,7 @@ hinten.
 | S39 | Die Frage zum Selbst-Fahren als Liste — **gewünscht 2026-12-15 in Kaskade 7; S39 gebaut 2026-12-15** | `BL-478` | S |
 | S40 | Der Fahrer sagt, was ein Exit heißt, und fährt denselben Befehl nach einem Halt erst nach einer neuen Antwort — **gefragt 2026-12-15 in Kaskade 7; S40 gebaut 2026-12-15** | `BL-479` | S |
 | S41 | Was Kaskade 7 zeigte: `plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt; `fahren` nimmt eine mitgegebene Zeile hin — **gefunden 2026-12-15 und 2026-12-16 in `Feld K`, auf Zuruf analysiert; S41 gebaut 2026-12-16** | `BL-480`, `BL-481` | M |
+| S42 | Was der Abschluss von Kaskade 7 zeigte: ein bewiesen behobener Fund geht auf die Frage des Menschen auf überholt, Franks Test wird Regressionstest; am Ende fragt der Berater mit A, B, C; „ueberholt“ zählt; die belegte Sperre nennt `fahren` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S42 gebaut 2026-12-16** | `BL-482` bis `BL-486` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -760,6 +761,45 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S42 — Was der Abschluss von Kaskade 7 zeigte (gebaut am 2026-12-16)
+
+Mit S41 ging Kaskade 7 durch: Der Owner schrieb um 11:05 „Weiter mit K7.“ und
+antwortete auf die Frage „A“. Der siebte Lauf von `plan` passte die zwei Tests
+an, die ins Projekt schrieben (`spur-1`, zweimal), und hielt nicht mehr; Stufe 1
+baute im ersten Versuch (`0e87135`), die Suite hatte 77 Tests grün, Harry und
+Marv fanden nichts, Abschluss und Buchung waren um 11:33 committet. Der Berater
+fuhr dreimal selbst, jeder Hinweis des Kits kam an. Danach schrieb der Owner:
+„K7 ist laut Berater abgeschlossen, bitte analysieren und wie vorher bereits unaufgefordert handeln.“. Claude las die Sitzung, nur lesend:
+
+1. Den zweiten Abschluss startete der Berater selbst statt mit `fahren`: Exit
+   42, die Meldung schickte ihn mit Strg+C weg; er fand `fahren` selbst
+   (`BL-482`).
+2. HM-7 behob die Kaskade. `stand` bewies es, `fakten` nicht; beide ließen ihn
+   gegen die Entscheide lesen, und im Doc steht, er widerspreche dem Entscheid,
+   der ihn beheben ließ (`BL-483`).
+3. HM-8 steht seit dem 2026-12-15 auf „ueberholt“, ohne Umlaut: `stand` nannte
+   ihn in jedem Lauf als offen (`BL-484`).
+4. Am Ende bekam der Owner einen Befehl zum Abtippen und zwei Fragen ohne
+   Empfehlung, eine zu einer falschen Vermutung von Marv (`BL-485`).
+5. Der Auftrag verlangte einen Test des Ablaufs; die Suite hat keinen, Franks
+   Test dazu liegt im Plan-Ordner (`BL-486`).
+
+Nebenbei: „sechs von sieben Läufern“ im Abschnitt „Für Menschen“ (Beleg für
+`BL-468`), ein Commit ohne Anführungszeichen (der Berater korrigierte ihn
+selbst), die Buchung fuhr er selbst statt mit `fahren` (gleiches Ergebnis).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S42 | Ein bewiesen behobener Fund: Frage mit A in `stand` und `fakten`, `doppel --setzen` nimmt Franks Test als Regressionstest; Schritt 4 und Briefing: offene Punkte als Fragen mit A, B, C, Befehle fährt der Berater; „ueberholt“ zählt wie „überholt“; die belegte Sperre nennt `fahren` (`BL-482` bis `BL-486`) | M |
+
+**S42 gebaut** (`b6e0b44`, 2026-12-16). Neu: `doppel.frage`, `doppel.regressionstest`,
+`doppel.setzen_mit_test` (`setzen` liefert wie bisher den Status),
+`fakten.behoben_bewiesen`, `fakten.VERMUTUNG_FRAGE`, `stand.OFFEN_VORLEGEN`,
+`lmsteuerung.BERATER_FAEHRT`, `beutebuch.status_normal`. An der Kopie des Felds
+geprüft, nur lesend: `stand` nennt HM-8 nicht mehr und fragt zu HM-7 mit A;
+Franks Test zu HM-7 käme in den Testordner (Suite grün, nichts angelegt). Die Regel aus
+Welle S12a bleibt (Grund im Archiv unter `BL-486`).
 
 ## S41 — Was Kaskade 7 zeigte (eingeplant am 2026-12-16)
 

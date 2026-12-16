@@ -1027,3 +1027,9 @@ auf die Frage des Owners: „Wird auf die jeweiligen Exit Codes entsprechend rea
 **S41 gebaut am 2026-12-16** (`9741a28`), nach zwei Halten in Kaskade 7: `plan`
 passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt (`BL-480`), und
 `werkbank.py fahren` nimmt eine mitgegebene Zeile hin (`BL-481`).
+
+**S42 gebaut am 2026-12-16** (`b6e0b44`), nach dem Abschluss von Kaskade 7: Ein
+bewiesen behobener Fund geht auf die Frage des Menschen auf überholt, und Franks Test
+wird Regressionstest (`BL-483`, `BL-486`); am Ende fragt der Berater mit A, B, C
+(`BL-485`); „ueberholt“ zählt wie „überholt“ (`BL-484`), und die belegte Sperre
+nennt dem Berater `fahren` (`BL-482`).
