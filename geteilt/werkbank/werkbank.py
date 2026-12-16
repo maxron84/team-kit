@@ -33,6 +33,7 @@ import durchsicht
 import einstellungen
 import fakten
 import frank
+import handabnahme
 import interview
 import lmrest
 import lmsteuerung
@@ -294,6 +295,13 @@ HILFE_ENDE = """Verben:
                                 Frage aus stand. Nur unter Linux
                                 Exit 3: ohne Freigabe, ohne Zeile, Baum nicht leer, ein Lauf laeuft
                                 Exit 4: kein Vermittler mit S37 zu erreichen (die Zeile von Hand fahren)
+  handabnahme [<N>]             Nach dem Closeout, ohne Modell (Welle S43): legt <Plan-Ordner>/kaskade-<N>-
+                                handabnahme.md an (Vorgabe: die hoechste Kaskade mit Doc) und zeigt dem
+                                Berater, was die Kaskaden seit der letzten Handabnahme zusagen und wie er
+                                es dem Menschen vorlegt; der Mensch probiert aus und antwortet mit A
+                                (passt), B (etwas stimmt nicht) oder C (spaeter). stand nennt sie als
+                                Schritt 5, wenn die Kaskade den Produktivcode geaendert hat
+                                Exit 2: keine Kaskade mit Doc
   fakten <plan> [<antwort> [<teil>]]
                                 Gedaechtnisstuetze des Beraters, ohne Modell: die Belege der ersten
                                 offenen Antwort der Fragen-Datei (oder der genannten, 1 bis 6), was das
@@ -431,6 +439,8 @@ def _parser():
     dp = verben.add_parser("doppel", add_help=False, help="Beweis eines Doppels, ohne Modell")
     dp.add_argument("hm")
     dp.add_argument("--setzen", action="store_true")
+    ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
+    ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
     fa.add_argument("werte", nargs="+", metavar="plan")
     wi = verben.add_parser("wissen", add_help=False, help="Wissen je Sprache: Index oder Karte, ohne Modell")
@@ -968,6 +978,8 @@ def main(argv=None):
         return _verwerfen(args.plan)
     if args.verb == "fakten":
         return fakten.main(args.werte, Path(os.getcwd()))
+    if args.verb == "handabnahme":
+        return handabnahme.main(args.werte, Path(os.getcwd()))
     if args.verb == "wissen":
         return wissen.main(args.werte, Path(os.getcwd()))
     parser.print_help()

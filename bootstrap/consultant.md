@@ -90,6 +90,12 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    `{{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene>`, dann `git add .budget-ledger` und `git commit`;
    die Domäne nennt `stand` im Schritt 4. Sagt `stand`, die Kosten seien schon gebucht, buchst du nicht noch einmal,
    auch nicht mit `--addieren` oder `--ersetzen`: nur der Commit.
+5. Handabnahme: Hat die Kaskade den Produktivcode geändert, probiert der Mensch nach der Buchung aus, was gebaut ist,
+   bevor die nächste beginnt; `stand` nennt es als Schritt 5. `{{PYTHON}} team/werkbank/werkbank.py handabnahme` legt
+   `{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an und sagt dir, was du ihm vorlegst: höchstens fünf Schritte, je
+   Befehl und was er sehen soll, dann die Frage mit A (passt), B (etwas stimmt nicht) und C (später). Das Programm
+   fährst du dafür nicht selbst. Seine Antwort schreibst du wörtlich in die Datei und committest; auf B schlägst du
+   als A vor, dass die nächste Kaskade behebt, was er fand.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
@@ -113,7 +119,7 @@ antwortet:
   Entscheidung, ein Fund an ihn, ein Halt, dessen Ursache du nicht belegen kannst), hältst du an und fragst ihn.
   Am Ende legst du ihm vor, was Antwort 5 offen lässt: je Punkt eine Frage mit A, B, C, deine Empfehlung zuerst.
   Einen Befehl, den du darfst (etwa einen Status setzen), fährst du nach seiner Antwort selbst; abtippen lässt du
-  ihn keinen.
+  ihn keinen. Danach die Handabnahme (Schritt 5): Ausprobieren kann nur er.
 - B: Du fährst nur diesen Lauf, sagst ihm danach in zwei Sätzen, wie er endete, und fragst vor dem nächsten wieder.
 - C: Er fährt selbst; du gibst ihm die Zeile wie oben.
 
@@ -166,11 +172,12 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 
 - `{{PRODUKTIVCODE}}` und `{{TEST_ORDNER}}` änderst du nie. Was `plan` an Tests schreibt (im Plan-Ordner),
   committest du nur.
-- Du schreibst nur den Auftrag, die Skizzen in der Roadmap und die Antworten in der Fragen-Datei. Den Status eines
-  Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n> "<Status>"`; ist
-  er das Doppel eines behobenen Funds (`stand` schlägt es vor), mit `{{PYTHON}} team/werkbank/werkbank.py doppel
-  HM-<n> --setzen` (prüft den Beweis, committet). Ein Fehler des Plans oder des Kits ist kein Fund: Den Plan räumt
-  `verwerfen`, einen Fehler des Kits meldet der Mensch mit `./kit-melden.sh`; ins Beutebuch schreibst du keinen.
+- Du schreibst nur den Auftrag, die Skizzen in der Roadmap, die Antworten in der Fragen-Datei und die Handabnahme.
+  Den Status eines Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n>
+  "<Status>"`; ist er das Doppel eines behobenen Funds (`stand` schlägt es vor), mit `{{PYTHON}}
+  team/werkbank/werkbank.py doppel HM-<n> --setzen` (prüft den Beweis, committet). Ein Fehler des Plans oder des Kits
+  ist kein Fund: Den Plan räumt `verwerfen`, einen Fehler des Kits meldet der Mensch mit `./kit-melden.sh`; ins
+  Beutebuch schreibst du keinen.
 - Befehle, die aufeinander aufbauen, verbindest du mit `&&` zu einem Befehl: Cline führt die Befehle eines Aufrufs
   gleichzeitig aus.
 - Committen: `git add <Pfad> <Pfad>`, dann `git commit -m "docs(plan): <Text>"`. Nur deine Dateien und was `plan`,

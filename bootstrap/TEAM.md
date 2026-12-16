@@ -765,7 +765,11 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   fährt der Berater die Zeile von `stand` selbst (Welle S37):
   `werkbank.py fahren` bittet seinen Vermittler, sie in dessen Terminal zu
   fahren, wie von Hand; vorher fragt er dich mit A (die Kaskade durch), B (ein
-  Lauf) oder C (du fährst selbst).
+  Lauf) oder C (du fährst selbst). Nach der Buchung kommt die Handabnahme
+  (Welle S43): Hat die Kaskade den Produktivcode geändert, legt er dir mit
+  `werkbank.py handabnahme` kurze Schritte vor; du probierst aus, was gebaut
+  ist, und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später),
+  bevor die nächste Kaskade beginnt.
 - **Das Wissen je Sprache** (Welle S9a): kurze Karten unter
   `team/werkbank/wissen/<sprache>/`, die festlegen, wie das Projekt in seiner
   Sprache programmiert — je Thema eine Karte mit Regel, geprüftem Beispiel und

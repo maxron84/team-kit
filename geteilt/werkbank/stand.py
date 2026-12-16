@@ -38,6 +38,10 @@ Domäne aus der Konfiguration statt `<domaene>` (der Berater riet den Namen des 
 Welle S37 (Kit-BL-463): Auch der Closeout hat eine Zeile (der Abschluss des Architekten, die Buchung samt Commit des
 Ledgers), und vor jeder Zeile steht die Frage, ob der Berater sie selbst fährt (SELBST): Auf A, B oder ja ruft er
 `werkbank.py fahren`, und sein Vermittler fährt sie im Terminal (consultant.Fahrer).
+
+Welle S43 (Kit-BL-487): Nach der Buchung kommt Schritt 5, die Handabnahme (handabnahme.py): Hat die Kaskade den
+Produktivcode geändert, probiert der Mensch aus, was gebaut ist, bevor die nächste beginnt. Hat die nächste schon
+begonnen, aber noch keine Stufe gebaut, wartet sie, bis die Handabnahme eine Antwort trägt (A, B oder C).
 """
 import json
 import os
@@ -49,6 +53,7 @@ from pathlib import Path
 import abschluss
 import aushaertung
 import doppel
+import handabnahme
 import kitpfade
 import planer
 
@@ -212,21 +217,27 @@ OFFEN_VORLEGEN = ("Bevor die nächste beginnt, legst du dem Menschen vor, was An
 
 
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
-                      domaene="<domaene>", gebucht=False):
+                      domaene="<domaene>", gebucht=False, hand=None):
     """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
     (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433); mit
     domaene (domaene) die Buchung der Kosten (Welle S27, Kit-BL-450); mit gebucht (kosten_gebucht) im Schritt 4 nur
-    noch den Commit (Welle S34, Kit-BL-462)."""
+    noch den Commit (Welle S34, Kit-BL-462); mit hand (handabnahme.lage dieser Kaskade) nach der Buchung Schritt 5, die
+    Handabnahme, oder was ihre Antwort für den nächsten Auftrag heißt (Welle S43, Kit-BL-487)."""
     auftrag = f"{plan[:-3]}/auftrag.md"
+    offen_hand = bool(da["doc"] and hand and hand.get("noetig"))
+    if offen_hand and gebucht:
+        return handabnahme.schritt(hand)
+    danach = ("Danach die Handabnahme (Schritt 5): Der Mensch probiert aus, was gebaut ist (Kit-BL-487)."
+              if offen_hand else "Danach beginnt die nächste Kaskade mit dem Auftrag.")
     if da["doc"] and gebucht:
         return (f"Schritt 4: Die Kosten von Kaskade {n} sind gebucht, nicht noch einmal buchen (auch nicht mit "
                 "--addieren oder --ersetzen). Doc, Fragen und .budget-ledger committen, falls nicht committet: git add "
                 ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462). "
-                + OFFEN_VORLEGEN)
+                + OFFEN_VORLEGEN + (handabnahme.nachsatz(hand) if hand else ""))
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
                 f"{n} {domaene}. Im selben Befehl git add .budget-ledger und ein Commit, sonst liegt der Ledger beim "
-                "nächsten Start offen (Kit-BL-459). Danach beginnt die nächste Kaskade mit dem Auftrag. "
+                f"nächsten Start offen (Kit-BL-459). {danach} "
                 + OFFEN_VORLEGEN)
     if da["fragen"]:
         if kit_offen or offen_fragen:
@@ -517,6 +528,13 @@ def stand(wurzel):
         zeilen = entscheide(wurzel, pfade["auftrag"])
         if zeilen:  # Welle S38 (Kit-BL-477): die Entscheide gleich daneben
             print("Die Entscheide dort: " + " ".join(zeilen))
+    hand = handabnahme.lage(wurzel)  # Welle S43 (Kit-BL-487): die höchste Kaskade mit Doc
+    if hand and hand["n"] > n:
+        hand = None
+    if hand and (hand["n"] == n or hand["noetig"]):
+        print(handabnahme.zeile(hand))
+    hand_vorher = bool(hand and hand["n"] < n and hand["noetig"] and not gebaut and not da["fragen"]
+                       and not da["doc"])
     auftrag_satz = (doppel.auftrag_meldung(wurzel, pfade["auftrag"])
                     if beweisen and da["auftrag"] and not da["plan"] else "")
     if auftrag_satz:
@@ -564,9 +582,11 @@ def stand(wurzel):
     domaene_wert = domaene(wurzel)
     gebucht = bool(da["doc"]) and kosten_gebucht(wurzel, n)
     schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
-                                domaene_wert, gebucht=gebucht)
+                                domaene_wert, gebucht=gebucht, hand=hand if hand and hand["n"] == n else None)
     eigen = schritt
-    if auftrag_satz:
+    if hand_vorher:  # Welle S43 (Kit-BL-487): Der Auftrag der nächsten liegt, die Handabnahme der vorigen fehlt
+        schritt = handabnahme.schritt(hand, vor=n)
+    elif auftrag_satz:
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
                    "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
                    "plan.")

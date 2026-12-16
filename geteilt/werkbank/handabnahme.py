@@ -1,0 +1,303 @@
+"""Die Handabnahme nach einer Kaskade (Welle S43, Kit-BL-487): Der Mensch probiert aus, was gebaut ist, bevor die
+nächste Kaskade beginnt. Der Owner am 2026-12-16, nach Kaskade 7 in `Feld K`: „… zwischen der Implementierung echter
+Features findet keine Aufforderung an den User statt, UATs durchzuführen, es wird einfach weiter drauflos entwickelt.“
+Im großen Kit plant der Architekt die Handabnahme (Vorlage in doku/laufzeit-belege.md); im local kit folgte auf die
+Buchung der Kosten gleich der nächste Auftrag.
+
+Ohne Modell, in einer Sekunde, nur Git und Dateien. Eine Kaskade braucht die Handabnahme, wenn ihr Doc liegt und sich
+seit ihrem Plan der Produktivcode geändert hat. Die Datei <Plan-Ordner>/kaskade-<N>-handabnahme.md legt
+`werkbank.py handabnahme` an; die Schritte und die Antwort des Menschen schreibt der Berater: A (passt), B (etwas
+stimmt nicht, sein Satz) oder C (später). Eine Antwort A oder B deckt die Kaskaden bis zu ihr; nach C umfasst die
+nächste Handabnahme auch diese. stand nennt sie als Schritt 5, nach der Buchung und vor dem nächsten Auftrag; hat die
+nächste Kaskade schon begonnen, aber noch keine Stufe gebaut, wartet sie auf die Handabnahme (im Feld lagen Auftrag
+und Plan der nächsten schon, als der Owner den Wunsch schrieb).
+
+Das Programm fährt der Berater dafür nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es der Mensch.
+"""
+import re
+import subprocess
+from pathlib import Path
+
+import kitpfade
+
+EXIT_OK = 0
+EXIT_AUFRUF = 2
+ANTWORT = "Antwort:"
+GEPRUEFT = ("A", "B", "?")  # deckt die Kaskaden bis zu ihr; C (später) nicht
+ANTWORTEN = ("**A** — passt, alles wie beschrieben.",
+             "**B** — etwas stimmt nicht: schreib mir in einem Satz, was.",
+             "**C** — jetzt nicht, später; dann fragt dich die nächste Handabnahme wieder.")
+
+
+def _git(wurzel, *args):
+    r = subprocess.run(["git", "-C", str(wurzel), *args], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def datei(n):
+    """Der Pfad der Handabnahme nach Kaskade n, relativ zur Wurzel, mit /."""
+    return f"{kitpfade.planordner()}/kaskade-{n}-handabnahme.md"
+
+
+def geschlossene(wurzel):
+    """Je Kaskade mit Doc im Plan-Ordner (kaskade-<k>-abschluss.md), aufsteigend: {k: plan}, plan der Pfad des Plans
+    team-kaskade-<k>-<name>.md relativ zur Wurzel, "" wenn es ihn nicht gibt."""
+    wurzel = Path(wurzel)
+    ordner = wurzel / kitpfade.planordner()
+    zu = {}
+    for doc in ordner.glob("kaskade-*-abschluss.md") if ordner.is_dir() else []:
+        m = re.fullmatch(r"kaskade-(\d+)-abschluss\.md", doc.name)
+        if m:
+            k = int(m.group(1))
+            plaene = sorted(ordner.glob(f"team-kaskade-{k}-*.md"))
+            zu[k] = plaene[0].relative_to(wurzel).as_posix() if plaene else ""
+    return dict(sorted(zu.items()))
+
+
+def antwort(text):
+    """Die Antwort unter „## Ergebnis“: alles nach der Zeile „Antwort:“ bis zur nächsten Überschrift, ohne Leerraum an
+    den Enden; ohne Abschnitt oder Zeile leer."""
+    m = re.search(r"^## Ergebnis[^\n]*\n(.*?)(?=^## |\Z)", text.replace("\r\n", "\n"), re.M | re.S)
+    teil = m.group(1) if m else ""
+    i = teil.find(ANTWORT)
+    return teil[i + len(ANTWORT):].strip() if i >= 0 else ""
+
+
+def buchstabe(wert):
+    """A, B oder C, wenn die Antwort damit beginnt („A“, „B — …“, „**C**“, auch klein), „?“ für eine andere, "" für
+    keine."""
+    if not wert:
+        return ""
+    m = re.match(r"[\W_]*([ABCabc])(?![A-Za-zÄÖÜäöüß0-9])", wert)
+    return m.group(1).upper() if m else "?"
+
+
+def ohne_buchstabe(wert):
+    """Die Antwort ohne den Buchstaben vorn: aus „B — Die Hilfe fehlt.“ wird „Die Hilfe fehlt.“."""
+    return re.sub(r"^[\W_]*[ABCabc](?![A-Za-zÄÖÜäöüß0-9])[\s—–:.,)*-]*", "", wert).strip() or wert
+
+
+def ergebnis(wurzel, n):
+    """(Buchstabe, Antwort) der Handabnahme nach Kaskade n; ("", "") ohne Datei oder Antwort."""
+    try:
+        text = (Path(wurzel) / datei(n)).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "", ""
+    wert = antwort(text)
+    return buchstabe(wert), wert
+
+
+def _angelegt(wurzel, plan):
+    """Der Commit, der plan anlegte (Kurzhash), sonst ""."""
+    return _git(wurzel, "log", "--format=%h", "--diff-filter=A", "--", plan).split("\n")[-1] if plan else ""
+
+
+def geaendert(wurzel, plan):
+    """Ob seit dem Commit, der plan anlegte, ein Commit den Produktivcode änderte."""
+    von = _angelegt(wurzel, plan)
+    return bool(von and _git(wurzel, "log", "-1", "--format=%h", f"{von}..HEAD", "--", kitpfade.produktivcode()))
+
+
+def lage(wurzel, n=None):
+    """Die Lage der Handabnahme nach Kaskade n (Vorgabe: die höchste mit Doc) als dict: n, plan, datei, noetig (ihr Doc
+    liegt, seit ihrem Plan änderte sich der Produktivcode, und die Datei trägt keine Antwort), buchstabe und antwort,
+    umfasst (die Kaskaden mit Doc nach der letzten Handabnahme mit A, B oder ?, bis n) und befund (die Antwort, wenn
+    jene B war), bis (deren Kaskade, sonst 0) und angelegt (ob die Datei liegt). None, wenn n kein Doc hat oder es
+    keine Kaskade mit Doc gibt."""
+    zu = geschlossene(wurzel)
+    if n is None and zu:
+        n = max(zu)
+    if n not in zu:
+        return None
+    b, wert = ergebnis(wurzel, n)
+    bis, befund = 0, ""
+    for k in zu:
+        kb, kw = ergebnis(wurzel, k) if k < n else ("", "")
+        if kb in GEPRUEFT:
+            bis, befund = k, (ohne_buchstabe(kw) if kb == "B" else "")
+    return {"n": n, "plan": zu[n], "datei": datei(n), "noetig": not b and geaendert(wurzel, zu[n]),
+            "buchstabe": b, "antwort": wert, "umfasst": [k for k in zu if bis < k <= n], "befund": befund,
+            "bis": bis, "angelegt": (Path(wurzel) / datei(n)).exists()}
+
+
+def umfang(h):
+    """„Kaskade 7“ oder „Kaskade 1 bis 7“ für die Kaskaden, die h umfasst."""
+    k = h["umfasst"] or [h["n"]]
+    return f"Kaskade {k[0]}" if len(k) == 1 else f"Kaskade {k[0]} bis {k[-1]}"
+
+
+def zeile(h):
+    """Die Zeile für stand: was die Handabnahme nach Kaskade n sagt."""
+    if h["buchstabe"]:
+        was = {"A": "A, passt", "B": "B, etwas stimmt nicht", "C": "C, später"}.get(h["buchstabe"], "beantwortet")
+        return f"Handabnahme nach Kaskade {h['n']}: {was} — „{ohne_buchstabe(h['antwort'])[:160]}“ ({h['datei']})"
+    if not h["noetig"]:
+        return f"Handabnahme nach Kaskade {h['n']}: nicht nötig, der Produktivcode blieb seit ihrem Plan gleich."
+    da = "liegt ohne Antwort" if h.get("angelegt") else "noch nicht angelegt"
+    return f"Handabnahme nach Kaskade {h['n']}: offen, umfasst {umfang(h)} ({h['datei']} {da})."
+
+
+def schritt(h, vor=None):
+    """Schritt 5 für stand: die Handabnahme nach Kaskade h["n"]. Mit vor (die Nummer der nächsten Kaskade, die schon
+    begonnen, aber noch keine Stufe gebaut hat) wartet diese auf sie."""
+    n = h["n"]
+    if vor:
+        anfang = (f"Schritt 5 von Kaskade {n} fehlt noch: die Handabnahme. Kaskade {vor} hat noch keine Stufe gebaut "
+                  "und wartet darauf, denn der Mensch probiert aus, was gebaut ist, bevor die nächste Kaskade baut "
+                  "(Kit-BL-487). Was von ihr schon daliegt, bleibt liegen.")
+    else:
+        anfang = (f"Schritt 5: die Handabnahme nach Kaskade {n}. Der Mensch probiert aus, was gebaut ist, bevor die "
+                  "nächste Kaskade beginnt (Kit-BL-487). Doc, Fragen und .budget-ledger vorher committen, falls nicht "
+                  "committet; hast du ihm noch nicht vorgelegt, was Antwort 5 offen lässt, tust du das zuerst.")
+    return (anfang + f" Sie umfasst {umfang(h)}. Dann werkbank.py handabnahme: Es legt {h['datei']} an und sagt, "
+            "was du ihm wie vorlegst; das Programm fährst du nicht selbst. Seine Antwort (A passt, B etwas stimmt "
+            "nicht, C später) schreibst du wörtlich in die Datei und committest sie. Erst danach "
+            + (f"geht Kaskade {vor} weiter, mit dem Schritt, den stand dann nennt." if vor
+               else "der Auftrag der nächsten Kaskade."))
+
+
+def nachsatz(h):
+    """Der Satz nach Schritt 4, wenn die Handabnahme beantwortet ist: B nennt den Befund für den nächsten Auftrag, C
+    sagt, dass die nächste Handabnahme diese Kaskade mit umfasst; sonst leer."""
+    if h["buchstabe"] == "B":
+        return (f" Die Handabnahme nach Kaskade {h['n']} fand: „{ohne_buchstabe(h['antwort'])[:300]}“ Der Auftrag der "
+                "nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487).")
+    if h["buchstabe"] == "C":
+        return (f" Die Handabnahme nach Kaskade {h['n']} steht aus (C, später): Die nächste umfasst auch diese "
+                "Kaskade (Kit-BL-487).")
+    return ""
+
+
+def vorlage(h):
+    """Der Inhalt der Datei, die werkbank.py handabnahme anlegt."""
+    return (f"# Handabnahme nach Kaskade {h['n']}\n\n"
+            f"Umfasst: {umfang(h)}\n\n"
+            "Der Mensch probiert aus, was gebaut ist, bevor die nächste Kaskade beginnt (Kit-BL-487). Unter Schritte "
+            "schreibt der Berater, was er ausprobiert; unter Ergebnis seine Antwort wörtlich, den Buchstaben vorn: A "
+            "(passt), B (etwas stimmt nicht, sein Satz) oder C (später).\n\n"
+            "## Schritte\n\n"
+            "## Ergebnis\n\n"
+            f"{ANTWORT}\n")
+
+
+def _lesen(pfad):
+    try:
+        return Path(pfad).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+    except OSError:
+        return ""
+
+
+def kopf(text):
+    """Die Zeilen des Kopfs eines Auftrags (bis zur ersten Zeile ---) als dict, so nachsichtig wie planer."""
+    werte = {}
+    for z in text.split("\n---\n", 1)[0].split("\n"):
+        m = re.fullmatch(r"\**([A-Za-zÄÖÜäöü]+)\**:?\s*\**\s+(.+)", z.strip())
+        if m:
+            werte[m.group(1)] = m.group(2).strip()
+    return werte
+
+
+def abschnitt(text, titel, zeilen=20):
+    """Die Zeilen des Abschnitts „## <titel>…“ ohne Leerzeilen, höchstens zeilen; [] ohne ihn."""
+    m = re.search(rf"^## {re.escape(titel)}[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return [z.rstrip() for z in (m.group(1) if m else "").split("\n") if z.strip()][:zeilen]
+
+
+def produkt_dateien(wurzel, plan):
+    """Die Dateien im Produktivcode, die seit dem Commit anders sind, der plan anlegte."""
+    von = _angelegt(wurzel, plan)
+    namen = _git(wurzel, "diff", "--name-only", von, "HEAD", "--", kitpfade.produktivcode()) if von else ""
+    return [z for z in namen.split("\n") if z]
+
+
+def agents(wurzel):
+    """Die Zeilen Zweck, Produktivcode und Auslieferung der Tabelle in AGENTS.md: [(Was, Wert)]."""
+    werte = []
+    for z in _lesen(Path(wurzel) / "AGENTS.md").split("\n"):
+        m = re.fullmatch(r"\|\s*(Zweck|Produktivcode|Auslieferung)\s*\|\s*(.*?)\s*\|", z.strip())
+        if m:
+            werte.append((m.group(1), m.group(2)[:200]))
+    return werte
+
+
+def _nummer(werte):
+    """Die Kaskade aus der Angabe: eine Zahl oder ein Pfad mit kaskade-<N>; sonst None."""
+    for wert in werte or []:
+        m = re.fullmatch(r"\d+", wert) or re.search(r"kaskade-(\d+)", wert)
+        if m:
+            return int(m.group(1) if m.groups() else m.group(0))
+    return None
+
+
+def main(werte=None, wurzel=None):
+    """Das Verb werkbank.py handabnahme [<N>|<plan>]: legt die Datei an, wenn sie fehlt, und zeigt dem Berater, was er
+    dem Menschen wie vorlegt. Exit 0; Exit 2 ohne Kaskade mit Doc."""
+    wurzel = Path(wurzel or Path.cwd())
+    h = lage(wurzel, _nummer(werte))
+    if h is None:
+        print("handabnahme: keine Kaskade mit Doc im Plan-Ordner (oder die genannte hat keins). Die Handabnahme folgt "
+              "auf den Closeout, nach der Buchung der Kosten (Kit-BL-487).")
+        return EXIT_AUFRUF
+    n = h["n"]
+    if h["buchstabe"]:
+        print(zeile(h))
+        print("Sie ist beantwortet; ist die Datei committet, nennt stand den nächsten Schritt." + nachsatz(h))
+        return EXIT_OK
+    if not h["noetig"]:
+        print(zeile(h) + " Die nächste Kaskade beginnt mit dem Auftrag.")
+        return EXIT_OK
+    ziel = wurzel / h["datei"]
+    neu = not ziel.exists()
+    if neu:
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_text(vorlage(h), encoding="utf-8")
+    print(f"Handabnahme nach Kaskade {n} (Kit-BL-487): Der Mensch probiert aus, was gebaut ist, bevor die nächste "
+          "Kaskade beginnt.")
+    print(f"Datei: {h['datei']} — " + ("eben angelegt." if neu else "liegt da, ohne Antwort."))
+    print(f"Umfasst: {umfang(h)}; " + (f"die letzte Handabnahme war nach Kaskade {h['bis']}." if h["bis"]
+                                       else "abgenommen ist bisher keine."))
+    zu = geschlossene(wurzel)
+    print("Was die Kaskaden zusagen (Zeile Auftrag):")
+    for k in h["umfasst"]:
+        werte_k = kopf(_lesen(wurzel / zu[k][:-3] / "auftrag.md")) if zu[k] else {}
+        titel = werte_k.get("Plan", f"Kaskade {k}")[:120]
+        print(f"- {titel}: {werte_k.get('Auftrag', '(kein Auftrag)')[:300]}")
+    auftrag = _lesen(wurzel / h["plan"][:-3] / "auftrag.md")
+    schnitt = abschnitt(auftrag, "Schnittstelle")
+    if schnitt:
+        print(f"Schnittstelle (Auftrag von Kaskade {n}):")
+        for z in schnitt:
+            print(f"  {z[:160]}")
+    menschen = " ".join(abschnitt(_lesen(wurzel / kitpfade.planordner() / f"kaskade-{n}-abschluss.md"),
+                                  "0. Für Menschen", 12))
+    if menschen:
+        print(f"Für Menschen (Doc von Kaskade {n}): {menschen[:900]}")
+    dateien = produkt_dateien(wurzel, (zu.get(h["umfasst"][0]) if h["umfasst"] else "") or h["plan"])
+    if dateien:
+        print(f"Geändert im Produktivcode seit {umfang(h)}: " + ", ".join(dateien[:12])
+              + (f" und {len(dateien) - 12} weitere" if len(dateien) > 12 else ""))
+    projekt = agents(wurzel)
+    if projekt:
+        print("Das Projekt (AGENTS.md): " + "; ".join(f"{was}: {wert}" for was, wert in projekt))
+    if h["befund"]:
+        print(f"Bei der letzten Handabnahme (nach Kaskade {h['bis']}) fand der Mensch: „{h['befund'][:300]}“ Prüf mit "
+              "ihm, ob das jetzt passt.")
+    print()
+    print("So gehst du vor:")
+    print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens fünf Schritte, die der Mensch im Terminal im "
+          "Ordner des Projekts macht: je Schritt ein Befehl im Codeblock und ein Satz, was er sehen soll, zu jeder "
+          "Zusage oben mindestens einer. Die Befehle nimmst du aus der Schnittstelle und dem Produktivcode (grep -rn), "
+          "nie geraten. Das Programm fährst du nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es der "
+          "Mensch.")
+    print("2. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")
+    print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
+    print("(die Schritte)")
+    print("**Wie war es?**")
+    for a in ANTWORTEN:
+        print(f"- {a}")
+    print(f"3. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz), und "
+          f"committest: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade {n}\"")
+    print("4. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
+          "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
+    return EXIT_OK

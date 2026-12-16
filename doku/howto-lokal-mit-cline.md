@@ -17,7 +17,7 @@ steht hier, wo du bist und was als Nächstes kommt.
 | Wer | Wo | Was |
 |---|---|---|
 | **Du** | in Cline und im Terminal | Du entscheidest; jeden Lauf gibst du frei oder startest ihn selbst. |
-| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. |
+| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. Nach jeder Kaskade lässt er dich ausprobieren, was gebaut ist (Abschnitt 6, Schritt 7). |
 | **Die Rollen** | im Loop, nach deinem Befehl | Der Architekt plant, Ralph baut, Harry und Marv suchen Fehler, Frank behebt sie, Axel ermittelt, was Frank nicht schafft. |
 
 Fehler im Kit selbst meldest du mit `./kit-melden.sh`; die behebt, wer das Kit
@@ -49,7 +49,8 @@ Bevor ein Lauf ansteht, fragt dich der Berater, ob er ihn selbst fährt. Du
 antwortest mit A, B oder C:
 
 - **A** (oder „ja“): Er fährt die Kaskade durch, Lauf für Lauf bis zum
-  gebuchten Abschluss, und hält nur an, wenn er dich braucht.
+  gebuchten Abschluss, und hält nur an, wenn er dich braucht. Danach legt er
+  dir vor, was du ausprobierst (Abschnitt 6, Schritt 7).
 - **B**: Er fährt nur diesen einen Lauf und fragt vor dem nächsten wieder.
 - **C**: Du fährst ihn selbst, wie bisher (die drei Regeln oben).
 
@@ -272,8 +273,21 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ./team-status.sh --rollen-abschluss 1 produkt && git add .budget-ledger && git commit -m "docs: Kaskade 1 - Kosten gebucht"; echo "Exit $?"
    ```
 
-   Danach ist `git status` leer, und die nächste Kaskade beginnt mit dem
-   Auftrag.
+   Danach ist `git status` leer, und es folgt Schritt 7.
+7. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas
+   geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein
+   Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus und
+   antworte ihm:
+
+   - **A**: passt, alles wie beschrieben.
+   - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Die nächste
+     Kaskade behebt es, dein Satz steht wörtlich in ihrem Auftrag.
+   - **C**: jetzt nicht, später. Dann fragt er dich nach der nächsten Kaskade
+     wieder, für beide zusammen.
+
+   Er schreibt deine Antwort in `plans/kaskade-1-handabnahme.md` und committet
+   sie. Erst danach beginnt die nächste Kaskade mit dem Auftrag. Das Programm
+   startet er dafür nicht selbst: Sehen sollst du es.
 
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.
