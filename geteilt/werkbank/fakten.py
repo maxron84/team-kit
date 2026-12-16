@@ -43,6 +43,7 @@ import abschluss
 import bau
 import bausteine
 import bauauftrag
+import doppel as doppel_beweis  # Kit-BL-483; doppel heißt hier schon eine Funktion
 import frank
 import kitpfade
 
@@ -56,7 +57,8 @@ DIFF = 20  # je Fix höchstens so viele geänderte Zeilen im Produktivcode
 VORIGE = 900  # von Antwort 5 des letzten Closeouts
 TEIL = 8000  # Zeichen je Teil der Belege; Cline kürzte 12015 Zeichen in der Mitte, 9656 noch nicht (K40)
 ROLLEN = ("harry", "marv", "frank", "axel")
-ENDGUELTIG = ("erledigt", "überholt")  # Status eines Funds, der nichts mehr offen lässt (K42, 03.12.)
+# Status eines Funds, der nichts mehr offen lässt (K42, 03.12.); ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
+ENDGUELTIG = ("erledigt", "überholt", "ueberholt")
 FORM = ("Form: 3 bis 10 Sätze, höchstens 2000 Zeichen, ohne Überschrift, Hash, Pfad, Liste und Nummer wie HM-<n> "
         "oder BL-<n>; Zahlen bis zwölf als Wort, größere in Ziffern, jede aus den Antworten 1 bis 5 (gerundet darf "
         "sie sein)")
@@ -254,6 +256,29 @@ def doppel(grund, buch):
     m = re.search(r"Doppel von (HM-\d+)", grund or "")
     status = buch.get(m.group(1), {}).get("Status", "") if m else ""
     return (m.group(1), status) if status.startswith(ENDGUELTIG) else None
+
+
+# Kit-BL-485 (Welle S42): Im Feld (Kaskade 7) fragte der Berater den Menschen zu einer Vermutung ohne Empfehlung, ob
+# sie ein Fund werden soll; ins Beutebuch darf er keinen schreiben, und die Vermutung war falsch.
+VERMUTUNG_FRAGE = ("Ohne roten Test belegt sie keinen Fehler, und ins Beutebuch schreibst du sie nicht: Frage an den "
+                   "Menschen, als A empfohlen: nicht weiter verfolgen; B: als Skizze in die Roadmap (Kit-BL-485)")
+
+
+def behoben_bewiesen(f):
+    """Kit-BL-483 (Welle S42): Je Fund im Beutebuch, der an den Menschen eskaliert ist, kein Fund dieser Kaskade ist
+    und den doppel.beweis als behoben beweist: (HM-<n>, Beweis, ob der Fix ein Commit dieser Kaskade ist). Im Feld
+    (Kaskade 7) behob die Kaskade einen eskalierten Fund; stand bewies es, fakten nicht, und der Berater schrieb ins
+    Doc, der Fund widerspreche dem Entscheid, der ihn beheben ließ."""
+    diese = {e["nummer"] for e in f["funde"]}
+    ergebnis = []
+    for hm, felder in beutebuch().items():
+        if hm in diese or not felder.get("Status", "").startswith("an Mensch eskaliert"):
+            continue
+        b = doppel_beweis.beweis(WURZEL, hm)
+        if b:
+            zeit = git("log", "-1", "--format=%ct", b["fix"]).strip()
+            ergebnis.append((hm, b, bool(f["seit"]) and zeit.isdigit() and int(zeit) >= f["seit"]))
+    return ergebnis
 
 
 def zitate(f):
@@ -636,6 +661,10 @@ def antwort_3(f):
     if not notizen:
         print("- keine")
     vorige(f, "für die Frage, was dieser Lauf nebenbei einlöste")
+    for hm, b, hier in behoben_bewiesen(f):
+        print(f"- Vom Kit bewiesen (es gilt vor dem Closeout oben): {hm} ist {doppel_beweis.beschreibung(b)}; "
+              + ("der Fix ist ein Commit dieser Kaskade: eingelöst" if hier else "der Fix liegt vor dieser Kaskade")
+              + " (Kit-BL-483).")
     namen, stellen = zitate(f)
     if namen:
         print(f"Stellen, die {' oder '.join(namen)} zitieren (ohne ihre Zeile im Backlog, ihren Platz und ihre Skizze), "
@@ -661,6 +690,9 @@ def antwort_5(f):
             punkte.append(f"Fund {e['nummer']}: {e['status']}{hinweis}")
         elif not e["status"].startswith("erledigt"):  # überholt: Fehlalarm oder Doppel, sein Urteil steht im Fund
             nicht.append(f"Fund {e['nummer']}: {e['status']}")
+    for hm, b, _ in behoben_bewiesen(f):  # Kit-BL-483: gilt vor dem, was ein früherer Closeout zu ihm fragte
+        punkte.append(f"Fund {hm}: an Mensch eskaliert, vom Kit bewiesen {doppel_beweis.beschreibung(b)}. "
+                      f"{doppel_beweis.frage(hm, b)}")
     for rolle, name, z, alle in logs(f["n"], f["seit"]):
         m = re.search(r"nicht geprüft (\d+)", (alle or [""])[-1])
         if m and int(m.group(1)) > 0:
@@ -674,7 +706,7 @@ def antwort_5(f):
             continue
         ohne = [x for x in entwuerfe if x.split(" ")[0] not in buch]
         punkte.append(f"{name}: {kurz(kopf)}" + (f"; Entwurf {kurz(ohne[0], 120)}, nicht im Beutebuch" if ohne
-                                                 else ""))
+                                                 else "") + f". {VERMUTUNG_FRAGE}")
     for punkt in punkte or ["aus Funden, Logs und Notizen der Rollen: nichts"]:
         print(f"- {punkt}")
     if nicht:

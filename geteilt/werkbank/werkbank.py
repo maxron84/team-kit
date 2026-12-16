@@ -278,7 +278,9 @@ HILFE_ENDE = """Verben:
                                 Exit 3 und dem Grund
   doppel HM-<n> [--setzen]      Beweis eines Doppels, ohne Modell: Franks Test laeuft in Kopien des
                                 Stands; rot beim Auftrag, gruen seit einem Fix heisst behoben. Mit
-                                --setzen der Status ueberholt und der Commit des Beutebuchs
+                                --setzen der Status ueberholt und der Commit des Beutebuchs; Franks
+                                Test kommt im selben Commit unter den Testordner, wenn die Suite mit ihm
+                                in einer Kopie gruen ist und er nichts im Projekt anlegt (Welle S42)
   stand                         Gedaechtnisstuetze des Beraters, ohne Modell: Kaskade aus .ralph-plan,
                                 Auftrag, Plan, Sequenz, gebaute Stufen, Fragen und Doc des Closeouts,
                                 offene Funde, abweichende Kit-Dateien, Protokoll, Baum, der naechste
@@ -808,11 +810,14 @@ def _doppel(hm, setzen):
     print(f"{hm}: {doppel.beschreibung(b)}")
     if setzen:
         try:
-            status = doppel.setzen(wurzel, hm, b)
+            status, test, ohne = doppel.setzen_mit_test(wurzel, hm, b)
         except doppel.DoppelFalsch as fehler:
             print(f"{PROGRAMM}: doppel: {fehler}", file=sys.stderr)
             return EXIT_PROGRAMMFEHLER
         print(f"{hm}: Status {status}, das Beutebuch ist committet")
+        # Welle S42 (Kit-BL-486): Franks Fassung als Regressionstest, oder warum nicht
+        print(f"{hm}: Franks Test {test} ist jetzt Regressionstest, im selben Commit; die Suite prüft damit, was der "
+              "Fund zusagt." if test else f"{hm}: Franks Test bleibt im Plan-Ordner: {ohne}.")
     return EXIT_OK
 
 

@@ -24,9 +24,17 @@ WAS IM FELD PASSIERT IST (2026-12-12 und 2026-12-13)
     Auftrag im Feld nennt die beiden Funde danach als überholt in seiner Lage; ein erster Entwurf hielt jeden Auftrag
     ohne offenen Fund an und hätte auch ihn gestoppt. Darum zählt erst ein behobener Fund, dessen Status noch offen ist.
 
+DER REGRESSIONSTEST (Welle S42, Kit-BL-486)
+    Mit --setzen kommt Franks Fassung als Regressionstest unter den Testordner, im selben Commit wie das Beutebuch,
+    wenn der ganze Testlauf mit ihr in einer Wegwerf-Kopie grün ist und sie nichts im Projektordner anlegt. Im Feld
+    (Kaskade 7) verlangte der Auftrag einen Test des Ablaufs; die Werkbank schrieb nur Tests der Funktionen, weil die
+    Stufe den Startblock nicht änderte (Welle S12a), und der Abschluss legte die Lücke dem Menschen als Frage vor.
+    Franks Fassung prüfte genau diesen Ablauf, lag aber nur im Plan-Ordner.
+
 Aufruf: python3 team/werkbank/werkbank.py doppel HM-<n> [--setzen]
-    Druckt den Beweis; mit --setzen setzt es den Status auf „überholt (Doppel von HM-<m>, Fix <commit>)“ und committet
-    das Beutebuch. Exit 0 bewiesen, 1 kein Beweis oder Setzen gescheitert, 2 Aufruf falsch.
+    Druckt den Beweis; mit --setzen setzt es den Status auf „überholt (Doppel von HM-<m>, Fix <commit>)“, nimmt
+    Franks Fassung als Regressionstest dazu (oben) und committet. Exit 0 bewiesen, 1 kein Beweis oder Setzen
+    gescheitert, 2 Aufruf falsch.
 """
 import io
 import re
@@ -40,9 +48,13 @@ from pathlib import Path
 import bausteine
 import frank
 import kitpfade
+import selbstpruefung
 
-ENDGUELTIG = ("erledigt", "überholt")
+ENDGUELTIG = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
 HOECHSTENS = 12  # Commits unter dem Produktivcode seit dem Auftrag, an denen beweis die Fassung laufen lässt
+# Kit-BL-486: so lange darf der ganze Testlauf mit Franks Fassung dauern; den Befehl ruft der Berater, und Cline
+# 4.1.28 lässt einen Befehl 30 s laufen
+FRIST_REGRESSION_S = 15
 _PLAN = re.compile(r"^Werkbank-Plan: \S*?hm-(\d+)\.md\b", re.M)
 _BETREFF = re.compile(r"\((HM-\d+)\)")
 _GEMERKT = {}
@@ -147,6 +159,15 @@ def status_text(b):
             else f"überholt (behoben durch {b['fix']})")
 
 
+def frage(hm, b):
+    """Kit-BL-483 und BL-485 (Welle S42): was der Berater mit einem bewiesen behobenen Fund tut, in zwei Sätzen. Im
+    Feld (Kaskade 7) behob eine Kaskade einen eskalierten Fund; der Berater las ihn gegen die Entscheide, schrieb ins
+    Doc, er widerspreche dem Entscheid, der ihn beheben ließ, und gab dem Menschen den Befehl zum Abtippen."""
+    return (f"Frag den Menschen, als A empfohlen: {hm} auf „{status_text(b)}“ setzen; auf sein Ja fährst du "
+            f"werkbank.py doppel {hm} --setzen selbst, er tippt nichts. Der Fund ist behoben: Gegen die Entscheide "
+            "liest du ihn nicht (Kit-BL-483).")
+
+
 def akte_text(b):
     """Die Akte, die Axel ohne Modell ablegt, wenn beweis den Fund eines Fixes nennt (K29, BL-442); in der Form, die
     axel.lies_akte liest."""
@@ -157,20 +178,57 @@ def akte_text(b):
             f"({b['fix']}) hält die Erwartung.\n")
 
 
+def regressionstest(wurzel, hm):
+    """Franks Fassung des Reproducers zu hm als Regressionstest (oben, Kit-BL-486): (Pfad unter dem Testordner, Text),
+    wenn der ganze Testlauf mit ihr in einer Wegwerf-Kopie grün ist und sie nichts im Projektordner anlegt; sonst
+    (None, Grund)."""
+    wurzel = Path(wurzel)
+    try:
+        f = frank.fund((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), hm)
+        reproducer = f["reproducer"]
+        text = (wurzel / frank.quelle_pfad(hm, reproducer)).read_text(encoding="utf-8") if reproducer else ""
+    except (OSError, UnicodeDecodeError, frank.FrankFalsch):
+        return None, "Franks Fassung lässt sich nicht lesen"
+    if not text or (wurzel / reproducer).exists():
+        return None, "es gibt keine Fassung, oder ein Test liegt schon an seiner Stelle unter dem Testordner"
+    gruen, neu = selbstpruefung.angelegt(wurzel, [], [kitpfade.testordner()], {reproducer: text},
+                                         frist_s=FRIST_REGRESSION_S)
+    if neu:
+        return None, f"er legt im Projektordner an: {', '.join(sorted(neu)[:3])}"
+    if not gruen:
+        return None, f"der ganze Testlauf ist mit ihm nicht grün oder dauert länger als {FRIST_REGRESSION_S} s"
+    return reproducer, text
+
+
 def setzen(wurzel, hm, b):
-    """Setzt den Status des Funds hm auf status_text(b) (Werkzeug des Beutebuchs) und committet das Beutebuch; liefert
-    den Status. Wirft DoppelFalsch."""
+    """Setzt den Status des Funds hm auf status_text(b) und committet; liefert den Status (wie vor Welle S42)."""
+    return setzen_mit_test(wurzel, hm, b)[0]
+
+
+def setzen_mit_test(wurzel, hm, b):
+    """Setzt den Status des Funds hm auf status_text(b) (Werkzeug des Beutebuchs), nimmt Franks Fassung als
+    Regressionstest dazu, wenn regressionstest sie gibt (Kit-BL-486), und committet beides. Liefert (Status, Pfad des
+    Regressionstests oder None, Grund, aus dem keiner dazukam, oder leer). Wirft DoppelFalsch."""
     wurzel, status = Path(wurzel), status_text(b)
+    pfad, text = regressionstest(wurzel, hm)
     r = subprocess.run([sys.executable, str(frank.WERKZEUG), "--pfad", str(wurzel / frank.BEUTEBUCH), "set", hm,
                         status, "--stand", "Doppel, bewiesen vom Kit (werkbank.py doppel, Kit-BL-442)"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise DoppelFalsch(f"{hm}: Status nicht gesetzt: {(r.stderr or r.stdout).strip()[-300:]}")
+    if pfad:
+        ziel = wurzel / pfad
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_text(text, encoding="utf-8", newline="\n")
     try:
-        bausteine.committe(wurzel, [frank.BEUTEBUCH], f"docs(beute): {hm} überholt, {status[10:-1]}")
+        bausteine.committe(wurzel, [frank.BEUTEBUCH] + ([pfad] if pfad else []),
+                           f"docs(beute): {hm} überholt, {status[10:-1]}"
+                           + (f"\n\nFranks Test {pfad} ist jetzt Regressionstest (Kit-BL-486)." if pfad else ""))
     except bausteine.BausteinFehler as e:
+        if pfad:  # der Baum bleibt, wie er war: nur das Beutebuch trägt den neuen Status
+            (wurzel / pfad).unlink(missing_ok=True)
         raise DoppelFalsch(f"{hm}: Status gesetzt, Commit gescheitert: {str(e)[-300:]}") from None
-    return status
+    return status, pfad, ("" if pfad else text)
 
 
 def auftrag_funde(wurzel, auftrag):

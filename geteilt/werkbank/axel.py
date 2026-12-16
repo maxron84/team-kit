@@ -346,7 +346,7 @@ def kaskaden_abnahme(wurzel, ziel):
     return treffer[0].relative_to(wurzel).as_posix() if treffer else None
 
 
-ABGESCHLOSSEN = ("erledigt", "überholt")
+ABGESCHLOSSEN = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
 
 
 def abgeschlossener_fund(wurzel, ziel, ohne=None):

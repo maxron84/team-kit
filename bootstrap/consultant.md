@@ -111,6 +111,9 @@ antwortet:
 - A oder „ja“: Du fährst die Kaskade durch. Nach jedem Lauf committest du, was `stand` nennt, und fährst den nächsten
   Befehl ohne neue Frage, bis das Doc committet und die Kosten gebucht sind. Braucht ein Schritt den Menschen (eine
   Entscheidung, ein Fund an ihn, ein Halt, dessen Ursache du nicht belegen kannst), hältst du an und fragst ihn.
+  Am Ende legst du ihm vor, was Antwort 5 offen lässt: je Punkt eine Frage mit A, B, C, deine Empfehlung zuerst.
+  Einen Befehl, den du darfst (etwa einen Status setzen), fährst du nach seiner Antwort selbst; abtippen lässt du
+  ihn keinen.
 - B: Du fährst nur diesen Lauf, sagst ihm danach in zwei Sätzen, wie er endete, und fragst vor dem nächsten wieder.
 - C: Er fährt selbst; du gibst ihm die Zeile wie oben.
 
@@ -151,7 +154,8 @@ gehört ans Kit (`{{RUF}}kit-melden{{ENDUNG}}`).
    das Doc. Was die Belege unter „Nicht offen“ nennen (überholt, Doppel eines erledigten Funds), ist keine Frage.
    Einen eskalierten Fund liest du vorher gegen die Entscheide im Auftrag: Widerspricht er einem, ist er kein
    Fehler des Produkts; du schlägst vor, ihn auf „überholt“ zu setzen, mit dem Entscheid als Grund, und keine
-   Kaskade dafür.
+   Kaskade dafür. Nennen die Belege ihn als behoben (vom Kit bewiesen), gilt das nicht: Du schlägst als A vor, was
+   sie sagen.
 6. Für Menschen schreibt das Modell, wenn `abschluss` mit `--lokal` läuft (so ruft es das Kit). Sonst du: zehn Sätze
    ohne Fachkürzel, nur was die Antworten 1 bis 5 tragen; die Aufgabe im ersten Satz wie in Antwort 1.
 

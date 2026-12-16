@@ -52,7 +52,7 @@ import doppel
 import kitpfade
 import planer
 
-ENDGUELTIG = ("erledigt", "überholt")
+ENDGUELTIG = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
 
 
 def _git(wurzel, *args):
@@ -204,6 +204,13 @@ def kosten_gebucht(wurzel, n):
     return False
 
 
+# Kit-BL-485 (Welle S42): Am Ende von Kaskade 7 gab der Berater dem Menschen einen Befehl zum Abtippen und zwei Fragen
+# ohne Empfehlung.
+OFFEN_VORLEGEN = ("Bevor die nächste beginnt, legst du dem Menschen vor, was Antwort 5 offen lässt: je Punkt eine "
+                  "Frage mit A, B, C, deine Empfehlung zuerst; einen Befehl, den du darfst, fährst du nach seiner "
+                  "Antwort selbst, abtippen lässt du ihn keinen (Kit-BL-485).")
+
+
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
                       domaene="<domaene>", gebucht=False):
     """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
@@ -214,11 +221,13 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
     if da["doc"] and gebucht:
         return (f"Schritt 4: Die Kosten von Kaskade {n} sind gebucht, nicht noch einmal buchen (auch nicht mit "
                 "--addieren oder --ersetzen). Doc, Fragen und .budget-ledger committen, falls nicht committet: git add "
-                ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462).")
+                ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462). "
+                + OFFEN_VORLEGEN)
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
                 f"{n} {domaene}. Im selben Befehl git add .budget-ledger und ein Commit, sonst liegt der Ledger beim "
-                "nächsten Start offen (Kit-BL-459). Danach beginnt die nächste Kaskade mit dem Auftrag.")
+                "nächsten Start offen (Kit-BL-459). Danach beginnt die nächste Kaskade mit dem Auftrag. "
+                + OFFEN_VORLEGEN)
     if da["fragen"]:
         if kit_offen or offen_fragen:
             was = ([abschluss.KIT_ZEILE] if kit_offen else []) + [f"Antwort {k}" for k in offen_fragen]
@@ -493,12 +502,14 @@ def stand(wurzel):
     eskaliert = False
     beweisen = not os.environ.get(OHNE_BEWEIS)  # Kit-BL-463: werkbank.py fahren braucht die Kopien nicht
     for hm, status in offene_funde(wurzel):
-        b = doppel.beweis(wurzel, hm) if beweisen and status.startswith("an Mensch eskaliert") else None
-        eskaliert = eskaliert or status.startswith("an Mensch eskaliert")
-        befund = axels_befund(wurzel, hm) if status.startswith("an Mensch eskaliert") else ""
+        hoch = status.startswith("an Mensch eskaliert")
+        b = doppel.beweis(wurzel, hm) if beweisen and hoch else None
+        # Kit-BL-483 (Welle S42): Ein bewiesen behobener Fund braucht weder die Akte noch die Entscheide
+        eskaliert = eskaliert or (hoch and not b)
+        befund = axels_befund(wurzel, hm) if hoch and not b else ""
         print(f"Offen im Beutebuch: {hm} ({status})" + (
-            f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt)"
-            if b else "") + (f" — {befund}" if befund else ""))
+            f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt). "
+            f"{doppel.frage(hm, b)}" if b else "") + (f" — {befund}" if befund else ""))
     if eskaliert:
         print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
               "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "

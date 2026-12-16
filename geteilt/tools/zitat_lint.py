@@ -203,7 +203,7 @@ def status_je_nummer(*pfade):
 HM_KOPF_RE = re.compile(r"^###\s+(HM-\d+)")
 HM_STATUS_RE = re.compile(r"^-\s+\*\*Status\*\*:\s*(.+?)\s*$")
 AX_BEZUG_RE = re.compile(r"\(Bezug:\s*(HM-\d+)\)")
-ERLEDIGTE_FUNDE = ("erledigt", "überholt")
+ERLEDIGTE_FUNDE = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut (Kit-BL-484)
 
 
 def status_der_funde(beutebuecher=(), akten_ordner=None):

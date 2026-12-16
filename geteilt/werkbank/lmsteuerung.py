@@ -205,14 +205,20 @@ def berater_laeuft(port=None):
         return False
 
 
+BERATER_FAEHRT = ("Bist du der Berater: Starte den Lauf nicht selbst; werkbank.py fahren fährt die Zeile von stand, "
+                  "auf die Freigabe des Menschen (Kit-BL-482)")
+
+
 def belegt(pfad):
     """Die Meldung einer belegten Sperre (HM-2); läuft der Berater, nennt sie ihn und den Weg (BL-439). Im Feld
     (2026-12-13) ließ der Berater den Menschen den Abschluss fahren, während er selbst lief: Exit 4, über
-    architekt.sh 42, und die Meldung nannte nur die Sperre."""
+    architekt.sh 42, und die Meldung nannte nur die Sperre. Seit Welle S42 (Kit-BL-482) sagt sie auch dem Berater
+    den Weg: In Kaskade 7 startete er den zweiten Abschluss selbst, statt ihn mit werkbank.py fahren zu fahren, und
+    las nur, er solle sich mit Strg+C beenden."""
     text = f"ein anderer Werkbank-Lauf nutzt LM Studio (Sperre {pfad}); danach erneut starten"
     if berater_laeuft():
         text += (". Der Berater läuft und hält die Sperre: Beende ihn mit Strg+C in seinem Terminal, fahre den "
-                 "Befehl noch einmal, dann starte den Berater neu")
+                 f"Befehl noch einmal, dann starte den Berater neu. {BERATER_FAEHRT}")
     return text
 
 

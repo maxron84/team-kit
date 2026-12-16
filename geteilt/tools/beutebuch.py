@@ -243,6 +243,8 @@ def parse(pfad=BEUTEBUCH):
 
 
 def passt(gespeichert: str, gesucht: str) -> bool:
+    # BL-484: 'ueberholt' zählt als 'überholt', gespeichert wie gesucht
+    gespeichert, gesucht = status_normal(gespeichert), status_normal(gesucht)
     return gespeichert == gesucht or gespeichert.startswith(gesucht)
 
 
@@ -382,7 +384,7 @@ def lint_text(text):
             "Fund nicht und kann seinen Status nicht fortschreiben.")
     else:
         wert = status_treffer[0].group(2)
-        if not status_bekannt(wert):
+        if not status_bekannt(status_normal(wert)):
             maengel.append(
                 f"die Statuszeile traegt '{wert}' — das ist kein Wert der "
                 f"Status-Kette ({', '.join(STATUS_KETTE)}). `first` findet den "
@@ -652,6 +654,21 @@ def status_bekannt(wert: str) -> bool:
                for bekannt in STATUS_KETTE)
 
 
+# BL-484 (Skizze H, Welle S42): Im Feld setzte der Berater einen Fund mit `set HM-8 "ueberholt"`, ohne Umlaut.
+# Der Wert lag außerhalb der Kette: stand nannte den Fund danach in jedem Lauf als offen. `set` schreibt seitdem
+# die Schreibweise der Kette, und wer liest, nimmt die alte Schreibweise wie die richtige.
+UMSCHRIFT = (("ueberholt", "überholt"), ("uebergeben", "übergeben"))
+
+
+def status_normal(wert: str) -> str:
+    """Die Schreibweise der Status-Kette für einen Wert ohne Umlaute ('ueberholt' → 'überholt',
+    'an Frank uebergeben' → 'an Frank übergeben'); jeder andere Wert bleibt, wie er ist."""
+    neu = wert
+    for alt, echt in UMSCHRIFT:
+        neu = neu.replace(alt, echt)
+    return neu if neu != wert and status_bekannt(neu) else wert
+
+
 def _arg(rest, idx, cmd):
     """Pflichtargument holen — oder Nutzungshinweis und Exit 2.
 
@@ -882,7 +899,7 @@ def main() -> int:
         return 0
 
     if cmd == "set":
-        hm_soll, status_neu = _arg(rest, 0, "set"), _arg(rest, 1, "set")
+        hm_soll, status_neu = _arg(rest, 0, "set"), status_normal(_arg(rest, 1, "set"))  # BL-484
         for hm, _, zeilennr in parse(aktiv_pfad):
             if hm == hm_soll:
                 aktiv_pfad = Path(aktiv_pfad)
