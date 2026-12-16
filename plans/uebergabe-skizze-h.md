@@ -801,6 +801,22 @@ geprüft, nur lesend: `stand` nennt HM-8 nicht mehr und fragt zu HM-7 mit A;
 Franks Test zu HM-7 käme in den Testordner (Suite grün, nichts angelegt). Die Regel aus
 Welle S12a bleibt (Grund im Archiv unter `BL-486`).
 
+**Nachweis S42:** `test_bl482_bl486_s42_was_der_abschluss_von_k7_zeigte.py`
+(elf Fälle, an den kleinen Projekten aus S22 und S24: ein eskalierter Fund,
+Franks Fassung, ein Fix). Gegenprobe: 15 Stellen einzeln zurückgedreht, in
+einer Kopie des Kits; je wird der passende Fall rot. Werkbank-Suite 2733
+passed; Kit-Suite 2614 passed, rot nur `test_bl173` (beide vor dem Commit).
+`kit-test.sh` grün in 1904 s am Stand `89bb344`, mit der Suite der Werkbank in
+der Installation (2708 passed); die README-Zahlen bleiben, es kam nur eine
+Testdatei der Werkbank dazu.
+
+**Im Feld:** Auf die Frage, ob S42 nach dem grünen Nachweis ins Projekt kommt,
+antwortete der Owner „A“. S42 kam um 13:56 nach `Feld K` (`91d33c0`, 11 Pfade),
+Selbsttest 2060 und 2708 passed, Projektdaten unverändert, Baum leer. `stand`
+dort nennt HM-8 nicht mehr und fragt zu HM-7 mit A. Das Howto blieb, die Kopie
+in `raw/` ist aktuell. Weiter geht es mit „Weiter.“ in einer neuen Aufgabe:
+Der Berater legt HM-7 und Marvs Vermutung je mit A vor.
+
 ## S41 — Was Kaskade 7 zeigte (eingeplant am 2026-12-16)
 
 Am Morgen des 2026-12-16 fuhr der Owner Kaskade 7 weiter („Weiter mit K7.“,
