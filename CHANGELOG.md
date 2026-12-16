@@ -1646,6 +1646,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein hinfälliger Auftrag wird erkannt und zurückgenommen** (`BL-488` bis `BL-490`; Skizze H, Welle S44).
+  Hält `plan`, weil Stufe 1 nichts Neues bringt, nennt `werkbank.py stand` die grünen Tests und sagt, dass
+  zuerst zu prüfen ist, ob das Verhalten schon steht; ab dem zweiten Halt sagt es, dass ein schärferer
+  Auftrag nichts ändert. Stützt sich ein Auftrag auf eine Vermutung ohne roten Test, nennt `stand` sie mit
+  ihren Reproschritten, bevor `plan` läuft. `werkbank.py verwerfen <auftrag>` nimmt einen hinfälligen
+  Auftrag samt Plan zurück, solange keine Stufe gebaut ist. Bisher schärfte der Berater den Auftrag, bis er
+  selbst sah, dass es nichts zu bauen gab.
+
 - **Der Abschluss einer Kaskade, die einen eskalierten Fund behebt, endet mit einer klaren Frage** (`BL-482` bis
   `BL-486`; Skizze H, Welle S42). Ist der Fund bewiesen behoben, nennen `stand` und `fakten` den Beweis und
   die Frage an den Menschen, ihn auf überholt zu setzen; auf sein Ja fährt der Berater `werkbank.py doppel

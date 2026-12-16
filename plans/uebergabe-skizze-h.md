@@ -379,6 +379,7 @@ hinten.
 | S41 | Was Kaskade 7 zeigte: `plan` passt Tests an, die ins Projekt schreiben, wenn der Auftrag sie nennt; `fahren` nimmt eine mitgegebene Zeile hin — **gefunden 2026-12-15 und 2026-12-16 in `Feld K`, auf Zuruf analysiert; S41 gebaut 2026-12-16** | `BL-480`, `BL-481` | M |
 | S42 | Was der Abschluss von Kaskade 7 zeigte: ein bewiesen behobener Fund geht auf die Frage des Menschen auf überholt, Franks Test wird Regressionstest; am Ende fragt der Berater mit A, B, C; „ueberholt“ zählt; die belegte Sperre nennt `fahren` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S42 gebaut 2026-12-16** | `BL-482` bis `BL-486` | M |
 | S43 | Die Handabnahme: Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der Mensch aus, was gebaut ist; `stand` nennt sie als Schritt 5, `werkbank.py handabnahme` legt die Datei an und sagt dem Berater, was er vorlegt; Antwort A, B oder C — **Wunsch des Owners 2026-12-16, nach Kaskade 7 in `Feld K`; S43 gebaut 2026-12-16** | `BL-487` | M |
+| S44 | Was der Anfang von Kaskade 8 zeigte: Meldet `plan`, eine Stufe bringe nichts Neues, prüft der Berater zuerst, ob das Verhalten schon steht; eine Vermutung ohne roten Test prüft er vor dem Plan; `verwerfen` nimmt einen hinfälligen Auftrag zurück — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S44 gebaut 2026-12-16** | `BL-488` bis `BL-490` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -762,6 +763,42 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S44 — Was der Anfang von Kaskade 8 zeigte (gebaut am 2026-12-16)
+
+Nach dem Update auf S42 legte der Berater ab 16:33 die offenen Punkte von
+Kaskade 7 vor (HM-7 setzte er auf die Antwort „A“ selbst auf überholt, Franks
+Test kam als Regressionstest in die Suite), dann schrieb er mit dem Owner den
+Auftrag von Kaskade 8: Marvs Vermutung aus Kaskade 7 und eine Lücke im Test des
+Ablaufs. Um 17:48 meldete er eine „Gute Nachricht“, der Owner hielt an und
+schrieb: „A und außerdem ist der Lauf gerade durch mit einer "Guten Nachricht" an der Stelle habe ich angehalten, du darfst analysieren und handeln.“ Claude las die Sitzung, nur lesend:
+
+1. `plan` hielt dreimal (die Läufe ab 17:14, 17:33 und 17:38), weil Stufe 1
+   nichts Neues bringt. Der Berater las das als Tests, die nichts prüfen, und verlangte im
+   Auftrag zweimal einen Lauf des ganzen Skripts; die Regel aus Welle S12a
+   lässt den nur in der Stufe zu, die den Startblock ändert. Erst dann prüfte
+   er selbst: Das Verhalten stand schon (`BL-488`).
+2. Die Vermutung von Marv war falsch: `read -r` entfernt Leerzeichen am Rand
+   schon selbst; Marvs eigene Reproschritte zeigten den Ersatzwert. Daraus
+   wurden eine Skizze und der Auftrag (`BL-489`). Schon bei der Analyse für
+   S42 hatte Claude die Vermutung als falsch erkannt; die Empfehlung „nicht
+   weiter verfolgen“ aus S42 stand nur in `fakten` für künftige Closeouts.
+3. Um die Kaskade aufzugeben, wollte der Berater den Auftrag von Hand löschen;
+   das Kit hatte keinen Befehl dafür (`BL-490`).
+
+Gut lief: Zweimal lehnte `fahren` denselben Befehl nach einem Halt ab (S40),
+und der Berater legte dem Menschen Ursache und Vorschlag vor; die Fragen kamen
+mit A, B, C, die Empfehlung markiert (nicht immer zuerst).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S44 | `stand`: grüne Tests, Zahl der Halte und der Schritt „erst prüfen“ nach einem Halt „nichts Neues“; die Vermutung im Auftrag mit ihren Reproschritten; `verwerfen <auftrag>` nimmt einen Auftrag zurück; Briefing (`BL-488` bis `BL-490`) | M |
+
+**S44 gebaut** (`ad72b64`, 2026-12-16). Neu: `stand.nichts_neues`,
+`stand.gruene_tests`, `stand.schritt_nichts_neues`, `stand.vermutungen`,
+`stand.vermutung_satz`, `planer.zuruecknehmen` (`planer.verwerfen` mit einem
+Pfad auf `auftrag.md`). Vorab an einer Kopie des Kits geprüft: die neuen
+Fälle und 649 Fälle der Tests zu `stand` und `verwerfen` grün.
 
 ## S43 — Die Handabnahme nach jeder Kaskade (gebaut am 2026-12-16)
 

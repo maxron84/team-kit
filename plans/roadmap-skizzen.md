@@ -1038,3 +1038,9 @@ nennt dem Berater `fahren` (`BL-482`).
 Kaskade 7: Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der
 Mensch aus, was gebaut ist, bevor die nächste beginnt (`BL-487`), mit A (passt),
 B (etwas stimmt nicht) oder C (später).
+
+**S44 gebaut am 2026-12-16** (`ad72b64`), nach dem Anfang von Kaskade 8: Meldet
+`plan`, eine Stufe bringe nichts Neues, prüft der Berater zuerst, ob das Verhalten
+schon steht (`BL-488`); eine Vermutung ohne roten Test prüft er, bevor ein
+Auftrag auf ihr aufbaut (`BL-489`); `verwerfen` nimmt einen hinfälligen Auftrag
+zurück (`BL-490`).
