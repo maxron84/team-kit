@@ -798,6 +798,21 @@ Anfrage nach `_fahrer_anbinden` trägt ihn), `planer.ZURUECK`,
 und S44. Im Feld bleibt Kaskade 10 bei ihrer Nummer; vor ihr fehlen 8
 (zurückgenommen, bevor S45 die Datei dafür schrieb) und 9.
 
+**Nachweis S45, am Stand `a1b23dd`:**
+`test_bl491_bl493_s45_was_nach_dem_update_geschah.py` mit 6 Fällen, Gegenprobe
+10 von 10; die Tests von S38, S43 und S44 nach dem neuen Wortlaut. Werkbank-Suite
+2763 passed, Kit-Suite rot nur `test_bl173`, `kit-test.sh` grün in 1905 s (Suite
+der Werkbank in der Installation 2735 passed, Regressionstests mit `--lokal`
+2060 passed).
+
+**Im Feld:** S45 kam um 20:43 nach `Feld K` (`f587c18`, 11 Pfade, auch
+`.clinerules/consultant.md`), Selbsttest 2060 und 2735 passed, Projektdaten
+unverändert, Baum leer. `stand` dort: Kaskade 10 behält ihre Nummer („Benenne
+keine Kaskade um“), und Schritt 5 sagt, dass der Berater `werkbank.py
+handabnahme` selbst fährt. Das Howto blieb, die Kopie in `raw/` ist aktuell.
+Weiter: eine neue Aufgabe in Cline mit „Weiter.“; der Berater legt die
+Handabnahme von Kaskade 1 bis 7 vor.
+
 ## S44 — Was der Anfang von Kaskade 8 zeigte (gebaut am 2026-12-16)
 
 Nach dem Update auf S42 legte der Berater ab 16:33 die offenen Punkte von
