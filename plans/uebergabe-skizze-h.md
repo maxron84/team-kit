@@ -795,6 +795,17 @@ aus `BL-475` nennt jetzt die Zeilen für den Auftrag wörtlich. Im Feld nennt de
 Auftrag von Kaskade 7 die zwei Tests schon in dieser Form (`5013865`): Der
 nächste Lauf geht den neuen Weg.
 
+**Nachweis S41:** `test_bl480_bl481_s41_was_kaskade7_zeigte.py` (zwölf Fälle,
+an einem kleinen Projekt mit Täter, Opfer und einem ehrlichen Test; der
+Testschreiber als Attrappe, `spur_lesen` und der ganze Lauf echt). Gegenprobe:
+sieben Stellen einzeln zurückgedreht (der Weg im Plan, die Datei, die noch
+entsteht, weniger `assert`, der Satz mit der Zeile, die Zeilen mit dem Pfad,
+`fahren` mit einer Zeile, das Briefing), je wird der passende Fall rot.
+Werkbank-Suite 2722 passed; Kit-Suite 2614 passed, rot nur `test_bl173` (beide
+vor dem Commit). `kit-test.sh` grün in 1901 s am Stand `bed06a1`, Schritt
+5d mit der Suite der Werkbank in der Installation (2698 passed); die
+README-Zahlen gemessen (337 Dateien, 262 Testdateien, 3088 Fälle, unverändert).
+
 ## S40 — Exit und Halt (gebaut am 2026-12-15)
 
 Während S39 gebaut wurde, fragte der Owner: „Wird auf die jeweiligen Exit
