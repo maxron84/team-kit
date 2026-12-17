@@ -1654,6 +1654,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Hinweis nach einem Lauf bleibt stehen, und die Tests des T.E.A.M. sehen überall, was git kennt**
+  (`BL-501` bis `BL-505`; Skizze H, Welle S48). Den Hinweis des Kits nach einem Lauf trug nur die erste
+  Anfrage danach; jetzt trägt jede weitere eine kurze Erinnerung, bis der Mensch wieder schreibt. Die
+  Bestandsprüfung von `bau`, Frank, die Durchsicht und die volle Suite der Vollautomatik fahren pytest wie
+  `plan` in einer Kopie mit dem, was git kennt (neu: `werkbank.py suite`); eine Datei, die das Programm beim
+  Ausprobieren anlegt, macht keinen Bestand mehr rot. „Bestand rot“ nennt vorn die roten Tests und woran.
+  Die Schritte der Handabnahme rufen das Programm in je einer Zeile, und ein zweiter Aufruf prüft sie. Die
+  Karte für Tests zeigt eine Attrappe mit einer Zeile je Aufruf und verlangt die Quellen von jedem Test.
+
 - **`plan` prüft die alten Tests aller Stufen gleich nach dem Entwurf und sagt, woran ein Test rot ist**
   (`BL-496` bis `BL-500`; Skizze H, Welle S47). Bisher prüfte `plan` vorhandene Tests erst nach dem
   Abnahmetest jeder Stufe und hielt je Lauf an einer, nach bis zu einer halben Stunde. Jetzt fährt es sie

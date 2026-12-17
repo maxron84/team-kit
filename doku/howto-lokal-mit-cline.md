@@ -277,8 +277,9 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Danach ist `git status` leer, und es folgt Schritt 7.
 7. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas
    geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein
-   Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus und
-   antworte ihm:
+   Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus, in
+   einem eigenen Terminal: Den Berater beendest du dafür nicht, dein Programm
+   ist kein Lauf des Kits. Dann antworte ihm:
 
    - **A**: passt, alles wie beschrieben.
    - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Die nächste

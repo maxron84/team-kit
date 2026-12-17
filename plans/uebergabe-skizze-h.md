@@ -383,6 +383,7 @@ hinten.
 | S45 | Was nach dem Update auf S43 und S44 geschah: Den Befehl zum Ausprobieren fährt der Berater selbst; eine zurückgenommene Kaskade behält ihre Nummer, keine wird umbenannt; nach einem Neustart zuerst `stand` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert, Entscheid „A“; S45 gebaut 2026-12-16** | `BL-491` bis `BL-493` | M |
 | S46 | Was nach der ersten Handabnahme geschah: Vor der Frage zum Selbst-Fahren der Satz, was jetzt kommt; ein Auftrag außer Form fällt in `stand` auf — **gefunden 2026-12-16 in `Feld K` an einem Bild des Owners; S46 gebaut 2026-12-16** | `BL-494`, `BL-495` | S |
 | S47 | Was fünf Läufe von `plan` ohne Plan zeigten: die alten Tests aller Stufen gleich nach dem Entwurf, mit einer Runde; Halte sagen, woran; `&` im Ersatz; wann ein alter Test als geändert gilt — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S47 gebaut 2026-12-17** | `BL-496` bis `BL-500` | M |
+| S48 | Was der Bau von Kaskade 10 zeigte: der Hinweis nach einem Lauf bis zur nächsten Eingabe; die Suite des T.E.A.M. überall in der Kopie, `werkbank.py suite`; „Bestand rot“ mit den roten Tests vorn; die Handabnahme ruft das Programm; die Karte für Tests — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S48 gebaut 2026-12-17** | `BL-501` bis `BL-505` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -766,6 +767,56 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S48 — Was der Bau von Kaskade 10 zeigte (gebaut am 2026-12-17)
+
+Mit S46 und S47 im Feld schrieb der Owner um 13:26 „Weiter“ und gab „A“. Der
+erste Lauf von `plan` hielt um 14:08 an der Selbstprüfung von Stufe 3 an,
+diesmal mit „woran“ (S47 griff); der zweite war nach dem Auftrag, den der
+Berater auf „A“ ergänzte, um 15:04 grün. Dann hielt die Sequenz vor der ersten
+Stufe an, nach dem Löschen einer Datei des Owners lief sie in 27 Minuten durch:
+vier Stufen im ersten Versuch, drei Funde, zwei Fixes von Frank, ein Doppel von
+Axel. Closeout, Buchung und Handabnahme folgten. Um 17:03 endete die Sitzung;
+der Owner schrieb: „Feldprojektlauf beendet, Analyse bitte.“ Claude las den Verlauf, nur lesend:
+
+1. Um 14:08 schrieb der Berater dem Owner, der Lauf laufe noch, und sagte
+   „Warte jetzt“; der Lauf war seit Sekunden zu Ende. Erst „Es läuft nichts
+   im Terminal.“ des Owners zehn Minuten später brachte ihn zu `stand`. Das Log
+   von LM Studio zeigt: Die Anfrage um 14:08:41 trug den Hinweis des Kits, die
+   um 14:08:50 nicht mehr. Um 16:15 fragte er so noch einmal nach der Freigabe,
+   die galt (`BL-501`).
+2. Die Sequenz hielt mit „Bestand rot“ an: Zwei alte Tests lasen die Datei, die
+   das Programm bei der Handabnahme nach Kaskade 7 im Projektordner angelegt
+   hatte (git ignoriert sie seit der ersten Handabnahme, S46). `plan` hatte in seiner Kopie ohne sie
+   grün gefunden. Der Berater schlug vor, die Datei zu löschen, und tat es auf
+   „A“; bei der Handabnahme um 16:52 legte das Programm sie wieder an, und die
+   Suite im Projektordner ist seither wieder rot (`BL-502`). Der Grund im
+   Protokoll begann mitten in einer Zeile (`BL-503`).
+3. Der Abnahmetest von Stufe 3 zählte die Zeilen der Spur einer Attrappe; eine
+   Angabe trug mehrzeiligen Text, das Muster stammte aus der Karte für Tests
+   (`BL-505`).
+4. Die Schritte der Handabnahme waren Tests mit Attrappen in Zeilen von
+   mehreren hundert Zeichen; der Owner fragte: „Wie starte ich das Programm?“
+   Um 16:57 endete der Berater (Strg+C in seinem Terminal), das Kit entlud das
+   Modell und stoppte LM Studio, und der zweite Aufruf des Programms scheiterte.
+   Der Owner schrieb dazu, das Programm müsse das Modell selbst sicherstellen:
+   Das ist ein Wunsch an das Programm, der Berater schlug ihn als Kaskade 11 vor
+   (`BL-504`).
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten
+sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“ Auf
+„Weitermachen“ baute Claude die Welle.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S48 | `Fahrer.erinnern` und `erinnerung_abholen` im Vermittler; `bausteine.smoke_test` in der Kopie, `werkbank.py suite`, `aushaertung.SUITE` in der Sequenz; `bau.rote_tests`; `handabnahme.schritte_fehler` und die neue Anweisung; die Karte für Tests; Briefing und Howto (`BL-501` bis `BL-505`) | M |
+
+**S48 gebaut** (`a46c011`, 2026-12-17). Neu: `consultant.Fahrer.erinnern`,
+`Fahrer.erinnerung_abholen`; `werkbank.py suite`, `aushaertung.SUITE` und
+`_mit_suite`; `bau.rote_tests`; `handabnahme.schritte`, `schritte_fehler`,
+`pruefsatz`, `TESTWERK`. Gegenprobe 17 von 17. Im Feld liegt die Datei des
+Owners wieder im Projektordner; mit S48 stört sie das T.E.A.M. nicht mehr.
+Ins Feld erst nach der Freigabe des Owners.
 
 ## S47 — Was fünf Läufe von `plan` ohne Plan zeigten (gebaut am 2026-12-17)
 

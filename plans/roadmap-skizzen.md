@@ -1073,3 +1073,11 @@ Plan: `plan` prüft die alten Tests aller Stufen gleich nach dem Entwurf, mit
 einer Runde je Stufe (`BL-496`); Halte sagen, woran (`BL-497`, `BL-498`);
 die Karte „Fallen“ nennt `&` im Ersatz (`BL-499`); als geändert gilt ein
 alter Test nur, wenn der Auftrag genau das verlangt (`BL-500`).
+
+**S48 gebaut am 2026-12-17** (`a46c011`), nach dem Bau einer Kaskade: Den
+Hinweis nach einem Lauf trägt jede Anfrage bis zur nächsten Eingabe
+(`BL-501`); die Tests des T.E.A.M. sehen überall, was git kennt, auch im
+Bau und in der vollen Suite (`BL-502`); „Bestand rot“ nennt vorn, was rot
+ist (`BL-503`); die Handabnahme ruft das Programm, und das Kit prüft die
+Schritte (`BL-504`); die Karte für Tests zeigt eine Attrappe mit einer
+Zeile je Aufruf (`BL-505`).

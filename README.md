@@ -236,8 +236,14 @@ Protokoll und Beutebuch nach, und der Berater richtet sich nach ihnen:
   eine Runde, das zu richten; was rot bleibt, nennt ein Halt für alle Stufen auf
   einmal, mit dem Grund. Als geändert gilt ein alter Test nur, wenn der Auftrag
   genau diese Änderung verlangt.
+- **Was git kennt:** Die Tests des T.E.A.M. laufen in einer Kopie mit dem, was
+  git kennt, im Plan, im Bau und in der vollen Suite. Was dein Programm beim
+  Ausprobieren im Projektordner anlegt, stört sie nicht, und der Berater
+  löscht es nicht.
 - **Ausprobieren:** `handabnahme` legt die Datei an und sagt dem Berater, was
-  die Kaskaden seit dem letzten Mal zusagen und wie er es dir vorlegt.
+  die Kaskaden seit dem letzten Mal zusagen und wie er es dir vorlegt. Die
+  Schritte rufen dein Programm, wie du es benutzt; das Kit prüft sie, bevor du
+  sie siehst.
 - **Nichts still:** Ein Fehler am Kit geht mit `./kit-melden.sh` ans Kit, und
   eine geänderte Kit-Datei nennen Startprüfung und `team-status`.
 
@@ -256,6 +262,7 @@ ihrer Befehle gibt er dir nie zum Abtippen.
 | `python3 team/werkbank/werkbank.py stand` | Stütze: wo die Kaskade steht, der nächste Schritt und die Zeile für den Lauf |
 | `python3 team/werkbank/werkbank.py fakten <plan>` | Stütze: die Belege der nächsten offenen Antwort im Abschluss |
 | `python3 team/werkbank/werkbank.py handabnahme` | Stütze: das Ausprobieren nach der Buchung, mit den Schritten für dich |
+| `python3 team/werkbank/werkbank.py suite` | Stütze: die Tests des Projekts, wie das T.E.A.M. sie fährt, in einer Kopie mit dem, was git kennt |
 | `python3 team/werkbank/werkbank.py doppel HM-<n> --setzen` | Stütze: einen bewiesen behobenen Fund auf überholt setzen; Franks Test wird Regressionstest |
 | `python3 team/werkbank/werkbank.py verwerfen <plan>` | Stütze: einen Plan wegräumen, solange keine Stufe gebaut ist; mit `<auftrag>` den ganzen Auftrag zurücknehmen |
 | `python3 team/werkbank/werkbank.py fahren` | Der Berater fährt die Zeile aus `stand` auf deine Freigabe |
@@ -274,7 +281,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S47, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S48, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -293,6 +300,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S45 | Den Befehl zum Ausprobieren fährt der Berater selbst; eine zurückgenommene Kaskade behält ihre Nummer, und keine wird umbenannt; nach einem Neustart liest er zuerst den Stand | was nach dem Update auf S43 und S44 geschah |
 | S46 | Vor der Frage zum Selbst-Fahren sagt der Berater, wo die Kaskade steht, was der Lauf tut und wie lange er dauert; einen Auftrag, den `plan` ablehnen würde, lässt `stand` vorher richten | ein Bild des Owners nach der ersten Handabnahme |
 | S47 | `plan` prüft die alten Tests aller Stufen gleich nach dem Entwurf und gibt dem Modell eine Runde, sie grün zu halten; ein Halt sagt, woran ein Test rot ist; als geändert gilt ein alter Test nur, wenn der Auftrag genau diese Änderung verlangt | fünf Läufe von `plan` ohne Plan, für den Owner „sehr unbefriedigend“ |
+| S48 | Den Hinweis nach einem Lauf trägt jede Anfrage bis zu deiner nächsten Eingabe; die Tests des T.E.A.M. sehen überall, was git kennt, auch im Bau und in der vollen Suite (`werkbank.py suite`); „Bestand rot“ nennt vorn, was rot ist; die Schritte der Handabnahme rufen dein Programm, und das Kit prüft sie | der Bau einer Kaskade: Der Berater wartete auf einen Lauf, der zu Ende war, und löschte eine Datei des Menschen |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -326,7 +334,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (405 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (410 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -726,7 +734,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-500` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-505` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -791,9 +799,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-500`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-505`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (405 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (410 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -810,7 +818,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-500`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-500`; die Mechanik dafür ist der
+  `BL-505`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
