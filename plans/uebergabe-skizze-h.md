@@ -382,6 +382,7 @@ hinten.
 | S44 | Was der Anfang von Kaskade 8 zeigte: Meldet `plan`, eine Stufe bringe nichts Neues, prüft der Berater zuerst, ob das Verhalten schon steht; eine Vermutung ohne roten Test prüft er vor dem Plan; `verwerfen` nimmt einen hinfälligen Auftrag zurück — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert; S44 gebaut 2026-12-16** | `BL-488` bis `BL-490` | M |
 | S45 | Was nach dem Update auf S43 und S44 geschah: Den Befehl zum Ausprobieren fährt der Berater selbst; eine zurückgenommene Kaskade behält ihre Nummer, keine wird umbenannt; nach einem Neustart zuerst `stand` — **gefunden 2026-12-16 in `Feld K`, auf Zuruf analysiert, Entscheid „A“; S45 gebaut 2026-12-16** | `BL-491` bis `BL-493` | M |
 | S46 | Was nach der ersten Handabnahme geschah: Vor der Frage zum Selbst-Fahren der Satz, was jetzt kommt; ein Auftrag außer Form fällt in `stand` auf — **gefunden 2026-12-16 in `Feld K` an einem Bild des Owners; S46 gebaut 2026-12-16** | `BL-494`, `BL-495` | S |
+| S47 | Was fünf Läufe von `plan` ohne Plan zeigten: die alten Tests aller Stufen gleich nach dem Entwurf, mit einer Runde; Halte sagen, woran; `&` im Ersatz; wann ein alter Test als geändert gilt — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S47 gebaut 2026-12-17** | `BL-496` bis `BL-500` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -765,6 +766,46 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S47 — Was fünf Läufe von `plan` ohne Plan zeigten (gebaut am 2026-12-17)
+
+Am Vorabend um 21:38 gab der Owner dem Berater „A“ für Kaskade 10. Bis 11:50
+am Morgen lief `plan` fünfmal, 26, 18, 29, 31 und 37 Minuten, und kein Plan
+blieb. Den dritten Lauf brach der Owner um 23:13 mit Absicht ab, um den
+Wiederanlauf am Morgen zu sehen; der lief nahtlos. Nach dem fünften schrieb er:
+„Habe jetzt abgebrochen, war sehr unbefriedigend.“ Claude las den Verlauf, nur lesend:
+
+1. Lauf 1: Die Selbstprüfung von Stufe 1 blieb rot nach den Runden. Im Halt
+   stand nur „FAILED …::test_… - ...“; der Berater baute den Fall zehn Minuten
+   lang von Hand nach und fand: `%26` bleibt stehen. Den Grund fand er nicht:
+   In Bash 5.2 steht `&` im Ersatz von `${wert//muster/ersatz}` für den
+   Treffer (`BL-497`, `BL-499`).
+2. Läufe 2 und 4: Die Vorlage einer Stufe machte alte Tests rot, gemeldet erst
+   nach dem Abnahmetest dieser Stufe, nach 18 und 31 Minuten, je Lauf eine
+   Stufe; jeder neue Lauf schnitt anders (`BL-496`).
+3. Lauf 4: Einer der alten Tests war zu Recht rot. Die Vorlage ließ bei einer
+   Eingabe, die sich nicht lesen ließ, eine zweite Meldung auf stderr durch;
+   nachgeprüft an einer `git archive`-Kopie. Der Berater nannte den Test
+   trotzdem im Auftrag als geändert, und `plan` hätte ihn an den Fehler
+   angepasst (`BL-500`).
+4. Lauf 5: Der Abnahmetest von Stufe 5 war dreimal kein Python; das Modell
+   bekam nur „Syntax“ zurück, und `plan` hielt mit diesem Wort als Grund an
+   (`BL-498`).
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten
+sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S47 | `planer.bestand_vorab` gleich nach dem Plan, mit einer Runde je Stufe (`VORAB`, Quelle `#vorab-<n>`) und einem Halt für alle Stufen; `_woran` in den Halten; `abnahmetest.syntax_satz`; die Karte „Fallen“; `GEAENDERT` im Halt und das Briefing (`BL-496` bis `BL-500`) | M |
+
+**S47 gebaut** (`63cbc69`, 2026-12-17). Neu: `planer.bestand_vorab`,
+`planer._nur_faelle`, `planer._woran`, `planer._woran_satz`, `planer.GEAENDERT`,
+`planer.VORAB`, `VORAB_RUNDEN`, `VORAB_KERN`; `selbstpruefung.allein_gruen` (aus
+`spuren` gelöst); `abnahmetest.syntax_satz`. Eine Runde darf kein Stück der
+Schnittstelle verlieren. Gegenprobe 12 von 12. Im Feld nennt
+der Auftrag von Kaskade 10 den alten Test noch als geändert; die Zeile gehört
+heraus. Ins Feld erst nach der Freigabe des Owners.
 
 ## S46 — Was nach der ersten Handabnahme geschah (gebaut am 2026-12-16)
 

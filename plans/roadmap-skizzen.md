@@ -1067,3 +1067,9 @@ Werkbank auf der Windows-Maschine lernt (`BL-387`). **Entschieden am selben
 Abend (Owner), wörtlich:** „PowerShell ganz hinten dran, Windows Maschine.“
 Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, Dart/Flutter,
 zuletzt PowerShell auf der Windows-Maschine.
+
+**S47 gebaut am 2026-12-17** (`63cbc69`), nach fünf Läufen von `plan` ohne
+Plan: `plan` prüft die alten Tests aller Stufen gleich nach dem Entwurf, mit
+einer Runde je Stufe (`BL-496`); Halte sagen, woran (`BL-497`, `BL-498`);
+die Karte „Fallen“ nennt `&` im Ersatz (`BL-499`); als geändert gilt ein
+alter Test nur, wenn der Auftrag genau das verlangt (`BL-500`).

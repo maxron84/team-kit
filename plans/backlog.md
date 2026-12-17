@@ -151,7 +151,8 @@ Abschluss zeigte, Welle S42 (`BL-482` bis `BL-486`, abgetragen). Auf Wunsch des 
 probiert der Mensch nach jeder Kaskade aus, was gebaut ist, bevor die nächste beginnt
 (`BL-487`, Welle S43, abgetragen). Was der Anfang der Kaskade danach zeigte, fängt Welle S44 ab
 (`BL-488` bis `BL-490`, abgetragen), was nach dem Update geschah, Welle S45 (`BL-491` bis `BL-493`,
-abgetragen), was nach der ersten Handabnahme geschah, Welle S46 (`BL-494`, `BL-495`, abgetragen).
+abgetragen), was nach der ersten Handabnahme geschah, Welle S46 (`BL-494`, `BL-495`, abgetragen), was fünf
+Läufe von `plan` ohne Plan zeigten, Welle S47 (`BL-496` bis `BL-500`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

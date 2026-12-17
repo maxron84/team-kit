@@ -1654,6 +1654,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **`plan` prüft die alten Tests aller Stufen gleich nach dem Entwurf und sagt, woran ein Test rot ist**
+  (`BL-496` bis `BL-500`; Skizze H, Welle S47). Bisher prüfte `plan` vorhandene Tests erst nach dem
+  Abnahmetest jeder Stufe und hielt je Lauf an einer, nach bis zu einer halben Stunde. Jetzt fährt es sie
+  gleich nach dem Plan gegen alle Stufen; eine Vorlage, die einen davon rot macht, bekommt eine Runde, und
+  was rot bleibt, nennt ein Halt für alle Stufen auf einmal. Halte nennen, woran ein Test rot ist; ein Test,
+  der kein Python ist, kommt mit Grund und Zeile zurück. Die Karte „Fallen“ für Bash nennt `&` im Ersatz von
+  `${wert//muster/ersatz}`. Als geändert gilt ein alter Test nur, wenn die Schnittstelle des Auftrags genau
+  diese Änderung verlangt.
+
 - **Die Frage zum Selbst-Fahren sagt, worum es geht; ein Auftrag außer Form fällt vor dem Plan auf**
   (`BL-494`, `BL-495`; Skizze H, Welle S46). Über der Frage nennt `werkbank.py stand` den Satz für den
   Menschen: wo die Kaskade steht, was der Lauf tut und wie lange er etwa dauert. Vor dem Plan prüft `stand`
