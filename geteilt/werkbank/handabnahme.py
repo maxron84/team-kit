@@ -25,6 +25,15 @@ import kitpfade
 EXIT_OK = 0
 EXIT_AUFRUF = 2
 ANTWORT = "Antwort:"
+# Welle S48 (Kit-BL-504): Im Feld schrieb der Berater fünf Befehle von je mehreren hundert Zeichen, mit bash -c, einem
+# Ordner aus mktemp und einer Attrappe für das Netz, und eine Umgebungsvariable der Tests darin hieß falsch; der Mensch
+# fragte zurück: „Wie starte ich das Programm?“ Die Schritte der Handabnahme sind Aufrufe des Programms, wie der
+# Mensch es benutzt, je einer in einer Zeile. Was nur eine Attrappe zeigt, prüfen die Tests.
+SCHRITTE_HOECHSTENS = 5
+BEFEHL_ZEICHEN = 120
+TESTWERK = (("mktemp", "ein Ordner aus mktemp"), ("bash -c", "bash -c"), ("tests/", "der Testordner"),
+            ("/tmp/", "ein Ordner unter /tmp"), ("PATH=", "ein eigenes PATH"), ("export ", "export"),
+            ("attrappe", "eine Attrappe"))
 GEPRUEFT = ("A", "B", "?")  # deckt die Kaskaden bis zu ihr; C (später) nicht
 ANTWORTEN = ("**A** — passt, alles wie beschrieben.",
              "**B** — etwas stimmt nicht: schreib mir in einem Satz, was.",
@@ -80,6 +89,39 @@ def ohne_buchstabe(wert):
     return re.sub(r"^[\W_]*[ABCabc](?![A-Za-zÄÖÜäöüß0-9])[\s—–:.,)*-]*", "", wert).strip() or wert
 
 
+def schritte(text):
+    """Die Befehle unter „## Schritte“: je Codeblock seine Zeilen ohne Leerzeilen; [] ohne Codeblock."""
+    m = re.search(r"^## Schritte[^\n]*\n(.*?)(?=^## |\Z)", text.replace("\r\n", "\n"), re.M | re.S)
+    teil = m.group(1) if m else ""
+    return [[z.strip() for z in block.split("\n") if z.strip()]
+            for block in re.findall(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", teil, re.M | re.S)]
+
+
+def schritte_fehler(text):
+    """Welle S48 (Kit-BL-504): was an den Befehlen unter „## Schritte“ nach einem Test aussieht statt nach dem
+    Programm, je ein kurzer Satz: mehr als SCHRITTE_HOECHSTENS Schritte, ein Befehl über mehrere Zeilen oder länger
+    als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Leer, wenn sie passen oder noch kein Befehl dasteht."""
+    bloecke = schritte(text)
+    fehler = [f"{len(bloecke)} Schritte, höchstens {SCHRITTE_HOECHSTENS}"] if len(bloecke) > SCHRITTE_HOECHSTENS else []
+    for nr, zeilen in enumerate(bloecke, 1):
+        if len(zeilen) > 1:
+            fehler.append(f"Schritt {nr} hat {len(zeilen)} Zeilen, ein Befehl steht in einer")
+        laenge = max((len(z) for z in zeilen), default=0)
+        if laenge > BEFEHL_ZEICHEN:
+            fehler.append(f"Schritt {nr} hat {laenge} Zeichen, höchstens {BEFEHL_ZEICHEN}")
+        klein = "\n".join(zeilen).lower()
+        was = [name for muster, name in TESTWERK if muster.lower() in klein]
+        if was:
+            fehler.append(f"Schritt {nr}: {', '.join(was)} gehört in einen Test, nicht zum Ausprobieren")
+    return fehler
+
+
+def pruefsatz(fehler):
+    """Der Satz zu schritte_fehler, für stand und das Verb."""
+    return (f"Die Schritte sind noch keine Handabnahme: {'; '.join(fehler)}. Schreib sie neu, als Aufrufe des "
+            "Programms, wie der Mensch es benutzt, bevor du sie ihm vorlegst (Kit-BL-504).")
+
+
 def ergebnis(wurzel, n):
     """(Buchstabe, Antwort) der Handabnahme nach Kaskade n; ("", "") ohne Datei oder Antwort."""
     try:
@@ -118,9 +160,11 @@ def lage(wurzel, n=None):
         kb, kw = ergebnis(wurzel, k) if k < n else ("", "")
         if kb in GEPRUEFT:
             bis, befund = k, (ohne_buchstabe(kw) if kb == "B" else "")
+    pfad = Path(wurzel) / datei(n)
     return {"n": n, "plan": zu[n], "datei": datei(n), "noetig": not b and geaendert(wurzel, zu[n]),
             "buchstabe": b, "antwort": wert, "umfasst": [k for k in zu if bis < k <= n], "befund": befund,
-            "bis": bis, "angelegt": (Path(wurzel) / datei(n)).exists()}
+            "bis": bis, "angelegt": pfad.exists(),
+            "schritte_fehler": [] if b or not pfad.exists() else schritte_fehler(_lesen(pfad))}  # Kit-BL-504
 
 
 def umfang(h):
@@ -137,7 +181,9 @@ def zeile(h):
     if not h["noetig"]:
         return f"Handabnahme nach Kaskade {h['n']}: nicht nötig, der Produktivcode blieb seit ihrem Plan gleich."
     da = "liegt ohne Antwort" if h.get("angelegt") else "noch nicht angelegt"
-    return f"Handabnahme nach Kaskade {h['n']}: offen, umfasst {umfang(h)} ({h['datei']} {da})."
+    fehler = h.get("schritte_fehler")
+    return (f"Handabnahme nach Kaskade {h['n']}: offen, umfasst {umfang(h)} ({h['datei']} {da})."
+            + (f" {pruefsatz(fehler)}" if fehler else ""))
 
 
 def schritt(h, vor=None):
@@ -259,6 +305,10 @@ def main(werte=None, wurzel=None):
     print(f"Handabnahme nach Kaskade {n} (Kit-BL-487): Der Mensch probiert aus, was gebaut ist, bevor die nächste "
           "Kaskade beginnt.")
     print(f"Datei: {h['datei']} — " + ("eben angelegt." if neu else "liegt da, ohne Antwort."))
+    if not neu and schritte(_lesen(ziel)):  # Welle S48 (Kit-BL-504): der zweite Aufruf prüft die Schritte
+        fehler = schritte_fehler(_lesen(ziel))
+        print(pruefsatz(fehler) if fehler else "Die Schritte passen: Leg sie ihm vor, wie unten unter 3. "
+                                               "(Kit-BL-504).")
     print(f"Umfasst: {umfang(h)}; " + (f"die letzte Handabnahme war nach Kaskade {h['bis']}." if h["bis"]
                                        else "abgenommen ist bisher keine."))
     zu = geschlossene(wurzel)
@@ -268,7 +318,8 @@ def main(werte=None, wurzel=None):
         titel = werte_k.get("Plan", f"Kaskade {k}")[:120]
         print(f"- {titel}: {werte_k.get('Auftrag', '(kein Auftrag)')[:300]}")
     auftrag = _lesen(wurzel / h["plan"][:-3] / "auftrag.md")
-    schnitt = abschnitt(auftrag, "Schnittstelle")
+    # Kit-BL-504: ohne die Zeilen „Geänderte Datei“, die nennen Tests, und ausprobiert wird das Programm
+    schnitt = [z for z in abschnitt(auftrag, "Schnittstelle") if not re.match(r"[-*]\s*Geänderte Datei:", z.strip())]
     if schnitt:
         print(f"Schnittstelle (Auftrag von Kaskade {n}):")
         for z in schnitt:
@@ -289,19 +340,26 @@ def main(werte=None, wurzel=None):
               "ihm, ob das jetzt passt.")
     print()
     print("So gehst du vor:")
-    print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens fünf Schritte, die der Mensch im Terminal im "
-          "Ordner des Projekts macht: je Schritt ein Befehl im Codeblock und ein Satz, was er sehen soll, zu jeder "
-          "Zusage oben mindestens einer. Die Befehle nimmst du aus der Schnittstelle und dem Produktivcode (grep -rn), "
-          "nie geraten. Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas ändern, und sehen "
-          "soll es der Mensch.")
-    print("2. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")
+    print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens {SCHRITTE_HOECHSTENS} Schritte, die der Mensch "
+          "in einem eigenen Terminal im Ordner des Projekts macht: je Schritt ein Befehl in einer Zeile im Codeblock "
+          "und ein Satz, was er sehen soll. Schritt 1 zeigt, wie er das Programm startet; zu jeder Zusage, die er am "
+          "Programm sehen kann, ein Schritt. Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, mit "
+          "einer echten Eingabe; den Aufruf nimmst du aus der Hilfe des Programms, der README oder seinem Startblock "
+          "(grep -rn), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
+          "Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht herbeiführt, prüfen die Tests; das "
+          "lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
+          "ändern, und sehen soll es der Mensch.")
+    print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
+          "passen, legst du sie ihm vor (Kit-BL-504).")
+    print("3. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")
     print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
+    print("Nimm dafür ein eigenes Terminal im Ordner des Projekts; das Terminal des Beraters lässt du laufen.")
     print("(die Schritte)")
     print("**Wie war es?**")
     for a in ANTWORTEN:
         print(f"- {a}")
-    print(f"3. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz), und "
+    print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz), und "
           f"committest: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade {n}\"")
-    print("4. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
+    print("5. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
           "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
     return EXIT_OK

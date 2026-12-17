@@ -597,7 +597,9 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 with self.sperre:
                     hinweise, self.zustand["hinweise"] = self.zustand["hinweise"], []
                 if self.fahrer is not None:
-                    hinweise = self.fahrer.hinweise_abholen() + hinweise  # Kit-BL-463: das Ende des Laufs
+                    neu = self.fahrer.hinweise_abholen()  # Kit-BL-463: das Ende des Laufs
+                    erinnerung = None if neu else self.fahrer.erinnerung_abholen()  # Kit-BL-501: und danach
+                    hinweise = neu + hinweise + ([erinnerung] if erinnerung else [])
                 if hinweise and daten["messages"] and isinstance(daten["messages"][-1], dict):
                     _anhaengen(daten["messages"][-1], "\n\n".join(hinweise))  # Kit-BL-431
                     geaendert = True
@@ -880,7 +882,8 @@ class Fahrer:
     nichts Offenes trägt, was der Lauf nicht selbst schreibt. Den Lauf fährt der Hauptfaden (schleife): Sperre ab,
     die Zeile ohne die Exit-Zahl in bash im Vordergrund, „Exit N“ wie von Hand, danach stand, Sperre und Modell
     wieder. Strg+C hält dort nur den Lauf an, und die Freigabe endet. Die Anfragen des Beraters warten so lange
-    (warten_bis_frei) und bekommen dann den Hinweis des Kits (hinweise_abholen)."""
+    (warten_bis_frei) und bekommen dann den Hinweis des Kits (hinweise_abholen); jede weitere bis zur nächsten Eingabe
+    des Menschen eine Erinnerung daran (erinnerung_abholen, Welle S48)."""
 
     def __init__(self, wurzel, werkbank=None):
         self.wurzel = Path(wurzel)
@@ -891,6 +894,7 @@ class Fahrer:
         self.laeuft = False
         self.ende = False
         self.hinweise = []
+        self.erinnerung = None  # Welle S48 (Kit-BL-501): Text, ob zugestellt, und die Eingabe dabei
         self.eingabe = None
         self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
         self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
@@ -910,7 +914,24 @@ class Fahrer:
     def hinweise_abholen(self):
         with self.bedingung:
             hinweise, self.hinweise = self.hinweise, []
+            if hinweise and self.erinnerung is not None and not self.erinnerung["zugestellt"]:
+                self.erinnerung.update(zugestellt=True, eingabe=self.eingabe)  # Kit-BL-501
         return hinweise
+
+    def erinnerung_abholen(self):
+        """Welle S48 (Kit-BL-501): Die Erinnerung an das Ende des letzten Laufs, solange die Anfrage dieselbe
+        Eingabe des Menschen trägt wie die, mit der der Hinweis ging; mit einer neuen Eingabe fällt sie weg, ebenso
+        mit dem nächsten Lauf (annehmen). Im Feld sah der Berater den Hinweis nur in der einen Anfrage: In der
+        nächsten schrieb er dem Menschen, der Lauf laufe noch, und eine Stunde später fragte er nach der Freigabe,
+        die noch galt."""
+        with self.bedingung:
+            e = self.erinnerung
+            if e is None or not e["zugestellt"]:
+                return None
+            if e["eingabe"] != self.eingabe:
+                self.erinnerung = None
+                return None
+            return e["text"]
 
     def beenden(self):
         """Der Vermittler endet: Wartende Anfragen gehen nicht mehr weiter."""
@@ -993,6 +1014,7 @@ class Fahrer:
             self.auftrag = {"zeile": zeile, "freigabe": art, "kaskade": n, "eingabe": eingabe,
                             "art": art_der_zeile(zeile, plan)}
             self.laeuft = True
+            self.erinnerung = None  # Kit-BL-501: Sie galt dem Lauf davor
             self.gefahren.add(eingabe)
             self.bedingung.notify_all()
         weiter = (f"bis Kaskade {n} durch ist" if art == "A" else "für diesen einen Lauf")
@@ -1070,6 +1092,8 @@ class Fahrer:
         lage = self.lage()
         with self.bedingung:  # vor der Sperre: Kommt sie nicht wieder, trägt die wartende Anfrage ihn trotzdem
             self.hinweise.append(self.hinweis(auftrag, befehl, code, dauer, abgebrochen, neu, lage))
+            self.erinnerung = {"text": self.erinnern(auftrag, befehl, code, abgebrochen, time.strftime("%H:%M")),
+                               "zugestellt": False, "eingabe": None}
         meldung.info("consultant", f"Lauf zu Ende nach {_dauer(dauer)}, Exit {code}; der Berater macht weiter, sobald "
                                    "Sperre und Modell wieder da sind")
         halter.wieder(WIEDER_S)
@@ -1109,6 +1133,26 @@ class Fahrer:
             teile.append("Die Freigabe B galt für diesen Lauf: Sag dem Menschen kurz, wie er endete, und frag vor dem "
                          "nächsten wieder mit der Frage aus stand.")
         return " ".join(teile)
+
+    @staticmethod
+    def erinnern(auftrag, befehl, code, abgebrochen, uhrzeit):
+        """Welle S48 (Kit-BL-501): die Erinnerung an das Ende des Laufs, die jede weitere Anfrage bis zur nächsten
+        Eingabe des Menschen trägt; kurz und nur, was bis dahin wahr bleibt. Den Stand nennt stand."""
+        normal = bewertung(auftrag.get("art", "?"), code)[0]
+        satz = (f"[Hinweis des Kits] Zur Erinnerung (Kit-BL-501): Der Lauf {befehl} ist um {uhrzeit} zu Ende gegangen, "
+                f"mit Exit {code}. Es läuft nichts mehr, und du wartest auf keinen Lauf.")
+        if abgebrochen:
+            satz += (" Der Mensch hat ihn mit Strg+C angehalten, und seine Freigabe ist zu Ende: Frag ihn, wie es "
+                     "weitergeht.")
+        elif not normal:
+            satz += (" Das war ein Halt: Leg dem Menschen Ursache und Vorschlag vor; denselben Befehl fährt das Kit "
+                     "erst nach seiner neuen Antwort.")
+        elif auftrag["freigabe"] == "A":
+            satz += (f" Die Freigabe A des Menschen gilt weiter, bis Kaskade {auftrag['kaskade']} durch ist: Nennt "
+                     "stand einen Befehl, fährst du ihn ohne neue Frage mit werkbank.py fahren.")
+        else:
+            satz += " Die Freigabe B galt diesem Lauf: Vor dem nächsten fragst du den Menschen wieder."
+        return satz + " Was jetzt gilt, sagt werkbank.py stand."
 
 
 class _Halter:

@@ -265,15 +265,20 @@ def mit_pytest(stack):
 
 
 def smoke_test(wurzel, stack="python"):
-    """Smoke-Test in der Wurzel: python läuft pytest, dart und flutter den jeweiligen Testbefehl;
-    Frist FRIST_SMOKE_S, Rückgabe (Code, Ausgabe, Sekunden)."""
+    """Smoke-Test: python läuft pytest, dart und flutter den jeweiligen Testbefehl; Frist FRIST_SMOKE_S, Rückgabe
+    (Code, Ausgabe, Sekunden). Seit Welle S48 (Kit-BL-502) läuft pytest in einer Wegwerf-Kopie (kopie) mit dem, was
+    git kennt, wie plan und die Abnahme der Stufen: Was git ignoriert, etwa eine Datei, die das Programm beim
+    Ausprobieren im Projektordner anlegt, sieht die Suite des T.E.A.M. nicht. Im Feld legte die Handabnahme so eine
+    Datei an, zwei alte Tests lasen sie mit, und bau hielt vor der ersten Stufe an, wo plan den Bestand grün fand.
+    dart und flutter laufen weiter in der Wurzel: Ihre Tests brauchen, was pub get dort anlegt."""
     if stack.lower() == "dart":
-        befehl = ["dart", "test", "--reporter", "json"]
-    elif stack.lower() == "flutter":
-        befehl = ["flutter", "test", "--machine"]
-    else:
-        befehl = [sys.executable, "-m", "pytest", "-q", kitpfade.testordner()]
-    return pruefe(wurzel, befehl, FRIST_SMOKE_S, rein=False)
+        return pruefe(wurzel, ["dart", "test", "--reporter", "json"], FRIST_SMOKE_S, rein=False)
+    if stack.lower() == "flutter":
+        return pruefe(wurzel, ["flutter", "test", "--machine"], FRIST_SMOKE_S, rein=False)
+    befehl = [sys.executable, "-m", "pytest", "-q", kitpfade.testordner()]
+    with kopie(wurzel) as ort:
+        (ort / kitpfade.testordner()).mkdir(parents=True, exist_ok=True)  # ohne Tests Exit 5, wie in der Wurzel
+        return pruefe(ort, befehl, FRIST_SMOKE_S, rein=False)
 
 
 def verdichte(text):

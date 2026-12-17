@@ -14,10 +14,11 @@
   Meldung auf stderr.
 - Jede Quelle ist eine Attrappe unter `tmp_path`: eine Datei statt `/etc/os-release`, ein kleines Skript statt
   `apt` oder `sudo`, gesetzt über die Variable aus der Zuweisung oben im Skript (ihren Namen von dort, nie aus
-  diesem Beispiel) oder vorn in `PATH`. Ein Test des
-  Ablaufs setzt sie für jede Quelle des Skripts, auch für die, die er nicht prüft. Kein Test liest die echte
-  Maschine, ruft das echte `apt` oder `sudo` oder geht ins Netz.
-- Eine Attrappe schreibt ihren Aufruf in eine Spur; was nicht laufen darf, prüft der Test an der fehlenden Spur.
+  diesem Beispiel) oder vorn in `PATH`. Jeder Test setzt jede Quelle, die der geprüfte Teil liest (auch über
+  eine gerufene Funktion), auch eine Datei, die das Programm im Projekt anlegt: Sonst liest er, was der
+  Mensch dort ließ. Kein Test liest die echte Maschine oder geht ins Netz.
+- Eine Attrappe schreibt je Aufruf eine Zeile in ihre Spur, auch bei Zeilenumbruch in einer Angabe (tr); was
+  nicht laufen darf, zeigt die fehlende Spur.
 - Die Umgebung des Prozesses: die des Tests, dazu `LC_ALL=C` und die Variablen des Falls.
 - Ein Test, ein Fall; der Name sagt ihn: `test_status_ohne_version_endet_mit_exit_1`.
 
@@ -44,9 +45,10 @@ def _funktion(name, **umgebung):
 
 
 def _attrappe(ordner, name, ausgabe="", code=0):
-    """Ein Programm: schreibt seinen Aufruf nach <name>.spur, dann ausgabe (leer oder mit Zeilenende), Exit code."""
+    """Ein Programm: eine Zeile je Aufruf in <name>.spur, ausgabe, Exit code."""
     datei = ordner / name
-    datei.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "{datei}.spur"\n'
+    datei.write_text(f'#!/usr/bin/env bash\nprintf "%s" "$*" | tr "\\n" " " >> "{datei}.spur"\n'
+                     f'echo >> "{datei}.spur"\n'
                      f"cat <<'EOF'\n{ausgabe}EOF\nexit {code}\n", encoding="utf-8")
     datei.chmod(0o755)
     return datei
@@ -91,5 +93,4 @@ def test_sudo_steht_nur_zum_kopieren_da(tmp_path):
 - `shell=True` oder ein Befehl als Zeichenkette.
 - Ein Skript laden, dessen Startblock nicht im Wächter steht: Dann läuft der ganze Ablauf mit.
 - `assert "13" in r.stdout`: trifft auch `113`; vergleiche ganze Zeilen.
-- Ein Test ohne Attrappe für `apt`, `sudo`, `/etc/os-release` oder das Netz.
 - `time.sleep` statt einer Bedingung, und Tests, die voneinander abhängen.

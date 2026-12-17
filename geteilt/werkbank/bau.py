@@ -497,6 +497,30 @@ def _ende(text):
     return text
 
 
+WORAN_ZEICHEN = 300
+
+
+def rote_tests(ausgabe, zeichen=WORAN_ZEICHEN):
+    """Welle S48 (Kit-BL-503): die roten Tests aus der Ausgabe von pytest (die Zeilen FAILED und ERROR der
+    Kurzfassung, ohne den Grund dahinter) und woran sie rot sind (die Zeilen E, ohne Leerraum), als ein Satz; leer,
+    wenn pytest keine nennt. Im Feld begann der Grund „Bestand rot“ mitten in einer Zeile aus dem Ende der Ausgabe,
+    und stand zeigte davon nur ein Stück Assertion: Der Berater musste das Protokoll selbst lesen und die Suite
+    fahren."""
+    faelle = []
+    for zeile in ausgabe.splitlines():
+        if zeile.startswith(("FAILED ", "ERROR ")):
+            fall = zeile.split(" ", 1)[1].split(" - ", 1)[0].strip()
+            if fall and fall not in faelle:
+                faelle.append(fall)
+    if not faelle:
+        return ""
+    woran = " | ".join(" ".join(z[1:].split()) for z in ausgabe.splitlines() if z.startswith("E ") and z[1:].strip())
+    satz = f"{len(faelle)} rot: {', '.join(faelle[:5])}" + (" …" if len(faelle) > 5 else "")
+    if woran:
+        satz += f"; woran: {woran[:zeichen]}" + ("…" if len(woran) > zeichen else "")
+    return satz
+
+
 def _tests_der_aenderung(wurzel, pfade, stack="python"):
     """Testdateien als Text relativ zur Wurzel mit `/`: die geänderten Tests, je geänderter Datei
     <Test-Ordner>/test_<stamm>.py und dazu jede Testdatei unter dem Test-Ordner, die einen geänderten Stamm
@@ -933,7 +957,8 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
             code == bausteine.PYTEST_KEINE_TESTS
             or (code == bausteine.PYTEST_AUFRUF_FALSCH and not (wurzel / kitpfade.testordner()).exists()))
         if code != 0 and not leer:
-            raise Ablehnung(f"Bestand rot (Code {code}):\n{_ende(aus)}")
+            satz = rote_tests(aus)  # Welle S48 (Kit-BL-503): vorn, was rot ist und woran
+            raise Ablehnung(f"Bestand rot (Code {code}):\n" + (f"{satz}\n" if satz else "") + _ende(aus))
         _log("bestand leer" if leer else "bestand gruen")
         if not trocken:
             _klartext("> Bestand leer (noch keine Tests) — gilt als grün" if leer

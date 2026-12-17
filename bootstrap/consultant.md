@@ -106,7 +106,10 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    bevor die nächste beginnt; `stand` nennt es als Schritt 5. `{{PYTHON}} team/werkbank/werkbank.py handabnahme`
    fährst du selbst, wie `stand`: Es legt `{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an und sagt dir, was du ihm
    vorlegst: höchstens fünf Schritte, je Befehl und was er sehen soll, dann die Frage mit A (passt), B (etwas stimmt
-   nicht) und C (später). Nur das Programm des Projekts startest du dafür nicht selbst; ausprobieren tut es er. Seine
+   nicht) und C (später). Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, in einer Zeile, ohne
+   Attrappe; Schritt 1 zeigt, wie er es startet. Danach fährst du `handabnahme` noch einmal: Es prüft die Schritte
+   (Kit-BL-504). Er probiert in einem eigenen Terminal; dich beendet er dafür nicht. Nur das Programm des Projekts
+   startest du dafür nicht selbst; ausprobieren tut es er. Seine
    Antwort schreibst du wörtlich in die Datei und committest; auf B schlägst du als A vor, dass die nächste Kaskade
    behebt, was er fand.
 
@@ -192,6 +195,10 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 
 - `{{PRODUKTIVCODE}}` und `{{TEST_ORDNER}}` änderst du nie. Was `plan` an Tests schreibt (im Plan-Ordner),
   committest du nur.
+- Die Tests des Projekts fährst du nur mit `{{PYTHON}} team/werkbank/werkbank.py suite`: wie das T.E.A.M., in
+  einer Kopie mit dem, was git kennt. Was git ignoriert und nicht dem Kit gehört, etwa die Einstellungen, die das
+  Programm beim Ausprobieren im Projektordner anlegt, gehört dem Menschen: Du löschst und verschiebst es nicht,
+  auch nicht, damit Tests grün werden (Kit-BL-502).
 - Du schreibst nur den Auftrag, die Skizzen in der Roadmap, die Antworten in der Fragen-Datei und die Handabnahme.
   Den Status eines Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n>
   "<Status>"`; ist er das Doppel eines behobenen Funds (`stand` schlägt es vor), mit `{{PYTHON}}

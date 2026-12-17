@@ -306,6 +306,20 @@ def funktion_pruefen(wurzel, plan):
 # Werkbank ihre Modelle (K26, BL-33).
 SCHLUSS = "# Zum Schluss: Modelle der Werkbank entladen; ein Modell, das weichen musste, kommt zurück.\n"
 WERKBANK = "team/werkbank/werkbank.py"
+# Welle S48 (Kit-BL-502): Die volle Suite der Vollautomatik läuft wie plan und bau in einer Wegwerf-Kopie mit dem,
+# was git kennt (werkbank.py suite). Im Feld legte die Handabnahme eine Datei an, die git ignoriert; zwei alte Tests
+# lasen sie mit, und bau hielt vor der ersten Stufe an, wo plan den Bestand grün fand. Nur für Stacks mit pytest.
+SUITE = ("# Die volle Suite wie plan und bau: in einer Kopie mit dem, was git kennt (Kit-BL-502)\n"
+         f"export TEAM_SMOKE_TEST='python3 {WERKBANK} suite'\n")
+
+
+def _mit_suite(wurzel):
+    """Ob die Sequenz die volle Suite mit werkbank.py suite fährt: bei jedem Stack mit pytest (Kit-BL-502); eine
+    werkbank.toml, die sich nicht lesen lässt, zählt wie keine."""
+    try:
+        return bausteine.mit_pytest(wege.stack(wurzel))
+    except wege.WegFalsch:
+        return True
 
 
 def _bahn(bahn):
@@ -389,11 +403,12 @@ def ohne_ende(zeile):
     return zeile
 
 
-def skript(plan, fokus_text, bahn=None):
+def skript(plan, fokus_text, bahn=None, suite=True):
     """Die Sequenz von plan als Skript in der Bahn bash oder pwsh (Kit-BL-460). Es wechselt in die Wurzel des Repos
     und setzt Zeiger und Stufe nur, wenn .ralph-plan noch nicht plan nennt: Nach einem Halt fährt derselbe Befehl ab
     der Stufe des Loops weiter. Dann die Kette aus Konsistenz-Check, Start und Abschluss des Architekten; ihr Exit ist
-    der des Skripts. entladen läuft danach immer, auch nach Strg+C."""
+    der des Skripts. entladen läuft danach immer, auch nach Strg+C. Mit suite (bash) fährt die Vollautomatik ihre
+    volle Suite mit werkbank.py suite (Welle S48, Kit-BL-502)."""
     bahn = _bahn(bahn)
     nr = abschluss.kaskade(plan)
     kopf = (f"# Sequenz der Kaskade {nr}, geschrieben von werkbank.py aushaertung aus {plan} (Kit-BL-460).\n"
@@ -433,6 +448,7 @@ def skript(plan, fokus_text, bahn=None):
             + "fi\n"
             + f'echo "Kaskade {nr} ab Stufe $(cat .ralph-state 2>/dev/null)"\n'
             + zwei
+            + (SUITE if suite else "")
             + "# Strg+C beendet die Kette, nicht das Skript: entladen läuft danach noch\n"
             + "trap : INT\n"
             + "# shellcheck disable=SC2016 # Der Fokus ist Text: ein $ darin bleibt stehen\n"
@@ -452,14 +468,15 @@ def skript_schreiben(wurzel, plan, fokus_text, bahn=None):
     pfad = Path(wurzel) / plan[:-3] / SKRIPT[bahn]
     pfad.parent.mkdir(parents=True, exist_ok=True)
     with open(pfad, "w", encoding="utf-8-sig" if bahn == "pwsh" else "utf-8", newline="\n") as f:
-        f.write(skript(plan, fokus_text, bahn))
+        f.write(skript(plan, fokus_text, bahn, suite=_mit_suite(wurzel)))
     return pfad
 
 
-def sequenz(plan, fokus_text, bahn=None):
+def sequenz(plan, fokus_text, bahn=None, suite=True):
     """Die Scharfschalt-Sequenz des Kits für plan, kopierfertig in der Bahn bash oder pwsh: Zeiger und Stufe,
     dann Fokus, Konsistenz-Check, Start und Abschluss in einer Zeile, zum Schluss entladen. Seit Welle S33 nennt
-    sie vorn den einen Befehl, der dasselbe als Skript fährt (Kit-BL-460)."""
+    sie vorn den einen Befehl, der dasselbe als Skript fährt (Kit-BL-460); mit suite (bash) davor die Zeile, mit der
+    die Vollautomatik ihre volle Suite in der Kopie fährt (Welle S48, Kit-BL-502)."""
     bahn = _bahn(bahn)
     nr = abschluss.kaskade(plan)
     vorher = (f"Erzeugt von `werkbank.py aushaertung` aus `{plan}`. Vorher mit Exit 0: `architekt plan` und "
@@ -482,6 +499,7 @@ def sequenz(plan, fokus_text, bahn=None):
             f"echo {plan} > .ralph-plan\n"
             f"echo 1 > .ralph-state\n"
             f"# 2. Fokus, Konsistenz-Check, Start, dann der Abschluss des Architekten\n"
+            + (SUITE if suite else "") +
             f"(export TEAM_REDTEAM_FOCUS='{fokus_text}'; ./vollautomatik.sh --pruefen && ./vollautomatik.sh) && "
             f"./architekt.sh abschluss\n"
             + SCHLUSS + f"python3 {WERKBANK} entladen\n```\n")
@@ -615,7 +633,7 @@ def verb(plan, lokal=None):
         sequenz_pfad = wurzel / plan_ohne_md / "sequenz.md"
         sequenz_pfad.parent.mkdir(parents=True, exist_ok=True)
         with open(sequenz_pfad, "w", encoding="utf-8", newline="\n") as f:
-            f.write(sequenz(plan, text))
+            f.write(sequenz(plan, text, suite=_mit_suite(wurzel)))
         skript_schreiben(wurzel, plan, text)
 
         print(f"Plan bereit: {plan}")

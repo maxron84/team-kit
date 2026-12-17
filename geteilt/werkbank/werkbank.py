@@ -305,6 +305,11 @@ HILFE_ENDE = """Verben:
                                 (passt), B (etwas stimmt nicht) oder C (spaeter). stand nennt sie als
                                 Schritt 5, wenn die Kaskade den Produktivcode geaendert hat
                                 Exit 2: keine Kaskade mit Doc
+  suite                         Die volle Suite des Projekts, wie das T.E.A.M. sie faehrt (Welle S48): pytest
+                                in einer Wegwerf-Kopie mit dem, was git kennt, wie plan und bau; was git
+                                ignoriert (etwa Dateien, die das Programm beim Ausprobieren anlegt), sieht
+                                sie nicht. Die Sequenz faehrt damit die volle Suite der Vollautomatik
+                                Exit: der der Suite
   fakten <plan> [<antwort> [<teil>]]
                                 Gedaechtnisstuetze des Beraters, ohne Modell: die Belege der ersten
                                 offenen Antwort der Fragen-Datei (oder der genannten, 1 bis 6), was das
@@ -442,6 +447,7 @@ def _parser():
     dp = verben.add_parser("doppel", add_help=False, help="Beweis eines Doppels, ohne Modell")
     dp.add_argument("hm")
     dp.add_argument("--setzen", action="store_true")
+    verben.add_parser("suite", add_help=False, help="volle Suite wie das T.E.A.M.: in einer Kopie, was git kennt")
     ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
@@ -930,6 +936,28 @@ def _entladen():
     return EXIT_OK
 
 
+def _suite(wurzel):
+    """Welle S48 (Kit-BL-502): die volle Suite wie das T.E.A.M. (bausteine.smoke_test): pytest in einer Wegwerf-Kopie
+    mit dem, was git kennt. Zuerst eine Zeile, wie sie läuft, dann ihre Ausgabe; die letzte Zeile bleibt die von
+    pytest (fakten liest sie). Exit der der Suite. Die Sequenz setzt diesen Befehl als TEAM_SMOKE_TEST: So fährt
+    auch die Vollautomatik ihre volle Suite in der Kopie."""
+    import bausteine
+    import wege
+    try:
+        stack = wege.stack(wurzel)
+    except wege.WegFalsch as fehler:
+        print(f"{PROGRAMM}: suite: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    if bausteine.mit_pytest(stack):
+        print("suite: pytest in einer Wegwerf-Kopie mit dem, was git kennt, wie das T.E.A.M. (Kit-BL-502)", flush=True)
+    try:
+        code, ausgabe, _ = bausteine.smoke_test(wurzel, stack)
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+    sys.stdout.write(ausgabe if not ausgabe or ausgabe.endswith("\n") else ausgabe + "\n")
+    return code
+
+
 def main(argv=None):
     for strom in (sys.stdout, sys.stderr):
         strom.reconfigure(errors="replace")
@@ -991,6 +1019,8 @@ def main(argv=None):
         return fakten.main(args.werte, Path(os.getcwd()))
     if args.verb == "handabnahme":
         return handabnahme.main(args.werte, Path(os.getcwd()))
+    if args.verb == "suite":
+        return _suite(Path(os.getcwd()))
     if args.verb == "wissen":
         return wissen.main(args.werte, Path(os.getcwd()))
     parser.print_help()
