@@ -789,6 +789,18 @@ Antwort auf die Bitte um eine Verdichtung bekommen keinen Stempel. Den Stempel
 im Verlauf nimmt der Vermittler immer heraus, auch ausgeschaltet. Gegenprobe 6
 von 6. Ins Feld erst nach der Freigabe des Owners.
 
+**Nachweis S49, am Stand `991f6e6`:** `test_bl506_s49_zeitstempel_in_cline.py`
+mit 7 Fällen, Gegenprobe 6 von 6, alle 248 Tests rund um den Vermittler grün.
+Werkbank-Suite 2803 passed, Kit-Suite rot nur `test_bl173`, `kit-test.sh` grün
+in 1915 s (Suite der Werkbank in der Installation 2772 passed, Regressionstests
+mit `--lokal` 2060 passed).
+
+**Im Feld** auf das Wort des Owners, wörtlich: „Du darfst sofort einspielen ohne
+Rückfrage.“ Eingespielt um 19:35, gleich nach dem Nachweis, in seiner Pause
+(`8ab8034`, 4 Pfade, Selbsttest 2060 und 2772 passed, Projektdaten unverändert).
+Das Howto änderte sich mit S48 und S49 um je einen Satz; der Owner kopiert es
+einmal neu nach `raw/`.
+
 ## S48 — Was der Bau von Kaskade 10 zeigte (gebaut am 2026-12-17)
 
 Mit S46 und S47 im Feld schrieb der Owner um 13:26 „Weiter“ und gab „A“. Der
