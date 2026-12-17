@@ -18,4 +18,4 @@ Projekts ein, aus dem Namen seines Ordners.
 | Befehle zum Kopieren | Kopieren, kopierfertig, sudo, root, printf %q, nicht ausführen | `kopieren.md` |
 | Tests mit pytest | pytest, Abnahmetest, subprocess, tmp_path, Attrappe, conftest, monkeypatch, Spur | `tests.md` |
 | Stil | Stil, Kommentar, local, Einrückung, printf, echo, lesbar, Konvention | `stil.md` |
-| Fallen | set -e, pipefail, Pipe, Zähler, zählt, Schleife, read, Subshell, Unterprozess, cd, grep -q, head, Rechnen | `fallen.md` |
+| Fallen | set -e, pipefail, Pipe, Zähler, zählt, Schleife, read, Subshell, Unterprozess, cd, grep -q, head, Rechnen, Ersatz, kodier, dekodier, entkodier | `fallen.md` |

@@ -1185,10 +1185,10 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         if allein:
             return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. {spuren_satz(allein, neu, von)} Der Plan "
                        f"ist nicht committet: erst werkbank.py verwerfen {a['plan']} (Kit-BL-475)")
-        return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. Ändert die Stufe dieses Verhalten mit Absicht, "
-                   f"nennt der Auftrag die Testdatei (etwa: Geänderte Datei: {fremd[0]}), und plan passt sie an; sonst "
-                   f"ist die Vorlage falsch. Der Plan ist nicht committet: erst werkbank.py verwerfen {a['plan']} "
-                   "(Kit-BL-453)")
+        return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}.{_woran_satz(ausgabe)} Ändert die Stufe dieses "
+                   f"Verhalten mit Absicht, nennt der Auftrag die Testdatei (etwa: Geänderte Datei: {fremd[0]}), und "
+                   f"plan passt sie an; sonst ist die Vorlage falsch. {GEAENDERT} Der Plan ist nicht committet: erst "
+                   f"werkbank.py verwerfen {a['plan']} (Kit-BL-453)")
     for datei, faelle in rot.items():
         alt = angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8")
         with openrouter.sitzung(url, wurzel) as sitzung:
@@ -1206,6 +1206,107 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         s.setdefault("bestand", []).append(datei)
     return 0, (f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(s['bestand'])} (der Auftrag nennt "
                "sie; Kit-BL-453)")
+
+
+# Welle S47 (Kit-BL-496, Kit-BL-500)
+VORAB_RUNDEN = 1
+VORAB_KERN = 500
+GEAENDERT = ("Mit Absicht heißt: Die Schnittstelle des Auftrags verlangt genau die Änderung, die der rote Fall prüft. "
+             "Sonst gilt, was er prüft, weiter: Dann nennt die Schnittstelle in einem Satz, was bleibt, und die "
+             "Testdatei steht nicht im Auftrag (Kit-BL-500).")
+VORAB = ("Deine Vorlage macht vorhandene Tests des Projekts rot, und der Auftrag nennt ihre Dateien nicht als "
+         "geändert: {faelle}. Was sie prüfen, gilt weiter. Schreib den Text der Stufe neu, so dass diese Tests grün "
+         "bleiben und die Stufe baut, was der Auftrag verlangt. So sind sie rot gegen deine Vorlage: {kern}")
+
+
+def _fall(datei, name):
+    return f"{datei}::{name}" if name else datei
+
+
+def _nur_faelle(ausgabe, faelle):
+    """Aus einer Ausgabe von pytest (--tb=short) nur die Abschnitte und Zeilen FAILED oder ERROR der Fälle (Datei::Name;
+    Welle S47): So sieht die Runde einer Stufe nicht die Fälle, die schon eine frühere Stufe rot macht. Findet es
+    keinen Abschnitt, die ganze Ausgabe."""
+    namen = [f.split("::", 1)[1] for f in faelle if "::" in f]
+    teile, drin = [], False
+    for zeile in ausgabe.split("\n"):
+        kopf = re.fullmatch(r"_{3,} (\S+) _{3,}", zeile.strip())
+        if kopf:
+            drin = any(re.search(rf"(?<![\w]){re.escape(n)}(?![\w])", kopf.group(1)) for n in namen)
+        elif zeile.startswith("="):
+            drin = False
+        if drin or (zeile.startswith(("FAILED", "ERROR")) and any(f in zeile for f in faelle)):
+            teile.append(zeile)
+    return "\n".join(teile) if any(z.strip().startswith("E ") for z in teile) else ausgabe
+
+
+def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
+    """Welle S47 (Kit-BL-496): gleich nach dem Plan, vor dem ersten Abnahmetest, je Stufe die vorhandenen Tests ihrer
+    Datei (bestand_tests) gegen die Vorlagen bis zu ihr. Neu rot ist ein Fall, den keine frühere Stufe schon rot
+    machte, dessen Datei der Auftrag nicht nennt und die auch allein rot ist (selbstpruefung.allein_gruen; rot nur im
+    ganzen Lauf prüft bestand_pruefen danach, Welle S38). Dann bekommt die Vorlage der Stufe VORAB_RUNDEN Runden
+    (VORAB mit den Fällen und dem Kern der Ausgabe, wiederholung_menschen über anfrage_vorlage, vorlage_lesen, fragen;
+    Quelle #vorab-<n>), texte ändert sich an Ort und Stelle, und der Plan wird neu geschrieben; ein neuer Text, mit dem
+    ein Stück aus der Schnittstelle in keiner Vorlage mehr steht, ist nicht in Form (wortlaut_fehler, der nächste
+    Versuch nennt es). Bleibt es rot, merkt es sich die Fälle mit dem Kern (_woran) und prüft die nächste Stufe.
+    Liefert (0, "") oder (7, Satz) mit allen Stufen auf einmal.
+
+    Im Feld (Kaskade 10, 2026-12-16/17) hielt plan je Lauf an einer Stufe, erst nach 18 bis 37 Minuten, wenn ihr
+    Abnahmetest schon geschrieben war; jeder neue Lauf schnitt anders. Eine der Vorlagen ließ eine zweite Meldung
+    auf stderr durch, die ein alter Test zu Recht nicht zuließ."""
+    wurzel, sprache = Path(wurzel), a.get("sprache", PY)
+    gesehen, offen = set(), []
+    stuecke = selbstpruefung.wortlaut(a["rumpf"])
+
+    def fehlen(liste):
+        codes = [_CODE.findall(x)[0][2] for x in liste]
+        return {x for _, x, _ in selbstpruefung.fehlende(stuecke, codes, *(k.name for k in _s(sprache)))}
+
+    def lesen(text, i, s):
+        neu = vorlage_lesen(text, s["neu"], *_s(sprache))
+        weg = sorted(fehlen(texte[:i] + [neu] + texte[i + 1:]) - fehlen(texte))
+        if weg:
+            raise NichtInForm(" ".join(wortlaut_fehler(x, _CODE.findall(neu)[0][2], *_s(sprache)) for x in weg))
+        return neu
+
+    for i, s in enumerate(schnitt):
+        tests = bestand_tests(wurzel, a, schnitt, s["nr"])
+        runden = VORAB_RUNDEN
+        while tests:
+            stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], texte[:i + 1])]
+            gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests)
+            rot = {} if gruen else _rote_faelle(ausgabe)
+            neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen] for d in rot if d not in a["text"]}
+            neu = {d: faelle for d, faelle in neu.items() if faelle}
+            allein = selbstpruefung.allein_gruen(wurzel, stufen, sorted(neu)) if neu else []
+            faelle = [_fall(d, f) for d in sorted(neu) if d not in allein for f in neu[d]]
+            if not faelle:
+                break
+            teil = _nur_faelle(ausgabe, faelle)
+            if runden <= 0:
+                offen.append((s, faelle, _woran(teil, VORAB_KERN)))
+                gesehen.update(faelle)
+                break
+            runden -= 1
+            fehler = [VORAB.format(faelle=", ".join(faelle), kern=_rot_kern(teil))]
+            meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
+                                                     fehler, MODELL)
+            with openrouter.sitzung(url, wurzel) as sitzung:
+                sitzung.modell(MODELL)
+                text, _ = fragen(url, meldung, lambda t, i=i, s=s: lesen(t, i, s), notizen,
+                                 f"{a['plan']}#vorab-{s['nr']}")
+            if text is not None:
+                texte[i] = text
+                (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+    if not offen:
+        return 0, ""
+    teile = "; ".join(f"Stufe {s['nr']} ({s['titel']}): {', '.join(faelle)}" + (f" {STRICH} woran: {w}" if w else "")
+                      for s, faelle, w in offen)
+    beispiel = offen[0][1][0].split("::")[0]
+    return 7, ("Die Vorlagen machen vorhandene Tests rot, die der Auftrag nicht nennt, auch nach einer Runde je Stufe: "
+               f"{teile}. Ändert eine Stufe dieses Verhalten mit Absicht, nennt der Auftrag die Testdatei (etwa: "
+               f"Geänderte Datei: {beispiel}), und plan passt sie an. {GEAENDERT} Der Plan ist nicht committet: erst "
+               f"werkbank.py verwerfen {a['plan']} (Kit-BL-496)")
 
 
 def plan_text(a, schnitt, texte, fokus):
@@ -1376,6 +1477,21 @@ def _rot_kern(ausgabe):
     return " | ".join(kern)[-ROT_ZEICHEN:]
 
 
+def _woran(ausgabe, zeichen=ROT_ZEICHEN):
+    """Woran Tests rot sind (Welle S47, Kit-BL-497): die Zeilen mit E am Anfang aus einer Ausgabe von pytest
+    (--tb=short), je ohne doppelte Leerzeichen, mit „ | “ verbunden, höchstens die letzten zeichen Zeichen; ohne
+    solche Zeilen leer. Die Zeile FAILED kürzt pytest auf die Breite des Terminals („ - ...“): Im Feld stand im Halt
+    nur der Name des Tests, und der Berater baute den Fall zehn Minuten lang von Hand nach."""
+    kern = [" ".join(z.split()) for z in ausgabe.split("\n") if z.strip().startswith("E ")]
+    return " | ".join(z for z in kern if z != "E")[-zeichen:]
+
+
+def _woran_satz(ausgabe):
+    """Der Satz Woran: … für einen Halt (Welle S47, Kit-BL-497); ohne Zeilen mit E leer."""
+    woran = _woran(ausgabe, VORAB_KERN)
+    return f" Woran: {woran}." if woran else ""
+
+
 def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
     """Die Selbstprüfung der Stufe nr (K32): ihr Abnahmetest aus dem Plan (bauauftrag.lies), mit test dieser Text statt
     der Datei, gegen die Vorlagen der Stufen 1 bis nr in einer Wegwerf-Kopie (selbstpruefung.gruen). Liefert (grün,
@@ -1472,7 +1588,9 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             zeilen = [z for z in ausgabe.strip().split("\n") if z.strip()] or ["rot"]
             zeile = next((z for z in reversed(zeilen) if z.startswith(("FAILED", "ERROR"))), zeilen[-1])
             wo = "" if frueher is None else f" (der Test von Stufe {k})"
-            return 6, f"rot nach den Runden{wo}: {zeile[:200]}"
+            # Welle S47 (Kit-BL-497): Kürzt pytest die Zeile („ - ...“), sagt der Kern der Ausgabe, woran
+            woran = _woran(ausgabe, VORAB_KERN) if zeile.rstrip().endswith("...") or len(zeile) > 200 else ""
+            return 6, f"rot nach den Runden{wo}: {zeile[:200]}" + (f"; woran: {woran}" if woran else "")
         rest[s["nr"]] -= 1
         # Welle S13a (BL-410): einen Grund, den das Programm selbst erkennt, urteilt keine Runde; im vierten Plan in
         # Bash schrieben zwei Runden die falsche Seite neu
@@ -1632,6 +1750,10 @@ def _lauf(wurzel, a, url, notizen, stand):
             return 6, f"Fokus nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
     with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
         f.write(plan_text(a, schnitt, texte, fokus))
+    # Welle S47 (Kit-BL-496): die vorhandenen Tests aller Stufen vor dem ersten Abnahmetest, mit einer Runde je Stufe
+    code, satz = bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus)
+    if code != 0:
+        return code, f"Plan geschrieben: {a['plan']}; {satz}"
     angepasst, saetze = {}, []
     for s in schnitt:
         # Welle S13a (BL-410): was der Testschreiber über den Ablauf der Stufe wissen muss, schon beim ersten Test

@@ -17,6 +17,8 @@
 - `cd` kann scheitern; besser nicht wechseln und mit ganzen Pfaden arbeiten, sonst `cd -- "$ordner" || return 1`.
 - Ein Glob ohne Treffer bleibt als Text stehen: `for datei in "$ordner"/*.txt` läuft dann einmal mit `*.txt`.
   Prüf `[[ -e "$datei" ]] || continue` in der Schleife.
+- Im Ersatz von `${wert//muster/ersatz}` steht `&` für den Treffer (Bash 5.2), auch aus einer Variablen:
+  `${url//%26/&}` lässt `%26` stehen. Schreib `\&` oder den Ersatz in Anführungszeichen: `"${url//%26/"&"}"`.
 
 ## Beispiel
 
@@ -47,6 +49,12 @@ erste_zeile() {
     printf '%s\n' "${ausgabe%%$'\n'*}"
 }
 
+# Macht aus %26 wieder ein &: im Ersatz mit Backslash, sonst steht & für den Treffer.
+entkodieren() {
+    local wert="$1"
+    printf '%s\n' "${wert//%26/\&}"
+}
+
 # Jede .txt im Ordner; ohne Treffer keine Runde.
 liste_txt() {
     local ordner="$1" datei
@@ -63,6 +71,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
         erste_zeile printf '%s\n' "erste" "zweite"
     fi
     liste_txt "${TMPDIR:-/tmp}"
+    entkodieren "a=1%26b=2"
 fi
 ```
 
@@ -72,3 +81,4 @@ fi
 - `cat datei | while read zeile; do zahl=$((zahl + 1)); done`: Danach ist `zahl` wie vorher.
 - Ein Befehl in `if !` oder vor `||` in der Annahme, `set -e` fange seine inneren Fehler.
 - `x="$(befehl)"` und erst Zeilen später `$?` prüfen: Prüf den Befehl, wo er steht.
+- `amp="&"; wert="${wert//%26/$amp}"`: Auch so steht `&` für den Treffer, und `%26` bleibt.

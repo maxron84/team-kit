@@ -251,6 +251,19 @@ def testfehler(text):
     return fehler
 
 
+def syntax_satz(text):
+    """Welle S47 (Kit-BL-498): wo ein Test kein Python ist, für die Wiederholung und den Halt: Syntax: <Grund>, Zeile
+    <n>: <die Zeile, höchstens 120 Zeichen>; ist der Text Python, nur Syntax. testfehler bleibt bei Syntax: Im Feld
+    bekam das Modell dreimal nur dieses Wort zurück, schrieb dreimal einen Test, der kein Python war, und plan hielt
+    nach sieben Minuten mit dem Grund Syntax an."""
+    try:
+        ast.parse(text)
+    except SyntaxError as fehler:
+        zeile = (fehler.text or "").strip()
+        return f"Syntax: {fehler.msg}, Zeile {fehler.lineno}" + (f": {zeile[:120]}" if zeile else "")
+    return "Syntax"
+
+
 def importfehler(text, wurzel, neu):
     try:
         tree = ast.parse(text)
@@ -353,7 +366,7 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         summen["versuche"] += 1
         leer = 0
         test = test_text(antwort)
-        fehler = testfehler(test)
+        fehler = [syntax_satz(test) if f == "Syntax" else f for f in testfehler(test)]  # Welle S47 (Kit-BL-498)
 
         if not fehler and wurzel is not None:
             fehler = importfehler(test, wurzel, neu)

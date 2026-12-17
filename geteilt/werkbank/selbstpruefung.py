@@ -351,6 +351,12 @@ def angelegt(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMOKE_
     return _lauf_mit_spuren(wurzel, stufen, tests, dateien, frist_s)
 
 
+def allein_gruen(wurzel, stufen, rote, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
+    """Die Testdateien aus rote, die allein gegen die Vorlagen der stufen grün sind (Welle S38, als eigene Funktion seit
+    Welle S47 für planer.bestand_vorab): Rot sind sie dann nur im ganzen Lauf, und ein anderer Test stört sie."""
+    return [d for d in rote if _lauf_mit_spuren(wurzel, stufen, [d], dateien, frist_s)[0]]
+
+
 def spuren(wurzel, stufen, tests, rote, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
     """Welle S38 (Kit-BL-475): warum vorhandene Tests gegen die Vorlagen rot sind, ohne Modell. Je Datei aus rote
     allein: Ist sie so grün, stört sie ein anderer Test. Dann der ganze Lauf von tests: welche Dateien er neu im
@@ -360,7 +366,7 @@ def spuren(wurzel, stufen, tests, rote, dateien=None, frist_s=bausteine.FRIST_SM
     Im Feld (Kaskade 8, 2026-12-15) hielt plan viermal an, weil die Vorlage zwei Tests rot machte; rot waren sie nur im
     ganzen Lauf: Zwei andere Tests legten dort eine Konfigurationsdatei an, sobald die Vorlage das Skript bis zum
     Schreiben kommen ließ, und die zwei lasen sie. Der Berater suchte das anderthalb Stunden."""
-    allein = [d for d in rote if _lauf_mit_spuren(wurzel, stufen, [d], dateien, frist_s)[0]]
+    allein = allein_gruen(wurzel, stufen, rote, dateien, frist_s)
     if not allein:
         return [], [], {}
     neu = sorted(_lauf_mit_spuren(wurzel, stufen, tests, dateien, frist_s)[1])

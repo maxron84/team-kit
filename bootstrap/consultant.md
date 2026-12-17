@@ -60,7 +60,8 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest; nennt der Auftrag eine
    Datei unter dem Testordner, die es nicht gibt, hält `plan` vor dem Modell an (Exit 46). Ändert die Kaskade
    mit Absicht ein Verhalten, das ein vorhandener Test prüft, nennt der Auftrag die Testdatei (Geänderte Datei:
-   <Pfad>); `plan` passt ihre Fälle dann an. Welche Tests das sind, suchst du vorher: `grep -rln -- '<Name>'
+   <Pfad>); `plan` passt ihre Fälle dann an. Mit Absicht heißt: Die Schnittstelle verlangt genau die Änderung,
+   die der Fall prüft. Welche Tests das sind, suchst du vorher: `grep -rln -- '<Name>'
    {{TEST_ORDNER}}` für jede Funktion, jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die
    Hilfe). Fehlt eine Datei, hält `plan` erst nach dem Modell an (Exit 46).
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
@@ -115,6 +116,12 @@ Sagt `plan`, rote Tests seien allein grün und andere Tests legten eine Datei im
 Ursache, und du suchst nicht weiter: Du nennst die Tests, die anlegen, im Auftrag je in einer Zeile wie `plan` sie
 nennt (`Geänderte Datei: <Pfad>`), committest und fährst `plan` neu; die roten Tests nennst du nicht. `plan` passt die
 Tests, die anlegen, selbst an.
+Sagt `plan`, eine Vorlage mache vorhandene Tests rot, die der Auftrag nicht nennt, steht dabei, woran sie rot sind,
+und die Vorlage hatte schon eine Runde, sie zu richten. Eine Testdatei nennst du dann nur als `Geänderte Datei`, wenn
+die Schnittstelle des Auftrags genau die Änderung verlangt, die ihr roter Fall prüft (etwa einen neuen Satz in einem
+Text, den der Test wörtlich prüft). Sonst gilt, was der Test prüft, weiter, auch wenn die Änderung klein aussieht
+(etwa eine Meldung mehr auf stderr): Du schreibst in die Schnittstelle einen Satz, was bleibt, nennst die Testdatei
+nicht, committest und fährst `plan` neu. Ist es dir unklar, fragst du den Menschen mit A und B, in seinen Worten.
 Lehnt `bau` eine Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, fährst du die Sequenz nicht noch einmal
 und baust sie in keinen Befehl ein: `stand` sagt, wie es weitergeht.
 Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Gib dem Menschen gleich
