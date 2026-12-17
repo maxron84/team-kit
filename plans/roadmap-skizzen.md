@@ -1063,4 +1063,7 @@ sqlite3 trägt das Kit heute. HTML/CSS/JS braucht Node.js auf der Maschine, die
 Probe (`BL-394`) und die Welle `BL-395`; Dart/Flutter die Probe und `BL-396`,
 dazu Android-SDK und Emulator, der Emulator ohne die Karte des Modells. Offen
 ist die Frage an den Owner, ob HTML/CSS/JS vor PowerShell kommt, das die
-Werkbank auf der Windows-Maschine lernt (`BL-387`).
+Werkbank auf der Windows-Maschine lernt (`BL-387`). **Entschieden am selben
+Abend (Owner), wörtlich:** „PowerShell ganz hinten dran, Windows Maschine.“
+Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, Dart/Flutter,
+zuletzt PowerShell auf der Windows-Maschine.

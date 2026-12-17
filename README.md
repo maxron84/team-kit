@@ -129,9 +129,9 @@ das Modell braucht, gibt der Berater es ab und nimmt es danach wieder.
 
 **Sprachen des Produkts** sind **Python und Bash**, beide mit Karten im Wissen
 je Sprache, die das Modell beim Planen bekommt (`werkbank.py wissen bash`). Die
-nächsten kommen erst nach einer Probe mit dem lokalen Modell: PowerShell unter
-Windows (`BL-387`), ein Frontend in plain HTML, CSS und JS, dann Dart/Flutter
-(`BL-394` bis `BL-396`).
+nächsten kommen erst nach einer Probe mit dem lokalen Modell: ein Frontend in
+plain HTML, CSS und JS, dann Dart/Flutter, zuletzt PowerShell auf der
+Windows-Maschine (`BL-394` bis `BL-396`, `BL-387`).
 
 ### Schnellstart
 
