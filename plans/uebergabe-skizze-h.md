@@ -818,6 +818,22 @@ sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“ Au
 Owners wieder im Projektordner; mit S48 stört sie das T.E.A.M. nicht mehr.
 Ins Feld erst nach der Freigabe des Owners.
 
+**Nachweis S48, am Stand `e5e49b1`:**
+`test_bl501_bl505_s48_was_der_bau_von_k10_zeigte.py` mit 14 Fällen,
+Gegenprobe 17 von 17. Werkbank-Suite 2796 passed, Kit-Suite rot nur
+`test_bl173`, `kit-test.sh` grün in 1913 s (Suite der Werkbank in der
+Installation 2765 passed, Regressionstests mit `--lokal` 2060 passed). Vorher,
+nur lesend gegen das Feld: `werkbank.py suite` des Kits 101 passed, mit der
+Datei des Owners im Projektordner; pytest dort selbst 2 rot, 99 grün.
+
+**Im Feld** auf „A“ des Owners (gefragt: S48 einspielen, sobald der Nachweis
+grün ist): eingespielt um 18:38 (`c68ef3b`, 11 Pfade, Selbsttest 2060 und 2765
+passed, Projektdaten unverändert; die Datei des Owners blieb liegen). `stand`
+dort nennt Kaskade 10 abgeschlossen, die Handabnahme mit B und als Nächstes, was
+Antwort 5 offen lässt, dann den Auftrag der nächsten Kaskade;
+`werkbank.py suite` dort 101 passed. Das Howto änderte sich um einen Satz
+(Schritt 7); der Owner kopiert es selbst nach `raw/`.
+
 ## S47 — Was fünf Läufe von `plan` ohne Plan zeigten (gebaut am 2026-12-17)
 
 Am Vorabend um 21:38 gab der Owner dem Berater „A“ für Kaskade 10. Bis 11:50
