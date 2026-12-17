@@ -360,6 +360,49 @@ def eintrag(zeit, rolle, frage_text, antwort_text):
     return f"## {zeit}\n\n**{wer}:** {frage_text or '(leer)'}\n\n**Consultant:** {antwort_text or '(leer)'}\n\n"
 
 
+# Welle S49 (Kit-BL-506): Der Owner am 2026-12-17: „außerdem möchte ich Timestamps in Cline haben.“ Cline 4.1.28 zeigt
+# zu einer Nachricht keine Zeit und hat dafür keine Einstellung. Der Vermittler setzt vor jede Antwort des Beraters mit
+# Text Datum und Uhrzeit, in eine eigene Zeile. Aus dem Verlauf, den Cline mit der nächsten Anfrage schickt, nimmt er
+# sie wieder heraus, bevor das Modell ihn sieht: So ahmt das Modell den Stempel nicht nach.
+STEMPEL = re.compile(r"\A\s*`\d{2}\.\d{2}\. \d{2}:\d{2}`\s+")
+
+
+def stempel():
+    """Der Zeitstempel vor einer Antwort des Beraters: Datum und Uhrzeit des Rechners in Backticks, dann eine
+    Leerzeile, etwa `17.12. 18:05` (Kit-BL-506)."""
+    return f"`{time.strftime('%d.%m. %H:%M')}`\n\n"
+
+
+def zeit_an():
+    """Ob der Vermittler die Antworten stempelt: ja, außer mit WERKBANK_BERATER_ZEIT=aus (Kit-BL-506). Die Tests von
+    vor Welle S49 prüfen den Strom ohne Stempel; ihre conftest schaltet ihn ab."""
+    return os.environ.get("WERKBANK_BERATER_ZEIT", "").strip().lower() not in ("aus", "0", "nein", "off")
+
+
+def ohne_stempel(inhalt):
+    """(der Inhalt einer Nachricht des Beraters ohne den Zeitstempel vorn, ob einer dort stand): ein Text, oder eine
+    Liste, deren erstes Textstück ihn trägt (Kit-BL-506)."""
+    if isinstance(inhalt, str):
+        neu = STEMPEL.sub("", inhalt, count=1)
+        return neu, neu != inhalt
+    if isinstance(inhalt, list):
+        for i, teil in enumerate(inhalt):
+            if isinstance(teil, dict) and teil.get("type") == "text" and isinstance(teil.get("text"), str):
+                neu = STEMPEL.sub("", teil["text"], count=1)
+                if neu == teil["text"]:
+                    break
+                return inhalt[:i] + [dict(teil, text=neu)] + inhalt[i + 1:], True
+    return inhalt, False
+
+
+def verdichtung(nachrichten):
+    """Ob die Anfrage Clines Bitte um eine Verdichtung ist: Die letzte Nachricht, von user, beginnt mit VERDICHTUNG.
+    Ihre Antwort bekommt keinen Zeitstempel (Kit-BL-506)."""
+    letzte = nachrichten[-1] if isinstance(nachrichten, list) and nachrichten else None
+    return (isinstance(letzte, dict) and letzte.get("role") == "user"
+            and _inhalt(letzte.get("content")).lstrip().startswith(VERDICHTUNG))
+
+
 class _Vermittler(http.server.BaseHTTPRequestHandler):
     """Reicht jede Anfrage an ziel weiter und die Antwort Stück für Stück zurück (K30). Mit datei hält er jede
     Anfrage an .../chat/completions samt Antwort dort fest (eintrag, angehängt). Einen Rumpf in Stücken
@@ -453,13 +496,24 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             with self.sperre:
                 self.zustand["hinweise"].append(hinweis_an_das_modell(funde))
 
+    def _stempeln(self, nachricht):
+        """Welle S49 (Kit-BL-506): der Zeitstempel vor den Text von nachricht (ein delta des Stroms oder die message
+        ohne Strom), wenn er das erste Stück Text der Antwort ist; danach nicht mehr."""
+        text = nachricht.get("content")
+        if getattr(self, "_gestempelt", True) or not isinstance(text, str) or not text.strip():
+            return
+        nachricht["content"] = stempel() + text
+        self._gestempelt = True
+
     def _strom_ereignis(self, ereignis):
         """Ein SSE-Ereignis (Zeilen ohne den trennenden Leerzeile): reasoning_content aus den
-        data:-Zeilen streichen; alle anderen Zeichen bleiben."""
+        data:-Zeilen streichen und vor das erste Stück Text den Zeitstempel (Welle S49); alle anderen Zeichen
+        bleiben."""
         zeilen = ereignis.split(b"\n")
         ergebnis = []
         for zeile in zeilen:
-            if zeile.startswith(b"data:") and b"reasoning_content" in zeile:
+            offen = not getattr(self, "_gestempelt", True) and b'"content"' in zeile
+            if zeile.startswith(b"data:") and (b"reasoning_content" in zeile or offen):
                 try:
                     daten = json.loads(zeile[5:])
                     if isinstance(daten, dict) and isinstance(daten.get("choices"), list):
@@ -467,6 +521,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                             delta = wahl.get("delta") if isinstance(wahl, dict) else None
                             if isinstance(delta, dict) and "reasoning_content" in delta:
                                 del delta["reasoning_content"]
+                            if isinstance(delta, dict):
+                                self._stempeln(delta)
                     ergebnis.append(b"data: " + json.dumps(daten, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
                 except (ValueError, KeyError):
                     ergebnis.append(zeile)
@@ -529,6 +585,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             pass
 
     def _weiter(self):
+        self._gestempelt = True  # Welle S49 (Kit-BL-506): einen Stempel bekommt nur die Antwort auf einen Chat
         if self.fahrer is not None and self.path.split("?")[0].rstrip("/") == FAHREN_PFAD:
             self._fahren_anfrage()
             return
@@ -576,6 +633,12 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         if isinstance(n, dict) and n.get("role") == "assistant" and "reasoning_content" in n:
                             del n["reasoning_content"]
                     geaendert = True
+                for n in daten["messages"]:  # Welle S49 (Kit-BL-506): den Zeitstempel sieht nur Cline
+                    if isinstance(n, dict) and n.get("role") == "assistant":
+                        inhalt, weg = ohne_stempel(n.get("content"))
+                        if weg:
+                            n["content"], geaendert = inhalt, True
+                self._gestempelt = verdichtung(daten["messages"]) or not zeit_an()
                 if not self.schluessel and self.modell and daten.get("model") != self.modell:
                     daten["model"] = self.modell  # Welle S30: das Modell der Werkbank, was Cline auch schickt
                     geaendert = True
@@ -663,7 +726,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 roh = b""
                 while stueck := erg.read1(65536):
                     roh += stueck
-                if "json" in inhalt_typ and b"reasoning_content" in roh:
+                if "json" in inhalt_typ and (b"reasoning_content" in roh or not self._gestempelt):
                     try:
                         daten = json.loads(roh)
                         if isinstance(daten, dict) and isinstance(daten.get("choices"), list):
@@ -671,6 +734,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                                 nachricht = wahl.get("message") if isinstance(wahl, dict) else None
                                 if isinstance(nachricht, dict) and "reasoning_content" in nachricht:
                                     del nachricht["reasoning_content"]
+                                if isinstance(nachricht, dict):
+                                    self._stempeln(nachricht)  # Welle S49 (Kit-BL-506)
                         roh = json.dumps(daten, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                     except (ValueError, KeyError):
                         pass

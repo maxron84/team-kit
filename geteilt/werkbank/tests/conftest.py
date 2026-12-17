@@ -36,6 +36,13 @@ def _eigene_sperre(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _ohne_zeitstempel(monkeypatch):
+    """Welle S49 (Kit-BL-506): Der Vermittler stempelt jede Antwort des Beraters; die Tests von vorher prüfen den Strom
+    ohne Stempel. Die Tests der Welle S49 schalten ihn wieder an."""
+    monkeypatch.setenv("WERKBANK_BERATER_ZEIT", "aus")
+
+
+@pytest.fixture(autouse=True)
 def _eigene_notizen(tmp_path, monkeypatch):
     """Kein Lauf schreibt sein Protokoll in den Arbeitsordner (im Test-Repo oder im Projekt)."""
     monkeypatch.setenv("WERKBANK_NOTIZEN", str(tmp_path / "protokoll-notizen"))
