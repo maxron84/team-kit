@@ -11,6 +11,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Zeitstempel in Cline** (`BL-506`; Skizze H, Welle S49). Vor jeder Antwort des Beraters stehen
+  Datum und Uhrzeit in einer eigenen Zeile; der Vermittler setzt sie davor und nimmt sie aus dem
+  Verlauf wieder heraus, bevor das Modell ihn sieht. `WERKBANK_BERATER_ZEIT=aus` schaltet sie ab.
+
 - **Die Handabnahme nach jeder Kaskade** (`BL-487`; Skizze H, Welle S43). Hat eine Kaskade den
   Produktivcode geändert, nennt `werkbank.py stand` nach der Buchung der Kosten Schritt 5: Der Mensch
   probiert aus, was gebaut ist, bevor die nächste Kaskade beginnt. `werkbank.py handabnahme` legt

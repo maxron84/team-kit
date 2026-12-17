@@ -1081,3 +1081,7 @@ Bau und in der vollen Suite (`BL-502`); „Bestand rot“ nennt vorn, was rot
 ist (`BL-503`); die Handabnahme ruft das Programm, und das Kit prüft die
 Schritte (`BL-504`); die Karte für Tests zeigt eine Attrappe mit einer
 Zeile je Aufruf (`BL-505`).
+
+**S49 gebaut am 2026-12-17** (`55da62d`), auf Wunsch des Owners: Vor jeder
+Antwort des Beraters stehen Datum und Uhrzeit; das Modell sieht sie nicht
+(`BL-506`).

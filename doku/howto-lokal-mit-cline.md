@@ -17,7 +17,7 @@ steht hier, wo du bist und was als Nächstes kommt.
 | Wer | Wo | Was |
 |---|---|---|
 | **Du** | in Cline und im Terminal | Du entscheidest; jeden Lauf gibst du frei oder startest ihn selbst. |
-| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. Nach jeder Kaskade lässt er dich ausprobieren, was gebaut ist (Abschnitt 6, Schritt 7). |
+| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. Nach jeder Kaskade lässt er dich ausprobieren, was gebaut ist (Abschnitt 6, Schritt 7). Vor jeder seiner Antworten stehen Datum und Uhrzeit. |
 | **Die Rollen** | im Loop, nach deinem Befehl | Der Architekt plant, Ralph baut, Harry und Marv suchen Fehler, Frank behebt sie, Axel ermittelt, was Frank nicht schafft. |
 
 Fehler im Kit selbst meldest du mit `./kit-melden.sh`; die behebt, wer das Kit

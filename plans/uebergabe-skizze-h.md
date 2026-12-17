@@ -384,6 +384,7 @@ hinten.
 | S46 | Was nach der ersten Handabnahme geschah: Vor der Frage zum Selbst-Fahren der Satz, was jetzt kommt; ein Auftrag außer Form fällt in `stand` auf — **gefunden 2026-12-16 in `Feld K` an einem Bild des Owners; S46 gebaut 2026-12-16** | `BL-494`, `BL-495` | S |
 | S47 | Was fünf Läufe von `plan` ohne Plan zeigten: die alten Tests aller Stufen gleich nach dem Entwurf, mit einer Runde; Halte sagen, woran; `&` im Ersatz; wann ein alter Test als geändert gilt — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S47 gebaut 2026-12-17** | `BL-496` bis `BL-500` | M |
 | S48 | Was der Bau von Kaskade 10 zeigte: der Hinweis nach einem Lauf bis zur nächsten Eingabe; die Suite des T.E.A.M. überall in der Kopie, `werkbank.py suite`; „Bestand rot“ mit den roten Tests vorn; die Handabnahme ruft das Programm; die Karte für Tests — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S48 gebaut 2026-12-17** | `BL-501` bis `BL-505` | M |
+| S49 | Zeitstempel in Cline: Datum und Uhrzeit vor jeder Antwort des Beraters, das Modell sieht sie nicht — **Wunsch des Owners 2026-12-17; S49 gebaut 2026-12-17** | `BL-506` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -767,6 +768,26 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S49 — Zeitstempel in Cline (gebaut am 2026-12-17)
+
+Auf die Frage, ob S48 nach grünem Nachweis ins Feld geht, schrieb der Owner: „A
+und außerdem möchte ich Timestamps in Cline haben.“ Cline 4.1.28 zeigt zu einer
+Nachricht keine Zeit und hat dafür keine Einstellung; nachgesehen in der
+Erweiterung, dort steht eine Uhrzeit nur im Titel einer Anzeige des Kontos. Jede
+Antwort des Beraters geht durch den Vermittler, und der strich schon das Denken
+aus dem Strom. Dort setzt er jetzt vor das erste Stück Text Datum und Uhrzeit in
+einer eigenen Zeile.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S49 | `consultant.stempel`, `zeit_an`, `ohne_stempel`, `verdichtung`; `Vermittler._stempeln` im Strom und ohne Strom; aus dem Verlauf heraus; die conftest schaltet ihn für die Tests von vorher ab (`BL-506`) | S |
+
+**S49 gebaut** (`55da62d`, 2026-12-17), in einer Kopie des Kits, während der
+Nachweis von S48 lief; danach ins Kit. Eine Antwort nur mit Werkzeugen und die
+Antwort auf die Bitte um eine Verdichtung bekommen keinen Stempel. Den Stempel
+im Verlauf nimmt der Vermittler immer heraus, auch ausgeschaltet. Gegenprobe 6
+von 6. Ins Feld erst nach der Freigabe des Owners.
 
 ## S48 — Was der Bau von Kaskade 10 zeigte (gebaut am 2026-12-17)
 
