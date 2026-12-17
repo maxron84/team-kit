@@ -807,6 +807,19 @@ Schnittstelle verlieren. Gegenprobe 12 von 12. Im Feld nennt
 der Auftrag von Kaskade 10 den alten Test noch als geändert; die Zeile gehört
 heraus. Ins Feld erst nach der Freigabe des Owners.
 
+**Nachweis S47, am Stand `ac0c47a`:**
+`test_bl496_bl500_s47_was_die_laeufe_von_k10_zeigten.py` mit 13 Fällen,
+Gegenprobe 12 von 12. Werkbank-Suite 2782 passed, Kit-Suite rot nur
+`test_bl173`, `kit-test.sh` grün in 1911 s (Suite der Werkbank in der
+Installation 2752 passed, Regressionstests mit `--lokal` 2060 passed).
+
+**Im Feld** auf „A“ des Owners (gefragt: S46 und S47 einspielen und dabei die
+falsche Freigabe des alten Tests aus dem Auftrag nehmen): eingespielt um 13:16
+(`ab2add7`, 11 Pfade, Selbsttest 2060 und 2752 passed, Projektdaten
+unverändert); die Zeile, die den alten Test als geändert nannte, nahm Claude in
+einem eigenen Commit heraus (`55e3d15`). `stand` dort nennt den Halt mit dem
+alten Kit, den Satz „Was jetzt kommt“ und `plan` neu. Das Howto blieb gleich.
+
 ## S46 — Was nach der ersten Handabnahme geschah (gebaut am 2026-12-16)
 
 Auf „Weiter“ in einer neuen Aufgabe fuhr der Berater um 21:29 `stand`, dann
@@ -842,7 +855,8 @@ S33 bekam einen Auftrag in Form. Ins Feld erst auf die Ansage des Owners.
 von 6. Werkbank-Suite 2769 passed, Kit-Suite rot nur `test_bl173`, `kit-test.sh`
 grün in 1839 s (Suite der Werkbank in der Installation 2740 passed,
 Regressionstests mit `--lokal` 2060 passed). Im Feld noch nicht: Der Owner ist in
-der Sitzung und gibt das Update selbst frei.
+der Sitzung und gibt das Update selbst frei. Eingespielt am 2026-12-17 mit S47
+(`ab2add7`).
 
 ## S45 — Was nach dem Update auf S43 und S44 geschah (gebaut am 2026-12-16)
 
