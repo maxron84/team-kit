@@ -413,7 +413,7 @@ Repo im Linux-Dateisystem — oder nativ mit PowerShell 7. Die ganze Routine fü
 beide Plattformen, mit IDE (VSCodium bzw. VS Code) und Agenten-Werkzeug, steht
 in [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 337 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 338 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
 `TEAM.md` und 3088 Regressionstests.
@@ -913,7 +913,7 @@ im Zielprojekt ist `TEAM.md`.
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 337 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 338 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 
