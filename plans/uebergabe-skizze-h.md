@@ -811,7 +811,7 @@ Freigabe gab er diesmal vorab: „handeln ohne weitere Erlaubnis von mir“.
 
 | Welle | Was | Größe |
 |---|---|---|
-| S51 | `ttl` im Vermittler; `LEERLAUF_ENDE_S`, `Leerlauf`, `Fahrer.anfrage`, `_Vermittler._bearbeiten` und das Ende in `lauf`; `WEGFALL`, `_GRENZE` und `_satz` in `selbstpruefung`; `TEIL_MIN`, `KIT_WOERTER` und die Ausgabe von `ablegen` in `kit_meldung`; drei Sätze im Briefing, zwei in TEAM.md, einer im Howto; die Meldung redigiert, der Test von S31 neutral (`BL-513` bis `BL-517`) | M |
+| S51 | `ttl` im Vermittler; `LEERLAUF_ENDE_S`, `Leerlauf`, `Fahrer.anfrage` in `_Vermittler._weiter` (der Kern heißt jetzt `_bearbeiten`) und das Ende in `lauf`; `WEGFALL`, `_GRENZE` und `_satz` in `selbstpruefung`; `TEIL_MIN`, `KIT_WOERTER` und die Ausgabe von `ablegen` in `kit_meldung`; drei Sätze im Briefing, zwei in TEAM.md, einer im Howto; die Meldung redigiert, der Test von S31 neutral (`BL-513` bis `BL-517`) | M |
 
 **S51 gebaut** (`030d53c`, 2026-12-18). Das Ende im Leerlauf zählt nur, wenn
 keine Anfrage läuft und kein Lauf; die Uhr ist die Wanduhr und zählt den
