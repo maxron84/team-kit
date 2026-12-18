@@ -19,21 +19,50 @@ RAND = " \t'\",;:."
 _ZITAT = re.compile("\u201e([^\u201e\u201c]+)\u201c")
 _PLATZHALTER = re.compile(r"<[^<>\n]*>")
 _ZAUN = re.compile(r"(`{3,})[ \t]*([A-Za-z]*)")
+# Welle S51 (Kit-BL-515): ein Satz, der sagt, dass ein Text wegfällt. Im Feld (Kaskade 12) sagte die Schnittstelle,
+# eine Meldung in Anführungszeichen erscheine nicht mehr; der Wortlaut-Abgleich verlangte sie trotzdem im Code, und
+# plan hielt zweimal an. Gesucht wird außerhalb der Zitate, im Satz um das Zitat (_satz).
+WEGFALL = re.compile(
+    r"\bnicht\s+mehr\b|\bnie(?:mals)?\b|\bkein\w*\b.*?\bmehr\b|\bentf(?:ä|ae)ll(?:t|en)\b"
+    r"|\bweg(?:f(?:ä|ae)llt|fallen)\b|\b(?:f(?:ä|ae)llt|fallen)\b.*?\bweg\b|\bverschwinde[tn]\b|\bentfernt\b"
+    r"|\bgestrichen\b|\bgel(?:ö|oe)scht\b|\b(?:an)?statt\b|\banstelle\b|\bersetzt\b|\bohne\s+\u201e",
+    re.I | re.S)
+# Satzgrenzen: . ; ! ? vor Leerraum oder am Ende, eine neue Zeile mit Aufzählung, Überschrift oder Leerzeile davor
+_GRENZE = re.compile(r"[.;!?](?=\s|$)|\n(?=[ \t]*(?:[-*+]\s|\d+[.)]\s|#|\n|$))")
+
+
+def _satz(maskiert, anfang, ende):
+    """Welle S51 (Kit-BL-515): der Satz um die Stelle anfang bis ende in maskiert, von der letzten _GRENZE davor bis
+    zur ersten danach."""
+    von = 0
+    for grenze in _GRENZE.finditer(maskiert, 0, anfang):
+        von = grenze.end()
+    grenze = _GRENZE.search(maskiert, ende)
+    return maskiert[von:grenze.start() if grenze else len(maskiert)]
 
 
 def _zitate(zeilen):
     """Jeder Text in \u201e…\u201c in den Zeilen als (zitat, Text), Leerraum zu einem Leerzeichen, ab drei Zeichen
-    ohne Leerraum."""
-    texte = (" ".join(m.group(1).split()) for m in _ZITAT.finditer("\n".join(zeilen)))
-    return [("zitat", t) for t in texte if len(t.replace(" ", "")) >= 3]
+    ohne Leerraum. Seit Welle S51 (Kit-BL-515) ohne ein Zitat in einem Satz, der sagt, dass ein Text wegfällt
+    (WEGFALL, in den Zitaten nicht gesucht): Den verlangt kein Code. Lässt der Satz einen anderen weg, fällt auch der
+    Abgleich eines Zitats weg, das bleibt; das prüft dann erst der Abnahmetest."""
+    text = "\n".join(zeilen)
+    maskiert = _ZITAT.sub(lambda m: "\u201e" + "x" * (len(m.group(0)) - 2) + "\u201c", text)
+    stuecke = []
+    for m in _ZITAT.finditer(text):
+        t = " ".join(m.group(1).split())
+        if len(t.replace(" ", "")) >= 3 and not WEGFALL.search(_satz(maskiert, m.start(), m.end())):
+            stuecke.append(("zitat", t))
+    return stuecke
 
 
 def wortlaut(rumpf):
     """Die wörtlichen Texte der Schnittstelle (K32, Entscheid des Owners): im Abschnitt unter der Zeile SCHNITTSTELLE (auch
     mit Text dahinter) bis zur nächsten Überschrift mit genau zwei Rauten außerhalb eines Codezauns. Jeder Text in
-    \u201e…\u201c außerhalb der Zäune (_zitate) und jede Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes
-    Stück ohne die Zeichen aus RAND am Rand und ab MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art,
-    etwa beispiel, zählen nicht. Liste in der Folge des Auftrags, jedes Paar einmal; ohne den Abschnitt leer."""
+    \u201e…\u201c außerhalb der Zäune (_zitate, seit Welle S51 ohne die in einem Satz über einen Wegfall) und jede
+    Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes Stück ohne die Zeichen aus RAND am Rand und ab
+    MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art, etwa beispiel, zählen nicht. Liste in der Folge
+    des Auftrags, jedes Paar einmal; ohne den Abschnitt leer."""
     stuecke, prosa, drin, zaun, art = [], [], False, None, ""
     for zeile in rumpf.replace("\r\n", "\n").split("\n"):
         if zaun is not None:

@@ -520,14 +520,17 @@ Weg — du musst es nicht wissen, bevor du tippst.
 **`ablegen` committet, aber pusht nicht** (`Kit-BL-168`). Owner zu sein löst die
 Frage der **Zuständigkeit**, nicht die der **Veröffentlichung**: Das Kit-Repo
 ist öffentlich, und deine Meldung ist beim Lesen einer privaten Codebasis
-entstanden. Der Push ist deine Entscheidung, nach dem Gegenlesen. Eine
+entstanden. Angekommen ist sie mit dem Commit: Der Maintainer liest sie im
+Kit. Pushen tut sie der Maintainer, wenn er den Text gelesen hat; ein Berater
+oder eine Rolle pusht das Kit nie und schlägt es auch nicht vor (`Kit-BL-517`). Eine
 `BL-`Nummer steht bewusst nicht in der Datei — die vergibt der Maintainer beim
 Triage.
 
 **Drei Dinge, die du wissen solltest:**
 
 - **Deine Meldung wird öffentlich.** `pruefen` sucht deshalb absolute Pfade,
-  Konto- und Rechnernamen, Schlüssel — und den **Namen dieses Projekts**. Das
+  Konto- und Rechnernamen, Schlüssel — und den **Namen dieses Projekts**, auch
+  jeden Teil davon ab fünf Zeichen, mitten im Wort ebenso (`Kit-BL-516`). Das
   Kit führt seine Feldbelege unter Kürzeln (`Feld A` …) statt unter Namen; für den
   Beleg zählt die *Lage* eines Projekts (Plattform, Bahn, Greenfield oder
   Bestand), nicht sein Name. `senden` geht über Befunde nur hinweg, wenn du es

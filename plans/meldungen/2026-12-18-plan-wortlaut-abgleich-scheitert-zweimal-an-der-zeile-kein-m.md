@@ -1,5 +1,9 @@
 # plan: Wortlaut-Abgleich scheitert zweimal an derselben Zeile, der Auftrag verlangt deren Wegfall
 
+<!-- Redigiert vom Maintainer am 2026-12-18 (Kit-BL-516): Drei Stellen nannten Teile des Projekts und
+     sein Verhalten; dort steht jetzt <…> oder ein allgemeiner Satz. Was der Melder am Kit sah, steht
+     wie gemeldet. -->
+
 <!--
   Meldung an das T.E.A.M.-Kit. Ausfüllen, dann:
 
@@ -21,15 +25,15 @@
 - **Bahn**: bash
 - **Plattform**: linux
 - **Feldkürzel**: nicht gesetzt (TEAM_FELD_KUERZEL leer), der Maintainer vergibt es
-- **Lage des Projekts**: Bestand, Linux, bash-Bahn, Terminal-Assistent (Skript plus pytest-Tests)
+- **Lage des Projekts**: Bestand, Linux, bash-Bahn
 
 ## Was passiert ist
 
 Zwei aufeinanderfolgende Läufe von plan gegen denselben Auftrag endeten beide mit demselben Halt (werkbank: plan fehler, Exit 6; über architekt.sh plan als Exit 1):
 
-    Wortlaut nach 2 Runden nicht in den Vorlagen: Stufe 1: „assistent: kein Modell geladen“
+    Wortlaut nach 2 Runden nicht in den Vorlagen: Stufe 1: „<Meldung des Programms auf stderr>“
 
-Der Auftrag verlangt ausdrücklich, dass der Startblock eine Meldung aus einer Vorstufe nicht mehr ausgibt; die Schnittstelle des Auftrags sagt das wörtlich (Die Meldung ... erscheint nicht mehr). In beiden Runden formulierte das Modell in der Stufe 1, dass die Meldung nach der Stufe 2 nicht mehr erscheint und in Stufe 1 unverändert bleibt — der Plan-Text trug also genau den Satz, der das Verbot des Auftrags erklärt. Der Abgleich verlangte dennoch die Wortlaut-Zeile selbst in der Vorlage, und das Modell stellte sie nach je zwei Runden nicht in die geforderte Form. Inhaltlich war der Entwurf in beiden Runden identisch und korrekt (Rückgabe 2 bei Aufruf-Fehler; Startblock lädt nach dem Fehler und fragt erneut); nur der Wortlaut-Abgleich ließ den Plan nicht durch.
+Der Auftrag verlangt ausdrücklich, dass der Startblock eine Meldung aus einer Vorstufe nicht mehr ausgibt; die Schnittstelle des Auftrags sagt das wörtlich (Die Meldung ... erscheint nicht mehr). In beiden Runden formulierte das Modell in der Stufe 1, dass die Meldung nach der Stufe 2 nicht mehr erscheint und in Stufe 1 unverändert bleibt — der Plan-Text trug also genau den Satz, der das Verbot des Auftrags erklärt. Der Abgleich verlangte dennoch die Wortlaut-Zeile selbst in der Vorlage, und das Modell stellte sie nach je zwei Runden nicht in die geforderte Form. Inhaltlich war der Entwurf in beiden Runden identisch und korrekt (beide Stufen so, wie der Auftrag sie verlangt); nur der Wortlaut-Abgleich ließ den Plan nicht durch.
 
 ## Wo es steckt
 

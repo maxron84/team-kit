@@ -15,7 +15,7 @@ import pytest
 import planer
 
 Z = "`" * 3
-SCHNITT = [{"nr": 1, "titel": "Prompt", "datei": "src/assistent.sh", "neu": False, "funktionen": ["frage_bauen"],
+SCHNITT = [{"nr": 1, "titel": "Zeile", "datei": "src/rechner.sh", "neu": False, "funktionen": ["zeile_bauen"],
             "inhalt": "p."},
            {"nr": 2, "titel": "Hilfe", "datei": "src/werkzeug/hilfe.py", "neu": True, "funktionen": [], "inhalt": "h."}]
 
@@ -26,18 +26,18 @@ def _fokus(*zeilen):
 
 def test_der_ordner_einer_datei_aus_dem_schnitt_faellt_weg():
     zeilen = planer.fokus_lesen(_fokus(
-        "naht: src/assistent.sh.frage_bauen: Sie baut das Chat-JSON.",
-        "naht: src/assistent.frage_bauen: Sie führt nichts aus.",
+        "naht: src/rechner.sh.zeile_bauen: Sie baut die Zeile.",
+        "naht: src/rechner.zeile_bauen: Sie führt nichts aus.",
         "naht: src/werkzeug/hilfe.py.zeige: Sie zeigt die Hilfe.",
-        "bewusst: src/assistent.sh bleibt ein Skript.",
+        "bewusst: src/rechner.sh bleibt ein Skript.",
         "marv: leere Eingabe"), SCHNITT)
-    assert zeilen == ["naht: assistent.frage_bauen: Sie baut das Chat-JSON.",
-                      "naht: assistent.frage_bauen: Sie führt nichts aus.",
+    assert zeilen == ["naht: rechner.zeile_bauen: Sie baut die Zeile.",
+                      "naht: rechner.zeile_bauen: Sie führt nichts aus.",
                       "naht: hilfe.zeige: Sie zeigt die Hilfe.",
-                      "bewusst: src/assistent.sh bleibt ein Skript.",
+                      "bewusst: src/rechner.sh bleibt ein Skript.",
                       "marv: leere Eingabe"]
 
 
 def test_ein_anderer_ordner_bleibt_und_ist_nicht_in_form():
-    with pytest.raises(planer.NichtInForm, match="naht lib/assistent.sh.frage_bauen: Sie baut"):
-        planer.fokus_lesen(_fokus("naht: lib/assistent.sh.frage_bauen: Sie baut das Chat-JSON."), SCHNITT)
+    with pytest.raises(planer.NichtInForm, match="naht lib/rechner.sh.zeile_bauen: Sie baut"):
+        planer.fokus_lesen(_fokus("naht: lib/rechner.sh.zeile_bauen: Sie baut die Zeile."), SCHNITT)

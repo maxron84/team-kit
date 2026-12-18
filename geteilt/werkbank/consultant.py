@@ -30,6 +30,7 @@ Hinweis des Kits weiter: Exit, Verlauf im Protokoll, der nächste Schritt laut `
 Seit Welle S50 sagt die erste Anfrage nach dem Start dem Berater, wie LM Studio bis eben war (Kit-BL-507); fährt er
 einen Befehl, der LM Studio steuert oder pytest selbst fährt, sagt ihm die nächste, was dafür gilt (Kit-BL-508,
 Kit-BL-512)."""
+import contextlib
 import hmac
 import http.client
 import http.server
@@ -728,6 +729,11 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 if not self.schluessel and self.modell and daten.get("model") != self.modell:
                     daten["model"] = self.modell  # Welle S30: das Modell der Werkbank, was Cline auch schickt
                     geaendert = True
+                if not self.schluessel and self.modell and lmsteuerung.HOSTER == "lmstudio" and "ttl" not in daten:
+                    # Welle S51 (Kit-BL-513): Hat LM Studio das Modell nach LEERLAUF_S entladen, lädt es die nächste
+                    # Anfrage selbst nach (JIT); mit ttl gilt dann die Frist des Kits, nicht seine von 60 Minuten
+                    daten["ttl"] = lmsteuerung.LEERLAUF_S
+                    geaendert = True
                 if self.schluessel:
                     daten["model"] = self.modell or daten.get("model")
                     daten["provider"] = openrouter.zusatz(None)["provider"]
@@ -845,7 +851,14 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             except OSError as fehler:
                 sys.stderr.write(f"[consultant] Mitschnitt nicht geschrieben: {fehler}\n")
 
-    do_GET = do_POST = do_PUT = do_DELETE = do_OPTIONS = _weiter
+    def _bearbeiten(self):
+        """Welle S51 (Kit-BL-514): Jede Anfrage zählt beim Fahrer als Arbeit des Beraters (anfrage), dann _weiter."""
+        if self.fahrer is None:
+            return self._weiter()
+        with self.fahrer.anfrage():
+            return self._weiter()
+
+    do_GET = do_POST = do_PUT = do_DELETE = do_OPTIONS = _bearbeiten
 
 
 def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=None, anmeldung=None):
@@ -871,6 +884,14 @@ LEBENSZEICHEN = b": werkbank: der Lauf laeuft\n\n"  # ein Kommentar im Strom; Cl
 FAHREN_ZEIT_S = 25  # so lange wartet werkbank.py fahren auf den Vermittler; Cline bricht einen Befehl nach 30 s ab
 LEBENSZEICHEN_S = 15  # Abstand der Lebenszeichen an Cline, solange ein Lauf läuft
 WIEDER_S = 120  # so lange sucht der Vermittler nach einem Lauf die Sperre von LM Studio, bevor er aufgibt
+# Welle S51 (Kit-BL-514): so lange ohne Anfrage und ohne Lauf, dann endet der Berater wie mit Strg+C. Der Owner am
+# 2026-12-18: „wenn das der Fall ist, dann brauchen wir einen Timeout, in dem der Consultant sich selbst STRG+C'ed und
+# damit alles entlädt. 30 Minuten?“
+LEERLAUF_ENDE_S = 30 * 60
+
+
+class Leerlauf(Exception):
+    """Welle S51 (Kit-BL-514): Der Berater hatte LEERLAUF_ENDE_S Sekunden lang keine Anfrage und keinen Lauf."""
 HOOK_RAHMEN = re.compile(r"<hook_context\b.*?</hook_context>", re.S)
 # Cline 4.1.28 schickt jede Nachricht des Menschen als <user_input mode="act">…</user_input>, nach einem Wechsel des
 # Modus mit <mode_notice>…</mode_notice> davor (im Feld gesehen am 2026-12-15, Kaskade 8).
@@ -1052,6 +1073,22 @@ class Fahrer:
         self.kaskade_der = {}  # Eingabe mit A: die Kaskade, für die sie gilt
         self.letzter = None  # Welle S40 (Kit-BL-479): Zeile, Exit, Halt und Eingabe des letzten Laufs
         self.strg_c = False
+        self.offen = 0  # Welle S51 (Kit-BL-514): Anfragen, die gerade laufen
+        self.zuletzt = time.time()  # wann zuletzt eine lief oder ein Lauf endete; die Uhr zählt auch den Ruhezustand
+        self.leerlauf_s = LEERLAUF_ENDE_S  # None: kein Ende im Leerlauf
+
+    @contextlib.contextmanager
+    def anfrage(self):
+        """Welle S51 (Kit-BL-514): Solange eine Anfrage läuft, zählt kein Leerlauf; mit ihrem Ende beginnt er neu."""
+        with self.bedingung:
+            self.offen += 1
+            self.zuletzt = time.time()
+        try:
+            yield
+        finally:
+            with self.bedingung:
+                self.offen -= 1
+                self.zuletzt = time.time()
 
     def eingabe_merken(self, nachrichten):
         eingabe = letzte_eingabe(nachrichten)
@@ -1180,20 +1217,26 @@ class Fahrer:
             self.ein_lauf(halter, self.naechster())
 
     def naechster(self):
-        """Wartet auf den nächsten angenommenen Lauf und nimmt ihn (Strg+C kommt dazwischen: KeyboardInterrupt)."""
+        """Wartet auf den nächsten angenommenen Lauf und nimmt ihn (Strg+C kommt dazwischen: KeyboardInterrupt). Lief
+        leerlauf_s Sekunden lang keine Anfrage und kein Lauf, wirft er Leerlauf (Welle S51, Kit-BL-514)."""
         with self.bedingung:
             while self.auftrag is None:
+                if (self.leerlauf_s and not self.offen and not self.laeuft
+                        and time.time() - self.zuletzt >= self.leerlauf_s):
+                    raise Leerlauf(f"{self.leerlauf_s // 60} Minuten ohne Anfrage")
                 self.bedingung.wait(1.0)
             auftrag, self.auftrag = self.auftrag, None
         return auftrag
 
     def ein_lauf(self, halter, auftrag):
-        """Fährt den Lauf (fahren); danach, auch nach einem Fehler, gehen die wartenden Anfragen weiter."""
+        """Fährt den Lauf (fahren); danach, auch nach einem Fehler, gehen die wartenden Anfragen weiter, und der
+        Leerlauf beginnt neu (Welle S51)."""
         try:
             return self.fahren(halter, auftrag)
         finally:
             with self.bedingung:
                 self.laeuft = False
+                self.zuletzt = time.time()
                 self.bedingung.notify_all()
 
     def _strg_c(self, *_):
@@ -1377,10 +1420,11 @@ NEU_GESTARTET = ("[Hinweis des Kits] Der Berater ist eben neu gestartet, etwa na
 # Zustand nicht, den der Owner beim Ausprobieren gesehen hatte, und erklärte ihn mit einem Absturz, den er selbst
 # ausgelöst hatte (Kit-BL-508). Die erste Anfrage nach dem Start sagt ihm jetzt, wie LM Studio bis eben war.
 LM_STUDIO_AUS = ("[Hinweis des Kits] Bis eben lief LM Studio nicht (Kit-BL-507): Für dich hat das Kit den Server "
-                 "gestartet und dein Modell geladen; beendet der Mensch dich, entlädt es das Modell und stoppt den "
-                 "Server wieder. Hat er in der Zeit ein Programm ausprobiert, das LM Studio braucht, fand es weder "
-                 "Server noch Modell. Das siehst du nicht nach: Solange du läufst, ist LM Studio an und dein Modell "
-                 "geladen. Was er von seinem Lauf berichtet, ist die Tatsache.")
+                 "gestartet und dein Modell geladen; beendet der Mensch dich oder endest du nach "
+                 f"{LEERLAUF_ENDE_S // 60} Minuten ohne Anfrage von selbst (Kit-BL-514), entlädt es das Modell und "
+                 "stoppt den Server wieder. Hat er in der Zeit ein Programm ausprobiert, das LM Studio braucht, "
+                 "fand es weder Server noch Modell. Das siehst du nicht nach: Solange du läufst, ist LM Studio an "
+                 "und dein Modell geladen. Was er von seinem Lauf berichtet, ist die Tatsache.")
 OHNE_MODELL = ("[Hinweis des Kits] Bis eben war in LM Studio kein Modell geladen (Kit-BL-507): Für dich hat das Kit "
                "eben dein Modell geladen. Hat der Mensch in der Zeit ein Programm ausprobiert, das LM Studio braucht, "
                "fand es den Server, aber kein Modell. Das siehst du nicht nach: Solange du läufst, ist dein Modell "
@@ -1527,10 +1571,15 @@ def lauf(wurzel, warten=_warten):
     Abweichung in Clines Einstellungen unter CLINE eine Zeile (cline_abweichungen) und warten bis Strg+C. Danach ist
     der Vermittler weg, und die Sitzung räumt auf wie bei Strg+C (abbruch). Liefert (0, Meldung); wirft
     ConsultantFalsch, lmsteuerung.LmStudioFehler und OSError (Port belegt). Seit Welle S37 (Kit-BL-463) fährt er
-    dazwischen auf Freigabe die Zeile von stand (Fahrer); ein Test, der warten gibt, wartet ohne ihn."""
+    dazwischen auf Freigabe die Zeile von stand (Fahrer); ein Test, der warten gibt, wartet ohne ihn. Seit Welle S51
+    (Kit-BL-514) endet er nach LEERLAUF_ENDE_S Sekunden ohne Anfrage und ohne Lauf von selbst, wie mit Strg+C, und die
+    Meldung sagt es; mit einem anderen Hoster als LM Studio nicht, dort lädt die Werkbank nichts."""
     datei = _datei(wurzel)
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     fahrer = Fahrer(wurzel)
+    if lmsteuerung.HOSTER != "lmstudio":
+        fahrer.leerlauf_s = None
+    leerlauf = False
     with _Halter(url, MODELL_GROSS) as halter:
         # Welle S30: das Modell der Werkbank, mit einem Schlüssel des lokalen Servers auch der (nur dann als Wort,
         # damit eine ältere Attrappe von starte weiter passt)
@@ -1549,6 +1598,9 @@ def lauf(wurzel, warten=_warten):
             else:
                 warten()
             halter.abbruch()
+        except Leerlauf:
+            halter.abbruch()
+            leerlauf = True
         except KeyboardInterrupt:
             halter.abbruch()
         finally:
@@ -1556,7 +1608,13 @@ def lauf(wurzel, warten=_warten):
             _fahrer_abbauen(pfad, fahrer)
             server.shutdown()
             server.server_close()
-    return 0, "consultant beendet" + (f", Mitschnitt {datei}" if datei else "")
+    meldung_ende = "consultant beendet" + (f", Mitschnitt {datei}" if datei else "")
+    if leerlauf:
+        meldung_ende += (f"\nNach {LEERLAUF_ENDE_S // 60} Minuten ohne Anfrage hat sich der Berater selbst "
+                         "beendet, wie mit Strg+C (Kit-BL-514): Die Werkbank hat sein Modell entladen und den "
+                         "Server von LM Studio gestoppt, wenn sie ihn gestartet hatte. Deine nächste Nachricht in "
+                         "Cline startet ihn wieder; hält Cline sie an, starte ihn hier mit demselben Befehl.")
+    return 0, meldung_ende
 
 
 def lauf_entfernt(wurzel, warten=_warten):
@@ -1569,6 +1627,7 @@ def lauf_entfernt(wurzel, warten=_warten):
     openrouter.OpenRouterWeg und OSError (Port belegt)."""
     datei = _datei(wurzel)
     fahrer = Fahrer(wurzel)  # Kit-BL-463: auch hier auf Freigabe; ohne Sperre gibt es nichts abzugeben
+    fahrer.leerlauf_s = None  # Welle S51 (Kit-BL-514): ohne lokales Modell gibt es im Leerlauf nichts zu entladen
     with openrouter.Sitzung(wurzel) as sitzung:
         server = starte(openrouter.URL, datei, PORT, schluessel=sitzung.schluessel, modell=sitzung.modell_id,
                         wurzel=wurzel)

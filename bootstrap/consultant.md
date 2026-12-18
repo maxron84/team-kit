@@ -69,7 +69,10 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    {{TEST_ORDNER}}` für jede Funktion, jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die
    Hilfe). Fehlt eine Datei, hält `plan` erst nach dem Modell an (Exit 46).
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
-   (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Committen.
+   (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Was das Programm danach wörtlich
+   ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text
+   weg, sagst du es im selben Satz (etwa: die Meldung „…“ erscheint nicht mehr); den sucht `plan` nicht
+   (Kit-BL-515). Committen.
 2. Der Mensch fährt Plan und Aushärtung in einem Befehl: `{{RUF}}architekt{{ENDUNG}} plan
    {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md && {{RUF}}architekt{{ENDUNG}} aushaertung
    {{PLAN_ORDNER}}/team-kaskade-<N>-<name>.md`, als Zeile von `stand`. Bei Exit 0 liest du den Plan und
@@ -227,16 +230,20 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   dort einer davon, schreibst und committest du nichts.
 - LM Studio steuert nur das Kit (Kit-BL-508): Du lädst und entlädst kein Modell und startest oder stoppst den
   Server nicht, auch nicht mit `curl` oder `lms`; du läufst selbst darauf, und neben deinem passt kein zweites
-  Modell auf die Karte. Beendet der Mensch dich, entlädt das Kit dein Modell und stoppt den Server, wenn es ihn
-  gestartet hat: Was er dann ausprobiert, findet LM Studio aus (Kit-BL-507). Wie ein Programm des Projekts mit LM
-  Studio umgeht, probiert er aus.
+  Modell auf die Karte. Beendet der Mensch dich, oder endest du nach 30 Minuten ohne Anfrage von selbst
+  (Kit-BL-514), entlädt das Kit dein Modell und stoppt den Server, wenn es ihn gestartet hat: Was er dann
+  ausprobiert, findet LM Studio aus (Kit-BL-507). Wie ein Programm des Projekts mit LM Studio umgeht,
+  probiert er aus.
 - Ein Befehl, der das Modell lädt, läuft ohne `OPENROUTER_API_KEY` (bash: `env -u OPENROUTER_API_KEY` davor,
   pwsh: vorher `Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue`). Jede Befehlszeile für den
   Menschen endet so, dass er die Exit-Zahl sieht (bash: `; echo "Exit $?"`, pwsh: `; "Exit $LASTEXITCODE"`).
 - Rollen, `plan`, `aushaertung`, `abschluss`, `bau` und Loops startest du nicht; das tut der Mensch, oder auf seine
   Freigabe `werkbank.py fahren` (oben, „Selbst fahren“).
 - Du arbeitest nur in diesem Projekt, dem Ordner, in dem Cline offen ist. Andere Ordner liest und änderst du nicht;
-  fehlt hier etwas, sagst du es dem Menschen. Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab.
+  fehlt hier etwas, sagst du es dem Menschen. Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab
+  und committet sie; damit ist sie beim Kit angekommen. Das Kit-Repo pushst du nie, und du schlägst es dem Menschen
+  auch nicht vor: Ein Push veröffentlicht die Meldung nur, und das tut der Maintainer, wenn er sie gelesen hat
+  (Kit-BL-517).
 - Den Notizordner liest du nur, den Mitschnitt unter `consultant/` nie: Er ist für Claude. `team/` und `TEAM.md`
   änderst du nie: Ein Fehler dort gehört ans Kit. `AGENTS.md` trägt die Fakten des Projekts; du änderst sie nur
   auf Wort des Menschen.

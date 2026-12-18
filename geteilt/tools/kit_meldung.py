@@ -47,7 +47,8 @@ AUFRUFE
   kit_meldung.py pruefen [DATEI …]
                                  → Redaktionsprüfung: absolute Pfade, Benutzer-
                                    und Rechnernamen, E-Mail, schlüsselartige
-                                   Zeichenketten, der eigene Projektname und
+                                   Zeichenketten, der eigene Projektname (auch
+                                   seine Teile ab fünf Zeichen, BL-516) und
                                    offene TODO-Marken der Vorlage.
                                    Exit 4 = Befunde (auf stderr), Exit 0 = sauber
   kit_meldung.py ablegen DATEI [--trotzdem]
@@ -269,6 +270,13 @@ BEFUNDE = [
 ]
 
 
+# BL-516: Teile des Projektnamens, die die Pruefung sucht, sind mindestens so
+# lang; kuerzere (app, web, kit) stuenden in jeder zweiten Zeile. Woerter des
+# Kits selbst zaehlen nicht als Teil: Eine Meldung nennt sie zwangslaeufig.
+TEIL_MIN = 5
+KIT_WOERTER = frozenset({"werkbank", "plans", "tests", "projekt", "projekte"})
+
+
 def redaktion_pruefen(text, projekt=None, rechner=None, benutzer=None):
     """Liefert eine Liste (zeilennr, zeile, grund).
 
@@ -283,6 +291,18 @@ def redaktion_pruefen(text, projekt=None, rechner=None, benutzer=None):
         regeln.append((re.compile(re.escape(projekt), re.I),
                        "Name deines Projekts — das Kit führt Feldbelege unter "
                        "Kürzeln (`Feld A` …), nicht unter Namen"))
+        # BL-516: Auch ein TEIL des Namens verraet das Projekt. Im Feld
+        # stand ein Teil zweimal in einer Meldung (einmal als Wortteil, einmal
+        # am Anfang einer Ausgabezeile des Programms), die Pruefung suchte nur
+        # den ganzen Namen und meldete nichts; die Meldung ging so ins
+        # oeffentliche Repo. Teile ab TEIL_MIN Zeichen, auch mitten im Wort.
+        for teil in dict.fromkeys(re.split(r"[\W_]+", projekt)):
+            if (len(teil) >= TEIL_MIN and teil.lower() != projekt.lower()
+                    and teil.lower() not in KIT_WOERTER):
+                regeln.append((re.compile(re.escape(teil), re.I),
+                               f"Teil des Namens deines Projekts ({teil}) — "
+                               "auch ein Teil verrät es, mitten im Wort "
+                               "ebenso"))
     if rechner and len(rechner) >= 4:
         regeln.append((re.compile(re.escape(rechner), re.I),
                        "Name deines Rechners"))
@@ -577,8 +597,14 @@ def verb_ablegen(a):
     print(f"Kit:       {kit} ({woher})")
     print("Committet — aber NICHT gepusht: Das Kit-Repo ist öffentlich, und "
           "diese Meldung ist beim Lesen einer privaten Codebasis entstanden.")
-    print("Der Push ist deine Entscheidung, nach dem Gegenlesen:")
-    print(f"    git -C \"{kit}\" push")
+    # BL-517: Hier stand der Satz, der Push sei die Entscheidung des Lesers,
+    # und darunter der Befehl. Im Feld las ihn der Berater, sagte dem Menschen,
+    # die Meldung muesse gepusht werden, damit sie beim Kit ankomme, und
+    # pushte auf sein A — ohne dass jemand den Text gegengelesen hatte.
+    print("Angekommen ist sie damit: Der Maintainer liest sie hier, im Kit. "
+          "Ein Push ist dafür nicht nötig; er veröffentlicht sie nur.")
+    print("Den Push macht der Maintainer des Kits, wenn er den Text gelesen "
+          "hat — keine Rolle und kein Berater des Projekts.")
     print("Eine `BL-`Nummer vergibt der Maintainer beim Triage — sie steht "
           "bewusst nicht in dieser Datei.")
     return 0

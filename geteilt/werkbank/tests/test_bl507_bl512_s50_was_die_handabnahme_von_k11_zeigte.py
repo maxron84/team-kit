@@ -106,10 +106,10 @@ def test_der_hinweis_sagt_wie_lm_studio_bis_eben_war():
     assert consultant.lm_studio_vorher(None) is None
     assert consultant.LM_STUDIO_AUS == (
         "[Hinweis des Kits] Bis eben lief LM Studio nicht (Kit-BL-507): Für dich hat das Kit den Server gestartet und "
-        "dein Modell geladen; beendet der Mensch dich, entlädt es das Modell und stoppt den Server wieder. Hat er in "
-        "der Zeit ein Programm ausprobiert, das LM Studio braucht, fand es weder Server noch Modell. Das siehst du "
-        "nicht nach: Solange du läufst, ist LM Studio an und dein Modell geladen. Was er von seinem Lauf berichtet, "
-        "ist die Tatsache.")
+        "dein Modell geladen; beendet der Mensch dich oder endest du nach 30 Minuten ohne Anfrage von selbst "
+        "(Kit-BL-514), entlädt es das Modell und stoppt den Server wieder. Hat er in der Zeit ein Programm "
+        "ausprobiert, das LM Studio braucht, fand es weder Server noch Modell. Das siehst du nicht nach: Solange du "
+        "läufst, ist LM Studio an und dein Modell geladen. Was er von seinem Lauf berichtet, ist die Tatsache.")
     assert "fand es den Server, aber kein Modell" in consultant.OHNE_MODELL
 
 
@@ -293,7 +293,8 @@ def test_das_briefing_sagt_es():
             "seinem Lauf (Kit-BL-509).") in text
     assert ("LM Studio steuert nur das Kit (Kit-BL-508): Du lädst und entlädst kein Modell und startest oder stoppst "
             "den Server nicht, auch nicht mit `curl` oder `lms`") in text
-    assert ("Beendet der Mensch dich, entlädt das Kit dein Modell und stoppt den Server, wenn es ihn gestartet hat: "
-            "Was er dann ausprobiert, findet LM Studio aus (Kit-BL-507).") in text
+    assert ("Beendet der Mensch dich, oder endest du nach 30 Minuten ohne Anfrage von selbst (Kit-BL-514), entlädt "
+            "das Kit dein Modell und stoppt den Server, wenn es ihn gestartet hat: Was er dann ausprobiert, findet LM "
+            "Studio aus (Kit-BL-507).") in text
     assert ("alles, was er seit der Vorlage dazu schreibt; sagt eine Nachricht nach seinem Buchstaben, dass etwas "
             "nicht geht, ist es B mit ihrem Satz (Kit-BL-510).") in text

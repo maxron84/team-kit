@@ -34,7 +34,8 @@
 # ist.
 #
 # `ablegen` ist dabei nicht das lockerere `senden`, sondern das straffere: kein
-# Push (den macht ein Mensch, der den Text gelesen hat), keine BL-Nummer (die
+# Push (den macht der Maintainer, wenn er den Text gelesen hat; nie ein
+# Berater, BL-517), keine BL-Nummer (die
 # vergibt der Maintainer beim Triage, sonst wäre der Nummernraum ein Wettlauf
 # zwischen Meldern, die voneinander nichts wissen) und die Redaktionsprüfung
 # als VORBEDINGUNG, nicht als Empfehlung — was hier durchgeht, liegt im
