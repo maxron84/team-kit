@@ -671,7 +671,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         except OSError:
             pass
 
-    def _weiter(self):
+    def _bearbeiten(self):
+        """Die Anfrage weiterreichen und die Antwort zurück (der Kern, K31); _weiter ruft ihn."""
         self._gestempelt = True  # Welle S49 (Kit-BL-506): einen Stempel bekommt nur die Antwort auf einen Chat
         if self.fahrer is not None and self.path.split("?")[0].rstrip("/") == FAHREN_PFAD:
             self._fahren_anfrage()
@@ -851,14 +852,15 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             except OSError as fehler:
                 sys.stderr.write(f"[consultant] Mitschnitt nicht geschrieben: {fehler}\n")
 
-    def _bearbeiten(self):
-        """Welle S51 (Kit-BL-514): Jede Anfrage zählt beim Fahrer als Arbeit des Beraters (anfrage), dann _weiter."""
+    def _weiter(self):
+        """Jede Anfrage: seit Welle S51 (Kit-BL-514) zählt sie beim Fahrer als Arbeit des Beraters (anfrage);
+        weitergereicht wird sie in _bearbeiten."""
         if self.fahrer is None:
-            return self._weiter()
+            return self._bearbeiten()
         with self.fahrer.anfrage():
-            return self._weiter()
+            return self._bearbeiten()
 
-    do_GET = do_POST = do_PUT = do_DELETE = do_OPTIONS = _bearbeiten
+    do_GET = do_POST = do_PUT = do_DELETE = do_OPTIONS = _weiter
 
 
 def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=None, anmeldung=None):

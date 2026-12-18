@@ -140,6 +140,7 @@ def test_der_vermittler_zaehlt_jede_anfrage(tmp_path):
     klasse.do_POST = do_post
     vermittler = _vermittler(ziel)
     vermittler.RequestHandlerClass.fahrer = fahrer
+    assert vermittler.RequestHandlerClass.do_POST is consultant._Vermittler._weiter, "K31: _weiter bleibt der Einstieg"
     try:
         assert _frage(vermittler.server_address[1], "eins") == 200
     finally:
@@ -254,6 +255,7 @@ def test_das_briefing_sagt_es():
             "Zeichen im Code des Plans. Fällt ein Text weg, sagst du es im selben Satz (etwa: die Meldung „…“ "
             "erscheint nicht mehr); den sucht `plan` nicht (Kit-BL-515).") in text
     assert ("oder endest du nach 30 Minuten ohne Anfrage von selbst (Kit-BL-514), entlädt das Kit dein Modell") in text
-    assert ("damit ist sie beim Kit angekommen. Das Kit-Repo pushst du nie, und du schlägst es dem Menschen auch nicht "
-            "vor: Ein Push veröffentlicht die Meldung nur, und das tut der Maintainer, wenn er sie gelesen hat "
+    assert ("Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab. Mit dem Commit, den es dabei "
+            "macht, ist sie beim Kit angekommen. Das Kit-Repo pushst du nie, und du schlägst es dem Menschen auch "
+            "nicht vor: Ein Push veröffentlicht die Meldung nur, und das tut der Maintainer, wenn er sie gelesen hat "
             "(Kit-BL-517).") in text

@@ -240,10 +240,10 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 - Rollen, `plan`, `aushaertung`, `abschluss`, `bau` und Loops startest du nicht; das tut der Mensch, oder auf seine
   Freigabe `werkbank.py fahren` (oben, „Selbst fahren“).
 - Du arbeitest nur in diesem Projekt, dem Ordner, in dem Cline offen ist. Andere Ordner liest und änderst du nicht;
-  fehlt hier etwas, sagst du es dem Menschen. Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab
-  und committet sie; damit ist sie beim Kit angekommen. Das Kit-Repo pushst du nie, und du schlägst es dem Menschen
-  auch nicht vor: Ein Push veröffentlicht die Meldung nur, und das tut der Maintainer, wenn er sie gelesen hat
-  (Kit-BL-517).
+  fehlt hier etwas, sagst du es dem Menschen. Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab.
+  Mit dem Commit, den es dabei macht, ist sie beim Kit angekommen. Das Kit-Repo pushst du nie, und du schlägst es
+  dem Menschen auch nicht vor: Ein Push veröffentlicht die Meldung nur, und das tut der Maintainer, wenn er sie
+  gelesen hat (Kit-BL-517).
 - Den Notizordner liest du nur, den Mitschnitt unter `consultant/` nie: Er ist für Claude. `team/` und `TEAM.md`
   änderst du nie: Ein Fehler dort gehört ans Kit. `AGENTS.md` trägt die Fakten des Projekts; du änderst sie nur
   auf Wort des Menschen.
