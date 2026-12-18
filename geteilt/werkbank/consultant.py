@@ -25,7 +25,11 @@ laufen (im Modus backgroundExec; im Terminal von VS Code macht es nach 300 Sekun
 nur auf eine Nachricht des Menschen. Darum fährt nicht Cline den Lauf, sondern der Vermittler: Er gibt die Sperre von
 LM Studio ab, fährt die Zeile im Vordergrund seines Terminals (dieselbe Ausgabe, Strg+C hält dort nur den Lauf an),
 nimmt Sperre und Modell danach wieder und hält bis dahin die nächste Anfrage des Beraters an; sie geht mit einem
-Hinweis des Kits weiter: Exit, Verlauf im Protokoll, der nächste Schritt laut `stand`."""
+Hinweis des Kits weiter: Exit, Verlauf im Protokoll, der nächste Schritt laut `stand`.
+
+Seit Welle S50 sagt die erste Anfrage nach dem Start dem Berater, wie LM Studio bis eben war (Kit-BL-507); fährt er
+einen Befehl, der LM Studio steuert oder pytest selbst fährt, sagt ihm die nächste, was dafür gilt (Kit-BL-508,
+Kit-BL-512)."""
 import hmac
 import http.client
 import http.server
@@ -340,6 +344,75 @@ def hinweis_an_das_modell(funde):
             f"rückgängig (git restore <Pfad>, eine neue Datei löschen) und sag es ihm.")
 
 
+# Welle S50 (Kit-BL-508): Im Feld lud der Berater das Modell ein zweites Mal, während sein eigenes geladen war; neben
+# seinem passte keins auf die Karte (cudaMalloc failed: out of memory, SIGABRT). Diese Meldung nannte er dreimal als
+# Ursache dessen, was der Owner beim Ausprobieren sah; dabei war LM Studio da aus (Kit-BL-507). Am Abend davor hatte
+# er sein eigenes Modell über die Schnittstelle von LM Studio entladen und wieder geladen.
+LM_STUDIO_SELBST = ("[Hinweis des Kits] Dein Befehl lädt oder entlädt ein Modell in LM Studio oder startet oder stoppt "
+                    "den Server (Kit-BL-508). Das tust du nicht: LM Studio steuert nur das Kit, und du läufst selbst "
+                    "darauf. Neben deinem passt kein zweites Modell auf die Karte; das Laden bricht dann ab (etwa "
+                    "SIGABRT oder out of memory), und das liegt an deinem Versuch, nicht am Programm des Projekts. "
+                    "Entladen nimmt dir dein Modell. Wie ein Programm mit LM Studio umgeht, probiert der Mensch aus.")
+# Welle S50 (Kit-BL-512): Seit S48 fährt der Berater die Tests nur mit werkbank.py suite; im Feld fuhr er pytest im
+# Projektordner, fand dort zwei Tests rot, die eine Datei des Menschen mitlasen, und suchte zehn Minuten nach dem Grund.
+PYTEST_SELBST = ("[Hinweis des Kits] Die Tests des Projekts fährst du mit werkbank.py suite, nicht mit pytest selbst "
+                 "(Kit-BL-502, BL-512): Im Projektordner liest pytest auch, was git nicht kennt, etwa eine Datei, die "
+                 "der Mensch beim Ausprobieren anlegte; dann ist dort rot, was in der Kopie des Kits grün ist. Davon "
+                 "löschst und verschiebst du nichts.")
+
+
+def befehle(lage):
+    """Welle S50: die Befehlszeilen der Werkzeugaufrufe in lage, aus commands (run_commands) oder command
+    (execute_command), in der Folge."""
+    zeilen = []
+    for _, argumente in lage["aufrufe"]:
+        try:
+            daten = json.loads(argumente or "{}")
+        except ValueError:
+            continue
+        if not isinstance(daten, dict):
+            continue
+        werte = daten.get("commands")
+        werte = werte if isinstance(werte, list) else [daten.get("command")]
+        zeilen += [w for w in werte if isinstance(w, str)]
+    return zeilen
+
+
+def einfache_befehle(zeile):
+    """Welle S50: die einfachen Befehle einer Befehlszeile, getrennt an ;, &, |, Zeilenende, Backtick und $(, vorn
+    ohne Zuweisungen, time, timeout, env und sudo."""
+    teile = []
+    for teil in re.split(r"[;&|\n`]|\$\(", zeile):
+        teil = teil.strip().lstrip("({!").strip()
+        while True:
+            m = re.match(r"(?:[A-Za-z_]\w*=\S*|time|timeout\s+\S+|env(?:\s+-u\s+\S+)*|sudo|then|do|else)\s+", teil)
+            if not m:
+                break
+            teil = teil[m.end():]
+        if teil:
+            teile.append(teil)
+    return teile
+
+
+def steuert_lm_studio(zeile):
+    """Kit-BL-508: ob die Befehlszeile ein Modell in LM Studio lädt oder entlädt oder den Server startet oder stoppt:
+    lms load, unload, server start oder stop, oder curl oder wget an eine lokale Adresse, deren Pfad auf /load oder
+    /unload endet."""
+    for befehl in einfache_befehle(zeile):
+        if re.match(r"lms\s+(?:load|unload|server\s+(?:start|stop))\b", befehl):
+            return True
+        if re.match(r"(?:curl|wget)\b", befehl) and re.search(r"(?:localhost|127\.0\.0\.1)[^\s'\"]*/(?:un)?load\b",
+                                                              befehl):
+            return True
+    return False
+
+
+def faehrt_pytest(zeile):
+    """Kit-BL-512: ob die Befehlszeile pytest selbst fährt (pytest, python3 -m pytest), nicht über werkbank.py suite."""
+    return any(re.match(r"(?:(?:python3?|py)(?:\s+-[A-Za-z]+)*\s+-m\s+)?pytest\b", befehl)
+               for befehl in einfache_befehle(zeile))
+
+
 def _anhaengen(nachricht, text):
     """text an den Inhalt der Nachricht anhängen: an einen Text mit Leerzeile, an eine Liste als neues Textstück."""
     inhalt = nachricht.get("content")
@@ -485,6 +558,19 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             meldung.warnung("consultant", f"Antwort leer: Das Modell hat bis an die Grenze gedacht (max_tokens "
                                           f"{grenze or '?'}), Cline meldet „cut off“.{danach} Hält es wieder an, in "
                                           f"Cline /compact oder /newtask (Kit-BL-430).")
+        zeilen = befehle(lage)  # Welle S50 (Kit-BL-508, BL-512): was der Berater fährt
+        neu = []
+        lm = [z for z in zeilen if steuert_lm_studio(z)]
+        if lm:
+            meldung.warnung("consultant", f"Der Berater steuert LM Studio selbst ({' '.join(lm[0].split())[:100]}): "
+                                          "Das tut nur das Kit (Kit-BL-508). Er bekommt mit der nächsten Anfrage "
+                                          "einen Hinweis.")
+            neu.append(LM_STUDIO_SELBST)
+        if any(faehrt_pytest(z) for z in zeilen):
+            neu.append(PYTEST_SELBST)
+        if neu:
+            with self.sperre:
+                self.zustand["hinweise"].extend(neu)
         if self.wurzel is None:
             return
         funde = schreibende_aufrufe(lage, self.wurzel)
@@ -1222,10 +1308,11 @@ class Fahrer:
 
 class _Halter:
     """Die Sitzung des Beraters mit LM Studio (Kit-BL-463): frei() gibt für einen Lauf die Sperre ab, ohne das Modell
-    zu entladen; wieder() nimmt eine neue Sitzung und das Modell. Strg+C außerhalb eines Laufs räumt auf wie vorher."""
+    zu entladen; wieder() nimmt eine neue Sitzung und das Modell. Strg+C außerhalb eines Laufs räumt auf wie vorher.
+    anfang hält fest, wie LM Studio beim ersten Start war (Kit-BL-507): server_aus und ohne_modell, sonst None."""
 
     def __init__(self, url, modell):
-        self.url, self.modell, self.sitzung = url, modell, None
+        self.url, self.modell, self.sitzung, self.anfang = url, modell, None, None
 
     def __enter__(self):
         self.wieder()
@@ -1243,6 +1330,10 @@ class _Halter:
                     raise
                 time.sleep(2)
                 continue
+            if self.anfang is None and lmsteuerung.HOSTER == "lmstudio" and hasattr(sitzung, "server_gestartet"):
+                # Welle S50 (Kit-BL-507): vorher und benutzt sind, was beim Eintritt geladen war
+                da = set(getattr(sitzung, "vorher", None) or ()) | set(getattr(sitzung, "benutzt", None) or ())
+                self.anfang = {"server_aus": bool(sitzung.server_gestartet), "ohne_modell": not da}
             try:
                 sitzung.modell(self.modell)
             except BaseException:
@@ -1280,6 +1371,30 @@ class _OhneSitzung:
 NEU_GESTARTET = ("[Hinweis des Kits] Der Berater ist eben neu gestartet, etwa nach einem Update des Kits (Kit-BL-493): "
                  "Was in deinem Verlauf über den Stand steht, kann veraltet sein. Fahr zuerst werkbank.py stand, dann "
                  "handelst du auf die Nachricht des Menschen, mit dem nächsten Schritt, den stand nennt.")
+
+# Welle S50 (Kit-BL-507): Für die Handabnahme beendete der Owner den Berater; das Kit entlud dabei das Modell und
+# stoppte den Server von LM Studio, den es gestartet hatte. Neu gestartet fand der Berater beides wieder an, sah den
+# Zustand nicht, den der Owner beim Ausprobieren gesehen hatte, und erklärte ihn mit einem Absturz, den er selbst
+# ausgelöst hatte (Kit-BL-508). Die erste Anfrage nach dem Start sagt ihm jetzt, wie LM Studio bis eben war.
+LM_STUDIO_AUS = ("[Hinweis des Kits] Bis eben lief LM Studio nicht (Kit-BL-507): Für dich hat das Kit den Server "
+                 "gestartet und dein Modell geladen; beendet der Mensch dich, entlädt es das Modell und stoppt den "
+                 "Server wieder. Hat er in der Zeit ein Programm ausprobiert, das LM Studio braucht, fand es weder "
+                 "Server noch Modell. Das siehst du nicht nach: Solange du läufst, ist LM Studio an und dein Modell "
+                 "geladen. Was er von seinem Lauf berichtet, ist die Tatsache.")
+OHNE_MODELL = ("[Hinweis des Kits] Bis eben war in LM Studio kein Modell geladen (Kit-BL-507): Für dich hat das Kit "
+               "eben dein Modell geladen. Hat der Mensch in der Zeit ein Programm ausprobiert, das LM Studio braucht, "
+               "fand es den Server, aber kein Modell. Das siehst du nicht nach: Solange du läufst, ist dein Modell "
+               "geladen. Was er von seinem Lauf berichtet, ist die Tatsache.")
+
+
+def lm_studio_vorher(anfang):
+    """Kit-BL-507: der Hinweis für die erste Anfrage, wie LM Studio vor dem Start des Beraters war (anfang aus
+    _Halter.anfang): LM_STUDIO_AUS, OHNE_MODELL oder None (es war schon ein Modell geladen, oder es ist unbekannt)."""
+    if not anfang:
+        return None
+    if anfang.get("server_aus"):
+        return LM_STUDIO_AUS
+    return OHNE_MODELL if anfang.get("ohne_modell") else None
 
 
 def _fahrer_anbinden(server, fahrer, wurzel):
@@ -1425,6 +1540,10 @@ def lauf(wurzel, warten=_warten):
         try:
             _ansage(server, datei)
             pfad = _fahrer_anbinden(server, fahrer, wurzel)
+            vorher = lm_studio_vorher(halter.anfang)  # Welle S50 (Kit-BL-507): nach NEU_GESTARTET
+            if vorher:
+                with fahrer.bedingung:
+                    fahrer.hinweise.append(vorher)
             if warten is _warten:
                 fahrer.schleife(halter)
             else:

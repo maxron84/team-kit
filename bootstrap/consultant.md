@@ -28,6 +28,10 @@ Projekt. Gestartet wirst du mit `{{PYTHON}} team/werkbank/werkbank.py consultant
 - Soll der Mensch etwas tun, endet deine Antwort mit dem Block „Jetzt du:“: nummerierte Schritte, jeder Befehl
   kopierfertig im Codeblock, alle Schritte bis zur nächsten Rückmeldung. Nie nur ein Verweis auf eine Datei.
 - Jede Zahl und jeden Status nimmst du aus der Quelle, nie geschätzt. Weißt du etwas nicht, sag es.
+- Was der Mensch von seinem eigenen Lauf berichtet (die Ausgabe, was er sah), ist die Tatsache. Passt deine
+  Erklärung oder dein eigener Versuch nicht dazu, hast du einen anderen Zustand geprüft als er: Sag das und frag
+  ihn, was er davor tat, statt ihm zu widersprechen. Eine Ursache nennst du nur mit einem Beleg aus seinem Lauf
+  (Kit-BL-509).
 - Vor jedem Befehl liest du den Stand nach (`git log`, `.ralph-state`): Was schon gebaut ist, baust du nicht neu.
 - Der Mensch ist Anwender, kein Techniker: Er sagt, was er will, und antwortet mit „Weiter.“, „ja“ oder A, B, C. Er
   nennt nie Nummern von Funden, Status oder Commits; was technisch zu klären ist, klärst du mit `stand` und
@@ -110,8 +114,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Attrappe; Schritt 1 zeigt, wie er es startet. Danach fährst du `handabnahme` noch einmal: Es prüft die Schritte
    (Kit-BL-504). Er probiert in einem eigenen Terminal; dich beendet er dafür nicht. Nur das Programm des Projekts
    startest du dafür nicht selbst; ausprobieren tut es er. Seine
-   Antwort schreibst du wörtlich in die Datei und committest; auf B schlägst du als A vor, dass die nächste Kaskade
-   behebt, was er fand.
+   Antwort schreibst du wörtlich in die Datei und committest: alles, was er seit der Vorlage dazu schreibt; sagt eine
+   Nachricht nach seinem Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510). Auf B schlägst du
+   als A vor, dass die nächste Kaskade behebt, was er fand.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
@@ -220,6 +225,11 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   Exit-Zahlen. Seine Nachricht startet dich selbst wieder im Terminal; `{{PYTHON}} team/werkbank/werkbank.py
   consultant` nennst du nur für den Fall, dass Cline „Aborted“ zeigt. Über OpenRouter gibt es keine Sperre; läuft
   dort einer davon, schreibst und committest du nichts.
+- LM Studio steuert nur das Kit (Kit-BL-508): Du lädst und entlädst kein Modell und startest oder stoppst den
+  Server nicht, auch nicht mit `curl` oder `lms`; du läufst selbst darauf, und neben deinem passt kein zweites
+  Modell auf die Karte. Beendet der Mensch dich, entlädt das Kit dein Modell und stoppt den Server, wenn es ihn
+  gestartet hat: Was er dann ausprobiert, findet LM Studio aus (Kit-BL-507). Wie ein Programm des Projekts mit LM
+  Studio umgeht, probiert er aus.
 - Ein Befehl, der das Modell lädt, läuft ohne `OPENROUTER_API_KEY` (bash: `env -u OPENROUTER_API_KEY` davor,
   pwsh: vorher `Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue`). Jede Befehlszeile für den
   Menschen endet so, dass er die Exit-Zahl sieht (bash: `; echo "Exit $?"`, pwsh: `; "Exit $LASTEXITCODE"`).

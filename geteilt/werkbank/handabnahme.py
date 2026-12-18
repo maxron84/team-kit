@@ -16,6 +16,7 @@ Das Programm des Projekts startet der Berater dafür nicht selbst: Es kann am Re
 der Mensch. `werkbank.py handabnahme` dagegen fährt er selbst, wie stand (Welle S45, Kit-BL-491): Im Feld gab er es
 dem Menschen zum Abtippen, weil „das Programm fährst du nicht selbst“ auch auf den Befehl des Kits passte.
 """
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -38,6 +39,13 @@ GEPRUEFT = ("A", "B", "?")  # deckt die Kaskaden bis zu ihr; C (später) nicht
 ANTWORTEN = ("**A** — passt, alles wie beschrieben.",
              "**B** — etwas stimmt nicht: schreib mir in einem Satz, was.",
              "**C** — jetzt nicht, später; dann fragt dich die nächste Handabnahme wieder.")
+# Welle S50 (Kit-BL-510): Im Feld schrieb der Mensch „A, passt sehr gut“ und 50 Sekunden später, dass es ohne den
+# Berater nicht geht; der Berater trug A ein und committete. Seine Antwort ist alles, was er seit der Vorlage schreibt.
+ALLES = ("Seine Antwort ist alles, was er dir seit der Vorlage dazu schreibt: Sagt eine Nachricht nach seinem "
+         "Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510).")
+# Welle S50 (Kit-BL-511): Schritt 1 rief ein Skript mit ./ auf, das nicht ausführbar ist; der Mensch sah „Permission
+# denied“, und die Prüfung der Schritte hatte gesagt, sie passten.
+SO_STARTEN = {".sh": "bash", ".py": "python3"}
 
 
 def _git(wurzel, *args):
@@ -97,10 +105,11 @@ def schritte(text):
             for block in re.findall(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", teil, re.M | re.S)]
 
 
-def schritte_fehler(text):
+def schritte_fehler(text, wurzel=None):
     """Welle S48 (Kit-BL-504): was an den Befehlen unter „## Schritte“ nach einem Test aussieht statt nach dem
     Programm, je ein kurzer Satz: mehr als SCHRITTE_HOECHSTENS Schritte, ein Befehl über mehrere Zeilen oder länger
-    als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Leer, wenn sie passen oder noch kein Befehl dasteht."""
+    als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Mit wurzel auch ein Befehl ./<Datei>, die dort liegt und nicht
+    ausführbar ist (Welle S50, Kit-BL-511). Leer, wenn sie passen oder noch kein Befehl dasteht."""
     bloecke = schritte(text)
     fehler = [f"{len(bloecke)} Schritte, höchstens {SCHRITTE_HOECHSTENS}"] if len(bloecke) > SCHRITTE_HOECHSTENS else []
     for nr, zeilen in enumerate(bloecke, 1):
@@ -113,7 +122,23 @@ def schritte_fehler(text):
         was = [name for muster, name in TESTWERK if muster.lower() in klein]
         if was:
             fehler.append(f"Schritt {nr}: {', '.join(was)} gehört in einen Test, nicht zum Ausprobieren")
+        fehler += [f"Schritt {nr}: {satz}" for satz in _nicht_ausfuehrbar(zeilen, wurzel)]
     return fehler
+
+
+def _nicht_ausfuehrbar(zeilen, wurzel):
+    """Kit-BL-511: je Zeile, die mit ./<Datei> beginnt, deren Datei unter wurzel liegt und nicht ausführbar ist, ein
+    Satz; ohne wurzel keiner."""
+    saetze = []
+    for z in zeilen if wurzel is not None else []:
+        m = re.match(r"\./(\S+)", z)
+        ziel = Path(wurzel) / m.group(1) if m else None
+        if ziel is None or not ziel.is_file() or os.access(ziel, os.X_OK):
+            continue
+        so = SO_STARTEN.get(ziel.suffix)
+        saetze.append(f"./{m.group(1)} endet mit Permission denied, die Datei ist nicht ausführbar; nimm den Aufruf "
+                      "aus der README oder der Hilfe" + (f", etwa {so} {m.group(1)}" if so else ""))
+    return saetze
 
 
 def pruefsatz(fehler):
@@ -164,7 +189,7 @@ def lage(wurzel, n=None):
     return {"n": n, "plan": zu[n], "datei": datei(n), "noetig": not b and geaendert(wurzel, zu[n]),
             "buchstabe": b, "antwort": wert, "umfasst": [k for k in zu if bis < k <= n], "befund": befund,
             "bis": bis, "angelegt": pfad.exists(),
-            "schritte_fehler": [] if b or not pfad.exists() else schritte_fehler(_lesen(pfad))}  # Kit-BL-504
+            "schritte_fehler": [] if b or not pfad.exists() else schritte_fehler(_lesen(pfad), wurzel)}  # BL-504, 511
 
 
 def umfang(h):
@@ -292,7 +317,8 @@ def main(werte=None, wurzel=None):
     n = h["n"]
     if h["buchstabe"]:
         print(zeile(h))
-        print("Sie ist beantwortet; ist die Datei committet, nennt stand den nächsten Schritt." + nachsatz(h))
+        print("Sie ist beantwortet; ist die Datei committet, nennt stand den nächsten Schritt." + nachsatz(h)
+              + ("" if h["buchstabe"] in ("B", "C") else f" {ALLES}"))  # Welle S50 (Kit-BL-510)
         return EXIT_OK
     if not h["noetig"]:
         print(zeile(h) + " Die nächste Kaskade beginnt mit dem Auftrag.")
@@ -306,7 +332,7 @@ def main(werte=None, wurzel=None):
           "Kaskade beginnt.")
     print(f"Datei: {h['datei']} — " + ("eben angelegt." if neu else "liegt da, ohne Antwort."))
     if not neu and schritte(_lesen(ziel)):  # Welle S48 (Kit-BL-504): der zweite Aufruf prüft die Schritte
-        fehler = schritte_fehler(_lesen(ziel))
+        fehler = schritte_fehler(_lesen(ziel), wurzel)  # Welle S50 (Kit-BL-511): auch, ob ./<Datei> startet
         print(pruefsatz(fehler) if fehler else "Die Schritte passen: Leg sie ihm vor, wie unten unter 3. "
                                                "(Kit-BL-504).")
     print(f"Umfasst: {umfang(h)}; " + (f"die letzte Handabnahme war nach Kaskade {h['bis']}." if h["bis"]
@@ -358,8 +384,9 @@ def main(werte=None, wurzel=None):
     print("**Wie war es?**")
     for a in ANTWORTEN:
         print(f"- {a}")
-    print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz), und "
-          f"committest: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade {n}\"")
+    print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz). "
+          f"{ALLES} Dann committest du: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade "
+          f"{n}\"")
     print("5. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
           "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
     return EXIT_OK
