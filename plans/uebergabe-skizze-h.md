@@ -831,6 +831,15 @@ unter `geteilt/tests` änderte (338 Dateien, 263 Testdateien, 3096 Fälle), dana
 grün in 1923 s (Suite der Werkbank in der Installation 2831 passed,
 Regressionstests mit `--lokal` 2067 passed).
 
+**Im Feld** auf das Wort des Owners: „Du darfst den neuesten Projektlauf
+analysieren und handeln ohne weitere Erlaubnis von mir.“ Eingespielt um 16:26
+(`a7e3167`, 12 Pfade, Selbsttest grün mit 2067 und 2831 passed, Projektdaten
+unverändert). Mit dem Kit im Feld verlangt der Wortlaut-Abgleich aus dem Auftrag
+von Kaskade 12 nichts mehr; `stand` sagt, dass der Halt mit dem alten Kit lief.
+Die nächste Nachricht des Owners startet den Berater, und der fährt `plan` neu.
+Das Howto änderte sich in Abschnitt 7 um einen Satz; der Owner kopiert es nach
+`raw/`.
+
 ## S50 — Was die Handabnahme von Kaskade 11 zeigte (gebaut am 2026-12-18)
 
 Am Morgen schrieb der Owner: „Guten Morgen. Bitte analysiere den letzten Lauf,
