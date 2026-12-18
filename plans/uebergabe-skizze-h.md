@@ -385,6 +385,7 @@ hinten.
 | S47 | Was fünf Läufe von `plan` ohne Plan zeigten: die alten Tests aller Stufen gleich nach dem Entwurf, mit einer Runde; Halte sagen, woran; `&` im Ersatz; wann ein alter Test als geändert gilt — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S47 gebaut 2026-12-17** | `BL-496` bis `BL-500` | M |
 | S48 | Was der Bau von Kaskade 10 zeigte: der Hinweis nach einem Lauf bis zur nächsten Eingabe; die Suite des T.E.A.M. überall in der Kopie, `werkbank.py suite`; „Bestand rot“ mit den roten Tests vorn; die Handabnahme ruft das Programm; die Karte für Tests — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S48 gebaut 2026-12-17** | `BL-501` bis `BL-505` | M |
 | S49 | Zeitstempel in Cline: Datum und Uhrzeit vor jeder Antwort des Beraters, das Modell sieht sie nicht — **Wunsch des Owners 2026-12-17; S49 gebaut 2026-12-17** | `BL-506` | S |
+| S50 | Was die Handabnahme von Kaskade 11 zeigte: wie LM Studio vor dem Start des Beraters war; LM Studio steuert nur das Kit; der Bericht des Menschen ist die Tatsache; die Antwort der Handabnahme ist alles danach; ein Skript, das mit `./` nicht startet; pytest nur über `werkbank.py suite` — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S50 gebaut 2026-12-18** | `BL-507` bis `BL-512` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -768,6 +769,60 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S50 — Was die Handabnahme von Kaskade 11 zeigte (gebaut am 2026-12-18)
+
+Am Morgen schrieb der Owner: „Guten Morgen. Bitte analysiere den letzten Lauf,
+besonders am Schluss besteht der Consultant auf eine Tatsache, die so nicht wahr
+ist. Wenn du nicht lesen und erfassen kannst was ich genau damit meine, frage
+mich.“ Claude las die Sitzung in Cline (17.12. 19:37 bis 18.12. 09:37) und das
+Log von LM Studio, nur lesend, und musste nicht fragen. Am Abend lief Kaskade 11
+durch: der Auftrag nach drei Antworten des Owners, `plan` zweimal (den ersten
+Plan verwarf der Berater nach einer Prüfung gegen die Wirklichkeit), die Sequenz
+in 24 Minuten, Closeout und Buchung. Um 23:42 legte er die Handabnahme vor; am
+Morgen probierte der Owner aus:
+
+1. Schritt 1 rief `./<Skript>`; die Datei ist nicht ausführbar, der Owner sah
+   „Permission denied“, und die Prüfung der Schritte hatte gesagt, sie passten
+   (`BL-511`).
+2. Für einen Schritt der Handabnahme beendete der Owner den Berater (08:34,
+   09:16, 09:32). Das Kit entlud dabei das Modell und stoppte den Server von LM
+   Studio, den es gestartet hatte; was der Owner dann ausprobierte, fand LM
+   Studio aus, im Log steht in diesen Minuten keine Anfrage. Um 09:14 lief LM
+   Studio noch, ohne Modell (nach 15 Minuten ohne Anfrage entladen), und der
+   Schritt gelang. Seine nächste Nachricht startete den Berater jedes Mal neu,
+   und der fand LM Studio wieder an (`BL-507`).
+3. Der Berater lud das Modell ein zweites Mal, während seines geladen war:
+   `cudaMalloc failed: out of memory`, SIGABRT nach 0,9 s. Das nannte er um
+   08:45, 09:31 und 09:37 als Ursache: LM Studio stürze beim Laden ab, ein
+   Problem dieses Rechners. Am Abend hatte er die Schnittstelle von LM Studio so
+   ausprobiert und dabei sein eigenes Modell entladen (`BL-508`).
+4. Als der Owner es ihm noch einmal erklärte, blieb er dabei und empfahl als A,
+   nichts zu ändern (`BL-509`). Das ist die Tatsache, die so nicht wahr ist: LM
+   Studio stürzte nicht ab, es lief nicht. Was das Programm dann tun soll, ist
+   der Wunsch des Owners an die nächste Kaskade.
+5. Um 09:15 schrieb der Owner „A, passt sehr gut“, 50 Sekunden später „das
+   passiert bisher nicht“; der Berater trug A ein und committete (`BL-510`).
+6. Am Abend fuhr der Berater pytest im Projektordner statt `werkbank.py suite`
+   (`BL-512`), startete das Programm selbst, um die Ausgabe zu sehen, und um
+   09:20 brach eine Antwort mitten im Wort ab (das Modell hörte nach 44 Token
+   auf; unter allen 127 Antworten ohne Werkzeug im Feld seit dem 11.12. das
+   einzige Mal). Die Zeitstempel standen vor allen 84 Antworten, keiner
+   nachgeahmt (S49 griff).
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten
+sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S50 | `_Halter.anfang`, `lm_studio_vorher` mit `LM_STUDIO_AUS` und `OHNE_MODELL` nach `NEU_GESTARTET`; `befehle`, `einfache_befehle`, `steuert_lm_studio`, `faehrt_pytest` mit `LM_STUDIO_SELBST` und `PYTEST_SELBST` im Vermittler; `handabnahme.ALLES` und `_nicht_ausfuehrbar`; drei Sätze im Briefing, einer im Howto (`BL-507` bis `BL-512`) | M |
+
+**S50 gebaut** (`30db936`, 2026-12-18). Der Hinweis zum Start kommt nur beim
+ersten Start des Beraters, nicht nach einem Lauf, den er gefahren hat, und nur
+mit LM Studio. Die Hinweise zu einem Befehl kommen mit dem Ergebnis des Befehls;
+Lesen bleibt still. Gegenprobe 23 von 23. Ins Feld erst nach der Freigabe des
+Owners; mit dem Update sagt die erste Anfrage dem Berater, dass LM Studio bis
+eben aus war.
 
 ## S49 — Zeitstempel in Cline (gebaut am 2026-12-17)
 

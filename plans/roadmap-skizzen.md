@@ -1085,3 +1085,11 @@ Zeile je Aufruf (`BL-505`).
 **S49 gebaut am 2026-12-17** (`55da62d`), auf Wunsch des Owners: Vor jeder
 Antwort des Beraters stehen Datum und Uhrzeit; das Modell sieht sie nicht
 (`BL-506`).
+
+**S50 gebaut am 2026-12-18** (`30db936`), nach der Handabnahme einer
+Kaskade: Startet der Berater neu, sagt ihm das Kit, wie LM Studio bis eben
+war (`BL-507`); LM Studio steuert nur das Kit (`BL-508`); was der Mensch von
+seinem Lauf berichtet, ist die Tatsache (`BL-509`); die Antwort der
+Handabnahme ist alles, was er danach schreibt (`BL-510`); die Prüfung der
+Schritte erkennt ein Skript, das nicht startet (`BL-511`); pytest fährt der
+Berater nur über `werkbank.py suite` (`BL-512`).

@@ -1658,6 +1658,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Berater weiß, wie LM Studio vor seinem Start war, und steuert es nicht selbst** (`BL-507` bis
+  `BL-512`; Skizze H, Welle S50). Startet ihn die Nachricht des Menschen neu, sagt ihm die erste Anfrage,
+  ob LM Studio bis eben aus war oder ohne Modell, so wie der Mensch es beim Ausprobieren vorfand.
+  Fährt er einen Befehl, der ein Modell lädt oder entlädt oder den Server startet oder stoppt, oder pytest
+  selbst, sagt ihm die nächste Anfrage, was dafür gilt. Was der Mensch von seinem Lauf berichtet, ist für
+  ihn die Tatsache. Die Antwort der Handabnahme ist alles, was der Mensch nach der Vorlage schreibt, und
+  die Prüfung der Schritte erkennt ein Skript, das mit `./` nicht startet.
+
 - **Der Hinweis nach einem Lauf bleibt stehen, und die Tests des T.E.A.M. sehen überall, was git kennt**
   (`BL-501` bis `BL-505`; Skizze H, Welle S48). Den Hinweis des Kits nach einem Lauf trug nur die erste
   Anfrage danach; jetzt trägt jede weitere eine kurze Erinnerung, bis der Mensch wieder schreibt. Die
