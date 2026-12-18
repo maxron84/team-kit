@@ -840,6 +840,14 @@ Die nächste Nachricht des Owners startet den Berater, und der fährt `plan` neu
 Das Howto änderte sich in Abschnitt 7 um einen Satz; der Owner kopiert es nach
 `raw/`.
 
+**Die Geschichte des Repos** entschied der Owner danach. Claude fragte mit A, so
+lassen (empfohlen), und B, den Verlauf auf GitHub neu schreiben. Ganz
+verschwänden die alten Stände nur mit B; dann müsste aber jede Kopie des Kits
+auf einer anderen Maschine neu geholt werden, und wer den alten Stand schon
+kopiert hat, behielte ihn. Der Owner am 2026-12-18 um 17:44: „A“. Der Verlauf
+bleibt, wie er ist. Was neu dazukommt, sucht Claude vor jedem Commit nach
+Wörtern aus den Feldern ab; eine Meldung prüft `kit-melden pruefen` (`BL-516`).
+
 ## S50 — Was die Handabnahme von Kaskade 11 zeigte (gebaut am 2026-12-18)
 
 Am Morgen schrieb der Owner: „Guten Morgen. Bitte analysiere den letzten Lauf,
