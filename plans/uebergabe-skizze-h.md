@@ -819,6 +819,18 @@ Ruhezustand mit. Über OpenRouter und mit vLLM endet der Berater nicht von
 selbst. Gegenprobe 28 von 28. Offen ist, ob der alte Stand der Meldung aus der
 Geschichte des öffentlichen Repos soll; das entscheidet der Owner.
 
+**Nachweis S51, am Stand `054ea65`:**
+`test_bl513_bl515_s51_was_der_lauf_von_k12_zeigte.py` mit 21 Fällen und
+`test_bl516_bl517_meldung_ohne_projekt_ohne_push.py` mit 8, Gegenprobe 28 von
+28. Der erste Lauf der Suiten fand zwei alte Zusagen, die S51 brach: `do_POST`
+ist `_Vermittler._weiter` (K31), und der Satz zum Kit im Briefing bleibt
+wortgleich (BL-388); `177bbf8` hält beide. Werkbank-Suite 2864 passed (am Code
+von `7cfca0d`), Kit-Suite 2622 passed (an `9a5d7c9`), rot nur `test_bl173`.
+`kit-test.sh` hielt zweimal an den Zahlen im README, die die neue Testdatei
+unter `geteilt/tests` änderte (338 Dateien, 263 Testdateien, 3096 Fälle), danach
+grün in 1923 s (Suite der Werkbank in der Installation 2831 passed,
+Regressionstests mit `--lokal` 2067 passed).
+
 ## S50 — Was die Handabnahme von Kaskade 11 zeigte (gebaut am 2026-12-18)
 
 Am Morgen schrieb der Owner: „Guten Morgen. Bitte analysiere den letzten Lauf,
