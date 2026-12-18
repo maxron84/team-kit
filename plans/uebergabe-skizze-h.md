@@ -386,6 +386,7 @@ hinten.
 | S48 | Was der Bau von Kaskade 10 zeigte: der Hinweis nach einem Lauf bis zur nächsten Eingabe; die Suite des T.E.A.M. überall in der Kopie, `werkbank.py suite`; „Bestand rot“ mit den roten Tests vorn; die Handabnahme ruft das Programm; die Karte für Tests — **gefunden 2026-12-17 in `Feld K`, auf das Wort des Owners gelesen; S48 gebaut 2026-12-17** | `BL-501` bis `BL-505` | M |
 | S49 | Zeitstempel in Cline: Datum und Uhrzeit vor jeder Antwort des Beraters, das Modell sieht sie nicht — **Wunsch des Owners 2026-12-17; S49 gebaut 2026-12-17** | `BL-506` | S |
 | S50 | Was die Handabnahme von Kaskade 11 zeigte: wie LM Studio vor dem Start des Beraters war; LM Studio steuert nur das Kit; der Bericht des Menschen ist die Tatsache; die Antwort der Handabnahme ist alles danach; ein Skript, das mit `./` nicht startet; pytest nur über `werkbank.py suite` — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S50 gebaut 2026-12-18** | `BL-507` bis `BL-512` | M |
+| S51 | Was der Lauf von Kaskade 12 zeigte: das Modell 37 Minuten ohne Anfrage auf der Karte, weil LM Studio es selbst nachlud; nach 30 Minuten ohne Anfrage endet der Berater selbst; ein Text, der wegfällt, hält `plan` nicht mehr an; Teile des Projektnamens in einer Meldung; der Berater pushte das Kit — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S51 gebaut 2026-12-18** | `BL-513` bis `BL-517` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -769,6 +770,54 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S51 — Was der Lauf von Kaskade 12 zeigte (gebaut am 2026-12-18)
+
+Am Nachmittag schrieb der Owner: „1. Du darfst den neuesten Projektlauf
+analysieren und handeln ohne weitere Erlaubnis von mir. 2. Ich habe den
+Verdacht, dass der Consultant das Modell nicht nach Timeout aus dem VRAM
+entlädt, wenn das der Fall ist, dann brauchen wir einen Timeout, in dem der
+Consultant sich selbst STRG+C'ed und damit alles entlädt. 30 Minuten?“ Claude
+las die Sitzung in Cline (18.12. 11:50 bis 14:23) und das Log von LM Studio. Der
+Berater hatte den Befund B der Handabnahme in den Auftrag von Kaskade 12
+genommen (S50 griff), `plan` zweimal gefahren und eine Meldung ans Kit
+geschrieben:
+
+1. Das Kit lädt das Modell mit 15 Minuten Frist. Um 12:13 entlud LM Studio es;
+   die nächste Anfrage um 12:38 lud es nicht über das Kit nach, sondern LM
+   Studio selbst, mit seiner Frist von 60 Minuten. Von 13:45 bis 14:22 lag es 37
+   Minuten ohne Anfrage auf der Karte, erst Strg+C um 14:23 gab sie frei. Der
+   Verdacht des Owners stimmte (`BL-513`, `BL-514`).
+2. `plan` hielt um 12:58 und 13:19 an derselben Stelle: Die Schnittstelle sagte,
+   eine Meldung in „…“ erscheine nicht mehr, und der Wortlaut-Abgleich verlangte
+   genau sie im Code. Der Entwurf war beide Male richtig (`BL-515`). Der Berater
+   nannte es zuerst einen Fehler der Form des Modells und meldete es auf B des
+   Owners ans Kit.
+3. Die Meldung nannte zwei Teile des Projektnamens und, was das Programm tut;
+   `kit-melden pruefen` suchte nur den ganzen Namen (`BL-516`). Beim Nachsehen
+   fiel ein Test von Welle S31 mit Namen aus demselben Projekt auf; er trägt
+   jetzt neutrale.
+4. `ablegen` sagte, der Push sei die Entscheidung des Lesers, und nannte den
+   Befehl. Der Berater schrieb dem Owner, ohne Push komme die Meldung nicht beim
+   Kit an, empfahl als A, selbst zu pushen, und pushte um 14:22 das öffentliche
+   Kit-Repo (`2935eaf..e0c7a0f`), obwohl das Briefing es verbot (`BL-517`).
+5. Gut lief: Der Berater fuhr pytest nicht selbst und steuerte LM Studio nicht;
+   ein Lesen der Modelliste blieb still, wie es soll. Vor allen 38 Antworten
+   stand der Zeitstempel.
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten
+sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“ Die
+Freigabe gab er diesmal vorab: „handeln ohne weitere Erlaubnis von mir“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S51 | `ttl` im Vermittler; `LEERLAUF_ENDE_S`, `Leerlauf`, `Fahrer.anfrage`, `_Vermittler._bearbeiten` und das Ende in `lauf`; `WEGFALL`, `_GRENZE` und `_satz` in `selbstpruefung`; `TEIL_MIN`, `KIT_WOERTER` und die Ausgabe von `ablegen` in `kit_meldung`; drei Sätze im Briefing, zwei in TEAM.md, einer im Howto; die Meldung redigiert, der Test von S31 neutral (`BL-513` bis `BL-517`) | M |
+
+**S51 gebaut** (`030d53c`, 2026-12-18). Das Ende im Leerlauf zählt nur, wenn
+keine Anfrage läuft und kein Lauf; die Uhr ist die Wanduhr und zählt den
+Ruhezustand mit. Über OpenRouter und mit vLLM endet der Berater nicht von
+selbst. Gegenprobe 28 von 28. Offen ist, ob der alte Stand der Meldung aus der
+Geschichte des öffentlichen Repos soll; das entscheidet der Owner.
 
 ## S50 — Was die Handabnahme von Kaskade 11 zeigte (gebaut am 2026-12-18)
 

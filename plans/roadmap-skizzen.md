@@ -1183,3 +1183,10 @@ seinem Lauf berichtet, ist die Tatsache (`BL-509`); die Antwort der
 Handabnahme ist alles, was er danach schreibt (`BL-510`); die Prüfung der
 Schritte erkennt ein Skript, das nicht startet (`BL-511`); pytest fährt der
 Berater nur über `werkbank.py suite` (`BL-512`).
+
+**S51 gebaut am 2026-12-18** (`030d53c`), nach dem Lauf danach: Nach 30
+Minuten ohne Anfrage endet der Berater selbst, wie mit Strg+C (`BL-514`),
+und lädt LM Studio nach, gilt die Frist des Kits (`BL-513`); was ein Auftrag
+wegfallen lässt, verlangt der Wortlaut-Abgleich nicht (`BL-515`);
+`kit-melden` findet Teile des Projektnamens (`BL-516`), und eine Meldung
+pusht nur der Maintainer (`BL-517`).

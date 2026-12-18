@@ -422,10 +422,12 @@ Was eine Exit-Zahl bedeutet, steht in `TEAM.md`.
 
 **Das Modell bleibt auf der Karte.** Nach Strg+C entlädt die Werkbank das
 Modell sofort; hat sie LM Studio selbst gestartet, stoppt sie auch den
-Server. Ein Programm, das LM Studio braucht, findet dann keinen. Ist ein
-Terminal abgestürzt oder einfach geschlossen worden, kann das Modell geladen
-bleiben. `lms ps` zeigt, was geladen ist; `lms unload --all` gibt die Karte
-frei. Sonst entlädt LM Studio es nach 15 Minuten ohne Anfrage selbst.
+Server. Ein Programm, das LM Studio braucht, findet dann keinen. Nach 30
+Minuten ohne Anfrage beendet sich der Berater selbst, genauso; deine nächste
+Nachricht in Cline startet ihn wieder. Ist ein Terminal abgestürzt oder
+einfach geschlossen worden, kann das Modell geladen bleiben. `lms ps` zeigt,
+was geladen ist; `lms unload --all` gibt die Karte frei. Sonst entlädt LM
+Studio es nach 15 Minuten ohne Anfrage selbst.
 
 **Während eines Laufs nicht abmelden.** Unter GNOME öffnet Strg+Alt+Entf das
 Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf

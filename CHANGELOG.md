@@ -1658,6 +1658,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Berater gibt LM Studio nach 30 Minuten ohne Anfrage frei, und ein Auftrag darf einen Text wegfallen
+  lassen** (`BL-513` bis `BL-517`; Skizze H, Welle S51). Nach 30 Minuten ohne Anfrage und ohne Lauf endet der
+  Berater selbst, wie mit Strg+C; die nächste Nachricht in Cline startet ihn wieder. Lädt LM Studio das Modell
+  nach der Frist selbst nach, gilt die Frist des Kits (15 Minuten), nicht seine (60). Ein Zitat in der
+  Schnittstelle, dessen Satz sagt, dass der Text wegfällt, verlangt `plan` nicht mehr im Code. `kit-melden
+  pruefen` findet auch Teile des Projektnamens, und `ablegen` sagt, dass die Meldung damit angekommen ist;
+  pushen tut sie nur der Maintainer, nie ein Berater.
+
 - **Der Berater weiß, wie LM Studio vor seinem Start war, und steuert es nicht selbst** (`BL-507` bis
   `BL-512`; Skizze H, Welle S50). Startet ihn die Nachricht des Menschen neu, sagt ihm die erste Anfrage,
   ob LM Studio bis eben aus war oder ohne Modell, so wie der Mensch es beim Ausprobieren vorfand.
