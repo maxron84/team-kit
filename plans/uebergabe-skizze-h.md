@@ -848,6 +848,17 @@ kopiert hat, behielte ihn. Der Owner am 2026-12-18 um 17:44: „A“. Der Verlau
 bleibt, wie er ist. Was neu dazukommt, sucht Claude vor jedem Commit nach
 Wörtern aus den Feldern ab; eine Meldung prüft `kit-melden pruefen` (`BL-516`).
 
+**Im Feld bestätigt** am Abend. Der Owner: „Läuft durch, hat sich selber beendet
+wann genau habe ich nicht beobachten können, ja die nächste Nachricht startet
+ihn wieder. Leider hat er K12 ziemlich verkackt, ich habe es ihm berichtet und
+er läuft gerade.“ Das Log von LM Studio zeigt den Zeitpunkt: Die letzte Antwort
+des Beraters endete um 19:12:53. Um 19:27:53 entlud LM Studio das Modell nach
+der Frist von 15 Minuten, und nichts lud es nach. Um 19:42:54, 30 Minuten nach
+der letzten Antwort, sah das Kit nach geladenen Modellen und stoppte den Server,
+den es gestartet hatte (`BL-514`). Um 22:22:04 startete die nächste Nachricht
+des Owners den Berater wieder; das Kit startete den Server und lud das Modell.
+Was an Kaskade 12 schiefging, ist noch nicht gelesen.
+
 ## S50 — Was die Handabnahme von Kaskade 11 zeigte (gebaut am 2026-12-18)
 
 Am Morgen schrieb der Owner: „Guten Morgen. Bitte analysiere den letzten Lauf,
