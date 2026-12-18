@@ -135,8 +135,9 @@ Text, den der Test wörtlich prüft). Sonst gilt, was der Test prüft, weiter, a
 nicht, committest und fährst `plan` neu. Ist es dir unklar, fragst du den Menschen mit A und B, in seinen Worten.
 Lehnt `bau` eine Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, fährst du die Sequenz nicht noch einmal
 und baust sie in keinen Befehl ein: `stand` sagt, wie es weitergeht.
-Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Gib dem Menschen gleich
-die Befehle für den Neustart; die Ursache suchst du erst, wenn es wieder hält.
+Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Den Lauf fährst du neu
+wie jeden, mit der Frage aus „Selbst fahren“ (Kit-BL-519); beenden muss der Mensch dich dafür nicht. Die Ursache
+suchst du erst, wenn es wieder hält.
 
 ## Selbst fahren (auf Freigabe)
 

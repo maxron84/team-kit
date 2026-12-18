@@ -27,9 +27,9 @@ LM Studio ab, fährt die Zeile im Vordergrund seines Terminals (dieselbe Ausgabe
 nimmt Sperre und Modell danach wieder und hält bis dahin die nächste Anfrage des Beraters an; sie geht mit einem
 Hinweis des Kits weiter: Exit, Verlauf im Protokoll, der nächste Schritt laut `stand`.
 
-Seit Welle S50 sagt die erste Anfrage nach dem Start dem Berater, wie LM Studio bis eben war (Kit-BL-507); fährt er
-einen Befehl, der LM Studio steuert oder pytest selbst fährt, sagt ihm die nächste, was dafür gilt (Kit-BL-508,
-Kit-BL-512)."""
+Seit Welle S50 sagt die erste Anfrage nach dem Start dem Berater, wie LM Studio bis eben war (Kit-BL-507), seit
+Welle S52 jede weitere bis zum nächsten Lauf zur Erinnerung (Kit-BL-518); fährt er einen Befehl, der LM Studio steuert
+oder pytest selbst fährt, sagt ihm die nächste, was dafür gilt (Kit-BL-508, Kit-BL-512)."""
 import contextlib
 import hmac
 import http.client
@@ -755,7 +755,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 if self.fahrer is not None:
                     neu = self.fahrer.hinweise_abholen()  # Kit-BL-463: das Ende des Laufs
                     erinnerung = None if neu else self.fahrer.erinnerung_abholen()  # Kit-BL-501: und danach
-                    hinweise = neu + hinweise + ([erinnerung] if erinnerung else [])
+                    noch = None if neu else self.fahrer.vorher_abholen()  # Kit-BL-518: LM Studio vor dem Start
+                    hinweise = neu + hinweise + [h for h in (erinnerung, noch) if h]
                 if hinweise and daten["messages"] and isinstance(daten["messages"][-1], dict):
                     _anhaengen(daten["messages"][-1], "\n\n".join(hinweise))  # Kit-BL-431
                     geaendert = True
@@ -1069,6 +1070,7 @@ class Fahrer:
         self.ende = False
         self.hinweise = []
         self.erinnerung = None  # Welle S48 (Kit-BL-501): Text, ob zugestellt, und die Eingabe dabei
+        self.vorher = None  # Welle S52 (Kit-BL-518): wie LM Studio vor dem Start war: voll, Erinnerung, zugestellt
         self.eingabe = None
         self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
         self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
@@ -1093,8 +1095,19 @@ class Fahrer:
                 self.zuletzt = time.time()
 
     def eingabe_merken(self, nachrichten):
+        """Die letzte Eingabe des Menschen (letzte_eingabe), für die eine Freigabe gilt. Seit Welle S52 (Kit-BL-520)
+        bleibt es dieselbe, wenn Cline den Verlauf verdichtet: Die Bitte um die Verdichtung ändert nichts, und
+        derselbe Text an einer anderen Stelle ist dieselbe Eingabe, solange er nicht als letzte Nachricht neu kommt.
+        Im Feld rückte das A des Owners nach einer Verdichtung von Stelle 69 auf 19; das Kit nahm es für eine neue
+        Antwort und fuhr den Plan, der eben angehalten hatte, ohne ihn noch einmal."""
+        if verdichtung(nachrichten):
+            return
         eingabe = letzte_eingabe(nachrichten)
         with self.bedingung:
+            alt = self.eingabe
+            if (eingabe and alt and eingabe[1] == alt[1] and eingabe[0] != alt[0]
+                    and eingabe[0] != len(nachrichten) - 1):
+                return
             self.eingabe = eingabe
 
     def belegt(self):
@@ -1106,7 +1119,23 @@ class Fahrer:
             hinweise, self.hinweise = self.hinweise, []
             if hinweise and self.erinnerung is not None and not self.erinnerung["zugestellt"]:
                 self.erinnerung.update(zugestellt=True, eingabe=self.eingabe)  # Kit-BL-501
+            if self.vorher is not None and self.vorher["voll"] in hinweise:
+                self.vorher["zugestellt"] = True  # Kit-BL-518
         return hinweise
+
+    def vorher_merken(self, voll, erinnerung):
+        """Welle S52 (Kit-BL-518): wie LM Studio vor dem Start war. Den Hinweis voll trägt die erste Anfrage
+        (hinweise), jede weitere bis zum nächsten Lauf die Erinnerung (vorher_abholen)."""
+        with self.bedingung:
+            self.hinweise.append(voll)
+            self.vorher = {"voll": voll, "erinnerung": erinnerung, "zugestellt": False}
+
+    def vorher_abholen(self):
+        """Welle S52 (Kit-BL-518): die Erinnerung, wie LM Studio vor dem Start war, sobald der volle Hinweis
+        zugestellt ist, bis der nächste Lauf beginnt (annehmen); sonst None."""
+        with self.bedingung:
+            v = self.vorher
+            return v["erinnerung"] if v and v["zugestellt"] else None
 
     def erinnerung_abholen(self):
         """Welle S48 (Kit-BL-501): Die Erinnerung an das Ende des letzten Laufs, solange die Anfrage dieselbe
@@ -1205,6 +1234,7 @@ class Fahrer:
                             "art": art_der_zeile(zeile, plan)}
             self.laeuft = True
             self.erinnerung = None  # Kit-BL-501: Sie galt dem Lauf davor
+            self.vorher = None  # Kit-BL-518: Sie galt der Zeit bis zum ersten Lauf
             self.gefahren.add(eingabe)
             self.bedingung.notify_all()
         weiter = (f"bis Kaskade {n} durch ist" if art == "A" else "für diesen einen Lauf")
@@ -1443,6 +1473,30 @@ def lm_studio_vorher(anfang):
     return OHNE_MODELL if anfang.get("ohne_modell") else None
 
 
+# Welle S52 (Kit-BL-518): Den Hinweis von Kit-BL-507 trug nur die erste Anfrage; Cline speichert die Nachricht ohne ihn,
+# und schon die nächste Anfrage trug ihn nicht mehr. Im Feld meldete der Owner danach, sein Programm habe zweimal keinen
+# Aufruf an LM Studio durchbekommen; der Berater sah selbst nach, fand LM Studio an, riet, das Laden dauere zu lange,
+# und schnitt darauf die nächste Kaskade. Der Server war von 19:42 bis zu seinem Start um 22:22 aus gewesen (das Log
+# von LM Studio zeigt keine einzige Anfrage). Bis zum nächsten Lauf trägt jede weitere Anfrage jetzt diese Erinnerung.
+LM_STUDIO_AUS_NOCH = ("[Hinweis des Kits, bis zum nächsten Lauf] Bis zu deinem Start am {zeit} lief LM Studio nicht "
+                      "(Kit-BL-507, Kit-BL-518): Was der Mensch davor ausprobierte, fand keinen Server. Kein Aufruf "
+                      "an LM Studio kam an, auch kein Befehl, ein Modell zu laden. Das siehst du nicht nach: Seit "
+                      "deinem Start läuft LM Studio. Was er von seinem Lauf berichtet, ist die Tatsache.")
+OHNE_MODELL_NOCH = ("[Hinweis des Kits, bis zum nächsten Lauf] Bis zu deinem Start am {zeit} war in LM Studio kein "
+                    "Modell geladen (Kit-BL-507, Kit-BL-518): Was der Mensch davor ausprobierte, fand den Server, aber "
+                    "kein Modell. Das siehst du nicht nach: Seit deinem Start ist dein Modell geladen. Was er von "
+                    "seinem Lauf berichtet, ist die Tatsache.")
+
+
+def lm_studio_noch(anfang, zeit):
+    """Welle S52 (Kit-BL-518): die Erinnerung, wie LM Studio vor dem Start war, für jede Anfrage nach der ersten bis
+    zum nächsten Lauf; zeit wie „18.12. um 22:22“. None, wo lm_studio_vorher nichts sagt."""
+    vorher = lm_studio_vorher(anfang)
+    if vorher is None:
+        return None
+    return (LM_STUDIO_AUS_NOCH if vorher == LM_STUDIO_AUS else OHNE_MODELL_NOCH).format(zeit=zeit)
+
+
 def _fahrer_anbinden(server, fahrer, wurzel):
     """Hängt den Fahrer an den Vermittler und legt fahren_datei an (Kit-BL-463); eine Attrappe ohne
     RequestHandlerClass bleibt ohne. Die erste Anfrage danach trägt NEU_GESTARTET (Kit-BL-493). Liefert den Pfad der
@@ -1592,9 +1646,8 @@ def lauf(wurzel, warten=_warten):
             _ansage(server, datei)
             pfad = _fahrer_anbinden(server, fahrer, wurzel)
             vorher = lm_studio_vorher(halter.anfang)  # Welle S50 (Kit-BL-507): nach NEU_GESTARTET
-            if vorher:
-                with fahrer.bedingung:
-                    fahrer.hinweise.append(vorher)
+            if vorher:  # Welle S52 (Kit-BL-518): und bis zum nächsten Lauf als Erinnerung
+                fahrer.vorher_merken(vorher, lm_studio_noch(halter.anfang, time.strftime("%d.%m. um %H:%M")))
             if warten is _warten:
                 fahrer.schleife(halter)
             else:

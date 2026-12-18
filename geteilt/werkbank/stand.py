@@ -766,7 +766,10 @@ def stand(wurzel):
         print(f"Letzter Eintrag im Protokoll: {e.get('zeit')} {e.get('art')} {e.get('ergebnis')} Exit {e.get('exit')} "
               f"{str(e.get('grund') or '')[:80]}")
     if update:
-        print(f"Nach diesem Halt kam ein Update des Kits: {update}. Der Halt lief mit dem alten Kit.")
+        # Welle S52 (Kit-BL-519): Im Feld gab der Berater dem Owner danach Strg+C und die Zeile zum Abtippen
+        print(f"Nach diesem Halt kam ein Update des Kits: {update}. Der Halt lief mit dem alten Kit. Den Lauf fährst "
+              "du neu wie jeden, mit der Frage aus Selbst fahren; beenden muss der Mensch dich dafür nicht "
+              "(Kit-BL-519).")
     status = _git(wurzel, "status", "--short")
     print("Arbeitsbaum: " + ("leer" if not status else "nicht leer: " + "; ".join(status.split("\n")[:5])))
     print("Letzte Commits:")
