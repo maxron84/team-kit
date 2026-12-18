@@ -824,6 +824,14 @@ Lesen bleibt still. Gegenprobe 23 von 23. Ins Feld erst nach der Freigabe des
 Owners; mit dem Update sagt die erste Anfrage dem Berater, dass LM Studio bis
 eben aus war.
 
+**Nachweis S50, am Stand `5ef637a`:**
+`test_bl507_bl512_s50_was_die_handabnahme_von_k11_zeigte.py` mit 40 Fällen,
+Gegenprobe 23 von 23, die 140 Tests rund um Vermittler, Halter und Handabnahme
+grün. Werkbank-Suite 2843 passed (am Code von `30db936`; die Doku danach berührt
+sie nicht), Kit-Suite 2614 passed, rot nur `test_bl173`, `kit-test.sh` grün in
+1920 s (Suite der Werkbank in der Installation 2811 passed, Regressionstests mit
+`--lokal` 2060 passed).
+
 ## S49 — Zeitstempel in Cline (gebaut am 2026-12-17)
 
 Auf die Frage, ob S48 nach grünem Nachweis ins Feld geht, schrieb der Owner: „A
