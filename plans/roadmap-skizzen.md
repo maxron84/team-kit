@@ -272,6 +272,96 @@ Initialen und der selbstironischen Pointe. Die Auflösungen stehen in
 > ist im Kit nichts; der Bau kommt nach der Triage und den beiden offenen
 > Übergaben (Frage 8).
 
+## Skizze I: team-kit cloud lite — der Cloud-Weg mit entlasteten Modellen
+
+**Ziel.** Der Owner am 2026-12-18, wörtlich: „Wollen wir ein sogenanntes
+team-kit cloud lite entwickeln mit einer Werkbank, um schwächere Modelle zu
+steuern? Als Referenz schlage ich vor Sonnet und Haiku statt Opus und Fable.“
+Auf die Rückfrage: „Dieser Vorschlag soll den bisherigen Cloud approach als
+Vorlage nutzen, nicht das lokale teamkit, capisce?“ und „Also, meine Idee war,
+wie beim cloud teamkit zu entwickeln aber die Modelle durch die Werkbank zu
+entlasen so dass auch schwächere eine Chance bekommen.“ Entwickelt wird also
+wie auf dem Weg mit Claude Code: der Architekt, die Rollen Ralph, Harry, Marv,
+Frank und Axel, der Loop, die Kaskaden. Neu ist eine Werkbank, die den
+Modellen abnimmt, was ein Programm sicher kann; die Modelle bekommen nur noch
+kleine, klare Aufträge. Dann sollen Sonnet 5.5 und Haiku 5.5 tragen, wo heute
+Opus und Fable tragen: weil die Last kleiner ist, nicht weil die Modelle
+stärker wären. Vorlage ist der Cloud-Weg, nicht das local kit.
+
+**Entscheid.** Gefragt, ob zuerst eine Probe läuft oder der Strang erst als
+Skizze kommt, wählte der Owner „B“: erst als Skizze in die Roadmap, gebaut
+nach dem laufenden Projekt des local kit. Diese Fassung bestätigte er: „Ich
+denke das passt, ja.“ Bis zum Bau läuft nichts in der Cloud. (Die Skizze steht
+vor Skizze H, weil deren Wellen am Ende dieser Datei weiterwachsen.)
+
+**Was die Werkbank abnimmt.** Anhang A.11 nennt sechs Dinge, die ein Modell
+auf dem Weg mit Claude Code heute durchhalten muss. Jedes davon kann ein
+Programm tragen:
+
+| Was das Modell heute trägt (A.11) | Was die Werkbank stattdessen tut |
+|---|---|
+| bei jedem Aufruf eine Regeldatei von rund 40 KB | gibt jeder Rolle nur die kleinen Karten, die ihre Stufe braucht |
+| Werkzeuge über viele Schritte zuverlässig aufrufen | fährt Tests, Prüfungen und Commits selbst; das Modell schreibt die Änderung |
+| das `<promise>`-Protokoll bis zum Ende einhalten | prüft das Ergebnis selbst: Abnahmetests grün, ein neuer Commit |
+| Auflagen befolgen, die technisch nicht erzwungen sind | erzwingt sie mit Prüfungen vor dem Commit |
+| ohne Rückfragen headless arbeiten | ein Programm wie `stand` nennt den nächsten Schritt |
+| eine Stufe samt ihrer Tests zu Ende bringen | die Abnahmetests stehen vor dem Bau fest und sind rot; das Programm prüft sie |
+
+**Was es heute gibt.**
+
+- Zwei Modellstufen statt Modellnamen (A.11): `TEAM_MODEL_LOOP` (Vorgabe
+  Sonnet: Ralph, Harry, Marv, Frank) und `TEAM_MODEL_STRONG` (Vorgabe Opus:
+  Axel und die Architekten-Sitzung; für Axel auch Fable). Haiku und Sonnet
+  sind damit heute eine Einstellung, nur ohne Entlastung.
+- Die Kostenerfassung kennt Haiku 5.5 schon, mit dem Preis nach der Länge der
+  Eingabe (`BL-371`).
+- Der Read-Only-Guard (A.4) hängt an Git und einer Whitelist, nicht an der
+  Einsicht der Rolle: Das ist der Grund, warum mit schwächeren Modellen
+  überhaupt experimentiert werden darf (A.11).
+- Die Werkbank des local kit (Skizze H) zeigt, dass Entlastung trägt: In `Feld
+  H` liefen mit einem lokalen Modell 17 von 18 Stufen im ersten Versuch durch.
+  Ihre Bausteine sind die Vorlage für die Entlastung, nicht ihr Weg ohne
+  Claude Code.
+- Preise je Million Token bei Anthropic, Eingabe und Ausgabe (Stand 2026-11):
+  Haiku 5.5 0,10 und 0,50 USD (bis 100K Token Eingabe), Sonnet 5.5 2 und 10,
+  Opus 5.5 4 und 20, Fable 5.2 8 und 40.
+
+**Grober Umfang.**
+
+1. Die Rollen auf dem Weg mit Claude Code bekommen kleinere Aufträge: je Stufe
+   ein enger Auftrag mit roten Abnahmetests, den Kontext schneidet die
+   Werkbank (Karten statt der ganzen Regeldatei).
+2. Programme zwischen den Schritten: Was heute die Rolle selbst tut (Tests
+   fahren, Mindestqualität prüfen, committen, den Stand lesen), tut ein
+   Programm und gibt der Rolle das Ergebnis.
+3. Die Modellstufen: Haiku 5.5 für die schwache (Ralph, Harry, Marv, Frank),
+   Sonnet 5.5 für die starke (Axel, Architekt), eingewechselt von unten nach
+   oben (A.11): zuerst die schwache Stufe.
+4. Die Kosten je Kaskade gemessen und neben die des Weges mit Opus und Fable
+   gestellt.
+
+**Offene Fragen:**
+
+1. *Wie viel Entlastung braucht welches Modell?* Messen statt annehmen:
+   dieselbe Kaskade mit Opus und Fable (Referenz), mit Sonnet und Haiku ohne
+   Entlastung, dann mit. Es zählt der Preis je fertiger Kaskade, nicht je
+   Aufruf.
+2. *Wo sitzt die Werkbank?* Als Programme, die der Loop zwischen den Rollen
+   ruft, als Werkzeuge, die die Rollen selbst rufen, oder beides?
+3. *Bleibt das Promise-Protokoll?* Prüft ein Programm das Ergebnis, kann die
+   Quittung am Programm hängen statt am Promise.
+4. *Ein eigenes Kit oder ein Profil?* Eine eigene Installation „cloud lite“
+   oder ein Profil im großen Kit, das Modellstufen und Entlastung zusammen
+   setzt.
+
+**Abnahme.** Der Prüfmaßstab für einen Modellwechsel aus A.11: `kit-test.sh`
+grün, der Guard gegen die neue Bindung erneut verifiziert, eine vollständige
+Kaskade im Feld; als Kennzahlen die Rate der Exit-`43`-Fälle und
+Guard-Verletzungen je Kaskade und die Kosten je Kaskade neben denen mit Opus
+und Fable.
+
+---
+
 ## Skizze H: Jede Rolle lokal oder entfernt — die Wahl des Wegs
 
 **Ziel.** Die Auflage des Owners aus `BL-354`, wörtlich: „… welche Rolle wird
