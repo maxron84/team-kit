@@ -832,6 +832,15 @@ sie nicht), Kit-Suite 2614 passed, rot nur `test_bl173`, `kit-test.sh` grün in
 1920 s (Suite der Werkbank in der Installation 2811 passed, Regressionstests mit
 `--lokal` 2060 passed).
 
+**Im Feld** auf das Wort des Owners: „A: Ja, beides (Empfohlen)“ (gefragt: S50
+einspielen, sobald der Nachweis grün ist, und dabei die Handabnahme von Kaskade
+11 von A auf B korrigieren, mit seinen eigenen Sätzen von 09:16 und 09:33).
+Eingespielt um 11:01 (`5e130c4`, 5 Pfade, Selbsttest 2060 und 2811 passed,
+Projektdaten unverändert). Die Handabnahme steht in eigenem Commit auf B
+(`5daae57`), mit seinen Sätzen nach dem A, wörtlich; `stand` nennt sie jetzt als
+Befund für den Auftrag der nächsten Kaskade. Das Howto änderte sich um einen
+Satz (Abschnitt 7); der Owner kopiert es selbst nach `raw/`.
+
 ## S49 — Zeitstempel in Cline (gebaut am 2026-12-17)
 
 Auf die Frage, ob S48 nach grünem Nachweis ins Feld geht, schrieb der Owner: „A
