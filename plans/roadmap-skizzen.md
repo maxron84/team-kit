@@ -1196,3 +1196,8 @@ LM Studio vor dem Start war, sagt jede Anfrage bis zum nächsten Lauf
 (`BL-518`); nach einem Update fährt der Berater den Lauf neu wie jeden
 (`BL-519`); eine Verdichtung durch Cline macht aus einer alten Antwort keine
 neue (`BL-520`).
+
+**S53 gebaut am 2026-12-19** (`c167b9e`), nach der nächsten Handabnahme: Der
+Berater stellt eine Frage je Nachricht (`BL-521`); ein Versuch, während LM
+Studio aus war, wird keine Kaskade, der Berater fragt (`BL-522`); das Kit
+merkt sich, von wann bis wann LM Studio aus war (`BL-523`).

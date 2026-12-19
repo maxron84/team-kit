@@ -1658,6 +1658,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Berater stellt eine Frage auf einmal, und ein Versuch ohne LM Studio wird keine Kaskade** (`BL-521`
+  bis `BL-523`; Skizze H, Welle S53). Der Berater stellt eine Frage je Nachricht, nur mit den Buchstaben, die
+  es gibt; sind es mehrere Punkte, fragt er zuerst, ob alle wie empfohlen gelten sollen. Das Kit merkt sich,
+  von wann bis wann LM Studio aus war, und sagt es dem Berater. Hast du dein Programm in dieser Zeit
+  ausprobiert, fragt er dich, ob es auch ohne LM Studio gehen soll, statt die nächste Kaskade darauf zu bauen.
+  Nach Strg+C sagt die Meldung im Terminal, dass LM Studio jetzt aus ist.
+
 - **Der Berater behält, dass LM Studio vor seinem Start aus war, und ein angehaltener Lauf wartet auch nach
   einer Verdichtung auf deine Antwort** (`BL-518` bis `BL-520`; Skizze H, Welle S52). Wie LM Studio vor dem
   Start des Beraters war, sagt ihm jede Anfrage bis zum nächsten Lauf, nicht nur die erste. Kam nach einem

@@ -388,6 +388,7 @@ hinten.
 | S50 | Was die Handabnahme von Kaskade 11 zeigte: wie LM Studio vor dem Start des Beraters war; LM Studio steuert nur das Kit; der Bericht des Menschen ist die Tatsache; die Antwort der Handabnahme ist alles danach; ein Skript, das mit `./` nicht startet; pytest nur über `werkbank.py suite` — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S50 gebaut 2026-12-18** | `BL-507` bis `BL-512` | M |
 | S51 | Was der Lauf von Kaskade 12 zeigte: das Modell 37 Minuten ohne Anfrage auf der Karte, weil LM Studio es selbst nachlud; nach 30 Minuten ohne Anfrage endet der Berater selbst; ein Text, der wegfällt, hält `plan` nicht mehr an; Teile des Projektnamens in einer Meldung; der Berater pushte das Kit — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S51 gebaut 2026-12-18** | `BL-513` bis `BL-517` | M |
 | S52 | Was die Handabnahme von Kaskade 12 zeigte: der Hinweis, dass LM Studio aus war, nur in einer Anfrage, darum eine Kaskade auf eine falsche Ursache; nach einem Update die Zeile zum Abtippen; nach einer Verdichtung ein angehaltener Plan ohne neue Antwort — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S52 gebaut 2026-12-19** | `BL-518` bis `BL-520` | M |
+| S53 | Was die Handabnahme von Kaskade 13 zeigte: drei Fragen in einer Nachricht mit „jeweils A, B oder C“; ein Versuch, während LM Studio aus war, als Grund für die nächste Kaskade; der Hinweis eines späteren Starts auf die Handabnahme bezogen — **gefunden 2026-12-19 in `Feld K`, auf das Wort des Owners gelesen; S53 gebaut 2026-12-19** | `BL-521` bis `BL-523` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -771,6 +772,63 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S53 — Was die Handabnahme von Kaskade 13 zeigte (gebaut am 2026-12-19)
+
+Um 11:11 war S52 eingespielt. Um 11:27 schrieb der Owner dem Berater „Weiter“;
+der Berater fuhr den Plan von Kaskade 13 neu wie jeden (`BL-519` griff) und auf
+das A des Owners die Kaskade durch: Plan 11:37 bis 12:14, Sequenz bis 12:32 mit
+zwei Stufen im ersten Versuch, Abschluss, Buchung um 12:36, Handabnahme um
+12:38. Um 14:08 schickte der Owner Claude zwei Bilder aus Cline und schrieb:
+„„Bitte antworte jeweils...“ ergibt hier keinen Sinn.“ Claude las die Sitzung in
+Cline (11:27 bis 14:07) und das Log von LM Studio.
+
+1. Um 12:37 legte der Berater die offenen Punkte aus Antwort 5 als Tabelle mit
+   den Spalten A, B und C vor (einer hatte kein C) und fuhr in derselben
+   Nachricht die Handabnahme; der Owner antwortete nur auf sie. Um 12:49 fragte
+   er drei Dinge auf einmal, das dritte ohne Nummer, mit einem B, das nur die
+   Reihenfolge änderte („Zuerst die zwei alten Punkte oben entscheiden, dann
+   Kaskade 14“), und schloss: „Bitte antworte auf 1, 2 und 3 (jeweils A, B oder
+   C).“ Der Owner antwortete um 14:07 „B“. Das Briefing verlangte die Antworten
+   mit A, B und C und, wie `stand`, je Punkt eine Frage (`BL-521`).
+2. Schritt 1 der Handabnahme verlangte: LM Studio läuft, kein Modell geladen. Um
+   12:40 probierte der Owner sein Programm mit dem Modell des Beraters; es lief.
+   Um 12:41 beendete er den Berater, damit kein Modell geladen sei; das Kit
+   entlud das Modell und stoppte den Server. Seine zwei Versuche danach fanden
+   keinen Server; das Log von LM Studio zeigt von 12:41:27 bis 12:43:51 keine
+   Anfrage. Seine Nachricht startete den Berater um 12:43, und jede Anfrage bis
+   12:48 trug den Hinweis von `BL-518` (S52 griff). Der Berater schrieb
+   trotzdem, es gehe nicht, „selbst wenn der Server läuft“, und empfahl darauf
+   Kaskade 14 als A (`BL-522`).
+3. Um 13:19 endete der Berater nach 30 Minuten ohne Anfrage (`BL-514`), und das
+   „B“ des Owners startete ihn um 14:07. Er fragte nach, weil „B“ mehrdeutig
+   war, wieder mit drei Fragen in einer Liste, und schrieb: „Bemerkung des Kits:
+   Bis zu meinem Start um 14:07 lief LM Studio nicht; dein Lauf fand keinen
+   Server. Seit meinem Start läuft es — das erklärt die Ausgabe aus deiner
+   Handabnahme.“ Im Ergebnis stimmt das, aber mit der falschen Zeit: Der Hinweis
+   nannte nur das Ende der Zeit ohne LM Studio, und den Hinweis von 12:43 hatte
+   Cline nicht gespeichert (`BL-523`).
+4. Gut lief: Nach dem Update fuhr der Berater den Plan selbst neu (`BL-519`),
+   die Erinnerung an LM Studio ging mit jeder Anfrage bis zum nächsten Lauf mit
+   (`BL-518`), das Ende nach 30 Minuten und der Neustart über den Hook gingen,
+   und die mehrdeutige Antwort fragte der Berater nach, statt zu raten.
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten
+sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“
+Claude riet ihm, bei den Punkten 1 und 2 „wie empfohlen“ zu antworten und bei
+der nächsten Kaskade nicht das A des Beraters zu nehmen, sondern ihm in eigenen
+Worten zu sagen, was er will: dass sein Programm auch geht, wenn LM Studio ganz
+aus ist. Zum Einspielen fragte Claude mit A (sobald der Nachweis grün ist und
+der Berater nicht läuft) und B (auf sein Wort).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S53 | `lmzeiten.py` (neu), `LM_STUDIO_AUS_FENSTER`, `LM_STUDIO_AUS_FENSTER_NOCH`, `_Halter.gestoppt` und die Meldung nach Strg+C im Vermittler; `handabnahme.lm_aus`, ein Satz im Nachsatz der Handabnahme und einer in der Vorgabe für ihre Schritte; `OFFEN_VORLEGEN` in `stand`; vier Sätze im Briefing, zwei im Howto (`BL-521` bis `BL-523`) | M |
+
+**S53 gebaut** (`c167b9e`, 2026-12-19). Gegenprobe 25 von 25; die zwei Tests von
+`BL-485` prüfen den neuen Satz zu den offenen Punkten. Die alten Hinweise
+bleiben, wo das Kit den Anfang der Zeit ohne LM Studio nicht kennt, etwa beim
+ersten Start nach dem Update.
 
 ## S52 — Was die Handabnahme von Kaskade 12 zeigte (gebaut am 2026-12-19)
 

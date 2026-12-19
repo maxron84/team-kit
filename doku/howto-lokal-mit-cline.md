@@ -107,8 +107,9 @@ Fassung; die lange brauchst du, wenn du nachprüfen willst.
 anderen Funds behoben, merkt das Kit es selbst und setzt den Fund auf
 „überholt“; er kommt gar nicht erst zu dir. Geht doch einer an dich, sagt der
 Berater dir in einem Satz, was los ist, und empfiehlt, was zu tun ist. Du
-antwortest nur „ja“ oder wählst A, B oder C. Nummern von Funden, Status oder
-Commits musst du nie kennen.
+antwortest nur „ja“ oder wählst A, B oder C. Er stellt dir eine Frage auf
+einmal; sind es mehrere kleine Punkte, fragt er zuerst, ob alle wie empfohlen
+gelten sollen. Nummern von Funden, Status oder Commits musst du nie kennen.
 
 **Ein Update des Kits.** Der Berater muss dafür aus sein:
 
@@ -279,7 +280,9 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein
    Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus, in
    einem eigenen Terminal: Den Berater beendest du dafür nicht, dein Programm
-   ist kein Lauf des Kits. Dann antworte ihm:
+   ist kein Lauf des Kits. Beendest du ihn doch, schaltet das Kit LM Studio
+   ganz aus; braucht dein Programm LM Studio, fragt dich der Berater danach,
+   ob es auch so gehen soll. Dann antworte ihm:
 
    - **A**: passt, alles wie beschrieben.
    - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Die nächste

@@ -216,8 +216,8 @@ nicht. `WERKBANK_BERATER_ZEIT=aus` schaltet sie ab.
 Beendest du den Berater (Strg+C in seinem Terminal), entlädt das Kit sein
 Modell und stoppt den Server von LM Studio, wenn es ihn gestartet hat. Deine
 nächste Nachricht startet ihn wieder; dann sagt ihm das Kit, wie LM Studio
-bis eben war, bis zum nächsten Lauf mit jeder Anfrage (`BL-518`). LM Studio
-steuert nur das Kit, nie der Berater.
+bis eben war und von wann bis wann es aus war, bis zum nächsten Lauf mit jeder
+Anfrage (`BL-518`, `BL-523`). LM Studio steuert nur das Kit, nie der Berater.
 
 Nach 30 Minuten ohne Anfrage beendet sich der Berater selbst, wie mit
 Strg+C: Das Kit entlädt sein Modell und stoppt den Server, den es gestartet
@@ -295,7 +295,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S52, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S53, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -319,6 +319,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S50 | Startet der Berater neu, sagt ihm das Kit, wie LM Studio bis eben war; LM Studio steuert nur das Kit; was du von deinem Lauf berichtest, ist für ihn die Tatsache; die Handabnahme nimmt alles, was du nach deinem Buchstaben schreibst, und prüft, ob Schritt 1 startet | die Handabnahme einer Kaskade: Der Berater erklärte, was du sahst, mit einem Absturz, den er selbst ausgelöst hatte |
 | S51 | Nach 30 Minuten ohne Anfrage beendet sich der Berater selbst, wie mit Strg+C, und lädt LM Studio nach, gilt die Frist des Kits; ein Auftrag darf einen Text wegfallen lassen; eine Meldung ans Kit nennt keinen Teil des Projektnamens, und der Berater pusht das Kit nie | der Lauf danach: Das Modell lag 37 Minuten ohne Anfrage auf der Karte, `plan` hielt an einem Text, der wegfallen sollte, und eine Meldung ging mit Teilen des Projekts ins öffentliche Repo |
 | S52 | Wie LM Studio vor dem Start des Beraters war, sagt ihm jede Anfrage bis zum nächsten Lauf; nach einem Update fährt er den Lauf selbst neu, statt dir die Zeile zu geben; nach einer Verdichtung durch Cline fährt ein angehaltener Lauf erst nach deiner neuen Antwort | die Handabnahme danach: Der Berater sah den Hinweis auf LM Studio nur einmal und schnitt die nächste Kaskade auf eine falsche Ursache, gab nach einem Update die Zeile zum Abtippen, und ein angehaltener Plan lief ohne neue Antwort noch einmal |
+| S53 | Der Berater stellt eine Frage je Nachricht, nur mit den Buchstaben, die es gibt; probierst du etwas aus, während LM Studio aus war, fragt er dich, was du willst, statt eine Kaskade darauf zu bauen; das Kit sagt ihm, von wann bis wann LM Studio aus war | die Handabnahme danach: drei Fragen in einer Nachricht mit „jeweils A, B oder C“, ein Versuch ohne LM Studio als Grund für die nächste Kaskade, ein Hinweis auf eine falsche Zeit bezogen |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -352,7 +353,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (425 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (428 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -752,7 +753,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-520` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-523` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -822,9 +823,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-520`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-523`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (425 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (428 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -841,7 +842,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-520`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-520`; die Mechanik dafür ist der
+  `BL-523`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
