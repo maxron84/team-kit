@@ -1201,3 +1201,11 @@ neue (`BL-520`).
 Berater stellt eine Frage je Nachricht (`BL-521`); ein Versuch, während LM
 Studio aus war, wird keine Kaskade, der Berater fragt (`BL-522`); das Kit
 merkt sich, von wann bis wann LM Studio aus war (`BL-523`).
+
+**Das zweite Feld des local kit abgeschlossen am 2026-12-19**, auf das Wort
+des Owners: „Das Feldprojekt vollständig abschließen, keine weitere Aktion
+mehr dort erforderlich, danach ein nächstes Projekt aus der Todoliste für
+das local teamkit vorschlagen.“ Vorgeschlagen aus seinen Ideen: A, die
+Fußballliga in Python mit sqlite3 (empfohlen, trägt das Kit heute); B,
+Reversi (erst Node.js, `BL-394`, `BL-395`); C, die Todo-App (erst
+Android-SDK und Emulator, `BL-394`, `BL-396`).

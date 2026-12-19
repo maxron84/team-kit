@@ -773,6 +773,28 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## `Feld K` abgeschlossen (2026-12-19)
+
+Der Owner am Nachmittag, wörtlich: „Das Feldprojekt vollständig abschließen,
+keine weitere Aktion mehr dort erforderlich, danach ein nächstes Projekt aus der
+Todoliste für das local teamkit vorschlagen.“
+
+Stand beim Abschluss, nur lesend geprüft: `Feld K` steht auf `d2888cf` (S53),
+der Baum ist sauber; kein Berater (Port 1235 frei), kein Lauf, LM Studio aus,
+kein Modell geladen, die Karte frei. Das Feld lief vom 2026-12-11 bis Kaskade
+13; aus ihm kamen die meisten Wellen von S16 bis S53. Offen bleibt dort mit
+Absicht: Die Handabnahme nach Kaskade 13 steht auf B (sie lief ohne LM Studio,
+`stand` sagt es seit S53), die zwei Vermutungen aus Antwort 5 und der Auftrag
+von Kaskade 14 sind nicht entschieden. Weitere Schritte dort gibt es nicht;
+Updates des Kits gehen nicht mehr ins Feld.
+
+Vorschlag für das nächste Feld, aus den Ideen des Owners vom 2026-12-16
+(Roadmap): A, empfohlen, die Fußballliga in Python mit sqlite3 (trägt das Kit
+heute, Python steht in seiner Reihenfolge vorn, nichts zu installieren); B,
+Reversi in HTML/CSS/JS (erst Node.js, die Probe `BL-394` und die Welle
+`BL-395`); C, die Todo-App in Dart/Flutter (erst Android-SDK und Emulator, die
+Probe und `BL-396`).
+
 ## S53 — Was die Handabnahme von Kaskade 13 zeigte (gebaut am 2026-12-19)
 
 Um 11:11 war S52 eingespielt. Um 11:27 schrieb der Owner dem Berater „Weiter“;
