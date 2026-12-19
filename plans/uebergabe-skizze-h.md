@@ -850,6 +850,16 @@ heute kennt das Kit dort nicht, sie lagen vor dem Update; der erste Start danach
 sagt den Hinweis wie seit S52. Howto geändert (eine Frage auf einmal, §7); der
 Owner kopiert es nach `raw/`.
 
+Auf die Frage, ob Claude die Zeiten ohne LM Studio von heute nachträgt, sagte
+der Owner „A“. Claude schrieb sie aus dem Log von LM Studio mit
+`lmzeiten.aus_merken` und `an_merken` des Kits in
+`notizen/consultant/lm-studio.jsonl` im Feld (12:41:27 bis 12:43:51 beendet,
+13:19:42 bis 14:07:09 und ab 14:37:56 Leerlauf; der Ordner ist von git
+ausgenommen). `stand` dort sagt jetzt nach der Handabnahme von Kaskade 13:
+„Während der Handabnahme war LM Studio aus: von 12:41 bis 12:43, weil der Mensch
+dich beendet hatte (Kit-BL-523)“, mit der Frage A und B; der nächste Start nennt
+alle drei Zeiten.
+
 ## S52 — Was die Handabnahme von Kaskade 12 zeigte (gebaut am 2026-12-19)
 
 Am Abend schrieb der Owner: „Leider hat er K12 ziemlich verkackt, ich habe es
