@@ -842,6 +842,14 @@ nach.“ (S7e) wörtlich; der neue Satz steht dahinter (`c167b9e`). Werkbank-Sui
 `lmzeiten.py` liegen nur unter `geteilt/werkbank`. Zum Einspielen antwortete der
 Owner „A“.
 
+**Im Feld** auf das „A“ des Owners: Eingespielt um 15:37 (`d2888cf`, 8 Pfade,
+Selbsttest grün mit 2067 und 2851 passed, Projektdaten unverändert), in der
+Pause nach dem Ende des Beraters im Leerlauf um 14:37. `stand` legt die offenen
+Punkte jetzt mit einer Frage je Nachricht vor. Die Zeiten ohne LM Studio von
+heute kennt das Kit dort nicht, sie lagen vor dem Update; der erste Start danach
+sagt den Hinweis wie seit S52. Howto geändert (eine Frage auf einmal, §7); der
+Owner kopiert es nach `raw/`.
+
 ## S52 — Was die Handabnahme von Kaskade 12 zeigte (gebaut am 2026-12-19)
 
 Am Abend schrieb der Owner: „Leider hat er K12 ziemlich verkackt, ich habe es
