@@ -839,6 +839,14 @@ Installation 2840 passed, Regressionstests mit `--lokal` 2067 passed). Die
 Zahlen im README blieben: Die neue Testdatei liegt nur unter
 `geteilt/werkbank/tests`.
 
+**Im Feld** auf das „A“ des Owners vom Morgen: Eingespielt um 11:11 (`101e61a`,
+5 Pfade, Selbsttest grün mit 2067 und 2840 passed, Projektdaten unverändert).
+`stand` sagt nach dem Halt von Kaskade 13 jetzt, dass der Berater den Lauf neu
+fährt wie jeden und der Mensch ihn dafür nicht beenden muss. Startet der Berater
+das nächste Mal, ist LM Studio aus; die Erinnerung daran trägt jede Anfrage bis
+zum nächsten Lauf. Das Howto änderte sich in Abschnitt 7 um einen Satz; der
+Owner kopiert es nach `raw/`.
+
 ## S51 — Was der Lauf von Kaskade 12 zeigte (gebaut am 2026-12-18)
 
 Am Nachmittag schrieb der Owner: „1. Du darfst den neuesten Projektlauf
