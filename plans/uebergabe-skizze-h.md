@@ -830,6 +830,18 @@ der Berater nicht läuft) und B (auf sein Wort).
 bleiben, wo das Kit den Anfang der Zeit ohne LM Studio nicht kennt, etwa beim
 ersten Start nach dem Update.
 
+**Nachweis S53, am Stand `6684383`:**
+`test_bl521_bl523_s53_was_die_handabnahme_von_k13_zeigte.py` mit 13 Fällen,
+Gegenprobe 25 von 25. Der erste Lauf der Suiten fand zwei alte Zusagen, die S53
+brach: Das Briefing behält die Sätze „Er probiert in einem eigenen Terminal;
+dich beendet er dafür nicht.“ (S48) und „Ist seine Antwort mehrdeutig, fragst du
+nach.“ (S7e) wörtlich; der neue Satz steht dahinter (`c167b9e`). Werkbank-Suite
+2887 passed, Kit-Suite 2622 passed, rot nur `test_bl173`. `kit-test.sh` grün in
+1933 s (Suite der Werkbank in der Installation 2851 passed, Regressionstests mit
+`--lokal` 2067 passed). Die Zahlen im README blieben: Die neue Testdatei und
+`lmzeiten.py` liegen nur unter `geteilt/werkbank`. Zum Einspielen antwortete der
+Owner „A“.
+
 ## S52 — Was die Handabnahme von Kaskade 12 zeigte (gebaut am 2026-12-19)
 
 Am Abend schrieb der Owner: „Leider hat er K12 ziemlich verkackt, ich habe es
