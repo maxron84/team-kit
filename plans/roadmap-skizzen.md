@@ -1209,3 +1209,7 @@ das local teamkit vorschlagen.“ Vorgeschlagen aus seinen Ideen: A, die
 Fußballliga in Python mit sqlite3 (empfohlen, trägt das Kit heute); B,
 Reversi (erst Node.js, `BL-394`, `BL-395`); C, die Todo-App (erst
 Android-SDK und Emulator, `BL-394`, `BL-396`).
+
+Der Owner wählte am selben Tag, wörtlich: „A, und ich möchte wieder selbst
+installieren.“ Das nächste Feld des local kit ist damit die Fußballliga in
+Python mit sqlite3; er installiert es selbst nach dem Howto.

@@ -795,6 +795,12 @@ Reversi in HTML/CSS/JS (erst Node.js, die Probe `BL-394` und die Welle
 `BL-395`); C, die Todo-App in Dart/Flutter (erst Android-SDK und Emulator, die
 Probe und `BL-396`).
 
+Der Owner wählte, wörtlich: „A, und ich möchte wieder selbst installieren.“ Das
+nächste Feld ist die Fußballliga in Python mit sqlite3, im Kit `Feld L`; er
+installiert es selbst nach dem Howto, wie `Feld K`. Auf der Maschine liegen
+dafür Python 3.13.5 mit sqlite3 3.46.1, ruff 0.17.6 und VSCodium; LM Studio ist
+aus, die Karte frei.
+
 ## S53 — Was die Handabnahme von Kaskade 13 zeigte (gebaut am 2026-12-19)
 
 Um 11:11 war S52 eingespielt. Um 11:27 schrieb der Owner dem Berater „Weiter“;
