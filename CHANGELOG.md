@@ -1658,6 +1658,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Berater behält, dass LM Studio vor seinem Start aus war, und ein angehaltener Lauf wartet auch nach
+  einer Verdichtung auf deine Antwort** (`BL-518` bis `BL-520`; Skizze H, Welle S52). Wie LM Studio vor dem
+  Start des Beraters war, sagt ihm jede Anfrage bis zum nächsten Lauf, nicht nur die erste. Kam nach einem
+  Halt ein Update des Kits, fährt der Berater den Lauf neu wie jeden, mit der Frage zum Selbst-Fahren, statt
+  dir Strg+C und die Zeile zu geben. Verdichtet Cline den Verlauf, hält das Kit deine alte Antwort nicht für
+  eine neue: Nach einem Halt fährt derselbe Befehl erst nach deiner neuen Antwort.
+
 - **Der Berater gibt LM Studio nach 30 Minuten ohne Anfrage frei, und ein Auftrag darf einen Text wegfallen
   lassen** (`BL-513` bis `BL-517`; Skizze H, Welle S51). Nach 30 Minuten ohne Anfrage und ohne Lauf endet der
   Berater selbst, wie mit Strg+C; die nächste Nachricht in Cline startet ihn wieder. Lädt LM Studio das Modell

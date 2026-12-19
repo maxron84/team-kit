@@ -304,7 +304,8 @@ python3 team/werkbank/werkbank.py stand
 
 Es zeigt die Kaskade, was schon gebaut ist, offene Funde und den nächsten
 Schritt. Kam nach dem letzten Halt ein Update des Kits, sagt es das auch: Dann
-zuerst neu starten, nicht die Ursache suchen.
+fährt der Berater den Lauf neu und fragt dich vorher wie immer; beenden musst
+du ihn dafür nicht. Die Ursache sucht er erst, wenn es wieder hält.
 
 **Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
 Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die

@@ -387,6 +387,7 @@ hinten.
 | S49 | Zeitstempel in Cline: Datum und Uhrzeit vor jeder Antwort des Beraters, das Modell sieht sie nicht — **Wunsch des Owners 2026-12-17; S49 gebaut 2026-12-17** | `BL-506` | S |
 | S50 | Was die Handabnahme von Kaskade 11 zeigte: wie LM Studio vor dem Start des Beraters war; LM Studio steuert nur das Kit; der Bericht des Menschen ist die Tatsache; die Antwort der Handabnahme ist alles danach; ein Skript, das mit `./` nicht startet; pytest nur über `werkbank.py suite` — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S50 gebaut 2026-12-18** | `BL-507` bis `BL-512` | M |
 | S51 | Was der Lauf von Kaskade 12 zeigte: das Modell 37 Minuten ohne Anfrage auf der Karte, weil LM Studio es selbst nachlud; nach 30 Minuten ohne Anfrage endet der Berater selbst; ein Text, der wegfällt, hält `plan` nicht mehr an; Teile des Projektnamens in einer Meldung; der Berater pushte das Kit — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S51 gebaut 2026-12-18** | `BL-513` bis `BL-517` | M |
+| S52 | Was die Handabnahme von Kaskade 12 zeigte: der Hinweis, dass LM Studio aus war, nur in einer Anfrage, darum eine Kaskade auf eine falsche Ursache; nach einem Update die Zeile zum Abtippen; nach einer Verdichtung ein angehaltener Plan ohne neue Antwort — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S52 gebaut 2026-12-19** | `BL-518` bis `BL-520` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -770,6 +771,65 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S52 — Was die Handabnahme von Kaskade 12 zeigte (gebaut am 2026-12-19)
+
+Am Abend schrieb der Owner: „Leider hat er K12 ziemlich verkackt, ich habe es
+ihm berichtet und er läuft gerade.“ Ob Claude schon mitlesen solle, beantwortete
+er mit „B“: erst, wenn der Berater mit seinem Bericht fertig ist. Um 23:52 kam:
+„fertig, aber es ging noch weiter“. Claude las die Sitzung in Cline (18.12.
+17:44 bis 23:51) und das Log von LM Studio. Kaskade 12 lief durch: `plan` hielt
+nicht mehr am Wortlaut (S51 griff), die Sequenz lief von 18:56 bis 19:06, dann
+Closeout und Buchung, und um 19:12 legte der Berater die Handabnahme vor.
+
+1. Um 19:42 endete der Berater nach 30 Minuten ohne Anfrage und stoppte den
+   Server von LM Studio (`BL-514`). Am Abend probierte der Owner sein Programm
+   aus; zweimal kam kein Aufruf an LM Studio durch. Seine Antwort B startete den
+   Berater um 22:22. Die erste Anfrage trug den Hinweis, dass LM Studio bis eben
+   nicht lief (`BL-507`); Cline speichert die Nachricht ohne ihn, und schon die
+   nächste trug ihn nicht mehr. Der Berater sah selbst nach, fand LM Studio an,
+   fragte den Owner, wie er es probiert habe, riet, LM Studio habe zu langsam
+   geladen, und schnitt darauf Kaskade 13. Das Log von LM Studio zeigt von 19:42
+   bis 22:22 keine einzige Anfrage; bei der Handabnahme von Kaskade 11 war es
+   ebenso (`BL-518`).
+2. Um 17:46, gleich nach dem Start mit dem Kit von S51, bat der Berater den
+   Owner, ihn mit Strg+C zu beenden, die Zeile von `plan` selbst zu fahren und
+   ihn danach wieder zu starten. `stand` hatte gesagt, der Halt sei mit dem
+   alten Kit gelaufen, und die Frage aus Selbst fahren genannt; das Briefing
+   verlangte für diesen Fall: „Gib dem Menschen gleich die Befehle für den
+   Neustart“. Der Owner tippte die Zeile ab und meldete um 18:10 „Exit 46“
+   (`BL-519`).
+3. `plan` von Kaskade 13 hielt um 23:27 an (Exit 46). Der Berater verwarf den
+   Plan, änderte den Auftrag und rief um 23:40 `fahren`, ohne dem Owner Ursache
+   und Vorschlag vorzulegen. Das Kit nahm an: Um 23:36 hatte Cline den Verlauf
+   verdichtet, das A des Owners rückte von Stelle 69 auf 19, und der Wächter von
+   `BL-479` hielt es für eine neue Antwort. Mit derselben Verdichtung fiel die
+   Erinnerung an den Halt weg (`BL-501`, `BL-520`).
+4. Der zweite Plan hielt um 23:44 am Wortlaut-Abgleich (Exit 6): Der Berater
+   hatte einen Satz der Schnittstelle, der keine Ausgabe ist, in „…“
+   geschrieben. Er fand es selbst und nahm die Anführungszeichen weg. Zweimal
+   nannte er eine falsche Exit-Zahl und berichtigte sie mit dem Hinweis des
+   Kits; das liegt am Modell, nicht am Kit.
+5. Gut lief: Der Plan von Kaskade 12 hielt nicht mehr am Wortlaut, das Ende nach
+   30 Minuten und der Neustart über den Hook gingen, und um 18:14 wies das Kit
+   `fahren` ohne Freigabe ab.
+
+Es galt die Regel des Owners: „In Zukunft wird bei Analysen wenn Auffälligkeiten
+sind sofort ein Fix erarbeitet und das Feld updated, nach meiner Freigabe.“
+Claude riet ihm, den Berater bis zum Update ruhen zu lassen und ihm danach in
+eigenen Worten zu sagen, was er will: dass sein Programm auch geht, wenn LM
+Studio ganz aus ist; sonst merkt der Berater es erst beim Ausprobieren von
+Kaskade 13. Um 00:15 schrieb der Owner: „Jetzt kein Long Runner mehr, ist schon
+Feierabend.“ Auf die Frage, ob Claude nach grünem Nachweis gleich einspielen
+darf, sagte er am Morgen „A“: sofort, sobald der Berater nicht läuft.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S52 | `lm_studio_noch`, `LM_STUDIO_AUS_NOCH`, `OHNE_MODELL_NOCH`, `Fahrer.vorher_merken` und `vorher_abholen` im Vermittler; `Fahrer.eingabe_merken` übergeht die Verdichtung und hält dieselbe Eingabe an einer anderen Stelle; ein Satz im Briefing, einer in `stand`, einer im Howto (`BL-518` bis `BL-520`) | M |
+
+**S52 gebaut** (`02642c1`, 2026-12-19, kurz nach Mitternacht). Die Erinnerung an
+LM Studio endet mit dem nächsten Lauf, nicht mit der nächsten Eingabe wie die
+von `BL-501`. Gegenprobe 13 von 13; der Nachweis der Suiten lief am Morgen.
 
 ## S51 — Was der Lauf von Kaskade 12 zeigte (gebaut am 2026-12-18)
 

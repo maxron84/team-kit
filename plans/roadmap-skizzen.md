@@ -1190,3 +1190,9 @@ und lädt LM Studio nach, gilt die Frist des Kits (`BL-513`); was ein Auftrag
 wegfallen lässt, verlangt der Wortlaut-Abgleich nicht (`BL-515`);
 `kit-melden` findet Teile des Projektnamens (`BL-516`), und eine Meldung
 pusht nur der Maintainer (`BL-517`).
+
+**S52 gebaut am 2026-12-19** (`02642c1`), nach der Handabnahme danach: Wie
+LM Studio vor dem Start war, sagt jede Anfrage bis zum nächsten Lauf
+(`BL-518`); nach einem Update fährt der Berater den Lauf neu wie jeden
+(`BL-519`); eine Verdichtung durch Cline macht aus einer alten Antwort keine
+neue (`BL-520`).
