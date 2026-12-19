@@ -329,9 +329,15 @@ def vermutung_satz(treffer, auftrag):
 
 # Kit-BL-485 (Welle S42): Am Ende von Kaskade 7 gab der Berater dem Menschen einen Befehl zum Abtippen und zwei Fragen
 # ohne Empfehlung.
-OFFEN_VORLEGEN = ("Bevor die nächste beginnt, legst du dem Menschen vor, was Antwort 5 offen lässt: je Punkt eine "
-                  "Frage mit A, B, C, deine Empfehlung zuerst; einen Befehl, den du darfst, fährst du nach seiner "
-                  "Antwort selbst, abtippen lässt du ihn keinen (Kit-BL-485).")
+# Welle S53 (Kit-BL-521): Nach Kaskade 13 legte der Berater die Punkte als Tabelle mit den Spalten A, B, C vor (einer
+# hatte kein C) und fuhr in derselben Nachricht die Handabnahme; danach fragte er drei Dinge auf einmal, das dritte
+# ohne Nummer, mit „Bitte antworte auf 1, 2 und 3 (jeweils A, B oder C)“. Der Owner antwortete „B“ und schrieb dazu:
+# „ergibt hier keinen Sinn“. Er antwortet mit einem Buchstaben; der muss eindeutig sein.
+OFFEN_VORLEGEN = ("Bevor die nächste beginnt, legst du dem Menschen vor, was Antwort 5 offen lässt, eine Frage je "
+                  "Nachricht, nur mit den Buchstaben, die es gibt, deine Empfehlung als A; sind es mehrere Punkte, "
+                  "fragst du zuerst: A — alle wie empfohlen, B — einzeln (Kit-BL-521). Nach der Frage wartest du auf "
+                  "seine Antwort; einen Befehl, den du darfst, fährst du danach selbst, abtippen lässt du ihn keinen "
+                  "(Kit-BL-485).")
 
 
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",

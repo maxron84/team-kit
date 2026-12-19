@@ -19,9 +19,11 @@ dem Menschen zum Abtippen, weil „das Programm fährst du nicht selbst“ auch 
 import os
 import re
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import kitpfade
+import lmzeiten
 
 EXIT_OK = 0
 EXIT_AUFRUF = 2
@@ -168,12 +170,30 @@ def geaendert(wurzel, plan):
     return bool(von and _git(wurzel, "log", "-1", "--format=%h", f"{von}..HEAD", "--", kitpfade.produktivcode()))
 
 
+def lm_aus(wurzel, n):
+    """Welle S53 (Kit-BL-523): die Zeiten, in denen LM Studio aus war (lmzeiten), zwischen dem Commit vor der Antwort
+    der Handabnahme nach Kaskade n und dem Commit, der sie trägt; ist sie noch nicht committet, zwischen dem letzten
+    Commit und jetzt."""
+    rel = datei(n)
+    zuletzt = _git(wurzel, "log", "-1", "--format=%H %ct", "--", rel).split()
+    if len(zuletzt) == 2:
+        bis = datetime.fromtimestamp(int(zuletzt[1]))
+        vor = _git(wurzel, "log", "-1", "--format=%ct", f"{zuletzt[0]}^")
+    else:
+        bis = datetime.now()
+        vor = _git(wurzel, "log", "-1", "--format=%ct")
+    if not vor.isdigit():
+        return []
+    return lmzeiten.zwischen(wurzel, datetime.fromtimestamp(int(vor)), bis)
+
+
 def lage(wurzel, n=None):
     """Die Lage der Handabnahme nach Kaskade n (Vorgabe: die höchste mit Doc) als dict: n, plan, datei, noetig (ihr Doc
     liegt, seit ihrem Plan änderte sich der Produktivcode, und die Datei trägt keine Antwort), buchstabe und antwort,
     umfasst (die Kaskaden mit Doc nach der letzten Handabnahme mit A, B oder ?, bis n) und befund (die Antwort, wenn
     jene B war), bis (deren Kaskade, sonst 0) und angelegt (ob die Datei liegt). None, wenn n kein Doc hat oder es
-    keine Kaskade mit Doc gibt."""
+    keine Kaskade mit Doc gibt. Seit Welle S53 (Kit-BL-523) bei B auch lm_aus: die Zeiten, in denen LM Studio
+    während der Handabnahme aus war."""
     zu = geschlossene(wurzel)
     if n is None and zu:
         n = max(zu)
@@ -189,7 +209,8 @@ def lage(wurzel, n=None):
     return {"n": n, "plan": zu[n], "datei": datei(n), "noetig": not b and geaendert(wurzel, zu[n]),
             "buchstabe": b, "antwort": wert, "umfasst": [k for k in zu if bis < k <= n], "befund": befund,
             "bis": bis, "angelegt": pfad.exists(),
-            "schritte_fehler": [] if b or not pfad.exists() else schritte_fehler(_lesen(pfad), wurzel)}  # BL-504, 511
+            "schritte_fehler": [] if b or not pfad.exists() else schritte_fehler(_lesen(pfad), wurzel),  # BL-504, 511
+            "lm_aus": lm_aus(wurzel, n) if b == "B" else []}  # Welle S53 (Kit-BL-523)
 
 
 def umfang(h):
@@ -232,12 +253,24 @@ def schritt(h, vor=None):
                else "der Auftrag der nächsten Kaskade."))
 
 
+# Welle S53 (Kit-BL-522, Kit-BL-523): Die Handabnahme von Kaskade 13 lief, während LM Studio aus war (der Owner hatte
+# den Berater beendet, damit kein Modell geladen sei); der Berater schlug auf ihr B die nächste Kaskade vor, „selbst
+# wenn der Server läuft“. stand liest die Zeiten aus Dateien und sagt es auch nach einem Neustart.
+LM_AUS_SATZ = ("Während der Handabnahme war LM Studio aus: {fenster} (Kit-BL-523). Lief sein Versuch in dieser Zeit "
+               "und braucht sein Programm LM Studio, fand es keinen Server; sein B zeigt dann nur, wie es ohne LM "
+               "Studio läuft. Bevor du darauf die nächste Kaskade schneidest, fragst du ihn mit einer Frage "
+               "(Kit-BL-522): **A** — es soll auch gehen, wenn LM Studio ganz aus ist, so wie eben; **B** — es "
+               "reicht, wenn LM Studio läuft: Er probiert es noch einmal und beendet dich dafür nicht.")
+
+
 def nachsatz(h):
     """Der Satz nach Schritt 4, wenn die Handabnahme beantwortet ist: B nennt den Befund für den nächsten Auftrag, C
-    sagt, dass die nächste Handabnahme diese Kaskade mit umfasst; sonst leer."""
+    sagt, dass die nächste Handabnahme diese Kaskade mit umfasst; sonst leer. Seit Welle S53 (Kit-BL-523) nennt B
+    auch die Zeiten, in denen LM Studio während der Handabnahme aus war."""
     if h["buchstabe"] == "B":
         return (f" Die Handabnahme nach Kaskade {h['n']} fand: „{ohne_buchstabe(h['antwort'])[:300]}“ Der Auftrag der "
-                "nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487).")
+                "nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487)."
+                + (" " + LM_AUS_SATZ.format(fenster=lmzeiten.satz(h["lm_aus"])) if h.get("lm_aus") else ""))
     if h["buchstabe"] == "C":
         return (f" Die Handabnahme nach Kaskade {h['n']} steht aus (C, später): Die nächste umfasst auch diese "
                 "Kaskade (Kit-BL-487).")
@@ -374,7 +407,11 @@ def main(werte=None, wurzel=None):
           "(grep -rn), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
           "Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht herbeiführt, prüfen die Tests; das "
           "lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
-          "ändern, und sehen soll es der Mensch.")
+          "ändern, und sehen soll es der Mensch. Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei "
+          "läuft: Solange du läufst, ist es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio "
+          "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
+          "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er dich "
+          "dafür vorher beendet.")
     print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
           "passen, legst du sie ihm vor (Kit-BL-504).")
     print("3. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")

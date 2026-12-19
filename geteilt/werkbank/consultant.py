@@ -52,6 +52,7 @@ from typing import ClassVar
 import einstellungen
 import kitpfade
 import lmsteuerung
+import lmzeiten
 import meldung
 import openrouter
 from modellwahl import MODELL_GROSS
@@ -1388,6 +1389,7 @@ class _Halter:
 
     def __init__(self, url, modell):
         self.url, self.modell, self.sitzung, self.anfang = url, modell, None, None
+        self.gestoppt = False  # Welle S53 (Kit-BL-523): ob der Austritt den Server stoppte, den das Kit gestartet hatte
 
     def __enter__(self):
         self.wieder()
@@ -1428,6 +1430,7 @@ class _Halter:
 
     def __exit__(self, *fehler):
         sitzung, self.sitzung = self.sitzung, None
+        self.gestoppt = bool(sitzung is not None and getattr(sitzung, "server_gestartet", False))  # Kit-BL-523
         return sitzung.__exit__(*fehler) if sitzung is not None else False
 
 
@@ -1463,13 +1466,14 @@ OHNE_MODELL = ("[Hinweis des Kits] Bis eben war in LM Studio kein Modell geladen
                "geladen. Was er von seinem Lauf berichtet, ist die Tatsache.")
 
 
-def lm_studio_vorher(anfang):
+def lm_studio_vorher(anfang, fenster=None, start=None):
     """Kit-BL-507: der Hinweis für die erste Anfrage, wie LM Studio vor dem Start des Beraters war (anfang aus
-    _Halter.anfang): LM_STUDIO_AUS, OHNE_MODELL oder None (es war schon ein Modell geladen, oder es ist unbekannt)."""
+    _Halter.anfang): LM_STUDIO_AUS, OHNE_MODELL oder None (es war schon ein Modell geladen, oder es ist unbekannt).
+    Seit Welle S53 (Kit-BL-523) mit fenster (lmzeiten.bis_eben zu start) LM_STUDIO_AUS_FENSTER mit den Zeiten."""
     if not anfang:
         return None
     if anfang.get("server_aus"):
-        return LM_STUDIO_AUS
+        return LM_STUDIO_AUS_FENSTER.format(**_fenster_werte(fenster, start)) if fenster else LM_STUDIO_AUS
     return OHNE_MODELL if anfang.get("ohne_modell") else None
 
 
@@ -1488,13 +1492,42 @@ OHNE_MODELL_NOCH = ("[Hinweis des Kits, bis zum nächsten Lauf] Bis zu deinem St
                     "seinem Lauf berichtet, ist die Tatsache.")
 
 
-def lm_studio_noch(anfang, zeit):
+def lm_studio_noch(anfang, zeit, fenster=None, start=None):
     """Welle S52 (Kit-BL-518): die Erinnerung, wie LM Studio vor dem Start war, für jede Anfrage nach der ersten bis
-    zum nächsten Lauf; zeit wie „18.12. um 22:22“. None, wo lm_studio_vorher nichts sagt."""
+    zum nächsten Lauf; zeit wie „18.12. um 22:22“. None, wo lm_studio_vorher nichts sagt. Seit Welle S53 (Kit-BL-523)
+    mit fenster die Zeiten, in denen LM Studio aus war (LM_STUDIO_AUS_FENSTER_NOCH)."""
     vorher = lm_studio_vorher(anfang)
     if vorher is None:
         return None
+    if vorher == LM_STUDIO_AUS and fenster:
+        return LM_STUDIO_AUS_FENSTER_NOCH.format(**_fenster_werte(fenster, start))
     return (LM_STUDIO_AUS_NOCH if vorher == LM_STUDIO_AUS else OHNE_MODELL_NOCH).format(zeit=zeit)
+
+
+# Welle S53 (Kit-BL-522, Kit-BL-523): Im Feld beendete der Owner den Berater für die Handabnahme von Kaskade 13, damit
+# kein Modell geladen sei; das Kit stoppte dabei auch den Server, und sein Programm fand keinen. Jede Anfrage danach
+# trug den Hinweis von Kit-BL-518, und doch schrieb der Berater, es gehe nicht, „selbst wenn der Server läuft“,
+# und schlug darauf die nächste Kaskade vor; um 14:07 bezog er den Hinweis eines späteren Starts (LM Studio aus seit
+# seinem Ende im Leerlauf um 13:19) auf dieselbe Handabnahme. Kennt das Kit die Zeiten (lmzeiten), nennt der Hinweis
+# sie und sagt, was aus einem Versuch in ihnen folgt und was nicht.
+FENSTER_FOLGE = ("Was der Mensch {wann} ausprobierte und LM Studio braucht, fand keinen Server; kein Aufruf kam an, "
+                 "auch kein Befehl, ein Modell zu laden. Das siehst du nicht nach: Seit deinem Start läuft LM Studio. "
+                 "Was er sah, ist die Tatsache; dass sein Programm mit laufendem LM Studio nicht geht, folgt daraus "
+                 "nicht, und darauf schneidest du keine Kaskade (Kit-BL-522). Schlug es {wann} fehl, fragst du ihn "
+                 "zuerst, mit einer Frage: **A** — es soll auch gehen, wenn LM Studio ganz aus ist, so wie eben; das "
+                 "wird der Auftrag der nächsten Kaskade. **B** — es reicht, wenn LM Studio läuft; dann probiert er es "
+                 "noch einmal und beendet dich dafür nicht.")
+LM_STUDIO_AUS_FENSTER = ("[Hinweis des Kits] LM Studio war aus {fenster} (Kit-BL-507, Kit-BL-523): Für dich hat das "
+                         "Kit den Server gestartet und dein Modell geladen; beendet der Mensch dich oder endest du "
+                         f"nach {LEERLAUF_ENDE_S // 60} Minuten ohne Anfrage von selbst (Kit-BL-514), entlädt es "
+                         "das Modell und stoppt den Server wieder. " + FENSTER_FOLGE)
+LM_STUDIO_AUS_FENSTER_NOCH = ("[Hinweis des Kits, bis zum nächsten Lauf] LM Studio war aus {fenster} (Kit-BL-507, "
+                              "Kit-BL-518, Kit-BL-523). " + FENSTER_FOLGE)
+
+
+def _fenster_werte(fenster, start):
+    return {"fenster": lmzeiten.satz(fenster, start), "wann": "in dieser Zeit" if len(fenster) == 1 else
+            "in diesen Zeiten"}
 
 
 def _fahrer_anbinden(server, fahrer, wurzel):
@@ -1645,9 +1678,15 @@ def lauf(wurzel, warten=_warten):
         try:
             _ansage(server, datei)
             pfad = _fahrer_anbinden(server, fahrer, wurzel)
-            vorher = lm_studio_vorher(halter.anfang)  # Welle S50 (Kit-BL-507): nach NEU_GESTARTET
+            fenster, start = [], None
+            if halter.anfang and halter.anfang.get("server_aus"):  # Welle S53 (Kit-BL-523): seit wann es aus war
+                start = datetime.now().replace(microsecond=0)
+                lmzeiten.an_merken(wurzel, start)
+                fenster = lmzeiten.bis_eben(wurzel, start)
+            vorher = lm_studio_vorher(halter.anfang, fenster, start)  # Welle S50 (Kit-BL-507): nach NEU_GESTARTET
             if vorher:  # Welle S52 (Kit-BL-518): und bis zum nächsten Lauf als Erinnerung
-                fahrer.vorher_merken(vorher, lm_studio_noch(halter.anfang, time.strftime("%d.%m. um %H:%M")))
+                fahrer.vorher_merken(vorher, lm_studio_noch(halter.anfang, time.strftime("%d.%m. um %H:%M"),
+                                                            fenster, start))
             if warten is _warten:
                 fahrer.schleife(halter)
             else:
@@ -1663,12 +1702,18 @@ def lauf(wurzel, warten=_warten):
             _fahrer_abbauen(pfad, fahrer)
             server.shutdown()
             server.server_close()
+    if halter.gestoppt:  # Welle S53 (Kit-BL-523): wann das Kit den Server gestoppt hat, und warum
+        lmzeiten.aus_merken(wurzel, "leerlauf" if leerlauf else "beendet", LEERLAUF_ENDE_S // 60 if leerlauf else None)
     meldung_ende = "consultant beendet" + (f", Mitschnitt {datei}" if datei else "")
     if leerlauf:
         meldung_ende += (f"\nNach {LEERLAUF_ENDE_S // 60} Minuten ohne Anfrage hat sich der Berater selbst "
                          "beendet, wie mit Strg+C (Kit-BL-514): Die Werkbank hat sein Modell entladen und den "
                          "Server von LM Studio gestoppt, wenn sie ihn gestartet hatte. Deine nächste Nachricht in "
                          "Cline startet ihn wieder; hält Cline sie an, starte ihn hier mit demselben Befehl.")
+    elif halter.gestoppt:  # Welle S53 (Kit-BL-522): Im Feld wusste der Owner nicht, dass LM Studio jetzt aus war
+        meldung_ende += ("\nDie Werkbank hat das Modell des Beraters entladen und den Server von LM Studio gestoppt "
+                         "(Kit-BL-522): Ein Programm, das LM Studio braucht, findet jetzt keinen Server, bis der "
+                         "Berater wieder läuft.")
     return 0, meldung_ende
 
 

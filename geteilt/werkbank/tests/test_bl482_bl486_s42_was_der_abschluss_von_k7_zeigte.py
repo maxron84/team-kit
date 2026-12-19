@@ -124,10 +124,12 @@ def test_schritt_4_laesst_vorlegen_statt_abtippen():
     for gebucht in (False, True):
         schritt = stand.naechster_schritt("plans/team-kaskade-7-x.md", {"doc": True}, 1, 1, [], False, 7,
                                           domaene="produkt", gebucht=gebucht)
-        assert schritt.endswith(" Bevor die nächste beginnt, legst du dem Menschen vor, was Antwort 5 offen lässt: je "
-                                "Punkt eine Frage mit A, B, C, deine Empfehlung zuerst; einen Befehl, den du darfst, "
-                                "fährst du nach seiner Antwort selbst, abtippen lässt du ihn keinen (Kit-BL-485)."), \
-            schritt
+        # Welle S53 (Kit-BL-521): eine Frage je Nachricht statt „je Punkt eine Frage mit A, B, C“; abtippen bleibt aus
+        assert schritt.endswith(" Bevor die nächste beginnt, legst du dem Menschen vor, was Antwort 5 offen lässt, "
+                                "eine Frage je Nachricht, nur mit den Buchstaben, die es gibt, deine Empfehlung als A; "
+                                "sind es mehrere Punkte, fragst du zuerst: A — alle wie empfohlen, B — einzeln "
+                                "(Kit-BL-521). Nach der Frage wartest du auf seine Antwort; einen Befehl, den du "
+                                "darfst, fährst du danach selbst, abtippen lässt du ihn keinen (Kit-BL-485)."), schritt
 
 
 def test_eine_vermutung_kommt_mit_empfehlung(git_repo, capsys):
@@ -183,6 +185,7 @@ def test_das_briefing_sagt_es():
     text = " ".join(briefing.read_text(encoding="utf-8").split())
     assert ("Nennen die Belege ihn als behoben (vom Kit bewiesen), gilt das nicht: Du schlägst als A vor, was sie "
             "sagen.") in text
-    assert ("Am Ende legst du ihm vor, was Antwort 5 offen lässt: je Punkt eine Frage mit A, B, C, deine Empfehlung "
-            "zuerst. Einen Befehl, den du darfst (etwa einen Status setzen), fährst du nach seiner Antwort selbst; "
-            "abtippen lässt du ihn keinen.") in text
+    # Welle S53 (Kit-BL-521): eine Frage je Nachricht statt „je Punkt eine Frage mit A, B, C“
+    assert ("Am Ende legst du ihm vor, was Antwort 5 offen lässt, eine Frage je Nachricht wie jede Entscheidung: Sind "
+            "es mehrere Punkte, zuerst A — alle wie empfohlen, B — einzeln (Kit-BL-521). Einen Befehl, den du darfst "
+            "(etwa einen Status setzen), fährst du nach seiner Antwort selbst; abtippen lässt du ihn keinen.") in text
