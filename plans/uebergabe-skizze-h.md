@@ -831,6 +831,14 @@ darf, sagte er am Morgen „A“: sofort, sobald der Berater nicht läuft.
 LM Studio endet mit dem nächsten Lauf, nicht mit der nächsten Eingabe wie die
 von `BL-501`. Gegenprobe 13 von 13; der Nachweis der Suiten lief am Morgen.
 
+**Nachweis S52, am Stand `1a5a3a8`:**
+`test_bl518_bl520_s52_was_die_handabnahme_von_k12_zeigte.py` mit 10 Fällen,
+Gegenprobe 13 von 13. Werkbank-Suite 2874 passed, Kit-Suite 2622 passed, rot nur
+`test_bl173`. `kit-test.sh` grün in 1932 s (Suite der Werkbank in der
+Installation 2840 passed, Regressionstests mit `--lokal` 2067 passed). Die
+Zahlen im README blieben: Die neue Testdatei liegt nur unter
+`geteilt/werkbank/tests`.
+
 ## S51 — Was der Lauf von Kaskade 12 zeigte (gebaut am 2026-12-18)
 
 Am Nachmittag schrieb der Owner: „1. Du darfst den neuesten Projektlauf
