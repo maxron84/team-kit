@@ -849,6 +849,12 @@ Erklärungen, `CLAUDE.md`, Wege auf `entfernt`, kein Commit, alter Schluss.
 Gegenprobe 8 von 8. `install.sh` ersetzte Claude atomar, während der
 Installer des Owners lief. Eine Oberfläche in HTML, CSS und JS lernt die
 Werkbank erst mit `BL-395`; das sagte Claude ihm dazu.
+**Nachweis `BL-533`, am Stand `e4fc066`:** Kit-Suite 2648 passed, rot nur
+`test_bl173`; die Tests der Werkbank, die die Anleitung lesen, grün (146).
+Gegenprobe 8 von 8. Die Zahlen im README (340 Dateien, 265 Testdateien, 3122
+Fälle) zählte Claude in einer frischen Installation. `kit-test.sh` lief nicht
+erneut: Geändert sind nur ein Text der interaktiven Frage und ein Testfall, der
+in einer Installation übersprungen wird; der letzte Lauf (`55755b8`) war grün.
 
 ## S55 — Die Bahnen beim Installieren und per Update (gebaut am 2026-12-20)
 
