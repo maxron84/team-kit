@@ -11,6 +11,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Berater zieht von selbst in tmux, und Cline startet ihn nur dort** (`BL-540`; Skizze H, Welle S59).
+  `werkbank.py consultant` startet sich ohne tmux selbst in tmux, im selben Terminal und mit
+  demselben Befehl (Sitzung `berater-<Ordner>`), und merkt sich sein Terminal. Geht er aus, tippt
+  der Hook für Cline den Befehl nur dort wieder ein, nie in ein anderes Terminal des Projekts. Fehlt
+  tmux, sagt er es. Ohne tmux verspricht seine Meldung beim Ende keinen Neustart mehr.
+
 - **Das Diagramm des Programms nach jeder Kaskade** (`BL-536`; Skizze H, Welle S58). Die Werkbank schreibt
   `<Plan-Ordner>/diagramm.md` aus dem Code, ohne Modell: den Aufbau (die Module mit ihren Funktionen, wer wen
   aufruft, wo das Programm startet und wo es nach außen geht: Datenbank, REST-Dienst, Browser, Dateien,
@@ -1691,6 +1697,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   die Umgebungsvariable nicht.* Still bleibt es, wo nichts abweicht.
 
 ### Fixed
+
+- **Ein Einstieg ohne Startblock und eine Naht wie ein Paket** (`BL-541`, `BL-542`; Skizze H, Welle S60).
+  Legt eine Stufe ein Modul in Python mit `main` an, aber ohne `if __name__ == "__main__":`, scheitert der
+  Versuch, und der nächste bekommt den Grund; bisher fiel das erst bei der Handabnahme auf, weil
+  die Tests `main()` direkt rufen. Eine Stufe darf einen fehlenden Startblock nachtragen. `plan`
+  nimmt eine Naht im Fokus auch, wenn das Modell sie wie ein Paket schreibt (`src.liga.main`).
 
 - **Der Installer zeigt auch bei der Suite der Werkbank, dass er arbeitet** (`BL-524`; Skizze H, Welle S54).
   Nach den Regressionstests lief die Suite der Werkbank rund sechs Minuten ohne Ausgabe, und der Installer sah

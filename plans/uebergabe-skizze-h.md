@@ -775,6 +775,48 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S60 — Einstieg mit Startblock, Naht wie ein Paket (gebaut am 2026-12-20)
+
+Während S59 lief, schrieb der Owner aus `Feld L`: „Zwischeninfo aus dem Felde: Das Modell hat in einer einzigen Pythondatei den main Einstiegspunkt vergessen...“ Nachgesehen (nur
+lesend): `src/liga.py` hat `main`, aber keinen Startblock. Die Abnahmetests rufen
+`main([...])` direkt und waren grün; `python3 src/liga.py start` tat nichts. Das
+war sein „B“ bei der Handabnahme. Der Berater hatte den Startblock schon in den
+Auftrag von Kaskade 2 geschrieben. Dann: „Das Feldprojekt meldet gerade etwas an dich hier, oder versucht es auf alle Fälle.“ Die Meldung lag unter
+`plans/kit-meldungen/` im Feld: `plan` für Kaskade 2 hielt zweimal mit Exit 6,
+weil das Modell die Naht im Fokus sechsmal als `naht: src.liga.main: …` schrieb.
+Und die Stufe, die den Startblock nachtragen sollte, hätte der Bau verworfen:
+Sie durfte nur `main` ändern, und der Startblock lag außerhalb.
+
+Behoben (`BL-541`, `BL-542`): Ein neues Modul mit `main` ohne Startblock ist im
+Bau ein gescheiterter Versuch, mit dem Grund für den nächsten; der Startblock
+zählt zu `main`, und einer, der fehlte, darf in jeder Stufe dazukommen; `plan`
+nimmt die Naht wie ein Paket, wenn dahinter der Stamm einer Datei steht. Die
+Meldung legte Claude selbst im Kit ab: `./kit-melden.sh ablegen` hätte sie
+vermutlich abgelehnt, weil der Ordnername des Projekts darin stand; ersetzt durch
+`Feld L`, sonst wörtlich.
+
+Beim Nachweis von S58 fand die Suite der Werkbank zwei Tests, die Claude vorher
+nicht gefahren hatte: die Verben der Hilfe (`diagramm`) und die Variablen der
+Hilfe (`WERKBANK_OHNE_TMUX`). Beide sind nachgezogen (`e8fc902`, `38b64c1`); der
+Lauf von `kit-test.sh` für S58 wurde dafür abgebrochen. S59 baute Claude in
+einer zweiten Arbeitskopie (git worktree), damit der laufende Nachweis die
+Dateien nicht wechseln sah.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S59 | `berater_terminal.py` (Umzug in tmux, Bereich merken), der Hook tippt nur ins Terminal des Beraters, die Meldung beim Ende ohne tmux, Anleitung (`BL-540`) | M |
+| S60 | `bau._einstieg_ohne_start`, der Startblock in `teile.ausserhalb`, `planer._ohne_paket`, die Meldung abgelegt (`BL-541`, `BL-542`) | S |
+
+**S59 gebaut** (`2d681c6`) und **S60 gebaut** (`fd828f1`), 2026-12-20. Gegenprobe
+S59 und S60: 15 von 15. Die Zahlen im README ändern sich nicht.
+
+## S59 — Der Berater in seinem eigenen tmux (gebaut am 2026-12-20)
+
+Auf die Frage nach `BL-540` (A: der Berater zieht von selbst in tmux und merkt
+sich sein Terminal; B: nur eine Meldung; C: so lassen) und zugleich nach
+`BL-539` antwortete der Owner: „1A 2A“. S59 ist 2A; 1A, die Karte des Programms
+für das Modell, ist die nächste Welle.
+
 ## S58 — Das Diagramm des Programms (gebaut am 2026-12-20)
 
 Während in `Feld L` Kaskade 1 lief, fragte der Owner: „Ich habe mal eine Frage, ist es dem lokalen teamkit möglich nach jeder Kaskade ein Fluss- oder ähnliches Diagramm anzulegen und immer weiter auszubauen und dieses dann nach Abschluss zu präsentieren?“ Claude schlug

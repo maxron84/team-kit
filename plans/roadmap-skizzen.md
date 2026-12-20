@@ -1256,3 +1256,13 @@ dem Code, den Aufbau und die Kaskaden, und die Handabnahme legt es vor
 (`BL-536`). Dazu wünschte er: „Ins backlog für das cloud teamkit muss dann noch eine erweiterte Version davon, sowohl für neue als auch für bestandsprojekte, automatisch per teamkit update.“ Das steht offen im Backlog (`BL-537`),
 ebenso der Aufbau für Bash (`BL-538`), seine Frage „Ich denke gerade das lokale teamkit kann doch aufgrund des sehr kleinen Kontextes auch davon profitieren, oder?“ (`BL-539`) und
 der Berater ohne tmux (`BL-540`): „Problem behoben, lag daran dass tmux nicht lief, sollte aber nicht so sein.“
+
+**S59 gebaut am 2026-12-20** (`2d681c6`), auf die Wahl des Owners „2A“ zu
+`BL-540`: Der Berater zieht von selbst in tmux, im selben Terminal, merkt sich
+sein Terminal, und Cline startet ihn nur dort neu.
+
+**S60 gebaut am 2026-12-20** (`fd828f1`), aus dem Feld: „Zwischeninfo aus dem Felde: Das Modell hat in einer einzigen Pythondatei den main Einstiegspunkt vergessen...“ Ein neuer Einstieg
+ohne Startblock scheitert jetzt im Bau, eine Stufe darf ihn nachtragen
+(`BL-541`), und `plan` nimmt eine Naht, die das Modell wie ein Paket schreibt
+(`BL-542`, aus einer Meldung des Felds). Offen als nächste Welle: die Karte des
+Programms für das Modell (`BL-539`), auf die Wahl des Owners „1A“.
