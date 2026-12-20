@@ -363,6 +363,8 @@ Umgebungsvariablen (Vorgabe in Klammern):
                     Sperre des Hooks in Cline mit .start
   WERKBANK_BERATER_PORT  der Port, den der Hook in Cline prueft (1235 wie der Vermittler; fuer die Tests)
   WERKBANK_TMUX     Aufruf von tmux fuer den Hook in Cline (tmux; die Tests geben einen eigenen Server an)
+  WERKBANK_OHNE_TMUX  gesetzt: consultant zieht nicht in tmux um (Welle S59); dann startet Cline den
+                    Berater nicht von selbst wieder
   WERKBANK_HOOK_WARTEN_S  so lange wartet der Hook in Cline, bis der Berater lauscht, den er gestartet hat (25)
   WERKBANK_STAND_OHNE_BEWEIS  gesetzt: stand rechnet keine Beweise in Kopien (so fragt der Vermittler fuer
                     fahren, Welle S37; leer)
