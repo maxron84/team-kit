@@ -12,13 +12,40 @@ bis wann LM Studio aus war.
 Ohne Modell, ohne Netz; ein Fehler beim Schreiben hält den Berater nie an."""
 import json
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
+
+import kitpfade
+
+# Welle S61 (Kit-BL-545): Woran man im Code eines Programms erkennt, dass es LM Studio oder einen anderen Server eines
+# Modells anspricht. Im Feld fragte der Berater nach „keine Reaktion“ bei einem Programm mit sqlite, ob es auch ohne
+# LM Studio gehen soll, und die nächste Kaskade bekam dieses Ziel; das Programm hatte mit LM Studio nichts zu tun.
+MODELL_MARKEN = re.compile(r"1234|lm[ _-]?studio|\blms\b|/v1/(?:chat|completions|models)|openai|ollama|llama|"
+                           r"WERKBANK_URL|anthropic|openrouter", re.I)
 
 DATEI = "lm-studio.jsonl"
 ZEILEN_HOECHSTENS = 200
 RUECKBLICK = timedelta(hours=12)
 FENSTER_HOECHSTENS = 6
+
+
+def programm_nutzt_modell(wurzel):
+    """True, wenn der Code des Programms (Produktivcode und weiterer Code, Dateien .py und .sh) LM Studio oder einen
+    Server eines Modells anspricht (MODELL_MARKEN); False ohne solchen Code."""
+    wurzel = Path(wurzel)
+    orte = [wurzel / kitpfade.produktivcode(), *(wurzel / o for o in kitpfade.weiterer_code())]
+    for ort in orte:
+        dateien = [ort] if ort.is_file() else (sorted(ort.rglob("*")) if ort.is_dir() else [])
+        for pfad in dateien:
+            if pfad.suffix not in (".py", ".sh") or "__pycache__" in pfad.parts:
+                continue
+            try:
+                if MODELL_MARKEN.search(pfad.read_text(encoding="utf-8", errors="replace")):
+                    return True
+            except OSError:
+                continue
+    return False
 
 
 def datei(wurzel):

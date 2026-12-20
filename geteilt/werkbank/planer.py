@@ -490,6 +490,9 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                 angelegt.add(d)
             elif not s["funktionen"]:
                 fehler.append(f"{wo}: aendern ohne Zeile funktion")
+        if sprache.name == "python":  # Welle S61 (Kit-BL-546): der Startblock gehört zu main
+            s["funktionen"] = list(dict.fromkeys("main" if re.search(r"__main__|__name__", w) else w
+                                                 for w in s["funktionen"]))
         falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name == "python" else
                                                          re.fullmatch(r"[A-Za-z_][\w:.-]*", w))]
         if falsch:
@@ -566,9 +569,11 @@ def vorlage_lesen(text, neu=True, sprache=PY):
             if not mod.body:
                 fehler.append("der Codeblock ist leer")
             elif not neu:
+                # Welle S61 (Kit-BL-546): der Startblock am Ende ist erlaubt; selbstpruefung.einsetzen setzt ihn
                 fehler += [f"Zeile {k.lineno} des Codes: bei aendern nur ganze Namen oberster Ebene (Funktion, "
-                           "Klasse, Konstante, import)" for i, k in enumerate(mod.body)
-                           if selbstpruefung.oberste(k, i == 0) is None]
+                           "Klasse, Konstante, import) und am Ende der Startblock" for i, k in enumerate(mod.body)
+                           if selbstpruefung.oberste(k, i == 0) is None
+                           and not (selbstpruefung.ist_start(k) and i == len(mod.body) - 1)]
     draussen = _CODE.sub("", text)
     if re.search(r"(?m)^ {0,3}#{1,6}[ \t]", draussen):
         fehler.append("eine Überschrift außerhalb des Codeblocks")
@@ -683,6 +688,8 @@ SCHNITT = ("Du bist der Architekt eines Python-Projekts. Schneide den Auftrag un
            "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er nur "
            "eine kleine Änderung verlangt (Kit-BL-457).\n"
            "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst.\n"
+           "- Der Startblock if __name__ == \"__main__\": gehört zu main; eine Stufe, die ihn anlegt, nennt "
+           "funktion: main.\n"
            "- Halte die Schnittstelle aus dem Auftrag ein: Dateien, Namen und Aufrufe.\n"
            f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
            "Antworte nur mit den Stufen, je genau so:\n"
@@ -706,6 +713,8 @@ VORLAGE = ("Du bist der Architekt eines Python-Projekts und schreibst den Text e
            "gleichnamigen der Datei an seiner Stelle; ein neuer kommt hinter den Namen, der in deinem Code davor "
            "steht, sonst vor den danach, sonst ans Ende vor if __name__; ein neuer import ebenso unter den imports; "
            "eine geänderte Funktion steht ganz da.\n"
+           "- Braucht die Stufe den Startblock if __name__ == \"__main__\": mit sys.exit(main()), steht er ganz am "
+           "Ende deines Codes; er ersetzt den der Datei, und fehlt er dort, kommt er ans Ende.\n"
            "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
            "- Ein Docstring sagt, was der Code tut, nicht mehr; Fehler laut als Ausnahme, nie still.\n"
            "- Typografische Anführungszeichen und Gedankenstriche in Zeichenketten nur als Escape, etwa \\u201e.\n"

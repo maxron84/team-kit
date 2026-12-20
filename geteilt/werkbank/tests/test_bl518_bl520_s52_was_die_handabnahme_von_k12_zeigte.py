@@ -22,11 +22,19 @@ import pytest
 import aushaertung
 import consultant
 import stand
+import lmzeiten
 from modellwahl import MODELL_GROSS
 from test_bl430_s19_berater import HALT, _projekt
 from test_bl501_bl505_s48_was_der_bau_von_k10_zeigte import PLAN7, _anfrage, _cline, _Halter, _mensch, _werkzeug
 from test_bl501_bl505_s48_was_der_bau_von_k10_zeigte import lm_studio  # noqa: F401 (eine Fixture)
 from test_bl507_bl512_s50_was_die_handabnahme_von_k11_zeigte import _Sitzung, sitzung  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def _programm_mit_modell(monkeypatch):
+    """Welle S61 (Kit-BL-545): Die Zeiten ohne LM Studio gibt das Kit nur für ein Programm, das ein Modell anspricht;
+    das Feld dieser Tests war so eins."""
+    monkeypatch.setattr(lmzeiten, "programm_nutzt_modell", lambda wurzel: True)
 
 WURZEL = Path(__file__).resolve().parents[3]
 LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")

@@ -26,6 +26,10 @@ HOECHSTENS = 10
 _BEFUND = re.compile(r"^(?P<pfad>.+?):(?P<zeile>\d+):(?P<spalte>\d+): (?P<rest>.+)$")
 _SC = re.compile(r"\s*\[(SC\d+)\]$")
 _STUFE = re.compile(r"^(?:note|info|style|warning|error): ")
+# Welle S61 (Kit-BL-543): Im Feld meldete ruff F401 für import sys, weil der Startblock fehlte; der nächste Versuch
+# schrieb # noqa: F401 dahinter und kam durch. Ein neues Abschalten einer Prüfung ist darum selbst ein Befund.
+ABSCHALTEN = re.compile(r"#\s*(?:noqa\b|ruff\s*:\s*noqa|type\s*:\s*ignore|shellcheck\s+disable|pylint\s*:\s*disable)",
+                        re.I)
 
 
 @dataclass(frozen=True)
@@ -84,6 +88,28 @@ def _schluessel(befund, zeilen):
     return befund.code, befund.meldung, text
 
 
+def abgeschaltet(wurzel, rel, vorher=None):
+    """Die Zeilen, in denen die Änderung eine Prüfung neu abschaltet (ABSCHALTEN), je als Befund mit dem Code noqa;
+    eine Zeile, die die Datei vorher schon genau so trug, ist alt."""
+    try:
+        zeilen = (Path(wurzel) / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    alt = {}
+    for z in (vorher.decode("utf-8", "replace").splitlines() if vorher is not None else []):
+        if ABSCHALTEN.search(z):
+            alt[z.strip()] = alt.get(z.strip(), 0) + 1
+    befunde_neu = []
+    for nr, z in enumerate(zeilen, 1):
+        if not ABSCHALTEN.search(z):
+            continue
+        if alt.get(z.strip(), 0) > 0:
+            alt[z.strip()] -= 1
+            continue
+        befunde_neu.append(Befund(nr, "noqa", "schaltet eine Prüfung ab; behebe den Befund, statt ihn abzuschalten"))
+    return befunde_neu
+
+
 def neue(sprache, wurzel, rel, vorher=None):
     """Die Befunde, die eine Änderung an rel (relativ zu wurzel) neu hineinbringt, als (befunde, hinweis). vorher sind
     die Bytes der Datei vor der Änderung, None bei einer neuen Datei. Ein Befund ist alt, wenn die Datei vorher einen
@@ -100,8 +126,9 @@ def neue(sprache, wurzel, rel, vorher=None):
         erste = next((z.strip() for z in ausgabe.splitlines() if z.strip()), "")
         return [], f"{name} Code {code}: {erste[:200]}"
     jetzt = befunde(ausgabe)
+    aus = abgeschaltet(wurzel, rel, vorher)  # Welle S61 (Kit-BL-543)
     if not jetzt or vorher is None:
-        return jetzt, ""
+        return jetzt + aus, ""
     with tempfile.TemporaryDirectory() as ordner:
         alt_pfad = Path(ordner) / rel
         alt_pfad.parent.mkdir(parents=True, exist_ok=True)
@@ -120,7 +147,7 @@ def neue(sprache, wurzel, rel, vorher=None):
             rest[k] -= 1
         else:
             neu.append(b)
-    return neu, ""
+    return neu + aus, ""
 
 
 def meldung(name, rel, neu):

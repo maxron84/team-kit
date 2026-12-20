@@ -177,13 +177,18 @@ def _spanne(knoten):
     return min([knoten.lineno] + [d.lineno for d in getattr(knoten, "decorator_list", [])]) - 1, knoten.end_lineno
 
 
+def ist_start(k):
+    """Ist der Knoten oberster Ebene der Startblock if __name__ == "__main__": (auch mit den Seiten getauscht)?"""
+    return (isinstance(k, ast.If) and isinstance(k.test, ast.Compare) and len(k.test.ops) == 1
+            and isinstance(k.test.ops[0], ast.Eq)
+            and {ast.unparse(k.test.left), ast.unparse(k.test.comparators[0])} == {"__name__", "'__main__'"})
+
+
 def _startblock(baum):
     """Die erste Zeile ab 0 des Startblocks einer Datei (K36): der erste Knoten oberster Ebene if __name__ ==
     "__main__": (auch mit den Seiten getauscht); ohne ihn None."""
     for k in baum.body:
-        if (isinstance(k, ast.If) and isinstance(k.test, ast.Compare) and len(k.test.ops) == 1
-                and isinstance(k.test.ops[0], ast.Eq)
-                and {ast.unparse(k.test.left), ast.unparse(k.test.comparators[0])} == {"__name__", "'__main__'"}):
+        if ist_start(k):
             return k.lineno - 1
     return None
 
@@ -199,8 +204,10 @@ def einsetzen(text, code, neu):
     nicht gibt, ebenso unter den imports des Codes; ohne import davor und danach, den die Datei vor dem Startblock
     hat, nach den letzten import der Datei vor dem Startblock, ohne import nach ihren Docstring, sonst an den Anfang
     (nach einem neuen Docstring). Neue Knoten an derselben Stelle stehen in der Folge des Codes. Ein Docstring des
-    Moduls ersetzt den der Datei. EinsetzenFalsch, wenn Code oder Datei kein Python sind oder der Code oberster
-    Ebene etwas anderes trägt (oberste)."""
+    Moduls ersetzt den der Datei. Seit Welle S61 (Kit-BL-546) darf der Code am Ende den Startblock tragen: Er ersetzt
+    den der Datei, und ohne den kommt er ans Ende. Im Feld verwarf plan ihn in einer Stufe, die eine Datei ändert, und
+    das Modell ließ ihn weg; das Programm tat beim Aufruf nichts. EinsetzenFalsch, wenn Code oder Datei kein Python
+    sind oder der Code oberster Ebene etwas anderes trägt (oberste) oder der Startblock nicht am Ende steht."""
     code = textwrap.dedent(code.replace("\r\n", "\n")).strip("\n") + "\n"
     try:
         neuer = ast.parse(code)
@@ -228,8 +235,14 @@ def einsetzen(text, code, neu):
             stellen[name] = _spanne(k)
             if frei and name not in vor_start:
                 vor_start[name] = _spanne(k)
-    ersatz, folge, kopf = {}, {"name": [], "import": []}, []
+    ersatz, folge, kopf, neuer_start = {}, {"name": [], "import": []}, [], None
     for i, k in enumerate(neuer.body):
+        if ist_start(k):  # Welle S61 (Kit-BL-546)
+            if i != len(neuer.body) - 1:
+                raise EinsetzenFalsch(f"Zeile {k.lineno} des Codes: der Startblock steht am Ende")
+            a, b = _spanne(k)
+            neuer_start = quelle[a:b]
+            continue
         art, (a, b) = oberste(k, i == 0), _spanne(k)
         if art is None:
             raise EinsetzenFalsch(f"Zeile {k.lineno} des Codes: oberster Ebene nur Funktion, Klasse, Konstante, "
@@ -286,6 +299,12 @@ def einsetzen(text, code, neu):
     for z, eintraege in sorted(rest_samten.items()):
         eintraege.sort(key=lambda p: p[0])
         schritte.append(((z, z), sum((l for _, l in eintraege), [])))
+    if neuer_start is not None:  # Welle S61: der alte Startblock wird ersetzt, ohne ihn kommt der neue ans Ende
+        if start is not None:
+            ende = next(k.end_lineno for k in alt.body if ist_start(k))
+            schritte.append(((start, ende), neuer_start))
+        else:
+            schritte.append(((len(zeilen), len(zeilen) + 1), ["", ""] + neuer_start))
     for (a, b), stueck in sorted(schritte + kopf, key=lambda s: s[0], reverse=True):
         zeilen[a:b] = stueck
     return "\n".join(zeilen).strip("\n") + "\n"

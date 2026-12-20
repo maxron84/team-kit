@@ -1684,6 +1684,8 @@ def lauf(wurzel, warten=_warten):
                 lmzeiten.an_merken(wurzel, start)
                 fenster = lmzeiten.bis_eben(wurzel, start)
             vorher = lm_studio_vorher(halter.anfang, fenster, start)  # Welle S50 (Kit-BL-507): nach NEU_GESTARTET
+            if vorher and not lmzeiten.programm_nutzt_modell(wurzel):  # Welle S61 (Kit-BL-545): sonst führt es irre
+                vorher = ""
             if vorher:  # Welle S52 (Kit-BL-518): und bis zum nächsten Lauf als Erinnerung
                 fahrer.vorher_merken(vorher, lm_studio_noch(halter.anfang, time.strftime("%d.%m. um %H:%M"),
                                                             fenster, start))

@@ -25,9 +25,17 @@ import pytest
 import consultant
 import handabnahme
 import lmsteuerung
+import lmzeiten
 from modellwahl import MODELL_GROSS
 from test_bl430_s19_berater import MIT_TEXT, _gespraech, _strom
 from test_bl487_s43_handabnahme import _antworten, _kaskade, _stand
+
+
+@pytest.fixture(autouse=True)
+def _programm_mit_modell(monkeypatch):
+    """Welle S61 (Kit-BL-545): Die Zeiten ohne LM Studio gibt das Kit nur für ein Programm, das ein Modell anspricht;
+    das Feld dieser Tests war so eins."""
+    monkeypatch.setattr(lmzeiten, "programm_nutzt_modell", lambda wurzel: True)
 
 WURZEL = Path(__file__).resolve().parents[3]
 LADEN = ("cd /home/x/projekt && curl -s --max-time 8 -X POST http://localhost:1234/api/v1/models/load -H "

@@ -16,6 +16,7 @@ Das Programm des Projekts startet der Berater dafür nicht selbst: Es kann am Re
 der Mensch. `werkbank.py handabnahme` dagegen fährt er selbst, wie stand (Welle S45, Kit-BL-491): Im Feld gab er es
 dem Menschen zum Abtippen, weil „das Programm fährst du nicht selbst“ auch auf den Befehl des Kits passte.
 """
+import ast
 import os
 import re
 import subprocess
@@ -143,6 +144,31 @@ def _nicht_ausfuehrbar(zeilen, wurzel):
     return saetze
 
 
+def ohne_start(wurzel, pfade):
+    """Welle S61 (Kit-BL-544): die Dateien in Python unter pfade (relativ zu wurzel), die main auf oberster Ebene
+    haben, aber keinen Startblock if __name__ == "__main__": Ihr Aufruf `python3 <datei>` tut nichts. Im Feld legte der
+    Berater so einen Aufruf als Schritt 1 vor, und der Mensch sah „Keine Reaktion und keine neue Datei“."""
+    fehlt = []
+    for rel in dict.fromkeys(pfade):
+        if not str(rel).endswith(".py"):
+            continue
+        try:
+            baum = ast.parse((Path(wurzel) / rel).read_text(encoding="utf-8", errors="replace"))
+        except (OSError, SyntaxError, ValueError):
+            continue
+        hat_main = any(isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)) and k.name == "main" for k in baum.body)
+        hat_start = any(isinstance(k, ast.If) and "__main__" in ast.unparse(k.test) for k in baum.body)
+        if hat_main and not hat_start:
+            fehlt.append(rel)
+    return fehlt
+
+
+def aufgerufen(text):
+    """Die Dateien .py, die die Schritte mit python oder python3 aufrufen, in ihrer Folge."""
+    return [m.group(1) for zeilen in schritte(text) for z in zeilen
+            for m in [re.match(r"(?:python3?|\S*/python3?)\s+(\S+\.py)\b", z)] if m]
+
+
 def pruefsatz(fehler):
     """Der Satz zu schritte_fehler, für stand und das Verb."""
     return (f"Die Schritte sind noch keine Handabnahme: {'; '.join(fehler)}. Schreib sie neu, als Aufrufe des "
@@ -210,7 +236,8 @@ def lage(wurzel, n=None):
             "buchstabe": b, "antwort": wert, "umfasst": [k for k in zu if bis < k <= n], "befund": befund,
             "bis": bis, "angelegt": pfad.exists(),
             "schritte_fehler": [] if b or not pfad.exists() else schritte_fehler(_lesen(pfad), wurzel),  # BL-504, 511
-            "lm_aus": lm_aus(wurzel, n) if b == "B" else []}  # Welle S53 (Kit-BL-523)
+            # Welle S53 (Kit-BL-523); seit S61 (Kit-BL-545) nur, wenn das Programm ein Modell anspricht
+            "lm_aus": lm_aus(wurzel, n) if b == "B" and lmzeiten.programm_nutzt_modell(wurzel) else []}
 
 
 def umfang(h):
@@ -391,6 +418,12 @@ def main(werte=None, wurzel=None):
     if dateien:
         print(f"Geändert im Produktivcode seit {umfang(h)}: " + ", ".join(dateien[:12])
               + (f" und {len(dateien) - 12} weitere" if len(dateien) > 12 else ""))
+    kaputt = ohne_start(wurzel, [*dateien, *aufgerufen(_lesen(ziel))])  # Welle S61 (Kit-BL-544)
+    if kaputt:
+        print(f"Achtung (Kit-BL-544): {', '.join(kaputt)} hat main, aber keinen Startblock "
+              "(if __name__ == \"__main__\":); `python3 <datei>` tut darum nichts. Leg ihm so keine Schritte vor: Sag "
+              "ihm in einem Satz, was fehlt, und schlag als A vor, dass die nächste Kaskade den Startblock nachträgt; "
+              "dann schreibst du unter „Antwort:“ B mit diesem Satz.")
     projekt = agents(wurzel)
     if projekt:
         print("Das Projekt (AGENTS.md): " + "; ".join(f"{was}: {wert}" for was, wert in projekt))

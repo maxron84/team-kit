@@ -25,6 +25,13 @@ import stand
 from test_bl487_s43_handabnahme import _antworten, _kaskade, _schritt, _stand
 from test_bl507_bl512_s50_was_die_handabnahme_von_k11_zeigte import _Sitzung, sitzung  # noqa: F401
 
+
+@pytest.fixture(autouse=True)
+def _programm_mit_modell(monkeypatch):
+    """Welle S61 (Kit-BL-545): Die Zeiten ohne LM Studio gibt das Kit nur für ein Programm, das ein Modell anspricht;
+    das Feld dieser Tests war so eins."""
+    monkeypatch.setattr(lmzeiten, "programm_nutzt_modell", lambda wurzel: True)
+
 WURZEL = Path(__file__).resolve().parents[3]
 
 

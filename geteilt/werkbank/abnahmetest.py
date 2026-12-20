@@ -264,6 +264,24 @@ def syntax_satz(text):
     return "Syntax"
 
 
+def ohne_paket(text):
+    """Welle S61 (Kit-BL-547): import-Zeilen, die den Ordner des Produktivcodes wie ein Paket nennen, so, wie die Tests
+    ihn finden (pythonpath): from src import liga → import liga, from src.liga import f → from liga import f,
+    import src.liga as x → import liga as x, import src.liga → import liga und src.liga. im Text → liga. Im Feld
+    scheiterte Marvs Reproducer an from src import liga („Unbekanntes Modul: src“), und plan an src.liga.main."""
+    ordner = kitpfade.produktivcode().strip("/").replace("/", ".")
+    if not ordner or ordner == ".":
+        return text
+    o = re.escape(ordner)
+    text = re.sub(rf"(?m)^([ \t]*)from {o} import (?!\()", r"\1import ", text)
+    text = re.sub(rf"(?m)^([ \t]*)from {o}\.", r"\1from ", text)
+    text = re.sub(rf"(?m)^([ \t]*)import {o}\.(\w+)([ \t]+as[ \t]+\w+)", r"\1import \2\3", text)
+    for modul in re.findall(rf"(?m)^[ \t]*import {o}\.(\w+)[ \t]*$", text):
+        text = re.sub(rf"(?m)^([ \t]*)import {o}\.{modul}[ \t]*$", rf"\1import {modul}", text)
+        text = re.sub(rf"\b{o}\.{modul}\.", f"{modul}.", text)
+    return text
+
+
 def importfehler(text, wurzel, neu):
     try:
         tree = ast.parse(text)
@@ -365,7 +383,7 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
             continue
         summen["versuche"] += 1
         leer = 0
-        test = test_text(antwort)
+        test = ohne_paket(test_text(antwort))  # Welle S61 (Kit-BL-547)
         fehler = [syntax_satz(test) if f == "Syntax" else f for f in testfehler(test)]  # Welle S47 (Kit-BL-498)
 
         if not fehler and wurzel is not None:
