@@ -55,6 +55,13 @@ DER RUECKKANAL ALS PFLICHT (Skizze H, Welle S6)
                                                 Modulnamen nennen: "PFAD:
                                                 test, test" (Kit-BL-378)
 
+    kit_stand.py unveraendert --ziel Z PFAD...  von den Pfaden die, die in der
+                                                Liste stehen und gleich ihrer
+                                                Pruefsumme sind, je Zeile. Exit
+                                                3 ohne Liste (Kit-BL-526: nur
+                                                sie entfernt ein Update, das
+                                                eine Bahn abwaehlt)
+
     Startpruefung und team-status nennen sie mit dem Weg ueber kit-melden,
     ohne anzuhalten; der Closeout verlangt im Abschluss-Doc die Zeile
     "Kit-Meldungen dieser Kaskade:" (gemeldet, abgelegt oder keine) —
@@ -157,6 +164,19 @@ def abweichungen(ziel):
         elif pruefsumme(pfad) != summe:
             ergebnis.append((rel, "geaendert"))
     return ergebnis
+
+
+def unveraendert(ziel, pfade):
+    """Kit-BL-526 (Welle S55): von pfade die, die in `team/.kit-stand` stehen und deren Datei noch genau die
+    Pruefsumme dort hat, in der Folge von pfade; None ohne Liste. Nur so eine Datei entfernt ein Update, das eine
+    Bahn abwaehlt: Sie liegt unveraendert aus dem Kit da und kommt mit `--beide-bahnen` genau so zurueck. Eine
+    geaenderte oder unbekannte Datei bleibt (Lehre BL-12)."""
+    stand = liste_lesen(ziel)
+    if stand is None:
+        return None
+    return [rel for rel in pfade
+            if rel in stand and os.path.isfile(os.path.join(ziel, rel))
+            and pruefsumme(os.path.join(ziel, rel)) == stand[rel]]
 
 
 # Die Pflichtzeile des Abschluss-Docs (Welle S6): "Kit-Meldungen dieser
@@ -410,7 +430,7 @@ def main(argv):
         print(__doc__.strip())
         return 0
     verben = ("pruefen", "sichern", "schreiben", "vorher", "commit-vorschlag", "abweichend",
-              "tests-zu")
+              "tests-zu", "unveraendert")
     if not argv or argv[0] not in verben:
         was = f"unbekanntes Verb '{argv[0]}'" if argv else "Verb fehlt"
         print(f"kit_stand.py: {was} — erlaubt: {', '.join(verben)}. "
@@ -441,6 +461,16 @@ def main(argv):
             return 2
         for rel, treffer in tests_zu(ziel, werte["--test-ordner"], pfade):
             print(f"{rel}: {', '.join(treffer)}")
+        return 0
+    if verb == "unveraendert":  # Kit-BL-526 (Welle S55)
+        if not ziel:
+            print("Fehler: unveraendert braucht --ziel", file=sys.stderr)
+            return 2
+        liste = unveraendert(ziel, pfade)
+        if liste is None:
+            return 3
+        for rel in liste:
+            print(rel)
         return 0
     if verb == "abweichend":
         if not ziel:

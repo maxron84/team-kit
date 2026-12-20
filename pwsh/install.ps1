@@ -34,6 +34,9 @@
                       team/lib.psm1, team.config.ps1).
                       Ohne beide Schalter kommen BEIDE Bahnen — die Abwahl
                       ist ausdruecklich und kommt vom Anwender (BL-119).
+                      Mit -Update stellen -NurBash und -NurPwsh ein
+                      bestehendes Projekt um: Die andere Bahn wird entfernt,
+                      soweit sie unveraendert aus dem Kit stammt (Kit-BL-526).
     -BeideBahnen      Nur mit -Update: eine frueher abgewaehlte Bahn wieder
                       zurueckholen. Schliesst -NurBash/-NurPwsh aus (BL-147).
     -Lokal            Dazu die Werkbank des local kit (Skizze H, Welle S5a):
@@ -245,6 +248,16 @@ function Rot($t)   { Write-Host $t -ForegroundColor Red }
 function Gruen($t) { Write-Host $t -ForegroundColor Green }
 function Gelb($t)  { Write-Host $t -ForegroundColor Yellow }
 function Kopf($t)  { Write-Host ""; Write-Host $t -ForegroundColor White }
+
+function Sage-Bahnen {
+    # Kit-BL-525 (Welle S55): welche Bahnen liegen, und wie man umstellt (Gegenstueck zu bahnen_satz in install.sh)
+    $da = @()
+    if (Test-BahnLiegtDa 'bash') { $da += 'bash' }
+    if (Test-BahnLiegtDa 'pwsh') { $da += 'pwsh' }
+    $text = if ($da.Count) { $da -join ' und ' } else { 'keine' }
+    Write-Host "  Bahnen: $text. Umstellen: pwsh -File '$KIT\pwsh\install.ps1' '$Ziel' -Update"
+    Write-Host "    mit -NurBash, -NurPwsh oder -BeideBahnen (Kit-BL-526)"
+}
 
 if (-not $Ziel) {
     Rot "FEHLER: Kein Zielpfad angegeben."
@@ -1713,6 +1726,13 @@ if ($Update) {
     $standPy = Finde-Python
     $standLiegt = $false
     $lokalGeaendert = @()
+    # Kit-BL-526 (Welle S55): welche Kit-Dateien beider Bahnen unveraendert daliegen, VOR jedem Schreiben (siehe
+    # install.sh: danach gaelte auch eine geaenderte Datei als unveraendert).
+    $unveraendertVorher = @()
+    if ($standPy) {
+        $kandidaten = @(@(Get-KitBahnDateien 'bash') + @(Get-KitBahnDateien 'pwsh') | ForEach-Object { "$($_.Ordner)$($_.Name)" })
+        $unveraendertVorher = @(& $standPy $standTool unveraendert --ziel $Ziel @kandidaten 2>$null | Where-Object { $_ })
+    }
     if ($standPy) {
         $aus = @(& $standPy $standTool pruefen --ziel $Ziel --kit $KIT 2>$null)
         if ($LASTEXITCODE -eq 0) {
@@ -1902,9 +1922,12 @@ if ($Update) {
     # eine Bahn, die der Anwender gerade abgewaehlt hat, mit einer Bibliothek,
     # die von diesem Update an veraltet.
     #
-    # Geloescht wird trotzdem nichts (Lehre BL-12: Ein pauschales Loeschen des
-    # Installers hat im Feld einen projekteigenen Test mitgenommen). Genannt
-    # wird es, mit dem Befehl daneben.
+    # Ein pauschales Loeschen gibt es trotzdem nicht (Lehre BL-12: Es hat im Feld
+    # einen projekteigenen Test mitgenommen). Seit Welle S55 (Kit-BL-526) stellt
+    # die Abwahl per Update die Bahn aber wirklich um: Entfernt wird nur, was
+    # unveraendert aus dem Kit daliegt (Pruefsumme in team/.kit-stand), dazu die
+    # Konfiguration der Bahn, wenn Git sie sauber fuehrt. Alles andere bleibt
+    # und wird genannt, mit dem Befehl daneben.
     if ($script:NurBahn) {
         # Gezaehlt wird nur, was das KIT ausliefert (BL-147, dieselbe
         # Ueberlegung wie bei der Erkennung): Ein projekteigenes deploy.ps1
@@ -1918,15 +1941,43 @@ if ($Update) {
             }
         }
         if ($reste.Count) {
-            Kopf "Abgewaehlte Bahn liegt noch da (BL-119/BL-133)"
-            $schalter = if ($script:NurBahn -eq 'pwsh') { '-NurPwsh' } else { '-NurBash' }
-            Write-Host "  $schalter hat diese Dateien nicht mehr aktualisiert,"
-            Write-Host "  aber auch nicht entfernt:"
-            foreach ($r in $reste) { Write-Host "    - $r" }
-            Gelb "  Solange sie liegen, faehrt .\team-test.ps1 die andere Bahn"
-            Gelb "  weiter — mit einer Bibliothek, die ab jetzt veraltet. Entfernen"
-            Gelb "  (bewusst nicht automatisch, Lehre BL-12):"
-            Gelb "    git -C '$Ziel' rm $($reste -join ' ')"
+            # Kit-BL-526 (Welle S55): wie install.sh, die Abwahl per Update stellt die Bahn wirklich um.
+            $weg = @(); $bleibt = @()
+            $unveraendert = $unveraendertVorher  # vor dem Neuschreiben von team/.kit-stand erhoben
+            foreach ($r in $reste) {
+                # Die Vorlage der Konfiguration liegt unter */entry/; die Konfiguration behandelt der Zweig darunter.
+                if ($r -in @('team.config.sh', 'team.config.ps1')) { continue }
+                if ($unveraendert -contains $r) {
+                    Remove-Item -LiteralPath (Join-Path $Ziel $r) -Force
+                    $weg += $r
+                } else { $bleibt += $r }
+            }
+            $konfigWeg = if ($script:NurBahn -eq 'pwsh') { 'team.config.sh' } else { 'team.config.ps1' }
+            if (Test-Path (Join-Path $Ziel $konfigWeg) -PathType Leaf) {
+                & git -C $Ziel ls-files --error-unmatch -- $konfigWeg *> $null
+                $gefuehrt = ($LASTEXITCODE -eq 0)
+                $sauber = $false
+                if ($gefuehrt) {
+                    & git -C $Ziel diff --quiet HEAD -- $konfigWeg *> $null
+                    $sauber = ($LASTEXITCODE -eq 0)
+                }
+                if ($gefuehrt -and $sauber) {
+                    Remove-Item -LiteralPath (Join-Path $Ziel $konfigWeg) -Force
+                    $weg += $konfigWeg
+                } else { $bleibt += $konfigWeg }
+            }
+            Kopf "Bahn abgewaehlt: nur noch die $($script:NurBahn)-Bahn (Kit-BL-526)"
+            if ($weg.Count) {
+                Gruen "  [ok] Entfernt, unveraendert aus dem Kit oder sauber in Git (der Commit unten nimmt es mit):"
+                foreach ($r in $weg) { Write-Host "    - $r" }
+            }
+            if ($bleibt.Count) {
+                Gelb "  [!] Geblieben, weil geaendert oder nicht sauber in Git (Lehre BL-12):"
+                foreach ($r in $bleibt) { Write-Host "    - $r" }
+                Gelb "  Solange sie liegen, faehrt .\team-test.ps1 die andere Bahn weiter. Entfernen, wenn du sicher bist:"
+                Gelb "    git -C '$Ziel' rm $($bleibt -join ' ')"
+            }
+            Write-Host "  Zurueck: pwsh -File '$KIT\pwsh\install.ps1' '$Ziel' -Update -BeideBahnen"
         }
     }
 
@@ -2097,6 +2148,7 @@ if ($Update) {
     }
 
     Kopf "Update fertig"
+    Sage-Bahnen  # Kit-BL-525
     Rot  "  JETZT COMMITTEN — vor dem naechsten Lauf, nicht danach. Genau die Pfade des Updates:"
     Commit-Vorschlag 'chore: T.E.A.M. aktualisiert'
     Write-Host ""
@@ -2618,6 +2670,7 @@ if ($OhneSelbsttest) {
 
 # ------------------------------------------------------------------ Abschluss
 Kopf "Fertig — $($script:Geschrieben) Dateien geschrieben, $($script:Uebersprungen) uebersprungen"
+Sage-Bahnen  # Kit-BL-525
 Write-Host @"
 
 >>> Alles Weitere steht in $Ziel\TEAM.md <<<

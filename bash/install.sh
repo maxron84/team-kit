@@ -36,6 +36,9 @@
 #                       team/lib.psm1, team.config.ps1).
 #                       Ohne beide Schalter kommen BEIDE Bahnen — die Abwahl
 #                       ist ausdrücklich und kommt vom Anwender (BL-119).
+#                       Mit --update stellen beide ein bestehendes Projekt
+#                       um: Die andere Bahn wird entfernt, soweit sie
+#                       unverändert aus dem Kit stammt (Kit-BL-526).
 #   --beide-bahnen      Nur mit --update: eine früher abgewählte Bahn wieder
 #                       zurückholen. Schließt --nur-bash/--nur-pwsh aus.
 #   --lokal             Dazu die Werkbank des local kit (Skizze H, Welle S5a):
@@ -201,6 +204,26 @@ bahn_liegt_da() {  # bahn_liegt_da <bash|pwsh> — 0, wenn diese Bahn da ist
         [ -f "$ZIEL/team/redteam.ps1" ] && return 0
     fi
     return 1
+}
+
+# Kit-BL-526 (Welle S55): die Kit-Dateien beider Bahnen, relativ zum Projekt (Entrypoints, Kern unter team/).
+bahn_kitdateien() {
+    local f
+    for f in "$KIT"/bash/entry/*.sh "$KIT"/pwsh/entry/*.ps1 "$KIT"/pwsh/entry/*.cmd; do
+        [ -e "$f" ] && basename "$f"
+    done
+    printf '%s\n' team/lib.sh team/redteam.sh team/lib.psm1 team/redteam.ps1
+}
+
+# Kit-BL-525 (Welle S55): Am Ende sagt der Installer, welche Bahnen liegen und wie man umstellt. Im Feld lagen in
+# zwei Projekten des local kit unter Linux je 27 Dateien der pwsh-Bahn, und der Owner fragte: „Moment mal, aus
+# welchem Grund wurden hier bei beiden Feldprojekten die pwsh Bahn je mitinstalliert?“
+bahnen_satz() {
+    local da=""
+    bahn_liegt_da bash && da="bash"
+    bahn_liegt_da pwsh && da="${da:+$da und }pwsh"
+    echo "  Bahnen: ${da:-keine}. Umstellen: bash $KIT/bash/install.sh \"$ZIEL\" --update"
+    echo "    mit --nur-bash, --nur-pwsh oder --beide-bahnen (Kit-BL-526)"
 }
 
 rot()  { printf '\033[31m%s\033[0m\n' "$*"; }
@@ -1284,6 +1307,11 @@ if [ "$UPDATE" -eq 1 ]; then
     # nicht zu unterscheiden.
     STAND_TOOL="$KIT/geteilt/tools/kit_stand.py"
     STAND_STEMPEL="$(date +%Y%m%d-%H%M%S)"
+    # Kit-BL-526 (Welle S55): welche Kit-Dateien beider Bahnen unveraendert daliegen, VOR jedem Schreiben. Weiter
+    # unten schreibt das Update team/.kit-stand neu; danach gaelte auch eine geaenderte Datei als unveraendert, und
+    # die Abwahl einer Bahn haette sie entfernt (beim Bau an einer geaenderten ralph.ps1 gefunden).
+    # shellcheck disable=SC2046  # die Pfade der Kit-Dateien tragen keine Leerzeichen
+    UNVERAENDERT_VORHER="$("$PYTHON" "$STAND_TOOL" unveraendert --ziel "$ZIEL" $(bahn_kitdateien) 2>/dev/null || true)"
     STAND_LIEGT=0
     LOKAL_GEAENDERT=""
     if LOKAL_GEAENDERT="$("$PYTHON" "$STAND_TOOL" pruefen --ziel "$ZIEL" --kit "$KIT" 2>/dev/null)"; then
@@ -1667,9 +1695,13 @@ PY
     # damit weiter eine Bahn, die der Anwender gerade abgewaehlt hat — mit
     # einer Bibliothek, die von diesem Update an veraltet.
     #
-    # Geloescht wird trotzdem nichts. Das ist die Lehre aus BL-12: Ein
-    # pauschales rm des Installers hat im Feld einen projekteigenen Test
-    # mitgenommen. Genannt wird es, mit dem Befehl daneben.
+    # Ein pauschales rm loescht trotzdem nichts. Das ist die Lehre aus BL-12:
+    # Es hat im Feld einen projekteigenen Test mitgenommen. Seit Welle S55
+    # (Kit-BL-526) stellt die Abwahl per Update die Bahn aber wirklich um:
+    # Entfernt wird nur, was unveraendert aus dem Kit daliegt (Pruefsumme in
+    # team/.kit-stand) und mit --beide-bahnen genau so zurueckkommt, dazu die
+    # Konfiguration der Bahn, wenn Git sie sauber fuehrt. Alles andere bleibt
+    # und wird genannt, mit dem Befehl daneben.
     if [ -n "$NUR_BAHN" ]; then
         # Gezaehlt wird nur, was das KIT ausliefert (BL-147, dieselbe
         # Ueberlegung wie bei der Erkennung): Ein projekteigenes deploy.ps1
@@ -1688,14 +1720,40 @@ PY
             [ -f "$ZIEL/team/$(basename "$f")" ] && RESTE="$RESTE team/$(basename "$f")"
         done
         if [ -n "$RESTE" ]; then
-            kopf "Abgewaehlte Bahn liegt noch da (BL-119/BL-133)"
-            echo "  --nur-$NUR_BAHN hat diese Dateien nicht mehr aktualisiert,"
-            echo "  aber auch nicht entfernt:"
-            for r in $RESTE; do echo "    · $r"; done
-            gelb "  Solange sie liegen, faehrt ./team-test die andere Bahn weiter —"
-            gelb "  mit einer Bibliothek, die ab jetzt veraltet. Entfernen (bewusst"
-            gelb "  nicht automatisch, Lehre BL-12):"
-            gelb "    git -C \"$ZIEL\" rm$(printf ' %s' $RESTE)"
+            # Kit-BL-526 (Welle S55), der Owner: „Noch besser wäre per Update die Möglichkeit zu haben, auch
+            # nachträglich anzupassen, also bash, pwsh oder beides.“
+            WEG=""; BLEIBT=""
+            UNVERAENDERT="${UNVERAENDERT_VORHER:-}"  # vor dem Neuschreiben von team/.kit-stand erhoben
+            for r in $RESTE; do
+                # Die Vorlage der Konfiguration liegt unter */entry/; die Konfiguration behandelt der Zweig darunter.
+                case "$r" in team.config.sh|team.config.ps1) continue ;; esac
+                if printf '%s\n' "$UNVERAENDERT" | grep -Fxq -- "$r"; then
+                    rm -f "$ZIEL/$r"; WEG="$WEG $r"
+                else
+                    BLEIBT="$BLEIBT $r"
+                fi
+            done
+            KONFIG_WEG="team.config.ps1"; [ "$NUR_BAHN" = "pwsh" ] && KONFIG_WEG="team.config.sh"
+            if [ -f "$ZIEL/$KONFIG_WEG" ]; then
+                if git -C "$ZIEL" ls-files --error-unmatch -- "$KONFIG_WEG" >/dev/null 2>&1 \
+                   && git -C "$ZIEL" diff --quiet HEAD -- "$KONFIG_WEG" 2>/dev/null; then
+                    rm -f "$ZIEL/$KONFIG_WEG"; WEG="$WEG $KONFIG_WEG"
+                else
+                    BLEIBT="$BLEIBT $KONFIG_WEG"
+                fi
+            fi
+            kopf "Bahn abgewaehlt: nur noch die ${NUR_BAHN}-Bahn (Kit-BL-526)"
+            if [ -n "$WEG" ]; then
+                gruen "  ✓ Entfernt, unveraendert aus dem Kit oder sauber in Git (der Commit unten nimmt es mit):"
+                for r in $WEG; do echo "    · $r"; done
+            fi
+            if [ -n "$BLEIBT" ]; then
+                gelb "  ! Geblieben, weil geaendert oder nicht sauber in Git (Lehre BL-12):"
+                for r in $BLEIBT; do echo "    · $r"; done
+                gelb "  Solange sie liegen, faehrt ./team-test die andere Bahn weiter. Entfernen, wenn du sicher bist:"
+                gelb "    git -C \"$ZIEL\" rm$(printf ' %s' $BLEIBT)"
+            fi
+            echo "  Zurueck: bash $KIT/bash/install.sh \"$ZIEL\" --update --beide-bahnen"
         fi
     fi
 
@@ -1849,6 +1907,7 @@ PY
     fi
 
     kopf "Update fertig"
+    bahnen_satz  # Kit-BL-525
     rot  "  JETZT COMMITTEN — vor dem naechsten Lauf, nicht danach. Genau die Pfade des Updates:"
     commit_vorschlag "chore: T.E.A.M. aktualisiert"
     echo
@@ -2551,6 +2610,7 @@ fi
 
 # ---------------------------------------------------------------- Abschluss
 kopf "Fertig — $GESCHRIEBEN Dateien geschrieben, $UEBERSPRUNGEN übersprungen"
+bahnen_satz  # Kit-BL-525
 cat <<EOF
 
 >>> Alles Weitere steht in $ZIEL/TEAM.md <<<
