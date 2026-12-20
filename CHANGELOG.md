@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Wissen für Python zu sqlite und REST** (`BL-534`, `BL-535`; Skizze H, Welle S57). Drei neue Karten, die das
+  Modell beim Planen bekommt, wenn eine Stufe davon spricht: `sqlite.md` (Werte nur als Parameter, Transaktionen
+  mit `with`, Fremdschlüssel eingeschaltet, Geld in Cent), `rest-server.md` (eine Schnittstelle mit `http.server`
+  auf `127.0.0.1`, Antworten als JSON mit Status, Test mit einem Server auf Port 0) und `rest-client.md`
+  (`urllib` mit Timeout, Adresse und Schlüssel aus der Umgebung, kein Netz im Test), alle nur mit der
+  Standardbibliothek. Ein Test fährt ihre Beispiele und prüft, dass sie tun, was die Karten sagen.
+  `werkbank.py wissen python` zeigt sie. Ein Projekt bekommt sie mit dem nächsten Update.
+
 - **`install --lokal` in einem Rutsch: vier Fragen, alle Rollen lokal, ein Commit** (`BL-421`, `BL-529` bis
   `BL-533`; Skizze H, Welle S56). Interaktiv fragt der Installer mit `--lokal` nur noch Zweck, Sprache
   (`python` oder `bash`), Technik und Auslieferung, jede mit einem Vorschlag in Klammern; Ordner, Prüfbefehl

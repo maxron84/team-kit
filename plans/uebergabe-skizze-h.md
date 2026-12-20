@@ -775,6 +775,39 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S57 — Karten für sqlite und REST (gebaut am 2026-12-20)
+
+Nachdem der Owner `Feld L` eingerichtet hatte (Python mit sqlite-Datenbank,
+bedient im Browser), fragte er: „Warum liegt in der werkbank/wissen Ordner noch
+keine Wissensdateien über sqlite? Das ist doch jetzt zum ersten mal gefragt.
+Kannst du das bitte nachrüsten.“ Gleich danach: „Außerdem auch noch REST
+Anbindungen, höchstwahrscheinlich über Pythoncode realisiert.“ Die Karten für
+Python stammen aus S9b und deckten, was die Felder bis dahin brauchten:
+Gerüst, Fehler, Eingaben, Dateien, Programme, Daten, Ausgaben, Tests, Stil,
+Fallen. Eine Datenbank oder HTTP kam darin nicht vor.
+
+Drei neue Karten, alle nur mit der Standardbibliothek, weil das local kit keine
+Pakete verwaltet; ein Paket wie Flask oder requests nur, wenn der Auftrag es
+nennt: `sqlite.md` (`BL-534`), `rest-server.md` und `rest-client.md`
+(`BL-535`). Jede hat zwei Beispiele, das Modul und seinen Test. Neu ist, dass
+ein Test die Beispiele fährt: Modul und Test jeder Karte laufen in einem
+eigenen Ordner mit pytest, der Server hört dabei wirklich auf `127.0.0.1`, und
+eigene Fälle prüfen, dass die Beispiele tun, was die Regeln sagen
+(Fremdschlüssel, Parameter, Status und `Content-Type`, Timeout, Schlüssel,
+jeder Fehler benannt). Die Stichworte sind so gewählt, dass gewöhnliche Wörter
+nicht treffen: `REST-` mit Bindestrich wegen „Rest“ und „restlich“, kein
+„Dienst“ wegen „Dienstag“, kein „URL“ wegen „Urlaub“, kein „GET“ wegen
+„getestet“; ein Test prüft das an elf Wörtern. Die Grenze von 1500 Token je
+Karte verlangte Kürzungen; zwei Karten liegen knapp darunter.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S57 | drei Karten im Wissen für Python (`sqlite.md`, `rest-server.md`, `rest-client.md`) samt Index; ein Test, der ihre Beispiele fährt; die Themen in `test_kit_s9b_wissen_python.py` nachgezogen (`BL-534`, `BL-535`) | S |
+
+**S57 gebaut** (`268f56b`, 2026-12-20). Gegenprobe 16 von 16. Die Zahlen im
+README ändern sich nicht: Die Werkbank kommt nur mit `--lokal` ins Projekt.
+Ein Projekt bekommt die Karten mit dem nächsten Update.
+
 ## S56 — Die Einrichtung in einem Rutsch (gebaut am 2026-12-20)
 
 Bei der neuen Installation von `Feld L` ging der Owner die Anleitung Schritt

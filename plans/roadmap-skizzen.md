@@ -1241,3 +1241,11 @@ Die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung
 (`BL-533`). Sein Wort dazu: „Und sehr wichtig ist mir dass weiterhin das cloud
 team nicht verändert wird!“ Ohne `--lokal` bleibt das Interview, wie es war;
 ein Test prüft es.
+
+**S57 gebaut am 2026-12-20** (`268f56b`), auf Wunsch des Owners: „Warum liegt in
+der werkbank/wissen Ordner noch keine Wissensdateien über sqlite? Das ist doch
+jetzt zum ersten mal gefragt. Kannst du das bitte nachrüsten.“ und „Außerdem
+auch noch REST Anbindungen, höchstwahrscheinlich über Pythoncode realisiert.“
+Das Wissen für Python hat drei Karten mehr: sqlite (`BL-534`), eine
+REST-Schnittstelle anbieten und einen REST-Dienst abfragen (`BL-535`), alle nur
+mit der Standardbibliothek; ein Test fährt ihre Beispiele.
