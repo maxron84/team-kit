@@ -17,5 +17,8 @@ Projekts ein, aus dem Namen seines Ordners.
 | Daten und Typen | Datensatz, dataclass, Liste, dict, Typ, Rückgabe, None, Enum, Betrag, Zahl | `daten.md` |
 | Text und Ausgaben | Ausgabe, stdout, Zeile, Label, Text, Format, Anführungszeichen, Gedankenstrich | `ausgaben.md` |
 | Tests mit pytest | pytest, Abnahmetest, monkeypatch, tmp_path, capsys, conftest, parametrize, Spur | `tests.md` |
+| Datenbank mit sqlite3 | sqlite, sqlite3, Datenbank, SQL, Abfrage, Transaktion, Schema, SELECT, INSERT, Fremdschlüssel | `sqlite.md` |
+| REST-Schnittstelle anbieten | REST-, API, HTTP, http.server, Endpunkt, Route, Webserver, Browser, Statuscode | `rest-server.md` |
+| REST-Dienst abfragen | REST-, API, HTTP, urllib, Abruf, Webdienst, Timeout, API-Schlüssel | `rest-client.md` |
 | Stil | Stil, Docstring, Kommentar, lesbar, Konvention, snake_case | `stil.md` |
 | Fallen | Vorgabewert, lambda, Schleife, Iterator, Generator, Kopie, float, Rundung, Geld, encoding | `fallen.md` |

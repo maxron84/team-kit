@@ -6,7 +6,7 @@ DER ANLASS (2026-12-08, vor S9)
     der Beispiele) prüft test_kit_s9a_wissen.py für jede Sprache.
 
 WAS HIER GEPRUEFT WIRD
-    (1) Python hat die zehn Themen der Welle.
+    (1) Python hat die zehn Themen der Welle, seit Welle S57 dazu sqlite und REST (Kit-BL-534, Kit-BL-535).
     (2) Die Beispiele halten die Regeln, die plan dem Modell für Python gibt: auf oberster Ebene nur Docstring,
         imports, Namen und der Startblock if __name__ == "__main__"; typografische Zeichen in Zeichenketten nur als
         Escape; Zeilen höchstens 120 Zeichen (das gilt für jede Karte jeder Sprache, den Index ausgenommen).
@@ -24,7 +24,9 @@ import wissen
 PY = planer.PY
 S = chr(0x2014)
 THEMEN_PYTHON = ("geruest", "fehler", "eingaben", "dateien", "umgebung", "daten", "ausgaben", "tests", "stil",
-                 "fallen")
+                 "fallen",
+                 # Welle S57 (Kit-BL-534, Kit-BL-535): sqlite und REST, auf Wunsch des Owners
+                 "sqlite", "rest-server", "rest-client")
 TYPOGRAFISCH = re.compile("[„“”—–]")
 AUFTRAG = ("**Plan:** Kaskade 2 " + S + " Pakete\n**Typ:** Produkt\n**Auftrag:** nennt fehlende Pakete.\n"
            "**Vorbild:** keins\n---\n\n## Schnittstelle\n\n"
@@ -41,7 +43,7 @@ def _startblock(knoten):
 
 # --- (1) die Themen -------------------------------------------------------------------------------------------------
 
-def test_python_hat_die_zehn_themen_der_welle():
+def test_python_hat_die_themen_der_wellen():
     assert "python" in wissen.sprachen(), "Die Karten für Python fehlen."
     assert sorted(k.datei for k in wissen.index("python")) == sorted(f"{t}.md" for t in THEMEN_PYTHON)
 
