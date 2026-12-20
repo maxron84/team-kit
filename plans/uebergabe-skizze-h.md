@@ -818,6 +818,13 @@ weiterliest.
 Testdatei stiegen die Zahlen im README: 340 Dateien, 265 Testdateien, 3121
 Fälle.
 
+**Nachweis S56, am Stand `55755b8`:** Werkbank-Suite 2887 passed, Kit-Suite
+2647 passed, rot nur `test_bl173`. `kit-test.sh` grün in 1937 s (Suite der
+Werkbank in der Installation 2851 passed; Regressionstests mit `--lokal` 2068
+passed, die 15 neuen Fälle laufen nur in der Ablage des Kits). Die Zahlen im
+README (340 Dateien, 265 Testdateien, 3121 Fälle) zählte Claude vor dem Lauf
+in einer frischen Installation.
+
 ## S55 — Die Bahnen beim Installieren und per Update (gebaut am 2026-12-20)
 
 Während der Installation von `Feld L` fragte der Owner: „Moment mal, aus welchem
