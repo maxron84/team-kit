@@ -825,6 +825,15 @@ offen), jetzt richtiggestellt.
 **S61 gebaut** (`01f5cc8`, 2026-12-20). Gegenprobe 13 von 13. Die Zahlen im
 README ändern sich nicht.
 
+**Nachweis S58 bis S61, am Stand `73dffc1`:** Werkbank-Suite 2993 passed, Kit-Suite
+2648 passed, rot nur `test_bl173`. `kit-test.sh` grün in 1937 s (Suite der
+Werkbank in der Installation 2956 passed; Regressionstests mit `--lokal` 2068
+passed). Zwei Läufe davor fanden noch etwas: der erste von S58 die Verben und
+Variablen der Hilfe (nachgezogen), der von S58 bis S61 einen Test aus S60, dessen
+Lauf nur `neu` kennt (`73dffc1`), und `kit-test.sh` brach dort mit „No space
+left on device“ ab: `/tmp` war voll von Kopien des Kits für die Gegenproben und
+alten Ordnern von pytest; aufgeräumt, danach lief alles durch.
+
 ## S60 — Einstieg mit Startblock, Naht wie ein Paket (gebaut am 2026-12-20)
 
 Während S59 lief, schrieb der Owner aus `Feld L`: „Zwischeninfo aus dem Felde: Das Modell hat in einer einzigen Pythondatei den main Einstiegspunkt vergessen...“ Nachgesehen (nur
