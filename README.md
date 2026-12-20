@@ -296,7 +296,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S57, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S58, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -325,6 +325,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S55 | Das local kit installiert unter Linux nur die bash-Bahn; der Installer nennt am Ende die Bahnen, und ein Update stellt sie um: nur bash, nur pwsh oder beide; die Anleitung erklärt die Fragen des Installers mit Beispielen, für Linux und Windows | die Installation danach: In zwei Feldern lag die pwsh-Bahn, die unter Linux niemand fährt, und die Antworten für den Installer standen nur im Chat |
 | S56 | Mit `--lokal` fragt der Installer nur Zweck, Sprache, Technik und Auslieferung, stellt alle sechs Rollen auf `lokal`, committet die Einrichtung selbst und nennt am Ende nur den Befehl für den Berater; die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung, und wie du ein Projekt löschst, um von vorn anzufangen | die Installation danach: Die Rollen standen auf `entfernt`, die Auslieferung war ein TODO ohne Beispiel, und die Schlussmeldung nannte die Schritte für Claude Code |
 | S57 | Karten für Python zu sqlite und zu REST, als Server und als Abruf, nur mit der Standardbibliothek; ein Test fährt ihre Beispiele | Wunsch des Owners für das nächste Feld: Python mit sqlite-Datenbank und Bedienung im Browser |
+| S58 | Nach jeder Kaskade ein Diagramm des Programms aus dem Code: der Aufbau (Module, Aufrufe, Datenbank, REST, Dateien) und die Kaskaden; grün ist, was neu ist; die Handabnahme legt es vor | Wunsch des Owners: nach jeder Kaskade ein Diagramm, ausgebaut und vorgelegt |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -354,11 +355,11 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   nachschlägt (`BL-468`), ein zweiter Agent auf CPU und RAM (`BL-434`) und
   OpenCode als Alternative zu Cline (`BL-435`).
 
-**Offen sind 31 Einträge** im ganzen Kit; die meisten gehören zum local kit.
+**Offen sind 35 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (441 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (442 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -767,7 +768,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-535` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-540` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -837,9 +838,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-535`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-540`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (441 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (442 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -856,7 +857,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-535`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-535`; die Mechanik dafür ist der
+  `BL-540`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

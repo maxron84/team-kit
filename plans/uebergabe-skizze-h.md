@@ -775,6 +775,47 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S58 — Das Diagramm des Programms (gebaut am 2026-12-20)
+
+Während in `Feld L` Kaskade 1 lief, fragte der Owner: „Ich habe mal eine Frage, ist es dem lokalen teamkit möglich nach jeder Kaskade ein Fluss- oder ähnliches Diagramm anzulegen und immer weiter auszubauen und dieses dann nach Abschluss zu präsentieren?“ Claude schlug
+vor: A, die Werkbank erzeugt es aus dem Code; B, das Modell zeichnet den Ablauf
+aus Sicht des Menschen; C, beides. Der Owner: „A es geht mir genau darum, eher den technischen Teil, die Specs können in einem weiteren Diagramm gerne abgebildet werden, oder beides kombiniert.“ Gleich danach: „Ins backlog für das cloud teamkit muss dann noch eine erweiterte Version davon, sowohl für neue als auch für bestandsprojekte, automatisch per teamkit update.“
+Und: „Ich denke gerade das lokale teamkit kann doch aufgrund des sehr kleinen Kontextes auch davon profitieren, oder?“
+
+Gebaut ist A, mit dem Diagramm der Vorgaben als zweitem Diagramm in derselben
+Datei (`BL-536`). `diagramm.py` liest den Code mit `ast`, nie ausgeführt, und
+schreibt `<Plan-Ordner>/diagramm.md` mit zwei Diagrammen in Mermaid: den Aufbau
+(Module, Funktionen und Klassen, Aufrufe, der Start, die Quellen nach außen)
+und die Kaskaden (Zweck, Zusage, geänderte Dateien). Grün ist, was seit dem
+committeten Diagramm dazukam; so bleibt die Markierung gleich, wie oft die
+Handabnahme auch läuft. Angezeigt wird es in VSCodium mit Markdown Preview
+Enhanced, das der Owner schon installiert hatte und das Mermaid mitbringt (ohne
+Netz); Graphviz und die Mermaid-CLI fehlen auf der Maschine. Die Handabnahme
+schreibt es, legt es vor und nimmt es in ihren Commit; die Sätze, die ältere
+Tests wörtlich verlangen, blieben, wie sie waren. Den Aufbau gibt es bisher nur
+für Python (`BL-538`, offen). Der Wunsch für das Cloud-Kit steht offen im
+Backlog (`BL-537`); gebaut wird dort erst auf seine Anweisung.
+
+Zur Frage nach dem kleinen Fenster: Ja, dieselbe Karte als kurzer Text könnte
+dem Modell in `plan` helfen; sie kostet aber Token. Vorgeschlagen ist eine
+eigene Welle, in `Feld L` mit und ohne Karte gemessen (`BL-539`, offen).
+
+Mitten im Bau meldete der Owner aus `Feld L`: „Problem, consultant startet HIER im terminal und nicht in seinem eigenen drüben!“ Nachgesehen (nur lesend):
+Beide Terminals von VSCodium im Projekt liefen ohne tmux, die beiden Sitzungen
+von tmux standen in anderen Ordnern. Der Berater hatte sich nach 30 Minuten ohne
+Anfrage beendet (`BL-514`) und dabei gesagt, die nächste Nachricht in Cline
+starte ihn wieder; ohne tmux kann der Hook das nicht, Cline zeigte „Aborted“.
+Der Owner startete tmux im ersten Terminal und den Berater darin: „Problem behoben, lag daran dass tmux nicht lief, sollte aber nicht so sein.“
+Vorgeschlagen ist, dass der Berater sich ohne tmux selbst in tmux startet und
+sich seinen Bereich merkt (`BL-540`, offen, wartet auf seine Wahl).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S58 | `diagramm.py` (Aufbau aus dem Code, Kaskaden, grün das Neue), das Verb `werkbank.py diagramm`, die Handabnahme schreibt und legt vor, ein Satz im Briefing (`BL-536`); offen `BL-537` bis `BL-540` | M |
+
+**S58 gebaut** (`61ae384`, 2026-12-20). Gegenprobe 14 von 14. Die Zahlen im
+README ändern sich nicht: Die Werkbank kommt nur mit `--lokal` ins Projekt.
+
 ## S57 — Karten für sqlite und REST (gebaut am 2026-12-20)
 
 Nachdem der Owner `Feld L` eingerichtet hatte (Python mit sqlite-Datenbank,

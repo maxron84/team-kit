@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Diagramm des Programms nach jeder Kaskade** (`BL-536`; Skizze H, Welle S58). Die Werkbank schreibt
+  `<Plan-Ordner>/diagramm.md` aus dem Code, ohne Modell: den Aufbau (die Module mit ihren Funktionen, wer wen
+  aufruft, wo das Programm startet und wo es nach außen geht: Datenbank, REST-Dienst, Browser, Dateien,
+  Programme, Terminal) und die Kaskaden (der Zweck, je Kaskade ihre Zusage und die Dateien, die sie geändert hat).
+  Grün ist, was seit dem letzten Diagramm dazukam. Die Handabnahme schreibt es und der Berater legt es vor; in
+  VSCodium zeigt es Strg+K V mit Markdown Preview Enhanced. `werkbank.py diagramm` schreibt es auf Zuruf. Den
+  Aufbau gibt es bisher nur für Python.
+
 - **Wissen für Python zu sqlite und REST** (`BL-534`, `BL-535`; Skizze H, Welle S57). Drei neue Karten, die das
   Modell beim Planen bekommt, wenn eine Stufe davon spricht: `sqlite.md` (Werte nur als Parameter, Transaktionen
   mit `with`, Fremdschlüssel eingeschaltet, Geld in Cent), `rest-server.md` (eine Schnittstelle mit `http.server`

@@ -1249,3 +1249,10 @@ auch noch REST Anbindungen, höchstwahrscheinlich über Pythoncode realisiert.�
 Das Wissen für Python hat drei Karten mehr: sqlite (`BL-534`), eine
 REST-Schnittstelle anbieten und einen REST-Dienst abfragen (`BL-535`), alle nur
 mit der Standardbibliothek; ein Test fährt ihre Beispiele.
+
+**S58 gebaut am 2026-12-20** (`61ae384`), auf die Frage des Owners: „Ich habe mal eine Frage, ist es dem lokalen teamkit möglich nach jeder Kaskade ein Fluss- oder ähnliches Diagramm anzulegen und immer weiter auszubauen und dieses dann nach Abschluss zu präsentieren?“
+Seine Wahl: „A es geht mir genau darum, eher den technischen Teil, die Specs können in einem weiteren Diagramm gerne abgebildet werden, oder beides kombiniert.“ Nach jeder Kaskade schreibt die Werkbank ein Diagramm aus
+dem Code, den Aufbau und die Kaskaden, und die Handabnahme legt es vor
+(`BL-536`). Dazu wünschte er: „Ins backlog für das cloud teamkit muss dann noch eine erweiterte Version davon, sowohl für neue als auch für bestandsprojekte, automatisch per teamkit update.“ Das steht offen im Backlog (`BL-537`),
+ebenso der Aufbau für Bash (`BL-538`), seine Frage „Ich denke gerade das lokale teamkit kann doch aufgrund des sehr kleinen Kontextes auch davon profitieren, oder?“ (`BL-539`) und
+der Berater ohne tmux (`BL-540`): „Problem behoben, lag daran dass tmux nicht lief, sollte aber nicht so sein.“
