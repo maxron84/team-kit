@@ -603,6 +603,22 @@ was dastehen muss.
   Commit-Vorschlag ist `git status` leer; `-Update -BeideBahnen` holt die
   bash-Bahn zurück. Eine geänderte Datei bleibt mit „[!] Geblieben“. Am Ende
   jeder Installation steht „Bahnen: …“.
+- [ ] Welle S56, `install.ps1 -Lokal` in einem Rutsch (`BL-421`, `BL-529` bis
+  `BL-531`, gebaut 2026-12-20). **Blind geschrieben:** in `pwsh/install.ps1`
+  `Frage` mit `$script:LokalStill`, `Lokal-Erklaerung`, die vier Fragen,
+  `Werkbank-Wege-Lokal`, `Ersetze-Einmal` und der kurze Schluss mit Commit.
+  Unter Linux prüft `test_bl421_bl529_bl531_s56_lokal_in_einem_rutsch.py` die
+  pwsh-Fassung nur am Text und ihre zwei Muster mit Pythons `re`. Von Hand, in
+  einem leeren Repo: `install.ps1 <Repo> -Lokal -NurPwsh -OhneSelbsttest`, als
+  Antworten einen Zweck, `bash` und zweimal Enter. Dann stehen in `AGENTS.md`
+  der Zweck, „Bash 5 unter src/, Tests mit pytest“, `python -m pytest -q
+  tests` und „Keine: läuft aus dem Ordner im Terminal, nur CLI.“ mit richtigen
+  Umlauten; in `team.config.ps1` alle sechs `TEAM_WEG_…` auf `'lokal'`, mit
+  BOM wie vorher; in `werkbank.toml` `stack = "bash"`. `git log -1` zeigt
+  „chore: T.E.A.M. eingerichtet“, `git status` ist leer, am Ende stehen
+  „[ok] Committet“ und `cd "…"; python team/werkbank/werkbank.py consultant`.
+  Ein zweiter Lauf committet nichts. Mit `-NichtInteraktiv` bleibt alles wie
+  bisher, ohne Commit.
 
 ## Nach dem Lauf
 

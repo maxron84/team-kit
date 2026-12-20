@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **`install --lokal` in einem Rutsch: vier Fragen, alle Rollen lokal, ein Commit** (`BL-421`, `BL-529` bis
+  `BL-531`; Skizze H, Welle S56). Interaktiv fragt der Installer mit `--lokal` nur noch Zweck, Sprache
+  (`python` oder `bash`), Technik und Auslieferung, jede mit einem Vorschlag in Klammern; Ordner, Prüfbefehl
+  (`python3 -m pytest -q tests`), Kostenkonto und Commit-Modus legt er selbst fest. Er trägt Zweck, Technik
+  und Auslieferung in `AGENTS.md` ein, für Bash `stack = "bash"` in `werkbank.toml`, stellt alle sechs Rollen
+  auf `lokal` und committet die Einrichtung selbst, solange vorher nichts geändert war, das er auch anfasst.
+  Am Ende nennt er nur den Befehl für den Berater; die Schritte für Claude Code entfallen. Ohne `--lokal`,
+  nicht-interaktiv und im Update bleibt alles wie bisher. Die Anleitung erklärt die vier Fragen mit
+  Beispielen, auch für die Auslieferung; unter Windows ist das noch nicht ausprobiert.
+
 - **Die Bahnen eines Projekts per Update umstellen: nur bash, nur pwsh oder beide** (`BL-525` bis `BL-528`;
   Skizze H, Welle S55). `install.sh <Projekt> --update --nur-bash` (oder `--nur-pwsh`) entfernt die andere
   Bahn, soweit sie unverändert aus dem Kit stammt; was du geändert hast, bleibt und wird genannt.

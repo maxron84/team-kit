@@ -775,6 +775,49 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S56 — Die Einrichtung in einem Rutsch (gebaut am 2026-12-20)
+
+Bei der neuen Installation von `Feld L` ging der Owner die Anleitung Schritt
+für Schritt durch. Beim Schritt für `team.config.sh` fragte er: „Warum muss ich
+das noch selbst einstellen wenn ich das teamkit lokal installiere?“ Seit S5a
+blieb der Weg bei der Installation, wie er war; mit der Vorgabe `entfernt`
+liefe eine vergessene Rolle über die Agenten-CLI, also in der Cloud
+(`BL-529`). Zur Zeile „Auslieferung TODO: in AGENTS.md nachtragen“ fragte er:
+„Was kommt hier normalerweise rein? Beispiele?“ Claude antwortete mit
+Beispielen; sie stehen jetzt in der Anleitung (`BL-530`).
+
+Dann kopierte er die Schlussmeldung des Installers in den Chat: „Das ist mir
+viel zu verbos. Kann das meiste davon nicht automatisch erledigt werden?“ Sie
+nannte neben den Zeilen für den Commit die Schritte für Claude Code (`BL-421`,
+offen seit S15). Claude schlug vor: A, `install --lokal` in einem Rutsch (vier
+Fragen, alle Rollen lokal, ein Commit, ein kurzer Schluss), oder B, nur den
+Schluss kürzen. Der Owner: „A und dann alles löschen und nochmal von vorne
+installieren, also ich per Hand.“ Auf die Schätzung für Bau und Nachweis
+fragte er: „Warum dauert das 2 Stunden ???“ Claude baute deshalb zuerst die
+Linux-Hälfte und probierte sie aus, damit er früh neu installieren konnte;
+Windows-Hälfte, Tests, Doku und Nachweis folgten danach. Der Owner: „ok“.
+
+Beim Bau fielen zwei Dinge auf, bevor ein Test lief. Ein zweiter Lauf auf
+dasselbe Projekt meldete „Alle sechs Rollen laufen lokal“ und „Zweck
+eingetragen“, obwohl er keine Datei schrieb; die Sätze stehen jetzt nur, wenn
+es stimmt. Und der Commit des Installers hätte eine Änderung mitgenommen, die
+schon vor der Installation im Arbeitsbaum lag, etwa an der `.gitignore`. Er
+committet deshalb nur einen sauberen Vorschlag (`vorschlag_sauber`); sonst
+zeigt er die Zeilen wie bisher. Die erste Gegenprobe ergab 18 von 19: Dass der
+Vorschlag frisch ist, deckten die anderen Merkmale mit ab. Die Prüfung steht
+jetzt in einer eigenen Funktion mit eigenem Test, für den Fall ohne Python
+3.11, in dem eine alte Pfadliste liegen kann. `install.sh` ersetzte Claude
+dabei stets atomar, damit ein laufender Installer seine alte Fassung
+weiterliest.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S56 | in `install.sh` `frage` mit `LOKAL_STILL`, `lokal_erklaerung`, die vier Fragen, `werkbank_wege_lokal`, Zweck und Sprache in `AGENTS.md` und `werkbank.toml`, `vorschlag_sauber` und der kurze Schluss mit Commit; dasselbe in `install.ps1` (blind); die Anleitung mit den vier Fragen für Linux und Windows (`BL-421`, `BL-529` bis `BL-531`) | M |
+
+**S56 gebaut** (`9933f3d`, 2026-12-20). Gegenprobe 20 von 20. Mit der neuen
+Testdatei stiegen die Zahlen im README: 340 Dateien, 265 Testdateien, 3121
+Fälle.
+
 ## S55 — Die Bahnen beim Installieren und per Update (gebaut am 2026-12-20)
 
 Während der Installation von `Feld L` fragte der Owner: „Moment mal, aus welchem

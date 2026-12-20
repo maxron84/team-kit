@@ -1229,3 +1229,11 @@ kit installiert unter Linux nur die bash-Bahn, der Installer nennt am Ende
 die Bahnen (`BL-525`), und ein Update stellt sie um: nur bash, nur pwsh oder
 beide (`BL-526`); die Anleitung erklärt die Fragen des Installers mit
 Beispielen (`BL-527`), für Linux und Windows (`BL-528`).
+
+**S56 gebaut am 2026-12-20** (`9933f3d`), auf Wunsch des Owners: „Das ist mir
+viel zu verbos. Kann das meiste davon nicht automatisch erledigt werden?“ Mit
+`--lokal` fragt der Installer nur Zweck, Sprache, Technik und Auslieferung,
+stellt alle sechs Rollen auf `lokal` (`BL-529`) und committet die Einrichtung
+selbst; am Ende nennt er nur den Befehl für den Berater (`BL-531`, `BL-421`).
+Die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung
+(`BL-530`).

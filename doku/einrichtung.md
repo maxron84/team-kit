@@ -7,7 +7,7 @@ gern verwechselt werden:
 | Vorgang | Was passiert | Wie oft |
 |---|---|---|
 | **Klonen und einrichten** | Das Kit-Repo landet auf der Maschine, die Bordmittel werden geprüft, die Auth des Agenten-Werkzeugs steht | einmal pro Maschine |
-| **Einbinden** | `install.sh` legt die 339 Dateien in ein **Zielprojekt** | einmal pro Projekt |
+| **Einbinden** | `install.sh` legt die 340 Dateien in ein **Zielprojekt** | einmal pro Projekt |
 
 Der kurze Weg steht ganz oben; alles darunter ist die Begründung und der
 Fehlerfall.
@@ -617,7 +617,8 @@ fehlenden Konfiguration.
 1. **Zielprojekt muss ein Git-Repo sein** — `git init` reicht. Neu oder seit
    Jahren gewachsen ist beides in Ordnung; für den Bestand siehe
    [README, *In ein bestehendes Projekt*](../README.md#in-ein-bestehendes-projekt).
-2. **Das Aufnahme-Interview** stellt neun Fragen. Die Tabelle mit Defaults und
+2. **Das Aufnahme-Interview** stellt neun Fragen, mit `--lokal` nur vier (Zweck,
+   Sprache, Technik, Auslieferung; siehe [Howto](howto-lokal-mit-cline.md)). Die Tabelle mit Defaults und
    Bedeutung steht im [README](../README.md#installation); der wichtigste Wert
    ist der **Smoke-Test**.
 3. **Werte prüfen:** `team.config.sh` und die TODO-Stellen in `CLAUDE.md`.
