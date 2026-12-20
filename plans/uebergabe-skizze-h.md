@@ -813,6 +813,11 @@ einem Beispiel, in Abschnitt 5 und in einer Zeile von „Wenn etwas hakt“.
 **S62 gebaut** (`0a9207e`, 2026-12-20). Gegenprobe 16 von 16. Werkbank-Suite 3007
 passed vor dem Commit. Die Zahlen im README ändern sich nicht.
 
+**Nachweis S62, am Stand `467697a`:** Werkbank-Suite 3007 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1943 s (Suite der Werkbank
+in der Installation 2969 passed; Regressionstests mit `--lokal` 2068 passed);
+die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S61 — Was Kaskade 1 und 2 in `Feld L` zeigten (gebaut am 2026-12-20)
 
 Nach S60 schrieb der Owner: „Es ist eine Analyse erforderlich, das kit arbeitet nicht gut.“ Claude las nur lesend den Verlauf von
