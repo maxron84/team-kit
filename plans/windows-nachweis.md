@@ -580,6 +580,18 @@ was dastehen muss.
   `test_bl469_s36_abbruch_lokal.py::test_ein_lokaler_stub_auf_schmutzigem_baum_haelt_an_wie_bisher`
   (Exit 2, dann 42).
 
+- [ ] Welle S54, die Suite der Werkbank läuft beim Installieren sichtbar
+  (`BL-524`, gebaut 2026-12-20). **Blind geschrieben:** `Pytest-Mitschnitt`
+  mit `-Ordner` und `Werkbank-Selbsttest` in `pwsh/install.ps1`,
+  `Suite-Mitschnitt` mit `-Ordner` und der Lauf der Werkbank-Suite in der
+  Installation in `pwsh/kit-test.ps1`. Unter Linux prüft
+  `test_bl179_selbsttest_laeuft_sichtbar.py` nur die Bauart am Text. Von Hand:
+  `install.ps1 <leeres Repo> -Lokal`; nach „Regressionstests grün“ steht
+  „Suite der Werkbank, einige Minuten:“, dann eingerückte Punkte, dann „[ok]
+  Suite der Werkbank gruen (N passed)“; ein roter Fall endet mit „[x] … NICHT
+  gruen“ und dem Log. In `kit-test.ps1` stehen die Punkte vor „Suite der
+  Werkbank in der Installation grün“.
+
 ## Nach dem Lauf
 
 Nach dem Muster der ersten beiden Läufe (`4cc915e`, `886e9b3`):

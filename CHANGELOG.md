@@ -1658,6 +1658,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Installer zeigt auch bei der Suite der Werkbank, dass er arbeitet** (`BL-524`; Skizze H, Welle S54).
+  Nach den Regressionstests lief die Suite der Werkbank rund sechs Minuten ohne Ausgabe, und der Installer sah
+  eingefroren aus. Jetzt zeigt sie ihren Fortschritt wie die Regressionstests, in beiden Installern und in den
+  Selbsttests des Kits.
+
 - **Der Berater stellt eine Frage auf einmal, und ein Versuch ohne LM Studio wird keine Kaskade** (`BL-521`
   bis `BL-523`; Skizze H, Welle S53). Der Berater stellt eine Frage je Nachricht, nur mit den Buchstaben, die
   es gibt; sind es mehrere Punkte, fragt er zuerst, ob alle wie empfohlen gelten sollen. Das Kit merkt sich,

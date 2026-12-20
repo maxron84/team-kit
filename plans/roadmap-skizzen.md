@@ -1219,3 +1219,7 @@ Maschine (16 GB Karte, 64 GB Arbeitsspeicher) prüfte Claude MiniMax M4
 (keine freien Gewichte, viel zu groß), Qwen3.8-Flash-Next, Qwen4-35B-A3B und
 gpt-oss-120b; ein sicherer Gewinn gegenüber dem 27B war nicht dabei. Der
 Owner wählte „C“: Das Kit bleibt beim 27B.
+
+**S54 gebaut am 2026-12-20** (`82e31d7`), bei der Installation des nächsten
+Feldes: Die Suite der Werkbank zeigt beim Installieren ihren Fortschritt,
+und der Wächter für stumme Läufe sieht auch sie (`BL-524`).

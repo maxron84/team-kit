@@ -389,6 +389,7 @@ hinten.
 | S51 | Was der Lauf von Kaskade 12 zeigte: das Modell 37 Minuten ohne Anfrage auf der Karte, weil LM Studio es selbst nachlud; nach 30 Minuten ohne Anfrage endet der Berater selbst; ein Text, der wegfällt, hält `plan` nicht mehr an; Teile des Projektnamens in einer Meldung; der Berater pushte das Kit — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S51 gebaut 2026-12-18** | `BL-513` bis `BL-517` | M |
 | S52 | Was die Handabnahme von Kaskade 12 zeigte: der Hinweis, dass LM Studio aus war, nur in einer Anfrage, darum eine Kaskade auf eine falsche Ursache; nach einem Update die Zeile zum Abtippen; nach einer Verdichtung ein angehaltener Plan ohne neue Antwort — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S52 gebaut 2026-12-19** | `BL-518` bis `BL-520` | M |
 | S53 | Was die Handabnahme von Kaskade 13 zeigte: drei Fragen in einer Nachricht mit „jeweils A, B oder C“; ein Versuch, während LM Studio aus war, als Grund für die nächste Kaskade; der Hinweis eines späteren Starts auf die Handabnahme bezogen — **gefunden 2026-12-19 in `Feld K`, auf das Wort des Owners gelesen; S53 gebaut 2026-12-19** | `BL-521` bis `BL-523` | M |
+| S54 | Der stumme Selbsttest beim Installieren: die Suite der Werkbank sechs Minuten ohne Ausgabe — **gefunden 2026-12-20 in `Feld L`, auf das Wort des Owners; S54 gebaut 2026-12-20** | `BL-524` | S |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -772,6 +773,33 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S54 — Der stumme Selbsttest beim Installieren (gebaut am 2026-12-20)
+
+Der Owner installierte `Feld L` selbst nach dem Howto. Um 11:57 fragte er:
+„Läuft der installer noch?“ Claude sah nach: Der Installer lief seit sieben
+Minuten und fuhr die Suite der Werkbank. Kurz darauf schickte der Owner ein Bild
+seines Terminals, die letzte Zeile „✓ Regressionstests grün (2067 passed)“, und
+schrieb: „Es kommt aber kein Feedback für den Nutzer, sieht so aus als könnte er
+eingefroren sein.“ Der Installer hing nicht: `werkbank_selbsttest` leitete
+pytest vollständig ins Log, rund sechs Minuten lang. Dieselbe Bauart hatten
+`install.ps1`, `kit-test.sh` und `kit-test.ps1`. Der Wächter von `BL-179` kannte
+nur `team/tests` und `geteilt/tests` und verlangte das Wort pytest in der Zeile;
+in beiden Installern kommt der Befehl aus einer Variable.
+
+`install.sh` änderte Claude erst, als der Installer des Owners um 12:02 fertig
+war: Bash liest ein laufendes Skript nach, und eine Änderung hätte ihn mitten im
+Lauf treffen können. Die Installation selbst ging durch; das Update ins Feld
+braucht S54 nicht, der Selbsttest läuft nur beim Installieren und beim Update.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S54 | `werkbank_mitschnitt` in `install.sh` und `kit-test.sh`, `-Ordner` für `Pytest-Mitschnitt` und `Suite-Mitschnitt` (pwsh, blind), eine Zeile vor dem Lauf; der Wächter von `BL-179` kennt die Ordner der Werkbank und Läufe mit dem Befehl in einer Variable (`BL-524`) | S |
+
+**S54 gebaut** (`82e31d7`, 2026-12-20). Ausprobiert an einem kleinen Projekt:
+grün mit eingerückten Punkten und „✓ Suite der Werkbank grün (2 passed)“, rot
+mit Log und `FEHLER=1`. Gegenprobe 5 von 5: Jede der vier Stellen in alter
+Bauart macht den Wächter rot, und der alte Wächter ließ sie durch.
 
 ## Fragen an den Owner — ein Modell für 80 GB, entschieden 2026-12-20
 
