@@ -1266,3 +1266,9 @@ ohne Startblock scheitert jetzt im Bau, eine Stufe darf ihn nachtragen
 (`BL-541`), und `plan` nimmt eine Naht, die das Modell wie ein Paket schreibt
 (`BL-542`, aus einer Meldung des Felds). Offen als nächste Welle: die Karte des
 Programms für das Modell (`BL-539`), auf die Wahl des Owners „1A“.
+
+**S61 gebaut am 2026-12-20** (`01f5cc8`), auf das Wort des Owners: „Es ist eine Analyse erforderlich, das kit arbeitet nicht gut.“
+Eine Analyse von Kaskade 1 und 2 im nächsten Feld fand fünf Ursachen; behoben
+sind sie in `BL-541` (Nachtrag) und `BL-543` bis `BL-547`: der Startblock in
+plan und Bau, `# noqa` als Befund, die Warnung in der Handabnahme, die Zeiten
+ohne LM Studio nur bei einem Programm mit Modell und `src` wie ein Paket.

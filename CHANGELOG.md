@@ -1698,6 +1698,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Was zwei Kaskaden im nächsten Feld zeigten** (`BL-541`, `BL-543` bis `BL-547`; Skizze H, Welle S61). `plan`
+  darf den Startblock in einer Stufe anlegen, die eine Datei ändert; bisher verwarf es ihn, und das Modell
+  ließ den Einstieg weg. Der Bau verlangt den Startblock auch beim Ändern, und ein neues `# noqa` zählt
+  als Befund statt als Ausweg. Die Handabnahme warnt, wenn ein Programm beim Aufruf nichts tun kann. Die
+  Zeiten ohne LM Studio bekommt der Berater nur noch bei einem Programm, das ein Modell anspricht; sonst
+  führten sie ihn in die Irre. Der Testschreiber macht aus `from src import liga` `import liga`.
+
 - **Ein Einstieg ohne Startblock und eine Naht wie ein Paket** (`BL-541`, `BL-542`; Skizze H, Welle S60).
   Legt eine Stufe ein Modul in Python mit `main` an, aber ohne `if __name__ == "__main__":`, scheitert der
   Versuch, und der nächste bekommt den Grund; bisher fiel das erst bei der Handabnahme auf, weil

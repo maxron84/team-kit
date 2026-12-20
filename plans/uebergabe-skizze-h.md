@@ -775,6 +775,56 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S61 — Was Kaskade 1 und 2 in `Feld L` zeigten (gebaut am 2026-12-20)
+
+Nach S60 schrieb der Owner: „Es ist eine Analyse erforderlich, das kit arbeitet nicht gut.“ Claude las nur lesend den Verlauf von
+`Feld L` seit der Installation: Git, das Protokoll der Werkbank
+(`notizen/protokoll.jsonl`), die Notizen von plan und Marv und das Gespräch in
+Cline. Was es fand:
+
+1. **Kaskade 1 ließ den Startblock weg, weil plan ihn verbot.** Stufe 3 sollte
+   „CLI-Verdrahtung und Einstieg“ bringen, in einer Datei aus Stufe 1. Die
+   Vorlage verwarf plan um 17:20 mit „bei aendern nur ganze Namen oberster
+   Ebene“, und das Modell ließ den Startblock weg. ruff meldete im Bau `sys` als
+   unbenutzt (F401); der nächste Versuch schrieb `# noqa: F401` dahinter und
+   kam durch. Die Abnahmetests rufen `main([...])` direkt und waren grün.
+2. **Die Handabnahme legte einen Schritt vor, der nichts tun konnte:**
+   `python3 src/liga.py start`. Ihre Prüfung der Schritte sah nur, ob ein
+   `./`-Aufruf ausführbar ist.
+3. **Der Berater las „keine Reaktion“ als Folge von LM Studio.** Das Kit gab
+   ihm nach seinem Neustart die Zeiten ohne LM Studio und den Satz, wer in der
+   Zeit etwas probierte, fand keinen Server, samt der fertigen Frage, ob das
+   Programm auch ohne LM Studio gehen soll. Er stellte sie wörtlich; der Owner
+   antwortete „A Das Programm selbst braucht kein LM Studio, es soll kein KI
+   Modell nutzen.“, und Kaskade 2 hieß „ohne-lm-studio“. Ihr erster Plan wollte
+   nur den Docstring ändern; der Berater verwarf ihn. Das Programm, eine Liga
+   mit sqlite, spricht kein Modell an.
+4. **Kaskade 2 hielt an Formfragen um den Startblock:** `funktion: if
+   __name__ …` ist kein Name, die Vorlage mit dem Startblock wieder „nur ganze
+   Namen“, die Naht `src.liga.main` (S60).
+5. **Das Modell schreibt `src` wie ein Paket:** Marvs Reproducer in Kaskade 1
+   scheiterte an `from src import liga` („Unbekanntes Modul: src“), der Fokus an
+   `src.liga.main` und `src.liga.__doc__`.
+
+Behoben in S61: plan nimmt den Startblock am Ende einer Vorlage zum Ändern und
+setzt ihn ein, der Schnitt macht aus dem Startblock `main`, die Vorgaben sagen
+es (`BL-546`); der Bau verlangt den Startblock auch beim Ändern, wenn die Stufe
+`main` neu bringt oder ihn nimmt (`BL-541`, Nachtrag); ein neues `# noqa` ist
+ein Befund (`BL-543`); die Handabnahme warnt vor einem Einstieg ohne
+Startblock (`BL-544`); die Zeiten ohne LM Studio gibt das Kit nur noch, wenn
+der Code des Programms ein Modell anspricht (`BL-545`); der Testschreiber
+macht aus `from src import liga` die Form, die die Tests finden (`BL-547`).
+Gebaut in einer zweiten Arbeitskopie, während der Nachweis für S58 bis S60 lief;
+der fand im Kit-Test ein veraltetes Zitat in dieser Übergabe (`BL-540` als
+offen), jetzt richtiggestellt.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S61 | `selbstpruefung.einsetzen` und `planer.vorlage_lesen` mit Startblock, `schnitt_lesen`, SCHNITT und VORLAGE; `bau._einstieg_ohne_start` beim Ändern; `guete.abgeschaltet`; `handabnahme.ohne_start`; `lmzeiten.programm_nutzt_modell` in Berater und Handabnahme; `abnahmetest.ohne_paket` (`BL-541`, `BL-543` bis `BL-547`) | M |
+
+**S61 gebaut** (`01f5cc8`, 2026-12-20). Gegenprobe 13 von 13. Die Zahlen im
+README ändern sich nicht.
+
 ## S60 — Einstieg mit Startblock, Naht wie ein Paket (gebaut am 2026-12-20)
 
 Während S59 lief, schrieb der Owner aus `Feld L`: „Zwischeninfo aus dem Felde: Das Modell hat in einer einzigen Pythondatei den main Einstiegspunkt vergessen...“ Nachgesehen (nur
@@ -849,7 +899,7 @@ Anfrage beendet (`BL-514`) und dabei gesagt, die nächste Nachricht in Cline
 starte ihn wieder; ohne tmux kann der Hook das nicht, Cline zeigte „Aborted“.
 Der Owner startete tmux im ersten Terminal und den Berater darin: „Problem behoben, lag daran dass tmux nicht lief, sollte aber nicht so sein.“
 Vorgeschlagen ist, dass der Berater sich ohne tmux selbst in tmux startet und
-sich seinen Bereich merkt (`BL-540`, offen, wartet auf seine Wahl).
+sich seinen Bereich merkt (`BL-540`); er wählte es, gebaut ist es in S59.
 
 | Welle | Was | Größe |
 |---|---|---|
