@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3096](https://img.shields.io/badge/Regressionstests-3096-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3106](https://img.shields.io/badge/Regressionstests-3106-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -138,7 +138,7 @@ Windows-Maschine (`BL-394` bis `BL-396`, `BL-387`).
 ```bash
 git clone https://github.com/maxron84/team-kit.git ~/Projects/team-kit
 mkdir -p ~/Projects/mein-projekt && cd ~/Projects/mein-projekt && git init && git commit --allow-empty -m "init"
-bash ~/Projects/team-kit/bash/install.sh ~/Projects/mein-projekt --lokal
+bash ~/Projects/team-kit/bash/install.sh ~/Projects/mein-projekt --lokal --nur-bash
 ```
 
 Der Installer fragt neun Dinge (Enter nimmt den Vorschlag) und fährt einen
@@ -295,7 +295,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S54, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S55, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -321,6 +321,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S52 | Wie LM Studio vor dem Start des Beraters war, sagt ihm jede Anfrage bis zum nächsten Lauf; nach einem Update fährt er den Lauf selbst neu, statt dir die Zeile zu geben; nach einer Verdichtung durch Cline fährt ein angehaltener Lauf erst nach deiner neuen Antwort | die Handabnahme danach: Der Berater sah den Hinweis auf LM Studio nur einmal und schnitt die nächste Kaskade auf eine falsche Ursache, gab nach einem Update die Zeile zum Abtippen, und ein angehaltener Plan lief ohne neue Antwort noch einmal |
 | S53 | Der Berater stellt eine Frage je Nachricht, nur mit den Buchstaben, die es gibt; probierst du etwas aus, während LM Studio aus war, fragt er dich, was du willst, statt eine Kaskade darauf zu bauen; das Kit sagt ihm, von wann bis wann LM Studio aus war | die Handabnahme danach: drei Fragen in einer Nachricht mit „jeweils A, B oder C“, ein Versuch ohne LM Studio als Grund für die nächste Kaskade, ein Hinweis auf eine falsche Zeit bezogen |
 | S54 | Beim Installieren zeigt auch die Suite der Werkbank ihren Fortschritt, wie die Regressionstests | die Installation danach: minutenlang keine Ausgabe, der Installer sah eingefroren aus |
+| S55 | Das local kit installiert unter Linux nur die bash-Bahn; der Installer nennt am Ende die Bahnen, und ein Update stellt sie um: nur bash, nur pwsh oder beide | die Installation danach: In zwei Feldern lag die pwsh-Bahn, die unter Linux niemand fährt |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -354,7 +355,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (429 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (431 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -417,10 +418,10 @@ Repo im Linux-Dateisystem — oder nativ mit PowerShell 7. Die ganze Routine fü
 beide Plattformen, mit IDE (VSCodium bzw. VS Code) und Agenten-Werkzeug, steht
 in [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 338 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 339 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3096 Regressionstests.
+`TEAM.md` und 3106 Regressionstests.
 
 **Voraussetzungen:** Zielpfad ist ein Git-Repository, `claude` im PATH, Python
 3.11 oder neuer, Auth eingerichtet (`bash bash/scripts/team-auth-setup.sh`).
@@ -449,7 +450,10 @@ Antworten byte-identische Bäume (`kit-test.sh`, Schritt 11/11) und schreiben
 beide Konfigurationen, `team.config.sh` *und* `team.config.ps1`. Default ist,
 beide Bahnen zu installieren; `--nur-bash` bzw. `--nur-pwsh` wählt eine ab, und
 `--update --beide-bahnen` holt sie zurück. Die Abwahl kommt vom Anwender, nie
-vom Installer (`BL-147`, `BL-119`).
+vom Installer (`BL-147`, `BL-119`). Mit `--update` stellen die drei Schalter auch
+ein bestehendes Projekt um: `--nur-bash` bzw. `--nur-pwsh` entfernt die andere
+Bahn, soweit sie unverändert aus dem Kit stammt (`BL-526`). Das local kit unter
+Linux installiert mit `--nur-bash` (`BL-525`).
 
 **Ein bestehendes Projekt auf eine neue Kit-Version heben:** `--update`. Es
 ersetzt **nur** die Infrastruktur (Entrypoints außer `team.config.sh`,
@@ -709,7 +713,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       Wissen je Sprache unter wissen/, der Messstand der
 │                       Benchmarks; nur mit install --lokal im Projekt,
 │                       ihre Suite unter tests/ läuft für sich
-├── tests/              263 Testdateien, 3096 Fälle — der Doppelbahn-Harnisch
+├── tests/              264 Testdateien, 3106 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen
 ├── kit-readme-pruefen.py  Prüfer für dieses README: jede Zahl gegen die
 │                       frische Installation, jeder genannte Pfad gegen
@@ -754,7 +758,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-524` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-526` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -824,9 +828,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-524`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-526`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (429 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (431 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -843,7 +847,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-524`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-524`; die Mechanik dafür ist der
+  `BL-526`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
@@ -864,7 +868,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-524`; was davon behoben ist, steht im
   local kit.
 - **Das Kit spricht Deutsch — eine englische Fassung ist geplant, nicht
   vorhanden.** Rollen-Briefings, Aufträge, Meldungen der Werkzeuge und die
-  Vorlage sind deutsch; 3096 Regressionstests greifen auf deutsche
+  Vorlage sind deutsch; 3106 Regressionstests greifen auf deutsche
   Zeichenketten zu. Was eine Übersetzung kostet, steht als **Skizze G** in der
   [Roadmap](plans/roadmap-skizzen.md).
 - **Selbstverifikation:** `bash bash/kit-test.sh` installiert das Kit in ein
@@ -917,7 +921,7 @@ im Zielprojekt ist `TEAM.md`.
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 338 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 339 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

@@ -118,7 +118,9 @@ bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --update; echo "Exit $?
 ```
 
 Am Ende nennt der Installer zwei `git -C`-Zeilen für den Commit, genau mit den
-Dateien des Updates; führ sie aus. Danach startest du den Berater neu, in einer
+Dateien des Updates; führ sie aus. Hängst du `--nur-bash`, `--nur-pwsh` oder
+`--beide-bahnen` an, stellt das Update auch die Bahnen um: nur Linux, nur
+Windows oder beide. Danach startest du den Berater neu, in einer
 neuen Aufgabe.
 
 ## 0. Einmal je Maschine
@@ -143,8 +145,12 @@ mkdir -p ~/Projects/NAME && cd ~/Projects/NAME && git init && git commit --allow
 ## 2. Das Kit installieren
 
 ```bash
-bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --lokal
+bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --lokal --nur-bash
 ```
+
+`--nur-bash` legt nur die Dateien für Linux ab; die für PowerShell unter
+Windows brauchst du hier nicht. Umstellen geht später mit einem Update (siehe
+„Ein Update des Kits“).
 
 Der Installer fragt neun Dinge. Wo du nichts weißt, drück Enter:
 

@@ -592,6 +592,18 @@ was dastehen muss.
   gruen“ und dem Log. In `kit-test.ps1` stehen die Punkte vor „Suite der
   Werkbank in der Installation grün“.
 
+- [ ] Welle S55, die Bahnen per Update umstellen (`BL-525`, `BL-526`, gebaut
+  2026-12-20). **Blind geschrieben:** in `pwsh/install.ps1` `Sage-Bahnen`,
+  `$unveraendertVorher` und das Entfernen der abgewählten Bahn im Update.
+  Unter Linux prüft `test_bl525_bl526_s55_bahnen_umstellen.py` die
+  pwsh-Fassung nur am Text. Von Hand: `install.ps1 <leeres Repo>
+  -NichtInteraktiv -OhneSelbsttest`, committen, dann `-Update -NurPwsh
+  -OhneSelbsttest`: Die bash-Bahn samt `team.config.sh` ist weg, und dort
+  steht „Bahn abgewaehlt: nur noch die pwsh-Bahn (Kit-BL-526)“. Nach dem
+  Commit-Vorschlag ist `git status` leer; `-Update -BeideBahnen` holt die
+  bash-Bahn zurück. Eine geänderte Datei bleibt mit „[!] Geblieben“. Am Ende
+  jeder Installation steht „Bahnen: …“.
+
 ## Nach dem Lauf
 
 Nach dem Muster der ersten beiden Läufe (`4cc915e`, `886e9b3`):

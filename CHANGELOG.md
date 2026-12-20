@@ -11,6 +11,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Bahnen eines Projekts per Update umstellen: nur bash, nur pwsh oder beide** (`BL-525`, `BL-526`;
+  Skizze H, Welle S55). `install.sh <Projekt> --update --nur-bash` (oder `--nur-pwsh`) entfernt die andere
+  Bahn, soweit sie unverändert aus dem Kit stammt; was du geändert hast, bleibt und wird genannt.
+  `--beide-bahnen` holt sie zurück. Am Ende sagt der Installer, welche Bahnen liegen. Das local kit
+  installiert unter Linux mit `--nur-bash`.
+
 - **Zeitstempel in Cline** (`BL-506`; Skizze H, Welle S49). Vor jeder Antwort des Beraters stehen
   Datum und Uhrzeit in einer eigenen Zeile; der Vermittler setzt sie davor und nimmt sie aus dem
   Verlauf wieder heraus, bevor das Modell ihn sieht. `WERKBANK_BERATER_ZEIT=aus` schaltet sie ab.

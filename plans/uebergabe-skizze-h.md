@@ -390,6 +390,7 @@ hinten.
 | S52 | Was die Handabnahme von Kaskade 12 zeigte: der Hinweis, dass LM Studio aus war, nur in einer Anfrage, darum eine Kaskade auf eine falsche Ursache; nach einem Update die Zeile zum Abtippen; nach einer Verdichtung ein angehaltener Plan ohne neue Antwort — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S52 gebaut 2026-12-19** | `BL-518` bis `BL-520` | M |
 | S53 | Was die Handabnahme von Kaskade 13 zeigte: drei Fragen in einer Nachricht mit „jeweils A, B oder C“; ein Versuch, während LM Studio aus war, als Grund für die nächste Kaskade; der Hinweis eines späteren Starts auf die Handabnahme bezogen — **gefunden 2026-12-19 in `Feld K`, auf das Wort des Owners gelesen; S53 gebaut 2026-12-19** | `BL-521` bis `BL-523` | M |
 | S54 | Der stumme Selbsttest beim Installieren: die Suite der Werkbank sechs Minuten ohne Ausgabe — **gefunden 2026-12-20 in `Feld L`, auf das Wort des Owners; S54 gebaut 2026-12-20** | `BL-524` | S |
+| S55 | Die Bahnen beim Installieren und per Update: unter Linux nur bash, das Update stellt um — **gefunden 2026-12-20 in `Feld K` und `Feld L`, auf das Wort des Owners; S55 gebaut 2026-12-20** | `BL-525`, `BL-526` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -773,6 +774,45 @@ passed; Kit-Suite 2609 passed, rot nur `test_bl173` (beide vor dem Commit).
 der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
+
+## S55 — Die Bahnen beim Installieren und per Update (gebaut am 2026-12-20)
+
+Während der Installation von `Feld L` fragte der Owner: „Moment mal, aus welchem
+Grund wurden hier bei beiden Feldprojekten die pwsh Bahn je mitinstalliert?“ Den
+Grund nennt der Installer selbst: Ohne Schalter legt er beide Bahnen ab
+(`BL-119`, `BL-147`), und die Anleitung des local kit nannte `--nur-bash` nicht.
+In `Feld K` lagen 27 Dateien der pwsh-Bahn, in `Feld L` ebenso viele, noch nicht
+committet. Der Owner: „Du darfst in beiden Feldern die pwsh Bahn entfernen,
+soweit möglich.“, dann „Und dann das installer und update kit dringend updaten.“
+und „Noch besser wäre per Update die Möglichkeit zu haben, auch nachträglich
+anzupassen, also bash, pwsh oder beides.“
+
+In `Feld K` prüfte Claude die 26 Kit-Dateien der pwsh-Bahn mit
+`kit_stand.pruefsumme` gegen `team/.kit-stand`. Alle waren unverändert; ein
+erster Vergleich mit `sha256sum` hatte sie wegen BOM und CRLF für geändert
+gehalten. Er entfernte sie mit `team.config.ps1` in einem Commit (`5d5ba04`);
+die Regressionstests dort liefen danach mit einer Bahn grün (1989 passed,
+„einbahnige Ablage“). In `Feld L` lehnte die Sicherheitsregel von Claude Code
+das Aufräumen der frischen, nicht committeten Installation mit `git clean` ab;
+der Owner, der dort selbst installiert, bekam die zwei Zeilen dafür: aufräumen
+und neu mit `--nur-bash`.
+
+Beim Bau entfernte ein erster Entwurf von `--update --nur-bash` eine geänderte
+`ralph.ps1`: Das Update schreibt `team/.kit-stand` neu, bevor es die Bahn
+abwählt, und danach galt die geänderte Datei als unverändert. Die Erhebung steht
+jetzt am Anfang des Updates. Ein zweiter Fehler: Die Vorlage `team.config.ps1`
+liegt unter `pwsh/entry/` und wurde als Datei der Bahn und als Konfiguration
+zugleich behandelt. Beides fiel an einem Wegwerf-Projekt auf, bevor ein Test
+lief. `install.sh` ersetzte Claude dabei stets atomar, damit ein laufender
+Installer seine alte Fassung weiterliest.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S55 | `kit_stand.py unveraendert`; in `install.sh` `bahn_kitdateien`, `UNVERAENDERT_VORHER`, das Entfernen der abgewählten Bahn im Update und `bahnen_satz`; dasselbe in `install.ps1` (blind); Anleitung und README mit `--nur-bash` (`BL-525`, `BL-526`) | M |
+
+**S55 gebaut** (`744e3d3`, 2026-12-20). Gegenprobe 11 von 11. Mit der neuen
+Testdatei stiegen die Zahlen im README: 339 Dateien, 264 Testdateien, 3106
+Fälle.
 
 ## S54 — Der stumme Selbsttest beim Installieren (gebaut am 2026-12-20)
 
