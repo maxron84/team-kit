@@ -42,7 +42,10 @@ def test_lokal_legt_agents_md_statt_claude_md_an(tmp_path):
                  "`plans/roadmap-skizzen.md`"):
         assert teil in agents, teil
     assert len(agents.splitlines()) <= 40, "Kurz: Cline lädt die Datei in jede Anfrage."
-    assert f'$EDITOR "{ziel}/AGENTS.md"' in aus and "CLAUDE.md" not in aus.split("Nächste Schritte")[-1], aus
+    # Welle S56 (Kit-BL-421, Kit-BL-531): Mit --lokal endet der Installer kurz, ohne die Schritte fuer Claude Code;
+    # ohne Zweck nennt er AGENTS.md mit dem Befehl, sie zu oeffnen.
+    schluss = aus.split("Fertig — ")[-1]
+    assert f'codium "{ziel}/AGENTS.md"' in schluss and "CLAUDE.md" not in schluss, aus
 
 
 def test_ohne_lokal_bleibt_es_bei_claude_md(tmp_path):

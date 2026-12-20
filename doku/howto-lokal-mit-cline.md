@@ -2,7 +2,7 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S35, mit einer Übersicht vorn und Tipps zur Laufzeit (2026-12-14).
+du dafür nicht. Stand: Kit nach Welle S56, mit einer Übersicht vorn, Tipps zur Laufzeit und der Einrichtung in einem Rutsch (2026-12-20).
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
@@ -193,37 +193,37 @@ ihn wie in Abschnitt 5, mit `python` statt `python3`. Läufe fährt er dort nich
 selbst; bei der Frage zum Selbst-Fahren antwortest du **C** und gibst den
 Befehl selbst ein. Am Windows-Rechner ist das noch nicht ausprobiert.
 
-Der Installer fragt neun Dinge. Sieben beantwortest du mit Enter; er nimmt dann
-den Vorschlag in Klammern. Zwei tippst du ein: den Prüfbefehl und die Technik.
+### Vier Fragen, der Rest geht von selbst
 
-| Frage | Antwort |
+Mit `--lokal` (unter Windows `-Lokal`) fragt der Installer nur, was du
+entscheidest. Enter nimmt den Vorschlag in [Klammern].
+
+| Frage | Was du eingibst | Beispiel |
+|---|---|---|
+| 1. Zweck | ein Satz, wofür es das Projekt gibt | Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse. |
+| 2. Sprache | `python` oder `bash` | Enter (`python`) |
+| 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
+| 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
+
+Alles andere legt der Installer selbst fest:
+
+| Was | Wert |
 |---|---|
-| Projektname | Enter (der Name des Ordners) |
-| Ordner mit dem Programmcode | Enter (`src/`) |
-| Ordner für Tests | Enter (`tests/`) |
-| Ordner für Pläne und Berichte | Enter (`plans/`) |
-| Weiterer Code | Enter (keiner) |
-| Prüfbefehl | `python3 -m pytest -q tests`, immer, auch für ein Programm in Bash |
-| Technik in einer Zeile | ein Satz, siehe die Beispiele unten |
-| Kostenkonten | Enter (`produkt`) |
-| Architekt committet selbst? | Enter (`n`) |
+| Projektname | der Name des Ordners |
+| Ordner | `src/` für den Code, `tests/` für die Tests, `plans/` für Pläne und Berichte |
+| Prüfbefehl | `python3 -m pytest -q tests`, unter Windows `python -m pytest -q tests`; immer, auch für ein Programm in Bash |
+| Rollen | alle sechs auf `lokal`: Ralph, Harry, Marv, Frank, Axel und der Architekt |
 
-**Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
-Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist. Darum
-ist die Antwort immer dieselbe:
-
-```text
-python3 -m pytest -q tests
-```
-
-Das `tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die
-rund 5500 Tests des Kits unter `team/` ein. Der Befehl steht danach in der
-`AGENTS.md`, die Cline bei jeder Anfrage mitliest.
+Er trägt alles in `AGENTS.md`, `werkbank.toml` und `team.config.sh` (unter
+Windows `team.config.ps1`) ein, fährt einen Selbsttest (rund zehn Minuten, du
+siehst den Fortschritt) und committet die Einrichtung selbst. Am Ende steht
+„✓ Committet“ und der Befehl für den Berater (Abschnitt 5).
 
 **Die Technik** ist ein Satz: welche Sprache, wo der Code liegt, welche
-Bausteine dein Programm braucht und womit getestet wird. Auch sie liest Cline
-bei jeder Anfrage mit; je genauer sie ist, desto besser passt, was das Modell
-schreibt. Beispiele:
+Bausteine dein Programm braucht und womit getestet wird. Cline liest ihn bei
+jeder Anfrage mit; je genauer er ist, desto besser passt, was das Modell
+schreibt. Den Vorschlag in [Klammern] baut der Installer aus deiner Sprache.
+Beispiele:
 
 | Dein Projekt | Technik in einer Zeile |
 |---|---|
@@ -232,51 +232,67 @@ schreibt. Beispiele:
 | ein Werkzeug in Bash für das Terminal | `Bash 5 unter src/, Tests mit pytest` |
 | ein Werkzeug in Bash, das andere Programme aufruft | `Bash 5 unter src/, ruft git und sed auf, Tests mit pytest` |
 
-Hast du beim Prüfbefehl oder bei der Technik nur Enter gedrückt, steht dort
-später in der `AGENTS.md` ein `TODO`; was dann zu tun ist, steht in Schritt 3.
+**Die Auslieferung** sagt, wie dein Programm zu seinen Nutzern kommt; der
+Abschluss jeder Kaskade fragt danach. Beispiele:
 
-Danach läuft ein Selbsttest, rund acht Minuten. Am Ende steht unter „Nächste
-Schritte“ bei Punkt 3 ein Commit in zwei Zeilen, beide beginnen mit `git -C`:
-Lass das Fenster offen, du brauchst sie in Schritt 4. Die Punkte 5 bis 7 dort
-gelten für Claude Code (eine Sitzung mit Opus, Kosten in USD); im local kit
-überspringst du sie, es geht mit diesem Howto weiter.
+| Dein Projekt | Auslieferung |
+|---|---|
+| ein Werkzeug, das du nur selbst im Ordner startest | `Keine: läuft aus dem Ordner im Terminal, nur CLI.` |
+| ein Python-Paket für andere | `Als Paket über pip; die Version steht im CHANGELOG.` |
+| ein Programm zum Herunterladen | `Als Release auf GitHub mit Archiv; die Version steht im CHANGELOG.` |
+| eine Webseite | `Die Dateien aus src/ werden auf einen Webserver kopiert.` |
+| eine Android-App | `Als APK zum Installieren auf dem Handy.` |
 
-## 3. Drei Dateien einstellen
+**Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
+Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist. Das
+`tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die rund
+5500 Tests des Kits unter `team/` ein.
 
-Öffne den Ordner in VSCodium: `codium ~/Projects/NAME`.
+## 3. Nachsehen, was eingetragen ist
 
-1. **`werkbank.toml`:** Unter `[techstack]` steht `stack = "python"`. Für ein
-   Programm in Python lässt du es so. Ist dein Produkt Bash, schreib
-   `stack = "bash"`.
-2. **`team.config.sh`:** Hier steht, wer welche Rolle fährt. Anfangs ist es
-   überall `entfernt` (Claude Code). Mit Suchen und Ersetzen (Strg+H) ersetzt
-   du `:-entfernt}` durch `:-lokal}`. Es sind genau sechs Stellen: Ralph,
-   Harry, Marv, Frank, Axel und der Architekt.
-3. **`AGENTS.md`:** Trag Zweck, Technik und Auslieferung ein, wo `TODO` steht.
-   Diese Datei liest Cline in jeder Anfrage mit; ein Satz je Zeile reicht.
-   Ein Beispiel für ein Programm, das eine Fußballliga simuliert:
+Öffne den Ordner in VSCodium: unter Linux `codium ~/Projects/NAME`, unter
+Windows `codium $HOME\Projects\NAME`. Oben in der `AGENTS.md` steht dann zum
+Beispiel:
 
-   | Zeile | Beispiel |
-   |---|---|
-   | Zweck | Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse. |
-   | Technik | Python 3 unter `src/`, Datenbank mit sqlite3, Tests mit pytest |
-   | Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |
+| Zeile | Beispiel |
+|---|---|
+| Zweck | Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse. |
+| Technik | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
+| Prüfbefehl | `python3 -m pytest -q tests` |
+| Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |
 
-   Steht beim Prüfbefehl ein `TODO`, hast du ihn beim Installieren
-   übersprungen. Dann installierst du neu, solange Schritt 4 noch nicht gemacht
-   ist: zuerst die Installation wegräumen (das löscht alles, was noch nicht
-   committet ist; deinen ersten Commit nicht), dann Schritt 2 noch einmal.
+Hast du beim Zweck nur Enter gedrückt, steht dort ein `TODO`; der Installer
+sagt es dir am Ende. Trag den Satz in der Zeile Zweck ein, speichere und
+committe. Unter Linux:
 
-   ```bash
-   git -C ~/Projects/NAME clean -fd; echo "Exit $?"
-   ```
+```bash
+git -C ~/Projects/NAME commit -am "docs: Zweck eingetragen"; echo "Exit $?"
+```
 
-## 4. Die Einrichtung committen
+Unter Windows:
 
-Führ die beiden `git -C`-Zeilen aus, die der Installer unter Punkt 3
-gezeigt hat; sie nehmen auch deine Änderungen aus Schritt 3 mit. Danach muss
-`git status --short` leer sein. Erst dann starten die Rollen: Eine Datei, die
-nicht committet ist, hält der Wächter für einen Übergriff.
+```powershell
+git -C $HOME\Projects\NAME commit -am "docs: Zweck eingetragen"; "Exit $LASTEXITCODE"
+```
+
+Ändern kannst du alles auch später; danach committest du genauso, mit einer
+passenden Nachricht:
+
+| Du willst | Datei | Was du änderst |
+|---|---|---|
+| Zweck, Technik oder Auslieferung anders | `AGENTS.md` | die Zeile in der Tabelle oben |
+| ein Programm in Bash statt in Python | `werkbank.toml` | unter `[techstack]`: `stack = "bash"`; dazu in `AGENTS.md` die Technik |
+
+## 4. Wenn der Installer nicht selbst committet hat
+
+Steht am Ende statt „✓ Committet“ der Satz „Committen, genau das, was die
+Einrichtung angelegt hat“ mit zwei Zeilen, die mit `git -C` beginnen, führ
+diese beiden Zeilen aus. Das passiert, wenn im Ordner vorher schon etwas
+geändert war; der Installer nennt darunter die Datei. Steht sie unter „Im
+Commit, aber schon VORHER geändert“, prüfst du, ob deine Änderung mit hinein
+soll. Danach muss `git status --short` leer sein. Erst dann starten die
+Rollen: Eine Datei, die nicht committet ist, hält der Wächter für einen
+Übergriff.
 
 ## 5. Cline einrichten (einmal)
 

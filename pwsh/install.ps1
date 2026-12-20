@@ -43,10 +43,12 @@
                       team/werkbank/ samt ihren Tests, werkbank.toml in der
                       Wurzel (nur wenn sie fehlt) und /notizen/ in der
                       .gitignore. Bei der Erstinstallation steht
-                      TEAM_PROGRAMM_BAU dann auf ihr; der Weg bleibt, wie er
-                      ist (TEAM_WEG_RALPH, Zuruf --lokal). Mit -Update holt es
-                      die Werkbank nach; ein Projekt, das sie hat, bekommt sie
-                      bei jedem Update neu.
+                      TEAM_PROGRAMM_BAU dann auf ihr, und alle sechs Rollen
+                      laufen lokal (Kit-BL-529). Interaktiv fragt das
+                      Interview nur Zweck, Sprache, Technik und Auslieferung,
+                      und der Installer committet selbst (Kit-BL-531). Mit
+                      -Update holt es die Werkbank nach; ein Projekt, das sie
+                      hat, bekommt sie bei jedem Update neu.
     -Hilfe            Diesen Kopf ausgeben und sonst nichts tun.
                       Auch als -Help und -h.
 
@@ -54,6 +56,7 @@
     TEAM_INIT_PROJEKT TEAM_INIT_PRODUKTIVCODE TEAM_INIT_TEST_ORDNER
     TEAM_INIT_PLAN_ORDNER TEAM_INIT_SMOKE_TEST TEAM_INIT_TECH_STACK
     TEAM_INIT_WEITERER_CODE TEAM_INIT_DOMAENEN TEAM_INIT_COMMIT_MODUS
+    Mit -Lokal dazu: TEAM_INIT_ZWECK TEAM_INIT_SPRACHE TEAM_INIT_DEPLOY
 
   Der Installer ist idempotent: ein zweiter Lauf ueberschreibt nichts, sondern
   meldet, was bereits vorhanden ist.
@@ -1393,6 +1396,36 @@ function Werkbank-Toml {
     Gruen "  [ok] werkbank.toml (OpenRouter-Modell, Stack; kein Weg)"
 }
 
+function Werkbank-Wege-Lokal {
+    # Kit-BL-529 (Welle S56): die Wege der sechs Rollen in einer Konfiguration auf lokal (sh und ps1). Gegenstueck zu
+    # werkbank_wege_lokal in install.sh; die BOM bleibt, wie sie war.
+    param([string]$Datei)
+    $roh = [System.IO.File]::ReadAllBytes($Datei)
+    $bom = ($roh.Length -ge 3 -and $roh[0] -eq 0xEF -and $roh[1] -eq 0xBB -and $roh[2] -eq 0xBF)
+    $text = [System.IO.File]::ReadAllText($Datei, [System.Text.Encoding]::UTF8)
+    $r = 'RALPH|HARRY|MARV|FRANK|AXEL|ARCHITEKT'
+    $text = [regex]::Replace($text, '(?m)^(TEAM_WEG_(?:' + $r + ')="\$\{TEAM_WEG_(?:' + $r + '):-)entfernt(\}")',
+                             '${1}lokal${2}')
+    $text = [regex]::Replace($text, '(?m)^(\$TEAM_WEG_(?:' + $r + ") = Team-Wert 'TEAM_WEG_(?:" + $r +
+                             ")' ')entfernt(')", '${1}lokal${2}')
+    [System.IO.File]::WriteAllText($Datei, $text, (New-Object System.Text.UTF8Encoding($bom)))
+}
+
+function Ersetze-Einmal {
+    # Kit-BL-531 (Welle S56): ersetzt in einer Datei die erste Fundstelle; die BOM bleibt, wie sie war.
+    # Rueckgabe: $true, wenn es die Stelle gab.
+    param([string]$Datei, [string]$Alt, [string]$Neu)
+    if (-not (Test-Path -LiteralPath $Datei)) { return $false }
+    $roh = [System.IO.File]::ReadAllBytes($Datei)
+    $bom = ($roh.Length -ge 3 -and $roh[0] -eq 0xEF -and $roh[1] -eq 0xBB -and $roh[2] -eq 0xBF)
+    $text = [System.IO.File]::ReadAllText($Datei, [System.Text.Encoding]::UTF8)
+    $i = $text.IndexOf($Alt, [System.StringComparison]::Ordinal)
+    if ($i -lt 0) { return $false }
+    $text = $text.Substring(0, $i) + $Neu + $text.Substring($i + $Alt.Length)
+    [System.IO.File]::WriteAllText($Datei, $text, (New-Object System.Text.UTF8Encoding($bom)))
+    return $true
+}
+
 function Werkbank-Gitignore {
     # /notizen/: bau lehnt einen Notizordner ab, den Git nicht ignoriert.
     $datei = Join-Path $Ziel '.gitignore'
@@ -2193,6 +2226,9 @@ function Frage {
     $ausEnv = [Environment]::GetEnvironmentVariable("TEAM_INIT_$Name")
     if ($ausEnv) { return $ausEnv }
     if (-not $Interaktiv) { return $Vorgabe }
+    # Kit-BL-531 (Welle S56): Mit -Lokal fragt der Installer nur, was der Mensch entscheidet. Was im local kit immer
+    # Enter bekommt, nimmt er mit der Vorgabe, ohne zu fragen (der Owner: "Das ist mir viel zu verbos.").
+    if ($Lokal -and ($script:LokalStill -contains $Name)) { return $Vorgabe }
     $eingabe = if ($Vorgabe) { Read-Host "  $Text [$Vorgabe]" } else { Read-Host "  $Text" }
     if ($eingabe) { return $eingabe }
     return $Vorgabe
@@ -2201,6 +2237,15 @@ function Frage {
 function Erklaerung {
     # Leerzeile davor, damit Frage und Erklaerung im Terminal nicht zu einer
     # Wand verschwimmen — wer die Frage nicht findet, liest sie nicht (BL-53).
+    param([string[]]$Zeilen)
+    if (-not $Interaktiv) { return }
+    if ($Lokal) { return }  # Kit-BL-531: im local kit nur die kurzen Erklaerungen (Lokal-Erklaerung)
+    Write-Host ""
+    foreach ($z in $Zeilen) { Write-Host "  $z" }
+}
+
+function Lokal-Erklaerung {
+    # Kit-BL-531 (Welle S56): die kurze Erklaerung einer Frage des local kit
     param([string[]]$Zeilen)
     if (-not $Interaktiv) { return }
     Write-Host ""
@@ -2284,13 +2329,13 @@ function Produktivcode-Sichern {
             Gruen "  [ok] Produktivcode-Ordner $Pfad ist vorhanden."
             return $Pfad
         }
-        if (-not $Interaktiv) {
+        if (-not $Interaktiv -or $Lokal) {  # Kit-BL-531: das local kit legt ihn ohne Frage an
             if (Produktivcode-Anlegen $Pfad) {
                 Gelb "  [!] $Pfad gab es nicht — angelegt, mit .gitkeep."
             } else {
                 Gelb "  [!] $Pfad gab es nicht — angelegt."
             }
-            Gelb "      Nicht-interaktiv: ohne Rueckfrage, aber nicht ohne Ansage."
+            if (-not $Interaktiv) { Gelb "      Nicht-interaktiv: ohne Rueckfrage, aber nicht ohne Ansage." }
             return $Pfad
         }
         Gelb "  [!] Den Ordner '$Pfad' gibt es in diesem Projekt nicht."
@@ -2317,8 +2362,21 @@ function Produktivcode-Sichern {
     }
 }
 
-Kopf "Aufnahme-Interview — neun Fragen"
-if ($Interaktiv) {
+# Kit-BL-531 (Welle S56): die Fragen, die das local kit ohne Rueckfrage mit ihrer Vorgabe beantwortet
+$script:LokalStill = @('PROJEKT', 'PRODUKTIVCODE', 'TEST_ORDNER', 'PLAN_ORDNER', 'WEITERER_CODE', 'SMOKE_TEST',
+                       'DOMAENEN', 'COMMIT_MODUS')
+$Zweck = ''; $Sprache = 'python'
+# Der Name von Python im Pruefbefehl und im Befehl fuer den Berater: unter Windows python, sonst python3.
+$pyKurz = if ($IsWindows) { 'python' } else { 'python3' }
+if ($Lokal -and $Interaktiv) {
+    Kopf "Aufnahme-Interview — vier Fragen (local kit)"
+    Write-Host "  Enter nimmt den Vorschlag in [Klammern]. Fest stehen im local kit: src/, tests/,"
+    Write-Host "  plans/ und der Pruefbefehl $pyKurz -m pytest -q tests. Alles laesst sich spaeter"
+    Write-Host "  in team.config.ps1 und AGENTS.md aendern."
+} else {
+    Kopf "Aufnahme-Interview — neun Fragen"
+}
+if ($Interaktiv -and -not $Lokal) {
     Write-Host "  Hinter jeder Frage steht in [Klammern] eine Vorgabe. Enter nimmt sie an."
     Write-Host "  Nichts davon ist endgueltig: Alle Antworten landen in team.config.sh"
     Write-Host "  und team.config.ps1 und lassen sich dort jederzeit aendern."
@@ -2372,12 +2430,46 @@ Erklaerung @("Gibt es EINEN Befehl, der zeigt, ob das Projekt noch heil ist?",
              "Kennst du keinen: leer lassen. Dann ist es die erste Aufgabe des",
              "Teams, einen zu bauen, und bis dahin sagt jede Rolle offen, dass sie",
              "ohne Netz arbeitet.")
-$SmokeTest = Frage 'SMOKE_TEST' 'Pruefbefehl (leer = gibt es noch nicht)' ''
+$smokeVorgabe = ''
+# Kit-BL-531: Im local kit laufen die Tests immer mit pytest, im Ordner der Tests.
+if ($Lokal -and $Interaktiv) { $smokeVorgabe = "$pyKurz -m pytest -q " + $TestOrdner.TrimEnd('/', '\') }
+$SmokeTest = Frage 'SMOKE_TEST' 'Pruefbefehl (leer = gibt es noch nicht)' $smokeVorgabe
 
 Erklaerung @("Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt,",
              "worauf sie sich einstellen muessen. Reine Beschreibung, nichts wird",
              "davon ausgefuehrt.")
-$TechStack = Frage 'TECH_STACK' 'Technik in einer Zeile' ('TODO: in ' + $Regeln + ' nachtragen')
+$techVorgabe = 'TODO: in ' + $Regeln + ' nachtragen'
+if ($Lokal -and $Interaktiv) {
+    Lokal-Erklaerung @("1. Wofuer gibt es das Projekt? Ein Satz, wie du es jemandem erklaeren wuerdest.",
+                       "   Beispiel: Simuliert eine Fussballliga von Spieltag 1 bis zum Saisonende",
+                       "   und zeigt Tabelle und Ergebnisse.")
+    $Zweck = Frage 'ZWECK' 'Zweck' ''
+    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python oder bash?")
+    $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
+    $Sprache = if ("$Sprache".Trim().ToLower() -eq 'bash') { 'bash' } else { 'python' }
+    $techVorgabe = "Python 3 unter $Produktivcode, Tests mit pytest"
+    if ($Sprache -eq 'bash') { $techVorgabe = "Bash 5 unter $Produktivcode, Tests mit pytest" }
+    Lokal-Erklaerung @("3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:",
+                       "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest",
+                       "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest")
+} elseif ($Lokal) {
+    $Zweck = Frage 'ZWECK' 'Zweck' ''
+    $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
+    $Sprache = if ("$Sprache".Trim().ToLower() -eq 'bash') { 'bash' } else { 'python' }
+}
+$TechStack = Frage 'TECH_STACK' 'Technik in einer Zeile' $techVorgabe
+$Deploy = 'TODO: in ' + $Regeln + ' nachtragen'
+if ($Lokal) {
+    $deployVorgabe = $Deploy
+    if ($Interaktiv) {
+        $deployVorgabe = 'Keine: läuft aus dem Ordner im Terminal, nur CLI.'
+        Lokal-Erklaerung @("4. Wie kommt das Programm zu seinen Nutzern? Beispiele:",
+                           "   Als Paket über pip; die Version steht im CHANGELOG.",
+                           "   Als Release auf GitHub mit Archiv; die Version steht im CHANGELOG.",
+                           "   Startest du es nur selbst im Ordner: Enter.")
+    }
+    $Deploy = Frage 'DEPLOY' 'Auslieferung' $deployVorgabe  # Kit-BL-531: mit -Lokal aus dem Interview
+}
 
 Erklaerung @("Auf welches Konto sollen die Kosten gebucht werden?",
              "EIN Konto ist fast immer richtig: Dann landet jeder Lauf auf",
@@ -2502,7 +2594,7 @@ $CommitEntscheid = if ($CommitModus.ToLower() -in @('j', 'ja', 'y', 'yes')) {
 }
 
 Setze-Werte $Projekt $Produktivcode $TestOrdner $PlanOrdner $SmokeTest `
-            $TechStack ('TODO: in ' + $Regeln + ' nachtragen') 'keine' `
+            $TechStack $Deploy 'keine' `
             $Domaenen $CommitEntscheid $WeitererCode $TestBestand $PlanBestand (Python-Fuer-Config) (ClaudeBin-Fuer-Config)
 
 # ------------------------------------------------------------------ Kopieren
@@ -2565,9 +2657,15 @@ foreach ($d in @($Regeln, 'TEAM.md', 'team.config.sh', 'team.config.ps1', 'CHANG
 foreach ($f in (Get-ChildItem (Join-Path $Ziel 'team\prompts') -Filter '*.md' -File)) {
     Fuelle-Datei $f.FullName
 }
-# Welle S5a: Mit -Lokal zeigt TEAM_PROGRAMM_BAU auf die Werkbank des Kits. Der
-# Weg bleibt, wie er ist — kein Weg wechselt von selbst. bash als EINFACHE
-# Zuweisung: In der Vorgabeform endete "${NAME:-…}" an der ersten "}" (Kit-BL-377).
+# Welle S5a: Mit -Lokal zeigt TEAM_PROGRAMM_BAU auf die Werkbank des Kits. bash
+# als EINFACHE Zuweisung: In der Vorgabeform endete "${NAME:-…}" an der ersten
+# "}" (Kit-BL-377). Seit Welle S56 (Kit-BL-529) stehen auch die Wege aller sechs
+# Rollen auf lokal: Wer -Lokal installiert, will lokal, und mit der Vorgabe
+# 'entfernt' liefe eine vergessene Rolle ueber die Agenten-CLI, also in der
+# Cloud. Der Owner: "Warum muss ich das noch selbst einstellen wenn ich das
+# teamkit lokal installiere?" Ein Update fasst die Wege nicht an.
+$tomlNeu = -not (Test-Path -LiteralPath (Join-Path $Ziel 'werkbank.toml'))
+$wegeLokal = $false
 if ($Lokal) {
     $pyKonfig = Python-Fuer-Config
     $ohneBom = New-Object System.Text.UTF8Encoding($false)
@@ -2587,8 +2685,25 @@ if ($Lokal) {
             $zeilen = $kopf + ((Werkbank-Zeilen -Art 'ps1' -Python $pyKonfig) -join "`n") + "`n"
         }
         [System.IO.File]::AppendAllText($datei, $zeilen, $ohneBom)
+        Werkbank-Wege-Lokal $datei  # Kit-BL-529
+        $wegeLokal = $true
+    }
+    if ($wegeLokal) {
+        Gruen "  [ok] Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
     }
     Werkbank-Toml
+    if ($tomlNeu -and $Sprache -eq 'bash') {  # Kit-BL-531: die Sprache aus dem Interview
+        if (Ersetze-Einmal (Join-Path $Ziel 'werkbank.toml') 'stack = "python"' 'stack = "bash"') {
+            Gruen '  [ok] werkbank.toml: stack = "bash"'
+        }
+    }
+    if ($Zweck) {  # Kit-BL-531: der Zweck aus dem Interview, nur wo die Vorlage ihr TODO noch hat
+        $zweckTodo = 'TODO: in AGENTS.md nachtragen — ein Satz, wofür es das Projekt gibt'
+        $zweckZeile = $Zweck.Replace('|', '/').Trim()
+        if (Ersetze-Einmal (Join-Path $Ziel $Regeln) $zweckTodo $zweckZeile) {
+            Gruen "  [ok] ${Regeln}: Zweck eingetragen"
+        }
+    }
     Werkbank-Berater
 }
 
@@ -2671,6 +2786,46 @@ if ($OhneSelbsttest) {
 # ------------------------------------------------------------------ Abschluss
 Kopf "Fertig — $($script:Geschrieben) Dateien geschrieben, $($script:Uebersprungen) uebersprungen"
 Sage-Bahnen  # Kit-BL-525
+if ($Lokal) {
+    # Kit-BL-531 und Kit-BL-421 (Welle S56): Im local kit endet der Installer kurz. Er committet selbst, wenn ein
+    # Mensch ihn fuhr; die Schritte fuer Claude Code (Architekt mit Opus, Budget in USD, Closeout) gelten hier nicht.
+    # Committet wird nur bei einem sauberen Vorschlag: mit eigenen Pfaden (Kit-BL-318), mit Vorher-Stand und ohne
+    # Dateien, die schon vorher geaendert waren. Die Merkmale sind ASCII, damit keine Codepage sie verdirbt.
+    $nachricht = 'chore: T.E.A.M. eingerichtet'
+    $pfade = Join-Path $Ziel '.git\team-commit-pfade'
+    $vorschlag = @()
+    $vorschlagRc = 1
+    if ($commitPy) {
+        $vorschlag = @(& $commitPy $commitTool commit-vorschlag --ziel $Ziel --nachricht $nachricht 2>$null)
+        $vorschlagRc = $LASTEXITCODE
+    }
+    $text = $vorschlag -join "`n"
+    $sauber = ($vorschlagRc -eq 0 -and $text.Contains('Kit-BL-318)') -and -not $text.Contains('ACHTUNG') -and
+               -not $text.Contains('Nicht im Commit') -and -not $text.Contains('schon VORHER'))
+    $committet = $false
+    $liste = (Test-Path -LiteralPath $pfade) -and (Get-Item -LiteralPath $pfade).Length -gt 0
+    if ($Interaktiv -and $sauber -and $liste) {
+        & git -C $Ziel add --pathspec-file-nul "--pathspec-from-file=$pfade" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            & git -C $Ziel commit -q -m $nachricht --pathspec-file-nul "--pathspec-from-file=$pfade" 2>$null | Out-Null
+            $committet = ($LASTEXITCODE -eq 0)
+        }
+    }
+    if ($committet) {
+        Gruen "  [ok] Committet: $(& git -C $Ziel log -1 '--format=%h %s')"
+    } else {
+        Gelb "  [!] Committen, genau das, was die Einrichtung angelegt hat (Kit-BL-318):"
+        if ($vorschlag.Count) { foreach ($z in $vorschlag) { Write-Host "  $z" } }
+        else { Commit-Vorschlag $nachricht '  ' }
+    }
+    if (-not $Zweck) {
+        Gelb "  [!] Der Zweck fehlt: in $Regeln bei `"Zweck`" einen Satz eintragen und committen:"
+        Write-Host "    codium `"$Ziel\$Regeln`""
+    }
+    Write-Host ""
+    Write-Host "  Weiter mit dem Berater (Anleitung, Abschnitt 5):"
+    Write-Host "    cd `"$Ziel`"; $pyKurz team/werkbank/werkbank.py consultant"
+} else {
 Write-Host @"
 
 >>> Alles Weitere steht in $Ziel\TEAM.md <<<
@@ -2709,4 +2864,5 @@ if (-not $SmokeTest) {
     Gelb "Verifikationsfaehigkeit herstellen'. Der Architekt haertet sie als erste"
     Gelb "Kaskade aus. Danach den Befehl bei TEAM_SMOKE_TEST eintragen."
 }
+}  # Kit-BL-531: Ende des Schlusses ohne -Lokal
 exit $fehler

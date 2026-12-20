@@ -97,14 +97,16 @@ def test_das_local_kit_installiert_nur_die_bash_bahn():
     # Kit-BL-527 (Welle S55), der Owner zu den Antworten fuer den Installer: „Sowas muss im howto ausreichend
     # verständlich und ausführlich mit Beispielen hinterlegt sein!“
     howto = " ".join((WURZEL / "doku" / "howto-lokal-mit-cline.md").read_text(encoding="utf-8").split())
-    for satz in ("Sieben beantwortest du mit Enter; er nimmt dann den Vorschlag in Klammern. Zwei tippst du ein: den "
-                 "Prüfbefehl und die Technik.",
+    # Welle S56 (Kit-BL-531): Mit --lokal fragt der Installer nur noch vier Fragen; die Saetze zu den neun Fragen
+    # und zum uebersprungenen Pruefbefehl sind dort ersetzt.
+    for satz in ("Mit `--lokal` (unter Windows `-Lokal`) fragt der Installer nur, was du entscheidest. Enter nimmt den "
+                 "Vorschlag in [Klammern].",
                  "Im local kit laufen die Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist.",
                  "| ein Programm in Python, das seine Daten in einer Datenbank hält | `Python 3 unter src/, Datenbank "
                  "mit sqlite3, Tests mit pytest` |",
                  "| ein Werkzeug in Bash für das Terminal | `Bash 5 unter src/, Tests mit pytest` |",
                  "| Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |",
-                 "Steht beim Prüfbefehl ein `TODO`, hast du ihn beim Installieren übersprungen.",
+                 "Hast du beim Zweck nur Enter gedrückt, steht dort ein `TODO`; der Installer sagt es dir am Ende.",
                  # Kit-BL-528 (Welle S55), der Owner: „Das hier muss klar ausgewiesen werden für beide, nur bash und
                  # nur pwsh, das howto ist für Linux und Windows!“
                  "pwsh -File $HOME\\Projects\\team-kit\\pwsh\\install.ps1 $HOME\\Projects\\NAME -Lokal -NurPwsh",

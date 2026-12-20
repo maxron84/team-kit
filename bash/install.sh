@@ -45,8 +45,10 @@
 #                       team/werkbank/ samt ihren Tests, werkbank.toml in der
 #                       Wurzel (nur wenn sie fehlt) und /notizen/ in der
 #                       .gitignore. Bei der Erstinstallation steht
-#                       TEAM_PROGRAMM_BAU dann auf ihr; der Weg bleibt, wie er
-#                       ist (TEAM_WEG_RALPH, Zuruf --lokal). Mit --update holt
+#                       TEAM_PROGRAMM_BAU dann auf ihr, und alle sechs Rollen
+#                       laufen lokal (Kit-BL-529). Interaktiv fragt das
+#                       Interview nur Zweck, Sprache, Technik und Auslieferung,
+#                       und der Installer committet selbst (Kit-BL-531). Mit --update holt
 #                       es die Werkbank nach; ein Projekt, das sie hat, bekommt
 #                       sie bei jedem Update neu.
 #   -h, --hilfe, --help Diesen Kopf ausgeben und sonst nichts tun.
@@ -55,6 +57,7 @@
 #   TEAM_INIT_PROJEKT TEAM_INIT_PRODUKTIVCODE TEAM_INIT_TEST_ORDNER
 #   TEAM_INIT_PLAN_ORDNER TEAM_INIT_SMOKE_TEST TEAM_INIT_TECH_STACK
 #   TEAM_INIT_WEITERER_CODE (BL-52) TEAM_INIT_DOMAENEN TEAM_INIT_COMMIT_MODUS
+#   Mit --lokal dazu: TEAM_INIT_ZWECK TEAM_INIT_SPRACHE TEAM_INIT_DEPLOY
 #
 # Der Installer ist idempotent: ein zweiter Lauf überschreibt nichts, sondern
 # meldet, was bereits vorhanden ist.
@@ -204,6 +207,22 @@ bahn_liegt_da() {  # bahn_liegt_da <bash|pwsh> — 0, wenn diese Bahn da ist
         [ -f "$ZIEL/team/redteam.ps1" ] && return 0
     fi
     return 1
+}
+
+# Kit-BL-529 (Welle S56): die Wege der sechs Rollen in einer Konfiguration auf lokal (sh und ps1).
+werkbank_wege_lokal() {  # werkbank_wege_lokal <datei>
+    "$PYTHON" - "$1" <<'PY'
+import re
+import sys
+p = sys.argv[1]
+roh = open(p, "rb").read()
+bom = roh.startswith(b"\xef\xbb\xbf")
+t = roh.decode("utf-8-sig")
+r = "RALPH|HARRY|MARV|FRANK|AXEL|ARCHITEKT"
+t = re.sub(r'^(TEAM_WEG_(?:%s)="\$\{TEAM_WEG_(?:%s):-)entfernt(\}")' % (r, r), r"\1lokal\2", t, flags=re.M)
+t = re.sub(r"^(\$TEAM_WEG_(?:%s) = Team-Wert 'TEAM_WEG_(?:%s)' ')entfernt(')" % (r, r), r"\1lokal\2", t, flags=re.M)
+open(p, "wb").write((b"\xef\xbb\xbf" if bom else b"") + t.encode("utf-8"))
+PY
 }
 
 # Kit-BL-526 (Welle S55): die Kit-Dateien beider Bahnen, relativ zum Projekt (Entrypoints, Kern unter team/).
@@ -639,6 +658,14 @@ fi
 
 # commit_vorschlag <nachricht> — die Commit-Zeilen ueber genau die Pfade des
 # Installers (BL-318). Ohne Python bleibt nur der Rat, vorher hinzusehen.
+# Kit-BL-531 (Welle S56): Selbst committet der Installer nur einen sauberen Vorschlag: frisch erzeugt (die Zeile mit
+# Kit-BL-318 steht nur dann darin; sonst laege womoeglich eine alte Pfadliste im Git-Verzeichnis), mit Vorher-Stand
+# und ohne Dateien, die schon vorher geaendert waren. Sonst zeigt er die Zeilen wie bisher.
+vorschlag_sauber() {  # vorschlag_sauber <text des Vorschlags>
+    [[ "$1" == *"Kit-BL-318)"* ]] || return 1
+    [[ "$1" != *ACHTUNG* && "$1" != *"Nicht im Commit"* && "$1" != *"schon VORHER"* ]]
+}
+
 commit_vorschlag() {
     if [ "$PYTHON_GEFUNDEN" -eq 1 ] && \
        "$PYTHON" "$KIT/geteilt/tools/kit_stand.py" commit-vorschlag \
@@ -1958,6 +1985,9 @@ frage() {  # frage <variable> <text> <default>
     local env_name="TEAM_INIT_${var}"
     if [ -n "${!env_name:-}" ]; then printf -v "$var" '%s' "${!env_name}"; return; fi
     if [ "$INTERAKTIV" -eq 0 ]; then printf -v "$var" '%s' "$vorgabe"; return; fi
+    # Kit-BL-531 (Welle S56): Mit --lokal fragt der Installer nur, was der Mensch entscheidet. Was im local kit immer
+    # Enter bekommt, nimmt er mit der Vorgabe, ohne zu fragen (der Owner: „Das ist mir viel zu verbos.“).
+    if [ "$LOKAL" -eq 1 ] && [[ " $LOKAL_STILL " == *" $var "* ]]; then printf -v "$var" '%s' "$vorgabe"; return; fi
     if [ -n "$vorgabe" ]; then read -r -p "  $text [$vorgabe]: " eingabe || true
     else                     read -r -p "  $text: " eingabe || true; fi
     printf -v "$var" '%s' "${eingabe:-$vorgabe}"
@@ -1968,6 +1998,7 @@ frage() {  # frage <variable> <text> <default>
 # findet, liest die Erklaerung nicht (BL-53).
 erklaerung() {  # erklaerung <zeile>...
     [ "$INTERAKTIV" -eq 1 ] || return 0
+    [ "$LOKAL" -eq 1 ] && return 0  # Kit-BL-531: im local kit nur die kurzen Erklaerungen (lokal_erklaerung)
     echo
     local zeile
     for zeile in "$@"; do echo "  $zeile"; done
@@ -2054,13 +2085,13 @@ produktivcode_sichern() {
             gruen "  ✓ Produktivcode-Ordner ${PRODUKTIVCODE} ist vorhanden."
             return 0
         fi
-        if [ "$INTERAKTIV" -eq 0 ]; then
+        if [ "$INTERAKTIV" -eq 0 ] || [ "$LOKAL" -eq 1 ]; then  # Kit-BL-531: das local kit legt ihn ohne Frage an
             if produktivcode_anlegen; then
                 gelb "  ! ${PRODUKTIVCODE} gab es nicht — angelegt, mit .gitkeep."
             else
                 gelb "  ! ${PRODUKTIVCODE} gab es nicht — angelegt."
             fi
-            gelb "    Nicht-interaktiv: ohne Rueckfrage, aber nicht ohne Ansage."
+            [ "$INTERAKTIV" -eq 0 ] && gelb "    Nicht-interaktiv: ohne Rueckfrage, aber nicht ohne Ansage."
             return 0
         fi
         gelb "  ! Den Ordner '${PRODUKTIVCODE}' gibt es in diesem Projekt nicht."
@@ -2086,8 +2117,24 @@ produktivcode_sichern() {
     done
 }
 
+# Kit-BL-531 (Welle S56): die Fragen, die das local kit ohne Rueckfrage mit ihrer Vorgabe beantwortet
+LOKAL_STILL="PROJEKT PRODUKTIVCODE TEST_ORDNER PLAN_ORDNER WEITERER_CODE SMOKE_TEST DOMAENEN COMMIT_MODUS"
+ZWECK="${ZWECK:-}"; SPRACHE="${SPRACHE:-python}"
+lokal_erklaerung() {  # lokal_erklaerung <zeile>... — die kurze Erklaerung einer Frage des local kit
+    [ "$INTERAKTIV" -eq 1 ] || return 0
+    echo
+    local zeile
+    for zeile in "$@"; do echo "  $zeile"; done
+}
+if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
+    kopf "Aufnahme-Interview — vier Fragen (local kit)"
+    echo "  Enter nimmt den Vorschlag in [Klammern]. Fest stehen im local kit: src/, tests/,"
+    echo "  plans/ und der Prüfbefehl python3 -m pytest -q tests. Alles lässt sich später"
+    echo "  in team.config.sh und AGENTS.md ändern."
+else
 kopf "Aufnahme-Interview — neun Fragen"
-if [ "$INTERAKTIV" -eq 1 ]; then
+fi
+if [ "$INTERAKTIV" -eq 1 ] && [ "$LOKAL" -eq 0 ]; then
     echo "  Hinter jeder Frage steht in [Klammern] eine Vorgabe. Enter nimmt sie an."
     echo "  Nichts davon ist endgültig: Alle Antworten landen in team.config.sh"
     echo "  und lassen sich dort jederzeit ändern."
@@ -2142,13 +2189,45 @@ erklaerung "Gibt es EINEN Befehl, der zeigt, ob das Projekt noch heil ist?" \
            "Kennst du keinen: leer lassen. Dann ist es die erste Aufgabe des" \
            "Teams, einen zu bauen, und bis dahin sagt jede Rolle offen, dass sie" \
            "ohne Netz arbeitet."
-frage SMOKE_TEST "Prüfbefehl (leer = gibt es noch nicht)" ""
+SMOKE_VORGABE=""
+# Kit-BL-531: Im local kit laufen die Tests immer mit pytest, im Ordner der Tests.
+[ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ] && SMOKE_VORGABE="python3 -m pytest -q ${TEST_ORDNER%/}"
+frage SMOKE_TEST "Prüfbefehl (leer = gibt es noch nicht)" "$SMOKE_VORGABE"
 
 erklaerung "Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt," \
            "worauf sie sich einstellen müssen. Reine Beschreibung, nichts wird" \
            "davon ausgeführt." \
            "Beispiel: \"python3 tkinter sqlite\" oder \"TypeScript React Vite\"."
-frage TECH_STACK "Technik in einer Zeile" "TODO: in $REGELN nachtragen"
+TECH_VORGABE="TODO: in $REGELN nachtragen"
+if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
+    lokal_erklaerung "1. Wofür gibt es das Projekt? Ein Satz, wie du es jemandem erklären würdest." \
+        "   Beispiel: Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse."
+    frage ZWECK "Zweck" ""
+    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python oder bash?"
+    frage SPRACHE "Sprache" "python"
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; *) SPRACHE=python ;; esac
+    if [ "$SPRACHE" = "bash" ]; then TECH_VORGABE="Bash 5 unter ${PRODUKTIVCODE}, Tests mit pytest"
+    else TECH_VORGABE="Python 3 unter ${PRODUKTIVCODE}, Tests mit pytest"; fi
+    lokal_erklaerung "3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:" \
+        "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest" \
+        "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest"
+elif [ "$LOKAL" -eq 1 ]; then
+    frage ZWECK "Zweck" ""
+    frage SPRACHE "Sprache" "python"
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; *) SPRACHE=python ;; esac
+fi
+frage TECH_STACK "Technik in einer Zeile" "$TECH_VORGABE"
+if [ "$LOKAL" -eq 1 ]; then
+    DEPLOY_VORGABE="TODO: in $REGELN nachtragen"
+    if [ "$INTERAKTIV" -eq 1 ]; then
+        DEPLOY_VORGABE="Keine: läuft aus dem Ordner im Terminal, nur CLI."
+        lokal_erklaerung "4. Wie kommt das Programm zu seinen Nutzern? Beispiele:" \
+            "   Als Paket über pip; die Version steht im CHANGELOG." \
+            "   Als Release auf GitHub mit Archiv; die Version steht im CHANGELOG." \
+            "   Startest du es nur selbst im Ordner: Enter."
+    fi
+    frage DEPLOY "Auslieferung" "$DEPLOY_VORGABE"
+fi
 
 erklaerung "Auf welches Konto sollen die Kosten gebucht werden?" \
            "EIN Konto ist fast immer richtig: Dann landet jeder Lauf auf" \
@@ -2288,7 +2367,7 @@ if [ -z "$PLAN_ORDNER_BESTAND" ] && [ -z "$TEST_ORDNER_BESTAND" ]; then
     gruen "  ✓ beide Ordner leer oder neu — nichts fremdes in der Schreibzone"
 fi
 
-DEPLOY="TODO: in $REGELN nachtragen"
+[ "$LOKAL" -eq 1 ] || DEPLOY="TODO: in $REGELN nachtragen"  # Kit-BL-531: mit --lokal aus dem Interview
 DEPLOY_AUSNAHMEN="keine"
 case "${COMMIT_MODUS,,}" in
     j|ja|y|yes) COMMIT_ENTSCHEID="Ich committe Plan-/Doku-Änderungen selbst (docs(plan): …)." ;;
@@ -2522,9 +2601,14 @@ for d in "$ZIEL"/team/prompts/*.md; do
 done
 
 # Welle S5a: Mit --lokal zeigt TEAM_PROGRAMM_BAU auf die Werkbank des Kits.
-# Der Weg bleibt, wie er ist (TEAM_WEG_RALPH oder ein Zuruf) — kein Weg
-# wechselt von selbst. bash als EINFACHE Zuweisung: In der Vorgabeform endete
-# "${NAME:-…}" an der ersten "}" (Kit-BL-377).
+# bash als EINFACHE Zuweisung: In der Vorgabeform endete "${NAME:-…}" an der
+# ersten "}" (Kit-BL-377). Seit Welle S56 (Kit-BL-529) stehen auch die Wege
+# aller sechs Rollen auf lokal: Wer --lokal installiert, will lokal, und mit
+# der Vorgabe "entfernt" liefe eine vergessene Rolle ueber die Agenten-CLI,
+# also in der Cloud. Der Owner: „Warum muss ich das noch selbst einstellen wenn
+# ich das teamkit lokal installiere?“ Ein Update fasst die Wege nicht an.
+TOML_NEU=0; [ -e "$ZIEL/werkbank.toml" ] || TOML_NEU=1
+WEGE_LOKAL=0
 if [ "$LOKAL" -eq 1 ]; then
     for name in $KONFIG_NEU; do
         [ -f "$ZIEL/$name" ] || continue
@@ -2536,8 +2620,36 @@ if [ "$LOKAL" -eq 1 ]; then
                 { printf '\n# --- Die Werkbank des local kit (install --lokal, Skizze H Welle S5) -----------\n# Gesetzt von install --lokal: Bau, Pruefrollen, Architekt. Der Weg bleibt\n# TEAM_WEG_<ROLLE> (oben) oder ein Zuruf (.\\ralph.cmd --lokal).\n'
                   werkbank_zeilen ps1; } >> "$ZIEL/$name" ;;
         esac
+        werkbank_wege_lokal "$ZIEL/$name"  # Kit-BL-529
+        WEGE_LOKAL=1
     done
+    if [ "$WEGE_LOKAL" -eq 1 ]; then
+        gruen "  ✓ Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
+    fi
     werkbank_toml
+    if [ "$TOML_NEU" -eq 1 ] && [ "$SPRACHE" = "bash" ]; then  # Kit-BL-531: die Sprache aus dem Interview
+        "$PYTHON" - "$ZIEL/werkbank.toml" <<'PY'
+import sys
+p = sys.argv[1]
+t = open(p, encoding="utf-8").read()
+open(p, "w", encoding="utf-8").write(t.replace('stack = "python"', 'stack = "bash"', 1))
+PY
+        gruen "  ✓ werkbank.toml: stack = \"bash\""
+    fi
+    if [ -n "$ZWECK" ] && [ -f "$ZIEL/$REGELN" ]; then  # Kit-BL-531: der Zweck aus dem Interview
+        if "$PYTHON" - "$ZIEL/$REGELN" "$ZWECK" <<'PY'
+import sys
+p, zweck = sys.argv[1], sys.argv[2].replace("|", "/").strip()
+t = open(p, encoding="utf-8").read()
+alt = "TODO: in AGENTS.md nachtragen — ein Satz, wofür es das Projekt gibt"
+if alt not in t:
+    sys.exit(1)
+open(p, "w", encoding="utf-8").write(t.replace(alt, zweck, 1))
+PY
+        then
+            gruen "  ✓ $REGELN: Zweck eingetragen"
+        fi
+    fi
     werkbank_berater
     werkbank_hooks
 fi
@@ -2611,6 +2723,28 @@ fi
 # ---------------------------------------------------------------- Abschluss
 kopf "Fertig — $GESCHRIEBEN Dateien geschrieben, $UEBERSPRUNGEN übersprungen"
 bahnen_satz  # Kit-BL-525
+if [ "$LOKAL" -eq 1 ]; then
+    # Kit-BL-531 und Kit-BL-421 (Welle S56): Im local kit endet der Installer kurz. Er committet selbst, wenn ein
+    # Mensch ihn fuhr; die Schritte fuer Claude Code (Architekt mit Opus, Budget in USD, Closeout) gelten hier nicht.
+    PFADE="$ZIEL/.git/team-commit-pfade"
+    VORSCHLAG="$(commit_vorschlag "chore: T.E.A.M. eingerichtet" 2>&1)"
+    if [ "$INTERAKTIV" -eq 1 ] && [ -s "$PFADE" ] && vorschlag_sauber "$VORSCHLAG" \
+       && git -C "$ZIEL" add --pathspec-file-nul --pathspec-from-file="$PFADE" >/dev/null 2>&1 \
+       && git -C "$ZIEL" commit -q -m "chore: T.E.A.M. eingerichtet" --pathspec-file-nul \
+              --pathspec-from-file="$PFADE" >/dev/null 2>&1; then
+        gruen "  ✓ Committet: $(git -C "$ZIEL" log -1 --format='%h %s')"
+    else
+        gelb "  ! Committen, genau das, was die Einrichtung angelegt hat (Kit-BL-318):"
+        printf '%s\n' "$VORSCHLAG" | sed 's/^/  /'
+    fi
+    if [ -z "$ZWECK" ]; then
+        gelb "  ! Der Zweck fehlt: in $REGELN bei „Zweck“ einen Satz eintragen und committen:"
+        echo "    codium \"$ZIEL/$REGELN\""
+    fi
+    echo
+    echo "  Weiter mit dem Berater (Anleitung, Abschnitt 5):"
+    echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py consultant"
+else
 cat <<EOF
 
 >>> Alles Weitere steht in $ZIEL/TEAM.md <<<
@@ -2657,6 +2791,7 @@ if [ -z "$SMOKE_TEST" ]; then
     gelb "Kaskade aus — sein Briefing kennt die Vorrangregel. Danach den Befehl"
     gelb "in team.config.sh bei TEAM_SMOKE_TEST eintragen."
 fi
+fi  # Kit-BL-531: Ende des Schlusses ohne --lokal
 # ------------------------------------------------- Der Launcher ausserhalb
 # Das EINZIGE Stueck des Kits, von dem eine Kopie ausserhalb des Repos liegen
 # kann: ~/.claude/scripts/team-init.sh. Eine Verknuepfung kann nicht veralten,

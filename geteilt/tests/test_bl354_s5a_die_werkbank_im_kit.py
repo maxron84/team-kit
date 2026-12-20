@@ -104,7 +104,12 @@ def test_lokal_legt_die_werkbank_an(tmp_path):
     for n, v in ZEILEN:
         assert re.search(rf"^\$TEAM_PROGRAMM_{n} = Team-Wert 'TEAM_PROGRAMM_{n}' '\S+ team/werkbank/werkbank\.py "
                          + re.escape(v) + "'$", ps1, re.M), (n, ps1[-600:])
-    assert 'TEAM_WEG_RALPH="${TEAM_WEG_RALPH:-entfernt}"' in sh, "Kein Weg wechselt von selbst."
+    # Welle S56 (Kit-BL-529): Wer --lokal installiert, will lokal; mit der Vorgabe "entfernt" liefe eine vergessene
+    # Rolle ueber die Agenten-CLI, also in der Cloud. Der Owner: „Warum muss ich das noch selbst einstellen wenn ich
+    # das teamkit lokal installiere?“
+    for rolle in ("RALPH", "HARRY", "MARV", "FRANK", "AXEL", "ARCHITEKT"):
+        assert f'TEAM_WEG_{rolle}="${{TEAM_WEG_{rolle}:-lokal}}"' in sh, rolle
+        assert f"$TEAM_WEG_{rolle} = Team-Wert 'TEAM_WEG_{rolle}' 'lokal'" in ps1, rolle
     stand = (ziel / "team" / ".kit-stand").read_text(encoding="utf-8")
     assert "team/werkbank/bau.py" in stand and "team/werkbank/tests/conftest.py" in stand, stand[:300]
 
