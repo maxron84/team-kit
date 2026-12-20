@@ -111,23 +111,38 @@ antwortest nur „ja“ oder wählst A, B oder C. Er stellt dir eine Frage auf
 einmal; sind es mehrere kleine Punkte, fragt er zuerst, ob alle wie empfohlen
 gelten sollen. Nummern von Funden, Status oder Commits musst du nie kennen.
 
-**Ein Update des Kits.** Der Berater muss dafür aus sein:
+**Ein Update des Kits.** Der Berater muss dafür aus sein. Unter Linux:
 
 ```bash
 bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --update; echo "Exit $?"
 ```
 
+Unter Windows, in PowerShell 7:
+
+```powershell
+pwsh -File $HOME\Projects\team-kit\pwsh\install.ps1 $HOME\Projects\NAME -Update; "Exit $LASTEXITCODE"
+```
+
 Am Ende nennt der Installer zwei `git -C`-Zeilen für den Commit, genau mit den
-Dateien des Updates; führ sie aus. Hängst du `--nur-bash`, `--nur-pwsh` oder
-`--beide-bahnen` an, stellt das Update auch die Bahnen um: nur Linux, nur
-Windows oder beide. Danach startest du den Berater neu, in einer
-neuen Aufgabe.
+Dateien des Updates; führ sie aus. Ein Schalter am Update stellt auch die
+Bahnen um:
+
+| Du willst | Linux | Windows |
+|---|---|---|
+| nur Linux (Bash) | `--nur-bash` | `-NurBash` |
+| nur Windows (PowerShell) | `--nur-pwsh` | `-NurPwsh` |
+| beide | `--beide-bahnen` | `-BeideBahnen` |
+
+Entfernt wird dabei nur, was unverändert aus dem Kit stammt; was du geändert
+hast, bleibt liegen, und der Installer nennt es.
+
+Danach startest du den Berater neu, in einer neuen Aufgabe.
 
 ## 0. Einmal je Maschine
 
 | Was du brauchst | So prüfst du es |
 |---|---|
-| Linux mit bash, git und Python 3.11 oder neuer | `python3 --version` |
+| Linux mit Bash oder Windows mit PowerShell 7 (`pwsh`), dazu git und Python 3.11 oder neuer | Linux: `python3 --version`; Windows: `python --version` |
 | Eine Grafikkarte mit 16 GB; getestet sind RTX 5060 Ti 16 GB und RTX 5080 | `nvidia-smi` |
 | Den Bildschirm am Mainboard, nicht an der Karte | `nvidia-smi --query-gpu=display_active,memory.used --format=csv,noheader` zeigt `Disabled` und nur wenige MiB |
 | LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` (ein anderes Modell oder vLLM: Abschnitt 7, „Ein anderes Modell“) | `lms ls` |
@@ -138,19 +153,45 @@ neuen Aufgabe.
 
 ## 1. Den Ordner anlegen
 
+**Linux** (im Terminal):
+
 ```bash
 mkdir -p ~/Projects/NAME && cd ~/Projects/NAME && git init && git commit --allow-empty -m "init"
 ```
 
+**Windows** (in PowerShell 7):
+
+```powershell
+mkdir $HOME\Projects\NAME; cd $HOME\Projects\NAME; git init; git commit --allow-empty -m "init"
+```
+
 ## 2. Das Kit installieren
+
+Der Befehl hängt von deinem Rechner ab. Der Schalter am Ende legt nur die
+Dateien ab, die dein Rechner braucht: unter Linux die für Bash (`--nur-bash`),
+unter Windows die für PowerShell (`-NurPwsh`).
+
+**Linux** (im Terminal), nur die Bash-Dateien:
 
 ```bash
 bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --lokal --nur-bash
 ```
 
-`--nur-bash` legt nur die Dateien für Linux ab; die für PowerShell unter
-Windows brauchst du hier nicht. Umstellen geht später mit einem Update (siehe
-„Ein Update des Kits“).
+**Windows** (in PowerShell 7), nur die PowerShell-Dateien:
+
+```powershell
+pwsh -File $HOME\Projects\team-kit\pwsh\install.ps1 $HOME\Projects\NAME -Lokal -NurPwsh
+```
+
+Arbeitest du an einem Projekt mal unter Linux und mal unter Windows, lässt du
+den Schalter weg: Dann kommen beide. Umstellen geht später mit einem Update
+(siehe „Ein Update des Kits“).
+
+**Unter Windows ist das local kit noch nicht fertig** (`BL-387`, PowerShell
+kommt als Letztes): Cline startet den Berater dort nicht von selbst; du startest
+ihn wie in Abschnitt 5, mit `python` statt `python3`. Läufe fährt er dort nicht
+selbst; bei der Frage zum Selbst-Fahren antwortest du **C** und gibst den
+Befehl selbst ein. Am Windows-Rechner ist das noch nicht ausprobiert.
 
 Der Installer fragt neun Dinge. Sieben beantwortest du mit Enter; er nimmt dann
 den Vorschlag in Klammern. Zwei tippst du ein: den Prüfbefehl und die Technik.

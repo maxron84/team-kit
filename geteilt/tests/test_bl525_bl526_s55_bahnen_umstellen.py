@@ -104,7 +104,15 @@ def test_das_local_kit_installiert_nur_die_bash_bahn():
                  "mit sqlite3, Tests mit pytest` |",
                  "| ein Werkzeug in Bash für das Terminal | `Bash 5 unter src/, Tests mit pytest` |",
                  "| Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |",
-                 "Steht beim Prüfbefehl ein `TODO`, hast du ihn beim Installieren übersprungen."):
+                 "Steht beim Prüfbefehl ein `TODO`, hast du ihn beim Installieren übersprungen.",
+                 # Kit-BL-528 (Welle S55), der Owner: „Das hier muss klar ausgewiesen werden für beide, nur bash und
+                 # nur pwsh, das howto ist für Linux und Windows!“
+                 "pwsh -File $HOME\\Projects\\team-kit\\pwsh\\install.ps1 $HOME\\Projects\\NAME -Lokal -NurPwsh",
+                 "pwsh -File $HOME\\Projects\\team-kit\\pwsh\\install.ps1 $HOME\\Projects\\NAME -Update;",
+                 "| nur Linux (Bash) | `--nur-bash` | `-NurBash` |",
+                 "| nur Windows (PowerShell) | `--nur-pwsh` | `-NurPwsh` |",
+                 "| beide | `--beide-bahnen` | `-BeideBahnen` |",
+                 "**Unter Windows ist das local kit noch nicht fertig** (`BL-387`, PowerShell kommt als Letztes):"):
         assert satz in howto, satz
 
 
