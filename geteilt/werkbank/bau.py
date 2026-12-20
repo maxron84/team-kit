@@ -650,8 +650,8 @@ def _einstieg_ohne_start(wurzel, lauf, stack):
         return (any(isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)) and k.name == "main" for k in baum.body),
                 any(teile._ist_start(k) for k in baum.body))
 
-    fehlt = []
-    for pfad in [*lauf.aendern, *lauf.neu]:
+    fehlt, aendern = [], list(getattr(lauf, "aendern", []))  # ein Lauf aus einem älteren Test hat nur neu
+    for pfad in [*aendern, *lauf.neu]:
         if Path(pfad).suffix != ".py" or Path(pfad).name.startswith("test_"):
             continue
         try:
@@ -663,7 +663,7 @@ def _einstieg_ohne_start(wurzel, lauf, stack):
         # Welle S61 (Kit-BL-541): auch eine geänderte Datei, wenn die Stufe main neu bringt oder den Startblock nimmt;
         # im Feld kam main in Stufe 3 in eine Datei aus Stufe 1, ohne Startblock. Fehlte er vorher schon neben main,
         # bleibt es dabei (etwa ein Modul, das ein Paket über __main__.py startet).
-        vorher = lauf.stand.vorher.get(pfad) if pfad in lauf.aendern else None
+        vorher = lauf.stand.vorher.get(pfad) if pfad in aendern else None
         alt = lage(vorher.decode("utf-8", "replace")) if vorher is not None else None
         if alt is None or not alt[0] or alt[1]:
             fehlt.append(pfad)
