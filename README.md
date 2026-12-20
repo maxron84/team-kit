@@ -4,7 +4,7 @@
 [![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
 
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3121](https://img.shields.io/badge/Regressionstests-3121-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3122](https://img.shields.io/badge/Regressionstests-3122-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
@@ -355,7 +355,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (438 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (439 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -421,7 +421,7 @@ in [doku/einrichtung.md](doku/einrichtung.md).
 Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 340 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3121 Regressionstests.
+`TEAM.md` und 3122 Regressionstests.
 
 **Voraussetzungen:** Zielpfad ist ein Git-Repository, `claude` im PATH, Python
 3.11 oder neuer, Auth eingerichtet (`bash bash/scripts/team-auth-setup.sh`).
@@ -719,7 +719,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       Wissen je Sprache unter wissen/, der Messstand der
 │                       Benchmarks; nur mit install --lokal im Projekt,
 │                       ihre Suite unter tests/ läuft für sich
-├── tests/              265 Testdateien, 3121 Fälle — der Doppelbahn-Harnisch
+├── tests/              265 Testdateien, 3122 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen
 ├── kit-readme-pruefen.py  Prüfer für dieses README: jede Zahl gegen die
 │                       frische Installation, jeder genannte Pfad gegen
@@ -764,7 +764,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-532` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-533` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -834,9 +834,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-532`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-533`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (438 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (439 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -853,7 +853,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-532`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-532`; die Mechanik dafür ist der
+  `BL-533`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
@@ -874,7 +874,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-532`; was davon behoben ist, steht im
   local kit.
 - **Das Kit spricht Deutsch — eine englische Fassung ist geplant, nicht
   vorhanden.** Rollen-Briefings, Aufträge, Meldungen der Werkzeuge und die
-  Vorlage sind deutsch; 3121 Regressionstests greifen auf deutsche
+  Vorlage sind deutsch; 3122 Regressionstests greifen auf deutsche
   Zeichenketten zu. Was eine Übersetzung kostet, steht als **Skizze G** in der
   [Roadmap](plans/roadmap-skizzen.md).
 - **Selbstverifikation:** `bash bash/kit-test.sh` installiert das Kit in ein

@@ -1237,4 +1237,7 @@ stellt alle sechs Rollen auf `lokal` (`BL-529`) und committet die Einrichtung
 selbst; am Ende nennt er nur den Befehl für den Berater (`BL-531`, `BL-421`).
 Die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung
 (`BL-530`), und wie man ein Projekt löscht, um von vorn anzufangen
-(`BL-532`).
+(`BL-532`). Beim Zweck steht auf Wunsch des Owners ein gewöhnliches Beispiel
+(`BL-533`). Sein Wort dazu: „Und sehr wichtig ist mir dass weiterhin das cloud
+team nicht verändert wird!“ Ohne `--lokal` bleibt das Interview, wie es war;
+ein Test prüft es.

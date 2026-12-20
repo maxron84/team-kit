@@ -832,6 +832,23 @@ einen übersprungenen Prüfbefehl, und mit dem Prüfbefehl entfiel der Absatz.
 Abschnitt 1 der Anleitung hat jetzt „Von vorn anfangen“, mit je einem Befehl
 für Linux und Windows (`BL-532`). Im Feld lag zu dem Zeitpunkt nur der Commit
 „init“ und die nicht committete Installation; kein Berater lief.
+**Nachweis `BL-532`, am Stand `a205d1d`:** nur Anleitung und eine Prüfung im
+vorhandenen Test, kein Code. Kit-Suite 2647 passed, rot nur `test_bl173`; die
+Tests, die die Anleitung lesen, grün (9 in der Kit-Suite, 146 in der
+Werkbank-Suite). Gepusht.
+
+Während seiner Installation schrieb der Owner zur ersten Frage: „Als Beispiel
+im Installer bitte etwas gewöhnlicheres verwenden […] Lieber sowas wie "Ein
+python Programm mit sqlite Datenbank und HTML/CSS/JS als Bedienoberfläche im
+Browser" ODER ÄHNLICHES! MUSS NICHT GENAU DAS SEIN!“ Das Beispiel war sein
+eigenes Projekt. Gleich danach: „Und sehr wichtig ist mir dass weiterhin das
+cloud team nicht verändert wird!“ Installer und Anleitung zeigen jetzt sein
+Beispiel, fast wörtlich (`BL-533`). Alles aus S56 greift nur mit `--lokal`;
+ein neuer Fall prüft das Interview ohne `--lokal` interaktiv: neun Fragen mit
+Erklärungen, `CLAUDE.md`, Wege auf `entfernt`, kein Commit, alter Schluss.
+Gegenprobe 8 von 8. `install.sh` ersetzte Claude atomar, während der
+Installer des Owners lief. Eine Oberfläche in HTML, CSS und JS lernt die
+Werkbank erst mit `BL-395`; das sagte Claude ihm dazu.
 
 ## S55 — Die Bahnen beim Installieren und per Update (gebaut am 2026-12-20)
 
