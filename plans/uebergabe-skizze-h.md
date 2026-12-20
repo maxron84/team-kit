@@ -836,6 +836,12 @@ frischen Installation. Gegenproben: S54 5 von 5, S55 11 von 11. Ein erster Lauf
 um 12:49 wurde angehalten, als der Owner die Anleitung mit Beispielen verlangte
 (`BL-527`); der zweite lief über alles.
 
+**Nachweis `BL-528`, am Stand `dafdf44`:** Nur die Anleitung und eine Prüfung im
+vorhandenen Test von `BL-525` änderten sich, kein Code. Kit-Suite 2632 passed,
+rot nur `test_bl173`; die Tests, die die Anleitung lesen, grün (17 in der
+Kit-Suite, 146 in der Werkbank-Suite). Ein erster Lauf ging ins Leere: Der
+Rechner startete um 14:26 neu und leerte das Scratchpad.
+
 ## S54 — Der stumme Selbsttest beim Installieren (gebaut am 2026-12-20)
 
 Der Owner installierte `Feld L` selbst nach dem Howto. Um 11:57 fragte er:
