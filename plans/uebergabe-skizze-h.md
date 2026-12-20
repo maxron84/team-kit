@@ -773,6 +773,20 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## Fragen an den Owner — ein Modell für 80 GB, entschieden 2026-12-20
+
+Auf die Frage des Owners, ob MiniMax M4 mit der RTX 5080 taugt, und dann, was
+für die rund 80 GB (16 GB Karte, 64 GB Arbeitsspeicher) in Frage kommt, prüfte
+Claude nur lesend: MiniMax M4 (2,74T Parameter, 66B aktiv) hat noch keine freien
+Gewichte und wäre auch dann viel zu groß; MiniMax M3.1 Flash ab 93 GB auch. Für
+die 80 GB kamen Qwen3.8-Flash-Next (125B, 6B aktiv, nur in 2 bis 3 Bit),
+Qwen4-35B-A3B (schneller, aber schwächer beim Befolgen von Anweisungen und mit
+langem Kontext als das 27B) und gpt-oss-120b (knapp) in Frage. Ein sicherer
+Gewinn gegenüber dem Modell des Kits war nicht dabei. Gefragt mit A (Probe mit
+Flash-Next), B (Probe mit Qwen4-35B-A3B) und C (beim 27B bleiben), antwortete
+der Owner „C“: Das local kit bleibt bei `lokal/qwen3.8-27b-gsq-rco-72k` und der
+Turbo-Fassung.
+
 ## `Feld K` abgeschlossen (2026-12-19)
 
 Der Owner am Nachmittag, wörtlich: „Das Feldprojekt vollständig abschließen,

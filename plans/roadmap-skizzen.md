@@ -1213,3 +1213,9 @@ Android-SDK und Emulator, `BL-394`, `BL-396`).
 Der Owner wählte am selben Tag, wörtlich: „A, und ich möchte wieder selbst
 installieren.“ Das nächste Feld des local kit ist damit die Fußballliga in
 Python mit sqlite3; er installiert es selbst nach dem Howto.
+
+**Modell des local kit, entschieden am 2026-12-20:** Für die rund 80 GB der
+Maschine (16 GB Karte, 64 GB Arbeitsspeicher) prüfte Claude MiniMax M4
+(keine freien Gewichte, viel zu groß), Qwen3.8-Flash-Next, Qwen4-35B-A3B und
+gpt-oss-120b; ein sicherer Gewinn gegenüber dem 27B war nicht dabei. Der
+Owner wählte „C“: Das Kit bleibt beim 27B.
