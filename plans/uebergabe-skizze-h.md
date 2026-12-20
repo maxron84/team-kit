@@ -821,6 +821,15 @@ das jetzt in Schritt 2 und 3, mit Beispielen (`BL-527`); die Tabellenzeile, die
 Testdatei stiegen die Zahlen im README: 339 Dateien, 264 Testdateien, 3106
 Fälle.
 
+**Nachweis S54 und S55, am Stand `35bdc85`:** Werkbank-Suite 2887 passed,
+Kit-Suite 2632 passed, rot nur `test_bl173`. `kit-test.sh` grün in 1929 s (Suite
+der Werkbank in der Installation 2851 passed, jetzt mit sichtbarem Fortschritt
+im Log; Regressionstests mit `--lokal` 2068 passed). Die Zahlen im README (339
+Dateien, 264 Testdateien, 3106 Fälle) zählte Claude vor dem Lauf in einer
+frischen Installation. Gegenproben: S54 5 von 5, S55 11 von 11. Ein erster Lauf
+um 12:49 wurde angehalten, als der Owner die Anleitung mit Beispielen verlangte
+(`BL-527`); der zweite lief über alles.
+
 ## S54 — Der stumme Selbsttest beim Installieren (gebaut am 2026-12-20)
 
 Der Owner installierte `Feld L` selbst nach dem Howto. Um 11:57 fragte er:
@@ -847,6 +856,8 @@ braucht S54 nicht, der Selbsttest läuft nur beim Installieren und beim Update.
 grün mit eingerückten Punkten und „✓ Suite der Werkbank grün (2 passed)“, rot
 mit Log und `FEHLER=1`. Gegenprobe 5 von 5: Jede der vier Stellen in alter
 Bauart macht den Wächter rot, und der alte Wächter ließ sie durch.
+
+**Nachweis** gemeinsam mit S55 (dort).
 
 ## Fragen an den Owner — ein Modell für 80 GB, entschieden 2026-12-20
 
