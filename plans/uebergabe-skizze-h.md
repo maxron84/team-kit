@@ -808,6 +808,14 @@ Karte verlangte Kürzungen; zwei Karten liegen knapp darunter.
 README ändern sich nicht: Die Werkbank kommt nur mit `--lokal` ins Projekt.
 Ein Projekt bekommt die Karten mit dem nächsten Update.
 
+**Nachweis S57, am Stand `ae46be4`:** Werkbank-Suite 2927 passed (40 Fälle
+mehr), Kit-Suite 2648 passed, rot nur `test_bl173`. `kit-test.sh` grün in
+1933 s (Suite der Werkbank in der Installation 2891 passed; Regressionstests
+mit `--lokal` 2068 passed). Die Zahlen im README (340 Dateien, 265
+Testdateien, 3122 Fälle) zählte Claude vor dem Lauf in einer frischen
+Installation; sie blieben gleich. Während des Laufs plante der Berater in
+`Feld L` Kaskade 1; der Nachweis lief auf der CPU, das Modell auf der Karte.
+
 ## S56 — Die Einrichtung in einem Rutsch (gebaut am 2026-12-20)
 
 Bei der neuen Installation von `Feld L` ging der Owner die Anleitung Schritt
