@@ -271,6 +271,9 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>` zeigt den Index, je Karte Thema, Stichworte und Datei; mit
   `<thema>` dahinter eine Karte. Nachschlagen heißt: erst der Index, dann die eine Karte, die passt; nie den ganzen
   Ordner. Dieselben Karten bekommt das Modell in `plan`.
+- Das Diagramm des Programms (der Aufbau aus dem Code, dazu die Kaskaden) schreibt `{{PYTHON}}
+  team/werkbank/werkbank.py diagramm` nach `{{PLAN_ORDNER}}/diagramm.md`; die Handabnahme schreibt es von selbst und
+  sagt dir, wie du es vorlegst.
 - Modell, Adresse und Fenster der Werkbank auf diesem Rechner zeigt `{{PYTHON}} team/werkbank/werkbank.py
   einstellen`; will der Mensch sie ändern, gib ihm den Befehl mit `name=wert` (die Hilfe nennt die Namen). Den
   Schlüssel tippt er selbst im Terminal (`werkbank.py einstellen schluessel`), nie in den Chat.

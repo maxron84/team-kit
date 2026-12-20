@@ -28,6 +28,7 @@ import axel
 import bau
 import benchmark
 import consultant
+import diagramm
 import doppel
 import durchsicht
 import einstellungen
@@ -304,6 +305,11 @@ HILFE_ENDE = """Verben:
                                 es dem Menschen vorlegt; der Mensch probiert aus und antwortet mit A
                                 (passt), B (etwas stimmt nicht) oder C (spaeter). stand nennt sie als
                                 Schritt 5, wenn die Kaskade den Produktivcode geaendert hat
+  diagramm [<N>]                Das Diagramm des Programms, ohne Modell (Welle S58): schreibt
+                                <Plan-Ordner>/diagramm.md aus dem Code, den Aufbau (Module, Aufrufe,
+                                Datenbank, REST, Dateien) und die Kaskaden (Zusage, geaenderte Dateien),
+                                und nennt, was seit dem committeten Diagramm neu ist (gruen). Die
+                                Handabnahme schreibt es von selbst
                                 Exit 2: keine Kaskade mit Doc
   suite                         Die volle Suite des Projekts, wie das T.E.A.M. sie faehrt (Welle S48): pytest
                                 in einer Wegwerf-Kopie mit dem, was git kennt, wie plan und bau; was git
@@ -450,6 +456,8 @@ def _parser():
     verben.add_parser("suite", add_help=False, help="volle Suite wie das T.E.A.M.: in einer Kopie, was git kennt")
     ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
+    dg = verben.add_parser("diagramm", add_help=False, help="Diagramm des Programms aus dem Code, ohne Modell")
+    dg.add_argument("werte", nargs="*", metavar="N")  # Welle S58 (Kit-BL-536)
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
     fa.add_argument("werte", nargs="+", metavar="plan")
     wi = verben.add_parser("wissen", add_help=False, help="Wissen je Sprache: Index oder Karte, ohne Modell")
@@ -1019,6 +1027,8 @@ def main(argv=None):
         return fakten.main(args.werte, Path(os.getcwd()))
     if args.verb == "handabnahme":
         return handabnahme.main(args.werte, Path(os.getcwd()))
+    if args.verb == "diagramm":
+        return diagramm.main(args.werte, Path(os.getcwd()))
     if args.verb == "suite":
         return _suite(Path(os.getcwd()))
     if args.verb == "wissen":

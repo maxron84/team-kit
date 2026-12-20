@@ -1,0 +1,387 @@
+"""Das Diagramm des Programms (Skizze H, Welle S58, Kit-BL-536): ein Bild des Aufbaus, aus dem Code, ohne Modell.
+
+Der Owner am 2026-12-20: „Ich habe mal eine Frage, ist es dem lokalen teamkit möglich nach jeder Kaskade ein Fluss-
+oder ähnliches Diagramm anzulegen und immer weiter auszubauen und dieses dann nach Abschluss zu präsentieren?“ Auf
+die Wahl A (die Werkbank erzeugt es aus dem Code), B (das Modell zeichnet den Ablauf) oder C (beides): „A es geht mir
+genau darum, eher den technischen Teil, die Specs können in einem weiteren Diagramm gerne abgebildet werden, oder
+beides kombiniert.“
+
+Die Datei <Plan-Ordner>/diagramm.md trägt zwei Diagramme in Mermaid; VSCodium zeigt sie mit der Erweiterung Markdown
+Preview Enhanced (Strg+K V), GitHub von selbst:
+- Aufbau: je Modul des Produktivcodes und des weiteren Codes (Python) seine Funktionen und Klassen, wer wen aufruft,
+  wo das Programm startet und wo es nach außen geht: Datenbank, REST-Dienst, Browser über HTTP, Dateien, Programme,
+  Terminal. Gelesen mit ast, nie ausgeführt; was sich nur zur Laufzeit zeigt (ein Aufruf über eine Variable, eine
+  Methode eines Objekts), sieht es nicht, außer an den Namen in METHODEN.
+- Kaskaden: der Zweck aus AGENTS.md, je Kaskade mit Doc die Zeile Plan ihres Auftrags und die Dateien des
+  Produktivcodes, die sie geändert hat (vom Commit ihres Plans bis zu dem der nächsten).
+Grün ist, was seit dem committeten Diagramm dazukam (git show HEAD:…, so bleibt es über mehrere Aufrufe gleich); die
+Liste darunter sagt es in Worten, für den Berater. Die Handabnahme schreibt die Datei (handabnahme.main), das Verb
+werkbank.py diagramm auf Zuruf. Den Aufbau gibt es bisher nur für Python (Kit-BL-538); die Kaskaden für jede Sprache.
+"""
+import ast
+import re
+import sys
+from pathlib import Path
+
+import handabnahme
+import kitpfade
+
+DATEI = "diagramm.md"
+EXIT_OK = 0
+EXIT_AUFRUF = 2
+# Ab so vielen Funktionen zeigt der Aufbau nur die Module und ihre Verbindungen; sonst wird das Bild unlesbar.
+HOECHSTENS_FUNKTIONEN = 60
+TEXT_ZEICHEN = 90
+# Die Quellen außerhalb des Programms: Schlüssel -> (Beschriftung, Form in Mermaid).
+QUELLEN = {
+    "db": ("sqlite-Datenbank", '[("{}")]'),
+    "rest": ("REST-Dienst", '{{{{"{}"}}}}'),
+    "http": ("Browser über HTTP", '[/"{}"/]'),
+    "dateien": ("Dateien", '[["{}"]]'),
+    "programme": ("Programme", '[["{}"]]'),
+    "terminal": ("Terminal", '>"{}"]'),
+}
+# Der volle Name eines Aufrufs (nach den imports des Moduls) -> die Quelle; PRAEFIXE gelten für ganze Pakete.
+AUFRUFE = {
+    "sqlite3.connect": "db",
+    "urllib.request.urlopen": "rest", "http.client.HTTPConnection": "rest", "http.client.HTTPSConnection": "rest",
+    "http.server.HTTPServer": "http", "http.server.ThreadingHTTPServer": "http",
+    "subprocess.run": "programme", "subprocess.Popen": "programme", "subprocess.check_output": "programme",
+    "subprocess.call": "programme", "os.system": "programme",
+    "open": "dateien", "print": "terminal", "input": "terminal", "argparse.ArgumentParser": "terminal",
+}
+PRAEFIXE = {"requests.": "rest", "httpx.": "rest", "flask.": "http", "fastapi.": "http"}
+# Methoden, deren Namen allein schon sagen, wohin es geht (der Typ des Objekts steht nicht im Code).
+METHODEN = {"read_text": "dateien", "write_text": "dateien", "read_bytes": "dateien", "write_bytes": "dateien",
+            "execute": "db", "executemany": "db", "executescript": "db", "serve_forever": "http"}
+GRUEN = "fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px"
+_UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
+
+
+def kennung(*teile):
+    """Eine Kennung für Mermaid aus den Teilen: nur Buchstaben, Ziffern und _, Umlaute umschrieben."""
+    roh = "__".join(teile).translate(_UMLAUTE)
+    return re.sub(r"[^A-Za-z0-9_]", "_", roh)
+
+
+def text(wert, zeichen=TEXT_ZEICHEN):
+    """Ein Text für eine Beschriftung in Anführungszeichen: eine Zeile, ohne " und `, höchstens zeichen lang."""
+    wert = " ".join(str(wert).replace('"', "'").replace("`", "").split())
+    return wert if len(wert) <= zeichen else wert[:zeichen - 1].rstrip() + "…"
+
+
+def dateien(wurzel):
+    """Die Python-Dateien des Produktivcodes und des weiteren Codes, ohne Tests und Caches: [(Pfad, Modul)], der Pfad
+    relativ zur Wurzel mit /, das Modul wie die Tests es importieren (relativ zum Produktivcode, mit Punkten)."""
+    wurzel = Path(wurzel)
+    basis = wurzel / kitpfade.produktivcode()
+    kandidaten = sorted(basis.rglob("*.py")) if basis.is_dir() else []
+    for eintrag in kitpfade.weiterer_code():
+        pfad = wurzel / eintrag
+        if pfad.is_dir():
+            kandidaten += sorted(pfad.rglob("*.py"))
+        elif pfad.suffix == ".py" and pfad.is_file():
+            kandidaten.append(pfad)
+    gefunden, gesehen = [], set()
+    for pfad in kandidaten:
+        if ("__pycache__" in pfad.parts or pfad.name.startswith("test_") or pfad.name.endswith("_test.py")
+                or pfad.name == "conftest.py" or pfad in gesehen or pfad.is_relative_to(wurzel / "team")):
+            continue
+        gesehen.add(pfad)
+        teile = (pfad.relative_to(basis) if pfad.is_relative_to(basis) else Path(pfad.name)).with_suffix("").parts
+        modul = ".".join(teile[:-1] if teile[-1] == "__init__" and len(teile) > 1 else teile)
+        gefunden.append((pfad.relative_to(wurzel).as_posix(), modul))
+    return gefunden
+
+
+def _voll(ausdruck):
+    """Der gepunktete Name eines Ausdrucks wie a.b.c; None für alles andere."""
+    teile = []
+    while isinstance(ausdruck, ast.Attribute):
+        teile.append(ausdruck.attr)
+        ausdruck = ausdruck.value
+    if isinstance(ausdruck, ast.Name):
+        return ".".join([ausdruck.id, *reversed(teile)])
+    return None
+
+
+def _imports(baum, modul, module):
+    """Drei Tafeln aus den imports eines Moduls: Name -> Modul des Projekts, Name -> (Modul, Funktion) des Projekts,
+    Name -> voller Name außerhalb."""
+    projekt, funktionen, aussen = {}, {}, {}
+    paket = modul.split(".")[:-1]
+    for knoten in ast.walk(baum):
+        if isinstance(knoten, ast.Import):
+            for a in knoten.names:
+                if a.name in module:
+                    projekt[a.asname or a.name] = a.name
+                elif a.asname:
+                    aussen[a.asname] = a.name
+                else:
+                    aussen[a.name.split(".")[0]] = a.name.split(".")[0]
+        elif isinstance(knoten, ast.ImportFrom):
+            von = knoten.module or ""
+            if knoten.level:
+                von = ".".join(paket[:len(paket) - knoten.level + 1] + ([von] if von else []))
+            for a in knoten.names:
+                name = a.asname or a.name
+                if f"{von}.{a.name}".strip(".") in module:
+                    projekt[name] = f"{von}.{a.name}".strip(".")
+                elif von in module:
+                    funktionen[name] = (von, a.name)
+                else:
+                    aussen[name] = f"{von}.{a.name}" if von else a.name
+    return projekt, funktionen, aussen
+
+
+def _quelle(name, aussen):
+    """Die Quelle eines Aufrufs mit dem gepunkteten Namen name, nach den imports aufgelöst; None ohne Quelle."""
+    kopf, _, rest = name.partition(".")
+    voll = (aussen[kopf] + ("." + rest if rest else "")) if kopf in aussen else name
+    if voll in AUFRUFE and (kopf in aussen or voll in ("open", "print", "input")):
+        return AUFRUFE[voll]
+    for praefix, quelle in PRAEFIXE.items():
+        if kopf in aussen and voll.startswith(praefix):
+            return quelle
+    if "." in name and kopf not in aussen:
+        return METHODEN.get(name.rsplit(".", 1)[1])
+    return None
+
+
+def _startblock(knoten):
+    return (isinstance(knoten, ast.If) and isinstance(knoten.test, ast.Compare) and len(knoten.test.comparators) == 1
+            and {ast.unparse(knoten.test.left), ast.unparse(knoten.test.comparators[0])} == {"__name__",
+                                                                                            "'__main__'"})
+
+
+def aufbau(wurzel):
+    """Der Aufbau als (knoten, gruppen, kanten, fehler): knoten {id: (Beschriftung, Form, Gruppe)}, gruppen {id:
+    Beschriftung} je Datei, kanten [(von, nach)] sortiert und ohne Doppel, fehler [Pfad] der Dateien, die ast nicht
+    lesen kann. Funktionen und Klassen oberster Ebene sind Knoten; ein Aufruf in einer Methode zählt für ihre Klasse."""
+    wurzel = Path(wurzel)
+    gelesen, fehler = [], []
+    for pfad, modul in dateien(wurzel):
+        try:
+            gelesen.append((pfad, modul, ast.parse((wurzel / pfad).read_text(encoding="utf-8", errors="replace"))))
+        except (SyntaxError, ValueError):
+            fehler.append(pfad)
+    namen = {modul: {k.name for k in baum.body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                                                     ast.ClassDef))}
+             for _, modul, baum in gelesen}
+    knoten, gruppen, kanten = {}, {}, set()
+    for pfad, modul, baum in gelesen:
+        gruppen[kennung("m", modul)] = pfad
+        projekt, funktionen, aussen = _imports(baum, modul, namen)
+
+        def ziel(name, hier=modul, projekt=projekt, funktionen=funktionen, aussen=aussen):
+            """Die Kennung, die ein Aufruf mit dem gepunkteten Namen name trifft; None ohne Ziel."""
+            kopf, _, rest = name.partition(".")
+            if not rest and kopf in namen[hier]:
+                return kennung("f", hier, kopf)
+            if not rest and kopf in funktionen and funktionen[kopf][1] in namen.get(funktionen[kopf][0], ()):
+                return kennung("f", *funktionen[kopf])
+            if kopf in projekt and rest.split(".")[0] in namen.get(projekt[kopf], ()):
+                return kennung("f", projekt[kopf], rest.split(".")[0])
+            quelle = _quelle(name, aussen)
+            return kennung("q", quelle) if quelle else None
+
+        for teil in baum.body:
+            if isinstance(teil, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                von = kennung("f", modul, teil.name)
+                art = " (Klasse)" if isinstance(teil, ast.ClassDef) else ""
+                knoten[von] = (teil.name + art, '["{}"]', kennung("m", modul))
+            elif _startblock(teil):
+                von = kennung("s", modul)
+                knoten[von] = (f"Start: {pfad}", '(["{}"])', None)
+            else:
+                continue
+            for aufruf in (k for k in ast.walk(teil) if isinstance(k, ast.Call)):
+                name = _voll(aufruf.func)
+                nach = ziel(name) if name and not name.startswith(("self.", "cls.")) else None
+                if (nach is None and name is None and isinstance(aufruf.func, ast.Attribute)
+                        and aufruf.func.attr in METHODEN):  # an einem Ergebnis: Path(pfad).write_text(...)
+                    nach = kennung("q", METHODEN[aufruf.func.attr])
+                if nach and nach != von:
+                    kanten.add((von, nach))
+    for _, nach in sorted(kanten):
+        if nach.startswith("q__") and nach not in knoten:
+            beschriftung, form = QUELLEN[nach[3:]]
+            knoten[nach] = (beschriftung, form, None)
+    funktionen = [k for k in knoten if k.startswith("f__")]
+    if len(funktionen) > HOECHSTENS_FUNKTIONEN:
+        return _nur_module(knoten, gruppen, kanten, fehler)
+    return knoten, gruppen, sorted(kanten), fehler
+
+
+def _nur_module(knoten, gruppen, kanten, fehler):
+    """Der Aufbau ohne Funktionen: je Datei ein Knoten, die Kanten zwischen den Dateien und zu den Quellen."""
+    zu = {k: wert[2] for k, wert in knoten.items() if k.startswith("f__")}
+    neu = {g: (pfad, '["{}"]', None) for g, pfad in gruppen.items()}
+    neu.update({k: wert for k, wert in knoten.items() if not k.startswith("f__")})
+    kanten = {(zu.get(v, v), zu.get(n, n)) for v, n in kanten}
+    return neu, {}, sorted((v, n) for v, n in kanten if v != n), fehler
+
+
+def kaskaden(wurzel):
+    """Die Kaskaden als (knoten, kanten): der Zweck aus AGENTS.md, je Kaskade mit Doc die Zeile Plan ihres Auftrags
+    (dazu die Zeile Auftrag, gekürzt), in ihrer Folge gestrichelt verbunden, und von jeder Kaskade eine Kante zu jeder
+    Datei des Produktivcodes, die sie geändert hat."""
+    wurzel = Path(wurzel)
+    knoten, kanten = {}, []
+    zweck = dict(handabnahme.agents(wurzel)).get("Zweck", "")
+    if zweck:
+        knoten["z"] = (f"Zweck: {text(zweck, 120)}", '["{}"]', None)
+    zu = handabnahme.geschlossene(wurzel)
+    folge = sorted(zu)
+    vorige = "z" if zweck else None
+    for i, k in enumerate(folge):
+        plan = zu[k]
+        kopf = handabnahme.kopf(handabnahme._lesen(wurzel / plan[:-3] / "auftrag.md")) if plan else {}
+        titel = text(kopf.get("Plan", f"Kaskade {k}"))
+        zusage = text(kopf.get("Auftrag", ""))
+        knoten[f"k{k}"] = (titel + (f"<br/>{zusage}" if zusage else ""), '["{}"]', None)
+        if vorige:
+            kanten.append((vorige, f"k{k}", "-.->"))
+        vorige = f"k{k}"
+        von = handabnahme._angelegt(wurzel, plan) if plan else ""
+        bis = (handabnahme._angelegt(wurzel, zu[folge[i + 1]]) if i + 1 < len(folge) and zu[folge[i + 1]]
+               else "HEAD")
+        if not von or not bis:
+            continue
+        geaendert = handabnahme._git(wurzel, "diff", "--name-only", von, bis, "--", kitpfade.produktivcode(),
+                                     *kitpfade.weiterer_code())
+        for pfad in sorted(z for z in geaendert.split("\n") if z):
+            if (wurzel / pfad).exists():
+                knoten.setdefault(kennung("d", pfad), (pfad, '["{}"]', None))
+                kanten.append((f"k{k}", kennung("d", pfad), "-->"))
+    return knoten, kanten
+
+
+def mermaid(richtung, knoten, gruppen, kanten, neu_knoten=(), neu_kanten=()):
+    """Der Block in Mermaid: erst die Knoten ohne Gruppe, dann je Gruppe ein subgraph, dann die Kanten (je (von, nach)
+    oder (von, nach, Pfeil)); was in neu_knoten und neu_kanten steht, ist grün."""
+    zeilen = ["```mermaid", f"flowchart {richtung}"]
+    for k, (beschriftung, form, gruppe) in knoten.items():
+        if gruppe is None:
+            zeilen.append("    " + k + form.format(text(beschriftung, 160)))
+    for g, beschriftung in gruppen.items():
+        drin = [k for k, wert in knoten.items() if wert[2] == g]
+        if drin:
+            zeilen.append(f'    subgraph {g}["{text(beschriftung)}"]')
+            zeilen += ["        " + k + knoten[k][1].format(text(knoten[k][0])) for k in drin]
+            zeilen.append("    end")
+    gruen = []
+    for i, kante in enumerate(kanten):
+        von, nach, pfeil = (*kante, "-->")[:3]
+        zeilen.append(f"    {von} {pfeil} {nach}")
+        if (von, nach) in neu_kanten:
+            gruen.append(str(i))
+    gruene_knoten = sorted(k for k in neu_knoten if k in knoten)  # class legte einen fremden Knoten neu an
+    if gruene_knoten:
+        zeilen.append(f"    classDef neu {GRUEN}")
+        zeilen.append(f"    class {','.join(gruene_knoten)} neu")
+    if gruen:
+        zeilen.append(f"    linkStyle {','.join(gruen)} stroke:#2e7d32,stroke-width:3px")
+    zeilen.append("```")
+    return "\n".join(zeilen)
+
+
+def bestand(inhalt):
+    """Die Kennungen und Kanten eines früheren Diagramms (aus seinem Text): (Kennungen, {(von, nach)})."""
+    kennungen, kanten = set(), set()
+    for zeile in inhalt.split("\n"):
+        kante = re.match(r"^ {4}(\w+) -\.?->? (\w+)$", zeile)
+        if kante:
+            kanten.add((kante.group(1), kante.group(2)))
+            continue
+        k = re.match(r'^ {4,8}(\w+)(?:\[|\(|\{\{|>)', zeile)
+        if k and not zeile.lstrip().startswith(("subgraph ", "class ", "classDef ", "linkStyle ")):
+            kennungen.add(k.group(1))
+    return kennungen, kanten
+
+
+def pfad():
+    """Der Pfad der Datei, relativ zur Wurzel, mit /."""
+    return f"{kitpfade.planordner()}/{DATEI}"
+
+
+def schreiben(wurzel, n=None):
+    """Schreibt <Plan-Ordner>/diagramm.md neu und gibt zurück, was es dem Berater sagt: {"pfad", "erstes", "neu"} mit
+    neu einer Liste von Sätzen über das, was seit dem committeten Diagramm dazukam."""
+    wurzel = Path(wurzel)
+    vorher = handabnahme._git(wurzel, "show", f"HEAD:{pfad()}")
+    alt_k, alt_e = bestand(vorher)
+    erstes = not vorher
+    knoten, gruppen, kanten, fehler = aufbau(wurzel)
+    k_knoten, k_kanten = kaskaden(wurzel)
+    neu_k = set() if erstes else {k for k in list(knoten) + list(k_knoten) if k not in alt_k}
+    neu_e = set() if erstes else {(v, n_) for v, n_, *_ in [*kanten, *k_kanten] if (v, n_) not in alt_e}
+    alle = {**knoten, **k_knoten}
+    saetze = []
+    for k in sorted(neu_k):
+        if k.startswith(("f__", "q__", "s__", "k")) and k in alle:
+            saetze.append(_satz_knoten(k, alle[k], gruppen))
+    for v, n_ in sorted(neu_e):
+        if v in alle and n_ in alle and not n_.startswith("d__") and not v.startswith(("z", "k")):
+            saetze.append(f"{text(alle[v][0], 60)} → {text(alle[n_][0], 60)}")
+    stand_satz = f"nach Kaskade {n}" if n else "auf Zuruf"
+    teile = [f"# Diagramm des Programms\n\nStand: {stand_satz}. Geschrieben von `werkbank.py diagramm` aus dem Code, "
+             "ohne Modell (Kit-BL-536). Grün ist, was seit dem letzten committeten Diagramm dazukam. Anzeigen in "
+             "VSCodium: diese Datei öffnen, dann Strg+K V (Markdown Preview Enhanced).\n",
+             f"## Aufbau\n\nDie Teile des Programms unter `{kitpfade.produktivcode()}/`, wer wen aufruft und wo es "
+             "nach außen geht: Datenbank, REST-Dienst, Browser über HTTP, Dateien, Programme, Terminal.\n"]
+    if knoten:
+        teile.append(mermaid("LR", knoten, gruppen, kanten, neu_k, neu_e) + "\n")
+    else:
+        teile.append("Kein Python-Code im Produktivcode; den Aufbau zeigt das Diagramm bisher nur für Python "
+                     "(Kit-BL-538).\n")
+    if fehler:
+        teile.append("Nicht lesbar (Syntaxfehler), darum ohne Teile: " + ", ".join(f"`{f}`" for f in fehler) + "\n")
+    teile.append("## Kaskaden\n\nWas jede Kaskade zusagte (Zeile Plan und Auftrag) und welche Dateien des Programms "
+                 "sie geändert hat.\n")
+    teile.append((mermaid("TB", k_knoten, {}, k_kanten, neu_k, neu_e) if k_knoten else
+                  "Noch keine Kaskade mit Doc.") + "\n")
+    teile.append("## Neu seit dem letzten Diagramm\n\n" + (
+        "Das erste Diagramm; alles darin ist neu.\n" if erstes else
+        "".join(f"- {s}\n" for s in saetze) or "Nichts; der Aufbau ist wie beim letzten Diagramm.\n"))
+    ziel = wurzel / pfad()
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text("\n".join(teile), encoding="utf-8")
+    return {"pfad": pfad(), "erstes": erstes, "neu": saetze}
+
+
+def _satz_knoten(k, wert, gruppen):
+    beschriftung = text(wert[0], 80).replace("<br/>", ": ")
+    if k.startswith("f__"):
+        return f"{beschriftung} in {gruppen.get(wert[2], wert[2])}"
+    if k.startswith("q__"):
+        return f"nach außen: {beschriftung}"
+    return beschriftung
+
+
+def zusammenfassung(ergebnis):
+    """Der Satz über das Diagramm, für den Berater."""
+    if ergebnis["erstes"]:
+        neu = "das erste Diagramm"
+    elif ergebnis["neu"]:
+        neu = "neu seit dem letzten: " + "; ".join(ergebnis["neu"][:8]) + (
+            f" und {len(ergebnis['neu']) - 8} weitere" if len(ergebnis["neu"]) > 8 else "")
+    else:
+        neu = "nichts Neues seit dem letzten"
+    return f"Diagramm: {ergebnis['pfad']} — eben geschrieben, {neu} (Kit-BL-536)."
+
+
+def main(werte=None, wurzel=None):
+    """Das Verb werkbank.py diagramm [<N>]: schreibt <Plan-Ordner>/diagramm.md (Stand nach Kaskade N, ohne N die
+    höchste Kaskade mit Doc) und sagt, was neu ist. Exit 0; Exit 2 bei mehr als einem Wert oder keiner Zahl."""
+    wurzel = Path(wurzel or Path.cwd())
+    werte = list(werte or [])
+    if len(werte) > 1 or (werte and not werte[0].isdigit()):
+        print("werkbank: diagramm: Aufruf: werkbank.py diagramm [<N>]", file=sys.stderr)
+        return EXIT_AUFRUF
+    zu = handabnahme.geschlossene(wurzel)
+    n = int(werte[0]) if werte else (max(zu) if zu else None)
+    print(zusammenfassung(schreiben(wurzel, n)))
+    print(f"Anzeigen: codium {pfad()}, dann Strg+K V. Committen: git add {pfad()} && git commit -m "
+          f"\"docs(plan): Diagramm{f' nach Kaskade {n}' if n else ''}\"")
+    return EXIT_OK

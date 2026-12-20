@@ -397,6 +397,10 @@ def main(werte=None, wurzel=None):
     if h["befund"]:
         print(f"Bei der letzten Handabnahme (nach Kaskade {h['bis']}) fand der Mensch: „{h['befund'][:300]}“ Prüf mit "
               "ihm, ob das jetzt passt.")
+    # Kit-BL-536 (Welle S58): das Diagramm des Programms, nach jeder Kaskade ausgebaut. Erst hier geladen: diagramm
+    # nutzt dieses Modul (geschlossene, kopf, agents).
+    import diagramm
+    print(diagramm.zusammenfassung(diagramm.schreiben(wurzel, n)))
     print()
     print("So gehst du vor:")
     print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens {SCHRITTE_HOECHSTENS} Schritte, die der Mensch "
@@ -418,12 +422,15 @@ def main(werte=None, wurzel=None):
     print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
     print("Nimm dafür ein eigenes Terminal im Ordner des Projekts; das Terminal des Beraters lässt du laufen.")
     print("(die Schritte)")
+    print(f"**So sieht dein Programm jetzt aus:** codium {diagramm.pfad()}, dann Strg+K V. Grün ist, was neu ist: "
+          "(das Neue aus dem Diagramm, in Worten)")
     print("**Wie war es?**")
     for a in ANTWORTEN:
         print(f"- {a}")
     print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz). "
           f"{ALLES} Dann committest du: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade "
           f"{n}\"")
+    print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536).")
     print("5. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
           "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
     return EXIT_OK

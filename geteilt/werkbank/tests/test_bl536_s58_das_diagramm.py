@@ -1,0 +1,272 @@
+"""Skizze H, Welle S58 (Kit-BL-536): das Diagramm des Programms, nach jeder Kaskade ausgebaut.
+
+DER ANLASS (2026-12-20)
+    Der Owner: „Ich habe mal eine Frage, ist es dem lokalen teamkit möglich nach jeder Kaskade ein Fluss- oder
+    ähnliches Diagramm anzulegen und immer weiter auszubauen und dieses dann nach Abschluss zu präsentieren?“ Auf die
+    Wahl A (aus dem Code), B (das Modell zeichnet) oder C (beides): „A es geht mir genau darum, eher den technischen
+    Teil, die Specs können in einem weiteren Diagramm gerne abgebildet werden, oder beides kombiniert.“
+
+WAS HIER GEPRUEFT WIRD
+    (1) Der Aufbau aus dem Code: Module als Gruppen, Funktionen und Klassen als Knoten, Aufrufe als Kanten, auch über
+        imports mit Alias und aus Paketen; der Start im Startblock; die Quellen nach außen (Datenbank, REST-Dienst,
+        Dateien, Terminal). Ein Aufruf über self zählt nicht, einer in einer Methode für ihre Klasse. Ohne Python steht
+        ein Hinweis da (Kit-BL-538), ein Syntaxfehler hält nichts auf, viele Funktionen werden zu Modulen.
+    (2) Die Kaskaden: der Zweck, je Kaskade Zusage und die Dateien, die sie geändert hat.
+    (3) Grün ist, was seit dem committeten Diagramm neu ist; ein zweiter Aufruf ohne Commit schreibt dasselbe.
+    (4) Das Verb werkbank.py diagramm, und die Handabnahme schreibt das Diagramm und legt es vor.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import diagramm
+import handabnahme
+from test_bl487_s43_handabnahme import _kaskade
+
+WERKBANK = Path(__file__).resolve().parents[1]
+DATENBANK = '''"""datenbank: die Liga in sqlite."""
+import sqlite3
+
+
+def verbinden(pfad):
+    """Die Verbindung."""
+    return sqlite3.connect(pfad)
+
+
+def speichern(verbindung, ergebnis):
+    """Speichert ein Ergebnis."""
+    with verbindung:
+        verbindung.execute("INSERT INTO ergebnisse VALUES (?)", (ergebnis,))
+'''
+DIENST = '''"""dienst: holt Spiele von einer REST API."""
+import json
+from urllib.request import urlopen
+
+
+def abrufen(url):
+    """Das JSON unter url."""
+    with urlopen(url, timeout=10) as antwort:
+        return json.loads(antwort.read())
+'''
+LIGA = '''"""liga: die Liga im Terminal."""
+import sys
+from pathlib import Path
+
+import datenbank as db
+from dienst import abrufen as holen
+
+
+class Bericht:
+    """Schreibt den Bericht."""
+
+    def schreiben(self, pfad):
+        """Schreibt ihn in eine Datei."""
+        self.vorbereiten()
+        Path(pfad).write_text("x", encoding="utf-8")
+
+    def vorbereiten(self):
+        """Nichts."""
+
+
+def simulieren(verbindung):
+    """Simuliert einen Spieltag."""
+    for spiel in holen("https://x.test/spiele"):
+        db.speichern(verbindung, spiel)
+
+
+def main(argv=None):
+    """Der Einstieg."""
+    simulieren(db.verbinden("liga.db"))
+    Bericht().schreiben("bericht.txt")
+    print("fertig")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+
+def _git(repo, *args):
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def _schreibe(repo, name, text):
+    pfad = Path(repo) / name
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(text, encoding="utf-8")
+
+
+def _commit(repo, nachricht):
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", nachricht)
+
+
+def _liga(repo):
+    for name, text in (("src/datenbank.py", DATENBANK), ("src/dienst.py", DIENST), ("src/liga.py", LIGA),
+                       ("tests/test_liga.py", "import liga\n\n\ndef test_x():\n    liga.main()\n"),
+                       ("src/test_innen.py", "def test_y():\n    pass\n")):
+        _schreibe(repo, name, text)
+    _commit(repo, "liga")
+
+
+# --- (1) der Aufbau -------------------------------------------------------------------------------------------------
+
+def test_der_aufbau_kennt_module_aufrufe_und_quellen(git_repo):
+    _liga(git_repo)
+    knoten, gruppen, kanten, fehler = diagramm.aufbau(git_repo)
+    assert fehler == [] and gruppen == {"m__datenbank": "src/datenbank.py", "m__dienst": "src/dienst.py",
+                                        "m__liga": "src/liga.py"}, "ohne Tests"
+    assert kanten == sorted([
+        ("f__datenbank__speichern", "q__db"), ("f__datenbank__verbinden", "q__db"),
+        ("f__dienst__abrufen", "q__rest"),
+        ("f__liga__Bericht", "q__dateien"),
+        ("f__liga__main", "f__datenbank__verbinden"), ("f__liga__main", "f__liga__Bericht"),
+        ("f__liga__main", "f__liga__simulieren"), ("f__liga__main", "q__terminal"),
+        ("f__liga__simulieren", "f__datenbank__speichern"), ("f__liga__simulieren", "f__dienst__abrufen"),
+        ("s__liga", "f__liga__main")]), kanten
+    assert knoten["f__liga__Bericht"] == ("Bericht (Klasse)", '["{}"]', "m__liga")
+    assert knoten["s__liga"][0] == "Start: src/liga.py" and knoten["q__db"][0] == "sqlite-Datenbank"
+    text = diagramm.mermaid("LR", knoten, gruppen, kanten)
+    for zeile in ('    s__liga(["Start: src/liga.py"])', '    q__db[("sqlite-Datenbank")]',
+                  '    q__rest{{"REST-Dienst"}}', '    q__terminal>"Terminal"]', '    q__dateien[["Dateien"]]',
+                  '    subgraph m__liga["src/liga.py"]', '        f__liga__main["main"]',
+                  "    f__liga__simulieren --> f__dienst__abrufen"):
+        assert zeile in text.split("\n"), zeile
+    assert text.startswith("```mermaid\nflowchart LR\n") and text.endswith("\n```")
+
+
+def test_ein_paket_mit_relativem_import_und_requests(git_repo):
+    _schreibe(git_repo, "src/paket/__init__.py", "")
+    _schreibe(git_repo, "src/paket/a.py", '"""a."""\nfrom . import b\n\n\ndef f():\n    """F."""\n    b.g()\n')
+    _schreibe(git_repo, "src/paket/b.py", '"""b."""\nimport requests\n\n\ndef g():\n    """G."""\n'
+              '    requests.get("https://x.test", timeout=5)\n')
+    _commit(git_repo, "paket")
+    _, gruppen, kanten, _ = diagramm.aufbau(git_repo)
+    assert ("f__paket_a__f", "f__paket_b__g") in kanten and ("f__paket_b__g", "q__rest") in kanten, kanten
+    assert "m__paket_a" in gruppen
+
+
+def test_ohne_python_nur_die_kaskaden_und_der_hinweis(git_repo):
+    _kaskade(git_repo, 1)
+    ergebnis = diagramm.schreiben(git_repo, 1)
+    text = (git_repo / ergebnis["pfad"]).read_text(encoding="utf-8")
+    assert "den Aufbau zeigt das Diagramm bisher nur für Python (Kit-BL-538)" in text
+    assert text.count("```mermaid") == 1 and "## Kaskaden" in text
+
+
+def test_ein_syntaxfehler_haelt_nichts_auf(git_repo):
+    _liga(git_repo)
+    _schreibe(git_repo, "src/kaputt.py", "def f(:\n")
+    knoten, _, _, fehler = diagramm.aufbau(git_repo)
+    assert fehler == ["src/kaputt.py"] and "f__liga__main" in knoten
+    diagramm.schreiben(git_repo)
+    assert "Nicht lesbar (Syntaxfehler), darum ohne Teile: `src/kaputt.py`" in (
+        git_repo / diagramm.pfad()).read_text(encoding="utf-8")
+
+
+def test_viele_funktionen_werden_zu_modulen(git_repo, monkeypatch):
+    _liga(git_repo)
+    monkeypatch.setattr(diagramm, "HOECHSTENS_FUNKTIONEN", 2)
+    knoten, gruppen, kanten, _ = diagramm.aufbau(git_repo)
+    assert gruppen == {} and {"m__liga", "m__datenbank", "m__dienst", "q__db"} <= set(knoten)
+    assert ("m__liga", "m__datenbank") in kanten and ("s__liga", "m__liga") in kanten and not any(
+        k.startswith("f__") for k in knoten)
+
+
+def test_kennungen_und_texte_sind_fuer_mermaid_sicher():
+    assert diagramm.kennung("f", "größe.teil", "a-b") == "f__groesse_teil__a_b"
+    assert diagramm.text('ein "Satz"\nmit `code`') == "ein 'Satz' mit code"
+    assert len(diagramm.text("x" * 200)) == diagramm.TEXT_ZEICHEN
+
+
+# --- (2) die Kaskaden -----------------------------------------------------------------------------------------------
+
+def test_die_kaskaden_nennen_zusage_und_geaenderte_dateien(git_repo):
+    _kaskade(git_repo, 1)
+    _kaskade(git_repo, 2, name="mehr")
+    knoten, kanten = diagramm.kaskaden(git_repo)
+    assert knoten["z"][0] == "Zweck: Ein Werkzeug im Terminal"
+    assert knoten["k1"][0].startswith("Kaskade 1 — Hilfe<br/>Der Befehl --hilfe zeigt die Hilfe.")
+    assert ("z", "k1", "-.->") in kanten and ("k1", "k2", "-.->") in kanten
+    assert ("k1", "d__src_werkzeug_sh", "-->") in kanten and ("k2", "d__src_werkzeug_sh", "-->") in kanten
+
+
+# --- (3) grün ist das Neue ------------------------------------------------------------------------------------------
+
+def test_neu_ist_gruen_gemessen_am_committeten_diagramm(git_repo):
+    _liga(git_repo)
+    erstes = diagramm.schreiben(git_repo, 1)
+    text = (git_repo / diagramm.pfad()).read_text(encoding="utf-8")
+    assert erstes["erstes"] and "Das erste Diagramm; alles darin ist neu." in text and "class " not in text
+    _commit(git_repo, "docs(plan): Diagramm")
+    _schreibe(git_repo, "src/datenbank.py", DATENBANK + '\n\ndef tabelle(verbindung):\n    """Die Tabelle."""\n'
+              '    return verbindung.execute("SELECT 1").fetchall()\n')
+    _schreibe(git_repo, "src/liga.py", LIGA.replace('    print("fertig")', "    print(db.tabelle(None))"))
+    ergebnis = diagramm.schreiben(git_repo, 2)
+    text = (git_repo / diagramm.pfad()).read_text(encoding="utf-8")
+    assert ergebnis["neu"] == ["tabelle in src/datenbank.py", "tabelle → sqlite-Datenbank", "main → tabelle"]
+    assert "    class f__datenbank__tabelle neu" in text and "    linkStyle " in text
+    assert "- tabelle in src/datenbank.py\n- tabelle → sqlite-Datenbank\n- main → tabelle\n" in text
+    nochmal = diagramm.schreiben(git_repo, 2)
+    assert nochmal == ergebnis and (git_repo / diagramm.pfad()).read_text(encoding="utf-8") == text
+    assert diagramm.zusammenfassung(ergebnis) == ("Diagramm: plans/diagramm.md — eben geschrieben, neu seit dem "
+                                                  "letzten: tabelle in src/datenbank.py; tabelle → sqlite-Datenbank; "
+                                                  "main → tabelle (Kit-BL-536).")
+
+
+def test_gruen_nur_im_eigenen_diagramm(git_repo):
+    """class legte in Mermaid einen Knoten neu an, den das Diagramm nicht kennt: Jedes nennt nur seine eigenen."""
+    _liga(git_repo)
+    _kaskade(git_repo, 1)
+    diagramm.schreiben(git_repo, 1)
+    _commit(git_repo, "docs(plan): Diagramm")
+    _kaskade(git_repo, 2, name="mehr")
+    _schreibe(git_repo, "src/neu.py", '"""neu."""\n\n\ndef f():\n    """F."""\n')
+    _commit(git_repo, "neu")
+    diagramm.schreiben(git_repo, 2)
+    aufbau_teil, kaskaden_teil = (git_repo / diagramm.pfad()).read_text(encoding="utf-8").split("## Kaskaden", 1)
+    assert "    class f__neu__f neu" in aufbau_teil and "k2" not in aufbau_teil
+    assert re.search(r"^    class [\w,]*\bk2\b[\w,]* neu$", kaskaden_teil, re.M) and "f__neu__f" not in kaskaden_teil
+
+
+# --- (4) Verb und Handabnahme ---------------------------------------------------------------------------------------
+
+def test_das_verb_schreibt_und_nennt_den_befehl_zum_anzeigen(git_repo, capsys):
+    _liga(git_repo)
+    assert diagramm.main([], git_repo) == 0
+    aus = capsys.readouterr().out
+    assert "Diagramm: plans/diagramm.md — eben geschrieben, das erste Diagramm (Kit-BL-536)." in aus
+    assert "Anzeigen: codium plans/diagramm.md, dann Strg+K V." in aus
+    for falsch in (["x"], ["1", "2"]):
+        assert diagramm.main(falsch, git_repo) == 2
+    r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "diagramm"], cwd=git_repo,
+                       capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0 and "Diagramm: plans/diagramm.md" in r.stdout, r.stderr
+
+
+def test_die_handabnahme_schreibt_das_diagramm_und_legt_es_vor(git_repo, capsys):
+    _kaskade(git_repo, 1)
+    assert handabnahme.main([], git_repo) == 0
+    aus = capsys.readouterr().out
+    vorher, nachher = aus.split("So gehst du vor:", 1)
+    assert "Diagramm: plans/diagramm.md — eben geschrieben, das erste Diagramm (Kit-BL-536)." in vorher
+    assert "**So sieht dein Programm jetzt aus:** codium plans/diagramm.md, dann Strg+K V." in nachher
+    assert "   Das Diagramm gehört in denselben Commit: vorher git add plans/diagramm.md (Kit-BL-536)." in nachher
+    assert (git_repo / "plans" / "diagramm.md").is_file()
+
+
+@pytest.mark.parametrize("beantwortet", [True, False])
+def test_ohne_handabnahme_kein_diagramm(git_repo, capsys, beantwortet):
+    _kaskade(git_repo, 1, geaendert=beantwortet)  # ohne Antwort: der Produktivcode blieb gleich
+    if beantwortet:
+        _schreibe(git_repo, handabnahme.datei(1), handabnahme.vorlage({"n": 1, "umfasst": [1]}).replace(
+            "Antwort:\n", "Antwort:\n\nA\n"))
+        _commit(git_repo, "docs(plan): Handabnahme nach Kaskade 1")
+    assert handabnahme.main([], git_repo) == 0
+    assert "Diagramm:" not in capsys.readouterr().out and not (git_repo / "plans" / "diagramm.md").exists()
