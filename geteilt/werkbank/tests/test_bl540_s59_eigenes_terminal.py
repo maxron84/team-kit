@@ -13,7 +13,9 @@ WAS HIER GEPRUEFT WIRD
     (2) umzug: wann er umzieht und mit welcher Befehlszeile (neue Sitzung im Ordner, Umgebung ohne Geheimnisse), und
         dass er sich an eine Sitzung hängt, die es schon gibt, und dort den Befehl tippt, wenn eine Shell wartet.
     (3) Der Hook tippt nur in den gemerkten Bereich oder in die Sitzung des Beraters, nie in einen anderen freien
-        Bereich des Projekts, auch mit echtem tmux.
+        Bereich des Projekts, auch mit echtem tmux. Seit Welle S62 (Kit-BL-548) gilt, wenn keins von beiden
+        erreichbar ist, das einzige Terminal mit tmux im Projekt als seins
+        (test_bl548_s62_das_einzige_terminal_mit_tmux.py).
     (4) Ohne tmux verspricht der Berater beim Ende nicht mehr, dass Cline ihn wieder startet; werkbank.py consultant
         zieht um (exec) oder merkt sich den Bereich; die Anleitung sagt es.
 """
@@ -83,7 +85,7 @@ def _aufrufe(log):
 
 # --- (1) Sitzung und Bereich ----------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("ordner, name", [("fussball-liga", "berater-fussball-liga"), ("a.b c:d", "berater-a-b-c-d"),
+@pytest.mark.parametrize("ordner, name", [("meine-liga", "berater-meine-liga"), ("a.b c:d", "berater-a-b-c-d"),
                                           ("haus_assistent", "berater-haus_assistent")])
 def test_berater_und_hook_nennen_dieselbe_sitzung(tmp_path, ordner, name):
     wurzel = tmp_path / ordner
@@ -98,7 +100,8 @@ def test_der_berater_merkt_seinen_bereich_nur_in_tmux(tmp_path, monkeypatch):
     assert (tmp_path / "notizen" / "consultant" / "bereich").read_text(encoding="utf-8") == "%7\n"
     assert cline_hook.gemerkt(tmp_path) == "%7"
     assert berater_terminal.merken(tmp_path, {}) is None
-    assert not (tmp_path / "notizen" / "consultant" / "bereich").exists() and cline_hook.gemerkt(tmp_path) == ""
+    # Seit Welle S62 (Kit-BL-548) vermerkt er ohne tmux genau das, statt die Datei zu löschen: Dann rät der Hook nicht.
+    assert cline_hook.gemerkt(tmp_path) == "" and cline_hook.merkzettel(tmp_path) == cline_hook.OHNE_TMUX
 
 
 # --- (2) der Umzug --------------------------------------------------------------------------------------------------
@@ -154,9 +157,11 @@ def test_laeuft_der_berater_schon_haengt_er_sich_nur_an(tmp_path):
 # --- (3) der Hook tippt nur ins Terminal des Beraters --------------------------------------------------------------
 
 def test_ein_fremdes_freies_terminal_bekommt_nichts(tmp_path, attrappen):
-    """Der Fall aus dem Feld: Im Projekt wartet eine Shell, in der der Mensch arbeitet; sie gehört nicht dem Berater."""
+    """Im Projekt wartet eine Shell, in der der Mensch arbeitet; sie gehört nicht dem Berater, und sein Terminal ist
+    belegt (seit Welle S62: Ohne seins gälte das einzige Terminal mit tmux im Projekt als seins, Kit-BL-548)."""
     projekt = _projekt(tmp_path)
-    attrappen.bereiche(_bereich(1, attrappen.shell("lauscher"), projekt, sitzung="3"))
+    attrappen.bereiche(_bereich(1, attrappen.shell("lauscher"), projekt, sitzung="3"),
+                       _bereich(2, attrappen.shell("belegt"), projekt, aktiv=0))
     antwort, _, _ = _hook(projekt, attrappen.umgebung(WERKBANK_SPERRE=str(tmp_path / "sperre.lock")))
     assert antwort["cancel"] is True and attrappen.getippt() == []
 
@@ -193,6 +198,7 @@ def test_gibt_es_den_gemerkten_bereich_nicht_mehr_gilt_die_sitzung(tmp_path, att
 def test_mit_echtem_tmux_bleibt_ein_fremdes_terminal_unberuehrt(tmp_path):
     projekt = _projekt(tmp_path)
     tmux, umgebung, weg = _echtes_tmux(projekt, _freier_port(), sitzung="arbeit")
+    _merken(projekt, umgebung, cline_hook.OHNE_TMUX)  # seit Welle S62: sonst gälte das einzige Terminal als seins
     try:
         antwort, _, _ = _hook(projekt, dict(umgebung, WERKBANK_TMUX=shlex.join(tmux),
                                             WERKBANK_SPERRE=str(tmp_path / "sperre.lock")))

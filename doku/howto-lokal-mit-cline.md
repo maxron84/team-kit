@@ -34,8 +34,14 @@ pflegt.
    dafür nicht: Cline tippt den Befehl selbst in das Terminal des Beraters, so
    wie du es tätest; die Ausgabe steht dort, und Strg+C beendet ihn dort. Das
    Terminal des Beraters ist das, in dem er zuletzt lief: Beim Start zieht er
-   dort von selbst in tmux (Abschnitt 5). In ein anderes Terminal tippt Cline
-   nie. Geht das nicht, hält Cline deine Nachricht an: Dort steht dann
+   dort von selbst in tmux (Abschnitt 5). Ist es zu, etwa nach einem Neustart
+   von VSCodium, oder kennt Cline es noch nicht, etwa gleich nach einem Update,
+   gilt das einzige Terminal mit tmux in deinem Projekt als seins. Ein
+   Beispiel: Unten hast du zwei Terminals, eins mit grüner Leiste (das ist
+   tmux) und eins ohne, in dem du ausprobierst. Dann startet Cline den Berater
+   in dem mit der grünen Leiste. Hast du zwei mit grüner Leiste, rät Cline
+   nicht. In ein anderes Terminal tippt Cline nie. Geht das nicht, hält Cline
+   deine Nachricht an: Dort steht dann
    „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
    und darunter „Aborted“. Das heißt: Berater starten mit
    `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
@@ -335,7 +341,8 @@ Cline. Lass dieses Terminal laufen: Es ist das Terminal des Beraters. Zuerst
 zieht der Befehl darin in tmux um, in die Sitzung `berater-NAME`; du siehst
 dann unten eine grüne Leiste. Geht der Berater aus, etwa nach 30 Minuten ohne
 Anfrage, startet Cline ihn dort wieder (Regel 2 oben). Zum Ausprobieren nimmst
-du ein zweites Terminal. Fehlt tmux, sagt der Befehl es; dann einmal
+du ein zweites Terminal. Starte darin kein tmux, dann hält Cline es nie für das
+des Beraters. Fehlt tmux, sagt der Befehl es; dann einmal
 `sudo apt install tmux`. In Cline, unter den Einstellungen, für
 **Act** und für **Plan**:
 
@@ -585,6 +592,7 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 | Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
+| Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
 | Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |

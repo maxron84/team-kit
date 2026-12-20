@@ -13,8 +13,11 @@ Befehl; er merkt sich sein Terminal, und Cline startet ihn nur dort neu), B (nur
   für Cline wieder. Nicht umgezogen wird ohne Terminal (Tests, Skripte, Cline), unter Windows, mit WERKBANK_OHNE_TMUX
   und ohne tmux auf der Maschine; dann sagt hinweis, wie es geht.
 - merken: Läuft der Berater in tmux, schreibt er seinen Bereich (TMUX_PANE) nach <Notizen>/consultant/bereich; ohne
-  tmux löscht er die Datei. Der Hook (cline_hook.ziele) tippt nur in diesen Bereich oder in die Sitzung
-  berater-<Ordner>, nie in einen anderen Bereich, in dem der Mensch gerade arbeiten könnte.
+  tmux vermerkt er das dort (seit Welle S62; bis S61 löschte er die Datei). Der Hook (cline_hook.ziele) tippt nur in
+  diesen Bereich oder in die Sitzung berater-<Ordner>, nie in einen anderen Bereich, in dem der Mensch gerade
+  arbeiten könnte. Ist keins von beiden erreichbar, gilt seit Welle S62 (Kit-BL-548) das einzige Terminal mit tmux
+  im Ordner des Projekts als seins, außer er lief zuletzt ohne tmux; der Owner nach dem Update auf S61: „Jetzt
+  startet cline den consultant nicht mehr“.
 
 Für die Tests wie im Hook: WERKBANK_TMUX (der Aufruf von tmux), WERKBANK_BERATER_PORT (der Port des Vermittlers).
 """
@@ -45,20 +48,19 @@ def datei(wurzel, umgebung=None):
 
 
 def merken(wurzel, umgebung=None):
-    """Schreibt den Bereich (TMUX_PANE) des Beraters, der gerade startet; ohne tmux löscht es die Datei. Liefert den
-    Bereich oder None."""
+    """Schreibt den Bereich (TMUX_PANE) des Beraters, der gerade startet; ohne tmux cline_hook.OHNE_TMUX (Welle S62,
+    Kit-BL-548: dann rät der Hook kein Terminal; bis S61 löschte es die Datei). Liefert den Bereich oder None; geht
+    das Schreiben nicht, startet der Berater trotzdem."""
     umgebung = os.environ if umgebung is None else umgebung
     pfad = datei(wurzel, umgebung)
     bereich = umgebung.get("TMUX_PANE", "") if umgebung.get("TMUX") else ""
-    if re.fullmatch(r"%\d+", bereich):
-        pfad.parent.mkdir(parents=True, exist_ok=True)
-        pfad.write_text(bereich + "\n", encoding="utf-8")
-        return bereich
+    bereich = bereich if re.fullmatch(r"%\d+", bereich) else None
     try:
-        pfad.unlink()
-    except FileNotFoundError:
+        pfad.parent.mkdir(parents=True, exist_ok=True)
+        pfad.write_text((bereich or cline_hook.OHNE_TMUX) + "\n", encoding="utf-8")
+    except OSError:
         pass
-    return None
+    return bereich
 
 
 def _tmux(umgebung):

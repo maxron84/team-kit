@@ -29,7 +29,12 @@ WIE
     aktive Bereich zuerst. Seit Welle S59 (Kit-BL-540) nur im Terminal des Beraters (ziele): in dem Bereich, den er
     sich beim letzten Start gemerkt hat (<Notizen>/consultant/bereich), sonst in seiner Sitzung berater-<Ordner>, in
     die werkbank.py consultant von selbst umzieht; nie in einen anderen Bereich, in dem der Mensch gerade arbeitet.
-    Der Owner: „Problem, consultant startet HIER im terminal und nicht in seinem eigenen drüben!“ Dorthin tippt er
+    Der Owner: „Problem, consultant startet HIER im terminal und nicht in seinem eigenen drüben!“ Seit Welle S62
+    (Kit-BL-548): Hängt keins von beiden an einem Bildschirm (das Terminal ist zu, etwa nach einem Neustart von
+    VSCodium) oder kennt der Hook noch keins (gleich nach dem Update von vor S59), gilt das einzige Terminal mit tmux
+    im Ordner des Projekts als seins; sind es zwei, rät er nicht, und hat der Berater vermerkt, dass er zuletzt ohne
+    tmux lief (OHNE_TMUX), auch nicht. Ein Terminal ohne tmux, wie das zum Ausprobieren, sieht er ohnehin nicht. Der
+    Owner nach dem Update: „Jetzt startet cline den consultant nicht mehr“. Dorthin tippt er
     BEFEHL und Enter und wartet, bis der Vermittler lauscht, höchstens
     WARTEN_S Sekunden. Lauscht er, geht die Nachricht weiter; läuft der Befehl nach der Frist noch, auch (Cline
     versucht es dann selbst). Endet der Befehl vorher, etwa weil ein Lauf die Sperre von LM Studio hält, steht der
@@ -64,6 +69,7 @@ FORMAT = "\t".join(("#{pane_id}", "#{pane_pid}", "#{pane_current_command}", "#{p
                     "#{session_attached}", "#{window_active}", "#{pane_active}", "#{pane_current_path}",
                     "#{session_name}"))  # Welle S59: die Sitzung zuletzt, eine Zeile mit neun Feldern gilt weiter
 BEREICH = "bereich"  # die Datei unter <Notizen>/consultant/, in der der Berater seinen Bereich merkt (Kit-BL-540)
+OHNE_TMUX = "ohne tmux"  # steht dort, wenn er zuletzt ohne tmux lief; dann rät der Hook kein Terminal (Kit-BL-548)
 
 
 def sitzung(wurzel):
@@ -80,12 +86,18 @@ def bereich_datei(wurzel, umgebung=None):
     return Path(wurzel) / (umgebung.get("WERKBANK_NOTIZEN") or "notizen") / "consultant" / BEREICH
 
 
+def merkzettel(wurzel):
+    """Was der Berater beim letzten Start unter <Notizen>/consultant/bereich vermerkt hat: einen Bereich wie %4, oder
+    OHNE_TMUX (Welle S62); None, wenn es die Datei nicht gibt."""
+    try:
+        return bereich_datei(wurzel).read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
 def gemerkt(wurzel):
     """Der Bereich, den der Berater beim letzten Start in tmux gemerkt hat (etwa %4); "" ohne."""
-    try:
-        wert = bereich_datei(wurzel).read_text(encoding="utf-8").strip()
-    except OSError:
-        return ""
+    wert = merkzettel(wurzel) or ""
     return wert if re.fullmatch(r"%\d+", wert) else ""
 
 
@@ -152,15 +164,10 @@ def freie_bereiche(wurzel, alle=None):
     ziel = Path(wurzel).resolve()
     frei = []
     for teile in _bereiche() if alle is None else alle:
-        bereich, pid, befehl, modus, tot, angehaengt, fenster, aktiv, ort, _ = teile
-        if modus != "0" or tot != "0" or angehaengt in ("", "0") or fenster != "1":
+        bereich, pid, befehl, modus, tot, _, fenster, aktiv, ort, _ = teile
+        if modus != "0" or tot != "0" or not _angehaengt(teile) or fenster != "1":
             continue
-        if befehl.lstrip("-") not in SHELLS or not pid.isdigit() or not ort:
-            continue
-        try:
-            if Path(ort).resolve() != ziel:
-                continue
-        except OSError:
+        if befehl.lstrip("-") not in SHELLS or not pid.isdigit() or not _im_ordner(ort, ziel):
             continue
         if kinder(int(pid)) != []:
             continue
@@ -168,18 +175,46 @@ def freie_bereiche(wurzel, alle=None):
     return [(bereich, pid) for _, bereich, pid in sorted(frei)]
 
 
+def _angehaengt(teile):
+    """Hängt die Sitzung des Bereichs an einem Bildschirm?"""
+    return teile[5] not in ("", "0")
+
+
+def _im_ordner(ort, ziel):
+    """Liegt der Bereich mit dem Pfad ort im Ordner ziel (aufgelöst)?"""
+    if not ort:
+        return False
+    try:
+        return Path(ort).resolve() == ziel
+    except OSError:
+        return False
+
+
 def ziele(wurzel):
-    """Die freien Bereiche, in die der Hook den Befehl tippt (Welle S59, Kit-BL-540): Gibt es den Bereich noch, den der
-    Berater gemerkt hat, nur ihn, wenn er frei ist; sonst die freien seiner Sitzung berater-<Ordner>. Nie einen
-    anderen, in dem der Mensch gerade arbeiten könnte."""
+    """Die freien Bereiche, in die der Hook den Befehl tippt (Welle S59, Kit-BL-540; Welle S62, Kit-BL-548). Erreichbar
+    ist ein Bereich, dessen Sitzung an einem Bildschirm hängt.
+    1. Ist der Bereich erreichbar, den der Berater gemerkt hat: nur er, wenn er frei ist.
+    2. Sonst, ist seine Sitzung berater-<Ordner> erreichbar: ihre freien Bereiche.
+    3. Sonst, hat er nicht vermerkt, dass er zuletzt ohne tmux lief: der einzige erreichbare Bereich im Ordner des
+       Projekts, wenn er frei ist. Sind es zwei oder mehr, keiner; dann rät der Hook nicht.
+    Nie ein anderer, in dem der Mensch gerade arbeiten könnte."""
     alle = _bereiche()
     frei = freie_bereiche(wurzel, alle)
+    erreichbar = [teile for teile in alle if _angehaengt(teile)]
     eigener = gemerkt(wurzel)
-    if eigener and any(teile[0] == eigener for teile in alle):
+    if eigener and any(teile[0] == eigener for teile in erreichbar):
         return [(b, p) for b, p in frei if b == eigener]
     name = sitzung(wurzel)
-    sitzungen = {teile[0]: teile[9] for teile in alle}
-    return [(b, p) for b, p in frei if sitzungen.get(b) == name]
+    seine = {teile[0] for teile in erreichbar if teile[9] == name}
+    if seine:
+        return [(b, p) for b, p in frei if b in seine]
+    if merkzettel(wurzel) is not None and not eigener:  # OHNE_TMUX (oder unlesbar): nicht raten
+        return []
+    ziel = Path(wurzel).resolve()
+    im_projekt = [teile[0] for teile in erreichbar if _im_ordner(teile[8], ziel)]
+    if len(im_projekt) != 1:
+        return []
+    return [(b, p) for b, p in frei if b == im_projekt[0]]
 
 
 def tippen(bereich):
