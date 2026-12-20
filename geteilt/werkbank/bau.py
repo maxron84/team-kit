@@ -1,6 +1,7 @@
 """Bau: eine Stufe eines Plans vom lokalen Modell bauen lassen, in bis zu VERSUCHE Versuchen, mit
 einem Commit oder einem Übergabe-Bericht."""
 
+import ast
 import os
 import re
 import shutil
@@ -633,6 +634,27 @@ def _guetefehler(wurzel, lauf, stack):
     return " | ".join(meldungen)
 
 
+def _einstieg_ohne_start(wurzel, lauf, stack):
+    """Die neuen Module in Python mit main auf oberster Ebene, aber ohne den Startblock if __name__ == "__main__":
+    (Welle S60, Kit-BL-541). Im Feld legte Kaskade 1 so einen Einstieg an: Die Abnahmetests rufen main([...]) direkt
+    und waren grün, `python3 src/liga.py start` tat nichts, und erst die Handabnahme fand es („Keine Reaktion und
+    keine neue Datei“)."""
+    if stack != "python":
+        return []
+    fehlt = []
+    for pfad in lauf.neu:
+        if Path(pfad).suffix != ".py" or Path(pfad).name.startswith("test_"):
+            continue
+        try:
+            baum = ast.parse((Path(wurzel) / pfad).read_text(encoding="utf-8", errors="replace"))
+        except (OSError, SyntaxError, ValueError):
+            continue
+        if (any(isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)) and k.name == "main" for k in baum.body)
+                and not any(teile._ist_start(k) for k in baum.body)):
+            fehlt.append(pfad)
+    return fehlt
+
+
 def _laedt(datei, staemme):
     """Lädt die Datei einen der Stämme? Eine Zeile import <stamm> oder from <stamm> import (K22)."""
     try:
@@ -761,6 +783,11 @@ def _versuch(lauf, v, text, rot, url):
         befunde = _guetefehler(wurzel, lauf, stack)
         if befunde:
             raise _Gescheitert(f"Versuch {nr}: Mindestqualität, neu durch diese Änderung: {befunde}")
+        ohne_start = _einstieg_ohne_start(wurzel, lauf, stack)  # Welle S60 (Kit-BL-541)
+        if ohne_start:
+            raise _Gescheitert(f"Versuch {nr}: {', '.join(ohne_start)}: main ohne Startblock, so tut der Aufruf "
+                               'nichts; ans Ende der Datei gehört if __name__ == "__main__": und darin '
+                               "sys.exit(main()), mit import sys (Karte geruest)")
         nach = bausteine.abnahme(wurzel, ziele, stack=stack)
         v.ausgabe = nach["ausgabe"]
         if nach["code"] != 0:

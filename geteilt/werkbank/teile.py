@@ -18,9 +18,24 @@ def gruppen(liste, hoechstens=None):
     return ergebnis
 
 
-def _rest(text, namen):
+def _ist_start(knoten):
+    """Ist der Knoten oberster Ebene der Startblock if __name__ == "__main__":?"""
+    return (isinstance(knoten, ast.If) and isinstance(knoten.test, ast.Compare) and len(knoten.test.comparators) == 1
+            and {ast.unparse(knoten.test.left), ast.unparse(knoten.test.comparators[0])} == {"__name__",
+                                                                                            "'__main__'"})
+
+
+def hat_start(text):
+    """Hat der Text in Python einen Startblock? False auch, wenn er kein Python ist."""
+    try:
+        return any(_ist_start(k) for k in ast.parse(text.replace("\r\n", "\n").lstrip(chr(0xFEFF))).body)
+    except SyntaxError:
+        return False
+
+
+def _rest(text, namen, ohne_start=False):
     """Die Zeilen ohne import-Zeilen und ohne die Knoten oberster Ebene mit diesen Namen, ohne Leerzeilen; None, wenn
-    der Text kein Python ist."""
+    der Text kein Python ist. Mit ohne_start auch ohne den Startblock (Welle S60, Kit-BL-541)."""
     text = text.replace("\r\n", "\n").lstrip(chr(0xFEFF))
     try:
         baum = ast.parse(text)
@@ -33,7 +48,7 @@ def _rest(text, namen):
         if isinstance(ziel, ast.Name):
             ziele.add(ziel.id)
         if (isinstance(knoten, (ast.Import, ast.ImportFrom)) or getattr(knoten, "name", None) in namen
-                or ziele & set(namen)):
+                or ziele & set(namen) or (ohne_start and _ist_start(knoten))):
             anfang = min([knoten.lineno] + [d.lineno for d in getattr(knoten, "decorator_list", [])])
             weg.update(range(anfang - 1, knoten.end_lineno))
     return [z for i, z in enumerate(text.split("\n")) if i not in weg and z.strip()]
@@ -42,6 +57,8 @@ def _rest(text, namen):
 def ausserhalb(vorher, nachher, namen):
     """True, wenn sich zwischen vorher und nachher etwas außerhalb der Funktionen, Klassen und Werte namen geändert
     hat; import-Zeilen und Leerzeilen zählen nicht. Ist einer der Texte kein Python: False, das zeigen die Tests
-    (K25)."""
-    alt, neu = _rest(vorher, namen), _rest(nachher, namen)
+    (K25). Der Startblock zählt zu main, und einer, der fehlte, darf dazukommen (Welle S60, Kit-BL-541): Im Feld
+    fehlte er in einem Einstieg, und die Kaskade, die ihn nachtragen sollte, durfte nur Funktionen ändern."""
+    ohne_start = "main" in namen or not hat_start(vorher)
+    alt, neu = _rest(vorher, namen, ohne_start), _rest(nachher, namen, ohne_start)
     return alt is not None and neu is not None and alt != neu

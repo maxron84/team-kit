@@ -612,6 +612,23 @@ def _ohne_ordner(zeile, ordner):
     return zeile
 
 
+def _ohne_paket(zeile, ordner, staemme):
+    """Die Zeile naht: <ordner mit Punkten>.<stamm>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <ordner> der
+    Ordner einer Datei aus dem Schnitt ist und <stamm> der Stamm einer (Welle S60, Kit-BL-542): Im Plan der Kaskade 2
+    im nächsten Feld schrieb das Modell die Naht sechsmal als Pfad eines Pakets (naht: src.liga.main: …), und plan
+    endete zweimal mit Exit 6. Steht vorn schon ein Stamm, bleibt die Zeile, wie sie ist."""
+    if not zeile.startswith("naht:"):
+        return zeile
+    rest = zeile[len("naht:"):].lstrip()
+    if rest.split(".", 1)[0] in staemme:
+        return zeile
+    for o in sorted((o for o in ordner if o not in ("", ".")), key=len, reverse=True):
+        vorne = o.replace("/", ".") + "."
+        if rest.startswith(vorne) and rest[len(vorne):].split(".", 1)[0] in staemme:
+            return f"naht: {rest[len(vorne):]}"
+    return zeile
+
+
 def _ohne_endung(zeile, dateien):
     """Die Zeile naht: <datei>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <datei> der Name einer Datei aus
     dateien ist (Welle S14a, BL-413); jede andere Zeile, wie sie ist."""
@@ -628,7 +645,8 @@ def fokus_lesen(text, schnitt=None):
     aushaertung.naht_fehler für die naht-Zeilen gegen die Stämme der .py-Dateien aus schnitt. Seit Welle S14a
     (BL-413) steht mit schnitt eine Naht, die eine Datei aus schnitt mit ihrer Endung nennt (naht: status.sh.f: …),
     ohne Endung da (naht: status.f: …): Im fünften Plan in Bash schrieb das Modell jede Naht so, und kein Versuch
-    kam in Form. Seit Welle S31 (Kit-BL-456) fällt davor der Ordner einer Datei aus schnitt weg (_ohne_ordner)."""
+    kam in Form. Seit Welle S31 (Kit-BL-456) fällt davor der Ordner einer Datei aus schnitt weg (_ohne_ordner),
+    seit Welle S60 (Kit-BL-542) auch, wenn er mit Punkten wie ein Paket davorsteht (_ohne_paket)."""
     text = text.replace("\r\n", "\n")
     zaun = next((z for z in _CODE.findall(text) if z[1] == "fokus"), None)
     zeilen = [z.strip() for z in (zaun[2] if zaun else text).split("\n") if z.strip()]
@@ -636,7 +654,8 @@ def fokus_lesen(text, schnitt=None):
         endungen = tuple(s.endung for s in wege.SPRACHEN.values())
         dateien = {Path(s["datei"]).name for s in schnitt if s["datei"].endswith(endungen)}
         ordner = {Path(s["datei"]).parent.as_posix() for s in schnitt}
-        zeilen = [_ohne_endung(_ohne_ordner(z, ordner), dateien) for z in zeilen]
+        staemme_vorn = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(endungen)}
+        zeilen = [_ohne_paket(_ohne_endung(_ohne_ordner(z, ordner), dateien), ordner, staemme_vorn) for z in zeilen]
     fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
               if not z.startswith(("naht:", "bewusst:", "marv:"))]
     if not any(z.startswith("naht:") for z in zeilen):
