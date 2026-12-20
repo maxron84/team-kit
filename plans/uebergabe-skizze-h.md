@@ -825,6 +825,14 @@ passed, die 15 neuen Fälle laufen nur in der Ablage des Kits). Die Zahlen im
 README (340 Dateien, 265 Testdateien, 3121 Fälle) zählte Claude vor dem Lauf
 in einer frischen Installation.
 
+Vor seiner neuen Installation fragte der Owner: „Ich möchte dann jetzt fussball
+liga löschen und neu installieren. Ist der Löschvorgang auch in der Doku
+vermerkt?“ Er war es nicht: Bis S56 stand in Schritt 3 nur `git clean -fd` für
+einen übersprungenen Prüfbefehl, und mit dem Prüfbefehl entfiel der Absatz.
+Abschnitt 1 der Anleitung hat jetzt „Von vorn anfangen“, mit je einem Befehl
+für Linux und Windows (`BL-532`). Im Feld lag zu dem Zeitpunkt nur der Commit
+„init“ und die nicht committete Installation; kein Berater lief.
+
 ## S55 — Die Bahnen beim Installieren und per Update (gebaut am 2026-12-20)
 
 Während der Installation von `Feld L` fragte der Owner: „Moment mal, aus welchem

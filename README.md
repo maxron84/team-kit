@@ -321,7 +321,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S53 | Der Berater stellt eine Frage je Nachricht, nur mit den Buchstaben, die es gibt; probierst du etwas aus, während LM Studio aus war, fragt er dich, was du willst, statt eine Kaskade darauf zu bauen; das Kit sagt ihm, von wann bis wann LM Studio aus war | die Handabnahme danach: drei Fragen in einer Nachricht mit „jeweils A, B oder C“, ein Versuch ohne LM Studio als Grund für die nächste Kaskade, ein Hinweis auf eine falsche Zeit bezogen |
 | S54 | Beim Installieren zeigt auch die Suite der Werkbank ihren Fortschritt, wie die Regressionstests | die Installation danach: minutenlang keine Ausgabe, der Installer sah eingefroren aus |
 | S55 | Das local kit installiert unter Linux nur die bash-Bahn; der Installer nennt am Ende die Bahnen, und ein Update stellt sie um: nur bash, nur pwsh oder beide; die Anleitung erklärt die Fragen des Installers mit Beispielen, für Linux und Windows | die Installation danach: In zwei Feldern lag die pwsh-Bahn, die unter Linux niemand fährt, und die Antworten für den Installer standen nur im Chat |
-| S56 | Mit `--lokal` fragt der Installer nur Zweck, Sprache, Technik und Auslieferung, stellt alle sechs Rollen auf `lokal`, committet die Einrichtung selbst und nennt am Ende nur den Befehl für den Berater; die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung | die Installation danach: Die Rollen standen auf `entfernt`, die Auslieferung war ein TODO ohne Beispiel, und die Schlussmeldung nannte die Schritte für Claude Code |
+| S56 | Mit `--lokal` fragt der Installer nur Zweck, Sprache, Technik und Auslieferung, stellt alle sechs Rollen auf `lokal`, committet die Einrichtung selbst und nennt am Ende nur den Befehl für den Berater; die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung, und wie du ein Projekt löschst, um von vorn anzufangen | die Installation danach: Die Rollen standen auf `entfernt`, die Auslieferung war ein TODO ohne Beispiel, und die Schlussmeldung nannte die Schritte für Claude Code |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -355,7 +355,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (437 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (438 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -764,7 +764,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-531` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-532` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -834,9 +834,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-531`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-532`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (437 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (438 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -853,7 +853,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-531`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-531`; die Mechanik dafür ist der
+  `BL-532`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

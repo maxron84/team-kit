@@ -1236,4 +1236,5 @@ viel zu verbos. Kann das meiste davon nicht automatisch erledigt werden?“ Mit
 stellt alle sechs Rollen auf `lokal` (`BL-529`) und committet die Einrichtung
 selbst; am Ende nennt er nur den Befehl für den Berater (`BL-531`, `BL-421`).
 Die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung
-(`BL-530`).
+(`BL-530`), und wie man ein Projekt löscht, um von vorn anzufangen
+(`BL-532`).

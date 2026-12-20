@@ -165,6 +165,32 @@ mkdir -p ~/Projects/NAME && cd ~/Projects/NAME && git init && git commit --allow
 mkdir $HOME\Projects\NAME; cd $HOME\Projects\NAME; git init; git commit --allow-empty -m "init"
 ```
 
+### Von vorn anfangen
+
+Willst du ein Projekt löschen und neu installieren, etwa weil beim
+Installieren etwas schiefging, gehst du so vor:
+
+1. Läuft der Berater, beende ihn mit **Strg+C** in seinem Terminal.
+2. Schließ das Fenster von VSCodium mit dem Projekt.
+3. Lösch den Ordner. Das nimmt alles darin mit, auch alle Commits; was du auf
+   GitHub gepusht hast, bleibt dort.
+
+   **Linux:**
+
+   ```bash
+   cd ~ && rm -rf ~/Projects/NAME; echo "Exit $?"
+   ```
+
+   **Windows** (steht danach `False` da, ist der Ordner weg):
+
+   ```powershell
+   cd $HOME; Remove-Item -Recurse -Force $HOME\Projects\NAME; Test-Path $HOME\Projects\NAME
+   ```
+
+4. Leg den Ordner neu an wie oben und installiere wie in Abschnitt 2. In
+   Cline beginnst du danach eine neue Aufgabe; die alten gehören zum
+   gelöschten Projekt.
+
 ## 2. Das Kit installieren
 
 Der Befehl hängt von deinem Rechner ab. Der Schalter am Ende legt nur die

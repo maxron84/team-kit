@@ -242,7 +242,12 @@ def test_die_anleitung_erklaert_die_vier_fragen():
                  "| eine Android-App | `Als APK zum Installieren auf dem Handy.` |",
                  "## 3. Nachsehen, was eingetragen ist",
                  "## 4. Wenn der Installer nicht selbst committet hat",
-                 "git -C $HOME\\Projects\\NAME commit -am \"docs: Zweck eingetragen\"; \"Exit $LASTEXITCODE\""):
+                 "git -C $HOME\\Projects\\NAME commit -am \"docs: Zweck eingetragen\"; \"Exit $LASTEXITCODE\"",
+                 # Kit-BL-532, der Owner: „Ich möchte dann jetzt fussball liga löschen und neu installieren. Ist der
+                 # Löschvorgang auch in der Doku vermerkt?“
+                 "### Von vorn anfangen",
+                 "cd ~ && rm -rf ~/Projects/NAME; echo \"Exit $?\"",
+                 "cd $HOME; Remove-Item -Recurse -Force $HOME\\Projects\\NAME; Test-Path $HOME\\Projects\\NAME"):
         assert satz in howto, satz
     for alt in ("drei Dateien einstellen", "Die Punkte 5 bis 7 dort gelten für Claude Code",
                 "ersetzt du `'entfernt'` durch `'lokal'`"):
