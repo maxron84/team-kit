@@ -32,7 +32,9 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="tmux und /proc 
 
 HOOK = Path(cline_hook.__file__)
 WURZEL = Path(__file__).resolve().parents[3]
-FELDER = ("id", "pid", "befehl", "modus", "tot", "angehaengt", "fenster", "aktiv", "ort")
+# Welle S59 (Kit-BL-540): dazu die Sitzung; der Hook tippt nur noch in die Sitzung des Beraters (berater-projekt) oder
+# in den Bereich, den er sich gemerkt hat.
+FELDER = ("id", "pid", "befehl", "modus", "tot", "angehaengt", "fenster", "aktiv", "ort", "sitzung")
 
 TMUX_ATTRAPPE = r'''
 import json, os, signal, sys
@@ -165,7 +167,7 @@ def attrappen(tmp_path):
 
 def _bereich(nr, pid, ort, **anders):
     b = {"id": f"%{nr}", "pid": pid, "befehl": "bash", "modus": 0, "tot": 0, "angehaengt": 1, "fenster": 1,
-         "aktiv": 1, "ort": str(ort)}
+         "aktiv": 1, "ort": str(ort), "sitzung": "berater-projekt"}
     b.update(anders)
     return b
 
@@ -263,18 +265,19 @@ def test_kein_test_erreicht_das_tmux_der_maschine():
 
 # Mit dem echten tmux: ein eigener Server (eigener Socket, ohne Konfiguration), ein Client an einem pty als Bildschirm.
 
-def _echtes_tmux(projekt, port):
-    """Startet einen eigenen tmux-Server mit einer Sitzung im Projekt (bash ohne rc) und hängt einen Client an ein
-    pty; liefert (tmux-Aufruf, Umgebung, Aufräumer)."""
+def _echtes_tmux(projekt, port, sitzung=None):
+    """Startet einen eigenen tmux-Server mit einer Sitzung im Projekt (bash ohne rc; Vorgabe: die Sitzung des Beraters,
+    Welle S59) und hängt einen Client an ein pty; liefert (tmux-Aufruf, Umgebung, Aufräumer)."""
+    sitzung = sitzung or cline_hook.sitzung(projekt)
     ordner = tempfile.mkdtemp(prefix="wbt-", dir="/tmp" if os.path.isdir("/tmp") else None)  # Socket: kurzer Pfad
     tmux = ["tmux", "-S", os.path.join(ordner, "s"), "-f", "/dev/null"]
     umgebung = {k: v for k, v in os.environ.items() if k != "TMUX"}
     umgebung.update(WERKBANK_BERATER_PORT=str(port), HOME=str(projekt.parent))
-    subprocess.run(tmux + ["new-session", "-d", "-s", "t", "-x", "100", "-y", "20", "-c", str(projekt),
+    subprocess.run(tmux + ["new-session", "-d", "-s", sitzung, "-x", "100", "-y", "20", "-c", str(projekt),
                            "bash --norc --noprofile"], env=umgebung, check=True, timeout=20)
     import pty
     herr, knecht = pty.openpty()
-    client = subprocess.Popen(tmux + ["attach", "-t", "t"], stdin=knecht, stdout=knecht, stderr=knecht,
+    client = subprocess.Popen(tmux + ["attach", "-t", sitzung], stdin=knecht, stdout=knecht, stderr=knecht,
                               env=dict(umgebung, TERM="xterm"), start_new_session=True)
     os.close(knecht)
 
@@ -308,8 +311,8 @@ def _echtes_tmux(projekt, port):
     return tmux, umgebung, weg
 
 
-def _bildschirm(tmux, umgebung):
-    return subprocess.run(tmux + ["capture-pane", "-p", "-t", "t"], env=umgebung, capture_output=True,
+def _bildschirm(tmux, umgebung, sitzung="berater-projekt"):
+    return subprocess.run(tmux + ["capture-pane", "-p", "-t", sitzung], env=umgebung, capture_output=True,
                           text=True).stdout
 
 
@@ -334,7 +337,7 @@ def test_mit_echtem_tmux_bleibt_ein_belegtes_terminal_unberuehrt(tmp_path):
     projekt = _projekt(tmp_path)
     tmux, umgebung, weg = _echtes_tmux(projekt, _freier_port())
     try:
-        subprocess.run(tmux + ["send-keys", "-t", "t", "sleep 30", "Enter"], env=umgebung, check=True)
+        subprocess.run(tmux + ["send-keys", "-t", "berater-projekt", "sleep 30", "Enter"], env=umgebung, check=True)
         time.sleep(0.5)
         antwort, fehler, _ = _hook(projekt, dict(umgebung, WERKBANK_TMUX=shlex.join(tmux),
                                                  WERKBANK_SPERRE=str(tmp_path / "sperre.lock")))
@@ -348,5 +351,7 @@ def test_das_howto_nennt_es():
     howto = WURZEL / "doku" / "howto-lokal-mit-cline.md"
     if not howto.is_file():
         pytest.skip("Howto liegt hier nicht (Installation des Projekts)")
-    text = howto.read_text(encoding="utf-8")
-    assert "Läuft dein Terminal in tmux" in text and "tippt Cline" in text
+    text = " ".join(howto.read_text(encoding="utf-8").split())
+    # Welle S59 (Kit-BL-540): Cline tippt nur ins Terminal des Beraters, das von selbst in tmux zieht
+    assert "Cline tippt den Befehl selbst in das Terminal des Beraters" in text
+    assert "In ein anderes Terminal tippt Cline nie." in text

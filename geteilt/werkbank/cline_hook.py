@@ -26,7 +26,11 @@ WIE
     Lauscht niemand, sucht der Hook in tmux einen freien Bereich (pane) des Projekts: in einer Sitzung, die an einem
     Bildschirm hängt, im sichtbaren Fenster, im Ordner des Projekts (zwei Ebenen über dieser Datei, dort liegt
     team/werkbank/werkbank.py), die Shell ohne Programm im Vordergrund und ohne Kind, nicht im Kopiermodus; der
-    aktive Bereich zuerst. Dorthin tippt er BEFEHL und Enter und wartet, bis der Vermittler lauscht, höchstens
+    aktive Bereich zuerst. Seit Welle S59 (Kit-BL-540) nur im Terminal des Beraters (ziele): in dem Bereich, den er
+    sich beim letzten Start gemerkt hat (<Notizen>/consultant/bereich), sonst in seiner Sitzung berater-<Ordner>, in
+    die werkbank.py consultant von selbst umzieht; nie in einen anderen Bereich, in dem der Mensch gerade arbeitet.
+    Der Owner: „Problem, consultant startet HIER im terminal und nicht in seinem eigenen drüben!“ Dorthin tippt er
+    BEFEHL und Enter und wartet, bis der Vermittler lauscht, höchstens
     WARTEN_S Sekunden. Lauscht er, geht die Nachricht weiter; läuft der Befehl nach der Frist noch, auch (Cline
     versucht es dann selbst). Endet der Befehl vorher, etwa weil ein Lauf die Sperre von LM Studio hält, steht der
     Grund im Terminal, und Cline hält an. Ohne tmux oder ohne freien Bereich tippt er nichts und hält an wie in S26.
@@ -39,6 +43,7 @@ WIE
 import contextlib
 import json
 import os
+import re
 import shlex
 import socket
 import subprocess
@@ -56,7 +61,32 @@ WARTEN_S = 25  # Cline bricht einen Hook nach 30 s ab
 ANLAUF_S = 1.5  # so lange darf die Shell brauchen, bis der getippte Befehl läuft
 SHELLS = frozenset({"bash", "zsh", "sh", "dash", "fish", "ksh", "mksh", "tcsh", "csh"})
 FORMAT = "\t".join(("#{pane_id}", "#{pane_pid}", "#{pane_current_command}", "#{pane_in_mode}", "#{pane_dead}",
-                    "#{session_attached}", "#{window_active}", "#{pane_active}", "#{pane_current_path}"))
+                    "#{session_attached}", "#{window_active}", "#{pane_active}", "#{pane_current_path}",
+                    "#{session_name}"))  # Welle S59: die Sitzung zuletzt, eine Zeile mit neun Feldern gilt weiter
+BEREICH = "bereich"  # die Datei unter <Notizen>/consultant/, in der der Berater seinen Bereich merkt (Kit-BL-540)
+
+
+def sitzung(wurzel):
+    """Die tmux-Sitzung des Beraters (Welle S59, Kit-BL-540): berater-<Ordner des Projekts>, nur Buchstaben, Ziffern, _
+    und -; wie berater_terminal.sitzung."""
+    name = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(wurzel).resolve().name).strip("-")
+    return f"berater-{name or 'projekt'}"
+
+
+def bereich_datei(wurzel, umgebung=None):
+    """Die Datei, in der der Berater seinen Bereich merkt: <Wurzel>/<WERKBANK_NOTIZEN oder
+    notizen>/consultant/bereich."""
+    umgebung = os.environ if umgebung is None else umgebung
+    return Path(wurzel) / (umgebung.get("WERKBANK_NOTIZEN") or "notizen") / "consultant" / BEREICH
+
+
+def gemerkt(wurzel):
+    """Der Bereich, den der Berater beim letzten Start in tmux gemerkt hat (etwa %4); "" ohne."""
+    try:
+        wert = bereich_datei(wurzel).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    return wert if re.fullmatch(r"%\d+", wert) else ""
 
 
 def berater_laeuft(port):
@@ -102,20 +132,27 @@ def kinder(pid):
     return gefunden
 
 
-def freie_bereiche(wurzel):
+def _bereiche():
+    """Alle Bereiche von tmux als Listen ihrer Felder (FORMAT; ohne Sitzung als ""); ohne tmux []."""
+    ausgabe = _tmux("list-panes", "-a", "-F", FORMAT)
+    alle = []
+    for zeile in (ausgabe or "").splitlines():
+        teile = zeile.split("\t", 9)
+        if len(teile) == 9:
+            teile.append("")
+        if len(teile) == 10:
+            alle.append(teile)
+    return alle
+
+
+def freie_bereiche(wurzel, alle=None):
     """Die Bereiche von tmux, in die der Hook tippen darf, der aktive zuerst: sichtbar (die Sitzung hängt an einem
     Bildschirm, das Fenster ist ihr aktives), im Ordner wurzel, die Shell ohne Programm im Vordergrund und ohne
     Kind, nicht im Kopiermodus. Liefert [(Bereich, pid der Shell), ...]; ohne tmux []."""
-    ausgabe = _tmux("list-panes", "-a", "-F", FORMAT)
-    if not ausgabe:
-        return []
     ziel = Path(wurzel).resolve()
     frei = []
-    for zeile in ausgabe.splitlines():
-        teile = zeile.split("\t", 8)
-        if len(teile) != 9:
-            continue
-        bereich, pid, befehl, modus, tot, angehaengt, fenster, aktiv, ort = teile
+    for teile in _bereiche() if alle is None else alle:
+        bereich, pid, befehl, modus, tot, angehaengt, fenster, aktiv, ort, _ = teile
         if modus != "0" or tot != "0" or angehaengt in ("", "0") or fenster != "1":
             continue
         if befehl.lstrip("-") not in SHELLS or not pid.isdigit() or not ort:
@@ -129,6 +166,20 @@ def freie_bereiche(wurzel):
             continue
         frei.append((aktiv != "1", bereich, int(pid)))
     return [(bereich, pid) for _, bereich, pid in sorted(frei)]
+
+
+def ziele(wurzel):
+    """Die freien Bereiche, in die der Hook den Befehl tippt (Welle S59, Kit-BL-540): Gibt es den Bereich noch, den der
+    Berater gemerkt hat, nur ihn, wenn er frei ist; sonst die freien seiner Sitzung berater-<Ordner>. Nie einen
+    anderen, in dem der Mensch gerade arbeiten könnte."""
+    alle = _bereiche()
+    frei = freie_bereiche(wurzel, alle)
+    eigener = gemerkt(wurzel)
+    if eigener and any(teile[0] == eigener for teile in alle):
+        return [(b, p) for b, p in frei if b == eigener]
+    name = sitzung(wurzel)
+    sitzungen = {teile[0]: teile[9] for teile in alle}
+    return [(b, p) for b, p in frei if sitzungen.get(b) == name]
 
 
 def tippen(bereich):
@@ -186,7 +237,7 @@ def starten(wurzel, port, ende):
     team/werkbank/werkbank.py unter wurzel None."""
     if not (Path(wurzel) / "team" / "werkbank" / "werkbank.py").is_file():
         return None
-    for bereich, pid in freie_bereiche(wurzel)[:1]:
+    for bereich, pid in ziele(wurzel)[:1]:
         if tippen(bereich):
             sys.stderr.write(f"[hook] Berater gestartet: {BEFEHL} in tmux {bereich}\n")
             return warten(port, pid, ende)

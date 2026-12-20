@@ -1708,8 +1708,12 @@ def lauf(wurzel, warten=_warten):
     if leerlauf:
         meldung_ende += (f"\nNach {LEERLAUF_ENDE_S // 60} Minuten ohne Anfrage hat sich der Berater selbst "
                          "beendet, wie mit Strg+C (Kit-BL-514): Die Werkbank hat sein Modell entladen und den "
-                         "Server von LM Studio gestoppt, wenn sie ihn gestartet hatte. Deine nächste Nachricht in "
-                         "Cline startet ihn wieder; hält Cline sie an, starte ihn hier mit demselben Befehl.")
+                         "Server von LM Studio gestoppt, wenn sie ihn gestartet hatte. " + (
+                             "Deine nächste Nachricht in Cline startet ihn wieder; hält Cline sie an, starte ihn hier "
+                             "mit demselben Befehl." if os.environ.get("TMUX") else
+                             # Welle S59 (Kit-BL-540): Ohne tmux tippt der Hook nichts; das Versprechen war falsch.
+                             "Ohne tmux startet Cline ihn nicht von selbst: Starte ihn hier mit demselben Befehl, dann "
+                             "schick die Nachricht noch einmal (Kit-BL-540)."))
     elif halter.gestoppt:  # Welle S53 (Kit-BL-522): Im Feld wusste der Owner nicht, dass LM Studio jetzt aus war
         meldung_ende += ("\nDie Werkbank hat das Modell des Beraters entladen und den Server von LM Studio gestoppt "
                          "(Kit-BL-522): Ein Programm, das LM Studio braucht, findet jetzt keinen Server, bis der "

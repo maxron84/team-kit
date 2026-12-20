@@ -172,7 +172,9 @@ def lokal(tmp_path, sitzung, monkeypatch, kaefig_attrappe):  # noqa: F811 (sitzu
     return erzeugt
 
 
-def test_im_leerlauf_endet_er_wie_mit_strg_c_und_sagt_es(tmp_path, lokal):
+def test_im_leerlauf_endet_er_wie_mit_strg_c_und_sagt_es(tmp_path, lokal, monkeypatch):
+    monkeypatch.setenv("TMUX", "/tmp/tmux-1000/default,1,0")  # Welle S59: in tmux stimmt das Versprechen; ohne s. S59
+
     def leerlauf():
         raise consultant.Leerlauf("30 Minuten ohne Anfrage")
 

@@ -27,6 +27,7 @@ import ausschau
 import axel
 import bau
 import benchmark
+import berater_terminal
 import consultant
 import diagramm
 import doppel
@@ -665,7 +666,19 @@ def _benchmark(art, namen):
 
 def _consultant(entfernt=False):
     """Berater in Cline (K30, BL-37 in `Feld H`; im Kit seit Welle S7, ohne Kaefig): Vermittler zu LM Studio mit dem
-    72k, Mitschnitt nach werkbank.toml; mit entfernt (Owner 2026-11-20, Zusatz) zu OpenRouter, ohne lokales Modell."""
+    72k, Mitschnitt nach werkbank.toml; mit entfernt (Owner 2026-11-20, Zusatz) zu OpenRouter, ohne lokales Modell.
+    Seit Welle S59 (Kit-BL-540) zieht er ohne tmux zuerst in tmux um, im selben Terminal, und merkt sich dort seinen
+    Bereich: Dort startet ihn der Hook fuer Cline wieder, nirgends sonst."""
+    wurzel = Path(os.getcwd())
+    argv = berater_terminal.umzug(wurzel, ["consultant", *(["--entfernt"] if entfernt else [])])
+    if argv:
+        print(f"{PROGRAMM}: consultant: zieht in tmux um, Sitzung {berater_terminal.sitzung(wurzel)}; dort startet "
+              "Cline ihn wieder, wenn er ausgegangen ist (Kit-BL-540).", flush=True)
+        os.execvp(argv[0], argv)
+    satz = berater_terminal.hinweis(berater_terminal.bleibt())
+    if satz:
+        print(f"{PROGRAMM}: consultant: {satz}", file=sys.stderr)
+    berater_terminal.merken(wurzel)
     try:
         if entfernt:
             code, meldung = consultant.lauf_entfernt(Path(os.getcwd()))

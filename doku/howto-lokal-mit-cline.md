@@ -31,10 +31,11 @@ pflegt.
 2. **Nach jedem Lauf, den du selbst gefahren hast,** beginnst du in Cline eine
    neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter mit K1, Exit 0.“ Der Berater liest
    den Stand selbst und sagt dir, was als Nächstes kommt. Starten musst du ihn
-   dafür nicht: Läuft dein Terminal in tmux und steht es im Ordner des
-   Projekts, ohne dass dort gerade etwas läuft, tippt Cline den Befehl dort
-   selbst ein, so wie du es tätest; die Ausgabe steht dort, und Strg+C beendet
-   ihn dort. Sonst hält Cline deine Nachricht an: Dort steht dann
+   dafür nicht: Cline tippt den Befehl selbst in das Terminal des Beraters, so
+   wie du es tätest; die Ausgabe steht dort, und Strg+C beendet ihn dort. Das
+   Terminal des Beraters ist das, in dem er zuletzt lief: Beim Start zieht er
+   dort von selbst in tmux (Abschnitt 5). In ein anderes Terminal tippt Cline
+   nie. Geht das nicht, hält Cline deine Nachricht an: Dort steht dann
    „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
    und darunter „Aborted“. Das heißt: Berater starten mit
    `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
@@ -148,6 +149,7 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` (ein anderes Modell oder vLLM: Abschnitt 7, „Ein anderes Modell“) | `lms ls` |
 | Für ein Produkt in Bash `shellcheck`, in Python `ruff` | `shellcheck --version` oder `ruff --version` |
 | VSCodium mit der Erweiterung Cline | – |
+| Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
 | Das Kit unter `~/Projects/team-kit` | – |
 | Git kennt deinen Namen | `git config --global user.name` |
 
@@ -329,9 +331,12 @@ python3 team/werkbank/werkbank.py consultant
 ```
 
 Das lädt das Modell, startet einen Vermittler und zeigt die Einstellungen für
-Cline. Lass dieses Terminal laufen. Läuft es in tmux (im Ordner des Projekts
-`tmux new -s NAME`), startet Cline den Berater später selbst, wenn er nicht
-läuft (Regel 2 oben). In Cline, unter den Einstellungen, für
+Cline. Lass dieses Terminal laufen: Es ist das Terminal des Beraters. Zuerst
+zieht der Befehl darin in tmux um, in die Sitzung `berater-NAME`; du siehst
+dann unten eine grüne Leiste. Geht der Berater aus, etwa nach 30 Minuten ohne
+Anfrage, startet Cline ihn dort wieder (Regel 2 oben). Zum Ausprobieren nimmst
+du ein zweites Terminal. Fehlt tmux, sagt der Befehl es; dann einmal
+`sudo apt install tmux`. In Cline, unter den Einstellungen, für
 **Act** und für **Plan**:
 
 | Feld | Wert |
