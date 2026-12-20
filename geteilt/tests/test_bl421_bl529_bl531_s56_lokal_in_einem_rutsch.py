@@ -15,6 +15,9 @@ und nochmal von vorne installieren, also ich per Hand.“
     selbst, aber nur bei einem sauberen Vorschlag (Kit-BL-318). Nicht-interaktiv bleibt alles wie bisher.
 (3) Kit-BL-421: Die Schlussmeldung mit --lokal nennt keine Schritte fuer Claude Code mehr, nur den Berater.
 (4) Kit-BL-530: Die Anleitung erklaert die vier Fragen mit Beispielen, auch die Auslieferung.
+(5) Kit-BL-533: Beim Zweck zeigen Installer und Anleitung ein gewoehnliches Beispiel, nicht das Projekt des Owners.
+    Der Owner dazu: „Und sehr wichtig ist mir dass weiterhin das cloud team nicht verändert wird!“ Ohne --lokal stellt
+    das Interview weiter neun Fragen, mit allen Erklaerungen, ohne Commit und mit dem alten Schluss.
 
 Die pwsh-Haelfte (install.ps1) ist blind geschrieben; hier steht sie am Quelltext, der Lauf in
 plans/windows-nachweis.md.
@@ -34,6 +37,8 @@ WURZEL = Path(__file__).resolve().parents[2]
 ROLLEN = ("RALPH", "HARRY", "MARV", "FRANK", "AXEL", "ARCHITEKT")
 ZWECK_TODO = "TODO: in AGENTS.md nachtragen — ein Satz, wofür es das Projekt gibt"
 COMMIT = "chore: T.E.A.M. eingerichtet"
+# Kit-BL-533, der Owner: „Als Beispiel im Installer bitte etwas gewöhnlicheres verwenden“
+BEISPIEL = "Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser."
 
 
 def _lauf(ziel, *schalter, eingabe=None, umgebung_dazu=None):
@@ -90,6 +95,7 @@ def test_lokal_fragt_vier_fragen_und_committet_selbst(tmp_path):
     ziel = _projekt(tmp_path)
     aus = _lauf(ziel, "--lokal", "--nur-bash", eingabe="Zählt die Tore einer Liga.\n\n\n\n")
     assert "Aufnahme-Interview — vier Fragen (local kit)" in aus and "neun Fragen" not in aus, aus[:3000]
+    assert f"Beispiel: {BEISPIEL}" in aus and "Fußballliga" not in aus, "Kit-BL-533"
     for frage in ("1. Wofür gibt es das Projekt?", "2. In welcher Sprache schreibt das Team dein Programm",
                   "3. Womit ist es gebaut?", "4. Wie kommt das Programm zu seinen Nutzern?"):
         assert frage in aus, frage
@@ -220,6 +226,32 @@ def test_ohne_lokal_bleiben_wege_und_schluss(tmp_path):
     assert "Alle sechs Rollen" not in aus
 
 
+def test_ohne_lokal_fragt_das_interview_weiter_neun_fragen(tmp_path):
+    """Kit-BL-533: Das Cloud-Team bleibt, wie es ist. Interaktiv ohne --lokal: neun Fragen samt Erklaerungen, die
+    Rueckfrage zu src/, CLAUDE.md, die Wege auf entfernt, kein Commit und der alte Schluss."""
+    ziel = _projekt(tmp_path)
+    # Projektname, Programmcode, Rueckfrage zu src/, Tests, Plaene, weiterer Code, Pruefbefehl, Technik, Konten,
+    # Commit-Modus
+    antworten = ("liga", "", "", "", "", "", "python3 -m pytest -q tests", "Python 3 unter src/, Tests mit pytest",
+                 "", "")
+    aus = _lauf(ziel, eingabe="\n".join(antworten) + "\n")
+    assert "Aufnahme-Interview — neun Fragen" in aus and "vier Fragen" not in aus
+    for lang in ("In welchem Ordner liegt dein Programmcode?", "Gibt es EINEN Befehl, der zeigt",
+                 "Auf welches Konto sollen die Kosten", "Den Ordner 'src/' gibt es in diesem Projekt nicht."):
+        assert lang in aus, lang
+    assert not (ziel / "AGENTS.md").exists()
+    claude = (ziel / "CLAUDE.md").read_text(encoding="utf-8")
+    assert claude.startswith("# CLAUDE.md — liga\n"), claude[:80]
+    assert "| Tech-Stack | Python 3 unter src/, Tests mit pytest |" in claude
+    assert "| Deploy | TODO: in CLAUDE.md nachtragen |" in claude
+    sh = (ziel / "team.config.sh").read_text(encoding="utf-8")
+    assert 'TEAM_SMOKE_TEST="${TEAM_SMOKE_TEST:-python3 -m pytest -q tests}"' in sh
+    assert _wege(ziel) == {"sh": dict.fromkeys(ROLLEN, "entfernt"), "ps1": dict.fromkeys(ROLLEN, "entfernt")}
+    assert h5a._git(ziel, "log", "-1", "--format=%s") == "init", "ohne --lokal committet er nicht selbst"
+    schluss = _schluss(aus)
+    assert "Nächste Schritte im Zielprojekt" in schluss and "Weiter mit dem Berater" not in schluss
+
+
 # --- (4) die Anleitung ---------------------------------------------------------------------------------------------
 
 def test_die_anleitung_erklaert_die_vier_fragen():
@@ -228,7 +260,8 @@ def test_die_anleitung_erklaert_die_vier_fragen():
         pytest.skip("Die Anleitung liegt nur im Kit.")
     howto = " ".join(pfad.read_text(encoding="utf-8").split())
     for satz in ("### Vier Fragen, der Rest geht von selbst",
-                 "| 1. Zweck | ein Satz, wofür es das Projekt gibt |",
+                 f"| 1. Zweck | ein Satz, wofür es das Projekt gibt | {BEISPIEL} |",
+                 f"| Zweck | {BEISPIEL} |",
                  "| 2. Sprache | `python` oder `bash` | Enter (`python`) |",
                  "| 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im "
                  "Terminal, nur CLI.) |",
@@ -249,7 +282,7 @@ def test_die_anleitung_erklaert_die_vier_fragen():
                  "cd ~ && rm -rf ~/Projects/NAME; echo \"Exit $?\"",
                  "cd $HOME; Remove-Item -Recurse -Force $HOME\\Projects\\NAME; Test-Path $HOME\\Projects\\NAME"):
         assert satz in howto, satz
-    for alt in ("drei Dateien einstellen", "Die Punkte 5 bis 7 dort gelten für Claude Code",
+    for alt in ("drei Dateien einstellen", "Die Punkte 5 bis 7 dort gelten für Claude Code", "Fußballliga",
                 "ersetzt du `'entfernt'` durch `'lokal'`"):
         assert alt not in howto, alt
 
@@ -273,6 +306,7 @@ def test_die_pwsh_haelfte_steht_wie_die_bash_haelfte():
                  "if ($Lokal) { return }  # Kit-BL-531",
                  'Kopf "Aufnahme-Interview — vier Fragen (local kit)"',
                  "$Zweck = Frage 'ZWECK' 'Zweck' ''",
+                 '"   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberflaeche",',
                  "$Sprache = Frage 'SPRACHE' 'Sprache' 'python'",
                  "$Deploy = Frage 'DEPLOY' 'Auslieferung' $deployVorgabe",
                  "$deployVorgabe = 'Keine: läuft aus dem Ordner im Terminal, nur CLI.'",

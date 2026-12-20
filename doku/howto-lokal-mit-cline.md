@@ -226,7 +226,7 @@ entscheidest. Enter nimmt den Vorschlag in [Klammern].
 
 | Frage | Was du eingibst | Beispiel |
 |---|---|---|
-| 1. Zweck | ein Satz, wofür es das Projekt gibt | Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse. |
+| 1. Zweck | ein Satz, wofür es das Projekt gibt | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
 | 2. Sprache | `python` oder `bash` | Enter (`python`) |
 | 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
@@ -282,7 +282,7 @@ Beispiel:
 
 | Zeile | Beispiel |
 |---|---|
-| Zweck | Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse. |
+| Zweck | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
 | Technik | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | Prüfbefehl | `python3 -m pytest -q tests` |
 | Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |

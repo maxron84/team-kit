@@ -2441,8 +2441,8 @@ Erklaerung @("Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt,",
 $techVorgabe = 'TODO: in ' + $Regeln + ' nachtragen'
 if ($Lokal -and $Interaktiv) {
     Lokal-Erklaerung @("1. Wofuer gibt es das Projekt? Ein Satz, wie du es jemandem erklaeren wuerdest.",
-                       "   Beispiel: Simuliert eine Fussballliga von Spieltag 1 bis zum Saisonende",
-                       "   und zeigt Tabelle und Ergebnisse.")
+                       "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberflaeche",
+                       "   im Browser.")
     $Zweck = Frage 'ZWECK' 'Zweck' ''
     Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python oder bash?")
     $Sprache = Frage 'SPRACHE' 'Sprache' 'python'

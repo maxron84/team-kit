@@ -2201,7 +2201,7 @@ erklaerung "Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt," \
 TECH_VORGABE="TODO: in $REGELN nachtragen"
 if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
     lokal_erklaerung "1. Wofür gibt es das Projekt? Ein Satz, wie du es jemandem erklären würdest." \
-        "   Beispiel: Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse."
+        "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser."
     frage ZWECK "Zweck" ""
     lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python oder bash?"
     frage SPRACHE "Sprache" "python"
