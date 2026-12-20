@@ -739,9 +739,10 @@ function Pytest-Mitschnitt {
          der Aufrufer lesen unveraendert weiter, und wer das Log verschickt,
          verschickt kein eingeruecktes Zerrbild.
 
-      Rueckgabe: der Exit-Code von pytest.
+      Rueckgabe: der Exit-Code von pytest. Seit Welle S54 (Kit-BL-524) nimmt er
+      auch die Suite der Werkbank (-Ordner team/werkbank/tests).
     #>
-    param([hashtable]$Pt, [string]$Log)
+    param([hashtable]$Pt, [string]$Log, [string]$Ordner = 'team/tests')
 
     # Nur fuer diesen Aufruf: `2>&1` macht aus Fremdprozess-stderr Fehlerobjekte
     # im Datenstrom. Unter 'Stop' waere die erste stderr-Zeile von pytest ein
@@ -752,7 +753,7 @@ function Pytest-Mitschnitt {
     $env:PYTHONUNBUFFERED = '1'
     try {
         $vorab = $Pt.Vorab
-        & $Pt.Befehl @vorab -q team/tests 2>&1 |
+        & $Pt.Befehl @vorab -q $Ordner 2>&1 |
             Tee-Object -FilePath $Log |
             ForEach-Object { Write-Host "      $_" }
         return $LASTEXITCODE
@@ -1416,10 +1417,10 @@ function Werkbank-Selbsttest {
     param([hashtable]$Pt)
     if (-not (Test-Path -LiteralPath (Join-Path $Ziel 'team\werkbank\tests') -PathType Container)) { return $true }
     $log = Join-Path ([System.IO.Path]::GetTempPath()) "team-werkbank-pytest-$PID-$(Get-Date -Format 'yyyyMMddHHmmss').log"
-    $ErrorActionPreference = 'Continue'
-    $vorab = $Pt.Vorab
-    & $Pt.Befehl @vorab -q team/werkbank/tests *> $log
-    $rc = $LASTEXITCODE
+    # Kit-BL-524 (Welle S54): sichtbar wie die Regressionstests (BL-179); bis dahin
+    # lief die Suite vollstaendig ins Log, und im Feld sah der Installer eingefroren aus.
+    Write-Host '  Suite der Werkbank, einige Minuten:'
+    $rc = Pytest-Mitschnitt -Pt $Pt -Log $log -Ordner 'team/werkbank/tests'
     if ($rc -eq 0) {
         $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
         Gruen "  [ok] Suite der Werkbank gruen ($($zeile.Matches[0].Value))"

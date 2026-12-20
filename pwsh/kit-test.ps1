@@ -119,12 +119,12 @@ function Suite-Mitschnitt {
 
       Rueckgabe: der Exit-Code von pytest.
     #>
-    param([string]$Arbeitsordner, [string]$Log, [string]$Befehl, [string[]]$Vorab)
+    param([string]$Arbeitsordner, [string]$Log, [string]$Befehl, [string[]]$Vorab, [string]$Ordner = 'team/tests')
     Push-Location $Arbeitsordner
     $gemerkt = $env:PYTHONUNBUFFERED
     $env:PYTHONUNBUFFERED = '1'
     try {
-        & $Befehl @Vorab -q team/tests 2>&1 |
+        & $Befehl @Vorab -q $Ordner 2>&1 |
             Tee-Object -FilePath $Log |
             ForEach-Object { Zeile $_ }
         return $LASTEXITCODE
@@ -659,11 +659,10 @@ $ignore = Get-Content -LiteralPath (Join-Path $lokalZiel '.gitignore') -ErrorAct
 Pruefe '-Lokal: /notizen/ in der .gitignore' (@($ignore) -contains '/notizen/') $true
 if ($ptBefehl) {
     $werkbankLog = Join-Path $basis 'werkbank-pytest.log'
-    Push-Location $lokalZiel
-    try {
-        & $ptBefehl -m pytest -q -p no:cacheprovider team/werkbank/tests *> $werkbankLog
-        $werkbankGruen = ($LASTEXITCODE -eq 0)
-    } finally { Pop-Location }
+    # Kit-BL-524 (Welle S54): sichtbar wie team/tests (BL-179); bis dahin ganz ins Log.
+    $rcWerkbank = Suite-Mitschnitt $lokalZiel $werkbankLog $ptBefehl @('-m', 'pytest', '-p', 'no:cacheprovider') `
+        -Ordner 'team/werkbank/tests'
+    $werkbankGruen = ($rcWerkbank -eq 0)
     Pruefe 'Suite der Werkbank in der Installation grün' $werkbankGruen $true
     if (-not $werkbankGruen) { Get-Content -Tail 20 $werkbankLog | ForEach-Object { Zeile $_ } }
     # Kit-BL-423 (Welle S15b): Seit S15a legt -Lokal statt der CLAUDE.md eine AGENTS.md an;

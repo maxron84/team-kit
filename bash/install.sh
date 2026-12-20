@@ -865,6 +865,13 @@ pytest_mitschnitt() {
     local log="$1"; shift
     PYTHONUNBUFFERED=1 "$@" -q team/tests 2>&1 | tee "$log" | sed 's/^/      /'
 }
+# Kit-BL-524 (Welle S54): dasselbe fuer die Suite der Werkbank. Sie lief bis
+# dahin vollstaendig ins Log; im Feld stand nach „Regressionstests gruen“
+# minutenlang nichts, und der Owner hielt den Installer fuer eingefroren.
+werkbank_mitschnitt() {
+    local log="$1"; shift
+    PYTHONUNBUFFERED=1 "$@" -q team/werkbank/tests 2>&1 | tee "$log" | sed 's/^/      /'
+}
 
 # --- Die Werkbank des local kit (Skizze H, Welle S5a) -------------------------
 # Nur mit --lokal, oder bei einem Update in ein Projekt, das sie schon hat
@@ -1015,7 +1022,8 @@ werkbank_selbsttest() {  # werkbank_selbsttest <pytest-aufruf…>
     [ -d "$ZIEL/team/werkbank/tests" ] || return 0
     local log
     log="$(mktemp "${TMPDIR:-/tmp}/team-werkbank-pytest.XXXXXX")"
-    if (cd "$ZIEL" && unset "${!TEAM_@}" && PYTHONUNBUFFERED=1 "$@" -q team/werkbank/tests > "$log" 2>&1); then
+    printf '  · Suite der Werkbank, einige Minuten:\n'  # Kit-BL-524: sichtbar wie die Regressionstests (BL-179)
+    if (cd "$ZIEL" && unset "${!TEAM_@}" && werkbank_mitschnitt "$log" "$@"); then
         gruen "  ✓ Suite der Werkbank grün ($(grep -oE '[0-9]+ passed' "$log" | head -1))"
     else
         rot "  ✗ Suite der Werkbank NICHT grün — Log: $log"

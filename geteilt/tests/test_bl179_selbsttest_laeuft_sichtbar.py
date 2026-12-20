@@ -58,14 +58,22 @@ UMLEITUNG = re.compile(r"\*>\s*\$?[\w'\"./-]|>\s*[\"'$./\w-]+\s+2>&1")
 #   schlaegt, wird abgeschaltet statt befolgt (`BL-143`) — die Unterscheidung
 #   ist deshalb kein Feinschliff, sondern die Bedingung dafuer, dass er
 #   ueberhaupt etwas wert ist.
-ZIELORDNER = ("team/tests", "geteilt/tests")
+ZIELORDNER = ("team/tests", "geteilt/tests",
+              # Kit-BL-524 (Welle S54): Die Suite der Werkbank lief in beiden Installern und beiden
+              # Selbsttests vollstaendig ins Log; der Waechter sah sie nicht, weil er nur diese zwei
+              # Ordner kannte. Im Feld hielt der Owner den Installer darum fuer eingefroren.
+              "team/werkbank/tests", "geteilt/werkbank/tests")
 # `--collect-only` zaehlt Faelle und wird AUSGEWERTET, nicht angesehen; es
 # dauert Sekunden. `--version` ist die Probe von oben.
 KEIN_LAUF = ("--collect-only", "--version")
+# Kit-BL-524 (Welle S54): Kommt der Befehl aus einer Variable ("$@" in install.sh, $Pt.Befehl in install.ps1),
+# steht das Wort pytest nicht in der Zeile. Ein solcher Lauf gibt sich an „-q <Testordner>“ zu erkennen; der
+# Waechter sah ihn darum nicht, und die Suite der Werkbank lief in beiden Installern stumm.
+LAUF_OHNE_NAMEN = re.compile(r"(?:^|\s)-q\s+[\"']?(?:team|geteilt)/(?:werkbank/)?tests\b")
 
 
 def _ist_stummer_lauf(zeile):
-    if "pytest" not in zeile:
+    if "pytest" not in zeile and not LAUF_OHNE_NAMEN.search(zeile):
         return False
     if any(w in zeile for w in KEIN_LAUF):
         return False
@@ -129,7 +137,11 @@ def test_die_gattungspruefung_sieht_durch_fortsetzungszeilen():
             '        > "$Z.log" 2>&1); then\n')
     pwsh = "& $pt -m pytest -q `\n    team/tests *> $log\n"
     kommentar = "# die alte Bauart \\\n& $pt -m pytest -q team/tests *> $log\n"
-    for text, soll in ((bash, [1]), (pwsh, [1]), (kommentar, [2])):
+    # Kit-BL-524 (Welle S54): der Befehl aus einer Variable, wie die Suite der Werkbank in beiden Installern lief
+    variable = ('if (cd "$Z" && unset "${!TEAM_@}" && PYTHONUNBUFFERED=1 "$@" -q team/werkbank/tests '
+                '> "$log" 2>&1); then\n')
+    variable_pwsh = "& $Pt.Befehl @vorab -q team/werkbank/tests *> $log\n"
+    for text, soll in ((bash, [1]), (pwsh, [1]), (kommentar, [2]), (variable, [1]), (variable_pwsh, [1])):
         treffer = [nr for nr, zeile in _logische_zeilen(text)
                    if not zeile.strip().startswith("#") and _ist_stummer_lauf(zeile)]
         assert treffer == soll, (text, treffer)

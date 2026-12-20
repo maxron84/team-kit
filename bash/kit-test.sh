@@ -52,6 +52,13 @@ suite_mitschnitt() {
     local log="$1"; shift
     PYTHONUNBUFFERED=1 "$@" -m pytest team/tests -q 2>&1 | tee "$log" | sed 's/^/      /'
 }
+# Kit-BL-524 (Welle S54): dasselbe fuer die Suite der Werkbank in der Installation;
+# sie lief bis dahin vollstaendig ins Log (BL-179 sah nur team/tests und geteilt/tests).
+werkbank_mitschnitt() {
+    local log="$1"; shift
+    PYTHONUNBUFFERED=1 "$@" -m pytest -q -p no:cacheprovider team/werkbank/tests 2>&1 | tee "$log" \
+        | sed 's/^/      /'
+}
 # Seit der Bahn-Trennung liegt dieses Skript unter bash/. Gearbeitet wird
 # weiterhin von der KIT-WURZEL aus — alle Pruefungen unten nennen ihre
 # Pfade bahnweise (bash/, pwsh/, geteilt/), und genau das ist der Punkt:
@@ -646,8 +653,7 @@ if ! grep -qxF '/notizen/' "$LOKAL_ZIEL/.gitignore"; then
     exit 1
 fi
 gruen "  ✓ --lokal: team/werkbank/ samt Messstand (S5d), werkbank.toml, TEAM_PROGRAMM_BAU, /notizen/"
-if ! (cd "$LOKAL_ZIEL" && "$KIT_PYTHON" -m pytest -q -p no:cacheprovider team/werkbank/tests \
-        > "$LOKAL_ZIEL.werkbank.log" 2>&1); then
+if ! (cd "$LOKAL_ZIEL" && werkbank_mitschnitt "$LOKAL_ZIEL.werkbank.log" "$KIT_PYTHON"); then
     rot "  ✗ Die Suite der Werkbank ist in der Installation rot — Log: $LOKAL_ZIEL.werkbank.log"
     tail -20 "$LOKAL_ZIEL.werkbank.log" >&2
     exit 1
