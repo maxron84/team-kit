@@ -775,6 +775,44 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S62 — Cline findet das Terminal des Beraters auch ohne Merkzettel (gebaut am 2026-12-20)
+
+Nach dem Update von `Feld L` auf S61 schrieb der Owner: „Jetzt startet cline den consultant nicht mehr“. Nachgesehen, nur
+lesend: Der Berater war seit dem Update nicht gelaufen (das Protokoll von LM
+Studio endet um 20:42, das Update kam um 20:42:20), also gab es keinen
+Merkzettel unter `notizen/consultant/bereich`. Eine Sitzung `berater-<Ordner>`
+gab es auch nicht. Im Projekt lagen zwei Terminals von VSCodium: eines, in dem
+der Owner um 21:01:55 tmux von Hand gestartet hatte (Sitzung „4“), und eines
+ohne tmux. Seit S59 tippt der Hook nur in das gemerkte Terminal oder in die
+Sitzung des Beraters; er fand also kein Ziel, und Cline zeigte um 21:01:42 und
+21:02:09 „Aborted“. Den vierten Schritt der Anleitung zum Update, den Berater
+einmal von Hand zu starten, zeigt das Protokoll nicht. Ebenso wäre es nach jedem
+Neustart von VSCodium gekommen: Die alte Sitzung hängt dann an keinem
+Bildschirm, und die neue kennt der Berater nicht. Dazu ein Rest aus derselben
+Anleitung: Ihr dritter Schritt löschte `plans/kit-meldungen/`, nachdem der
+Berater die Meldung um 20:41:53 committet hatte; die Löschung steht im Feld noch
+offen.
+
+Behoben in S62 (`BL-548`): Erreichbar ist für den Hook nur, was an einem
+Bildschirm hängt. Ist weder der gemerkte Bereich noch die Sitzung des Beraters
+erreichbar, gilt das einzige erreichbare Terminal mit tmux im Ordner des
+Projekts als seins. Bei zweien rät der Hook nicht, auch wenn eines belegt oder
+verdeckt ist; ist der gemerkte Bereich erreichbar, aber nicht frei, auch
+nicht. Ein Terminal ohne tmux, wie das zum Ausprobieren, sieht der Hook
+ohnehin nicht. Lief der Berater zuletzt ohne tmux, vermerkt er das jetzt im
+Merkzettel, statt ihn zu löschen; dann rät der Hook nicht, wie die Meldung
+beim Ende ohne tmux es sagt. Das Versprechen aus „2A“, nie in das Terminal,
+in dem der Mensch gerade ausprobiert, gilt so für den Aufbau der Anleitung
+(ausprobiert wird im Terminal ohne tmux); die Anleitung sagt es in Regel 2 mit
+einem Beispiel, in Abschnitt 5 und in einer Zeile von „Wenn etwas hakt“.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S62 | `cline_hook.ziele` mit erreichbar und dem einzigen Terminal im Projekt, `cline_hook.merkzettel`, `OHNE_TMUX`; `berater_terminal.merken` vermerkt ohne tmux; Anleitung (`BL-548`) | S |
+
+**S62 gebaut** (`0a9207e`, 2026-12-20). Gegenprobe 16 von 16. Werkbank-Suite 3007
+passed vor dem Commit. Die Zahlen im README ändern sich nicht.
+
 ## S61 — Was Kaskade 1 und 2 in `Feld L` zeigten (gebaut am 2026-12-20)
 
 Nach S60 schrieb der Owner: „Es ist eine Analyse erforderlich, das kit arbeitet nicht gut.“ Claude las nur lesend den Verlauf von

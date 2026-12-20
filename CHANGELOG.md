@@ -1698,6 +1698,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Cline findet das Terminal des Beraters auch ohne Merkzettel** (`BL-548`; Skizze H, Welle S62). Nach
+  dem Update auf S61 startete Cline den Berater nicht mehr: Er hatte sich noch kein Terminal gemerkt, und
+  der Hook tippte nur dorthin. Kennt Cline sein Terminal nicht oder hängt es an keinem Bildschirm mehr,
+  gilt jetzt das einzige Terminal mit tmux im Projekt als seins; bei zweien rät Cline nicht, und ein
+  Terminal ohne tmux, wie das zum Ausprobieren, bekommt nie etwas. Die Anleitung sagt es mit einem Beispiel.
+
 - **Was zwei Kaskaden im nächsten Feld zeigten** (`BL-541`, `BL-543` bis `BL-547`; Skizze H, Welle S61). `plan`
   darf den Startblock in einer Stufe anlegen, die eine Datei ändert; bisher verwarf es ihn, und das Modell
   ließ den Einstieg weg. Der Bau verlangt den Startblock auch beim Ändern, und ein neues `# noqa` zählt

@@ -296,7 +296,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S61, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S62, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -329,6 +329,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S59 | Der Berater zieht von selbst in tmux, im selben Terminal, und Cline startet ihn nur dort neu, nie in einem anderen Terminal | im Feld lief er ohne tmux, und Cline konnte ihn nach 30 Minuten Leerlauf nicht wieder starten |
 | S60 | Ein neuer Einstieg in Python ohne Startblock scheitert im Bau; eine Stufe darf ihn nachtragen; `plan` nimmt eine Naht, die das Modell wie ein Paket schreibt | die Handabnahme danach: Der Aufruf tat nichts, und der Plan, der den Startblock nachtragen sollte, hielt zweimal |
 | S61 | `plan` darf den Startblock in einer Stufe anlegen; der Bau verlangt ihn auch beim Ändern; ein neues `# noqa` ist ein Befund; die Handabnahme warnt vor einem Einstieg ohne Startblock; die Zeiten ohne LM Studio nur bei einem Programm mit Modell; `from src import …` richtet der Testschreiber | eine Analyse auf Wunsch des Owners: Kaskade 1 und 2 im nächsten Feld |
+| S62 | Kennt Cline das Terminal des Beraters nicht (gleich nach einem Update, nach einem Neustart von VSCodium), gilt das einzige Terminal mit tmux im Projekt als seins; bei zweien rät es nicht | nach dem Update auf S61 startete Cline den Berater nicht mehr |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -362,7 +363,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (450 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (451 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -771,7 +772,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-547` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-548` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -841,9 +842,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-547`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-548`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (450 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (451 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -860,7 +861,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-547`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-547`; die Mechanik dafür ist der
+  `BL-548`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

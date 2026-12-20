@@ -1272,3 +1272,8 @@ Eine Analyse von Kaskade 1 und 2 im nächsten Feld fand fünf Ursachen; behoben
 sind sie in `BL-541` (Nachtrag) und `BL-543` bis `BL-547`: der Startblock in
 plan und Bau, `# noqa` als Befund, die Warnung in der Handabnahme, die Zeiten
 ohne LM Studio nur bei einem Programm mit Modell und `src` wie ein Paket.
+
+**S62 gebaut am 2026-12-20** (`0a9207e`), auf das Wort des Owners nach dem Update: „Jetzt startet cline den consultant nicht mehr“.
+Der Hook von S59 tippte nur in das Terminal, das sich der Berater gemerkt hatte, und nach dem Update
+gab es keins. Kennt Cline sein Terminal nicht oder hängt es an keinem Bildschirm mehr, gilt jetzt
+das einzige Terminal mit tmux im Projekt als seins; bei zweien rät es nicht (`BL-548`).

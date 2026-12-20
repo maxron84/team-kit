@@ -167,7 +167,8 @@ sqlite und REST, Welle S57 (`BL-534`, `BL-535`, abgetragen), das Diagramm des Pr
 (`BL-538`) und eine Karte für das Modell (`BL-539`). Der Berater zieht von selbst in tmux, Welle
 S59 (`BL-540`, abgetragen); ein Einstieg ohne Startblock und eine Naht wie ein Paket, Welle S60
 (`BL-541`, `BL-542`, abgetragen); was zwei Kaskaden im nächsten Feld zeigten, Welle S61
-(`BL-543` bis `BL-547`, abgetragen).
+(`BL-543` bis `BL-547`, abgetragen); Cline findet das Terminal des Beraters auch ohne Merkzettel,
+Welle S62 (`BL-548`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
