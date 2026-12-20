@@ -1227,4 +1227,5 @@ und der Wächter für stumme Läufe sieht auch sie (`BL-524`).
 **S55 gebaut am 2026-12-20** (`744e3d3`), auf Wunsch des Owners: Das local
 kit installiert unter Linux nur die bash-Bahn, der Installer nennt am Ende
 die Bahnen (`BL-525`), und ein Update stellt sie um: nur bash, nur pwsh oder
-beide (`BL-526`).
+beide (`BL-526`); die Anleitung erklärt die Fragen des Installers mit
+Beispielen (`BL-527`).

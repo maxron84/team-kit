@@ -159,7 +159,7 @@ der Lauf danach zeigte, Welle S51 (`BL-513` bis `BL-517`, abgetragen), was die H
 danach zeigte, Welle S52 (`BL-518` bis `BL-520`, abgetragen), was die nächste Handabnahme zeigte,
 Welle S53 (`BL-521` bis `BL-523`, abgetragen), der stumme Selbsttest beim
 Installieren, Welle S54 (`BL-524`, abgetragen), die Bahnen beim
-Installieren und per Update, Welle S55 (`BL-525`, `BL-526`, abgetragen).
+Installieren und per Update, Welle S55 (`BL-525` bis `BL-527`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

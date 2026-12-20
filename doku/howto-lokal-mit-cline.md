@@ -152,7 +152,8 @@ bash ~/Projects/team-kit/bash/install.sh ~/Projects/NAME --lokal --nur-bash
 Windows brauchst du hier nicht. Umstellen geht später mit einem Update (siehe
 „Ein Update des Kits“).
 
-Der Installer fragt neun Dinge. Wo du nichts weißt, drück Enter:
+Der Installer fragt neun Dinge. Sieben beantwortest du mit Enter; er nimmt dann
+den Vorschlag in Klammern. Zwei tippst du ein: den Prüfbefehl und die Technik.
 
 | Frage | Antwort |
 |---|---|
@@ -161,10 +162,37 @@ Der Installer fragt neun Dinge. Wo du nichts weißt, drück Enter:
 | Ordner für Tests | Enter (`tests/`) |
 | Ordner für Pläne und Berichte | Enter (`plans/`) |
 | Weiterer Code | Enter (keiner) |
-| Prüfbefehl | `python3 -m pytest -q tests`, wenn die Tests pytest sind; sonst Enter. Das `tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die rund 5500 Tests des Kits unter `team/` ein |
-| Technik in einer Zeile | etwa `Bash 5 unter src/, Tests mit pytest`, sonst Enter |
+| Prüfbefehl | `python3 -m pytest -q tests`, immer, auch für ein Programm in Bash |
+| Technik in einer Zeile | ein Satz, siehe die Beispiele unten |
 | Kostenkonten | Enter (`produkt`) |
 | Architekt committet selbst? | Enter (`n`) |
+
+**Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
+Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist. Darum
+ist die Antwort immer dieselbe:
+
+```text
+python3 -m pytest -q tests
+```
+
+Das `tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die
+rund 5500 Tests des Kits unter `team/` ein. Der Befehl steht danach in der
+`AGENTS.md`, die Cline bei jeder Anfrage mitliest.
+
+**Die Technik** ist ein Satz: welche Sprache, wo der Code liegt, welche
+Bausteine dein Programm braucht und womit getestet wird. Auch sie liest Cline
+bei jeder Anfrage mit; je genauer sie ist, desto besser passt, was das Modell
+schreibt. Beispiele:
+
+| Dein Projekt | Technik in einer Zeile |
+|---|---|
+| ein Programm in Python, das seine Daten in einer Datenbank hält | `Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest` |
+| ein Programm in Python ohne Datenbank | `Python 3 unter src/, Tests mit pytest` |
+| ein Werkzeug in Bash für das Terminal | `Bash 5 unter src/, Tests mit pytest` |
+| ein Werkzeug in Bash, das andere Programme aufruft | `Bash 5 unter src/, ruft git und sed auf, Tests mit pytest` |
+
+Hast du beim Prüfbefehl oder bei der Technik nur Enter gedrückt, steht dort
+später in der `AGENTS.md` ein `TODO`; was dann zu tun ist, steht in Schritt 3.
 
 Danach läuft ein Selbsttest, rund acht Minuten. Am Ende steht unter „Nächste
 Schritte“ bei Punkt 3 ein Commit in zwei Zeilen, beide beginnen mit `git -C`:
@@ -176,14 +204,31 @@ gelten für Claude Code (eine Sitzung mit Opus, Kosten in USD); im local kit
 
 Öffne den Ordner in VSCodium: `codium ~/Projects/NAME`.
 
-1. **`werkbank.toml`:** Unter `[techstack]` steht `stack = "python"`. Ist dein
-   Produkt Bash, schreib `stack = "bash"`.
+1. **`werkbank.toml`:** Unter `[techstack]` steht `stack = "python"`. Für ein
+   Programm in Python lässt du es so. Ist dein Produkt Bash, schreib
+   `stack = "bash"`.
 2. **`team.config.sh`:** Hier steht, wer welche Rolle fährt. Anfangs ist es
    überall `entfernt` (Claude Code). Mit Suchen und Ersetzen (Strg+H) ersetzt
    du `:-entfernt}` durch `:-lokal}`. Es sind genau sechs Stellen: Ralph,
    Harry, Marv, Frank, Axel und der Architekt.
 3. **`AGENTS.md`:** Trag Zweck, Technik und Auslieferung ein, wo `TODO` steht.
-   Diese Datei liest Cline in jeder Anfrage mit.
+   Diese Datei liest Cline in jeder Anfrage mit; ein Satz je Zeile reicht.
+   Ein Beispiel für ein Programm, das eine Fußballliga simuliert:
+
+   | Zeile | Beispiel |
+   |---|---|
+   | Zweck | Simuliert eine Fußballliga von Spieltag 1 bis zum Saisonende und zeigt Tabelle und Ergebnisse. |
+   | Technik | Python 3 unter `src/`, Datenbank mit sqlite3, Tests mit pytest |
+   | Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |
+
+   Steht beim Prüfbefehl ein `TODO`, hast du ihn beim Installieren
+   übersprungen. Dann installierst du neu, solange Schritt 4 noch nicht gemacht
+   ist: zuerst die Installation wegräumen (das löscht alles, was noch nicht
+   committet ist; deinen ersten Commit nicht), dann Schritt 2 noch einmal.
+
+   ```bash
+   git -C ~/Projects/NAME clean -fd; echo "Exit $?"
+   ```
 
 ## 4. Die Einrichtung committen
 

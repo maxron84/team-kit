@@ -390,7 +390,7 @@ hinten.
 | S52 | Was die Handabnahme von Kaskade 12 zeigte: der Hinweis, dass LM Studio aus war, nur in einer Anfrage, darum eine Kaskade auf eine falsche Ursache; nach einem Update die Zeile zum Abtippen; nach einer Verdichtung ein angehaltener Plan ohne neue Antwort — **gefunden 2026-12-18 in `Feld K`, auf das Wort des Owners gelesen; S52 gebaut 2026-12-19** | `BL-518` bis `BL-520` | M |
 | S53 | Was die Handabnahme von Kaskade 13 zeigte: drei Fragen in einer Nachricht mit „jeweils A, B oder C“; ein Versuch, während LM Studio aus war, als Grund für die nächste Kaskade; der Hinweis eines späteren Starts auf die Handabnahme bezogen — **gefunden 2026-12-19 in `Feld K`, auf das Wort des Owners gelesen; S53 gebaut 2026-12-19** | `BL-521` bis `BL-523` | M |
 | S54 | Der stumme Selbsttest beim Installieren: die Suite der Werkbank sechs Minuten ohne Ausgabe — **gefunden 2026-12-20 in `Feld L`, auf das Wort des Owners; S54 gebaut 2026-12-20** | `BL-524` | S |
-| S55 | Die Bahnen beim Installieren und per Update: unter Linux nur bash, das Update stellt um — **gefunden 2026-12-20 in `Feld K` und `Feld L`, auf das Wort des Owners; S55 gebaut 2026-12-20** | `BL-525`, `BL-526` | M |
+| S55 | Die Bahnen beim Installieren und per Update: unter Linux nur bash, das Update stellt um — **gefunden 2026-12-20 in `Feld K` und `Feld L`, auf das Wort des Owners; S55 gebaut 2026-12-20** | `BL-525` bis `BL-527` | M |
 | — | Abnahmekaskaden: nach S2 in `Feld H` — **gelaufen 2026-12-06 (Kaskade 44), Axel offen** —, das neue Feld nach S6 — **`Feld J`, angelegt 2026-12-08, plant nach S8; der sechste Plan von Kaskade 1 blieb, 2026-12-10** | `BL-377` bis `BL-381` | Owner |
 
 **Danach**, im Standard-Kit: die Abnahme als Phase (`BL-340` Teil B, die alte
@@ -806,9 +806,16 @@ zugleich behandelt. Beides fiel an einem Wegwerf-Projekt auf, bevor ein Test
 lief. `install.sh` ersetzte Claude dabei stets atomar, damit ein laufender
 Installer seine alte Fassung weiterliest.
 
+Für die zweite Installation von `Feld L` gab Claude dem Owner die Antworten auf
+die Fragen des Installers im Chat (überall Enter, außer Prüfbefehl und Technik).
+Der Owner zitierte sie und schrieb: „Sowas muss im howto ausreichend
+verständlich und ausführlich mit Beispielen hinterlegt sein!“ Die Anleitung sagt
+das jetzt in Schritt 2 und 3, mit Beispielen (`BL-527`); die Tabellenzeile, die
+`BL-423` verlangt, blieb wörtlich.
+
 | Welle | Was | Größe |
 |---|---|---|
-| S55 | `kit_stand.py unveraendert`; in `install.sh` `bahn_kitdateien`, `UNVERAENDERT_VORHER`, das Entfernen der abgewählten Bahn im Update und `bahnen_satz`; dasselbe in `install.ps1` (blind); Anleitung und README mit `--nur-bash` (`BL-525`, `BL-526`) | M |
+| S55 | `kit_stand.py unveraendert`; in `install.sh` `bahn_kitdateien`, `UNVERAENDERT_VORHER`, das Entfernen der abgewählten Bahn im Update und `bahnen_satz`; dasselbe in `install.ps1` (blind); Anleitung und README mit `--nur-bash`; die Anleitung erklärt die neun Fragen mit Beispielen (`BL-525` bis `BL-527`) | M |
 
 **S55 gebaut** (`744e3d3`, 2026-12-20). Gegenprobe 11 von 11. Mit der neuen
 Testdatei stiegen die Zahlen im README: 339 Dateien, 264 Testdateien, 3106
