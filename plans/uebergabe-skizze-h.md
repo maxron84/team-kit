@@ -807,6 +807,15 @@ auf diesem Rechner. Das ist dem Owner gesagt; gefragt, ob er SearXNG schon jetzt
 vorbereitet haben will (A) oder den Feldtest abwartet (B). Der Feldtest der Suche
 ist der Auftrag von Kaskade 5: Findet `suche` die Doku, und übernimmt der Berater
 die Beispielantwort aus `doku` in den Auftrag?
+Die Antwort des Owners: „B“, erst der Feldtest. Bis dahin fragt Claude DuckDuckGo nicht
+mehr an. Auf „Wäre Sear für Windows und Linux gleichermaßen nutzbar?“: ja, unter Linux mit
+Podman, unter Windows mit Podman Desktop über WSL2; für das Kit gleich (`BL-563`).
+
+**Erster Nachweis S68, am Stand `8dd953e`:** Kit-Suite 2648 passed, rot nur `test_bl173`;
+die Werkbank-Suite rot an zwei Tests der Hilfe: Die Liste der Verben kannte `suche` und
+`doku` nicht, und die neue Variable `WERKBANK_SUCHE_URL` fehlte in der Hilfe. In der
+Arbeitskopie liefen nur die neuen Tests und die des Briefings, nicht die ganze Suite. Beides
+nachgetragen; die Werkbank-Suite danach 3136 passed.
 
 ## S67 — Was Kaskade 4 in `Feld L` und ihre Handabnahme zeigten (gebaut am 2026-12-21)
 
