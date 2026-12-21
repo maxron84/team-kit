@@ -121,7 +121,14 @@ def test_mit_der_antwort_schweigt_stand(git_repo, monkeypatch, capsys):
 
 
 def test_briefing_und_karte_sagen_es():
-    briefing = " ".join((WURZEL / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
+    karte = " ".join((WERKBANK / "wissen" / "python" / "rest-client.md").read_text(encoding="utf-8").split())
+    assert ("- Die Attrappe antwortet wie der Dienst: dieselben Felder in derselben Schachtelung wie die echte Antwort "
+            "im Auftrag, jeder Name genau so geschrieben; ein Feld, das dort fehlt, denkt sie sich nicht aus.") in karte
+    assert '- Eine Attrappe mit Feldern aus dem Gedächtnis (`"wins"`, wo der Dienst `"won"` schreibt)' in karte
+    pfad = WURZEL / "bootstrap" / "consultant.md"
+    if not pfad.is_file():
+        pytest.skip("Das Briefing liegt nur im Kit; in einer Installation steht es unter .clinerules/.")
+    briefing = " ".join(pfad.read_text(encoding="utf-8").split())
     for satz in ("Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte "
                  "Antwort in einem Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, "
                  "die das Programm liest, jeder Name genau, wie der Dienst ihn schreibt.",
@@ -129,10 +136,6 @@ def test_briefing_und_karte_sagen_es():
                  'curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json; echo "Exit $?"',
                  "Ohne Block hält `plan` vor dem Modell an."):
         assert satz in briefing, satz
-    karte = " ".join((WERKBANK / "wissen" / "python" / "rest-client.md").read_text(encoding="utf-8").split())
-    assert ("- Die Attrappe antwortet wie der Dienst: dieselben Felder in derselben Schachtelung wie die echte Antwort "
-            "im Auftrag, jeder Name genau so geschrieben; ein Feld, das dort fehlt, denkt sie sich nicht aus.") in karte
-    assert '- Eine Attrappe mit Feldern aus dem Gedächtnis (`"wins"`, wo der Dienst `"won"` schreibt)' in karte
 
 
 def test_die_anleitung_zeigt_es_mit_beispiel():
@@ -180,7 +183,10 @@ def test_geprueft_nur_fuer_eine_vermutung(git_repo):
 
 
 def test_briefing_und_anleitung_zur_vermutung():
-    briefing = " ".join((WURZEL / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
+    pfad = WURZEL / "bootstrap" / "consultant.md"
+    if not pfad.is_file():
+        pytest.skip("Briefing und Anleitung liegen nur im Kit.")
+    briefing = " ".join(pfad.read_text(encoding="utf-8").split())
     assert ("Zeigt eine Vermutung beim Ausprobieren ihren Fehler nicht, fragst du nicht: `{{PYTHON}} "
             "team/werkbank/werkbank.py frankfix --geprueft <Notiz>`, und du sagst es dem Menschen in einem Satz "
             "(Kit-BL-561).") in briefing
