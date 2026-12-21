@@ -776,6 +776,10 @@ def stand(wurzel):
     test_satz = planer.testdatei_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and (lose or not da["plan"]) else ""
     if test_satz:
         print(test_satz)
+    # Welle S67 (Kit-BL-560): ein Dienst im Netz ohne seine echte Antwort im Auftrag; plan hielte gleich daran an
+    dienst_satz = planer.dienst_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
+    if dienst_satz:
+        print(dienst_satz)
     rot = roter_plan(wurzel, plan) if lose else ""
     # Welle S44 (Kit-BL-488, Kit-BL-489): vor dem Bau, solange keine Stufe gebaut ist
     vor_dem_bau = da["auftrag"] and not gebaut and not da["fragen"] and not da["doc"]
@@ -847,6 +851,10 @@ def stand(wurzel):
                    f"committen; dann der Mensch: architekt plan {pfade['auftrag']}." if test_satz else
                    f"Schritt 2: {weg}die Ursache aus dem Entwurf dem Menschen in einem Satz sagen; liegt sie im "
                    f"Auftrag, ihn mit ihm richten und committen; dann der Mensch: architekt plan {pfade['auftrag']}.")
+    elif dienst_satz:
+        schritt = ("Schritt 1: die echte Antwort des Dienstes in den Auftrag, unter Lage je Abruf ein Block, wie das "
+                   "Briefing sagt: aus der Doku des Dienstes, sonst ruft der Mensch sie einmal ab; committen, dann der "
+                   f"Mensch: architekt plan {pfade['auftrag']} (Kit-BL-560).")
     elif abgelehnt and abgelehnt == im_plan:
         schritt = (f"Schritt 4: Stufe {abgelehnt} bringt nichts Neues, die Stufen davor sind gebaut; das dem "
                    f"Menschen in einem Satz sagen und den Closeout empfehlen, der Mensch: architekt abschluss {plan} "
@@ -901,7 +909,9 @@ def stand(wurzel):
                         "probierst du aus, wenn sie nichts im Projekt ändern, und sagst dem Menschen, was du siehst. "
                         "Zeigt sich der Fehler: A — Frank behebt ihn gleich (Frank-Fix); B — nicht weiter verfolgen. "
                         "Auf A schreibst du in den Frank-Fix eine Zeile Aus: <Notiz>, auf B fährst du werkbank.py "
-                        "frankfix --verwerfen <Notiz> (Kit-BL-552).")
+                        "frankfix --verwerfen <Notiz> (Kit-BL-552). Zeigt er sich nicht, fragst du nicht: Du fährst "
+                        "werkbank.py frankfix --geprueft <Notiz> und sagst es dem Menschen in einem Satz "
+                        "(Kit-BL-561).")
     if halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
         schritt += (" Vorher: Der letzte Lauf von plan hielt, weil Stufe 1 nichts Neues bringt (oben); erst prüfen, ob "
                     "das Verhalten schon steht. Steht es, ist der Auftrag hinfällig (werkbank.py verwerfen "

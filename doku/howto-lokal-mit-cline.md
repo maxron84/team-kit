@@ -373,6 +373,29 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
 1. **Auftrag:** Erzähl dem Berater, was du willst. Er fragt nach, mit
    Antworten A, B und C, und schreibt den Auftrag nach
    `plans/team-kaskade-1-THEMA/auftrag.md`. Committen tut er ihn selbst.
+
+   **Fragt dein Programm einen Dienst im Netz ab** (etwa eine REST-API für
+   Wetter oder Sportdaten), braucht der Auftrag eine echte Antwort dieses
+   Dienstes. Sonst rät das Modell, wie die Antwort aussieht, die Tests prüfen
+   nur das Geratene, und erst dein Versuch mit dem echten Schlüssel zeigt den
+   Fehler. Der Berater nimmt die Antwort aus der Doku des Dienstes. Findet er
+   dort keine, gibt er dir einen Befehl, etwa:
+
+   ```bash
+   curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "https://api.example.org/v1/wetter?ort=Bonn" > notizen/antwort.json; echo "Exit $?"
+   ```
+
+   Statt `DEIN_SCHLUESSEL` trägst du deinen Schlüssel ein; er landet in keiner
+   Datei des Projekts. Der Berater liest die Antwort und schreibt in den
+   Auftrag, welche Felder das Programm liest, genau wie der Dienst sie
+   schreibt, etwa:
+
+   ```json
+   {"ort": "Bonn", "temperatur": 21.5, "einheit": "C"}
+   ```
+
+   Fehlt die Antwort im Auftrag, hält `plan` an, bevor das Modell rechnet, und
+   sagt, was fehlt.
 2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
 
    ```bash
@@ -476,8 +499,10 @@ sagt dir, was er sieht. Ein Beispiel:
 > Projektordner“, gilt aber `data/liga.db`.
 > **A** — Frank behebt es gleich, ohne Kaskade (Empfehlung); **B** — nicht weiter verfolgen.
 
-Zeigt sich der Fehler nicht, empfiehlt er A: nicht weiter verfolgen. Dasselbe
-gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen die Vermutung.
+Zeigt sich der Fehler nicht, sagt er es dir in einem Satz und vermerkt es;
+fragen muss er dich dafür nicht, und das Kit nennt die Vermutung danach nicht
+mehr. Dasselbe gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen
+die Vermutung.
 Zwischen zwei Kaskaden zeigt dir der Berater auch Vermutungen aus früheren
 Kaskaden, die noch keiner geprüft hat, eine nach der anderen. Sagst du „nicht
 weiter verfolgen“, merkt sich das Kit das und fragt nicht wieder.

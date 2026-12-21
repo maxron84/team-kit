@@ -10,6 +10,7 @@ import subprocess
 import sys
 import textwrap
 import time
+import urllib.parse
 from pathlib import Path
 
 import abnahmetest
@@ -171,6 +172,62 @@ def testdatei_meldung(wurzel, auftrag):
     return (f"Der Auftrag verlangt eine neue Testdatei: {', '.join(neu)}. Die Tests schreibt die Werkbank selbst, je "
             f"Stufe einen Abnahmetest unter {kitpfade.testordner()}/, und eine Stufe ändert nur Code. Nimm die Datei "
             "aus dem Auftrag; das Verhalten, das sie prüfen sollte, bleibt stehen (Kit-BL-444).")
+
+
+# Welle S67 (Kit-BL-560): Im Feld fragte Kaskade 4 einen Dienst im Netz ab, und der Auftrag beschrieb seine Antworten
+# aus dem Gedächtnis, falsch. Plan, Code und Abnahmetests folgten ihm, die Attrappen antworteten, wie der Code es
+# erwartete, alles war grün; erst die Handabnahme mit dem echten Schlüssel zeigte den Fehler, an drei Stellen.
+ANTWORT_ZAEUNE = ("json", "xml", "html", "csv", "yaml")
+_ADRESSE = re.compile(r"\bhttps?://[^\s`'\"<>()\[\]{}„“”»«]+")
+_LOKAL = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+_ZAUN_ANFANG = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s`]*)")
+
+
+def dienst_adressen(rumpf):
+    """Die Adressen im Netz (http:// oder https://, ohne localhost, 127.0.0.1 und ::1), die rumpf außerhalb der
+    Codezäune nennt, jede einmal, in ihrer Folge, ohne Satzzeichen am Ende; und ob rumpf einen Zaun mit einer Antwort
+    trägt, einen der Art aus ANTWORT_ZAEUNE (Welle S67, Kit-BL-560). Adressen in einem Zaun zählen nicht: Eine echte
+    Antwort nennt oft selbst welche."""
+    adressen, antwort, zaun = [], False, None
+    for zeile in rumpf.replace("\r\n", "\n").split("\n"):
+        m = _ZAUN_ANFANG.match(zeile)
+        if zaun is not None:
+            if m and m.group(1)[0] == zaun[0] and len(m.group(1)) >= len(zaun) and not m.group(2):
+                zaun = None
+            continue
+        if m:
+            zaun = m.group(1)
+            antwort = antwort or m.group(2).lower() in ANTWORT_ZAEUNE
+            continue
+        for adresse in _ADRESSE.findall(zeile):
+            adresse = adresse.rstrip(".,;:!?")
+            try:
+                host = urllib.parse.urlsplit(adresse).hostname or ""
+            except ValueError:
+                host = ""
+            if host and host not in _LOKAL and adresse not in adressen:
+                adressen.append(adresse)
+    return adressen, antwort
+
+
+def dienst_meldung(wurzel, auftrag):
+    """Ein Satz, wenn der Auftrag nach der Zeile --- einen Dienst im Netz nennt (dienst_adressen), aber keine echte
+    Antwort von ihm in einem Zaun der Art aus ANTWORT_ZAEUNE, sonst leer; ohne lesbaren Auftrag leer, den Fehler meldet
+    dann auftrag_lesen (Welle S67, Kit-BL-560)."""
+    try:
+        text = (Path(wurzel) / auftrag).read_text(encoding="utf-8-sig", errors="replace").replace("\r\n", "\n")
+    except OSError:
+        return ""
+    teile = text.split("\n---\n", 1)
+    adressen, antwort = dienst_adressen(teile[1] if len(teile) == 2 else "")
+    if not adressen or antwort:
+        return ""
+    return (f"Der Auftrag nennt einen Dienst im Netz ({', '.join(adressen)}), aber keine echte Antwort von ihm. Unter "
+            f"Lage gehört je Abruf die Antwort des Dienstes in einen Block {ZAUN}json (antwortet er anders: "
+            f"{', '.join(ZAUN + z for z in ANTWORT_ZAEUNE[1:])}), gekürzt auf die Felder, die das Programm liest, "
+            "jeder Name genau, wie der Dienst ihn schreibt: aus der Doku des Dienstes, sonst ruft der Mensch sie "
+            "einmal ab. Aus dem Gedächtnis geschrieben, prüfen die Tests nur die eigene Annahme, und erst der echte "
+            "Abruf zeigt den Fehler (Kit-BL-560).")
 
 
 def _test_oder(datei, satz):

@@ -133,7 +133,7 @@ HILFE_ENDE = """Verben:
                                 Exit 4: LM Studio nicht erreichbar
                                 Exit 6: keine Akte, der Status bleibt; Antwort im Notizordner
                                 Exit 7: auch in Teilen ohne Antwort; an den Menschen, der Status bleibt
-  frankfix [--verwerfen <notiz>]
+  frankfix [--verwerfen <notiz>] [--geprueft <notiz>]
                                 Ein Frank-Fix ohne Kaskade (Welle S64): je Fehler aus
                                 <Plan-Ordner>/frankfix.md (Aus: <notiz> einer Vermutung, oder Gemeldet:
                                 <Satz des Menschen> mit einem Block ### wie bei Harry und Marv und der
@@ -141,7 +141,9 @@ HILFE_ENDE = """Verben:
                                 ohne Fix, sonst kein Fund) und der Fix von Frank lokal; scheitert Frank,
                                 Axel und Frank noch einmal. Erledigtes verschwindet aus der Datei, zum
                                 Schluss die Datei. --verwerfen <notiz>: Der Mensch verfolgt die
-                                Vermutung nicht weiter; stand nennt sie dann nicht mehr
+                                Vermutung nicht weiter; stand nennt sie dann nicht mehr.
+                                --geprueft <notiz>: Ausprobiert, ihr Fehler zeigt sich nicht (Welle
+                                S67); stand nennt sie dann nicht mehr
                                 Exit 2: falsch aufgerufen oder keine Datei
                                 Exit 3: Datei, Notiz, Block oder Baum nicht in Ordnung
                                 Exit 4: LM Studio nicht erreichbar
@@ -474,7 +476,10 @@ def _parser():
     ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
     ff = verben.add_parser("frankfix", add_help=False, help="Ein Frank-Fix ohne Kaskade: Fund anlegen und beheben")
-    ff.add_argument("werte", nargs="*", metavar="--verwerfen notiz")  # Welle S64 (Kit-BL-552)
+    ff.add_argument("werte", nargs="*", metavar="notiz")  # Welle S64 (Kit-BL-552)
+    # Welle S67 (Kit-BL-562): Bis dahin hielt argparse --verwerfen als unbekannt an, Exit 2; die Tests riefen nur main
+    ff.add_argument("--verwerfen", metavar="notiz")
+    ff.add_argument("--geprueft", metavar="notiz")  # Welle S67 (Kit-BL-561)
     dg = verben.add_parser("diagramm", add_help=False, help="Diagramm des Programms aus dem Code, ohne Modell")
     dg.add_argument("werte", nargs="*", metavar="N")  # Welle S58 (Kit-BL-536)
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
@@ -841,9 +846,11 @@ def _plan(auftrag):
     """Architekt im Loop (K31): das Modell schreibt aus dem Auftrag den Plan daneben, Schritt für Schritt, und je
     Stufe den Abnahmetest; im aktuellen Ordner. Gilt der Auftrag einem Fund, der behoben ist, ohne dass das Beutebuch
     es sagt, und keinem offenen, hält plan vor dem Modell an: Exit 7, über architekt.sh 46, offen für den Menschen
-    (Welle S24, BL-442); ebenso, wenn der Auftrag eine neue Testdatei verlangt (Welle S25, BL-444)."""
+    (Welle S24, BL-442); ebenso, wenn der Auftrag eine neue Testdatei verlangt (Welle S25, BL-444) oder einen Dienst
+    im Netz ohne seine echte Antwort nennt (Welle S67, BL-560)."""
     meldung = (doppel.auftrag_meldung(Path(os.getcwd()), auftrag)
-               or planer.testdatei_meldung(Path(os.getcwd()), auftrag))
+               or planer.testdatei_meldung(Path(os.getcwd()), auftrag)
+               or planer.dienst_meldung(Path(os.getcwd()), auftrag))
     if meldung:
         print(f"{PROGRAMM}: plan: {meldung}", file=sys.stderr)
         return EXIT_OFFEN
@@ -1078,7 +1085,11 @@ def main(argv=None):
     if args.verb == "diagramm":
         return diagramm.main(args.werte, Path(os.getcwd()))
     if args.verb == "frankfix":
-        return _frankfix(args.werte)
+        werte = list(args.werte)
+        for schalter in ("verwerfen", "geprueft"):
+            if getattr(args, schalter) is not None:
+                werte = [f"--{schalter}", getattr(args, schalter)] + werte
+        return _frankfix(werte)
     if args.verb == "suite":
         return _suite(Path(os.getcwd()))
     if args.verb == "wissen":

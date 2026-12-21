@@ -78,7 +78,15 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Was das Programm danach wörtlich
    ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text
    weg, sagst du es im selben Satz (etwa: die Meldung „…“ erscheint nicht mehr); den sucht `plan` nicht
-   (Kit-BL-515). Committen.
+   (Kit-BL-515).
+   Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte Antwort in einem
+   Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, jeder
+   Name genau, wie der Dienst ihn schreibt. Nie aus dem Gedächtnis: Sonst prüfen die Tests nur
+   deine Annahme, und erst der echte Abruf zeigt den Fehler (Kit-BL-560). Die Antwort nimmst du aus der Doku des
+   Dienstes, aus ihrer Beispielantwort, und nennst die Seite. Findest du keine, ruft der Mensch die Adresse einmal
+   selbst ab, mit einer Zeile von dir wie `curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" >
+   notizen/antwort.json; echo "Exit $?"`, die Kopfzeile so, wie der Dienst den Schlüssel verlangt; den Schlüssel trägt
+   er selbst ein, in keine Datei. Dann liest du die Datei. Ohne Block hält `plan` vor dem Modell an. Committen.
 2. Der Mensch fährt Plan und Aushärtung in einem Befehl: `{{RUF}}architekt{{ENDUNG}} plan
    {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md && {{RUF}}architekt{{ENDUNG}} aushaertung
    {{PLAN_ORDNER}}/team-kaskade-<N>-<name>.md`, als Zeile von `stand`. Bei Exit 0 liest du den Plan und
@@ -184,6 +192,8 @@ Prüfung beim Ausprobieren ihre Realität, kann Frank ihn beheben, ohne Kaskade 
 Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem Satz, was du siehst. Dann fragst du:
 A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Eine Vermutung
 auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`; dann nennt `stand` sie nicht mehr.
+Zeigt eine Vermutung beim Ausprobieren ihren Fehler nicht, fragst du nicht: `{{PYTHON}} team/werkbank/werkbank.py
+frankfix --geprueft <Notiz>`, und du sagst es dem Menschen in einem Satz (Kit-BL-561).
 
 Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:
 - aus einer Vermutung eine Zeile `Aus: <Notiz>`, mit dem Pfad, wie `stand` oder `fakten` ihn nennen, und keinen

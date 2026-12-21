@@ -25,6 +25,10 @@ Welle S65 (Kit-BL-553 bis Kit-BL-555): Nach den Fixes schreibt frankfix das Diag
 Frank-Fix als Kasten, und committet es. Ein Block gleich unter einer Zeile Aus: gehört zu dieser Vermutung, und
 derselbe Fehler zweimal in der Datei (gleiche Zusage, gleicher Ort) läuft nur einmal: Im Feld schrieb der Berater zu
 jeder Zeile Aus: ihren Block noch einmal. Der Owner: „Und doppelten Fund kannst du auch gleich fixen“.
+
+Welle S67 (Kit-BL-561): Zeigt eine Vermutung beim Ausprobieren ihren Fehler nicht, trägt der Berater das mit
+werkbank.py frankfix --geprueft <notiz> ein, ohne Frage an den Menschen: Es ist ein Befund, kein Entscheid. Im Feld
+probierte er eine aus, sagte dem Owner „sie zeigt sich nicht mehr“, und stand nannte sie danach bei jedem Lauf wieder.
 """
 import os
 import re
@@ -50,7 +54,8 @@ EXIT_LM = 4
 EXIT_NICHT = 6
 MARKE = "Frank-Fix:"
 VERWORFEN = "Verworfen:"
-AUFRUF = "Aufruf: werkbank.py frankfix [--verwerfen <notiz>]"
+GEPRUEFT = "Geprüft:"
+AUFRUF = "Aufruf: werkbank.py frankfix [--verwerfen <notiz>] [--geprueft <notiz>]"
 
 
 class FrankfixFalsch(Exception):
@@ -231,8 +236,10 @@ def notiz_markieren(wurzel, notiz, marke, text):
 
 
 def erledigt(text):
-    """Ob eine Notiz schon einen Frank-Fix oder den Entscheid, sie nicht weiter zu verfolgen, trägt."""
-    return bool(re.search(rf"^(?:{re.escape(MARKE)}|{re.escape(VERWORFEN)}) ", text, re.M))
+    """Ob eine Notiz schon einen Frank-Fix, den Entscheid, sie nicht weiter zu verfolgen, oder den Befund trägt, dass
+    sie sich beim Ausprobieren nicht zeigt (Welle S67, Kit-BL-561)."""
+    marken = "|".join(re.escape(m) for m in (MARKE, VERWORFEN, GEPRUEFT))
+    return bool(re.search(rf"^(?:{marken}) ", text, re.M))
 
 
 def offene_vermutungen(wurzel):
@@ -276,22 +283,42 @@ def _datei_ohne(wurzel, erste, wie="erledigt"):
         bausteine.git(wurzel, "commit", "-q", "-m", f"docs(frank): Frank-Fix: {erste} {wie}, keiner bleibt")
 
 
-def verwerfen(wurzel, werte):
-    """werkbank.py frankfix --verwerfen <notiz>: Der Mensch verfolgt die Vermutung nicht weiter."""
+def _vermutung(wurzel, werte):
+    """(notiz, None), wenn werte genau eine lesbare Vermutung nennen, sonst (None, Exit-Code) mit der Meldung."""
     if len(werte) != 1:
         print(f"werkbank: frankfix: {AUFRUF}", file=sys.stderr)
-        return EXIT_AUFRUF
+        return None, EXIT_AUFRUF
     notiz = werte[0]
     try:
         text = (Path(wurzel) / notiz).read_text(encoding="utf-8")
     except OSError:
         print(f"werkbank: frankfix: die Notiz {notiz} fehlt", file=sys.stderr)
-        return EXIT_FALSCH
+        return None, EXIT_FALSCH
     if not text.startswith("# Vermutung"):
         print(f"werkbank: frankfix: {notiz} ist keine Vermutung", file=sys.stderr)
-        return EXIT_FALSCH
+        return None, EXIT_FALSCH
+    return notiz, None
+
+
+def verwerfen(wurzel, werte):
+    """werkbank.py frankfix --verwerfen <notiz>: Der Mensch verfolgt die Vermutung nicht weiter."""
+    notiz, code = _vermutung(wurzel, werte)
+    if notiz is None:
+        return code
     notiz_markieren(wurzel, notiz, VERWORFEN, "Entscheid des Menschen: nicht weiter verfolgen")
     print(f"Vermutung {notiz}: nicht weiter verfolgt, so vermerkt; stand nennt sie nicht mehr (Kit-BL-552).")
+    return EXIT_OK
+
+
+def geprueft(wurzel, werte):
+    """werkbank.py frankfix --geprueft <notiz>: Die Reproschritte der Vermutung zeigen das erwartete Verhalten, ihr
+    Fehler zeigt sich nicht (Welle S67, Kit-BL-561)."""
+    notiz, code = _vermutung(wurzel, werte)
+    if notiz is None:
+        return code
+    notiz_markieren(wurzel, notiz, GEPRUEFT, "zeigt sich nicht: die Reproschritte zeigen das erwartete Verhalten")
+    print(f"Vermutung {notiz}: ausprobiert, der Fehler zeigt sich nicht, so vermerkt; stand nennt sie nicht mehr "
+          "(Kit-BL-561).")
     return EXIT_OK
 
 
@@ -304,6 +331,8 @@ def main(werte=None, wurzel=None):
     werte = list(werte or [])
     if werte[:1] == ["--verwerfen"]:
         return verwerfen(wurzel, werte[1:])
+    if werte[:1] == ["--geprueft"]:
+        return geprueft(wurzel, werte[1:])
     if werte:
         print(f"werkbank: frankfix: {AUFRUF}", file=sys.stderr)
         return EXIT_AUFRUF
