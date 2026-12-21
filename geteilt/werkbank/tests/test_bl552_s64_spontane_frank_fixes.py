@@ -317,7 +317,7 @@ def test_zwischen_zwei_kaskaden_ist_der_frank_fix_der_naechste_lauf(git_repo, ca
     assert aus.rstrip().endswith('Befehl für den Menschen, wörtlich: env -u OPENROUTER_API_KEY python3 '
                                  'team/werkbank/werkbank.py frankfix; echo "Exit $?"'), aus[-300:]
     assert stand.WAS_JETZT + "Frank-Fix ohne Kaskade, ein Fehler: Je Fehler schreibt das Modell" in aus
-    assert stand.SELBST in aus
+    assert stand.SELBST_FRANKFIX in aus and stand.SELBST not in aus  # seit Welle S65 (Kit-BL-554)
 
 
 def test_nicht_committet_erst_committen(git_repo, capsys):

@@ -448,6 +448,22 @@ SELBST = ("Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, ge
           "Freigabe A dieser Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal. Vor den "
           "vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber (Kit-BL-494).")
 
+# Welle S65 (Kit-BL-554): Vor dem ersten Frank-Fix im Feld stellte der Berater die Frage mit „ja, und die Kaskade
+# weiter bis zum Ende“. Der Owner: „Die Antwort muss schon Frankfix spezifisch sein und nicht einfach generisch
+# "Kaskade"“. Die Buchstaben bedeuten dasselbe wie oben (consultant.freigabe): A und ja fahren, B fährt einen Lauf.
+FRAGE_FRANKFIX = "Soll ich den Frank-Fix selbst im Terminal fahren?"
+ANTWORTEN_FRANKFIX = ("**A** — ja, fahr den Frank-Fix; ich halte nur an, wenn ich dich brauche, und sage dir danach je "
+                      "Fehler, was herauskam.",
+                      "**B** — ja, aber nur diesen Lauf; danach sage ich dir, wie er endete, und frage dich vor dem "
+                      "nächsten wieder.",
+                      "**C** — nein, du fährst ihn selbst.")
+FRAGE_BLOCK_FRANKFIX = f"**{FRAGE_FRANKFIX}**\n" + "\n".join(f"- {antwort}" for antwort in ANTWORTEN_FRANKFIX)
+SELBST_FRANKFIX = ("Selbst fahren (Kit-BL-463, Kit-BL-554): Vor dem Frank-Fix fragst du den Menschen, genau in diesen "
+                   f"vier Zeilen:\n{FRAGE_BLOCK_FRANKFIX}\n"
+                   "Auf A, B oder ja: werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Vor den "
+                   "vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber, mit den Fehlern aus der "
+                   "Datei in je einer Zeile.")
+
 # Welle S46 (Kit-BL-494): Im Feld stellte der Berater die Frage in ihren vier Zeilen und sonst nichts; der Mensch
 # schrieb zurück: „Wo stehen wir? Was kommt jetzt als nächstes?“ und danach: „Unschöne Benutzererfahrung, ich musste
 # extra nachfragen.“
@@ -910,6 +926,6 @@ def stand(wurzel):
             name = f"Kaskade {n}"
         print(WAS_JETZT + (frankfix_satz(wurzel) if fix_zeile else
                            was_jetzt_kommt(art_der_zeile(zeile, plan), name, gebaut, im_plan, da["fragen"])))
-        print(SELBST)
+        print(SELBST_FRANKFIX if fix_zeile else SELBST)
         print("Befehl für den Menschen, wörtlich: " + zeile)
     return 0

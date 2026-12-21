@@ -459,7 +459,10 @@ Ein Kasten sieht etwa so aus:
 ```
 
 Grün ist, was seit dem letzten Diagramm dazukam; unter „Neu seit dem letzten
-Diagramm“ steht es noch einmal in ganzen Sätzen.
+Diagramm“ steht es noch einmal in ganzen Sätzen. Was Frank ohne Kaskade
+repariert hat (Frank-Fix, unten), steht als Kasten mit runden Ecken zwischen
+den Kaskaden, etwa „Frank-Fix HM-4“ mit dem Fehler darunter; nach jedem
+Frank-Fix schreibt das Kit das Diagramm neu.
 
 **Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
 ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
@@ -490,7 +493,14 @@ Der Berater probiert den Fehler zuerst selbst aus und fragt dich dann:
 > es; **C** — nicht weiter verfolgen.
 
 Auf A schreibt er den Fehler in `plans/frankfix.md`, committet ihn und fragt
-dich, ob er den Lauf selbst fahren soll, wie bei jedem Lauf. Dann schreibt das
+dich:
+
+> **Soll ich den Frank-Fix selbst im Terminal fahren?**
+> - **A** — ja, fahr den Frank-Fix; ich halte nur an, wenn ich dich brauche, und sage dir danach je Fehler, was herauskam.
+> - **B** — ja, aber nur diesen Lauf; danach sage ich dir, wie er endete, und frage dich vor dem nächsten wieder.
+> - **C** — nein, du fährst ihn selbst.
+
+Dann schreibt das
 Modell erst einen Test, der den Fehler zeigt; ist der Test ohne Fix nicht rot,
 war es kein Fehler, und es kommt nichts ins Beutebuch. Sonst behebt Frank den
 Fehler, trägt ihn im CHANGELOG ein und setzt ihn im Beutebuch auf erledigt;
@@ -501,8 +511,9 @@ etwa:
 > Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
 > in Commit 3f2a9c1.
 
-Mehrere Fehler auf einmal gehen auch: Der Berater schreibt sie alle in die
-Datei, und Frank arbeitet sie nacheinander ab. Für neues Verhalten an
+Danach zeigt er dir das Diagramm; der Frank-Fix steht dort als eigener
+Kasten. Mehrere Fehler auf einmal gehen auch: Der Berater schreibt sie alle in
+die Datei, und Frank arbeitet sie nacheinander ab. Für neues Verhalten an
 mehreren Stellen ist ein Frank-Fix zu klein; dafür schlägt der Berater eine
 Kaskade vor.
 

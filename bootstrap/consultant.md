@@ -186,7 +186,9 @@ A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; 
 auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`; dann nennt `stand` sie nicht mehr.
 
 Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:
-- aus einer Vermutung eine Zeile `Aus: <Notiz>`, mit dem Pfad, wie `stand` oder `fakten` ihn nennen;
+- aus einer Vermutung eine Zeile `Aus: <Notiz>`, mit dem Pfad, wie `stand` oder `fakten` ihn nennen, und keinen
+  Block dazu: Der Fehler steht in der Notiz. Fasst du ihn nach dem Ausprobieren genauer, steht dein Block gleich unter
+  der Zeile und gilt für diese Vermutung (Kit-BL-555);
 - aus dem, was der Mensch meldet, eine Zeile `Gemeldet: <sein Satz, wörtlich>`, darunter der Block wie bei Harry und
   Marv, mit dem Ort des Fixes:
 
@@ -202,10 +204,12 @@ Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:
 
 Dann committen: `git add {{PLAN_ORDNER}}/frankfix.md`, dann `git commit -m "docs(plan): Frank-Fix angelegt"`.
 `stand` nennt den Frank-Fix als nächsten Lauf, sobald keine Kaskade halb gebaut ist, und du fährst ihn wie jeden Lauf,
-mit der Frage aus Selbst fahren. Je Fehler schreibt das Kit erst einen Test, der ihn zeigt; ist er ohne Fix nicht rot,
-kommt nichts ins Beutebuch. Sonst behebt Frank ihn, und scheitert er, übernimmt Axel. Was erledigt ist, nimmt das Kit
-aus der Datei. Danach sagst du dem Menschen je Fehler in einem Satz, was herauskam: behoben mit Commit, oder was der
-Test zeigte. Ein Frank-Fix ist für einen Fehler an einer Stelle; neues Verhalten an mehreren Stellen ist eine Kaskade.
+mit der Frage, die `stand` für den Frank-Fix nennt (Kit-BL-554). Je Fehler schreibt das Kit erst einen Test, der ihn
+zeigt; ist er ohne Fix nicht rot, kommt nichts ins Beutebuch. Sonst behebt Frank ihn, und scheitert er, übernimmt
+Axel. Was erledigt ist, nimmt das Kit aus der Datei, und das Diagramm des Programms schreibt es neu, mit jedem
+Frank-Fix als Kasten. Danach sagst du dem Menschen je Fehler in einem Satz, was herauskam: behoben mit Commit, oder was
+der Test zeigte; und du zeigst ihm das Diagramm. Ein Frank-Fix ist für einen Fehler an einer Stelle; neues Verhalten an
+mehreren Stellen ist eine Kaskade.
 
 ## Antworten im Closeout
 

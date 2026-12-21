@@ -930,6 +930,11 @@ EXIT_BEDEUTUNG = {
     130: "abgebrochen mit Strg+C",
 }
 NORMAL = {"plan": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
+# Welle S65 (Kit-BL-554): nach einem Frank-Fix, statt der Sätze über die Kaskade
+FRANKFIX_ENDE = ("Der Frank-Fix ist zu Ende. Sag dem Menschen je Fehler in einem Satz, was herauskam (die Zeilen "
+                 "Fehler <n> im Terminal: behoben mit dem Fund, kein Fund, oder an Axel oder an ihn), und zeig ihm das "
+                 "neue Diagramm (die Zeile Anzeigen im Terminal). Einen weiteren Lauf fährst du erst nach seiner neuen "
+                 "Antwort.")
 
 
 def art_der_zeile(zeile, plan):
@@ -1242,7 +1247,10 @@ class Fahrer:
             self.vorher = None  # Kit-BL-518: Sie galt der Zeit bis zum ersten Lauf
             self.gefahren.add(eingabe)
             self.bedingung.notify_all()
-        weiter = (f"bis Kaskade {n} durch ist" if art == "A" else "für diesen einen Lauf")
+        if art_der_zeile(zeile, plan) == "frankfix":  # Welle S65 (Kit-BL-554): Frank-Fix, nicht Kaskade
+            weiter = "für den Frank-Fix" if art == "A" else "für diesen einen Lauf"
+        else:
+            weiter = (f"bis Kaskade {n} durch ist" if art == "A" else "für diesen einen Lauf")
         return True, (f"Der Lauf startet jetzt im Terminal des Beraters (Freigabe {art}, {weiter}): {zeile}\n"
                       "Er läuft ohne dich. Deine nächste Anfrage wartet, bis er endet; dann trägt sie einen Hinweis "
                       "des Kits mit Exit, Verlauf und dem nächsten Schritt von stand. Ruf bis dahin nichts weiter auf "
@@ -1351,6 +1359,9 @@ class Fahrer:
         if abgebrochen:
             teile.append("Damit ist die Freigabe zu Ende: Frag den Menschen, wie es weitergeht; fahr nichts ohne seine "
                          "neue Antwort.")
+        elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
+            teile.append(FRANKFIX_ENDE + ("" if normal else " Bei Exit 6 legst du ihm je Fehler ohne Fix vor, was "
+                                          "der Test zeigte oder wo der Fund steht, mit deinem Vorschlag."))
         elif not normal:
             teile.append("Das ist ein Halt, kein normaler Gang: Leg dem Menschen Ursache und Vorschlag vor, auch mit "
                          "Freigabe A; denselben Befehl fährt das Kit erst nach seiner neuen Antwort (Kit-BL-479).")
@@ -1375,6 +1386,8 @@ class Fahrer:
         if abgebrochen:
             satz += (" Der Mensch hat ihn mit Strg+C angehalten, und seine Freigabe ist zu Ende: Frag ihn, wie es "
                      "weitergeht.")
+        elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
+            satz += " " + FRANKFIX_ENDE
         elif not normal:
             satz += (" Das war ein Halt: Leg dem Menschen Ursache und Vorschlag vor; denselben Befehl fährt das Kit "
                      "erst nach seiner neuen Antwort.")

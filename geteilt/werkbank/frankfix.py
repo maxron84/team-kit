@@ -20,6 +20,11 @@ scheitert er, ermittelt Axel und Frank versucht es mit seiner Akte noch einmal, 
 kommt kein Fund ins Beutebuch. Ein erledigter Fehler verschwindet aus der Datei, die Datei zum Schluss ganz; eine
 Notiz trägt danach die Zeile Frank-Fix: <Ergebnis>. Den Entscheid des Menschen, eine Vermutung nicht weiter zu
 verfolgen, trägt werkbank.py frankfix --verwerfen <notiz> ein; stand nennt sie dann nicht mehr.
+
+Welle S65 (Kit-BL-553 bis Kit-BL-555): Nach den Fixes schreibt frankfix das Diagramm des Programms neu, mit jedem
+Frank-Fix als Kasten, und committet es. Ein Block gleich unter einer Zeile Aus: gehört zu dieser Vermutung, und
+derselbe Fehler zweimal in der Datei (gleiche Zusage, gleicher Ort) läuft nur einmal: Im Feld schrieb der Berater zu
+jeder Zeile Aus: ihren Block noch einmal. Der Owner: „Und doppelten Fund kannst du auch gleich fixen“.
 """
 import os
 import re
@@ -30,8 +35,10 @@ from pathlib import Path
 import axel
 import bauauftrag
 import bausteine
+import diagramm
 import fakten
 import frank
+import handabnahme
 import kitpfade
 import sweep
 
@@ -70,7 +77,9 @@ def zeile(bahn=None):
 def eintraege(inhalt):
     """Die Fehler der Datei in ihrer Folge, je {"art": "notiz" oder "block", "text": die Zeile Aus oder der Block mit
     seiner Zeile Gemeldet davor, "notiz", "gemeldet"}. Ein Block reicht von seiner Zeile ### bis vor die nächste Zeile
-    ###, Aus: oder Gemeldet:."""
+    ###, Aus: oder Gemeldet:. Steht ein Block ohne eigene Zeile Gemeldet gleich unter einer Zeile Aus:, gehört er zu
+    dieser Vermutung (Welle S65, Kit-BL-555): Im Feld schrieb der Berater zu jeder Zeile Aus: ihren Block noch einmal,
+    und jeder Fehler stand doppelt da."""
     ergebnis, block, gemeldet = [], None, ""
     for zeile_ in inhalt.replace("\r\n", "\n").split("\n"):
         aus = re.fullmatch(r"Aus:\s*(\S+\.md)\s*", zeile_)
@@ -84,6 +93,10 @@ def eintraege(inhalt):
             gemeldet = ""
         elif meldung:
             gemeldet = meldung.group(1)
+        elif zeile_.startswith("### ") and not gemeldet and ergebnis and ergebnis[-1]["art"] == "notiz" \
+                and "zeilen" not in ergebnis[-1] and "block" not in ergebnis[-1]:
+            block = ergebnis.pop()  # der Block dieser Vermutung, so wie der Berater ihn faßte
+            block.update(text=block["text"] + "\n" + zeile_, zeilen=[zeile_])
         elif zeile_.startswith("### "):
             kopf = f"Gemeldet: {gemeldet}\n" if gemeldet else ""
             block = {"art": "block", "text": kopf + zeile_, "notiz": "", "gemeldet": gemeldet, "zeilen": [zeile_]}
@@ -94,7 +107,7 @@ def eintraege(inhalt):
     if block is not None:
         ergebnis.append(block)
     for e in ergebnis:
-        if e["art"] == "block":
+        if "zeilen" in e:
             e["text"] = e["text"].rstrip("\n")
             e["block"] = "\n".join(e.pop("zeilen")).strip()
     return ergebnis
@@ -129,7 +142,7 @@ def quelle(wurzel, eintrag):
     if len(teile) < 2:
         raise FrankfixFalsch(f"{eintrag['notiz']} hat keinen Abschnitt ## Antwort")
     rolle = notiz.parent.name
-    return teile[1].strip(), rolle if rolle in sweep.NAME else "mensch"
+    return eintrag.get("block") or teile[1].strip(), rolle if rolle in sweep.NAME else "mensch"
 
 
 def fund_aus(text, wurzel):
@@ -300,11 +313,21 @@ def main(werte=None, wurzel=None):
     if bausteine.unsauber(wurzel):
         print(f"werkbank: frankfix: Baum nicht sauber: erst committen, auch {pfad()}", file=sys.stderr)
         return EXIT_FALSCH
-    ergebnis = EXIT_OK
+    ergebnis, behoben, gesehen = EXIT_OK, [], []
     for i, eintrag in enumerate(liste, 1):
         name = eintrag["notiz"] or eintrag["block"].split("\n", 1)[0][4:].strip()
         try:
             block, rolle = quelle(wurzel, eintrag)
+            fund, eigene = fund_aus(block, wurzel)
+            schluessel = (sweep.zusage(" ".join(fund["Erwartung"])), frozenset(eigene))
+            frueher = next((g for g in gesehen if schluessel[0] and g[0] == schluessel), None)
+            if frueher:  # Welle S65 (Kit-BL-555): derselbe Fehler zweimal in der Datei, ohne neuen Lauf des Modells
+                satz = f"Doppel von Fehler {frueher[1]} ({frueher[2] or 'kein Fund'}), in diesem Lauf schon behandelt"
+                print(f"Fehler {i} ({name}): {satz}; übersprungen (Kit-BL-555).")
+                if eintrag["notiz"]:
+                    notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
+                _datei_ohne(wurzel, name)
+                continue
             herkunft = (f"aus {eintrag['notiz']}" if eintrag["notiz"] else
                         f"gemeldet vom Menschen: „{eintrag['gemeldet']}“" if eintrag["gemeldet"] else
                         "gemeldet vom Menschen")
@@ -312,6 +335,7 @@ def main(werte=None, wurzel=None):
         except FrankfixFalsch as e:
             print(f"werkbank: frankfix: Fehler {i} ({name}): {e}", file=sys.stderr)
             return EXIT_FALSCH
+        gesehen.append((schluessel, i, hm))
         if code == EXIT_LM:
             print(f"werkbank: frankfix: LM Studio: {meldung}", file=sys.stderr)
             return EXIT_LM
@@ -326,9 +350,27 @@ def main(werte=None, wurzel=None):
             satz = f"{hm}, {status or 'Status unbekannt'}"
             if code != 0:
                 ergebnis = EXIT_NICHT
+            if status.startswith("erledigt"):
+                behoben.append(hm)
             print(f"Fehler {i} ({name}): {satz}")
             print(f_meldung, file=sys.stdout if code == 0 else sys.stderr)
         if eintrag["notiz"]:
             notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
         _datei_ohne(wurzel, hm or name)
+    if behoben:
+        diagramm_neu(wurzel, behoben)
     return ergebnis
+
+
+def diagramm_neu(wurzel, behoben):
+    """Welle S65 (Kit-BL-553): Das Diagramm des Programms nach den Frank-Fixes neu schreiben und committen; die Fixe
+    stehen darin als Kästen mit runden Ecken, grün, was neu ist."""
+    zu = handabnahme.geschlossene(wurzel)
+    n = max(zu) if zu else None
+    zusatz = (f"und dem Frank-Fix {behoben[0]}" if len(behoben) == 1 else
+              f"und den Frank-Fixes {', '.join(behoben)}")
+    erg = diagramm.schreiben(wurzel, n, zusatz)
+    if bausteine.git(wurzel, "status", "--short", "--", diagramm.pfad()).strip():
+        bausteine.committe(wurzel, [diagramm.pfad()], f"docs(plan): Diagramm nach dem Frank-Fix {', '.join(behoben)}")
+    print(diagramm.zusammenfassung(erg))
+    print(f"Anzeigen: codium {diagramm.pfad()}, dann Strg+K V; zeig es dem Menschen.")

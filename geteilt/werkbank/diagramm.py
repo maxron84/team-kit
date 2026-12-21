@@ -28,6 +28,7 @@ Titel, darunter die ganze Zusage und kursiv die geänderten Dateien; Mermaid bri
 """
 import ast
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -268,6 +269,7 @@ def zusagen(wurzel):
                    "zusage": " ".join(str(kopf.get("Auftrag", "")).split()), "dateien": []}
         ergebnis.append(eintrag)
         von = handabnahme._angelegt(wurzel, plan) if plan else ""
+        eintrag["commit"] = von  # Welle S65: der Commit ihres Plans, für die Folge der Frank-Fixes
         bis = (handabnahme._angelegt(wurzel, zu[folge[i + 1]]) if i + 1 < len(folge) and zu[folge[i + 1]]
                else "HEAD")
         if not von or not bis:
@@ -278,26 +280,86 @@ def zusagen(wurzel):
     return ergebnis
 
 
-def kaskaden(wurzel, daten=None):
+_ERLEDIGT = re.compile(r"erledigt \(Frank-Fix, ([0-9a-f]{7,40})\)")
+
+
+def frank_fixes(wurzel):
+    """Welle S65 (Kit-BL-553): die Frank-Fixes ohne Kaskade (werkbank.py frankfix, Welle S64), die erledigt sind: je
+    Fund im Beutebuch mit einem Angreifer „… Frank-Fix)“ und dem Status erledigt (Frank-Fix, <commit>) ein dict mit
+    hm, titel, commit, zeit (Sekunden seit 1970) und den Dateien des Produktivcodes, die der Commit änderte; nach der
+    Zeit. Funde, die Frank in der Fix-Phase einer Kaskade behob, gehören zu ihrer Kaskade und zählen nicht."""
+    wurzel = Path(wurzel)
+    try:
+        text = (wurzel / kitpfade.beutebuch()).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+    except OSError:
+        return []
+    ergebnis = []
+    for block in re.split(r"(?m)^(?=### HM-\d+ — )", text):
+        kopf = re.match(r"### (HM-\d+) — (.+)", block)
+        angreifer = re.search(r"^- \*\*Angreifer\*\*: (.+)$", block, re.M)
+        status = re.search(r"^- \*\*Status\*\*: (.+)$", block, re.M)
+        erledigt = _ERLEDIGT.match(status.group(1).strip()) if status else None
+        if not (kopf and angreifer and "Frank-Fix)" in angreifer.group(1) and erledigt):
+            continue
+        commit = erledigt.group(1)
+        zeit = handabnahme._git(wurzel, "log", "-1", "--format=%ct", commit).strip()
+        dateien = handabnahme._git(wurzel, "show", "--name-only", "--format=", commit, "--",
+                                   kitpfade.produktivcode(), *kitpfade.weiterer_code())
+        ergebnis.append({"hm": kopf.group(1), "titel": " ".join(kopf.group(2).split()), "commit": commit,
+                         "zeit": int(zeit) if zeit.isdigit() else 0,
+                         "dateien": sorted(z for z in dateien.split("\n") if z and (wurzel / z).exists())})
+    return sorted(ergebnis, key=lambda f: (f["zeit"], int(f["hm"][3:])))
+
+
+def _vorher(wurzel, frueher, spaeter):
+    """Ob der Commit frueher in der Geschichte vor spaeter liegt (git merge-base --is-ancestor); die Zeit eines Commits
+    hat nur Sekunden, und zwei Commits derselben Sekunde stünden sonst in beliebiger Folge."""
+    r = subprocess.run(["git", "-C", str(wurzel), "merge-base", "--is-ancestor", frueher, spaeter],
+                       capture_output=True, text=True)
+    return r.returncode == 0 and frueher != spaeter
+
+
+def fx(hm):
+    """Die Kennung eines Frank-Fixes im Diagramm: fx<n>."""
+    return f"fx{hm.split('-')[1]}"
+
+
+def kaskaden(wurzel, daten=None, fixes=None):
     """Die Kaskaden als (knoten, kanten): der Zweck aus AGENTS.md, dann je Kaskade mit Doc ein Kasten, fett der Titel
     (Zeile Plan ihres Auftrags), darunter ihre ganze Zusage (Zeile Auftrag) und kursiv die Dateien des Produktivcodes,
     die sie geändert hat; in ihrer Folge gestrichelt verbunden, in einer Linie (Welle S63, Kit-BL-549: vorher je Datei
     ein Knoten mit einer Kante von jeder Kaskade, das gab eine Treppe). daten sind die von zusagen, sonst liest es sie.
-    Die Beschriftungen sind fertig für Mermaid (sicher), mermaid kürzt sie nicht."""
+    Seit Welle S65 (Kit-BL-553) steht jeder Frank-Fix ohne Kaskade (fixes, sonst frank_fixes) als Kasten mit runden
+    Ecken in der Linie, hinter der letzten Kaskade, deren Plan vor seinem Fix entstand. Die Beschriftungen sind fertig
+    für Mermaid (sicher), mermaid kürzt sie nicht."""
     wurzel = Path(wurzel)
     knoten, kanten = {}, []
     zweck = _zweck(wurzel)
     if zweck:
         knoten["z"] = (f"<b>Zweck</b><br/>{sicher(zweck)}", '["{}"]', None)
+    daten = zusagen(wurzel) if daten is None else daten
+    fixes = list(frank_fixes(wurzel) if fixes is None else fixes)
+    folge = []
+    for eintrag in daten:  # ein Frank-Fix steht vor der ersten Kaskade, deren Plan nach seinem Fix committet wurde
+        folge += [("fx", f) for f in fixes if f not in [x for _, x in folge] and eintrag.get("commit")
+                  and _vorher(wurzel, f["commit"], eintrag["commit"])]
+        folge.append(("k", eintrag))
+    folge += [("fx", f) for f in fixes if f not in [x for _, x in folge]]
     vorige = "z" if zweck else None
-    for eintrag in (zusagen(wurzel) if daten is None else daten):
-        k = f"k{eintrag['n']}"
-        teile = [f"<b>{sicher(eintrag['titel'])}</b>"]
-        if eintrag["zusage"]:
-            teile.append(sicher(eintrag["zusage"]))
+    for art, eintrag in folge:
+        if art == "k":
+            k = f"k{eintrag['n']}"
+            teile = [f"<b>{sicher(eintrag['titel'])}</b>"]
+            if eintrag["zusage"]:
+                teile.append(sicher(eintrag["zusage"]))
+            form = '["{}"]'
+        else:
+            k = fx(eintrag["hm"])
+            teile = [f"<b>Frank-Fix {eintrag['hm']}</b>", sicher(eintrag["titel"])]
+            form = '("{}")'
         if eintrag["dateien"]:
             teile.append(f"<i>geändert: {', '.join(sicher(d) for d in eintrag['dateien'])}</i>")
-        knoten[k] = ("<br/>".join(teile), '["{}"]', None)
+        knoten[k] = ("<br/>".join(teile), form, None)
         if vorige:
             kanten.append((vorige, k, "-.->"))
         vorige = k
@@ -353,7 +415,7 @@ def pfad():
     return f"{kitpfade.planordner()}/{DATEI}"
 
 
-def schreiben(wurzel, n=None):
+def schreiben(wurzel, n=None, zusatz=""):
     """Schreibt <Plan-Ordner>/diagramm.md neu und gibt zurück, was es dem Berater sagt: {"pfad", "erstes", "neu"} mit
     neu einer Liste von Sätzen über das, was seit dem committeten Diagramm dazukam."""
     wurzel = Path(wurzel)
@@ -362,12 +424,14 @@ def schreiben(wurzel, n=None):
     erstes = not vorher
     knoten, gruppen, kanten, fehler = aufbau(wurzel)
     daten = zusagen(wurzel)
-    k_knoten, k_kanten = kaskaden(wurzel, daten)
+    fixes = frank_fixes(wurzel)  # Welle S65 (Kit-BL-553)
+    k_knoten, k_kanten = kaskaden(wurzel, daten, fixes)
     neu_k = set() if erstes else {k for k in list(knoten) + list(k_knoten) if k not in alt_k}
     neu_e = set() if erstes else {(v, n_) for v, n_, *_ in [*kanten, *k_kanten] if (v, n_) not in alt_e}
     alle = {**knoten, **k_knoten}
     # Welle S63 (Kit-BL-549): je Kaskade der ganze Satz, nie gekürzt; vorher endete er mitten im Wort („in eine…“).
     ganz = {f"k{e['n']}": e["titel"] + (f": {e['zusage']}" if e["zusage"] else "") for e in daten}
+    ganz.update({fx(f["hm"]): f"Frank-Fix {f['hm']}: {f['titel']}" for f in fixes})
     saetze = []
     for k in sorted(neu_k):
         if k in ganz:
@@ -375,9 +439,9 @@ def schreiben(wurzel, n=None):
         elif k.startswith(("f__", "q__", "s__")) and k in alle:
             saetze.append(_satz_knoten(k, alle[k], gruppen))
     for v, n_ in sorted(neu_e):
-        if v in alle and n_ in alle and not n_.startswith("d__") and not v.startswith(("z", "k")):
+        if v in alle and n_ in alle and not n_.startswith("d__") and not v.startswith(("z", "k", "fx")):
             saetze.append(f"{text(alle[v][0], 60)} → {text(alle[n_][0], 60)}")
-    stand_satz = f"nach Kaskade {n}" if n else "auf Zuruf"
+    stand_satz = (f"nach Kaskade {n}" if n else "auf Zuruf") + (f" {zusatz}" if zusatz else "")
     teile = [f"# Diagramm des Programms\n\nStand: {stand_satz}. Geschrieben von `werkbank.py diagramm` aus dem Code, "
              "ohne Modell (Kit-BL-536). Grün ist, was seit dem letzten committeten Diagramm dazukam. Anzeigen in "
              "VSCodium: diese Datei öffnen, dann Strg+K V (Markdown Preview Enhanced).\n",
@@ -391,7 +455,8 @@ def schreiben(wurzel, n=None):
     if fehler:
         teile.append("Nicht lesbar (Syntaxfehler), darum ohne Teile: " + ", ".join(f"`{f}`" for f in fehler) + "\n")
     teile.append("## Kaskaden\n\nWas jede Kaskade zusagte (Zeile Plan und Auftrag) und welche Dateien des Programms "
-                 "sie geändert hat.\n")
+                 "sie geändert hat." + (" Kästen mit runden Ecken sind Frank-Fixes ohne Kaskade." if fixes else "")
+                 + "\n")
     teile.append((mermaid("TB", k_knoten, {}, k_kanten, neu_k, neu_e, kopf=KOPF_BREIT, fertig=True) if k_knoten else
                   "Noch keine Kaskade mit Doc.") + "\n")
     teile.append("## Neu seit dem letzten Diagramm\n\n" + (
