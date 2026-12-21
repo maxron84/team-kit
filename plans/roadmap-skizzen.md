@@ -1285,3 +1285,9 @@ und das Kit ließ empfehlen, sie nicht weiter zu verfolgen. Ein Test des Modells
 jetzt selbst (`BL-550`), und eine ungeprüfte Vermutung probiert der Berater aus (`BL-551`).
 Als Nächstes, Prio 1, auf das Wort des Owners: „Info: Das lokale teamkit scheint noch keine
 spontanen Frankfixes zu kennen, das muss als nächstes Feature rein, Prio 1.“ (`BL-552`).
+
+**S64 gebaut am 2026-12-21** (`ffc1589`), auf dieses Wort des Owners und sein „Also das Feature einbauen meine ich“.
+Ein Fehler, den der Mensch meldet oder den eine Vermutung zeigt, kommt mit seinem Satz in
+`plans/frankfix.md`; `werkbank.py frankfix` legt den Fund mit rotem Test an und lässt Frank ihn
+beheben, ohne Kaskade. Zwischen zwei Kaskaden nennt `stand` den Frank-Fix als nächsten Lauf und die
+Vermutungen, die noch keiner geprüft hat (`BL-552`).

@@ -775,6 +775,54 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S64 — Spontane Frank-Fixes ohne Kaskade (gebaut am 2026-12-21)
+
+Während des Baus von S63 schrieb der Owner: „Info: Das lokale teamkit scheint
+noch keine spontanen Frankfixes zu kennen, das muss als nächstes Feature rein,
+Prio 1.“ Nach dem Nachweis von S63, während er `Feld L` aktualisierte: „Dann
+jetzt die Frankfixes abarbeiten, Update läuft.“ und „Also das Feature einbauen
+meine ich“.
+
+Im Kit mit Claude Code ist Frank der Fixer außerhalb des Loops
+(`rolle-frank.md`): Ein Fund kommt ins Beutebuch, `frank.sh` behebt genau ihn.
+Im local kit lief Frank nur in der Fix-Phase einer Kaskade, auf den Funden von
+Harry und Marv; der Berater schreibt nicht ins Beutebuch (`BL-485`) und ändert
+den Code nie. Die Bausteine lagen schon da: `werkbank.py frank HM-<n>` behebt
+einen einzelnen Fund, `werkbank.py axel` übernimmt, wenn Frank scheitert, und
+Harry und Marv legen einen Fund mit rotem Test an (`sweep.pruefe_punkt`). Es
+fehlte ein erlaubter Weg, einen Fund ohne Harry und Marv anzulegen, und die
+Führung durch den Berater.
+
+Gebaut in S64 (`BL-552`): `werkbank.py frankfix` liest
+`<Plan-Ordner>/frankfix.md`, je Fehler eine Zeile `Aus: <Notiz>` einer Vermutung
+oder eine Zeile `Gemeldet:` mit dem Satz des Menschen und einem Block wie bei
+Harry und Marv, mit dem Ort des Fixes. Je Fehler: der Fund im Beutebuch (nächste
+Nummer, Angreifer Harry, Marv oder Mensch), der Reproducer, der ohne Fix rot
+sein muss (sonst kein Fund und das Beutebuch unverändert), dann Frank; scheitert
+er, Axel und Frank noch einmal. Erledigtes verschwindet aus der Datei, eine
+Notiz trägt `Frank-Fix:`; steht derselbe Fund schon offen da, etwa nach einem
+Abbruch, gilt er. `--verwerfen <notiz>` vermerkt, dass der Mensch eine Vermutung
+nicht weiter verfolgt. `stand` nennt den Frank-Fix zwischen zwei Kaskaden als
+nächsten Lauf (die Zeile für `fahren`, der Satz vor der Frage), während einer
+Kaskade wartet er; zwischen zwei Kaskaden nennt `stand` auch die Vermutungen
+ohne Prüfung. `fakten` empfiehlt für eine Vermutung, die ihren Fehler zeigt, den
+Frank-Fix, ebenso der Berater auf B in der Handabnahme. Das Briefing des
+Beraters hat einen Abschnitt „Frank-Fix“ mit der Vorlage des Blocks, die
+Anleitung Beispiele.
+
+Für `Feld L` heißt das nach dem Update: Kaskade 3 ist abgeschlossen, also nennt
+`stand` die drei Vermutungen der Kaskaden 1 bis 3; der Berater probiert sie aus
+und fragt, und auf A behebt Frank sie ohne Kaskade.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S64 | `frankfix` (neu): Datei, Fund, Anlegen, Beheben mit Axel, Notizen, `--verwerfen`; `sweep.block` mit Angreifer; `stand.frankfix_lage`, `frankfix_satz`, die Zeile und die Vermutungen ohne Prüfung; `consultant.art_der_zeile`, Exit 6; `fakten.UNGEPRUEFT_FRAGE`; Briefing und Anleitung (`BL-552`) | M |
+
+**S64 gebaut** (`ffc1589`, 2026-12-21). Gegenprobe 30 von 30. Die Werkbank-Suite
+vor dem Commit: 3069 passed, rot nur der Test, der die Verben der Hilfe aufzählt
+(um `frankfix` ergänzt); die Kit-Tests zu Briefing und Anleitung 48 passed. Die
+Zahlen im README ändern sich nicht.
+
 ## S63 — Was Kaskade 3 in `Feld L` zeigte (gebaut am 2026-12-21)
 
 Nach Kaskade 3 schickte der Owner ein Bild der Vorschau von `plans/diagramm.md`

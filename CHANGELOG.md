@@ -11,6 +11,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Spontane Frank-Fixes ohne Kaskade** (`BL-552`; Skizze H, Welle S64). Einen Fehler, den der Mensch meldet
+  oder den eine Vermutung von Harry oder Marv beim Ausprobieren zeigt, behebt Frank jetzt ohne eigene Kaskade:
+  Der Berater schreibt ihn auf die Freigabe des Menschen in `plans/frankfix.md`, und `werkbank.py frankfix`
+  legt den Fund mit einem Test an, der ohne Fix rot sein muss, und lässt Frank ihn beheben; scheitert er,
+  übernimmt Axel. Zwischen zwei Kaskaden legt der Berater die Vermutungen vor, die noch keiner geprüft hat.
+  Die Anleitung erklärt es mit Beispielen.
+
 - **Der Berater zieht von selbst in tmux, und Cline startet ihn nur dort** (`BL-540`; Skizze H, Welle S59).
   `werkbank.py consultant` startet sich ohne tmux selbst in tmux, im selben Terminal und mit
   demselben Befehl (Sitzung `berater-<Ordner>`), und merkt sich sein Terminal. Geht er aus, tippt

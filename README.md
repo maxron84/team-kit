@@ -296,7 +296,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S63, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S64, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -331,6 +331,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S61 | `plan` darf den Startblock in einer Stufe anlegen; der Bau verlangt ihn auch beim Ändern; ein neues `# noqa` ist ein Befund; die Handabnahme warnt vor einem Einstieg ohne Startblock; die Zeiten ohne LM Studio nur bei einem Programm mit Modell; `from src import …` richtet der Testschreiber | eine Analyse auf Wunsch des Owners: Kaskade 1 und 2 im nächsten Feld |
 | S62 | Kennt Cline das Terminal des Beraters nicht (gleich nach einem Update, nach einem Neustart von VSCodium), gilt das einzige Terminal mit tmux im Projekt als seins; bei zweien rät es nicht | nach dem Update auf S61 startete Cline den Berater nicht mehr |
 | S63 | Das Diagramm zeigt die Kaskaden in einer Linie und jeden Text ganz; ein Test des Modells lädt das Programm auch ohne `pythonpath`; eine Vermutung, deren Test nie lief, probiert der Berater aus, bevor er etwas empfiehlt | Kaskade 3 im Feld: das Diagramm schnitt Text ab, und drei echte Fehler blieben Vermutungen, die das Kit nicht weiter verfolgen ließ |
+| S64 | Spontane Frank-Fixes: Einen Fehler, den der Mensch meldet oder den eine Vermutung zeigt, behebt Frank ohne Kaskade, mit rotem Test und Fix; zwischen zwei Kaskaden legt der Berater die ungeprüften Vermutungen vor | der Owner: Das local kit kennt noch keine spontanen Frank-Fixes, Prio 1 |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -360,11 +361,11 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   nachschlägt (`BL-468`), ein zweiter Agent auf CPU und RAM (`BL-434`) und
   OpenCode als Alternative zu Cline (`BL-435`).
 
-**Offen sind 35 Einträge** im ganzen Kit; die meisten gehören zum local kit.
+**Offen sind 34 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (454 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (455 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -845,7 +846,7 @@ Dafür tragen sie feste Kürzel.
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-552`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (454 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (455 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
