@@ -11,6 +11,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Der Berater sucht im Netz und liest die Doku eines Dienstes** (`BL-563`, `BL-564`; Skizze H, Welle S68).
+  `werkbank.py suche <Wörter>` fragt DuckDuckGo, ohne Konto und Schlüssel, und zeigt die Treffer mit Titel,
+  Adresse und einem Satz. `werkbank.py doku <Adresse> [<Wort>]` zeigt die Beispielantworten einer Seite der
+  Doku, je mit Überschrift und Abruf, gekürzt für das kleine Fenster des Modells, und legt die ganze Seite als
+  Text ab. So findet der Berater die echte Antwort eines Dienstes für den Auftrag selbst; findet er keine,
+  fragt er den Menschen. Sperrt DuckDuckGo die Suche, sagt er es; die Anleitung zeigt es mit Beispiel.
+
 - **Spontane Frank-Fixes ohne Kaskade** (`BL-552`; Skizze H, Welle S64). Einen Fehler, den der Mensch meldet
   oder den eine Vermutung von Harry oder Marv beim Ausprobieren zeigt, behebt Frank jetzt ohne eigene Kaskade:
   Der Berater schreibt ihn auf die Freigabe des Menschen in `plans/frankfix.md`, und `werkbank.py frankfix`

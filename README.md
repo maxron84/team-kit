@@ -296,7 +296,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S67, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S68, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -335,6 +335,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S65 | Jeder Frank-Fix steht als eigener Kasten im Diagramm, das nach dem Fix neu entsteht; die Frage vor dem Frank-Fix spricht vom Frank-Fix; ein Fehler, der doppelt in der Datei steht, läuft nur einmal | der erste Frank-Fix im Feld: die Frage sprach von der Kaskade, und zwei Fehler wurden zweimal behoben |
 | S66 | Der Commit je Fehler eines Frank-Fix sagt, wie es ausging; Tests geben `main` nur Texte, wie die Kommandozeile | die Analyse des ersten Frank-Fix: „erledigt“ stand auch bei einem eskalierten Fehler, und ein schiefer Test verbog den Code |
 | S67 | Fragt ein Programm einen Dienst im Netz ab, steht seine echte Antwort im Auftrag, sonst hält `plan` an; eine Vermutung, die sich beim Ausprobieren nicht zeigt, vermerkt der Berater selbst | Kaskade 4 im Feld: Der Auftrag beschrieb die Antworten des Dienstes aus dem Gedächtnis, alle Tests waren grün, und erst die Handabnahme mit dem echten Schlüssel zeigte den Fehler |
+| S68 | Der Berater sucht im Netz, über DuckDuckGo ohne Konto und Schlüssel, und zieht aus der Doku eines Dienstes die Beispielantworten, gekürzt für das kleine Fenster des Modells | Wunsch des Owners, Prio 1: „Suchmaschine und REST API Dokus finden und nutzen“; der Berater hatte keine Suchmaschine und fand die Doku nicht |
 
 ### Was belegt ist — und was noch fehlt
 

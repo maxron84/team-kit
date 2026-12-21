@@ -775,6 +775,39 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S68 — Der Berater sucht im Netz und liest die Doku eines Dienstes (gebaut am 2026-12-21)
+
+Der Owner nach S67: „Suchmaschine und REST API Dokus finden und nutzen hat als
+nächstes Prio 1, und zwar beides.“ Auf die Frage, woher die Treffer kommen (A
+SearXNG auf seinem Rechner, empfohlen; B DuckDuckGo direkt; C ein Dienst mit Konto
+und Schlüssel), nach „Was ist SearXNG?“: „B, DuckDuckGo, bei Unzufriedenheit im
+Feldtest weichen wir auf A aus, so notieren.“ Zum Zeitplan: „Nein, 22 Uhr ist ok.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S68 | `netz.py`: `werkbank.py suche` (DuckDuckGo, HTML-Seite, Treffer ohne Anzeigen, Umweg `/l/?uddg=` aufgelöst, Sperre als Roboter mit Exit 8, 15 s Pause zwischen zwei Suchen) und `werkbank.py doku <Adresse> [<Wort>]` (Beispielantworten je Überschrift und Abruf, nachsichtiges JSON, Listen auf zwei gekürzt, Abrufe ohne Antwort, die ganze Seite im Notizordner); Briefing (Auftrag und „Wo du nachliest“), Anleitung mit Beispiel und Zeile in „Wenn etwas hakt“ (`BL-563`, `BL-564` Teil 1) | M |
+
+**S68 gebaut** (2026-12-21) in einer zweiten Arbeitskopie, während der Nachweis von
+S67 lief; 21 Tests, Gegenprobe 21 von 21. `doku` an der echten Doku des Dienstes
+aus dem Feld: vier Beispielantworten, dazu der Abruf der Mannschaften ohne
+Antwort; zum Tabellenstand `standings`, `table`, `team`, `won`, `draw`, `lost`,
+genau die Namen, die Kaskade 4 falsch hatte. Den Leser der Treffer prüfen die
+Tests an einer Seite, die der von DuckDuckGo nachgebaut ist: Eine echte bekam ich
+nur einmal, vor der Sperre, und habe sie nicht abgelegt.
+Beim Einspielen ins Kit war ein Test der Kit-Suite rot (`test_bl388_bl389_s7e_…`): Der
+neue Punkt in „Wo du nachliest“ stand am Ende des Briefings und stieß beim Update mit einer
+eigenen Regel des Projekts dort zusammen; er steht jetzt vor dem Punkt zum Fenster, das Ende
+der Datei ist unverändert.
+
+**DuckDuckGo sperrt schnell.** Die erste Testsuche um 20:04 brachte Treffer; nach
+zwei weiteren kurz danach (eine davon POST, eine auf `lite`) antwortete es mit HTTP
+202 und der Seite „anomaly“, und so blieb es bei einer Suche alle vier Minuten
+mindestens bis 20:46. Die Sperre gilt der Internetadresse, also auch dem Berater
+auf diesem Rechner. Das ist dem Owner gesagt; gefragt, ob er SearXNG schon jetzt
+vorbereitet haben will (A) oder den Feldtest abwartet (B). Der Feldtest der Suche
+ist der Auftrag von Kaskade 5: Findet `suche` die Doku, und übernimmt der Berater
+die Beispielantwort aus `doku` in den Auftrag?
+
 ## S67 — Was Kaskade 4 in `Feld L` und ihre Handabnahme zeigten (gebaut am 2026-12-21)
 
 Nach `BL-559` der Owner: „Wenn du fertig bist mit deinem aktuellen Lauf darfst

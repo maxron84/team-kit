@@ -1312,3 +1312,8 @@ je Weg eine Datei (`BL-559`).
 **Als Nächstes, Prio 1** (Owner, 2026-12-21): „Suchmaschine und REST API Dokus finden und nutzen hat als nächstes Prio 1, und zwar beides.“
 Eine Suchmaschine für den Berater (`BL-563`) und die Doku eines Dienstes finden und nutzen, mit einer
 Kontrolle der Namen nach `plan` (`BL-564`), als Welle S68. Offen ist, woher die Treffer kommen.
+
+**S68 gebaut am 2026-12-21**, mit dem Entscheid des Owners zur Quelle: „B, DuckDuckGo, bei Unzufriedenheit im Feldtest weichen wir auf A aus, so notieren.“
+Der Berater sucht mit `werkbank.py suche` (`BL-563`, offen der Feldtest) und liest die
+Beispielantworten einer Doku mit `werkbank.py doku` (`BL-564`, Teil 1). Als Nächstes die Kontrolle
+der Namen nach `plan` (`BL-564`, Teil 2, Welle S69).
