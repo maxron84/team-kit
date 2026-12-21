@@ -823,6 +823,11 @@ vor dem Commit: 3069 passed, rot nur der Test, der die Verben der Hilfe aufzähl
 (um `frankfix` ergänzt); die Kit-Tests zu Briefing und Anleitung 48 passed. Die
 Zahlen im README ändern sich nicht.
 
+**Nachweis S64, am Stand `ab9791b`:** Werkbank-Suite 3070 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1945 s (Suite der Werkbank
+in der Installation 3029 passed; Regressionstests mit `--lokal` 2068 passed);
+die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S63 — Was Kaskade 3 in `Feld L` zeigte (gebaut am 2026-12-21)
 
 Nach Kaskade 3 schickte der Owner ein Bild der Vorschau von `plans/diagramm.md`
