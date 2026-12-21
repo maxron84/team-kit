@@ -820,6 +820,11 @@ nur unter Linux, 8 GB zu wenig für das 27B) und die Idee zu notieren:
 der Nachweis von S65 lief. Gegenprobe 6 von 6. Die Zahlen im README ändern sich
 nicht.
 
+**Nachweis S66, am Stand `f66b4af`:** Werkbank-Suite 3088 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1949 s (Suite der Werkbank
+in der Installation 3046 passed; Regressionstests mit `--lokal` 2068 passed);
+die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S65 — Der Frank-Fix im Diagramm, mit eigener Frage, ohne Doppel (gebaut am 2026-12-21)
 
 Nach S64 fragte der Owner, ob der Frank-Fix der Fix-Phase des Kits mit Claude
