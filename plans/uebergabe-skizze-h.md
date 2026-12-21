@@ -817,6 +817,11 @@ die Werkbank-Suite rot an zwei Tests der Hilfe: Die Liste der Verben kannte `suc
 Arbeitskopie liefen nur die neuen Tests und die des Briefings, nicht die ganze Suite. Beides
 nachgetragen; die Werkbank-Suite danach 3136 passed.
 
+**Nachweis S68, am Stand `01840c7`:** Werkbank-Suite 3136 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1944 s (Suite der Werkbank in der
+Installation 3090 passed; Regressionstests mit `--lokal` 2068 passed); die README-Zahlen
+gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S67 — Was Kaskade 4 in `Feld L` und ihre Handabnahme zeigten (gebaut am 2026-12-21)
 
 Nach `BL-559` der Owner: „Wenn du fertig bist mit deinem aktuellen Lauf darfst
