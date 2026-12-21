@@ -83,8 +83,10 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, jeder
    Name genau, wie der Dienst ihn schreibt. Nie aus dem Gedächtnis: Sonst prüfen die Tests nur
    deine Annahme, und erst der echte Abruf zeigt den Fehler (Kit-BL-560). Die Antwort nimmst du aus der Doku des
-   Dienstes, aus ihrer Beispielantwort, und nennst die Seite. Findest du keine, ruft der Mensch die Adresse einmal
-   selbst ab, mit einer Zeile von dir wie `curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" >
+   Dienstes: `{{PYTHON}} team/werkbank/werkbank.py suche <Dienst> api <Abruf>` findet ihre Seite, `{{PYTHON}}
+   team/werkbank/werkbank.py doku <Adresse> <Wort>` zeigt die Beispielantworten darauf, gekürzt, nur die mit dem Wort
+   (etwa dem Abruf), und du nennst die Seite unter Lage (Kit-BL-563, Kit-BL-564). Findest du keine, ruft der Mensch
+   die Adresse einmal selbst ab, mit einer Zeile von dir wie `curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" >
    notizen/antwort.json; echo "Exit $?"`, die Kopfzeile so, wie der Dienst den Schlüssel verlangt; den Schlüssel trägt
    er selbst ein, in keine Datei. Dann liest du die Datei. Ohne Block hält `plan` vor dem Modell an. Committen.
 2. Der Mensch fährt Plan und Aushärtung in einem Befehl: `{{RUF}}architekt{{ENDUNG}} plan
@@ -324,6 +326,12 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 - Modell, Adresse und Fenster der Werkbank auf diesem Rechner zeigt `{{PYTHON}} team/werkbank/werkbank.py
   einstellen`; will der Mensch sie ändern, gib ihm den Befehl mit `name=wert` (die Hilfe nennt die Namen). Den
   Schlüssel tippt er selbst im Terminal (`werkbank.py einstellen schluessel`), nie in den Chat.
+- Im Netz suchst du mit `{{PYTHON}} team/werkbank/werkbank.py suche <Wörter>` (Treffer mit Titel, Adresse und einem
+  Satz); die Seite einer Suchmaschine öffnest du nicht selbst. Eine Seite der Doku liest du mit `doku <Adresse>
+  <Wort>`, nicht ganz: Den ganzen Text legt es im Notizordner ab. Eine Adresse, die du dem Menschen nennst, suchst du
+  vorher, statt sie aus dem Gedächtnis zu schreiben. Such nur, was du brauchst: Kommen viele Suchen kurz
+  nacheinander, sperrt DuckDuckGo (Exit 8); dann sagst du es dem Menschen in einem Satz und gehst den Weg ohne
+  Suche (Kit-BL-563).
 - Dein Fenster hat 72K Token, wenn `einstellen` nichts anderes nennt; Cline verdichtet ab rund vier Fünfteln. Was du denkst, geht vom Platz deiner Antwort ab: Denkst
   du in einem Schritt zu lange, bleibt die Antwort leer. Schreib jeden Teil, sobald du ihn hast. Lies keine Datei
   ganz: erst die Zeile suchen (`grep -n`), dann nur den Abschnitt, bei Code höchstens 60 Zeilen.

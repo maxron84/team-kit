@@ -40,6 +40,7 @@ import handabnahme
 import interview
 import lmrest
 import lmsteuerung
+import netz
 import notiz
 import openrouter
 import planer
@@ -347,6 +348,21 @@ HILFE_ENDE = """Verben:
                                 Anfrage nach der Vorlage und nennt sie im Plan unter Annahmen
                                 Exit 2: Aufruf falsch, Sprache oder Thema unbekannt (nennt, was es gibt)
                                 Exit 3: ein Index ist nicht in Ordnung
+  suche <woerter>               Suche im Netz fuer den Berater, ohne Modell (Welle S68): fragt DuckDuckGo
+                                (die HTML-Seite, ohne Konto und Schluessel) und zeigt die Treffer, je
+                                Titel, Adresse und einen Satz, ohne Anzeigen; zwischen zwei Suchen
+                                mindestens 15 s Pause
+                                Exit 2: ohne Woerter
+                                Exit 3: keine Treffer
+                                Exit 8: DuckDuckGo sperrt die Suche als Roboter, oder kein Netz
+  doku <adresse> [<wort>]       Die Beispielantworten einer Seite der Doku, ohne Modell (Welle S68): je
+                                Block mit JSON die Ueberschrift, der Abruf davor (etwa curl) und die
+                                Antwort, Listen auf 2 Eintraege gekuerzt; dazu jeder Abruf ohne Antwort.
+                                Mit einem Wort nur die Bloecke, die es nennen. Die ganze Seite als Text
+                                legt es im Notizordner ab (doku/<host>/<pfad>.md)
+                                Exit 2: Aufruf falsch
+                                Exit 3: keine Beispielantwort auf der Seite (oder keine mit dem Wort)
+                                Exit 8: kein Netz oder ein Fehler des Servers
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -480,6 +496,10 @@ def _parser():
     # Welle S67 (Kit-BL-562): Bis dahin hielt argparse --verwerfen als unbekannt an, Exit 2; die Tests riefen nur main
     ff.add_argument("--verwerfen", metavar="notiz")
     ff.add_argument("--geprueft", metavar="notiz")  # Welle S67 (Kit-BL-561)
+    su = verben.add_parser("suche", add_help=False, help="Suche im Netz fuer den Berater, ohne Modell")
+    su.add_argument("werte", nargs="*", metavar="wort")  # Welle S68 (Kit-BL-563)
+    dk = verben.add_parser("doku", add_help=False, help="Beispielantworten einer Seite der Doku, ohne Modell")
+    dk.add_argument("werte", nargs="*", metavar="adresse")  # Welle S68 (Kit-BL-564)
     dg = verben.add_parser("diagramm", add_help=False, help="Diagramm des Programms aus dem Code, ohne Modell")
     dg.add_argument("werte", nargs="*", metavar="N")  # Welle S58 (Kit-BL-536)
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
@@ -1082,6 +1102,10 @@ def main(argv=None):
         return fakten.main(args.werte, Path(os.getcwd()))
     if args.verb == "handabnahme":
         return handabnahme.main(args.werte, Path(os.getcwd()))
+    if args.verb == "suche":
+        return netz.main_suche(args.werte, Path(os.getcwd()))
+    if args.verb == "doku":
+        return netz.main_doku(args.werte, Path(os.getcwd()))
     if args.verb == "diagramm":
         return diagramm.main(args.werte, Path(os.getcwd()))
     if args.verb == "frankfix":

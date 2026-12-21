@@ -378,8 +378,20 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Wetter oder Sportdaten), braucht der Auftrag eine echte Antwort dieses
    Dienstes. Sonst rät das Modell, wie die Antwort aussieht, die Tests prüfen
    nur das Geratene, und erst dein Versuch mit dem echten Schlüssel zeigt den
-   Fehler. Der Berater nimmt die Antwort aus der Doku des Dienstes. Findet er
-   dort keine, gibt er dir einen Befehl, etwa:
+   Fehler. Der Berater sucht die Doku des Dienstes selbst im Netz, über
+   DuckDuckGo, ohne Konto und ohne Schlüssel, und zieht die Beispielantworten
+   heraus. Das sieht etwa so aus:
+
+   ```bash
+   python3 team/werkbank/werkbank.py suche wetter api antwort beispiel
+   python3 team/werkbank/werkbank.py doku https://docs.example.org/v1/wetter wetter
+   ```
+
+   Der erste Befehl zeigt Treffer mit Titel und Adresse, der zweite die
+   Beispielantworten einer Seite als JSON, gekürzt. Die ganze Seite legt er
+   als Text unter `notizen/doku/` ab. Findet er keine Beispielantwort, etwa
+   weil die Seite ihre Beispiele erst im Browser zeigt, gibt er dir einen
+   Befehl, etwa:
 
    ```bash
    curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "https://api.example.org/v1/wetter?ort=Bonn" > notizen/antwort.json; echo "Exit $?"
@@ -692,6 +704,7 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 | `[sperre] belegt` oder Exit 42 | Ein anderer Lauf oder der Berater hält das Modell; die Meldung sagt, wenn es der Berater ist. Beenden, dann den Befehl noch einmal. |
 | `ERROR` bei „Versuch 1“ | Dieser Versuch ist gescheitert, die Werkbank versucht es noch einmal. Ein Fehler des ganzen Laufs ist erst ein Exit ungleich 0 am Ende. |
 | Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
+| Der Berater sagt, DuckDuckGo sperrt die Suche (Exit 8) | DuckDuckGo hält viele Suchen kurz nacheinander für einen Roboter. Nach ein paar Minuten geht es meist wieder; bis dahin geht der Berater den Weg ohne Suche und fragt dich nach einer echten Antwort. Passiert es oft, sag es ihm: Dann richtet das Kit eine Suchmaschine auf deinem Rechner ein (SearXNG). |
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
