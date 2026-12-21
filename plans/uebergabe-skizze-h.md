@@ -825,6 +825,12 @@ passed, rot nur `test_bl173`. `kit-test.sh` grün in 1949 s (Suite der Werkbank
 in der Installation 3046 passed; Regressionstests mit `--lokal` 2068 passed);
 die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
 
+Nach dem Nachweis, während das Feld das Update fuhr, der Owner: „Update läuft, das
+Diagramm Thema darfst du als erweiterte Fassung für das cloud teamkit in das
+backlog schreiben.“ `BL-537` trägt jetzt, was das Diagramm im local kit kann, und
+die erweiterte Fassung für das Kit mit Claude Code; gebaut wird es erst auf seine
+ausdrückliche Anweisung.
+
 ## S65 — Der Frank-Fix im Diagramm, mit eigener Frage, ohne Doppel (gebaut am 2026-12-21)
 
 Nach S64 fragte der Owner, ob der Frank-Fix der Fix-Phase des Kits mit Claude
