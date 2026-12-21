@@ -171,7 +171,8 @@ S59 (`BL-540`, abgetragen); ein Einstieg ohne Startblock und eine Naht wie ein P
 Welle S62 (`BL-548`, abgetragen); was Kaskade 3 im nächsten Feld zeigte, Welle S63 (`BL-549` bis
 `BL-551`, abgetragen); spontane Frank-Fixes ohne Kaskade, Welle S64 (`BL-552`, abgetragen); der Frank-Fix
 im Diagramm, mit eigener Frage und ohne Doppel, Welle S65 (`BL-553` bis `BL-555`, abgetragen); was der erste Frank-Fix
-zeigte, Welle S66 (`BL-556`, `BL-557`, abgetragen). Offen: das local kit auf einem Laptop mit 8 GB
+zeigte, Welle S66 (`BL-556`, `BL-557`, abgetragen); was Kaskade 4 und ihre Handabnahme zeigten, Welle S67
+(`BL-560` bis `BL-562`, abgetragen). Offen: das local kit auf einem Laptop mit 8 GB
 und nur Windows (`BL-558`) und ein Diagramm des Kits selbst, je Weg eine Datei (`BL-559`).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die

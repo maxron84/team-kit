@@ -1705,6 +1705,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Dienst im Netz kommt mit seiner echten Antwort in den Auftrag** (`BL-560` bis `BL-562`; Skizze H,
+  Welle S67). Fragt das Programm einen Dienst im Netz ab, steht im Auftrag jetzt je Abruf seine echte Antwort,
+  aus der Doku des Dienstes oder einmal vom Menschen abgerufen; fehlt sie, hält `plan` an, bevor das Modell
+  rechnet. Im Feld hatte der Auftrag die Antworten aus dem Gedächtnis beschrieben, falsch, und alle Tests
+  waren grün, weil ihre Attrappen dieselbe Annahme trafen; erst die Handabnahme mit dem echten Schlüssel
+  zeigte den Fehler. Eine Vermutung, die sich beim Ausprobieren nicht zeigt, vermerkt der Berater jetzt
+  selbst (`werkbank.py frankfix --geprueft`), und `--verwerfen` geht auch über die Kommandozeile.
+
 - **Was der erste Frank-Fix zeigte** (`BL-556`, `BL-557`; Skizze H, Welle S66). Der Commit zu jedem Fehler
   eines Frank-Fix sagt jetzt, wie er ausging: erledigt, an den Menschen eskaliert, kein Fund oder ein Doppel;
   vorher stand überall „erledigt“, und der Berater verzählte sich. Tests geben dem Programm nur Texte, wie von

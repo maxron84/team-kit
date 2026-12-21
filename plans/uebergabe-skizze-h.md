@@ -775,6 +775,52 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S67 — Was Kaskade 4 in `Feld L` und ihre Handabnahme zeigten (gebaut am 2026-12-21)
+
+Nach `BL-559` der Owner: „Wenn du fertig bist mit deinem aktuellen Lauf darfst
+du das Feldprojekt erneut analysieren.“ Nachgesehen, nur lesend: Update auf S66
+um 16:31; Auftrag von Kaskade 4 (Daten über eine REST-API) um 16:57, `plan` bis
+17:34, Bau, Harry (HM-7, HM-8), Marv (HM-9), Fixes (HM-8 über Axel), Abschluss um
+18:06, 46 Tests grün. In der Handabnahme holte sich der Owner einen Schlüssel;
+Schritt 5 endete mit „Bezug fehlgeschlagen: 'teams'“. Der Berater belegte den
+Fehler am Code und schlug den Frank-Fix vor, der Owner wählte A. Frank scheiterte
+dreimal, Axel nannte als Ursache den Abnahmetest der Kaskade (seine Attrappe
+kennt den dritten Abruf nicht), HM-10 ging an den Menschen, und der Commit sagte
+es richtig („an Mensch eskaliert“, S66). Der Berater legte dann vor: A — die
+nächste Kaskade holt die Mannschaften über den eigenen Endpunkt; B — HM-10
+überholt. Der Owner wartet mit der Antwort auf das Update. Was nicht stimmte:
+
+1. **Der Auftrag beschrieb die Antworten des Dienstes aus dem Gedächtnis.** Er
+   sagte, der Endpunkt des Wettbewerbs liefere die Mannschaften. Plan, Code und
+   Abnahmetests folgten ihm, die Attrappen antworteten, wie der Code es
+   erwartete, alles war grün. Gegen die offizielle Doku des Dienstes liegt der
+   Code an drei Stellen falsch: kein `teams` im Wettbewerb, `standings` statt
+   `standingTables`, je Zeile `team.name`, `won`, `draw`, `lost` statt `name`,
+   `wins`, `draws`, `losses`. Der Vorschlag des Beraters richtet nur die erste;
+   prüfen konnte er nicht, die Adresse seiner Doku gab es nicht, den Schlüssel hat
+   er nicht (`BL-560`).
+2. **Eine Vermutung, die sich nicht zeigte, blieb in `stand`.** Der Berater
+   probierte die Vermutung von Harry aus („Bezug erfolgreich.“) und sagte es dem
+   Owner; vermerken ließ sich nur ein Entscheid des Menschen (`BL-561`).
+3. **`werkbank.py frankfix --verwerfen` endete seit S64 an argparse** (Exit 2),
+   beim Bau gefunden; die Tests riefen nur `frankfix.main` (`BL-562`).
+4. Harmlos, ohne Fix: Den Commit der Handabnahme tippte der Berater mit einem `]`
+   am Ende, und die Antwort schrieb er im vierten Anlauf in die Datei
+   („antwort:“ statt „Antwort:“).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S67 | `planer.dienst_adressen`, `planer.dienst_meldung`: `plan` hält vor dem Modell an, `stand` sagt es vorher; Briefing, Karte rest-client, Anleitung (`BL-560`); `frankfix --geprueft`, Marke `Geprüft:` (`BL-561`); argparse kennt `--verwerfen` und `--geprueft` (`BL-562`) | M |
+
+**S67 gebaut** (2026-12-21). Gegenprobe 22 von 22. An einer Kopie des echten
+Auftrags von Kaskade 4 hält die Sperre an; die Aufträge von Kaskade 1 bis 3
+lässt sie durch. Die Zahlen im README ändern sich nicht.
+
+Für das Feld nach dem Update: Der Owner antwortet dem Berater A, die nächste
+Kaskade. Für ihren Auftrag braucht der Berater die echte Antwort, aus der Doku
+oder einmal vom Owner abgerufen, und er nennt die Tests, die die falsche Form
+festschreiben, als geänderte Dateien. HM-10 bleibt bis dahin eskaliert.
+
 ## S66 — Was der erste Frank-Fix in `Feld L` zeigte (gebaut am 2026-12-21)
 
 Nach dem ersten Frank-Fix der Owner: „Analyse bitte und entsprechend handeln,

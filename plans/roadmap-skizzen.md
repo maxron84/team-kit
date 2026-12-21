@@ -1302,3 +1302,9 @@ nur einmal (`BL-555`).
 Der Commit je Fehler sagt, wie er ausging (`BL-556`); die Karte für Tests sagt, dass `main` nur
 Texte bekommt (`BL-557`). Dazu notiert, nicht jetzt: das local kit auf einem Laptop mit 8 GB und nur
 Windows (`BL-558`).
+
+**S67 gebaut am 2026-12-21**, auf das Wort des Owners nach der Handabnahme von Kaskade 4: „Wenn du fertig bist mit deinem aktuellen Lauf darfst du das Feldprojekt erneut analysieren.“
+Fragt ein Programm einen Dienst im Netz ab, steht seine echte Antwort im Auftrag, sonst hält `plan`
+an (`BL-560`); eine Vermutung, die sich nicht zeigt, vermerkt der Berater selbst (`BL-561`);
+`--verwerfen` geht über die Kommandozeile (`BL-562`). Dazu notiert: ein Diagramm des Kits selbst,
+je Weg eine Datei (`BL-559`).
