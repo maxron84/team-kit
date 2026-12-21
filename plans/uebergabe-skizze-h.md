@@ -832,6 +832,11 @@ vor dem Commit: 3027 passed, zwölf rot, deren Probeprojekt `src/modul.py` ohne
 `pythonpath` hatte; diese vier Dateien bekamen die `pyproject.toml` der Karte
 und sind grün. Die Zahlen im README ändern sich nicht.
 
+**Nachweis S63, am Stand `4bd7d4a`:** Werkbank-Suite 3040 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1945 s (Suite der Werkbank
+in der Installation 3001 passed; Regressionstests mit `--lokal` 2068 passed);
+die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S62 — Cline findet das Terminal des Beraters auch ohne Merkzettel (gebaut am 2026-12-20)
 
 Nach dem Update von `Feld L` auf S61 schrieb der Owner: „Jetzt startet cline den consultant nicht mehr“. Nachgesehen, nur
