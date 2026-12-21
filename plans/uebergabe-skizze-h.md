@@ -775,6 +775,51 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S65 — Der Frank-Fix im Diagramm, mit eigener Frage, ohne Doppel (gebaut am 2026-12-21)
+
+Nach S64 fragte der Owner, ob der Frank-Fix der Fix-Phase des Kits mit Claude
+Code entspricht. Die Antwort: im Kern ja (Franks Dreisatz, Axel, die volle Suite
+nach jedem Fix), aber er legt den Fund selbst an, nimmt nur die Fehler aus
+seiner Datei und kennt keine Runden mit Bremse und keinen Abschlussbericht. Auf
+die Frage, ob er genau wie die Fix-Phase arbeiten soll (A so lassen, B
+angleichen), der Owner: „A“.
+
+Dann: „Ist das Diagramm jetzt zu 100% wie von mir erwartet befüllt und
+formatiert? Bzw wird es das?“ Im Feld noch nicht: `plans/diagramm.md` war die
+Fassung vor S63, neu geschrieben wird es mit der nächsten Handabnahme. Und
+Frank-Fixes kamen darin nicht vor; nach einem Frank-Fix schrieb es das Kit nicht
+neu (`BL-553`).
+
+Während des ersten Frank-Fixes in `Feld L` (14:18 bis nach 14:32) zeigte ein
+Bild der Frage des Beraters „ja, und die Kaskade weiter bis zum Ende“ und „6
+Fehler“ für drei; der Owner: „Die Antwort muss schon Frankfix spezifisch sein
+und nicht einfach generisch "Kaskade"“ (`BL-554`). Die sechs kamen daher, dass
+der Berater zu jeder Zeile `Aus:` ihren Block noch einmal schrieb, ohne Zeile
+`Gemeldet:`. Dem Owner hatte ich gesagt, das schade nicht, weil der Test eines
+Doppels nach dem ersten Fix grün sei. Das stimmte nur für das erste Doppel: Die
+beiden anderen hatte der Berater anders gefasst, ihre Tests waren rot, und es
+wurden eigene Funde (HM-4 zu HM-3, HM-6 zu HM-5), die Frank ein zweites Mal
+behob. Der Owner: „Und doppelten Fund kannst du auch gleich fixen“ (`BL-555`).
+
+Behoben in S65: Jeder erledigte Frank-Fix steht als Kasten mit runden Ecken in
+der Linie der Kaskaden, hinter der Kaskade, nach der er kam; die Folge richtet
+sich nach der Geschichte der Commits, denn zwei Commits derselben Sekunde hätten
+nach der Zeit keine feste Folge. `frankfix` schreibt das Diagramm nach den Fixes
+neu und committet es; gezeichnet an einer Kopie des Felds mit dem Mermaid aus
+Markdown Preview Enhanced. Die Frage vor dem Frank-Fix hat eigene Antworten,
+deren Buchstaben für den Vermittler dasselbe bedeuten, und der Vermittler
+spricht danach vom Frank-Fix. Ein Block gleich unter einer Zeile `Aus:` gehört
+zu dieser Vermutung, und derselbe Fehler (gleiche Zusage, gleicher Ort) läuft in
+einem Lauf nur einmal.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S65 | `diagramm.frank_fixes`, `_vorher`, `kaskaden` mit Frank-Fixes, `schreiben` mit Zusatz; `frankfix.eintraege`, `quelle`, das Doppel im Lauf, `diagramm_neu`; `stand.SELBST_FRANKFIX`; `consultant.FRANKFIX_ENDE`; Briefing und Anleitung (`BL-553` bis `BL-555`) | S |
+
+**S65 gebaut** (`181df22`, 2026-12-21). Gegenprobe 21 von 21. Werkbank-Suite vor
+dem Commit 3084 passed, die Kit-Tests zu Briefing und Anleitung 48 passed. Die
+Zahlen im README ändern sich nicht.
+
 ## S64 — Spontane Frank-Fixes ohne Kaskade (gebaut am 2026-12-21)
 
 Während des Baus von S63 schrieb der Owner: „Info: Das lokale teamkit scheint

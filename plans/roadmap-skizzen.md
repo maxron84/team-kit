@@ -1290,4 +1290,10 @@ spontanen Frankfixes zu kennen, das muss als nächstes Feature rein, Prio 1.“ 
 Ein Fehler, den der Mensch meldet oder den eine Vermutung zeigt, kommt mit seinem Satz in
 `plans/frankfix.md`; `werkbank.py frankfix` legt den Fund mit rotem Test an und lässt Frank ihn
 beheben, ohne Kaskade. Zwischen zwei Kaskaden nennt `stand` den Frank-Fix als nächsten Lauf und die
-Vermutungen, die noch keiner geprüft hat (`BL-552`).
+Vermutungen, die noch keiner geprüft hat (`BL-552`). Auf die Frage, ob der Frank-Fix genau wie die Fix-Phase
+des Kits mit Claude Code arbeiten soll (A so lassen, B angleichen), der Owner: „A“.
+
+**S65 gebaut am 2026-12-21** (`181df22`), nach dem ersten Frank-Fix im Feld, auf die Worte des Owners: „Ist das Diagramm jetzt zu 100% wie von mir erwartet befüllt und formatiert? Bzw wird es das?“, „Die Antwort muss schon Frankfix spezifisch sein und nicht einfach generisch "Kaskade"“ und „Und doppelten Fund kannst du auch gleich fixen“.
+Jeder Frank-Fix steht als Kasten im Diagramm, das nach dem Fix neu entsteht (`BL-553`); die Frage
+vor dem Lauf spricht vom Frank-Fix (`BL-554`); ein Fehler, der doppelt in der Datei steht, läuft
+nur einmal (`BL-555`).

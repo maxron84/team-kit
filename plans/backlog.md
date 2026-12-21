@@ -169,7 +169,8 @@ S59 (`BL-540`, abgetragen); ein Einstieg ohne Startblock und eine Naht wie ein P
 (`BL-541`, `BL-542`, abgetragen); was zwei Kaskaden im nächsten Feld zeigten, Welle S61
 (`BL-543` bis `BL-547`, abgetragen); Cline findet das Terminal des Beraters auch ohne Merkzettel,
 Welle S62 (`BL-548`, abgetragen); was Kaskade 3 im nächsten Feld zeigte, Welle S63 (`BL-549` bis
-`BL-551`, abgetragen); spontane Frank-Fixes ohne Kaskade, Welle S64 (`BL-552`, abgetragen).
+`BL-551`, abgetragen); spontane Frank-Fixes ohne Kaskade, Welle S64 (`BL-552`, abgetragen); der Frank-Fix
+im Diagramm, mit eigener Frage und ohne Doppel, Welle S65 (`BL-553` bis `BL-555`, abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

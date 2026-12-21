@@ -1705,6 +1705,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Frank-Fix im Diagramm, mit eigener Frage, und kein Fehler doppelt** (`BL-553` bis `BL-555`; Skizze H,
+  Welle S65). Was Frank ohne Kaskade repariert hat, steht jetzt als Kasten mit runden Ecken im Diagramm, und
+  nach dem Frank-Fix schreibt das Kit das Diagramm neu. Vor dem Lauf fragt der Berater nach dem Frank-Fix
+  statt nach der Kaskade. Beim ersten Frank-Fix im Feld stand jeder Fehler doppelt in der Datei, und zwei
+  wurden zweimal behoben; ein Block zu einer Vermutung gehört jetzt zu ihr, und derselbe Fehler läuft nur
+  einmal.
+
 - **Das Diagramm ist lesbar und ganz; ungeprüfte Vermutungen werden nicht mehr weggeraten** (`BL-549` bis
   `BL-551`; Skizze H, Welle S63). Nach Kaskade 3 im Feld waren die Kästen der Kaskaden schmal, ihr Text nach
   90 Zeichen gekürzt, und die Liste darunter endete mitten im Wort. Jetzt stehen die Kaskaden in einer
