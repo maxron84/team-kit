@@ -261,17 +261,19 @@ def offene_vermutungen(wurzel):
     return ergebnis
 
 
-def _datei_ohne(wurzel, erste):
-    """Schreibt die Datei ohne den ersten Fehler neu (oder löscht sie, wenn keiner bleibt) und committet sie."""
+def _datei_ohne(wurzel, erste, wie="erledigt"):
+    """Schreibt die Datei ohne den ersten Fehler neu (oder löscht sie, wenn keiner bleibt) und committet sie; der
+    Commit sagt, wie es um den Fehler steht (wie): erledigt, kein Fund, ein Doppel oder der Status, an dem er hängt.
+    Welle S66 (Kit-BL-556): Im Feld stand „HM-6 erledigt“ im Commit, und HM-6 war an den Menschen eskaliert."""
     datei = Path(wurzel) / pfad()
     rest = eintraege(datei.read_text(encoding="utf-8"))[1:]
     if rest:
         datei.write_text("# Frank-Fix\n\n" + "\n\n".join(e["text"] for e in rest) + "\n", encoding="utf-8",
                          newline="\n")
-        bausteine.committe(wurzel, [pfad()], f"docs(frank): Frank-Fix: {erste} erledigt, {len(rest)} bleiben")
+        bausteine.committe(wurzel, [pfad()], f"docs(frank): Frank-Fix: {erste} {wie}, {len(rest)} bleiben")
     else:
         bausteine.git(wurzel, "rm", "-q", "--", pfad())
-        bausteine.git(wurzel, "commit", "-q", "-m", f"docs(frank): Frank-Fix: {erste} erledigt, keiner bleibt")
+        bausteine.git(wurzel, "commit", "-q", "-m", f"docs(frank): Frank-Fix: {erste} {wie}, keiner bleibt")
 
 
 def verwerfen(wurzel, werte):
@@ -326,7 +328,7 @@ def main(werte=None, wurzel=None):
                 print(f"Fehler {i} ({name}): {satz}; übersprungen (Kit-BL-555).")
                 if eintrag["notiz"]:
                     notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
-                _datei_ohne(wurzel, name)
+                _datei_ohne(wurzel, name, f"— Doppel von Fehler {frueher[1]}")
                 continue
             herkunft = (f"aus {eintrag['notiz']}" if eintrag["notiz"] else
                         f"gemeldet vom Menschen: „{eintrag['gemeldet']}“" if eintrag["gemeldet"] else
@@ -339,6 +341,7 @@ def main(werte=None, wurzel=None):
         if code == EXIT_LM:
             print(f"werkbank: frankfix: LM Studio: {meldung}", file=sys.stderr)
             return EXIT_LM
+        wie = "— kein Fund"
         if hm is None:
             ergebnis = EXIT_NICHT
             satz = f"kein Fund: {meldung.strip().splitlines()[0][:300] if meldung.strip() else 'kein roter Test'}"
@@ -352,11 +355,12 @@ def main(werte=None, wurzel=None):
                 ergebnis = EXIT_NICHT
             if status.startswith("erledigt"):
                 behoben.append(hm)
+            wie = "erledigt" if status.startswith("erledigt") else (status or "Status unbekannt")
             print(f"Fehler {i} ({name}): {satz}")
             print(f_meldung, file=sys.stdout if code == 0 else sys.stderr)
         if eintrag["notiz"]:
             notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
-        _datei_ohne(wurzel, hm or name)
+        _datei_ohne(wurzel, hm or name, wie)
     if behoben:
         diagramm_neu(wurzel, behoben)
     return ergebnis

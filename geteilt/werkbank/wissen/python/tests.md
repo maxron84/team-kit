@@ -7,6 +7,8 @@
   Test oben selbst: `sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))` vor `import status`.
 - Geprüft wird, was die Schnittstelle zusagt: Rückgaben, Ausgaben (ganze Zeilen über `capsys`), Exit-Codes von
   `main([...])` und Ausnahmen mit `pytest.raises(StatusFalsch, match="…")`.
+- `main([...])` bekommt nur Texte, wie von der Kommandozeile: `str(tmp_path / "liga.db")`, nie einen `Path`. Ein
+  Test, der dem Programm etwas anderes gibt, zwingt den Fix, den Code dafür zu verbiegen.
 - Jede Quelle ist eine Attrappe unter `tmp_path`: eine Datei statt `/etc/os-release`, ein kleines Skript statt
   `apt`, gesetzt mit `monkeypatch.setattr(modul, "KONSTANTE", ...)` oder `monkeypatch.setenv`. Kein Test liest die
   echte Maschine, ruft das echte `apt` oder `sudo` oder geht ins Netz.
@@ -59,6 +61,8 @@ def test_falscher_aufruf_endet_mit_exit_2(angaben):
 
 ## Nicht so
 
+- `main(["stand", "--datenbank", tmp_path / "x.db"])`: ein `Path` statt Text; auf der Kommandozeile kommen nur
+  Texte an, also `str(tmp_path / "x.db")`.
 - `assert "13" in aus.out`: trifft auch `113`; vergleiche ganze Zeilen.
 - Ein Test ohne Attrappe für Dateien des Systems, Programme oder das Netz.
 - Einen Abnahmetest ändern, damit er grün wird: Er ist der Vertrag; geändert wird der Code.
