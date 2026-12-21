@@ -1705,6 +1705,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Was der erste Frank-Fix zeigte** (`BL-556`, `BL-557`; Skizze H, Welle S66). Der Commit zu jedem Fehler
+  eines Frank-Fix sagt jetzt, wie er ausging: erledigt, an den Menschen eskaliert, kein Fund oder ein Doppel;
+  vorher stand überall „erledigt“, und der Berater verzählte sich. Tests geben dem Programm nur Texte, wie von
+  der Kommandozeile; ein Test mit einem Pfad hatte Frank dazu gebracht, den Code dafür zu verbiegen.
+
 - **Der Frank-Fix im Diagramm, mit eigener Frage, und kein Fehler doppelt** (`BL-553` bis `BL-555`; Skizze H,
   Welle S65). Was Frank ohne Kaskade repariert hat, steht jetzt als Kasten mit runden Ecken im Diagramm, und
   nach dem Frank-Fix schreibt das Kit das Diagramm neu. Vor dem Lauf fragt der Berater nach dem Frank-Fix

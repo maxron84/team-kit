@@ -775,6 +775,51 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S66 — Was der erste Frank-Fix in `Feld L` zeigte (gebaut am 2026-12-21)
+
+Nach dem ersten Frank-Fix der Owner: „Analyse bitte und entsprechend handeln,
+anpassen.“ Nachgesehen, nur lesend: Der Berater legte um 13:53 die drei
+Vermutungen vor, eine nach der anderen, jede ausprobiert, je mit A empfohlen;
+der Owner antwortete dreimal „A“ und auf die Frage zum Selbst-Fahren „A“. Der
+Lauf (14:21 bis 14:40) behob HM-2 (die Hilfe nennt `data/liga.db`), HM-3
+(`start` mit einem Ordner meldet den Fehler statt eines Tracebacks) und HM-5
+(`stand` mit einer Datei ohne Tabelle ebenso); die Suite im Feld ist grün (26
+passed). Die Doppel (`BL-555`, S65): eines ohne Fund, HM-4 ein zweiter Fix
+desselben Fehlers (`_initialise_db` wirft jetzt `ValueError`, überflüssig, aber
+harmlos), HM-6 widersprach dem Test von HM-5, Axel nannte den Test als Ursache,
+und der Berater legte es dem Owner vor, der „A“ (überholt) wählte. Der Berater
+führte gut; was nicht stimmte:
+
+1. **Jeder Commit sagte „erledigt“.** `frankfix` schrieb „Frank-Fix: <Fehler>
+   erledigt, N bleiben“ auch für das Doppel ohne Fund und für HM-6, eskaliert.
+   Der Berater zählte danach „3 der 6 Fehler erledigt“, dann „5 von 6“, und
+   nannte HM-3 nicht (`BL-556`).
+2. **Ein schiefer Test verbog den Code.** Der Reproducer zu HM-5 gab `main`
+   einen `Path`; Frank änderte `parse_args` auf `[str(a) for a in argv]`. Auf
+   der Kommandozeile kommen nur Texte an (`BL-557`).
+
+Behoben in S66: Der Commit je Fehler sagt, wie er ausging (erledigt, der Status,
+an dem er hängt, kein Fund, Doppel); die Karte `tests.md`, die jeder
+Testschreiber bekommt, sagt, dass `main` nur Texte bekommt. Im Feld bleibt
+alles, wie es ist; der Owner wartet mit der nächsten Kaskade auf das Update:
+„Nein, ich warte.“
+
+Dazwischen eine Idee des Owners: „Idee, Zwischenfrage: Ich habe einen Laptop mit
+einer RTX 5070 Mobile mit 8 GB VRAM, 32 GB System RAM, irgendein i7-13000 nicht
+der schlechteste, was hälst du davon, das teamkit local dort auszuprobieren?
+Geschwindigkeit, Möglichkeit?“ Auf die Frage nach dem System: „Ja es läuft nur
+Windows 11 Professional.“ Meine Empfehlung, es jetzt nicht zu tun (die Werkbank
+nur unter Linux, 8 GB zu wenig für das 27B) und die Idee zu notieren:
+„Zugestimmt, weiterarbeiten.“ Notiert als `BL-558`.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S66 | `frankfix._datei_ohne` mit dem Ausgang im Commit; Karte `tests.md`: `main` bekommt Texte (`BL-556`, `BL-557`) | S |
+
+**S66 gebaut** (`a2fa0b0`, 2026-12-21) in einer zweiten Arbeitskopie, während
+der Nachweis von S65 lief. Gegenprobe 6 von 6. Die Zahlen im README ändern sich
+nicht.
+
 ## S65 — Der Frank-Fix im Diagramm, mit eigener Frage, ohne Doppel (gebaut am 2026-12-21)
 
 Nach S64 fragte der Owner, ob der Frank-Fix der Fix-Phase des Kits mit Claude

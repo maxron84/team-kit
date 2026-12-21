@@ -1297,3 +1297,8 @@ des Kits mit Claude Code arbeiten soll (A so lassen, B angleichen), der Owner: �
 Jeder Frank-Fix steht als Kasten im Diagramm, das nach dem Fix neu entsteht (`BL-553`); die Frage
 vor dem Lauf spricht vom Frank-Fix (`BL-554`); ein Fehler, der doppelt in der Datei steht, läuft
 nur einmal (`BL-555`).
+
+**S66 gebaut am 2026-12-21** (`a2fa0b0`), auf das Wort des Owners nach dem ersten Frank-Fix: „Analyse bitte und entsprechend handeln, anpassen.“
+Der Commit je Fehler sagt, wie er ausging (`BL-556`); die Karte für Tests sagt, dass `main` nur
+Texte bekommt (`BL-557`). Dazu notiert, nicht jetzt: das local kit auf einem Laptop mit 8 GB und nur
+Windows (`BL-558`).
