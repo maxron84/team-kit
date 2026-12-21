@@ -1698,6 +1698,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Das Diagramm ist lesbar und ganz; ungeprüfte Vermutungen werden nicht mehr weggeraten** (`BL-549` bis
+  `BL-551`; Skizze H, Welle S63). Nach Kaskade 3 im Feld waren die Kästen der Kaskaden schmal, ihr Text nach
+  90 Zeichen gekürzt, und die Liste darunter endete mitten im Wort. Jetzt stehen die Kaskaden in einer
+  Linie, jeder Text ganz. Drei Vermutungen von Harry und Marv waren echte Fehler, doch ihre Tests liefen
+  nie: Sie konnten das Programm nicht laden, und das Kit ließ empfehlen, die Vermutungen nicht weiter zu
+  verfolgen. Ein Test des Modells setzt den Pfad zum Programm jetzt selbst, wo das Projekt ihn nicht setzt,
+  und eine Vermutung ohne gelaufenen Test probiert der Berater aus, bevor er etwas empfiehlt. Die Anleitung
+  erklärt beides mit Beispielen.
+
 - **Cline findet das Terminal des Beraters auch ohne Merkzettel** (`BL-548`; Skizze H, Welle S62). Nach
   dem Update auf S61 startete Cline den Berater nicht mehr: Er hatte sich noch kein Terminal gemerkt, und
   der Hook tippte nur dorthin. Kennt Cline sein Terminal nicht oder hängt es an keinem Bildschirm mehr,

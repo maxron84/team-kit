@@ -1277,3 +1277,11 @@ ohne LM Studio nur bei einem Programm mit Modell und `src` wie ein Paket.
 Der Hook von S59 tippte nur in das Terminal, das sich der Berater gemerkt hatte, und nach dem Update
 gab es keins. Kennt Cline sein Terminal nicht oder hängt es an keinem Bildschirm mehr, gilt jetzt
 das einzige Terminal mit tmux im Projekt als seins; bei zweien rät es nicht (`BL-548`).
+
+**S63 gebaut am 2026-12-21** (`21ae00a`), auf das Wort des Owners nach Kaskade 3: „das Diagramm könnte besser formatiert sein und am Ende unten reißt der Text unerwartet ab mit ...“.
+Die Kaskaden stehen im Diagramm in einer Linie, jeder Text ganz (`BL-549`). Die Analyse fand
+mehr: Drei Vermutungen von Harry und Marv waren echte Fehler; ihre Tests luden das Programm nicht,
+und das Kit ließ empfehlen, sie nicht weiter zu verfolgen. Ein Test des Modells setzt den Pfad
+jetzt selbst (`BL-550`), und eine ungeprüfte Vermutung probiert der Berater aus (`BL-551`).
+Als Nächstes, Prio 1, auf das Wort des Owners: „Info: Das lokale teamkit scheint noch keine
+spontanen Frankfixes zu kennen, das muss als nächstes Feature rein, Prio 1.“ (`BL-552`).

@@ -775,6 +775,63 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S63 — Was Kaskade 3 in `Feld L` zeigte (gebaut am 2026-12-21)
+
+Nach Kaskade 3 schickte der Owner ein Bild der Vorschau von `plans/diagramm.md`
+und schrieb: „Bitte um Analyse, aus meiner Sicht lief es ziemlich gut, Deutsche
+Schulnote 2- , das Diagramm könnte besser formatiert sein und am Ende unten
+reißt der Text unerwartet ab mit ...“ Nachgesehen, nur lesend:
+
+1. **Der Lauf:** Cline startete den Berater um 22:32 von selbst (S62 greift).
+   Kaskade 2, neu gefahren, und Kaskade 3 liefen in einer Sitzung von Cline ohne
+   Abbruch; der Owner antwortete fast nur „A“. Der erste Plan von Kaskade 3
+   hielt mit Exit 46: Der Berater hatte vor dem Auftrag den falschen Test
+   angesehen (`test_k1_stufe3` statt `test_k1_stufe1`, der den alten Ort der
+   Datenbank prüfte). Das Kit fing es; der Berater ergänzte die Zeile „Geänderte
+   Datei“, der zweite Plan lief grün.
+2. **Das Diagramm:** Mermaid bricht eine Beschriftung bei 200 Pixeln um; die
+   Kästen der Kaskaden wurden schmal und hoch. Die Werkbank kürzte die Zusage
+   auf 90 Zeichen, und die Liste „Neu seit dem letzten Diagramm“ kürzte den
+   gekürzten Text noch einmal auf 80 („in eine…“). Je Datei stand ein Knoten da,
+   mit einer Kante von jeder Kaskade: eine Treppe. Nachgestellt mit dem Mermaid
+   aus Markdown Preview Enhanced in Firefox ohne Fenster: dasselbe Bild wie beim
+   Owner.
+3. **Drei Vermutungen waren echte Fehler:** Harry in Kaskade 3 (die Hilfe von
+   `--datenbank` nennt den alten Ort), Marv in Kaskade 2 (`stand` mit einer
+   Datei ohne Tabelle endet mit einem Traceback) und Marv in Kaskade 1 (`start`
+   mit einem Ordner ebenso). Nachgestellt mit Dateien unter dem Scratchpad, im
+   Feld nichts geändert. Keiner der drei Tests lief bis zu einer Prüfung: Harrys
+   lud `liga` nicht (`ModuleNotFoundError`; das Projekt hat keine
+   `pyproject.toml` mit `pythonpath`, wie die Karte sie annimmt, und S61 hatte
+   aus `from src import liga` gerade diese Form gemacht), Marvs zweiter kam
+   nicht am Gegenleser vorbei, sein erster nicht an „Unbekanntes Modul: src“.
+   `fakten` ließ dem Menschen jedes Mal empfehlen, sie nicht weiter zu verfolgen
+   (`BL-485`), und er sagte zweimal A.
+
+Behoben in S63: Das Diagramm zeigt die Kaskaden in einer Linie, je Kasten fett
+den Titel, die ganze Zusage und kursiv die geänderten Dateien, mit
+`wrappingWidth: 440`; nichts ist gekürzt (`BL-549`). Ein Test des Modells setzt
+den Pfad zu `src` selbst, wo das Projekt ihn nicht setzt (`BL-550`). Eine
+Vermutung, deren Test nie lief, gilt als ungeprüft, und der Berater probiert
+ihre Reproschritte aus, bevor er empfiehlt (`BL-551`). Die Anleitung erklärt
+Diagramm und Vermutungen mit Beispielen.
+
+Während des Baus, am 2026-12-21, der Owner: „Info: Das lokale teamkit scheint
+noch keine spontanen Frankfixes zu kennen, das muss als nächstes Feature rein,
+Prio 1.“ Eingetragen als `BL-552`, die nächste Welle (S64). Am Tag davor hatte
+er nach der Handabnahme von Kaskade 2 zum Ort der Datenbank gesagt: „C, dafür
+musst du aber keine extra Kaskade starten.“ Der Berater antwortete, ohne Kaskade
+gehe es nicht, und daraus wurde Kaskade 3.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S63 | `diagramm.zusagen`, `sicher`, `KOPF_BREIT`, `kaskaden` in einer Linie, `mermaid` mit Kopf; `abnahmetest.mit_suchpfad`, `pfad_gesetzt`; `fakten.ungeprueft`, `UNGEPRUEFT_FRAGE`; Karte `tests.md`; Anleitung (`BL-549` bis `BL-551`) | M |
+
+**S63 gebaut** (`21ae00a`, 2026-12-21). Gegenprobe 22 von 22. Die Werkbank-Suite
+vor dem Commit: 3027 passed, zwölf rot, deren Probeprojekt `src/modul.py` ohne
+`pythonpath` hatte; diese vier Dateien bekamen die `pyproject.toml` der Karte
+und sind grün. Die Zahlen im README ändern sich nicht.
+
 ## S62 — Cline findet das Terminal des Beraters auch ohne Merkzettel (gebaut am 2026-12-20)
 
 Nach dem Update von `Feld L` auf S61 schrieb der Owner: „Jetzt startet cline den consultant nicht mehr“. Nachgesehen, nur
