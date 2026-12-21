@@ -837,6 +837,11 @@ es weder docker noch podman.
 das es dort nicht gibt. Sie überspringen das Briefing jetzt dort, wie die älteren; geprüft an einer
 Kopie der Werkbank ohne `bootstrap/` (24 passed, 3 skipped), Gegenprobe weiter 22 von 22.
 
+**Nachweis S67, am Stand `ab07a4b`:** Werkbank-Suite 3115 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1943 s (Suite der Werkbank in der
+Installation 3070 passed; Regressionstests mit `--lokal` 2068 passed); die README-Zahlen
+gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S66 — Was der erste Frank-Fix in `Feld L` zeigte (gebaut am 2026-12-21)
 
 Nach dem ersten Frank-Fix der Owner: „Analyse bitte und entsprechend handeln,
