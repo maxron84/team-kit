@@ -831,6 +831,12 @@ backlog schreiben.“ `BL-537` trägt jetzt, was das Diagramm im local kit kann,
 die erweiterte Fassung für das Kit mit Claude Code; gebaut wird es erst auf seine
 ausdrückliche Anweisung.
 
+Danach der Owner: „Ins Backlog noch ein Diagramm für das Teamkit selbst, cloud
+und lokal getrennt, 2 Dateien. Danach das Backlog mit den offenen Einträgen
+auflisten, simpel.“ Notiert als `BL-559`: je Weg eine Datei mit einem Diagramm,
+wie das Kit selbst arbeitet (Rollen, der Weg einer Kaskade, Skripte, wo der
+Mensch entscheidet). Offen sind damit 36 Einträge.
+
 ## S65 — Der Frank-Fix im Diagramm, mit eigener Frage, ohne Doppel (gebaut am 2026-12-21)
 
 Nach S64 fragte der Owner, ob der Frank-Fix der Fix-Phase des Kits mit Claude
