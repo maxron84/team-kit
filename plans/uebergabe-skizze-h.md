@@ -820,6 +820,11 @@ einem Lauf nur einmal.
 dem Commit 3084 passed, die Kit-Tests zu Briefing und Anleitung 48 passed. Die
 Zahlen im README ändern sich nicht.
 
+**Nachweis S65, am Stand `173f145`:** Werkbank-Suite 3084 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1947 s (Suite der Werkbank
+in der Installation 3042 passed; Regressionstests mit `--lokal` 2068 passed);
+die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
+
 ## S64 — Spontane Frank-Fixes ohne Kaskade (gebaut am 2026-12-21)
 
 Während des Baus von S63 schrieb der Owner: „Info: Das lokale teamkit scheint
