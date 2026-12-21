@@ -17,6 +17,14 @@ Preview Enhanced (Strg+K V), GitHub von selbst:
 Grün ist, was seit dem committeten Diagramm dazukam (git show HEAD:…, so bleibt es über mehrere Aufrufe gleich); die
 Liste darunter sagt es in Worten, für den Berater. Die Handabnahme schreibt die Datei (handabnahme.main), das Verb
 werkbank.py diagramm auf Zuruf. Den Aufbau gibt es bisher nur für Python (Kit-BL-538); die Kaskaden für jede Sprache.
+
+Welle S63 (Kit-BL-549): Der Owner nach Kaskade 3 im Feld: „das Diagramm könnte besser formatiert sein und am Ende
+unten reißt der Text unerwartet ab mit ...“. Mermaid bricht eine Beschriftung von sich aus bei 200 Pixeln um; die
+Kästen der Kaskaden wurden schmal und hoch, und ihr Text war nach 90 Zeichen mitten im Wort gekürzt („der Befe…“).
+Jede Kaskade zeigte mit einer eigenen Kante auf dieselbe Datei; das gab eine Treppe. Die Liste „Neu seit dem letzten
+Diagramm“ kürzte den gekürzten Text noch einmal. Seitdem: Die Kaskaden stehen in einer Linie, je Kasten fett der
+Titel, darunter die ganze Zusage und kursiv die geänderten Dateien; Mermaid bricht erst bei BREITE Pixeln um
+(Kopf des Blocks, config), und die Liste nennt jede Zusage ganz.
 """
 import ast
 import re
@@ -32,6 +40,11 @@ EXIT_AUFRUF = 2
 # Ab so vielen Funktionen zeigt der Aufbau nur die Module und ihre Verbindungen; sonst wird das Bild unlesbar.
 HOECHSTENS_FUNKTIONEN = 60
 TEXT_ZEICHEN = 90
+# Welle S63 (Kit-BL-549): Mermaid bricht eine Beschriftung erst bei so vielen Pixeln um (sonst bei 200).
+BREITE = 440
+KOPF_BREIT = f"---\nconfig:\n  flowchart:\n    wrappingWidth: {BREITE}\n---"
+# Zeichen, die in einer Beschriftung etwas bedeuten, als Code von Mermaid (#35; ist #); # zuerst.
+_ZEICHEN = (("#", "#35;"), ("&", "#38;"), ('"', "#quot;"), ("<", "#lt;"), (">", "#gt;"))
 # Die Quellen außerhalb des Programms: Schlüssel -> (Beschriftung, Form in Mermaid).
 QUELLEN = {
     "db": ("sqlite-Datenbank", '[("{}")]'),
@@ -68,6 +81,15 @@ def text(wert, zeichen=TEXT_ZEICHEN):
     """Ein Text für eine Beschriftung in Anführungszeichen: eine Zeile, ohne " und `, höchstens zeichen lang."""
     wert = " ".join(str(wert).replace('"', "'").replace("`", "").split())
     return wert if len(wert) <= zeichen else wert[:zeichen - 1].rstrip() + "…"
+
+
+def sicher(wert):
+    """Ein Text für eine Beschriftung in Anführungszeichen, ganz (Welle S63, Kit-BL-549): eine Zeile, ohne `, und was
+    in Mermaid oder HTML etwas bedeutet (# & " < >), als Code von Mermaid; so bleibt etwa --datenbank=<Pfad> stehen."""
+    wert = " ".join(str(wert).replace("`", "").split())
+    for zeichen, code in _ZEICHEN:
+        wert = wert.replace(zeichen, code)
+    return wert
 
 
 def dateien(wurzel):
@@ -222,27 +244,29 @@ def _nur_module(knoten, gruppen, kanten, fehler):
     return neu, {}, sorted((v, n) for v, n in kanten if v != n), fehler
 
 
-def kaskaden(wurzel):
-    """Die Kaskaden als (knoten, kanten): der Zweck aus AGENTS.md, je Kaskade mit Doc die Zeile Plan ihres Auftrags
-    (dazu die Zeile Auftrag, gekürzt), in ihrer Folge gestrichelt verbunden, und von jeder Kaskade eine Kante zu jeder
-    Datei des Produktivcodes, die sie geändert hat."""
+def _zweck(wurzel):
+    """Die Zeile Zweck der Tabelle in AGENTS.md, ganz (handabnahme.agents kürzt auf 200 Zeichen); "" ohne."""
+    for z in handabnahme._lesen(Path(wurzel) / "AGENTS.md").split("\n"):
+        m = re.fullmatch(r"\|\s*Zweck\s*\|\s*(.*?)\s*\|", z.strip())
+        if m:
+            return m.group(1)
+    return ""
+
+
+def zusagen(wurzel):
+    """Die Kaskaden mit Doc in ihrer Folge (Welle S63, Kit-BL-549): je {"n", "titel", "zusage", "dateien"}, der Titel
+    aus der Zeile Plan ihres Auftrags, die Zusage aus der Zeile Auftrag, beide ganz, und die Dateien des
+    Produktivcodes, die sie geändert hat (vom Commit ihres Plans bis zu dem der nächsten), sortiert."""
     wurzel = Path(wurzel)
-    knoten, kanten = {}, []
-    zweck = dict(handabnahme.agents(wurzel)).get("Zweck", "")
-    if zweck:
-        knoten["z"] = (f"Zweck: {text(zweck, 120)}", '["{}"]', None)
     zu = handabnahme.geschlossene(wurzel)
     folge = sorted(zu)
-    vorige = "z" if zweck else None
+    ergebnis = []
     for i, k in enumerate(folge):
         plan = zu[k]
         kopf = handabnahme.kopf(handabnahme._lesen(wurzel / plan[:-3] / "auftrag.md")) if plan else {}
-        titel = text(kopf.get("Plan", f"Kaskade {k}"))
-        zusage = text(kopf.get("Auftrag", ""))
-        knoten[f"k{k}"] = (titel + (f"<br/>{zusage}" if zusage else ""), '["{}"]', None)
-        if vorige:
-            kanten.append((vorige, f"k{k}", "-.->"))
-        vorige = f"k{k}"
+        eintrag = {"n": k, "titel": " ".join(str(kopf.get("Plan", f"Kaskade {k}")).split()),
+                   "zusage": " ".join(str(kopf.get("Auftrag", "")).split()), "dateien": []}
+        ergebnis.append(eintrag)
         von = handabnahme._angelegt(wurzel, plan) if plan else ""
         bis = (handabnahme._angelegt(wurzel, zu[folge[i + 1]]) if i + 1 < len(folge) and zu[folge[i + 1]]
                else "HEAD")
@@ -250,20 +274,44 @@ def kaskaden(wurzel):
             continue
         geaendert = handabnahme._git(wurzel, "diff", "--name-only", von, bis, "--", kitpfade.produktivcode(),
                                      *kitpfade.weiterer_code())
-        for pfad in sorted(z for z in geaendert.split("\n") if z):
-            if (wurzel / pfad).exists():
-                knoten.setdefault(kennung("d", pfad), (pfad, '["{}"]', None))
-                kanten.append((f"k{k}", kennung("d", pfad), "-->"))
+        eintrag["dateien"] = sorted(z for z in geaendert.split("\n") if z and (wurzel / z).exists())
+    return ergebnis
+
+
+def kaskaden(wurzel, daten=None):
+    """Die Kaskaden als (knoten, kanten): der Zweck aus AGENTS.md, dann je Kaskade mit Doc ein Kasten, fett der Titel
+    (Zeile Plan ihres Auftrags), darunter ihre ganze Zusage (Zeile Auftrag) und kursiv die Dateien des Produktivcodes,
+    die sie geändert hat; in ihrer Folge gestrichelt verbunden, in einer Linie (Welle S63, Kit-BL-549: vorher je Datei
+    ein Knoten mit einer Kante von jeder Kaskade, das gab eine Treppe). daten sind die von zusagen, sonst liest es sie.
+    Die Beschriftungen sind fertig für Mermaid (sicher), mermaid kürzt sie nicht."""
+    wurzel = Path(wurzel)
+    knoten, kanten = {}, []
+    zweck = _zweck(wurzel)
+    if zweck:
+        knoten["z"] = (f"<b>Zweck</b><br/>{sicher(zweck)}", '["{}"]', None)
+    vorige = "z" if zweck else None
+    for eintrag in (zusagen(wurzel) if daten is None else daten):
+        k = f"k{eintrag['n']}"
+        teile = [f"<b>{sicher(eintrag['titel'])}</b>"]
+        if eintrag["zusage"]:
+            teile.append(sicher(eintrag["zusage"]))
+        if eintrag["dateien"]:
+            teile.append(f"<i>geändert: {', '.join(sicher(d) for d in eintrag['dateien'])}</i>")
+        knoten[k] = ("<br/>".join(teile), '["{}"]', None)
+        if vorige:
+            kanten.append((vorige, k, "-.->"))
+        vorige = k
     return knoten, kanten
 
 
-def mermaid(richtung, knoten, gruppen, kanten, neu_knoten=(), neu_kanten=()):
+def mermaid(richtung, knoten, gruppen, kanten, neu_knoten=(), neu_kanten=(), kopf="", fertig=False):
     """Der Block in Mermaid: erst die Knoten ohne Gruppe, dann je Gruppe ein subgraph, dann die Kanten (je (von, nach)
-    oder (von, nach, Pfeil)); was in neu_knoten und neu_kanten steht, ist grün."""
-    zeilen = ["```mermaid", f"flowchart {richtung}"]
+    oder (von, nach, Pfeil)); was in neu_knoten und neu_kanten steht, ist grün. kopf steht vor flowchart (etwa
+    KOPF_BREIT); mit fertig gelten die Beschriftungen der Knoten ohne Gruppe, wie sie sind (Welle S63, Kit-BL-549)."""
+    zeilen = ["```mermaid", *([kopf] if kopf else []), f"flowchart {richtung}"]
     for k, (beschriftung, form, gruppe) in knoten.items():
         if gruppe is None:
-            zeilen.append("    " + k + form.format(text(beschriftung, 160)))
+            zeilen.append("    " + k + form.format(beschriftung if fertig else text(beschriftung, 160)))
     for g, beschriftung in gruppen.items():
         drin = [k for k, wert in knoten.items() if wert[2] == g]
         if drin:
@@ -313,13 +361,18 @@ def schreiben(wurzel, n=None):
     alt_k, alt_e = bestand(vorher)
     erstes = not vorher
     knoten, gruppen, kanten, fehler = aufbau(wurzel)
-    k_knoten, k_kanten = kaskaden(wurzel)
+    daten = zusagen(wurzel)
+    k_knoten, k_kanten = kaskaden(wurzel, daten)
     neu_k = set() if erstes else {k for k in list(knoten) + list(k_knoten) if k not in alt_k}
     neu_e = set() if erstes else {(v, n_) for v, n_, *_ in [*kanten, *k_kanten] if (v, n_) not in alt_e}
     alle = {**knoten, **k_knoten}
+    # Welle S63 (Kit-BL-549): je Kaskade der ganze Satz, nie gekürzt; vorher endete er mitten im Wort („in eine…“).
+    ganz = {f"k{e['n']}": e["titel"] + (f": {e['zusage']}" if e["zusage"] else "") for e in daten}
     saetze = []
     for k in sorted(neu_k):
-        if k.startswith(("f__", "q__", "s__", "k")) and k in alle:
+        if k in ganz:
+            saetze.append(ganz[k])
+        elif k.startswith(("f__", "q__", "s__")) and k in alle:
             saetze.append(_satz_knoten(k, alle[k], gruppen))
     for v, n_ in sorted(neu_e):
         if v in alle and n_ in alle and not n_.startswith("d__") and not v.startswith(("z", "k")):
@@ -339,7 +392,7 @@ def schreiben(wurzel, n=None):
         teile.append("Nicht lesbar (Syntaxfehler), darum ohne Teile: " + ", ".join(f"`{f}`" for f in fehler) + "\n")
     teile.append("## Kaskaden\n\nWas jede Kaskade zusagte (Zeile Plan und Auftrag) und welche Dateien des Programms "
                  "sie geändert hat.\n")
-    teile.append((mermaid("TB", k_knoten, {}, k_kanten, neu_k, neu_e) if k_knoten else
+    teile.append((mermaid("TB", k_knoten, {}, k_kanten, neu_k, neu_e, kopf=KOPF_BREIT, fertig=True) if k_knoten else
                   "Noch keine Kaskade mit Doc.") + "\n")
     teile.append("## Neu seit dem letzten Diagramm\n\n" + (
         "Das erste Diagramm; alles darin ist neu.\n" if erstes else

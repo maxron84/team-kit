@@ -26,6 +26,8 @@ def _aufbau(repo, test=None):
     (repo / "plans").mkdir()
     (repo / "src").mkdir()
     (repo / "src" / "modul.py").write_text("def f():\n    return 0\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["src"]\n',
+                                         encoding="utf-8")  # S63 (Kit-BL-550): wie die Karte tests.md
     (repo / PLAN).write_text(
         "# Kaskade 9 — Probe\n\n**Plan:** Kaskade 9 — Probe\n**Typ:** Bau\n**Stufen:** 1\n**Auftrag:** Probe\n"
         "**Vorbild:** keins\nRALPH_CAP=1\nBUDGET_EMPFEHLUNG_USD=10\n\n---\n\n## Stufe 1 — Titel\n\n"

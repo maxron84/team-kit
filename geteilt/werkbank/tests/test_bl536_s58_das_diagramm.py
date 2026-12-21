@@ -188,13 +188,15 @@ def test_kennungen_und_texte_sind_fuer_mermaid_sicher():
 # --- (2) die Kaskaden -----------------------------------------------------------------------------------------------
 
 def test_die_kaskaden_nennen_zusage_und_geaenderte_dateien(git_repo):
+    """Seit Welle S63 (Kit-BL-549) in einer Linie: je Kasten fett der Titel, die ganze Zusage und kursiv die
+    geänderten Dateien; vorher war je Datei ein Knoten, mit einer Kante von jeder Kaskade, und das gab eine Treppe."""
     _kaskade(git_repo, 1)
     _kaskade(git_repo, 2, name="mehr")
     knoten, kanten = diagramm.kaskaden(git_repo)
-    assert knoten["z"][0] == "Zweck: Ein Werkzeug im Terminal"
-    assert knoten["k1"][0].startswith("Kaskade 1 — Hilfe<br/>Der Befehl --hilfe zeigt die Hilfe.")
-    assert ("z", "k1", "-.->") in kanten and ("k1", "k2", "-.->") in kanten
-    assert ("k1", "d__src_werkzeug_sh", "-->") in kanten and ("k2", "d__src_werkzeug_sh", "-->") in kanten
+    assert knoten["z"][0] == "<b>Zweck</b><br/>Ein Werkzeug im Terminal"
+    assert knoten["k1"][0] == ("<b>Kaskade 1 — Hilfe</b><br/>Der Befehl --hilfe zeigt die Hilfe. Ein leerer Wert "
+                               "endet mit Exit 1.<br/><i>geändert: src/werkzeug.sh</i>")
+    assert kanten == [("z", "k1", "-.->"), ("k1", "k2", "-.->")]
 
 
 # --- (3) grün ist das Neue ------------------------------------------------------------------------------------------

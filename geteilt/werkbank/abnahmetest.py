@@ -282,6 +282,84 @@ def ohne_paket(text):
     return text
 
 
+def pfad_gesetzt(wurzel):
+    """Welle S63 (Kit-BL-550): ob pytest im Projekt den Ordner des Produktivcodes schon im Suchpfad hat: ein Eintrag
+    pythonpath in pyproject.toml, pytest.ini, setup.cfg oder tox.ini, der ihn nennt, oder eine conftest.py im
+    Testordner oder in der Wurzel, die sys.path ändert. Die Karte tests.md nimmt pythonpath in pyproject.toml an; im
+    Feld legte niemand die Datei an."""
+    wurzel = Path(wurzel)
+    ordner = kitpfade.produktivcode().strip("/")
+    for name in ("pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini"):
+        try:
+            inhalt = (wurzel / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for m in re.finditer(r"(?m)^[ \t]*pythonpath[ \t]*=(.*(?:\n[ \t]+.*)*)", inhalt):
+            if re.search(rf"(?<![\w/.-]){re.escape(ordner)}(?![\w/.-])", m.group(1)):
+                return True
+    for conftest in (wurzel / kitpfade.testordner() / "conftest.py", wurzel / "conftest.py"):
+        try:
+            if "sys.path" in conftest.read_text(encoding="utf-8", errors="replace"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _importierte(knoten):
+    """Die Namen, die ein import oder ein absolutes from … import lädt; [] für alles andere."""
+    if isinstance(knoten, ast.Import):
+        return [a.name for a in knoten.names]
+    if isinstance(knoten, ast.ImportFrom) and knoten.level == 0 and knoten.module:
+        return [knoten.module]
+    return []
+
+
+def mit_suchpfad(text, wurzel, ziel=None):
+    """Welle S63 (Kit-BL-550): Lädt der Test ein Modul des Produktivcodes (import liga), setzt er selbst keinen
+    sys.path und setzt das Projekt den Pfad nicht (pfad_gesetzt), kommt vor den ersten solchen import der Kopf, den
+    die Tests im Feld selbst schreiben: import sys, from pathlib import Path und sys.path.insert(0, str(Path(__file__)
+    .resolve().parents[N] / "src")), N die Tiefe der Testdatei ziel unter der Wurzel (ohne ziel die des Testordners).
+    Im Feld lud Harrys Reproducer liga nicht (ModuleNotFoundError beim Sammeln), der Fund blieb eine Vermutung, und
+    der Berater empfahl, sie nicht weiter zu verfolgen; der Fehler war echt. Sonst bleibt der Text, wie er ist."""
+    ordner = kitpfade.produktivcode().strip("/")
+    if not ordner or ordner == "." or re.search(r"\bsys\.path\b", text):
+        return text
+    try:
+        baum = ast.parse(text)
+    except SyntaxError:
+        return text
+    basis = Path(wurzel) / ordner
+
+    def eigen(name):
+        kopf = name.split(".")[0]
+        return (basis / f"{kopf}.py").is_file() or (basis / kopf).is_dir()
+
+    eigene = [k for k in ast.walk(baum) if any(eigen(n) for n in _importierte(k))]
+    if not eigene or pfad_gesetzt(wurzel):
+        return text
+    oben = [k for k in baum.body if k in eigene]
+    if oben:
+        zeile = oben[0].lineno
+    else:  # nur in einer Funktion: nach dem Docstring und den imports aus __future__
+        rest = [k for k in baum.body
+                if not (isinstance(k, ast.Expr) and isinstance(k.value, ast.Constant) and k is baum.body[0])
+                and not (isinstance(k, ast.ImportFrom) and k.module == "__future__")]
+        zeile = rest[0].lineno if rest else len(text.split("\n")) + 1
+    tiefe = len(Path(ziel).parent.parts) if ziel else len(Path(kitpfade.testordner()).parts)
+    teile = " / ".join(f'"{t}"' for t in Path(ordner).parts)
+    kopf = ["import sys", "from pathlib import Path", "",
+            f"sys.path.insert(0, str(Path(__file__).resolve().parents[{tiefe}] / {teile}))", ""]
+    zeilen = text.split("\n")
+    return "\n".join(zeilen[:zeile - 1] + kopf + zeilen[zeile - 1:])
+
+
+def _testdatei(anfrage):
+    """Der Name der Testdatei aus einer Anfrage von anfrage_test (die Zeile nach === TESTDATEI === am Ende); None."""
+    m = re.search(r"=== TESTDATEI ===\n([^\n]+)\n?\Z", anfrage or "")
+    return m.group(1).strip() if m else None
+
+
 def importfehler(text, wurzel, neu):
     try:
         tree = ast.parse(text)
@@ -384,6 +462,8 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         summen["versuche"] += 1
         leer = 0
         test = ohne_paket(test_text(antwort))  # Welle S61 (Kit-BL-547)
+        if wurzel is not None:  # Welle S63 (Kit-BL-550): ohne pythonpath im Projekt setzt der Test den Pfad selbst
+            test = mit_suchpfad(test, wurzel, _testdatei(anfrage))
         fehler = [syntax_satz(test) if f == "Syntax" else f for f in testfehler(test)]  # Welle S47 (Kit-BL-498)
 
         if not fehler and wurzel is not None:

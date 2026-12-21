@@ -440,6 +440,40 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    sie. Erst danach beginnt die nächste Kaskade mit dem Auftrag. Das Programm
    startet er dafür nicht selbst: Sehen sollst du es.
 
+**Das Diagramm deines Programms.** Mit der Handabnahme schreibt der Berater
+`plans/diagramm.md` neu und committet es mit ihr. Du öffnest es mit
+`codium plans/diagramm.md` und drückst Strg+K V. Oben steht der Aufbau: je
+Datei unter `src/` ihre Funktionen, wer wen aufruft und wo das Programm nach
+außen geht (Datenbank, REST-Dienst, Dateien, Terminal). Darunter stehen die
+Kaskaden in einer Linie, von oben nach unten: je Kasten fett der Titel,
+darunter ganz, was sie zusagte, und kursiv die Dateien, die sie geändert hat.
+Ein Kasten sieht etwa so aus:
+
+```text
+                  Kaskade 2 — ohne-lm-studio
+ Das Programm läuft auch, wenn LM Studio ganz aus ist: start legt
+ die Datenbank an, stand zeigt den Stand.
+                     geändert: src/liga.py
+```
+
+Grün ist, was seit dem letzten Diagramm dazukam; unter „Neu seit dem letzten
+Diagramm“ steht es noch einmal in ganzen Sätzen.
+
+**Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
+ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
+`notizen/marv/`), und der Berater fragt dich im Abschluss danach. Lief ihr
+Test gar nicht erst, ist die Vermutung ungeprüft, nicht widerlegt. Dann
+probiert der Berater ihre Schritte selbst aus, wenn sie nichts verändern, und
+sagt dir, was er sieht. Ein Beispiel:
+
+> Vermutung von Harry: Die Hilfe nennt den alten Ort der Datenbank.
+> Ausprobiert: `python3 src/liga.py stand --help` zeigt „Vorgabe: liga.db im
+> Projektordner“, gilt aber `data/liga.db`.
+> **A** — in der nächsten Kaskade beheben (Empfehlung); **B** — nicht weiter verfolgen.
+
+Zeigt sich der Fehler nicht, empfiehlt er A: nicht weiter verfolgen. Dasselbe
+gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen die Vermutung.
+
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.
 

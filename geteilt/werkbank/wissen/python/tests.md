@@ -3,7 +3,8 @@
 ## Regel
 
 - Die Tests liegen unter `tests/` und importieren die Module unter `src/` direkt (`import status`); den Pfad setzt
-  `pyproject.toml` mit `pythonpath = ["src"]` unter `[tool.pytest.ini_options]`.
+  `pyproject.toml` mit `pythonpath = ["src"]` unter `[tool.pytest.ini_options]`. Fehlt der Eintrag, setzt ihn jeder
+  Test oben selbst: `sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))` vor `import status`.
 - Geprüft wird, was die Schnittstelle zusagt: Rückgaben, Ausgaben (ganze Zeilen über `capsys`), Exit-Codes von
   `main([...])` und Ausnahmen mit `pytest.raises(StatusFalsch, match="…")`.
 - Jede Quelle ist eine Attrappe unter `tmp_path`: eine Datei statt `/etc/os-release`, ein kleines Skript statt

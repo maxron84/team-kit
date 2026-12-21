@@ -36,6 +36,8 @@ def _wurzel(tmp_path):
     (w / "src").mkdir()
     (w / PLAN).write_text(PLANTEXT, encoding="utf-8")
     (w / "src" / "modul.py").write_text("def f():\n    return 0\n", encoding="utf-8")
+    (w / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["src"]\n',
+                                      encoding="utf-8")  # S63 (Kit-BL-550): wie die Karte tests.md
     return w
 
 

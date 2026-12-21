@@ -133,6 +133,9 @@ def test_schritt_4_laesst_vorlegen_statt_abtippen():
 
 
 def test_eine_vermutung_kommt_mit_empfehlung(git_repo, capsys):
+    """Seit Welle S63 (Kit-BL-551) hängt die Empfehlung davon ab, ob ihr Test lief: Diese kam nicht am Gegenleser
+    vorbei (fehlt: x), ist also ungeprüft und wird nicht mehr als „nicht weiter verfolgen“ empfohlen, ohne dass der
+    Berater ihre Reproschritte ausprobiert. Den Fall mit grünem Test prüft test_bl549_bl551_s63."""
     s22._projekt(git_repo)
     stamm = Path(s22.PLAN).stem
     notiz = Path(os.environ["WERKBANK_NOTIZEN"]) / "marv" / f"{stamm}-punkt-2.md"  # conftest: eigene Notizen
@@ -142,9 +145,8 @@ def test_eine_vermutung_kommt_mit_empfehlung(git_repo, capsys):
                      encoding="utf-8")
     aus = s22._fakten(git_repo, capsys, "5")
     zeile = next(z for z in aus.split("\n") if z.startswith(f"- marv/{stamm}-punkt-2.md: "))
-    assert zeile.endswith("nicht im Beutebuch. Ohne roten Test belegt sie keinen Fehler, und ins Beutebuch schreibst "
-                          "du sie nicht: Frage an den Menschen, als A empfohlen: nicht weiter verfolgen; B: als Skizze "
-                          "in die Roadmap (Kit-BL-485)"), zeile
+    assert zeile.endswith(f"nicht im Beutebuch. {fakten.UNGEPRUEFT_FRAGE}"), zeile
+    assert zeile.endswith("Ins Beutebuch schreibst du sie nie (Kit-BL-551)"), zeile
 
 
 # --- BL-486: Franks Test als Regressionstest --------------------------------------------------------------------------

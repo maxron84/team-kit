@@ -263,6 +263,44 @@ def doppel(grund, buch):
 VERMUTUNG_FRAGE = ("Ohne roten Test belegt sie keinen Fehler, und ins Beutebuch schreibst du sie nicht: Frage an den "
                    "Menschen, als A empfohlen: nicht weiter verfolgen; B: als Skizze in die Roadmap (Kit-BL-485)")
 
+# Kit-BL-551 (Welle S63): Im Feld waren die Vermutungen der Kaskaden 1 bis 3 alle ungeprüft: Marvs Test kam nicht an
+# „Unbekanntes Modul: src“ vorbei, sein zweiter nicht am Gegenleser, Harrys Test sammelte nicht (ModuleNotFoundError).
+# Alle drei waren echte Fehler; mit VERMUTUNG_FRAGE ließ fakten dem Menschen jedes Mal empfehlen, sie nicht weiter zu
+# verfolgen. VERMUTUNG_FRAGE gilt seitdem nur, wenn ein Test lief und ohne Fix grün blieb.
+UNGEPRUEFT_FRAGE = ("Ihr Test lief nie bis zu einer Prüfung (Grund oben): Sie ist ungeprüft, nicht widerlegt. Ändern "
+                    "ihre Reproschritte nichts im Projekt (etwa --help, ein Befehl, der nur liest, eine Datei unter "
+                    "/tmp), probierst du sie aus und schreibst, was du siehst. Zeigt sich die Realität der Vermutung: "
+                    "Frage an den Menschen, als A empfohlen: in der nächsten Kaskade beheben; B: nicht weiter "
+                    "verfolgen. Sonst, oder probierst du sie nicht: als A empfohlen: nicht weiter verfolgen; B: als "
+                    "Skizze in die Roadmap. Ins Beutebuch schreibst du sie nie (Kit-BL-551)")
+_GELAUFEN = re.compile(r"schlägt ohne Fix nicht fehl \(Code 0\)")
+
+
+def ungeprueft(text):
+    """Kit-BL-551 (Welle S63): ob der Test einer Vermutung nie bis zu einer Prüfung lief, nach dem Text ihrer Notiz bis
+    „## Punkt“: kein Test (Antwort nicht in Form, ein Einwand des Gegenlesers, ein unbekanntes Modul, Syntax) oder
+    einer, der nicht sammelt, im Setup oder an sich selbst scheitert. Nur ein Test, der lief und ohne Fix grün blieb
+    (Code 0, oder in der Ausgabe nur passed), spricht gegen die Vermutung."""
+    kopf = text.split("\n## Punkt", 1)[0]
+    if _GELAUFEN.search(kopf):
+        return False
+    return not (re.search(r"\b\d+ passed\b", kopf)
+                and not re.search(r"\b\d+ (?:failed|errors?)\b|\bERROR\b|Interrupted", kopf))
+
+
+def reproschritte(text):
+    """Die Zeile „**Reproschritte**:“ einer Notiz, ohne den Kopf; "" ohne."""
+    m = re.search(r"\*\*Reproschritte\*\*:[ \t]*(.+)", text)
+    return m.group(1).strip() if m else ""
+
+
+def _notiz(name):
+    """Der Text der Notiz <rolle>/<datei> im Notizordner; "" wenn sie fehlt."""
+    try:
+        return (NOTIZEN / name).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
 
 def behoben_bewiesen(f):
     """Kit-BL-483 (Welle S42): Je Fund im Beutebuch, der an den Menschen eskaliert ist, kein Fund dieser Kaskade ist
@@ -654,6 +692,9 @@ def antwort_3(f):
         d = doppel(warum, buch) if kopf.startswith("Vermutung") else None
         if d:
             print(f"  {d[0]}: {d[1]}; die Vermutung ist damit erledigt, nicht offen")
+        elif kopf.startswith("Vermutung") and ungeprueft(_notiz(name)):
+            print("  ungeprüft: Ihr Test lief nie bis zu einer Prüfung, sie ist also nicht widerlegt; was zu tun ist, "
+                  "sagt Antwort 5 (Kit-BL-551)")
         for entwurf in entwuerfe:
             nummer = entwurf.split(" ")[0]
             print(f"  Entwurf {kurz(entwurf)}: " + ("steht im Beutebuch" if nummer in buch else
@@ -705,8 +746,14 @@ def antwort_5(f):
             nicht.append(f"{name}: Vermutung, Doppel von {d[0]}, und {d[0]} ist {d[1]}")
             continue
         ohne = [x for x in entwuerfe if x.split(" ")[0] not in buch]
+        text = _notiz(name)
+        if ungeprueft(text):  # Kit-BL-551: ungeprüft heißt nicht widerlegt
+            schritte = reproschritte(text)
+            frage = (f"; Reproschritte: {kurz(schritte, 240)}" if schritte else "") + f". {UNGEPRUEFT_FRAGE}"
+        else:
+            frage = f". {VERMUTUNG_FRAGE}"
         punkte.append(f"{name}: {kurz(kopf)}" + (f"; Entwurf {kurz(ohne[0], 120)}, nicht im Beutebuch" if ohne
-                                                 else "") + f". {VERMUTUNG_FRAGE}")
+                                                 else "") + frage)
     for punkt in punkte or ["aus Funden, Logs und Notizen der Rollen: nichts"]:
         print(f"- {punkt}")
     if nicht:
