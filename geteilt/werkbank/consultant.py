@@ -920,6 +920,8 @@ EXIT_BEDEUTUNG = {
     2: "kein Lauf gestartet: falsch bedient, oder die Startprüfung hielt an",
     3: "die Startprüfung hielt an, etwa an einem Baum, der nicht leer ist, oder an einer Lücke bei den Kosten",
     4: "das Modell war nicht erreichbar",
+    6: ("nicht behoben: ein Fehler ohne roten Test, oder Frank und Axel schafften ihn nicht; die Zeilen je Fehler "
+        "nennen den Grund (Frank-Fix, Kit-BL-552)"),
     42: "das Modell war nicht erreichbar, oder ein abgebrochener Aufruf ließ Arbeit liegen",
     43: "fertig gebaut, aber die Quittung fehlt",
     44: "der Lauf ist durch, aber die Suite ist rot",
@@ -927,12 +929,14 @@ EXIT_BEDEUTUNG = {
     47: "nicht quittiert: ein Lauf schrieb, wo er nicht durfte",
     130: "abgebrochen mit Strg+C",
 }
-NORMAL = {"plan": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}}
+NORMAL = {"plan": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
 
 
 def art_der_zeile(zeile, plan):
-    """Welche Zeile von stand das ist (Kit-BL-479): plan, sequenz, abschluss, buchen oder ?."""
+    """Welche Zeile von stand das ist (Kit-BL-479): plan, sequenz, abschluss, buchen, frankfix (Welle S64) oder ?."""
     import aushaertung  # spät: die Zeilen des Kits
+    if "werkbank.py frankfix" in zeile:
+        return "frankfix"
     if zeile == aushaertung.befehl_plan(plan):
         return "plan"
     if zeile == aushaertung.befehl(plan):

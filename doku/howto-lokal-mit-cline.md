@@ -431,8 +431,10 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ob es auch so gehen soll. Dann antworte ihm:
 
    - **A**: passt, alles wie beschrieben.
-   - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Die nächste
-     Kaskade behebt es, dein Satz steht wörtlich in ihrem Auftrag.
+   - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Ist es ein
+     Fehler an einer Stelle, schlägt dir der Berater vor, dass Frank ihn gleich
+     behebt, ohne Kaskade (Frank-Fix, unten). Sonst behebt ihn die nächste
+     Kaskade, und dein Satz steht wörtlich in ihrem Auftrag.
    - **C**: jetzt nicht, später. Dann fragt er dich nach der nächsten Kaskade
      wieder, für beide zusammen.
 
@@ -469,10 +471,40 @@ sagt dir, was er sieht. Ein Beispiel:
 > Vermutung von Harry: Die Hilfe nennt den alten Ort der Datenbank.
 > Ausprobiert: `python3 src/liga.py stand --help` zeigt „Vorgabe: liga.db im
 > Projektordner“, gilt aber `data/liga.db`.
-> **A** — in der nächsten Kaskade beheben (Empfehlung); **B** — nicht weiter verfolgen.
+> **A** — Frank behebt es gleich, ohne Kaskade (Empfehlung); **B** — nicht weiter verfolgen.
 
 Zeigt sich der Fehler nicht, empfiehlt er A: nicht weiter verfolgen. Dasselbe
 gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen die Vermutung.
+Zwischen zwei Kaskaden zeigt dir der Berater auch Vermutungen aus früheren
+Kaskaden, die noch keiner geprüft hat, eine nach der anderen. Sagst du „nicht
+weiter verfolgen“, merkt sich das Kit das und fragt nicht wieder.
+
+**Ein Frank-Fix: einen Fehler beheben, ohne Kaskade.** Frank kann einen
+Fehler beheben, ohne dass dafür eine ganze Kaskade läuft. Das geht, wenn du
+einen Fehler meldest, in der Handabnahme mit B oder einfach zwischen zwei
+Kaskaden, oder wenn eine Vermutung beim Ausprobieren ihren Fehler zeigt.
+Der Berater probiert den Fehler zuerst selbst aus und fragt dich dann:
+
+> Die Hilfe nennt noch den alten Ort der Datenbank.
+> **A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt
+> es; **C** — nicht weiter verfolgen.
+
+Auf A schreibt er den Fehler in `plans/frankfix.md`, committet ihn und fragt
+dich, ob er den Lauf selbst fahren soll, wie bei jedem Lauf. Dann schreibt das
+Modell erst einen Test, der den Fehler zeigt; ist der Test ohne Fix nicht rot,
+war es kein Fehler, und es kommt nichts ins Beutebuch. Sonst behebt Frank den
+Fehler, trägt ihn im CHANGELOG ein und setzt ihn im Beutebuch auf erledigt;
+schafft er es nicht, versucht es Axel. Je Fehler dauert das etwa fünf bis
+zwanzig Minuten. Danach sagt dir der Berater in einem Satz, was herauskam,
+etwa:
+
+> Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
+> in Commit 3f2a9c1.
+
+Mehrere Fehler auf einmal gehen auch: Der Berater schreibt sie alle in die
+Datei, und Frank arbeitet sie nacheinander ab. Für neues Verhalten an
+mehreren Stellen ist ein Frank-Fix zu klein; dafür schlägt der Berater eine
+Kaskade vor.
 
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.

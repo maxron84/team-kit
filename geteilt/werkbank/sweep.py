@@ -277,10 +277,11 @@ def ort_namen(fund, inhalte):
     return namen
 
 
-def block(hm, rolle, fund, eigene, test, stand, namen=()):
+def block(hm, rolle, fund, eigene, test, stand, namen=(), angreifer=None):
     """Der Fundblock in der Form der Vorlage im Beutebuch, dazu Ort des Fixes (K23), mit den Funktionen aus namen
-    (K25); ab der zweiten Zeile eines Felds eingerückt."""
-    zeilen = [f"### {hm} — {fund['titel']}", f"- **Angreifer**: {NAME[rolle]} (lokal)",
+    (K25); ab der zweiten Zeile eines Felds eingerückt. angreifer statt „<Rolle> (lokal)“: ein Frank-Fix (Welle S64,
+    Kit-BL-552)."""
+    zeilen = [f"### {hm} — {fund['titel']}", f"- **Angreifer**: {angreifer or NAME[rolle] + ' (lokal)'}",
               f"- **Schweregrad**: {fund['Schweregrad']}", f"- **Status**: {frank.OFFEN}",
               f"- **Stand**: {date.today().isoformat()} — {stand}"]
     for feld in FELDER[1:]:

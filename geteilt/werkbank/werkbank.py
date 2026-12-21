@@ -35,6 +35,7 @@ import durchsicht
 import einstellungen
 import fakten
 import frank
+import frankfix
 import handabnahme
 import interview
 import lmrest
@@ -132,6 +133,19 @@ HILFE_ENDE = """Verben:
                                 Exit 4: LM Studio nicht erreichbar
                                 Exit 6: keine Akte, der Status bleibt; Antwort im Notizordner
                                 Exit 7: auch in Teilen ohne Antwort; an den Menschen, der Status bleibt
+  frankfix [--verwerfen <notiz>]
+                                Ein Frank-Fix ohne Kaskade (Welle S64): je Fehler aus
+                                <Plan-Ordner>/frankfix.md (Aus: <notiz> einer Vermutung, oder Gemeldet:
+                                <Satz des Menschen> mit einem Block ### wie bei Harry und Marv und der
+                                Zeile Ort des Fixes) der Fund im Beutebuch, sein Reproducer-Test (rot
+                                ohne Fix, sonst kein Fund) und der Fix von Frank lokal; scheitert Frank,
+                                Axel und Frank noch einmal. Erledigtes verschwindet aus der Datei, zum
+                                Schluss die Datei. --verwerfen <notiz>: Der Mensch verfolgt die
+                                Vermutung nicht weiter; stand nennt sie dann nicht mehr
+                                Exit 2: falsch aufgerufen oder keine Datei
+                                Exit 3: Datei, Notiz, Block oder Baum nicht in Ordnung
+                                Exit 4: LM Studio nicht erreichbar
+                                Exit 6: ein Fehler ohne roten Test oder nicht behoben
   plan <auftrag>                Architekt im Loop: das Modell schreibt aus dem Auftrag
                                 <Plan-Ordner>/team-kaskade-<N>-<name>/auftrag.md den Plan daneben,
                                 Schritt fuer Schritt (Schnitt der Stufen, Vorlage je Stufe, Fokus),
@@ -459,6 +473,8 @@ def _parser():
     verben.add_parser("suite", add_help=False, help="volle Suite wie das T.E.A.M.: in einer Kopie, was git kennt")
     ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
+    ff = verben.add_parser("frankfix", add_help=False, help="Ein Frank-Fix ohne Kaskade: Fund anlegen und beheben")
+    ff.add_argument("werte", nargs="*", metavar="--verwerfen notiz")  # Welle S64 (Kit-BL-552)
     dg = verben.add_parser("diagramm", add_help=False, help="Diagramm des Programms aus dem Code, ohne Modell")
     dg.add_argument("werte", nargs="*", metavar="N")  # Welle S58 (Kit-BL-536)
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
@@ -765,6 +781,23 @@ def _frank(hm):
     return code
 
 
+def _frankfix(werte):
+    """Welle S64 (Kit-BL-552): ein Frank-Fix ohne Kaskade, aus <Plan-Ordner>/frankfix.md."""
+    try:
+        return frankfix.main(werte, Path(os.getcwd()))
+    except (frank.FrankFalsch, axel.AxelFalsch, sweep.SweepFalsch) as fehler:
+        print(f"{PROGRAMM}: frankfix: {fehler}", file=sys.stderr)
+        return EXIT_EINGABE_ABGELEHNT
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as fehler:
+        print(f"{PROGRAMM}: frankfix: LM Studio: {fehler}", file=sys.stderr)
+        return EXIT_LMSTUDIO
+    except (OSError, bau.bausteine.BausteinFehler) as fehler:
+        print(f"{PROGRAMM}: frankfix: {fehler}", file=sys.stderr)
+        return EXIT_PROGRAMMFEHLER
+    except KeyboardInterrupt:
+        return EXIT_ABGEBROCHEN
+
+
 def _sweep(rolle, plan, von):
     """Harry oder Marv lokal (K23): je naht im fokus-Zaun des Plans ein Auftrag; ein Fund nur mit rotem Test."""
     try:
@@ -1044,6 +1077,8 @@ def main(argv=None):
         return handabnahme.main(args.werte, Path(os.getcwd()))
     if args.verb == "diagramm":
         return diagramm.main(args.werte, Path(os.getcwd()))
+    if args.verb == "frankfix":
+        return _frankfix(args.werte)
     if args.verb == "suite":
         return _suite(Path(os.getcwd()))
     if args.verb == "wissen":

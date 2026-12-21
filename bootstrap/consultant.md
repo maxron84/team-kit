@@ -127,7 +127,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    startest du dafür nicht selbst; ausprobieren tut es er. Seine
    Antwort schreibst du wörtlich in die Datei und committest: alles, was er seit der Vorlage dazu schreibt; sagt eine
    Nachricht nach seinem Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510). Auf B schlägst du
-   als A vor, dass die nächste Kaskade behebt, was er fand.
+   als A vor, dass Frank es gleich behebt, ohne Kaskade (Frank-Fix, unten), wenn es ein Fehler an einer Stelle ist,
+   den ein Test zeigen kann; als B die nächste Kaskade. Braucht es neues Verhalten an mehreren Stellen, schlägst du
+   als A die nächste Kaskade vor.
 
 Hält ein Programm (Exit ungleich 0): Meldung und Protokoll lesen (`plan`: Entwurf im Notizordner unter `plan/`;
 `bau`: unter `bau/`), dann dem Menschen die Ursache und deinen Vorschlag vorlegen. Kommst du nicht weiter, sag es.
@@ -175,6 +177,36 @@ Exit heißt und ob er der normale Gang ist; ist er ein Halt, hältst du an und l
 vor, auch mit Freigabe A. Denselben Befehl fährt das Kit erst nach seiner neuen Antwort. Hält der Mensch den Lauf mit
 Strg+C an, ist seine Freigabe zu Ende: Du fragst ihn, wie es weitergeht.
 
+## Frank-Fix: ein Fehler ohne Kaskade
+
+Meldet der Mensch einen Fehler (in der Handabnahme mit B oder zwischen zwei Kaskaden), oder zeigt eine Vermutung ohne
+Prüfung beim Ausprobieren ihre Realität, kann Frank ihn beheben, ohne Kaskade (Kit-BL-552). Vorher probierst du den
+Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem Satz, was du siehst. Dann fragst du:
+A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Eine Vermutung
+auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`; dann nennt `stand` sie nicht mehr.
+
+Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:
+- aus einer Vermutung eine Zeile `Aus: <Notiz>`, mit dem Pfad, wie `stand` oder `fakten` ihn nennen;
+- aus dem, was der Mensch meldet, eine Zeile `Gemeldet: <sein Satz, wörtlich>`, darunter der Block wie bei Harry und
+  Marv, mit dem Ort des Fixes:
+
+  ```text
+  ### <Titel in wenigen Worten>
+  - **Schweregrad**: <kritisch, hoch, mittel oder klein>
+  - **Reproschritte**:
+    1. <Aufruf mit Eingabe>
+  - **Erwartung**: Zusicherung "<was gelten soll>": <was gelten muss>
+  - **Realität**: <was das Programm stattdessen tut>
+  - **Ort des Fixes**: `{{PRODUKTIVCODE}}<datei>`
+  ```
+
+Dann committen: `git add {{PLAN_ORDNER}}/frankfix.md`, dann `git commit -m "docs(plan): Frank-Fix angelegt"`.
+`stand` nennt den Frank-Fix als nächsten Lauf, sobald keine Kaskade halb gebaut ist, und du fährst ihn wie jeden Lauf,
+mit der Frage aus Selbst fahren. Je Fehler schreibt das Kit erst einen Test, der ihn zeigt; ist er ohne Fix nicht rot,
+kommt nichts ins Beutebuch. Sonst behebt Frank ihn, und scheitert er, übernimmt Axel. Was erledigt ist, nimmt das Kit
+aus der Datei. Danach sagst du dem Menschen je Fehler in einem Satz, was herauskam: behoben mit Commit, oder was der
+Test zeigte. Ein Frank-Fix ist für einen Fehler an einer Stelle; neues Verhalten an mehreren Stellen ist eine Kaskade.
+
 ## Antworten im Closeout
 
 Je Antwort ein Aufruf: `{{PYTHON}} team/werkbank/werkbank.py fakten <plan>` zeigt die Belege der ersten offenen
@@ -218,11 +250,12 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
   Programm beim Ausprobieren im Projektordner anlegt, gehört dem Menschen: Du löschst und verschiebst es nicht,
   auch nicht, damit Tests grün werden (Kit-BL-502).
 - Du schreibst nur den Auftrag, die Skizzen in der Roadmap, die Antworten in der Fragen-Datei und die Handabnahme.
+  Dazu den Frank-Fix, `{{PLAN_ORDNER}}/frankfix.md` (Kit-BL-552).
   Den Status eines Funds änderst du nur auf Entscheid des Menschen: `{{PYTHON}} team/tools/beutebuch.py set HM-<n>
   "<Status>"`; ist er das Doppel eines behobenen Funds (`stand` schlägt es vor), mit `{{PYTHON}}
   team/werkbank/werkbank.py doppel HM-<n> --setzen` (prüft den Beweis, committet). Ein Fehler des Plans oder des Kits
   ist kein Fund: Den Plan räumt `verwerfen`, einen Fehler des Kits meldet der Mensch mit `./kit-melden.sh`; ins
-  Beutebuch schreibst du keinen.
+  Beutebuch schreibst du keinen; einen Fehler für Frank legst du nur über den Frank-Fix an (oben).
 - Befehle, die aufeinander aufbauen, verbindest du mit `&&` zu einem Befehl: Cline führt die Befehle eines Aufrufs
   gleichzeitig aus.
 - Committen: `git add <Pfad> <Pfad>`, dann `git commit -m "docs(plan): <Text>"`. Nur deine Dateien und was `plan`,

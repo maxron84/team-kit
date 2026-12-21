@@ -257,7 +257,7 @@ def test_antwort_5_laesst_die_ungepruefte_vermutung_ausprobieren(git_repo, capsy
     zeile = next(z for z in aus.split("\n") if z.startswith(vorn))
     assert zeile.endswith("nicht im Beutebuch; Reproschritte: 1. `python3 src/liga.py stand --help`. "
                           + fakten.UNGEPRUEFT_FRAGE), zeile
-    assert "als A empfohlen: in der nächsten Kaskade beheben" in fakten.UNGEPRUEFT_FRAGE
+    assert "als A empfohlen: Frank behebt sie gleich, ohne Kaskade (Frank-Fix" in fakten.UNGEPRUEFT_FRAGE  # seit S64
     assert fakten.VERMUTUNG_FRAGE not in zeile
 
 
@@ -291,5 +291,6 @@ def test_die_anleitung_sagt_es_mit_beispielen():
                  "Lief ihr Test gar nicht erst, ist die Vermutung ungeprüft, nicht widerlegt.",
                  ("Ausprobiert: `python3 src/liga.py stand --help` zeigt „Vorgabe: liga.db im Projektordner“, gilt "
                   "aber `data/liga.db`."),
-                 "**A** — in der nächsten Kaskade beheben (Empfehlung); **B** — nicht weiter verfolgen."):
+                 # seit Welle S64 (Kit-BL-552) der Frank-Fix statt der nächsten Kaskade
+                 "**A** — Frank behebt es gleich, ohne Kaskade (Empfehlung); **B** — nicht weiter verfolgen."):
         assert satz in text, satz

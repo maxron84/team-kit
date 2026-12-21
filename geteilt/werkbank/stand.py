@@ -456,7 +456,9 @@ WAS_JETZT = "Was jetzt kommt, sag es dem Menschen vor der Frage wörtlich (Kit-B
 
 def art_der_zeile(zeile, plan):
     """Welle S46 (Kit-BL-494): welche Zeile von stand das ist, wie consultant.art_der_zeile: plan, sequenz, abschluss,
-    buchen oder ?."""
+    buchen, frankfix (Welle S64) oder ?."""
+    if "werkbank.py frankfix" in zeile:
+        return "frankfix"
     if zeile == aushaertung.befehl_plan(plan):
         return "plan"
     if zeile == aushaertung.befehl(plan):
@@ -491,6 +493,34 @@ def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
         return (f"{name}: Das Abschluss-Doc steht. Als Nächstes werden die Kosten der Kaskade gebucht und committet; "
                 "das dauert Sekunden.")
     return f"{name}: Als Nächstes der Lauf in der Zeile unten."
+
+
+def frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher):
+    """Welle S64 (Kit-BL-552): (Frank-Fix angelegt, committet, zwischen zwei Kaskaden). Zwischen heißt: Die Kaskade n
+    ist abgeschlossen (Doc, Buchung, die Handabnahme nicht mehr offen) oder ihr Auftrag liegt ohne Plan. Sonst wartet
+    ein Frank-Fix, denn ein Plan steht auf dem Code, wie er beim Planen war."""
+    import frankfix  # spät: zieht fakten und sweep nach sich
+    pfad = frankfix.pfad()
+    angelegt = (Path(wurzel) / pfad).is_file()
+    committet = angelegt and bool(_git(wurzel, "ls-files", "--", pfad)) and not _git(wurzel, "status", "--short",
+                                                                                       "--", pfad)
+    offen_hand = bool(hand and hand["n"] == n and hand["noetig"])
+    zwischen = ((da["auftrag"] and not da["plan"] and not hand_vorher and not offen_hand)
+                or (da["doc"] and gebucht and not offen_hand))
+    return angelegt, committet, zwischen
+
+
+def frankfix_satz(wurzel):
+    """Welle S64 (Kit-BL-552): Was jetzt kommt, vor der Frage zum Selbst-Fahren eines Frank-Fixes."""
+    import frankfix
+    try:
+        zahl = len(frankfix.lesen(wurzel))
+    except frankfix.FrankfixFalsch:
+        zahl = 0
+    was = "ein Fehler" if zahl == 1 else f"{zahl} Fehler"
+    return (f"Frank-Fix ohne Kaskade, {was}: Je Fehler schreibt das Modell erst einen Test, der ihn zeigt, dann "
+            "behebt Frank ihn und trägt CHANGELOG und Beutebuch ein; das dauert je Fehler etwa fünf bis zwanzig "
+            "Minuten.")
 
 
 def kopf_fehler(wurzel, auftrag):
@@ -828,6 +858,34 @@ def stand(wurzel):
                    f"der Mensch: architekt plan {pfade['auftrag']} (Kit-BL-495).")
     zeile = (naechster_befehl(plan, da, gebaut, im_plan) or befehl_schluss(
         plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, domaene_wert, gebucht)) if schritt == eigen else ""
+    # Welle S64 (Kit-BL-552): ein Frank-Fix ohne Kaskade geht zwischen zwei Kaskaden vor
+    import frankfix
+    fix_angelegt, fix_committet, zwischen = frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher)
+    fix_zeile, vermutungen_zusatz = False, ""
+    if fix_angelegt and zwischen and schritt == eigen:
+        if fix_committet:
+            schritt = (f"Frank-Fix (Kit-BL-552): Frank behebt, was in {frankfix.pfad()} steht, ohne Kaskade. Erst die "
+                       "Frage zum Selbst-Fahren, dann werkbank.py fahren; danach sagst du dem Menschen je Fehler in "
+                       "einem Satz, was herauskam (behoben mit Commit, oder warum nicht).")
+            zeile, fix_zeile = frankfix.zeile(), True
+        else:
+            schritt = (f"Frank-Fix (Kit-BL-552): {frankfix.pfad()} committen (git add {frankfix.pfad()}, dann git "
+                       "commit -m mit docs(plan): Frank-Fix angelegt), dann die Frage zum Selbst-Fahren.")
+            zeile = ""
+    elif fix_angelegt:
+        print(f"Frank-Fix angelegt ({frankfix.pfad()}): Er kommt dran, wenn diese Kaskade abgeschlossen ist oder die "
+              "nächste noch keinen Plan hat (Kit-BL-552).")
+    elif zwischen and schritt == eigen:
+        offen_vermutet = frankfix.offene_vermutungen(wurzel)
+        if offen_vermutet:
+            print("Vermutungen ohne Prüfung, ihr Test lief nie (Kit-BL-551, Kit-BL-552):")
+            for name_, titel, repro in offen_vermutet:
+                print(f"- {name_}: {titel}" + (f"; Reproschritte: {repro[:240]}" if repro else ""))
+            vermutungen_zusatz = (" Vorher die Vermutungen ohne Prüfung (oben), eine nach der anderen: Ihre Reproschritte "
+                        "probierst du aus, wenn sie nichts im Projekt ändern, und sagst dem Menschen, was du siehst. "
+                        "Zeigt sich der Fehler: A — Frank behebt ihn gleich (Frank-Fix); B — nicht weiter verfolgen. "
+                        "Auf A schreibst du in den Frank-Fix eine Zeile Aus: <Notiz>, auf B fährst du werkbank.py "
+                        "frankfix --verwerfen <Notiz> (Kit-BL-552).")
     if halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
         schritt += (" Vorher: Der letzte Lauf von plan hielt, weil Stufe 1 nichts Neues bringt (oben); erst prüfen, ob "
                     "das Verhalten schon steht. Steht es, ist der Auftrag hinfällig (werkbank.py verwerfen "
@@ -843,14 +901,15 @@ def stand(wurzel):
         schritt += (f" Sonst noch offen im Baum: {', '.join(offen[:5])}{' …' if len(offen) > 5 else ''}. Vor dem "
                     "nächsten Lauf committen, eine Datei des Menschen erst auf seine Antwort; sonst hält die "
                     "Startprüfung an (Exit 3), nach einem Abbruch der Wiederanlauf (Exit 42, Kit-BL-470).")
-    print("Nächster Schritt laut Briefing: " + schritt)
+    print("Nächster Schritt laut Briefing: " + schritt + vermutungen_zusatz)
     if zeile:
         try:  # Welle S46 (Kit-BL-494): der Satz vor der Frage
             name = handabnahme.kopf((wurzel / pfade["auftrag"]).read_text(encoding="utf-8", errors="replace")
                                     .replace("\r\n", "\n")).get("Plan") or f"Kaskade {n}"
         except OSError:
             name = f"Kaskade {n}"
-        print(WAS_JETZT + was_jetzt_kommt(art_der_zeile(zeile, plan), name, gebaut, im_plan, da["fragen"]))
+        print(WAS_JETZT + (frankfix_satz(wurzel) if fix_zeile else
+                           was_jetzt_kommt(art_der_zeile(zeile, plan), name, gebaut, im_plan, da["fragen"])))
         print(SELBST)
         print("Befehl für den Menschen, wörtlich: " + zeile)
     return 0

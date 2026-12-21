@@ -270,9 +270,10 @@ VERMUTUNG_FRAGE = ("Ohne roten Test belegt sie keinen Fehler, und ins Beutebuch 
 UNGEPRUEFT_FRAGE = ("Ihr Test lief nie bis zu einer Prüfung (Grund oben): Sie ist ungeprüft, nicht widerlegt. Ändern "
                     "ihre Reproschritte nichts im Projekt (etwa --help, ein Befehl, der nur liest, eine Datei unter "
                     "/tmp), probierst du sie aus und schreibst, was du siehst. Zeigt sich die Realität der Vermutung: "
-                    "Frage an den Menschen, als A empfohlen: in der nächsten Kaskade beheben; B: nicht weiter "
-                    "verfolgen. Sonst, oder probierst du sie nicht: als A empfohlen: nicht weiter verfolgen; B: als "
-                    "Skizze in die Roadmap. Ins Beutebuch schreibst du sie nie (Kit-BL-551)")
+                    "Frage an den Menschen, als A empfohlen: Frank behebt sie gleich, ohne Kaskade (Frank-Fix, "
+                    "Kit-BL-552); B: nicht weiter verfolgen. Sonst, oder probierst du sie nicht: als A empfohlen: "
+                    "nicht weiter verfolgen; B: als Skizze in die Roadmap. Ins Beutebuch schreibst du sie nie "
+                    "(Kit-BL-551)")
 _GELAUFEN = re.compile(r"schlägt ohne Fix nicht fehl \(Code 0\)")
 
 
