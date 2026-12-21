@@ -1308,3 +1308,7 @@ Fragt ein Programm einen Dienst im Netz ab, steht seine echte Antwort im Auftrag
 an (`BL-560`); eine Vermutung, die sich nicht zeigt, vermerkt der Berater selbst (`BL-561`);
 `--verwerfen` geht über die Kommandozeile (`BL-562`). Dazu notiert: ein Diagramm des Kits selbst,
 je Weg eine Datei (`BL-559`).
+
+**Als Nächstes, Prio 1** (Owner, 2026-12-21): „Suchmaschine und REST API Dokus finden und nutzen hat als nächstes Prio 1, und zwar beides.“
+Eine Suchmaschine für den Berater (`BL-563`) und die Doku eines Dienstes finden und nutzen, mit einer
+Kontrolle der Namen nach `plan` (`BL-564`), als Welle S68. Offen ist, woher die Treffer kommen.

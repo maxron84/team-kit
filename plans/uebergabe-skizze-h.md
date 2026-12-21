@@ -821,6 +821,22 @@ Kaskade. Für ihren Auftrag braucht der Berater die echte Antwort, aus der Doku
 oder einmal vom Owner abgerufen, und er nennt die Tests, die die falsche Form
 festschreiben, als geänderte Dateien. HM-10 bleibt bis dahin eskaliert.
 
+Danach fragte der Owner: „Kann das local teamkit dann selbständig Dokus zu Schnittstellen finden und
+somit die Umsetzung korrekt anwenden?“ Die Antwort: teilweise. Der Berater kann Seiten öffnen, deren
+Adresse er kennt, aber nicht suchen; mit S67 darf er nicht mehr raten, und sicher ist es erst mit
+der Handabnahme. Auf „Ich verstehe nicht ganz.“ einfacher erklärt. Eine Kontrolle der Namen notieren:
+„A, außerdem dachte ich der Berater nutzt eine Suchmaschine?“ Nachgesehen im Verlauf: Er hat keine, er
+öffnete Google, Bing und DuckDuckGo als Seite. Die Suchmaschine notieren: „A“. Dann: „Suchmaschine und
+REST API Dokus finden und nutzen hat als nächstes Prio 1, und zwar beides.“ Notiert als `BL-563` und
+`BL-564`, Welle S68. Gefragt ist, woher die Treffer kommen: A eine Suchmaschine auf seinem Rechner
+(SearXNG, empfohlen), B DuckDuckGo direkt, C ein Dienst mit Konto und Schlüssel. Auf der Maschine gibt
+es weder docker noch podman.
+
+**Erster Nachweis S67, am Stand `c0cb3aa`:** Werkbank-Suite 3115 passed, Kit-Suite 2648 passed, rot nur
+`test_bl173`; `kit-test.sh` rot: In der Installation lasen zwei neue Tests `bootstrap/consultant.md`,
+das es dort nicht gibt. Sie überspringen das Briefing jetzt dort, wie die älteren; geprüft an einer
+Kopie der Werkbank ohne `bootstrap/` (24 passed, 3 skipped), Gegenprobe weiter 22 von 22.
+
 ## S66 — Was der erste Frank-Fix in `Feld L` zeigte (gebaut am 2026-12-21)
 
 Nach dem ersten Frank-Fix der Owner: „Analyse bitte und entsprechend handeln,
