@@ -182,7 +182,8 @@ def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_d():
     """Seit Welle S5d mit den Werkzeugen rund ums Modell (d), seit S7 mit dem Berater (consultant), seit S9a mit dem
     Wissen je Sprache (wissen, Kit-BL-397), seit S24 mit dem Beweis eines Doppels (doppel, Kit-BL-442), seit S25
     mit verwerfen (Kit-BL-445), seit S37 mit fahren (Kit-BL-463), seit S43 mit handabnahme (Kit-BL-487), seit S48
-    mit suite (Kit-BL-502), seit S58 mit diagramm (Kit-BL-536), seit S64 mit frankfix (Kit-BL-552)."""
+    mit suite (Kit-BL-502), seit S58 mit diagramm (Kit-BL-536), seit S64 mit frankfix (Kit-BL-552), seit S68 mit
+    suche und doku (Kit-BL-563, Kit-BL-564)."""
     r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "--hilfe"], capture_output=True,
                        text=True, encoding="utf-8", errors="replace", timeout=60)
     assert r.returncode == 0, r.stderr
@@ -191,7 +192,8 @@ def test_die_hilfe_nennt_genau_die_verben_der_gruppen_a_bis_d():
                       "plan", "aushaertung", "abschluss",
                       "notiz", "textmass", "ausschau", "interview", "stresstest", "benchmark", "durchsicht",
                       "consultant", "stand", "fakten", "wissen", "doppel",
-                      "verwerfen", "einstellen", "fahren", "handabnahme", "suite", "diagramm", "frankfix"}, verben
+                      "verwerfen", "einstellen", "fahren", "handabnahme", "suite", "diagramm", "frankfix",
+                      "suche", "doku"}, verben
     for satz in ("Den Weg gibt das Kit", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_PRODUKTIVCODE",
                  "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX"):
         assert satz in r.stdout, satz
