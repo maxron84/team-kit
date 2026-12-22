@@ -214,8 +214,9 @@ def test_nach_einer_verdichtung_faehrt_derselbe_befehl_erst_nach_einer_neuen_ant
     fahrer = consultant.Fahrer(git_repo)
     monkeypatch.setattr(fahrer, "lage", lambda: _lage(zeile, kaskade=13))
     fahrer.eingabe_merken(_verlauf(68))
-    assert fahrer.annehmen()[0] is True
-    assert fahrer.ein_lauf(_Halter(), fahrer.naechster()) == 46
+    for _ in range(consultant.WIEDER_NACH_HALT + 1):  # Welle S72 (Kit-BL-571): mit A bis zum dritten Halt
+        assert fahrer.annehmen()[0] is True
+        assert fahrer.ein_lauf(_Halter(), fahrer.naechster()) == 46
     assert fahrer.letzter["halt"] is True and fahrer.letzter["eingabe"] == (69, "A")
     assert fahrer.hinweise_abholen(), "der Hinweis auf den Halt ging"
     fahrer.eingabe_merken(_verlauf(68, "f1", "s1"))
@@ -224,7 +225,7 @@ def test_nach_einer_verdichtung_faehrt_derselbe_befehl_erst_nach_einer_neuen_ant
     fahrer.eingabe_merken(kurz)
     assert fahrer.erinnerung_abholen().startswith("[Hinweis des Kits] Zur Erinnerung"), "die Erinnerung bleibt"
     ok, text = fahrer.annehmen()
-    assert not ok and text.startswith("Derselbe Befehl hielt eben an (Exit 46).") and "Kit-BL-479" in text, text
+    assert not ok and text.startswith("Derselbe Befehl hielt eben an (Exit 46), zum 3. Mal") and "BL-479" in text
     fahrer.eingabe_merken(kurz + [{"role": "assistant", "content": "Ursache und Vorschlag …"},
                                   {"role": "user", "content": _cline("A")}])
     assert fahrer.annehmen()[0] is True, "nach seiner neuen Antwort fährt derselbe Befehl wieder"

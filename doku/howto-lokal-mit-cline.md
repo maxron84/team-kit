@@ -67,7 +67,13 @@ Was du dann siehst:
   mit „Exit N“ am Ende. Du musst nichts beenden und nichts kopieren.
 - In Cline steht derweil „API Request“: Der Berater wartet, bis der Lauf zu
   Ende ist. Dann liest er Exit und Verlauf und macht weiter.
-- Hält ein Lauf an, fragt dich der Berater, bevor derselbe Befehl noch einmal läuft.
+- Hält ein Lauf an, gilt dein A weiter (Welle S72): Der Berater sucht die
+  Ursache, richtet, was er richten darf, sagt dir in einem Satz, was war, und
+  fährt denselben Befehl noch einmal, ohne dich zu fragen. Etwa: „Der Plan
+  hielt an, weil ein Text im Auftrag anders stand als im Code. Ich habe den
+  Auftrag gerichtet und fahre den Plan neu.“ Hält derselbe Befehl dreimal
+  hintereinander an, oder braucht der Berater eine Entscheidung von dir, fragt
+  er dich mit A und B. Mit B fragt er vor jedem Lauf ohnehin.
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
 - Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
@@ -412,6 +418,17 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    in der echten Antwort nicht vorkommen, etwa `standingGroups`, wo der Dienst
    nur `table` kennt. Eine kaputte Antwort zeigt ein Test mit fehlenden oder
    falsch belegten echten Feldern.
+
+   **Texte, die dein Programm ausgibt,** schreibt der Berater im Auftrag in
+   „…“, etwa „Liga bereit.“. `plan` prüft, dass jeder solche Text im Code des
+   Plans steht. Steht ein Wert darin, etwa eine Zahl oder ein Name, schreibt
+   er dafür einen Platzhalter, in geschweiften oder spitzen Klammern:
+   „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte>
+   Punkte“. Der Platzhalter steht für den Wert, wie auch immer er im Code
+   heißt; nur der Text drumherum muss Zeichen für Zeichen stimmen. Der Code
+   `print(f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte")` passt also. Bis Welle
+   S72 kannte `plan` nur die spitzen Klammern und hielt an einem Text mit
+   `{name}` an.
 2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
 
    ```bash
@@ -752,6 +769,7 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
+| `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sieht nach, ob der Text im Auftrag so stimmt, richtet ihn und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter). Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>` (Abschnitt 6, Schritt 1). |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
 | Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |

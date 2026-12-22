@@ -17,7 +17,14 @@ MIN_BUCHSTABEN = 3
 AUSGABE_ZEICHEN = 2000
 RAND = " \t'\",;:."
 _ZITAT = re.compile("\u201e([^\u201e\u201c]+)\u201c")
-_PLATZHALTER = re.compile(r"<[^<>\n]*>")
+# Welle S72 (Kit-BL-572): ein Platzhalter für einen Wert, <name> wie bisher oder {name} wie in einer f-Zeichenkette;
+# in {…} ohne Leerraum und ohne Anführungszeichen, damit ein Text wie {"ok": true} keiner ist. Im Feld (Kaskade 7)
+# zitierte der Auftrag „Rang {i}. {name}: {punkte} Punkte“, der Code schrieb f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte",
+# und plan hielt zweimal am Wortlaut an.
+PLATZHALTER = re.compile(r"<[^<>\n]*>|\{[^{}\s\"'\u201e\u201c]*\}")
+_PLATZHALTER = PLATZHALTER
+_WERT_PY = re.compile(r"\{[^{}]*\}|%[-+ #0]*\d*(?:\.\d+)?[sdifr]")
+_WERT_SH = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\d|%[-+ #0]*\d*(?:\.\d+)?[sdif]")
 _ZAUN = re.compile(r"(`{3,})[ \t]*([A-Za-z]*)")
 # Welle S51 (Kit-BL-515): ein Satz, der sagt, dass ein Text wegfällt. Im Feld (Kaskade 12) sagte die Schnittstelle,
 # eine Meldung in Anführungszeichen erscheine nicht mehr; der Wortlaut-Abgleich verlangte sie trotzdem im Code, und
@@ -106,18 +113,50 @@ def _aehnlich(stueck, kette):
     return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size / len(a)
 
 
+def muster(code, sprache="python"):
+    """Jede Zeichenkette des Codes als Muster, Leerraum zu einem Leerzeichen: jeder Wert darin als <> (in Python ein
+    Wert einer f-Zeichenkette, {…} und %s; in Bash $name, ${…} und %s). So steht „Rang <i>. <name>: <p> Punkte“
+    in f"Rang {i}. {name}: {p} Punkte" (Welle S69, Kit-BL-565; seit Welle S72 hier, vorher planer._muster)."""
+    if sprache == "bash":
+        return [" ".join(_WERT_SH.sub("<>", k).split()) for k in bashteile.zeichenketten(code)]
+    try:
+        baum = ast.parse(textwrap.dedent(code))
+    except SyntaxError:
+        return []
+    liste = []
+    for k in ast.walk(baum):
+        if isinstance(k, ast.JoinedStr):
+            liste.append("".join(v.value if isinstance(v, ast.Constant) else "<>" for v in k.values))
+        elif isinstance(k, ast.Constant) and isinstance(k.value, str):
+            liste.append(_WERT_PY.sub("<>", k.value))
+    return [" ".join(m.split()) for m in liste]
+
+
+def mit_platz(text):
+    """Der Text eines Zitats als Muster wie aus muster: jeder Platzhalter (PLATZHALTER) als <>, Leerraum zu einem
+    Leerzeichen (Welle S72, Kit-BL-572)."""
+    return " ".join(PLATZHALTER.sub("<>", text).split())
+
+
 def fehlende(stuecke, codes, sprache="python"):
     """Die Stücke aus wortlaut, die in keiner Vorlage stehen (K32): codes ist je Stufe der Code ihrer Vorlage. Ein
     Stück steht da, wenn es Teil einer Zeichenkette aus _zeichenketten ist; ein zitat vergleicht mit Leerraum zu einem
-    Leerzeichen auf beiden Seiten, eine zeile Zeichen für Zeichen. Liste (art, stueck, i) in der Folge von stuecke: i
-    ist die Stufe ab 0, deren Zeichenkette dem Stück am ähnlichsten ist (_aehnlich), bei Gleichstand die erste."""
+    Leerzeichen auf beiden Seiten, eine zeile Zeichen für Zeichen. Ein zitat mit Platzhaltern steht seit Welle S72
+    (Kit-BL-572) auch da, wenn sein Muster (mit_platz) Teil eines Musters des Codes ist (muster): jeder Platzhalter
+    für einen Wert. Liste (art, stueck, i) in der Folge von stuecke: i ist die Stufe ab 0, deren Zeichenkette dem
+    Stück am ähnlichsten ist (_aehnlich), bei Gleichstand die erste."""
     roh = [_zeichenketten(c, sprache) for c in codes]
     platt = [[" ".join(k.split()) for k in liste] for liste in roh]
+    werte_muster = None
     fehlt = []
     for art, stueck in stuecke:
         ketten = platt if art == "zitat" else roh
         if any(stueck in k for liste in ketten for k in liste):
             continue
+        if art == "zitat" and PLATZHALTER.search(stueck):
+            werte_muster = werte_muster if werte_muster is not None else [m for c in codes for m in muster(c, sprache)]
+            if any(mit_platz(stueck) in m for m in werte_muster):
+                continue
         werte = [max((_aehnlich(stueck, k) for k in liste), default=0.0) for liste in ketten]
         fehlt.append((art, stueck, werte.index(max(werte)) if werte else 0))
     return fehlt

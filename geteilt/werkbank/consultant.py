@@ -892,6 +892,11 @@ WIEDER_S = 120  # so lange sucht der Vermittler nach einem Lauf die Sperre von L
 # 2026-12-18: „wenn das der Fall ist, dann brauchen wir einen Timeout, in dem der Consultant sich selbst STRG+C'ed und
 # damit alles entlädt. 30 Minuten?“
 LEERLAUF_ENDE_S = 30 * 60
+# Welle S72 (Kit-BL-571): so oft fährt das Kit denselben Befehl nach einem Halt mit der Freigabe A ohne neue Antwort
+# noch einmal. Der Owner am 2026-12-22, nach zwei Halten von plan in Kaskade 7: „der Plan scheiterte mal wieder, dann
+# werde ich ein weiteres mal gefragt ob ich den Lauf starten möchte, das reicht wenn ich einmal A wähle für JA.“ Die
+# Grenze bleibt aus Kit-BL-479: Am 2026-12-15 lief plan an einem Tag fünfmal.
+WIEDER_NACH_HALT = 2
 
 
 class Leerlauf(Exception):
@@ -1224,9 +1229,14 @@ class Fahrer:
             return False, (f"Die Freigabe A galt für Kaskade {self.kaskade_der[eingabe]}; das ist Kaskade {n}. Frag "
                            "den Menschen wieder mit der Frage aus stand (Kit-BL-463).")
         letzter = self.letzter
-        if letzter and letzter["halt"] and letzter["zeile"] == zeile and letzter["eingabe"] == eingabe:
-            return False, (f"Derselbe Befehl hielt eben an (Exit {letzter['code']}). Leg dem Menschen Ursache und "
-                           "Vorschlag vor; noch einmal fährt ihn das Kit erst nach seiner neuen Antwort (Kit-BL-479).")
+        # Welle S72 (Kit-BL-571): Bis zur Grenze gilt A nach einem Halt weiter; der Frank-Fix bleibt, wie er war
+        grenze = 0 if art_der_zeile(zeile, plan) == "frankfix" else WIEDER_NACH_HALT
+        if (letzter and letzter["halt"] and letzter["zeile"] == zeile and letzter["eingabe"] == eingabe
+                and letzter.get("halte", 1) > grenze):
+            mal = f", zum {letzter['halte']}. Mal hintereinander" if letzter.get("halte", 1) > 1 else ""
+            return False, (f"Derselbe Befehl hielt eben an (Exit {letzter['code']}){mal}. Leg dem Menschen Ursache "
+                           "und Vorschlag vor; noch einmal fährt ihn das Kit erst nach seiner neuen Antwort "
+                           "(Kit-BL-479, Kit-BL-571).")
         erlaubt = set()
         if zeile == aushaertung.befehl_abschluss(plan):
             erlaubt = {".budget-ledger", (Path(plan).parent / f"kaskade-{n}-abschluss-fragen.md").as_posix()}
@@ -1322,8 +1332,15 @@ class Fahrer:
         abgebrochen = self.strg_c or code == 130
         if abgebrochen:
             self.zu_ende.add(auftrag["eingabe"])
-        self.letzter = {"zeile": auftrag["zeile"], "code": code, "eingabe": auftrag["eingabe"],
-                        "halt": abgebrochen or not bewertung(auftrag.get("art", "?"), code)[0]}
+        halt = abgebrochen or not bewertung(auftrag.get("art", "?"), code)[0]
+        davor, halte = self.letzter, 0  # Welle S72 (Kit-BL-571): Halte desselben Befehls mit derselben Eingabe
+        if halt:
+            gleich = bool(davor and davor["halt"] and davor["zeile"] == auftrag["zeile"]
+                          and davor["eingabe"] == auftrag["eingabe"])
+            halte = (davor.get("halte", 1) if gleich else 0) + 1
+        self.letzter = {"zeile": auftrag["zeile"], "code": code, "eingabe": auftrag["eingabe"], "halt": halt,
+                        "halte": halte}
+        auftrag = dict(auftrag, halte=halte)
         try:
             neu = protokoll.lies(notizen)[vorher:] if vorher is not None else []
         except (OSError, ValueError):
@@ -1362,9 +1379,23 @@ class Fahrer:
         elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
             teile.append(FRANKFIX_ENDE + ("" if normal else " Bei Exit 6 legst du ihm je Fehler ohne Fix vor, was "
                                           "der Test zeigte oder wo der Fund steht, mit deinem Vorschlag."))
+        elif not normal and auftrag.get("freigabe") == "A" and auftrag.get("halte", 1) <= WIEDER_NACH_HALT:
+            teile.append(f"Das ist ein Halt, kein normaler Gang. Die Freigabe A gilt weiter, bis Kaskade "
+                         f"{auftrag.get('kaskade')} durch ist (Kit-BL-571): Such die Ursache in der Meldung im "
+                         "Terminal, im Protokoll und, hielt plan an, im Entwurf unter notizen/plan/. Richte, was du "
+                         "belegen kannst und richten darfst, etwa die Form eines Texts im Auftrag; lag es am Modell, "
+                         "richtest du nichts. Dann committest du, sagst dem Menschen in einem Satz, was hielt und was "
+                         "du getan hast, und fährst denselben Befehl ohne neue Frage mit werkbank.py fahren. Braucht "
+                         "die Ursache ihn (eine Entscheidung, ein Fund an ihn, eine Ursache, die du nicht belegen "
+                         "kannst), legst du ihm Ursache und Vorschlag vor und wartest auf seine Antwort. Hält derselbe "
+                         f"Befehl {WIEDER_NACH_HALT + 1}-mal hintereinander an, fährt ihn das Kit erst nach seiner "
+                         "neuen Antwort.")
         elif not normal:
-            teile.append("Das ist ein Halt, kein normaler Gang: Leg dem Menschen Ursache und Vorschlag vor, auch mit "
-                         "Freigabe A; denselben Befehl fährt das Kit erst nach seiner neuen Antwort (Kit-BL-479).")
+            teile.append("Das ist ein Halt, kein normaler Gang: Leg dem Menschen Ursache und Vorschlag vor"
+                         + (f", auch mit Freigabe A: Derselbe Befehl hielt jetzt {auftrag.get('halte', 1)}-mal "
+                            "hintereinander an. Noch einmal fährt ihn das Kit erst nach seiner neuen Antwort "
+                            "(Kit-BL-479, Kit-BL-571)." if auftrag.get("freigabe") == "A" else
+                            "; denselben Befehl fährt das Kit erst nach seiner neuen Antwort (Kit-BL-479)."))
         elif auftrag["freigabe"] == "A":
             teile.append(f"Das ist der normale Gang. Die Freigabe A gilt weiter, bis Kaskade {auftrag['kaskade']} "
                          "durch ist: Nennt stand wieder "
@@ -1388,6 +1419,11 @@ class Fahrer:
                      "weitergeht.")
         elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
             satz += " " + FRANKFIX_ENDE
+        elif not normal and auftrag.get("freigabe") == "A" and auftrag.get("halte", 1) <= WIEDER_NACH_HALT:
+            satz += (" Das war ein Halt; die Freigabe A des Menschen gilt weiter, bis Kaskade "
+                     f"{auftrag.get('kaskade')} durch ist (Kit-BL-571): Richte, was du belegen kannst, sag ihm in "
+                     "einem Satz, was hielt, und fahr denselben Befehl ohne neue Frage mit werkbank.py fahren; braucht "
+                     "die Ursache ihn, legst du ihm Ursache und Vorschlag vor.")
         elif not normal:
             satz += (" Das war ein Halt: Leg dem Menschen Ursache und Vorschlag vor; denselben Befehl fährt das Kit "
                      "erst nach seiner neuen Antwort.")

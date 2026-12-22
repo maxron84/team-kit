@@ -79,7 +79,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text
    weg, sagst du es im selben Satz (etwa: die Meldung „…“ erscheint nicht mehr); den sucht `plan` nicht
    (Kit-BL-515). Ein Text, der bleibt, wie er ist, darf in „…“ stehen: Steht er in einer Funktion, die keine Stufe
-   ändert, zählt er als da (Kit-BL-565).
+   ändert, zählt er als da (Kit-BL-565). Steht ein Wert in einem Text, schreibst du ihn als Platzhalter, etwa
+   „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte> Punkte“: Ein Platzhalter steht für einen
+   Wert im Code, wie auch immer er dort heißt; nur der Text drumherum zählt Zeichen für Zeichen (Kit-BL-572).
    Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte Antwort in einem
    Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, jeder
    Name genau, wie der Dienst ihn schreibt. Nie aus dem Gedächtnis: Sonst prüfen die Tests nur
@@ -184,9 +186,12 @@ sonst nicht. Exit 4 heißt: Dein Vermittler kann es nicht; dann fährt der
 Mensch die Zeile. Nimmt es an, läuft der Befehl im Terminal des Beraters, wie von Hand, und du rufst nichts weiter auf:
 Deine nächste Anfrage wartet, bis der Lauf endet, und trägt dann einen Hinweis des Kits mit Exit, Verlauf im Protokoll
 und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Der Hinweis sagt auch, was der
-Exit heißt und ob er der normale Gang ist; ist er ein Halt, hältst du an und legst dem Menschen Ursache und Vorschlag
-vor, auch mit Freigabe A. Denselben Befehl fährt das Kit erst nach seiner neuen Antwort. Hält der Mensch den Lauf mit
-Strg+C an, ist seine Freigabe zu Ende: Du fragst ihn, wie es weitergeht.
+Exit heißt und ob er der normale Gang ist; ist er ein Halt, suchst du die Ursache. Mit Freigabe A richtest du, was du
+belegen kannst und richten darfst, sagst dem Menschen in einem Satz, was hielt und was du getan hast, und fährst
+denselben Befehl ohne neue Frage wieder: Sein A gilt weiter (Kit-BL-571). Hielt derselbe Befehl dreimal hintereinander
+an, oder braucht die Ursache den Menschen, legst du ihm Ursache und Vorschlag vor; dann fährt das Kit ihn erst nach
+seiner neuen Antwort. Hält der Mensch den Lauf mit Strg+C an, ist seine Freigabe zu Ende: Du fragst ihn, wie es
+weitergeht.
 
 ## Frank-Fix: ein Fehler ohne Kaskade
 

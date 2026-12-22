@@ -192,7 +192,7 @@ def test_die_erinnerung_sagt_was_bis_zur_naechsten_eingabe_gilt():
     assert ("Die Freigabe A des Menschen gilt weiter, bis Kaskade 10 durch ist: Nennt stand einen Befehl, fährst du "
             "ihn ohne neue Frage mit werkbank.py fahren.") in text
     assert text.endswith(" Was jetzt gilt, sagt werkbank.py stand.")
-    halt = consultant.Fahrer.erinnern(auftrag, "bash x", 6, False, "14:08")
+    halt = consultant.Fahrer.erinnern(dict(auftrag, halte=3), "bash x", 6, False, "14:08")  # S72: der dritte Halt
     assert "Das war ein Halt: Leg dem Menschen Ursache und Vorschlag vor" in halt and "gilt weiter" not in halt
     b = consultant.Fahrer.erinnern(dict(auftrag, freigabe="B"), "bash x", 0, False, "14:08")
     assert "Die Freigabe B galt diesem Lauf: Vor dem nächsten fragst du den Menschen wieder." in b

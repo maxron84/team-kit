@@ -1740,8 +1740,10 @@ def wortlaut_fehler(stueck, code, sprache=PY):
     kette = selbstpruefung.naechste(stueck, code, *(s.name for s in _s(sprache)))
     naechste = (f"Am nächsten kommt deine Zeichenkette \u201e{kette}\u201c." if kette is not None
                 else "Deine Vorlage hat keine Zeichenkette.")
+    platz = (" Jeder Platzhalter darin, {…} oder <…>, steht für einen Wert, etwa in einer f-Zeichenkette; der Text "
+             "drumherum steht Zeichen für Zeichen da." if selbstpruefung.PLATZHALTER.search(stueck) else "")
     return (f"Text aus der Schnittstelle fehlt Zeichen für Zeichen: \u201e{stueck}\u201c. {naechste} Schreib das "
-            "Stück als eine zusammenhängende Zeichenkette, nicht aus Teilen zusammengesetzt.")
+            f"Stück als eine zusammenhängende Zeichenkette, nicht aus Teilen zusammengesetzt.{platz}")  # S72
 
 
 # Welle S69 (Kit-BL-565): Im Feld hielt plan zweimal an Texten in „…“, die der Auftrag zitierte, weil sie bleiben, wie
@@ -1799,34 +1801,22 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
     return codes
 
 
-_PLATZ = re.compile(r"<[^<>\n]*>")
-_WERT_PY = re.compile(r"\{[^{}]*\}|%[-+ #0]*\d*(?:\.\d+)?[sdifr]")
-_WERT_SH = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\d|%[-+ #0]*\d*(?:\.\d+)?[sdif]")
+_PLATZ = selbstpruefung.PLATZHALTER  # seit Welle S72 (Kit-BL-572) auch {…}
+_WERT_PY = selbstpruefung._WERT_PY
+_WERT_SH = selbstpruefung._WERT_SH
 
 
 def _muster(code, sprache=PY):
-    """Jede Zeichenkette des Codes als Muster, Leerraum zu einem Leerzeichen: jeder Wert darin als <> (in Python ein
-    Wert einer f-Zeichenkette, {…} und %s; in Bash $name, ${…} und %s). So steht „Rang <i>. <name>: <p> Punkte“
-    in f"Rang {i}. {name}: {p} Punkte" (Welle S69, Kit-BL-565)."""
-    if sprache.name != "python":
-        return [" ".join(_WERT_SH.sub("<>", k).split()) for k in bashteile.zeichenketten(code)]
-    try:
-        baum = ast.parse(code)
-    except SyntaxError:
-        return []
-    muster = []
-    for k in ast.walk(baum):
-        if isinstance(k, ast.JoinedStr):
-            muster.append("".join(v.value if isinstance(v, ast.Constant) else "<>" for v in k.values))
-        elif isinstance(k, ast.Constant) and isinstance(k.value, str):
-            muster.append(_WERT_PY.sub("<>", k.value))
-    return [" ".join(m.split()) for m in muster]
+    """Jede Zeichenkette des Codes als Muster (selbstpruefung.muster, bis Welle S72 hier): jeder Wert darin als <>.
+    So steht „Rang <i>. <name>: <p> Punkte“ in f"Rang {i}. {name}: {p} Punkte" (Welle S69, Kit-BL-565)."""
+    return selbstpruefung.muster(code, sprache.name)
 
 
 def offene_stuecke(stuecke, wurzel, schnitt, sprache=PY):
     """Die Stücke aus selbstpruefung.wortlaut, die nicht schon im unberührten Code stehen (unberuehrter_code): Ein Text,
     der bleibt, wie er ist, muss in keiner Vorlage stehen (Welle S69, Kit-BL-565). Verglichen wird mit _muster, jeder
-    Platzhalter <…> im Stück als <>."""
+    Platzhalter im Stück als <> (selbstpruefung.mit_platz: <…>, seit Welle S72 auch {…}, Kit-BL-572); ein zitat steht
+    auch da, wenn es wörtlich im Muster steht, etwa mit <…> als Text."""
     codes = unberuehrter_code(wurzel, schnitt, sprache) if stuecke else []
     if not codes:
         return stuecke
@@ -1834,8 +1824,8 @@ def offene_stuecke(stuecke, wurzel, schnitt, sprache=PY):
     offen = []
     for st in stuecke:
         art, text = st
-        gesucht = " ".join(_PLATZ.sub("<>", text).split()) if art == "zitat" else text
-        if not any(gesucht in m for m in muster):
+        gesucht = {selbstpruefung.mit_platz(text), " ".join(text.split())} if art == "zitat" else {text}
+        if not any(g in m for g in gesucht for m in muster):
             offen.append(st)
     return offen
 

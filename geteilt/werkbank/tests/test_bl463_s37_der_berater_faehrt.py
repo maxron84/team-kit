@@ -411,7 +411,7 @@ def test_die_anfrage_wartet_bis_der_lauf_endet(git_repo, lm_studio, monkeypatch,
     assert letzte.startswith(text) and "[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): " in letzte, letzte
     assert 'echo "ein Lauf"; exit 3 endete nach 0 s mit Exit 3.' in letzte, letzte
     assert "Exit 3 heißt: die Startprüfung hielt an" in letzte and "stand sagt jetzt: Schritt 3" in letzte, letzte
-    assert "Das ist ein Halt, kein normaler Gang" in letzte and "gilt weiter" not in letzte, "Welle S40 (Kit-BL-479)"
+    assert "Das ist ein Halt, kein normaler Gang. Die Freigabe A gilt weiter, bis Kaskade" in letzte, "S40, S72"
     assert "\nein Lauf\nExit 3\n" in "\n" + capfd.readouterr().out, "im Terminal wie von Hand"
 
 
