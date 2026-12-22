@@ -820,7 +820,16 @@ einer Kaskade. Die Weiche bleibt also, bis eine Kaskade die Stelle anfasst. Sie 
 | S70 | `frankfix`: Zeilen `Fund:` und `Geänderte Datei:`, `freigeben`, `freigabe_hinweis`, `akten_tests`; `frank`: Zeile Geänderte Datei im Fund, `pruefe` und `plan_text` mit den freigegebenen Tests; `testanpassung.py` und der Wächter in `bau`; `stand`, Hilfe, Briefing, Anleitung (`BL-567`) | M |
 
 **S70 gebaut** (2026-12-22). 32 Tests, dabei zwei echte Läufe von `bau` mit einer Attrappe
-des Servers; Gegenprobe 31 von 31.
+des Servers; Gegenprobe 31 von 31. Vor dem Commit die ganze Werkbank-Suite (3180 passed)
+und die Kit-Suite: Diese war einmal rot an `test_bl354_s5a_die_werkbank_im_kit.py`, weil
+meine ersten gezielten Testläufe in `geteilt/werkbank` ohne `-p no:cacheprovider` einen
+`.pytest_cache` angelegt hatten; entfernt, danach grün.
+
+**Nachweis S70, am Stand `ef5eca1`:** Werkbank-Suite 3180 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1950 s (Suite der Werkbank in der
+Installation 3132 passed; Regressionstests mit `--lokal` 2068 passed); die README-Zahlen
+gemessen (340 Dateien, 265 Testdateien, 3122 Fälle). Das Update ins Feld kommt auf die
+Freigabe des Owners.
 
 ## S69 — Was Kaskade 5 in `Feld L` zeigte (gebaut am 2026-12-22)
 
