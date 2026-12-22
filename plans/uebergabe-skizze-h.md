@@ -821,6 +821,11 @@ Datei. Vor dem Commit die Werkbank-Suite: 3246 passed, rot nur ein Test, der Nam
 des neuen Tests zitierte ein Wort des Owners, das wie ein Name aussieht; das Zitat ist gekürzt, beide Tests danach
 grün. Die Kit-Suite: 2648 passed, rot nur `test_bl173`.
 
+**Nachweis S73 und S74, am Stand `86e4c67`:** `kit-test.sh` grün in 1946 s, von 0:10:30 an (nach dem Fenster von
+`BL-382`), in sauberer Umgebung (Suite der Werkbank in der Installation 3195 passed; Regressionstests 2057 passed,
+mit `--lokal` 2068 passed); die README-Zahlen gemessen (340 Dateien, 265 Testdateien, 3122 Fälle, 473 Einträge im
+Archiv, 37 offen).
+
 
 ## S73 — Kein Fix für eine Änderung, die es nicht gab (gebaut am 2026-12-22)
 
