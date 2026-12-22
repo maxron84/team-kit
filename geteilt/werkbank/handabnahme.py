@@ -25,6 +25,7 @@ from pathlib import Path
 
 import kitpfade
 import lmzeiten
+import wege
 
 EXIT_OK = 0
 EXIT_AUFRUF = 2
@@ -49,6 +50,20 @@ ALLES = ("Seine Antwort ist alles, was er dir seit der Vorlage dazu schreibt: Sa
 # Welle S50 (Kit-BL-511): Schritt 1 rief ein Skript mit ./ auf, das nicht ausführbar ist; der Mensch sah „Permission
 # denied“, und die Prüfung der Schritte hatte gesagt, sie passten.
 SO_STARTEN = {".sh": "bash", ".py": "python3"}
+# Welle S75d (Kit-BL-395): Ein Programm in JavaScript ist eine Seite im Browser. Ihre Module lädt der Browser nur über
+# einen Server; per Doppelklick (file://) bliebe die Seite leer.
+SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 startet im Ordner des Projekts den kleinen "
+         "Server: python3 -m http.server -d {ordner} 8000 (das Terminal bleibt dabei offen, Strg+C beendet ihn). "
+         "Schritt 2 öffnet http://localhost:8000/ im Browser; per Doppelklick auf die Datei lädt die Seite ihre "
+         "Module nicht. Jeder weitere Schritt ist, was er auf der Seite tut, etwa ein Klick, in einem Satz, und was "
+         "er dann sehen soll; dafür braucht es keinen Codeblock.")
+
+
+def seite(wurzel):
+    """Der Absatz SEITE mit dem Produktivcode, wenn das Projekt den Stack js hat (Welle S75d); sonst leer."""
+    if wege.stack_oder_python(wurzel) != "js":
+        return ""
+    return SEITE.format(ordner=kitpfade.produktivcode().rstrip("/") or ".")
 
 
 def _git(wurzel, *args):
@@ -449,6 +464,8 @@ def main(werte=None, wurzel=None):
           "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
           "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er dich "
           "dafür vorher beendet.")
+    if seite(wurzel):
+        print(seite(wurzel))
     print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
           "passen, legst du sie ihm vor (Kit-BL-504).")
     print("3. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")

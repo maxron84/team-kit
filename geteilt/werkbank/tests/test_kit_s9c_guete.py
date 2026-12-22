@@ -161,6 +161,8 @@ def test_ruff_findet_einen_ungenutzten_import(tmp_path, monkeypatch):
                          ids=lambda x: getattr(x, "datei", x))
 def test_jedes_beispiel_der_karten_besteht_die_mindestqualitaet(tmp_path, monkeypatch, sprache, karte):
     for zaun, code in wissen.codebloecke(wissen.lesen(sprache, karte)):
+        if zaun not in ("bash", "python"):
+            continue  # Welle S75d: für javascript, html und css gibt es keine Mindestqualität (wege.SPRACHEN)
         echt, ziel = (ECHT_SHELLCHECK, SH) if zaun == "bash" else (ECHT_RUFF, PY)
         if echt is None:
             pytest.skip(f"{ziel.guete[0]} fehlt auf dieser Maschine")

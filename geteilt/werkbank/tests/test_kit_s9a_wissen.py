@@ -10,8 +10,9 @@ DER ANLASS (2026-12-08)
 
 WAS HIER GEPRUEFT WIRD
     (1) Jede Karte jeder Sprache: im Index genau einmal, unter der Grenze an Token, mit Regel, Beispiel und dem, was
-        man nicht tut; jedes Codebeispiel besteht die Syntaxprüfung seiner Sprache (bash -n, Python übersetzt). Für
-        Bash die zehn Themen der Welle.
+        man nicht tut; jedes Codebeispiel besteht die Syntaxprüfung seiner Sprache (bash -n, Python übersetzt, seit
+        Welle S75d node --check für javascript, für html und css schließt jede Klammer). Für Bash die zehn Themen der
+        Welle.
     (2) Die Auswahl: Stichworte der Stufe zählen doppelt, die des Auftrags einfach; höchstens drei Karten unter einer
         festen Grenze; ein Stichwort zählt nur am Anfang eines Worts; ohne Karten der Sprache keine.
     (3) plan: Die Anfrage nach der Vorlage trägt die Karten gleich nach der Vorgabe; ohne Karten ist sie Zeichen für
@@ -21,15 +22,18 @@ WAS HIER GEPRUEFT WIRD
         gibt.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 
 import bashteile
 import bauauftrag
+import jsteile
 import planer
 import wege
 import wissen
@@ -81,6 +85,42 @@ def test_jede_karte_hat_regel_beispiel_und_was_man_nicht_tut_unter_der_grenze(sp
     assert "\r" not in text and text.endswith("\n") and not text.endswith("\n\n")
 
 
+class _Tags(HTMLParser):
+    """Welle S75d: ob jedes Element einer Seite schließt, in der richtigen Folge (ohne die leeren wie meta)."""
+    LEER = frozenset(("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
+                      "wbr"))
+
+    def __init__(self):
+        super().__init__()
+        self.offen, self.fehler = [], []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in self.LEER:
+            self.offen.append(tag)
+
+    def handle_endtag(self, tag):
+        if not self.offen or self.offen.pop() != tag:
+            self.fehler.append(f"</{tag}> schließt nicht, was offen ist")
+
+
+def _syntax_der_seite(code):
+    tags = _Tags()
+    tags.feed(code)
+    tags.close()
+    return tags.fehler + [f"<{t}> schließt nicht" for t in tags.offen]
+
+
+def _syntax_des_stils(code):
+    ohne = re.sub(r"/\*.*?\*/", "", code, flags=re.S)
+    tiefe, fehler = 0, []
+    for zeichen in ohne:
+        tiefe += {"{": 1, "}": -1}.get(zeichen, 0)
+        if tiefe < 0 or tiefe > 2:
+            fehler.append("die Klammern { } passen nicht")
+            break
+    return fehler + (["eine Klammer { schließt nicht"] if tiefe > 0 and not fehler else [])
+
+
 @MIT_BASH
 @pytest.mark.parametrize("sprache, karte", _alle_karten(), ids=lambda x: getattr(x, "datei", x))
 def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
@@ -89,12 +129,29 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
     assert bloecke, f"{karte.datei}: kein Codebeispiel"
     beispiel = text[text.find("\n## Beispiel\n"):]
     assert wissen.codebloecke(beispiel[:beispiel.find("\n## ", 1)]), "Das Beispiel steht unter ## Beispiel."
+    erlaubt = ("bash", "python") if sprache != "js" else ("javascript", "html", "css", "python")
     for zaun, code in bloecke:
-        assert zaun in ("bash", "python"), f"{karte.datei}: Codeblock {zaun or 'ohne Sprache'}"
+        assert zaun in erlaubt, f"{karte.datei}: Codeblock {zaun or 'ohne Sprache'}"
         if zaun == "bash":
             assert bashteile.syntaxfehler(code) == "", f"{karte.datei}: {bashteile.syntaxfehler(code)}"
+        elif zaun == "javascript":  # Welle S75d (Kit-BL-395)
+            if shutil.which("node") is None:
+                pytest.skip("Node.js fehlt")
+            assert jsteile.syntaxfehler(code) is None, f"{karte.datei}: {jsteile.syntaxfehler(code)}"
+        elif zaun == "html":
+            assert _syntax_der_seite(code) == [], karte.datei
+        elif zaun == "css":
+            assert _syntax_des_stils(code) == [], karte.datei
         else:
             compile(code, karte.datei, "exec")
+
+
+def test_die_pruefung_von_seite_und_stil_findet_offenes():
+    assert _syntax_der_seite("<main><p>a</main>") == ["</main> schließt nicht, was offen ist", "<main> schließt nicht"]
+    assert _syntax_der_seite('<p>a<br><img src="x"></p>') == []
+    assert _syntax_des_stils(".a { b: c; }\n@media (x) { .d { e: f; } }") == []
+    assert _syntax_des_stils(".a { b: c;") == ["eine Klammer { schließt nicht"]
+    assert _syntax_des_stils(".a } b {") == ["die Klammern { } passen nicht"]
 
 
 # --- (2) die Auswahl ------------------------------------------------------------------------------------------------

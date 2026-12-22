@@ -9,8 +9,8 @@ Ablage: je Sprache ein Ordner wissen/<sprache>/ neben diesem Modul — im Kit ge
 team/werkbank/wissen/ (install --lokal legt ihn, das Update hält ihn aktuell). Darin INDEX, eine Tabelle
 | Thema | Stichworte | Datei | mit je Karte einer Zeile, und die Karten: je ein Thema, höchstens GRENZE_KARTE_TOKEN,
 die erste Zeile # <Thema>, dann die Abschnitte aus TEILE — die Regel, ein Beispiel, was man nicht tut. Jedes
-Codebeispiel nennt seine Sprache im Zaun (bash oder python) und besteht deren Syntaxprüfung; das prüft
-tests/test_kit_s9a_wissen.py für jede Karte.
+Codebeispiel nennt seine Sprache im Zaun (bash oder python; seit Welle S75d in wissen/js/ javascript, html, css und
+für die Tests python) und besteht deren Syntaxprüfung; das prüft tests/test_kit_s9a_wissen.py für jede Karte.
 
 Wer nachschlägt:
 - der Berater mit werkbank.py wissen [<sprache> [<thema>]] (main): erst der Index, dann eine Karte, nie der ganze

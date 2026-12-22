@@ -9,6 +9,8 @@
 // "spiel"}} ein neues Element im body, {"$selektor": "#spiel"} das erste Element dazu, {"$merker": "klicks"} eine
 // Funktion, die ihre Aufrufe merkt. Das DOM ist eine kleine Attrappe, kein Browser: Elemente, Text, Klassen, dataset,
 // Attribute, Ereignisse mit Aufsteigen, querySelector mit einfachen Selektoren; innerHTML nur zum Leeren.
+// Seit Welle S75d: {"seite": {"body": [...], "module": ["src/main.js"]}} baut statt eines Aufrufs den body der Seite,
+// lädt ihre Module, schickt DOMContentLoaded und load und dann die Ereignisse; ein Element trägt auch "kinder".
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -268,6 +270,18 @@ class Dokument {
   querySelectorAll(text) { return this.documentElement.querySelectorAll(text); }
   addEventListener(art, f) { Element.prototype.addEventListener.call(this, art, f); }
   removeEventListener(art, f) { Element.prototype.removeEventListener.call(this, art, f); }
+  dispatchEvent(ereignis) { return Element.prototype.dispatchEvent.call(this, ereignis); }
+}
+
+// Ein Element aus seiner Beschreibung: tag, id, klasse, daten oder attribute, kinder (Elemente oder Texte)
+function neuesElement(dokument, b) {
+  const e = dokument.createElement(b.tag || "div");
+  for (const [k, v] of Object.entries(b.attribute || {})) e.setAttribute(k, v);
+  if (b.id) e.id = b.id;
+  if (b.klasse) e.className = b.klasse;
+  for (const [k, v] of Object.entries(b.daten || {})) e.dataset[k] = v;
+  for (const kind of b.kinder || []) e.append(typeof kind === "string" ? kind : neuesElement(dokument, kind));
+  return e;
 }
 
 function baum(element) {
@@ -304,21 +318,25 @@ async function lauf() {
   const auftrag = JSON.parse(readFileSync(0, "utf8"));
   const aufrufe = {};
   let dokument = null;
-  if (auftrag.dom) {
+  const fenster = new Map();
+  if (auftrag.dom || auftrag.seite) {
     dokument = new Dokument();
+    dokument.documentElement.parentNode = dokument;  // Ereignisse steigen bis zum Dokument auf
     globalThis.document = dokument;
     globalThis.window = globalThis;
     globalThis.Event = Ereignis;
     globalThis.CustomEvent = Ereignis;
+    globalThis.addEventListener = (art, f) => { if (!fenster.has(art)) fenster.set(art, []); fenster.get(art).push(f); };
+    globalThis.removeEventListener = (art, f) => {
+      const liste = fenster.get(art) || [];
+      if (liste.includes(f)) liste.splice(liste.indexOf(f), 1);
+    };
   }
   const argument = (a) => {
     if (a && typeof a === "object" && !Array.isArray(a)) {
       if (a.$document) return dokument;
       if (a.$element) {
-        const e = dokument.createElement(a.$element.tag || "div");
-        if (a.$element.id) e.id = a.$element.id;
-        if (a.$element.klasse) e.className = a.$element.klasse;
-        for (const [k, v] of Object.entries(a.$element.daten || {})) e.dataset[k] = v;
+        const e = neuesElement(dokument, a.$element);
         dokument.body.appendChild(e);
         return e;
       }
@@ -331,20 +349,30 @@ async function lauf() {
     return a;
   };
   try {
-    const modul = await import(pathToFileURL(resolve(auftrag.modul)).href);
-    if (!(auftrag.funktion in modul)) {
-      throw Object.assign(new Error(`${auftrag.modul} exportiert ${auftrag.funktion} nicht`), { name: "ReferenceError" });
+    let wert = null;
+    if (auftrag.seite) {
+      for (const kind of auftrag.seite.body || []) {
+        dokument.body.append(typeof kind === "string" ? kind : neuesElement(dokument, kind));
+      }
+      for (const m of auftrag.seite.module || []) await import(pathToFileURL(resolve(m)).href);
+      dokument.dispatchEvent(new Ereignis("DOMContentLoaded"));
+      for (const f of [...(fenster.get("load") || [])]) f(new Ereignis("load"));
+    } else {
+      const modul = await import(pathToFileURL(resolve(auftrag.modul)).href);
+      if (!(auftrag.funktion in modul)) {
+        throw Object.assign(new Error(`${auftrag.modul} exportiert ${auftrag.funktion} nicht`), { name: "ReferenceError" });
+      }
+      const argumente = (auftrag.argumente || []).map(argument);
+      const ziel = modul[auftrag.funktion];
+      wert = typeof ziel === "function" ? await ziel(...argumente) : ziel;
     }
-    const argumente = (auftrag.argumente || []).map(argument);
-    const ziel = modul[auftrag.funktion];
-    let wert = typeof ziel === "function" ? await ziel(...argumente) : ziel;
     for (const [wahl, art] of auftrag.ereignisse || []) {
       const e = dokument.querySelector(wahl);
       if (!e) throw Object.assign(new Error(`kein Element zu ${wahl}`), { name: "ReferenceError" });
       e.dispatchEvent(new Ereignis(art));
     }
     const antwort = { wert: JSON.parse(alsJson(wert)), konsole };
-    if (auftrag.dom) Object.assign(antwort, { dom: baum(dokument.body), aufrufe });
+    if (dokument) Object.assign(antwort, { dom: baum(dokument.body), aufrufe });
     process.stdout.write(`${JSON.stringify(antwort)}\n`);
   } catch (e) {
     const name = (e && e.name) || "Error";

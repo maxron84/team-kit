@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 import bashteile
+import jsteile
 import kitpfade
 import netz
 
@@ -68,13 +69,14 @@ def echte_felder(wurzel):
 
 
 def code_texte(wurzel):
-    """Jeder Text im Produktivcode (Python: jede Zeichenkette; Bash: bashteile.zeichenketten)."""
+    """Jeder Text im Produktivcode (Python: jede Zeichenkette; Bash: bashteile.zeichenketten; seit Welle S75d
+    JavaScript: jsteile.zeichenketten)."""
     texte = set()
     src = Path(wurzel) / kitpfade.produktivcode()
     if not src.is_dir():
         return texte
     for p in sorted(src.rglob("*")):
-        if p.suffix not in (".py", ".sh") or not p.is_file():
+        if p.suffix not in (".py", ".sh", ".js") or not p.is_file():
             continue
         try:
             code = p.read_text(encoding="utf-8", errors="replace")
@@ -82,6 +84,9 @@ def code_texte(wurzel):
             continue
         if p.suffix == ".sh":
             texte.update(bashteile.zeichenketten(code))
+            continue
+        if p.suffix == ".js":
+            texte.update(jsteile.zeichenketten(code))
             continue
         try:
             baum = ast.parse(code)

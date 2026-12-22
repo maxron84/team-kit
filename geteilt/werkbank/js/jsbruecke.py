@@ -30,11 +30,20 @@ Baum von body zurück, dazu je Merker die Argumente seiner Aufrufe und was die K
 Ein Element im Baum: {"tag": "div", "id": …, "klasse": …, "daten": {dataset}, "attribute": {…}, "kinder": […]} oder
 statt kinder "text"; was leer ist, fehlt. Das DOM ist eine Attrappe, kein Browser: Elemente, Text, Klassen, dataset,
 Attribute, Ereignisse mit Aufsteigen, querySelector mit einfachen Selektoren, innerHTML nur zum Leeren.
+
+Seit Welle S75d trägt ein Element auch Kinder, etwa element("div", id="brett", kinder=[element("button",
+klasse="zelle", z=2, s=3)]), und im_seite lädt die Seite selbst, wie der Browser sie lädt: ihren body, dann ihre
+Module, dann die Ereignisse:
+
+    def test_die_seite_startet_das_spiel():
+        lauf = im_seite("src/index.html", ereignisse=[("#brett .zelle", "click")])
+        assert len(lauf.dom["kinder"][0]["kinder"]) == 64
 """
 import json
 import shutil
 import subprocess
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -62,8 +71,9 @@ class Lauf:
     konsole: list = field(default_factory=list)
 
 
-def element(tag, id=None, klasse=None, **daten):
-    """Ein neues Element im body als Argument, etwa element("main", id="spiel"); daten werden sein dataset."""
+def element(tag, id=None, klasse=None, kinder=(), **daten):
+    """Ein neues Element im body als Argument, etwa element("main", id="spiel"); daten werden sein dataset. kinder:
+    weitere element(...) oder Texte darin, in ihrer Folge (Welle S75d)."""
     beschreibung = {"tag": tag}
     if id:
         beschreibung["id"] = id
@@ -71,6 +81,8 @@ def element(tag, id=None, klasse=None, **daten):
         beschreibung["klasse"] = klasse
     if daten:
         beschreibung["daten"] = {k: str(v) for k, v in daten.items()}
+    if kinder:
+        beschreibung["kinder"] = [k["$element"] if isinstance(k, dict) and "$element" in k else str(k) for k in kinder]
     return {"$element": beschreibung}
 
 
@@ -103,6 +115,87 @@ def rufe(modul, funktion, *argumente):
     """Ruft funktion aus modul (Pfad ab der Wurzel, etwa "src/gitter.js") mit den Argumenten auf und liefert ihr
     Ergebnis als Python-Wert; ist funktion ein Wert, kommt er selbst. Wirft sie: JsFehler."""
     return _lauf({"modul": modul, "funktion": funktion, "argumente": list(argumente)})["wert"]
+
+
+# Welle S75d: die Seite, wie der Browser sie lädt
+LEERE_ELEMENTE = frozenset(("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source",
+                            "track", "wbr"))
+
+
+class _Seite(HTMLParser):
+    """Liest eine Seite: body ist die Liste der Elemente und Texte im body (ohne head, ohne Skripte, Text ohne
+    Leerraum an den Enden), module die Pfade aus <script type="module" src="…">, fehler der erste Grund, warum die
+    Brücke die Seite nicht laden kann."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.body, self.module, self.fehler = [], [], ""
+        self._stapel, self._im_head, self._im_skript = [], False, False
+
+    def _ziel(self):
+        return self._stapel[-1]["kinder"] if self._stapel else self.body
+
+    def handle_starttag(self, tag, attrs):
+        self._element(tag, attrs, leer=tag in LEERE_ELEMENTE)
+
+    def handle_startendtag(self, tag, attrs):
+        self._element(tag, attrs, leer=True)
+
+    def _element(self, tag, attrs, leer):
+        werte = {k.lower(): ("" if v is None else v) for k, v in attrs}
+        if tag == "script":
+            if werte.get("type") != "module":
+                self.fehler = self.fehler or "ein <script> ohne type=\"module\"; die Seite lädt ihre Module so"
+            elif not werte.get("src"):
+                self.fehler = self.fehler or "ein <script> ohne src; der Code gehört in ein Modul"
+            else:
+                self.module.append(werte["src"])
+            self._im_skript = not leer
+            return
+        if tag == "head":
+            self._im_head = not leer
+        if tag in ("html", "head", "body") or self._im_head:
+            return
+        knoten = {"tag": tag, "attribute": werte, "kinder": []}
+        self._ziel().append(knoten)
+        if not leer:
+            self._stapel.append(knoten)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self._im_skript = False
+        elif tag == "head":
+            self._im_head = False
+        for i in range(len(self._stapel) - 1, -1, -1):
+            if self._stapel[i]["tag"] == tag:
+                del self._stapel[i:]
+                break
+
+    def handle_data(self, data):
+        if data.strip() and not self._im_head and not self._im_skript:
+            self._ziel().append(data.strip())
+
+
+def im_seite(seite="src/index.html", ereignisse=()):
+    """Lädt die Seite (Pfad ab der Wurzel) wie ein Browser: ihren body (siehe _Seite), dann je <script type="module"
+    src="…"> das Modul, dann die Ereignisse DOMContentLoaded und load; danach je (Selektor, Art) aus ereignisse ein
+    Ereignis wie bei im_dom. Liefert einen Lauf ohne wert. Ein Skript ohne type="module" oder ohne src und ein Modul
+    außerhalb des Projekts sind ValueError (Welle S75d)."""
+    pfad = WURZEL / seite
+    leser = _Seite()
+    leser.feed(pfad.read_text(encoding="utf-8"))
+    leser.close()
+    if leser.fehler:
+        raise ValueError(f"{seite}: {leser.fehler}")
+    module = []
+    for src in leser.module:
+        try:
+            module.append((pfad.parent / src).resolve().relative_to(WURZEL).as_posix())
+        except ValueError:
+            raise ValueError(f"{seite}: das Modul {src} liegt nicht im Projekt; der Pfad gilt ab der Seite, etwa "
+                             "main.js") from None
+    antwort = _lauf({"seite": {"body": leser.body, "module": module}, "ereignisse": [list(e) for e in ereignisse]})
+    return Lauf(None, antwort.get("dom", {}), antwort.get("aufrufe", {}), antwort.get("konsole", []))
 
 
 def im_dom(modul, funktion, *argumente, ereignisse=()):

@@ -31,14 +31,14 @@ FENSTER_HOECHSTENS = 6
 
 
 def programm_nutzt_modell(wurzel):
-    """True, wenn der Code des Programms (Produktivcode und weiterer Code, Dateien .py und .sh) LM Studio oder einen
-    Server eines Modells anspricht (MODELL_MARKEN); False ohne solchen Code."""
+    """True, wenn der Code des Programms (Produktivcode und weiterer Code, Dateien .py, .sh und, seit Welle S75d,
+    .js) LM Studio oder einen Server eines Modells anspricht (MODELL_MARKEN); False ohne solchen Code."""
     wurzel = Path(wurzel)
     orte = [wurzel / kitpfade.produktivcode(), *(wurzel / o for o in kitpfade.weiterer_code())]
     for ort in orte:
         dateien = [ort] if ort.is_file() else (sorted(ort.rglob("*")) if ort.is_dir() else [])
         for pfad in dateien:
-            if pfad.suffix not in (".py", ".sh") or "__pycache__" in pfad.parts:
+            if pfad.suffix not in (".py", ".sh", ".js") or "__pycache__" in pfad.parts:
                 continue
             try:
                 if MODELL_MARKEN.search(pfad.read_text(encoding="utf-8", errors="replace")):

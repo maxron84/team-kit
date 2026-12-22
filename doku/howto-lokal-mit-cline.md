@@ -160,6 +160,7 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | Den Bildschirm am Mainboard, nicht an der Karte | `nvidia-smi --query-gpu=display_active,memory.used --format=csv,noheader` zeigt `Disabled` und nur wenige MiB |
 | LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` (ein anderes Modell oder vLLM: Abschnitt 7, „Ein anderes Modell“) | `lms ls` |
 | Für ein Produkt in Bash `shellcheck`, in Python `ruff` | `shellcheck --version` oder `ruff --version` |
+| Für ein Produkt in JavaScript (eine Seite im Browser) Node.js 20 oder neuer: Die Tests rufen den Code über Node auf | `node --version` |
 | VSCodium mit der Erweiterung Cline | – |
 | Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
 | Das Kit unter `~/Projects/team-kit` | – |
@@ -241,7 +242,7 @@ entscheidest. Enter nimmt den Vorschlag in [Klammern].
 | Frage | Was du eingibst | Beispiel |
 |---|---|---|
 | 1. Zweck | ein Satz, wofür es das Projekt gibt | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
-| 2. Sprache | `python` oder `bash` | Enter (`python`) |
+| 2. Sprache | `python`, `bash` oder `js` (eine Seite im Browser) | Enter (`python`) |
 | 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
 
@@ -271,6 +272,7 @@ Beispiele:
 | ein Programm in Python ohne Datenbank | `Python 3 unter src/, Tests mit pytest` |
 | ein Werkzeug in Bash für das Terminal | `Bash 5 unter src/, Tests mit pytest` |
 | ein Werkzeug in Bash, das andere Programme aufruft | `Bash 5 unter src/, ruft git und sed auf, Tests mit pytest` |
+| eine Seite im Browser, etwa ein Spiel | `JavaScript als ES-Module unter src/, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node` |
 
 **Die Auslieferung** sagt, wie dein Programm zu seinen Nutzern kommt; der
 Abschluss jeder Kaskade fragt danach. Beispiele:
@@ -281,12 +283,91 @@ Abschluss jeder Kaskade fragt danach. Beispiele:
 | ein Python-Paket für andere | `Als Paket über pip; die Version steht im CHANGELOG.` |
 | ein Programm zum Herunterladen | `Als Release auf GitHub mit Archiv; die Version steht im CHANGELOG.` |
 | eine Webseite | `Die Dateien aus src/ werden auf einen Webserver kopiert.` |
+| eine Seite, die du selbst im Browser öffnest | `Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d src 8000.` |
 | eine Android-App | `Als APK zum Installieren auf dem Handy.` |
 
 **Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
 Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist. Das
 `tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die rund
 5500 Tests des Kits unter `team/` ein.
+
+### Ein Projekt in JavaScript: eine Seite im Browser
+
+Antwortest du auf Frage 2 mit `js`, baut das Team eine Seite, die im Browser
+läuft: HTML für den Aufbau, CSS für das Aussehen, JavaScript für das
+Verhalten, etwa ein Brettspiel. Es gibt keine Pakete und kein npm; was der
+Browser kann, reicht. Node.js brauchst du nur für die Tests. Bevor du das erste
+Projekt in JavaScript beginnst, zeigt die Probe (Abschnitt 7, „Eine neue
+Sprache erst proben“), ob das lokale Modell es trägt.
+
+Der Installer legt dafür drei Dateien an, die du nie von Hand änderst:
+
+| Datei | Wozu |
+|---|---|
+| `package.json` | sagt Node, dass die Dateien unter `src/` ES-Module sind (`"type": "module"`); ohne sie prüft `node --check` den Code nicht richtig, und `bau` lehnt ab |
+| `tests/jsbruecke.py` | die Brücke: Die Tests bleiben pytest und rufen damit den Code in Node auf |
+| `tests/jsbruecke.mjs` | ihre Hälfte in Node, mit einem kleinen DOM zum Testen, ohne Browser |
+
+Ein Update des Kits legt die Brücke neu ab; die `package.json` lässt es
+stehen, wenn es sie schon gibt.
+
+So sieht ein Projekt nach ein paar Kaskaden aus:
+
+```text
+src/index.html    die Seite: Überschrift, die Elemente mit ihren ids, <script type="module" src="main.js">
+src/style.css     ihr Aussehen
+src/main.js       der Start: holt die Elemente der Seite und ruft starte
+src/spiel.js      verbindet Regeln und Anzeige
+src/regeln.js     die Regeln, ohne Bildschirm: Zustand rein, neuer Zustand raus
+src/ansicht.js    zeichnet das Brett und meldet Klicks
+tests/test_*.py   die Tests, je Stufe einer
+```
+
+**Die Seite ausprobieren.** Öffne sie nicht mit Doppelklick: Von der Platte
+(`file://`) lädt der Browser keine Module, und die Seite bleibt leer. Starte
+stattdessen in einem eigenen Terminal im Ordner des Projekts einen kleinen
+Server:
+
+```bash
+python3 -m http.server -d src 8000
+```
+
+Dann öffnest du im Browser `http://localhost:8000/`. Das Terminal bleibt dabei
+offen; Strg+C beendet den Server. Genau so legt dir der Berater auch die
+Handabnahme vor (Abschnitt 6, Schritt 7).
+
+**Wie ein Test aussieht.** Die Tests ruft die Werkbank selbst; lesen kannst du
+sie trotzdem. `rufe` ruft eine Funktion aus einem Modul, `im_seite` lädt die
+ganze Seite wie der Browser und klickt darin:
+
+```python
+import pytest
+from jsbruecke import JsFehler, im_seite, rufe
+
+
+def test_ein_feld_am_rand_liegt_auf_dem_brett():
+    assert rufe("src/regeln.js", "imBrett", 7, 7) is True
+
+
+def test_ein_besetztes_feld_ist_ein_fehler():
+    with pytest.raises(JsFehler, match="RangeError"):
+        rufe("src/regeln.js", "setzeStein", {"brett": [["schwarz"]], "amZug": "weiss"}, 0, 0)
+
+
+def test_die_seite_setzt_mit_einem_klick_einen_stein():
+    lauf = im_seite("src/index.html", ereignisse=[("#brett .zelle", "click")])
+    assert lauf.dom["kinder"][0]["kinder"][2]["kinder"][0]["klasse"] == "zelle schwarz"
+```
+
+**Das Wissen für JavaScript.** Wie das Team in JavaScript programmiert, steht
+in neun Karten: Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die
+Seite, ihr Stil, Fehler, Tests, Code-Stil und Fallen. `plan` gibt dem Modell
+je Stufe die passenden mit. Selbst lesen kannst du sie so:
+
+```bash
+python3 team/werkbank/werkbank.py wissen js; echo "Exit $?"
+python3 team/werkbank/werkbank.py wissen js seite; echo "Exit $?"
+```
 
 ## 3. Nachsehen, was eingetragen ist
 
@@ -500,6 +581,11 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Er schreibt deine Antwort in `plans/kaskade-1-handabnahme.md` und committet
    sie. Erst danach beginnt die nächste Kaskade mit dem Auftrag. Das Programm
    startet er dafür nicht selbst: Sehen sollst du es.
+
+   Ist dein Programm eine Seite im Browser (Sprache `js`), sieht Schritt 1 so
+   aus: `python3 -m http.server -d src 8000` im Ordner des Projekts. Schritt 2
+   ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
+   Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
 
 **Das Diagramm deines Programms.** Mit der Handabnahme schreibt der Berater
 `plans/diagramm.md` neu und committet es mit ihr. Du öffnest es mit

@@ -326,7 +326,8 @@ def test_axel_schreibt_einen_bestandstest_in_javascript(tmp_path, monkeypatch):
 
 # --- (5) Die Aushärtung ---------------------------------------------------------------------------------------------
 
-PLAN_JS = ("# Plan\n\n## Stufe 1 — Grenzen\n\n```javascript\nexport function neueGrenze(z) {\n  return z < 8;\n}\n```\n\n"
+PLAN_JS = ("# Plan\n\n## Stufe 1 — Grenzen\n\n```javascript\nexport function neueGrenze(z) {\n  return z < 8;\n}\n"
+           "```\n\n"
            "```bauauftrag\naendern: src/regeln.js\nfunktion: imBrett\nfunktion: neueGrenze\nfunktion: RICHTUNGEN\n"
            "abnahme: tests/test_grenzen.py\n```\n\n"
            "## Stufe 2 — Seite\n\n```bauauftrag\naendern: src/index.html\nabnahme: tests/test_seite.py\n```\n\n"

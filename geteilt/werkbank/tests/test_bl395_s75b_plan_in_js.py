@@ -55,8 +55,10 @@ ZAEHLEN = (f"**Umsetzung:** neu.\n\n{Z}javascript\n/** Zählt die Felder mit dem
 LEER = (f"**Umsetzung:** istLeer.\n\n{Z}js\nexport function istLeer(wert) {{\n  return wert === LEER;\n}}\n{Z}\n")
 HTML = (f"**Umsetzung:** die Seite.\n\n{Z}html\n<!DOCTYPE html>\n<html lang=\"de\">\n<body>\n  <h1>Reversi</h1>\n"
         f"  <script type=\"module\" src=\"main.js\"></script>\n</body>\n</html>\n{Z}\n")
-TEST_KOPF = "from pathlib import Path\n\nfrom jsbruecke import rufe\n\nWURZEL = Path(__file__).resolve().parents[1]\n\n\n"
-TESTS = {1: TEST_KOPF + "def test_zaehle():\n    assert rufe('src/zaehlen.js', 'zaehle', [['S', 'W'], ['S']], 'S') == 2\n",
+TEST_KOPF = ("from pathlib import Path\n\nfrom jsbruecke import rufe\n\n"
+             "WURZEL = Path(__file__).resolve().parents[1]\n\n\n")
+TESTS = {1: TEST_KOPF + "def test_zaehle():\n"
+                        "    assert rufe('src/zaehlen.js', 'zaehle', [['S', 'W'], ['S']], 'S') == 2\n",
          2: TEST_KOPF + "def test_leer():\n    assert rufe('src/regeln.js', 'istLeer', '.') is True\n"
                         "    assert rufe('src/regeln.js', 'istLeer', 'S') is False\n",
          3: TEST_KOPF + "def test_seite():\n    assert '<h1>Reversi</h1>' in (WURZEL / 'src' / 'index.html')"

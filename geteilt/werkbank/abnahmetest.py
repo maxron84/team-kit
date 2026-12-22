@@ -64,7 +64,11 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/. Der Test ruft eine expo
                   "ereignisse=[(\"#spiel .zelle\", \"click\")]) und den Platzhaltern element(\"main\", id=\"spiel\"), "
                   "DOKUMENT und merker(\"klicks\") aus jsbruecke. Der Lauf trägt dom (den Baum von body: tag, id, "
                   "klasse, daten, text oder kinder), aufrufe (je Merker die Argumente seiner Aufrufe) und konsole.\n"
-                  "- Eine Seite (.html) oder einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"<name>\", mit "
+                  "- Ein Element mit Inhalt: element(\"div\", id=\"brett\", kinder=[element(\"button\", "
+                  "klasse=\"zelle\", z=2, s=3)]). Die ganze Seite lädt er wie der Browser mit "
+                  "im_seite(\"src/index.html\", ereignisse=[(\"#brett .zelle\", \"click\")]): ihren body, ihre Module "
+                  "(etwa src/main.js, das nur so geprüft wird), dann die Ereignisse; der Lauf trägt dom und konsole.\n"
+                  "- Einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"<name>\", mit "
                   "WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe zusagt. Node startet er "
                   "nie selbst; die Fixtures stehen in tests/conftest.py.")
 AUFTRAG_TEST_JS = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem JavaScript-Projekt")
