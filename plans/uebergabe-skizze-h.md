@@ -775,6 +775,57 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S69 — Was Kaskade 5 in `Feld L` zeigte (gebaut am 2026-12-22)
+
+Der Owner nach Kaskade 5: „Kaskade 5 ist durch, hat getan was gefragt war, es gibt für
+mich nur 2 Unstimmigkeiten 1. Die Planung hat wieder einmal viel länger gedauert und
+wurde einmal oder zweimal glaube ich wiederholt 2. Die ganze Kaskade hätte m.M.n. auch
+in einem Frankfix erledigt werden können, korrigiere mich in beiden Punkten falls ich
+falsch liege, und Analyse und Aktion bitte, ungefragt bis zum update.“
+
+Nachgesehen, nur lesend: Update auf S68 um 22:41. Um 22:44 sperrte DuckDuckGo noch
+(Exit 8, Nachwirkung der Testsuchen von 20:04); der Berater ging den Weg ohne Suche,
+und der Owner holte die echten Antworten mit seinem Schlüssel (`notizen/antwort-*.json`).
+Um 23:03 fand `suche` die richtige Seite der Doku als ersten Treffer. Der Auftrag von
+Kaskade 5 (23:10) trägt die echte Antwort in zwei Zäunen json. Am Morgen `plan` dreimal:
+09:16–09:25 und 09:32–09:37 Exit 6 am Wortlaut, 09:53–10:11 grün (mit dem Anpassen der
+Tests von Kaskade 4). Bau 10:13, Harry HM-11 10:16, Fix 10:23, Abschluss 10:29,
+Handabnahme 10:34 mit dem echten Schlüssel: „A — passt, alles wie beschrieben.“ HM-10
+setzte der Berater mit `team/tools/beutebuch.py set HM-10 "erledigt"`.
+
+Zu den beiden Punkten des Owners:
+
+1. **Die Planung: richtig.** `plan` lief dreimal; zweimal hielt es nur, weil der Auftrag
+   Texte in „…“ zitierte, die bleiben, wie sie sind, und die in keiner Vorlage stehen,
+   weil keine Stufe ihre Funktion ändert. Ein Fehler des Kits (`BL-565`), rund 35 Minuten.
+2. **Frank-Fix statt Kaskade: vom Umfang her richtig, nach den Regeln des Kits nicht.**
+   Zwei Funktionen in einer Datei, das ist Frank-Fix-Größe; aber die Abnahmetests von
+   Kaskade 4 schrieben die erfundene Form fest und mussten mit, und das darf nur `plan`.
+   Genau daran war der Frank-Fix zu HM-10 gescheitert. Als `BL-567` notiert, zum Entscheid
+   nach dem Update.
+
+Dazu ein dritter Fund: **Harry erfand eine Form der Antwort** (HM-11: `standingGroups`,
+`mode`), sein Test war damit rot, und Frank baute dafür eine Weiche in `_write_bundesliga`.
+Schaden: keiner, die echte Form geht weiter, aber toter Code und ein Test, der eine Form
+festschreibt, die es nicht gibt (`BL-566`).
+
+| Welle | Was | Größe |
+|---|---|---|
+| S69 | `planer.offene_stuecke` (`unberuehrter_code`, `_muster`) im Wortlaut-Abgleich und in `bestand_vorab` (`BL-565`); `dienstfelder.py`: der Testschreiber schreibt einen Test mit erfundenen Feldern neu, Harry und Marv bekommen die echte Antwort (`BL-566`, `BL-564` Teil 2); Karte rest-client, Briefing, Anleitung | M |
+
+**S69 gebaut** (2026-12-22). 12 Tests, Gegenprobe 16 von 16 (einer erst nicht rot: mein
+Beispiel prüfte die eigenen Namen des Programms nicht; der Auftrag im Test trägt jetzt
+auch die zweite echte Antwort). Vor dem Commit die ganze Werkbank-Suite: einmal rot, weil
+die Karte rest-client über 1500 Token kam; zwei Sätze gekürzt, danach 3148 passed. An
+Kopien aus dem Feld: Der erste Auftrag von Kaskade 5 wäre ohne Halt durchgegangen; der
+Test zu HM-11 hätte als erfunden gegolten, die Tests von Kaskade 5 nicht.
+
+Für das Feld nach dem Update: zuerst `BL-567` fragen (A: ein Frank-Fix darf Tests
+anpassen, die nachweislich einen Fehler festschreiben; B: so lassen). Zur Weiche und zum
+Test von HM-11 empfehle ich, sie stehen zu lassen, bis `BL-567` entschieden ist: Mit A
+räumt ein Frank-Fix sie weg, ohne A kostet es eine kleine Kaskade. Und nach DuckDuckGo
+fragen: Reicht es, oder SearXNG (`BL-563`)?
+
 ## S68 — Der Berater sucht im Netz und liest die Doku eines Dienstes (gebaut am 2026-12-21)
 
 Der Owner nach S67: „Suchmaschine und REST API Dokus finden und nutzen hat als

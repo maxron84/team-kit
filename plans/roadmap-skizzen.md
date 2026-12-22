@@ -1317,3 +1317,9 @@ Kontrolle der Namen nach `plan` (`BL-564`), als Welle S68. Offen ist, woher die 
 Der Berater sucht mit `werkbank.py suche` (`BL-563`, offen der Feldtest) und liest die
 Beispielantworten einer Doku mit `werkbank.py doku` (`BL-564`, Teil 1). Als Nächstes die Kontrolle
 der Namen nach `plan` (`BL-564`, Teil 2, Welle S69).
+
+**S69 gebaut am 2026-12-22**, auf das Wort des Owners nach Kaskade 5: „Analyse und Aktion bitte, ungefragt bis zum update.“
+`plan` zählt einen zitierten Text, der bleibt, wie er ist, als da (`BL-565`); jeder neue Test wird
+neu geschrieben, wenn seine Attrappe Felder erfindet, und Harry und Marv sehen die echte Antwort
+(`BL-566`, damit `BL-564` ganz). Offen: ein Frank-Fix, der falsche Tests einer Kaskade anpassen darf
+(`BL-567`, Entscheid des Owners).

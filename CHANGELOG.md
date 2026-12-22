@@ -1712,6 +1712,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Kein Halt mehr an Texten, die bleiben, und keine erfundenen Felder in Tests** (`BL-564` bis `BL-566`;
+  Skizze H, Welle S69). `plan` zählt einen Text in Anführungszeichen, der im Code in einer Funktion steht,
+  die keine Stufe ändert, als vorhanden; im Feld lief `plan` deshalb dreimal. Jeder neue Test, ob für
+  `plan`, einen Frank-Fix oder die Angreifer, wird neu geschrieben, wenn seine Attrappe Felder eines Dienstes
+  nennt, die die echte Antwort im Auftrag nicht hat; Harry und Marv sehen diese Antwort jetzt auch. Im Feld
+  hatte Harry eine Form erfunden, und Frank baute toten Code dafür.
+
 - **Ein Dienst im Netz kommt mit seiner echten Antwort in den Auftrag** (`BL-560` bis `BL-562`; Skizze H,
   Welle S67). Fragt das Programm einen Dienst im Netz ab, steht im Auftrag jetzt je Abruf seine echte Antwort,
   aus der Doku des Dienstes oder einmal vom Menschen abgerufen; fehlt sie, hält `plan` an, bevor das Modell
