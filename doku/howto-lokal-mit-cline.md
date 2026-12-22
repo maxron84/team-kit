@@ -407,7 +407,11 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ```
 
    Fehlt die Antwort im Auftrag, hält `plan` an, bevor das Modell rechnet, und
-   sagt, was fehlt.
+   sagt, was fehlt. Dieselbe echte Antwort bekommen auch Harry und Marv. Und
+   jeder neue Test wird neu geschrieben, wenn seine Attrappe Felder nennt, die
+   in der echten Antwort nicht vorkommen, etwa `standingGroups`, wo der Dienst
+   nur `table` kennt. Eine kaputte Antwort zeigt ein Test mit fehlenden oder
+   falsch belegten echten Feldern.
 2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
 
    ```bash

@@ -14,7 +14,8 @@
 - Kein Test geht ins Netz: Er ersetzt `urllib.request.urlopen` mit `monkeypatch` oder setzt `WERKZEUG_API` auf
   einen Server unter `127.0.0.1` (Karte rest-server).
 - Die Attrappe antwortet wie der Dienst: dieselben Felder in derselben Schachtelung wie die echte Antwort im
-  Auftrag, jeder Name genau so geschrieben; ein Feld, das dort fehlt, denkt sie sich nicht aus.
+  Auftrag, jeder Name genau so geschrieben; ein Feld, das dort fehlt, denkt sie sich nicht aus. Eine kaputte
+  Antwort zeigt sie mit fehlenden oder falsch belegten echten Feldern, nie mit erfundenen.
 
 ## Beispiel
 
@@ -95,5 +96,5 @@ def test_ohne_temperatur_ist_wetterfalsch(monkeypatch):
 - Werte mit `+` oder f-String in die Adresse kleben: Ein Leerzeichen oder `&` im Wert macht eine andere Abfrage.
 - `except Exception:` um den Abruf: Ein Fehler im eigenen Code sieht dann aus wie ein Ausfall des Dienstes.
 - Den Schlüssel in einer Meldung, im Log oder im Code: Er landet in Git und in Berichten.
-- Eine Attrappe mit Feldern aus dem Gedächtnis (`"wins"`, wo der Dienst `"won"` schreibt): Der Test prüft dann nur
-  die eigene Annahme, und erst der echte Dienst zeigt den Fehler.
+- Eine Attrappe mit Feldern aus dem Gedächtnis (`"wins"`, wo der Dienst `"won"` schreibt): Der Test prüft nur die
+  eigene Annahme.

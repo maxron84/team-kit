@@ -8,6 +8,7 @@ from pathlib import Path
 
 import bashteile
 import bauauftrag
+import dienstfelder
 import lmsteuerung
 import lmrest
 import openrouter
@@ -468,6 +469,9 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
 
         if not fehler and wurzel is not None:
             fehler = importfehler(test, wurzel, neu)
+
+        if not fehler and wurzel is not None:  # Welle S69 (Kit-BL-566): keine erfundenen Felder eines Dienstes
+            fehler = dienstfelder.fehler(test, wurzel)
 
         if not fehler and aufgabe is not None:
             try:

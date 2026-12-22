@@ -12,6 +12,7 @@ from pathlib import Path
 import bashteile
 import bauauftrag
 import bausteine
+import dienstfelder
 import frank
 import lmrest
 import lmsteuerung
@@ -394,7 +395,7 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
         inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in eigene}
     except UnicodeDecodeError as e:
         return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
-    text = anfrage(rolle, punkt, *fokus, diff, inhalte)
+    text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
     modell = bauauftrag.modell_fuer(text)
     if modell is None:
         return "ungeprueft", f"nicht geprüft — Auftrag zu groß ({bauauftrag.schaetze(text)} Token geschätzt)"

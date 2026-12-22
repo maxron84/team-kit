@@ -78,7 +78,8 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Was das Programm danach wörtlich
    ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text
    weg, sagst du es im selben Satz (etwa: die Meldung „…“ erscheint nicht mehr); den sucht `plan` nicht
-   (Kit-BL-515).
+   (Kit-BL-515). Ein Text, der bleibt, wie er ist, darf in „…“ stehen: Steht er in einer Funktion, die keine Stufe
+   ändert, zählt er als da (Kit-BL-565).
    Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte Antwort in einem
    Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, jeder
    Name genau, wie der Dienst ihn schreibt. Nie aus dem Gedächtnis: Sonst prüfen die Tests nur

@@ -1341,7 +1341,7 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     auf stderr durch, die ein alter Test zu Recht nicht zuließ."""
     wurzel, sprache = Path(wurzel), a.get("sprache", PY)
     gesehen, offen = set(), []
-    stuecke = selbstpruefung.wortlaut(a["rumpf"])
+    stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, sprache)  # Kit-BL-565
 
     def fehlen(liste):
         codes = [_CODE.findall(x)[0][2] for x in liste]
@@ -1744,14 +1744,111 @@ def wortlaut_fehler(stueck, code, sprache=PY):
             "Stück als eine zusammenhängende Zeichenkette, nicht aus Teilen zusammengesetzt.")
 
 
+# Welle S69 (Kit-BL-565): Im Feld hielt plan zweimal an Texten in „…“, die der Auftrag zitierte, weil sie bleiben, wie
+# sie sind: Sie stehen in Funktionen, die keine Stufe ändert, und darum in keiner Vorlage. Der Berater nahm die
+# Anführungszeichen weg, und der dritte Lauf war grün; zwei Läufe und rund 35 Minuten gingen dafür hin.
+def _ohne_namen(text, namen):
+    """Python-Text, in dem die Knoten oberster Ebene mit diesen Namen (Funktionen, Klassen, Zuweisungen) leer sind,
+    Zeile für Zeile, damit der Rest Python bleibt; None, wenn er kein Python ist."""
+    text = text.replace("\r\n", "\n").lstrip(chr(0xFEFF))
+    try:
+        baum = ast.parse(text)
+    except SyntaxError:
+        return None
+    zeilen = text.split("\n")
+    for knoten in baum.body:
+        ziele = {z.id for z in getattr(knoten, "targets", []) if isinstance(z, ast.Name)}
+        if getattr(knoten, "name", None) in namen or ziele & set(namen):
+            anfang = min([knoten.lineno] + [d.lineno for d in getattr(knoten, "decorator_list", [])])
+            for i in range(anfang - 1, knoten.end_lineno):
+                zeilen[i] = ""
+    return "\n".join(zeilen)
+
+
+def unberuehrter_code(wurzel, schnitt, sprache=PY):
+    """Der heutige Produktivcode ohne das, was eine Stufe ersetzt (Welle S69, Kit-BL-565): je Datei unter dem
+    Produktivordner ihr Code ohne die Funktionen, die eine Stufe in ihr ändert; eine Datei, die eine Stufe ohne
+    funktion: ändert, fällt ganz weg, eine neue gibt es noch nicht. Liste der Texte, leer ohne Produktivordner."""
+    wurzel = Path(wurzel)
+    ersetzt, ganz = {}, set()
+    for s in schnitt:
+        for d in s.get("datei") or []:
+            d = Path(d).as_posix()
+            if s.get("funktionen"):
+                ersetzt.setdefault(d, set()).update(s["funktionen"])
+            else:
+                ganz.add(d)
+    src, codes = wurzel / kitpfade.produktivcode(), []
+    if not src.is_dir():
+        return codes
+    for p in sorted(src.rglob(f"*{sprache.endung}")):
+        rel = p.relative_to(wurzel).as_posix()
+        if rel in ganz:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if sprache.name == "python":
+            rest = _ohne_namen(text, ersetzt.get(rel, set()))
+        else:
+            zeilen = bashteile._rest(text, ersetzt.get(rel, set()))
+            rest = None if zeilen is None else "\n".join(zeilen)
+        if rest:
+            codes.append(rest)
+    return codes
+
+
+_PLATZ = re.compile(r"<[^<>\n]*>")
+_WERT_PY = re.compile(r"\{[^{}]*\}|%[-+ #0]*\d*(?:\.\d+)?[sdifr]")
+_WERT_SH = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\d|%[-+ #0]*\d*(?:\.\d+)?[sdif]")
+
+
+def _muster(code, sprache=PY):
+    """Jede Zeichenkette des Codes als Muster, Leerraum zu einem Leerzeichen: jeder Wert darin als <> (in Python ein
+    Wert einer f-Zeichenkette, {…} und %s; in Bash $name, ${…} und %s). So steht „Rang <i>. <name>: <p> Punkte“
+    in f"Rang {i}. {name}: {p} Punkte" (Welle S69, Kit-BL-565)."""
+    if sprache.name != "python":
+        return [" ".join(_WERT_SH.sub("<>", k).split()) for k in bashteile.zeichenketten(code)]
+    try:
+        baum = ast.parse(code)
+    except SyntaxError:
+        return []
+    muster = []
+    for k in ast.walk(baum):
+        if isinstance(k, ast.JoinedStr):
+            muster.append("".join(v.value if isinstance(v, ast.Constant) else "<>" for v in k.values))
+        elif isinstance(k, ast.Constant) and isinstance(k.value, str):
+            muster.append(_WERT_PY.sub("<>", k.value))
+    return [" ".join(m.split()) for m in muster]
+
+
+def offene_stuecke(stuecke, wurzel, schnitt, sprache=PY):
+    """Die Stücke aus selbstpruefung.wortlaut, die nicht schon im unberührten Code stehen (unberuehrter_code): Ein Text,
+    der bleibt, wie er ist, muss in keiner Vorlage stehen (Welle S69, Kit-BL-565). Verglichen wird mit _muster, jeder
+    Platzhalter <…> im Stück als <>."""
+    codes = unberuehrter_code(wurzel, schnitt, sprache) if stuecke else []
+    if not codes:
+        return stuecke
+    muster = [m for c in codes for m in _muster(c, sprache)]
+    offen = []
+    for st in stuecke:
+        art, text = st
+        gesucht = " ".join(_PLATZ.sub("<>", text).split()) if art == "zitat" else text
+        if not any(gesucht in m for m in muster):
+            offen.append(st)
+    return offen
+
+
 def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
     """Der Wortlaut-Abgleich (K32, Entscheid des Owners): Fehlt ein Stück aus selbstpruebung.wortlaut(Rumpf) in jeder Vorlage
     (selbstpruefung.fehlende), fragt die Stufe mit dem ähnlichsten Text eine Runde nach ihrem Text: die Anfrage der
     Vorlage mit dem alten Text und je Stück dem Fehler aus wortlaut_fehler mit ihrem Code (K34), über fragen; jede zählt
     als Runde der Stufe (rest, je Nummer). Hat eine solche Stufe keine Runde mehr, bleibt das Stück. Liefert die
     Fehler, die danach bleiben, je Stufe Stufe <n>: mit den Stücken in \u201e…\u201c; leer heißt alles da. texte
-    ändert sich an Ort und Stelle."""
-    stuecke = selbstpruefung.wortlaut(a["rumpf"])
+    ändert sich an Ort und Stelle. Ein Stück, das im unberührten Code steht, zählt als da (offene_stuecke, Welle S69,
+    Kit-BL-565)."""
+    stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, a.get("sprache", PY))
     while True:
         je = {}
         for _, stueck, i in selbstpruefung.fehlende(stuecke, [_CODE.findall(t)[0][2] for t in texte],
