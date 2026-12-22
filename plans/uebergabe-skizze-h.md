@@ -775,6 +775,53 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S70 — Ein Frank-Fix passt einen alten Test an, der den Fehler festschreibt (gebaut am 2026-12-22)
+
+Nach dem Update fragte ich den Owner (`BL-567`): „Darf ein Frank-Fix künftig Tests einer
+Kaskade anpassen, wenn sie nachweislich einen Fehler festschreiben? Nachweislich heißt: Axel
+nennt den Test als Ursache, und die echte Antwort belegt es. Und nur, wenn du es freigibst.“
+A: „Ja. Dann wäre Kaskade 5 ein Frank-Fix von etwa 15 Minuten gewesen“; B: „Nein, es bleibt
+so.“ Der Owner: „A“.
+
+Nachgelesen, nur lesend: Der Frank-Fix zu HM-10 (2026-12-21, 18:35) scheiterte in drei
+Versuchen; Axel nannte in AX-3 `tests/test_k4_stufe1.py` als Ursache (die Attrappe kannte
+den Endpunkt der Mannschaften nicht), dazu unter „Warum Franks Versuche scheiterten“
+`tests/test_k4_stufe2.py` und `tests/test_hm9_liga.py`. Einen neuen Test schrieb er nicht:
+„ist ein Abnahmetest einer Kaskade …; den ändert nur der Architekt“. Kaskade 5 passte
+dann beide Tests von Kaskade 4 mit `plan` an, nach der Regel „gilt vor und nach“: Die
+angepassten Tests tragen seitdem beide Formen, die erfundene und die echte.
+
+Der Weg jetzt: Endet ein Frank-Fix mit „an Mensch eskaliert“ und nennt eine Akte zum Fund
+einen Test als Ursache, sagen `frankfix` und `stand` es mit der Akte und mit den Feldern
+seiner Attrappe, die die echte Antwort nicht hat; dazu die Frage A/B und die Zeilen für A.
+Auf A schreibt der Berater `Fund: HM-<n>` und darunter je Test `Geänderte Datei: <Pfad>`.
+`frankfix` prüft, dass eine Akte zum Fund den Test als Ursache nennt und dass er kein
+Reproducer ist, trägt die Freigabe als Zeile in den Fund ein, gibt ihn an Frank zurück und
+schreibt Franks Plan neu: der Test unter `aendern`, die Akte unter `lesen`, die echte
+Antwort dabei. Frank ändert Code und Test in einem Zug. `bau` prüft je Versuch, was sich am
+Test ändert (`testanpassung.py`): jeder Fall bleibt mit seinem Namen, keine Prüfung fällt
+weg, kein skip und kein xfail kommen dazu, geändert sind nur Fälle, die der Fix rot macht
+(der alte Test gegen den neuen Code), dazu Hilfsfunktionen und Attrappen, und keine Attrappe
+bekommt Felder dazu, die die echte Antwort nicht hat. Anders als `plan` verlangt der
+Frank-Fix nicht, dass ein angepasster Fall auch vor dem Fix gilt: Ein Test, der einen Fehler
+festschreibt, soll ihn nicht weiter zulassen.
+
+Zum Nachweis „die echte Antwort belegt es“: Das Kit nennt die erfundenen Felder als Beleg,
+wo eine echte Antwort im Auftrag steht; ohne Dienst im Netz gibt es keine, dann zählt die
+Akte, und der Mensch entscheidet.
+
+Korrektur zu S69: Dort schrieb ich, mit A räume ein Frank-Fix Weiche und Test zu HM-11
+weg. Das stimmt nicht. `tests/test_hm11_liga.py` ist der Reproducer eines erledigten Funds,
+und den ändert nach K33 (Entscheid des Owners) nur der Architekt; `BL-567` gilt für Tests
+einer Kaskade. Die Weiche bleibt also, bis eine Kaskade die Stelle anfasst. Sie schadet nicht.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S70 | `frankfix`: Zeilen `Fund:` und `Geänderte Datei:`, `freigeben`, `freigabe_hinweis`, `akten_tests`; `frank`: Zeile Geänderte Datei im Fund, `pruefe` und `plan_text` mit den freigegebenen Tests; `testanpassung.py` und der Wächter in `bau`; `stand`, Hilfe, Briefing, Anleitung (`BL-567`) | M |
+
+**S70 gebaut** (2026-12-22). 32 Tests, dabei zwei echte Läufe von `bau` mit einer Attrappe
+des Servers; Gegenprobe 31 von 31.
+
 ## S69 — Was Kaskade 5 in `Feld L` zeigte (gebaut am 2026-12-22)
 
 Der Owner nach Kaskade 5: „Kaskade 5 ist durch, hat getan was gefragt war, es gibt für

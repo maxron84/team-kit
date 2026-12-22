@@ -296,7 +296,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S69, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S70, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -337,6 +337,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S67 | Fragt ein Programm einen Dienst im Netz ab, steht seine echte Antwort im Auftrag, sonst hält `plan` an; eine Vermutung, die sich beim Ausprobieren nicht zeigt, vermerkt der Berater selbst | Kaskade 4 im Feld: Der Auftrag beschrieb die Antworten des Dienstes aus dem Gedächtnis, alle Tests waren grün, und erst die Handabnahme mit dem echten Schlüssel zeigte den Fehler |
 | S68 | Der Berater sucht im Netz, über DuckDuckGo ohne Konto und Schlüssel, und zieht aus der Doku eines Dienstes die Beispielantworten, gekürzt für das kleine Fenster des Modells | Wunsch des Owners, Prio 1: „Suchmaschine und REST API Dokus finden und nutzen“; der Berater hatte keine Suchmaschine und fand die Doku nicht |
 | S69 | `plan` zählt einen zitierten Text, der bleibt, wie er ist, als da; jeder neue Test wird neu geschrieben, wenn seine Attrappe Felder erfindet, die die echte Antwort nicht hat, und Harry und Marv sehen die echte Antwort | Kaskade 5 im Feld: `plan` lief dreimal, und Harry erfand eine Form der Antwort, für die Frank toten Code baute |
+| S70 | Ein Frank-Fix passt auf Freigabe des Menschen einen alten Test an, den Axel als Ursache nennt; das Kit prüft je Versuch, dass sich darin nur ändert, was der Fix rot macht | Kaskade 5 im Feld: zwei Funktionen in einer Datei, aber eine ganze Kaskade, weil ein Frank-Fix keinen Test einer Kaskade ändern durfte |
 
 ### Was belegt ist — und was noch fehlt
 
@@ -366,11 +367,11 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   nachschlägt (`BL-468`), ein zweiter Agent auf CPU und RAM (`BL-434`) und
   OpenCode als Alternative zu Cline (`BL-435`).
 
-**Offen sind 38 Einträge** im ganzen Kit; die meisten gehören zum local kit.
+**Offen sind 37 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (466 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (467 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -851,7 +852,7 @@ Dafür tragen sie feste Kürzel.
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-567`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (466 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (467 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---

@@ -1323,3 +1323,7 @@ der Namen nach `plan` (`BL-564`, Teil 2, Welle S69).
 neu geschrieben, wenn seine Attrappe Felder erfindet, und Harry und Marv sehen die echte Antwort
 (`BL-566`, damit `BL-564` ganz). Offen: ein Frank-Fix, der falsche Tests einer Kaskade anpassen darf
 (`BL-567`, Entscheid des Owners).
+
+**S70 gebaut am 2026-12-22**, auf den Entscheid des Owners zu `BL-567`: „A“.
+Ein Frank-Fix passt auf Freigabe des Menschen einen alten Test an, den Axel als Ursache nennt; das Kit
+prüft je Versuch, dass sich darin nur ändert, was der Fix rot macht (`BL-567`).

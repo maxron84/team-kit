@@ -11,6 +11,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Ein Frank-Fix passt auf Freigabe einen alten Test an, der den Fehler festschreibt** (`BL-567`; Skizze H,
+  Welle S70). Scheitert Frank an einem Test einer früheren Kaskade und nennt Axel ihn als Ursache, fragt der
+  Berater den Menschen. Auf A läuft derselbe Frank-Fix noch einmal und ändert Code und Test in einem Zug;
+  das Kit prüft je Versuch, dass im Test nur die Fälle geändert sind, die der Fix rot macht, dass jeder Fall
+  und jede Prüfung bleiben und dass keine Attrappe Felder erfindet. Vorher brauchte das eine ganze Kaskade.
+  Die Anleitung zeigt es mit Beispiel.
+
 - **Der Berater sucht im Netz und liest die Doku eines Dienstes** (`BL-563`, `BL-564`; Skizze H, Welle S68).
   `werkbank.py suche <Wörter>` fragt DuckDuckGo, ohne Konto und Schlüssel, und zeigt die Treffer mit Titel,
   Adresse und einem Satz. `werkbank.py doku <Adresse> [<Wort>]` zeigt die Beispielantworten einer Seite der
