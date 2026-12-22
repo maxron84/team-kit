@@ -16,6 +16,7 @@ import bashteile
 import bauauftrag
 import bausteine
 import guete
+import jsteile
 import lmrest
 import lmsteuerung
 import openrouter
@@ -765,7 +766,7 @@ def _versuch(lauf, v, text, rot, url):
         raise _Gescheitert(f"Versuch {nr}: {grund}") from None
     namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
     # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
-    pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb}
+    pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb, ".js": jsteile.ausserhalb}  # Welle S75a: .js
     fremd = [p for p in lauf.aendern if namen and Path(p).suffix in pruefer and not testanpassung.ist_test(p)
              and pruefer[Path(p).suffix](lauf.stand.vorher[p].decode("utf-8", "replace"),
                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
@@ -1111,6 +1112,11 @@ def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
     alte = wege.alte_wege(wurzel)
     if alte:
         sys.stderr.write(f"{PROGRAMM}: bau: Hinweis: {alte}\n")
+    if stack_wert == "js":  # Welle S75a (Kit-BL-395): package.json mit "type": "module" und die Brücke zu Node
+        fehlt = jsteile.vorbereitung(wurzel, kitpfade.testordner())
+        if fehlt:
+            sys.stderr.write(f"{PROGRAMM}: bau: abgelehnt: {fehlt}\n")
+            return EXIT_ABGELEHNT
 
     try:
         auftrag = bauauftrag.lies(wurzel, plan, stufe, stack_wert)

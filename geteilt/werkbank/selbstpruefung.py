@@ -9,7 +9,9 @@ from pathlib import Path
 
 import bashteile
 import bausteine
+import jsteile
 import kitpfade
+import wege
 
 SCHNITTSTELLE = "## Schnittstelle"
 ZAUN_TEXT = "text"
@@ -97,6 +99,8 @@ def _zeichenketten(code, sprache="python"):
     kein Python ist, hat keine. In Bash (Welle S8b1) die aus bashteile.zeichenketten."""
     if sprache == "bash":
         return bashteile.zeichenketten(code)
+    if sprache == "js":  # Welle S75a (Kit-BL-395)
+        return jsteile.zeichenketten(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -119,6 +123,8 @@ def muster(code, sprache="python"):
     in f"Rang {i}. {name}: {p} Punkte" (Welle S69, Kit-BL-565; seit Welle S72 hier, vorher planer._muster)."""
     if sprache == "bash":
         return [" ".join(_WERT_SH.sub("<>", k).split()) for k in bashteile.zeichenketten(code)]
+    if sprache == "js":  # Welle S75a (Kit-BL-395): ein Wert einer Vorlage als <>
+        return jsteile.muster(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -367,6 +373,11 @@ def _fremd(fremd, texte):
               "Maschine.")
 
 
+def _ganz(text, code, neu):
+    """Eine Datei, die eine Stufe als Ganzes schreibt (wege.GANZE): der Code allein, Zeilenenden LF."""
+    return code.replace("\r\n", "\n").strip("\n") + "\n"
+
+
 def _vorlagen_einsetzen(ort, stufen):
     """Setzt die Vorlagen der stufen (je (datei, code, neu)) in die Kopie unter ort; liefert den Grund, wenn eine sich
     nicht einsetzen lässt, sonst None."""
@@ -375,11 +386,14 @@ def _vorlagen_einsetzen(ort, stufen):
         pfad = (Path(ort) / datei).resolve()
         if not pfad.is_relative_to(ort_abs):
             return f"{datei}: Pfad verlässt die Kopie"
-        # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python
-        setzen = bashteile.einsetzen if pfad.suffix == ".sh" else einsetzen
+        # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python; seit Welle S75a (Kit-BL-395)
+        # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes
+        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen}.get(pfad.suffix, einsetzen)
+        if pfad.suffix in {e for ganze in wege.GANZE.values() for e in ganze}:
+            setzen = _ganz
         try:
             text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
-        except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch) as fehler:
+        except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch) as fehler:
             return f"{datei}: Vorlage nicht einsetzbar: {fehler}"
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(text, encoding="utf-8", newline="\n")

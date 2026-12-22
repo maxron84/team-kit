@@ -61,12 +61,16 @@ REGEL_ENDE = "- Kein Text außerhalb der Blöcke.\n"
 # Welle S18 (Kit-BL-429): die Regel für ein Skript in Bash, im Bauauftrag nach REGEL_ENDE
 REGEL_BASH = (f"- In einem Skript in Bash steht der Startblock ({bashteile.WAECHTER} … fi) am Ende: eine neue "
               "Funktion kommt davor, nicht dahinter.\n")
+# Welle S75a (Kit-BL-395): die Tests rufen eine Funktion über die Brücke zu Node, und die findet nur, was exportiert ist
+REGEL_JS = ("- In einem Modul in JavaScript ist jede Funktion, die ein Test über rufe(...) oder im_dom(...) aufruft, "
+            "exportiert (export function); ein Modul lädt andere mit import und dem Pfad samt .js.\n")
 
 FRUEHERE = "\n=== FRÜHERE VERSUCHE ===\nAuch diese Versuche sind gescheitert. Wiederhole ihre Fehler nicht.\n\n{liste}\n"
 
 ROLLE = {"lesen": "nur lesen", "abnahme": "Abnahmetest, nicht ändern", "aendern": "ändern"}
-SPRACHE = {".py": "python", ".md": "markdown", ".json": "json", ".toml": "toml", ".dart": "dart",
-           **{s.endung: s.zaun for s in wege.SPRACHEN.values()}}  # Welle S8a: .sh als bash
+SPRACHE = {".py": "python", ".md": "markdown", ".json": "json", ".toml": "toml", ".dart": "dart", ".mjs": "javascript",
+           **{s.endung: s.zaun for s in wege.SPRACHEN.values()},  # Welle S8a: .sh als bash
+           **{e: z for ganze in wege.GANZE.values() for e, z in ganze.items()}}  # Welle S75a: .html, .css
 
 _STUFE = re.compile(r"^(#{2,4})[ \t]*Stufe[ \t]+(\d+)(?![0-9])(.*)$")
 _UEBERSCHRIFT = re.compile(r"^(#{1,6})(?:[ \t]|$)")
@@ -249,7 +253,8 @@ def lies(wurzel, plan, stufe, stack="python"):
         if not doppelpunkt:
             raise AuftragFalsch(f"bauauftrag: Zeile ohne Doppelpunkt: {zeile.strip()}")
         if schluessel == "funktion":
-            if not pfad.isidentifier() or pfad in funktionen:
+            # Welle S75a (Kit-BL-395): ein Name in JavaScript darf $ tragen
+            if not (pfad.isidentifier() or re.fullmatch(r"[A-Za-z_$][\w$]*", pfad)) or pfad in funktionen:
                 raise AuftragFalsch(f"funktion: kein Name oder doppelt: {pfad}")
             funktionen.append(pfad)
             continue
@@ -350,6 +355,8 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
             # Welle S18 (Kit-BL-429): Im Feld hängte das Modell neue Funktionen hinter den Startblock, und eine
             # spätere Stufe konnte ihn nicht mehr verdrahten; bau lehnt das jetzt ab (hinter_dem_startblock)
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_BASH, 1)
+        elif stack == "js":
+            text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_JS, 1)
     return text
 
 

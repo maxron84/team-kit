@@ -989,7 +989,39 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/proben/*/loesungen/*; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/proben/$(basename "$(dirname "$(dirname "$f")")")/loesungen/$(basename "$f")"
     done
+    # Welle S75a (Kit-BL-395): die Bruecke von pytest zu Node und die package.json eines
+    # Projekts in JavaScript; werkbank_js legt sie von hier ins Projekt.
+    for f in "$KIT"/geteilt/werkbank/js/*; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/js/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
+}
+# Welle S75a (Kit-BL-395): ein Projekt in JavaScript (stack = "js") bekommt die Bruecke
+# von pytest zu Node unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie
+# neu ab) und die package.json mit "type": "module" (sie gehoert dem Projekt: gelegt
+# nur, wenn sie fehlt). Ohne "type": "module" prueft node --check ein Modul .js nicht
+# verlaesslich, und bau lehnt ab.
+werkbank_js() {
+    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"js"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    local f tests="${TEST_ORDNER:-tests}"
+    tests="${tests%/}"
+    mkdir -p "$ZIEL/$tests"
+    for f in "$KIT"/geteilt/werkbank/js/jsbruecke.py "$KIT"/geteilt/werkbank/js/jsbruecke.mjs; do
+        cp "$f" "$ZIEL/$tests/$(basename "$f")"
+        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+    done
+    gruen "  ✓ $tests/jsbruecke.py und jsbruecke.mjs — die Bruecke von pytest zu Node"
+    if [ ! -e "$ZIEL/package.json" ]; then
+        cp "$KIT/geteilt/werkbank/js/package.json" "$ZIEL/package.json"
+        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+        gruen "  ✓ package.json mit \"type\": \"module\" (ES-Module, ohne Pakete)"
+    elif ! grep -Eq '"type"[[:space:]]*:[[:space:]]*"module"' "$ZIEL/package.json"; then
+        gelb "  ! package.json traegt kein \"type\": \"module\" — ohne es prueft node --check ein"
+        gelb "    Modul .js nicht verlaesslich, und bau lehnt ab. Eintragen: \"type\": \"module\""
+    fi
+    if ! command -v node >/dev/null 2>&1; then
+        gelb "  ! Node.js fehlt: Die Tests rufen den Code ueber node auf. Unter Debian: sudo apt install nodejs"
+    fi
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
 werkbank_toml() {
@@ -1577,6 +1609,7 @@ PY
     if werkbank_gewollt; then
         werkbank_kopieren
         werkbank_toml
+        werkbank_js
         werkbank_berater
         werkbank_hooks
         werkbank_gitignore
@@ -2211,24 +2244,32 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
     lokal_erklaerung "1. Wofür gibt es das Projekt? Ein Satz, wie du es jemandem erklären würdest." \
         "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser."
     frage ZWECK "Zweck" ""
-    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python oder bash?"
+    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash oder js?" \
+        "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein."
     frage SPRACHE "Sprache" "python"
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; *) SPRACHE=python ;; esac
+    # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; *) SPRACHE=python ;; esac
     if [ "$SPRACHE" = "bash" ]; then TECH_VORGABE="Bash 5 unter ${PRODUKTIVCODE}, Tests mit pytest"
+    elif [ "$SPRACHE" = "js" ]; then
+        TECH_VORGABE="JavaScript als ES-Module unter ${PRODUKTIVCODE}, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node"
     else TECH_VORGABE="Python 3 unter ${PRODUKTIVCODE}, Tests mit pytest"; fi
     lokal_erklaerung "3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:" \
         "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest" \
-        "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest"
+        "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest" \
+        "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest"
 elif [ "$LOKAL" -eq 1 ]; then
     frage ZWECK "Zweck" ""
     frage SPRACHE "Sprache" "python"
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; *) SPRACHE=python ;; esac
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; *) SPRACHE=python ;; esac
 fi
 frage TECH_STACK "Technik in einer Zeile" "$TECH_VORGABE"
 if [ "$LOKAL" -eq 1 ]; then
     DEPLOY_VORGABE="TODO: in $REGELN nachtragen"
     if [ "$INTERAKTIV" -eq 1 ]; then
         DEPLOY_VORGABE="Keine: läuft aus dem Ordner im Terminal, nur CLI."
+        if [ "$SPRACHE" = "js" ]; then  # Welle S75a: ein Modul braucht einen Server, file:// laedt es nicht
+            DEPLOY_VORGABE="Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d ${PRODUKTIVCODE%/} 8000."
+        fi
         lokal_erklaerung "4. Wie kommt das Programm zu seinen Nutzern? Beispiele:" \
             "   Als Paket über pip; die Version steht im CHANGELOG." \
             "   Als Release auf GitHub mit Archiv; die Version steht im CHANGELOG." \
@@ -2635,15 +2676,16 @@ if [ "$LOKAL" -eq 1 ]; then
         gruen "  ✓ Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
     fi
     werkbank_toml
-    if [ "$TOML_NEU" -eq 1 ] && [ "$SPRACHE" = "bash" ]; then  # Kit-BL-531: die Sprache aus dem Interview
-        "$PYTHON" - "$ZIEL/werkbank.toml" <<'PY'
+    if [ "$TOML_NEU" -eq 1 ] && { [ "$SPRACHE" = "bash" ] || [ "$SPRACHE" = "js" ]; }; then  # Kit-BL-531, S75a
+        "$PYTHON" - "$ZIEL/werkbank.toml" "$SPRACHE" <<'PY'
 import sys
-p = sys.argv[1]
+p, sprache = sys.argv[1], sys.argv[2]
 t = open(p, encoding="utf-8").read()
-open(p, "w", encoding="utf-8").write(t.replace('stack = "python"', 'stack = "bash"', 1))
+open(p, "w", encoding="utf-8").write(t.replace('stack = "python"', f'stack = "{sprache}"', 1))
 PY
-        gruen "  ✓ werkbank.toml: stack = \"bash\""
+        gruen "  ✓ werkbank.toml: stack = \"$SPRACHE\""
     fi
+    werkbank_js
     if [ -n "$ZWECK" ] && [ -f "$ZIEL/$REGELN" ]; then  # Kit-BL-531: der Zweck aus dem Interview
         if "$PYTHON" - "$ZIEL/$REGELN" "$ZWECK" <<'PY'
 import sys

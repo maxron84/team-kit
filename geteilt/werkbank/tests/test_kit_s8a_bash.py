@@ -57,7 +57,7 @@ def test_stack_nimmt_python_ausdruecklich_und_bash(tmp_path):
         _toml(tmp_path, wert)
         assert wege.stack(tmp_path) == wert
     _toml(tmp_path, "ruby")
-    with pytest.raises(wege.WegFalsch, match="erlaubt sind python, bash, dart, flutter"):
+    with pytest.raises(wege.WegFalsch, match="erlaubt sind python, bash, js, dart, flutter"):  # js seit Welle S75a
         wege.stack(tmp_path)
 
 

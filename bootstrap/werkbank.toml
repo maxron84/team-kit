@@ -12,8 +12,9 @@
 [openrouter]
 modell = "qwen/qwen3.8-27b"
 
-# Der Stack des Projekts: python (Vorgabe), bash, dart oder flutter. Bei bash liegt das
-# Produkt unter src/ in .sh, die Tests bleiben pytest.
+# Der Stack des Projekts: python (Vorgabe), bash, js, dart oder flutter. Bei bash liegt das
+# Produkt unter src/ in .sh, bei js unter src/ in .js, dazu die Seite in .html und
+# .css; die Tests bleiben pytest (bei js ueber die Bruecke tests/jsbruecke.py).
 [techstack]
 stack = "python"
 

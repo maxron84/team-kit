@@ -33,6 +33,10 @@ class Sprache:
 
 # pwsh (BL-387) ist eine weitere Zeile: .ps1, Zaun powershell, der Parser von PowerShell als Syntaxprüfung, das
 # Muster function <Name>, als Mindestqualität etwa PSScriptAnalyzer.
+# Welle S75a (Kit-BL-395): JavaScript als ES-Module unter src/, die Tests bleiben pytest und rufen den Code über die
+# Brücke zu Node (js/jsbruecke.py, im Projekt unter tests/). node --check prüft ein Modul .js nur, wenn die
+# package.json des Projekts "type": "module" trägt (Node 20 meldet sonst manchen Syntaxfehler nicht); das Kit legt
+# sie an. Eine Mindestqualität gibt es nicht: Ohne npm liegt kein Werkzeug dafür auf der Maschine.
 # Welle S9c: Die Regeln der Mindestqualität legt die Werkbank fest, nicht die Fassung des Werkzeugs und nicht das
 # Projekt — shellcheck ab der Stufe info (darin das Quoting), ruff --isolated mit E4, E7, E9, F und B ohne B905.
 SPRACHEN = {
@@ -42,7 +46,13 @@ SPRACHEN = {
     "bash": Sprache("bash", ".sh", "bash", "Bash", ("bash", "-n"),
                     r"^(?:function[ \t]+)?([A-Za-z_][\w:.-]*)[ \t]*\(\)|^function[ \t]+([A-Za-z_][\w:.-]*)",
                     ("shellcheck", "--shell=bash", "--severity=info", "--format=gcc")),
+    "js": Sprache("js", ".js", "javascript", "JavaScript", ("node", "--check"),
+                  r"^(?:export[ \t]+(?:default[ \t]+)?)?(?:async[ \t]+)?function\*?[ \t]*([A-Za-z_$][\w$]*)|"
+                  r"^(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Za-z_$][\w$]*)[ \t]*="),
 }
+# Welle S75a (Kit-BL-395): Dateien, die ein Projekt einer Sprache als Ganzes schreibt, ohne Teile: die Seite und ihr
+# Stil neben den Modulen in JavaScript. Ihr Zaun im Bauauftrag und in den Vorlagen.
+GANZE = {"js": {".html": "html", ".css": "css"}}
 # dart und flutter gelten nur in bau, mit eigenem Testlauf (K40).
 STACKS = (*SPRACHEN, "dart", "flutter")
 
