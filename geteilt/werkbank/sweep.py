@@ -258,6 +258,48 @@ def doppel(text, fund, eigene):
     return None
 
 
+GEMELDET_HOECHSTENS = 12  # Welle S71: die neuesten offenen Funde im Auftrag eines Punkts
+GEMELDET_REALITAET = 260  # Zeichen der Realität je Fund
+GEMELDET = ("\n=== SCHON GEMELDET ===\nDiese Funde sind gemeldet und noch nicht behoben; ihre Realität sagt, wo der "
+            "Code den Fehler macht. Melde keinen davon noch einmal, auch nicht mit anderen Worten, von einer anderen "
+            "Naht aus oder über einen anderen Aufruf. Macht eine Stelle im Code, die keine dieser Realitäten nennt, "
+            "denselben Fehler, ist das ein neuer Fund: Nenne die Stelle dann im Titel.\n")
+
+
+def realitaet(block):
+    """Das Feld Realität eines Fundblocks mit seinen Folgezeilen, Leerraum einfach; leer, wenn es fehlt."""
+    zeilen = block.split("\n")
+    i = next((j for j, z in enumerate(zeilen) if z.startswith("- **Realität**:")), None)
+    if i is None:
+        return ""
+    teile = [zeilen[i][len("- **Realität**:"):]]
+    for z in zeilen[i + 1:]:
+        if not z.startswith("  "):
+            break
+        teile.append(z)
+    return " ".join(" ".join(teile).split())
+
+
+def gemeldet(text):
+    """Der Abschnitt SCHON GEMELDET für den Auftrag eines Punkts (Welle S71, Kit-BL-568): je offener Fund des
+    Beutebuchs (OFFENE) Nummer, Titel und der Anfang der Realität, die neuesten GEMELDET_HOECHSTENS; leer, wenn keiner
+    offen ist. In Kaskade 6 von `Feld L` sahen Harry und Marv nicht, was schon gemeldet war: Von zwölf Funden waren
+    sieben Doppel desselben Fehlers, und einer widersprach dem ersten. Die Realität nennt die Stelle im Code (der Ort
+    des Fixes nennt jede Funktion, die der Fund erwähnt); dieselbe Formel an einer zweiten Stelle war ein echter
+    zweiter Fund und soll es bleiben."""
+    zeilen = []
+    for hm in frank.offene(text, OFFENE)[-GEMELDET_HOECHSTENS:]:
+        try:
+            f = frank.fund(text, hm)
+        except frank.FrankFalsch:
+            continue
+        real = realitaet(f["block"])
+        if len(real) > GEMELDET_REALITAET:
+            real = real[:GEMELDET_REALITAET].rstrip() + " …"
+        zeilen.append(f"- {hm} — {f['titel']}" + (f". Realität: {real}" if real else ""))
+    return GEMELDET + "\n".join(zeilen) + "\n" if zeilen else ""
+
+
 def ziel(hm, eigene):
     """Der Reproducer-Test des Funds: tests/test_hm<n>_<Stamm der ersten Datei>.py (K23), ein - im Stamm als _ (ein
     Skript wie haus-assistent.sh, Welle S8c1)."""
@@ -395,7 +437,10 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
         inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in eigene}
     except UnicodeDecodeError as e:
         return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
+    # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet
+    schon = gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
     text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
+    text += schon
     modell = bauauftrag.modell_fuer(text)
     if modell is None:
         return "ungeprueft", f"nicht geprüft — Auftrag zu groß ({bauauftrag.schaetze(text)} Token geschätzt)"
@@ -409,7 +454,7 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
             versuche = suche(url, modell, text)
             teil_versuche = []
             if versuche[-1][1] and versuche[-1][0] is not None:
-                teil_versuche = [suche(url, modell, t) for t in teiltexte(rolle, punkt, fokus, diff, inhalte)]
+                teil_versuche = [suche(url, modell, t + schon) for t in teiltexte(rolle, punkt, fokus, diff, inhalte)]
     except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
         notizen_pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
         notizen_pfad.mkdir(parents=True, exist_ok=True)

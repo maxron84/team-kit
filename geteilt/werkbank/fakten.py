@@ -29,6 +29,7 @@ Nachgebessert aus der Probe an K44 (Welle S7c, 2026-12-07): Der Berater beurteil
 Tabelle Entscheide, nicht den zweiten Satz der Zeile Auftrag, und übersah einen gelegten Köder, weil der Angreifer nur
 in der Klammer vor dem Schweregrad stand.
 """
+import ast
 import contextlib
 import io
 import json
@@ -46,6 +47,7 @@ import bauauftrag
 import doppel as doppel_beweis  # Kit-BL-483; doppel heißt hier schon eine Funktion
 import frank
 import kitpfade
+import testanpassung
 
 # Die Wurzel des Projekts und der Notizordner; main setzt beide aus dem Aufruf (in `Feld H` der Ort des Skripts).
 WURZEL = Path.cwd()
@@ -452,6 +454,20 @@ def vorige(f, wozu):
           "nicht ein.")
 
 
+def faelle_im_test(pfad):
+    """Die Namen der Fälle eines Abnahmetests in Python, in der Folge der Datei (Welle S71, Kit-BL-569); leer, wenn er
+    fehlt, kein Python ist oder sich nicht lesen lässt. In Kaskade 6 von `Feld L` nannte der Berater einen Punkt offen,
+    „ein Beleg dafür fehlt“, obwohl test_cmd_spieltag_ohne_datenbank ihn prüfte: Die Belege nannten nur die
+    Datei."""
+    pfad = Path(pfad)
+    if pfad.suffix != ".py":
+        return []
+    try:
+        return list(testanpassung.faelle(ast.parse(pfad.read_text(encoding="utf-8"))))
+    except (OSError, UnicodeDecodeError, SyntaxError, ValueError):
+        return []
+
+
 def antwort_1(f):
     auftrag_zeile = next((z for z in f["text"].split("\n") if z.startswith("Auftrag: ")), "")
     if auftrag_zeile:
@@ -473,11 +489,15 @@ def antwort_1(f):
           "oft zu mehreren; der Titel der Stufe reicht dafür nicht):")
     for e in f["stufen"]:
         try:
-            tests = ", ".join(x.ziel for x in bauauftrag.lies(WURZEL, f["plan"], e["stufe"]).abnahme)
+            abnahme = bauauftrag.lies(WURZEL, f["plan"], e["stufe"]).abnahme
+            tests = ", ".join(x.ziel for x in abnahme)
         except bauauftrag.AuftragFalsch:
-            tests = "Abnahmetest nicht lesbar"
+            abnahme, tests = [], "Abnahmetest nicht lesbar"
         print(f"- Stufe {e['stufe']} {e['titel']}: {e['commit']} ({e['zeit']}), {tests or 'ohne Abnahmetest'}, "
               f"Abnahme gleich Vorlage {e['abnahme']}")
+        namen = [n for x in abnahme for n in faelle_im_test(WURZEL / x.ziel)]  # Welle S71 (Kit-BL-569)
+        if namen:
+            print("  Fälle im Abnahmetest (ein Fall, dessen Name einen Punkt trifft, belegt ihn): " + ", ".join(namen))
         print(f"  Umsetzung: {kurz(umsetzung(f['plan'], e['stufe']) or '—', VORIGE)}")
     suite = next(((name, z, alle) for rolle, name, z, alle in logs(f["n"], f["seit"]) if rolle == "suite"), None)
     print("Letzte volle Suite: " + (f"{kurz((suite[2] or ['leer'])[-1])} ({suite[0]}, {suite[1]})" if suite

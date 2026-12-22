@@ -445,7 +445,10 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    „an Mensch eskaliert“). Sag dem Berater „Weiter mit K1, Exit 46.“ Er
    beantwortet die Fragen mit Belegen
    (`python3 team/werkbank/werkbank.py fakten plans/team-kaskade-1-THEMA.md`),
-   und du entscheidest. Danach Berater beenden und:
+   und du entscheidest. Ein Punkt des Auftrags ist belegt, wenn ein Test ihn
+   prüft; die Belege nennen dafür je Stufe die Tests mit Namen, etwa
+   `test_cmd_spieltag_ohne_datenbank` für „spieltag ohne Datenbank meldet wie
+   stand“. Danach Berater beenden und:
 
    ```bash
    env -u OPENROUTER_API_KEY ./architekt.sh abschluss plans/team-kaskade-1-THEMA.md; echo "Exit $?"
@@ -502,6 +505,15 @@ Diagramm“ steht es noch einmal in ganzen Sätzen. Was Frank ohne Kaskade
 repariert hat (Frank-Fix, unten), steht als Kasten mit runden Ecken zwischen
 den Kaskaden, etwa „Frank-Fix HM-4“ mit dem Fehler darunter; nach jedem
 Frank-Fix schreibt das Kit das Diagramm neu.
+
+**Was schon gemeldet ist.** Harry und Marv sehen bei jedem Punkt die Funde,
+die noch offen sind, und melden keinen davon ein zweites Mal. Steckt derselbe
+Fehler an einer zweiten Stelle im Code, ist das ein eigener Fund, denn dort
+braucht es einen eigenen Fix. Ein Beispiel: Rechnet das Programm die Länge
+der Saison bei ungerader Mannschaftszahl an zwei Stellen falsch, sind das zwei
+Funde, aber kein dritter, der dasselbe mit anderen Worten sagt. Kommt doch ein
+Doppel durch, beweist das Kit es nach Franks Fix ohne Modell und setzt es auf
+überholt.
 
 **Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
 ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
