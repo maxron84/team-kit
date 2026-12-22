@@ -775,6 +775,47 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S73 — Kein Fix für eine Änderung, die es nicht gab (gebaut am 2026-12-22)
+
+Der Owner, nachdem er Node.js installiert hatte: „node.js ist installiert, wie lange dauern deine Punkte 2 bis 4?“
+Auf die Antwort (BL-573 rund 2 h, die Probe rund 1,5 h, die Welle für das Frontend 1 bis 1,5 Tage): „Du darfst jetzt
+anfangen und der PC bleibt an. Effort Max.“
+
+Gebaut für `BL-573`, aus der letzten Analyse von `Feld L` (Abschnitt „Abschluss von `Feld L` und `Feld K`“, Punkt 3):
+
+| Welle | Was | Größe |
+|---|---|---|
+| S73 | `sweep.funktionskoepfe`, `alte_inhalte`: die Köpfe der Abschnitte im Diff für Harry und Marv; `bausteine.faelle_am_stand`, `_art`: ein Test an einem Stand aus `git archive`, je Fall die Art der Meldung; `frank.keine_regression`, `erwartung`, `BLEIBT`, `WIDERLEGT`: kein Auftrag für Frank, wenn ein Fund über etwas, das bleiben soll, schon vor der Kaskade genauso scheitert; Anleitung | S |
+
+1. **Die Köpfe.** git schreibt hinter `@@ … @@` die Zeile vor dem Abschnitt. Der nachgebaute Fall zeigt es: Fügt die
+   Kaskade `_cmd_saison` hinter `_cmd_spieltag` ein, steht im Kopf `def _cmd_spieltag(db_path):`. Jetzt steht dort
+   „geändert: `_cmd_saison` (neu)“: die Funktionen und Klassen der geänderten Zeilen, hinzugefügte im neuen Stand,
+   entfernte im alten, mit „(neu)“ und „(entfernt)“. Ohne solche Zeilen bleibt nur `@@ … @@`. Der Rumpf des Diffs
+   bleibt Zeile für Zeile gleich; die Teile eines Punkts (`teiltexte`) bekommen dieselben Köpfe.
+2. **Keine Regression dieser Kaskade.** `sweep` gibt Franks Auftrag den Stand vor der Kaskade mit (`f["vorher"]`).
+   Sagt die Erwartung eines Funds, dass etwas bleibt, wie es ist (`BLEIBT`: unverändert, bleibt, ändert sich nicht,
+   wie bisher, wie vor der Änderung), lässt `auftrag_anlegen` den roten Test auch vorher laufen. Scheitert er dort an
+   denselben Fällen, mit derselben Art der Meldung, je an einer Prüfung (assert, `Failed`), wie jetzt, legt Frank
+   keinen Auftrag an: Exit `WIDERLEGT` (9), das Beutebuch bleibt, wie es war, und der Fund wird eine Vermutung mit dem
+   Grund „keine Regression dieser Kaskade“. Der Berater legt sie im Abschluss dem Menschen vor. Ein Fund bleibt ein
+   Fund, wenn der Test vorher grün ist (eine echte Regression), vorher anders scheitert (etwa weil eine neue Funktion
+   fehlt) oder an einem Absturz im Code (den behebt Frank). Ohne `vorher` (ein Frank-Fix ohne Kaskade) prüft das Kit
+   nichts.
+
+Zur Form: Erst stand auch das Urteil von `frank._urteil` über den Lauf davor in der Bedingung. Die Gegenprobe zeigte,
+dass es nie entschied: Jeden Fall, den es abfängt, fangen die anderen Bedingungen auch. Es ist raus; dafür steht
+„vorher grün heißt nie gleich“ ausdrücklich da, mit eigenem Fall.
+
+Rest-Risiko: `BLEIBT` ist eine Liste von Wörtern. Sagt ein Fund „gleich wie zuvor“, prüft das Kit nichts, und Frank
+arbeitet wie bisher. Umgekehrt wird ein Fund über ein altes Verhalten, das schon vorher falsch war und an einer
+Prüfung scheitert, eine Vermutung statt eines Fixes; dann entscheidet der Mensch. Woran man es sieht: an einer
+Vermutung mit dem Grund „keine Regression dieser Kaskade“ im Abschluss.
+
+**S73 gebaut** (2026-12-22). 18 Tests, Gegenprobe 17 von 17. Die Tests um Harry, Marv, Frank, Axel und die Doppel
+(138 Dateien) 634 passed. Vor dem Commit die ganze Werkbank-Suite (3228 passed) und die Kit-Suite (2648
+passed, rot nur `test_bl173`).
+
+
 ## Abschluss von `Feld L` und `Feld K` (2026-12-22)
 
 Der Owner nach Kaskade 7: „Du darfst dann das […] projekt ein letztes mal analysieren, das wird nicht mehr weiter

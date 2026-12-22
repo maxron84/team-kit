@@ -1719,6 +1719,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Kein Fix mehr für eine Änderung, die es nicht gab** (`BL-573`; Skizze H, Welle S73). Harry und Marv sehen im
+  Diff über jedem Abschnitt, zu welcher Funktion die geänderten Zeilen gehören; bisher stand dort, was git nennt: die
+  Zeile vor dem Abschnitt. Sagt ein Fund, dass etwas bleibt, wie es ist, lässt das Kit seinen Test ohne Modell auch
+  am Stand vor der Kaskade laufen. Scheitert er dort genauso wie jetzt, behebt Frank nichts, und der Fund wird eine
+  Vermutung an den Menschen. Im Feld nannte Harry eine alte Fehlerbehandlung neu, und Franks Fix entfernte sie.
+
 - **Ein A reicht für die ganze Kaskade, auch nach einem Halt; `plan` kennt Platzhalter in geschweiften Klammern**
   (`BL-571`, `BL-572`; Skizze H, Welle S72). Mit der Freigabe A richtet der Berater nach einem Halt, was er belegen
   kann, sagt es in einem Satz und fährt denselben Befehl ohne neue Frage wieder; erst nach dem dritten Halt desselben
