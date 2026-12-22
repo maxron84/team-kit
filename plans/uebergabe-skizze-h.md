@@ -775,6 +775,61 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S71 — Was Kaskade 6 in `Feld L` zeigte (gebaut am 2026-12-22)
+
+Der Owner nach Kaskade 6: „K5 ist durch, bitte analysieren und handeln.“ Auf meinen Hinweis, dass es
+Kaskade 6 war: „Ja... ich meinte natürlich K6.“
+
+Nachgesehen, nur lesend. Das Update auf S70 spielte der Owner um 15:23 selbst ein. Auftrag von Kaskade 6
+um 16:04 (ein Spieltag je Aufruf mit einer Zufallszahl je Spiel, dazu `reset`). `plan` in einem Lauf,
+16:12 bis 16:36, 15 Anfragen, keine abgelehnt. Bau 16:37 bis 16:38: fünf Stufen, jede im ersten Versuch,
+zusammen 90 s. Harry 16:38 bis 17:01 und Marv 17:01 bis 17:27, je neun Punkte. Frank und Axel 17:27 bis
+17:35, Abschluss 17:41, Handabnahme 17:50: „A“. Der Berater arbeitete sauber: Er legte jede Entscheidung
+als A/B vor, fuhr die langen Läufe über `werkbank.py fahren` und behob zwei Fehler des Editors von Cline
+selbst. Was auffiel:
+
+1. **Sieben Doppel (`BL-568`).** Der Plan gab der Saison 2·(n−1) Spieltage, auch bei ungerader
+   Mannschaftszahl, wo sie 2·n braucht. Der Fokus gab Marv das wörtlich mit („n=3 über alle vier
+   Runden“). Die Formel stand an zwei Stellen im Code (`_cmd_spieltag`, `_simuliere_spieltag`), und fast
+   jeder Punkt fand sie wieder: Von zwölf Funden waren sieben Doppel. HM-12 und HM-16 waren die zwei
+   echten Fixes. HM-15 widersprach HM-12 und war kein Fehler (Axel: Ursache Fund; der Owner gab
+   „überholt“ frei). Die Prüfung ohne Modell griff nicht, weil jeder Fund eine andere Zeile der Naht
+   zitierte. Kosten: je Doppel ein Auftrag an Frank mit rotem Test, zusammen rund acht Minuten, dazu
+   Suchen, die einen anderen Fehler hätten finden können. Echte Funde: vier aus 18 Suchen.
+2. **Ein falscher offener Punkt im Closeout (`BL-569`).** In Antwort 1 stand: „der Befehl spieltag meldet
+   bei fehlender Datenbank dieselbe Meldung wie stand; ein Beleg dafür fehlt“. Dabei prüft
+   `test_cmd_spieltag_ohne_datenbank` genau das. Die Belege nannten je Stufe nur die Datei des
+   Abnahmetests. Im Abschluss-Doc steht deshalb unter „Für Menschen“: „Offen bleiben zwei Punkte“, und
+   einer davon ist erledigt.
+3. **Leere Antworten (`BL-570`, offen).** Fünfmal brach das Modell mitten im Denken ab, nach 8700 bis
+   22000 Token, zusammen rund 13 Minuten. LM Studio meldet kein Ende an der Grenze (`max_tokens` 33863,
+   `truncated = 0`); das Modell beendet die Antwort selbst. Das Kit fängt das ab, und jeder zweite
+   Versuch kam mit einer Antwort. Kein Fix, beobachten.
+4. **Im Feld bleibt eine alte Zeile:** Der Docstring von `_spielplan` nennt noch „eine Saison mit 2·(n−1)
+   Runden“, der Code ist richtig. Eine nächste Planung liest ihn. Ein Frank-Fix geht dafür nicht, denn
+   es gibt keinen roten Test. Die nächste Kaskade, die `src/liga.py` anfasst, kann ihn mitnehmen.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S71 | `sweep.gemeldet` und `realitaet`: der Abschnitt SCHON GEMELDET im Auftrag eines Punkts und seiner Teile (`BL-568`); `fakten.faelle_im_test`: die Fälle je Stufe in den Belegen für Antwort 1 (`BL-569`); Anleitung | S |
+
+Zum Abschnitt SCHON GEMELDET: Er nennt je offenen Fund die Realität, nicht den Ort des Fixes. Der Ort
+nennt jede Funktion, die ein Fund erwähnt; HM-14 nannte dort auch `_simuliere_spieltag`, dessen Fehler
+erst HM-16 behob. Mit dem Ort hätte die Regel „eine Stelle, die keiner nennt, ist ein neuer Fund“ die
+zweite Stelle verdeckt. Die Realität nennt die Stelle im Code: „`_cmd_spieltag` berechnet `gesamt = 2 *
+(n - 1)`“. Rest-Risiko: Nennt die Realität eines Funds zwei Stellen, sein Test prüft aber nur eine, dann
+meldet niemand die zweite. Woran man es sieht: an einem Doppel, das Axel nach dem Fix der ersten Stelle
+schließt, während die zweite noch falsch rechnet. In der nächsten Kaskade zählen: Doppel und echte
+Funde je Suche.
+
+**S71 gebaut** (2026-12-22). 13 Tests, Gegenprobe 15 von 15. An einer Kopie des Feldes: Zur Zeit von
+HM-18 hätte Harry HM-12 bis HM-17 im Abschnitt gesehen, je mit der Stelle im Code (2781 Zeichen). Die
+Belege für Antwort 1 nennen bei Stufe 3 `test_cmd_spieltag_ohne_datenbank`. Ein alter Test prüft den
+Quelltext der Zeile mit `dienstfelder.abschnitt` (S69). Die Zeile blieb, der neue Abschnitt hängt in
+einer eigenen Zeile an.
+Vor dem Commit die ganze Werkbank-Suite (3193 passed) und die Kit-Suite (2648 passed, rot nur
+`test_bl173`).
+
 ## S70 — Ein Frank-Fix passt einen alten Test an, der den Fehler festschreibt (gebaut am 2026-12-22)
 
 Nach dem Update fragte ich den Owner (`BL-567`): „Darf ein Frank-Fix künftig Tests einer

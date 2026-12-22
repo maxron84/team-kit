@@ -1719,6 +1719,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Harry und Marv melden nicht noch einmal, was schon offen ist; der Closeout findet die Tests je Punkt**
+  (`BL-568`, `BL-569`; Skizze H, Welle S71). Der Auftrag eines Punkts nennt jetzt die offenen Funde mit
+  Titel und der Stelle im Code; derselbe Fehler an einer weiteren Stelle bleibt ein eigener Fund. Im Feld
+  waren von zwölf Funden sieben Doppel desselben Fehlers. Die Belege für Antwort 1 des Closeouts nennen je
+  Stufe die Fälle des Abnahmetests mit Namen; im Feld hatte der Berater einen Punkt offen genannt, den ein
+  Test belegte.
+
 - **Kein Halt mehr an Texten, die bleiben, und keine erfundenen Felder in Tests** (`BL-564` bis `BL-566`;
   Skizze H, Welle S69). `plan` zählt einen Text in Anführungszeichen, der im Code in einer Funktion steht,
   die keine Stufe ändert, als vorhanden; im Feld lief `plan` deshalb dreimal. Jeder neue Test, ob für

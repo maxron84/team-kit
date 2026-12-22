@@ -1331,3 +1331,8 @@ prüft je Versuch, dass sich darin nur ändert, was der Fix rot macht (`BL-567`)
 **Notiert am 2026-12-22**, auf das Wort des Owners: „Sobald wir mit cline zufrieden sind, planen wir opencode mit ein, ins backlog damit.“
 OpenCode als Alternative zu Cline (`BL-435`) kommt in den Plan, sobald der Owner mit Cline zufrieden
 ist; bis dahin bleibt Cline der Weg.
+
+**S71 gebaut am 2026-12-22**, auf das Wort des Owners nach Kaskade 6: „K5 ist durch, bitte analysieren und handeln.“ (gemeint war K6)
+Harry und Marv sehen je Punkt die offenen Funde mit der Stelle im Code und melden sie nicht noch einmal (`BL-568`);
+die Belege des Closeouts nennen je Stufe die Fälle des Abnahmetests (`BL-569`). Offen: die leeren Antworten des Modells
+(`BL-570`, beobachten).
