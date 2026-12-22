@@ -829,6 +829,14 @@ Jetzt zählt er dort auch wörtlich.
 **S72 gebaut** (2026-12-22). 17 Tests, Gegenprobe 13 von 13. An Kopien des Feldes: Die beiden Entwürfe der Halte
 von Kaskade 7 halten mit dem alten Code an genau denselben Texten. Mit dem neuen Code fehlt nichts mehr, auch
 ohne den unberührten Code.
+Vor dem Commit die ganze Werkbank-Suite (3210 passed) und die Kit-Suite (2648 passed, rot nur `test_bl173`).
+
+**Nachweis S72, am Stand `7a59b2a`:** Werkbank-Suite 3210 passed, Kit-Suite 2648 passed, rot nur
+`test_bl173` (am selben Inhalt vor dem Commit). `kit-test.sh` grün in 1895 s (Suite der Werkbank in der
+Installation 3160 passed; Regressionstests mit `--lokal` 2068 passed); die README-Zahlen gemessen (340
+Dateien, 265 Testdateien, 3122 Fälle). Kaskade 7 lief im Feld noch mit S71 und endete um 21:53 mit der
+Handabnahme „A“; zwei echte Funde (HM-24, HM-25), kein Doppel. Das Update ins Feld kommt auf die Freigabe des
+Owners.
 
 
 ## S71 — Was Kaskade 6 in `Feld L` zeigte (gebaut am 2026-12-22)
