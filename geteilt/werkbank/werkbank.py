@@ -44,6 +44,7 @@ import netz
 import notiz
 import openrouter
 import planer
+import probe
 import stand
 import stresstest
 import sweep
@@ -510,6 +511,9 @@ def _parser():
     fa.add_argument("werte", nargs="+", metavar="plan")
     wi = verben.add_parser("wissen", add_help=False, help="Wissen je Sprache: Index oder Karte, ohne Modell")
     wi.add_argument("werte", nargs="*", metavar="sprache")
+    pr = verben.add_parser("probe", add_help=False, help="Probe einer Sprache mit dem lokalen Modell")
+    pr.add_argument("werte", nargs="*", metavar="sprache")  # Welle S74 (Kit-BL-394)
+    pr.add_argument("--aufgabe", metavar="name")
     return parser
 
 
@@ -1122,6 +1126,8 @@ def main(argv=None):
         return _suite(Path(os.getcwd()))
     if args.verb == "wissen":
         return wissen.main(args.werte, Path(os.getcwd()))
+    if args.verb == "probe":
+        return probe.main(args.werte, args.aufgabe)
     parser.print_help()
     return EXIT_OK
 

@@ -645,6 +645,20 @@ Schritt. Kam nach dem letzten Halt ein Update des Kits, sagt es das auch: Dann
 fährt der Berater den Lauf neu und fragt dich vorher wie immer; beenden musst
 du ihn dafür nicht. Die Ursache sucht er erst, wenn es wieder hält.
 
+**Eine neue Sprache erst proben.** Bevor das Kit eine neue Sprache lernt,
+zeigt eine Probe, ob das lokale Modell sie trägt: zehn typische Aufgaben, je
+mit einem Test, über die Werkbank. Für HTML, CSS und JS (Node.js muss da sein):
+
+```bash
+python3 team/werkbank/werkbank.py probe js; echo "Exit $?"
+```
+
+Jede Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell
+im nächsten Versuch, woran. Am Ende steht je Aufgabe eine Zeile, etwa
+„01-gitter: gelöst nach 1 Versuch(en), 48 s“, und der Bericht liegt unter
+`notizen/probe/`. Exit 0 heißt: alle gelöst. Die Probe braucht die Grafikkarte
+wie jeder Lauf; eine einzelne Aufgabe geht mit `--aufgabe gitter`.
+
 **Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
 Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
 Antworten kommen schneller, und der Berater holt sich den Stand am Anfang

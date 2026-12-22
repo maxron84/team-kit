@@ -981,6 +981,14 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/wissen/*/*.md; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/wissen/$(basename "$(dirname "$f")")/$(basename "$f")"
     done
+    # Welle S74 (Kit-BL-394): die Proben je Sprache — je Ordner proben/<sprache>/
+    # die Aufgaben und unter loesungen/ je eine Loesung, die ihre Tests pruefen.
+    for f in "$KIT"/geteilt/werkbank/proben/*/*.md; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/proben/$(basename "$(dirname "$f")")/$(basename "$f")"
+    done
+    for f in "$KIT"/geteilt/werkbank/proben/*/loesungen/*; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/proben/$(basename "$(dirname "$(dirname "$f")")")/loesungen/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.

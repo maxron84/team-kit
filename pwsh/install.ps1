@@ -1345,6 +1345,16 @@ function Kopiere-Werkbank {
             Kopiere $f.FullName "team/werkbank/wissen/$($sprache.Name)/$($f.Name)" -Immer:$Immer
         }
     }
+    # Welle S74 (Kit-BL-394): die Proben je Sprache — je Ordner proben\<sprache>\
+    # die Aufgaben und unter loesungen\ je eine Loesung, die ihre Tests pruefen.
+    foreach ($sprache in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\proben') -Directory -ErrorAction SilentlyContinue)) {
+        foreach ($f in (Get-ChildItem $sprache.FullName -Filter '*.md' -File)) {
+            Kopiere $f.FullName "team/werkbank/proben/$($sprache.Name)/$($f.Name)" -Immer:$Immer
+        }
+        foreach ($f in (Get-ChildItem (Join-Path $sprache.FullName 'loesungen') -File -ErrorAction SilentlyContinue)) {
+            Kopiere $f.FullName "team/werkbank/proben/$($sprache.Name)/loesungen/$($f.Name)" -Immer:$Immer
+        }
+    }
     $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }
