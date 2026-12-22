@@ -13,6 +13,7 @@ import bashteile
 import bau
 import bauauftrag
 import bausteine
+import dienstfelder
 import kitpfade
 import teile
 import wege
@@ -36,6 +37,9 @@ KEIN_LM = "kein-lm-studio-im-test"
 _KOPF = re.compile(r"^###\s+(HM-\d+)(?![0-9])(.*)$")
 _STATUS = re.compile(r"^-\s+\*\*Status\*\*:\s*(.+?)\s*$")
 _REPRODUCER = re.compile(r"^-\s+\*\*Reproducer-Test\*\*:\s*(.+?)\s*$")
+# Welle S70 (Kit-BL-567): die Tests, die der Mensch für den Frank-Fix zu diesem Fund freigab (frankfix.freigeben)
+FREIGABE_FELD = "Geänderte Datei"
+_FREIGABE = re.compile(r"^-\s+\*\*Geänderte Datei\*\*:\s*(.*)$")
 _DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)(?::[^`]*)?`")
 _TESTDATEI = re.compile(re.escape(kitpfade.testordner()) + r"/test_[A-Za-z0-9_]+\.py")
 
@@ -69,7 +73,8 @@ def offene(text, status=None):
 
 
 def fund(text, hm):
-    """Der Fund hm: titel, status, block (ohne Kopf), dateien (Pfade in Backticks), reproducer (Pfad oder None)."""
+    """Der Fund hm: titel, status, block (ohne Kopf), dateien (Pfade in Backticks), reproducer (Pfad oder None),
+    freigegeben (die Pfade in Backticks der Zeile Geänderte Datei, Welle S70, Kit-BL-567)."""
     zeilen = text.replace("\r\n", "\n").split("\n")
     treffer = [i for i, z in enumerate(zeilen) if (m := _KOPF.match(z)) and m.group(1) == hm]
     if not treffer:
@@ -88,8 +93,10 @@ def fund(text, hm):
             reproducer = pfad.group(1) if pfad else None
             break
     titel = re.sub(r"^[^\w`]+", "", _KOPF.match(zeilen[start]).group(2)).strip() or hm
+    frei = next((re.findall(r"`([^`]+)`", m.group(1)) for z in block if (m := _FREIGABE.match(z))), [])
     return {"hm": hm, "titel": titel, "status": status, "block": "\n".join(block).strip(),
-            "dateien": list(dict.fromkeys(_DATEI.findall("\n".join(block)))), "reproducer": reproducer}
+            "dateien": list(dict.fromkeys(_DATEI.findall("\n".join(block)))), "reproducer": reproducer,
+            "freigegeben": list(dict.fromkeys(frei))}
 
 
 def akte(wurzel, hm):
@@ -106,7 +113,8 @@ def akte(wurzel, hm):
 
 def pruefe(f, wurzel):
     """(aendern, lesen) für bau: die genannten vorhandenen Dateien unter src/ und Tests ohne den Reproducer; mit
-    Status FIX_PLAN dazu die Akte (K24)."""
+    Status FIX_PLAN dazu die Akte (K24). Welle S70 (Kit-BL-567): Die Tests, die der Mensch für den Frank-Fix freigab
+    (freigegeben), stehen unter aendern, und die neueste Akte unter lesen."""
     hm, reproducer = f["hm"], f["reproducer"]
     if f["status"] not in (OFFEN, FIX_PLAN):
         raise FrankFalsch(f"{hm}: Status ist {f['status']}, nicht {OFFEN} oder {FIX_PLAN}")
@@ -118,14 +126,18 @@ def pruefe(f, wurzel):
     aendern = [p for p in f["dateien"] if p.startswith("src/") and p.endswith(endungen) and (wurzel / p).is_file()]
     if not aendern:
         raise FrankFalsch(f"{hm}: der Fund nennt keine vorhandene Datei unter src/ in Backticks")
-    lesen = [p for p in f["dateien"]
-             if p.startswith("tests/") and p.endswith(".py") and p != reproducer and (wurzel / p).is_file()]
+    frei = [p for p in f.get("freigegeben", []) if _TESTDATEI.fullmatch(p) and p != reproducer
+            and (wurzel / p).is_file()]
+    lesen = [p for p in f["dateien"] if p.startswith("tests/") and p.endswith(".py") and p != reproducer
+             and p not in frei and (wurzel / p).is_file()]
     if f["status"] == FIX_PLAN:
         pfad = akte(wurzel, hm)
         if pfad is None:
             raise FrankFalsch(f"{hm}: {FIX_PLAN}, aber keine Akte unter {AKTEN}/ nennt den Fund")
         lesen.append(pfad)
-    return aendern, lesen
+    elif frei and akte(wurzel, hm):
+        lesen.append(akte(wurzel, hm))
+    return aendern + frei, lesen
 
 
 def plan_pfad(hm):
@@ -237,10 +249,12 @@ def plan_text(f, aendern, lesen, wurzel=None):
     (akte_namen über die Dateien aus aendern, K26), und die Namen um zitierten Code im Fund (zitat_namen über
     dieselben Dateien, K31)."""
     namen = ort_namen(f["block"])
+    frei = [p for p in aendern if _TESTDATEI.fullmatch(p)]  # Welle S70 (Kit-BL-567)
+    zusatz = ""
     if wurzel is not None:
         wurzel = Path(wurzel)
         inhalte = {p: (wurzel / p).read_text(encoding="utf-8", errors="replace") for p in aendern
-                   if (wurzel / p).is_file()}
+                   if (wurzel / p).is_file() and p not in frei}
         for p in lesen:
             if p.startswith(AKTEN + "/") and (wurzel / p).is_file():
                 for name in akte_namen((wurzel / p).read_text(encoding="utf-8", errors="replace"), inhalte):
@@ -249,6 +263,10 @@ def plan_text(f, aendern, lesen, wurzel=None):
         for name in zitat_namen(f["block"], inhalte):
             if name not in namen:
                 namen.append(name)
+        if frei:
+            zusatz = dienstfelder.abschnitt(wurzel, inhalte)
+    if frei:
+        zusatz = "\n" + freigabe_text(frei) + "\n" + zusatz
     zaun = ("".join(f"aendern: {p}\n" for p in aendern) + "".join(f"lesen: {p}\n" for p in lesen)
             + "".join(f"funktion: {n}\n" for n in namen))
     return (f"# Frank lokal: {f['hm']}\n\n"
@@ -257,7 +275,18 @@ def plan_text(f, aendern, lesen, wurzel=None):
             "Behebe den Fund unten im Code. Der Abnahmetest zeigt den Fehler: Er schlägt jetzt fehl und wird mit "
             "dem Fix grün. Alle anderen Tests bleiben grün.\n\n"
             f"{f['block']}\n\n"
-            f"{ZAUN}bauauftrag\n{zaun}abnahme: {f['reproducer']}\n{ZAUN}\n")
+            f"{ZAUN}bauauftrag\n{zaun}abnahme: {f['reproducer']}\n{ZAUN}\n{zusatz}")
+
+
+def freigabe_text(frei):
+    """Der Absatz im Plan, wenn der Mensch Tests für den Frank-Fix freigab (Welle S70, Kit-BL-567)."""
+    welche, einer = ", ".join(frei), len(frei) == 1
+    return (f"Freigabe des Menschen (Kit-BL-567): {welche} {'schreibt' if einer else 'schreiben'} den Fehler fest, so "
+            f"nennt es Axel in seiner Akte, und der Mensch hat freigegeben, dass dieser Fix "
+            f"{'den Test' if einer else 'die Tests'} anpasst. Ändere darin nur die Fälle, die dein Fix rot macht, "
+            "und was sie brauchen (Hilfsfunktionen, Attrappen); ein angepasster Fall prüft das richtige Verhalten, "
+            "wie der Fund es erwartet. Jeder Fall behält seinen Namen und jede Prüfung (assert), kein skip, kein "
+            "xfail.\n")
 
 
 def ohne_xfail(text):

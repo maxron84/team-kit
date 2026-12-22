@@ -144,7 +144,10 @@ HILFE_ENDE = """Verben:
                                 Schluss die Datei. --verwerfen <notiz>: Der Mensch verfolgt die
                                 Vermutung nicht weiter; stand nennt sie dann nicht mehr.
                                 --geprueft <notiz>: Ausprobiert, ihr Fehler zeigt sich nicht (Welle
-                                S67); stand nennt sie dann nicht mehr
+                                S67); stand nennt sie dann nicht mehr. Nennt Axel einen Test als
+                                Ursache und gibt der Mensch ihn frei (Welle S70): Fund: HM-<n>, darunter
+                                Geaenderte Datei: <Pfad>; Frank passt den Test mit dem Fix an, nur die
+                                Faelle, die der Fix rot macht
                                 Exit 2: falsch aufgerufen oder keine Datei
                                 Exit 3: Datei, Notiz, Block oder Baum nicht in Ordnung
                                 Exit 4: LM Studio nicht erreichbar

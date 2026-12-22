@@ -558,6 +558,34 @@ die Datei, und Frank arbeitet sie nacheinander ab. Für neues Verhalten an
 mehreren Stellen ist ein Frank-Fix zu klein; dafür schlägt der Berater eine
 Kaskade vor.
 
+**Wenn ein alter Test den Fehler festschreibt.** Manchmal scheitert Frank
+nicht am Fehler selbst, sondern an einem alten Test: Ein Test aus einer
+früheren Kaskade verlangt genau das Falsche, etwa eine Antwort des Dienstes in
+einer Form, die es gar nicht gibt. Dann ermittelt Axel, nennt den Test als
+Ursache, und der Fehler landet bei dir („an Mensch eskaliert“). Früher musste
+dafür eine ganze Kaskade laufen. Jetzt fragt dich der Berater, etwa so:
+
+> Axel sagt: Der Test `tests/test_k4_stufe1.py` aus Kaskade 4 prüft die
+> falsche Form der Antwort; die echte Antwort hat kein Feld `standingGroups`.
+> **A** (empfohlen) — Frank passt den Test beim Fix mit an; **B** — eine
+> Kaskade behebt es.
+
+Auf A schreibt der Berater zwei Zeilen in `plans/frankfix.md`, committet sie
+und fährt den Frank-Fix noch einmal, wie oben:
+
+```text
+Fund: HM-10
+Geänderte Datei: tests/test_k4_stufe1.py
+```
+
+Frank ändert dann den Code und den Test in einem Zug, und das Kit passt dabei
+auf: Im Test ändert Frank nur die Fälle, die sein Fix rot macht. Jeder Fall
+behält seinen Namen und jede Prüfung, und eine Attrappe bekommt keine Felder,
+die der echte Dienst nicht schickt. Nennt Axel danach noch einen zweiten
+Test, fragt dich der Berater noch einmal, für diesen Test. Ohne dein A ändert
+ein Frank-Fix keinen Test, und auch dann nur einen, den Axel als Ursache
+nennt.
+
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.
 

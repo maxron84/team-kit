@@ -29,6 +29,15 @@ jeder Zeile Aus: ihren Block noch einmal. Der Owner: „Und doppelten Fund kanns
 Welle S67 (Kit-BL-561): Zeigt eine Vermutung beim Ausprobieren ihren Fehler nicht, trägt der Berater das mit
 werkbank.py frankfix --geprueft <notiz> ein, ohne Frage an den Menschen: Es ist ein Befund, kein Entscheid. Im Feld
 probierte er eine aus, sagte dem Owner „sie zeigt sich nicht mehr“, und stand nannte sie danach bei jedem Lauf wieder.
+
+Welle S70 (Kit-BL-567): Nennt Axel zu einem Fund einen Test als Ursache, den nur eine Kaskade ändern durfte (einen
+Abnahmetest einer Kaskade), endet der Frank-Fix mit „an Mensch eskaliert“. Der Owner am 2026-12-22, nach
+Kaskade 5: „Die ganze Kaskade hätte m.M.n. auch in einem Frankfix erledigt werden können“, und auf die Frage, ob
+ein Frank-Fix solche Tests anpassen darf, wenn sie nachweislich einen Fehler festschreiben: „A“. Der Berater fragt
+den Menschen (freigabe_hinweis nennt Test, Akte und Belege), und auf A schreibt er eine Zeile Fund: HM-<n>,
+darunter je Test eine Zeile Geänderte Datei: <Pfad>. freigeben prüft, dass eine Akte zum Fund den Test als Ursache
+nennt, trägt die Freigabe in den Fund ein (Zeile Geänderte Datei), gibt ihn an Frank zurück und schreibt Franks
+Plan neu, mit den Tests unter aendern; bau prüft je Versuch, was sich am Test ändert (testanpassung).
 """
 import os
 import re
@@ -40,6 +49,7 @@ import axel
 import bauauftrag
 import bausteine
 import diagramm
+import dienstfelder
 import fakten
 import frank
 import handabnahme
@@ -55,6 +65,9 @@ EXIT_NICHT = 6
 MARKE = "Frank-Fix:"
 VERWORFEN = "Verworfen:"
 GEPRUEFT = "Geprüft:"
+FREIGABE = "Geänderte Datei:"  # Welle S70 (Kit-BL-567)
+_FUND = re.compile(r"Fund:\s*(HM-\d+)\s*")
+_FREIGABE = re.compile(r"(?:-\s*)?Ge(?:ä|ae)nderte Datei:\s*`?([^\s`]+)`?\s*")
 AUFRUF = "Aufruf: werkbank.py frankfix [--verwerfen <notiz>] [--geprueft <notiz>]"
 
 
@@ -84,18 +97,33 @@ def eintraege(inhalt):
     seiner Zeile Gemeldet davor, "notiz", "gemeldet"}. Ein Block reicht von seiner Zeile ### bis vor die nächste Zeile
     ###, Aus: oder Gemeldet:. Steht ein Block ohne eigene Zeile Gemeldet gleich unter einer Zeile Aus:, gehört er zu
     dieser Vermutung (Welle S65, Kit-BL-555): Im Feld schrieb der Berater zu jeder Zeile Aus: ihren Block noch einmal,
-    und jeder Fehler stand doppelt da."""
+    und jeder Fehler stand doppelt da. Welle S70 (Kit-BL-567): Eine Zeile Fund: HM-<n> ist ein Fehler mit der Art
+    "fund" und hm; eine Zeile Geänderte Datei: <Pfad> gehört zum Fehler davor (unter geaendert) und beendet einen
+    Block."""
     ergebnis, block, gemeldet = [], None, ""
     for zeile_ in inhalt.replace("\r\n", "\n").split("\n"):
         aus = re.fullmatch(r"Aus:\s*(\S+\.md)\s*", zeile_)
         meldung = re.fullmatch(r"Gemeldet:\s*(.+?)\s*", zeile_)
-        if aus or meldung or zeile_.startswith("### "):
+        fund_ = _FUND.fullmatch(zeile_.strip())
+        frei = _FREIGABE.fullmatch(zeile_.strip())
+        if aus or meldung or fund_ or frei or zeile_.startswith("### "):
             if block is not None:
                 ergebnis.append(block)
                 block = None
         if aus:
             ergebnis.append({"art": "notiz", "text": zeile_.strip(), "notiz": aus.group(1), "gemeldet": ""})
             gemeldet = ""
+        elif fund_:
+            ergebnis.append({"art": "fund", "text": f"Fund: {fund_.group(1)}", "notiz": "", "gemeldet": "",
+                             "hm": fund_.group(1), "geaendert": []})
+            gemeldet = ""
+        elif frei:
+            if not ergebnis:
+                ergebnis.append({"art": "fund", "text": "", "notiz": "", "gemeldet": "", "hm": "", "geaendert": []})
+            eintrag = ergebnis[-1]
+            eintrag.setdefault("geaendert", []).append(frei.group(1))
+            eintrag["text"] = ((eintrag["text"].rstrip("\n") + "\n") if eintrag["text"] else "") + \
+                f"{FREIGABE} {frei.group(1)}"
         elif meldung:
             gemeldet = meldung.group(1)
         elif zeile_.startswith("### ") and not gemeldet and ergebnis and ergebnis[-1]["art"] == "notiz" \
@@ -322,6 +350,149 @@ def geprueft(wurzel, werte):
     return EXIT_OK
 
 
+def akten_tests(wurzel, hm):
+    """Welle S70 (Kit-BL-567): die Tests, die Axel in einer Akte zum Fund hm als Ursache nennt (Zeile Ursache: Test
+    (<Pfad>)), je Pfad die erste Akte, die ihn nennt (<Akten-Ordner>/AX-<n>.md), in der Folge der Nummern."""
+    ordner = Path(wurzel) / frank.AKTEN
+    akten = sorted((int(m.group(1)), p) for p in (ordner.glob("AX-*.md") if ordner.is_dir() else [])
+                   if (m := re.fullmatch(r"AX-(\d+)\.md", p.name)))
+    ergebnis = {}
+    for _, datei in akten:
+        try:
+            text = datei.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        except OSError:
+            continue
+        if not text.split("\n", 1)[0].rstrip().endswith(f"(Bezug: {hm})"):
+            continue
+        m = re.search(r"^Ursache: Test \(([^)\s]+)\)", text, re.M)
+        if m and m.group(1) not in ergebnis:
+            ergebnis[m.group(1)] = f"{frank.AKTEN}/{datei.name}"
+    return ergebnis
+
+
+def _sperre(wurzel, f, datei):
+    """Warum der Frank-Fix zum Fund f den Test datei nicht anpassen darf, oder leer (Kit-BL-567): Er ist keine
+    vorhandene Testdatei, der Reproducer des Funds selbst oder der eines abgeschlossenen Funds (K33)."""
+    if not frank._TESTDATEI.fullmatch(datei) or not (Path(wurzel) / datei).is_file():
+        return f"{datei} ist keine vorhandene Testdatei {kitpfade.testordner()}/test_*.py"
+    if datei == f["reproducer"]:
+        return f"{datei} ist der Reproducer-Test von {f['hm']} selbst; ihn passt kein Fix an"
+    zu = axel.abgeschlossener_fund(wurzel, datei, f["hm"])
+    if zu:
+        return f"{datei} ist der Reproducer-Test des abgeschlossenen Funds {zu}; den ändert nur der Architekt (K33)"
+    return ""
+
+
+def feld_setzen(text, hm, dateien):
+    """Das Beutebuch mit der Zeile Geänderte Datei im Block von hm, mit den Pfaden, die dort schon stehen, und
+    dateien; neu vor der Zeile Reproducer-Test, ohne sie am Ende des Blocks (Kit-BL-567)."""
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    start = next(i for i, z in enumerate(zeilen) if (m := frank._KOPF.match(z)) and m.group(1) == hm)
+    ende = next((j for j in range(start + 1, len(zeilen)) if zeilen[j].startswith(("### ", "## "))), len(zeilen))
+    alt = next((j for j in range(start + 1, ende) if frank._FREIGABE.match(zeilen[j])), None)
+    vorher = re.findall(r"`([^`]+)`", frank._FREIGABE.match(zeilen[alt]).group(1)) if alt is not None else []
+    zeile = (f"- **{frank.FREIGABE_FELD}**: " + ", ".join(f"`{d}`" for d in dict.fromkeys(vorher + list(dateien)))
+             + " (freigegeben vom Menschen für den Frank-Fix, Kit-BL-567)")
+    if alt is not None:
+        zeilen[alt] = zeile
+    else:
+        ziel = next((j for j in range(start + 1, ende) if frank._REPRODUCER.match(zeilen[j])), None)
+        if ziel is None:
+            ziel = ende
+            while ziel > start + 1 and not zeilen[ziel - 1].strip():
+                ziel -= 1
+        zeilen.insert(ziel, zeile)
+    return "\n".join(zeilen)
+
+
+def freigeben(wurzel, hm, dateien):
+    """Welle S70 (Kit-BL-567): Der Mensch gibt frei, dass der Frank-Fix zum Fund hm die Tests dateien anpasst. Der Fund
+    steht im Beutebuch und ist nicht abgeschlossen; jeder Test ist eine vorhandene Testdatei, eine Akte zum Fund nennt
+    ihn als Ursache, und er ist kein Reproducer (_sperre). Dann die Zeile Geänderte Datei im Fund, Status an Frank,
+    Franks Plan neu (mit den Tests unter aendern und der Akte unter lesen) und ein Commit; liefert hm. FrankfixFalsch,
+    wenn etwas nicht passt; dann bleibt alles, wie es war."""
+    wurzel = Path(wurzel)
+    if not hm:
+        raise FrankfixFalsch(f"{FREIGABE} {', '.join(dateien)} steht unter keinem Fund: Darüber gehört die Zeile "
+                             "Fund: HM-<n> des Funds, zu dem Axel den Test als Ursache nennt (Kit-BL-567)")
+    buch = wurzel / frank.BEUTEBUCH
+    try:
+        f = frank.fund(buch.read_text(encoding="utf-8"), hm)
+    except (OSError, UnicodeDecodeError):
+        raise FrankfixFalsch(f"{frank.BEUTEBUCH} ist nicht lesbar") from None
+    except frank.FrankFalsch as e:
+        raise FrankfixFalsch(str(e)) from None
+    status = f["status"] or ""
+    if status.startswith(axel.ABGESCHLOSSEN):
+        raise FrankfixFalsch(f"{hm} ist {status}: nimm die Zeilen zu {hm} aus {pfad()}")
+    if not dateien:
+        raise FrankfixFalsch(f"Fund: {hm} ohne Zeile {FREIGABE} <Pfad>: Darunter steht je Test, den der Mensch für "
+                             "den Frank-Fix freigibt, eine Zeile (Kit-BL-567)")
+    genannt = akten_tests(wurzel, hm)
+    for datei in dateien:
+        grund = _sperre(wurzel, f, datei)
+        if grund:
+            raise FrankfixFalsch(f"{FREIGABE} {grund}")
+        if datei not in genannt:
+            raise FrankfixFalsch(f"{FREIGABE} {datei}: Keine Akte zu {hm} nennt ihn als Ursache (Ursache: Test "
+                                 f"({datei})). Ein Frank-Fix passt nur einen Test an, den Axel als Ursache nennt "
+                                 "(Kit-BL-567)")
+    plan = frank.plan_pfad(hm)
+    pfade = [frank.BEUTEBUCH] + ([plan] if (wurzel / plan).is_file() else [])
+    try:
+        buch.write_text(feld_setzen(buch.read_text(encoding="utf-8"), hm, dateien), encoding="utf-8", newline="\n")
+        if status != frank.OFFEN:
+            frank._status(wurzel, hm, frank.OFFEN)
+        neu = frank.fund(buch.read_text(encoding="utf-8"), hm)
+        if plan in pfade:
+            (wurzel / plan).write_text(frank.plan_text(neu, *frank.pruefe(neu, wurzel), wurzel), encoding="utf-8",
+                                       newline="\n")
+        bausteine.committe(wurzel, pfade, f"docs(beute): {hm} — der Mensch gibt frei: Der Frank-Fix passt "
+                                          f"{', '.join(dateien)} an (Kit-BL-567)")
+    except frank.FrankFalsch as e:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", *pfade)
+        raise FrankfixFalsch(str(e)) from None
+    except BaseException:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", *pfade)
+        raise
+    return hm
+
+
+def freigabe_hinweis(wurzel, hm):
+    """Welle S70 (Kit-BL-567): der Satz für den Berater, wenn Axel zum Fund hm, der nicht abgeschlossen ist, einen Test
+    als Ursache nennt, den ein Frank-Fix anpassen darf (_sperre) und den der Mensch noch nicht freigab; mit den
+    Feldern seiner Attrappe, die die echte Antwort nicht hat. Sonst leer."""
+    wurzel = Path(wurzel)
+    try:
+        f = frank.fund((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), hm)
+    except (OSError, UnicodeDecodeError, frank.FrankFalsch):
+        return ""
+    if (f["status"] or "").startswith(axel.ABGESCHLOSSEN):
+        return ""
+    genannt = akten_tests(wurzel, hm)
+    neu = [d for d in genannt if d not in f["freigegeben"] and not _sperre(wurzel, f, d)]
+    if not neu:
+        return ""
+    belege = []
+    for datei in neu:
+        try:
+            falsch = dienstfelder.erfundene_felder((wurzel / datei).read_text(encoding="utf-8"), wurzel)
+        except (OSError, UnicodeDecodeError):
+            falsch = []
+        if falsch:
+            belege.append(f"Die Attrappe in {datei} antwortet mit Feldern, die die echte Antwort im Auftrag nicht "
+                          f"hat: {', '.join(falsch)}.")
+    einer = len(neu) == 1
+    akten = ", ".join(dict.fromkeys(genannt[d] for d in neu))
+    zeilen = " ".join(f"„{FREIGABE} {d}“" for d in neu)
+    return (f"Axel nennt {', '.join(neu)} als Ursache ({akten}). " + "".join(f"{b} " for b in belege)
+            + f"Ein Frank-Fix darf {'diesen Test' if einer else 'diese Tests'} mit dem Fix anpassen, wenn der Mensch "
+            "zustimmt (Kit-BL-567). Frag ihn, mit dem Befund in einem Satz: A (empfohlen) — der Frank-Fix passt "
+            f"{'ihn' if einer else 'sie'} an; B — eine Kaskade behebt es. Auf A schreibst du {pfad()} mit der Zeile "
+            f"„Fund: {hm}“ und darunter {zeilen}, committest sie (git add {pfad()}, dann git commit -m "
+            '"docs(plan): Frank-Fix angelegt") und fährst den Frank-Fix.')
+
+
 def main(werte=None, wurzel=None):
     """Das Verb werkbank.py frankfix: je Fehler aus <Plan-Ordner>/frankfix.md der Fund und sein Fix (siehe oben).
     Exit 0: alle behoben. 2: falsch aufgerufen oder keine Datei. 3: Datei, Notiz oder Block nicht in Ordnung, oder
@@ -346,23 +517,35 @@ def main(werte=None, wurzel=None):
         return EXIT_FALSCH
     ergebnis, behoben, gesehen = EXIT_OK, [], []
     for i, eintrag in enumerate(liste, 1):
-        name = eintrag["notiz"] or eintrag["block"].split("\n", 1)[0][4:].strip()
+        name = (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("block", "").split("\n", 1)[0][4:].strip()
+                or FREIGABE)
+        schluessel = None
         try:
-            block, rolle = quelle(wurzel, eintrag)
-            fund, eigene = fund_aus(block, wurzel)
-            schluessel = (sweep.zusage(" ".join(fund["Erwartung"])), frozenset(eigene))
-            frueher = next((g for g in gesehen if schluessel[0] and g[0] == schluessel), None)
-            if frueher:  # Welle S65 (Kit-BL-555): derselbe Fehler zweimal in der Datei, ohne neuen Lauf des Modells
-                satz = f"Doppel von Fehler {frueher[1]} ({frueher[2] or 'kein Fund'}), in diesem Lauf schon behandelt"
-                print(f"Fehler {i} ({name}): {satz}; übersprungen (Kit-BL-555).")
-                if eintrag["notiz"]:
-                    notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
-                _datei_ohne(wurzel, name, f"— Doppel von Fehler {frueher[1]}")
-                continue
-            herkunft = (f"aus {eintrag['notiz']}" if eintrag["notiz"] else
-                        f"gemeldet vom Menschen: „{eintrag['gemeldet']}“" if eintrag["gemeldet"] else
-                        "gemeldet vom Menschen")
-            code, meldung, hm = anlegen(wurzel, block, rolle, herkunft)
+            if eintrag["art"] == "fund":  # Welle S70 (Kit-BL-567): ein Fund, für den der Mensch Tests freigibt
+                hm = freigeben(wurzel, eintrag["hm"], eintrag.get("geaendert", []))
+                print(f"Fehler {i} ({name}): Der Mensch gibt frei, Frank passt {', '.join(eintrag['geaendert'])} mit "
+                      "dem Fix an (Kit-BL-567).")
+                code, meldung = EXIT_OK, ""
+            else:
+                if eintrag.get("geaendert"):
+                    raise FrankfixFalsch(f"{FREIGABE} gilt nur unter einer Zeile Fund: HM-<n>, für einen Fund, zu dem "
+                                         "Axel den Test als Ursache nennt, nach einem ersten Frank-Fix (Kit-BL-567)")
+                block, rolle = quelle(wurzel, eintrag)
+                fund, eigene = fund_aus(block, wurzel)
+                schluessel = (sweep.zusage(" ".join(fund["Erwartung"])), frozenset(eigene))
+                frueher = next((g for g in gesehen if schluessel[0] and g[0] == schluessel), None)
+                if frueher:  # Welle S65 (Kit-BL-555): derselbe Fehler zweimal in der Datei, ohne neuen Lauf
+                    satz = (f"Doppel von Fehler {frueher[1]} ({frueher[2] or 'kein Fund'}), in diesem Lauf schon "
+                            "behandelt")
+                    print(f"Fehler {i} ({name}): {satz}; übersprungen (Kit-BL-555).")
+                    if eintrag["notiz"]:
+                        notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
+                    _datei_ohne(wurzel, name, f"— Doppel von Fehler {frueher[1]}")
+                    continue
+                herkunft = (f"aus {eintrag['notiz']}" if eintrag["notiz"] else
+                            f"gemeldet vom Menschen: „{eintrag['gemeldet']}“" if eintrag["gemeldet"] else
+                            "gemeldet vom Menschen")
+                code, meldung, hm = anlegen(wurzel, block, rolle, herkunft)
         except FrankfixFalsch as e:
             print(f"werkbank: frankfix: Fehler {i} ({name}): {e}", file=sys.stderr)
             return EXIT_FALSCH
@@ -387,6 +570,9 @@ def main(werte=None, wurzel=None):
             wie = "erledigt" if status.startswith("erledigt") else (status or "Status unbekannt")
             print(f"Fehler {i} ({name}): {satz}")
             print(f_meldung, file=sys.stdout if code == 0 else sys.stderr)
+            hinweis = freigabe_hinweis(wurzel, hm) if status.startswith(frank.AN_MENSCH) else ""
+            if hinweis:  # Welle S70 (Kit-BL-567)
+                print(f"Fehler {i} ({name}): {hinweis}")
         if eintrag["notiz"]:
             notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
         _datei_ohne(wurzel, hm or name, wie)

@@ -22,6 +22,7 @@ import openrouter
 import kitpfade
 import protokoll
 import teile
+import testanpassung
 import wege
 from modellwahl import MODELL_TURBO, MODELL_GROSS, kurzname
 
@@ -765,7 +766,7 @@ def _versuch(lauf, v, text, rot, url):
     namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
     # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
     pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb}
-    fremd = [p for p in lauf.aendern if namen and Path(p).suffix in pruefer
+    fremd = [p for p in lauf.aendern if namen and Path(p).suffix in pruefer and not testanpassung.ist_test(p)
              and pruefer[Path(p).suffix](lauf.stand.vorher[p].decode("utf-8", "replace"),
                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
     if fremd:
@@ -794,6 +795,12 @@ def _versuch(lauf, v, text, rot, url):
         syntax = _syntaxfehler(wurzel, list(lauf.aendern) + list(lauf.neu), stack)
         if syntax:
             raise _Gescheitert(f"Versuch {nr}: Syntax: {syntax}")
+        # Welle S70 (Kit-BL-567): ein Test, den der Mensch für einen Frank-Fix freigab, nur wo der Fix ihn rot macht
+        for p in [p for p in lauf.aendern if testanpassung.ist_test(p) and p in lauf.stand.vorher]:
+            grund = testanpassung.pruefen(wurzel, p, lauf.stand.vorher[p].decode("utf-8", "replace"),
+                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"))
+            if grund:
+                raise _Gescheitert(f"Versuch {nr}: {p}: {grund} (Kit-BL-567)")
         # Welle S9c: die Mindestqualität (shellcheck, ruff) — es zählt nur, was diese Änderung neu hineinbringt
         befunde = _guetefehler(wurzel, lauf, stack)
         if befunde:

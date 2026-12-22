@@ -224,6 +224,14 @@ Frank-Fix als Kasten. Danach sagst du dem Menschen je Fehler in einem Satz, was 
 der Test zeigte; und du zeigst ihm das Diagramm. Ein Frank-Fix ist für einen Fehler an einer Stelle; neues Verhalten an
 mehreren Stellen ist eine Kaskade.
 
+Endet ein Fehler mit „an Mensch eskaliert“ und nennt Axel einen Test als Ursache, sagen `frankfix` und `stand` es mit
+„Axel nennt <Test> als Ursache“: Der Test schreibt den Fehler fest, und ein Frank-Fix darf ihn mit dem Fix anpassen,
+wenn der Mensch zustimmt (Kit-BL-567). Sag dem Menschen in einem Satz, was der Test Falsches verlangt, und frag: A
+(empfohlen) — der Frank-Fix passt den Test an; B — eine Kaskade behebt es. Auf A schreibst du
+`{{PLAN_ORDNER}}/frankfix.md` mit der Zeile `Fund: HM-<n>` und darunter je Test, den `frankfix` oder `stand` nennt,
+eine Zeile `Geänderte Datei: <Pfad>`; dann committen und fahren wie oben. Ohne sein A schreibst du keine Zeile
+`Geänderte Datei:`.
+
 ## Antworten im Closeout
 
 Je Antwort ein Aufruf: `{{PYTHON}} team/werkbank/werkbank.py fakten <plan>` zeigt die Belege der ersten offenen

@@ -750,6 +750,11 @@ def stand(wurzel):
         print(f"Offen im Beutebuch: {hm} ({status})" + (
             f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt). "
             f"{doppel.frage(hm, b)}" if b else "") + (f" — {befund}" if befund else ""))
+        if hoch and not b:  # Welle S70 (Kit-BL-567): ein Test als Ursache, den ein Frank-Fix auf Freigabe anpasst
+            import frankfix  # spät: zieht fakten und sweep nach sich
+            hinweis = frankfix.freigabe_hinweis(wurzel, hm)
+            if hinweis:
+                print(f"Frank-Fix mit Freigabe für {hm}: {hinweis}")
     if eskaliert:
         print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
               "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "
