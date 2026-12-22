@@ -14,6 +14,7 @@ import bau
 import bauauftrag
 import bausteine
 import dienstfelder
+import jsteile
 import kitpfade
 import teile
 import wege
@@ -121,8 +122,9 @@ def pruefe(f, wurzel):
     if not reproducer or not _TESTDATEI.fullmatch(reproducer):
         raise FrankFalsch(f"{hm}: die Zeile Reproducer-Test nennt keine Datei tests/test_*.py in Backticks")
     wurzel = Path(wurzel)
-    # Welle S8c2: auch Skripte in Bash (Endungen aus der Tabelle der Sprachen)
-    endungen = tuple(s.endung for s in wege.SPRACHEN.values())
+    # Welle S8c2: auch Skripte in Bash (Endungen aus der Tabelle der Sprachen); seit Welle S75c auch Module in
+    # JavaScript und, in einem Projekt in JavaScript, seine Seite und sein Stil (wege.GANZE)
+    endungen = wege.endungen(wege.stack_oder_python(wurzel))
     aendern = [p for p in f["dateien"] if p.startswith("src/") and p.endswith(endungen) and (wurzel / p).is_file()]
     if not aendern:
         raise FrankFalsch(f"{hm}: der Fund nennt keine vorhandene Datei unter src/ in Backticks")
@@ -161,10 +163,10 @@ def ort_namen(block):
         m = _ORT.match(zeile)
         for wort in re.findall(r"`([^`]+)`", m.group(1)) if m else []:
             wort = wort.split("(")[0].strip()
-            if "/" in wort or re.search(r"\.(py|sh|md|toml|json|txt)$", wort):
+            if "/" in wort or re.search(r"\.(py|sh|js|html|css|md|toml|json|txt)$", wort):
                 continue
             name = wort.split(".")[-1]
-            if name.isidentifier() and name not in namen:
+            if (name.isidentifier() or re.fullmatch(r"[A-Za-z_$][\w$]*", name)) and name not in namen:
                 namen.append(name)
     return namen
 
@@ -182,6 +184,12 @@ def akte_namen(text, inhalte):
             try:
                 oben.update(bashteile.namen(inhalt.lstrip(chr(0xFEFF))))
             except bashteile.TeilFalsch:
+                pass
+            continue
+        if pfad.endswith(".js"):  # Welle S75c (Kit-BL-395): die Teile eines Moduls (jsteile)
+            try:
+                oben.update(jsteile.namen(inhalt.lstrip(chr(0xFEFF))))
+            except jsteile.TeilFalsch:
                 pass
             continue
         try:
@@ -214,7 +222,7 @@ def zitat_namen(block, inhalte):
     for wort in re.findall(r"`([^`\n]+)`", block):
         zitat = wort.strip()
         if (len(zitat) >= ZITAT_MIN and not zitat.isidentifier() and zitat not in zitate
-                and not re.fullmatch(r"[\w./-]+\.(py|sh|md|toml|json|txt)", zitat)):
+                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|html|css|md|toml|json|txt)", zitat)):
             zitate.append(zitat)
     stellen = []
     for pfad, inhalt in inhalte.items():
@@ -223,6 +231,12 @@ def zitat_namen(block, inhalte):
             try:
                 stellen += [(t.name, "\n".join(t.zeilen)) for t in bashteile.teile(text) if t.name]
             except bashteile.TeilFalsch:
+                pass
+            continue
+        if pfad.endswith(".js"):  # Welle S75c (Kit-BL-395): ebenso je Teil eines Moduls
+            try:
+                stellen += [(t.name, "\n".join(t.zeilen)) for t in jsteile.teile(text) if t.name]
+            except jsteile.TeilFalsch:
                 pass
             continue
         try:
@@ -326,6 +340,17 @@ def code_aus_erwartung(wurzel, f, gezeigt):
     for modul, name in dict.fromkeys(_NAME.findall("\n".join(erwartung))):
         pfad = f"src/{modul}.py"
         skript = f"src/{modul}.sh"  # Welle S8c2: ein Skript in Bash nach seinen Teilen
+        modul_js = f"src/{modul}.js"  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach seinen Teilen
+        if not (Path(wurzel) / pfad).is_file() and modul_js not in gezeigt and (Path(wurzel) / modul_js).is_file():
+            try:
+                alle = jsteile.teile((Path(wurzel) / modul_js).read_text(encoding="utf-8", errors="replace"))
+            except jsteile.TeilFalsch:
+                continue
+            treffer = next((t for t in alle if t.name == name), None)
+            if treffer is not None:
+                teile.append(f"--- {modul_js}: {name} ---\n"
+                             + bauauftrag.umzaeunen("\n".join(treffer.zeilen), "javascript"))
+            continue
         if not (Path(wurzel) / pfad).is_file() and skript not in gezeigt and (Path(wurzel) / skript).is_file():
             try:
                 alle = bashteile.teile((Path(wurzel) / skript).read_text(encoding="utf-8", errors="replace"))
@@ -357,9 +382,14 @@ def code_aus_erwartung(wurzel, f, gezeigt):
 def raise_zeilen(wurzel, f):
     """Wie der Code die Ausnahmen wirft, die der Fund in Backticks nennt (K25): jede raise-Anweisung unter src/, die
     einen dieser Namen wirft, mit Datei und Zeile, höchstens 20; leer, wenn der Code keinen davon wirft. Im Kit
-    ist src/ der Produktivcode aus TEAM_PRODUKTIVCODE (Welle S5b)."""
+    ist src/ der Produktivcode aus TEAM_PRODUKTIVCODE (Welle S5b). Seit Welle S75c (Kit-BL-395) auch jede Zeile
+    throw new <Name>( in einem Modul src/*.js."""
     namen = {w.split("(")[0].strip().split(".")[-1] for w in re.findall(r"`([^`]+)`", f["block"])}
     funde = []
+    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.js")):
+        zeilen = pfad.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").split("\n")
+        funde += [f"src/{pfad.name}:{nr}: {z.strip()}" for nr, z in enumerate(zeilen, 1)
+                  if (m := re.search(r"\bthrow\s+new\s+([A-Za-z_$][\w$]*)\s*\(", z)) and m.group(1) in namen]
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         try:
@@ -470,10 +500,28 @@ TESTSCHREIBER_BASH = (TESTSCHREIBER.replace("eines Python-Projekts", "eines Bash
                                "stehen in tests/conftest.py."))
 
 
+# Welle S75c (Kit-BL-395): in einem JavaScript-Projekt bleibt der Reproducer-Test pytest und ruft den Code über die
+# Brücke zu Node, nach denselben Regeln wie der Abnahmetest (abnahmetest.REGELN_BRUECKE); Attrappen für LM Studio und
+# für Ausnahmen des Codes gibt es dort nicht.
+TESTSCHREIBER_JS = (TESTSCHREIBER.replace("eines Python-Projekts", "eines JavaScript-Projekts")
+                    .replace("- Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, "
+                             "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
+                    .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft (Abschnitt "
+                             "SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
+                    .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
+                             "stehen in tests/conftest.py.", abnahmetest.REGELN_BRUECKE))
+
+
 def testschreiber(aendern):
     """Die Vorgabe des Testschreibers für die Dateien des Funds: TESTSCHREIBER_BASH, wenn jede ein Skript in Bash ist,
-    sonst TESTSCHREIBER (Welle S8c2)."""
-    return TESTSCHREIBER_BASH if wege.sprache_aus_dateien(aendern).name == "bash" else TESTSCHREIBER
+    TESTSCHREIBER_JS, wenn eine ein Modul, eine Seite oder ein Stil in JavaScript ist (Welle S75c), sonst
+    TESTSCHREIBER (Welle S8c2)."""
+    if wege.sprache_aus_dateien(aendern).name == "bash":
+        return TESTSCHREIBER_BASH
+    js = (wege.SPRACHEN["js"].endung, *wege.GANZE["js"])
+    if any(p.split(" ", 1)[0].endswith(js) for p in aendern):
+        return TESTSCHREIBER_JS
+    return TESTSCHREIBER
 
 
 GEGENLESER = (
@@ -530,7 +578,7 @@ def attrappen(test, block):
     zeilen = block.replace("\r\n", "\n").split("\n")
     ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
     realitaet = next((z for z in zeilen if z.startswith("- **Realität**:")), "")
-    namen = {(Path(p).stem, n) for p in re.findall(r"`src/([\w/-]+)\.(?:py|sh)`", ort) for n in ort_namen(block)}
+    namen = {(Path(p).stem, n) for p in re.findall(r"`src/([\w/-]+)\.(?:py|sh|js)`", ort) for n in ort_namen(block)}
     for stueck in re.findall(r"`([^`]+)`", realitaet):
         namen.update(re.findall(r"\b([a-z_]\w*)\.([A-Za-z_]\w*)", stueck))
     ergebnis = set()

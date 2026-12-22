@@ -14,6 +14,7 @@ import bauauftrag
 import bausteine
 import doppel
 import frank
+import jsteile
 import kitpfade
 import lmsteuerung
 import openrouter
@@ -117,7 +118,17 @@ def fehlende_namen(wurzel, test):
     worte, schluessel_im_code = set(), set()
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.sh")):  # Welle S8c2
         worte.update(re.findall(r"\w+", pfad.read_text(encoding="utf-8", errors="replace")))
-    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
+    # Welle S75c (Kit-BL-395): In JavaScript ist jedes Wort des Codes auch ein möglicher Schlüssel (die Brücke bringt
+    # Objekte als dict zurück), und die Namen der Brücke (Lauf.wert, JsFehler.nachricht, element(klasse=…)) legt
+    # tests/jsbruecke.py fest, nicht der Code
+    module = sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.js"))
+    for pfad in module:
+        woerter = re.findall(r"[\w$]+", pfad.read_text(encoding="utf-8", errors="replace"))
+        worte.update(woerter)
+        schluessel_im_code.update(woerter)
+    bruecke = Path(wurzel) / "tests" / jsteile.BRUECKE[0]
+    python = sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py"))
+    for pfad in python + ([bruecke] if module and bruecke.is_file() else []):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         worte.update(re.findall(r"\w+", text))
         try:
@@ -164,7 +175,7 @@ def anfrage(f, meldung, ziel, test, liste, inhalte, fehlend=()):
         teile.append(f"=== VERSUCH {nr} ===\n{bauauftrag.umzaeunen(antwort)}Ende der Testausgabe:\n"
                      + bauauftrag.umzaeunen(ausgabe or "(keine)"))
     teile.append("=== DATEIEN ===\n" + "".join(
-        f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.sprache_aus_dateien([pfad]).zaun)}\n"
+        f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
         for pfad, inhalt in inhalte.items()))
     return "\n\n".join(teile) + "\n"
 
@@ -403,8 +414,9 @@ def neuer_test(wurzel, url, sitzung, f, auftrag, akte, alt, liste, gruen=False):
     zusatz = (f"=== AKTE ===\nUrsache: Test ({ziel}). {akte['grund']}\n\nFix-Plan:\n{akte['plan']}\n\n"
               f"=== ALTER TEST ===\n{bauauftrag.umzaeunen(alt if bestand is None else bestand, 'python')}\n")
     vorlage = frank.testschreiber(auftrag.aendern) if bestand is None else BESTANDSTEST
-    if bestand is not None and wege.sprache_aus_dateien(auftrag.aendern).name == "bash":  # Welle S8c2
-        vorlage = BESTANDSTEST.replace("eines Python-Projekts", "eines Bash-Projekts")
+    sprache = wege.sprache_aus_dateien(auftrag.aendern)
+    if bestand is not None and sprache.name != "python":  # Welle S8c2: Bash; Welle S75c: JavaScript
+        vorlage = BESTANDSTEST.replace("eines Python-Projekts", f"eines {sprache.projekt}-Projekts")
     erg, geladen, gruende = None, None, ""
     for runde in range(1, TEST_RUNDEN + 1):
         text = abnahmetest.anfrage_test(wurzel, auftrag, ziel, vorlage, zusatz + gruende)
@@ -494,19 +506,20 @@ Der Test war ohne Änderung grün, dann ein Satz, warum
 1. <Schritt, so genau, dass Frank ihn umsetzen kann; bei Doppel: nichts zu ändern>"""
 
 
-def _code_endungen():
+def _code_endungen(stack="python"):
     """Die Endungen der Dateien unter src/, die Axel liest: eine je Sprache aus wege.SPRACHEN, wie in frank.pruefe
-    seit Welle S8c2 (Welle S20, BL-436: bis dahin nahm Axel auf dem Weg K29 nur .py)."""
-    return tuple(s.endung for s in wege.SPRACHEN.values())
+    seit Welle S8c2 (Welle S20, BL-436: bis dahin nahm Axel auf dem Weg K29 nur .py); seit Welle S75c dazu Seite und
+    Stil eines Projekts in JavaScript (wege.endungen)."""
+    return wege.endungen(stack)
 
 
-def doppel_kandidaten(text, f, hoechstens=DOPPEL_HOECHSTENS):
+def doppel_kandidaten(text, f, hoechstens=DOPPEL_HOECHSTENS, stack="python"):
     """Die Funde aus dem Beutebuch text, von denen f ein Doppel sein kann (K29, Lücke aus K28): Status beginnt mit
     erledigt, mindestens eine Datei unter src/ mit einer Endung aus _code_endungen in Backticks gemeinsam mit f, ohne
     f selbst; die mit der höchsten Nummer zuerst, höchstens hoechstens. Liste von frank.fund; ein Fund, den frank.fund
     nicht liest, fehlt. Bis Welle S20 nur src/….py: In einem Projekt in Bash gab es nie einen Kandidaten, und jedes
     Doppel ging an den Menschen (BL-436)."""
-    eigene = {p for p in f["dateien"] if p.startswith("src/") and p.endswith(_code_endungen())}
+    eigene = {p for p in f["dateien"] if p.startswith("src/") and p.endswith(_code_endungen(stack))}
     nummern = []
     for zeile in text.replace("\r\n", "\n").split("\n"):
         m = frank._KOPF.match(zeile)
@@ -536,7 +549,7 @@ def anfrage_gruen(f, meldung, ziel, test, kandidaten, inhalte):
              f"=== TEST {ziel} ===\n" + (bauauftrag.umzaeunen(test, "python") if test else "keiner"),
              "=== ERLEDIGTE FUNDE AN DENSELBEN DATEIEN ===\n" + erledigt,
              "=== DATEIEN ===\n" + "".join(
-                 f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.sprache_aus_dateien([pfad]).zaun)}\n"
+                 f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
                  for pfad, inhalt in inhalte.items())]
     return "\n\n".join(teile) + "\n"
 
@@ -561,8 +574,9 @@ def ermittle(wurzel, hm):
     if f["status"] != frank.AN_AXEL:
         raise AxelFalsch(f"{hm}: Status ist {f['status']}, nicht {frank.AN_AXEL}")
     notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+    stack = wege.stack_oder_python(wurzel)  # Welle S75c: in JavaScript auch Seite und Stil
     aendern = auftrag.aendern if auftrag else [p for p in f["dateien"] if p.startswith("src/")
-                                              and p.endswith(_code_endungen()) and (wurzel / p).is_file()]
+                                              and p.endswith(_code_endungen(stack)) and (wurzel / p).is_file()]
     ziel = auftrag.abnahme[0].ziel if auftrag else (f["reproducer"] or "-")
     quelle = wurzel / auftrag.abnahme[0].quelle if auftrag else None
     alt = quelle.read_text(encoding="utf-8") if quelle and quelle.is_file() else ""
@@ -572,7 +586,8 @@ def ermittle(wurzel, hm):
     inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in aendern}
     fehlend = fehlende_namen(wurzel, alt)
     gruen = auftrag is not None and frank.ohne_fix_gruen(wurzel, hm, f["reproducer"]) is not None
-    kandidaten = doppel_kandidaten((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), f) if gruen else []
+    kandidaten = (doppel_kandidaten((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), f, stack=stack)
+                  if gruen else [])
     if gruen:  # Welle S24 (BL-442): Ein Doppel, das sich beweisen lässt, braucht kein Modell und keinen Menschen
         b = doppel.beweis(wurzel, hm)
         if b and b["von"]:

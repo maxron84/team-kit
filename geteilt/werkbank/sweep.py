@@ -14,6 +14,7 @@ import bauauftrag
 import bausteine
 import dienstfelder
 import frank
+import jsteile
 import lmrest
 import lmsteuerung
 import openrouter
@@ -60,17 +61,16 @@ ENDUNGEN = tuple(s.endung for s in wege.SPRACHEN.values())
 
 def _sprache(pfade):
     """Die Sprache der Dateien eines Auftrags: Bash, wenn jede eine .sh ist, sonst Python (Welle S8c1); ein Pfad darf
-    hinter einem Leerzeichen die Namen der Teile tragen."""
-    pfade = [p.split(" ", 1)[0] for p in pfade]
-    return next((s for s in wege.SPRACHEN.values() if s.name != "python" and pfade
-                 and all(p.endswith(s.endung) for p in pfade)), wege.SPRACHEN["python"])
+    hinter einem Leerzeichen die Namen der Teile tragen. Seit Welle S75c wie wege.sprache_aus_dateien, das auch Seite
+    und Stil eines Projekts in JavaScript kennt."""
+    return wege.sprache_aus_dateien(pfade)
 
 
-def dateien(punkt, geaendert):
+def dateien(punkt, geaendert, endungen=ENDUNGEN):
     """Die geänderten Dateien src/*.py und src/*.sh (ENDUNGEN), deren Stamm im Punkt als eigenes Wort steht, groß wie
-    klein (K23)."""
+    klein (K23); seit Welle S75c mit den endungen des Stacks (wege.endungen: in JavaScript auch Seite und Stil)."""
     klein = punkt.lower()
-    return [p for p in geaendert if p.startswith("src/") and p.endswith(ENDUNGEN)
+    return [p for p in geaendert if p.startswith("src/") and p.endswith(endungen)
             and re.search(r"(?<![\w-])" + re.escape(Path(p).stem.lower()) + r"(?![\w-])", klein)]
 
 
@@ -103,7 +103,7 @@ def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
         teile.append("=== ZUSATZPUNKTE FÜR MARV ===\n" + "\n".join(marv))
     teile.append("=== ÄNDERUNGEN ===\n" + (bauauftrag.umzaeunen(diff, "diff") if diff.strip() else "nur neue Dateien"))
     teile.append("=== DATEIEN ===\n" + "".join(
-        f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, _sprache([pfad]).zaun)}\n" for pfad, inhalt in inhalte.items()))
+        f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n" for pfad, inhalt in inhalte.items()))
     return "\n\n".join(teile) + "\n"
 
 
@@ -248,11 +248,19 @@ def alte_inhalte(wurzel, von, pfade):
 def _knoten(pfad, inhalt):
     """Die Funktionen und Klassen oberster Ebene einer Datei als (Name, erste Zeile, letzte Zeile), Zeilen ab 1, mit
     Dekoratoren; in Bash (Welle S8c1) die Funktionen nach bashteile. Leer, wenn sich die Datei nicht lesen lässt."""
-    if pfad.endswith(".sh"):
+    if pfad.endswith((".sh", ".js")):  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach jsteile
+        modul = jsteile if pfad.endswith(".js") else bashteile
         try:
-            alle = bashteile.teile(inhalt)
-        except bashteile.TeilFalsch:
+            alle = modul.teile(inhalt)
+        except modul.TeilFalsch:
             return []
+        if modul is jsteile:
+            knoten, i = [], 0
+            for t in alle:
+                if t.art in ("funktion", "klasse", "zuweisung"):
+                    knoten.append((t.name, i + 1, i + len(t.zeilen)))
+                i += len(t.zeilen)
+            return knoten
         knoten, i = [], 0
         for t in alle:
             if t.art == "funktion":
@@ -325,7 +333,8 @@ def doppel(text, fund, eigene):
                 break
             erwartung.append(z)
         ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
-        if zusage(" ".join(erwartung)) == neu and set(re.findall(r"`(src/[^`]+\.(?:py|sh))`", ort)) == set(eigene):
+        if (zusage(" ".join(erwartung)) == neu
+                and set(re.findall(r"`(src/[^`]+\.(?:py|sh|js|html|css))`", ort)) == set(eigene)):
             return hm
     return None
 
@@ -501,7 +510,7 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
     ohne Antwort). Ein Fund steht erst im Beutebuch und wird zum Auftrag für Frank; ohne roten Test nimmt der Lauf
     ihn wieder heraus."""
     wurzel = Path(wurzel)
-    eigene = dateien(punkt, geaendert)
+    eigene = dateien(punkt, geaendert, wege.endungen(wege.stack_oder_python(wurzel)))
     if not eigene:
         return "ungeprueft", "nicht geprüft — der Punkt nennt keine geänderte Datei unter src/"
     diff = bausteine.git(wurzel, "diff", "--diff-filter=M", von, stand, "--", *eigene)

@@ -54,23 +54,22 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                               "Test rot. Die Fixtures stehen in tests/conftest.py."))
 
 
-# Welle S75a (Kit-BL-395): in einem JavaScript-Projekt bleibt der Test pytest; er ruft den Code über die Brücke.
+# Welle S75a (Kit-BL-395): in einem JavaScript-Projekt bleibt der Test pytest; er ruft den Code über die Brücke. Seit
+# Welle S75c gelten dieselben Regeln für den Reproducer-Test (frank.TESTSCHREIBER_JS).
+REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/. Der Test ruft eine exportierte Funktion über die Brücke zu "
+                  "Node: from jsbruecke import JsFehler, rufe; rufe(\"src/<name>.js\", \"<funktion>\", <argumente>) "
+                  "liefert ihr Ergebnis als Python-Wert (Listen, dicts, Zahlen, Texte, True, False, None). Wirft sie, "
+                  "kommt JsFehler mit name und nachricht: with pytest.raises(JsFehler, match=\"RangeError\").\n"
+                  "- Code am DOM prüft er mit im_dom(\"src/<name>.js\", \"<funktion>\", <argumente>, "
+                  "ereignisse=[(\"#spiel .zelle\", \"click\")]) und den Platzhaltern element(\"main\", id=\"spiel\"), "
+                  "DOKUMENT und merker(\"klicks\") aus jsbruecke. Der Lauf trägt dom (den Baum von body: tag, id, "
+                  "klasse, daten, text oder kinder), aufrufe (je Merker die Argumente seiner Aufrufe) und konsole.\n"
+                  "- Eine Seite (.html) oder einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"<name>\", mit "
+                  "WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe zusagt. Node startet er "
+                  "nie selbst; die Fixtures stehen in tests/conftest.py.")
 AUFTRAG_TEST_JS = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem JavaScript-Projekt")
                    .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                            "stehen in tests/conftest.py.",
-                            "- Der Code ist JavaScript unter src/. Der Test ruft eine exportierte Funktion über die "
-                            "Brücke zu Node: from jsbruecke import JsFehler, rufe; rufe(\"src/<name>.js\", "
-                            "\"<funktion>\", <argumente>) liefert ihr Ergebnis als Python-Wert (Listen, dicts, "
-                            "Zahlen, Texte, True, False, None). Wirft sie, kommt JsFehler mit name und nachricht: "
-                            "with pytest.raises(JsFehler, match=\"RangeError\").\n"
-                            "- Code am DOM prüft er mit im_dom(\"src/<name>.js\", \"<funktion>\", <argumente>, "
-                            "ereignisse=[(\"#spiel .zelle\", \"click\")]) und den Platzhaltern element(\"main\", "
-                            "id=\"spiel\"), DOKUMENT und merker(\"klicks\") aus jsbruecke. Der Lauf trägt dom (den "
-                            "Baum von body: tag, id, klasse, daten, text oder kinder), aufrufe (je Merker die "
-                            "Argumente seiner Aufrufe) und konsole.\n"
-                            "- Eine Seite (.html) oder einen Stil (.css) liest er als Text aus WURZEL / \"src\" / "
-                            "\"<name>\", mit WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe "
-                            "zusagt. Node startet er nie selbst; die Fixtures stehen in tests/conftest.py."))
+                            "stehen in tests/conftest.py.", REGELN_BRUECKE))
 
 
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):

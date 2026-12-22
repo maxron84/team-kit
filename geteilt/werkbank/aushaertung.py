@@ -13,6 +13,7 @@ import bashteile
 import bau
 import bauauftrag
 import bausteine
+import jsteile
 import textmass
 import wege
 from modellwahl import MODELL_GROSS
@@ -265,6 +266,9 @@ def funktion_pruefen(wurzel, plan):
             vorlagen.add(m.group(1) or m.group(2))
     for _, code in re.findall(r"^(`{3,})[ \t]*bash[^\n]*\n(.*?)^\1[ \t]*$", text, re.M | re.S):
         vorlagen.update(bashteile.code_namen(code))
+    # Welle S75c (Kit-BL-395): die Teile der Vorlagen im Zaun javascript (oder js)
+    for _, code in re.findall(r"^(`{3,})[ \t]*(?:javascript|js)[ \t]*\n(.*?)^\1[ \t]*$", text, re.M | re.S):
+        vorlagen.update(jsteile.code_namen(code))
     fehler, hinweise = [], []
     for n in sorted(set(stufen(text))):
         try:
@@ -273,9 +277,16 @@ def funktion_pruefen(wurzel, plan):
             continue
         py = [p for p in auftrag.aendern if p.endswith(".py")]
         sh = [p for p in auftrag.aendern if p.endswith(".sh")]
-        if (py or sh) and not auftrag.funktionen:
-            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh)} ohne Zeile funktion (kein Zaun, keine Teile)")
+        js = [p for p in auftrag.aendern if p.endswith(".js")]  # Welle S75c
+        if (py or sh or js) and not auftrag.funktionen:
+            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js)} ohne Zeile funktion (kein Zaun, keine "
+                            "Teile)")
         oben = set()
+        for p in js:
+            try:
+                oben.update(jsteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))
+            except (OSError, ValueError, jsteile.TeilFalsch):
+                continue
         for p in sh:
             try:
                 oben.update(bashteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))

@@ -64,10 +64,25 @@ def sprache(stack):
 
 def sprache_aus_dateien(pfade):
     """Die Sprache der Dateien eines Auftrags (Welle S8c2): eine aus SPRACHEN außer python, wenn jede Datei ihre Endung
-    trägt, sonst python; ein Pfad darf hinter einem Leerzeichen die Namen der Teile tragen."""
+    trägt oder (Welle S75c) eine ganze Datei der Sprache ist (GANZE: in JavaScript Seite und Stil), sonst python; ein
+    Pfad darf hinter einem Leerzeichen die Namen der Teile tragen."""
     pfade = [p.split(" ", 1)[0] for p in pfade]
     return next((s for s in SPRACHEN.values() if s.name != "python" and pfade
-                 and all(p.endswith(s.endung) for p in pfade)), SPRACHEN["python"])
+                 and all(p.endswith((s.endung, *GANZE.get(s.name, {}))) for p in pfade)), SPRACHEN["python"])
+
+
+def zaun(pfad):
+    """Der Codezaun einer Datei (Welle S75c): bei einer ganzen Datei (GANZE) ihrer, etwa html, sonst der ihrer Sprache;
+    ein Pfad darf hinter einem Leerzeichen die Namen der Teile tragen."""
+    pfad = pfad.split(" ", 1)[0]
+    ganz = next((z for ganze in GANZE.values() for e, z in ganze.items() if pfad.endswith(e)), None)
+    return ganz or sprache_aus_dateien([pfad]).zaun
+
+
+def endungen(stack="python"):
+    """Die Endungen der Dateien unter src/, die die Prüfrollen lesen (Welle S75c): je Sprache aus SPRACHEN ihre, dazu
+    die ganzen Dateien des Stacks (GANZE: in JavaScript Seite und Stil, sonst keine)."""
+    return (*(s.endung for s in SPRACHEN.values()), *GANZE.get(stack, {}))
 
 
 def funktionen(sprache, text):
@@ -103,6 +118,16 @@ def stack(wurzel):
     if wert in STACKS:
         return wert
     raise WegFalsch(f"{DATEI}: stack = {wert}: erlaubt sind {', '.join(STACKS)}")
+
+
+def stack_oder_python(wurzel):
+    """Der Stack wie stack() (Welle S75c); eine werkbank.toml, die sich nicht lesen lässt oder einen fremden Wert
+    trägt, zählt wie keine. Die Prüfrollen lesen daran nur, welche Dateien zum Produkt gehören; was falsch ist, meldet
+    bau."""
+    try:
+        return stack(wurzel)
+    except WegFalsch:
+        return "python"
 
 
 def alte_wege(wurzel):
