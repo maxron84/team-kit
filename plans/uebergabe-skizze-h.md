@@ -831,6 +831,10 @@ Installation 3132 passed; Regressionstests mit `--lokal` 2068 passed); die READM
 gemessen (340 Dateien, 265 Testdateien, 3122 Fälle). Das Update ins Feld kommt auf die
 Freigabe des Owners.
 
+**Dazu notiert (offen), 2026-12-22:** OpenCode als Alternative zu Cline (`BL-435`) kommt in
+den Plan, sobald der Owner mit Cline zufrieden ist. Wörtlich: „Sobald wir mit cline zufrieden sind, planen wir opencode mit ein, ins backlog damit.“
+Bis dahin bleibt Cline der Weg.
+
 ## S69 — Was Kaskade 5 in `Feld L` zeigte (gebaut am 2026-12-22)
 
 Der Owner nach Kaskade 5: „Kaskade 5 ist durch, hat getan was gefragt war, es gibt für

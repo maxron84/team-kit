@@ -365,7 +365,8 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 - **Weitere Sprachen** erst nach einer Probe mit dem Modell (`BL-394` bis
   `BL-396`), Karten für Deutsch, in denen das Modell Rechtschreibung und Ton
   nachschlägt (`BL-468`), ein zweiter Agent auf CPU und RAM (`BL-434`) und
-  OpenCode als Alternative zu Cline (`BL-435`).
+  OpenCode als Alternative zu Cline, sobald der Owner mit Cline zufrieden ist
+  (`BL-435`).
 
 **Offen sind 37 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach

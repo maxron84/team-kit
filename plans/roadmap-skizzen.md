@@ -1327,3 +1327,7 @@ neu geschrieben, wenn seine Attrappe Felder erfindet, und Harry und Marv sehen d
 **S70 gebaut am 2026-12-22**, auf den Entscheid des Owners zu `BL-567`: „A“.
 Ein Frank-Fix passt auf Freigabe des Menschen einen alten Test an, den Axel als Ursache nennt; das Kit
 prüft je Versuch, dass sich darin nur ändert, was der Fix rot macht (`BL-567`).
+
+**Notiert am 2026-12-22**, auf das Wort des Owners: „Sobald wir mit cline zufrieden sind, planen wir opencode mit ein, ins backlog damit.“
+OpenCode als Alternative zu Cline (`BL-435`) kommt in den Plan, sobald der Owner mit Cline zufrieden
+ist; bis dahin bleibt Cline der Weg.
