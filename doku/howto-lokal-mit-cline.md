@@ -532,6 +532,20 @@ Funde, aber kein dritter, der dasselbe mit anderen Worten sagt. Kommt doch ein
 Doppel durch, beweist das Kit es nach Franks Fix ohne Modell und setzt es auf
 überholt.
 
+**Ein Fund über etwas, das sich nicht geändert hat.** Harry und Marv sehen die
+Änderungen der Kaskade als Diff. Über jedem Abschnitt steht, zu welcher
+Funktion die geänderten Zeilen gehören, etwa „geändert: `_cmd_saison` (neu)“.
+Sagt ein Fund, dass etwas bleiben soll, wie es war („die Fehlermeldungen
+bleiben unverändert“), prüft das Kit seinen Test ohne Modell auch am Stand vor
+der Kaskade. Scheitert er dort genauso wie jetzt, hat die Kaskade daran nichts
+geändert, und der Test verlangt etwas, das nie galt. Dann behebt Frank nichts,
+und der Fund wird eine Vermutung mit dem Grund „keine Regression dieser
+Kaskade“. Ein Beispiel: Harry meldete einmal, eine Fehlermeldung von `spieltag`
+sei neu, und sein Test verlangte stattdessen einen Absturz. Die Meldung gab es
+aber schon vorher. Franks „Fix“ entfernte damals die richtige Fehlerbehandlung;
+heute fragt dich der Berater im Abschluss danach, und du sagst „nicht weiter
+verfolgen“.
+
 **Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
 ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
 `notizen/marv/`), und der Berater fragt dich im Abschluss danach. Lief ihr

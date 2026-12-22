@@ -570,6 +570,54 @@ def rot(wurzel, quelle, ziel, block=""):
     return grund is None, erg["ausgabe"] if grund is None else f"{erg['ausgabe']}\n{grund}"
 
 
+# Welle S73 (Kit-BL-573): In Kaskade 7 von `Feld L` meldete Harry, der Diff füge `_cmd_spieltag` eine Behandlung von
+# sqlite3.OperationalError hinzu, entgegen der Zusage „die Fehlermeldungen … bleiben unverändert“. Sie stand dort seit
+# Kaskade 6. Sein Test verlangte einen Traceback, und Frank machte ihn grün, indem er die Behandlung entfernte.
+WIDERLEGT = 9  # auftrag_anlegen: der Fund ist keine Regression dieser Kaskade (keine_regression)
+BLEIBT = re.compile(r"unverändert|unveraendert|ändert sich nicht|ändern sich nicht|\bbleib(?:t|en)\b|wie bisher|"
+                    r"wie vorher|wie vor der Änderung", re.IGNORECASE)
+
+
+def erwartung(block):
+    """Das Feld Erwartung eines Fundblocks mit seinen Folgezeilen, Leerraum einfach; leer, wenn es fehlt."""
+    zeilen = block.replace("\r\n", "\n").split("\n")
+    i = next((j for j, z in enumerate(zeilen) if z.startswith("- **Erwartung**:")), None)
+    if i is None:
+        return ""
+    teile = [zeilen[i][len("- **Erwartung**:"):]]
+    for z in zeilen[i + 1:]:
+        if not z.startswith("  "):
+            break
+        teile.append(z)
+    return " ".join(" ".join(teile).split())
+
+
+def keine_regression(wurzel, f, test, ziel):
+    """Warum der Fund f keine Regression der Kaskade ist, sonst leer (Welle S73, Kit-BL-573). Geprüft wird nur ein
+    Fund mit f["vorher"] (dem Stand vor der Kaskade, von sweep), dessen Erwartung sagt, dass etwas bleibt, wie es ist
+    (BLEIBT): Sein Test (Bytes, als ziel) muss dann vorher grün sein. Scheitert er vor der Kaskade an denselben Fällen,
+    mit derselben Art der Meldung, je an einer Prüfung, wie an HEAD, hat die Kaskade das nicht geändert; der Test
+    verlangt etwas, das vorher nicht galt. Ist er vorher grün, scheitert er vorher anders (etwa weil eine neue Funktion
+    fehlt, auch als Sammelfehler) oder an etwas anderem als einer Prüfung (einem Absturz im Code: den behebt Frank),
+    oder lässt sich ein Stand nicht holen, gilt der Fund wie bisher."""
+    vorher = f.get("vorher")
+    if not vorher or not BLEIBT.search(erwartung(f.get("block", ""))):
+        return ""
+    davor = bausteine.faelle_am_stand(wurzel, vorher, {ziel: test})
+    if not davor or not davor["rot"] or not all(pruefung for _, pruefung in davor["rot"].values()):
+        return ""
+    jetzt = bausteine.faelle_am_stand(wurzel, "HEAD", {ziel: test})
+    if not jetzt or jetzt["rot"] != davor["rot"]:
+        return ""
+    try:
+        kurz = bausteine.git(wurzel, "rev-parse", "--short", vorher).strip()
+    except bausteine.BausteinFehler:
+        kurz = vorher[:7]
+    return (f"keine Regression dieser Kaskade: Die Erwartung sagt, dass etwas bleibt, wie es ist, aber der Test "
+            f"scheitert schon vor der Kaskade (Stand {kurz}) an derselben Prüfung wie jetzt "
+            f"({', '.join(sorted(davor['rot']))}). Er verlangt etwas, das vorher nicht galt (Kit-BL-573).")
+
+
 def ohne_fix_gruen(wurzel, hm, reproducer):
     """Ist der Test des Plans zu hm schon ohne Änderung grün (K29, Lücke aus K28)? Nur wenn die Quelle unter
     plans/frank/ liegt und reproducer unter tests/ fehlt: dann die Ausgabe des Laufs, wenn jeder Test grün ist, sonst
@@ -671,6 +719,11 @@ def auftrag_anlegen(wurzel, f, aendern, lesen):
             _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
             return 6, (f"{hm}: der Test schlägt ohne Fix nicht fehl oder sammelt nicht, Fund nicht nachgestellt; "
                        f"Test: {kopie}\n{ausgabe[-1500:]}")
+        grund = keine_regression(wurzel, f, (wurzel / quelle).read_bytes(), ziel)  # Welle S73 (Kit-BL-573)
+        if grund:
+            kopie = _ablage(wurzel, hm, quelle)
+            _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
+            return WIDERLEGT, f"{hm}: {grund} Test: {kopie}"
         bausteine.committe(wurzel, [plan, quelle] + ([ziel] if vorhanden else []),
                            f"docs(frank): {hm} Auftrag und Reproducer-Test für Frank lokal")
     except BaseException:

@@ -173,6 +173,78 @@ def teiltexte(rolle, punkt, fokus, diff, inhalte):
     return texte
 
 
+_HUNK = re.compile(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def funktionskoepfe(diff, alt, neu):
+    """Der Diff mit Köpfen, die sagen, wo geändert wurde (Welle S73, Kit-BL-573). git schreibt hinter @@ … @@ die
+    Zeile vor dem Abschnitt, etwa def _cmd_spieltag(…), auch wenn darunter eine neue Funktion beginnt; in Kaskade 7
+    von `Feld L` las Harry daraus, die alte Funktion habe sich geändert. Jetzt steht dort „geändert:“ und die
+    Funktionen und Klassen (_knoten), zu denen die geänderten Zeilen gehören: hinzugefügte im neuen Stand, entfernte
+    im alten; „(neu)“, wenn es sie vorher nicht gab, „(entfernt)“, wenn es sie nachher nicht gibt. Ohne solche Zeilen
+    bleibt nur @@ … @@. alt und neu: {Pfad: Inhalt}; fehlt eine Datei darin, verliert ihr Abschnitt nur den Text von
+    git."""
+    raus, pfad, offen = [], None, None
+
+    def schliessen():
+        if offen is None:
+            return
+        kopf = offen["kopf"]
+        if pfad in alt and pfad in neu:
+            k_alt, k_neu = _knoten(pfad, alt[pfad]), _knoten(pfad, neu[pfad])
+            n_alt, n_neu = {k[0] for k in k_alt}, {k[0] for k in k_neu}
+            namen = []
+            for knoten, zeilen in ((k_neu, offen["plus"]), (k_alt, offen["minus"])):
+                for z in zeilen:
+                    for name, a, b in knoten:
+                        if a <= z <= b and name not in namen:
+                            namen.append(name)
+            teile = [n + (" (neu)" if n not in n_alt else " (entfernt)" if n not in n_neu else "") for n in namen]
+            if teile:
+                kopf += " geändert: " + ", ".join(teile)
+        raus.append(kopf)
+        raus.extend(offen["zeilen"])
+
+    for zeile in diff.split("\n"):
+        m = re.match(r"diff --git a/\S+ b/(\S+)$", zeile)
+        h = None if m else _HUNK.match(zeile)
+        if m or h:
+            schliessen()
+            offen = None
+        if m:
+            pfad = m.group(1)
+        if h:
+            offen = {"kopf": h.group(0), "zeilen": [], "minus": [], "plus": [], "alt": int(h.group(1)),
+                     "neu": int(h.group(2))}
+            continue
+        if offen is None:
+            raus.append(zeile)
+            continue
+        offen["zeilen"].append(zeile)
+        if zeile.startswith("+"):
+            offen["plus"].append(offen["neu"])
+            offen["neu"] += 1
+        elif zeile.startswith("-"):
+            offen["minus"].append(offen["alt"])
+            offen["alt"] += 1
+        elif zeile.startswith(" "):
+            offen["alt"] += 1
+            offen["neu"] += 1
+    schliessen()
+    return "\n".join(raus)
+
+
+def alte_inhalte(wurzel, von, pfade):
+    """{Pfad: Inhalt am Stand von} für funktionskoepfe (Welle S73); ein Pfad, den git dort nicht kennt, fehlt."""
+    inhalte = {}
+    for pfad in pfade:
+        try:
+            inhalte[pfad] = bausteine.git(wurzel, "show", f"{von}:{pfad}")
+        except bausteine.BausteinFehler:
+            continue
+    return inhalte
+
+
 def _knoten(pfad, inhalt):
     """Die Funktionen und Klassen oberster Ebene einer Datei als (Name, erste Zeile, letzte Zeile), Zeilen ab 1, mit
     Dekoratoren; in Bash (Welle S8c1) die Funktionen nach bashteile. Leer, wenn sich die Datei nicht lesen lässt."""
@@ -437,6 +509,7 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
         inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in eigene}
     except UnicodeDecodeError as e:
         return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
+    diff = funktionskoepfe(diff, alte_inhalte(wurzel, von, eigene), inhalte)  # Welle S73 (Kit-BL-573)
     # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet
     schon = gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
     text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
@@ -496,6 +569,7 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
     buch.write_text(anhaengen(buch.read_text(encoding="utf-8"), neu), encoding="utf-8", newline="\n")
     try:
         f = frank.fund(buch.read_text(encoding="utf-8"), hm)
+        f["vorher"] = von  # Welle S73 (Kit-BL-573): der Stand vor der Kaskade, für frank.keine_regression
         code, meldung = frank.auftrag_anlegen(wurzel, f, *frank.pruefe(f, wurzel))
         if code == 0:
             bausteine.committe(wurzel, [frank.BEUTEBUCH], f"docs(beute): {NAME[rolle]} lokal: {hm} — {fund['titel']}")
@@ -510,7 +584,8 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
         raise KeyboardInterrupt
     if code == 4:
         raise lmsteuerung.LmStudioFehler(meldung)
-    return "vermutung", f"Vermutung: {vermutung(rolle, plan, i, punkt, neu, f'kein roter Test (Code {code}): {meldung}')}"
+    grund = meldung if code == frank.WIDERLEGT else f"kein roter Test (Code {code}): {meldung}"  # Welle S73
+    return "vermutung", f"Vermutung: {vermutung(rolle, plan, i, punkt, neu, grund)}"
 
 
 def sweep(wurzel, rolle, plan=None, von=None):

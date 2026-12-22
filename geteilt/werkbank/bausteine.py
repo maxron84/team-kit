@@ -457,6 +457,60 @@ def abnahme(wurzel, ziele, frist_s=FRIST_SMOKE_S, stack="python"):
     return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": an_sich}
 
 
+def _art(nachricht):
+    """Die Art einer Meldung aus dem JUnit-Bericht: der Name der Ausnahme vor dem ersten Doppelpunkt, assert …
+    als AssertionError (Welle S73)."""
+    nachricht = nachricht.strip()
+    if nachricht.startswith("assert"):
+        return "AssertionError"
+    kopf = nachricht.split(":", 1)[0].strip()
+    return kopf if re.fullmatch(r"[A-Za-z_][\w.]*", kopf) else (kopf.split() or [""])[0]
+
+
+def faelle_am_stand(wurzel, commit, dateien, frist_s=FRIST_SMOKE_S):
+    """pytest am Stand commit (Welle S73, Kit-BL-573): eine Kopie aus git archive, darin dateien ({Pfad: Bytes}),
+    pytest auf diesen Pfaden; das Projekt bleibt unberührt. Liefert die Schlüssel von abnahme, die frank._urteil liest
+    (code, ausgabe, sammelfehler, gescheitert, fehler, an_sich), und unter rot je gescheiterten Fall die Art seiner
+    Meldung (_art) und ob sie eine Prüfung ist (PRUEFUNG), als {Fall: (Art, Prüfung)}. None, wenn sich der Stand nicht
+    holen lässt."""
+    import io
+    import tarfile
+    archiv = subprocess.run(["git", "-C", str(wurzel), "archive", "--format=tar", commit], capture_output=True,
+                            check=False)
+    if archiv.returncode != 0:
+        return None
+    ort = Path(tempfile.mkdtemp(prefix="werkbank-stand-"))
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archiv.stdout)) as tar:
+            if hasattr(tarfile, "data_filter"):
+                tar.extractall(ort, filter="data")
+            else:  # Python ohne Filter (vor 3.11.4): das Archiv kommt aus dem eigenen Repo
+                tar.extractall(ort)
+        for pfad, inhalt in dateien.items():
+            (ort / pfad).parent.mkdir(parents=True, exist_ok=True)
+            (ort / pfad).write_bytes(inhalt)
+        with tempfile.TemporaryDirectory() as tmp:
+            bericht = Path(tmp) / "bericht.xml"
+            code, text, _ = pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short",
+                                         "-p", "no:cacheprovider", f"--junitxml={bericht}", *dateien], frist_s)
+            rot, an_sich, fehler = {}, [], 0
+            if bericht.is_file():
+                for fall in ET.parse(bericht).getroot().iter("testcase"):
+                    fehlschlag = fall.find("failure")
+                    if fehlschlag is not None:
+                        nachricht = fehlschlag.get("message") or ""
+                        rot[fall.get("name")] = (_art(nachricht), nachricht.lstrip().startswith(PRUEFUNG))
+                        if an_sich_selbst(fehlschlag.text or "", nachricht, list(dateien), ort):
+                            an_sich.append(f"{fall.get('name')}: {(nachricht.splitlines() or [''])[0]}")
+                    elif fall.find("error") is not None:
+                        fehler += 1
+        sammelfehler = code == 2 or bool(re.search(r"^ERROR\s+\S+\.py\s+-|ERROR collecting", text, re.MULTILINE))
+        return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, "gescheitert": len(rot),
+                "fehler": fehler, "an_sich": an_sich, "rot": rot}
+    finally:
+        shutil.rmtree(ort, ignore_errors=True)
+
+
 def index_zuruecksetzen(wurzel, pfade):
     """Nimmt die genannten Pfade aus dem Index; die Arbeitskopie bleibt."""
     if pfade:
