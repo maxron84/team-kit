@@ -775,6 +775,68 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## Abschluss von `Feld L` und `Feld K` (2026-12-22)
+
+Der Owner nach Kaskade 7: „Du darfst dann das […] projekt ein letztes mal analysieren, das wird nicht mehr weiter
+verfolgt, ist in meinen Augen gut gelaufen, wir haben genug verbessern können, weiter mit dem nächsten projekt sobald
+du bereit bist.“ (gemeint `Feld L`). Dann: „Die Erkenntnisse werden ins teamkit zurückgespielt und das projekt
+entfernt, gleiches gilt für das […] projekt.“ (gemeint `Feld K`). Und: „Ich denke als nächstes kommt das Frontend
+lastige dran oder was meinst du?“ Claude: ja, das Frontend (`BL-395`). Darauf: „Yes sir, mach du dein Ding, ich
+warte.“
+
+**Die zweite Hälfte von Kaskade 7**, nur lesend, noch mit dem Kit von S71: Der dritte Lauf von `plan` ging um 21:11
+durch. Bau 21:12 bis 21:13, drei Stufen, jede im ersten Versuch. Harry 21:13 bis 21:19 (drei Punkte, ein Fund),
+Marv 21:19 bis 21:29 (drei Punkte, ein Fund, einmal eine leere Antwort, `BL-570`). Frank 21:32, Abschluss 21:43,
+Kosten 21:44, Handabnahme um 21:51: „A“. Die Vermutung aus Kaskade 6 verwarf der Owner („A“). Was auffiel:
+
+1. **Kein Doppel.** Zwei Funde aus sechs Suchen, beide verschieden; in Kaskade 6 waren es sieben Doppel unter zwölf.
+   Der Abschnitt SCHON GEMELDET aus S71 wirkte.
+2. **HM-25 war echt:** `_simuliere_saison` ließ die Tabelle leer, wenn kein Spieltag mehr offen war. Fix im ersten
+   Versuch.
+3. **HM-24 war falsch, und sein Fix machte den Code schlechter (`BL-573`, offen).** Harry meldete, der Diff füge
+   `_cmd_spieltag` eine Behandlung von `sqlite3.OperationalError` hinzu. Die stand dort seit Kaskade 6; Kaskade 7 hatte
+   die Funktion nicht angefasst. Der Abschnitt im Diff trug im Kopf `def _cmd_spieltag(db_path, rng=None):`, die Zeile
+   davor; darunter stand die neue Funktion `_cmd_saison` mit derselben Behandlung. Harrys Test verlangte einen
+   Traceback. Frank entfernte im zweiten Versuch die Behandlung und schrieb für eine leere Datei die alte Meldung fest
+   hinein, damit ein alter Test grün blieb. Seitdem endet `spieltag` bei einer Datei ohne Tabelle mit einem
+   Traceback. Nachweis an den Commits des Felds: `_cmd_spieltag` ist vor und nach den Stufen von Kaskade 7 gleich; der
+   Fix nimmt `except sqlite3.OperationalError as e:` und die Meldung mit `{e}` heraus.
+4. **Der Closeout:** Beim Schreiben von Antwort 2 und 3 nahm der Berater die Überschriften „## 3.“ und „## 4.“ mit
+   weg. `fakten` nannte die Antwort weiter offen, und er stellte sie in zwei Minuten selbst wieder her. Antwort 2
+   nennt als Ursache der beiden Halte von `plan` die f-Form im Auftrag; die Ursache war der Platzhalter (`BL-572`).
+   Antwort 3 beschreibt den Fix von HM-24 falsch.
+
+**`Feld L` im Ganzen**, vom 20.12. 16:56 bis 22.12. 21:55: sieben Kaskaden, 227 Commits, Python mit sqlite3 und einem
+Dienst im Netz, ganz lokal. Handabnahmen: K1 B (das Programm sollte kein Modell nutzen; daraus Kaskade 2), K2 A mit
+einer Frage zum Ort der Datenbank (daraus Kaskade 3), K3 A, K4 B (der Bezug scheiterte an der echten Antwort; daraus
+Kaskade 5 und `BL-560`), K5 ohne eingetragene Antwort, K6 A, K7 A. 25 Funde: 15 mit Frank-Fix, einer von Hand
+erledigt, neun überholt (acht Doppel und HM-15). Halte von `plan`: sieben in sieben Kaskaden (Fokus, alte Tests, die
+Selbstprüfung, viermal der Wortlaut). Der Bau hielt in keiner Kaskade; zwei Stufen brauchten einen zweiten Versuch.
+
+| Kaskade | Anfragen von `plan` | Halte von `plan` | Fehlversuche im Bau | Harry / Marv | Frank-Fixes | Axel |
+|---|---|---|---|---|---|---|
+| 1 | 10 | 0 | 1 | 3 / 3 | 1 | 0 |
+| 2 | 21 | 1 | 0 | 1 / 1 | 0 | 0 |
+| 3 | 11 | 1 | 0 | 1 / 1 | 4 | 1 |
+| 4 | 15 | 1 | 0 | 3 / 3 | 3 | 3 |
+| 5 | 26 | 2 | 1 | 3 / 2 | 1 | 0 |
+| 6 | 9 | 0 | 0 | 10 / 12 | 4 | 8 |
+| 7 | 26 | 2 | 0 | 3 / 4 | 2 | 0 |
+
+Aus `Feld L` kamen die Wellen S54 bis S72. Die größten: die Einrichtung in einem Rutsch (S56), die Karten für sqlite
+und REST (S57), das Diagramm (S58), Frank-Fixes ohne Kaskade (S64 bis S66, S70), die Suche des Beraters und die
+echte Antwort eines Dienstes (S68, S69), weniger Doppel (S71), ein A für die ganze Kaskade und Platzhalter in {…}
+(S72).
+
+**`Feld K`** war seit dem 2026-12-19 abgeschlossen (S53); seine Erkenntnisse kamen mit den Wellen S1 bis S53 ins Kit.
+Danach kam dort nur noch ein Commit des Owners (am 2026-12-20, die Bahn für PowerShell entfernt). Unter
+`plans/kit-meldungen` lagen drei Meldungen: zwei liegen im Kit unter `plans/meldungen`, die dritte (2026-12-14, die
+Startprüfung hielt mit Exit 3) war ein nie ausgefüllter Entwurf, nur der Titel. Nichts weiter zurückzuspielen.
+
+**Entfernt am 2026-12-22**, auf das Wort des Owners: die Ordner von `Feld L` und `Feld K`, nach diesem Commit. Beide
+ohne Kopie auf GitHub; die Sitzungen von Cline und die Logs von LM Studio liegen außerhalb und bleiben.
+
+
 ## S72 — Was Kaskade 7 in `Feld L` zeigte (gebaut am 2026-12-22)
 
 Der Owner während Kaskade 7: „Lauf läuft, Notiz, der Plan scheiterte mal wieder, dann werde ich ein weiteres mal
