@@ -830,6 +830,11 @@ einer eigenen Zeile an.
 Vor dem Commit die ganze Werkbank-Suite (3193 passed) und die Kit-Suite (2648 passed, rot nur
 `test_bl173`).
 
+**Nachweis S71, am Stand `06c74d5`:** Werkbank-Suite 3193 passed, Kit-Suite 2648 passed, rot nur
+`test_bl173`. `kit-test.sh` grün in 1949 s (Suite der Werkbank in der Installation 3144 passed;
+Regressionstests mit `--lokal` 2068 passed); die README-Zahlen gemessen (340 Dateien, 265
+Testdateien, 3122 Fälle). Das Update ins Feld kommt auf die Freigabe des Owners.
+
 ## S70 — Ein Frank-Fix passt einen alten Test an, der den Fehler festschreibt (gebaut am 2026-12-22)
 
 Nach dem Update fragte ich den Owner (`BL-567`): „Darf ein Frank-Fix künftig Tests einer
