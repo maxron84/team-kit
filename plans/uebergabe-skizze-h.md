@@ -775,11 +775,58 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S74 — Die Probe einer neuen Sprache (gebaut am 2026-12-22)
+
+`BL-394`, entschieden am 2026-12-08 („Vorschlag angenommen.“): vor der Welle einer neuen Sprache fünf bis zehn typische
+Aufgaben über die Werkbank. Am 2026-12-22 der Owner: „Ich denke als nächstes kommt das Frontend lastige dran oder was
+meinst du?“ (Claude: ja), dann „node.js ist installiert, wie lange dauern deine Punkte 2 bis 4?“ und „Du darfst jetzt
+anfangen und der PC bleibt an.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S74 | `probe.py`: `werkbank.py probe <sprache> [--aufgabe <name>]`; `proben/js/`: zehn Aufgaben mit je einer Lösung unter `loesungen/`; beide Installer legen `proben/` mit `--lokal` ab (`pwsh/install.ps1` blind, siehe `plans/windows-nachweis.md`); Anleitung | S |
+
+Eine Aufgabe ist eine Datei mit Titel, Ziel, Befehl, Auftrag, den Dateien, die das Modell sieht, und den Prüfungen,
+die es erst sieht, wenn sie rot sind. Gefragt wird das Modell von `plan` (`lokal/qwen3.8-27b-gsq-rco-72k`, Denkstufe
+medium), bis zu drei Mal; die nächste Anfrage trägt den vorigen Text, den Kern der roten Ausgabe und die Prüfungen,
+wie die Selbstprüfung von `plan`. Je Anfrage eine Zeile im Protokoll (Art `probe`), am Ende ein Bericht unter
+`notizen/probe/`. Die Lösungen prüft die Suite: Mit ihr ist jede Aufgabe grün, ohne sie rot. Damit misst die Probe
+das Modell und nicht einen kaputten Test.
+
+Die zehn Aufgaben für HTML, CSS und JS: ein leeres Gitter, die Nachbarn eines Felds, ein Feld setzen ohne das Gitter
+zu ändern, Werte zählen, das Gitter ins DOM zeichnen (mit einer Attrappe des DOM), ein Klick auf eine Zelle, die Seite
+in HTML, der Stil in CSS, einen Test mit `node:test` schreiben, der vier falsche Fassungen fängt, und einen Fehler aus
+einem roten Test beheben. Der Lauf am 2026-12-22, 23:34 bis 23:36:
+
+| Aufgabe | Ergebnis | Versuche | Sekunden | Token (Denken) |
+|---|---|---|---|---|
+| 01-gitter | gelöst | 1 | 12 | 692 (516) |
+| 02-nachbarn | gelöst | 1 | 10 | 572 (305) |
+| 03-setze | gelöst | 1 | 14 | 809 (655) |
+| 04-zaehle | gelöst | 1 | 23 | 1378 (1192) |
+| 05-zeichne | gelöst | 1 | 16 | 963 (733) |
+| 06-klick | gelöst | 1 | 10 | 567 (411) |
+| 07-seite | gelöst | 1 | 6 | 325 (189) |
+| 08-stil | gelöst | 1 | 6 | 320 (183) |
+| 09-test-schreiben | gelöst | 1 | 12 | 680 (454) |
+| 10-fehler-beheben | gelöst | 1 | 17 | 1001 (673) |
+
+Zehn von zehn im ersten Versuch, zusammen 125 s. Die Sprache trägt, so wie die Werkbank schneidet: eine Funktion je
+Stufe, die Schnittstelle genau. Was die Probe nicht zeigt: große Dateien, viele Stufen, lange Anfragen; das zeigt erst
+das Feld. Damit folgt `BL-395`.
+
+**S74 gebaut** (2026-12-22). 19 Tests, darunter je Aufgabe der Lauf mit und ohne Lösung (mit Node.js). Eine
+Installation mit `--lokal` legt die 20 Dateien unter `proben/` ab; die Werkbank darin gleicht der im Kit Datei für
+Datei. Vor dem Commit die Werkbank-Suite: 3246 passed, rot nur ein Test, der Namen in der Werkbank sucht. Der Kopf
+des neuen Tests zitierte ein Wort des Owners, das wie ein Name aussieht; das Zitat ist gekürzt, beide Tests danach
+grün. Die Kit-Suite: 2648 passed, rot nur `test_bl173`.
+
+
 ## S73 — Kein Fix für eine Änderung, die es nicht gab (gebaut am 2026-12-22)
 
 Der Owner, nachdem er Node.js installiert hatte: „node.js ist installiert, wie lange dauern deine Punkte 2 bis 4?“
 Auf die Antwort (BL-573 rund 2 h, die Probe rund 1,5 h, die Welle für das Frontend 1 bis 1,5 Tage): „Du darfst jetzt
-anfangen und der PC bleibt an. Effort Max.“
+anfangen und der PC bleibt an.“ (dazu die Stufe der Sorgfalt: die höchste)
 
 Gebaut für `BL-573`, aus der letzten Analyse von `Feld L` (Abschnitt „Abschluss von `Feld L` und `Feld K`“, Punkt 3):
 

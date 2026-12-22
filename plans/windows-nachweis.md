@@ -619,6 +619,14 @@ was dastehen muss.
   „[ok] Committet“ und `cd "…"; python team/werkbank/werkbank.py consultant`.
   Ein zweiter Lauf committet nichts. Mit `-NichtInteraktiv` bleibt alles wie
   bisher, ohne Commit.
+- [ ] Welle S74, die Probe einer Sprache (`BL-394`, gebaut 2026-12-22).
+  **Blind geschrieben:** in `pwsh/install.ps1`, in `Kopiere-Werkbank`, die
+  Schleife über die Ordner unter `geteilt\werkbank\proben\` nach
+  `team/werkbank/proben/<sprache>/`, mit `loesungen\`. Von Hand, in einem
+  leeren Repo: `install.ps1 <Repo> -Lokal -OhneSelbsttest`; dann trägt
+  `team\werkbank\proben\js\` zehn Aufgaben und `loesungen\` zehn Lösungen.
+  Die Suite der Werkbank mit `test_bl394_s74_probe_einer_sprache.py`; ohne
+  Node.js überspringen die Fälle, die Node brauchen.
 
 ## Nach dem Lauf
 

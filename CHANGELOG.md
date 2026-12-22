@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Probe einer neuen Sprache** (`BL-394`; Skizze H, Welle S74). `werkbank.py probe js` lässt das lokale Modell
+  zehn typische Aufgaben in HTML, CSS und JS lösen, je mit einem Test und bis zu drei Versuchen, und legt einen
+  Bericht ab. Erst wenn die Probe trägt, lernt das Kit die Sprache. Die erste Probe löste zehn von zehn Aufgaben im
+  ersten Versuch.
+
 - **Ein Frank-Fix passt auf Freigabe einen alten Test an, der den Fehler festschreibt** (`BL-567`; Skizze H,
   Welle S70). Scheitert Frank an einem Test einer früheren Kaskade und nennt Axel ihn als Ursache, fragt der
   Berater den Menschen. Auf A läuft derselbe Frank-Fix noch einmal und ändert Code und Test in einem Zug;

@@ -1345,6 +1345,9 @@ Die Freigabe A gilt nach einem Halt weiter, bis derselbe Befehl dreimal hinterei
 Das zweite und das dritte Feld des local kit sind abgeschlossen und entfernt; was ihre letzte Analyse zeigte, steht im Backlog (`BL-573`).
 Als Nächstes das Frontend in HTML, CSS und JS (`BL-395`), auf die Frage des Owners: „Ich denke als nächstes kommt das Frontend lastige dran oder was meinst du?“
 
-**S73 gebaut am 2026-12-22**, auf das Wort des Owners: „Du darfst jetzt anfangen und der PC bleibt an. Effort Max.“
+**S73 gebaut am 2026-12-22**, auf das Wort des Owners: „Du darfst jetzt anfangen und der PC bleibt an.“
 Harry und Marv sehen im Diff die geänderten Funktionen; ein Fund, der eine Änderung meldet, die es nicht gab, wird
 eine Vermutung statt eines Frank-Fixes (`BL-573`). Als Nächstes die Probe für das Frontend (`BL-394`, `BL-395`).
+
+**S74 gebaut am 2026-12-22**: die Probe einer neuen Sprache (`BL-394`, `werkbank.py probe`). Die erste, für HTML, CSS und JS:
+zehn von zehn Aufgaben im ersten Versuch, zusammen 125 s. Damit folgt die Welle für das Frontend (`BL-395`).
