@@ -826,6 +826,12 @@ Test von HM-11 empfehle ich, sie stehen zu lassen, bis `BL-567` entschieden ist:
 räumt ein Frank-Fix sie weg, ohne A kostet es eine kleine Kaskade. Und nach DuckDuckGo
 fragen: Reicht es, oder SearXNG (`BL-563`)?
 
+**Nachweis S69, am Stand `72b5fbc`:** Werkbank-Suite 3148 passed, Kit-Suite 2648
+passed, rot nur `test_bl173`. `kit-test.sh` grün in 1943 s (Suite der Werkbank in der
+Installation 3101 passed; Regressionstests mit `--lokal` 2068 passed); die README-Zahlen
+gemessen (340 Dateien, 265 Testdateien, 3122 Fälle). Der Owner: „Um 11:50 bin ich schon afk,
+du darfst das update ausnahmsweise daher selbst einspielen.“
+
 ## S68 — Der Berater sucht im Netz und liest die Doku eines Dienstes (gebaut am 2026-12-21)
 
 Der Owner nach S67: „Suchmaschine und REST API Dokus finden und nutzen hat als
