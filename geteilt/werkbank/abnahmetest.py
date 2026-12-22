@@ -54,13 +54,33 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                               "Test rot. Die Fixtures stehen in tests/conftest.py."))
 
 
+# Welle S75a (Kit-BL-395): in einem JavaScript-Projekt bleibt der Test pytest; er ruft den Code über die Brücke.
+AUFTRAG_TEST_JS = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem JavaScript-Projekt")
+                   .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
+                            "stehen in tests/conftest.py.",
+                            "- Der Code ist JavaScript unter src/. Der Test ruft eine exportierte Funktion über die "
+                            "Brücke zu Node: from jsbruecke import JsFehler, rufe; rufe(\"src/<name>.js\", "
+                            "\"<funktion>\", <argumente>) liefert ihr Ergebnis als Python-Wert (Listen, dicts, "
+                            "Zahlen, Texte, True, False, None). Wirft sie, kommt JsFehler mit name und nachricht: "
+                            "with pytest.raises(JsFehler, match=\"RangeError\").\n"
+                            "- Code am DOM prüft er mit im_dom(\"src/<name>.js\", \"<funktion>\", <argumente>, "
+                            "ereignisse=[(\"#spiel .zelle\", \"click\")]) und den Platzhaltern element(\"main\", "
+                            "id=\"spiel\"), DOKUMENT und merker(\"klicks\") aus jsbruecke. Der Lauf trägt dom (den "
+                            "Baum von body: tag, id, klasse, daten, text oder kinder), aufrufe (je Merker die "
+                            "Argumente seiner Aufrufe) und konsole.\n"
+                            "- Eine Seite (.html) oder einen Stil (.css) liest er als Text aus WURZEL / \"src\" / "
+                            "\"<name>\", mit WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe "
+                            "zusagt. Node startet er nie selbst; die Fixtures stehen in tests/conftest.py."))
+
+
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
-    """AUFTRAG_TEST_BASH statt AUFTRAG_TEST, wenn das Projekt den Stack bash hat (Welle S8b1); eine andere Vorlage
-    bleibt, ebenso jede, wenn werkbank.toml nicht passt (das meldet bau)."""
+    """AUFTRAG_TEST_BASH statt AUFTRAG_TEST, wenn das Projekt den Stack bash hat (Welle S8b1), AUFTRAG_TEST_JS beim
+    Stack js (Welle S75a); eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml nicht passt (das meldet bau)."""
     try:
-        return AUFTRAG_TEST_BASH if vorlage is AUFTRAG_TEST and wege.stack(wurzel) == "bash" else vorlage
+        stack = wege.stack(wurzel) if vorlage is AUFTRAG_TEST else None
     except wege.WegFalsch:
         return vorlage
+    return {"bash": AUFTRAG_TEST_BASH, "js": AUFTRAG_TEST_JS}.get(stack, vorlage)
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "

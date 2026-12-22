@@ -3,6 +3,8 @@ erst den Schnitt der Stufen, dann je Stufe die Vorlage, dann den Fokus. Das Prog
 Antwort, setzt den Plan zusammen und lässt danach je Stufe den Abnahmetest schreiben, mit demselben Modell."""
 import ast
 import contextlib
+import dataclasses
+import json
 import os
 import re
 import shutil
@@ -18,6 +20,7 @@ import abschluss
 import bau
 import bausteine
 import bashteile
+import jsteile
 import kitpfade
 import aushaertung
 import bauauftrag
@@ -53,8 +56,33 @@ def _mit_ordnern(text):
     if tests != "tests":
         text = re.sub(r"(?<![\w/.])tests/", tests + "/", text)
     return text
-_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|md|toml|txt|json))`")
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|html|css|md|toml|txt|json))`")
 PY = wege.SPRACHEN["python"]
+
+
+def _endungen(sprache):
+    """Die Endungen der Dateien, die eine Stufe in der Sprache schreibt (Welle S75b, Kit-BL-395): die der Sprache, in
+    JavaScript dazu Seite und Stil (wege.GANZE)."""
+    return (sprache.endung, *wege.GANZE.get(sprache.name, {}))
+
+
+def _fuer(sprache, s):
+    """Die Sprache einer Stufe (Welle S75b): in einem Projekt in JavaScript für eine Seite oder einen Stil
+    (wege.GANZE) die Sprache mit deren Zaun und Endung, ohne Syntaxprüfung; sonst die des Projekts."""
+    ganze = wege.GANZE.get(sprache.name, {})
+    endung = Path(str(s.get("datei") or "")).suffix
+    if endung in ganze:
+        return dataclasses.replace(sprache, endung=endung, zaun=ganze[endung], syntax=())
+    return sprache
+
+
+def _code_der_vorlage(text):
+    """Der Code im ersten Codezaun eines Stufentexts; eine Seite oder ein Stil (Zaun html oder css, Welle S75b) als
+    eine Zeichenkette in JavaScript, damit der Wortlaut-Abgleich ihren ganzen Text als eine Zeichenkette sieht."""
+    zaun = _CODE.findall(text)[0]
+    if zaun[1] in ("html", "css"):
+        return json.dumps(zaun[2], ensure_ascii=False) + ";\n"
+    return zaun[2]
 
 
 def _stamm(sprache):
@@ -403,6 +431,8 @@ def _datei_zeilen(p, rel, sprache=PY):
     Ebene eine eingerückte Zeile; in Bash (Welle S8b1) die erste Kommentarzeile nach dem Shebang und je Teil eine
     Zeile (name(), NAME= oder start). Eine Datei, die sich nicht lesen lässt, steht mit (nicht lesbar) da."""
     text = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
+    if sprache.name == "js":  # Welle S75b (Kit-BL-395)
+        return _js_zeilen(p, rel, text)
     if sprache.name != "python":
         try:
             teile = bashteile.teile(text)
@@ -434,6 +464,36 @@ def _datei_zeilen(p, rel, sprache=PY):
     return zeilen
 
 
+def _js_zeilen(p, rel, text):
+    """Die Zeilen einer Datei in JavaScript in der Übersicht (Welle S75b): der Pfad und die erste Zeile des Kommentars
+    oben, darunter je Teil eine Zeile (die Zeile der Deklaration ohne Rumpf, class Name oder Name =); eine Seite oder
+    ein Stil als eine Zeile."""
+    if p.suffix != ".js":
+        return [f"{rel}: {'die Seite' if p.suffix == '.html' else 'der Stil'} ({p.suffix[1:].upper()}, als Ganzes)"]
+    try:
+        alle = jsteile.teile(text)
+    except jsteile.TeilFalsch:
+        return [f"{rel} (nicht lesbar)"]
+    kommentar = next((z.strip().lstrip("/*").strip(" */") for z in text.split("\n")[:12]
+                      if z.strip().startswith(("//", "/*", "*")) and z.strip().lstrip("/*").strip(" */")), "")
+    zeilen = [f"{rel}: {kommentar}"]
+    for t in alle:
+        kopf = next((z.strip() for z in t.zeilen if z.strip() and not z.strip().startswith(("//", "/*", "*"))), "")
+        if t.art == "funktion":
+            zeilen.append("  " + kopf.split("{")[0].strip())
+        elif t.art == "klasse":
+            zeilen.append(f"  class {t.name}")
+        elif t.art == "zuweisung":
+            zeilen.append(f"  {t.name} =")
+    return zeilen
+
+
+def _dateien_der_sprache(src, wurzel, sprache):
+    """Die Dateien unter src mit einer Endung aus _endungen, sortiert nach dem Pfad relativ zur Wurzel."""
+    return sorted((p for e in _endungen(sprache) for p in src.rglob(f"*{e}")),
+                  key=lambda q: q.relative_to(wurzel).as_posix())
+
+
 def uebersicht(wurzel, text="", sprache=PY):
     """Die Übersicht über src/: ist die Token-Zahl der flachen Übersicht nicht mehr als GRENZE_UEBERSICHT_TOKEN,
     die flache Übersicht; sonst gestaffelt \u2014 je Ordner mit .py-Dateien (in Bash .sh) direkt in ihm eine Zeile
@@ -444,7 +504,7 @@ def uebersicht(wurzel, text="", sprache=PY):
     wurzel = Path(wurzel)
     src = wurzel / kitpfade.produktivcode()
     ordner_dateien = {}
-    for p in sorted(src.rglob(f"*{sprache.endung}"), key=lambda q: q.relative_to(wurzel).as_posix()):
+    for p in _dateien_der_sprache(src, wurzel, sprache):  # Welle S75b: in JavaScript auch .html und .css
         ordner = p.parent.relative_to(wurzel).as_posix()
         ordner_dateien.setdefault(ordner, []).append(p)
     zeilen = [f"{o}/ ({len(d)} Module)" for o, d in sorted(ordner_dateien.items())]
@@ -461,8 +521,7 @@ def _uebersicht_flach(wurzel, sprache=PY):
     zur Wurzel): je Datei die Zeilen aus _datei_zeilen."""
     wurzel = Path(wurzel)
     zeilen = []
-    for p in sorted((wurzel / kitpfade.produktivcode()).rglob(f"*{sprache.endung}"),
-                    key=lambda q: q.relative_to(wurzel).as_posix()):
+    for p in _dateien_der_sprache(wurzel / kitpfade.produktivcode(), wurzel, sprache):
         zeilen += _datei_zeilen(p, p.relative_to(wurzel).as_posix(), sprache)
     return "\n".join(zeilen) + "\n"
 
@@ -494,7 +553,9 @@ def schnitt_lesen(text, wurzel, sprache=PY):
     stufen, fehler, angelegt = [], [], set()
     gestaffelt = _uebersicht_grenze(wurzel, *_s(sprache))
     prod = kitpfade.produktivcode()  # Welle S5c: im Kit aus TEAM_PRODUKTIVCODE (Vorgabe src)
-    pr, st, en = re.escape(prod), _stamm(sprache), re.escape(sprache.endung)
+    pr, st = re.escape(prod), _stamm(sprache)
+    en = "(?:" + "|".join(re.escape(e) for e in _endungen(sprache)) + ")"  # Welle S75b: .js, .html, .css
+    ganze = tuple(wege.GANZE.get(sprache.name, {}))
     for zeile in text.replace("\r\n", "\n").split("\n"):
         m = re.fullmatch(r"#{2,4} *Stufe +(\d+)[ :\u2013\u2014-]*(.*?) *", zeile.strip())
         if m:
@@ -542,15 +603,21 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                             f"{wo}: {d} ist eine Datei in einem Unterordner von {prod}/, Unterordner erst "
                             f"ab der gestaffelten Übersicht")
                 else:
-                    fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/<name>{sprache.endung}"))
+                    fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/<name>"
+                                                f"{' oder '.join(_endungen(sprache))}"))
             if s["neu"]:
                 angelegt.add(d)
+            elif ganze and d.endswith(ganze):
+                if s["funktionen"]:  # Welle S75b: eine Seite oder ein Stil hat keine Teile
+                    fehler.append(f"{wo}: {d} schreibt die Stufe als Ganzes, ohne Zeile funktion")
             elif not s["funktionen"]:
                 fehler.append(f"{wo}: aendern ohne Zeile funktion")
         if sprache.name == "python":  # Welle S61 (Kit-BL-546): der Startblock gehört zu main
             s["funktionen"] = list(dict.fromkeys("main" if re.search(r"__main__|__name__", w) else w
                                                  for w in s["funktionen"]))
         falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name == "python" else
+                                                         re.fullmatch(r"[A-Za-z_$][\w$]*", w)
+                                                         if sprache.name == "js" else
                                                          re.fullmatch(r"[A-Za-z_][\w:.-]*", w))]
         if falsch:
             fehler.append(f"{wo}: funktion {', '.join(falsch)} ist kein Name")
@@ -590,6 +657,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     fehler, zaeune = [], _CODE.findall(text)
     if len(zaeune) != 1:
         fehler.append(f"genau ein Codeblock, gefunden {len(zaeune)}")
+    elif sprache.name == "js":  # Welle S75b (Kit-BL-395)
+        fehler += _js_vorlage_fehler(zaeune[0], neu, sprache)
     elif sprache.name != "python":
         if zaeune[0][1] != sprache.zaun:
             fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht {sprache.zaun}")
@@ -641,14 +710,39 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     return text
 
 
+def _js_vorlage_fehler(zaun, neu, sprache):
+    """Die Fehler einer Vorlage in JavaScript (Welle S75b): der Zaun nicht der der Stufe (javascript, bei einer Seite
+    html, bei einem Stil css; js gilt wie javascript), leer; ein Modul besteht node --check (jsteile.syntaxfehler),
+    und bei aendern trägt es nur ganze Teile und import (jsteile.einsetzen)."""
+    art = "javascript" if zaun[1] == "js" else zaun[1]
+    if art != sprache.zaun:
+        return [f"der Codeblock ist {zaun[1] or 'ohne Sprache'}, nicht {sprache.zaun}"]
+    if not zaun[2].strip():
+        return ["der Codeblock ist leer"]
+    if art != "javascript":
+        return []
+    syntax = jsteile.syntaxfehler(zaun[2])
+    if syntax:
+        return [f"der Code besteht node --check nicht: {syntax}"]
+    if not neu:
+        try:
+            jsteile.einsetzen("", zaun[2], neu=False)
+        except jsteile.TeilFalsch as e:
+            return [str(e)]
+    return []
+
+
 def zaun_namen(text, sprache=PY):
     """Die Namen für den Zaun bauauftrag einer Stufe aendern aus ihrem Text (K33, Entscheid des Owners): je Knoten oberster
     Ebene im ersten Codezaun python die Namen, die er bindet (selbstpruefung._namen), in ihrer Folge, jeder einmal;
     import und Docstring bringen keinen. Ohne Codezaun python oder mit Code, der kein Python ist, leer. In Bash (Welle
     S8b1) die Teile aus dem ersten Codezaun bash (bashteile): Funktionen, Zuweisungen und START."""
-    zaeune = [z for z in _CODE.findall(text.replace("\r\n", "\n")) if z[1] == sprache.zaun]
+    zaeune = [z for z in _CODE.findall(text.replace("\r\n", "\n"))
+              if z[1] == sprache.zaun or (sprache.name == "js" and z[1] == "js")]
     if not zaeune:
         return []
+    if sprache.name == "js":  # Welle S75b: die Teile eines Moduls; Seite und Stil haben keine
+        return jsteile.code_namen(zaeune[0][2])
     if sprache.name != "python":
         return bashteile.code_namen(zaeune[0][2])
     try:
@@ -890,6 +984,71 @@ RUNDE_FRUEHER_BASH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Bash-
     "es will, ist das Urteil Test.\n")
 
 
+# Welle S75b (Kit-BL-395): dieselben Vorgaben für ein Projekt in JavaScript: ES-Module unter src/, dazu die Seite und
+# ihr Stil als ganze Dateien. Die Tests bleiben pytest und rufen den Code über die Brücke zu Node (jsbruecke).
+SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Browser mit HTML, CSS und JavaScript als "
+              "ES-Module, ohne Pakete. Schneide den Auftrag unten in Stufen. Jede Stufe setzt später ein kleines "
+              "lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei und einen Abnahmetest und "
+              "antwortet mit Blöcken SEARCH/REPLACE.\n\n"
+              "Regeln:\n"
+              "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an: ein Modul src/<name>.js, die "
+              "Seite src/<name>.html oder ihren Stil src/<name>.css.\n"
+              "- Die Logik (Regeln, Rechnen, Zustand) steht in Funktionen ohne DOM; was das DOM baut oder Ereignisse "
+              "verdrahtet, steht in eigenen Funktionen, die document und das Element als Argument bekommen. Ein Modul "
+              "src/main.js verdrahtet beim Laden der Seite.\n"
+              "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen; "
+              "die Seite und ihr Stil sind je eine Stufe.\n"
+              "- Erst die Bausteine, dann ihre Verdrahtung; jede Verdrahtung in einer bestehenden Datei ist eine "
+              "eigene Stufe.\n"
+              "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er "
+              "nur eine kleine Änderung verlangt (Kit-BL-457).\n"
+              "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst.\n"
+              "- Halte die Schnittstelle aus dem Auftrag ein: Dateien, Namen, Aufrufe und Texte.\n"
+              f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
+              "Antworte nur mit den Stufen, je genau so:\n"
+              f"## Stufe <n> {STRICH} <Titel>\n"
+              "neu: src/<name>.js   (oder aendern: src/<name>.js; ebenso .html und .css)\n"
+              "funktion: <Name>, <Name>   (bei aendern eines Moduls Pflicht: jede Funktion, Klasse oder Konstante "
+              "oberster Ebene, die die Stufe ändert oder anlegt; bei .html und .css keine, die Stufe schreibt die "
+              "ganze Datei)\n"
+              "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
+VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den Text einer Stufe aus dem Schnitt "
+              "unten. Ein kleines lokales Modell setzt ihn um: Es bekommt deinen Text, die Datei und einen "
+              "Abnahmetest und übernimmt deinen Code wörtlich.\n\n"
+              "Antworte genau so, ohne Überschrift:\n"
+              "**Umsetzung:** <was die Stufe baut; bei neu die neue Datei mit genau diesem Inhalt. Nenne jede Funktion "
+              "aus einem anderen Modul, die der Code aufruft, mit Aufruf und Rückgabe. Schließe mit: Alles andere "
+              "bleibt, wie es ist.>\n\n"
+              f"{ZAUN}javascript\n<der ganze Code der Stufe: vollständige Funktionen, ohne Auslassung; bei einer "
+              f"Seite der Zaun html, bei einem Stil css>\n{ZAUN}\n\n"
+              "Regeln:\n"
+              "- Genau ein Codeblock, kein Test.\n"
+              "- Ein Modul ist ein ES-Modul ohne Pakete: import mit dem Pfad samt .js, etwa import { regeln } from "
+              "\"./regeln.js\"; jede Funktion, die ein Test oder ein anderes Modul ruft, mit export.\n"
+              "- Bei aendern eines Moduls nur ganze Teile: Funktion, Klasse, const oder let mit einem Namen, import. "
+              "Jeder ersetzt den gleichnamigen der Datei an seiner Stelle; ein neuer kommt dazu, eine Konstante vor "
+              "die erste Funktion, eine Funktion hinter die letzte, ein import hinter den letzten. Was du änderst, "
+              "steht ganz da.\n"
+              "- Jede Deklaration steht allein in ihren Zeilen und endet mit ; oder mit der Klammer, die ihren Rumpf "
+              "schließt.\n"
+              "- Eine Seite (.html) und ein Stil (.css) stehen immer ganz da, auch bei aendern. Die Seite lädt ihr "
+              "Skript mit <script type=\"module\" src=\"main.js\"></script>.\n"
+              "- Die Logik ohne DOM; was ein Test festlegen muss (Zufall, Uhr), kommt als Argument.\n"
+              "- Das DOM nur über document.createElement, textContent, className, classList, dataset, setAttribute, "
+              "append, appendChild, replaceChildren und addEventListener; kein innerHTML (außer = \"\" zum Leeren) "
+              "und kein document.write.\n"
+              "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
+              "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut mit throw new Error "
+              "(oder RangeError, TypeError), nie still.\n"
+              "- Zeilen höchstens 120 Zeichen.\n")
+FOKUS_JS = FOKUS.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(
+    "der Dateiname <modul>.py steht", "das Modul <modul>.js steht")
+RUNDE_JS = RUNDE.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(
+    "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);")
+RUNDE_FRUEHER_JS = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(
+    "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);")
+
+
 def vorgaben(sprache=PY, wurzel=None):
     """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1), dazu
     runde_frueher (Welle S10b). Mit wurzel steht in jeder das Präfix des Projekts statt wissen.BEISPIEL_PRAEFIX
@@ -897,6 +1056,9 @@ def vorgaben(sprache=PY, wurzel=None):
     if sprache.name == "python":
         werte = {"schnitt": SCHNITT, "vorlage": VORLAGE, "fokus": FOKUS, "runde": RUNDE,
                  "runde_frueher": RUNDE_FRUEHER}
+    elif sprache.name == "js":  # Welle S75b (Kit-BL-395)
+        werte = {"schnitt": SCHNITT_JS, "vorlage": VORLAGE_JS, "fokus": FOKUS_JS, "runde": RUNDE_JS,
+                 "runde_frueher": RUNDE_FRUEHER_JS}
     else:
         werte = {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
                  "runde_frueher": RUNDE_FRUEHER_BASH}
@@ -1344,14 +1506,14 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, sprache)  # Kit-BL-565
 
     def fehlen(liste):
-        codes = [_CODE.findall(x)[0][2] for x in liste]
+        codes = [_code_der_vorlage(x) for x in liste]  # Welle S75b: Seite und Stil als eine Zeichenkette
         return {x for _, x, _ in selbstpruefung.fehlende(stuecke, codes, *(k.name for k in _s(sprache)))}
 
     def lesen(text, i, s):
-        neu = vorlage_lesen(text, s["neu"], *_s(sprache))
+        neu = vorlage_lesen(text, s["neu"], *_s(_fuer(sprache, s)))
         weg = sorted(fehlen(texte[:i] + [neu] + texte[i + 1:]) - fehlen(texte))
         if weg:
-            raise NichtInForm(" ".join(wortlaut_fehler(x, _CODE.findall(neu)[0][2], *_s(sprache)) for x in weg))
+            raise NichtInForm(" ".join(wortlaut_fehler(x, _code_der_vorlage(neu), *_s(sprache)) for x in weg))
         return neu
 
     for i, s in enumerate(schnitt):
@@ -1613,10 +1775,13 @@ def stand_vor(wurzel, schnitt, texte, nr):
         if alt is None and not s["neu"]:
             pfad = Path(wurzel) / datei
             alt = pfad.read_text(encoding="utf-8") if pfad.is_file() else ""
-        setzen = bashteile.einsetzen if datei.endswith(".sh") else selbstpruefung.einsetzen
+        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen}.get(Path(datei).suffix,
+                                                                            selbstpruefung.einsetzen)
+        if Path(datei).suffix in {e for ganze in wege.GANZE.values() for e in ganze}:  # Welle S75b: als Ganzes
+            setzen = selbstpruefung._ganz
         try:
             stand[datei] = setzen(alt or "", zaeune[0][2], s["neu"])
-        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch):
+        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch):
             continue
     return stand
 
@@ -1685,10 +1850,11 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
         else:
             anfrage = (anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe) if frueher is None
                        else anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe))
+            sp = _fuer(a.get("sprache", PY), s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
             with openrouter.sitzung(url, wurzel) as sitzung:
                 sitzung.modell(MODELL)
                 antwort, _ = fragen(url, anfrage,
-                                    lambda t: runde_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
+                                    lambda t, sp=sp: runde_lesen(t, s["neu"], *_s(sp)), notizen,
                                     f"{a['plan']}#runde-{s['nr']}")
         if antwort is None:
             continue
@@ -1783,7 +1949,7 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
     src, codes = wurzel / kitpfade.produktivcode(), []
     if not src.is_dir():
         return codes
-    for p in sorted(src.rglob(f"*{sprache.endung}")):
+    for p in sorted(p for e in _endungen(sprache) for p in src.rglob(f"*{e}")):
         rel = p.relative_to(wurzel).as_posix()
         if rel in ganz:
             continue
@@ -1793,6 +1959,11 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
             continue
         if sprache.name == "python":
             rest = _ohne_namen(text, ersetzt.get(rel, set()))
+        elif p.suffix != sprache.endung:  # Welle S75b: eine Seite oder ein Stil als eine Zeichenkette
+            rest = json.dumps(text, ensure_ascii=False) + ";\n"
+        elif sprache.name == "js":
+            zeilen = jsteile._rest(text, ersetzt.get(rel, set()))
+            rest = None if zeilen is None else "\n".join(zeilen)
         else:
             zeilen = bashteile._rest(text, ersetzt.get(rel, set()))
             rest = None if zeilen is None else "\n".join(zeilen)
@@ -1841,7 +2012,7 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
     stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, a.get("sprache", PY))
     while True:
         je = {}
-        for _, stueck, i in selbstpruefung.fehlende(stuecke, [_CODE.findall(t)[0][2] for t in texte],
+        for _, stueck, i in selbstpruefung.fehlende(stuecke, [_code_der_vorlage(t) for t in texte],
                                                     *(s.name for s in _s(a.get("sprache", PY)))):
             je.setdefault(i, []).append(stueck)
         offen = [i for i in sorted(je) if rest[schnitt[i]["nr"]] > 0]
@@ -1850,12 +2021,13 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
         for i in offen:
             s = schnitt[i]
             rest[s["nr"]] -= 1
-            fehler = [wortlaut_fehler(x, _CODE.findall(texte[i])[0][2], *_s(a.get("sprache", PY)))
+            fehler = [wortlaut_fehler(x, _code_der_vorlage(texte[i]), *_s(a.get("sprache", PY)))
                       for x in je[i]]
             meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
                                                      fehler, MODELL)
+            sp = _fuer(a.get("sprache", PY), s)  # Welle S75b
             text, _ = fragen(url, meldung,
-                             lambda t: vorlage_lesen(t, s["neu"], *_s(a.get("sprache", PY))), notizen,
+                             lambda t, sp=sp: vorlage_lesen(t, s["neu"], *_s(sp)), notizen,
                              f"{a['plan']}#wortlaut-{s['nr']}")
             if text is not None:
                 texte[i] = text
@@ -1906,8 +2078,9 @@ def _lauf(wurzel, a, url, notizen, stand):
             return 6, f"Schnitt nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
         stand["schnitt"], texte = schnitt, stand["texte"]
         for s in schnitt:
+            sp = _fuer(sprache, s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
             text, fehler = fragen(url, anfrage_vorlage(a, wurzel, schnitt, texte, s),
-                                  lambda t: vorlage_lesen(t, s["neu"], *_s(sprache)), notizen,
+                                  lambda t, sp=sp: vorlage_lesen(t, s["neu"], *_s(sp)), notizen,
                                   f"{a['plan']}#stufe-{s['nr']}")
             if text is None:
                 return 6, f"Stufe {s['nr']} nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"

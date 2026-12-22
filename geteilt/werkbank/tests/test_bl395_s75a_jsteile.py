@@ -144,7 +144,7 @@ def test_zeichenketten_und_muster():
 def test_syntaxfehler():
     assert jsteile.syntaxfehler("export function f(a) {\n  return a + 1;\n}\n") is None
     fehler = jsteile.syntaxfehler("export function f(a) {\n  return a + ;\n}\n")
-    assert fehler and "SyntaxError" in fehler and "    at " not in fehler, fehler
+    assert fehler == "Zeile 2: SyntaxError: Unexpected token ';' (in: return a + ;)", fehler
 
 
 def test_ohne_node(monkeypatch):

@@ -475,8 +475,8 @@ def muster(code):
 
 def syntaxfehler(code):
     """Der Syntaxfehler eines Codes als ES-Modul nach `node --input-type=module --check` (über stdin: Eine Datei .js
-    prüft Node 20 ohne package.json mit "type": "module" nicht verlässlich), ohne die Zeilen des Stacks; None, wenn er
-    passt. Ohne node der Satz, dass es fehlt."""
+    prüft Node 20 ohne package.json mit "type": "module" nicht verlässlich) in einer Zeile: Zeile <n>: <Fehler> (in:
+    <die Zeile des Codes>); None, wenn er passt. Ohne node der Satz, dass es fehlt."""
     node = shutil.which("node")
     if not node:
         return "Node.js fehlt: node ist nicht im PATH."
@@ -487,6 +487,12 @@ def syntaxfehler(code):
         return f"node --check nicht gelaufen: {e}"
     if lauf.returncode == 0:
         return None
-    zeilen = [z for z in (lauf.stderr or lauf.stdout).splitlines()
-              if z.strip() and not z.startswith("    at ") and not z.startswith("Node.js v")]
-    return "\n".join(zeilen).strip() or f"node --check: Code {lauf.returncode}"
+    text = lauf.stderr or lauf.stdout
+    stelle = re.search(r"\[stdin\]:(\d+)", text)
+    art = next((z.strip() for z in text.splitlines() if re.match(r"\s*\w*Error\b", z)), "")
+    if not stelle or not art:
+        zeilen = [z for z in text.splitlines() if z.strip() and not z.startswith(("    at ", "Node.js v"))]
+        return " ".join(" ".join(zeilen).split()) or f"node --check: Code {lauf.returncode}"
+    nummer = int(stelle.group(1))
+    zeile = code.replace("\r\n", "\n").split("\n")[nummer - 1].strip() if nummer <= code.count("\n") + 1 else ""
+    return f"Zeile {nummer}: {art}" + (f" (in: {zeile[:100]})" if zeile else "")
