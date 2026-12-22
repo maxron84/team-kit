@@ -1719,6 +1719,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein A reicht für die ganze Kaskade, auch nach einem Halt; `plan` kennt Platzhalter in geschweiften Klammern**
+  (`BL-571`, `BL-572`; Skizze H, Welle S72). Mit der Freigabe A richtet der Berater nach einem Halt, was er belegen
+  kann, sagt es in einem Satz und fährt denselben Befehl ohne neue Frage wieder; erst nach dem dritten Halt desselben
+  Befehls fragt er. Im Feld fragte er nach zwei Halten von `plan` zweimal neu, obwohl A galt. Ein Platzhalter wie
+  `{name}` in einem Text des Auftrags steht jetzt wie `<name>` für einen Wert, auch im Code der Vorlagen; im Feld
+  hielt `plan` zweimal an „Rang {i}. {name}: {punkte} Punkte“, obwohl der Code die Zeile richtig schrieb.
+
 - **Harry und Marv melden nicht noch einmal, was schon offen ist; der Closeout findet die Tests je Punkt**
   (`BL-568`, `BL-569`; Skizze H, Welle S71). Der Auftrag eines Punkts nennt jetzt die offenen Funde mit
   Titel und der Stelle im Code; derselbe Fehler an einer weiteren Stelle bleibt ein eigener Fund. Im Feld

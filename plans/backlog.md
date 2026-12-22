@@ -178,7 +178,9 @@ eine Suche für den Berater und REST-Dokus finden und nutzen, gebaut mit Welle S
 teilweise, offen das Urteil nach dem Feldtest; `BL-564` abgetragen); was Kaskade 5 zeigte, Welle S69
 (`BL-565`, `BL-566`, abgetragen); ein Frank-Fix passt auf Freigabe des Menschen einen Test an, der den
 Fehler festschreibt, Welle S70 (`BL-567`, abgetragen); was Kaskade 6 zeigte, Welle S71 (`BL-568`, `BL-569`,
-abgetragen); offen dazu die leeren Antworten des Modells (`BL-570`).
+abgetragen); offen dazu die leeren Antworten des Modells (`BL-570`). Was Kaskade 7 zeigte, Welle S72: Auf Wunsch
+des Owners gilt die Freigabe A auch nach einem Halt weiter, und `plan` kennt Platzhalter in {…} (`BL-571`, `BL-572`,
+abgetragen).
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

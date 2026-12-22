@@ -775,6 +775,62 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S72 — Was Kaskade 7 in `Feld L` zeigte (gebaut am 2026-12-22)
+
+Der Owner während Kaskade 7: „Lauf läuft, Notiz, der Plan scheiterte mal wieder, dann werde ich ein weiteres mal
+gefragt ob ich den Lauf starten möchte, das reicht wenn ich einmal A wähle für JA.“
+
+Nachgesehen, nur lesend, während der dritte Lauf von `plan` lief. Das Update auf S71 spielte der Owner um 19:46
+selbst ein. Auf „Vorschläge?“ schlug der Berater um 19:49 vier Schnitte vor (A die ganze Saison, B ein Seed, C
+mehrere Spieltage, D eine Auswertung); der Owner: „Zuerst A, dann B C D ins backlog, klingt alles gut.“ Auftrag
+und Skizzen 3 bis 5 um 19:54, dazu A auf die Frage „Selbst fahren“. Dann:
+
+- `plan` 19:54 bis 20:02: Halt am Wortlaut, Stufe 2 „Mannschaften: {n}“ und „Rang {i}. {name}: {punkte} Punkte“.
+  Der Berater legte Befund und A/B vor; der Owner um 20:07: „A“.
+- `plan` 20:07 bis 20:15: wieder Halt am Wortlaut, jetzt vier Texte in Stufe 1 und 2.
+- 20:16 bis 20:41 suchte der Berater die Ursache. Er änderte Zeile 27 des Auftrags viermal hin und her und
+  committete „Erfolgszeilen in f-Form“. Der Unterschied zum Original sind nur die Backslashes vor den
+  Anführungszeichen. Die Liste in Zeile 31, die der Abgleich liest, blieb. Seine Erklärung an den Owner
+  widersprach dem Commit („jetzt wörtlich notiert ohne f-Form“). Dann fragte er wieder A/B, mit Verweis auf das
+  Kit; der Owner um 20:47: „A“.
+- `plan` ab 20:47 ging durch: Das Modell schrieb die vier Zeilen diesmal auch in den Docstring von
+  `_simuliere_saison` und nannte die Werte im Code `{n}`, `{name}`, `{punkte}`. Glück, kein Fix.
+
+Was auffiel:
+
+1. **Zweimal neu gefragt (`BL-571`).** Mit A sollte der Berater nur anhalten, wenn er den Owner braucht. Das Kit
+   fuhr denselben Befehl nach einem Halt aber erst nach einer neuen Antwort (`BL-479`, Welle S40), und sein
+   Hinweis verlangte, Ursache und Vorschlag vorzulegen. Von 19:54 bis 20:47 wartete die Kaskade zweimal auf den
+   Owner.
+2. **Platzhalter in {…} (`BL-572`).** Der Wortlaut-Abgleich suchte „Rang {i}. {name}: {punkte} Punkte“ Zeichen
+   für Zeichen. Der Code war richtig: `f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte"`. Einen Platzhalter kannte das
+   Kit nur als <…> und nur im Code, den keine Stufe ändert (`BL-565`, Welle S69). Ein neuer Text mit Platzhaltern
+   ging in den Vorlagen nur durch, wenn er wörtlich in einem Docstring stand. Kosten: zwei Läufe von `plan`, je
+   rund 7 Minuten, und 25 Minuten Suche des Beraters.
+3. **Der Berater fand die Ursache nicht** und erklärte sie falsch. Kein eigener Fix: Mit `BL-572` gibt es den Halt
+   nicht mehr, und mit `BL-571` hält ihn die Grenze von drei Läufen.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S72 | `consultant.WIEDER_NACH_HALT`, `Fahrer.annehmen`, `fahren`, `hinweis`, `erinnern`: A gilt nach einem Halt weiter, bis derselbe Befehl dreimal hintereinander hielt (`BL-571`); `selbstpruefung.PLATZHALTER`, `muster`, `mit_platz`, `fehlende`, `planer.offene_stuecke`, `wortlaut_fehler`: {…} wie <…>, auch in den Vorlagen (`BL-572`); Briefing und Howto | S |
+
+Zu `BL-571`: Gezählt wird je Befehl und Eingabe. Ein Lauf ohne Halt, ein anderer Befehl und eine neue Antwort
+zählen von vorn. Die Grenze von drei Läufen bleibt aus `BL-479`: Am 2026-12-15 lief `plan` an einem Tag fünfmal.
+B, Strg+C und der Frank-Fix bleiben, wie sie waren. Vier alte Tests prüften die alte Regel (S37, S40, S48, S52);
+sie prüfen jetzt die Grenze. Rest-Risiko: Mit A richtet der Berater nach einem Halt selbst, etwa die Form eines
+Texts im Auftrag, und fährt weiter. In Kaskade 7 lag er dabei falsch. Die Grenze hält das bei drei Läufen; was er
+richtet, sagt er dem Owner in einem Satz.
+
+Zu `BL-572`: Ein Platzhalter in {…} hat keinen Leerraum und keine Anführungszeichen, damit ein JSON-Text wie
+{"ok": true} keiner ist. Der Text um den Platzhalter zählt weiter Zeichen für Zeichen. Dabei fiel eine Lücke aus
+S69 auf: Ein Text mit <…> als echtem Text, etwa „Nutzung: liga.py <befehl>“, galt im unberührten Code nie als da.
+Jetzt zählt er dort auch wörtlich.
+
+**S72 gebaut** (2026-12-22). 17 Tests, Gegenprobe 13 von 13. An Kopien des Feldes: Die beiden Entwürfe der Halte
+von Kaskade 7 halten mit dem alten Code an genau denselben Texten. Mit dem neuen Code fehlt nichts mehr, auch
+ohne den unberührten Code.
+
+
 ## S71 — Was Kaskade 6 in `Feld L` zeigte (gebaut am 2026-12-22)
 
 Der Owner nach Kaskade 6: „K5 ist durch, bitte analysieren und handeln.“ Auf meinen Hinweis, dass es

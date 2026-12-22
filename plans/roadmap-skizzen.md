@@ -1336,3 +1336,7 @@ ist; bis dahin bleibt Cline der Weg.
 Harry und Marv sehen je Punkt die offenen Funde mit der Stelle im Code und melden sie nicht noch einmal (`BL-568`);
 die Belege des Closeouts nennen je Stufe die Fälle des Abnahmetests (`BL-569`). Offen: die leeren Antworten des Modells
 (`BL-570`, beobachten).
+
+**S72 gebaut am 2026-12-22**, auf die Notiz des Owners in Kaskade 7: „… das reicht wenn ich einmal A wähle für JA.“
+Die Freigabe A gilt nach einem Halt weiter, bis derselbe Befehl dreimal hintereinander anhielt (`BL-571`);
+`plan` kennt Platzhalter in {…} wie in <…>, auch im Code der Vorlagen (`BL-572`).
