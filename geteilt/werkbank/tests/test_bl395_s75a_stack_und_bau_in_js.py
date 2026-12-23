@@ -68,7 +68,7 @@ def test_stack_und_tabelle(tmp_path):
     assert wege.stack(tmp_path) == "js"
     js = wege.SPRACHEN["js"]
     assert (js.name, js.endung, js.zaun, js.projekt, js.syntax, js.guete) == (
-        "js", ".js", "javascript", "JavaScript", ("node", "--check"), ())
+        "js", ".js", "javascript", "JavaScript", ("node", "--check"), ("jsguete",))  # Welle S75e: die eigene Prüfung
     assert wege.funktionen(js, "export function a() {}\nasync function b() {}\nexport default function c() {}\n"
                                "export const d = () => 1;\nlet e = 2;\n  function innen() {}\n") == list("abcde")
     assert wege.GANZE == {"js": {".html": "html", ".css": "css"}}

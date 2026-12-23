@@ -779,11 +779,12 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   dem, was man nicht tut. `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>`
   zeigt den Index, mit einem Thema dahinter die Karte. `plan` gibt dem Modell
   je Stufe bis zu drei passende Karten mit und nennt sie im Plan unter
-  „Annahmen“; der Testschreiber bekommt immer die Karte zu den Tests. Karten gibt es für Bash und Python; das Update hält sie
-  aktuell.
+  „Annahmen“; der Testschreiber bekommt immer die Karte zu den Tests. Karten gibt es für Bash, Python und JavaScript;
+  das Update hält sie aktuell.
 - **Die Mindestqualität im Bau** (Welle S9c): Vor den Abnahmetests prüft
   `bau` jede geänderte Datei mit `shellcheck` (Bash) oder `ruff` (Python),
-  mit festen Regeln der Werkbank. Es zählt nur, was die Änderung neu
+  mit festen Regeln der Werkbank; JavaScript prüft die Werkbank selbst
+  (`jsguete`, Welle S75e). Es zählt nur, was die Änderung neu
   hineinbringt; ein neuer Befund ist ein gescheiterter Versuch, und das
   Modell bekommt ihn. Fehlt das Werkzeug, baut `bau` wie bisher, und das Log
   sagt es.

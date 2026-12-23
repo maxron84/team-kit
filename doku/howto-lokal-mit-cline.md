@@ -362,7 +362,11 @@ def test_die_seite_setzt_mit_einem_klick_einen_stein():
 **Das Wissen für JavaScript.** Wie das Team in JavaScript programmiert, steht
 in neun Karten: Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die
 Seite, ihr Stil, Fehler, Tests, Code-Stil und Fallen. `plan` gibt dem Modell
-je Stufe die passenden mit. Selbst lesen kannst du sie so:
+je Stufe die passenden mit, und `bau` prüft jede Stufe nach ihren Regeln: Bringt
+sie etwa `var`, `==` statt `===` oder ein leeres `catch` neu hinein, scheitert
+der Versuch, und das Modell sieht Zeile und Regel, etwa „jsguete src/regeln.js:
+Zeile 3: JS01 var: nimm const oder let“. Dafür brauchst du kein Werkzeug; die
+Werkbank prüft selbst. Selbst lesen kannst du die Karten so:
 
 ```bash
 python3 team/werkbank/werkbank.py wissen js; echo "Exit $?"

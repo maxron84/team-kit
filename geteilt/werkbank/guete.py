@@ -12,11 +12,15 @@ Die Regeln legt die Werkbank fest, nicht die Fassung des Werkzeugs und nicht das
 (darin das Quoting, SC2086), ruff --isolated mit E4, E7, E9, F und B ohne B905, für Python 3.11. Das Programm nennt
 die Umgebungsvariable WERKBANK_<PROGRAMM> (WERKBANK_SHELLCHECK, WERKBANK_RUFF), sonst kommt es aus dem PATH; die Tests
 der Werkbank setzen sie auf eine Attrappe oder ins Leere.
+
+Seit Welle S75e (Kit-BL-395) prüft die Werkbank JavaScript selbst (EIGENE: jsguete.py, mit dem Python, das sie
+fährt): Ohne npm liegt dafür kein Werkzeug auf der Maschine.
 """
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,13 +48,28 @@ class Befund:
         return f"Zeile {self.zeile}: {self.code} {self.meldung}"
 
 
+# Welle S75e (Kit-BL-395): Prüfungen der Werkbank selbst, je Name ihr Modul neben diesem; das Programm ist das Python,
+# das die Werkbank fährt
+EIGENE = {"jsguete": Path(__file__).resolve().with_name("jsguete.py")}
+
+
 def programm(sprache):
     """Das Programm der Prüfung einer Sprache: WERKBANK_<NAME> oder der Name aus der Tabelle, über den PATH gesucht;
-    None, wenn die Sprache keine Prüfung hat oder das Programm fehlt."""
+    bei einer eigenen Prüfung (EIGENE) das Python der Werkbank; None, wenn die Sprache keine Prüfung hat oder das
+    Programm fehlt."""
     if sprache is None or not sprache.guete:
         return None
     name = sprache.guete[0]
+    if name in EIGENE:
+        return sys.executable if EIGENE[name].is_file() else None
     return shutil.which(os.environ.get(f"WERKBANK_{name.upper()}") or name)
+
+
+def befehl(sprache, pfad):
+    """Der Befehl der Prüfung ohne die Datei: das Programm pfad, bei einer eigenen Prüfung ihr Modul, dann die festen
+    Regeln aus der Tabelle (Welle S75e)."""
+    name = sprache.guete[0]
+    return [pfad, *([str(EIGENE[name])] if name in EIGENE else []), *sprache.guete[1:]]
 
 
 def befunde(ausgabe):
@@ -118,8 +137,8 @@ def neue(sprache, wurzel, rel, vorher=None):
     name, pfad = sprache.guete[0], programm(sprache)
     if pfad is None:
         return [], f"{name} fehlt"
-    befehl = [pfad, *sprache.guete[1:]]
-    code, ausgabe = _pruefe(befehl, wurzel, rel)
+    befehl_ = befehl(sprache, pfad)
+    code, ausgabe = _pruefe(befehl_, wurzel, rel)
     if code is None:
         return [], f"{name} endete nicht in {FRIST_S} s"
     if code not in (0, 1):
@@ -133,7 +152,7 @@ def neue(sprache, wurzel, rel, vorher=None):
         alt_pfad = Path(ordner) / rel
         alt_pfad.parent.mkdir(parents=True, exist_ok=True)
         alt_pfad.write_bytes(vorher)
-        code_alt, ausgabe_alt = _pruefe(befehl, ordner, rel)
+        code_alt, ausgabe_alt = _pruefe(befehl_, ordner, rel)
     alt_zeilen = vorher.decode("utf-8", "replace").splitlines()
     rest = {}
     for b in (befunde(ausgabe_alt) if code_alt in (0, 1) else []):

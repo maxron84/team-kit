@@ -586,8 +586,11 @@ def ermittle(wurzel, hm):
     inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in aendern}
     fehlend = fehlende_namen(wurzel, alt)
     gruen = auftrag is not None and frank.ohne_fix_gruen(wurzel, hm, f["reproducer"]) is not None
-    kandidaten = (doppel_kandidaten((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), f, stack=stack)
-                  if gruen else [])
+    buch = (wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8") if gruen else ""
+    # Welle S75c: den Stack nur, wo er die Endungen ändert (wege.GANZE); Feldtests ersetzen doppel_kandidaten mit zwei
+    # Argumenten
+    kandidaten = ([] if not gruen else doppel_kandidaten(buch, f, stack=stack) if stack in wege.GANZE
+                  else doppel_kandidaten(buch, f))
     if gruen:  # Welle S24 (BL-442): Ein Doppel, das sich beweisen lässt, braucht kein Modell und keinen Menschen
         b = doppel.beweis(wurzel, hm)
         if b and b["von"]:

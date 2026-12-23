@@ -71,5 +71,9 @@ def test_franks_fix_traegt_den_praefix_der_konfiguration(monkeypatch):
 def test_der_sweep_setzt_keinen_stand():
     """Die Werkbank liest .<rolle>-state nur; weiter setzt ihn das Kit nach einem quittierten Lauf."""
     quelle = (WERKBANK / "sweep.py").read_text(encoding="utf-8")
-    # Welle S8c1: Aus wege nimmt der Sweep nur die feste Tabelle der Sprachen — keinen Wert aus werkbank.toml.
-    assert "weiter = False" in quelle and "wege." not in quelle.replace("wege.SPRACHEN", "")
+    # Welle S8c1: Aus wege nimmt der Sweep nur die feste Tabelle der Sprachen — keinen Weg aus werkbank.toml. Seit
+    # Welle S75c dazu die Helfer der Tabelle und den Stack, nur für die Endungen der Dateien eines Punkts.
+    for erlaubt in ("wege.SPRACHEN", "wege.sprache_aus_dateien", "wege.zaun", "wege.endungen",
+                    "wege.stack_oder_python"):
+        quelle = quelle.replace(erlaubt, "")
+    assert "weiter = False" in quelle and "wege." not in quelle

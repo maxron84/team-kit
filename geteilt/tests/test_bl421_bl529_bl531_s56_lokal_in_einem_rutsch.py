@@ -262,7 +262,8 @@ def test_die_anleitung_erklaert_die_vier_fragen():
     for satz in ("### Vier Fragen, der Rest geht von selbst",
                  f"| 1. Zweck | ein Satz, wofür es das Projekt gibt | {BEISPIEL} |",
                  f"| Zweck | {BEISPIEL} |",
-                 "| 2. Sprache | `python` oder `bash` | Enter (`python`) |",
+                 # Welle S75 (Kit-BL-395): dazu js, eine Seite im Browser
+                 "| 2. Sprache | `python`, `bash` oder `js` (eine Seite im Browser) | Enter (`python`) |",
                  "| 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im "
                  "Terminal, nur CLI.) |",
                  "| Prüfbefehl | `python3 -m pytest -q tests`, unter Windows `python -m pytest -q tests`;",
@@ -313,7 +314,7 @@ def test_die_pwsh_haelfte_steht_wie_die_bash_haelfte():
                  "$TechStack $Deploy 'keine' `",
                  "if (-not $Interaktiv -or $Lokal) {  # Kit-BL-531",
                  "Werkbank-Wege-Lokal $datei  # Kit-BL-529",
-                 "if ($tomlNeu -and $Sprache -eq 'bash') {",
+                 "if ($tomlNeu -and ($Sprache -eq 'bash' -or $Sprache -eq 'js')) {  # Kit-BL-531, Welle S75a",
                  "$text.Contains('Kit-BL-318)') -and -not $text.Contains('ACHTUNG')",
                  "-not $text.Contains('Nicht im Commit') -and -not $text.Contains('schon VORHER')",
                  "& git -C $Ziel commit -q -m $nachricht --pathspec-file-nul \"--pathspec-from-file=$pfade\"",
