@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das local kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript** (`BL-395`; Skizze H, Welle S75).
+  Auf Frage 2 des Installers heißt `js`: Das Team baut eine Seite im Browser, JavaScript als ES-Module unter `src/`,
+  dazu `index.html` und `style.css`, ohne Pakete und ohne npm. Die Tests bleiben pytest und rufen den Code über eine
+  Brücke zu Node (`tests/jsbruecke.py`): eine Funktion mit `rufe`, Code am DOM mit `im_dom`, die ganze Seite samt
+  Klicks mit `im_seite`. Plan, Bau, Harry, Marv, Frank, Axel und die Aushärtung kennen Module, Seite und Stil; neun
+  Karten unter `wissen/js/` sagen dem Modell, wie das Projekt in JavaScript programmiert, und der Bau prüft eine
+  Mindestqualität nach ihren Regeln (kein `var`, `===` statt `==`, kein HTML aus Text, kein leeres `catch` und mehr).
+  Die Handabnahme nennt den kleinen Server, über den der Mensch die Seite öffnet; das Howto erklärt es mit
+  Beispielen. Node.js 20 muss da sein.
+
 - **Die Probe einer neuen Sprache** (`BL-394`; Skizze H, Welle S74). `werkbank.py probe js` lässt das lokale Modell
   zehn typische Aufgaben in HTML, CSS und JS lösen, je mit einem Test und bis zu drei Versuchen, und legt einen
   Bericht ab. Erst wenn die Probe trägt, lernt das Kit die Sprache. Die erste Probe löste zehn von zehn Aufgaben im

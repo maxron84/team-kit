@@ -1351,3 +1351,8 @@ eine Vermutung statt eines Frank-Fixes (`BL-573`). Als Nächstes die Probe für 
 
 **S74 gebaut am 2026-12-22**: die Probe einer neuen Sprache (`BL-394`, `werkbank.py probe`). Die erste, für HTML, CSS und JS:
 zehn von zehn Aufgaben im ersten Versuch, zusammen 125 s. Damit folgt die Welle für das Frontend (`BL-395`).
+
+**S75 gebaut am 2026-12-23**, auf das Wort des Owners: „Ich gehe jetzt schlafen und erwarte dass hier ohne Unterbrechung bis zum Ende weitergearbeitet wird.“
+Das local kit trägt das Frontend in HTML, CSS und JavaScript (`BL-395`): der Stack `js`, die Brücke zu Node für die Tests,
+Plan, Bau und alle Prüfrollen, neun Karten und eine eigene Mindestqualität. Als Nächstes ein Projekt im Feld damit; welches,
+entscheidet der Owner.

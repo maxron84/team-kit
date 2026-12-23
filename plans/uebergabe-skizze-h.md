@@ -775,6 +775,57 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S75 — Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript (gebaut am 2026-12-23)
+
+`BL-395`. Der Owner am 2026-12-08 nach Welle S8: „Reihenfolge: Python, Bash, Pwsh, plain HTML CSS JS für das Frontend
+möglich? Danach dann noch Dart Flutter für Android Apps, den Rest können wir uns sparen.“ Am 2026-12-16: „PowerShell
+ganz hinten dran, Windows Maschine.“ Am 2026-12-22 nach dem Abschluss der Felder: „Ich denke als nächstes kommt das
+Frontend lastige dran oder was meinst du?“ (Claude: ja), dann „Du darfst jetzt anfangen und der PC bleibt an.“ (dazu
+die Stufe der Sorgfalt: die höchste) und um Mitternacht: „Ich gehe jetzt schlafen und erwarte dass hier ohne
+Unterbrechung bis zum Ende weitergearbeitet wird.“
+
+| Welle | Was | Größe |
+|---|---|---|
+| S75a | Der Stack `js` in der Tabelle der Sprachen, dazu Seite und Stil als ganze Dateien (`wege.GANZE`); `jsteile.py` zerlegt ein ES-Modul in seine Teile, setzt sie ein und prüft mit `node --check`; die Brücke von pytest zu Node (`js/jsbruecke.py`, `js/jsbruecke.mjs`) mit einem kleinen DOM; `bau` baut eine Stufe in JavaScript und lehnt ab, wenn `package.json` mit `"type": "module"` oder die Brücke fehlt; beide Installer fragen `python`, `bash` oder `js` (`pwsh/install.ps1` blind) | M |
+| S75b | Der Plan in JavaScript: Schnitt, Vorlage im Zaun `javascript`, Seite und Stil als Ganzes; der Testschreiber des Abnahmetests ruft den Code über die Brücke | M |
+| S75c | Frank, Harry, Marv, Axel und die Aushärtung lesen JavaScript: Teile eines Moduls, der Zaun je Datei (`wege.zaun`), Seite und Stil nur im Stack `js` (`wege.endungen`), der Reproducer-Test über die Brücke, die Namen der Brücke bei Axel | M |
+| S75d | `im_seite` lädt die Seite wie der Browser, ein Element der Brücke trägt Kinder; neun Karten unter `wissen/js/`; die Handabnahme einer Seite nennt den kleinen Server; das Howto erklärt ein Projekt in JavaScript mit Beispielen | M |
+| S75e | Die Mindestqualität im Bau: `jsguete.py`, zehn feste Regeln aus den Karten, ohne npm | S |
+
+**Der Weg.** Das Produkt ist JavaScript als ES-Module unter `src/`, dazu `index.html` und `style.css`, ohne Pakete
+und ohne npm. Die Tests bleiben pytest: Rot vor dem Bau, grün danach, der Abnahmetest, Frank, Axel und die volle
+Suite bauen darauf, und eine zweite Welt mit `node --test` hätte jede dieser Prüfungen doppelt gebraucht. Ein Test
+ruft den Code über die Brücke: `rufe("src/regeln.js", "imBrett", 7, 7)` lädt das Modul in einem eigenen Lauf von
+Node und bringt das Ergebnis als Python-Wert zurück, `JsFehler` mit Name und Text, wenn es wirft; `im_dom` gibt ihm
+ein kleines DOM (Elemente, Klassen, `dataset`, Ereignisse mit Aufsteigen, einfache Selektoren) und Platzhalter für
+Elemente, das Dokument und Funktionen, die ihre Aufrufe merken; `im_seite` lädt die Seite selbst, ihren body, ihre
+Module, dann die Klicks.
+
+**Was der Bau fand.** Node 20 meldet `node --check datei.js` mit Exit 0 auch bei manchem Syntaxfehler in einem
+ES-Modul, wenn die `package.json` daneben kein `"type": "module"` trägt. Darum prüft die Werkbank den Code einer
+Vorlage über stdin (`node --input-type=module --check`), jedes Projekt in JavaScript bekommt die `package.json` vom
+Installer, und `bau` lehnt ohne sie ab. Der Planer verlangt `src/main.js` als einzigen Start; das ließ sich mit
+`rufe` und `im_dom` nicht prüfen (beim Laden fehlte das DOM noch) — dafür kam `im_seite`. Und eine Seite, per
+Doppelklick geöffnet, bleibt leer: Von `file://` lädt der Browser keine Module. Die Handabnahme und das Howto nennen
+darum den kleinen Server: `python3 -m http.server -d src 8000`, dann `http://localhost:8000/`.
+
+**Die Karten.** Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die Seite, ihr Stil, Fehler, Tests,
+Code-Stil und Fallen; je eine mit Regel, Beispiel und dem, was man nicht tut. Ihre Beispiele gehören zusammen: Aus
+ihnen allein entsteht ein kleines Brettspiel (`regeln.js`, `ansicht.js`, `spiel.js`, `main.js`, die Seite, ihr
+Stil), und die sechs Tests der Karte `tests.md` sind darin grün; das prüft die Suite. Am 2026-12-23 um 0:44 lud
+Firefox ESR (ohne Fenster) dieses Projekt über den kleinen Server: Überschrift, „Am Zug: schwarz“, das Brett mit 8 ×
+8 Feldern, mit vier Steinen in der Mitte die Steine in Schwarz und Weiß.
+
+**Die Mindestqualität.** Für Bash prüft der Bau mit `shellcheck`, für Python mit `ruff`. Für JavaScript liegt ohne
+npm kein Werkzeug auf der Maschine; die Werkbank prüft selbst (`jsguete.py`), mit den Regeln aus den Karten: kein
+`var`, `===` statt `==`, kein HTML aus Text (`innerHTML` nur zum Leeren), kein `document.write`, kein `eval`, kein
+leeres `catch`, kein `throw` mit Text, kein `import` ohne `.js`, kein `debugger`, kein CommonJS. Wie bei den anderen
+zählt nur, was eine Stufe neu hineinbringt.
+
+**Was noch nicht belegt ist.** Ein Projekt im Feld: viele Stufen, große Dateien, lange Anfragen, eine Kaskade nach
+der anderen mit dem lokalen Modell. Das zeigt erst das nächste Feld.
+
+
 ## S74 — Die Probe einer neuen Sprache (gebaut am 2026-12-22)
 
 `BL-394`, entschieden am 2026-12-08 („Vorschlag angenommen.“): vor der Welle einer neuen Sprache fünf bis zehn typische

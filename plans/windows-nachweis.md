@@ -627,6 +627,17 @@ was dastehen muss.
   `team\werkbank\proben\js\` zehn Aufgaben und `loesungen\` zehn Lösungen.
   Die Suite der Werkbank mit `test_bl394_s74_probe_einer_sprache.py`; ohne
   Node.js überspringen die Fälle, die Node brauchen.
+- [ ] Welle S75, das Frontend in HTML, CSS und JavaScript (`BL-395`, gebaut 2026-12-23).
+  **Blind geschrieben:** in `pwsh/install.ps1` `Sprache-Aus` (die Antwort `js` oder `javascript` auf Frage 2),
+  `Werkbank-Js` (die Brücke nach `tests\`, die `package.json`, nur wenn sie fehlt; ein Hinweis, wenn Node fehlt
+  oder `"type": "module"` fehlt), ihr Aufruf nach dem Ersetzen des Stacks und im Update, und in `Kopiere-Werkbank`
+  die Schleife über `geteilt\werkbank\js\`. Von Hand, in einem leeren Repo mit Node.js 20: `install.ps1 <Repo>
+  -Lokal -NurPwsh -OhneSelbsttest`, als Antworten einen Zweck, `js` und zweimal Enter. Dann steht in
+  `werkbank.toml` `stack = "js"`, in `AGENTS.md` „JavaScript als ES-Module unter src/, dazu index.html und
+  style.css, Tests mit pytest über die Brücke zu Node“, unter `tests\` liegen `jsbruecke.py` und
+  `jsbruecke.mjs`, im Repo die `package.json` mit `"type": "module"`, und `team\werkbank\js\` trägt alle drei.
+  Ein `-Update` legt die Brücke neu ab und lässt eine geänderte `package.json` stehen. Die Suite der Werkbank mit
+  den Tests `test_bl395_s75*.py`; ohne Node.js überspringen die Fälle, die Node brauchen.
 
 ## Nach dem Lauf
 
