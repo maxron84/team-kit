@@ -775,6 +775,64 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S77 — Was Kaskade 2 in `Feld M` zeigte: NaN über die Brücke, der Reproducer als Ursache, die Meldung nach dem Lauf, Text oder Bild in der Handabnahme (gebaut am 2026-12-23)
+
+`BL-576` bis `BL-581`. Der Owner am 2026-12-23 kurz nach 16 Uhr, nach Kaskade 2 im ersten Projekt in JavaScript:
+„K2 ist durch, inkl. Frankfixes aber ich glaube die haben sich wiederholt, einer läuft gerade. Dann noch siehe Bild, ich habe statt A B C auszuwählen einfach die Ausgabe kopiert. In diesem Projekt soll ja noch Präsentation im Browser stattfinden, es wäre daher auch nützlich einfach meine Sicht der Dinge zu pasten ob Bild oder Text.“ Das Bild zeigte die
+Handabnahme im Chat: die vier Schritte des Beraters, darunter die eingefügte Ausgabe seines Terminals und die Antwort
+des Beraters, er buche es als A. Um 16:14 beendete er den Berater: „Habe jetzt den Consultant beendet, bitte
+analysieren und handeln.“
+
+**Was Claude im Feld las** (nur gelesen, nichts geändert):
+- Kaskade 2 (Startposition und Zugregeln, drei Stufen in `src/gitter.js`) lief von 15:16 bis 15:50, jede Stufe im
+  ersten Versuch. Harry fand HM-2 (eine Koordinate 2.5 umgeht die Grenzenprüfung), Marv HM-3 (NaN als Reihe) und
+  HM-4 (ein leeres Gitter). HM-2 und HM-4 behob Frank in der Kaskade. Davor, um 15:03, lief der Frank-Fix zu HM-1
+  aus Kaskade 1 mit dem Update von S76 in einem Versuch durch.
+- HM-3: Marvs Reproducer rief `rufe("src/gitter.js", "drehbareSteine", gitter, float("nan"), 4, "S")`. `json.dumps`
+  schreibt NaN, das kein JSON ist, und Node lehnte den Auftrag ab, bevor der Code lief: „die Brücke zu Node
+  scheiterte (Code 1): SyntaxError: … is not valid JSON“. Seit S76b zählte jeder Abbruch der Brücke für den Code; so
+  kam der Reproducer durch. Frank versuchte dreimal denselben Fix (15:34 bis 15:37), Axel nannte den Reproducer
+  selbst als Ursache und suchte acht Minuten einen neuen Test (mit 0.5 statt NaN war er ohne Fix grün: Der Fix zu
+  HM-2 um 15:34 hatte den Fehler schon behoben). HM-3 ging an den Menschen. Das waren die Wiederholungen, die der
+  Owner sah.
+- Nach dem Abschluss schrieb der Berater einen Frank-Fix mit `Fund: HM-3` und darunter `Geänderte Datei:
+  tests/test_hm3_gitter.py`, dem Reproducer selbst, wie das Briefing es für einen anderen Test sagt (S70). `stand`
+  nannte den Lauf. Um 16:01 endete er mit Exit 3; der Hinweis danach sagte nur Exit 3 und „Im Protokoll der Werkbank
+  steht dazu nichts Neues“, der Grund stand nur im Terminal. Bis 16:08 las der Berater den Code des Kits, fuhr den
+  Befehl selbst noch einmal („ist keine vorhandene Testdatei“), rief NaN in Node auf (`[]`, behoben), und `doppel
+  HM-3` fand keinen Beweis: Franks Test war mit der alten Brücke an jedem Stand rot. Dann fragte er den Owner, HM-3
+  von Hand auf überholt zu setzen; der Owner beendete ihn um 16:14, ohne zu antworten.
+- In der Handabnahme fügte der Owner statt A, B oder C die Ausgabe seines Terminals ein; der Berater verglich sie
+  Schritt für Schritt und buchte A, richtig. Um 16:08 fuhr er `werkbank.py diagramm` noch einmal, nach dem Commit der
+  Handabnahme: Das Diagramm verlor sein Grün und lag offen im Baum.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S77a | Die Brücke trägt NaN, Infinity und -Infinity in beide Richtungen, in jeder Tiefe, und undefined als Argument (`UNDEFINIERT`); in der Konsole steht NaN statt null. Was sie nicht tragen kann (etwa ein set) und ein Auftrag, der kein JSON ist, sind `BrueckenFehler` und zählen für den Test. Die Regeln für den Test nennen `float("nan")`, `math.isnan` und `UNDEFINIERT` (`BL-576`, `BL-577`) | S |
+| S77b | Der Beweis eines Doppels nimmt die Brücke an jedem Stand aus dem Arbeitsbaum. Nennt ein Frank-Fix den Reproducer des Funds als `Geänderte Datei`, nennt die Startprüfung ihn und den Weg: bewiesen behoben, die Frage nach überholt mit `doppel --setzen`, das den Fund auch aus dem Frank-Fix nimmt; sonst die Reproschritte ausprobieren, dann überholt oder ein Frank-Fix mit neuem Test. `stand` nennt den Lauf erst, wenn die Startprüfung besteht (`vorpruefung`), und den Weg schon beim eskalierten Fund (`BL-578`) | M |
+| S77c | Hält ein Lauf, den der Vermittler fährt, trägt der Hinweis an den Berater die Meldung aus dem Terminal (die letzten Zeilen `werkbank: …`); im Terminal steht alles wie vorher (`BL-579`) | S |
+| S77d | In der Handabnahme darf der Mensch statt A, B oder C einfügen, was er sieht: die Ausgabe aus dem Terminal oder ein Bildschirmfoto. Der Berater vergleicht je Schritt und schreibt A oder B mit dem, was er darin sieht; ein Bild, das er nicht sicher liest, fragt er nach (`BL-580`). Ein Diagramm, dessen Aufbau sich nicht geändert hat, bleibt Byte für Byte, wie es committet ist, mit seinem Grün (`BL-581`) | S |
+
+**Bilder.** Das Hausmodell lädt in LM Studio mit seinem Bildteil (`mmproj`), Cline 4.1.30 nimmt png, jpeg und webp
+aus der Zwischenablage (Strg+V) und hat dafür auch „Add Files & Images“, und der Vermittler reicht ein Bild
+unverändert an LM Studio weiter (ein Test). Mit dem Modell selbst ist es noch nicht probiert; die erste echte Probe ist
+die nächste Handabnahme mit einem Bild.
+
+**Geprüft an einer Kopie des Felds** (Stand 16:00, vor der Frage des Beraters): Mit der neuen Brücke im Commit des
+Updates beweist `stand` HM-3 als behoben (rot beim Auftrag `115f569`, grün seit `202f5f2`, dem Fix zu HM-2), nennt den
+Frank-Fix nicht als Lauf, sondern den Weg, und schlägt `doppel HM-3 --setzen` vor. Das setzt „überholt (Doppel von
+HM-2, Fix 202f5f2)“, nimmt Franks Test als Regressionstest dazu und HM-3 aus dem Frank-Fix, in einem Commit; danach
+nennt `stand` die nächste Kaskade. `werkbank.py diagramm` stellt das committete Diagramm mit seinem Grün wieder her.
+
+**S77 gebaut.** 37 Tests in vier Dateien (S77a 11, S77b 11, S77c 9, S77d 6). Zwei ältere Tests verlangten einen Satz
+wörtlich: den Satz im Briefing über den Halt (`BL-479`) und die Zeile 4 der Handabnahme (`BL-510`). Beide stehen wie
+vorher da; das Neue steht dahinter, in einem eigenen Satz und einer eigenen Zeile. Die Gegenprobe baute 54 Fehler in
+den Code und das Briefing von S77 ein, je einen: zuerst machten 52 einen Test rot. Zwei Tests hatten Daten, die den
+Fehler nicht zeigen konnten: NaN in einer Liste kam über den Hin- und Rückweg wieder als NaN an, auch wenn Node die
+Liste nicht entschlüsselte, und die Zeilen des Kits standen ganz am Ende von stderr. Beide prüfen jetzt schärfer (was
+beim Code ankommt; eine Zeile ohne das Kit am Ende), danach 54 von 54. Vor dem Commit die Werkbank-Suite 3471 passed,
+13 skipped, und die Kit-Suite 2648 passed, rot nur `test_bl173` wie immer.
+
 ## S76 — Was Kaskade 1 in `Feld M` zeigte: der Frank-Fix in JavaScript und das Diagramm für jede Sprache (gebaut am 2026-12-23)
 
 `BL-574`, `BL-575`, `BL-538`. Der Owner am 2026-12-23 um 10:52, nach Kaskade 1 im ersten Projekt in JavaScript:

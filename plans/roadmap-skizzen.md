@@ -1365,3 +1365,10 @@ JavaScript. Die Probe lief schon (S74); den Installer mit `js` fuhr Claude vorhe
 Der Frank-Fix findet eine Notiz auch so, wie `fakten` sie nennt (`BL-574`); was über die Brücke zu Node hochkommt, zählt als Fehler des
 Codes, nicht des Tests (`BL-575`); das Diagramm zeigt den Aufbau für Bash, JavaScript mit Seite und Stil, Dart und Flutter (`BL-538`).
 Nachweis grün; das Update im Feld ist eingespielt.
+
+**S77 gebaut am 2026-12-23**, auf das Wort des Owners nach Kaskade 2 im ersten Projekt in JavaScript: „Habe jetzt den Consultant beendet, bitte analysieren und handeln.“
+Die Brücke zu Node trägt NaN, Infinity und undefined; was sie nicht tragen kann, liegt am Test (`BL-576`, `BL-577`). Nennt Axel den
+Reproducer eines Funds selbst als Ursache, sagt das Kit den Weg, und der Beweis eines Doppels nimmt die Brücke von heute (`BL-578`).
+Nach einem Halt sieht der Berater die Meldung aus dem Terminal (`BL-579`). In der Handabnahme darf der Mensch einfügen, was er
+sieht, Text oder Bild (`BL-580`): „… es wäre daher auch nützlich einfach meine Sicht der Dinge zu pasten ob Bild oder Text.“
+Ein Diagramm ohne Neues behält sein Grün (`BL-581`).

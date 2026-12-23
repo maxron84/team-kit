@@ -593,6 +593,34 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
    Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
 
+   **Einfügen statt A, B oder C.** Du darfst auch einfach einfügen, was du
+   siehst. Der Berater vergleicht es mit dem, was du sehen sollst, und schreibt
+   selbst A oder B in die Handabnahme. Zwei Wege:
+
+   - **Text aus dem Terminal:** die Ausgabe markieren, mit Strg+Umschalt+C
+     kopieren und im Eingabefeld von Cline mit Strg+V einfügen. Etwa nach den
+     Schritten zu einem Spielbrett:
+
+     ```text
+     ........
+     ...SW...
+     ...WS...
+     ........
+     Ungültiger Spieler: X; Spieler sind S und W
+     ```
+
+     Der Berater antwortet dann etwa: „Deine Ergebnisse stimmen mit dem
+     Erwarteten überein: Startposition und Meldung. Ich buche es als A.“
+   - **Ein Bildschirmfoto**, etwa von der Seite im Browser: die Druck-Taste,
+     einen Bereich wählen, Enter. GNOME legt das Bild in die Zwischenablage und
+     im Ordner Screenshots unter deinen Bildern ab. Im Eingabefeld von Cline
+     fügst du es mit Strg+V ein; über das Symbol „Add Files & Images“ geht es
+     auch mit der Datei. Das Modell sieht das Bild und sagt dir, was es darauf
+     erkennt; ist etwas nicht sicher zu erkennen, fragt es nach.
+
+   In die Datei der Handabnahme schreibt der Berater den Buchstaben und was er
+   in deinem Text oder Bild gesehen hat; das Bild selbst steht nicht darin.
+
 **Das Diagramm deines Programms.** Mit der Handabnahme schreibt der Berater
 `plans/diagramm.md` neu und committet es mit ihr. Du öffnest es mit
 `codium plans/diagramm.md` und drückst Strg+K V. Oben steht der Aufbau: je
@@ -733,6 +761,22 @@ die der echte Dienst nicht schickt. Nennt Axel danach noch einen zweiten
 Test, fragt dich der Berater noch einmal, für diesen Test. Ohne dein A ändert
 ein Frank-Fix keinen Test, und auch dann nur einen, den Axel als Ursache
 nennt.
+
+**Wenn der Test des Funds selbst nicht stimmt.** Kann der Test eines Funds
+den Fehler gar nicht zeigen, nennt Axel diesen Test selbst als Ursache. Den
+passt kein Frank-Fix an. Das Kit prüft dann ohne Modell, ob ein anderer Fix
+den Fehler schon behoben hat: Es lässt den Test an jedem Stand seit dem Fund
+laufen. Ist er beim Fund rot und seit einem Fix grün, fragt dich der Berater
+etwa so:
+
+> HM-3 ist schon behoben: Der Test ist rot beim Auftrag und grün seit dem Fix
+> zu HM-2. **A** (empfohlen) — HM-3 auf „überholt (Doppel von HM-2)“ setzen;
+> **B** — so lassen.
+
+Auf A legt das Kit den Fund ab, nimmt seinen Test als Regressionstest dazu
+und streicht ihn aus dem Frank-Fix. Ist er nicht behoben, probiert der
+Berater den Fehler selbst aus und schlägt dir je nachdem vor, den Fund
+abzulegen oder Frank mit einem neuen Test darauf anzusetzen.
 
 Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
 Berater als Skizzen in `plans/roadmap-skizzen.md`.

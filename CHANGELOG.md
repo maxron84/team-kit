@@ -11,6 +11,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was die zweite Kaskade in JavaScript zeigte: NaN über die Brücke, der Reproducer als Ursache, die Meldung nach
+  einem Halt, Text oder Bild in der Handabnahme** (`BL-576` bis `BL-581`; Skizze H, Welle S77). Die Brücke zu Node
+  trägt NaN, Infinity und -Infinity in beide Richtungen und undefined als Argument (`UNDEFINIERT`); vorher lehnte
+  Node einen Auftrag mit NaN ab, bevor der Code lief, und ein Test dazu kam nie bis zum Code. Was die Brücke nicht
+  übertragen kann, ist `BrueckenFehler` und zählt für den Test. Nennt Axel den Reproducer eines Funds selbst als
+  Ursache, nennt die Startprüfung des Frank-Fixes ihn und den Weg, `stand` nennt den Lauf erst, wenn sie besteht,
+  und der Beweis eines Doppels nimmt die Brücke von heute; `doppel --setzen` nimmt den Fund auch aus dem
+  Frank-Fix. Hält ein Lauf, den der Vermittler fährt, trägt der Hinweis an den Berater die Meldung aus dem
+  Terminal. In der Handabnahme darf der Mensch statt A, B oder C einfügen, was er sieht, die Ausgabe aus dem
+  Terminal oder ein Bildschirmfoto; der Berater vergleicht und schreibt A oder B. Ein Diagramm ohne Neues bleibt,
+  wie es committet ist, mit seinem Grün.
 - **Was das erste Projekt in JavaScript zeigte: der Frank-Fix in JavaScript und das Diagramm für jede Sprache**
   (`BL-574`, `BL-575`, `BL-538`; Skizze H, Welle S76). Ein Frank-Fix findet die Notiz einer Vermutung auch so, wie
   `fakten` sie nennt (ab dem Notizordner), und ein Zaun um den Block landet nicht mehr im Beutebuch. Was über die

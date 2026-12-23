@@ -187,6 +187,9 @@ lokale Modell zehn von zehn Aufgaben im ersten Versuch. Das Frontend, Welle S75 
 HTML, CSS und JavaScript, die Tests über eine Brücke zu Node. Was die erste Kaskade des ersten Projekts damit zeigte,
 Welle S76 (`BL-574`, `BL-575`, `BL-538`, abgetragen): Der Frank-Fix findet eine Notiz in jeder Form, die das Kit nennt,
 was über die Brücke hochkommt, zählt als Fehler des Codes, und das Diagramm zeigt den Aufbau für jede Sprache.
+Was die zweite Kaskade dort zeigte, Welle S77 (`BL-576` bis `BL-581`, abgetragen): NaN über die Brücke, der Weg, wenn der
+Reproducer selbst die Ursache ist, die Meldung nach einem Halt, Text oder Bild in der Handabnahme und ein Diagramm, das
+sein Grün behält.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
