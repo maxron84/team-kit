@@ -48,6 +48,7 @@ import lmrest
 import lmsteuerung
 import openrouter
 import protokoll
+import wissen
 from modellwahl import MODELL_GROSS
 
 PROBEN = Path(__file__).resolve().parent / "proben"
@@ -262,7 +263,7 @@ def main(werte, aufgabe=None):
               file=sys.stderr)
         return 2
     try:
-        code, text = probe(werte[0], aufgabe)
+        code, text = probe(wissen.name(werte[0]), aufgabe)  # Welle S78c (Kit-BL-585): auch javascript
     except ProbeFalsch as e:
         print(f"probe: {e}", file=sys.stderr)
         return 2

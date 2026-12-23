@@ -55,6 +55,18 @@ class WissenFalsch(Exception):
     """Der Index einer Sprache passt nicht (Exit 3); der Text nennt Datei, Zeile und Grund."""
 
 
+# Welle S78c (Kit-BL-585): Im Feld rief der Berater `wissen javascript`, bekam Exit 2 und brauchte 47 s bis zu `js`.
+ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python", "python3": "python",
+                "sh": "bash", "shell": "bash"}
+
+
+def name(sprache):
+    """Der Name, unter dem die Karten einer Sprache liegen: klein, ein anderer Name aus ANDERE_NAMEN wird zu ihrem
+    (javascript zu js; Welle S78c, Kit-BL-585)."""
+    klein = sprache.strip().lower()
+    return ANDERE_NAMEN.get(klein, klein)
+
+
 def sprachen():
     """Die Sprachen mit Karten: jeder Ordner unter ORDNER mit einem INDEX, sortiert; ohne ORDNER keine."""
     ordner = Path(ORDNER)
@@ -223,7 +235,7 @@ def main(werte, wurzel=None):
                           f"{ruf} <sprache> <thema> eine Karte.")
             print("\n".join(zeilen))
             return 0
-        sprache = werte[0].lower()
+        sprache = name(werte[0])  # Welle S78c (Kit-BL-585): auch javascript, node, py, sh
         if sprache not in da:
             print(f"werkbank: wissen: keine Karten für {werte[0]}; da sind: {', '.join(da) or 'keine'}",
                   file=sys.stderr)

@@ -174,6 +174,7 @@ def test_die_handabnahme_einer_seite_nennt_server_und_adresse(git_repo, capsys):
     assert handabnahme.main([], git_repo) == 0
     assert "Seite im Browser" not in capsys.readouterr().out, "nur im Stack js"
     _toml(git_repo, "js")
+    _schreibe(git_repo, "src/index.html", "<!doctype html>\n")  # Welle S78a (Kit-BL-583): Server erst mit der Seite
     _commit(git_repo, "stack js")
     (git_repo / handabnahme.datei(1)).unlink()
     assert handabnahme.main([], git_repo) == 0

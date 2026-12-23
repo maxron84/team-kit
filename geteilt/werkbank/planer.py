@@ -39,6 +39,10 @@ STUFEN_HOECHSTENS = 12
 ZAUN = "`" * 3
 KOPF = ("Plan", "Typ", "Auftrag", "Vorbild")
 STRICH = "\u2014"
+# Welle S78b (Kit-BL-584): So schreibt das Modell „keine Funktion“. Im Feld schrieb es in Kaskade 4 für den Start,
+# die Seite und den Stil „funktion: –“, und der Schnitt hielt mit „funktion – ist kein Name“; erst der zweite
+# Versuch, 76 s später, ging durch.
+KEINE_FUNKTION = ("-", "\u2013", "\u2014", "keine", "keiner", "none", "(keine)", "entfällt", "n/a")
 GRENZE_UEBERSICHT_TOKEN = 10000
 
 
@@ -549,7 +553,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
     nicht als src/<name>.py, neu und die Datei gibt es schon, aendern und die Datei gibt es weder unter wurzel noch
     aus einer früheren Stufe, aendern ohne funktion, ein Name, der keiner ist, Titel oder inhalt leer. In Bash (Welle
     S8b1) ist die Datei src/<name>.sh, der Name darf - tragen, und funktion nennt Funktionen, Zuweisungen oder
-    bashteile.START."""
+    bashteile.START. Ein Wert aus KEINE_FUNKTION (ein Strich, „keine“) heißt: keine Funktion (Welle S78b,
+    Kit-BL-584)."""
     stufen, fehler, angelegt = [], [], set()
     gestaffelt = _uebersicht_grenze(wurzel, *_s(sprache))
     prod = kitpfade.produktivcode()  # Welle S5c: im Kit aus TEAM_PRODUKTIVCODE (Vorgabe src)
@@ -565,8 +570,9 @@ def schnitt_lesen(text, wurzel, sprache=PY):
         schluessel, _, wert = zeile.strip().partition(":")
         if stufen and schluessel in ("neu", "aendern", "funktion", "inhalt"):
             s, wert = stufen[-1], wert.strip().strip("`").strip()
-            if schluessel == "funktion":
-                s["funktionen"] += [w.strip().strip("`") for w in wert.split(",") if w.strip()]
+            if schluessel == "funktion":  # Welle S78b (Kit-BL-584): ein Strich oder „keine“ ist keine Funktion
+                namen = (w.strip().strip("`").strip() for w in wert.split(","))
+                s["funktionen"] += [w for w in namen if w and w.lower() not in KEINE_FUNKTION]
             elif schluessel == "inhalt":
                 s["inhalt"] = wert
             else:
@@ -1009,8 +1015,8 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               f"## Stufe <n> {STRICH} <Titel>\n"
               "neu: src/<name>.js   (oder aendern: src/<name>.js; ebenso .html und .css)\n"
               "funktion: <Name>, <Name>   (bei aendern eines Moduls Pflicht: jede Funktion, Klasse oder Konstante "
-              "oberster Ebene, die die Stufe ändert oder anlegt; bei .html und .css keine, die Stufe schreibt die "
-              "ganze Datei)\n"
+              "oberster Ebene, die die Stufe ändert oder anlegt; bei .html und .css keine Zeile funktion, die Stufe "
+              "schreibt die ganze Datei)\n"
               "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
 VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den Text einer Stufe aus dem Schnitt "
               "unten. Ein kleines lokales Modell setzt ihn um: Es bekommt deinen Text, die Datei und einen "

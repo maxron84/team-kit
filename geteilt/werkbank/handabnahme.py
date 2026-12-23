@@ -77,11 +77,32 @@ SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 starte
          "einfügen; du siehst es dir an (Kit-BL-580).")
 
 
+# Welle S78a (Kit-BL-583): Ohne Seite zeigt der Server nur eine Liste der Dateien. Im Feld baute Kaskade 3 nur Logik;
+# der Berater legte Server und Adresse vor, und der Mensch sah statt der neuen Züge die Datei gitter.js in einer Liste.
+# Nach Kaskade 2 trugen Aufrufe in Node: Der Mensch fügte ihre Ausgabe ein, der Berater verglich.
+MODUL = ("   Das Programm wird eine Seite im Browser (Stack js), aber die Seite gibt es noch nicht ({seite} fehlt): Der "
+         "Server zeigte nur eine Liste der Dateien. Was die Kaskade gebaut hat, probiert der Mensch darum in Node aus: "
+         "je Schritt ein Befehl im Ordner des Projekts, der das Modul lädt und das Ergebnis zeigt, etwa "
+         "node -e 'import(\"./{ordner}/<modul>.js\").then(m => console.log(m.<funktion>(<eingabe>)))'; eine Meldung "
+         "zeigt er mit .then(m => m.<funktion>(<eingabe>)).catch(e => console.log(e.message)). Modul, Funktion und "
+         "Eingabe nimmst du aus der Schnittstelle oben, nie geraten; was er sehen soll, ist die Ausgabe. Höchstens "
+         "{zeichen} Zeichen je Befehl. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
+
+
+def hat_seite(wurzel):
+    """Ob die Seite eines Projekts in JavaScript da ist: index.html im Produktivcode (Welle S78a, Kit-BL-583)."""
+    return (Path(wurzel) / kitpfade.produktivcode() / "index.html").is_file()
+
+
 def seite(wurzel):
-    """Der Absatz SEITE mit dem Produktivcode, wenn das Projekt den Stack js hat (Welle S75d); sonst leer."""
+    """Der Absatz SEITE mit dem Produktivcode, wenn das Projekt den Stack js hat (Welle S75d) und seine Seite da ist;
+    ohne die Seite der Absatz MODUL, die Module in Node (Welle S78a, Kit-BL-583); ohne Stack js leer."""
     if wege.stack_oder_python(wurzel) != "js":
         return ""
-    return SEITE.format(ordner=kitpfade.produktivcode().rstrip("/") or ".")
+    ordner = kitpfade.produktivcode().rstrip("/") or "."
+    if hat_seite(wurzel):
+        return SEITE.format(ordner=ordner)
+    return MODUL.format(ordner=ordner, seite=f"{ordner}/index.html", zeichen=BEFEHL_ZEICHEN)
 
 
 def _git(wurzel, *args):
@@ -145,8 +166,10 @@ def schritte_fehler(text, wurzel=None):
     """Welle S48 (Kit-BL-504): was an den Befehlen unter „## Schritte“ nach einem Test aussieht statt nach dem
     Programm, je ein kurzer Satz: mehr als SCHRITTE_HOECHSTENS Schritte, ein Befehl über mehrere Zeilen oder länger
     als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Mit wurzel auch ein Befehl ./<Datei>, die dort liegt und nicht
-    ausführbar ist (Welle S50, Kit-BL-511). Leer, wenn sie passen oder noch kein Befehl dasteht."""
+    ausführbar ist (Welle S50, Kit-BL-511), und in einem Projekt in JavaScript ohne Seite der Server (Welle S78a,
+    Kit-BL-583). Leer, wenn sie passen oder noch kein Befehl dasteht."""
     bloecke = schritte(text)
+    ohne_seite = wurzel is not None and wege.stack_oder_python(wurzel) == "js" and not hat_seite(wurzel)
     fehler = [f"{len(bloecke)} Schritte, höchstens {SCHRITTE_HOECHSTENS}"] if len(bloecke) > SCHRITTE_HOECHSTENS else []
     for nr, zeilen in enumerate(bloecke, 1):
         if len(zeilen) > 1:
@@ -159,6 +182,11 @@ def schritte_fehler(text, wurzel=None):
         if was:
             fehler.append(f"Schritt {nr}: {', '.join(was)} gehört in einen Test, nicht zum Ausprobieren")
         fehler += [f"Schritt {nr}: {satz}" for satz in _nicht_ausfuehrbar(zeilen, wurzel)]
+        if ohne_seite and "http.server" in klein:
+            ordner = kitpfade.produktivcode().rstrip("/") or "."
+            fehler.append(f"Schritt {nr}: Die Seite gibt es noch nicht ({ordner}/index.html fehlt), der Server zeigt "
+                          "nur eine Liste der Dateien; probier die Module in Node aus, wie es handabnahme sagt "
+                          "(Kit-BL-583)")
     return fehler
 
 
