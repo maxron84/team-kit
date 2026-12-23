@@ -1375,5 +1375,6 @@ Ein Diagramm ohne Neues behält sein Grün (`BL-581`).
 Nachweis grün; das Update im Feld ist eingespielt.
 
 **PHP als weitere Sprache, eingeplant am 2026-12-23**, auf das Wort des Owners nach Kaskade 3 im ersten Projekt in JavaScript: „… vorher noch in den Backlog PHP als weitere Sprache einplanen.“
-Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, Dart/Flutter, PHP, zuletzt PowerShell auf der Windows-Maschine
-(`BL-582`; PowerShell bleibt nach dem Wort des Owners die letzte). Vorher kommt die Probe mit dem lokalen Modell.
+**Eingeordnet am selben Abend (Owner), wörtlich:** „PHP vor Dart Flutter, also im nächsten Projekt.“
+Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, PHP, Dart/Flutter, zuletzt PowerShell auf der Windows-Maschine
+(`BL-582`). PHP kommt im nächsten Projekt; vorher kommt die Probe mit dem lokalen Modell.

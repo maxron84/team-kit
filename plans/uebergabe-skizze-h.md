@@ -789,6 +789,10 @@ Den Weg im Kit (eine Brücke zu `php` wie zu Node, die Tests weiter in pytest st
 vor dem Bau nennt der Eintrag; README und Roadmap nennen die neue Reihenfolge. Die Analyse von Kaskade 3 folgt
 auf sein Kommando.
 
+**Entschieden am selben Abend (Owner), wörtlich:** „PHP vor Dart Flutter, also im nächsten Projekt. Du darfst jetzt [`Feld M`] analysieren.“
+PHP ist damit die nächste Sprache und kommt im nächsten Projekt, vor Dart/Flutter; PowerShell bleibt die letzte.
+Backlog, README und Roadmap sind nachgezogen.
+
 
 ## S77 — Was Kaskade 2 in `Feld M` zeigte: NaN über die Brücke, der Reproducer als Ursache, die Meldung nach dem Lauf, Text oder Bild in der Handabnahme (gebaut am 2026-12-23)
 

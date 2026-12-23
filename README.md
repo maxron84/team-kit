@@ -133,8 +133,8 @@ Wissen je Sprache, die das Modell beim Planen bekommt (`werkbank.py wissen bash`
 Für Python gibt es auch Karten zu sqlite und zu REST, als Server und als Abruf,
 nur mit der Standardbibliothek (`BL-534`, `BL-535`). Jede weitere Sprache kommt
 erst nach einer Probe mit dem lokalen Modell (`werkbank.py probe`, `BL-394`):
-als Nächstes Dart/Flutter, dann PHP, zuletzt PowerShell auf der
-Windows-Maschine (`BL-396`, `BL-582`, `BL-387`).
+als Nächstes PHP, dann Dart/Flutter, zuletzt PowerShell auf der
+Windows-Maschine (`BL-582`, `BL-396`, `BL-387`).
 
 ### Schnellstart
 
@@ -374,7 +374,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   Feld; was die ersten beiden Kaskaden des ersten Projekts damit zeigten, kam
   mit S76 und S77.
 - **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
-  Dart/Flutter (`BL-396`) und PHP (`BL-582`). Dazu Karten für Deutsch, in
+  PHP (`BL-582`) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
   denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
   zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
   Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).
@@ -875,7 +875,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-582`; was davon behoben ist, steht im
   Team-Werkzeuge sind Python; das ist eine Abhängigkeit der
   **Team-Infrastruktur**, nicht deines Projekts. Im local kit lernt das Modell
   eine Sprache erst nach einer Probe: heute Python, Bash und JavaScript;
-  geplant sind Dart/Flutter, PHP und zuletzt PowerShell.
+  geplant sind PHP, Dart/Flutter und zuletzt PowerShell.
 - **Im Feld gelaufen, auf beiden Bahnen und ganz lokal — alles Greenfield.** Am
   längsten laufen `Feld A` (33 Kaskaden) und `Feld H` (42 Kaskaden). Unter
   Windows auf der pwsh-Bahn kommen `Feld B`, `Feld F` und `Feld I` dazu, unter
