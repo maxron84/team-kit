@@ -831,6 +831,21 @@ S76 ein, je einen: 45 machten einen Test rot, einer blieb grün, ein Muster, das
 Präfix des Codes bleibt ohnehin beim Test); es ist weg, danach 46 von 46. Die Werkbank-Suite war vor der Doku mit
 3434 passed grün.
 
+**Nachweis S76, am Stand `9eb244e`:** `kit-test.sh` grün in 1972 s (11:44 bis 12:17), in sauberer Umgebung (Suite der
+Werkbank in der Installation 3380 passed; Regressionstests 2057 passed, mit `--lokal` 2068 passed); die README-Zahlen
+gemessen (340 Dateien, 265 Testdateien, 3122 Fälle, 477 Einträge im Archiv, 35 offen, höchste Nummer `BL-575`). Nach
+der letzten Zeile standen drei Warnungen der Shell (getcwd), ohne Einfluss auf den Exit. Am selben Stand davor die
+Kit-Suite 2648 passed, rot nur `test_bl173`, und die Werkbank-Suite 3434 passed.
+
+**Das Update in `Feld M`** (auf die Ausnahme des Owners, 12:17 bis 12:28): `install.sh … --update` mit Exit 0,
+einbahnig wie installiert, Selbsttest grün (Regressionstests 1990 passed, Suite der Werkbank 3380 passed), elf Pfade,
+committet mit den beiden Zeilen des Installers (`1ded4f2` in `Feld M`). Danach dort: die Brücke wie im Kit, die Tests
+des Projekts 9 passed, die Datei des Frank-Fixes geht durch die Startprüfung (Notiz von Marv, Block ohne Zaun, Ort
+`src/gitter.js`). `werkbank.py diagramm` schrieb das Diagramm neu, mit dem Aufbau (`src/gitter.js` mit
+`leeresGitter`, grün als neu), committet, wie das Verb es vorschlägt (`8271c49` in `Feld M`). Den Frank-Fix fährt der
+Berater, wenn der Owner zurück ist: in Cline eine neue Aufgabe, dann wie gewohnt; das Modell lädt Claude nicht ohne
+sein Wort.
+
 ## S75 — Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript (gebaut am 2026-12-23)
 
 `BL-395`. Der Owner am 2026-12-08 nach Welle S8: „Reihenfolge: Python, Bash, Pwsh, plain HTML CSS JS für das Frontend

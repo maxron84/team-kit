@@ -1364,3 +1364,4 @@ JavaScript. Die Probe lief schon (S74); den Installer mit `js` fuhr Claude vorhe
 **S76 gebaut am 2026-12-23**, auf das Wort des Owners nach Kaskade 1 im ersten Projekt in JavaScript: „… vor allen Dingen ausrüsten für alle unterstützten Sprachen und Frameworks.“
 Der Frank-Fix findet eine Notiz auch so, wie `fakten` sie nennt (`BL-574`); was über die Brücke zu Node hochkommt, zählt als Fehler des
 Codes, nicht des Tests (`BL-575`); das Diagramm zeigt den Aufbau für Bash, JavaScript mit Seite und Stil, Dart und Flutter (`BL-538`).
+Nachweis grün; das Update im Feld ist eingespielt.
