@@ -775,6 +775,53 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S78 — Was Kaskade 3 und 4 in `Feld M` zeigten: die Handabnahme vor der Seite, ein Strich als keine Funktion, javascript als Name (gebaut am 2026-12-23)
+
+`BL-583` bis `BL-585`, dazu `BL-586` offen und eine Beobachtung zu `BL-570`. Der Owner am 2026-12-23 nach Kaskade 3:
+„K3 war ein ziemlich voller Erfolg, du darfst auf mein Kommando gleich analysieren, vorher noch in den Backlog PHP als weitere Sprache einplanen.“
+Während PHP eingeplant wurde, lief Kaskade 4. Danach kam das Kommando:
+„PHP vor Dart Flutter, also im nächsten Projekt. Du darfst jetzt [`Feld M`] analysieren.“
+
+**Gelesen**, nur lesend, während der Berater noch lief:
+- die Sitzung in Cline (eine für beide Kaskaden, 18:24 bis 20:45, 198 Nachrichten, viermal zusammengefasst);
+- `notizen/protokoll.jsonl` und die Notiz unter `notizen/strom/`;
+- das Terminal des Beraters (aus tmux gelesen, ohne Eingabe);
+- das Log von LM Studio und die Commits seit dem Update (`78dfcc1`).
+
+**Was lief.**
+- **HM-3:** Auf „A“ setzte der Berater HM-3 mit `doppel HM-3 --setzen` auf überholt. Der Fund ging dabei auch aus `plans/frankfix.md`; S77b trug.
+- **Der Zuschnitt:** Der Owner wollte drei Punkte in einer Kaskade („C, A, B alles in der Reihenfolge, eine Kaskade!“). Der Berater erklärte die eine Verantwortung je Kaskade (`BL-388`) und schlug C und A als Kaskade 3 vor, B danach. Der Owner antwortete „A“.
+- **Die Kaskaden:** Kaskade 3 (legale Züge und Spielrunde, 3 Stufen) und Kaskade 4 (Oberfläche im Browser, 5 Stufen) liefen ohne Halt.
+  - Im Bau je Stufe ein Versuch.
+  - Harry und Marv fanden HM-5 und HM-6 in Kaskade 3 und HM-7 in Kaskade 4. Frank behob jeden im ersten Versuch, die Gegenprobe bestand.
+  - Beide Handabnahmen A.
+- **Ohne Auffälligkeit:** keine Kreise, keine doppelte Suche. Die Buchungen stimmen: Der Berater committete das Ledger zweimal schon vor der Buchung, doppelt gebucht ist nichts.
+
+| Befund | Wie oft, was es kostete | Fix |
+|---|---|---|
+| Ohne Seite schickte `handabnahme` den Menschen an den Server. Nach Kaskade 3 (nur Logik) sah er im Browser eine Liste mit `gitter.js` statt der neuen Züge. Nach Kaskade 2 hatte der Berater gegen die Vorgabe Aufrufe in Node vorgelegt, und die trugen. | einmal; die Handabnahme prüfte nichts von Kaskade 3 | S78a, `BL-583` |
+| Der Schnitt hielt an „funktion: –“ für Start, Seite und Stil. | einmal, 76 s und ein zweiter Versuch | S78b, `BL-584` |
+| `wissen javascript` endete mit Exit 2. | einmal, 47 s | S78c, `BL-585` |
+| Leere Antwort nach 235 s Denken: der Testschreiber bei der Aushärtung von Stufe 3 in Kaskade 3, Endgrund `stop` mitten im Wort. Das Kit fragte noch einmal. | einmal in vier Kaskaden, rund 4 min | keiner; `BL-570` beobachtet weiter |
+| Der Plan dauerte 31 min (Kaskade 3) und 22 min (Kaskade 4), gut zwei Drittel davon die Aushärtung. Warum Tests neu geschrieben wurden und Runden liefen, steht nirgends. | — | `BL-586`, offen |
+| Der Berater traf beim Eintragen der Antworten fünfmal den Text nicht („antwort:“ klein, `old_text` vergessen, eine Überschrift mit ersetzt) und richtete es selbst. | zusammen unter 2 min | keiner |
+
+**S78 gebaut.**
+- **S78a (`BL-583`):** Im Stack js ohne `src/index.html` nennt `handabnahme.seite` den Absatz `MODUL`: die Module in Node.
+  - Je Schritt ein Befehl `node -e 'import("./src/<modul>.js").then(m => console.log(m.<funktion>(<eingabe>)))'`, höchstens 120 Zeichen.
+  - Eine Meldung zeigt `.catch(e => console.log(e.message))`.
+  - Mit der Seite bleibt es bei Server und Adresse.
+  - `schritte_fehler` nennt einen Server ohne Seite.
+  - Beide Formen laufen mit Node 20.19; die kürzere mit `import(...)` passt in die Grenze.
+- **S78b (`BL-584`):** Ein Wert aus `planer.KEINE_FUNKTION` (-, –, —, keine …) gilt in der Zeile `funktion` als keine Funktion. Die Vorgabe sagt: „bei .html und .css keine Zeile funktion“.
+- **S78c (`BL-585`):** `wissen.name` mit `ANDERE_NAMEN`. `wissen` und `probe` nehmen javascript, node, nodejs, py, python3, sh und shell.
+- **Tests:**
+  - neu `test_bl583_bl585_s78_was_k3_und_k4_zeigten.py` (17);
+  - `test_bl395_s75d` legt für den Fall mit Seite jetzt `src/index.html` an;
+  - Gegenprobe: 12 von 12 Mutationen gefangen;
+  - die neuen Tests auch in der Anordnung der Installation: 24 passed.
+
+
 ## Nach S77 — Kaskade 3 in `Feld M` und PHP als weitere Sprache (2026-12-23)
 
 Der Owner am 2026-12-23 am Abend, nach Kaskade 3 im ersten Projekt in JavaScript, wörtlich:

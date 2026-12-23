@@ -1378,3 +1378,7 @@ Nachweis grün; das Update im Feld ist eingespielt.
 **Eingeordnet am selben Abend (Owner), wörtlich:** „PHP vor Dart Flutter, also im nächsten Projekt.“
 Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, PHP, Dart/Flutter, zuletzt PowerShell auf der Windows-Maschine
 (`BL-582`). PHP kommt im nächsten Projekt; vorher kommt die Probe mit dem lokalen Modell.
+
+**S78 gebaut am 2026-12-23**, auf das Wort des Owners nach Kaskade 3 und 4 im ersten Projekt in JavaScript: „PHP vor Dart Flutter, also im nächsten Projekt. Du darfst jetzt […] analysieren.“
+Ohne Seite probiert der Mensch in der Handabnahme die Module in Node aus (`BL-583`). Ein Strich in der Zeile funktion
+heißt keine Funktion (`BL-584`), und `wissen` kennt javascript (`BL-585`). Offen, warum ein Test neu geschrieben wird (`BL-586`).

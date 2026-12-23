@@ -11,6 +11,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was die Kaskaden 3 und 4 in JavaScript zeigten: die Handabnahme vor der Seite, ein Strich als keine Funktion,
+  javascript als Name** (`BL-583` bis `BL-585`; Skizze H, Welle S78). Gibt es in einem Projekt in JavaScript die
+  Seite noch nicht (`src/index.html`), nennt `handabnahme` statt Server und Adresse die Module in Node, je Schritt
+  ein Befehl wie `node -e 'import("./src/<modul>.js").then(m => console.log(m.<funktion>(<eingabe>)))'`; vorher sah der Mensch
+  nach einer Kaskade nur mit Logik im Browser eine Liste der Dateien. Die Prüfung der Schritte nennt einen Server
+  ohne Seite. Ein Strich oder „keine“ in der Zeile `funktion` des Schnitts heißt keine Funktion; vorher hielt der
+  Schnitt an „funktion – ist kein Name“. `wissen` und `probe` nehmen auch javascript, node, py und sh.
 - **Was die zweite Kaskade in JavaScript zeigte: NaN über die Brücke, der Reproducer als Ursache, die Meldung nach
   einem Halt, Text oder Bild in der Handabnahme** (`BL-576` bis `BL-581`; Skizze H, Welle S77). Die Brücke zu Node
   trägt NaN, Infinity und -Infinity in beide Richtungen und undefined als Argument (`UNDEFINIERT`); vorher lehnte

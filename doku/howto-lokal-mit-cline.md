@@ -593,6 +593,24 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
    Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
 
+   Gibt es die Seite noch nicht, etwa nach einer Kaskade nur mit Logik (es
+   fehlt `src/index.html`), zeigt der Server nur eine Liste der Dateien. Dann
+   probierst du die Logik in Node aus: je Schritt ein Befehl im Ordner des
+   Projekts, der ein Modul lädt und das Ergebnis zeigt, etwa:
+
+   ```bash
+   node -e 'import("./src/rechnen.js").then(m => console.log(m.summe(2, 3)))'
+   ```
+
+   Du siehst dann `5`. Eine Fehlermeldung zeigt ein Befehl so:
+
+   ```bash
+   node -e 'import("./src/rechnen.js").then(m => m.teile(1, 0)).catch(e => console.log(e.message))'
+   ```
+
+   Du siehst dann die Meldung, etwa `Division durch null`. Die Ausgabe darfst
+   du dem Berater einfach einfügen (unten).
+
    **Einfügen statt A, B oder C.** Du darfst auch einfach einfügen, was du
    siehst. Der Berater vergleicht es mit dem, was du sehen sollst, und schreibt
    selbst A oder B in die Handabnahme. Zwei Wege:

@@ -297,7 +297,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S77, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S78, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -341,6 +341,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S70 | Ein Frank-Fix passt auf Freigabe des Menschen einen alten Test an, den Axel als Ursache nennt; das Kit prüft je Versuch, dass sich darin nur ändert, was der Fix rot macht | Kaskade 5 im Feld: zwei Funktionen in einer Datei, aber eine ganze Kaskade, weil ein Frank-Fix keinen Test einer Kaskade ändern durfte |
 | S76 | Der Frank-Fix findet die Notiz in jeder Form, die das Kit nennt; was über die Brücke zu Node hochkommt, eine Ausnahme, ein Abbruch oder ein Hängen, zählt als Fehler des Codes; das Diagramm zeigt den Aufbau für jede Sprache des Kits, in JavaScript mit Seite und Stil, in Flutter mit dem Bildschirm | Die erste Kaskade des ersten Projekts in JavaScript: Der Frank-Fix endete vor dem Lauf, ein Test, der Node abbrechen ließ, galt als kaputt, und das Diagramm zeigte nur einen Hinweis auf Python |
 | S77 | Die Brücke zu Node trägt NaN, Infinity und undefined; nennt Axel den Reproducer selbst als Ursache, sagt das Kit den Weg; nach einem Halt sieht der Berater die Meldung aus dem Terminal; in der Handabnahme darf der Mensch einfügen, was er sieht, Text oder Bild; ein Diagramm ohne Neues behält sein Grün | Die zweite Kaskade des ersten Projekts in JavaScript: Ein Test zu NaN kam nie bis zum Code, Frank und Axel versuchten es umsonst, der Frank-Fix danach hielt, ohne dass der Berater den Grund sah, und der Owner wollte Text oder Bild einfügen |
+| S78 | Gibt es die Seite noch nicht, probiert der Mensch in der Handabnahme die Module in Node aus; ein Strich in der Zeile funktion heißt keine Funktion; `wissen` kennt javascript als Namen für js | Die Kaskaden 3 und 4 des ersten Projekts in JavaScript: Nach einer Kaskade nur mit Logik sah der Mensch im Browser eine Liste mit einer Datei, ein Schnitt hielt an „funktion: –“, und der Berater suchte die Karten unter javascript |
 | S75 | Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript, ohne Pakete; die Tests bleiben pytest und rufen den Code über eine Brücke zu Node, auch die ganze Seite mit ihren Klicks; neun Karten zum Nachschlagen und eine eigene Mindestqualität im Bau | Wunsch des Owners: das Frontend als nächste Sprache; die Probe davor löste zehn von zehn Aufgaben |
 | S74 | Bevor das Kit eine neue Sprache lernt, prüft `werkbank.py probe`, ob das lokale Modell sie trägt: zehn typische Aufgaben mit Tests | Die nächste Sprache, das Frontend in HTML, CSS und JS: zehn von zehn Aufgaben im ersten Versuch |
 | S73 | Harry und Marv sehen im Diff, welche Funktion sich geändert hat; meldet einer eine Änderung, die es nicht gab, prüft das Kit seinen Test ohne Modell am Stand vor der Kaskade, und Frank behebt dann nichts | Das Ende von Kaskade 7 im Feld: Ein Fund nannte eine alte Funktion geändert, und sein Fix entfernte richtige Fehlerbehandlung |
@@ -371,19 +372,19 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   (`BL-387`), und was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte,
   steht in [plans/windows-nachweis.md](plans/windows-nachweis.md).
 - **Das Frontend** in HTML, CSS und JavaScript ist gebaut (`BL-395`) und im
-  Feld; was die ersten beiden Kaskaden des ersten Projekts damit zeigten, kam
-  mit S76 und S77.
+  Feld; was die ersten vier Kaskaden des ersten Projekts damit zeigten, kam
+  mit S76 bis S78.
 - **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
   PHP (`BL-582`) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
   denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
   zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
   Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).
 
-**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit.
+**Offen sind 37 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (483 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (486 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -792,7 +793,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-582` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-586` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -862,9 +863,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-582`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-586`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (483 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (486 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -882,7 +883,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-582`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-582`; die Mechanik dafür ist der
+  `BL-586`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
