@@ -821,6 +821,20 @@ Während PHP eingeplant wurde, lief Kaskade 4. Danach kam das Kommando:
   - Gegenprobe: 12 von 12 Mutationen gefangen;
   - die neuen Tests auch in der Anordnung der Installation: 24 passed.
 
+**Nachweis S78.**
+- Vor dem Commit: Werkbank-Suite 3488 passed (13 skipped); Kit-Suite 2648 passed, rot nur `test_bl173`.
+- `kit-test.sh` grün in 1979 s am Stand `16470a9`: Werkbank in der Installation 3431 passed, Regression 2057,
+  mit `--lokal` 2068; die README-Zahlen unverändert (265 Testdateien, 3122 Fälle), denn die neue Testdatei liegt
+  unter `geteilt/werkbank/tests`.
+
+**Update in `Feld M`.** Auf das „A“ des Owners, nachdem er den Berater selbst angehalten hatte („Ich habe den
+Berater angehalten.“):
+- `install.sh … --update` Exit 0, 21:50 bis 22:01; im Selbsttest Regression 1990, Werkbank 3431.
+- Committet mit den Zeilen des Installers (7 Pfade) als `1c63bae`; der Baum ist sauber.
+- `stand`: Kaskade 4 fertig, Handabnahme A, Arbeitsbaum leer. `wissen javascript` Exit 0. Die Seite ist da
+  (`src/index.html`), also nennt die nächste Handabnahme Server und Adresse.
+- `werkbank.py suite`: 87 passed.
+
 
 ## Nach S77 — Kaskade 3 in `Feld M` und PHP als weitere Sprache (2026-12-23)
 
