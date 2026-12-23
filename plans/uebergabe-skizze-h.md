@@ -833,6 +833,24 @@ Liste nicht entschlüsselte, und die Zeilen des Kits standen ganz am Ende von st
 beim Code ankommt; eine Zeile ohne das Kit am Ende), danach 54 von 54. Vor dem Commit die Werkbank-Suite 3471 passed,
 13 skipped, und die Kit-Suite 2648 passed, rot nur `test_bl173` wie immer.
 
+**Nachweis S77, am Stand `3325073`:** `kit-test.sh` grün in 1961 s (17:30 bis 18:03), in sauberer Umgebung (Suite der
+Werkbank in der Installation 3414 passed; Regressionstests 2057 passed, mit `--lokal` 2068 passed); die README-Zahlen
+gemessen (340 Dateien, 265 Testdateien, 3122 Fälle, 483 Einträge im Archiv, 35 offen, höchste Nummer `BL-581`). Ein
+erster Lauf am Stand `54bee39` hielt in Schritt 5d: Die drei neuen Tests des Briefings lasen `bootstrap/consultant.md`,
+das in einer Installation nicht neben der Werkbank liegt. Sie überspringen sich jetzt wie die älteren Tests des
+Briefings (`3325073`); in der Anordnung einer Installation waren die vier neuen Dateien danach grün, bevor
+`kit-test.sh` neu lief. Nach der letzten Zeile standen wieder drei Warnungen der Shell (getcwd), ohne Einfluss auf den
+Exit.
+
+**Das Update in `Feld M`** (auf das „A“ des Owners, 18:07 bis 18:17): `install.sh … --update` mit Exit 0, einbahnig
+wie installiert, Selbsttest grün (Regressionstests 1990 passed, Suite der Werkbank 3414 passed), 17 Pfade, committet
+mit den beiden Zeilen des Installers (`78dfcc1` in `Feld M`). Danach dort, ohne Modell: Die Brücke ist die des Kits;
+`werkbank.py diagramm` meldete „unverändert“ und stellte das committete Diagramm mit seinem Grün wieder her, der Baum
+war danach leer; `stand` beweist HM-3 als behoben (rot beim Auftrag `115f569`, grün seit `202f5f2`, dem Fix zu HM-2),
+nennt den Frank-Fix nicht als Lauf, sondern den Weg, und fragt nach überholt; die Tests des Projekts mit
+`werkbank.py suite` 33 passed. HM-3 setzt der Berater auf das Wort des Owners mit `doppel HM-3 --setzen`: in Cline
+eine neue Aufgabe, dann wie gewohnt.
+
 ## S76 — Was Kaskade 1 in `Feld M` zeigte: der Frank-Fix in JavaScript und das Diagramm für jede Sprache (gebaut am 2026-12-23)
 
 `BL-574`, `BL-575`, `BL-538`. Der Owner am 2026-12-23 um 10:52, nach Kaskade 1 im ersten Projekt in JavaScript:

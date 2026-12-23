@@ -1372,3 +1372,4 @@ Reproducer eines Funds selbst als Ursache, sagt das Kit den Weg, und der Beweis 
 Nach einem Halt sieht der Berater die Meldung aus dem Terminal (`BL-579`). In der Handabnahme darf der Mensch einfügen, was er
 sieht, Text oder Bild (`BL-580`): „… es wäre daher auch nützlich einfach meine Sicht der Dinge zu pasten ob Bild oder Text.“
 Ein Diagramm ohne Neues behält sein Grün (`BL-581`).
+Nachweis grün; das Update im Feld ist eingespielt.
