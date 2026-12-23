@@ -825,8 +825,8 @@ zählt nur, was eine Stufe neu hineinbringt.
 **Was noch nicht belegt ist.** Ein Projekt im Feld: viele Stufen, große Dateien, lange Anfragen, eine Kaskade nach
 der anderen mit dem lokalen Modell. Das zeigt erst das nächste Feld.
 
-**S75 gebaut** (2026-12-23, 0:00 bis 1:35, in einem eigenen Arbeitsbaum, solange im Hauptbaum der Nachweis von S73
-und S74 lief). 101 Tests in sechs Dateien (S75a 20 und 16, S75b 7, S75c 17, S75d 7, S75e 34), dazu je Karte in
+**S75 gebaut** (in der Nacht zum 2026-12-23, in einem eigenen Arbeitsbaum, solange im Hauptbaum der Nachweis von
+S73 und S74 lief). 101 Tests in sechs Dateien (S75a 20 und 16, S75b 7, S75c 17, S75d 7, S75e 34), dazu je Karte in
 JavaScript die Prüfungen der Karten. Die Gegenprobe baute 45 Fehler in den Code von S75 ein, je einen; 43 machten
 einen Test rot. Zwei blieben grün: `bau` ohne die Prüfung, dass ein Versuch in einem Modul nur die Teile aus
 `funktion:` ändert, und `jsguete` mit einem `import` in einem Kommentar. Für beide kam ein Test dazu; danach 45 von
@@ -835,6 +835,11 @@ Argumenten, einer will im Sweep keinen Weg aus `werkbank.toml` sehen; den Stack 
 die Kit-Suite zwei Texttests (die Zeile zu Frage 2 im Howto, die Bedingung im pwsh-Installer); alle vier sind auf
 dem neuen Stand, rückwärtsgleich. Am Stand `851157c` die Werkbank-Suite 3385 passed, die Kit-Suite 2648 passed,
 rot nur `test_bl173`.
+
+**Nachweis S75, am Stand `ff4c0e3`:** `kit-test.sh` grün in 1961 s, in sauberer Umgebung (Suite der Werkbank in der
+Installation 3332 passed; Regressionstests 2057 passed, mit `--lokal` 2068 passed); die README-Zahlen gemessen (340
+Dateien, 265 Testdateien, 3122 Fälle, 474 Einträge im Archiv, 36 offen). Die Beispiele der Karten lud Firefox ESR
+über den kleinen Server wie beschrieben. Offen bleibt das Feld; welches Projekt, entscheidet der Owner.
 
 
 ## S74 — Die Probe einer neuen Sprache (gebaut am 2026-12-22)
