@@ -775,6 +775,21 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## Nach S77 — Kaskade 3 in `Feld M` und PHP als weitere Sprache (2026-12-23)
+
+Der Owner am 2026-12-23 am Abend, nach Kaskade 3 im ersten Projekt in JavaScript, wörtlich:
+„K3 war ein ziemlich voller Erfolg, du darfst auf mein Kommando gleich analysieren, vorher noch in den Backlog PHP als weitere Sprache einplanen.“
+
+**Eingeplant als `BL-582`.** Bis dahin galt seine Reihenfolge vom 2026-12-08 (wörtlich in `BL-395`): „… den Rest
+können wir uns sparen.“, mit PowerShell zuletzt (2026-12-16: „PowerShell ganz hinten dran, Windows Maschine.“).
+Einen Platz für PHP hat er nicht genannt; eingeordnet ist es als weitere Sprache nach Dart/Flutter (`BL-396`) und
+vor PowerShell (`BL-387`), das die letzte bleibt. Vorher kommt die Probe (`werkbank.py probe php`, `BL-394`). Auf
+der Linux-Maschine fehlt PHP (am 2026-12-23 nachgesehen: kein `php`; Debian 13 bietet `php-cli` mit PHP 8.4).
+Den Weg im Kit (eine Brücke zu `php` wie zu Node, die Tests weiter in pytest statt PHPUnit) und die zwei Fragen
+vor dem Bau nennt der Eintrag; README und Roadmap nennen die neue Reihenfolge. Die Analyse von Kaskade 3 folgt
+auf sein Kommando.
+
+
 ## S77 — Was Kaskade 2 in `Feld M` zeigte: NaN über die Brücke, der Reproducer als Ursache, die Meldung nach dem Lauf, Text oder Bild in der Handabnahme (gebaut am 2026-12-23)
 
 `BL-576` bis `BL-581`. Der Owner am 2026-12-23 kurz nach 16 Uhr, nach Kaskade 2 im ersten Projekt in JavaScript:

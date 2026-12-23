@@ -1373,3 +1373,7 @@ Nach einem Halt sieht der Berater die Meldung aus dem Terminal (`BL-579`). In de
 sieht, Text oder Bild (`BL-580`): „… es wäre daher auch nützlich einfach meine Sicht der Dinge zu pasten ob Bild oder Text.“
 Ein Diagramm ohne Neues behält sein Grün (`BL-581`).
 Nachweis grün; das Update im Feld ist eingespielt.
+
+**PHP als weitere Sprache, eingeplant am 2026-12-23**, auf das Wort des Owners nach Kaskade 3 im ersten Projekt in JavaScript: „… vorher noch in den Backlog PHP als weitere Sprache einplanen.“
+Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, Dart/Flutter, PHP, zuletzt PowerShell auf der Windows-Maschine
+(`BL-582`; PowerShell bleibt nach dem Wort des Owners die letzte). Vorher kommt die Probe mit dem lokalen Modell.

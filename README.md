@@ -127,13 +127,14 @@ Hoster, Adresse, Schlüssel und Modell stellt `werkbank.py einstellen` je Rechne
 ein, nie im Repo. Die Karte trägt **immer nur ein Modell**: Während ein Lauf
 das Modell braucht, gibt der Berater es ab und nimmt es danach wieder.
 
-**Sprachen des Produkts** sind **Python und Bash**, beide mit Karten im Wissen
-je Sprache, die das Modell beim Planen bekommt (`werkbank.py wissen bash`). Für
-Python gibt es auch Karten zu sqlite und zu REST, als Server und als Abruf, nur
-mit der Standardbibliothek (`BL-534`, `BL-535`). Die
-nächsten kommen erst nach einer Probe mit dem lokalen Modell: ein Frontend in
-plain HTML, CSS und JS, dann Dart/Flutter, zuletzt PowerShell auf der
-Windows-Maschine (`BL-394` bis `BL-396`, `BL-387`).
+**Sprachen des Produkts** sind **Python, Bash und JavaScript** (eine Seite im
+Browser in HTML, CSS und JavaScript, ohne Pakete, `BL-395`), jede mit Karten im
+Wissen je Sprache, die das Modell beim Planen bekommt (`werkbank.py wissen bash`).
+Für Python gibt es auch Karten zu sqlite und zu REST, als Server und als Abruf,
+nur mit der Standardbibliothek (`BL-534`, `BL-535`). Jede weitere Sprache kommt
+erst nach einer Probe mit dem lokalen Modell (`werkbank.py probe`, `BL-394`):
+als Nächstes Dart/Flutter, dann PHP, zuletzt PowerShell auf der
+Windows-Maschine (`BL-396`, `BL-582`, `BL-387`).
 
 ### Schnellstart
 
@@ -372,13 +373,13 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 - **Das Frontend** in HTML, CSS und JavaScript ist gebaut (`BL-395`) und im
   Feld; was die ersten beiden Kaskaden des ersten Projekts damit zeigten, kam
   mit S76 und S77.
-- **Weitere Sprachen** erst nach einer Probe mit dem Modell (`BL-394`,
-  `BL-396`), Karten für Deutsch, in denen das Modell Rechtschreibung und Ton
-  nachschlägt (`BL-468`), ein zweiter Agent auf CPU und RAM (`BL-434`) und
-  OpenCode als Alternative zu Cline, sobald der Owner mit Cline zufrieden ist
-  (`BL-435`).
+- **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
+  Dart/Flutter (`BL-396`) und PHP (`BL-582`). Dazu Karten für Deutsch, in
+  denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
+  zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
+  Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).
 
-**Offen sind 35 Einträge** im ganzen Kit; die meisten gehören zum local kit.
+**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
@@ -791,7 +792,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-581` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-582` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -861,7 +862,7 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-581`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-582`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
 [plans/backlog-archiv.md](plans/backlog-archiv.md) (483 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
@@ -873,14 +874,15 @@ kommen die Backlog-Einträge `BL-1`…`BL-581`; was davon behoben ist, steht im
 - **Programmiersprach- und stackagnostisch, aber python3 wird gebraucht.** Die
   Team-Werkzeuge sind Python; das ist eine Abhängigkeit der
   **Team-Infrastruktur**, nicht deines Projekts. Im local kit lernt das Modell
-  eine Sprache erst nach einer Probe: heute Python und Bash.
+  eine Sprache erst nach einer Probe: heute Python, Bash und JavaScript;
+  geplant sind Dart/Flutter, PHP und zuletzt PowerShell.
 - **Im Feld gelaufen, auf beiden Bahnen und ganz lokal — alles Greenfield.** Am
   längsten laufen `Feld A` (33 Kaskaden) und `Feld H` (42 Kaskaden). Unter
   Windows auf der pwsh-Bahn kommen `Feld B`, `Feld F` und `Feld I` dazu, unter
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
   local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-581`; die Mechanik dafür ist der
+  `BL-582`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
