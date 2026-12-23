@@ -223,6 +223,20 @@ def test_bau_baut_eine_stufe_in_javascript(tmp_path, js_projekt):
 
 
 @NODE
+def test_eine_aenderung_ausserhalb_von_funktion_scheitert(tmp_path, js_projekt):
+    """Gegenprobe S75: bau prüft auch in einem Modul, dass der Versuch nur die Teile aus funktion: ändert."""
+    auch = (GUT + "datei: src/gitter.js\n<<<<<<< SEARCH\n  return gitter.length;\n=======\n"
+            "  return gitter.length + 0;\n>>>>>>> REPLACE\n")
+    umg = Umg(tmp_path, js_projekt)
+    vorher = umg.zustand_repo()
+    with Attrappe("drehbuch", drehbuch=[antwort_strom(auch)] * bau.VERSUCHE) as a:
+        r = umg.starte(a.url, PLAN, 1)
+    assert r.returncode == 6, r.stderr[-2000:]
+    assert "geändert außerhalb von funktion: leeresGitter (in src/gitter.js)" in r.stderr, r.stderr[-1500:]
+    assert umg.zustand_repo() == vorher
+
+
+@NODE
 def test_ein_syntaxfehler_scheitert_an_node_vor_den_tests(tmp_path, js_projekt):
     umg = Umg(tmp_path, js_projekt)
     vorher = umg.zustand_repo()

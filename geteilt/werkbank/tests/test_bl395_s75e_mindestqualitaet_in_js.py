@@ -67,7 +67,8 @@ def test_was_keine_regel_trifft():
             "const s = \"var y == 1; require('x')\";\nconst re = /a==b/g;\nconst t = `${a} == ${b}`;\n"
             "let variabel = a === b && a !== b && a <= b && a >= b;\nel.innerHTML = \"\";\nel.innerHTML = '';\n"
             "el.outerHTML = ``;\nthrow new RangeError('x');\ntry { f(); } catch (e) { console.error(e); }\n"
-            "const evaluate = 1;\nconst requireIt = () => 1;\nobj.debugger = 1;\n")
+            "const evaluate = 1;\nconst requireIt = () => 1;\nobj.debugger = 1;\n"
+            "// import { x } from './ohne';\nconst hilfe = \"import { y } from './auch-ohne'\";\n")
     assert jsguete.befunde(code) == []
 
 
