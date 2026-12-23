@@ -38,9 +38,15 @@ Module, dann die Ereignisse:
     def test_die_seite_startet_das_spiel():
         lauf = im_seite("src/index.html", ereignisse=[("#brett .zelle", "click")])
         assert len(lauf.dom["kinder"][0]["kinder"]) == 64
+
+Bricht Node selbst ab, etwa weil der Speicher voll ist, oder läuft der Code länger als FRIST_S Sekunden, kommt
+RuntimeError mit „die Brücke zu Node scheiterte“ und dem Grund, etwa „(Code -6, SIGABRT): FATAL ERROR: … JavaScript
+heap out of memory“ (Welle S76b). Für die Werkbank ist das ein Fehler des Codes, nicht des Tests, wie JsFehler.
 """
 import json
+import re
 import shutil
+import signal
 import subprocess
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -96,15 +102,39 @@ def merker(name):
     return {"$merker": name}
 
 
+_URSACHE = re.compile(r"^(?:FATAL ERROR|Segmentation fault|Aborted|Uncaught|\w*Error\b)|out of memory")
+
+
+def _code(code):
+    """Der Code, mit dem Node endete; ein negativer mit dem Namen seines Signals, etwa Code -6, SIGABRT."""
+    try:
+        return f"Code {code}, {signal.Signals(-code).name}" if code < 0 else f"Code {code}"
+    except ValueError:
+        return f"Code {code}"
+
+
+def _ursache(stderr):
+    """Die Zeilen von stderr, die den Abbruch nennen (Welle S76b), etwa FATAL ERROR: … JavaScript heap out of memory;
+    ohne solche Zeile das Ende von stderr. Vorher kamen nur die letzten 800 Zeichen, bei einem vollen Speicher die
+    Adressen des Stapels von V8."""
+    zeilen = [z.strip() for z in stderr.splitlines() if z.strip()]
+    kern = [z for z in zeilen if _URSACHE.search(z)]
+    return " ".join(kern[:3])[:800] if kern else stderr.strip()[-800:]
+
+
 def _lauf(auftrag):
     node = shutil.which("node")
     if not node:
         raise RuntimeError("Node.js fehlt: node ist nicht im PATH")
-    lauf = subprocess.run([node, str(BRUECKE)], input=json.dumps(auftrag), capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", cwd=WURZEL, timeout=FRIST_S, check=False)
+    try:
+        lauf = subprocess.run([node, str(BRUECKE)], input=json.dumps(auftrag), capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", cwd=WURZEL, timeout=FRIST_S, check=False)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"die Brücke zu Node scheiterte: Der Code lief länger als {FRIST_S} s, die Frist der "
+                           "Brücke, etwa eine Schleife, die nie endet") from None
     zeilen = [z for z in lauf.stdout.splitlines() if z.strip()]
     if lauf.returncode != 0 or not zeilen:
-        raise RuntimeError(f"die Brücke zu Node scheiterte (Code {lauf.returncode}): {lauf.stderr.strip()[-800:]}")
+        raise RuntimeError(f"die Brücke zu Node scheiterte ({_code(lauf.returncode)}): {_ursache(lauf.stderr)}")
     antwort = json.loads(zeilen[-1])
     if "fehler" in antwort:
         raise JsFehler(antwort["fehler"]["name"], antwort["fehler"]["nachricht"])

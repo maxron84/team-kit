@@ -327,6 +327,24 @@ def _ordner_muster():
     """Produktivcode- und Test-Ordner als Alternativen eines Musters (Vorgabe src|tests)."""
     return "|".join(re.escape(o) for o in (kitpfade.produktivcode(), kitpfade.testordner()))
 PRUEFUNG = ("assert", "AssertionError", "Failed:")
+# Welle S76b (Kit-BL-575): In einem Projekt in JavaScript ruft ein Test den Code über die Brücke zu Node; was dort
+# hochkommt, warf meist der Code: JsFehler (eine Ausnahme des Codes), ein Abbruch von Node (etwa der Speicher voll)
+# oder die Frist der Brücke (der Code hängt). Nur wenn die Brücke den Aufruf des Tests selbst ablehnt, liegt es am Test:
+# ein Modul oder ein Export, den es nicht gibt, ein Element der Seite, das fehlt, ein Argument, das kein JSON ist, oder
+# Node fehlt ganz. Im ersten Frank-Fix in `Feld M` brach Node mit vollem Speicher ab, statt einen RangeError zu werfen
+# (genau der Fehler des Funds), und die Werkbank nannte den Test „scheitert an sich selbst“.
+BRUECKE_JS = "jsbruecke.py"
+_AUS_DEM_CODE = ("jsbruecke.JsFehler:", "JsFehler:", "RuntimeError: die Brücke zu Node scheiterte",
+                 "subprocess.TimeoutExpired:", "TimeoutExpired:")
+# Was die Brücke als JsFehler meldet, obwohl der Aufruf des Tests nicht passt. Ein Argument, das kein JSON ist, oder
+# ein Node, das fehlt, kommen ohne Präfix aus _AUS_DEM_CODE und bleiben so ohnehin beim Test.
+_AM_TEST = re.compile(r"exportiert \S+ nicht|kein Element zu |Cannot find module|ERR_MODULE_NOT_FOUND")
+
+
+def aus_dem_code(nachricht):
+    """Ob eine Meldung, die in der Brücke zu Node hochkam, vom Code kommt (Welle S76b, Kit-BL-575), nicht vom Test."""
+    kopf = (nachricht.strip().splitlines() or [""])[0]
+    return kopf.startswith(_AUS_DEM_CODE) and not _AM_TEST.search(kopf)
 
 
 def an_sich_selbst(text, nachricht, ziele, wurzel=None):
@@ -335,7 +353,8 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
     dem Produktivcode- oder dem Test-Ordner im Pfad (TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER; Vorgabe src/ und
     tests/). Liegt sie in einer Ziel-Datei oder einem Hilfsmodul unter dem Test-Ordner, scheitert der Test an
     sich selbst, auch an einer Bibliotheksfunktion, die er selbst aufruft; im Produktivcode oder in einer fremden
-    Testdatei nicht.
+    Testdatei nicht. Die Brücke zu Node (BRUECKE_JS) zählt für das, was vom Code kommt (aus_dem_code), wie der
+    Produktivcode (Welle S76b, Kit-BL-575).
     Die Meldung einer Prüfung (assert, AssertionError, Failed:) ist nie an sich selbst."""
     if nachricht.lstrip().startswith(PRUEFUNG):
         return False
@@ -359,7 +378,10 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
             if m:
                 innen = m.group(1)
         if kitpfade.unter(innen, kitpfade.testordner()):
-            return not innen.rsplit("/", 1)[-1].startswith("test_")
+            name = innen.rsplit("/", 1)[-1]
+            if name == BRUECKE_JS and aus_dem_code(nachricht):
+                return False
+            return not name.startswith("test_")
         return False
     return False
 

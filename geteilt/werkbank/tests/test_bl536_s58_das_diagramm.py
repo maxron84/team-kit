@@ -9,8 +9,9 @@ DER ANLASS (2026-12-20)
 WAS HIER GEPRUEFT WIRD
     (1) Der Aufbau aus dem Code: Module als Gruppen, Funktionen und Klassen als Knoten, Aufrufe als Kanten, auch über
         imports mit Alias und aus Paketen; der Start im Startblock; die Quellen nach außen (Datenbank, REST-Dienst,
-        Dateien, Terminal). Ein Aufruf über self zählt nicht, einer in einer Methode für ihre Klasse. Ohne Python steht
-        ein Hinweis da (Kit-BL-538), ein Syntaxfehler hält nichts auf, viele Funktionen werden zu Modulen.
+        Dateien, Terminal). Ein Aufruf über self zählt nicht, einer in einer Methode für ihre Klasse. Ohne Python stand
+        ein Hinweis da (Kit-BL-538); seit Welle S76c zeigt es den Aufbau auch in Bash (test_bl538_s76c_…). Ein
+        Syntaxfehler hält nichts auf, viele Funktionen werden zu Modulen.
     (2) Die Kaskaden: der Zweck, je Kaskade Zusage und die Dateien, die sie geändert hat.
     (3) Grün ist, was seit dem committeten Diagramm neu ist; ein zweiter Aufruf ohne Commit schreibt dasselbe.
     (4) Das Verb werkbank.py diagramm, und die Handabnahme schreibt das Diagramm und legt es vor.
@@ -153,11 +154,12 @@ def test_ein_paket_mit_relativem_import_und_requests(git_repo):
 
 
 def test_ohne_python_nur_die_kaskaden_und_der_hinweis(git_repo):
+    """Seit Welle S76c (Kit-BL-538) hat auch ein Skript in Bash seinen Aufbau; den Hinweis gibt es nur ohne Code."""
     _kaskade(git_repo, 1)
     ergebnis = diagramm.schreiben(git_repo, 1)
     text = (git_repo / ergebnis["pfad"]).read_text(encoding="utf-8")
-    assert "den Aufbau zeigt das Diagramm bisher nur für Python (Kit-BL-538)" in text
-    assert text.count("```mermaid") == 1 and "## Kaskaden" in text
+    assert "bisher nur für Python" not in text and 's__werkzeug_sh(["Start: src/werkzeug.sh"])' in text
+    assert text.count("```mermaid") == 2 and "## Kaskaden" in text
 
 
 def test_ein_syntaxfehler_haelt_nichts_auf(git_repo):

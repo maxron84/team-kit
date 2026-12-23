@@ -16,7 +16,7 @@ Preview Enhanced (Strg+K V), GitHub von selbst:
   Produktivcodes, die sie geändert hat (vom Commit ihres Plans bis zu dem der nächsten).
 Grün ist, was seit dem committeten Diagramm dazukam (git show HEAD:…, so bleibt es über mehrere Aufrufe gleich); die
 Liste darunter sagt es in Worten, für den Berater. Die Handabnahme schreibt die Datei (handabnahme.main), das Verb
-werkbank.py diagramm auf Zuruf. Den Aufbau gibt es bisher nur für Python (Kit-BL-538); die Kaskaden für jede Sprache.
+werkbank.py diagramm auf Zuruf. Den Aufbau gab es erst nur für Python (Kit-BL-538); die Kaskaden für jede Sprache.
 
 Welle S63 (Kit-BL-549): Der Owner nach Kaskade 3 im Feld: „das Diagramm könnte besser formatiert sein und am Ende
 unten reißt der Text unerwartet ab mit ...“. Mermaid bricht eine Beschriftung von sich aus bei 200 Pixeln um; die
@@ -25,6 +25,12 @@ Jede Kaskade zeigte mit einer eigenen Kante auf dieselbe Datei; das gab eine Tre
 Diagramm“ kürzte den gekürzten Text noch einmal. Seitdem: Die Kaskaden stehen in einer Linie, je Kasten fett der
 Titel, darunter die ganze Zusage und kursiv die geänderten Dateien; Mermaid bricht erst bei BREITE Pixeln um
 (Kopf des Blocks, config), und die Liste nennt jede Zusage ganz.
+
+Welle S76c (Kit-BL-538): den Aufbau gibt es für jede Sprache des Kits, auch gemischt in einem Projekt: Python wie
+bisher mit ast, Bash, JavaScript mit Seite und Stil, Dart und Flutter aus dem Text (aufbau_sprachen). Im ersten
+Projekt in JavaScript (`Feld M`) stand unter Aufbau nur der Hinweis, er gelte bisher nur für Python. Der Owner am
+2026-12-23: „… vor allen Dingen ausrüsten für alle unterstützten Sprachen und Frameworks.“ Dazu kamen Quellen nach
+außen: die Seite im Browser (DOM), der Speicher im Browser, der Speicher auf dem Gerät und der Bildschirm in Flutter.
 """
 import ast
 import re
@@ -32,6 +38,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import aufbau_sprachen
 import handabnahme
 import kitpfade
 
@@ -54,6 +61,11 @@ QUELLEN = {
     "dateien": ("Dateien", '[["{}"]]'),
     "programme": ("Programme", '[["{}"]]'),
     "terminal": ("Terminal", '>"{}"]'),
+    # Welle S76c (Kit-BL-538): für JavaScript im Browser und für Flutter
+    "dom": ("Seite im Browser (DOM)", '[/"{}"/]'),
+    "speicher": ("Speicher im Browser", '[("{}")]'),
+    "geraet": ("Speicher auf dem Gerät", '[("{}")]'),
+    "bildschirm": ("Bildschirm (Flutter)", '[/"{}"/]'),
 }
 # Der volle Name eines Aufrufs (nach den imports des Moduls) -> die Quelle; PRAEFIXE gelten für ganze Pakete.
 AUFRUFE = {
@@ -179,8 +191,29 @@ def _startblock(knoten):
 
 def aufbau(wurzel):
     """Der Aufbau als (knoten, gruppen, kanten, fehler): knoten {id: (Beschriftung, Form, Gruppe)}, gruppen {id:
-    Beschriftung} je Datei, kanten [(von, nach)] sortiert und ohne Doppel, fehler [Pfad] der Dateien, die ast nicht
-    lesen kann. Funktionen und Klassen oberster Ebene sind Knoten; ein Aufruf in einer Methode zählt für ihre Klasse."""
+    Beschriftung} je Datei, kanten [(von, nach)] sortiert und ohne Doppel, fehler [Pfad] der Dateien, die sich nicht
+    lesen lassen. Funktionen und Klassen oberster Ebene sind Knoten; ein Aufruf in einer Methode zählt für ihre Klasse.
+    Python liest ast (_aufbau_python), Bash, JavaScript mit Seite und Stil, Dart und Flutter aufbau_sprachen (Welle
+    S76c, Kit-BL-538); ein Projekt darf mehrere tragen."""
+    knoten, gruppen, kanten, fehler = _aufbau_python(wurzel)
+    k, g, e, f = aufbau_sprachen.aufbau(wurzel)
+    knoten.update(k)
+    gruppen.update(g)
+    kanten |= e
+    fehler += f
+    for _, nach in sorted(kanten):
+        if nach.startswith("q__") and nach not in knoten:
+            beschriftung, form = QUELLEN[nach[3:]]
+            knoten[nach] = (beschriftung, form, None)
+    funktionen = [k for k in knoten if k.startswith("f__")]
+    if len(funktionen) > HOECHSTENS_FUNKTIONEN:
+        return _nur_module(knoten, gruppen, kanten, fehler)
+    return knoten, gruppen, sorted(kanten), fehler
+
+
+def _aufbau_python(wurzel):
+    """Der Aufbau des Codes in Python (Welle S58): (knoten, gruppen, kanten als Menge, fehler), die Quellen nur als
+    Kennung in den Kanten."""
     wurzel = Path(wurzel)
     gelesen, fehler = [], []
     for pfad, modul in dateien(wurzel):
@@ -226,14 +259,7 @@ def aufbau(wurzel):
                     nach = kennung("q", METHODEN[aufruf.func.attr])
                 if nach and nach != von:
                     kanten.add((von, nach))
-    for _, nach in sorted(kanten):
-        if nach.startswith("q__") and nach not in knoten:
-            beschriftung, form = QUELLEN[nach[3:]]
-            knoten[nach] = (beschriftung, form, None)
-    funktionen = [k for k in knoten if k.startswith("f__")]
-    if len(funktionen) > HOECHSTENS_FUNKTIONEN:
-        return _nur_module(knoten, gruppen, kanten, fehler)
-    return knoten, gruppen, sorted(kanten), fehler
+    return knoten, gruppen, kanten, fehler
 
 
 def _nur_module(knoten, gruppen, kanten, fehler):
@@ -436,7 +462,7 @@ def schreiben(wurzel, n=None, zusatz=""):
     for k in sorted(neu_k):
         if k in ganz:
             saetze.append(ganz[k])
-        elif k.startswith(("f__", "q__", "s__")) and k in alle:
+        elif k.startswith(("f__", "q__", "s__", "p__", "c__")) and k in alle:
             saetze.append(_satz_knoten(k, alle[k], gruppen))
     for v, n_ in sorted(neu_e):
         if v in alle and n_ in alle and not n_.startswith("d__") and not v.startswith(("z", "k", "fx")):
@@ -445,13 +471,14 @@ def schreiben(wurzel, n=None, zusatz=""):
     teile = [f"# Diagramm des Programms\n\nStand: {stand_satz}. Geschrieben von `werkbank.py diagramm` aus dem Code, "
              "ohne Modell (Kit-BL-536). Grün ist, was seit dem letzten committeten Diagramm dazukam. Anzeigen in "
              "VSCodium: diese Datei öffnen, dann Strg+K V (Markdown Preview Enhanced).\n",
-             f"## Aufbau\n\nDie Teile des Programms unter `{kitpfade.produktivcode()}/`, wer wen aufruft und wo es "
-             "nach außen geht: Datenbank, REST-Dienst, Browser über HTTP, Dateien, Programme, Terminal.\n"]
+             f"## Aufbau\n\nDie Teile des Programms unter `{kitpfade.produktivcode()}/`, wer wen aufruft, wo es "
+             "startet und wo es nach außen geht: Datenbank, REST-Dienst, Browser, Dateien, Programme, Terminal; in "
+             "JavaScript die Seite mit ihren Modulen und ihrem Stil, in Flutter der Bildschirm.\n"]
     if knoten:
         teile.append(mermaid("LR", knoten, gruppen, kanten, neu_k, neu_e) + "\n")
     else:
-        teile.append("Kein Python-Code im Produktivcode; den Aufbau zeigt das Diagramm bisher nur für Python "
-                     "(Kit-BL-538).\n")
+        teile.append("Noch kein Code im Produktivcode, in keiner Sprache, die das Diagramm liest: Python, Bash, "
+                     "JavaScript mit Seite und Stil, Dart und Flutter (Kit-BL-538).\n")
     if fehler:
         teile.append("Nicht lesbar (Syntaxfehler), darum ohne Teile: " + ", ".join(f"`{f}`" for f in fehler) + "\n")
     teile.append("## Kaskaden\n\nWas jede Kaskade zusagte (Zeile Plan und Auftrag) und welche Dateien des Programms "

@@ -38,6 +38,11 @@ den Menschen (freigabe_hinweis nennt Test, Akte und Belege), und auf A schreibt 
 darunter je Test eine Zeile Geänderte Datei: <Pfad>. freigeben prüft, dass eine Akte zum Fund den Test als Ursache
 nennt, trägt die Freigabe in den Fund ein (Zeile Geänderte Datei), gibt ihn an Frank zurück und schreibt Franks
 Plan neu, mit den Tests unter aendern; bau prüft je Versuch, was sich am Test ändert (testanpassung).
+
+Welle S76a (Kit-BL-574): Eine Notiz gilt ab der Wurzel, wie stand sie nennt (notizen/marv/<datei>.md), und ab dem
+Notizordner, wie fakten sie nennt (marv/<datei>.md). Das Briefing sagt dem Berater, er nehme den Pfad, wie stand oder
+fakten ihn nennen. Im ersten Frank-Fix in `Feld M` schrieb er Aus: marv/…, wie fakten es zeigte, und frankfix endete
+vor dem Lauf mit Exit 3: „die Notiz marv/… fehlt“; sie lag unter notizen/marv/.
 """
 import os
 import re
@@ -84,6 +89,24 @@ def notizordner():
     return Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
 
 
+def notiz_pfad(wurzel, notiz):
+    """Wo eine Notiz liegt, die frankfix.md (Aus:) oder der Aufruf nennt (Welle S76a, Kit-BL-574): ab der Wurzel, wie
+    stand sie nennt (notizen/marv/x.md), sonst ab dem Notizordner, wie fakten sie nennt (marv/x.md); absolut, wie
+    sie ist. None, wenn sie an keiner der Stellen liegt."""
+    notiz = Path(notiz)
+    if notiz.is_absolute():
+        return notiz if notiz.is_file() else None
+    ordner = notizordner()
+    ordner = ordner if ordner.is_absolute() else Path(wurzel) / ordner
+    return next((p for p in (Path(wurzel) / notiz, ordner / notiz) if p.is_file()), None)
+
+
+def _fehlt(notiz):
+    """Der Satz, wenn eine Notiz an keiner Stelle liegt: beide Stellen, an denen sie gesucht wurde."""
+    return (f"die Notiz {notiz} fehlt: weder ab der Wurzel noch unter {notizordner().as_posix()}/ (der Pfad, wie "
+            "stand oder fakten ihn nennen)")
+
+
 def zeile(bahn=None):
     """Der Befehl für den Menschen, wie die anderen Zeilen von stand: ohne OPENROUTER_API_KEY, mit der Exit-Zahl."""
     import aushaertung  # spät: die Bahnen der Zeilen
@@ -99,17 +122,21 @@ def eintraege(inhalt):
     dieser Vermutung (Welle S65, Kit-BL-555): Im Feld schrieb der Berater zu jeder Zeile Aus: ihren Block noch einmal,
     und jeder Fehler stand doppelt da. Welle S70 (Kit-BL-567): Eine Zeile Fund: HM-<n> ist ein Fehler mit der Art
     "fund" und hm; eine Zeile Geänderte Datei: <Pfad> gehört zum Fehler davor (unter geaendert) und beendet einen
-    Block."""
+    Block. Welle S76a (Kit-BL-574): Eine Zeile mit ``` beendet einen Block und gehört nicht dazu; der Berater setzt
+    den Block in einen Zaun wie im Briefing, und der schließende Zaun landete sonst im Fund im Beutebuch."""
     ergebnis, block, gemeldet = [], None, ""
     for zeile_ in inhalt.replace("\r\n", "\n").split("\n"):
         aus = re.fullmatch(r"Aus:\s*(\S+\.md)\s*", zeile_)
         meldung = re.fullmatch(r"Gemeldet:\s*(.+?)\s*", zeile_)
         fund_ = _FUND.fullmatch(zeile_.strip())
         frei = _FREIGABE.fullmatch(zeile_.strip())
-        if aus or meldung or fund_ or frei or zeile_.startswith("### "):
+        zaun = zeile_.lstrip().startswith("```")
+        if aus or meldung or fund_ or frei or zaun or zeile_.startswith("### "):
             if block is not None:
                 ergebnis.append(block)
                 block = None
+        if zaun:
+            continue
         if aus:
             ergebnis.append({"art": "notiz", "text": zeile_.strip(), "notiz": aus.group(1), "gemeldet": ""})
             gemeldet = ""
@@ -165,10 +192,13 @@ def quelle(wurzel, eintrag):
     if eintrag["art"] == "block":
         return eintrag["block"], "mensch"
     notiz = Path(eintrag["notiz"])
+    ort = notiz_pfad(wurzel, notiz)
     try:
-        text = (notiz if notiz.is_absolute() else Path(wurzel) / notiz).read_text(encoding="utf-8")
+        if ort is None:
+            raise OSError
+        text = ort.read_text(encoding="utf-8")
     except OSError:
-        raise FrankfixFalsch(f"die Notiz {eintrag['notiz']} fehlt") from None
+        raise FrankfixFalsch(_fehlt(eintrag["notiz"])) from None
     if not text.startswith("# Vermutung"):
         raise FrankfixFalsch(f"{eintrag['notiz']} ist keine Vermutung (erste Zeile # Vermutung …)")
     teile = text.replace("\r\n", "\n").split("\n## Antwort\n", 1)
@@ -258,7 +288,7 @@ def _status(wurzel, hm):
 
 def notiz_markieren(wurzel, notiz, marke, text):
     """Hängt der Notiz eine Zeile <marke> <Datum> — <text> an; die Notizen liegen außerhalb von git."""
-    pfad_ = Path(notiz) if Path(notiz).is_absolute() else Path(wurzel) / notiz
+    pfad_ = notiz_pfad(wurzel, notiz) or (Path(notiz) if Path(notiz).is_absolute() else Path(wurzel) / notiz)
     with pfad_.open("a", encoding="utf-8", newline="\n") as datei:
         datei.write(f"\n{marke} {date.today().isoformat()} — {text}\n")
 
@@ -317,10 +347,13 @@ def _vermutung(wurzel, werte):
         print(f"werkbank: frankfix: {AUFRUF}", file=sys.stderr)
         return None, EXIT_AUFRUF
     notiz = werte[0]
+    ort = notiz_pfad(wurzel, notiz)
     try:
-        text = (Path(wurzel) / notiz).read_text(encoding="utf-8")
+        if ort is None:
+            raise OSError
+        text = ort.read_text(encoding="utf-8")
     except OSError:
-        print(f"werkbank: frankfix: die Notiz {notiz} fehlt", file=sys.stderr)
+        print(f"werkbank: frankfix: {_fehlt(notiz)}", file=sys.stderr)
         return None, EXIT_FALSCH
     if not text.startswith("# Vermutung"):
         print(f"werkbank: frankfix: {notiz} ist keine Vermutung", file=sys.stderr)
