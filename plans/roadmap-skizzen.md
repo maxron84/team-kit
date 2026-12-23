@@ -1356,3 +1356,7 @@ zehn von zehn Aufgaben im ersten Versuch, zusammen 125 s. Damit folgt die Welle 
 Das local kit trägt das Frontend in HTML, CSS und JavaScript (`BL-395`): der Stack `js`, die Brücke zu Node für die Tests,
 Plan, Bau und alle Prüfrollen, neun Karten und eine eigene Mindestqualität. Als Nächstes ein Projekt im Feld damit; welches,
 entscheidet der Owner.
+
+**Notiert am 2026-12-23**, auf das Wort des Owners: „Ok, A.“ (A: Reversi als nächstes Projekt, er installiert es selbst und
+antwortet auf Frage 2 mit `js`.) Das nächste Feld des local kit ist damit eine Seite im Browser: Reversi in HTML, CSS und
+JavaScript. Die Probe lief schon (S74); den Installer mit `js` fuhr Claude vorher einmal so, wie der Owner ihn fährt: grün.

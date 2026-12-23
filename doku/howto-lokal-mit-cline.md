@@ -296,9 +296,11 @@ Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist. Das
 Antwortest du auf Frage 2 mit `js`, baut das Team eine Seite, die im Browser
 läuft: HTML für den Aufbau, CSS für das Aussehen, JavaScript für das
 Verhalten, etwa ein Brettspiel. Es gibt keine Pakete und kein npm; was der
-Browser kann, reicht. Node.js brauchst du nur für die Tests. Bevor du das erste
-Projekt in JavaScript beginnst, zeigt die Probe (Abschnitt 7, „Eine neue
-Sprache erst proben“), ob das lokale Modell es trägt.
+Browser kann, reicht. Node.js brauchst du nur für die Tests. Ob das lokale
+Modell JavaScript trägt, zeigt die Probe (Abschnitt 7, „Eine neue Sprache
+erst proben“). Mit dem Modell aus Abschnitt 0 lief sie schon: zehn von zehn
+Aufgaben im ersten Versuch. Nimmst du ein anderes Modell, fahr sie selbst,
+bevor du das erste Projekt in JavaScript beginnst.
 
 Der Installer legt dafür drei Dateien an, die du nie von Hand änderst:
 

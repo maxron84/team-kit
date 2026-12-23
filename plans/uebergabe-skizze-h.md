@@ -841,6 +841,21 @@ Installation 3332 passed; Regressionstests 2057 passed, mit `--lokal` 2068 passe
 Dateien, 265 Testdateien, 3122 Fälle, 474 Einträge im Archiv, 36 offen). Die Beispiele der Karten lud Firefox ESR
 über den kleinen Server wie beschrieben. Offen bleibt das Feld; welches Projekt, entscheidet der Owner.
 
+**Das nächste Feld** (2026-12-23). Auf die Frage „A (empfohlen): Reversi als nächstes Projekt. Du installierst es
+selbst und antwortest auf Frage 2 mit `js`. B: etwas anderes.“ wählte der Owner, wörtlich: „Ok, A.“ Das nächste Feld
+ist Reversi im Browser, im Kit `Feld M`; er installiert es selbst nach dem Howto, wie `Feld K` und `Feld L`. Die
+Probe für HTML, CSS und JS fährt er nicht noch einmal: Mit dem Hausmodell lief sie in S74. Das Howto sagt das jetzt
+im Abschnitt zu JavaScript; nur wer ein anderes Modell nimmt, fährt sie vorher selbst.
+
+Vorher fuhr Claude den Installer so, wie der Owner ihn fährt, in einem Wegwerf-Ordner im Scratchpad: den Ordner nach
+Abschnitt 1, dann `install.sh … --lokal --nur-bash` in einem Terminal (pty), jede Antwort erst, wenn ihre Frage
+dastand (Zweck ein Satz, Sprache `js`, Technik und Auslieferung mit Enter). Exit 0 nach zehn Minuten:
+`stack = "js"`, Brücke und `package.json`, in `AGENTS.md` die Technik und die Auslieferung für eine Seite,
+Regressionstests 1990 passed, Suite der Werkbank 3332 passed, „✓ Committet“, `git status` leer. Der Prüfbefehl
+endet dort mit 5 (noch kein Test); `bau` nimmt das als leeren Bestand. `wissen js` und `wissen js seite` laufen
+wie im Howto. Auf der Maschine liegen Node.js 20.19.2, Python 3.13.5 und git 2.47.3; LM Studio hat kein Modell
+geladen, die Karte ist frei.
+
 
 ## S74 — Die Probe einer neuen Sprache (gebaut am 2026-12-22)
 
