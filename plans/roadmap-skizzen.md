@@ -1383,3 +1383,7 @@ Die Reihenfolge der Sprachen ist damit: Python, Bash, HTML/CSS/JS, PHP, Dart/Flu
 Ohne Seite probiert der Mensch in der Handabnahme die Module in Node aus (`BL-583`). Ein Strich in der Zeile funktion
 heißt keine Funktion (`BL-584`), und `wissen` kennt javascript (`BL-585`). Offen, warum ein Test neu geschrieben wird (`BL-586`).
 Nachweis grün; das Update im Feld ist eingespielt.
+
+**Nach S78, am 2026-12-23**, während Kaskade 5 im ersten Projekt in JavaScript, der Owner: „Läuft, mir ist aufgefallen dass nicht organisiert wird im source Ordner: […] Das sollte spätestens beim nächsten Update passieren.“
+Das Kit legt bisher jede Datei direkt in `src/`. Welle S79 bringt Ordner nach Aufgabe (`src/logik/`,
+`src/oberflaeche/`, `src/stil/`) und ordnet ein bestehendes Projekt beim Update einmal um (`BL-587`).

@@ -775,6 +775,25 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## Nach S78 — Kaskade 5 in `Feld M` und Ordner in `src/` (2026-12-23)
+
+Der Owner am 2026-12-23 um 23:23, während Kaskade 5 in `Feld M` lief, wörtlich: „Läuft, mir ist aufgefallen dass nicht organisiert wird im source Ordner: […] Das sollte spätestens beim nächsten Update passieren.“ (Den Pfad zum
+Feld lasse ich aus.)
+
+Nachgesehen, nur gelesen, der Berater lief: In `src/` liegen nach vier Kaskaden sechs Dateien nebeneinander: ein
+Modul mit Regeln und Zustand ohne DOM, eines am DOM, eines, das beide verbindet, der Start, die Seite und ihr Stil.
+Die Ursache steht im Kit: `planer.SCHNITT_JS` verlangt „ein Modul src/<name>.js“, und Frank, Axel und andere Teile
+der Werkbank suchen Module mit `glob("*.js")` nur oben in `src/`. Die Brücke ruft ein Modul mit seinem Pfad
+(`rufe("src/<name>.js", …)`), die Tests nennen ihn also wörtlich.
+
+Der Plan, Welle S79 (`BL-587`), gebaut am nächsten Tag und vor dem nächsten Update im Feld: Ordner nach Aufgabe für
+den Stack js. Die Seite `src/index.html` und ihr Start `src/main.js` bleiben oben; Module ohne DOM kommen nach
+`src/logik/`, Module am DOM nach `src/oberflaeche/`, der Stil nach `src/stil/`. Der Schnitt nennt die Ordner und
+lehnt ein neues Modul direkt unter `src/` ab, außer `main.js`; jede Stelle der Werkbank, die Module sucht, sucht
+auch in den Ordnern. Das Update ordnet ein bestehendes Projekt einmal um: `git mv`, die Pfade in `import`, in der
+Seite und in den Tests, dann die Tests und ein eigener Commit; wird ein Test rot, bleibt alles, wie es war.
+Kaskade 5 läuft mit dem alten Stand zu Ende; erst das Update danach ordnet um, wie immer auf das A des Owners.
+
 ## S78 — Was Kaskade 3 und 4 in `Feld M` zeigten: die Handabnahme vor der Seite, ein Strich als keine Funktion, javascript als Name (gebaut am 2026-12-23)
 
 `BL-583` bis `BL-585`, dazu `BL-586` offen und eine Beobachtung zu `BL-570`. Der Owner am 2026-12-23 nach Kaskade 3:
