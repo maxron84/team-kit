@@ -1254,7 +1254,7 @@ mit der Standardbibliothek; ein Test fährt ihre Beispiele.
 Seine Wahl: „A es geht mir genau darum, eher den technischen Teil, die Specs können in einem weiteren Diagramm gerne abgebildet werden, oder beides kombiniert.“ Nach jeder Kaskade schreibt die Werkbank ein Diagramm aus
 dem Code, den Aufbau und die Kaskaden, und die Handabnahme legt es vor
 (`BL-536`). Dazu wünschte er: „Ins backlog für das cloud teamkit muss dann noch eine erweiterte Version davon, sowohl für neue als auch für bestandsprojekte, automatisch per teamkit update.“ Das steht offen im Backlog (`BL-537`),
-ebenso der Aufbau für Bash (`BL-538`), seine Frage „Ich denke gerade das lokale teamkit kann doch aufgrund des sehr kleinen Kontextes auch davon profitieren, oder?“ (`BL-539`) und
+ebenso der Aufbau für Bash (`BL-538`, mit Welle S76 abgetragen), seine Frage „Ich denke gerade das lokale teamkit kann doch aufgrund des sehr kleinen Kontextes auch davon profitieren, oder?“ (`BL-539`) und
 der Berater ohne tmux (`BL-540`): „Problem behoben, lag daran dass tmux nicht lief, sollte aber nicht so sein.“
 
 **S59 gebaut am 2026-12-20** (`2d681c6`), auf die Wahl des Owners „2A“ zu
@@ -1360,3 +1360,7 @@ entscheidet der Owner.
 **Notiert am 2026-12-23**, auf das Wort des Owners: „Ok, A.“ (A: Reversi als nächstes Projekt, er installiert es selbst und
 antwortet auf Frage 2 mit `js`.) Das nächste Feld des local kit ist damit eine Seite im Browser: Reversi in HTML, CSS und
 JavaScript. Die Probe lief schon (S74); den Installer mit `js` fuhr Claude vorher einmal so, wie der Owner ihn fährt: grün.
+
+**S76 gebaut am 2026-12-23**, auf das Wort des Owners nach Kaskade 1 im ersten Projekt in JavaScript: „… vor allen Dingen ausrüsten für alle unterstützten Sprachen und Frameworks.“
+Der Frank-Fix findet eine Notiz auch so, wie `fakten` sie nennt (`BL-574`); was über die Brücke zu Node hochkommt, zählt als Fehler des
+Codes, nicht des Tests (`BL-575`); das Diagramm zeigt den Aufbau für Bash, JavaScript mit Seite und Stil, Dart und Flutter (`BL-538`).

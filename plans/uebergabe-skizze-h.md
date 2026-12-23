@@ -775,6 +775,62 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S76 — Was Kaskade 1 in `Feld M` zeigte: der Frank-Fix in JavaScript und das Diagramm für jede Sprache (gebaut am 2026-12-23)
+
+`BL-574`, `BL-575`, `BL-538`. Der Owner am 2026-12-23 um 10:52, nach Kaskade 1 im ersten Projekt in JavaScript:
+„K1 ist durch, ein Frankfix läuft, ich glaube momentan auf Fehler, […]/plans/diagramm.md darfst du gleich mal untersuchen und ein entsprechendes Update fahren, vor allen Dingen ausrüsten für alle unterstützten Sprachen und Frameworks. Ich muss jetzt afk daher hast du eine ausdrückliche Ausnahmegenehmigung zum handeln bis inkl. Update einspielen. Du kennst die Regeln, Ausführung.“ Kurz danach: „Übrigens darfst du auch das lokale Modell ausnahmsweise selbstständig
+beenden da ich wie gesagt afk bin.“ Der Pfad im ersten Satz ist der Ordner von `Feld M`; er steht nicht im Kit.
+
+**Was Claude im Feld las** (nur gelesen, nichts geändert):
+- Kaskade 1 (eine Stufe, „Verifikationsfähigkeit herstellen“: das leere Gitter in `src/gitter.js`) lief von 10:28
+  bis 10:42, die Handabnahme um 10:47 mit „A“. Marv fand: `leeresGitter(999999999, 999999999)` lässt Node mit vollem
+  Speicher abbrechen (Exit 134), statt einen RangeError zu werfen. Franks Reproducer-Test rief genau das auf, mit
+  `pytest.raises(JsFehler, match="RangeError")`; die Brücke meldete RuntimeError mit den Adressen des Stapels von V8,
+  und die Werkbank nannte den Test um 10:39 „scheitert an sich selbst (Ausnahme im eigenen Code des Tests)“. Die
+  innerste Stelle im Projekt war `tests/jsbruecke.py`, ein Hilfsmodul unter dem Test-Ordner. So galt in JavaScript
+  jede Ausnahme des Codes als Fehler des Tests, nur ein assert nicht; der Fund blieb eine Vermutung.
+- Auf seine Frage zum Frank-Fix (A des Owners) legte der Berater `plans/frankfix.md` an, mit der Zeile
+  `Aus: marv/team-kaskade-1-verifikation-punkt-1.md`: der Pfad, wie `fakten` ihn unter „Was offen ist“ nennt (ab dem
+  Notizordner), so wie das Briefing es sagt. `frankfix` suchte ihn ab der Wurzel und endete um 10:48 vor dem Lauf mit
+  Exit 3: „die Notiz … fehlt“. Bis 10:55 las der Berater im Code des Kits nach der Ursache, ohne etwas zu ändern.
+  Den Block hatte er wie im Briefing in einen Zaun gesetzt; der schließende Zaun wäre in den Fund im Beutebuch
+  gekommen.
+- `plans/diagramm.md` zeigte unter Aufbau nur: „Kein Python-Code im Produktivcode; den Aufbau zeigt das Diagramm
+  bisher nur für Python (Kit-BL-538).“
+
+**Was Claude tat.** Um 10:55 beendete Claude den Berater mit Strg+C in seinem Terminal, wie im Howto (die Ausnahme
+des Owners); die Werkbank entlud das Modell und stoppte den Server von LM Studio. Im Feld blieb alles, wie es war:
+Arbeitsbaum leer, letzter Commit die Handabnahme.
+
+| Welle | Was | Größe |
+|---|---|---|
+| S76a | `frankfix` findet eine Notiz ab der Wurzel (wie `stand` sie nennt) und ab dem Notizordner (wie `fakten`), auch mit `--verwerfen` und `--geprueft`; fehlt sie, nennt die Meldung beide Stellen. Ein Zaun beendet einen Block und gehört nicht dazu (`BL-574`) | S |
+| S76b | Was über die Brücke hochkommt, zählt für den Code: JsFehler, der Abbruch von Node und die Frist der Brücke; was die Brücke am Aufruf des Tests ablehnt (ein Export, ein Modul oder ein Element, das es nicht gibt), bleibt beim Test. Die Brücke nennt den Grund eines Abbruchs (`FATAL ERROR: … heap out of memory`) mit Signal und die Frist in einem Satz (`BL-575`) | S |
+| S76c | Der Aufbau im Diagramm für Bash, JavaScript mit Seite und Stil, Dart und Flutter (`aufbau_sprachen.py`), auch gemischt mit Python; dazu die Quellen Seite im Browser, Speicher im Browser, Speicher auf dem Gerät und Bildschirm (`BL-538`) | M |
+
+**Wie der Aufbau ohne Syntaxbaum liest.** Python bleibt bei ast. Für die anderen Sprachen gelten Regeln aus dem
+Text, nie ausgeführt: In Bash die Funktionen und der Startblock aus `bashteile`, ein Aufruf ist ein Wort an der Stelle
+eines Befehls (nach `;`, `|`, `&&`, `$(`, `then`, `do` …), Kommentare, Zeichenketten, heredoc, Muster im case und
+Tests in `[[ ]]` zählen nicht; sqlite3 ist die Datenbank, curl der REST-Dienst, echo und read das Terminal, eine
+Umleitung in eine Datei die Dateien, jeder andere Befehl ein Programm. In JavaScript die Teile aus `jsteile`, die
+imports mit Alias, Namensraum und `export default`, der Code oberster Ebene als Start; die Seite lädt ihre Module
+(`<script src>`) und ihren Stil (`<link rel="stylesheet">`), und wer das DOM anfasst, geht zur Seite. In Dart und
+Flutter die Stücke oberster Ebene nach Klammern, Klassen, Mixins und Funktionen, `main` als Start; `runApp` und jedes
+Widget gehen zum Bildschirm, `SharedPreferences` zum Speicher auf dem Gerät, das Paket http zum REST-Dienst.
+
+**Geprüft an Kopien des Felds.** In einer Kopie von `Feld M` geht die Datei des Frank-Fixes jetzt durch die
+Startprüfung (Notiz gefunden, Block ohne Zaun, Ort `src/gitter.js`); der Reproducer-Test aus dem Feld ist mit der
+alten und der neuen Brücke rot aus dem richtigen Grund (`frank._urteil` ohne Einwand). Die Beispiele der Karten in
+JavaScript ergeben das Bild: Die Seite startet `main.js` und lädt `style.css`, der Start ruft `starte`, die Ansicht
+geht zur Seite. Ein Skript in Bash (Startblock, case, heredoc) und eine kleine App in Flutter (main, runApp, zwei
+Widgets, Speicher auf dem Gerät, REST) ergeben je ihr Bild, ohne Kanten aus Kommentaren und Zeichenketten.
+
+**S76 gebaut.** 48 Tests in drei Dateien (S76a 11, S76b 19, S76c 18); ein älterer Test des Diagramms verlangte den
+Hinweis auf Python und sieht jetzt den Aufbau eines Skripts in Bash. Die Gegenprobe baute 46 Fehler in den Code von
+S76 ein, je einen: 45 machten einen Test rot, einer blieb grün, ein Muster, das nie greifen konnte (eine Meldung ohne
+Präfix des Codes bleibt ohnehin beim Test); es ist weg, danach 46 von 46. Die Werkbank-Suite war vor der Doku mit
+3434 passed grün.
+
 ## S75 — Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript (gebaut am 2026-12-23)
 
 `BL-395`. Der Owner am 2026-12-08 nach Welle S8: „Reihenfolge: Python, Bash, Pwsh, plain HTML CSS JS für das Frontend
@@ -1755,8 +1811,8 @@ Handabnahme auch läuft. Angezeigt wird es in VSCodium mit Markdown Preview
 Enhanced, das der Owner schon installiert hatte und das Mermaid mitbringt (ohne
 Netz); Graphviz und die Mermaid-CLI fehlen auf der Maschine. Die Handabnahme
 schreibt es, legt es vor und nimmt es in ihren Commit; die Sätze, die ältere
-Tests wörtlich verlangen, blieben, wie sie waren. Den Aufbau gibt es bisher nur
-für Python (`BL-538`, offen). Der Wunsch für das Cloud-Kit steht offen im
+Tests wörtlich verlangen, blieben, wie sie waren. Den Aufbau gab es da nur für
+Python (`BL-538`, mit Welle S76 abgetragen). Der Wunsch für das Cloud-Kit steht offen im
 Backlog (`BL-537`); gebaut wird dort erst auf seine Anweisung.
 
 Zur Frage nach dem kleinen Fenster: Ja, dieselbe Karte als kurzer Text könnte

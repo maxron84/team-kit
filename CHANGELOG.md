@@ -11,6 +11,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was das erste Projekt in JavaScript zeigte: der Frank-Fix in JavaScript und das Diagramm für jede Sprache**
+  (`BL-574`, `BL-575`, `BL-538`; Skizze H, Welle S76). Ein Frank-Fix findet die Notiz einer Vermutung auch so, wie
+  `fakten` sie nennt (ab dem Notizordner), und ein Zaun um den Block landet nicht mehr im Beutebuch. Was über die
+  Brücke zu Node hochkommt, zählt als Fehler des Codes, nicht des Tests: eine Ausnahme des Codes, der Abbruch von
+  Node (etwa der Speicher voll) und die Frist der Brücke; bricht Node ab, nennt die Brücke den Grund. Vorher kam in
+  JavaScript kein Fund über einen Fehler, der wirft, abbricht oder hängt, zu Frank. Das Diagramm zeigt den Aufbau
+  für jede Sprache des Kits, nicht nur für Python: Bash, JavaScript mit der Seite, ihren Modulen und ihrem Stil, Dart
+  und Flutter mit dem Bildschirm, auch gemischt in einem Projekt.
+
 - **Das local kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript** (`BL-395`; Skizze H, Welle S75).
   Auf Frage 2 des Installers heißt `js`: Das Team baut eine Seite im Browser, JavaScript als ES-Module unter `src/`,
   dazu `index.html` und `style.css`, ohne Pakete und ohne npm. Die Tests bleiben pytest und rufen den Code über eine
@@ -59,7 +68,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Programme, Terminal) und die Kaskaden (der Zweck, je Kaskade ihre Zusage und die Dateien, die sie geändert hat).
   Grün ist, was seit dem letzten Diagramm dazukam. Die Handabnahme schreibt es und der Berater legt es vor; in
   VSCodium zeigt es Strg+K V mit Markdown Preview Enhanced. `werkbank.py diagramm` schreibt es auf Zuruf. Den
-  Aufbau gibt es bisher nur für Python.
+  Aufbau gab es zuerst nur für Python; seit Welle S76 für jede Sprache des Kits.
 
 - **Wissen für Python zu sqlite und REST** (`BL-534`, `BL-535`; Skizze H, Welle S57). Drei neue Karten, die das
   Modell beim Planen bekommt, wenn eine Stufe davon spricht: `sqlite.md` (Werte nur als Parameter, Transaktionen

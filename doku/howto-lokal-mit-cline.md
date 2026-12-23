@@ -596,9 +596,22 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
 **Das Diagramm deines Programms.** Mit der Handabnahme schreibt der Berater
 `plans/diagramm.md` neu und committet es mit ihr. Du öffnest es mit
 `codium plans/diagramm.md` und drückst Strg+K V. Oben steht der Aufbau: je
-Datei unter `src/` ihre Funktionen, wer wen aufruft und wo das Programm nach
-außen geht (Datenbank, REST-Dienst, Dateien, Terminal). Darunter stehen die
-Kaskaden in einer Linie, von oben nach unten: je Kasten fett der Titel,
+Datei unter `src/` ihre Funktionen, wer wen aufruft, wo das Programm startet
+und wo es nach außen geht (Datenbank, REST-Dienst, Dateien, Programme,
+Terminal). Das gilt für jede Sprache des Kits: Python, Bash, JavaScript und
+Dart mit Flutter. In einem Projekt in JavaScript siehst du dazu die Seite:
+welches Modul sie startet, welchen Stil sie lädt und welche Funktionen etwas
+auf ihr ändern. Etwa so, mit Pfeilen für „ruft auf“ und „lädt“:
+
+```text
+ Seite: src/index.html ──> Start: src/main.js ──> starte (src/spiel.js)
+   │                                                 ├──> anfang (src/regeln.js)
+   └──> Stil: src/style.css                          └──> zeichne (src/ansicht.js) ──> Seite
+```
+
+In Flutter steht statt der Seite der Bildschirm: `main` startet die App, und
+jedes Widget zeichnet auf ihn. Darunter stehen die Kaskaden in einer Linie,
+von oben nach unten: je Kasten fett der Titel,
 darunter ganz, was sie zusagte, und kursiv die Dateien, die sie geändert hat.
 Ein Kasten sieht etwa so aus:
 
