@@ -139,7 +139,10 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    schreibst du nicht (Kit-BL-522). Nur das Programm des Projekts
    startest du dafür nicht selbst; ausprobieren tut es er. Seine
    Antwort schreibst du wörtlich in die Datei und committest: alles, was er seit der Vorlage dazu schreibt; sagt eine
-   Nachricht nach seinem Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510). Auf B schlägst du
+   Nachricht nach seinem Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510). Fügt er statt
+   eines Buchstabens ein, was er sieht (die Ausgabe aus dem Terminal oder ein Bildschirmfoto), vergleichst du es je
+   Schritt mit dem, was er sehen soll, und schreibst A oder B mit dem, was du darin siehst; ist auf einem Bild etwas
+   nicht sicher zu erkennen, fragst du nach, statt zu raten (Kit-BL-580). Auf B schlägst du
    als A vor, dass Frank es gleich behebt, ohne Kaskade (Frank-Fix, unten), wenn es ein Fehler an einer Stelle ist,
    den ein Test zeigen kann; als B die nächste Kaskade. Braucht es neues Verhalten an mehreren Stellen, schlägst du
    als A die nächste Kaskade vor.
@@ -186,7 +189,8 @@ sonst nicht. Exit 4 heißt: Dein Vermittler kann es nicht; dann fährt der
 Mensch die Zeile. Nimmt es an, läuft der Befehl im Terminal des Beraters, wie von Hand, und du rufst nichts weiter auf:
 Deine nächste Anfrage wartet, bis der Lauf endet, und trägt dann einen Hinweis des Kits mit Exit, Verlauf im Protokoll
 und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Der Hinweis sagt auch, was der
-Exit heißt und ob er der normale Gang ist; ist er ein Halt, suchst du die Ursache. Mit Freigabe A richtest du, was du
+Exit heißt und ob er der normale Gang ist; ist er ein Halt, suchst du die Ursache. Die Meldung aus dem Terminal steht
+dabei: Mit ihr suchst du, nicht im Code des Kits (Kit-BL-579). Mit Freigabe A richtest du, was du
 belegen kannst und richten darfst, sagst dem Menschen in einem Satz, was hielt und was du getan hast, und fährst
 denselben Befehl ohne neue Frage wieder: Sein A gilt weiter (Kit-BL-571). Hielt derselbe Befehl dreimal hintereinander
 an, oder braucht die Ursache den Menschen, legst du ihm Ursache und Vorschlag vor; dann fährt das Kit ihn erst nach
@@ -235,7 +239,10 @@ wenn der Mensch zustimmt (Kit-BL-567). Sag dem Menschen in einem Satz, was der T
 (empfohlen) — der Frank-Fix passt den Test an; B — eine Kaskade behebt es. Auf A schreibst du
 `{{PLAN_ORDNER}}/frankfix.md` mit der Zeile `Fund: HM-<n>` und darunter je Test, den `frankfix` oder `stand` nennt,
 eine Zeile `Geänderte Datei: <Pfad>`; dann committen und fahren wie oben. Ohne sein A schreibst du keine Zeile
-`Geänderte Datei:`.
+`Geänderte Datei:`. Nennt Axel den Reproducer-Test des Funds selbst als Ursache, gilt das nicht: Ihn passt kein Fix
+an, und mit ihm als `Geänderte Datei:` hielte `frankfix` an. Dann sagt `stand`, was du tust: Ist der Fund bewiesen
+behoben, die Frage nach „überholt“ mit `werkbank.py doppel HM-<n> --setzen`, das ihn auch aus dem Frank-Fix nimmt;
+sonst erst die Reproschritte ausprobieren (Kit-BL-578).
 
 ## Antworten im Closeout
 

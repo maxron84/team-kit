@@ -43,6 +43,16 @@ Welle S76a (Kit-BL-574): Eine Notiz gilt ab der Wurzel, wie stand sie nennt (not
 Notizordner, wie fakten sie nennt (marv/<datei>.md). Das Briefing sagt dem Berater, er nehme den Pfad, wie stand oder
 fakten ihn nennen. Im ersten Frank-Fix in `Feld M` schrieb er Aus: marv/…, wie fakten es zeigte, und frankfix endete
 vor dem Lauf mit Exit 3: „die Notiz marv/… fehlt“; sie lag unter notizen/marv/.
+
+Welle S77b (Kit-BL-578): Nennt Axel den Reproducer-Test des Funds selbst als Ursache, passt ihn kein Frank-Fix an.
+Nach Kaskade 2 in `Feld M` schrieb der Berater trotzdem Fund: HM-3 und darunter Geänderte Datei: mit dem Reproducer,
+wie das Briefing es für einen anderen Test sagt; frankfix hielt mit Exit 3 („keine vorhandene Testdatei“), und der
+Berater suchte den Grund sechs Minuten im Code des Kits. Der Test hatte NaN nicht über die Brücke gebracht (Welle
+S77a); den Fehler selbst hatte der Fix zu HM-2 behoben. Jetzt sagt die Startprüfung, dass es der Reproducer ist, und
+weg_reproducer den Weg: Ist der Fund bewiesen behoben (doppel.beweis), die Frage nach überholt und werkbank.py doppel
+--setzen, das ihn auch aus dieser Datei nimmt; sonst die Reproschritte ausprobieren und dann überholt oder ein
+Frank-Fix mit neuem Test. vorpruefung macht dieselbe Prüfung ohne zu schreiben; stand nennt den Lauf erst, wenn sie
+besteht.
 """
 import os
 import re
@@ -55,6 +65,7 @@ import bauauftrag
 import bausteine
 import diagramm
 import dienstfelder
+import doppel
 import fakten
 import frank
 import handabnahme
@@ -406,10 +417,10 @@ def akten_tests(wurzel, hm):
 def _sperre(wurzel, f, datei):
     """Warum der Frank-Fix zum Fund f den Test datei nicht anpassen darf, oder leer (Kit-BL-567): Er ist keine
     vorhandene Testdatei, der Reproducer des Funds selbst oder der eines abgeschlossenen Funds (K33)."""
+    if datei == f["reproducer"]:  # Welle S77b (Kit-BL-578): zuerst, er liegt meist nur in Franks Plan-Ordner
+        return f"{datei} ist der Reproducer-Test von {f['hm']} selbst; ihn passt kein Fix an"
     if not frank._TESTDATEI.fullmatch(datei) or not (Path(wurzel) / datei).is_file():
         return f"{datei} ist keine vorhandene Testdatei {kitpfade.testordner()}/test_*.py"
-    if datei == f["reproducer"]:
-        return f"{datei} ist der Reproducer-Test von {f['hm']} selbst; ihn passt kein Fix an"
     zu = axel.abgeschlossener_fund(wurzel, datei, f["hm"])
     if zu:
         return f"{datei} ist der Reproducer-Test des abgeschlossenen Funds {zu}; den ändert nur der Architekt (K33)"
@@ -438,19 +449,15 @@ def feld_setzen(text, hm, dateien):
     return "\n".join(zeilen)
 
 
-def freigeben(wurzel, hm, dateien):
-    """Welle S70 (Kit-BL-567): Der Mensch gibt frei, dass der Frank-Fix zum Fund hm die Tests dateien anpasst. Der Fund
-    steht im Beutebuch und ist nicht abgeschlossen; jeder Test ist eine vorhandene Testdatei, eine Akte zum Fund nennt
-    ihn als Ursache, und er ist kein Reproducer (_sperre). Dann die Zeile Geänderte Datei im Fund, Status an Frank,
-    Franks Plan neu (mit den Tests unter aendern und der Akte unter lesen) und ein Commit; liefert hm. FrankfixFalsch,
-    wenn etwas nicht passt; dann bleibt alles, wie es war."""
+def freigabe_pruefen(wurzel, hm, dateien):
+    """Die Prüfungen von freigeben, ohne zu schreiben (Welle S77b): liefert den Fund; sonst FrankfixFalsch mit dem
+    Grund, beim Reproducer des Funds selbst mit dem Weg (weg_reproducer)."""
     wurzel = Path(wurzel)
     if not hm:
         raise FrankfixFalsch(f"{FREIGABE} {', '.join(dateien)} steht unter keinem Fund: Darüber gehört die Zeile "
                              "Fund: HM-<n> des Funds, zu dem Axel den Test als Ursache nennt (Kit-BL-567)")
-    buch = wurzel / frank.BEUTEBUCH
     try:
-        f = frank.fund(buch.read_text(encoding="utf-8"), hm)
+        f = frank.fund((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), hm)
     except (OSError, UnicodeDecodeError):
         raise FrankfixFalsch(f"{frank.BEUTEBUCH} ist nicht lesbar") from None
     except frank.FrankFalsch as e:
@@ -465,11 +472,98 @@ def freigeben(wurzel, hm, dateien):
     for datei in dateien:
         grund = _sperre(wurzel, f, datei)
         if grund:
-            raise FrankfixFalsch(f"{FREIGABE} {grund}")
+            weg = weg_reproducer(wurzel, hm) if datei == f["reproducer"] else ""
+            raise FrankfixFalsch(f"{FREIGABE} {grund}" + (f". {weg}" if weg else ""))
         if datei not in genannt:
             raise FrankfixFalsch(f"{FREIGABE} {datei}: Keine Akte zu {hm} nennt ihn als Ursache (Ursache: Test "
                                  f"({datei})). Ein Frank-Fix passt nur einen Test an, den Axel als Ursache nennt "
                                  "(Kit-BL-567)")
+    return f
+
+
+def reproducer_akte(wurzel, hm):
+    """Welle S77b (Kit-BL-578): die Akte, die den Reproducer-Test des Funds hm selbst als Ursache nennt
+    (<Akten-Ordner>/AX-<n>.md), oder leer."""
+    try:
+        f = frank.fund((Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"), hm)
+    except (OSError, UnicodeDecodeError, frank.FrankFalsch):
+        return ""
+    return akten_tests(wurzel, hm).get(f["reproducer"], "") if f["reproducer"] else ""
+
+
+def weg_reproducer(wurzel, hm):
+    """Welle S77b (Kit-BL-578): was der Berater tut, wenn Axel den Reproducer-Test des Funds hm selbst als Ursache
+    nennt; ihn passt kein Frank-Fix an. Ist der Fund bewiesen behoben (doppel.beweis), die Frage nach überholt; sonst
+    erst die Reproschritte ausprobieren."""
+    b = doppel.beweis(wurzel, hm)
+    if b:
+        return (f"{hm} ist aber schon behoben ({doppel.beschreibung(b)}). {doppel.frage(hm, b)} werkbank.py doppel "
+                f"--setzen nimmt {hm} auch aus {pfad()} (Kit-BL-578).")
+    akte = reproducer_akte(wurzel, hm) or "die Akte"
+    status = f"überholt (zeigt sich nicht, {Path(akte).stem})"
+    return (f"Axel nennt den Reproducer-Test von {hm} selbst als Ursache ({akte}): Er zeigt den Fehler nicht, wie er "
+            "dasteht, und kein Fix passt ihn an (Kit-BL-578). Probier die Reproschritte des Funds aus, wenn das "
+            "nichts im Projekt ändert, und sag dem Menschen in einem Satz, was du siehst. Zeigt sich der Fehler nicht, "
+            f"frag ihn: A (empfohlen) — {hm} auf „{status}“ setzen; auf sein A fährst du python3 "
+            f"team/tools/beutebuch.py set {hm} \"{status}\", nimmst die Zeilen zu {hm} aus {pfad()} und committest "
+            f"beides; B — so lassen. Zeigt er sich: A (empfohlen) — ein Frank-Fix mit neuem Test: In {pfad()} steht "
+            f"statt der Zeilen zu {hm} eine Zeile Gemeldet: <dein Satz> und der Block des Funds mit Ort des Fixes, und "
+            f"{hm} kommt auf „überholt (neu als Frank-Fix, {Path(akte).stem})“; B — die nächste Kaskade.")
+
+
+def vorpruefung(wurzel):
+    """Welle S77b (Kit-BL-578): Hielte werkbank.py frankfix an der Startprüfung an (Exit 2 oder 3)? Der Grund mit
+    dem Fehler, an dem es hielte, wie frankfix ihn druckte; leer, wenn nicht. Ohne zu schreiben und ohne Modell; stand
+    nennt den Lauf erst, wenn sie besteht."""
+    try:
+        liste = lesen(wurzel)
+    except FrankfixFalsch as e:
+        return str(e)
+    for i, eintrag in enumerate(liste, 1):
+        name = (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("block", "").split("\n", 1)[0][4:].strip()
+                or FREIGABE)
+        try:
+            if eintrag["art"] == "fund":
+                freigabe_pruefen(wurzel, eintrag["hm"], eintrag.get("geaendert", []))
+            elif eintrag.get("geaendert"):
+                raise FrankfixFalsch(f"{FREIGABE} gilt nur unter einer Zeile Fund: HM-<n>, für einen Fund, zu dem "
+                                     "Axel den Test als Ursache nennt, nach einem ersten Frank-Fix (Kit-BL-567)")
+            else:
+                quelle(wurzel, eintrag)
+        except FrankfixFalsch as e:
+            return f"Fehler {i} ({name}): {e}"
+    return ""
+
+
+def ohne_fund(wurzel, hm):
+    """Welle S77b (Kit-BL-578): schreibt die Datei ohne die Einträge Fund: hm neu, oder löscht sie, wenn keiner
+    bleibt; ohne Commit. Liefert den Pfad, wenn sich etwas änderte, sonst None."""
+    datei = Path(wurzel) / pfad()
+    try:
+        alle = eintraege(datei.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    rest = [e for e in alle if not (e["art"] == "fund" and e.get("hm") == hm)]
+    if len(rest) == len(alle):
+        return None
+    if rest:
+        datei.write_text("# Frank-Fix\n\n" + "\n\n".join(e["text"] for e in rest) + "\n", encoding="utf-8",
+                         newline="\n")
+    else:
+        datei.unlink()
+    return pfad()
+
+
+def freigeben(wurzel, hm, dateien):
+    """Welle S70 (Kit-BL-567): Der Mensch gibt frei, dass der Frank-Fix zum Fund hm die Tests dateien anpasst. Der Fund
+    steht im Beutebuch und ist nicht abgeschlossen; jeder Test ist eine vorhandene Testdatei, eine Akte zum Fund nennt
+    ihn als Ursache, und er ist kein Reproducer (_sperre). Dann die Zeile Geänderte Datei im Fund, Status an Frank,
+    Franks Plan neu (mit den Tests unter aendern und der Akte unter lesen) und ein Commit; liefert hm. FrankfixFalsch,
+    wenn etwas nicht passt; dann bleibt alles, wie es war."""
+    wurzel = Path(wurzel)
+    f = freigabe_pruefen(wurzel, hm, dateien)
+    buch = wurzel / frank.BEUTEBUCH
+    status = f["status"] or ""
     plan = frank.plan_pfad(hm)
     pfade = [frank.BEUTEBUCH] + ([plan] if (wurzel / plan).is_file() else [])
     try:

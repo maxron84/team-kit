@@ -17,6 +17,18 @@ als None, eine Funktion als Text "<funktion>", ein Element des DOM als dict wie 
 JsFehler mit name (etwa "RangeError") und nachricht. Jeder Aufruf ist ein eigener Lauf von Node: Nichts bleibt von
 einem Aufruf zum nächsten.
 
+Seit Welle S77a gehen auch NaN, Infinity und -Infinity hin und zurück, in jeder Tiefe; JSON kennt sie nicht, und Node
+lehnte den Auftrag vorher ab, bevor der Code lief. Ein Ergebnis NaN prüft der Test mit math.isnan, denn NaN == NaN ist
+falsch in Python wie in JavaScript. undefined als Argument ist UNDEFINIERT:
+
+    def test_nan_ist_keine_gueltige_reihe():
+        assert rufe("src/gitter.js", "drehbareSteine", gitter, float("nan"), 4, "S") == []
+        assert math.isnan(rufe("src/zahlen.js", "mittel", []))
+        assert rufe("src/gitter.js", "drehbareSteine", gitter, UNDEFINIERT, 4, "S") == []
+
+Was die Brücke nicht übertragen kann (etwa ein set oder bytes), ist BrueckenFehler: Das liegt am Aufruf des Tests,
+nicht am Code (Welle S77a, Kit-BL-577).
+
 Für Code am DOM gibt es im_dom: Vor dem Aufruf liegt ein kleines DOM bereit (document mit body), danach kommt der
 Baum von body zurück, dazu je Merker die Argumente seiner Aufrufe und was die Konsole schrieb:
 
@@ -44,6 +56,7 @@ RuntimeError mit „die Brücke zu Node scheiterte“ und dem Grund, etwa „(Co
 heap out of memory“ (Welle S76b). Für die Werkbank ist das ein Fehler des Codes, nicht des Tests, wie JsFehler.
 """
 import json
+import math
 import re
 import shutil
 import signal
@@ -56,6 +69,12 @@ WURZEL = Path(__file__).resolve().parent.parent
 BRUECKE = Path(__file__).resolve().with_name("jsbruecke.mjs")
 FRIST_S = 60
 DOKUMENT = {"$document": True}
+UNDEFINIERT = {"$undefiniert": True}  # Welle S77a: undefined als Argument
+
+
+class BrueckenFehler(ValueError):
+    """Die Brücke kann den Aufruf nicht übertragen (Welle S77a, Kit-BL-577): ein Argument, das sie nicht trägt; das liegt
+    am Test, nicht am Code."""
 
 
 class JsFehler(Exception):
@@ -122,12 +141,40 @@ def _ursache(stderr):
     return " ".join(kern[:3])[:800] if kern else stderr.strip()[-800:]
 
 
+_ZAHLEN = {"NaN": math.nan, "Infinity": math.inf, "-Infinity": -math.inf}
+
+
+def _zu_json(wert):
+    """Welle S77a (Kit-BL-576): der Wert, wie die Brücke ihn überträgt: NaN, Infinity und -Infinity als {"$zahl": …},
+    in jeder Tiefe. JSON kennt sie nicht; vorher lehnte Node den Auftrag ab, und der Code lief nie."""
+    if isinstance(wert, float) and not math.isfinite(wert):
+        return {"$zahl": "NaN" if math.isnan(wert) else "Infinity" if wert > 0 else "-Infinity"}
+    if isinstance(wert, (list, tuple)):
+        return [_zu_json(w) for w in wert]
+    if isinstance(wert, dict):
+        return {k: _zu_json(v) for k, v in wert.items()}
+    return wert
+
+
+def _aus_json(objekt):
+    """Welle S77a: {"$zahl": …} aus Node wieder als float (NaN, inf, -inf); jedes andere dict bleibt, wie es ist."""
+    if len(objekt) == 1 and isinstance(objekt.get("$zahl"), str) and objekt["$zahl"] in _ZAHLEN:
+        return _ZAHLEN[objekt["$zahl"]]
+    return objekt
+
+
 def _lauf(auftrag):
     node = shutil.which("node")
     if not node:
         raise RuntimeError("Node.js fehlt: node ist nicht im PATH")
     try:
-        lauf = subprocess.run([node, str(BRUECKE)], input=json.dumps(auftrag), capture_output=True, text=True,
+        text = json.dumps(_zu_json(auftrag), allow_nan=False)
+    except (TypeError, ValueError) as fehler:
+        raise BrueckenFehler(f"die Brücke kann den Aufruf nicht übertragen: {fehler}. Sie trägt Zahlen (auch NaN und "
+                             "Infinity), Texte, True, False, None, Listen und dicts mit Texten als Schlüssel; "
+                             "undefined ist UNDEFINIERT") from None
+    try:
+        lauf = subprocess.run([node, str(BRUECKE)], input=text, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", cwd=WURZEL, timeout=FRIST_S, check=False)
     except subprocess.TimeoutExpired:
         raise RuntimeError(f"die Brücke zu Node scheiterte: Der Code lief länger als {FRIST_S} s, die Frist der "
@@ -135,7 +182,9 @@ def _lauf(auftrag):
     zeilen = [z for z in lauf.stdout.splitlines() if z.strip()]
     if lauf.returncode != 0 or not zeilen:
         raise RuntimeError(f"die Brücke zu Node scheiterte ({_code(lauf.returncode)}): {_ursache(lauf.stderr)}")
-    antwort = json.loads(zeilen[-1])
+    antwort = json.loads(zeilen[-1], object_hook=_aus_json)
+    if "bruecke" in antwort:
+        raise BrueckenFehler(f"die Brücke kann den Aufruf nicht übertragen: {antwort['bruecke']}")
     if "fehler" in antwort:
         raise JsFehler(antwort["fehler"]["name"], antwort["fehler"]["nachricht"])
     return antwort

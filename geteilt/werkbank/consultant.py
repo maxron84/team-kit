@@ -29,7 +29,13 @@ Hinweis des Kits weiter: Exit, Verlauf im Protokoll, der nächste Schritt laut `
 
 Seit Welle S50 sagt die erste Anfrage nach dem Start dem Berater, wie LM Studio bis eben war (Kit-BL-507), seit
 Welle S52 jede weitere bis zum nächsten Lauf zur Erinnerung (Kit-BL-518); fährt er einen Befehl, der LM Studio steuert
-oder pytest selbst fährt, sagt ihm die nächste, was dafür gilt (Kit-BL-508, Kit-BL-512)."""
+oder pytest selbst fährt, sagt ihm die nächste, was dafür gilt (Kit-BL-508, Kit-BL-512).
+
+Seit Welle S77c (Kit-BL-579) trägt der Hinweis nach einem Lauf, der nicht im normalen Gang endet, auch die Meldung des
+Kits aus dem Terminal (die letzten Zeilen werkbank: … auf stderr). Im Terminal steht alles wie vorher; der Vermittler
+liest stderr nur mit. Nach Kaskade 2 in `Feld M` endete der Frank-Fix mit Exit 3, der Hinweis sagte „Im Protokoll der
+Werkbank steht dazu nichts Neues“, und der Berater suchte den Grund sechs Minuten im Code des Kits; im Terminal stand
+er in einer Zeile."""
 import contextlib
 import hmac
 import http.client
@@ -888,6 +894,55 @@ LEBENSZEICHEN = b": werkbank: der Lauf laeuft\n\n"  # ein Kommentar im Strom; Cl
 FAHREN_ZEIT_S = 25  # so lange wartet werkbank.py fahren auf den Vermittler; Cline bricht einen Befehl nach 30 s ab
 LEBENSZEICHEN_S = 15  # Abstand der Lebenszeichen an Cline, solange ein Lauf läuft
 WIEDER_S = 120  # so lange sucht der Vermittler nach einem Lauf die Sperre von LM Studio, bevor er aufgibt
+# Welle S77c (Kit-BL-579): so viel vom Ende von stderr eines Laufs behält der Vermittler, so viel davon kommt in den
+# Hinweis, und so lange wartet er nach dem Ende des Laufs auf den Rest von stderr
+STDERR_REST_BYTE = 16384
+MELDUNG_ZEICHEN = 900
+NACHLESEN_S = 2.0
+_FARBE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+class StderrMitschnitt:
+    """Welle S77c (Kit-BL-579): reicht stderr eines Laufs unverändert ans Terminal weiter und behält das Ende."""
+
+    def __init__(self, ziel=None, grenze=STDERR_REST_BYTE):
+        self.ziel = ziel
+        self.grenze = grenze
+        self.rest = bytearray()
+
+    def lesen(self, quelle):
+        """Liest quelle (ein Dateiobjekt mit fileno) bis zum Ende; jedes Stück geht sofort ans Terminal."""
+        ziel = self.ziel if self.ziel is not None else getattr(sys.stderr, "buffer", None)
+        try:
+            while True:
+                stueck = os.read(quelle.fileno(), 4096)
+                if not stueck:
+                    break
+                if ziel is not None:
+                    try:
+                        ziel.write(stueck)
+                        ziel.flush()
+                    except (OSError, ValueError):
+                        ziel = None
+                self.rest.extend(stueck)
+                if len(self.rest) > self.grenze:
+                    del self.rest[:len(self.rest) - self.grenze]
+        except (OSError, ValueError):
+            pass
+
+    def text(self):
+        return bytes(self.rest).decode("utf-8", errors="replace")
+
+
+def meldung_im_terminal(stderr):
+    """Welle S77c (Kit-BL-579): die Meldung des Kits am Ende von stderr eines Laufs, für den Hinweis an den Berater:
+    die letzten drei Zeilen, die mit werkbank: beginnen, sonst die letzten drei Zeilen überhaupt; ohne Farben, je Zeile
+    nach dem letzten Wagenrücklauf, höchstens MELDUNG_ZEICHEN Zeichen. Leer, wenn stderr leer ist."""
+    zeilen = [z.rsplit("\r", 1)[-1].strip() for z in _FARBE.sub("", stderr).split("\n")]
+    zeilen = [z for z in zeilen if z]
+    kit = [z for z in zeilen if z.startswith("werkbank:")]
+    text = " ".join((kit or zeilen)[-3:])
+    return text if len(text) <= MELDUNG_ZEICHEN else "…" + text[-MELDUNG_ZEICHEN:]
 # Welle S51 (Kit-BL-514): so lange ohne Anfrage und ohne Lauf, dann endet der Berater wie mit Strg+C. Der Owner am
 # 2026-12-18: „wenn das der Fall ist, dann brauchen wir einen Timeout, in dem der Consultant sich selbst STRG+C'ed und
 # damit alles entlädt. 30 Minuten?“
@@ -1317,14 +1372,23 @@ class Fahrer:
         except ValueError:  # nicht im Hauptfaden (nur in Tests)
             pass
         start = time.monotonic()
+        mit = StderrMitschnitt()  # Welle S77c (Kit-BL-579): stderr wie vorher im Terminal, das Ende für den Hinweis
+        faden = None
         try:
-            code = subprocess.Popen(["bash", "-c", befehl], cwd=self.wurzel).wait()
+            prozess = subprocess.Popen(["bash", "-c", befehl], cwd=self.wurzel, stderr=subprocess.PIPE)
+            faden = threading.Thread(target=mit.lesen, args=(prozess.stderr,), daemon=True)
+            faden.start()
+            code = prozess.wait()
             if code < 0:  # vom Signal beendet: wie die Shell 128 und die Nummer, nach Strg+C also 130
                 code = 128 - code
         except OSError as fehler:
             sys.stderr.write(f"[consultant] Lauf nicht gestartet: {fehler}\n")
             code = 127
         finally:
+            if faden is not None:
+                faden.join(NACHLESEN_S)
+                if not faden.is_alive():  # hält ein Kind des Laufs stderr noch offen, bleibt der Faden bis dahin
+                    prozess.stderr.close()
             if alt is not None:
                 signal.signal(signal.SIGINT, alt)
         dauer = time.monotonic() - start
@@ -1347,7 +1411,8 @@ class Fahrer:
             neu = []
         lage = self.lage()
         with self.bedingung:  # vor der Sperre: Kommt sie nicht wieder, trägt die wartende Anfrage ihn trotzdem
-            self.hinweise.append(self.hinweis(auftrag, befehl, code, dauer, abgebrochen, neu, lage))
+            self.hinweise.append(self.hinweis(auftrag, befehl, code, dauer, abgebrochen, neu, lage,
+                                              terminal=meldung_im_terminal(mit.text())))
             self.erinnerung = {"text": self.erinnern(auftrag, befehl, code, abgebrochen, time.strftime("%H:%M")),
                                "zugestellt": False, "eingabe": None}
         meldung.info("consultant", f"Lauf zu Ende nach {_dauer(dauer)}, Exit {code}; der Berater macht weiter, sobald "
@@ -1356,14 +1421,18 @@ class Fahrer:
         return code
 
     @staticmethod
-    def hinweis(auftrag, befehl, code, dauer, abgebrochen, eintraege, lage):
+    def hinweis(auftrag, befehl, code, dauer, abgebrochen, eintraege, lage, terminal=""):
         """Der Hinweis des Kits an den Berater nach einem Lauf: Exit und was er heißt (Welle S40), Verlauf im
-        Protokoll, stand, Freigabe."""
+        Protokoll, stand, Freigabe. Endet der Lauf nicht im normalen Gang, auch die Meldung im Terminal (terminal,
+        meldung_im_terminal; Welle S77c, Kit-BL-579)."""
         import protokoll
         normal, bedeutung = bewertung(auftrag.get("art", "?"), code)
         teile = [f"[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): {befehl} endete nach {_dauer(dauer)} mit "
                  f"Exit {code}" + (", der Mensch hat ihn mit Strg+C angehalten." if abgebrochen else ".")
                  + ("" if abgebrochen else f" {bedeutung}")]
+        if terminal and not normal and not abgebrochen:
+            teile.append(f"Die Meldung im Terminal (Kit-BL-579): „{terminal}“ Lies sie zuerst; den Code des Kits "
+                         "brauchst du dafür nicht.")
         if eintraege:
             zeilen = [f"{e.get('art') or '?'} {protokoll.lesbar(e)}"[:160] for e in eintraege[-8:]]
             davor = f" (dazu {len(eintraege) - 8} davor)" if len(eintraege) > 8 else ""

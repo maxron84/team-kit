@@ -60,6 +60,10 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/. Der Test ruft eine expo
                   "Node: from jsbruecke import JsFehler, rufe; rufe(\"src/<name>.js\", \"<funktion>\", <argumente>) "
                   "liefert ihr Ergebnis als Python-Wert (Listen, dicts, Zahlen, Texte, True, False, None). Wirft sie, "
                   "kommt JsFehler mit name und nachricht: with pytest.raises(JsFehler, match=\"RangeError\").\n"
+                  # Welle S77a (Kit-BL-576): NaN und Infinity gehen über die Brücke; im Feld kam der Test nie zum Code
+                  "- NaN, Infinity und -Infinity gehen als float(\"nan\"), float(\"inf\") und float(\"-inf\") hin und "
+                  "zurück; ein Ergebnis NaN prüft er mit math.isnan, denn NaN == NaN ist falsch. undefined als "
+                  "Argument ist UNDEFINIERT aus jsbruecke; als Ergebnis kommt undefined als None.\n"
                   "- Code am DOM prüft er mit im_dom(\"src/<name>.js\", \"<funktion>\", <argumente>, "
                   "ereignisse=[(\"#spiel .zelle\", \"click\")]) und den Platzhaltern element(\"main\", id=\"spiel\"), "
                   "DOKUMENT und merker(\"klicks\") aus jsbruecke. Der Lauf trägt dom (den Baum von body: tag, id, "

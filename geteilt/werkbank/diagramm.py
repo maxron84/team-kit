@@ -443,7 +443,8 @@ def pfad():
 
 def schreiben(wurzel, n=None, zusatz=""):
     """Schreibt <Plan-Ordner>/diagramm.md neu und gibt zurück, was es dem Berater sagt: {"pfad", "erstes", "neu"} mit
-    neu einer Liste von Sätzen über das, was seit dem committeten Diagramm dazukam."""
+    neu einer Liste von Sätzen über das, was seit dem committeten Diagramm dazukam. Ist der Aufbau wie dort, bleibt die
+    committete Fassung mit ihrem Grün, und dazu kommt "gleich": True (Welle S77e, Kit-BL-581)."""
     wurzel = Path(wurzel)
     vorher = handabnahme._git(wurzel, "show", f"HEAD:{pfad()}")
     alt_k, alt_e = bestand(vorher)
@@ -454,6 +455,18 @@ def schreiben(wurzel, n=None, zusatz=""):
     k_knoten, k_kanten = kaskaden(wurzel, daten, fixes)
     neu_k = set() if erstes else {k for k in list(knoten) + list(k_knoten) if k not in alt_k}
     neu_e = set() if erstes else {(v, n_) for v, n_, *_ in [*kanten, *k_kanten] if (v, n_) not in alt_e}
+    # Welle S77e (Kit-BL-581): Ist der Aufbau wie im committeten Diagramm, bleibt es, wie es ist, mit seinem Grün. Im
+    # Feld fuhr der Berater diagramm nach dem Commit der Handabnahme noch einmal; die Datei verlor ihr Grün und lag
+    # danach offen im Baum.
+    if not erstes and alt_k == set(knoten) | set(k_knoten) and alt_e == {(v, n_) for v, n_, *_ in [*kanten,
+                                                                                                    *k_kanten]}:
+        ziel = wurzel / pfad()
+        genau = subprocess.run(["git", "-C", str(wurzel), "show", f"HEAD:{pfad()}"], capture_output=True,
+                               check=False).stdout  # Bytes, wie committet (_git schneidet das Zeilenende ab)
+        if genau and (not ziel.is_file() or ziel.read_bytes() != genau):
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ziel.write_bytes(genau)
+        return {"pfad": pfad(), "erstes": False, "neu": [], "gleich": True}
     alle = {**knoten, **k_knoten}
     # Welle S63 (Kit-BL-549): je Kaskade der ganze Satz, nie gekürzt; vorher endete er mitten im Wort („in eine…“).
     ganz = {f"k{e['n']}": e["titel"] + (f": {e['zusage']}" if e["zusage"] else "") for e in daten}
@@ -506,6 +519,9 @@ def _satz_knoten(k, wert, gruppen):
 
 def zusammenfassung(ergebnis):
     """Der Satz über das Diagramm, für den Berater."""
+    if ergebnis.get("gleich"):  # Welle S77e (Kit-BL-581)
+        return (f"Diagramm: {ergebnis['pfad']} — unverändert: Der Aufbau ist wie im committeten Diagramm, und sein "
+                "Grün zeigt weiter, was damals dazukam; nichts zu committen (Kit-BL-581).")
     if ergebnis["erstes"]:
         neu = "das erste Diagramm"
     elif ergebnis["neu"]:
@@ -526,7 +542,8 @@ def main(werte=None, wurzel=None):
         return EXIT_AUFRUF
     zu = handabnahme.geschlossene(wurzel)
     n = int(werte[0]) if werte else (max(zu) if zu else None)
-    print(zusammenfassung(schreiben(wurzel, n)))
-    print(f"Anzeigen: codium {pfad()}, dann Strg+K V. Committen: git add {pfad()} && git commit -m "
-          f"\"docs(plan): Diagramm{f' nach Kaskade {n}' if n else ''}\"")
+    erg = schreiben(wurzel, n)
+    print(zusammenfassung(erg))
+    print(f"Anzeigen: codium {pfad()}, dann Strg+K V." + ("" if erg.get("gleich") else
+          f" Committen: git add {pfad()} && git commit -m \"docs(plan): Diagramm{f' nach Kaskade {n}' if n else ''}\""))
     return EXIT_OK

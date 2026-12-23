@@ -11,13 +11,18 @@
 // Attribute, Ereignisse mit Aufsteigen, querySelector mit einfachen Selektoren; innerHTML nur zum Leeren.
 // Seit Welle S75d: {"seite": {"body": [...], "module": ["src/main.js"]}} baut statt eines Aufrufs den body der Seite,
 // lädt ihre Module, schickt DOMContentLoaded und load und dann die Ereignisse; ein Element trägt auch "kinder".
+// Seit Welle S77a: Zahlen, die JSON nicht kennt, gehen in beide Richtungen als {"$zahl": "NaN"} (auch "Infinity" und
+// "-Infinity"), in jeder Tiefe; {"$undefiniert": true} ist undefined. Ist der Auftrag kein JSON, kommt
+// {"bruecke": …}: Das liegt am Aufruf des Tests, nicht am Code.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const konsole = [];
 for (const art of ["log", "info", "warn", "error", "debug"]) {
-  console[art] = (...teile) => konsole.push(teile.map((t) => (typeof t === "string" ? t : JSON.stringify(t))).join(" "));
+  // Welle S77a: Zahlen und andere einfache Werte, wie Node sie schreibt (NaN, nicht null)
+  console[art] = (...teile) => konsole.push(teile.map((t) => (typeof t === "string" ? t
+    : t === null || (typeof t !== "object" && typeof t !== "function") ? String(t) : JSON.stringify(t))).join(" "));
 }
 
 class Ereignis {
@@ -301,9 +306,23 @@ function baum(element) {
   return knoten;
 }
 
+// Welle S77a (Kit-BL-576): {"$zahl": …} und {"$undefiniert": true} aus dem Auftrag wieder als Zahl und undefined, in
+// jeder Tiefe; die Platzhalter für das DOM gelten nur oben (argument)
+function wieder(w) {
+  if (Array.isArray(w)) return w.map(wieder);
+  if (w && typeof w === "object") {
+    const schluessel = Object.keys(w);
+    if (schluessel.length === 1 && typeof w.$zahl === "string") return Number(w.$zahl);
+    if (schluessel.length === 1 && w.$undefiniert === true) return undefined;
+    return Object.fromEntries(schluessel.map((k) => [k, wieder(w[k])]));
+  }
+  return w;
+}
+
 function alsJson(wert) {
   return JSON.stringify(wert === undefined ? null : wert, (_, w) => {
     if (w === undefined) return null;
+    if (typeof w === "number" && !Number.isFinite(w)) return { $zahl: String(w) };  // Welle S77a
     if (typeof w === "function") return "<funktion>";
     if (typeof w === "bigint") return String(w);
     if (w instanceof Element) return baum(w);
@@ -315,7 +334,13 @@ function alsJson(wert) {
 }
 
 async function lauf() {
-  const auftrag = JSON.parse(readFileSync(0, "utf8"));
+  let auftrag;
+  try {
+    auftrag = JSON.parse(readFileSync(0, "utf8"));
+  } catch (e) {  // Welle S77a (Kit-BL-577): Den Auftrag nicht lesen zu können, liegt am Aufruf, nicht am Code
+    process.stdout.write(`${JSON.stringify({ bruecke: `der Auftrag ist kein JSON: ${e.message}` })}\n`);
+    return;
+  }
   const aufrufe = {};
   let dokument = null;
   const fenster = new Map();
@@ -346,7 +371,7 @@ async function lauf() {
         return (...werte) => { aufrufe[a.$merker].push(JSON.parse(alsJson(werte))); };
       }
     }
-    return a;
+    return wieder(a);
   };
   try {
     let wert = null;

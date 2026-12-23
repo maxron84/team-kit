@@ -15,6 +15,13 @@ der nächsten schon committet und plan für sie gelaufen, als der Owner den Wuns
 Das Programm des Projekts startet der Berater dafür nicht selbst: Es kann am Rechner etwas ändern, und sehen soll es
 der Mensch. `werkbank.py handabnahme` dagegen fährt er selbst, wie stand (Welle S45, Kit-BL-491): Im Feld gab er es
 dem Menschen zum Abtippen, weil „das Programm fährst du nicht selbst“ auch auf den Befehl des Kits passte.
+
+Welle S77d (Kit-BL-580): Statt A, B oder C darf der Mensch einfügen, was er sieht: die Ausgabe aus dem Terminal oder
+ein Bildschirmfoto. Der Berater vergleicht es je Schritt mit dem, was er sehen soll, und schreibt A oder B mit dem,
+was er darin sieht. Der Owner nach Kaskade 2 in `Feld M`, wo er die Ausgabe einfügte und der Berater sie als A
+buchte: „In diesem Projekt soll ja noch Präsentation im Browser stattfinden, es wäre daher auch nützlich einfach
+meine Sicht der Dinge zu pasten ob Bild oder Text.“ Das Hausmodell sieht Bilder (LM Studio lädt es mit seinem
+Bildteil), und Cline nimmt ein Bild aus der Zwischenablage mit Strg+V.
 """
 import ast
 import os
@@ -43,6 +50,16 @@ GEPRUEFT = ("A", "B", "?")  # deckt die Kaskaden bis zu ihr; C (später) nicht
 ANTWORTEN = ("**A** — passt, alles wie beschrieben.",
              "**B** — etwas stimmt nicht: schreib mir in einem Satz, was.",
              "**C** — jetzt nicht, später; dann fragt dich die nächste Handabnahme wieder.")
+# Welle S77d (Kit-BL-580): einfügen statt eines Buchstabens, Text oder Bild
+EINFUEGEN = ("Oder füg einfach ein, was du siehst: die Ausgabe aus dem Terminal (markieren, kopieren, hier einfügen) "
+             "oder ein Bildschirmfoto (Druck-Taste, dann hier mit Strg+V). Ich vergleiche es mit dem, was du sehen "
+             "sollst.")
+VERGLEICH = ("Fügt er statt eines Buchstabens ein, was er sieht (die Ausgabe aus dem Terminal oder ein Bild), "
+             "vergleichst du es je Schritt mit dem, was er sehen soll: Passt alles, ist es A, sonst B mit dem Satz, was "
+             "abweicht. Unter „Antwort:“ schreibst du den Buchstaben, dahinter „aus seiner Ausgabe“ oder „aus seinem "
+             "Bild“ und je Schritt in wenigen Worten, was du darin siehst; ein Bild steht nicht in der Datei, nur was du "
+             "darauf siehst. Ist auf einem Bild etwas nicht sicher zu erkennen, fragst du ihn mit A und B, statt zu "
+             "raten (Kit-BL-580).")
 # Welle S50 (Kit-BL-510): Im Feld schrieb der Mensch „A, passt sehr gut“ und 50 Sekunden später, dass es ohne den
 # Berater nicht geht; der Berater trug A ein und committete. Seine Antwort ist alles, was er seit der Vorlage schreibt.
 ALLES = ("Seine Antwort ist alles, was er dir seit der Vorlage dazu schreibt: Sagt eine Nachricht nach seinem "
@@ -56,7 +73,8 @@ SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 starte
          "Server: python3 -m http.server -d {ordner} 8000 (das Terminal bleibt dabei offen, Strg+C beendet ihn). "
          "Schritt 2 öffnet http://localhost:8000/ im Browser; per Doppelklick auf die Datei lädt die Seite ihre "
          "Module nicht. Jeder weitere Schritt ist, was er auf der Seite tut, etwa ein Klick, in einem Satz, und was "
-         "er dann sehen soll; dafür braucht es keinen Codeblock.")
+         "er dann sehen soll; dafür braucht es keinen Codeblock. Was die Seite zeigt, darf er dir als Bildschirmfoto "
+         "einfügen; du siehst es dir an (Kit-BL-580).")
 
 
 def seite(wurzel):
@@ -290,7 +308,8 @@ def schritt(h, vor=None):
             "Freigabe; dem Menschen gibst du diesen Befehl nicht (Kit-BL-491). Es legt "
             f"{h['datei']} an und sagt dir, was du ihm wie vorlegst. Nur das Programm des Projekts startest du nicht: "
             "Ausprobieren tut es der Mensch. Seine Antwort (A passt, B etwas stimmt nicht, C später) schreibst du "
-            "wörtlich in die Datei und committest sie. Erst danach "
+            "wörtlich in die Datei und committest sie; fügt er statt dessen ein, was er sieht (Text oder Bild), liest "
+            "du A oder B daraus (Kit-BL-580). Erst danach "
             + (f"geht Kaskade {vor} weiter, mit dem Schritt, den stand dann nennt." if vor
                else "der Auftrag der nächsten Kaskade."))
 
@@ -325,7 +344,8 @@ def vorlage(h):
             f"Umfasst: {umfang(h)}\n\n"
             "Der Mensch probiert aus, was gebaut ist, bevor die nächste Kaskade beginnt (Kit-BL-487). Unter Schritte "
             "schreibt der Berater, was er ausprobiert; unter Ergebnis seine Antwort wörtlich, den Buchstaben vorn: A "
-            "(passt), B (etwas stimmt nicht, sein Satz) oder C (später).\n\n"
+            "(passt), B (etwas stimmt nicht, sein Satz) oder C (später). Fügt er ein, was er sieht (Text oder Bild), "
+            "steht vorn der Buchstabe, den der Berater daraus liest, und dahinter, was er darin sieht.\n\n"
             "## Schritte\n\n"
             "## Ergebnis\n\n"
             f"{ANTWORT}\n")
@@ -477,9 +497,11 @@ def main(werte=None, wurzel=None):
     print("**Wie war es?**")
     for a in ANTWORTEN:
         print(f"- {a}")
+    print(EINFUEGEN)  # Welle S77d (Kit-BL-580)
     print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz). "
           f"{ALLES} Dann committest du: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade "
           f"{n}\"")
+    print(f"   {VERGLEICH}")  # Welle S77d (Kit-BL-580)
     print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536).")
     print("5. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
           "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")

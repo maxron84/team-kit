@@ -31,6 +31,14 @@ DER REGRESSIONSTEST (Welle S42, Kit-BL-486)
     Stufe den Startblock nicht änderte (Welle S12a), und der Abschluss legte die Lücke dem Menschen als Frage vor.
     Franks Fassung prüfte genau diesen Ablauf, lag aber nur im Plan-Ordner.
 
+DIE BRÜCKE VON HEUTE (Welle S77b, Kit-BL-578)
+    In einem Projekt in JavaScript ruft der Test den Code über die Brücke zu Node (tests/jsbruecke.py und .mjs); sie
+    gehört dem Kit, nicht dem Code, und jedes Update legt sie neu ab. beweis nimmt sie darum an jedem Stand aus dem
+    Arbeitsbaum. Nach Kaskade 2 in `Feld M` war HM-3 an den Menschen eskaliert: Franks Test übergab NaN, das die alte
+    Brücke nicht trug (Welle S77a), und war an jedem Stand rot, auch nach dem Fix zu HM-2, der den Fehler behob. Mit
+    der Brücke von heute ist er beim Auftrag rot und seit dem Fix zu HM-2 grün. --setzen nimmt den Fund auch aus dem
+    Frank-Fix (<Plan-Ordner>/frankfix.md), im selben Commit.
+
 Aufruf: python3 team/werkbank/werkbank.py doppel HM-<n> [--setzen]
     Druckt den Beweis; mit --setzen setzt es den Status auf „überholt (Doppel von HM-<m>, Fix <commit>)“, nimmt
     Franks Fassung als Regressionstest dazu (oben) und committet. Exit 0 bewiesen, 1 kein Beweis oder Setzen
@@ -47,6 +55,7 @@ from pathlib import Path
 
 import bausteine
 import frank
+import jsteile
 import kitpfade
 import selbstpruefung
 
@@ -69,9 +78,17 @@ def _git(wurzel, *args):
                           errors="replace")
 
 
+def bruecke_heute(wurzel):
+    """Welle S77b (Kit-BL-578): die Brücke zu Node, wie sie im Arbeitsbaum unter dem Testordner liegt, je
+    {Pfad: Bytes}; ohne Brücke leer."""
+    ordner = kitpfade.testordner()
+    return {f"{ordner}/{name}": (Path(wurzel) / ordner / name).read_bytes() for name in jsteile.BRUECKE
+            if (Path(wurzel) / ordner / name).is_file()}
+
+
 def _gruen(wurzel, commit, test, ziel):
-    """Läuft test (Bytes) als ziel am Stand commit grün? In einer Kopie aus git archive; None, wenn der Stand sich
-    nicht holen lässt."""
+    """Läuft test (Bytes) als ziel am Stand commit grün? In einer Kopie aus git archive, mit der Brücke von heute
+    (bruecke_heute, Welle S77b); None, wenn der Stand sich nicht holen lässt."""
     archiv = subprocess.run(["git", "-C", str(wurzel), "archive", "--format=tar", commit], capture_output=True)
     if archiv.returncode != 0:
         return None
@@ -82,6 +99,9 @@ def _gruen(wurzel, commit, test, ziel):
                 tar.extractall(ort, filter="data")
             else:  # Python ohne Filter (vor 3.11.4): das Archiv kommt aus dem eigenen Repo
                 tar.extractall(ort)
+        for name, inhalt in bruecke_heute(wurzel).items():
+            (ort / name).parent.mkdir(parents=True, exist_ok=True)
+            (ort / name).write_bytes(inhalt)
         pfad = ort / ziel
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_bytes(test)
@@ -207,8 +227,10 @@ def setzen(wurzel, hm, b):
 
 def setzen_mit_test(wurzel, hm, b):
     """Setzt den Status des Funds hm auf status_text(b) (Werkzeug des Beutebuchs), nimmt Franks Fassung als
-    Regressionstest dazu, wenn regressionstest sie gibt (Kit-BL-486), und committet beides. Liefert (Status, Pfad des
-    Regressionstests oder None, Grund, aus dem keiner dazukam, oder leer). Wirft DoppelFalsch."""
+    Regressionstest dazu, wenn regressionstest sie gibt (Kit-BL-486), nimmt den Fund aus dem Frank-Fix (Welle S77b)
+    und committet alles. Liefert (Status, Pfad des Regressionstests oder None, Grund, aus dem keiner dazukam, oder
+    leer). Wirft DoppelFalsch."""
+    import frankfix  # spät: frankfix nutzt dieses Modul
     wurzel, status = Path(wurzel), status_text(b)
     pfad, text = regressionstest(wurzel, hm)
     r = subprocess.run([sys.executable, str(frank.WERKZEUG), "--pfad", str(wurzel / frank.BEUTEBUCH), "set", hm,
@@ -220,13 +242,21 @@ def setzen_mit_test(wurzel, hm, b):
         ziel = wurzel / pfad
         ziel.parent.mkdir(parents=True, exist_ok=True)
         ziel.write_text(text, encoding="utf-8", newline="\n")
+    fix_datei = frankfix.pfad()
+    fix_vorher = (wurzel / fix_datei).read_bytes() if (wurzel / fix_datei).is_file() else None
+    # Welle S77b (Kit-BL-578): nur eine committete Datei; eine neue gehört noch dem Berater
+    aus_fix = (frankfix.ohne_fund(wurzel, hm) if fix_vorher is not None
+               and bausteine.git(wurzel, "ls-files", "--", fix_datei).strip() else None)
     try:
-        bausteine.committe(wurzel, [frank.BEUTEBUCH] + ([pfad] if pfad else []),
+        bausteine.committe(wurzel, [frank.BEUTEBUCH] + ([pfad] if pfad else []) + ([aus_fix] if aus_fix else []),
                            f"docs(beute): {hm} überholt, {status[10:-1]}"
-                           + (f"\n\nFranks Test {pfad} ist jetzt Regressionstest (Kit-BL-486)." if pfad else ""))
+                           + (f"\n\nFranks Test {pfad} ist jetzt Regressionstest (Kit-BL-486)." if pfad else "")
+                           + (f"\n\n{hm} ist aus {aus_fix} genommen (Kit-BL-578)." if aus_fix else ""))
     except bausteine.BausteinFehler as e:
         if pfad:  # der Baum bleibt, wie er war: nur das Beutebuch trägt den neuen Status
             (wurzel / pfad).unlink(missing_ok=True)
+        if aus_fix and fix_vorher is not None:
+            (wurzel / fix_datei).write_bytes(fix_vorher)
         raise DoppelFalsch(f"{hm}: Status gesetzt, Commit gescheitert: {str(e)[-300:]}") from None
     return status, pfad, ("" if pfad else text)
 

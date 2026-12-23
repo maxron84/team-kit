@@ -755,6 +755,8 @@ def stand(wurzel):
             hinweis = frankfix.freigabe_hinweis(wurzel, hm)
             if hinweis:
                 print(f"Frank-Fix mit Freigabe für {hm}: {hinweis}")
+            elif frankfix.reproducer_akte(wurzel, hm):  # Welle S77b (Kit-BL-578): der Reproducer selbst
+                print(f"Kein Frank-Fix mit Geänderte Datei für {hm}: {frankfix.weg_reproducer(wurzel, hm)}")
     if eskaliert:
         print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
               "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "
@@ -892,7 +894,12 @@ def stand(wurzel):
     fix_angelegt, fix_committet, zwischen = frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher)
     fix_zeile, vermutungen_zusatz = False, ""
     if fix_angelegt and zwischen and schritt == eigen:
-        if fix_committet:
+        halt_fix = frankfix.vorpruefung(wurzel) if fix_committet else ""  # Welle S77b (Kit-BL-578)
+        if halt_fix:
+            schritt = (f"Frank-Fix (Kit-BL-578): {frankfix.pfad()} hielte an der Startprüfung an (Exit 3), darum "
+                       f"fährst du ihn nicht: {halt_fix}")
+            zeile = ""
+        elif fix_committet:
             schritt = (f"Frank-Fix (Kit-BL-552): Frank behebt, was in {frankfix.pfad()} steht, ohne Kaskade. Erst die "
                        "Frage zum Selbst-Fahren, dann werkbank.py fahren; danach sagst du dem Menschen je Fehler in "
                        "einem Satz, was herauskam (behoben mit Commit, oder warum nicht).")
