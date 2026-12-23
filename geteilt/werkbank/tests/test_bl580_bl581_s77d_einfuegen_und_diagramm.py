@@ -21,6 +21,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 import consultant
 import diagramm
 import handabnahme
@@ -63,7 +65,10 @@ def test_stand_die_datei_und_die_seite_sagen_es():
 
 
 def test_das_briefing_sagt_es():
-    text = " ".join((KIT / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
+    briefing = KIT / "bootstrap" / "consultant.md"
+    if not briefing.is_file():
+        pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
+    text = " ".join(briefing.read_text(encoding="utf-8").split())
     assert ("Fügt er statt eines Buchstabens ein, was er sieht (die Ausgabe aus dem Terminal oder ein Bildschirmfoto), "
             "vergleichst du es je Schritt mit dem, was er sehen soll, und schreibst A oder B mit dem, was du darin "
             "siehst; ist auf einem Bild etwas nicht sicher zu erkennen, fragst du nach, statt zu raten "

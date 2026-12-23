@@ -221,7 +221,10 @@ def test_ein_anderer_grund_bleibt_wie_er_war(git_repo):
 # --- (5) das Briefing -----------------------------------------------------------------------------------------------
 
 def test_das_briefing_sagt_es():
-    text = " ".join((KIT / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
+    briefing = KIT / "bootstrap" / "consultant.md"
+    if not briefing.is_file():
+        pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
+    text = " ".join(briefing.read_text(encoding="utf-8").split())
     assert ("Nennt Axel den Reproducer-Test des Funds selbst als Ursache, gilt das nicht: Ihn passt kein Fix an, und "
             "mit ihm als `Geänderte Datei:` hielte `frankfix` an.") in text
     assert "`werkbank.py doppel HM-<n> --setzen`, das ihn auch aus dem Frank-Fix nimmt" in text
