@@ -822,6 +822,19 @@ gesetzt, nur in der Kopie): vier Dateien verschoben, 24 angepasst, 94 Tests grü
 9 s. Neue Tests in `test_bl587_s79_ordner_in_src.py`; die Gegenprobe fing 20 von 20 Mutationen, nachdem ich den Test zu
 Axel geschärft hatte (vorher 19: Das geprüfte Wort stand zufällig auch in einem anderen Modul).
 
+**Nachweis S79 und S80, am Stand `f22668c`:** `kit-test.sh` grün in 1986 s (10:22:56 bis 10:56:02), in sauberer
+Umgebung: Suite der Werkbank in der Installation 3474 passed, Regressionstests 2057 passed, mit `--lokal` 2068, README
+265 Dateien und 3122 Fälle. Der erste Lauf am Stand `407ce74` war rot, ein Test: Er las `bootstrap/consultant.md`,
+und in der Installation fehlt `bootstrap/`; wie die anderen Tests zum Briefing überspringt er sich dort jetzt
+(`f22668c`). Vorher die Suiten: Werkbank 3519 passed, 13 skipped; Kit 2648 passed, rot nur `test_bl173`.
+
+**Update in `Feld M`** auf das Wort des Owners („Du darfst updaten …“): `install.sh --update` von 10:56 bis 11:07,
+Exit 0, der Selbsttest mit 1990 Regressionstests und 3474 Tests der Werkbank grün. Weil die Handabnahme von
+Kaskade 5 offen im Baum lag, committete der Installer nicht selbst und nannte genau seine 50 Pfade (Kit-BL-318);
+die committete ich: `a49131f`. Handabnahme und Diagramm blieben draußen. `stand` nennt die Ordner, „sobald diese
+Kaskade abgeschlossen ist“; `ordnen --pruefen` zeigt vier Züge und 24 Dateien; `ordnen` selbst wartet: „die
+Handabnahme nach Kaskade 5 ist offen; erst sie, dann ordnen“. `werkbank.py suite` 94 passed.
+
 ## Nach S78 — Kaskade 5 in `Feld M` und Ordner in `src/` (2026-12-23)
 
 Der Owner am 2026-12-23 um 23:23, während Kaskade 5 in `Feld M` lief, wörtlich: „Läuft, mir ist aufgefallen dass nicht organisiert wird im source Ordner: […] Das sollte spätestens beim nächsten Update passieren.“ (Den Pfad zum

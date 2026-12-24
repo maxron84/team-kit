@@ -1392,7 +1392,7 @@ Das Kit legt bisher jede Datei direkt in `src/`. Welle S79 bringt Ordner nach Au
 in JavaScript liegen in Ordnern nach Aufgabe, und `werkbank.py ordnen` sortiert ein bestehendes Projekt einmal um,
 zwischen zwei Kaskaden (`BL-587`). Berater, Plan, Marv und Testschreiber prüfen Spielstände so, wie das Programm sie
 erzeugt (`BL-588`): Im ersten Projekt in JavaScript zeigte die Seite das Passen im echten Spiel nie, und die Tests
-merkten es nicht.
+merkten es nicht. Nachweis grün; das Update im Feld ist eingespielt.
 
 **S80 gebaut am 2026-12-24**, auf das Wort des Owners: „Du darfst updaten und nach Abschluss das PHP Training machen.“
 Die Probe für PHP liegt bereit: zehn Aufgaben, geprüft mit `php -l` und Prüfskripten in PHP (`BL-582`). Ihr Lauf
