@@ -824,6 +824,19 @@ Probe vorab an einer Kopie des Felds mit dem neuen Kit: `stand` nannte den ganze
 Kopie, ein Commit, Baum sauber. Neue Tests in `test_bl589_s81_k6_lehren.py` (13); in `test_bl587_s79_ordner_in_src.py`
 braucht der Fall „Kaskade läuft“ jetzt einen Plan, und der Satz in `stand` ist neu. Gegenprobe zehn von zehn.
 
+Nachweis: Werkbank-Suite 3543 passed, rot zwei Tests mit der alten Erwartung (die Wiederholung nach einer leeren
+Antwort, die Vorlage beim Stack js), angepasst; Kit-Suite 2647 passed, rot `test_bl173` wie vorher und einmal die
+Zitat-Prüfung über dieser Übergabe (ein Zukunftswort im zitierten Satz von `stand`), umgeschrieben. `kit-test.sh`
+grün in 1987 s am Stand `be3470d`: Regression 2057, die Suite der Werkbank in der Installation 3487 passed, im README
+265 Testdateien und 3122 Fälle.
+
+Update im Feld auf das „A“ des Owners, 23:03 bis 23:14: erst die leere Vorlage der Meldung gelöscht
+(`plans/kit-meldungen/`, nie ausgefüllt), dann `install.sh --update` mit Exit 0, Selbsttest grün (Regression 1990,
+Werkbank 3487), committet mit dem Befehl des Installers (`b16221e`). Danach `werkbank.py ordnen`: vier Dateien nach
+`logik/`, `oberflaeche/` und `stil/`, 24 Dateien und der Auftrag von Kaskade 6 angepasst, 94 Tests grün, Commit
+`3e95d73`. `stand` nennt jetzt Schritt 2 (plan) und, dass der letzte Halt mit dem alten Kit lief. Weiter: eine neue
+Cline-Aufgabe, „Weiter.“
+
 ## S80 — Die Probe für PHP (gebaut am 2026-12-24)
 
 Der Owner während S79: „Du darfst updaten und nach Abschluss das PHP Training machen.“ PHP fehlte; er installierte es

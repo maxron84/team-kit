@@ -1402,3 +1402,4 @@ mit dem lokalen Modell nach dem Update: zehn von zehn gelöst, acht im ersten Ve
 Vier Läufe von plan hielten in zehn Stunden. `werkbank.py ordnen` ordnet jetzt auch vor dem Plan der nächsten
 Kaskade und passt ihren Auftrag an (`BL-589`), der Testschreiber bekommt die Pfade des Projekts (`BL-590`) und
 rechnet keine Stellung im Kopf nach (`BL-591`), und `stand` nennt den Grund eines Halts ganz (`BL-592`).
+Nachweis grün; das Update im Feld ist eingespielt, `src/` dort in Ordnern.
