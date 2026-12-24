@@ -786,8 +786,28 @@ die Seite schickt sie), einen Test schreiben (gegen vier falsche Fassungen rot),
 Gleichstand). Geprüft wird mit `php -l` und einem Prüfskript in PHP, das je Fehler eine Zeile auf STDERR schreibt
 und mit Exit 1 endet; ohne PHPUnit, ohne `assert`. Jede Lösung ist grün, ohne Lösung jede Prüfung rot; die
 Gegenprobe in `test_bl582_s80_probe_php.py` fand eine Lücke (`strlen` statt Zeichen fiel nicht auf), seitdem prüft
-Aufgabe 2 auch `kuerze('Grüße', 5)`. `probe.SPRACHEN` und `probe.ZAUN` kennen PHP. Der Lauf mit dem Modell folgt
-nach dem Update.
+Aufgabe 2 auch `kuerze('Grüße', 5)`. `probe.SPRACHEN` und `probe.ZAUN` kennen PHP.
+
+Der Lauf nach dem Update, am 2026-12-24 von 11:08 bis 11:15, mit `lokal/qwen3.8-27b-gsq-rco-72k` (Denkstufe medium),
+aus dem Kit in sauberer Umgebung, ohne OpenRouter:
+
+| Aufgabe | Ergebnis | Versuche | Sekunden | Token (Denken) |
+|---|---|---|---|---|
+| 01-rechnen | gelöst | 1 | 21 | 1227 (880) |
+| 02-text | gelöst | 1 | 67 | 4020 (3464) |
+| 03-konto | gelöst | 1 | 25 | 1460 (985) |
+| 04-farbe | gelöst | 1 | 17 | 992 (731) |
+| 05-einstellungen | gelöst | 1 | 55 | 3253 (2621) |
+| 06-liste | gelöst | 1 | 17 | 1030 (795) |
+| 07-formular | gelöst | 1 | 54 | 3204 (2778) |
+| 08-api | gelöst | 2 | 42 | 2445 (1871) |
+| 09-test-schreiben | gelöst | 2 | 63 | 3729 (2702) |
+| 10-fehler-beheben | gelöst | 1 | 16 | 925 (632) |
+
+Zehn von zehn, acht im ersten Versuch, 376 s am Modell. Die beiden zweiten Versuche sahen die rote Ausgabe und die
+Prüfung und lösten; was beim ersten rot war, hält das Protokoll nur mit seiner ersten Zeile fest. Die Sprache trägt,
+so wie die Werkbank schneidet. Vor dem Bau die zwei Fragen aus `BL-582` an den Owner: PHP allein oder als Server zu
+einer Seite in JavaScript; SQLite ja oder nein (dazu `php-sqlite3`, es fehlt).
 
 ## S79 — Ordner in `src/` und Spielstände wie im echten Ablauf (gebaut am 2026-12-24)
 

@@ -867,7 +867,8 @@ python3 team/werkbank/werkbank.py probe php; echo "Exit $?"
 
 Die zehn Aufgaben in PHP prüfen Rechnen, Texte mit Umlauten, eine Klasse, ein
 Enum, JSON, sicheres HTML, ein Formular, einen kleinen JSON-Dienst, einen Test
-und eine Fehlersuche. Jede Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell
+und eine Fehlersuche. Mit dem Modell aus Abschnitt 0 löste sie zehn von zehn,
+acht im ersten Versuch. Jede Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell
 im nächsten Versuch, woran. Am Ende steht je Aufgabe eine Zeile, etwa
 „01-gitter: gelöst nach 1 Versuch(en), 48 s“, und der Bericht liegt unter
 `notizen/probe/`. Exit 0 heißt: alle gelöst. Die Probe braucht die Grafikkarte
