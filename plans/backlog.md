@@ -196,7 +196,10 @@ heißt keine Funktion, und `wissen` kennt javascript; offen dazu, warum ein Test
 Während Kaskade 5 dort bat der Owner, `src/` in Ordner zu ordnen, spätestens mit dem nächsten Update. Die Ordner und was
 Kaskade 5 dort zeigte, Welle S79 (`BL-587`, `BL-588`, abgetragen): Neue Dateien legt der Plan in Ordner nach Aufgabe,
 `werkbank.py ordnen` sortiert ein Projekt einmal um, und Spielstände prüfen Berater, Plan, Marv und Tests so, wie das
-Programm sie erzeugt. Die Probe für PHP, Welle S80: zehn von zehn gelöst (`BL-582`, offen).
+Programm sie erzeugt. Die Probe für PHP, Welle S80: zehn von zehn gelöst (`BL-582`, offen). Was Kaskade 6 dort
+zeigte, Welle S81 (`BL-589` bis `BL-592`, abgetragen): `ordnen` auch vor dem Plan der nächsten Kaskade, mit ihrem
+Auftrag, die Pfade des Projekts für den Testschreiber, kein Kopfrechnen an Stellungen und der ganze Grund eines Halts
+in `stand`.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

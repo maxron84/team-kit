@@ -1397,3 +1397,8 @@ merkten es nicht. Nachweis grün; das Update im Feld ist eingespielt.
 **S80 gebaut am 2026-12-24**, auf das Wort des Owners: „Du darfst updaten und nach Abschluss das PHP Training machen.“
 Die Probe für PHP liegt bereit: zehn Aufgaben, geprüft mit `php -l` und Prüfskripten in PHP (`BL-582`). Ihr Lauf
 mit dem lokalen Modell nach dem Update: zehn von zehn gelöst, acht im ersten Versuch; die Sprache trägt.
+
+**S81 gebaut am 2026-12-24**, auf das Wort des Owners nach Kaskade 6 im ersten Projekt in JavaScript: „Es gab Probleme mit K6, bitte analysieren und handeln.“
+Vier Läufe von plan hielten in zehn Stunden. `werkbank.py ordnen` ordnet jetzt auch vor dem Plan der nächsten
+Kaskade und passt ihren Auftrag an (`BL-589`), der Testschreiber bekommt die Pfade des Projekts (`BL-590`) und
+rechnet keine Stellung im Kopf nach (`BL-591`), und `stand` nennt den Grund eines Halts ganz (`BL-592`).

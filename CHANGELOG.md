@@ -11,6 +11,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was Kaskade 6 in JavaScript zeigte: ordnen vor dem Plan, die Pfade des Projekts, kein Kopfrechnen, der ganze
+  Grund eines Halts** (`BL-589` bis `BL-592`; Skizze H, Welle S81). `werkbank.py ordnen` ordnet auch, wenn der
+  Auftrag der nächsten Kaskade schon liegt und ihr Plan noch nicht, und passt dann die Pfade in diesem Auftrag an,
+  im selben Commit; `stand` nennt es in diesem Zustand vor dem Plan. Vorher wartete es bis nach der Kaskade, wenn der
+  Berater den Auftrag gleich nach der Handabnahme schrieb, und lief im Feld nie. Die Regeln für den Testschreiber in
+  JavaScript tragen die Pfade des Projekts: Liegen die Dateien noch direkt in `src/`, zeigen die Beispiele
+  `src/<name>.js`, dazu steht, wo jede Datei heute liegt; vorher schrieb der Testschreiber nach dem Beispiel einen
+  Ordner, den es noch nicht gab. Eine neue Regel verbietet ihm, Stellungen im Kopf durchzurechnen: die kleinste
+  Eingabe, und die Vorbedingung prüft der Test mit der Funktion des Programms; nach einer leeren Antwort sagt die
+  Wiederholung, warum sie leer blieb. Im Feld blieben sieben Antworten leer, nachdem das Modell 14 000 bis 22 000
+  Token lang Brettstellungen nachrechnete, auch mit Denkstufe low. `stand` nennt den Grund eines Halts ganz statt
+  der ersten 80 Zeichen, in denen nur „Plan geschrieben: …“ stand.
 - **Die Probe für PHP** (`BL-582`; Skizze H, Welle S80). `werkbank.py probe php` gibt dem lokalen Modell zehn
   typische Aufgaben in PHP 8.4, ohne Composer und ohne Pakete: Rechnen, Texte in UTF-8 ohne mbstring, eine
   Klasse, ein Enum, JSON, sicheres HTML, ein Formular, einen JSON-Dienst als Funktion, einen Test schreiben und

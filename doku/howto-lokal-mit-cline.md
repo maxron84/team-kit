@@ -342,7 +342,10 @@ import { zeichne } from "./ansicht.js";
 Liegen in einem älteren Projekt noch alle Dateien direkt in `src/`, sortiert
 `werkbank.py ordnen` sie einmal um, zwischen zwei Kaskaden, wenn der
 Arbeitsbaum sauber ist. Das fährt der Berater selbst, bevor er den nächsten
-Auftrag schreibt, und sagt dir in einem Satz, was es tat. Es verschiebt die
+Auftrag schreibt, und sagt dir in einem Satz, was es tat. Steht der Auftrag
+der nächsten Kaskade schon, ihr Plan aber noch nicht, geht es auch dann; dann
+passt es auch die Pfade in diesem Auftrag an, etwa `src/gitter.js` zu
+`src/logik/gitter.js` (`BL-589`). Es verschiebt die
 Dateien, passt die Pfade in den `import`-Zeilen, in der Seite, im Stil und in
 den Tests an, fährt die Tests zuerst in einer Kopie und committet dann eigens
 (`refactor: src in Ordner nach Aufgabe`). Sind die Tests in der Kopie rot,

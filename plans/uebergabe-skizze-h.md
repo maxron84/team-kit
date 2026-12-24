@@ -775,6 +775,55 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S81 — Was Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-24)
+
+Der Owner am 2026-12-24 um 21:59, nachdem er den Berater angehalten hatte: „Es gab Probleme mit K6, bitte analysieren
+und handeln.“ Gelesen, ohne Modell: die Cline-Sitzung `1798108438545_q83qo` (11:34 bis 21:58), das Terminal des
+Beraters (tmux, gesichert), das Log von LM Studio, die Notizen der leeren Antworten (`notizen/strom/`), das Protokoll
+der Werkbank und die Entwürfe der vier Pläne. Kaskade 6 kam in zehn Stunden nicht über den Plan hinaus:
+
+| Zeit | Was geschah |
+|---|---|
+| 11:34–11:40 | Handabnahme nach Kaskade 5: „B, das passen wird nicht angezeigt“, committet |
+| 11:45–12:10 | Der Berater legt A/B vor (Kaskade 6 behebt es), auf „A“ schreibt er den Auftrag; eine Antwort dachte 720 s bis an die Grenze. Kein `stand` zwischen Handabnahme und Auftrag |
+| 12:21–12:42 | Lauf 1 von plan (1268 s): Exit 7, Stufe 1 schon ohne Änderung grün (`Kit-BL-448`); der Auftrag ließ offen, wie das Spiel nach einem Pass weiterläuft |
+| 12:43–13:45 | Der Berater prüft den Halt: sechs Antworten von 366 bis 736 s, eine bis an die Grenze; dann die Frage an den Owner, wie gepasst wird |
+| 16:44–17:34 | Auf „B“ (bestätigtes Passen) schreibt er den Auftrag neu, drei Antworten von 443 bis 529 s |
+| 18:52–19:00 | Lauf 2 (484 s): Exit 7, `tests/test_k4_stufe1.py` fehlte im Auftrag (`Kit-BL-500`); der Berater ergänzt sie |
+| 19:03–19:24 | Lauf 3 (1231 s): Exit 6, der Abnahmetest von Stufe 1 dreimal leer (317, 293, 364 s) |
+| 19:24–20:01 | Lauf 4 (2172 s): Stufe 1 nach einer leeren Antwort gelöst; Stufe 3 zweimal leer, dann verwarf der Gegenleser den Test: Er rief `src/logik/gitter.js`, das Modul lag unter `src/gitter.js`. Exit 6 |
+| 20:01–20:05 | Das Kit hält den dritten gleichen Halt an; der Berater hält ihn für einen zufälligen Formfehler und legt vor: A noch einmal, B das Kit informieren |
+| 21:55–21:58 | Auf „B“ gibt er dem Owner `./kit-melden.sh neu …` für sein Terminal; die Meldung blieb eine leere Vorlage |
+
+Die Befunde:
+
+| Befund | Beleg | Eintrag |
+|---|---|---|
+| `ordnen` lief nie | `stand` nannte es um 11:34 zu Recht erst für später, denn die Handabnahme stand noch aus; danach schrieb der Berater den Auftrag ohne `stand` dazwischen, und ab da wartete es bis nach Kaskade 6 | `BL-589` |
+| Der Testschreiber nahm den Ordner aus dem Beispiel | Die Regeln der Brücke zeigen seit S79 `rufe("src/logik/<name>.js", …)`; die Module lagen noch direkt in `src/` | `BL-590` |
+| Sieben leere Antworten, 2209 s | Endgrund stop mitten im Denken, 14 000 bis 22 000 Token; in sechs von sieben rechnete das Modell zuletzt eine Brettstellung Zug für Zug nach. Die Wiederholungen liefen schon mit Denkstufe low (`Kit-BL-34`) und dachten genauso lange | `BL-591` |
+| Der Berater sah den Grund des Halts nicht | `stand`: „plan fehler Exit 6 Plan geschrieben: plans/…; Abnahmetest St“, 80 Zeichen; der Grund stand ganz im Protokoll | `BL-592` |
+| Der Berater dachte lange | Zwölf Antworten über 400 s, zwei bis an die Grenze; fast alle nach einem Halt von plan. Ohne die Halte (oben) fällt das meiste weg | — |
+
+Gebaut:
+- `ordnen.zwischen` lässt `ordnen` auch zu, wenn der Auftrag der nächsten Kaskade liegt und ihr Plan noch nicht; dann
+  zählt die vorige (Doc, Buchung, Handabnahme). `ordnen.texte` passt die Pfade in diesem Auftrag an
+  (`offener_auftrag`, `im_auftrag`: nur ganze Pfade), `main` committet ihn mit. `stand` nennt es in diesem Zustand vor
+  dem Plan: erst committen, dann `werkbank.py ordnen`.
+- `abnahmetest.regeln_bruecke(wurzel)`: Liegt noch keine Datei in `logik/`, `oberflaeche/` oder `stil/`, zeigen die
+  Beispiele `src/<name>.js`; dazu die Liste der Dateien unter `src/` und der Satz, dass ein Test genau diese Pfade
+  nimmt. `vorlage_fuer` gibt sie beim Stack js mit; ohne Dateien bleibt `AUFTRAG_TEST_JS`, wie es war.
+- `REGELN_BRUECKE`: keine Stellung und keinen Ablauf im Kopf durchrechnen, die kleinste Eingabe, die Vorbedingung im
+  Test mit der Funktion des Programms. Nach einer leeren Antwort trägt die Wiederholung `abnahmetest.LEER_SATZ`
+  statt „Antwort unbrauchbar“, in jeder Sprache.
+- `stand.grund_kurz`: Endete der letzte Lauf mit einem Fehler, steht der Grund ganz da (bis 400 Zeichen), ohne
+  „Plan geschrieben: <Pfad>; “.
+
+Probe vorab an einer Kopie des Felds mit dem neuen Kit: `stand` nannte den ganzen Grund und `ordnen` vor dem Plan;
+`werkbank.py ordnen` verschob vier Dateien, passte 24 Dateien und den Auftrag von Kaskade 6 an, 94 Tests grün in der
+Kopie, ein Commit, Baum sauber. Neue Tests in `test_bl589_s81_k6_lehren.py` (13); in `test_bl587_s79_ordner_in_src.py`
+braucht der Fall „Kaskade läuft“ jetzt einen Plan, und der Satz in `stand` ist neu. Gegenprobe zehn von zehn.
+
 ## S80 — Die Probe für PHP (gebaut am 2026-12-24)
 
 Der Owner während S79: „Du darfst updaten und nach Abschluss das PHP Training machen.“ PHP fehlte; er installierte es
