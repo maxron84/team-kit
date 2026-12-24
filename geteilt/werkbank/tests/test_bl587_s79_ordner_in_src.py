@@ -428,6 +428,9 @@ def test_testschreiber_und_reproducer_bauen_zustaende_wie_das_programm():
 
 
 def test_der_berater_prueft_die_zusage_an_der_funktion():
-    text = (Path(planer.__file__).resolve().parents[2] / "bootstrap" / "consultant.md").read_text(encoding="utf-8")
+    briefing = Path(planer.__file__).resolve().parents[2] / "bootstrap" / "consultant.md"
+    if not briefing.is_file():
+        pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
+    text = briefing.read_text(encoding="utf-8")
     assert "Hängt eine Zusage der Schnittstelle an einem Zustand (etwa wer am Zug ist), liest du die Funktion" in text
     assert "erst die Handabnahme zeigt den Fehler (Kit-BL-588)" in text
