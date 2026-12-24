@@ -4,6 +4,7 @@ DER ANLASS
     Der Owner nach Welle S8, wörtlich: „Vorschlag angenommen.“ Der Vorschlag: vor der Welle einer neuen Sprache fünf
     bis zehn typische Aufgaben in ihr über die Werkbank, erst wenn sie tragen, die Welle. Die Reihenfolge des Owners:
     HTML, CSS und JS (Kit-BL-395), dann Dart und Flutter (Kit-BL-396), zuletzt PowerShell auf der Windows-Maschine.
+    Am 2026-12-23 setzte er PHP davor (Kit-BL-582); seine zehn Aufgaben kamen mit Welle S80.
 
 DIE AUFGABEN
     liegen unter proben/<sprache>/ als je eine Datei <nr>-<name>.md, in der Folge der Namen:
@@ -56,8 +57,11 @@ MODELL = MODELL_GROSS  # dasselbe Modell wie plan, das die Vorlagen schreibt
 VERSUCHE = 3  # wie plan.fragen
 FRIST_S = 120  # je Lauf des Befehls
 AUSGABE_ZEICHEN = 1500  # Kern der roten Ausgabe in der nächsten Anfrage
-SPRACHEN = {"js": "JavaScript, HTML und CSS: ES-Module ohne Pakete, geprüft mit Node 20 (node --test)"}
-ZAUN = {".js": "javascript", ".mjs": "javascript", ".html": "html", ".css": "css", ".py": "python", ".sh": "bash"}
+SPRACHEN = {"js": "JavaScript, HTML und CSS: ES-Module ohne Pakete, geprüft mit Node 20 (node --test)",
+            # Welle S80 (Kit-BL-582): ohne mbstring und ohne assert, wie auf der Maschine des Owners
+            "php": "PHP 8.4 ohne Composer und ohne Pakete, geprüft mit php -l und einem Prüfskript in PHP, ohne PHPUnit"}
+ZAUN = {".js": "javascript", ".mjs": "javascript", ".html": "html", ".css": "css", ".py": "python", ".sh": "bash",
+        ".php": "php"}
 EINLEITUNG = ("Du schreibst eine Datei für ein Projekt in {sprache}. Unten stehen der Auftrag, die Dateien, die es "
               "schon gibt, und das Ziel. Halte Namen, Aufrufe, Rückgaben und Texte aus dem Auftrag Zeichen für Zeichen "
               "ein.")

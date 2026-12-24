@@ -29,7 +29,7 @@ def test_die_aufgaben_fuer_js():
     for a in JS:
         assert a["titel"] and a["ziel"] and a["befehl"] and a["auftrag"], a["name"]
         assert a["pruefungen"] or a["ziel"] not in a["dateien"] or a["name"] == "10-fehler-beheben", a["name"]
-    assert probe.sprachen() == ["js"]
+    assert probe.sprachen() == ["js", "php"]  # Welle S80 (Kit-BL-582): dazu PHP
 
 
 @NODE
