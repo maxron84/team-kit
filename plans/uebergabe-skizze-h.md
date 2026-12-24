@@ -775,6 +775,20 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S80 — Die Probe für PHP (gebaut am 2026-12-24)
+
+Der Owner während S79: „Du darfst updaten und nach Abschluss das PHP Training machen.“ PHP fehlte; er installierte es
+mit `sudo apt update && sudo apt install -y php-cli` („Fertig“): PHP 8.4.29, ohne mbstring, intl und pdo_sqlite,
+`zend.assertions` aus. Zehn Aufgaben unter `geteilt/werkbank/proben/php/` wie die für JavaScript (S74): Rechnen,
+Texte in UTF-8 ohne `mb_…`, eine Klasse mit Zustand, ein Enum mit `match`, JSON lesen und schreiben, HTML sicher
+ausgeben, ein Formular prüfen, ein JSON-Dienst als Funktion (`antwort(methode, query)` liefert Status und Inhalt,
+die Seite schickt sie), einen Test schreiben (gegen vier falsche Fassungen rot), einen Fehler beheben (Plätze bei
+Gleichstand). Geprüft wird mit `php -l` und einem Prüfskript in PHP, das je Fehler eine Zeile auf STDERR schreibt
+und mit Exit 1 endet; ohne PHPUnit, ohne `assert`. Jede Lösung ist grün, ohne Lösung jede Prüfung rot; die
+Gegenprobe in `test_bl582_s80_probe_php.py` fand eine Lücke (`strlen` statt Zeichen fiel nicht auf), seitdem prüft
+Aufgabe 2 auch `kuerze('Grüße', 5)`. `probe.SPRACHEN` und `probe.ZAUN` kennen PHP. Der Lauf mit dem Modell folgt
+nach dem Update.
+
 ## S79 — Ordner in `src/` und Spielstände wie im echten Ablauf (gebaut am 2026-12-24)
 
 Der Owner am 2026-12-23 um 23:23, während Kaskade 5 in `Feld M` lief (Abschnitt darunter): „Läuft, mir ist aufgefallen

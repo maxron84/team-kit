@@ -297,7 +297,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S79, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S80, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -343,6 +343,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S77 | Die Brücke zu Node trägt NaN, Infinity und undefined; nennt Axel den Reproducer selbst als Ursache, sagt das Kit den Weg; nach einem Halt sieht der Berater die Meldung aus dem Terminal; in der Handabnahme darf der Mensch einfügen, was er sieht, Text oder Bild; ein Diagramm ohne Neues behält sein Grün | Die zweite Kaskade des ersten Projekts in JavaScript: Ein Test zu NaN kam nie bis zum Code, Frank und Axel versuchten es umsonst, der Frank-Fix danach hielt, ohne dass der Berater den Grund sah, und der Owner wollte Text oder Bild einfügen |
 | S78 | Gibt es die Seite noch nicht, probiert der Mensch in der Handabnahme die Module in Node aus; ein Strich in der Zeile funktion heißt keine Funktion; `wissen` kennt javascript als Namen für js | Die Kaskaden 3 und 4 des ersten Projekts in JavaScript: Nach einer Kaskade nur mit Logik sah der Mensch im Browser eine Liste mit einer Datei, ein Schnitt hielt an „funktion: –“, und der Berater suchte die Karten unter javascript |
 | S79 | In einem Projekt in JavaScript liegen neue Dateien in Ordnern nach Aufgabe (`logik/`, `oberflaeche/`, `stil/`), und `werkbank.py ordnen` sortiert ein bestehendes Projekt einmal um, erst in einer Kopie geprüft; Berater, Plan, Marv und Testschreiber prüfen Spielstände so, wie das Programm sie erzeugt | Kaskade 5 des ersten Projekts in JavaScript: Der Owner sah alle Dateien nebeneinander in `src/`, und die Seite zeigte das Passen im echten Spiel nie, weil die Tests nur Spielstände prüften, die das Spiel nie erzeugt |
+| S80 | Die Probe für PHP: zehn typische Aufgaben, geprüft mit `php -l` und Prüfskripten in PHP, ohne PHPUnit; `werkbank.py probe php` | Wunsch des Owners: PHP als nächste Sprache, im nächsten Projekt, vorher die Probe |
 | S75 | Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript, ohne Pakete; die Tests bleiben pytest und rufen den Code über eine Brücke zu Node, auch die ganze Seite mit ihren Klicks; neun Karten zum Nachschlagen und eine eigene Mindestqualität im Bau | Wunsch des Owners: das Frontend als nächste Sprache; die Probe davor löste zehn von zehn Aufgaben |
 | S74 | Bevor das Kit eine neue Sprache lernt, prüft `werkbank.py probe`, ob das lokale Modell sie trägt: zehn typische Aufgaben mit Tests | Die nächste Sprache, das Frontend in HTML, CSS und JS: zehn von zehn Aufgaben im ersten Versuch |
 | S73 | Harry und Marv sehen im Diff, welche Funktion sich geändert hat; meldet einer eine Änderung, die es nicht gab, prüft das Kit seinen Test ohne Modell am Stand vor der Kaskade, und Frank behebt dann nichts | Das Ende von Kaskade 7 im Feld: Ein Fund nannte eine alte Funktion geändert, und sein Fix entfernte richtige Fehlerbehandlung |
@@ -376,7 +377,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   Feld; was die ersten fünf Kaskaden des ersten Projekts damit zeigten, kam
   mit S76 bis S79.
 - **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
-  PHP (`BL-582`) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
+  PHP (`BL-582`, die Probe liegt bereit) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
   denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
   zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
   Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).

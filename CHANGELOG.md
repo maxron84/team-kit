@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Probe für PHP** (`BL-582`; Skizze H, Welle S80). `werkbank.py probe php` gibt dem lokalen Modell zehn
+  typische Aufgaben in PHP 8.4, ohne Composer und ohne Pakete: Rechnen, Texte in UTF-8 ohne mbstring, eine
+  Klasse, ein Enum, JSON, sicheres HTML, ein Formular, einen JSON-Dienst als Funktion, einen Test schreiben und
+  einen Fehler beheben. Geprüft wird mit `php -l` und einem Prüfskript in PHP, ohne PHPUnit und ohne `assert`.
+  Erst wenn das Modell sie trägt, lernt das Kit PHP.
 - **Ordner in `src/` und Spielstände wie im echten Ablauf** (`BL-587`, `BL-588`; Skizze H, Welle S79). In einem
   Projekt in JavaScript legt der Plan neue Dateien in Ordner nach Aufgabe: Module ohne DOM nach `src/logik/`,
   Module am DOM nach `src/oberflaeche/`, den Stil nach `src/stil/`; die Seite und `src/main.js` bleiben oben. Eine

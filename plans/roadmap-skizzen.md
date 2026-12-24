@@ -1393,3 +1393,7 @@ in JavaScript liegen in Ordnern nach Aufgabe, und `werkbank.py ordnen` sortiert 
 zwischen zwei Kaskaden (`BL-587`). Berater, Plan, Marv und Testschreiber prüfen Spielstände so, wie das Programm sie
 erzeugt (`BL-588`): Im ersten Projekt in JavaScript zeigte die Seite das Passen im echten Spiel nie, und die Tests
 merkten es nicht.
+
+**S80 gebaut am 2026-12-24**, auf das Wort des Owners: „Du darfst updaten und nach Abschluss das PHP Training machen.“
+Die Probe für PHP liegt bereit: zehn Aufgaben, geprüft mit `php -l` und Prüfskripten in PHP (`BL-582`). Ihr Lauf
+mit dem lokalen Modell folgt nach dem Update.

@@ -858,7 +858,16 @@ mit einem Test, über die Werkbank. Für HTML, CSS und JS (Node.js muss da sein)
 python3 team/werkbank/werkbank.py probe js; echo "Exit $?"
 ```
 
-Jede Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell
+Für PHP muss PHP selbst da sein; unter Debian 13 installierst du es einmal mit
+`sudo apt update && sudo apt install -y php-cli` (PHP 8.4). Dann:
+
+```bash
+python3 team/werkbank/werkbank.py probe php; echo "Exit $?"
+```
+
+Die zehn Aufgaben in PHP prüfen Rechnen, Texte mit Umlauten, eine Klasse, ein
+Enum, JSON, sicheres HTML, ein Formular, einen kleinen JSON-Dienst, einen Test
+und eine Fehlersuche. Jede Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell
 im nächsten Versuch, woran. Am Ende steht je Aufgabe eine Zeile, etwa
 „01-gitter: gelöst nach 1 Versuch(en), 48 s“, und der Bericht liegt unter
 `notizen/probe/`. Exit 0 heißt: alle gelöst. Die Probe braucht die Grafikkarte
