@@ -775,6 +775,39 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S79 — Ordner in `src/` und Spielstände wie im echten Ablauf (gebaut am 2026-12-24)
+
+Der Owner am 2026-12-23 um 23:23, während Kaskade 5 in `Feld M` lief (Abschnitt darunter): „Läuft, mir ist aufgefallen
+dass nicht organisiert wird im source Ordner: […] Das sollte spätestens beim nächsten Update passieren.“ Dann: „Verstanden,
+für heute ist Feierabend, das Projekt läuft noch zu Ende dann mache ich den PC aus. Du kannst morgen analysieren auch wenn
+alles aus war hoffe ich?“ Ich sicherte den Text im Terminal jede Minute auf die Platte (das Scratchpad liegt in `/tmp`,
+einem tmpfs), bis 23:54. Am 2026-12-24: „Guten Morgen.“ Während des Baus: „Du darfst updaten und nach Abschluss das PHP
+Training machen.“ Dann „Wie installiere ich PHP?“, „Befehl?“, „Wie lautet der apt Befehl?“, „Ok“ und „Fertig“: Meine
+Sätze zwischen zwei Werkzeugen sah er nicht, nur die letzte Nachricht eines Zugs. PHP 8.4.29 liegt jetzt auf der Maschine.
+
+Gelesen, nur lesend: die Sitzung des Beraters in Cline (`1798062780264_cncbe`, 22:53 bis 23:52), das gesicherte Terminal,
+Plan, Notizen, Protokoll und Commits im Feld. Kaskade 5 lief von 23:17 bis 23:48: Plan 1050 s, eine Stufe, Bau 21 s im
+ersten Versuch, Harry 60 s ohne Befund, Marv 275 s mit einer Vermutung, kein Frank-Fix. Die Handabnahme lag am Morgen
+noch offen: Der Owner öffnete die Seite um 23:52 und schaltete aus.
+
+| Befund | Zeit | Weg |
+|---|---|---|
+| Die Seite zeigt das Passen nie. Der Auftrag fragte, ob der Spieler am Zug Züge hat; `schritt` lässt aber nur einen Spieler am Zug, der Züge hat. Die Tests bauten Spielstände von Hand, die das Spiel nie erzeugt; der Plan schrieb das Seltsame unter bewusst. 2000 Zufallspartien mit dem echten Ablauf: 842 Pässe, angezeigt keiner. | — | `BL-588`; im Feld die Handabnahme mit B und ein Frank-Fix |
+| Alle Dateien liegen nebeneinander in `src/`; der Schnitt verlangte es so. | — | `BL-587` |
+| `bestand-1` (der Plan passt alte Tests an): zwei rote Versuche, der dritte grün; der Grund stand im Terminal. | 171 s | beobachten, verwandt mit `BL-586` |
+| Marvs Vermutung (`legalZuege` liefere null): drei Versuche des Reproducers, jeder ohne Fix grün; der Owner verwarf sie. | 242 s | — |
+| Der Berater dachte beim Auftrag zweimal lange nach (281 s und 213 s). | 494 s | beobachten |
+| Die Handabnahme nannte Server und Browser (S78 wirkt); ihre Schritte 4 und 5 brauchen eine ganze Partie. | — | — |
+
+Gebaut, S79: `ordnen.py` (neu) und `werkbank.py ordnen [--pruefen]`; der Schnitt in JavaScript mit Ordnern
+(`planer._js_datei_fehler`, `SCHNITT_JS`, `VORLAGE_JS`); `frank.js_modul`, `frank.raise_zeilen` und Axel lesen Module in
+Ordnern; Testschreiber, Handabnahme, die Karten unter `wissen/js/` und die Brücke nennen die Ordner;
+`diagramm.schreiben(…, gruen=False)`; `stand.ordnen_satz`. Für `BL-588` je ein Satz in `bootstrap/consultant.md`,
+`planer.FOKUS`, `sweep.MARV` und `abnahmetest.REGELN_BRUECKE`. Auf einer Kopie von `Feld M` (die Handabnahme dort mit A
+gesetzt, nur in der Kopie): vier Dateien verschoben, 24 angepasst, 94 Tests grün, ein Commit, der Baum danach leer, in
+9 s. Neue Tests in `test_bl587_s79_ordner_in_src.py`; die Gegenprobe fing 20 von 20 Mutationen, nachdem ich den Test zu
+Axel geschärft hatte (vorher 19: Das geprüfte Wort stand zufällig auch in einem anderen Modul).
+
 ## Nach S78 — Kaskade 5 in `Feld M` und Ordner in `src/` (2026-12-23)
 
 Der Owner am 2026-12-23 um 23:23, während Kaskade 5 in `Feld M` lief, wörtlich: „Läuft, mir ist aufgefallen dass nicht organisiert wird im source Ordner: […] Das sollte spätestens beim nächsten Update passieren.“ (Den Pfad zum

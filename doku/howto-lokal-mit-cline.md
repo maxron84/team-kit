@@ -313,16 +313,54 @@ Der Installer legt dafür drei Dateien an, die du nie von Hand änderst:
 Ein Update des Kits legt die Brücke neu ab; die `package.json` lässt es
 stehen, wenn es sie schon gibt.
 
-So sieht ein Projekt nach ein paar Kaskaden aus:
+So sieht ein Projekt nach ein paar Kaskaden aus; die Dateien liegen in Ordnern
+nach Aufgabe:
 
 ```text
-src/index.html    die Seite: Überschrift, die Elemente mit ihren ids, <script type="module" src="main.js">
-src/style.css     ihr Aussehen
-src/main.js       der Start: holt die Elemente der Seite und ruft starte
-src/spiel.js      verbindet Regeln und Anzeige
-src/regeln.js     die Regeln, ohne Bildschirm: Zustand rein, neuer Zustand raus
-src/ansicht.js    zeichnet das Brett und meldet Klicks
-tests/test_*.py   die Tests, je Stufe einer
+src/index.html               die Seite: Überschrift, die Elemente mit ihren ids, <script type="module" src="main.js">
+src/main.js                  der Start: holt die Elemente der Seite und ruft starte
+src/logik/regeln.js          die Regeln, ohne Bildschirm: Zustand rein, neuer Zustand raus
+src/oberflaeche/ansicht.js   zeichnet das Brett und meldet Klicks
+src/oberflaeche/spiel.js     verbindet Regeln und Anzeige
+src/stil/style.css           ihr Aussehen
+tests/test_*.py              die Tests, je Stufe einer
+```
+
+**Ordner in `src/`.** Was keinen Bildschirm braucht (Regeln, Rechnen, Zustand),
+liegt in `src/logik/`; was die Seite baut oder auf Klicks hört, in
+`src/oberflaeche/`, ebenso ein Modul, das so eines lädt (oben `spiel.js`); der
+Stil liegt in `src/stil/`. Die Seite und ihr Start `main.js` bleiben oben, so
+zeigt der kleine Server sie wie bisher. Neue Dateien legt der Plan gleich in den
+passenden Ordner. Ein Modul lädt ein anderes mit dem Pfad ab sich selbst:
+
+```javascript
+// src/oberflaeche/spiel.js
+import { anfang } from "../logik/regeln.js";
+import { zeichne } from "./ansicht.js";
+```
+
+Liegen in einem älteren Projekt noch alle Dateien direkt in `src/`, sortiert
+`werkbank.py ordnen` sie einmal um, zwischen zwei Kaskaden, wenn der
+Arbeitsbaum sauber ist. Das fährt der Berater selbst, bevor er den nächsten
+Auftrag schreibt, und sagt dir in einem Satz, was es tat. Es verschiebt die
+Dateien, passt die Pfade in den `import`-Zeilen, in der Seite, im Stil und in
+den Tests an, fährt die Tests zuerst in einer Kopie und committet dann eigens
+(`refactor: src in Ordner nach Aufgabe`). Sind die Tests in der Kopie rot,
+ändert es nichts. Was es täte, siehst du vorher so:
+
+```bash
+python3 team/werkbank/werkbank.py ordnen --pruefen; echo "Exit $?"
+```
+
+```text
+ordnen: so kommt src/ in Ordner nach Aufgabe (Kit-BL-587):
+  src/ansicht.js -> src/oberflaeche/ansicht.js
+  src/regeln.js -> src/logik/regeln.js
+  src/spiel.js -> src/oberflaeche/spiel.js
+  src/style.css -> src/stil/style.css
+  Pfade angepasst in: src/index.html, src/main.js, src/oberflaeche/spiel.js, tests/test_k1_stufe1.py, …
+ordnen --pruefen: nichts geändert.
+Exit 0
 ```
 
 **Die Seite ausprobieren.** Öffne sie nicht mit Doppelklick: Von der Platte
@@ -348,12 +386,12 @@ from jsbruecke import JsFehler, im_seite, rufe
 
 
 def test_ein_feld_am_rand_liegt_auf_dem_brett():
-    assert rufe("src/regeln.js", "imBrett", 7, 7) is True
+    assert rufe("src/logik/regeln.js", "imBrett", 7, 7) is True
 
 
 def test_ein_besetztes_feld_ist_ein_fehler():
     with pytest.raises(JsFehler, match="RangeError"):
-        rufe("src/regeln.js", "setzeStein", {"brett": [["schwarz"]], "amZug": "weiss"}, 0, 0)
+        rufe("src/logik/regeln.js", "setzeStein", {"brett": [["schwarz"]], "amZug": "weiss"}, 0, 0)
 
 
 def test_die_seite_setzt_mit_einem_klick_einen_stein():
@@ -366,8 +404,8 @@ in neun Karten: Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die
 Seite, ihr Stil, Fehler, Tests, Code-Stil und Fallen. `plan` gibt dem Modell
 je Stufe die passenden mit, und `bau` prüft jede Stufe nach ihren Regeln: Bringt
 sie etwa `var`, `==` statt `===` oder ein leeres `catch` neu hinein, scheitert
-der Versuch, und das Modell sieht Zeile und Regel, etwa „jsguete src/regeln.js:
-Zeile 3: JS01 var: nimm const oder let“. Dafür brauchst du kein Werkzeug; die
+der Versuch, und das Modell sieht Zeile und Regel, etwa „jsguete
+src/logik/regeln.js: Zeile 3: JS01 var: nimm const oder let“. Dafür brauchst du kein Werkzeug; die
 Werkbank prüft selbst. Selbst lesen kannst du die Karten so:
 
 ```bash
@@ -599,13 +637,13 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Projekts, der ein Modul lädt und das Ergebnis zeigt, etwa:
 
    ```bash
-   node -e 'import("./src/rechnen.js").then(m => console.log(m.summe(2, 3)))'
+   node -e 'import("./src/logik/rechnen.js").then(m => console.log(m.summe(2, 3)))'
    ```
 
    Du siehst dann `5`. Eine Fehlermeldung zeigt ein Befehl so:
 
    ```bash
-   node -e 'import("./src/rechnen.js").then(m => m.teile(1, 0)).catch(e => console.log(e.message))'
+   node -e 'import("./src/logik/rechnen.js").then(m => m.teile(1, 0)).catch(e => console.log(e.message))'
    ```
 
    Du siehst dann die Meldung, etwa `Division durch null`. Die Ausgabe darfst

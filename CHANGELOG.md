@@ -11,6 +11,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Ordner in `src/` und Spielstände wie im echten Ablauf** (`BL-587`, `BL-588`; Skizze H, Welle S79). In einem
+  Projekt in JavaScript legt der Plan neue Dateien in Ordner nach Aufgabe: Module ohne DOM nach `src/logik/`,
+  Module am DOM nach `src/oberflaeche/`, den Stil nach `src/stil/`; die Seite und `src/main.js` bleiben oben. Eine
+  neue Datei an anderer Stelle lehnt der Schnitt mit dem richtigen Ort ab. `werkbank.py ordnen` sortiert ein
+  bestehendes Projekt einmal um, passt die Pfade in `import`, Seite, Stil und Tests an, prüft die Tests erst in
+  einer Kopie und committet eigens; sind sie rot, ändert es nichts. `stand` nennt es zwischen zwei Kaskaden, und
+  der Berater fährt es selbst. Dazu prüfen Berater, Plan, Marv und der Testschreiber in JavaScript Spielstände so,
+  wie das Programm sie erzeugt: Im ersten Projekt in JavaScript zeigte die Seite das Passen im echten Spiel nie,
+  und die Tests merkten es nicht, weil sie nur Spielstände prüften, die das Spiel nie erzeugt.
 - **Was die Kaskaden 3 und 4 in JavaScript zeigten: die Handabnahme vor der Seite, ein Strich als keine Funktion,
   javascript als Name** (`BL-583` bis `BL-585`; Skizze H, Welle S78). Gibt es in einem Projekt in JavaScript die
   Seite noch nicht (`src/index.html`), nennt `handabnahme` statt Server und Adresse die Module in Node, je Schritt

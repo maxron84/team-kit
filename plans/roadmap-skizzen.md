@@ -1387,3 +1387,9 @@ Nachweis grün; das Update im Feld ist eingespielt.
 **Nach S78, am 2026-12-23**, während Kaskade 5 im ersten Projekt in JavaScript, der Owner: „Läuft, mir ist aufgefallen dass nicht organisiert wird im source Ordner: […] Das sollte spätestens beim nächsten Update passieren.“
 Das Kit legt bisher jede Datei direkt in `src/`. Welle S79 bringt Ordner nach Aufgabe (`src/logik/`,
 `src/oberflaeche/`, `src/stil/`) und ordnet ein bestehendes Projekt beim Update einmal um (`BL-587`).
+
+**S79 gebaut am 2026-12-24**, auf das Wort des Owners während Kaskade 5 (oben) und nach ihrer Analyse: Neue Dateien
+in JavaScript liegen in Ordnern nach Aufgabe, und `werkbank.py ordnen` sortiert ein bestehendes Projekt einmal um,
+zwischen zwei Kaskaden (`BL-587`). Berater, Plan, Marv und Testschreiber prüfen Spielstände so, wie das Programm sie
+erzeugt (`BL-588`): Im ersten Projekt in JavaScript zeigte die Seite das Passen im echten Spiel nie, und die Tests
+merkten es nicht.
