@@ -6,8 +6,8 @@
   `RangeError` für einen Wert außerhalb des Bereichs (ein Feld neben dem Brett, ein besetztes Feld), `TypeError`
   für eine falsche Art (kein Brett, keine Zahl). Der Text sagt auf Deutsch, was nicht stimmt.
 - Welche Fälle Fehler sind, sagt die Schnittstelle; was sie nicht nennt, liefert einen Wert (`false`, `[]`, `null`).
-- Gefangen wird nur, wo man etwas tun kann: in `spiel.js`, das dem Menschen den Text zeigt. Einen Fehler, den es
-  nicht erwartet, wirft es weiter. Kein leeres `catch`.
+- Gefangen wird nur, wo man etwas tun kann: in `oberflaeche/spiel.js`, das dem Menschen den Text zeigt. Einen
+  Fehler, den es nicht erwartet, wirft es weiter. Kein leeres `catch`.
 - Was der Mensch wissen muss, steht in der Seite, nicht nur in der Konsole.
 - Ein Test prüft über die Brücke den Namen des Fehlers, `pytest.raises(JsFehler, match="RangeError")`, und, wenn
   die Aufgabe den Text nennt, auch `fehler.value.nachricht`.
@@ -15,7 +15,7 @@
 ## Beispiel
 
 ```javascript
-import { setzeStein } from "./regeln.js";
+import { setzeStein } from "../logik/regeln.js";
 
 export function pruefeLage(z, s, groesse) {
   if (!Number.isInteger(z) || !Number.isInteger(s)) {

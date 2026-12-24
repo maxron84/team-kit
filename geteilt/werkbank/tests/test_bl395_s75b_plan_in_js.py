@@ -12,7 +12,7 @@ WAS HIER GEPRUEFT WIRD
         node --check und trägt bei aendern nur Teile; eine Seite steht im Zaun html. zaun_namen nennt die Teile, die
         Übersicht je Modul seine Teile, je Seite und Stil eine Zeile. Der Wortlaut findet Texte in der Seite, auch in
         einer, die keine Stufe ändert. Der Testschreiber bekommt die Vorgabe für JavaScript mit der Brücke.
-    (2) Ein ganzer Lauf: neu src/zaehlen.js, aendern src/regeln.js mit funktion istLeer, aendern src/index.html als
+    (2) Ein ganzer Lauf: neu src/logik/zaehlen.js, aendern src/regeln.js mit funktion istLeer, aendern src/index.html als
         Ganzes — die Selbstprüfung setzt alle drei in einer Wegwerf-Kopie ein, die Tests rufen den Code über die
         Brücke, alles grün.
 """
@@ -42,10 +42,10 @@ REGELN = ("// regeln — die Regeln des Spiels.\n\nexport const LEER = \".\";\n\
           "export function istLeer(wert) {\n  return false;\n}\n")
 SEITE = "<!DOCTYPE html>\n<html lang=\"de\">\n<body>\n  <h1>Spiel</h1>\n</body>\n</html>\n"
 AUFTRAG = ("**Plan:** Kaskade 1 " + S + " Zählen\n**Typ:** Produkt\n**Auftrag:** zählt die Steine.\n"
-           f"**Vorbild:** keins\n---\n\n## Schnittstelle\n\n- src/zaehlen.js (neu) exportiert zaehle(gitter, wert).\n"
+           f"**Vorbild:** keins\n---\n\n## Schnittstelle\n\n- src/logik/zaehlen.js (neu) exportiert zaehle(gitter, wert).\n"
            f"- src/regeln.js: istLeer(wert) ist true genau für LEER.\n"
            f"- src/index.html zeigt die Überschrift {AUF}Reversi{ZU}.\n")
-SCHNITT = (f"## Stufe 1 {S} Zählen\nneu: src/zaehlen.js\ninhalt: zaehle zählt.\n\n"
+SCHNITT = (f"## Stufe 1 {S} Zählen\nneu: src/logik/zaehlen.js\ninhalt: zaehle zählt.\n\n"
            f"## Stufe 2 {S} Leer\naendern: src/regeln.js\nfunktion: istLeer\ninhalt: istLeer prüft LEER.\n\n"
            f"## Stufe 3 {S} Seite\naendern: src/index.html\ninhalt: die Überschrift Reversi.\n")
 FOKUS = f"{Z}fokus\nnaht: zaehlen.zaehle: zählt jeden Wert, der gleich ist.\n{Z}\n"
@@ -58,7 +58,7 @@ HTML = (f"**Umsetzung:** die Seite.\n\n{Z}html\n<!DOCTYPE html>\n<html lang=\"de
 TEST_KOPF = ("from pathlib import Path\n\nfrom jsbruecke import rufe\n\n"
              "WURZEL = Path(__file__).resolve().parents[1]\n\n\n")
 TESTS = {1: TEST_KOPF + "def test_zaehle():\n"
-                        "    assert rufe('src/zaehlen.js', 'zaehle', [['S', 'W'], ['S']], 'S') == 2\n",
+                        "    assert rufe('src/logik/zaehlen.js', 'zaehle', [['S', 'W'], ['S']], 'S') == 2\n",
          2: TEST_KOPF + "def test_leer():\n    assert rufe('src/regeln.js', 'istLeer', '.') is True\n"
                         "    assert rufe('src/regeln.js', 'istLeer', 'S') is False\n",
          3: TEST_KOPF + "def test_seite():\n    assert '<h1>Reversi</h1>' in (WURZEL / 'src' / 'index.html')"
@@ -85,12 +85,12 @@ def test_der_schnitt_in_javascript(tmp_path):
     w = _wurzel(tmp_path)
     schnitt = planer.schnitt_lesen(SCHNITT, w, JS)
     assert [(s["datei"], s["neu"], s["funktionen"]) for s in schnitt] == [
-        ("src/zaehlen.js", True, []), ("src/regeln.js", False, ["istLeer"]), ("src/index.html", False, [])]
+        ("src/logik/zaehlen.js", True, []), ("src/regeln.js", False, ["istLeer"]), ("src/index.html", False, [])]
     assert planer.schnitt_lesen(SCHNITT.replace("funktion: istLeer", "funktion: $leer, istLeer"), w, JS)[1][
         "funktionen"] == ["$leer", "istLeer"]
-    with pytest.raises(planer.NichtInForm, match=r"src/zaehlen\.ts ist keine Datei src/<name>\.js oder \.html oder "
-                                                 r"\.css"):
-        planer.schnitt_lesen(SCHNITT.replace("src/zaehlen.js", "src/zaehlen.ts"), w, JS)
+    with pytest.raises(planer.NichtInForm, match=r"src/logik/zaehlen\.ts ist keine Datei src/\[<ordner>/\]<name>\.js "
+                                                 r"oder \.html oder \.css"):
+        planer.schnitt_lesen(SCHNITT.replace("src/logik/zaehlen.js", "src/logik/zaehlen.ts"), w, JS)
     with pytest.raises(planer.NichtInForm, match=r"src/index\.html schreibt die Stufe als Ganzes, ohne Zeile funktion"):
         planer.schnitt_lesen(SCHNITT.replace("inhalt: die Überschrift", "funktion: h1\ninhalt: die Überschrift"), w, JS)
     with pytest.raises(planer.NichtInForm, match="aendern ohne Zeile funktion"):
@@ -115,7 +115,7 @@ def test_die_vorlage_in_javascript_und_html():
     assert planer.vorlage_lesen(HTML, False, seite)
     with pytest.raises(planer.NichtInForm, match="der Codeblock ist javascript, nicht html"):
         planer.vorlage_lesen(ZAEHLEN, False, seite)
-    assert planer._fuer(JS, {"datei": "src/zaehlen.js"}) is JS and planer._fuer(planer.PY, {"datei": "a.html"}) is \
+    assert planer._fuer(JS, {"datei": "src/logik/zaehlen.js"}) is JS and planer._fuer(planer.PY, {"datei": "a.html"}) is \
         planer.PY
 
 
@@ -123,7 +123,7 @@ def test_zaun_namen_fokus_und_uebersicht(tmp_path):
     assert planer.zaun_namen(ZAEHLEN, JS) == ["zaehle"]
     assert planer.zaun_namen(LEER, JS) == ["istLeer"]
     assert planer.zaun_namen(HTML, JS) == []
-    schnitt = [{"datei": "src/zaehlen.js"}, {"datei": "src/regeln.js"}, {"datei": "src/index.html"}]
+    schnitt = [{"datei": "src/logik/zaehlen.js"}, {"datei": "src/regeln.js"}, {"datei": "src/index.html"}]
     assert planer.fokus_lesen(FOKUS, schnitt) == ["naht: zaehlen.zaehle: zählt jeden Wert, der gleich ist."]
     w = _wurzel(tmp_path)
     assert planer.uebersicht(w, "", JS) == ("src/index.html: die Seite (HTML, als Ganzes)\n"
@@ -135,7 +135,7 @@ def test_der_wortlaut_findet_texte_in_der_seite(tmp_path):
     w = _wurzel(tmp_path)
     (w / "src" / "index.html").write_text(SEITE.replace("Spiel", "Reversi"), encoding="utf-8")
     stuecke = [("zitat", "Reversi"), ("zitat", "Neu")]
-    schnitt = [{"nr": 1, "datei": ["src/zaehlen.js"], "neu": True, "funktionen": []}]
+    schnitt = [{"nr": 1, "datei": ["src/logik/zaehlen.js"], "neu": True, "funktionen": []}]
     assert planer.offene_stuecke(stuecke, w, schnitt, JS) == [("zitat", "Neu")], "unberührt in der Seite"
     ganz = [{"nr": 1, "datei": ["src/index.html"], "neu": False, "funktionen": []}]
     assert planer.offene_stuecke(stuecke, w, ganz, JS) == stuecke, "ersetzt die Stufe die Seite, wie bisher"
@@ -148,7 +148,7 @@ def test_stand_vor_einer_stufe(tmp_path):
     w = _wurzel(tmp_path)
     schnitt = planer.schnitt_lesen(SCHNITT, w, JS)
     stand = planer.stand_vor(w, schnitt, [ZAEHLEN, LEER, HTML], 4)
-    assert stand["src/zaehlen.js"].startswith("/** Zählt die Felder")
+    assert stand["src/logik/zaehlen.js"].startswith("/** Zählt die Felder")
     assert "return wert === LEER;" in stand["src/regeln.js"] and "export const LEER" in stand["src/regeln.js"]
     assert "<h1>Reversi</h1>" in stand["src/index.html"]
 
@@ -159,7 +159,8 @@ def test_die_vorgaben_und_der_testschreiber(tmp_path):
     assert "eines JavaScript-Projekts" in vorgaben["fokus"] and "das Modul <modul>.js steht" in vorgaben["fokus"]
     assert "Codeblock javascript (bei einer Seite html, bei einem Stil css);" in vorgaben["runde"]
     assert "Codeblock javascript" in vorgaben["runde_frueher"]
-    assert "kein innerHTML" in vorgaben["vorlage"] and "import mit dem Pfad samt .js" in vorgaben["vorlage"]
+    assert "kein innerHTML" in vorgaben["vorlage"] and "import mit dem Pfad ab dieser Datei samt .js" in vorgaben["vorlage"]
+    assert "\"../logik/regeln.js\"" in vorgaben["vorlage"] and "href=\"stil/<name>.css\"" in vorgaben["vorlage"]
     w = _wurzel(tmp_path)
     assert abnahmetest.vorlage_fuer(w) is abnahmetest.AUFTRAG_TEST_JS
     assert "from jsbruecke import JsFehler, rufe" in abnahmetest.AUFTRAG_TEST_JS
@@ -212,7 +213,7 @@ def test_ein_ganzer_lauf_in_javascript(tmp_path, monkeypatch):
     assert code == 0, meldung
     assert anfragen == ["schnitt", "vorlage", "vorlage", "vorlage", "fokus"]
     plan = (w / PLAN).read_text(encoding="utf-8")
-    assert "neu: src/zaehlen.js\n" in plan and "aendern: src/regeln.js\nfunktion: istLeer\n" in plan
+    assert "neu: src/logik/zaehlen.js\n" in plan and "aendern: src/regeln.js\nfunktion: istLeer\n" in plan
     assert "aendern: src/index.html\nabnahme:" in plan, "eine Seite ohne funktion"
     assert (w / "src" / "regeln.js").read_text(encoding="utf-8") == REGELN, "Das Repo bleibt, wie es ist."
     assert (w / "src" / "index.html").read_text(encoding="utf-8") == SEITE

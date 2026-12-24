@@ -2,11 +2,14 @@
 
 ## Regel
 
-- Der Code ist ES-Module unter `src/`, eine Datei je Aufgabe: `regeln.js` (Zustand und Regeln, ohne DOM),
-  `ansicht.js` (zeichnen und Klicks), `spiel.js` (verbindet beides), `main.js` (der Start). Die Seite
-  `index.html` und ihr Stil liegen daneben.
+- Der Code ist ES-Module unter `src/`, eine Datei je Aufgabe, in Ordnern nach Aufgabe (Kit-BL-587):
+  `logik/regeln.js` (Zustand und Regeln, ohne DOM), `oberflaeche/ansicht.js` (zeichnen und Klicks),
+  `oberflaeche/spiel.js` (verbindet beides; es lädt ein Modul am DOM und gehört darum zur Oberfläche) und oben
+  `main.js` (der Start) neben der Seite `index.html`. Der Stil liegt in `stil/`.
 - Ein Modul trägt nur Deklarationen: `import`, `export function`, `export const`. Was ein Test oder ein anderes
-  Modul ruft, ist exportiert. Ein Modul lädt ein anderes mit Pfad und Endung: `import { anfang } from "./regeln.js";`.
+  Modul ruft, ist exportiert. Ein Modul lädt ein anderes mit dem Pfad ab sich selbst und der Endung: im selben
+  Ordner `import { zeichne } from "./ansicht.js";`, aus `oberflaeche/` in die Logik
+  `import { anfang } from "../logik/regeln.js";`, aus `main.js` `import { starte } from "./oberflaeche/spiel.js";`.
 - Nur `main.js` tut beim Laden etwas: Es holt die Elemente der Seite und ruft `starte`. Die Seite lädt nur dieses
   Modul: `<script type="module" src="main.js"></script>`. Kein Test ruft `main.js` direkt; die ganze Seite prüft
   ein Test mit `im_seite`, `starte` mit `im_dom`.
@@ -20,8 +23,8 @@
 ## Beispiel
 
 ```javascript
-// spiel.js: verbindet Regeln und Ansicht
-import { anfang, setzeStein } from "./regeln.js";
+// oberflaeche/spiel.js: verbindet Regeln und Ansicht
+import { anfang, setzeStein } from "../logik/regeln.js";
 import { verdrahte, zeichne, zeigeStand } from "./ansicht.js";
 
 export function starte(wurzel, anzeige, dok) {
@@ -39,7 +42,7 @@ export function starte(wurzel, anzeige, dok) {
 
 ```javascript
 // main.js: der Start, das einzige Modul, das beim Laden etwas tut
-import { starte } from "./spiel.js";
+import { starte } from "./oberflaeche/spiel.js";
 
 starte(document.getElementById("brett"), document.getElementById("stand"), document);
 ```
@@ -49,5 +52,9 @@ starte(document.getElementById("brett"), document.getElementById("stand"), docum
 - `document.getElementById(...)` oben in `regeln.js` oder `spiel.js`: Ein Test über `rufe` lädt das Modul ohne DOM
   und scheitert schon beim Laden.
 - `import { anfang } from "./regeln";` ohne `.js`: Browser und Node finden die Datei nicht.
+- `import { anfang } from "./regeln.js";` in `oberflaeche/spiel.js`: Die Datei liegt in `logik/`, der Pfad geht
+  über `../logik/regeln.js`.
+- Ein neues Modul direkt in `src/` (außer `main.js`): Der Plan lehnt es ab; es gehört nach `logik/` oder
+  `oberflaeche/` (Kit-BL-587).
 - `require(...)`, `module.exports`, ein `<script>` ohne `type="module"`, Code im `<script>` der Seite.
 - `window.onload = ...` in `main.js`: Ein Modul läuft ohnehin erst, wenn die Seite gelesen ist.

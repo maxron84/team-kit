@@ -6,11 +6,11 @@ Die Tests des Projekts bleiben pytest; sie rufen eine exportierte Funktion eines
     from jsbruecke import JsFehler, rufe
 
     def test_ein_leeres_gitter():
-        assert rufe("src/gitter.js", "leeresGitter", 2, 3, ".") == [[".", ".", "."], [".", ".", "."]]
+        assert rufe("src/logik/gitter.js", "leeresGitter", 2, 3, ".") == [[".", ".", "."], [".", ".", "."]]
 
     def test_eine_falsche_groesse():
         with pytest.raises(JsFehler, match="RangeError"):
-            rufe("src/gitter.js", "leeresGitter", 0, 1, ".")
+            rufe("src/logik/gitter.js", "leeresGitter", 0, 1, ".")
 
 Argumente und Ergebnis gehen als JSON hin und her: Zahlen, Texte, True/False, None, Listen und dicts. undefined kommt
 als None, eine Funktion als Text "<funktion>", ein Element des DOM als dict wie unten. Wirft die Funktion, kommt
@@ -22,9 +22,9 @@ lehnte den Auftrag vorher ab, bevor der Code lief. Ein Ergebnis NaN prüft der T
 falsch in Python wie in JavaScript. undefined als Argument ist UNDEFINIERT:
 
     def test_nan_ist_keine_gueltige_reihe():
-        assert rufe("src/gitter.js", "drehbareSteine", gitter, float("nan"), 4, "S") == []
-        assert math.isnan(rufe("src/zahlen.js", "mittel", []))
-        assert rufe("src/gitter.js", "drehbareSteine", gitter, UNDEFINIERT, 4, "S") == []
+        assert rufe("src/logik/gitter.js", "drehbareSteine", gitter, float("nan"), 4, "S") == []
+        assert math.isnan(rufe("src/logik/zahlen.js", "mittel", []))
+        assert rufe("src/logik/gitter.js", "drehbareSteine", gitter, UNDEFINIERT, 4, "S") == []
 
 Was die Brücke nicht übertragen kann (etwa ein set oder bytes), ist BrueckenFehler: Das liegt am Aufruf des Tests,
 nicht am Code (Welle S77a, Kit-BL-577).
@@ -33,9 +33,9 @@ Für Code am DOM gibt es im_dom: Vor dem Aufruf liegt ein kleines DOM bereit (do
 Baum von body zurück, dazu je Merker die Argumente seiner Aufrufe und was die Konsole schrieb:
 
     def test_zeichne_und_klick():
-        lauf = im_dom("src/brett.js", "zeichne", [["S", "."]], element("main", id="spiel"), DOKUMENT)
+        lauf = im_dom("src/oberflaeche/brett.js", "zeichne", [["S", "."]], element("main", id="spiel"), DOKUMENT)
         assert lauf.dom["kinder"][0]["kinder"][0] == {"tag": "div", "klasse": "zeile", "kinder": [...]}
-        lauf = im_dom("src/klick.js", "verdrahte", element("main", id="spiel"), merker("klicks"),
+        lauf = im_dom("src/oberflaeche/klick.js", "verdrahte", element("main", id="spiel"), merker("klicks"),
                       ereignisse=[("#spiel", "click")])
         assert lauf.aufrufe["klicks"] == [...]
 
@@ -191,7 +191,7 @@ def _lauf(auftrag):
 
 
 def rufe(modul, funktion, *argumente):
-    """Ruft funktion aus modul (Pfad ab der Wurzel, etwa "src/gitter.js") mit den Argumenten auf und liefert ihr
+    """Ruft funktion aus modul (Pfad ab der Wurzel, etwa "src/logik/gitter.js") mit den Argumenten auf und liefert ihr
     Ergebnis als Python-Wert; ist funktion ein Wert, kommt er selbst. Wirft sie: JsFehler."""
     return _lauf({"modul": modul, "funktion": funktion, "argumente": list(argumente)})["wert"]
 

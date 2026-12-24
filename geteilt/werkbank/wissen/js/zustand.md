@@ -17,7 +17,7 @@
 ## Beispiel
 
 ```javascript
-// regeln.js: Zustand und Regeln, ohne DOM
+// logik/regeln.js: Zustand und Regeln, ohne DOM
 export const GROESSE = 8;
 export const RICHTUNGEN = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 

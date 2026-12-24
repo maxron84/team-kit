@@ -324,6 +324,16 @@ def ohne_xfail(text):
 _NAME = re.compile(r"`([A-Za-z_]\w*)\.([A-Za-z_]\w*)(?:\([^`]*\))?`")
 
 
+def js_modul(wurzel, modul):
+    """Der Pfad des Moduls <modul>.js unter src/ (Welle S79, Kit-BL-587): src/<modul>.js, sonst die eine Datei des
+    Namens in einem Ordner darunter (src/logik/, src/oberflaeche/ …); gibt es keine oder mehrere, src/<modul>.js."""
+    oben = f"{kitpfade.produktivcode()}/{modul}.js"
+    if (Path(wurzel) / oben).is_file():
+        return oben
+    treffer = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob(f"{modul}.js"))
+    return treffer[0].relative_to(wurzel).as_posix() if len(treffer) == 1 else oben
+
+
 def code_aus_erwartung(wurzel, f, gezeigt):
     """Der Code, den die Erwartung des Funds als `modul.name` nennt (K24): Funktion, Klasse oder Konstante aus
     src/<modul>.py. Dateien in gezeigt stehen schon ganz im Auftrag und fehlen hier; leer, wenn nichts passt."""
@@ -340,7 +350,7 @@ def code_aus_erwartung(wurzel, f, gezeigt):
     for modul, name in dict.fromkeys(_NAME.findall("\n".join(erwartung))):
         pfad = f"src/{modul}.py"
         skript = f"src/{modul}.sh"  # Welle S8c2: ein Skript in Bash nach seinen Teilen
-        modul_js = f"src/{modul}.js"  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach seinen Teilen
+        modul_js = js_modul(wurzel, modul)  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach seinen Teilen
         if not (Path(wurzel) / pfad).is_file() and modul_js not in gezeigt and (Path(wurzel) / modul_js).is_file():
             try:
                 alle = jsteile.teile((Path(wurzel) / modul_js).read_text(encoding="utf-8", errors="replace"))
@@ -386,9 +396,10 @@ def raise_zeilen(wurzel, f):
     throw new <Name>( in einem Modul src/*.js."""
     namen = {w.split("(")[0].strip().split(".")[-1] for w in re.findall(r"`([^`]+)`", f["block"])}
     funde = []
-    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.js")):
+    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.js")):  # Welle S79: auch in Ordnern
         zeilen = pfad.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").split("\n")
-        funde += [f"src/{pfad.name}:{nr}: {z.strip()}" for nr, z in enumerate(zeilen, 1)
+        rel = pfad.relative_to(wurzel).as_posix()
+        funde += [f"{rel}:{nr}: {z.strip()}" for nr, z in enumerate(zeilen, 1)
                   if (m := re.search(r"\bthrow\s+new\s+([A-Za-z_$][\w$]*)\s*\(", z)) and m.group(1) in namen]
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
         text = pfad.read_text(encoding="utf-8", errors="replace")

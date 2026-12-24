@@ -18,7 +18,7 @@
 ## Beispiel
 
 ```javascript
-// ansicht.js: zeichnen und Klicks
+// oberflaeche/ansicht.js: zeichnen und Klicks
 export function zeichne(zustand, wurzel, dok) {
   wurzel.replaceChildren();
   zustand.brett.forEach((zeile, z) => {

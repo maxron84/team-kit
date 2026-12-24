@@ -262,6 +262,40 @@ def dienst_meldung(wurzel, auftrag):
             "Abruf zeigt den Fehler (Kit-BL-560).")
 
 
+def _js_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
+    """Welle S79 (Kit-BL-587): Was am Pfad einer Stufe in JavaScript nicht passt, als Liste der Sätze. Eine neue Datei
+    liegt in ihrem Ordner: ein Modul in src/logik/ oder src/oberflaeche/, der Start src/main.js, eine Seite direkt in
+    src/, ein Stil in src/stil/. Eine Datei, die es gibt (oder die eine frühere Stufe anlegt), ändert die Stufe, wo
+    sie liegt; liegt sie woanders, nennt der Satz den Ort."""
+    prod = kitpfade.produktivcode()
+    if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
+        return [_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/[<ordner>/]<name>{' oder '.join(endungen)}")]
+    da = d in angelegt or (Path(wurzel) / d).exists()
+    if not neu:
+        if da:
+            return []
+        name = d.rsplit("/", 1)[-1]
+        orte = sorted(p.relative_to(wurzel).as_posix() for p in (Path(wurzel) / prod).rglob(name) if p.is_file())
+        return [f"{wo}: aendern: {d}, die Datei gibt es nicht" + (f"; sie liegt unter {', '.join(orte)}"
+                                                                   if orte else "")]
+    rest = d[len(prod) + 1:]
+    teile = rest.split("/")
+    endung = "." + rest.rsplit(".", 1)[-1].lower()
+    if endung in (".js", ".mjs"):
+        richtig = rest == "main.js" or (len(teile) == 2 and teile[0] in ("logik", "oberflaeche"))
+        wohin = (f"ein Modul ohne DOM gehört nach {prod}/logik/, eines am DOM nach {prod}/oberflaeche/, der Start ist "
+                 f"{prod}/main.js")
+    elif endung == ".css":
+        richtig, wohin = len(teile) == 2 and teile[0] == "stil", f"ein Stil gehört nach {prod}/stil/"
+    else:
+        richtig, wohin = len(teile) == 1, f"eine Seite liegt direkt in {prod}/"
+    if not richtig:
+        return [f"{wo}: neu: {d}, {wohin} (Kit-BL-587)"]
+    if da:
+        return [f"{wo}: neu: {d}, die Datei gibt es schon"]
+    return []
+
+
 def _test_oder(datei, satz):
     """satz, und liegt datei unter dem Testordner, der Grund dazu (Welle S25, Kit-BL-444): Im Feld folgte auf „keine
     Datei src/<name>.sh“ eine Stufe, die die Testdatei aus dem Code anlegte."""
@@ -590,7 +624,9 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             fehler.append(f"{wo}: genau eine Zeile neu: oder aendern:, gefunden {len(s['datei'])}")
         else:
             d = s["datei"] = s["datei"][0]
-            if gestaffelt:
+            if sprache.name == "js":  # Welle S79 (Kit-BL-587): die Ordner nach Aufgabe, auch in der flachen Übersicht
+                fehler += _js_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
+            elif gestaffelt:
                 if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
                     fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei in {prod}/"))
                 elif s["neu"] and (d in angelegt or (Path(wurzel) / d).exists()):
@@ -887,7 +923,10 @@ FOKUS = ("Du bist der Architekt eines Python-Projekts. Nach dem Bau lesen zwei l
          f"{ZAUN}\n\n"
          "Regeln: je Funktion aus dem Schnitt höchstens eine Zeile naht:, mindestens eine, und der Dateiname "
          "<modul>.py steht in aendern oder neu einer Stufe; kein Apostroph und kein einfaches Anführungszeichen; "
-         "jede Angabe in einer Zeile.\n")
+         "jede Angabe in einer Zeile. Unter bewusst: steht nur, was der Auftrag ausdrücklich so will. Scheint dir eine "
+         "Vorgabe im echten Ablauf falsch (ein Zustand, den das Programm nie erzeugt, ein Text, der nicht zu dem passt, "
+         "was dort geschieht), gehört sie nicht unter bewusst, sondern als Fall am echten Ablauf unter marv: erst die "
+         "Funktion, die den Zustand erzeugt, dann die neue (Kit-BL-588).\n")
 
 
 RUNDEN = 2
@@ -997,8 +1036,11 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               "lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei und einen Abnahmetest und "
               "antwortet mit Blöcken SEARCH/REPLACE.\n\n"
               "Regeln:\n"
-              "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an: ein Modul src/<name>.js, die "
-              "Seite src/<name>.html oder ihren Stil src/<name>.css.\n"
+              "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an, in ihrem Ordner: ein Modul ohne "
+              "DOM (Regeln, Rechnen, Zustand) src/logik/<name>.js, ein Modul am DOM (baut das DOM, verdrahtet "
+              "Ereignisse oder lädt ein solches Modul) src/oberflaeche/<name>.js, der Start src/main.js, die Seite "
+              "src/<name>.html, ihr Stil src/stil/<name>.css. Eine Datei, die es gibt, ändert die Stufe dort, wo sie "
+              "liegt (Kit-BL-587).\n"
               "- Die Logik (Regeln, Rechnen, Zustand) steht in Funktionen ohne DOM; was das DOM baut oder Ereignisse "
               "verdrahtet, steht in eigenen Funktionen, die document und das Element als Argument bekommen. Ein Modul "
               "src/main.js verdrahtet beim Laden der Seite.\n"
@@ -1013,7 +1055,8 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
               "Antworte nur mit den Stufen, je genau so:\n"
               f"## Stufe <n> {STRICH} <Titel>\n"
-              "neu: src/<name>.js   (oder aendern: src/<name>.js; ebenso .html und .css)\n"
+              "neu: src/logik/<name>.js   (oder src/oberflaeche/<name>.js, src/main.js, src/<name>.html, "
+              "src/stil/<name>.css; aendern: <der Pfad, unter dem die Datei liegt>)\n"
               "funktion: <Name>, <Name>   (bei aendern eines Moduls Pflicht: jede Funktion, Klasse oder Konstante "
               "oberster Ebene, die die Stufe ändert oder anlegt; bei .html und .css keine Zeile funktion, die Stufe "
               "schreibt die ganze Datei)\n"
@@ -1029,8 +1072,10 @@ VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den
               f"Seite der Zaun html, bei einem Stil css>\n{ZAUN}\n\n"
               "Regeln:\n"
               "- Genau ein Codeblock, kein Test.\n"
-              "- Ein Modul ist ein ES-Modul ohne Pakete: import mit dem Pfad samt .js, etwa import { regeln } from "
-              "\"./regeln.js\"; jede Funktion, die ein Test oder ein anderes Modul ruft, mit export.\n"
+              "- Ein Modul ist ein ES-Modul ohne Pakete: import mit dem Pfad ab dieser Datei samt .js, im selben Ordner "
+              "etwa import { regeln } from \"./regeln.js\", aus src/oberflaeche/ in die Logik import { regeln } from "
+              "\"../logik/regeln.js\", aus src/main.js \"./oberflaeche/spiel.js\" (Kit-BL-587); jede Funktion, die "
+              "ein Test oder ein anderes Modul ruft, mit export.\n"
               "- Bei aendern eines Moduls nur ganze Teile: Funktion, Klasse, const oder let mit einem Namen, import. "
               "Jeder ersetzt den gleichnamigen der Datei an seiner Stelle; ein neuer kommt dazu, eine Konstante vor "
               "die erste Funktion, eine Funktion hinter die letzte, ein import hinter den letzten. Was du änderst, "
@@ -1038,7 +1083,8 @@ VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den
               "- Jede Deklaration steht allein in ihren Zeilen und endet mit ; oder mit der Klammer, die ihren Rumpf "
               "schließt.\n"
               "- Eine Seite (.html) und ein Stil (.css) stehen immer ganz da, auch bei aendern. Die Seite lädt ihr "
-              "Skript mit <script type=\"module\" src=\"main.js\"></script>.\n"
+              "Skript mit <script type=\"module\" src=\"main.js\"></script> und ihren Stil mit <link "
+              "rel=\"stylesheet\" href=\"stil/<name>.css\">.\n"
               "- Die Logik ohne DOM; was ein Test festlegen muss (Zufall, Uhr), kommt als Argument.\n"
               "- Das DOM nur über document.createElement, textContent, className, classList, dataset, setAttribute, "
               "append, appendChild, replaceChildren und addEventListener; kein innerHTML (außer = \"\" zum Leeren) "

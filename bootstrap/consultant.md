@@ -82,6 +82,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    ändert, zählt er als da (Kit-BL-565). Steht ein Wert in einem Text, schreibst du ihn als Platzhalter, etwa
    „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte> Punkte“: Ein Platzhalter steht für einen
    Wert im Code, wie auch immer er dort heißt; nur der Text drumherum zählt Zeichen für Zeichen (Kit-BL-572).
+   Hängt eine Zusage der Schnittstelle an einem Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn
+   erzeugt, und prüfst: Entsteht er dort so? Sonst prüfen die Tests nur einen Zustand, den das Programm nie
+   erzeugt, und erst die Handabnahme zeigt den Fehler (Kit-BL-588).
    Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte Antwort in einem
    Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, jeder
    Name genau, wie der Dienst ihn schreibt. Nie aus dem Gedächtnis: Sonst prüfen die Tests nur

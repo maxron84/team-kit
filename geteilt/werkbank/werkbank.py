@@ -43,6 +43,7 @@ import lmsteuerung
 import netz
 import notiz
 import openrouter
+import ordnen
 import planer
 import probe
 import stand
@@ -514,6 +515,9 @@ def _parser():
     pr = verben.add_parser("probe", add_help=False, help="Probe einer Sprache mit dem lokalen Modell")
     pr.add_argument("werte", nargs="*", metavar="sprache")  # Welle S74 (Kit-BL-394)
     pr.add_argument("--aufgabe", metavar="name")
+    od = verben.add_parser("ordnen", add_help=False, help="src/ in Ordner nach Aufgabe ordnen (js), ohne Modell")
+    od.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S79 (Kit-BL-587)
+    od.add_argument("--pruefen", action="store_true")
     return parser
 
 
@@ -1128,6 +1132,8 @@ def main(argv=None):
         return wissen.main(args.werte, Path(os.getcwd()))
     if args.verb == "probe":
         return probe.main(args.werte, args.aufgabe)
+    if args.verb == "ordnen":
+        return ordnen.main((["--pruefen"] if args.pruefen else []) + list(args.werte), Path(os.getcwd()))
     parser.print_help()
     return EXIT_OK
 

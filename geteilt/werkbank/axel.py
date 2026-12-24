@@ -121,7 +121,7 @@ def fehlende_namen(wurzel, test):
     # Welle S75c (Kit-BL-395): In JavaScript ist jedes Wort des Codes auch ein möglicher Schlüssel (die Brücke bringt
     # Objekte als dict zurück), und die Namen der Brücke (Lauf.wert, JsFehler.nachricht, element(klasse=…)) legt
     # tests/jsbruecke.py fest, nicht der Code
-    module = sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.js"))
+    module = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.js"))  # Welle S79: auch in Ordnern
     for pfad in module:
         woerter = re.findall(r"[\w$]+", pfad.read_text(encoding="utf-8", errors="replace"))
         worte.update(woerter)

@@ -51,7 +51,7 @@ def test_ohne_seite_nennt_handabnahme_die_module_in_node(git_repo, capsys):
     ordner = kitpfade.produktivcode().rstrip("/")
     modul = handabnahme.MODUL.format(ordner=ordner, seite=f"{ordner}/index.html", zeichen=handabnahme.BEFEHL_ZEICHEN)
     assert modul in aus
-    assert "node -e 'import(\"./src/<modul>.js\").then(m => console.log(m.<funktion>(<eingabe>)))'" in modul
+    assert "node -e 'import(\"./src/logik/<modul>.js\").then(m => console.log(m.<funktion>(<eingabe>)))'" in modul
     assert "http.server" not in aus, "ohne Seite kein Server"
     assert aus.index("1. Schreib unter") < aus.index(modul) < aus.index("2. Dann fährst du")
 
@@ -104,14 +104,14 @@ def test_der_befehl_laeuft_mit_node(tmp_path):
 
 SCHNITT_K4 = (f"## Stufe 1 {S} Start\nneu: src/main.js\nfunktion: \u2013\ninhalt: verdrahtet beim Laden.\n\n"
               f"## Stufe 2 {S} Seite\naendern: src/index.html\nfunktion: -\ninhalt: die Seite.\n\n"
-              f"## Stufe 3 {S} Stil\nneu: src/style.css\nfunktion: keine\ninhalt: der Stil.\n")
+              f"## Stufe 3 {S} Stil\nneu: src/stil/style.css\nfunktion: keine\ninhalt: der Stil.\n")
 
 
 def test_ein_strich_ist_keine_funktion(tmp_path):
     w = _wurzel(tmp_path)
     schnitt = planer.schnitt_lesen(SCHNITT_K4, w, JS)
     assert [(s["datei"], s["neu"], s["funktionen"]) for s in schnitt] == [
-        ("src/main.js", True, []), ("src/index.html", False, []), ("src/style.css", True, [])]
+        ("src/main.js", True, []), ("src/index.html", False, []), ("src/stil/style.css", True, [])]
     mit_namen = SCHNITT_K4.replace("funktion: \u2013", "funktion: `start`, \u2014")
     assert planer.schnitt_lesen(mit_namen, w, JS)[0]["funktionen"] == ["start"]
 

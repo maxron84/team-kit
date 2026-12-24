@@ -441,10 +441,11 @@ def pfad():
     return f"{kitpfade.planordner()}/{DATEI}"
 
 
-def schreiben(wurzel, n=None, zusatz=""):
+def schreiben(wurzel, n=None, zusatz="", gruen=True):
     """Schreibt <Plan-Ordner>/diagramm.md neu und gibt zurück, was es dem Berater sagt: {"pfad", "erstes", "neu"} mit
     neu einer Liste von Sätzen über das, was seit dem committeten Diagramm dazukam. Ist der Aufbau wie dort, bleibt die
-    committete Fassung mit ihrem Grün, und dazu kommt "gleich": True (Welle S77e, Kit-BL-581)."""
+    committete Fassung mit ihrem Grün, und dazu kommt "gleich": True (Welle S77e, Kit-BL-581). Mit gruen=False ist
+    nichts grün: So schreibt ordnen das Diagramm, nachdem nur die Pfade sich änderten (Welle S79, Kit-BL-587)."""
     wurzel = Path(wurzel)
     vorher = handabnahme._git(wurzel, "show", f"HEAD:{pfad()}")
     alt_k, alt_e = bestand(vorher)
@@ -455,6 +456,8 @@ def schreiben(wurzel, n=None, zusatz=""):
     k_knoten, k_kanten = kaskaden(wurzel, daten, fixes)
     neu_k = set() if erstes else {k for k in list(knoten) + list(k_knoten) if k not in alt_k}
     neu_e = set() if erstes else {(v, n_) for v, n_, *_ in [*kanten, *k_kanten] if (v, n_) not in alt_e}
+    if not gruen:
+        neu_k, neu_e = set(), set()
     # Welle S77e (Kit-BL-581): Ist der Aufbau wie im committeten Diagramm, bleibt es, wie es ist, mit seinem Grün. Im
     # Feld fuhr der Berater diagramm nach dem Commit der Handabnahme noch einmal; die Datei verlor ihr Grün und lag
     # danach offen im Baum.
@@ -501,6 +504,7 @@ def schreiben(wurzel, n=None, zusatz=""):
                   "Noch keine Kaskade mit Doc.") + "\n")
     teile.append("## Neu seit dem letzten Diagramm\n\n" + (
         "Das erste Diagramm; alles darin ist neu.\n" if erstes else
+        "Nichts grün: Die Teile sind dieselben, nur ihre Pfade änderten sich.\n" if not gruen else
         "".join(f"- {s}\n" for s in saetze) or "Nichts; der Aufbau ist wie beim letzten Diagramm.\n"))
     ziel = wurzel / pfad()
     ziel.parent.mkdir(parents=True, exist_ok=True)

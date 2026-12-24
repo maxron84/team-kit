@@ -30,10 +30,11 @@ import lmzeiten
 import planer
 import wissen
 
-ORT = {("zustand.md", 0): "src/regeln.js", ("dom.md", 0): "src/ansicht.js", ("geruest.md", 0): "src/spiel.js",
-       ("geruest.md", 1): "src/main.js", ("seite.md", 0): "src/index.html", ("css.md", 0): "src/style.css",
-       ("tests.md", 0): "tests/test_karten.py", ("stil.md", 0): "src/zuege.js", ("fehler.md", 0): "src/fehler.js",
-       ("fallen.md", 0): "src/fallen.js"}
+# Welle S79 (Kit-BL-587): die Beispiele der Karten in den Ordnern nach Aufgabe
+ORT = {("zustand.md", 0): "src/logik/regeln.js", ("dom.md", 0): "src/oberflaeche/ansicht.js",
+       ("geruest.md", 0): "src/oberflaeche/spiel.js", ("geruest.md", 1): "src/main.js", ("seite.md", 0): "src/index.html",
+       ("css.md", 0): "src/stil/style.css", ("tests.md", 0): "tests/test_karten.py", ("stil.md", 0): "src/logik/zuege.js",
+       ("fehler.md", 0): "src/oberflaeche/fehler.js", ("fallen.md", 0): "src/logik/fallen.js"}
 
 
 def _schreibe(wurzel, pfad, text):

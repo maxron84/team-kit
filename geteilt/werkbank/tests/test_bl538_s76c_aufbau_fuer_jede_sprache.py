@@ -29,10 +29,11 @@ import wissen
 from test_bl487_s43_handabnahme import _kaskade
 from test_bl536_s58_das_diagramm import _commit, _schreibe
 
-ORT = {("zustand.md", 0): "src/regeln.js", ("dom.md", 0): "src/ansicht.js", ("geruest.md", 0): "src/spiel.js",
-       ("geruest.md", 1): "src/main.js", ("seite.md", 0): "src/index.html", ("css.md", 0): "src/style.css",
-       ("tests.md", 0): "tests/test_karten.py", ("stil.md", 0): "src/zuege.js", ("fehler.md", 0): "src/fehler.js",
-       ("fallen.md", 0): "src/fallen.js"}
+# Welle S79 (Kit-BL-587): die Beispiele der Karten in den Ordnern nach Aufgabe
+ORT = {("zustand.md", 0): "src/logik/regeln.js", ("dom.md", 0): "src/oberflaeche/ansicht.js",
+       ("geruest.md", 0): "src/oberflaeche/spiel.js", ("geruest.md", 1): "src/main.js", ("seite.md", 0): "src/index.html",
+       ("css.md", 0): "src/stil/style.css", ("tests.md", 0): "tests/test_karten.py", ("stil.md", 0): "src/logik/zuege.js",
+       ("fehler.md", 0): "src/oberflaeche/fehler.js", ("fallen.md", 0): "src/logik/fallen.js"}
 
 
 def _karten_projekt(wurzel):
@@ -46,19 +47,21 @@ def _karten_projekt(wurzel):
 
 def test_die_beispiele_der_karten_ergeben_das_bild(tmp_path):
     _karten_projekt(tmp_path)
-    _schreibe(tmp_path, "src/spiel.test.js", "export function pruefe() {\n  return 1;\n}\n")
+    _schreibe(tmp_path, "src/oberflaeche/spiel.test.js", "export function pruefe() {\n  return 1;\n}\n")
     _schreibe(tmp_path, "src/node_modules/paket/index.js", "export function fremd() {\n  return 1;\n}\n")
     knoten, gruppen, kanten, fehler = diagramm.aufbau(tmp_path)
     assert fehler == []
-    for kante in (("p__index_html", "s__main_js"), ("p__index_html", "c__style_css"),
-                  ("s__main_js", "f__spiel_js__starte"), ("f__spiel_js__starte", "f__regeln_js__anfang"),
-                  ("f__spiel_js__starte", "f__ansicht_js__zeichne"), ("f__regeln_js__anfang", "f__regeln_js__leeresBrett"),
-                  ("f__ansicht_js__zeichne", "p__index_html")):
+    sp, re_, an = "f__oberflaeche_spiel_js", "f__logik_regeln_js", "f__oberflaeche_ansicht_js"
+    for kante in (("p__index_html", "s__main_js"), ("p__index_html", "c__stil_style_css"),
+                  ("s__main_js", f"{sp}__starte"), (f"{sp}__starte", f"{re_}__anfang"),
+                  (f"{sp}__starte", f"{an}__zeichne"), (f"{re_}__anfang", f"{re_}__leeresBrett"),
+                  (f"{an}__zeichne", "p__index_html")):
         assert kante in kanten, (kante, kanten)
     assert knoten["p__index_html"] == ("Seite: src/index.html", '[/"{}"/]', None)
-    assert knoten["c__style_css"] == ("Stil: src/style.css", '[["{}"]]', None)
+    assert knoten["c__stil_style_css"] == ("Stil: src/stil/style.css", '[["{}"]]', None)
     assert knoten["s__main_js"] == ("Start: src/main.js", '(["{}"])', None)
-    assert gruppen["m__regeln_js"] == "src/regeln.js" and knoten["f__regeln_js__imBrett"][2] == "m__regeln_js"
+    assert gruppen["m__logik_regeln_js"] == "src/logik/regeln.js"
+    assert knoten["f__logik_regeln_js__imBrett"][2] == "m__logik_regeln_js"
     assert not any("test" in k or "fremd" in k for k in knoten), "Tests und Pakete sind kein Teil des Programms"
 
 
@@ -308,7 +311,7 @@ def test_neue_knoten_und_quellen_sind_beim_naechsten_diagramm_bekannt(git_repo):
     diagramm.schreiben(git_repo, 1)
     _commit(git_repo, "docs(plan): Diagramm")
     alt_k, alt_e = diagramm.bestand((git_repo / diagramm.pfad()).read_text(encoding="utf-8"))
-    assert {"p__index_html", "c__style_css", "s__main_js", "q__speicher"} <= alt_k
+    assert {"p__index_html", "c__stil_style_css", "s__main_js", "q__speicher"} <= alt_k
     assert ("p__index_html", "s__main_js") in alt_e
     zweites = diagramm.schreiben(git_repo, 1)
     assert zweites["neu"] == [], zweites

@@ -83,7 +83,8 @@ SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 starte
 MODUL = ("   Das Programm wird eine Seite im Browser (Stack js), aber die Seite gibt es noch nicht ({seite} fehlt): Der "
          "Server zeigte nur eine Liste der Dateien. Was die Kaskade gebaut hat, probiert der Mensch darum in Node aus: "
          "je Schritt ein Befehl im Ordner des Projekts, der das Modul lädt und das Ergebnis zeigt, etwa "
-         "node -e 'import(\"./{ordner}/<modul>.js\").then(m => console.log(m.<funktion>(<eingabe>)))'; eine Meldung "
+         "node -e 'import(\"./{ordner}/logik/<modul>.js\").then(m => console.log(m.<funktion>(<eingabe>)))' mit dem "
+         "Pfad, unter dem das Modul liegt (Kit-BL-587); eine Meldung "
          "zeigt er mit .then(m => m.<funktion>(<eingabe>)).catch(e => console.log(e.message)). Modul, Funktion und "
          "Eingabe nimmst du aus der Schnittstelle oben, nie geraten; was er sehen soll, ist die Ausgabe. Höchstens "
          "{zeichen} Zeichen je Befehl. Die Ausgabe darf er dir einfügen (Kit-BL-580).")

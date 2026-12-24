@@ -2,7 +2,8 @@
 
 ## Regel
 
-- Der Stil steht in einer Datei, `src/style.css`; die Seite bindet sie mit `<link>` ein. Kein `style=` in der Seite
+- Der Stil steht in einer Datei, `src/stil/style.css`; die Seite bindet sie mit
+  `<link rel="stylesheet" href="stil/style.css">` ein. Kein `style=` in der Seite
   und keins aus dem Code.
 - Farben und Maße stehen einmal oben als Variablen in `:root` (`--feld: #2e7d32;`) und werden mit `var(--feld)`
   benutzt.

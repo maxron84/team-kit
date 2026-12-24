@@ -3,12 +3,12 @@
 ## Regel
 
 - `src/index.html` ist die eine Seite: `<!doctype html>`, `<html lang="de">`, `<meta charset="utf-8">`, ein
-  `<meta name="viewport" …>`, ein `<title>` und der Stil mit `<link rel="stylesheet" href="style.css">`.
+  `<meta name="viewport" …>`, ein `<title>` und der Stil mit `<link rel="stylesheet" href="stil/style.css">`.
 - Im `<body>` steht nur das Gerüst: eine Überschrift, die Elemente mit den ids, die `main.js` sucht (`brett`,
   `stand`), Knöpfe als `<button type="button">`. Den Inhalt, etwa die Zellen, baut der Code.
 - Am Ende des `<body>` lädt die Seite ihr Modul: `<script type="module" src="main.js"></script>`. Kein anderes
   Skript, kein Code in der Seite, kein `onclick=`.
-- Pfade gelten ab der Seite (`style.css`, `main.js`), nie absolut (`/src/…`) und nie mit `file://`.
+- Pfade gelten ab der Seite (`stil/style.css`, `main.js`), nie absolut (`/src/…`) und nie mit `file://`.
 - Jede id gibt es einmal; Seite, Code und Tests nennen dieselben ids.
 - Ausprobiert wird über einen kleinen Server, nicht per Doppelklick: `python3 -m http.server -d src 8000` im Ordner
   des Projekts, dann `http://localhost:8000/` im Browser; Strg+C beendet den Server.
@@ -24,7 +24,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Brettspiel</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="stil/style.css">
 </head>
 <body>
   <main>

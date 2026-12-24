@@ -526,6 +526,28 @@ def frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher):
     return angelegt, committet, zwischen
 
 
+def ordnen_satz(wurzel, jetzt):
+    """Welle S79 (Kit-BL-587): (Zeile, Vorsatz zum nächsten Schritt) über die Ordner in src/ in einem Projekt in
+    JavaScript; beide leer, wenn nichts zu ordnen ist. Zwischen zwei Kaskaden (jetzt) fährt der Berater werkbank.py
+    ordnen selbst, vor dem nächsten Auftrag; sonst nennt die Zeile nur, dass es kommt."""
+    import ordnen  # spät: zieht aufbau_sprachen nach sich
+    try:
+        zuege = ordnen.zuege(wurzel)
+    except (OSError, ValueError):
+        return "", ""
+    if not zuege:
+        return "", ""
+    namen = ", ".join(alt for alt, _ in zuege[:6]) + (" …" if len(zuege) > 6 else "")
+    zeile = (f"Ordner in {kitpfade.produktivcode()}/ (Kit-BL-587): {len(zuege)} Datei(en) liegen noch direkt dort "
+             f"({namen}); werkbank.py ordnen sortiert sie in Ordner nach Aufgabe"
+             + ("." if jetzt else ", sobald diese Kaskade abgeschlossen ist."))
+    vorsatz = ("Vorher die Ordner (Kit-BL-587): Du fährst werkbank.py ordnen selbst, ohne Frage. Es sortiert die "
+               "Dateien in logik/, oberflaeche/ und stil/, passt Pfade und Tests an, prüft die Tests in einer Kopie "
+               "und committet eigens; sind sie rot, ändert es nichts. Dem Menschen sagst du danach in einem Satz, was "
+               "es tat. Danach: " if jetzt else "")
+    return zeile, vorsatz
+
+
 def frankfix_satz(wurzel):
     """Welle S64 (Kit-BL-552): Was jetzt kommt, vor der Frage zum Selbst-Fahren eines Frank-Fixes."""
     import frankfix
@@ -924,6 +946,11 @@ def stand(wurzel):
                         "frankfix --verwerfen <Notiz> (Kit-BL-552). Zeigt er sich nicht, fragst du nicht: Du fährst "
                         "werkbank.py frankfix --geprueft <Notiz> und sagst es dem Menschen in einem Satz "
                         "(Kit-BL-561).")
+    ordnung = ordnen_satz(wurzel, zwischen and bool(da["doc"]) and not fix_angelegt and schritt == eigen)
+    if ordnung[0]:
+        print(ordnung[0])
+    if ordnung[1]:
+        schritt = ordnung[1] + schritt
     if halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
         schritt += (" Vorher: Der letzte Lauf von plan hielt, weil Stufe 1 nichts Neues bringt (oben); erst prüfen, ob "
                     "das Verhalten schon steht. Steht es, ist der Auftrag hinfällig (werkbank.py verwerfen "
