@@ -231,9 +231,29 @@ def _in_tests(text, zug, schnipsel):
     return text
 
 
+def offener_auftrag(wurzel):
+    """Welle S81 (Kit-BL-589): der Auftrag der höchsten Kaskade, relativ zur Wurzel, wenn ihr Plan noch nicht liegt;
+    sonst leer. Er nennt Pfade unter src/, und der Plan liest sie gleich."""
+    import stand  # spät: stand zieht viel nach sich
+    plan = stand.plan_zum_auftrag(wurzel)
+    if not plan or (Path(wurzel) / plan).exists():
+        return ""
+    auftrag = plan[:-len(".md")] + "/auftrag.md"
+    return auftrag if (Path(wurzel) / auftrag).is_file() else ""
+
+
+def im_auftrag(text, zug):
+    """Welle S81 (Kit-BL-589): jeder Pfad eines Zugs im Text eines Auftrags, als ganzer Pfad (src/gitter.js, nicht
+    src/gitter.json und nicht ein Pfad, der schon in einem Ordner liegt)."""
+    for alt, neu in zug:
+        text = re.sub(rf"(?<![\w/.-]){re.escape(alt)}(?![\w.-]*\w)", neu, text)
+    return text
+
+
 def texte(wurzel, zug):
     """Die neuen Texte {Pfad nach dem Ordnen: Text} der Dateien, deren Verweise sich ändern: Module, Seiten und Stile
-    unter src/ und die Tests (_in_tests); die Brücke nicht, sie gehört dem Kit."""
+    unter src/, die Tests (_in_tests) und seit Welle S81 der Auftrag einer Kaskade ohne Plan (im_auftrag); die Brücke
+    nicht, sie gehört dem Kit."""
     wurzel = Path(wurzel)
     raus, schnipsel = _umschreiben(wurzel, zug)
     tests = wurzel / kitpfade.testordner()
@@ -244,6 +264,12 @@ def texte(wurzel, zug):
         neu_text = _in_tests(text, zug, schnipsel)
         if neu_text != text:
             raus[_rel(wurzel, p)] = neu_text
+    auftrag = offener_auftrag(wurzel)
+    if auftrag:
+        text = _lesen(wurzel / auftrag)
+        neu_text = im_auftrag(text, zug)
+        if neu_text != text:
+            raus[auftrag] = neu_text
     return raus
 
 
@@ -281,6 +307,15 @@ def zwischen(wurzel):
     except abschluss.AbschlussFalsch:
         return ""
     doc = Path(wurzel) / Path(plan).parent / f"kaskade-{n}-abschluss.md"
+    if not doc.is_file() and offener_auftrag(wurzel):
+        # Welle S81 (Kit-BL-589): Der Auftrag der nächsten Kaskade liegt, ihr Plan noch nicht. Dann zählt die vorige.
+        # Im Feld schrieb der Berater den Auftrag gleich nach der Handabnahme, und ordnen wartete bis nach der Kaskade
+        if n <= 1:
+            return ""
+        n -= 1
+        doc = Path(wurzel) / Path(plan).parent / f"kaskade-{n}-abschluss.md"
+        if not doc.is_file():
+            return f"Kaskade {n} hat kein Abschluss-Doc; ordnen kommt nach ihr"
     if not doc.is_file():
         return f"Kaskade {n} läuft noch (ihr Auftrag liegt, das Abschluss-Doc fehlt); ordnen kommt nach ihr"
     if not stand.kosten_gebucht(wurzel, n):
@@ -357,6 +392,7 @@ def main(werte=None, wurzel=None):
     import diagramm  # spät: zieht handabnahme nach sich
     import handabnahme
     pfade = [kitpfade.produktivcode(), kitpfade.testordner()]
+    pfade += [p for p in neue_texte if p.split("/")[0] not in pfade]  # Welle S81 (Kit-BL-589): der Auftrag
     try:  # das Diagramm mit den neuen Pfaden, ohne Grün: Die nächste Handabnahme zeigt dann nur, was dazukam
         zu = handabnahme.geschlossene(wurzel)
         diagramm.schreiben(wurzel, max(zu) if zu else None, zusatz="(src/ in Ordnern, Kit-BL-587)", gruen=False)

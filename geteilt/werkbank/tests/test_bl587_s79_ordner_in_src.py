@@ -231,9 +231,10 @@ def test_ordnen_wartet(git_repo, capsys, lage, satz):
         _closed(git_repo)
     if lage == "baum":
         _schreibe(git_repo, "notiz.txt", "offen\n")
-    elif lage == "kaskade":
+    elif lage == "kaskade":  # seit Welle S81 (Kit-BL-589) mit Plan; ein Auftrag allein wartet nicht mehr
         _schreibe(git_repo, "plans/team-kaskade-2-mehr/auftrag.md", "# Auftrag\n")
-        _commit(git_repo, "Auftrag 2")
+        _schreibe(git_repo, "plans/team-kaskade-2-mehr.md", "# Kaskade 2\n")
+        _commit(git_repo, "Auftrag und Plan 2")
     elif lage == "frankfix":
         _schreibe(git_repo, frankfix.pfad(), "# Frank-Fix\n")
         _commit(git_repo, "Frank-Fix")
@@ -384,7 +385,8 @@ def test_stand_nennt_ordnen_zwischen_zwei_kaskaden(git_repo, capsys):
     assert stand.stand(git_repo) == 0
     aus = capsys.readouterr().out
     assert "Ordner in src/ (Kit-BL-587): 4 Datei(en) liegen noch direkt dort" in aus
-    assert "Nächster Schritt laut Briefing: Vorher die Ordner (Kit-BL-587): Du fährst werkbank.py ordnen selbst" in aus
+    assert ("Nächster Schritt laut Briefing: Vorher die Ordner (Kit-BL-587): Erst committen, was offen ist (auch einen "
+            "neuen Auftrag); dann fährst du werkbank.py ordnen selbst") in aus
 
 
 def test_stand_waehrend_einer_kaskade_nur_die_zeile(git_repo, capsys):

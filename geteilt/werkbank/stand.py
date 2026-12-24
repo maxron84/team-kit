@@ -163,6 +163,17 @@ def kaskaden_nummern(wurzel):
     return sorted(nummern)
 
 
+def grund_kurz(e):
+    """Welle S81 (Kit-BL-592): der Grund eines Eintrags für die Zeile in stand. Endete der Lauf mit einem Fehler, steht
+    er ganz da, ohne das vorangestellte „Plan geschrieben: <Pfad>; “: Im Feld sah der Berater nach dem vierten Lauf
+    nur „Abnahmetest St“, hielt den Halt für einen zufälligen Formfehler und riet, denselben Lauf noch einmal zu fahren;
+    der Grund war ein falscher Pfad im Test. Sonst die ersten 80 Zeichen, wie bisher."""
+    grund = str(e.get("grund") or "")
+    if e.get("ergebnis") != "fehler":
+        return grund[:80]
+    return re.sub(r"^Plan geschrieben: \S+; ", "", grund)[:400]
+
+
 def letzter_eintrag():
     """Der letzte lesbare Eintrag im Protokoll der Werkbank (<Notizordner>/protokoll.jsonl), sonst None."""
     pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
@@ -541,10 +552,11 @@ def ordnen_satz(wurzel, jetzt):
     zeile = (f"Ordner in {kitpfade.produktivcode()}/ (Kit-BL-587): {len(zuege)} Datei(en) liegen noch direkt dort "
              f"({namen}); werkbank.py ordnen sortiert sie in Ordner nach Aufgabe"
              + ("." if jetzt else ", sobald diese Kaskade abgeschlossen ist."))
-    vorsatz = ("Vorher die Ordner (Kit-BL-587): Du fährst werkbank.py ordnen selbst, ohne Frage. Es sortiert die "
-               "Dateien in logik/, oberflaeche/ und stil/, passt Pfade und Tests an, prüft die Tests in einer Kopie "
-               "und committet eigens; sind sie rot, ändert es nichts. Dem Menschen sagst du danach in einem Satz, was "
-               "es tat. Danach: " if jetzt else "")
+    vorsatz = ("Vorher die Ordner (Kit-BL-587): Erst committen, was offen ist (auch einen neuen Auftrag); dann fährst "
+               "du werkbank.py ordnen selbst, ohne Frage. Es sortiert die Dateien in logik/, oberflaeche/ und stil/, "
+               "passt Pfade, Tests und einen Auftrag ohne Plan an, prüft die Tests in einer Kopie und committet "
+               "eigens; sind sie rot, ändert es nichts. Dem Menschen sagst du danach in einem Satz, was es tat. "
+               "Danach: " if jetzt else "")
     return zeile, vorsatz
 
 
@@ -849,7 +861,7 @@ def stand(wurzel):
     update = update_nach_halt(wurzel, e)
     if e:
         print(f"Letzter Eintrag im Protokoll: {e.get('zeit')} {e.get('art')} {e.get('ergebnis')} Exit {e.get('exit')} "
-              f"{str(e.get('grund') or '')[:80]}")
+              f"{grund_kurz(e)}")
     if update:
         # Welle S52 (Kit-BL-519): Im Feld gab der Berater dem Owner danach Strg+C und die Zeile zum Abtippen
         print(f"Nach diesem Halt kam ein Update des Kits: {update}. Der Halt lief mit dem alten Kit. Den Lauf fährst "
@@ -946,7 +958,9 @@ def stand(wurzel):
                         "frankfix --verwerfen <Notiz> (Kit-BL-552). Zeigt er sich nicht, fragst du nicht: Du fährst "
                         "werkbank.py frankfix --geprueft <Notiz> und sagst es dem Menschen in einem Satz "
                         "(Kit-BL-561).")
-    ordnung = ordnen_satz(wurzel, zwischen and bool(da["doc"]) and not fix_angelegt and schritt == eigen)
+    # Welle S81 (Kit-BL-589): auch, wenn der Auftrag der nächsten Kaskade liegt und ihr Plan noch nicht
+    ordnung = ordnen_satz(wurzel, zwischen and (bool(da["doc"]) or not da["plan"]) and not fix_angelegt
+                          and schritt == eigen)
     if ordnung[0]:
         print(ordnung[0])
     if ordnung[1]:

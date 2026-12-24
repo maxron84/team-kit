@@ -80,6 +80,13 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "oder prüft die Funktion einen Zustand, den eine andere Funktion erzeugt (etwa den Stand nach einem "
                   "Zug), stellt mindestens ein Test ihn mit dieser Funktion her: zustand = rufe(\"src/logik/<name>.js\", "
                   "\"<die Funktion>\", …), dann die neue mit zustand (Kit-BL-588).\n"
+                  # Welle S81 (Kit-BL-591): Im Feld rechnete der Testschreiber Stellungen auf dem großen Brett im Kopf
+                  # nach, 14 000 bis 22 000 Token lang, und hörte mitten im Denken auf; sieben leere Antworten in einer
+                  # Kaskade, ein Lauf von plan endete ganz ohne Test
+                  "- Rechne keine Stellung und keinen Ablauf im Kopf durch. Nimm die kleinste Eingabe, die den Fall "
+                  "zeigt und die die Funktion annimmt (etwa ein kleines Gitter statt eines großen), und lass den Test "
+                  "die Vorbedingung mit der Funktion des Programms prüfen, bevor er die neue prüft (etwa assert "
+                  "rufe(…, \"<die Funktion>\", …) == []). Stimmt sie nicht, zeigt es der Test (Kit-BL-591).\n"
                   "- Einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"stil\" / \"<name>.css\", mit "
                   "WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe zusagt. Node startet er "
                   "nie selbst; die Fixtures stehen in tests/conftest.py.")
@@ -88,14 +95,54 @@ AUFTRAG_TEST_JS = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem Jav
                             "stehen in tests/conftest.py.", REGELN_BRUECKE))
 
 
+ORDNER_JS = ("logik", "oberflaeche", "stil")  # wie ordnen.ORDNER; ordnen zieht hier zu viel nach sich
+_SATZ_ORDNER = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was am DOM ist in "
+                "src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im Test ist der, unter dem die "
+                "Datei liegt.")
+_SATZ_FLACH = ("- Der Code ist JavaScript unter src/; die Dateien liegen noch direkt dort, nicht in Ordnern. Jeder "
+               "Pfad im Test ist der, unter dem die Datei heute liegt (die Liste unten, Kit-BL-590).")
+
+
+def dateien_js(wurzel, hoechstens=40):
+    """Welle S81 (Kit-BL-590): die Module, Seiten und Stile unter src/, relativ zur Wurzel mit `/`, sortiert."""
+    src = Path(wurzel) / kitpfade.produktivcode()
+    if not src.is_dir():
+        return []
+    raus = sorted(p.relative_to(wurzel).as_posix() for p in src.rglob("*")
+                  if p.is_file() and p.suffix in (".js", ".mjs", ".html", ".css") and "node_modules" not in p.parts)
+    return raus[:hoechstens]
+
+
+def regeln_bruecke(wurzel=None):
+    """Welle S81 (Kit-BL-590): REGELN_BRUECKE mit den Pfaden des Projekts. Liegt noch keine Datei in einem der Ordner
+    (ordnen wartet), zeigen die Beispiele src/<name>.js; dazu die Liste, wo jede Datei heute liegt. Im Feld schrieb der
+    Testschreiber nach dem Beispiel src/logik/gitter.js, das Modul lag unter src/gitter.js, und der Gegenleser
+    verwarf den Test. Ohne Wurzel oder ohne Dateien bleibt REGELN_BRUECKE, wie es ist."""
+    dateien = dateien_js(wurzel) if wurzel is not None else []
+    if not dateien:
+        return REGELN_BRUECKE
+    text = REGELN_BRUECKE
+    if not any(Path(d).parent.name in ORDNER_JS for d in dateien):
+        text = (text.replace(_SATZ_ORDNER, _SATZ_FLACH)
+                .replace('"src/logik/<name>.js"', '"src/<name>.js"')
+                .replace('"src/oberflaeche/<name>.js"', '"src/<name>.js"')
+                .replace('WURZEL / "src" / "stil" / "<name>.css"', 'WURZEL / "src" / "<name>.css"'))
+    return (text + "\n- Die Dateien unter src/ liegen heute hier: " + ", ".join(dateien) + ". Ein Test nimmt genau "
+            "diese Pfade, für eine neue Datei den aus der Aufgabe (Kit-BL-590).")
+
+
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
     """AUFTRAG_TEST_BASH statt AUFTRAG_TEST, wenn das Projekt den Stack bash hat (Welle S8b1), AUFTRAG_TEST_JS beim
-    Stack js (Welle S75a); eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml nicht passt (das meldet bau)."""
+    Stack js (Welle S75a); eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml nicht passt (das meldet bau).
+    Beim Stack js tragen die Regeln der Brücke seit Welle S81 die Pfade des Projekts (regeln_bruecke, Kit-BL-590)."""
     try:
         stack = wege.stack(wurzel) if vorlage is AUFTRAG_TEST else None
     except wege.WegFalsch:
         return vorlage
-    return {"bash": AUFTRAG_TEST_BASH, "js": AUFTRAG_TEST_JS}.get(stack, vorlage)
+    if stack == "js":
+        regeln = regeln_bruecke(wurzel)
+        return AUFTRAG_TEST_JS if regeln == REGELN_BRUECKE else AUFTRAG_TEST_JS.replace(REGELN_BRUECKE, regeln)
+    return {"bash": AUFTRAG_TEST_BASH}.get(stack, vorlage)
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
@@ -445,6 +492,13 @@ def importfehler(text, wurzel, neu):
     return fehler
 
 
+# Welle S81 (Kit-BL-591): Nach einer leeren Antwort sagt die Wiederholung, warum sie leer blieb. Denkstufe low half im
+# Feld nicht: Auch dann rechnete das Modell 14 000 bis 22 000 Token lang Stellungen nach.
+LEER_SATZ = ("Antwort leer: Du hast nachgerechnet, bis die Antwort abbrach, und nichts geschrieben. Rechne keine "
+             "Stellung und keinen Ablauf im Kopf durch: Nimm die kleinste Eingabe, die den Fall zeigt, und lass den "
+             "Test die Vorbedingung mit der Funktion des Programms prüfen. Schreib jetzt den Test (Kit-BL-591)")
+
+
 def _summen(versuche, prompt_token, ausgabe_token, denk_token, einlesen_s, erzeugen_s):
     return {"versuche": versuche, "prompt_token": prompt_token, "ausgabe_token": ausgabe_token,
             "denk_token": denk_token, "einlesen_s": einlesen_s, "erzeugen_s": erzeugen_s}
@@ -493,7 +547,8 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
                 break
             leer = leer + 1 if getattr(e, "ergebnis", None) is not None else 0
             fehler = ["Antwort unbrauchbar"]
-            meldung = bauauftrag.wiederholung_menschen(anfrage, "", fehler, modell)
+            meldung = bauauftrag.wiederholung_menschen(anfrage, "", [LEER_SATZ] if str(e) == "leere Antwort"
+                                                       else fehler, modell)
             continue
         summen["versuche"] += 1
         leer = 0

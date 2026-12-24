@@ -162,7 +162,9 @@ def test_die_vorgaben_und_der_testschreiber(tmp_path):
     assert "kein innerHTML" in vorgaben["vorlage"] and "import mit dem Pfad ab dieser Datei samt .js" in vorgaben["vorlage"]
     assert "\"../logik/regeln.js\"" in vorgaben["vorlage"] and "href=\"stil/<name>.css\"" in vorgaben["vorlage"]
     w = _wurzel(tmp_path)
-    assert abnahmetest.vorlage_fuer(w) is abnahmetest.AUFTRAG_TEST_JS
+    # seit Welle S81 mit den Pfaden des Projekts (Kit-BL-590); ohne Dateien bleibt es AUFTRAG_TEST_JS selbst
+    assert abnahmetest.vorlage_fuer(w) == abnahmetest.AUFTRAG_TEST_JS.replace(abnahmetest.REGELN_BRUECKE,
+                                                                             abnahmetest.regeln_bruecke(w))
     assert "from jsbruecke import JsFehler, rufe" in abnahmetest.AUFTRAG_TEST_JS
     assert "in einem JavaScript-Projekt" in abnahmetest.AUFTRAG_TEST_JS
 

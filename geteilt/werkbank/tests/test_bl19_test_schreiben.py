@@ -60,5 +60,5 @@ def test_drei_versuche_ohne_form():
 def test_leere_antwort_zaehlt_als_versuch():
     erg, anfragen = _lauf(["", GUT])
     assert (erg["text"], erg["versuche"]) == (GUT, 2)
-    assert _text(anfragen[1]) == abschluss.wiederholung_menschen(
-        ANFRAGE, "", ["Antwort unbrauchbar"], MODELL_TURBO)
+    assert _text(anfragen[1]) == abschluss.wiederholung_menschen(  # seit Welle S81 sagt sie, warum (Kit-BL-591)
+        ANFRAGE, "", [abnahmetest.LEER_SATZ], MODELL_TURBO)
