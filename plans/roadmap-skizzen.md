@@ -1428,3 +1428,4 @@ Tokenizer von PHP, die Tests rufen den Code über eine Brücke und bekommen je T
 einem eigenen Server von MariaDB zum Wegwerfen; Seiten laden sie über den eingebauten Server von PHP. Plan,
 Bau, Prüfrollen, Mindestqualität, Karten, Installer und Howto kennen PHP. Die Probe mit drei Aufgaben gegen
 MariaDB: drei von drei gelöst.
+Nachweis grün.

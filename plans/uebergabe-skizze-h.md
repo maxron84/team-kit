@@ -862,6 +862,10 @@ Rückdrehungen, je einzeln, alle 32 rot, ohne Rückdrehung grün; im ersten Lauf
 und das Ende der Warnung bei `rufe` fiel keinem Test auf; seitdem prüft ein Test sie). ruff ohne neue Meldung, der
 Zitat-Lint ruhig, `kit-readme-pruefen.py` deckungsgleich (502 Einträge, 36 offen).
 
+Nachweis: `kit-test.sh` am gepushten Stand `11628fb` grün, 18:13 bis 18:46 (1956 s): die Regression 2057 grün, die
+Werkbank in der Installation 3589 grün (mit den Tests gegen MariaDB), mit `--lokal` 2068 grün, die Zahlen im README
+gemessen (265 Testdateien, 3122 Fälle), die Selbstverifikation des Kits grün.
+
 ## S83 — Abschluss von `Feld M`: was der letzte Lauf von Kaskade 6 zeigte (gebaut am 2026-12-25)
 
 Der Owner am 2026-12-25 kurz nach 15:05, nach der Handabnahme von Kaskade 6: „Du darfst die letzte Kaskade analysieren und das
