@@ -775,6 +775,27 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S85 — Die README vorn gekürzt (2026-12-25)
+
+Der Owner, während der Nachweis von S84 lief, wörtlich: „Du darfst auch die Teamkit Dokumentation und vor allem die
+README.md in der Front nochmals überarbeiten und einkürzen, soweit wie möglich so wenig wie nötig.“ Gekürzt ist der
+Teil vor „Mit Claude Code“, von rund 400 auf rund 190 Zeilen; die README hat jetzt 767 statt 975 Zeilen:
+
+- zehn Abzeichen statt zwanzig, die Legende in einem Satz;
+- die Tabelle der Wellen S1 bis S84 ist weg; was jede Welle brachte, steht im CHANGELOG und in dieser Übergabe.
+  **Eine Welle trägt ab jetzt keine Zeile mehr in die README ein**, nur noch „S1 bis S<n>“ im Absatz „Wie das local
+  kit entstanden ist“;
+- „Wer was macht“ steckt in der Einleitung des local kit, die Stützen ohne Modell in einem Absatz, die Tabelle der
+  Befehle hat acht statt fünfzehn Zeilen, der Berater auf Freigabe drei Sätze; die Einzelheiten stehen im Howto;
+- „Was belegt ist“ nennt die abgeschlossenen Projekte des local kit ohne Kürzel und ohne Technik des einen, dessen
+  Technik nie im Kit steht; hinten unter „Grenzen“ ist der veraltete Satz „das nächste Projekt des local kit
+  (sieben)“ gerichtet.
+
+Geblieben sind die Zahlen, Pfade und Feld-Kürzel, die `kit-readme-pruefen.py` nachrechnet, und die Anker, auf die
+andere Dateien verweisen. Das Howto bleibt ausführlich (der Owner: „Sowas muss im howto ausreichend verständlich und
+ausführlich mit Beispielen hinterlegt sein!“); die Dokumentation für den Weg mit Claude Code ist nicht angefasst.
+Geprüft: `kit-readme-pruefen.py` deckungsgleich, die Tests des Kits, die die README lesen, grün.
+
 ## S84 — Das Kit lernt PHP mit MariaDB (gebaut am 2026-12-25)
 
 Der Owner am 2026-12-23: „PHP vor Dart Flutter, also im nächsten Projekt.“ Am 2026-12-25, nach dem Abschluss von

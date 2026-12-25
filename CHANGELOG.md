@@ -1311,6 +1311,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Die README ist vorn halb so lang** (Skizze H, Welle S85). Der Owner, wörtlich: „Du darfst auch die Teamkit
+  Dokumentation und vor allem die README.md in der Front nochmals überarbeiten und einkürzen, soweit wie möglich so
+  wenig wie nötig.“ Der Teil bis „Mit Claude Code“ hat jetzt rund 190 statt 400 Zeilen: zehn Abzeichen statt
+  zwanzig, die Tabelle der Wellen S1 bis S84 ist weg (was jede Welle brachte, steht hier im CHANGELOG und in der
+  Übergabe von Skizze H), „Wer was macht“ steckt in der Einleitung, die Stützen ohne Modell und die Befehle sind
+  auf das Nötige gekürzt; die Einzelheiten stehen im Howto. Die Zahlen, Pfade und Feld-Kürzel, die
+  `kit-readme-pruefen.py` nachrechnet, sind geblieben.
 - **Das README ist neu geordnet: das local kit zuerst.** Auf Wunsch des Owners („Ich möchte dass du die
   README.md komplett überarbeitest und aktualisierst, mit Prio auf den lokale Teil.“): Vorn stehen die zwei
   Wege und die sechs Rollen, danach das local kit — was du brauchst, der Schnellstart, eine Kaskade Schritt für

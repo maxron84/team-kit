@@ -1429,3 +1429,5 @@ einem eigenen Server von MariaDB zum Wegwerfen; Seiten laden sie über den einge
 Bau, Prüfrollen, Mindestqualität, Karten, Installer und Howto kennen PHP. Die Probe mit drei Aufgaben gegen
 MariaDB: drei von drei gelöst.
 Nachweis grün.
+
+**S85 am 2026-12-25**: Die README ist vorn halb so lang, auf das Wort des Owners („… vor allem die README.md in der Front nochmals überarbeiten und einkürzen, soweit wie möglich so wenig wie nötig.“). Die Tabelle der Wellen ist weg; eine Welle steht ab jetzt im CHANGELOG und in der Übergabe, nicht mehr als Zeile in der README.

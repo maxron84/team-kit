@@ -1,59 +1,41 @@
 [![Linux — verifiziert](https://img.shields.io/badge/Linux-verifiziert-2ea44f?style=flat-square&logo=linux&logoColor=white)](doku/einrichtung.md#belegstand)
 [![Windows WSL2 — hergeleitet](https://img.shields.io/badge/Windows_WSL2-hergeleitet-dfb317?style=flat-square&logo=windows&logoColor=white)](doku/einrichtung.md#belegstand)
 [![Windows nativ — im Feld gelaufen](https://img.shields.io/badge/Windows_nativ-im_Feld_gelaufen-2ea44f?style=flat-square&logo=powershell&logoColor=white)](doku/einrichtung.md#belegstand)
-[![macOS — nicht belegt](https://img.shields.io/badge/macOS-nicht_belegt-9f9f9f?style=flat-square&logo=apple&logoColor=white)](doku/einrichtung.md#belegstand)
-
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
 [![Regressionstests 3122](https://img.shields.io/badge/Regressionstests-3122-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
-[![Selbsttest 11 Stufen](https://img.shields.io/badge/Selbsttest-11_Stufen-2ea44f?style=flat-square)](bash/kit-test.sh)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
 [![Lokale Modelle im Feld gelaufen](https://img.shields.io/badge/Lokale_Modelle-im_Feld_gelaufen-2ea44f?style=flat-square)](#das-local-kit-ganz-lokal-mit-cline)
 [![Lokal getestet auf RTX 5060 Ti 16 GB und RTX 5080](https://img.shields.io/badge/Lokal_getestet-RTX_5060_Ti_16_GB,_RTX_5080-76b900?style=flat-square&logo=nvidia&logoColor=white)](#was-du-brauchst)
 [![Modellhoster getestet: LM Studio und vLLM](https://img.shields.io/badge/Modellhoster_getestet-LM_Studio,_vLLM-76b900?style=flat-square)](#was-du-brauchst)
 [![Lokales Modell geeignet: qwen3.8-27b-gsq-rco](https://img.shields.io/badge/Lokales_Modell_geeignet-qwen3.8--27b--gsq--rco-76b900?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF)
-[![Projekt-Stack agnostisch](https://img.shields.io/badge/Projekt--Stack-agnostisch-2ea44f?style=flat-square)](#grenzen)
-[![Antrieb — Nutzen je Token](https://img.shields.io/badge/Antrieb-Nutzen_je_Token-8957e5?style=flat-square)](#der-antrieb-nutzen-je-token)
-[![Modelle agnostisch](https://img.shields.io/badge/Modelle-agnostisch-8957e5?style=flat-square)](#modelle--agnostisch-aber-nicht-anspruchslos)
-[![Agenten-CLI Claude Code, Codex, Cline](https://img.shields.io/badge/Agenten--CLI-Claude_Code,_Codex,_Cline-fe7d37?style=flat-square)](#grenzen)
-[![Sprachen Deutsch, Englisch geplant](https://img.shields.io/badge/Sprachen-Deutsch,_Englisch_geplant-fe7d37?style=flat-square)](#grenzen)
-[![Binary in Planung](https://img.shields.io/badge/Binary-in_Planung-fe7d37?style=flat-square)](#grenzen)
 
-> **Der Farbcode ist der Belegstand des Kits, nicht die Wunschliste:**
-> 🟢 im Feld belegt · 🟡 hergeleitet und an der Maschine geprüft ·
-> 🟠 gebaut oder gewollt, aber nicht abgenommen · 🔴 nicht vorhanden ·
-> ⚪ nicht belegt. Woher die Einstufung kommt, steht im
+> Grün heißt im Feld belegt, gelb hergeleitet und an der Maschine geprüft; mehr dazu im
 > [Belegstand](doku/einrichtung.md#belegstand) und unter [Grenzen](#grenzen).
 
-![T.E.A.M. — Toll, ein anderer macht's. Sechs Rollenkarten im Terminal-Look:
-Ralph Wiggum (Bau-Loop), der Architekt (Plan & Closeout), Frank der Fixer
-(Ad-hoc-Fixes) — die drei dürfen Code schreiben; Harry (Red Team Security),
-Marv (Red Team Chaos) und Axel Foley (Forensik) sind read-only. Darüber der
-Leitsatz: Finder ≠ Fixer.](team-banner.webp)
+![T.E.A.M. — Toll, ein anderer macht's. Sechs Rollenkarten: Ralph (Bau-Loop), der Architekt (Plan und Abschluss),
+Frank (Fixes) dürfen Code schreiben; Harry (Red Team Security), Marv (Red Team Chaos) und Axel (Forensik) nur
+lesen. Darüber der Leitsatz: Finder ≠ Fixer.](team-banner.webp)
 
 # T.E.A.M.-Starterkit
 
-Ein KI-Rollenteam für dein Software-Projekt, frisch angelegt **oder seit Jahren
-gewachsen**: Es plant, baut, greift das Gebaute an, behebt, was es findet, und
-rechnet ab — **Stufe für Stufe, ein Commit je Stufe**. Du tippst keinen Code.
-Du sagst, **was** gebaut wird, entscheidest, wo es eine Entscheidung braucht,
-und probierst aus, was fertig ist.
+Ein KI-Rollenteam für dein Software-Projekt, neu oder **seit Jahren gewachsen**: Es plant, baut, greift das Gebaute
+an, behebt, was es findet, und rechnet ab — **Stufe für Stufe, ein Commit je Stufe**. Du tippst keinen Code. Du
+sagst, **was** gebaut wird, entscheidest, wo es eine Entscheidung braucht, und probierst aus, was fertig ist.
 
 **Zwei Wege zum Modell, dasselbe Team:**
 
 | | **Ganz lokal: das local kit** (`--lokal`) | Mit Claude Code |
 |---|---|---|
-| **Wo das Modell läuft** | Auf deiner eigenen Grafikkarte (LM Studio oder vLLM), ohne Cloud | Bei Anthropic, über die Agenten-CLI `claude` |
-| **Mit wem du sprichst** | Mit dem Berater in Cline: Er klärt mit dir den Auftrag, fährt die Läufe auf deine Freigabe und fragt dich, wo du entscheidest | Mit dem Architekten in deiner Claude-Code-Sitzung |
-| **Wer plant, baut und prüft** | Die Werkbank: Sie gibt dem lokalen Modell kleine, feste Aufträge und prüft jedes Ergebnis selbst | Die Rollen über `claude -p`; geplant wird in deiner Sitzung |
-| **Was es kostet** | Keine USD, dafür Zeit, Strom und eine Grafikkarte mit 16 GB | Abo oder API, je Stufe im Ledger in USD |
-| **Was du tust** | Sagen, was du willst; mit „Weiter.“, „ja“ oder A, B, C antworten; nach jeder Kaskade ausprobieren, was gebaut ist | Mit dem Architekten planen, dann `./vollautomatik.sh`; am Ende der Closeout |
+| **Wo das Modell läuft** | Auf deiner Grafikkarte (LM Studio oder vLLM), ohne Cloud | Bei Anthropic, über die Agenten-CLI `claude` |
+| **Mit wem du sprichst** | Mit dem Berater in Cline | Mit dem Architekten in deiner Claude-Code-Sitzung |
+| **Was es kostet** | Keine USD; Zeit, Strom und eine Grafikkarte mit 16 GB | Abo oder API, je Stufe im Ledger in USD |
+| **Was du tust** | Sagen, was du willst; mit „Weiter.“, „ja“ oder A, B, C antworten; nach jeder Kaskade ausprobieren | Mit dem Architekten planen, dann `./vollautomatik.sh`, am Ende der Closeout |
 | **Anleitung** | [Howto: ganz lokal mit Cline](doku/howto-lokal-mit-cline.md) | [doku/einrichtung.md](doku/einrichtung.md) |
 
-Welchen Weg ein Projekt geht, legt die Installation fest; je Rolle und je Lauf
-lässt er sich umstellen, **aber nie von selbst**. Der Grundsatz des Owners
-dazu: „Kein Weg wechselt von selbst. Entfernt heißt im local kit openrouter, nur
-auf ausdrücklichen Zuruf, nie als stiller Rückfall.“
+Welchen Weg ein Projekt geht, legt die Installation fest; je Rolle und Lauf lässt er sich umstellen, **aber nie von
+selbst**. Der Owner: „Kein Weg wechselt von selbst. Entfernt heißt im local kit openrouter, nur auf ausdrücklichen
+Zuruf, nie als stiller Rückfall.“
 
 ---
 
@@ -61,23 +43,19 @@ auf ausdrücklichen Zuruf, nie als stiller Rückfall.“
 
 | Abschnitt | Worum es geht |
 |---|---|
-| [Die sechs Rollen](#die-sechs-rollen) | Wer im Team was tut — und das Prinzip *Finder ≠ Fixer* |
-| **[Das local kit](#das-local-kit-ganz-lokal-mit-cline)** | **Ganz lokal mit Cline: was du brauchst, der Schnellstart, eine Kaskade Schritt für Schritt, der Berater, die Befehle, was belegt ist** |
-| [Mit Claude Code](#mit-claude-code) | Der klassische Weg: Installation, die ersten Schritte, Bestandsprojekte, Befehle und Exit-Codes |
+| [Die sechs Rollen](#die-sechs-rollen) | Wer was tut, und *Finder ≠ Fixer* |
+| **[Das local kit](#das-local-kit-ganz-lokal-mit-cline)** | **Ganz lokal mit Cline: was du brauchst, Schnellstart, eine Kaskade, die Befehle** |
+| [Mit Claude Code](#mit-claude-code) | Installation, erste Schritte, Bestandsprojekte, Betrieb |
 | [Warum es so gebaut ist](#warum-es-so-gebaut-ist) | Nutzen je Token, weniger Weisung ohne Kontrollverlust, Modelle |
-| [Aufbau des Kits](#aufbau-des-kits) | Welche Datei wo liegt — im Kit und im Zielprojekt |
-| [Der Rückkanal Feld → Kit](#der-rückkanal-feld--kit) | Wie ein Fund am Kit zurückkommt — und warum der Mensch sendet |
-| [Herkunft](#herkunft) | Woher der Code kommt und wo er scharf gelaufen ist |
-| [Grenzen](#grenzen) | Was belegt ist und was ausdrücklich nicht |
-| [Dokumentation](#dokumentation) | Welche Datei du wann liest |
-| [Lizenz](#lizenz) | MIT |
+| [Aufbau des Kits](#aufbau-des-kits) | Welche Datei wo liegt |
+| [Der Rückkanal Feld → Kit](#der-rückkanal-feld--kit) | Wie ein Fehler am Kit zurückkommt |
+| [Herkunft](#herkunft) · [Grenzen](#grenzen) · [Dokumentation](#dokumentation) · [Lizenz](#lizenz) | Woher, was belegt ist, was du wann liest, MIT |
 
 ---
 
 ## Die sechs Rollen
 
-Sechs KI-Rollen unter der Regie **eines** Menschen. Auf beiden Wegen sind es
-dieselben, mit denselben Auflagen:
+Sechs KI-Rollen unter der Regie **eines** Menschen, auf beiden Wegen dieselben:
 
 | Rolle | Aufgabe | Darf Produktivcode ändern? |
 |---|---|---|
@@ -88,29 +66,19 @@ dieselben, mit denselben Auflagen:
 | **Frank** | behebt die Funde, mit einem Test, der den Fehler erst rot zeigt | ja |
 | **Axel** | Forensiker: ermittelt, wenn Frank scheitert | **nein** |
 
-Tragendes Prinzip: **Finder ≠ Fixer.** Wer einen Fehler findet, behebt ihn nicht
-selbst — das macht Frank. Jede Übergabe läuft über das **Beutebuch** und bleibt
-nachvollziehbar. Eine **Kaskade** ist ein Arbeitspaket des Teams: ein Auftrag,
-ein Plan mit meist 3 bis 5 Stufen, Bau, Angriff, Fixes, Abschluss.
+**Finder ≠ Fixer:** Wer einen Fehler findet, behebt ihn nicht selbst — das macht Frank, und jede Übergabe läuft
+nachvollziehbar über das **Beutebuch**. Eine **Kaskade** ist ein Arbeitspaket: Auftrag, Plan mit meist 3 bis 5
+Stufen, Bau, Angriff, Fixes, Abschluss.
 
 ---
 
 ## Das local kit: ganz lokal mit Cline
 
-**Das ganze Team auf deiner eigenen Grafikkarte.** Plan, Bau, Prüfrollen, Fixes
-und Abschluss laufen mit einem lokalen Modell; es geht nichts in eine Cloud,
-und gebucht werden 0 USD. Du sprichst nur mit dem **Berater**, einem Modell in
-[Cline](https://cline.bot), das dein Projekt liest und dich führt. Gebaut und
-geprüft wird in der **Werkbank** (`team/werkbank/`): Sie gibt dem Modell kleine,
-feste Aufträge und prüft jedes Ergebnis selbst — Tests, `shellcheck` oder
-`ruff`, ein Commit je Stufe —, statt einer Agenten-CLI zu vertrauen.
-
-Für wen: für alle, die ein Programm bauen lassen wollen, ohne selbst zu
-programmieren, und ohne dass ihr Code oder ihre Fragen das eigene Rechenzentrum
-verlassen. **Technisches musst du nicht formulieren**: Der Berater fragt mit
-A, B oder C, seine Empfehlung zuerst, und Nummern von Funden, Status oder
-Commits musst du nie kennen. Was er technisch klären muss, klärt er mit den
-Stützen des Kits, die den Stand ohne Modell nachrechnen.
+**Das ganze Team auf deiner eigenen Grafikkarte**, ohne Cloud und für 0 USD. Du sprichst nur mit dem **Berater**,
+einem Modell in [Cline](https://cline.bot): Er klärt mit dir den Auftrag, fährt die Läufe auf deine Freigabe und
+fragt mit A, B oder C, seine Empfehlung zuerst. Gebaut und geprüft wird in der **Werkbank** (`team/werkbank/`): Sie
+gibt dem Modell kleine, feste Aufträge und prüft jedes Ergebnis selbst, mit Tests, eigenen Regeln je Sprache und
+einem Commit je Stufe. Technisches musst du nicht formulieren, und Nummern von Funden oder Commits nie kennen.
 
 ### Was du brauchst
 
@@ -119,24 +87,14 @@ Stützen des Kits, die den Stand ohne Modell nachrechnen.
 | Linux mit bash, git und Python 3.11 oder neuer | Debian |
 | Eine Grafikkarte mit 16 GB; der Bildschirm hängt am Mainboard, nicht an der Karte | RTX 5060 Ti 16 GB, RTX 5080 |
 | Einen Modellhoster mit lokalem Server | LM Studio (`lms`), vLLM |
-| Ein Modell, das trägt | [`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF), mit 72K-Fenster für Berater und Plan, dazu eine Turbo-Fassung mit 44K (Owner, 2026-12-11) |
+| Ein Modell, das trägt | [`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF), 72K-Fenster für Berater und Plan, eine Turbo-Fassung mit 44K |
 | VSCodium mit der Erweiterung Cline, das Terminal am besten in tmux | Cline 4.1.28 |
-| Für ein Produkt in Bash `shellcheck`, in Python `ruff` | beide im Bau geprüft |
+| Je nach Sprache des Produkts: `shellcheck` (Bash), `ruff` (Python), Node.js 20 (JavaScript), PHP 8.4 mit MariaDB (PHP) | alle im Feld oder in der Probe |
 
-Hoster, Adresse, Schlüssel und Modell stellt `werkbank.py einstellen` je Rechner
-ein, nie im Repo. Die Karte trägt **immer nur ein Modell**: Während ein Lauf
-das Modell braucht, gibt der Berater es ab und nimmt es danach wieder.
-
-**Sprachen des Produkts** sind **Python, Bash, JavaScript und PHP** (eine Seite im
-Browser in HTML, CSS und JavaScript, ohne Pakete, `BL-395`; Seiten, die PHP auf
-dem Server baut, mit einer Datenbank in MariaDB, `BL-582`), jede mit Karten im
-Wissen je Sprache, die das Modell beim Planen bekommt (`werkbank.py wissen bash`).
-Für Python gibt es auch Karten zu sqlite und zu REST, als Server und als Abruf,
-nur mit der Standardbibliothek (`BL-534`, `BL-535`). Die Tests eines Projekts in
-PHP bekommen eine eigene Datenbank auf einem Server von MariaDB zum Wegwerfen;
-die des Menschen fasst kein Test an. Jede weitere Sprache kommt erst nach einer
-Probe mit dem lokalen Modell (`werkbank.py probe`, `BL-394`): als Nächstes
-Dart/Flutter, zuletzt PowerShell auf der Windows-Maschine (`BL-396`, `BL-387`).
+Das Modell, den Hoster und die Adresse stellt `werkbank.py einstellen` je Rechner ein, nie im Repo. **Sprachen des
+Produkts** sind Python, Bash, JavaScript (eine Seite im Browser) und PHP (Seiten auf dem Server, mit MariaDB), jede
+mit Karten, die das Modell beim Planen nachschlägt (`werkbank.py wissen <sprache>`). Eine neue Sprache kommt erst
+nach einer Probe mit dem lokalen Modell (`werkbank.py probe`); als Nächstes Dart/Flutter, zuletzt PowerShell.
 
 ### Schnellstart
 
@@ -146,256 +104,89 @@ mkdir -p ~/Projects/mein-projekt && cd ~/Projects/mein-projekt && git init && gi
 bash ~/Projects/team-kit/bash/install.sh ~/Projects/mein-projekt --lokal --nur-bash
 ```
 
-Der Installer fragt vier Dinge: Zweck, Sprache, Technik und Auslieferung (Enter
-nimmt den Vorschlag). Den Rest legt er selbst fest, stellt alle sechs Rollen auf
-`lokal`, fährt einen Selbsttest und committet die Einrichtung. Dann startest du
-den Berater im Terminal des Projekts:
-
-```bash
-python3 team/werkbank/werkbank.py consultant
-```
-
-Er lädt das Modell, startet einen Vermittler auf `127.0.0.1:1235` und nennt die
-Einstellungen für Cline. In Cline beginnst du eine neue Aufgabe, etwa mit
-„Hallo, wo stehen wir?“. Jeden Schritt dazwischen, mit allen Werten, beschreibt
-das **[Howto](doku/howto-lokal-mit-cline.md)**, vom leeren Ordner bis zur
-ersten fertigen Kaskade.
-
-Was `--lokal` zusätzlich ins Projekt legt: die Werkbank unter `team/werkbank/`
-samt ihren Tests und den Karten je Sprache, eine kurze `AGENTS.md` statt der
-`CLAUDE.md` (Cline liest sie in jeder Anfrage), unter `.clinerules/` das
-Briefing des Beraters und Hooks, über die Cline ihn startet, wenn er nicht
-läuft, dazu `werkbank.toml` und `/notizen/` in der `.gitignore`.
-
-### Wer was macht
-
-| Wer | Wo | Was |
-|---|---|---|
-| **Du** | in Cline und im Terminal | Sagst, was du willst, und antwortest mit „Weiter.“, „ja“ oder A, B, C. Nach jeder Kaskade probierst du aus, was gebaut ist. |
-| **Der Berater** | Cline in VSCodium, im Ordner deines Projekts | Schreibt mit dir den Auftrag, fährt auf deine Freigabe die Läufe, beantwortet mit dir die Fragen des Abschlusses und legt dir das Ausprobieren vor. Produktivcode und Tests ändert er nie. |
-| **Die Werkbank** | im Terminal des Beraters | Plant, baut und prüft mit dem lokalen Modell, je Aufgabe ein kleiner Auftrag, je Ergebnis eine Prüfung ohne Modell. |
-| **Die Rollen** | im Loop des Kits | Der Architekt plant und schließt ab, Ralph baut, Harry und Marv suchen Fehler, Frank behebt sie, Axel ermittelt. |
+Der Installer fragt vier Dinge: Zweck, Sprache, Technik und Auslieferung (Enter nimmt den Vorschlag). Den Rest legt
+er selbst fest, fährt einen Selbsttest und committet die Einrichtung. Dann startest du den Berater im Terminal des
+Projekts mit `python3 team/werkbank/werkbank.py consultant` und beginnst in Cline eine neue Aufgabe, etwa mit
+„Hallo, wo stehen wir?“. Jeden Schritt dazwischen beschreibt das **[Howto](doku/howto-lokal-mit-cline.md)**, vom
+leeren Ordner bis zur ersten fertigen Kaskade.
 
 ### Eine Kaskade, Schritt für Schritt
 
-Eine Kaskade baut **eine** Fähigkeit des Produkts, meist in 3 bis 5 Stufen.
-Wo du gerade stehst, sagt jederzeit `python3 team/werkbank/werkbank.py stand`;
-der Berater fährt es vor jedem Schritt und richtet sich danach.
+Eine Kaskade baut **eine** Fähigkeit des Produkts. Wo du stehst, sagt jederzeit
+`python3 team/werkbank/werkbank.py stand`; der Berater fährt es vor jedem Schritt.
 
 | Schritt | Was passiert | Was du tust |
 |---|---|---|
-| **1. Auftrag** | Der Berater schreibt mit dir den Auftrag: was gebaut wird, deine Entscheide wörtlich, die Schnittstelle. Ideen für später sammelt er als Skizzen in der Roadmap. | Erzählen, was du willst; Rückfragen mit A, B oder C beantworten |
-| **2. Plan** | Das Modell schneidet die Stufen und schreibt je Stufe einen Abnahmetest, der vor dem Bau rot ist; die Aushärtung prüft den Plan und schreibt die Sequenz. | Den Lauf freigeben |
-| **3. Bau** | Ralph baut Stufe für Stufe, Harry und Marv greifen an, Frank behebt, Axel ermittelt. Danach läuft die ganze Suite, und der Abschluss legt seine Fragen an. | Nichts; der Berater meldet sich |
-| **4. Abschluss** | Der Berater beantwortet die Fragen des Abschlusses mit Belegen, das Modell schreibt zehn Sätze „Für Menschen“, die Kosten werden gebucht. | Offene Punkte mit A, B oder C entscheiden |
-| **5. Ausprobieren** | Hat die Kaskade am Programm etwas geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein Terminal und was du sehen sollst. Das Programm startest nur du. | Ausprobieren, dann **A** (passt), **B** (etwas stimmt nicht, ein Satz dazu) oder **C** (später) |
+| **1. Auftrag** | Der Berater schreibt mit dir den Auftrag: was gebaut wird, deine Entscheide wörtlich, die Schnittstelle. | Erzählen, was du willst; Rückfragen mit A, B oder C beantworten |
+| **2. Plan** | Das Modell schneidet die Stufen und schreibt je Stufe einen Abnahmetest, der vor dem Bau rot ist. | Den Lauf freigeben |
+| **3. Bau** | Ralph baut, Harry und Marv greifen an, Frank behebt, Axel ermittelt; danach läuft die ganze Suite. | Nichts; der Berater meldet sich |
+| **4. Abschluss** | Der Berater beantwortet die Fragen des Abschlusses mit Belegen, die Kosten werden gebucht. | Offene Punkte mit A, B oder C entscheiden |
+| **5. Ausprobieren** | Der Berater legt dir kurze Schritte vor: was du startest und was du sehen sollst. | **A** (passt), **B** (etwas stimmt nicht, ein Satz dazu) oder **C** (später) |
 
-Mit B steht dein Satz wörtlich im nächsten Auftrag, und die nächste Kaskade
-behebt, was du gefunden hast. Mit C fragt dich das nächste Ausprobieren für
-beide Kaskaden zusammen. **Erst nach deiner Antwort beginnt die nächste
-Kaskade** — hat sie schon begonnen, aber noch nichts gebaut, wartet sie.
+Mit B steht dein Satz wörtlich im nächsten Auftrag. **Erst nach deiner Antwort beginnt die nächste Kaskade.**
 
-### Der Berater fährt selbst — auf deine Freigabe
+### Der Berater fährt selbst, auf deine Freigabe
 
-Bevor ein Lauf ansteht, sagt dir der Berater in einem Satz, wo die Kaskade steht, was der Lauf tut und wie
-lange er etwa dauert. Dann fragt er dich:
+Vor jedem Lauf sagt dir der Berater, was der Lauf tut und wie lange er etwa dauert, und fragt:
 
 > **Soll ich den Befehl selbst im Terminal fahren?**
 > - **A** — ja, und die Kaskade weiter bis zum Ende; ich halte nur an, wenn ich dich brauche.
 > - **B** — ja, nur diesen Lauf.
 > - **C** — nein, du fährst ihn selbst.
 
-Mit A oder B fährt sein Vermittler die Zeile im Terminal des Beraters, als
-hättest du sie getippt, mit „Exit N“ am Ende; du musst nichts kopieren und
-nichts beenden. **Strg+C** dort hält nur den Lauf an, und der Berater fragt
-dich, wie es weitergeht. Ohne deine Antwort A, B oder „ja“ startet das Kit
-keinen Lauf, und nach einem Halt fährt derselbe Befehl erst nach deiner neuen
-Antwort. Mit C fährst du selbst: dann vorher den Berater mit Strg+C beenden,
-denn das Modell kann immer nur einer nutzen. Selbst fahren gibt es unter Linux.
+Ohne dein A, B oder „ja“ startet das Kit keinen Lauf. **Strg+C** hält einen Lauf an; der Berater sagt dir dann, was
+vorher schiefging, und fragt, wie es weitergeht. Nach 30 Minuten ohne Anfrage beendet er sich selbst und gibt die
+Grafikkarte frei; deine nächste Nachricht startet ihn wieder.
 
-Vor jeder Antwort des Beraters stehen Datum und Uhrzeit, etwa `17.12. 18:05`:
-Cline zeigt keine, darum setzt sie der Vermittler davor. Das Modell sieht sie
-nicht. `WERKBANK_BERATER_ZEIT=aus` schaltet sie ab.
+### Worauf du dich verlassen kannst
 
-Beendest du den Berater (Strg+C in seinem Terminal), entlädt das Kit sein
-Modell und stoppt den Server von LM Studio, wenn es ihn gestartet hat. Deine
-nächste Nachricht startet ihn wieder; dann sagt ihm das Kit, wie LM Studio
-bis eben war und von wann bis wann es aus war, bis zum nächsten Lauf mit jeder
-Anfrage (`BL-518`, `BL-523`). LM Studio steuert nur das Kit, nie der Berater.
-
-Nach 30 Minuten ohne Anfrage beendet sich der Berater selbst, wie mit
-Strg+C: Das Kit entlädt sein Modell und stoppt den Server, den es gestartet
-hat. Deine nächste Nachricht startet ihn wieder.
-
-### Was das Kit für den Berater nachrechnet
-
-Ein lokales Modell vergisst, rät und dreht sich im Kreis — darum hängt nichts
-an seinem Gedächtnis. Die **Stützen ohne Modell** rechnen den Stand aus Git,
-Protokoll und Beutebuch nach, und der Berater richtet sich nach ihnen:
-
-- **`stand`** nennt die Kaskade, jeden Schritt und, wo einer ansteht, die Zeile
-  für den Lauf; nach einem Halt die Ursache, nach einem Update des Kits den
-  Neustart. Nach jedem Neustart des Beraters bekommt er den Hinweis, zuerst
-  `stand` zu fahren.
-- **`fakten`** belegt jede Antwort des Abschlusses; geschrieben wird nur, was
-  belegt ist. Eine Vermutung kommt mit der Empfehlung, sie nicht weiter zu
-  verfolgen.
-- **Behobene Funde** erkennt das Kit selbst: Franks Test ist rot beim Auftrag
-  und grün seit dem Fix. Der Fund geht auf deine Antwort auf „überholt“, und
-  Franks Test wird Regressionstest.
-- **Hinfällige Aufträge:** Meldet `plan`, eine Stufe bringe nichts Neues,
-  prüft der Berater zuerst, ob das Verhalten schon steht. Ein Auftrag, der auf
-  einer Vermutung ohne roten Test beruht, wird vor dem Plan geprüft.
-  `werkbank.py verwerfen <auftrag>` nimmt einen hinfälligen Auftrag zurück; die
-  Nummer seiner Kaskade bleibt vergeben, und umbenannt wird keine. Ein Auftrag, den `plan` ablehnen
-  würde, fällt schon in `stand` auf.
-- **Alte Tests im Plan:** Gleich nach dem Entwurf fährt `plan` die vorhandenen
-  Tests gegen jede Stufe. Macht ein Entwurf einen davon rot, bekommt das Modell
-  eine Runde, das zu richten; was rot bleibt, nennt ein Halt für alle Stufen auf
-  einmal, mit dem Grund. Als geändert gilt ein alter Test nur, wenn der Auftrag
-  genau diese Änderung verlangt.
-- **Was git kennt:** Die Tests des T.E.A.M. laufen in einer Kopie mit dem, was
-  git kennt, im Plan, im Bau und in der vollen Suite. Was dein Programm beim
-  Ausprobieren im Projektordner anlegt, stört sie nicht, und der Berater
-  löscht es nicht.
-- **Ausprobieren:** `handabnahme` legt die Datei an und sagt dem Berater, was
-  die Kaskaden seit dem letzten Mal zusagen und wie er es dir vorlegt. Die
-  Schritte rufen dein Programm, wie du es benutzt; das Kit prüft sie, bevor du
-  sie siehst.
-- **Nichts still:** Ein Fehler am Kit geht mit `./kit-melden.sh` ans Kit, und
-  eine geänderte Kit-Datei nennen Startprüfung und `team-status`.
+Ein lokales Modell vergisst und rät; darum hängt nichts an seinem Gedächtnis. **Stützen ohne Modell** rechnen den
+Stand aus Git, Protokoll und Beutebuch nach, und der Berater richtet sich nach ihnen: `stand` nennt den nächsten
+Schritt und nach einem Halt die Ursache, `fakten` belegt jede Antwort des Abschlusses, behobene Funde erkennt das Kit
+selbst, und `handabnahme` prüft die Schritte zum Ausprobieren, bevor du sie siehst. Ein Fehler am Kit geht mit
+`./kit-melden.sh` ans Kit.
 
 ### Die Befehle des local kit
 
-Die Läufe fährt der Berater auf deine Freigabe, oder du fährst sie selbst, als
-fertige Zeile aus `stand`. Die Stützen fährt der Berater immer selbst; einen
-ihrer Befehle gibt er dir nie zum Abtippen.
+Die Läufe fährt der Berater auf deine Freigabe, oder du fährst sie selbst, als fertige Zeile aus `stand`:
 
 | Befehl | Wirkung |
 |---|---|
-| `./architekt.sh plan <auftrag> && ./architekt.sh aushaertung <plan>` | Lauf: Plan, Abnahmetests und die Sequenz der Kaskade |
-| `bash <planstamm>/sequenz.sh` | Lauf: die Kaskade bauen, prüfen und abschließen; nach einem Halt fährt derselbe Befehl weiter |
-| `./architekt.sh abschluss <plan>` | Lauf: das Abschluss-Doc, nachdem der Berater die Fragen mit dir beantwortet hat |
-| `./team-status.sh --rollen-abschluss <N> <domäne>` | Lauf: die Kosten der Kaskade buchen, samt Commit des Ledgers |
-| `python3 team/werkbank/werkbank.py stand` | Stütze: wo die Kaskade steht, der nächste Schritt und die Zeile für den Lauf |
-| `python3 team/werkbank/werkbank.py fakten <plan>` | Stütze: die Belege der nächsten offenen Antwort im Abschluss |
-| `python3 team/werkbank/werkbank.py handabnahme` | Stütze: das Ausprobieren nach der Buchung, mit den Schritten für dich |
-| `python3 team/werkbank/werkbank.py suite` | Stütze: die Tests des Projekts, wie das T.E.A.M. sie fährt, in einer Kopie mit dem, was git kennt |
-| `python3 team/werkbank/werkbank.py doppel HM-<n> --setzen` | Stütze: einen bewiesen behobenen Fund auf überholt setzen; Franks Test wird Regressionstest |
-| `python3 team/werkbank/werkbank.py verwerfen <plan>` | Stütze: einen Plan wegräumen, solange keine Stufe gebaut ist; mit `<auftrag>` den ganzen Auftrag zurücknehmen |
-| `python3 team/werkbank/werkbank.py fahren` | Der Berater fährt die Zeile aus `stand` auf deine Freigabe |
-| `python3 team/werkbank/werkbank.py consultant` | Der Berater für Cline: ein Vermittler zum lokalen Modell; Cline startet ihn in tmux selbst |
+| `./architekt.sh plan <auftrag> && ./architekt.sh aushaertung <plan>` | Plan, Abnahmetests und die Sequenz der Kaskade |
+| `bash <planstamm>/sequenz.sh` | die Kaskade bauen, prüfen und abschließen; nach einem Halt fährt derselbe Befehl weiter |
+| `./architekt.sh abschluss <plan>` | das Abschluss-Doc, nachdem die Fragen beantwortet sind |
+| `./team-status.sh --rollen-abschluss <N> <domäne>` | die Kosten der Kaskade buchen, samt Commit |
+| `python3 team/werkbank/werkbank.py stand` | wo die Kaskade steht und was als Nächstes kommt |
+| `python3 team/werkbank/werkbank.py consultant` | der Berater für Cline (Cline startet ihn in tmux selbst) |
 | `python3 team/werkbank/werkbank.py einstellen` | Hoster, Adresse, Schlüssel und Modell je Rechner |
-| `python3 team/werkbank/werkbank.py --hilfe` | Alle Verben der Werkbank mit ihren Exit-Codes |
+| `python3 team/werkbank/werkbank.py --hilfe` | alle Befehle der Werkbank mit ihren Exit-Codes |
 
-**Was die Exit-Zahl eines Laufs sagt:** `0` fertig · `46` offen, an dich — am
-Ende des Baus der normale Gang, der Abschluss hat seine Fragen angelegt · `42`
-das Modell war nicht erreichbar, meist lief der Berater noch · `47` nicht
-quittiert, ein Lauf schrieb, wo er nicht durfte · `1` ohne Ergebnis, etwa ein
-Plan, dessen Prüfung rot blieb · `2` falsch bedient, es lief nichts · `130` mit
-Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
+**Exit-Zahlen:** `0` fertig · `46` offen, an dich (am Ende des Baus der normale Gang) · `42` das Modell war nicht
+erreichbar · `47` nicht quittiert · `1` ohne Ergebnis · `2` falsch bedient, es lief nichts · `130` mit Strg+C
+abgebrochen.
 
 ### Wie das local kit entstanden ist
 
-Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
-einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S84, und seit dem 2026-12-08 im Feld, ganz
-lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
-Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
-[Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
-
-| Wellen | Was | Anlass |
-|---|---|---|
-| S1 bis S6 | Bau, Prüfrollen und Architekt über ein Programm statt über die Agenten-CLI; der Zuruf `--lokal`, `--openrouter` oder `--entfernt` für einen Lauf; die Werkbank im Kit (`install --lokal`); der Rückkanal als Pflicht | die Werkbank aus `Feld H` |
-| S7 bis S15 | Der Berater in Cline, mit Briefing, `stand` und `fakten`; eine Verantwortung je Kaskade; Bash als Sprache des Produkts; Wissen je Sprache, `shellcheck` und `ruff` im Bau; `AGENTS.md` statt `CLAUDE.md` und das [Howto](doku/howto-lokal-mit-cline.md) | `Feld J`, das erste Projekt ganz lokal |
-| S16 bis S23 | Die Werkbank zeigt, was sie tut; Stufen in Bash halten; der Berater verliert keine Stunden mehr an Denken; einen Fund, den ein Fix schon behoben hat, erkennt das Kit selbst | die ersten Kaskaden im nächsten Projekt des local kit |
-| S24 bis S36 | Der Berater wird geführt: `stand` nennt jeden Schritt und die Zeile für den Menschen; Cline startet den Berater; Plan mit Aushärtung und die Sequenz je als ein Befehl; eine Kaskade füllt meist 3 bis 5 Stufen; die Werkbank je Rechner einstellen; die volle Suite nach dem Bau; nach einem Abbruch fährt derselbe Befehl weiter | dasselbe Projekt, Kaskade 2 bis 6 |
-| S37, S39, S40 | Der Berater fährt auf Freigabe: Er fragt vor jedem Lauf mit A, B oder C (als Liste), hält nach einem Halt an und fährt die Zeile aus `stand` im selben Terminal wie von Hand | Wunsch des Owners nach Kaskade 5 |
-| S38, S41 | `plan` sagt, wenn rote Tests nur nach anderen Tests rot sind und wer eine Datei im Projekt anlegt, passt diese Tests an, wenn der Auftrag sie nennt, und nennt im Plan eine Stufe, die entfiel; `stand` nennt die Entscheide neben eskalierten Funden und eine Lücke in den Nummern der Kaskaden | dasselbe Projekt, die Kaskade nach Kaskade 6 |
-| S42 | Behebt eine Kaskade einen eskalierten Fund, fragt der Berater den Menschen mit A, ihn auf überholt zu setzen, und Franks Test wird Regressionstest; am Ende fragt er mit A, B, C, statt Befehle zum Abtippen zu geben | der Abschluss derselben Kaskade |
-| S43 | Nach jeder Kaskade, die den Produktivcode geändert hat, probiert der Mensch aus, was gebaut ist, bevor die nächste beginnt: Der Berater legt kurze Schritte vor und fragt mit A (passt), B (etwas stimmt nicht) oder C (später) | ein Wunsch des Owners nach derselben Kaskade |
-| S44 | Meldet `plan`, eine Stufe bringe nichts Neues, prüft der Berater zuerst, ob das Verhalten schon steht; eine Vermutung ohne roten Test prüft er, bevor ein Auftrag auf ihr aufbaut; `verwerfen` nimmt einen hinfälligen Auftrag zurück | der Anfang der Kaskade danach |
-| S45 | Den Befehl zum Ausprobieren fährt der Berater selbst; eine zurückgenommene Kaskade behält ihre Nummer, und keine wird umbenannt; nach einem Neustart liest er zuerst den Stand | was nach dem Update auf S43 und S44 geschah |
-| S46 | Vor der Frage zum Selbst-Fahren sagt der Berater, wo die Kaskade steht, was der Lauf tut und wie lange er dauert; einen Auftrag, den `plan` ablehnen würde, lässt `stand` vorher richten | ein Bild des Owners nach der ersten Handabnahme |
-| S47 | `plan` prüft die alten Tests aller Stufen gleich nach dem Entwurf und gibt dem Modell eine Runde, sie grün zu halten; ein Halt sagt, woran ein Test rot ist; als geändert gilt ein alter Test nur, wenn der Auftrag genau diese Änderung verlangt | fünf Läufe von `plan` ohne Plan, für den Owner „sehr unbefriedigend“ |
-| S48 | Den Hinweis nach einem Lauf trägt jede Anfrage bis zu deiner nächsten Eingabe; die Tests des T.E.A.M. sehen überall, was git kennt, auch im Bau und in der vollen Suite (`werkbank.py suite`); „Bestand rot“ nennt vorn, was rot ist; die Schritte der Handabnahme rufen dein Programm, und das Kit prüft sie | der Bau einer Kaskade: Der Berater wartete auf einen Lauf, der zu Ende war, und löschte eine Datei des Menschen |
-| S49 | Vor jeder Antwort des Beraters stehen Datum und Uhrzeit; das Modell sieht sie nicht | Wunsch des Owners: „Timestamps in Cline“ |
-| S50 | Startet der Berater neu, sagt ihm das Kit, wie LM Studio bis eben war; LM Studio steuert nur das Kit; was du von deinem Lauf berichtest, ist für ihn die Tatsache; die Handabnahme nimmt alles, was du nach deinem Buchstaben schreibst, und prüft, ob Schritt 1 startet | die Handabnahme einer Kaskade: Der Berater erklärte, was du sahst, mit einem Absturz, den er selbst ausgelöst hatte |
-| S51 | Nach 30 Minuten ohne Anfrage beendet sich der Berater selbst, wie mit Strg+C, und lädt LM Studio nach, gilt die Frist des Kits; ein Auftrag darf einen Text wegfallen lassen; eine Meldung ans Kit nennt keinen Teil des Projektnamens, und der Berater pusht das Kit nie | der Lauf danach: Das Modell lag 37 Minuten ohne Anfrage auf der Karte, `plan` hielt an einem Text, der wegfallen sollte, und eine Meldung ging mit Teilen des Projekts ins öffentliche Repo |
-| S52 | Wie LM Studio vor dem Start des Beraters war, sagt ihm jede Anfrage bis zum nächsten Lauf; nach einem Update fährt er den Lauf selbst neu, statt dir die Zeile zu geben; nach einer Verdichtung durch Cline fährt ein angehaltener Lauf erst nach deiner neuen Antwort | die Handabnahme danach: Der Berater sah den Hinweis auf LM Studio nur einmal und schnitt die nächste Kaskade auf eine falsche Ursache, gab nach einem Update die Zeile zum Abtippen, und ein angehaltener Plan lief ohne neue Antwort noch einmal |
-| S53 | Der Berater stellt eine Frage je Nachricht, nur mit den Buchstaben, die es gibt; probierst du etwas aus, während LM Studio aus war, fragt er dich, was du willst, statt eine Kaskade darauf zu bauen; das Kit sagt ihm, von wann bis wann LM Studio aus war | die Handabnahme danach: drei Fragen in einer Nachricht mit „jeweils A, B oder C“, ein Versuch ohne LM Studio als Grund für die nächste Kaskade, ein Hinweis auf eine falsche Zeit bezogen |
-| S54 | Beim Installieren zeigt auch die Suite der Werkbank ihren Fortschritt, wie die Regressionstests | die Installation danach: minutenlang keine Ausgabe, der Installer sah eingefroren aus |
-| S55 | Das local kit installiert unter Linux nur die bash-Bahn; der Installer nennt am Ende die Bahnen, und ein Update stellt sie um: nur bash, nur pwsh oder beide; die Anleitung erklärt die Fragen des Installers mit Beispielen, für Linux und Windows | die Installation danach: In zwei Feldern lag die pwsh-Bahn, die unter Linux niemand fährt, und die Antworten für den Installer standen nur im Chat |
-| S56 | Mit `--lokal` fragt der Installer nur Zweck, Sprache, Technik und Auslieferung, stellt alle sechs Rollen auf `lokal`, committet die Einrichtung selbst und nennt am Ende nur den Befehl für den Berater; die Anleitung erklärt die vier Fragen mit Beispielen, auch die Auslieferung, und wie du ein Projekt löschst, um von vorn anzufangen | die Installation danach: Die Rollen standen auf `entfernt`, die Auslieferung war ein TODO ohne Beispiel, und die Schlussmeldung nannte die Schritte für Claude Code |
-| S57 | Karten für Python zu sqlite und zu REST, als Server und als Abruf, nur mit der Standardbibliothek; ein Test fährt ihre Beispiele | Wunsch des Owners für das nächste Feld: Python mit sqlite-Datenbank und Bedienung im Browser |
-| S58 | Nach jeder Kaskade ein Diagramm des Programms aus dem Code: der Aufbau (Module, Aufrufe, Datenbank, REST, Dateien) und die Kaskaden; grün ist, was neu ist; die Handabnahme legt es vor | Wunsch des Owners: nach jeder Kaskade ein Diagramm, ausgebaut und vorgelegt |
-| S59 | Der Berater zieht von selbst in tmux, im selben Terminal, und Cline startet ihn nur dort neu, nie in einem anderen Terminal | im Feld lief er ohne tmux, und Cline konnte ihn nach 30 Minuten Leerlauf nicht wieder starten |
-| S60 | Ein neuer Einstieg in Python ohne Startblock scheitert im Bau; eine Stufe darf ihn nachtragen; `plan` nimmt eine Naht, die das Modell wie ein Paket schreibt | die Handabnahme danach: Der Aufruf tat nichts, und der Plan, der den Startblock nachtragen sollte, hielt zweimal |
-| S61 | `plan` darf den Startblock in einer Stufe anlegen; der Bau verlangt ihn auch beim Ändern; ein neues `# noqa` ist ein Befund; die Handabnahme warnt vor einem Einstieg ohne Startblock; die Zeiten ohne LM Studio nur bei einem Programm mit Modell; `from src import …` richtet der Testschreiber | eine Analyse auf Wunsch des Owners: Kaskade 1 und 2 im nächsten Feld |
-| S62 | Kennt Cline das Terminal des Beraters nicht (gleich nach einem Update, nach einem Neustart von VSCodium), gilt das einzige Terminal mit tmux im Projekt als seins; bei zweien rät es nicht | nach dem Update auf S61 startete Cline den Berater nicht mehr |
-| S63 | Das Diagramm zeigt die Kaskaden in einer Linie und jeden Text ganz; ein Test des Modells lädt das Programm auch ohne `pythonpath`; eine Vermutung, deren Test nie lief, probiert der Berater aus, bevor er etwas empfiehlt | Kaskade 3 im Feld: das Diagramm schnitt Text ab, und drei echte Fehler blieben Vermutungen, die das Kit nicht weiter verfolgen ließ |
-| S64 | Spontane Frank-Fixes: Einen Fehler, den der Mensch meldet oder den eine Vermutung zeigt, behebt Frank ohne Kaskade, mit rotem Test und Fix; zwischen zwei Kaskaden legt der Berater die ungeprüften Vermutungen vor | der Owner: Das local kit kennt noch keine spontanen Frank-Fixes, Prio 1 |
-| S65 | Jeder Frank-Fix steht als eigener Kasten im Diagramm, das nach dem Fix neu entsteht; die Frage vor dem Frank-Fix spricht vom Frank-Fix; ein Fehler, der doppelt in der Datei steht, läuft nur einmal | der erste Frank-Fix im Feld: die Frage sprach von der Kaskade, und zwei Fehler wurden zweimal behoben |
-| S66 | Der Commit je Fehler eines Frank-Fix sagt, wie es ausging; Tests geben `main` nur Texte, wie die Kommandozeile | die Analyse des ersten Frank-Fix: „erledigt“ stand auch bei einem eskalierten Fehler, und ein schiefer Test verbog den Code |
-| S67 | Fragt ein Programm einen Dienst im Netz ab, steht seine echte Antwort im Auftrag, sonst hält `plan` an; eine Vermutung, die sich beim Ausprobieren nicht zeigt, vermerkt der Berater selbst | Kaskade 4 im Feld: Der Auftrag beschrieb die Antworten des Dienstes aus dem Gedächtnis, alle Tests waren grün, und erst die Handabnahme mit dem echten Schlüssel zeigte den Fehler |
-| S68 | Der Berater sucht im Netz, über DuckDuckGo ohne Konto und Schlüssel, und zieht aus der Doku eines Dienstes die Beispielantworten, gekürzt für das kleine Fenster des Modells | Wunsch des Owners, Prio 1: „Suchmaschine und REST API Dokus finden und nutzen“; der Berater hatte keine Suchmaschine und fand die Doku nicht |
-| S69 | `plan` zählt einen zitierten Text, der bleibt, wie er ist, als da; jeder neue Test wird neu geschrieben, wenn seine Attrappe Felder erfindet, die die echte Antwort nicht hat, und Harry und Marv sehen die echte Antwort | Kaskade 5 im Feld: `plan` lief dreimal, und Harry erfand eine Form der Antwort, für die Frank toten Code baute |
-| S70 | Ein Frank-Fix passt auf Freigabe des Menschen einen alten Test an, den Axel als Ursache nennt; das Kit prüft je Versuch, dass sich darin nur ändert, was der Fix rot macht | Kaskade 5 im Feld: zwei Funktionen in einer Datei, aber eine ganze Kaskade, weil ein Frank-Fix keinen Test einer Kaskade ändern durfte |
-| S76 | Der Frank-Fix findet die Notiz in jeder Form, die das Kit nennt; was über die Brücke zu Node hochkommt, eine Ausnahme, ein Abbruch oder ein Hängen, zählt als Fehler des Codes; das Diagramm zeigt den Aufbau für jede Sprache des Kits, in JavaScript mit Seite und Stil, in Flutter mit dem Bildschirm | Die erste Kaskade des ersten Projekts in JavaScript: Der Frank-Fix endete vor dem Lauf, ein Test, der Node abbrechen ließ, galt als kaputt, und das Diagramm zeigte nur einen Hinweis auf Python |
-| S77 | Die Brücke zu Node trägt NaN, Infinity und undefined; nennt Axel den Reproducer selbst als Ursache, sagt das Kit den Weg; nach einem Halt sieht der Berater die Meldung aus dem Terminal; in der Handabnahme darf der Mensch einfügen, was er sieht, Text oder Bild; ein Diagramm ohne Neues behält sein Grün | Die zweite Kaskade des ersten Projekts in JavaScript: Ein Test zu NaN kam nie bis zum Code, Frank und Axel versuchten es umsonst, der Frank-Fix danach hielt, ohne dass der Berater den Grund sah, und der Owner wollte Text oder Bild einfügen |
-| S78 | Gibt es die Seite noch nicht, probiert der Mensch in der Handabnahme die Module in Node aus; ein Strich in der Zeile funktion heißt keine Funktion; `wissen` kennt javascript als Namen für js | Die Kaskaden 3 und 4 des ersten Projekts in JavaScript: Nach einer Kaskade nur mit Logik sah der Mensch im Browser eine Liste mit einer Datei, ein Schnitt hielt an „funktion: –“, und der Berater suchte die Karten unter javascript |
-| S79 | In einem Projekt in JavaScript liegen neue Dateien in Ordnern nach Aufgabe (`logik/`, `oberflaeche/`, `stil/`), und `werkbank.py ordnen` sortiert ein bestehendes Projekt einmal um, erst in einer Kopie geprüft; Berater, Plan, Marv und Testschreiber prüfen Spielstände so, wie das Programm sie erzeugt | Kaskade 5 des ersten Projekts in JavaScript: Der Owner sah alle Dateien nebeneinander in `src/`, und die Seite zeigte das Passen im echten Spiel nie, weil die Tests nur Spielstände prüften, die das Spiel nie erzeugt |
-| S80 | Die Probe für PHP: zehn typische Aufgaben, geprüft mit `php -l` und Prüfskripten in PHP, ohne PHPUnit; `werkbank.py probe php` | Wunsch des Owners: PHP als nächste Sprache, im nächsten Projekt: zehn von zehn Aufgaben gelöst, acht im ersten Versuch |
-| S81 | `werkbank.py ordnen` ordnet auch vor dem Plan der nächsten Kaskade und passt deren Auftrag an; der Testschreiber bekommt die Pfade des Projekts und rechnet keine Stellung im Kopf nach; `stand` nennt den Grund eines Halts ganz | Kaskade 6 des ersten Projekts in JavaScript: Vier Läufe von plan hielten in zehn Stunden, `ordnen` lief nie, sieben Antworten blieben leer |
-| S82 | `starte` nimmt den Zustand, mit dem es beginnt, damit ein Test mitten im Spiel anfängt; der Testschreiber liest die Module, die die Datei der Stufe lädt, und die vorhandenen Tests derselben Funktionen; ein geänderter import lässt das Modul in der Selbstprüfung weiter laden; `stand` sagt nach einem Strg+C, was im Lauf vorher schiefging; die Notiz zu einer leeren Antwort zeigt das Ende des Denkens; der Testschreiber denkt höchstens rund vier Minuten | Der zweite Anlauf von Kaskade 6 im ersten Projekt in JavaScript: 66 Minuten, vier leere Antworten, angehalten mit Strg+C |
-| S83 | `fakten` sagt, was seit dem letzten Closeout zu einer Vermutung entschieden ist, und dass die vorgemerkte Nummer eines Entwurfs nicht der Fund mit derselben Nummer ist; die Handabnahme verspricht einen seltenen Zustand nicht nach „ein paar Zügen“ | Der letzte Lauf von Kaskade 6 im ersten Projekt in JavaScript, danach abgeschlossen: Der Berater nannte eine verworfene Vermutung eingelöst, weil ein neuer Fund ihre Nummer trug; ein Passen kommt nur in jeder dritten Partie, meist kurz vor Schluss |
-| S84 | Das Kit lernt PHP mit MariaDB: Seiten, die PHP auf dem Server baut, ohne Composer; die Tests bleiben pytest und rufen den Code über eine Brücke zu PHP, laden Seiten über den eingebauten Server und bekommen je Test eine leere Datenbank auf einem eigenen Server von MariaDB; acht Karten und eine eigene Mindestqualität im Bau | Wunsch des Owners für das nächste Projekt: Seiten mit einer Datenbank, „mit MariaDb statt sqlite“; die Probe davor löste zehn von zehn Aufgaben in PHP und drei von drei mit MariaDB |
-| S75 | Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript, ohne Pakete; die Tests bleiben pytest und rufen den Code über eine Brücke zu Node, auch die ganze Seite mit ihren Klicks; neun Karten zum Nachschlagen und eine eigene Mindestqualität im Bau | Wunsch des Owners: das Frontend als nächste Sprache; die Probe davor löste zehn von zehn Aufgaben |
-| S74 | Bevor das Kit eine neue Sprache lernt, prüft `werkbank.py probe`, ob das lokale Modell sie trägt: zehn typische Aufgaben mit Tests | Die nächste Sprache, das Frontend in HTML, CSS und JS: zehn von zehn Aufgaben im ersten Versuch |
-| S73 | Harry und Marv sehen im Diff, welche Funktion sich geändert hat; meldet einer eine Änderung, die es nicht gab, prüft das Kit seinen Test ohne Modell am Stand vor der Kaskade, und Frank behebt dann nichts | Das Ende von Kaskade 7 im Feld: Ein Fund nannte eine alte Funktion geändert, und sein Fix entfernte richtige Fehlerbehandlung |
-| S72 | Nach einem Halt gilt dein A weiter: Der Berater richtet, was er darf, sagt es dir in einem Satz und fährt weiter, bis derselbe Befehl dreimal hielt; `plan` kennt Platzhalter wie `{name}` in den Texten des Auftrags | Kaskade 7 im Feld: `plan` hielt zweimal an einem Text mit Platzhaltern, den der Code richtig schrieb, und der Berater fragte zweimal neu, ob er fahren soll |
-| S71 | Harry und Marv sehen, was schon gemeldet und noch offen ist, mit der Stelle im Code, und melden es nicht noch einmal; die Belege des Closeouts nennen je Stufe die Fälle des Abnahmetests | Kaskade 6 im Feld: Von zwölf Funden waren sieben Doppel desselben Fehlers, und der Closeout nannte einen Punkt offen, den ein Test belegte |
+Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S84, und seit dem 2026-12-08 im
+Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
+steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
+[Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
 
 ### Was belegt ist — und was noch fehlt
 
-**Belegt im Feld:**
+**Belegt im Feld:** `Feld H`, die Herkunft der Werkbank (42 Kaskaden, zuletzt alle Rollen lokal auf einer Karte mit
+16 GB); `Feld J`, das erste Projekt ganz lokal mit Cline; danach das nächste Projekt des local kit (seit dem
+2026-12-11), eines in Python mit sqlite und eines in JavaScript, ein Spiel im Browser mit sechs Kaskaden. Alle drei
+sind abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
 
-- **`Feld H`**, die Herkunft der Werkbank: 42 Kaskaden bis zum 2026-12-03;
-  zuletzt liefen Bau, Plan und alle Prüfrollen lokal auf einer Karte mit 16 GB.
-  Dort lief am 2026-12-06 auch die erste Abnahmekaskade von Skizze H: Der Loop
-  des Kits startete und quittierte beide lokalen Stufen im ersten Versuch.
-- **`Feld J`**, das erste Projekt ganz lokal mit Cline: eine Kaskade, gebaut
-  und abgeschlossen am 2026-12-10; danach ließ der Owner es löschen, um von
-  vorn anzufangen.
-- **Das nächste Projekt des local kit**, seit dem 2026-12-11: sieben Kaskaden
-  gebaut und abgeschlossen. Seit dem 2026-12-15 fährt der Berater dort die
-  Läufe auf Freigabe selbst; jede Welle ab S16 kam aus einer Analyse seiner
-  Sitzungen.
-- **Das erste Projekt in JavaScript**, ein Spiel im Browser, vom 2026-12-23
-  bis zum 2026-12-25: sechs Kaskaden gebaut, vom Owner im Browser abgenommen
-  und abgeschlossen; danach ließ er es löschen. Was es zeigte, kam mit S76 bis
-  S79 und S81 bis S83.
+**Noch offen:** PHP mit MariaDB ist gebaut (`BL-582`), das erste Projekt damit kommt als Nächstes. Unter Windows legt
+`install.ps1 -Lokal` das local kit an; selbst fahren gibt es nur unter Linux, und was ohne `pwsh` blind geschrieben
+ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md). Weitere Sprachen (Dart/Flutter, `BL-396`),
+Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Noch nicht belegt oder offen:**
-
-- **Windows:** `install.ps1 -Lokal` legt das local kit an, und die Suite der
-  Werkbank ist unter Windows grün gelaufen. Selbst fahren gibt es nur unter
-  Linux, PowerShell als Sprache des Produkts lernt die Werkbank erst
-  (`BL-387`), und was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte,
-  steht in [plans/windows-nachweis.md](plans/windows-nachweis.md).
-- **PHP mit MariaDB** ist gebaut (`BL-582`, S84); das erste Projekt damit kommt als
-  Nächstes. **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
-  Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
-  denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
-  zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
-  Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).
-
-**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit.
-Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
-gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
-Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (502 Einträge), der Rest in
-[plans/backlog.md](plans/backlog.md).
+**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (502 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -891,8 +682,8 @@ kommen die Backlog-Einträge `BL-1`…`BL-601`; was davon behoben ist, steht im
   längsten laufen `Feld A` (33 Kaskaden) und `Feld H` (42 Kaskaden). Unter
   Windows auf der pwsh-Bahn kommen `Feld B`, `Feld F` und `Feld I` dazu, unter
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
-  lokal mit Cline liefen `Feld J` (eine Kaskade) und das nächste Projekt des
-  local kit (sieben). Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
+  lokal mit Cline liefen `Feld J` (eine Kaskade) und drei weitere Projekte des
+  local kit, zuletzt eines in JavaScript. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
   `BL-601`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
