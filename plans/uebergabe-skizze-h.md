@@ -795,6 +795,7 @@ Geblieben sind die Zahlen, Pfade und Feld-Kürzel, die `kit-readme-pruefen.py` n
 andere Dateien verweisen. Das Howto bleibt ausführlich (der Owner: „Sowas muss im howto ausreichend verständlich und
 ausführlich mit Beispielen hinterlegt sein!“); die Dokumentation für den Weg mit Claude Code ist nicht angefasst.
 Geprüft: `kit-readme-pruefen.py` deckungsgleich, die Tests des Kits, die die README lesen, grün.
+Nachweis: `kit-test.sh` am gepushten Stand `33151b2` grün, 18:49 bis 19:22 (1953 s), die Zahlen im README gemessen.
 
 ## S84 — Das Kit lernt PHP mit MariaDB (gebaut am 2026-12-25)
 
