@@ -1419,3 +1419,4 @@ A. Die Belege des Abschlusses sagen jetzt, was seither zu einer Vermutung entsch
 vorgemerkte Nummer nicht der Fund mit derselben Nummer ist (`BL-600`); die Handabnahme verspricht einen seltenen
 Zustand nicht nach „ein paar Zügen“ (`BL-601`). Danach ist das erste Projekt in JavaScript abgeschlossen und
 gelöscht; als Nächstes steht nach dem Wort des Owners ein Projekt in PHP an (`BL-582`).
+Nachweis grün.

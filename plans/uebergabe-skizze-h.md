@@ -848,6 +848,22 @@ als Fehler des Codes (S76, S77), Text oder Bild in der Handabnahme (S77), die Mo
 gibt (S78), Ordner nach Aufgabe und `werkbank.py ordnen` (S79), kein Kopfrechnen an Stellungen (S81), die Naht in
 `starte`, was der Testschreiber liest und die Grenze für das Denken (S82).
 
+Geprüft vor dem Commit: die neue Datei `geteilt/werkbank/tests/test_bl600_bl601_s83_was_kaskade_6_zuletzt_zeigte.py`
+mit 17 Tests. Die Werkbank-Suite: 3586 grün, 13 übersprungen. Die Kit-Suite: 2648 grün, `test_bl173` rot wie vor
+dieser Welle. Gegenprobe: 18 Rückdrehungen, je einzeln, alle 18 rot, ohne Rückdrehung grün. ruff ohne neue Meldung,
+der Zitat-Lint ruhig, `kit-readme-pruefen.py` deckungsgleich (501 Einträge, höchste Nummer `BL-601`).
+
+Nachweis: `kit-test.sh` am gepushten Stand `3f94ca3` grün, 15:43 bis 16:16 (1993 s): die Regression 2057 grün, die
+Werkbank in der Installation 3525 grün, mit `--lokal` 2068 grün, die Zahlen im README gemessen (265 Testdateien, 3122
+Fälle, 340 Dateien), die Selbstverifikation des Kits grün.
+
+**Entfernt am 2026-12-25 um 15:42**, auf das Wort des Owners: der Ordner von `Feld M`, nach dem Commit der
+Erkenntnisse (`6c596c3`, `3f94ca3`) und vor ihrem Push. Er hatte keine Kopie auf GitHub; auch die Kopien des Feldes,
+an denen S81 bis S83 nachgebaut und geprobt wurden, sind gelöscht. Vorher hatte sich der Berater um 15:35 selbst
+beendet, nach 30 Minuten ohne Anfrage (`BL-514`): Modell entladen, LM Studio aus, die Karte frei. Die Sitzungen von
+Cline, die Logs von LM Studio und die gesicherten Terminals liegen außerhalb und bleiben. Als Nächstes steht nach dem
+Wort des Owners vom 2026-12-23 ein Projekt in PHP an (`BL-582`); vor dem Bau die zwei Fragen aus dem Eintrag.
+
 
 ## S82 — Was der zweite Anlauf von Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-25)
 
