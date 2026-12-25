@@ -1420,3 +1420,5 @@ vorgemerkte Nummer nicht der Fund mit derselben Nummer ist (`BL-600`); die Handa
 Zustand nicht nach „ein paar Zügen“ (`BL-601`). Danach ist das erste Projekt in JavaScript abgeschlossen und
 gelöscht; als Nächstes steht nach dem Wort des Owners ein Projekt in PHP an (`BL-582`).
 Nachweis grün.
+
+**Entschieden am 2026-12-25**, für das nächste Projekt: Seiten, die PHP auf dem Server baut, mit einer Datenbank. Der Owner, wörtlich: „Ja genau aber mit MariaDb statt sqlite.“ Vorher baut das Kit PHP und MariaDB ein (`BL-582`), mit einer Probe gegen MariaDB.

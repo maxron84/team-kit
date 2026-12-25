@@ -381,7 +381,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   (`BL-387`), und was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte,
   steht in [plans/windows-nachweis.md](plans/windows-nachweis.md).
 - **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
-  PHP (`BL-582`, die Probe trägt) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
+  PHP mit MariaDB (`BL-582`, die Probe für PHP trägt) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
   denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
   zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
   Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).

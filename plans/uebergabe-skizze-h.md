@@ -864,6 +864,13 @@ beendet, nach 30 Minuten ohne Anfrage (`BL-514`): Modell entladen, LM Studio aus
 Cline, die Logs von LM Studio und die gesicherten Terminals liegen außerhalb und bleiben. Als Nächstes steht nach dem
 Wort des Owners vom 2026-12-23 ein Projekt in PHP an (`BL-582`); vor dem Bau die zwei Fragen aus dem Eintrag.
 
+**Entschieden am 2026-12-25 um 16:1x.** Gefragt, kurz und „for dummies“, wie das nächste Projekt aussehen soll: A Seiten
+im Browser, die PHP baut, die Daten in einer kleinen Datenbank (empfohlen, mit einem Beispiel); B dasselbe mit den
+Daten in einer Datei; C die Seite in JavaScript, PHP liefert nur die Daten. Der Owner, wörtlich: „Ja genau aber mit MariaDb statt sqlite.“
+Also A mit MariaDB: Die Seiten baut PHP auf dem Server, die Datenbank ist MariaDB über PDO. Auf der Maschine fehlen
+dafür MariaDB (Kandidat 11.8.9), `pdo_mysql` und `mbstring`; der Owner installiert sie selbst
+(`sudo apt install mariadb-server php-mysql php-mbstring`). Was die Welle zu `BL-582` dazu braucht, steht im Eintrag.
+
 
 ## S82 — Was der zweite Anlauf von Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-25)
 
