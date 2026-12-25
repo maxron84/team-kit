@@ -127,14 +127,16 @@ Hoster, Adresse, Schlüssel und Modell stellt `werkbank.py einstellen` je Rechne
 ein, nie im Repo. Die Karte trägt **immer nur ein Modell**: Während ein Lauf
 das Modell braucht, gibt der Berater es ab und nimmt es danach wieder.
 
-**Sprachen des Produkts** sind **Python, Bash und JavaScript** (eine Seite im
-Browser in HTML, CSS und JavaScript, ohne Pakete, `BL-395`), jede mit Karten im
+**Sprachen des Produkts** sind **Python, Bash, JavaScript und PHP** (eine Seite im
+Browser in HTML, CSS und JavaScript, ohne Pakete, `BL-395`; Seiten, die PHP auf
+dem Server baut, mit einer Datenbank in MariaDB, `BL-582`), jede mit Karten im
 Wissen je Sprache, die das Modell beim Planen bekommt (`werkbank.py wissen bash`).
 Für Python gibt es auch Karten zu sqlite und zu REST, als Server und als Abruf,
-nur mit der Standardbibliothek (`BL-534`, `BL-535`). Jede weitere Sprache kommt
-erst nach einer Probe mit dem lokalen Modell (`werkbank.py probe`, `BL-394`):
-als Nächstes PHP, dann Dart/Flutter, zuletzt PowerShell auf der
-Windows-Maschine (`BL-582`, `BL-396`, `BL-387`).
+nur mit der Standardbibliothek (`BL-534`, `BL-535`). Die Tests eines Projekts in
+PHP bekommen eine eigene Datenbank auf einem Server von MariaDB zum Wegwerfen;
+die des Menschen fasst kein Test an. Jede weitere Sprache kommt erst nach einer
+Probe mit dem lokalen Modell (`werkbank.py probe`, `BL-394`): als Nächstes
+Dart/Flutter, zuletzt PowerShell auf der Windows-Maschine (`BL-396`, `BL-387`).
 
 ### Schnellstart
 
@@ -297,7 +299,7 @@ Strg+C abgebrochen. Mit „Exit N“ in Cline weiß der Berater, was zu tun ist.
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade
 einzelne Stufen baute; ihre Überführung ins Kit ist **Skizze H**, gebaut in
-Wellen seit dem 2026-12-06, S1 bis S83, und seit dem 2026-12-08 im Feld, ganz
+Wellen seit dem 2026-12-06, S1 bis S84, und seit dem 2026-12-08 im Feld, ganz
 lokal mit Cline. Jede Welle steht mit Anlass, den Worten des Owners und
 Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 [Roadmap-Skizzen](plans/roadmap-skizzen.md) und im [CHANGELOG](CHANGELOG.md):
@@ -347,6 +349,7 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
 | S81 | `werkbank.py ordnen` ordnet auch vor dem Plan der nächsten Kaskade und passt deren Auftrag an; der Testschreiber bekommt die Pfade des Projekts und rechnet keine Stellung im Kopf nach; `stand` nennt den Grund eines Halts ganz | Kaskade 6 des ersten Projekts in JavaScript: Vier Läufe von plan hielten in zehn Stunden, `ordnen` lief nie, sieben Antworten blieben leer |
 | S82 | `starte` nimmt den Zustand, mit dem es beginnt, damit ein Test mitten im Spiel anfängt; der Testschreiber liest die Module, die die Datei der Stufe lädt, und die vorhandenen Tests derselben Funktionen; ein geänderter import lässt das Modul in der Selbstprüfung weiter laden; `stand` sagt nach einem Strg+C, was im Lauf vorher schiefging; die Notiz zu einer leeren Antwort zeigt das Ende des Denkens; der Testschreiber denkt höchstens rund vier Minuten | Der zweite Anlauf von Kaskade 6 im ersten Projekt in JavaScript: 66 Minuten, vier leere Antworten, angehalten mit Strg+C |
 | S83 | `fakten` sagt, was seit dem letzten Closeout zu einer Vermutung entschieden ist, und dass die vorgemerkte Nummer eines Entwurfs nicht der Fund mit derselben Nummer ist; die Handabnahme verspricht einen seltenen Zustand nicht nach „ein paar Zügen“ | Der letzte Lauf von Kaskade 6 im ersten Projekt in JavaScript, danach abgeschlossen: Der Berater nannte eine verworfene Vermutung eingelöst, weil ein neuer Fund ihre Nummer trug; ein Passen kommt nur in jeder dritten Partie, meist kurz vor Schluss |
+| S84 | Das Kit lernt PHP mit MariaDB: Seiten, die PHP auf dem Server baut, ohne Composer; die Tests bleiben pytest und rufen den Code über eine Brücke zu PHP, laden Seiten über den eingebauten Server und bekommen je Test eine leere Datenbank auf einem eigenen Server von MariaDB; acht Karten und eine eigene Mindestqualität im Bau | Wunsch des Owners für das nächste Projekt: Seiten mit einer Datenbank, „mit MariaDb statt sqlite“; die Probe davor löste zehn von zehn Aufgaben in PHP und drei von drei mit MariaDB |
 | S75 | Das Kit lernt das Frontend: eine Seite in HTML, CSS und JavaScript, ohne Pakete; die Tests bleiben pytest und rufen den Code über eine Brücke zu Node, auch die ganze Seite mit ihren Klicks; neun Karten zum Nachschlagen und eine eigene Mindestqualität im Bau | Wunsch des Owners: das Frontend als nächste Sprache; die Probe davor löste zehn von zehn Aufgaben |
 | S74 | Bevor das Kit eine neue Sprache lernt, prüft `werkbank.py probe`, ob das lokale Modell sie trägt: zehn typische Aufgaben mit Tests | Die nächste Sprache, das Frontend in HTML, CSS und JS: zehn von zehn Aufgaben im ersten Versuch |
 | S73 | Harry und Marv sehen im Diff, welche Funktion sich geändert hat; meldet einer eine Änderung, die es nicht gab, prüft das Kit seinen Test ohne Modell am Stand vor der Kaskade, und Frank behebt dann nichts | Das Ende von Kaskade 7 im Feld: Ein Fund nannte eine alte Funktion geändert, und sein Fix entfernte richtige Fehlerbehandlung |
@@ -380,17 +383,18 @@ Nachweis in der [Übergabe](plans/uebergabe-skizze-h.md), in den
   Linux, PowerShell als Sprache des Produkts lernt die Werkbank erst
   (`BL-387`), und was die Bau-Maschine ohne `pwsh` nur blind schreiben konnte,
   steht in [plans/windows-nachweis.md](plans/windows-nachweis.md).
-- **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
-  PHP mit MariaDB (`BL-582`, die Probe für PHP trägt) und Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
+- **PHP mit MariaDB** ist gebaut (`BL-582`, S84); das erste Projekt damit kommt als
+  Nächstes. **Weitere Sprachen**, jede erst nach einer Probe mit dem Modell:
+  Dart/Flutter (`BL-396`). Dazu Karten für Deutsch, in
   denen das Modell Rechtschreibung und Ton nachschlägt (`BL-468`), ein
   zweiter Agent auf CPU und RAM (`BL-434`) und OpenCode als Alternative zu
   Cline, sobald der Owner mit Cline zufrieden ist (`BL-435`).
 
-**Offen sind 37 Einträge** im ganzen Kit; die meisten gehören zum local kit.
+**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit.
 Einer ist ein Vorschlag des Owners vom 2026-11-24: eine siebte Rolle, ein Coach
 gegen die kognitive Schuld des Menschen (`BL-358`); vor dem Bau stehen eine
 Probe von Hand und eine Skizze. Alles Abgetragene steht mit Begründung im
-[Archiv](plans/backlog-archiv.md) (501 Einträge), der Rest in
+[Archiv](plans/backlog-archiv.md) (502 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -871,7 +875,7 @@ Dafür tragen sie feste Kürzel.
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-601`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (501 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (502 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -881,8 +885,8 @@ kommen die Backlog-Einträge `BL-1`…`BL-601`; was davon behoben ist, steht im
 - **Programmiersprach- und stackagnostisch, aber python3 wird gebraucht.** Die
   Team-Werkzeuge sind Python; das ist eine Abhängigkeit der
   **Team-Infrastruktur**, nicht deines Projekts. Im local kit lernt das Modell
-  eine Sprache erst nach einer Probe: heute Python, Bash und JavaScript;
-  geplant sind PHP, Dart/Flutter und zuletzt PowerShell.
+  eine Sprache erst nach einer Probe: heute Python, Bash, JavaScript und PHP
+  (mit MariaDB); geplant sind Dart/Flutter und zuletzt PowerShell.
 - **Im Feld gelaufen, auf beiden Bahnen und ganz lokal — alles Greenfield.** Am
   längsten laufen `Feld A` (33 Kaskaden) und `Feld H` (42 Kaskaden). Unter
   Windows auf der pwsh-Bahn kommen `Feld B`, `Feld F` und `Feld I` dazu, unter

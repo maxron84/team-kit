@@ -11,6 +11,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit lernt PHP mit MariaDB: Seiten, die PHP auf dem Server baut, eine Brücke mit einer Datenbank zum
+  Wegwerfen, die Teile einer Datei aus dem Tokenizer von PHP, Karten, eine eigene Mindestqualität und der Installer**
+  (`BL-582`; Skizze H, Welle S84). Frage 2 des Installers kennt jetzt `php`: Das Produkt ist PHP 8.4 ohne Composer,
+  die Seiten liegen in `src/`, Funktionen ohne Ausgabe in `src/logik/`, der Zugriff auf die Datenbank in
+  `src/daten/`, die Datenbank ist MariaDB über PDO. Die Tests bleiben pytest und rufen den Code über die Brücke
+  (`tests/phpbruecke.py`): `rufe` ruft eine Funktion, jede Warnung von PHP zählt als Fehler; `seite` lädt eine Seite
+  über den eingebauten Server von PHP, auch mit Formular; `with datenbank() as db:` gibt jedem Test eine leere Datenbank
+  auf einem eigenen Server von MariaDB, der nur für die Tests läuft, ohne root und ohne Netz. Die Datenbank des
+  Menschen fasst kein Test an; ihre Zugangsdaten stehen in `einstellungen.ini`, die nie in git kommt. Plan, Bau,
+  Testschreiber, Frank, Harry, Marv, Axel, die Aushärtung, das Diagramm und die Handabnahme (`php -S localhost:8000
+  -t src`) kennen PHP; eine Seite schreibt eine Stufe als Ganzes. Die Werkbank prüft selbst zehn Regeln, etwa SQL nur
+  mit `?`-Platzhaltern und keine Ausgabe ohne `htmlspecialchars`. Das Howto erklärt mit Beispielen, wie man PHP und
+  MariaDB installiert und die eigene Datenbank zum Ausprobieren anlegt. Die Probe bekam drei Aufgaben mit MariaDB;
+  das lokale Modell löste alle drei.
 - **Was der letzte Lauf von Kaskade 6 in JavaScript zeigte, bevor das Projekt abgeschlossen wurde: was zu einer
   Vermutung entschieden ist, eine Nummer, die zwei Dinge trug, und ein Zustand, der selten kommt** (`BL-600` und
   `BL-601`; Skizze H, Welle S83). Mit S82 lief Kaskade 6 durch: der Plan in 17 Minuten ohne leere Antwort, jede Stufe

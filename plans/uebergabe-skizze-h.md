@@ -775,6 +775,93 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S84 — Das Kit lernt PHP mit MariaDB (gebaut am 2026-12-25)
+
+Der Owner am 2026-12-23: „PHP vor Dart Flutter, also im nächsten Projekt.“ Am 2026-12-25, nach dem Abschluss von
+`Feld M`, auf die Frage, wie das nächste Projekt aussieht, wörtlich: „Ja genau aber mit MariaDb statt sqlite.“ Also
+Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB über PDO. Auf der Maschine fehlten MariaDB,
+`pdo_mysql` und `mbstring`; er installierte sie selbst (`sudo apt install -y mariadb-server php-mysql php-mbstring`,
+„Fertig“, 16:56): MariaDB 11.8.9, der Dienst läuft, PHP 8.4 mit `pdo_mysql`, `mysqli`, `mbstring`.
+
+Der Weg wie in JavaScript (S75): Das Produkt ist PHP, die Tests bleiben pytest und rufen den Code über eine Brücke.
+Neu ist die Datenbank. MariaDB ist ein Server und keine Datei; damit kein Test die Datenbank des Menschen anfasst,
+startet die Brücke für die Tests einen eigenen Server: `mariadb-install-db` und `mariadbd` in einem Ordner unter
+`/tmp`, ohne root, ohne Netz (nur ein Socket), ohne Rechteprüfung, mit kleinem Speicher. Gemessen: bereit nach 0,7 s,
+51 MB Daten; je Test eine leere Datenbank darin, danach wieder weg.
+
+Gebaut, je mit Tests in `test_bl582_s84a_php_und_mariadb.py`:
+
+1. **Die Tabelle der Sprachen** (`wege.SPRACHEN["php"]`): Endung `.php`, Zaun `php`, Syntaxprüfung `php -l`,
+   Muster `function <name>(` und `const <NAME> =` oberster Ebene, die Mindestqualität `phpguete`; der Stil `.css`
+   als ganze Datei (`wege.GANZE["php"]`).
+2. **Die Teile einer Datei** (`phpteile.py`, dazu `php/phpteile.php`): Den Tokenizer liefert PHP selbst
+   (`PhpToken::tokenize`), kein eigener Lexer. Teile: Kopf (`<?php`, `declare`, `namespace`), import (`require_once`,
+   `use`), `const`, `function`, `class` (auch `interface`, `trait`, `enum`, mit Attributen `#[…]` und Modifikatoren),
+   Kommentare direkt darüber gehören dazu. `einsetzen` arbeitet wie `jsteile`; eine Seite (HTML oder Anweisungen
+   oberster Ebene) ersetzt die Vorlage ganz. Dazu `ausserhalb`, `zeichenketten`, `muster` (ein Wert in `"… {$x} …"`
+   als `<>`), `maske`, `syntaxfehler` (`php -l` über stdin, mit Zeile) und `vorbereitung` (php und die Brücke).
+3. **Die Mindestqualität** (`phpguete.py`, in `guete.EIGENE`): zehn Regeln ohne Composer, auf der Maske: PDO statt
+   `mysql_`/`mysqli` (PHP01), `===` statt `==` (PHP02), kein `eval` (PHP03), kein leeres `catch` (PHP04), kein
+   `var_dump`/`print_r` (PHP05), kein `extract` (PHP06), SQL nur mit `?`-Platzhaltern (PHP07), keine Ausgabe ohne
+   `htmlspecialchars` (PHP08), `require` mit `__DIR__` (PHP09), oben `declare(strict_types=1);` (PHP10).
+4. **Die Brücke** (`php/phpbruecke.py` und `php/phpbruecke.php`, im Projekt unter `tests/`): `rufe(datei, funktion,
+   *argumente, db=…)` mit `DB` als Platzhalter für die Verbindung; `PhpFehler` mit Klasse und Meldung, jede Warnung
+   von PHP ist ein Fehler (ErrorException); `strict_types` gilt für den Aufruf; NaN und INF in eigener Form;
+   `with datenbank() as db:` (eine leere Datenbank auf dem Server zum Wegwerfen, danach wieder weg); `abfrage(db,
+   sql, *werte)`; `seite(pfad, get=…, post=…, db=db)` über den eingebauten Server von PHP (`php -S`, wie die
+   Handabnahme), ohne einer Weiterleitung zu folgen; meldet PHP dabei etwas, kommt `PhpFehler`. Zuerst war
+   `datenbank` eine Fixture von pytest; die Werkbank-Suite fand dann, dass der Test der Karte die Mindestqualität für
+   Python nicht besteht (ruff F401 und F811: ein importierter Name als Parameter). Seitdem ist es ein `with`.
+5. **Plan und Bau:** `SCHNITT_PHP`, `VORLAGE_PHP`, `FOKUS_PHP` und die Runden; die Ordner stehen von Anfang an fest
+   (Seiten direkt in `src/`, `src/logik/` ohne Ausgabe und ohne Datenbank, `src/daten/` mit PDO, `src/stil/`); eine
+   Seite schreibt die Stufe ganz, ohne Zeile `funktion`; eine Vorlage beginnt mit `<?php`, besteht `php -l`, und eine
+   Datei unter `logik/` oder `daten/` trägt nur Deklarationen. Die Übersicht nennt je Datei die Köpfe der Funktionen.
+   `bau` prüft `ausserhalb` auch in `.php`, lehnt ohne Brücke ab und gibt dem Modell `REGEL_PHP`.
+6. **Testschreiber und Prüfrollen:** `AUFTRAG_TEST_PHP` mit `REGELN_PHP` (Brücke, Datenbank, Seiten, die Lehren aus
+   `BL-588`, `BL-591`, `BL-599`); der Testschreiber liest, was die Datei der Stufe mit `require_once` lädt
+   (`gelesene_php`), und die vorhandenen Tests derselben Funktionen; Frank schreibt den Reproducer nach denselben
+   Regeln (`TESTSCHREIBER_PHP`) und findet Code aus der Erwartung (`php_datei`); Harry und Marv sehen die Teile;
+   Axel liest die Wörter des Codes; die Aushärtung kennt Seiten; `dienstfelder` und `doppel` kennen PHP.
+7. **Diagramm und Handabnahme:** `aufbau_sprachen.aufbau_php` zeichnet Seiten, Funktionen und die Datenbank
+   (`q__mariadb`); die Handabnahme startet `php -S localhost:8000 -t src` (`SEITE_PHP`) und nennt die Datenbank des
+   Menschen aus dem Howto.
+8. **Der Installer:** Frage 2 kennt `php` mit den Vorgaben für Technik und Auslieferung; `werkbank_php` legt die Brücke
+   nach `tests/` (frisch und im Update), trägt `/einstellungen.ini` (die Zugangsdaten) in `.gitignore` ein und meldet,
+   wenn PHP, `pdo_mysql` oder MariaDB fehlen. `pwsh/install.ps1` blind (`plans/windows-nachweis.md`).
+9. **Das Howto:** der Abschnitt „Ein Projekt in PHP mit MariaDB“ mit der Installation, der eigenen Datenbank zum
+   Ausprobieren (Datenbank, Benutzer, `einstellungen.ini`), dem Start im Browser und einem Test; dazu Frage 2, die
+   Technik, die Auslieferung und die Handabnahme.
+10. **Die Probe** (`BL-394`): drei Aufgaben mit MariaDB dazu (`Datenbank: mariadb` im Kopf einer Aufgabe gibt dem
+    Befehl eine leere Datenbank auf dem Server zum Wegwerfen): Buchungen schreiben und lesen, Summen je Monat in SQL
+    (die Summe kommt als Text), eine Umbuchung in einer Transaktion. Der Lauf mit `lokal/qwen3.8-27b-gsq-rco-72k`,
+    17:23 bis 17:26: drei von drei gelöst, zwei im ersten Versuch (61 s und 28 s), die Transaktion im zweiten (62 s).
+11. **Die Karten** unter `wissen/php/`: acht, nach den Konventionen dieser Welle geschrieben von einem Helfer
+    (Subagent), dann von Claude gelesen und angeglichen: Gerüst (mit `verbindung()` und `einstellungen.ini`), Seite,
+    Formular (Post/Redirect/Get, Status 422 bei falscher Eingabe), Datenbank (PDO, Transaktion, Geld in Cent),
+    Fehler, Tests, Code-Stil, Fallen. Ihre Beispiele ergeben zusammen ein kleines Haushaltsbuch mit acht grünen
+    Tests; ein Test des Kits setzt es aus den Karten zusammen. Dabei gemessen und in den Karten: `SUM()` und
+    `lastInsertId()` kommen als Text, `fetch()` ohne Zeile als `false`, ein leeres Array kommt über die Brücke als
+    `[]` (nie als `{}`), PHP auf der Kommandozeile von Debian hat `date.timezone` UTC.
+
+Der Owner während der Welle, wörtlich: „Man sagt auf deutsch auch rollback. Übrigens darf das Teamkit insgesamt
+gängige eingedeutschte IT Begriffe aus dem englischen anwenden.“ Anlass war „macht die Transaktion rückgängig
+(`rollBack`)“ in Aufgabe 13 der Probe; dort steht jetzt „macht sie einen Rollback“. Vermerkt in `BL-468` (die Karten
+für Deutsch meinen mit Anglizismen nur unübliche).
+
+Nicht gebaut, mit Grund: das Interview zum Techstack (`interview.STACKS`, `BL-393`) kennt PHP wie Bash und
+JavaScript noch nicht; unter Windows gibt es noch keinen Server zum Wegwerfen (die Tests mit Datenbank überspringen
+dort).
+
+Geprüft vor dem Commit: die neue Datei `geteilt/werkbank/tests/test_bl582_s84a_php_und_mariadb.py` (31 Tests, davon
+die mit MariaDB nur, wenn es da ist); angepasst `test_bl582_s80_probe_php.py` (drei Aufgaben mehr), `test_kit_s9a_wissen.py`
+(Zäune php, css und python in den Karten für PHP), dazu fünf alte Erwartungen, die die Liste der Sprachen oder den
+Wortlaut von Frage 2 ohne PHP festschrieben. Die Werkbank-Suite: 3653 grün, 13 übersprungen (im ersten Lauf drei rot:
+zwei alte Erwartungen und der Test der Karte `tests` gegen die Mindestqualität für Python, siehe Punkt 4). Die Kit-Suite:
+2648 grün, `test_bl173` rot wie vor dieser Welle (im ersten Lauf dazu zwei alte Erwartungen). Gegenprobe: 32
+Rückdrehungen, je einzeln, alle 32 rot, ohne Rückdrehung grün; im ersten Lauf 30 von 32 (eine Rückdrehung griff nicht,
+und das Ende der Warnung bei `rufe` fiel keinem Test auf; seitdem prüft ein Test sie). ruff ohne neue Meldung, der
+Zitat-Lint ruhig, `kit-readme-pruefen.py` deckungsgleich (502 Einträge, 36 offen).
+
 ## S83 — Abschluss von `Feld M`: was der letzte Lauf von Kaskade 6 zeigte (gebaut am 2026-12-25)
 
 Der Owner am 2026-12-25 kurz nach 15:05, nach der Handabnahme von Kaskade 6: „Du darfst die letzte Kaskade analysieren und das

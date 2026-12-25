@@ -638,6 +638,16 @@ was dastehen muss.
   `jsbruecke.mjs`, im Repo die `package.json` mit `"type": "module"`, und `team\werkbank\js\` trägt alle drei.
   Ein `-Update` legt die Brücke neu ab und lässt eine geänderte `package.json` stehen. Die Suite der Werkbank mit
   den Tests `test_bl395_s75*.py`; ohne Node.js überspringen die Fälle, die Node brauchen.
+- [ ] Welle S84, PHP mit MariaDB (`BL-582`, gebaut 2026-12-25).
+  **Blind geschrieben:** in `pwsh/install.ps1` `Sprache-Aus` (die Antwort `php` auf Frage 2), die Vorgaben für
+  Technik und Auslieferung, `Werkbank-Php` (die Brücke nach `tests\`, `/einstellungen.ini` in `.gitignore`, ein
+  Hinweis, wenn PHP fehlt), ihr Aufruf nach dem Ersetzen des Stacks und im Update, und in `Kopiere-Werkbank` die
+  Schleife über `geteilt\werkbank\php\`. Von Hand, in einem leeren Repo mit PHP 8.4: `install.ps1 <Repo> -Lokal
+  -NurPwsh -OhneSelbsttest`, als Antworten einen Zweck, `php` und zweimal Enter. Dann steht in `werkbank.toml`
+  `stack = "php"`, unter `tests\` liegen `phpbruecke.py` und `phpbruecke.php`, `.gitignore` trägt
+  `/einstellungen.ini` genau einmal (auch nach einem `-Update`), und `team\werkbank\php\` trägt die Brücke und
+  `phpteile.php`. Offen auch ohne pwsh: Der Server von MariaDB zum Wegwerfen der Brücke kennt nur Linux
+  (`mariadbd` mit Socket); unter Windows überspringen die Tests mit Datenbank, solange es dafür keinen Weg gibt.
 
 ## Nach dem Lauf
 

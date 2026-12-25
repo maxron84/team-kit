@@ -1422,3 +1422,9 @@ gelöscht; als Nächstes steht nach dem Wort des Owners ein Projekt in PHP an (`
 Nachweis grün.
 
 **Entschieden am 2026-12-25**, für das nächste Projekt: Seiten, die PHP auf dem Server baut, mit einer Datenbank. Der Owner, wörtlich: „Ja genau aber mit MariaDb statt sqlite.“ Vorher baut das Kit PHP und MariaDB ein (`BL-582`), mit einer Probe gegen MariaDB.
+
+**S84 gebaut am 2026-12-25**: Das Kit lernt PHP mit MariaDB (`BL-582`). Die Teile einer Datei liefert der
+Tokenizer von PHP, die Tests rufen den Code über eine Brücke und bekommen je Test eine leere Datenbank auf
+einem eigenen Server von MariaDB zum Wegwerfen; Seiten laden sie über den eingebauten Server von PHP. Plan,
+Bau, Prüfrollen, Mindestqualität, Karten, Installer und Howto kennen PHP. Die Probe mit drei Aufgaben gegen
+MariaDB: drei von drei gelöst.
