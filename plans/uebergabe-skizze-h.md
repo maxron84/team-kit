@@ -860,6 +860,17 @@ Werkbank-Suite: 3569 grün, 13 übersprungen (ein Test dieser Welle war im erste
 Korrektur grün). Die Kit-Suite: 2648 grün, `test_bl173` rot wie vor dieser Welle. Gegenprobe: 31 Rückdrehungen, je
 einzeln, alle 31 rot, ohne Rückdrehung grün. ruff ohne neue Meldung, der Zitat-Lint ruhig.
 
+Nachweis: `kit-test.sh` am gepushten Stand `c109dad` grün, 12:36 bis 13:09 (1989 s): die Regression 2057 grün, die
+Werkbank in der Installation 3510 grün, die Zahlen im README gemessen (265 Testdateien, 3122 Fälle, 340 Dateien), die
+Selbstverifikation des Kits grün.
+
+Das Update in `Feld M`, auf das Wort des Owners vom Morgen („selbständig durchziehen bis zum Update“): 13:09 bis 13:20,
+Exit 0, der Selbsttest grün (Regression 1990, Werkbank 3510), committet wie in S81 mit dem Befehl des Installers
+(`f526959`); die Suite des Feldes 94 grün, der Baum leer, die Karte frei. `stand` dort zeigt jetzt den Halt mit dem Satz
+aus `BL-595` („Vor dem Strg+C ging im selben Lauf (66 min) schief: aushaertung stufe-3: Exit 6 (Antwort unbrauchbar); 4×
+leere Antwort, zusammen 22 min.“), das Update danach und als nächsten Schritt den Plan von Kaskade 6, neu. Der Owner
+startet ihn mit einer neuen Aufgabe in Cline, „Weiter.“ und A.
+
 ## S81 — Was Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-24)
 
 Der Owner am 2026-12-24 um 21:59, nachdem er den Berater angehalten hatte: „Es gab Probleme mit K6, bitte analysieren

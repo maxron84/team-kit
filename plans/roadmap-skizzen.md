@@ -1411,3 +1411,4 @@ vorhandenen Tests derselben Funktionen (`BL-599`); ein geänderter import lässt
 laden (`BL-597`); `stand` sagt nach einem Strg+C, was vorher schiefging (`BL-595`); die Notiz zu einer leeren Antwort
 zeigt das Ende des Denkens (`BL-596`), und der Testschreiber denkt höchstens rund vier Minuten (`BL-598`). Die Probe
 mit dem Modell in einer Kopie des Feldes: plan für Kaskade 6 grün nach 18 Minuten, jeder Test im ersten Versuch.
+Nachweis grün; das Update im Feld ist eingespielt.
