@@ -1403,3 +1403,11 @@ Vier Läufe von plan hielten in zehn Stunden. `werkbank.py ordnen` ordnet jetzt 
 Kaskade und passt ihren Auftrag an (`BL-589`), der Testschreiber bekommt die Pfade des Projekts (`BL-590`) und
 rechnet keine Stellung im Kopf nach (`BL-591`), und `stand` nennt den Grund eines Halts ganz (`BL-592`).
 Nachweis grün; das Update im Feld ist eingespielt, `src/` dort in Ordnern.
+
+**S82 gebaut am 2026-12-25**, auf das Wort des Owners nach dem zweiten Anlauf von Kaskade 6 im ersten Projekt in JavaScript: „Der Lauf lief an. Ich habe jetzt abgebrochen, es gab wieder Fehler, bitte analysieren und handeln und selbständig durchziehen bis zum Update, ich bin afk.“
+Der Lauf von plan kam in 66 Minuten nicht über Stufe 3 hinaus. `starte` nimmt jetzt den Zustand, mit dem es beginnt,
+damit ein Test mitten im Spiel anfängt (`BL-593`); der Testschreiber liest die Module der Stufe (`BL-594`) und die
+vorhandenen Tests derselben Funktionen (`BL-599`); ein geänderter import lässt das Modul in der Selbstprüfung weiter
+laden (`BL-597`); `stand` sagt nach einem Strg+C, was vorher schiefging (`BL-595`); die Notiz zu einer leeren Antwort
+zeigt das Ende des Denkens (`BL-596`), und der Testschreiber denkt höchstens rund vier Minuten (`BL-598`). Die Probe
+mit dem Modell in einer Kopie des Feldes: plan für Kaskade 6 grün nach 18 Minuten, jeder Test im ersten Versuch.

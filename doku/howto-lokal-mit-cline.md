@@ -76,6 +76,12 @@ Was du dann siehst:
   er dich mit A und B. Mit B fragt er vor jedem Lauf ohnehin.
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
+  Ging im Lauf vor deinem Strg+C schon etwas schief, sagt er dir das zuerst
+  (Welle S82), etwa: „Vor deinem Strg+C ging im Lauf einiges schief: Viermal
+  kam vom Modell keine Antwort, zusammen 22 Minuten, und der Test für Stufe 3
+  ließ sich einmal gar nicht schreiben.“ Dann weißt du: Der Lauf war nicht
+  nur langsam, er kam nicht voran. Ein neuer Lauf mit demselben Kit hängt
+  wahrscheinlich an derselben Stelle.
 - Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
   dem Berater zwischendurch etwas anderes, fragt er vor dem nächsten Lauf
   wieder.

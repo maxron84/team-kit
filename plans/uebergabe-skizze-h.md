@@ -775,6 +775,91 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S82 — Was der zweite Anlauf von Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-25)
+
+Der Owner am 2026-12-25 um 10:48, nachdem er den Lauf angehalten hatte: „Der Lauf lief an. Ich habe jetzt abgebrochen,
+es gab wieder Fehler, bitte analysieren und handeln und selbständig durchziehen bis zum Update, ich bin afk.“ Während
+der Analyse schrieb er dazu: „Sehr gut finde ich, dass der Consultant nach meinem STRG+C automatisch eingeschaltet wird
+und entsprechend reagiert.“ Gelesen, ohne Modell: die Cline-Sitzung `1798188030824_7r9fc` (09:40 bis 10:47), das
+Terminal des Beraters (tmux, gesichert), das Log von LM Studio, die vier Notizen der leeren Antworten, das Protokoll der
+Werkbank und der Entwurf des Plans. Nachgebaut in einer Kopie des Feldes: die Anfrage an den Testschreiber für Stufe 3
+(15 611 Zeichen; das Log nennt 15 520) und die drei Vorlagen des Entwurfs, eingesetzt wie in der Selbstprüfung.
+
+| Zeit | Was geschah |
+|---|---|
+| 09:40–09:41 | „Weiter“; `stand`, die Frage A/B/C, auf „A“ fährt der Berater `plan` selbst |
+| 09:41–09:46 | Schnitt, drei Stufen und Fokus in fünf Minuten, ohne Halt. Stufe 3: `starte` bestätigt das Passen per Klick und nimmt dafür `legalZuege` in den import aus `gitter.js` auf |
+| 09:46–09:58 | Die Tests der Stufen 1 und 2: eine leere Antwort (162 s), eine Runde für Stufe 1, die Runden für den Bestand |
+| 09:58–10:12 | Der Test für Stufe 3: leer nach 493 s (25 000 Token Denken), dann gelöst (243 s und 100 s) |
+| 10:12–10:18 | Gegen die Vorlagen rot; Runde 3 (324 s, 15 500 Token Denken) urteilt: der Test |
+| 10:18–10:36 | Neuer Test für Stufe 3: leer (297 s), eine Antwort, die nicht durchkam (388 s, dazu der Gegenleser 49 s), wieder leer (341 s): Exit 6 |
+| 10:36–10:41 | Runde 3 noch einmal (298 s): wieder der Test |
+| 10:41–10:47 | Der dritte Test für Stufe 3; nach 352 s und rund 17 000 Token Denken hält der Owner mit Strg+C an |
+| 10:47 | Der Berater meldet sich von selbst, verwirft den Entwurf, bucht die Kosten und sagt: „er lief korrekt bis dahin, kein Fehler“ |
+
+Die Befunde:
+
+| Befund | Beleg | Eintrag |
+|---|---|---|
+| Stufe 3 konnte gegen die Vorlagen nie grün werden | Die Selbstprüfung setzte den geänderten import neben den alten; `spiel.js` lud nicht (`SyntaxError: Identifier 'spielAnfang' has already been declared`). Jeder Test der Stufe war rot, wie gut er auch war | `BL-597` |
+| Den Weg zum Passen suchte das Modell im Kopf | `starte` beginnt immer beim Anfang. Drei leere Antworten zu Stufe 3 (493, 297 und 341 s), zwei endeten in einem Testentwurf im Denken. Mit dem Code des Plans nachgemessen: Der erste legale Zug führt nie zu einem Passen; in Zufallspartien kam eines in 4 von 12, erst um den 56. bis 59. Zug. Die Regel aus `BL-591` (kleinste Eingabe) greift nicht, `starte` nimmt keine | `BL-593` |
+| Der Testschreiber sah nur `spiel.js` | Unter DATEIEN stand nur die Datei der Stufe, nicht `gitter.js` und `ansicht.js`; der Planer füllt `lesen:` nie | `BL-594` |
+| „kein Fehler“ nach dem Strg+C | `stand` zeigte nur „abgebrochen (Strg+C)“; vorher vier leere Antworten (1294 s) und ein Exit 6 | `BL-595` |
+| Die Notizen zeigten nicht, was das Modell dachte | Rund 20 Token je Notiz. Alle zwölf Notizen des Feldes enden mitten im Wort oder mitten in der Zeile, Endgrund stop, nach 8 700 bis 25 000 Token Denken | `BL-596` |
+| Denkstufe low ändert nichts | Die Wiederholungen mit low dachten 12 000 und 18 700 Token | — (wie S81) |
+| Ein Commit-Befehl des Beraters ohne Anführungszeichen | `git commit -m chore(budget): …` scheiterte an der Klammer; drei Sekunden später ging der zweite | — (er richtete es selbst) |
+
+Gebaut:
+- `jsteile.einsetzen`: Ein `import { … } from` aus einem Modul, aus dem die Datei schon so lädt, ersetzt den alten an
+  seiner Stelle, mit den Namen beider (`_vereint`); jede andere Form kommt wie bisher dazu. `VORLAGE_JS` sagt es.
+- Die Naht: `starte` nimmt den Zustand, mit dem es beginnt, als letztes Argument, mit dem Anfang als Vorgabe
+  (`starte(wurzel, anzeige, dok, zustand = anfang())`; `main.js` ruft es ohne). Das steht in `VORLAGE_JS`, in den
+  Karten `geruest` und `tests` (mit dem Beispieltest `test_starte_beginnt_mit_dem_zustand_aus_dem_test`), in
+  `REGELN_BRUECKE` (der Test gibt den Zustand mit, statt den Weg dahin zu klicken), in `LEER_SATZ` und im Briefing des
+  Beraters (die Naht in der Schnittstelle, wenn die Kaskade ein Verhalten mitten im Ablauf zusagt). Eine Vorlage, die
+  `starte` ohne Vorgabe am letzten Argument schreibt, ist nicht in Form (`planer.naht_fehler`, `NAHT_SATZ`): In der
+  ersten Probe (unten) schrieb der Planer `starte` trotz der Regel mit drei Argumenten, wie der Auftrag sie nannte.
+- `abnahmetest.gelesene_js`: die Module, die die Datei der Stufe lädt, aus dem Code der Stufe und der Datei, wie die
+  Stufen davor sie hinterlassen, höchstens vier; `anfrage_test(lesen=…)` stellt sie mit „(nur lesen)“ vor die Datei
+  der Stufe. `abnahme_lokal` gibt sie beim Stack js mit; passt die Anfrage damit nicht ins Fenster, geht sie ohne sie.
+- `stand.vor_dem_abbruch`: Endet der letzte Lauf mit Exit 130, eine Zeile mit den Halten davor (Exit außer 0 und 130)
+  und den unbrauchbaren Antworten aus den Notizen derselben Zeit, mit ihrer Dauer, und „Sag dem Menschen das so;
+  „kein Fehler“ stimmt nicht“. Im Feld hätte sie gelautet: „Vor dem Strg+C ging im selben Lauf (66 min) schief:
+  aushaertung stufe-3: Exit 6 (Antwort unbrauchbar); 4× leere Antwort, zusammen 22 min.“
+- `lmrest.strom_notiz(…, denken=…)`: die letzten 1500 Zeichen des Denkens, eingerückt (`DENKEN_NOTIZ`).
+- Das Howto sagt beim Strg+C, dass der Berater zuerst nennt, was vorher schiefging, mit einem Beispiel.
+- Nach der zweiten Probe (unten): `lmrest.denkgrenze(token)` schließt die Verbindung, wenn das Denken über die
+  Grenze wächst, bevor ein Wort der Antwort kam (LM Studio hört dann auf: „Client disconnected. Stopping
+  generation…“), mit „Denken über <token> Token, abgebrochen“ und Notiz; der Testschreiber denkt höchstens
+  `DENKGRENZE` = 14 000 Stücke, der Gegenleser ohne Grenze, und die Wiederholung trägt `LEER_SATZ` (`BL-598`).
+  Dazu `abnahmetest.vorhandene_tests_js`: die vorhandenen Tests, die eine Funktion der Stufe beim Namen rufen,
+  höchstens zwei, zuerst die unter bestand, mit „(nur lesen)“; eine Regel in `REGELN_BRUECKE` und `LEER_SATZ`
+  sagen, ähnliche Zustände von dort zu nehmen (`BL-599`).
+
+Nicht gebaut, mit Grund: eine Suche des Wegs im Test. Gemessen mit dem Code des Plans kostet eine Partie über die
+Brücke rund 6 s (49 ms je Aufruf), ein Passen kommt erst spät und nicht in jeder Partie; ein Test, der so sucht, liefe
+gegen den alten Code über eine Minute. Die Naht macht denselben Test zu einem Klick.
+
+Die Proben mit dem Modell, je in einer frischen Kopie des Feldes mit der Werkbank aus dem Kit und dem Auftrag von
+Kaskade 6, wie er im Feld liegt (`werkbank.py plan`, ohne `OPENROUTER_API_KEY`; der Owner war nicht da, die Karte frei):
+
+| Probe | Stand des Kits | Was geschah | Folge |
+|---|---|---|---|
+| 1, 11:19–11:24 | Naht als Regel, Module, `stand`, Notiz | Der Planer schrieb `starte` mit drei Argumenten, wie der Auftrag sie nannte, und nahm `legalZuege` in den import auf. Beim Nachbau der Selbstprüfung zeigte sich, dass genau dieser import `spiel.js` nicht laden ließ. Angehalten nach dem Fokus | die Prüfung der Naht im Planer (`BL-593`), `jsteile` (`BL-597`) |
+| 2, 11:26–11:55 | dazu die Prüfung der Naht und `jsteile` | Stufe 3 trug im zweiten Versuch die Naht. Der Test für Stufe 1: leer nach 572 s (28 000 Token, Feld für Feld im Kopf geprüft), dann gelöst, aber gegen die Vorlagen rot; nach der Runde leer (272 s), dann eine Stellung, nach der das Spiel endete (`assert True is False`). Angehalten in der zweiten Runde | die Grenze des Denkens (`BL-598`), die vorhandenen Tests (`BL-599`) |
+| 3, 11:57–12:15 | alles | Exit 0 nach 1093 s: drei Stufen (Stufe 3 im zweiten Versuch mit Naht), jeder Abnahmetest im ersten Versuch (138 s, 58 s und 236 s, höchstens 12 000 Token Denken), jeder sofort grün, keine leere Antwort, keine Runde. Der Test von Stufe 1 nimmt die Stellung aus `test_k3_stufe3.py`, der von Stufe 3 gibt `starte` den Zustand mit und klickt einmal. `aushaertung` danach: Exit 0, „Plan bereit“ | — |
+
+Eine Beobachtung ohne Eintrag: Alle 14 leeren Antworten (zwölf im Feld, zwei in der Probe) brechen mitten im Wort oder
+in der Zeile ab, zwei genau hinter „vorbe“, mehrere hinter einem Anführungszeichen, nie am Ende eines Gedankens. Das
+liegt beim Modell oder beim Hoster, nicht im Kit; das Kit hält das Denken kurz (`BL-593`, `BL-599`) und beendet
+Ausreißer früh (`BL-598`).
+
+Geprüft vor dem Commit: die neue Datei `geteilt/werkbank/tests/test_bl593_s82_k6_naht.py` mit 24 Tests;
+`test_bl395_s75d_seite_und_wissen_in_js.py` erwartet aus den Beispielen der Karten jetzt sieben grüne Tests. Die
+Werkbank-Suite: 3569 grün, 13 übersprungen (ein Test dieser Welle war im ersten Lauf falsch geschrieben, nach der
+Korrektur grün). Die Kit-Suite: 2648 grün, `test_bl173` rot wie vor dieser Welle. Gegenprobe: 31 Rückdrehungen, je
+einzeln, alle 31 rot, ohne Rückdrehung grün. ruff ohne neue Meldung, der Zitat-Lint ruhig.
+
 ## S81 — Was Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-24)
 
 Der Owner am 2026-12-24 um 21:59, nachdem er den Berater angehalten hatte: „Es gab Probleme mit K6, bitte analysieren

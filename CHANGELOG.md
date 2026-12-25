@@ -11,6 +11,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was der zweite Anlauf von Kaskade 6 in JavaScript zeigte: eine Naht für Tests mitten im Spiel, was der Testschreiber
+  liest, ein import, der das Modul nicht mehr laden ließ, die Wahrheit nach einem Strg+C, das Ende des Denkens, eine
+  Grenze für das Denken** (`BL-593` bis `BL-599`; Skizze H, Welle S82). Die Funktion, die den Ablauf am DOM startet
+  (`starte`), nimmt den Zustand, mit dem sie beginnt, als letztes Argument, mit dem Anfang als Vorgabe; `main.js` ruft
+  sie ohne. Das sagen die Vorgabe des Planers, die Karten `geruest` und `tests` (mit einem Beispieltest), die Regeln des
+  Testschreibers und das Briefing des Beraters; eine Vorlage, die `starte` ohne diese Naht schreibt, ist nicht in Form.
+  Vorher begann `starte` immer beim Anfang, und für einen Test des Passens suchte das Modell die Klicks bis dorthin im
+  Kopf, 12 000 bis 25 000 Token lang; drei Antworten blieben leer. In JavaScript liest der Testschreiber jetzt auch die
+  Module, die die Datei der Stufe lädt, so wie die Stufen davor sie hinterlassen, und die vorhandenen Tests derselben
+  Funktionen, deren Zustände das Programm schon geprüft hat; vorher sah er nur die Datei selbst, riet, was die anderen
+  liefern, und baute eine Stellung im Kopf neu, die ein vorhandener Test längst trug. Nimmt eine Vorlage einen Namen in
+  einen bestehenden `import { … }` auf, ersetzt er den alten mit den Namen beider; vorher stand er zweimal da, das Modul
+  lud nicht, und jeder Test der Stufe war gegen die Vorlagen rot. Endet ein Lauf mit Strg+C, sagt `stand`, was in ihm
+  vorher schiefging (Halte und leere Antworten mit ihrer Dauer); im Feld sagte der Berater sonst „kein Fehler“. Die
+  Notiz zu einer unbrauchbaren Antwort trägt das Ende des Denkens, die letzten 1500 Zeichen. Der Testschreiber denkt
+  höchstens 14 000 Token, rund vier Minuten; darüber bricht die Werkbank die Anfrage ab, und die Wiederholung sagt ihm,
+  warum. Vorher wartete sie bis zu zehn Minuten auf eine Antwort, die dann leer blieb.
 - **Was Kaskade 6 in JavaScript zeigte: ordnen vor dem Plan, die Pfade des Projekts, kein Kopfrechnen, der ganze
   Grund eines Halts** (`BL-589` bis `BL-592`; Skizze H, Welle S81). `werkbank.py ordnen` ordnet auch, wenn der
   Auftrag der nächsten Kaskade schon liegt und ihr Plan noch nicht, und passt dann die Pfade in diesem Auftrag an,

@@ -199,7 +199,10 @@ Kaskade 5 dort zeigte, Welle S79 (`BL-587`, `BL-588`, abgetragen): Neue Dateien 
 Programm sie erzeugt. Die Probe für PHP, Welle S80: zehn von zehn gelöst (`BL-582`, offen). Was Kaskade 6 dort
 zeigte, Welle S81 (`BL-589` bis `BL-592`, abgetragen): `ordnen` auch vor dem Plan der nächsten Kaskade, mit ihrem
 Auftrag, die Pfade des Projekts für den Testschreiber, kein Kopfrechnen an Stellungen und der ganze Grund eines Halts
-in `stand`.
+in `stand`. Was der zweite Anlauf von Kaskade 6 dort zeigte, Welle S82 (`BL-593` bis `BL-599`, abgetragen): Eine Naht
+lässt einen Test mitten im Spiel beginnen, der Testschreiber liest die Module und die vorhandenen Tests der Stufe mit,
+ein geänderter import lässt das Modul in der Selbstprüfung weiter laden, `stand` sagt, was vor einem Strg+C schiefging,
+die Notiz zu einer leeren Antwort zeigt das Ende des Denkens, und der Testschreiber denkt höchstens rund vier Minuten.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
