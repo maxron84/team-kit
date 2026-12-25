@@ -1412,3 +1412,10 @@ laden (`BL-597`); `stand` sagt nach einem Strg+C, was vorher schiefging (`BL-595
 zeigt das Ende des Denkens (`BL-596`), und der Testschreiber denkt höchstens rund vier Minuten (`BL-598`). Die Probe
 mit dem Modell in einer Kopie des Feldes: plan für Kaskade 6 grün nach 18 Minuten, jeder Test im ersten Versuch.
 Nachweis grün; das Update im Feld ist eingespielt.
+
+**S83 gebaut am 2026-12-25**, auf das Wort des Owners nach Kaskade 6 im ersten Projekt in JavaScript: „Du darfst die letzte Kaskade analysieren und das Projekt dann abschließen, alle noch verbliebenen Erkenntnisse ins Teamkit zurückspielen und dann das Projekt löschen. Wir besprechen dann was als nächstes dran kommt. So ausführen ohne weitere Rückfragen.“
+Mit S82 lief Kaskade 6 durch: plan in 17 Minuten ohne leere Antwort, jede Stufe im ersten Versuch, Handabnahme
+A. Die Belege des Abschlusses sagen jetzt, was seither zu einer Vermutung entschieden ist und dass ihre
+vorgemerkte Nummer nicht der Fund mit derselben Nummer ist (`BL-600`); die Handabnahme verspricht einen seltenen
+Zustand nicht nach „ein paar Zügen“ (`BL-601`). Danach ist das erste Projekt in JavaScript abgeschlossen und
+gelöscht; als Nächstes steht nach dem Wort des Owners ein Projekt in PHP an (`BL-582`).

@@ -775,6 +775,80 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S83 — Abschluss von `Feld M`: was der letzte Lauf von Kaskade 6 zeigte (gebaut am 2026-12-25)
+
+Der Owner am 2026-12-25 kurz nach 15:05, nach der Handabnahme von Kaskade 6: „Du darfst die letzte Kaskade analysieren und das
+Projekt dann abschließen, alle noch verbliebenen Erkenntnisse ins Teamkit zurückspielen und dann das Projekt löschen.
+Wir besprechen dann was als nächstes dran kommt. So ausführen ohne weitere Rückfragen.“ Gelesen, ohne Modell: die
+Cline-Sitzung `1798203904445_qh3uo` (14:05 bis 15:05), das Log von LM Studio, das Protokoll und die Logs der Werkbank,
+Beutebuch, Notizen der Rollen, Fragen, Doc und Handabnahme der Kaskade. Gemessen mit dem Code des Feldes in Node:
+3000 Zufallspartien.
+
+| Zeit | Was geschah |
+|---|---|
+| 14:05–14:10 | „Weiter“; `stand`. Der Berater sagt den Satz aus `BL-595` wörtlich weiter („Vor dem Strg+C ging im selben Lauf schief … „Kein Fehler“ stimmt nicht.“), dann die Frage A/B/C; um 14:10 „A“ |
+| 14:10–14:27 | `plan`, Exit 0 nach 1014 s, ohne Halt. Stufe 3 im ersten Versuch nicht in Form, weil `starte` die Naht fehlte (`BL-593`), im zweiten in Form (18 s). Die Abnahmetests der drei Stufen je im ersten Versuch (81 s, 70 s, 218 s, höchstens 10 608 Token Denken), der Bestand dreimal, eine Runde für Stufe 3 (141 s). Keine leere Antwort; die Denkgrenze aus `BL-598` griff nie |
+| 14:27–14:28 | Plan committet; die Sequenz baut die drei Stufen je im ersten Versuch (9 s, 5 s, 13 s) |
+| 14:28–14:40 | Harry: drei Punkte, nichts. Marv: drei Punkte, ein Fund (HM-8, `schritt` wirft im selbst erzeugten Passzustand). Frank-Fix im ersten Versuch (39 s); die volle Suite 102 grün |
+| 14:40–14:44 | Abschluss: die Antworten 1 bis 5, das Doc, die Kosten |
+| 14:44–15:05 | Handabnahme: Der Owner probiert 20 Minuten im Browser und antwortet „A“. Der Berater fragt nach der nächsten Kaskade (Skizzen 4 bis 6) |
+
+Die Befunde:
+
+| # | Befund | Beleg | Eintrag |
+|---|---|---|---|
+| 1 | S82 griff im Feld | Die Formprüfung hielt den ersten Entwurf von `starte` an, der zweite trug die Naht. Der Testschreiber bekam die Module und die vorhandenen Tests (Anfragen mit 27 000 bis 32 000 Zeichen) und schrieb jeden Test im ersten Versuch; Probe 3 von S82 brauchte 1093 s, das Feld 1014 s | — |
+| 2 | Eine verworfene Vermutung galt als eingelöst | Marvs Vermutung aus Kaskade 5 trug den Entwurf „HM-8 — legalZuege-Ergebnis ohne Nullprüfung“; der Mensch hatte sie verworfen (die Notiz trägt „Verworfen: 2026-12-23 — Entscheid des Menschen: nicht weiter verfolgen“). Eine Vermutung kommt nicht ins Beutebuch, also bekam der neue Fund aus Kaskade 6 dieselbe Nummer. `fakten` zeigte die Antwort 5 von Kaskade 5 („Offene Vermutung von Marv: Entwurf HM-8 …“) ohne den Entscheid. Der Berater schrieb in Antwort 3 („Nebenbei eingelöst: die offene Vermutung von Marv aus K5 … ist als Fund HM-8 aufgetaucht und erledigt“), in Antwort 5 und ins Doc dasselbe | `BL-600` |
+| 3 | Die Handabnahme versprach das Passen nach „ein paar Zügen“ | Schritt 3: „Spiele ein paar Züge (Schwarz und Weiß abwechselnd), bis ein Spieler keinen legalen Zug hat.“ In 3000 Zufallspartien kam ein Passen nur in 35 von 100 vor, im Median erst nach dem 59. Zug; der kürzeste gefundene Weg (gierig, den Gegner einengen) brauchte acht Züge, die niemand rät | `BL-601` |
+| 4 | Deutsch | „6 Läufe, 5 Hälte“ in Antwort 2, „sechs Läufe mit fünf Hälten“ im Doc; das Wort im Kit ist „Halte“ | ein Beleg in `BL-468` |
+
+Ohne Eintrag: Im Abschluss schickte der Berater zweimal denselben Aufruf an den Editor von Cline ohne `old_text`,
+obwohl die Meldung sagte, ihn nicht unverändert zu wiederholen; beim dritten Mal ging es. Das liegt bei Cline und dem
+Modell, nicht im Kit.
+
+Gebaut:
+
+1. **`BL-600`:** Ein Entwurf ist nur mit derselben Nummer und demselben Titel ein Fund des Beutebuchs
+   (`fakten.entwurf_im_buch`; `beutebuch()` trägt dafür die Titel). Trägt die Nummer dort einen anderen Fund, sagen
+   die Belege zu Antwort 3 und 5 das (`stand_des_entwurfs`, `anderer_fund`). Unter „Offen nach dem letzten Closeout“
+   steht je Notiz, die die Antwort 5 von damals nennt, was seither zu ihr entschieden ist (Frank-Fix, verworfen,
+   geprüft; die Marken von `frankfix`) und ob ihr Entwurf eine Nummer trägt, die inzwischen ein anderer Fund hat
+   (`fakten.notizen_im_text`). Am Feld selbst nachgefahren, nur lesend: Die Belege zu Antwort 3 von Kaskade 6 sagen
+   jetzt „- Notiz marv/team-kaskade-5-passen-im-browser-punkt-1.md: vom Menschen verworfen (Verworfen: 2026-12-23 —
+   Entscheid des Menschen: nicht weiter verfolgen): nicht mehr offen; eingelöst hat sie diese Kaskade nicht; ihr
+   Entwurf HM-8 ist nicht der Fund HM-8 im Beutebuch (schritt wirft im selbst erzeugten Passzustand eine RangeError):
+   Die Nummer eines Entwurfs ist nur vorgemerkt, der nächste Fund bekam sie (Kit-BL-600).“
+2. **`BL-601`:** Die Anleitung zur Handabnahme (`handabnahme.SELTEN`, unter Punkt 1) und das Briefing sagen: Braucht
+   eine Zusage einen Zustand, der im Gebrauch selten oder erst spät kommt, verspricht der Schritt ihn nicht nach „ein
+   paar Zügen“, sondern sagt ehrlich, wie lange es etwa dauert; kommt er nicht, antwortet der Mensch C, nicht A. Einen
+   kürzeren Weg nennt der Berater nur, wenn ein Test oder der Auftrag ihn belegt. Das Howto zeigt es mit einem
+   Beispiel („Wenn etwas selten kommt“).
+
+Nicht gebaut, mit Grund: ein Weg, der den Menschen in der Handabnahme gleich in eine vorbereitete Stellung bringt
+(etwa über die Adresse der Seite). Das wäre eine Änderung am Produkt, die der Mensch bestellen müsste, keine am Kit;
+die Naht aus S82 (`starte` nimmt den Zustand) trüge sie.
+
+**`Feld M` im Ganzen**, vom 23.12. 10:10 bis 25.12. 15:05: sechs Kaskaden, 128 Commits, ein Spiel im Browser in
+HTML, CSS und JavaScript, ganz lokal, die Tests in pytest über die Brücke zu Node (27 Testdateien, zuletzt 102 grün).
+Handabnahmen: K1 bis K4 A, K5 B („das Passen wird nicht angezeigt“; daraus Kaskade 6 und `BL-588`), K6 A. Acht Funde:
+sieben mit Frank-Fix erledigt, einer überholt (HM-3, Doppel von HM-2). Der Bau hielt in keiner Kaskade; jede Stufe
+ging im ersten Versuch durch. `plan` hielt nur in Kaskade 6, fünfmal in sechs Läufen; der sechste ging mit S82 durch.
+
+| Kaskade | Anfragen von `plan` | Halte von `plan` | Stufen | Harry / Marv | Frank-Fixes | Axel |
+|---|---|---|---|---|---|---|
+| 1 | 6 | 0 | 1 | 1 / 1 | 1 | 0 |
+| 2 | 11 | 0 | 3 | 3 / 3 | 2 | 3 |
+| 3 | 14 | 0 | 3 | 3 / 3 | 2 | 0 |
+| 4 | 18 | 0 | 5 | 5 / 5 | 1 | 0 |
+| 5 | 10 | 0 | 1 | 1 / 1 | 0 | 0 |
+| 6 | 59 | 5 | 3 | 3 / 3 | 1 | 0 |
+
+Aus `Feld M` kamen die Wellen S76 bis S79 und S81 bis S83. Die größten: was über die Brücke zu Node hochkommt, zählt
+als Fehler des Codes (S76, S77), Text oder Bild in der Handabnahme (S77), die Module in Node, solange es keine Seite
+gibt (S78), Ordner nach Aufgabe und `werkbank.py ordnen` (S79), kein Kopfrechnen an Stellungen (S81), die Naht in
+`starte`, was der Testschreiber liest und die Grenze für das Denken (S82).
+
+
 ## S82 — Was der zweite Anlauf von Kaskade 6 in `Feld M` zeigte (gebaut am 2026-12-25)
 
 Der Owner am 2026-12-25 um 10:48, nachdem er den Lauf angehalten hatte: „Der Lauf lief an. Ich habe jetzt abgebrochen,

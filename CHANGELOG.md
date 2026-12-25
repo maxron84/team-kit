@@ -11,6 +11,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was der letzte Lauf von Kaskade 6 in JavaScript zeigte, bevor das Projekt abgeschlossen wurde: was zu einer
+  Vermutung entschieden ist, eine Nummer, die zwei Dinge trug, und ein Zustand, der selten kommt** (`BL-600` und
+  `BL-601`; Skizze H, Welle S83). Mit S82 lief Kaskade 6 durch: der Plan in 17 Minuten ohne leere Antwort, jede Stufe
+  im ersten Versuch. Danach nannte der Berater im Abschluss eine Vermutung aus Kaskade 5 eingelöst, die der Mensch
+  verworfen hatte: Eine Vermutung kommt nicht ins Beutebuch, ihre vorgemerkte Nummer bekam der nächste Fund, und die
+  Belege des Abschlusses zeigten die alte Antwort 5 ohne den Entscheid. Jetzt steht unter „Offen nach dem letzten
+  Closeout“ je Notiz, was seither zu ihr entschieden ist (Frank-Fix, verworfen, geprüft) und ob ihre Nummer inzwischen
+  einen anderen Fund trägt; ein Entwurf ist nur mit derselben Nummer und demselben Titel ein Fund des Beutebuchs. Die
+  Handabnahme sagte „Spiele ein paar Züge, bis ein Spieler keinen legalen Zug hat“; ein Passen kommt aber nur in jeder
+  dritten Partie vor, meist kurz vor Schluss. Jetzt verspricht ein Schritt einen seltenen Zustand nicht nach „ein paar
+  Zügen“, sondern sagt ehrlich, wie lange es dauert; kommt er nicht, antwortet der Mensch C. Das Howto zeigt es mit
+  einem Beispiel.
 - **Was der zweite Anlauf von Kaskade 6 in JavaScript zeigte: eine Naht für Tests mitten im Spiel, was der Testschreiber
   liest, ein import, der das Modul nicht mehr laden ließ, die Wahrheit nach einem Strg+C, das Ende des Denkens, eine
   Grenze für das Denken** (`BL-593` bis `BL-599`; Skizze H, Welle S82). Die Funktion, die den Ablauf am DOM startet
