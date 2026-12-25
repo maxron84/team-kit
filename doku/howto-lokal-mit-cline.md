@@ -640,6 +640,21 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
    Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
 
+   **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
+   beim Benutzen selten oder erst spät kommt, etwa das Passen in einem
+   Brettspiel: Es kommt nur in etwa einer von drei Partien vor, und meist erst
+   kurz vor Schluss. Dann verspricht dir der Schritt nicht „ein paar Züge“,
+   sondern sagt ehrlich, wie lange es dauert, etwa so:
+
+   > 3. Spiel eine Partie bis zum Ende. Ein Passen kommt nicht in jeder Partie
+   > und meist erst nach 50 bis 60 Zügen. Sieh: Muss ein Spieler passen, steht
+   > oben „Weiß passt.“ oder „Schwarz passt.“
+
+   Kommt der Zustand bei dir nicht, antwortest du **C** (später), nicht A:
+   Gesehen hast du ihn dann ja nicht, und die nächste Handabnahme fragt wieder.
+   Einen kürzeren Weg, etwa eine feste Folge von Zügen, nennt dir der Berater
+   nur, wenn ein Test oder der Auftrag ihn belegt.
+
    Gibt es die Seite noch nicht, etwa nach einer Kaskade nur mit Logik (es
    fehlt `src/index.html`), zeigt der Server nur eine Liste der Dateien. Dann
    probierst du die Logik in Node aus: je Schritt ein Befehl im Ordner des

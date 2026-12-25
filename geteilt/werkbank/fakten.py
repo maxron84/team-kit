@@ -221,16 +221,20 @@ def protokoll():
     return eintraege
 
 
+TITEL = "Titel"  # Kit-BL-600: der Titel aus der Überschrift „### HM-<n> — <Titel>“ eines Funds
+
+
 def beutebuch():
-    """Je Fund HM-<n> die Felder seines Eintrags (- **Feld**: Wert) aus Beutebuch und Archiv."""
+    """Je Fund HM-<n> die Felder seines Eintrags (- **Feld**: Wert) aus Beutebuch und Archiv, unter TITEL der Titel
+    seiner Überschrift (Kit-BL-600)."""
     funde, nummer = {}, None
     for datei in (kitpfade.beutebuch(), kitpfade.beutebuch_archiv()):
         for zeile in zeilen(WURZEL / datei):
-            m = re.match(r"### (HM-\d+) — ", zeile)
+            m = re.match(r"### (HM-\d+) — (.*)", zeile)
             if m:
                 nummer = m.group(1) if m.group(1) not in funde else None
                 if nummer:
-                    funde[nummer] = {}
+                    funde[nummer] = {TITEL: m.group(2).strip()}
                 continue
             m = re.match(r"- \*\*(.+?)\*\*: (.*)", zeile)
             if m and nummer:
@@ -248,6 +252,89 @@ def notizen_der_rollen(stamm):
             grund = next((z for z in alle if z.startswith("Grund:")), "")
             entwuerfe = [z[4:] for z in alle if re.match(r"### HM-\d+ — ", z)]
             ergebnis.append((f"{rolle}/{pfad.name}", (alle or ["leer"])[0].lstrip("# "), grund, entwuerfe))
+    return ergebnis
+
+
+# Kit-BL-600 (Welle S83): Eine Vermutung kommt nicht ins Beutebuch. Die Nummer, die ihr Entwurf trägt, bleibt frei, und
+# der nächste Fund bekommt sie. In `Feld M` trug der Fund HM-8 aus Kaskade 6 (schritt wirft im Passzustand) die Nummer
+# des Entwurfs einer Vermutung aus Kaskade 5 (legalZuege ohne Nullprüfung), die der Mensch verworfen hatte. fakten
+# zeigte die Antwort 5 von damals, ohne den Entscheid, und beide hießen HM-8: Der Berater schrieb in Antwort 3, in
+# Antwort 5 und ins Doc, die Vermutung sei als Fund HM-8 aufgetaucht und eingelöst.
+def gleicher_titel(a, b):
+    """Ob zwei Titel gleich sind, ohne Leerraum und Groß- und Kleinschreibung zu zählen."""
+    return " ".join(str(a).split()).casefold() == " ".join(str(b).split()).casefold()
+
+
+def entwurf_im_buch(entwurf, buch):
+    """Ob der Entwurf „HM-<n> — <Titel>“ einer Notiz der Fund HM-<n> im Beutebuch ist: dieselbe Nummer mit demselben
+    Titel. Trägt die Nummer dort einen anderen Fund, ist er es nicht (Kit-BL-600)."""
+    nummer, _, titel = entwurf.partition(" — ")
+    eintrag = buch.get(nummer.strip())
+    return eintrag is not None and gleicher_titel(eintrag.get(TITEL, ""), titel)
+
+
+def anderer_fund(entwurf, buch):
+    """Der Titel des Funds, der im Beutebuch die Nummer des Entwurfs trägt und ein anderer ist; sonst "" (Kit-BL-600)."""
+    eintrag = buch.get(entwurf.partition(" — ")[0].strip())
+    return "" if eintrag is None or entwurf_im_buch(entwurf, buch) else eintrag.get(TITEL, "") or "ohne Titel"
+
+
+def stand_des_entwurfs(entwurf, buch):
+    """Was ein Entwurf in einer Notiz ist, für die Belege: im Beutebuch, nicht darin, oder seine Nummer trägt dort
+    inzwischen ein anderer Fund (Kit-BL-600)."""
+    if entwurf_im_buch(entwurf, buch):
+        return "steht im Beutebuch"
+    anderer = anderer_fund(entwurf, buch)
+    if anderer:
+        nummer = entwurf.partition(" — ")[0].strip()
+        return (f"steht nicht im Beutebuch, sein Status gilt nicht; {nummer} ist dort ein anderer Fund "
+                f"({kurz(anderer, 120)}): Die Nummer eines Entwurfs ist nur vorgemerkt, der nächste Fund bekam sie, "
+                "und eingelöst hat er die Vermutung nicht (Kit-BL-600)")
+    return "steht nicht im Beutebuch, sein Status gilt nicht"
+
+
+# Die Marken, die werkbank.py frankfix einer Notiz anhängt (frankfix.MARKE, VERWORFEN, GEPRUEFT), mit ihrem Sinn
+ENTSCHIEDE = {"Frank-Fix:": "behoben per Frank-Fix", "Verworfen:": "vom Menschen verworfen",
+              "Geprüft:": "ausprobiert, sie zeigt sich nicht"}
+
+
+def entscheid(text):
+    """Die letzte Zeile einer Notiz, die einen Entscheid zu ihr trägt (Frank-Fix, verworfen, geprüft), als (Sinn,
+    Zeile); None ohne (Kit-BL-600)."""
+    letzte = None
+    for zeile in text.split("\n"):
+        for marke, sinn in ENTSCHIEDE.items():
+            if zeile.startswith(marke + " "):
+                letzte = (sinn, zeile.strip())
+    return letzte
+
+
+NOTIZ_IN_TEXT = re.compile(r"\b((?:harry|marv|frank|axel)/[\w.-]+\.md)\b")
+
+
+def notizen_im_text(text, buch):
+    """Kit-BL-600 (Welle S83): je Notiz einer Rolle, die ein Text nennt (etwa Antwort 5 des letzten Closeouts), eine
+    Zeile, wenn sie inzwischen entschieden ist oder ihr Entwurf eine Nummer trägt, die im Beutebuch ein anderer Fund hat.
+    Antwort 5 von damals steht wörtlich da; was danach entschieden wurde, sagt nur die Notiz."""
+    ergebnis = []
+    for name in dict.fromkeys(NOTIZ_IN_TEXT.findall(text or "")):
+        inhalt = _notiz(name)
+        if not inhalt:
+            continue
+        teile = []
+        e = entscheid(inhalt)
+        if e:
+            teile.append(f"{e[0]} ({kurz(e[1], 160)}): nicht mehr offen; eingelöst hat sie diese Kaskade nicht")
+        for z in inhalt.split("\n"):
+            if re.match(r"### HM-\d+ — ", z.strip()):
+                anderer = anderer_fund(z.strip()[4:], buch)
+                if anderer:
+                    nummer = z.strip()[4:].partition(" — ")[0]
+                    teile.append(f"ihr Entwurf {nummer} ist nicht der Fund {nummer} im Beutebuch ({kurz(anderer, 120)}): "
+                                 "Die Nummer eines Entwurfs ist nur vorgemerkt, der nächste Fund bekam sie")
+                break
+        if teile:
+            ergebnis.append(f"- Notiz {name}: {'; '.join(teile)} (Kit-BL-600).")
     return ergebnis
 
 
@@ -432,6 +519,8 @@ def vorige(f, wozu):
         return
     offen = antworten.get(5, "").strip()
     print(f"Offen nach dem letzten Closeout (K{m}, Antwort 5), {wozu}: " + (kurz(offen, VORIGE) if offen else "nichts"))
+    for zeile in notizen_im_text(offen, beutebuch()):  # Kit-BL-600: was seither zu ihren Notizen entschieden ist
+        print(zeile)
     danach = git("log", "-3", "--format=%h %ad %s", "--date=format:%d.%m. %H:%M", "--",
                  rel(neben(f["plan"], f"kaskade-{m}-abschluss.md")),
                  rel(neben(f["plan"], f"kaskade-{m}-abschluss-fragen.md"))).split("\n")
@@ -716,10 +805,8 @@ def antwort_3(f):
         elif kopf.startswith("Vermutung") and ungeprueft(_notiz(name)):
             print("  ungeprüft: Ihr Test lief nie bis zu einer Prüfung, sie ist also nicht widerlegt; was zu tun ist, "
                   "sagt Antwort 5 (Kit-BL-551)")
-        for entwurf in entwuerfe:
-            nummer = entwurf.split(" ")[0]
-            print(f"  Entwurf {kurz(entwurf)}: " + ("steht im Beutebuch" if nummer in buch else
-                                                    "steht nicht im Beutebuch, sein Status gilt nicht"))
+        for entwurf in entwuerfe:  # Kit-BL-600: dieselbe Nummer allein heißt nicht derselbe Fund
+            print(f"  Entwurf {kurz(entwurf)}: {stand_des_entwurfs(entwurf, buch)}")
     if not notizen:
         print("- keine")
     vorige(f, "für die Frage, was dieser Lauf nebenbei einlöste")
@@ -766,14 +853,17 @@ def antwort_5(f):
         if d:
             nicht.append(f"{name}: Vermutung, Doppel von {d[0]}, und {d[0]} ist {d[1]}")
             continue
-        ohne = [x for x in entwuerfe if x.split(" ")[0] not in buch]
+        ohne = [x for x in entwuerfe if not entwurf_im_buch(x, buch)]  # Kit-BL-600: Nummer und Titel
         text = _notiz(name)
         if ungeprueft(text):  # Kit-BL-551: ungeprüft heißt nicht widerlegt
             schritte = reproschritte(text)
             frage = (f"; Reproschritte: {kurz(schritte, 240)}" if schritte else "") + f". {UNGEPRUEFT_FRAGE}"
         else:
             frage = f". {VERMUTUNG_FRAGE}"
-        punkte.append(f"{name}: {kurz(kopf)}" + (f"; Entwurf {kurz(ohne[0], 120)}, nicht im Beutebuch" if ohne
+        anderer = anderer_fund(ohne[0], buch) if ohne else ""
+        belegt = (f" ({ohne[0].partition(' — ')[0]} ist dort ein anderer Fund: {kurz(anderer, 120)}; die Nummer eines "
+                  "Entwurfs ist nur vorgemerkt, Kit-BL-600)") if anderer else ""
+        punkte.append(f"{name}: {kurz(kopf)}" + (f"; Entwurf {kurz(ohne[0], 120)}, nicht im Beutebuch{belegt}" if ohne
                                                  else "") + frage)
     for punkt in punkte or ["aus Funden, Logs und Notizen der Rollen: nichts"]:
         print(f"- {punkt}")

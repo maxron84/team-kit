@@ -141,8 +141,11 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    vorlegst: höchstens fünf Schritte, je Befehl und was er sehen soll, dann die Frage mit A (passt), B (etwas stimmt
    nicht) und C (später). Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, in einer Zeile, ohne
    Attrappe; Schritt 1 zeigt, wie er es startet. Danach fährst du `handabnahme` noch einmal: Es prüft die Schritte
-   (Kit-BL-504). Er probiert in einem eigenen Terminal; dich beendet er dafür nicht. Beendet er dich doch, schaltet
-   das Kit LM Studio ganz aus; eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen),
+   (Kit-BL-504). Braucht eine Zusage einen Zustand, der selten oder erst spät kommt (etwa ein Passen im Brettspiel),
+   verspricht der Schritt ihn nicht nach „ein paar Zügen“, sondern sagt ehrlich, wie lange es etwa dauert; kommt der
+   Zustand nicht, antwortet der Mensch C (Kit-BL-601). Er probiert in einem eigenen Terminal; dich beendet er dafür
+   nicht. Beendet er dich doch, schaltet das Kit LM Studio ganz aus; eine Voraussetzung, für die er dich beenden
+   müsste (etwa: kein Modell geladen),
    schreibst du nicht (Kit-BL-522). Nur das Programm des Projekts
    startest du dafür nicht selbst; ausprobieren tut es er. Seine
    Antwort schreibst du wörtlich in die Datei und committest: alles, was er seit der Vorlage dazu schreibt; sagt eine

@@ -77,6 +77,16 @@ SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 starte
          "einfügen; du siehst es dir an (Kit-BL-580).")
 
 
+# Welle S83 (Kit-BL-601): Nach Kaskade 6 in `Feld M` schrieb der Berater „Spiele ein paar Züge (Schwarz und Weiß
+# abwechselnd), bis ein Spieler keinen legalen Zug hat.“ Mit dem Code des Feldes gemessen, in 3000 Zufallspartien: Ein
+# Passen kam nur in 35 von 100 Partien vor, im Median erst nach dem 59. Zug. Der Mensch probierte 20 Minuten.
+SELTEN = ("   Braucht eine Zusage einen Zustand, der im Gebrauch selten oder erst spät kommt (etwa ein Passen im "
+          "Brettspiel: nur in einer von drei Partien, und meist erst kurz vor Schluss), versprichst du ihn nicht nach "
+          "„ein paar Zügen“: Der Schritt sagt ehrlich, wie lange es etwa dauert und dass er nicht jedes Mal kommt; kommt "
+          "er nicht, antwortet der Mensch C, nicht A. Einen kürzeren Weg dorthin, etwa eine feste Folge von Zügen, "
+          "nennst du nur, wenn ein Test oder der Auftrag ihn belegt; geraten führt er in die Irre (Kit-BL-601).")
+
+
 # Welle S78a (Kit-BL-583): Ohne Seite zeigt der Server nur eine Liste der Dateien. Im Feld baute Kaskade 3 nur Logik;
 # der Berater legte Server und Adresse vor, und der Mensch sah statt der neuen Züge die Datei gitter.js in einer Liste.
 # Nach Kaskade 2 trugen Aufrufe in Node: Der Mensch fügte ihre Ausgabe ein, der Berater verglich.
@@ -513,6 +523,7 @@ def main(werte=None, wurzel=None):
           "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
           "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er dich "
           "dafür vorher beendet.")
+    print(SELTEN)  # Welle S83 (Kit-BL-601)
     if seite(wurzel):
         print(seite(wurzel))
     print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
