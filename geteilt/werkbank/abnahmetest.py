@@ -107,6 +107,40 @@ AUFTRAG_TEST_JS = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem Jav
                             "stehen in tests/conftest.py.", REGELN_BRUECKE))
 
 
+# Welle S84a (Kit-BL-582): in einem PHP-Projekt bleibt der Test pytest; er ruft den Code über die Brücke zu PHP, lädt
+# Seiten über den eingebauten Server von PHP und bekommt je Test eine eigene Datenbank auf einem Server von MariaDB zum
+# Wegwerfen. Dieselben Regeln gelten für den Reproducer-Test (frank.TESTSCHREIBER_PHP).
+REGELN_PHP = ("- Der Code ist PHP unter src/: Seiten direkt in src/ (src/index.php), Funktionen ohne Ausgabe und ohne "
+              "Datenbank in src/logik/, der Zugriff auf die Datenbank in src/daten/, der Stil in src/stil/; jeder Pfad "
+              "im Test ist der, unter dem die Datei liegt. Der Test ruft eine Funktion über die Brücke zu PHP: from "
+              "phpbruecke import DB, PhpFehler, abfrage, datenbank, rufe, seite; rufe(\"src/logik/<name>.php\", "
+              "\"<funktion>\", <argumente>) liefert ihr Ergebnis als Python-Wert (Listen und dicts aus Arrays, Zahlen, "
+              "Texte, True, False, None). Wirft sie oder meldet PHP eine Warnung, kommt PhpFehler mit klasse und "
+              "meldung: with pytest.raises(PhpFehler, match=\"InvalidArgumentException\").\n"
+              "- Mit Datenbank holt sich der Test eine leere, nie die echte: with datenbank() as db: und darin alles, "
+              "was sie braucht (datenbank ist keine Fixture, kein Parameter des Tests). Die Tabellen legt er zuerst an: "
+              "rufe(\"src/daten/schema.php\", \"schema_anlegen\", DB, db=db). DB steht für die Verbindung (PDO): "
+              "rufe(\"src/daten/<name>.php\", \"<funktion>\", DB, <argumente>, db=db). Was in der Datenbank steht, liest "
+              "er mit abfrage(db, \"SELECT … WHERE id = ?\", nummer) als Liste von dicts; Daten für den Fall legt er "
+              "mit den Funktionen des Programms an oder mit abfrage(db, \"INSERT …\", …).\n"
+              "- Eine Seite lädt er wie der Browser: seite(\"/<name>.php\", get={…}, post={…}, db=db) liefert "
+              "status, html (der Text der Seite), kopf und weiter (das Ziel einer Weiterleitung). Ein Formular prüft er "
+              "mit post und danach die Seite oder die Datenbank; Text im HTML prüft er mit in, Sonderzeichen wie < "
+              "kommen als &lt;.\n"
+              "- Ein Zustand, den der Test von Hand baut, ist einer, den das Programm selbst erzeugen kann; Daten in "
+              "der Datenbank legt er möglichst mit den Funktionen des Programms an (Kit-BL-588).\n"
+              "- Rechne keinen Ablauf im Kopf durch: die kleinste Eingabe, die den Fall zeigt, und die Vorbedingung "
+              "mit dem Programm geprüft (Kit-BL-591).\n"
+              "- Steht unter DATEIEN ein vorhandener Test (nur lesen), hat das Programm seine Zustände schon "
+              "geprüft. Brauchst du einen ähnlichen Zustand, nimm ihn von dort (Kit-BL-599).\n"
+              "- Einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"stil\" / \"<name>.css\", mit "
+              "WURZEL = Path(__file__).resolve().parents[1]. php und MariaDB startet er nie selbst; die Brücke tut "
+              "es.")
+AUFTRAG_TEST_PHP = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem PHP-Projekt")
+                    .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
+                             "stehen in tests/conftest.py.", REGELN_PHP))
+
+
 ORDNER_JS = ("logik", "oberflaeche", "stil")  # wie ordnen.ORDNER; ordnen zieht hier zu viel nach sich
 _SATZ_ORDNER = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was am DOM ist in "
                 "src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im Test ist der, unter dem die "
@@ -157,6 +191,35 @@ def gelesene_js(wurzel, auftrag, stand=None, hoechstens=4):
     return raus[:hoechstens]
 
 
+# Welle S84a (Kit-BL-582): dasselbe in PHP, für require_once __DIR__ . '/…' (auch include, require)
+_REQUIRE_PHP = re.compile(r"""\b(?:require|include)(?:_once)?\s*\(?\s*__DIR__\s*\.\s*(["'])(/[^"']+\.php)\1""")
+_ZAUN_PHP = re.compile(r"^(`{3,})[ \t]*php[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def gelesene_php(wurzel, auftrag, stand=None, hoechstens=4):
+    """Welle S84a (Kit-BL-582): wie gelesene_js die Dateien des Projekts, die eine Datei der Stufe in PHP lädt
+    (require_once __DIR__ . '/…'), relativ zur Wurzel mit `/`, je einmal, ohne die Dateien der Stufe."""
+    wurzel, stand = Path(wurzel), stand or {}
+    eigene = [Path(p).as_posix() for p in list(auftrag.aendern) + list(auftrag.neu)]
+    raus = []
+    for datei in eigene:
+        if Path(datei).suffix != ".php":
+            continue
+        texte = [m.group(2) for m in _ZAUN_PHP.finditer(auftrag.aufgabe or "")]
+        if datei in stand:
+            texte.append(stand[datei])
+        elif (wurzel / datei).is_file():
+            texte.append((wurzel / datei).read_text(encoding="utf-8", errors="replace"))
+        for text in texte:
+            for m in _REQUIRE_PHP.finditer(text):
+                ziel = posixpath.normpath(posixpath.join(posixpath.dirname(datei), m.group(2).lstrip("/")))
+                if ziel in eigene or ziel in raus or ziel.startswith("../"):
+                    continue
+                if ziel in stand or (wurzel / ziel).is_file():
+                    raus.append(ziel)
+    return raus[:hoechstens]
+
+
 def vorhandene_tests_js(wurzel, auftrag, hoechstens=2, groesse=8000):
     """Welle S82 (Kit-BL-599): die vorhandenen Tests im Testordner, die eine Funktion der Stufe beim Namen rufen ("<name>"
     im Text), relativ zur Wurzel: zuerst die, die der Bauauftrag unter bestand nennt, dann die mit den meisten
@@ -183,10 +246,15 @@ def vorhandene_tests_js(wurzel, auftrag, hoechstens=2, groesse=8000):
 
 def _ist_js(wurzel):
     """Ob das Projekt den Stack js hat (Welle S82); passt werkbank.toml nicht, nein."""
+    return _stack(wurzel) == "js"
+
+
+def _stack(wurzel):
+    """Der Stack des Projekts (Welle S84a); passt werkbank.toml nicht, python."""
     try:
-        return wege.stack(wurzel) == "js"
+        return wege.stack(wurzel)
     except wege.WegFalsch:
-        return False
+        return "python"
 
 
 def regeln_bruecke(wurzel=None):
@@ -218,7 +286,7 @@ def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
     if stack == "js":
         regeln = regeln_bruecke(wurzel)
         return AUFTRAG_TEST_JS if regeln == REGELN_BRUECKE else AUFTRAG_TEST_JS.replace(REGELN_BRUECKE, regeln)
-    return {"bash": AUFTRAG_TEST_BASH}.get(stack, vorlage)
+    return {"bash": AUFTRAG_TEST_BASH, "php": AUFTRAG_TEST_PHP}.get(stack, vorlage)  # Welle S84a: php
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
@@ -753,7 +821,8 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
     modelle = []
     # Welle S82 (Kit-BL-594): beim Stack js die Module, die die Datei der Stufe lädt, zum Nachlesen dazu
     # Welle S82 (Kit-BL-599): dazu die vorhandenen Tests derselben Funktionen, mit Zuständen, die das Programm prüfte
-    dazu = (gelesene_js(wurzel, auftrag, stand) + vorhandene_tests_js(wurzel, auftrag)) if _ist_js(wurzel) else []
+    gelesen = {"js": gelesene_js, "php": gelesene_php}.get(_stack(wurzel))  # Welle S84a: auch PHP
+    dazu = (gelesen(wurzel, auftrag, stand) + vorhandene_tests_js(wurzel, auftrag)) if gelesen else []
 
     def passend(anfrage):
         gewaehlt = bauauftrag.modell_fuer(anfrage) if modell is None else modell

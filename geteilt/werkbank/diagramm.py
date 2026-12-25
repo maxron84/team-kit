@@ -66,6 +66,7 @@ QUELLEN = {
     "speicher": ("Speicher im Browser", '[("{}")]'),
     "geraet": ("Speicher auf dem Gerät", '[("{}")]'),
     "bildschirm": ("Bildschirm (Flutter)", '[/"{}"/]'),
+    "mariadb": ("MariaDB-Datenbank", '[("{}")]'),  # Welle S84a (Kit-BL-582): PHP mit PDO
 }
 # Der volle Name eines Aufrufs (nach den imports des Moduls) -> die Quelle; PRAEFIXE gelten für ganze Pakete.
 AUFRUFE = {

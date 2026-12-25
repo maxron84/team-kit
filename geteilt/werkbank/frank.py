@@ -16,6 +16,7 @@ import bausteine
 import dienstfelder
 import jsteile
 import kitpfade
+import phpteile
 import teile
 import wege
 
@@ -192,6 +193,12 @@ def akte_namen(text, inhalte):
             except jsteile.TeilFalsch:
                 pass
             continue
+        if pfad.endswith(".php"):  # Welle S84a (Kit-BL-582): die Teile einer Datei in PHP (phpteile)
+            try:
+                oben.update(phpteile.namen(inhalt.lstrip(chr(0xFEFF))))
+            except phpteile.TeilFalsch:
+                pass
+            continue
         try:
             baum = ast.parse(inhalt.lstrip(chr(0xFEFF)))
         except SyntaxError:
@@ -222,7 +229,7 @@ def zitat_namen(block, inhalte):
     for wort in re.findall(r"`([^`\n]+)`", block):
         zitat = wort.strip()
         if (len(zitat) >= ZITAT_MIN and not zitat.isidentifier() and zitat not in zitate
-                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|html|css|md|toml|json|txt)", zitat)):
+                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|php|html|css|md|toml|json|txt)", zitat)):
             zitate.append(zitat)
     stellen = []
     for pfad, inhalt in inhalte.items():
@@ -237,6 +244,12 @@ def zitat_namen(block, inhalte):
             try:
                 stellen += [(t.name, "\n".join(t.zeilen)) for t in jsteile.teile(text) if t.name]
             except jsteile.TeilFalsch:
+                pass
+            continue
+        if pfad.endswith(".php"):  # Welle S84a (Kit-BL-582): ebenso je Teil einer Datei in PHP
+            try:
+                stellen += [(t.name, "\n".join(t.zeilen)) for t in phpteile.teile(text) if t.name]
+            except phpteile.TeilFalsch:
                 pass
             continue
         try:
@@ -334,6 +347,16 @@ def js_modul(wurzel, modul):
     return treffer[0].relative_to(wurzel).as_posix() if len(treffer) == 1 else oben
 
 
+def php_datei(wurzel, modul):
+    """Der Pfad der Datei <modul>.php unter src/ (Welle S84a, Kit-BL-582), wie js_modul: src/<modul>.php, sonst die eine
+    Datei des Namens in einem Ordner darunter (src/logik/, src/daten/); gibt es keine oder mehrere, src/<modul>.php."""
+    oben = f"{kitpfade.produktivcode()}/{modul}.php"
+    if (Path(wurzel) / oben).is_file():
+        return oben
+    treffer = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob(f"{modul}.php"))
+    return treffer[0].relative_to(wurzel).as_posix() if len(treffer) == 1 else oben
+
+
 def code_aus_erwartung(wurzel, f, gezeigt):
     """Der Code, den die Erwartung des Funds als `modul.name` nennt (K24): Funktion, Klasse oder Konstante aus
     src/<modul>.py. Dateien in gezeigt stehen schon ganz im Auftrag und fehlen hier; leer, wenn nichts passt."""
@@ -350,6 +373,16 @@ def code_aus_erwartung(wurzel, f, gezeigt):
     for modul, name in dict.fromkeys(_NAME.findall("\n".join(erwartung))):
         pfad = f"src/{modul}.py"
         skript = f"src/{modul}.sh"  # Welle S8c2: ein Skript in Bash nach seinen Teilen
+        modul_php = php_datei(wurzel, modul)  # Welle S84a (Kit-BL-582): eine Datei in PHP nach ihren Teilen
+        if not (Path(wurzel) / pfad).is_file() and modul_php not in gezeigt and (Path(wurzel) / modul_php).is_file():
+            try:
+                alle = phpteile.teile((Path(wurzel) / modul_php).read_text(encoding="utf-8", errors="replace"))
+            except phpteile.TeilFalsch:
+                continue
+            treffer = next((t for t in alle if t.name == name), None)
+            if treffer is not None:
+                teile.append(f"--- {modul_php}: {name} ---\n" + bauauftrag.umzaeunen("\n".join(treffer.zeilen), "php"))
+            continue
         modul_js = js_modul(wurzel, modul)  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach seinen Teilen
         if not (Path(wurzel) / pfad).is_file() and modul_js not in gezeigt and (Path(wurzel) / modul_js).is_file():
             try:
@@ -396,11 +429,12 @@ def raise_zeilen(wurzel, f):
     throw new <Name>( in einem Modul src/*.js."""
     namen = {w.split("(")[0].strip().split(".")[-1] for w in re.findall(r"`([^`]+)`", f["block"])}
     funde = []
-    for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.js")):  # Welle S79: auch in Ordnern
+    for pfad in sorted(p for e in ("*.js", "*.php")  # Welle S79: auch in Ordnern; S84a: auch PHP
+                       for p in (Path(wurzel) / kitpfade.produktivcode()).rglob(e)):
         zeilen = pfad.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").split("\n")
         rel = pfad.relative_to(wurzel).as_posix()
         funde += [f"{rel}:{nr}: {z.strip()}" for nr, z in enumerate(zeilen, 1)
-                  if (m := re.search(r"\bthrow\s+new\s+([A-Za-z_$][\w$]*)\s*\(", z)) and m.group(1) in namen]
+                  if (m := re.search(r"\bthrow\s+new\s+\\?([A-Za-z_$][\w$]*)\s*\(", z)) and m.group(1) in namen]
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         try:
@@ -523,12 +557,24 @@ TESTSCHREIBER_JS = (TESTSCHREIBER.replace("eines Python-Projekts", "eines JavaSc
                              "stehen in tests/conftest.py.", abnahmetest.REGELN_BRUECKE))
 
 
+# Welle S84a (Kit-BL-582): ebenso in einem PHP-Projekt, nach den Regeln des Abnahmetests (abnahmetest.REGELN_PHP)
+TESTSCHREIBER_PHP = (TESTSCHREIBER.replace("eines Python-Projekts", "eines PHP-Projekts")
+                     .replace("- Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, "
+                              "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
+                     .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft "
+                              "(Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
+                     .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
+                              "stehen in tests/conftest.py.", abnahmetest.REGELN_PHP))
+
+
 def testschreiber(aendern):
     """Die Vorgabe des Testschreibers für die Dateien des Funds: TESTSCHREIBER_BASH, wenn jede ein Skript in Bash ist,
     TESTSCHREIBER_JS, wenn eine ein Modul, eine Seite oder ein Stil in JavaScript ist (Welle S75c), sonst
     TESTSCHREIBER (Welle S8c2)."""
     if wege.sprache_aus_dateien(aendern).name == "bash":
         return TESTSCHREIBER_BASH
+    if any(p.split(" ", 1)[0].endswith(".php") for p in aendern):  # Welle S84a (Kit-BL-582)
+        return TESTSCHREIBER_PHP
     js = (wege.SPRACHEN["js"].endung, *wege.GANZE["js"])
     if any(p.split(" ", 1)[0].endswith(js) for p in aendern):
         return TESTSCHREIBER_JS

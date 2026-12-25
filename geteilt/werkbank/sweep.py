@@ -15,6 +15,7 @@ import bausteine
 import dienstfelder
 import frank
 import jsteile
+import phpteile
 import lmrest
 import lmsteuerung
 import openrouter
@@ -248,16 +249,16 @@ def alte_inhalte(wurzel, von, pfade):
 def _knoten(pfad, inhalt):
     """Die Funktionen und Klassen oberster Ebene einer Datei als (Name, erste Zeile, letzte Zeile), Zeilen ab 1, mit
     Dekoratoren; in Bash (Welle S8c1) die Funktionen nach bashteile. Leer, wenn sich die Datei nicht lesen lässt."""
-    if pfad.endswith((".sh", ".js")):  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach jsteile
-        modul = jsteile if pfad.endswith(".js") else bashteile
+    if pfad.endswith((".sh", ".js", ".php")):  # Welle S75c (Kit-BL-395): JavaScript nach jsteile; S84a: PHP
+        modul = {".js": jsteile, ".php": phpteile}.get(Path(pfad).suffix, bashteile)
         try:
             alle = modul.teile(inhalt)
         except modul.TeilFalsch:
             return []
-        if modul is jsteile:
+        if modul is not bashteile:
             knoten, i = [], 0
             for t in alle:
-                if t.art in ("funktion", "klasse", "zuweisung"):
+                if t.art in ("funktion", "klasse", "zuweisung", "konstante"):
                     knoten.append((t.name, i + 1, i + len(t.zeilen)))
                 i += len(t.zeilen)
             return knoten

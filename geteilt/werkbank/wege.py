@@ -29,6 +29,7 @@ class Sprache:
     syntax: tuple
     funktion: str
     guete: tuple = ()
+    seite: bool = False  # Welle S84a (Kit-BL-582): eine Seite in PHP, die die Stufe als Ganzes schreibt
 
 
 # pwsh (BL-387) ist eine weitere Zeile: .ps1, Zaun powershell, der Parser von PowerShell als Syntaxprüfung, das
@@ -50,10 +51,16 @@ SPRACHEN = {
     "js": Sprache("js", ".js", "javascript", "JavaScript", ("node", "--check"),
                   r"^(?:export[ \t]+(?:default[ \t]+)?)?(?:async[ \t]+)?function\*?[ \t]*([A-Za-z_$][\w$]*)|"
                   r"^(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Za-z_$][\w$]*)[ \t]*=", ("jsguete",)),
+    # Welle S84a (Kit-BL-582): PHP 8.4 ohne Composer, Seiten auf dem Server, die Datenbank MariaDB über PDO; die Tests
+    # bleiben pytest und rufen den Code über die Brücke zu PHP (php/phpbruecke.py, im Projekt unter tests/). php -l
+    # prüft die Syntax; die Mindestqualität prüft die Werkbank selbst (phpguete.py, guete.EIGENE).
+    "php": Sprache("php", ".php", "php", "PHP", ("php", "-l"),
+                   r"^(?:function[ \t]+&?[ \t]*([A-Za-z_]\w*)[ \t]*\(|const[ \t]+([A-Za-z_]\w*)[ \t]*=)",
+                   ("phpguete",)),
 }
 # Welle S75a (Kit-BL-395): Dateien, die ein Projekt einer Sprache als Ganzes schreibt, ohne Teile: die Seite und ihr
 # Stil neben den Modulen in JavaScript. Ihr Zaun im Bauauftrag und in den Vorlagen.
-GANZE = {"js": {".html": "html", ".css": "css"}}
+GANZE = {"js": {".html": "html", ".css": "css"}, "php": {".css": "css"}}  # Welle S84a: der Stil der Seiten
 # dart und flutter gelten nur in bau, mit eigenem Testlauf (K40).
 STACKS = (*SPRACHEN, "dart", "flutter")
 

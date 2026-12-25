@@ -17,6 +17,9 @@ wo es nach außen geht. Ohne Syntaxbaum gelten einfache Regeln; was sich nur zur
   Namensraum; Code oberster Ebene ist der Start. Die Seite (index.html) lädt ihre Module und ihren Stil; wer das DOM
   anfasst, geht zur Seite. Nach außen: fetch und Verwandte (REST-Dienst), localStorage und Verwandte (Speicher im
   Browser).
+- PHP (Welle S84a, Kit-BL-582): Funktionen und Klassen aus phpteile; ein Aufruf ist ein Name vor ( , der eine
+  Funktion des Projekts nennt (in PHP sind Funktionen global, require_once verbindet sie). Eine Seite ist ein Start und
+  geht zum Browser. Nach außen: PDO und seine Abfragen (MariaDB), curl (REST-Dienst), Dateifunktionen (Dateien).
 - Dart und Flutter: Klassen, Mixins und Funktionen oberster Ebene, main ist der Start. Nach außen: print, stdin und
   stdout (Terminal), File und Directory (Dateien), Process (Programme), HttpClient und das Paket http (REST-Dienst),
   HttpServer (Browser über HTTP), sqflite und sqlite3 (Datenbank), SharedPreferences (Speicher auf dem Gerät);
@@ -33,6 +36,7 @@ from pathlib import Path
 import bashteile
 import jsteile
 import kitpfade
+import phpteile
 
 # Ordner, die nie Code des Programms sind (Pakete, Bau, Caches).
 FREMD = frozenset({"node_modules", "team", ".git", ".dart_tool", "build", "__pycache__", ".venv", "venv"})
@@ -47,7 +51,8 @@ def kennung(*teile):
 
 def _ist_test(name):
     return (name.startswith("test_") or name.endswith(("_test.py", "_test.dart", "_test.sh", ".test.js", ".spec.js",
-                                                        "_test.js")) or name in ("jsbruecke.py", "jsbruecke.mjs"))
+                                                        "_test.js")) or name in ("jsbruecke.py", "jsbruecke.mjs",
+                                                                                 "phpbruecke.py", "phpbruecke.php"))
 
 
 def dateien(wurzel, endungen, extra=()):
@@ -592,13 +597,64 @@ def aufbau_dart(wurzel):
     return knoten, gruppen, kanten, fehler
 
 
+# --- PHP (Welle S84a, Kit-BL-582) ------------------------------------------------------------------------------------
+
+PHP_QUELLEN = ((re.compile(r"\bnew\s+\\?PDO\s*\(|->\s*(?:prepare|query|exec|beginTransaction)\s*\("), "mariadb"),
+               (re.compile(r"(?<![\w$>:\\])curl_(?:init|exec)\s*\("), "rest"),
+               (re.compile(r"(?<![\w$>:\\])(?:fopen|file_put_contents|file_get_contents|unlink|mkdir|rename)\s*\("),
+                "dateien"))
+_PHP_RUF = re.compile(r"(?<![\w$>:\\])(?:new\s+)?([A-Za-z_]\w*)\s*\(")
+
+
+def aufbau_php(wurzel):
+    """Der Aufbau in PHP (siehe oben): (knoten, gruppen, kanten als Menge, fehler)."""
+    wurzel = Path(wurzel)
+    gelesen, fehler = [], []
+    for pfad, modul in dateien(wurzel, (".php",)):
+        try:
+            text = _lesen(wurzel, pfad)
+            gelesen.append((pfad, modul, text, phpteile.teile(text), phpteile.maske(text)))
+        except (phpteile.TeilFalsch, OSError):
+            fehler.append(pfad)
+    alle = {}  # Name klein (Funktionen in PHP kennen keine Groß- und Kleinschreibung) -> Kennung
+    for _, modul, _, teile, _ in gelesen:
+        for t in teile:
+            if t.art in ("funktion", "klasse"):
+                alle[t.name.lower()] = kennung("f", modul, t.name)
+    knoten, gruppen, kanten = {}, {}, set()
+    for pfad, modul, _, teile, maske in gelesen:
+        gruppen[kennung("m", modul)] = pfad
+        seite = any(t.art in ("html", "anweisung") for t in teile)
+        start, zeilen_maske, zeile = kennung("s", modul), maske.split("\n"), 0
+        for t in teile:
+            stueck = "\n".join(zeilen_maske[zeile:zeile + len(t.zeilen)])
+            zeile += len(t.zeilen)
+            if t.art in ("funktion", "klasse"):
+                von = alle[t.name.lower()]
+                knoten[von] = (t.name + (" (Klasse)" if t.art == "klasse" else ""), '["{}"]', kennung("m", modul))
+            elif t.art in ("anweisung", "html") and stueck.strip():
+                von = start
+            else:
+                continue
+            treffer = {alle.get(m.group(1).lower()) for m in _PHP_RUF.finditer(stueck)}
+            treffer |= {kennung("q", quelle) for muster, quelle in PHP_QUELLEN if muster.search(stueck)}
+            treffer.discard(None)
+            treffer.discard(von)
+            if von == start:
+                knoten[start] = (f"Seite: {pfad}" if seite else f"Start: {pfad}", '(["{}"])', None)
+                if seite:
+                    treffer.add(kennung("q", "http"))
+            kanten.update((von, nach) for nach in treffer)
+    return knoten, gruppen, kanten, fehler
+
+
 # --- alle Sprachen --------------------------------------------------------------------------------------------------
 
 def aufbau(wurzel):
-    """Der Aufbau aus Bash, JavaScript (mit Seite und Stil) und Dart/Flutter zusammen: (knoten, gruppen, kanten als
-    Menge, fehler)."""
+    """Der Aufbau aus Bash, JavaScript (mit Seite und Stil), PHP (Welle S84a) und Dart/Flutter zusammen: (knoten,
+    gruppen, kanten als Menge, fehler)."""
     knoten, gruppen, kanten, fehler = {}, {}, set(), []
-    for teil in (aufbau_bash, aufbau_js, aufbau_dart):
+    for teil in (aufbau_bash, aufbau_js, aufbau_php, aufbau_dart):
         k, g, e, f = teil(wurzel)
         knoten.update(k)
         gruppen.update(g)

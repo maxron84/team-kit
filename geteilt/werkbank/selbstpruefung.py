@@ -11,6 +11,7 @@ import bashteile
 import bausteine
 import jsteile
 import kitpfade
+import phpteile
 import wege
 
 SCHNITTSTELLE = "## Schnittstelle"
@@ -101,6 +102,8 @@ def _zeichenketten(code, sprache="python"):
         return bashteile.zeichenketten(code)
     if sprache == "js":  # Welle S75a (Kit-BL-395)
         return jsteile.zeichenketten(code)
+    if sprache == "php":  # Welle S84a (Kit-BL-582)
+        return phpteile.zeichenketten(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -125,6 +128,8 @@ def muster(code, sprache="python"):
         return [" ".join(_WERT_SH.sub("<>", k).split()) for k in bashteile.zeichenketten(code)]
     if sprache == "js":  # Welle S75a (Kit-BL-395): ein Wert einer Vorlage als <>
         return jsteile.muster(code)
+    if sprache == "php":  # Welle S84a (Kit-BL-582): ein Wert in "… {$x} …" als <>
+        return phpteile.muster(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -387,13 +392,16 @@ def _vorlagen_einsetzen(ort, stufen):
         if not pfad.is_relative_to(ort_abs):
             return f"{datei}: Pfad verlässt die Kopie"
         # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python; seit Welle S75a (Kit-BL-395)
-        # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes
-        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen}.get(pfad.suffix, einsetzen)
+        # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes; seit Welle S84a
+        # (Kit-BL-582) eine Datei in PHP nach phpteile (eine Seite in PHP als Ganzes)
+        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen, ".php": phpteile.einsetzen}.get(pfad.suffix,
+                                                                                                         einsetzen)
         if pfad.suffix in {e for ganze in wege.GANZE.values() for e in ganze}:
             setzen = _ganz
         try:
             text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
-        except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch) as fehler:
+        except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch,
+                phpteile.TeilFalsch) as fehler:
             return f"{datei}: Vorlage nicht einsetzbar: {fehler}"
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(text, encoding="utf-8", newline="\n")

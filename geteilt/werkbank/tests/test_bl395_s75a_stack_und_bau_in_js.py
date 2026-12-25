@@ -71,7 +71,7 @@ def test_stack_und_tabelle(tmp_path):
         "js", ".js", "javascript", "JavaScript", ("node", "--check"), ("jsguete",))  # Welle S75e: die eigene Prüfung
     assert wege.funktionen(js, "export function a() {}\nasync function b() {}\nexport default function c() {}\n"
                                "export const d = () => 1;\nlet e = 2;\n  function innen() {}\n") == list("abcde")
-    assert wege.GANZE == {"js": {".html": "html", ".css": "css"}}
+    assert wege.GANZE["js"] == {".html": "html", ".css": "css"}  # seit Welle S84a dazu php mit seinem Stil
     assert wege.sprache_aus_dateien(["src/a.js", "src/b.js"]) is js
     assert wege.sprache_aus_dateien(["src/a.js", "src/b.py"]).name == "python"
 

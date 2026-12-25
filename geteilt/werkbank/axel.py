@@ -18,6 +18,7 @@ import jsteile
 import kitpfade
 import lmsteuerung
 import openrouter
+import phpteile
 import protokoll
 import sweep
 import teile
@@ -122,13 +123,15 @@ def fehlende_namen(wurzel, test):
     # Objekte als dict zurück), und die Namen der Brücke (Lauf.wert, JsFehler.nachricht, element(klasse=…)) legt
     # tests/jsbruecke.py fest, nicht der Code
     module = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.js"))  # Welle S79: auch in Ordnern
-    for pfad in module:
+    # Welle S84a (Kit-BL-582): ebenso in PHP; ein Array kommt als dict, die Spalten einer Tabelle als Schlüssel
+    php = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.php"))
+    for pfad in module + php:
         woerter = re.findall(r"[\w$]+", pfad.read_text(encoding="utf-8", errors="replace"))
         worte.update(woerter)
         schluessel_im_code.update(woerter)
-    bruecke = Path(wurzel) / "tests" / jsteile.BRUECKE[0]
+    bruecke = Path(wurzel) / "tests" / (phpteile.BRUECKE[0] if php and not module else jsteile.BRUECKE[0])
     python = sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py"))
-    for pfad in python + ([bruecke] if module and bruecke.is_file() else []):
+    for pfad in python + ([bruecke] if (module or php) and bruecke.is_file() else []):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         worte.update(re.findall(r"\w+", text))
         try:

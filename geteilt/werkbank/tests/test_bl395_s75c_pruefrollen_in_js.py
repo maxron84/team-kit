@@ -85,8 +85,8 @@ def test_sprache_zaun_und_endungen():
     assert wege.sprache_aus_dateien(["src/a.sh", "src/index.html"]) is py
     assert [wege.zaun(p) for p in ("src/index.html", "src/stil.css", "src/regeln.js (imBrett)", "src/a.py",
                                    "src/a.sh")] == ["html", "css", "javascript", "python", "bash"]
-    assert wege.endungen("js") == (".py", ".sh", ".js", ".html", ".css")
-    assert wege.endungen() == wege.endungen("bash") == (".py", ".sh", ".js")
+    assert wege.endungen("js") == (".py", ".sh", ".js", ".php", ".html", ".css")  # seit Welle S84a mit .php
+    assert wege.endungen() == wege.endungen("bash") == (".py", ".sh", ".js", ".php")
 
 
 def test_stack_oder_python(tmp_path):

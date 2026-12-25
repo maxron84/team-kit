@@ -64,6 +64,10 @@ REGEL_BASH = (f"- In einem Skript in Bash steht der Startblock ({bashteile.WAECH
 # Welle S75a (Kit-BL-395): die Tests rufen eine Funktion über die Brücke zu Node, und die findet nur, was exportiert ist
 REGEL_JS = ("- In einem Modul in JavaScript ist jede Funktion, die ein Test über rufe(...) oder im_dom(...) aufruft, "
             "exportiert (export function); ein Modul lädt andere mit import und dem Pfad samt .js.\n")
+# Welle S84a (Kit-BL-582): PHP; eine Seite ändert der Bau wie jede Datei mit SEARCH/REPLACE
+REGEL_PHP = ("- In PHP beginnt jede Datei mit <?php und declare(strict_types=1);, lädt andere mit require_once __DIR__ . "
+             "'/…' und vergleicht mit === und !==; SQL nur mit ?-Platzhaltern (prepare, execute); jeder Wert im "
+             "HTML mit htmlspecialchars.\n")
 
 FRUEHERE = "\n=== FRÜHERE VERSUCHE ===\nAuch diese Versuche sind gescheitert. Wiederhole ihre Fehler nicht.\n\n{liste}\n"
 
@@ -357,6 +361,8 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_BASH, 1)
         elif stack == "js":
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_JS, 1)
+        elif stack == "php":  # Welle S84a (Kit-BL-582)
+            text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_PHP, 1)
     return text
 
 

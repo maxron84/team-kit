@@ -12,6 +12,8 @@ DIE AUFGABEN
         # <Titel>
         Ziel: <Pfad der Datei, die das Modell schreibt>
         Befehl: <Befehl, der prüft; Exit 0 heißt gelöst>
+        Datenbank: mariadb   (darf fehlen; seit Welle S84b: der Befehl bekommt eine leere Datenbank auf einem Server
+                              von MariaDB zum Wegwerfen, über DB_DSN, DB_BENUTZER und DB_PASSWORT)
 
         ## Auftrag
         <was das Modell tun soll: Namen und Verhalten so genau wie die Schnittstelle eines Auftrags>
@@ -35,6 +37,7 @@ DER LAUF
 Aufruf: python3 team/werkbank/werkbank.py probe <sprache> [--aufgabe <name>]
     Exit 0 jede Aufgabe gelöst, 1 mindestens eine nicht, 2 Aufruf falsch, 4 LM Studio nicht erreichbar.
 """
+import contextlib
 import os
 import re
 import shutil
@@ -91,8 +94,11 @@ def lies(pfad):
     titel = re.search(r"^# (.+)$", kopf, re.MULTILINE)
     ziel = re.search(r"^Ziel: (\S+)\s*$", kopf, re.MULTILINE)
     befehl = re.search(r"^Befehl: (.+)$", kopf, re.MULTILINE)
+    datenbank = re.search(r"^Datenbank: (\S+)\s*$", kopf, re.MULTILINE)  # Welle S84b (Kit-BL-582)
     aufgabe = {"name": pfad.stem, "titel": titel and titel.group(1).strip(), "ziel": ziel and ziel.group(1),
                "befehl": befehl and befehl.group(1).strip(), "auftrag": None, "dateien": {}, "pruefungen": {}}
+    if datenbank:
+        aufgabe["datenbank"] = datenbank.group(1)
     treffer = list(_ABSCHNITT.finditer(rest))
     for i, m in enumerate(treffer):
         inhalt = rest[m.end():treffer[i + 1].start() if i + 1 < len(treffer) else len(rest)].strip("\n")
@@ -106,6 +112,8 @@ def lies(pfad):
     fehlt = [k for k in ("titel", "ziel", "befehl", "auftrag") if not aufgabe[k]]
     if fehlt:
         raise ProbeFalsch(f"{pfad.name}: es fehlt {', '.join(fehlt)}")
+    if aufgabe.get("datenbank") not in (None, "mariadb"):
+        raise ProbeFalsch(f"{pfad.name}: Datenbank {aufgabe['datenbank']}: nur mariadb")
     return aufgabe
 
 
@@ -141,16 +149,47 @@ def code(antwort):
     return zaeune[0][2]
 
 
+def _bruecke():
+    """Die Brücke zu PHP aus php/ (Welle S84b): ihr Server von MariaDB zum Wegwerfen dient auch der Probe."""
+    ordner = str(Path(__file__).resolve().parent / "php")
+    if ordner not in sys.path:
+        sys.path.insert(0, ordner)
+    import phpbruecke  # erst hier: die Brücke liegt unter php/, im Projekt unter tests/
+    return phpbruecke
+
+
+@contextlib.contextmanager
+def _datenbank(aufgabe):
+    """Die Umgebung für den Befehl (Welle S84b, Kit-BL-582): mit Datenbank: mariadb eine leere Datenbank auf dem
+    Server zum Wegwerfen (DB_DSN, DB_BENUTZER, DB_PASSWORT), danach wieder weg; sonst die Umgebung, wie sie ist."""
+    umgebung = dict(os.environ)
+    if aufgabe.get("datenbank") != "mariadb":
+        yield umgebung
+        return
+    bruecke = _bruecke()
+    server = bruecke._server()
+    name = f"probe_{os.getpid()}_{time.monotonic_ns() % 10**9}"
+    verwaltung = bruecke.Datenbank("", server.dsn())
+    bruecke.abfrage(verwaltung, f"CREATE DATABASE {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+    try:
+        umgebung.update(bruecke.Datenbank(name, server.dsn(name)).umgebung())
+        yield umgebung
+    finally:
+        bruecke.abfrage(verwaltung, f"DROP DATABASE IF EXISTS {name}")
+
+
 def pruefen(aufgabe, inhalt, ort):
-    """Schreibt inhalt an das Ziel unter ort und lässt den Befehl laufen (FRIST_S). (gelöst?, Ausgabe)."""
+    """Schreibt inhalt an das Ziel unter ort und lässt den Befehl laufen (FRIST_S), mit Datenbank: mariadb mit einer
+    leeren Datenbank (Welle S84b). (gelöst?, Ausgabe)."""
     ziel = Path(ort) / aufgabe["ziel"]
     ziel.parent.mkdir(parents=True, exist_ok=True)
     ziel.write_text(inhalt, encoding="utf-8", newline="\n")
-    try:
-        lauf = subprocess.run(aufgabe["befehl"], shell=True, cwd=ort, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=FRIST_S, check=False)
-    except subprocess.TimeoutExpired:
-        return False, f"Der Befehl lief länger als {FRIST_S} s."
+    with _datenbank(aufgabe) as umgebung:
+        try:
+            lauf = subprocess.run(aufgabe["befehl"], shell=True, cwd=ort, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=FRIST_S, env=umgebung, check=False)
+        except subprocess.TimeoutExpired:
+            return False, f"Der Befehl lief länger als {FRIST_S} s."
     return lauf.returncode == 0, (lauf.stdout + lauf.stderr).strip()
 
 

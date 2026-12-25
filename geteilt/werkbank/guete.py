@@ -15,6 +15,7 @@ der Werkbank setzen sie auf eine Attrappe oder ins Leere.
 
 Seit Welle S75e (Kit-BL-395) prüft die Werkbank JavaScript selbst (EIGENE: jsguete.py, mit dem Python, das sie
 fährt): Ohne npm liegt dafür kein Werkzeug auf der Maschine.
+Seit Welle S84a (Kit-BL-582) ebenso PHP (phpguete.py): Ohne Composer liegt kein Werkzeug wie PHPStan da.
 """
 import os
 import re
@@ -50,7 +51,9 @@ class Befund:
 
 # Welle S75e (Kit-BL-395): Prüfungen der Werkbank selbst, je Name ihr Modul neben diesem; das Programm ist das Python,
 # das die Werkbank fährt
-EIGENE = {"jsguete": Path(__file__).resolve().with_name("jsguete.py")}
+EIGENE = {"jsguete": Path(__file__).resolve().with_name("jsguete.py"),
+          # Welle S84a (Kit-BL-582): PHP ohne Composer
+          "phpguete": Path(__file__).resolve().with_name("phpguete.py")}
 
 
 def programm(sprache):

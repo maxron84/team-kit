@@ -100,6 +100,19 @@ MODUL = ("   Das Programm wird eine Seite im Browser (Stack js), aber die Seite 
          "{zeichen} Zeichen je Befehl. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
 
 
+# Welle S84a (Kit-BL-582): Ein Programm in PHP sind Seiten, die PHP auf dem Server baut; der eingebaute Server von PHP
+# zeigt sie, die Daten liegen in MariaDB. Die Tests nehmen eine eigene Datenbank; der Mensch sieht seine echte, die er
+# nach dem Howto einmal angelegt hat (einstellungen.ini im Ordner des Projekts).
+SEITE_PHP = ("   Das Programm sind Seiten in PHP (Stack php). Schritt 1 startet im Ordner des Projekts den eingebauten Server "
+             "von PHP: php -S localhost:8000 -t {ordner} (das Terminal bleibt dabei offen, Strg+C beendet ihn). Schritt 2 "
+             "öffnet http://localhost:8000/ im Browser. Jeder weitere Schritt ist, was er auf der Seite tut, etwa ein "
+             "Formular ausfüllen und abschicken, in einem Satz, und was er dann sehen soll; dafür braucht es keinen "
+             "Codeblock. Die Daten liegen in seiner Datenbank in MariaDB, die er nach dem Howto angelegt hat (die "
+             "Datei einstellungen.ini im Ordner des Projekts); fehlt die Datei, sag ihm das in Schritt 1 mit dem "
+             "Abschnitt des Howtos, statt sie selbst anzulegen. Was die Seite zeigt, darf er dir als Bildschirmfoto "
+             "einfügen; du siehst es dir an (Kit-BL-580).")
+
+
 def hat_seite(wurzel):
     """Ob die Seite eines Projekts in JavaScript da ist: index.html im Produktivcode (Welle S78a, Kit-BL-583)."""
     return (Path(wurzel) / kitpfade.produktivcode() / "index.html").is_file()
@@ -108,9 +121,12 @@ def hat_seite(wurzel):
 def seite(wurzel):
     """Der Absatz SEITE mit dem Produktivcode, wenn das Projekt den Stack js hat (Welle S75d) und seine Seite da ist;
     ohne die Seite der Absatz MODUL, die Module in Node (Welle S78a, Kit-BL-583); ohne Stack js leer."""
-    if wege.stack_oder_python(wurzel) != "js":
-        return ""
+    stack = wege.stack_oder_python(wurzel)
     ordner = kitpfade.produktivcode().rstrip("/") or "."
+    if stack == "php":  # Welle S84a (Kit-BL-582)
+        return SEITE_PHP.format(ordner=ordner)
+    if stack != "js":
+        return ""
     if hat_seite(wurzel):
         return SEITE.format(ordner=ordner)
     return MODUL.format(ordner=ordner, seite=f"{ordner}/index.html", zeichen=BEFEHL_ZEICHEN)

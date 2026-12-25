@@ -14,6 +14,8 @@ import bau
 import bauauftrag
 import bausteine
 import jsteile
+import kitpfade
+import phpteile
 import textmass
 import wege
 from modellwahl import MODELL_GROSS
@@ -251,6 +253,14 @@ def fehler_schnitt(wurzel, plan):
     return fehler
 
 
+def php_seite(pfad):
+    """Ob pfad eine Seite in PHP ist (eine Datei .php direkt im Produktivcode, Welle S84a, Kit-BL-582), wie
+    planer.php_seite; eine Seite schreibt die Stufe als Ganzes, ohne Zeile funktion."""
+    prod = kitpfade.produktivcode()
+    rest = pfad[len(prod) + 1:] if pfad.startswith(prod + "/") else ""
+    return bool(rest) and "/" not in rest and rest.endswith(".php")
+
+
 def funktion_pruefen(wurzel, plan):
     """Die Zeilen funktion je Stufe (K26): (fehler, hinweise). Ein Fehler ist ein Name, der weder oberster Ebene in
     einer .py-Datei aus aendern steht noch in einer Python-Vorlage des Plans eine Zeile mit def, class oder name =
@@ -269,6 +279,9 @@ def funktion_pruefen(wurzel, plan):
     # Welle S75c (Kit-BL-395): die Teile der Vorlagen im Zaun javascript (oder js)
     for _, code in re.findall(r"^(`{3,})[ \t]*(?:javascript|js)[ \t]*\n(.*?)^\1[ \t]*$", text, re.M | re.S):
         vorlagen.update(jsteile.code_namen(code))
+    # Welle S84a (Kit-BL-582): die Teile der Vorlagen im Zaun php (eine Seite hat keine)
+    for _, code in re.findall(r"^(`{3,})[ \t]*php[ \t]*\n(.*?)^\1[ \t]*$", text, re.MULTILINE | re.DOTALL):
+        vorlagen.update([] if phpteile.ist_seite(code) else phpteile.code_namen(code))
     fehler, hinweise = [], []
     for n in sorted(set(stufen(text))):
         try:
@@ -278,10 +291,16 @@ def funktion_pruefen(wurzel, plan):
         py = [p for p in auftrag.aendern if p.endswith(".py")]
         sh = [p for p in auftrag.aendern if p.endswith(".sh")]
         js = [p for p in auftrag.aendern if p.endswith(".js")]  # Welle S75c
-        if (py or sh or js) and not auftrag.funktionen:
-            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js)} ohne Zeile funktion (kein Zaun, keine "
+        php = [p for p in auftrag.aendern if p.endswith(".php") and not php_seite(p)]  # Welle S84a
+        if (py or sh or js or php) and not auftrag.funktionen:
+            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js + php)} ohne Zeile funktion (kein Zaun, keine "
                             "Teile)")
         oben = set()
+        for p in php:
+            try:
+                oben.update(phpteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))
+            except (OSError, ValueError, phpteile.TeilFalsch):
+                continue
         for p in js:
             try:
                 oben.update(jsteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))

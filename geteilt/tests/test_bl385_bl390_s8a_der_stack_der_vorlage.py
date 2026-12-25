@@ -30,7 +30,7 @@ def test_die_vorlage_von_werkbank_toml_gilt_fuer_bau(tmp_path):
     rc, aus = h5a._installiere(ziel, "--lokal")
     assert rc == 0, aus
     toml = (ziel / "werkbank.toml").read_text(encoding="utf-8")
-    assert 'stack = "python"' in toml and "python (Vorgabe), bash, js, dart oder flutter" in toml  # S75a
+    assert 'stack = "python"' in toml and "python (Vorgabe), bash, js, php, dart oder flutter" in toml  # S75a, S84a
     r = subprocess.run([sys.executable, "-c", PROBE], cwd=ziel, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0 and r.stdout.strip() == "python", r.stdout + r.stderr
 

@@ -21,6 +21,7 @@ import bau
 import bausteine
 import bashteile
 import jsteile
+import phpteile
 import kitpfade
 import aushaertung
 import bauauftrag
@@ -77,6 +78,8 @@ def _fuer(sprache, s):
     endung = Path(str(s.get("datei") or "")).suffix
     if endung in ganze:
         return dataclasses.replace(sprache, endung=endung, zaun=ganze[endung], syntax=())
+    if sprache.name == "php" and php_seite(str(s.get("datei") or "")):  # Welle S84a (Kit-BL-582)
+        return dataclasses.replace(sprache, seite=True)
     return sprache
 
 
@@ -296,6 +299,39 @@ def _js_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
     return []
 
 
+def _php_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
+    """Welle S84a (Kit-BL-582): Was am Pfad einer Stufe in PHP nicht passt, wie _js_datei_fehler. Eine neue Datei liegt
+    in ihrem Ordner: Funktionen ohne Ausgabe und ohne Datenbank in src/logik/, der Zugriff auf die Datenbank in
+    src/daten/, eine Seite direkt in src/ (die Wurzel des Servers), ein Stil in src/stil/."""
+    prod = kitpfade.produktivcode()
+    if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
+        return [_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/[<ordner>/]<name>{' oder '.join(endungen)}")]
+    da = d in angelegt or (Path(wurzel) / d).exists()
+    if not neu:
+        if da:
+            return []
+        name = d.rsplit("/", 1)[-1]
+        orte = sorted(p.relative_to(wurzel).as_posix() for p in (Path(wurzel) / prod).rglob(name) if p.is_file())
+        return [f"{wo}: aendern: {d}, die Datei gibt es nicht" + (f"; sie liegt unter {', '.join(orte)}"
+                                                                   if orte else "")]
+    rest = d[len(prod) + 1:]
+    teile = rest.split("/")
+    if rest.lower().endswith(".css"):
+        richtig, wohin = len(teile) == 2 and teile[0] == "stil", f"ein Stil gehört nach {prod}/stil/"
+    else:
+        richtig = len(teile) == 1 or (len(teile) == 2 and teile[0] in ("logik", "daten"))
+        wohin = (f"eine Seite liegt direkt in {prod}/, Funktionen ohne Ausgabe und ohne Datenbank in {prod}/logik/, "
+                 f"der Zugriff auf die Datenbank in {prod}/daten/")
+    if not richtig:
+        return [f"{wo}: neu: {d}, {wohin} (Kit-BL-582)"]
+    if da:
+        return [f"{wo}: neu: {d}, die Datei gibt es schon"]
+    return []
+
+
+php_seite = aushaertung.php_seite  # Welle S84a (Kit-BL-582): eine Seite in PHP schreibt die Stufe als Ganzes
+
+
 def _test_oder(datei, satz):
     """satz, und liegt datei unter dem Testordner, der Grund dazu (Welle S25, Kit-BL-444): Im Feld folgte auf „keine
     Datei src/<name>.sh“ eine Stufe, die die Testdatei aus dem Code anlegte."""
@@ -471,6 +507,8 @@ def _datei_zeilen(p, rel, sprache=PY):
     text = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
     if sprache.name == "js":  # Welle S75b (Kit-BL-395)
         return _js_zeilen(p, rel, text)
+    if sprache.name == "php":  # Welle S84a (Kit-BL-582)
+        return _php_zeilen(p, rel, text)
     if sprache.name != "python":
         try:
             teile = bashteile.teile(text)
@@ -523,6 +561,34 @@ def _js_zeilen(p, rel, text):
             zeilen.append(f"  class {t.name}")
         elif t.art == "zuweisung":
             zeilen.append(f"  {t.name} =")
+    return zeilen
+
+
+def _php_zeilen(p, rel, text):
+    """Die Zeilen einer Datei in PHP in der Übersicht (Welle S84a, Kit-BL-582): der Pfad und die erste Zeile des
+    Kommentars oben, darunter je Teil eine Zeile (der Kopf der function ohne Rumpf, class Name oder const NAME); eine
+    Seite in PHP oder ein Stil als eine Zeile."""
+    if p.suffix != ".php":
+        return [f"{rel}: der Stil (CSS, als Ganzes)"]
+    if phpteile.ist_seite(text):
+        return [f"{rel}: eine Seite (PHP mit HTML, als Ganzes)"]
+    try:
+        alle = phpteile.teile(text)
+    except phpteile.TeilFalsch:
+        return [f"{rel} (nicht lesbar)"]
+    kommentar = next((z.strip().lstrip("/*#").strip(" */") for z in text.split("\n")[:12]
+                      if z.strip().startswith(("//", "/*", "*", "#")) and not z.strip().startswith("#[")
+                      and z.strip().lstrip("/*#").strip(" */")), "")
+    zeilen = [f"{rel}: {kommentar}"]
+    for teil in alle:
+        kopf = next((z.strip() for z in teil.zeilen if z.strip() and not z.strip().startswith(("//", "/*", "*", "#"))),
+                    "")
+        if teil.art == "funktion":
+            zeilen.append("  " + kopf.split("{")[0].strip())
+        elif teil.art == "klasse":
+            zeilen.append(f"  class {teil.name}")
+        elif teil.art == "konstante":
+            zeilen.append(f"  const {teil.name}")
     return zeilen
 
 
@@ -626,6 +692,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             d = s["datei"] = s["datei"][0]
             if sprache.name == "js":  # Welle S79 (Kit-BL-587): die Ordner nach Aufgabe, auch in der flachen Übersicht
                 fehler += _js_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
+            elif sprache.name == "php":  # Welle S84a (Kit-BL-582): die Ordner von Anfang an
+                fehler += _php_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
             elif gestaffelt:
                 if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
                     fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei in {prod}/"))
@@ -649,15 +717,15 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                                                 f"{' oder '.join(_endungen(sprache))}"))
             if s["neu"]:
                 angelegt.add(d)
-            elif ganze and d.endswith(ganze):
-                if s["funktionen"]:  # Welle S75b: eine Seite oder ein Stil hat keine Teile
+            elif (ganze and d.endswith(ganze)) or (sprache.name == "php" and php_seite(d)):
+                if s["funktionen"]:  # Welle S75b: eine Seite oder ein Stil hat keine Teile (S84a: auch in PHP)
                     fehler.append(f"{wo}: {d} schreibt die Stufe als Ganzes, ohne Zeile funktion")
             elif not s["funktionen"]:
                 fehler.append(f"{wo}: aendern ohne Zeile funktion")
         if sprache.name == "python":  # Welle S61 (Kit-BL-546): der Startblock gehört zu main
             s["funktionen"] = list(dict.fromkeys("main" if re.search(r"__main__|__name__", w) else w
                                                  for w in s["funktionen"]))
-        falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name == "python" else
+        falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name in ("python", "php") else
                                                          re.fullmatch(r"[A-Za-z_$][\w$]*", w)
                                                          if sprache.name == "js" else
                                                          re.fullmatch(r"[A-Za-z_][\w:.-]*", w))]
@@ -701,6 +769,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
         fehler.append(f"genau ein Codeblock, gefunden {len(zaeune)}")
     elif sprache.name == "js":  # Welle S75b (Kit-BL-395)
         fehler += _js_vorlage_fehler(zaeune[0], neu, sprache)
+    elif sprache.name == "php":  # Welle S84a (Kit-BL-582)
+        fehler += _php_vorlage_fehler(zaeune[0], neu, sprache)
     elif sprache.name != "python":
         if zaeune[0][1] != sprache.zaun:
             fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht {sprache.zaun}")
@@ -777,6 +847,36 @@ def _js_vorlage_fehler(zaun, neu, sprache):
     return []
 
 
+def _php_vorlage_fehler(zaun, neu, sprache):
+    """Die Fehler einer Vorlage in PHP (Welle S84a, Kit-BL-582): der Zaun nicht der der Stufe (php, bei einem Stil css),
+    leer; eine neue Datei oder eine Seite beginnt mit <?php; der Code besteht php -l (phpteile.syntaxfehler); eine
+    Datei unter logik/ oder daten/ trägt nur Deklarationen und require_once (eine Seite schreibt die Stufe ganz)."""
+    if zaun[1].lower() != sprache.zaun:
+        return [f"der Codeblock ist {zaun[1] or 'ohne Sprache'}, nicht {sprache.zaun}"]
+    code = zaun[2]
+    if not code.strip():
+        return ["der Codeblock ist leer"]
+    if sprache.zaun != "php":
+        return []
+    offen = code.lstrip().startswith("<?php")
+    if (neu or sprache.seite) and not offen:
+        return ["die Datei beginnt mit <?php, in der Zeile darunter declare(strict_types=1);"]
+    syntax = phpteile.syntaxfehler(code if offen else "<?php " + code)  # auf derselben Zeile: die Zeilen bleiben
+    if syntax:
+        return [f"der Code besteht php -l nicht: {syntax}"]
+    if sprache.seite:
+        return []
+    try:
+        alle = phpteile.teile(phpteile._mit_kopf(code))
+    except phpteile.TeilFalsch as e:
+        return [str(e)]
+    fremd = [t for t in alle if t.art in ("anweisung", "html")]
+    if fremd:
+        return [("eine Datei unter logik/ oder daten/ trägt nur Deklarationen (function, class, const) und oben "
+                 f"require_once, ohne Ausgabe; hier auch: {fremd[0].zeilen[0].strip()[:80]}")]
+    return []
+
+
 # Welle S82 (Kit-BL-593): Im Feld schrieb der Planer starte trotz der Regel in VORLAGE_JS mit drei Argumenten, wie der
 # Auftrag sie nannte; der Test für das Passen hätte die Klicks dorthin wieder im Kopf suchen müssen
 _STARTE = re.compile(r"(?m)^[ \t]*(?:export[ \t]+)?(?:async[ \t]+)?function[ \t]+starte[ \t]*\(")
@@ -823,6 +923,8 @@ def zaun_namen(text, sprache=PY):
         return []
     if sprache.name == "js":  # Welle S75b: die Teile eines Moduls; Seite und Stil haben keine
         return jsteile.code_namen(zaeune[0][2])
+    if sprache.name == "php":  # Welle S84a (Kit-BL-582): eine Seite hat keine
+        return [] if phpteile.ist_seite(zaeune[0][2]) else phpteile.code_namen(zaeune[0][2])
     if sprache.name != "python":
         return bashteile.code_namen(zaeune[0][2])
     try:
@@ -1146,6 +1248,82 @@ RUNDE_FRUEHER_JS = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines JavaScr
     "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);")
 
 
+# Welle S84a (Kit-BL-582): PHP 8.4 ohne Composer, Seiten auf dem Server, die Datenbank MariaDB über PDO. Die Ordner
+# stehen von Anfang an fest (wie in JavaScript seit Welle S79): Seiten direkt in src/, Funktionen ohne Ausgabe und
+# ohne Datenbank in src/logik/, der Zugriff auf die Datenbank in src/daten/, der Stil in src/stil/.
+SCHNITT_PHP = ("Du bist der Architekt eines PHP-Projekts: Seiten, die PHP 8.4 auf dem Server baut, ohne Composer und "
+               "ohne Pakete, die Daten in MariaDB über PDO. Schneide den Auftrag unten in Stufen. Jede Stufe setzt "
+               "später ein kleines lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei und "
+               "einen Abnahmetest und antwortet mit Blöcken SEARCH/REPLACE.\n\n"
+               "Regeln:\n"
+               "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an, in ihrem Ordner: Funktionen ohne "
+               "Ausgabe und ohne Datenbank (Rechnen, Prüfen, Text) src/logik/<name>.php, der Zugriff auf die "
+               "Datenbank (Tabellen, Lesen, Schreiben) src/daten/<name>.php, eine Seite direkt src/<name>.php, ihr "
+               "Stil src/stil/<name>.css. Eine Datei, die es gibt, ändert die Stufe dort, wo sie liegt (Kit-BL-582).\n"
+               "- Eine Seite liest Eingaben, ruft Funktionen aus logik/ und daten/ und zeigt HTML; die Regeln und das "
+               "SQL stehen nicht in der Seite.\n"
+               "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen; "
+               "jede Seite und der Stil sind je eine Stufe.\n"
+               "- Erst die Bausteine (logik/, daten/), dann die Seite, die sie nutzt.\n"
+               "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er "
+               "nur eine kleine Änderung verlangt (Kit-BL-457).\n"
+               "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst.\n"
+               "- Halte die Schnittstelle aus dem Auftrag ein: Dateien, Namen, Aufrufe und Texte.\n"
+               f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
+               "Antworte nur mit den Stufen, je genau so:\n"
+               f"## Stufe <n> {STRICH} <Titel>\n"
+               "neu: src/logik/<name>.php   (oder src/daten/<name>.php, src/<name>.php für eine Seite, "
+               "src/stil/<name>.css; aendern: <der Pfad, unter dem die Datei liegt>)\n"
+               "funktion: <Name>, <Name>   (bei aendern einer Datei unter logik/ oder daten/ Pflicht: jede Funktion, "
+               "Klasse oder Konstante oberster Ebene, die die Stufe ändert oder anlegt; bei einer Seite und bei .css "
+               "keine Zeile funktion, die Stufe schreibt die ganze Datei)\n"
+               "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
+VORLAGE_PHP = ("Du bist der Architekt eines PHP-Projekts und schreibst den Text einer Stufe aus dem Schnitt unten. Ein "
+               "kleines lokales Modell setzt ihn um: Es bekommt deinen Text, die Datei und einen Abnahmetest und "
+               "übernimmt deinen Code wörtlich.\n\n"
+               "Antworte genau so, ohne Überschrift:\n"
+               "**Umsetzung:** <was die Stufe baut; bei neu die neue Datei mit genau diesem Inhalt. Nenne jede Funktion "
+               "aus einer anderen Datei, die der Code aufruft, mit Aufruf und Rückgabe. Schließe mit: Alles andere "
+               "bleibt, wie es ist.>\n\n"
+               f"{ZAUN}php\n<der ganze Code der Stufe: vollständige Funktionen, ohne Auslassung; bei einem Stil der "
+               f"Zaun css>\n{ZAUN}\n\n"
+               "Regeln:\n"
+               "- Genau ein Codeblock, kein Test.\n"
+               "- PHP 8.4 ohne Composer und ohne Pakete. Eine neue Datei und jede Seite beginnen mit <?php und in der "
+               "Zeile darunter declare(strict_types=1);. Typen an jedem Parameter und jeder Rückgabe.\n"
+               "- Laden mit require_once __DIR__ . '/<datei>.php'; aus einer Seite in die Logik require_once __DIR__ . "
+               "'/logik/<datei>.php', aus src/daten/ in die Logik require_once __DIR__ . '/../logik/<datei>.php'.\n"
+               "- Bei aendern einer Datei unter logik/ oder daten/ nur ganze Teile: function, class, const, "
+               "require_once. Jeder ersetzt den gleichnamigen der Datei an seiner Stelle; ein neuer kommt dazu, eine "
+               "Konstante vor die erste Funktion, eine Funktion hinter die letzte, ein require_once hinter das "
+               "letzte. Was du änderst, steht ganz da; ohne <?php oben. Eine Datei unter logik/ oder daten/ gibt "
+               "nichts aus.\n"
+               "- Eine Seite (src/<name>.php) und ein Stil (.css) stehen immer ganz da, auch bei aendern: oben PHP "
+               "(Eingaben lesen, Funktionen rufen), darunter HTML; jeder Wert im HTML mit <?= htmlspecialchars($wert) "
+               "?>, eine Liste mit foreach (…): ?> … <?php endforeach; ?>. Ein Formular schickt POST; die Seite prüft "
+               "die Eingaben, speichert und leitet weiter: header('Location: /index.php', true, 303); exit;. Den Stil "
+               "lädt sie mit <link rel=\"stylesheet\" href=\"/stil/<name>.css\">.\n"
+               "- Die Datenbank ist MariaDB über PDO: die Verbindung aus verbindung(): PDO in src/daten/verbindung.php "
+               "(liest DB_DSN, DB_BENUTZER und DB_PASSWORT aus der Umgebung, sonst einstellungen.ini im Ordner des "
+               "Projekts; ERRMODE_EXCEPTION, FETCH_ASSOC; ruft schema_anlegen). Jede Funktion unter daten/ nimmt PDO "
+               "$db als erstes Argument. Werte nur über ?-Platzhalter mit prepare und execute, nie in den SQL-Text "
+               "gesetzt; Tabellen mit CREATE TABLE IF NOT EXISTS, DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci; "
+               "Geld als INT in Cent, ein Datum als DATE ('YYYY-MM-DD'); was zusammengehört, in einer Transaktion.\n"
+               "- Was ein Test festlegen muss (das heutige Datum, Zufall), kommt als Argument.\n"
+               "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
+               "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut mit throw new "
+               "InvalidArgumentException (falsche Eingabe) oder DomainException (verletzte Regel), mit einer Meldung, "
+               "die den falschen Wert nennt; nie still, nie var_dump oder echo zur Fehlersuche.\n"
+               "- Vergleiche mit === und !==; kein eval, kein extract, kein mysqli.\n"
+               "- Zeilen höchstens 120 Zeichen.\n")
+FOKUS_PHP = FOKUS.replace("eines Python-Projekts", "eines PHP-Projekts").replace(
+    "der Dateiname <modul>.py steht", "die Datei <name>.php steht")
+RUNDE_PHP = RUNDE.replace("eines Python-Projekts", "eines PHP-Projekts").replace(
+    "Codeblock python;", "Codeblock php (bei einem Stil css);")
+RUNDE_FRUEHER_PHP = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines PHP-Projekts").replace(
+    "Codeblock python;", "Codeblock php (bei einem Stil css);")
+
+
 def vorgaben(sprache=PY, wurzel=None):
     """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1), dazu
     runde_frueher (Welle S10b). Mit wurzel steht in jeder das Präfix des Projekts statt wissen.BEISPIEL_PRAEFIX
@@ -1156,6 +1334,9 @@ def vorgaben(sprache=PY, wurzel=None):
     elif sprache.name == "js":  # Welle S75b (Kit-BL-395)
         werte = {"schnitt": SCHNITT_JS, "vorlage": VORLAGE_JS, "fokus": FOKUS_JS, "runde": RUNDE_JS,
                  "runde_frueher": RUNDE_FRUEHER_JS}
+    elif sprache.name == "php":  # Welle S84a (Kit-BL-582)
+        werte = {"schnitt": SCHNITT_PHP, "vorlage": VORLAGE_PHP, "fokus": FOKUS_PHP, "runde": RUNDE_PHP,
+                 "runde_frueher": RUNDE_FRUEHER_PHP}
     else:
         werte = {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
                  "runde_frueher": RUNDE_FRUEHER_BASH}
@@ -1872,13 +2053,13 @@ def stand_vor(wurzel, schnitt, texte, nr):
         if alt is None and not s["neu"]:
             pfad = Path(wurzel) / datei
             alt = pfad.read_text(encoding="utf-8") if pfad.is_file() else ""
-        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen}.get(Path(datei).suffix,
-                                                                            selbstpruefung.einsetzen)
+        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen,
+                  ".php": phpteile.einsetzen}.get(Path(datei).suffix, selbstpruefung.einsetzen)  # S84a: .php
         if Path(datei).suffix in {e for ganze in wege.GANZE.values() for e in ganze}:  # Welle S75b: als Ganzes
             setzen = selbstpruefung._ganz
         try:
             stand[datei] = setzen(alt or "", zaeune[0][2], s["neu"])
-        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch):
+        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch, phpteile.TeilFalsch):
             continue
     return stand
 
@@ -2060,6 +2241,9 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
             rest = json.dumps(text, ensure_ascii=False) + ";\n"
         elif sprache.name == "js":
             zeilen = jsteile._rest(text, ersetzt.get(rel, set()))
+            rest = None if zeilen is None else "\n".join(zeilen)
+        elif sprache.name == "php":  # Welle S84a (Kit-BL-582)
+            zeilen = phpteile._rest(text, ersetzt.get(rel, set()))
             rest = None if zeilen is None else "\n".join(zeilen)
         else:
             zeilen = bashteile._rest(text, ersetzt.get(rel, set()))

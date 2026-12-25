@@ -34,6 +34,7 @@ import pytest
 import bashteile
 import bauauftrag
 import jsteile
+import phpteile
 import planer
 import wege
 import wissen
@@ -129,10 +130,16 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
     assert bloecke, f"{karte.datei}: kein Codebeispiel"
     beispiel = text[text.find("\n## Beispiel\n"):]
     assert wissen.codebloecke(beispiel[:beispiel.find("\n## ", 1)]), "Das Beispiel steht unter ## Beispiel."
-    erlaubt = ("bash", "python") if sprache != "js" else ("javascript", "html", "css", "python")
+    erlaubt = {"js": ("javascript", "html", "css", "python"),
+               "php": ("php", "css", "python")}.get(sprache, ("bash", "python"))  # Welle S84a: php
     for zaun, code in bloecke:
         assert zaun in erlaubt, f"{karte.datei}: Codeblock {zaun or 'ohne Sprache'}"
-        if zaun == "bash":
+        if zaun == "php":  # Welle S84a (Kit-BL-582): ein Stück ohne <?php oben gilt als PHP
+            if shutil.which("php") is None:
+                pytest.skip("PHP fehlt")
+            stueck = code if code.lstrip().startswith("<?") else "<?php " + code
+            assert phpteile.syntaxfehler(stueck) is None, f"{karte.datei}: {phpteile.syntaxfehler(stueck)}"
+        elif zaun == "bash":
             assert bashteile.syntaxfehler(code) == "", f"{karte.datei}: {bashteile.syntaxfehler(code)}"
         elif zaun == "javascript":  # Welle S75d (Kit-BL-395)
             if shutil.which("node") is None:

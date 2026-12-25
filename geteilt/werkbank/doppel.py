@@ -57,6 +57,7 @@ import bausteine
 import frank
 import jsteile
 import kitpfade
+import phpteile
 import selbstpruefung
 
 ENDGUELTIG = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
@@ -82,7 +83,8 @@ def bruecke_heute(wurzel):
     """Welle S77b (Kit-BL-578): die Brücke zu Node, wie sie im Arbeitsbaum unter dem Testordner liegt, je
     {Pfad: Bytes}; ohne Brücke leer."""
     ordner = kitpfade.testordner()
-    return {f"{ordner}/{name}": (Path(wurzel) / ordner / name).read_bytes() for name in jsteile.BRUECKE
+    return {f"{ordner}/{name}": (Path(wurzel) / ordner / name).read_bytes()
+            for name in (*jsteile.BRUECKE, *phpteile.BRUECKE)  # Welle S84a (Kit-BL-582): auch die Brücke zu PHP
             if (Path(wurzel) / ordner / name).is_file()}
 
 

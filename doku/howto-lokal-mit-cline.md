@@ -248,7 +248,7 @@ entscheidest. Enter nimmt den Vorschlag in [Klammern].
 | Frage | Was du eingibst | Beispiel |
 |---|---|---|
 | 1. Zweck | ein Satz, wofür es das Projekt gibt | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
-| 2. Sprache | `python`, `bash` oder `js` (eine Seite im Browser) | Enter (`python`) |
+| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser) oder `php` (Seiten auf dem Server, mit MariaDB) | Enter (`python`) |
 | 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
 
@@ -279,6 +279,7 @@ Beispiele:
 | ein Werkzeug in Bash für das Terminal | `Bash 5 unter src/, Tests mit pytest` |
 | ein Werkzeug in Bash, das andere Programme aufruft | `Bash 5 unter src/, ruft git und sed auf, Tests mit pytest` |
 | eine Seite im Browser, etwa ein Spiel | `JavaScript als ES-Module unter src/, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node` |
+| Seiten mit Formularen und einer Datenbank, etwa ein Haushaltsbuch | `PHP 8.4 unter src/, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP` |
 
 **Die Auslieferung** sagt, wie dein Programm zu seinen Nutzern kommt; der
 Abschluss jeder Kaskade fragt danach. Beispiele:
@@ -290,6 +291,7 @@ Abschluss jeder Kaskade fragt danach. Beispiele:
 | ein Programm zum Herunterladen | `Als Release auf GitHub mit Archiv; die Version steht im CHANGELOG.` |
 | eine Webseite | `Die Dateien aus src/ werden auf einen Webserver kopiert.` |
 | eine Seite, die du selbst im Browser öffnest | `Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d src 8000.` |
+| Seiten in PHP, die du selbst im Browser öffnest | `Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t src; die Datenbank in MariaDB.` |
 | eine Android-App | `Als APK zum Installieren auf dem Handy.` |
 
 **Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
@@ -421,6 +423,122 @@ Werkbank prüft selbst. Selbst lesen kannst du die Karten so:
 python3 team/werkbank/werkbank.py wissen js; echo "Exit $?"
 python3 team/werkbank/werkbank.py wissen js seite; echo "Exit $?"
 ```
+
+### Ein Projekt in PHP mit MariaDB: Seiten auf dem Server
+
+Antwortest du auf Frage 2 mit `php`, baut das Team Seiten, die PHP auf dem
+Server baut, mit einer Datenbank in MariaDB, etwa ein Haushaltsbuch: Formulare
+zum Eintragen, Listen und Summen. Es gibt kein Composer und keine Pakete; PHP
+8.4 und MariaDB reichen. Ob das lokale Modell PHP trägt, zeigte die Probe
+(Abschnitt 7): zehn von zehn Aufgaben in PHP, dazu drei mit MariaDB.
+
+**Einmal auf der Maschine.** PHP, sein Treiber für MariaDB und MariaDB selbst
+installierst du so (es fragt nach deinem Passwort):
+
+```bash
+sudo apt install -y php-cli php-mysql php-mbstring mariadb-server; echo "Exit $?"
+```
+
+Am Ende steht `Exit 0`. MariaDB läuft danach still im Hintergrund mit und
+braucht wenig Speicher.
+
+**Was der Installer anlegt.** Zwei Dateien, die du nie von Hand änderst, und
+eine Zeile in `.gitignore`:
+
+| Datei | Wozu |
+|---|---|
+| `tests/phpbruecke.py` | die Brücke: Die Tests bleiben pytest und rufen damit den Code in PHP auf, laden Seiten und lesen die Datenbank |
+| `tests/phpbruecke.php` | ihre Hälfte in PHP |
+| `.gitignore`: `/einstellungen.ini` | die Zugangsdaten deiner Datenbank kommen nie in git |
+
+Die Tests fassen deine Datenbank nie an: Für jeden Lauf startet die Brücke
+einen eigenen kleinen MariaDB-Server in einem Ordner unter `/tmp`, ohne
+Passwort und ohne Netz, und jeder Test bekommt darin eine leere Datenbank.
+
+So sieht ein Projekt nach ein paar Kaskaden aus:
+
+```text
+src/index.php                eine Seite: oben PHP (Daten holen), darunter HTML
+src/neu.php                  eine Seite mit Formular: prüft, speichert, leitet weiter
+src/logik/geld.php           Rechnen und Prüfen, ohne Ausgabe und ohne Datenbank
+src/daten/verbindung.php     die Verbindung zur Datenbank (liest einstellungen.ini)
+src/daten/schema.php         legt die Tabellen an, wenn es sie noch nicht gibt
+src/daten/buchungen.php      Lesen und Schreiben einer Sache in der Datenbank
+src/stil/style.css           das Aussehen
+tests/test_*.py              die Tests, je Stufe einer
+```
+
+**Deine Datenbank zum Ausprobieren (einmal je Projekt).** Damit du die Seiten
+im Browser ausprobieren kannst (die Handabnahme), braucht das Programm eine
+eigene Datenbank und einen Benutzer dafür. Denk dir ein Passwort aus und setz
+es in beiden Befehlen statt `DEIN-PASSWORT` ein. Im Ordner des Projekts:
+
+```bash
+sudo mariadb -e "CREATE DATABASE meinprojekt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER 'meinprojekt'@'localhost' IDENTIFIED BY 'DEIN-PASSWORT'; GRANT ALL PRIVILEGES ON meinprojekt.* TO 'meinprojekt'@'localhost';"; echo "Exit $?"
+```
+
+```bash
+printf 'dsn = "mysql:unix_socket=/run/mysqld/mysqld.sock;dbname=meinprojekt;charset=utf8mb4"\nbenutzer = "meinprojekt"\npasswort = "DEIN-PASSWORT"\n' > einstellungen.ini; echo "Exit $?"
+```
+
+Beide Male steht `Exit 0` da. Die Datei `einstellungen.ini` liest das
+Programm über `verbindung()`; die Tabellen legt es beim ersten Aufruf selbst
+an. In git kommt sie nicht, dafür sorgt die Zeile in `.gitignore`. Fehlt die
+Datei, sagt dir der Berater bei der Handabnahme, dass dieser Abschnitt noch
+dran ist.
+
+**Die Seiten ausprobieren.** In einem eigenen Terminal im Ordner des Projekts
+startest du den eingebauten Server von PHP:
+
+```bash
+php -S localhost:8000 -t src
+```
+
+Dann öffnest du im Browser `http://localhost:8000/`. Das Terminal bleibt dabei
+offen; Strg+C beendet den Server. Genau so legt dir der Berater auch die
+Handabnahme vor (Abschnitt 6, Schritt 7).
+
+**Wie ein Test aussieht.** `rufe` ruft eine Funktion, `with datenbank() as db:`
+gibt dem Test eine leere Datenbank, `abfrage` liest darin nach, und `seite`
+lädt eine Seite wie der Browser, auch mit Formular:
+
+```python
+import pytest
+from phpbruecke import DB, PhpFehler, abfrage, datenbank, rufe, seite
+
+
+def test_ein_betrag_als_text():
+    assert rufe("src/logik/geld.php", "betrag_text", -1234) == "-12,34 €"
+
+
+def test_ein_betrag_ohne_zahl():
+    with pytest.raises(PhpFehler, match="InvalidArgumentException: Kein Betrag: zwölf"):
+        rufe("src/logik/geld.php", "betrag_aus_text", "zwölf")
+
+
+def test_eine_buchung_landet_in_der_datenbank():
+    with datenbank() as db:
+        rufe("src/daten/schema.php", "schema_anlegen", DB, db=db)
+        nummer = rufe("src/daten/buchungen.php", "buchung_anlegen", DB, "2026-12-25", -1234, "Brötchen", db=db)
+        assert abfrage(db, "SELECT betrag_cent, text FROM buchung WHERE id = ?", nummer) == [
+            {"betrag_cent": -1234, "text": "Brötchen"}]
+
+
+def test_das_formular_leitet_weiter():
+    with datenbank() as db:
+        antwort = seite("/neu.php", post={"datum": "2026-12-25", "betrag": "-12,34", "text": "Brötchen"}, db=db)
+        assert antwort.status == 303 and antwort.weiter == "/index.php"
+```
+
+**Das Wissen für PHP und die Regeln im Bau.** Wie das Team in PHP programmiert,
+steht in Karten (`python3 team/werkbank/werkbank.py wissen php`): Gerüst,
+Seite, Formular, Datenbank, Fehler, Tests, Code-Stil und Fallen. `bau` prüft
+jede Stufe nach festen Regeln: Bringt sie etwa SQL mit eingesetztem Wert statt
+`?`, eine Ausgabe ohne `htmlspecialchars`, `==` statt `===` oder fehlt oben
+`declare(strict_types=1);`, scheitert der Versuch, und das Modell sieht Zeile
+und Regel, etwa „phpguete src/daten/buchungen.php: Zeile 9: PHP07 SQL mit
+eingesetztem Wert: nimm ?-Platzhalter mit prepare und execute“. Ein Werkzeug
+brauchst du dafür nicht; die Werkbank prüft selbst.
 
 ## 3. Nachsehen, was eingetragen ist
 
@@ -639,6 +757,11 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    aus: `python3 -m http.server -d src 8000` im Ordner des Projekts. Schritt 2
    ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
    Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
+
+   Sind es Seiten in PHP (Sprache `php`), startet Schritt 1 den eingebauten
+   Server von PHP: `php -S localhost:8000 -t src` im Ordner des Projekts. Die
+   Daten liegen dann in deiner Datenbank aus Abschnitt 2 („Deine Datenbank zum
+   Ausprobieren“); fehlt sie noch, sagt dir der Berater das in Schritt 1.
 
    **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
    beim Benutzen selten oder erst spät kommt, etwa das Passen in einem

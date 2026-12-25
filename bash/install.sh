@@ -994,6 +994,10 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/js/*; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/js/$(basename "$f")"
     done
+    # Welle S84a (Kit-BL-582): der Tokenizer fuer die Teile einer Datei in PHP und die Bruecke zu PHP
+    for f in "$KIT"/geteilt/werkbank/php/*; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/php/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
 # Welle S75a (Kit-BL-395): ein Projekt in JavaScript (stack = "js") bekommt die Bruecke
@@ -1021,6 +1025,32 @@ werkbank_js() {
     fi
     if ! command -v node >/dev/null 2>&1; then
         gelb "  ! Node.js fehlt: Die Tests rufen den Code ueber node auf. Unter Debian: sudo apt install nodejs"
+    fi
+}
+# Welle S84a (Kit-BL-582): ein Projekt in PHP (stack = "php") bekommt die Bruecke von
+# pytest zu PHP unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab).
+# Die Zugangsdaten der echten Datenbank stehen in einstellungen.ini; die kommt nie in git.
+werkbank_php() {
+    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    local f tests="${TEST_ORDNER:-tests}"
+    tests="${tests%/}"
+    mkdir -p "$ZIEL/$tests"
+    for f in "$KIT"/geteilt/werkbank/php/phpbruecke.py "$KIT"/geteilt/werkbank/php/phpbruecke.php; do
+        cp "$f" "$ZIEL/$tests/$(basename "$f")"
+        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+    done
+    gruen "  ✓ $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
+    if [ -f "$ZIEL/.gitignore" ] && ! grep -qx '/einstellungen.ini' "$ZIEL/.gitignore"; then
+        printf '\n# Die Zugangsdaten der Datenbank (Kit-BL-582): nie in git\n/einstellungen.ini\n' >> "$ZIEL/.gitignore"
+        gruen "  ✓ .gitignore: /einstellungen.ini (die Zugangsdaten der Datenbank)"
+    fi
+    if ! command -v php >/dev/null 2>&1; then
+        gelb "  ! PHP fehlt: Die Tests rufen den Code ueber php auf. Unter Debian: sudo apt install php-cli php-mysql php-mbstring"
+    elif ! php -m 2>/dev/null | grep -qx 'pdo_mysql'; then
+        gelb "  ! Der Treiber fuer MariaDB fehlt in PHP. Unter Debian: sudo apt install php-mysql"
+    fi
+    if ! command -v mariadb-install-db >/dev/null 2>&1; then
+        gelb "  ! MariaDB fehlt: Die Tests starten einen eigenen Server. Unter Debian: sudo apt install mariadb-server"
     fi
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
@@ -1610,6 +1640,7 @@ PY
         werkbank_kopieren
         werkbank_toml
         werkbank_js
+        werkbank_php
         werkbank_berater
         werkbank_hooks
         werkbank_gitignore
@@ -2244,14 +2275,17 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
     lokal_erklaerung "1. Wofür gibt es das Projekt? Ein Satz, wie du es jemandem erklären würdest." \
         "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser."
     frage ZWECK "Zweck" ""
-    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash oder js?" \
-        "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein."
+    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash, js oder php?" \
+        "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein." \
+        "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein."
     frage SPRACHE "Sprache" "python"
-    # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; *) SPRACHE=python ;; esac
+    # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript; Welle S84a (Kit-BL-582): php
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;; *) SPRACHE=python ;; esac
     if [ "$SPRACHE" = "bash" ]; then TECH_VORGABE="Bash 5 unter ${PRODUKTIVCODE}, Tests mit pytest"
     elif [ "$SPRACHE" = "js" ]; then
         TECH_VORGABE="JavaScript als ES-Module unter ${PRODUKTIVCODE}, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node"
+    elif [ "$SPRACHE" = "php" ]; then
+        TECH_VORGABE="PHP 8.4 unter ${PRODUKTIVCODE}, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP"
     else TECH_VORGABE="Python 3 unter ${PRODUKTIVCODE}, Tests mit pytest"; fi
     lokal_erklaerung "3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:" \
         "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest" \
@@ -2260,7 +2294,7 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
 elif [ "$LOKAL" -eq 1 ]; then
     frage ZWECK "Zweck" ""
     frage SPRACHE "Sprache" "python"
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; *) SPRACHE=python ;; esac
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;; *) SPRACHE=python ;; esac
 fi
 frage TECH_STACK "Technik in einer Zeile" "$TECH_VORGABE"
 if [ "$LOKAL" -eq 1 ]; then
@@ -2269,6 +2303,8 @@ if [ "$LOKAL" -eq 1 ]; then
         DEPLOY_VORGABE="Keine: läuft aus dem Ordner im Terminal, nur CLI."
         if [ "$SPRACHE" = "js" ]; then  # Welle S75a: ein Modul braucht einen Server, file:// laedt es nicht
             DEPLOY_VORGABE="Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d ${PRODUKTIVCODE%/} 8000."
+        elif [ "$SPRACHE" = "php" ]; then  # Welle S84a (Kit-BL-582): der eingebaute Server von PHP
+            DEPLOY_VORGABE="Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t ${PRODUKTIVCODE%/}; die Datenbank in MariaDB."
         fi
         lokal_erklaerung "4. Wie kommt das Programm zu seinen Nutzern? Beispiele:" \
             "   Als Paket über pip; die Version steht im CHANGELOG." \
@@ -2676,7 +2712,7 @@ if [ "$LOKAL" -eq 1 ]; then
         gruen "  ✓ Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
     fi
     werkbank_toml
-    if [ "$TOML_NEU" -eq 1 ] && { [ "$SPRACHE" = "bash" ] || [ "$SPRACHE" = "js" ]; }; then  # Kit-BL-531, S75a
+    if [ "$TOML_NEU" -eq 1 ] && { [ "$SPRACHE" = "bash" ] || [ "$SPRACHE" = "js" ] || [ "$SPRACHE" = "php" ]; }; then  # Kit-BL-531, S75a, S84a
         "$PYTHON" - "$ZIEL/werkbank.toml" "$SPRACHE" <<'PY'
 import sys
 p, sprache = sys.argv[1], sys.argv[2]
@@ -2686,6 +2722,7 @@ PY
         gruen "  ✓ werkbank.toml: stack = \"$SPRACHE\""
     fi
     werkbank_js
+    werkbank_php
     if [ -n "$ZWECK" ] && [ -f "$ZIEL/$REGELN" ]; then  # Kit-BL-531: der Zweck aus dem Interview
         if "$PYTHON" - "$ZIEL/$REGELN" "$ZWECK" <<'PY'
 import sys

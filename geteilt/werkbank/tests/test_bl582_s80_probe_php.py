@@ -27,7 +27,11 @@ LOESUNGEN = probe.PROBEN / "php" / "loesungen"
 def test_die_aufgaben_fuer_php():
     assert [a["name"] for a in AUFGABEN] == ["01-rechnen", "02-text", "03-konto", "04-farbe", "05-einstellungen",
                                              "06-liste", "07-formular", "08-api", "09-test-schreiben",
-                                             "10-fehler-beheben"]
+                                             "10-fehler-beheben",
+                                             # Welle S84b (Kit-BL-582): dazu drei mit MariaDB
+                                             "11-buchungen", "12-monatssummen", "13-umbuchen"]
+    assert [a["name"] for a in AUFGABEN if a.get("datenbank") == "mariadb"] == ["11-buchungen", "12-monatssummen",
+                                                                             "13-umbuchen"]
     for a in AUFGABEN:
         assert a["titel"] and a["ziel"].endswith(".php") and a["befehl"] and a["auftrag"], a["name"]
         assert a["pruefungen"] or a["name"] == "10-fehler-beheben", a["name"]
@@ -38,6 +42,8 @@ def test_die_aufgaben_fuer_php():
 @PHP
 @pytest.mark.parametrize("aufgabe", AUFGABEN, ids=[a["name"] for a in AUFGABEN])
 def test_jede_aufgabe_ist_mit_ihrer_loesung_gruen_und_ohne_rot(aufgabe):
+    if aufgabe.get("datenbank") and not shutil.which("mariadb-install-db"):
+        pytest.skip("MariaDB fehlt (die Aufgaben mit Datenbank brauchen mariadb-server)")
     loesung = next(LOESUNGEN.glob(aufgabe["name"] + ".*")).read_text(encoding="utf-8")
     ort = probe._ort(aufgabe)
     try:

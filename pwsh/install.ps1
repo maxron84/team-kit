@@ -1360,6 +1360,10 @@ function Kopiere-Werkbank {
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\js') -File -ErrorAction SilentlyContinue)) {
         Kopiere $f.FullName "team/werkbank/js/$($f.Name)" -Immer:$Immer
     }
+    # Welle S84a (Kit-BL-582): der Tokenizer fuer PHP und die Bruecke zu PHP; Werkbank-Php legt sie ins Projekt.
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\php') -File -ErrorAction SilentlyContinue)) {
+        Kopiere $f.FullName "team/werkbank/php/$($f.Name)" -Immer:$Immer
+    }
     $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }
@@ -1400,6 +1404,7 @@ function Sprache-Aus([string]$Wert) {
     switch ($Wert.Trim().ToLower()) {
         'bash' { return 'bash' }
         { $_ -in 'js', 'javascript' } { return 'js' }
+        'php' { return 'php' }  # Welle S84a (Kit-BL-582)
         default { return 'python' }
     }
 }
@@ -1429,6 +1434,29 @@ function Werkbank-Js {
     }
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
         Gelb '  [!] Node.js fehlt: Die Tests rufen den Code ueber node auf.'
+    }
+}
+
+function Werkbank-Php {
+    # Welle S84a (Kit-BL-582): ein Projekt in PHP (stack = "php") bekommt die Bruecke von pytest zu PHP unter dem
+    # Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab); einstellungen.ini kommt nie in git.
+    $toml = Join-Path $Ziel 'werkbank.toml'
+    if (-not (Test-Path -LiteralPath $toml)) { return }
+    if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"php"' -Quiet)) { return }
+    $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
+    New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
+    foreach ($name in @('phpbruecke.py', 'phpbruecke.php')) {
+        Copy-Item -LiteralPath (Join-Path $KIT "geteilt\werkbank\php\$name") -Destination (Join-Path (Join-Path $Ziel $tests) $name) -Force
+        $script:Geschrieben++
+    }
+    Gruen "  [ok] $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
+    $ignore = Join-Path $Ziel '.gitignore'
+    if ((Test-Path -LiteralPath $ignore) -and -not (Select-String -LiteralPath $ignore -Pattern '^/einstellungen\.ini$' -Quiet)) {
+        Add-Content -LiteralPath $ignore -Value "`n# Die Zugangsdaten der Datenbank (Kit-BL-582): nie in git`n/einstellungen.ini"
+        Gruen '  [ok] .gitignore: /einstellungen.ini (die Zugangsdaten der Datenbank)'
+    }
+    if (-not (Get-Command php -ErrorAction SilentlyContinue)) {
+        Gelb '  [!] PHP fehlt: Die Tests rufen den Code ueber php auf.'
     }
 }
 
@@ -1838,6 +1866,7 @@ if ($Update) {
         Kopiere-Werkbank -Immer
         Werkbank-Toml
         Werkbank-Js
+        Werkbank-Php
         Werkbank-Berater
         Werkbank-Gitignore
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
@@ -2497,14 +2526,18 @@ if ($Lokal -and $Interaktiv) {
                        "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberflaeche",
                        "   im Browser.")
     $Zweck = Frage 'ZWECK' 'Zweck' ''
-    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python, bash oder js?",
-                       "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein.")
+    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python, bash, js oder php?",
+                       "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein.",
+                       "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein.")
     $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
     $Sprache = Sprache-Aus "$Sprache"  # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript
     $techVorgabe = "Python 3 unter $Produktivcode, Tests mit pytest"
     if ($Sprache -eq 'bash') { $techVorgabe = "Bash 5 unter $Produktivcode, Tests mit pytest" }
     if ($Sprache -eq 'js') {
         $techVorgabe = "JavaScript als ES-Module unter $Produktivcode, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node"
+    }
+    if ($Sprache -eq 'php') {  # Welle S84a (Kit-BL-582)
+        $techVorgabe = "PHP 8.4 unter $Produktivcode, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP"
     }
     Lokal-Erklaerung @("3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:",
                        "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest",
@@ -2523,6 +2556,9 @@ if ($Lokal) {
         $deployVorgabe = 'Keine: läuft aus dem Ordner im Terminal, nur CLI.'
         if ($Sprache -eq 'js') {  # Welle S75a: ein Modul braucht einen Server, file:// laedt es nicht
             $deployVorgabe = "Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python -m http.server -d $($Produktivcode.TrimEnd('/', '\')) 8000."
+        }
+        if ($Sprache -eq 'php') {  # Welle S84a (Kit-BL-582): der eingebaute Server von PHP
+            $deployVorgabe = "Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t $($Produktivcode.TrimEnd('/', '\')); die Datenbank in MariaDB."
         }
         Lokal-Erklaerung @("4. Wie kommt das Programm zu seinen Nutzern? Beispiele:",
                            "   Als Paket über pip; die Version steht im CHANGELOG.",
@@ -2753,12 +2789,13 @@ if ($Lokal) {
         Gruen "  [ok] Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
     }
     Werkbank-Toml
-    if ($tomlNeu -and ($Sprache -eq 'bash' -or $Sprache -eq 'js')) {  # Kit-BL-531, Welle S75a
+    if ($tomlNeu -and ($Sprache -eq 'bash' -or $Sprache -eq 'js' -or $Sprache -eq 'php')) {  # Kit-BL-531, S75a, S84a
         if (Ersetze-Einmal (Join-Path $Ziel 'werkbank.toml') 'stack = "python"' "stack = `"$Sprache`"") {
             Gruen "  [ok] werkbank.toml: stack = `"$Sprache`""
         }
     }
     Werkbank-Js
+    Werkbank-Php
     if ($Zweck) {  # Kit-BL-531: der Zweck aus dem Interview, nur wo die Vorlage ihr TODO noch hat
         $zweckTodo = 'TODO: in AGENTS.md nachtragen — ein Satz, wofür es das Projekt gibt'
         $zweckZeile = $Zweck.Replace('|', '/').Trim()
