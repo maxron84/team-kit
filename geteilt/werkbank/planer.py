@@ -766,12 +766,50 @@ def _js_vorlage_fehler(zaun, neu, sprache):
     syntax = jsteile.syntaxfehler(zaun[2])
     if syntax:
         return [f"der Code besteht node --check nicht: {syntax}"]
+    naht = naht_fehler(zaun[2])  # Welle S82 (Kit-BL-593)
+    if naht:
+        return [naht]
     if not neu:
         try:
             jsteile.einsetzen("", zaun[2], neu=False)
         except jsteile.TeilFalsch as e:
             return [str(e)]
     return []
+
+
+# Welle S82 (Kit-BL-593): Im Feld schrieb der Planer starte trotz der Regel in VORLAGE_JS mit drei Argumenten, wie der
+# Auftrag sie nannte; der Test für das Passen hätte die Klicks dorthin wieder im Kopf suchen müssen
+_STARTE = re.compile(r"(?m)^[ \t]*(?:export[ \t]+)?(?:async[ \t]+)?function[ \t]+starte[ \t]*\(")
+NAHT_SATZ = ("starte nimmt den Zustand, mit dem es beginnt, als letztes Argument, mit dem Anfang als Vorgabe, auch wenn "
+             "die Schnittstelle es nicht nennt: export function starte(wurzel, anzeige, dok, zustand = <der Anfang>()); "
+             "src/main.js ruft es ohne. So beginnt ein Test mitten im Ablauf (Kit-BL-593)")
+
+
+def naht_fehler(code):
+    """Welle S82 (Kit-BL-593): NAHT_SATZ, wenn der Code function starte(…) deklariert und das letzte Argument keine
+    Vorgabe trägt (kein = auf oberster Ebene); sonst leer, auch ohne starte."""
+    m = _STARTE.search(code)
+    if not m:
+        return ""
+    tiefe, i, argumente, stueck = 1, m.end(), [], ""
+    while i < len(code) and tiefe:
+        c = code[i]
+        tiefe += c in "([{"
+        tiefe -= c in ")]}"
+        if tiefe == 1 and c == ",":
+            argumente.append(stueck)
+            stueck = ""
+        elif tiefe:
+            stueck += c
+        i += 1
+    argumente.append(stueck)
+    letztes = next((a for a in reversed(argumente) if a.strip()), "")
+    tiefe, oben = 0, ""
+    for c in letztes:
+        tiefe += c in "([{"
+        tiefe -= c in ")]}"
+        oben += c if tiefe == 0 else ""
+    return "" if "=" in oben.replace("=>", "") else NAHT_SATZ
 
 
 def zaun_namen(text, sprache=PY):
@@ -1078,14 +1116,21 @@ VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den
               "ein Test oder ein anderes Modul ruft, mit export.\n"
               "- Bei aendern eines Moduls nur ganze Teile: Funktion, Klasse, const oder let mit einem Namen, import. "
               "Jeder ersetzt den gleichnamigen der Datei an seiner Stelle; ein neuer kommt dazu, eine Konstante vor "
-              "die erste Funktion, eine Funktion hinter die letzte, ein import hinter den letzten. Was du änderst, "
-              "steht ganz da.\n"
+              "die erste Funktion, eine Funktion hinter die letzte, ein import hinter den letzten; ein import aus "
+              "einem Modul, aus dem die Datei schon lädt, ersetzt den alten, mit den Namen beider (Kit-BL-597). Was "
+              "du änderst, steht ganz da.\n"
               "- Jede Deklaration steht allein in ihren Zeilen und endet mit ; oder mit der Klammer, die ihren Rumpf "
               "schließt.\n"
               "- Eine Seite (.html) und ein Stil (.css) stehen immer ganz da, auch bei aendern. Die Seite lädt ihr "
               "Skript mit <script type=\"module\" src=\"main.js\"></script> und ihren Stil mit <link "
               "rel=\"stylesheet\" href=\"stil/<name>.css\">.\n"
               "- Die Logik ohne DOM; was ein Test festlegen muss (Zufall, Uhr), kommt als Argument.\n"
+              # Welle S82 (Kit-BL-593): Im Feld begann starte immer beim Anfang; der Test für das Passen per Klick
+              # suchte die Klicks bis zum Passen im Kopf, 12 000 bis 25 000 Token lang, und der Lauf kam nicht durch
+              "- Die Funktion, die den Ablauf am DOM startet (etwa starte), nimmt den Zustand, mit dem sie beginnt, "
+              "als letztes Argument, mit dem Anfang als Vorgabe: export function starte(wurzel, anzeige, dok, "
+              "zustand = anfang()); src/main.js ruft sie ohne. So beginnt ein Test mitten im Ablauf, etwa dort, wo "
+              "ein Spieler passt (Kit-BL-593).\n"
               "- Das DOM nur über document.createElement, textContent, className, classList, dataset, setAttribute, "
               "append, appendChild, replaceChildren und addEventListener; kein innerHTML (außer = \"\" zum Leeren) "
               "und kein document.write.\n"

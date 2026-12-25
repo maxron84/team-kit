@@ -13,7 +13,9 @@ zählen. Die Regeln, die die Vorgaben an das Modell nennen:
 - Eine function oder class endet mit der Klammer, die ihren Rumpf schließt, const, let und var mit dem ersten ; auf
   oberster Ebene. Fehlt das ;, endet die Anweisung vor der nächsten Zeile, die in Spalte 0 neu beginnt.
 - Kommentare direkt über einem Teil (ohne Leerzeile dazwischen) gehören zu ihm.
-- import steht oben; ein import im Code einer Stufe kommt hinter den letzten, wenn es ihn noch nicht gibt.
+- import steht oben; ein import im Code einer Stufe kommt hinter den letzten, wenn es ihn noch nicht gibt. Lädt er
+  aus einem Modul, aus dem schon ein import lädt, und sind beide import { … } from, ersetzt er diesen an seiner
+  Stelle, mit den Namen beider (Kit-BL-597).
 - Alles andere oberster Ebene (Aufrufe, export { … }) bleibt, wie es ist, an seiner Stelle; der Code einer Stufe mit
   funktion: trägt nur Deklarationen und import.
 - Jede Deklaration steht allein in ihren Zeilen.
@@ -373,12 +375,51 @@ def _text(teile_liste):
     return "\n".join(z for t in teile_liste for z in t.zeilen).rstrip("\n") + "\n"
 
 
+# Welle S82 (Kit-BL-597): Im Feld nahm die Vorlage von Stufe 3 einen Namen in einen bestehenden import auf
+# (import { spielAnfang, schritt, legalZuege } from "../logik/gitter.js"). einsetzen hängte ihn als zweiten import an,
+# und das Modul lud nicht mehr (SyntaxError: Identifier 'spielAnfang' has already been declared): Jeder Test der Stufe
+# war gegen die Vorlagen rot, wie gut er auch war, und zwei Runden schrieben den Test neu statt die Vorlage.
+_VON = re.compile(r"""\bfrom\s*(["'])([^"']+)\1""")
+_NUR = re.compile(r"""\s*import\s*(["'])([^"']+)\1""")
+_BENANNT = re.compile(r"""\s*import\s*\{([^}]*)\}\s*from\s*(["'])([^"']+)\2\s*;?\s*""", re.DOTALL)
+
+
+def _kopf(teil):
+    """(die Kommentarzeilen über einem import, seine eigenen Zeilen)."""
+    i = next((k for k, z in enumerate(teil.zeilen) if z.lstrip().startswith("import")), 0)
+    return teil.zeilen[:i], teil.zeilen[i:]
+
+
+def _quelle(zeilen):
+    """Das Modul, aus dem ein import lädt (der Text in Anführungszeichen); None, wenn keins dasteht."""
+    text = "\n".join(zeilen)
+    m = _VON.search(text) or _NUR.match(text)
+    return m.group(2) if m else None
+
+
+def _benannt(zeilen):
+    """Der Treffer, wenn die Zeilen ein import { … } from "…" sind; sonst None."""
+    return _BENANNT.fullmatch("\n".join(zeilen))
+
+
+def _vereint(alt, neu):
+    """Zwei import { … } from aus demselben Modul als einer, in einer Zeile: erst die Namen von alt, dann die neuen von
+    neu, mit den Anführungszeichen von neu."""
+    a, n = _benannt(alt), _benannt(neu)
+    namen = [" ".join(x.split()) for x in a.group(1).split(",") if x.strip()]
+    namen += [x for x in (" ".join(y.split()) for y in n.group(1).split(",") if y.strip()) if x not in namen]
+    return [f"import {{ {', '.join(namen)} }} from {n.group(2)}{n.group(3)}{n.group(2)};"]
+
+
 def einsetzen(text, code, neu):
     """Das Modul nach der Vorlage einer Stufe, Zeilenenden LF; bei neu der Code allein. Sonst ersetzt jeder Teil des
     Codes mit Namen den gleichnamigen der Datei an seiner Stelle (mit den Kommentaren darüber); ein neuer kommt dazu:
     eine Zuweisung vor die erste Funktion oder Klasse, eine Funktion oder Klasse hinter die letzte (ohne sie ans Ende
-    der Deklarationen, vor die Anweisungen danach), ein import hinter den letzten import. TeilFalsch, wenn Datei oder
-    Code sich nicht zerlegen lassen oder der Code etwas anderes als Deklarationen und import trägt."""
+    der Deklarationen, vor die Anweisungen danach), ein import hinter den letzten import; ein import { … } aus einem
+    Modul, aus dem die Datei schon so lädt, ersetzt den alten an seiner Stelle, mit den Namen beider (Welle S82,
+    Kit-BL-597).
+    TeilFalsch, wenn Datei oder Code sich nicht zerlegen lassen oder der Code etwas anderes als Deklarationen und
+    import trägt."""
     code = code.replace("\r\n", "\n").strip("\n") + "\n"
     if neu:
         return code
@@ -393,6 +434,16 @@ def einsetzen(text, code, neu):
     for t in neue:
         if t.art == "import":
             if " ".join(" ".join(t.zeilen).split()) in imports:
+                continue
+            # Welle S82 (Kit-BL-597): import { … } aus einem Modul, aus dem schon einer lädt, an dessen Stelle, mit
+            # den Namen beider; jede andere Form kommt dazu wie bisher (zwei Formen nebeneinander sind gültig)
+            quelle = _quelle(_kopf(t)[1]) if _benannt(_kopf(t)[1]) else None
+            gleich = next((i for i, x in enumerate(datei) if x.art == "import" and quelle is not None
+                           and _quelle(_kopf(x)[1]) == quelle and _benannt(_kopf(x)[1])), None)
+            if gleich is not None:
+                kopf, eigen = _kopf(datei[gleich])
+                datei[gleich] = Teil("import", None, kopf + _vereint(eigen, _kopf(t)[1]))
+                imports = {" ".join(" ".join(x.zeilen).split()) for x in datei if x.art == "import"}
                 continue
             letzter = max((i for i, x in enumerate(datei) if x.art == "import"), default=None)
             stelle = 0 if letzter is None else letzter + 1

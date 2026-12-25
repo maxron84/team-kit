@@ -165,7 +165,8 @@ def test_die_beispiele_der_karten_ergeben_ein_projekt_mit_gruenen_tests(tmp_path
             _schreibe(tmp_path, ORT[(k.datei, i)], code)
     lauf = _pytest(tmp_path)
     assert lauf.returncode == 0, lauf.stdout[-3000:] + lauf.stderr[-1000:]
-    assert "6 passed" in lauf.stdout, lauf.stdout[-500:]
+    # seit Welle S82 (Kit-BL-593) sieben: starte beginnt mit dem Zustand aus dem Test
+    assert "7 passed" in lauf.stdout, lauf.stdout[-500:]
 
 
 # --- (3) Handabnahme, Dienstfelder, LM-Zeiten -----------------------------------------------------------------------

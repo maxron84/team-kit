@@ -1,6 +1,7 @@
 import ast
 import importlib.util
 import os
+import posixpath
 import re
 import sys
 import time
@@ -87,6 +88,17 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "zeigt und die die Funktion annimmt (etwa ein kleines Gitter statt eines großen), und lass den Test "
                   "die Vorbedingung mit der Funktion des Programms prüfen, bevor er die neue prüft (etwa assert "
                   "rufe(…, \"<die Funktion>\", …) == []). Stimmt sie nicht, zeigt es der Test (Kit-BL-591).\n"
+                  # Welle S82 (Kit-BL-593): Im Feld begann starte immer beim Anfang; der Testschreiber suchte die
+                  # Klicks bis zu einem Passen im Kopf, 12 000 bis 25 000 Token lang, drei Antworten blieben leer
+                  "- Nimmt die Funktion am DOM den Zustand, mit dem sie beginnt (etwa starte(wurzel, anzeige, dok, "
+                  "zustand)), beginnt ein Test, der einen Zustand mitten im Ablauf braucht, genau dort: Er baut ihn "
+                  "klein, prüft die Vorbedingung mit der Funktion des Programms und gibt ihn mit, etwa "
+                  "im_dom(\"src/oberflaeche/<name>.js\", \"starte\", wurzel, anzeige, DOKUMENT, zustand, "
+                  "ereignisse=[…]). Den Weg vom Anfang dorthin klickt er nicht nach (Kit-BL-593).\n"
+                  # Welle S82 (Kit-BL-599): test_k3_stufe3.py trug die Stellung, die der Test von Stufe 1 brauchte
+                  "- Steht unter DATEIEN ein vorhandener Test (nur lesen), hat das Programm seine Zustände schon "
+                  "geprüft. Brauchst du einen ähnlichen Zustand, nimm ihn von dort und ändere nur, was die Aufgabe "
+                  "ändert, statt einen neuen zu erfinden (Kit-BL-599).\n"
                   "- Einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"stil\" / \"<name>.css\", mit "
                   "WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe zusagt. Node startet er "
                   "nie selbst; die Fixtures stehen in tests/conftest.py.")
@@ -111,6 +123,70 @@ def dateien_js(wurzel, hoechstens=40):
     raus = sorted(p.relative_to(wurzel).as_posix() for p in src.rglob("*")
                   if p.is_file() and p.suffix in (".js", ".mjs", ".html", ".css") and "node_modules" not in p.parts)
     return raus[:hoechstens]
+
+
+# Welle S82 (Kit-BL-594): Im Feld sah der Testschreiber der Stufe in spiel.js nur diese Datei. Was gitter.js liefert,
+# wie eine Zelle heißt und was die Anzeige beim Passen sagt, musste er raten oder im Kopf herleiten.
+_IMPORT_JS = re.compile(r"""^\s*(?:import|export)\b[^;"'`]*?\bfrom\s*(["'])(\.{1,2}/[^"']+)\1""", re.MULTILINE)
+_ZAUN_JS = re.compile(r"^(`{3,})[ \t]*(?:javascript|js|mjs)[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def gelesene_js(wurzel, auftrag, stand=None, hoechstens=4):
+    """Welle S82 (Kit-BL-594): die Module des Projekts, die eine Datei der Stufe lädt (import … from "./…" oder
+    "../…"), relativ zur Wurzel mit `/`, je einmal, in ihrer Folge, ohne die Dateien der Stufe; höchstens hoechstens.
+    Gelesen werden der Code der Stufe in der Aufgabe und die Datei selbst, wie stand sie zeigt, sonst wie im Repo. Ein
+    Modul zählt nur, wenn es es in stand oder unter der Wurzel gibt."""
+    wurzel, stand = Path(wurzel), stand or {}
+    eigene = [Path(p).as_posix() for p in list(auftrag.aendern) + list(auftrag.neu)]
+    raus = []
+    for datei in eigene:
+        if Path(datei).suffix not in (".js", ".mjs"):
+            continue
+        texte = [m.group(2) for m in _ZAUN_JS.finditer(auftrag.aufgabe or "")]
+        if datei in stand:
+            texte.append(stand[datei])
+        elif (wurzel / datei).is_file():
+            texte.append((wurzel / datei).read_text(encoding="utf-8", errors="replace"))
+        for text in texte:
+            for m in _IMPORT_JS.finditer(text):
+                ziel = posixpath.normpath(posixpath.join(posixpath.dirname(datei), m.group(2)))
+                if ziel in eigene or ziel in raus or ziel.startswith("../"):
+                    continue
+                if ziel in stand or (wurzel / ziel).is_file():
+                    raus.append(ziel)
+    return raus[:hoechstens]
+
+
+def vorhandene_tests_js(wurzel, auftrag, hoechstens=2, groesse=8000):
+    """Welle S82 (Kit-BL-599): die vorhandenen Tests im Testordner, die eine Funktion der Stufe beim Namen rufen ("<name>"
+    im Text), relativ zur Wurzel: zuerst die, die der Bauauftrag unter bestand nennt, dann die mit den meisten
+    Treffern; ohne den Abnahmetest der Stufe, je höchstens groesse Zeichen, höchstens hoechstens. Ihre Zustände hat das
+    Programm schon geprüft: Im Feld trug test_k3_stufe3.py genau die Stellung, die der Test von Stufe 1 brauchte, und
+    der Testschreiber baute sie dreimal im Kopf neu, einmal falsch."""
+    namen = [n for n in auftrag.funktionen if n]
+    ordner = Path(wurzel) / kitpfade.testordner()
+    if not namen or not ordner.is_dir():
+        return []
+    eigene = {a.ziel for a in auftrag.abnahme}
+    treffer = []
+    for pfad in sorted(ordner.glob("test_*.py")):
+        rel = pfad.relative_to(wurzel).as_posix()
+        try:
+            text = pfad.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        n = sum(text.count(f'"{name}"') + text.count(f"'{name}'") for name in namen)
+        if n and rel not in eigene and len(text) <= groesse:
+            treffer.append((rel not in auftrag.bestand, -n, rel))
+    return [rel for _, _, rel in sorted(treffer)[:hoechstens]]
+
+
+def _ist_js(wurzel):
+    """Ob das Projekt den Stack js hat (Welle S82); passt werkbank.toml nicht, nein."""
+    try:
+        return wege.stack(wurzel) == "js"
+    except wege.WegFalsch:
+        return False
 
 
 def regeln_bruecke(wurzel=None):
@@ -198,13 +274,15 @@ def einwaende(antwort, test, aufgabe):
     return ergebnis
 
 
-def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz="", stand=None):
+def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz="", stand=None, lesen=()):
     """Die Anfrage an den Testschreiber: die Vorgabe, die Aufgabe, die Dateien aus lesen und aendern und die conftest.py
     der Tests, dann der Zusatz und der Name der Testdatei. stand (Welle S11b, BL-404) ist je Pfad der Text, wie die
     Vorlagen der früheren Stufen eines Plans ihn hinterlassen: Er gilt statt der Datei im Repo, die es im plan oft
-    noch nicht gibt."""
+    noch nicht gibt. lesen (Welle S82, Kit-BL-594) sind weitere Dateien zum Nachlesen, etwa die Module, die die Datei
+    der Stufe lädt (gelesene_js); sie stehen vorn, mit „(nur lesen)“ hinter dem Pfad."""
     stand = stand or {}
-    liste = list(auftrag.lesen) + list(auftrag.aendern) + [f"{kitpfade.testordner()}/conftest.py"]
+    dazu = [p for p in lesen if p not in auftrag.lesen and p not in auftrag.aendern]
+    liste = dazu + list(auftrag.lesen) + list(auftrag.aendern) + [f"{kitpfade.testordner()}/conftest.py"]
     gesehen = set()
     eindeutig = []
     for pfad in liste:
@@ -219,7 +297,8 @@ def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz="", stand=N
             inhalt = inhalt.replace("\r\n", "\n")
             endung = Path(pfad).suffix.lower()
             sprache = bauauftrag.SPRACHE.get(endung, "")
-            dateien += "--- " + pfad + " ---\n" + bauauftrag.umzaeunen(inhalt, sprache) + "\n"
+            kopf = pfad + (" (nur lesen)" if pfad in dazu else "")
+            dateien += "--- " + kopf + " ---\n" + bauauftrag.umzaeunen(inhalt, sprache) + "\n"
     return (vorlage + "\n\n=== AUFGABE ===\n" + auftrag.aufgabe
             + "\n\n=== DATEIEN ===\n" + dateien
             + zusatz + "=== TESTDATEI ===\n" + ziel + "\n")
@@ -496,7 +575,15 @@ def importfehler(text, wurzel, neu):
 # Feld nicht: Auch dann rechnete das Modell 14 000 bis 22 000 Token lang Stellungen nach.
 LEER_SATZ = ("Antwort leer: Du hast nachgerechnet, bis die Antwort abbrach, und nichts geschrieben. Rechne keine "
              "Stellung und keinen Ablauf im Kopf durch: Nimm die kleinste Eingabe, die den Fall zeigt, und lass den "
-             "Test die Vorbedingung mit der Funktion des Programms prüfen. Schreib jetzt den Test (Kit-BL-591)")
+             "Test die Vorbedingung mit der Funktion des Programms prüfen; nimmt die Funktion den Zustand, mit dem sie "
+             "beginnt, gib ihn ihr, statt den Weg dahin zu spielen (Kit-BL-593); trägt ein vorhandener Test unter "
+             "DATEIEN einen passenden Zustand, nimm ihn von dort (Kit-BL-599). Schreib jetzt den Test (Kit-BL-591)")
+
+
+# Welle S82 (Kit-BL-598): die Grenze des Denkens für den Testschreiber, in Stücken des Stroms (rund Token). Im Feld
+# dachten gelöste Tests 2 400 bis 12 000 Token, leere Antworten kamen nach 8 700 bis 28 000; bei rund 55 Token je
+# Sekunde endet ein Ausreißer so nach gut vier Minuten statt nach bis zu zehn.
+DENKGRENZE = 14000
 
 
 def _summen(versuche, prompt_token, ausgabe_token, denk_token, einlesen_s, erzeugen_s):
@@ -508,7 +595,9 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
                    teile=()):
     """Bis zu drei Versuche; K25 (BL-34): nach einer leeren oder abgeschnittenen Antwort fragt der nächste mit
     Denkstufe low, nach zweien in Folge mit teile je Teil einmal (der Text des Teils am Ende), und die Tests der
-    Teile werden eine Datei (tests_zusammen). Bleibt dort ein Teil unbrauchbar, endet es mit zu_lang."""
+    Teile werden eine Datei (tests_zusammen). Bleibt dort ein Teil unbrauchbar, endet es mit zu_lang. Seit Welle S82
+    (Kit-BL-598) denkt der Testschreiber höchstens DENKGRENZE Stücke lang (lmrest.denkgrenze, der Gegenleser ohne
+    Grenze); ein Abbruch dort zählt wie eine leere Antwort, und die Wiederholung trägt LEER_SATZ."""
     summen = _summen(0, 0, 0, 0, 0.0, 0.0)
     text, fehler, meldung, leer, zu_lang = None, [], anfrage, 0, False
 
@@ -516,10 +605,11 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         for name in ("prompt_token", "ausgabe_token", "denk_token", "einlesen_s", "erzeugen_s"):
             summen[name] += getattr(erg, name) if erg is not None else 0
 
-    def frage(inhalt, denkstufe):
+    def frage(inhalt, denkstufe, grenze=None):
         try:
-            return openrouter.auftrag(url, modell, inhalt, max_tokens=bauauftrag.max_tokens(inhalt, modell),
-                                  denkstufe=denkstufe)
+            with lmrest.denkgrenze(grenze):  # Welle S82 (Kit-BL-598): nur der Testschreiber, nicht der Gegenleser
+                return openrouter.auftrag(url, modell, inhalt, max_tokens=bauauftrag.max_tokens(inhalt, modell),
+                                          denkstufe=denkstufe)
         except lmrest.ServerNichtErreichbar as e:
             # HM-75: Server weg ist kein Versuch, abnahme_lokal macht Exit 4 daraus; HM-84: die Summen reisen mit.
             e.summen = dict(summen)
@@ -531,12 +621,12 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
             if in_teilen:
                 stuecke = []
                 for teil in teile:
-                    erg = frage(meldung + teil, "low")
+                    erg = frage(meldung + teil, "low", DENKGRENZE)
                     zaehle(erg)
                     stuecke.append(test_text(erg.text))
                 antwort = tests_zusammen(stuecke).strip()
             else:
-                erg = frage(meldung, "low" if leer else "medium")
+                erg = frage(meldung, "low" if leer else "medium", DENKGRENZE)
                 zaehle(erg)
                 antwort = erg.text.strip()
         except lmrest.AntwortUnbrauchbar as e:
@@ -547,8 +637,8 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
                 break
             leer = leer + 1 if getattr(e, "ergebnis", None) is not None else 0
             fehler = ["Antwort unbrauchbar"]
-            meldung = bauauftrag.wiederholung_menschen(anfrage, "", [LEER_SATZ] if str(e) == "leere Antwort"
-                                                       else fehler, modell)
+            leer_oder_lang = str(e) == "leere Antwort" or str(e).startswith(lmrest.GRENZ_ANFANG)  # Kit-BL-598
+            meldung = bauauftrag.wiederholung_menschen(anfrage, "", [LEER_SATZ] if leer_oder_lang else fehler, modell)
             continue
         summen["versuche"] += 1
         leer = 0
@@ -661,12 +751,24 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
 
     anfragen = []
     modelle = []
-    for a in fehlend:
-        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage_fuer(wurzel, vorlage), zusatz, stand)
-        if anfrage is None:
-            raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
+    # Welle S82 (Kit-BL-594): beim Stack js die Module, die die Datei der Stufe lädt, zum Nachlesen dazu
+    # Welle S82 (Kit-BL-599): dazu die vorhandenen Tests derselben Funktionen, mit Zuständen, die das Programm prüfte
+    dazu = (gelesene_js(wurzel, auftrag, stand) + vorhandene_tests_js(wurzel, auftrag)) if _ist_js(wurzel) else []
+
+    def passend(anfrage):
         gewaehlt = bauauftrag.modell_fuer(anfrage) if modell is None else modell
         if gewaehlt is None or (modell is not None and not bauauftrag.passt(anfrage, modell)):
+            return None
+        return gewaehlt
+
+    for a in fehlend:
+        weiter = {"lesen": dazu} if dazu else {}  # ohne Module der Aufruf wie vor Welle S82
+        anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage_fuer(wurzel, vorlage), zusatz, stand, **weiter)
+        gewaehlt = passend(anfrage) if anfrage is not None else None
+        if gewaehlt is None and dazu:  # zu groß mit den Modulen: ohne sie, wie vor Welle S82
+            anfrage = anfrage_test(wurzel, auftrag, a.ziel, vorlage_fuer(wurzel, vorlage), zusatz, stand)
+            gewaehlt = passend(anfrage) if anfrage is not None else None
+        if anfrage is None or gewaehlt is None:
             raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
         anfragen.append(anfrage)
         modelle.append(gewaehlt)

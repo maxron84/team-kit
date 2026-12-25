@@ -58,6 +58,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -172,6 +173,64 @@ def grund_kurz(e):
     if e.get("ergebnis") != "fehler":
         return grund[:80]
     return re.sub(r"^Plan geschrieben: \S+; ", "", grund)[:400]
+
+
+def _sekunde(zeit):
+    """Die Zeit eines Eintrags (ISO 8601) als Sekunden seit 1970; None, wenn sie nicht passt."""
+    try:
+        return datetime.fromisoformat(str(zeit)).timestamp()
+    except ValueError:
+        return None
+
+
+def vor_dem_abbruch(wurzel, e):
+    """Welle S82 (Kit-BL-595): Endete der letzte Lauf mit Strg+C (Exit 130), was in ihm vorher schiefging, als ein
+    Satz: die Halte mit einem Exit außer 0 und 130 (Art, Teil nach # und Grund) und die unbrauchbaren Antworten des
+    Modells (Notizen unter <Notizordner>/strom/ aus der Zeit des Laufs) mit ihrer Dauer. Leer, wenn der Eintrag nicht
+    mit Exit 130 endet, ihm die Sekunden fehlen oder vorher nichts schiefging. Im Feld hielt der Mensch einen Lauf nach
+    66 Minuten an; der Berater sah nur „abgebrochen (Strg+C)“, sagte ihm „kein Fehler“ und bot denselben Lauf an."""
+    if not e or e.get("exit") != 130 or not isinstance(e.get("sekunden"), (int, float)):
+        return ""
+    ende = _sekunde(e.get("zeit"))
+    if ende is None:
+        return ""
+    anfang = ende - float(e["sekunden"]) - 2
+    notizen = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+    halte = []
+    try:
+        zeilen = (notizen / "protokoll.jsonl").read_text(encoding="utf-8", errors="replace").split("\n")
+    except OSError:
+        zeilen = []
+    for zeile in zeilen:
+        try:
+            d = json.loads(zeile)
+        except ValueError:
+            continue
+        t = _sekunde(d.get("zeit")) if isinstance(d, dict) else None
+        if t is None or not anfang <= t <= ende or d.get("exit") in (0, 130, None) or d.get("ergebnis") != "fehler":
+            continue
+        teil = str(d.get("quelle") or "").partition("#")[2] or str(d.get("quelle") or "")
+        halte.append(f"{d.get('art')} {teil}: Exit {d.get('exit')} ({grund_kurz(d)[:120]})")
+    leer, dauer = {}, 0.0
+    for notiz in sorted((notizen / "strom").glob("*.md")) if (notizen / "strom").is_dir() else []:
+        try:
+            t = time.mktime(time.strptime(notiz.name[:15], "%Y%m%d-%H%M%S"))
+            text = notiz.read_text(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            continue
+        if not anfang <= t <= ende + 2:
+            continue
+        grund = re.search(r"^# Unbrauchbare Antwort: (.+)$", text, re.MULTILINE)
+        sek = re.search(r"^- Dauer: ([\d.]+) s", text, re.MULTILINE)
+        grund = grund.group(1).strip() if grund else "unbrauchbar"
+        leer[grund] = leer.get(grund, 0) + 1
+        dauer += float(sek.group(1)) if sek else 0.0
+    if not halte and not leer:
+        return ""
+    teile = halte[:4] + [f"{k}× {g}" for g, k in leer.items()]
+    summe = f", zusammen {dauer / 60:.0f} min" if leer and dauer >= 60 else ""
+    return (f"Vor dem Strg+C ging im selben Lauf ({float(e['sekunden']) / 60:.0f} min) schief: {'; '.join(teile)}"
+            f"{summe}. Sag dem Menschen das so; „kein Fehler“ stimmt nicht (Kit-BL-595).")
 
 
 def letzter_eintrag():
@@ -862,6 +921,9 @@ def stand(wurzel):
     if e:
         print(f"Letzter Eintrag im Protokoll: {e.get('zeit')} {e.get('art')} {e.get('ergebnis')} Exit {e.get('exit')} "
               f"{grund_kurz(e)}")
+        vorher = vor_dem_abbruch(wurzel, e)  # Welle S82 (Kit-BL-595)
+        if vorher:
+            print(vorher)
     if update:
         # Welle S52 (Kit-BL-519): Im Feld gab der Berater dem Owner danach Strg+C und die Zeile zum Abtippen
         print(f"Nach diesem Halt kam ein Update des Kits: {update}. Der Halt lief mit dem alten Kit. Den Lauf fährst "

@@ -15,6 +15,9 @@
   ein Test mit `im_seite`, `starte` mit `im_dom`.
 - Code am DOM bekommt die Elemente und das Dokument als Argumente (`wurzel`, `dok`), nie aus `document` oben in
   einem Modul: So ruft ein Test ihn mit den Platzhaltern der Brücke.
+- `starte` nimmt den Zustand, mit dem es beginnt, als letztes Argument, mit dem Anfang als Vorgabe
+  (`zustand = anfang()`); `main.js` ruft es ohne. So beginnt ein Test mitten im Spiel (etwa dort, wo ein Spieler
+  passt), statt den Weg dahin Klick für Klick zu spielen (Kit-BL-593).
 - `package.json` trägt `"type": "module"` (das Kit legt sie an). Kein npm, keine Pakete, kein Bundler: Was der
   Browser kann, reicht.
 - Ausprobieren: `python3 -m http.server -d src 8000` im Ordner des Projekts, dann `http://localhost:8000/` im
@@ -27,8 +30,7 @@
 import { anfang, setzeStein } from "../logik/regeln.js";
 import { verdrahte, zeichne, zeigeStand } from "./ansicht.js";
 
-export function starte(wurzel, anzeige, dok) {
-  let zustand = anfang();
+export function starte(wurzel, anzeige, dok, zustand = anfang()) {
   zeichne(zustand, wurzel, dok);
   zeigeStand(zustand, anzeige);
   verdrahte(wurzel, (z, s) => {

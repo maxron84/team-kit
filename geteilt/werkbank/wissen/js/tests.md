@@ -16,6 +16,9 @@
 - Den Stil liest der Test als Text, `(WURZEL / "src" / "stil" / "style.css").read_text(encoding="utf-8")`, mit
   `WURZEL = Path(__file__).resolve().parents[1]`.
 - Ein Test, ein Fall; der Name sagt ihn. Verglichen wird der ganze Wert an seiner Stelle.
+- Braucht ein Test einen Zustand mitten im Ablauf, gibt er ihn `starte` als letztes Argument mit (Karte `geruest`):
+  klein gebaut, die Vorbedingung mit der Funktion des Programms geprüft. Den Weg vom Anfang dorthin klickt er nicht
+  nach (Kit-BL-593).
 - Node startet der Test nie selbst; das tut die Brücke.
 
 ## Beispiel
@@ -52,6 +55,13 @@ def test_ein_klick_meldet_die_lage_der_zelle():
     wurzel = element("div", id="brett", kinder=[element("button", klasse="zelle", z=2, s=3)])
     lauf = im_dom("src/oberflaeche/ansicht.js", "verdrahte", wurzel, merker("klicks"), ereignisse=[(".zelle", "click")])
     assert lauf.aufrufe["klicks"] == [[2, 3]]
+
+
+def test_starte_beginnt_mit_dem_zustand_aus_dem_test():
+    zustand = {"brett": [["schwarz", ""]], "amZug": "weiss"}
+    lauf = im_dom("src/oberflaeche/spiel.js", "starte", element("div", id="brett"), element("p", id="stand"),
+                  DOKUMENT, zustand)
+    assert lauf.dom["kinder"][1]["text"] == "Am Zug: weiss"
 
 
 def test_die_seite_setzt_mit_einem_klick_einen_stein():

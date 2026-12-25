@@ -1,6 +1,7 @@
 """REST-Kern: ein Auftrag an die OpenAI-kompatible Schnittstelle von LM Studio, als Strom."""
 
 import base64
+import contextlib
 import http.client
 import json
 import os
@@ -19,6 +20,12 @@ PAUSE_S = 300
 DENKEN_ENDE = 2000
 STROM_ENDE = 20
 ZEILE_ENDE = 300
+# Welle S82 (Kit-BL-596): Im Feld zeigten die Notizen nur die letzten 20 Stücke des Stroms, rund 20 Token; was das
+# Modell vor einer leeren Antwort dachte, war nicht mehr zu sehen.
+DENKEN_NOTIZ = 1500
+# Welle S82 (Kit-BL-598): die Grenze des Denkens, die denkgrenze setzt; None heißt ohne Grenze
+_GRENZE = {"denken": None}
+GRENZ_ANFANG = "Denken über "
 
 MIME_NACH_ENDUNG = {
     ".png": "image/png",
@@ -105,23 +112,29 @@ def _fehlertext(fehler):
         return ""
 
 
-def strom_notiz(modell, grund, endgrund, usage, zeilen, dauer_s, fertig):
+def strom_notiz(modell, grund, endgrund, usage, zeilen, dauer_s, fertig, denken=""):
     """Notiz zu einer unbrauchbaren Antwort, nachdem der Strom begonnen hat (K26): Grund, Modell, Endgrund, ob der Strom
     bis [DONE] kam, Token, Dauer und die letzten Zeilen des Stroms (höchstens STROM_ENDE, je höchstens ZEILE_ENDE
-    Zeichen) unter <Notizordner>/strom/<Zeit>-<k>.md. Liefert den Pfad; lässt sich die Datei nicht schreiben, None."""
+    Zeichen) unter <Notizordner>/strom/<Zeit>-<k>.md; seit Welle S82 (Kit-BL-596) dazu das Ende des Denkens (die
+    letzten DENKEN_NOTIZ Zeichen von denken), eingerückt. Liefert den Pfad; lässt sich die Datei nicht schreiben,
+    None."""
     u = usage if isinstance(usage, dict) else {}
     details = u.get("completion_tokens_details")
-    denken = details.get("reasoning_tokens", "-") if isinstance(details, dict) else "-"
+    denk_token = details.get("reasoning_tokens", "-") if isinstance(details, dict) else "-"
     zeilen = list(zeilen)[-STROM_ENDE:]
     text = (f"# Unbrauchbare Antwort: {grund}\n\n"
             f"- Modell: {modell}\n"
             f"- Endgrund: {endgrund or '-'}\n"
             f"- Strom bis [DONE]: {'ja' if fertig else 'nein'}\n"
             f"- Token: prompt {u.get('prompt_tokens', '-')}, ausgabe {u.get('completion_tokens', '-')}, "
-            f"denken {denken}\n"
+            f"denken {denk_token}\n"
             f"- Dauer: {dauer_s:.1f} s\n\n"
             f"## Letzte {len(zeilen)} Zeilen des Stroms\n\n"
             + "".join(f"    {z[:ZEILE_ENDE]}\n" for z in zeilen))
+    ende = str(denken or "")[-DENKEN_NOTIZ:]
+    if ende.strip():
+        text += (f"\n## Ende des Denkens (die letzten {len(ende)} Zeichen)\n\n"
+                 + "".join(f"    {z}\n" for z in ende.split("\n")))
     ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "strom"
     zeit = time.strftime("%Y%m%d-%H%M%S")
     try:
@@ -134,6 +147,21 @@ def strom_notiz(modell, grund, endgrund, usage, zeilen, dauer_s, fertig):
     except OSError:
         return None
     return pfad
+
+
+@contextlib.contextmanager
+def denkgrenze(token):
+    """Welle S82 (Kit-BL-598): Im Block bricht auftrag eine Antwort ab, deren Denken über token Stücke wächst, bevor ein
+    Wort der Antwort kam: Die Verbindung schließt (LM Studio hört dann auf), und es kommt AntwortUnbrauchbar mit
+    „Denken über <token> Token, abgebrochen“ samt Notiz. None heißt ohne Grenze. Im Feld dachte der Testschreiber
+    bis zu 28 000 Token und gab dann eine leere Antwort; die Wiederholung mit dem Satz, warum sie leer blieb, war oft
+    in einer Minute fertig."""
+    alt = _GRENZE["denken"]
+    _GRENZE["denken"] = token
+    try:
+        yield
+    finally:
+        _GRENZE["denken"] = alt
 
 
 def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
@@ -191,6 +219,7 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
     puls = meldung.puls_s()
     gemeldet = gesendet
     stuecke = denk_stuecke = 0
+    grenze, zu_lang = _GRENZE["denken"], False
     try:
         with antwort:
             try:
@@ -261,12 +290,23 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
                         gemeldet = time.monotonic()
                         meldung.info("modell", f"arbeitet seit {gemeldet - gesendet:.0f} s: rund {stuecke} Token, "
                                                f"davon {denk_stuecke} Denken")
+                    if grenze and denk_stuecke > grenze and not antwortteile:
+                        zu_lang = True  # Welle S82 (Kit-BL-598): die Verbindung schließt, LM Studio hört auf
+                        break
             except TimeoutError as fehler:
                 raise AntwortUnbrauchbar(f"{pause_s} s ohne neues Stueck von {url}") from fehler
             except (http.client.HTTPException, ConnectionError) as fehler:
                 raise AntwortUnbrauchbar(f"Strom abgebrochen: {fehler}") from fehler
         ende = time.monotonic()
 
+        if zu_lang:
+            erstes = erstes if erstes is not None else ende
+            raise AntwortUnbrauchbar(
+                f"{GRENZ_ANFANG}{grenze} Token, abgebrochen",
+                ergebnis=Ergebnis(text="", prompt_token=0, ausgabe_token=stuecke, denk_token=denk_stuecke,
+                                  einlesen_s=erstes - gesendet, erzeugen_s=ende - erstes, stopgrund="denkgrenze",
+                                  roh="", denken="".join(denkteile)[-DENKEN_ENDE:]),
+            )
         if not fertig:
             raise AntwortUnbrauchbar("Strom endet ohne [DONE]")
         ergebnis_text = _bereinige("".join(antwortteile))
@@ -297,7 +337,8 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
                                + (f", {ergebnis.usd:.4f} USD" if ergebnis.usd else ""))
         return ergebnis
     except AntwortUnbrauchbar as fehler:
-        pfad = strom_notiz(modell, fehler, stopgrund, usage, zeilen, time.monotonic() - gesendet, fertig)
+        pfad = strom_notiz(modell, fehler, stopgrund, usage, zeilen, time.monotonic() - gesendet, fertig,
+                           denken="".join(denkteile))  # Welle S82 (Kit-BL-596)
         meldung.warnung("modell", f"Antwort unbrauchbar nach {time.monotonic() - gesendet:.0f} s: {fehler}"
                                   + (f" (Notiz: {pfad})" if pfad else ""))
         raise

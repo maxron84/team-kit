@@ -85,6 +85,10 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Hängt eine Zusage der Schnittstelle an einem Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn
    erzeugt, und prüfst: Entsteht er dort so? Sonst prüfen die Tests nur einen Zustand, den das Programm nie
    erzeugt, und erst die Handabnahme zeigt den Fehler (Kit-BL-588).
+   Startet eine Funktion den Ablauf selbst (etwa `starte` ein neues Spiel) und sagt die Kaskade ein Verhalten mitten
+   im Ablauf zu (etwa das Passen), nimmt sie in der Schnittstelle den Zustand, mit dem sie beginnt, als letztes
+   Argument, mit dem Anfang als Vorgabe. Sonst muss ein Test den ganzen Weg dorthin spielen; das Modell rechnet ihn
+   im Kopf nach, bis seine Antwort leer abbricht (Kit-BL-593).
    Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte Antwort in einem
    Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, jeder
    Name genau, wie der Dienst ihn schreibt. Nie aus dem Gedächtnis: Sonst prüfen die Tests nur
