@@ -1436,3 +1436,4 @@ Nachweis grün.
 Nachweis grün.
 
 **S86b am 2026-12-26**: Root bekommt kein Programm. Die erste Fassung von S86 rief für die Datenbank selbst `sudo mariadb`; der Owner: „Und root Rechte bekommt kein Programm und auch kein Agent. Das mache ich von Hand.“ Jetzt bereitet `werkbank.py datenbank` alles ohne root vor und zeigt die eine Zeile, die der Mensch selbst als root tippt (`BL-603`). Dabei gefunden: Ein frisches Projekt bekam `/einstellungen.ini` nicht in `.gitignore` (`BL-604`).
+Nachweis grün.

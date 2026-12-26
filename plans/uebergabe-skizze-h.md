@@ -816,6 +816,9 @@ Gegenprobe: 17 Stellen einzeln verdorben (root im Code, ungeprüfte `einstellung
 `.gitignore`, die Gruppen, die Formen der Zeile, die Prüfung dahinter, `ALTER USER`, Exit-Code, Installer frisch, ohne
 Terminal und im Update, Handabnahme, Howto, pwsh, `conftest.py`); je Stelle wird ein Fall rot. Werkbank-Suite
 3674 passed, 13 skipped; Kit-Suite 2648 passed, rot nur `test_bl173` (beide vor dem Commit).
+Nachweis: `kit-test.sh` am Stand `6e33e24` grün, 12:56 bis 13:29 (1983 s): Regressionstests 2057 passed, die Suite
+der Werkbank in der Installation 3606 passed, mit `--lokal` 2068 passed, die Zahlen im README gemessen (340
+Dateien, 265 Testdateien, 3122 Fälle, 505 Einträge im Archiv, höchste Nummer `BL-604`).
 
 ## S86 — Das Kit legt die Datenbank zum Ausprobieren an (gebaut am 2026-12-26)
 
