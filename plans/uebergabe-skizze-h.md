@@ -775,6 +775,57 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S86 — Das Kit legt die Datenbank zum Ausprobieren an (gebaut am 2026-12-26)
+
+Der Owner legte am 2026-12-26 um 10:59 das erste Projekt in PHP an (`Feld N`), nach dem Howto mit dem Kit von S85.
+Schritt 3 der Anleitung war die Datenbank zum Ausprobieren, von Hand: `sudo mariadb -e "CREATE DATABASE …; CREATE USER
+…; GRANT …"` und eine Zeile `printf … > einstellungen.ini`, darin ein selbst ausgedachtes Passwort an zwei Stellen.
+Seine Antwort, wörtlich: „3. Sollte in Zukunft das kit den user automatisch führen“.
+
+Gebaut (`BL-602`):
+
+- `werkbank.py datenbank` (`datenbank.py`, neu), ohne Modell, im Ordner eines Projekts in PHP. Datenbank und Benutzer
+  heißen wie der Ordner (klein, nur `a-z0-9_`, höchstens 32 Zeichen, Umlaute umgeschrieben, `p_` vor einer Ziffer),
+  das Passwort sind 24 zufällige Buchstaben und Ziffern. Das SQL: `CREATE DATABASE IF NOT EXISTS … utf8mb4`, `CREATE
+  USER IF NOT EXISTS`, `ALTER USER` (ein neuer Lauf setzt das Passwort neu), `GRANT ALL` nur auf diese Datenbank. Es
+  geht über stdin an `sudo mariadb`, damit das Passwort in keiner Liste der Prozesse steht; sudo fragt am Terminal.
+  Danach `einstellungen.ini` mit Modus 600 (von Anfang an, nie kurz für andere lesbar), `/einstellungen.ini` in
+  `.gitignore`, und PHP prüft die Verbindung so, wie `verbindung()` des Projekts sie öffnet. Exit 0 die Datenbank
+  steht · 2 Aufruf falsch oder kein Projekt in PHP · 3 MariaDB oder PHP fehlt (mit der Zeile für `apt`) · 4 Anlegen
+  gescheitert (mit dem Hinweis auf das eigene Terminal) · 5 die Datei passt nicht (löschen, neu fahren).
+- Der Installer: `werkbank_datenbank` am Ende von `install.sh --lokal` (nach dem Commit; die Datei ist ignoriert) und
+  im Update, nur in einem Projekt mit `stack = "php"` ohne `einstellungen.ini`. Er fährt den Befehl nur, wenn ein
+  Mensch ihn fährt (interaktiv, stdin und stdout ein Terminal). Sonst, etwa in `kit-test.sh` oder wenn Claude ein
+  Update fährt, nennt er den Befehl gelb, mit `cd` davor und `echo "Exit $?"` dahinter. `install.ps1` nennt ihn nur
+  (`Werkbank-Datenbank`, blind, in `windows-nachweis.md`): Unter Windows gibt es weder sudo noch den Socket, den der
+  Befehl sucht.
+- Die Handabnahme (`SEITE_PHP`): Fehlt `einstellungen.ini`, steht der Befehl vor Schritt 1; der Mensch fährt ihn in
+  seinem eigenen Terminal, der Berater nie. Ebenso die Karte `geruest`, die Hilfe der Werkbank und das Howto („Deine
+  Datenbank zum Ausprobieren“, mit der Ausgabe als Beispiel und was Exit 3 und 5 heißen). Die Befehle zum Abtippen
+  sind aus dem Howto heraus.
+- Die Tests der Werkbank rufen nie das echte sudo: `conftest.py` setzt `WERKBANK_SUDO=false`.
+
+Geprüft: `test_bl602_s86_datenbank.py` (17 Fälle) läuft gegen einen Server von MariaDB zum Wegwerfen, anders als der
+der Brücke MIT Rechteprüfung. Der neue Benutzer darf in seiner Datenbank alles und keine zweite anlegen, mit falschem
+Passwort kommt niemand hinein. Ein zweiter Lauf ändert nichts, eine kaputte Datei gibt Exit 5. Ist die Datei gelöscht,
+legt der Befehl alles neu an, und die Daten bleiben. Gegenprobe: 15 Stellen einzeln verdorben (Modus, `ALTER USER`,
+`GRANT` auf alles, „steht schon“, `.gitignore`, der Hinweis bei sudo, Umlaute, Ziffer vorn, Stack, Verb, Installer
+frisch, im Update, ohne Terminal und mit Datei, Handabnahme); je Stelle wird ein Fall rot. In der Anordnung der
+Installation laufen 13 Fälle, vier überspringen sich (Installer, pwsh und Howto liegen nur im Kit). Ohne den Owner
+ging `sudo` selbst nicht; der Weg mit sudo zeigt sich erst, wenn er `Feld N` neu anlegt. Die Suite der Werkbank war
+zuerst zweimal rot, beides alte Wächter der Hilfe: die genaue Liste der Verben (`test_kit_s5a`, jetzt mit `datenbank`)
+und jede im Code gelesene Variable in der Hilfe (`test_notiz`, HM-9; jetzt mit `WERKBANK_SUDO`,
+`WERKBANK_MARIADB_SOCKET` und `WERKBANK_MARIADB_BENUTZER`). Danach alle 502 Fälle, die die Hilfe lesen, grün;
+Werkbank-Suite damit 3670 passed, 13 skipped. Kit-Suite 2648 passed, rot nur `test_bl173` (beide vor dem Commit).
+
+**Was dabei schiefging (Claude).** Die Einrichtung des Owners lief noch (im Selbsttest der Werkbank), als ich
+`bash/install.sh` änderte. Meine Prüfung `ps … | grep … | head` zeigte nur die ersten zehn Zeilen, und das waren
+Prozesse von codium. bash liest ein Skript während des Laufs weiter und brach nach „✓ Suite der Werkbank grün (3589
+passed)“ ab: „line 2810: syntax error near unexpected token `('“, Exit 2. Der Owner darauf, wörtlich: „Das Projekt
+nochmal löschen und nach deinem Update legen wir es wieder neu an.“ Gelöscht um 11:13; darin lagen ein leerer
+init-Commit und die Dateien des Installers, nichts vom Owner. Künftig prüft Claude mit `pgrep -af` und ändert keine
+Datei des Kits, solange ein Installer läuft.
+
 ## S85 — Die README vorn gekürzt (2026-12-25)
 
 Der Owner, während der Nachweis von S84 lief, wörtlich: „Du darfst auch die Teamkit Dokumentation und vor allem die

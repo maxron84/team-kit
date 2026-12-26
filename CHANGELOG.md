@@ -11,6 +11,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit legt die Datenbank zum Ausprobieren eines Projekts in PHP selbst an** (`BL-602`; Skizze H, Welle S86).
+  Bisher tippte der Mensch dafür zwei Befehle aus dem Howto ab, darin ein selbst ausgedachtes Passwort an zwei Stellen.
+  Der Owner beim Anlegen des ersten Projekts in PHP, zu genau diesem Schritt: „3. Sollte in Zukunft das kit den user automatisch führen“. Jetzt legt
+  `python3 team/werkbank/werkbank.py datenbank` Datenbank und Benutzer mit dem Namen des Ordners an, mit einem
+  zufälligen Passwort und Rechten nur auf diese eine Datenbank, schreibt die Zugangsdaten nach `einstellungen.ini` (nur
+  für den Besitzer lesbar, nie in git) und prüft mit PHP, dass die Verbindung steht. `install.sh --lokal` fährt den
+  Befehl am Ende selbst, wenn ein Mensch den Installer im Terminal fährt (`sudo` fragt dann nach seinem Passwort), das
+  Update ebenso, solange die Datei fehlt; ohne Terminal nennt der Installer nur den Befehl. Ein zweiter Lauf ändert
+  nichts; passt die Datei nicht mehr, sagt der Befehl, wie es weitergeht. Handabnahme, Karte, Hilfe und Howto schicken
+  den Menschen an diesen einen Befehl. `install.ps1` nennt ihn nur; unter Windows legt das Kit die Datenbank noch nicht
+  an.
 - **Das Kit lernt PHP mit MariaDB: Seiten, die PHP auf dem Server baut, eine Brücke mit einer Datenbank zum
   Wegwerfen, die Teile einer Datei aus dem Tokenizer von PHP, Karten, eine eigene Mindestqualität und der Installer**
   (`BL-582`; Skizze H, Welle S84). Frage 2 des Installers kennt jetzt `php`: Das Produkt ist PHP 8.4 ohne Composer,

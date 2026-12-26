@@ -648,6 +648,14 @@ was dastehen muss.
   `/einstellungen.ini` genau einmal (auch nach einem `-Update`), und `team\werkbank\php\` trägt die Brücke und
   `phpteile.php`. Offen auch ohne pwsh: Der Server von MariaDB zum Wegwerfen der Brücke kennt nur Linux
   (`mariadbd` mit Socket); unter Windows überspringen die Tests mit Datenbank, solange es dafür keinen Weg gibt.
+- [ ] Welle S86, die Datenbank zum Ausprobieren (`BL-602`, gebaut 2026-12-26).
+  **Blind geschrieben:** in `pwsh/install.ps1` `Werkbank-Datenbank` (der Hinweis auf
+  `python team/werkbank/werkbank.py datenbank`, wenn einem Projekt in PHP `einstellungen.ini` fehlt) und ihr Aufruf am
+  Ende der frischen Einrichtung mit `-Lokal` und im Update. Von Hand, im Repo aus S84 ohne `einstellungen.ini`:
+  `install.ps1 <Repo> -Update -OhneSelbsttest`; am Ende steht „[!] Die Datenbank zum Ausprobieren fehlt noch
+  (einstellungen.ini)“ mit dem Befehl, und liegt eine Datei `einstellungen.ini` im Repo, fehlt der Hinweis. Offen
+  auch ohne pwsh: `werkbank.py datenbank` selbst kennt unter Windows weder `sudo` noch den Socket von MariaDB; dort
+  legt das Kit die Datenbank noch nicht an.
 
 ## Nach dem Lauf
 

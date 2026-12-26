@@ -211,7 +211,9 @@ Danach entschied der Owner das nächste Projekt: Seiten, die PHP auf dem Server 
 MariaDB („Ja genau aber mit MariaDb statt sqlite.“). Das Kit lernt es, Welle S84 (`BL-582`, abgetragen): die
 Teile einer Datei mit dem Tokenizer von PHP, die Brücke mit einem Server von MariaDB zum Wegwerfen je Testlauf,
 Seiten über den eingebauten Server von PHP, Plan, Bau, Prüfrollen, Mindestqualität, Karten, Installer und
-Howto; die Probe bekam drei Aufgaben mit MariaDB, alle gelöst.
+Howto; die Probe bekam drei Aufgaben mit MariaDB, alle gelöst. Beim Anlegen des ersten Projekts damit stand der Mensch
+vor zwei Befehlen zum Abtippen; der Owner: „3. Sollte in Zukunft das kit den user automatisch führen“. Welle S86 (`BL-602`, abgetragen): Die Datenbank
+zum Ausprobieren legt jetzt `werkbank.py datenbank` an, und der Installer fährt den Befehl selbst.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
