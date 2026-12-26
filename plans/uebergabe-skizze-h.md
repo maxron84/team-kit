@@ -817,6 +817,9 @@ zuerst zweimal rot, beides alte Wächter der Hilfe: die genaue Liste der Verben 
 und jede im Code gelesene Variable in der Hilfe (`test_notiz`, HM-9; jetzt mit `WERKBANK_SUDO`,
 `WERKBANK_MARIADB_SOCKET` und `WERKBANK_MARIADB_BENUTZER`). Danach alle 502 Fälle, die die Hilfe lesen, grün;
 Werkbank-Suite damit 3670 passed, 13 skipped. Kit-Suite 2648 passed, rot nur `test_bl173` (beide vor dem Commit).
+Nachweis: `kit-test.sh` am Stand `9adeba0` grün, 11:40 bis 12:13 (1992 s): Regressionstests 2057 passed, die Suite
+der Werkbank in der Installation 3602 passed (13 mehr, die neuen Fälle außer den vier, die nur im Kit laufen), mit
+`--lokal` 2068 passed, die Zahlen im README gemessen (340 Dateien, 265 Testdateien, 3122 Fälle).
 
 **Was dabei schiefging (Claude).** Die Einrichtung des Owners lief noch (im Selbsttest der Werkbank), als ich
 `bash/install.sh` änderte. Meine Prüfung `ps … | grep … | head` zeigte nur die ersten zehn Zeilen, und das waren

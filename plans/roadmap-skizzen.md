@@ -1433,3 +1433,4 @@ Nachweis grün.
 **S85 am 2026-12-25**: Die README ist vorn halb so lang, auf das Wort des Owners („… vor allem die README.md in der Front nochmals überarbeiten und einkürzen, soweit wie möglich so wenig wie nötig.“). Die Tabelle der Wellen ist weg; eine Welle steht ab jetzt im CHANGELOG und in der Übergabe, nicht mehr als Zeile in der README.
 
 **S86 gebaut am 2026-12-26**: Das Kit legt die Datenbank zum Ausprobieren eines Projekts in PHP selbst an (`BL-602`), auf das Wort des Owners beim Anlegen des ersten Projekts in PHP: „3. Sollte in Zukunft das kit den user automatisch führen“. `werkbank.py datenbank` legt Datenbank, Benutzer und `einstellungen.ini` an; der Installer fährt den Befehl selbst, wenn ein Mensch ihn im Terminal fährt.
+Nachweis grün.
