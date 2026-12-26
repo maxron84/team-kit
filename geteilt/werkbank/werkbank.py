@@ -369,16 +369,16 @@ HILFE_ENDE = """Verben:
                                 Exit 2: Aufruf falsch
                                 Exit 3: keine Beispielantwort auf der Seite (oder keine mit dem Wort)
                                 Exit 8: kein Netz oder ein Fehler des Servers
-  datenbank                     Die Datenbank zum Ausprobieren eines Projekts in PHP, ohne Modell (Welle S86):
-                                legt Datenbank und Benutzer in MariaDB mit dem Namen des Ordners an (sudo
-                                fragt nach dem Passwort des Menschen), schreibt die Zugangsdaten nach
-                                einstellungen.ini (nie in git) und prueft die Verbindung; steht sie schon,
-                                aendert es nichts. Der Installer faehrt es selbst, sonst der Mensch in seinem
-                                eigenen Terminal, nie der Berater
+  datenbank                     Die Datenbank zum Ausprobieren eines Projekts in PHP, ohne Modell und ohne
+                                root (Welle S86): schreibt die Zugangsdaten nach einstellungen.ini und das SQL
+                                fuer root nach einstellungen.sql (beide nie in git) und zeigt die eine Zeile,
+                                die der Mensch selbst als root tippt (su -c oder sudo, je nach seinen Gruppen);
+                                danach prueft es mit PHP die Verbindung. Ruft nie sudo oder su. Der Installer
+                                faehrt es, sonst der Mensch in seinem eigenen Terminal
                                 Exit 2: Aufruf falsch oder kein Projekt in PHP
-                                Exit 3: MariaDB, ihr Server, PHP oder sein Treiber fehlt
-                                Exit 4: Anlegen gescheitert (etwa sudo abgelehnt)
-                                Exit 5: PHP kommt mit einstellungen.ini nicht an die Datenbank
+                                Exit 3: MariaDB, ihr Server, PHP oder sein Treiber fehlt (nennt die Zeile fuer apt)
+                                Exit 5: einstellungen.ini sieht anders aus, als es sie schreibt (loeschen, neu)
+                                Exit 46: an dich: die Zeile als root tippen; dahinter prueft der Befehl
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -423,11 +423,8 @@ Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_SHELLCHECK  shellcheck fuer die Mindestqualitaet in bau (shellcheck aus dem PATH)
   WERKBANK_RUFF     ruff fuer die Mindestqualitaet in bau (ruff aus dem PATH)
   WERKBANK_SUCHE_URL  Adresse der Suche fuer suche (https://html.duckduckgo.com/html/; fuer die Tests)
-  WERKBANK_SUDO     Aufruf von sudo fuer datenbank (sudo; leer: ohne sudo; die Tests setzen false)
   WERKBANK_MARIADB_SOCKET  der Socket von MariaDB fuer datenbank (der erste, den es gibt, etwa
-                    /run/mysqld/mysqld.sock; fuer die Tests ein eigener Server)
-  WERKBANK_MARIADB_BENUTZER  der Benutzer des Clients von MariaDB fuer datenbank, nur mit
-                    WERKBANK_MARIADB_SOCKET (root)
+                    /run/mysqld/mysqld.sock; die Tests zeigen ins Leere oder auf einen eigenen Server)
   OPENROUTER_API_KEY  Schluessel fuer OpenRouter, nur fuer bau --entfernt, consultant --entfernt und
                       openrouter (keiner)
   WERKBANK_OPENROUTER  gesetzt (nicht 0): bau, harry, marv, frank, axel, plan, aushaertung und

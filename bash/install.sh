@@ -1029,7 +1029,7 @@ werkbank_js() {
 }
 # Welle S84a (Kit-BL-582): ein Projekt in PHP (stack = "php") bekommt die Bruecke von
 # pytest zu PHP unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab).
-# Die Zugangsdaten der echten Datenbank stehen in einstellungen.ini; die kommt nie in git.
+# Die Zeilen fuer .gitignore traegt werkbank_gitignore ein (Kit-BL-604).
 werkbank_php() {
     grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
     local f tests="${TEST_ORDNER:-tests}"
@@ -1040,10 +1040,6 @@ werkbank_php() {
         GESCHRIEBEN=$((GESCHRIEBEN + 1))
     done
     gruen "  ✓ $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
-    if [ -f "$ZIEL/.gitignore" ] && ! grep -qx '/einstellungen.ini' "$ZIEL/.gitignore"; then
-        printf '\n# Die Zugangsdaten der Datenbank (Kit-BL-582): nie in git\n/einstellungen.ini\n' >> "$ZIEL/.gitignore"
-        gruen "  ✓ .gitignore: /einstellungen.ini (die Zugangsdaten der Datenbank)"
-    fi
     if ! command -v php >/dev/null 2>&1; then
         gelb "  ! PHP fehlt: Die Tests rufen den Code ueber php auf. Unter Debian: sudo apt install php-cli php-mysql php-mbstring"
     elif ! php -m 2>/dev/null | grep -qx 'pdo_mysql'; then
@@ -1054,20 +1050,24 @@ werkbank_php() {
     fi
 }
 # Welle S86 (Kit-BL-602): Zum Ausprobieren braucht ein Projekt in PHP eine Datenbank in MariaDB. Der Owner am
-# 2026-12-26, als er sie von Hand anlegen sollte: „Sollte in Zukunft das kit den user automatisch führen“. Fehlt
-# einstellungen.ini, legt werkbank.py datenbank alles an, wenn ein Mensch den Installer im Terminal faehrt (sudo
-# fragt nach seinem Passwort); ohne Terminal (Tests, Claude, ein Skript) nennt der Installer nur den Befehl.
+# 2026-12-26, als er sie von Hand anlegen sollte: „Sollte in Zukunft das kit den user automatisch führen“. Als S86
+# dafuer sudo rief: „Und root Rechte bekommt kein Programm und auch kein Agent. Das mache ich von Hand.“ (S86b,
+# Kit-BL-603). Faehrt ein Mensch den Installer im Terminal, ruft er werkbank.py datenbank: Das schreibt
+# einstellungen.ini ohne root und zeigt die eine Zeile, die der Mensch selbst als root tippt. Ohne Terminal (Tests,
+# Claude, ein Skript) nennt der Installer nur den Befehl. Weder er noch die Werkbank rufen je sudo oder su.
 werkbank_datenbank() {
     grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
-    [ -f "$ZIEL/einstellungen.ini" ] && return 0
     [ -f "$ZIEL/team/werkbank/werkbank.py" ] || return 0
-    echo
-    if [ "$INTERAKTIV" -eq 1 ] && [ -t 0 ] && [ -t 1 ] \
-       && (cd "$ZIEL" && "$PYTHON" team/werkbank/werkbank.py datenbank); then
+    if [ "$INTERAKTIV" -eq 1 ] && [ -t 0 ] && [ -t 1 ]; then
+        echo
+        (cd "$ZIEL" && "$PYTHON" team/werkbank/werkbank.py datenbank) || true
         return 0
     fi
+    [ -f "$ZIEL/einstellungen.ini" ] && return 0
+    echo
     gelb "  ! Die Datenbank zum Ausprobieren fehlt noch (einstellungen.ini). Einmal in deinem Terminal:"
     echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py datenbank; echo \"Exit \$?\""
+    gelb "    Der Befehl schreibt einstellungen.ini und zeigt dir die eine Zeile, die du selbst als root tippst."
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
 werkbank_toml() {
@@ -1134,6 +1134,22 @@ werkbank_hooks() {
 # ersten Stufe. Versioniert das Projekt selbst einen Ordner notizen/, bleibt
 # die .gitignore, wie sie ist: Dann gehoert WERKBANK_NOTIZEN woandershin.
 werkbank_gitignore() {
+    # Kit-BL-604 (Welle S86b): Ein Projekt in PHP haelt die Zugangsdaten seiner Datenbank und das SQL fuer root aus
+    # git. Bis S86 trug werkbank_php die Zeile ein, und in einem frischen Projekt lag .gitignore da noch nicht: Sie
+    # fehlte. Hier laeuft es nach dem Anlegen der .gitignore, frisch wie im Update.
+    if grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null; then
+        local zeile fehlt=""
+        for zeile in /einstellungen.ini /einstellungen.sql; do
+            grep -Fxq -- "$zeile" "$ZIEL/.gitignore" 2>/dev/null || fehlt="$fehlt$zeile\n"
+        done
+        if [ -n "$fehlt" ]; then
+            {
+                printf '\n# Die Datenbank zum Ausprobieren: Zugangsdaten und SQL fuer root, nie in git (Kit-BL-582, Kit-BL-603)\n'
+                printf '%b' "$fehlt"
+            } >> "$ZIEL/.gitignore"
+            gruen "  ✓ .gitignore: /einstellungen.ini und /einstellungen.sql (die Datenbank zum Ausprobieren)"
+        fi
+    fi
     # Kit-BL-443 (Welle S24): Die Tests des local kit laufen immer mit pytest,
     # auch bei einem Produkt in Bash. Der Cache __pycache__/ entsteht neben
     # jedem Test und gehoert nie in Git; er kommt vom Kit, nicht vom Stack des

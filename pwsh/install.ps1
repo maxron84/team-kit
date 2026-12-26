@@ -1439,7 +1439,8 @@ function Werkbank-Js {
 
 function Werkbank-Php {
     # Welle S84a (Kit-BL-582): ein Projekt in PHP (stack = "php") bekommt die Bruecke von pytest zu PHP unter dem
-    # Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab); einstellungen.ini kommt nie in git.
+    # Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab). Die Zeilen fuer .gitignore traegt
+    # Werkbank-Gitignore ein (Kit-BL-604).
     $toml = Join-Path $Ziel 'werkbank.toml'
     if (-not (Test-Path -LiteralPath $toml)) { return }
     if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"php"' -Quiet)) { return }
@@ -1450,11 +1451,6 @@ function Werkbank-Php {
         $script:Geschrieben++
     }
     Gruen "  [ok] $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
-    $ignore = Join-Path $Ziel '.gitignore'
-    if ((Test-Path -LiteralPath $ignore) -and -not (Select-String -LiteralPath $ignore -Pattern '^/einstellungen\.ini$' -Quiet)) {
-        Add-Content -LiteralPath $ignore -Value "`n# Die Zugangsdaten der Datenbank (Kit-BL-582): nie in git`n/einstellungen.ini"
-        Gruen '  [ok] .gitignore: /einstellungen.ini (die Zugangsdaten der Datenbank)'
-    }
     if (-not (Get-Command php -ErrorAction SilentlyContinue)) {
         Gelb '  [!] PHP fehlt: Die Tests rufen den Code ueber php auf.'
     }
@@ -1462,8 +1458,9 @@ function Werkbank-Php {
 
 function Werkbank-Datenbank {
     # Welle S86 (Kit-BL-602): Fehlt einem Projekt in PHP die Datenbank zum Ausprobieren (einstellungen.ini), nennt der
-    # Installer den Befehl, der sie anlegt (Gegenstueck zu werkbank_datenbank in install.sh). Unter Windows faehrt er
-    # ihn nicht selbst: ohne sudo und ohne den Socket von MariaDB ist dieser Weg dort noch nicht gebaut.
+    # Installer den Befehl, der sie einrichtet (Gegenstueck zu werkbank_datenbank in install.sh). Den Schritt als root
+    # tippt immer der Mensch selbst (S86b, Kit-BL-603). Unter Windows faehrt der Installer den Befehl nicht: Ohne den
+    # Socket von MariaDB ist dieser Weg dort noch nicht gebaut.
     $toml = Join-Path $Ziel 'werkbank.toml'
     if (-not (Test-Path -LiteralPath $toml)) { return }
     if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"php"' -Quiet)) { return }
@@ -1472,6 +1469,7 @@ function Werkbank-Datenbank {
     Write-Host ""
     Gelb "  [!] Die Datenbank zum Ausprobieren fehlt noch (einstellungen.ini). Einmal in deinem Terminal:"
     Write-Host "    cd `"$Ziel`"; $py team/werkbank/werkbank.py datenbank"
+    Gelb "      Der Befehl schreibt einstellungen.ini und zeigt dir die eine Zeile, die du selbst als root tippst."
 }
 
 function Werkbank-Toml {
@@ -1523,6 +1521,21 @@ function Ersetze-Einmal {
 function Werkbank-Gitignore {
     # /notizen/: bau lehnt einen Notizordner ab, den Git nicht ignoriert.
     $datei = Join-Path $Ziel '.gitignore'
+    # Kit-BL-604 (Welle S86b): Ein Projekt in PHP haelt die Zugangsdaten seiner Datenbank und das SQL fuer root aus
+    # git. Bis S86 trug Werkbank-Php die Zeile ein, bevor es in einem frischen Projekt eine .gitignore gab.
+    $toml = Join-Path $Ziel 'werkbank.toml'
+    if ((Test-Path -LiteralPath $toml) -and (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"php"' -Quiet)) {
+        $fehlt = @('/einstellungen.ini', '/einstellungen.sql') | Where-Object {
+            -not ((Test-Path -LiteralPath $datei) -and
+                  (Select-String -LiteralPath $datei -Pattern ('^' + [regex]::Escape($_) + '$') -Quiet))
+        }
+        if ($fehlt) {
+            $php = "`n# Die Datenbank zum Ausprobieren: Zugangsdaten und SQL fuer root, nie in git (Kit-BL-582, Kit-BL-603)`n" +
+                   (($fehlt -join "`n") + "`n")
+            [System.IO.File]::AppendAllText($datei, $php, (New-Object System.Text.UTF8Encoding($false)))
+            Gruen "  [ok] .gitignore: /einstellungen.ini und /einstellungen.sql (die Datenbank zum Ausprobieren)"
+        }
+    }
     # Kit-BL-443 (Welle S24): Die Tests des local kit laufen immer mit pytest; der Cache __pycache__/ entsteht neben
     # jedem Test und gehoert nie in Git. Auch das Update traegt die Zeile nach.
     if (-not ((Test-Path -LiteralPath $datei) -and

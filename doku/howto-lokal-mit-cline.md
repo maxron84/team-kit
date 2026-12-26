@@ -173,6 +173,14 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | Das Kit unter `~/Projects/team-kit` | – |
 | Git kennt deinen Namen | `git config --global user.name` |
 
+**Was root darf, machst du selbst.** Das Kit bekommt nie Root-Rechte; es ruft
+weder `sudo` noch `su`. Wo diese Anleitung etwas als root installiert, steht
+`sudo` davor. Darf dein Benutzer kein sudo (unter Debian, wenn root bei der
+Installation ein eigenes Passwort bekam; `groups` zeigt dann kein `sudo`),
+tippst du denselben Befehl mit `su -c` und fragst root: Aus
+`sudo apt install tmux` wird `su -c "apt install tmux"`, und su fragt nach dem
+Passwort von root.
+
 ## 1. Den Ordner anlegen
 
 **Linux** (im Terminal):
@@ -434,10 +442,19 @@ zum Eintragen, Listen und Summen. Es gibt kein Composer und keine Pakete; PHP
 (Abschnitt 7): zehn von zehn Aufgaben in PHP, dazu drei mit MariaDB.
 
 **Einmal auf der Maschine.** PHP, sein Treiber für MariaDB und MariaDB selbst
-installierst du so (es fragt nach deinem Passwort):
+installierst du als root. Darf dein Benutzer `sudo` (er ist in der Gruppe
+`sudo`, unter Ubuntu üblich), so; sudo fragt nach deinem Passwort:
 
 ```bash
 sudo apt install -y php-cli php-mysql php-mbstring mariadb-server; echo "Exit $?"
+```
+
+Darf er es nicht (unter Debian, wenn root bei der Installation ein eigenes
+Passwort bekam; `groups` zeigt dann kein `sudo`), so; su fragt nach dem
+Passwort von root:
+
+```bash
+su -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Exit $?"
 ```
 
 Am Ende steht `Exit 0`. MariaDB läuft danach still im Hintergrund mit und
@@ -450,7 +467,7 @@ eine Zeile in `.gitignore`:
 |---|---|
 | `tests/phpbruecke.py` | die Brücke: Die Tests bleiben pytest und rufen damit den Code in PHP auf, laden Seiten und lesen die Datenbank |
 | `tests/phpbruecke.php` | ihre Hälfte in PHP |
-| `.gitignore`: `/einstellungen.ini` | die Zugangsdaten deiner Datenbank kommen nie in git |
+| `.gitignore`: `/einstellungen.ini` und `/einstellungen.sql` | die Zugangsdaten deiner Datenbank und das SQL für root kommen nie in git |
 
 Die Tests fassen deine Datenbank nie an: Für jeden Lauf startet die Brücke
 einen eigenen kleinen MariaDB-Server in einem Ordner unter `/tmp`, ohne
@@ -471,38 +488,55 @@ tests/test_*.py              die Tests, je Stufe einer
 
 **Deine Datenbank zum Ausprobieren (einmal je Projekt).** Damit du die Seiten
 im Browser ausprobieren kannst (die Handabnahme), braucht das Programm eine
-eigene Datenbank und einen Benutzer dafür. Die legt das Kit an: Am Ende der
-Einrichtung fragt `sudo` nach deinem Passwort (dem, mit dem du dich am
-Rechner anmeldest), dann steht da etwa:
+eigene Datenbank und einen Benutzer dafür. Anlegen darf beides nur root, und
+Root-Rechte bekommt das Kit nie: Es ruft weder `sudo` noch `su`. Es bereitet
+alles vor und zeigt dir am Ende der Einrichtung die eine Zeile, die du selbst
+als root tippst. Das sieht etwa so aus:
 
 ```text
-Ich lege die Datenbank „meinprojekt“ zum Ausprobieren an; sudo fragt dich gleich nach deinem Passwort.
-[sudo] Passwort für …:
-Die Datenbank steht: „meinprojekt“. Die Zugangsdaten liegen in einstellungen.ini (nicht in git).
+Die Datenbank zum Ausprobieren heißt „meinprojekt“; ihre Zugangsdaten stehen in einstellungen.ini (nicht in git).
+Anlegen darf sie nur root, und das machst du selbst: Kopier diese Zeile in dein Terminal. Dabei fragt su nach
+dem Passwort von root, danach prüft das Kit, ob die Datenbank steht.
+
+    cd ~/Projects/meinprojekt && su -c "mariadb < einstellungen.sql" && python3 team/werkbank/werkbank.py datenbank; echo "Exit $?"
+
+Was root dabei ausführt, steht in einstellungen.sql: die Datenbank, ein Benutzer nur für sie und sein Passwort.
+Das Kit löscht die Datei, sobald die Datenbank steht.
 ```
 
-Datenbank und Benutzer heißen wie der Ordner des Projekts (hier `meinprojekt`); das Passwort der
-Datenbank denkt sich das Kit aus und schreibt es mit den anderen
-Zugangsdaten nach `einstellungen.ini`. Du musst es dir nicht merken. In git
-kommt die Datei nie, dafür sorgt die Zeile in `.gitignore`. Das Programm
-liest sie über `verbindung()` und legt seine Tabellen beim ersten Aufruf
-selbst an.
+Du kopierst die eingerückte Zeile in dein Terminal und gibst das Passwort von
+root ein. Danach steht da:
 
-Stand am Ende der Einrichtung stattdessen „Die Datenbank zum Ausprobieren
-fehlt noch“ (etwa weil MariaDB fehlte oder du `sudo` abgebrochen hast), dann
-fährst du den Befehl einmal selbst, in deinem Terminal im Ordner des
-Projekts, nicht über den Berater:
+```text
+Die Datenbank steht: „meinprojekt“. Die Zugangsdaten liegen in einstellungen.ini (nicht in git).
+Exit 0
+```
+
+Ist dein Benutzer in der Gruppe `sudo`, steht in der Zeile statt
+`su -c "mariadb < einstellungen.sql"` die Form `sudo mariadb < einstellungen.sql`,
+und sudo fragt nach deinem eigenen Passwort.
+
+Datenbank und Benutzer heißen wie der Ordner des Projekts (hier
+`meinprojekt`). Das Passwort der Datenbank denkt sich das Kit aus und
+schreibt es mit den anderen Zugangsdaten nach `einstellungen.ini`; merken
+musst du es dir nicht. `einstellungen.sql` ist genau das, was root ausführt;
+du kannst es vorher ansehen. Beide Dateien kommen nie in git, dafür sorgen die
+Zeilen in `.gitignore`. Das Programm liest `einstellungen.ini` über
+`verbindung()` und legt seine Tabellen beim ersten Aufruf selbst an.
+
+Hast du die Zeile für root übersprungen, oder fehlt die Datenbank später aus
+einem anderen Grund, fährst du im Ordner des Projekts:
 
 ```bash
 python3 team/werkbank/werkbank.py datenbank; echo "Exit $?"
 ```
 
-`Exit 0` heißt: Die Datenbank steht. Fährst du ihn noch einmal, sagt er nur
-„Die Datenbank steht schon“. Bei `Exit 3` fehlt MariaDB oder PHP; der Befehl
-nennt die Zeile für `apt`. Bei `Exit 5` passt `einstellungen.ini` nicht mehr
-zur Datenbank: Lösch die Datei und fahr den Befehl noch einmal, er legt alles
-neu an. Fehlt die Datei bei der Handabnahme, legt dir der Berater genau
-diesen Befehl vor.
+`Exit 0` heißt: Die Datenbank steht. Bei `Exit 46` zeigt dir der Befehl die
+Zeile für root wie oben. Bei `Exit 3` fehlt MariaDB oder PHP; der Befehl
+nennt die Zeile für `apt`, die du als root tippst. Bei `Exit 5` sieht
+`einstellungen.ini` anders aus, als das Kit sie schreibt: Lösch sie und fahr
+den Befehl noch einmal. Fehlt die Datenbank bei der Handabnahme, legt dir der
+Berater genau diesen Befehl vor.
 
 **Die Seiten ausprobieren.** In einem eigenen Terminal im Ordner des Projekts
 startest du den eingebauten Server von PHP:
@@ -780,7 +814,8 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Daten liegen dann in deiner Datenbank aus Abschnitt 2 („Deine Datenbank zum
    Ausprobieren“); fehlt sie noch, legt dir der Berater vor Schritt 1 den
    Befehl `python3 team/werkbank/werkbank.py datenbank` vor, den du einmal in
-   deinem eigenen Terminal fährst.
+   deinem eigenen Terminal fährst. Er zeigt dir die eine Zeile, die du selbst
+   als root tippst.
 
    **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
    beim Benutzen selten oder erst spät kommt, etwa das Passen in einem

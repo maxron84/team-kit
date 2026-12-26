@@ -18,9 +18,10 @@
   neben `src/` und nicht in git, jeder Wert in `"…"` (ein `=` oder `;` im DSN bricht die Datei sonst):
   `dsn = "mysql:host=localhost;dbname=haushalt;charset=utf8mb4"`, `benutzer = "haushalt"`, `passwort = "…"`.
   Die Tests geben ihre Datenbank über `DB_DSN`, `DB_BENUTZER` und `DB_PASSWORT`; die gehen vor.
-- Datenbank, Benutzer und `einstellungen.ini` legt der Befehl `python3 team/werkbank/werkbank.py datenbank` an; der
-  Installer fährt ihn bei der Einrichtung, sonst der Mensch einmal in seinem eigenen Terminal (sudo will sein
-  Passwort). Du legst die Datenbank nie selbst an und schreibst `einstellungen.ini` nie.
+- Datenbank, Benutzer und `einstellungen.ini` richtet `python3 team/werkbank/werkbank.py datenbank` ein: Es schreibt
+  `einstellungen.ini` und zeigt dem Menschen die eine Zeile, die er selbst als root tippt (der Installer ruft es bei
+  der Einrichtung). Du legst die Datenbank nie selbst an, rufst nie `sudo` oder `su` und schreibst
+  `einstellungen.ini` nie.
 - Ausprobieren: `php -S localhost:8000 -t src` im Ordner des Projekts, dann `http://localhost:8000/` im Browser;
   Strg+C beendet den Server. Meldungen von PHP stehen in seinem Terminal.
 

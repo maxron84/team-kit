@@ -102,17 +102,17 @@ MODUL = ("   Das Programm wird eine Seite im Browser (Stack js), aber die Seite 
 
 # Welle S84a (Kit-BL-582): Ein Programm in PHP sind Seiten, die PHP auf dem Server baut; der eingebaute Server von PHP
 # zeigt sie, die Daten liegen in MariaDB. Die Tests nehmen eine eigene Datenbank; der Mensch sieht seine echte
-# (einstellungen.ini im Ordner des Projekts). Seit S86 (Kit-BL-602) legt sie der Installer an oder der Mensch mit einem
-# Befehl, nie mehr von Hand nach dem Howto.
+# (einstellungen.ini im Ordner des Projekts). Seit S86 (Kit-BL-602) richtet sie werkbank.py datenbank ein; den einen
+# Schritt als root tippt der Mensch selbst, nie das Kit und nie der Berater (S86b, Kit-BL-603).
 SEITE_PHP = ("   Das Programm sind Seiten in PHP (Stack php). Schritt 1 startet im Ordner des Projekts den eingebauten Server "
              "von PHP: php -S localhost:8000 -t {ordner} (das Terminal bleibt dabei offen, Strg+C beendet ihn). Schritt 2 "
              "öffnet http://localhost:8000/ im Browser. Jeder weitere Schritt ist, was er auf der Seite tut, etwa ein "
              "Formular ausfüllen und abschicken, in einem Satz, und was er dann sehen soll; dafür braucht es keinen "
              "Codeblock. Die Daten liegen in seiner Datenbank in MariaDB (die Datei einstellungen.ini im Ordner des "
-             "Projekts). Fehlt die Datei, steht vor Schritt 1 der Befehl python3 team/werkbank/werkbank.py datenbank; "
-             "er fährt ihn einmal in seinem eigenen Terminal im Ordner des Projekts, sudo fragt dabei nach seinem "
-             "Passwort, und der Befehl legt Datenbank, Benutzer und einstellungen.ini an (Kit-BL-602). Du fährst ihn "
-             "nie selbst und legst die Datei nie selbst an. Was die Seite zeigt, darf er dir als Bildschirmfoto "
+             "Projekts). Fehlt die Datei, steht vor Schritt 1 der Befehl python3 team/werkbank/werkbank.py datenbank: "
+             "Er fährt ihn einmal in seinem eigenen Terminal im Ordner des Projekts; der Befehl schreibt "
+             "einstellungen.ini und zeigt ihm die eine Zeile, die er selbst als root tippt (Kit-BL-602, Kit-BL-603). "
+             "Du fährst nichts davon selbst, nie sudo oder su, und legst die Datei nie selbst an. Was die Seite zeigt, darf er dir als Bildschirmfoto "
              "einfügen; du siehst es dir an (Kit-BL-580).")
 
 
