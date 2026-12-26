@@ -18,9 +18,9 @@
   neben `src/` und nicht in git, jeder Wert in `"…"` (ein `=` oder `;` im DSN bricht die Datei sonst):
   `dsn = "mysql:host=localhost;dbname=haushalt;charset=utf8mb4"`, `benutzer = "haushalt"`, `passwort = "…"`.
   Die Tests geben ihre Datenbank über `DB_DSN`, `DB_BENUTZER` und `DB_PASSWORT`; die gehen vor.
-- Datenbank und Benutzer legt der Mensch einmal mit `sudo mariadb` an:
-  `CREATE DATABASE haushalt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`,
-  `CREATE USER 'haushalt'@'localhost' IDENTIFIED BY '…';`, `GRANT ALL ON haushalt.* TO 'haushalt'@'localhost';`.
+- Datenbank, Benutzer und `einstellungen.ini` legt der Befehl `python3 team/werkbank/werkbank.py datenbank` an; der
+  Installer fährt ihn bei der Einrichtung, sonst der Mensch einmal in seinem eigenen Terminal (sudo will sein
+  Passwort). Du legst die Datenbank nie selbst an und schreibst `einstellungen.ini` nie.
 - Ausprobieren: `php -S localhost:8000 -t src` im Ordner des Projekts, dann `http://localhost:8000/` im Browser;
   Strg+C beendet den Server. Meldungen von PHP stehen in seinem Terminal.
 

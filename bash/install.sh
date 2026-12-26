@@ -1053,6 +1053,22 @@ werkbank_php() {
         gelb "  ! MariaDB fehlt: Die Tests starten einen eigenen Server. Unter Debian: sudo apt install mariadb-server"
     fi
 }
+# Welle S86 (Kit-BL-602): Zum Ausprobieren braucht ein Projekt in PHP eine Datenbank in MariaDB. Der Owner am
+# 2026-12-26, als er sie von Hand anlegen sollte: „Sollte in Zukunft das kit den user automatisch führen“. Fehlt
+# einstellungen.ini, legt werkbank.py datenbank alles an, wenn ein Mensch den Installer im Terminal faehrt (sudo
+# fragt nach seinem Passwort); ohne Terminal (Tests, Claude, ein Skript) nennt der Installer nur den Befehl.
+werkbank_datenbank() {
+    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    [ -f "$ZIEL/einstellungen.ini" ] && return 0
+    [ -f "$ZIEL/team/werkbank/werkbank.py" ] || return 0
+    echo
+    if [ "$INTERAKTIV" -eq 1 ] && [ -t 0 ] && [ -t 1 ] \
+       && (cd "$ZIEL" && "$PYTHON" team/werkbank/werkbank.py datenbank); then
+        return 0
+    fi
+    gelb "  ! Die Datenbank zum Ausprobieren fehlt noch (einstellungen.ini). Einmal in deinem Terminal:"
+    echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py datenbank; echo \"Exit \$?\""
+}
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
 werkbank_toml() {
     if [ -e "$ZIEL/werkbank.toml" ]; then
@@ -2007,6 +2023,7 @@ PY
 
     kopf "Update fertig"
     bahnen_satz  # Kit-BL-525
+    if werkbank_gewollt; then werkbank_datenbank; fi  # Kit-BL-602
     rot  "  JETZT COMMITTEN — vor dem naechsten Lauf, nicht danach. Genau die Pfade des Updates:"
     commit_vorschlag "chore: T.E.A.M. aktualisiert"
     echo
@@ -2824,6 +2841,7 @@ if [ "$LOKAL" -eq 1 ]; then
         gelb "  ! Committen, genau das, was die Einrichtung angelegt hat (Kit-BL-318):"
         printf '%s\n' "$VORSCHLAG" | sed 's/^/  /'
     fi
+    werkbank_datenbank  # Kit-BL-602
     if [ -z "$ZWECK" ]; then
         gelb "  ! Der Zweck fehlt: in $REGELN bei „Zweck“ einen Satz eintragen und committen:"
         echo "    codium \"$ZIEL/$REGELN\""

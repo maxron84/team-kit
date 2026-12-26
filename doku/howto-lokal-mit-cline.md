@@ -471,22 +471,38 @@ tests/test_*.py              die Tests, je Stufe einer
 
 **Deine Datenbank zum Ausprobieren (einmal je Projekt).** Damit du die Seiten
 im Browser ausprobieren kannst (die Handabnahme), braucht das Programm eine
-eigene Datenbank und einen Benutzer dafür. Denk dir ein Passwort aus und setz
-es in beiden Befehlen statt `DEIN-PASSWORT` ein. Im Ordner des Projekts:
+eigene Datenbank und einen Benutzer dafür. Die legt das Kit an: Am Ende der
+Einrichtung fragt `sudo` nach deinem Passwort (dem, mit dem du dich am
+Rechner anmeldest), dann steht da etwa:
 
-```bash
-sudo mariadb -e "CREATE DATABASE meinprojekt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER 'meinprojekt'@'localhost' IDENTIFIED BY 'DEIN-PASSWORT'; GRANT ALL PRIVILEGES ON meinprojekt.* TO 'meinprojekt'@'localhost';"; echo "Exit $?"
+```text
+Ich lege die Datenbank „meinprojekt“ zum Ausprobieren an; sudo fragt dich gleich nach deinem Passwort.
+[sudo] Passwort für …:
+Die Datenbank steht: „meinprojekt“. Die Zugangsdaten liegen in einstellungen.ini (nicht in git).
 ```
 
+Datenbank und Benutzer heißen wie der Ordner des Projekts (hier `meinprojekt`); das Passwort der
+Datenbank denkt sich das Kit aus und schreibt es mit den anderen
+Zugangsdaten nach `einstellungen.ini`. Du musst es dir nicht merken. In git
+kommt die Datei nie, dafür sorgt die Zeile in `.gitignore`. Das Programm
+liest sie über `verbindung()` und legt seine Tabellen beim ersten Aufruf
+selbst an.
+
+Stand am Ende der Einrichtung stattdessen „Die Datenbank zum Ausprobieren
+fehlt noch“ (etwa weil MariaDB fehlte oder du `sudo` abgebrochen hast), dann
+fährst du den Befehl einmal selbst, in deinem Terminal im Ordner des
+Projekts, nicht über den Berater:
+
 ```bash
-printf 'dsn = "mysql:unix_socket=/run/mysqld/mysqld.sock;dbname=meinprojekt;charset=utf8mb4"\nbenutzer = "meinprojekt"\npasswort = "DEIN-PASSWORT"\n' > einstellungen.ini; echo "Exit $?"
+python3 team/werkbank/werkbank.py datenbank; echo "Exit $?"
 ```
 
-Beide Male steht `Exit 0` da. Die Datei `einstellungen.ini` liest das
-Programm über `verbindung()`; die Tabellen legt es beim ersten Aufruf selbst
-an. In git kommt sie nicht, dafür sorgt die Zeile in `.gitignore`. Fehlt die
-Datei, sagt dir der Berater bei der Handabnahme, dass dieser Abschnitt noch
-dran ist.
+`Exit 0` heißt: Die Datenbank steht. Fährst du ihn noch einmal, sagt er nur
+„Die Datenbank steht schon“. Bei `Exit 3` fehlt MariaDB oder PHP; der Befehl
+nennt die Zeile für `apt`. Bei `Exit 5` passt `einstellungen.ini` nicht mehr
+zur Datenbank: Lösch die Datei und fahr den Befehl noch einmal, er legt alles
+neu an. Fehlt die Datei bei der Handabnahme, legt dir der Berater genau
+diesen Befehl vor.
 
 **Die Seiten ausprobieren.** In einem eigenen Terminal im Ordner des Projekts
 startest du den eingebauten Server von PHP:
@@ -762,7 +778,9 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Sind es Seiten in PHP (Sprache `php`), startet Schritt 1 den eingebauten
    Server von PHP: `php -S localhost:8000 -t src` im Ordner des Projekts. Die
    Daten liegen dann in deiner Datenbank aus Abschnitt 2 („Deine Datenbank zum
-   Ausprobieren“); fehlt sie noch, sagt dir der Berater das in Schritt 1.
+   Ausprobieren“); fehlt sie noch, legt dir der Berater vor Schritt 1 den
+   Befehl `python3 team/werkbank/werkbank.py datenbank` vor, den du einmal in
+   deinem eigenen Terminal fährst.
 
    **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
    beim Benutzen selten oder erst spät kommt, etwa das Passen in einem

@@ -1460,6 +1460,20 @@ function Werkbank-Php {
     }
 }
 
+function Werkbank-Datenbank {
+    # Welle S86 (Kit-BL-602): Fehlt einem Projekt in PHP die Datenbank zum Ausprobieren (einstellungen.ini), nennt der
+    # Installer den Befehl, der sie anlegt (Gegenstueck zu werkbank_datenbank in install.sh). Unter Windows faehrt er
+    # ihn nicht selbst: ohne sudo und ohne den Socket von MariaDB ist dieser Weg dort noch nicht gebaut.
+    $toml = Join-Path $Ziel 'werkbank.toml'
+    if (-not (Test-Path -LiteralPath $toml)) { return }
+    if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"php"' -Quiet)) { return }
+    if (Test-Path -LiteralPath (Join-Path $Ziel 'einstellungen.ini')) { return }
+    $py = if ($IsWindows) { 'python' } else { 'python3' }
+    Write-Host ""
+    Gelb "  [!] Die Datenbank zum Ausprobieren fehlt noch (einstellungen.ini). Einmal in deinem Terminal:"
+    Write-Host "    cd `"$Ziel`"; $py team/werkbank/werkbank.py datenbank"
+}
+
 function Werkbank-Toml {
     # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
     $datei = Join-Path $Ziel 'werkbank.toml'
@@ -2264,6 +2278,7 @@ if ($Update) {
 
     Kopf "Update fertig"
     Sage-Bahnen  # Kit-BL-525
+    if (Werkbank-Gewollt) { Werkbank-Datenbank }  # Kit-BL-602
     Rot  "  JETZT COMMITTEN — vor dem naechsten Lauf, nicht danach. Genau die Pfade des Updates:"
     Commit-Vorschlag 'chore: T.E.A.M. aktualisiert'
     Write-Host ""
@@ -2917,6 +2932,7 @@ if ($Lokal) {
         if ($vorschlag.Count) { foreach ($z in $vorschlag) { Write-Host "  $z" } }
         else { Commit-Vorschlag $nachricht '  ' }
     }
+    Werkbank-Datenbank  # Kit-BL-602
     if (-not $Zweck) {
         Gelb "  [!] Der Zweck fehlt: in $Regeln bei `"Zweck`" einen Satz eintragen und committen:"
         Write-Host "    codium `"$Ziel\$Regeln`""

@@ -29,6 +29,7 @@ import bau
 import benchmark
 import berater_terminal
 import consultant
+import datenbank
 import diagramm
 import doppel
 import durchsicht
@@ -368,6 +369,16 @@ HILFE_ENDE = """Verben:
                                 Exit 2: Aufruf falsch
                                 Exit 3: keine Beispielantwort auf der Seite (oder keine mit dem Wort)
                                 Exit 8: kein Netz oder ein Fehler des Servers
+  datenbank                     Die Datenbank zum Ausprobieren eines Projekts in PHP, ohne Modell (Welle S86):
+                                legt Datenbank und Benutzer in MariaDB mit dem Namen des Ordners an (sudo
+                                fragt nach dem Passwort des Menschen), schreibt die Zugangsdaten nach
+                                einstellungen.ini (nie in git) und prueft die Verbindung; steht sie schon,
+                                aendert es nichts. Der Installer faehrt es selbst, sonst der Mensch in seinem
+                                eigenen Terminal, nie der Berater
+                                Exit 2: Aufruf falsch oder kein Projekt in PHP
+                                Exit 3: MariaDB, ihr Server, PHP oder sein Treiber fehlt
+                                Exit 4: Anlegen gescheitert (etwa sudo abgelehnt)
+                                Exit 5: PHP kommt mit einstellungen.ini nicht an die Datenbank
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -412,6 +423,11 @@ Umgebungsvariablen (Vorgabe in Klammern):
   WERKBANK_SHELLCHECK  shellcheck fuer die Mindestqualitaet in bau (shellcheck aus dem PATH)
   WERKBANK_RUFF     ruff fuer die Mindestqualitaet in bau (ruff aus dem PATH)
   WERKBANK_SUCHE_URL  Adresse der Suche fuer suche (https://html.duckduckgo.com/html/; fuer die Tests)
+  WERKBANK_SUDO     Aufruf von sudo fuer datenbank (sudo; leer: ohne sudo; die Tests setzen false)
+  WERKBANK_MARIADB_SOCKET  der Socket von MariaDB fuer datenbank (der erste, den es gibt, etwa
+                    /run/mysqld/mysqld.sock; fuer die Tests ein eigener Server)
+  WERKBANK_MARIADB_BENUTZER  der Benutzer des Clients von MariaDB fuer datenbank, nur mit
+                    WERKBANK_MARIADB_SOCKET (root)
   OPENROUTER_API_KEY  Schluessel fuer OpenRouter, nur fuer bau --entfernt, consultant --entfernt und
                       openrouter (keiner)
   WERKBANK_OPENROUTER  gesetzt (nicht 0): bau, harry, marv, frank, axel, plan, aushaertung und
@@ -518,6 +534,8 @@ def _parser():
     od = verben.add_parser("ordnen", add_help=False, help="src/ in Ordner nach Aufgabe ordnen (js), ohne Modell")
     od.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S79 (Kit-BL-587)
     od.add_argument("--pruefen", action="store_true")
+    db = verben.add_parser("datenbank", add_help=False, help="Datenbank zum Ausprobieren (php) anlegen, ohne Modell")
+    db.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S86 (Kit-BL-602)
     return parser
 
 
@@ -1134,6 +1152,8 @@ def main(argv=None):
         return probe.main(args.werte, args.aufgabe)
     if args.verb == "ordnen":
         return ordnen.main((["--pruefen"] if args.pruefen else []) + list(args.werte), Path(os.getcwd()))
+    if args.verb == "datenbank":
+        return datenbank.main(args.werte, Path(os.getcwd()))
     parser.print_help()
     return EXIT_OK
 

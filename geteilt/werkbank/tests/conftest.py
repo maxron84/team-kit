@@ -25,6 +25,10 @@ for _name in ORDNER_DES_PROJEKTS:
 # der Maschine. Die Fälle, die eine Datei brauchen, setzen WERKBANK_EINSTELLUNGEN selbst, meist für einen Prozess.
 os.environ["WERKBANK_EINSTELLUNGEN"] = os.path.join(tempfile.gettempdir(), "werkbank-keine-einstellungen-im-test",
                                                     "einstellungen.toml")
+# werkbank.py datenbank (Welle S86, Kit-BL-602) ruft sudo mariadb. Kein Test fragt je nach dem Passwort des Menschen
+# oder legt eine Datenbank im Server der Maschine an: sudo ist hier `false`. Wer es braucht, setzt WERKBANK_SUDO und
+# WERKBANK_MARIADB_SOCKET selbst.
+os.environ["WERKBANK_SUDO"] = "false"
 
 import bausteine  # noqa: E402
 
