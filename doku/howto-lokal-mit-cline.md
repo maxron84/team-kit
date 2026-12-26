@@ -581,6 +581,11 @@ def test_das_formular_leitet_weiter():
         assert antwort.status == 303 and antwort.weiter == "/index.php"
 ```
 
+Deine Datenbank zum Ausprobieren liest kein Test. Ohne `db=` zeigt die
+Brücke auf keine Datenbank: Vergisst ein Test `db=db` für eine Seite, die die
+Datenbank liest, scheitert er mit dem Hinweis, `db=db` mitzugeben. Bis Welle
+S87 hätte er über `einstellungen.ini` deine Datenbank geöffnet.
+
 **Das Wissen für PHP und die Regeln im Bau.** Wie das Team in PHP programmiert,
 steht in Karten (`python3 team/werkbank/werkbank.py wissen php`): Gerüst,
 Seite, Formular, Datenbank, Fehler, Tests, Code-Stil und Fallen. `bau` prüft
@@ -732,6 +737,24 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    `print(f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte")` passt also. Bis Welle
    S72 kannte `plan` nur die spitzen Klammern und hielt an einem Text mit
    `{name}` an.
+
+   **Ein Beispiel ist kein fester Text.** Rechnet der Code einen Wert erst
+   aus, etwa einen Preis als Text, steht dieser Text so in keinem Code: Die
+   Funktion setzt ihn aus Zahl, Komma und Eurozeichen zusammen. Dann schreibt
+   der Berater „etwa“ oder „z. B.“ direkt vor das „…“:
+
+   ```text
+   - `src/logik/preis.php`: `preis_text(int $cent): string` gibt den Preis
+     als Text aus, etwa „1.234,56 €“.
+   ```
+
+   Einen Text mit „etwa“ davor sucht `plan` nicht im Code; ob die Funktion
+   ihn trifft, prüft der Abnahmetest. Ohne „etwa“ hielte `plan` an. Meint der
+   Auftrag einen Text Zeichen für Zeichen, steht kein „etwa“ davor. In PHP
+   zählt auch der Text einer Seite außerhalb von PHP, etwa
+   `<h1>Einkaufsliste</h1>`, wie eine Zeichenkette. Bis Welle S87 sah `plan`
+   dort nur Zeichenketten in PHP und hielt an Texten an, die im HTML der
+   Seite standen.
 2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
 
    ```bash
@@ -1213,7 +1236,7 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
-| `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sieht nach, ob der Text im Auftrag so stimmt, richtet ihn und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter). Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>` (Abschnitt 6, Schritt 1). |
+| `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sucht ihn im Entwurf unter `notizen/plan/`. Fehlt er dort, richtet er den Text im Auftrag und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter): Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>`, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor (Abschnitt 6, Schritt 1). Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal und legt es dir vor, und du meldest es mit `./kit-melden.sh`. |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
 | Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |

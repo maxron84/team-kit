@@ -775,6 +775,96 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S87 — Was Kaskade 2 in PHP zeigte: Wortlaut, Namen, Fokus und keine Datenbank ohne db= (gebaut am 2026-12-26)
+
+Der dritte Anlauf von `Feld N` (angelegt 16:26 mit dem Kit von S86b) lief gut an: Die Datenbank stand, nachdem der Owner
+die Zeile für root selbst getippt hatte; Kaskade 1 war von 16:56 bis 17:28 gebaut, abgeschlossen und von Hand
+abgenommen. Für Kaskade 2 (ein Formular, das einen Eintrag in die Datenbank schreibt, und die Liste auf der Startseite;
+neun Stufen: zwei für Logik, eine Eingabeprüfung, Schema, Verbindung, Lesen und Schreiben, Formularseite, Startseite,
+Stil) hielt `plan` dreimal am Wortlaut-Abgleich, nach 713 s, 745 s und 756 s, jedes Mal mit Exit 6 und derselben
+Meldung. Der Berater schärfte nach dem ersten Halt die Schnittstelle, fuhr nach dem zweiten denselben Plan unverändert
+noch einmal und legte nach dem dritten vor; der Owner wählte C und schrieb um 18:26, wörtlich: „Projekt angehalten,
+bitte analysieren und handeln.“
+
+Die Ursachen (aus den drei Entwürfen unter `notizen/plan/`, dem Log des Architekten und der Sitzung des Beraters):
+
+- `BL-605`: Vier der fünf Texte („…“ in der Schnittstelle der Startseite) standen im Entwurf richtig im HTML von
+  `src/index.php`, außerhalb von PHP. `phpteile.zeichenketten` gab aber nur die Literale von PHP zurück; das HTML sah
+  der Abgleich nie. Schon der erste Plan von Kaskade 1 hielt daran (die Überschrift der Seite); der Berater nahm damals
+  die Anführungszeichen weg, und der zweite Lauf ging durch.
+- `BL-606`: Der fünfte Text war ein Beispiel, mit „etwa“ davor: was eine Funktion als Betrag ausgibt. Den setzt sie erst
+  zusammen; so steht er in keinem Code.
+- `BL-607`: Die Runden fragten die Stufe mit der ähnlichsten Zeichenkette, nicht die der Seite: die Eingabeprüfung für
+  die Texte der Seite und die Stufe mit dem Stil für die letzte Reihe der Tabelle, weil eine Klasse dort dasselbe Wort
+  trug. Keine konnte die Texte tragen.
+- `BL-608` (beim Lesen des Codes gefunden): `unberuehrter_code` lief über `s["datei"]`, das nach `schnitt_lesen` ein
+  Text ist, Zeichen für Zeichen; es nahm so nie eine Datei oder Funktion heraus, die eine Stufe ersetzt. Die Tests von
+  S69 gaben eine Liste.
+- `BL-609`: Der Hinweis des Kits nach einem Halt sagt „lag es am Modell, richtest du nichts“ und „fährst denselben
+  Befehl“. Der Berater sah, dass die Texte im Entwurf standen, hielt es für einen Fehler des Modells („nicht in Form“)
+  und fuhr den dritten Lauf; der kostete weitere 12 Minuten.
+
+Gebaut:
+
+- `php/phpteile.php` gibt das HTML einer Datei als eine Kette mehr: die Strecken HTML als Stücke, als Muster das HTML
+  mit `<>` für jeden Block in PHP dazwischen. Ein Code mit HTML ganz oben bleibt HTML (`phpteile._ketten`). In einem
+  Kommentar der Datei steht kein Fragezeichen mit spitzer Klammer zu: Es beendet PHP auch dort (beim Bau passiert).
+- `selbstpruefung.BEISPIEL`: Ein Zitat mit „etwa“, „z. B.“, „zum Beispiel“ oder „beispielsweise“ direkt davor (auch
+  verkettet mit „und“, „oder“, Komma) verlangt kein Code; das prüft der Abnahmetest.
+- `selbstpruefung.dateien` und `planer._stufe_fuer`: ein fehlender Text an eine Stufe der Datei, die sein Punkt der
+  Schnittstelle zuerst in Backticks nennt; nur Punkte der Liste zählen, ein Absatz nach einer Leerzeile beendet einen.
+- `planer._datei_liste`: Text oder Liste.
+- `consultant.WORTLAUT_HALT`: nach einem Halt am Wortlaut ein eigener Satz im Hinweis; steht der Text im Entwurf, liegt
+  es am Kit, dann nicht noch einmal fahren, sondern vorlegen.
+- Regeln des Beraters (`bootstrap/consultant.md`) und Howto (Abschnitt 6, Schritt 1 mit Beispiel; „Wenn etwas hakt“).
+
+Die Probe vor dem Update (ab 18:41: `plan` des Auftrags von Kaskade 2 mit dem echten Modell in einer Kopie des Feldes,
+ohne `einstellungen.ini`) kam über den Wortlaut hinaus (eine Runde an Stufe 3, die Eingabeprüfung, wie es sein soll) und
+fand drei weitere Fehler, die kein Unit-Test sah:
+
+- `BL-610`: Im ersten Versuch des Fokus schrieb das Modell jede Naht mit dem Ordner unter `src` davor (`naht:
+  logik/datum.heute: …`); gestrichen wurde seit S31 und S60 nur der ganze Ordner. Der Versuch kostete 216 s, der zweite
+  kam in Form. Jetzt fällt auch jedes Ende eines Ordners weg (`planer._mit_enden`).
+- `BL-611`: Ein Test aus Kaskade 1 lud die Startseite ohne `db=`, und die neue Startseite öffnete eine Verbindung (Runde
+  `vorab-8`). In der Kopie fehlte `einstellungen.ini`; im Projekt hätte die Seite die Datenbank des Menschen geöffnet,
+  und ein Test ohne `db=`, der einen Eintrag anlegt, hätte ihn dort geschrieben. Jetzt setzen `rufe` und `seite` ohne
+  `db=` `DB_DSN` auf keine Datenbank (`OHNE_DB`), `phpbruecke.php` zählt das wie kein `DB_DSN`, und eine gescheiterte
+  Verbindung trägt den Hinweis auf `db=db`. Karte `tests` (an der Grenze: 1489 von 1500 Token) und Howto sagen es; der
+  Testschreiber bekommt in `REGELN_PHP` den Satz, dass ohne `db=db` keine Datenbank da ist und kein Test den Fall ohne
+  Datenbank prüft (die Probe schrieb genau so einen Test für `verbindung()`).
+- `BL-612`: Der Plan der Probe hielt nach 32 Minuten (1947 s, Exit 6) in der Selbstprüfung von Stufe 6: Das Modell
+  verschrieb den Namen der Funktion, die die Liste liest, im Schnitt und im Code, nach zwei Runden nur in eine andere
+  falsche Form; Stufe 8 rief eine dritte. In den drei Läufen im Feld stand er im Schnitt dreimal anders falsch: achtmal
+  in Folge, sechs Formen um ein oder zwei Buchstaben daneben. Jetzt setzt das Kit einen knapp verfehlten Namen der
+  Schnittstelle selbst richtig (`selbstpruefung.namen`, `naechster_name`, `namen_richten`; `planer._schnitt_richten`,
+  `planer._richten` an allen vier Stellen, an denen eine Vorlage in `texte` landet), im Code nur außerhalb von
+  Zeichenketten und Kommentaren (`phpteile.maske_code`). Die erste Fassung tauschte auch den Tabellennamen im SQL
+  (`CREATE TABLE IF NOT EXISTS <tabelle> (`); das Nachspielen am Entwurf der Probe zeigte es, bevor etwas ins Feld ging.
+  Funktionen von PHP (`phpteile.eingebaute`), Namen aus dem Code des Projekts und Funktionen anderer Stufen bleiben.
+  Vorerst nur in PHP.
+
+Geprüft: `test_bl605_bl612_s87_was_kaskade_2_in_php_zeigte.py`, 21 Fälle. Gegenprobe: 30 Stellen einzeln zurückgenommen
+(HTML als Kette, HTML oben, `<>` im HTML, Beispiel, Beispiel mit „oder“, Stufe nach Ähnlichkeit, Zaun, Text vor der
+Liste, Absatz, Naht mit ganzem Ordner, als Paket, Ordner statt Datei, Fokus und Fehler ohne Module, `OHNE_DB` in Python
+und PHP, beide Hinweise der Brücke, die Regel des Testschreibers, Name nicht gerichtet, SQL mitgerichtet, eingebaute
+Funktionen, Namen des Projekts, andere Stufe, Schnitt nicht gerichtet, Wort ohne Klammer im Schnitt, `datei` Zeichen für
+Zeichen, drei Fälle des Hinweises an den Berater); je Stelle wird ein Fall rot. Nachgespielt ohne Modell an den drei
+echten Entwürfen aus dem Feld: Mit dem Stand davor fehlen genau die Texte der drei Halts (dieselben Stufen), mit S87
+nichts.
+
+Zwei Proben mit dem echten Modell (`plan` des Auftrags von Kaskade 2 in einer frischen Kopie des Feldes, vor dem
+Commit): Probe 1 (18:41 bis 19:14, Stand der ersten Fixes) kam über den Wortlaut hinaus und fand `BL-610` bis `BL-612`.
+Probe 2 (19:21 bis 20:04, alle Fixes außer `_mit_stamm` und `MODULE`, die neue Brücke unter `tests/` wie nach einem
+Update, dazu `einstellungen.ini` auf einem Server zum Wegwerfen, der die Datenbank des Menschen spielte) war grün: „Plan
+geschrieben: …, 9 Stufen, je ein Abnahmetest, jede Stufe gegen ihren Test grün.“, Exit 0, 2535 s. Der Fokus kam erst im
+dritten Versuch in Form (die beiden ersten mit Ordner statt Datei und mit dem Namen einer Funktion als Modul: Dafür
+kamen danach `_mit_stamm` und `MODULE`; 218 s und 285 s). Die Selbstprüfung fing einen Test von Stufe 5, der
+`verbindung()` ohne `db=` rief; mit der alten Brücke hätte er im Projekt die Datenbank des Menschen geöffnet. Die
+Datenbank, die den Menschen spielte, war danach leer (`SHOW TABLES` ohne Zeile).
+
+Werkbank-Suite 3694 passed, 13 skipped; Kit-Suite 2648 passed, rot nur `test_bl173` (wie vor S87; beide vor dem
+Commit). Ruff ohne neuen Befund gegen HEAD, keine Steuerzeichen, Regel-Inventar und README-Prüfung grün.
+
 ## S86b — Root bekommt kein Programm; das Kit führt (gebaut am 2026-12-26)
 
 Nach S86 legte der Owner `Feld N` um 12:19 neu an. Während der Installer lief, schrieb er, wörtlich: „sudo gibt es hier

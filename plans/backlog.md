@@ -215,6 +215,11 @@ Howto; die Probe bekam drei Aufgaben mit MariaDB, alle gelöst. Beim Anlegen des
 vor zwei Befehlen zum Abtippen; der Owner: „3. Sollte in Zukunft das kit den user automatisch führen“. Welle S86 (`BL-602` bis `BL-604`, abgetragen):
 `werkbank.py datenbank` bereitet die Datenbank zum Ausprobieren vor und zeigt die eine Zeile, die der Mensch selbst als
 root tippt; root bekommt kein Programm (der Owner: „Und root Rechte bekommt kein Programm und auch kein Agent. Das mache ich von Hand.“).
+In der zweiten Kaskade dieses Projekts hielt `plan` dreimal am Wortlaut-Abgleich, der das HTML einer Seite in PHP nicht
+sah; Welle S87 (`BL-605` bis `BL-612`, abgetragen) lässt ihn das HTML lesen, Beispiele mit „etwa“ auslassen und
+fehlende Texte bei der Stufe ihrer Datei einfordern, und der Berater fährt einen solchen Halt nicht mehr unverändert neu;
+ein Test ohne `db=` erreicht die Datenbank des Menschen nicht mehr, und einen knapp verschriebenen Namen der
+Schnittstelle setzt das Kit selbst richtig.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

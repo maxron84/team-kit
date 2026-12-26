@@ -1850,6 +1850,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **`plan` hält nicht mehr an Texten im HTML einer Seite in PHP und nicht an Beispielen** (`BL-605` bis
+  `BL-612`; Skizze H, Welle S87). Im ersten Projekt in PHP hielt `plan` dreimal nach je rund 12 Minuten am
+  Wortlaut-Abgleich, obwohl der Entwurf stimmte: Er suchte die Texte, die der Auftrag in „…“ nennt, nur in
+  Zeichenketten von PHP und nicht im HTML einer Seite, und er verlangte auch ein Beispiel mit „etwa“ davor Zeichen
+  für Zeichen. Jetzt zählt das HTML einer Seite wie eine Zeichenkette, ein Text in „…“ direkt nach „etwa“ oder
+  „z. B.“ ist ein Beispiel (ob der Code es trifft, prüft der Abnahmetest), und ein fehlender Text geht an die Stufe
+  der Datei, die sein Punkt der Schnittstelle nennt, nicht an die mit der ähnlichsten Zeichenkette. Dabei gefunden:
+  Ein Text in einer Funktion, die eine Stufe ersetzt, zählte als da, weil das Kit die Datei der Stufe Zeichen für
+  Zeichen las. Nach einem Halt am Wortlaut sagt der Hinweis des Kits dem Berater, wie er einen Fehler des Kits
+  erkennt: Steht der Text im Entwurf, fährt er den Plan nicht noch einmal, sondern legt es dem Menschen vor. Im Fokus
+  des Plans darf eine Naht den Ordner unter `src` vorn tragen (`logik/datum.heute`), wie bisher den ganzen, oder den
+  Ordner statt der Datei (`daten.schema_anlegen`), wenn genau eine Stufe die Funktion nennt. Und ein
+  Test ohne `db=` erreicht die Datenbank zum Ausprobieren nicht mehr: Bisher hätte eine Seite, die die Datenbank liest,
+  über `einstellungen.ini` die echte geöffnet; jetzt zeigt die Brücke ohne `db=` auf keine, und der Test scheitert
+  mit dem Hinweis, `db=db` mitzugeben. Verschreibt das lokale Modell einen Namen, den die Schnittstelle nennt, um ein
+  oder zwei Buchstaben, setzt das Kit ihn in Schnitt und Code selbst richtig (in PHP; nie im SQL oder in Texten,
+  nie bei Funktionen von PHP oder aus dem Projekt); im Feld verschrieb es denselben Namen achtmal in Folge.
 - **Ein frisches Projekt in PHP hält die Zugangsdaten seiner Datenbank aus git** (`BL-604`; Skizze H, Welle S86).
   Der Installer trug `/einstellungen.ini` nur ein, wenn `.gitignore` schon lag; in einem frischen Projekt fehlte die
   Zeile. Jetzt stehen `/einstellungen.ini` und `/einstellungen.sql` nach jeder Einrichtung und jedem Update darin.
