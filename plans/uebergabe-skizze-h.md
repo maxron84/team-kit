@@ -775,6 +775,48 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S86b — Root bekommt kein Programm; das Kit führt (gebaut am 2026-12-26)
+
+Nach S86 legte der Owner `Feld N` um 12:19 neu an. Während der Installer lief, schrieb er, wörtlich: „sudo gibt es hier
+aber nicht“. Auf seiner Maschine liegt `/usr/bin/sudo`, aber sein Benutzer ist nicht in der Gruppe `sudo`; root
+macht er mit `su`. Dann, wörtlich: „Und root Rechte bekommt kein Programm und auch kein Agent. Das mache ich von Hand.“
+Die Einrichtung endete um 12:23 an der Stelle, an der S86 `sudo mariadb` rief (der Commit des Installers stand schon,
+`einstellungen.ini` fehlte). Darauf, wörtlich: „Ich breche die Installation ab, das berücksichtigen, den User FÜHREN
+und nicht su Rechte abnehmen! So das kit anpassen, das Projekt erneut löschen und alles vorbereiten für einen nächsten
+Lauf.“ Gelöscht um 12:26; darin lagen ein leerer init-Commit und der Commit des Installers, nichts vom Owner.
+
+Gebaut (`BL-603`):
+
+- `werkbank.py datenbank` ruft nie root. Es schreibt `einstellungen.ini` (wie in S86) und `einstellungen.sql`, das SQL
+  für root (die Datenbank, ein Benutzer nur für sie, sein Passwort aus `einstellungen.ini`, die Rechte), beide mit Modus
+  600 und in `.gitignore`. Dann zeigt es die EINE Zeile, die der Mensch selbst tippt, und endet mit Exit 46 (an dich):
+  `cd ~/<Ordner> && su -c "mariadb < einstellungen.sql" && python3 team/werkbank/werkbank.py datenbank; echo "Exit $?"`.
+  Ist sein Benutzer in der Gruppe `sudo` (nur nachgesehen, nie ausprobiert), steht `sudo mariadb < einstellungen.sql`
+  darin. Hinter dem Schritt als root prüft der Befehl mit PHP, ob die Datenbank steht (Exit 0), und löscht das SQL.
+  Passt das Passwort nicht mehr, führt er wieder zur Zeile; das SQL setzt es neu. Werte aus einer `einstellungen.ini`,
+  die er nicht so geschrieben hat, kommen nie in das SQL für root (Exit 5). Fehlt MariaDB oder PHP, nennt er die Zeile
+  für `apt` als root (Exit 3).
+- Kein Code des Kits ruft `sudo`, `su`, `pkexec`, `run0` oder `doas`; ein Test sucht danach in der Werkbank und in beiden
+  Installern, ein zweiter zeichnet auf, dass `datenbank` nur PHP ruft. Die Tests der Werkbank fassen den Server von
+  MariaDB der Maschine nie an: `conftest.py` lässt `WERKBANK_MARIADB_SOCKET` ins Leere zeigen.
+- Der Installer ruft den Befehl nur, wenn ein Mensch ihn im Terminal fährt; ohne Terminal nennt er ihn und sagt, dass er
+  die Zeile für root zeigt. Hilfe, Handabnahme, Karte `geruest` und Howto führen ebenso. Das Howto sagt unter „Einmal je
+  Maschine“, dass das Kit nie Root-Rechte bekommt, und zeigt bei Schritten als root auch die Form mit `su -c`.
+
+Dabei gefunden (`BL-604`): Der Installer trug `/einstellungen.ini` seit S84 nur ein, wenn `.gitignore` schon lag. In
+einem frischen Projekt legt er sie erst danach an; die Zeile fehlte, auch in `Feld N`. Der Test von S84 sah es nicht,
+weil sein Repo schon eine `.gitignore` hat. Jetzt trägt `werkbank_gitignore` beide Zeilen ein, frisch wie im Update
+(`install.ps1`: `Werkbank-Gitignore`, blind); der neue Test legt das Projekt an wie der Owner, ohne `.gitignore`.
+
+Geprüft: `test_bl602_s86_datenbank.py` neu geschrieben, 21 Fälle (in der Anordnung der Installation laufen 17,
+vier überspringen sich). Der Test tippt die Zeile als root eines Servers von
+MariaDB zum Wegwerfen mit Rechteprüfung, wie der Mensch; danach steht die Datenbank, der Benutzer darf nur seine. Mit
+falschem Passwort führt der Befehl wieder zur Zeile; ist die Zeile getippt, steht die Datenbank wieder, mit den Daten.
+Gegenprobe: 17 Stellen einzeln verdorben (root im Code, ungeprüfte `einstellungen.ini`, Modus, SQL bleibt liegen,
+`.gitignore`, die Gruppen, die Formen der Zeile, die Prüfung dahinter, `ALTER USER`, Exit-Code, Installer frisch, ohne
+Terminal und im Update, Handabnahme, Howto, pwsh, `conftest.py`); je Stelle wird ein Fall rot. Werkbank-Suite
+3674 passed, 13 skipped; Kit-Suite 2648 passed, rot nur `test_bl173` (beide vor dem Commit).
+
 ## S86 — Das Kit legt die Datenbank zum Ausprobieren an (gebaut am 2026-12-26)
 
 Der Owner legte am 2026-12-26 um 10:59 das erste Projekt in PHP an (`Feld N`), nach dem Howto mit dem Kit von S85.

@@ -656,6 +656,13 @@ was dastehen muss.
   (einstellungen.ini)“ mit dem Befehl, und liegt eine Datei `einstellungen.ini` im Repo, fehlt der Hinweis. Offen
   auch ohne pwsh: `werkbank.py datenbank` selbst kennt unter Windows weder `sudo` noch den Socket von MariaDB; dort
   legt das Kit die Datenbank noch nicht an.
+- [ ] Welle S86b, root bekommt kein Programm, und `.gitignore` im frischen Projekt (`BL-603`, `BL-604`,
+  gebaut 2026-12-26).
+  **Blind geschrieben:** in `pwsh/install.ps1` trägt `Werkbank-Gitignore` jetzt `/einstellungen.ini` und
+  `/einstellungen.sql` ein (nicht mehr `Werkbank-Php`, das vor dem Anlegen der `.gitignore` lief), und
+  `Werkbank-Datenbank` sagt, dass der Befehl die Zeile für root nur zeigt. Von Hand, in einem frischen Repo ohne
+  `.gitignore` (`git init`, ein leerer Commit): `install.ps1 <Repo> -Lokal -NurPwsh -OhneSelbsttest`, Antworten
+  wie bei S84. Dann trägt `.gitignore` beide Zeilen genau einmal, auch nach einem `-Update`.
 
 ## Nach dem Lauf
 

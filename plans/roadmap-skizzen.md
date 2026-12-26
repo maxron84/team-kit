@@ -1434,3 +1434,5 @@ Nachweis grün.
 
 **S86 gebaut am 2026-12-26**: Das Kit legt die Datenbank zum Ausprobieren eines Projekts in PHP selbst an (`BL-602`), auf das Wort des Owners beim Anlegen des ersten Projekts in PHP: „3. Sollte in Zukunft das kit den user automatisch führen“. `werkbank.py datenbank` legt Datenbank, Benutzer und `einstellungen.ini` an; der Installer fährt den Befehl selbst, wenn ein Mensch ihn im Terminal fährt.
 Nachweis grün.
+
+**S86b am 2026-12-26**: Root bekommt kein Programm. Die erste Fassung von S86 rief für die Datenbank selbst `sudo mariadb`; der Owner: „Und root Rechte bekommt kein Programm und auch kein Agent. Das mache ich von Hand.“ Jetzt bereitet `werkbank.py datenbank` alles ohne root vor und zeigt die eine Zeile, die der Mensch selbst als root tippt (`BL-603`). Dabei gefunden: Ein frisches Projekt bekam `/einstellungen.ini` nicht in `.gitignore` (`BL-604`).
