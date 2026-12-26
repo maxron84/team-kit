@@ -864,6 +864,9 @@ Datenbank, die den Menschen spielte, war danach leer (`SHOW TABLES` ohne Zeile).
 
 Werkbank-Suite 3694 passed, 13 skipped; Kit-Suite 2648 passed, rot nur `test_bl173` (wie vor S87; beide vor dem
 Commit). Ruff ohne neuen Befund gegen HEAD, keine Steuerzeichen, Regel-Inventar und README-Prüfung grün.
+Nachweis: `kit-test.sh` am Stand `a66c928` grün, 20:23 bis 20:56 (1996 s): Regressionstests 2057 passed, die Suite
+der Werkbank in der Installation 3625 passed, mit `--lokal` 2068 passed, die Zahlen im README gemessen (340
+Dateien, 265 Testdateien, 3122 Fälle, 513 Einträge im Archiv, höchste Nummer `BL-612`).
 
 ## S86b — Root bekommt kein Programm; das Kit führt (gebaut am 2026-12-26)
 
