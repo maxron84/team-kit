@@ -243,11 +243,44 @@ def vorbereitung(wurzel, testordner="tests"):
     return "im Projekt in PHP fehlt " + ", ".join(fehlt) + "; install --lokal oder --update legt die Brücke an (Kit-BL-582)"
 
 
-def _ketten(code):
+@lru_cache(maxsize=1)
+def eingebaute():
+    """Welle S87 (Kit-BL-612): die Namen der Funktionen, die PHP selbst mitbringt (get_defined_functions), als Menge;
+    ohne php oder bei einem Abbruch leer."""
+    php = shutil.which("php")
+    if not php:
+        return frozenset()
     try:
-        return _lauf(_mit_kopf(code.replace("\r\n", "\n"))).get("ketten", [])
+        lauf = subprocess.run([php, "-r", 'echo json_encode(get_defined_functions()["internal"]);'],
+                              capture_output=True, text=True, timeout=FRIST_S, check=False)
+        return frozenset(json.loads(lauf.stdout or "[]"))
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return frozenset()
+
+
+_HTML_OBEN = re.compile(r"\s*<(?![?<])")
+
+
+def _ketten(code):
+    """Die Ketten des Codes aus php/phpteile.php; ein Code mit HTML ganz oben bleibt HTML (Welle S87, Kit-BL-605), wie
+    in ist_seite, sonst bekommt er <?php (_mit_kopf)."""
+    code = code.replace("\r\n", "\n")
+    try:
+        return _lauf(code if _HTML_OBEN.match(code) else _mit_kopf(code)).get("ketten", [])
     except TeilFalsch:
         return []
+
+
+def maske_code(code):
+    """Welle S87 (Kit-BL-612): die Maske (maske) des Codes einer Vorlage, gleich lang wie code; ohne <?php oben mit
+    <?php davor gelesen wie in _ketten. Ohne php oder bei einem Abbruch None."""
+    code = code.replace("\r\n", "\n")
+    kopf = "" if code.lstrip().startswith("<?") or _HTML_OBEN.match(code) else "<?php\n"
+    try:
+        m = _lauf(kopf + code).get("maske", "")[len(kopf):]
+    except TeilFalsch:
+        return None
+    return m if len(m) == len(code) else None
 
 
 def maske(text):
@@ -258,13 +291,15 @@ def maske(text):
 
 def zeichenketten(code):
     """Jede Zeichenkette des Codes, aus einer mit Werten darin ("… {$x} …", Heredoc) jedes Stück zwischen den Werten,
-    in ihrer Folge; ohne php oder bei einem Abbruch keine."""
+    in ihrer Folge; seit Welle S87 (Kit-BL-605) am Schluss jede Strecke HTML außerhalb von PHP, der Text einer Seite.
+    Ohne php oder bei einem Abbruch keine."""
     return [s for k in _ketten(code) for s in k["stuecke"]]
 
 
 def muster(code):
     """Jede Zeichenkette des Codes als Muster wie selbstpruefung.muster: jeder Wert darin als <>, Leerraum zu einem
-    Leerzeichen."""
+    Leerzeichen. Seit Welle S87 (Kit-BL-605) am Schluss das HTML der Seite als ein Muster, jeder Block in PHP
+    dazwischen als <>: So steht „<> Einträge“ in <p><?= $n ?> Einträge</p>."""
     return [" ".join(k["muster"].split()) for k in _ketten(code)]
 
 

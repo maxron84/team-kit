@@ -286,6 +286,30 @@ foreach ($tokens as $t) {
     }
 }
 
+// Welle S87 (Kit-BL-605): Das HTML einer Seite außerhalb von PHP ist ihr Text, wie eine Zeichenkette. Alles HTML der
+// Datei ist eine Kette: ihre Stücke sind die Strecken HTML, ihr Muster das HTML mit <> für jeden Block in PHP
+// dazwischen, etwa einen, der mit <?= beginnt. Im Feld (Kaskade 2) hielt plan dreimal am Wortlaut, weil die Texte
+// im HTML von src/index.php standen und der Abgleich nur Zeichenketten in PHP sah. (Kein Fragezeichen mit spitzer
+// Klammer zu in einem Kommentar hier: Es beendet PHP auch dort.)
+$seite = null;
+foreach ($tokens as $t) {
+    if ($t->id === T_INLINE_HTML) {
+        if ($seite === null) {
+            $seite = ['stuecke' => [], 'muster' => '', 'php' => false];
+        } elseif ($seite['php']) {
+            $seite['muster'] .= '<>';
+        }
+        $seite['stuecke'][] = $t->text;
+        $seite['muster'] .= $t->text;
+        $seite['php'] = false;
+    } elseif ($seite !== null && ($t->id === T_OPEN_TAG || $t->id === T_OPEN_TAG_WITH_ECHO)) {
+        $seite['php'] = true;
+    }
+}
+if ($seite !== null) {
+    $ketten[] = ['stuecke' => $seite['stuecke'], 'muster' => $seite['muster']];
+}
+
 // Die Maske: der Code mit Leerzeichen statt Kommentaren, Zeichenketten und HTML (Zeilenenden bleiben), für phpguete
 $maske = '';
 $in_text = false;

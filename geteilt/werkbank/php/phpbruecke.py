@@ -45,6 +45,10 @@ klein geschrieben) und weiter (das Ziel einer Weiterleitung oder None). Einer We
 liest die Seite die Datenbank des Tests aus DB_DSN, DB_BENUTZER und DB_PASSWORT. Meldet PHP beim Aufruf eine Warnung,
 einen Hinweis oder einen Fehler, kommt PhpFehler mit der Meldung.
 
+Ohne db zeigen DB_DSN, DB_BENUTZER und DB_PASSWORT bei rufe und seite auf keine Datenbank (OHNE_DB): Eine Verbindung,
+die ohne DB_DSN einstellungen.ini liest, öffnet so nie die Datenbank des Menschen; sie scheitert mit PhpFehler und dem
+Hinweis, db=db mitzugeben (Kit-BL-611).
+
 Was die Brücke nicht übertragen kann (etwa ein set oder bytes), ist BrueckenFehler: Das liegt am Aufruf des Tests, nicht
 am Code. Bricht php selbst ab oder läuft der Code länger als FRIST_S Sekunden, kommt RuntimeError mit „die Brücke zu PHP
 scheiterte“ und dem Grund; für die Werkbank ist das ein Fehler des Codes, wie PhpFehler.
@@ -72,6 +76,14 @@ BRUECKE = Path(__file__).resolve().with_name("phpbruecke.php")
 QUELLE = "src"  # die Wurzel der Seiten für seite()
 FRIST_S = 60
 DB = {"$db": True}
+# Welle S87 (Kit-BL-611): Ohne db= zeigt die Umgebung auf keine Datenbank. Eine Verbindung nach der Karte geruest nimmt
+# DB_DSN, ohne DB_DSN einstellungen.ini, und das ist die Datenbank des Menschen. In der Probe von Kaskade 2 lud ein
+# Test aus Kaskade 1 die Startseite ohne db=, und die neue Startseite öffnete eine Verbindung; im Projekt wäre es die
+# Datenbank des Menschen gewesen. phpbruecke.php erkennt OHNE_DB am Teil phpbruecke-ohne-db.
+OHNE_DB = {"DB_DSN": "mysql:unix_socket=/phpbruecke-ohne-db/mysqld.sock;dbname=ohne_db", "DB_BENUTZER": "ohne_db",
+           "DB_PASSWORT": ""}
+OHNE_DB_HINWEIS = ("Der Test gab kein db= mit: Ein Test, der die Datenbank braucht, nimmt with datenbank() as db: und "
+                   "gibt db=db mit; die Datenbank des Menschen fasst kein Test an (Kit-BL-611).")
 
 
 class BrueckenFehler(ValueError):
@@ -145,10 +157,15 @@ def _aus_json(wert):
     return wert
 
 
-def _lauf(auftrag, db):
+def _umgebung(db):
+    """Die Umgebung für php: mit db die Datenbank des Tests, ohne db OHNE_DB (Welle S87, Kit-BL-611)."""
     umgebung = dict(os.environ)
-    if db is not None:
-        umgebung.update(db.umgebung())
+    umgebung.update(OHNE_DB if db is None else db.umgebung())
+    return umgebung
+
+
+def _lauf(auftrag, db):
+    umgebung = _umgebung(db)
     try:
         lauf = subprocess.run([_php(), "-d", "display_errors=stderr", str(BRUECKE)], input=json.dumps(auftrag),
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=FRIST_S,
@@ -163,8 +180,10 @@ def _lauf(auftrag, db):
         raise RuntimeError(f"die Brücke zu PHP scheiterte (Code {lauf.returncode}): {grund or 'kein Ergebnis'}") \
             from None
     if not ergebnis.get("ok"):
-        raise PhpFehler(ergebnis.get("klasse", "Error"), ergebnis.get("meldung", ""), ergebnis.get("datei", ""),
-                        ergebnis.get("zeile", 0))
+        meldung = ergebnis.get("meldung", "")
+        if db is None and ergebnis.get("klasse") == "PDOException":  # Welle S87 (Kit-BL-611)
+            meldung = f"{meldung} — {OHNE_DB_HINWEIS}"
+        raise PhpFehler(ergebnis.get("klasse", "Error"), meldung, ergebnis.get("datei", ""), ergebnis.get("zeile", 0))
     return _aus_json(ergebnis.get("wert"))
 
 
@@ -303,9 +322,7 @@ def seite(pfad, get=None, post=None, db=None):
     port = _freier_port()
     with tempfile.TemporaryDirectory(prefix="phpbruecke-seite-") as ordner:
         log = Path(ordner) / "fehler.log"
-        umgebung = dict(os.environ)
-        if db is not None:
-            umgebung.update(db.umgebung())
+        umgebung = _umgebung(db)
         server = subprocess.Popen([_php(), "-d", "display_errors=0", "-d", "log_errors=1", "-d", f"error_log={log}",
                                    "-d", "error_reporting=-1", "-S", f"127.0.0.1:{port}", "-t", str(wurzel)],
                                   cwd=str(WURZEL), env=umgebung, stdout=subprocess.DEVNULL,
@@ -334,7 +351,10 @@ def seite(pfad, get=None, post=None, db=None):
     if meldungen:
         text = " ".join(meldungen[0].split("] ", 1)[-1].split())
         art, _, rest = text.partition(":")
-        raise PhpFehler(art.replace("PHP ", "").strip() or "Fehler", rest.strip() or text)
+        meldung = rest.strip() or text
+        if db is None and "PDOException" in text:  # Welle S87 (Kit-BL-611)
+            meldung = f"{meldung} — {OHNE_DB_HINWEIS}"
+        raise PhpFehler(art.replace("PHP ", "").strip() or "Fehler", meldung)
     antwort.weiter = antwort.kopf.get("location")
     return antwort
 

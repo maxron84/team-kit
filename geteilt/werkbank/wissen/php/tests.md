@@ -11,7 +11,7 @@
   `DB` als Argument ist die Verbindung, dazu `db=db`. Zuerst legt der Test die Tabellen an (`schema_anlegen`);
   `abfrage(db, sql, *werte)` liefert die Zeilen als Liste von dicts.
 - `seite(pfad, get=…, post=…, db=db)` liefert `status`, `html`, `kopf` und `weiter` und folgt keiner
-  Weiterleitung. Eine Warnung von PHP in der Seite ist `PhpFehler`.
+  Weiterleitung. Eine Warnung von PHP in der Seite ist `PhpFehler`. Ohne `db=` gibt es keine Datenbank.
 - Ein Test, ein Fall; der Name sagt ihn. Verglichen wird der ganze Wert an seiner Stelle, im HTML ein ganzes Element.
 
 ## Beispiel

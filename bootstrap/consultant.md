@@ -82,6 +82,10 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    ändert, zählt er als da (Kit-BL-565). Steht ein Wert in einem Text, schreibst du ihn als Platzhalter, etwa
    „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte> Punkte“: Ein Platzhalter steht für einen
    Wert im Code, wie auch immer er dort heißt; nur der Text drumherum zählt Zeichen für Zeichen (Kit-BL-572).
+   Rechnet der Code einen Text erst aus oder setzt er ihn zusammen (etwa einen Betrag als Text oder eine Meldung
+   samt Klasse der Ausnahme, wie ein Test sie sieht), ist er in „…“ ein Beispiel: Dann steht „etwa“ oder „z. B.“
+   direkt davor, und `plan` sucht ihn nicht; ob der Code ihn trifft, prüft der Abnahmetest (Kit-BL-606). Ein Text
+   im HTML einer Seite in PHP zählt wie eine Zeichenkette (Kit-BL-605).
    Hängt eine Zusage der Schnittstelle an einem Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn
    erzeugt, und prüfst: Entsteht er dort so? Sonst prüfen die Tests nur einen Zustand, den das Programm nie
    erzeugt, und erst die Handabnahme zeigt den Fehler (Kit-BL-588).

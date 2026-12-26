@@ -937,14 +937,25 @@ def zaun_namen(text, sprache=PY):
 _NAHT_MIT_ENDUNG = re.compile(r"naht:\s*([\w-]+\.\w+)\.")
 
 
+def _mit_enden(ordner):
+    """Jeder Ordner und jedes Ende davon (Welle S87, Kit-BL-610): zu src/logik auch logik. Im Plan der Kaskade 2 im
+    ersten Projekt in PHP schrieb das Modell jede Naht mit dem Ordner unter src davor (naht: logik/datum.heute: …)."""
+    enden = set()
+    for o in ordner:
+        teile = [t for t in o.split("/") if t not in ("", ".")]
+        enden.update("/".join(teile[k:]) for k in range(len(teile)))
+    return enden
+
+
 def _ohne_ordner(zeile, ordner):
     """Die Zeile naht: <ordner>/<rest> als naht: <rest>, wenn <ordner> der Ordner einer Datei aus dem Schnitt ist
     (Welle S31, Kit-BL-456): Im Plan der Kaskade 3 in `Feld K` schrieb das Modell die Naht dreimal mit dem Ordner
-    davor (naht: src/<datei>.sh.<funktion>: …), und plan endete mit Exit 6. Jede andere Zeile, wie sie ist."""
+    davor (naht: src/<datei>.sh.<funktion>: …), und plan endete mit Exit 6. Seit Welle S87 auch ein Ende des Ordners
+    (_mit_enden, Kit-BL-610). Jede andere Zeile, wie sie ist."""
     if not zeile.startswith("naht:"):
         return zeile
     rest = zeile[len("naht:"):].lstrip()
-    for o in sorted((o for o in ordner if o not in ("", ".")), key=len, reverse=True):
+    for o in sorted(_mit_enden(ordner), key=len, reverse=True):
         if rest.startswith(o + "/"):
             return f"naht: {rest[len(o) + 1:]}"
     return zeile
@@ -954,17 +965,38 @@ def _ohne_paket(zeile, ordner, staemme):
     """Die Zeile naht: <ordner mit Punkten>.<stamm>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <ordner> der
     Ordner einer Datei aus dem Schnitt ist und <stamm> der Stamm einer (Welle S60, Kit-BL-542): Im Plan der Kaskade 2
     im nächsten Feld schrieb das Modell die Naht sechsmal als Pfad eines Pakets (naht: src.liga.main: …), und plan
-    endete zweimal mit Exit 6. Steht vorn schon ein Stamm, bleibt die Zeile, wie sie ist."""
+    endete zweimal mit Exit 6. Steht vorn schon ein Stamm, bleibt die Zeile, wie sie ist. Seit Welle S87 auch ein Ende
+    des Ordners (_mit_enden, Kit-BL-610): naht: logik.datum.heute: … zu src/logik."""
     if not zeile.startswith("naht:"):
         return zeile
     rest = zeile[len("naht:"):].lstrip()
     if rest.split(".", 1)[0] in staemme:
         return zeile
-    for o in sorted((o for o in ordner if o not in ("", ".")), key=len, reverse=True):
+    for o in sorted(_mit_enden(ordner), key=len, reverse=True):
         vorne = o.replace("/", ".") + "."
         if rest.startswith(vorne) and rest[len(vorne):].split(".", 1)[0] in staemme:
             return f"naht: {rest[len(vorne):]}"
     return zeile
+
+
+_NAHT = re.compile(r"^naht:\s*([\w-]+)\.([\w:-]+): ")
+
+
+def _mit_stamm(zeile, schnitt):
+    """Die Zeile naht: <modul>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <modul> kein Stamm einer Datei aus
+    dem Schnitt ist und genau eine Stufe <funktion> unter funktion: nennt; <stamm> ist der ihrer Datei (Welle S87,
+    Kit-BL-610). In der Probe der Kaskade 2 im ersten Projekt in PHP schrieb das Modell den Ordner statt der Datei
+    (naht: daten.schema_anlegen: … für src/daten/schema.php). Jede andere Zeile, wie sie ist."""
+    m = _NAHT.match(zeile)
+    if m is None:
+        return zeile
+    staemme = {Path(_datei_liste(s)[0]).stem for s in schnitt if _datei_liste(s)}
+    if m.group(1) in staemme:
+        return zeile
+    wer = [s for s in schnitt if m.group(2) in (s.get("funktionen") or []) and _datei_liste(s)]
+    if len(wer) != 1:
+        return zeile
+    return f"naht: {Path(_datei_liste(wer[0])[0]).stem}.{zeile[m.end(1) + 1:]}"
 
 
 def _ohne_endung(zeile, dateien):
@@ -994,6 +1026,7 @@ def fokus_lesen(text, schnitt=None):
         ordner = {Path(s["datei"]).parent.as_posix() for s in schnitt}
         staemme_vorn = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(endungen)}
         zeilen = [_ohne_paket(_ohne_endung(_ohne_ordner(z, ordner), dateien), ordner, staemme_vorn) for z in zeilen]
+        zeilen = [_mit_stamm(z, schnitt) for z in zeilen]  # Welle S87 (Kit-BL-610)
     fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
               if not z.startswith(("naht:", "bewusst:", "marv:"))]
     if not any(z.startswith("naht:") for z in zeilen):
@@ -1004,7 +1037,10 @@ def fokus_lesen(text, schnitt=None):
         endungen = tuple(s.endung for s in wege.SPRACHEN.values())  # Welle S8b1: .py und .sh
         staemme = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(endungen)}
         if staemme:
-            fehler += aushaertung.naht_fehler(naehte, staemme)
+            naht = aushaertung.naht_fehler(naehte, staemme)
+            fehler += naht
+            if naht:  # Welle S87 (Kit-BL-610): welche Module es gibt
+                fehler.append(MODULE + ", ".join(sorted(staemme)))
     if fehler:
         raise NichtInForm("; ".join(fehler))
     return zeilen
@@ -1429,11 +1465,20 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
     return _passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix)) + rest, f"Stufe {s['nr']}")
 
 
+# Welle S87 (Kit-BL-610): In der Probe der Kaskade 2 im ersten Projekt in PHP schrieb das Modell als Modul einer Naht
+# den Ordner, den Ordner mit der Datei und den Namen einer Funktion; der Fokus kam erst im zweiten oder gar nicht in
+# Form, und jeder Versuch dachte 10000 Token und länger.
+MODULE = "<modul> in naht: ist der Name einer Datei aus dem Schnitt, ohne Ordner und ohne Endung: "
+
+
 def anfrage_fokus(a, schnitt, texte):
-    """Die Anfrage nach dem Fokus: FOKUS, der Auftrag, der Schnitt und die Texte aller Stufen. PlanFalsch, wenn sie
-    nicht ins Fenster von MODELL passt."""
+    """Die Anfrage nach dem Fokus: FOKUS, der Auftrag, der Schnitt, seit Welle S87 die Module (MODULE: die Namen der
+    Dateien des Schnitts ohne Ordner und Endung, Kit-BL-610) und die Texte aller Stufen. PlanFalsch, wenn sie nicht ins
+    Fenster von MODELL passt."""
+    module = ", ".join(dict.fromkeys(Path(d).stem for s in schnitt for d in _datei_liste(s)))
     return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['fokus'])}\n=== AUFTRAG ===\n{a['text']}\n"
                   f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
+                  f"\n=== MODULE ===\n{MODULE}{module}\n"
                   f"\n=== STUFEN ===\n{_stufen_text(schnitt, texte)}", "Fokus")
 
 
@@ -1821,7 +1866,7 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
                 text, _ = fragen(url, meldung, lambda t, i=i, s=s: lesen(t, i, s), notizen,
                                  f"{a['plan']}#vorab-{s['nr']}")
             if text is not None:
-                texte[i] = text
+                texte[i] = _richten(a, wurzel, notizen, text, f"vorab-{s['nr']}", texte[:i] + texte[i + 1:])
                 (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
     if not offen:
         return 0, ""
@@ -2138,7 +2183,7 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             continue
         urteil, grund, vorlage = antwort
         if urteil == "Vorlage":
-            texte[i] = vorlage
+            texte[i] = _richten(a, wurzel, notizen, vorlage, f"runde-{s['nr']}", texte[:i] + texte[i + 1:])
             (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
             continue
         quelle = wurzel / bauauftrag.lies(wurzel, a["plan"], k).abnahme[0].quelle
@@ -2177,6 +2222,71 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             return erg["code"], f"Testschreiber Code {erg['code']}: {'; '.join(erg['fehler'])}"
 
 
+_DEFINIERT = re.compile(r"(?:\bfunction|\bdef)\s+&?\s*([A-Za-z_]\w*)\s*\(")
+
+
+def _bekannte_namen(wurzel, sprache=PY):
+    """Welle S87 (Kit-BL-612): die Namen, die _richten nie anfasst: jedes Wort im heutigen Code unter dem
+    Produktivordner und die Funktionen, die die Sprache mitbringt (PHP: phpteile.eingebaute, Python: builtins)."""
+    import builtins
+    namen_ = set(dir(builtins)) if sprache.name == "python" else set()
+    if sprache.name == "php":
+        namen_ |= phpteile.eingebaute()
+    src = Path(wurzel) / kitpfade.produktivcode()
+    if src.is_dir():
+        for p in src.rglob("*"):
+            if p.is_file() and p.suffix in (".py", ".sh", ".js", ".mjs", ".php", ".html", ".css"):
+                try:
+                    namen_.update(re.findall(r"[A-Za-z_]\w*", p.read_text(encoding="utf-8", errors="replace")))
+                except OSError:
+                    continue
+    return frozenset(namen_)
+
+
+def _richten(a, wurzel, notizen, text, wo, andere=()):
+    """Welle S87 (Kit-BL-612): der Text einer Stufe mit den Namen der Funktionen aus der Schnittstelle
+    (selbstpruefung.namen_richten), nie mit einem Namen aus _bekannte_namen oder einem, den eine der anderen Stufen
+    definiert. Je Tausch eine Zeile im Protokoll unter wo. a hält die Namen der Schnittstelle und die bekannten."""
+    if "_namen" not in a:
+        a["_namen"] = selbstpruefung.namen(a.get("rumpf", ""))
+        a["_bekannt"] = _bekannte_namen(wurzel, a.get("sprache", PY)) if a["_namen"] else frozenset()
+    if not a["_namen"] or text is None:
+        return text
+    fremd = {n for x in andere if x for n in _DEFINIERT.findall(x)} - a["_namen"]
+    maske = phpteile.maske_code if a.get("sprache", PY).name == "php" else None  # Python, JS, Bash: noch nicht
+    text, tausch = selbstpruefung.namen_richten(text, a["_namen"], a["_bekannt"] | fremd, maske)
+    if tausch:
+        protokoll.anhaengen(notizen, art="plan", quelle=f"{a['plan']}#{wo}", ergebnis="ok", exit=0,
+                            grund="Namen wie in der Schnittstelle (Kit-BL-612): "
+                                  + ", ".join(f"{m} zu {n}" for m, n in sorted(tausch.items())))
+    return text
+
+
+def _schnitt_richten(a, wurzel, notizen, schnitt):
+    """Welle S87 (Kit-BL-612): Im Schnitt jeder Name unter funktion:, der einen Namen der Schnittstelle knapp verfehlt
+    (selbstpruefung.naechster_name), und derselbe Name vor einer Klammer in Titel und inhalt, mit dem Namen der
+    Schnittstelle; nicht, wenn eine Stufe ihn schon nennt oder er im heutigen Code steht. Ohne Klammer bleibt ein Wort
+    stehen: Es kann der Name einer Tabelle sein."""
+    _richten(a, wurzel, notizen, "", "schnitt")  # füllt a["_namen"] und a["_bekannt"]
+    genannt = {f for s in schnitt for f in s.get("funktionen") or []}
+    tausch = {}
+    for s in schnitt:
+        for f in s.get("funktionen") or []:
+            n = None if f in a["_bekannt"] else selbstpruefung.naechster_name(f, a["_namen"])
+            if n and n not in genannt:
+                tausch[f] = n
+    if not tausch:
+        return
+    for s in schnitt:
+        s["funktionen"] = [tausch.get(f, f) for f in s.get("funktionen") or []]
+        for feld in ("titel", "inhalt"):
+            for m, n in tausch.items():
+                s[feld] = re.sub(rf"(?<![\w$]){re.escape(m)}(?=\()", n, s.get(feld) or "")
+    protokoll.anhaengen(notizen, art="plan", quelle=f"{a['plan']}#schnitt", ergebnis="ok", exit=0,
+                        grund="Namen wie in der Schnittstelle (Kit-BL-612): "
+                              + ", ".join(f"{m} zu {n}" for m, n in sorted(tausch.items())))
+
+
 def wortlaut_fehler(stueck, code, sprache=PY):
     """Der Fehler zu einem Stück aus der Schnittstelle, das in keiner Vorlage steht (K34, Entscheid des Owners): das Stück,
     dann die Zeichenkette aus code, die ihm am nächsten kommt (selbstpruefung.naechste), ohne Zeichenkette der Satz,
@@ -2211,6 +2321,14 @@ def _ohne_namen(text, namen):
     return "\n".join(zeilen)
 
 
+def _datei_liste(s):
+    """Die Dateien einer Stufe als Liste von Pfaden mit / (Welle S87, Kit-BL-608): Nach schnitt_lesen ist datei ein
+    Text, in den Tests von S69 eine Liste. unberuehrter_code las den Text bis dahin Zeichen für Zeichen und nahm so im
+    Feld nie eine Datei heraus, die eine Stufe ersetzt."""
+    d = s.get("datei") or []
+    return [Path(x).as_posix() for x in ([d] if isinstance(d, str) else d)]
+
+
 def unberuehrter_code(wurzel, schnitt, sprache=PY):
     """Der heutige Produktivcode ohne das, was eine Stufe ersetzt (Welle S69, Kit-BL-565): je Datei unter dem
     Produktivordner ihr Code ohne die Funktionen, die eine Stufe in ihr ändert; eine Datei, die eine Stufe ohne
@@ -2218,8 +2336,7 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
     wurzel = Path(wurzel)
     ersetzt, ganz = {}, set()
     for s in schnitt:
-        for d in s.get("datei") or []:
-            d = Path(d).as_posix()
+        for d in _datei_liste(s):  # Welle S87 (Kit-BL-608): bis dahin Zeichen für Zeichen
             if s.get("funktionen"):
                 ersetzt.setdefault(d, set()).update(s["funktionen"])
             else:
@@ -2282,19 +2399,43 @@ def offene_stuecke(stuecke, wurzel, schnitt, sprache=PY):
     return offen
 
 
+def _stufe_fuer(stueck, i, datei_von, schnitt, texte, sprache=PY):
+    """Die Stufe ab 0, die nach einem fehlenden Stück gefragt wird (Welle S87, Kit-BL-607): Nennt sein Punkt der
+    Schnittstelle eine Datei (selbstpruefung.dateien), die eine Stufe schreibt, eine dieser Stufen: i, wenn es eine
+    ist, sonst die mit der ähnlichsten Zeichenkette wie in selbstpruefung.fehlende, bei Gleichstand die erste. Sonst
+    i wie bisher. Im Feld (Kaskade 2) fragte plan die Stufe mit dem Stil nach einem Text der Seite, weil eine Klasse
+    dort ihm glich."""
+    wer = [k for k, s in enumerate(schnitt) if set(_datei_liste(s)) & (datei_von.get(stueck) or set())]
+    if not wer or i in wer:
+        return i
+
+    def ketten(text):
+        try:
+            return selbstpruefung._zeichenketten(_code_der_vorlage(text), sprache.name)
+        except IndexError:  # ein Text ohne Zaun
+            return []
+
+    werte = [max((selbstpruefung._aehnlich(stueck, " ".join(z.split())) for z in ketten(texte[k])), default=0.0)
+             if k < len(texte) else 0.0 for k in wer]
+    return wer[werte.index(max(werte))]
+
+
 def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
     """Der Wortlaut-Abgleich (K32, Entscheid des Owners): Fehlt ein Stück aus selbstpruebung.wortlaut(Rumpf) in jeder Vorlage
-    (selbstpruefung.fehlende), fragt die Stufe mit dem ähnlichsten Text eine Runde nach ihrem Text: die Anfrage der
+    (selbstpruefung.fehlende), fragt die Stufe mit dem ähnlichsten Text eine Runde nach ihrem Text, seit Welle S87 eine
+    Stufe der Datei, die sein Punkt der Schnittstelle nennt (_stufe_fuer, Kit-BL-607): die Anfrage der
     Vorlage mit dem alten Text und je Stück dem Fehler aus wortlaut_fehler mit ihrem Code (K34), über fragen; jede zählt
     als Runde der Stufe (rest, je Nummer). Hat eine solche Stufe keine Runde mehr, bleibt das Stück. Liefert die
     Fehler, die danach bleiben, je Stufe Stufe <n>: mit den Stücken in \u201e…\u201c; leer heißt alles da. texte
     ändert sich an Ort und Stelle. Ein Stück, das im unberührten Code steht, zählt als da (offene_stuecke, Welle S69,
     Kit-BL-565)."""
     stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, a.get("sprache", PY))
+    datei_von = selbstpruefung.dateien(a["rumpf"])  # Welle S87 (Kit-BL-607)
     while True:
         je = {}
         for _, stueck, i in selbstpruefung.fehlende(stuecke, [_code_der_vorlage(t) for t in texte],
                                                     *(s.name for s in _s(a.get("sprache", PY)))):
+            i = _stufe_fuer(stueck, i, datei_von, schnitt, texte, a.get("sprache", PY))
             je.setdefault(i, []).append(stueck)
         offen = [i for i in sorted(je) if rest[schnitt[i]["nr"]] > 0]
         if not offen:
@@ -2311,7 +2452,7 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
                              lambda t, sp=sp: vorlage_lesen(t, s["neu"], *_s(sp)), notizen,
                              f"{a['plan']}#wortlaut-{s['nr']}")
             if text is not None:
-                texte[i] = text
+                texte[i] = _richten(a, wurzel, notizen, text, f"wortlaut-{s['nr']}", texte[:i] + texte[i + 1:])
 
 
 def entwurf(notizen, a, schnitt, texte, fehlt, grund):
@@ -2357,6 +2498,7 @@ def _lauf(wurzel, a, url, notizen, stand):
                                  lambda t: schnitt_lesen(t, wurzel, *_s(sprache)), notizen, f"{a['plan']}#schnitt")
         if schnitt is None:
             return 6, f"Schnitt nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+        _schnitt_richten(a, wurzel, notizen, schnitt)  # Welle S87 (Kit-BL-612)
         stand["schnitt"], texte = schnitt, stand["texte"]
         for s in schnitt:
             sp = _fuer(sprache, s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
@@ -2365,7 +2507,7 @@ def _lauf(wurzel, a, url, notizen, stand):
                                   f"{a['plan']}#stufe-{s['nr']}")
             if text is None:
                 return 6, f"Stufe {s['nr']} nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
-            texte.append(text)
+            texte.append(_richten(a, wurzel, notizen, text, f"stufe-{s['nr']}", texte))  # Welle S87 (Kit-BL-612)
         rest = {s["nr"]: RUNDEN for s in schnitt}
         fehlt = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest)
         if fehlt:

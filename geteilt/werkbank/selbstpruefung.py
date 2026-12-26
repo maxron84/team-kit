@@ -37,6 +37,13 @@ WEGFALL = re.compile(
     r"|\bweg(?:f(?:ä|ae)llt|fallen)\b|\b(?:f(?:ä|ae)llt|fallen)\b.*?\bweg\b|\bverschwinde[tn]\b|\bentfernt\b"
     r"|\bgestrichen\b|\bgel(?:ö|oe)scht\b|\b(?:an)?statt\b|\banstelle\b|\bersetzt\b|\bohne\s+\u201e",
     re.I | re.S)
+# Welle S87 (Kit-BL-606): ein Beispiel. Im Feld (Kaskade 2) nannte die Schnittstelle, was eine Funktion ausgibt, mit
+# „etwa“ und einem Wert in „…“. Den rechnet der Code erst aus; so steht er in keinem Code, und plan hielt dreimal.
+# Gesucht wird direkt vor dem Zitat, außerhalb der Zitate; ein Zitat, das mit und, oder oder Komma an ein Beispiel
+# anschließt, ist auch eines. Ob der Code das Beispiel trifft, prüft der Abnahmetest.
+BEISPIEL = re.compile(r"(?:\betwa|\bz\.\s?B\.|\bzum\s+Beispiel|\bbeispielsweise)"
+                      r"(?:\s|[,:]|\bund\b|\boder\b|\u201ex+\u201c)*$", re.IGNORECASE)
+BEISPIEL_ZEICHEN = 200
 # Satzgrenzen: . ; ! ? vor Leerraum oder am Ende, eine neue Zeile mit Aufzählung, Überschrift oder Leerzeile davor
 _GRENZE = re.compile(r"[.;!?](?=\s|$)|\n(?=[ \t]*(?:[-*+]\s|\d+[.)]\s|#|\n|$))")
 
@@ -55,13 +62,16 @@ def _zitate(zeilen):
     """Jeder Text in \u201e…\u201c in den Zeilen als (zitat, Text), Leerraum zu einem Leerzeichen, ab drei Zeichen
     ohne Leerraum. Seit Welle S51 (Kit-BL-515) ohne ein Zitat in einem Satz, der sagt, dass ein Text wegfällt
     (WEGFALL, in den Zitaten nicht gesucht): Den verlangt kein Code. Lässt der Satz einen anderen weg, fällt auch der
-    Abgleich eines Zitats weg, das bleibt; das prüft dann erst der Abnahmetest."""
+    Abgleich eines Zitats weg, das bleibt; das prüft dann erst der Abnahmetest. Seit Welle S87 (Kit-BL-606) auch ohne
+    ein Beispiel (BEISPIEL direkt davor, etwa „etwa“ oder „z. B.“): ein Wert, den der Code erst ausrechnet."""
     text = "\n".join(zeilen)
     maskiert = _ZITAT.sub(lambda m: "\u201e" + "x" * (len(m.group(0)) - 2) + "\u201c", text)
     stuecke = []
     for m in _ZITAT.finditer(text):
         t = " ".join(m.group(1).split())
-        if len(t.replace(" ", "")) >= 3 and not WEGFALL.search(_satz(maskiert, m.start(), m.end())):
+        beispiel = BEISPIEL.search(maskiert[max(0, m.start() - BEISPIEL_ZEICHEN):m.start()])
+        if (len(t.replace(" ", "")) >= 3 and not WEGFALL.search(_satz(maskiert, m.start(), m.end()))
+                and not beispiel):
             stuecke.append(("zitat", t))
     return stuecke
 
@@ -69,7 +79,8 @@ def _zitate(zeilen):
 def wortlaut(rumpf):
     """Die wörtlichen Texte der Schnittstelle (K32, Entscheid des Owners): im Abschnitt unter der Zeile SCHNITTSTELLE (auch
     mit Text dahinter) bis zur nächsten Überschrift mit genau zwei Rauten außerhalb eines Codezauns. Jeder Text in
-    \u201e…\u201c außerhalb der Zäune (_zitate, seit Welle S51 ohne die in einem Satz über einen Wegfall) und jede
+    \u201e…\u201c außerhalb der Zäune (_zitate, seit Welle S51 ohne die in einem Satz über einen Wegfall, seit Welle
+    S87 ohne ein Beispiel) und jede
     Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes Stück ohne die Zeichen aus RAND am Rand und ab
     MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art, etwa beispiel, zählen nicht. Liste in der Folge
     des Auftrags, jedes Paar einmal; ohne den Abschnitt leer."""
@@ -93,6 +104,142 @@ def wortlaut(rumpf):
         else:
             prosa.append(zeile)
     return list(dict.fromkeys(stuecke + _zitate(prosa)))
+
+
+_PUNKT = re.compile(r"[-*+]\s")
+_DATEI_IM_PUNKT = re.compile(r"`([^`\s]+\.[A-Za-z0-9]+)`")
+
+
+def dateien(rumpf):
+    """Welle S87 (Kit-BL-607): je Text in \u201e…\u201c aus der Schnittstelle (Abschnitt wie bei wortlaut, Leerraum zu
+    einem Leerzeichen) die Menge der Dateien, die sein Punkt der Liste zuerst in Backticks nennt, etwa src/index.php in
+    \u201e- `src/index.php`: … \u201eNeuer Eintrag\u201c …\u201c. Ein Punkt beginnt am Zeilenanfang mit -, * oder + und
+    Leerraum; die Zeilen danach gehören zu ihm, auch eingerückte Punkte, bis zum nächsten oder bis zu einem Absatz ohne
+    Einrückung nach einer Leerzeile. Text außerhalb der Punkte und Zäune zählen nicht. Ein Text ohne Datei in seinem
+    Punkt fehlt; nennen ihn zwei Punkte mit verschiedenen Dateien, hat er beide."""
+    je, punkt, drin, zaun, leer = {}, None, False, None, False
+
+    def abschliessen():
+        text = "\n".join(punkt or [])
+        datei = _DATEI_IM_PUNKT.search(text)
+        if datei:
+            for m in _ZITAT.finditer(text):
+                je.setdefault(" ".join(m.group(1).split()), set()).add(datei.group(1))
+
+    for zeile in rumpf.replace("\r\n", "\n").split("\n"):
+        if zaun is not None:
+            if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
+                zaun = None
+        elif not drin:
+            drin = zeile.strip() == SCHNITTSTELLE or zeile.startswith(SCHNITTSTELLE + " ")
+        elif zeile.startswith("## "):
+            break
+        elif _ZAUN.match(zeile):
+            zaun = _ZAUN.match(zeile).group(1)
+        elif _PUNKT.match(zeile):
+            abschliessen()
+            punkt = [zeile]
+        elif leer and zeile.strip() and not zeile[0].isspace():
+            abschliessen()
+            punkt = None
+        elif punkt is not None:
+            punkt.append(zeile)
+        if zaun is None:
+            leer = not zeile.strip()
+    abschliessen()
+    return je
+
+
+# Welle S87 (Kit-BL-612): ein Name einer Funktion aus der Schnittstelle, in Backticks mit Klammer, etwa eintraege in
+# `eintraege(PDO $db): array`. Im Feld (Kaskade 2) verschrieb das lokale Modell einen solchen Namen achtmal in Folge, im
+# Schnitt wie im Code, in sechs Formen um ein oder zwei Buchstaben daneben, auch nach zwei Runden mit dem roten Test;
+# der Plan hielt nach 32 Minuten an.
+_NAME_MIT_KLAMMER = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*)\(")
+_AUFRUF = re.compile(r"(?<![\w$>:\\])([A-Za-z_]\w*)\s*\(")
+
+
+def namen(rumpf):
+    """Welle S87 (Kit-BL-612): die Namen der Funktionen, die die Schnittstelle in Backticks mit Klammer nennt (Abschnitt
+    wie bei wortlaut, ohne Zäune), als Menge."""
+    gefunden, drin, zaun = set(), False, None
+    for zeile in rumpf.replace("\r\n", "\n").split("\n"):
+        if zaun is not None:
+            if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
+                zaun = None
+        elif not drin:
+            drin = zeile.strip() == SCHNITTSTELLE or zeile.startswith(SCHNITTSTELLE + " ")
+        elif zeile.startswith("## "):
+            break
+        elif _ZAUN.match(zeile):
+            zaun = _ZAUN.match(zeile).group(1)
+        else:
+            gefunden.update(_NAME_MIT_KLAMMER.findall(zeile))
+    return gefunden
+
+
+def _abstand(a, b, grenze):
+    """Wie viele Zeichen man einfügt, löscht oder tauscht, um a in b zu verwandeln (Levenshtein); über grenze nur
+    grenze + 1."""
+    if abs(len(a) - len(b)) > grenze:
+        return grenze + 1
+    vorher = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        jetzt = [i]
+        for j, y in enumerate(b, 1):
+            jetzt.append(min(vorher[j] + 1, jetzt[j - 1] + 1, vorher[j - 1] + (x != y)))
+        if min(jetzt) > grenze:
+            return grenze + 1
+        vorher = jetzt
+    return vorher[-1]
+
+
+def naechster_name(name, namen_):
+    """Welle S87 (Kit-BL-612): der Name aus namen_, den name knapp verfehlt (um ein Zeichen bei einem Namen unter acht
+    Zeichen, sonst um höchstens zwei), wenn es genau einen gibt; sonst None. Ein Name aus namen_ verfehlt keinen."""
+    if name in namen_:
+        return None
+    nah = [n for n in namen_ if _abstand(name, n, 1 if len(n) < 8 else 2) <= (1 if len(n) < 8 else 2)]
+    return nah[0] if len(nah) == 1 else None
+
+
+_ZAUN_GANZ = re.compile(r"^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def namen_richten(text, namen_, bekannt=frozenset(), maske=None):
+    """Welle S87 (Kit-BL-612): text mit jedem Namen einer Funktion im Code, der einen Namen aus namen_ knapp verfehlt
+    (naechster_name), durch diesen ersetzt. Gelesen wird der Code in den Zäunen über maske(code), seine Maske (gleich
+    lang, Zeichenketten und Kommentare als Leerzeichen): Ein Name zählt vor einer Klammer, ohne $, -> und :: davor; so
+    bleibt etwa der Name einer Tabelle im SQL (INSERT INTO eintrag (…)) unberührt. Ersetzt wird im Code an genau
+    diesen Stellen, außerhalb der Zäune nur die Form name(. Ohne maske oder ohne Maske eines Codes ändert sich daran
+    nichts. Ein Name aus bekannt (etwa aus dem Code des Projekts) bleibt, ebenso einer, dessen richtiger Name im Code
+    schon vor einer Klammer steht: Dann sind es zwei Funktionen. Liefert (Text, {alt: neu})."""
+    zaeune = [(m.start(2), m.end(2), m.group(2)) for m in _ZAUN_GANZ.finditer(text)]
+    masken = [maske(code) if maske else None for _, _, code in zaeune]
+    masken = [m if m is not None and len(m) == len(code) else None for m, (_, _, code) in zip(masken, zaeune)]
+    gefunden = {n for m in masken if m for n in _AUFRUF.findall(m)}
+    tausch = {}
+    for m in sorted(gefunden):
+        n = None if m in bekannt else naechster_name(m, namen_)
+        if n and n not in gefunden:
+            tausch[m] = n
+    if not tausch:
+        return text, {}
+    muster = re.compile(r"(?<![\w$>:\\])(" + "|".join(re.escape(m) for m in tausch) + r")(?=\s*\()")
+    prosa = re.compile(r"(?<![\w$])(" + "|".join(re.escape(m) for m in tausch) + r")(?=\()")
+    teile, vorne = [], 0
+    for (von, bis, code), maske_ in zip(zaeune, masken):
+        teile.append(prosa.sub(lambda x: tausch[x.group(1)], text[vorne:von]))
+        if maske_ is None:
+            teile.append(code)
+        else:
+            stuecke, k = [], 0
+            for x in muster.finditer(maske_):
+                stuecke += [code[k:x.start(1)], tausch[x.group(1)]]
+                k = x.end(1)
+            teile.append("".join(stuecke) + code[k:])
+        vorne = bis
+    teile.append(prosa.sub(lambda x: tausch[x.group(1)], text[vorne:]))
+    return "".join(teile), tausch
 
 
 def _zeichenketten(code, sprache="python"):

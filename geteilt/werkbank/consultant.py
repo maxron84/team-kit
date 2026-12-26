@@ -990,6 +990,15 @@ EXIT_BEDEUTUNG = {
     130: "abgebrochen mit Strg+C",
 }
 NORMAL = {"plan": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
+# Welle S87 (Kit-BL-609): Hielt plan am Wortlaut, fuhr der Berater im Feld (Kaskade 2) denselben Plan unverändert noch
+# einmal, weil er es für einen Fehler des Modells hielt; die Texte standen aber im HTML der Seite, das der Abgleich nicht
+# sah (Kit-BL-605), und jeder Lauf kostete rund 12 Minuten. Der Satz steht nur nach so einem Halt im Hinweis.
+WORTLAUT_HALT = ("Hielt plan am Wortlaut, nennt das Protokoll Texte aus „…“ im Auftrag, die kein Code des Entwurfs "
+                 "Zeichen für Zeichen trägt. Such jeden im Entwurf unter === STUFEN ===. Steht er dort Zeichen für "
+                 "Zeichen, liegt es am Kit: Fahr denselben Befehl nicht noch einmal, leg es dem Menschen vor; er meldet "
+                 "es mit ./kit-melden.sh. Fehlt er dort, prüf seine Form im Auftrag: Ein Wert darin braucht einen "
+                 "Platzhalter wie {name}, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor "
+                 "(Kit-BL-606). Stimmt die Form, lag es am Modell.")
 # Welle S65 (Kit-BL-554): nach einem Frank-Fix, statt der Sätze über die Kaskade
 FRANKFIX_ENDE = ("Der Frank-Fix ist zu Ende. Sag dem Menschen je Fehler in einem Satz, was herauskam (die Zeilen "
                  "Fehler <n> im Terminal: behoben mit dem Fund, kein Fund, oder an Axel oder an ihn), und zeig ihm das "
@@ -1439,6 +1448,9 @@ class Fahrer:
             teile.append(f"Protokoll des Laufs{davor}: " + "; ".join(zeilen) + ".")
         else:
             teile.append("Im Protokoll der Werkbank steht dazu nichts Neues.")
+        if not normal and not abgebrochen and any(str(e.get("grund") or "").startswith("Wortlaut nach")
+                                                  for e in eintraege or []):
+            teile.append(WORTLAUT_HALT)  # Welle S87 (Kit-BL-609)
         if lage.get("schritt"):
             teile.append(f"stand sagt jetzt: {lage['schritt']}"
                          + (f" Befehl: {lage['zeile']}" if lage.get("zeile") else ""))

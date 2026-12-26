@@ -13,11 +13,12 @@ set_error_handler(static function (int $nummer, string $text, string $datei, int
 
 const FORM = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
 
-// Die Verbindung zur Datenbank des Tests (DB_DSN, DB_BENUTZER, DB_PASSWORT aus der Umgebung)
+// Die Verbindung zur Datenbank des Tests (DB_DSN, DB_BENUTZER, DB_PASSWORT aus der Umgebung). Ohne db= setzt
+// phpbruecke.py DB_DSN auf keine Datenbank (OHNE_DB, Kit-BL-611); das zählt hier wie kein DB_DSN.
 function bruecke_verbindung(): PDO
 {
     $dsn = getenv('DB_DSN');
-    if ($dsn === false || $dsn === '') {
+    if ($dsn === false || $dsn === '' || str_contains($dsn, 'phpbruecke-ohne-db')) {
         throw new RuntimeException('Die Brücke hat keine Datenbank: with datenbank() as db, dann rufe(..., db=db)');
     }
     return new PDO($dsn, getenv('DB_BENUTZER') ?: 'root', getenv('DB_PASSWORT') ?: '', [
