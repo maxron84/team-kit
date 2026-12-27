@@ -775,6 +775,60 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S91 — Was das erste Projekt in PHP am Schluss noch zeigte (gebaut am 2026-12-27)
+
+**Der Auftrag des Owners** (2026-12-27, nachmittags, wörtlich): „Ich mache hier nicht mehr weiter, der Consultant ist
+angehalten. Du darfst den neuesten Lauf analysieren und handeln. Außerdem brauche ich Hilfe bei der Kostenaufstellung
+des lokalen Teamkits, also die Energiekosten, wo finde ich diese? Steht es im Howto? Wenn ja, mir sagen wo. Als
+letztes darfst du die noch fehlenden Erkenntnisse aus diesem Feldprojekt ins Teamkit zurückspielen und dieses
+Feldprojekt so dann löschen, auch die MariaDb Datenbank nicht vergessen, du sollst ins Howto schreiben wie das
+folgende geht, und zwar die MariaDb engine installieren einrichten deaktivieren löschen, su Tätigkeit, wird per Hand
+erledigt, merke dir dass du mir das auch in den Chat schreiben sollst bei der letzten Nachricht vor meiner Freigabe.
+Dann bereitest du alles vor für das nächste Feldprojekt und wartest auf meine Freigabe, Training des Teamkits nimmst
+du selbständig vor, soweit ich weiß kommen Dart und Flutter dran. Du kennst den Weg. Alles in der Reihenfolge
+ausführen. Ich melde mich zurück in entsprechender Erwartungshaltung.“
+
+Kurz davor, während Kaskade 4 lief: „Es ist fleißig am werkeln , aber ich glaube ich wurde als Nutzer garnicht mehr
+gefragt ob ich die Kaskade automatisch durchlaufen lassen möchte.“
+
+**Der Lauf** (`Feld N`, Kaskade 4, 14:07 bis 14:47): der Plan im ersten Versuch (1051 s), vier Stufen im ersten
+Versuch, drei Fixes von Frank, 81 Tests grün. Zwei der drei Funde waren echt. Der dritte war ein Fehlalarm, und Frank
+baute ihn ein: Seither steht hinter zwei Links die Nummer des Eintrags.
+
+**Gebaut:**
+
+- **Die Frage vor jeder Kaskade** (`BL-637`). Der Vermittler sah nur das letzte A des Menschen, nicht, worauf es
+  antwortete. Jetzt liest er die Frage davor. War es eine andere, fährt er nicht und gibt dem Berater Satz und Frage
+  wörtlich in die Hand. Nachgestellt am Verlauf aus dem Feld; 25 Mutationen, jede bemerkt.
+- **Der Fehlalarm** (`BL-638`). Ursache war die Kette Auftrag, Naht, Harry: Die Naht ließ die Adresse der Links weg.
+  Die Gegenprobe kennt jetzt den Fall und ein paar Tatsachen je Sprache, jede an der Sprache selbst nachgeprüft.
+  Zuerst sollte das Modell die Adressen in den Fokus übernehmen: Das half jedes Mal, kostete aber je Plan rund 50 s
+  Denken (129 und 132 s vorher, 188 und 177 s nachher). Mit niedriger Denkstufe waren es 135 bis 151 s, einer von drei
+  Versuchen kam nicht in Form. Darum trägt das Kit sie jetzt selbst ein, ohne Modell.
+- **Was der Strom kostet** (`BL-422`, seit dem 2026-12-11 offen). Die Karte zählt ihre Energie selbst; jede Anfrage
+  und jedes Laden liest den Zähler vorher und nachher. Gemessen unter Last: 352 W. Für `Feld N` nachgerechnet, mit 35
+  Cent je kWh und nur für die Karte: Kaskade 1 4,0 Cent, Kaskade 2 36,4 Cent, Kaskade 3 4,2 Cent, Kaskade 4 9,9 Cent,
+  die Gespräche 5,1 Cent, zusammen 4 h 51 min, 1,71 kWh und rund 60 Cent.
+- **Die Zeilen für root** (`BL-639`). Beim Schreiben des Abschnitts über MariaDB fiel auf, dass `su -c "apt …"` unter
+  Debian abbricht. Jede Zeile des Abschnitts ist nachgesehen, die zum Löschen einer Datenbank an einem Server zum
+  Wegwerfen gefahren. `apt autoremove` hätte auf dieser Maschine auch rsync, pv, Teile des Grafiktreibers und alte
+  Kernel mitgenommen (nur simuliert); davor warnt das Howto.
+- **Übliche Schreibweisen** (`BL-640`). Die Absturzprobe tippt dieselbe Zahl auf drei Arten. Am Stand nach Kaskade 2
+  findet sie den Fehler, den der Owner in der Handabnahme fand, in 1,4 s; am letzten Stand meldet sie nichts.
+- **Die Daten des Menschen** (`BL-641`, `BL-642`). Vor der ersten Stufe jeder Kaskade gesichert, auf ein ja
+  zurückgeholt, ohne root. Der Test dazu fand einen echten Fehler, bevor es jemand benutzte: Zweimal Zurückholen in
+  derselben Sekunde hätte die eben entstandene Sicherung überschrieben.
+- **Kleines** (`BL-643`): ein Beispiel ohne „etwa“, der Start einer Seite in JavaScript, und ein Testserver, der
+  seinen Lauf überlebte.
+
+Nicht gebaut, vermerkt: Ob der neue Code eine vorhandene Datenbank mitnimmt, rechnet das Kit weiter nur in PHP mit
+MariaDB nach (`altbestand.py`); für sqlite in Python sagt es die Karte. Und der Fokus eines Plans denkt weiter rund
+130 s.
+
+Geprüft vor dem Commit, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`, 69 s;
+Werkbank 4113 grün, 109 s); dieselbe Werkbank-Suite, als wäre MariaDB gelöscht (4050 grün, 76 übersprungen); 57
+Mutationen, eine blieb zuerst unbemerkt und hat jetzt ihre Prüfung.
+
 ## S90a — Frank darf eine Seite ändern, auch wenn der Fund eine Funktion nennt (gebaut am 2026-12-27)
 
 In der Probe der nächsten Kaskade (siehe S90) fand Marv, dass die neue Seite zum Löschen nicht prüft, ob es den

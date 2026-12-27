@@ -64,9 +64,11 @@ def _kein_lm_studio(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def _keine_messung_der_maschine(tmp_path, monkeypatch):
     """Kein Test liest die Karte der Maschine oder schreibt ihren Verlauf (K27): nvidia-smi zeigt ins Leere,
-    der Verlauf des Stresstests liegt im Wegwerf-Ordner. Ein Test, der sie braucht, setzt eine Attrappe. Ebenso die
+    der Verlauf des Stresstests liegt im Wegwerf-Ordner, und der Zähler für den Strom ist aus (Welle S91). Ein Test, der
+    sie braucht, setzt eine Attrappe. Ebenso die
     Daten der Maschine (WERKBANK_HEIM, Welle S5d): Datensaetze, Arbeitsordner und Messlauf nie unter ~/.werkbank."""
     monkeypatch.setenv("WERKBANK_NVIDIA_SMI", str(tmp_path / "kein-nvidia-smi-im-test" / "nvidia-smi"))
+    monkeypatch.setenv("WERKBANK_STROMZAEHLER", "aus")
     monkeypatch.setenv("WERKBANK_VERLAUF", str(tmp_path / "stresstest-verlauf.jsonl"))
     monkeypatch.setenv("WERKBANK_HEIM", str(tmp_path / "werkbank-heim"))
 

@@ -28,8 +28,16 @@ WAS ES TUT
     Exit 0 die Datenbank steht · 2 Aufruf falsch oder kein Projekt in PHP · 3 MariaDB, ihr Server, PHP oder sein
     Treiber fehlt · 5 einstellungen.ini passt nicht (löschen, neu fahren) · 46 an dich: die Zeile als root.
 
+DIE DATEN DES MENSCHEN (Welle S91, Kit-BL-641)
+    Seit Welle S90 ändern spätere Kaskaden auch die Tabellen, in denen schon etwas steht. Bevor die erste Stufe einer
+    Kaskade gebaut wird, also bevor neuer Code sie anfasst, sichert vor_kaskade sie darum nach
+    <Notizordner>/datenbank/vor-kaskade-<N>.sql (nie in git, nur für den Besitzer lesbar, die neuesten SICHERUNGEN).
+    `werkbank.py datenbank zurueck [<Name>]` spielt eine zurück und sichert vorher, was dann noch darin steht;
+    `werkbank.py datenbank sichern` sichert von Hand. Beides mit dem Benutzer des Projekts, ohne root.
+
     Für die Tests: WERKBANK_MARIADB_SOCKET, der Socket des Servers (sonst der erste aus SOCKETS, den es gibt).
 """
+import itertools
 import os
 import re
 import secrets
@@ -38,8 +46,11 @@ import shutil
 import string
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
+import strom
 import wege
 
 DATEI = "einstellungen.ini"
@@ -47,9 +58,16 @@ SQL_DATEI = "einstellungen.sql"
 SOCKETS = ("/run/mysqld/mysqld.sock", "/var/run/mysqld/mysqld.sock", "/var/lib/mysql/mysql.sock", "/tmp/mysql.sock")
 EXIT_OK, EXIT_AUFRUF, EXIT_FEHLT, EXIT_EINSTELLUNGEN, EXIT_AN_DICH = 0, 2, 3, 5, 46
 PAKETE = "apt install -y mariadb-server php-mysql"
+ANSCHALTEN = "systemctl enable --now mariadb"
 BEFEHL = "python3 team/werkbank/werkbank.py datenbank"
 # Die Gruppen, die unter Debian und Ubuntu (sudo), Fedora und Arch (wheel) sowie älteren Ubuntu (admin) sudo erlauben.
 ADMIN_GRUPPEN = ("sudo", "wheel", "admin")
+AUFRUF = "Aufruf: werkbank.py datenbank [sichern | zurueck [<Name>]] (im Ordner eines Projekts in PHP)"
+SICHERUNGEN = 6  # so viele bleiben liegen, die neuesten
+VOR_ZURUECK = "vor-dem-zurueckspielen"
+TABELLEN_WEG = (b"SELECT CONCAT('DROP ', IF(table_type = 'VIEW', 'VIEW', 'TABLE'), ' `', "
+                b"REPLACE(table_name, '`', '``'), '`;') FROM information_schema.tables "
+                b"WHERE table_schema = DATABASE();")
 NAME = re.compile(r"[a-z0-9_]{1,32}")
 KENNWORT = re.compile(r"[A-Za-z0-9]{12,64}")
 # Dieselbe Zeile wie werkbank_gitignore im Installer (dort ohne Umlaute)
@@ -144,8 +162,18 @@ def darf_sudo():
 
 def als_root(befehl):
     """Wie der Mensch befehl selbst als root fährt: mit sudo, wenn er darf, sonst mit su -c (fragt nach dem Passwort
-    von root). Das Kit zeigt die Zeile nur; fahren tut sie der Mensch."""
-    return f"sudo {befehl}" if darf_sudo() else f'su -c "{befehl}"'
+    von root). Das Kit zeigt die Zeile nur; fahren tut sie der Mensch. apt bekommt su mit Strich (Welle S91,
+    Kit-BL-639): Ohne ihn behält root den Suchpfad des Menschen, unter Debian ohne /usr/sbin, und dpkg bricht ab
+    („2 expected programs not found in PATH“). Alles andere geht ohne Strich; mit ihm stünde root in seinem eigenen
+    Ordner statt in dem des Projekts."""
+    if darf_sudo():
+        return f"sudo {befehl}"
+    return f'su {"- " if befehl.startswith("apt ") else ""}-c "{befehl}"'
+
+
+def server_installiert():
+    """Ob der Server von MariaDB auf der Maschine liegt, ob er läuft oder nicht."""
+    return bool(shutil.which("mariadbd", path=os.environ.get("PATH", "") + os.pathsep + "/usr/sbin:/usr/local/sbin"))
 
 
 def wer_fragt():
@@ -184,13 +212,125 @@ def _pdo_mysql():
     return "pdo_mysql" in lauf.stdout.split()
 
 
-def _schreiben(pfad, text):
-    """Nur für den Besitzer lesbar, von Anfang an (auch eine Datei, die schon lag)."""
+def _schreiben(pfad, inhalt):
+    """Nur für den Besitzer lesbar, von Anfang an (auch eine Datei, die schon lag); inhalt ist Text oder Bytes."""
     fd = os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     if hasattr(os, "fchmod"):
         os.fchmod(fd, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    with os.fdopen(fd, "wb") as f:
+        f.write(inhalt if isinstance(inhalt, bytes) else inhalt.encode("utf-8"))
+
+
+# --- Die Daten des Menschen sichern und zurückspielen (Welle S91, Kit-BL-641) ----------------------------------------
+
+def _zugang(wurzel):
+    """(Name der Datenbank, eine Datei mit dem Zugang für mariadb und mariadb-dump als Text); None ohne eine
+    einstellungen.ini, wie dieser Befehl sie schreibt."""
+    ini = Path(wurzel) / DATEI
+    werte = ini_lesen(ini) if ini.is_file() else None
+    sock = re.search(r'unix_socket=([^;"\n]+)', ini.read_text(encoding="utf-8")) if werte else None
+    if not sock:
+        return None
+    return werte[0], f'[client]\nuser="{werte[1]}"\npassword="{werte[2]}"\nsocket="{sock.group(1)}"\n'
+
+
+def _fahren(zugang, programme, *argumente, eingabe=None):
+    """Fährt das erste der programme, das es gibt, mit dem Zugang; das Passwort steht nie in der Befehlszeile. Liefert
+    die Ausgabe in Bytes; DatenbankFalsch, wenn es scheitert."""
+    programm = next((p for p in map(shutil.which, programme) if p), None)
+    if programm is None:
+        raise DatenbankFalsch(EXIT_FEHLT, f"{programme[0]} fehlt")
+    try:
+        with tempfile.TemporaryDirectory(prefix="werkbank-datenbank-") as ordner:
+            datei = Path(ordner) / "zugang.cnf"
+            _schreiben(datei, zugang)
+            lauf = subprocess.run([programm, f"--defaults-file={datei}", "--default-character-set=utf8mb4", *argumente],
+                                  input=eingabe, capture_output=True, timeout=300, check=False)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise DatenbankFalsch(EXIT_FEHLT, f"{programme[0]} lief nicht: {type(e).__name__}") from None
+    if lauf.returncode != 0:
+        raise DatenbankFalsch(EXIT_FEHLT, " ".join(lauf.stderr.decode("utf-8", "replace").split())[:300]
+                              or f"{programme[0]} endet mit Exit {lauf.returncode}")
+    return lauf.stdout
+
+
+def sicherungen(wurzel):
+    """Die Sicherungen, die neueste zuerst."""
+    return sorted((strom.notizen(wurzel) / "datenbank").glob("*.sql"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
+
+
+def _freier_name(wurzel, anfang):
+    """<anfang>-<Zeit>, mit einer Zahl dahinter, wenn es ihn schon gibt: So überschreibt keine Sicherung eine andere."""
+    da, name = {p.stem for p in sicherungen(wurzel)}, f"{anfang}-{time.strftime('%Y%m%d-%H%M%S')}"
+    return next(n for n in itertools.chain([name], (f"{name}-{k}" for k in itertools.count(2))) if n not in da)
+
+
+def sichern(wurzel, name, neu=True):
+    """Sichert die Datenbank zum Ausprobieren nach <Notizordner>/datenbank/<name>.sql: (Pfad oder None, Satz). Ohne
+    einstellungen.ini oder ohne eine Tabelle darin (None, ""). Ohne neu bleibt eine, die es schon gibt."""
+    zugang, ziel = _zugang(wurzel), strom.notizen(wurzel) / "datenbank" / f"{name}.sql"
+    if zugang is None:
+        return None, ""
+    if ziel.is_file() and not neu:
+        return ziel, ""
+    try:
+        text = _fahren(zugang[1], ("mariadb-dump", "mysqldump"), "--single-transaction", "--skip-lock-tables",
+                       "--no-tablespaces", "--hex-blob", zugang[0])
+    except DatenbankFalsch as e:
+        return None, f"Deine Daten sind nicht gesichert: {e} (Kit-BL-641)"
+    if b"CREATE TABLE" not in text:
+        return None, ""
+    try:
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        neben = ziel.with_suffix(".neu")
+        _schreiben(neben, text)
+        neben.replace(ziel)
+        for alt in sicherungen(wurzel)[SICHERUNGEN:]:
+            alt.unlink(missing_ok=True)
+    except OSError as e:
+        return None, f"Deine Daten sind nicht gesichert: {e} (Kit-BL-641)"
+    return ziel, f"Deine Daten sind gesichert: {ziel.name} (zurück: {BEFEHL} zurueck)"
+
+
+def vor_kaskade(wurzel, plan, stufe):
+    """bau ruft es vor jeder Stufe: Vor der ersten Stufe einer Kaskade sichert es neu, vor einer späteren nur, wenn noch
+    keine Sicherung da ist. Liefert den Satz für den Menschen; leer, wenn es nichts zu sichern gab."""
+    m = re.search(r"team-kaskade-(\d+)-", str(plan))
+    return sichern(wurzel, f"vor-kaskade-{m.group(1)}", neu=stufe == 1)[1] if m else ""
+
+
+def zur_handabnahme(wurzel):
+    """Die Zeile, mit der handabnahme dem Berater sagt, was er tut, wenn dem Menschen nach einer Kaskade Daten fehlen;
+    leer ohne Sicherung."""
+    da = [p for p in sicherungen(wurzel) if p.stem.startswith("vor-kaskade-")]
+    if not da:
+        return ""
+    return (f"Seine Daten von vor der Kaskade sind gesichert ({da[0].name}). Fehlt ihm etwas, was vorher da war, oder "
+            "steht etwas Falsches darin, schlägst du ihm vor, sie zurückzuholen; erst auf sein ja fährst du "
+            f"{BEFEHL} zurueck {da[0].stem}. Was bis dahin darin steht, sichert der Befehl vorher (Kit-BL-641).")
+
+
+def zurueck(wurzel, name="", ausgabe=print):
+    """Spielt eine Sicherung zurück, ohne name die neueste, die nicht selbst beim Zurückspielen entstand; was jetzt in
+    der Datenbank steht, sichert es vorher. Danach steht darin genau die Sicherung: Eine Tabelle, die erst später
+    dazukam, ist weg. Der Exit-Code, oder DatenbankFalsch."""
+    da = {p.stem: p for p in sicherungen(wurzel)}
+    zugang = _zugang(wurzel)
+    if zugang is None or not da:
+        raise DatenbankFalsch(EXIT_FEHLT, "Es gibt keine Sicherung. Das Kit legt eine an, bevor es eine Kaskade baut.")
+    name = name.removesuffix(".sql") or next((n for n in da if not n.startswith(VOR_ZURUECK)), next(iter(da)))
+    if name not in da:
+        raise DatenbankFalsch(EXIT_AUFRUF, f"Die Sicherung {name} gibt es nicht. Es gibt: {', '.join(da)}.")
+    text, vom = da[name].read_bytes(), time.strftime("%d.%m.%Y %H:%M", time.localtime(da[name].stat().st_mtime))
+    jetzt, satz = sichern(wurzel, _freier_name(wurzel, VOR_ZURUECK))
+    if satz and jetzt is None:
+        raise DatenbankFalsch(EXIT_FEHLT, f"{satz} Darum ist nichts zurückgespielt.")
+    spaeter = _fahren(zugang[1], ("mariadb", "mysql"), "--skip-column-names", "--raw", zugang[0], eingabe=TABELLEN_WEG)
+    _fahren(zugang[1], ("mariadb", "mysql"), zugang[0], eingabe=b"SET FOREIGN_KEY_CHECKS = 0;\n" + spaeter
+            + b"SET FOREIGN_KEY_CHECKS = 1;\n" + text)
+    ausgabe(f"Zurückgespielt: {name}, der Stand vom {vom}."
+            + (f" Was bis eben darin stand, liegt daneben: {BEFEHL} zurueck {jetzt.stem}" if jetzt else ""))
+    return EXIT_OK
 
 
 def _gitignore(wurzel):
@@ -220,8 +360,12 @@ def fuehren(wurzel, ausgabe=print):
     werkzeug, wessen = wer_fragt()
     apt = (f"Installieren darf nur root, das machst du selbst ({werkzeug} fragt nach {wessen}): "
            f'{als_root(PAKETE)}; echo "Exit $?"')
+    if not socket_pfad() and server_installiert():  # Welle S91 (Kit-BL-639): abgeschaltet, nicht weg
+        raise DatenbankFalsch(EXIT_FEHLT, "MariaDB ist installiert, ihr Server läuft aber nicht. Anschalten darf ihn "
+                                          f"nur root, das machst du selbst ({werkzeug} fragt nach {wessen}): "
+                                          f'{als_root(ANSCHALTEN)}; echo "Exit $?"')
     if not socket_pfad():
-        raise DatenbankFalsch(EXIT_FEHLT, f"MariaDB fehlt oder ihr Server läuft nicht. {apt}")
+        raise DatenbankFalsch(EXIT_FEHLT, f"MariaDB fehlt. {apt}")
     if not _pdo_mysql():
         raise DatenbankFalsch(EXIT_FEHLT, f"PHP oder sein Treiber für MariaDB fehlt. {apt}")
     if werte is None:
@@ -240,15 +384,22 @@ def fuehren(wurzel, ausgabe=print):
 
 
 def main(werte, wurzel):
-    """Der Befehl `werkbank.py datenbank`."""
-    if werte:
-        print("Aufruf: werkbank.py datenbank (im Ordner eines Projekts in PHP)", file=sys.stderr)
+    """Der Befehl `werkbank.py datenbank [sichern | zurueck [<Name>]]`."""
+    if werte and not (werte == ["sichern"] or (werte[0] == "zurueck" and len(werte) <= 2)):
+        print(AUFRUF, file=sys.stderr)
         return EXIT_AUFRUF
     if wege.stack_oder_python(wurzel) != "php":
         print("datenbank: nur für ein Projekt in PHP (stack = \"php\" in werkbank.toml).", file=sys.stderr)
         return EXIT_AUFRUF
     try:
-        return fuehren(wurzel)
+        if werte == ["sichern"]:
+            pfad, satz = sichern(wurzel, _freier_name(wurzel, "von-hand"))
+            if pfad is None:
+                raise DatenbankFalsch(EXIT_FEHLT, satz or "Es gibt nichts zu sichern: Die Datenbank fehlt oder ist "
+                                                          "leer.")
+            print(satz)
+            return EXIT_OK
+        return zurueck(wurzel, *werte[1:]) if werte else fuehren(wurzel)
     except DatenbankFalsch as e:
         print(f"datenbank: {e}", file=sys.stderr)
         return e.code

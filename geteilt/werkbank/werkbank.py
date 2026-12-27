@@ -50,6 +50,7 @@ import planer
 import probe
 import stand
 import stresstest
+import strom
 import sweep
 import textmass
 import wissen
@@ -389,7 +390,15 @@ HILFE_ENDE = """Verben:
                                 einzutragen. Harry beginnt damit und traegt sie ein, und nach einem Frank-Fix
                                 laeuft es von selbst
                                 Exit 3: PHP oder MariaDB fehlt, oder keine Seite
-                                Exit 6: mindestens ein Absturz
+                                Exit 6: mindestens ein Absturz, oder eine Seite nimmt dieselbe Zahl nicht in
+                                jeder ueblichen Schreibweise an (1234, 1234,00 und 1.234,00)
+  strom [<cent>]                Was das lokale Modell an Strom gekostet hat, ohne Modell (Welle S91): je Kaskade
+                                und fuer die Gespraeche mit dem Berater Zeit, kWh und Cent, dazu die Summe.
+                                Gemessen ist die Grafikkarte (sie zaehlt ihre Energie selbst), nicht der Rest
+                                des Rechners. Mit einer Zahl, etwa strom 31 oder strom 31,5, setzt es vorher
+                                den Preis je kWh in Cent fuer dieses Projekt (werkbank.toml, [benchmark]
+                                strompreis, Vorgabe 0.35 Euro)
+                                Exit 3: der Preis passt nicht, oder werkbank.toml ist nicht in Ordnung
   datenbank                     Die Datenbank zum Ausprobieren eines Projekts in PHP, ohne Modell und ohne
                                 root (Welle S86): schreibt die Zugangsdaten nach einstellungen.ini und das SQL
                                 fuer root nach einstellungen.sql (beide nie in git) und zeigt die eine Zeile,
@@ -397,9 +406,16 @@ HILFE_ENDE = """Verben:
                                 danach prueft es mit PHP die Verbindung. Ruft nie sudo oder su. Der Installer
                                 faehrt es, sonst der Mensch in seinem eigenen Terminal
                                 Exit 2: Aufruf falsch oder kein Projekt in PHP
-                                Exit 3: MariaDB, ihr Server, PHP oder sein Treiber fehlt (nennt die Zeile fuer apt)
+                                Exit 3: MariaDB, PHP oder sein Treiber fehlt, oder MariaDB ist abgeschaltet (nennt
+                                die Zeile zum Installieren oder Anschalten)
                                 Exit 5: einstellungen.ini sieht anders aus, als es sie schreibt (loeschen, neu)
                                 Exit 46: an dich: die Zeile als root tippen; dahinter prueft der Befehl
+  datenbank zurueck [<name>]    Holt eine Sicherung der Daten zurueck (Welle S91), ohne name die neueste; was
+                                bis dahin darin steht, sichert es vorher. bau sichert vor der ersten Stufe jeder
+                                Kaskade nach notizen/datenbank/, die sechs neuesten bleiben. Braucht kein root
+                                Exit 2: diese Sicherung gibt es nicht (nennt die, die es gibt)
+                                Exit 3: noch keine Sicherung da, oder MariaDB laeuft nicht
+  datenbank sichern             Sichert die Daten von Hand
 
 Den Weg gibt das Kit (Skizze H, Welle S3): lokal, oder ueber OpenRouter mit --entfernt
 bzw. dem Schalter WERKBANK_OPENROUTER. werkbank.toml im Projektordner traegt keinen Weg,
@@ -441,6 +457,8 @@ Umgebungsvariablen (Vorgabe in Klammern):
                     Arbeitsordner des Messstands (~/.werkbank)
   WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl
   WERKBANK_NVIDIA_SMI  nvidia-smi fuer den Messkern (nvidia-smi aus dem PATH)
+  WERKBANK_STROMZAEHLER  aus: strom misst nichts; sonst eine Datei mit dem Stand in Millijoule (leer: der
+                    Zaehler der Karte; fuer die Tests)
   WERKBANK_SHELLCHECK  shellcheck fuer die Mindestqualitaet in bau (shellcheck aus dem PATH)
   WERKBANK_RUFF     ruff fuer die Mindestqualitaet in bau (ruff aus dem PATH)
   WERKBANK_SUCHE_URL  Adresse der Suche fuer suche (https://html.duckduckgo.com/html/; fuer die Tests)
@@ -556,6 +574,8 @@ def _parser():
     se.add_argument("werte", nargs="*", metavar="seite")  # Welle S90 (Kit-BL-629)
     se.add_argument("--ohne-datenbank", action="store_true", dest="ohne_datenbank")
     verben.add_parser("absturzprobe", add_help=False, help="Jede Seite (php) mit extremen Eingaben, ohne Modell")
+    sm = verben.add_parser("strom", add_help=False, help="Was das lokale Modell an Strom kostet, ohne Modell")
+    sm.add_argument("werte", nargs="*")
     db = verben.add_parser("datenbank", add_help=False, help="Datenbank zum Ausprobieren (php) anlegen, ohne Modell")
     db.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S86 (Kit-BL-602)
     return parser
@@ -1094,8 +1114,8 @@ def _suite(wurzel):
 
 
 def main(argv=None):
-    for strom in (sys.stdout, sys.stderr):
-        strom.reconfigure(errors="replace")
+    for ausgabe in (sys.stdout, sys.stderr):
+        ausgabe.reconfigure(errors="replace")
     parser = _parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.verb == "einstellen":
@@ -1180,6 +1200,8 @@ def main(argv=None):
         return absturzprobe.seite_main(args.werte, Path(os.getcwd()), args.ohne_datenbank)
     if args.verb == "absturzprobe":
         return absturzprobe.main(Path(os.getcwd()))
+    if args.verb == "strom":
+        return strom.main(args.werte, Path(os.getcwd()))
     parser.print_help()
     return EXIT_OK
 

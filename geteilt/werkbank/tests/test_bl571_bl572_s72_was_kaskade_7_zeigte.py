@@ -24,6 +24,7 @@ import aushaertung
 import consultant
 import planer
 import selbstpruefung
+import stand
 
 NUR_LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 KIT = Path(consultant.__file__).resolve().parents[2]
@@ -106,7 +107,8 @@ def test_mit_b_wie_bisher(git_repo, monkeypatch):
 def test_der_frank_fix_wie_bisher(git_repo, monkeypatch):
     zeile = "exit 6  # python3 team/werkbank/werkbank.py frankfix" + aushaertung.ENDE["bash"]
     fahrer = _fahrer(git_repo, monkeypatch, zeile)
-    fahrer.eingabe_merken(_mensch("A"))
+    # seit Welle S91 (Kit-BL-637) mit seiner eigenen Frage: Die der Kaskade gibt ihn nicht frei
+    fahrer.eingabe_merken([{"role": "assistant", "content": stand.FRAGE_BLOCK_FRANKFIX}, _mensch("A")[-1]])
     assert fahrer.annehmen()[0] is True
     assert fahrer.ein_lauf(_Halter(), fahrer.naechster()) == 6
     ok, text = fahrer.annehmen()

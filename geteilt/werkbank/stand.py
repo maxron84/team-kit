@@ -68,6 +68,7 @@ import doppel
 import handabnahme
 import kitpfade
 import planer
+import strom
 
 ENDGUELTIG = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
 
@@ -550,8 +551,10 @@ FRAGE_BLOCK = f"**{FRAGE}**\n" + "\n".join(f"- {antwort}" for antwort in ANTWORT
 SELBST = ("Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, genau in diesen vier Zeilen:\n"
           f"{FRAGE_BLOCK}\n"
           "Auf A, B oder ja: werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Gilt seine "
-          "Freigabe A dieser Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal. Vor den "
-          "vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber (Kit-BL-494).")
+          "Freigabe A dieser Kaskade noch (der letzte Hinweis des Kits sagt es), fragst du nicht noch einmal. Sonst "
+          "fragst du immer: Sein A auf eine andere Frage, etwa wie etwas gebaut wird, ist keine Freigabe, und das Kit "
+          "lehnt den Lauf dann ab (Kit-BL-637). Fragt er zurück, erklärst du es ihm und stellst die vier Zeilen noch "
+          "einmal. Vor den vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber (Kit-BL-494).")
 
 # Welle S65 (Kit-BL-554): Vor dem ersten Frank-Fix im Feld stellte der Berater die Frage mit „ja, und die Kaskade
 # weiter bis zum Ende“. Der Owner: „Die Antwort muss schon Frankfix spezifisch sein und nicht einfach generisch
@@ -565,8 +568,9 @@ ANTWORTEN_FRANKFIX = ("**A** — ja, fahr den Frank-Fix; ich halte nur an, wenn 
 FRAGE_BLOCK_FRANKFIX = f"**{FRAGE_FRANKFIX}**\n" + "\n".join(f"- {antwort}" for antwort in ANTWORTEN_FRANKFIX)
 SELBST_FRANKFIX = ("Selbst fahren (Kit-BL-463, Kit-BL-554): Vor dem Frank-Fix fragst du den Menschen, genau in diesen "
                    f"vier Zeilen:\n{FRAGE_BLOCK_FRANKFIX}\n"
-                   "Auf A, B oder ja: werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Vor den "
-                   "vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber, mit den Fehlern aus der "
+                   "Auf A, B oder ja: werkbank.py fahren, allein in einem Aufruf; auf C gibst du ihm die Zeile. Sein A "
+                   "auf eine andere Frage, etwa aus der Handabnahme, ist keine Freigabe (Kit-BL-637). Vor den vier "
+                   "Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber, mit den Fehlern aus der "
                    "Datei in je einer Zeile.")
 
 # Welle S46 (Kit-BL-494): Im Feld stellte der Berater die Frage in ihren vier Zeilen und sonst nichts; der Mensch
@@ -867,6 +871,11 @@ def stand(wurzel):
     print(f"Closeout: Fragen {'ja' if da['fragen'] else 'nein'}"
           + (f" (offen: {', '.join(([abschluss.KIT_ZEILE] if kit_offen else []) + [str(k) for k in offen_fragen])})"
              if kit_offen or offen_fragen else "") + f", Doc {'ja' if da['doc'] else 'nein'}")
+    if da["doc"]:  # Welle S91 (Kit-BL-422): was die Kaskade an Strom gekostet hat
+        kosten = strom.satz_kaskade(wurzel, n)
+        if kosten:
+            print(f"Strom der Kaskade {n}: {kosten}. Sag es dem Menschen in einem Satz, wenn du ihm die Kaskade "
+                  "vorlegst; die ganze Aufstellung zeigt werkbank.py strom (Kit-BL-422).")
     eskaliert, auftrag_vor = False, {}
     beweisen = not os.environ.get(OHNE_BEWEIS)  # Kit-BL-463: werkbank.py fahren braucht die Kopien nicht
     for hm, status in offene_funde(wurzel):

@@ -48,7 +48,9 @@ pflegt.
    einmal schicken. Steht dort „Aborted“, obwohl Cline den Befehl getippt hat,
    ging der Berater gleich wieder aus; den Grund zeigt das Terminal.
 3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
-   `python3 team/werkbank/werkbank.py stand`
+   `python3 team/werkbank/werkbank.py stand`. Was der Strom bisher gekostet hat,
+   zeigt `python3 team/werkbank/werkbank.py strom` (Abschnitt 7, „Was der Strom
+   kostet“).
 
 **Der Berater fährt selbst** (seit Welle S37 des Kits)
 
@@ -85,6 +87,13 @@ Was du dann siehst:
 - Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
   dem Berater zwischendurch etwas anderes, fragt er vor dem nächsten Lauf
   wieder.
+- **Jede neue Kaskade beginnt mit dieser Frage** (Welle S91), jeder Frank-Fix
+  auch. Es zählt nur deine Antwort darauf. Ein Beispiel: Der Berater fragt
+  „Wie soll die Liste sortiert sein?“, du antwortest A. Damit ist die
+  Sortierung entschieden, gestartet wird noch nichts. Erst wenn er fragt „Soll
+  ich den Befehl selbst im Terminal fahren?“ und du wieder A antwortest, läuft
+  die Kaskade los. Vergisst er die Frage, lehnt das Kit den Start ab, und er
+  holt sie nach.
 - Brichst du die Aufgabe in Cline ab, läuft der Lauf im Terminal weiter.
   Schreib danach „Weiter mit K<N>.“
 
@@ -179,9 +188,10 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 weder `sudo` noch `su`. Wo diese Anleitung etwas als root installiert, steht
 `sudo` davor. Darf dein Benutzer kein sudo (unter Debian, wenn root bei der
 Installation ein eigenes Passwort bekam; `groups` zeigt dann kein `sudo`),
-tippst du denselben Befehl mit `su -c` und fragst root: Aus
-`sudo apt install tmux` wird `su -c "apt install tmux"`, und su fragt nach dem
-Passwort von root.
+nimmst du `su`, und su fragt nach dem Passwort von root: Aus
+`sudo apt install tmux` wird `su - -c "apt install tmux"`. Den Strich hinter
+`su` braucht `apt`: Ohne ihn findet es einen Teil seiner Programme nicht und
+bricht ab.
 
 ## 1. Den Ordner anlegen
 
@@ -219,7 +229,12 @@ Installieren etwas schiefging, gehst du so vor:
    cd $HOME; Remove-Item -Recurse -Force $HOME\Projects\NAME; Test-Path $HOME\Projects\NAME
    ```
 
-4. Leg den Ordner neu an wie oben und installiere wie in Abschnitt 2. In
+4. Hatte das Projekt eine Datenbank in MariaDB, lösch auch sie. Die Zeile dafür
+   steht am Ende von Abschnitt 2, „MariaDB: installieren, einrichten,
+   abschalten, löschen“. Heißt das neue Projekt wie das alte, geht es auch
+   ohne: Das Kit richtet die Datenbank dann neu ein, die alten Daten bleiben
+   aber darin.
+5. Leg den Ordner neu an wie oben und installiere wie in Abschnitt 2. In
    Cline beginnst du danach eine neue Aufgabe; die alten gehören zum
    gelöschten Projekt.
 
@@ -464,11 +479,13 @@ Passwort bekam; `groups` zeigt dann kein `sudo`), so; su fragt nach dem
 Passwort von root:
 
 ```bash
-su -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Exit $?"
+su - -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Exit $?"
 ```
 
 Am Ende steht `Exit 0`. MariaDB läuft danach still im Hintergrund mit und
-braucht wenig Speicher.
+braucht wenig Speicher. Wie du es abschaltest oder wieder löschst, steht unter
+„MariaDB: installieren, einrichten, abschalten, löschen“ am Ende von
+Abschnitt 2.
 
 **Was der Installer anlegt.** Zwei Dateien, die du nie von Hand änderst, und
 eine Zeile in `.gitignore`:
@@ -558,6 +575,29 @@ php -S localhost:8000 -t src
 Dann öffnest du im Browser `http://localhost:8000/`. Das Terminal bleibt dabei
 offen; Strg+C beendet den Server. Genau so legt dir der Berater auch die
 Handabnahme vor (Abschnitt 6, Schritt 7).
+
+**Deine Daten sind gesichert.** Was du beim Ausprobieren einträgst, bleibt von
+Kaskade zu Kaskade stehen. Bevor das Kit eine Kaskade baut, sichert es diese
+Daten nach `notizen/datenbank/`; im Terminal steht dann etwa:
+
+```text
+> Deine Daten sind gesichert: vor-kaskade-4.sql (zurück: python3 team/werkbank/werkbank.py datenbank zurueck)
+```
+
+Fehlt nach einer Kaskade etwas, was vorher da war, sag es dem Berater, etwa:
+„Meine Einträge von gestern sind weg.“ Er schlägt dir vor, die Sicherung
+zurückzuholen, und tut es erst auf dein ja. Von Hand geht es ebenso, im Ordner
+des Projekts und ohne root:
+
+```bash
+python3 team/werkbank/werkbank.py datenbank zurueck; echo "Exit $?"
+```
+
+Danach steht in der Datenbank genau der Stand von vor der Kaskade. Was du
+seitdem eingetragen hast, ist nicht verloren: Der Befehl sichert es vorher und
+nennt dir die Zeile, mit der du es wieder holst. Das Kit behält die sechs
+neuesten Sicherungen. Mit `datenbank sichern` statt `datenbank zurueck` legst
+du selbst eine an, etwa bevor du viel löschst.
 
 **Wie ein Test aussieht.** `rufe` ruft eine Funktion, `with datenbank() as db:`
 gibt dem Test eine leere Datenbank, `abfrage` liest darin nach, und `seite`
@@ -650,6 +690,11 @@ deine Einträge fasst es nie an. Von selbst läuft es an zwei Stellen:
 
   Zu jedem Fund schreibt das Kit selbst den Test, der ihn zeigt, und Frank
   behebt ihn wie jeden anderen.
+  Dabei tippt das Kit einen Betrag auch so, wie Menschen ihn schreiben:
+  `1234`, `1234,00` und `1.234,00`. Nimmt eine Seite die eine Schreibweise an
+  und lehnt eine andere ab, meldet es das ebenso, etwa „/neu.php lehnt im Feld
+  betrag 1234,00 ab, 1234 nicht“. Verlangt dein Auftrag genau das, zählt der
+  Auftrag, und es gibt keinen Fund.
 - **Nach jedem Frank-Fix.** Meldest du „Bei 30000000 stürzt die Seite ab“,
   behebt Frank zuerst genau das. Danach probiert das Kit auch -30000000 und
   alles andere. Was dann noch abstürzt, behebt Frank gleich mit, höchstens
@@ -728,6 +773,104 @@ es verlangt, etwa: „Mit Absicht anders — tests/test_k2_stufe4.py::test_vier_
 Die Schnittstelle verlangt es („die Tabelle `buchung` hat zusätzlich die Spalte
 `kategorie`“)“. Der Berater liest das gegen. Gibt es so einen Satz nicht, gilt der
 alte Test weiter, und die neue Vorlage muss zu ihm passen.
+
+### MariaDB: installieren, einrichten, abschalten, löschen
+
+MariaDB ist ein Programm, das still im Hintergrund läuft und die Datenbanken
+aller deiner Projekte in PHP hält. Alles in diesem Abschnitt darf nur root.
+Darum machst du es von Hand; das Kit ruft keine dieser Zeilen auf. Kopier immer
+nur eine Zeile, `su` fragt dann nach dem Passwort von root.
+
+| Du willst | Zeile für dein Terminal |
+|---|---|
+| installieren | `su - -c "apt install -y mariadb-server"` |
+| nachsehen, ob sie läuft (ohne root) | `systemctl is-active mariadb` |
+| abschalten | `su -c "systemctl disable --now mariadb"` |
+| wieder anschalten | `su -c "systemctl enable --now mariadb"` |
+| nachsehen, welche Datenbanken es gibt | `su -c "mariadb -e 'SHOW DATABASES'"` |
+| ganz löschen | `su - -c "apt purge mariadb-server mariadb-client mariadb-common"` |
+
+Darf dein Benutzer `sudo`, geht es auch so: `sudo apt install -y mariadb-server`
+oder `sudo systemctl disable --now mariadb`. Den Strich in `su -` brauchen nur
+die Zeilen mit `apt`.
+
+**1. Installieren** (einmal je Rechner, unter Debian und Ubuntu):
+
+```bash
+su - -c "apt install -y mariadb-server"; echo "Exit $?"
+```
+
+Am Ende steht `Exit 0`, und MariaDB läuft schon. Nachsehen kannst du ohne root;
+die Antwort ist `active`:
+
+```bash
+systemctl is-active mariadb
+```
+
+**2. Einrichten.** An MariaDB selbst gibt es nichts einzurichten: Unter Debian
+ist sie nur von deinem Rechner aus erreichbar, und als root kommt nur root
+hinein. Jedes Projekt braucht aber eine eigene Datenbank. Dafür zeigt dir das
+Kit am Ende der Einrichtung die eine Zeile, die du kopierst (oben, „Deine
+Datenbank zum Ausprobieren“). Zeigen lässt du sie dir jederzeit wieder, im
+Ordner des Projekts:
+
+```bash
+python3 team/werkbank/werkbank.py datenbank; echo "Exit $?"
+```
+
+**3. Abschalten.** Du brauchst gerade kein Projekt mit Datenbank? Dann schaltest
+du MariaDB ab. Sie geht sofort aus und startet auch nicht mehr mit dem Rechner;
+deine Daten bleiben:
+
+```bash
+su -c "systemctl disable --now mariadb"; echo "Exit $?"
+```
+
+Danach sagt `systemctl is-active mariadb` `inactive`. Das Team kann trotzdem
+weiterbauen, denn die Tests starten ihren eigenen kleinen Server. Nur beim
+Ausprobieren im Browser steht dann „Die Datenbank ist nicht erreichbar.“ So
+schaltest du sie wieder an:
+
+```bash
+su -c "systemctl enable --now mariadb"; echo "Exit $?"
+```
+
+**4. Löschen.** Überleg zuerst, was weg soll.
+
+*Nur die Datenbank eines Projekts*, etwa weil du sein Verzeichnis gelöscht hast.
+Datenbank und Benutzer heißen beide wie der Ordner des Projekts, hier
+`meinprojekt` (aus einem Bindestrich im Namen macht das Kit einen Unterstrich):
+
+```bash
+su -c "mariadb -e 'DROP DATABASE IF EXISTS meinprojekt; DROP USER IF EXISTS meinprojekt@localhost;'"; echo "Exit $?"
+```
+
+`Exit 0` heißt: weg. Weißt du den Namen nicht mehr, sieh nach. Was
+`information_schema`, `mysql`, `performance_schema` oder `sys` heißt, gehört
+MariaDB selbst; alles andere stammt aus deinen Projekten:
+
+```bash
+su -c "mariadb -e 'SHOW DATABASES'"; echo "Exit $?"
+```
+
+*MariaDB ganz*, mit den Datenbanken aller Projekte:
+
+```bash
+su - -c "apt purge mariadb-server mariadb-client mariadb-common"; echo "Exit $?"
+```
+
+`apt` zeigt, was es entfernt, und fragt, ob es weitermachen soll: Lies die
+Liste, dann Enter. Danach fragt ein Fenster „Alle MariaDB-Datenbanken
+entfernen?“:
+
+- **Ja**: Alle Datenbanken sind weg, für immer.
+- **Nein**: Das Programm geht, die Daten bleiben unter `/var/lib/mysql`.
+  Installierst du dieselbe Version später wieder, sind sie wieder da.
+
+Nennt `apt` am Ende Pakete, die niemand mehr braucht, lass sie liegen; sie
+stören nicht. `apt autoremove` räumt nicht nur hinter MariaDB auf, sondern
+alles weg, was `apt` für überflüssig hält, manchmal auch ein Programm, das du
+selbst benutzt. PHP bleibt installiert.
 
 ## 3. Nachsehen, was eingetragen ist
 
@@ -882,8 +1025,11 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    ```
 
    Einen Text mit „etwa“ davor sucht `plan` nicht im Code; ob die Funktion
-   ihn trifft, prüft der Abnahmetest. Ohne „etwa“ hielte `plan` an. Meint der
-   Auftrag einen Text Zeichen für Zeichen, steht kein „etwa“ davor. In PHP
+   ihn trifft, prüft der Abnahmetest. Seit Welle S91 erkennt `plan` ein
+   Beispiel auch daran, dass die Eingabe davorsteht: „123456 wird „1.234,56 €““
+   oder „`preis_text(5)` gibt „0,05 €““. In jedem anderen Satz hielte es ohne
+   „etwa“ an. Meint der Auftrag einen Text Zeichen für Zeichen, steht kein
+   „etwa“ davor. In PHP
    zählt auch der Text einer Seite außerhalb von PHP, etwa
    `<h1>Einkaufsliste</h1>`, wie eine Zeichenkette. Bis Welle S87 sah `plan`
    dort nur Zeichenketten in PHP und hielt an Texten an, die im HTML der
@@ -1406,6 +1552,68 @@ Studio es nach 15 Minuten ohne Anfrage selbst.
 **Während eines Laufs nicht abmelden.** Unter GNOME öffnet Strg+Alt+Entf das
 Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 „Abbrechen“ klicken.
+
+### Was der Strom kostet
+
+Das lokale Modell kostet kein Geld je Anfrage, aber Strom. Seit Welle S91 misst
+das Kit ihn selbst: Die Grafikkarte zählt mit, was sie verbraucht, und die
+Werkbank liest diesen Zähler vor und nach jeder Anfrage ab. Einschalten musst
+du dafür nichts.
+
+**So siehst du es.** Frag den Berater in Cline: „Was hat das an Strom gekostet?“
+Er zeigt dir die Aufstellung. Oder du fährst sie selbst, jederzeit, auch
+während ein Lauf arbeitet:
+
+```bash
+python3 team/werkbank/werkbank.py strom
+```
+
+Dann steht da zum Beispiel:
+
+```text
+Strom dieses Projekts, gemessen an der Grafikkarte; 1 kWh kostet 35 Cent.
+
+                  Zeit       Strom      Kosten
+Kaskade 1       23 min    0,14 kWh    4,7 Cent
+Kaskade 2       48 min    0,28 kWh    9,9 Cent
+Gespräche       10 min   0,060 kWh    2,1 Cent
+Zusammen    1 h 21 min    0,48 kWh   16,7 Cent
+
+Wofür: Planen 8,9 Cent, Prüfen 3,1 Cent, Gespräche 2,1 Cent, Tests schreiben 1,8 Cent, …
+Nicht dabei: der Rest des Rechners. Er braucht grob 0,1 kWh je Stunde, in der er läuft, das sind rund 3,5 Cent je Stunde.
+```
+
+So liest du sie:
+
+- **Zeit** ist die Zeit, in der das Modell gerechnet hat, nicht die Zeit, die
+  du davor gesessen hast.
+- **Strom** ist, was die Grafikkarte in dieser Zeit verbraucht hat. Unter Last
+  sind das bei einer großen Karte rund 0,35 kWh je Stunde.
+- **Kosten** ist Strom mal Preis: 0,28 kWh mal 35 Cent sind 9,9 Cent.
+- **Gespräche** ist alles, was du mit dem Berater in Cline schreibst.
+- **Der Rest des Rechners** (Prozessor, Bildschirm, Netzteil) hat keinen
+  Zähler, den das Kit lesen kann. Darum steht er nur grob darunter.
+
+**Dein Preis.** Vorgegeben sind 35 Cent je kWh. Was du wirklich zahlst, steht
+auf deiner Stromrechnung („Arbeitspreis“). Sag dem Berater: „Mein Strom kostet
+31 Cent.“ Oder von Hand:
+
+```bash
+python3 team/werkbank/werkbank.py strom 31
+```
+
+Der Preis gilt für dieses Projekt und steht in `werkbank.toml` unter
+`[benchmark]` als `strompreis = 0.31` (in Euro). Gemessen wird immer in kWh;
+änderst du den Preis, rechnet das Kit auch die alten Läufe neu aus.
+
+**Wo du es noch siehst.** Ist eine Kaskade fertig, sagt dir der Berater in
+einem Satz, was sie gekostet hat. Und jeder Commit, den `bau` macht, trägt am
+Ende eine Zeile wie `Werkbank-Strom: 3.42 Wh (nur die Karte)`.
+
+**„Nicht gemessen: 40 Läufe.“** Das steht da, wenn Läufe älter sind als die
+Messung, wenn deine Karte ihren Strom nicht zählt (das können nur Karten von
+NVIDIA) oder wenn das Modell auf einem anderen Rechner läuft. Geraten wird
+nichts.
 
 ## 8. Wenn etwas hakt
 

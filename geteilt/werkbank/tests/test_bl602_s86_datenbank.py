@@ -14,7 +14,8 @@ DER ANLASS
 WAS HIER GEPRUEFT WIRD
     (1) Name, Passwort, einstellungen.ini, SQL und was aus einer fremden einstellungen.ini nie ins SQL kommt.
     (2) werkbank.py datenbank: nur in einem Projekt in PHP, ohne Argumente; die Hilfe nennt es.
-    (3) Die Zeile für root: su -c oder sudo, je nach den Gruppen des Menschen, ohne Backticks, mit der Prüfung dahinter.
+    (3) Die Zeile für root: su -c oder sudo, je nach den Gruppen des Menschen, ohne Backticks, mit der Prüfung dahinter
+        (apt mit su -: test_bl639_s91_zeilen_fuer_root.py).
     (4) Kein Code des Kits ruft sudo, su oder dergleichen; datenbank ruft nur PHP.
     (5) Gegen einen Server zum Wegwerfen MIT Rechteprüfung: Exit 46 mit der Zeile; der Test tippt sie als root, wie
         der Mensch; dann steht die Datenbank (Exit 0), der Benutzer darf nur seine, einstellungen.sql ist weg. Passt
@@ -219,10 +220,11 @@ def test_die_hilfe_nennt_den_befehl():
 
 def test_ohne_mariadb(tmp_path, ohne_sudo, capsys):
     ohne_sudo.chdir(_projekt(tmp_path / "meinprojekt"))
+    ohne_sudo.setattr(datenbank, "server_installiert", lambda: False)
     assert werkbank.main(["datenbank"]) == datenbank.EXIT_FEHLT
     fehler = capsys.readouterr().err
-    assert "MariaDB fehlt oder ihr Server läuft nicht. Installieren darf nur root, das machst du selbst" in fehler
-    assert '(su fragt nach dem Passwort von root): su -c "apt install -y mariadb-server php-mysql"; echo "Exit $?"' \
+    assert "MariaDB fehlt. Installieren darf nur root, das machst du selbst" in fehler
+    assert '(su fragt nach dem Passwort von root): su - -c "apt install -y mariadb-server php-mysql"; echo "Exit $?"' \
         in fehler
     assert not (tmp_path / "meinprojekt" / datenbank.DATEI).exists()
 
@@ -491,5 +493,5 @@ def test_das_howto_fuehrt():
     for code in ("`Exit 0`", "`Exit 46`", "`Exit 3`", "`Exit 5`"):
         assert code in abschnitt, code
     assert "DEIN-PASSWORT" not in howto and "sudo mariadb -e" not in howto
-    assert 'su -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Exit $?"' in howto
+    assert 'su - -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Exit $?"' in howto
     assert "**Was root darf, machst du selbst.**" in howto

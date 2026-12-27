@@ -12,10 +12,16 @@ WAS DER OWNER SAGTE
     zu beheben.“ Und am 2026-12-27: „Ohne weitere Nachfrage einschließlich update alles abarbeiten, so dass ich dann
     sofort im Projekt weitermachen kann.“
 
+    Welle S91 (Kit-BL-640): In der Handabnahme davor lehnte eine Seite eine Zahl ab, weil der Punkt der Tausender
+    fehlte. Keine Rolle hatte es gemeldet, denn abgestürzt war nichts.
+
 WAS DAS MODUL TUT, ohne Modell, in einer Kopie, mit Datenbanken zum Wegwerfen
     probe: jede Seite unter src/ öffnen, ihre Verweise und Formulare lesen, jedes Formular richtig ausfüllen und dann
         ein Feld nach dem anderen mit einem extremen Wert; dazu jede Seite und jedes Formular ohne Datenbank. Ein
-        Absturz ist, was PHP als Fatal error meldet: Der Mensch sieht nur HTTP ERROR 500.
+        Absturz ist, was PHP als Fatal error meldet: Der Mensch sieht nur HTTP ERROR 500. Seit Welle S91 bekommt
+        ein Feld für Beträge dazu dieselbe Zahl in jeder üblichen Schreibweise (WEISEN): Nimmt die Seite eine an und
+        eine andere nicht, oder speichert sie etwas anderes, ist auch das ein Fund. Nur ihn prüft das Modell gegen den
+        Auftrag gegen (sweep.gegenprobe), denn der kann eine Schreibweise ausschließen.
     melden: je Ursache ein Fund im Beutebuch mit dem Test, den das Kit selbst schreibt (Reproducer), für Frank. Harry
         beginnt damit, und nach einem Frank-Fix läuft es noch einmal: Was dann noch abstürzt, behebt Frank gleich mit.
     seite_main: das Verb werkbank.py seite, mit dem der Berater einen gemeldeten Fehler in Sekunden nachstellt.
@@ -56,6 +62,9 @@ TEXTE = ("", "abc", "<b>'\"&;--</b>", "Grüße 🎉", "x" * 300, "x" * 70000)
 TAGE = ("2026-02-30", "0000-00-00", "0001-01-01", "9999-12-31", "25:99")
 VERWEISE = ("", "0", "-1", "abc", "9" * 20)
 FEHLT, LISTE = "(das Feld fehlt)", "(eine Liste statt eines Werts)"
+WEISEN = ("1234", "1234,00", "1.234,00")  # dieselbe Zahl, wie Menschen sie tippen; die erste angenommene ist das Muster
+_BETRAG = re.compile(r"-?[\d.]+,\d\d")  # ein Feld, das so einen Wert annimmt, ist eins für Beträge
+_ZEITSTEMPEL = re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?")
 FREI = ("text", "search", "number", "date", "month", "week", "time", "datetime-local", "email", "url", "tel",
         "password", "textarea", "range", "color")
 KEINE_DB = "Die Datenbank ist nicht erreichbar."
@@ -422,8 +431,8 @@ def faelle_verweis(pfad, vorher):
 
 @dataclass
 class Absturz:
-    """Eine Ursache: art (oeffnen, eingabe, verweis, danach oder ohne-db), die Seite, die abstürzt, der Grund und die
-    Fälle, die ihn zeigen."""
+    """Eine Ursache: art (oeffnen, eingabe, verweis, danach, ohne-db oder seit Welle S91 schreibweise, die einzige ohne
+    Absturz), die Seite, die abstürzt, der Grund und die Fälle, die ihn zeigen."""
     art: str
     seite: str
     grund: tuple
@@ -432,6 +441,8 @@ class Absturz:
     satz: str = KEINE_DB
     streng: bool = False  # das Formular leitet weiter, wenn es stimmt: Dann zeigt es sonst eine Meldung
     speichert: bool = False  # und legt dabei Zeilen an
+    muster: str = ""  # schreibweise: die Zahl, wie die Seite sie annimmt
+    still: bool = False  # schreibweise: Sie nimmt die andere an, speichert aber etwas anderes
 
     anlegen: str = ""  # die Zeile, mit der ein Test die Tabellen anlegt
     dateien: list = field(default_factory=list)  # wo der Fix hingehört
@@ -444,7 +455,8 @@ class Absturz:
 
     @property
     def schwer(self):
-        return {"oeffnen": 0, "danach": 1, "ohne-db": 3}.get(self.art, 2 if any(f.frei for f in self.faelle) else 4)
+        fest = {"oeffnen": 0, "danach": 1, "ohne-db": 3, "schreibweise": 1 if self.still else 3}
+        return fest.get(self.art, 2 if any(f.frei for f in self.faelle) else 4)
 
     @property
     def schweregrad(self):
@@ -510,19 +522,21 @@ def probe(wurzel, zeit_s=ZEIT_S):
         abstuerze = _eingaben(lauf, formulare, seiten_, vorher, [s for s in vorhanden if s not in nur_mit])
         if lauf.weg is not None:
             abstuerze += _ohne_datenbank(lauf, formulare, seiten_)
-        abstuerze = _einmal(abstuerze)
-        for a in abstuerze:
+        abstuerze, weisen = _einmal(abstuerze), _schreibweisen(lauf, formulare)
+        for a in abstuerze + weisen:
             a.anlegen, a.dateien, a.grenze = _anlegen(ort, lauf.weg), _dateien_des_fixes(ort, a), _grenze(lauf, a)
         satz = (f"Absturzprobe: {len(vorhanden)} {'Seite' if len(vorhanden) == 1 else 'Seiten'}, {len(formulare)} "
                 f"{'Formular' if len(formulare) == 1 else 'Formulare'}, {lauf.aufrufe} Aufrufe in "
                 f"{round(time.monotonic() - beginn)} s, "
                 + (f"{len(abstuerze)} {'Ursache' if len(abstuerze) == 1 else 'Ursachen'} für einen Absturz" if abstuerze
-                   else "kein Absturz"))
+                   else "kein Absturz")
+                + (f"; dieselbe Zahl gilt nicht in jeder üblichen Schreibweise: "
+                   f"{_und([f'{a.seite}, {a.faelle[0].feld}' for a in weisen])}" if weisen else ""))
         if lauf.stumm:
             satz += f"; ohne Antwort in {FRIST_S} s: {_und(sorted(lauf.stumm))}, dort ist der Rest nicht geprüft"
         if time.monotonic() > lauf.ende:
             satz += f"; nach {zeit_s} s beendet, der Rest ist nicht geprüft"
-        return abstuerze, satz + ohne
+        return abstuerze + weisen, satz + ohne
 
 
 def _einmal(abstuerze):
@@ -616,6 +630,41 @@ def _danach(lauf, angenommen, spaeter):
     return ergebnis
 
 
+def _schreibweisen(lauf, formulare):
+    """Welle S91 (Kit-BL-640): Jedes Feld für Beträge bekommt dieselbe Zahl in WEISEN, je in einer frischen Datenbank.
+    Ein Fund je Feld, wenn die Seite eine Schreibweise annimmt und eine andere ablehnt oder als andere Zahl speichert;
+    der stille Fehler geht vor. Lehnt sie alle ab, liegt es an der Zahl, etwa an einer Grenze, und es ist keiner."""
+    ergebnis = []
+    for formular, werte, gut, _, davor in formulare.values():
+        felder = [f for f in formular.felder if f.frei and _BETRAG.fullmatch(dict(werte).get(f.name, ""))]
+        for f in felder if gut and formular.post and lauf.weg is not None else ():
+            faelle = [Fall(*_aufruf(formular, _mit(werte, f.name, w)), f.name, w, True, list(davor)) for w in WEISEN]
+
+            def einer(fall):
+                """Was danach in der Datenbank steht, ohne Zeitstempel; None, wenn die Seite den Wert ablehnt."""
+                with lauf.datenbank(fall.vorher) as db:
+                    vorher = lauf.zeilen(db)
+                    antwort, absturz = lauf.ruf(fall.pfad, fall.post, db)
+                    danach = lauf.zeilen(db)
+                fall.status, fall.grund = antwort.status if antwort else 0, absturz or ()
+                return None if danach == vorher else {
+                    t: [{k: v for k, v in z.items() if not _ZEITSTEMPEL.fullmatch(str(v))} for z in zeilen_]
+                    for t, zeilen_ in danach.items()}
+            if time.monotonic() > lauf.ende:
+                return ergebnis
+            with ThreadPoolExecutor(len(WEISEN)) as gruppe:
+                stand = list(gruppe.map(einer, faelle))
+            muster = next((i for i, s in enumerate(stand) if s is not None), None)
+            if muster is None or any(x.grund or not x.status for x in faelle):  # den Absturz meldet _eingaben
+                continue
+            still = [x for x, s in zip(faelle, stand) if s is not None and s != stand[muster]]
+            falsch = still or [x for x, s in zip(faelle, stand) if s is None]
+            if falsch:
+                ergebnis.append(Absturz("schreibweise", _seite(formular.pfad), ("", "", "", 0), falsch,
+                                        muster=WEISEN[muster], still=bool(still)))
+    return ergebnis
+
+
 def _ohne_datenbank(lauf, formulare, seiten_):
     """Jede Seite und jedes Formular, richtig ausgefüllt, ohne Datenbank: ein Absturz für alle, die abstürzen; satz ist,
     was eine andere Seite des Projekts dann schon sagt."""
@@ -650,7 +699,7 @@ def _dateien_des_fixes(ort, a):
     (logik/); sonst die Seite mit allem, was sie lädt; nach einer Eingabe dazu die Seite der Eingabe."""
     if a.art == "ohne-db":
         return list(dict.fromkeys(geladen(ort, _seite(f.pfad))[0] for f in a.faelle))
-    if a.art == "eingabe":
+    if a.art in ("eingabe", "schreibweise"):
         je = [geladen(ort, s) for s in a.seiten]
         return list(dict.fromkeys([d[0] for d in je] + [x for d in je for x in d[1:] if "/logik/" in x]))
     alle = list(dict.fromkeys(x for s in a.seiten for x in geladen(ort, s)))
@@ -695,6 +744,10 @@ def titel(a):
     namen, tut = _und(a.seiten), "stürzt" if len(a.seiten) == 1 else "stürzen"
     if a.art == "ohne-db":
         return f"Ohne Datenbank {tut} {namen} ab"
+    if a.art == "schreibweise":
+        werte = _und([f.wert for f in a.faelle])
+        return (f"{namen} speichert {werte} im Feld {felder} als eine andere Zahl als {a.muster}" if a.still else
+                f"{namen} lehnt im Feld {felder} {werte} ab, {a.muster} nicht")
     wert = f"Werten für {felder}" if a.faelle[0].frei or a.art == "eingabe" else f"Angaben für {felder} in der Adresse"
     return {"oeffnen": f"{namen} {tut} beim Öffnen ab",
             "danach": f"{namen} {tut} ab, wenn {felder} vorher einen extremen Wert bekam"
@@ -709,6 +762,8 @@ def _schritt(f):
 
 def fund(a):
     """Der Fund in der Form von sweep.block: was die Seite tut und was gelten muss."""
+    if a.art == "schreibweise":
+        return _fund_weisen(a)
     f, seite, mehrere = a.faelle[0], _und(a.seiten), len(a.seiten) > 1 and a.art != "ohne-db"
     klasse, text, datei, zeile = a.grund
     schritte = [_schritt(Fall(p, post)) for p, post in f.vorher]
@@ -747,6 +802,22 @@ def fund(a):
             "Erwartung": [f'Zusicherung "{zusagen[0]}": {zusagen[1][0]}', *zusagen[1][1:]], "Realität": real}
 
 
+def _fund_weisen(a):
+    """Wie fund, für dieselbe Zahl in anderer Schreibweise (Welle S91, Kit-BL-640)."""
+    f, werte = a.faelle[0], _und([x.wert for x in a.faelle])
+    schritte = [_schritt(Fall(p, post)) for p, post in f.vorher]
+    schritte += [_schritt(Fall(f.pfad, {**f.post, f.feld: w})) for w in (a.muster, f.wert)]
+    tut = ("nimmt sie an, speichert aber eine andere Zahl. Der Mensch merkt es nicht." if a.still else
+           f"lehnt sie ab (Status {f.status}).")
+    return {"titel": titel(a), "Schweregrad": a.schweregrad,
+            "Reproschritte": [f"{i}. {s}" for i, s in enumerate(schritte, 1)],
+            "Erwartung": [f'Zusicherung "Eine Zahl gilt in jeder üblichen Schreibweise": {werte} speichert dasselbe '
+                          f"wie {a.muster}.", "Was umwandelt, steht bei den übrigen Prüfungen unter logik/ und nimmt "
+                          "die Punkte der Tausender nur an ihrer Stelle an."],
+            "Realität": [f"Dieselbe Zahl, anders getippt: {f.feld} = {a.muster} nimmt die Seite an und speichert sie; "
+                         f"{f.feld} = {werte} {tut}"]}
+
+
 def _literal(wert):
     """Ein Text als Python; ein langer aus lauter gleichen Zeichen als "x" * 300."""
     if len(wert) > 60 and len(set(wert)) == 1:
@@ -775,6 +846,8 @@ def zeilen(db):
 def reproducer(a, hm):
     """Der Reproducer: rot, solange eine Seite mit einem der Fälle abstürzt. Je Fall die Seite, die Werte und, wenn er
     das braucht, was vorher in der Datenbank steht (davor)."""
+    if a.art == "schreibweise":
+        return _reproducer_weisen(a, hm)
     vorher = []
     for f in a.faelle:
         if f.vorher and f.vorher not in vorher:
@@ -826,6 +899,34 @@ def reproducer(a, hm):
     return (kopf + ("import re\n\n" if dazu else "") + f"import pytest\nfrom phpbruecke import {reihe}\n" + konstanten
             + dazu + f'\n\n@pytest.mark.parametrize("{", ".join(spalten)}", [\n' + "".join(map(zeile, a.faelle))
             + f"])\ndef test_{name}({', '.join(spalten)}):\n" + doc + "".join(f"{ein}{z}\n" for z in rumpf))
+
+
+def _reproducer_weisen(a, hm):
+    """Wie reproducer, für dieselbe Zahl in anderer Schreibweise: Danach steht dasselbe in der Datenbank."""
+    f = a.faelle[0]
+    stamm = re.sub(r"\W+", "_", a.seite.rsplit("/", 1)[-1].removesuffix(".php")).strip("_").lower() or "seite"
+    laden = {"abfrage", "datenbank", "seite"} | {n for n in ("rufe", "DB") if re.search(rf"\b{n}\b", a.anlegen)}
+    kopf = textwrap.fill(f'"""Reproducer zu {hm}, geschrieben von der Absturzprobe des Kits (Kit-BL-640): '
+                         f'{titel(a)}."""', 118, break_on_hyphens=False, break_long_words=False) + "\n"
+    davor = "".join(f"        seite({_literal(p)}, post={_dict(post)}, db=db)\n" for p, post in f.vorher)
+    reihe = ", ".join(sorted(laden, key=lambda n: (0 if n.isupper() else 2, n)))
+    zeilen_ = SICHTBAR.split("\n\n\ndef zeilen(db):", 1)[1]
+    return (kopf + f"import re\n\nimport pytest\nfrom phpbruecke import {reihe}\n\nEINGABE = {_dict(f.post)}\n\n\n"
+            f"def zeilen(db):{zeilen_}\n\n"
+            "def gespeichert(wert):\n"
+            '    """Was danach in der Datenbank steht, ohne Zeitstempel; None, wenn die Seite den Wert ablehnt."""\n'
+            "    with datenbank() as db:\n" + a.anlegen + davor +
+            "        vorher = zeilen(db)\n"
+            f"        seite({_literal(f.pfad)}, post={{**EINGABE, {_literal(f.feld)}: wert}}, db=db)\n"
+            "        danach = zeilen(db)\n"
+            '    zeit = re.compile(r"\\d{4}-\\d\\d-\\d\\d[ T]\\d\\d:.*")\n'
+            "    ohne = {name: [{k: v for k, v in z.items() if not zeit.fullmatch(str(v))} for z in liste]\n"
+            "            for name, liste in danach.items()}\n"
+            "    return None if danach == vorher else ohne\n\n\n"
+            f'@pytest.mark.parametrize("wert", [{", ".join(_literal(x.wert) for x in a.faelle)}])\n'
+            f"def test_{stamm}_nimmt_dieselbe_zahl_in_jeder_ueblichen_schreibweise(wert):\n"
+            f"    muster = gespeichert({_literal(a.muster)})\n"
+            "    assert muster is not None and gespeichert(wert) == muster\n")
 
 
 # --- Melden: Harry, nach einem Frank-Fix, von Hand -------------------------------------------------------------------
@@ -903,7 +1004,14 @@ def harry(wurzel, plan):
     offen, satz = _pruefen(wurzel)
     if satz:
         print(satz, flush=True)
-    funde = 0
+    funde, geprueft = 0, []
+    for a in offen:
+        grund = _gegen_den_auftrag(wurzel, plan, a) if a.art == "schreibweise" else ""
+        if grund:
+            print(f"Absturzprobe: „{titel(a)}“ gilt nicht: {grund}", flush=True)
+        else:
+            geprueft.append(a)
+    offen = geprueft
     for a in offen[:HOECHSTENS]:
         hm, zeile = anlegen(wurzel, a, "Harry (lokal), Absturzprobe des Kits",
                             f"lokal (werkbank.py harry), Absturzprobe zu {plan}")
@@ -914,12 +1022,31 @@ def harry(wurzel, plan):
     return funde
 
 
+def _gegen_den_auftrag(wurzel, plan, a):
+    """Warum ein Fund zu einer Schreibweise nicht gilt (Welle S91, Kit-BL-640), nach sweep.gegenprobe: Der Auftrag darf
+    eine ausschließen. Leer, wenn er gilt. Ohne LM Studio gilt er nicht; Harrys erster Punkt hält dann ohnehin."""
+    import lmrest
+    import lmsteuerung
+    import sweep
+    f = fund(a)
+    meldung = f"### {f['titel']}\n" + "\n".join(f"- **{k}**: {' '.join(f[k])}" for k in ("Reproschritte", "Erwartung",
+                                                                                      "Realität"))
+    inhalte = {d: (Path(wurzel) / d).read_text(encoding="utf-8") for d in a.dateien}
+    try:
+        gilt, satz = sweep.gegenprobe(wurzel, "harry", plan, "schreibweise",
+                                      os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL, meldung, inhalte)
+    except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
+        return f"nicht gegengeprüft, LM Studio: {e}"
+    return "" if gilt else satz or "die Gegenprobe nennt keinen Grund"
+
+
 def nach_fix(wurzel, beheben, hoechstens=3):
     """Nach einem Frank-Fix (frankfix.main): Was jetzt noch abstürzt, behebt Frank gleich mit, höchstens so viele.
     beheben ist frankfix.beheben. Liefert (behobene HM-<n>, ob alles behoben ist)."""
     behoben, alles = [], True
     for _ in range(2):
         offen, satz = _pruefen(wurzel)
+        offen = [a for a in offen if a.art != "schreibweise"]  # die prüft Harry gegen den Auftrag gegen
         if satz:
             print(f"Nach dem Fix ruft das Kit jede Seite auf: {satz}", flush=True)
         platz = hoechstens - len(behoben)
@@ -951,8 +1078,8 @@ AUFRUF = ("Aufruf: werkbank.py seite <Seite> [<Feld>=<Wert> …] [<Seite> …] [
 
 
 def main(wurzel):
-    """Das Verb werkbank.py absturzprobe: die Liste, ohne etwas einzutragen. Exit 0: kein Absturz, 6: mindestens einer,
-    3: nicht gelaufen."""
+    """Das Verb werkbank.py absturzprobe: die Liste, ohne etwas einzutragen. Exit 0: nichts gefunden, 6: mindestens ein
+    Absturz oder eine abgelehnte Schreibweise, 3: nicht gelaufen."""
     grund = altbestand.fehlt()
     if grund or not seiten(wurzel):
         print(f"werkbank: absturzprobe: {grund or 'keine Seite in PHP unter src/'}", file=sys.stderr)

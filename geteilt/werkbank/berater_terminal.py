@@ -30,6 +30,7 @@ import sys
 from pathlib import Path
 
 import cline_hook
+import datenbank
 
 DATEI = "bereich"
 # Umgebungsvariablen, die mit in die Sitzung gehen; ein Geheimnis nie, es stünde sonst in der Befehlszeile von tmux.
@@ -136,7 +137,7 @@ def hinweis(grund):
     leer, wenn es nichts zu sagen gibt."""
     if grund == "fehlt":
         return ("Ohne tmux kann Cline den Berater nicht von selbst wieder starten (Kit-BL-540). tmux installieren: "
-                "sudo apt install tmux; dann startet der Berater sich selbst darin.")
+                f"{datenbank.als_root('apt install tmux')}; dann startet der Berater sich selbst darin.")
     if grund == "abgeschaltet":
         return ("WERKBANK_OHNE_TMUX ist gesetzt: Der Berater bleibt ohne tmux, und Cline kann ihn nicht von selbst "
                 "wieder starten (Kit-BL-540).")

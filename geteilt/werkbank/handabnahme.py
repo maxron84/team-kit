@@ -30,6 +30,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
+import datenbank
 import kitpfade
 import lmzeiten
 import wege
@@ -591,4 +592,7 @@ def main(werte=None, wurzel=None):
     print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536).")
     print("5. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
           "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
+    gesichert = datenbank.zur_handabnahme(wurzel)  # Welle S91
+    if gesichert:
+        print(f"   {gesichert}")
     return EXIT_OK

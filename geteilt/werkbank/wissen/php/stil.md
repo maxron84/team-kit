@@ -13,6 +13,7 @@
   derselben. Vier Leerzeichen Einrückung, ein Leerzeichen nach `if`, `foreach` und `catch` und um Operatoren.
 - Texte in `'…'`; mit einem Wert darin in `"…"` (`"Kein Betrag: $text"`); Teile verbindet `.`. Arrays mit `[]`.
 - Vergleiche mit `===` und `!==`.
+- Eine Eingabe nimmt jede übliche Schreibweise an, auf jeden Fall die, die das Programm selbst anzeigt.
 - Eine Funktion tut eine Sache und ist kurz. Über ihr steht ein Satz Kommentar auf Deutsch, was sie liefert, mit
   einem Beispiel, wenn es hilft. Was sie braucht, bekommt sie als Argument; kein `global`.
 
@@ -32,13 +33,15 @@ function betrag_text(int $cent): string
     return $vorzeichen . $euro . ',' . sprintf('%02d', $cent % 100) . ' €';
 }
 
-// Ein Betrag aus einer Eingabe in Cent: "-12,3" wird -1230; InvalidArgumentException, wenn es keiner ist.
+// Ein Betrag aus einer Eingabe in Cent, wie Menschen ihn tippen: "1234,5", "1.234,50", "1234.50" und "1234,50 €"
+// sind 123450, "-12,3" ist -1230; InvalidArgumentException, wenn es keiner ist.
 function betrag_aus_text(string $text): int
 {
-    if (!preg_match('/^\s*(-?)(\d{1,9})(?:,(\d{1,2}))?\s*$/', $text, $teile)) {
+    $muster = '/^\s*(-?)(\d{1,3}(?:\.\d{3}){1,2}|\d{1,9})(?:[,.](\d{1,2}))?\s*€?\s*$/u';
+    if (!preg_match($muster, $text, $teile)) {
         throw new InvalidArgumentException("Kein Betrag: $text");
     }
-    $cent = (int) $teile[2] * 100 + (int) str_pad($teile[3] ?? '0', 2, '0');
+    $cent = (int) str_replace('.', '', $teile[2]) * 100 + (int) str_pad($teile[3] ?? '0', 2, '0');
     return $teile[1] === '-' ? -$cent : $cent;
 }
 ```

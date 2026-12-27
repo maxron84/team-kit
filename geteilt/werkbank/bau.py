@@ -16,6 +16,7 @@ import altbestand
 import bashteile
 import bauauftrag
 import bausteine
+import datenbank
 import guete
 import jsteile
 import phpteile
@@ -24,6 +25,7 @@ import lmsteuerung
 import openrouter
 import kitpfade
 import protokoll
+import strom
 import teile
 import testanpassung
 import wege
@@ -464,7 +466,8 @@ def _auftragszeile(text, passt, modell):
 
 
 def _nachricht(auftrag, laden_s, versuche, modelle):
-    """Sekunden, Token und USD sind die Summe aller Versuche des Laufs; USD nur auf dem entfernten Weg."""
+    """Sekunden, Token und USD sind die Summe aller Versuche des Laufs; USD nur auf dem entfernten Weg, Strom nur mit
+    einer Karte, die ihn zählt (Welle S91, Kit-BL-422)."""
     erg = [v.messung for v in versuche if v.messung is not None]
     einlesen = sum(e.einlesen_s for e in erg)
     erzeugen = sum(e.erzeugen_s for e in erg)
@@ -475,6 +478,7 @@ def _nachricht(auftrag, laden_s, versuche, modelle):
     usd = sum(getattr(e, "usd", 0.0) for e in erg)
     ohne = len(versuche) - len(erg)  # Abbruch, Frist, HTTP-Fehler: keine Messung, USD nicht bekannt (HM-89)
     weg = f"entfernt über OpenRouter — {usd:.4f} USD" if entfernt else "lokal — nicht in USD"
+    wh = strom.offen()[0]  # Welle S91 (Kit-BL-422): seit dem Anfang des Laufs; die Zeile im Protokoll holt es ab
     # Frank lokal (BL-25): ein Plan unter <Plan-Ordner>/frank/ ist ein Fund, kein Stufenplan
     if kitpfade.unter(str(auftrag.plan), f"{kitpfade.planordner()}/frank"):
         kopf = f"{kitpfade.fix_praefix()}: {auftrag.titel}"
@@ -490,6 +494,7 @@ def _nachricht(auftrag, laden_s, versuche, modelle):
         f"erzeugen {erzeugen:.1f}, pruefen {pruefen:.1f})\n"
         f"Werkbank-Token: prompt {sum(e.prompt_token for e in erg)}, "
         f"ausgabe {sum(e.ausgabe_token for e in erg)}, denken {sum(e.denk_token for e in erg)}\n"
+        + (f"Werkbank-Strom: {wh:.2f} Wh (nur die Karte)\n" if wh is not None else "")
         + (f"Werkbank-USD: {usd:.4f}\n" if entfernt else "")
         + (f"Werkbank-Ohne-Messung: {ohne}\n" if entfernt and ohne else "")
     )
@@ -1151,6 +1156,10 @@ def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
     bericht = None
     try:
         schloss.nehmen()
+        if stack_wert == "php" and not trocken:  # Welle S91 (Kit-BL-641): bevor neuer Code sie anfasst
+            gesichert = datenbank.vor_kaskade(wurzel, plan, stufe)
+            if gesichert:
+                _klartext(f"> {gesichert}")
         code = _ablauf(wurzel, auftrag, lauf, trocken)
     except Ablehnung as grund:
         grund_text = str(grund)

@@ -41,8 +41,18 @@ WEGFALL = re.compile(
 # „etwa“ und einem Wert in „…“. Den rechnet der Code erst aus; so steht er in keinem Code, und plan hielt dreimal.
 # Gesucht wird direkt vor dem Zitat, außerhalb der Zitate; ein Zitat, das mit und, oder oder Komma an ein Beispiel
 # anschließt, ist auch eines. Ob der Code das Beispiel trifft, prüft der Abnahmetest.
-BEISPIEL = re.compile(r"(?:\betwa|\bz\.\s?B\.|\bzum\s+Beispiel|\bbeispielsweise)"
-                      r"(?:\s|[,:]|\bund\b|\boder\b|\u201ex+\u201c)*$", re.IGNORECASE)
+# Welle S91 (Kit-BL-643): Auch „123456 wird …“ und „`betrag_text(5)` gibt …“ nennen, was der Code ausrechnet: Davor
+# steht der Wert, der hineingeht (eine Zahl, ein Zitat, in Backticks auch eine Liste oder ein Aufruf mit Argument). Der
+# Wert selbst steht auch in keinem Code (EINGABE). „Bei 0 wird …“ und „`hilfe()` gibt …“ sind keine Beispiele.
+_WIRD = r"(?:wird(?:\s+zu)?|ergibt|→|->|=>)"
+_BEDINGUNG = "".join(rf"(?<!\b{wort}\s)" for wort in ("bei", "ab", "am", "um", "bis", "nach", "unter", "über", "mit"))
+BEISPIEL = re.compile(r"(?:(?:\betwa|\bz\.\s?B\.|\bzum\s+Beispiel|\bbeispielsweise)"
+                      r"(?:\s|[,:]|\bund\b|\boder\b|\u201ex+\u201c)*"
+                      r"|`(?:[-+]?\d|[\"'\[{]|[\w.:$>-]+\([^)`\n]+\))[^`\n]*`\s+"
+                      rf"(?:{_WIRD}|gibt|liefert)\s+"
+                      rf"|{_BEDINGUNG}(?:\u201ex+\u201c|(?<![\w.,])[-+]?\d(?:[\d.,:%]*[\d%])?"
+                      rf"(?:\s?(?:€|Cent|Euro))?)\s+{_WIRD}\s+)$", re.IGNORECASE)
+EINGABE = re.compile(rf"\s+{_WIRD}\s+(?:\u201e|`|[-+]?\d)")
 BEISPIEL_ZEICHEN = 200
 # Satzgrenzen: . ; ! ? vor Leerraum oder am Ende, eine neue Zeile mit Aufzählung, Überschrift oder Leerzeile davor
 _GRENZE = re.compile(r"[.;!?](?=\s|$)|\n(?=[ \t]*(?:[-*+]\s|\d+[.)]\s|#|\n|$))")
@@ -63,13 +73,15 @@ def _zitate(zeilen):
     ohne Leerraum. Seit Welle S51 (Kit-BL-515) ohne ein Zitat in einem Satz, der sagt, dass ein Text wegfällt
     (WEGFALL, in den Zitaten nicht gesucht): Den verlangt kein Code. Lässt der Satz einen anderen weg, fällt auch der
     Abgleich eines Zitats weg, das bleibt; das prüft dann erst der Abnahmetest. Seit Welle S87 (Kit-BL-606) auch ohne
-    ein Beispiel (BEISPIEL direkt davor, etwa „etwa“ oder „z. B.“): ein Wert, den der Code erst ausrechnet."""
+    ein Beispiel (BEISPIEL direkt davor, etwa „etwa“ oder „z. B.“, seit Welle S91 auch „123456 wird“): ein Wert, den
+    der Code erst ausrechnet, und der Wert, aus dem er ihn ausrechnet (EINGABE)."""
     text = "\n".join(zeilen)
     maskiert = _ZITAT.sub(lambda m: "\u201e" + "x" * (len(m.group(0)) - 2) + "\u201c", text)
     stuecke = []
     for m in _ZITAT.finditer(text):
         t = " ".join(m.group(1).split())
-        beispiel = BEISPIEL.search(maskiert[max(0, m.start() - BEISPIEL_ZEICHEN):m.start()])
+        beispiel = (BEISPIEL.search(maskiert[max(0, m.start() - BEISPIEL_ZEICHEN):m.start()])
+                    or EINGABE.match(maskiert, m.end()))
         if (len(t.replace(" ", "")) >= 3 and not WEGFALL.search(_satz(maskiert, m.start(), m.end()))
                 and not beispiel):
             stuecke.append(("zitat", t))

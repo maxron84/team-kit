@@ -37,7 +37,8 @@ abfall_prozent = 10
 geteilt_gb = 1
 hwinfo = ""
 
-# benchmark: Strompreis in Euro je kWh fuer Wh und Cent je geloester
-# Aufgabe; gemessen wird nur die Karte.
+# benchmark: Strompreis in Euro je kWh. Er gilt fuer werkbank.py strom
+# (was das Projekt gekostet hat) und fuer benchmark; gemessen wird nur die
+# Karte. Setzen mit: python3 team/werkbank/werkbank.py strom 31,5 (Cent)
 [benchmark]
 strompreis = 0.35

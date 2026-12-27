@@ -45,7 +45,7 @@ class Teil:
 def _php():
     php = shutil.which("php")
     if not php:
-        raise TeilFalsch("PHP fehlt: php ist nicht im PATH (Debian: sudo apt install php-cli)")
+        raise TeilFalsch("PHP fehlt: php ist nicht im PATH (Debian, als root: apt install php-cli)")
     return php
 
 
@@ -241,7 +241,7 @@ def vorbereitung(wurzel, testordner="tests"):
     PATH und die Brücke von pytest zu PHP unter dem Testordner. Die Brücke legt install --lokal an."""
     wurzel, fehlt = Path(wurzel), []
     if not shutil.which("php"):
-        fehlt.append("php (Debian: sudo apt install php-cli)")
+        fehlt.append("php (Debian, als root: apt install php-cli)")
     fehlt += [f"{testordner}/{n}" for n in BRUECKE if not (wurzel / testordner / n).is_file()]
     if not fehlt:
         return ""

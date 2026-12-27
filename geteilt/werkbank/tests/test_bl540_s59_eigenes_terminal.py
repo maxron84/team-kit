@@ -113,7 +113,7 @@ def test_wann_er_bleibt(tmp_path):
     assert berater_terminal.bleibt(umgebung, False) == "kein terminal"
     assert berater_terminal.bleibt({"WERKBANK_TMUX": str(tmp_path / "fehlt" / "tmux")}, True) == "fehlt"
     assert berater_terminal.bleibt(umgebung, True) is None
-    assert "sudo apt install tmux" in berater_terminal.hinweis("fehlt") and berater_terminal.hinweis("tmux") == ""
+    assert "apt install tmux" in berater_terminal.hinweis("fehlt") and berater_terminal.hinweis("tmux") == ""
 
 
 def test_ohne_sitzung_zieht_er_in_eine_neue_im_ordner(tmp_path):

@@ -1073,6 +1073,30 @@ def fokus_lesen(text, schnitt=None):
     return zeilen
 
 
+# Welle S91 (Kit-BL-638): eine Adresse des Programms im Auftrag, etwa `/bearbeiten.php?id={id}`, und der Punkt der
+# Schnittstelle zu einer Datei
+_ADRESSE_SEITE = re.compile(r"`(/[^`\s]+)`")
+_PUNKT_DATEI = re.compile(r"[-*+]\s+`([^`\s]+\.\w+)`")
+
+
+def mit_adressen(zeilen, auftrag):
+    """Die Zeilen des Fokus; die erste Naht je Datei nennt am Ende die Adressen, die der Auftrag in der Schnittstelle zu
+    dieser Datei nennt und die in keiner ihrer Nähte stehen. In Kaskade 4 des Projekts in PHP schrieb das Modell statt
+    der Adresse zweier Links „jeweils gefolgt von der Nummer“; Harry und seine Gegenprobe lasen das als Text auf der
+    Seite, und Frank baute ihn ein. Den Auftrag sehen sie nicht. Das Modell darum zu bitten half auch, kostete aber je
+    Plan rund 50 s Denken."""
+    m = re.search(rf"^{re.escape(selbstpruefung.SCHNITTSTELLE)}[^\n]*\n(.*?)(?=^## |\Z)", auftrag,
+                  re.MULTILINE | re.DOTALL)
+    ergebnis = list(zeilen)
+    for punkt in re.split(r"\n(?=[-*+]\s)", "\n" + (m.group(1) if m else "")):
+        datei = _PUNKT_DATEI.match(punkt.strip())
+        naehte = [i for i, z in enumerate(ergebnis) if datei and z.startswith(f"naht: {Path(datei.group(1)).stem}.")]
+        fehlt = [x for x in dict.fromkeys(_ADRESSE_SEITE.findall(punkt)) if not any(x in ergebnis[i] for i in naehte)]
+        if naehte and fehlt:
+            ergebnis[naehte[0]] += f" (Adressen laut Auftrag: {', '.join(fehlt)})"
+    return ergebnis
+
+
 SCHNITT = ("Du bist der Architekt eines Python-Projekts. Schneide den Auftrag unten in Stufen. Jede Stufe setzt "
            "später ein kleines lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei und einen "
            "Abnahmetest und antwortet mit Blöcken SEARCH/REPLACE.\n\n"
@@ -2747,6 +2771,7 @@ def _lauf(wurzel, a, url, notizen, stand):
                                notizen, f"{a['plan']}#fokus")
         if fokus is None:
             return 6, f"Fokus nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+        fokus = mit_adressen(fokus, a["text"])  # Welle S91 (Kit-BL-638)
     with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
         f.write(plan_text(a, schnitt, texte, fokus))
     # Welle S47 (Kit-BL-496): die vorhandenen Tests aller Stufen vor dem ersten Abnahmetest, mit einer Runde je Stufe

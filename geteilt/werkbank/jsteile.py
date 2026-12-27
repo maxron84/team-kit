@@ -479,9 +479,16 @@ def _rest(text, namen, mitnehmen=frozenset()):
 def ausserhalb(vorher, nachher, namen):
     """True, wenn sich zwischen vorher und nachher etwas außerhalb der Teile namen geändert hat, wie teile.ausserhalb
     in Python: import und Leerzeilen zählen nicht, ein neuer Teil mit einem der Namen auch nicht. Lässt sich einer der
-    Texte nicht zerlegen: False, das zeigen die Tests."""
+    Texte nicht zerlegen: False, das zeigen die Tests. Welle S91 (Kit-BL-643): Steht keiner der Namen in dieser Datei,
+    vorher wie nachher, meint die Zeile funktion eine andere. Dann zählt nur, ob sich ein benannter Teil geändert hat:
+    Für eine Anweisung oberster Ebene, etwa den Start der Seite, gibt es keinen Namen, und Frank dürfte sie sonst nie
+    ändern, wenn ein Fund sie und eine Funktion dahinter nennt (wie eine Seite in PHP, Kit-BL-635)."""
     alt, neu = _rest(vorher, namen), _rest(nachher, namen)
-    return alt is not None and neu is not None and alt != neu
+    if alt is None or neu is None or alt == neu:
+        return False
+    benannt = [{t.name: [z for z in t.zeilen if z.strip()] for t in teile(text) if t.name}
+               for text in (vorher, nachher)]
+    return bool(set(namen) & (set(benannt[0]) | set(benannt[1]))) or benannt[0] != benannt[1]
 
 
 PAKET = "package.json"

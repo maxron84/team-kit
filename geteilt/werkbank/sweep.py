@@ -157,17 +157,46 @@ def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
 # Welle S89 (Kit-BL-622): Mit den Aufrufern in jeder Anfrage (Welle S88) dachte Harry doppelt so lang (1319 s statt
 # 672 s für zwölf Punkte), und Marv meldete etwas an einer Funktion, die er nur als Aufrufer sah; der Ort im Fund nannte
 # die Datei der Naht. Jetzt sucht die Rolle ohne sie, und erst ein Fund wird mit ihnen und dem Auftrag gegengeprüft.
-GEGENPROBE = """Du prüfst einen Fund aus {projekt} gegen. Wer ihn meldete, sah nur die Dateien der Naht, nicht, wer sie benutzt, und nicht den Auftrag des Menschen. Unten stehen der Fund, die Dateien, wie sie jetzt sind, wer sie benutzt und was der Auftrag dazu sagt.
+GEGENPROBE = """Du prüfst einen Fund aus {projekt} gegen. Wer ihn meldete, sah nur die Dateien der Naht und eine Kurzfassung dessen, was sie zusagen, nicht, wer sie benutzt, und nicht den Auftrag des Menschen. Unten stehen der Fund, die Dateien, wie sie jetzt sind, wer sie benutzt und was der Auftrag dazu sagt.
 
 Regeln:
 - Es geht nur um diesen einen Fund. Such keinen neuen.
 - Geh den Weg seiner Eingabe durch das Programm: vom Aufrufer, wo sie hereinkommt, bis zu dem, was der Mensch am Ende sieht.
 - Er gilt, wenn jemand ihn so am Programm merkt oder auslösen kann: eine falsche Ausgabe, ein Absturz, verlorene, falsche oder fremde Daten.
 - Er gilt nicht, wenn eine andere Stelle den Fall abfängt oder so behandelt, wie es im Auftrag steht, oder wenn er etwas verlangt, das dem Auftrag widerspricht. Dass sich eine Funktion für sich allein anders verhalten könnte, reicht nicht.
+- Vermisst er einen Text auf dem Bildschirm, lies den Satz des Auftrags dazu ganz, mit allem in Backticks: Die Kurzfassung im Fund kann ihn verkürzt haben. Was der Auftrag an eine Adresse, einen Dateinamen oder einen Befehl hängt, gehört in den Code und nicht in den Text, den der Mensch liest; fehlt es nur dort, gilt der Fund nicht.
 - Antworte mit genau einer Zeile, sonst nichts:
 GILT: <was jemand am Programm merkt, in einem Satz>
 GILT NICHT: <was den Fall abfängt oder welcher Satz des Auftrags dagegen steht, in einem Satz>"""
 GEGENPROBE_ZEICHEN = 6000  # die Punkte des Auftrags zusammen
+# Welle S91 (Kit-BL-638): In Kaskade 4 in `Feld N` verlangte Harry eine Nummer als Text auf der Seite, die der Auftrag
+# nur an die Adresse eines Links hängt; die Zeile naht: im Plan hatte die Adresse weggelassen. Die Gegenprobe ließ den
+# Fund zwei von vier Mal durch, und Frank baute die Nummer ein. Beim Messen verwarf sie dafür einen echten Fund in jedem
+# dritten Lauf: Sie glaubte, eine zu große Zahl laufe in PHP ins Negative um. Darum steht je Sprache dabei, was Zahlen
+# und Texte an ihren Grenzen tun, jede Zeile an der Sprache selbst nachgeprüft.
+SPRACHFAKTEN = {
+    "php": (
+        "Wird ein int beim Rechnen größer als 9223372036854775807, ist das Ergebnis ein float; es läuft nicht um und "
+        "wird nicht abgeschnitten.",
+        "(int) auf einen Text mit einer zu großen Zahl ergibt 9223372036854775807.",
+        "Mit strict_types wirft ein float, wo int verlangt ist, TypeError, als Argument wie als Rückgabe.",
+        "(string) auf ein Array ergibt den Text Array mit einer Warnung, (int) auf ein Array 1, auf ein leeres 0."),
+    "js": (
+        "Jede Zahl ist ein float: Über 9007199254740991 gehen Stellen verloren, nichts läuft um.",
+        'Number("") ist 0, Number("abc") und Number("1,5") sind NaN; parseInt("12abc") ist 12.',
+        "NaN ist mit nichts gleich, auch nicht mit sich selbst; JSON.stringify schreibt es als null.",
+        "Ein Zugriff hinter das Ende eines Arrays ergibt undefined, keinen Fehler."),
+    "bash": (
+        "$(( )) rechnet mit 64 Bit und läuft ohne Fehler ins Negative um.",
+        "Eine Zahl mit führender Null ist oktal: $((08)) ist ein Fehler.",
+        "$((name)) mit einer Variable, die es nicht gibt, ist 0, mit set -u ein Fehler.",
+        '[ "abc" -gt 1 ] meldet einen Fehler und zählt als falsch (Status 2).'),
+    "python": (
+        "int hat keine Grenze und läuft nie um; ein float rundet: 0.1 + 0.2 ist nicht 0.3.",
+        'int(" 12 ") ist 12 und int("1_000") ist 1000; int("1,5") wirft ValueError.',
+        'isdigit() ist auch für "²" wahr, int("²") wirft trotzdem ValueError.',
+        "round(2.5) ist 2: Bei genau der Hälfte rundet Python zur geraden Zahl."),
+}
 GEGENPROBE_DENKSTUFE = "medium"
 _GILT = re.compile(r"^[*_`\s]*GILT( NICHT)?[*_`]*\s*:(?:[*_`]+(?=\s))?\s*(\S.*)$", re.MULTILINE)
 
@@ -186,8 +215,12 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
         return ""
     sprache = _sprache(list(inhalte))
     auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or "(nichts zu diesen Dateien)"
+    fakten = SPRACHFAKTEN.get(sprache.name)  # Welle S91 (Kit-BL-638)
     return "\n\n".join([
-        GEGENPROBE.format(projekt=f"einem {sprache.projekt}-Projekt"), f"=== DER FUND ===\n{meldung.strip()}",
+        GEGENPROBE.format(projekt=f"einem {sprache.projekt}-Projekt"),
+        *([f"=== SO VERHÄLT SICH {sprache.projekt.upper()} ===\n" + "\n".join(f"- {f}" for f in fakten)]
+          if fakten else []),
+        f"=== DER FUND ===\n{meldung.strip()}",
         "=== DATEIEN DER NAHT ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
                                               for pfad, inhalt in inhalte.items()).rstrip("\n"),
         (aufrufer.strip("\n") if aufrufer else "=== WER DIESE DATEIEN BENUTZT ===\nNiemand im Programm."),

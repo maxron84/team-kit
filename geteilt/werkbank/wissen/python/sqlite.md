@@ -10,9 +10,11 @@
   Spalten kommen aus dem Code, nie aus einer Eingabe.
 - Geschrieben wird in einer Transaktion: `with verbindung:` committet am Ende und nimmt bei einer Ausnahme alles
   zurück. Die Verbindung schließt es nicht.
-- Das Schema legt eine Funktion an: `CREATE TABLE IF NOT EXISTS`, `NOT NULL`, `UNIQUE`, Fremdschlüssel.
+- Das Schema legt eine Funktion an: `CREATE TABLE IF NOT EXISTS`, `NOT NULL`, `UNIQUE`, Fremdschlüssel. Eine
+  vorhandene Tabelle ändert das nicht: Fehlt in `PRAGMA table_info(<tabelle>)` eine neue Spalte, ergänzt sie
+  `ALTER TABLE … ADD COLUMN … DEFAULT …`.
 - Geld in ganzen Cent (`INTEGER`), ein Datum als Text `JJJJ-MM-TT` (`date.isoformat()`), nie `REAL` für Beträge.
-- Zählt die Folge, steht `ORDER BY` in der Abfrage; ohne ist sie zufällig. Gelesen wird über Spaltennamen.
+- Zählt die Folge, steht `ORDER BY` in der Abfrage; ohne ist sie zufällig.
 - `sqlite3.IntegrityError` (`UNIQUE`, Fremdschlüssel) wird eine Ausnahme des Projekts, die den Wert nennt.
 
 ## Beispiel
@@ -35,7 +37,7 @@ class BuchungenFalsch(Exception):
 
 
 def verbinden(pfad=None):
-    """Die Verbindung (pfad, sonst WERKZEUG_DB, sonst ~/.werkzeug/buchungen.db), Zeilen als sqlite3.Row."""
+    """Die Verbindung zu pfad, sonst WERKZEUG_DB, sonst ~/.werkzeug/buchungen.db."""
     pfad = Path(pfad or os.environ.get("WERKZEUG_DB") or Path.home() / ".werkzeug" / "buchungen.db")
     pfad.parent.mkdir(parents=True, exist_ok=True)
     verbindung = sqlite3.connect(pfad)
@@ -50,7 +52,7 @@ def anlegen(verbindung):
 
 
 def kategorie(verbindung, name):
-    """Legt eine Kategorie an und gibt ihre id zurück. BuchungenFalsch, wenn es sie schon gibt."""
+    """Legt eine Kategorie an, gibt ihre id zurück. BuchungenFalsch, wenn es sie gibt."""
     try:
         with verbindung:
             zeiger = verbindung.execute("INSERT INTO kategorien (name) VALUES (?)", (name,))
@@ -60,7 +62,7 @@ def kategorie(verbindung, name):
 
 
 def buchen(verbindung, datum, kategorie_id, cent):
-    """Bucht cent am Tag datum (datetime.date). BuchungenFalsch ohne die Kategorie."""
+    """Bucht cent am Tag datum (date). BuchungenFalsch ohne die Kategorie."""
     try:
         with verbindung:
             verbindung.execute("INSERT INTO buchungen (datum, kategorie_id, cent) VALUES (?, ?, ?)",
@@ -102,6 +104,6 @@ def test_summen_je_kategorie(verbindung):
 
 - `f"... WHERE name = '{name}'"`: Ein Name mit `'` bricht die Abfrage, und eine Eingabe kann SQL einschleusen.
 - `with sqlite3.connect(pfad) as v:` im Glauben, das schließe die Verbindung: Es committet nur.
-- Schreiben ohne `with verbindung:` oder `commit()`: Beim Schließen ist die Änderung weg.
-- Eine Verbindung auf oberster Ebene des Moduls: Sie öffnet sich bei jedem import.
-- Eine Spalte über ihre Stelle lesen (`zeile[2]` nach `SELECT *`): Eine neue Spalte verschiebt alles.
+- Schreiben ohne `with verbindung:`: Beim Schließen ist die Änderung weg.
+- Eine Verbindung auf oberster Ebene: Sie öffnet sich bei jedem import.
+- Eine Spalte über ihre Stelle lesen (`zeile[2]`): Eine neue verschiebt alles.

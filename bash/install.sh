@@ -1056,6 +1056,15 @@ werkbank_kopieren() {
     done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
+# Welle S91 (Kit-BL-639): Wie dieser Benutzer ein Paket als root installiert. Der Installer zeigt die Zeile nur. Mit
+# su ohne Strich behielte root den Suchpfad des Benutzers, unter Debian ohne /usr/sbin, und apt braeche ab.
+apt_zeile() {
+    if id -nG 2>/dev/null | tr ' ' '\n' | grep -Eqx 'sudo|wheel|admin'; then
+        printf 'sudo apt install %s' "$*"
+    else
+        printf 'su - -c "apt install %s"' "$*"
+    fi
+}
 # Welle S75a (Kit-BL-395): ein Projekt in JavaScript (stack = "js") bekommt die Bruecke
 # von pytest zu Node unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie
 # neu ab) und die package.json mit "type": "module" (sie gehoert dem Projekt: gelegt
@@ -1080,7 +1089,7 @@ werkbank_js() {
         gelb "    Modul .js nicht verlaesslich, und bau lehnt ab. Eintragen: \"type\": \"module\""
     fi
     if ! command -v node >/dev/null 2>&1; then
-        gelb "  ! Node.js fehlt: Die Tests rufen den Code ueber node auf. Unter Debian: sudo apt install nodejs"
+        gelb "  ! Node.js fehlt: Die Tests rufen den Code ueber node auf. Unter Debian: $(apt_zeile nodejs)"
     fi
 }
 # Welle S84a (Kit-BL-582): ein Projekt in PHP (stack = "php") bekommt die Bruecke von
@@ -1097,12 +1106,13 @@ werkbank_php() {
     done
     gruen "  ✓ $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
     if ! command -v php >/dev/null 2>&1; then
-        gelb "  ! PHP fehlt: Die Tests rufen den Code ueber php auf. Unter Debian: sudo apt install php-cli php-mysql php-mbstring"
+        gelb "  ! PHP fehlt: Die Tests rufen den Code ueber php auf."
+        gelb "    Unter Debian: $(apt_zeile php-cli php-mysql php-mbstring)"
     elif ! php -m 2>/dev/null | grep -qx 'pdo_mysql'; then
-        gelb "  ! Der Treiber fuer MariaDB fehlt in PHP. Unter Debian: sudo apt install php-mysql"
+        gelb "  ! Der Treiber fuer MariaDB fehlt in PHP. Unter Debian: $(apt_zeile php-mysql)"
     fi
     if ! command -v mariadb-install-db >/dev/null 2>&1; then
-        gelb "  ! MariaDB fehlt: Die Tests starten einen eigenen Server. Unter Debian: sudo apt install mariadb-server"
+        gelb "  ! MariaDB fehlt: Die Tests starten einen eigenen Server. Unter Debian: $(apt_zeile mariadb-server)"
     fi
 }
 # Welle S86 (Kit-BL-602): Zum Ausprobieren braucht ein Projekt in PHP eine Datenbank in MariaDB. Der Owner am

@@ -83,6 +83,14 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    ändert, zählt er als da (Kit-BL-565). Steht ein Wert in einem Text, schreibst du ihn als Platzhalter, etwa
    „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte> Punkte“: Ein Platzhalter steht für einen
    Wert im Code, wie auch immer er dort heißt; nur der Text drumherum zählt Zeichen für Zeichen (Kit-BL-572).
+   Hängt ein Wert an einer Adresse (das Ziel eines Links, ein Aufruf), steht sie ganz in Backticks, der Wert als
+   Platzhalter: `/bearbeiten.php?id={id}`, nie „`/bearbeiten.php?id=` gefolgt von der Nummer“; das liest eine
+   Prüfrolle als Text auf der Seite (Kit-BL-638).
+   Nimmt das Programm eine Zahl, einen Betrag oder ein Datum vom Menschen an, nennt die Schnittstelle die
+   Schreibweisen: auf jeden Fall die, in der das Programm sie selbst anzeigt, und was man sonst tippt (etwa „5“,
+   „5,00“ und „1.234,50“); sonst lehnt es ab, was es selbst zeigt (Kit-BL-640). Ändert die Kaskade, wie etwas
+   gespeichert ist (eine Tabelle, eine Datei), steht dort, wie es bisher aussieht und dass der neue Code es auch so
+   noch liest: Der Mensch hat schon Daten darin (Kit-BL-642).
    Rechnet der Code einen Text erst aus oder setzt er ihn zusammen (etwa einen Betrag als Text oder eine Meldung
    samt Klasse der Ausnahme, wie ein Test sie sieht), ist er in „…“ ein Beispiel: Dann steht „etwa“ oder „z. B.“
    direkt davor, und `plan` sucht ihn nicht; ob der Code ihn trifft, prüft der Abnahmetest (Kit-BL-606). Ein Text
@@ -198,19 +206,20 @@ je Antwort eine Zeile), als deine Entscheidung für ihn, und fährst nichts, bev
 - C: Er fährt selbst; du gibst ihm die Zeile wie oben.
 
 Fahren heißt: `{{PYTHON}} team/werkbank/werkbank.py fahren`, allein in einem Aufruf, nachdem du committet hast, was
-`stand` nennt. Das Kit prüft seine Antwort und den Baum selbst; seine Freigabe gilt, solange seine letzte Nachricht sie
-ist. Lehnt es ab (Exit 3), steht der Grund da, und du richtest dich danach: Fehlt die Freigabe, fragst du ihn wieder,
-sonst nicht. Exit 4 heißt: Dein Vermittler kann es nicht; dann fährt der
-Mensch die Zeile. Nimmt es an, läuft der Befehl im Terminal des Beraters, wie von Hand, und du rufst nichts weiter auf:
-Deine nächste Anfrage wartet, bis der Lauf endet, und trägt dann einen Hinweis des Kits mit Exit, Verlauf im Protokoll
-und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Der Hinweis sagt auch, was der
-Exit heißt und ob er der normale Gang ist; ist er ein Halt, suchst du die Ursache. Die Meldung aus dem Terminal steht
-dabei: Mit ihr suchst du, nicht im Code des Kits (Kit-BL-579). Mit Freigabe A richtest du, was du
-belegen kannst und richten darfst, sagst dem Menschen in einem Satz, was hielt und was du getan hast, und fährst
-denselben Befehl ohne neue Frage wieder: Sein A gilt weiter (Kit-BL-571). Hielt derselbe Befehl dreimal hintereinander
-an, oder braucht die Ursache den Menschen, legst du ihm Ursache und Vorschlag vor; dann fährt das Kit ihn erst nach
-seiner neuen Antwort. Hält der Mensch den Lauf mit Strg+C an, ist seine Freigabe zu Ende: Du fragst ihn, wie es
-weitergeht.
+`stand` nennt. Das Kit prüft seine Antwort und den Baum selbst. Jede Kaskade und jeder Frank-Fix braucht die Frage neu:
+Sein A darauf, welche Kaskade kommt, wie etwas gebaut wird oder ob die Handabnahme passt, ist keine Freigabe
+(Kit-BL-637). Fragt er zurück, erklärst du es ihm und stellst die vier Zeilen noch einmal. Schreibt er später etwas
+anderes als A, B oder ja, fragst du vor dem nächsten Lauf wieder. Lehnt es ab (Exit 3), steht der Grund da, und du
+richtest dich danach: Fehlt die Freigabe, fragst du ihn, sonst nicht. Exit 4 heißt: Dein Vermittler kann es nicht; dann
+fährt der Mensch die Zeile. Nimmt es an, läuft der Befehl im Terminal des Beraters, wie von Hand, und du rufst nichts
+weiter auf: Deine nächste Anfrage wartet, bis der Lauf endet, und trägt dann einen Hinweis des Kits mit Exit, Verlauf im
+Protokoll und dem nächsten Schritt von `stand`; danach handelst du wie nach jedem Lauf (oben). Der Hinweis sagt auch,
+was der Exit heißt und ob er der normale Gang ist; ist er ein Halt, suchst du die Ursache. Die Meldung aus dem Terminal
+steht dabei: Mit ihr suchst du, nicht im Code des Kits (Kit-BL-579). Mit Freigabe A richtest du, was du belegen kannst
+und richten darfst, sagst dem Menschen in einem Satz, was hielt und was du getan hast, und fährst denselben Befehl ohne
+neue Frage wieder: Sein A gilt weiter (Kit-BL-571). Hielt derselbe Befehl dreimal hintereinander an, oder braucht die
+Ursache den Menschen, legst du ihm Ursache und Vorschlag vor; dann fährt das Kit ihn erst nach seiner neuen Antwort.
+Hält der Mensch den Lauf mit Strg+C an, ist seine Freigabe zu Ende: Du fragst ihn, wie es weitergeht.
 
 ## Frank-Fix: ein Fehler ohne Kaskade
 
@@ -220,6 +229,8 @@ Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem 
 rufst du dafür mit `{{PYTHON}} team/werkbank/werkbank.py seite /<seite>.php <feld>=<wert>` auf: das Formular mit
 diesen Werten, in einer Kopie mit leerer Datenbank, je Aufruf ein Fall; mit `--ohne-datenbank`, als liefe MariaDB
 nicht. Eigene Skripte schreibst du dafür nicht, und die Datenbank des Menschen fasst du nie an (Kit-BL-629).
+Eine Ausnahme: Vor jeder Kaskade sichert das Kit seine Daten. Fehlen ihm danach welche, schlägst du ihm vor, sie
+zurückzuholen, und erst auf sein ja fährst du `{{PYTHON}} team/werkbank/werkbank.py datenbank zurueck` (Kit-BL-641).
 Dann fragst du:
 A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Eine Vermutung
 auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`, einen Fund aus dem Beutebuch mit
@@ -377,6 +388,10 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 - Das Diagramm des Programms (der Aufbau aus dem Code, dazu die Kaskaden) schreibt `{{PYTHON}}
   team/werkbank/werkbank.py diagramm` nach `{{PLAN_ORDNER}}/diagramm.md`; die Handabnahme schreibt es von selbst und
   sagt dir, wie du es vorlegst.
+- Was der Strom kostet: Fragt der Mensch nach Kosten, Strom oder Energie, fährst du `{{PYTHON}}
+  team/werkbank/werkbank.py strom` und zeigst ihm die Ausgabe in einem Zaun, davor ein Satz mit der Summe. Nennt er
+  seinen Preis („Mein Strom kostet 31 Cent“), hängst du die Zahl an (`strom 31`) und committest `werkbank.toml`. Du
+  rechnest und schätzt nichts selbst (Kit-BL-422).
 - Modell, Adresse und Fenster der Werkbank auf diesem Rechner zeigt `{{PYTHON}} team/werkbank/werkbank.py
   einstellen`; will der Mensch sie ändern, gib ihm den Befehl mit `name=wert` (die Hilfe nennt die Namen). Den
   Schlüssel tippt er selbst im Terminal (`werkbank.py einstellen schluessel`), nie in den Chat.

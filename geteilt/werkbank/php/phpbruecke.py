@@ -127,7 +127,8 @@ class Antwort:
 def _php():
     php = shutil.which("php")
     if not php:
-        raise RuntimeError("die Brücke zu PHP scheiterte: php ist nicht im PATH (Debian: sudo apt install php-cli)")
+        raise RuntimeError("die Brücke zu PHP scheiterte: php ist nicht im PATH "
+                           "(Debian, als root: apt install php-cli)")
     return php
 
 
@@ -214,16 +215,31 @@ def _programm(*namen):
     return None
 
 
+# Welle S91 (Kit-BL-643): Der Server endet mit dem Lauf, der ihn startete, auch wenn der abgeschossen wird (Zeitgrenze
+# eines Testlaufs, Terminal zu). Vorher blieb er dann bis zum Neustart des Rechners laufen. Die Shell davor liest aus
+# einer Leitung, die nur dieser Lauf offen hält: Ist sie zu, beendet sie den Server und räumt seinen Ordner weg. Endet
+# der Server von selbst, bleibt der Ordner; darin steht sein Log.
+WACHE = """exec 3<&0
+"$@" 3<&- &
+server=$!
+(read -r x <&3; kill "$server") &
+wache=$!
+wait "$server"
+kill "$wache" 2>/dev/null
+wait "$wache" && rm -rf "$0"
+"""
+
+
 class _Server:
     """Ein eigener Server von MariaDB in einem Ordner unter /tmp, ohne root, ohne Netz (nur ein Socket), ohne
-    Rechteprüfung; er läuft, bis der Lauf von Python endet (pytest oder die Probe)."""
+    Rechteprüfung; er läuft, bis der Lauf von Python endet (pytest oder die Probe), wie auch immer er endet (WACHE)."""
 
     def __init__(self):
         einrichten = _programm("mariadb-install-db", "mysql_install_db")
         dienst = _programm("mariadbd", "mysqld")
         if not einrichten or not dienst:
             raise RuntimeError("MariaDB fehlt: Für die Tests mit Datenbank braucht es den Server "
-                               "(Debian: sudo apt install mariadb-server)")
+                               "(Debian, als root: apt install mariadb-server)")
         self.ordner = Path(tempfile.mkdtemp(prefix="phpbruecke-mariadb-"))
         self.socket = self.ordner / "sock"
         # Welle S88a (Kit-BL-618): ein eigener Ordner für Zwischentabellen. MariaDB räumt beim Start jede Datei #sql… in
@@ -239,10 +255,11 @@ class _Server:
             raise RuntimeError("MariaDB ließ sich für die Tests nicht einrichten: "
                                + " ".join((lauf.stderr or lauf.stdout).split())[:400])
         self.prozess = subprocess.Popen(
-            [dienst, "--no-defaults", f"--datadir={self.ordner / 'daten'}", f"--socket={self.socket}",
+            ["sh", "-c", WACHE, str(self.ordner),
+             dienst, "--no-defaults", f"--datadir={self.ordner / 'daten'}", f"--socket={self.socket}",
              "--skip-networking", "--skip-grant-tables", f"--pid-file={self.ordner / 'pid'}",
              f"--log-error={self.ordner / 'fehler.log'}", *klein],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         ende = time.monotonic() + 60
         while time.monotonic() < ende:
             if self.prozess.poll() is not None:
@@ -251,8 +268,9 @@ class _Server:
                 atexit.register(self.ende)
                 return
             time.sleep(0.05)
+        log = self._log()  # vor ende(): Das räumt den Ordner samt dem Log weg
         self.ende()
-        raise RuntimeError("MariaDB startete für die Tests nicht; das Log: " + self._log())
+        raise RuntimeError("MariaDB startete für die Tests nicht; das Log: " + log)
 
     def _bereit(self):
         if not self.socket.exists():
@@ -274,12 +292,11 @@ class _Server:
         return f"mysql:unix_socket={self.socket}" + (f";dbname={name}" if name else "") + ";charset=utf8mb4"
 
     def ende(self):
-        if self.prozess.poll() is None:
-            self.prozess.send_signal(signal.SIGTERM)
-            try:
-                self.prozess.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                self.prozess.kill()
+        self.prozess.stdin.close()
+        try:
+            self.prozess.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.prozess.pid, signal.SIGKILL)  # die Shell und der Server: eine eigene Gruppe
         shutil.rmtree(self.ordner, ignore_errors=True)
 
 

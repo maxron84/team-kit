@@ -15,6 +15,7 @@ from pathlib import Path
 
 import einstellungen
 import meldung
+import strom
 
 PAUSE_S = 300
 DENKEN_ENDE = 2000
@@ -164,6 +165,7 @@ def denkgrenze(token):
         _GRENZE["denken"] = alt
 
 
+@strom.gezaehlt  # Welle S91 (Kit-BL-422): der Strom der Karte für diese Anfrage
 def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
             pause_s=PAUSE_S, schluessel=None, zusatz=None):
     """Schickt einen Auftrag und liest den Strom bis `data: [DONE]`. Mit `schluessel` geht der Kopf

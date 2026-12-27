@@ -11,6 +11,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit sagt, was das lokale Modell an Strom kostet** (`BL-422`; Skizze H, Welle S91). Der Owner: „Außerdem
+  brauche ich Hilfe bei der Kostenaufstellung des lokalen Teamkits, also die Energiekosten, wo finde ich diese? Steht
+  es im Howto?“ Bis dahin stand es nirgends. Jetzt zeigt `python3 team/werkbank/werkbank.py strom` je Kaskade und für
+  die Gespräche mit dem Berater Zeit, kWh und Cent, dazu die Summe und wohin der Strom ging (Planen, Bauen, Prüfen …).
+  Gemessen ist die Grafikkarte, die ihre Energie selbst zählt; dazu nennt die Ausgabe, was der Rest des Rechners grob
+  braucht. `strom 31,5` setzt den Preis je kWh, Vorgabe sind 35 Cent. Nach jeder Kaskade sagt der Berater ihren Preis
+  in einem Satz; im Howto steht es in Abschnitt 7.
+- **Vor jeder Kaskade sichert das Kit deine Daten** (`BL-641`, `BL-642`; Skizze H, Welle S91). In einem Projekt in PHP
+  bleibt stehen, was du beim Ausprobieren einträgst, und seit Welle S90 ändern spätere Kaskaden auch die Tabellen
+  darunter. Jetzt liegt vor der ersten Stufe jeder Kaskade eine Sicherung unter `notizen/datenbank/`. Fehlt danach
+  etwas, holt sie `python3 team/werkbank/werkbank.py datenbank zurueck` zurück, ohne root, und sichert vorher, was bis
+  dahin darin steht; der Berater tut es nur auf dein ja. In den anderen Sprachen sagt jetzt der Auftrag, wie die alten
+  Daten aussehen und dass der neue Code sie noch liest.
 - **Das Kit ruft in einem Projekt in PHP jede Seite selbst auf und findet, womit sie abstürzt** (`BL-627`, `BL-629`;
   Skizze H, Welle S90). In der Handabnahme fand der Mensch zwei Abstürze, die keine Prüfrolle gemeldet hatte: eine sehr
   große Zahl im Formular, und eine Seite, wenn die Datenbank nicht läuft. Frank behob beide in vier Minuten, aber nur
@@ -1338,6 +1351,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Eine Kaskade beginnt erst nach der Frage, ob sie von selbst laufen soll** (`BL-637`; Skizze H, Welle S91). Der
+  Owner, während eine lief: „Es ist fleißig am werkeln , aber ich glaube ich wurde als Nutzer garnicht mehr gefragt ob
+  ich die Kaskade automatisch durchlaufen lassen möchte.“ Der Berater hatte sein A auf eine andere Frage als Freigabe
+  genommen, und das Kit ließ es gelten. Jetzt liest das Kit nach, welche Frage beantwortet wurde, und fährt sonst
+  nicht.
+- **MariaDB von Hand installieren, einrichten, abschalten und löschen** steht im Howto, Abschnitt 2, jede Zeile zum
+  Kopieren (`BL-639`; Skizze H, Welle S91).
 - **Die README ist vorn halb so lang** (Skizze H, Welle S85). Der Owner, wörtlich: „Du darfst auch die Teamkit
   Dokumentation und vor allem die README.md in der Front nochmals überarbeiten und einkürzen, soweit wie möglich so
   wenig wie nötig.“ Der Teil bis „Mit Claude Code“ hat jetzt rund 190 statt 400 Zeilen: zehn Abzeichen statt
@@ -1864,6 +1884,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Fehlalarm kommt nicht mehr durch die Gegenprobe** (`BL-638`; Skizze H, Welle S91). Eine Prüfrolle las die
+  Adresse eines Links als Text, der auf der Seite fehlt, und Frank baute ihn ein. Jetzt stehen die Adressen aus dem
+  Auftrag in dem, was die Prüfrollen lesen, und die Gegenprobe liest den Satz des Auftrags ganz. Dazu kennt sie
+  nachgeprüfte Sätze, wie sich die Sprache an ihren Grenzen verhält, damit sie echte Funde nicht verwirft.
+- **Eine Zahl gilt in jeder üblichen Schreibweise** (`BL-640`; Skizze H, Welle S91). Eine Seite nahm eine Zahl nur mit
+  dem Punkt der Tausender an, und gemeldet hatte es niemand, weil nichts abstürzte. Die Absturzprobe tippt jetzt auch
+  `1234`, `1234,00` und `1.234,00`; nimmt eine Seite die eine an und eine andere nicht, oder speichert sie still eine
+  andere Zahl, ist das ein Fund, sofern der Auftrag es nicht so will.
+- **Die Zeilen, die der Mensch als root tippt, gehen auch ohne `sudo`** (`BL-639`; Skizze H, Welle S91). `su -c "apt
+  install …"` bricht unter Debian ab, weil root dabei den Suchpfad des Menschen behält; jetzt steht überall `su - -c
+  "apt install …"`. Ist MariaDB nur abgeschaltet, nennt das Kit die Zeile zum Anschalten statt der zum Installieren.
+- **Drei kleine Lücken** (`BL-643`; Skizze H, Welle S91): `plan` erkennt ein Beispiel im Auftrag auch ohne „etwa“,
+  wenn die Eingabe davorsteht. In JavaScript darf Frank den Start einer Seite ändern, auch wenn der Fund eine Funktion
+  dahinter nennt. Und ein Testserver von MariaDB endet mit seinem Testlauf, auch wenn der abgeschossen wird.
 - **Frank darf eine Seite in PHP ändern, auch wenn der Fund eine Funktion nennt** (`BL-635`; Skizze H, Welle S90a).
   Ein Fund nennt oft die Seite und die Funktion dahinter. Dann nahm `bau` nur Änderungen in dieser Funktion an, und
   der richtige Fix in der Seite fiel jedes Mal durch, auch nachdem Axel ihn genau beschrieben hatte. Eine Seite hat

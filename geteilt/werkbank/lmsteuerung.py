@@ -13,6 +13,7 @@ import urllib.request
 from pathlib import Path
 
 import einstellungen
+import strom
 from modellwahl import MODELL_128K, MODELL_TURBO, MODELL_GROSS
 
 # Mindestfenster der festen Eintraege in LM Studio; kleiner heisst: falsch geladen (gemessen 2026-11-03).
@@ -141,7 +142,8 @@ def laden(lms, schluessel, leerlauf_s=None):
     """Laedt ausdruecklich; gibt die Sekunden zurueck. Mit leerlauf_s entlaedt LM Studio das Modell selbst, wenn es
     so viele Sekunden keine Anfrage bekam (--ttl, K26)."""
     start = time.monotonic()
-    _lms(lms, "load", schluessel, "--yes", *(["--ttl", str(leerlauf_s)] if leerlauf_s else []))
+    with strom.messen():  # Welle S91 (Kit-BL-422)
+        _lms(lms, "load", schluessel, "--yes", *(["--ttl", str(leerlauf_s)] if leerlauf_s else []))
     return time.monotonic() - start
 
 

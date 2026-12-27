@@ -379,7 +379,7 @@ def test_die_vorbereitung(tmp_path):
     assert satz.startswith("im Projekt in PHP fehlt") and "tests/phpbruecke.py, tests/phpbruecke.php" in satz
     _projekt(tmp_path, {})
     assert phpteile.vorbereitung(tmp_path) == ("" if shutil.which("php") else
-                                               "im Projekt in PHP fehlt php (Debian: sudo apt install php-cli); "
+                                               "im Projekt in PHP fehlt php (Debian, als root: apt install php-cli); "
                                                "install --lokal oder --update legt die Brücke an (Kit-BL-582)")
 
 
@@ -413,11 +413,11 @@ def test_die_mindestqualitaet_als_programm(tmp_path):
 
 # --- (4) die Brücke ------------------------------------------------------------------------------------------------------
 
-def _pytest(wurzel):
+def _pytest(wurzel, *was):
     ohne = {k: v for k, v in os.environ.items()
             if not k.startswith(("CLAUDE", "TEAM_", "WERKBANK_", "OPENROUTER", "PYTEST_"))}
     ohne["PYTHONDONTWRITEBYTECODE"] = "1"
-    return subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
+    return subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *(was or ("tests",))],
                           cwd=wurzel, env=ohne, capture_output=True, text=True, timeout=600, check=False)
 
 
@@ -464,7 +464,7 @@ def test_die_bruecke_ohne_mariadb(tmp_path, monkeypatch):
         sys.path.remove(str(PHP_ORDNER))
     monkeypatch.setattr(phpbruecke, "_programm", lambda *namen: None)
     monkeypatch.setattr(phpbruecke, "_SERVER", [])
-    with pytest.raises(RuntimeError, match="MariaDB fehlt: .*sudo apt install mariadb-server"):
+    with pytest.raises(RuntimeError, match="MariaDB fehlt: .*als root: apt install mariadb-server"):
         phpbruecke._server()
 
 
@@ -714,7 +714,7 @@ def test_der_installer_fragt_nach_php():
         pytest.skip("install.sh liegt nur im Kit")
     text = sh.read_text(encoding="utf-8")
     assert "python, bash, js oder php?" in text and "php) SPRACHE=php ;;" in text
-    assert "php -S localhost:8000 -t ${PRODUKTIVCODE%/}" in text and "sudo apt install mariadb-server" in text
+    assert "php -S localhost:8000 -t ${PRODUKTIVCODE%/}" in text and "$(apt_zeile mariadb-server)" in text
 
 
 def test_die_pwsh_fassung_kennt_php():

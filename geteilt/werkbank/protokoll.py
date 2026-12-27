@@ -5,13 +5,14 @@ from datetime import datetime
 from pathlib import Path
 
 import meldung
+import strom
 
 DATEINAME = "protokoll.jsonl"
 
 FELDER = (
     "zeit", "quelle", "art", "modell", "ergebnis", "grund", "exit", "sekunden",
     "laden_s", "einlesen_s", "erzeugen_s", "prompt_token", "ausgabe_token", "denk_token",
-    "versuch", "commit",
+    "versuch", "commit", "karte_wh", "karte_s",
 )
 ERGEBNISSE = ("ok", "abgelehnt", "fehler")
 # Kit-BL-425: die Stufe der Zeile auf dem Bildschirm. Ein gescheiterter Versuch heißt ERROR, auch wenn ein
@@ -34,6 +35,8 @@ def anhaengen(notizordner, **werte):
         import openrouter  # erst hier: protokoll bleibt ohne Abhängigkeit beim Laden
         if openrouter.an():  # mit dem Schalter antwortet OpenRouter, nicht das lokale Modell (Owner 2026-11-20)
             werte["modell"] = openrouter.name(werte["modell"])
+    if "karte_wh" not in werte:  # Welle S91 (Kit-BL-422): der Strom seit der letzten Zeile dieses Laufs
+        werte["karte_wh"], werte["karte_s"] = strom.abholen()
     eintrag = zeile(**werte)
     ordner = Path(notizordner)
     ordner.mkdir(parents=True, exist_ok=True)

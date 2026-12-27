@@ -61,6 +61,7 @@ import lmsteuerung
 import lmzeiten
 import meldung
 import openrouter
+import strom
 from modellwahl import MODELL_GROSS
 
 PORT = 1235
@@ -501,6 +502,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     anmeldung = None
     wurzel = None
     fahrer = None  # Kit-BL-463: der Fahrer des Beraters (Fahrer), sonst nichts davon
+    gespraech = None  # Welle S91 (Kit-BL-422): bucht den Strom seiner Antworten (strom.Gespraech), nur lokal
     gemeldet = set()
     zustand: ClassVar[dict] = {"leer": False, "hinweise": []}
     sperre = threading.Lock()
@@ -781,11 +783,17 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             kopf["Authorization"] = f"Bearer {self.schluessel or self.anmeldung}"
         name = "OpenRouter" if self.schluessel else lmsteuerung.HOSTER_NAME
         gesendet = time.monotonic()
+        # Welle S91 (Kit-BL-422): erst hier; die Zeit in _halten gehört dem Lauf, und der bucht selbst
+        gespraech = self.gespraech if anfrage is not None and self.command == "POST" else None
+        if gespraech:
+            gespraech.rein()
         try:
             verbindung.request(self.command, ort.path.rstrip("/") + self.path, body=koerper, headers=kopf)
             erg = verbindung.getresponse()
         except OSError as fehler:
             verbindung.close()
+            if gespraech:
+                gespraech.raus()
             sys.stderr.write(f"[consultant] {name} nicht erreichbar: {fehler}\n")
             if kopf_gesendet:
                 self._strom_fehler(f"{name} nicht erreichbar")
@@ -847,6 +855,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             pass
         finally:
             verbindung.close()
+            if gespraech:
+                gespraech.raus()
         if anfrage is not None and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith(
                 "/chat/completions"):
             self._melden(erg.status, auswertung(b"".join(gesammelt)), time.monotonic() - gesendet, anfrage, stufe,
@@ -1114,6 +1124,66 @@ def freigabe(text):
     return None
 
 
+# Welle S91 (Kit-BL-637): die Frage aus stand (stand.FRAGE, stand.FRAGE_FRANKFIX) in einem Text ohne Auszeichnung; für
+# „den Befehl“ darf auch „den Plan“ stehen. In allen Sitzungen im Feld stellte der Berater sie im Wortlaut. AUSWAHL:
+# eine andere Frage ohne Fragezeichen, eine Zeile beginnt mit A und eine mit B.
+STARTFRAGE = re.compile(r"soll ich (.{1,60}?) selbst im terminal fahren")
+AUSWAHL = (re.compile(r"(?m)^\W*A\b"), re.compile(r"(?m)^\W*B\b"))
+
+
+def _schlicht(text):
+    """Klein, ohne Sterne, Unterstriche und Backticks, jeder Leerraum ein Zeichen."""
+    return re.sub(r"\s+", " ", re.sub(r"[*_`]", "", text)).strip().lower()
+
+
+def texte_davor(nachrichten, stelle):
+    """Welle S91 (Kit-BL-637): was der Berater vor der Eingabe an dieser Stelle schrieb, der letzte Text zuerst, zurück
+    bis zur letzten Antwort A, B oder ja des Menschen: Sie beantwortete schon, was vor ihr stand. Dazu zählen Frage
+    und Optionen aus Clines Werkzeug ask_question."""
+    texte, ende = [], stelle
+    while True:
+        vorher = letzte_eingabe(nachrichten[:ende])
+        for n in reversed(nachrichten[vorher[0] + 1 if vorher else 0:ende]):
+            if not isinstance(n, dict) or n.get("role") != "assistant":
+                continue
+            teile = [_inhalt(n.get("content"))]
+            for aufruf in n["tool_calls"] if isinstance(n.get("tool_calls"), list) else []:
+                funktion = aufruf.get("function") if isinstance(aufruf, dict) else None
+                if isinstance(funktion, dict) and funktion.get("name") == "ask_question":
+                    teile.append(_klartext(str(funktion.get("arguments") or "")))
+            texte.append("\n".join(teile))
+        if vorher is None or freigabe(vorher[1]):
+            return texte
+        ende = vorher[0]
+
+
+def gestellte_frage(texte):
+    """Welle S91 (Kit-BL-637): welche Frage aus stand der Mensch beantwortet hat (texte: texte_davor): "kaskade",
+    "frankfix" oder "", wenn die letzte Frage davor eine andere war oder keine da ist (STARTFRAGE, AUSWAHL)."""
+    for text in texte:
+        frage = STARTFRAGE.search(_schlicht(text))
+        if frage:
+            return "frankfix" if "fix" in frage.group(1) else "kaskade"
+        if "?" in text or all(m.search(text) for m in AUSWAHL):
+            return ""
+    return ""
+
+
+def andere_frage(lage, frankfix):
+    """Welle S91 (Kit-BL-637): die Antwort an den Berater, wenn das A, B oder ja des Menschen zu einer anderen Frage
+    gehört: was er ihm sagt und fragt, wörtlich aus stand, damit er dafür nichts mehr nachlesen muss."""
+    import stand
+    jetzt = next((z[len(stand.WAS_JETZT):].strip() for z in lage["text"].split("\n")
+                  if z.startswith(stand.WAS_JETZT)), "")
+    return ("Die letzte Antwort des Menschen gehört zu einer anderen Frage. Ob "
+            + ("der Frank-Fix" if frankfix else f"Kaskade {lage['kaskade']}")
+            + " im Terminal läuft, hat er noch nicht entschieden, und ohne das fährt das Kit nichts (Kit-BL-637). "
+            + (f"Sag ihm jetzt, was kommt: „{jetzt}“ Dann frag ihn" if jetzt else "Frag ihn jetzt")
+            + ", genau in diesen vier Zeilen:\n"
+            + (stand.FRAGE_BLOCK_FRANKFIX if frankfix else stand.FRAGE_BLOCK)
+            + "\nwerkbank.py fahren rufst du erst nach seiner Antwort darauf wieder auf.")
+
+
 def _git_offen(wurzel):
     """Die Pfade aus git status (je Datei, auch in neuen Ordnern), ohne Anführungszeichen; ohne Git leer."""
     r = subprocess.run(["git", "-C", str(wurzel), "status", "--porcelain", "--untracked-files=all"],
@@ -1132,12 +1202,13 @@ class Fahrer:
     """Kit-BL-463 (Welle S37): fährt auf Freigabe des Menschen die Zeile, die stand nennt, im Terminal des Beraters.
 
     werkbank.py fahren fragt über den Vermittler an (annehmen): Das Kit prüft die Freigabe in der letzten Eingabe des
-    Menschen (freigabe; A gilt bis zum Ende der Kaskade, B für einen Lauf), dass stand eine Zeile nennt und der Baum
-    nichts Offenes trägt, was der Lauf nicht selbst schreibt. Den Lauf fährt der Hauptfaden (schleife): Sperre ab,
-    die Zeile ohne die Exit-Zahl in bash im Vordergrund, „Exit N“ wie von Hand, danach stand, Sperre und Modell
-    wieder. Strg+C hält dort nur den Lauf an, und die Freigabe endet. Die Anfragen des Beraters warten so lange
-    (warten_bis_frei) und bekommen dann den Hinweis des Kits (hinweise_abholen); jede weitere bis zur nächsten Eingabe
-    des Menschen eine Erinnerung daran (erinnerung_abholen, Welle S48)."""
+    Menschen (freigabe; A gilt bis zum Ende der Kaskade, B für einen Lauf), dass sie die Frage aus stand beantwortet
+    (gestellte_frage, Welle S91), dass stand eine Zeile nennt und der Baum nichts Offenes trägt, was der Lauf nicht
+    selbst schreibt. Den Lauf fährt der Hauptfaden (schleife): Sperre ab, die Zeile ohne die Exit-Zahl in bash im
+    Vordergrund, „Exit N“ wie von Hand, danach stand, Sperre und Modell wieder. Strg+C hält dort nur den Lauf an, und
+    die Freigabe endet. Die Anfragen des Beraters warten so lange (warten_bis_frei) und bekommen dann den Hinweis des
+    Kits (hinweise_abholen); jede weitere bis zur nächsten Eingabe des Menschen eine Erinnerung daran
+    (erinnerung_abholen, Welle S48)."""
 
     def __init__(self, wurzel, werkbank=None):
         self.wurzel = Path(wurzel)
@@ -1151,6 +1222,8 @@ class Fahrer:
         self.erinnerung = None  # Welle S48 (Kit-BL-501): Text, ob zugestellt, und die Eingabe dabei
         self.vorher = None  # Welle S52 (Kit-BL-518): wie LM Studio vor dem Start war: voll, Erinnerung, zugestellt
         self.eingabe = None
+        self.davor = ()  # Welle S91 (Kit-BL-637): was der Berater vor dieser Eingabe schrieb (texte_davor)
+        self.freigegeben = set()  # ("kaskade" oder "frankfix", Kaskade): mit A auf die Frage aus stand freigegeben
         self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
         self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
         self.kaskade_der = {}  # Eingabe mit A: die Kaskade, für die sie gilt
@@ -1178,16 +1251,21 @@ class Fahrer:
         bleibt es dieselbe, wenn Cline den Verlauf verdichtet: Die Bitte um die Verdichtung ändert nichts, und
         derselbe Text an einer anderen Stelle ist dieselbe Eingabe, solange er nicht als letzte Nachricht neu kommt.
         Im Feld rückte das A des Owners nach einer Verdichtung von Stelle 69 auf 19; das Kit nahm es für eine neue
-        Antwort und fuhr den Plan, der eben angehalten hatte, ohne ihn noch einmal."""
+        Antwort und fuhr den Plan, der eben angehalten hatte, ohne ihn noch einmal. Neu ist eine Eingabe seit Welle S91
+        (Kit-BL-637), solange der Berater danach nichts schrieb: Nach einer Antwort auf ask_question hängt Cline noch
+        eine Nachricht eines Hooks an, und ein zweites A galt darum als das alte. Mit ihr merkt sich das Kit, was der
+        Berater davor schrieb (texte_davor)."""
         if verdichtung(nachrichten):
             return
         eingabe = letzte_eingabe(nachrichten)
+        neu = eingabe is not None and not any(isinstance(n, dict) and n.get("role") == "assistant"
+                                              for n in nachrichten[eingabe[0] + 1:])
+        davor = texte_davor(nachrichten, eingabe[0]) if eingabe else ()
         with self.bedingung:
             alt = self.eingabe
-            if (eingabe and alt and eingabe[1] == alt[1] and eingabe[0] != alt[0]
-                    and eingabe[0] != len(nachrichten) - 1):
+            if eingabe and alt and eingabe[1] == alt[1] and not neu:
                 return
-            self.eingabe = eingabe
+            self.eingabe, self.davor = eingabe, davor
 
     def belegt(self):
         with self.bedingung:
@@ -1274,7 +1352,7 @@ class Fahrer:
         with self.bedingung:
             if self.laeuft:
                 return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
-            eingabe = self.eingabe
+            eingabe, davor = self.eingabe, self.davor
         art = freigabe(eingabe[1]) if eingabe else None
         if art is None:
             return False, OHNE_FREIGABE
@@ -1292,9 +1370,20 @@ class Fahrer:
         if art == "A" and self.kaskade_der.setdefault(eingabe, n) != n:
             return False, (f"Die Freigabe A galt für Kaskade {self.kaskade_der[eingabe]}; das ist Kaskade {n}. Frag "
                            "den Menschen wieder mit der Frage aus stand (Kit-BL-463).")
+        # Welle S91 (Kit-BL-637): Kaskade 4 im Feld begann ohne die Frage aus stand; das A galt der Frage davor, wie
+        # etwas gebaut wird. Der Owner am 2026-12-27: „ich glaube ich wurde als Nutzer garnicht mehr gefragt ob ich
+        # die Kaskade automatisch durchlaufen lassen möchte.“ Hat er sie mit A beantwortet, zählt in derselben Kaskade
+        # wie bisher auch sein A oder B auf eine andere Frage, etwa nach einem Halt.
+        frankfix = art_der_zeile(zeile, plan) == "frankfix"
+        lauf = ("frankfix" if frankfix else "kaskade", n)
+        if gestellte_frage(davor) == lauf[0]:
+            if art == "A":
+                self.freigegeben.add(lauf)
+        elif lauf not in self.freigegeben:
+            return False, andere_frage(lage, frankfix)
         letzter = self.letzter
         # Welle S72 (Kit-BL-571): Bis zur Grenze gilt A nach einem Halt weiter; der Frank-Fix bleibt, wie er war
-        grenze = 0 if art_der_zeile(zeile, plan) == "frankfix" else WIEDER_NACH_HALT
+        grenze = 0 if frankfix else WIEDER_NACH_HALT
         if (letzter and letzter["halt"] and letzter["zeile"] == zeile and letzter["eingabe"] == eingabe
                 and letzter.get("halte", 1) > grenze):
             mal = f", zum {letzter['halte']}. Mal hintereinander" if letzter.get("halte", 1) > 1 else ""
@@ -1413,6 +1502,11 @@ class Fahrer:
             halte = (davor.get("halte", 1) if gleich else 0) + 1
         self.letzter = {"zeile": auftrag["zeile"], "code": code, "eingabe": auftrag["eingabe"], "halt": halt,
                         "halte": halte}
+        if auftrag.get("art") == "frankfix" and not halt:  # Kit-BL-637: Der nächste Frank-Fix braucht die Frage neu
+            with self.bedingung:
+                self.freigegeben.discard(("frankfix", auftrag.get("kaskade")))
+                if self.eingabe == auftrag["eingabe"]:
+                    self.davor = ()
         auftrag = dict(auftrag, halte=halte)
         try:
             neu = protokoll.lies(notizen)[vorher:] if vorher is not None else []
@@ -1667,11 +1761,14 @@ def _fenster_werte(fenster, start):
 def _fahrer_anbinden(server, fahrer, wurzel):
     """Hängt den Fahrer an den Vermittler und legt fahren_datei an (Kit-BL-463); eine Attrappe ohne
     RequestHandlerClass bleibt ohne. Die erste Anfrage danach trägt NEU_GESTARTET (Kit-BL-493). Liefert den Pfad der
-    Datei oder None."""
+    Datei oder None. Rechnet das Modell auf diesem Rechner, bucht der Vermittler auch den Strom der Gespräche (Welle
+    S91, Kit-BL-422)."""
     klasse = getattr(server, "RequestHandlerClass", None)
     if not (isinstance(klasse, type) and issubclass(klasse, _Vermittler)):
         return None
     klasse.fahrer = fahrer
+    if klasse.schluessel is None and strom.hier(klasse.ziel):
+        klasse.gespraech = strom.Gespraech(strom.notizen(wurzel))
     with fahrer.bedingung:
         fahrer.hinweise.append(NEU_GESTARTET)
     pfad = fahren_datei()
