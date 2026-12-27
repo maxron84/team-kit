@@ -517,8 +517,8 @@ def _funktionen(*namen):
 def _bash(ziel, rumpf, umgebung=None):
     """rumpf mit den Funktionen des Installers für den Selbsttest, wie dort unter set -euo pipefail."""
     skript = (f"set -euo pipefail\nZIEL={str(ziel)!r}\nLOKAL=0\n" + _funktionen(
-        "werkbank_gewollt", "pytest_mitschnitt", "werkbank_mitschnitt", "suite_mitschnitt", "verteilt_schalter",
-        "verteilt_satz") + "\n" + rumpf)
+        "werkbank_gewollt", "pytest_mitschnitt", "werkbank_mitschnitt", "suite_mitschnitt", "nochmal_einzeln",
+        "verteilt_schalter", "verteilt_satz") + "\n" + rumpf)
     r = subprocess.run(["bash", "-c", skript], check=False, capture_output=True, text=True, encoding="utf-8", cwd=ziel,
                        env={**{k: v for k, v in os.environ.items() if not k.startswith("PYTEST")}, **(umgebung or {})})
     assert r.stderr == "", r.stderr
@@ -599,7 +599,40 @@ def test_ein_roter_test_bleibt_rot(installiert):
     _schreibe(installiert, "team/tests/test_t1.py", "def test_t1():\n    assert 1 == 2\n")
     r = _bash(installiert, f"if pytest_mitschnitt \"$ZIEL/log\" {sys.executable} -m pytest -p no:cacheprovider; then "
                            "echo GRUEN; else echo ROT; fi")
-    assert r.stdout.endswith("ROT\n") and "1 failed, 2 passed" in (installiert / "log").read_text(encoding="utf-8")
+    log = (installiert / "log").read_text(encoding="utf-8")
+    assert r.stdout.endswith("ROT\n") and "1 failed, 2 passed" in log
+    assert log.rstrip().split("\n")[-1].startswith("1 failed in "), "die zweite Runde"
+    assert "noch einmal allein: team/tests/test_t1.py\n" in r.stdout and "Allein grün" not in r.stdout
+
+
+@BASH
+@XDIST
+@pytest.mark.skipif((os.cpu_count() or 1) < 4, reason="unter vier Kernen verteilt sich nichts")
+def test_was_nur_unter_last_rot_war_zaehlt_allein(installiert):
+    _schreibe(installiert, "team/tests/test_t1.py",
+              "import os\n\n\ndef test_t1():\n    assert 'PYTEST_XDIST_WORKER' not in os.environ\n")
+    r = _bash(installiert, f"if pytest_mitschnitt \"$ZIEL/log\" {sys.executable} -m pytest -p no:cacheprovider; then "
+                           "echo GRUEN; else echo ROT; fi")
+    assert r.stdout.endswith("  · Allein grün; das zählt.\nGRUEN\n"), r.stdout
+    assert "  · Rot, während mehrere Prozesse zugleich liefen; noch einmal allein: team/tests/test_t1.py\n" in r.stdout
+
+
+@BASH
+@pytest.mark.parametrize("code, rote, noch_einmal", [(1, 5, True), (1, 6, False), (2, 1, False), (1, 0, False),
+                                                     (0, 0, False)])
+def test_wann_es_die_zweite_runde_gibt(installiert, tmp_path, code, rote, noch_einmal):
+    """Nur bei roten Tests (Exit 1), nicht nach Strg+C (2), und nur für höchstens fünf Dateien."""
+    zeilen = "".join(f"FAILED team/tests/test_t{i}.py::test_x[a b - c] - Error: d.py::e\\n" for i in range(rote))
+    falsch = tmp_path / "py"
+    falsch.write_text("#!/bin/sh\ncase \"$*\" in -c*) echo 4;; "
+                      f"*kit_verteilt*) printf '{zeilen}'; exit {code};; *) echo \"zweite Runde: $*\";; esac\n")
+    falsch.chmod(0o755)
+    r = _bash(installiert, f"if suite_mitschnitt \"$ZIEL/log\" team/tests {falsch} -m pytest; then echo GRUEN; else "
+                           "echo ROT $?; fi")
+    assert ("noch einmal allein" in r.stdout) is noch_einmal, r.stdout
+    dateien = " ".join(f"team/tests/test_t{i}.py" for i in range(rote))
+    assert (f"zweite Runde: -m pytest -q {dateien}\n" in r.stdout) is noch_einmal, r.stdout
+    assert r.stdout.endswith("GRUEN\n" if noch_einmal or code == 0 else f"ROT {code}\n"), r.stdout
 
 
 @BASH

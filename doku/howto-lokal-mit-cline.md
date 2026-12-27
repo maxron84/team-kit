@@ -280,8 +280,10 @@ tausend; du siehst den Fortschritt. Unter Linux mit `pytest-xdist` (Abschnitt 0)
 laufen sie auf bis zu acht Prozesse verteilt, höchstens auf der Hälfte der
 Kerne, damit du am Rechner weiterarbeiten kannst (Welle S89). Das dauert rund
 zwei Minuten, und davor steht „Beide Suiten laufen auf mehrere Prozesse
-verteilt“. Ohne das Paket laufen dieselben Tests einer nach dem anderen, rund
-eine Viertelstunde, und die Zeile davor nennt dir das Paket.
+verteilt“. War ein Test nur rot, weil der Rechner gerade voll ausgelastet war,
+fährt der Installer ihn gleich noch einmal allein („Allein grün; das zählt.“);
+bleibt er rot, ist er rot. Ohne das Paket laufen dieselben Tests einer nach dem
+anderen, rund eine Viertelstunde, und die Zeile davor nennt dir das Paket.
 
 **Die Technik** ist ein Satz: welche Sprache, wo der Code liegt, welche
 Bausteine dein Programm braucht und womit getestet wird. Cline liest ihn bei

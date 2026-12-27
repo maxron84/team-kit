@@ -669,8 +669,9 @@ was dastehen muss.
   `install.ps1 <Repo> -Update -OhneSelbsttest` in einem Projekt mit `-Lokal`, sonst nicht. Offen auch ohne pwsh:
   `install.ps1` fährt beide Suiten weiter einen Test nach dem anderen. Was `install.sh` in `verteilt_schalter` tut
   (nur mit Werkbank, mit `pytest-xdist` und ab vier Kernen; `-p kit_verteilt -n <Hälfte der Kerne, höchstens 8>
-  --dist loadfile -o tmp_path_retention_policy=failed`, der Ordner des Plugins in `PYTHONPATH`), fehlt dort; vorher
-  auf der Windows-Maschine messen, ob beide Suiten verteilt dieselben Ergebnisse liefern.
+  --dist loadfile -o tmp_path_retention_policy=failed`, der Ordner des Plugins in `PYTHONPATH`) und in
+  `nochmal_einzeln` (rote Dateien noch einmal allein, höchstens fünf), fehlt dort; vorher auf der Windows-Maschine
+  messen, ob beide Suiten verteilt dieselben Ergebnisse liefern.
 
 ## Nach dem Lauf
 

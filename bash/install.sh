@@ -922,15 +922,33 @@ werkbank_mitschnitt() {
     suite_mitschnitt "$1" team/werkbank/tests "${@:2}"
 }
 suite_mitschnitt() {  # suite_mitschnitt <logpfad> <testordner> <pytest-aufruf…>
-    local log="$1" tests="$2" verteilt="" ordner="${ZIEL:-.}/team/werkbank/pytest_plugin"
+    local log="$1" tests="$2" verteilt="" code=0 ordner="${ZIEL:-.}/team/werkbank/pytest_plugin"
     shift 2
     verteilt="$(verteilt_schalter "$ordner" "$@" 2>/dev/null)" || verteilt=""
     if [ -n "$verteilt" ]; then
         PYTHONPATH="$ordner${PYTHONPATH:+:$PYTHONPATH}" PYTHONUNBUFFERED=1 \
-            "$@" $verteilt -q "$tests" 2>&1 | tee "$log" | sed 's/^/      /'
+            "$@" $verteilt -q "$tests" 2>&1 | tee "$log" | sed 's/^/      /' || code="${PIPESTATUS[0]}"
+        [ "$code" -eq 1 ] || return "$code"
+        nochmal_einzeln "$log" "$@"
     else
         PYTHONUNBUFFERED=1 "$@" -q "$tests" 2>&1 | tee "$log" | sed 's/^/      /'
     fi
+}
+# Zum Urteil zaehlt, was einer nach dem anderen ergibt, wie ohne pytest-xdist:
+# Im Nachweis zu S89 war ein alter Test rot, weil er einen Prozess im
+# Augenblick seines Starts ansah, waehrend der Rechner voll ausgelastet war.
+# Darum laufen hoechstens fuenf rote Testdateien noch einmal, allein; was dann
+# noch rot ist, ist rot. Mehr rote Dateien sind keine Frage der Last.
+nochmal_einzeln() {  # nochmal_einzeln <logpfad> <pytest-aufruf…>
+    local log="$1" datei dateien=()
+    shift
+    while IFS= read -r datei; do
+        [ -z "$datei" ] || dateien+=("$datei")
+    done <<< "$(sed -nE 's/^(FAILED|ERROR) (team\/[^:]+\.py)(::.*| - .*)?$/\2/p' "$log" | sort -u)"
+    [ "${#dateien[@]}" -ge 1 ] && [ "${#dateien[@]}" -le 5 ] || return 1
+    printf '  · Rot, während mehrere Prozesse zugleich liefen; noch einmal allein: %s\n' "${dateien[*]}"
+    PYTHONUNBUFFERED=1 "$@" -q "${dateien[@]}" 2>&1 | tee -a "$log" | sed 's/^/      /' || return 1
+    printf '  · Allein grün; das zählt.\n'
 }
 # Kit-BL-623 (Welle S89): Im local kit laufen beide Suiten auf mehrere Prozesse
 # verteilt, wenn pytest-xdist da ist: im Feld rund zwei statt vierzehn Minuten,

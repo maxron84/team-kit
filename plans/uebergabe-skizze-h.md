@@ -820,6 +820,10 @@ Gebaut:
   mit `pytest-xdist` und ab vier Kernen. `pytest_plugin/kit_verteilt.py` führt die Zähler der Doppelbahn aus den
   Prozessen zusammen und nimmt seinen Ordner aus `PYTHONPATH`, damit kein Test ihn sieht. Von jedem grünen Test geht
   sein Ordner unter `/tmp` gleich weg. Ohne `--lokal` ist der Aufruf Zeichen für Zeichen der alte (ein Test belegt es).
+  `nochmal_einzeln` fährt höchstens fünf rote Testdateien noch einmal allein, und nur das zählt: Im ersten Anlauf des
+  Nachweises war `test_bl359…kennt_lebende_und_tote` einmal rot, weil er die Kommandozeile eines Prozesses im
+  Augenblick seines Starts liest; unter voller Last stand dort noch die des Vaters. Für sich gemessen kam das in 4000
+  Starts nicht vor. Den Test selbst und `smoke_warten.py` habe ich nicht angefasst, sie gehören auch dem Cloud-Team.
 - `frankfix.ohne_text`: Verspricht ein Block des Beraters „eine Meldung“ (oder Hinweis, Warnung) ohne ihren Text in „…“,
   hält `frankfix` mit Exit 3 an, bevor das Modell etwas tut; über `vorpruefung` nennt `stand` den Lauf gar nicht erst,
   sondern was fehlt. Harrys und Marvs eigene Blöcke prüft es nicht. Entsteht trotzdem kein Test, sagt `OHNE_TEST` dem
