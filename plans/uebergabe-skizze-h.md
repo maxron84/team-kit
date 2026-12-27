@@ -801,9 +801,10 @@ und 1248; README 340/265/3122/520/`BL-619`. Am Commit davor war die Werkbank-Sui
 122 Zeichen, erlaubt sind 120. Umbrochen, dann alles noch einmal.
 
 **Im Feld (2026-12-27).** Das zweite Update von `Feld N`: Exit 0 nach 109 s, Regression 1990 und Werkbank-Suite 3664
-grün, ein Commit, der Baum sauber; die 52 eigenen Tests des Projekts an einer Kopie grün. Zwei echte Fehler im Projekt
+grün, ein Commit, der Baum sauber; die 52 eigenen Tests des Projekts an einer Kopie grün. Drei echte Fehler im Projekt
 habe ich nur nachgestellt und dem Owner gemeldet, nicht behoben: die alltägliche Schreibweise einer Zahl, die es
-ablehnt, und der Absturz an der Grenze der Spalte (beide in S88, bei der Probe).
+ablehnt, der Absturz an der Grenze der Spalte und eine Startseite, die ohne erreichbare Datenbank aussieht, als gäbe es
+keine Einträge (alle drei in S88, bei der Probe und den Vormerkungen).
 
 ## S88 — Der Auftrag gilt vor einem Fund (gebaut am 2026-12-27)
 
@@ -891,6 +892,13 @@ nennt aber immer die Datei der Naht; der Test suchte die Funktion dort und schei
 
 Vorgemerkt für die nächste Welle, vom Owner noch nicht freigegeben:
 
+- Kein verschluckter Fehler für einen alten Test: In `Feld N` fängt die Startseite die PDOException und zeigt eine leere
+  Liste; ist die Datenbank nicht erreichbar, sieht es aus, als wären alle Einträge weg. Keine Prüfrolle meldete es. Das
+  Kit hat es selbst verlangt: `planer.bestand_vorab` legte dem Modell den Test aus Kaskade 1, der die Startseite ohne
+  `db=` lädt, als Fehler der Seite vor (Runde `vorab-8`: „Schreib den Text neu, ohne diese Fehler.“). Richtig ist, den
+  Test anzupassen; seine Meldung trägt den Hinweis `OHNE_DB_HINWEIS` (`BL-611`) schon. Dazu eine Formprüfung gegen ein
+  `catch`, das den Fehler still verschluckt (Karte `fehler`), und `REGELN_PHP` muss einem Reproducer den Fall ohne
+  Datenbank erlauben, den sie heute verbietet; sonst kann Frank genau diesen Fehler nicht beheben.
 - Die Aufrufer erst zur Gegenprüfung: zuerst fragen wie vor S88, nur bei einem Fund ein zweites Mal mit ihnen. Das
   spart die Zeit und behebt den falschen Ort. Es kann Funde kosten, die erst mit den Aufrufern sichtbar sind, darum
   vor dem Bau messen.
