@@ -829,6 +829,13 @@ Geprüft vor dem Commit, an einem Klon: beide Suiten zugleich (Kit 2648 grün, r
 Werkbank 4113 grün, 109 s); dieselbe Werkbank-Suite, als wäre MariaDB gelöscht (4050 grün, 76 übersprungen); 57
 Mutationen, eine blieb zuerst unbemerkt und hat jetzt ihre Prüfung.
 
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 415 s an einem Klon von `bbd31a5`: Regression dreimal 2057,
+Werkbank in der Installation 4009, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/543/`BL-643`.
+
+**`Feld N` ist gelöscht (2026-12-27, 15:52, auf Wort des Owners, ohne Kopie):** 128 Commits ohne Ablage im Netz, dazu
+seine Datenbank mit einer Tabelle und fünf Einträgen zum Ausprobieren. Ein Update bekam es nicht mehr. Den Benutzer
+der Datenbank löscht nur root, also der Owner von Hand.
+
 ## S90a — Frank darf eine Seite ändern, auch wenn der Fund eine Funktion nennt (gebaut am 2026-12-27)
 
 In der Probe der nächsten Kaskade (siehe S90) fand Marv, dass die neue Seite zum Löschen nicht prüft, ob es den
