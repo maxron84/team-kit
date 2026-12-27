@@ -1040,7 +1040,26 @@ behält seinen Namen und jede Prüfung, und eine Attrappe bekommt keine Felder,
 die der echte Dienst nicht schickt. Nennt Axel danach noch einen zweiten
 Test, fragt dich der Berater noch einmal, für diesen Test. Ohne dein A ändert
 ein Frank-Fix keinen Test, und auch dann nur einen, den Axel als Ursache
-nennt.
+nennt. Einen Test, der einen Text aus deinem Auftrag prüft, ändert er nie
+(nächster Absatz).
+
+**Wenn ein Fund deinem Auftrag widerspricht.** Auch Harry und Marv irren
+sich. Dann liegt nicht das Programm falsch, sondern der Fund: Er verlangt
+etwas, das du anders festgelegt hast. Ein Beispiel: In deinem Auftrag steht,
+dass die Prüfung der Menge bei 0 die Meldung „Null Stück kauft niemand“
+zeigt. Marv meldet, schon das Lesen der Zahl müsse die 0 ablehnen, mit einer
+anderen Meldung. Baut Frank das ein, wird der Test rot, der deine Meldung
+prüft. Das Kit nimmt den Fix zurück und erkennt am Text in „…“, dass dieser
+Test deinen Auftrag prüft. Der Berater fragt dich dann etwa so:
+
+> HM-2 ist ein Fehlalarm: Bei 0 zeigt dein Programm „Null Stück kauft
+> niemand“, genau wie in deinem Auftrag. **A** (empfohlen) — nicht weiter
+> verfolgen; **B** — das Programm soll es künftig anders machen, dann wird
+> daraus die nächste Kaskade.
+
+Auf A legt er den Fund mit einem Befehl ab, den er selbst fährt
+(`python3 team/werkbank/werkbank.py frankfix --verwerfen HM-2`). An deinem
+Programm und seinen Tests ändert sich nichts.
 
 **Wenn der Test des Funds selbst nicht stimmt.** Kann der Test eines Funds
 den Fehler gar nicht zeigen, nennt Axel diesen Test selbst als Ursache. Den

@@ -219,7 +219,9 @@ In der zweiten Kaskade dieses Projekts hielt `plan` dreimal am Wortlaut-Abgleich
 sah; Welle S87 (`BL-605` bis `BL-612`, abgetragen) lässt ihn das HTML lesen, Beispiele mit „etwa“ auslassen und
 fehlende Texte bei der Stufe ihrer Datei einfordern, und der Berater fährt einen solchen Halt nicht mehr unverändert neu;
 ein Test ohne `db=` erreicht die Datenbank des Menschen nicht mehr, und einen knapp verschriebenen Namen der
-Schnittstelle setzt das Kit selbst richtig.
+Schnittstelle setzt das Kit selbst richtig. Ihre Prüfrollen meldeten fünf Funde; einer widersprach dem Auftrag,
+und das Kit riet darauf, einen richtigen Test umzuschreiben. Welle S88 (`BL-613` bis `BL-617`, abgetragen):
+Was der Auftrag wörtlich verlangt, geht vor einem Fund.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite

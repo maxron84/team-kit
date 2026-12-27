@@ -1850,6 +1850,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Auftrag des Menschen gilt vor einem Fund** (`BL-613` bis `BL-617`; Skizze H, Welle S88). Im ersten Projekt in
+  PHP widersprach ein Fund dem Auftrag, Franks Fix dafür brach zwei Abnahmetests, und das Kit riet dem Menschen,
+  einen davon umzuschreiben. Jetzt erkennt es ohne Modell, ob ein rot gewordener Abnahmetest einen Text prüft, der
+  wörtlich im Auftrag steht. So einen Test passt kein Frank-Fix an; der Berater empfiehlt, den Fund nicht weiter zu
+  verfolgen, und `werkbank.py frankfix --verwerfen HM-<n>` trägt das ein. Axel sieht die gebrochenen Tests und den
+  Auftrag dazu, Harry und Marv sehen, wer die geprüften Dateien benutzt, und der Berater sagt über das
+  Programm, was es heute tut, nicht, was es mit einem zurückgenommenen Fix tat. `handabnahme` erkennt nummerierte
+  Schritte ohne Codeblock, etwa Klicks auf einer Seite, und nennt bei jedem weiteren Aufruf ein Ergebnis.
 - **`plan` hält nicht mehr an Texten im HTML einer Seite in PHP und nicht an Beispielen** (`BL-605` bis
   `BL-612`; Skizze H, Welle S87). Im ersten Projekt in PHP hielt `plan` dreimal nach je rund 12 Minuten am
   Wortlaut-Abgleich, obwohl der Entwurf stimmte: Er suchte die Texte, die der Auftrag in „…“ nennt, nur in

@@ -775,6 +775,62 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S88 — Der Auftrag gilt vor einem Fund (gebaut am 2026-12-27)
+
+Kaskade 2 in `Feld N` lief nach S87 am 2026-12-26 durch: `plan` im ersten Anlauf grün (21:26 bis 21:59, 1976 s, kein
+Halt am Wortlaut, der Fokus im ersten Versuch), Bau der neun Stufen in 100 Sekunden, fünf Funde, vier davon von Frank
+behoben, Closeout, Handabnahme mit A um 22:53. Der Owner um 22:55, wörtlich: „K2 ist durch, du darfst analysieren, noch
+nicht handeln, das bereitest du für morgen vor, in 1 Stunde ist hier Feierabend.“ Am nächsten Morgen, auf die Frage, ob
+die Fixes ins Kit und ins Feld sollen und der Fehlalarm samt dem wartenden Frank-Fix dort entfernt wird: „Ja“.
+
+Was die Analyse fand:
+
+- `BL-613`: HM-2 war ein Fehlalarm. Marv verlangte von einer Funktion, eine Eingabe abzulehnen, die laut Auftrag eine
+  andere ablehnt, mit einer Meldung, die dort in „…“ steht. Franks Fix machte zwei Abnahmetests rot, die genau diese
+  Meldung prüfen, und wurde zurückgenommen. Axel nannte einen davon als Ursache, und `frankfix.freigabe_hinweis` (S70)
+  machte daraus „A (empfohlen) — der Frank-Fix passt ihn an“. Der Owner wählte A; die Datei lag committet da, gefahren
+  wurde sie nicht: Nach der Analyse am Abend sollte er dem Berater nicht mehr antworten.
+- `BL-614`: Axels Anfrage enthielt weder die Abnahmetests noch den Auftrag (der Bau gelang, also gab es keinen Bericht
+  mit Versuchen), und seine Regel nahm den Fund als wahr.
+- `BL-615`: Auch HM-1 war keiner, den jemand merkt: Harry meldete einen Absturz der Seite; nachgestellt am Stand vor dem
+  Fix antwortete sie 422 mit der richtigen Meldung. Sein Fix war eine harmlose zweite Prüfung. Beide Rollen sahen nur
+  die Datei ihrer Naht, nie die Seite, die sie benutzt. HM-3 dagegen ist echt: Am Stand davor bricht die Seite mit einem
+  TypeError ab.
+- `BL-616`: Der Berater las Franks Meldung und trug das Verhalten des zurückgenommenen Fixes als das heutige vor.
+- `BL-617`: `handabnahme` erkannte fünf nummerierte Schritte ohne Codeblock nicht und sagte es nicht.
+
+Gebaut:
+
+- `zusagen.py` (neu): `gebrochen` (welche rot gewordenen Abnahmetests in `assert` oder `match=` einen Text prüfen, den
+  die Schnittstelle des Auftrags nennt; auch Platzhalter, auch aus dem Auftrag einer späteren Kaskade), `geschuetzt`
+  (darf ein Fix den Test anpassen; ja nur bei erfundenen Feldern, die Entscheidung zu S70), `widerspricht` (mit Axels
+  Urteil: Ein roter Abnahmetest allein beweist keinen Fehlalarm), `hinweis` (Satz, Frage und Befehl für den Berater) und
+  `abschnitt` (für Axel).
+- `frankfix._sperre` lehnt so einen Test ab, auch in einer schon committeten Freigabe; `werkbank.py frankfix --verwerfen
+  HM-<n>` setzt den Fund auf überholt, nimmt ihn aus `frankfix.md` und committet. `stand` und `fakten` nennen die Frage.
+- `axel._ohne_geschuetzten_test`: eine zweite Anfrage, dann Ursache Fund vom Kit. Die Regel fragt zuerst, was jemand am
+  Programm merkt; dazu die Aufrufer.
+- `sweep.rufer`: die Aufrufer der geprüften Dateien über alle Stufen, bis 12000 Zeichen.
+- `handabnahme.punkte`: nummerierte Schritte; jeder weitere Aufruf nennt ein Ergebnis, passende Schritte nur noch kurz.
+- Regeln des Beraters (`bootstrap/consultant.md`), Hilfe und Howto („Wenn ein Fund deinem Auftrag widerspricht“).
+
+Gemessen mit dem echten Modell, an Kopien des Feldes am Stand von gestern:
+
+- Harry an der Naht, aus der HM-1 kam: Im Feld meldete er den Fehlalarm. Ein erster Versuch nannte ihm nur die übrigen
+  Nähte des Fokus; er kam in drei von drei Anfragen wieder. Mit den Aufrufern: zweimal „KEIN FUND“, einmal ein echter
+  Fehler (ein Feld der Seite, das als Liste kommt; im Feld fand ihn Marv als HM-4).
+- Marv an der Naht mit dem echten Überlauf einer sehr großen Zahl: vorher in vier von vier Anfragen gefunden, mit den
+  Aufrufern in drei von dreien, jetzt mit der Folge auf der Seite statt nur in der Funktion.
+- Axel: siehe den Nachweis.
+
+Nicht geändert: Die Erinnerung an das Ende des letzten Laufs in jeder Anfrage des Beraters (`BL-501`) ist Absicht; dass
+er sie dreimal bestätigte, kostete einen Satz.
+
+Geprüft vor dem Commit: Werkbank-Suite 3732 passed, 13 skipped (in sechs Teilen gleichzeitig, 105 s statt 513 s);
+Kit-Suite 2648 passed, rot nur der bekannte `test_bl173` (ebenso, 126 s statt knapp 8 min); Gegenprobe mit 38
+Mutationen, jede rot. An einer Kopie des Feldes: `stand` stellt die Frage zu HM-2, `frankfix` lehnt die committete
+Freigabe ab (Exit 3), `--verwerfen HM-2` setzt den Fund auf überholt und committet, ein zweiter Aufruf endet mit Exit 3.
+
 ## S87 — Was Kaskade 2 in PHP zeigte: Wortlaut, Namen, Fokus und keine Datenbank ohne db= (gebaut am 2026-12-26)
 
 Der dritte Anlauf von `Feld N` (angelegt 16:26 mit dem Kit von S86b) lief gut an: Die Datenbank stand, nachdem der Owner
