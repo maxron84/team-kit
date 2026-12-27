@@ -47,20 +47,47 @@ def _pruefungen(baum):
     return sum(isinstance(k, ast.Assert) for k in ast.walk(baum))
 
 
+def _ist_raises(knoten):
+    ruf = knoten.func if isinstance(knoten, ast.Call) else None
+    return "raises" in (getattr(ruf, "attr", ""), getattr(ruf, "id", ""))
+
+
 class _Falsch(ast.NodeTransformer):
+    """Jedes assert ist falsch, und pytest.raises wartet auf eine Ausnahme, die niemand wirft."""
+
     def visit_Assert(self, knoten):
         return ast.copy_location(ast.Assert(test=ast.Constant(False), msg=None), knoten)
 
+    def visit_Call(self, knoten):
+        self.generic_visit(knoten)
+        if _ist_raises(knoten):
+            knoten.args[:1] = [ast.parse("type('Nie', (Exception,), {})", mode="eval").body]
+            knoten.keywords = [k for k in knoten.keywords if k.arg not in ("expected_exception", "match", "check")]
+        return knoten
+
 
 def jede_pruefung_falsch(text):
-    """Welle S92a (Kit-BL-655): derselbe Test, nur ist jedes assert darin falsch. Ein Fall, der so noch grün ist, prüft
-    nichts mehr. In einer Generalprobe schrieb das Modell um neun alte Prüfungen try … except RuntimeError: pass, und
-    alles war grün, vor der Änderung und nach ihr."""
+    """Welle S92a (Kit-BL-655): derselbe Test, nur ist jede Prüfung darin falsch (assert, pytest.raises). Ein Fall, der
+    so noch grün ist, prüft nichts mehr. In einer Generalprobe schrieb das Modell um neun alte Prüfungen
+    try … except RuntimeError: pass, und alles war grün, vor der Änderung und nach ihr."""
     return ast.unparse(_Falsch().visit(ast.parse(text))) + "\n"
 
 
-STUMM = ("auch dann grün, wenn jede Prüfung (assert) darin falsch ist; so prüft der Fall nichts mehr. Kein try mit "
-         "except, das den Fehler schluckt, und keine Prüfung, die sich selbst auslässt")
+def pruefende(text):
+    """Welle S92a (Kit-BL-655): die Fälle eines Tests, in denen etwas geprüft wird (assert, pytest.raises), auch in
+    einer Hilfsfunktion derselben Datei. Nur über sie sagt jede_pruefung_falsch etwas: Ein Fall, der bloß läuft, ist
+    immer grün, solange nichts abbricht."""
+    teile = {k.name: list(ast.walk(k)) for k in ast.parse(text).body
+             if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    ja, davor = {n for n, k in teile.items() if any(isinstance(x, ast.Assert) or _ist_raises(x) for x in k)}, None
+    while ja != davor:
+        davor = set(ja)
+        ja |= {n for n, k in teile.items() if any(isinstance(x, ast.Name) and x.id in davor for x in k)}
+    return ja
+
+
+STUMM = ("auch dann grün, wenn jede Prüfung (assert, pytest.raises) darin falsch ist; so prüft der Fall nichts mehr. "
+         "Kein try mit except, das den Fehler schluckt, und keine Prüfung, die sich selbst auslässt")
 
 
 def rote_faelle(wurzel, pfad, alt):
@@ -108,11 +135,11 @@ def pruefen(wurzel, pfad, alt, neu):
         if fremd:
             return (f"ändere nur die Fälle, die der Fix rot macht ({', '.join(sorted(rot)) or 'keiner'}); geändert "
                     f"sind auch {', '.join(fremd)}")
-        if _pruefungen(alt_baum):
-            rot = rote_faelle(wurzel, pfad, jede_pruefung_falsch(neu))
-            stumm = [] if rot is None else [name for name in geaendert if name not in rot]
-            if stumm:
-                return f"{', '.join(stumm)}: {STUMM} (Kit-BL-655)"
+        geprueft = [name for name in geaendert if name in pruefende(alt)]
+        rot = rote_faelle(wurzel, pfad, jede_pruefung_falsch(neu)) if geprueft else None
+        stumm = [] if rot is None else [name for name in geprueft if name not in rot]
+        if stumm:
+            return f"{', '.join(stumm)}: {STUMM} (Kit-BL-655)"
     erfunden = sorted(set(dienstfelder.erfundene_felder(neu, wurzel))
                       - set(dienstfelder.erfundene_felder(alt, wurzel)))
     if erfunden:

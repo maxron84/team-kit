@@ -429,11 +429,57 @@ def test_nur_die_stummen_faelle_nennt_die_meldung(git_repo):
     assert str(e.value).startswith("test_rest: nach der Stufe"), str(e.value)
 
 
-def test_ohne_assert_im_alten_test_sagt_die_probe_nichts(git_repo):
-    alt = ("import pytest\n\nimport text\n\n\ndef test_gruss():\n    with pytest.raises(TypeError):\n"
-           "        text.gruss(1)\n")
-    neu = alt.replace("text.gruss(1)", "text.gruss(1, 2)")
-    assert "gruss(1, 2)" in _lies(git_repo, neu, "def gruss(wort='neu'):\n    return wort\n", alt)
+def _mit_rumpf(rumpf, kopf=""):
+    """Ein Test mit einem Fall aus dem Rumpf und daneben einem, der mit assert prüft."""
+    return ALT.replace("import text\n", f"import pytest\n\nimport text\n{kopf}").replace(
+        "    assert text.gruss() == 'alt'\n", "".join(f"    {z}\n" for z in rumpf.split("\n")))
+
+
+RAISES = "with pytest.raises(TypeError, match='argument'):\n    text.gruss(1, 2)"
+SCHLUCKT = "try:\n    with pytest.raises(TypeError):\n        text.gruss(1, 2)\nexcept Exception:\n    pass"
+HILFE = "\n\ndef pruefe(wort):\n    assert wort in ('alt', 'neu')\n\n\ndef ueber(wort):\n    pruefe(wort)\n"
+
+
+@pytest.mark.parametrize("alt, neu, kopf, gilt", [
+    ("with pytest.raises(TypeError):\n    text.gruss(1)", RAISES, "", True),
+    ("with pytest.raises(TypeError):\n    text.gruss(1)", SCHLUCKT, "", False),
+    ("text.gruss()", "text.gruss(*[])", "", True),  # lief schon vorher nur durch
+    ("ueber(text.gruss())", "wort = text.gruss()\nueber(wort)", HILFE, True),
+    ("ueber(text.gruss())", "try:\n    ueber(text.gruss())\nexcept AssertionError:\n    pass", HILFE, False),
+])
+def test_auch_raises_und_eine_hilfsfunktion_pruefen(git_repo, alt, neu, kopf, gilt):
+    """Neben einem Fall mit assert: So hätte die Sperre einen guten Test ohne assert abgelehnt."""
+    neu = _mit_rumpf(neu, kopf)
+    if gilt:
+        assert _lies(git_repo, neu, "def gruss(wort='neu'):\n    return wort\n", _mit_rumpf(alt, kopf)) == neu
+        return
+    with pytest.raises(planer.NichtInForm, match="^test_gruss: nach der Stufe auch dann grün"):
+        _lies(git_repo, neu, "def gruss(wort='neu'):\n    return wort\n", _mit_rumpf(alt, kopf))
+
+
+def test_ohne_einen_fall_der_prueft_faehrt_sie_nichts(monkeypatch):
+    """pytest ohne Namen führe die ganze Suite."""
+    monkeypatch.setattr(selbstpruefung, "tests_gruen", lambda *a: pytest.fail("ein Lauf ohne Fall"))
+    assert planer._stumm(".", [], "tests/test_text.py", _mit_rumpf("text.gruss()"), "", ["test_gruss"], {}) == []
+
+
+def test_wie_eine_falsche_pruefung_aussieht():
+    text = ("with pytest.raises(ValueError, match='x') as e:\n    f()\nassert e\nraises(expected_exception=A)\n"
+            "pytest.raises(A, f, 1, menge=2)\nmock.raises\n")
+    nie = "type('Nie', (Exception,), {})"
+    assert testanpassung.jede_pruefung_falsch(text) == (
+        f"with pytest.raises({nie}) as e:\n    f()\nassert False\nraises({nie})\n"
+        f"pytest.raises({nie}, f, 1, menge=2)\nmock.raises\n")
+
+
+def test_unter_vielen_nennt_sie_nur_den_stummen(git_repo):
+    """Die Ausgabe von pytest ist gekürzt; vierzig rote Zeilen passen nicht hinein."""
+    namen = [f"test_ein_recht_langer_name_fuer_den_fall_nummer_{n}" for n in range(40)]
+    alt = "import text\n" + "".join(f"\n\ndef {n}():\n    assert text.gruss() == 'alt'\n" for n in namen)
+    neu = alt.replace("== 'alt'", "in ('alt', 'neu')").replace(
+        f"def {namen[0]}():\n    assert text.gruss() in ('alt', 'neu')", f"def {namen[0]}():\n    text.gruss()")
+    with pytest.raises(planer.NichtInForm, match=f"^{namen[0]}: nach der Stufe"):
+        _lies(git_repo, neu, alt=alt, faelle=namen)
 
 
 def test_die_anfrage_sagt_es_vorher():
@@ -450,6 +496,18 @@ def test_auch_ein_fix_von_frank_macht_keinen_test_stumm(git_repo, rumpf, stumm):
     _commit(git_repo, "nach dem Fix")
     grund = testanpassung.pruefen(git_repo, "tests/test_text.py", ALT, _fassung(rumpf))
     assert (grund or "").startswith("test_gruss: auch dann grün") if stumm else grund is None, grund
+
+
+@pytest.mark.parametrize("alt, neu", [
+    ("with pytest.raises(KeyError):\n    text.gruss()", "with pytest.raises(ValueError):\n    text.gruss()"),
+    ("text.gruss()", "text.gruss(1)"),  # prüfte schon vorher nur, dass nichts abbricht
+])
+def test_ein_fix_von_frank_darf_einen_fall_ohne_assert_anpassen(git_repo, alt, neu):
+    _schreibe(git_repo, "pyproject.toml", '[tool.pytest.ini_options]\npythonpath = ["src"]\n')
+    _schreibe(git_repo, "src/text.py", VORHER.replace("def gruss():\n    return 'alt'\n",
+                                                      "def gruss(*a):\n    if not a:\n        raise ValueError\n"))
+    _commit(git_repo, "nach dem Fix")
+    assert testanpassung.pruefen(git_repo, "tests/test_text.py", _mit_rumpf(alt), _mit_rumpf(neu)) is None
 
 
 NEUN = (f"from flutterbruecke import zeige\n\n\ndef test_a():\n    with zeige({SEITE!r}, 'EinkaufSeite') as a:\n"

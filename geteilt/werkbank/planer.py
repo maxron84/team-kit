@@ -2065,18 +2065,20 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
 
 def _stumm(wurzel, stufen, datei, alt, neu, faelle, angepasst):
     """Welle S92a (Kit-BL-655): die angepassten Fälle, die gegen die stufen nichts mehr prüfen
-    (testanpassung.jede_pruefung_falsch). Ohne ein assert im alten Test, etwa nur mit pytest.raises, sagt die Probe
-    nichts."""
-    if not faelle or not re.search(r"^\s*assert\b", alt, re.M):
+    (testanpassung.jede_pruefung_falsch). Ein Fall, der schon im alten Test nur lief und nichts prüfte
+    (testanpassung.pruefende), zählt nicht."""
+    faelle = [f for f in faelle if f in testanpassung.pruefende(alt)]
+    if not faelle:
         return []
-    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [_fall(datei, f) for f in faelle],
-                                                {**angepasst, datei: testanpassung.jede_pruefung_falsch(neu)})
-    if gruen:
-        return list(faelle)
-    if not re.search(r"\b[1-9]\d* passed\b", ausgabe):  # die Ausgabe ist gekürzt, ihre letzte Zeile steht immer da
-        return []
-    rot = _rote_faelle(ausgabe).get(datei, [])
-    return [f for f in faelle if f not in rot]
+    fassung = {**angepasst, datei: testanpassung.jede_pruefung_falsch(neu)}
+
+    def lauf(namen):
+        return selbstpruefung.tests_gruen(wurzel, stufen, [_fall(datei, f) for f in namen], fassung)
+    gruen, ausgabe = lauf(faelle)
+    if gruen or not re.search(r"\b[1-9]\d* passed\b", ausgabe):  # die letzte Zeile steht immer da
+        return faelle if gruen else []
+    rot = _rote_faelle(ausgabe).get(datei, [])  # die Ausgabe ist gekürzt: was darin fehlt, zeigt erst sein eigener Lauf
+    return [f for f in faelle if f not in rot and lauf([f])[0]]
 
 
 def spuren_anpassen(wurzel, a, url, notizen, schnitt, texte, s, angepasst, stufen, tests, taeter, neu):

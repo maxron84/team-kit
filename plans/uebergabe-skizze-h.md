@@ -789,12 +789,14 @@ anpassen, alte Daten lesbar halten.
 - **`plan`** hielt im ersten Lauf nach 34 Minuten bei Stufe 4 an. Der zweite Lauf, mit allem, was hier steht, war nach
   22 Minuten fertig, mit den Tests: vier der fünf Stufen im ersten Versuch, eine im zweiten (ein Schreibfehler in
   Dart), alle fünf Tests im ersten, drei alte Tests an wenigen Zeilen angepasst, keiner stumm.
-- **Im echten Browser**, mit dem geplanten Code und zwei Aufgaben, die noch kein Datum kannten: Beide sind da. Ein Tag
-  aus dem Kalender steht an der Aufgabe, was zuerst fällig ist, steht oben, alles ohne Datum darunter in seiner alten
-  Reihenfolge, und nach dem Neuladen ist es noch so. „Datum löschen“ nimmt ein Datum wieder weg.
 - **Der Bau** brauchte für die fünf Stufen gut zwei Minuten, jede im ersten Versuch. Der Commit der Stufe 3 trägt auch
-  die eine Zeile in der Hauptseite, die das Kit nachzog; nach Stufe 5 steht sie nirgends mehr. Die Prüfung lief beim
-  Commit noch, ihr Bericht steht beim Nachweis.
+  die eine Zeile in der Hauptseite, die das Kit nachzog; nach Stufe 5 steht sie nirgends mehr.
+- **Die Prüfung** dauerte elf Minuten, fünf für Harry und sechs für Marv: alle vierzehn Punkte angesehen, kein Fund,
+  kein Fehlalarm. Einen Verdacht (eine Zahl statt eines Datums im Speicher stürze die App ab) verwarf die Gegenprobe
+  selbst, mit dem richtigen Grund. Vom Satz des Menschen bis zur geprüften App waren es 40 Minuten.
+- **Im echten Browser**, mit zwei Aufgaben, die noch kein Datum kannten: Beide sind da. Ein Tag aus dem Kalender steht
+  an der Aufgabe, was zuerst fällig ist, steht oben, alles ohne Datum darunter in seiner alten Reihenfolge, und nach
+  dem Neuladen ist es noch so. „Datum löschen“ nimmt ein Datum wieder weg.
 
 **Was sie zeigte**, gleich behoben:
 
@@ -806,7 +808,9 @@ anpassen, alte Daten lesbar halten.
 - **Stumme Tests** (`BL-655`). Neun Prüfungen der Hauptseite umgab das Modell mit `try … except RuntimeError: pass`,
   und das Kit nahm sie an. Die erste Idee dagegen, die Datei der Stufe kaputt zu machen und zu sehen, ob der Test es
   merkt, taugte nicht: Dann sammelt pytest oft gar nichts, und jeder Test sieht wachsam aus. Jetzt macht das Kit
-  stattdessen jede Prüfung im Test falsch; bleibt ein Fall grün, prüft er nichts.
+  stattdessen jede Prüfung im Test falsch; bleibt ein Fall grün, prüft er nichts. Die erste Fassung kannte nur
+  `assert` und hätte einen guten Fall, der nur mit `pytest.raises` prüft, abgelehnt. Das fiel beim Nachlesen auf, nach
+  dem ersten Commit und ehe es ein Projekt traf, und ist mit einem zweiten behoben.
 - **Fremde Dateien** (`BL-652`). Zwei von fünf Stufen luden `logik/datum.dart`, eine Datei aus der Beispiel-App der
   Karten. Dass jede Karte zu dieser kleinen App gehört, steht dort; welche ihrer Dateien es im Projekt nicht gibt,
   sagt jetzt `plan`, weil nur er es weiß.
@@ -817,11 +821,11 @@ anpassen, alte Daten lesbar halten.
   nachgemessen. Eine Todoliste kommt darüber, ein Test mit drei Einträgen merkt es nie. Die Karte zeigt jetzt den
   Vergleich, der sie immer hält.
 
-**Geprüft vor dem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`;
-Werkbank 4920 grün). 81 eingebaute Fehler, 29 zu `BL-652` und `BL-653`, 52 zu `BL-654` und `BL-655`: Jeden bemerkt ein
-Test; fünf davon erst, nachdem drei Fälle dazukamen. Ein Lauf je Stand ist keine Statistik: Dass das Modell nie wieder
-eine Datei aus einem Beispiel lädt, ist damit nicht gezeigt, nur dass `plan` es ihm jetzt sagt und den Rest selbst
-merkt.
+**Geprüft vor jedem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`;
+Werkbank zuletzt 4929 grün). 95 eingebaute Fehler, 29 zu `BL-652` und `BL-653`, 66 zu `BL-654` und `BL-655`: Jeden
+bemerkt ein Test; bei sechs kam der Fall dafür erst danach dazu. Ein Lauf je Stand ist keine Statistik: Dass das
+Modell nie wieder eine Datei aus einem Beispiel lädt, ist damit nicht gezeigt, nur dass `plan` es ihm jetzt sagt und
+den Rest selbst merkt.
 
 ## S92 — Das Kit lernt Dart mit Flutter (gebaut am 2026-12-27)
 
