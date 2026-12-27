@@ -775,7 +775,7 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
-## S88a — Zwei Test-Datenbanken zugleich (gebaut am 2026-12-27)
+## S88a — Zwei Test-Datenbanken zugleich, kein Pfad in der Vorlage (gebaut am 2026-12-27)
 
 Beim Update von `Feld N` nach S88 war im Selbsttest des Installers ein Test der Werkbank rot, der allein grün war
 (`BL-618`): Die Einrichtung der Test-Datenbank brach ab, „Error on delete of '/tmp/#sql-temptable-….MAD'“. Daneben lief an
@@ -789,6 +789,10 @@ Fehler nimmt dann einen richtigen Fix zurück.
 
 Gebaut: `--tmpdir` im Ordner des Servers, beim Einrichten und im Lauf, ebenso im Server der Tests zu S86. Test:
 `test_der_server_hat_seinen_eigenen_ordner_fuer_zwischentabellen` (zwei Mutationen, beide rot).
+
+Dazu `BL-619`: In der Probe der Prüfrollen zu S88 (siehe dort) meldete Harry, dass die Meldung der Verbindung den
+vollen Pfad von `einstellungen.ini` nennt. Sie stammt Zeile für Zeile aus der Karte `geruest`; jetzt nennt sie nur den
+Namen der Datei.
 
 ## S88 — Der Auftrag gilt vor einem Fund (gebaut am 2026-12-27)
 
