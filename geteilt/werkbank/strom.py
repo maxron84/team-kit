@@ -326,8 +326,9 @@ def aufstellung(wurzel, preis):
         text.append("Wofür: " + ", ".join(f"{name} {kosten_text(wh, preis)}" for name, wh in
                                           sorted(arbeit.items(), key=lambda paar: -paar[1])) + ".")
     if ohne:
-        text.append(f"Nicht gemessen: {ohne} Läufe. Sie sind älter als die Messung (Welle S91), oder die Karte zählt "
-                    "ihren Strom nicht, oder das Modell läuft auf einem anderen Rechner.")
+        wie_viele = "1 Lauf. Er ist" if ohne == 1 else f"{ohne} Läufe. Sie sind"
+        text.append(f"Nicht gemessen: {wie_viele} älter als die Messung (Welle S91), oder die Karte zählt ihren Strom "
+                    "nicht, oder das Modell läuft auf einem anderen Rechner.")
     text.append(f"Nicht dabei: der Rest des Rechners. Er braucht grob {_komma(REST_KW, 1)} kWh je Stunde, in der er "
                 f"läuft, das sind rund {kosten_text(REST_KW * 1000, preis)} je Stunde.")
     text.append("Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: python3 "

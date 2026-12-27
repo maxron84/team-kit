@@ -1467,4 +1467,4 @@ Nachweis grün.
 Nachweis grün.
 
 **S92a am 2026-12-27**: Was die zweite Kaskade der Generalprobe zeigte, ein Datum je Aufgabe (`BL-652` bis `BL-655`). Die App läuft jetzt nach jeder Stufe, auch wenn ein Eingabefeld mehr weitergibt als bisher; ein angepasster alter Test kann nichts mehr verschlucken; `plan` nennt dem Modell die Dateien, die es nur in den Beispielen der Karten gibt; und ein Test wählt im Kalender jeden Tag mit einem Aufruf. Derselbe Auftrag, an dem `plan` zuerst nach 34 Minuten anhielt, war danach in 22 Minuten fertig geplant, mit allen Tests.
-Nachweis folgt.
+Nachweis grün.

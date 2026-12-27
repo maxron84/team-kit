@@ -349,11 +349,14 @@ def test_was_nicht_gemessen_ist_steht_da(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(_projekt(tmp_path / "a", monkeypatch, ohne))
     assert werkbank.main(["strom"]) == 0
     aus = capsys.readouterr().out
-    assert "Zu keinem Lauf liegt eine Messung vor.\nNicht gemessen: 1 Läufe. Sie sind älter als die Messung" in aus
+    assert "Zu keinem Lauf liegt eine Messung vor.\nNicht gemessen: 1 Lauf. Er ist älter als die Messung" in aus
     monkeypatch.chdir(_projekt(tmp_path / "b", monkeypatch, ohne + ZWEI))
     assert werkbank.main(["strom"]) == 0
     aus = capsys.readouterr().out
-    assert "Nicht gemessen: 1 Läufe." in aus and "Zusammen" in aus
+    assert "Nicht gemessen: 1 Lauf." in aus and "Zusammen" in aus
+    monkeypatch.chdir(_projekt(tmp_path / "d", monkeypatch, ohne + ohne[:1]))
+    assert werkbank.main(["strom"]) == 0
+    assert "Nicht gemessen: 2 Läufe. Sie sind älter als die Messung" in capsys.readouterr().out
     monkeypatch.chdir(_projekt(tmp_path / "c", monkeypatch, []))
     assert werkbank.main(["strom"]) == 0
     aus = capsys.readouterr().out

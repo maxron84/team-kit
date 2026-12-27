@@ -827,6 +827,11 @@ bemerkt ein Test; bei sechs kam der Fall dafür erst danach dazu. Ein Lauf je St
 Modell nie wieder eine Datei aus einem Beispiel lädt, ist damit nicht gezeigt, nur dass `plan` es ihm jetzt sagt und
 den Rest selbst merkt.
 
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 514 s an einem Klon von `6f96eb1`: Regression dreimal 2057,
+Werkbank in der Installation 4818, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/556/`BL-655`. Davor
+schon am ersten Commit `a5a68ed`: Exit 0 nach 520 s, Werkbank in der Installation 4809, der Rest gleich. Danach nur noch
+ein Wort in der Stromanzeige: „1 Lauf“ statt „1 Läufe“ (`BL-422`), aufgefallen im Projekt der Generalprobe.
+
 ## S92 — Das Kit lernt Dart mit Flutter (gebaut am 2026-12-27)
 
 **Der Auftrag des Owners** steht ganz bei S91; der Teil dazu, wörtlich: „Dann bereitest du alles vor für das nächste
