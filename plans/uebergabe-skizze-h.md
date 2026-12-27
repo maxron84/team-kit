@@ -838,7 +838,11 @@ Gemessen mit dem echten Modell:
   Gegenprobe verworfen, und einmal die alltägliche Schreibweise einer Zahl, die das Programm ablehnt, mit rotem Test.
   In S88 hatte Harry den Absturz bei einer sehr großen Zahl gefunden, diesmal nicht; dafür fand er damals die
   Schreibweise nicht.
-- Marv: Die Probe über dieselben zwölf Punkte steht im Nachweis.
+- Marv über neun der zwölf Punkte, dann habe ich ihn beendet: 696 s für die Suche (im Feld 652 s für dieselben neun),
+  eine leere Antwort, 138 s für sechs Gegenproben. Drei Meldungen verworfen: zweimal der Wert 0, einmal das Jahr 0. Drei
+  hielten stand: der Überlauf bei einer sehr großen Zahl, mit rotem Test, und zwei falsche. Die eine irrte darin, was
+  PHP aus einer Liste macht, die andere kannte die Anführungszeichen in `einstellungen.ini` nicht. Beide fielen wie
+  vorgesehen am Test, aber erst nach 120 s und 284 s. Das ist jetzt der größte Zeitfresser der Prüfrollen.
 - Die Gegenprobe an sechs bekannten Meldungen aus S88 und dem Feld, je dreimal, einmal mit Denkstufe „mittel“ und
   zweimal mit „niedrig“: Die beiden Fehlalarme fielen jedes Mal, die drei echten blieben jedes Mal, die strittige (das
   Jahr 0) fiel jedes Mal. Es bleibt bei „mittel“ (135 s zusammen statt 140 s und 88 s).
@@ -856,6 +860,34 @@ Nicht geändert, weiter vorgemerkt: übliche Eingaben ausprobieren und die Lück
 Der Owner während der Welle, um 10:05, wörtlich: „Ganz am Ende hinter pwsh in den Backlog, ein legacy analyse- und
 weiterentwicklungsfeldprojekt, ich denke da an eine Website, meine persönliche Website um genau zu sein.“ Eingetragen
 als `BL-624`, das erste Feld mit altem Code.
+
+Geprüft vor dem Commit: Werkbank-Suite 3825 passed, 13 skipped (97 s), Kit-Suite 2648 passed, rot nur der bekannte
+`test_bl173` (66 s), beide zugleich an einem Klon mit demselben Baum; Gegenprobe mit 38 Mutationen, jede rot.
+
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 406 s an einem Klon mit demselben Baum wie `f6631d9`: Regression
+dreimal 2057, Update eines Bestandsprojekts 2057, Werkbank in der Installation 3743, mit `--lokal` 2068, einbahnig 1979
+und 1248; README 340/265/3122/525/`BL-625`. Der erste Anlauf am Commit davor war im zweiten Schritt rot, an
+`test_bl359…kennt_lebende_und_tote`, der nur unter voller Last rot wird; daraus wurde `nochmal_einzeln`.
+
+**Im Feld (2026-12-27, 10:48).** Update von `Feld N`: Exit 0 nach 112 s (am Morgen ohne die Verteilung rund 14 min),
+Regression 1990 und Werkbank-Suite 3743 grün, ein Commit, der Baum sauber; die 52 eigenen Tests des Projekts an einer
+Kopie grün. Die drei Fehler im Projekt habe ich nicht behoben, der Owner meldet sie dem Berater.
+
+**Die letzte Probe (2026-12-27, 10:50 bis 10:57).** An einer Kopie des Feldes nach dem Update bekam das lokale Modell
+das neue Briefing und alle drei Fehler in einem Satz, so wie der Owner sie melden würde. Es schrieb drei Blöcke, jeden
+mit dem genauen Text, und `frankfix` nahm sie an; den ersten behob Frank im ersten Versuch. Danach habe ich sie
+angehalten, damit die Grafikkarte frei wird.
+
+Vorgemerkt, neu gefunden und vom Owner noch nicht freigegeben:
+
+- Eine geänderte Tabelle kommt in einer vorhandenen Datenbank nicht an. Beim Absturz an der Grenze der Spalte wollte
+  das Modell diesmal die Spalte vergrößern statt eine Meldung zu zeigen, in `src/daten/schema.php`. Dort steht nach der
+  Karte `datenbank` `CREATE TABLE IF NOT EXISTS`; gibt es die Tabelle schon, tut das nichts. Nachgestellt: In einer
+  neuen Datenbank, wie jeder Test sie bekommt, geht die Zahl danach durch, in der vorhandenen stürzt die Seite weiter
+  ab. Alle Tests wären grün, und das Kit meldete den Fehler als erledigt. Dasselbe träfe jede Kaskade, die einer
+  vorhandenen Tabelle eine Spalte gibt. Richtig ist dann zusätzlich `ALTER TABLE … ADD COLUMN IF NOT EXISTS` oder
+  `MODIFY COLUMN`, und das Kit kann es ohne Modell prüfen: eine Datenbank mit dem alten `schema_anlegen` anlegen, das
+  neue darüber laufen lassen und die Spalten mit denen einer neuen vergleichen, in `plan`, `bau` und bei Franks Fix.
 
 ## S88a — Zwei Test-Datenbanken zugleich, kein Pfad in der Vorlage (gebaut am 2026-12-27)
 
