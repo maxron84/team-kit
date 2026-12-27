@@ -1456,3 +1456,6 @@ Nachweis grün.
 Nachweis grün.
 
 **S90a am 2026-12-27**: Frank durfte eine Seite in PHP nicht ändern, wenn der Fund dazu eine Funktion nannte (`BL-635`). Gefunden gleich nach dem Update auf S90: In einer Kopie des ersten Projekts in PHP fuhr das lokale Modell schon die nächste Kaskade. Franks erster Versuch war richtig und wurde abgelehnt, Axel nannte denselben Fix, und der wurde wieder abgelehnt; am Ende stand der Fund beim Menschen. Mit der Korrektur behebt Frank ihn im ersten Versuch.
+Nachweis grün.
+
+**Eingeplant am 2026-12-27**, während Welle S90a, der Owner: „Randnotiz: Für pwsh im backlog merken wir uns vor einen boolschen algebra aufgabenplaner und -löser mit Lösungswegen (für Azubis Fachinfo) zu bauen.“ (`BL-636`). Die Reihenfolge der Felder ist damit: PHP (läuft), Dart/Flutter, PowerShell auf der Windows-Maschine mit diesem Projekt, zuletzt eine bestehende Website mit altem Code.

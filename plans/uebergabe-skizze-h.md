@@ -800,6 +800,20 @@ Danach 110 Aufrufe der Absturzprobe ohne Absturz und alle 76 Tests der Kopie gr�
 Geprüft vor dem Commit, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
 3925 grün, 108 s), vier Mutationen, jede bemerkt.
 
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 410 s an einem Klon von `bfd8527`: Regression dreimal 2057,
+Werkbank in der Installation 3841, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/535/`BL-635`.
+
+**Im Feld (2026-12-27, 13:52).** Zweites Update von `Feld N` am selben Tag: Exit 0 nach 118 s, Regression 1990 und
+Werkbank-Suite 3841 grün, ein Commit, der Baum sauber; die 61 eigenen Tests an einer Kopie grün.
+
+Während des zweiten Updates kam vom Owner: „Randnotiz: Für pwsh im backlog merken wir uns vor einen boolschen algebra
+aufgabenplaner und -löser mit Lösungswegen (für Azubis Fachinfo) zu bauen.“ Eingetragen als `BL-636`, das Feld zu
+PowerShell (`BL-387`).
+
+Nicht gebaut, vermerkt: In JavaScript hat eine Anweisung oberster Ebene eines Moduls ebenso keinen Namen, und eine
+Zeile `funktion:` sperrt sie genauso; vorgekommen ist es dort noch nicht. In Python gehört der Startblock zu `main`,
+in Bash zu `start`.
+
 ## S90 — Das Kit probiert selbst aus, was sonst erst der Mensch merkt (gebaut am 2026-12-27)
 
 Nach dem Update auf S89 meldete der Owner dem Berater in `Feld N` seine drei Fehler, Frank behob sie, und Kaskade 3 lief
