@@ -109,6 +109,39 @@ def offene_funde(wurzel):
     return funde
 
 
+def seither_erledigt(wurzel, fragen):
+    """Welle S90 (Kit-BL-628): je Fund, den Antwort 5 in fragen (den Fragen eines Closeouts) nennt und der heute laut
+    Beutebuch oder Archiv erledigt oder überholt ist: (HM-<n>, Status). Antwort 5 bleibt stehen, wie sie geschrieben
+    wurde. In `Feld N` stand ein Fund dort noch als offen, war seit zwei Stunden überholt, und der Berater legte ihn
+    dem Menschen ein zweites Mal vor: zwei Fragen, fast sechs Minuten."""
+    try:
+        offen = abschluss.antworten((Path(wurzel) / fragen).read_text(encoding="utf-8", errors="replace")).get(5, "")
+    except OSError:
+        return []
+    status = {}
+    for datei in (kitpfade.beutebuch(), kitpfade.beutebuch_archiv()):
+        try:
+            text = (Path(wurzel) / datei).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for block in re.split(r"(?m)^(?=### )", text):
+            kopf = re.match(r"### (HM-\d+) — ", block)
+            wert = re.search(r"(?m)^- \*\*Status\*\*: *(.*)$", block)
+            if kopf and wert:
+                status.setdefault(kopf.group(1), wert.group(1).strip())
+    return [(hm, status[hm]) for hm in dict.fromkeys(re.findall(r"\bHM-\d+\b", offen))
+            if status.get(hm, "").startswith(ENDGUELTIG)]
+
+
+def erledigt_satz(erledigt):
+    """Der Satz hinter OFFEN_VORLEGEN zu seither_erledigt; leer ohne einen Fund."""
+    if not erledigt:
+        return ""
+    liste = "; ".join(f"{hm}: {status}" for hm, status in erledigt)
+    return (f" Schon erledigt, auch wenn Antwort 5 sie noch nennt: {liste}. Das legst du ihm nicht noch einmal vor "
+            "(Kit-BL-628).")
+
+
 def sonst_offen(status, pfade, stamm):
     """Die Pfade aus `git status --short`, die kein Schritt von stand nennt (Welle S36, Kit-BL-470): nicht
     .budget-ledger, nicht der Plan und sein Ordner (Auftrag, Sequenz, Skript, Abnahmetests), nicht Fragen und Doc. Im
@@ -411,13 +444,15 @@ OFFEN_VORLEGEN = ("Bevor die nächste beginnt, legst du dem Menschen vor, was An
 
 
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
-                      domaene="<domaene>", gebucht=False, hand=None):
+                      domaene="<domaene>", gebucht=False, hand=None, erledigt=()):
     """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
     (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433); mit
     domaene (domaene) die Buchung der Kosten (Welle S27, Kit-BL-450); mit gebucht (kosten_gebucht) im Schritt 4 nur
     noch den Commit (Welle S34, Kit-BL-462); mit hand (handabnahme.lage dieser Kaskade) nach der Buchung Schritt 5, die
-    Handabnahme, oder was ihre Antwort für den nächsten Auftrag heißt (Welle S43, Kit-BL-487)."""
+    Handabnahme, oder was ihre Antwort für den nächsten Auftrag heißt (Welle S43, Kit-BL-487); mit erledigt
+    (seither_erledigt), was in Antwort 5 keine Frage mehr ist (Welle S90, Kit-BL-628)."""
     auftrag = f"{plan[:-3]}/auftrag.md"
+    vorlegen = OFFEN_VORLEGEN + erledigt_satz(erledigt)
     offen_hand = bool(da["doc"] and hand and hand.get("noetig"))
     if offen_hand and gebucht:
         return handabnahme.schritt(hand)
@@ -427,12 +462,12 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
         return (f"Schritt 4: Die Kosten von Kaskade {n} sind gebucht, nicht noch einmal buchen (auch nicht mit "
                 "--addieren oder --ersetzen). Doc, Fragen und .budget-ledger committen, falls nicht committet: git add "
                 ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462). "
-                + OFFEN_VORLEGEN + (handabnahme.nachsatz(hand) if hand else ""))
+                + vorlegen + (handabnahme.nachsatz(hand) if hand else ""))
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
                 f"{n} {domaene}. Im selben Befehl git add .budget-ledger und ein Commit, sonst liegt der Ledger beim "
                 f"nächsten Start offen (Kit-BL-459). {danach} "
-                + OFFEN_VORLEGEN)
+                + vorlegen)
     if da["fragen"]:
         if kit_offen or offen_fragen:
             was = ([abschluss.KIT_ZEILE] if kit_offen else []) + [f"Antwort {k}" for k in offen_fragen]
@@ -945,7 +980,8 @@ def stand(wurzel):
     domaene_wert = domaene(wurzel)
     gebucht = bool(da["doc"]) and kosten_gebucht(wurzel, n)
     schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
-                                domaene_wert, gebucht=gebucht, hand=hand if hand and hand["n"] == n else None)
+                                domaene_wert, gebucht=gebucht, hand=hand if hand and hand["n"] == n else None,
+                                erledigt=seither_erledigt(wurzel, pfade["fragen"]) if da["doc"] else ())
     eigen = schritt
     if hand_vorher:  # Welle S43 (Kit-BL-487): Der Auftrag der nächsten liegt, die Handabnahme der vorigen fehlt
         schritt = handabnahme.schritt(hand, vor=n)

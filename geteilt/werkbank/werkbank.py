@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 import abschluss
+import absturzprobe
 import aushaertung
 import ausschau
 import axel
@@ -372,6 +373,23 @@ HILFE_ENDE = """Verben:
                                 Exit 2: Aufruf falsch
                                 Exit 3: keine Beispielantwort auf der Seite (oder keine mit dem Wort)
                                 Exit 8: kein Netz oder ein Fehler des Servers
+  seite <seite> [<feld>=<wert> ...] [<seite> ...] [--ohne-datenbank]
+                                Eine Seite in PHP aufrufen wie der Mensch im Browser, ohne Modell (Welle S90): in
+                                einer Kopie, mit einer leeren Datenbank zum Wegwerfen; die des Menschen bleibt
+                                unberuehrt. Mit Feldern schickt es das Formular der Seite ab und fuellt die
+                                uebrigen Felder richtig aus; mehrere Seiten nacheinander teilen sich die
+                                Datenbank. Zeigt Status, Text der Seite, was gespeichert ist, und einen Absturz
+                                mit seinem Grund. So stellt der Berater einen gemeldeten Fehler nach, etwa:
+                                werkbank.py seite /neu.php betrag=30000000
+                                Exit 2: Aufruf falsch oder Seite unbekannt
+                                Exit 3: PHP oder MariaDB fehlt
+                                Exit 6: die Seite stuerzt ab
+  absturzprobe                  Jede Seite in PHP aufrufen, jedes Formular mit extremen Eingaben, jede Seite ohne
+                                Datenbank, ohne Modell (Welle S90): die Liste der Abstuerze, ohne etwas
+                                einzutragen. Harry beginnt damit und traegt sie ein, und nach einem Frank-Fix
+                                laeuft es von selbst
+                                Exit 3: PHP oder MariaDB fehlt, oder keine Seite
+                                Exit 6: mindestens ein Absturz
   datenbank                     Die Datenbank zum Ausprobieren eines Projekts in PHP, ohne Modell und ohne
                                 root (Welle S86): schreibt die Zugangsdaten nach einstellungen.ini und das SQL
                                 fuer root nach einstellungen.sql (beide nie in git) und zeigt die eine Zeile,
@@ -534,6 +552,10 @@ def _parser():
     od = verben.add_parser("ordnen", add_help=False, help="src/ in Ordner nach Aufgabe ordnen (js), ohne Modell")
     od.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S79 (Kit-BL-587)
     od.add_argument("--pruefen", action="store_true")
+    se = verben.add_parser("seite", add_help=False, help="Eine Seite (php) aufrufen wie der Mensch, ohne Modell")
+    se.add_argument("werte", nargs="*", metavar="seite")  # Welle S90 (Kit-BL-629)
+    se.add_argument("--ohne-datenbank", action="store_true", dest="ohne_datenbank")
+    verben.add_parser("absturzprobe", add_help=False, help="Jede Seite (php) mit extremen Eingaben, ohne Modell")
     db = verben.add_parser("datenbank", add_help=False, help="Datenbank zum Ausprobieren (php) anlegen, ohne Modell")
     db.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S86 (Kit-BL-602)
     return parser
@@ -1154,6 +1176,10 @@ def main(argv=None):
         return ordnen.main((["--pruefen"] if args.pruefen else []) + list(args.werte), Path(os.getcwd()))
     if args.verb == "datenbank":
         return datenbank.main(args.werte, Path(os.getcwd()))
+    if args.verb == "seite":
+        return absturzprobe.seite_main(args.werte, Path(os.getcwd()), args.ohne_datenbank)
+    if args.verb == "absturzprobe":
+        return absturzprobe.main(Path(os.getcwd()))
     parser.print_help()
     return EXIT_OK
 

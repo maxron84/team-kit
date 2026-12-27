@@ -17,6 +17,7 @@ from pathlib import Path
 
 import abnahmetest
 import abschluss
+import altbestand
 import bau
 import bausteine
 import bashteile
@@ -62,7 +63,8 @@ def _mit_ordnern(text):
     if tests != "tests":
         text = re.sub(r"(?<![\w/.])tests/", tests + "/", text)
     return text
-_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|html|css|md|toml|txt|json))`")
+# Welle S90 (Kit-BL-631): mit php; bis dahin sah der Architekt in einem Projekt in PHP keine Datei, die der Auftrag nennt
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|php|html|css|md|toml|txt|json))`")
 PY = wege.SPRACHEN["python"]
 
 
@@ -849,9 +851,9 @@ def _js_vorlage_fehler(zaun, neu, sprache):
 
 
 STILLES_CATCH = ("Zeile {zeile} des Codes: catch ({arten}) macht still weiter; ist die Datenbank nicht erreichbar, "
-                 "sähe der Mensch eine leere Seite, als wären seine Daten weg. Nimm das catch weg, dann endet der "
-                 "Aufruf mit 500 und der Fehler steht im Terminal des Servers (Karte fehler), oder sag dem Menschen, "
-                 "was nicht geht: im Block ein Text oder ein Merker wie $db_fehler = true;, den die Seite zeigt. Ein "
+                 "sähe der Mensch eine leere Seite, als wären seine Daten weg. Sag ihm, was nicht geht, wie die Karte "
+                 "fehler: im try nur $db = verbindung();, im catch http_response_code(503); und exit('Die Datenbank "
+                 "ist nicht erreichbar.');. Einen anderen Fehler fängt die Seite nicht, er endet mit 500. Ein "
                  "Test, der dafür eine Datenbank braucht, bekommt sie vom Kit (Kit-BL-621)")
 
 
@@ -1009,6 +1011,20 @@ def _mit_stamm(zeile, schnitt):
     return f"naht: {Path(_datei_liste(wer[0])[0]).stem}.{zeile[m.end(1) + 1:]}"
 
 
+_NAHT_SEITE = re.compile(r"^naht:\s*([\w-]+):\s+(?=\S)")
+
+
+def _mit_seite(zeile, schnitt):
+    """Die Zeile naht: <stamm>: … als naht: <stamm>.seite: …, wenn <stamm> eine Stufe in PHP ohne Funktion ist: eine
+    Seite (Welle S90, Kit-BL-633). In der Probe zu S90 schrieb das Modell so die Nähte von zwei Seiten, plan lehnte
+    sie ab, weil eine Funktion fehlte, und im zweiten Versuch waren sie weg: Harry und Marv sähen sie nie an."""
+    m = _NAHT_SEITE.match(zeile)
+    if m is None or not any(Path(d).stem == m.group(1) and d.endswith(".php") and not s.get("funktionen")
+                            for s in schnitt for d in _datei_liste(s)):
+        return zeile
+    return f"naht: {m.group(1)}.seite: {zeile[m.end():]}"
+
+
 def _ohne_endung(zeile, dateien):
     """Die Zeile naht: <datei>.<funktion>: … als naht: <stamm>.<funktion>: …, wenn <datei> der Name einer Datei aus
     dateien ist (Welle S14a, BL-413); jede andere Zeile, wie sie ist."""
@@ -1037,6 +1053,7 @@ def fokus_lesen(text, schnitt=None):
         staemme_vorn = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(endungen)}
         zeilen = [_ohne_paket(_ohne_endung(_ohne_ordner(z, ordner), dateien), ordner, staemme_vorn) for z in zeilen]
         zeilen = [_mit_stamm(z, schnitt) for z in zeilen]  # Welle S87 (Kit-BL-610)
+        zeilen = [_mit_seite(z, schnitt) for z in zeilen]  # Welle S90 (Kit-BL-633)
     fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
               if not z.startswith(("naht:", "bewusst:", "marv:"))]
     if not any(z.startswith("naht:") for z in zeilen):
@@ -1355,6 +1372,15 @@ VORLAGE_PHP = ("Du bist der Architekt eines PHP-Projekts und schreibst den Text 
                "$db als erstes Argument. Werte nur über ?-Platzhalter mit prepare und execute, nie in den SQL-Text "
                "gesetzt; Tabellen mit CREATE TABLE IF NOT EXISTS, DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci; "
                "Geld als INT in Cent, ein Datum als DATE ('YYYY-MM-DD'); was zusammengehört, in einer Transaktion.\n"
+               "- Ändert die Stufe eine Tabelle, die es schon gibt, steht das Neue im CREATE TABLE und gleich danach noch "
+               "einmal als eigenes $db->exec(\"…\"); denn CREATE TABLE IF NOT EXISTS ändert keine Tabelle, die der "
+               "Mensch schon hat: eine neue Spalte mit ALTER TABLE <tabelle> ADD COLUMN IF NOT EXISTS <spalte> <typ> "
+               "NOT NULL DEFAULT <wert> (ein Datum mit NULL statt NOT NULL), ein anderer Typ mit MODIFY COLUMN, ein "
+               "anderer Name mit CHANGE COLUMN IF EXISTS <alt> <neu> <typ>. Es läuft bei jedem Aufruf einer Seite und "
+               "nimmt nie Daten weg (Kit-BL-626).\n"
+               "- Eine Seite holt die Verbindung so: try { $db = verbindung(); } catch (PDOException) { "
+               "http_response_code(503); exit('Die Datenbank ist nicht erreichbar.'); } — nur diese eine Zeile im try; "
+               "einen anderen Fehler der Datenbank fängt sie nicht (Kit-BL-627).\n"
                "- Was ein Test festlegen muss (das heutige Datum, Zufall), kommt als Argument.\n"
                "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
                "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut mit throw new "
@@ -1545,6 +1571,8 @@ BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die
            "\"neu\"; richtig ist `assert text in (\"alt\", \"neu\")` oder eine Prüfung, die für beide gilt. "
            "Das Neue prüft der Abnahmetest der Stufe.\n"
            "- Kein skip, kein xfail.")
+NUR_DER_SATZ = ("An der Prüfung ändert sich nur, was dieser Satz verlangt. Jede andere Prüfung im selben Fall bleibt "
+                "Zeichen für Zeichen; ist eine davon rot, hat die Vorlage einen Fehler, und den versteckst du nicht.")
 
 
 # Welle S41 (Kit-BL-480): Ein grüner Test, der eine Datei im Projektordner anlegt, die andere Tests rot macht. In
@@ -1581,8 +1609,12 @@ def bestand_tests(wurzel, a, schnitt, nr):
 
 
 def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe):
-    """Die Anfrage an den Testschreiber für einen vorhandenen Test, den die Vorlage der Stufe s rot macht (BESTAND)."""
-    return (f"{BESTAND}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
+    """Die Anfrage an den Testschreiber für einen vorhandenen Test, den die Vorlage der Stufe s rot macht (BESTAND),
+    mit dem Satz je Fall aus a["gewollt"]: Eine andere Prüfung desselben Falls bleibt (Welle S90, Kit-BL-634)."""
+    saetze = "".join(f"- {f}: {a['gewollt'][_fall(datei, f)]}\n" for f in faelle
+                     if _fall(datei, f) in a.get("gewollt", {}))
+    warum = f"\n\n=== WARUM SICH DER FALL ÄNDERT ===\n{saetze}{NUR_DER_SATZ}" if saetze else ""
+    return (f"{BESTAND}{warum}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
             f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n=== DER ALTE TEST {datei} ===\n"
             f"{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n{', '.join(faelle) or '?'}\n\n"
             f"=== ROT GEGEN DIE VORLAGE ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
@@ -1787,13 +1819,27 @@ def datenbank_satz(s, dateien):
             "as db:, db=db); was der Test prüft, bleibt (Kit-BL-620)")
 
 
+def mit_tabellen(wurzel, a, schnitt, texte, s, text):
+    """Welle S90 (Kit-BL-626): der Text der Stufe s, wenn ihre Tabellen auch in einer Datenbank ankommen, die es schon
+    gibt (altbestand.pruefe, mit den Vorlagen der Stufen davor); sonst NichtInForm mit dem SQL, das fehlt."""
+    if text is None or a.get("sprache", PY).name != "php" or not s["datei"].endswith(".php"):
+        return text
+    i = s["nr"] - 1
+    stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], [*texte[:i], text])]
+    fehler = altbestand.pruefe(wurzel, [s["datei"]], stufen)
+    if fehler:
+        raise NichtInForm(fehler)
+    return text
+
+
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     """Welle S29 (Kit-BL-453): die vorhandenen Tests der Datei der Stufe s (bestand_tests) gegen die Vorlagen bis zu
     ihr, mit den Fassungen aus angepasst (Pfad: Text) aus früheren Stufen. Grün: (0, ""). Rot, und der Auftrag nennt
     jede rote Testdatei: Der Testschreiber passt ihre roten Fälle an (anfrage_bestand, bestand_lesen, MODELL), die
     Fassung liegt unter <planstamm>/stufe-<n>/<Pfad>, s["bestand"] nennt sie, angepasst trägt sie; (0, Satz). Nennt
-    er eine nicht: (7, Satz) mit dem Weg. Gelingt eine Fassung nicht: (6, Satz). Fälle, denen nur die Datenbank fehlt,
-    bekommen sie vorher vom Kit (datenbank_mitgeben, Welle S89)."""
+    er eine nicht: (7, Satz) mit dem Weg, außer ihre roten Fälle stehen in a["gewollt"] (bestand_vorab, Welle S90,
+    Kit-BL-634). Gelingt eine Fassung nicht: (6, Satz). Fälle, denen nur die Datenbank fehlt, bekommen sie vorher vom
+    Kit (datenbank_mitgeben, Welle S89)."""
     wurzel = Path(wurzel)
     tests = bestand_tests(wurzel, a, schnitt, s["nr"])
     if not tests:
@@ -1809,9 +1855,11 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     if mit_db:
         code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)
         return code, "; ".join(x for x in (datenbank_satz(s, mit_db), satz) if x)
-    fremd = [d for d in rot if d not in a["text"]]
+    gewollt = a.get("gewollt", {})  # Welle S90 (Kit-BL-634): Fälle, deren Änderung ein Satz der Schnittstelle verlangt
+    offen = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gewollt] for d in rot if d not in a["text"]}
+    fremd = [d for d in offen if offen[d]]
     if fremd:
-        faelle = ", ".join(f"{d}::{f}" if f else d for d in fremd for f in (rot[d] or [""]))
+        faelle = ", ".join(_fall(d, f) for d in fremd for f in offen[d])
         try:  # Welle S38 (Kit-BL-475): rot nur im ganzen Lauf? Dann stört sie ein anderer Test
             allein, neu, von = selbstpruefung.spuren(wurzel, stufen, tests, fremd, angepasst)
         except OSError:
@@ -1842,19 +1890,36 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         quelle.write_text(neu, encoding="utf-8", newline="\n")
         if datei not in s.setdefault("bestand", []):
             s["bestand"].append(datei)
-    return 0, (f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(rot)} (der Auftrag nennt sie; "
-               "Kit-BL-453)")
+    warum = ("die Schnittstelle verlangt es, siehe Annahmen im Plan; Kit-BL-634" if any(d not in a["text"] for d in rot)
+             else "der Auftrag nennt sie; Kit-BL-453")
+    return 0, f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(rot)} ({warum})"
 
 
-# Welle S47 (Kit-BL-496, Kit-BL-500)
-VORAB_RUNDEN = 1
+# Welle S47 (Kit-BL-496, Kit-BL-500); seit Welle S90 eine zweite, wenn die erste etwas anderes rot ließ (Kit-BL-634)
+VORAB_RUNDEN = 2
+_FLUECHTIG = re.compile(r"0x[0-9a-f]+|(?<=127\.0\.0\.1:)\d+|/tmp/\S+")  # was in derselben Meldung je Lauf anders ist
 VORAB_KERN = 500
 GEAENDERT = ("Mit Absicht heißt: Die Schnittstelle des Auftrags verlangt genau die Änderung, die der rote Fall prüft. "
              "Sonst gilt, was er prüft, weiter: Dann nennt die Schnittstelle in einem Satz, was bleibt, und die "
              "Testdatei steht nicht im Auftrag (Kit-BL-500).")
 VORAB = ("Deine Vorlage macht vorhandene Tests des Projekts rot, und der Auftrag nennt ihre Dateien nicht als "
          "geändert: {faelle}. Was sie prüfen, gilt weiter. Schreib den Text der Stufe neu, so dass diese Tests grün "
-         "bleiben und die Stufe baut, was der Auftrag verlangt. So sind sie rot gegen deine Vorlage: {kern}")
+         "bleiben und die Stufe baut, was der Auftrag verlangt. {gewollt}So sind sie rot gegen deine Vorlage: {kern}"
+         "{quelle}")
+# Welle S90 (Kit-BL-634): Ein alter Test prüft, dass eine Tabelle genau vier Spalten hat, und der Auftrag verlangt eine
+# fünfte. In der Probe schrieb das Modell dafür fünf Vorlagen um (330 s), und plan hielt nach 14 Minuten an, damit der
+# Berater die Testdateien nennt und alles von vorn beginnt. Jetzt nennt das Modell in derselben Runde den Satz der
+# Schnittstelle, der die Änderung verlangt; das Kit sucht ihn wörtlich, und bestand_pruefen passt den Fall an.
+GEWOLLT = ("Nur wenn beides zusammen nicht geht, weil ein Satz unter Schnittstelle genau das verlangt, was ein Fall "
+           "ausschließt (etwa: Der Fall prüft, dass eine Tabelle genau vier Spalten hat, und die Schnittstelle verlangt "
+           "eine fünfte), schreibst du für diesen Fall als Erstes eine Zeile in dieser Form, mit dem Satz aus der "
+           "Schnittstelle Zeichen für Zeichen:\ngewollt: <Datei>::<Fall>: <der Satz>\nDas gilt auch, wenn der Auftrag "
+           "sagt, die alten Tests bleiben grün; das Kit passt den Fall dann an. Ist jeder Fall gewollt, endet deine "
+           "Antwort nach diesen Zeilen, und deine Vorlage bleibt, wie sie ist. Es zählt die Prüfung, an der der Fall rot "
+           "ist, nicht eine andere im selben Fall. Eine Meldung, eine Reihenfolge oder ein Text, den kein Satz "
+           "verlangt, ist nie gewollt.\n")
+FALL_ZEICHEN = 3000
+_GEWOLLT = re.compile(r"[\s>*-]*`?gewollt`?\**\s*:\**\s*`?([^\s:`]+\.py)::([\w-]+)`?\s*:\s*(\S.*)", re.IGNORECASE)
 
 
 def _fall(datei, name):
@@ -1878,23 +1943,91 @@ def _nur_faelle(ausgabe, faelle):
     return "\n".join(teile) if any(z.strip().startswith("E ") for z in teile) else ausgabe
 
 
+def _quelltext(wurzel, faelle, angepasst):
+    """Der Quelltext der Fälle (Datei::Name) unter === DIE FÄLLE ===, ganze Fälle bis FALL_ZEICHEN Zeichen, sonst leer:
+    Die Ausgabe von pytest sagt oft nur „assert False“ (Welle S90, Kit-BL-634)."""
+    teile, rest = [], FALL_ZEICHEN
+    for datei in dict.fromkeys(f.split("::")[0] for f in faelle):
+        try:
+            text = angepasst.get(datei) or (Path(wurzel) / datei).read_text(encoding="utf-8")
+            baum = ast.parse(text)
+        except (OSError, UnicodeDecodeError, SyntaxError):
+            continue
+        for k in baum.body:
+            if _fall(datei, getattr(k, "name", "")) in faelle:
+                stueck = f"# {datei}\n{ast.get_source_segment(text, k)}\n"
+                if len(stueck) <= rest:
+                    teile.append(stueck)
+                    rest -= len(stueck)
+    return f"\n\n=== DIE FÄLLE ===\n{bauauftrag.umzaeunen(chr(10).join(teile), 'python')}" if teile else ""
+
+
+def _blank(text):
+    """Text ohne Anführungszeichen, Backticks, Sternchen und doppelten Leerraum, klein: So vergleicht das Kit einen
+    abgeschriebenen Satz mit dem Auftrag."""
+    return " ".join(re.sub(r"[`*„“”\"'‚‘’»«]", "", text).split()).lower()
+
+
+def _schnittstelle(rumpf):
+    """Der Abschnitt Schnittstelle des Auftrags, ohne ihn der ganze Rumpf; ohne die Zeilen, die nur sagen, welche Tests
+    grün bleiben oder welche Datei sich ändert: Sie verlangen kein Verhalten."""
+    m = re.search(r"(?ms)^##[ \t]+Schnittstelle[^\n]*\n(.*?)(?=^##[ \t]|\Z)", rumpf)
+    return "\n".join(z for z in (m.group(1) if m else rumpf).split("\n")
+                     if "Geänderte Datei:" not in z and not re.search(r"\bTests?\b.*\bgrün\b", z))
+
+
+def gewollt_lesen(text, rumpf, faelle):
+    """Welle S90 (Kit-BL-634): (der Text ohne die Zeilen gewollt:, {Fall: Satz}) aus der Antwort einer Runde. Jeder Fall
+    ist einer aus faelle, und sein Satz steht mit mindestens vier Wörtern Zeichen für Zeichen unter Schnittstelle, auch
+    gekürzt mit …; sonst NichtInForm."""
+    rest, gewollt, fehler, schnittstelle = [], {}, [], _blank(_schnittstelle(rumpf))
+    for zeile in text.replace("\r\n", "\n").split("\n"):
+        m = _GEWOLLT.fullmatch(zeile)
+        if not m:
+            rest.append(zeile)
+            continue
+        fall, satz = f"{m.group(1)}::{m.group(2)}", " ".join(m.group(3).split())
+        teile = [x for x in (_blank(x).strip(" .;:,") for x in re.split(r"…|\.\.\.", satz)) if x]
+        if fall not in faelle:
+            fehler.append(f"gewollt: {fall} ist kein roter Fall; rot sind {', '.join(faelle)}")
+        elif max((len(x.split()) for x in teile), default=0) < 4 or any(x not in schnittstelle for x in teile):
+            fehler.append(f"gewollt: {fall}: Unter Schnittstelle steht dieser Satz nicht: {satz} {STRICH} schreib ihn "
+                          "Zeichen für Zeichen ab, mit mindestens vier Wörtern. Gibt es keinen, der die Änderung "
+                          "verlangt, richtest du die Vorlage")
+        else:
+            gewollt[fall] = satz
+    if fehler:
+        raise NichtInForm("; ".join(fehler))
+    return "\n".join(rest), gewollt
+
+
+def gewollt_annahme(gewollt):
+    """Die Annahme im Plan zu den Fällen, die sich mit Absicht ändern, je mit dem Satz des Auftrags (Kit-BL-634): So
+    prüft der Berater beim Lesen, ob der Satz das verlangt."""
+    return "".join(f"- Mit Absicht anders {STRICH} {fall}: Die Schnittstelle verlangt es („{satz}“), und `plan` passt "
+                   "den Fall an (Kit-BL-634).\n" for fall, satz in gewollt.items())
+
+
 def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     """Welle S47 (Kit-BL-496): gleich nach dem Plan, vor dem ersten Abnahmetest, je Stufe die vorhandenen Tests ihrer
     Datei (bestand_tests) gegen die Vorlagen bis zu ihr. Neu rot ist ein Fall, den keine frühere Stufe schon rot
     machte, dessen Datei der Auftrag nicht nennt und die auch allein rot ist (selbstpruefung.allein_gruen; rot nur im
-    ganzen Lauf prüft bestand_pruefen danach, Welle S38). Dann bekommt die Vorlage der Stufe VORAB_RUNDEN Runden
-    (VORAB mit den Fällen und dem Kern der Ausgabe, wiederholung_menschen über anfrage_vorlage, vorlage_lesen, fragen;
+    ganzen Lauf prüft bestand_pruefen danach, Welle S38). Dann bekommt die Vorlage der Stufe eine Runde, und eine
+    zweite, wenn die Fälle danach an etwas anderem rot sind (höchstens VORAB_RUNDEN, Welle S90; Kit-BL-634;
+    VORAB mit den Fällen und dem Kern der Ausgabe, wiederholung_menschen über anfrage_vorlage, vorlage_lesen, fragen;
     Quelle #vorab-<n>), texte ändert sich an Ort und Stelle, und der Plan wird neu geschrieben; ein neuer Text, mit dem
     ein Stück aus der Schnittstelle in keiner Vorlage mehr steht, ist nicht in Form (wortlaut_fehler, der nächste
     Versuch nennt es). Bleibt es rot, merkt es sich die Fälle mit dem Kern (_woran) und prüft die nächste Stufe.
     Liefert (0, "") oder (7, Satz) mit allen Stufen auf einmal. Einen Fall, dem nur die Datenbank fehlt, legt es dem
-    Modell nicht vor: Er bekommt sie vom Kit (datenbank_mitgeben, Welle S89, Kit-BL-620).
+    Modell nicht vor: Er bekommt sie vom Kit (datenbank_mitgeben, Welle S89, Kit-BL-620). Verlangt ein Satz der
+    Schnittstelle genau das, was ein Fall ausschließt, nennt das Modell ihn statt einer neuen Vorlage (GEWOLLT,
+    gewollt_lesen); der Fall steht dann in a["gewollt"], und bestand_pruefen passt ihn an (Welle S90, Kit-BL-634).
 
     Im Feld (Kaskade 10, 2026-12-16/17) hielt plan je Lauf an einer Stufe, erst nach 18 bis 37 Minuten, wenn ihr
     Abnahmetest schon geschrieben war; jeder neue Lauf schnitt anders. Eine der Vorlagen ließ eine zweite Meldung
     auf stderr durch, die ein alter Test zu Recht nicht zuließ."""
     wurzel, sprache = Path(wurzel), a.get("sprache", PY)
-    gesehen, offen, angepasst = set(), [], {}
+    gesehen, offen, angepasst, meiste = set(), [], {}, 1
     stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, sprache)  # Kit-BL-565
 
     def fehlen(liste):
@@ -1906,11 +2039,20 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
         weg = sorted(fehlen(texte[:i] + [neu] + texte[i + 1:]) - fehlen(texte))
         if weg:
             raise NichtInForm(" ".join(wortlaut_fehler(x, _code_der_vorlage(neu), *_s(sprache)) for x in weg))
-        return neu
+        return mit_tabellen(wurzel, a, schnitt, texte, s, neu)
+
+    def antwort(text, i, s, faelle):
+        rest, gewollt = gewollt_lesen(text, a["rumpf"], faelle)
+        offen_ = [f for f in faelle if f not in gewollt]
+        if gewollt and not _CODE.search(rest):
+            if offen_:
+                raise NichtInForm(f"für {', '.join(offen_)} fehlt der neue Text der Stufe")
+            return None, gewollt  # die Vorlage bleibt
+        return lesen(rest, i, s), gewollt
 
     for i, s in enumerate(schnitt):
         tests = bestand_tests(wurzel, a, schnitt, s["nr"])
-        runden = VORAB_RUNDEN
+        runden = []  # woran die Fälle vor jeder Runde rot waren
         while tests:
             stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], texte[:i + 1])]
             gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
@@ -1925,27 +2067,36 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
             if not faelle:
                 break
             teil = _nur_faelle(ausgabe, faelle)
-            if runden <= 0:
+            woran = _FLUECHTIG.sub("", _woran(teil))
+            if len(runden) >= VORAB_RUNDEN or woran in runden:
                 offen.append((s, faelle, _woran(teil, VORAB_KERN)))
                 gesehen.update(faelle)
+                meiste = max(meiste, len(runden))
                 break
-            runden -= 1
-            fehler = [VORAB.format(faelle=", ".join(faelle), kern=_rot_kern(teil))]
+            runden.append(woran)
+            fehler = [VORAB.format(faelle=", ".join(faelle), gewollt=GEWOLLT, kern=_rot_kern(teil),
+                                   quelle=_quelltext(wurzel, faelle, angepasst))]
             meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
                                                      fehler, MODELL)
             with openrouter.sitzung(url, wurzel) as sitzung:
                 sitzung.modell(MODELL)
-                text, _ = fragen(url, meldung, lambda t, i=i, s=s: lesen(t, i, s), notizen,
+                wert, _ = fragen(url, meldung, lambda t, i=i, s=s, f=faelle: antwort(t, i, s, f), notizen,
                                  f"{a['plan']}#vorab-{s['nr']}")
+            text, gewollt = wert or (None, {})
+            if gewollt:
+                a.setdefault("gewollt", {}).update(gewollt)
+                gesehen.update(gewollt)
             if text is not None:
                 texte[i] = _richten(a, wurzel, notizen, text, f"vorab-{s['nr']}", texte[:i] + texte[i + 1:])
+            if wert:
                 (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
     if not offen:
         return 0, ""
     teile = "; ".join(f"Stufe {s['nr']} ({s['titel']}): {', '.join(faelle)}" + (f" {STRICH} woran: {w}" if w else "")
                       for s, faelle, w in offen)
     beispiel = offen[0][1][0].split("::")[0]
-    return 7, ("Die Vorlagen machen vorhandene Tests rot, die der Auftrag nicht nennt, auch nach einer Runde je Stufe: "
+    nach = "einer Runde" if meiste == 1 else f"bis zu {meiste} Runden"
+    return 7, (f"Die Vorlagen machen vorhandene Tests rot, die der Auftrag nicht nennt, auch nach {nach} je Stufe: "
                f"{teile}. Ändert eine Stufe dieses Verhalten mit Absicht, nennt der Auftrag die Testdatei (etwa: "
                f"Geänderte Datei: {beispiel}), und plan passt sie an. {GEAENDERT} Der Plan ist nicht committet: erst "
                f"werkbank.py verwerfen {a['plan']} (Kit-BL-496)")
@@ -1958,7 +2109,8 @@ def plan_text(a, schnitt, texte, fokus):
     funktion (K33), abnahme nach abnahme_pfad, dazu je Ziel in abnahme_dazu der Stufe eine Zeile abnahme, Welle S27);
     dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan schrieb, mit Karten des Wissens auch die,
     welche je Stufe (Welle S9a). Entfiel eine Stufe (a["entfallen"], ueberfluessige_zusammenlegen), sagt das eine
-    Annahme (Welle S38, Kit-BL-474)."""
+    Annahme (Welle S38, Kit-BL-474), ebenso je Fall eines alten Tests, den die Schnittstelle ändert (a["gewollt"],
+    Welle S90, Kit-BL-634)."""
     k, n = a["kopf"], len(schnitt)
     _m = re.search(r"Kaskade (\d+)", k["Plan"])
     kaskade = int(_m.group(1)) if _m else n
@@ -1979,6 +2131,8 @@ def plan_text(a, schnitt, texte, fokus):
     teile.append(_wissen_annahme(a, schnitt))
     if a.get("entfallen"):
         teile.append(entfallen_annahme(a["entfallen"]))
+    if a.get("gewollt"):
+        teile.append(gewollt_annahme(a["gewollt"]))
     return "".join(teile)
 
 
@@ -2248,8 +2402,11 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             sp = _fuer(a.get("sprache", PY), s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
             with openrouter.sitzung(url, wurzel) as sitzung:
                 sitzung.modell(MODELL)
-                antwort, _ = fragen(url, anfrage,
-                                    lambda t, sp=sp: runde_lesen(t, s["neu"], *_s(sp)), notizen,
+                def runde(t, sp=sp):
+                    gelesen = runde_lesen(t, s["neu"], *_s(sp))
+                    mit_tabellen(wurzel, a, schnitt, texte, s, gelesen[2])  # Welle S90 (Kit-BL-626)
+                    return gelesen
+                antwort, _ = fragen(url, anfrage, runde, notizen,
                                     f"{a['plan']}#runde-{s['nr']}")
         if antwort is None:
             continue
@@ -2521,7 +2678,8 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
                                                      fehler, MODELL)
             sp = _fuer(a.get("sprache", PY), s)  # Welle S75b
             text, _ = fragen(url, meldung,
-                             lambda t, sp=sp: vorlage_lesen(t, s["neu"], *_s(sp)), notizen,
+                             lambda t, s=s, sp=sp: mit_tabellen(wurzel, a, schnitt, texte, s,  # Welle S90
+                                                                vorlage_lesen(t, s["neu"], *_s(sp))), notizen,
                              f"{a['plan']}#wortlaut-{s['nr']}")
             if text is not None:
                 texte[i] = _richten(a, wurzel, notizen, text, f"wortlaut-{s['nr']}", texte[:i] + texte[i + 1:])
@@ -2575,7 +2733,8 @@ def _lauf(wurzel, a, url, notizen, stand):
         for s in schnitt:
             sp = _fuer(sprache, s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
             text, fehler = fragen(url, anfrage_vorlage(a, wurzel, schnitt, texte, s),
-                                  lambda t, sp=sp: vorlage_lesen(t, s["neu"], *_s(sp)), notizen,
+                                  lambda t, s=s, sp=sp: mit_tabellen(wurzel, a, schnitt, texte, s,  # Welle S90
+                                                                     vorlage_lesen(t, s["neu"], *_s(sp))), notizen,
                                   f"{a['plan']}#stufe-{s['nr']}")
             if text is None:
                 return 6, f"Stufe {s['nr']} nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"

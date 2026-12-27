@@ -122,8 +122,8 @@ def test_das_briefing_sagt_es():
         pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
     assert ("Welche Tests das sind, suchst du vorher: `grep -rln -- '<Name>' {{TEST_ORDNER}}` für jede Funktion, "
-            "jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die Hilfe). Fehlt eine Datei, hält "
-            "`plan` erst nach dem Modell an (Exit 46).") in text
+            "jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die Hilfe).") in text
+    assert "sonst hält es nach dem Modell an (Exit 46)." in text  # Welle S90 (Kit-BL-634)
     assert ("Einen eskalierten Fund liest du vorher gegen die Entscheide im Auftrag: Widerspricht er einem, ist er "
             "kein Fehler des Produkts; du schlägst vor, ihn auf „überholt“ zu setzen, mit dem Entscheid als Grund, und "
             "keine Kaskade dafür.") in text

@@ -618,16 +618,116 @@ try {
 }
 ```
 
-Die Seite sähe aus, als gäbe es keine einzige Buchung. Erlaubt ist beides: Die
-Seite fängt den Fehler nicht, dann zeigt der Browser einen Fehler 500 und der
-Grund steht im Terminal mit `php -S`; oder sie sagt es dem Menschen, etwa „Die
-Datenbank ist nicht erreichbar.“. Welches du willst, schreibst du in den
-Auftrag. Steht so ein `catch` schon in deinem Projekt, ändert das Kit es nicht
-von selbst: Sag dem Berater, was du siehst, dann behebt Frank es.
+Die Seite sähe aus, als gäbe es keine einzige Buchung. Stattdessen sagt jede
+Seite, was los ist: „Die Datenbank ist nicht erreichbar.“ So schreibt sie das
+Team seit Welle S90 von selbst; willst du einen anderen Satz, schreibst du ihn
+in den Auftrag. Steht so ein `catch` schon in deinem Projekt, ändert das Kit es
+nicht von selbst: Sag dem Berater, was du siehst, dann behebt Frank es. Stürzt
+eine Seite ohne Datenbank ganz ab, findet das die Absturzprobe (nächster
+Absatz).
 
 Der alte Test einer Seite, die neu aus der Datenbank liest, bekommt die leere
 Datenbank vom Kit dazu; im Terminal steht dann „Stufe 8 braucht jetzt die
 Datenbank: Das Kit gibt sie tests/… mit“. Was der Test prüft, bleibt.
+
+**Das Kit ruft jede Seite selbst auf (Absturzprobe).** Seit Welle S90 probiert
+das Kit deine Seiten aus, bevor du es tust. Es öffnet jede Seite, folgt ihren
+Links, füllt jedes Formular richtig aus und schickt es dann noch einmal ab, je
+Feld mit Werten, die ein Mensch selten eintippt: eine sehr große Zahl, ein sehr
+langer Text, ein Datum, das es nicht gibt, ein leeres Feld. Dazu öffnet es jede
+Seite so, als liefe MariaDB nicht. Das dauert ein paar Sekunden und braucht das
+Modell nicht. Es läuft in einer Kopie, mit leeren Datenbanken zum Wegwerfen;
+deine Einträge fasst es nie an. Von selbst läuft es an zwei Stellen:
+
+- **In jeder Kaskade nach dem Bau**, als erster Schritt von Harry. Im Terminal
+  steht dann etwa:
+
+  ```text
+  Absturzprobe: 2 Seiten, 1 Formular, 82 Aufrufe in 2 s, 2 Ursachen für einen Absturz (Kit-BL-627)
+  Absturzprobe: Fund HM-4: /neu.php stürzt bei manchen Werten für betrag ab
+  Absturzprobe: Fund HM-5: Ohne Datenbank stürzt /neu.php ab
+  ```
+
+  Zu jedem Fund schreibt das Kit selbst den Test, der ihn zeigt, und Frank
+  behebt ihn wie jeden anderen.
+- **Nach jedem Frank-Fix.** Meldest du „Bei 30000000 stürzt die Seite ab“,
+  behebt Frank zuerst genau das. Danach probiert das Kit auch -30000000 und
+  alles andere. Was dann noch abstürzt, behebt Frank gleich mit, höchstens
+  drei Fehler; weitere meldet Harry in der nächsten Kaskade.
+
+Was hinter einer Anmeldung liegt und was eine Datei hochlädt, prüft die Probe
+nicht. Eine Seite, die ein Programm startet, eine Mail schickt oder einen
+Dienst im Internet fragt, ruft sie nie auf; ihr Name steht dann in der Zeile.
+Willst du selbst nachsehen, fährst du im Ordner des Projekts:
+
+```bash
+python3 team/werkbank/werkbank.py absturzprobe; echo "Exit $?"
+```
+
+`Exit 0` heißt: kein Absturz. Bei `Exit 6` steht zu jedem Absturz, womit er
+sich zeigt; ins Beutebuch trägt dieser Befehl nichts ein. Bei `Exit 3` fehlt
+PHP oder MariaDB, oder es gibt noch keine Seite.
+
+**Einen Fehler nachstellen, ohne deine Daten anzufassen.** Meldest du dem
+Berater einen Fehler auf einer Seite, stellt er ihn mit einem Befehl nach. Du
+kannst ihn auch selbst fahren: erst die Seite, dann die Felder, um die es geht.
+Die übrigen Felder füllt das Kit richtig aus:
+
+```bash
+python3 team/werkbank/werkbank.py seite /neu.php betrag=30000000; echo "Exit $?"
+```
+
+Stürzt die Seite ab, steht da etwa:
+
+```text
+Nachgestellt in einer Kopie, mit einer leeren Datenbank zum Wegwerfen; die des Menschen bleibt unberührt (Kit-BL-629).
+/neu.php abgeschickt mit datum=2026-12-27, text=Test, betrag=30000000 (vom Kit ausgefüllt: datum=2026-12-27, text=Test):
+  Absturz, im Browser steht nur HTTP ERROR 500. PDOException: SQLSTATE[22003]: Numeric value out of range: 1264 Out of range value for column 'betrag_cent' at row 1 (src/daten/buchungen.php, Zeile 8)
+Exit 6
+```
+
+Geht alles gut, siehst du, was die Seite zeigt und was gespeichert wurde, und
+am Ende `Exit 0`:
+
+```text
+/neu.php abgeschickt mit datum=2026-12-27, betrag=5, text=Brot (vom Kit ausgefüllt: datum=2026-12-27):
+  Status 303, weiter zu /index.php.
+  In der Datenbank neu: buchung: id=1, datum=2026-12-27, betrag_cent=500, text=Brot
+```
+
+Mit `--ohne-datenbank` am Ende siehst du, was dasteht, wenn MariaDB nicht
+läuft. Mehrere Seiten nacheinander gehen auch, sie teilen sich dann die leere
+Datenbank: `seite /neu.php text=Brot '/aendern.php?id=1' betrag=9` legt erst
+etwas an und ändert es dann.
+
+**Eine Tabelle bekommt später eine Spalte.** Deine Datenbank zum Ausprobieren
+gibt es schon, mit deinen Einträgen; jeder Test beginnt dagegen mit einer
+leeren. Bekommt in einer späteren Kaskade etwa jede Buchung eine Kategorie,
+muss die neue Spalte auch bei dir ankommen. Darauf achtet das Kit seit Welle
+S90. Im Code steht die Spalte dann im `CREATE TABLE`, für eine leere Datenbank,
+und darunter noch einmal, für deine:
+
+```php
+$db->exec("ALTER TABLE buchung ADD COLUMN IF NOT EXISTS kategorie VARCHAR(20) NOT NULL DEFAULT 'Sonstiges'");
+```
+
+Du musst dafür nichts tun. Beim nächsten Aufruf einer Seite ist die Spalte da,
+deine Einträge bleiben, und die alten zeigen den Wert hinter `DEFAULT`, hier
+„Sonstiges“. Ob das stimmt, prüft das Kit bei jedem Plan, jedem Bau und jedem
+Fix von Frank, nie an deiner Datenbank: Es legt mit jeder früheren Fassung aus
+git eine zum Wegwerfen an, mit Einträgen, und lässt den neuen Code zweimal
+darüber laufen. Fehlt danach eine Spalte oder wäre ein alter Wert weg, nimmt es
+den Code nicht an und nennt dem Modell die Zeile, die fehlt. Eine Spalte mit
+Einträgen löscht das Team nie; braucht das Programm sie nicht mehr, bleibt sie
+ungenutzt stehen.
+
+Ein alter Test prüft vielleicht noch, dass die Tabelle genau vier Spalten hat.
+Verlangt dein Auftrag eine fünfte, passt `plan` diesen Test an und hält nicht an.
+Im Plan steht unter „Annahmen“, welcher Test es ist und welcher Satz des Auftrags
+es verlangt, etwa: „Mit Absicht anders — tests/test_k2_stufe4.py::test_vier_spalten:
+Die Schnittstelle verlangt es („die Tabelle `buchung` hat zusätzlich die Spalte
+`kategorie`“)“. Der Berater liest das gegen. Gibt es so einen Satz nicht, gilt der
+alte Test weiter, und die neue Vorlage muss zu ihm passen.
 
 ## 3. Nachsehen, was eingetragen ist
 
@@ -1028,13 +1128,16 @@ mehr. Dasselbe gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen
 die Vermutung.
 Zwischen zwei Kaskaden zeigt dir der Berater auch Vermutungen aus früheren
 Kaskaden, die noch keiner geprüft hat, eine nach der anderen. Sagst du „nicht
-weiter verfolgen“, merkt sich das Kit das und fragt nicht wieder.
+weiter verfolgen“, merkt sich das Kit das und fragt nicht wieder. Auch einen
+Fund, der inzwischen behoben oder überholt ist, legt er dir nicht noch einmal
+vor, selbst wenn er im letzten Abschluss noch als offen stand (Welle S90).
 
 **Ein Frank-Fix: einen Fehler beheben, ohne Kaskade.** Frank kann einen
 Fehler beheben, ohne dass dafür eine ganze Kaskade läuft. Das geht, wenn du
 einen Fehler meldest, in der Handabnahme mit B oder einfach zwischen zwei
 Kaskaden, oder wenn eine Vermutung beim Ausprobieren ihren Fehler zeigt.
-Der Berater probiert den Fehler zuerst selbst aus und fragt dich dann:
+Der Berater probiert den Fehler zuerst selbst aus, eine Seite in PHP mit dem
+Befehl `seite` aus Abschnitt 2, nie an deiner Datenbank, und fragt dich dann:
 
 > Die Hilfe nennt noch den alten Ort der Datenbank.
 > **A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt
@@ -1066,7 +1169,9 @@ etwa:
 > Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
 > in Commit 3f2a9c1.
 
-Danach zeigt er dir das Diagramm; der Frank-Fix steht dort als eigener
+In PHP ruft das Kit nach dem Fix jede Seite selbst auf (Absturzprobe, Abschnitt
+2); was dann noch abstürzt, behebt Frank gleich mit, und auch das sagt dir der
+Berater. Danach zeigt er dir das Diagramm; der Frank-Fix steht dort als eigener
 Kasten. Mehrere Fehler auf einmal gehen auch: Der Berater schreibt sie alle in
 die Datei, und Frank arbeitet sie nacheinander ab. Für neues Verhalten an
 mehreren Stellen ist ein Frank-Fix zu klein; dafür schlägt der Berater eine

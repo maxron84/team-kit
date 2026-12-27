@@ -7,8 +7,8 @@
 - Die Seite behandelt das Formular oben, vor dem HTML: `if ($_SERVER['REQUEST_METHOD'] === 'POST')`. Sie liest jedes
   Feld mit `eingabe_text($_POST, 'betrag')` (fehlt es, ist es `''`) und prüft alle zusammen mit einer Funktion aus
   `logik/`, die je Feld eine Meldung liefert (`buchung_fehler`, Karte `fehler`).
-- Stimmt alles: speichern, dann weiterleiten (Post/Redirect/Get) mit `header('Location: /index.php', true, 303);`
-  und gleich danach `exit;`.
+- Stimmt alles: die Verbindung holen (Karte `seite`), speichern, dann weiterleiten (Post/Redirect/Get) mit
+  `header('Location: /index.php', true, 303);` und gleich danach `exit;`.
 - Stimmt etwas nicht: nichts speichern, `http_response_code(422);` und dieselbe Seite noch einmal, die Meldungen
   über dem Formular, die eingegebenen Werte in den Feldern: `value="<?= htmlspecialchars($eingabe['betrag']) ?>"`.
 - Beim ersten Aufruf (GET) zeigt die Seite das Formular mit Vorgaben, etwa dem Datum von heute (`heute()`, Karte
@@ -38,7 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
     $fehler = buchung_fehler($eingabe);
     if ($fehler === []) {
-        buchung_anlegen(verbindung(), $eingabe['datum'], betrag_aus_text($eingabe['betrag']), $eingabe['text']);
+        try {
+            $db = verbindung();
+        } catch (PDOException) {
+            http_response_code(503);
+            exit('Die Datenbank ist nicht erreichbar.');
+        }
+        buchung_anlegen($db, $eingabe['datum'], betrag_aus_text($eingabe['betrag']), $eingabe['text']);
         header('Location: /index.php', true, 303);
         exit;
     }

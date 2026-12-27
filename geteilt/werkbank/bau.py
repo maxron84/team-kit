@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 import aenderung
+import altbestand
 import bashteile
 import bauauftrag
 import bausteine
@@ -813,6 +814,10 @@ def _versuch(lauf, v, text, rot, url):
             raise _Gescheitert(f"Versuch {nr}: {', '.join(ohne_start)}: main ohne Startblock, so tut der Aufruf "
                                'nichts; ans Ende der Datei gehört if __name__ == "__main__": und darin '
                                "sys.exit(main()), mit import sys (Karte geruest)")
+        # Welle S90 (Kit-BL-626): Eine geänderte Tabelle kommt auch in der Datenbank an, die der Mensch schon hat
+        tabellen = altbestand.pruefe(wurzel, lauf.aendern) if stack == "php" else ""
+        if tabellen:
+            raise _Gescheitert(f"Versuch {nr}: {tabellen}")
         nach = bausteine.abnahme(wurzel, ziele, stack=stack)
         v.ausgabe = nach["ausgabe"]
         if nach["code"] != 0:

@@ -9,6 +9,7 @@ import time
 from datetime import date
 from pathlib import Path
 
+import absturzprobe
 import bashteile
 import bauauftrag
 import bausteine
@@ -433,7 +434,7 @@ def doppel(text, fund, eigene):
             erwartung.append(z)
         ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
         if (zusage(" ".join(erwartung)) == neu
-                and set(re.findall(r"`(src/[^`]+\.(?:py|sh|js|html|css))`", ort)) == set(eigene)):
+                and set(re.findall(r"`(src/[^`]+\.(?:py|sh|js|php|html|css))`", ort)) == set(eigene)):  # Kit-BL-631
             return hm
     return None
 
@@ -769,6 +770,8 @@ def sweep(wurzel, rolle, plan=None, von=None):
     geaendert = bausteine.git(wurzel, "diff", "--name-only", "--diff-filter=d", start, stand, "--",
                               kitpfade.produktivcode()).splitlines()
     zahl = dict.fromkeys(("fund", "vermutung", "ohne", "ungeprueft", "an_menschen"), 0)
+    if rolle == "harry":  # Welle S90 (Kit-BL-627): zuerst ruft das Kit jede Seite selbst auf, ohne Modell
+        zahl["fund"] += absturzprobe.harry(wurzel, plan)
     for i, punkt in enumerate(naht, 1):
         try:
             art, zeile = pruefe_punkt(wurzel, rolle, plan, i, punkt, (bewusst, marv), start, stand, geaendert)

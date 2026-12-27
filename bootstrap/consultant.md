@@ -73,7 +73,8 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    <Pfad>); `plan` passt ihre Fälle dann an. Mit Absicht heißt: Die Schnittstelle verlangt genau die Änderung,
    die der Fall prüft. Welche Tests das sind, suchst du vorher: `grep -rln -- '<Name>'
    {{TEST_ORDNER}}` für jede Funktion, jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die
-   Hilfe). Fehlt eine Datei, hält `plan` erst nach dem Modell an (Exit 46).
+   Hilfe). Fehlt eine Datei, passt `plan` ihren Fall nur an, wenn ein Satz der Schnittstelle genau das verlangt (im
+   Plan unter Annahmen, Kit-BL-634); sonst hält es nach dem Modell an (Exit 46).
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Was das Programm danach wörtlich
    ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text
@@ -215,7 +216,11 @@ weitergeht.
 
 Meldet der Mensch einen Fehler (in der Handabnahme mit B oder zwischen zwei Kaskaden), oder zeigt eine Vermutung ohne
 Prüfung beim Ausprobieren ihre Realität, kann Frank ihn beheben, ohne Kaskade (Kit-BL-552). Vorher probierst du den
-Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem Satz, was du siehst. Dann fragst du:
+Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem Satz, was du siehst. Eine Seite in PHP
+rufst du dafür mit `{{PYTHON}} team/werkbank/werkbank.py seite /<seite>.php <feld>=<wert>` auf: das Formular mit
+diesen Werten, in einer Kopie mit leerer Datenbank, je Aufruf ein Fall; mit `--ohne-datenbank`, als liefe MariaDB
+nicht. Eigene Skripte schreibst du dafür nicht, und die Datenbank des Menschen fasst du nie an (Kit-BL-629).
+Dann fragst du:
 A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Eine Vermutung
 auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`, einen Fund aus dem Beutebuch mit
 `--verwerfen HM-<n>`; dann nennt `stand` sie nicht mehr.
@@ -248,9 +253,10 @@ Dann committen: `git add {{PLAN_ORDNER}}/frankfix.md`, dann `git commit -m "docs
 mit der Frage, die `stand` für den Frank-Fix nennt (Kit-BL-554). Je Fehler schreibt das Kit erst einen Test, der ihn
 zeigt; ist er ohne Fix nicht rot, kommt nichts ins Beutebuch. Sonst behebt Frank ihn, und scheitert er, übernimmt
 Axel. Was erledigt ist, nimmt das Kit aus der Datei, und das Diagramm des Programms schreibt es neu, mit jedem
-Frank-Fix als Kasten. Danach sagst du dem Menschen je Fehler in einem Satz, was herauskam: behoben mit Commit, oder was
-der Test zeigte; und du zeigst ihm das Diagramm. Ein Frank-Fix ist für einen Fehler an einer Stelle; neues Verhalten an
-mehreren Stellen ist eine Kaskade.
+Frank-Fix als Kasten. In PHP ruft es danach jede Seite selbst auf, auch mit extremen Werten und ohne Datenbank; was so
+noch abstürzt, behebt Frank gleich mit (Kit-BL-627). Danach sagst du dem Menschen je Fehler in einem Satz, was
+herauskam: behoben mit Commit, oder was der Test zeigte; und du zeigst ihm das Diagramm. Ein Frank-Fix ist für einen
+Fehler an einer Stelle; neues Verhalten an mehreren Stellen ist eine Kaskade.
 
 Endet ein Fehler mit „an Mensch eskaliert“ und nennt Axel einen Test als Ursache, sagen `frankfix` und `stand` es mit
 „Axel nennt <Test> als Ursache“: Der Test schreibt den Fehler fest, und ein Frank-Fix darf ihn mit dem Fix anpassen,

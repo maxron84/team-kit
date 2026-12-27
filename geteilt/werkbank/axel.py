@@ -325,7 +325,7 @@ def pruefer(wurzel, ziel, bestand, liste, aendern, neu, gruen=False, block=""):
             return [f"{frank.ATTRAPPE}: {', '.join(falsch)}"]
         erg = laufen(test)
         if bestand is None:
-            grund = frank._urteil(erg)
+            grund = frank._urteil(erg, block)
         else:
             grund = None if erg["code"] == 0 else (f"Der Test ist ohne Fix rot (Code {erg['code']}), er muss grün "
                                                    "sein: Er darf das neue Verhalten noch nicht verlangen.")

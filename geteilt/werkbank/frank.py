@@ -18,6 +18,7 @@ import jsteile
 import kitpfade
 import phpteile
 import teile
+import testdatenbank
 import wege
 
 # Die Pfade aus der Konfiguration des Kits (Welle S5b), beim Start gelesen — der Einstieg reicht sie in die
@@ -164,7 +165,7 @@ def ort_namen(block):
         m = _ORT.match(zeile)
         for wort in re.findall(r"`([^`]+)`", m.group(1)) if m else []:
             wort = wort.split("(")[0].strip()
-            if "/" in wort or re.search(r"\.(py|sh|js|html|css|md|toml|json|txt)$", wort):
+            if "/" in wort or re.search(r"\.(py|sh|js|php|html|css|md|toml|json|txt)$", wort):  # php: Kit-BL-631
                 continue
             name = wort.split(".")[-1]
             if (name.isidentifier() or re.fullmatch(r"[A-Za-z_$][\w$]*", name)) and name not in namen:
@@ -598,17 +599,26 @@ GEGENLESER = (
     "Das Zitat steht Zeichen für Zeichen im Fund. Kein anderer Text.")
 
 
-def _urteil(erg):
+# Welle S90 (Kit-BL-630): Geht es im Fund um die fehlende Datenbank, ist die Meldung der Brücke „Der Test gab kein db=
+# mit“ kein Fehler des Tests, sondern der Absturz, den er zeigen soll (FUND_OHNE_DATENBANK).
+_UM_DIE_DATENBANK = re.compile(r"ohne (?:die |eine )?Datenbank\b|Datenbank\b[^.\n]{0,80}(?:nicht erreichbar|nicht läuft|"
+                               r"angehalten|gestoppt|ist aus\b|fehlt)", re.IGNORECASE)
+
+
+def _urteil(erg, block=""):
     """Warum ein Lauf nicht als rot zählt, oder None (K22): rot heißt, ein Test scheitert an einer Prüfung, keiner an
-    sich selbst, ohne Sammel- oder Setup-Fehler; K24: ohne LM Studio (tests/conftest.py sperrt es mit KEIN_LM)."""
+    sich selbst, ohne Sammel- oder Setup-Fehler; K24: ohne LM Studio (tests/conftest.py sperrt es mit KEIN_LM). Mit
+    block, dem Fund, zählt ein Absturz ohne Datenbank, wenn es im Fund um ihn geht (_UM_DIE_DATENBANK)."""
     if KEIN_LM in (erg.get("ausgabe") or ""):
         return ("Der Test erreicht LM Studio: lmsteuerung.Sitzung und lmrest.auftrag gehören als Attrappe in den Test "
                 "(monkeypatch), nie das echte LM Studio.")
     if erg.get("sammelfehler") or erg.get("fehler"):
         return "Der Test sammelt nicht oder scheitert im Setup: Er muss laufen und an einer Prüfung scheitern."
-    if erg.get("an_sich"):
+    an_sich = [z for z in erg.get("an_sich") or []
+               if not (testdatenbank.MARKE in z and _UM_DIE_DATENBANK.search(block))]
+    if an_sich:
         return ("Der Test scheitert an sich selbst, nicht an einer Prüfung (Ausnahme im eigenen Code des Tests): "
-                + "; ".join(erg["an_sich"]))
+                + "; ".join(an_sich))
     if erg.get("code") != 1 or not erg.get("gescheitert"):
         return f"Der Test schlägt ohne Fix nicht fehl (Code {erg.get('code')}): Er zeigt den Fehler aus dem Fund nicht."
     return None
@@ -678,7 +688,7 @@ def rot(wurzel, quelle, ziel, block=""):
     if falsch:
         return False, f"{ATTRAPPE}: {', '.join(falsch)}"
     erg = _laufen(wurzel, test, ziel)
-    grund = _urteil(erg)
+    grund = _urteil(erg, block)
     return grund is None, erg["ausgabe"] if grund is None else f"{erg['ausgabe']}\n{grund}"
 
 
@@ -752,7 +762,7 @@ def _pruefer(wurzel, ziel, block=""):
         if falsch:
             return [f"{ATTRAPPE}: {', '.join(falsch)}"]
         erg = _laufen(wurzel, test.encode("utf-8"), ziel)
-        grund = _urteil(erg)
+        grund = _urteil(erg, block)
         return [] if grund is None else [f"{grund}\n{erg['ausgabe'][-1500:]}"]
     return pruefen
 
@@ -794,8 +804,9 @@ def _geteilte_datei(text):
     return False
 
 
-def auftrag_anlegen(wurzel, f, aendern, lesen):
-    """Plan und Test anlegen, rot prüfen, committen. (Exit-Code, Meldung); außer bei 0 bleibt der Baum, wie er war."""
+def auftrag_anlegen(wurzel, f, aendern, lesen, test=None):
+    """Plan und Test anlegen, rot prüfen, committen. (Exit-Code, Meldung); außer bei 0 bleibt der Baum, wie er war.
+    Mit test ist der Text des Tests schon fertig (absturzprobe, Welle S90, Kit-BL-627), kein Modell schreibt ihn."""
     wurzel, hm, ziel = Path(wurzel), f["hm"], f["reproducer"]
     plan, quelle = plan_pfad(hm), quelle_pfad(hm, ziel)
     vorhanden = (wurzel / ziel).is_file()
@@ -811,6 +822,9 @@ def auftrag_anlegen(wurzel, f, aendern, lesen):
             (wurzel / quelle).parent.mkdir(parents=True, exist_ok=True)
             (wurzel / quelle).write_text(ohne_xfail(text), encoding="utf-8", newline="\n")
             (wurzel / ziel).unlink()
+        elif test is not None:
+            (wurzel / quelle).parent.mkdir(parents=True, exist_ok=True)
+            (wurzel / quelle).write_text(test, encoding="utf-8", newline="\n")
         else:
             erg = abnahmetest.abnahme_lokal(wurzel, plan, 1, vorlage=testschreiber(aendern), gegenleser=GEGENLESER,
                                             pruefen=_pruefer(wurzel, ziel, f["block"]),

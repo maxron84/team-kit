@@ -16,8 +16,8 @@ Haushaltsbuch: `logik/geld.php`, `logik/datum.php`, `logik/eingabe.php`, `daten/
 | Gerüst: Ordner, Dateien und Start | neu:, Gerüst, Ordner, logik, src/daten, require_once, strict_types, declare, Einstieg, Start, Server, php -S, Verbindung, einstellungen.ini | `geruest.md` |
 | Eine Seite | Seite, HTML, index.php, Liste, Anzeige, foreach, htmlspecialchars, Überschrift, Link, Browser, Stil, style.css, CSS | `seite.md` |
 | Formular und POST | Formular, POST, Eingabe, Feld, Knopf, absenden, Weiterleitung, Location, 303, 422, neu.php | `formular.md` |
-| Datenbank mit PDO und MariaDB | Datenbank, MariaDB, MySQL, PDO, SQL, Tabelle, Schema, Verbindung, Speicher, löschen, Summe, Transaktion, SELECT, INSERT, UPDATE, DELETE | `datenbank.md` |
-| Fehler und Ausnahmen | Fehler, Ausnahme, throw, catch, InvalidArgumentException, DomainException, ungültig, Meldung, prüft, prüfen, Prüfung | `fehler.md` |
+| Datenbank mit PDO und MariaDB | Datenbank, MariaDB, MySQL, PDO, SQL, Tabelle, Spalte, ALTER, Schema, Verbindung, Speicher, löschen, Summe, Transaktion, SELECT, INSERT, UPDATE, DELETE | `datenbank.md` |
+| Fehler und Ausnahmen | Fehler, Ausnahme, throw, catch, InvalidArgumentException, DomainException, ungültig, Meldung, prüft, prüfen, Prüfung, erreichbar, 503, Absturz | `fehler.md` |
 | Tests mit pytest | pytest, Abnahmetest, rufe, phpbruecke, PhpFehler, Brücke, datenbank, abfrage | `tests.md` |
 | Code-Stil | Code-Stil, Kommentar, Name, snake_case, Typ, Rückgabe, lesbar, Konvention, PSR-12 | `stil.md` |
 | Fallen | Falle, Vergleich, ===, isset, array_key_exists, intdiv, float, Rundung, Geld, Cent, Betrag, Beträge, Datum, Zeitzone, Umlaut, mb_strlen, header | `fallen.md` |

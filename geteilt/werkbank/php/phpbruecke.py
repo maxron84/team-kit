@@ -62,6 +62,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -97,6 +98,7 @@ class PhpFehler(Exception):
 
     def __init__(self, klasse, meldung, datei="", zeile=0):
         self.klasse, self.meldung, self.datei, self.zeile = klasse, meldung, datei, zeile
+        self.meldungen, self.antwort = [], None  # bei seite(): alles, was PHP meldete, und was die Seite zeigte
         stelle = f" ({Path(datei).name}:{zeile})" if datei else ""
         super().__init__(f"{klasse}: {meldung}{stelle}")
 
@@ -311,10 +313,19 @@ class _OhneWeiter(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _freier_port():
+@contextlib.contextmanager
+def _port():
+    """Ein freier Port für eine Seite, unter Linux bis zum Ende des with für sie reserviert. Welle S90 (Kit-BL-632): Bis
+    dahin gab die Brücke ihn vor dem Start von PHP wieder her; starteten viele Seiten zugleich, bekamen zwei denselben,
+    und ein Test war rot, ohne dass dem Code etwas fehlte, oder die Seite des anderen antwortete ihm. SO_REUSEADDR lässt
+    PHP auf ihm lauschen, solange er hier nur gebunden ist; von selbst vergibt Linux ihn so nicht noch einmal."""
     with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+        port = s.getsockname()[1]
+        if not sys.platform.startswith("linux"):  # anderswo nähme PHP einen gebundenen Port nicht an
+            s.close()
+        yield port
 
 
 def seite(pfad, get=None, post=None, db=None):
@@ -323,8 +334,7 @@ def seite(pfad, get=None, post=None, db=None):
     wurzel = WURZEL / QUELLE
     if not wurzel.is_dir():
         raise BrueckenFehler(f"{QUELLE}/: den Ordner der Seiten gibt es nicht")
-    port = _freier_port()
-    with tempfile.TemporaryDirectory(prefix="phpbruecke-seite-") as ordner:
+    with _port() as port, tempfile.TemporaryDirectory(prefix="phpbruecke-seite-") as ordner:
         log = Path(ordner) / "fehler.log"
         umgebung = _umgebung(db)
         server = subprocess.Popen([_php(), "-d", "display_errors=0", "-d", "log_errors=1", "-d", f"error_log={log}",
@@ -358,7 +368,9 @@ def seite(pfad, get=None, post=None, db=None):
         meldung = rest.strip() or text
         if db is None and "PDOException" in text:  # Welle S87 (Kit-BL-611)
             meldung = f"{meldung} — {OHNE_DB_HINWEIS}"
-        raise PhpFehler(art.replace("PHP ", "").strip() or "Fehler", meldung)
+        fehler = PhpFehler(art.replace("PHP ", "").strip() or "Fehler", meldung)
+        fehler.meldungen, fehler.antwort = meldungen, antwort  # Welle S90 (Kit-BL-627): für die Absturzprobe des Kits
+        raise fehler
     antwort.weiter = antwort.kopf.get("location")
     return antwort
 

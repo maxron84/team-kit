@@ -11,6 +11,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit ruft in einem Projekt in PHP jede Seite selbst auf und findet, womit sie abstürzt** (`BL-627`, `BL-629`;
+  Skizze H, Welle S90). In der Handabnahme fand der Mensch zwei Abstürze, die keine Prüfrolle gemeldet hatte: eine sehr
+  große Zahl im Formular, und eine Seite, wenn die Datenbank nicht läuft. Frank behob beide in vier Minuten, aber nur
+  für das gemeldete Beispiel; dieselbe Zahl mit Minus und eine zweite Seite ohne Datenbank stürzten weiter ab. Jetzt
+  beginnt Harry mit der Absturzprobe, ohne Modell und in wenigen Sekunden: Das Kit öffnet jede Seite, folgt ihren
+  Links, füllt jedes Formular richtig aus und schickt es dann je Feld mit extremen Werten ab, dazu jede Seite ohne
+  Datenbank, alles in einer Kopie mit Datenbanken zum Wegwerfen. Je Ursache entsteht ein Fund mit einem Test, den das
+  Kit selbst schreibt, und Frank behebt ihn. Nach einem Frank-Fix läuft die Probe noch einmal; was dann noch abstürzt,
+  behebt Frank gleich mit, höchstens drei. Eine Seite, die ein Programm startet, eine Mail schickt oder einen Dienst
+  fragt, ruft sie nie auf und nennt sie. `python3 team/werkbank/werkbank.py absturzprobe` zeigt die Liste, ohne etwas
+  einzutragen. Einen gemeldeten Fehler stellt der Berater jetzt mit `python3 team/werkbank/werkbank.py seite
+  /<seite>.php <feld>=<wert>` in Sekunden nach, in einer Kopie; bisher schrieb er dafür eigene Skripte, eines davon an
+  der Datenbank des Menschen. Karten und Vorgaben zeigen beides gleich richtig: Ohne Datenbank sagt eine Seite, dass sie
+  nicht erreichbar ist, und die Prüfung der Eingabe kennt die Grenze der Spalte.
 - **Das Kit führt zur Datenbank zum Ausprobieren eines Projekts in PHP; den einen Schritt als root tippt der Mensch
   selbst** (`BL-602`, `BL-603`; Skizze H, Welle S86). Bisher tippte der Mensch dafür zwei Befehle aus dem Howto ab,
   darin ein selbst ausgedachtes Passwort an zwei Stellen. Der Owner beim Anlegen des ersten Projekts in PHP, zu genau
@@ -1850,6 +1864,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine neue Spalte kommt auch in der Datenbank an, die der Mensch schon hat** (`BL-626`, `BL-628`, `BL-630` bis
+  `BL-634`; Skizze H, Welle S90). `CREATE TABLE IF NOT EXISTS` ändert eine Tabelle nicht, die es schon gibt. Jeder Test
+  beginnt mit leeren Tabellen, also wären alle grün gewesen, und beim Menschen hätte jede Seite mit „Unknown column“
+  geendet. Jetzt steht zu jeder Änderung an einer Tabelle ein `ALTER TABLE … IF NOT EXISTS` im Code, und das Kit prüft
+  es ohne Modell: Es legt mit jeder früheren Fassung aus git eine Datenbank zum Wegwerfen an, mit einer Zeile je
+  Tabelle, lässt den neuen Code zweimal darüber laufen und vergleicht Spalten, Typen, Schlüssel und die alten Werte.
+  Fehlt etwas, oder ginge etwas verloren, nehmen `plan`, `bau` und Frank den Code nicht an und nennen das SQL. Prüft ein
+  alter Test, dass es genau die bisherigen Spalten sind, hielt `plan` danach an und begann von vorn; jetzt nennt das
+  Modell den Satz der Schnittstelle, der die Änderung verlangt, das Kit prüft ihn wörtlich und passt den Fall an
+  (`BL-634`). Ohne so einen Satz gilt der alte Test weiter. Aus demselben Lauf: Was seit dem letzten Abschluss erledigt oder überholt ist, legt der Berater nicht noch einmal vor
+  (`BL-628`). Ein Test, der den Absturz einer Seite zeigt, zählt als rot, nicht als Test, der an sich selbst scheitert
+  (`BL-630`). Der Architekt bekommt die Dateien in PHP, die der Auftrag nennt, und ein zweiter Fund zum selben Fehler
+  wird auch in PHP erkannt (`BL-631`). Laden viele Tests zugleich eine Seite, bekommt keiner mehr den Port eines
+  anderen; bis dahin war ab und zu einer rot, ohne dass dem Code etwas fehlte (`BL-632`). Und im Fokus eines Plans darf
+  auch eine Seite ohne Funktion eine Naht haben (`BL-633`).
 - **Eine Seite in PHP versteckt keinen Fehler der Datenbank mehr, die Prüfrollen sind wieder schnell, und das Update
   dauert rund zwei statt vierzehn Minuten** (`BL-620` bis `BL-623`, `BL-625`; Skizze H, Welle S89). Im ersten Projekt
   in PHP zeigte die Startseite eine leere Liste, wenn die Datenbank nicht erreichbar war, als wären alle Einträge weg.

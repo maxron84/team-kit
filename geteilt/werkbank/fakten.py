@@ -520,8 +520,14 @@ def vorige(f, wozu):
         return
     offen = antworten.get(5, "").strip()
     print(f"Offen nach dem letzten Closeout (K{m}, Antwort 5), {wozu}: " + (kurz(offen, VORIGE) if offen else "nichts"))
-    for zeile in notizen_im_text(offen, beutebuch()):  # Kit-BL-600: was seither zu ihren Notizen entschieden ist
+    buch = beutebuch()
+    for zeile in notizen_im_text(offen, buch):  # Kit-BL-600: was seither zu ihren Notizen entschieden ist
         print(zeile)
+    for hm in dict.fromkeys(re.findall(r"\bHM-\d+\b", offen)):  # Welle S90 (Kit-BL-628): ebenso zu ihren Funden
+        status = buch.get(hm, {}).get("Status", "")
+        if status.startswith(ENDGUELTIG):
+            print(f"- {hm} steht dort noch; heute ist er {kurz(status, 160)}: keine Frage an den Menschen mehr "
+                  "(Kit-BL-628).")
     danach = git("log", "-3", "--format=%h %ad %s", "--date=format:%d.%m. %H:%M", "--",
                  rel(neben(f["plan"], f"kaskade-{m}-abschluss.md")),
                  rel(neben(f["plan"], f"kaskade-{m}-abschluss-fragen.md"))).split("\n")

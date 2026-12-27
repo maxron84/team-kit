@@ -775,6 +775,93 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S90 — Das Kit probiert selbst aus, was sonst erst der Mensch merkt (gebaut am 2026-12-27)
+
+Nach dem Update auf S89 meldete der Owner dem Berater in `Feld N` seine drei Fehler, Frank behob sie, und Kaskade 3 lief
+durch. Danach, um 11:53, wörtlich: „Alles abgeschlossen, Berater angehalten, bitte analysieren und handeln.“ Ich nannte
+ihm vier Punkte: geänderte Tabellen, eine Absturzprobe, Erledigtes bleibt erledigt, schneller nachstellen. Er darauf, um
+12:00, wörtlich: „Ohne weitere Nachfrage einschließlich update alles abarbeiten, so dass ich dann sofort im Projekt
+weitermachen kann.“
+
+Was die Analyse zeigte (`Feld N`, 2026-12-27):
+
+- 11:01:13 meldet der Owner drei Fehler in einem Satz, 11:10:00 stehen sie in `frankfix.md`. Rund vier der neun Minuten
+  gingen mit eigenen Skripten des Beraters verloren, eines davon an der MariaDB des Owners. `CREATE DATABASE` scheiterte
+  dort an den Rechten, zurück blieb nichts (`BL-629`).
+- 11:10:38 bis 11:14:33 behebt Frank alle drei, jeden im ersten Versuch. Zwei davon nur für das gemeldete Beispiel: Die
+  sehr große Zahl stürzte mit Minus weiter ab, und eine zweite Seite ohne Datenbank ebenso (`BL-627`).
+- 11:15:42 bis 11:21:24 legt der Berater dem Owner `HM-2` vor, zwei Fragen lang. Der Fund war seit 09:09 überholt;
+  Antwort 5 des Abschlusses nannte ihn noch, und `stand` verlangt, sie vorzulegen (`BL-628`).
+- Kaskade 3 vom „Ja“ um 11:21:51 bis zur Handabnahme um 11:46:46: 25 min, kein Halt, kein Fund. Der Owner antwortete A.
+- In den Aufträgen von Kaskade 2 und 3 stehen dreizehn Dateien in PHP, die der Architekt nie bekam (`BL-631`).
+
+Gebaut:
+
+- `altbestand.py` (neu, ohne Modell, `BL-626`): `pruefe` holt die früheren Fassungen der Datei mit den Tabellen aus git
+  (höchstens sechs), legt mit jeder eine Datenbank auf dem Server zum Wegwerfen an, füllt je Tabelle eine Zeile und geht
+  den Weg der Seiten mit dem Code von heute, zweimal. Verglichen wird mit einer leeren: Spalten, Typ, NULL, eindeutige
+  und fremde Schlüssel, und ob die alten Werte noch da sind. Jeder Satz nennt das SQL. `planer.mit_tabellen` fragt an
+  den vier Stellen, die eine Vorlage annehmen, `bau` je Versuch, also auch bei Frank. Ohne MariaDB oder bei einem Fehler
+  der Prüfung selbst hält sie niemanden auf. Eine Spalte mit Werten zu löschen, nimmt sie nicht an; das Programm lässt
+  sie ungenutzt stehen.
+- `absturzprobe.py` (neu, ohne Modell, `BL-627`): Rundgang über jede Seite und ihre Verweise, jedes Formular einmal
+  richtig, dann je Feld mit extremen Werten, danach noch einmal jede Seite, dazu alles ohne Datenbank. Ein Absturz ist
+  ein „Fatal error“ von PHP. Je Ursache ein Fund: dieselbe Meldung ohne die geschickten Werte oder dasselbe Feld an
+  derselben Stelle im Code, auch über mehrere Seiten. Den Test schreibt das Kit (`reproducer`), `frank.auftrag_anlegen`
+  nimmt ihn mit `test=…` ohne Modell. Harry beginnt damit; `frankfix` ruft es nach jedem Lauf mit einem Fix
+  (`nach_fix`, höchstens drei weitere). Was der Mensch auf überholt setzte, kommt nicht wieder. Eine Seite, die ein
+  Programm startet, eine Mail schickt oder einen Dienst fragt (`draussen`), ruft es nie auf; auf eine, die nicht
+  antwortet, wartet es einmal und sagt es. Anmeldung und Datei-Upload kennt es nicht.
+- `werkbank.py seite` und `werkbank.py absturzprobe` (`BL-629`); das Briefing nennt `seite` und verbietet eigene Skripte
+  zum Nachstellen.
+- `stand.seither_erledigt` und `fakten.vorige` (`BL-628`): Was Antwort 5 noch nennt und das Beutebuch als erledigt oder
+  überholt führt, steht mit diesem Satz da.
+- Die Karten `datenbank`, `fehler`, `seite` und `formular` und `VORLAGE_PHP`: `ALTER TABLE` neben dem `CREATE TABLE`,
+  die Verbindung in `try` mit 503 und einem Satz, die Grenze der Spalte in der Prüfung. Das Beispielprojekt aus den
+  Karten hatte beide Abstürze des Feldes selbst; ein Test ruft jetzt die Probe darüber.
+- `planer.GEWOLLT` und `gewollt_lesen` (`BL-634`): Schließt ein alter Test aus, was der Auftrag verlangt (genau diese
+  Spalten, genau diese Schlüssel), nennt das Modell in der Runde nach dem Schnitt den Satz der Schnittstelle dazu, statt
+  die Vorlage umzuschreiben. Das Kit nimmt ihn nur wörtlich an, schreibt ihn unter Annahmen in den Plan und gibt ihn dem
+  Testschreiber mit: Nur was der Satz verlangt, ändert sich an der Prüfung. Den Quelltext der roten Fälle sieht das
+  Modell jetzt mit. Eine zweite Runde gibt es, wenn die erste etwas anderes rot ließ.
+- `BL-630` bis `BL-634` fanden sich beim Bauen, bei der Gegenprobe und in der Probe mit dem Modell; was es war, steht im
+  Archiv.
+
+Gemessen am 2026-12-27:
+
+- `altbestand` an zwanzig Änderungen an Tabellen, richtigen und falschen: zwanzigmal richtig beurteilt, je rund 0,15 s.
+- Absturzprobe an einer Kopie von `Feld N`: 84 Aufrufe in 2 s, genau die zwei Abstürze, die nach dem Frank-Fix noch da
+  waren. Frank behob beide mit dem lokalen Modell und dem Test des Kits im ersten Versuch, in 33 s und 12 s; danach
+  82 Aufrufe, kein Absturz.
+- Absturzprobe an einem eigenen Projekt mit eingebauten Fehlern: sechs Ursachen, 301 Aufrufe in 3 s; an derselben
+  Seitenfolge ohne sie keine, 216 Aufrufe in 1,8 s. Die 28 Tests, die das Kit dazu schrieb, sind an der kaputten
+  Fassung alle rot und an der richtigen alle grün.
+- Der Streit um den Port: vorher neun Fehlschläge in fünf Läufen zugleich, danach keiner.
+- Probe von `plan` mit dem lokalen Modell an einer Kopie von `Feld N`, Auftrag mit einer neuen Spalte in einer
+  vorhandenen Tabelle: Das `ALTER TABLE` stand gleich in der ersten Vorlage, alle fünf Vorlagen kamen im ersten Versuch
+  in Form. Der Fokus brauchte einen zweiten (`BL-633`), und nach 13:43 min hielt `plan` an drei alten Tests an, die
+  genau die alten Spalten verlangten (`BL-634`).
+- Dieselben drei Konflikte danach mit dem lokalen Modell, je eine Anfrage: Es nannte dreimal den richtigen Satz (27, 25
+  und 52 s), und der Testschreiber änderte je nur die betroffene Prüfung (31, 26 und 62 s; etwa `spalten == […]` zu
+  `spalten[:4] == […]`). Gegenbeispiel 1, dieselbe Vorlage mit einer falschen Reihenfolge dazu: Es stellte die
+  Reihenfolge richtig und nannte nur die neue Spalte; der angepasste Fall prüft die Reihenfolge weiter. Gegenbeispiel
+  2, eine Vorlage mit einem anderen Satz für die leere Liste: Es setzte den alten Satz wieder ein und ließ nur die zwei
+  Fälle anpassen, die der Auftrag verlangt. Beim ersten fiel auf, dass das Kit eine mitgelieferte Vorlage wegwarf, wenn
+  jeder rote Fall gewollt war; seitdem nimmt es sie, und der Fall allein nachgespielt ging ebenso richtig aus.
+- Probe von `plan` mit dem Auftrag, der als Nächstes wahrscheinlich ist (einen Eintrag löschen, mit einer Seite, die
+  nachfragt): drei Stufen, jede Vorlage und der Fokus im ersten Versuch, kein alter Test rot, Exit 0 nach 13:51 min. Über
+  den geplanten Endstand fuhr die Absturzprobe 112 Aufrufe in 2 s und fand nur die zwei bekannten Abstürze.
+
+Geprüft vor dem Commit, an einem Klon des Arbeitsstands: beide Suiten zugleich (Kit 2648 grün, rot nur das alte
+`test_bl173`; Werkbank 3917 grün), 93 Mutationen, jede bemerkt, dazu die Kontrolle ohne Änderung grün. Das Update an einer
+frischen Kopie von `Feld N`: Exit 0 in 120 s, die 61 eigenen Tests des Projekts danach grün. Auf dem Weg fielen drei
+Lücken in den eigenen Tests auf: Zwei prüften das Briefing auch dort, wo es nicht liegt (im Projekt), und einer merkte
+nicht, wenn die Probe auf eine stumme Seite wieder und wieder wartet.
+
+Nicht gebaut, weiter vorgemerkt: übliche Schreibweisen einer Zahl, die das Programm ablehnt (S88); die Lücke in der
+Karte `stil` (S88); eine Sicherung der Datenbank vor der Handabnahme; dieselbe Falle mit einer geänderten Tabelle in
+Projekten in Python mit sqlite.
+
 ## S89 — Kein versteckter Fehler, schnellere Prüfrollen, ein Update in zwei Minuten (gebaut am 2026-12-27)
 
 Nach dem Update von `Feld N` auf S88a nannte ich dem Owner drei echte Fehler in seinem Projekt und schlug für das Kit
@@ -878,7 +965,7 @@ das neue Briefing und alle drei Fehler in einem Satz, so wie der Owner sie melde
 mit dem genauen Text, und `frankfix` nahm sie an; den ersten behob Frank im ersten Versuch. Danach habe ich sie
 angehalten, damit die Grafikkarte frei wird.
 
-Vorgemerkt, neu gefunden und vom Owner noch nicht freigegeben:
+Vorgemerkt, neu gefunden (am selben Tag freigegeben und mit Welle S90 gebaut, siehe oben, `BL-626`):
 
 - Eine geänderte Tabelle kommt in einer vorhandenen Datenbank nicht an. Beim Absturz an der Grenze der Spalte wollte
   das Modell diesmal die Spalte vergrößern statt eine Meldung zu zeigen, in `src/daten/schema.php`. Dort steht nach der

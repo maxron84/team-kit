@@ -3,8 +3,8 @@
 ## Regel
 
 - Eine Seite ist eine Datei direkt in `src/` (`index.php`) und ein Ganzes: oben PHP mit `<?php`, `declare` und
-  `require_once`; dann holt sie die Daten, `$db = verbindung();` einmal, dazu die Funktionen aus `daten/` und
-  `logik/`. Danach `?>` und das HTML.
+  `require_once`; dann holt sie die Daten: einmal `$db = verbindung();` (im `try` wie im Beispiel, damit sie ohne
+  Datenbank sagt, was los ist), dazu die Funktionen aus `daten/` und `logik/`. Danach `?>` und das HTML.
 - Im HTML steht nur noch Ausgabe: jeder Wert mit `<?= htmlspecialchars($wert) ?>`, auch Ergebnisse von Funktionen
   (ohne weitere Angaben: `ENT_QUOTES` und UTF-8 sind in PHP 8.4 Vorgabe).
   Schleifen und Bedingungen in der anderen Schreibweise: `<?php foreach ($liste as $b): ?>` …
@@ -27,7 +27,12 @@ require_once __DIR__ . '/daten/buchungen.php';
 require_once __DIR__ . '/logik/datum.php';
 require_once __DIR__ . '/logik/geld.php';
 
-$db = verbindung();
+try {
+    $db = verbindung();
+} catch (PDOException) {
+    http_response_code(503);
+    exit('Die Datenbank ist nicht erreichbar.');
+}
 $liste = buchungen($db);
 $summe = summe_cent($db);
 ?>

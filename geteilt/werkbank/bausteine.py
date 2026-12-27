@@ -334,15 +334,23 @@ PRUEFUNG = ("assert", "AssertionError", "Failed:")
 # Node fehlt ganz. Im ersten Frank-Fix in `Feld M` brach Node mit vollem Speicher ab, statt einen RangeError zu werfen
 # (genau der Fehler des Funds), und die Werkbank nannte den Test „scheitert an sich selbst“.
 BRUECKE_JS = "jsbruecke.py"
+# Welle S90 (Kit-BL-630): ebenso die Brücke zu PHP. Bis dahin zählte dort jeder Absturz im Code als „scheitert an sich
+# selbst“: Ein Reproducer, der ihn zeigte, galt nicht als rot, und ein Fund über einen Absturz kam nur zustande, wenn der
+# Test ihn an einer Funktion statt an der Seite prüfte. Der Test der Absturzprobe (Kit-BL-627) fiel darauf herein.
+BRUECKE_PHP = "phpbruecke.py"
 _AUS_DEM_CODE = ("jsbruecke.JsFehler:", "JsFehler:", "RuntimeError: die Brücke zu Node scheiterte",
-                 "subprocess.TimeoutExpired:", "TimeoutExpired:")
+                 "subprocess.TimeoutExpired:", "TimeoutExpired:", "phpbruecke.PhpFehler:", "PhpFehler:",
+                 "RuntimeError: die Brücke zu PHP scheiterte")
 # Was die Brücke als JsFehler meldet, obwohl der Aufruf des Tests nicht passt. Ein Argument, das kein JSON ist, oder
 # ein Node, das fehlt, kommen ohne Präfix aus _AUS_DEM_CODE und bleiben so ohnehin beim Test.
-_AM_TEST = re.compile(r"exportiert \S+ nicht|kein Element zu |Cannot find module|ERR_MODULE_NOT_FOUND")
+_AM_TEST = re.compile(r"exportiert \S+ nicht|kein Element zu |Cannot find module|ERR_MODULE_NOT_FOUND|"
+                      r"BadFunctionCallException: Die Funktion |Die Brücke hat keine Datenbank|"
+                      r"Der Test gab kein db= mit|php ist nicht im PATH")
 
 
 def aus_dem_code(nachricht):
-    """Ob eine Meldung, die in der Brücke zu Node hochkam, vom Code kommt (Welle S76b, Kit-BL-575), nicht vom Test."""
+    """Ob eine Meldung, die in der Brücke zu Node oder zu PHP hochkam, vom Code kommt (Welle S76b, Kit-BL-575; Welle
+    S90, Kit-BL-630), nicht vom Test."""
     kopf = (nachricht.strip().splitlines() or [""])[0]
     return kopf.startswith(_AUS_DEM_CODE) and not _AM_TEST.search(kopf)
 
@@ -353,8 +361,8 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
     dem Produktivcode- oder dem Test-Ordner im Pfad (TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER; Vorgabe src/ und
     tests/). Liegt sie in einer Ziel-Datei oder einem Hilfsmodul unter dem Test-Ordner, scheitert der Test an
     sich selbst, auch an einer Bibliotheksfunktion, die er selbst aufruft; im Produktivcode oder in einer fremden
-    Testdatei nicht. Die Brücke zu Node (BRUECKE_JS) zählt für das, was vom Code kommt (aus_dem_code), wie der
-    Produktivcode (Welle S76b, Kit-BL-575).
+    Testdatei nicht. Die Brücke zu Node (BRUECKE_JS) und die zu PHP (BRUECKE_PHP) zählen für das, was vom Code kommt
+    (aus_dem_code), wie der Produktivcode (Welle S76b, Kit-BL-575; Welle S90, Kit-BL-630).
     Die Meldung einer Prüfung (assert, AssertionError, Failed:) ist nie an sich selbst."""
     if nachricht.lstrip().startswith(PRUEFUNG):
         return False
@@ -379,7 +387,7 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
                 innen = m.group(1)
         if kitpfade.unter(innen, kitpfade.testordner()):
             name = innen.rsplit("/", 1)[-1]
-            if name == BRUECKE_JS and aus_dem_code(nachricht):
+            if name in (BRUECKE_JS, BRUECKE_PHP) and aus_dem_code(nachricht):
                 return False
             return not name.startswith("test_")
         return False

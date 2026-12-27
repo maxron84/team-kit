@@ -11,6 +11,11 @@
   eine Transaktion nimmt ihre Änderung zurück und wirft weiter (Karte `datenbank`). Kein leeres `catch`.
 - Was eine Seite nicht erwartet (PDOException, TypeError), fängt sie nicht: PHP bricht ab, antwortet mit 500 und
   schreibt den Fehler ins Terminal des Servers. Der Mensch sieht kein SQL und kein Passwort.
+- Die eine Ausnahme ist die Verbindung: Läuft MariaDB nicht, stürzt die Seite nicht ab, sondern sagt es. Im `try`
+  steht nur `$db = verbindung();`, keine Abfrage, im `catch (PDOException)` nur `http_response_code(503);` und
+  `exit('Die Datenbank ist nicht erreichbar.');` (Beispiel in der Karte `seite`).
+- Die Prüfung lehnt auch ab, was die Spalte nicht fasst: eine zu große Zahl, einen zu langen Text. Sonst stürzt die
+  Seite beim Speichern ab.
 - Eine Warnung ist ein Fehler: Die Brücke der Tests meldet jede Warnung und jeden Hinweis von PHP („Undefined array
   key“, „Undefined variable“) als PhpFehler. Der Code fragt vorher, mit `??`, `isset` oder `array_key_exists`.
 - Ein Test prüft Art und Meldung: `pytest.raises(PhpFehler, match="InvalidArgumentException: Kein Betrag: zwölf")`.
@@ -26,6 +31,7 @@ require_once __DIR__ . '/datum.php';
 require_once __DIR__ . '/geld.php';
 
 const TEXT_LAENGE = 200;
+const BETRAG_GRENZE = 999999999; // Cent; INT fasst bis 2147483647
 
 // Ein Feld des Formulars ohne Leerraum am Rand; '' wenn es fehlt oder kein Text ist.
 function eingabe_text(array $post, string $feld): string
@@ -34,11 +40,11 @@ function eingabe_text(array $post, string $feld): string
     return is_string($wert) ? trim($wert) : '';
 }
 
-// Der Betrag einer Buchung in Cent; InvalidArgumentException ohne Betrag, DomainException bei 0.
+// Der Betrag einer Buchung in Cent; InvalidArgumentException ohne Betrag, DomainException bei 0 oder über der Grenze.
 function buchungsbetrag(string $text): int
 {
     $cent = betrag_aus_text($text);
-    if ($cent === 0) {
+    if ($cent === 0 || abs($cent) > BETRAG_GRENZE) {
         throw new DomainException('Eine Buchung über ' . betrag_text($cent) . ' gibt es nicht');
     }
     return $cent;

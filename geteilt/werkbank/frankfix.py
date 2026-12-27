@@ -73,6 +73,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import absturzprobe
 import axel
 import bauauftrag
 import bausteine
@@ -792,6 +793,10 @@ def main(werte=None, wurzel=None):
             notiz_markieren(wurzel, eintrag["notiz"], MARKE, satz)
         _datei_ohne(wurzel, hm or name, wie)
     if behoben:
+        # Welle S90 (Kit-BL-627): Ein Fix nur für das gemeldete Beispiel genügt nicht; was noch abstürzt, gleich mit
+        dazu, alles = absturzprobe.nach_fix(wurzel, beheben)
+        behoben += dazu
+        ergebnis = ergebnis if alles else EXIT_NICHT
         diagramm_neu(wurzel, behoben)
     return ergebnis
 
