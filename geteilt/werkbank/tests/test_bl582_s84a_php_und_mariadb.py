@@ -468,6 +468,22 @@ def test_die_bruecke_ohne_mariadb(tmp_path, monkeypatch):
         phpbruecke._server()
 
 
+@PHP
+def test_die_meldung_ohne_datenbank_nennt_keinen_pfad(tmp_path, monkeypatch):
+    """Welle S88a (Kit-BL-619): Die Vorlage der Verbindung nannte den vollen Pfad des Rechners. Ohne Zugangsdaten steht die
+    Meldung im Log und, je nach PHP, im Browser, und Harry meldete das als Fund."""
+    karte = (WERKBANK / "wissen" / "php" / "geruest.md").read_text(encoding="utf-8")
+    (code,) = [c for c in re.findall(r"```php\n(.*?)```", karte, re.DOTALL) if "function verbindung()" in c]
+    (tmp_path / "src" / "daten").mkdir(parents=True)
+    (tmp_path / "src" / "daten" / "verbindung.php").write_text(code, encoding="utf-8")
+    (tmp_path / "src" / "daten" / "schema.php").write_text("<?php\n", encoding="utf-8")
+    (tmp_path / "start.php").write_text("<?php\nrequire __DIR__ . '/src/daten/verbindung.php';\ntry {\n    verbindung();\n"
+                                        "} catch (RuntimeException $e) {\n    echo $e->getMessage();\n}\n", encoding="utf-8")
+    monkeypatch.delenv("DB_DSN", raising=False)
+    lauf = subprocess.run(["php", "start.php"], cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert lauf.stdout == "Keine Datenbank: DB_DSN ist leer, und einstellungen.ini fehlt oder nennt keinen dsn"
+
+
 # --- (5) der Plan --------------------------------------------------------------------------------------------------------
 
 def test_die_vorgaben_fuer_php():
