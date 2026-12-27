@@ -293,7 +293,7 @@ def test_das_verb_der_werkbank(projekt):
     assert r.returncode == 2 and "kein Frank-Fix angelegt: plans/frankfix.md fehlt" in r.stderr, r.stderr
     hilfe = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "--hilfe"], capture_output=True, text=True,
                            encoding="utf-8", timeout=60).stdout
-    assert "frankfix [--verwerfen <notiz>]" in hilfe
+    assert "frankfix [--verwerfen <notiz oder HM-n>]" in hilfe
 
 
 # --- (4) stand ------------------------------------------------------------------------------------------------------

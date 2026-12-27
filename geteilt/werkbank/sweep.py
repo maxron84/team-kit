@@ -108,6 +108,51 @@ def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
     return "\n\n".join(teile) + "\n"
 
 
+# Welle S88 (Kit-BL-615): Jeder Auftrag zeigt nur die Dateien seiner Naht. In Kaskade 2 in `Feld N` meldete Harry einen
+# Absturz der Seite, weil eine Funktion einen Fall durchlässt, und Marv dieselbe Lücke eine Funktion tiefer; die Seite
+# fing den Fall ab, mit der Meldung aus dem Auftrag. Beide hatten sie nie gesehen.
+RUFER = ("=== WER DIESE DATEIEN BENUTZT ===\nNur zum Lesen: So ruft das Programm die Dateien oben auf. Ein Fund ist, was "
+         "jemand am Programm merkt oder auslösen kann: eine falsche Ausgabe, ein Absturz, verlorene oder fremde Daten. "
+         "Fängt ein Aufrufer den Fall ab, ist es keiner. Behaupte über einen Aufrufer nur, was hier steht.\n")
+RUFER_ZEICHEN = 12000  # alle Aufrufer zusammen
+
+
+def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
+    """Der Abschnitt RUFER mit den Dateien unter dem Produktivordner, die eine Funktion oder Klasse aus inhalte nennen,
+    dann mit denen, die deren Funktionen nennen, und so weiter, die nächsten zuerst. Passt eine Datei nicht mehr ganz
+    unter hoechstens Zeichen, stehen von ihr nur die Teile da, die einen der Namen nennen, sonst nur ihr Name. Leer ohne
+    Aufrufer."""
+    wurzel, ordner = Path(wurzel), Path(wurzel) / kitpfade.produktivcode()
+    endungen = wege.endungen(wege.stack_oder_python(wurzel))
+    andere = {}
+    for pfad in sorted(ordner.rglob("*")) if ordner.is_dir() else []:
+        name = pfad.relative_to(wurzel).as_posix()
+        if name not in inhalte and pfad.is_file() and name.endswith(endungen):
+            try:
+                andere[name] = pfad.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+    teile_, frei, ebene = [], hoechstens, dict(inhalte)
+    while ebene and andere:
+        namen = {k[0] for p, t in ebene.items() for k in _knoten(p, t) if k[0]}
+        if not namen:
+            break
+        muster = re.compile(r"(?<![\w$])(?:" + "|".join(re.escape(n) for n in sorted(namen)) + r")(?!\w)")
+        ebene = {p: t for p, t in andere.items() if muster.search(t)}
+        for pfad, text in ebene.items():
+            del andere[pfad]
+            if len(text) > frei:
+                zeilen = text.split("\n")
+                stuecke = ["\n".join(zeilen[von - 1:bis]) for _, von, bis in _knoten(pfad, text)]
+                text = "\n\n".join(t for t in stuecke if muster.search(t))
+            if not text or len(text) > frei:
+                teile_.append(f"--- {pfad} ---\n(benutzt sie auch, hier zu lang)\n")
+                continue
+            frei -= len(text)
+            teile_.append(f"--- {pfad} ---\n{bauauftrag.umzaeunen(text, wege.zaun(pfad))}")
+    return f"\n{RUFER}\n" + "\n".join(teile_) if teile_ else ""
+
+
 TEIL = ("=== TEIL {k} VON {n} ===\nDer Auftrag blieb zweimal ohne Antwort; dieser Teil zeigt nur {was}. Melde einen "
         "Fund nur, wenn er in diesem Teil steckt.\n")
 
@@ -521,7 +566,8 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
         return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
     diff = funktionskoepfe(diff, alte_inhalte(wurzel, von, eigene), inhalte)  # Welle S73 (Kit-BL-573)
     # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet
-    schon = gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
+    schon = rufer(wurzel, inhalte)  # Welle S88 (Kit-BL-615), auch in Teilen
+    schon += gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
     text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
     text += schon
     modell = bauauftrag.modell_fuer(text)

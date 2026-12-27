@@ -131,13 +131,15 @@ HILFE_ENDE = """Verben:
                                 Ursache Test ohne neuen Test (zwei Runden): "an Mensch eskaliert"
                                 Ist der Test der Reproducer eines erledigten oder ueberholten Funds,
                                 schreibt Axel ihn nie neu: "an Mensch eskaliert"
+                                Machte Franks Fix einen Abnahmetest rot, der woertlich den Auftrag
+                                prueft, gilt der Auftrag: Der Test ist nie die Ursache (Welle S88)
                                 Ist Franks Test ohne Aenderung gruen, fragt Axel nach Doppel, Test oder
                                 Fund; bei einem Doppel Status "ueberholt (Doppel von HM-<n>, AX-<n>)"
                                 Exit 3: Fund, Status, Baum oder Werkzeug nicht in Ordnung
                                 Exit 4: LM Studio nicht erreichbar
                                 Exit 6: keine Akte, der Status bleibt; Antwort im Notizordner
                                 Exit 7: auch in Teilen ohne Antwort; an den Menschen, der Status bleibt
-  frankfix [--verwerfen <notiz>] [--geprueft <notiz>]
+  frankfix [--verwerfen <notiz oder HM-n>] [--geprueft <notiz>]
                                 Ein Frank-Fix ohne Kaskade (Welle S64): je Fehler aus
                                 <Plan-Ordner>/frankfix.md (Aus: <notiz> einer Vermutung, oder Gemeldet:
                                 <Satz des Menschen> mit einem Block ### wie bei Harry und Marv und der
@@ -145,7 +147,8 @@ HILFE_ENDE = """Verben:
                                 ohne Fix, sonst kein Fund) und der Fix von Frank lokal; scheitert Frank,
                                 Axel und Frank noch einmal. Erledigtes verschwindet aus der Datei, zum
                                 Schluss die Datei. --verwerfen <notiz>: Der Mensch verfolgt die
-                                Vermutung nicht weiter; stand nennt sie dann nicht mehr.
+                                Vermutung nicht weiter; stand nennt sie dann nicht mehr. Mit HM-<n>
+                                ebenso ein offener Fund: Status "ueberholt", aus der Datei, ein Commit.
                                 --geprueft <notiz>: Ausprobiert, ihr Fehler zeigt sich nicht (Welle
                                 S67); stand nennt sie dann nicht mehr. Nennt Axel einen Test als
                                 Ursache und gibt der Mensch ihn frei (Welle S70): Fund: HM-<n>, darunter

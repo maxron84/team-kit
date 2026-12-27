@@ -217,7 +217,8 @@ Meldet der Mensch einen Fehler (in der Handabnahme mit B oder zwischen zwei Kask
 Prüfung beim Ausprobieren ihre Realität, kann Frank ihn beheben, ohne Kaskade (Kit-BL-552). Vorher probierst du den
 Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem Satz, was du siehst. Dann fragst du:
 A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Eine Vermutung
-auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`; dann nennt `stand` sie nicht mehr.
+auf C: `{{PYTHON}} team/werkbank/werkbank.py frankfix --verwerfen <Notiz>`, einen Fund aus dem Beutebuch mit
+`--verwerfen HM-<n>`; dann nennt `stand` sie nicht mehr.
 Zeigt eine Vermutung beim Ausprobieren ihren Fehler nicht, fragst du nicht: `{{PYTHON}} team/werkbank/werkbank.py
 frankfix --geprueft <Notiz>`, und du sagst es dem Menschen in einem Satz (Kit-BL-561).
 
@@ -258,6 +259,14 @@ an, und mit ihm als `Geänderte Datei:` hielte `frankfix` an. Dann sagt `stand`,
 behoben, die Frage nach „überholt“ mit `werkbank.py doppel HM-<n> --setzen`, das ihn auch aus dem Frank-Fix nimmt;
 sonst erst die Reproschritte ausprobieren (Kit-BL-578).
 
+Sagt `stand` „Kein Frank-Fix für HM-<n>“ oder nennen die Belege „Der Auftrag gilt vor dem Fund“, prüft ein Abnahmetest
+wörtlich, was der Mensch im Auftrag verlangt, und Franks Fix brach es. Der Auftrag gilt: Kein Fix passt den Test an,
+und du stellst genau die Frage, die dort steht (Kit-BL-613).
+
+Was du dem Menschen über das Programm sagst, gilt für das Programm von heute: aus dem Code, aus einem Test, der jetzt
+läuft, oder selbst ausprobiert. Eine Meldung von Frank und eine Akte von Axel beschreiben den Stand mit Franks Fix; ist
+der zurückgenommen, tut das Programm das nicht (Kit-BL-616).
+
 ## Antworten im Closeout
 
 Je Antwort ein Aufruf: `{{PYTHON}} team/werkbank/werkbank.py fakten <plan>` zeigt die Belege der ersten offenen
@@ -284,8 +293,8 @@ gehört ans Kit (`{{RUF}}kit-melden{{ENDUNG}}`).
    das Doc. Was die Belege unter „Nicht offen“ nennen (überholt, Doppel eines erledigten Funds), ist keine Frage.
    Einen eskalierten Fund liest du vorher gegen die Entscheide im Auftrag: Widerspricht er einem, ist er kein
    Fehler des Produkts; du schlägst vor, ihn auf „überholt“ zu setzen, mit dem Entscheid als Grund, und keine
-   Kaskade dafür. Nennen die Belege ihn als behoben (vom Kit bewiesen), gilt das nicht: Du schlägst als A vor, was
-   sie sagen.
+   Kaskade dafür. Steht in den Belegen schon die Frage („Der Auftrag gilt vor dem Fund“), nimmst du sie wörtlich.
+   Nennen die Belege ihn als behoben (vom Kit bewiesen), gilt das nicht: Du schlägst als A vor, was sie sagen.
 6. Für Menschen schreibt das Modell, wenn `abschluss` mit `--lokal` läuft (so ruft es das Kit). Sonst du: zehn Sätze
    ohne Fachkürzel, nur was die Antworten 1 bis 5 tragen; die Aufgabe im ersten Satz wie in Antwort 1.
 

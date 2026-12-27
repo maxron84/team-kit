@@ -184,12 +184,28 @@ def ohne_buchstabe(wert):
     return re.sub(r"^[\W_]*[ABCabc](?![A-Za-zÄÖÜäöüß0-9])[\s—–:.,)*-]*", "", wert).strip() or wert
 
 
-def schritte(text):
-    """Die Befehle unter „## Schritte“: je Codeblock seine Zeilen ohne Leerzeilen; [] ohne Codeblock."""
+_BLOCK = re.compile(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
+_BEFEHL_IM_SATZ = re.compile(r"`((?:\./\S|(?:php|python3?|bash|sh|node|npm|npx)[ \t])[^`]*)`")
+
+
+def _unter_schritte(text):
     m = re.search(r"^## Schritte[^\n]*\n(.*?)(?=^## |\Z)", text.replace("\r\n", "\n"), re.M | re.S)
-    teil = m.group(1) if m else ""
-    return [[z.strip() for z in block.split("\n") if z.strip()]
-            for block in re.findall(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", teil, re.M | re.S)]
+    return m.group(1) if m else ""
+
+
+def punkte(text):
+    """Die nummerierten Schritte unter „## Schritte“ (1. …), je einer mit seinen Folgezeilen, ohne Codeblöcke (Welle
+    S88, Kit-BL-617)."""
+    return [p.strip() for p in re.split(r"^(?=\d+[.)][ \t])", _BLOCK.sub("", _unter_schritte(text)), flags=re.M)
+            if re.match(r"\d+[.)][ \t]", p)]
+
+
+def schritte(text):
+    """Die Befehle unter „## Schritte“: je Codeblock seine Zeilen ohne Leerzeilen; [] ohne Schritt. Ohne Codeblock je
+    nummeriertem Schritt die Befehle in seinem Satz, auch keiner (Welle S88, Kit-BL-617): Auf einer Seite im Browser
+    sind Schritte Klicks und Eingaben. Im Feld standen fünf so da, handabnahme fand keinen und sagte nichts dazu."""
+    bloecke = [[z.strip() for z in block.split("\n") if z.strip()] for block in _BLOCK.findall(_unter_schritte(text))]
+    return bloecke or [[b.strip() for b in _BEFEHL_IM_SATZ.findall(p)] for p in punkte(text)]
 
 
 def schritte_fehler(text, wurzel=None):
@@ -199,8 +215,9 @@ def schritte_fehler(text, wurzel=None):
     ausführbar ist (Welle S50, Kit-BL-511), und in einem Projekt in JavaScript ohne Seite der Server (Welle S78a,
     Kit-BL-583). Leer, wenn sie passen oder noch kein Befehl dasteht."""
     bloecke = schritte(text)
+    zahl = max(len(bloecke), len(punkte(text)))  # Welle S88: auch Schritte ohne Befehl zählen
     ohne_seite = wurzel is not None and wege.stack_oder_python(wurzel) == "js" and not hat_seite(wurzel)
-    fehler = [f"{len(bloecke)} Schritte, höchstens {SCHRITTE_HOECHSTENS}"] if len(bloecke) > SCHRITTE_HOECHSTENS else []
+    fehler = [f"{zahl} Schritte, höchstens {SCHRITTE_HOECHSTENS}"] if zahl > SCHRITTE_HOECHSTENS else []
     for nr, zeilen in enumerate(bloecke, 1):
         if len(zeilen) > 1:
             fehler.append(f"Schritt {nr} hat {len(zeilen)} Zeilen, ein Befehl steht in einer")
@@ -484,69 +501,79 @@ def main(werte=None, wurzel=None):
     print(f"Handabnahme nach Kaskade {n} (Kit-BL-487): Der Mensch probiert aus, was gebaut ist, bevor die nächste "
           "Kaskade beginnt.")
     print(f"Datei: {h['datei']} — " + ("eben angelegt." if neu else "liegt da, ohne Antwort."))
+    passt = False
     if not neu and schritte(_lesen(ziel)):  # Welle S48 (Kit-BL-504): der zweite Aufruf prüft die Schritte
         fehler = schritte_fehler(_lesen(ziel), wurzel)  # Welle S50 (Kit-BL-511): auch, ob ./<Datei> startet
+        passt = not fehler
         print(pruefsatz(fehler) if fehler else "Die Schritte passen: Leg sie ihm vor, wie unten unter 3. "
                                                "(Kit-BL-504).")
-    print(f"Umfasst: {umfang(h)}; " + (f"die letzte Handabnahme war nach Kaskade {h['bis']}." if h["bis"]
-                                       else "abgenommen ist bisher keine."))
+    elif not neu:  # Welle S88 (Kit-BL-617): nie schweigen; im Feld hieß das für den Berater „ohne Beanstandung“
+        print("Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt. Schreib sie dort als nummerierte Liste "
+              "(1. …), wie unten unter 1., und ruf werkbank.py handabnahme noch einmal auf (Kit-BL-617).")
+    # Welle S88 (Kit-BL-617): Passen die Schritte, steht hier nur noch, wie er sie vorlegt. Im Feld kamen bei jedem
+    # Aufruf dieselben 9000 Zeichen, ohne ein Ergebnis; der Berater suchte es dreimal.
     zu = geschlossene(wurzel)
-    print("Was die Kaskaden zusagen (Zeile Auftrag):")
-    for k in h["umfasst"]:
-        werte_k = kopf(_lesen(wurzel / zu[k][:-3] / "auftrag.md")) if zu[k] else {}
-        titel = werte_k.get("Plan", f"Kaskade {k}")[:120]
-        print(f"- {titel}: {werte_k.get('Auftrag', '(kein Auftrag)')[:300]}")
-    auftrag = _lesen(wurzel / h["plan"][:-3] / "auftrag.md")
-    # Kit-BL-504: ohne die Zeilen „Geänderte Datei“, die nennen Tests, und ausprobiert wird das Programm
-    schnitt = [z for z in abschnitt(auftrag, "Schnittstelle") if not re.match(r"[-*]\s*Geänderte Datei:", z.strip())]
-    if schnitt:
-        print(f"Schnittstelle (Auftrag von Kaskade {n}):")
-        for z in schnitt:
-            print(f"  {z[:160]}")
-    menschen = " ".join(abschnitt(_lesen(wurzel / kitpfade.planordner() / f"kaskade-{n}-abschluss.md"),
-                                  "0. Für Menschen", 12))
-    if menschen:
-        print(f"Für Menschen (Doc von Kaskade {n}): {menschen[:900]}")
     dateien = produkt_dateien(wurzel, (zu.get(h["umfasst"][0]) if h["umfasst"] else "") or h["plan"])
-    if dateien:
-        print(f"Geändert im Produktivcode seit {umfang(h)}: " + ", ".join(dateien[:12])
-              + (f" und {len(dateien) - 12} weitere" if len(dateien) > 12 else ""))
+    if not passt:
+        print(f"Umfasst: {umfang(h)}; " + (f"die letzte Handabnahme war nach Kaskade {h['bis']}." if h["bis"]
+                                           else "abgenommen ist bisher keine."))
+        print("Was die Kaskaden zusagen (Zeile Auftrag):")
+        for k in h["umfasst"]:
+            werte_k = kopf(_lesen(wurzel / zu[k][:-3] / "auftrag.md")) if zu[k] else {}
+            titel = werte_k.get("Plan", f"Kaskade {k}")[:120]
+            print(f"- {titel}: {werte_k.get('Auftrag', '(kein Auftrag)')[:300]}")
+        auftrag = _lesen(wurzel / h["plan"][:-3] / "auftrag.md")
+        # Kit-BL-504: ohne die Zeilen „Geänderte Datei“, die nennen Tests, und ausprobiert wird das Programm
+        schnitt = [z for z in abschnitt(auftrag, "Schnittstelle") if not re.match(r"[-*]\s*Geänderte Datei:", z.strip())]
+        if schnitt:
+            print(f"Schnittstelle (Auftrag von Kaskade {n}):")
+            for z in schnitt:
+                print(f"  {z[:160]}")
+        menschen = " ".join(abschnitt(_lesen(wurzel / kitpfade.planordner() / f"kaskade-{n}-abschluss.md"),
+                                      "0. Für Menschen", 12))
+        if menschen:
+            print(f"Für Menschen (Doc von Kaskade {n}): {menschen[:900]}")
+        if dateien:
+            print(f"Geändert im Produktivcode seit {umfang(h)}: " + ", ".join(dateien[:12])
+                  + (f" und {len(dateien) - 12} weitere" if len(dateien) > 12 else ""))
     kaputt = ohne_start(wurzel, [*dateien, *aufgerufen(_lesen(ziel))])  # Welle S61 (Kit-BL-544)
     if kaputt:
         print(f"Achtung (Kit-BL-544): {', '.join(kaputt)} hat main, aber keinen Startblock "
               "(if __name__ == \"__main__\":); `python3 <datei>` tut darum nichts. Leg ihm so keine Schritte vor: Sag "
               "ihm in einem Satz, was fehlt, und schlag als A vor, dass die nächste Kaskade den Startblock nachträgt; "
               "dann schreibst du unter „Antwort:“ B mit diesem Satz.")
-    projekt = agents(wurzel)
-    if projekt:
-        print("Das Projekt (AGENTS.md): " + "; ".join(f"{was}: {wert}" for was, wert in projekt))
-    if h["befund"]:
-        print(f"Bei der letzten Handabnahme (nach Kaskade {h['bis']}) fand der Mensch: „{h['befund'][:300]}“ Prüf mit "
-              "ihm, ob das jetzt passt.")
+    if not passt:
+        projekt = agents(wurzel)
+        if projekt:
+            print("Das Projekt (AGENTS.md): " + "; ".join(f"{was}: {wert}" for was, wert in projekt))
+        if h["befund"]:
+            print(f"Bei der letzten Handabnahme (nach Kaskade {h['bis']}) fand der Mensch: „{h['befund'][:300]}“ Prüf mit "
+                  "ihm, ob das jetzt passt.")
     # Kit-BL-536 (Welle S58): das Diagramm des Programms, nach jeder Kaskade ausgebaut. Erst hier geladen: diagramm
     # nutzt dieses Modul (geschlossene, kopf, agents).
     import diagramm
     print(diagramm.zusammenfassung(diagramm.schreiben(wurzel, n)))
-    print()
-    print("So gehst du vor:")
-    print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens {SCHRITTE_HOECHSTENS} Schritte, die der Mensch "
-          "in einem eigenen Terminal im Ordner des Projekts macht: je Schritt ein Befehl in einer Zeile im Codeblock "
-          "und ein Satz, was er sehen soll. Schritt 1 zeigt, wie er das Programm startet; zu jeder Zusage, die er am "
-          "Programm sehen kann, ein Schritt. Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, mit "
-          "einer echten Eingabe; den Aufruf nimmst du aus der Hilfe des Programms, der README oder seinem Startblock "
-          "(grep -rn), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
-          "Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht herbeiführt, prüfen die Tests; das "
-          "lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
-          "ändern, und sehen soll es der Mensch. Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei "
-          "läuft: Solange du läufst, ist es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio "
-          "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
-          "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er dich "
-          "dafür vorher beendet.")
-    print(SELTEN)  # Welle S83 (Kit-BL-601)
-    if seite(wurzel):
-        print(seite(wurzel))
-    print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
-          "passen, legst du sie ihm vor (Kit-BL-504).")
+    if not passt:
+        print()
+        print("So gehst du vor:")
+        print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens {SCHRITTE_HOECHSTENS} Schritte, die der Mensch "
+              "in einem eigenen Terminal im Ordner des Projekts macht: je Schritt ein Befehl in einer Zeile im Codeblock "
+              "und ein Satz, was er sehen soll. Schritt 1 zeigt, wie er das Programm startet; zu jeder Zusage, die er am "
+              "Programm sehen kann, ein Schritt. Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, mit "
+              "einer echten Eingabe; den Aufruf nimmst du aus der Hilfe des Programms, der README oder seinem Startblock "
+              "(grep -rn), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
+              "Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht herbeiführt, prüfen die Tests; das "
+              "lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
+              "ändern, und sehen soll es der Mensch. Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei "
+              "läuft: Solange du läufst, ist es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio "
+              "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
+              "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er dich "
+              "dafür vorher beendet.")
+        print(SELTEN)  # Welle S83 (Kit-BL-601)
+        if seite(wurzel):
+            print(seite(wurzel))
+        print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
+              "passen, legst du sie ihm vor (Kit-BL-504).")
     print("3. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")
     print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
     print("Nimm dafür ein eigenes Terminal im Ordner des Projekts; das Terminal des Beraters lässt du laufen.")

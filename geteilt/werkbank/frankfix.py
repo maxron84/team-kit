@@ -39,6 +39,12 @@ darunter je Test eine Zeile Geänderte Datei: <Pfad>. freigeben prüft, dass ein
 nennt, trägt die Freigabe in den Fund ein (Zeile Geänderte Datei), gibt ihn an Frank zurück und schreibt Franks
 Plan neu, mit den Tests unter aendern; bau prüft je Versuch, was sich am Test ändert (testanpassung).
 
+Welle S88 (Kit-BL-613): Das gilt nicht für einen Test, der wörtlich prüft, was der Auftrag des Menschen verlangt
+(zusagen.geschuetzt), solange er nicht nachweislich einen Fehler festschreibt. Nach Kaskade 2 in `Feld N` riet
+freigabe_hinweis, so einen Test umzuschreiben, wegen eines Funds, der dem Auftrag widersprach. Jetzt nennt es ihn
+nicht mehr, freigabe_pruefen lehnt ihn ab, und zusagen.hinweis sagt dem Berater, was er stattdessen fragt. Auf das A des
+Menschen setzt werkbank.py frankfix --verwerfen HM-<n> den Fund auf überholt und nimmt ihn aus dieser Datei.
+
 Welle S76a (Kit-BL-574): Eine Notiz gilt ab der Wurzel, wie stand sie nennt (notizen/marv/<datei>.md), und ab dem
 Notizordner, wie fakten sie nennt (marv/<datei>.md). Das Briefing sagt dem Berater, er nehme den Pfad, wie stand oder
 fakten ihn nennen. Im ersten Frank-Fix in `Feld M` schrieb er Aus: marv/…, wie fakten es zeigte, und frankfix endete
@@ -71,6 +77,7 @@ import frank
 import handabnahme
 import kitpfade
 import sweep
+import zusagen
 
 DATEI = "frankfix.md"
 EXIT_OK = 0
@@ -84,7 +91,7 @@ GEPRUEFT = "Geprüft:"
 FREIGABE = "Geänderte Datei:"  # Welle S70 (Kit-BL-567)
 _FUND = re.compile(r"Fund:\s*(HM-\d+)\s*")
 _FREIGABE = re.compile(r"(?:-\s*)?Ge(?:ä|ae)nderte Datei:\s*`?([^\s`]+)`?\s*")
-AUFRUF = "Aufruf: werkbank.py frankfix [--verwerfen <notiz>] [--geprueft <notiz>]"
+AUFRUF = "Aufruf: werkbank.py frankfix [--verwerfen <notiz oder HM-n>] [--geprueft <notiz>]"
 
 
 class FrankfixFalsch(Exception):
@@ -372,8 +379,46 @@ def _vermutung(wurzel, werte):
     return notiz, None
 
 
+def fund_verwerfen(wurzel, hm):
+    """werkbank.py frankfix --verwerfen HM-<n> (Welle S88, Kit-BL-613): Der Mensch verfolgt einen offenen Fund nicht
+    weiter. Der Status wird „überholt (vom Menschen nicht weiter verfolgt, AX-<n>)“, der Fund kommt aus dem Frank-Fix,
+    wenn er darin steht, und beides ist ein Commit. Exit 3 bei einem unsauberen Baum, ohne den Fund oder wenn er schon
+    abgeschlossen ist."""
+    wurzel = Path(wurzel)
+    try:
+        if bausteine.unsauber(wurzel):
+            raise FrankfixFalsch("Baum nicht sauber: erst committen oder aufräumen")
+        f = frank.fund((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), hm)
+        if (f["status"] or "").startswith(axel.ABGESCHLOSSEN):
+            raise FrankfixFalsch(f"{hm} ist schon {f['status']}")
+        akte = frank.akte(wurzel, hm)
+        status = "überholt (vom Menschen nicht weiter verfolgt" + (f", {Path(akte).stem})" if akte else ")")
+        pfade = [frank.BEUTEBUCH] + ([pfad()] if (wurzel / pfad()).is_file() else [])
+        try:
+            frank._status(wurzel, hm, status)
+            aus_fix = ohne_fund(wurzel, hm)
+            bausteine.committe(wurzel, [frank.BEUTEBUCH] + ([aus_fix] if aus_fix else []),
+                               f"docs(beute): {hm} {status}" + (f"\n\n{hm} ist aus {aus_fix} genommen (Kit-BL-613)."
+                                                                if aus_fix else ""))
+        except BaseException:
+            bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", *pfade)
+            raise
+    except (FrankfixFalsch, frank.FrankFalsch, bausteine.BausteinFehler) as e:
+        print(f"werkbank: frankfix: {e}", file=sys.stderr)
+        return EXIT_FALSCH
+    except (OSError, UnicodeDecodeError):
+        print(f"werkbank: frankfix: {frank.BEUTEBUCH} ist nicht lesbar", file=sys.stderr)
+        return EXIT_FALSCH
+    print(f"{hm}: {status}, committet" + (f"; aus {aus_fix} genommen" if aus_fix else "")
+          + ". stand nennt den Fund nicht mehr (Kit-BL-613).")
+    return EXIT_OK
+
+
 def verwerfen(wurzel, werte):
-    """werkbank.py frankfix --verwerfen <notiz>: Der Mensch verfolgt die Vermutung nicht weiter."""
+    """werkbank.py frankfix --verwerfen <notiz>: Der Mensch verfolgt die Vermutung nicht weiter; mit HM-<n> einen Fund
+    (fund_verwerfen, Welle S88)."""
+    if len(werte) == 1 and re.fullmatch(r"HM-\d+", werte[0].strip(), re.IGNORECASE):
+        return fund_verwerfen(wurzel, werte[0].strip().upper())
     notiz, code = _vermutung(wurzel, werte)
     if notiz is None:
         return code
@@ -416,7 +461,8 @@ def akten_tests(wurzel, hm):
 
 def _sperre(wurzel, f, datei):
     """Warum der Frank-Fix zum Fund f den Test datei nicht anpassen darf, oder leer (Kit-BL-567): Er ist keine
-    vorhandene Testdatei, der Reproducer des Funds selbst oder der eines abgeschlossenen Funds (K33)."""
+    vorhandene Testdatei, der Reproducer des Funds selbst oder der eines abgeschlossenen Funds (K33), oder er prüft
+    wörtlich, was der Auftrag verlangt (zusagen.geschuetzt; Welle S88, Kit-BL-613)."""
     if datei == f["reproducer"]:  # Welle S77b (Kit-BL-578): zuerst, er liegt meist nur in Franks Plan-Ordner
         return f"{datei} ist der Reproducer-Test von {f['hm']} selbst; ihn passt kein Fix an"
     if not frank._TESTDATEI.fullmatch(datei) or not (Path(wurzel) / datei).is_file():
@@ -424,6 +470,10 @@ def _sperre(wurzel, f, datei):
     zu = axel.abgeschlossener_fund(wurzel, datei, f["hm"])
     if zu:
         return f"{datei} ist der Reproducer-Test des abgeschlossenen Funds {zu}; den ändert nur der Architekt (K33)"
+    texte = zusagen.geschuetzt(wurzel, f["hm"], datei)
+    if texte:
+        return (f"{datei} prüft wörtlich, was der Auftrag verlangt ({zusagen.in_anfuehrung(texte)}); ihn ändert nur ein "
+                "neuer Auftrag (Kit-BL-613)")
     return ""
 
 
@@ -472,7 +522,7 @@ def freigabe_pruefen(wurzel, hm, dateien):
     for datei in dateien:
         grund = _sperre(wurzel, f, datei)
         if grund:
-            weg = weg_reproducer(wurzel, hm) if datei == f["reproducer"] else ""
+            weg = weg_reproducer(wurzel, hm) if datei == f["reproducer"] else zusagen.hinweis(wurzel, hm)
             raise FrankfixFalsch(f"{FREIGABE} {grund}" + (f". {weg}" if weg else ""))
         if datei not in genannt:
             raise FrankfixFalsch(f"{FREIGABE} {datei}: Keine Akte zu {hm} nennt ihn als Ursache (Ursache: Test "
@@ -697,7 +747,8 @@ def main(werte=None, wurzel=None):
             wie = "erledigt" if status.startswith("erledigt") else (status or "Status unbekannt")
             print(f"Fehler {i} ({name}): {satz}")
             print(f_meldung, file=sys.stdout if code == 0 else sys.stderr)
-            hinweis = freigabe_hinweis(wurzel, hm) if status.startswith(frank.AN_MENSCH) else ""
+            hinweis = ((zusagen.hinweis(wurzel, hm) or freigabe_hinweis(wurzel, hm))
+                       if status.startswith(frank.AN_MENSCH) else "")
             if hinweis:  # Welle S70 (Kit-BL-567)
                 print(f"Fehler {i} ({name}): {hinweis}")
         if eintrag["notiz"]:

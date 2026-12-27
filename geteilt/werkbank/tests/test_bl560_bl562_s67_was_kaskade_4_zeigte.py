@@ -217,12 +217,12 @@ def test_ohne_notiz_oder_beide_schalter_falsch_aufgerufen(git_repo):
     notiz = _notiz()
     assert _werkbank(git_repo, "frankfix", "--geprueft").returncode == 2
     r = _werkbank(git_repo, "frankfix", "--verwerfen", str(notiz), "--geprueft", str(notiz))
-    assert r.returncode == 2 and "Aufruf: werkbank.py frankfix [--verwerfen <notiz>] [--geprueft <notiz>]" in r.stderr
+    assert r.returncode == 2 and "Aufruf: werkbank.py frankfix [--verwerfen <notiz oder HM-n>] [--geprueft <notiz>]" in r.stderr
     assert "Verworfen:" not in notiz.read_text(encoding="utf-8")
 
 
 def test_die_hilfe_nennt_beide():
     hilfe = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "--hilfe"], capture_output=True, text=True,
                            encoding="utf-8", timeout=60).stdout
-    assert "frankfix [--verwerfen <notiz>] [--geprueft <notiz>]" in hilfe
+    assert "frankfix [--verwerfen <notiz oder HM-n>] [--geprueft <notiz>]" in hilfe
     assert "--geprueft <notiz>: Ausprobiert, ihr Fehler zeigt sich nicht" in hilfe

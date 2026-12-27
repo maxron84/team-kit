@@ -48,6 +48,7 @@ import doppel as doppel_beweis  # Kit-BL-483; doppel heißt hier schon eine Funk
 import frank
 import kitpfade
 import testanpassung
+import zusagen
 
 # Die Wurzel des Projekts und der Notizordner; main setzt beide aus dem Aufruf (in `Feld H` der Ort des Skripts).
 WURZEL = Path.cwd()
@@ -712,13 +713,18 @@ def franks_test(nummer, reproducer):
             "seither": seither}
 
 
-def franks_zeile(reproducer, t):
-    """Die Zeile zu franks_test (BL-438): wo Franks Fassung liegt, ihr Urteil jetzt und was daraus folgt."""
+def franks_zeile(reproducer, t, gegen_auftrag=False):
+    """Die Zeile zu franks_test (BL-438): wo Franks Fassung liegt, ihr Urteil jetzt und was daraus folgt. Widerspricht
+    der Fund dem Auftrag (gegen_auftrag, zusagen.widerspricht), beweist ein roter Test keinen Fehler (Welle S88,
+    Kit-BL-613): Im Feld stand hier „Der Fehler besteht“, und das Programm tat, was der Auftrag verlangt."""
     zeile = (f"  Reproducer-Test {reproducer}: nicht unter {kitpfade.testordner()}/; Franks Fassung liegt unter "
              f"{t['quelle']}")
     if not t["gruen"]:
         letzte = [z for z in str(t["ausgabe"]).splitlines() if z.strip()][-1:]
         ende = kurz(letzte[0] if letzte else "-", 120)
+        if t["rot"] and gegen_auftrag:
+            return zeile + (f"; jetzt ist sie rot ({ende}): Sie verlangt, was dem Auftrag widerspricht, ein Fehler des "
+                            "Programms ist das nicht.")
         if t["rot"]:
             return zeile + f"; jetzt ist sie rot ({ende}): Der Fehler besteht."
         return zeile + f"; jetzt läuft sie nicht sauber ({ende}): Ob der Fehler besteht, sagt das nicht."
@@ -762,12 +768,16 @@ def antwort_3(f):
                       test.group(1)).strip()
             franks = None if weg else franks_test(e["nummer"], test.group(1))
             if franks:
-                print(franks_zeile(test.group(1), franks))
+                print(franks_zeile(test.group(1), franks, *([True] if zusagen.widerspricht(WURZEL, e["nummer"])
+                                                            else [])))
             else:
                 print(f"  Reproducer-Test {test.group(1)}: " + (f"entfernt in {weg}" if weg else "gibt es nicht"))
         akte = akte_zeile(e["nummer"])
         if akte:
             print(akte)
+        gilt = zusagen.hinweis(WURZEL, e["nummer"])  # Welle S88 (Kit-BL-613)
+        if gilt:
+            print(f"  Der Auftrag gilt vor dem Fund: {gilt}")
         urteil = felder.get(f"Closeout K{f['n']}")
         if urteil:  # K41, 02.12.: ohne die Zeile nannte der Consultant zwei zurückgenommene Fixe „Zusage erfüllt“
             print(f"  Closeout K{f['n']} (Urteil des Architekten, es gilt vor dem Log von frank): "
@@ -836,6 +846,8 @@ def antwort_5(f):
                 if franks and franks["gruen"]:
                     hinweis = ("; Franks Test ist jetzt grün, der Fehler also behoben (Belege in Antwort 3): Frage an "
                                "den Menschen, ob der Fund überholt ist")
+            gilt = "" if hinweis else zusagen.hinweis(WURZEL, e["nummer"])  # Welle S88 (Kit-BL-613)
+            hinweis = hinweis or (f". {gilt}" if gilt else "")
             punkte.append(f"Fund {e['nummer']}: {e['status']}{hinweis}")
         elif not e["status"].startswith("erledigt"):  # überholt: Fehlalarm oder Doppel, sein Urteil steht im Fund
             nicht.append(f"Fund {e['nummer']}: {e['status']}")

@@ -23,6 +23,7 @@ import protokoll
 import sweep
 import teile
 import wege
+import zusagen
 
 ABSCHNITTE = ("Ursache", "Warum Franks Versuche scheiterten", "Fix-Plan")
 AUSGABE_ENDE = 1500
@@ -557,12 +558,42 @@ def anfrage_gruen(f, meldung, ziel, test, kandidaten, inhalte):
     return "\n\n".join(teile) + "\n"
 
 
+def _ohne_geschuetzten_test(wurzel, url, modell, text, notizen, plan, hm, akte):
+    """Welle S88 (Kit-BL-614): die Akte, wenn sie keinen Abnahmetest als Ursache nennt, der wörtlich prüft, was der
+    Auftrag des Menschen verlangt (zusagen.geschuetzt). Sonst fragt Axel noch einmal, mit dem Grund (Quelle
+    <plan>#akte-2); bleibt er dabei, oder ist die Antwort nicht in Form, gilt zusagen.akte_fund: Ursache Fund. Im Feld
+    (Kaskade 2) nannte er so einen Test, und das Kit schlug vor, ihn umzuschreiben."""
+    texte = zusagen.geschuetzt(wurzel, hm, akte["test"]) if akte["test"] else []
+    if not texte:
+        return akte
+    noch_einmal, neu = text + zusagen.nicht_erlaubt(akte["test"], texte), None
+    if bauauftrag.modell_fuer(noch_einmal) == modell:
+        runde = sweep.suche(url, modell, noch_einmal)
+        for i, (erg, grund, sekunden) in enumerate(runde, 1):
+            zahlen = {} if erg is None else {k: getattr(erg, k, None) for k in ("einlesen_s", "erzeugen_s",
+                                                                                "prompt_token", "ausgabe_token",
+                                                                                "denk_token")}
+            protokoll.anhaengen(notizen, art="axel", quelle=f"{plan}#akte-2", modell=modell,
+                                ergebnis="fehler" if grund else "ok", grund=grund, exit=0, sekunden=sekunden,
+                                versuch=i, **zahlen)
+        erg, grund, _ = runde[-1]
+        try:
+            neu = None if grund else lies_akte(erg.text)
+        except FormFalsch:
+            neu = None
+    if neu and neu["ursache"] != "Doppel" and not (neu["test"] and zusagen.geschuetzt(wurzel, hm, neu["test"])):
+        return neu
+    return lies_akte(zusagen.akte_fund(akte["test"], texte))
+
+
 def ermittle(wurzel, hm):
     """Ein Fall (K24): Fund, Franks Plan, Meldung und Versuche lesen, Axel fragen, neuer Test, ablegen.
     (Exit-Code, Meldung); Exit 6: keine Akte in Form, die Antwort steht unter <Notizordner>/axel/, der Status bleibt;
     Exit 7 (K25): auch in Teilen ohne Antwort, an den Menschen. Ist Franks Test ohne Änderung grün (frank.ohne_fix_gruen),
     fragt Axel mit anfrage_gruen nach Doppel, Test oder Fund, ohne Teile; ein Doppel muss einer der
-    doppel_kandidaten sein, sonst ist die Akte nicht in Form (K29, Lücke aus K28)."""
+    doppel_kandidaten sein, sonst ist die Akte nicht in Form (K29, Lücke aus K28). Machte Franks Fix Abnahmetests rot,
+    sieht Axel sie und den Auftrag dazu (zusagen.abschnitt), und keiner davon gilt als Ursache, der wörtlich den
+    Auftrag prüft (_ohne_geschuetzten_test; Welle S88, Kit-BL-614)."""
     wurzel = Path(wurzel)
     if bausteine.unsauber(wurzel):
         raise AxelFalsch("Baum nicht sauber: erst committen oder aufräumen")
@@ -605,8 +636,11 @@ def ermittle(wurzel, hm):
                                  "kein neuer Test: ein Doppel, bewiesen vom Kit (Kit-BL-442)")
             return 0, (f"{hm}: Akte {nr}, Ursache Doppel ({b['von']}), bewiesen ohne Modell: Franks Test rot beim "
                        f"Auftrag {b['auftrag']}, grün seit {b['fix']}; Status {status}")
+    zusatz = "" if gruen else zusagen.abschnitt(wurzel, meldung, aendern)  # Welle S88 (Kit-BL-614)
+    if zusatz:  # ob jemand am Programm etwas merkt, zeigt erst, wer die Dateien benutzt
+        zusatz += sweep.rufer(wurzel, inhalte)
     text = (anfrage_gruen(f, meldung, ziel, alt, kandidaten, inhalte) if gruen
-            else anfrage(f, meldung, ziel, alt, liste, inhalte, fehlend))
+            else anfrage(f, meldung, ziel, alt, liste, inhalte, fehlend) + zusatz)
     modell = bauauftrag.modell_fuer(text)
     if modell is None:
         raise AxelFalsch(f"{hm}: Auftrag zu groß ({bauauftrag.schaetze(text)} Token geschätzt)")
@@ -624,7 +658,7 @@ def ermittle(wurzel, hm):
         erg, grund, _ = runde[-1]
         if grund and erg is not None and not gruen:
             rohtext = erg.text
-            texte = teiltexte(f, meldung, ziel, alt, liste, inhalte, fehlend)
+            texte = [t + zusatz for t in teiltexte(f, meldung, ziel, alt, liste, inhalte, fehlend)]
             erg, grund = _teile(url, modell, texte, notizen, plan, grund)
             if erg is None:
                 ablage = notizen / "axel" / f"{hm.lower()}-antwort.md"
@@ -642,6 +676,8 @@ def ermittle(wurzel, hm):
             ablage.parent.mkdir(parents=True, exist_ok=True)
             ablage.write_text(erg.text if erg is not None else "", encoding="utf-8", newline="\n")
             return 6, f"{hm}: keine Akte ({grund}); Antwort unter {ablage}, der Status bleibt {frank.AN_AXEL}"
+        if not gruen:
+            akte = _ohne_geschuetzten_test(wurzel, url, modell, text, notizen, plan, hm, akte)
         neu_ziel, test, zeile = neuer_test(wurzel, url, sitzung, f, auftrag, akte, alt, liste, gruen)
     ort = None
     if test:

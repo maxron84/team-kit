@@ -832,21 +832,28 @@ def stand(wurzel):
     print(f"Closeout: Fragen {'ja' if da['fragen'] else 'nein'}"
           + (f" (offen: {', '.join(([abschluss.KIT_ZEILE] if kit_offen else []) + [str(k) for k in offen_fragen])})"
              if kit_offen or offen_fragen else "") + f", Doc {'ja' if da['doc'] else 'nein'}")
-    eskaliert = False
+    eskaliert, auftrag_vor = False, {}
     beweisen = not os.environ.get(OHNE_BEWEIS)  # Kit-BL-463: werkbank.py fahren braucht die Kopien nicht
     for hm, status in offene_funde(wurzel):
         hoch = status.startswith("an Mensch eskaliert")
         b = doppel.beweis(wurzel, hm) if beweisen and hoch else None
+        auftrag_gilt = ""
+        if hoch and not b:  # Welle S88 (Kit-BL-613): der Fund gegen das, was der Auftrag wörtlich verlangt
+            import zusagen  # spät: zieht frank und axel nach sich
+            auftrag_gilt = zusagen.hinweis(wurzel, hm)
         # Kit-BL-483 (Welle S42): Ein bewiesen behobener Fund braucht weder die Akte noch die Entscheide
-        eskaliert = eskaliert or (hoch and not b)
-        befund = axels_befund(wurzel, hm) if hoch and not b else ""
+        eskaliert = eskaliert or (hoch and not b and not auftrag_gilt)
+        befund = axels_befund(wurzel, hm) if hoch and not b and not auftrag_gilt else ""
         print(f"Offen im Beutebuch: {hm} ({status})" + (
             f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt). "
             f"{doppel.frage(hm, b)}" if b else "") + (f" — {befund}" if befund else ""))
         if hoch and not b:  # Welle S70 (Kit-BL-567): ein Test als Ursache, den ein Frank-Fix auf Freigabe anpasst
             import frankfix  # spät: zieht fakten und sweep nach sich
-            hinweis = frankfix.freigabe_hinweis(wurzel, hm)
-            if hinweis:
+            hinweis = "" if auftrag_gilt else frankfix.freigabe_hinweis(wurzel, hm)
+            if auftrag_gilt:
+                auftrag_vor[hm] = auftrag_gilt
+                print(f"Kein Frank-Fix für {hm}: {auftrag_gilt}")
+            elif hinweis:
                 print(f"Frank-Fix mit Freigabe für {hm}: {hinweis}")
             elif frankfix.reproducer_akte(wurzel, hm):  # Welle S77b (Kit-BL-578): der Reproducer selbst
                 print(f"Kein Frank-Fix mit Geänderte Datei für {hm}: {frankfix.weg_reproducer(wurzel, hm)}")
@@ -991,6 +998,8 @@ def stand(wurzel):
     fix_zeile, vermutungen_zusatz = False, ""
     if fix_angelegt and zwischen and schritt == eigen:
         halt_fix = frankfix.vorpruefung(wurzel) if fix_committet else ""  # Welle S77b (Kit-BL-578)
+        for hm, satz in auftrag_vor.items():  # Welle S88: derselbe Satz nicht zweimal
+            halt_fix = halt_fix.replace(satz, f"Was du tust, steht oben unter „Kein Frank-Fix für {hm}“")
         if halt_fix:
             schritt = (f"Frank-Fix (Kit-BL-578): {frankfix.pfad()} hielte an der Startprüfung an (Exit 3), darum "
                        f"fährst du ihn nicht: {halt_fix}")
