@@ -1850,6 +1850,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Zwei Testläufe mit Datenbank stören sich nicht mehr** (`BL-618`; Skizze H, Welle S88a). Die Tests in PHP starten
+  einen eigenen Server von MariaDB, und jeder räumte beim Start die Zwischendateien des anderen aus `/tmp`. Lief
+  daneben ein zweiter, war ab und zu ein Test rot, ohne dass dem Code etwas fehlte. Jetzt hat jeder Server seinen
+  eigenen Ordner dafür.
 - **Der Auftrag des Menschen gilt vor einem Fund** (`BL-613` bis `BL-617`; Skizze H, Welle S88). Im ersten Projekt in
   PHP widersprach ein Fund dem Auftrag, Franks Fix dafür brach zwei Abnahmetests, und das Kit riet dem Menschen,
   einen davon umzuschreiben. Jetzt erkennt es ohne Modell, ob ein rot gewordener Abnahmetest einen Text prüft, der

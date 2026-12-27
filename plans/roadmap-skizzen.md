@@ -1442,3 +1442,6 @@ Nachweis grün.
 Nachweis grün.
 
 **S88 am 2026-12-27**: Der Auftrag gilt vor einem Fund. Kaskade 2 des ersten Projekts in PHP lief nach S87 im ersten Anlauf durch; von fünf Funden widersprach einer dem Auftrag, und das Kit riet dem Menschen, dafür einen richtigen Abnahmetest umzuschreiben (`BL-613`). Axel hatte weder den Test noch den Auftrag gesehen (`BL-614`), Harry und Marv nicht, wer ihre Dateien benutzt (`BL-615`), der Berater beschrieb das Verhalten eines zurückgenommenen Fixes (`BL-616`), und `handabnahme` schwieg zu Schritten ohne Codeblock (`BL-617`). Der Owner auf die Frage, ob die Fixes ins Kit sollen: „Ja“.
+Nachweis grün.
+
+**S88a am 2026-12-27**: Zwei Test-Datenbanken zur selben Zeit löschten einander Zwischendateien in `/tmp` (`BL-618`). Gefunden beim Update nach S88: ein roter Test, der allein grün war.

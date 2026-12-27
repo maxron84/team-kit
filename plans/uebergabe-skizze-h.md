@@ -775,6 +775,21 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S88a — Zwei Test-Datenbanken zugleich (gebaut am 2026-12-27)
+
+Beim Update von `Feld N` nach S88 war im Selbsttest des Installers ein Test der Werkbank rot, der allein grün war
+(`BL-618`): Die Einrichtung der Test-Datenbank brach ab, „Error on delete of '/tmp/#sql-temptable-….MAD'“. Daneben lief an
+einer Kopie die Suche von Harry, und die Suite war auf acht Prozesse verteilt.
+
+Der Grund liegt im Kit: `phpbruecke._Server` startet je Testlauf einen eigenen Server, aber mit `/tmp` als Ordner für
+Zwischentabellen. MariaDB räumt dort bei jedem Start alle Dateien `#sql…` weg, auch die eines anderen Servers, der gerade
+an ihnen schreibt. Nachgestellt mit sechs Einrichtungen zugleich: 3 von 48 scheiterten, mit eigenem Ordner 0 von 48. Im
+Alltag reicht dafür, dass der Mensch die Tests in seinem Terminal fährt, während eine Rolle baut; ein roter Test ohne
+Fehler nimmt dann einen richtigen Fix zurück.
+
+Gebaut: `--tmpdir` im Ordner des Servers, beim Einrichten und im Lauf, ebenso im Server der Tests zu S86. Test:
+`test_der_server_hat_seinen_eigenen_ordner_fuer_zwischentabellen` (zwei Mutationen, beide rot).
+
 ## S88 — Der Auftrag gilt vor einem Fund (gebaut am 2026-12-27)
 
 Kaskade 2 in `Feld N` lief nach S87 am 2026-12-26 durch: `plan` im ersten Anlauf grün (21:26 bis 21:59, 1976 s, kein
@@ -821,7 +836,9 @@ Gemessen mit dem echten Modell, an Kopien des Feldes am Stand von gestern:
   Fehler (ein Feld der Seite, das als Liste kommt; im Feld fand ihn Marv als HM-4).
 - Marv an der Naht mit dem echten Überlauf einer sehr großen Zahl: vorher in vier von vier Anfragen gefunden, mit den
   Aufrufern in drei von dreien, jetzt mit der Folge auf der Seite statt nur in der Funktion.
-- Axel: siehe den Nachweis.
+- Axel, je an einer Kopie: der Fehlalarm HM-2 in vier von vier Anfragen „Fund“, der Fehlalarm HM-1 in zwei von zwei
+  „Fund“, mit dem richtigen Grund (die Seite fängt den Fall ab), der echte Absturz HM-3 in vier von vier „Code“. Mit
+  der ersten Fassung der Regel, ohne die Aufrufer: HM-2 zweimal „Fund“, einmal „Code“, HM-1 dreimal „Code“.
 
 Nicht geändert: Die Erinnerung an das Ende des letzten Laufs in jeder Anfrage des Beraters (`BL-501`) ist Absicht; dass
 er sie dreimal bestätigte, kostete einen Satz.
@@ -830,6 +847,19 @@ Geprüft vor dem Commit: Werkbank-Suite 3732 passed, 13 skipped (in sechs Teilen
 Kit-Suite 2648 passed, rot nur der bekannte `test_bl173` (ebenso, 126 s statt knapp 8 min); Gegenprobe mit 38
 Mutationen, jede rot. An einer Kopie des Feldes: `stand` stellt die Frage zu HM-2, `frankfix` lehnt die committete
 Freigabe ab (Exit 3), `--verwerfen HM-2` setzt den Fund auf überholt und committet, ein zweiter Aufruf endet mit Exit 3.
+
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 398 s an einem Klon mit demselben Baum wie `9f1d304`
+(`git rev-parse HEAD^{tree}`): Regression dreimal 2057, Update eines Bestandsprojekts 2057, Werkbank in der
+Installation 3662, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/518/`BL-617`. Er braucht sonst rund
+2000 s. Die Tests liefen auf acht Prozesse verteilt (`pytest-xdist`, `--dist loadfile`), ohne Änderung am Kit: über
+`PYTEST_ADDOPTS` und ein kleines Plugin im Notizordner von Claude, das die Schalter vor den Läufen verbirgt, die ein Test
+selbst startet, und die Zähler der Doppelbahn aus den Prozessen zusammenführt. Zwei Anläufe davor endeten am Werkzeug,
+nicht am Kit: Zwei Läufe zugleich belegten alle Dateiplätze von `/tmp` (ein tmpfs mit 1.048.576), und ohne das
+Zusammenführen fehlte in Schritt 8 die Zeile „einbahnige Ablage“.
+
+**Im Feld (2026-12-27, 09:07).** Update von `Feld N`: Regression 1990 grün, Werkbank-Suite 3661 grün und einer rot, der
+allein grün war (`BL-618`, S88a). Danach `frankfix --verwerfen HM-2`: Exit 0, ein Commit, der Baum sauber, `stand` nennt
+weder den Fund noch den Frank-Fix.
 
 ## S87 — Was Kaskade 2 in PHP zeigte: Wortlaut, Namen, Fokus und keine Datenbank ohne db= (gebaut am 2026-12-26)
 

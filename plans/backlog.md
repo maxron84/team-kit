@@ -221,7 +221,8 @@ fehlende Texte bei der Stufe ihrer Datei einfordern, und der Berater fährt eine
 ein Test ohne `db=` erreicht die Datenbank des Menschen nicht mehr, und einen knapp verschriebenen Namen der
 Schnittstelle setzt das Kit selbst richtig. Ihre Prüfrollen meldeten fünf Funde; einer widersprach dem Auftrag,
 und das Kit riet darauf, einen richtigen Test umzuschreiben. Welle S88 (`BL-613` bis `BL-617`, abgetragen):
-Was der Auftrag wörtlich verlangt, geht vor einem Fund.
+Was der Auftrag wörtlich verlangt, geht vor einem Fund. Welle S88a (`BL-618`, abgetragen): Zwei Testläufe mit
+Datenbank zur selben Zeit stören sich nicht mehr.
 
 **Stand 2026-12-08 — `Feld J` ist angelegt, sein erster Auftrag steht, die
 Werkbank lernt Bash:** Das neue Feld des Owners für die zweite
