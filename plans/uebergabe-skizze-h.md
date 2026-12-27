@@ -775,6 +775,84 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S89 — Kein versteckter Fehler, schnellere Prüfrollen, ein Update in zwei Minuten (gebaut am 2026-12-27)
+
+Nach dem Update von `Feld N` auf S88a nannte ich dem Owner drei echte Fehler in seinem Projekt und schlug für das Kit
+vor: Es soll Datenbankfehler nicht mehr verstecken, Harry und Marv sollen wieder schneller werden, und ein Update soll
+rund 2 statt 14 Minuten dauern. „Soll ich das Kit so verbessern und danach dein Projekt damit updaten, und wenn ja, nach
+A oder B?“ (A: erst Kaskade 3, B: sofort). Der Owner, wörtlich: „B, ja“.
+
+Was dahinter steckte (gemessen in der Analyse nach S88, siehe dort):
+
+- `BL-620`: `planer.bestand_vorab` hielt einen Test aus Kaskade 1, der die Startseite ohne `db=` lädt, für den Beweis,
+  dass die neue Seite falsch ist, und bat das Modell, sie zu ändern. Es schrieb `catch (PDOException) { $liste = []; }`.
+- `BL-621`: Nichts im Kit hielt so ein `catch` auf, keine Prüfrolle meldete es, und `REGELN_PHP` verbot jedem Test den
+  Fall ohne Datenbank, auch dem Reproducer, mit dem Frank ihn beheben müsste.
+- `BL-622`: Seit S88 standen die Aufrufer in jeder Anfrage von Harry und Marv. Sie dachten doppelt so lang, zwei
+  Antworten blieben leer, und Marv meldete etwas an einer Funktion, die er nur als Aufrufer sah.
+- `BL-623`: Der Installer fuhr beide Suiten einen Test nach dem anderen.
+- `BL-625`: Erst die Probe zeigte es. Ich gab `frankfix` die drei Fehler, die der Owner als Nächstes meldet. Beim
+  dritten stand in der Erwartung nur „mit 422 und einer Meldung“, ohne den Text. Der Gegenleser lehnte den Test dreimal
+  ab: Er verlangte ein Element der Seite, das der Block nicht zusagt, und prüfte nicht, wovon die Meldung handelt. Nach
+  188 s hieß es „kein Fund“, und der Fehler war aus `frankfix.md` verschwunden, mit dem Rat, dem Menschen zu sagen, was
+  der Test zeigte. Einen Test gab es nicht.
+
+Gebaut:
+
+- `testdatenbank.py` (neu, ohne Modell): `fehlt` liest aus der Ausgabe von pytest, ob ein Fall nur scheitert, weil er
+  kein `db=` mitgab (der Satz der Brücke seit `BL-611`); `mitgeben` setzt `with datenbank() as db:` um seinen Rumpf und
+  `db=db` in seine Aufrufe, sonst bleibt er Zeichen für Zeichen. Geht das nicht sicher (der Name `db` ist vergeben, ein
+  Text über mehrere Zeilen, kein `from phpbruecke import`), lässt es ihn. `planer.datenbank_mitgeben` nimmt die Fassung
+  nur, wenn sie vor der Stufe grün ist und nach ihr nicht mehr an der Datenbank scheitert, vor der ersten Runde des
+  Modells und in der Prüfung je Stufe. Sie steht wie ein angepasster Test unter `bestand:` im Plan, `bau` übernimmt sie
+  mit der Stufe. Bleibt der Test rot, sieht das Modell den wahren Grund.
+- `phpteile.stille_faenge` (Tokenizer, `php/phpteile.php`): jedes `catch` für `PDOException`, `Throwable` oder `Error`,
+  dessen Block den Fehler weder weitergibt noch jemandem sagt; `Exception` und `RuntimeException` nur, wenn der Block
+  `try` die Datenbank braucht. `planer._php_vorlage_fehler` lehnt so eine Vorlage ab; `phpguete` meldet es als `PHP11`,
+  und weil die Mindestqualität nur Neues meldet, hält ein vorhandenes keinen Bau auf. `frank.TESTSCHREIBER_PHP` erlaubt
+  den Fall ohne Datenbank, wenn es im Fund um ihn geht.
+- `sweep.gegenprobe`: Die Rolle sucht wieder ohne die Aufrufer. Meldet sie etwas, bekommt das Modell den Fund, die
+  Dateien der Naht, die Aufrufer und die Punkte der Schnittstelle dazu und antwortet mit `GILT: …` oder `GILT NICHT: …`.
+  Verworfenes steht als Zeile im Lauf und als Notiz unter `notizen/<rolle>/gilt-nicht/`; darüber entscheidet kein
+  Mensch, darum lesen es weder `fakten` noch `frankfix`. Zu einem Fund steht im Beutebuch „am Programm: …“. Ohne klare
+  Antwort gilt der Fund, dann entscheidet wie bisher der Test. Axel sieht die Aufrufer weiter von Anfang an.
+- `install.sh`: `verteilt_schalter` gibt pytest `-n <Hälfte der Kerne, höchstens 8> --dist loadfile`, nur mit Werkbank,
+  mit `pytest-xdist` und ab vier Kernen. `pytest_plugin/kit_verteilt.py` führt die Zähler der Doppelbahn aus den
+  Prozessen zusammen und nimmt seinen Ordner aus `PYTHONPATH`, damit kein Test ihn sieht. Von jedem grünen Test geht
+  sein Ordner unter `/tmp` gleich weg. Ohne `--lokal` ist der Aufruf Zeichen für Zeichen der alte (ein Test belegt es).
+- `frankfix.ohne_text`: Verspricht ein Block des Beraters „eine Meldung“ (oder Hinweis, Warnung) ohne ihren Text in „…“,
+  hält `frankfix` mit Exit 3 an, bevor das Modell etwas tut; über `vorpruefung` nennt `stand` den Lauf gar nicht erst,
+  sondern was fehlt. Harrys und Marvs eigene Blöcke prüft es nicht. Entsteht trotzdem kein Test, sagt `OHNE_TEST` dem
+  Berater, dass der Fehler nicht widerlegt ist, dass er ihn genauer fasst und noch einmal fährt, beim zweiten Mal dann
+  die nächste Kaskade. Das Briefing verlangt den genauen Text und lässt ihn den Berater in der Frage vorschlagen.
+
+Gemessen mit dem echten Modell:
+
+- Harry über die zwölf Punkte von Kaskade 2, an einer Kopie des Feldes am Stand nach dem Bau: 646 s, davon 549 s für
+  die Suche, 58 s für vier Gegenproben und 32 s für einen Reproducer (S88: 1716 s; im Feld 672 s). 62.000 Token Denken
+  statt 134.000, keine leere Antwort. Vier Meldungen: Dreimal derselbe Fehlalarm zum Wert 0, jedes Mal in der
+  Gegenprobe verworfen, und einmal die alltägliche Schreibweise einer Zahl, die das Programm ablehnt, mit rotem Test.
+  In S88 hatte Harry den Absturz bei einer sehr großen Zahl gefunden, diesmal nicht; dafür fand er damals die
+  Schreibweise nicht.
+- Marv: Die Probe über dieselben zwölf Punkte steht im Nachweis.
+- Die Gegenprobe an sechs bekannten Meldungen aus S88 und dem Feld, je dreimal, einmal mit Denkstufe „mittel“ und
+  zweimal mit „niedrig“: Die beiden Fehlalarme fielen jedes Mal, die drei echten blieben jedes Mal, die strittige (das
+  Jahr 0) fiel jedes Mal. Es bleibt bei „mittel“ (135 s zusammen statt 140 s und 88 s).
+- Der Frank-Fix an einer Kopie des heutigen Feldes, mit den drei Fehlern, die ich dem Owner genannt hatte. Die
+  verschwiegene Datenbank und die Schreibweise: je ein Test im zweiten Anlauf, der Fix im ersten Versuch nach 13 s und
+  19 s. Der Absturz an der Grenze der Spalte: mit meinem ungenauen Block kein Test (`BL-625`). Mit dem neuen Briefing
+  schrieb das lokale Modell den Block selbst, mit dem genauen Text der Meldung; der Test stand im dritten Anlauf, der
+  Fix im ersten Versuch, zusammen 166 s. Danach zeigt die Seite die Meldung, der größte erlaubte Wert geht noch, und
+  alle 55 Tests der Kopie sind grün.
+- Das Update einer frischen Kopie des Feldes mit dem Installer, wie er jetzt ist: Exit 0 nach 114 s, 1990 und 3725 Tests
+  grün.
+
+Nicht geändert, weiter vorgemerkt: übliche Eingaben ausprobieren und die Lücke in der Karte `stil` (beides in S88).
+
+Der Owner während der Welle, um 10:05, wörtlich: „Ganz am Ende hinter pwsh in den Backlog, ein legacy analyse- und
+weiterentwicklungsfeldprojekt, ich denke da an eine Website, meine persönliche Website um genau zu sein.“ Eingetragen
+als `BL-624`, das erste Feld mit altem Code.
+
 ## S88a — Zwei Test-Datenbanken zugleich, kein Pfad in der Vorlage (gebaut am 2026-12-27)
 
 Beim Update von `Feld N` nach S88 war im Selbsttest des Installers ein Test der Werkbank rot, der allein grün war
@@ -890,7 +968,8 @@ lang (134.000 statt 69.000 Token), und zwei Antworten blieben nach rund 12.000 T
 Dazu eine Nebenwirkung: Marv meldete zu Punkt 1 etwas an einer Funktion, die er nur als Aufrufer sah. Der Ort im Fund
 nennt aber immer die Datei der Naht; der Test suchte die Funktion dort und scheiterte an sich selbst.
 
-Vorgemerkt für die nächste Welle, vom Owner noch nicht freigegeben:
+Vorgemerkt für die nächste Welle, vom Owner noch nicht freigegeben (die ersten drei am 2026-12-27 freigegeben und
+gebaut, siehe S89):
 
 - Kein verschluckter Fehler für einen alten Test: In `Feld N` fängt die Startseite die PDOException und zeigt eine leere
   Liste; ist die Datenbank nicht erreichbar, sieht es aus, als wären alle Einträge weg. Keine Prüfrolle meldete es. Das

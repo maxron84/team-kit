@@ -67,6 +67,14 @@ def befunde(text):
                          "require mit relativem Pfad: nimm require_once __DIR__ . '/…'"))
     if text.lstrip("\ufeff").startswith("<?php") and not _STRIKT.match(text):
         raus.append((1, 1, "PHP10", "oben fehlt declare(strict_types=1);"))
+    # Welle S89 (Kit-BL-621): was der Architekt nicht schreiben darf (planer.STILLES_CATCH), bringen auch Bau und Frank
+    # nicht hinein; ein leeres catch meldet schon PHP04
+    leer, zeilen = {zeile for zeile, _, regel, _ in raus if regel == "PHP04"}, text.split("\n")
+    for zeile, arten in phpteile.stille_faenge(text):
+        if zeile not in leer:
+            satz = (f"catch ({' | '.join(arten)}) macht still weiter: wirf den Fehler weiter oder sag dem Menschen, "
+                    "was nicht geht")
+            raus.append((zeile, zeilen[zeile - 1].find("catch") + 1, "PHP11", satz))
     return sorted(set(raus))
 
 

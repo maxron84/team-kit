@@ -239,6 +239,10 @@ Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:
   - **Ort des Fixes**: `{{PRODUKTIVCODE}}<datei>`
   ```
 
+Was der Mensch danach sehen soll, steht in der Erwartung wörtlich in „…“, auch der Text einer Meldung: „Der Betrag ist
+zu groß.“, nicht „eine Meldung“. Ohne ihn entsteht kein Test, und `frankfix` hält vorher an. Nennt der Mensch keinen
+Text, schlägst du ihm in der Frage nach A, B oder C einen vor (Kit-BL-625).
+
 Dann committen: `git add {{PLAN_ORDNER}}/frankfix.md`, dann `git commit -m "docs(plan): Frank-Fix angelegt"`.
 `stand` nennt den Frank-Fix als nächsten Lauf, sobald keine Kaskade halb gebaut ist, und du fährst ihn wie jeden Lauf,
 mit der Frage, die `stand` für den Frank-Fix nennt (Kit-BL-554). Je Fehler schreibt das Kit erst einen Test, der ihn

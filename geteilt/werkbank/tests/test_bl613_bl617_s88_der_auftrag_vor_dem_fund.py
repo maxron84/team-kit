@@ -443,15 +443,16 @@ def test_ein_grosser_aufrufer_nur_mit_den_teilen_die_ihn_nennen(projekt):
     assert _dateien(text)[1] == ("src/anzeige.py", "(benutzt sie auch, hier zu lang)"), "der Rest nur mit Namen"
 
 
-def test_sie_stehen_in_der_anfrage(projekt, monkeypatch):
+def test_sie_stehen_nicht_mehr_in_der_anfrage(projekt, monkeypatch):
+    """Seit Welle S89 (Kit-BL-622) stehen sie erst in der Gegenprobe eines Funds, sonst denkt die Rolle zu lang."""
     _schreibe(projekt, "plans/plan.md", "x\n")
     _commit(projekt, "plan")
     anfragen = _antworten_von(monkeypatch, "KEIN FUND")
     kopf = _git(projekt, "rev-parse", "HEAD").strip()
     art, _ = sweep.pruefe_punkt(projekt, "marv", "plans/plan.md", 1, "menge.menge_aus_text: gibt die Zahl zurück.",
                                 ([], []), kopf, kopf, ["src/menge.py", "src/pruefung.py"])
-    assert art == "ohne" and "--- src/pruefung.py ---" in anfragen[0]
-    assert anfragen[0].index("=== DATEIEN ===") < anfragen[0].index("=== WER DIESE DATEIEN BENUTZT ===")
+    assert art == "ohne" and len(anfragen) == 1
+    assert "--- src/pruefung.py ---" not in anfragen[0] and "WER DIESE DATEIEN BENUTZT" not in anfragen[0]
 
 
 # --- (6) BL-617: die Schritte der Handabnahme --------------------------------------------------------------------------

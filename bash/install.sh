@@ -912,15 +912,49 @@ PY
 }
 
 pytest_mitschnitt() {
-    local log="$1"; shift
-    PYTHONUNBUFFERED=1 "$@" -q team/tests 2>&1 | tee "$log" | sed 's/^/      /'
+    verteilt_satz "${@:2}"
+    suite_mitschnitt "$1" team/tests "${@:2}"
 }
 # Kit-BL-524 (Welle S54): dasselbe fuer die Suite der Werkbank. Sie lief bis
 # dahin vollstaendig ins Log; im Feld stand nach „Regressionstests gruen“
 # minutenlang nichts, und der Owner hielt den Installer fuer eingefroren.
 werkbank_mitschnitt() {
-    local log="$1"; shift
-    PYTHONUNBUFFERED=1 "$@" -q team/werkbank/tests 2>&1 | tee "$log" | sed 's/^/      /'
+    suite_mitschnitt "$1" team/werkbank/tests "${@:2}"
+}
+suite_mitschnitt() {  # suite_mitschnitt <logpfad> <testordner> <pytest-aufruf…>
+    local log="$1" tests="$2" verteilt="" ordner="${ZIEL:-.}/team/werkbank/pytest_plugin"
+    shift 2
+    verteilt="$(verteilt_schalter "$ordner" "$@" 2>/dev/null)" || verteilt=""
+    if [ -n "$verteilt" ]; then
+        PYTHONPATH="$ordner${PYTHONPATH:+:$PYTHONPATH}" PYTHONUNBUFFERED=1 \
+            "$@" $verteilt -q "$tests" 2>&1 | tee "$log" | sed 's/^/      /'
+    else
+        PYTHONUNBUFFERED=1 "$@" -q "$tests" 2>&1 | tee "$log" | sed 's/^/      /'
+    fi
+}
+# Kit-BL-623 (Welle S89): Im local kit laufen beide Suiten auf mehrere Prozesse
+# verteilt, wenn pytest-xdist da ist: im Feld rund zwei statt vierzehn Minuten,
+# mit denselben Ergebnissen. verteilt_schalter schreibt die Schalter fuer pytest
+# (bewusst ungequotet eingesetzt wie $PYTEST_AUFRUF, kein Wert traegt ein
+# Leerzeichen); leer heisst wie bisher einer nach dem anderen: ohne --lokal
+# immer, sonst ohne xdist oder mit weniger als vier Kernen. Die Haelfte der
+# Kerne, hoechstens acht: Der Rechner bleibt benutzbar. Von jedem gruenen Test
+# geht sein Ordner unter /tmp gleich weg (tmp_path_retention_policy); acht
+# Prozesse zugleich fuellten sonst die Dateiplaetze eines tmpfs.
+verteilt_schalter() {  # verteilt_schalter <ordner des plugins> <pytest-aufruf…>
+    local ordner="$1" n; shift
+    werkbank_gewollt && [ -f "$ordner/kit_verteilt.py" ] && [ "${2:-}" = "-m" ] || return 0
+    n="$("$1" -c 'import os, xdist; print(min(8, (os.cpu_count() or 1) // 2))')" || return 0
+    [ "$n" -ge 2 ] || return 0
+    printf -- '-p kit_verteilt -n %s --dist loadfile -o tmp_path_retention_policy=failed' "$n"
+}
+verteilt_satz() {  # verteilt_satz <pytest-aufruf…>: im local kit eine Zeile vor dem Selbsttest
+    werkbank_gewollt || return 0
+    if [ -n "$(verteilt_schalter "$ZIEL/team/werkbank/pytest_plugin" "$@" 2>/dev/null)" ]; then
+        printf '  · Beide Suiten laufen auf mehrere Prozesse verteilt, zusammen einige Minuten.\n'
+    else
+        printf '  · Beide Suiten laufen einer nach dem anderen; schneller mit pytest-xdist (Debian: python3-pytest-xdist).\n'
+    fi
 }
 
 # --- Die Werkbank des local kit (Skizze H, Welle S5a) -------------------------
@@ -967,6 +1001,10 @@ werkbank_kopieren() {
     done
     for f in "$KIT"/geteilt/werkbank/tests/daten/*; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/tests/daten/$(basename "$f")"
+    done
+    # Welle S89 (Kit-BL-623): das Plugin, mit dem der Selbsttest sich verteilt
+    for f in "$KIT"/geteilt/werkbank/pytest_plugin/*.py; do
+        kopiere "$f" "team/werkbank/pytest_plugin/$(basename "$f")"
     done
     # Welle S5d: der Messstand samt Sieb und Stichprobe aus K5; die Datensaetze laedt
     # `werkbank.py benchmark laden` je Maschine nach ~/.werkbank/, nie ins Projekt.

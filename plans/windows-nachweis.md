@@ -663,6 +663,14 @@ was dastehen muss.
   `Werkbank-Datenbank` sagt, dass der Befehl die Zeile für root nur zeigt. Von Hand, in einem frischen Repo ohne
   `.gitignore` (`git init`, ein leerer Commit): `install.ps1 <Repo> -Lokal -NurPwsh -OhneSelbsttest`, Antworten
   wie bei S84. Dann trägt `.gitignore` beide Zeilen genau einmal, auch nach einem `-Update`.
+- [ ] Welle S89, der Selbsttest auf mehrere Prozesse verteilt (`BL-623`, gebaut 2026-12-27).
+  **Blind geschrieben:** in `pwsh/install.ps1` in `Kopiere-Werkbank` nur die Schleife über
+  `geteilt\werkbank\pytest_plugin\`; `team\werkbank\pytest_plugin\kit_verteilt.py` liegt nach
+  `install.ps1 <Repo> -Update -OhneSelbsttest` in einem Projekt mit `-Lokal`, sonst nicht. Offen auch ohne pwsh:
+  `install.ps1` fährt beide Suiten weiter einen Test nach dem anderen. Was `install.sh` in `verteilt_schalter` tut
+  (nur mit Werkbank, mit `pytest-xdist` und ab vier Kernen; `-p kit_verteilt -n <Hälfte der Kerne, höchstens 8>
+  --dist loadfile -o tmp_path_retention_policy=failed`, der Ordner des Plugins in `PYTHONPATH`), fehlt dort; vorher
+  auf der Windows-Maschine messen, ob beide Suiten verteilt dieselben Ergebnisse liefern.
 
 ## Nach dem Lauf
 

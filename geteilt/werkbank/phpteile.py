@@ -303,6 +303,23 @@ def muster(code):
     return [" ".join(k["muster"].split()) for k in _ketten(code)]
 
 
+# Welle S89 (Kit-BL-621): Diese Arten sagen, dass etwas nicht stimmt, womit niemand rechnet; EVENTUELL nur, wenn der
+# Block try die Datenbank braucht (new DateTimeImmutable wirft bei einem falschen Datum eine Exception, und return false
+# ist dann richtig).
+UNERWARTET = {"PDOException", "Throwable", "Error"}
+EVENTUELL = {"Exception", "RuntimeException"}
+
+
+def stille_faenge(code):
+    """Jedes catch, das einen unerwarteten Fehler verschluckt: Liste (Zeile, Arten). Still heißt, sein Block gibt den
+    Fehler weder weiter noch sagt er ihn jemandem (php/phpteile.php, faenge), etwa catch (PDOException) mit nur
+    $liste = []; darin. In `Feld N` zeigte eine Seite so eine leere Liste, wenn die Datenbank nicht erreichbar war.
+    Ein Merker darin, den der Code danach liest ($db_fehler = true;), sagt ihn: So behob ihn Frank in der Probe."""
+    faenge = _lauf(_mit_kopf(code).replace("\r\n", "\n")).get("faenge", [])
+    return [(f["zeile"], f["arten"]) for f in faenge if not f["laut"]
+            and (UNERWARTET & set(f["arten"]) or (f["datenbank"] and EVENTUELL & set(f["arten"])))]
+
+
 def syntaxfehler(code):
     """Der Syntaxfehler eines Codes nach php -l (über stdin) in einer Zeile: Zeile <n>: <Fehler> (in: <die Zeile des
     Codes>); None, wenn er passt. Ohne php der Satz, dass es fehlt."""

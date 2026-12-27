@@ -1446,3 +1446,8 @@ Nachweis grün.
 
 **S88a am 2026-12-27**: Zwei Test-Datenbanken zur selben Zeit löschten einander Zwischendateien in `/tmp` (`BL-618`). Gefunden beim Update nach S88: ein roter Test, der allein grün war. Dazu nannte die Vorlage der Verbindung in PHP den vollen Pfad des Rechners (`BL-619`), gefunden von Harry in der Probe zu S88.
 Nachweis grün.
+
+**S89 am 2026-12-27**: Das Kit versteckt keinen Fehler mehr, die Prüfrollen sind wieder schnell, und das Update dauert rund zwei statt vierzehn Minuten. Nach Kaskade 2 des ersten Projekts in PHP zeigte die Startseite ohne erreichbare Datenbank eine leere Liste, als wären alle Einträge weg; das Kit hatte es wegen eines alten Tests ohne `db=` selbst verlangt (`BL-620`), und nichts hielt so ein `catch` auf (`BL-621`). Mit den Aufrufern in jeder Anfrage dachte Harry doppelt so lang; jetzt stehen sie erst in der Gegenprobe eines Funds (`BL-622`). Der Selbsttest läuft im local kit auf mehrere Prozesse verteilt (`BL-623`). Die Probe mit dem echten Modell zeigte noch etwas: Ein gemeldeter Fehler, der nur „eine Meldung“ verlangt, bekam keinen Test und verschwand aus der Datei; jetzt gehört der genaue Text dazu (`BL-625`). Der Owner auf die Frage danach: „B, ja“.
+@@NACHWEIS@@
+
+**Eingeplant am 2026-12-27**, während Welle S89, der Owner: „Ganz am Ende hinter pwsh in den Backlog, ein legacy analyse- und weiterentwicklungsfeldprojekt, ich denke da an eine Website, meine persönliche Website um genau zu sein.“ (`BL-624`). Die Reihenfolge der Felder ist damit: PHP (läuft), Dart/Flutter, PowerShell auf der Windows-Maschine, zuletzt eine bestehende Website mit altem Code.

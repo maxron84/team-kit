@@ -319,5 +319,92 @@ foreach ($tokens as $t) {
     $maske .= $leeren ? preg_replace('/[^\n]/u', ' ', $t->text) : $t->text;
 }
 
+// Welle S89 (Kit-BL-621): jedes catch mit seiner Zeile, seinen Arten, ob sein Block den Fehler weitergibt oder jemandem
+// sagt (laut: throw, exit, echo, HTML, ein Text, ein Aufruf aus LAUT, die gefangene Ausnahme selbst oder ein Merker wie
+// $db_fehler = true;, den der Code liest, oder null, wenn er danach auf null prüft) und ob der Block try die Datenbank
+// braucht
+const LAUT = ['http_response_code', 'error_log', 'trigger_error', 'header', 'getmessage'];
+const DATENBANK = ['verbindung', 'pdo', 'prepare', 'query', 'exec', 'execute', 'fetch', 'fetchall', 'fetchcolumn',
+    'begintransaction'];
+
+// Das Ende des Blocks, der mit der Klammer an $i beginnt
+function ende_block(array $tokens, int $i): int
+{
+    $tiefe = 0;
+    for ($n = count($tokens); $i < $n; $i++) {
+        $tiefe += in_array($tokens[$i]->text, ['{', '${'], true) ? 1 : ($tokens[$i]->text === '}' ? -1 : 0);
+        if ($tiefe === 0) {
+            return $i;
+        }
+    }
+    return $n - 1;
+}
+
+// Die Merker: Variablen, die irgendwo true werden und die der Code auch liest; $auf_null prüft er mit === null
+$wahr = [];
+$gelesen = [];
+$auf_null = [];
+foreach ($tokens as $i => $t) {
+    if ($t->id === T_VARIABLE) {
+        $k = naechste($tokens, $i + 1);
+        $rechts = strtolower($tokens[naechste($tokens, $k + 1)]->text ?? '');
+        if (($tokens[$k]->text ?? '') !== '=') {
+            $gelesen[$t->text] = true;
+        } elseif ($rechts === 'true') {
+            $wahr[$t->text] = true;
+        }
+        if (in_array($tokens[$k]->text ?? '', ['===', '!=='], true) && $rechts === 'null') {
+            $auf_null[$t->text] = true;
+        }
+    }
+}
+$merker = array_intersect_key($wahr, $gelesen);
+
+$faenge = [];
+foreach ($tokens as $i => $t) {
+    if ($t->id !== T_TRY) {
+        continue;
+    }
+    $auf = naechste($tokens, $i + 1);
+    $zu = ende_block($tokens, $auf);
+    $db = false;
+    for ($k = $auf; $k <= $zu; $k++) {
+        $db = $db || ($tokens[$k]->id === T_STRING && in_array(strtolower($tokens[$k]->text), DATENBANK, true));
+    }
+    $k = naechste($tokens, $zu + 1);
+    while (isset($tokens[$k]) && $tokens[$k]->id === T_CATCH) {
+        $zeile = $tokens[$k]->line;
+        $arten = [];
+        $sagt = $merker;
+        for (; isset($tokens[$k]) && $tokens[$k]->text !== '{'; $k++) {
+            if ($tokens[$k]->id === T_VARIABLE) {
+                $sagt[$tokens[$k]->text] = true;
+            }
+            if (in_array($tokens[$k]->id, [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)) {
+                $teile = explode('\\', $tokens[$k]->text);
+                $arten[] = end($teile);
+            }
+        }
+        $zu = ende_block($tokens, $k);
+        $laut = false;
+        $ziel = '';
+        for (; $k <= $zu; $k++) {
+            $s = $tokens[$k];
+            if ($s->id === T_VARIABLE && ($tokens[naechste($tokens, $k + 1)]->text ?? '') === '=') {
+                $ziel = $s->text;
+            }
+            $laut = $laut || in_array($s->id, [T_THROW, T_EXIT, T_ECHO, T_PRINT, T_OPEN_TAG_WITH_ECHO], true)
+                || ($s->id === T_VARIABLE && isset($sagt[$s->text]))
+                || (strtolower($s->text) === 'null' && isset($auf_null[$ziel]))
+                || ($s->id === T_STRING && in_array(strtolower($s->text), LAUT, true))
+                || (in_array($s->id, [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML], true)
+                    && preg_match('/\pL{3}/u', $s->text) === 1);
+        }
+        $faenge[] = ['zeile' => $zeile, 'arten' => $arten, 'laut' => $laut, 'datenbank' => $db];
+        $k = naechste($tokens, $zu + 1);
+    }
+}
+
 echo json_encode(['fehler' => $fehler, 'anweisungen' => $anweisungen, 'zeilen' => implode('', $zeilen),
-    'ketten' => $ketten, 'maske' => $maske], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), "\n";
+    'ketten' => $ketten, 'maske' => $maske, 'faenge' => $faenge],
+    JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), "\n";

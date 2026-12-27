@@ -1850,6 +1850,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine Seite in PHP versteckt keinen Fehler der Datenbank mehr, die Prüfrollen sind wieder schnell, und das Update
+  dauert rund zwei statt vierzehn Minuten** (`BL-620` bis `BL-623`, `BL-625`; Skizze H, Welle S89). Im ersten Projekt
+  in PHP zeigte die Startseite eine leere Liste, wenn die Datenbank nicht erreichbar war, als wären alle Einträge weg.
+  Das Kit hatte es selbst verlangt: Ein Test aus der Kaskade davor lud die Seite ohne Datenbank, und `plan` ließ das
+  Modell die Seite ändern statt den Test. Jetzt gibt das Kit so einem Test die leere Datenbank dazu, ohne Modell; was
+  er prüft, bleibt. Einen Code, der einen unerwarteten Fehler still verschluckt, nimmt `plan` nicht an, und Bau und
+  Frank bringen keinen neu hinein (`PHP11`). Meldet der Mensch so einen Fehler, darf Franks Test ihn auch ohne
+  Datenbank zeigen. Zu jedem gemeldeten Fehler nennt der Berater jetzt den genauen Text, der danach dastehen soll;
+  fehlt er, hält `frankfix` vor dem Lauf an, statt den Fehler nach drei vergeblichen Tests fallen zu lassen. Harry und
+  Marv lesen wieder nur die Dateien ihrer Naht; wer sie benutzt und was der Auftrag sagt, sieht das Modell erst, wenn
+  es einen Fund gegenprüft. Ein Fehlalarm endet dort in einer halben Minute, ohne Test und ohne Frank, und das
+  Beutebuch nennt zu einem echten Fund, was der Mensch am Programm merkt. Im local kit laufen beide Suiten des
+  Selbsttests auf mehrere Prozesse verteilt, wenn `pytest-xdist` da ist; ohne `--lokal` bleibt der Selbsttest, wie er
+  war.
 - **Zwei Testläufe mit Datenbank stören sich nicht mehr** (`BL-618`; Skizze H, Welle S88a). Die Tests in PHP starten
   einen eigenen Server von MariaDB, und jeder räumte beim Start die Zwischendateien des anderen aus `/tmp`. Lief
   daneben ein zweiter, war ab und zu ein Test rot, ohne dass dem Code etwas fehlte. Jetzt hat jeder Server seinen

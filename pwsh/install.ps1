@@ -1329,6 +1329,11 @@ function Kopiere-Werkbank {
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests\daten') -File -ErrorAction SilentlyContinue)) {
         Kopiere $f.FullName "team/werkbank/tests/daten/$($f.Name)" -Immer:$Immer
     }
+    # Welle S89 (Kit-BL-623): das Plugin, mit dem install.sh den Selbsttest verteilt; diese Bahn faehrt ihn
+    # noch einen nach dem anderen (plans/windows-nachweis.md)
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\pytest_plugin') -Filter '*.py' -File -ErrorAction SilentlyContinue)) {
+        Kopiere $f.FullName "team/werkbank/pytest_plugin/$($f.Name)" -Immer:$Immer
+    }
     # Welle S5d: der Messstand samt Sieb und Stichprobe aus K5; die Datensaetze laedt
     # `werkbank.py benchmark laden` je Maschine nach ~/.werkbank/, nie ins Projekt.
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\messstand') -File -ErrorAction SilentlyContinue |

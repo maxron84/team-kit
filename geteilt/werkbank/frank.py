@@ -557,14 +557,21 @@ TESTSCHREIBER_JS = (TESTSCHREIBER.replace("eines Python-Projekts", "eines JavaSc
                              "stehen in tests/conftest.py.", abnahmetest.REGELN_BRUECKE))
 
 
-# Welle S84a (Kit-BL-582): ebenso in einem PHP-Projekt, nach den Regeln des Abnahmetests (abnahmetest.REGELN_PHP)
+# Welle S84a (Kit-BL-582): ebenso in einem PHP-Projekt, nach den Regeln des Abnahmetests (abnahmetest.REGELN_PHP); nur
+# den Fall ohne Datenbank, den kein Abnahmetest prüft (Kit-BL-611), darf der Reproducer zeigen, wenn es im Fund um ihn
+# geht (Welle S89, Kit-BL-621): Sonst ließe sich eine Seite, die ohne Datenbank eine leere Liste zeigt, nie beheben.
+OHNE_DATENBANK = "Einen Fall ohne Datenbank (etwa ohne DB_DSN) prüft darum kein Test (Kit-BL-611)."
+FUND_OHNE_DATENBANK = ("Geht es im Fund darum, dass die Datenbank nicht erreichbar ist, ist genau das der Fall: Dann "
+                       "ruft der Test ohne db=db und prüft, was der Mensch sieht (Kit-BL-621). Sonst prüft kein Test "
+                       "einen Fall ohne Datenbank.")
 TESTSCHREIBER_PHP = (TESTSCHREIBER.replace("eines Python-Projekts", "eines PHP-Projekts")
                      .replace("- Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, "
                               "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
                      .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft "
                               "(Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
                      .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                              "stehen in tests/conftest.py.", abnahmetest.REGELN_PHP))
+                              "stehen in tests/conftest.py.", abnahmetest.REGELN_PHP)
+                     .replace(OHNE_DATENBANK, FUND_OHNE_DATENBANK))
 
 
 def testschreiber(aendern):

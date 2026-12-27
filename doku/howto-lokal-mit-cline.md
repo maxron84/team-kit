@@ -142,9 +142,10 @@ Unter Windows, in PowerShell 7:
 pwsh -File $HOME\Projects\team-kit\pwsh\install.ps1 $HOME\Projects\NAME -Update; "Exit $LASTEXITCODE"
 ```
 
-Am Ende nennt der Installer zwei `git -C`-Zeilen für den Commit, genau mit den
-Dateien des Updates; führ sie aus. Ein Schalter am Update stellt auch die
-Bahnen um:
+Auch das Update fährt den Selbsttest (Abschnitt 2), mit `pytest-xdist` in rund
+zwei Minuten. Am Ende nennt der Installer zwei `git -C`-Zeilen für den Commit,
+genau mit den Dateien des Updates; führ sie aus. Ein Schalter am Update stellt
+auch die Bahnen um:
 
 | Du willst | Linux | Windows |
 |---|---|---|
@@ -170,6 +171,7 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | Für ein Produkt in PHP (Seiten auf dem Server) PHP 8.4 mit dem Treiber für MariaDB und MariaDB selbst (Abschnitt 2, „Ein Projekt in PHP mit MariaDB“) | `php -m \| grep pdo_mysql` und `mariadb --version` |
 | VSCodium mit der Erweiterung Cline | – |
 | Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
+| Freiwillig, unter Linux: `pytest-xdist` (unter Debian `sudo apt install python3-pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update rund zwei Minuten statt einer Viertelstunde | `python3 -c "import xdist"` sagt nichts |
 | Das Kit unter `~/Projects/team-kit` | – |
 | Git kennt deinen Namen | `git config --global user.name` |
 
@@ -271,9 +273,15 @@ Alles andere legt der Installer selbst fest:
 | Rollen | alle sechs auf `lokal`: Ralph, Harry, Marv, Frank, Axel und der Architekt |
 
 Er trägt alles in `AGENTS.md`, `werkbank.toml` und `team.config.sh` (unter
-Windows `team.config.ps1`) ein, fährt einen Selbsttest (rund zehn Minuten, du
-siehst den Fortschritt) und committet die Einrichtung selbst. Am Ende steht
-„✓ Committet“ und der Befehl für den Berater (Abschnitt 5).
+Windows `team.config.ps1`) ein, fährt einen Selbsttest und committet die
+Einrichtung selbst. Am Ende steht „✓ Committet“ und der Befehl für den Berater
+(Abschnitt 5). Der Selbsttest prüft das Kit mit seinen eigenen Tests, mehreren
+tausend; du siehst den Fortschritt. Unter Linux mit `pytest-xdist` (Abschnitt 0)
+laufen sie auf bis zu acht Prozesse verteilt, höchstens auf der Hälfte der
+Kerne, damit du am Rechner weiterarbeiten kannst (Welle S89). Das dauert rund
+zwei Minuten, und davor steht „Beide Suiten laufen auf mehrere Prozesse
+verteilt“. Ohne das Paket laufen dieselben Tests einer nach dem anderen, rund
+eine Viertelstunde, und die Zeile davor nennt dir das Paket.
 
 **Die Technik** ist ein Satz: welche Sprache, wo der Code liegt, welche
 Bausteine dein Programm braucht und womit getestet wird. Cline liest ihn bei
@@ -595,6 +603,29 @@ jede Stufe nach festen Regeln: Bringt sie etwa SQL mit eingesetztem Wert statt
 und Regel, etwa „phpguete src/daten/buchungen.php: Zeile 9: PHP07 SQL mit
 eingesetztem Wert: nimm ?-Platzhalter mit prepare und execute“. Ein Werkzeug
 brauchst du dafür nicht; die Werkbank prüft selbst.
+
+**Eine Seite verschweigt keinen Fehler.** Läuft MariaDB nicht, soll niemand
+glauben, seine Daten seien weg. Darum nimmt das Kit seit Welle S89 keinen Code
+mehr an, der so einen Fehler still verschluckt. Ein Beispiel, das es ablehnt:
+
+```php
+try {
+    $liste = buchungen(verbindung());
+} catch (PDOException) {
+    $liste = [];
+}
+```
+
+Die Seite sähe aus, als gäbe es keine einzige Buchung. Erlaubt ist beides: Die
+Seite fängt den Fehler nicht, dann zeigt der Browser einen Fehler 500 und der
+Grund steht im Terminal mit `php -S`; oder sie sagt es dem Menschen, etwa „Die
+Datenbank ist nicht erreichbar.“. Welches du willst, schreibst du in den
+Auftrag. Steht so ein `catch` schon in deinem Projekt, ändert das Kit es nicht
+von selbst: Sag dem Berater, was du siehst, dann behebt Frank es.
+
+Der alte Test einer Seite, die neu aus der Datenbank liest, bekommt die leere
+Datenbank vom Kit dazu; im Terminal steht dann „Stufe 8 braucht jetzt die
+Datenbank: Das Kit gibt sie tests/… mit“. Was der Test prüft, bleibt.
 
 ## 3. Nachsehen, was eingetragen ist
 
@@ -959,6 +990,24 @@ aber schon vorher. Franks „Fix“ entfernte damals die richtige Fehlerbehandlu
 heute fragt dich der Berater im Abschluss danach, und du sagst „nicht weiter
 verfolgen“.
 
+**Ein Fund, den eine andere Stelle abfängt.** Harry und Marv prüfen eine Naht
+nach der anderen und lesen dabei nur die Dateien dieser Naht. Melden sie etwas,
+prüft das Kit es erst gegen (Welle S89): Es zeigt dem Modell, wer diese Dateien
+benutzt und was in deinem Auftrag dazu steht, und fragt, ob ein Mensch den
+Fehler am Programm überhaupt merkt. Ein Beispiel: Harry meldet, die Prüfung
+des Formulars lasse einen Betrag von 0 durch. Das stimmt, aber die Seite ruft
+gleich danach eine zweite Funktion auf, die ihn ablehnt, so wie es im Auftrag
+steht. Im Terminal steht dann:
+
+```text
+Punkt 6: geprüft, ohne Befund; „Betrag 0 wird nicht abgelehnt“ gilt nicht: Die Seite fängt den Fall ab und zeigt …
+```
+
+Du musst dazu nichts tun; wer nachlesen will, findet die Meldung unter
+`notizen/harry/gilt-nicht/`. Merkt es ein Mensch doch, wird daraus ein Fund, und
+im Beutebuch steht hinter „am Programm:“, was er sieht. Ist die Antwort des
+Modells nicht eindeutig, gilt der Fund, und wie immer entscheidet der Test.
+
 **Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
 ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
 `notizen/marv/`), und der Berater fragt dich im Abschluss danach. Lief ihr
@@ -989,6 +1038,11 @@ Der Berater probiert den Fehler zuerst selbst aus und fragt dich dann:
 > **A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt
 > es; **C** — nicht weiter verfolgen.
 
+Soll danach eine Meldung dastehen, schlägt er dir ihren Text gleich mit vor,
+etwa „Der Betrag ist zu groß.“ Gefällt er dir nicht, schreibst du deinen
+eigenen dazu: „A, aber schreib: Bitte höchstens 20 Millionen.“ Aus dem genauen
+Text macht das Modell den Test; mit „eine Meldung“ allein kann es das nicht.
+
 Auf A schreibt er den Fehler in `plans/frankfix.md`, committet ihn und fragt
 dich:
 
@@ -999,7 +1053,9 @@ dich:
 
 Dann schreibt das
 Modell erst einen Test, der den Fehler zeigt; ist der Test ohne Fix nicht rot,
-war es kein Fehler, und es kommt nichts ins Beutebuch. Sonst behebt Frank den
+war es kein Fehler, und es kommt nichts ins Beutebuch. Kommt gar kein Test
+zustande, heißt das nicht, dass der Fehler weg ist: Der Berater sagt es dir,
+beschreibt ihn genauer und versucht es noch einmal. Sonst behebt Frank den
 Fehler, trägt ihn im CHANGELOG ein und setzt ihn im Beutebuch auf erledigt;
 schafft er es nicht, versucht es Axel. Je Fehler dauert das etwa fünf bis
 zwanzig Minuten. Danach sagt dir der Berater in einem Satz, was herauskam,

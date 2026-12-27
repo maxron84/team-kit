@@ -153,6 +153,59 @@ def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
     return f"\n{RUFER}\n" + "\n".join(teile_) if teile_ else ""
 
 
+# Welle S89 (Kit-BL-622): Mit den Aufrufern in jeder Anfrage (Welle S88) dachte Harry doppelt so lang (1319 s statt
+# 672 s für zwölf Punkte), und Marv meldete etwas an einer Funktion, die er nur als Aufrufer sah; der Ort im Fund nannte
+# die Datei der Naht. Jetzt sucht die Rolle ohne sie, und erst ein Fund wird mit ihnen und dem Auftrag gegengeprüft.
+GEGENPROBE = """Du prüfst einen Fund aus {projekt} gegen. Wer ihn meldete, sah nur die Dateien der Naht, nicht, wer sie benutzt, und nicht den Auftrag des Menschen. Unten stehen der Fund, die Dateien, wie sie jetzt sind, wer sie benutzt und was der Auftrag dazu sagt.
+
+Regeln:
+- Es geht nur um diesen einen Fund. Such keinen neuen.
+- Geh den Weg seiner Eingabe durch das Programm: vom Aufrufer, wo sie hereinkommt, bis zu dem, was der Mensch am Ende sieht.
+- Er gilt, wenn jemand ihn so am Programm merkt oder auslösen kann: eine falsche Ausgabe, ein Absturz, verlorene, falsche oder fremde Daten.
+- Er gilt nicht, wenn eine andere Stelle den Fall abfängt oder so behandelt, wie es im Auftrag steht, oder wenn er etwas verlangt, das dem Auftrag widerspricht. Dass sich eine Funktion für sich allein anders verhalten könnte, reicht nicht.
+- Antworte mit genau einer Zeile, sonst nichts:
+GILT: <was jemand am Programm merkt, in einem Satz>
+GILT NICHT: <was den Fall abfängt oder welcher Satz des Auftrags dagegen steht, in einem Satz>"""
+GEGENPROBE_ZEICHEN = 6000  # die Punkte des Auftrags zusammen
+GEGENPROBE_DENKSTUFE = "medium"
+_GILT = re.compile(r"^[*_`\s]*GILT( NICHT)?[*_`]*\s*:(?:[*_`]+(?=\s))?\s*(\S.*)$", re.MULTILINE)
+
+
+def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
+    """Die Anfrage GEGENPROBE zu einem Fund (meldung: sein Text), oder leer, wenn niemand die Dateien benutzt und der
+    Plan keinen Punkt der Schnittstelle zu ihnen trägt: Dann sah die Rolle schon alles."""
+    import zusagen  # spät: zusagen lädt frank wie dieses Modul
+    aufrufer = rufer(wurzel, inhalte)
+    pfade = [*inhalte, *re.findall(r"^--- (\S+) ---$", aufrufer, re.MULTILINE)]
+    try:
+        punkte_ = zusagen._punkte(wurzel, plan, [], pfade)
+    except (OSError, UnicodeDecodeError):
+        punkte_ = []
+    if not aufrufer and not punkte_:
+        return ""
+    sprache = _sprache(list(inhalte))
+    auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or "(nichts zu diesen Dateien)"
+    return "\n\n".join([
+        GEGENPROBE.format(projekt=f"einem {sprache.projekt}-Projekt"), f"=== DER FUND ===\n{meldung.strip()}",
+        "=== DATEIEN DER NAHT ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
+                                              for pfad, inhalt in inhalte.items()).rstrip("\n"),
+        (aufrufer.strip("\n") if aufrufer else "=== WER DIESE DATEIEN BENUTZT ===\nNiemand im Programm."),
+        f"=== WAS DER AUFTRAG DAZU SAGT ===\n{auftrag}"]) + "\n"
+
+
+def gegenprobe_lesen(text):
+    """(gilt, Satz) aus der Antwort auf GEGENPROBE; None, wenn sie keine Zeile GILT oder GILT NICHT trägt oder beide."""
+    treffer = _GILT.findall(text.replace("\r\n", "\n"))
+    if len({nicht for nicht, _ in treffer}) != 1:
+        return None
+    nicht, satz = treffer[-1]
+    satz = " ".join(satz.split())
+    for marke in ("**", "*", "`"):  # eine ohne Gegenstück umschloss die ganze Zeile
+        if satz.count(marke) % 2:
+            satz = satz.removesuffix(marke) if satz.endswith(marke) else satz.removeprefix(marke)
+    return not nicht, satz.strip()
+
+
 TEIL = ("=== TEIL {k} VON {n} ===\nDer Auftrag blieb zweimal ohne Antwort; dieser Teil zeigt nur {was}. Melde einen "
         "Fund nur, wenn er in diesem Teil steckt.\n")
 
@@ -477,6 +530,17 @@ def vermutung(rolle, plan, i, punkt, antwort, grund):
     return pfad
 
 
+def gilt_nicht_ablegen(rolle, plan, i, punkt, antwort, satz):
+    """Was die Gegenprobe verwarf, als Notiz <Notizordner>/<rolle>/gilt-nicht/<Plan>-punkt-<i>.md; liefert den Pfad.
+    Ein eigener Ordner: Der Mensch entscheidet darüber nicht, darum lesen ihn weder fakten noch frankfix."""
+    pfad = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / rolle / "gilt-nicht"
+    pfad = pfad / f"{Path(plan).stem}-punkt-{i}.md"
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(f"# Gilt nicht, {NAME[rolle]} lokal: Punkt {i} aus {plan}\n\nGrund: {satz}\n\n## Punkt\n\n"
+                    f"{punkt}\n\n## Antwort\n\n{antwort.strip()}\n", encoding="utf-8", newline="\n")
+    return pfad
+
+
 def aus_teilen(letzte):
     """Ein Ergebnis für den Punkt aus den Teilen (K25, BL-34); letzte: je Teil (Ergebnis oder None, Grund) seines
     letzten Versuchs. Ein Fund in einem Teil gilt für den ganzen Punkt; sonst die erste Antwort nicht in Form, sonst
@@ -551,10 +615,39 @@ def suche(url, modell, text):
     return versuche
 
 
+def gegenprobe(wurzel, rolle, plan, i, url, meldung, inhalte):
+    """Welle S89 (Kit-BL-622): Ein Fund (meldung) mit den Aufrufern und dem Auftrag gegengeprüft, eine Anfrage
+    (anfrage_gegenprobe) mit eigener Zeile im Protokoll, Quelle <Plan>#punkt-<i>-gegenprobe. Liefert (gilt, Satz). Ohne
+    Aufrufer und Auftrag, ohne Antwort, mit einer nicht in Form oder zu groß für ein Modell gilt der Fund, ohne Satz:
+    Dann entscheidet wie bisher der Test."""
+    text = anfrage_gegenprobe(wurzel, plan, meldung, inhalte)
+    modell = bauauftrag.modell_fuer(text) if text else None
+    if modell is None:
+        return True, ""
+    start, erg, grund, laden_s = time.monotonic(), None, "", None
+    try:
+        with openrouter.sitzung(url) as sitzung:
+            laden_s = sitzung.modell(modell)
+            erg = openrouter.auftrag(url, modell, text, denkstufe=GEGENPROBE_DENKSTUFE,
+                                     max_tokens=lmsteuerung.FENSTER[modell] - bauauftrag.schaetze(text))
+    except lmrest.AntwortUnbrauchbar as e:
+        grund = f"Antwort unbrauchbar: {e}"
+    urteil = gegenprobe_lesen(erg.text) if erg is not None else None
+    if erg is not None and urteil is None:
+        grund = "Antwort nicht in Form: weder GILT noch GILT NICHT"
+    zahlen = {} if erg is None else {k: getattr(erg, k, None) for k in ("einlesen_s", "erzeugen_s", "prompt_token",
+                                                                       "ausgabe_token", "denk_token")}
+    protokoll.anhaengen(Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen"), art=rolle,
+                        quelle=f"{plan}#punkt-{i}-gegenprobe", modell=modell, ergebnis="fehler" if grund else "ok",
+                        grund=grund, exit=0, sekunden=round(time.monotonic() - start, 2), laden_s=laden_s, **zahlen)
+    return urteil or (True, "")
+
+
 def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
     """Ein Fokus-Punkt (K23): (Art, Text), Art fund, ohne, vermutung, ungeprueft oder an_menschen (K25: auch in Teilen
-    ohne Antwort). Ein Fund steht erst im Beutebuch und wird zum Auftrag für Frank; ohne roten Test nimmt der Lauf
-    ihn wieder heraus."""
+    ohne Antwort). Was die Rolle meldet, prüft seit Welle S89 erst gegenprobe gegen; hält es nicht, ist der Punkt ohne
+    Befund, mit dem Grund. Ein Fund steht dann im Beutebuch und wird zum Auftrag für Frank; ohne roten Test nimmt der
+    Lauf ihn wieder heraus."""
     wurzel = Path(wurzel)
     eigene = dateien(punkt, geaendert, wege.endungen(wege.stack_oder_python(wurzel)))
     if not eigene:
@@ -565,9 +658,9 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
     except UnicodeDecodeError as e:
         return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
     diff = funktionskoepfe(diff, alte_inhalte(wurzel, von, eigene), inhalte)  # Welle S73 (Kit-BL-573)
-    # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet
-    schon = rufer(wurzel, inhalte)  # Welle S88 (Kit-BL-615), auch in Teilen
-    schon += gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
+    # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet. Die Aufrufer
+    # (rufer, Welle S88) stehen seit Welle S89 nur in der Gegenprobe eines Funds (Kit-BL-622)
+    schon = gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
     text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
     text += schon
     modell = bauauftrag.modell_fuer(text)
@@ -618,9 +711,13 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
     gleich = doppel((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"), fund, eigene)
     if gleich:
         return "vermutung", f"Doppel von {gleich}: {vermutung(rolle, plan, i, punkt, erg.text, f'Doppel von {gleich}')}"
+    gilt, satz = gegenprobe(wurzel, rolle, plan, i, url, erg.text, inhalte)  # Welle S89 (Kit-BL-622)
+    if not gilt:
+        gilt_nicht_ablegen(rolle, plan, i, punkt, erg.text, satz)
+        return "ohne", f"geprüft, ohne Befund; „{fund['titel']}“ gilt nicht: {satz}"
     hm = next_id(wurzel)
-    neu = block(hm, rolle, fund, eigene, ziel(hm, eigene), f"lokal (werkbank.py {rolle}), Punkt {i} aus {plan}",
-                ort_namen(fund, inhalte))
+    stelle = f"lokal (werkbank.py {rolle}), Punkt {i} aus {plan}" + (f"; am Programm: {satz}" if satz else "")
+    neu = block(hm, rolle, fund, eigene, ziel(hm, eigene), stelle, ort_namen(fund, inhalte))
     buch = wurzel / frank.BEUTEBUCH
     buch.write_text(anhaengen(buch.read_text(encoding="utf-8"), neu), encoding="utf-8", newline="\n")
     try:

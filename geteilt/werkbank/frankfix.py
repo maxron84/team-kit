@@ -59,6 +59,13 @@ weg_reproducer den Weg: Ist der Fund bewiesen behoben (doppel.beweis), die Frage
 --setzen, das ihn auch aus dieser Datei nimmt; sonst die Reproschritte ausprobieren und dann überholt oder ein
 Frank-Fix mit neuem Test. vorpruefung macht dieselbe Prüfung ohne zu schreiben; stand nennt den Lauf erst, wenn sie
 besteht.
+
+Welle S89 (Kit-BL-625): Ein Block verspricht eine Meldung nur mit ihrem Text. In der Probe zu `Feld N` stand in der
+Erwartung nur „mit 422 und einer Meldung“; dreimal lehnte der Gegenleser den Test ab, weil er verlangte, was der Block
+nicht zusagt, oder nicht prüfte, wovon die Meldung handelt. Nach 188 s stand da „kein Fund“, und der Fehler des
+Menschen war aus der Datei. Die beiden Fehler mit genauem Text oder Wert behob Frank im ersten Versuch. Jetzt hält
+ohne_text den Block vor dem Lauf an, auch über vorpruefung in stand, und kommt trotzdem kein Test zustande, sagt der
+Lauf, dass der Fehler nicht widerlegt ist und was der Berater tut.
 """
 import os
 import re
@@ -91,6 +98,15 @@ GEPRUEFT = "Geprüft:"
 FREIGABE = "Geänderte Datei:"  # Welle S70 (Kit-BL-567)
 _FUND = re.compile(r"Fund:\s*(HM-\d+)\s*")
 _FREIGABE = re.compile(r"(?:-\s*)?Ge(?:ä|ae)nderte Datei:\s*`?([^\s`]+)`?\s*")
+# Welle S89 (Kit-BL-625): „eine Meldung“, auch mit bis zu drei Wörtern dazwischen, und was als ihr Text gilt
+_MELDUNG = re.compile(r"\bein(?:e|en|em|er)?\s+(?:[\w-]+,?\s+){0,3}?"
+                      r"(?:\w*meldung|\w*hinweis|\w*warnung|Fehlertext)\b", re.IGNORECASE)
+_ZITAT = re.compile(r"„[^“”\"]+[“”\"]|\"[^\"]+\"|»[^«]+«")
+_WORTE = re.compile(r"[^\W\d_]{2,} [^\W\d_]{2,}")
+OHNE_TEST = ("Es gibt keinen Test, der Fehler ist also weder gezeigt noch widerlegt; sag das dem Menschen. Dann "
+             "fasst du Reproschritte und Erwartung genauer, mit dem Text oder Wert, der dastehen soll, schreibst den "
+             "Block neu in {pfad} und fährst den Frank-Fix noch einmal. Entsteht wieder kein Test, behebt ihn die "
+             "nächste Kaskade (Kit-BL-625).")
 AUFRUF = "Aufruf: werkbank.py frankfix [--verwerfen <notiz oder HM-n>] [--geprueft <notiz>]"
 
 
@@ -204,9 +220,28 @@ def lesen(wurzel):
     return liste
 
 
+def ohne_text(block):
+    """Welle S89 (Kit-BL-625): die Stelle der Erwartung, die eine Meldung verspricht, ohne ihren Text zu nennen (etwa
+    „einer Meldung“), sonst "". Als Text gilt, was nach der Zusicherung in Anführungszeichen steht, außerhalb von
+    Code, oder nach der Meldung in Backticks mit mehr als einem Wort."""
+    m = re.search(r"^- \*\*Erwartung\*\*:(.*?)(?=^- \*\*|\Z)", block, re.MULTILINE | re.DOTALL)
+    rest = re.sub(r"^\s*Zusicherung\s+(?:\"[^\"]*\"|„[^“”\"]*[“”\"])\s*:?", "", m.group(1)) if m else ""
+    frei = re.sub(r"`[^`]*`", lambda c: "`" * len(c.group(0)), rest)  # Code gleich lang ausblenden
+    stelle = _MELDUNG.search(frei)
+    if not stelle or _ZITAT.search(frei) or any(
+            c.start() > stelle.start() and _WORTE.search(c.group(0)) for c in re.finditer(r"`[^`]*`", rest)):
+        return ""
+    return " ".join(stelle.group(0).split())
+
+
 def quelle(wurzel, eintrag):
     """(Block, Rolle) eines Fehlers: aus einer Notiz ihr Block unter ## Antwort und harry oder marv, sonst der Block
-    der Datei und mensch."""
+    der Datei und mensch. Ein Block des Beraters, der eine Meldung ohne ihren Text verspricht, gilt nicht (S89)."""
+    stelle = ohne_text(eintrag.get("block", ""))
+    if stelle:
+        raise FrankfixFalsch(f"die Erwartung verspricht „{stelle}“, nennt aber ihren Text nicht; so entsteht kein "
+                             "Test. Schreib den Text in „…“ dazu, etwa „Der Betrag ist zu groß.“, committe und sag "
+                             "ihn dem Menschen (Kit-BL-625)")
     if eintrag["art"] == "block":
         return eintrag["block"], "mensch"
     notiz = Path(eintrag["notiz"])
@@ -734,8 +769,10 @@ def main(werte=None, wurzel=None):
         if hm is None:
             ergebnis = EXIT_NICHT
             satz = f"kein Fund: {meldung.strip().splitlines()[0][:300] if meldung.strip() else 'kein roter Test'}"
-            print(f"Fehler {i} ({name}): {satz}. Ohne roten Test kommt nichts ins Beutebuch; sag dem Menschen, was "
-                  "der Test zeigte (Kit-BL-552).")
+            ohne = "kein Test geschrieben" in meldung and fakten.ungeprueft(meldung) and not eintrag["notiz"]
+            print(f"Fehler {i} ({name}): {satz}. " + (
+                OHNE_TEST.format(pfad=pfad()) if ohne else  # Welle S89 (Kit-BL-625)
+                "Ohne roten Test kommt nichts ins Beutebuch; sag dem Menschen, was der Test zeigte (Kit-BL-552)."))
             print(meldung[-1500:], file=sys.stderr)
         else:
             code, f_meldung, status = beheben(wurzel, hm)

@@ -576,7 +576,8 @@ def test_der_testschreiber_in_php(tmp_path):
                  "seite(\"/<name>.php\", get={…}, post={…}, db=db)", "&lt;", "(Kit-BL-599)"):
         assert teil in vorlage, teil
     assert frank.testschreiber(["src/logik/geld.php"]) is frank.TESTSCHREIBER_PHP
-    assert abnahmetest.REGELN_PHP in frank.TESTSCHREIBER_PHP and "LM Studio" not in frank.TESTSCHREIBER_PHP
+    regeln = abnahmetest.REGELN_PHP.replace(frank.OHNE_DATENBANK, frank.FUND_OHNE_DATENBANK)  # Welle S89 (Kit-BL-621)
+    assert regeln in frank.TESTSCHREIBER_PHP and "LM Studio" not in frank.TESTSCHREIBER_PHP
 
 
 def test_der_testschreiber_liest_was_die_datei_laedt(tmp_path):

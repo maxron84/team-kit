@@ -30,6 +30,7 @@ import lmsteuerung
 import openrouter
 import protokoll
 import selbstpruefung
+import testdatenbank
 import wege
 import wissen
 from modellwahl import MODELL_GROSS
@@ -847,6 +848,13 @@ def _js_vorlage_fehler(zaun, neu, sprache):
     return []
 
 
+STILLES_CATCH = ("Zeile {zeile} des Codes: catch ({arten}) macht still weiter; ist die Datenbank nicht erreichbar, "
+                 "sähe der Mensch eine leere Seite, als wären seine Daten weg. Nimm das catch weg, dann endet der "
+                 "Aufruf mit 500 und der Fehler steht im Terminal des Servers (Karte fehler), oder sag dem Menschen, "
+                 "was nicht geht: im Block ein Text oder ein Merker wie $db_fehler = true;, den die Seite zeigt. Ein "
+                 "Test, der dafür eine Datenbank braucht, bekommt sie vom Kit (Kit-BL-621)")
+
+
 def _php_vorlage_fehler(zaun, neu, sprache):
     """Die Fehler einer Vorlage in PHP (Welle S84a, Kit-BL-582): der Zaun nicht der der Stufe (php, bei einem Stil css),
     leer; eine neue Datei oder eine Seite beginnt mit <?php; der Code besteht php -l (phpteile.syntaxfehler); eine
@@ -864,9 +872,11 @@ def _php_vorlage_fehler(zaun, neu, sprache):
     syntax = phpteile.syntaxfehler(code if offen else "<?php " + code)  # auf derselben Zeile: die Zeilen bleiben
     if syntax:
         return [f"der Code besteht php -l nicht: {syntax}"]
-    if sprache.seite:
-        return []
     try:
+        still = [STILLES_CATCH.format(zeile=z, arten=" | ".join(arten))  # Welle S89 (Kit-BL-621)
+                 for z, arten in phpteile.stille_faenge(code if offen else "<?php " + code)]
+        if still or sprache.seite:
+            return still
         alle = phpteile.teile(phpteile._mit_kopf(code))
     except phpteile.TeilFalsch as e:
         return [str(e)]
@@ -1725,12 +1735,65 @@ def spuren_satz(allein, neu, von):
             "bleiben, wie sie sind.")
 
 
+def _ohne_datenbank(wurzel, stufen, datei, faelle, ausgabe, angepasst):
+    """Welche der roten Fälle der Datei scheitern, weil sie kein db= mitgeben (testdatenbank.fehlt)."""
+    ohne = []
+    for f in faelle:
+        fehlt = testdatenbank.fehlt(ausgabe, f)
+        if fehlt is None:  # sein Abschnitt steht nicht mehr in der gekürzten Ausgabe: den Fall allein fahren
+            fehlt = testdatenbank.fehlt(selbstpruefung.tests_gruen(wurzel, stufen, [_fall(datei, f)], angepasst)[1], f)
+        ohne += [f] if fehlt else []
+    return ohne
+
+
+def datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst):
+    """Welle S89 (Kit-BL-620): die roten Fälle, die scheitern, weil sie kein db= mitgeben (_ohne_datenbank), bekommen
+    eine leere Datenbank (testdatenbank.mitgeben), wenn sie damit vor der Stufe grün sind und es ihnen nach ihr nicht
+    mehr an der Datenbank fehlt. Bleibt einer rot, dann aus dem wahren Grund, und den sieht danach das Modell. Die
+    Fassung liegt wie ein angepasster roter Test unter <planstamm>/stufe-<n>/<Pfad>, s["bestand"] nennt sie, angepasst
+    trägt sie. Liefert die Dateien, die es so angepasst hat; das Modell fragt niemand, und der Auftrag muss sie nicht
+    nennen: Was der Test prüft, bleibt Zeichen für Zeichen."""
+    getan = []
+    for datei, faelle in rot.items():
+        alt, wahl = angepasst.get(datei) or (Path(wurzel) / datei).read_text(encoding="utf-8"), None
+        geht = [f for f in faelle if f and testdatenbank.mitgeben(alt, [f]) is not None]
+        ohne = _ohne_datenbank(wurzel, stufen, datei, geht, ausgabe, angepasst)
+        for schema in (False, True) if ohne else ():
+            neu = testdatenbank.mitgeben(alt, ohne, schema)
+            mit, ziele = {**angepasst, datei: neu}, [_fall(datei, f) for f in ohne]
+            if not selbstpruefung.tests_gruen(wurzel, stufen[:-1], ziele, mit)[0]:
+                continue
+            gruen, danach = selbstpruefung.tests_gruen(wurzel, stufen, ziele, mit)
+            if gruen:
+                wahl = neu
+                break
+            if wahl is None and not _ohne_datenbank(wurzel, stufen, datei, _rote_faelle(danach).get(datei, []), danach,
+                                                    mit):
+                wahl = neu
+        if wahl is None:
+            continue
+        angepasst[datei] = wahl
+        quelle = Path(wurzel) / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
+        quelle.parent.mkdir(parents=True, exist_ok=True)
+        quelle.write_text(wahl, encoding="utf-8", newline="\n")
+        if datei not in s.setdefault("bestand", []):
+            s["bestand"].append(datei)
+        getan.append(datei)
+    return getan
+
+
+def datenbank_satz(s, dateien):
+    return (f"Stufe {s['nr']} braucht jetzt die Datenbank: Das Kit gibt sie {', '.join(dateien)} mit (with datenbank() "
+            "as db:, db=db); was der Test prüft, bleibt (Kit-BL-620)")
+
+
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     """Welle S29 (Kit-BL-453): die vorhandenen Tests der Datei der Stufe s (bestand_tests) gegen die Vorlagen bis zu
     ihr, mit den Fassungen aus angepasst (Pfad: Text) aus früheren Stufen. Grün: (0, ""). Rot, und der Auftrag nennt
     jede rote Testdatei: Der Testschreiber passt ihre roten Fälle an (anfrage_bestand, bestand_lesen, MODELL), die
     Fassung liegt unter <planstamm>/stufe-<n>/<Pfad>, s["bestand"] nennt sie, angepasst trägt sie; (0, Satz). Nennt
-    er eine nicht: (7, Satz) mit dem Weg. Gelingt eine Fassung nicht: (6, Satz)."""
+    er eine nicht: (7, Satz) mit dem Weg. Gelingt eine Fassung nicht: (6, Satz). Fälle, denen nur die Datenbank fehlt,
+    bekommen sie vorher vom Kit (datenbank_mitgeben, Welle S89)."""
     wurzel = Path(wurzel)
     tests = bestand_tests(wurzel, a, schnitt, s["nr"])
     if not tests:
@@ -1742,6 +1805,10 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     rot = _rote_faelle(ausgabe)
     if not rot:
         return 6, f"vorhandene Tests der Datei rot gegen die Vorlage: {_rot_kern(ausgabe)}"
+    mit_db = datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst)  # Welle S89 (Kit-BL-620)
+    if mit_db:
+        code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)
+        return code, "; ".join(x for x in (datenbank_satz(s, mit_db), satz) if x)
     fremd = [d for d in rot if d not in a["text"]]
     if fremd:
         faelle = ", ".join(f"{d}::{f}" if f else d for d in fremd for f in (rot[d] or [""]))
@@ -1773,9 +1840,10 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         quelle = wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
         quelle.parent.mkdir(parents=True, exist_ok=True)
         quelle.write_text(neu, encoding="utf-8", newline="\n")
-        s.setdefault("bestand", []).append(datei)
-    return 0, (f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(s['bestand'])} (der Auftrag nennt "
-               "sie; Kit-BL-453)")
+        if datei not in s.setdefault("bestand", []):
+            s["bestand"].append(datei)
+    return 0, (f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(rot)} (der Auftrag nennt sie; "
+               "Kit-BL-453)")
 
 
 # Welle S47 (Kit-BL-496, Kit-BL-500)
@@ -1819,13 +1887,14 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     Quelle #vorab-<n>), texte ändert sich an Ort und Stelle, und der Plan wird neu geschrieben; ein neuer Text, mit dem
     ein Stück aus der Schnittstelle in keiner Vorlage mehr steht, ist nicht in Form (wortlaut_fehler, der nächste
     Versuch nennt es). Bleibt es rot, merkt es sich die Fälle mit dem Kern (_woran) und prüft die nächste Stufe.
-    Liefert (0, "") oder (7, Satz) mit allen Stufen auf einmal.
+    Liefert (0, "") oder (7, Satz) mit allen Stufen auf einmal. Einen Fall, dem nur die Datenbank fehlt, legt es dem
+    Modell nicht vor: Er bekommt sie vom Kit (datenbank_mitgeben, Welle S89, Kit-BL-620).
 
     Im Feld (Kaskade 10, 2026-12-16/17) hielt plan je Lauf an einer Stufe, erst nach 18 bis 37 Minuten, wenn ihr
     Abnahmetest schon geschrieben war; jeder neue Lauf schnitt anders. Eine der Vorlagen ließ eine zweite Meldung
     auf stderr durch, die ein alter Test zu Recht nicht zuließ."""
     wurzel, sprache = Path(wurzel), a.get("sprache", PY)
-    gesehen, offen = set(), []
+    gesehen, offen, angepasst = set(), [], {}
     stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, sprache)  # Kit-BL-565
 
     def fehlen(liste):
@@ -1844,11 +1913,14 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
         runden = VORAB_RUNDEN
         while tests:
             stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], texte[:i + 1])]
-            gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests)
+            gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
             rot = {} if gruen else _rote_faelle(ausgabe)
+            if datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst):  # Welle S89 (Kit-BL-620)
+                (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+                continue
             neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen] for d in rot if d not in a["text"]}
             neu = {d: faelle for d, faelle in neu.items() if faelle}
-            allein = selbstpruefung.allein_gruen(wurzel, stufen, sorted(neu)) if neu else []
+            allein = selbstpruefung.allein_gruen(wurzel, stufen, sorted(neu), angepasst) if neu else []
             faelle = [_fall(d, f) for d in sorted(neu) if d not in allein for f in neu[d]]
             if not faelle:
                 break
@@ -2522,7 +2594,10 @@ def _lauf(wurzel, a, url, notizen, stand):
     code, satz = bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus)
     if code != 0:
         return code, f"Plan geschrieben: {a['plan']}; {satz}"
-    angepasst, saetze = {}, []
+    # Welle S89 (Kit-BL-620): die Tests, denen bestand_vorab die Datenbank mitgab, gelten so für alle Stufen
+    angepasst = {d: (wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / d).read_text(encoding="utf-8")
+                 for s in schnitt for d in s.get("bestand", ())}
+    saetze = [datenbank_satz(s, s["bestand"]) for s in schnitt if s.get("bestand")]
     for s in schnitt:
         # Welle S13a (BL-410): was der Testschreiber über den Ablauf der Stufe wissen muss, schon beim ersten Test
         hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
