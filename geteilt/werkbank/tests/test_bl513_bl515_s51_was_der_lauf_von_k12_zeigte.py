@@ -253,9 +253,10 @@ def test_das_briefing_sagt_es():
     if not pfad.is_file():
         pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
     text = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Was das Programm danach wörtlich ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für "
-            "Zeichen im Code des Plans. Fällt ein Text weg, sagst du es im selben Satz (etwa: die Meldung „…“ "
-            "erscheint nicht mehr); den sucht `plan` nicht (Kit-BL-515).") in text
+    assert ("Was das Programm danach wörtlich ausgibt, steht dort in Anführungszeichen, etwa „Die Liste ist leer.“, "
+            "nur der Text selbst, ohne Punkte davor oder danach (Kit-BL-647): `plan` sucht jeden solchen Text Zeichen "
+            "für Zeichen im Code des Plans. Fällt ein Text weg, sagst du es im selben Satz (etwa: die Meldung „Die "
+            "Liste ist leer.“ erscheint nicht mehr); den sucht `plan` nicht (Kit-BL-515).") in text
     assert ("oder endest du nach 30 Minuten ohne Anfrage von selbst (Kit-BL-514), entlädt das Kit dein Modell") in text
     assert ("Auch das Kit nicht: Eine Meldung legt `{{RUF}}kit-melden{{ENDUNG}}` dort ab. Mit dem Commit, den es dabei "
             "macht, ist sie beim Kit angekommen. Das Kit-Repo pushst du nie, und du schlägst es dem Menschen auch "

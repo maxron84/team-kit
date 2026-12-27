@@ -7,7 +7,8 @@ import bausteine
 
 def test_zahl_json_flutter_machine(tmp_path, monkeypatch):
     """_zähl_json erkennt Flutter-Machine-Format (HM-231): Die Schlüssel gesammelt, bestanden,
-    gescheitert, fehler, uebersprungen spiegeln die durchgeführten Tests wider."""
+    gescheitert, fehler, uebersprungen spiegeln die durchgeführten Tests wider. Seit Welle S92 über den Stack dart:
+    flutter fährt pytest (Kit-BL-396)."""
     zeilen = [
         {"event": "testStart", "test": {"name": "test one", "suite": {"id": 1, "name": "suite"}}},
         {"event": "testDone", "id": "1", "result": "success", "hidden": False},
@@ -23,7 +24,7 @@ def test_zahl_json_flutter_machine(tmp_path, monkeypatch):
 
     monkeypatch.setattr(bausteine, "pruefe", pruefe)
 
-    ergebnis = bausteine.abnahme(tmp_path, ["test/"], stack="flutter")
+    ergebnis = bausteine.abnahme(tmp_path, ["test/"], stack="dart")
 
     assert ergebnis["gesammelt"] == 4
     assert ergebnis["bestanden"] == 1

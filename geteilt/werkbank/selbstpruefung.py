@@ -9,6 +9,7 @@ from pathlib import Path
 
 import bashteile
 import bausteine
+import dartteile
 import jsteile
 import kitpfade
 import phpteile
@@ -20,6 +21,16 @@ MIN_BUCHSTABEN = 3
 AUSGABE_ZEICHEN = 2000
 RAND = " \t'\",;:."
 _ZITAT = re.compile("\u201e([^\u201e\u201c]+)\u201c")
+# Welle S92 (Kit-BL-647): In der Probe einer App schrieb der Berater jede Beschriftung als „…Hinzufügen…", mit den
+# Punkten aus dem Muster „…“ seines Briefings und am Ende mit einem geraden Zeichen; in der nächsten Probe stand jede
+# ganz in geraden Zeichen ("Eintragen"). plan sah darin keinen Text und suchte keinen, und das Modell hätte die Punkte
+# in die App gebaut.
+_OFFEN = re.compile("\u201e([^\u201e\u201c]*)(\u201c?)")
+_ANDERS = re.compile('(?<![^\\s(/\u2014\u2013-])"(?=[^\\s"])[^"]*[^\\s"]"(?=[\\s.,;:!?)/]|$)'
+                     "|\u201c[^\u201e\u201c\u201d]+\u201d|\u00bb[^\u00ab\u00bb]+\u00ab")
+_VERDECKT = re.compile("`[^`]*`|\u201e[^\u201e\u201c]*\u201c")
+_CODE_DAVOR = re.compile(r"=\s*$|\w\($")  # titel = "Neu", rufe("Neu")
+_MUSTERPUNKTE = re.compile(r"(?:\u2026|\.{3})(?=[^\s.\u2026])(.*?)(?:\u2026|\.{3})?", re.S)
 # Welle S72 (Kit-BL-572): ein Platzhalter für einen Wert, <name> wie bisher oder {name} wie in einer f-Zeichenkette;
 # in {…} ohne Leerraum und ohne Anführungszeichen, damit ein Text wie {"ok": true} keiner ist. Im Feld (Kaskade 7)
 # zitierte der Auftrag „Rang {i}. {name}: {punkte} Punkte“, der Code schrieb f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte",
@@ -68,6 +79,71 @@ def _satz(maskiert, anfang, ende):
     return maskiert[von:grenze.start() if grenze else len(maskiert)]
 
 
+def _richten(text):
+    """Die Zitate in text (ein Punkt der Liste oder ein Absatz) in der Form, die _ZITAT liest: Schließt ein Zitat nicht
+    mit \u201c, gilt das erste gerade Zeichen (") oder \u201d danach als sein Ende, außerhalb von Backticks und vor dem
+    nächsten \u201e. Ein Text ganz in geraden Zeichen, in \u201c…\u201d oder in »…« zählt genauso (_ANDERS), wenn er
+    außerhalb von Backticks steht und kein Stück Code ist (_CODE_DAVOR, dazu alles in {…}). Drei Punkte am Anfang, an
+    denen das Wort klebt, fallen weg, dann auch die am Ende; ein Text wie „… und 5 weitere“ oder „Lädt…“ bleibt, wie
+    er ist."""
+    def zitat(inhalt):
+        punkte = _MUSTERPUNKTE.fullmatch(inhalt)
+        return "\u201e" + (punkte.group(1) if punkte else inhalt) + "\u201c"
+
+    def eins(m):
+        inhalt, rest = m.group(1), ""
+        if not m.group(2):
+            ende = next((z.start() for z in re.finditer('["\u201d]', inhalt)
+                         if inhalt.count("`", 0, z.start()) % 2 == 0), None)
+            if ende is None:
+                return m.group(0)
+            inhalt, rest = inhalt[:ende], inhalt[ende + 1:]
+        return zitat(inhalt) + rest
+
+    text = _OFFEN.sub(eins, text)
+    maske = _VERDECKT.sub(lambda m: "x" * len(m.group(0)), text)
+    teile, vorne = [], 0
+    for m in _ANDERS.finditer(maske):
+        davor = maske[:m.start()]
+        if davor.count("{") <= davor.count("}") and not _CODE_DAVOR.search(davor):
+            teile += [text[vorne:m.start()], zitat(text[m.start() + 1:m.end() - 1])]
+            vorne = m.end()
+    return "".join(teile) + text[vorne:]
+
+
+_NEUER_PUNKT = re.compile(r"\s*(?:[-*+]|\d+[.)])\s")
+
+
+def zitate_richten(rumpf):
+    """Welle S92 (Kit-BL-647): der Rumpf eines Auftrags, in dessen Schnittstelle (Abschnitt wie bei wortlaut) jeder
+    Text in Anführungszeichen so steht, wie er gemeint ist (_richten); Zäune und alles außerhalb bleiben gleich, auch
+    die Zahl der Zeilen. Den Auftrag selbst ändert das nicht; der Plan trägt die gerichtete Fassung."""
+    zeilen, block, drin, zaun = rumpf.replace("\r\n", "\n").split("\n"), [], False, None
+
+    def abschliessen():
+        for i, zeile in zip(block, _richten("\n".join(zeilen[i] for i in block)).split("\n")):
+            zeilen[i] = zeile
+        block.clear()
+
+    for i, zeile in enumerate(zeilen):
+        if zaun is not None:
+            if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
+                zaun = None
+        elif not drin:
+            drin = zeile.strip() == SCHNITTSTELLE or zeile.startswith(SCHNITTSTELLE + " ")
+        elif zeile.startswith("## "):
+            break
+        elif _ZAUN.match(zeile):
+            abschliessen()
+            zaun = _ZAUN.match(zeile).group(1)
+        else:
+            if not zeile.strip() or _NEUER_PUNKT.match(zeile):
+                abschliessen()
+            block.append(i)
+    abschliessen()
+    return "\n".join(zeilen)
+
+
 def _zitate(zeilen):
     """Jeder Text in \u201e…\u201c in den Zeilen als (zitat, Text), Leerraum zu einem Leerzeichen, ab drei Zeichen
     ohne Leerraum. Seit Welle S51 (Kit-BL-515) ohne ein Zitat in einem Satz, der sagt, dass ein Text wegfällt
@@ -95,9 +171,10 @@ def wortlaut(rumpf):
     S87 ohne ein Beispiel) und jede
     Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes Stück ohne die Zeichen aus RAND am Rand und ab
     MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art, etwa beispiel, zählen nicht. Liste in der Folge
-    des Auftrags, jedes Paar einmal; ohne den Abschnitt leer."""
+    des Auftrags, jedes Paar einmal; ohne den Abschnitt leer. Gelesen wird die gerichtete Fassung (zitate_richten,
+    seit Welle S92)."""
     stuecke, prosa, drin, zaun, art = [], [], False, None, ""
-    for zeile in rumpf.replace("\r\n", "\n").split("\n"):
+    for zeile in zitate_richten(rumpf).split("\n"):
         if zaun is not None:
             if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
                 zaun = None
@@ -138,7 +215,7 @@ def dateien(rumpf):
             for m in _ZITAT.finditer(text):
                 je.setdefault(" ".join(m.group(1).split()), set()).add(datei.group(1))
 
-    for zeile in rumpf.replace("\r\n", "\n").split("\n"):
+    for zeile in zitate_richten(rumpf).split("\n"):
         if zaun is not None:
             if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
                 zaun = None
@@ -217,14 +294,16 @@ def naechster_name(name, namen_):
 _ZAUN_GANZ = re.compile(r"^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
 
 
-def namen_richten(text, namen_, bekannt=frozenset(), maske=None):
+def namen_richten(text, namen_, bekannt=frozenset(), maske=None, ueberall=False):
     """Welle S87 (Kit-BL-612): text mit jedem Namen einer Funktion im Code, der einen Namen aus namen_ knapp verfehlt
     (naechster_name), durch diesen ersetzt. Gelesen wird der Code in den Zäunen über maske(code), seine Maske (gleich
     lang, Zeichenketten und Kommentare als Leerzeichen): Ein Name zählt vor einer Klammer, ohne $, -> und :: davor; so
     bleibt etwa der Name einer Tabelle im SQL (INSERT INTO eintrag (…)) unberührt. Ersetzt wird im Code an genau
     diesen Stellen, außerhalb der Zäune nur die Form name(. Ohne maske oder ohne Maske eines Codes ändert sich daran
     nichts. Ein Name aus bekannt (etwa aus dem Code des Projekts) bleibt, ebenso einer, dessen richtiger Name im Code
-    schon vor einer Klammer steht: Dann sind es zwei Funktionen. Liefert (Text, {alt: neu})."""
+    schon vor einer Klammer steht: Dann sind es zwei Funktionen. Mit ueberall (Dart, Welle S92) geht der Tausch auch an
+    Stellen ohne Klammer, denn dort steht eine Funktion oft nur mit ihrem Namen (onPressed: speichern). Liefert (Text,
+    {alt: neu})."""
     zaeune = [(m.start(2), m.end(2), m.group(2)) for m in _ZAUN_GANZ.finditer(text)]
     masken = [maske(code) if maske else None for _, _, code in zaeune]
     masken = [m if m is not None and len(m) == len(code) else None for m, (_, _, code) in zip(masken, zaeune)]
@@ -236,7 +315,8 @@ def namen_richten(text, namen_, bekannt=frozenset(), maske=None):
             tausch[m] = n
     if not tausch:
         return text, {}
-    muster = re.compile(r"(?<![\w$>:\\])(" + "|".join(re.escape(m) for m in tausch) + r")(?=\s*\()")
+    muster = re.compile(r"(?<![\w$>:\\])(" + "|".join(re.escape(m) for m in tausch) + ")"
+                        + (r"(?![\w$])" if ueberall else r"(?=\s*\()"))
     prosa = re.compile(r"(?<![\w$])(" + "|".join(re.escape(m) for m in tausch) + r")(?=\()")
     teile, vorne = [], 0
     for (von, bis, code), maske_ in zip(zaeune, masken):
@@ -263,6 +343,8 @@ def _zeichenketten(code, sprache="python"):
         return jsteile.zeichenketten(code)
     if sprache == "php":  # Welle S84a (Kit-BL-582)
         return phpteile.zeichenketten(code)
+    if sprache == "flutter":  # Welle S92 (Kit-BL-396)
+        return dartteile.zeichenketten(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -289,6 +371,8 @@ def muster(code, sprache="python"):
         return jsteile.muster(code)
     if sprache == "php":  # Welle S84a (Kit-BL-582): ein Wert in "… {$x} …" als <>
         return phpteile.muster(code)
+    if sprache == "flutter":  # Welle S92 (Kit-BL-396): ein Wert in '… $x …' und '… ${…} …' als <>
+        return dartteile.muster(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -552,15 +636,16 @@ def _vorlagen_einsetzen(ort, stufen):
             return f"{datei}: Pfad verlässt die Kopie"
         # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python; seit Welle S75a (Kit-BL-395)
         # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes; seit Welle S84a
-        # (Kit-BL-582) eine Datei in PHP nach phpteile (eine Seite in PHP als Ganzes)
-        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen, ".php": phpteile.einsetzen}.get(pfad.suffix,
-                                                                                                         einsetzen)
+        # (Kit-BL-582) eine Datei in PHP nach phpteile (eine Seite in PHP als Ganzes); seit Welle S92 (Kit-BL-396) eine
+        # in Dart nach dartteile
+        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen, ".php": phpteile.einsetzen,
+                  ".dart": dartteile.einsetzen}.get(pfad.suffix, einsetzen)
         if pfad.suffix in {e for ganze in wege.GANZE.values() for e in ganze}:
             setzen = _ganz
         try:
             text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
         except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch,
-                phpteile.TeilFalsch) as fehler:
+                phpteile.TeilFalsch, dartteile.TeilFalsch) as fehler:
             return f"{datei}: Vorlage nicht einsetzbar: {fehler}"
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(text, encoding="utf-8", newline="\n")

@@ -1,9 +1,10 @@
-"""Reproducer HM-239: Zwei Sicherungen von bau gelten bei dart und flutter wie bei python. (1) Nach grüner Abnahme laufen
+"""Reproducer HM-239: Zwei Sicherungen von bau gelten bei dart wie bei python. (1) Nach grüner Abnahme laufen
 die Tests der geänderten Dateien, je lib/<stamm>.dart die Datei test/<stamm>_test.dart, wenn sie da ist, dazu jede
-geänderte Testdatei unter test/; sie laufen im Projektordner mit dart test bzw. flutter test wie die Abnahme, und rot ist
+geänderte Testdatei unter test/; sie laufen im Projektordner mit dart test wie die Abnahme, und rot ist
 ein gescheiterter Versuch (_Gescheitert, danach beginnt der nächste). (2) Einen Auftrag mit funktion lehnt baue_stufe
-bei dart und flutter ab, bevor ein Modell lädt, mit Exit 2. Projekt unter tmp_path wie die Aufgabe dauer des
-Prüfstands; Modell, Abnahme, Testlauf und Ablauf sind Attrappen, ohne dart."""
+bei dart ab, bevor ein Modell lädt, mit Exit 2. Projekt unter tmp_path wie die Aufgabe dauer des
+Prüfstands; Modell, Abnahme, Testlauf und Ablauf sind Attrappen, ohne dart. Bis Welle S91 galt all das auch für flutter;
+seit S92 hat Flutter eine eigene Brücke, Tests in pytest und die Teile einer Datei (Kit-BL-396)."""
 import inspect
 from pathlib import Path
 from types import SimpleNamespace
@@ -41,7 +42,7 @@ def _stack_am_ende():
         f"_tests_der_aenderung{inspect.signature(bau._tests_der_aenderung)}")
 
 
-@pytest.mark.parametrize("stack", ["dart", "flutter"])
+@pytest.mark.parametrize("stack", ["dart"])
 def test_tests_der_geaenderten_dart_dateien(tmp_path, stack):
     _stack_am_ende()
     _projekt(tmp_path)
@@ -60,7 +61,7 @@ def test_python_bleibt_wie_bisher(tmp_path):
         assert bau._tests_der_aenderung(tmp_path, ["src/rechnen.py"], *stack) == ["tests/test_rechnen.py"]
 
 
-@pytest.mark.parametrize("stack", ["dart", "flutter"])
+@pytest.mark.parametrize("stack", ["dart"])
 def test_rote_tests_der_aenderung_sind_ein_gescheiterter_versuch(tmp_path, monkeypatch, stack):
     _projekt(tmp_path)
     laeufe = []
@@ -98,8 +99,8 @@ def test_rote_tests_der_aenderung_sind_ein_gescheiterter_versuch(tmp_path, monke
     assert im_projektordner, f"die Tests der geänderten Dateien laufen im Projektordner mit {stack} test: {laeufe}"
 
 
-@pytest.mark.parametrize("stack", ["dart", "flutter"])
-def test_funktion_bei_dart_und_flutter_abgelehnt(git_repo, monkeypatch, capsys, stack):
+@pytest.mark.parametrize("stack", ["dart"])
+def test_funktion_bei_dart_abgelehnt(git_repo, monkeypatch, capsys, stack):
     """Ein Zaun, den bau nicht prüfen kann, schweigt nicht; bei python geht derselbe Auftrag weiter wie bisher."""
     auftrag = bauauftrag.Bauauftrag(
         plan=PLAN, stufe=1, titel="Lesbare Dauer", aufgabe="", aendern=["lib/zusammenfassung.dart"],

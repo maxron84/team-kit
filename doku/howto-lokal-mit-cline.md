@@ -178,6 +178,7 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | Für ein Produkt in Bash `shellcheck`, in Python `ruff` | `shellcheck --version` oder `ruff --version` |
 | Für ein Produkt in JavaScript (eine Seite im Browser) Node.js 20 oder neuer: Die Tests rufen den Code über Node auf | `node --version` |
 | Für ein Produkt in PHP (Seiten auf dem Server) PHP 8.4 mit dem Treiber für MariaDB und MariaDB selbst (Abschnitt 2, „Ein Projekt in PHP mit MariaDB“) | `php -m \| grep pdo_mysql` und `mariadb --version` |
+| Für ein Produkt in Flutter (eine App für Handy und Browser) das Flutter SDK, es bringt Dart mit (Abschnitt 2, „Ein Projekt in Flutter“) | `flutter --version` |
 | VSCodium mit der Erweiterung Cline | – |
 | Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
 | Freiwillig, unter Linux: `pytest-xdist` (unter Debian `sudo apt install python3-pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update rund zwei Minuten statt einer Viertelstunde | `python3 -c "import xdist"` sagt nichts |
@@ -230,7 +231,7 @@ Installieren etwas schiefging, gehst du so vor:
    ```
 
 4. Hatte das Projekt eine Datenbank in MariaDB, lösch auch sie. Die Zeile dafür
-   steht am Ende von Abschnitt 2, „MariaDB: installieren, einrichten,
+   steht in Abschnitt 2, „MariaDB: installieren, einrichten,
    abschalten, löschen“. Heißt das neue Projekt wie das alte, geht es auch
    ohne: Das Kit richtet die Datenbank dann neu ein, die alten Daten bleiben
    aber darin.
@@ -274,7 +275,7 @@ entscheidest. Enter nimmt den Vorschlag in [Klammern].
 | Frage | Was du eingibst | Beispiel |
 |---|---|---|
 | 1. Zweck | ein Satz, wofür es das Projekt gibt | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
-| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser) oder `php` (Seiten auf dem Server, mit MariaDB) | Enter (`python`) |
+| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit MariaDB) oder `flutter` (eine App für Handy und Browser) | Enter (`python`) |
 | 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
 
@@ -314,6 +315,7 @@ Beispiele:
 | ein Werkzeug in Bash, das andere Programme aufruft | `Bash 5 unter src/, ruft git und sed auf, Tests mit pytest` |
 | eine Seite im Browser, etwa ein Spiel | `JavaScript als ES-Module unter src/, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node` |
 | Seiten mit Formularen und einer Datenbank, etwa ein Haushaltsbuch | `PHP 8.4 unter src/, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP` |
+| eine App für Handy und Browser, etwa ein Einkaufszettel | `Dart mit Flutter unter src/, eine App für Android und den Browser, Tests mit pytest über die Brücke zu Flutter` |
 
 **Die Auslieferung** sagt, wie dein Programm zu seinen Nutzern kommt; der
 Abschluss jeder Kaskade fragt danach. Beispiele:
@@ -326,6 +328,7 @@ Abschluss jeder Kaskade fragt danach. Beispiele:
 | eine Webseite | `Die Dateien aus src/ werden auf einen Webserver kopiert.` |
 | eine Seite, die du selbst im Browser öffnest | `Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d src 8000.` |
 | Seiten in PHP, die du selbst im Browser öffnest | `Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t src; die Datenbank in MariaDB.` |
+| eine App in Flutter, die du selbst ausprobierst | `Keine: die App läuft aus dem Ordner, im Browser oder auf dem virtuellen Handy, gestartet mit python3 team/werkbank/werkbank.py app.` |
 | eine Android-App | `Als APK zum Installieren auf dem Handy.` |
 
 **Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
@@ -484,7 +487,7 @@ su - -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Ex
 
 Am Ende steht `Exit 0`. MariaDB läuft danach still im Hintergrund mit und
 braucht wenig Speicher. Wie du es abschaltest oder wieder löschst, steht unter
-„MariaDB: installieren, einrichten, abschalten, löschen“ am Ende von
+„MariaDB: installieren, einrichten, abschalten, löschen“ weiter unten in
 Abschnitt 2.
 
 **Was der Installer anlegt.** Zwei Dateien, die du nie von Hand änderst, und
@@ -872,6 +875,359 @@ stören nicht. `apt autoremove` räumt nicht nur hinter MariaDB auf, sondern
 alles weg, was `apt` für überflüssig hält, manchmal auch ein Programm, das du
 selbst benutzt. PHP bleibt installiert.
 
+### Ein Projekt in Flutter: eine App für Handy und Browser
+
+Antwortest du auf Frage 2 mit `flutter`, baut das Team eine App in Dart mit
+Flutter, etwa eine Todo-Liste: Listen, Eingabefelder und Knöpfe, und was du
+einträgst, ist beim nächsten Start noch da. Dieselbe App läuft im Browser und
+auf einem Handy mit Android. Zum Ausprobieren reicht der Browser. Ein Handy,
+dein eigenes oder ein virtuelles auf dem Bildschirm, nimmst du dazu, wann du
+willst. Ob das lokale Modell Flutter trägt, zeigte die Probe (Abschnitt 7): zehn
+von zehn Aufgaben in Dart, dazu mit den Karten des Kits alle vier mit Oberfläche.
+
+**Einmal auf der Maschine.** Flutter ist kein Paket von Debian, es liegt in
+einem Ordner bei dir. Root brauchst du nur für ein paar Hilfsprogramme; meist
+sind sie schon da. Darf dein Benutzer `sudo` (er ist in der Gruppe `sudo`,
+unter Ubuntu üblich), so; sudo fragt nach deinem Passwort:
+
+```bash
+sudo apt install -y curl git unzip xz-utils zip libglu1-mesa; echo "Exit $?"
+```
+
+Darf er es nicht (unter Debian, wenn root bei der Installation ein eigenes
+Passwort bekam; `groups` zeigt dann kein `sudo`), so; su fragt nach dem
+Passwort von root:
+
+```bash
+su - -c "apt install -y curl git unzip xz-utils zip libglu1-mesa"; echo "Exit $?"
+```
+
+Danach geht alles ohne root. Kopier eine Zeile nach der anderen und warte
+jedes Mal auf `Exit 0`. Zuerst lädst du Flutter, 1,5 GB. Es ist die Fassung, mit
+der das Kit geprüft ist; neuere stehen auf
+`https://docs.flutter.dev/install/archive`:
+
+```bash
+curl -L -o ~/Downloads/flutter.tar.xz https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.0-stable.tar.xz; echo "Exit $?"
+```
+
+Dann packst du es nach `~/develop/flutter` aus. Das dauert ein, zwei Minuten
+und braucht gut 2 GB:
+
+```bash
+mkdir -p ~/develop && tar -xf ~/Downloads/flutter.tar.xz -C ~/develop; echo "Exit $?"
+```
+
+Zuletzt sagst du deinem Terminal, wo es liegt:
+
+```bash
+echo 'export PATH="$HOME/develop/flutter/bin:$PATH"' >> ~/.bashrc; echo "Exit $?"
+```
+
+Das gilt erst in einem neuen Terminal. Mach auch VSCodium einmal ganz zu und
+wieder auf, sonst kennt der Berater Flutter noch nicht. Dann sieh nach:
+
+```bash
+flutter --version; echo "Exit $?"
+```
+
+Beim ersten Mal richtet sich Flutter eine Minute lang ein. Danach steht da
+`Flutter 3.50.0` und `Exit 0`. Flutter schickt Google Zahlen darüber, wie du es
+benutzt; willst du das nicht, schaltest du es ab (das Kit ruft es immer ohne
+auf):
+
+```bash
+flutter --disable-analytics; echo "Exit $?"
+```
+
+Die geladene Datei `flutter.tar.xz` in deinen Downloads kannst du löschen.
+
+**Was der Installer anlegt.** Eine App in Flutter braucht mehr als ihren Code.
+Das Kit legt es bei der Einrichtung an, und nach einem Update, was davon fehlt:
+
+| Datei | Wozu |
+|---|---|
+| `tests/flutterbruecke.py`, dazu zwei Dateien `.dart` | die Brücke: Die Tests bleiben pytest. Damit rufen sie den Code in Dart auf und bedienen die App auf einem unsichtbaren Handy: tippen, drücken, nachsehen, was da steht |
+| `pubspec.yaml`, `pubspec.lock` | der Name der App und ihre Pakete, mit genauer Fassung |
+| `android/`, `web/` | was Android und der Browser zum Starten brauchen |
+| `fonts/` | die Schrift der App; ohne sie holte der Browser sie von Google, und ohne Netz stünde nirgends Text |
+| `lib` | ein Verweis auf `src/`. Dort liegt der Code wie in jedem Projekt des Kits; Flutter sucht ihn unter `lib` |
+| `analysis_options.yaml` | was der Prüfer von Dart auslassen soll |
+| `.gitignore`, ein Block „Flutter“ | was Flutter selbst ablegt, kommt nie in git |
+
+Die Brücke gehört dem Kit; du änderst sie nie, und jedes Update legt sie neu
+ab. Alles andere gehört deinem Projekt, das Kit überschreibt es nicht. Fehlte
+Flutter bei der Einrichtung noch, holst du den Rest danach nach, im Ordner des
+Projekts:
+
+```bash
+python3 team/werkbank/flutterprojekt.py; echo "Exit $?"
+```
+
+`Exit 0` heißt: Alles ist da. Bei `Exit 1` nennt die letzte Zeile den einen
+Schritt, der noch fehlt.
+
+So sieht ein Projekt nach ein paar Kaskaden aus:
+
+```text
+src/main.dart                         der Start der App
+src/oberflaeche/aufgaben_seite.dart   eine Seite: was darauf steht und was ein Knopf tut
+src/oberflaeche/aufgabe_zeile.dart    ein Bauteil der Seite, hier eine Zeile der Liste
+src/logik/aufgaben.dart               Rechnen und Prüfen, ohne Bildschirm und ohne Speicher
+src/daten/speicher.dart               speichern und laden, auf dem Gerät
+tests/test_*.py                       die Tests, je Stufe einer
+```
+
+**Die App ausprobieren.** In einem eigenen Terminal im Ordner des Projekts:
+
+```bash
+python3 team/werkbank/werkbank.py app; echo "Exit $?"
+```
+
+Nach etwa einer halben Minute öffnet sich dein Browser, und im Terminal steht:
+
+```text
+Die App läuft: http://127.0.0.1:8889/
+Dein Browser öffnet sie jetzt; bis sie dort zu sehen ist, dauert es ein paar Sekunden.
+
+  r        lädt sie nach einer Änderung am Code neu
+  R        startet sie von vorn
+  Strg+C   beendet sie
+```
+
+Das Terminal bleibt dabei offen. Genau so legt dir der Berater auch die
+Handabnahme vor (Abschnitt 6, Schritt 7). Gut zu wissen:
+
+- **Was du einträgst, bleibt.** Deine App hat ihre eigene feste Adresse, und
+  der Browser hebt unter ihr auf, was sie speichert. In einem anderen Browser
+  oder auf dem Handy fängt sie leer an.
+- **Wie auf einem Handy** sieht sie in Firefox mit Strg+Umschalt+M aus; noch
+  einmal gedrückt, ist alles wie vorher.
+- **`DEBUG` oben rechts** heißt nur: Das ist die Fassung zum Ausprobieren.
+- **Ein rotes Feld mit gelber Schrift** in der App heißt: Dort ist der Code
+  abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein.
+- **r** brauchst du nur, wenn sich der Code ändert, während die App läuft.
+
+| Du willst | Zeile für dein Terminal |
+|---|---|
+| die App starten | `python3 team/werkbank/werkbank.py app` |
+| sie im Browser starten, obwohl ein Handy läuft | `python3 team/werkbank/werkbank.py app --web` |
+| nur die Adresse sehen und sie selbst öffnen | `python3 team/werkbank/werkbank.py app --ohne-browser` |
+| zum virtuellen Handy kommen | `python3 team/werkbank/werkbank.py android` |
+
+`Exit 0` heißt: Du hast die App beendet, alles gut. Bei `Exit 1` startet sie
+nicht; kopier dem Berater die Zeilen darüber. Bei `Exit 3` fehlt etwas, und die
+Meldung sagt, was: Flutter, oder es gibt noch keine App, weil die erste Kaskade
+noch nicht so weit ist.
+
+**Auf einem Handy.** Läuft ein virtuelles Handy oder hängt deins am Kabel,
+öffnet derselbe Befehl die App dort. Wie du dahin kommst, steht im nächsten
+Abschnitt.
+
+**Wie ein Test aussieht.** Die Tests schreibt und ruft die Werkbank selbst; lesen
+kannst du sie trotzdem. `rufe` ruft eine Funktion auf, `with app() as a:` startet
+die ganze App auf einem unsichtbaren Handy, tippt und drückt wie du:
+
+```python
+import pytest
+from flutterbruecke import DartFehler, app, rufe
+
+
+def test_eine_aufgabe_kommt_ans_ende():
+    assert rufe("src/logik/aufgaben.dart", "hinzufuegen", [], " Milch ") == [{"text": "Milch", "erledigt": False}]
+
+
+def test_ohne_text_gibt_es_keine_aufgabe():
+    with pytest.raises(DartFehler, match="ArgumentError"):
+        rufe("src/logik/aufgaben.dart", "hinzufuegen", [], " ")
+
+
+def test_eine_aufgabe_bleibt_nach_dem_neustart():
+    with app() as a:
+        a.tippe("Neue Aufgabe", "Milch")
+        a.druecke("Hinzufügen")
+        a.neustart()
+        assert a.zeigt("Milch")
+```
+
+Was du in deiner App eingetragen hast, fasst kein Test an: Jeder beginnt mit
+einem leeren Handy. Die Tests brauchen weder den Browser noch Android, nur
+Flutter. Sie laufen in einer Kopie unter `~/.cache/flutterbruecke`, rund 90 MB je
+Projekt; darum dauert der erste Lauf etwas länger als die nächsten. Was zwei
+Wochen lang niemand braucht, räumt das Kit dort selbst weg.
+
+**Das Wissen für Flutter und die Regeln im Bau.** Wie das Team in Flutter
+programmiert, steht in elf Karten (`python3 team/werkbank/werkbank.py wissen
+flutter`): Gerüst, Zustand, Eingaben, Dialoge, Oberfläche, Speicher, Logik,
+Fehler, Fallen, Code-Stil und Tests. `bau` prüft jede Stufe nach festen Regeln
+und mit dem Prüfer von Dart: Bringt sie etwa ein `print` neu hinein, einen Knopf,
+der nur ein Bild zeigt und nicht sagt, was er tut, oder einen verschluckten
+Fehler, scheitert der Versuch, und das Modell sieht Zeile und Regel, etwa
+„dartguete src/oberflaeche/aufgaben_seite.dart: Zeile 38: DART02 print und
+debugPrint bleiben nicht im Code: Der Mensch sieht die Konsole nicht“. Ein
+Werkzeug brauchst du dafür nicht; was fehlte, bringt Flutter mit.
+
+### Flutter und Android: virtuelles Handy, eigenes Handy, alles wieder entfernen
+
+Diesen Teil hat beim Bau des Kits noch niemand ganz gefahren: Auf der Maschine,
+auf der das Kit entsteht, gibt es kein Android Studio. Er folgt den Anleitungen
+von Flutter und Google (Stand 2026-12-27). Sieht ein Fenster bei dir anders aus
+oder geht ein Schritt nicht, kopier dem Berater, was du siehst.
+
+| Was du brauchst | Wie viel |
+|---|---|
+| Platz in deinem Ordner | etwa 20 GB |
+| aus dem Netz | etwa 7 GB; bei 50 Mbit/s sind das gut 20 Minuten |
+| Arbeitsspeicher | 16 GB, so nennt es Google; mehr hilft |
+| Zeit | ein bis zwei Stunden, meist lädt der Rechner allein |
+| root | in der Regel nicht: Alles liegt in deinem Ordner |
+
+**Ein Befehl führt dich.** Er sieht nach, was fehlt, und nennt dir immer nur den
+nächsten Schritt. Du machst ihn und fährst den Befehl wieder, im Ordner des
+Projekts:
+
+```bash
+python3 team/werkbank/werkbank.py android; echo "Exit $?"
+```
+
+`Exit 46` heißt: Ein Schritt ist für dich, er steht darüber. `Exit 0` heißt: Das
+virtuelle Handy startet. Bei `Exit 1` startet es nicht; kopier dem Berater, was
+da steht. Der Befehl lädt nichts, installiert nichts und nimmt keine Lizenz für
+dich an. Das sind die Schritte, alle Fenster von Android Studio sind auf
+Englisch:
+
+**1. Android Studio laden.** Öffne `https://developer.android.com/studio` und
+klick auf „Download Android Studio“. Google zeigt dir seine Bedingungen; lies
+sie, stimm zu und speichere die Datei für Linux (1,6 GB) in deinen Downloads.
+
+**2. Auspacken**, ohne root in deinen Ordner. Flutter sucht es genau dort:
+
+```bash
+tar -xf ~/Downloads/android-studio-*linux*.tar.gz -C ~; echo "Exit $?"
+```
+
+**3. Einmal starten.** Das Terminal bleibt belegt, solange es läuft:
+
+```bash
+~/android-studio/bin/studio
+```
+
+Beim ersten Mal kommt ein Assistent. Alte Einstellungen übernimmst du nicht
+(„Do not import settings“). Ob Google Zahlen über die Benutzung bekommt,
+entscheidest du („Don't send“ heißt nein). Dann „Next“, „Standard“, „Next“. Auf
+der Seite „License Agreement“ stehen links mehrere Lizenzen; lies jede, nimm sie
+an („Accept“) und klick auf „Finish“. Nach dem Laden bleibt das Fenster „Welcome
+to Android Studio“ stehen.
+
+**4. Die fehlenden Teile laden.** Klick dort auf „More Actions“, dann auf „SDK
+Manager“, und kreuz an, was dir der Befehl nennt:
+
+| Reiter | Ankreuzen |
+|---|---|
+| „SDK Platforms“ | die Zeile mit API Level 36 (oder 36.0, nicht 36.1) |
+| „SDK Tools“ | Android SDK Build-Tools, Android SDK Command-line Tools (latest), Android Emulator, Android SDK Platform-Tools, CMake, NDK (Side by side) |
+
+Dann „Apply“, „OK“ und am Ende „Finish“.
+
+**5. Die Lizenzen annehmen.** Android will jede Lizenz auch im Terminal
+bestätigt haben. Lies sie und tippe je Lizenz `y` und die Eingabetaste:
+
+```bash
+flutter doctor --android-licenses; echo "Exit $?"
+```
+
+**6. Ein virtuelles Handy anlegen.** In „Welcome to Android Studio“: „More
+Actions“, dann „Virtual Device Manager“, dann das Plus. Wähl ein Handy, etwa
+„Medium Phone“, und „Next“. Als „System Image“ nimmst du das empfohlene; das
+Zeichen zum Laden daneben holt es (gut 2 GB). Unter „Additional settings“ steht
+„Graphics acceleration“; dort nimmst du einen Eintrag mit „Hardware“. Zum
+Schluss „Finish“.
+
+**7. Starten.** Sind alle Haken da, startet der Befehl das virtuelle Handy. Sein
+Fenster kommt nach ein paar Sekunden; beim ersten Mal dauert es ein, zwei
+Minuten, bis es bedient werden kann. Android Studio kannst du schließen. Die App
+öffnest du dann wie immer:
+
+```bash
+python3 team/werkbank/werkbank.py app; echo "Exit $?"
+```
+
+Das erste Mal lädt Flutter dafür noch gut ein GB und baut lange, das dauert
+leicht zehn Minuten; danach geht es schnell. Ist das Handy noch nicht so weit,
+wartet der Befehl. Ausschalten tust du es, indem du sein Fenster schließt; beim
+nächsten Mal startet es `werkbank.py android` wieder.
+
+**Dein eigenes Handy.** Die Schritte 1 bis 5 brauchst du auch dafür, 6 und 7
+nicht. Am Handy schaltest du einmal das USB-Debugging ein:
+
+1. Einstellungen, „Über das Telefon“ (bei Samsung „Telefoninfo“, dann
+   „Softwareinformationen“): Tipp siebenmal auf „Build-Nummer“.
+2. Einstellungen, „System“, „Entwickleroptionen“ (bei Samsung ganz unten in den
+   Einstellungen): Schalt „USB-Debugging“ ein.
+3. Steck das Handy mit einem Kabel an. Es fragt, ob dieser Computer darf; tipp
+   auf „Zulassen“.
+4. Starte die App wie oben mit `werkbank.py app`. Sie öffnet sich auf dem Handy
+   und bleibt danach dort, auch ohne Kabel; es ist die Fassung zum Ausprobieren
+   und darum etwas langsam.
+
+Brauchst du es nicht mehr, schalt das USB-Debugging wieder aus: Wer das
+entsperrte Handy an ein Kabel hängt, kommt sonst leichter an deine Daten.
+
+**Wenn es hakt.**
+
+| Du siehst | Das hilft |
+|---|---|
+| Der Befehl nennt das BIOS | Dein Prozessor darf virtuelle Handys nicht beschleunigen. Starte neu, drück beim Start Entf oder F2 und schalt die Virtualisierung ein (bei Intel VT-x, bei AMD SVM). Geht das nicht, nimm dein eigenes Handy; ist es angesteckt, macht der Befehl ohne diesen Schritt weiter. |
+| Es kommt kein Fenster | Oft fehlt unter Debian ein Paket: `su - -c "apt install -y libxcb-cursor0"`. Dann `werkbank.py android` noch einmal. |
+| Das virtuelle Handy startet nicht und nennt den Platz | Es will mindestens 5 GB frei haben. |
+| Das Bild flackert oder ruckelt | Im „Virtual Device Manager“ bei deinem Handy auf die drei Punkte, „Edit“, „Additional settings“, und bei „Graphics acceleration“ einen Eintrag mit „Software“ nehmen. |
+| Das lokale Modell startet nicht, während das virtuelle Handy läuft | Sieh mit `nvidia-smi` nach, ob es Speicher auf der Karte belegt (`qemu-system`). Schließ es für den Lauf, oder stell es wie eben auf „Software“. |
+| Dein eigenes Handy wird nicht erkannt | Nimm ein anderes Kabel; manche laden nur. |
+
+**Alles wieder entfernen.** Überleg zuerst, was weg soll. Root brauchst du für
+nichts davon; kopier immer nur eine Zeile.
+
+*Nur ein virtuelles Handy*, das macht einige GB frei: im „Virtual Device
+Manager“ bei deinem Handy auf die drei Punkte, dann „Delete“.
+
+*Android ganz*: Android Studio, seine Teile und alle virtuellen Handys. Deine
+Projekte bleiben, und im Browser laufen deine Apps weiter:
+
+```bash
+rm -r ~/android-studio; echo "Exit $?"
+```
+
+```bash
+rm -r ~/Android ~/.android; echo "Exit $?"
+```
+
+```bash
+rm -r ~/.config/Google/AndroidStudio* ~/.cache/Google/AndroidStudio* ~/.local/share/Google/AndroidStudio*; echo "Exit $?"
+```
+
+Steht da `No such file or directory` und `Exit 1`, gab es einen der Ordner
+nicht; das ist gut so. In `~/.gradle` liegt, was Android zum Bauen geladen hat,
+oft mehrere GB. Benutzt du sonst kein Programm, das mit Gradle baut, kann auch
+das weg:
+
+```bash
+rm -r ~/.gradle; echo "Exit $?"
+```
+
+*Flutter ganz*, nur wenn du kein Projekt damit mehr hast; ohne Flutter laufen
+auch die Tests nicht:
+
+```bash
+rm -r ~/develop/flutter ~/.pub-cache; echo "Exit $?"
+```
+
+```bash
+rm -r ~/.config/flutter ~/.dart-tool ~/.dartServer ~/.cache/flutterbruecke; echo "Exit $?"
+```
+
+Zuletzt öffnest du `~/.bashrc` mit `codium ~/.bashrc`, löschst die Zeile mit
+`develop/flutter/bin` und speicherst.
+
 ## 3. Nachsehen, was eingetragen ist
 
 Öffne den Ordner in VSCodium: unter Linux `codium ~/Projects/NAME`, unter
@@ -1118,6 +1474,18 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Befehl `python3 team/werkbank/werkbank.py datenbank` vor, den du einmal in
    deinem eigenen Terminal fährst. Er zeigt dir die eine Zeile, die du selbst
    als root tippst.
+
+   Ist es eine App in Flutter (Sprache `flutter`), startet Schritt 1 sie mit
+   `python3 team/werkbank/werkbank.py app` im Ordner des Projekts: auf dem Handy,
+   wenn ein virtuelles läuft oder deins am Kabel hängt, sonst im Browser. Das
+   dauert rund eine halbe Minute. Jeder weitere Schritt sagt in einem Satz, was
+   du in der App tust und was du dann sehen sollst. Speichert sie etwas, ist ein
+   Schritt der Neustart: Strg+C, denselben Befehl noch einmal, und alles ist noch
+   da. Nimm zum Starten immer diesen Befehl, nie `flutter run`: Damit fände die
+   App im Browser nicht wieder, was du gespeichert hast. Kann das Programm nach
+   der ersten Kaskade nur rechnen und hat noch keine Seite, gibt es nichts
+   auszuprobieren; der Berater sagt es dir und schlägt vor, dass die nächste
+   Kaskade die App startbar macht.
 
    **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
    beim Benutzen selten oder erst spät kommt, etwa das Passen in einem
@@ -1426,6 +1794,22 @@ im nächsten Versuch, woran. Am Ende steht je Aufgabe eine Zeile, etwa
 `notizen/probe/`. Exit 0 heißt: alle gelöst. Die Probe braucht die Grafikkarte
 wie jeder Lauf; eine einzelne Aufgabe geht mit `--aufgabe gitter`.
 
+Für Flutter muss Flutter selbst da sein (Abschnitt 2, „Ein Projekt in
+Flutter“). Dann:
+
+```bash
+python3 team/werkbank/werkbank.py probe flutter; echo "Exit $?"
+```
+
+Das sind vierzehn Aufgaben: zehn in reinem Dart (Rechnen, Texte, eine Klasse,
+JSON, Speichern, Filtern, nacheinander Laden, ein Test, eine Fehlersuche) und
+vier mit der Oberfläche einer App (Liste, Formular, Seite, Laden). Mit dem
+Modell aus Abschnitt 0 löste sie die zehn in Dart alle und von den vier mit
+Oberfläche drei; am Formular scheiterte es dreimal. Mit den Karten, die es in
+deinem Projekt beim Planen nachschlägt (`werkbank.py wissen flutter`), löste es
+alle vier, das Formular im ersten Versuch. Die Probe selbst läuft ohne Karten.
+Bleibt bei dir nur `12-eingabe` ungelöst, trägt dein Modell Flutter also auch.
+
 **Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
 Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
 Antworten kommen schneller, und der Berater holt sich den Stand am Anfang
@@ -1628,6 +2012,10 @@ nichts.
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
 | `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sucht ihn im Entwurf unter `notizen/plan/`. Fehlt er dort, richtet er den Text im Auftrag und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter): Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>`, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor (Abschnitt 6, Schritt 1). Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal und legt es dir vor, und du meldest es mit `./kit-melden.sh`. |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
+| „Flutter fehlt“, obwohl es installiert ist | Dein Terminal kennt den Ordner nicht. Öffne ein neues; steht es dort auch, zeigt dir `python3 team/werkbank/flutterprojekt.py` die Zeile dafür. Kennt nur der Berater es nicht, mach VSCodium ganz zu und wieder auf. |
+| In der App steht ein rotes Feld mit gelber Schrift | Dort ist der Code abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein. |
+| Die App hat vergessen, was du eingetragen hast | Sie läuft unter einer anderen Adresse oder in einem anderen Browser. Starte sie immer mit `python3 team/werkbank/werkbank.py app`; nennt der Befehl eine andere Adresse als sonst, hat gerade ein anderes Programm deine. |
+| „Die App läuft schon, in einem anderen Terminal“ | Sie läuft noch vom letzten Mal; der Befehl öffnet nur den Browser. Beenden kannst du sie in dem anderen Terminal mit Strg+C. |
 | Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
 | Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |
 

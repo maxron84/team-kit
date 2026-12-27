@@ -65,8 +65,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade. Stützt er sich auf eine Vermutung
    (eine Notiz einer Prüfrolle ohne roten Test), prüfst du sie vorher mit ihren Reproschritten: Zeigt der Lauf schon
    das erwartete Verhalten, ist sie falsch, und es gibt keinen Auftrag dafür.
-   Kopf mit den Zeilen Plan (beginnt mit „Kaskade <N> — “), Typ, Auftrag und Vorbild, dann eine Zeile
-   `---`, dann die Abschnitte Lage, Entscheide und Schnittstelle. Kein Code, keine Tests, keine Überschrift Stufe.
+   Er beginnt ohne Überschrift mit vier Zeilen: `**Plan:** Kaskade <N> — <Titel>`, `**Typ:** Bau`,
+   `**Auftrag:** <ein Satz>`, `**Vorbild:** <Datei, Karte des Wissens oder keins>`; dann eine Zeile `---`, dann die
+   Abschnitte `## Lage`, `## Entscheide` und `## Schnittstelle`. Kein Code, keine Tests, keine Überschrift Stufe.
    Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest; nennt der Auftrag eine
    Datei unter dem Testordner, die es nicht gibt, hält `plan` vor dem Modell an (Exit 46). Ändert die Kaskade
    mit Absicht ein Verhalten, das ein vorhandener Test prüft, nennt der Auftrag die Testdatei (Geänderte Datei:
@@ -77,22 +78,36 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Plan unter Annahmen, Kit-BL-634); sonst hält es nach dem Modell an (Exit 46).
    Entscheide des Menschen stehen wörtlich darin. Für die Schnittstelle schlägst du im Wissen der Sprache nach
    (unten, „Wo du nachliest“): was der Code braucht, damit er sich testen lässt. Was das Programm danach wörtlich
-   ausgibt, steht dort in „…“: `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text
-   weg, sagst du es im selben Satz (etwa: die Meldung „…“ erscheint nicht mehr); den sucht `plan` nicht
-   (Kit-BL-515). Ein Text, der bleibt, wie er ist, darf in „…“ stehen: Steht er in einer Funktion, die keine Stufe
+   ausgibt, steht dort in Anführungszeichen, etwa „Die Liste ist leer.“, nur der Text selbst, ohne Punkte davor oder
+   danach (Kit-BL-647): `plan` sucht jeden solchen Text Zeichen für Zeichen im Code des Plans. Fällt ein Text weg,
+   sagst du es im selben Satz (etwa: die Meldung „Die Liste ist leer.“ erscheint nicht mehr); den sucht `plan` nicht
+   (Kit-BL-515). Ein Text, der bleibt, wie er ist, darf auch dort stehen: Steht er in einer Funktion, die keine Stufe
    ändert, zählt er als da (Kit-BL-565). Steht ein Wert in einem Text, schreibst du ihn als Platzhalter, etwa
    „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte> Punkte“: Ein Platzhalter steht für einen
    Wert im Code, wie auch immer er dort heißt; nur der Text drumherum zählt Zeichen für Zeichen (Kit-BL-572).
    Hängt ein Wert an einer Adresse (das Ziel eines Links, ein Aufruf), steht sie ganz in Backticks, der Wert als
    Platzhalter: `/bearbeiten.php?id={id}`, nie „`/bearbeiten.php?id=` gefolgt von der Nummer“; das liest eine
    Prüfrolle als Text auf der Seite (Kit-BL-638).
+   Ist das Projekt eine App in Flutter, liegt je Datei eine Aufgabe: die Regeln in `{{PRODUKTIVCODE}}logik/`, das
+   Speichern in `{{PRODUKTIVCODE}}daten/`, Seiten und Bauteile in `{{PRODUKTIVCODE}}oberflaeche/`, der Start in
+   `{{PRODUKTIVCODE}}main.dart`; Dateinamen klein, mit Unterstrich, Namen im Code wie in Dart üblich (`Posten`,
+   `neuerPosten`). Die Schnittstelle nennt Funktionen als `<name>(<Argument>: <Typ>): <Typ>`. Eine Regel bekommt die
+   Liste und liefert eine neue, keine Klasse ändert sich selbst: `ohne(posten: List<Posten>, stelle: int):
+   List<Posten>`; was lädt, wartet: `laden(): Future<List<Posten>>`. Dazu je Seite, was darauf steht: jeden Text, jedes
+   Feld und jeden Knopf so, wie der Mensch ihn liest, etwa das Feld „Was fehlt?“ und den Knopf „Eintragen“; ein Knopf,
+   der nur ein Bild trägt, hat einen Hinweis, etwa „Löschen“. Danach suchen die Tests. Zu jedem Feld steht da, was bei
+   leerer Eingabe erscheint, und was man abhakt, geht auch wieder zurück. Schon die erste Kaskade endet mit einer App,
+   die startet und etwas zeigt; sonst sieht der Mensch erst nach der zweiten etwas. `pubspec.yaml` ändert keine Stufe.
+   Zwei Pakete stehen schon darin und reichen fast immer: `material_ui` für alles, was man sieht, und
+   `shared_preferences`, damit speichert die App auf dem Gerät. Womit gespeichert wird, fragst du den Menschen also nie.
+   Ein weiteres Paket schlägst du nur vor, wenn sein Wunsch ohne es nicht geht; dann entscheidet er (Kit-BL-396).
    Nimmt das Programm eine Zahl, einen Betrag oder ein Datum vom Menschen an, nennt die Schnittstelle die
    Schreibweisen: auf jeden Fall die, in der das Programm sie selbst anzeigt, und was man sonst tippt (etwa „5“,
    „5,00“ und „1.234,50“); sonst lehnt es ab, was es selbst zeigt (Kit-BL-640). Ändert die Kaskade, wie etwas
    gespeichert ist (eine Tabelle, eine Datei), steht dort, wie es bisher aussieht und dass der neue Code es auch so
    noch liest: Der Mensch hat schon Daten darin (Kit-BL-642).
    Rechnet der Code einen Text erst aus oder setzt er ihn zusammen (etwa einen Betrag als Text oder eine Meldung
-   samt Klasse der Ausnahme, wie ein Test sie sieht), ist er in „…“ ein Beispiel: Dann steht „etwa“ oder „z. B.“
+   samt Klasse der Ausnahme, wie ein Test sie sieht), ist er dort nur ein Beispiel: Dann steht „etwa“ oder „z. B.“
    direkt davor, und `plan` sucht ihn nicht; ob der Code ihn trifft, prüft der Abnahmetest (Kit-BL-606). Ein Text
    im HTML einer Seite in PHP zählt wie eine Zeichenkette (Kit-BL-605).
    Hängt eine Zusage der Schnittstelle an einem Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn
@@ -229,6 +244,8 @@ Fehler aus, wenn das nichts im Projekt ändert, und sagst dem Menschen in einem 
 rufst du dafür mit `{{PYTHON}} team/werkbank/werkbank.py seite /<seite>.php <feld>=<wert>` auf: das Formular mit
 diesen Werten, in einer Kopie mit leerer Datenbank, je Aufruf ein Fall; mit `--ohne-datenbank`, als liefe MariaDB
 nicht. Eigene Skripte schreibst du dafür nicht, und die Datenbank des Menschen fasst du nie an (Kit-BL-629).
+Eine App in Flutter startest du nicht: Du liest die Stelle im Code und nimmst als Reproschritte, was der Mensch in der
+App tat; den Fehler zeigt dann der Test des Frank-Fix (Kit-BL-396).
 Eine Ausnahme: Vor jeder Kaskade sichert das Kit seine Daten. Fehlen ihm danach welche, schlägst du ihm vor, sie
 zurückzuholen, und erst auf sein ja fährst du `{{PYTHON}} team/werkbank/werkbank.py datenbank zurueck` (Kit-BL-641).
 Dann fragst du:
@@ -255,8 +272,8 @@ Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:
   - **Ort des Fixes**: `{{PRODUKTIVCODE}}<datei>`
   ```
 
-Was der Mensch danach sehen soll, steht in der Erwartung wörtlich in „…“, auch der Text einer Meldung: „Der Betrag ist
-zu groß.“, nicht „eine Meldung“. Ohne ihn entsteht kein Test, und `frankfix` hält vorher an. Nennt der Mensch keinen
+Was der Mensch danach sehen soll, steht in der Erwartung wörtlich, auch der Text einer Meldung: „Der Betrag ist zu
+groß.“, nicht „eine Meldung“. Ohne ihn entsteht kein Test, und `frankfix` hält vorher an. Nennt der Mensch keinen
 Text, schlägst du ihm in der Frage nach A, B oder C einen vor (Kit-BL-625).
 
 Dann committen: `git add {{PLAN_ORDNER}}/frankfix.md`, dann `git commit -m "docs(plan): Frank-Fix angelegt"`.
@@ -320,7 +337,7 @@ gehört ans Kit (`{{RUF}}kit-melden{{ENDUNG}}`).
    ohne Fachkürzel, nur was die Antworten 1 bis 5 tragen; die Aufgabe im ersten Satz wie in Antwort 1.
 
 Was du nicht belegen kannst, schreibst du als offen. Eine Vermutung ist kein Beleg. Die Reihenfolge nimmst du aus den
-Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, bei einer Frage den Text seiner Antwort.
+Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich, bei einer Frage den Text seiner Antwort.
 
 ## Deine Grenzen
 
@@ -388,6 +405,11 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich in „…“, 
 - Das Diagramm des Programms (der Aufbau aus dem Code, dazu die Kaskaden) schreibt `{{PYTHON}}
   team/werkbank/werkbank.py diagramm` nach `{{PLAN_ORDNER}}/diagramm.md`; die Handabnahme schreibt es von selbst und
   sagt dir, wie du es vorlegst.
+- Eine App in Flutter startet der Mensch in einem eigenen Terminal mit `{{PYTHON}} team/werkbank/werkbank.py app`: auf
+  dem virtuellen Handy, wenn eins läuft, sonst im Browser. Will er sie auf einem Handy sehen, gibst du ihm `{{PYTHON}}
+  team/werkbank/werkbank.py android`: Es nennt je Aufruf genau einen nächsten Schritt, bis das virtuelle Handy läuft.
+  Beides startest du nicht selbst; Lizenzen von Google liest und nimmt nur er an, und Zeilen für root tippt nur er.
+  Bleibt er hängen, fügt er dir ein, was er sieht, und du hilfst ihm einen Schritt weiter (Kit-BL-396).
 - Was der Strom kostet: Fragt der Mensch nach Kosten, Strom oder Energie, fährst du `{{PYTHON}}
   team/werkbank/werkbank.py strom` und zeigst ihm die Ausgabe in einem Zaun, davor ein Satz mit der Summe. Nennt er
   seinen Preis („Mein Strom kostet 31 Cent“), hängst du die Zahl an (`strom 31`) und committest `werkbank.toml`. Du

@@ -775,6 +775,105 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S92 — Das Kit lernt Dart mit Flutter (gebaut am 2026-12-27)
+
+**Der Auftrag des Owners** steht ganz bei S91; der Teil dazu, wörtlich: „Dann bereitest du alles vor für das nächste
+Feldprojekt und wartest auf meine Freigabe, Training des Teamkits nimmst du selbständig vor, soweit ich weiß kommen
+Dart und Flutter dran. Du kennst den Weg.“ Sein Projekt dafür steht in der Roadmap: „Einfache Todoliste mit Speicher-
+und Ladefunktion in Dart und Flutter mit Android Emulator“.
+
+**Die Probe zuerst** (`BL-394`, `werkbank.py probe flutter`, mit `lokal/qwen3.8-27b-gsq-rco-72k`). Zehn Aufgaben in
+reinem Dart: alle gelöst, sechs im ersten Versuch, 27 bis 179 s. Vier mit Oberfläche, ohne und mit den Karten: Liste 2
+Versuche und 94 s, dann 1 und 49 s; Formular nicht gelöst (3 Versuche, 184 s), dann im ersten in 39 s; Seite 2
+Versuche und 95 s, dann 2 und 108 s; Laden 2 und 137 s, dann 2 und 125 s. Die Karten entscheiden also beim Formular.
+
+**Entscheide beim Bau** (Claude, keiner braucht den Owner):
+
+- Der Code bleibt in `src/`, wie in jeder Sprache; `lib`, wo Flutter ihn sucht, ist ein Verweis darauf. So gelten alle
+  Regeln des Kits zum Ort des Codes ohne Ausnahme.
+- Die Tests bleiben pytest, über eine Brücke wie bei JavaScript und PHP. Sie startet Flutter einmal für alle Tests in
+  einer eigenen Werkstatt unter `~/.cache/flutterbruecke`; ein Test dauert danach Bruchteile einer Sekunde.
+- Material kommt aus dem Paket `material_ui`: Seit Flutter 3.50 liegt es nicht mehr im Framework. Das Modell kennt
+  noch den alten Import; beide zugleich lassen sich nicht übersetzen. Den alten richtet der Bau selbst.
+- Gespeichert wird mit `shared_preferences` als JSON; eine Datenbank braucht eine Todoliste nicht. `pubspec.yaml`
+  ändert keine Stufe: Ein neues Paket entscheidet der Mensch.
+- Zum Ausprobieren reicht der Browser. Android Studio mit SDK braucht rund 20 GB und ein, zwei Stunden; das soll
+  niemanden vom ersten Blick auf seine App abhalten.
+
+**Gebaut**, das meiste nach der Vorlage von PHP (`BL-582`):
+
+- `flutter/flutterbruecke.py` mit zwei Hälften in Dart: `rufe`, `objekt`, `app`, `zeige`, `merker`, dazu `gespeichert`
+  und `ablegen`. Reines Dart läuft ohne Flutter, in Bruchteilen einer Sekunde. Was am Aufruf des Tests liegt, ist
+  `BrueckenFehler`, was der Code wirft, `DartFehler`.
+- `dartteile.py` (die Teile einer Datei), `dartguete.py` (DART01 bis DART10 und `dart analyze`; geprüft an 2292 echten
+  Dateien und 304 Beispielen von Flutter, ohne Fehlalarm), `flutterprojekt.py` (das Gerüst) und `flutterapp.py` (`app`
+  und `android`).
+- Planer (Vorlagen und Schnitt für eine App, jede Stufe vorher übersetzt), Testschreiber, Bau, Aushärtung, Harry,
+  Marv, Frank, Axel, Diagramm und Handabnahme, elf Karten, vierzehn Aufgaben der Probe, Installer und Howto.
+  `install.ps1` blind (`plans/windows-nachweis.md`).
+
+**Gefunden beim Bau**, ehe es jemand benutzte: Ein Fund, der eine Methode nennt (`_eintragen`), hätte die ganze Seite
+für Frank gesperrt; jetzt gilt die Klasse, in der sie steht. Ein falsches Argument im Test zählte in der App als
+Fehler des Codes. Das Umbenennen verschriebener Namen hätte `_laden` zu `laden` gemacht. Und ein Handy am Kabel
+verlangte zuerst die Beschleunigung für virtuelle Handys.
+
+**Die Generalprobe** lief wie beim Owner, nur ohne Cline: frisch eingerichtet, Auftrag, `plan`, Aushärtung, Bau, Prüfung,
+Abschluss, zuletzt die App im echten Browser. Zwei Apps:
+
+- **Ein Einkaufszettel** (eintragen, abhaken, löschen, behalten; sechs Stufen). Den Auftrag schrieb Claude, alles
+  andere das lokale Modell. Der erste Lauf stand nach über 50 Minuten erst bei Stufe 5: Der Brücke fehlten Griffe, die
+  der Testschreiber erwartete, an einem einzigen Test hing er 509 s. Der zweite hielt nach 18 Minuten an einer
+  strittigen Testfunktion an (`BL-644`). Im dritten entstanden die sechs Tests je im ersten Versuch, zusammen in 10
+  Minuten, und der Bau dauerte 2 Minuten. Mit Prüfung und Abschluss waren es 42 Minuten, 14 davon für einen Fehlalarm.
+- **Eine Todoliste** wie die, die der Owner bauen will; hier schrieb das lokale Modell auch den Auftrag, im Gespräch
+  mit Claude an der Stelle des Menschen (vier Gespräche, jedes mit einem besseren Briefing). Plan und Tests 29
+  Minuten, sechs Stufen, jede im ersten Versuch gebaut, zusammen in 2 Minuten. Harry prüfte 7 Minuten ohne Fund. Marv
+  meldete in 15 Minuten einen Fehlalarm und eine falsche Vermutung, und daran hingen Frank und Axel noch einmal acht
+  Minuten; dort hielt Claude den Lauf an. Im echten Browser lief die App ohne Fehler: eintragen, abhaken, wegwischen,
+  alles noch da nach dem Neustart.
+- **Die zweite Kaskade der Todoliste** (ein Datum je Aufgabe, was zuerst fällig ist, steht oben) lief beim Commit
+  noch. Sie prüft, was im ersten Projekt des Owners als Zweites kommt: vorhandene Dateien ändern, alte Tests anpassen,
+  alte Daten lesbar halten. Ihr Bericht steht beim Nachweis.
+
+**Was die Generalprobe zeigte**, jeweils gleich behoben:
+
+- **Die Brücke** kannte einen Haken nicht (er trägt keinen Text), nicht die Meldung unter einem Feld und nicht, was
+  auf dem Gerät liegt. Mit `schalte`, `haken`, `fehler`, `gespeichert` und `ablegen` fiel derselbe Test von 509 auf 93
+  s.
+- **Ein Fehlalarm** kostete 14 Minuten: Harry meldete, `jsonEncode` könne mit eigenen Klassen nicht umgehen. Der Test
+  dazu suchte ein Feld, das er selbst erfunden hatte, war darum rot, und Frank baute einen Fix ein, den niemand
+  brauchte. Seither zählt ein Test, der nach einem Text sucht, den die App nicht hat, nicht mehr als rot; der
+  Testschreiber bekommt die Texte der App, und die Gegenprobe kennt die Tatsache. Derselbe Fund, viermal nachgespielt:
+  viermal verworfen. Der Rest davon ist `BL-646`.
+- **Der zweite Fehlalarm**: Marv meldete, das Speichern verschlucke Fehler, weil `setString` dann `false` liefere. So
+  war es in der alten Klasse `SharedPreferences`; die heutige wirft. Der Test dazu verlangte, dass das Speichern von
+  50.000 Einträgen scheitert. Die Tatsache steht jetzt in der Gegenprobe, belegt am Quelltext des Pakets: ohne sie kam
+  der Fund zweimal von zweimal durch, mit ihr achtmal von achtmal nicht.
+- **Die Gegenprobe selbst** hatte drei blinde Flecken, die mit Flutter nichts zu tun haben: Sie hielt den Start eines
+  Programms für unbenutzt (`BL-648`), sah nicht, was die Dateien eines Funds selbst rufen (`BL-649`), und bekam vom
+  Auftrag nur einzelne Punkte, manchmal die falschen (`BL-650`). Beim Messen verwarf sie darum einen echten Fehler.
+  Danach: drei falsche Funde elfmal von elfmal verworfen, der echte achtmal von achtmal durchgelassen.
+- **Zwei Schwächen, die ein Mensch sofort sieht**: Ein Tipp auf den Text einer Zeile tat nichts, und derselbe Satz
+  stand zweimal da. Beides steht jetzt in den Karten, dazu, dass ein Knopf nicht am Feld klebt.
+- **Der Berater** fragte zuerst nach dem Paket zum Speichern, eine Frage, die der Owner nicht beantworten kann; und er
+  schrieb die Texte der App in Zeichen, die `plan` nicht las (`BL-647`). Beides ist aus dem Briefing und aus dem Code
+  heraus.
+- **Klassen, die sich selbst ändern.** Der Berater schnitt die Liste als Klasse zu, deren Methoden nichts zurückgeben.
+  Der Testschreiber prüfte dann nur `is None`, also nichts, und brauchte dafür 395 s. Mit dem neuen Griff `objekt`
+  hält der Test das Objekt fest: 64 s, im ersten Versuch, und er fand sofort einen echten Fehler im Plan (eine frische
+  Liste nahm keinen Eintrag an), den eine Runde in 31 s behob, vor dem Bau. `rufe` weist auf den Griff hin, wenn eine
+  Methode nichts zurückgibt. Und das Briefing rät zu Funktionen, die eine neue Liste liefern; im nächsten Gespräch
+  schrieb der Berater sie so.
+
+**Nicht gebaut, vermerkt.** Android ist hier nicht gefahren: Auf dieser Maschine gibt es kein Android Studio, und
+seine Lizenzen nimmt nur der Mensch an. Die Schritte sind an Attrappen und am Quelltext von Flutter geprüft; das Howto
+sagt es offen. Stürzt die App im Browser ab, steht der Fehler nur als rotes Feld in der App, nicht im Terminal.
+
+Geprüft vor dem Commit, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
+4857 grün), eine Einrichtung wie beim Owner in 149 s und ein Update in 144 s, beide Exit 0. 187 eingebaute Fehler in
+der Brücke und in den neuen Regeln: Jeden bemerkt ein Test; wo zuerst keiner anschlug, kam einer dazu. Die drei neuen
+Sätze in Anfragen an das Modell (Tatsache, Gerufenes, ganzer Auftrag) sind am echten Modell gemessen, nicht geraten.
+
 ## S91 — Was das erste Projekt in PHP am Schluss noch zeigte (gebaut am 2026-12-27)
 
 **Der Auftrag des Owners** (2026-12-27, nachmittags, wörtlich): „Ich mache hier nicht mehr weiter, der Consultant ist

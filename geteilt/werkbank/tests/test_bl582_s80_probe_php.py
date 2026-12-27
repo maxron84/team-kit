@@ -35,7 +35,7 @@ def test_die_aufgaben_fuer_php():
     for a in AUFGABEN:
         assert a["titel"] and a["ziel"].endswith(".php") and a["befehl"] and a["auftrag"], a["name"]
         assert a["pruefungen"] or a["name"] == "10-fehler-beheben", a["name"]
-    assert probe.sprachen() == ["js", "php"]
+    assert probe.sprachen() == ["flutter", "js", "php"]  # Welle S92 (Kit-BL-396): dazu Flutter
     assert "PHP 8.4" in probe.SPRACHEN["php"] and "ohne PHPUnit" in probe.SPRACHEN["php"]
 
 

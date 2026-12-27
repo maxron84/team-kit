@@ -199,11 +199,19 @@ def test_die_lebendpruefung_kennt_lebende_und_tote():
     kennung = "20261204-120000-000000"
     kind = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)",
                              "_lauf", f".team-logs/smoke-{kennung}.log"])
+    befehl = Path(f"/proc/{kind.pid}/cmdline")
     try:
+        # BL-645: Unter Last steht dort gleich nach dem Start noch die
+        # Kommandozeile dieses Tests; erst danach ist es das Kind.
+        eigene = Path("/proc/self/cmdline")
+        frist = time.monotonic() + 10
+        while (befehl.parent.is_dir()
+               and befehl.read_bytes() == eigene.read_bytes()
+               and time.monotonic() < frist):
+            time.sleep(0.001)
         # Direkt nach dem Start ist die Kommandozeile in /proc einen
         # Augenblick leer — auch das ist ein lebendes Kind.
         assert modul._lebt(kind.pid, kennung) is True
-        befehl = Path(f"/proc/{kind.pid}/cmdline")
         if befehl.parent.is_dir():
             frist = time.monotonic() + 10
             while not befehl.read_bytes() and time.monotonic() < frist:

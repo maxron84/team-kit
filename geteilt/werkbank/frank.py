@@ -1,6 +1,7 @@
 """Frank lokal (BL-25): ein Fund wird zum Ein-Stufen-Plan; Test und Fix schreibt das lokale Modell, den Dreisatz
 das Programm."""
 import ast
+import contextlib
 import os
 import re
 import shutil
@@ -17,6 +18,7 @@ import dienstfelder
 import jsteile
 import kitpfade
 import phpteile
+import dartteile
 import teile
 import testdatenbank
 import wege
@@ -165,12 +167,32 @@ def ort_namen(block):
         m = _ORT.match(zeile)
         for wort in re.findall(r"`([^`]+)`", m.group(1)) if m else []:
             wort = wort.split("(")[0].strip()
-            if "/" in wort or re.search(r"\.(py|sh|js|php|html|css|md|toml|json|txt)$", wort):  # php: Kit-BL-631
+            if "/" in wort or re.search(r"\.(py|sh|js|php|dart|html|css|md|toml|yaml|json|txt)$", wort):  # Kit-BL-631
                 continue
-            name = wort.split(".")[-1]
+            # Welle S92 (Kit-BL-396): In Dart nennt Posten.fromJson die Klasse Posten, nur sie ist ein Teil der Datei
+            name = wort.split(".")[0 if ".dart`" in zeile and re.match(r"_*[A-Z]", wort) else -1]
             if (name.isidentifier() or re.fullmatch(r"[A-Za-z_$][\w$]*", name)) and name not in namen:
                 namen.append(name)
     return namen
+
+
+def dart_klassen(namen, inhalte):
+    """Welle S92 (Kit-BL-396): je Name aus namen, der in den Dateien in Dart aus inhalte kein Name oberster Ebene ist
+    und nur in einer ihrer Klassen steht, diese Klasse: {"_eintragen": "_ZettelSeiteState"}. Der Code einer Seite steht
+    in Klassen, und bau lässt nur die Teile ändern, die eine Zeile funktion nennt."""
+    teile_ = []
+    for pfad, inhalt in inhalte.items():
+        if pfad.endswith(".dart"):
+            with contextlib.suppress(dartteile.TeilFalsch):
+                teile_ += [(t.name, t.art, dartteile.maske("\n".join(t.zeilen)))
+                           for t in dartteile.teile(inhalt.lstrip(chr(0xFEFF))) if t.name]
+    oben, raus = {name for name, _, _ in teile_}, {}
+    for name in namen:
+        muster = re.compile(rf"(?<![\w$]){re.escape(name)}(?![\w$])")
+        wo = [(n, art) for n, art, code in teile_ if name not in oben and muster.search(code)]
+        if len(wo) == 1 and wo[0][1] == "klasse":
+            raus[name] = wo[0][0]
+    return raus
 
 
 def akte_namen(text, inhalte):
@@ -194,10 +216,11 @@ def akte_namen(text, inhalte):
             except jsteile.TeilFalsch:
                 pass
             continue
-        if pfad.endswith(".php"):  # Welle S84a (Kit-BL-582): die Teile einer Datei in PHP (phpteile)
+        if pfad.endswith((".php", ".dart")):  # Welle S84a (Kit-BL-582): die Teile einer Datei in PHP; S92: in Dart
+            modul = phpteile if pfad.endswith(".php") else dartteile
             try:
-                oben.update(phpteile.namen(inhalt.lstrip(chr(0xFEFF))))
-            except phpteile.TeilFalsch:
+                oben.update(modul.namen(inhalt.lstrip(chr(0xFEFF))))
+            except modul.TeilFalsch:
                 pass
             continue
         try:
@@ -211,8 +234,11 @@ def akte_namen(text, inhalte):
             if isinstance(knoten, ast.AnnAssign) and isinstance(knoten.target, ast.Name):
                 oben.add(knoten.target.id)
     namen = []
-    for wort in re.findall(r"`([^`\n]+)`", m.group(1)):
-        name = wort.split("(")[0].strip().split(".")[-1]
+    worte = [wort.split("(")[0].strip() for wort in re.findall(r"`([^`\n]+)`", m.group(1))]
+    klassen = dart_klassen({w.split(".")[-1] for w in worte}, inhalte)  # Welle S92 (Kit-BL-396)
+    for wort in worte:
+        name = wort.split(".")[-1]
+        name = klassen.get(name, name)
         if name in oben and name not in namen:
             namen.append(name)
     return namen
@@ -230,7 +256,7 @@ def zitat_namen(block, inhalte):
     for wort in re.findall(r"`([^`\n]+)`", block):
         zitat = wort.strip()
         if (len(zitat) >= ZITAT_MIN and not zitat.isidentifier() and zitat not in zitate
-                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|php|html|css|md|toml|json|txt)", zitat)):
+                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|php|dart|html|css|md|toml|yaml|json|txt)", zitat)):
             zitate.append(zitat)
     stellen = []
     for pfad, inhalt in inhalte.items():
@@ -247,10 +273,11 @@ def zitat_namen(block, inhalte):
             except jsteile.TeilFalsch:
                 pass
             continue
-        if pfad.endswith(".php"):  # Welle S84a (Kit-BL-582): ebenso je Teil einer Datei in PHP
+        if pfad.endswith((".php", ".dart")):  # Welle S84a (Kit-BL-582): ebenso je Teil in PHP; S92: in Dart
+            modul = phpteile if pfad.endswith(".php") else dartteile
             try:
-                stellen += [(t.name, "\n".join(t.zeilen)) for t in phpteile.teile(text) if t.name]
-            except phpteile.TeilFalsch:
+                stellen += [(t.name, "\n".join(t.zeilen)) for t in modul.teile(text) if t.name]
+            except modul.TeilFalsch:
                 pass
             continue
         try:
@@ -291,6 +318,8 @@ def plan_text(f, aendern, lesen, wurzel=None):
         for name in zitat_namen(f["block"], inhalte):
             if name not in namen:
                 namen.append(name)
+        klassen = dart_klassen(namen, inhalte)  # Welle S92 (Kit-BL-396)
+        namen = list(dict.fromkeys(klassen.get(name, name) for name in namen))
         if frei:
             zusatz = dienstfelder.abschnitt(wurzel, inhalte)
     if frei:
@@ -348,13 +377,14 @@ def js_modul(wurzel, modul):
     return treffer[0].relative_to(wurzel).as_posix() if len(treffer) == 1 else oben
 
 
-def php_datei(wurzel, modul):
+def php_datei(wurzel, modul, endung=".php"):
     """Der Pfad der Datei <modul>.php unter src/ (Welle S84a, Kit-BL-582), wie js_modul: src/<modul>.php, sonst die eine
-    Datei des Namens in einem Ordner darunter (src/logik/, src/daten/); gibt es keine oder mehrere, src/<modul>.php."""
-    oben = f"{kitpfade.produktivcode()}/{modul}.php"
+    Datei des Namens in einem Ordner darunter (src/logik/, src/daten/); gibt es keine oder mehrere, src/<modul>.php.
+    Seit Welle S92 mit endung .dart auch die Datei in Dart."""
+    oben = f"{kitpfade.produktivcode()}/{modul}{endung}"
     if (Path(wurzel) / oben).is_file():
         return oben
-    treffer = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob(f"{modul}.php"))
+    treffer = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob(f"{modul}{endung}"))
     return treffer[0].relative_to(wurzel).as_posix() if len(treffer) == 1 else oben
 
 
@@ -383,6 +413,16 @@ def code_aus_erwartung(wurzel, f, gezeigt):
             treffer = next((t for t in alle if t.name == name), None)
             if treffer is not None:
                 teile.append(f"--- {modul_php}: {name} ---\n" + bauauftrag.umzaeunen("\n".join(treffer.zeilen), "php"))
+            continue
+        in_dart = php_datei(wurzel, modul, ".dart")  # Welle S92 (Kit-BL-396): eine Datei in Dart nach ihren Teilen
+        if not (Path(wurzel) / pfad).is_file() and in_dart not in gezeigt and (Path(wurzel) / in_dart).is_file():
+            try:
+                alle = dartteile.teile((Path(wurzel) / in_dart).read_text(encoding="utf-8", errors="replace"))
+            except dartteile.TeilFalsch:
+                continue
+            treffer = next((t for t in alle if t.name == name), None)
+            if treffer is not None:
+                teile.append(f"--- {in_dart}: {name} ---\n" + bauauftrag.umzaeunen("\n".join(treffer.zeilen), "dart"))
             continue
         modul_js = js_modul(wurzel, modul)  # Welle S75c (Kit-BL-395): ein Modul in JavaScript nach seinen Teilen
         if not (Path(wurzel) / pfad).is_file() and modul_js not in gezeigt and (Path(wurzel) / modul_js).is_file():
@@ -427,15 +467,16 @@ def raise_zeilen(wurzel, f):
     """Wie der Code die Ausnahmen wirft, die der Fund in Backticks nennt (K25): jede raise-Anweisung unter src/, die
     einen dieser Namen wirft, mit Datei und Zeile, höchstens 20; leer, wenn der Code keinen davon wirft. Im Kit
     ist src/ der Produktivcode aus TEAM_PRODUKTIVCODE (Welle S5b). Seit Welle S75c (Kit-BL-395) auch jede Zeile
-    throw new <Name>( in einem Modul src/*.js."""
+    throw new <Name>( in einem Modul src/*.js, seit Welle S92 throw <Name>( in Dart."""
     namen = {w.split("(")[0].strip().split(".")[-1] for w in re.findall(r"`([^`]+)`", f["block"])}
     funde = []
-    for pfad in sorted(p for e in ("*.js", "*.php")  # Welle S79: auch in Ordnern; S84a: auch PHP
+    for pfad in sorted(p for e in ("*.js", "*.php", "*.dart")  # Welle S79: auch in Ordnern; S84a: auch PHP; S92: Dart
                        for p in (Path(wurzel) / kitpfade.produktivcode()).rglob(e)):
         zeilen = pfad.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").split("\n")
         rel = pfad.relative_to(wurzel).as_posix()
         funde += [f"{rel}:{nr}: {z.strip()}" for nr, z in enumerate(zeilen, 1)
-                  if (m := re.search(r"\bthrow\s+new\s+\\?([A-Za-z_$][\w$]*)\s*\(", z)) and m.group(1) in namen]
+                  if (m := re.search(r"\bthrow\s+(?:new\s+|const\s+)?\\?([A-Za-z_$][\w$]*)\s*\(", z))
+                  and m.group(1) in namen]
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         try:
@@ -575,14 +616,29 @@ TESTSCHREIBER_PHP = (TESTSCHREIBER.replace("eines Python-Projekts", "eines PHP-P
                      .replace(OHNE_DATENBANK, FUND_OHNE_DATENBANK))
 
 
+# Welle S92 (Kit-BL-396): ebenso in einem Flutter-Projekt, nach den Regeln des Abnahmetests (abnahmetest.REGELN_FLUTTER)
+TESTSCHREIBER_FLUTTER = (TESTSCHREIBER.replace("eines Python-Projekts", "eines Flutter-Projekts")
+                         .replace("- Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, "
+                                  "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
+                         .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft "
+                                  "(Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
+                         .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die "
+                                  "Fixtures stehen in tests/conftest.py.", abnahmetest.REGELN_FLUTTER)
+                         .replace("Zeichen für Zeichen aus der Aufgabe", "Zeichen für Zeichen aus dem Abschnitt DIE "
+                                  "APP, aus DATEIEN oder aus dem Fund (\"Neue Aufgabe\" und \"Hinzufügen\" oben sind "
+                                  "nur Beispiele)"))
+
+
 def testschreiber(aendern):
     """Die Vorgabe des Testschreibers für die Dateien des Funds: TESTSCHREIBER_BASH, wenn jede ein Skript in Bash ist,
-    TESTSCHREIBER_JS, wenn eine ein Modul, eine Seite oder ein Stil in JavaScript ist (Welle S75c), sonst
-    TESTSCHREIBER (Welle S8c2)."""
+    TESTSCHREIBER_JS, wenn eine ein Modul, eine Seite oder ein Stil in JavaScript ist (Welle S75c), in PHP und Flutter
+    ihre eigene, sonst TESTSCHREIBER (Welle S8c2)."""
     if wege.sprache_aus_dateien(aendern).name == "bash":
         return TESTSCHREIBER_BASH
     if any(p.split(" ", 1)[0].endswith(".php") for p in aendern):  # Welle S84a (Kit-BL-582)
         return TESTSCHREIBER_PHP
+    if any(p.split(" ", 1)[0].endswith(".dart") for p in aendern):  # Welle S92 (Kit-BL-396)
+        return TESTSCHREIBER_FLUTTER
     js = (wege.SPRACHEN["js"].endung, *wege.GANZE["js"])
     if any(p.split(" ", 1)[0].endswith(js) for p in aendern):
         return TESTSCHREIBER_JS
@@ -605,6 +661,9 @@ _UM_DIE_DATENBANK = re.compile(r"ohne (?:die |eine )?Datenbank\b|Datenbank\b[^.\
                                r"angehalten|gestoppt|ist aus\b|fehlt)", re.IGNORECASE)
 
 
+GRUEN = "Der Test schlägt ohne Fix nicht fehl"  # mit (Code 0) sucht es fakten.ungeprueft in der Notiz
+
+
 def _urteil(erg, block=""):
     """Warum ein Lauf nicht als rot zählt, oder None (K22): rot heißt, ein Test scheitert an einer Prüfung, keiner an
     sich selbst, ohne Sammel- oder Setup-Fehler; K24: ohne LM Studio (tests/conftest.py sperrt es mit KEIN_LM). Mit
@@ -620,8 +679,101 @@ def _urteil(erg, block=""):
         return ("Der Test scheitert an sich selbst, nicht an einer Prüfung (Ausnahme im eigenen Code des Tests): "
                 + "; ".join(an_sich))
     if erg.get("code") != 1 or not erg.get("gescheitert"):
-        return f"Der Test schlägt ohne Fix nicht fehl (Code {erg.get('code')}): Er zeigt den Fehler aus dem Fund nicht."
+        return f"{GRUEN} (Code {erg.get('code')}): Er zeigt den Fehler aus dem Fund nicht."
     return None
+
+
+# Welle S92 (Kit-BL-396): In der Generalprobe für Flutter wurde ein Fehlalarm zum Fund: Sein Test tippte in ein Feld
+# „Neue Aufgabe“, das es in der App nicht gibt (der Name stand im Beispiel der Vorgabe). So ist ein Test rot, ob der
+# Fund stimmt oder nicht. Der Testschreiber bekommt darum die Texte der App (app_texte), und sucht ein Test einen Text,
+# den nichts und niemand kennt, zählt er nicht als rot (erfundene_texte).
+_SUCHT = re.compile(r"AssertionError: (?:(?:das Feld )?„([^\n]+?)“(?: bei „([^\n]+?)“)? ist nicht zu sehen|"
+                    r"kein Haken, Schalter oder Knopf zur Wahl bei „([^\n]+?)“); (zu sehen[^\n]*)")
+_GRIFFE = frozenset({"druecke", "halte", "tippe", "bestaetige", "wische", "ziehe", "rolle", "zeigt", "schalte", "haken",
+                     "aktiv", "stil", "feld", "fehler"})
+_SCHRITTE = re.compile(r"^- \*\*Reproschritte\*\*:.*?(?=^- \*\*|\Z)", re.M | re.S)
+_VON_FLUTTER = frozenset({"OK", "Cancel", "Abbrechen", "Back", "Zurück", "Close", "Schließen", "Show menu",
+                          "Menü anzeigen", "Open navigation menu", "Navigationsmenü öffnen"})
+
+
+def app_texte(wurzel, gezeigt):
+    """Der Abschnitt DIE APP für den Test zu einem Fund in Flutter: ob es src/main.dart gibt, und welche Texte in den
+    Seiten stehen, die nicht unter gezeigt im Auftrag sind; leer in jeder anderen Sprache."""
+    if wege.stack_oder_python(wurzel) != "flutter":
+        return ""
+    src = Path(wurzel) / kitpfade.produktivcode()
+    start = f"{kitpfade.produktivcode()}/main.dart"
+    zeilen = []
+    for pfad in [*sorted(src.glob("*.dart")), *sorted((src / "oberflaeche").rglob("*.dart"))]:
+        rel = pfad.relative_to(wurzel).as_posix()
+        texte = [] if rel in gezeigt else dartteile.beschriftungen(pfad.read_text(encoding="utf-8", errors="replace"))
+        if texte:
+            zeilen.append(f"- {rel}: " + ", ".join(f"„{t}“" + (f" ({w})" if w else "") for t, w in texte[:40]))
+    return ("=== DIE APP ===\n"
+            + (f"{start} gibt es: Ein Test darf die ganze App mit app() bedienen." if (Path(wurzel) / start).is_file()
+               else f"{start} gibt es nicht: Ein Widget oder eine Seite prüft der Test mit zeige(…), nie mit app().")
+            + ("\nDiese Texte stehen in ihren Seiten (<> ist ein Wert, in Klammern, wofür der Text da ist):\n"
+               + "\n".join(zeilen) if zeilen else "") + "\n\n")
+
+
+def _kennt(name, block, daten, code):
+    """Ob es den Text name, den ein Test auf dem Bildschirm sucht, irgendwo gibt: im Fund (ohne die Reproschritte, die
+    nur sagen, wie man hinkommt), in den Daten des Tests, im Code oder in Flutter selbst (_VON_FLUTTER, etwa die Knöpfe
+    der Auswahl eines Datums). Ein Text ohne Buchstaben ist ein Wert, einer mit einer Zahl darin ist zusammengesetzt
+    („27. Dezember“): Da zählt jedes Wort. #name steht im Code als Zeichenkette."""
+    schluessel, name = name.startswith("#"), " ".join(name.removeprefix("#").split())
+    if not re.search(r"[^\W\d_]", name) or name in _VON_FLUTTER:
+        return True
+    if not schluessel and re.search(r"\d", name):
+        return all(_kennt(w, block, daten, code) for w in re.findall(r"[^\W\d_]{2,}", name))
+    ganz = rf"(?<!\w){re.escape(name)}(?!\w)"
+    if re.search(ganz, " ".join(_SCHRITTE.sub("", block).split()), re.IGNORECASE):
+        return True
+    if any(name in d or len(d) > 1 and d in name for d in daten):
+        return True
+    for text in code:
+        if not schluessel and re.search(ganz, text):  # auch der Wert eines enum
+            return True
+        for m in dartteile.muster(text):
+            teile = m.split("<>")
+            if any(c.isalpha() for c in "".join(teile)) and re.fullmatch(".*".join(map(re.escape, teile)), name):
+                return True
+    return False
+
+
+def erfundene_texte(wurzel, test, ausgabe, block):
+    """Warum ein roter Test in Flutter nicht zählt: Er sucht einen Text auf dem Bildschirm, den es weder im Code noch im
+    Fund noch in den Daten des Tests gibt; sonst None. Welchen Text er suchte, sagt die Meldung der Brücke."""
+    treffer = _SUCHT.findall(ausgabe)
+    if not treffer:
+        return None
+    try:
+        baum = ast.parse(test)
+    except SyntaxError:
+        return None
+    namen = set()  # die Texte, mit denen der Test etwas sucht, und die Beschreibungen: keine Daten
+    for k in ast.walk(baum):
+        if isinstance(k, ast.Call) and getattr(k.func, "attr", None) in _GRIFFE:
+            worte = k.args[:1] if k.func.attr == "tippe" else k.args
+            namen.update(id(a) for a in [*worte, *(w.value for w in k.keywords if w.arg != "text")])
+        elif isinstance(k, ast.Expr):
+            namen.add(id(k.value))
+    daten = {" ".join(k.value.split()) for k in ast.walk(baum)
+             if isinstance(k, ast.Constant) and isinstance(k.value, str) and id(k) not in namen}
+    code = [p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+            for p in sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.dart"))]
+    fremd = {n: da for *gesucht, da in treffer for n in gesucht if n and not _kennt(n, block, daten, code)}
+    if not fremd:
+        return None
+    gesucht, da = ", ".join(f"„{n}“" for n in fremd), next(iter(fremd.values()))[:600]
+    return (f"Der Test sucht in der App {gesucht}, und das gibt es dort nicht: Der Text steht weder im Code unter src/ "
+            "noch in Erwartung oder Realität des Funds. So ist der Test rot, ob der Fund stimmt oder nicht. Nimm einen "
+            f"Text, den die App hat ({da}), oder rufe die Funktion aus dem Fund mit rufe(…) auf.")
+
+
+def nicht_rot(wurzel, test, erg, block=""):
+    """Warum der Lauf erg eines Tests zum Fund block nicht als rot zählt (_urteil, erfundene_texte), oder None."""
+    return _urteil(erg, block) or erfundene_texte(wurzel, test, erg.get("ausgabe") or "", block)
 
 
 def _laufen(wurzel, inhalt, ziel):
@@ -681,14 +833,14 @@ def attrappen(test, block):
 
 
 def rot(wurzel, quelle, ziel, block=""):
-    """Test an sein Ziel, laufen lassen, wieder weg. (rot, Ausgabe); rot nach _urteil, sonst steht der Grund am Ende.
+    """Test an sein Ziel, laufen lassen, wieder weg. (rot, Ausgabe); rot nach nicht_rot, sonst steht der Grund am Ende.
     Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30), ist er nicht rot, ohne Lauf."""
     test = (Path(wurzel) / quelle).read_bytes()
     falsch = attrappen(test.decode("utf-8", "replace"), block)
     if falsch:
         return False, f"{ATTRAPPE}: {', '.join(falsch)}"
     erg = _laufen(wurzel, test, ziel)
-    grund = _urteil(erg, block)
+    grund = nicht_rot(wurzel, test.decode("utf-8", "replace"), erg, block)
     return grund is None, erg["ausgabe"] if grund is None else f"{erg['ausgabe']}\n{grund}"
 
 
@@ -756,14 +908,17 @@ def ohne_fix_gruen(wurzel, hm, reproducer):
 
 def _pruefer(wurzel, ziel, block=""):
     """Prüfung für den Testschreiber (K22): leer, wenn der Test rot ist, sonst der Grund und das Ende der Ausgabe.
-    Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30), ist das der Grund, ohne Lauf."""
+    Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30), ist das der Grund, ohne Lauf. pruefen.gruen
+    zählt die Tests, die liefen und ohne Fix grün blieben (Welle S92, Kit-BL-646)."""
     def pruefen(test):
         falsch = attrappen(test, block)
         if falsch:
             return [f"{ATTRAPPE}: {', '.join(falsch)}"]
         erg = _laufen(wurzel, test.encode("utf-8"), ziel)
-        grund = _urteil(erg, block)
+        pruefen.gruen += erg.get("code") == 0
+        grund = nicht_rot(wurzel, test, erg, block)
         return [] if grund is None else [f"{grund}\n{erg['ausgabe'][-1500:]}"]
+    pruefen.gruen = 0
     return pruefen
 
 
@@ -826,14 +981,21 @@ def auftrag_anlegen(wurzel, f, aendern, lesen, test=None):
             (wurzel / quelle).parent.mkdir(parents=True, exist_ok=True)
             (wurzel / quelle).write_text(test, encoding="utf-8", newline="\n")
         else:
+            pruefen = _pruefer(wurzel, ziel, f["block"])
             erg = abnahmetest.abnahme_lokal(wurzel, plan, 1, vorlage=testschreiber(aendern), gegenleser=GEGENLESER,
-                                            pruefen=_pruefer(wurzel, ziel, f["block"]),
-                                            zusatz=(code_aus_erwartung(wurzel, f, aendern + lesen)
+                                            pruefen=pruefen,
+                                            zusatz=(app_texte(wurzel, aendern + lesen)
+                                                    + code_aus_erwartung(wurzel, f, aendern + lesen)
                                                     + raise_zeilen(wurzel, f)),
                                             teile=teile_der_zusagen(f))
             if erg["code"] != 0:
                 _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
-                return erg["code"], f"{hm}: kein Test geschrieben (Code {erg['code']}): {'; '.join(erg['fehler'])}"
+                gruende = "; ".join(erg["fehler"])
+                if pruefen.gruen and f"{GRUEN} (Code 0)" not in gruende:
+                    # Welle S92 (Kit-BL-646): Scheiterte erst der letzte Versuch am Gegenleser, ging verloren, dass ein
+                    # Test davor lief und grün war; der Mensch sollte die Vermutung dann von Hand ausprobieren.
+                    gruende += f"; davor lief ein Test, den der Gegenleser gelten ließ: {GRUEN} (Code 0)"
+                return erg["code"], f"{hm}: kein Test geschrieben (Code {erg['code']}): {gruende}"
         try:
             bauauftrag.lies(wurzel, plan, 1)
         except bauauftrag.AuftragFalsch as e:

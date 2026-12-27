@@ -48,38 +48,26 @@ def test_dart_pruefe_in_wurzel(monkeypatch, tmp_path):
     assert r["uebersprungen"] == 0
 
 
-def test_flutter_pruefe_in_wurzel(monkeypatch, tmp_path):
-    """stack='flutter': pruefe in der Wurzel, rein=False, Befehl flutter test --machine."""
+def test_flutter_benutzt_kopie_und_pytest(monkeypatch, tmp_path):
+    """stack='flutter' seit Welle S92 (Kit-BL-396): pytest in einer Wegwerf-Kopie, die Zahlen aus dem Bericht."""
     wurzel = tmp_path / "repo"
-    wurzel.mkdir()
-    ziele = ["test/bar_test.dart"]
+    (wurzel / "tests").mkdir(parents=True)
+    (wurzel / "tests" / "test_bar.py").write_text("def test_gut():\n    pass\n\n\ndef test_rot():\n    assert 1 == 2\n",
+                                                  encoding="utf-8")
+    echt, aufrufe = bausteine.pruefe, []
 
-    aufrufe = []
-
-    def fake_pruefe(w, befehl, frist_s, rein=True):
-        aufrufe.append((w, befehl, frist_s, rein))
-        return 1, '{"tests":[]}', 0.1
+    def fake_pruefe(w, befehl, frist_s, *rest, **kw):
+        aufrufe.append((w, befehl, frist_s))
+        return echt(w, befehl, frist_s, *rest, **kw)
 
     monkeypatch.setattr(bausteine, "pruefe", fake_pruefe)
-    zahlen = {"gesammelt": 2, "bestanden": 0, "gescheitert": 2, "fehler": 0, "uebersprungen": 0}
-    monkeypatch.setattr(bausteine, "_zähl_json", lambda t: zahlen)
+    monkeypatch.setattr(bausteine, "_zähl_json", lambda t: pytest.fail("flutter liest kein JSON mehr"))
 
-    r = bausteine.abnahme(wurzel, ziele, frist_s=10, stack="flutter")
+    r = bausteine.abnahme(wurzel, ["tests/test_bar.py"], frist_s=60, stack="flutter")
 
-    assert len(aufrufe) == 1
-    w, befehl, frist, rein = aufrufe[0]
-    assert w == wurzel
-    assert befehl == ["flutter", "test", "--machine", "test/bar_test.dart"]
-    assert frist == 10
-    assert rein is False
-    assert r["code"] == 1
-    assert r["sammelfehler"] is False
-    assert r["an_sich"] == []
-    assert r["gesammelt"] == 2
-    assert r["bestanden"] == 0
-    assert r["gescheitert"] == 2
-    assert r["fehler"] == 0
-    assert r["uebersprungen"] == 0
+    (w, befehl, frist), = aufrufe
+    assert w != wurzel and befehl[1:3] == ["-m", "pytest"] and befehl[-1] == "tests/test_bar.py" and frist == 60
+    assert (r["code"], r["gesammelt"], r["bestanden"], r["gescheitert"]) == (1, 2, 1, 1)
 
 
 def test_python_default_benutzt_kopie(monkeypatch, tmp_path):

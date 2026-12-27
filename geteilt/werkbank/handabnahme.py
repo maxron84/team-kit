@@ -43,6 +43,8 @@ ANTWORT = "Antwort:"
 # fragte zurück: „Wie starte ich das Programm?“ Die Schritte der Handabnahme sind Aufrufe des Programms, wie der
 # Mensch es benutzt, je einer in einer Zeile. Was nur eine Attrappe zeigt, prüfen die Tests.
 SCHRITTE_HOECHSTENS = 5
+# Welle S92 (Kit-BL-651): Mit 20 Zeilen fehlte in der Generalprobe, was die Seite einer App zeigt; es stand am Ende.
+SCHNITTSTELLE_ZEILEN = 60
 BEFEHL_ZEICHEN = 120
 TESTWERK = (("mktemp", "ein Ordner aus mktemp"), ("bash -c", "bash -c"), ("tests/", "der Testordner"),
             ("/tmp/", "ein Ordner unter /tmp"), ("PATH=", "ein eigenes PATH"), ("export ", "export"),
@@ -117,6 +119,31 @@ SEITE_PHP = ("   Das Programm sind Seiten in PHP (Stack php). Schritt 1 startet 
              "einfügen; du siehst es dir an (Kit-BL-580).")
 
 
+# Welle S92 (Kit-BL-396): Eine App in Flutter startet werkbank.py app (flutterapp.py) auf dem virtuellen Handy, wenn
+# eins läuft, sonst im Browser, dort immer unter derselben Adresse: Nur so findet sie nach einem Neustart, was sie
+# gespeichert hat. flutter run fragte dagegen nach einem Gerät und nähme jedes Mal eine andere Adresse.
+APP_START = "python3 team/werkbank/werkbank.py app"
+SEITE_FLUTTER = ("   Das Programm ist eine App in Flutter. Schritt 1 startet sie im Ordner des Projekts: {start}. Sie "
+                 "öffnet sich im Browser, oder auf dem virtuellen Handy, wenn eins läuft; der Start dauert etwa eine "
+                 "halbe Minute, das Terminal bleibt dabei offen, Strg+C beendet sie. Jeder weitere Schritt ist, was er "
+                 "in der App tut, etwa etwas eintippen und auf einen Knopf klicken, in einem Satz, und was er dann "
+                 "sehen soll; dafür braucht es keinen Codeblock. Speichert die App etwas, ist ein Schritt der "
+                 "Neustart: mit Strg+C beenden, denselben Befehl noch einmal, und alles ist noch da. Was die App "
+                 "zeigt, darf er dir als Bildschirmfoto einfügen; du siehst es dir an (Kit-BL-580). Du startest sie "
+                 "nicht selbst.")
+
+
+def hat_app(wurzel):
+    """Ob die App eines Projekts in Flutter startet: main.dart im Produktivcode (Welle S92, Kit-BL-396)."""
+    return (Path(wurzel) / kitpfade.produktivcode() / "main.dart").is_file()
+
+
+def ohne_app(wurzel):
+    """Ob das Projekt eine App in Flutter ist, die noch nicht startet: Dann gibt es nichts auszuprobieren. Logik in
+    Dart ohne Seite ruft auch kein Befehl in einer Zeile auf, wie node -e bei JavaScript (Welle S92, Kit-BL-396)."""
+    return wege.stack_oder_python(wurzel) == "flutter" and not hat_app(wurzel)
+
+
 def hat_seite(wurzel):
     """Ob die Seite eines Projekts in JavaScript da ist: index.html im Produktivcode (Welle S78a, Kit-BL-583)."""
     return (Path(wurzel) / kitpfade.produktivcode() / "index.html").is_file()
@@ -124,11 +151,14 @@ def hat_seite(wurzel):
 
 def seite(wurzel):
     """Der Absatz SEITE mit dem Produktivcode, wenn das Projekt den Stack js hat (Welle S75d) und seine Seite da ist;
-    ohne die Seite der Absatz MODUL, die Module in Node (Welle S78a, Kit-BL-583); ohne Stack js leer."""
+    ohne die Seite der Absatz MODUL, die Module in Node (Welle S78a, Kit-BL-583); bei php und flutter ihr eigener;
+    sonst leer."""
     stack = wege.stack_oder_python(wurzel)
     ordner = kitpfade.produktivcode().rstrip("/") or "."
     if stack == "php":  # Welle S84a (Kit-BL-582)
         return SEITE_PHP.format(ordner=ordner)
+    if stack == "flutter":  # Welle S92 (Kit-BL-396)
+        return SEITE_FLUTTER.format(start=APP_START)
     if stack != "js":
         return ""
     if hat_seite(wurzel):
@@ -186,7 +216,7 @@ def ohne_buchstabe(wert):
 
 
 _BLOCK = re.compile(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
-_BEFEHL_IM_SATZ = re.compile(r"`((?:\./\S|(?:php|python3?|bash|sh|node|npm|npx)[ \t])[^`]*)`")
+_BEFEHL_IM_SATZ = re.compile(r"`((?:\./\S|(?:php|python3?|bash|sh|node|npm|npx|flutter|dart)[ \t])[^`]*)`")
 
 
 def _unter_schritte(text):
@@ -213,8 +243,9 @@ def schritte_fehler(text, wurzel=None):
     """Welle S48 (Kit-BL-504): was an den Befehlen unter „## Schritte“ nach einem Test aussieht statt nach dem
     Programm, je ein kurzer Satz: mehr als SCHRITTE_HOECHSTENS Schritte, ein Befehl über mehrere Zeilen oder länger
     als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Mit wurzel auch ein Befehl ./<Datei>, die dort liegt und nicht
-    ausführbar ist (Welle S50, Kit-BL-511), und in einem Projekt in JavaScript ohne Seite der Server (Welle S78a,
-    Kit-BL-583). Leer, wenn sie passen oder noch kein Befehl dasteht."""
+    ausführbar ist (Welle S50, Kit-BL-511), in einem Projekt in JavaScript ohne Seite der Server (Welle S78a,
+    Kit-BL-583) und in einem in Flutter flutter run (Welle S92). Leer, wenn sie passen oder noch kein Befehl
+    dasteht."""
     bloecke = schritte(text)
     zahl = max(len(bloecke), len(punkte(text)))  # Welle S88: auch Schritte ohne Befehl zählen
     ohne_seite = wurzel is not None and wege.stack_oder_python(wurzel) == "js" and not hat_seite(wurzel)
@@ -235,6 +266,9 @@ def schritte_fehler(text, wurzel=None):
             fehler.append(f"Schritt {nr}: Die Seite gibt es noch nicht ({ordner}/index.html fehlt), der Server zeigt "
                           "nur eine Liste der Dateien; probier die Module in Node aus, wie es handabnahme sagt "
                           "(Kit-BL-583)")
+        if re.search(r"\bflutter\s+run\b", klein):  # Welle S92 (Kit-BL-396)
+            fehler.append(f"Schritt {nr}: Die App startet {APP_START}; mit flutter run fände sie im Browser nicht "
+                          "wieder, was sie gespeichert hat")
     return fehler
 
 
@@ -444,8 +478,8 @@ def kopf(text):
     return werte
 
 
-def abschnitt(text, titel, zeilen=20):
-    """Die Zeilen des Abschnitts „## <titel>…“ ohne Leerzeilen, höchstens zeilen; [] ohne ihn."""
+def abschnitt(text, titel, zeilen=None):
+    """Die Zeilen des Abschnitts „## <titel>…“ ohne Leerzeilen, höchstens zeilen (None: alle); [] ohne ihn."""
     m = re.search(rf"^## {re.escape(titel)}[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return [z.rstrip() for z in (m.group(1) if m else "").split("\n") if z.strip()][:zeilen]
 
@@ -476,6 +510,32 @@ def _nummer(werte):
     return None
 
 
+def _noch_keine_app(wurzel, h):
+    """Welle S92 (Kit-BL-396): Fehlt main.dart noch, startet nichts, und der Mensch hat nichts auszuprobieren. Die
+    Antwort C steht dann gleich in der Datei: Die nächste Handabnahme umfasst auch diese Kaskade, und stand geht
+    weiter. Das Diagramm bekommt er trotzdem zu sehen."""
+    start = f"{kitpfade.produktivcode()}/main.dart"
+    ziel = wurzel / h["datei"]
+    text = _lesen(ziel) if ziel.exists() else vorlage(h)
+    grund = f"C — Die App startet noch nicht ({start} fehlt); die nächste Handabnahme umfasst auch diese Kaskade."
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(text.replace(ANTWORT, f"{ANTWORT} {grund}", 1) if ANTWORT in text
+                    else f"{text.rstrip()}\n\n## Ergebnis\n\n{ANTWORT} {grund}\n", encoding="utf-8")
+    import diagramm
+    print(f"Handabnahme nach Kaskade {h['n']} (Kit-BL-487): Es gibt noch nichts auszuprobieren, die App startet noch "
+          f"nicht ({start} fehlt). In {h['datei']} steht darum schon die Antwort C, später.")
+    print(diagramm.zusammenfassung(diagramm.schreiben(wurzel, h["n"])))
+    print()
+    print("So gehst du vor:")
+    print(f"1. Committen: git add {h['datei']} {diagramm.pfad()} && git commit -m \"docs(plan): Handabnahme nach "
+          f"Kaskade {h['n']}\"")
+    print("2. Sag dem Menschen in einem Satz, dass noch nichts zu sehen ist und warum. Zeig ihm, was gebaut ist: "
+          f"codium {diagramm.pfad()}, dann Strg+K V; grün ist, was neu ist.")
+    print(f"3. Schlag ihm als A vor, dass die nächste Kaskade die App startbar macht ({start} und eine erste Seite, "
+          "die zeigt, was es schon gibt): Dann sieht und bedient er sie.")
+    return EXIT_OK
+
+
 def main(werte=None, wurzel=None):
     """Das Verb werkbank.py handabnahme [<N>|<plan>]: legt die Datei an, wenn sie fehlt, und zeigt dem Berater, was er
     dem Menschen wie vorlegt. Exit 0; Exit 2 ohne Kaskade mit Doc."""
@@ -494,6 +554,8 @@ def main(werte=None, wurzel=None):
     if not h["noetig"]:
         print(zeile(h) + " Die nächste Kaskade beginnt mit dem Auftrag.")
         return EXIT_OK
+    if ohne_app(wurzel):  # Welle S92 (Kit-BL-396)
+        return _noch_keine_app(wurzel, h)
     ziel = wurzel / h["datei"]
     neu = not ziel.exists()
     if neu:
@@ -528,8 +590,11 @@ def main(werte=None, wurzel=None):
         schnitt = [z for z in abschnitt(auftrag, "Schnittstelle") if not re.match(r"[-*]\s*Geänderte Datei:", z.strip())]
         if schnitt:
             print(f"Schnittstelle (Auftrag von Kaskade {n}):")
-            for z in schnitt:
+            for z in schnitt[:SCHNITTSTELLE_ZEILEN]:
                 print(f"  {z[:160]}")
+            if len(schnitt) > SCHNITTSTELLE_ZEILEN:
+                print(f"  … und {len(schnitt) - SCHNITTSTELLE_ZEILEN} Zeilen mehr: Lies sie in "
+                      f"{h['plan'][:-3]}/auftrag.md, ehe du die Schritte schreibst.")
         menschen = " ".join(abschnitt(_lesen(wurzel / kitpfade.planordner() / f"kaskade-{n}-abschluss.md"),
                                       "0. Für Menschen", 12))
         if menschen:

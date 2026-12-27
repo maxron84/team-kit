@@ -144,6 +144,64 @@ AUFTRAG_TEST_PHP = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem PH
                              "stehen in tests/conftest.py.", REGELN_PHP))
 
 
+# Welle S92 (Kit-BL-396): in einem Flutter-Projekt bleibt der Test pytest; er ruft den Code in Dart über die Brücke zu
+# Flutter und bedient die App wie ein Mensch, ohne Handy und ohne Fenster. Dieselben Regeln gelten für den
+# Reproducer-Test (frank.TESTSCHREIBER_FLUTTER).
+REGELN_FLUTTER = ("- Der Code ist Dart mit Flutter unter src/: Daten und Regeln ohne Flutter in src/logik/, Laden und "
+                  "Speichern in src/daten/, Widgets und Seiten in src/oberflaeche/, der Start src/main.dart; jeder "
+                  "Pfad im Test ist der, unter dem die Datei liegt. Der Test ruft den Code über die Brücke zu Flutter: "
+                  "from flutterbruecke import DartFehler, app, merker, objekt, rufe, zeige. flutter und dart startet "
+                  "er nie selbst, und einen Test in Dart schreibt er nicht.\n"
+                  "- Eine Funktion, eine Konstante oder eine Methode: rufe(\"src/logik/<name>.dart\", \"<funktion>\", "
+                  "<argument 1>, <argument 2>, <name>=<wert>) liefert ihr Ergebnis als Python-Wert; die Argumente "
+                  "stehen einzeln da, nicht als eine Liste. Ein Objekt geht als dict hin und "
+                  "kommt als dict zurück, mit denselben Schlüsseln wie sein toJson: {\"text\": \"Milch\", "
+                  "\"erledigt\": False}; ein enum als sein Name; ein Datum als datetime.date oder datetime.datetime "
+                  "hin und als Text zurück, der mit \"2026-12-27\" beginnt. Eine Methode nennt er mit ihrer Klasse, "
+                  "das Objekt ist das erste Argument: rufe(…, \"<Klasse>.<methode>\", {…}). Wirft der Code, kommt "
+                  "DartFehler mit klasse und meldung: with pytest.raises(DartFehler, match=\"ArgumentError\").\n"
+                  "- Ändert eine Klasse in src/logik/ sich selbst (ihre Methoden geben nichts zurück), hält er ihr "
+                  "Objekt fest: liste = objekt(\"src/logik/<name>.dart\", \"<Klasse>\", <argumente>), dann "
+                  "liste.<methode>(<argumente>) und assert liste.<feld> == [{…}].\n"
+                  "- Ein Widget prüft er allein: with zeige(\"src/oberflaeche/<name>.dart\", \"<Widget>\", "
+                  "<parameter>=<wert>, <rückruf>=merker(\"loeschen\")) as a: und darin a.zeigt(\"Milch\"), "
+                  "a.druecke(\"Löschen\", bei=\"Milch\"), a.aufrufe[\"loeschen\"] == [[0]] (je Aufruf die Liste seiner "
+                  "Argumente, ohne Aufruf []). Jeden Parameter, der required ist, gibt er mit.\n"
+                  "- Die ganze App bedient er mit with app() as a:, aber nur, wenn es src/main.dart gibt (das sagt der "
+                  "Abschnitt DIE APP); sonst zeigt er die Seite mit zeige(…). a.tippe(\"Neue Aufgabe\", "
+                  "\"Milch\") schreibt in das Feld mit dieser Beschriftung, a.druecke(\"Hinzufügen\") drückt den Knopf "
+                  "mit diesem Text oder Tooltip, a.schalte(\"Milch\") drückt auf den Haken oder Schalter in dieser "
+                  "Zeile (das Kästchen selbst trägt keinen Text), a.haken(\"Milch\") sagt, ob er gesetzt ist, "
+                  "a.zeigt(\"Milch\") sagt, ob genau dieser Text zu sehen ist, a.texte() nennt alle Texte, "
+                  "a.stil(\"Milch\")[\"durchgestrichen\"], a.feld(\"Neue Aufgabe\") den Text im Feld, "
+                  "a.fehler(\"Neue Aufgabe\") die Meldung unter diesem Feld (ohne None), a.bestaetige() drückt die "
+                  "Taste Fertig, a.aktiv(\"Speichern\") sagt, ob man es drücken kann, a.wische(\"links\", \"Milch\"), "
+                  "a.ziehe(\"Milch\", auf=\"Brot\") sortiert um, a.zurueck(), a.neustart(). Reagiert auf a.druecke "
+                  "nichts, ist der Test rot. Was keiner dieser Aufrufe sieht, etwa ein Balken, ein Bild oder eine "
+                  "Bewegung, prüft er nicht.\n"
+                  "- Einen Baustein nennt er mit seinem ganzen Text, Zeichen für Zeichen aus der Aufgabe; einen Teil "
+                  "davon sucht er mit any(\"Milch\" in t for t in a.texte()). Gibt es ihn mehrfach, sagt bei=\"<Text "
+                  "in derselben Zeile>\", welchen. Hinter einem offenen Dialog ist nichts zu sehen und nichts zu "
+                  "drücken: erst den Dialog beantworten, dann die Seite prüfen.\n"
+                  "- Jeder Test beginnt mit einem leeren Gerät. Was er speichert, bleibt in diesem Test, auch von rufe "
+                  "zu app und über a.neustart(). Daten für den Fall legt er mit den Funktionen des Programms an, etwa "
+                  "rufe(\"src/daten/<name>.dart\", \"<speichern>\", […]), oder in der App selbst; einen Schlüssel "
+                  "des Speichers nennt er nur, wenn die Aufgabe ihn nennt. Unlesbare Daten gehen ohne ihn: erst so "
+                  "speichern, dann ablegen({k: \"kaputt\" for k in gespeichert()}), dann laden oder die Seite zeigen; "
+                  "hebt das Programm den alten Text auf, gilt \"kaputt\" in gespeichert().values(). Beide kommen auch "
+                  "aus flutterbruecke: gespeichert() liefert als dict, was auf dem Gerät liegt, ablegen(dict) legt "
+                  "genau das hin.\n"
+                  "- Ein Zustand, den der Test von Hand baut, ist einer, den das Programm selbst erzeugen kann "
+                  "(Kit-BL-588).\n"
+                  "- Rechne keinen Ablauf im Kopf durch: die kleinste Eingabe, die den Fall zeigt, und die "
+                  "Vorbedingung mit dem Programm geprüft (Kit-BL-591).\n"
+                  "- Steht unter DATEIEN ein vorhandener Test (nur lesen), hat das Programm seine Zustände schon "
+                  "geprüft. Brauchst du einen ähnlichen Zustand, nimm ihn von dort (Kit-BL-599).")
+AUFTRAG_TEST_FLUTTER = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem Flutter-Projekt")
+                        .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die "
+                                 "Fixtures stehen in tests/conftest.py.", REGELN_FLUTTER))
+
+
 ORDNER_JS = ("logik", "oberflaeche", "stil")  # wie ordnen.ORDNER; ordnen zieht hier zu viel nach sich
 _SATZ_ORDNER = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was am DOM ist in "
                 "src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im Test ist der, unter dem die "
@@ -223,6 +281,48 @@ def gelesene_php(wurzel, auftrag, stand=None, hoechstens=4):
     return raus[:hoechstens]
 
 
+# Welle S92 (Kit-BL-396): dasselbe in Dart, für import '../logik/<name>.dart'
+_IMPORT_DART = re.compile(r"""^\s*(?:import|export)\s*(["'])(?!package:|dart:)([^"']+\.dart)\1""", re.MULTILINE)
+_ZAUN_DART = re.compile(r"^(`{3,})[ \t]*dart[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def gelesene_dart(wurzel, auftrag, stand=None, hoechstens=5):
+    """Welle S92 (Kit-BL-396): wie gelesene_js die Dateien des Projekts, die eine Datei der Stufe in Dart lädt, relativ
+    zur Wurzel mit `/`, je einmal, ohne die Dateien der Stufe; danach die, die diese laden: Eine Seite lädt ihre Liste,
+    und erst die Liste nennt die Texte und Tooltips, die ein Test drückt."""
+    wurzel, stand = Path(wurzel), stand or {}
+    eigene = [Path(p).as_posix() for p in list(auftrag.aendern) + list(auftrag.neu)]
+
+    def texte(datei):
+        if datei in stand:
+            return [stand[datei]]
+        pfad = wurzel / datei
+        return [pfad.read_text(encoding="utf-8", errors="replace")] if pfad.is_file() else []
+
+    raus = []
+    offen = [(d, [m.group(2) for m in _ZAUN_DART.finditer(auftrag.aufgabe or "")] + texte(d))
+             for d in eigene if d.endswith(".dart")]
+    while offen:
+        datei, inhalte = offen.pop(0)
+        for m in (m for t in inhalte for m in _IMPORT_DART.finditer(t)):
+            ziel = posixpath.normpath(posixpath.join(posixpath.dirname(datei), m.group(2)))
+            if ziel in eigene or ziel in raus or ziel.startswith("../") or not texte(ziel):
+                continue
+            raus.append(ziel)
+            offen.append((ziel, texte(ziel)))
+    return raus[:hoechstens]
+
+
+def app_satz(wurzel, auftrag, stand=None):
+    """Welle S92 (Kit-BL-396): der Abschnitt DIE APP für den Testschreiber: ob es src/main.dart nach dieser Stufe gibt
+    (im Projekt, aus einer früheren Stufe oder von ihr selbst) und ein Test die ganze App starten darf."""
+    start = f"{kitpfade.produktivcode()}/main.dart"
+    da = start in (stand or {}) or start in auftrag.neu or (Path(wurzel) / start).is_file()
+    return ("=== DIE APP ===\n" + (f"{start} gibt es: Ein Test darf die ganze App mit app() bedienen."
+                                   if da else f"{start} gibt es noch nicht, eine spätere Stufe legt es an: Kein Test "
+                                   "nimmt app(); ein Widget oder eine Seite prüft er mit zeige(…).") + "\n\n")
+
+
 def vorhandene_tests_js(wurzel, auftrag, hoechstens=2, groesse=8000):
     """Welle S82 (Kit-BL-599): die vorhandenen Tests im Testordner, die eine Funktion der Stufe beim Namen rufen ("<name>"
     im Text), relativ zur Wurzel: zuerst die, die der Bauauftrag unter bestand nennt, dann die mit den meisten
@@ -280,7 +380,8 @@ def regeln_bruecke(wurzel=None):
 
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
     """AUFTRAG_TEST_BASH statt AUFTRAG_TEST, wenn das Projekt den Stack bash hat (Welle S8b1), AUFTRAG_TEST_JS beim
-    Stack js (Welle S75a); eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml nicht passt (das meldet bau).
+    Stack js (Welle S75a), ebenso bei php und flutter; eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml
+    nicht passt (das meldet bau).
     Beim Stack js tragen die Regeln der Brücke seit Welle S81 die Pfade des Projekts (regeln_bruecke, Kit-BL-590)."""
     try:
         stack = wege.stack(wurzel) if vorlage is AUFTRAG_TEST else None
@@ -289,7 +390,8 @@ def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
     if stack == "js":
         regeln = regeln_bruecke(wurzel)
         return AUFTRAG_TEST_JS if regeln == REGELN_BRUECKE else AUFTRAG_TEST_JS.replace(REGELN_BRUECKE, regeln)
-    return {"bash": AUFTRAG_TEST_BASH, "php": AUFTRAG_TEST_PHP}.get(stack, vorlage)  # Welle S84a: php
+    # Welle S84a: php; Welle S92: flutter
+    return {"bash": AUFTRAG_TEST_BASH, "php": AUFTRAG_TEST_PHP, "flutter": AUFTRAG_TEST_FLUTTER}.get(stack, vorlage)
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
@@ -343,6 +445,23 @@ def einwaende(antwort, test, aufgabe):
                 and norm(zitat) in norm_aufgabe):
             ergebnis.append(f'{m.group(1)}: "{norm(zitat)}" {m.group(6).strip()}'.strip())
     return ergebnis
+
+
+def ohne_tests(test, fehler):
+    """Welle S92 (Kit-BL-644): der Test ohne die Testfunktionen, gegen die je ein Einwand aus fehler steht (einwaende),
+    und ihre Namen. (None, []), wenn ein Einwand keine nennt, eine nicht auf oberster Ebene steht oder danach keine
+    Testfunktion bliebe."""
+    namen = {m.group(1) if (m := re.match(r"(test_\w+): ", f)) else None for f in fehler}
+    oben = {k.name: k for k in ast.parse(test).body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    if not namen <= set(oben) or not {n for n in oben if n.startswith("test_")} - namen:
+        return None, []
+    zeilen = test.split("\n")
+    for k in sorted((oben[n] for n in namen), key=lambda k: -k.lineno):
+        ende = k.end_lineno
+        while ende < len(zeilen) and not zeilen[ende].strip():
+            ende += 1
+        del zeilen[min([k.lineno, *(d.lineno for d in k.decorator_list)]) - 1:ende]
+    return "\n".join(zeilen).rstrip("\n") + "\n", sorted(namen)
 
 
 def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz="", stand=None, lesen=()):
@@ -668,9 +787,12 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
     Denkstufe low, nach zweien in Folge mit teile je Teil einmal (der Text des Teils am Ende), und die Tests der
     Teile werden eine Datei (tests_zusammen). Bleibt dort ein Teil unbrauchbar, endet es mit zu_lang. Seit Welle S82
     (Kit-BL-598) denkt der Testschreiber höchstens DENKGRENZE Stücke lang (lmrest.denkgrenze, der Gegenleser ohne
-    Grenze); ein Abbruch dort zählt wie eine leere Antwort, und die Wiederholung trägt LEER_SATZ."""
+    Grenze); ein Abbruch dort zählt wie eine leere Antwort, und die Wiederholung trägt LEER_SATZ. Ist auch der dritte
+    Versuch unbrauchbar und stand zuletzt nur ein Einwand gegen einzelne Testfunktionen eines Abnahmetests, gilt er
+    ohne sie (ohne_tests, Welle S92, Kit-BL-644); weg nennt sie."""
     summen = _summen(0, 0, 0, 0, 0.0, 0.0)
     text, fehler, meldung, leer, zu_lang = None, [], anfrage, 0, False
+    strittig, weg = None, []  # der letzte Test, gegen den nur Einwände stehen, und sie
 
     def zaehle(erg):
         for name in ("prompt_token", "ausgabe_token", "denk_token", "einlesen_s", "erzeugen_s"):
@@ -733,6 +855,8 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
             else:
                 zaehle(geg)
                 fehler = einwaende(geg.text, test, aufgabe)
+                if fehler and gegenleser is AUFTRAG_GEGENLESER:
+                    strittig = test, fehler
 
         # K22: die Prüfung nach dem Gegenleser, etwa ob der Test an einer Prüfung rot ist; ein Grund heißt neu schreiben
         if not fehler and pruefen is not None:
@@ -744,9 +868,15 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
 
         meldung = bauauftrag.wiederholung_menschen(anfrage, antwort, fehler, modell)
 
+    if text is None and strittig:
+        rest, namen = ohne_tests(*strittig)
+        if rest is not None and not (testfehler(rest) or pruefen is not None and pruefen(rest)):
+            text, weg, fehler, zu_lang = rest, namen, [], False
     ergebnis = {"text": text, "fehler": fehler, **summen}
     if zu_lang:
         ergebnis["zu_lang"] = True
+    if weg:
+        ergebnis["weg"] = weg
     return ergebnis
 
 
@@ -787,7 +917,7 @@ def _protokoll_zeile(notizen_pfad, plan, stufe, modell, code, fehler, sekunden, 
 def _wissen(wurzel, aufgabe):
     """Die Karten für den Testschreiber (Welle S10a, BL-400) als Teil der Anfrage: die Karte zu den Tests immer, dazu
     die passenden nach den Stichworten der Aufgabe, höchstens wissen.HOECHSTENS (wissen.auswahl mit pflicht). Leer
-    ohne Karten der Sprache, bei einem Stack ohne Sprache (dart, flutter) oder wenn werkbank.toml oder ein Index nicht
+    ohne Karten der Sprache, bei einem Stack ohne Sprache (dart) oder wenn werkbank.toml oder ein Index nicht
     passt — das melden bau und plan."""
     try:
         sprache = wege.sprache(wege.stack(wurzel))
@@ -816,6 +946,8 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
 
     fehlend = [a for a in auftrag.abnahme if not (wurzel / a.quelle).exists()]
     zusatz = _wissen(wurzel, auftrag.aufgabe) + zusatz  # Welle S10a: die Karten vor dem Zusatz einer Runde
+    if vorlage is AUFTRAG_TEST and _stack(wurzel) == "flutter":  # Welle S92 (Kit-BL-396)
+        zusatz = app_satz(wurzel, auftrag, stand) + zusatz
 
     if not fehlend:
         return {"code": 0, "geschrieben": [], "uebersprungen": [], "fehler": []}
@@ -824,7 +956,8 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
     modelle = []
     # Welle S82 (Kit-BL-594): beim Stack js die Module, die die Datei der Stufe lädt, zum Nachlesen dazu
     # Welle S82 (Kit-BL-599): dazu die vorhandenen Tests derselben Funktionen, mit Zuständen, die das Programm prüfte
-    gelesen = {"js": gelesene_js, "php": gelesene_php}.get(_stack(wurzel))  # Welle S84a: auch PHP
+    # Welle S84a: auch PHP; Welle S92: auch Flutter
+    gelesen = {"js": gelesene_js, "php": gelesene_php, "flutter": gelesene_dart}.get(_stack(wurzel))
     dazu = (gelesen(wurzel, auftrag, stand) + vorhandene_tests_js(wurzel, auftrag)) if gelesen else []
 
     def passend(anfrage):
@@ -850,6 +983,7 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
 
     geschriebene = []
     uebersprungen = []
+    weg = []
     code = 0
     fehler = []
     sitzung = None
@@ -899,8 +1033,9 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
                                         hinweis="übersprungen, schon vorhanden: " + a.quelle)
                         continue
                     geschriebene.append(a.quelle)
+                    weg += erg.get("weg", [])
                     _protokoll_zeile(notizen_pfad, plan, stufe, modelle[i], 0,
-                                    [], sekunden, laden_s, erg)
+                                    [], sekunden, laden_s, erg, hinweis=ohne_satz(erg.get("weg", [])))
                 else:
                     code = 7 if erg.get("zu_lang") else 6
                     fehler = erg["fehler"]
@@ -919,4 +1054,10 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
         code = 130
         fehler = ["abgebrochen (Strg+C)"]
 
-    return {"code": code, "geschrieben": geschriebene, "uebersprungen": uebersprungen, "fehler": fehler}
+    return {"code": code, "geschrieben": geschriebene, "uebersprungen": uebersprungen, "fehler": fehler,
+            **({"weg": weg} if weg else {})}
+
+
+def ohne_satz(weg):
+    """Welle S92 (Kit-BL-644): der Satz zu den Testfunktionen, die ein Abnahmetest nicht bekam; leer ohne sie."""
+    return f"ohne {', '.join(weg)}: Der Einwand dagegen blieb nach drei Versuchen (Kit-BL-644)" if weg else ""

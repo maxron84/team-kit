@@ -30,6 +30,7 @@ class Sprache:
     funktion: str
     guete: tuple = ()
     seite: bool = False  # Welle S84a (Kit-BL-582): eine Seite in PHP, die die Stufe als Ganzes schreibt
+    datei: str = ""  # Welle S92 (Kit-BL-396): die Datei der Stufe; in Flutter hängt an ihrem Ordner, was sie laden darf
 
 
 # pwsh (BL-387) ist eine weitere Zeile: .ps1, Zaun powershell, der Parser von PowerShell als Syntaxprüfung, das
@@ -57,16 +58,27 @@ SPRACHEN = {
     "php": Sprache("php", ".php", "php", "PHP", ("php", "-l"),
                    r"^(?:function[ \t]+&?[ \t]*([A-Za-z_]\w*)[ \t]*\(|const[ \t]+([A-Za-z_]\w*)[ \t]*=)",
                    ("phpguete",)),
+    # Welle S92 (Kit-BL-396): eine App in Flutter (Dart). Der Code liegt wie überall unter src/ (lib ist ein Verweis
+    # darauf, flutterprojekt.py), die Tests bleiben pytest und rufen ihn über die Brücke zu Flutter
+    # (flutter/flutterbruecke.py, im Projekt unter tests/). dart format liest jede Datei und scheitert an einem
+    # Syntaxfehler; die Mindestqualität prüft die Werkbank selbst, samt dem Prüfer von Dart (dartguete.py).
+    "flutter": Sprache("flutter", ".dart", "dart", "Flutter",
+                       ("dart", "--suppress-analytics", "format", "--output=none"),
+                       r"^(?!(?:if|for|while|switch|return|import|export|part|library|typedef|assert|catch)\b)"
+                       r"(?:external[ \t]+)?(?:[\w$.]+(?:<[^\n=;{]*?>)?\??[ \t]+)?(?:get[ \t]+)?"
+                       r"([A-Za-z_$][\w$]*)[ \t]*(?:<[^\n(]*>)?[ \t]*(?:\(|=>)|"
+                       r"^(?:(?:abstract|base|final|interface|sealed|mixin)[ \t]+)*(?:class|enum|mixin|extension)[ \t]+"
+                       r"([A-Za-z_$][\w$]*)", ("dartguete",)),
 }
 # Welle S75a (Kit-BL-395): Dateien, die ein Projekt einer Sprache als Ganzes schreibt, ohne Teile: die Seite und ihr
 # Stil neben den Modulen in JavaScript. Ihr Zaun im Bauauftrag und in den Vorlagen.
 GANZE = {"js": {".html": "html", ".css": "css"}, "php": {".css": "css"}}  # Welle S84a: der Stil der Seiten
-# dart und flutter gelten nur in bau, mit eigenem Testlauf (K40).
-STACKS = (*SPRACHEN, "dart", "flutter")
+# dart gilt nur in bau, mit eigenem Testlauf (dart test, K40); bis Welle S92 galt das auch für flutter.
+STACKS = (*SPRACHEN, "dart")
 
 
 def sprache(stack):
-    """Die Sprache zu einem Stack aus SPRACHEN; None bei dart und flutter."""
+    """Die Sprache zu einem Stack aus SPRACHEN; None bei dart."""
     return SPRACHEN.get(stack)
 
 

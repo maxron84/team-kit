@@ -11,8 +11,8 @@ DER ANLASS (2026-12-08)
 WAS HIER GEPRUEFT WIRD
     (1) Jede Karte jeder Sprache: im Index genau einmal, unter der Grenze an Token, mit Regel, Beispiel und dem, was
         man nicht tut; jedes Codebeispiel besteht die Syntaxprüfung seiner Sprache (bash -n, Python übersetzt, seit
-        Welle S75d node --check für javascript, für html und css schließt jede Klammer). Für Bash die zehn Themen der
-        Welle.
+        Welle S75d node --check für javascript, für html und css schließt jede Klammer, seit Welle S92 dart format für
+        dart). Für Bash die zehn Themen der Welle.
     (2) Die Auswahl: Stichworte der Stufe zählen doppelt, die des Auftrags einfach; höchstens drei Karten unter einer
         festen Grenze; ein Stichwort zählt nur am Anfang eines Worts; ohne Karten der Sprache keine.
     (3) plan: Die Anfrage nach der Vorlage trägt die Karten gleich nach der Vorgabe; ohne Karten ist sie Zeichen für
@@ -33,6 +33,7 @@ import pytest
 
 import bashteile
 import bauauftrag
+import dartteile
 import jsteile
 import phpteile
 import planer
@@ -131,7 +132,8 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
     beispiel = text[text.find("\n## Beispiel\n"):]
     assert wissen.codebloecke(beispiel[:beispiel.find("\n## ", 1)]), "Das Beispiel steht unter ## Beispiel."
     erlaubt = {"js": ("javascript", "html", "css", "python"),
-               "php": ("php", "css", "python")}.get(sprache, ("bash", "python"))  # Welle S84a: php
+               "php": ("php", "css", "python"),  # Welle S84a
+               "flutter": ("dart", "python")}.get(sprache, ("bash", "python"))  # Welle S92
     for zaun, code in bloecke:
         assert zaun in erlaubt, f"{karte.datei}: Codeblock {zaun or 'ohne Sprache'}"
         if zaun == "php":  # Welle S84a (Kit-BL-582): ein Stück ohne <?php oben gilt als PHP
@@ -139,6 +141,10 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
                 pytest.skip("PHP fehlt")
             stueck = code if code.lstrip().startswith("<?") else "<?php " + code
             assert phpteile.syntaxfehler(stueck) is None, f"{karte.datei}: {phpteile.syntaxfehler(stueck)}"
+        elif zaun == "dart":  # Welle S92 (Kit-BL-396)
+            if dartteile.dart() is None:
+                pytest.skip("Flutter fehlt")
+            assert dartteile.syntaxfehler(code) is None, f"{karte.datei}: {dartteile.syntaxfehler(code)}"
         elif zaun == "bash":
             assert bashteile.syntaxfehler(code) == "", f"{karte.datei}: {bashteile.syntaxfehler(code)}"
         elif zaun == "javascript":  # Welle S75d (Kit-BL-395)

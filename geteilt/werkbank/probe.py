@@ -4,7 +4,8 @@ DER ANLASS
     Der Owner nach Welle S8, wörtlich: „Vorschlag angenommen.“ Der Vorschlag: vor der Welle einer neuen Sprache fünf
     bis zehn typische Aufgaben in ihr über die Werkbank, erst wenn sie tragen, die Welle. Die Reihenfolge des Owners:
     HTML, CSS und JS (Kit-BL-395), dann Dart und Flutter (Kit-BL-396), zuletzt PowerShell auf der Windows-Maschine.
-    Am 2026-12-23 setzte er PHP davor (Kit-BL-582); seine zehn Aufgaben kamen mit Welle S80.
+    Am 2026-12-23 setzte er PHP davor (Kit-BL-582); seine zehn Aufgaben kamen mit Welle S80. Dart und Flutter (die
+    Sprache flutter) kamen mit Welle S92: zehn Aufgaben in Dart allein, vier mit Widgets, geprüft ohne Netz.
 
 DIE AUFGABEN
     liegen unter proben/<sprache>/ als je eine Datei <nr>-<name>.md, in der Folge der Namen:
@@ -62,9 +63,15 @@ FRIST_S = 120  # je Lauf des Befehls
 AUSGABE_ZEICHEN = 1500  # Kern der roten Ausgabe in der nächsten Anfrage
 SPRACHEN = {"js": "JavaScript, HTML und CSS: ES-Module ohne Pakete, geprüft mit Node 20 (node --test)",
             # Welle S80 (Kit-BL-582): ohne mbstring und ohne assert, wie auf der Maschine des Owners
-            "php": "PHP 8.4 ohne Composer und ohne Pakete, geprüft mit php -l und einem Prüfskript in PHP, ohne PHPUnit"}
+            "php": "PHP 8.4 ohne Composer und ohne Pakete, geprüft mit php -l und einem Prüfskript in PHP, ohne "
+                   "PHPUnit",
+            # Welle S92 (Kit-BL-396): Material kommt aus material_ui; das in Flutter 3.50 selbst ist abgekündigt
+            "flutter": "Dart 3.14 und Flutter 3.50 mit dem Paket material_ui, sonst ohne Pakete, geprüft mit einem "
+                       "Prüfskript in Dart oder mit flutter test"}
 ZAUN = {".js": "javascript", ".mjs": "javascript", ".html": "html", ".css": "css", ".py": "python", ".sh": "bash",
-        ".php": "php"}
+        ".php": "php", ".dart": "dart", ".yaml": "yaml"}
+# Welle S92 (Kit-BL-396): Ein Lauf von dart oder flutter meldet nichts an den Hersteller, fragt nichts und malt nichts.
+STILL = {"FLUTTER_SUPPRESS_ANALYTICS": "true", "DART_SUPPRESS_ANALYTICS": "true", "CI": "true"}
 EINLEITUNG = ("Du schreibst eine Datei für ein Projekt in {sprache}. Unten stehen der Auftrag, die Dateien, die es "
               "schon gibt, und das Ziel. Halte Namen, Aufrufe, Rückgaben und Texte aus dem Auftrag Zeichen für Zeichen "
               "ein.")
@@ -161,8 +168,9 @@ def _bruecke():
 @contextlib.contextmanager
 def _datenbank(aufgabe):
     """Die Umgebung für den Befehl (Welle S84b, Kit-BL-582): mit Datenbank: mariadb eine leere Datenbank auf dem
-    Server zum Wegwerfen (DB_DSN, DB_BENUTZER, DB_PASSWORT), danach wieder weg; sonst die Umgebung, wie sie ist."""
-    umgebung = dict(os.environ)
+    Server zum Wegwerfen (DB_DSN, DB_BENUTZER, DB_PASSWORT), danach wieder weg; sonst die Umgebung, wie sie ist, für
+    eine Datei in Dart mit STILL."""
+    umgebung = dict(os.environ, **(STILL if aufgabe["ziel"].endswith(".dart") else {}))
     if aufgabe.get("datenbank") != "mariadb":
         yield umgebung
         return

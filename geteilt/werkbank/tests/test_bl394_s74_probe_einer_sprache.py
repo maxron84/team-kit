@@ -29,7 +29,7 @@ def test_die_aufgaben_fuer_js():
     for a in JS:
         assert a["titel"] and a["ziel"] and a["befehl"] and a["auftrag"], a["name"]
         assert a["pruefungen"] or a["ziel"] not in a["dateien"] or a["name"] == "10-fehler-beheben", a["name"]
-    assert probe.sprachen() == ["js", "php"]  # Welle S80 (Kit-BL-582): dazu PHP
+    assert probe.sprachen() == ["flutter", "js", "php"]  # S80 (Kit-BL-582): dazu PHP; S92 (Kit-BL-396): Flutter
 
 
 @NODE
@@ -148,7 +148,7 @@ def test_der_lauf_und_der_bericht(monkeypatch, tmp_path):
 
 
 def test_aufruf(capsys):
-    assert probe.main([]) == 2 and "Sprachen: js" in capsys.readouterr().err
+    assert probe.main([]) == 2 and "Sprachen: flutter, js" in capsys.readouterr().err
     assert probe.main(["cobol"]) == 2 and "keine Aufgaben" in capsys.readouterr().err
     assert werkbank.main(["probe"]) == 2
 

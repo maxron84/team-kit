@@ -51,3 +51,13 @@ def test_kurzer_plan_ohne_hinweis(git_repo, monkeypatch, capsys):
     _aufbau(git_repo)
     assert aushaertung.verb(PLAN) == 0
     assert capsys.readouterr().out == f"Plan bereit: {PLAN}\nSequenz: {ORDNER}/sequenz.md\n"
+
+
+def test_kein_hinweis_zu_einem_plan_des_modells(git_repo, monkeypatch, capsys):
+    """Welle S92: Sechs Stufen mit ganzem Code sind länger, und den Plan des Modells kürzt niemand von Hand."""
+    monkeypatch.chdir(git_repo)
+    _aufbau(git_repo, lage=LAGE)
+    with (git_repo / PLAN).open("a", encoding="utf-8") as f:
+        f.write("\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit lokal/modell aus auftrag.md.\n")
+    assert aushaertung.verb(PLAN) == 0
+    assert capsys.readouterr().out == f"Plan bereit: {PLAN}\nSequenz: {ORDNER}/sequenz.md\n"

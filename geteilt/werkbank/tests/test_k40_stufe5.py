@@ -98,6 +98,7 @@ def test_stack_flutter_wird_vor_ablauf_gesetzt(git_repo, monkeypatch, auftrag):
     monkeypatch.setattr(bau.bauauftrag, "lies", lambda *_, **__: auftrag)
     monkeypatch.setattr(bau, "_notizordner_pruefen", lambda w: None)
     monkeypatch.setattr(wege, "stack", lambda w: "flutter")
+    monkeypatch.setattr(bau.dartteile, "vorbereitung", lambda w, tests: "")  # Welle S92: das Gerüst der App liegt
 
     gesammelter_lauf = []
 

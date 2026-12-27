@@ -133,7 +133,8 @@ def test_die_vorgabe_sagt_es():
 # --- (c) andere Namen einer Sprache ------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("anders, soll", [("javascript", "js"), ("JavaScript", "js"), ("node", "js"),
-                                         ("py", "python"), ("sh", "bash"), ("js", "js"), ("php", "php")])
+                                         ("py", "python"), ("sh", "bash"), ("js", "js"), ("php", "php"),
+                                         ("Dart", "flutter")])
 def test_der_name_einer_sprache(anders, soll):
     assert wissen.name(anders) == soll
 

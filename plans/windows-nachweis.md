@@ -672,6 +672,23 @@ was dastehen muss.
   --dist loadfile -o tmp_path_retention_policy=failed`, der Ordner des Plugins in `PYTHONPATH`) und in
   `nochmal_einzeln` (rote Dateien noch einmal allein, höchstens fünf), fehlt dort; vorher auf der Windows-Maschine
   messen, ob beide Suiten verteilt dieselben Ergebnisse liefern.
+- [ ] Welle S92, eine App in Flutter (`BL-396`, gebaut 2026-12-27).
+  **Blind geschrieben:** in `pwsh/install.ps1` `Sprache-Aus` (die Antworten `flutter` und `dart` auf Frage 2), die
+  Vorgaben für Technik und Auslieferung, `Werkbank-Flutter` (die Brücke nach `tests\`, dann
+  `python -X utf8 team/werkbank/flutterprojekt.py`), ihr Aufruf nach `Werkbank-Gitignore`, frisch und im Update, in
+  `Kopiere-Werkbank` die Schleife über `geteilt\werkbank\flutter\`, die zwei Zeilen zum virtuellen Handy am Schluss,
+  und dass der Hinweis zu `lib/` und `test/` (Kit-BL-169) mit `-Lokal` und `flutter` schweigt. Vorher in den
+  Einstellungen von Windows den Entwicklermodus anschalten: Ohne ihn darf niemand Verweise anlegen, und `lib` ist einer
+  auf `src`. Von Hand, in einem leeren Repo
+  mit Flutter 3.50: `install.ps1 <Repo> -Lokal -NurPwsh -OhneSelbsttest`, als Antworten einen Zweck, `flutter` und
+  zweimal Enter. Dann steht in `werkbank.toml` `stack = "flutter"`, unter `tests\` liegen `flutterbruecke.py`,
+  `flutterbruecke_app.dart` und `flutterbruecke_rufe.dart`, im Repo `pubspec.yaml`, `android\`, `web\`, `fonts\` und
+  der Verweis `lib`; ein `-Update` ändert daran nichts. Danach die Suite der Werkbank mit den Tests
+  `test_bl396_s92_*.py`. Dann im Repo, sobald es eine Seite gibt, `python -X utf8 team/werkbank/werkbank.py app`: Der
+  Browser zeigt die App, `r` lädt sie neu, Strg+C beendet sie, und kein Prozess `dart` bleibt übrig. Zuletzt
+  `python -X utf8 team/werkbank/werkbank.py android`: je Aufruf ein Schritt; geschrieben und geprüft ist der Weg für
+  Linux, von Windows kennt er nur die Ordner. Offen auch ohne pwsh: Die Brücke beendet einen hängenden Lauf mit den
+  Gruppen von Prozessen, die es nur unter Linux gibt.
 
 ## Nach dem Lauf
 

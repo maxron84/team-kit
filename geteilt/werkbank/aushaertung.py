@@ -13,6 +13,7 @@ import bashteile
 import bau
 import bauauftrag
 import bausteine
+import dartteile
 import jsteile
 import kitpfade
 import phpteile
@@ -282,6 +283,9 @@ def funktion_pruefen(wurzel, plan):
     # Welle S84a (Kit-BL-582): die Teile der Vorlagen im Zaun php (eine Seite hat keine)
     for _, code in re.findall(r"^(`{3,})[ \t]*php[ \t]*\n(.*?)^\1[ \t]*$", text, re.MULTILINE | re.DOTALL):
         vorlagen.update([] if phpteile.ist_seite(code) else phpteile.code_namen(code))
+    # Welle S92 (Kit-BL-396): die Teile der Vorlagen im Zaun dart
+    for _, code in re.findall(r"^(`{3,})[ \t]*dart[ \t]*\n(.*?)^\1[ \t]*$", text, re.MULTILINE | re.DOTALL):
+        vorlagen.update(dartteile.code_namen(code))
     fehler, hinweise = [], []
     for n in sorted(set(stufen(text))):
         try:
@@ -292,10 +296,16 @@ def funktion_pruefen(wurzel, plan):
         sh = [p for p in auftrag.aendern if p.endswith(".sh")]
         js = [p for p in auftrag.aendern if p.endswith(".js")]  # Welle S75c
         php = [p for p in auftrag.aendern if p.endswith(".php") and not php_seite(p)]  # Welle S84a
-        if (py or sh or js or php) and not auftrag.funktionen:
-            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js + php)} ohne Zeile funktion (kein Zaun, keine "
-                            "Teile)")
+        dart = [p for p in auftrag.aendern if p.endswith(".dart")]  # Welle S92
+        if (py or sh or js or php or dart) and not auftrag.funktionen:
+            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js + php + dart)} ohne Zeile funktion (kein Zaun, "
+                            "keine Teile)")
         oben = set()
+        for p in dart:
+            try:
+                oben.update(dartteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))
+            except (OSError, ValueError, dartteile.TeilFalsch):
+                continue
         for p in php:
             try:
                 oben.update(phpteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))
@@ -576,7 +586,8 @@ def verb(plan, lokal=None):
 
         # 3. Fehlende Abnahmequellen
         token = textmass.mass(text_plan)["token"]
-        if token > textmass.GRENZE_DATEI:
+        # Welle S92: Einen Plan, den das Modell schrieb (planer.py, unter Annahmen), kürzt niemand von Hand.
+        if token > textmass.GRENZE_DATEI and "\n- Geschrieben von werkbank.py plan " not in text_plan:
             print(f"Hinweis: Plan {plan}: {token} Token, höchstens {textmass.GRENZE_DATEI} (kürzen, nie still)")
         nummern = [n for n in stufen(text_plan) if n <= bis]
         if lokal:

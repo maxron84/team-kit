@@ -89,12 +89,13 @@ einem Commit je Stufe. Technisches musst du nicht formulieren, und Nummern von F
 | Einen Modellhoster mit lokalem Server | LM Studio (`lms`), vLLM |
 | Ein Modell, das trägt | [`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF), 72K-Fenster für Berater und Plan, eine Turbo-Fassung mit 44K |
 | VSCodium mit der Erweiterung Cline, das Terminal am besten in tmux | Cline 4.1.28 |
-| Je nach Sprache des Produkts: `shellcheck` (Bash), `ruff` (Python), Node.js 20 (JavaScript), PHP 8.4 mit MariaDB (PHP) | alle im Feld oder in der Probe |
+| Je nach Sprache des Produkts: `shellcheck` (Bash), `ruff` (Python), Node.js 20 (JavaScript), PHP 8.4 mit MariaDB (PHP), Flutter 3.50 (Dart) | alle im Feld oder in der Probe |
 
 Das Modell, den Hoster und die Adresse stellt `werkbank.py einstellen` je Rechner ein, nie im Repo. **Sprachen des
-Produkts** sind Python, Bash, JavaScript (eine Seite im Browser) und PHP (Seiten auf dem Server, mit MariaDB), jede
-mit Karten, die das Modell beim Planen nachschlägt (`werkbank.py wissen <sprache>`). Eine neue Sprache kommt erst
-nach einer Probe mit dem lokalen Modell (`werkbank.py probe`); als Nächstes Dart/Flutter, zuletzt PowerShell.
+Produkts** sind Python, Bash, JavaScript (eine Seite im Browser), PHP (Seiten auf dem Server, mit MariaDB) und Dart
+mit Flutter (eine App im Browser und auf Android), jede mit Karten, die das Modell beim Planen nachschlägt
+(`werkbank.py wissen <sprache>`). Eine neue Sprache kommt erst nach einer Probe mit dem lokalen Modell
+(`werkbank.py probe`); zuletzt kommt PowerShell.
 
 ### Schnellstart
 
@@ -168,7 +169,7 @@ abgebrochen.
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S91, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S92, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -177,16 +178,16 @@ steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachwe
 
 **Belegt im Feld:** `Feld H`, die Herkunft der Werkbank (42 Kaskaden, zuletzt alle Rollen lokal auf einer Karte mit
 16 GB); `Feld J`, das erste Projekt ganz lokal mit Cline; danach das nächste Projekt des local kit (seit dem
-2026-12-11), eines in Python mit sqlite und eines in JavaScript, ein Spiel im Browser mit sechs Kaskaden. Alle drei
-sind abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
+2026-12-11), eines in Python mit sqlite, eines in JavaScript, ein Spiel im Browser mit sechs Kaskaden, und eines in PHP
+mit MariaDB, vier Kaskaden. Alle vier sind abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
 
-**Noch offen:** PHP mit MariaDB ist gebaut (`BL-582`), das erste Projekt damit läuft seit dem 2026-12-26. Unter Windows legt
+**Noch offen:** Dart mit Flutter ist gebaut (`BL-396`), das erste Projekt damit steht noch aus. Unter Windows legt
 `install.ps1 -Lokal` das local kit an; selbst fahren gibt es nur unter Linux, und was ohne `pwsh` blind geschrieben
-ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md). Weitere Sprachen (Dart/Flutter, `BL-396`),
-Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
+ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md). PowerShell als Sprache, Karten für Deutsch
+(`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Offen sind 37 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (543 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (552 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -594,7 +595,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-643` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-651` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -664,9 +665,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-643`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-651`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (543 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (552 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -676,15 +677,15 @@ kommen die Backlog-Einträge `BL-1`…`BL-643`; was davon behoben ist, steht im
 - **Programmiersprach- und stackagnostisch, aber python3 wird gebraucht.** Die
   Team-Werkzeuge sind Python; das ist eine Abhängigkeit der
   **Team-Infrastruktur**, nicht deines Projekts. Im local kit lernt das Modell
-  eine Sprache erst nach einer Probe: heute Python, Bash, JavaScript und PHP
-  (mit MariaDB); geplant sind Dart/Flutter und zuletzt PowerShell.
+  eine Sprache erst nach einer Probe: heute Python, Bash, JavaScript, PHP
+  (mit MariaDB) und Dart mit Flutter; geplant ist zuletzt PowerShell.
 - **Im Feld gelaufen, auf beiden Bahnen und ganz lokal — alles Greenfield.** Am
   längsten laufen `Feld A` (33 Kaskaden) und `Feld H` (42 Kaskaden). Unter
   Windows auf der pwsh-Bahn kommen `Feld B`, `Feld F` und `Feld I` dazu, unter
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und drei weitere Projekte des
   local kit, zuletzt eines in JavaScript. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-643`; die Mechanik dafür ist der
+  `BL-651`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

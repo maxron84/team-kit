@@ -10,14 +10,15 @@ team/werkbank/wissen/ (install --lokal legt ihn, das Update hält ihn aktuell). 
 | Thema | Stichworte | Datei | mit je Karte einer Zeile, und die Karten: je ein Thema, höchstens GRENZE_KARTE_TOKEN,
 die erste Zeile # <Thema>, dann die Abschnitte aus TEILE — die Regel, ein Beispiel, was man nicht tut. Jedes
 Codebeispiel nennt seine Sprache im Zaun (bash oder python; seit Welle S75d in wissen/js/ javascript, html, css und
-für die Tests python) und besteht deren Syntaxprüfung; das prüft tests/test_kit_s9a_wissen.py für jede Karte.
+für die Tests python, seit Welle S92 in wissen/flutter/ dart und python) und besteht deren Syntaxprüfung; das prüft
+tests/test_kit_s9a_wissen.py für jede Karte.
 
 Wer nachschlägt:
 - der Berater mit werkbank.py wissen [<sprache> [<thema>]] (main): erst der Index, dann eine Karte, nie der ganze
   Ordner — so sagt es sein Briefing;
 - plan in der Anfrage nach der Vorlage (auswahl, abschnitt): höchstens HOECHSTENS Karten, deren Stichworte in der Stufe
   (doppelt gezählt) und im Auftrag (einfach) stehen, zusammen höchstens GRENZE_ANFRAGE_TOKEN; zuerst die, deren
-  Stichworte im Titel der Stufe stehen (Welle S11c).
+  Stichworte im Titel der Stufe stehen (Welle S11c); in Flutter nur die zum Ordner der Datei (NACH_ORDNER).
 
 In den Karten steht BEISPIEL_PRAEFIX für das Präfix der Umgebungsvariablen eines Projekts. plan und der Testschreiber
 setzen das des Projekts ein (praefix, Welle S11c): Im zweiten Plan in Bash in `Feld J` hießen sonst alle Variablen
@@ -57,7 +58,17 @@ class WissenFalsch(Exception):
 
 # Welle S78c (Kit-BL-585): Im Feld rief der Berater `wissen javascript`, bekam Exit 2 und brauchte 47 s bis zu `js`.
 ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python", "python3": "python",
-                "sh": "bash", "shell": "bash"}
+                "sh": "bash", "shell": "bash", "dart": "flutter"}
+
+# Welle S92 (Kit-BL-396): In Flutter sagt der Ordner der Datei, worum es in einer Stufe geht. Stichworte allein füllten
+# den zweiten und dritten Platz oft mit dem, was nur der Auftrag nennt: der Start bekam 3700 Token Karten statt 1200.
+# Je Muster die Karten, die in Frage kommen; die erste kommt immer mit.
+NACH_ORDNER = {"flutter": (
+    (r"/main\.dart$", ("geruest", "zustand")),
+    (r"/oberflaeche/\w*seite\.dart$", ("zustand", "eingaben", "dialoge", "oberflaeche", "fallen")),
+    (r"/oberflaeche/", ("oberflaeche", "eingaben", "dialoge", "zustand", "fallen")),
+    (r"/daten/", ("speicher", "logik", "fehler")),
+    (r"/logik/", ("logik", "fehler", "fallen", "stil")))}
 
 
 def name(sprache):
@@ -135,16 +146,20 @@ def im_titel(karte, titel):
     return sum(trifft(w, titel) for w in karte.stichworte) if titel else 0
 
 
-def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel=""):
+def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""):
     """Die Karten für eine Anfrage, je (Karte, Text): zuerst die Karten aus pflicht (Dateien, in dieser Folge, gleich
     welche Punkte; Welle S10a: der Testschreiber bekommt immer die Karte zu den Tests), dann die übrigen, zuerst nach
     den Stichworten im Titel der Stufe (im_titel, mehr zuerst; Welle S11c, BL-406 — der Titel nennt das Thema der
     Stufe), dann nach Punkten (punkte), bei Gleichstand in der Folge des Index; nur Karten mit Punkten oder einem
     Treffer im Titel, zusammen höchstens HOECHSTENS. Ohne titel zählen nur die Punkte. Eine Karte, mit der der
     Abschnitt (abschnitt) über grenze (Vorgabe GRENZE_ANFRAGE_TOKEN) käme, fällt aus, und die nächste wird versucht.
-    Ohne Karten der Sprache keine; WissenFalsch aus index."""
+    Passt datei, der Pfad der Stufe, zu einem Muster aus NACH_ORDNER, gibt es nur dessen Karten, die erste immer
+    (Welle S92). Ohne Karten der Sprache keine; WissenFalsch aus index."""
     grenze = GRENZE_ANFRAGE_TOKEN if grenze is None else grenze
     karten = index(sprache)
+    nur = next((namen for muster, namen in NACH_ORDNER.get(sprache, ()) if datei and re.search(muster, datei)), ())
+    if nur:
+        karten, pflicht = [k for k in karten if k.datei[:-3] in nur], (*pflicht, f"{nur[0]}.md")
     vorne = [k for datei in pflicht for k in karten if k.datei == datei]
     rang = sorted(((im_titel(k, titel), punkte(k, auftrag, stufe), i, k) for i, k in enumerate(karten)
                    if k not in vorne), key=lambda t: (-t[0], -t[1], t[2]))

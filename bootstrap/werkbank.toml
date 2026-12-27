@@ -14,9 +14,11 @@ modell = "qwen/qwen3.8-27b"
 
 # Der Stack des Projekts: python (Vorgabe), bash, js, php, dart oder flutter. Bei bash liegt das
 # Produkt unter src/ in .sh, bei js unter src/ in .js, dazu die Seite in .html und
-# .css, bei php unter src/ in .php (Seiten, logik/, daten/) mit dem Stil in .css; die
-# Tests bleiben pytest (bei js ueber die Bruecke tests/jsbruecke.py, bei php ueber
-# tests/phpbruecke.py, die Datenbank MariaDB).
+# .css, bei php unter src/ in .php (Seiten, logik/, daten/) mit dem Stil in .css, bei
+# flutter unter src/ in .dart (main.dart, logik/, daten/, oberflaeche/); die Tests
+# bleiben pytest (bei js ueber die Bruecke tests/jsbruecke.py, bei php ueber
+# tests/phpbruecke.py, die Datenbank MariaDB, bei flutter ueber
+# tests/flutterbruecke.py). dart ohne Flutter kennt nur bau, mit dart test.
 [techstack]
 stack = "python"
 

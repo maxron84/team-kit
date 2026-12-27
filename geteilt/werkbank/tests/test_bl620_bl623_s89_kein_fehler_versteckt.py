@@ -741,7 +741,7 @@ def test_briefing_und_anleitung_nennen_den_genauen_text():
     if not (kit / "bootstrap" / "consultant.md").is_file():
         pytest.skip("Briefing-Vorlage und Anleitung liegen nur im Kit.")
     brief = " ".join((kit / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
-    assert ("Was der Mensch danach sehen soll, steht in der Erwartung wörtlich in „…“, auch der Text einer Meldung: "
+    assert ("Was der Mensch danach sehen soll, steht in der Erwartung wörtlich, auch der Text einer Meldung: "
             "„Der Betrag ist zu groß.“, nicht „eine Meldung“.") in brief
     assert "schlägst du ihm in der Frage nach A, B oder C einen vor (Kit-BL-625)" in brief
     howto = " ".join((kit / "doku" / "howto-lokal-mit-cline.md").read_text(encoding="utf-8").replace(

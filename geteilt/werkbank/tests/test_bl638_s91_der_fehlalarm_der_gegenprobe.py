@@ -17,6 +17,7 @@ WAS HIER GEPRUEFT WIRD
     (4) Das Kit trägt die Adressen, die der Auftrag zu einer Datei nennt, selbst in ihre Naht ein. Bat es das Modell
         darum, dachte es je Plan rund 50 s länger.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -30,7 +31,20 @@ import sweep
 
 WURZEL = Path(__file__).resolve().parents[3]
 
-# Je Satz aus SPRACHFAKTEN ein Beleg: Code, der ja ausgibt, wenn der Satz stimmt.
+
+def _speichern_im_paket():
+    """Der Satz zu SharedPreferencesAsync, am Quelltext des Pakets, das jede App des Kits lädt (Welle S92)."""
+    lager = Path(os.environ.get("PUB_CACHE") or Path.home() / ".pub-cache")
+    ordner = sorted(lager.glob("hosted/pub.dev/shared_preferences-2*/lib/src"))
+    if not ordner:
+        pytest.skip("shared_preferences liegt hier nicht")
+    neu, alt = ((ordner[-1] / f"shared_preferences_{x}.dart").read_text(encoding="utf-8") for x in ("async", "legacy"))
+    for art in ("String", "Bool", "Int", "Double", "StringList"):
+        assert f"Future<void> set{art}(" in neu and f"Future<bool> set{art}(" in alt, art
+    assert "return _platform.setString(key, value, _options);" in neu, "was die Plattform wirft, kommt beim Aufrufer an"
+
+
+# Je Satz aus SPRACHFAKTEN ein Beleg: Code, der ja ausgibt, wenn der Satz stimmt, oder eine Funktion, die nachsieht.
 BELEGE = {
     "php": [
         "is_float(PHP_INT_MAX + 1) && PHP_INT_MAX * 100 > 9.2e20",
@@ -53,6 +67,16 @@ BELEGE = {
         'int(" 12 ") == 12 and int("1_000") == 1000 and wirft("1,5")',
         '"²".isdigit() and wirft("²")',
         "round(2.5) == 2 and round(3.5) == 4"],
+    "flutter": [  # Welle S92 (Kit-BL-396): in der VM von Dart, wie die App auf dem Handy
+        "9223372036854775807 + 1 == -9223372036854775808 && 7 / 2 == 3.5 && 7 ~/ 2 == 3",
+        "wirft<FormatException>(() => int.parse('1,5')) && wirft<FormatException>(() => int.parse('')) "
+        "&& int.tryParse('1,5') == null && int.parse(' 12 ') == 12",
+        "wirft<RangeError>(() => <int>[][0]) && wirft<StateError>(() => <int>[].first) && <String, int>{}['a'] == null",
+        "DateTime(2026, 2, 30) == DateTime(2026, 3, 2) && DateTime.parse('2026-02-30') == DateTime(2026, 3, 2) "
+        "&& DateTime(2026, 3, 30).difference(DateTime(2026, 3, 29)).inDays == 0",
+        """jsonEncode([Ding()]) == '[{"a":1}]' && wirft<JsonUnsupportedObjectError>(() => jsonEncode([Stumm()])) """
+        "&& wirft<JsonUnsupportedObjectError>(() => jsonEncode(DateTime(2026)))",
+        _speichern_im_paket],
 }
 RAHMEN = {
     "php": (["php", "-r"], "declare(strict_types=1); function nimm(int $x): void {{}} function gib(): int "
@@ -63,6 +87,10 @@ RAHMEN = {
     "bash": (["bash", "-c"], "if {}; then printf ja; else printf nein; fi"),
     "python": ([sys.executable, "-c"], "def wirft(t):\n    try:\n        int(t)\n    except ValueError:\n"
                                        "        return True\nprint('ja' if ({}) else 'nein', end='')"),
+    "flutter": (["dart", "--suppress-analytics", "run"],  # dart nimmt keinen Code als Argument, nur eine Datei
+                "import 'dart:convert'; import 'dart:io'; class Ding {{ Map<String, int> toJson() => {{'a': 1}}; }} "
+                "class Stumm {{}} bool wirft<T>(Object? Function() f) {{ try {{ f(); }} catch (e) {{ return e is T; }}"
+                " return false; }} void main() => stdout.write(({}) ? 'ja' : 'nein');"),
 }
 
 
@@ -83,7 +111,7 @@ def test_die_gegenprobe_kennt_die_kurzfassung():
 def naht(git_repo):
     """Ein Plan mit einem Punkt der Schnittstelle zu src/a.<endung>, damit es eine Gegenprobe gibt."""
     def anfrage(name, inhalt):
-        (git_repo / "src").mkdir(exist_ok=True)
+        (git_repo / name).parent.mkdir(parents=True, exist_ok=True)
         (git_repo / name).write_text(inhalt, encoding="utf-8")
         plan = "plans/team-kaskade-1-a.md"
         (git_repo / "plans").mkdir(exist_ok=True)
@@ -96,7 +124,8 @@ def naht(git_repo):
 @pytest.mark.parametrize("name, inhalt, sprache, kopf", [
     ("src/a.php", "<?php\nfunction f(): int { return 1; }\n", "php", "PHP"),
     ("src/a.js", "export function f() { return 1; }\n", "js", "JAVASCRIPT"),
-    ("src/a.sh", "f() { echo 1; }\n", "bash", "BASH"), ("src/a.py", "def f():\n    return 1\n", "python", "PYTHON")])
+    ("src/a.sh", "f() { echo 1; }\n", "bash", "BASH"), ("src/a.py", "def f():\n    return 1\n", "python", "PYTHON"),
+    ("src/logik/a.dart", "int f() => 1;\n", "flutter", "FLUTTER")])
 def test_die_saetze_stehen_vor_dem_fund(naht, name, inhalt, sprache, kopf):
     text = naht(name, inhalt)
     block = text.split(f"=== SO VERHÄLT SICH {kopf} ===\n", 1)[1].split("\n\n=== DER FUND ===\n", 1)[0]
@@ -115,12 +144,19 @@ def test_jeder_satz_hat_einen_beleg():
 
 
 @pytest.mark.parametrize("sprache, nr", [(s, i) for s, b in BELEGE.items() for i in range(len(b))])
-def test_jeder_satz_stimmt(sprache, nr):
+def test_jeder_satz_stimmt(sprache, nr, tmp_path):
+    if callable(BELEGE[sprache][nr]):
+        BELEGE[sprache][nr]()
+        return
     aufruf, rahmen = RAHMEN[sprache]
     if shutil.which(aufruf[0]) is None:
         pytest.skip(f"{aufruf[0]} fehlt")
-    lauf = subprocess.run([*aufruf, rahmen.format(BELEGE[sprache][nr])], capture_output=True, text=True, timeout=60,
-                          check=False)
+    code = rahmen.format(BELEGE[sprache][nr])
+    if sprache == "flutter":  # Welle S92: aus einer Datei, und die Zeitumstellung braucht eine Zeitzone, die sie hat
+        (tmp_path / "beleg.dart").write_text(code, encoding="utf-8")
+        code = str(tmp_path / "beleg.dart")
+    lauf = subprocess.run([*aufruf, code], capture_output=True, text=True, timeout=60, check=False,
+                          env={**os.environ, "TZ": "Europe/Berlin"})
     assert (lauf.stdout, lauf.stderr) == ("ja", ""), sweep.SPRACHFAKTEN[sprache][nr]
 
 

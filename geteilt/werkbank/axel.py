@@ -19,6 +19,7 @@ import kitpfade
 import lmsteuerung
 import openrouter
 import phpteile
+import dartteile
 import protokoll
 import sweep
 import teile
@@ -126,13 +127,15 @@ def fehlende_namen(wurzel, test):
     module = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.js"))  # Welle S79: auch in Ordnern
     # Welle S84a (Kit-BL-582): ebenso in PHP; ein Array kommt als dict, die Spalten einer Tabelle als Schlüssel
     php = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.php"))
-    for pfad in module + php:
+    dart = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.dart"))  # Welle S92 (Kit-BL-396): ebenso
+    for pfad in module + php + dart:
         woerter = re.findall(r"[\w$]+", pfad.read_text(encoding="utf-8", errors="replace"))
         worte.update(woerter)
         schluessel_im_code.update(woerter)
-    bruecke = Path(wurzel) / "tests" / (phpteile.BRUECKE[0] if php and not module else jsteile.BRUECKE[0])
+    bruecke = Path(wurzel) / "tests" / (dartteile.BRUECKE[0] if dart else
+                                        phpteile.BRUECKE[0] if php and not module else jsteile.BRUECKE[0])
     python = sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py"))
-    for pfad in python + ([bruecke] if (module or php) and bruecke.is_file() else []):
+    for pfad in python + ([bruecke] if (module or php or dart) and bruecke.is_file() else []):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         worte.update(re.findall(r"\w+", text))
         try:
@@ -325,7 +328,7 @@ def pruefer(wurzel, ziel, bestand, liste, aendern, neu, gruen=False, block=""):
             return [f"{frank.ATTRAPPE}: {', '.join(falsch)}"]
         erg = laufen(test)
         if bestand is None:
-            grund = frank._urteil(erg, block)
+            grund = frank.nicht_rot(wurzel, test, erg, block)
         else:
             grund = None if erg["code"] == 0 else (f"Der Test ist ohne Fix rot (Code {erg['code']}), er muss grün "
                                                    "sein: Er darf das neue Verhalten noch nicht verlangen.")
@@ -415,7 +418,8 @@ def neuer_test(wurzel, url, sitzung, f, auftrag, akte, alt, liste, gruen=False):
             return None, None, f"kein neuer Test: {ziel} gibt es nicht"
         bestand = (wurzel / ziel).read_text(encoding="utf-8")
     pruefen, treffer = pruefer(wurzel, ziel, bestand, liste, auftrag.aendern, auftrag.neu, gruen, f["block"])
-    zusatz = (f"=== AKTE ===\nUrsache: Test ({ziel}). {akte['grund']}\n\nFix-Plan:\n{akte['plan']}\n\n"
+    zusatz = (frank.app_texte(wurzel, auftrag.aendern + auftrag.lesen)  # Welle S92 (Kit-BL-396)
+              + f"=== AKTE ===\nUrsache: Test ({ziel}). {akte['grund']}\n\nFix-Plan:\n{akte['plan']}\n\n"
               f"=== ALTER TEST ===\n{bauauftrag.umzaeunen(alt if bestand is None else bestand, 'python')}\n")
     vorlage = frank.testschreiber(auftrag.aendern) if bestand is None else BESTANDSTEST
     sprache = wege.sprache_aus_dateien(auftrag.aendern)

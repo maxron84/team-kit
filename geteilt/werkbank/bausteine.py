@@ -259,22 +259,22 @@ PYTEST_AUFRUF_FALSCH = 4
 
 
 def mit_pytest(stack):
-    """Ob der Smoke-Test dieses Stacks pytest fährt: jeder außer dart und flutter, auch bash. Kit-BL-428 (Welle S17):
-    Ein Produkt in Bash wird mit pytest getestet, und die Ausnahme für einen leeren Bestand galt nur für python."""
-    return (stack or "python").lower() not in ("dart", "flutter")
+    """Ob der Smoke-Test dieses Stacks pytest fährt: jeder außer dart, auch bash und seit Welle S92 flutter (über die
+    Brücke, Kit-BL-396). Kit-BL-428 (Welle S17): Ein Produkt in Bash wird mit pytest getestet, und die Ausnahme für
+    einen leeren Bestand galt nur für python."""
+    return (stack or "python").lower() != "dart"
 
 
 def smoke_test(wurzel, stack="python"):
-    """Smoke-Test: python läuft pytest, dart und flutter den jeweiligen Testbefehl; Frist FRIST_SMOKE_S, Rückgabe
+    """Smoke-Test: pytest, bei dart sein eigener Testbefehl; Frist FRIST_SMOKE_S, Rückgabe
     (Code, Ausgabe, Sekunden). Seit Welle S48 (Kit-BL-502) läuft pytest in einer Wegwerf-Kopie (kopie) mit dem, was
     git kennt, wie plan und die Abnahme der Stufen: Was git ignoriert, etwa eine Datei, die das Programm beim
     Ausprobieren im Projektordner anlegt, sieht die Suite des T.E.A.M. nicht. Im Feld legte die Handabnahme so eine
     Datei an, zwei alte Tests lasen sie mit, und bau hielt vor der ersten Stufe an, wo plan den Bestand grün fand.
-    dart und flutter laufen weiter in der Wurzel: Ihre Tests brauchen, was pub get dort anlegt."""
+    dart läuft weiter in der Wurzel: Seine Tests brauchen, was pub get dort anlegt. Die Brücke zu Flutter hat dafür
+    ihre eigene Werkstatt (Welle S92, Kit-BL-396)."""
     if stack.lower() == "dart":
         return pruefe(wurzel, ["dart", "test", "--reporter", "json"], FRIST_SMOKE_S, rein=False)
-    if stack.lower() == "flutter":
-        return pruefe(wurzel, ["flutter", "test", "--machine"], FRIST_SMOKE_S, rein=False)
     befehl = [sys.executable, "-m", "pytest", "-q", kitpfade.testordner()]
     with kopie(wurzel) as ort:
         (ort / kitpfade.testordner()).mkdir(parents=True, exist_ok=True)  # ohne Tests Exit 5, wie in der Wurzel
@@ -338,19 +338,22 @@ BRUECKE_JS = "jsbruecke.py"
 # selbst“: Ein Reproducer, der ihn zeigte, galt nicht als rot, und ein Fund über einen Absturz kam nur zustande, wenn der
 # Test ihn an einer Funktion statt an der Seite prüfte. Der Test der Absturzprobe (Kit-BL-627) fiel darauf herein.
 BRUECKE_PHP = "phpbruecke.py"
+BRUECKE_FLUTTER = "flutterbruecke.py"  # Welle S92 (Kit-BL-396): ebenso die Brücke zu Flutter
 _AUS_DEM_CODE = ("jsbruecke.JsFehler:", "JsFehler:", "RuntimeError: die Brücke zu Node scheiterte",
                  "subprocess.TimeoutExpired:", "TimeoutExpired:", "phpbruecke.PhpFehler:", "PhpFehler:",
-                 "RuntimeError: die Brücke zu PHP scheiterte")
+                 "RuntimeError: die Brücke zu PHP scheiterte", "flutterbruecke.DartFehler:", "DartFehler:",
+                 "RuntimeError: die Brücke zu Flutter scheiterte")
 # Was die Brücke als JsFehler meldet, obwohl der Aufruf des Tests nicht passt. Ein Argument, das kein JSON ist, oder
 # ein Node, das fehlt, kommen ohne Präfix aus _AUS_DEM_CODE und bleiben so ohnehin beim Test.
 _AM_TEST = re.compile(r"exportiert \S+ nicht|kein Element zu |Cannot find module|ERR_MODULE_NOT_FOUND|"
                       r"BadFunctionCallException: Die Funktion |Die Brücke hat keine Datenbank|"
-                      r"Der Test gab kein db= mit|php ist nicht im PATH")
+                      r"Der Test gab kein db= mit|php ist nicht im PATH|"
+                      r"die Pakete aus pubspec\.yaml sind nicht da|pubspec\.yaml fehlt im Projekt")
 
 
 def aus_dem_code(nachricht):
-    """Ob eine Meldung, die in der Brücke zu Node oder zu PHP hochkam, vom Code kommt (Welle S76b, Kit-BL-575; Welle
-    S90, Kit-BL-630), nicht vom Test."""
+    """Ob eine Meldung, die in der Brücke zu Node, zu PHP oder zu Flutter hochkam, vom Code kommt (Welle S76b,
+    Kit-BL-575; Welle S90, Kit-BL-630; Welle S92, Kit-BL-396), nicht vom Test."""
     kopf = (nachricht.strip().splitlines() or [""])[0]
     return kopf.startswith(_AUS_DEM_CODE) and not _AM_TEST.search(kopf)
 
@@ -361,8 +364,8 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
     dem Produktivcode- oder dem Test-Ordner im Pfad (TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER; Vorgabe src/ und
     tests/). Liegt sie in einer Ziel-Datei oder einem Hilfsmodul unter dem Test-Ordner, scheitert der Test an
     sich selbst, auch an einer Bibliotheksfunktion, die er selbst aufruft; im Produktivcode oder in einer fremden
-    Testdatei nicht. Die Brücke zu Node (BRUECKE_JS) und die zu PHP (BRUECKE_PHP) zählen für das, was vom Code kommt
-    (aus_dem_code), wie der Produktivcode (Welle S76b, Kit-BL-575; Welle S90, Kit-BL-630).
+    Testdatei nicht. Die Brücken zu Node (BRUECKE_JS), zu PHP (BRUECKE_PHP) und zu Flutter (BRUECKE_FLUTTER) zählen
+    für das, was vom Code kommt (aus_dem_code), wie der Produktivcode (Welle S76b, Kit-BL-575; Welle S90, Kit-BL-630).
     Die Meldung einer Prüfung (assert, AssertionError, Failed:) ist nie an sich selbst."""
     if nachricht.lstrip().startswith(PRUEFUNG):
         return False
@@ -387,7 +390,7 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
                 innen = m.group(1)
         if kitpfade.unter(innen, kitpfade.testordner()):
             name = innen.rsplit("/", 1)[-1]
-            if name in (BRUECKE_JS, BRUECKE_PHP) and aus_dem_code(nachricht):
+            if name in (BRUECKE_JS, BRUECKE_PHP, BRUECKE_FLUTTER) and aus_dem_code(nachricht):
                 return False
             return not name.startswith("test_")
         return False
@@ -421,15 +424,11 @@ def kopie(wurzel):
 def abnahme(wurzel, ziele, frist_s=FRIST_SMOKE_S, stack="python"):
     """pytest auf den Zielen in einer Wegwerf-Kopie des Arbeitsbaums (kopie, K30): Ein Test, den ein Modell schrieb,
     ändert so nichts im Repo. Liefert Code, Ausgabe, die Zahlen aus dem JUnit-Bericht und unter an_sich je Test, der
-    an sich selbst scheitert, eine Zeile name: Meldung (K22). Bei dart und flutter: Smoke-Befehl mit Zielen in der
+    an sich selbst scheitert, eine Zeile name: Meldung (K22). Bei dart: Smoke-Befehl mit Zielen in der
     Wurzel, Zahlen aus der JSON-Ausgabe, an_sich leer, sammelfehler True, wenn eine Testdatei nicht lädt (testDone
     mit result error zu einem testStart, dessen name mit „loading " beginnt)."""
-    if stack.lower() in ("dart", "flutter"):
-        if stack.lower() == "dart":
-            befehl = ["dart", "test", "--reporter", "json", *ziele]
-        else:
-            befehl = ["flutter", "test", "--machine", *ziele]
-        code, text, _ = pruefe(wurzel, befehl, frist_s, rein=False)
+    if stack.lower() == "dart":
+        code, text, _ = pruefe(wurzel, ["dart", "test", "--reporter", "json", *ziele], frist_s, rein=False)
         zahlen = _zähl_json(text)
         ladet = {}
         for zeile in text.splitlines():
@@ -587,7 +586,7 @@ def abweichung(vorher, nachher):
 
 
 def _zähl_json(text):
-    """JSON-Zeilen einer Dart-/Flutter-Testausgabe: testDone-Ereignisse ohne hidden (oder hidden=false)
+    """JSON-Zeilen einer Testausgabe von dart test: testDone-Ereignisse ohne hidden (oder hidden=false)
     zählen, in gesammelt, bestanden, gescheitert, fehler, uebersprungen aufteilen."""
     zahlen = {"gesammelt": 0, "bestanden": 0, "gescheitert": 0, "fehler": 0, "uebersprungen": 0}
     for zeile in text.splitlines():

@@ -16,6 +16,9 @@ der Werkbank setzen sie auf eine Attrappe oder ins Leere.
 Seit Welle S75e (Kit-BL-395) prüft die Werkbank JavaScript selbst (EIGENE: jsguete.py, mit dem Python, das sie
 fährt): Ohne npm liegt dafür kein Werkzeug auf der Maschine.
 Seit Welle S84a (Kit-BL-582) ebenso PHP (phpguete.py): Ohne Composer liegt kein Werkzeug wie PHPStan da.
+Seit Welle S92 (Kit-BL-396) Dart (dartguete.py): eigene Regeln und dart analyze in der Werkstatt der Brücke. Dart
+versteht eine Datei nur mit ihren Nachbarn, darum nennt DARTGUETE_WURZEL einer eigenen Prüfung das Projekt, wenn sie den
+alten Stand einer Datei in einem leeren Ordner prüft.
 """
 import os
 import re
@@ -33,8 +36,8 @@ _SC = re.compile(r"\s*\[(SC\d+)\]$")
 _STUFE = re.compile(r"^(?:note|info|style|warning|error): ")
 # Welle S61 (Kit-BL-543): Im Feld meldete ruff F401 für import sys, weil der Startblock fehlte; der nächste Versuch
 # schrieb # noqa: F401 dahinter und kam durch. Ein neues Abschalten einer Prüfung ist darum selbst ein Befund.
-ABSCHALTEN = re.compile(r"#\s*(?:noqa\b|ruff\s*:\s*noqa|type\s*:\s*ignore|shellcheck\s+disable|pylint\s*:\s*disable)",
-                        re.I)
+ABSCHALTEN = re.compile(r"#\s*(?:noqa\b|ruff\s*:\s*noqa|type\s*:\s*ignore|shellcheck\s+disable|pylint\s*:\s*disable)"
+                        r"|//\s*ignore(?:_for_file)?\s*:\s*\w", re.I)  # Dart (Welle S92, Kit-BL-396)
 
 
 @dataclass(frozen=True)
@@ -53,7 +56,8 @@ class Befund:
 # das die Werkbank fährt
 EIGENE = {"jsguete": Path(__file__).resolve().with_name("jsguete.py"),
           # Welle S84a (Kit-BL-582): PHP ohne Composer
-          "phpguete": Path(__file__).resolve().with_name("phpguete.py")}
+          "phpguete": Path(__file__).resolve().with_name("phpguete.py"),
+          "dartguete": Path(__file__).resolve().with_name("dartguete.py")}  # Welle S92 (Kit-BL-396)
 
 
 def programm(sprache):
@@ -94,11 +98,13 @@ def befunde(ausgabe):
     return ergebnis
 
 
-def _pruefe(befehl, ordner, rel):
-    """(Code, Ausgabe) der Prüfung der Datei rel im Ordner; Code None, wenn sie nicht in FRIST_S endet."""
+def _pruefe(befehl, ordner, rel, projekt=None):
+    """(Code, Ausgabe) der Prüfung der Datei rel im Ordner; Code None, wenn sie nicht in FRIST_S endet. projekt: der
+    Ordner des Projekts für DARTGUETE_WURZEL, wenn die Datei nicht darin liegt (Welle S92)."""
+    umgebung = {**os.environ, "DARTGUETE_WURZEL": str(Path(projekt).resolve())} if projekt else None
     try:
         lauf = subprocess.run([*befehl, rel], cwd=ordner, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=FRIST_S, check=False)
+                              errors="replace", timeout=FRIST_S, check=False, env=umgebung)
     except subprocess.TimeoutExpired:
         return None, ""
     return lauf.returncode, lauf.stdout + lauf.stderr
@@ -155,7 +161,8 @@ def neue(sprache, wurzel, rel, vorher=None):
         alt_pfad = Path(ordner) / rel
         alt_pfad.parent.mkdir(parents=True, exist_ok=True)
         alt_pfad.write_bytes(vorher)
-        code_alt, ausgabe_alt = _pruefe(befehl_, ordner, rel)
+        mit = {"projekt": wurzel} if name == "dartguete" else {}  # die Nachbarn der Datei (Welle S92, Kit-BL-396)
+        code_alt, ausgabe_alt = _pruefe(befehl_, ordner, rel, **mit)
     alt_zeilen = vorher.decode("utf-8", "replace").splitlines()
     rest = {}
     for b in (befunde(ausgabe_alt) if code_alt in (0, 1) else []):

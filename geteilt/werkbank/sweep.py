@@ -17,6 +17,7 @@ import dienstfelder
 import frank
 import jsteile
 import phpteile
+import dartteile
 import lmrest
 import lmsteuerung
 import openrouter
@@ -118,14 +119,10 @@ RUFER = ("=== WER DIESE DATEIEN BENUTZT ===\nNur zum Lesen: So ruft das Programm
 RUFER_ZEICHEN = 12000  # alle Aufrufer zusammen
 
 
-def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
-    """Der Abschnitt RUFER mit den Dateien unter dem Produktivordner, die eine Funktion oder Klasse aus inhalte nennen,
-    dann mit denen, die deren Funktionen nennen, und so weiter, die nächsten zuerst. Passt eine Datei nicht mehr ganz
-    unter hoechstens Zeichen, stehen von ihr nur die Teile da, die einen der Namen nennen, sonst nur ihr Name. Leer ohne
-    Aufrufer."""
-    wurzel, ordner = Path(wurzel), Path(wurzel) / kitpfade.produktivcode()
+def _andere(wurzel, inhalte):
+    """{Pfad: Text} der Dateien unter dem Produktivordner, die nicht in inhalte stehen."""
+    wurzel, ordner, andere = Path(wurzel), Path(wurzel) / kitpfade.produktivcode(), {}
     endungen = wege.endungen(wege.stack_oder_python(wurzel))
-    andere = {}
     for pfad in sorted(ordner.rglob("*")) if ordner.is_dir() else []:
         name = pfad.relative_to(wurzel).as_posix()
         if name not in inhalte and pfad.is_file() and name.endswith(endungen):
@@ -133,6 +130,15 @@ def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
                 andere[name] = pfad.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
+    return andere
+
+
+def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
+    """Der Abschnitt RUFER mit den Dateien unter dem Produktivordner, die eine Funktion oder Klasse aus inhalte nennen,
+    dann mit denen, die deren Funktionen nennen, und so weiter, die nächsten zuerst. Passt eine Datei nicht mehr ganz
+    unter hoechstens Zeichen, stehen von ihr nur die Teile da, die einen der Namen nennen, sonst nur ihr Name. Leer ohne
+    Aufrufer."""
+    andere = _andere(wurzel, inhalte)
     teile_, frei, ebene = [], hoechstens, dict(inhalte)
     while ebene and andere:
         namen = {k[0] for p, t in ebene.items() for k in _knoten(p, t) if k[0]}
@@ -154,6 +160,39 @@ def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
     return f"\n{RUFER}\n" + "\n".join(teile_) if teile_ else ""
 
 
+# Welle S92 (Kit-BL-649): In der Generalprobe behauptete Marv an der Hauptseite einer App, lade() lasse einen Fehler
+# durch. lade() stand in einer anderen Datei und fing alles ab; weder er noch die Gegenprobe hatten sie gesehen.
+GERUFEN = ("=== WAS DIESE DATEIEN SELBST RUFEN ===\nNur zum Lesen, aus anderen Dateien des Programms. Behauptet der "
+           "Fund etwas über eine Funktion, die hier steht, dann gilt, was hier steht.\n")
+GERUFEN_ZEICHEN = 8000  # alle zusammen
+
+
+def gerufen(wurzel, inhalte, gezeigt=(), meldung="", hoechstens=GERUFEN_ZEICHEN):
+    """Der Abschnitt GERUFEN mit den anderen Dateien unter dem Produktivordner, aus denen inhalte eine Funktion oder
+    Klasse nennt, ohne die in gezeigt; zuerst die, von denen der Fund (meldung) spricht. Passen sie zusammen nicht unter
+    hoechstens Zeichen, stehen von jeder nur die genannten Teile da, und was dann noch zu lang ist, nur mit Namen. Leer,
+    wenn inhalte nichts aus einer anderen Datei nennt."""
+    def nennt(text, name):
+        return re.search(rf"(?<![\w$]){re.escape(name)}(?!\w)", text)
+
+    alles, liste, teile_, frei = "\n".join(inhalte.values()), [], [], hoechstens
+    for pfad, text in _andere(wurzel, inhalte).items():
+        genannt = [k for k in _knoten(pfad, text) if k[0] and nennt(alles, k[0])]
+        if genannt and pfad not in gezeigt:
+            liste.append((not any(nennt(meldung, k[0]) for k in genannt), pfad, text, genannt))
+    ganz = sum(len(text) for _, _, text, _ in liste) <= hoechstens
+    for _, pfad, text, genannt in sorted(liste, key=lambda d: d[:2]):
+        if not ganz:
+            zeilen = text.split("\n")
+            text = "\n\n".join("\n".join(zeilen[von - 1:bis]) for _, von, bis in genannt)
+        if len(text) > frei:
+            teile_.append(f"--- {pfad} ---\n(rufen sie auch, hier zu lang)\n")
+            continue
+        frei -= len(text)
+        teile_.append(f"--- {pfad} ---\n{bauauftrag.umzaeunen(text, wege.zaun(pfad))}")
+    return f"\n{GERUFEN}\n" + "\n".join(teile_) if teile_ else ""
+
+
 # Welle S89 (Kit-BL-622): Mit den Aufrufern in jeder Anfrage (Welle S88) dachte Harry doppelt so lang (1319 s statt
 # 672 s für zwölf Punkte), und Marv meldete etwas an einer Funktion, die er nur als Aufrufer sah; der Ort im Fund nannte
 # die Datei der Naht. Jetzt sucht die Rolle ohne sie, und erst ein Fund wird mit ihnen und dem Auftrag gegengeprüft.
@@ -169,6 +208,10 @@ Regeln:
 GILT: <was jemand am Programm merkt, in einem Satz>
 GILT NICHT: <was den Fall abfängt oder welcher Satz des Auftrags dagegen steht, in einem Satz>"""
 GEGENPROBE_ZEICHEN = 6000  # die Punkte des Auftrags zusammen
+# Welle S92 (Kit-BL-648): Hier stand „Niemand im Programm.“ In der Generalprobe verwarf die Gegenprobe damit einen Fund
+# an der Hauptseite einer App: Niemand könne ihn auslösen. Den Start, eine Seite, einen Befehl ruft aber der Mensch auf.
+OHNE_RUFER = ("=== WER DIESE DATEIEN BENUTZT ===\nKeine andere Datei des Programms nennt sie. Ist darunter der Start "
+              "des Programms, eine Seite oder ein Befehl, ruft der Mensch sie selbst auf und merkt, was sie tut.")
 # Welle S91 (Kit-BL-638): In Kaskade 4 in `Feld N` verlangte Harry eine Nummer als Text auf der Seite, die der Auftrag
 # nur an die Adresse eines Links hängt; die Zeile naht: im Plan hatte die Adresse weggelassen. Die Gegenprobe ließ den
 # Fund zwei von vier Mal durch, und Frank baute die Nummer ein. Beim Messen verwarf sie dafür einen echten Fund in jedem
@@ -196,22 +239,37 @@ SPRACHFAKTEN = {
         'int(" 12 ") ist 12 und int("1_000") ist 1000; int("1,5") wirft ValueError.',
         'isdigit() ist auch für "²" wahr, int("²") wirft trotzdem ValueError.',
         "round(2.5) ist 2: Bei genau der Hälfte rundet Python zur geraden Zahl."),
+    "flutter": (  # Welle S92 (Kit-BL-396)
+        "int hat in der App 64 Bit und läuft beim Rechnen ohne Fehler ins Negative um; 7 / 2 ist 3.5, 7 ~/ 2 ist 3.",
+        "int.parse('1,5') und int.parse('') werfen FormatException, int.tryParse gibt dafür null; int.parse(' 12 ') "
+        "ist 12.",
+        "Ein Index hinter dem Ende einer Liste wirft RangeError, first auf einer leeren StateError; ein Schlüssel, den "
+        "eine Map nicht hat, ergibt null.",
+        "DateTime(2026, 2, 30) und DateTime.parse('2026-02-30') ergeben ohne Fehler den 2. März; ein Tag mit "
+        "Zeitumstellung hat 23 oder 25 Stunden, difference(…).inDays zählt dann einen Tag zu wenig.",
+        # Generalprobe zu S92: Harry und die Gegenprobe hielten jsonEncode(liste) für einen Absturz.
+        "jsonEncode ruft für jedes Objekt einer eigenen Klasse selbst toJson() auf, auch in einer Liste; einen Fehler "
+        "gibt es nur, wenn die Klasse kein toJson() hat, und bei DateTime.",
+        # Ebendort: Marv las die Antwort false aus der alten Klasse in die neue hinein („verschluckt Schreibfehler“).
+        "SharedPreferencesAsync: setString, setBool und die anderen liefern kein bool; scheitert das Speichern, werfen "
+        "sie. true oder false liefert nur die alte Klasse SharedPreferences."),
 }
 GEGENPROBE_DENKSTUFE = "medium"
 _GILT = re.compile(r"^[*_`\s]*GILT( NICHT)?[*_`]*\s*:(?:[*_`]+(?=\s))?\s*(\S.*)$", re.MULTILINE)
 
 
 def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
-    """Die Anfrage GEGENPROBE zu einem Fund (meldung: sein Text), oder leer, wenn niemand die Dateien benutzt und der
-    Plan keinen Punkt der Schnittstelle zu ihnen trägt: Dann sah die Rolle schon alles."""
+    """Die Anfrage GEGENPROBE zu einem Fund (meldung: sein Text), oder leer, wenn niemand die Dateien benutzt, sie
+    selbst nichts rufen und der Plan keinen Punkt der Schnittstelle zu ihnen trägt: Dann sah die Rolle schon alles."""
     import zusagen  # spät: zusagen lädt frank wie dieses Modul
     aufrufer = rufer(wurzel, inhalte)
     pfade = [*inhalte, *re.findall(r"^--- (\S+) ---$", aufrufer, re.MULTILINE)]
+    gerufene = gerufen(wurzel, inhalte, pfade, meldung)  # Welle S92 (Kit-BL-649)
     try:
-        punkte_ = zusagen._punkte(wurzel, plan, [], pfade)
+        punkte_, ganz = zusagen._punkte(wurzel, plan, [], pfade), zusagen.im_ganzen(wurzel, plan)
     except (OSError, UnicodeDecodeError):
-        punkte_ = []
-    if not aufrufer and not punkte_:
+        punkte_, ganz = [], ""
+    if not aufrufer and not punkte_ and not gerufene:
         return ""
     sprache = _sprache(list(inhalte))
     auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or "(nichts zu diesen Dateien)"
@@ -223,8 +281,10 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
         f"=== DER FUND ===\n{meldung.strip()}",
         "=== DATEIEN DER NAHT ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
                                               for pfad, inhalt in inhalte.items()).rstrip("\n"),
-        (aufrufer.strip("\n") if aufrufer else "=== WER DIESE DATEIEN BENUTZT ===\nNiemand im Programm."),
-        f"=== WAS DER AUFTRAG DAZU SAGT ===\n{auftrag}"]) + "\n"
+        aufrufer.strip("\n") or OHNE_RUFER,
+        *([gerufene.strip("\n")] if gerufene else []),
+        # Welle S92 (Kit-BL-650): „bleiben nach dem Neustart“ steht oft nur in diesem einen Satz
+        "=== WAS DER AUFTRAG DAZU SAGT ===\n" + (f"Im Ganzen: {ganz}\n\n" if ganz else "") + auftrag]) + "\n"
 
 
 def gegenprobe_lesen(text):
@@ -381,8 +441,8 @@ def alte_inhalte(wurzel, von, pfade):
 def _knoten(pfad, inhalt):
     """Die Funktionen und Klassen oberster Ebene einer Datei als (Name, erste Zeile, letzte Zeile), Zeilen ab 1, mit
     Dekoratoren; in Bash (Welle S8c1) die Funktionen nach bashteile. Leer, wenn sich die Datei nicht lesen lässt."""
-    if pfad.endswith((".sh", ".js", ".php")):  # Welle S75c (Kit-BL-395): JavaScript nach jsteile; S84a: PHP
-        modul = {".js": jsteile, ".php": phpteile}.get(Path(pfad).suffix, bashteile)
+    if pfad.endswith((".sh", ".js", ".php", ".dart")):  # Welle S75c (Kit-BL-395): JavaScript; S84a: PHP; S92: Dart
+        modul = {".js": jsteile, ".php": phpteile, ".dart": dartteile}.get(Path(pfad).suffix, bashteile)
         try:
             alle = modul.teile(inhalt)
         except modul.TeilFalsch:
@@ -467,7 +527,7 @@ def doppel(text, fund, eigene):
             erwartung.append(z)
         ort = next((z for z in zeilen if z.startswith("- **Ort des Fixes**:")), "")
         if (zusage(" ".join(erwartung)) == neu
-                and set(re.findall(r"`(src/[^`]+\.(?:py|sh|js|php|html|css))`", ort)) == set(eigene)):  # Kit-BL-631
+                and set(re.findall(r"`(src/[^`]+\.(?:py|sh|js|php|dart|html|css))`", ort)) == set(eigene)):  # BL-631
             return hm
     return None
 
@@ -522,15 +582,20 @@ def ziel(hm, eigene):
 
 def ort_namen(fund, inhalte):
     """Die Funktionen und Klassen oberster Ebene der Dateien, die der Fund in Reproschritten, Erwartung oder Realität
-    in Backticks nennt, auch als modul.name oder name(...), in der Folge der Dateien (K25)."""
-    worte = set()
+    in Backticks nennt, auch als modul.name oder name(...), in der Folge der Dateien (K25). In Dart (Welle S92,
+    Kit-BL-396) steht der Code einer Seite in Klassen: Dort zählt bei Posten.fromJson die Klasse Posten, und ein Wort,
+    das nur in einer Klasse der Dateien steht (_eintragen), nennt diese Klasse."""
+    worte, klassen = set(), set()
     for feld in FELDER[1:]:
         for stueck in re.findall(r"`([^`]+)`", " ".join(fund[feld])):
+            klassen.update(re.findall(r"\b(_*[A-Z]\w*)\.(?=[A-Za-z_])", stueck))
             stueck = re.sub(r"[A-Za-z_]\w*\.(?=[A-Za-z_]\w*)", "", stueck)
             worte.update(re.findall(r"[A-Za-z_]\w*", stueck))
+    klassen.update(frank.dart_klassen(worte, inhalte).values())
     namen = []
     for pfad, inhalt in inhalte.items():
-        namen += [k[0] for k in _knoten(pfad, inhalt) if k[0] in worte and k[0] not in namen]
+        gesucht = worte | klassen if pfad.endswith(".dart") else worte
+        namen += [k[0] for k in _knoten(pfad, inhalt) if k[0] in gesucht and k[0] not in namen]
     return namen
 
 

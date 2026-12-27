@@ -11,6 +11,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit lernt Dart mit Flutter: eine App für Handy und Browser** (`BL-396`; Skizze H, Welle S92). Frage 2 des
+  Installers kennt jetzt `flutter`: Das Produkt ist Dart mit Flutter, Regeln und Daten in `src/logik/`, das Speichern
+  auf dem Gerät in `src/daten/`, Seiten und Bauteile in `src/oberflaeche/`, der Start in `src/main.dart`. Der
+  Installer legt das Gerüst der App an (`pubspec.yaml`, `android/`, `web/`, die Schrift, `lib` als Verweis auf
+  `src/`); `python3 team/werkbank/flutterprojekt.py` holt nach, was fehlt. Die Tests bleiben pytest und gehen über die
+  Brücke `tests/flutterbruecke.py`: `rufe` ruft eine Funktion, `objekt` hält ein Objekt über mehrere Aufrufe fest,
+  `with app() as a:` startet die ganze App ohne Handy und ohne Fenster, tippt, drückt und liest, was da steht, `zeige`
+  zeigt ein einzelnes Widget. Jeder Test beginnt mit einem leeren Gerät. Plan, Bau, Testschreiber, Harry, Marv, Frank,
+  Axel, Aushärtung, Diagramm und Handabnahme kennen Dart; `plan` übersetzt den Code jeder Stufe, bevor er ihn annimmt.
+  Dazu elf Karten (`werkbank.py wissen flutter`), eine Mindestqualität mit zehn eigenen Regeln und `dart analyze`,
+  eine Probe mit vierzehn Aufgaben (`werkbank.py probe flutter`) und im Howto zwei Abschnitte mit allen Schritten.
+- **`python3 team/werkbank/werkbank.py app` startet die App, `… android` führt zum virtuellen Handy** (`BL-396`;
+  Skizze H, Welle S92). `app` öffnet sie im Browser oder auf dem Handy, das läuft oder am Kabel hängt, immer unter
+  derselben Adresse: Nur so findet sie im Browser wieder, was sie gespeichert hat. `android` sieht nach, was auf der
+  Maschine fehlt, und nennt je Aufruf genau einen nächsten Schritt: Android Studio, seine Teile, die Lizenzen, die
+  Beschleunigung, ein virtuelles Handy. Es lädt nichts, nimmt keine Lizenz an und ruft nie root. Der Teil mit Android
+  ist nur mit Attrappen geprüft; auf der Maschine, auf der das Kit entsteht, gibt es kein Android Studio.
 - **Das Kit sagt, was das lokale Modell an Strom kostet** (`BL-422`; Skizze H, Welle S91). Der Owner: „Außerdem
   brauche ich Hilfe bei der Kostenaufstellung des lokalen Teamkits, also die Energiekosten, wo finde ich diese? Steht
   es im Howto?“ Bis dahin stand es nirgends. Jetzt zeigt `python3 team/werkbank/werkbank.py strom` je Kaskade und für
@@ -1884,6 +1901,33 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **`plan` hält nicht mehr an, weil eine einzelne Testfunktion strittig bleibt** (`BL-644`; Skizze H, Welle S92).
+  Rechnete der Testschreiber in einer Funktion dreimal dasselbe falsch aus, hieß es „Abnahmetest nicht geschrieben“,
+  und der nächste Lauf begann mit dem ganzen Plan von vorn. Jetzt fällt nach drei Versuchen nur die strittige Funktion
+  weg, die übrigen Tests der Stufe gelten, und die Meldung am Ende nennt sie. Ist kein Test zu retten, beginnt der
+  Testschreiber einmal frisch, und der fertige Plan bleibt. Das gilt für jede Sprache.
+- **Ein widerlegter Fund landet nicht mehr als „ungeprüft“ beim Menschen** (`BL-646`; Skizze H, Welle S92). Meldete
+  Harry oder Marv einen Fehler, den es nicht gibt, war der Test dazu grün; scheiterte erst der letzte Versuch des
+  Testschreibers an etwas anderem, ging das verloren, und der Berater sollte die Vermutung von Hand ausprobieren und
+  den Menschen fragen. Jetzt steht der grüne Test in der Begründung.
+- **`plan` findet die Texte einer Seite auch in geraden Anführungszeichen** (`BL-647`; Skizze H, Welle S92). Was der
+  Auftrag in „…“ nennt, sucht `plan` Zeichen für Zeichen im Code; schrieb der Berater die Texte mit geraden Zeichen
+  oder mit den Punkten aus dem Muster seines Briefings, suchte es keinen davon. Jetzt liest es alle üblichen
+  Schreibweisen, und das Briefing macht es mit echten Beispielen vor.
+- **Ein echter Fehler an der Startseite wird nicht mehr als „benutzt niemand“ verworfen** (`BL-648`; Skizze H, Welle
+  S92). Die Gegenprobe sagte dem Modell zu einer Datei, die keine andere nennt, „Niemand im Programm“, und es schloss
+  daraus, dass niemand den Fehler auslösen könne. Den Start, eine Seite oder einen Befehl ruft aber der Mensch auf;
+  das steht jetzt da.
+- **Die Gegenprobe liest auch, was die Dateien eines Funds selbst aufrufen** (`BL-649`; Skizze H, Welle S92).
+  Behauptete ein Fund etwas über eine Funktion aus einer anderen Datei, konnte niemand es nachlesen, und der
+  Testschreiber suchte minutenlang einen Fehler, den es nicht gab. Jetzt steht sie dabei.
+- **Die Gegenprobe kennt den ganzen Auftrag** (`BL-650`; Skizze H, Welle S92). Sie verwarf einen echten Fehler (die
+  App speichert nichts), weil sie nur einzelne Punkte des Auftrags bekam, manchmal die einer anderen Datei. Jetzt
+  liest sie zuerst, was der Mensch im Ganzen bekommt, dann alles zu den betroffenen Dateien, gleich wie der Berater
+  den Auftrag gliedert.
+- **Die Schritte zum Ausprobieren decken alles ab, was gebaut ist** (`BL-651`; Skizze H, Welle S92). Der Berater
+  schreibt sie aus dem Auftrag, bekam ihn aber nur bis zur zwanzigsten Zeile gezeigt. Jetzt sieht er ihn ganz; ist er
+  sehr lang, sagt das Kit, wo der Rest steht.
 - **Ein Fehlalarm kommt nicht mehr durch die Gegenprobe** (`BL-638`; Skizze H, Welle S91). Eine Prüfrolle las die
   Adresse eines Links als Text, der auf der Seite fehlt, und Frank baute ihn ein. Jetzt stehen die Adressen aus dem
   Auftrag in dem, was die Prüfrollen lesen, und die Gegenprobe liest den Satz des Auftrags ganz. Dazu kennt sie

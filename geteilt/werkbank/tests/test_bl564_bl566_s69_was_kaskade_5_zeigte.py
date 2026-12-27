@@ -201,8 +201,8 @@ def test_briefing_und_anleitung_sagen_es():
     if not briefing.is_file():
         pytest.skip("Briefing und Anleitung liegen nur im Kit.")
     b = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Ein Text, der bleibt, wie er ist, darf in „…“ stehen: Steht er in einer Funktion, die keine Stufe ändert, "
-            "zählt er als da (Kit-BL-565).") in b
+    assert ("Ein Text, der bleibt, wie er ist, darf auch dort stehen: Steht er in einer Funktion, die keine Stufe "
+            "ändert, zählt er als da (Kit-BL-565).") in b
     h = " ".join(howto.read_text(encoding="utf-8").split())
     for satz in ("Dieselbe echte Antwort bekommen auch Harry und Marv.",
                  "jeder neue Test wird neu geschrieben, wenn seine Attrappe Felder nennt, die in der echten Antwort nicht "

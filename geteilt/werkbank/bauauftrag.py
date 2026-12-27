@@ -68,6 +68,11 @@ REGEL_JS = ("- In einem Modul in JavaScript ist jede Funktion, die ein Test übe
 REGEL_PHP = ("- In PHP beginnt jede Datei mit <?php und declare(strict_types=1);, lädt andere mit require_once __DIR__ . "
              "'/…' und vergleicht mit === und !==; SQL nur mit ?-Platzhaltern (prepare, execute); jeder Wert im "
              "HTML mit htmlspecialchars.\n")
+# Welle S92 (Kit-BL-396): Flutter; was das Modell aus älteren Fassungen kennt und hier nicht gilt, steht zuerst
+REGEL_FLUTTER = ("- In Flutter lädt eine Datei andere über ihren relativen Pfad (import '../logik/liste.dart';), "
+                 "Material nur aus 'package:material_ui/material_ui.dart', nie aus package:flutter/material.dart; "
+                 "Namen ohne Umlaute; nach einem await in einer Oberfläche erst if (!mounted) return;; kein leerer "
+                 "catch-Block. pubspec.yaml bleibt, wie sie ist: keine neuen Pakete.\n")
 
 FRUEHERE = "\n=== FRÜHERE VERSUCHE ===\nAuch diese Versuche sind gescheitert. Wiederhole ihre Fehler nicht.\n\n{liste}\n"
 
@@ -277,7 +282,7 @@ def lies(wurzel, plan, stufe, stack="python"):
         for pfad in eintraege[schluessel]:
             ziel = _schluessel_pfad(wurzel, pfad, schluessel)
             if schluessel in ("abnahme", "bestand"):
-                ordner = "test" if stack in ("dart", "flutter") else kitpfade.testordner()
+                ordner = "test" if stack == "dart" else kitpfade.testordner()
                 if not kitpfade.unter(pfad, ordner):
                     raise AuftragFalsch(f"{schluessel}: Ziel muss unter {ordner}/ liegen: {pfad}")
             schluessel_norm = os.path.normcase(str(ziel))
@@ -351,8 +356,6 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
                           ausgabe=ausgabe)
     if stack == "dart":
         text = text.replace("Python-Projekt", "Dart-Projekt")
-    elif stack == "flutter":
-        text = text.replace("Python-Projekt", "Flutter-Projekt")
     elif wege.sprache(stack):  # Welle S8a: in einem Bash-Projekt
         text = text.replace("Python-Projekt", f"{wege.sprache(stack).projekt}-Projekt")
         if stack == "bash":
@@ -363,6 +366,8 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_JS, 1)
         elif stack == "php":  # Welle S84a (Kit-BL-582)
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_PHP, 1)
+        elif stack == "flutter":  # Welle S92 (Kit-BL-396)
+            text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_FLUTTER, 1)
     return text
 
 

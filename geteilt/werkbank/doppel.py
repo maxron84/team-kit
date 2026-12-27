@@ -58,6 +58,7 @@ import frank
 import jsteile
 import kitpfade
 import phpteile
+import dartteile
 import selbstpruefung
 
 ENDGUELTIG = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
@@ -84,7 +85,8 @@ def bruecke_heute(wurzel):
     {Pfad: Bytes}; ohne Brücke leer."""
     ordner = kitpfade.testordner()
     return {f"{ordner}/{name}": (Path(wurzel) / ordner / name).read_bytes()
-            for name in (*jsteile.BRUECKE, *phpteile.BRUECKE)  # Welle S84a (Kit-BL-582): auch die Brücke zu PHP
+            # Welle S84a (Kit-BL-582): auch die Brücke zu PHP; Welle S92 (Kit-BL-396): auch die zu Flutter
+            for name in (*jsteile.BRUECKE, *phpteile.BRUECKE, *dartteile.BRUECKE)
             if (Path(wurzel) / ordner / name).is_file()}
 
 

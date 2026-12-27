@@ -1054,6 +1054,10 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/php/*; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/php/$(basename "$f")"
     done
+    # Welle S92 (Kit-BL-396): die Bruecke von pytest zu Flutter, drei Dateien
+    for f in "$KIT"/geteilt/werkbank/flutter/*; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/flutter/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
 # Welle S91 (Kit-BL-639): Wie dieser Benutzer ein Paket als root installiert. Der Installer zeigt die Zeile nur. Mit
@@ -1114,6 +1118,25 @@ werkbank_php() {
     if ! command -v mariadb-install-db >/dev/null 2>&1; then
         gelb "  ! MariaDB fehlt: Die Tests starten einen eigenen Server. Unter Debian: $(apt_zeile mariadb-server)"
     fi
+}
+# Welle S92 (Kit-BL-396): ein Projekt in Flutter (stack = "flutter") bekommt die Bruecke von pytest zu Flutter unter
+# dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab) und, was der App an Geruest fehlt: pubspec.yaml,
+# android/, web/, die Schrift, den Verweis lib auf src/. Das legt flutterprojekt.py an, nie ueber etwas, das da ist;
+# fehlt Flutter, nennt es den einen Schritt. Laeuft nach dem Anlegen der .gitignore, denn es traegt dort Zeilen nach.
+werkbank_flutter() {
+    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"flutter"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    local f tests="${TEST_ORDNER:-tests}"
+    tests="${tests%/}"
+    mkdir -p "$ZIEL/$tests"
+    for f in "$KIT"/geteilt/werkbank/flutter/*; do
+        [ -f "$f" ] || continue
+        cp "$f" "$ZIEL/$tests/$(basename "$f")"
+        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+    done
+    gruen "  ✓ $tests/flutterbruecke.py und zwei Dateien .dart — die Bruecke von pytest zu Flutter"
+    (cd "$ZIEL" && "$PYTHON" team/werkbank/flutterprojekt.py) | while IFS= read -r f; do
+        case "$f" in *✓*) gruen "$f" ;; *'  !'*) gelb "$f" ;; *) printf '%s\n' "$f" ;; esac
+    done || true
 }
 # Welle S86 (Kit-BL-602): Zum Ausprobieren braucht ein Projekt in PHP eine Datenbank in MariaDB. Der Owner am
 # 2026-12-26, als er sie von Hand anlegen sollte: „Sollte in Zukunft das kit den user automatisch führen“. Als S86
@@ -1742,6 +1765,7 @@ PY
         werkbank_berater
         werkbank_hooks
         werkbank_gitignore
+        werkbank_flutter
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
         for name in team.config.sh team.config.ps1; do
             [ -f "$ZIEL/$name" ] || continue
@@ -2374,26 +2398,33 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
     lokal_erklaerung "1. Wofür gibt es das Projekt? Ein Satz, wie du es jemandem erklären würdest." \
         "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser."
     frage ZWECK "Zweck" ""
-    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash, js oder php?" \
+    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash, js, php oder flutter?" \
         "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein." \
-        "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein."
+        "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein." \
+        "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein."
     frage SPRACHE "Sprache" "python"
-    # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript; Welle S84a (Kit-BL-582): php
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;; *) SPRACHE=python ;; esac
+    # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript; Welle S84a (Kit-BL-582): php;
+    # Welle S92 (Kit-BL-396): flutter, auch wenn der Mensch dart sagt, denn dart allein hiesse ohne Oberflaeche
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;;
+        dart*|flutter*) SPRACHE=flutter ;; *) SPRACHE=python ;; esac
     if [ "$SPRACHE" = "bash" ]; then TECH_VORGABE="Bash 5 unter ${PRODUKTIVCODE}, Tests mit pytest"
     elif [ "$SPRACHE" = "js" ]; then
         TECH_VORGABE="JavaScript als ES-Module unter ${PRODUKTIVCODE}, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node"
     elif [ "$SPRACHE" = "php" ]; then
         TECH_VORGABE="PHP 8.4 unter ${PRODUKTIVCODE}, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP"
+    elif [ "$SPRACHE" = "flutter" ]; then
+        TECH_VORGABE="Dart mit Flutter unter ${PRODUKTIVCODE}, eine App für Android und den Browser, Tests mit pytest über die Brücke zu Flutter"
     else TECH_VORGABE="Python 3 unter ${PRODUKTIVCODE}, Tests mit pytest"; fi
     lokal_erklaerung "3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:" \
         "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest" \
         "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest" \
-        "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest"
+        "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest" \
+        "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest"
 elif [ "$LOKAL" -eq 1 ]; then
     frage ZWECK "Zweck" ""
     frage SPRACHE "Sprache" "python"
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;; *) SPRACHE=python ;; esac
+    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;;
+        dart*|flutter*) SPRACHE=flutter ;; *) SPRACHE=python ;; esac
 fi
 frage TECH_STACK "Technik in einer Zeile" "$TECH_VORGABE"
 if [ "$LOKAL" -eq 1 ]; then
@@ -2404,6 +2435,8 @@ if [ "$LOKAL" -eq 1 ]; then
             DEPLOY_VORGABE="Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d ${PRODUKTIVCODE%/} 8000."
         elif [ "$SPRACHE" = "php" ]; then  # Welle S84a (Kit-BL-582): der eingebaute Server von PHP
             DEPLOY_VORGABE="Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t ${PRODUKTIVCODE%/}; die Datenbank in MariaDB."
+        elif [ "$SPRACHE" = "flutter" ]; then  # Welle S92 (Kit-BL-396)
+            DEPLOY_VORGABE="Keine: die App läuft aus dem Ordner, im Browser oder auf dem virtuellen Handy, gestartet mit python3 team/werkbank/werkbank.py app."
         fi
         lokal_erklaerung "4. Wie kommt das Programm zu seinen Nutzern? Beispiele:" \
             "   Als Paket über pip; die Version steht im CHANGELOG." \
@@ -2446,6 +2479,8 @@ frage COMMIT_MODUS "Architekt committet selbst? (j/n)" "n"
 # daraus stillschweigend Ordner umschreibt, raet. Wer die Vorgabe bewusst
 # behalten will, darf das; er weiss dann nur, was es kostet.
 stack_klein="$(printf '%s' "$TECH_STACK" | tr '[:upper:]' '[:lower:]')"
+# Welle S92 (Kit-BL-396): Im local kit sind die Tests einer App in Flutter pytest unter tests/, und lib zeigt auf src/.
+if [ "$LOKAL" -eq 1 ] && [ "${SPRACHE:-}" = "flutter" ]; then stack_klein=""; fi
 STACK_TREFFER=""; STACK_PROD=""; STACK_TEST=""; STACK_MUSTER=""
 case "$stack_klein" in
     *dart*|*flutter*) STACK_TREFFER="Dart/Flutter"; STACK_PROD="lib/"; STACK_TEST="test/"; STACK_MUSTER="<stichwort>_test.dart" ;;
@@ -2811,7 +2846,7 @@ if [ "$LOKAL" -eq 1 ]; then
         gruen "  ✓ Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
     fi
     werkbank_toml
-    if [ "$TOML_NEU" -eq 1 ] && { [ "$SPRACHE" = "bash" ] || [ "$SPRACHE" = "js" ] || [ "$SPRACHE" = "php" ]; }; then  # Kit-BL-531, S75a, S84a
+    if [ "$TOML_NEU" -eq 1 ] && [ -n "$SPRACHE" ] && [ "$SPRACHE" != "python" ]; then  # Kit-BL-531
         "$PYTHON" - "$ZIEL/werkbank.toml" "$SPRACHE" <<'PY'
 import sys
 p, sprache = sys.argv[1], sys.argv[2]
@@ -2843,7 +2878,7 @@ fi
 # ---------------------------------------------------------------- .gitignore
 gitignore_abgleich ergaenzen
 gitattributes_abgleich ergaenzen
-if [ "$LOKAL" -eq 1 ]; then werkbank_gitignore; fi
+if [ "$LOKAL" -eq 1 ]; then werkbank_gitignore; werkbank_flutter; fi
 
 # BL-270: Die Pruefsummenliste — was das Kit hier geschrieben hat, nach dem
 # Rendern. Das erste --update erkennt daran eine Aenderung im Projekt.
@@ -2931,6 +2966,11 @@ if [ "$LOKAL" -eq 1 ]; then
     echo
     echo "  Weiter mit dem Berater (Anleitung, Abschnitt 5):"
     echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py consultant"
+    if [ "${SPRACHE:-}" = "flutter" ]; then  # Kit-BL-396
+        echo
+        echo "  Ein virtuelles Handy richtest du nebenher ein, Schritt für Schritt (Anleitung, Abschnitt 2):"
+        echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py android"
+    fi
 else
 cat <<EOF
 

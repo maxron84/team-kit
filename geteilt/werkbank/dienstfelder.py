@@ -22,6 +22,7 @@ import jsteile
 import kitpfade
 import netz
 import phpteile
+import dartteile
 
 ZAEUNE = ("json",)
 _ZAUN = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*([^\s`]*)[^\n]*\n(.*?)^[ \t]*\1[ \t]*$", re.MULTILINE | re.DOTALL)
@@ -71,13 +72,13 @@ def echte_felder(wurzel):
 
 def code_texte(wurzel):
     """Jeder Text im Produktivcode (Python: jede Zeichenkette; Bash: bashteile.zeichenketten; seit Welle S75d
-    JavaScript: jsteile.zeichenketten; seit Welle S84a PHP: phpteile.zeichenketten)."""
+    JavaScript: jsteile.zeichenketten; seit Welle S84a PHP: phpteile.zeichenketten; seit Welle S92 Dart)."""
     texte = set()
     src = Path(wurzel) / kitpfade.produktivcode()
     if not src.is_dir():
         return texte
     for p in sorted(src.rglob("*")):
-        if p.suffix not in (".py", ".sh", ".js", ".php") or not p.is_file():
+        if p.suffix not in (".py", ".sh", ".js", ".php", ".dart") or not p.is_file():
             continue
         try:
             code = p.read_text(encoding="utf-8", errors="replace")
@@ -91,6 +92,9 @@ def code_texte(wurzel):
             continue
         if p.suffix == ".php":  # Welle S84a (Kit-BL-582)
             texte.update(phpteile.zeichenketten(code))
+            continue
+        if p.suffix == ".dart":  # Welle S92 (Kit-BL-396)
+            texte.update(dartteile.zeichenketten(code))
             continue
         try:
             baum = ast.parse(code)

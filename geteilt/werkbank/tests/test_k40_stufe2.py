@@ -73,7 +73,7 @@ def test_smoke_test_dart_befehl(tmp_path, monkeypatch):
 
 
 def test_smoke_test_flutter_befehl(tmp_path, monkeypatch):
-    """stack='flutter' ruft pruefe mit ['flutter', 'test', '--machine'] auf."""
+    """stack='flutter' fährt seit Welle S92 pytest über die Brücke, wie jede Sprache außer dart (Kit-BL-396)."""
     wurzel = tmp_path
     aufgerufen = {}
 
@@ -87,7 +87,7 @@ def test_smoke_test_flutter_befehl(tmp_path, monkeypatch):
 
     code, ausgabe, sekunden = bausteine.smoke_test(wurzel, stack="flutter")
 
-    assert aufgerufen["befehl"] == ["flutter", "test", "--machine"]
+    assert aufgerufen["befehl"] == [sys.executable, "-m", "pytest", "-q", "tests"]
     assert aufgerufen["frist_s"] == bausteine.FRIST_SMOKE_S
     assert aufgerufen["rein"] is False
     assert code == 2

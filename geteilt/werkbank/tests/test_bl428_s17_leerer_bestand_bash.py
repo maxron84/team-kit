@@ -61,6 +61,6 @@ def test_ein_roter_bestand_bleibt_auch_bei_bash_rot(tmp_path, git_repo):
 
 
 @pytest.mark.parametrize("stack,soll", [("python", True), ("bash", True), ("Bash", True), (None, True),
-                                        ("dart", False), ("flutter", False)])
+                                        ("dart", False), ("flutter", True)])  # Flutter seit Welle S92
 def test_welche_stacks_pytest_fahren(stack, soll):
     assert bausteine.mit_pytest(stack) is soll

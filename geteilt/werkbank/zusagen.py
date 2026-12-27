@@ -229,15 +229,52 @@ def hinweis(wurzel, hm):
             f"empfohlen. Auf B fährst du selbst: {verwerfen_befehl(hm)}")
 
 
-def _punkte(wurzel, auftrag, texte, dateien):
-    """Die Punkte der Schnittstelle im Auftrag, die einen der Texte oder eine der Dateien nennen, wörtlich, je bis
-    ZEICHEN_JE_PUNKT Zeichen."""
-    text = (Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+# Welle S92 (Kit-BL-650): Eine Überschrift gilt für alles darunter, ebenso eine Zeile, die eine Datei nennt und mit
+# einem Doppelpunkt endet: „### Eingabe (src/oberflaeche/eingabe.dart)“ oder „**Logik** (`src/logik/posten.dart`):“.
+_KOPF = re.compile(r"#{3,}\s|(?![-*+]\s|\s|\d+[.)]\s).*[\w-]+/[\w./-]*\.[A-Za-z0-9]+\b.*:\**\s*$")
+
+
+def _abschnitte(text):
+    """Die Schnittstelle im Auftrag als Liste (Kopf, Punkte): je Kopf (_KOPF, nach einer Leerzeile) die Punkte darunter,
+    jeder mit den Zeilen, die ihm folgen, auch einem Zaun; vor dem ersten Kopf unter dem Kopf leer."""
     m = re.search(rf"^{re.escape(selbstpruefung.SCHNITTSTELLE)}[^\n]*\n(.*?)(?=^## |\Z)", text,
                   re.MULTILINE | re.DOTALL)
-    punkte = [p.strip() for p in re.split(r"\n(?=[-*+]\s)", "\n" + (m.group(1) if m else "")) if p.strip()]
-    return [p[:ZEICHEN_JE_PUNKT] for p in punkte
-            if any(" ".join(t.split()) in " ".join(p.split()) for t in texte) or any(f"`{d}`" in p for d in dateien)]
+    raus, leer, zaun = [("", [])], True, None
+    for zeile in (m.group(1) if m else "").split("\n"):
+        punkte, anfang = raus[-1][1], re.match(r"\s*(`{3,})", zeile)
+        if zaun is None and leer and _KOPF.match(zeile):
+            raus.append((zeile.strip(), []))
+        elif punkte and (zaun is not None or not re.match(r"[-*+]\s", zeile)):
+            punkte[-1] += "\n" + zeile
+        elif zeile.strip():
+            punkte.append(zeile)
+        zaun = None if zaun and zeile.strip() == zaun else zaun or (anfang.group(1) if anfang else None)
+        leer = not zeile.strip()
+    return [(kopf, [p.strip() for p in punkte]) for kopf, punkte in raus]
+
+
+def _punkte(wurzel, auftrag, texte, dateien):
+    """Die Punkte der Schnittstelle im Auftrag, die einen der Texte oder eine der Dateien nennen, wörtlich, je bis
+    ZEICHEN_JE_PUNKT Zeichen. Nennt eine Überschrift die Datei, gehört alles darunter zu ihr und steht in einem Stück
+    da; ein Punkt unter einer anderen trägt sie als ersten Satz (Welle S92, Kit-BL-650)."""
+    def nennt(p):
+        return (any(" ".join(t.split()) in " ".join(p.split()) for t in texte) or any(f"`{d}`" in p for d in dateien))
+
+    raus = []
+    for kopf, punkte in _abschnitte((Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace")):
+        if any(re.search(rf"(?<![\w./-]){re.escape(d)}(?![\w/-])", kopf) for d in dateien):  # auch ohne Backticks
+            raus.append("\n".join([kopf, *(p[:ZEICHEN_JE_PUNKT] for p in punkte)])[:2 * ZEICHEN_JE_PUNKT])
+        else:
+            raus += [(f"{kopf}\n" if kopf else "") + p[:ZEICHEN_JE_PUNKT] for p in punkte if nennt(p)]
+    return raus
+
+
+def im_ganzen(wurzel, auftrag):
+    """Der Satz aus der Zeile Auftrag im Kopf des Auftrags oder Plans, was der Mensch bekommt; leer ohne sie."""
+    text = (Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"^(?:\*\*)?Auftrag:(?:\*\*)?[ \t]*([^\s*].*)$", re.split(r"^## ", text, flags=re.MULTILINE)[0],
+                  re.MULTILINE)
+    return m.group(1).strip() if m else ""
 
 
 REGEL = ("Diese Tests schrieb der Architekt aus dem Auftrag des Menschen, und sie gelten: Mit Franks Fix waren sie rot, "

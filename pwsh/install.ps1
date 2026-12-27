@@ -1369,6 +1369,10 @@ function Kopiere-Werkbank {
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\php') -File -ErrorAction SilentlyContinue)) {
         Kopiere $f.FullName "team/werkbank/php/$($f.Name)" -Immer:$Immer
     }
+    # Welle S92 (Kit-BL-396): die Bruecke zu Flutter; Werkbank-Flutter legt sie ins Projekt.
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\flutter') -File -ErrorAction SilentlyContinue)) {
+        Kopiere $f.FullName "team/werkbank/flutter/$($f.Name)" -Immer:$Immer
+    }
     $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }
@@ -1405,11 +1409,13 @@ function Werkbank-Berater {
 }
 
 function Sprache-Aus([string]$Wert) {
-    # Welle S75a (Kit-BL-395): die Sprache des Produkts aus der Antwort: bash, js (auch javascript), sonst python
+    # Welle S75a (Kit-BL-395): die Sprache des Produkts aus der Antwort: bash, js (auch javascript), php, flutter
+    # (auch dart), sonst python
     switch ($Wert.Trim().ToLower()) {
         'bash' { return 'bash' }
         { $_ -in 'js', 'javascript' } { return 'js' }
         'php' { return 'php' }  # Welle S84a (Kit-BL-582)
+        { $_ -like 'dart*' -or $_ -like 'flutter*' } { return 'flutter' }  # Welle S92 (Kit-BL-396)
         default { return 'python' }
     }
 }
@@ -1459,6 +1465,27 @@ function Werkbank-Php {
     if (-not (Get-Command php -ErrorAction SilentlyContinue)) {
         Gelb '  [!] PHP fehlt: Die Tests rufen den Code ueber php auf.'
     }
+}
+
+function Werkbank-Flutter {
+    # Welle S92 (Kit-BL-396): ein Projekt in Flutter (stack = "flutter") bekommt die Bruecke von pytest zu Flutter unter
+    # dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab) und, was der App an Geruest fehlt; das legt
+    # flutterprojekt.py an, nie ueber etwas, das da ist (Gegenstueck zu werkbank_flutter in install.sh). Laeuft nach dem
+    # Anlegen der .gitignore, denn es traegt dort Zeilen nach.
+    $toml = Join-Path $Ziel 'werkbank.toml'
+    if (-not (Test-Path -LiteralPath $toml)) { return }
+    if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"flutter"' -Quiet)) { return }
+    $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
+    New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\flutter') -File)) {
+        Copy-Item -LiteralPath $f.FullName -Destination (Join-Path (Join-Path $Ziel $tests) $f.Name) -Force
+        $script:Geschrieben++
+    }
+    Gruen "  [ok] $tests/flutterbruecke.py und zwei Dateien .dart — die Bruecke von pytest zu Flutter"
+    $py = Finde-Python
+    if (-not $py) { return }
+    Push-Location -LiteralPath $Ziel
+    try { & $py -X utf8 'team/werkbank/flutterprojekt.py' } finally { Pop-Location }
 }
 
 function Werkbank-Datenbank {
@@ -1901,6 +1928,7 @@ if ($Update) {
         Werkbank-Php
         Werkbank-Berater
         Werkbank-Gitignore
+        Werkbank-Flutter
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
         $pyHier = Python-Fuer-Config
         foreach ($n in @('team.config.sh', 'team.config.ps1')) {
@@ -2559,9 +2587,10 @@ if ($Lokal -and $Interaktiv) {
                        "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberflaeche",
                        "   im Browser.")
     $Zweck = Frage 'ZWECK' 'Zweck' ''
-    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python, bash, js oder php?",
+    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python, bash, js, php oder flutter?",
                        "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein.",
-                       "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein.")
+                       "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein.",
+                       "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein.")
     $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
     $Sprache = Sprache-Aus "$Sprache"  # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript
     $techVorgabe = "Python 3 unter $Produktivcode, Tests mit pytest"
@@ -2572,10 +2601,14 @@ if ($Lokal -and $Interaktiv) {
     if ($Sprache -eq 'php') {  # Welle S84a (Kit-BL-582)
         $techVorgabe = "PHP 8.4 unter $Produktivcode, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP"
     }
+    if ($Sprache -eq 'flutter') {  # Welle S92 (Kit-BL-396)
+        $techVorgabe = "Dart mit Flutter unter $Produktivcode, eine App für Android und den Browser, Tests mit pytest über die Brücke zu Flutter"
+    }
     Lokal-Erklaerung @("3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:",
                        "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest",
                        "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest",
-                       "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest")
+                       "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest",
+                       "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest")
 } elseif ($Lokal) {
     $Zweck = Frage 'ZWECK' 'Zweck' ''
     $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
@@ -2592,6 +2625,9 @@ if ($Lokal) {
         }
         if ($Sprache -eq 'php') {  # Welle S84a (Kit-BL-582): der eingebaute Server von PHP
             $deployVorgabe = "Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t $($Produktivcode.TrimEnd('/', '\')); die Datenbank in MariaDB."
+        }
+        if ($Sprache -eq 'flutter') {  # Welle S92 (Kit-BL-396)
+            $deployVorgabe = "Keine: die App läuft aus dem Ordner, im Browser oder auf dem virtuellen Handy, gestartet mit python team/werkbank/werkbank.py app."
         }
         Lokal-Erklaerung @("4. Wie kommt das Programm zu seinen Nutzern? Beispiele:",
                            "   Als Paket über pip; die Version steht im CHANGELOG.",
@@ -2622,6 +2658,8 @@ $CommitModus = Frage 'COMMIT_MODUS' 'Architekt committet selbst? (j/n)' 'n'
 # GEMELDET, NICHT REPARIERT (dieselbe Entscheidung wie BL-200): Der Stack ist
 # freie Prosa, und ein Installer, der daraus Ordner umschreibt, raet.
 $stackKlein = "$TechStack".ToLower()
+# Welle S92 (Kit-BL-396): Im local kit sind die Tests einer App in Flutter pytest unter tests/, und lib zeigt auf src/.
+if ($Lokal -and $Sprache -eq 'flutter') { $stackKlein = '' }
 $stackTreffer = ''; $stackProd = ''; $stackTest = ''; $stackMuster = ''
 switch -Regex ($stackKlein) {
     'dart|flutter'        { $stackTreffer = 'Dart/Flutter'; $stackProd = 'lib/'; $stackTest = 'test/'; $stackMuster = '<stichwort>_test.dart'; break }
@@ -2822,7 +2860,7 @@ if ($Lokal) {
         Gruen "  [ok] Alle sechs Rollen laufen lokal: Ralph, Harry, Marv, Frank, Axel und der Architekt (Kit-BL-529)"
     }
     Werkbank-Toml
-    if ($tomlNeu -and ($Sprache -eq 'bash' -or $Sprache -eq 'js' -or $Sprache -eq 'php')) {  # Kit-BL-531, S75a, S84a
+    if ($tomlNeu -and $Sprache -and $Sprache -ne 'python') {  # Kit-BL-531
         if (Ersetze-Einmal (Join-Path $Ziel 'werkbank.toml') 'stack = "python"' "stack = `"$Sprache`"") {
             Gruen "  [ok] werkbank.toml: stack = `"$Sprache`""
         }
@@ -2842,7 +2880,10 @@ if ($Lokal) {
 # ----------------------------------------------------------------- .gitignore
 Gitignore-Abgleich ergaenzen
 Gitattributes-Abgleich ergaenzen
-if ($Lokal) { Werkbank-Gitignore }
+if ($Lokal) {
+    Werkbank-Gitignore
+    Werkbank-Flutter
+}
 
 # BL-270: Die Pruefsummenliste — was das Kit hier geschrieben hat, nach dem
 # Rendern. Das erste -Update erkennt daran eine Aenderung im Projekt.
@@ -2958,6 +2999,11 @@ if ($Lokal) {
     Write-Host ""
     Write-Host "  Weiter mit dem Berater (Anleitung, Abschnitt 5):"
     Write-Host "    cd `"$Ziel`"; $pyKurz team/werkbank/werkbank.py consultant"
+    if ($Sprache -eq 'flutter') {  # Kit-BL-396
+        Write-Host ""
+        Write-Host "  Ein virtuelles Handy richtest du nebenher ein, Schritt für Schritt (Anleitung, Abschnitt 2):"
+        Write-Host "    cd `"$Ziel`"; $pyKurz team/werkbank/werkbank.py android"
+    }
 } else {
 Write-Host @"
 

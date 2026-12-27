@@ -113,7 +113,8 @@ def test_dart_gesammelt_null_abgelehnt(git_repo):
 
 
 def test_flutter_gesammelt_null_abgelehnt(git_repo):
-    smoke, abnahme, ergebnis, fehler = _ausfuehren(git_repo, stack="flutter", rot_code=2, rot_gesammelt=0)
+    # Welle S92 (Kit-BL-396): Flutter fährt pytest, und das meldet „nichts gesammelt“ mit Code 5
+    smoke, abnahme, ergebnis, fehler = _ausfuehren(git_repo, stack="flutter", rot_code=5, rot_gesammelt=0)
     assert isinstance(fehler, bau.Ablehnung)
     assert "keine Tests gesammelt" in str(fehler)
 

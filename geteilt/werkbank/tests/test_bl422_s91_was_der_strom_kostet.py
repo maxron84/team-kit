@@ -13,6 +13,7 @@ import http.server
 import json
 import sys
 import threading
+import time
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
@@ -53,11 +54,13 @@ def karte(tmp_path, monkeypatch):
 
 @pytest.fixture
 def verbraucht(karte, monkeypatch):
-    """Der Zähler läuft mit jeder Anfrage an die Attrappe um 2 Wh weiter."""
+    """Der Zähler läuft mit jeder Anfrage an die Attrappe um 2 Wh weiter. Jede dauert 10 ms: Gebucht werden Sekunden
+    mit zwei Stellen, und zwei Anfragen in zusammen unter 5 ms ergäben 0 (Welle S92, Kit-BL-645)."""
     echt = Attrappe._antworte
 
     def mit(self, handler):
         karte(2)
+        time.sleep(0.01)
         return echt(self, handler)
 
     monkeypatch.setattr(Attrappe, "_antworte", mit)

@@ -1,5 +1,6 @@
-"""Reproducer HM-237: Bei stack dart und flutter nimmt bauauftrag.lies ein Abnahmeziel unter test/ an, dem Testordner
-eines Dart- und Flutter-Projekts (so liegen alle Aufgaben des Prüfstands), und lehnt jedes andere ab. Bei python bleibt
+"""Reproducer HM-237: Bei stack dart nimmt bauauftrag.lies ein Abnahmeziel unter test/ an, dem Testordner
+eines Dart-Projekts (so liegen alle Aufgaben des Prüfstands), und lehnt jedes andere ab; flutter hat seit Welle S92
+seine Tests in pytest unter tests/, wie jede Sprache mit einer Brücke (Kit-BL-396). Bei python bleibt
 alles, wie es ist, auch ohne den neuen letzten Parameter (aushaertung, planer und kette_nachstellen rufen lies ohne
 Stack). baue_stufe liest den Stack aus werkbank.toml, bevor es den Auftrag liest. Projekt unter tmp_path wie die
 Aufgabe dauer des Prüfstands; ohne Modell und ohne dart, der Ablauf von bau ist eine Attrappe."""
@@ -36,8 +37,8 @@ def _stack_am_ende():
         f"lies{inspect.signature(bauauftrag.lies)}")
 
 
-@pytest.mark.parametrize("stack", ["dart", "flutter"])
-def test_dart_und_flutter_nehmen_das_ziel_unter_test(tmp_path, stack):
+@pytest.mark.parametrize("stack", ["dart"])
+def test_dart_nimmt_das_ziel_unter_test(tmp_path, stack):
     _stack_am_ende()
     _projekt(tmp_path, "test/bau_dauer_test.dart")
     auftrag = bauauftrag.lies(tmp_path, PLAN, 1, stack)
@@ -45,14 +46,23 @@ def test_dart_und_flutter_nehmen_das_ziel_unter_test(tmp_path, stack):
         ("test/bau_dauer_test.dart", "plans/echt/stufe-1/test/bau_dauer_test.dart")]
 
 
-@pytest.mark.parametrize("stack", ["dart", "flutter"])
+@pytest.mark.parametrize("stack", ["dart"])
 @pytest.mark.parametrize("ziel", ["tests/bau_dauer_test.dart", "lib/bau_dauer_test.dart"])
-def test_dart_und_flutter_lehnen_ein_ziel_ausserhalb_von_test_ab(tmp_path, stack, ziel):
+def test_dart_lehnt_ein_ziel_ausserhalb_von_test_ab(tmp_path, stack, ziel):
     _stack_am_ende()
     _projekt(tmp_path, ziel)
     with pytest.raises(bauauftrag.AuftragFalsch) as fehler:
         bauauftrag.lies(tmp_path, PLAN, 1, stack)
     assert str(fehler.value) == f"abnahme: Ziel muss unter test/ liegen: {ziel}"
+
+
+def test_flutter_nimmt_das_ziel_unter_tests(tmp_path):
+    """Welle S92 (Kit-BL-396): Die Tests einer App sind pytest über die Brücke, wie in PHP und JavaScript."""
+    _projekt(tmp_path, "tests/test_dauer.py", aendern="src/logik/dauer.dart")
+    assert [a.ziel for a in bauauftrag.lies(tmp_path, PLAN, 1, "flutter").abnahme] == ["tests/test_dauer.py"]
+    _projekt(tmp_path, "test/bau_dauer_test.dart", aendern="src/logik/dauer.dart")
+    with pytest.raises(bauauftrag.AuftragFalsch, match="Ziel muss unter tests/ liegen: test/bau_dauer_test.dart"):
+        bauauftrag.lies(tmp_path, PLAN, 1, "flutter")
 
 
 def test_python_bleibt_wie_bisher(tmp_path):
@@ -67,7 +77,7 @@ def test_python_bleibt_wie_bisher(tmp_path):
         assert str(fehler.value) == "abnahme: Ziel muss unter tests/ liegen: test/test_dauer.py"
 
 
-@pytest.mark.parametrize("stack", ["dart", "flutter"])
+@pytest.mark.parametrize("stack", ["dart"])
 def test_baue_stufe_liest_den_stack_vor_dem_auftrag(git_repo, monkeypatch, stack):
     """Der Auftrag mit dem Ziel unter test/ kommt beim Ablauf an, statt vor dem ersten Versuch mit Exit 2 zu enden."""
     (git_repo / "werkbank.toml").write_text(f'[techstack]\nstack = "{stack}"\n', encoding="utf-8")

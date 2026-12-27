@@ -36,6 +36,7 @@ import doppel
 import durchsicht
 import einstellungen
 import fakten
+import flutterapp
 import frank
 import frankfix
 import handabnahme
@@ -392,6 +393,25 @@ HILFE_ENDE = """Verben:
                                 Exit 3: PHP oder MariaDB fehlt, oder keine Seite
                                 Exit 6: mindestens ein Absturz, oder eine Seite nimmt dieselbe Zahl nicht in
                                 jeder ueblichen Schreibweise an (1234, 1234,00 und 1.234,00)
+  app [--web] [--ohne-browser]  Die App eines Projekts in Flutter starten, ohne Modell (Welle S92): auf dem
+                                virtuellen Handy, wenn eins laeuft, oder dem echten am Kabel, sonst im Browser,
+                                dort immer unter derselben Adresse; was die App speichert, ist so beim naechsten
+                                Mal noch da. Legt vorher an, was dem Projekt an Geruest fehlt. Tasten: r laedt
+                                nach einer Aenderung am Code neu, R startet von vorn, Strg+C beendet. --web nimmt
+                                immer den Browser, --ohne-browser zeigt nur die Adresse. Der Mensch faehrt es in
+                                seinem eigenen Terminal
+                                Exit 1: die App startet nicht, der Grund steht darueber
+                                Exit 2: Aufruf falsch oder kein Projekt in Flutter
+                                Exit 3: Flutter fehlt, oder src/main.dart gibt es noch nicht
+                                Exit 46: an dich: kein Terminal; zeigt die Zeile fuer den Menschen
+  android                       Bis zum virtuellen Handy, ohne Modell und ohne root (Welle S92): prueft, was fehlt
+                                (Android Studio, seine Teile, die Lizenzen, die Beschleunigung, ein virtuelles
+                                Handy), und nennt genau einen naechsten Schritt. Fehlt nichts mehr, startet es das
+                                virtuelle Handy. Laedt nichts und nimmt keine Lizenz an: Das tut der Mensch
+                                Exit 1: das virtuelle Handy startet nicht
+                                Exit 2: Aufruf falsch oder kein Projekt in Flutter
+                                Exit 3: Flutter fehlt
+                                Exit 46: an dich: der Schritt, der da steht; danach derselbe Befehl
   strom [<cent>]                Was das lokale Modell an Strom gekostet hat, ohne Modell (Welle S91): je Kaskade
                                 und fuer die Gespraeche mit dem Berater Zeit, kWh und Cent, dazu die Summe.
                                 Gemessen ist die Grafikkarte (sie zaehlt ihre Energie selbst), nicht der Rest
@@ -574,6 +594,10 @@ def _parser():
     se.add_argument("werte", nargs="*", metavar="seite")  # Welle S90 (Kit-BL-629)
     se.add_argument("--ohne-datenbank", action="store_true", dest="ohne_datenbank")
     verben.add_parser("absturzprobe", add_help=False, help="Jede Seite (php) mit extremen Eingaben, ohne Modell")
+    ap = verben.add_parser("app", add_help=False, help="Die App (flutter) starten, ohne Modell")
+    ap.add_argument("--web", action="append_const", const="--web", dest="schalter")  # Welle S92 (Kit-BL-396)
+    ap.add_argument("--ohne-browser", action="append_const", const="--ohne-browser", dest="schalter")
+    verben.add_parser("android", add_help=False, help="Bis zum virtuellen Handy (flutter), ohne Modell")
     sm = verben.add_parser("strom", add_help=False, help="Was das lokale Modell an Strom kostet, ohne Modell")
     sm.add_argument("werte", nargs="*")
     db = verben.add_parser("datenbank", add_help=False, help="Datenbank zum Ausprobieren (php) anlegen, ohne Modell")
@@ -1196,6 +1220,10 @@ def main(argv=None):
         return ordnen.main((["--pruefen"] if args.pruefen else []) + list(args.werte), Path(os.getcwd()))
     if args.verb == "datenbank":
         return datenbank.main(args.werte, Path(os.getcwd()))
+    if args.verb == "app":
+        return flutterapp.app(args.schalter or [], Path(os.getcwd()))
+    if args.verb == "android":
+        return flutterapp.android([], Path(os.getcwd()))
     if args.verb == "seite":
         return absturzprobe.seite_main(args.werte, Path(os.getcwd()), args.ohne_datenbank)
     if args.verb == "absturzprobe":

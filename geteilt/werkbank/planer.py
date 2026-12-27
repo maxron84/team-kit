@@ -21,11 +21,13 @@ import altbestand
 import bau
 import bausteine
 import bashteile
+import dartteile
 import jsteile
 import phpteile
 import kitpfade
 import aushaertung
 import bauauftrag
+import guete
 import lmrest
 import lmsteuerung
 import openrouter
@@ -64,7 +66,7 @@ def _mit_ordnern(text):
         text = re.sub(r"(?<![\w/.])tests/", tests + "/", text)
     return text
 # Welle S90 (Kit-BL-631): mit php; bis dahin sah der Architekt in einem Projekt in PHP keine Datei, die der Auftrag nennt
-_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|php|html|css|md|toml|txt|json))`")
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|php|dart|html|css|md|toml|yaml|txt|json))`")
 PY = wege.SPRACHEN["python"]
 
 
@@ -76,13 +78,16 @@ def _endungen(sprache):
 
 def _fuer(sprache, s):
     """Die Sprache einer Stufe (Welle S75b): in einem Projekt in JavaScript für eine Seite oder einen Stil
-    (wege.GANZE) die Sprache mit deren Zaun und Endung, ohne Syntaxprüfung; sonst die des Projekts."""
+    (wege.GANZE) die Sprache mit deren Zaun und Endung, ohne Syntaxprüfung; in Flutter mit ihrer Datei (Welle S92:
+    vorlage_lesen prüft, was in ihren Ordner gehört); sonst die des Projekts."""
     ganze = wege.GANZE.get(sprache.name, {})
     endung = Path(str(s.get("datei") or "")).suffix
     if endung in ganze:
         return dataclasses.replace(sprache, endung=endung, zaun=ganze[endung], syntax=())
     if sprache.name == "php" and php_seite(str(s.get("datei") or "")):  # Welle S84a (Kit-BL-582)
         return dataclasses.replace(sprache, seite=True)
+    if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
+        return dataclasses.replace(sprache, datei=str(s.get("datei") or ""))
     return sprache
 
 
@@ -96,8 +101,9 @@ def _code_der_vorlage(text):
 
 
 def _stamm(sprache):
-    """Die Zeichen eines Dateinamens ohne Endung im Schnitt: in Python ein Name, in Bash auch mit - (Welle S8b1)."""
-    return "[A-Za-z0-9_]" if sprache.name == "python" else "[A-Za-z0-9_-]"
+    """Die Zeichen eines Dateinamens ohne Endung im Schnitt: in Python und Flutter ein Name, in Bash auch mit - (Welle
+    S8b1)."""
+    return "[A-Za-z0-9_]" if sprache.name in ("python", "flutter") else "[A-Za-z0-9_-]"
 
 
 def _s(sprache):
@@ -108,7 +114,7 @@ def _s(sprache):
 
 
 def sprache_von(wurzel):
-    """Die Sprache des Produkts aus werkbank.toml (wege.stack); python bei python, dart und flutter. PlanFalsch, wenn
+    """Die Sprache des Produkts aus werkbank.toml (wege.stack); python bei python und dart. PlanFalsch, wenn
     die Datei nicht passt (Welle S8b1)."""
     try:
         return wege.sprache(wege.stack(wurzel)) or PY
@@ -166,7 +172,7 @@ def auftrag_lesen(wurzel, pfad):
         raise PlanFalsch(f"{p}: im Kopf fehlt {', '.join(fehlt)}")
     if not kopf["Plan"].startswith(f"Kaskade {n} {STRICH} "):
         raise PlanFalsch(f"{p}: Plan beginnt nicht mit Kaskade {n} und Gedankenstrich")
-    rumpf = teile[1].strip() if len(teile) == 2 else ""
+    rumpf = selbstpruefung.zitate_richten(teile[1].strip()) if len(teile) == 2 else ""  # Kit-BL-647
     if not rumpf:
         raise PlanFalsch(f"{p}: nach der Zeile --- fehlt der Auftrag")
     zaeune = [zaun for _, zaun, oeffnet in bauauftrag._zeilen_mit_zaun(rumpf.split("\n")) if oeffnet]
@@ -327,6 +333,35 @@ def _php_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
                  f"der Zugriff auf die Datenbank in {prod}/daten/")
     if not richtig:
         return [f"{wo}: neu: {d}, {wohin} (Kit-BL-582)"]
+    if da:
+        return [f"{wo}: neu: {d}, die Datei gibt es schon"]
+    return []
+
+
+def _flutter_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
+    """Welle S92 (Kit-BL-396): Was am Pfad einer Stufe in Flutter nicht passt, wie _php_datei_fehler. Eine neue Datei
+    liegt in ihrem Ordner: Daten und Regeln ohne Flutter in src/logik/, Laden und Speichern in src/daten/, Widgets und
+    Seiten in src/oberflaeche/, der Start src/main.dart. Ihr Name ist klein geschrieben, wie Dart es verlangt."""
+    prod = kitpfade.produktivcode()
+    if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
+        zusatz = ("; pubspec.yaml, android/ und web/ sind nie eine Stufe" if d.startswith(("android/", "web/", "ios/"))
+                  or Path(d).suffix in (".yaml", ".yml", ".xml", ".gradle", ".kts") else "")
+        return [_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/[<ordner>/]<name>{' oder '.join(endungen)}{zusatz}")]
+    da = d in angelegt or (Path(wurzel) / d).exists()
+    if not neu:
+        if da:
+            return []
+        name = d.rsplit("/", 1)[-1]
+        orte = sorted(p.relative_to(wurzel).as_posix() for p in (Path(wurzel) / prod).rglob(name) if p.is_file())
+        return [f"{wo}: aendern: {d}, die Datei gibt es nicht" + (f"; sie liegt unter {', '.join(orte)}"
+                                                                   if orte else "")]
+    teile = d[len(prod) + 1:].split("/")
+    if not (teile == ["main.dart"] or (len(teile) == 2 and teile[0] in ("logik", "daten", "oberflaeche"))):
+        return [f"{wo}: neu: {d}, Daten und Regeln ohne Flutter gehören nach {prod}/logik/, Laden und Speichern nach "
+                f"{prod}/daten/, Widgets und Seiten nach {prod}/oberflaeche/, der Start ist {prod}/main.dart "
+                "(Kit-BL-396)"]
+    if d != d.lower():
+        return [f"{wo}: neu: {d}, ein Dateiname in Dart ist klein geschrieben, mit _ zwischen den Wörtern (Kit-BL-396)"]
     if da:
         return [f"{wo}: neu: {d}, die Datei gibt es schon"]
     return []
@@ -512,6 +547,8 @@ def _datei_zeilen(p, rel, sprache=PY):
         return _js_zeilen(p, rel, text)
     if sprache.name == "php":  # Welle S84a (Kit-BL-582)
         return _php_zeilen(p, rel, text)
+    if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
+        return _flutter_zeilen(rel, text)
     if sprache.name != "python":
         try:
             teile = bashteile.teile(text)
@@ -592,6 +629,83 @@ def _php_zeilen(p, rel, text):
             zeilen.append(f"  class {teil.name}")
         elif teil.art == "konstante":
             zeilen.append(f"  const {teil.name}")
+    return zeilen
+
+
+KOPF_ZEICHEN = 320  # eine Klasse mit Konstruktor und Methoden steht in einer Zeile
+
+
+def _dart_klasse(name, ganz):
+    """Eine Klasse in Dart in einer Zeile (Welle S92): ihr Kopf, ihr Konstruktor, in dem statt this.<feld> der Typ des
+    Feldes steht, und, wenn sie kein Widget und kein State ist, ihre benannten Konstruktoren (<Name>.fromJson) und
+    öffentlichen Methoden. ganz ist ihr Code ohne Kommentare in einer Zeile."""
+    kopf = ganz.split("{")[0].strip()
+    maske = dartteile.maske(ganz)
+    rumpf = maske.find("{") + 1
+    glieder, tiefe, anfang = [], 0, rumpf  # die Glieder der Klasse: je Feld, Konstruktor oder Methode ein Bereich
+    for i in range(rumpf, len(maske)):
+        tiefe += {"{": 1, "(": 1, "[": 1, "}": -1, ")": -1, "]": -1}.get(maske[i], 0)
+        if tiefe < 0:
+            break
+        if not tiefe and maske[i] in ";}" and not maske[i + 1:].lstrip().startswith((";", ",", ")")):
+            glieder.append((anfang, i + 1))
+            anfang = i + 1
+    typen, methoden, bau = {}, [], ""
+    for a, b in glieder:
+        glied = ganz[a:b].strip()
+        feld = re.match(r"(?:late\s+)?(?:final\s+)?([^=;:]+?)\s+(\w+)\s*(?:=[^=>].*)?;$", glied)
+        if feld and not glied.startswith(("static ", "const ")) and "=>" not in glied.split("=", 1)[0]:
+            typen[feld.group(2)] = feld.group(1)
+            continue
+        benannt = re.match(rf"(?:(?:const|factory)\s+)*({re.escape(name)}\.(?!_)\w+)\(", glied)
+        if benannt:
+            methoden.append(glied[benannt.start(1):dartteile._zu(dartteile.maske(glied), benannt.end() - 1) + 1])
+            continue
+        auf = re.match(r"(?:const\s+)?([\w<>?, ]*?)\b(\w+)\(", glied)
+        if not auf:
+            continue
+        zu = dartteile._zu(dartteile.maske(glied), auf.end() - 1)
+        if auf.group(2) == name and not auf.group(1).strip():
+            bau = bau or glied[auf.start(2):zu + 1]
+        elif auf.group(1).strip() and not auf.group(2).startswith("_"):
+            methoden.append(glied[:zu + 1].removeprefix("@override ").strip())
+    if bau:
+        bau = re.sub(r"\bthis\.(\w+)", lambda m: f"{typen[m.group(1)]} {m.group(1)}" if m.group(1) in typen
+                     else m.group(0), bau)
+        kopf += f" \u2014 {bau}"
+    if methoden and not re.search(r"\bextends\s+(?:\w*Widget\b|State<)", kopf):
+        kopf += "; " + "; ".join(methoden)
+    return kopf
+
+
+def _flutter_zeilen(rel, text):
+    """Die Zeilen einer Datei in Dart in der Übersicht (Welle S92, Kit-BL-396): der Pfad und die erste Zeile ihres
+    ersten Kommentars, darunter je Teil eine Zeile: der Kopf der Funktion, bei einer Klasse ihr Kopf und ihr
+    Konstruktor mit den Typen seiner Felder (so ruft man ein Widget) und, wenn sie kein Widget ist, ihre Methoden; bei
+    einem Wert sein Name."""
+    try:
+        alle = dartteile.teile(text)
+    except dartteile.TeilFalsch:
+        return [f"{rel} (nicht lesbar)"]
+    kommentar = next((z.strip().lstrip("/*").strip(" */") for z in text.split("\n")[:20]
+                      if z.strip().startswith(("//", "/*", "*")) and z.strip().lstrip("/*").strip(" */")), "")
+    zeilen = [f"{rel}: {kommentar}"]
+    for t in alle:
+        if not t.name:
+            continue
+        code = [z for z in dartteile._lex("\n".join(t.zeilen))[2].split("\n") if not z.strip().startswith("@")]
+        ganz = " ".join(" ".join(code).split())
+        if t.art == "konstante":
+            zeilen.append(f"  {ganz.split('=')[0].strip().rstrip(';')}")
+            continue
+        kopf = re.split(r"\s*(?:\{(?!\s*(?:super|this|required)\b)|=>)", ganz, maxsplit=1)[0]
+        if t.art == "klasse":
+            kopf = ganz.split(";")[0] if ganz.startswith("enum") else _dart_klasse(t.name, ganz)
+        else:  # eine Funktion mit benannten Parametern: die Klammer { gehört zu ihnen
+            m = re.search(rf"\b{re.escape(t.name.rstrip('='))}\s*(?:<[^(]*>)?\s*\(", ganz)
+            if m:
+                kopf = ganz[:dartteile._zu(dartteile.maske(ganz), m.end() - 1) + 1]
+        zeilen.append(f"  {kopf[:KOPF_ZEICHEN]}")
     return zeilen
 
 
@@ -697,6 +811,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                 fehler += _js_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
             elif sprache.name == "php":  # Welle S84a (Kit-BL-582): die Ordner von Anfang an
                 fehler += _php_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
+            elif sprache.name == "flutter":  # Welle S92 (Kit-BL-396): ebenso
+                fehler += _flutter_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
             elif gestaffelt:
                 if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
                     fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei in {prod}/"))
@@ -728,9 +844,11 @@ def schnitt_lesen(text, wurzel, sprache=PY):
         if sprache.name == "python":  # Welle S61 (Kit-BL-546): der Startblock gehört zu main
             s["funktionen"] = list(dict.fromkeys("main" if re.search(r"__main__|__name__", w) else w
                                                  for w in s["funktionen"]))
+        if sprache.name == "flutter":  # Welle S92 (Kit-BL-396): Posten.fromJson gehört zur Klasse Posten
+            s["funktionen"] = list(dict.fromkeys(w.split(".")[0] for w in s["funktionen"]))
         falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name in ("python", "php") else
                                                          re.fullmatch(r"[A-Za-z_$][\w$]*", w)
-                                                         if sprache.name == "js" else
+                                                         if sprache.name in ("js", "flutter") else
                                                          re.fullmatch(r"[A-Za-z_][\w:.-]*", w))]
         if falsch:
             fehler.append(f"{wo}: funktion {', '.join(falsch)} ist kein Name")
@@ -765,8 +883,12 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     der Code besteht bash -n (bashteile.syntaxfehler), und ohne neu trägt er nur Teile (bashteile): vor der letzten
     Funktion nur Funktionen und Zuweisungen, danach den Startblock. Seit Welle S10a (BL-401) steht darin keine
     Variable ungequotet als Befehl (bashteile.befehle_in_variablen), seit Welle S13b (BL-411) läuft keine
-    Zeichenkette über eval oder bash -c als Befehl (bashteile.befehle_aus_ketten)."""
+    Zeichenkette über eval oder bash -c als Befehl (bashteile.befehle_aus_ketten). In Flutter (Welle S92, Kit-BL-396)
+    richtet es vorher den import von Material (dartteile.importe_richten)."""
     text = text.replace("\r\n", "\n").strip()
+    if sprache.name == "flutter":
+        text = _CODE.sub(lambda m: m.group(0).replace(m.group(3), dartteile.importe_richten(m.group(3)))
+                         if m.group(2).lower() == "dart" and m.group(3).strip() else m.group(0), text)
     fehler, zaeune = [], _CODE.findall(text)
     if len(zaeune) != 1:
         fehler.append(f"genau ein Codeblock, gefunden {len(zaeune)}")
@@ -774,6 +896,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
         fehler += _js_vorlage_fehler(zaeune[0], neu, sprache)
     elif sprache.name == "php":  # Welle S84a (Kit-BL-582)
         fehler += _php_vorlage_fehler(zaeune[0], neu, sprache)
+    elif sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
+        fehler += _flutter_vorlage_fehler(zaeune[0], neu, sprache)
     elif sprache.name != "python":
         if zaeune[0][1] != sprache.zaun:
             fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht {sprache.zaun}")
@@ -889,6 +1013,55 @@ def _php_vorlage_fehler(zaun, neu, sprache):
     return []
 
 
+STILLES_CATCH_DART = ("Zeile {zeile} des Codes: {arten} macht still weiter; lassen sich die Daten nicht lesen "
+                      "oder speichern, sähe der Mensch eine leere Liste, als wären sie weg, und das nächste Speichern "
+                      "überschriebe sie. Fang nur, womit du rechnest (on FormatException, on ArgumentError), und sag "
+                      "es dem Menschen auf der Seite, wie die Karte fehler; jeden anderen Fehler lässt der Code durch "
+                      "(Kit-BL-621)")
+# Was in einem Ordner nicht geladen wird: logik/ ist reines Dart, so prüft ein Test es ohne App; daten/ kennt die
+# Oberfläche nicht
+_FREMD_IM_ORDNER = {
+    "logik": (re.compile(r"^\s*import\s*['\"](package:(?:flutter|material_ui|cupertino_ui|shared_preferences)\b"
+                         r"[^'\"]*|dart:ui\b[^'\"]*|[^'\"]*\b(?:daten|oberflaeche)/[^'\"]*)['\"]", re.M),
+              "eine Datei unter logik/ ist reines Dart: Daten und Regeln, ohne Flutter und ohne Speicher"),
+    "daten": (re.compile(r"^\s*import\s*['\"](package:(?:material_ui|cupertino_ui|flutter/(?:material|widgets|"
+                         r"cupertino))\b[^'\"]*|[^'\"]*\boberflaeche/[^'\"]*)['\"]", re.M),
+              "eine Datei unter daten/ lädt und speichert, ohne Oberfläche"),
+}
+
+
+def _flutter_vorlage_fehler(zaun, neu, sprache):
+    """Die Fehler einer Vorlage in Flutter (Welle S92, Kit-BL-396): der Zaun nicht dart, leer; der Code besteht den
+    Parser von Dart nicht (dartteile.syntaxfehler); ein catch, das einen Fehler verschluckt; bei aendern etwas anderes
+    als ganze Teile (dartteile.einsetzen); ein import, der nicht in den Ordner der Datei gehört (_FREMD_IM_ORDNER); ein
+    Start ohne main oder ein main anderswo. Was erst mit den anderen Dateien zu sehen ist, prüft mit_analyse."""
+    if zaun[1].lower() != "dart":
+        return [f"der Codeblock ist {zaun[1] or 'ohne Sprache'}, nicht dart"]
+    code = zaun[2]
+    if not code.strip():
+        return ["der Codeblock ist leer"]
+    syntax = dartteile.syntaxfehler(code)
+    if syntax:
+        return [f"der Code ist kein Dart: {syntax}"]
+    try:
+        fehler = [STILLES_CATCH_DART.format(zeile=z, arten=", ".join("catch (e)" if a == "Object" else f"on {a}"
+                                                                     for a in arten))
+                  for z, arten in dartteile.stille_faenge(code)]
+        dartteile.einsetzen("", code, neu=False)
+    except dartteile.TeilFalsch as e:
+        return [str(e)]
+    teile = Path(sprache.datei).parts
+    fremd, satz = _FREMD_IM_ORDNER.get(teile[-2] if len(teile) > 1 else "", (None, ""))
+    if fremd and fremd.search(code):
+        fehler.append(f"import '{fremd.search(code).group(1)}': {satz}")
+    start = "main" in dartteile.code_namen(code)
+    if teile and teile[-1] != "main.dart" and start:
+        fehler.append("main steht nur in src/main.dart")
+    if teile and teile[-1] == "main.dart" and neu and not start:
+        fehler.append("src/main.dart braucht void main() => runApp(…);")
+    return fehler
+
+
 # Welle S82 (Kit-BL-593): Im Feld schrieb der Planer starte trotz der Regel in VORLAGE_JS mit drei Argumenten, wie der
 # Auftrag sie nannte; der Test für das Passen hätte die Klicks dorthin wieder im Kopf suchen müssen
 _STARTE = re.compile(r"(?m)^[ \t]*(?:export[ \t]+)?(?:async[ \t]+)?function[ \t]+starte[ \t]*\(")
@@ -937,6 +1110,8 @@ def zaun_namen(text, sprache=PY):
         return jsteile.code_namen(zaeune[0][2])
     if sprache.name == "php":  # Welle S84a (Kit-BL-582): eine Seite hat keine
         return [] if phpteile.ist_seite(zaeune[0][2]) else phpteile.code_namen(zaeune[0][2])
+    if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
+        return dartteile.code_namen(zaeune[0][2])
     if sprache.name != "python":
         return bashteile.code_namen(zaeune[0][2])
     try:
@@ -1420,6 +1595,111 @@ RUNDE_FRUEHER_PHP = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines PHP-Pr
     "Codeblock python;", "Codeblock php (bei einem Stil css);")
 
 
+# Welle S92 (Kit-BL-396): Flutter 3.50 mit Dart; die Tests bleiben pytest und bedienen die App über die Brücke
+# (flutterbruecke). Die Ordner stehen von Anfang an fest: Daten und Regeln ohne Flutter in src/logik/, Laden und
+# Speichern in src/daten/, Widgets und Seiten in src/oberflaeche/, der Start in src/main.dart. Was das Modell in der
+# Probe falsch machte, steht als Regel darin: der alte import von Material, const vor einem Widget mit einem Rückruf,
+# labelText ohne InputDecoration, Umlaute in Namen, ein vergessenes mounted.
+SCHNITT_FLUTTER = ("Du bist der Architekt eines Flutter-Projekts: eine App in Dart mit Flutter für das Handy, ohne "
+                   "andere Pakete als die in pubspec.yaml. Schneide den Auftrag unten in Stufen. Jede Stufe setzt "
+                   "später ein kleines lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei "
+                   "und einen Abnahmetest und antwortet mit Blöcken SEARCH/REPLACE.\n\n"
+                   "Regeln:\n"
+                   "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an, in ihrem Ordner: Daten und "
+                   "Regeln (Klassen, Rechnen, Prüfen) in reinem Dart ohne Flutter src/logik/<name>.dart, Laden und "
+                   "Speichern src/daten/<name>.dart, ein Widget oder eine Seite src/oberflaeche/<name>.dart, der "
+                   "Start src/main.dart. Dateinamen klein, mit _ zwischen den Wörtern. Eine Datei, die es gibt, ändert "
+                   "die Stufe dort, wo sie liegt (Kit-BL-396).\n"
+                   "- Eine Seite zeigt und ruft; die Regeln und das Speichern stehen nicht in ihr. Eine Liste, ein "
+                   "Formular oder ein Dialog ist ein eigenes Widget in seiner eigenen Datei und bekommt seine Daten "
+                   "und Rückrufe über den Konstruktor: So prüft ein Test es allein.\n"
+                   "- Eine Stufe bringt eine Klasse oder wenige Funktionen, die zusammengehören, zusammen höchstens "
+                   "rund 80 Zeilen, eine Seite rund 120. Ein StatefulWidget und sein State sind eine Stufe.\n"
+                   "- Erst die Bausteine (logik/, daten/), dann die Widgets, dann die Seite, zuletzt src/main.dart, "
+                   "das sie startet.\n"
+                   "- Nach jeder Stufe läuft die App noch: Bekommt ein Widget, eine Klasse oder eine Funktion, die es "
+                   "schon gibt, einen neuen Parameter, hat er eine Vorgabe oder darf null sein; eine spätere Stufe "
+                   "gibt ihn mit.\n"
+                   "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 6 Stufen; eine einzige Stufe nur, wenn "
+                   "er nur eine kleine Änderung verlangt (Kit-BL-457).\n"
+                   "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst. "
+                   "pubspec.yaml, android/ und web/ sind auch nie eine.\n"
+                   "- Halte die Schnittstelle aus dem Auftrag ein: Dateien, Namen, Aufrufe und Texte.\n"
+                   f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
+                   "Antworte nur mit den Stufen, je genau so:\n"
+                   f"## Stufe <n> {STRICH} <Titel>\n"
+                   "neu: src/logik/<name>.dart   (oder src/daten/<name>.dart, src/oberflaeche/<name>.dart, "
+                   "src/main.dart; aendern: <der Pfad, unter dem die Datei liegt>)\n"
+                   "funktion: <Name>, <Name>   (bei aendern Pflicht: jede Klasse, jedes enum, jede Funktion oder "
+                   "Konstante oberster Ebene, die die Stufe ändert oder anlegt; ändert sich eine Methode, die Klasse, "
+                   "bei einer Seite auch die Klasse ihres State)\n"
+                   "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
+VORLAGE_FLUTTER = ("Du bist der Architekt eines Flutter-Projekts und schreibst den Text einer Stufe aus dem Schnitt "
+                   "unten. Ein kleines lokales Modell setzt ihn um: Es bekommt deinen Text, die Datei und einen "
+                   "Abnahmetest und übernimmt deinen Code wörtlich.\n\n"
+                   "Antworte genau so, ohne Überschrift:\n"
+                   "**Umsetzung:** <was die Stufe baut; bei neu die neue Datei mit genau diesem Inhalt. Nenne jede "
+                   "Funktion und jedes Widget aus einer anderen Datei, die der Code nutzt, mit Aufruf und Rückgabe. "
+                   "Schließe mit: Alles andere bleibt, wie es ist.>\n\n"
+                   f"{ZAUN}dart\n<der ganze Code der Stufe: vollständige Klassen und Funktionen, ohne Auslassung>\n"
+                   f"{ZAUN}\n\n"
+                   "Regeln:\n"
+                   "- Genau ein Codeblock, kein Test.\n"
+                   "- Material kommt nur aus import 'package:material_ui/material_ui.dart';, nie aus "
+                   "package:flutter/material.dart und nie aus beiden. Eigene Dateien mit dem Pfad ab dieser Datei: aus "
+                   "src/oberflaeche/ in die Logik import '../logik/<name>.dart';, im selben Ordner import "
+                   "'<name>.dart';, aus src/main.dart import 'oberflaeche/<name>.dart';. Andere Pakete als die in "
+                   "pubspec.yaml gibt es nicht.\n"
+                   "- Bei aendern nur ganze Teile oberster Ebene: Klasse, enum, Funktion, const oder final, import. "
+                   "Jeder ersetzt den gleichnamigen der Datei an seiner Stelle; ein neuer kommt dazu, ein import zu "
+                   "den anderen. Eine Klasse steht immer ganz da, auch wenn sich nur eine Methode ändert, und zu einem "
+                   "StatefulWidget gehört sein State.\n"
+                   "- src/logik/ ist reines Dart. Eine Klasse für Daten hat final Felder, einen const Konstruktor mit "
+                   "benannten Parametern und, was gebraucht wird, copyWith, toJson() und factory "
+                   "<Name>.fromJson(Map<String, dynamic> json); fehlt in altem JSON ein Feld, gilt eine Vorgabe "
+                   "(json['notiz'] as String? ?? ''), damit die Daten des Menschen nach jedem Update lesbar bleiben "
+                   "(Kit-BL-642). Eine Funktion ändert die Liste, die sie bekommt, nie: Sie gibt eine neue zurück, "
+                   "[...liste, neu].\n"
+                   "- src/daten/ speichert mit SharedPreferencesAsync aus "
+                   "'package:shared_preferences/shared_preferences.dart' einen Text je Schlüssel: jsonEncode([for "
+                   "(final e in liste) e.toJson()]) beim Speichern, jsonDecode beim Laden, und null heißt: noch nichts "
+                   "gespeichert. Sind die Daten nicht "
+                   "lesbar, hebt Laden den Text unter einem zweiten Schlüssel auf ('<schluessel>.defekt') und wirft "
+                   "dann FormatException mit einem Satz für den Menschen, statt eine leere Liste zu liefern; die Seite "
+                   "zeigt den Satz und beginnt leer.\n"
+                   "- Ein Widget bekommt Daten und Rückrufe als benannte Parameter: const <Name>({super.key, required "
+                   "this.<daten>, required this.bei<Tun>});. Ohne eigenen Zustand ist es ein StatelessWidget. Zustand "
+                   "ändert sich nur in setState; ein TextEditingController ist ein final Feld des State und endet in "
+                   "dispose(); nach jedem await im State steht zuerst if (!mounted) return;.\n"
+                   "- Jeder IconButton hat einen tooltip, jedes TextField eine Beschriftung: decoration: "
+                   "InputDecoration(labelText: '<Text>'). Daran finden Mensch und Test sie. Hat eine ListTile einen "
+                   "Haken, tut ihr onTap dasselbe wie er: Ein Mensch tippt auf den Text, nicht auf das Kästchen.\n"
+                   "- const steht nur vor einem Widget, dessen Argumente alle fest sind: nie vor AppBar, Scaffold, "
+                   "einem Knopf mit onPressed oder einem Widget mit einer Variablen.\n"
+                   "- Auf den Bildschirm passt es auch mit viel Text: ein ListView in einer Column steht in Expanded, "
+                   "ein langer Text in einer Row in Expanded, ein Formular in SingleChildScrollView, denn die Tastatur "
+                   "nimmt ihm die halbe Höhe.\n"
+                   "- Was ein Test festlegen muss (das heutige Datum, Zufall), kommt als Parameter, der null sein "
+                   "darf: DateTime? heute. Ein Tag ohne Uhrzeit ist DateTime.utc(jahr, monat, tag), so stimmen "
+                   "Abstände auch über die Zeitumstellung.\n"
+                   "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen. Namen "
+                   "im Code ohne Umlaute und ß (loeschen, groesse), Texte für den Menschen mit ihnen (Löschen).\n"
+                   "- Ein Kommentar /// über einer Klasse oder Funktion sagt, was sie tut, nicht mehr. Fehler laut mit "
+                   "throw ArgumentError('<Meldung>') in logik/; die Seite fängt sie mit on ArgumentError catch (e) und "
+                   "zeigt '${e.message}' am Feld (errorText) oder in einer SnackBar. Nie ein leerer catch-Block, nie "
+                   "print.\n"
+                   "- Zeilen höchstens 120 Zeichen.\n")
+FOKUS_FLUTTER = FOKUS.replace("eines Python-Projekts", "eines Flutter-Projekts").replace(
+    "der Dateiname <modul>.py steht", "die Datei <modul>.dart steht")
+RUNDE_FLUTTER = RUNDE.replace("eines Python-Projekts", "eines Flutter-Projekts").replace(
+    "Codeblock python;", "Codeblock dart;") + (
+    "\nSteht in der Ausgabe „… ist nicht zu sehen; zu sehen: …“, folgt darauf alles, was die App an dieser Stelle "
+    "zeigte: Vergleich es mit dem Auftrag. Hinter einem offenen Dialog und unter der Tastatur ist nichts zu sehen; "
+    "verlangt der Test es trotzdem, ist das Urteil Test.\n")
+RUNDE_FRUEHER_FLUTTER = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Flutter-Projekts").replace(
+    "Codeblock python;", "Codeblock dart;")
+
+
 def vorgaben(sprache=PY, wurzel=None):
     """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1), dazu
     runde_frueher (Welle S10b). Mit wurzel steht in jeder das Präfix des Projekts statt wissen.BEISPIEL_PRAEFIX
@@ -1433,6 +1713,9 @@ def vorgaben(sprache=PY, wurzel=None):
     elif sprache.name == "php":  # Welle S84a (Kit-BL-582)
         werte = {"schnitt": SCHNITT_PHP, "vorlage": VORLAGE_PHP, "fokus": FOKUS_PHP, "runde": RUNDE_PHP,
                  "runde_frueher": RUNDE_FRUEHER_PHP}
+    elif sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
+        werte = {"schnitt": SCHNITT_FLUTTER, "vorlage": VORLAGE_FLUTTER, "fokus": FOKUS_FLUTTER,
+                 "runde": RUNDE_FLUTTER, "runde_frueher": RUNDE_FRUEHER_FLUTTER}
     else:
         werte = {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
                  "runde_frueher": RUNDE_FRUEHER_BASH}
@@ -1495,7 +1778,8 @@ def _wissen(a, s):
     Tests plan_text), gelten sie als leer. PlanFalsch, wenn ein Index nicht passt."""
     s = {"titel": "", "funktionen": [], "inhalt": "", **s}
     try:
-        return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]), titel=s["titel"])
+        return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]), titel=s["titel"],
+                              datei=s["datei"])
     except wissen.WissenFalsch as e:
         raise PlanFalsch(f"wissen: {e}") from None
 
@@ -1845,7 +2129,10 @@ def datenbank_satz(s, dateien):
 
 def mit_tabellen(wurzel, a, schnitt, texte, s, text):
     """Welle S90 (Kit-BL-626): der Text der Stufe s, wenn ihre Tabellen auch in einer Datenbank ankommen, die es schon
-    gibt (altbestand.pruefe, mit den Vorlagen der Stufen davor); sonst NichtInForm mit dem SQL, das fehlt."""
+    gibt (altbestand.pruefe, mit den Vorlagen der Stufen davor); sonst NichtInForm mit dem SQL, das fehlt. In Flutter
+    dasselbe für den ganzen Code (mit_analyse, Welle S92)."""
+    if text is not None and a.get("sprache", PY).name == "flutter":
+        return mit_analyse(wurzel, a, schnitt, texte, s, text)
     if text is None or a.get("sprache", PY).name != "php" or not s["datei"].endswith(".php"):
         return text
     i = s["nr"] - 1
@@ -1853,6 +2140,29 @@ def mit_tabellen(wurzel, a, schnitt, texte, s, text):
     fehler = altbestand.pruefe(wurzel, [s["datei"]], stufen)
     if fehler:
         raise NichtInForm(fehler)
+    return text
+
+
+def mit_analyse(wurzel, a, schnitt, texte, s, text):
+    """Welle S92 (Kit-BL-396): der Text der Stufe s, wenn ihr Code in Dart sich mit den Dateien des Projekts und den
+    Vorlagen der Stufen davor übersetzen lässt und die Mindestqualität hält (guete.neue mit dartguete, wie bau danach);
+    sonst NichtInForm mit den Befunden. Ein falscher Parameter eines Widgets oder ein Typ, der nicht passt, fällt so in
+    Sekunden auf, nicht erst am roten Abnahmetest. Fehlt das Werkzeug, sagt es stderr, und der Text gilt."""
+    i, sprache = s["nr"] - 1, a.get("sprache", PY)
+    stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], [*texte[:i], text])]
+    with bausteine.kopie(wurzel) as ort:
+        fehler = selbstpruefung._vorlagen_einsetzen(ort, stufen[:-1])
+        ziel = Path(ort) / s["datei"]
+        vorher = ziel.read_bytes() if ziel.is_file() and not s["neu"] else None
+        fehler = fehler or selbstpruefung._vorlagen_einsetzen(ort, stufen[-1:])
+        if fehler:
+            raise NichtInForm(fehler)
+        neu, hinweis = guete.neue(sprache, ort, s["datei"], vorher)
+    if hinweis:
+        print(f"werkbank: plan: Stufe {s['nr']}: nicht geprüft: {hinweis}", file=sys.stderr)
+    if neu:
+        raise NichtInForm(guete.meldung("dart analyze", s["datei"], neu) + ". Die Zeilen zählen in der ganzen Datei "
+                          "mit deinem Code")
     return text
 
 
@@ -2348,13 +2658,14 @@ def stand_vor(wurzel, schnitt, texte, nr):
         if alt is None and not s["neu"]:
             pfad = Path(wurzel) / datei
             alt = pfad.read_text(encoding="utf-8") if pfad.is_file() else ""
-        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen,
-                  ".php": phpteile.einsetzen}.get(Path(datei).suffix, selbstpruefung.einsetzen)  # S84a: .php
+        setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen, ".php": phpteile.einsetzen,
+                  ".dart": dartteile.einsetzen}.get(Path(datei).suffix, selbstpruefung.einsetzen)  # S84a: .php
         if Path(datei).suffix in {e for ganze in wege.GANZE.values() for e in ganze}:  # Welle S75b: als Ganzes
             setzen = selbstpruefung._ganz
         try:
             stand[datei] = setzen(alt or "", zaeune[0][2], s["neu"])
-        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch, phpteile.TeilFalsch):
+        except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch, phpteile.TeilFalsch,
+                dartteile.TeilFalsch):
             continue
     return stand
 
@@ -2480,20 +2791,31 @@ _DEFINIERT = re.compile(r"(?:\bfunction|\bdef)\s+&?\s*([A-Za-z_]\w*)\s*\(")
 
 def _bekannte_namen(wurzel, sprache=PY):
     """Welle S87 (Kit-BL-612): die Namen, die _richten nie anfasst: jedes Wort im heutigen Code unter dem
-    Produktivordner und die Funktionen, die die Sprache mitbringt (PHP: phpteile.eingebaute, Python: builtins)."""
+    Produktivordner und die Funktionen, die die Sprache mitbringt (PHP: phpteile.eingebaute, Python: builtins, Flutter:
+    dartteile.eingebaute)."""
     import builtins
     namen_ = set(dir(builtins)) if sprache.name == "python" else set()
     if sprache.name == "php":
         namen_ |= phpteile.eingebaute()
+    if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
+        namen_ |= dartteile.eingebaute()
     src = Path(wurzel) / kitpfade.produktivcode()
     if src.is_dir():
         for p in src.rglob("*"):
-            if p.is_file() and p.suffix in (".py", ".sh", ".js", ".mjs", ".php", ".html", ".css"):
+            if p.is_file() and p.suffix in (".py", ".sh", ".js", ".mjs", ".php", ".dart", ".html", ".css"):
                 try:
                     namen_.update(re.findall(r"[A-Za-z_]\w*", p.read_text(encoding="utf-8", errors="replace")))
                 except OSError:
                     continue
     return frozenset(namen_)
+
+
+def _anderes_ding(name, namen_):
+    """Welle S92 (Kit-BL-396): ob name in Dart etwas anderes ist als der Name der Schnittstelle, dem er nahekommt: Mit _
+    vorn gehört er nur seiner Datei, groß geschrieben ist er eine Klasse, klein eine Funktion. _laden neben laden und
+    Zettel neben zettel sind keine Schreibfehler."""
+    ziel = selbstpruefung.naechster_name(name, namen_)
+    return ziel is not None and any(f(name) != f(ziel) for f in (lambda n: n[:1] == "_", lambda n: n[:1].isupper()))
 
 
 def _richten(a, wurzel, notizen, text, wo, andere=()):
@@ -2505,9 +2827,15 @@ def _richten(a, wurzel, notizen, text, wo, andere=()):
         a["_bekannt"] = _bekannte_namen(wurzel, a.get("sprache", PY)) if a["_namen"] else frozenset()
     if not a["_namen"] or text is None:
         return text
-    fremd = {n for x in andere if x for n in _DEFINIERT.findall(x)} - a["_namen"]
-    maske = phpteile.maske_code if a.get("sprache", PY).name == "php" else None  # Python, JS, Bash: noch nicht
-    text, tausch = selbstpruefung.namen_richten(text, a["_namen"], a["_bekannt"] | fremd, maske)
+    name = a.get("sprache", PY).name
+    # In Dart steht vor dem Namen einer Funktion ihr Typ, kein Wort wie def: Dort zählt jedes Wort der anderen Stufen
+    muster = _DEFINIERT if name != "flutter" else re.compile(r"[A-Za-z_]\w*")
+    fremd = {n for x in andere if x for n in muster.findall(x)} - a["_namen"]
+    if name == "flutter":
+        fremd |= {n for n in set(muster.findall(text)) if _anderes_ding(n, a["_namen"])}
+    # Python, JS, Bash: noch nicht
+    maske = {"php": phpteile.maske_code, "flutter": dartteile.maske_code}.get(name)
+    text, tausch = selbstpruefung.namen_richten(text, a["_namen"], a["_bekannt"] | fremd, maske, name == "flutter")
     if tausch:
         protokoll.anhaengen(notizen, art="plan", quelle=f"{a['plan']}#{wo}", ergebnis="ok", exit=0,
                             grund="Namen wie in der Schnittstelle (Kit-BL-612): "
@@ -2526,6 +2854,8 @@ def _schnitt_richten(a, wurzel, notizen, schnitt):
     for s in schnitt:
         for f in s.get("funktionen") or []:
             n = None if f in a["_bekannt"] else selbstpruefung.naechster_name(f, a["_namen"])
+            if a.get("sprache", PY).name == "flutter" and _anderes_ding(f, a["_namen"]):
+                continue
             if n and n not in genannt:
                 tausch[f] = n
     if not tausch:
@@ -2612,8 +2942,9 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
         elif sprache.name == "js":
             zeilen = jsteile._rest(text, ersetzt.get(rel, set()))
             rest = None if zeilen is None else "\n".join(zeilen)
-        elif sprache.name == "php":  # Welle S84a (Kit-BL-582)
-            zeilen = phpteile._rest(text, ersetzt.get(rel, set()))
+        elif sprache.name in ("php", "flutter"):  # Welle S84a (Kit-BL-582), S92 (Kit-BL-396)
+            modul = phpteile if sprache.name == "php" else dartteile
+            zeilen = modul._rest(text, ersetzt.get(rel, set()))
             rest = None if zeilen is None else "\n".join(zeilen)
         else:
             zeilen = bashteile._rest(text, ersetzt.get(rel, set()))
@@ -2789,8 +3120,16 @@ def _lauf(wurzel, a, url, notizen, stand):
         try:
             erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL,
                                             stand=stand_vor(wurzel, schnitt, texte, s["nr"]), **weiter)
+            if erg["code"] == 6:  # Welle S92 (Kit-BL-644): einmal frisch, der Plan selbst ist ja fertig
+                weiter["zusatz"] = weiter.get("zusatz", "") + (
+                    "=== SCHON VERSUCHT ===\nDrei Fassungen dieses Tests waren unbrauchbar, die letzte darum: "
+                    f"{'; '.join(erg['fehler'])}\n\n")
+                erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL,
+                                                stand=stand_vor(wurzel, schnitt, texte, s["nr"]), **weiter)
         except bauauftrag.AuftragFalsch as e:
             raise PlanFalsch(f"Plan geschrieben: {a['plan']}; Abnahmetest Stufe {s['nr']}: {e}") from None
+        if erg.get("weg"):
+            saetze.append(f"Stufe {s['nr']} {abnahmetest.ohne_satz(erg['weg'])}")
         if erg["code"] != 0:
             return erg["code"], (f"Plan geschrieben: {a['plan']}; Abnahmetest Stufe {s['nr']} nicht geschrieben "
                                  f"(Code {erg['code']}): {'; '.join(erg['fehler'])}")

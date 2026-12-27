@@ -34,6 +34,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import bashteile
+import dartteile
 import jsteile
 import kitpfade
 import phpteile
@@ -52,17 +53,21 @@ def kennung(*teile):
 def _ist_test(name):
     return (name.startswith("test_") or name.endswith(("_test.py", "_test.dart", "_test.sh", ".test.js", ".spec.js",
                                                         "_test.js")) or name in ("jsbruecke.py", "jsbruecke.mjs",
-                                                                                 "phpbruecke.py", "phpbruecke.php"))
+                                                                                 "phpbruecke.py", "phpbruecke.php",
+                                                                                 *dartteile.BRUECKE))
 
 
 def dateien(wurzel, endungen, extra=()):
     """Die Dateien mit diesen Endungen unter dem Produktivcode, dem weiteren Code und extra, ohne Tests und fremde
-    Ordner: [(Pfad relativ zur Wurzel mit /, Modul)], das Modul der Pfad ab dem Produktivcode, sonst ab der Wurzel."""
+    Ordner: [(Pfad relativ zur Wurzel mit /, Modul)], das Modul der Pfad ab dem Produktivcode, sonst ab der Wurzel.
+    Ein Verweis in extra zählt nicht (Welle S92, Kit-BL-396): In einem Flutter-Projekt zeigt lib auf src, sonst stünde
+    jede Datei zweimal im Bild."""
     wurzel = Path(wurzel)
     basis = wurzel / kitpfade.produktivcode()
     test = wurzel / kitpfade.testordner()
     kandidaten = []
-    for eintrag in (kitpfade.produktivcode(), *kitpfade.weiterer_code(), *extra):
+    for eintrag in (kitpfade.produktivcode(), *kitpfade.weiterer_code(),
+                    *(e for e in extra if not (wurzel / e).is_symlink())):
         pfad = wurzel / eintrag
         if pfad.is_dir():
             kandidaten += sorted(p for p in pfad.rglob("*") if p.is_file() and p.name.endswith(endungen))
@@ -460,7 +465,7 @@ DART_QUELLEN = ((re.compile(r"(?<![\w.$])print\s*\(|(?<![\w.$])(?:stdin|stdout|s
                 (re.compile(r"(?<![\w.$])HttpClient\s*\("), "rest"),
                 (re.compile(r"(?<![\w.$])HttpServer\s*\."), "http"),
                 (re.compile(r"(?<![\w.$])(?:openDatabase|databaseFactory\w*)\s*\(|(?<![\w.$])sqlite3\s*\."), "db"),
-                (re.compile(r"(?<![\w.$])SharedPreferences\b"), "geraet"),
+                (re.compile(r"(?<![\w.$])SharedPreferences(?:Async|WithCache)?\b"), "geraet"),
                 (re.compile(r"(?<![\w.$])runApp\s*\("), "bildschirm"))
 
 

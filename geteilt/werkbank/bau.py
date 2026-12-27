@@ -16,6 +16,7 @@ import altbestand
 import bashteile
 import bauauftrag
 import bausteine
+import dartteile
 import datenbank
 import guete
 import jsteile
@@ -537,10 +538,11 @@ def _tests_der_aenderung(wurzel, pfade, stack="python"):
     lädt (K22; der Test-Ordner aus TEAM_TEST_ORDNER, Vorgabe tests).
     In einer anderen Sprache aus wege.SPRACHEN (Welle S8a, Bash): je geänderter Datei mit ihrer Endung
     test_<stamm>.py, auch mit _ statt -, und jede Testdatei, die <stamm><endung> nennt; die Tests bleiben pytest.
-    Bei dart/flutter: je geänderter lib/<stamm>.dart die Datei test/<stamm>_test.dart, dazu jede
+    In Flutter (Welle S92, Kit-BL-396) auch jede, die eine geänderte Datei nur über andere lädt (_dart_huelle).
+    Bei dart: je geänderter lib/<stamm>.dart die Datei test/<stamm>_test.dart, dazu jede
     geänderte Testdatei unter test/."""
     wurzel = Path(wurzel)
-    if stack in ("dart", "flutter"):
+    if stack == "dart":
         resultat = []
         gesehen = set()
         for pfad in pfade:
@@ -580,11 +582,13 @@ def _tests_der_aenderung(wurzel, pfade, stack="python"):
             resultat.append(ziel)
     if staemme and (wurzel / tests).is_dir():
         namen = {f"{s}{sprache.endung}" for s in staemme}
+        in_dart = {str(p) for p in pfade if str(p).endswith(".dart")} if sprache.name == "flutter" else set()
         for datei in sorted((wurzel / tests).glob("test_*.py")):
             ziel = f"{tests}/{datei.name}"
             if ziel in gesehen:
                 continue
-            if _laedt(datei, staemme) if sprache.name == "python" else _nennt(datei, namen):
+            if (_laedt(datei, staemme) if sprache.name == "python" else _nennt(datei, namen)
+                    or bool(in_dart) and bool(in_dart & _dart_des_tests(wurzel, datei))):
                 gesehen.add(ziel)
                 resultat.append(ziel)
     return resultat
@@ -597,6 +601,56 @@ def _nennt(datei, namen):
     except OSError:
         return False
     return any(re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w.-])", text) for name in namen)
+
+
+_DART_IMPORT = re.compile(r"""^[ \t]*(?:import|export|part)\s+['"](?!package:|dart:)([^'"]+\.dart)['"]""", re.MULTILINE)
+
+
+def _dart_huelle(wurzel, pfade):
+    """Welle S92 (Kit-BL-396): die Dateien in Dart unter pfade und alles, was sie über import, export und part mit einem
+    relativen Pfad laden, relativ zur Wurzel mit /. Dart übersetzt sie zusammen: Verlangt ein Konstruktor einen
+    Parameter mehr, bricht auch der Test einer Seite, die ihn nur über eine andere Datei benutzt."""
+    gesehen, offen = set(), list(pfade)
+    while offen:
+        pfad = offen.pop()
+        if pfad in gesehen:
+            continue
+        try:
+            text = (Path(wurzel) / pfad).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        gesehen.add(pfad)
+        ordner = Path(pfad).parent.as_posix()
+        offen += [os.path.normpath(f"{ordner}/{ziel}").replace(os.sep, "/") for ziel in _DART_IMPORT.findall(text)]
+    return gesehen
+
+
+def _dart_des_tests(wurzel, datei):
+    """Die Dateien in Dart, die ein Test über die Brücke lädt (Welle S92): die er nennt, bei app( die Startdatei
+    main.dart, und was sie laden (_dart_huelle)."""
+    try:
+        text = datei.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return set()
+    genannt = set(re.findall(r"[\w./-]+\.dart\b", text))
+    if re.search(r"(?<![\w.])app\(", text):
+        genannt.add(f"{kitpfade.produktivcode()}/main.dart")
+    return _dart_huelle(wurzel, genannt)
+
+
+def _importe_richten(wurzel, pfade):
+    """Welle S92 (Kit-BL-396): Material kommt in Flutter seit 3.50 aus package:material_ui, und das Modell schreibt noch
+    den alten Import, oft neben dem neuen; die zwei tragen dieselben Namen, und nichts lässt sich übersetzen. Das
+    richtet die Werkbank selbst, statt einen Versuch daran zu verlieren."""
+    for pfad in pfade:
+        datei = Path(wurzel) / pfad
+        if datei.suffix != ".dart" or not datei.is_file():
+            continue
+        alt = datei.read_bytes().decode("utf-8", "replace")
+        neu = dartteile.importe_richten(alt)
+        if neu != alt:
+            datei.write_bytes(neu.encode("utf-8"))
+            _log(f"importe gerichtet: {pfad}")
 
 
 def _syntaxfehler(wurzel, pfade, stack):
@@ -771,10 +825,13 @@ def _versuch(lauf, v, text, rot, url):
         aenderung.wende_an(wurzel, bloecke, lauf.aendern, lauf.neu)
     except aenderung.Unbrauchbar as grund:
         raise _Gescheitert(f"Versuch {nr}: {grund}") from None
+    if stack == "flutter":
+        _importe_richten(wurzel, [*lauf.aendern, *lauf.neu])
     namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
     # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
     pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb, ".js": jsteile.ausserhalb,  # Welle S75a: .js
-               ".php": phpteile.ausserhalb}  # Welle S84a (Kit-BL-582); eine Seite ist ein Ganzes (Kit-BL-635)
+               ".php": phpteile.ausserhalb,  # Welle S84a (Kit-BL-582); eine Seite ist ein Ganzes (Kit-BL-635)
+               ".dart": dartteile.ausserhalb}  # Welle S92 (Kit-BL-396); das native dart kennt kein funktion:
     fremd = [p for p in lauf.aendern if namen and Path(p).suffix in pruefer and not testanpassung.ist_test(p)
              and pruefer[Path(p).suffix](lauf.stand.vorher[p].decode("utf-8", "replace"),
                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
@@ -833,7 +890,7 @@ def _versuch(lauf, v, text, rot, url):
                                "übersprungen oder als xfail gezählt")
         if nach["bestanden"] < 1:
             raise _Gescheitert(f"Versuch {nr}: Abnahme grün, aber kein Test bestanden")
-        if stack in ("dart", "flutter"):
+        if stack == "dart":
             if rot.get("sammelfehler", False):
                 if nach["gesammelt"] < rot["gesammelt"]:
                     raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
@@ -851,7 +908,7 @@ def _versuch(lauf, v, text, rot, url):
         dateien = _tests_der_aenderung(wurzel, list(lauf.aendern) + list(lauf.neu) + list(getattr(lauf, "bestand", [])),
                                        stack)
         if dateien:
-            if stack in ("dart", "flutter"):
+            if stack == "dart":
                 code, aus, _ = bausteine.pruefe(wurzel, [stack, "test", *dateien],
                                                 bausteine.FRIST_SMOKE_S, rein=False)
                 v.ausgabe = aus
@@ -1035,7 +1092,7 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
     rot_start = time.monotonic()
     rot = bausteine.abnahme(wurzel, lauf.ziele, stack=stack)
     lauf.rot_s = time.monotonic() - rot_start
-    if stack in ("dart", "flutter"):
+    if stack == "dart":
         if rot["code"] == 0:
             raise Ablehnung("Abnahmetests ohne Änderung grün — sie prüfen nichts, oder die Stufe ist "
                             "schon gebaut")
@@ -1124,8 +1181,9 @@ def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
     alte = wege.alte_wege(wurzel)
     if alte:
         sys.stderr.write(f"{PROGRAMM}: bau: Hinweis: {alte}\n")
-    if stack_wert in ("js", "php"):  # Welle S75a (S84a: PHP): die Brücke zum Testlauf, in JavaScript package.json
-        fehlt = {"js": jsteile, "php": phpteile}[stack_wert].vorbereitung(wurzel, kitpfade.testordner())
+    vorbereitet = {"js": jsteile, "php": phpteile, "flutter": dartteile}  # Welle S75a: die Brücke zum Testlauf
+    if stack_wert in vorbereitet:  # in JavaScript dazu package.json, in Flutter das Gerüst (Welle S92, Kit-BL-396)
+        fehlt = vorbereitet[stack_wert].vorbereitung(wurzel, kitpfade.testordner())
         if fehlt:
             sys.stderr.write(f"{PROGRAMM}: bau: abgelehnt: {fehlt}\n")
             return EXIT_ABGELEHNT
@@ -1148,7 +1206,7 @@ def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
     lauf = _Lauf(wurzel, auftrag)
     lauf.entfernt = entfernt or openrouter.an()  # Schalter WERKBANK_OPENROUTER wie --entfernt (Owner 2026-11-20)
     lauf.stack = stack_wert
-    if stack_wert in ("dart", "flutter") and getattr(auftrag, "funktionen", None):
+    if stack_wert == "dart" and getattr(auftrag, "funktionen", None):
         sys.stderr.write(f"{PROGRAMM}: bau: funktion: nur für Python, nicht für stack {stack_wert}\n")
         return EXIT_AUFRUF
     schloss = _Schloss(wurzel)
