@@ -429,6 +429,33 @@ def test_die_bruecke_mit_datenbank_und_seiten(tmp_path):
     assert not list(Path("/tmp").glob(f"phpbruecke-seite-*{tmp_path.name}*")), "nichts bleibt liegen"
 
 
+@MARIADB
+def test_der_server_hat_seinen_eigenen_ordner_fuer_zwischentabellen(monkeypatch):
+    """Welle S88a (Kit-BL-618): MariaDB räumt beim Start jede Datei #sql… in seinem tmpdir weg. Im gemeinsamen /tmp
+    löschten sich zwei Server, die zugleich starteten, ihre Zwischentabellen, und ein Test war rot ohne Fehler im Code."""
+    sys.path.insert(0, str(PHP_ORDNER))
+    try:
+        import phpbruecke
+    finally:
+        sys.path.remove(str(PHP_ORDNER))
+    befehle, echt = [], subprocess.run
+
+    def mitlesen(befehl, *a, **k):
+        befehle.append([str(b) for b in befehl])
+        return echt(befehl, *a, **k)
+
+    monkeypatch.setattr(phpbruecke.subprocess, "run", mitlesen)
+    server = phpbruecke._Server()
+    try:
+        eigener = str(server.ordner / "tmp")
+        assert f"--tmpdir={eigener}" in next(b for b in befehle if "install" in Path(b[0]).name)
+        zeilen = phpbruecke.abfrage(phpbruecke.Datenbank("", server.dsn()), "SELECT @@tmpdir AS ordner")
+        assert zeilen == [{"ordner": eigener}]
+    finally:
+        server.ende()
+    assert not server.ordner.exists(), "nichts bleibt liegen"
+
+
 def test_die_bruecke_ohne_mariadb(tmp_path, monkeypatch):
     sys.path.insert(0, str(PHP_ORDNER))
     try:

@@ -224,7 +224,11 @@ class _Server:
                                "(Debian: sudo apt install mariadb-server)")
         self.ordner = Path(tempfile.mkdtemp(prefix="phpbruecke-mariadb-"))
         self.socket = self.ordner / "sock"
-        klein = ["--innodb-buffer-pool-size=16M", "--innodb-log-file-size=4M"]
+        # Welle S88a (Kit-BL-618): ein eigener Ordner für Zwischentabellen. MariaDB räumt beim Start jede Datei #sql… in
+        # seinem tmpdir weg, ohne Angabe in /tmp. Starteten zwei zugleich, löschte einer dem anderen die Tabelle, an der er
+        # gerade schrieb, und ein Test war rot, ohne dass dem Code etwas fehlte.
+        (self.ordner / "tmp").mkdir()
+        klein = ["--innodb-buffer-pool-size=16M", "--innodb-log-file-size=4M", f"--tmpdir={self.ordner / 'tmp'}"]
         lauf = subprocess.run([einrichten, "--no-defaults", f"--datadir={self.ordner / 'daten'}",
                                "--auth-root-authentication-method=normal", "--skip-test-db", "--skip-name-resolve",
                                *klein], capture_output=True, text=True, timeout=120, check=False)

@@ -86,13 +86,15 @@ def server_mit_rechten():
     den Socket hinein (wie root unter Debian), jeder andere Benutzer nur mit seinem Passwort."""
     ordner = Path(tempfile.mkdtemp(prefix="bl602-mariadb-"))  # kurz: ein Socket verträgt keine 108 Zeichen
     sock = ordner / "sock"
+    (ordner / "tmp").mkdir()
+    klein = [*KLEIN, f"--tmpdir={ordner / 'tmp'}"]  # Kit-BL-618: wie phpbruecke._Server
     lauf = subprocess.run([_programm("mariadb-install-db"), "--no-defaults", f"--datadir={ordner / 'daten'}",
                            "--auth-root-authentication-method=normal", "--skip-test-db", "--skip-name-resolve",
-                           *KLEIN], capture_output=True, text=True, timeout=120, check=False)
+                           *klein], capture_output=True, text=True, timeout=120, check=False)
     assert lauf.returncode == 0, lauf.stderr[-800:]
     prozess = subprocess.Popen([_programm("mariadbd"), "--no-defaults", f"--datadir={ordner / 'daten'}",
                                 f"--socket={sock}", "--skip-networking", f"--pid-file={ordner / 'pid'}",
-                                f"--log-error={ordner / 'fehler.log'}", *KLEIN],
+                                f"--log-error={ordner / 'fehler.log'}", *klein],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         ende = time.monotonic() + 60
