@@ -794,6 +794,17 @@ Dazu `BL-619`: In der Probe der Prüfrollen zu S88 (siehe dort) meldete Harry, d
 vollen Pfad von `einstellungen.ini` nennt. Sie stammt Zeile für Zeile aus der Karte `geruest`; jetzt nennt sie nur den
 Namen der Datei.
 
+**Nachweis (2026-12-27).** Am Stand `37399b4`: Werkbank-Suite 3734 passed, 13 skipped (110 s); Kit-Suite 2648 passed,
+rot nur der bekannte `test_bl173` (127 s); `kit-test.sh` Exit 0 nach 409 s an einem Klon mit demselben Baum: Regression
+dreimal 2057, Update eines Bestandsprojekts 2057, Werkbank in der Installation 3664, mit `--lokal` 2068, einbahnig 1979
+und 1248; README 340/265/3122/520/`BL-619`. Am Commit davor war die Werkbank-Suite rot: Eine neue Zeile der Karte hatte
+122 Zeichen, erlaubt sind 120. Umbrochen, dann alles noch einmal.
+
+**Im Feld (2026-12-27).** Das zweite Update von `Feld N`: Exit 0 nach 109 s, Regression 1990 und Werkbank-Suite 3664
+grün, ein Commit, der Baum sauber; die 52 eigenen Tests des Projekts an einer Kopie grün. Zwei echte Fehler im Projekt
+habe ich nur nachgestellt und dem Owner gemeldet, nicht behoben: die alltägliche Schreibweise einer Zahl, die es
+ablehnt, und der Absturz an der Grenze der Spalte (beide in S88, bei der Probe).
+
 ## S88 — Der Auftrag gilt vor einem Fund (gebaut am 2026-12-27)
 
 Kaskade 2 in `Feld N` lief nach S87 am 2026-12-26 durch: `plan` im ersten Anlauf grün (21:26 bis 21:59, 1976 s, kein
@@ -864,6 +875,29 @@ Zusammenführen fehlte in Schritt 8 die Zeile „einbahnige Ablage“.
 **Im Feld (2026-12-27, 09:07).** Update von `Feld N`: Regression 1990 grün, Werkbank-Suite 3661 grün und einer rot, der
 allein grün war (`BL-618`, S88a). Danach `frankfix --verwerfen HM-2`: Exit 0, ein Commit, der Baum sauber, `stand` nennt
 weder den Fund noch den Frank-Fix.
+
+**Die Probe der Prüfrollen (2026-12-27, 08:53 bis 09:33).** Harry und Marv ganz über Kaskade 2, mit dem echten Modell an
+einer Kopie des Feldes am Stand nach dem Bau, mit dem Kit von S88. Harry prüfte alle zwölf Punkte in 1716 s: drei Funde,
+jeder mit einem roten Test. Der erste ist der Absturz bei einer sehr großen Zahl (im Feld HM-3), der zweite ein neuer
+derselben Art, an der Grenze der Spalte in der Datenbank, der dritte der Pfad in der Meldung (`BL-619`, S88a). Ein
+Fehlalarm wie HM-1 oder HM-2 war nicht dabei. Eine vierte Meldung war falsch und fiel, wie vorgesehen, am
+Reproducer-Test. Marv kam bis Punkt 3 von zwölf, dann habe ich ihn beendet, damit die Grafikkarte frei wird; seine zwei
+Meldungen fielen beide am Test. Über Marv sagt die Probe darum wenig, für ihn gelten die Messungen oben.
+
+Der Preis der Aufrufer (`BL-615`): Harrys Anfragen dauerten zusammen 1319 s statt 672 s im Feld, er dachte doppelt so
+lang (134.000 statt 69.000 Token), und zwei Antworten blieben nach rund 12.000 Token Denken leer, sodass er neu fragte.
+Dazu eine Nebenwirkung: Marv meldete zu Punkt 1 etwas an einer Funktion, die er nur als Aufrufer sah. Der Ort im Fund
+nennt aber immer die Datei der Naht; der Test suchte die Funktion dort und scheiterte an sich selbst.
+
+Vorgemerkt für die nächste Welle, vom Owner noch nicht freigegeben:
+
+- Die Aufrufer erst zur Gegenprüfung: zuerst fragen wie vor S88, nur bei einem Fund ein zweites Mal mit ihnen. Das
+  spart die Zeit und behebt den falschen Ort. Es kann Funde kosten, die erst mit den Aufrufern sichtbar sind, darum
+  vor dem Bau messen.
+- Der Selbsttest des Installers auf mehrere Prozesse verteilt, nur mit `--lokal`: am Feld 110 s statt rund 14 min.
+- Übliche Eingaben ausprobieren: In `Feld N` lehnt das Programm eine alltägliche Schreibweise einer Zahl ab, und keine
+  Prüfrolle sah es; ein Aufruf mit zwölf Eingaben zeigte es in einer Sekunde. Die Karte `stil` des Kits hat dieselbe
+  Art Lücke: `betrag_aus_text` nimmt „1234,50“, aber weder „1.234,50“ noch „1234.50“.
 
 ## S87 — Was Kaskade 2 in PHP zeigte: Wortlaut, Namen, Fokus und keine Datenbank ohne db= (gebaut am 2026-12-26)
 

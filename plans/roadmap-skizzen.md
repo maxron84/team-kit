@@ -1445,3 +1445,4 @@ Nachweis grün.
 Nachweis grün.
 
 **S88a am 2026-12-27**: Zwei Test-Datenbanken zur selben Zeit löschten einander Zwischendateien in `/tmp` (`BL-618`). Gefunden beim Update nach S88: ein roter Test, der allein grün war. Dazu nannte die Vorlage der Verbindung in PHP den vollen Pfad des Rechners (`BL-619`), gefunden von Harry in der Probe zu S88.
+Nachweis grün.
