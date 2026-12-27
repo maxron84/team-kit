@@ -775,6 +775,31 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S90a — Frank darf eine Seite ändern, auch wenn der Fund eine Funktion nennt (gebaut am 2026-12-27)
+
+In der Probe der nächsten Kaskade (siehe S90) fand Marv, dass die neue Seite zum Löschen nicht prüft, ob es den
+Eintrag noch gibt; der Auftrag verlangt dann eine Meldung mit 404. Als Ort des Fixes nannte er die Seite und die Datei
+mit den Daten, dazu die Funktion dort (`BL-635`).
+
+- `frank.plan_text` schreibt für so einen Namen eine Zeile `funktion:` in den Auftrag, und `bau` nimmt dann nur
+  Änderungen in dieser Funktion an, in jeder Datei. Franks erster Versuch war Zeichen für Zeichen richtig und fiel
+  durch, der dritte ebenso. Im zweiten schrieb das Modell ein `exit` in die Funktion mit den Daten; ein Abnahmetest
+  der Kaskade hielt das auf.
+- Axel brauchte 99 s und nannte genau denselben Fix. Bei Python hülfe das, weil er die Funktion nennt, in der er
+  liegt. Der Code einer Seite hat keinen Namen, also fiel er wieder dreimal durch, und der Fund ging an den Menschen:
+  zusammen 3:24 min und eine Frage, die niemand stellen müsste.
+
+Gebaut: `phpteile.ausserhalb` sagt zu einer Datei, die schon eine Seite war, nichts mehr. `phpteile` nennt eine Seite
+seit S84a ein Ganzes ohne Teile, und `plan` gibt ihr nie eine Zeile `funktion:`; nur dieser Weg über den Fund fehlte.
+In der Datei dahinter gilt die Grenze weiter, und eine Datei, die erst durch den Fix zur Seite würde, nimmt `bau`
+nicht an.
+
+Gemessen: derselbe Fund, dieselbe Kopie, dasselbe Modell, nur mit der Korrektur: behoben im ersten Versuch, 26 s.
+Danach 110 Aufrufe der Absturzprobe ohne Absturz und alle 76 Tests der Kopie grün.
+
+Geprüft vor dem Commit, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
+3925 grün, 108 s), vier Mutationen, jede bemerkt.
+
 ## S90 — Das Kit probiert selbst aus, was sonst erst der Mensch merkt (gebaut am 2026-12-27)
 
 Nach dem Update auf S89 meldete der Owner dem Berater in `Feld N` seine drei Fehler, Frank behob sie, und Kaskade 3 lief
@@ -857,6 +882,19 @@ Geprüft vor dem Commit, an einem Klon des Arbeitsstands: beide Suiten zugleich 
 frischen Kopie von `Feld N`: Exit 0 in 120 s, die 61 eigenen Tests des Projekts danach grün. Auf dem Weg fielen drei
 Lücken in den eigenen Tests auf: Zwei prüften das Briefing auch dort, wo es nicht liegt (im Projekt), und einer merkte
 nicht, wenn die Probe auf eine stumme Seite wieder und wieder wartet.
+
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 412 s an einem Klon von `13d485f`: Regression dreimal 2057,
+Werkbank in der Installation 3833, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/534/`BL-634`.
+
+**Im Feld (2026-12-27, 13:36).** Update von `Feld N`: Exit 0 nach 120 s, Regression 1990 und Werkbank-Suite 3833 grün,
+ein Commit, der Baum sauber; die 61 eigenen Tests des Projekts an einer Kopie grün. Die Absturzprobe findet dort genau
+die zwei bekannten Abstürze. Behoben habe ich sie nicht: Harry meldet sie in der nächsten Kaskade selbst.
+
+**Die Probe der nächsten Kaskade (2026-12-27, 13:33 bis 13:43).** Während Nachweis und Update liefen, fuhr das lokale
+Modell an einer Kopie den Plan von oben (einen Eintrag löschen) bis zum Abschluss: drei Stufen in 53 s, jede im ersten
+Versuch. Harry begann mit der Absturzprobe (112 Aufrufe in 2 s) und schrieb beide Abstürze mit fertigem Test ins
+Beutebuch, Frank behob jeden im ersten Versuch, je 15 s. Marv fand einen echten Fehler, und an dem scheiterte das Kit:
+Welle S90a.
 
 Nicht gebaut, weiter vorgemerkt: übliche Schreibweisen einer Zahl, die das Programm ablehnt (S88); die Lücke in der
 Karte `stil` (S88); eine Sicherung der Datenbank vor der Handabnahme; dieselbe Falle mit einer geänderten Tabelle in

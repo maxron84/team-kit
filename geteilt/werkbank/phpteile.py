@@ -223,7 +223,12 @@ def _rest(text, namen_, mitnehmen=frozenset()):
 def ausserhalb(vorher, nachher, namen_):
     """True, wenn sich zwischen vorher und nachher etwas außerhalb der Teile namen_ geändert hat, wie
     jsteile.ausserhalb: Kopf, import und Leerzeilen zählen nicht, ein neuer Teil mit einem der Namen auch nicht. Lässt
-    sich einer der Texte nicht zerlegen: False, das zeigen die Tests."""
+    sich einer der Texte nicht zerlegen: False, das zeigen die Tests. War die Datei schon eine Seite, ist sie ein Ganzes
+    ohne Teile, und eine Zeile funktion sagt über sie nichts: False (Welle S90, Kit-BL-635). Nennt ein Fund eine Seite
+    und eine Funktion der Datei dahinter, durfte Frank sonst die Seite nicht ändern, und einen Namen für ihren Code gibt
+    es nicht."""
+    if ist_seite(vorher):
+        return False
     alt, neu = _rest(vorher, namen_), _rest(nachher, namen_)
     return alt is not None and neu is not None and alt != neu
 
