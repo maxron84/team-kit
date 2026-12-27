@@ -64,6 +64,7 @@ eines Felds oder "#name" für ValueKey('name'); gibt es ihn mehrfach, sagt bei="
 welcher:
 
     a.druecke(was)  a.schalte("Milch") → der Haken in dieser Zeile  a.halte(was)  a.tippe(feld, text)  a.bestaetige()
+    a.waehle_tag(date(2027, 1, 7)) → im offenen Kalender diesen Tag wählen und OK drücken
     a.wische("links", was)  a.ziehe(was, auf="Brot")  a.zurueck()  a.neustart()  a.warte(sekunden)
     a.zeigt(was) → True/False   a.texte() → alle Texte auf dem Bildschirm von oben nach unten
     a.haken("Milch") → ob er gesetzt ist   a.feld(name) → der Text im Feld   a.fehler(name) → die Meldung darunter
@@ -1159,6 +1160,12 @@ class App:
     def bestaetige(self, feld=None):
         """Die Taste Fertig der Tastatur, im Feld, in dem man zuletzt schrieb."""
         self._tu("bestaetige", feld=feld)
+
+    def waehle_tag(self, tag):
+        """Wählt im offenen Kalender diesen Tag, gleich welcher Monat zu sehen ist, und bestätigt mit OK."""
+        if not isinstance(tag, datetime.date):
+            raise BrueckenFehler(f"waehle_tag braucht einen Tag, etwa date(2027, 1, 7), nicht {tag!r}")
+        self._tu("waehle_tag", tag=datetime.date(tag.year, tag.month, tag.day))
 
     def wische(self, richtung, was=None, bei=None, nr=None):
         """Wischt nach "links", "rechts", "hoch" oder "runter", auf dem genannten Baustein oder in der Mitte."""

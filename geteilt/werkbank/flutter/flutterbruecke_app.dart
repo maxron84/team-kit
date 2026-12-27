@@ -774,6 +774,35 @@ class _Sitzung {
 
   // --- Was der Mensch tut --------------------------------------------------------------------------------------------
 
+  /// Wählt im offenen Kalender einen Tag, gleich welcher Monat gerade zu sehen ist, und bestätigt im Dialog mit OK, dem
+  /// letzten seiner Knöpfe (Welle S92a). Was ein Mensch dort nicht wählen kann, nennt es.
+  Future<void> _waehleTag(DateTime tag) async {
+    final kalender = [
+      for (final e in _alle())
+        if (_name(e) == 'CalendarDatePicker' && _sichtbar(e)) e,
+    ].firstOrNull;
+    if (kalender == null) {
+      throw NichtZuSehen('kein Kalender ist offen; drück zuerst auf den Knopf, der ihn öffnet; ${_zuSehen()}');
+    }
+    final dynamic k = kalender.widget;
+    final von = k.firstDate as DateTime, bis = k.lastDate as DateTime;
+    String text(DateTime t) => [t.day, t.month, t.year].map((z) => '$z'.padLeft(2, '0')).join('.');
+    if (tag.isBefore(von) || tag.isAfter(bis)) {
+      throw NichtZuSehen('der Kalender geht vom ${text(von)} bis zum ${text(bis)}, der ${text(tag)} fehlt darin');
+    }
+    final dynamic erlaubt = k.selectableDayPredicate;
+    if (erlaubt != null && erlaubt(tag) == false) throw NichtZuSehen('der ${text(tag)} ist im Kalender gesperrt');
+    k.onDateChanged(tag);
+    await ruhe(still: 1);
+    final dialog = _ueber(kalender, (a) => _name(a) == 'DatePickerDialog');
+    if (dialog == null) return;
+    final knoepfe = [
+      for (final e in _alle())
+        if (_name(e) == 'TextButton' && identical(_ueber(e, (a) => _name(a) == 'DatePickerDialog'), dialog)) e,
+    ];
+    await _drueckeAuf(knoepfe.last, 'OK');
+  }
+
   Future<Object?> tu(Map<String, dynamic> b) async {
     final was = b['was'] as String? ?? '';
     final bei = b['bei'] as String?;
@@ -824,6 +853,8 @@ class _Sitzung {
         final text = await _ziel(was, bei, nr);
         final haken = _derHaken(text, was);
         await tester.tapAt(_rechteck(_name(haken) == 'SegmentedButton' ? text : haken)!.center);
+      case 'waehle_tag':
+        await _waehleTag(DateTime.parse(b['tag'] as String));
       case 'druecke_ort':
         await tester.tapAt(Offset((b['x'] as num).toDouble(), (b['y'] as num).toDouble()));
       case 'halte':

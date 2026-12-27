@@ -13,8 +13,9 @@
   (Karte `fallen`).
 - Eine Funktion bekommt eine Liste und liefert eine neue: `[...liste, neu]`, `[for (final a in liste) if (…) a]`,
   `[...liste]..removeAt(index)`, mit der Stelle `for (final (i, a) in liste.indexed)`.
-- `sort` ordnet die Liste selbst, darum `[...liste]..sort(…)`. Gleiche können dabei die Plätze tauschen: Vergleiche
-  ein zweites Merkmal (`_reihenfolge`).
+- `sort` ordnet die Liste selbst, darum `[...liste]..sort(…)`. In einer langen Liste tauschen Gleiche dabei die Plätze,
+  in einer kurzen merkt es kein Test: Vergleiche ein zweites Merkmal (`_reihenfolge`) oder, soll die bisherige
+  Reihenfolge bleiben, die Stelle (`nachRueckgabe`).
 - Den Tag von heute bekommt eine Funktion als Argument (`DateTime heute`), damit ein Test ihn wählen kann.
 
 ## Beispiel
@@ -74,6 +75,15 @@ int _reihenfolge(Ausleihe a, Ausleihe b) {
 
 /// Die Liste mit einer neuen Ausleihe, die früheste Rückgabe zuerst, am selben Tag nach dem Alphabet.
 List<Ausleihe> mitAusleihe(List<Ausleihe> liste, Ausleihe neu) => [...liste, neu]..sort(_reihenfolge);
+
+/// Die früheste Rückgabe zuerst; am selben Tag bleibt die bisherige Reihenfolge.
+List<Ausleihe> nachRueckgabe(List<Ausleihe> liste) {
+  final stellen = [...liste.indexed]..sort((a, b) {
+    final tage = a.$2.bis.compareTo(b.$2.bis);
+    return tage != 0 ? tage : a.$1.compareTo(b.$1);
+  });
+  return [for (final (_, ausleihe) in stellen) ausleihe];
+}
 
 /// Die Liste ohne die Ausleihe an der Stelle [index].
 List<Ausleihe> ohneAusleihe(List<Ausleihe> liste, int index) => [...liste]..removeAt(index);

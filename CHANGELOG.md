@@ -1901,6 +1901,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **In Flutter läuft die App nach jeder Stufe** (`BL-654`; Skizze H, Welle S92a). Gibt ein Eingabefeld mehr weiter als
+  bisher, etwa ein Datum zum Text, ließ sich die Seite dazu bis zu ihrer eigenen Stufe nicht übersetzen, und `plan`
+  hielt an. Jetzt zieht das Kit die eine Zeile selbst nach, bis die Seite dran ist.
+- **Ein angepasster alter Test prüft immer noch etwas** (`BL-655`; Skizze H, Welle S92a). Das Modell durfte alte Tests
+  so anpassen, dass sie jeden Fehler verschluckten. Das Kit probiert jetzt aus, ob jeder Fall noch rot werden kann, in
+  jeder Sprache und auch bei einem Fix von Frank.
+- **`plan` nennt die Dateien, die es nur in den Beispielen gibt** (`BL-652`; Skizze H, Welle S92a). Die Karten zeigen
+  jedes Stück an einer kleinen App. Das Modell übernahm daraus manchmal auch den Import einer Datei, die das Projekt
+  nicht hat, und die Stufe begann von vorn. Jetzt steht dabei, welche das sind. Das gilt für jede Sprache.
+- **In Flutter wählt ein Test ein Datum im Kalender mit einem Aufruf** (`BL-653`; Skizze H, Welle S92a):
+  `a.waehle_tag(date(2027, 1, 7))`, gleich welcher Monat gerade offen ist. Die Karten sagen dazu, dass der Kalender
+  ein Datum nicht entfernen kann (das braucht einen eigenen Knopf) und wie eine Sortierung auch in langen Listen die
+  bisherige Reihenfolge hält.
 - **`plan` hält nicht mehr an, weil eine einzelne Testfunktion strittig bleibt** (`BL-644`; Skizze H, Welle S92).
   Rechnete der Testschreiber in einer Funktion dreimal dasselbe falsch aus, hieß es „Abnahmetest nicht geschrieben“,
   und der nächste Lauf begann mit dem ganzen Plan von vorn. Jetzt fällt nach drei Versuchen nur die strittige Funktion

@@ -235,6 +235,7 @@ Future<Map<String, Object?>> stimmt() async {
     'dreimal dieselbe': dreimal,
     'geteilt': [7 / 2, 7 ~/ 2, (0 / 0).isNaN],
     'sortiert': ['Äpfel', 'apfel', 'Zebra']..sort(),
+    'Gleiche bleiben stehen': [for (final n in [20, 60]) _ruhig([for (var i = 0; i < n; i++) (i, i % 3)])],
     'erster': <int>[].firstOrNull,
     'gleicher Inhalt': _Wert(liste.length) == _Wert(liste.length),
     'derselbe Tag': [DateTime.utc(2026, 12, 24) == mitternacht, tageVonBis(DateTime.utc(2026, 12, 24), mitternacht)],
@@ -250,6 +251,12 @@ Future<Map<String, Object?>> stimmt() async {
     'gefangen mit await': await _faengt(warten: true),
     'gefangen ohne await': await _faengt(warten: false),
   };
+}
+
+/// Ob sort allein die Reihenfolge der Gleichen hält: Je Paar die Stelle und das, wonach es sortiert.
+bool _ruhig(List<(int, int)> liste) {
+  liste.sort((a, b) => a.$2.compareTo(b.$2));
+  return liste.indexed.skip(1).every((e) => liste[e.$1 - 1].$2 != e.$2.$2 || liste[e.$1 - 1].$1 < e.$2.$1);
 }
 
 class _Wert {
@@ -431,6 +438,8 @@ def test_flutter_spricht_deutsch(fb):
             knopf = next(t for t in a.texte() if t.startswith("Rückgabe: "))
             a.druecke(knopf)
             assert a.zeigt("Datum auswählen"), a
+            assert not any(re.search("lösch|entfern|leer", t, re.I) for t in a.texte()), (
+                "Karte eingaben: Wegnehmen kann der Kalender einen Tag nicht.")
             a.druecke("Abbrechen")
             assert a.zeigt(knopf)
 
@@ -464,6 +473,9 @@ def test_tage_texte_und_zahlen(fb):
     for titel in ("Zorro", "momo", "Ödipus"):
         liste = fb.rufe(LOGIK, "mitAusleihe", liste, dict(EMIL, titel=titel))
     assert [a["titel"] for a in liste] == ["momo", "Ödipus", "Zorro"], "Am selben Tag gilt das Alphabet."
+    lang = [dict(EMIL, titel=f"{i:02}", bis=f"2026-12-{24 - i % 3}") for i in range(60)]
+    assert [a["titel"] for a in fb.rufe(LOGIK, "nachRueckgabe", lang)] == [
+        f"{i:02}" for rest in (2, 1, 0) for i in range(rest, 60, 3)], "Am selben Tag bleibt die Reihenfolge."
     assert fb.rufe("src/logik/eingabe.dart", "tageAus", " 14 ") == 14
     for falsch in ("", "0", "zwei", "1.5"):
         with pytest.raises(fb.DartFehler, match="FormatException: Keine Zahl von Tagen"):
@@ -531,7 +543,8 @@ def test_die_namen_von_heute(fb):
 def test_was_die_karten_ueber_dart_sagen(fb):
     assert fb.rufe(FAKTEN, "stimmt") == {
         "dieselbe und eine neue Liste": [0, 1], "dreimal dieselbe": [[1], [1], [1]], "geteilt": [3.5, 3, True],
-        "sortiert": ["Zebra", "apfel", "Äpfel"], "erster": None, "gleicher Inhalt": False, "derselbe Tag": [False, 0],
+        "sortiert": ["Zebra", "apfel", "Äpfel"], "Gleiche bleiben stehen": [True, False], "erster": None,
+        "gleicher Inhalt": False, "derselbe Tag": [False, 0],
         "kein Tag im Kalender": "2026-03-02 00:00:00.000", "Zeitumstellung": [1, 30, 31], "morgen um 0 Uhr": 0,
         "letzter Tag": [0, 28], "Meldung": "Invalid argument(s): Bitte einen Titel eingeben.",
         "gefangen mit await": True, "gefangen ohne await": False}

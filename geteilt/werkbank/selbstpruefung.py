@@ -12,6 +12,7 @@ import bausteine
 import dartteile
 import jsteile
 import kitpfade
+import nachzug
 import phpteile
 import wege
 
@@ -628,12 +629,15 @@ def _ganz(text, code, neu):
 
 def _vorlagen_einsetzen(ort, stufen):
     """Setzt die Vorlagen der stufen (je (datei, code, neu)) in die Kopie unter ort; liefert den Grund, wenn eine sich
-    nicht einsetzen lässt, sonst None."""
+    nicht einsetzen lässt, sonst None. Was das Kit für eine Stufe in anderen Dateien nachzog (planer.Stufe.mit, Welle
+    S92a, Kit-BL-654), steht nach ihr da, bis eine Stufe die Datei selbst ändert."""
     ort_abs = Path(ort).resolve()
-    for datei, code, neu in stufen:
+    for n, stufe in enumerate(stufen):
+        datei, code, neu = stufe
         pfad = (Path(ort) / datei).resolve()
         if not pfad.is_relative_to(ort_abs):
             return f"{datei}: Pfad verlässt die Kopie"
+        nachziehen(ort, {datei: nachgezogen(stufen[:n], datei)}, zurueck=True)
         # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python; seit Welle S75a (Kit-BL-395)
         # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes; seit Welle S84a
         # (Kit-BL-582) eine Datei in PHP nach phpteile (eine Seite in PHP als Ganzes); seit Welle S92 (Kit-BL-396) eine
@@ -649,7 +653,28 @@ def _vorlagen_einsetzen(ort, stufen):
             return f"{datei}: Vorlage nicht einsetzbar: {fehler}"
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(text, encoding="utf-8", newline="\n")
+        nachziehen(ort, getattr(stufe, "mit", {}))
     return None
+
+
+def nachgezogen(stufen, datei):
+    """Welle S92a (Kit-BL-654): was das Kit nach den stufen in datei nachgezogen hat und keine davon selbst änderte."""
+    paare = []
+    for stufe in stufen:
+        paare = [*([] if stufe[0] == datei else paare), *getattr(stufe, "mit", {}).get(datei, ())]
+    return paare
+
+
+def nachziehen(ort, mit, zurueck=False):
+    """Welle S92a (Kit-BL-654): die Zeilen aus nachzug.nachziehen ({Datei: [(alt, neu)]}) in der Kopie unter ort, oder
+    mit zurueck wieder die alten."""
+    for datei, paare in mit.items():
+        if not paare:
+            continue
+        pfad = Path(ort) / datei
+        text = pfad.read_text(encoding="utf-8")
+        text = nachzug.zuruecknehmen(text, paare) if zurueck else nachzug.anwenden(text, paare)
+        pfad.write_text(text, encoding="utf-8", newline="\n")
 
 
 def tests_gruen(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):

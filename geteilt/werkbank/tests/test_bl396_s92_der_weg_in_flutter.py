@@ -343,7 +343,8 @@ def test_was_regeln_und_karte_nennen_gibt_es_in_der_bruecke():
     karte = (WERKBANK / "wissen/flutter/tests.md").read_text(encoding="utf-8")
     for text in (abnahmetest.REGELN_FLUTTER, karte):
         genannt = set(re.findall(r"\ba\.(\w+)", text))
-        assert genannt <= an_a and {"tippe", "druecke", "schalte", "haken", "zeigt", "neustart"} <= genannt
+        assert genannt <= an_a
+        assert {"tippe", "druecke", "schalte", "waehle_tag", "haken", "zeigt", "neustart"} <= genannt
         (geladen,) = re.findall(r"from flutterbruecke import ([\w, ]+)", text)
         assert set(geladen.split(", ")) <= oben
         assert "ablegen({k: \"kaputt\" for k in gespeichert()})" in text and {"ablegen", "gespeichert"} <= oben

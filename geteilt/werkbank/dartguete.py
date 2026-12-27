@@ -500,18 +500,10 @@ def _melden(d, text):
     return not _vorsicht(regel, maske, von, bis)
 
 
-def von_dart(wurzel, dateien):
-    """Die Funde von dart analyze je Datei: {Name: [(Rang, Zeile, Spalte, Regel, Meldung)]}, Rang 0 ein Fehler. dateien:
-    {Name: (Pfad im Projekt, Inhalt)}. Die Werkstatt der Brücke steht danach auf dem Stand des Projekts. OhneDart, wenn
-    dart nicht gelaufen ist."""
-    programm = dartteile.dart()
-    if programm is None:
-        raise OhneDart("flutter fehlt")
-    modul = _bruecke(wurzel)
-    anfang = getattr(modul, "QUELLE", "src") + "/"
-    dateien = {n: (p[len(anfang):], b) for n, (p, b) in dateien.items() if p.startswith(anfang)}
-    if not dateien:
-        return {}
+def _werkstatt(modul):
+    """Die Werkstatt der Brücke modul auf dem Stand des Projekts, mit den Regeln für dart analyze: (sie, ihr Ordner
+    lib). Wer sie hält, hält ihre Sperre: Bis dahin nimmt kein anderer Lauf denselben Ordner. OhneDart, wenn es sie
+    nicht gibt."""
     try:
         werkstatt = modul._Werkstatt()
         lib = Path(werkstatt.bereit()) / "lib"
@@ -519,25 +511,67 @@ def von_dart(wurzel, dateien):
     except (AttributeError, OSError, RuntimeError, subprocess.SubprocessError) as e:
         raise OhneDart(str(e) or type(e).__name__) from None
     _tausche(lib.parent / "analysis_options.yaml", OPTIONEN.encode())
+    return werkstatt, lib
+
+
+def _diagnosen(lib, ziele):
+    """Was dart analyze zu den Dateien oder Ordnern ziele in der Werkstatt sagt, wie es im JSON steht."""
+    try:
+        lauf = subprocess.run([dartteile.dart(), "--suppress-analytics", "analyze", "--format=json", *map(str, ziele)],
+                              cwd=lib.parent, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=FRIST_S, check=False)
+        zeile = next((z for z in lauf.stdout.splitlines() if z.startswith("{")), "")
+        return json.loads(zeile)["diagnostics"]
+    except subprocess.TimeoutExpired:
+        raise OhneDart(f"dart analyze endete nicht in {FRIST_S} s") from None
+    except (OSError, ValueError, KeyError):
+        raise OhneDart("dart analyze gab nichts Lesbares aus") from None
+
+
+def fehler(wurzel):
+    """Welle S92a (Kit-BL-654): jeder Fehler im ganzen Code der App, wie er unter wurzel liegt, als (Datei, Regel,
+    Meldung, (Zeile, Spalte) von, bis), beide ab 1. Was hier steht, lässt sich nicht übersetzen. OhneDart, wenn dart
+    nicht gelaufen ist."""
+    if dartteile.dart() is None:
+        raise OhneDart("flutter fehlt")
+    modul, raus = _bruecke(wurzel), []
+    anfang = getattr(modul, "QUELLE", "src") + "/"
+    werkstatt, lib = _werkstatt(modul)
+    for d in _diagnosen(lib, [lib]):
+        if d["severity"] != "ERROR":
+            continue
+        ort, stelle = Path(d["location"]["file"]).resolve(), d["location"]["range"]
+        raus.append((anfang + ort.relative_to(lib.resolve()).as_posix(), d["code"], " ".join(
+            d["problemMessage"].split()), *((stelle[n]["line"], stelle[n]["column"]) for n in ("start", "end"))))
+    del werkstatt  # bis hierher gehörte ihr Ordner diesem Lauf
+    return sorted(raus)
+
+
+def von_dart(wurzel, dateien):
+    """Die Funde von dart analyze je Datei: {Name: [(Rang, Zeile, Spalte, Regel, Meldung)]}, Rang 0 ein Fehler. dateien:
+    {Name: (Pfad im Projekt, Inhalt)}. Die Werkstatt der Brücke steht danach auf dem Stand des Projekts. OhneDart, wenn
+    dart nicht gelaufen ist."""
+    if dartteile.dart() is None:
+        raise OhneDart("flutter fehlt")
+    modul = _bruecke(wurzel)
+    anfang = getattr(modul, "QUELLE", "src") + "/"
+    dateien = {n: (p[len(anfang):], b) for n, (p, b) in dateien.items() if p.startswith(anfang)}
+    if not dateien:
+        return {}
+    werkstatt, lib = _werkstatt(modul)
     getauscht = {}
     try:
         for pfad, inhalt in dateien.values():
             vorher = _tausche(lib / pfad, inhalt)
             if vorher:
                 getauscht[lib / pfad] = vorher
-        lauf = subprocess.run([programm, "--suppress-analytics", "analyze", "--format=json",
-                               *(str(lib / p) for p, _ in dateien.values())], cwd=lib.parent, stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=FRIST_S,
-                              check=False)
-        zeile = next((z for z in lauf.stdout.splitlines() if z.startswith("{")), "")
-        funde = json.loads(zeile)["diagnostics"]
-    except subprocess.TimeoutExpired:
-        raise OhneDart(f"dart analyze endete nicht in {FRIST_S} s") from None
-    except (OSError, ValueError, KeyError):
+        funde = _diagnosen(lib, [lib / p for p, _ in dateien.values()])
+    except OSError:
         raise OhneDart("dart analyze gab nichts Lesbares aus") from None
     finally:
         for ziel, vorher in getauscht.items():
             _zurueck(ziel, vorher)
+        del werkstatt  # bis hierher gehörte ihr Ordner diesem Lauf
     raus = {n: [] for n in dateien}
     for d in funde:
         ort = Path(d["location"]["file"]).resolve()

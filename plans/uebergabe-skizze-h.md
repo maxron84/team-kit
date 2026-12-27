@@ -775,6 +775,54 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S92a — Was die zweite Kaskade der Generalprobe zeigte (gebaut am 2026-12-27)
+
+Die Todoliste aus S92 bekam eine zweite Kaskade, mit einem Satz, wie ihn ein Mensch sagt: „Zu jeder Aufgabe möchte ich
+ein Datum angeben können, bis wann sie fertig sein soll. Was zuerst fällig ist, soll oben stehen.“ So etwas kommt auch
+im ersten Projekt des Owners, und es ist ein anderer Weg als der erste Bau: vorhandene Dateien ändern, alte Tests
+anpassen, alte Daten lesbar halten.
+
+- **Der Auftrag** stammt vom lokalen Modell: Es bekam als Berater nur diesen Satz und schrieb in einer Antwort (235 s)
+  alles Weitere. An die Aufgaben, die schon gespeichert sind und kein Datum haben, dachte es von selbst. Ein Wunsch
+  darin war unmöglich (ein Datum im Kalender wieder entfernen); beim Planen setzte es dafür einen eigenen Knopf
+  daneben.
+- **`plan`** hielt im ersten Lauf nach 34 Minuten bei Stufe 4 an. Der zweite Lauf, mit allem, was hier steht, war nach
+  22 Minuten fertig, mit den Tests: vier der fünf Stufen im ersten Versuch, eine im zweiten (ein Schreibfehler in
+  Dart), alle fünf Tests im ersten, drei alte Tests an wenigen Zeilen angepasst, keiner stumm.
+- **Im echten Browser**, mit dem geplanten Code und zwei Aufgaben, die noch kein Datum kannten: Beide sind da. Ein Tag
+  aus dem Kalender steht an der Aufgabe, was zuerst fällig ist, steht oben, alles ohne Datum darunter in seiner alten
+  Reihenfolge, und nach dem Neuladen ist es noch so. „Datum löschen“ nimmt ein Datum wieder weg.
+- **Der Bau** brauchte für die fünf Stufen gut zwei Minuten, jede im ersten Versuch. Der Commit der Stufe 3 trägt auch
+  die eine Zeile in der Hauptseite, die das Kit nachzog; nach Stufe 5 steht sie nirgends mehr. Die Prüfung lief beim
+  Commit noch, ihr Bericht steht beim Nachweis.
+
+**Was sie zeigte**, gleich behoben:
+
+- **Die App lief zwischen zwei Stufen nicht** (`BL-654`). Die Eingabe gibt jetzt auch das Datum weiter, die Hauptseite
+  nimmt es erst in ihrer eigenen Stufe an. Die Stufen umzudrehen hilft nicht, dann passt die Eingabe nicht. Die Tests
+  dazwischen auszusetzen hieße, auch jeden echten Bruch zu übersehen. Das Kit macht es darum wie ein Mensch: Es lässt
+  die Hauptseite den neuen Wert bis dahin annehmen und liegen lassen, in einer Zeile. 22 Formen eines Rückrufs sind am
+  echten Prüfer von Dart gegengeprüft; was es nicht sicher umschreiben kann, lässt es stehen und sagt es dem Modell.
+- **Stumme Tests** (`BL-655`). Neun Prüfungen der Hauptseite umgab das Modell mit `try … except RuntimeError: pass`,
+  und das Kit nahm sie an. Die erste Idee dagegen, die Datei der Stufe kaputt zu machen und zu sehen, ob der Test es
+  merkt, taugte nicht: Dann sammelt pytest oft gar nichts, und jeder Test sieht wachsam aus. Jetzt macht das Kit
+  stattdessen jede Prüfung im Test falsch; bleibt ein Fall grün, prüft er nichts.
+- **Fremde Dateien** (`BL-652`). Zwei von fünf Stufen luden `logik/datum.dart`, eine Datei aus der Beispiel-App der
+  Karten. Dass jede Karte zu dieser kleinen App gehört, steht dort; welche ihrer Dateien es im Projekt nicht gibt,
+  sagt jetzt `plan`, weil nur er es weiß.
+- **Der Kalender** (`BL-653`). Der Testschreiber dachte 275 s nach, wie man im Kalender einen Tag antippt, und tippte
+  dann ohne OK. Mit `waehle_tag` ist es ein Aufruf. Es ist derselbe Schluss wie in S92: Denkt er lange, fehlt der
+  Brücke ein Griff.
+- **Sortieren** (`BL-653`). `sort` in Dart hält die Reihenfolge von Gleichen nur in Listen bis 32 Einträge,
+  nachgemessen. Eine Todoliste kommt darüber, ein Test mit drei Einträgen merkt es nie. Die Karte zeigt jetzt den
+  Vergleich, der sie immer hält.
+
+**Geprüft vor dem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`;
+Werkbank 4920 grün). 81 eingebaute Fehler, 29 zu `BL-652` und `BL-653`, 52 zu `BL-654` und `BL-655`: Jeden bemerkt ein
+Test; fünf davon erst, nachdem drei Fälle dazukamen. Ein Lauf je Stand ist keine Statistik: Dass das Modell nie wieder
+eine Datei aus einem Beispiel lädt, ist damit nicht gezeigt, nur dass `plan` es ihm jetzt sagt und den Rest selbst
+merkt.
+
 ## S92 — Das Kit lernt Dart mit Flutter (gebaut am 2026-12-27)
 
 **Der Auftrag des Owners** steht ganz bei S91; der Teil dazu, wörtlich: „Dann bereitest du alles vor für das nächste
@@ -833,7 +881,7 @@ Abschluss, zuletzt die App im echten Browser. Zwei Apps:
   alles noch da nach dem Neustart.
 - **Die zweite Kaskade der Todoliste** (ein Datum je Aufgabe, was zuerst fällig ist, steht oben) lief beim Commit
   noch. Sie prüft, was im ersten Projekt des Owners als Zweites kommt: vorhandene Dateien ändern, alte Tests anpassen,
-  alte Daten lesbar halten. Ihr Bericht steht beim Nachweis.
+  alte Daten lesbar halten. Ihr Bericht steht bei S92a.
 
 **Was die Generalprobe zeigte**, jeweils gleich behoben:
 
@@ -873,6 +921,9 @@ Geprüft vor dem Commit, an einem Klon: beide Suiten zugleich (Kit 2648 grün, r
 4857 grün), eine Einrichtung wie beim Owner in 149 s und ein Update in 144 s, beide Exit 0. 187 eingebaute Fehler in
 der Brücke und in den neuen Regeln: Jeden bemerkt ein Test; wo zuerst keiner anschlug, kam einer dazu. Die drei neuen
 Sätze in Anfragen an das Modell (Tatsache, Gerufenes, ganzer Auftrag) sind am echten Modell gemessen, nicht geraten.
+
+**Nachweis (2026-12-27).** `kit-test.sh` Exit 0 nach 507 s an einem Klon von `faf7894`: Regression dreimal 2057,
+Werkbank in der Installation 4746, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/552/`BL-651`.
 
 ## S91 — Was das erste Projekt in PHP am Schluss noch zeigte (gebaut am 2026-12-27)
 

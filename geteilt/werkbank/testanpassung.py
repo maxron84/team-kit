@@ -8,8 +8,9 @@ ein Frank-Fix solche Tests künftig anpassen darf: „A“. Nachweislich heißt:
 Fund als Ursache, und der Mensch gibt ihn frei (Zeile Geänderte Datei: im Frank-Fix, frankfix.freigeben). Frank
 ändert ihn dann mit dem Fix, und bau prüft je Versuch, was sich am Test ändert (pruefen): Jeder Fall bleibt mit
 seinem Namen, keine Prüfung (assert) fällt weg, kein skip, kein xfail kommt dazu; geändert sind nur Fälle, die der
-Fix rot macht (der alte Test gegen den neuen Code), dazu Hilfsfunktionen und Attrappen; und die Attrappe nennt
-keine Felder, die die echte Antwort nicht hat und die der alte Test nicht schon nannte (Kit-BL-566).
+Fix rot macht (der alte Test gegen den neuen Code), dazu Hilfsfunktionen und Attrappen; ein geänderter Fall prüft
+noch etwas (jede_pruefung_falsch, Welle S92a, Kit-BL-655); und die Attrappe nennt keine Felder, die die echte Antwort
+nicht hat und die der alte Test nicht schon nannte (Kit-BL-566).
 """
 import ast
 import re
@@ -44,6 +45,22 @@ def faelle(baum):
 
 def _pruefungen(baum):
     return sum(isinstance(k, ast.Assert) for k in ast.walk(baum))
+
+
+class _Falsch(ast.NodeTransformer):
+    def visit_Assert(self, knoten):
+        return ast.copy_location(ast.Assert(test=ast.Constant(False), msg=None), knoten)
+
+
+def jede_pruefung_falsch(text):
+    """Welle S92a (Kit-BL-655): derselbe Test, nur ist jedes assert darin falsch. Ein Fall, der so noch grün ist, prüft
+    nichts mehr. In einer Generalprobe schrieb das Modell um neun alte Prüfungen try … except RuntimeError: pass, und
+    alles war grün, vor der Änderung und nach ihr."""
+    return ast.unparse(_Falsch().visit(ast.parse(text))) + "\n"
+
+
+STUMM = ("auch dann grün, wenn jede Prüfung (assert) darin falsch ist; so prüft der Fall nichts mehr. Kein try mit "
+         "except, das den Fehler schluckt, und keine Prüfung, die sich selbst auslässt")
 
 
 def rote_faelle(wurzel, pfad, alt):
@@ -91,6 +108,11 @@ def pruefen(wurzel, pfad, alt, neu):
         if fremd:
             return (f"ändere nur die Fälle, die der Fix rot macht ({', '.join(sorted(rot)) or 'keiner'}); geändert "
                     f"sind auch {', '.join(fremd)}")
+        if _pruefungen(alt_baum):
+            rot = rote_faelle(wurzel, pfad, jede_pruefung_falsch(neu))
+            stumm = [] if rot is None else [name for name in geaendert if name not in rot]
+            if stumm:
+                return f"{', '.join(stumm)}: {STUMM} (Kit-BL-655)"
     erfunden = sorted(set(dienstfelder.erfundene_felder(neu, wurzel))
                       - set(dienstfelder.erfundene_felder(alt, wurzel)))
     if erfunden:

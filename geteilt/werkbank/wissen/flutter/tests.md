@@ -12,15 +12,15 @@
   `gespeichert()`, was auf dem Gerät liegt, und `ablegen({…})` legt etwas hin.
   `with zeige(datei, "Widget", name=wert) as a:` zeigt ein Widget; ein Rückruf ist `merker("name")`, seine Aufrufe
   stehen in `a.aufrufe["name"]`, je Aufruf die Liste der Argumente.
-- Tun: `a.druecke(was)`, `a.schalte("Emil")` (der Haken dieser Zeile; das Kästchen trägt keinen Text),
-  `a.halte(was)`, `a.tippe(feld, text)`, `a.bestaetige()` (Taste Fertig), `a.wische("links", was)`,
+- Tun: `a.druecke(was)`, `a.schalte("Emil")` (der Haken dieser Zeile), `a.waehle_tag(date(2027, 1, 7))` (im offenen
+  Kalender), `a.halte(was)`, `a.tippe(feld, text)`, `a.bestaetige()` (Taste Fertig), `a.wische("links", was)`,
   `a.ziehe(was, auf=…)`, `a.zurueck()`, `a.neustart()`, `a.warte(sekunden)`. Sehen: `a.zeigt(was)`, `a.texte()`,
   `a.haken(was)`, `a.feld(name)`, `a.fehler(name)` (die Meldung darunter), `a.aktiv(was)`, `a.stil(was)`.
 - `was` ist der ganze Text, der `tooltip`, die Beschriftung eines Felds oder `"#name"` für `ValueKey('name')`. Gibt es
   ihn mehrfach: `bei="Text derselben Zeile"` oder `nr=0`.
-- Hinter einem Dialog ist nichts zu sehen. `druecke` rollt von selbst, `zeigt` nicht. `a.warte` wirkt auf Meldungen,
+- Hinter einem Dialog sieht man nichts. `druecke` rollt von selbst, `zeigt` nicht. `a.warte` wirkt auf Meldungen,
   nicht auf `DateTime.now()`: Heute gibt der Test als Argument.
-- Flutters eigene Texte sind deutsch: „Abbrechen“ im Kalender, nicht „Cancel“.
+- Flutters eigene Texte sind deutsch: „Abbrechen“, nicht „Cancel“.
 
 ## Beispiel
 

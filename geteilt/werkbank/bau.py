@@ -16,6 +16,7 @@ import altbestand
 import bashteile
 import bauauftrag
 import bausteine
+import dartguete
 import dartteile
 import datenbank
 import guete
@@ -23,6 +24,7 @@ import jsteile
 import phpteile
 import lmrest
 import lmsteuerung
+import nachzug
 import openrouter
 import kitpfade
 import protokoll
@@ -331,6 +333,7 @@ class _Lauf:
         # versionierte Datei (fremde_zurueck), das Modell ändert sie nie (wende_an kennt nur aendern und neu)
         self.bestand = [b.ziel for b in getattr(auftrag, "bestand", [])]
         self.pfade = self.aendern + self.neu + self.ziele + self.bestand
+        self.nachgezogen = []  # Welle S92a (Kit-BL-654): was _nachziehen in anderen Dateien der App schrieb
         self.stand = None
         self.kopf = _kopf(self.wurzel)
         self.eigener_kopf = None
@@ -653,6 +656,47 @@ def _importe_richten(wurzel, pfade):
             _log(f"importe gerichtet: {pfad}")
 
 
+def _spaetere_dateien(wurzel, auftrag):
+    """Die Dateien, die eine spätere Stufe desselben Plans ändert."""
+    dateien, stufe = set(), auftrag.stufe
+    while True:
+        stufe += 1
+        try:
+            dateien.update(bauauftrag.lies(Path(wurzel), auftrag.plan, stufe).aendern)
+        except bauauftrag.AuftragFalsch:
+            return dateien
+
+
+def _nachziehen(lauf, nr):
+    """Welle S92a (Kit-BL-654): Gibt ein Widget über einen Rückruf mehr mit als bisher, zieht die Werkbank die Dateien
+    nach, die ihn übergeben und die eine spätere Stufe des Plans ändert (nachzug.nachziehen): Bis dahin nehmen sie den
+    neuen Wert nur entgegen, und die App läuft weiter. Sie gehören danach zu diesem Lauf (lauf.nachgezogen) und in
+    seinen Commit; vor dem nächsten Versuch kommen sie zurück wie jede fremde Datei. Die Stufe, die eine solche Datei
+    selbst ändert, übergibt wieder ihre eigene Funktion: Steht die Zeile des Kits danach noch da, ist der Versuch
+    gescheitert, sonst ginge der Wert still verloren. Ein Plan mit nur einer Stufe (Frank) zieht nichts nach."""
+    lauf.nachgezogen = []
+    dateien = [d for d in lauf.aendern if d.endswith(".dart")]
+    if not dateien:
+        return
+    spaeter = _spaetere_dateien(lauf.wurzel, lauf.auftrag)
+    for datei in [d for d in dateien if d not in spaeter and lauf.auftrag.stufe > 1]:
+        zeile = nachzug.noch_da((lauf.wurzel / datei).read_text(encoding="utf-8", errors="replace"))
+        if zeile:
+            raise _Gescheitert(f"Versuch {nr}: {datei}: In der Zeile {zeile} bleibt der neue Wert liegen. Sie stand "
+                               "nur bis zu dieser Stufe so da; übergib dort die Funktion selbst, wie im Code der "
+                               "Aufgabe, und nimm den neuen Wert in ihr an")
+    for datei in dateien if spaeter else ():
+        try:
+            getan, _ = nachzug.nachziehen(lauf.wurzel, datei, spaeter - {datei})
+        except dartguete.OhneDart as fehler:
+            _log(f"nichts nachgezogen: {fehler}")
+            return
+        lauf.nachgezogen += [d for d in getan if d not in lauf.nachgezogen]
+    if lauf.nachgezogen:
+        lauf.pfade = list(dict.fromkeys([*lauf.pfade, *lauf.nachgezogen]))
+        _log(f"versuch={nr} nachgezogen: {', '.join(lauf.nachgezogen)}")
+
+
 def _syntaxfehler(wurzel, pfade, stack):
     """Die Meldung der Syntaxprüfung der Sprache (bash -n, Welle S8a) für die erste geänderte Datei mit ihrer
     Endung, die sie nicht besteht, in einer Zeile; leer, wenn alle bestehen, die Sprache keine Prüfung hat oder ihr
@@ -827,6 +871,7 @@ def _versuch(lauf, v, text, rot, url):
         raise _Gescheitert(f"Versuch {nr}: {grund}") from None
     if stack == "flutter":
         _importe_richten(wurzel, [*lauf.aendern, *lauf.neu])
+        _nachziehen(lauf, nr)
     namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
     # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
     pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb, ".js": jsteile.ausserhalb,  # Welle S75a: .js
@@ -905,8 +950,8 @@ def _versuch(lauf, v, text, rot, url):
             if rot.get("sammelfehler", rot["code"] == 2) and nach["gesammelt"] < rot["gesammelt"]:
                 raise _Gescheitert(f"Versuch {nr}: Abnahme sammelt {nach['gesammelt']} Tests, der "
                                    f"Rot-Lauf (Sammelfehler) sammelte schon {rot['gesammelt']}")
-        dateien = _tests_der_aenderung(wurzel, list(lauf.aendern) + list(lauf.neu) + list(getattr(lauf, "bestand", [])),
-                                       stack)
+        dateien = _tests_der_aenderung(wurzel, [*lauf.aendern, *lauf.neu, *getattr(lauf, "bestand", []),
+                                                *getattr(lauf, "nachgezogen", [])], stack)
         if dateien:
             if stack == "dart":
                 code, aus, _ = bausteine.pruefe(wurzel, [stack, "test", *dateien],
@@ -933,7 +978,8 @@ def _versuch(lauf, v, text, rot, url):
         raise RuntimeError("HEAD wurde während der Prüfung von etwas anderem als der Werkbank "
                            "bewegt (fremder Commit)")
     pfade = (list(lauf.aendern) + [p for p in lauf.neu if (wurzel / p).exists()] + list(ziele)
-             + list(getattr(lauf, "bestand", [])))  # Welle S29; ältere Attrappen von lauf kennen es nicht
+             + list(getattr(lauf, "bestand", []))  # Welle S29; ältere Attrappen von lauf kennen es nicht
+             + list(getattr(lauf, "nachgezogen", [])))  # Welle S92a (Kit-BL-654)
     try:
         lauf.eigener_kopf = bausteine.committe(wurzel, pfade,
                                                _nachricht(lauf.auftrag, lauf.laden_s, lauf.versuche, lauf.modelle))

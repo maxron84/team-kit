@@ -42,6 +42,10 @@ BEISPIEL_PRAEFIX = "WERKZEUG_"
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 _ZEILE = re.compile(r"^\|(.*)\|$")
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
+# Eine eigene Datei, die ein Beispiel einbindet: import in Dart und JavaScript, require und include in PHP. Pakete
+# (package:, dart:, node:) tragen einen Doppelpunkt und passen darum nicht.
+_EINBINDEN = re.compile(r"""^[ \t]*(?:import|(?:require|include)(?:_once)?)\b[^'"\n]*['"]"""
+                        r"""([\w./-]+\.(?:dart|js|php))['"]""", re.M)
 
 
 @dataclass(frozen=True)
@@ -189,10 +193,20 @@ def mit_praefix(text, praefix_des_projekts):
     return text.replace(BEISPIEL_PRAEFIX, praefix_des_projekts)
 
 
-def abschnitt(karten, sprache, praefix_des_projekts=None):
+def fremde(karten, dateien):
+    """Die Dateien, die die Beispiele der Karten einbinden und die nicht unter dateien sind (Pfade des Projekts), je
+    einmal ohne Ordner, in der Folge der Karten: Sie gehören zur App der Beispiele (Welle S92a, Kit-BL-652). In der
+    Generalprobe band das Modell in zwei von fünf Stufen '../logik/datum.dart' ein; beide fielen damit durch."""
+    bekannt = {Path(d).name for d in dateien}
+    namen = (Path(n).name for _, text in karten for n in _EINBINDEN.findall(text))
+    return [n for n in dict.fromkeys(namen) if n not in bekannt]
+
+
+def abschnitt(karten, sprache, praefix_des_projekts=None, fremd=()):
     """Der Abschnitt der Anfrage: leer ohne Karte; sonst eine Leerzeile, === WISSEN ===, ein Satz, wofür die Karten
     gelten, und je Karte die Zeile --- wissen/<sprache>/<datei> --- mit ihrem Text. Mit praefix_des_projekts
-    (Welle S11c, BL-405) steht es in den Karten statt BEISPIEL_PRAEFIX, und ein Satz nennt es."""
+    (Welle S11c, BL-405) steht es in den Karten statt BEISPIEL_PRAEFIX, und ein Satz nennt es; ein weiterer nennt die
+    Dateien aus fremd, die es nur in den Beispielen gibt (fremde; Welle S92a, Kit-BL-652)."""
     if not karten:
         return ""
     name = getattr(wege.sprache(sprache), "projekt", sprache)
@@ -201,6 +215,9 @@ def abschnitt(karten, sprache, praefix_des_projekts=None):
              "oben und die Schnittstelle im Auftrag gehen vor.\n"]
     if praefix_des_projekts and praefix_des_projekts != BEISPIEL_PRAEFIX:
         teile.append(f"Die Umgebungsvariablen dieses Projekts beginnen mit {praefix_des_projekts}.\n")
+    if fremd:
+        teile.append("Die Beispiele stammen aus einer anderen App. Diese Dateien daraus gibt es hier nicht, binde sie "
+                     f"nicht ein: {', '.join(fremd)}. Was du daraus brauchst, schreibst du selbst in deine Datei.\n")
     for k, text in karten:
         text = mit_praefix(text, praefix_des_projekts) if praefix_des_projekts else text
         teile.append(f"\n--- wissen/{sprache}/{k.datei} ---\n{text.rstrip()}\n")

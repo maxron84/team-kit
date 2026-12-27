@@ -444,6 +444,19 @@ class Groesse extends StatelessWidget {
   );
 }
 
+class Werktage extends StatelessWidget {
+  final void Function(DateTime tag) beiTag;
+  const Werktage({super.key, required this.beiTag});
+  @override
+  Widget build(BuildContext context) => CalendarDatePicker(
+    initialDate: DateTime(2026, 6, 10),
+    firstDate: DateTime(2026),
+    lastDate: DateTime(2027),
+    selectableDayPredicate: (tag) => tag.weekday < 6,
+    onDateChanged: beiTag,
+  );
+}
+
 class Reihe extends StatelessWidget {
   final List<String> worte;
   final void Function(int alt, int neu) beiTausch;
@@ -929,6 +942,30 @@ def test_kalender_menue_und_meldung(fb):
         assert a.zeigt("Gewählt: zwei")
         a.warte(6)
         assert not a.zeigt("Gewählt: zwei")
+
+
+def test_ein_tag_in_einem_anderen_monat(fb):
+    """Welle S92a: In der Generalprobe tippte ein Test auf „7“, ohne OK und ohne den Monat zu kennen."""
+    tag = datetime.date
+    with fb.zeige(A, "Alles", titel="Bunt") as a:
+        with pytest.raises(AssertionError, match="kein Kalender ist offen; drück zuerst .*„Tag wählen“"):
+            a.waehle_tag(tag(2026, 12, 24))
+        a.druecke("Tag wählen")
+        for falsch in (tag(2025, 12, 31), tag(2027, 1, 2)):
+            with pytest.raises(AssertionError, match=f"01.2026 bis zum 01.01.2027, der {falsch:%d.%m.%Y} fehlt darin"):
+                a.waehle_tag(falsch)
+        a.waehle_tag(tag(2027, 1, 1))
+        assert a.zeigt("Tag: 1.1.") and not a.zeigt("Datum auswählen"), "Der letzte Tag gilt noch, und OK ist gedrückt."
+        a.druecke("Tag: 1.1.")
+        a.waehle_tag(tag(2026, 2, 28))
+        assert a.zeigt("Tag: 28.2.")
+        with pytest.raises(fb.BrueckenFehler, match=r"waehle_tag braucht einen Tag, etwa date\(2027, 1, 7\)"):
+            a.waehle_tag("07.01.2027")
+    with fb.zeige(A, "Werktage", beiTag=fb.merker("tag")) as a:
+        with pytest.raises(AssertionError, match=r"der 26\.12\.2026 ist im Kalender gesperrt"):
+            a.waehle_tag(tag(2026, 12, 26))
+        a.waehle_tag(datetime.datetime(2026, 12, 24, 23, 59))
+        assert a.aufrufe["tag"] == [["2026-12-24T00:00:00.000"]], "Ein Kalender kennt keine Uhrzeit, und OK fehlt."
 
 
 def test_ein_menue_zeigt_seine_eintraege_erst_offen(fb):

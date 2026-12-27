@@ -789,6 +789,11 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   hineinbringt; ein neuer Befund ist ein gescheiterter Versuch, und das
   Modell bekommt ihn. Fehlt das Werkzeug, baut `bau` wie bisher, und das Log
   sagt es.
+- **In Flutter läuft die App nach jeder Stufe** (Welle S92a): Gibt ein Widget über einen
+  Rückruf mehr mit als bisher, ließe sich die Seite, die ihn übergibt, bis zu ihrer
+  eigenen Stufe nicht übersetzen. `bau` zieht die eine Zeile dann selbst nach, mit dem
+  Kommentar `/* neuer Wert, noch ungenutzt */`; der Commit der Stufe trägt auch diese
+  Datei. Nach der Stufe der Seite steht der Kommentar nirgends mehr.
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

@@ -21,6 +21,7 @@ import altbestand
 import bau
 import bausteine
 import bashteile
+import dartguete
 import dartteile
 import jsteile
 import phpteile
@@ -30,9 +31,11 @@ import bauauftrag
 import guete
 import lmrest
 import lmsteuerung
+import nachzug
 import openrouter
 import protokoll
 import selbstpruefung
+import testanpassung
 import testdatenbank
 import wege
 import wissen
@@ -489,7 +492,7 @@ def stufe_ueberfluessig(wurzel, plan, schnitt, texte, nr):
         abnahmen = bauauftrag.lies(Path(wurzel), plan, nr).abnahme
     except bauauftrag.AuftragFalsch:
         return False
-    stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:nr - 1], texte[:nr - 1])]
+    stufen = _stufen(schnitt[:nr - 1], texte)
     for ab in abnahmen:
         quelle = Path(wurzel) / ab.quelle
         if not quelle.is_file() or not selbstpruefung.gruen(wurzel, stufen, quelle.read_text(encoding="utf-8"),
@@ -872,6 +875,21 @@ def schnitt_text(schnitt):
 
 
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
+
+
+class Stufe(tuple):
+    """(Datei, Code, neu) einer Stufe, so wie die Selbstprüfung sie einsetzt; mit: was das Kit für sie in anderen
+    Dateien nachzog, {Datei: [(alte Zeilen, neue Zeilen)]} (nachzug, Welle S92a, Kit-BL-654)."""
+    mit = {}
+
+
+def _stufen(schnitt, texte):
+    """Die Stufen des Schnitts mit dem Code ihrer Vorlagen als Liste aus Stufe."""
+    stufen = []
+    for s, text in zip(schnitt, texte):
+        stufen.append(Stufe((s["datei"], _CODE.findall(text)[0][2], s["neu"])))
+        stufen[-1].mit = s.get("mit", {})
+    return stufen
 
 
 def vorlage_lesen(text, neu=True, sprache=PY):
@@ -1619,7 +1637,8 @@ SCHNITT_FLUTTER = ("Du bist der Architekt eines Flutter-Projekts: eine App in Da
                    "das sie startet.\n"
                    "- Nach jeder Stufe läuft die App noch: Bekommt ein Widget, eine Klasse oder eine Funktion, die es "
                    "schon gibt, einen neuen Parameter, hat er eine Vorgabe oder darf null sein; eine spätere Stufe "
-                   "gibt ihn mit.\n"
+                   "gibt ihn mit. Gibt ein Widget über einen Rückruf mehr mit als bisher, hat jede Datei, die ihn "
+                   "übergibt, danach ihre eigene Stufe (Kit-BL-654).\n"
                    "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 6 Stufen; eine einzige Stufe nur, wenn "
                    "er nur eine kleine Änderung verlangt (Kit-BL-457).\n"
                    "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst. "
@@ -1789,7 +1808,9 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
     Auftrag, der Schnitt, diese Stufe, die Texte der früheren Stufen und die Dateien aus dem Auftrag ganz, dazu die
     Datei der Stufe, wenn es sie unter wurzel gibt. Vorgabe und Karten nennen die Ordner des Projekts (_mit_ordnern).
     Passt sie mit den Karten nicht ins Fenster von MODELL, fällt die
-    letzte Karte weg, dann die nächste, und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt."""
+    letzte Karte weg, dann die nächste, und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt. Was die
+    Beispiele der Karten einbinden und weder das Projekt noch eine Stufe bis s hat, nennt ein Satz (wissen.fremde; Welle
+    S92a, Kit-BL-652)."""
     dateien = list(a["dateien"])
     if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
         dateien.append(s["datei"])
@@ -1800,13 +1821,18 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
             f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}")
     karten = _wissen(a, s)
     gewaehlt = len(karten)
-    while karten and not bauauftrag.passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix))
-                                          + rest, MODELL):
+    produkt = Path(wurzel) / kitpfade.produktivcode()
+    da = [d for t in schnitt if t["nr"] <= s["nr"] for d in _datei_liste(t)]
+    da += [p.name for p in produkt.rglob("*") if p.is_file()]
+
+    def text_der(karten):
+        return _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix, wissen.fremde(karten, da)))
+    while karten and not bauauftrag.passt(vorgabe + text_der(karten) + rest, MODELL):
         karten = karten[:-1]
     if len(karten) < gewaehlt:
         print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {len(karten)} von {gewaehlt} Karten des Wissens",
               file=sys.stderr)
-    return _passt(vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix)) + rest, f"Stufe {s['nr']}")
+    return _passt(vorgabe + text_der(karten) + rest, f"Stufe {s['nr']}")
 
 
 # Welle S87 (Kit-BL-610): In der Probe der Kaskade 2 im ersten Projekt in PHP schrieb das Modell als Modul einer Naht
@@ -1878,6 +1904,8 @@ BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die
            "oder lässt beides zu. Beispiel: Der alte Fall prüft `assert text == \"alt\"`, die Stufe macht daraus "
            "\"neu\"; richtig ist `assert text in (\"alt\", \"neu\")` oder eine Prüfung, die für beide gilt. "
            "Das Neue prüft der Abnahmetest der Stufe.\n"
+           "- Jeder Fall merkt weiter, wenn etwas kaputt ist: kein try mit except, das einen Fehler schluckt, keine "
+           "Prüfung nur unter einer Bedingung (Kit-BL-655).\n"
            "- Kein skip, kein xfail.")
 NUR_DER_SATZ = ("An der Prüfung ändert sich nur, was dieser Satz verlangt. Jede andere Prüfung im selben Fall bleibt "
                 "Zeichen für Zeichen; ist eine davon rot, hat die Vorlage einen Fehler, und den versteckst du nicht.")
@@ -2026,7 +2054,29 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
     gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [datei], {**angepasst, datei: neu})
     if not gruen:
         raise NichtInForm(f"gegen die Vorlage der Stufe weiter rot: {_rot_kern(ausgabe)}")
+    anders = [f for f in faelle if f and alt_b.get(f) != neu_b.get(f)]
+    for bis, wann in ((stufen, "nach der Stufe"), (stufen[:-1], "vor der Stufe")):
+        stumm = _stumm(wurzel, bis, datei, alt, neu, anders, angepasst)
+        if stumm:
+            raise NichtInForm(f"{', '.join(stumm)}: {wann} {testanpassung.STUMM}. Prüfe, was der alte und der neue "
+                              "Code gemeinsam haben")
     return neu
+
+
+def _stumm(wurzel, stufen, datei, alt, neu, faelle, angepasst):
+    """Welle S92a (Kit-BL-655): die angepassten Fälle, die gegen die stufen nichts mehr prüfen
+    (testanpassung.jede_pruefung_falsch). Ohne ein assert im alten Test, etwa nur mit pytest.raises, sagt die Probe
+    nichts."""
+    if not faelle or not re.search(r"^\s*assert\b", alt, re.M):
+        return []
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [_fall(datei, f) for f in faelle],
+                                                {**angepasst, datei: testanpassung.jede_pruefung_falsch(neu)})
+    if gruen:
+        return list(faelle)
+    if not re.search(r"\b[1-9]\d* passed\b", ausgabe):  # die Ausgabe ist gekürzt, ihre letzte Zeile steht immer da
+        return []
+    rot = _rote_faelle(ausgabe).get(datei, [])
+    return [f for f in faelle if f not in rot]
 
 
 def spuren_anpassen(wurzel, a, url, notizen, schnitt, texte, s, angepasst, stufen, tests, taeter, neu):
@@ -2136,8 +2186,7 @@ def mit_tabellen(wurzel, a, schnitt, texte, s, text):
     if text is None or a.get("sprache", PY).name != "php" or not s["datei"].endswith(".php"):
         return text
     i = s["nr"] - 1
-    stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], [*texte[:i], text])]
-    fehler = altbestand.pruefe(wurzel, [s["datei"]], stufen)
+    fehler = altbestand.pruefe(wurzel, [s["datei"]], _stufen(schnitt[:i + 1], [*texte[:i], text]))
     if fehler:
         raise NichtInForm(fehler)
     return text
@@ -2147,23 +2196,86 @@ def mit_analyse(wurzel, a, schnitt, texte, s, text):
     """Welle S92 (Kit-BL-396): der Text der Stufe s, wenn ihr Code in Dart sich mit den Dateien des Projekts und den
     Vorlagen der Stufen davor übersetzen lässt und die Mindestqualität hält (guete.neue mit dartguete, wie bau danach);
     sonst NichtInForm mit den Befunden. Ein falscher Parameter eines Widgets oder ein Typ, der nicht passt, fällt so in
-    Sekunden auf, nicht erst am roten Abnahmetest. Fehlt das Werkzeug, sagt es stderr, und der Text gilt."""
+    Sekunden auf, nicht erst am roten Abnahmetest. Seit Welle S92a (Kit-BL-654) auch, was der Code an den anderen
+    Dateien der App bricht (_nachzug). Fehlt das Werkzeug, sagt es stderr, und der Text gilt."""
     i, sprache = s["nr"] - 1, a.get("sprache", PY)
-    stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], [*texte[:i], text])]
+    stufen = _stufen(schnitt[:i + 1], [*texte[:i], text])
+    stufen[-1].mit = {}  # was eine frühere Fassung dieser Stufe brauchte, zählt nicht mehr
+    mit, ohne_stufe = {}, []
     with bausteine.kopie(wurzel) as ort:
         fehler = selbstpruefung._vorlagen_einsetzen(ort, stufen[:-1])
         ziel = Path(ort) / s["datei"]
         vorher = ziel.read_bytes() if ziel.is_file() and not s["neu"] else None
-        fehler = fehler or selbstpruefung._vorlagen_einsetzen(ort, stufen[-1:])
+        if not fehler:
+            selbstpruefung.nachziehen(ort, {s["datei"]: selbstpruefung.nachgezogen(stufen[:-1], s["datei"])}, True)
+            fehler = selbstpruefung._vorlagen_einsetzen(ort, stufen[-1:])
         if fehler:
             raise NichtInForm(fehler)
         neu, hinweis = guete.neue(sprache, ort, s["datei"], vorher)
+        if not neu and not hinweis and vorher is not None:
+            mit, ohne_stufe = _nachzug(ort, schnitt, s, vorher, len(texte) <= i)
     if hinweis:
         print(f"werkbank: plan: Stufe {s['nr']}: nicht geprüft: {hinweis}", file=sys.stderr)
     if neu:
         raise NichtInForm(guete.meldung("dart analyze", s["datei"], neu) + ". Die Zeilen zählen in der ganzen Datei "
                           "mit deinem Code")
+    s["mit"], s["ohne_stufe"] = mit, ohne_stufe
     return text
+
+
+def _nachzug(ort, schnitt, s, vorher, offen):
+    """Welle S92a (Kit-BL-654): Was der Code der Stufe s an den anderen Dateien der App bricht; ort ist die Kopie mit
+    ihm, vorher der Inhalt ihrer Datei davor. Einen Rückruf, der mehr mitgibt als bisher, zieht das Kit nach, bis die
+    Stufe der Datei kommt, die ihn übergibt (nachzug.nachziehen). Kommt keine, ginge der neue Wert still verloren:
+    Solange der Schnitt noch wächst (offen), bekommt sie eine (_stufe_dazu). Liefert (was es nachzog, die Dateien ohne
+    Stufe). Alles andere, was sich danach nicht mehr übersetzen lässt, ist NichtInForm mit der Stelle; was schon vorher
+    so war, zählt nicht."""
+    spaeter = {t["datei"]: t["nr"] for t in reversed(schnitt[s["nr"]:]) if not t["neu"]}
+    try:
+        mit, rest = nachzug.nachziehen(ort, s["datei"], None if offen else spaeter)
+        if rest:
+            ziel = Path(ort) / s["datei"]
+            jetzt = ziel.read_bytes()
+            ziel.write_bytes(vorher)
+            war = {f[:3] for f in dartguete.fehler(ort)}
+            ziel.write_bytes(jetzt)
+            rest = [f for f in rest if f[:3] not in war]
+    except dartguete.OhneDart as fehler:
+        print(f"werkbank: plan: Stufe {s['nr']}: die anderen Dateien nicht geprüft: {fehler}", file=sys.stderr)
+        return {}, []
+    if rest:
+        wo = "; ".join(f"{d} (Zeile {von[0]}, " + (f"ihre Stufe {spaeter[d]} kommt erst danach" if d in spaeter
+                                                   else "keine Stufe danach ändert sie") + f"): {meldung}"
+                       for d, _, meldung, von, _ in rest[:3])
+        raise NichtInForm(f"dein Code bricht andere Dateien der App: {wo} Nach jeder Stufe läuft die App: Was sie von "
+                          f"{s['datei']} nutzen, bleibt, und ein neuer Parameter hat eine Vorgabe oder darf null sein")
+    return mit, [d for d in mit if d not in spaeter]
+
+
+def _stufe_dazu(wurzel, schnitt, texte, s, datei):
+    """Welle S92a (Kit-BL-654): Der Schnitt vergaß die Datei, die der Stufe s den Rückruf übergibt, der jetzt mehr
+    mitgibt. Gleich hinter s bekommt sie ihre Stufe."""
+    text = stand_vor(wurzel, schnitt, texte, s["nr"] + 1).get(datei)
+    text = text if text is not None else (Path(wurzel) / datei).read_text(encoding="utf-8")
+    zeilen = [alt for alt, _ in s["mit"][datei]]
+    namen = [t.name for t in dartteile.teile(text) if t.name and any(z in "\n".join(t.zeilen) for z in zeilen)]
+    schnitt.insert(s["nr"], {
+        "nr": 0, "titel": f"{Path(datei).name} nimmt den neuen Wert an", "datei": datei, "neu": False,
+        "funktionen": namen, "inhalt": f"{s['datei']} gibt über einen Rückruf jetzt mehr mit als bisher. Die Funktion, "
+        f"die {datei} dort übergibt, nimmt den neuen Wert an und gibt ihn weiter, wie der Auftrag es verlangt."})
+    for nr, stufe in enumerate(schnitt, 1):
+        stufe["nr"] = nr
+    print(f"werkbank: plan: Stufe {s['nr'] + 1} kam dazu: {datei} nimmt an, was {s['datei']} jetzt mitgibt "
+          "(Kit-BL-654)", file=sys.stderr)
+
+
+def nachzug_annahme(schnitt):
+    """Der Satz unter Annahmen, was das Kit beim Bau nachzieht (Welle S92a, Kit-BL-654)."""
+    zeilen = [f"Stufe {s['nr']} ({s['datei']}): {', '.join(s['mit'])}" for s in schnitt if s.get("mit")]
+    return (f"- Nach jeder Stufe lässt sich die App übersetzen: Ein Rückruf gibt mehr mit als bisher, und bis zu ihrer "
+            f"eigenen Stufe nimmt die Datei, die ihn übergibt, den neuen Wert nur entgegen. Die Zeile dafür schreibt "
+            f"die Werkbank beim Bau selbst, mit dem Kommentar {nachzug.MARKE}, und nach der letzten Stufe steht er "
+            f"nirgends mehr. {'; '.join(zeilen)} (Kit-BL-654).\n")
 
 
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
@@ -2178,7 +2290,7 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     tests = bestand_tests(wurzel, a, schnitt, s["nr"])
     if not tests:
         return 0, ""
-    stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:s["nr"]], texte[:s["nr"]])]
+    stufen = _stufen(schnitt[:s["nr"]], texte)
     gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
     if gruen:
         return 0, ""
@@ -2388,7 +2500,7 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
         tests = bestand_tests(wurzel, a, schnitt, s["nr"])
         runden = []  # woran die Fälle vor jeder Runde rot waren
         while tests:
-            stufen = [(t["datei"], _CODE.findall(x)[0][2], t["neu"]) for t, x in zip(schnitt[:i + 1], texte[:i + 1])]
+            stufen = _stufen(schnitt[:i + 1], texte)
             gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
             rot = {} if gruen else _rote_faelle(ausgabe)
             if datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst):  # Welle S89 (Kit-BL-620)
@@ -2463,6 +2575,8 @@ def plan_text(a, schnitt, texte, fokus):
                  + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
     teile.append(_wissen_annahme(a, schnitt))
+    if any(s.get("mit") for s in schnitt):
+        teile.append(nachzug_annahme(schnitt))
     if a.get("entfallen"):
         teile.append(entfallen_annahme(a["entfallen"]))
     if a.get("gewollt"):
@@ -2638,7 +2752,7 @@ def pruefe_stufe(wurzel, plan, schnitt, texte, nr, test=None):
     fehler = ablauf_fehler(schnitt, texte, nr, test)
     if fehler:
         return False, fehler, test
-    stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:nr], texte[:nr])]
+    stufen = _stufen(schnitt[:nr], texte)
     gruen, ausgabe = selbstpruefung.gruen(wurzel, stufen, test, abnahme.ziel)
     return gruen, ausgabe, test
 
@@ -2674,7 +2788,7 @@ def _gruen_bis(wurzel, plan, schnitt, texte, k, bis, test):
     """(grün, Ausgabe) des Tests der Stufe k (Text test) gegen die Vorlagen der Stufen 1 bis bis, in einer
     Wegwerf-Kopie (selbstpruefung.gruen; Welle S10b)."""
     abnahme = bauauftrag.lies(Path(wurzel), plan, k).abnahme[0]
-    stufen = [(s["datei"], _CODE.findall(t)[0][2], s["neu"]) for s, t in zip(schnitt[:bis], texte[:bis])]
+    stufen = _stufen(schnitt[:bis], texte)
     return selbstpruefung.gruen(wurzel, stufen, test, abnahme.ziel)
 
 
@@ -3094,6 +3208,8 @@ def _lauf(wurzel, a, url, notizen, stand):
             if text is None:
                 return 6, f"Stufe {s['nr']} nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
             texte.append(_richten(a, wurzel, notizen, text, f"stufe-{s['nr']}", texte))  # Welle S87 (Kit-BL-612)
+            for datei in s.pop("ohne_stufe", ()):  # Welle S92a (Kit-BL-654); for läuft über die neue Stufe weiter
+                _stufe_dazu(wurzel, schnitt, texte, s, datei)
         rest = {s["nr"]: RUNDEN for s in schnitt}
         fehlt = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest)
         if fehlt:
