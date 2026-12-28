@@ -832,6 +832,19 @@ und läuft weiter; unter voller Last bei 3 von 72 Läufen, an den übrig geblieb
 Signale hört, war schon fort, der Hauptfaden wartete noch auf Verbindungen). Die Wache beendet ihn jetzt hart, danach war
 es bei 60 Läufen keiner mehr.
 
+**Nachweis (2026-12-28).** `kit-test.sh` Exit 0 nach 620 s an einem Klon von `32482f8`: Regression dreimal 2057,
+Werkbank in der Installation 5252, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/582/`BL-684`. Davor
+beide Suiten am selben Stand: Werkbank 5375, Kit 2648 und der eine Test, der auf dieser Maschine immer rot ist
+(`test_bl173`). Von 24 absichtlich eingebauten Fehlern fällt jeder auf. Am unsichtbaren Handy, mit dem Update in einer
+Kopie von `Feld O`: Die App läuft nach 17 s, lässt sich bedienen und beenden und geht dreimal über ihr Symbol auf;
+`werkbank.py handy` stimmte mit der App vorn, mit roter Seite, nach einem Absturz, mit etwas anderem vorn, mit
+heruntergezogener Leiste, ohne die App und gleich nach dem Start von adb. Danach das Update in `Feld O`: Exit 0 nach
+259 s, 1990 und 5252 Tests grün, 13 Dateien, committet.
+
+**Nicht gebaut, vermerkt.** Ein echtes Handy am Kabel ist weiter nie gefahren, und das virtuelle Handy des Owners selbst
+hat Claude nicht angefasst: Dass seine App dort läuft, sieht erst er. Der Selbsttest beim Update dauert seit den Wellen
+für Flutter gut doppelt so lange (`BL-685`).
+
 ## S93 — Das Kit bedient die App selbst (gebaut in der Nacht auf den 2026-12-28)
 
 Der Owner, am 2026-12-27 um 23:22, wörtlich: „Du hast die Freigabe, über Mitternacht hinaus zu arbeiten, ich gehe jetzt
