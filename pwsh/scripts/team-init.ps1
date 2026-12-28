@@ -22,7 +22,8 @@
   Reihenfolge der Kit-Suche:
     1. $env:TEAM_KIT_PFAD          (ausdruecklich gesetzt gewinnt immer)
     2. Elternordner dieses Skripts (der Normalfall)
-    3. %USERPROFILE%\Source\team-kit
+    3. %USERPROFILE%\Projects\team-kit (so steht es in der Anleitung)
+    4. %USERPROFILE%\Source\team-kit
 #>
 $ErrorActionPreference = 'Stop'
 # BL-122: Seit PowerShell 7.4 ist $PSNativeCommandUseErrorActionPreference
@@ -41,6 +42,7 @@ $kandidaten = @(
     $env:TEAM_KIT_PFAD
     (Split-Path -Parent (Split-Path -Parent $hier))
     (Split-Path -Parent $hier)
+    (Join-Path $env:USERPROFILE 'Projects\team-kit')
     (Join-Path $env:USERPROFILE 'Source\team-kit')
 ) | Where-Object { $_ }
 

@@ -37,19 +37,19 @@ def _regel(text, anfang):
 
 
 def test_das_briefing_verlangt_gegliederte_antworten():
-    regel = _regel(_lies(BRIEFING), "- Gegliedert und leserlich:")
+    regel = " ".join(_regel(_lies(BRIEFING), "- Gegliedert und leserlich:").split())
     for teil in ("fette Überschriften", "Listen statt langer Absätze", "Tabelle", "jeder Befehl im Codeblock"):
         assert teil in regel, regel
 
 
 def test_ab_der_schwelle_antwortet_der_berater_zweimal_ohne_auftrag():
-    regel = _regel(_lies(BRIEFING), "- Wird eine Antwort komplex")
+    regel = _regel(_lies(BRIEFING), "- Erklärst du etwas in mehr als zehn Zeilen")
     assert "ohne dass der Mensch darum bittet" in regel, regel
-    kurz, lang, jetzt = (regel.index(t) for t in ("**Kurz und für Dummies**", "**Ausführlich**", "„Jetzt du:“"))
-    assert kurz < lang < jetzt, regel
-    schwelle = " ".join(regel.split())
-    assert ("mehr als zehn Zeilen ohne Codeblöcke, mehr als eine Entscheidung oder mehr als drei Schritte für den "
-            "Menschen") in schwelle, schwelle
+    regel = " ".join(regel.split())
+    kurz, lang = (regel.index(t) for t in ("**Kurz und für Dummies**", "**Ausführlich**"))
+    assert kurz < lang, regel
+    # seit Welle S101 (Kit-BL-710) nur noch für Erklärungen: Fragen und Vorlagen des Kits sind schon kurz
+    assert "Für Fragen und Vorlagen des Kits gilt das nicht." in regel, regel
 
 
 def test_das_howto_beginnt_mit_der_uebersicht():

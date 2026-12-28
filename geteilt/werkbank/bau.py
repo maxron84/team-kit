@@ -929,6 +929,15 @@ def _versuch(lauf, v, text, rot, url):
             if name:
                 raise _Gescheitert(f"Versuch {nr}: {p}: die Funktion {name} steht hinter dem Startblock; neue "
                                    f"Funktionen kommen davor, vor die Zeile {bashteile.WAECHTER}")
+    # Welle S102 (BL-417): Ein Fix schaltete in drei Funktionen mit set +e den Abbruch für das ganze Skript ab
+    for p in (p for p in [*lauf.aendern, *lauf.neu] if Path(p).suffix == ".sh"):
+        vorher = bashteile.ohne_abbruch((lauf.stand.vorher.get(p) or b"").decode("utf-8", "replace"))
+        jetzt = bashteile.ohne_abbruch((wurzel / p).read_text(encoding="utf-8", errors="replace"))
+        dazu = [n for n in jetzt if n not in vorher]
+        if dazu:
+            raise _Gescheitert(f"Versuch {nr}: {p}: set +e in der Funktion {dazu[0]} schaltet den Abbruch bei Fehlern "
+                               "für das ganze Skript ab, auch nach ihrem Ende. Fang den einen Fehler, mit dem du "
+                               "rechnest: if ! befehl; then … fi")
     v.diff = lauf.diff()
     ziele = lauf.ziele
     start = time.monotonic()

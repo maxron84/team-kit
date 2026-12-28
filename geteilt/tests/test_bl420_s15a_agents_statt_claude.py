@@ -95,8 +95,8 @@ def test_die_claude_md_eines_bestandsprojekts_bleibt(tmp_path):
 def test_briefing_werkbank_und_pwsh_nennen_agents_md():
     h5a._nur_im_kit()
     briefing = " ".join((WURZEL / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
-    assert "`AGENTS.md` trägt die Fakten des Projekts; du änderst sie nur auf Wort des Menschen." in briefing
-    assert "Was das Projekt ist, wo was liegt und sein Prüfbefehl: `AGENTS.md`." in briefing
+    assert "auf ein Wort des Menschen `AGENTS.md`" in briefing
+    assert "`AGENTS.md` steht gleich unter diesem Text: was das Projekt ist, wo was liegt, sein Prüfbefehl." in briefing
     assert "CLAUDE.md" not in briefing
     interview = (WURZEL / "geteilt" / "werkbank" / "interview.py").read_text(encoding="utf-8")
     assert "Für AGENTS.md, Zeile Technik:" in interview and "Für CLAUDE.md" not in interview

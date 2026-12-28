@@ -374,8 +374,9 @@ def test_der_vermittler_kennt_die_zeile():
 
 
 def test_fakten_empfiehlt_den_frank_fix():
-    assert ("als A empfohlen: Frank behebt sie gleich, ohne Kaskade (Frank-Fix, Kit-BL-552); B: nicht weiter "
-            "verfolgen") in fakten.UNGEPRUEFT_FRAGE
+    # seit Welle S101 (Kit-BL-710) heißt C überall dasselbe, in fakten, stand und im Briefing
+    assert ("als A empfohlen: Frank behebt sie gleich, ohne Kaskade (Frank-Fix, Kit-BL-552); B: die nächste Kaskade "
+            "behebt sie; C: nicht weiter verfolgen") in fakten.UNGEPRUEFT_FRAGE
 
 
 def test_das_briefing_des_beraters_sagt_es():
@@ -386,10 +387,7 @@ def test_das_briefing_des_beraters_sagt_es():
     for satz in ("## Frank-Fix: ein Fehler ohne Kaskade",
                  "A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter "
                  "verfolgen.",
-                 "Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`, je Fehler:",
-                 "- **Ort des Fixes**: `{{PRODUKTIVCODE}}<datei>`",
-                 "Auf B schlägst du als A vor, dass Frank es gleich behebt, ohne Kaskade (Frank-Fix, unten)",
-                 "einen Fehler für Frank legst du nur über den Frank-Fix an (oben)."):
+                 "- **Ort des Fixes**: `{{PRODUKTIVCODE}}<datei>`"):
         assert satz in text, satz
 
 
@@ -398,7 +396,7 @@ def test_die_anleitung_sagt_es_mit_beispielen():
     if not howto.is_file():
         pytest.skip("Die Anleitung liegt nur im Kit.")
     text = " ".join(howto.read_text(encoding="utf-8").replace("\n> ", "\n").split())
-    for satz in ("**Ein Frank-Fix: einen Fehler beheben, ohne Kaskade.**",
+    for satz in ("### Ein Frank-Fix: einen Fehler beheben, ohne Kaskade",
                  ("**A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt es; **C** — nicht "
                   "weiter verfolgen."),
                  "Auf A schreibt er den Fehler in `plans/frankfix.md`",

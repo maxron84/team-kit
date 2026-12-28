@@ -27,7 +27,7 @@ def _text(*wo):
 def _regel():
     """Der eine Punkt des Briefings, in einer Zeile."""
     punkte = re.findall(r"(?ms)^- (.*?)(?=^- |^## )", _text("bootstrap", "consultant.md"))
-    treffer = [" ".join(p.split()) for p in punkte if "Kit-BL-686" in p]
+    treffer = [" ".join(p.split()) for p in punkte if p.startswith("**Er sagt, was ab jetzt für das ganze Projekt gilt**")]
     assert len(treffer) == 1, "genau eine Regel"
     return treffer[0]
 
@@ -40,10 +40,9 @@ def test_das_briefing_traegt_ein_was_ab_jetzt_gilt():
 
 
 def test_was_eine_kaskade_betrifft_steht_auch_in_ihrem_auftrag():
-    regel, briefing = _regel(), " ".join(_text("bootstrap", "consultant.md").split())
+    regel = _regel()
     # seit Welle S98 (Kit-BL-689) gibt das Kit sie selbst mit, vorher sollte der Berater daran denken
     assert "Die Regeln dort gibt das Kit `plan`, Harry, Marv und Frank selbst mit" in regel
-    assert "Im Auftrag stehen nur Entscheide dieser Kaskade." in briefing, "beide Regeln passen nur so zusammen"
 
 
 def test_die_regeln_liest_nur_eine_stelle():

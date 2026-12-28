@@ -1,0 +1,22 @@
+{
+  "type": "model",
+  "owner": "lokal",
+  "name": "qwen3.8-27b-gsq-rco-72k",
+  "dependencies": [
+    {
+      "type": "model",
+      "purpose": "baseModel",
+      "modelKeys": [
+        "ista-daslab/qwen3.8-27b-gsq-rco-gguf"
+      ],
+      "sources": [
+        {
+          "type": "huggingface",
+          "user": "ISTA-DASLab",
+          "repo": "Qwen3.8-27B-GSQ-RCO-GGUF"
+        }
+      ]
+    }
+  ],
+  "revision": 1
+}

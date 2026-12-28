@@ -145,17 +145,6 @@ def test_der_start_merkt_es_mit_seiner_zeit(tmp_path, sitzung, monkeypatch,  # n
 
 # --- Kit-BL-519: nach einem Update fährt der Berater den Lauf neu wie jeden -------------------------------------------
 
-def test_das_briefing_sagt_nach_einem_update_selbst_fahren():
-    pfad = WURZEL / "bootstrap" / "consultant.md"
-    if not pfad.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Sagt `stand`, dass nach dem Halt ein Update des Kits kam, lief der Halt mit dem alten Kit: Den Lauf "
-            "fährst du neu wie jeden, mit der Frage aus „Selbst fahren“ (Kit-BL-519); beenden muss der Mensch dich "
-            "dafür nicht. Die Ursache suchst du erst, wenn es wieder hält.") in text
-    assert "Befehle für den Neustart" not in text
-
-
 def test_stand_sagt_es_nach_einem_update(tmp_path, monkeypatch, capsys):
     wurzel = _projekt(tmp_path, "2026-12-12T13:10:46+01:00")
     notizen = Path(wurzel) / "notizen"

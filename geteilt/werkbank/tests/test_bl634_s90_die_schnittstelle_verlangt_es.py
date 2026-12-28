@@ -180,12 +180,3 @@ def test_ein_langer_fall_sprengt_die_anfrage_nicht(tmp_path):
     assert planer._quelltext(tmp_path, faelle[2:], {}) == ""
     assert "assert 3 == 4" in planer._quelltext(tmp_path, faelle[1:2], {
         "tests/test_a.py": "def test_kurz():\n    assert 3 == 4\n"}), "die Fassung, die diese Kaskade mitbringt"
-
-
-def test_das_briefing_sagt_wann_plan_es_selbst_tut():
-    briefing = KIT / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Fehlt eine Datei, passt `plan` ihren Fall nur an, wenn ein Satz der Schnittstelle genau das verlangt (im "
-            "Plan unter Annahmen, Kit-BL-634); sonst hält es nach dem Modell an (Exit 46).") in text

@@ -47,7 +47,6 @@ def test_lokal_legt_jede_karte_und_das_briefing_nennt_den_weg(tmp_path):
     briefing = (ziel / ".clinerules" / "consultant.md").read_text(encoding="utf-8")
     flach = " ".join(briefing.split())  # der Wortlaut zählt, nicht der Umbruch
     for satz in (" team/werkbank/werkbank.py wissen <sprache>`",
-                 "erst der Index, dann die eine Karte, die passt; nie den ganzen Ordner",
                  "Für die Schnittstelle schlägst du im Wissen der Sprache nach"):
         assert satz in flach, satz
     assert "{{" not in briefing

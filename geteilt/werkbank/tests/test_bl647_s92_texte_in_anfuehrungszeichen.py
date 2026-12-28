@@ -150,18 +150,16 @@ def test_das_briefing_macht_es_mit_echten_texten_vor():
     text = _briefing()
     assert "„…“" not in text and "„...“" not in text
     glatt = " ".join(text.split())
-    assert ("jeden Text, jedes Feld und jeden Knopf so, wie der Mensch ihn liest, passend zur Sache: in einer "
-            "Todoliste etwa das Feld „Was ist zu tun?“, in einem Einkaufszettel „Was fehlt?“, dazu der Knopf "
-            "„Eintragen“; ein Knopf, der nur ein Bild trägt, hat einen Hinweis, etwa „Löschen“.") in glatt
+    assert ("Je Seite nennst du jeden Text, jedes Feld und jeden Knopf, wie der Mensch ihn liest, bei einem Knopf nur "
+            "mit Bild den Hinweis (etwa „Löschen“)") in glatt
 
 
 def test_der_kopf_aus_dem_briefing_ist_in_form(tmp_path):
-    glatt = " ".join(_briefing().split())
+    text = _briefing()
     zeilen = ("**Plan:** Kaskade <N> — <Titel>", "**Typ:** Bau", "**Auftrag:** <ein Satz>",
               "**Vorbild:** <Datei, Karte des Wissens oder keins>")
-    assert ("Er beginnt ohne Überschrift mit vier Zeilen: " + ", ".join(f"`{z}`" for z in zeilen)
-            + "; dann eine Zeile `---`, dann die Abschnitte `## Lage`, `## Entscheide` und "
-              "`## Schnittstelle`.") in glatt
+    assert "```text\n" + "\n".join(zeilen) + "\n\n---\n## Lage\n" in text
+    assert text.index("\n## Lage\n") < text.index("\n## Entscheide\n") < text.index("\n## Schnittstelle\n")
     kopf = "\n".join(zeilen).replace("<N>", "1").replace("<Titel>", "Todoliste")
     pfad = _auftrag(tmp_path, kopf + "\n\n---\n\n## Lage\n\nNeu.\n\n## Entscheide\n\n- A\n\n## Schnittstelle\n\n- x\n")
     a = planer.auftrag_lesen(tmp_path, pfad.relative_to(tmp_path).as_posix())

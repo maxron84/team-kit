@@ -204,7 +204,7 @@ def _beenden(prozess):
         pass
 
 
-def _umgebung(rein=True):
+def _umgebung(rein=True, vorn=None):
     # Kein Bytecode schreiben: Ändert das Modell eine Datei ohne ihre Größe zu ändern (`-` zu `+`),
     # hielte ein gleichzeitiger .pyc dieselbe Sekunde für aktuell, und die Abnahme bliebe rot.
     # rein=True (Abnahme der Stufe): zusätzlich ohne PYTHONPATH und WERKBANK_*, damit die Tests des Modells
@@ -217,6 +217,8 @@ def _umgebung(rein=True):
     else:
         umgebung = dict(os.environ)
     umgebung["PYTHONDONTWRITEBYTECODE"] = "1"
+    if vorn:  # Welle S102 (BL-412): ein Ordner mit Programmen, den die Suche nach einem Befehl zuerst findet
+        umgebung["PATH"] = f"{vorn}{os.pathsep}{umgebung.get('PATH', '')}"
     return umgebung
 
 
@@ -230,12 +232,13 @@ def _rest_beenden():
         _beenden(prozess)
 
 
-def pruefe(wurzel, befehl, frist_s, rein=True):
-    """Befehl im Vordergrund in der Wurzel; (Code, Ausgabe, Sekunden). Nach der Frist: Code 124."""
+def pruefe(wurzel, befehl, frist_s, rein=True, vorn=None):
+    """Befehl im Vordergrund in der Wurzel; (Code, Ausgabe, Sekunden). Nach der Frist: Code 124. vorn wie in
+    _umgebung."""
     start = time.monotonic()
     extra = {"start_new_session": True} if os.name != "nt" else {}
     with tempfile.TemporaryFile() as aus:
-        prozess = subprocess.Popen(befehl, cwd=str(wurzel), env=_umgebung(rein), stdin=subprocess.DEVNULL,
+        prozess = subprocess.Popen(befehl, cwd=str(wurzel), env=_umgebung(rein, vorn), stdin=subprocess.DEVNULL,
                                    stdout=aus, stderr=subprocess.STDOUT, **extra)
         _LAEUFT.add(prozess)
         try:

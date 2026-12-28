@@ -224,11 +224,6 @@ def regressionstest(wurzel, hm):
     return reproducer, text
 
 
-def setzen(wurzel, hm, b):
-    """Setzt den Status des Funds hm auf status_text(b) und committet; liefert den Status (wie vor Welle S42)."""
-    return setzen_mit_test(wurzel, hm, b)[0]
-
-
 def setzen_mit_test(wurzel, hm, b):
     """Setzt den Status des Funds hm auf status_text(b) (Werkzeug des Beutebuchs), nimmt Franks Fassung als
     Regressionstest dazu, wenn regressionstest sie gibt (Kit-BL-486), nimmt den Fund aus dem Frank-Fix (Welle S77b)

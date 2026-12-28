@@ -8,8 +8,7 @@
   `subprocess.run(["bash", str(SKRIPT), *angaben], capture_output=True, text=True, env=env, timeout=30)`.
 - Jede andere Stufe prüft ihre Funktionen: Der Test lädt das Skript und ruft sie,
   `["bash", "-c", 'source "$1" && updates_zaehlen', "_", str(SKRIPT)]`; der Startblock im Wächter läuft nicht.
-- Den Pfad nimmt der Test aus seiner eigenen Lage, nie aus dem Arbeitsordner:
-  `WURZEL = Path(__file__).resolve().parents[1]`.
+- Den Pfad nimmt der Test aus seiner eigenen Lage (`WURZEL` unten), nie aus dem Arbeitsordner.
 - Geprüft wird, was die Schnittstelle zusagt: der Exit-Code, die Zeilen auf stdout (ganze Zeilen, wörtlich), die
   Meldung auf stderr.
 - Jede Quelle ist eine Attrappe unter `tmp_path`: eine Datei statt `/etc/os-release`, ein kleines Skript statt
@@ -19,8 +18,8 @@
   Mensch dort ließ. Kein Test liest die echte Maschine oder geht ins Netz.
 - Eine Attrappe schreibt je Aufruf eine Zeile in ihre Spur, auch bei Zeilenumbruch in einer Angabe (tr); was
   nicht laufen darf, zeigt die fehlende Spur.
-- Die Umgebung des Prozesses: die des Tests, dazu `LC_ALL=C` und die Variablen des Falls.
-- Ein Test, ein Fall; der Name sagt ihn: `test_status_ohne_version_endet_mit_exit_1`.
+- Die Umgebung: die des Tests, dazu `LC_ALL=C` und die Variablen des Falls.
+- Ein Test, ein Fall; der Name sagt ihn.
 
 ## Beispiel
 
@@ -80,10 +79,10 @@ def test_status_ohne_version_endet_mit_exit_1(tmp_path):
 
 
 def test_sudo_steht_nur_zum_kopieren_da(tmp_path):
-    ordner = tmp_path / "bin"
-    ordner.mkdir()
-    sudo = _attrappe(ordner, "sudo")
-    r = _lauf("vorschlag", PATH=f"{ordner}{os.pathsep}{os.environ['PATH']}", **_quellen(tmp_path, ""))
+    (tmp_path / "bin").mkdir()
+    sudo, gruppen = _attrappe(tmp_path / "bin", "sudo"), _attrappe(tmp_path, "id", "nutzer sudo\n")
+    r = _lauf("vorschlag", PATH=f"{sudo.parent}{os.pathsep}{os.environ['PATH']}", WERKZEUG_ID=str(gruppen),
+              **_quellen(tmp_path, ""))
     assert "sudo apt-get update" in r.stdout.splitlines()
     assert not Path(f"{sudo}.spur").exists(), "sudo lief."
 ```
@@ -91,6 +90,6 @@ def test_sudo_steht_nur_zum_kopieren_da(tmp_path):
 ## Nicht so
 
 - `shell=True` oder ein Befehl als Zeichenkette.
-- Ein Skript laden, dessen Startblock nicht im Wächter steht: Dann läuft der ganze Ablauf mit.
+- Ein Skript laden, dessen Startblock nicht im Wächter steht: Dann läuft alles mit.
 - `assert "13" in r.stdout`: trifft auch `113`; vergleiche ganze Zeilen.
 - `time.sleep` statt einer Bedingung, und Tests, die voneinander abhängen.

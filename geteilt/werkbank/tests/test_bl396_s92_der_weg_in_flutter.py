@@ -954,7 +954,7 @@ def test_die_vorlagen_nennen_flutter():
     assert "main.dart, logik/, daten/, oberflaeche/" in toml.read_text(encoding="utf-8")
     briefing = " ".join((KIT / "bootstrap" / "consultant.md").read_text(encoding="utf-8").split())
     for teil in ("Schon die erste Kaskade endet mit einer App, die startet und etwas zeigt",
-                 "`pubspec.yaml` ändert keine Stufe", "team/werkbank/werkbank.py app`", "werkbank.py android`",
-                 "Womit gespeichert wird, fragst du den Menschen also nie",  # in der Probe seine erste Frage
-                 "Lizenzen von Google liest und nimmt nur er an"):
+                 "`pubspec.yaml` ändert keine Stufe",
+                 "team/werkbank/werkbank.py app`",
+                 "werkbank.py android`"):
         assert teil in briefing, teil

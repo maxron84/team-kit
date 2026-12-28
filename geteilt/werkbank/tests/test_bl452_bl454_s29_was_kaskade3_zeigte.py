@@ -299,12 +299,3 @@ def test_stand_nennt_nach_einem_roten_bestand_den_weg(git_repo, monkeypatch, cap
 
 
 # --- BL-454: das Briefing --------------------------------------------------------------------------------------
-
-def test_das_briefing_sagt_es():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert "Die Sequenz gibst du wörtlich und ganz" in text
-    assert "Fragst du nach A, B oder C, gibst du noch keinen Befehl" in text
-    assert "werkbank.py verwerfen" in text and "auch committet" in text

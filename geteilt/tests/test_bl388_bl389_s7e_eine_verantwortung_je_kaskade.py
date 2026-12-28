@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_bl354_s5a_die_werkbank_im_kit as h5a  # noqa: E402
 
 VORLAGE = "bootstrap/consultant.md"
-REGEL = "Ein Auftrag trägt eine Verantwortung"
+REGEL = "**Eine Kaskade baut eine Sache,**"
 
 
 def _briefing(ziel):
@@ -70,14 +70,15 @@ def test_das_briefing_schneidet_je_verantwortung_und_die_regeln_tragen_es_mit(tm
     rc, aus = h5a._installiere(ziel, "--lokal")
     assert rc == 0, aus
     text = _briefing(ziel)
-    for satz in (REGEL, "jede weitere eine Skizze in `plans/roadmap-skizzen.md`",
-                 "Im Auftrag stehen nur Entscheide dieser Kaskade.",
-                 "die Antworten mit A, B und C", "Ist seine Antwort mehrdeutig, fragst du nach.",
+    flach = " ".join(text.split())
+    for satz in (REGEL, "jede weitere wird eine Skizze in `plans/roadmap-skizzen.md`",
+                 "<nur, was der Mensch zu dieser Kaskade gesagt hat, in seinen Worten>",
+                 "Ist seine Antwort mehrdeutig, fragst du nach.",
                  "Du schreibst Deutsch, auch zwischen deinen Werkzeugaufrufen.",
                  "Befehle, die aufeinander aufbauen, verbindest du mit `&&`",
-                 "Auch das Kit nicht: Eine Meldung legt `./kit-melden.sh` dort ab.",
+                 "einen Fehler des Kits meldet der Mensch mit `./kit-melden.sh`",
                  "den Mitschnitt unter `consultant/` nie"):
-        assert satz in text, satz
+        assert satz in flach, satz
     assert "{{" not in text, [z for z in text.splitlines() if "{{" in z][:3]
     # Kit-BL-420 (Welle S15a): mit --lokal steht die Regel in AGENTS.md, die CLAUDE.md-Vorlage trägt sie weiter
     regeln = (ziel / "AGENTS.md").read_text(encoding="utf-8")
@@ -125,6 +126,19 @@ def test_ein_geaendertes_briefing_bleibt_und_das_update_legt_einen_vorschlag(tmp
     assert m, aus[-2000:]
     vorschlag = Path(m.group(1)).read_text(encoding="utf-8")
     assert REGEL in vorschlag and vorschlag.rstrip().endswith("Eigene Regel des Projekts."), vorschlag[-600:]
+    # Kit-BL-710: Das Kit hat den Text ganz neu geschrieben; eine reine Ergänzung kommt ohne Konfliktmarken mit
+    assert "<<<<<<<" not in vorschlag and "Konflikt" not in aus.split("consultant.md.vorschlag")[0][-400:], aus[-2000:]
+
+
+def test_nur_eine_reine_ergaenzung_kommt_ans_ende():
+    h5a._nur_im_kit()
+    sys.path.insert(0, str(h5a.WURZEL / "geteilt" / "tools"))
+    import kit_basis
+    basis = "# A\n\n- eins\n- zwei\n"
+    assert kit_basis.nur_ergaenzt("# A\n\n- eins\n- meins\n- zwei\n\nNoch eins.\n", basis) == "- meins\n\nNoch eins."
+    assert kit_basis.nur_ergaenzt("# A\n\n- eins\n- anders\n", basis) is None, "geändert ist nicht ergänzt"
+    assert kit_basis.nur_ergaenzt("# A\n\n- eins\n", basis) is None, "gelöscht ist nicht ergänzt"
+    assert kit_basis.nur_ergaenzt(basis, basis) is None
 
 
 if __name__ == "__main__":

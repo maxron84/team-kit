@@ -51,12 +51,9 @@ def _briefing():
 
 def test_das_briefing_stellt_eine_frage_je_nachricht():
     text = _briefing()
-    assert ("Nur so viele Buchstaben, wie es Wege gibt (zwei reichen), je Antwort eine Zeile mit dem Buchstaben fett. "
-            "Eine Nachricht trägt höchstens eine Frage, und nach ihr hörst du auf: Er antwortet mit einem Buchstaben, "
-            "und der muss eindeutig sein (Kit-BL-521). Stehen mehrere Entscheidungen an, fragst du zuerst: A — alle "
-            "wie empfohlen (je Punkt ein Halbsatz), B — einzeln; auf B stellst du sie nacheinander, je Nachricht eine. "
-            "Eine Antwort, die nur sagt, in welcher Reihenfolge ihr fragt, ist keine Wahl.") in text
-    assert "Zahlen nebeneinander als Tabelle, die Antworten einer Frage nie;" in text
+    assert "Eine Nachricht trägt höchstens eine Frage, und nach ihr hörst du auf." in text
+    assert ("Sind mehrere Punkte offen, fragst du zuerst: **A** — alle wie empfohlen (je Punkt ein Halbsatz), **B** — "
+            "einzeln.") in text
     assert "je Punkt eine Frage mit A, B, C" not in text and "mehr als zwei Optionen" not in text
 
 
@@ -184,16 +181,6 @@ def test_der_hinweis_sagt_was_aus_einem_versuch_ohne_lm_studio_folgt():
     assert consultant.lm_studio_vorher({"server_aus": False, "ohne_modell": True}, fenster) == consultant.OHNE_MODELL
 
 
-def test_das_briefing_sagt_was_ein_versuch_ohne_lm_studio_zeigt():
-    text = _briefing()
-    assert ("Sagt ein Hinweis des Kits, dass LM Studio in der Zeit aus war, zeigt sein Lauf nur, wie sein Programm "
-            "ohne LM Studio läuft: Darauf schneidest du keine Kaskade, du fragst ihn, wie der Hinweis sagt "
-            "(Kit-BL-522).") in text
-    assert ("Er probiert in einem eigenen Terminal; dich beendet er dafür nicht. Beendet er dich doch, schaltet das "
-            "Kit LM Studio ganz aus; eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell "
-            "geladen), schreibst du nicht (Kit-BL-522).") in text
-
-
 def test_die_handabnahme_sagt_ob_lm_studio_dabei_laeuft(git_repo, capsys):
     _kaskade(git_repo, 13)
     assert handabnahme.main([], git_repo) == 0
@@ -221,7 +208,7 @@ def test_stand_nennt_die_zeiten_waehrend_der_handabnahme(git_repo, capsys, monke
         "Der Auftrag der nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487). "
         "Während der Handabnahme war LM Studio aus: von 12:41 bis 12:43, weil der Mensch dich beendet hatte "
         "(Kit-BL-523). Lief sein Versuch in dieser Zeit und braucht sein Programm LM Studio, fand es keinen Server; "
-        "sein B zeigt dann nur, wie es ohne LM Studio läuft. Bevor du darauf die nächste Kaskade schneidest, fragst du "
+        "sein B zeigt dann nur, wie es ohne LM Studio läuft. Bevor du darauf etwas beheben lässt, fragst du "
         "ihn mit einer Frage (Kit-BL-522): **A** — es soll auch gehen, wenn LM Studio ganz aus ist, so wie eben; "
         "**B** — es reicht, wenn LM Studio läuft: Er probiert es noch einmal und beendet dich dafür nicht."), schritt
 

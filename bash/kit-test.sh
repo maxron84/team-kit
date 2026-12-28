@@ -21,10 +21,11 @@
 # Statt die Tests layout-agnostisch zu machen, prüft dieses Skript dort, wo die
 # Tests gelten: in einer echten Installation. Das prüft den Installer gleich mit.
 #
-# Die Suite läuft dabei mehrmals: im Auslieferungszustand (Schritt 2, vom
-# Installer selbst), mitten in einer Kaskade (Schritt 4) und mit angepasster
-# Konfiguration (Schritt 5). Der letzte ist die Lehre aus BL-58 — eine frische
-# Installation trägt dieselben Werte wie die Bibliothek, dort fällt eine
+# Die Suite läuft dabei in VIER Konfigurationen: im Auslieferungszustand
+# (Schritt 4), mit angepasster Konfiguration (5), mit verdrehten Sprachmarken
+# (5b) und als gealtertes Bestandsprojekt nach einem Update (5c); dazu die Suite
+# der Werkbank mit --lokal (5d). Der zweite Lauf ist die Lehre aus BL-58 — eine
+# frische Installation trägt dieselben Werte wie die Bibliothek, dort fällt eine
 # falsch gesetzte Messstelle nie auf.
 #
 # Mit pytest-xdist (Debian: python3-pytest-xdist) laufen die Tests auf mehrere

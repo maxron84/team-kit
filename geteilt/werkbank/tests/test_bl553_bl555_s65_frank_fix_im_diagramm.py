@@ -210,12 +210,6 @@ def test_briefing_und_anleitung_sagen_es():
     briefing, howto = WURZEL / "bootstrap" / "consultant.md", WURZEL / "doku" / "howto-lokal-mit-cline.md"
     if not briefing.is_file():
         pytest.skip("Briefing und Anleitung liegen nur im Kit.")
-    b = " ".join(briefing.read_text(encoding="utf-8").split())
-    for satz in ("und keinen Block dazu: Der Fehler steht in der Notiz.",
-                 "mit der Frage, die `stand` für den Frank-Fix nennt (Kit-BL-554)",
-                 "und das Diagramm des Programms schreibt es neu, mit jedem Frank-Fix als Kasten",
-                 "und du zeigst ihm das Diagramm."):
-        assert satz in b, satz
     h = " ".join(howto.read_text(encoding="utf-8").replace("\n> ", "\n").split())
     for satz in ("Was Frank ohne Kaskade repariert hat (Frank-Fix, unten), steht als Kasten mit runden Ecken zwischen "
                  "den Kaskaden",

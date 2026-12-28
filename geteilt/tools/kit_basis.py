@@ -551,6 +551,20 @@ def claude(ziel, kit, neu, sicherung, ablage, bahn):
 # hebt es auf die jetzige. Sonst bleibt es, und neben ihm liegt ein Vorschlag
 # aus dem Dreiwege-Abgleich (Projekt, naechste fruehere Fassung, jetzige).
 
+def nur_ergaenzt(projekt, basis):
+    """Was das Projekt seiner Kit-Fassung NUR hinzugefuegt hat, sonst None (Kit-BL-710): Schreibt das Kit den Text neu,
+    findet der Dreiwege-Abgleich die Stelle einer eigenen Regel nicht wieder, und der Mensch bekaeme Konfliktmarken
+    ueber den ganzen Text. Eine reine Ergaenzung braucht ihre Stelle nicht: Sie kommt ans Ende."""
+    alt, jetzt = basis.splitlines(keepends=True), projekt.splitlines(keepends=True)
+    eigen = []
+    for art, _, _, von, bis in difflib.SequenceMatcher(None, alt, jetzt, autojunk=False).get_opcodes():
+        if art == "insert":
+            eigen.append("".join(jetzt[von:bis]).strip("\n"))
+        elif art != "equal":
+            return None
+    return "\n\n".join(teil for teil in eigen if teil.strip()) or None
+
+
 def briefing(ziel, kit, neu, ablage, bahn):
     pfad = os.path.join(ziel, ".clinerules", "consultant.md")
     if not (os.path.isfile(pfad) and os.path.isfile(neu)):
@@ -573,6 +587,9 @@ def briefing(ziel, kit, neu, ablage, bahn):
         was = "Die jetzige Fassung des Kits (ohne seine Geschichte kein Abgleich)"
     else:
         vorschlag_text, konflikte = dreiwege(projekt, schaetzung[0], kit_jetzt)
+        eigen = nur_ergaenzt(projekt, schaetzung[0]) if konflikte else None
+        if eigen:
+            vorschlag_text, konflikte = f"{kit_jetzt.rstrip()}\n\n{eigen}\n", 0
         if not konflikte and vorschlag_text == projekt:
             print("ok .clinerules/consultant.md liegt schon — unangetastet "
                   "(Projektdatei); die jetzige Fassung des Kits steckt schon darin.")

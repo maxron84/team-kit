@@ -202,20 +202,5 @@ def test_stand_nennt_entscheide_und_axels_befund(git_repo, monkeypatch, capsys):
 
 # --- das Briefing ---------------------------------------------------------------------------------------------------
 
-def test_das_briefing_sagt_es():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("`<N>` ist die höchste Nummer im Plan-Ordner plus eins, auch für eine Kaskade, die du vorziehst: `stand` "
-            "folgt immer der höchsten.") in text
-    assert ("Hat der Plan weniger Stufen als der Auftrag, nennt er unter Annahmen, welche entfiel, weil ihre Tests nach "
-            "der Stufe davor schon grün waren: Das ist richtig so. Weicht ein grüner Plan sonst vom Auftrag ab, legst "
-            "du es dem Menschen vor; `verwerfen` erst auf seine Antwort.") in text
-    assert ("Sagt `plan`, rote Tests seien allein grün und andere Tests legten eine Datei im Projektordner an, ist das "
-            "die Ursache, und du suchst nicht weiter") in text, "seit Welle S41 mit dem Weg (Kit-BL-480)"
-
-
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
-

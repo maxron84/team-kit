@@ -558,6 +558,7 @@ nächsten `--update`.
 | `46` | **Fund an den Menschen eskaliert** (`frank`, `Kit-BL-372`; lokal auch `axel`, `Kit-BL-354`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist); lokal auch, wenn die Antwort des Modells auch in Teilen ohne Form blieb (Exit 7 des Programms). Ebenso **der Architekt über sein Programm** (`architekt`, Welle S4): Plan, Aushärtung oder Abschluss sind offen (Exit 7 des Programms) | Die Zeile `Stand` des Funds nennt, was fehlt. Beim Architekten steht die Meldung des Programms über der Zeile, beim Abschluss die Fragen-Datei. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
 | `47` | **Stufe über das Programm nicht quittiert** (bei `TEAM_WEG_RALPH` `lokal` oder `openrouter`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig, hat die Abnahmetests verändert oder lief lokal bestellt doch über OpenRouter. Ebenso eine **Prüfrolle, die über ihr Programm läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen. Und **der Architekt über sein Programm** (Welle S4): Es hat committet, außerhalb seiner Zone geschrieben, eine vorhandene Abnahmequelle oder den Plan geändert, oder `plan` endete ohne Plan | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf über OpenRouter bauen lassen (`{{RUF}}ralph{{ENDUNG}} --openrouter`, bei einer Rolle ebenso) oder den Plan ändern und neu starten. |
+| `130` | **abgebrochen**, mit Strg+C | denselben Befehl noch einmal: Er fährt ab der Stufe weiter, an der er stand. Endet er mit `42`, liegt halbe Arbeit im Baum: siehe dort. |
 
 `42` ist die häufigste Verwechslung: Das ist kein Absturz, sondern eine saubere
 Pause. Nichts ist verloren, der Lauf setzt beim nächsten Start fort.
@@ -814,8 +815,8 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   `{{PYTHON}} -m pytest team/werkbank/tests`.
 - **Das Update** frischt eine vorhandene Werkbank auf; `werkbank.toml` fasst es
   nicht an. Ein späteres `--update --lokal` holt die Werkbank nach — die
-  Befehle trägst du dann selbst ein (das Update fasst `{{KONFIG}}` nicht an und
-  nennt dir die, die noch fehlen).
+  Befehle trägst du dann selbst in `{{KONFIG}}` ein; das Update nennt dir die,
+  die noch fehlen.
 
 ### Laufen auch die Prüfrollen über ein Programm?
 
@@ -947,7 +948,7 @@ lässt sich mit `{{RUF}}team-status{{ENDUNG}} --akteur-abschluss ralph lokal 0
 
 Das T.E.A.M. wird weiterentwickelt. So holst du dir einen neueren Stand — der
 Kit-Pfad ist der Ordner, aus dem installiert wurde (typisch
-`~/Source/team-kit`):
+`~/Projects/team-kit`):
 
 ```bash
 # Linux und WSL

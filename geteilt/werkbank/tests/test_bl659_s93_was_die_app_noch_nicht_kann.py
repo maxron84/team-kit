@@ -43,41 +43,18 @@ def test_das_geruest_hat_genau_diese_pakete(tmp_path):
 
 def test_der_berater_sagt_es_gleich():
     briefing = _text("bootstrap", "consultant.md")
-    for teil in ("Zwei Pakete stehen schon darin und reichen fast immer: `material_ui`", "und `shared_preferences`",
-                 "Ein weiteres baut das Kit noch nicht ein, du schlägst auch keins vor.",
-                 "Eine Datei öffnen oder ablegen, eine Meldung des Handys, solange die App zu ist, Fotos, Ton, Karten "
-                 "und das Internet gehen deshalb nicht: Das sagst du dem Menschen gleich, in einem Satz und ohne "
-                 "Fachwörter",
-                 "die Liste kopieren und auf dem anderen Gerät einfügen (Karte `weitergeben`)",
-                 "beim Öffnen steht oben, was heute fällig oder überfällig ist",
-                 "kommt sein Wunsch wörtlich als Skizze in die Roadmap (Kit-BL-659)"):
+    for teil in ("`material_ui` und `shared_preferences` sind da, mehr Pakete baut das Kit nicht ein",
+                 "Darum gehen nicht: Dateien öffnen oder ablegen, Meldungen, solange die App zu ist, Fotos, Ton, Karten, "
+                 "das Internet. Das sagst du gleich, in einem Satz ohne Fachwörter",
+                 "die Liste kopieren und einfügen (Karte `weitergeben`)",
+                 "beim Öffnen steht oben, was heute fällig ist", "wird sein Wunsch eine Skizze"):
         assert teil in briefing, teil
     assert "Ein weiteres Paket schlägst du nur vor" not in briefing
 
 
-def test_was_jeder_erwartet_steht_in_der_ersten_kaskade():
-    """BL-671: „Eine einfache Todoliste“ heißt auch abhaken, und die Seite heißt, wie der Mensch sie nennt."""
-    briefing = _text("bootstrap", "consultant.md")
-    for teil in ("Nennt der Mensch nur die Art des Programms, gehört in die erste Kaskade, was jeder davon erwartet",
-                 "eintragen, abhaken und löschen, auch wenn er das Abhaken nicht eigens nennt",
-                 "Was er liest, heißt mit seinen Worten"):
-        assert teil in briefing, teil
-
-
-def test_vor_der_ersten_kaskade_kommt_die_frage():
-    """BL-671: Auf „Hallo, wo stehen wir?“ lag einmal gleich der Auftrag da, und niemand hatte den Menschen gefragt."""
-    briefing = _text("bootstrap", "consultant.md")
-    for teil in ("Vor der ersten Kaskade fragst du ihn, ehe du den Auftrag schreibst, auch wenn der Zweck schon in "
-                 "`AGENTS.md` steht",
-                 "in höchstens fünf Punkten, was er danach mit dem Programm tun kann, dann A — genau so (empfohlen) "
-                 "und B — etwas anders.",
-                 "Ein „Hallo“ und die Frage nach dem Stand sind kein Ja dazu (Kit-BL-671)."):
-        assert teil in briefing, teil
-
-
 def test_gespeichert_wird_nach_jeder_aenderung():
     """BL-671: „beim Schließen speichert sie die Liste“ stand in einem Auftrag, und der geht der Karte vor."""
-    assert "Gespeichert wird nach jeder Änderung, das schreibst du so in den Auftrag, nie „beim Schließen“" in _text(
+    assert "Gespeichert wird nach jeder Änderung, nie „beim Schließen“" in _text(
         "bootstrap", "consultant.md")
     karte = (wissen.ORDNER / "flutter" / "speicher.md").read_text(encoding="utf-8")
     assert "Gespeichert wird nach jeder Änderung, nicht beim Schließen" in karte
@@ -86,11 +63,7 @@ def test_gespeichert_wird_nach_jeder_aenderung():
 def test_wer_einen_emulator_nennt_bekommt_eine_antwort():
     """BL-671: Der Befehl, den der Berater nennt, ist ein Verb der Werkbank, und das Howto führt mit ihm hin."""
     briefing = _text("bootstrap", "consultant.md")
-    for teil in ("Nennt er ein Handy, Android oder einen Emulator, antwortest du darauf im selben Zug, in einem Satz: "
-                 "Das geht.",
-                 "am besten nach der ersten Kaskade, mit `{{PYTHON}} team/werkbank/werkbank.py android`",
-                 "bis dahin probiert er die App im Browser aus, so breit wie auf einem Handy. In den Auftrag kommt "
-                 "davon nichts"):
+    for teil in ("am besten nach der ersten Kaskade, mit `{{PYTHON}} team/werkbank/werkbank.py android`",):
         assert teil in briefing, teil
     assert "`python3 team/werkbank/werkbank.py android`" in _text("doku", "howto-lokal-mit-cline.md")
 

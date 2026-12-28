@@ -17,10 +17,12 @@
 #   --update            Nur die Team-INFRASTRUKTUR aktualisieren (Entrypoints
 #                       ausser team.config.sh, team/lib.sh, team/redteam.sh,
 #                       team/tools/, team/prompts/, team/tests/ und TEAM.md,
-#                       die Bedienungsanleitung). Rührt KEINE Projektdaten an:
+#                       die Bedienungsanleitung). Überschreibt KEINE Projektdaten:
 #                       team.config.*, CLAUDE.md (mit --lokal AGENTS.md),
-#                       CHANGELOG.md, Ledger, State und plans/ bleiben, wie sie
-#                       sind. Der richtige Weg, um ein bestehendes Projekt auf
+#                       CHANGELOG.md, Ledger, State und plans/ bleiben. In
+#                       .gitignore, team.config.* und CLAUDE.md trägt es nur nach,
+#                       was das Kit seit dem letzten Update neu hat (Kit-BL-311).
+#                       Der richtige Weg, um ein bestehendes Projekt auf
 #                       eine neue Kit-Version zu heben.
 #   --force             Vorhandene Dateien überschreiben (Standard: überspringen).
 #
@@ -3077,11 +3079,11 @@ if [ "$LOKAL" -eq 1 ]; then
         echo "    codium \"$ZIEL/$REGELN\""
     fi
     echo
-    echo "  Weiter mit dem Berater (Anleitung, Abschnitt 5):"
+    echo "  Weiter mit dem Berater (Anleitung: $KIT/doku/howto-lokal-mit-cline.md, Abschnitt 5):"
     echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py consultant"
     if [ "${SPRACHE:-}" = "flutter" ]; then  # Kit-BL-396
         echo
-        echo "  Ein virtuelles Handy richtest du nebenher ein, Schritt für Schritt (Anleitung, Abschnitt 2):"
+        echo "  Ein virtuelles Handy richtest du nebenher ein (dieselbe Anleitung, Flutter und Android):"
         echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py android"
     fi
 else

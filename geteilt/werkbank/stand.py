@@ -632,7 +632,7 @@ def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
     Auftrags, fragen ob die Fragen des Abschlusses schon liegen."""
     if art == "plan":
         return (f"{name}: Der Auftrag steht. Als Nächstes schreibt das Modell den Plan, je Stufe einen Abnahmetest, "
-                "und prüft ihn; das dauert je nach Zahl der Stufen einige Minuten bis knapp eine Stunde.")
+                "und prüft ihn; das dauert meist fünf bis zwanzig Minuten, bei vielen Stufen länger.")
     if art == "aushaertung":
         return (f"{name}: Der Plan steht. Als Nächstes prüft das Kit ihn noch einmal und schreibt das Skript, mit dem "
                 "das Team baut; das dauert meist Sekunden. Danach beginnt der Bau.")
@@ -643,7 +643,7 @@ def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
             lage = (f"Der Plan steht, {im_plan} {'Stufe' if im_plan == 1 else 'Stufen'}. Als Nächstes baut das Team "
                     "Stufe für Stufe")
         return (f"{name}: {lage}, danach suchen Harry und Marv Fehler, Frank behebt sie, und der Abschluss legt "
-                "seine Fragen an; das dauert je nach Zahl der Stufen eine Viertelstunde bis einige Stunden.")
+                "seine Fragen an; das dauert je nach Zahl der Stufen zehn Minuten bis einige Stunden.")
     if art == "abschluss" and fragen:
         return (f"{name}: Die Antworten des Abschlusses stehen. Als Nächstes schreibt das Modell das Abschluss-Doc "
                 "mit den Sätzen für Menschen; das dauert wenige Minuten.")
@@ -1114,8 +1114,9 @@ def stand(wurzel):
                 print(f"- {name_}: {titel}" + (f"; Reproschritte: {repro[:240]}" if repro else ""))
             vermutungen_zusatz = (" Vorher die Vermutungen ohne Prüfung (oben), eine nach der anderen: Ihre Reproschritte "
                         "probierst du aus, wenn sie nichts im Projekt ändern, und sagst dem Menschen, was du siehst. "
-                        "Zeigt sich der Fehler: A — Frank behebt ihn gleich (Frank-Fix); B — nicht weiter verfolgen. "
-                        "Auf A schreibst du in den Frank-Fix eine Zeile Aus: <Notiz>, auf B fährst du werkbank.py "
+                        "Zeigt sich der Fehler: A — Frank behebt ihn gleich (Frank-Fix); B — die nächste Kaskade "
+                        "behebt ihn; C — nicht weiter verfolgen. Auf A schreibst du in den Frank-Fix eine Zeile Aus: "
+                        "<Notiz>, auf B kommt er in den Auftrag der nächsten Kaskade, auf C fährst du werkbank.py "
                         "frankfix --verwerfen <Notiz> (Kit-BL-552). Zeigt er sich nicht, fragst du nicht: Du fährst "
                         "werkbank.py frankfix --geprueft <Notiz> und sagst es dem Menschen in einem Satz "
                         "(Kit-BL-561).")

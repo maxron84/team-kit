@@ -458,6 +458,61 @@ def befehle_aus_ketten(code):
     return funde
 
 
+# Welle S102 (BL-416): Was die Shell selbst füllt oder was jedes andere Programm liest. Eine Vorlage in `Feld J` legte
+# BASH_VERSION="" als eigene Variable an: Das Skript lief, und wer BASH_VERSION las, bekam einen anderen Wert als den
+# der Shell. PATH, IFS, LC_ALL, TZ, SECONDS und OPTIND setzt ein Skript dagegen mit gutem Grund; sie fehlen hier.
+DER_SHELL = frozenset({"BASH", "BASHPID", "BASHOPTS", "SHELLOPTS", "FUNCNAME", "LINENO", "PIPESTATUS", "DIRSTACK",
+                       "GROUPS", "RANDOM", "SRANDOM", "EPOCHSECONDS", "EPOCHREALTIME", "PPID", "UID", "EUID", "SHLVL",
+                       "OSTYPE", "HOSTTYPE", "MACHTYPE", "HOSTNAME", "HOME", "USER", "LOGNAME", "SHELL", "PWD",
+                       "OLDPWD"})
+# Welle S102 (BL-417): set +e und set -e an der Stelle eines Befehls, nicht in einer Subshell ( … ): Dort endet es mit
+# ihr
+_ERREXIT = re.compile(r"(?:^|[;&|{]|\b(?:then|do|else))[ \t]*set[ \t]+"
+                      r"(?:([+-])[A-Za-z]*e[A-Za-z]*|([+-])o[ \t]+errexit)(?=[ \t;)|&]|$)")
+
+
+def ohne_abbruch(text):
+    """Die Funktionen, die mit `set +e` den Abbruch bei Fehlern abschalten und nicht wieder einschalten (Welle S102,
+    BL-417), in ihrer Folge: In Bash gilt `set` für die ganze Shell, das Skript läuft danach auch dort weiter, wo es
+    abbrechen soll. Leer, wenn sich der Text nicht zerlegen lässt."""
+    try:
+        alle = _zerlege(_zeilen(text))
+    except TeilFalsch:
+        return []
+    funde = []
+    for t in alle:
+        aus = False
+        for _, zeile in _ausserhalb_heredoc(t.zeilen) if t.art == "funktion" else ():
+            if not zeile.lstrip().startswith("#"):
+                for m in _ERREXIT.finditer(zeile):
+                    aus = (m.group(1) or m.group(2)) == "+"
+        if aus:
+            funde.append(t.name)
+    return funde
+
+
+def verboten(code, neu=True):
+    """Was in einer Vorlage läuft und trotzdem falsch ist, je ein Satz für die Rückmeldung (Welle S102): in einem neuen
+    Skript eine Funktion start (BL-414; ein älteres, etwa eines Dienstes, darf seine behalten), eine Zuweisung an einen
+    Namen der Shell (BL-416), set +e ohne Rückweg in einer Funktion (BL-417)."""
+    try:
+        alle = _zerlege(_zeilen(code))
+    except TeilFalsch:
+        return []
+    saetze = []
+    if neu and any(t.art == "funktion" and t.name == START for t in alle):
+        saetze.append(f"eine Funktion heißt {START}: So heißt im Schnitt der Startblock. Nenn sie nach dem, was sie "
+                      "tut")
+    for name in dict.fromkeys(t.name for t in alle if t.art == "zuweisung"):
+        if name in DER_SHELL or name.startswith("BASH_"):
+            saetze.append(f"der Code weist {name} zu: Diese Variable gehört der Shell. Nimm einen eigenen Namen, etwa "
+                          f"MEIN_{name}")
+    saetze += [f"die Funktion {name} schaltet mit set +e den Abbruch bei Fehlern für das ganze Skript ab, auch nach "
+               "ihrem Ende. Fang den einen Fehler, mit dem du rechnest: if ! befehl; then … fi"
+               for name in ohne_abbruch(code)]
+    return saetze
+
+
 # Welle S11b (BL-404): Eine Quelle, die ein Test ersetzen muss, steht in Spalte 0 als NAME="${UMGEBUNG:-Vorgabe}"
 # (Karte „Umgebung und Attrappen“). In der Selbstprüfung zeigt die Vorgabe einer Datei ins Leere, und ein Test setzt
 # nur Variablen, die ein Skript liest: Im zweiten Plan in Bash in `Feld J` setzten die Tests WERKZEUG_OS_RELEASE, das
@@ -520,6 +575,37 @@ def ins_leere(text, ort):
             continue
         zeilen[i] = m.group(1) + m.group(2) + m.group(3) + neu + m.group(5) + zeile[len(roh):]
     return "\n".join(zeilen)
+
+
+# Welle S102 (BL-412, BL-415): die Programme, die den Zustand der Maschine lesen oder ändern. Ruft ein Test eines davon
+# ohne Attrappe, prüft er diese Maschine statt des Skripts: In `Feld J` las ein Test aus dem echten apt sechs wartende
+# Updates, ein anderer rief es und merkte es nicht, weil er nur den Exit-Code prüfte.
+MASCHINE = ("apt", "apt-get", "apt-cache", "apt-mark", "aptitude", "dpkg", "dpkg-query", "snap", "flatpak", "dnf",
+            "yum", "zypper", "pacman", "rpm", "systemctl", "service", "journalctl", "loginctl", "sudo", "su", "doas", "pkexec",
+            "run0", "reboot", "shutdown", "poweroff", "halt", "mkfs", "fdisk", "parted", "mount", "umount", "crontab",
+            "useradd", "userdel", "usermod", "passwd")
+
+
+def wache_stellen(ordner):
+    """Legt in den Ordner je Programm aus MASCHINE eine Attrappe, die ihren Namen in <ordner>/gerufen schreibt und mit
+    127 endet, und liefert den Ordner als Text (Welle S102, BL-412). Vorn im PATH fängt sie jeden Aufruf, den der Test
+    nicht selbst ersetzt: Seine Attrappe steht vor ihr."""
+    ordner = Path(ordner)
+    ordner.mkdir(parents=True, exist_ok=True)
+    spur = (ordner / "gerufen").as_posix()
+    for name in MASCHINE:
+        pfad = ordner / name
+        pfad.write_text(f"#!/bin/sh\nprintf '%s\\n' '{name}' >> '{spur}'\n"
+                        f"printf '%s\\n' '{name}: gesperrt, der Test ersetzt es nicht' >&2\nexit 127\n",
+                        encoding="utf-8")
+        pfad.chmod(0o755)
+    return str(ordner)
+
+
+def gerufen(ordner):
+    """Die Programme aus MASCHINE, die an der Wache ankamen, je einmal in ihrer Folge."""
+    spur = Path(ordner) / "gerufen"
+    return list(dict.fromkeys(spur.read_text(encoding="utf-8").split())) if spur.is_file() else []
 
 
 def _umgebungsname(name):

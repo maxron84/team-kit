@@ -282,9 +282,6 @@ def test_hilfe_briefing_und_howto_nennen_es():
     briefing, howto = KIT / "bootstrap" / "consultant.md", KIT / "doku" / "howto-lokal-mit-cline.md"
     if not briefing.is_file():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
-    assert ("Eine Ausnahme: Vor jeder Kaskade sichert das Kit seine Daten. Fehlen ihm danach welche, schlägst du ihm "
-            "vor, sie zurückzuholen, und erst auf sein ja fährst du `{{PYTHON}} team/werkbank/werkbank.py datenbank "
-            "zurueck` (Kit-BL-641).") in " ".join(briefing.read_text(encoding="utf-8").split())
     text = howto.read_text(encoding="utf-8")
     assert 'python3 team/werkbank/werkbank.py datenbank zurueck; echo "Exit $?"' in text
     assert "notizen/datenbank" in text

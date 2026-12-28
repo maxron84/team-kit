@@ -5,7 +5,6 @@ import contextlib
 import http.client
 import json
 import os
-import re
 import socket
 import threading
 import time

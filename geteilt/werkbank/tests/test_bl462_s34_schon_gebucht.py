@@ -9,7 +9,6 @@ nichts und schlägt --addieren oder --ersetzen vor; der Berater hätte eine Rund
 import subprocess
 from pathlib import Path
 
-import pytest
 
 import stand
 
@@ -71,13 +70,3 @@ def test_stand_liest_die_buchung_aus_dem_ledger(git_repo, monkeypatch, capsys):
     schritt = capsys.readouterr().out.split("Nächster Schritt laut Briefing: ")[1]
     assert schritt.startswith("Schritt 4: Die Kosten von Kaskade 4 sind gebucht, nicht noch einmal buchen"), schritt
     assert "--rollen-abschluss" not in schritt and "Dazu .budget-ledger committen" in schritt, schritt
-
-
-def test_das_briefing_sagt_es():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Sagt `stand`, die Kosten seien schon gebucht, buchst du nicht noch einmal, auch nicht mit `--addieren` "
-            "oder `--ersetzen`: nur der Commit.") in text
-    assert "die Domäne nennt `stand` im Schritt 4." in text, "der Satz aus S27 bleibt"

@@ -34,7 +34,7 @@ def test_lokal_legt_das_briefing_des_beraters_und_ein_update_laesst_es_stehen(tm
     text = _briefing(ziel)
     assert "{{" not in text, [z for z in text.splitlines() if "{{" in z][:3]
     for satz in ("python3 team/werkbank/werkbank.py stand", "team/werkbank/werkbank.py fakten <plan>",
-                 "./architekt.sh abschluss <plan>", "Kit-Meldungen dieser Kaskade:", "## Antworten im Closeout",
+                 "./kit-melden.sh", "Kit-Meldungen dieser Kaskade:", "## Antworten im Closeout",
                  "`src/` und `tests/` änderst du nie"):
         assert satz in text, satz
     assert "Max" not in text.split() and "Käfig" not in text

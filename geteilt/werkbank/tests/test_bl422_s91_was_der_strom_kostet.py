@@ -445,8 +445,8 @@ def _aus_dem_kit(pfad):
 
 def test_der_berater_weiss_wo_die_kosten_stehen():
     text = _aus_dem_kit("bootstrap/consultant.md")
-    satz = text.split("- Was der Strom kostet:", 1)[1].split(" - ", 1)[0]
-    assert "`{{PYTHON}} team/werkbank/werkbank.py strom`" in satz and "`strom 31`" in satz and "werkbank.toml" in satz
+    satz = text.split("- **Er fragt nach Kosten oder Strom:**", 1)[1].split(" - **", 1)[0]
+    assert "`werkbank.py strom`" in satz and "`strom 31`" in satz and "`werkbank.toml`" in satz
 
 
 def test_das_howto_hat_einen_abschnitt():

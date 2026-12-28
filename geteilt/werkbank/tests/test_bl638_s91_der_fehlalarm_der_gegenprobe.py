@@ -163,16 +163,6 @@ def test_jeder_satz_stimmt(sprache, nr, tmp_path):
 
 # --- (3) der Auftrag des Beraters -------------------------------------------------------------------------------------
 
-def test_der_berater_schreibt_adressen_ganz():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("das Briefing liegt nur im Kit")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("steht sie ganz in Backticks, der Wert als Platzhalter: `/bearbeiten.php?id={id}`, nie "
-            "„`/bearbeiten.php?id=` gefolgt von der Nummer“; das liest eine Prüfrolle als Text auf der Seite "
-            "(Kit-BL-638).") in text
-
-
 # --- (4) der Fokus ----------------------------------------------------------------------------------------------------
 
 AUFTRAG = """# Auftrag

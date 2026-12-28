@@ -439,7 +439,7 @@ def schritt(h, vor=None):
 # wenn der Server läuft“. stand liest die Zeiten aus Dateien und sagt es auch nach einem Neustart.
 LM_AUS_SATZ = ("Während der Handabnahme war LM Studio aus: {fenster} (Kit-BL-523). Lief sein Versuch in dieser Zeit "
                "und braucht sein Programm LM Studio, fand es keinen Server; sein B zeigt dann nur, wie es ohne LM "
-               "Studio läuft. Bevor du darauf die nächste Kaskade schneidest, fragst du ihn mit einer Frage "
+               "Studio läuft. Bevor du darauf etwas beheben lässt, fragst du ihn mit einer Frage "
                "(Kit-BL-522): **A** — es soll auch gehen, wenn LM Studio ganz aus ist, so wie eben; **B** — es "
                "reicht, wenn LM Studio läuft: Er probiert es noch einmal und beendet dich dafür nicht.")
 
@@ -665,8 +665,10 @@ def main(werte=None, wurzel=None):
           f"{n}\"")
     print(f"   {VERGLEICH}")  # Welle S77d (Kit-BL-580)
     print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536).")
-    print("5. Auf B schlägst du als A vor: Die nächste Kaskade behebt, was er fand; sein Satz steht wörtlich in ihrem "
-          "Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
+    # Welle S101: Bis dahin stand hier nur die nächste Kaskade, im Briefing des Beraters auch der Frank-Fix.
+    print("5. Auf B schlägst du als A vor, wer es behebt: Frank gleich (Frank-Fix, Kit-BL-552), wenn es ein Fehler an "
+          "einer Stelle ist, den ein Test zeigen kann; sonst die nächste Kaskade, sein Satz steht dann wörtlich in "
+          "ihrem Auftrag unter Lage. Auf A oder C beginnt die nächste Kaskade mit dem Auftrag.")
     gesichert = datenbank.zur_handabnahme(wurzel)  # Welle S91
     if gesichert:
         print(f"   {gesichert}")

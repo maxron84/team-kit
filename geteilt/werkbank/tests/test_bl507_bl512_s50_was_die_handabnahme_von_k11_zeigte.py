@@ -289,20 +289,3 @@ def test_die_pruefung_erkennt_ein_skript_das_nicht_ausfuehrbar_ist(git_repo, cap
 
 
 # --- Briefing ---------------------------------------------------------------------------------------------------------
-
-def test_das_briefing_sagt_es():
-    pfad = WURZEL / "bootstrap" / "consultant.md"
-    if not pfad.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Was der Mensch von seinem eigenen Lauf berichtet (die Ausgabe, was er sah), ist die Tatsache. Passt deine "
-            "Erklärung oder dein eigener Versuch nicht dazu, hast du einen anderen Zustand geprüft als er: Sag das und "
-            "frag ihn, was er davor tat, statt ihm zu widersprechen. Eine Ursache nennst du nur mit einem Beleg aus "
-            "seinem Lauf (Kit-BL-509).") in text
-    assert ("LM Studio steuert nur das Kit (Kit-BL-508): Du lädst und entlädst kein Modell und startest oder stoppst "
-            "den Server nicht, auch nicht mit `curl` oder `lms`") in text
-    assert ("Beendet der Mensch dich, oder endest du nach 30 Minuten ohne Anfrage von selbst (Kit-BL-514), entlädt "
-            "das Kit dein Modell und stoppt den Server, wenn es ihn gestartet hat: Was er dann ausprobiert, findet LM "
-            "Studio aus (Kit-BL-507).") in text
-    assert ("alles, was er seit der Vorlage dazu schreibt; sagt eine Nachricht nach seinem Buchstaben, dass etwas "
-            "nicht geht, ist es B mit ihrem Satz (Kit-BL-510).") in text

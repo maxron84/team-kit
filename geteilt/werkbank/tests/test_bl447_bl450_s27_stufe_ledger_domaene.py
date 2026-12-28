@@ -17,7 +17,6 @@ import json
 import subprocess
 from pathlib import Path
 
-import pytest
 
 import bauauftrag
 import planer
@@ -196,13 +195,3 @@ def test_die_domaene_kommt_aus_der_konfiguration(tmp_path, monkeypatch):
     da = {"doc": True, "fragen": True, "sequenz": True, "plan": True, "auftrag": True}
     assert "--rollen-abschluss 2 produkt." in stand.naechster_schritt(PLAN, da, 2, 2, [], False, 2, "3", "",
                                                                        "produkt")
-
-
-def test_das_briefing_sagt_es():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = briefing.read_text(encoding="utf-8")
-    assert "bucht eine Zeile in `.budget-ledger`; die committest du mit, sonst hält die Startprüfung" in text
-    assert "die Domäne nennt `stand` im Schritt 4." in text
-    assert "fährst du die Sequenz nicht noch einmal\nund baust sie in keinen Befehl ein" in text

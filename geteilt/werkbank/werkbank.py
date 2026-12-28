@@ -17,6 +17,7 @@ von Hand aus der Wurzel des Projekts.
 import argparse
 import contextlib
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -525,7 +526,7 @@ def _parser():
         add_help=False,
     )
     parser.add_argument(
-        "--hilfe", "-h", action="help", help="diese Hilfe zeigen"
+        "--hilfe", "--help", "-h", action="help", help="diese Hilfe zeigen; <Befehl> --hilfe zeigt nur seinen Teil"
     )
     verben = parser.add_subparsers(dest="verb", metavar="verb")
     n = verben.add_parser("notiz", add_help=False, help="Notiz zu einzelnen Dateien")
@@ -1209,13 +1210,32 @@ def _suite(wurzel):
     return code
 
 
+HILFE_SCHALTER = ("--hilfe", "--help", "-h")
+
+
+def hilfe_zu(verb):
+    """Welle S101: der Abschnitt der Hilfe zu einem Befehl, leer bei einem unbekannten. Die ganze Hilfe hat 13.000 Token,
+    ein Drittel vom Fenster des Beraters; bis dahin endete werkbank.py <Befehl> --hilfe mit Exit 2."""
+    block, dabei = [], False
+    for zeile in HILFE_ENDE.split("Verben:\n", 1)[1].split("\n\n", 1)[0].splitlines():
+        if re.match(r"  \S", zeile):
+            dabei = zeile.split()[0] == verb
+        if dabei:
+            block.append(zeile)
+    return "\n".join(block)
+
+
 def main(argv=None):
     # Immer UTF-8 wie die Werkzeuge in team/tools (Kit-BL-133): In eine Pipe oder Datei schreibt Python unter Windows
     # sonst cp1252, und programmstufe.py, langlauf.py, der Vermittler und Cline lesen UTF-8.
     for ausgabe in (sys.stdout, sys.stderr):
         ausgabe.reconfigure(encoding="utf-8", errors="replace")
+    werte = list(sys.argv[1:] if argv is None else argv)
+    if len(werte) > 1 and werte[1] in HILFE_SCHALTER and hilfe_zu(werte[0]):
+        print(hilfe_zu(werte[0]))
+        return EXIT_OK
     parser = _parser()
-    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(werte)
     if args.verb == "einstellen":
         return _einstellen(args.zuweisungen, args.aus_cline, args.vorgabe, args.laufendes)
     grund = einstellungen.geltend()[1]  # Welle S30: mit einer Datei, die nicht passt, läuft nichts mit der Vorgabe

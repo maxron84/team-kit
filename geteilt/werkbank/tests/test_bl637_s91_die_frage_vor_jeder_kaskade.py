@@ -267,6 +267,6 @@ def test_briefing_und_howto_sagen_es():
     if not briefing.is_file() or not howto.is_file():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert "Jede Kaskade und jeder Frank-Fix braucht die Frage neu" in text and "(Kit-BL-637)" in text
+    assert "Jede Kaskade und jeder Frank-Fix braucht die Frage neu" in text
     how = " ".join(howto.read_text(encoding="utf-8").split())
-    assert "**Jede neue Kaskade beginnt mit dieser Frage** (Welle S91)" in how
+    assert "**Jede neue Kaskade beginnt mit dieser Frage**, jeder Frank-Fix auch." in how

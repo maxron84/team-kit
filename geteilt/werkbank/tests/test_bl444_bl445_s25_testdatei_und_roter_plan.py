@@ -218,10 +218,6 @@ def test_briefing_und_howto_sagen_es():
     briefing, howto = WURZEL / "bootstrap" / "consultant.md", WURZEL / "doku" / "howto-lokal-mit-cline.md"
     if not briefing.is_file() or not howto.is_file():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
-    text = briefing.read_text(encoding="utf-8")
-    assert "Auch keine neue Testdatei: Die Tests schreibt die Werkbank, je Stufe einen Abnahmetest" in text
-    assert "Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt" in text
-    assert "team/werkbank/werkbank.py verwerfen <plan>" in text
     zeile = ("| 1 | ohne Ergebnis, etwa ein Plan, dessen Prüfung rot blieb | Berater starten: „Weiter mit K<N>, "
              "Exit 1.“ |")
     assert zeile in howto.read_text(encoding="utf-8")

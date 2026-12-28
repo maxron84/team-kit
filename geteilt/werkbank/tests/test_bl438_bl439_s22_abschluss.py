@@ -16,7 +16,6 @@ DER WEG
     Berater, wenn sein Vermittler auf seinem Port hört, und das Briefing nennt die 42 von architekt.sh.
 """
 import socket
-from pathlib import Path
 
 import pytest
 
@@ -163,13 +162,3 @@ def test_berater_laeuft_fragt_den_port():
         port = horcher.getsockname()[1]
         assert lmsteuerung.berater_laeuft(port) is True
     assert lmsteuerung.berater_laeuft(port) is False
-
-
-def test_das_briefing_nennt_die_42_von_architekt():
-    wurzel = Path(__file__).resolve().parents[3]
-    for kandidat in (wurzel / "bootstrap" / "consultant.md", wurzel / ".clinerules" / "consultant.md"):
-        if kandidat.is_file():
-            text = kandidat.read_text(encoding="utf-8")
-            assert "Exit 4 (über `architekt.sh` mit Exit 42: Meldet der Mensch 42, stimmt das)" in text
-            return
-    pytest.skip("kein Briefing des Beraters neben den Tests (Installation ohne --lokal)")

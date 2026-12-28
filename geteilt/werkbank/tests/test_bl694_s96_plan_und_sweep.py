@@ -31,7 +31,7 @@ class Modell:
     """Antwortet je Frage gleich, jede nach dauer Sekunden; fragen sind die Texte, zugleich die meisten auf einmal."""
 
     def __init__(self, dauer=0.0):
-        self.fragen, self.zugleich, self.offen, self.dauer = [], 0, 0, dauer
+        self.fragen, self.zugleich, self.offen, self.dauer, self.treffen = [], 0, 0, dauer, 0
         self.sperre, self.anders = threading.Lock(), {}
 
     def text(self, frage):
@@ -59,8 +59,10 @@ class Modell:
             self.offen += 1
             self.zugleich = max(self.zugleich, self.offen)
         try:
-            ende = time.monotonic() + self.dauer
-            while time.monotonic() < ende:
+            # Auf einem vollen Rechner kommen die anderen Fragen später: bis zu 0,5 s auf sie, bis einmal alle da waren
+            beginn = time.monotonic()
+            while time.monotonic() < beginn + self.dauer or (self.zugleich < self.treffen and
+                                                             time.monotonic() < beginn + 0.5):
                 if begleiter is not None and begleiter.abgebrochen:
                     raise lmrest.Abgebrochen("")
                 time.sleep(0.005)
@@ -133,7 +135,7 @@ def plan(tmp_path, monkeypatch):
         (wurzel / "src" / "a.py").write_text("def g():\n    pass\n", encoding="utf-8")
         (wurzel / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["src"]\n', encoding="utf-8")
         modell = Modell(dauer)
-        modell.anders = anders.get("anders", {})
+        modell.anders, modell.treffen = anders.get("anders", {}), plaetze if dauer else 0
         monkeypatch.setattr(lmrest, "auftrag", modell)
         monkeypatch.setenv("WERKBANK_ZUGLEICH", str(plaetze))
         monkeypatch.setenv("WERKBANK_NOTIZEN", str(notizen))
@@ -208,7 +210,7 @@ def pruefen(tmp_path, monkeypatch):
             git(wurzel, "add", "-A")
             git(wurzel, "commit", "-q", "-m", "x")
         modell = Pruefer(dauer)
-        modell.befunde = befunde
+        modell.befunde, modell.treffen = befunde, plaetze if dauer else 0
         monkeypatch.setattr(lmrest, "auftrag", modell)
         monkeypatch.setattr(frank, "pruefe", lambda f, w: ())
         monkeypatch.setattr(frank, "auftrag_anlegen", lambda w, f: (0, "ok"))

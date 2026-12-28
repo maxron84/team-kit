@@ -2,7 +2,7 @@
 [![Windows WSL2 — hergeleitet](https://img.shields.io/badge/Windows_WSL2-hergeleitet-dfb317?style=flat-square&logo=windows&logoColor=white)](doku/einrichtung.md#belegstand)
 [![Windows nativ — im Feld gelaufen](https://img.shields.io/badge/Windows_nativ-im_Feld_gelaufen-2ea44f?style=flat-square&logo=powershell&logoColor=white)](doku/einrichtung.md#belegstand)
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3208](https://img.shields.io/badge/Regressionstests-3208-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3209](https://img.shields.io/badge/Regressionstests-3209-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
 [![Lokale Modelle im Feld gelaufen](https://img.shields.io/badge/Lokale_Modelle-im_Feld_gelaufen-2ea44f?style=flat-square)](#das-local-kit-ganz-lokal-mit-cline)
@@ -32,6 +32,7 @@ sagst, **was** gebaut wird, entscheidest, wo es eine Entscheidung braucht, und p
 | **Was es kostet** | Keine USD; Zeit, Strom und eine Grafikkarte mit 16 GB | Abo oder API, je Stufe im Ledger in USD |
 | **Was du tust** | Sagen, was du willst; mit „Weiter.“, „ja“ oder A, B, C antworten; nach jeder Kaskade ausprobieren | Mit dem Architekten planen, dann `./vollautomatik.sh`, am Ende der Closeout |
 | **Anleitung** | [Howto: ganz lokal mit Cline](doku/howto-lokal-mit-cline.md) | [doku/einrichtung.md](doku/einrichtung.md) |
+| **Als Bild** | [So arbeitet das local kit](doku/diagramm-local-kit.md) | [So arbeitet das Kit mit Claude Code](doku/diagramm-claude-code.md) |
 
 Welchen Weg ein Projekt geht, legt die Installation fest; je Rolle und Lauf lässt er sich umstellen, **aber nie von
 selbst**. Der Owner: „Kein Weg wechselt von selbst. Entfernt heißt im local kit openrouter, nur auf ausdrücklichen
@@ -84,11 +85,11 @@ einem Commit je Stufe. Technisches musst du nicht formulieren, und Nummern von F
 
 | Was | Belegt mit |
 |---|---|
-| Linux mit bash, git und Python 3.11 oder neuer | Debian |
+| Linux mit bash, git, Python 3.11 oder neuer und `pytest` | Debian |
 | Eine Grafikkarte mit 16 GB; der Bildschirm hängt am Mainboard, nicht an der Karte | RTX 5060 Ti 16 GB, RTX 5080 |
 | Einen Modellhoster mit lokalem Server | LM Studio (`lms`), vLLM |
-| Ein Modell, das trägt | [`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF), 72K-Fenster für Berater und Plan, eine Turbo-Fassung mit 44K |
-| VSCodium mit der Erweiterung Cline, das Terminal am besten in tmux | Cline 4.1.28 |
+| Ein Modell, das trägt | [`qwen3.8-27b-gsq-rco`](https://huggingface.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF), 72K-Fenster für Berater und Plan, eine Turbo-Fassung mit 44K; so richtest du es ein: [Howto, Abschnitt 0](doku/howto-lokal-mit-cline.md#0-einmal-je-maschine) |
+| VSCodium mit der Erweiterung Cline, das Terminal am besten in tmux | Cline 4.1.30 |
 | Je nach Sprache des Produkts: `shellcheck` (Bash), `ruff` (Python), Node.js 20 (JavaScript), PHP 8.4 mit MariaDB (PHP), Flutter 3.50 (Dart) | alle im Feld oder in der Probe |
 
 Das Modell, den Hoster und die Adresse stellt `werkbank.py einstellen` je Rechner ein, nie im Repo. **Sprachen des
@@ -162,14 +163,14 @@ Die Läufe fährt der Berater auf deine Freigabe, oder du fährst sie selbst, al
 | `python3 team/werkbank/werkbank.py einstellen` | Hoster, Adresse, Schlüssel und Modell je Rechner |
 | `python3 team/werkbank/werkbank.py --hilfe` | alle Befehle der Werkbank mit ihren Exit-Codes |
 
-**Exit-Zahlen:** `0` fertig · `46` offen, an dich (am Ende des Baus der normale Gang) · `42` das Modell war nicht
-erreichbar · `47` nicht quittiert · `1` ohne Ergebnis · `2` falsch bedient, es lief nichts · `130` mit Strg+C
-abgebrochen.
+**Exit-Zahlen:** `0` fertig · `46` offen, an dich (am Ende des Baus der normale Gang) · `44` gebaut, aber ein Test ist
+rot · `42` das Modell war nicht erreichbar · `47` nicht quittiert · `1` ohne Ergebnis · `2` falsch bedient, es lief
+nichts · `130` mit Strg+C abgebrochen.
 
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S100, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S104, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -178,16 +179,17 @@ steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachwe
 
 **Belegt im Feld:** `Feld H`, die Herkunft der Werkbank (42 Kaskaden, zuletzt alle Rollen lokal auf einer Karte mit
 16 GB); `Feld J`, das erste Projekt ganz lokal mit Cline; danach das nächste Projekt des local kit (seit dem
-2026-12-11), eines in Python mit sqlite, eines in JavaScript, ein Spiel im Browser mit sechs Kaskaden, und eines in PHP
-mit MariaDB, vier Kaskaden. Alle vier sind abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
+2026-12-11), eines in Python mit sqlite, eines in JavaScript, ein Spiel im Browser mit sechs Kaskaden, eines in PHP
+mit MariaDB, vier Kaskaden, und eines in Dart mit Flutter, eine App mit einer gebauten Kaskade. Alle fünf sind
+abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
 
-**Noch offen:** Dart mit Flutter ist gebaut (`BL-396`), das erste Projekt damit steht noch aus. Unter Windows legt
+**Noch offen:** Eine App auf einem echten Handy am Kabel ist nie gefahren, nur auf dem virtuellen. Unter Windows legt
 `install.ps1 -Lokal` das local kit an; selbst fahren gibt es nur unter Linux, und was ohne `pwsh` blind geschrieben
-ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md). PowerShell als Sprache, Karten für Deutsch
-(`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
+ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md).
+PowerShell als Sprache, Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Offen sind 36 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (610 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 26 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (636 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -221,9 +223,9 @@ Berater mit den Stützen des Kits ab; im Weg mit Claude Code liegt sie bei dir.
 ### Installation
 
 ```bash
-git clone https://github.com/maxron84/team-kit.git ~/Source/team-kit
-cd ~/Source/team-kit
-bash bash/kit-einrichten.sh ~/Source/mein-projekt
+git clone https://github.com/maxron84/team-kit.git ~/Projects/team-kit
+cd ~/Projects/team-kit
+bash bash/kit-einrichten.sh ~/Projects/mein-projekt
 ```
 
 `kit-einrichten.sh` prüft die Maschine (Bordmittel, Zeilenenden, Dateisystem,
@@ -252,7 +254,7 @@ in [doku/einrichtung.md](doku/einrichtung.md).
 Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 342 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3208 Regressionstests.
+`TEAM.md` und 3209 Regressionstests.
 
 **Voraussetzungen:** Zielpfad ist ein Git-Repository, `claude` im PATH, Python
 3.11 oder neuer, Auth eingerichtet (`bash bash/scripts/team-auth-setup.sh`).
@@ -498,16 +500,16 @@ heute nachweislich reicht, ist das von **Sonnet** und **Opus**.
 **Im Weg mit Claude Code** ist die eigentliche Bindung nicht das Modell, sondern
 die **CLI**: `team_claude()` in `team/lib.sh` ist die einzige Stelle, die sie
 aufruft. **Die zweite CLI soll Codex werden**, als zweiter Weg neben Claude
-Code; **gebaut ist davon nichts** — das Abzeichen oben trägt deshalb 🟠. Was ein
-Zweitweg mitbringen muss, steht in [anhang-a.md, A.11](doku/anhang-a.md), der
-Strang als **Skizze F** in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
+Code; **gebaut ist davon nichts**. Was ein Zweitweg mitbringen muss, steht in
+[anhang-a.md, A.11](doku/anhang-a.md), der Strang als **Skizze F** in den
+[Roadmap-Skizzen](plans/roadmap-skizzen.md).
 
 **Im local kit** braucht es keine Agenten-CLI für die Rollen: Die Werkbank ruft
 das lokale Modell selbst, mit kurzen, festen Aufträgen statt der großen
-Regeldatei, und prüft jedes Ergebnis ohne Modell. Cline nennt das Abzeichen,
-weil der Berater darin läuft. Den Weg wählt die Konfiguration je Rolle
-(`TEAM_WEG_RALPH`, `TEAM_WEG_ARCHITEKT` und so fort) oder ein Zuruf für einen
-Lauf (`--lokal`, `--openrouter`, `--entfernt`; `BL-352`, `BL-354`).
+Regeldatei, und prüft jedes Ergebnis ohne Modell. In Cline läuft nur der
+Berater. Den Weg wählt die Konfiguration je Rolle (`TEAM_WEG_RALPH`,
+`TEAM_WEG_ARCHITEKT` und so fort) oder ein Zuruf für einen Lauf (`--lokal`,
+`--openrouter`, `--entfernt`; `BL-352`, `BL-354`).
 
 ---
 
@@ -550,7 +552,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       Wissen je Sprache unter wissen/, der Messstand der
 │                       Benchmarks; nur mit install --lokal im Projekt,
 │                       ihre Suite unter tests/ läuft für sich
-├── tests/              267 Testdateien, 3208 Fälle — der Doppelbahn-Harnisch
+├── tests/              267 Testdateien, 3209 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen
 ├── kit-readme-pruefen.py  Prüfer für dieses README: jede Zahl gegen die
 │                       frische Installation, jeder genannte Pfad gegen
@@ -595,7 +597,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-709` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-712` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -665,9 +667,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-709`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-712`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (610 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (636 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -683,13 +685,13 @@ kommen die Backlog-Einträge `BL-1`…`BL-709`; was davon behoben ist, steht im
   längsten laufen `Feld A` (33 Kaskaden) und `Feld H` (42 Kaskaden). Unter
   Windows auf der pwsh-Bahn kommen `Feld B`, `Feld F` und `Feld I` dazu, unter
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
-  lokal mit Cline liefen `Feld J` (eine Kaskade) und drei weitere Projekte des
-  local kit, zuletzt eines in JavaScript. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-709`; die Mechanik dafür ist der
+  lokal mit Cline liefen `Feld J` (eine Kaskade) und fünf weitere Projekte des
+  local kit, zuletzt eines in Dart mit Flutter. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
+  `BL-712`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
-  Lage geprüft (`kit-test.sh`, Schritt 6). Eine Kaskade mit echten Agenten in
+  Lage geprüft (`kit-test.sh`, Schritt 7). Eine Kaskade mit echten Agenten in
   einem Bestandsprojekt fehlt.
 - **Axel ist gelaufen — belegt ist er im Weg mit Claude Code trotzdem nicht**:
   keine Zeile in der Herkunftstabelle, kein Datum, keine Ledgerzeile, die jemand
@@ -706,7 +708,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-709`; was davon behoben ist, steht im
   local kit.
 - **Das Kit spricht Deutsch — eine englische Fassung ist geplant, nicht
   vorhanden.** Rollen-Briefings, Aufträge, Meldungen der Werkzeuge und die
-  Vorlage sind deutsch; 3208 Regressionstests greifen auf deutsche
+  Vorlage sind deutsch; 3209 Regressionstests greifen auf deutsche
   Zeichenketten zu. Was eine Übersetzung kostet, steht als **Skizze G** in der
   [Roadmap](plans/roadmap-skizzen.md).
 - **Selbstverifikation:** `bash bash/kit-test.sh` installiert das Kit in ein
@@ -734,6 +736,7 @@ im Zielprojekt ist `TEAM.md`.
 |---|---|---|
 | **[doku/howto-lokal-mit-cline.md](doku/howto-lokal-mit-cline.md)** | **wer ganz lokal mit Cline arbeitet** | **Schritt für Schritt vom leeren Ordner bis zur fertigen Kaskade: Modell, Cline, der Berater, die Läufe, das Ausprobieren, was hilft, wenn etwas hakt** |
 | **[doku/einrichtung.md](doku/einrichtung.md)** | **wer das Kit für Claude Code auf eine Maschine holt** | **Klonen, Bordmittel, WSL, IDE, Auth, Einbinden, Fehlerbilder, Belegstand** |
+| [doku/diagramm-local-kit.md](doku/diagramm-local-kit.md), [doku/diagramm-claude-code.md](doku/diagramm-claude-code.md) | wer zuerst ein Bild will | Je Weg ein Diagramm: wer was tut, was allein läuft und wo du entscheidest |
 | [doku/faq.md](doku/faq.md) | wer beim Aufsetzen oder im Betrieb hängt | CLI nicht gefunden, Exit `42`/`43`, abgewählte Bahn zurückholen, Kosten höher als geschätzt |
 | [doku/anhang-a.md](doku/anhang-a.md) | wer wissen will, *warum* es so gebaut ist | Die Warum-Schicht: Bauentscheide und Feld-Betriebslehren (A.0–A.13) |
 | [doku/laufzeit-belege.md](doku/laufzeit-belege.md) | wer ein Programm baut, das erst im Lauf zeigt, was es tut | Belege aus dem Log statt vom Bildschirm, Proben ohne den Menschen, Vorlage für Handabnahmen (`TEAM_LAUFZEIT_BELEG`) |

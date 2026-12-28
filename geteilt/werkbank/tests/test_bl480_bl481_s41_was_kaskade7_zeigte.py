@@ -168,13 +168,3 @@ def test_fahren_nimmt_eine_zeile_hin(tmp_path, monkeypatch, capsys):
     consultant.fahren_datei().write_text(json.dumps({"port": 9, "schluessel": "x", "wurzel": str(tmp_path)}),
                                          encoding="utf-8")
     assert werkbank.main(["fahren"]) == 4, "ohne Zeile wie bisher"
-
-
-def test_das_briefing_sagt_es():
-    briefing = Path(__file__).resolve().parents[3] / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Du nennst die Tests, die anlegen, im Auftrag je in einer Zeile wie `plan` sie nennt (`Geänderte Datei: "
-            "<Pfad>`), committest und fährst `plan` neu; die roten Tests nennst du nicht. `plan` passt die Tests, die "
-            "anlegen, selbst an.") in text

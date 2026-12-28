@@ -1075,8 +1075,9 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     der Code besteht bash -n (bashteile.syntaxfehler), und ohne neu trägt er nur Teile (bashteile): vor der letzten
     Funktion nur Funktionen und Zuweisungen, danach den Startblock. Seit Welle S10a (BL-401) steht darin keine
     Variable ungequotet als Befehl (bashteile.befehle_in_variablen), seit Welle S13b (BL-411) läuft keine
-    Zeichenkette über eval oder bash -c als Befehl (bashteile.befehle_aus_ketten). In Flutter (Welle S92, Kit-BL-396)
-    richtet es vorher den import von Material (dartteile.importe_richten)."""
+    Zeichenkette über eval oder bash -c als Befehl (bashteile.befehle_aus_ketten), seit Welle S102 heißt keine Funktion
+    start, gehört keine Zuweisung der Shell und bleibt kein set +e stehen (bashteile.verboten). In Flutter (Welle S92,
+    Kit-BL-396) richtet es vorher den import von Material (dartteile.importe_richten)."""
     text = text.replace("\r\n", "\n").strip()
     if sprache.name == "flutter":
         text = _CODE.sub(lambda m: m.group(0).replace(m.group(3), dartteile.importe_richten(m.group(3)))
@@ -1110,6 +1111,7 @@ def vorlage_lesen(text, neu=True, sprache=PY):
                            "Variable steht nur das Programm, wie in den Regeln oben, und der Aufruf trägt Argumente "
                            "und Umleitungen: \"$APT\" list --upgradable 2>/dev/null"
                            for stelle in bashteile.befehle_aus_ketten(zaeune[0][2])]
+                fehler += bashteile.verboten(zaeune[0][2], neu)  # Welle S102 (BL-414, BL-416, BL-417)
                 if not neu:
                     try:
                         bashteile.einsetzen("", zaeune[0][2], neu=False)
@@ -1630,6 +1632,8 @@ VORLAGE_BASH = ("Du bist der Architekt eines Bash-Projekts und schreibst den Tex
                 "- Namen, Befehle, Ausgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
                 "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut auf stderr mit einem "
                 "Exit-Code ungleich 0, nie still.\n"
+                "- Darf ein Befehl scheitern: if ! befehl; then … fi, nie set +e. Keine Funktion heißt start, und "
+                "keine eigene Variable heißt wie eine der Shell (BASH_VERSION, HOSTNAME, USER).\n"
                 "- Zeilen höchstens 120 Zeichen.\n")
 FOKUS_BASH = FOKUS.replace("eines Python-Projekts", "eines Bash-Projekts").replace(
     "naht: <modul>.<funktion>:", "naht: <skript>.<funktion>:").replace(
@@ -3009,23 +3013,25 @@ def _wissen_annahme(a, schnitt):
     return f"- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen {sprache} <thema>): {'; '.join(je)}.\n"
 
 
-def _zeile(notizen, quelle, versuch, erg, sekunden, fehler):
+def _zeile(notizen, quelle, versuch, erg, sekunden, fehler, hinweis=""):
     """Eine Zeile im Protokoll unter notizen (art plan): ok ohne Fehler, sonst fehler mit den Fehlern als Grund und
-    Exit 6; Token und Zeiten aus erg, ohne erg None."""
+    Exit 6; Token und Zeiten aus erg, ohne erg None. hinweis steht bei ok als Grund da (Welle S102, Kit-BL-586)."""
     protokoll.anhaengen(notizen, art="plan", quelle=quelle, modell=getattr(erg, "modell", "") or MODELL,
-                        ergebnis="fehler" if fehler else "ok", grund="; ".join(fehler), exit=6 if fehler else 0,
-                        sekunden=round(sekunden, 2), versuch=versuch, prompt_token=getattr(erg, "prompt_token", None),
+                        ergebnis="fehler" if fehler else "ok", grund="; ".join(fehler) or hinweis,
+                        exit=6 if fehler else 0, sekunden=round(sekunden, 2), versuch=versuch,
+                        prompt_token=getattr(erg, "prompt_token", None),
                         ausgabe_token=getattr(erg, "ausgabe_token", None),
                         denk_token=getattr(erg, "denk_token", None), einlesen_s=getattr(erg, "einlesen_s", None),
                         erzeugen_s=getattr(erg, "erzeugen_s", None))
 
 
-def fragen(url, anfrage, lesen, notizen, quelle, denkstufe="medium"):
+def fragen(url, anfrage, lesen, notizen, quelle, denkstufe="medium", sagen=None):
     """Bis zu VERSUCHE Anfragen an MODELL (Denkstufe medium), bis lesen(Antwort) ohne NichtInForm durchgeht; jede
     weitere mit dem vorigen Text und den Fehlern (abschluss.wiederholung_menschen). Eine unbrauchbare Antwort
     (lmrest.AntwortUnbrauchbar) zählt als Versuch; danach gilt DENKSTUFE_KNAPP, wie beim Testschreiber und beim Bau
-    (Welle S93, Kit-BL-663). Je Anfrage eine Zeile im Protokoll (_zeile). Liefert (Wert, Fehler); Wert None, wenn
-    keine Antwort in Form war. lmrest.ServerNichtErreichbar wird an den Aufrufer weitergereicht."""
+    (Welle S93, Kit-BL-663). Je Anfrage eine Zeile im Protokoll (_zeile), mit sagen(Wert) als Text, etwa dem Urteil
+    einer Runde (Welle S102, Kit-BL-586). Liefert (Wert, Fehler); Wert None, wenn keine Antwort in Form war.
+    lmrest.ServerNichtErreichbar wird an den Aufrufer weitergereicht."""
     meldung, fehler = anfrage, []
     for versuch in range(1, VERSUCHE + 1):
         t0, erg, antwort = time.monotonic(), None, ""
@@ -3041,7 +3047,7 @@ def fragen(url, anfrage, lesen, notizen, quelle, denkstufe="medium"):
         except NichtInForm as e:
             fehler = [str(e)]
         else:
-            _zeile(notizen, quelle, versuch, erg, time.monotonic() - t0, [])
+            _zeile(notizen, quelle, versuch, erg, time.monotonic() - t0, [], sagen(wert) if sagen else "")
             return wert, []
         _zeile(notizen, quelle, versuch, erg, time.monotonic() - t0, fehler)
         meldung = abschluss.wiederholung_menschen(anfrage, antwort, fehler, MODELL)
@@ -3268,8 +3274,8 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
                         raise NichtInForm(NIE_DER_TEST)
                     mit_tabellen(wurzel, a, schnitt, texte, s, gelesen[2])  # Welle S90 (Kit-BL-626)
                     return gelesen
-                antwort, _ = fragen(url, anfrage, runde, notizen,
-                                    f"{a['plan']}#runde-{s['nr']}")
+                antwort, _ = fragen(url, anfrage, runde, notizen, f"{a['plan']}#runde-{s['nr']}",
+                                    sagen=lambda g: f"Urteil {g[0]}: {' '.join(str(g[1]).split())[:200]}")
         if antwort is None:
             continue
         urteil, grund, vorlage = antwort
@@ -3489,8 +3495,6 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
 
 
 _PLATZ = selbstpruefung.PLATZHALTER  # seit Welle S72 (Kit-BL-572) auch {…}
-_WERT_PY = selbstpruefung._WERT_PY
-_WERT_SH = selbstpruefung._WERT_SH
 
 
 def _muster(code, sprache=PY):

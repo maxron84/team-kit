@@ -127,5 +127,3 @@ def test_das_briefing_sagt_es():
     assert ("Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `doppel`, `verwerfen`) fährst du selbst; einen "
             "ihrer Befehle gibst du ihm nie zum Abtippen.") in text
     assert "`{{PYTHON}} team/werkbank/werkbank.py handabnahme` fährst du selbst, wie `stand`" in text
-    assert ("Eine zurückgenommene Kaskade behält ihre Nummer (ihr Ordner mit `zurueckgenommen.md` bleibt); eine "
-            "Kaskade benennst du nie um.") in text

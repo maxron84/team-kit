@@ -731,6 +731,11 @@ was dastehen muss.
   `test_bl706_bl707_s100_wie_das_kit_ruft_und_prueft.py`, `test_bl292`, `test_bl316` und `test_bl354_s3` prüfen beide
   Bahnen. Von Hand, nach Zustimmung des Owners: ein Sweep mit der echten CLI. Greift die Freigabe mit
   Anführungszeichen (`start --befehl "…"`) unter Windows nicht, lehnt die CLI den Smoke-Test ab, und das steht im Log.
+- [ ] Wellen S101 bis S104, Berater, Kleines und Anleitung (`BL-710`, `BL-711`, gebaut 2026-12-28). **Blind
+  geschrieben:** in `pwsh/scripts/team-init.ps1` sucht der Kurzbefehl das Kit zuerst unter
+  `%USERPROFILE%\Projects\team-kit`, dann wie bisher unter `Source`; in `pwsh/install.ps1` zwei Sätze in der Hilfe zu
+  `-Update` und zwei am Ende der Einrichtung. Schritt 3: `team-init` aus einem frischen Klon unter `Projects` aufrufen,
+  und `install.ps1 -Hilfe` zeigt den Absatz zu `-Update` ohne Fehler.
 
 ## Nach dem Lauf
 

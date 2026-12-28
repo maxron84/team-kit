@@ -38,8 +38,8 @@ def test_der_schnitt_nennt_3_bis_5_stufen_in_python_und_bash():
 
 
 def test_briefing_agents_und_architekt_nennen_3_bis_5_stufen():
-    assert ("Eine Kaskade füllt meist 3 bis 5 Stufen: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten "
-            "Schritte derselben Skizze dazu") in _text("bootstrap", "consultant.md")
+    assert ("meist in 3 bis 5 Stufen. Ist die Sache kleiner, nimmst du ihre nächsten Schritte dazu."
+            ) in _text("bootstrap", "consultant.md")
     assert "Eine Kaskade füllt meist 3 bis 5 Stufen; was zur selben Sache gehört" in _text("bootstrap",
                                                                                          "AGENTS.md.vorlage")
     assert "Kaskade füllt dabei meist 3 bis 5 Stufen" in _text("bootstrap", "CLAUDE.md.vorlage")
@@ -49,8 +49,7 @@ def test_briefing_agents_und_architekt_nennen_3_bis_5_stufen():
 
 def test_ein_fehler_des_plans_ist_kein_fund():
     text = _text("bootstrap", "consultant.md")
-    assert "ist er das Doppel eines behobenen Funds (`stand` schlägt es vor)" in text
-    assert "Ein Fehler des Plans oder des Kits ist kein Fund" in text and "ins Beutebuch schreibst du keinen" in text
+    assert "Neue Funde trägst du nie ein" in text
 
 
 def test_schritt_4_bucht_die_kosten_mit_dem_commit_des_ledgers():
@@ -59,4 +58,4 @@ def test_schritt_4_bucht_die_kosten_mit_dem_commit_des_ledgers():
     assert schritt.startswith("Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status "
                               "--rollen-abschluss 3 produkt. Im selben Befehl git add .budget-ledger und ein Commit"), \
         schritt
-    assert "committet `.budget-ledger` im selben Befehl" in _text("bootstrap", "consultant.md")
+    assert "`.budget-ledger`" in _text("bootstrap", "consultant.md").split("- Committen:", 1)[1].split(" - ", 1)[0]

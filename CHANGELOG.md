@@ -11,6 +11,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Zwei Bilder zeigen auf einer Seite, wie das Kit arbeitet** (`BL-559`; Skizze H, Welle S103), eins je Weg:
+  `doku/diagramm-local-kit.md` und `doku/diagramm-claude-code.md`.
+- `werkbank.py <Befehl> --hilfe` zeigt nur den Abschnitt dieses Befehls (`BL-710`; Skizze H, Welle S101).
 - **Das Kit sieht, wo in deiner App etwas steht und wie groß es ist** (`BL-690`; Skizze H, Welle S98). Wünschst du dir
   einen Umbau, etwa „Der Knopf unter das Feld, so breit wie das Handy“, prüft das jetzt ein Test. Bisher sahen die Tests
   nur Texte und Abläufe; ein solcher Umbau fiel darum aus, und der Berater nannte ihn sogar schon erledigt. Sieht auch
@@ -1430,6 +1433,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Die Anleitung fürs local kit beginnt ganz vorn und zählt wie der Berater** (`BL-711`; Skizze H, Welle S103): sechs
+  Schritte für einen neuen Rechner, fünf Schritte je Kaskade, was nur eine Sprache angeht, steht hinten zum
+  Nachschlagen.
+- **Der Berater liest halb so viele Regeln und antwortet schneller** (`BL-710`; Skizze H, Welle S101). Sein Leittext
+  hat 263 statt 473 Zeilen; was das Programm im richtigen Moment selbst sagt, steht nicht mehr doppelt da. Ein
+  unverändertes Projekt bekommt ihn beim Update; hast du etwas ergänzt, bekommst du einen Vorschlag, der deine
+  Ergänzung mitträgt.
+- **Steht eine Vermutung an, heißen A, B und C überall dasselbe** (`BL-710`; Skizze H, Welle S101): Frank behebt es
+  gleich, die nächste Kaskade behebt es, nicht weiter verfolgen.
+- **Hält Harry oder Marv mitten im Lauf an, prüft der nächste Lauf nur noch, was offen ist** (`BL-712`; Skizze H,
+  Welle S104); bisher begann er von vorn.
+- **Das Terminal sagt, warum ein Test noch einmal geschrieben wird** (`BL-586`; Skizze H, Welle S102), und was eine
+  Runde der Selbstprüfung entschied.
 - **Die Regeldatei für das Team mit Claude Code ist um ein Drittel kürzer** (`BL-705`; Skizze H, Welle S100). Jede
   Rolle liest sie bei jedem Aufruf; `CLAUDE.md` hat jetzt 600 statt 853 Zeilen, ohne dass eine Regel fehlt. Dein
   Projekt behält seine Fassung und bekommt beim Update den Vorschlag.
@@ -1981,6 +1997,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- FAQ, Einrichtung und beide Installer nennen den richtigen Weg zurück, wenn du eine Bahn abgewählt hast: `--update
+  --beide-bahnen` (`BL-711`; Skizze H, Welle S103). `kit-melden.sh` und der Kurzbefehl finden das Kit auch unter
+  `~/Projects/team-kit`.
+- **In Projekten in Bash erreicht kein Test mehr das echte apt oder systemctl deines Rechners** (`BL-412`, `BL-415`;
+  Skizze H, Welle S102): Er ist rot, bis er es ersetzt.
+- `plan` nimmt in Bash keine Vorlage mehr an, die mit `set +e` den Abbruch bei Fehlern für das ganze Skript
+  abschaltet, eine Variable der Shell überschreibt oder eine Funktion `start` nennt (`BL-414`, `BL-416`, `BL-417`;
+  Skizze H, Welle S102).
+- Zeilen zum Kopieren, die root brauchen, beginnen mit `su - -c`, wenn du kein sudo hast (`BL-409`; Skizze H, Welle
+  S102).
 - **Ein Fund von Harry oder Marv geht nicht mehr verloren, wenn ein Aufruf erst im zweiten Versuch gelingt**
   (`BL-708`; Skizze H, Welle S100).
 - **Das Kit kennt die Preise von Opus 5.6 und Sonnet 5.6** (`BL-704`; Skizze H, Welle S100). Ohne sie brach das Buchen

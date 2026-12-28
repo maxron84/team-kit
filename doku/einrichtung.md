@@ -42,11 +42,11 @@ Wo unten `claude` steht, steht ein **Werkzeug**; wo `codium` steht, steht ein
 sudo apt install git python3 python3-pytest util-linux
 
 # 2. Klonen
-git clone https://github.com/maxron84/team-kit.git ~/Source/team-kit
-cd ~/Source/team-kit
+git clone https://github.com/maxron84/team-kit.git ~/Projects/team-kit
+cd ~/Projects/team-kit
 
 # 3. Maschine prüfen und einrichten — und gleich in ein Projekt einbinden
-bash bash/kit-einrichten.sh ~/Source/mein-projekt
+bash bash/kit-einrichten.sh ~/Projects/mein-projekt
 ```
 
 `kit-einrichten.sh` prüft Umgebung, Werkzeuge und die Lage des Klons, richtet
@@ -65,7 +65,7 @@ drei Schritte wie oben.
 
 > **Die eine Regel, an der unter Windows alles hängt: Alles passiert in der
 > Distro.** Klonen, Installieren, Laufenlassen, und das Repo liegt im
-> **Linux**-Dateisystem (`~/Source/…`), nicht unter `/mnt/c/…`. Warum, steht
+> **Linux**-Dateisystem (`~/Projects/…`), nicht unter `/mnt/c/…`. Warum, steht
 > unter [Die eine Regel](#2-die-eine-regel-linux-dateisystem).
 
 ## Der kurze Weg — Windows nativ (ohne WSL)
@@ -77,11 +77,11 @@ winget install --id Git.Git --source winget
 winget install --id Python.Python.3.12 --source winget
 
 # 2. Klonen — in einer NEUEN pwsh-Sitzung (PATH!)
-git clone https://github.com/maxron84/team-kit.git $HOME\Source\team-kit
-cd $HOME\Source\team-kit
+git clone https://github.com/maxron84/team-kit.git $HOME\Projects\team-kit
+cd $HOME\Projects\team-kit
 
 # 3. Maschine prüfen und einrichten — und gleich in ein Projekt einbinden
-pwsh -File .\pwsh\kit-einrichten.ps1 $HOME\Source\mein-projekt
+pwsh -File .\pwsh\kit-einrichten.ps1 $HOME\Projects\mein-projekt
 ```
 
 **Wann dieser Weg der richtige ist:** Wenn WSL2 nicht zur Verfügung steht — in
@@ -96,7 +96,7 @@ gesperrter Firmware. Steht WSL2 zur Verfügung, ist der WSL-Weg der erprobtere
 | Sperre | `flock` — **kooperativ**, wirkt nur solange alle mitspielen | `[System.IO.FileStream]` mit `FileShare::None` — vom **Betriebssystem durchgesetzt** |
 | Dateisystem-Falle | Klon unter `/mnt/c` (DrvFs) | Klon auf Netzlaufwerk oder in einem Sync-Ordner (OneDrive) |
 | Was ein Skript am Start hindert | fehlendes Exec-Bit | die **Ausführungsrichtlinie** |
-| Selbstprüfung | `bash bash/kit-test.sh` (11/11) | `pwsh -File .\pwsh\kit-test.ps1` (6 Schritte) |
+| Selbstprüfung | `bash bash/kit-test.sh` (11/11) | `pwsh -File .\pwsh\kit-test.ps1` (9/9) |
 
 `kit-einrichten.ps1` prüft genau diese Punkte — und zwar **proben statt
 voraussetzen**: Die Sperre wird mit zwei echten Prozessen belegt, nicht
@@ -124,10 +124,10 @@ kommen.
 ### 2. Klonen
 
 ```bash
-git clone https://github.com/maxron84/team-kit.git ~/Source/team-kit
+git clone https://github.com/maxron84/team-kit.git ~/Projects/team-kit
 ```
 
-Der Ort ist frei wählbar. `~/Source/team-kit` ist nur die Konvention, auf die
+Der Ort ist frei wählbar. `~/Projects/team-kit` ist nur die Konvention, auf die
 der Kurzbefehl als letzten Versuch zurückfällt; überschreibbar mit
 `TEAM_KIT_PFAD`.
 
@@ -137,7 +137,7 @@ schiebt Dateien hinein — es wird keine Abhängigkeit von ihnen.
 ### 3. Maschine einrichten
 
 ```bash
-cd ~/Source/team-kit
+cd ~/Projects/team-kit
 bash bash/kit-einrichten.sh            # nur prüfen und einrichten
 bash bash/kit-einrichten.sh --nur-pruefen   # gar nichts anfassen
 ```
@@ -175,7 +175,7 @@ ohne Telemetrie und mit dem offenen Erweiterungs-Marktplatz Open VSX.
 ```bash
 # z. B. als Flatpak
 flatpak install flathub com.vscodium.codium
-codium ~/Source/mein-projekt
+codium ~/Projects/mein-projekt
 ```
 
 Nützlich, aber **nichts davon ist Pflicht**: eine Bash-/ShellCheck-Erweiterung,
@@ -194,7 +194,7 @@ eine Python-Erweiterung, das integrierte Terminal.
 ```bash
 npm install -g @anthropic-ai/claude-code     # eine von mehreren Installationsarten
 claude          # einmalig: /login → Konto wählen → /exit
-bash ~/Source/team-kit/bash/scripts/team-auth-setup.sh
+bash ~/Projects/team-kit/bash/scripts/team-auth-setup.sh
 ```
 
 Das ist **einer** von mehreren Wegen; die native Installation des Herstellers
@@ -350,9 +350,9 @@ genau die Pfad- und Zeilenenden-Probleme zurück, die die Regel oben vermeidet.
 ### 5. Klonen und einrichten
 
 ```bash
-git clone https://github.com/maxron84/team-kit.git ~/Source/team-kit
-cd ~/Source/team-kit
-bash bash/kit-einrichten.sh ~/Source/mein-projekt
+git clone https://github.com/maxron84/team-kit.git ~/Projects/team-kit
+cd ~/Projects/team-kit
+bash bash/kit-einrichten.sh ~/Projects/mein-projekt
 ```
 
 ### 6. IDE — VS Code mit der WSL-Erweiterung
@@ -365,7 +365,7 @@ oben für Linux und diese hier für Windows.
 
 1. VS Code in **Windows** installieren.
 2. Erweiterung **WSL** (Microsoft) installieren.
-3. In der Distro: `code ~/Source/mein-projekt` — oder in VS Code
+3. In der Distro: `code ~/Projects/mein-projekt` — oder in VS Code
    *Connect to WSL*.
 4. **Kontrolle:** Unten links steht `WSL: Ubuntu`, und `pwd` im integrierten
    Terminal liefert einen Linux-Pfad. Steht dort ein `C:\`-Pfad, läuft die
@@ -547,7 +547,7 @@ Shells nicht. Native Installation und WinGet als Alternativen: siehe
 ### 7. Auth
 
 ```powershell
-pwsh -File .\scripts\team-auth-setup.ps1
+pwsh -File .\pwsh\scripts\team-auth-setup.ps1
 ```
 
 Ablage ist `%APPDATA%\claude-team\` mit denselben zwei Dateien wie unter Linux
@@ -586,24 +586,25 @@ Schreibweise.
 
 ```bash
 # Linux und WSL
-bash ~/Source/team-kit/bash/install.sh ~/Source/mein-projekt
+bash ~/Projects/team-kit/bash/install.sh ~/Projects/mein-projekt
 # oder, nach --verknuepfen, von überall:
-bash ~/.claude/scripts/team-init.sh ~/Source/mein-projekt
+bash ~/.claude/scripts/team-init.sh ~/Projects/mein-projekt
 ```
 
 ```powershell
 # Windows nativ
-pwsh -File $HOME\Source\team-kit\pwsh\install.ps1 $HOME\Source\mein-projekt
+pwsh -File $HOME\Projects\team-kit\pwsh\install.ps1 $HOME\Projects\mein-projekt
 # oder, nach -Verknuepfen, von überall:
-& "$env:USERPROFILE\.claude\scripts\team-init.cmd" $HOME\Source\mein-projekt
+& "$env:USERPROFILE\.claude\scripts\team-init.cmd" $HOME\Projects\mein-projekt
 ```
 
 **Nur eine Bahn installieren?** `--nur-bash` bzw. `--nur-pwsh` (PowerShell:
-`-NurBash` / `-NurPwsh`). Das Projekt bekommt dann statt 30 Entrypoints nur
-die zehn der gewählten Bahn. Es ist eine **Abwahl**, keine Empfehlung — der
-Grund steht im Kasten darunter. Sie ist keine Einbahnstraße: Ein späteres
-`--update` *ohne* Schalter macht das Projekt wieder vollständig, samt der
-fehlenden Konfiguration.
+`-NurBash` / `-NurPwsh`). Das Projekt bekommt dann nur die Befehle der
+gewählten Bahn. Es ist eine **Abwahl**, keine Empfehlung — der Grund steht
+im Kasten darunter. Sie ist keine Einbahnstraße: `--update --beide-bahnen`
+(PowerShell: `-Update -BeideBahnen`) macht das Projekt wieder vollständig,
+samt der fehlenden Konfiguration. Ein `--update` ohne Schalter hält die eine
+Bahn (`Kit-BL-147`).
 
 > **Beide Installer schreiben BEIDE Konfigurationen** — `team.config.sh` *und*
 > `team.config.ps1`, aus denselben neun Antworten. Das gilt auch für
@@ -646,8 +647,8 @@ Ein bestehendes Projekt auf eine neue Kit-Version heben: `--update`. Nie
 
 ```bash
 # Linux und WSL — auf der Maschine
-bash ~/Source/team-kit/bash/kit-einrichten.sh --nur-pruefen   # → "Alles grün", Exit 0 *
-cd ~/Source/team-kit && bash bash/kit-test.sh                    # → 11/11, dauert ein paar Minuten
+bash ~/Projects/team-kit/bash/kit-einrichten.sh --nur-pruefen   # → "Alles grün", Exit 0 *
+cd ~/Projects/team-kit && bash bash/kit-test.sh   # → 11/11, rund zehn Minuten (ohne pytest-xdist eine halbe Stunde)
 
 # im Zielprojekt
 ./team-test.sh                                           # Infrastruktur-Tests
@@ -739,7 +740,7 @@ installiert, wie komme ich dazu?"* — steht in der [FAQ](faq.md).
 | `The term 'claude' is not recognized` | `claude` ist ein `.cmd`-Shim; PATH-Änderung hat die laufende Shell nicht erreicht | **Neue** pwsh-Sitzung öffnen. **Das ist KEIN Auth-Fehler** — nicht verwechseln. Bleibt es dabei: [FAQ](faq.md#sie-ist-installiert-der-lauf-findet-sie-trotzdem-nicht) |
 | `python` öffnet den Microsoft Store | Store-Platzhalter statt Interpreter | Echtes Python installieren; Gegenprobe `python -c "print(1)"` |
 | Werkzeuge und Suite ein Vielfaches langsamer, Rollen reißen ihre Fristen — ein einzelnes `python -c pass` braucht über eine halbe Sekunde | Etwas hält jeden Python-Start auf, und das Kit startet für jedes Werkzeug einen, viele Suiten einen je Test. Zwei bekannte Ursachen: **AMD Software** (`RadeonSoftware.exe`) führt `python.exe` in ihrer Spieleliste und öffnet bei jedem Start ihre Datenbank — im Feld 0,35 bis 1,5 s je Start, die Suite 55 statt 5½ Minuten; das trifft auch eine Maschine, deren Prozessor nur eine eingebaute AMD-Grafik hat (**BL-361**). Und der Virenscan je gestartetem Prozess (**BL-232**) | Prüfen: `Measure-Command { python -c pass }` und `Get-Process RadeonSoftware`; [`pruefe-windows.ps1`](../pwsh/pruefe-windows.ps1) misst es selbst und nennt eine laufende AMD Software auch bei schnellem Start — sie bremst zeitweise, und eine Messung sieht nur den Moment. Abhilfe: AMD Software beenden, ihre Autostart-Aufgaben `StartCN` und `StartDVR` als Administrator abschalten (ein AMD-Update holt sie zurück) oder nur den Treiber installieren. Beim Virenscan hilft nur eine Ausnahme, und die entscheidet der Betreiber der Maschine, nicht das Kit |
-| `ModuleNotFoundError: No module named 'fcntl'` — bei `team-test.cmd` als Wand von Sammelfehlern, sonst bei jedem Kostenbefehl | `fcntl` ist ein POSIX-Modul; `kosten.py` importierte es ungeschützt und war unter Windows deshalb gar nicht ladbar (**BL-125**) | Im Kit behoben. Klon aktualisieren, dann `install.ps1 <ziel> --update` — die Datei liegt im Projekt unter `team/tools/` |
+| `ModuleNotFoundError: No module named 'fcntl'` — bei `team-test.cmd` als Wand von Sammelfehlern, sonst bei jedem Kostenbefehl | `fcntl` ist ein POSIX-Modul; `kosten.py` importierte es ungeschützt und war unter Windows deshalb gar nicht ladbar (**BL-125**) | Im Kit behoben. Klon aktualisieren, dann `install.ps1 <ziel> -Update` — die Datei liegt im Projekt unter `team/tools/` |
 | `Could not find file '…'` bei einem relativen Pfad | Ein Skript hat `Set-Location` gesetzt, aber `[System.IO.File]` folgt dem **Prozess**-Arbeitsverzeichnis, nicht der PowerShell-Position | Im Kit behoben (`Team-Pfad` in [`team/lib.psm1`](../pwsh/lib.psm1)); tritt eigener Code darauf, dieselbe Auflösung nutzen |
 | `.cmd` verhält sich sporadisch falsch (Labels, `goto`) | Batch-Datei mit reinem LF | `.gitattributes` erzwingt CRLF; ein Klon von vor dieser Regel: `git rm --cached -r .` und `git reset --hard` |
 | Sperre greift nicht / Lauf hängt | Klon auf Netzlaufwerk oder in einem Sync-Ordner (OneDrive) | Auf ein lokales Laufwerk verlegen. Unter Windows 11 Enterprise kann das Benutzerprofil per Richtlinie nach OneDrive umgeleitet sein |

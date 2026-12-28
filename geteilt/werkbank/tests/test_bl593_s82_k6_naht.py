@@ -139,8 +139,7 @@ def test_das_briefing_sagt_es():
     if not briefing.is_file():
         pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("nimmt sie in der Schnittstelle den Zustand, mit dem sie beginnt, als letztes Argument, mit dem Anfang als "
-            "Vorgabe") in text and "(Kit-BL-593)" in text
+    assert "nimmt sie den Zustand, mit dem sie beginnt, als letztes Argument, mit dem Anfang als Vorgabe" in text
 
 
 # --- (2) was der Testschreiber liest ----------------------------------------------------------------------------------

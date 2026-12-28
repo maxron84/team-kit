@@ -132,12 +132,3 @@ def test_ein_lauf_im_normalen_gang_ohne_meldung(tmp_path, capfd):
                                        "kaskade": 2, "eingabe": (3, "A"), "art": "frankfix"})
     assert code == 0 and "Die Meldung im Terminal" not in fahrer.hinweise_abholen()[0]
     assert "werkbank: alles gut\n" in capfd.readouterr().err
-
-
-def test_das_briefing_sagt_es():
-    briefing = KIT / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("ist er ein Halt, suchst du die Ursache. Die Meldung aus dem Terminal steht dabei: Mit ihr suchst du, "
-            "nicht im Code des Kits (Kit-BL-579).") in text

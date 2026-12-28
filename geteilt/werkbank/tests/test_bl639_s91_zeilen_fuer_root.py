@@ -123,7 +123,7 @@ def _abschnitt():
     if not HOWTO.is_file():
         pytest.skip("das Howto liegt nur im Kit")
     howto = HOWTO.read_text(encoding="utf-8")
-    return howto.split("### MariaDB: installieren, einrichten, abschalten, löschen\n", 1)[1].split("\n## 3. ", 1)[0]
+    return howto.split("### MariaDB: installieren, einrichten, abschalten, löschen\n", 1)[1].split("\n### ", 1)[0]
 
 
 @pytest.mark.parametrize("zeile", [

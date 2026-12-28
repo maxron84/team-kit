@@ -2,22 +2,42 @@
 
 Schritt für Schritt, von einem leeren Ordner bis zur ersten fertigen Kaskade.
 Alles läuft auf deiner Maschine, mit dem lokalen Modell; Claude Code brauchst
-du dafür nicht. Stand: Kit nach Welle S56, mit einer Übersicht vorn, Tipps zur Laufzeit und der Einrichtung in einem Rutsch (2026-12-20).
+du dafür nicht.
 
 Ersetze überall `NAME` durch den Namen deines Projekts (ein Wort, klein, etwa
 `haus-assistent`) und `THEMA` durch das Thema der Kaskade (etwa `systemstand`).
+Viele Befehle hier enden mit `; echo "Exit $?"`. Dann steht am Ende eine Zahl:
+`Exit 0` heißt, es hat geklappt; jede andere sagt, was los war
+([Was die Exit-Zahl sagt](#auf-einen-blick)).
+
+## Inhalt
+
+| Du willst | Dann lies |
+|---|---|
+| wissen, wo du gerade stehst und was als Nächstes kommt | [Auf einen Blick](#auf-einen-blick) |
+| ein Wort nachschlagen | [Wörter](#wörter) |
+| deinen Rechner einrichten, einmal | [0. Einmal je Maschine](#0-einmal-je-maschine) |
+| ein Projekt anlegen, oder eins löschen und neu beginnen | [1. Den Ordner anlegen](#1-den-ordner-anlegen) |
+| das Kit installieren, die vier Fragen beantworten | [2. Das Kit installieren](#2-das-kit-installieren) |
+| deine Vorgaben („Specs“) ändern | [Deine Vorgaben ändern](#deine-vorgaben-ändern-auch-mitten-im-projekt) |
+| Cline einstellen, den Berater starten | [5. Cline einrichten](#5-cline-einrichten-einmal) |
+| eine Kaskade fahren, ausprobieren, einen Fehler beheben lassen | [6. Eine Kaskade](#6-eine-kaskade) |
+| ein anderes Modell, OpenRouter, Stromkosten, alle Befehle | [7. Tipps zur Laufzeit](#7-tipps-zur-laufzeit) |
+| Hilfe, weil etwas hakt | [8. Wenn etwas hakt](#8-wenn-etwas-hakt) |
+| nachlesen, was in deiner Sprache gilt (Abschnitt 9) | [JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser) · [PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server) · [MariaDB](#mariadb-installieren-einrichten-abschalten-löschen) · [Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) · [Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen) |
 
 ## Auf einen Blick
 
 Neu hier? Dann fang bei Abschnitt 0 an. Steckst du mitten in einer Kaskade,
-steht hier, wo du bist und was als Nächstes kommt.
+steht hier, wo du bist und was als Nächstes kommt. Als Bild, auf einer Seite:
+[So arbeitet das local kit](diagramm-local-kit.md).
 
 **Wer was macht**
 
 | Wer | Wo | Was |
 |---|---|---|
 | **Du** | in Cline und im Terminal | Du entscheidest; jeden Lauf gibst du frei oder startest ihn selbst. |
-| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. Nach jeder Kaskade lässt er dich ausprobieren, was gebaut ist (Abschnitt 6, Schritt 7). Vor jeder seiner Antworten stehen Datum und Uhrzeit. |
+| **Der Berater** | Cline in VSCodium, in deinem Projekt | Er plant mit dir und beantwortet die Fragen des Abschlusses. Auf deine Freigabe fährt er die Läufe selbst (unten, „Der Berater fährt selbst“), sonst gibt er dir jeden Befehl fertig zum Kopieren. Nach jeder Kaskade lässt er dich ausprobieren, was gebaut ist (Abschnitt 6, Schritt 5). Vor jeder seiner Antworten stehen Datum und Uhrzeit. |
 | **Die Rollen** | im Loop, nach deinem Befehl | Der Architekt plant, Ralph baut, Harry und Marv suchen Fehler, Frank behebt sie, Axel ermittelt, was Frank nicht schafft. |
 
 Fehler im Kit selbst meldest du mit `./kit-melden.sh`; die behebt, wer das Kit
@@ -32,34 +52,21 @@ pflegt.
    neue Aufgabe mit „Weiter mit K<N>.“ und der Exit-Zahl, etwa „Weiter mit K1, Exit 0.“ Der Berater liest
    den Stand selbst und sagt dir, was als Nächstes kommt. Starten musst du ihn
    dafür nicht: Cline tippt den Befehl selbst in das Terminal des Beraters, so
-   wie du es tätest; die Ausgabe steht dort, und Strg+C beendet ihn dort. Das
-   Terminal des Beraters ist das, in dem er zuletzt lief: Beim Start zieht er
-   dort von selbst in tmux (Abschnitt 5). Ist es zu, etwa nach einem Neustart
-   von VSCodium, oder kennt Cline es noch nicht, etwa gleich nach einem Update,
-   gilt das einzige Terminal mit tmux in deinem Projekt als seins. Ein
-   Beispiel: Unten hast du zwei Terminals, eins mit grüner Leiste (das ist
-   tmux) und eins ohne, in dem du ausprobierst. Dann startet Cline den Berater
-   in dem mit der grünen Leiste. Hast du zwei mit grüner Leiste, rät Cline
-   nicht. In ein anderes Terminal tippt Cline nie. Geht das nicht, hält Cline
-   deine Nachricht an: Dort steht dann
-   „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
-   und darunter „Aborted“. Das heißt: Berater starten mit
-   `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
-   einmal schicken. Steht dort „Aborted“, obwohl Cline den Befehl getippt hat,
-   ging der Berater gleich wieder aus; den Grund zeigt das Terminal.
+   wie du es tätest. Steht in Cline „Aborted“, ging das nicht; was dann hilft,
+   steht in Abschnitt 5, „Wenn Cline den Berater nicht startet“.
 3. **Wo du stehst**, zeigt jederzeit, auch ohne Berater:
    `python3 team/werkbank/werkbank.py stand`. Was der Strom bisher gekostet hat,
    zeigt `python3 team/werkbank/werkbank.py strom` (Abschnitt 7, „Was der Strom
    kostet“).
 
-**Der Berater fährt selbst** (seit Welle S37 des Kits)
+**Der Berater fährt selbst**
 
 Bevor ein Lauf ansteht, fragt dich der Berater, ob er ihn selbst fährt. Du
 antwortest mit A, B oder C:
 
 - **A** (oder „ja“): Er fährt die Kaskade durch, Lauf für Lauf bis zum
   gebuchten Abschluss, und hält nur an, wenn er dich braucht. Danach legt er
-  dir vor, was du ausprobierst (Abschnitt 6, Schritt 7).
+  dir vor, was du ausprobierst (Abschnitt 6, Schritt 5).
 - **B**: Er fährt nur diesen einen Lauf und fragt vor dem nächsten wieder.
 - **C**: Du fährst ihn selbst, wie bisher (die drei Regeln oben).
 
@@ -69,7 +76,7 @@ Was du dann siehst:
   mit „Exit N“ am Ende. Du musst nichts beenden und nichts kopieren.
 - In Cline steht derweil „API Request“: Der Berater wartet, bis der Lauf zu
   Ende ist. Dann liest er Exit und Verlauf und macht weiter.
-- Hält ein Lauf an, gilt dein A weiter (Welle S72): Der Berater sucht die
+- Hält ein Lauf an, gilt dein A weiter: Der Berater sucht die
   Ursache, richtet, was er richten darf, sagt dir in einem Satz, was war, und
   fährt denselben Befehl noch einmal, ohne dich zu fragen. Etwa: „Der Plan
   hielt an, weil ein Text im Auftrag anders stand als im Code. Ich habe den
@@ -79,7 +86,7 @@ Was du dann siehst:
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
   Ging im Lauf vor deinem Strg+C schon etwas schief, sagt er dir das zuerst
-  (Welle S82), etwa: „Vor deinem Strg+C ging im Lauf einiges schief: Viermal
+ , etwa: „Vor deinem Strg+C ging im Lauf einiges schief: Viermal
   kam vom Modell keine Antwort, zusammen 22 Minuten, und der Test für Stufe 3
   ließ sich einmal gar nicht schreiben.“ Dann weißt du: Der Lauf war nicht
   nur langsam, er kam nicht voran. Ein neuer Lauf mit demselben Kit hängt
@@ -87,7 +94,7 @@ Was du dann siehst:
 - Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
   dem Berater zwischendurch etwas anderes, fragt er vor dem nächsten Lauf
   wieder.
-- **Jede neue Kaskade beginnt mit dieser Frage** (Welle S91), jeder Frank-Fix
+- **Jede neue Kaskade beginnt mit dieser Frage**, jeder Frank-Fix
   auch. Es zählt nur deine Antwort darauf. Ein Beispiel: Der Berater fragt
   „Wie soll die Liste sortiert sein?“, du antwortest A. Damit ist die
   Sortierung entschieden, gestartet wird noch nichts. Erst wenn er fragt „Soll
@@ -99,18 +106,19 @@ Was du dann siehst:
 
 **Der Kreislauf einer Kaskade**
 
-| Schritt | Berater | Was du tust | Gut ist |
+| Schritt | Berater, wenn du selbst fährst | Was du tust | Gut ist |
 |---|---|---|---|
 | 1. Auftrag | an | Sag ihm, was du willst. Er fragt mit A, B und C nach und schreibt den Auftrag. | Auftrag committet |
-| 2. Plan | aus | `./architekt.sh plan … && ./architekt.sh aushaertung …`, ein Befehl, 30 bis 50 Minuten | Exit 0 |
-| 3. Gegenlesen | an | „Weiter mit K<N>, Exit 0.“ Er liest Plan und Sequenz gegen den Auftrag und committet sie. | Plan committet |
-| 4. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, rund eine Stunde | Exit 46 oder 0 |
-| 5. Abschluss | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …`; Doc und Fragen committet er | Exit 0 |
-| 6. Kosten buchen | egal | `./team-status.sh --rollen-abschluss …` samt Commit des Ledgers, eine Zeile vom Berater | `git status` leer |
-| 7. Ausprobieren | an | Er legt dir kurze Schritte vor, du probierst sie im Terminal aus und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später). Erst danach beginnt die nächste Kaskade. | Antwort committet |
+| 2. Plan | aus, danach an | `./architekt.sh plan … && ./architekt.sh aushaertung …`, ein Befehl, meist fünf bis zwanzig Minuten. Danach „Weiter mit K<N>, Exit 0.“: Er liest den Plan gegen den Auftrag und committet ihn. | Plan committet |
+| 3. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, zehn Minuten bis einige Stunden, je nach Zahl der Stufen | Exit 46 oder 0 |
+| 4. Abschluss samt Kosten | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …`. Zuletzt bucht eine Zeile von ihm die Kosten. | `git status` leer |
+| 5. Ausprobieren | an | Er legt dir kurze Schritte vor, du probierst sie im Terminal aus und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später). Erst danach beginnt die nächste Kaskade. | Antwort committet |
 
-Die Befehle im Einzelnen stehen in Abschnitt 6. Der Berater gibt sie dir mit
-dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
+Fährt der Berater die Läufe (A oder B, oben), bleibt er immer an, und du
+beendest nichts. Dieselben fünf Schritte nennt auch
+`python3 team/werkbank/werkbank.py stand`. Die Befehle im Einzelnen stehen in Abschnitt 6. Der Berater
+gibt sie dir mit dem richtigen Namen der Kaskade, in einem Block mit
+„Jetzt du:“.
 
 **Was die Exit-Zahl sagt** (bei `./architekt.sh` und am Ende des Baus)
 
@@ -124,7 +132,8 @@ dem richtigen Namen der Kaskade, in einem Block mit „Jetzt du:“.
 | 2 | falsch bedient, es lief nichts | Befehl prüfen, den Berater fragen |
 | 130 | Du hast abgebrochen (Strg+C). | den Befehl noch einmal fahren |
 
-Alle Zahlen erklärt `TEAM.md` im Projekt.
+Endet der Bau mit **Exit 44**, ist gebaut, aber ein Test ist rot: Berater
+starten, „Weiter mit K<N>, Exit 44.“ Alle Zahlen erklärt `TEAM.md` im Projekt.
 
 **Wie der Berater antwortet.** Ist eine Antwort länger, bekommst du sie
 zweimal: oben „Kurz und für Dummies“ in wenigen Zeilen, darunter
@@ -174,7 +183,24 @@ hast, bleibt liegen, und der Installer nennt es.
 
 Danach startest du den Berater neu, in einer neuen Aufgabe.
 
+### Wörter
+
+| Wort | Heißt hier |
+|---|---|
+| Kaskade | ein Durchgang von Auftrag bis Ausprobieren; danach kann dein Programm eine Sache mehr |
+| Stufe | ein kleiner Schritt darin, mit eigenem Test und eigenem Commit |
+| Commit | ein gesicherter Stand in Git; man kann jederzeit zu ihm zurück |
+| Abnahmetest | ein Test, der vor dem Bau rot ist und danach grün sein muss: So merkt das Kit, dass die Stufe wirklich etwas kann |
+| Aushärtung | der letzte Blick auf den Plan; sie schreibt auch die Sequenz |
+| Sequenz | das Skript, das eine Kaskade baut, prüft und abschließt |
+| Fund, Beutebuch | ein Fehler, den Harry oder Marv mit einem Test belegt haben; das Beutebuch (`plans/beutebuch.md`) ist die Liste davon |
+| Ledger, Domäne | das Kassenbuch der Kaskaden (`.budget-ledger`) und das Konto darin, meist `produkt` |
+| Handabnahme | du probierst aus, was gebaut ist, und antwortest mit A, B oder C |
+| Token, Fenster | Token sind die Stücke, in denen ein Modell liest und schreibt; das Fenster sagt, wie viele es auf einmal im Blick hat |
+
 ## 0. Einmal je Maschine
+
+Zum ersten Mal hier? Unter der Tabelle steht der Weg Schritt für Schritt.
 
 | Was du brauchst | So prüfst du es |
 |---|---|
@@ -184,22 +210,77 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` (ein anderes Modell oder vLLM: Abschnitt 7, „Ein anderes Modell“) | `lms ls` |
 | Für ein Produkt in Bash `shellcheck`, in Python `ruff` | `shellcheck --version` oder `ruff --version` |
 | Für ein Produkt in JavaScript (eine Seite im Browser) Node.js 20 oder neuer: Die Tests rufen den Code über Node auf | `node --version` |
-| Für ein Produkt in PHP (Seiten auf dem Server) PHP 8.4 mit dem Treiber für MariaDB und MariaDB selbst (Abschnitt 2, „Ein Projekt in PHP mit MariaDB“) | `php -m \| grep pdo_mysql` und `mariadb --version` |
-| Für ein Produkt in Flutter (eine App für Handy und Browser) das Flutter SDK, es bringt Dart mit (Abschnitt 2, „Ein Projekt in Flutter“) | `flutter --version` |
+| Für ein Produkt in PHP (Seiten auf dem Server) PHP 8.4 mit dem Treiber für MariaDB und MariaDB selbst (Abschnitt 9, „Ein Projekt in PHP mit MariaDB“) | `php -m \| grep pdo_mysql` und `mariadb --version` |
+| Für ein Produkt in Flutter (eine App für Handy und Browser) das Flutter SDK, es bringt Dart mit (Abschnitt 9, „Ein Projekt in Flutter“) | `flutter --version` |
 | VSCodium mit der Erweiterung Cline | – |
 | Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
-| Freiwillig, unter Linux: `pytest-xdist` (unter Debian `sudo apt install python3-pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update etwa zwei Minuten, bei einer App in Flutter gut drei, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts |
-| Das Kit unter `~/Projects/team-kit` | – |
-| Git kennt deinen Namen | `git config --global user.name` |
+| `pytest`: Damit laufen alle Tests, in jeder Sprache | `python3 -m pytest --version` |
+| Freiwillig, unter Linux: `pytest-xdist` (das Paket `python3-pytest-xdist` von Debian). Damit dauert der Selbsttest bei Einrichtung und Update etwa zwei Minuten, bei einer App in Flutter gut drei, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts |
+| Das Kit unter `~/Projects/team-kit` | `ls ~/Projects/team-kit` |
+| Git kennt deinen Namen | `git config --global user.name` zeigt ihn |
 
 **Was root darf, machst du selbst.** Das Kit bekommt nie Root-Rechte; es ruft
-weder `sudo` noch `su`. Wo diese Anleitung etwas als root installiert, steht
-`sudo` davor. Darf dein Benutzer kein sudo (unter Debian, wenn root bei der
-Installation ein eigenes Passwort bekam; `groups` zeigt dann kein `sudo`),
-nimmst du `su`, und su fragt nach dem Passwort von root: Aus
-`sudo apt install tmux` wird `su - -c "apt install tmux"`. Den Strich hinter
-`su` braucht `apt`: Ohne ihn findet es einen Teil seiner Programme nicht und
-bricht ab.
+weder `sudo` noch `su`. Wo diese Anleitung etwas als root installiert, steht die
+Zeile mit `su`: Du tippst sie, und `su` fragt nach dem Passwort von root. Den
+Strich hinter `su` braucht `apt`; ohne ihn findet es einen Teil seiner Programme
+nicht und bricht ab. Darf dein Benutzer `sudo` (unter Ubuntu üblich; `groups`
+zeigt dann `sudo`), geht es kürzer, und gefragt wird nach deinem eigenen
+Passwort: Aus `su - -c "apt install tmux"` wird `sudo apt install tmux`.
+
+### Zum ersten Mal auf diesem Rechner (Linux)
+
+Einmal, in dieser Reihenfolge. Was schon da ist, überspringst du.
+
+1. **Die Programme aus Debian**, als root:
+
+   ```bash
+   su - -c "apt install -y git tmux shellcheck pipx python3-pytest python3-pytest-xdist"; echo "Exit $?"
+   ```
+
+   Für ein Produkt in Python dazu `ruff`, ohne root; Debian hat kein Paket
+   dafür. Danach öffnest du ein neues Terminal:
+
+   ```bash
+   pipx install ruff && pipx ensurepath; echo "Exit $?"
+   ```
+
+2. **Dein Name in Git.** Jeder Commit trägt ihn; ohne ihn nimmt Git keinen an:
+
+   ```bash
+   git config --global user.name "Dein Name" && git config --global user.email "du@example.org"; echo "Exit $?"
+   ```
+
+3. **Das Kit holen:**
+
+   ```bash
+   git clone https://github.com/maxron84/team-kit.git ~/Projects/team-kit; echo "Exit $?"
+   ```
+
+   Eine neuere Fassung holst du später mit `git -C ~/Projects/team-kit pull`.
+   In dein Projekt kommt sie erst mit einem Update (oben, „Ein Update des
+   Kits“).
+4. **LM Studio** von [lmstudio.ai](https://lmstudio.ai) installieren und einmal
+   öffnen. Such darin nach `ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF` und lade
+   `Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf` (12 GB) und die Datei, die mit `mmproj`
+   beginnt (1 GB; damit sieht der Berater Bilder). Das `mtp` im Namen ist
+   wichtig: Ohne diesen Teil gibt es den schnellen Turbo nicht.
+5. **Die zwei Einträge des Kits.** Das Kit nutzt dasselbe Modell auf zwei
+   Arten: mit großem Fenster (72K) für den Berater und den Plan, und als Turbo
+   (44K) für kleine Aufträge. Beide Einstellungen liegen im Kit; kopier sie zu
+   LM Studio:
+
+   ```bash
+   mkdir -p ~/.lmstudio/hub/models && cp -r ~/Projects/team-kit/doku/lmstudio/lokal ~/.lmstudio/hub/models/; echo "Exit $?"
+   ```
+
+   Zur Probe: `~/.lmstudio/bin/lms ls` zeigt danach
+   `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo`.
+   Fehlt einer, schließ LM Studio ganz und öffne es wieder.
+6. **VSCodium** von [vscodium.com](https://vscodium.com) installieren, darin
+   unter „Erweiterungen“ nach „Cline“ suchen und es installieren. Eingestellt
+   wird Cline in Abschnitt 5.
+
+Weiter geht es mit Abschnitt 1.
 
 ## 1. Den Ordner anlegen
 
@@ -238,7 +319,7 @@ Installieren etwas schiefging, gehst du so vor:
    ```
 
 4. Hatte das Projekt eine Datenbank in MariaDB, lösch auch sie. Die Zeile dafür
-   steht in Abschnitt 2, „MariaDB: installieren, einrichten,
+   steht in Abschnitt 9, „MariaDB: installieren, einrichten,
    abschalten, löschen“. Heißt das neue Projekt wie das alte, geht es auch
    ohne: Das Kit richtet die Datenbank dann neu ein, die alten Daten bleiben
    aber darin.
@@ -301,7 +382,7 @@ Einrichtung selbst. Am Ende steht „✓ Committet“ und der Befehl für den Be
 (Abschnitt 5). Der Selbsttest prüft das Kit mit seinen eigenen Tests, mehreren
 tausend; du siehst den Fortschritt. Unter Linux mit `pytest-xdist` (Abschnitt 0)
 laufen sie auf bis zu acht Prozesse verteilt, höchstens auf der Hälfte der
-Kerne, damit du am Rechner weiterarbeiten kannst (Welle S89). Das dauert etwa
+Kerne, damit du am Rechner weiterarbeiten kannst. Das dauert etwa
 zwei Minuten, bei einer App in Flutter gut drei, denn dort bedient das Kit zur
 Probe echte kleine Apps; davor steht „Die Tests des Kits laufen auf mehrere
 Prozesse verteilt“. Tests für eine andere Sprache als deine überspringt es
@@ -342,8 +423,980 @@ Abschluss jeder Kaskade fragt danach. Beispiele:
 
 **Der Prüfbefehl** fährt alle Tests deines Projekts. Im local kit laufen die
 Tests immer mit pytest, auch wenn dein Programm in Bash geschrieben ist. Das
-`tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die rund
-5500 Tests des Kits unter `team/` ein.
+`tests` am Ende muss dabei sein: Ohne den Ordner sammelt pytest auch die
+mehreren tausend Tests des Kits unter `team/` ein.
+
+**Was in deiner Sprache gilt,** steht hinten in Abschnitt 9:
+[JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser),
+[PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server),
+[MariaDB](#mariadb-installieren-einrichten-abschalten-löschen),
+[Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) und
+[Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen).
+Für PHP und Flutter installierst du dort zuerst, was dein Rechner dafür braucht.
+Python und Bash brauchen nichts Eigenes.
+
+## 3. Nachsehen, was eingetragen ist
+
+Öffne den Ordner in VSCodium: unter Linux `codium ~/Projects/NAME`, unter
+Windows `codium $HOME\Projects\NAME`. Oben in der `AGENTS.md` steht dann zum
+Beispiel:
+
+| Zeile | Beispiel |
+|---|---|
+| Zweck | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
+| Technik | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
+| Prüfbefehl | `python3 -m pytest -q tests` |
+| Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |
+
+Hast du beim Zweck nur Enter gedrückt, steht dort ein `TODO`; der Installer
+sagt es dir am Ende. Trag den Satz in der Zeile Zweck ein, speichere und
+committe. Unter Linux:
+
+```bash
+git -C ~/Projects/NAME commit -am "docs: Zweck eingetragen"; echo "Exit $?"
+```
+
+Unter Windows:
+
+```powershell
+git -C $HOME\Projects\NAME commit -am "docs: Zweck eingetragen"; "Exit $LASTEXITCODE"
+```
+
+### Deine Vorgaben ändern, auch mitten im Projekt
+
+In der `AGENTS.md` stehen deine Vorgaben, die „Specs“: wofür das Programm da
+ist, womit es gebaut wird und welche Regeln immer gelten. **Am einfachsten sagst
+du es dem Berater**, in deinen Worten, als Nachricht in Cline:
+
+| Du sagst zum Beispiel | Das trägt er ein |
+|---|---|
+| „Ändere die Specs: Mobile First statt Web.“ | beim Zweck: für das Handy; als Regel: Das Handy geht vor, der Browser ist nur zum Ausprobieren |
+| „Die Schrift muss ab jetzt immer groß sein, die App ist für meine Eltern.“ | beim Zweck: für wen; als Regel: überall große Schrift |
+| „Ab jetzt heißt es überall Aufgabe, nie Posten.“ | als Regel: das Wort, das der Mensch liest |
+
+Das Wort „Specs“ oder „Vorgaben“ ist nicht nötig, es sagt ihm aber sofort, was
+du meinst. Du kannst es auch an ein „Weiter.“ anhängen. Er trägt es ein, sichert
+es und sagt dir in einem Satz, was jetzt dort steht. Ab dann gilt es für jede
+Kaskade, auch in einer neuen Aufgabe: Das Kit gibt es dem Modell beim Planen, beim
+Prüfen und beim Beheben von Fehlern jedes Mal selbst mit. Was schon gebaut ist,
+ändert sich dadurch nicht von selbst: Er fragt dich, ob die nächste Kaskade es
+anpasst.
+
+Eine einzelne neue Sache, etwa „Ich möchte Aufgaben umsortieren können“, ist
+keine Vorgabe, sondern die nächste Kaskade. Auch das sagst du ihm einfach; er
+fragt nach und schreibt den Auftrag.
+
+Von Hand geht es auch. Danach committest du genauso wie oben, mit einer
+passenden Nachricht:
+
+| Du willst | Datei | Was du änderst |
+|---|---|---|
+| Zweck, Technik oder Auslieferung anders | `AGENTS.md` | die Zeile in der Tabelle oben |
+| ein Programm in Bash statt in Python | `werkbank.toml` | unter `[techstack]`: `stack = "bash"`; dazu in `AGENTS.md` die Technik |
+
+## 4. Wenn der Installer nicht selbst committet hat
+
+Steht am Ende statt „✓ Committet“ der Satz „Committen, genau das, was die
+Einrichtung angelegt hat“ mit zwei Zeilen, die mit `git -C` beginnen, führ
+diese beiden Zeilen aus. Das passiert, wenn im Ordner vorher schon etwas
+geändert war; der Installer nennt darunter die Datei. Steht sie unter „Im
+Commit, aber schon VORHER geändert“, prüfst du, ob deine Änderung mit hinein
+soll. Danach muss `git status --short` leer sein. Erst dann starten die
+Rollen: Eine Datei, die nicht committet ist, hält der Wächter für einen
+Übergriff.
+
+## 5. Cline einrichten (einmal)
+
+Im Terminal von VSCodium, aus dem Projekt:
+
+```bash
+python3 team/werkbank/werkbank.py consultant
+```
+
+Das lädt das Modell, startet einen Vermittler und zeigt die Einstellungen für
+Cline. Lass dieses Terminal laufen: Es ist das Terminal des Beraters. Zuerst
+zieht der Befehl darin in tmux um, in die Sitzung `berater-NAME`; du siehst
+dann unten eine grüne Leiste. Geht der Berater aus, etwa nach 30 Minuten ohne
+Anfrage, startet Cline ihn dort wieder (Regel 2 oben). Zum Ausprobieren nimmst
+du ein zweites Terminal. Starte darin kein tmux, dann hält Cline es nie für das
+des Beraters. Fehlt tmux, sagt der Befehl es; dann einmal
+`su - -c "apt install -y tmux"`. In Cline, unter den Einstellungen, für
+**Act** und für **Plan**:
+
+| Feld | Wert |
+|---|---|
+| API Provider | OpenAI Compatible |
+| Base URL | `http://127.0.0.1:1235/v1` |
+| API Key | irgendein Wort, etwa `lokal` |
+| Model ID | `lokal/qwen3.8-27b-gsq-rco-72k` |
+| Context Window Size | `73728` |
+
+Dann in Cline eine neue Aufgabe beginnen, etwa mit „Hallo, wo stehen wir?“.
+Cline ist hier der **Berater**: Er liest sein Briefing
+(`.clinerules/consultant.md`) und `AGENTS.md` von selbst.
+
+### Wenn Cline den Berater nicht startet
+
+1. **In welches Terminal Cline tippt.** Das Terminal des Beraters ist das, in
+   dem er zuletzt lief; die Ausgabe steht dort, und Strg+C beendet ihn dort.
+   Ist es zu, etwa nach einem Neustart von VSCodium, oder kennt Cline es noch
+   nicht, etwa gleich nach einem Update, gilt das einzige Terminal mit tmux in
+   deinem Projekt als seins. Ein Beispiel: Unten hast du zwei Terminals, eins
+   mit grüner Leiste (das ist tmux) und eins ohne, in dem du ausprobierst. Dann
+   startet Cline den Berater in dem mit der grünen Leiste. Hast du zwei mit
+   grüner Leiste, rät Cline nicht. In ein anderes Terminal tippt Cline nie.
+2. **Cline zeigt „Aborted“.** Dann hält Cline deine Nachricht an: Dort steht
+   „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
+   und darunter „Aborted“. Das heißt: Berater starten mit
+   `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
+   einmal schicken. Steht dort „Aborted“, obwohl Cline den Befehl getippt hat,
+   ging der Berater gleich wieder aus; den Grund zeigt das Terminal.
+
+## 6. Eine Kaskade
+
+Eine Kaskade baut **eine** Sache. Der Berater hilft dir; Rollen und Läufe
+startest du selbst im Terminal, oder er fährt sie auf deine Freigabe (oben,
+„Der Berater fährt selbst“). Dann entfällt alles, was hier vom Beenden des
+Beraters steht.
+
+**Wichtig:** Das Modell kann immer nur einer nutzen. Vor jedem Lauf (Plan,
+Aushärtung, Bau, Abschluss) beendest du den Berater mit **Strg+C** in seinem
+Terminal; danach startet ihn deine nächste Nachricht in Cline (Regel 2), sonst
+startest du ihn wieder (Abschnitt 5, der Befehl genügt).
+
+1. **Auftrag:** Erzähl dem Berater, was du willst. Er fragt nach, mit
+   Antworten A, B und C, und schreibt den Auftrag nach
+   `plans/team-kaskade-1-THEMA/auftrag.md`. Committen tut er ihn selbst.
+
+   **Vor der ersten Kaskade** sagt er dir zuerst in höchstens fünf Punkten,
+   was du danach mit dem Programm tun kannst, und fragt, ob das so stimmt. Das
+   sieht etwa so aus:
+
+   > Wir sind ganz am Anfang, es gibt noch keinen Code. Nach der ersten
+   > Kaskade kannst du mit der App:
+   >
+   > 1. eintragen, was fehlt (Feld „Was fehlt?“, Knopf „Eintragen“)
+   > 2. abhaken, was im Wagen liegt, und den Haken wieder wegnehmen
+   > 3. einen Eintrag löschen
+   > 4. die App schließen, und beim nächsten Öffnen ist die Liste noch da
+   >
+   > **A** — genau so (empfohlen)<br>
+   > **B** — etwas anders
+
+   Du antwortest „A“ oder sagst in deinen Worten, was anders sein soll, etwa
+   „B, ich möchte noch die Menge dazu schreiben“. Erst danach schreibt er den
+   Auftrag. Nennst du dabei ein Handy oder den Emulator, sagt er gleich, mit
+   welchem Befehl das geht (Abschnitt 9, „Flutter und Android“).
+
+   **Fragt dein Programm einen Dienst im Netz ab** (etwa eine REST-API für
+   Wetter oder Sportdaten), braucht der Auftrag eine echte Antwort dieses
+   Dienstes. Sonst rät das Modell, wie die Antwort aussieht, die Tests prüfen
+   nur das Geratene, und erst dein Versuch mit dem echten Schlüssel zeigt den
+   Fehler. Der Berater sucht die Doku des Dienstes selbst im Netz, über
+   DuckDuckGo, ohne Konto und ohne Schlüssel, und zieht die Beispielantworten
+   heraus. Das sieht etwa so aus:
+
+   ```bash
+   python3 team/werkbank/werkbank.py suche wetter api antwort beispiel
+   python3 team/werkbank/werkbank.py doku https://docs.example.org/v1/wetter wetter
+   ```
+
+   Der erste Befehl zeigt Treffer mit Titel und Adresse, der zweite die
+   Beispielantworten einer Seite als JSON, gekürzt. Die ganze Seite legt er
+   als Text unter `notizen/doku/` ab. Findet er keine Beispielantwort, etwa
+   weil die Seite ihre Beispiele erst im Browser zeigt, gibt er dir einen
+   Befehl, etwa:
+
+   ```bash
+   curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "https://api.example.org/v1/wetter?ort=Bonn" > notizen/antwort.json; echo "Exit $?"
+   ```
+
+   Statt `DEIN_SCHLUESSEL` trägst du deinen Schlüssel ein; er landet in keiner
+   Datei des Projekts. Der Berater liest die Antwort und schreibt in den
+   Auftrag, welche Felder das Programm liest, genau wie der Dienst sie
+   schreibt, etwa:
+
+   ```json
+   {"ort": "Bonn", "temperatur": 21.5, "einheit": "C"}
+   ```
+
+   Fehlt die Antwort im Auftrag, hält `plan` an, bevor das Modell rechnet, und
+   sagt, was fehlt. Dieselbe echte Antwort bekommen auch Harry und Marv. Und
+   jeder neue Test wird neu geschrieben, wenn seine Attrappe Felder nennt, die
+   in der echten Antwort nicht vorkommen, etwa `standingGroups`, wo der Dienst
+   nur `table` kennt. Eine kaputte Antwort zeigt ein Test mit fehlenden oder
+   falsch belegten echten Feldern.
+
+   **Texte, die dein Programm ausgibt,** schreibt der Berater im Auftrag in
+   „…“, etwa „Liga bereit.“. `plan` prüft, dass jeder solche Text im Code des
+   Plans steht. Steht ein Wert darin, etwa eine Zahl oder ein Name, schreibt
+   er dafür einen Platzhalter, in geschweiften oder spitzen Klammern:
+   „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte>
+   Punkte“. Der Platzhalter steht für den Wert, wie auch immer er im Code
+   heißt; nur der Text drumherum muss Zeichen für Zeichen stimmen. Der Code
+   `print(f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte")` passt also.
+
+   **Ein Beispiel ist kein fester Text.** Rechnet der Code einen Wert erst
+   aus, etwa einen Preis als Text, steht dieser Text so in keinem Code: Die
+   Funktion setzt ihn aus Zahl, Komma und Eurozeichen zusammen. Dann schreibt
+   der Berater „etwa“ oder „z. B.“ direkt vor das „…“:
+
+   ```text
+   - `src/logik/preis.php`: `preis_text(int $cent): string` gibt den Preis
+     als Text aus, etwa „1.234,56 €“.
+   ```
+
+   Einen Text mit „etwa“ davor sucht `plan` nicht im Code; ob die Funktion
+   ihn trifft, prüft der Abnahmetest. `plan` erkennt ein
+   Beispiel auch daran, dass die Eingabe davorsteht: „123456 wird „1.234,56 €““
+   oder „`preis_text(5)` gibt „0,05 €““. In jedem anderen Satz hielte es ohne
+   „etwa“ an. Meint der Auftrag einen Text Zeichen für Zeichen, steht kein
+   „etwa“ davor. In PHP
+   zählt auch der Text einer Seite außerhalb von PHP, etwa
+   `<h1>Einkaufsliste</h1>`, wie eine Zeichenkette.
+2. **Plan und Aushärtung** (Berater beenden; meist fünf bis zwanzig Minuten,
+   bei vielen Stufen länger), ein Befehl:
+
+   ```bash
+   env -u OPENROUTER_API_KEY ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md && env -u OPENROUTER_API_KEY ./architekt.sh aushaertung plans/team-kaskade-1-THEMA.md; echo "Exit $?"
+   ```
+
+   `env -u OPENROUTER_API_KEY` davor heißt: Der Lauf sieht einen Schlüssel für
+   OpenRouter nicht, auch wenn du einen hast. So bleibt er sicher auf deinem
+   Rechner und kostet nichts.
+
+   Während des Laufs zeigt das Terminal jeden Schritt als Zeile mit Uhrzeit
+   und Stufe (INFO, WARNING, ERROR), dazu alle 30 Sekunden ein Lebenszeichen
+   des Modells. Die Aushärtung läuft nur nach einem grünen Plan und braucht
+   meist unter einer Minute. `Exit 0` heißt: Plan, Tests und Sequenz sind
+   geschrieben.
+
+   **Danach liest der Berater gegen.** Sag ihm „Weiter mit K1, Exit 0.“ Er liest
+   den Plan und die Sequenz gegen den Auftrag und committet sie. Ist der Plan
+   schlecht, richte ihn **nicht** von Hand: lieber neu planen, und was das Kit
+   falsch macht, meldest du mit `./kit-melden.sh`.
+3. **Bau** (Berater beenden; je nach Zahl der Stufen zehn Minuten bis einige
+   Stunden), ein Befehl:
+
+   ```bash
+   env -u OPENROUTER_API_KEY bash plans/team-kaskade-1-THEMA/sequenz.sh; echo "Exit $?"
+   ```
+
+   Ralph baut die Stufen, Harry und Marv suchen Fehler, Frank behebt sie, Axel
+   übernimmt, was Frank nicht schafft; nach dem Bau laufen alle Tests, zum
+   Schluss kommt der Abschluss. Hält
+   der Bau unterwegs an, fährt derselbe Befehl später ab der Stufe weiter, an
+   der er stand. Strg+C hält ihn an; die Modelle der Werkbank räumt er danach
+   noch weg.
+4. **Abschluss samt Kosten:** Endet der Bau mit Exit 46, ist das der normale Gang: Der
+   Abschluss hat Fragen an dich angelegt (`plans/kaskade-1-abschluss-fragen.md`);
+   Funde, die an dich gehen, stehen im Beutebuch (`plans/beutebuch.md`, Status
+   „an Mensch eskaliert“). Sag dem Berater „Weiter mit K1, Exit 46.“ Er
+   beantwortet die Fragen mit Belegen
+   (`python3 team/werkbank/werkbank.py fakten plans/team-kaskade-1-THEMA.md`),
+   und du entscheidest. Ein Punkt des Auftrags ist belegt, wenn ein Test ihn
+   prüft; die Belege nennen dafür je Stufe die Tests mit Namen, etwa
+   `test_cmd_spieltag_ohne_datenbank` für „spieltag ohne Datenbank meldet wie
+   stand“. Danach Berater beenden und:
+
+   ```bash
+   env -u OPENROUTER_API_KEY ./architekt.sh abschluss plans/team-kaskade-1-THEMA.md; echo "Exit $?"
+   ```
+
+   Das schreibt das Abschluss-Doc; Doc und Fragen committet der Berater.
+
+   **Zuletzt werden die Kosten gebucht,** und der Ledger wird im selben Befehl
+   committet. Die Zeile gibt dir der Berater, mit der Domäne aus `stand`, etwa:
+
+   ```bash
+   ./team-status.sh --rollen-abschluss 1 produkt && git add .budget-ledger && git commit -m "chore(budget): Kosten Kaskade 1 gebucht"; echo "Exit $?"
+   ```
+
+   Danach ist `git status` leer, und es folgt Schritt 5.
+5. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas
+   geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein
+   Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus, in
+   einem eigenen Terminal: Den Berater beendest du dafür nicht, dein Programm
+   ist kein Lauf des Kits. Beendest du ihn doch, schaltet das Kit LM Studio
+   ganz aus; braucht dein Programm LM Studio, fragt dich der Berater danach,
+   ob es auch so gehen soll. Dann antworte ihm:
+
+   - **A**: passt, alles wie beschrieben.
+   - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Ist es ein
+     Fehler an einer Stelle, schlägt dir der Berater vor, dass Frank ihn gleich
+     behebt, ohne Kaskade (Frank-Fix, unten). Sonst behebt ihn die nächste
+     Kaskade, und dein Satz steht wörtlich in ihrem Auftrag.
+   - **C**: jetzt nicht, später. Dann fragt er dich nach der nächsten Kaskade
+     wieder, für beide zusammen.
+
+   Er schreibt deine Antwort in `plans/kaskade-1-handabnahme.md` und committet
+   sie. Erst danach beginnt die nächste Kaskade mit dem Auftrag. Das Programm
+   startet er dafür nicht selbst: Sehen sollst du es.
+
+   Ist dein Programm eine Seite im Browser (Sprache `js`), sieht sein erster
+   Schritt so aus: `python3 -m http.server -d src 8000` im Ordner des Projekts. Der zweite
+   ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
+   Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
+
+   Sind es Seiten in PHP (Sprache `php`), startet der erste Schritt den
+   eingebauten Server von PHP: `php -S localhost:8000 -t src` im Ordner des Projekts. Die
+   Daten liegen dann in deiner Datenbank aus Abschnitt 9 („Deine Datenbank zum
+   Ausprobieren“); fehlt sie noch, legt dir der Berater davor den
+   Befehl `python3 team/werkbank/werkbank.py datenbank` vor, den du einmal in
+   deinem eigenen Terminal fährst. Er zeigt dir die eine Zeile, die du selbst
+   als root tippst.
+
+   Ist es eine App in Flutter (Sprache `flutter`), startet der erste Schritt sie mit
+   `python3 team/werkbank/werkbank.py app` im Ordner des Projekts: auf dem Handy,
+   wenn ein virtuelles läuft oder deins am Kabel hängt, sonst im Browser, so
+   breit wie auf einem Handy. Das dauert rund eine halbe Minute. Jeder weitere Schritt sagt in einem Satz, was
+   du in der App tust und was du dann sehen sollst. Speichert sie etwas, ist ein
+   Schritt der Neustart: Strg+C, denselben Befehl noch einmal, und alles ist noch
+   da. Nimm zum Starten immer diesen Befehl, nie `flutter run`: Damit fände die
+   App im Browser nicht wieder, was du gespeichert hast. Kann das Programm nach
+   der ersten Kaskade nur rechnen und hat noch keine Seite, gibt es nichts
+   auszuprobieren; der Berater sagt es dir und schlägt vor, dass die nächste
+   Kaskade die App startbar macht.
+
+   **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
+   beim Benutzen selten oder erst spät kommt, etwa das Passen in einem
+   Brettspiel: Es kommt nur in etwa einer von drei Partien vor, und meist erst
+   kurz vor Schluss. Dann verspricht dir der Schritt nicht „ein paar Züge“,
+   sondern sagt ehrlich, wie lange es dauert, etwa so:
+
+   > 3. Spiel eine Partie bis zum Ende. Ein Passen kommt nicht in jeder Partie
+   > und meist erst nach 50 bis 60 Zügen. Sieh: Muss ein Spieler passen, steht
+   > oben „Weiß passt.“ oder „Schwarz passt.“
+
+   Kommt der Zustand bei dir nicht, antwortest du **C** (später), nicht A:
+   Gesehen hast du ihn dann ja nicht, und die nächste Handabnahme fragt wieder.
+   Einen kürzeren Weg, etwa eine feste Folge von Zügen, nennt dir der Berater
+   nur, wenn ein Test oder der Auftrag ihn belegt.
+
+   Gibt es die Seite noch nicht, etwa nach einer Kaskade nur mit Logik (es
+   fehlt `src/index.html`), zeigt der Server nur eine Liste der Dateien. Dann
+   probierst du die Logik in Node aus: je Schritt ein Befehl im Ordner des
+   Projekts, der ein Modul lädt und das Ergebnis zeigt, etwa:
+
+   ```bash
+   node -e 'import("./src/logik/rechnen.js").then(m => console.log(m.summe(2, 3)))'
+   ```
+
+   Du siehst dann `5`. Eine Fehlermeldung zeigt ein Befehl so:
+
+   ```bash
+   node -e 'import("./src/logik/rechnen.js").then(m => m.teile(1, 0)).catch(e => console.log(e.message))'
+   ```
+
+   Du siehst dann die Meldung, etwa `Division durch null`. Die Ausgabe darfst
+   du dem Berater einfach einfügen (unten).
+
+   **Einfügen statt A, B oder C.** Du darfst auch einfach einfügen, was du
+   siehst. Der Berater vergleicht es mit dem, was du sehen sollst, und schreibt
+   selbst A oder B in die Handabnahme. Zwei Wege:
+
+   - **Text aus dem Terminal:** die Ausgabe markieren, mit Strg+Umschalt+C
+     kopieren und im Eingabefeld von Cline mit Strg+V einfügen. Etwa nach den
+     Schritten zu einem Spielbrett:
+
+     ```text
+     ........
+     ...SW...
+     ...WS...
+     ........
+     Ungültiger Spieler: X; Spieler sind S und W
+     ```
+
+     Der Berater antwortet dann etwa: „Deine Ergebnisse stimmen mit dem
+     Erwarteten überein: Startposition und Meldung. Ich buche es als A.“
+   - **Ein Bildschirmfoto**, etwa von der Seite im Browser: die Druck-Taste,
+     einen Bereich wählen, Enter. GNOME legt das Bild in die Zwischenablage und
+     im Ordner Screenshots unter deinen Bildern ab. Im Eingabefeld von Cline
+     fügst du es mit Strg+V ein; über das Symbol „Add Files & Images“ geht es
+     auch mit der Datei. Das Modell sieht das Bild und sagt dir, was es darauf
+     erkennt; ist etwas nicht sicher zu erkennen, fragt es nach.
+
+   In die Datei der Handabnahme schreibt der Berater den Buchstaben und was er
+   in deinem Text oder Bild gesehen hat; das Bild selbst steht nicht darin.
+
+### Das Diagramm deines Programms
+
+Mit der Handabnahme schreibt der Berater
+`plans/diagramm.md` neu und committet es mit ihr. Du öffnest es mit
+`codium plans/diagramm.md` und drückst Strg+K V. Oben steht der Aufbau: je
+Datei unter `src/` ihre Funktionen, wer wen aufruft, wo das Programm startet
+und wo es nach außen geht (Datenbank, REST-Dienst, Dateien, Programme,
+Terminal). Das gilt für jede Sprache des Kits: Python, Bash, JavaScript, PHP
+und Dart mit Flutter. In einem Projekt in JavaScript siehst du dazu die Seite:
+welches Modul sie startet, welchen Stil sie lädt und welche Funktionen etwas
+auf ihr ändern. Etwa so, mit Pfeilen für „ruft auf“ und „lädt“:
+
+```text
+ Seite: src/index.html ──> Start: src/main.js ──> starte (src/spiel.js)
+   │                                                 ├──> anfang (src/regeln.js)
+   └──> Stil: src/style.css                          └──> zeichne (src/ansicht.js) ──> Seite
+```
+
+In Flutter steht statt der Seite der Bildschirm: `main` startet die App, und
+jedes Widget zeichnet auf ihn. Darunter stehen die Kaskaden in einer Linie,
+von oben nach unten: je Kasten fett der Titel,
+darunter ganz, was sie zusagte, und kursiv die Dateien, die sie geändert hat.
+Ein Kasten sieht etwa so aus:
+
+```text
+                  Kaskade 2 — ohne-lm-studio
+ Das Programm läuft auch, wenn LM Studio ganz aus ist: start legt
+ die Datenbank an, stand zeigt den Stand.
+                     geändert: src/liga.py
+```
+
+Grün ist, was seit dem letzten Diagramm dazukam; unter „Neu seit dem letzten
+Diagramm“ steht es noch einmal in ganzen Sätzen. Was Frank ohne Kaskade
+repariert hat (Frank-Fix, unten), steht als Kasten mit runden Ecken zwischen
+den Kaskaden, etwa „Frank-Fix HM-4“ mit dem Fehler darunter; nach jedem
+Frank-Fix schreibt das Kit das Diagramm neu.
+
+### Wenn Harry und Marv etwas melden
+
+Du musst hier nichts lernen: Was dich braucht, legt dir der Berater als Frage vor.
+Das hier erklärt, was dahintersteckt.
+
+**Was schon gemeldet ist.** Harry und Marv sehen bei jedem Punkt die Funde,
+die noch offen sind, und melden keinen davon ein zweites Mal. Steckt derselbe
+Fehler an einer zweiten Stelle im Code, ist das ein eigener Fund, denn dort
+braucht es einen eigenen Fix. Ein Beispiel: Rechnet das Programm die Länge
+der Saison bei ungerader Mannschaftszahl an zwei Stellen falsch, sind das zwei
+Funde, aber kein dritter, der dasselbe mit anderen Worten sagt. Kommt doch ein
+Doppel durch, beweist das Kit es nach Franks Fix ohne Modell und setzt es auf
+überholt.
+
+**Ein Fund über etwas, das sich nicht geändert hat.** Harry und Marv sehen die
+Änderungen der Kaskade als Diff. Über jedem Abschnitt steht, zu welcher
+Funktion die geänderten Zeilen gehören, etwa „geändert: `_cmd_saison` (neu)“.
+Sagt ein Fund, dass etwas bleiben soll, wie es war („die Fehlermeldungen
+bleiben unverändert“), prüft das Kit seinen Test ohne Modell auch am Stand vor
+der Kaskade. Scheitert er dort genauso wie jetzt, hat die Kaskade daran nichts
+geändert, und der Test verlangt etwas, das nie galt. Dann behebt Frank nichts,
+und der Fund wird eine Vermutung mit dem Grund „keine Regression dieser
+Kaskade“. Ein Beispiel: Harry meldete einmal, eine Fehlermeldung von `spieltag`
+sei neu, und sein Test verlangte stattdessen einen Absturz. Die Meldung gab es
+aber schon vorher. Franks „Fix“ entfernte damals die richtige Fehlerbehandlung;
+heute fragt dich der Berater im Abschluss danach, und du sagst „nicht weiter
+verfolgen“.
+
+**Ein Fund, den eine andere Stelle abfängt.** Harry und Marv prüfen eine Naht
+nach der anderen und lesen dabei nur die Dateien dieser Naht. Melden sie etwas,
+prüft das Kit es erst gegen: Es zeigt dem Modell, wer diese Dateien
+benutzt und was in deinem Auftrag dazu steht, und fragt, ob ein Mensch den
+Fehler am Programm überhaupt merkt. Ein Beispiel: Harry meldet, die Prüfung
+des Formulars lasse einen Betrag von 0 durch. Das stimmt, aber die Seite ruft
+gleich danach eine zweite Funktion auf, die ihn ablehnt, so wie es im Auftrag
+steht. Im Terminal steht dann:
+
+```text
+Punkt 6: geprüft, ohne Befund; „Betrag 0 wird nicht abgelehnt“ gilt nicht: Die Seite fängt den Fall ab und zeigt …
+```
+
+Du musst dazu nichts tun; wer nachlesen will, findet die Meldung unter
+`notizen/harry/gilt-nicht/`. Merkt es ein Mensch doch, wird daraus ein Fund, und
+im Beutebuch steht hinter „am Programm:“, was er sieht. Ist die Antwort des
+Modells nicht eindeutig, gilt der Fund, und wie immer entscheidet der Test.
+
+**Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
+ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
+`notizen/marv/`), und der Berater fragt dich im Abschluss danach. Lief ihr
+Test gar nicht erst, ist die Vermutung ungeprüft, nicht widerlegt. Dann
+probiert der Berater ihre Schritte selbst aus, wenn sie nichts verändern, und
+sagt dir, was er sieht. Ein Beispiel:
+
+> Vermutung von Harry: Die Hilfe nennt den alten Ort der Datenbank.
+> Ausprobiert: `python3 src/liga.py stand --help` zeigt „Vorgabe: liga.db im
+> Projektordner“, gilt aber `data/liga.db`.
+> **A** — Frank behebt es gleich, ohne Kaskade (Empfehlung); **B** — nicht weiter verfolgen.
+
+Zeigt sich der Fehler nicht, sagt er es dir in einem Satz und vermerkt es;
+fragen muss er dich dafür nicht, und das Kit nennt die Vermutung danach nicht
+mehr. Dasselbe gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen
+die Vermutung.
+Zwischen zwei Kaskaden zeigt dir der Berater auch Vermutungen aus früheren
+Kaskaden, die noch keiner geprüft hat, eine nach der anderen. Sagst du „nicht
+weiter verfolgen“, merkt sich das Kit das und fragt nicht wieder. Auch einen
+Fund, der inzwischen behoben oder überholt ist, legt er dir nicht noch einmal
+vor, selbst wenn er im letzten Abschluss noch als offen stand.
+
+### Ein Frank-Fix: einen Fehler beheben, ohne Kaskade
+
+Frank kann einen
+Fehler beheben, ohne dass dafür eine ganze Kaskade läuft. Das geht, wenn du
+einen Fehler meldest, in der Handabnahme mit B oder einfach zwischen zwei
+Kaskaden, oder wenn eine Vermutung beim Ausprobieren ihren Fehler zeigt.
+Der Berater probiert den Fehler zuerst selbst aus, eine Seite in PHP mit dem
+Befehl `seite` aus Abschnitt 9, nie an deiner Datenbank, und fragt dich dann:
+
+> Die Hilfe nennt noch den alten Ort der Datenbank.
+> **A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt
+> es; **C** — nicht weiter verfolgen.
+
+Soll danach eine Meldung dastehen, schlägt er dir ihren Text gleich mit vor,
+etwa „Der Betrag ist zu groß.“ Gefällt er dir nicht, schreibst du deinen
+eigenen dazu: „A, aber schreib: Bitte höchstens 20 Millionen.“ Aus dem genauen
+Text macht das Modell den Test; mit „eine Meldung“ allein kann es das nicht.
+
+Auf A schreibt er den Fehler in `plans/frankfix.md`, committet ihn und fragt
+dich:
+
+> **Soll ich den Frank-Fix selbst im Terminal fahren?**
+> - **A** — ja, fahr den Frank-Fix; ich halte nur an, wenn ich dich brauche, und sage dir danach je Fehler, was herauskam.
+> - **B** — ja, aber nur diesen Lauf; danach sage ich dir, wie er endete, und frage dich vor dem nächsten wieder.
+> - **C** — nein, du fährst ihn selbst.
+
+Dann schreibt das
+Modell erst einen Test, der den Fehler zeigt; ist der Test ohne Fix nicht rot,
+war es kein Fehler, und es kommt nichts ins Beutebuch. Kommt gar kein Test
+zustande, heißt das nicht, dass der Fehler weg ist: Der Berater sagt es dir,
+beschreibt ihn genauer und versucht es noch einmal. Sonst behebt Frank den
+Fehler, trägt ihn im CHANGELOG ein und setzt ihn im Beutebuch auf erledigt;
+schafft er es nicht, versucht es Axel. Je Fehler dauert das etwa fünf bis
+zwanzig Minuten. Danach sagt dir der Berater in einem Satz, was herauskam,
+etwa:
+
+> Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
+> in Commit 3f2a9c1.
+
+In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in Flutter bedient es
+die ganze App (Absturzprobe und App-Probe, Abschnitt 9); was dann noch abstürzt,
+behebt Frank gleich mit, und auch das sagt dir der Berater. Danach zeigt er dir
+das Diagramm; der Frank-Fix steht dort als eigener Kasten. Mehrere Fehler auf
+einmal gehen auch: Der Berater schreibt sie alle in die Datei, und Frank arbeitet
+sie nacheinander ab. Für neues Verhalten an mehreren Stellen ist ein Frank-Fix zu
+klein; dafür schlägt der Berater eine Kaskade vor.
+
+**Wenn ein alter Test den Fehler festschreibt.** Manchmal scheitert Frank
+nicht am Fehler selbst, sondern an einem alten Test: Ein Test aus einer
+früheren Kaskade verlangt genau das Falsche, etwa eine Antwort des Dienstes in
+einer Form, die es gar nicht gibt. Dann ermittelt Axel, nennt den Test als
+Ursache, und der Fehler landet bei dir („an Mensch eskaliert“). Früher musste
+dafür eine ganze Kaskade laufen. Jetzt fragt dich der Berater, etwa so:
+
+> Axel sagt: Der Test `tests/test_k4_stufe1.py` aus Kaskade 4 prüft die
+> falsche Form der Antwort; die echte Antwort hat kein Feld `standingGroups`.
+> **A** (empfohlen) — Frank passt den Test beim Fix mit an; **B** — eine
+> Kaskade behebt es.
+
+Auf A schreibt der Berater zwei Zeilen in `plans/frankfix.md`, committet sie
+und fährt den Frank-Fix noch einmal, wie oben:
+
+```text
+Fund: HM-10
+Geänderte Datei: tests/test_k4_stufe1.py
+```
+
+Frank ändert dann den Code und den Test in einem Zug, und das Kit passt dabei
+auf: Im Test ändert Frank nur die Fälle, die sein Fix rot macht. Jeder Fall
+behält seinen Namen und jede Prüfung, und eine Attrappe bekommt keine Felder,
+die der echte Dienst nicht schickt. Nennt Axel danach noch einen zweiten
+Test, fragt dich der Berater noch einmal, für diesen Test. Ohne dein A ändert
+ein Frank-Fix keinen Test, und auch dann nur einen, den Axel als Ursache
+nennt. Einen Test, der einen Text aus deinem Auftrag prüft, ändert er nie
+(nächster Absatz).
+
+**Wenn ein Fund deinem Auftrag widerspricht.** Auch Harry und Marv irren
+sich. Dann liegt nicht das Programm falsch, sondern der Fund: Er verlangt
+etwas, das du anders festgelegt hast. Ein Beispiel: In deinem Auftrag steht,
+dass die Prüfung der Menge bei 0 die Meldung „Null Stück kauft niemand“
+zeigt. Marv meldet, schon das Lesen der Zahl müsse die 0 ablehnen, mit einer
+anderen Meldung. Baut Frank das ein, wird der Test rot, der deine Meldung
+prüft. Das Kit nimmt den Fix zurück und erkennt am Text in „…“, dass dieser
+Test deinen Auftrag prüft. Der Berater fragt dich dann etwa so:
+
+> HM-2 ist ein Fehlalarm: Bei 0 zeigt dein Programm „Null Stück kauft
+> niemand“, genau wie in deinem Auftrag. **A** (empfohlen) — nicht weiter
+> verfolgen; **B** — das Programm soll es künftig anders machen, dann wird
+> daraus die nächste Kaskade.
+
+Auf A legt er den Fund mit einem Befehl ab, den er selbst fährt
+(`python3 team/werkbank/werkbank.py frankfix --verwerfen HM-2`). An deinem
+Programm und seinen Tests ändert sich nichts.
+
+**Wenn der Test des Funds selbst nicht stimmt.** Kann der Test eines Funds
+den Fehler gar nicht zeigen, nennt Axel diesen Test selbst als Ursache. Den
+passt kein Frank-Fix an. Das Kit prüft dann ohne Modell, ob ein anderer Fix
+den Fehler schon behoben hat: Es lässt den Test an jedem Stand seit dem Fund
+laufen. Ist er beim Fund rot und seit einem Fix grün, fragt dich der Berater
+etwa so:
+
+> HM-3 ist schon behoben: Der Test ist rot beim Auftrag und grün seit dem Fix
+> zu HM-2. **A** (empfohlen) — HM-3 auf „überholt (Doppel von HM-2)“ setzen;
+> **B** — so lassen.
+
+Auf A legt das Kit den Fund ab, nimmt seinen Test als Regressionstest dazu
+und streicht ihn aus dem Frank-Fix. Ist er nicht behoben, probiert der
+Berater den Fehler selbst aus und schlägt dir je nachdem vor, den Fund
+abzulegen oder Frank mit einem neuen Test darauf anzusetzen.
+
+Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
+Berater als Skizzen in `plans/roadmap-skizzen.md`.
+
+## 7. Tipps zur Laufzeit
+
+**Wo du stehst, ohne Modell.** Das geht jederzeit, auch ohne Berater:
+
+```bash
+python3 team/werkbank/werkbank.py stand
+```
+
+Es zeigt die Kaskade, was schon gebaut ist, offene Funde und den nächsten
+Schritt. Kam nach dem letzten Halt ein Update des Kits, sagt es das auch: Dann
+fährt der Berater den Lauf neu und fragt dich vorher wie immer; beenden musst
+du ihn dafür nicht. Die Ursache sucht er erst, wenn es wieder hält.
+
+**Eine neue Sprache erst proben.** Bevor das Kit eine neue Sprache lernt,
+zeigt eine Probe, ob das lokale Modell sie trägt: zehn oder mehr typische
+Aufgaben, je mit einem Test, über die Werkbank. Für HTML, CSS und JS (Node.js muss da sein):
+
+```bash
+python3 team/werkbank/werkbank.py probe js; echo "Exit $?"
+```
+
+Für PHP müssen PHP 8.4, sein Treiber für MariaDB und MariaDB da sein; die eine
+Zeile zum Installieren steht in Abschnitt 9, „Ein Projekt in PHP mit MariaDB“.
+Dann:
+
+```bash
+python3 team/werkbank/werkbank.py probe php; echo "Exit $?"
+```
+
+Das sind dreizehn Aufgaben: zehn ohne Datenbank (Rechnen, Texte mit Umlauten,
+eine Klasse, ein Enum, JSON, sicheres HTML, ein Formular, ein kleiner
+JSON-Dienst, ein Test und eine Fehlersuche) und drei mit MariaDB. Das Modell
+aus Abschnitt 0 löste alle, von den ersten zehn acht im ersten Versuch. Jede
+Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell im
+nächsten Versuch, woran. Am Ende steht je Aufgabe eine Zeile, etwa
+„01-gitter: gelöst nach 1 Versuch(en), 48 s“, und der Bericht liegt unter
+`notizen/probe/`. Exit 0 heißt: alle gelöst. Die Probe braucht die Grafikkarte
+wie jeder Lauf; eine einzelne Aufgabe geht mit `--aufgabe gitter`.
+
+Für Flutter muss Flutter selbst da sein (Abschnitt 9, „Ein Projekt in
+Flutter“). Dann:
+
+```bash
+python3 team/werkbank/werkbank.py probe flutter; echo "Exit $?"
+```
+
+Das sind vierzehn Aufgaben: zehn in reinem Dart (Rechnen, Texte, eine Klasse,
+JSON, Speichern, Filtern, nacheinander Laden, ein Test, eine Fehlersuche) und
+vier mit der Oberfläche einer App (Liste, Formular, Seite, Laden). Mit dem
+Modell aus Abschnitt 0 löste sie die zehn in Dart alle und von den vier mit
+Oberfläche drei; am Formular scheiterte es dreimal. Mit den Karten, die es in
+deinem Projekt beim Planen nachschlägt (`werkbank.py wissen flutter`), löste es
+alle vier, das Formular im ersten Versuch. Die Probe selbst läuft ohne Karten.
+Bleibt bei dir nur `12-eingabe` ungelöst, trägt dein Modell Flutter also auch.
+
+**Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
+Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
+Antworten kommen schneller, und der Berater holt sich den Stand am Anfang
+selbst. Mit `/newtask` nimmt Cline eine Zusammenfassung in die neue Aufgabe mit.
+
+**Wenn Cline zusammenfasst.** Das Fenster des Beraters hat 72K Token; ab rund
+57K fasst Cline den Verlauf zusammen, im Chat steht dann „Context compacted“.
+Danach fehlen Einzelheiten. Der Berater holt sich den Stand sofort neu; tut er
+es nicht, schreib: „Lies den Stand.“ Was wichtig ist, gehört in eine Datei:
+Nur die übersteht das Zusammenfassen.
+
+**Der Berater dreht sich im Kreis.** Cline merkt das selbst: Nach drei gleichen
+Aufrufen hintereinander mahnt es das Modell, nach fünf gleichen oder sechs
+Fehlern hintereinander hält es an („Cline ran into … errors in a row“). Dann:
+
+- Sag in einem Satz, was er anders machen soll, oder beginne eine neue Aufgabe.
+- Fing der Kreis kurz nach einem „Context compacted“ an, war das Fenster zu
+  klein. Dann hilft der Wechsel zu OpenRouter (nächster Tipp).
+- Dreht er sich auch in einer frischen Aufgabe, schafft das Modell die Aufgabe
+  nicht. Ein größeres Fenster hilft dann wenig; schneide die Aufgabe kleiner.
+
+**Cline meldet „cut off“.** Cline gibt dem Modell für jede Antwort nur so viel
+Platz, wie im Fenster noch frei ist, höchstens 32K Token; mit vollem Verlauf
+sind es rund 20K, kurz vor dem Zusammenfassen rund 11K. Denkt das Modell
+länger, kommt nach 5 bis 9 Minuten eine leere Antwort, und Cline meldet
+„Your previous response was cut off because it reached the model's
+output-token limit“. Das steht dann als WARNING im Terminal des
+Beraters, und Cline fragt neu, mit Denkstufe low. Hält es wieder an, warte
+nicht auf den nächsten Versuch:
+
+- Schreib `/compact`: Cline fasst den Verlauf jetzt zusammen, und das Modell
+  hat wieder Platz.
+- Oder beginne mit `/newtask` eine neue Aufgabe.
+- Kommt die Meldung in einer frischen Aufgabe wieder, ist der Schritt zu groß:
+  Schneide ihn kleiner, oder wechsle zu OpenRouter (nächster Tipp).
+
+**Was das Terminal des Beraters zeigt.** Je Antwort eine Zeile `INFO`: Dauer,
+Token, davon Denken, Denkstufe. Der Vermittler setzt `medium`, wenn Cline keine
+schickt. Eine andere wählst du vor dem Start, etwa für einen Vergleich:
+
+```bash
+WERKBANK_BERATER_DENKSTUFE=low python3 team/werkbank/werkbank.py consultant
+```
+
+Erlaubt sind `low`, `medium`, `high` und `aus`. Eine `WARNING` kommt bei einer
+leeren Antwort und wenn der Berater in den Produktivcode, die Tests, `team/`,
+`TEAM.md` oder den Notizordner schreibt; dann bekommt er mit der nächsten
+Anfrage einen Hinweis. Schau in Cline nach, was er geändert hat.
+
+**Den Berater mitten in einer Aufgabe zu OpenRouter wechseln.** Nur wenn du es
+willst, von selbst wechselt nichts. Über OpenRouter läuft dasselbe Modell
+(`qwen/qwen3.8-27b`, so steht es in `werkbank.toml` unter `[openrouter]`), aber
+mit einem Fenster bis 1M. Das kostet Geld: Du brauchst einen Schlüssel in
+`OPENROUTER_API_KEY`, und jede Anfrage schickt den ganzen Verlauf mit.
+
+1. Im Terminal des Beraters **Strg+C**.
+2. Den Berater über OpenRouter starten:
+
+   ```bash
+   python3 team/werkbank/werkbank.py consultant --entfernt
+   ```
+
+   Eine Warnung zur Context Window Size beim Start ist hier in Ordnung.
+3. In Cline für Act und Plan die Context Window Size auf `1000000` stellen,
+   nicht `1048576`: Über 262K bietet unter dem Filter des Kits (nur Anbieter,
+   die nichts speichern) ein einziger Anbieter das Modell an, und der nimmt
+   höchstens 1 000 000 (Stand 2026-12-12).
+4. In Cline „weiter“ schreiben. Die Aufgabe läuft mit dem ganzen Verlauf
+   weiter.
+
+Zurück: Strg+C (der Berater nennt dann, was OpenRouter gekostet hat), den
+Berater wie in Abschnitt 5 starten und die Context Window Size wieder auf
+`73728` stellen.
+
+**Welches Modell läuft gerade?** Frag den Berater, oder sieh selbst nach:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen
+```
+
+Oben steht, was die Werkbank auf diesem Rechner nimmt: Hoster, Adresse, Modell
+und Turbo samt Fenster, und ob ein Schlüssel gesetzt ist (den Schlüssel selbst
+zeigt sie nie). Darunter steht, was in LM Studio gerade wirklich geladen ist,
+etwa:
+
+```text
+In LM Studio geladen: Qwen3.8 27B Gsq Rco 44k Turbo Text (lokal/qwen3.8-27b-gsq-rco-44k-turbo): 45.056 Token Fenster, bis zu 3 Anfragen zugleich, ohne den Teil für Bilder
+```
+
+Dieselbe Zeile steht am Anfang jedes Laufs. Ist das Fenster größer, als die
+Werkbank verlangt, nutzt sie es ganz.
+
+**Damit die Karte nicht wartet.** Drei Dinge macht die Werkbank dafür von
+selbst; du musst nichts einstellen:
+
+- Sie lädt ihr Modell ohne den Teil, mit dem es Bilder sieht. Der belegt 0,9 GB
+  auf der Karte, und Text schreibt das Modell ohne ihn fast doppelt so schnell
+  (gemessen auf einer RTX 5080: 111 statt 58 Token je Sekunde). Fügst du in
+  Cline ein Bild ein, lädt sie den Teil dazu: Dann dauert es ein paar Sekunden
+  länger, und dieses Gespräch läuft langsamer. Eine neue Aufgabe in Cline ist
+  wieder schnell.
+- `plan`, Harry und Marv stellen bis zu drei Fragen zugleich. Solche Zeilen
+  beginnen im Terminal mit „im Voraus:“. Was herauskommt, ist dasselbe, nur
+  früher.
+- Passt das auf deine Karte nicht, nimmt sie weniger und merkt es sich für
+  einen Tag.
+
+In LM Studio siehst du dafür einen Eintrag, der auf `-text` endet. Er ist
+dieselbe Datei unter einem zweiten Namen und braucht keinen Platz. Löschst du
+das Modell einmal ganz, lösch auch ihn, sonst bleibt der Platz belegt. Willst
+du nur eine Frage nach der anderen, setz `WERKBANK_ZUGLEICH=1` vor den Befehl.
+
+**Ein anderes Modell.** Lade es in LM Studio so, wie du es haben willst; je
+größer das Fenster (dort „Context Length“), desto besser, ab 45 000 Token
+arbeitet die Werkbank gut. Vorher beendest du den Berater mit Strg+C, denn er
+hält die Karte. Dann übernimmst du es:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen --laufendes
+```
+
+Oder du nennst nur den Namen, wie LM Studio ihn zeigt. Dann probiert die
+Werkbank selbst, wie groß das Fenster auf deiner Karte sein kann; das dauert
+rund eine Minute:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen modell=NAME
+```
+
+Ein Fenster von Hand setzt du mit `fenster=65536` dahinter. Ohne eigenen Turbo
+nimmt die Werkbank auch für den Turbo dieses Modell. Mit `name=` (ohne Wert)
+gilt wieder die Vorgabe, mit `--vorgabe` alles. Das gilt für jedes Projekt auf
+diesem Rechner. Weicht Cline danach ab, sagt `einstellen` es in einer Zeile:
+Trag Model ID und Context Window Size dort so ein. Hast du beides in Cline
+schon geändert, übernimmt `einstellen --aus-cline` es von dort, nur auf diesen
+Befehl.
+
+**Ein anderer Server.** Hält etwa vLLM das Modell bereit, lädt die Werkbank
+nichts selbst: `einstellen hoster=vllm adresse=http://127.0.0.1:8000`. Einen
+Schlüssel tippst du nie in den Befehl: `werkbank.py einstellen schluessel`
+fragt ihn ab. OpenRouter bleibt, wie es ist.
+
+**Lebenszeichen seltener.** Während eines Laufs meldet sich das Modell alle 30
+Sekunden. `WERKBANK_PULS_S` vor dem Befehl ändert das, `0` schaltet die
+Lebenszeichen ab; die Zeilen je Schritt bleiben:
+
+```bash
+env -u OPENROUTER_API_KEY WERKBANK_PULS_S=120 ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md; echo "Exit $?"
+```
+
+**Ein Lauf endet nicht mit Exit 0.** Die letzten Zeilen mit `ERROR` sagen, wo
+es hing; jeder Schritt steht auch in `notizen/protokoll.jsonl`. Starte den
+Berater und bitte ihn: „Lies das Protokoll und erklär mir den letzten Fehler.“
+Was eine Exit-Zahl bedeutet, steht in `TEAM.md`.
+
+**Das Modell bleibt auf der Karte.** Nach Strg+C entlädt die Werkbank das
+Modell sofort; hat sie LM Studio selbst gestartet, stoppt sie auch den
+Server. Ein Programm, das LM Studio braucht, findet dann keinen. Nach 30
+Minuten ohne Anfrage beendet sich der Berater selbst, genauso; deine nächste
+Nachricht in Cline startet ihn wieder. Ist ein Terminal abgestürzt oder
+einfach geschlossen worden, kann das Modell geladen bleiben. `lms ps` zeigt,
+was geladen ist; `lms unload --all` gibt die Karte frei,
+`python3 team/werkbank/werkbank.py entladen` nur, was das Kit geladen hat.
+Sonst entlädt LM Studio es nach 15 Minuten ohne Anfrage selbst.
+
+**Während eines Laufs nicht abmelden.** Unter GNOME öffnet Strg+Alt+Entf das
+Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
+„Abbrechen“ klicken.
+
+### Alle Befehle der Werkbank
+
+Jeder beginnt mit `python3 team/werkbank/werkbank.py`, im Ordner des Projekts.
+Die mit **M** brauchen das Modell, also vorher den Berater beenden.
+
+| Befehl | Was er tut | Mehr |
+|---|---|---|
+| `stand` | sagt, wo die Kaskade steht und was als Nächstes kommt | Auf einen Blick |
+| `consultant` | startet den Berater für Cline | Abschnitt 5 |
+| `einstellen` | zeigt und ändert Modell, Fenster und Server | oben |
+| `strom` | zeigt, was der Strom gekostet hat | unten |
+| `entladen` | nimmt die Modelle, die das Kit geladen hat, von der Karte | oben |
+| `diagramm` | schreibt `plans/diagramm.md` neu | Abschnitt 6 |
+| `verwerfen <auftrag>` | nimmt einen Auftrag oder Plan zurück, solange keine Stufe gebaut ist | Abschnitt 8 |
+| `frankfix` (**M**) | behebt die Fehler aus `plans/frankfix.md`, ohne Kaskade | Abschnitt 6 |
+| `wissen js` | zeigt die Karten einer Sprache | Abschnitt 9 |
+| `probe js` (**M**) | prüft, ob dein Modell eine Sprache trägt | oben |
+| `openrouter` | prüft Schlüssel, Limit und Rest bei OpenRouter | oben |
+| `ordnen --pruefen` | JavaScript: zeigt, wie es `src/` in Ordner sortiert | Abschnitt 9 |
+| `datenbank` | PHP: deine Datenbank zum Ausprobieren | Abschnitt 9 |
+| `seite /neu.php betrag=5` | PHP: ruft eine Seite auf wie du im Browser, nie an deinen Daten | Abschnitt 9 |
+| `absturzprobe` | PHP und Flutter: bedient alles einmal und nennt jeden Absturz | Abschnitt 9 |
+| `app`, `android`, `handy` | Flutter: startet die App, richtet das virtuelle Handy ein, zeigt, was dort los ist | Abschnitt 9 |
+
+Die übrigen rufst du nie selbst: `plan`, `aushaertung`, `bau`, `harry`, `marv`,
+`frank`, `axel`, `abschluss` und `suite` fahren `./architekt.sh` und die Sequenz;
+`fakten`, `handabnahme`, `suche`, `doku`, `doppel` und `fahren` nimmt der Berater.
+`notiz`, `interview`, `ausschau`, `textmass`, `durchsicht`, `benchmark` und
+`stresstest` gehören nicht zu einer Kaskade; die Hilfe erklärt sie
+(`python3 team/werkbank/werkbank.py --hilfe`).
+
+### Was der Strom kostet
+
+Das lokale Modell kostet kein Geld je Anfrage, aber Strom. Das Kit zählt ihn
+selbst, für den ganzen Rechner und nicht nur für die Grafikkarte. Einschalten musst du dafür nichts.
+
+**So siehst du es.** Frag den Berater in Cline: „Was hat das an Strom gekostet?“
+Er zeigt dir die Aufstellung. Oder du fährst sie selbst, jederzeit, auch
+während ein Lauf arbeitet:
+
+```bash
+python3 team/werkbank/werkbank.py strom
+```
+
+Dann steht da zum Beispiel:
+
+```text
+Strom dieses Projekts, der ganze Rechner; 1 kWh kostet 35 Cent.
+
+                  Zeit       Strom      Kosten
+Kaskade 1       27 min    0,16 kWh    5,5 Cent
+Kaskade 2       31 min    0,18 kWh    6,3 Cent
+Gespräche       10 min   0,068 kWh    2,4 Cent
+Zusammen    1 h 08 min    0,41 kWh   14,2 Cent
+
+Wofür: Planen 6,6 Cent, Prüfen 3,1 Cent, Gespräche 2,4 Cent, Tests schreiben 1,8 Cent, …
+Woher: Grafikkarte 9,4 Cent (gemessen), Prozessor 1,9 Cent (gemessen), der Rest 2,9 Cent (gerechnet: 40 Watt für
+Mainboard, Speicher und Lüfter, dazu 10 % Verlust im Netzteil).
+Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh je Stunde,
+das sind rund 3,5 Cent.
+```
+
+So liest du sie:
+
+- **Zeit** ist die Zeit, in der das Kit gearbeitet hat: das Modell, die Tests
+  und die Probe deiner App. Die Zeit, in der es auf dich wartet, zählt nicht.
+- **Strom** ist, was der ganze Rechner in dieser Zeit aus der Steckdose zog.
+- **Kosten** ist Strom mal Preis: 0,18 kWh mal 35 Cent sind 6,3 Cent.
+- **Gespräche** ist alles, was du mit dem Berater in Cline schreibst.
+- **Woher** sagt dir, wer den Strom brauchte. Die Grafikkarte zählt ihn selbst.
+  Der Prozessor sagt ihn auch, wenn er es ohne root darf (die meisten von AMD
+  mit eingebauter Grafik); sonst rechnet das Kit ihn aus seiner Auslastung, und
+  dann steht das da. Für den Rest gibt es keinen Zähler, darum ist er gerechnet.
+
+**Genauer mit einem Messgerät.** Hast du eins für die Steckdose, etwa aus dem
+Baumarkt, dann rechnet das Kit den Rest für genau deinen Rechner. Steck den
+Rechner hinein, lass nichts laufen, lies die Watt ab und sag dem Berater: „Mein
+Messgerät zeigt 85 Watt.“ Oder von Hand, es dauert höchstens eine halbe Minute:
+
+```bash
+python3 team/werkbank/werkbank.py strom steckdose 85
+```
+
+Das gilt für diesen Rechner, in jedem Projekt, und zählt auch für alles, was
+schon gelaufen ist. Ohne Messgerät brauchst du nichts zu tun.
+
+**Dein Preis.** Vorgegeben sind 35 Cent je kWh. Was du wirklich zahlst, steht
+auf deiner Stromrechnung („Arbeitspreis“). Sag dem Berater: „Mein Strom kostet
+31 Cent.“ Oder von Hand:
+
+```bash
+python3 team/werkbank/werkbank.py strom 31
+```
+
+Der Preis gilt für dieses Projekt und steht in `werkbank.toml` unter
+`[benchmark]` als `strompreis = 0.31` (in Euro). Gemessen wird immer in kWh;
+änderst du den Preis, rechnet das Kit auch die alten Läufe neu aus.
+
+**Wo du es noch siehst.** Ist eine Kaskade fertig, sagt dir der Berater in
+einem Satz, was sie gekostet hat. Und jeder Commit, den `bau` macht, trägt am
+Ende eine Zeile wie `Werkbank-Strom: 5.02 Wh (der ganze Rechner, die Karte
+davon 3.46 Wh)`.
+
+**„Nicht gemessen: 40 Läufe.“** Das steht da, wenn Läufe älter sind als die
+Messung, wenn deine Karte ihren Strom nicht zählt (das können nur Karten von
+NVIDIA) oder wenn das Modell auf einem anderen Rechner läuft. Steht da „Nur die
+Grafikkarte zählen 12 Einträge“, stammen sie von einer älteren Fassung
+des Kits: Damals maß es nur sie.
+
+## 8. Wenn etwas hakt
+
+| Du siehst | Das hilft |
+|---|---|
+| `[sperre] belegt` oder Exit 42 | Ein anderer Lauf oder der Berater hält das Modell; die Meldung sagt, wenn es der Berater ist. Beenden, dann den Befehl noch einmal. |
+| `ERROR` bei „Versuch 1“ | Dieser Versuch ist gescheitert, die Werkbank versucht es noch einmal. Ein Fehler des ganzen Laufs ist erst ein Exit ungleich 0 am Ende. |
+| Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
+| Der Berater sagt, DuckDuckGo sperrt die Suche (Exit 8) | DuckDuckGo hält viele Suchen kurz nacheinander für einen Roboter. Nach ein paar Minuten geht es meist wieder; bis dahin geht der Berater den Weg ohne Suche und fragt dich nach einer echten Antwort. Passiert es oft, sag es ihm: Dann richtet das Kit eine Suchmaschine auf deinem Rechner ein (SearXNG). |
+| Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
+| Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
+| Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
+| `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sucht ihn im Entwurf unter `notizen/plan/`. Fehlt er dort, richtet er den Text im Auftrag und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter): Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>`, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor (Abschnitt 6, Schritt 1). Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal und legt es dir vor, und du meldest es mit `./kit-melden.sh`. |
+| `plan` sagt, dass Tests schon vor der Kaskade rot sind | Der Plan kann nichts dafür: Etwas in deinem Projekt ist schon vorher kaputt, etwa weil du von Hand etwas geändert hast. Sag dem Berater „Weiter.“; er sucht mit dir die Ursache, danach fährst du `plan` noch einmal. |
+| Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
+| „Flutter fehlt“, obwohl es installiert ist | Dein Terminal kennt den Ordner nicht. Öffne ein neues; steht es dort auch, zeigt dir `python3 team/werkbank/flutterprojekt.py` die Zeile dafür. Kennt nur der Berater es nicht, mach VSCodium ganz zu und wieder auf. |
+| In der App steht ein rotes Feld mit gelber Schrift | Dort ist der Code abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein. |
+| Die App hat vergessen, was du eingetragen hast | Sie läuft unter einer anderen Adresse oder in einem anderen Browser. Starte sie immer mit `python3 team/werkbank/werkbank.py app`; nennt der Befehl eine andere Adresse als sonst, hat gerade ein anderes Programm deine. |
+| „Die App läuft schon, in einem anderen Terminal“ | Sie läuft noch vom letzten Mal; der Befehl öffnet nur den Browser. Beenden kannst du sie in dem anderen Terminal mit Strg+C. |
+| Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
+| Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |
+
+Mehr steht in `TEAM.md` im Projekt: Bedienung, Befehle, Exit-Codes.
+
+## 9. Nachschlagen: deine Sprache
+
+Lies hier nur, was zu deinem Projekt gehört: was du einmal installierst, was der
+Installer anlegt und wie du ausprobierst, was gebaut ist.
 
 ### Ein Projekt in JavaScript: eine Seite im Browser
 
@@ -431,7 +1484,7 @@ python3 -m http.server -d src 8000
 
 Dann öffnest du im Browser `http://localhost:8000/`. Das Terminal bleibt dabei
 offen; Strg+C beendet den Server. Genau so legt dir der Berater auch die
-Handabnahme vor (Abschnitt 6, Schritt 7).
+Handabnahme vor (Abschnitt 6, Schritt 5).
 
 **Wie ein Test aussieht.** Die Tests ruft die Werkbank selbst; lesen kannst du
 sie trotzdem. `rufe` ruft eine Funktion aus einem Modul, `im_seite` lädt die
@@ -479,16 +1532,7 @@ zum Eintragen, Listen und Summen. Es gibt kein Composer und keine Pakete; PHP
 (Abschnitt 7): zehn von zehn Aufgaben in PHP, dazu drei mit MariaDB.
 
 **Einmal auf der Maschine.** PHP, sein Treiber für MariaDB und MariaDB selbst
-installierst du als root. Darf dein Benutzer `sudo` (er ist in der Gruppe
-`sudo`, unter Ubuntu üblich), so; sudo fragt nach deinem Passwort:
-
-```bash
-sudo apt install -y php-cli php-mysql php-mbstring mariadb-server; echo "Exit $?"
-```
-
-Darf er es nicht (unter Debian, wenn root bei der Installation ein eigenes
-Passwort bekam; `groups` zeigt dann kein `sudo`), so; su fragt nach dem
-Passwort von root:
+installierst du als root:
 
 ```bash
 su - -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Exit $?"
@@ -496,8 +1540,7 @@ su - -c "apt install -y php-cli php-mysql php-mbstring mariadb-server"; echo "Ex
 
 Am Ende steht `Exit 0`. MariaDB läuft danach still im Hintergrund mit und
 braucht wenig Speicher. Wie du es abschaltest oder wieder löschst, steht unter
-„MariaDB: installieren, einrichten, abschalten, löschen“ weiter unten in
-Abschnitt 2.
+„MariaDB: installieren, einrichten, abschalten, löschen“ weiter unten.
 
 **Was der Installer anlegt.** Zwei Dateien, die du nie von Hand änderst, und
 eine Zeile in `.gitignore`:
@@ -586,7 +1629,7 @@ php -S localhost:8000 -t src
 
 Dann öffnest du im Browser `http://localhost:8000/`. Das Terminal bleibt dabei
 offen; Strg+C beendet den Server. Genau so legt dir der Berater auch die
-Handabnahme vor (Abschnitt 6, Schritt 7).
+Handabnahme vor (Abschnitt 6, Schritt 5).
 
 **Deine Daten sind gesichert.** Was du beim Ausprobieren einträgst, bleibt von
 Kaskade zu Kaskade stehen. Bevor das Kit eine Kaskade baut, sichert es diese
@@ -645,8 +1688,7 @@ def test_das_formular_leitet_weiter():
 
 Deine Datenbank zum Ausprobieren liest kein Test. Ohne `db=` zeigt die
 Brücke auf keine Datenbank: Vergisst ein Test `db=db` für eine Seite, die die
-Datenbank liest, scheitert er mit dem Hinweis, `db=db` mitzugeben. Bis Welle
-S87 hätte er über `einstellungen.ini` deine Datenbank geöffnet.
+Datenbank liest, scheitert er mit dem Hinweis, `db=db` mitzugeben.
 
 **Das Wissen für PHP und die Regeln im Bau.** Wie das Team in PHP programmiert,
 steht in Karten (`python3 team/werkbank/werkbank.py wissen php`): Gerüst,
@@ -659,8 +1701,8 @@ eingesetztem Wert: nimm ?-Platzhalter mit prepare und execute“. Ein Werkzeug
 brauchst du dafür nicht; die Werkbank prüft selbst.
 
 **Eine Seite verschweigt keinen Fehler.** Läuft MariaDB nicht, soll niemand
-glauben, seine Daten seien weg. Darum nimmt das Kit seit Welle S89 keinen Code
-mehr an, der so einen Fehler still verschluckt. Ein Beispiel, das es ablehnt:
+glauben, seine Daten seien weg. Darum nimmt das Kit keinen Code
+an, der so einen Fehler still verschluckt. Ein Beispiel, das es ablehnt:
 
 ```php
 try {
@@ -672,7 +1714,7 @@ try {
 
 Die Seite sähe aus, als gäbe es keine einzige Buchung. Stattdessen sagt jede
 Seite, was los ist: „Die Datenbank ist nicht erreichbar.“ So schreibt sie das
-Team seit Welle S90 von selbst; willst du einen anderen Satz, schreibst du ihn
+Team von selbst; willst du einen anderen Satz, schreibst du ihn
 in den Auftrag. Steht so ein `catch` schon in deinem Projekt, ändert das Kit es
 nicht von selbst: Sag dem Berater, was du siehst, dann behebt Frank es. Stürzt
 eine Seite ohne Datenbank ganz ab, findet das die Absturzprobe (nächster
@@ -682,8 +1724,8 @@ Der alte Test einer Seite, die neu aus der Datenbank liest, bekommt die leere
 Datenbank vom Kit dazu; im Terminal steht dann „Stufe 8 braucht jetzt die
 Datenbank: Das Kit gibt sie tests/… mit“. Was der Test prüft, bleibt.
 
-**Das Kit ruft jede Seite selbst auf (Absturzprobe).** Seit Welle S90 probiert
-das Kit deine Seiten aus, bevor du es tust. Es öffnet jede Seite, folgt ihren
+**Das Kit ruft jede Seite selbst auf (Absturzprobe).** Das Kit probiert
+deine Seiten aus, bevor du es tust. Es öffnet jede Seite, folgt ihren
 Links, füllt jedes Formular richtig aus und schickt es dann noch einmal ab, je
 Feld mit Werten, die ein Mensch selten eintippt: eine sehr große Zahl, ein sehr
 langer Text, ein Datum, das es nicht gibt, ein leeres Feld. Dazu öffnet es jede
@@ -760,8 +1802,8 @@ etwas an und ändert es dann.
 **Eine Tabelle bekommt später eine Spalte.** Deine Datenbank zum Ausprobieren
 gibt es schon, mit deinen Einträgen; jeder Test beginnt dagegen mit einer
 leeren. Bekommt in einer späteren Kaskade etwa jede Buchung eine Kategorie,
-muss die neue Spalte auch bei dir ankommen. Darauf achtet das Kit seit Welle
-S90. Im Code steht die Spalte dann im `CREATE TABLE`, für eine leere Datenbank,
+muss die neue Spalte auch bei dir ankommen. Darauf achtet das Kit.
+Im Code steht die Spalte dann im `CREATE TABLE`, für eine leere Datenbank,
 und darunter noch einmal, für deine:
 
 ```php
@@ -896,16 +1938,7 @@ von zehn Aufgaben in Dart, dazu mit den Karten des Kits alle vier mit Oberfläch
 
 **Einmal auf der Maschine.** Flutter ist kein Paket von Debian, es liegt in
 einem Ordner bei dir. Root brauchst du nur für ein paar Hilfsprogramme; meist
-sind sie schon da. Darf dein Benutzer `sudo` (er ist in der Gruppe `sudo`,
-unter Ubuntu üblich), so; sudo fragt nach deinem Passwort:
-
-```bash
-sudo apt install -y curl git unzip xz-utils zip libglu1-mesa; echo "Exit $?"
-```
-
-Darf er es nicht (unter Debian, wenn root bei der Installation ein eigenes
-Passwort bekam; `groups` zeigt dann kein `sudo`), so; su fragt nach dem
-Passwort von root:
+sind sie schon da:
 
 ```bash
 su - -c "apt install -y curl git unzip xz-utils zip libglu1-mesa"; echo "Exit $?"
@@ -1006,7 +2039,7 @@ Dein Browser öffnet sie jetzt; bis sie dort zu sehen ist, dauert es ein paar Se
 ```
 
 Das Terminal bleibt dabei offen. Genau so legt dir der Berater auch die
-Handabnahme vor (Abschnitt 6, Schritt 7). Gut zu wissen:
+Handabnahme vor (Abschnitt 6, Schritt 5). Gut zu wissen:
 
 - **Was du einträgst, bleibt.** Deine App hat ihre eigene feste Adresse, und
   der Browser hebt unter ihr auf, was sie speichert. In einem anderen Browser
@@ -1084,7 +2117,7 @@ Flutter. Sie laufen in einer Kopie unter `~/.cache/flutterbruecke`, rund 90 MB j
 Projekt; darum dauert der erste Lauf etwas länger als die nächsten. Was zwei
 Wochen lang niemand braucht, räumt das Kit dort selbst weg.
 
-**Das Kit bedient die App selbst (App-Probe).** Seit Welle S93 probiert das Kit
+**Das Kit bedient die App selbst (App-Probe).** Das Kit probiert
 deine App aus, bevor du es tust, auf einem unsichtbaren Handy. Es drückt jeden
 Knopf, setzt jeden Haken, wischt, geht zurück, startet die App neu und tippt in
 jedes Feld etwas Übliches, dann nichts, nur Leerzeichen, sehr langen Text, eine
@@ -1324,7 +2357,7 @@ entsperrte Handy an ein Kabel hängt, kommt sonst leichter an deine Daten.
 | Du siehst | Das hilft |
 |---|---|
 | Der Befehl nennt das BIOS | Dein Prozessor darf virtuelle Handys nicht beschleunigen. Starte neu, drück beim Start Entf oder F2 und schalt die Virtualisierung ein (bei Intel VT-x, bei AMD SVM). Geht das nicht, nimm dein eigenes Handy; ist es angesteckt, macht der Befehl ohne diesen Schritt weiter. |
-| „Das virtuelle Handy ist abgestürzt“ | Das liegt nicht an deiner App. Darunter stehen zwei Zeilen: Mit der ersten startest du es neu, mit der zweiten nimmst du so lange den Browser. Stürzt es ab, wenn du die App über ihr Symbol öffnest, stammt sie von vor der Welle S94: Starte sie einmal mit `werkbank.py app`, das Kit stellt sie dabei um. |
+| „Das virtuelle Handy ist abgestürzt“ | Das liegt nicht an deiner App. Darunter stehen zwei Zeilen: Mit der ersten startest du es neu, mit der zweiten nimmst du so lange den Browser. Stürzt es ab, wenn du die App über ihr Symbol öffnest, stammt sie von einer älteren Fassung des Kits: Starte sie einmal mit `werkbank.py app`, das Kit stellt sie dabei um. |
 | Es kommt kein Fenster | Warte eine Minute, beim ersten Mal dauert es. Kommt dann keins, starte es in Android Studio („Virtual Device Manager“, das Dreieck neben deinem Handy); klappt es auch dort nicht, steht da, warum. Kopier das dem Berater. |
 | Das virtuelle Handy startet nicht und nennt den Platz | Es will mindestens 5 GB frei haben. |
 | Das Bild flackert oder ruckelt | Im „Virtual Device Manager“ bei deinem Handy auf die drei Punkte, „Edit“, „Additional settings“, und bei „Graphics acceleration“ einen anderen Eintrag nehmen. Ist er grau, geht es bei diesem Handy nicht. |
@@ -1374,899 +2407,3 @@ rm -r ~/.config/flutter ~/.dart-tool ~/.dartServer ~/.cache/flutterbruecke; echo
 
 Zuletzt öffnest du `~/.bashrc` mit `codium ~/.bashrc`, löschst die Zeile mit
 `develop/flutter/bin` und speicherst.
-
-## 3. Nachsehen, was eingetragen ist
-
-Öffne den Ordner in VSCodium: unter Linux `codium ~/Projects/NAME`, unter
-Windows `codium $HOME\Projects\NAME`. Oben in der `AGENTS.md` steht dann zum
-Beispiel:
-
-| Zeile | Beispiel |
-|---|---|
-| Zweck | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
-| Technik | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
-| Prüfbefehl | `python3 -m pytest -q tests` |
-| Auslieferung | Keine: läuft aus dem Ordner im Terminal, nur CLI. |
-
-Hast du beim Zweck nur Enter gedrückt, steht dort ein `TODO`; der Installer
-sagt es dir am Ende. Trag den Satz in der Zeile Zweck ein, speichere und
-committe. Unter Linux:
-
-```bash
-git -C ~/Projects/NAME commit -am "docs: Zweck eingetragen"; echo "Exit $?"
-```
-
-Unter Windows:
-
-```powershell
-git -C $HOME\Projects\NAME commit -am "docs: Zweck eingetragen"; "Exit $LASTEXITCODE"
-```
-
-### Deine Vorgaben ändern, auch mitten im Projekt
-
-In der `AGENTS.md` stehen deine Vorgaben, die „Specs“: wofür das Programm da
-ist, womit es gebaut wird und welche Regeln immer gelten. **Am einfachsten sagst
-du es dem Berater**, in deinen Worten, als Nachricht in Cline:
-
-| Du sagst zum Beispiel | Das trägt er ein |
-|---|---|
-| „Ändere die Specs: Mobile First statt Web.“ | beim Zweck: für das Handy; als Regel: Das Handy geht vor, der Browser ist nur zum Ausprobieren |
-| „Die Schrift muss ab jetzt immer groß sein, die App ist für meine Eltern.“ | beim Zweck: für wen; als Regel: überall große Schrift |
-| „Ab jetzt heißt es überall Aufgabe, nie Posten.“ | als Regel: das Wort, das der Mensch liest |
-
-Das Wort „Specs“ oder „Vorgaben“ ist nicht nötig, es sagt ihm aber sofort, was
-du meinst. Du kannst es auch an ein „Weiter.“ anhängen. Er trägt es ein, sichert
-es und sagt dir in einem Satz, was jetzt dort steht. Ab dann gilt es für jede
-Kaskade, auch in einer neuen Aufgabe: Das Kit gibt es dem Modell beim Planen, beim
-Prüfen und beim Beheben von Fehlern jedes Mal selbst mit. Was schon gebaut ist,
-ändert sich dadurch nicht von selbst: Er fragt dich, ob die nächste Kaskade es
-anpasst.
-
-Eine einzelne neue Sache, etwa „Ich möchte Aufgaben umsortieren können“, ist
-keine Vorgabe, sondern die nächste Kaskade. Auch das sagst du ihm einfach; er
-fragt nach und schreibt den Auftrag.
-
-Von Hand geht es auch. Danach committest du genauso wie oben, mit einer
-passenden Nachricht:
-
-| Du willst | Datei | Was du änderst |
-|---|---|---|
-| Zweck, Technik oder Auslieferung anders | `AGENTS.md` | die Zeile in der Tabelle oben |
-| ein Programm in Bash statt in Python | `werkbank.toml` | unter `[techstack]`: `stack = "bash"`; dazu in `AGENTS.md` die Technik |
-
-## 4. Wenn der Installer nicht selbst committet hat
-
-Steht am Ende statt „✓ Committet“ der Satz „Committen, genau das, was die
-Einrichtung angelegt hat“ mit zwei Zeilen, die mit `git -C` beginnen, führ
-diese beiden Zeilen aus. Das passiert, wenn im Ordner vorher schon etwas
-geändert war; der Installer nennt darunter die Datei. Steht sie unter „Im
-Commit, aber schon VORHER geändert“, prüfst du, ob deine Änderung mit hinein
-soll. Danach muss `git status --short` leer sein. Erst dann starten die
-Rollen: Eine Datei, die nicht committet ist, hält der Wächter für einen
-Übergriff.
-
-## 5. Cline einrichten (einmal)
-
-Im Terminal von VSCodium, aus dem Projekt:
-
-```bash
-python3 team/werkbank/werkbank.py consultant
-```
-
-Das lädt das Modell, startet einen Vermittler und zeigt die Einstellungen für
-Cline. Lass dieses Terminal laufen: Es ist das Terminal des Beraters. Zuerst
-zieht der Befehl darin in tmux um, in die Sitzung `berater-NAME`; du siehst
-dann unten eine grüne Leiste. Geht der Berater aus, etwa nach 30 Minuten ohne
-Anfrage, startet Cline ihn dort wieder (Regel 2 oben). Zum Ausprobieren nimmst
-du ein zweites Terminal. Starte darin kein tmux, dann hält Cline es nie für das
-des Beraters. Fehlt tmux, sagt der Befehl es; dann einmal
-`sudo apt install tmux`. In Cline, unter den Einstellungen, für
-**Act** und für **Plan**:
-
-| Feld | Wert |
-|---|---|
-| API Provider | OpenAI Compatible |
-| Base URL | `http://127.0.0.1:1235/v1` |
-| API Key | irgendein Wort, etwa `lokal` |
-| Model ID | `lokal/qwen3.8-27b-gsq-rco-72k` |
-| Context Window Size | `73728` |
-
-Dann in Cline eine neue Aufgabe beginnen, etwa mit „Hallo, wo stehen wir?“.
-Cline ist hier der **Berater**: Er liest sein Briefing
-(`.clinerules/consultant.md`) und `AGENTS.md` von selbst.
-
-## 6. Eine Kaskade
-
-Eine Kaskade baut **eine** Sache. Der Berater hilft dir; Rollen und Läufe
-startest du selbst im Terminal, oder er fährt sie auf deine Freigabe (oben,
-„Der Berater fährt selbst“). Dann entfällt alles, was hier vom Beenden des
-Beraters steht.
-
-**Wichtig:** Das Modell kann immer nur einer nutzen. Vor jedem Lauf (Plan,
-Aushärtung, Bau, Abschluss) beendest du den Berater mit **Strg+C** in seinem
-Terminal; danach startet ihn deine nächste Nachricht in Cline (Regel 2), sonst
-startest du ihn wieder (Schritt 5, Befehl genügt).
-
-1. **Auftrag:** Erzähl dem Berater, was du willst. Er fragt nach, mit
-   Antworten A, B und C, und schreibt den Auftrag nach
-   `plans/team-kaskade-1-THEMA/auftrag.md`. Committen tut er ihn selbst.
-
-   **Vor der ersten Kaskade** sagt er dir zuerst in höchstens fünf Punkten,
-   was du danach mit dem Programm tun kannst, und fragt, ob das so stimmt. Das
-   sieht etwa so aus:
-
-   > Wir sind ganz am Anfang, es gibt noch keinen Code. Nach der ersten
-   > Kaskade kannst du mit der App:
-   >
-   > 1. eintragen, was fehlt (Feld „Was fehlt?“, Knopf „Eintragen“)
-   > 2. abhaken, was im Wagen liegt, und den Haken wieder wegnehmen
-   > 3. einen Eintrag löschen
-   > 4. die App schließen, und beim nächsten Öffnen ist die Liste noch da
-   >
-   > **A** — genau so (empfohlen)<br>
-   > **B** — etwas anders
-
-   Du antwortest „A“ oder sagst in deinen Worten, was anders sein soll, etwa
-   „B, ich möchte noch die Menge dazu schreiben“. Erst danach schreibt er den
-   Auftrag. Nennst du dabei ein Handy oder den Emulator, sagt er gleich, mit
-   welchem Befehl das geht (Abschnitt 2, „Flutter und Android“).
-
-   **Fragt dein Programm einen Dienst im Netz ab** (etwa eine REST-API für
-   Wetter oder Sportdaten), braucht der Auftrag eine echte Antwort dieses
-   Dienstes. Sonst rät das Modell, wie die Antwort aussieht, die Tests prüfen
-   nur das Geratene, und erst dein Versuch mit dem echten Schlüssel zeigt den
-   Fehler. Der Berater sucht die Doku des Dienstes selbst im Netz, über
-   DuckDuckGo, ohne Konto und ohne Schlüssel, und zieht die Beispielantworten
-   heraus. Das sieht etwa so aus:
-
-   ```bash
-   python3 team/werkbank/werkbank.py suche wetter api antwort beispiel
-   python3 team/werkbank/werkbank.py doku https://docs.example.org/v1/wetter wetter
-   ```
-
-   Der erste Befehl zeigt Treffer mit Titel und Adresse, der zweite die
-   Beispielantworten einer Seite als JSON, gekürzt. Die ganze Seite legt er
-   als Text unter `notizen/doku/` ab. Findet er keine Beispielantwort, etwa
-   weil die Seite ihre Beispiele erst im Browser zeigt, gibt er dir einen
-   Befehl, etwa:
-
-   ```bash
-   curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "https://api.example.org/v1/wetter?ort=Bonn" > notizen/antwort.json; echo "Exit $?"
-   ```
-
-   Statt `DEIN_SCHLUESSEL` trägst du deinen Schlüssel ein; er landet in keiner
-   Datei des Projekts. Der Berater liest die Antwort und schreibt in den
-   Auftrag, welche Felder das Programm liest, genau wie der Dienst sie
-   schreibt, etwa:
-
-   ```json
-   {"ort": "Bonn", "temperatur": 21.5, "einheit": "C"}
-   ```
-
-   Fehlt die Antwort im Auftrag, hält `plan` an, bevor das Modell rechnet, und
-   sagt, was fehlt. Dieselbe echte Antwort bekommen auch Harry und Marv. Und
-   jeder neue Test wird neu geschrieben, wenn seine Attrappe Felder nennt, die
-   in der echten Antwort nicht vorkommen, etwa `standingGroups`, wo der Dienst
-   nur `table` kennt. Eine kaputte Antwort zeigt ein Test mit fehlenden oder
-   falsch belegten echten Feldern.
-
-   **Texte, die dein Programm ausgibt,** schreibt der Berater im Auftrag in
-   „…“, etwa „Liga bereit.“. `plan` prüft, dass jeder solche Text im Code des
-   Plans steht. Steht ein Wert darin, etwa eine Zahl oder ein Name, schreibt
-   er dafür einen Platzhalter, in geschweiften oder spitzen Klammern:
-   „Rang {i}. {name}: {punkte} Punkte“ oder „Rang <i>. <name>: <punkte>
-   Punkte“. Der Platzhalter steht für den Wert, wie auch immer er im Code
-   heißt; nur der Text drumherum muss Zeichen für Zeichen stimmen. Der Code
-   `print(f"Rang {i}. {zeile[0]}: {zeile[1]} Punkte")` passt also. Bis Welle
-   S72 kannte `plan` nur die spitzen Klammern und hielt an einem Text mit
-   `{name}` an.
-
-   **Ein Beispiel ist kein fester Text.** Rechnet der Code einen Wert erst
-   aus, etwa einen Preis als Text, steht dieser Text so in keinem Code: Die
-   Funktion setzt ihn aus Zahl, Komma und Eurozeichen zusammen. Dann schreibt
-   der Berater „etwa“ oder „z. B.“ direkt vor das „…“:
-
-   ```text
-   - `src/logik/preis.php`: `preis_text(int $cent): string` gibt den Preis
-     als Text aus, etwa „1.234,56 €“.
-   ```
-
-   Einen Text mit „etwa“ davor sucht `plan` nicht im Code; ob die Funktion
-   ihn trifft, prüft der Abnahmetest. Seit Welle S91 erkennt `plan` ein
-   Beispiel auch daran, dass die Eingabe davorsteht: „123456 wird „1.234,56 €““
-   oder „`preis_text(5)` gibt „0,05 €““. In jedem anderen Satz hielte es ohne
-   „etwa“ an. Meint der Auftrag einen Text Zeichen für Zeichen, steht kein
-   „etwa“ davor. In PHP
-   zählt auch der Text einer Seite außerhalb von PHP, etwa
-   `<h1>Einkaufsliste</h1>`, wie eine Zeichenkette. Bis Welle S87 sah `plan`
-   dort nur Zeichenketten in PHP und hielt an Texten an, die im HTML der
-   Seite standen.
-2. **Plan und Aushärtung** (Berater beenden; 30 bis 50 Minuten), ein Befehl:
-
-   ```bash
-   env -u OPENROUTER_API_KEY ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md && env -u OPENROUTER_API_KEY ./architekt.sh aushaertung plans/team-kaskade-1-THEMA.md; echo "Exit $?"
-   ```
-
-   Während des Laufs zeigt das Terminal jeden Schritt als Zeile mit Uhrzeit
-   und Stufe (INFO, WARNING, ERROR), dazu alle 30 Sekunden ein Lebenszeichen
-   des Modells. Die Aushärtung läuft nur nach einem grünen Plan und braucht
-   meist unter einer Minute. `Exit 0` heißt: Plan, Tests und Sequenz sind
-   geschrieben.
-3. **Gegenlesen** (Berater starten): Sag ihm „Weiter mit K1, Exit 0.“ Er liest
-   den Plan und die Sequenz gegen den Auftrag und committet sie. Ist der Plan
-   schlecht, richte ihn **nicht** von Hand: lieber neu planen, und was das Kit
-   falsch macht, meldest du mit `./kit-melden.sh`.
-4. **Bau** (Berater beenden; rund eine Stunde), ein Befehl:
-
-   ```bash
-   env -u OPENROUTER_API_KEY bash plans/team-kaskade-1-THEMA/sequenz.sh; echo "Exit $?"
-   ```
-
-   Ralph baut die Stufen, Harry und Marv suchen Fehler, Frank behebt sie, Axel
-   übernimmt, was Frank nicht schafft; nach dem Bau laufen alle Tests, zum
-   Schluss kommt der Abschluss. Hält
-   der Bau unterwegs an, fährt derselbe Befehl später ab der Stufe weiter, an
-   der er stand. Strg+C hält ihn an; die Modelle der Werkbank räumt er danach
-   noch weg.
-5. **Abschluss:** Endet der Bau mit Exit 46, ist das der normale Gang: Der
-   Abschluss hat Fragen an dich angelegt (`plans/kaskade-1-abschluss-fragen.md`);
-   Funde, die an dich gehen, stehen im Beutebuch (`plans/beutebuch.md`, Status
-   „an Mensch eskaliert“). Sag dem Berater „Weiter mit K1, Exit 46.“ Er
-   beantwortet die Fragen mit Belegen
-   (`python3 team/werkbank/werkbank.py fakten plans/team-kaskade-1-THEMA.md`),
-   und du entscheidest. Ein Punkt des Auftrags ist belegt, wenn ein Test ihn
-   prüft; die Belege nennen dafür je Stufe die Tests mit Namen, etwa
-   `test_cmd_spieltag_ohne_datenbank` für „spieltag ohne Datenbank meldet wie
-   stand“. Danach Berater beenden und:
-
-   ```bash
-   env -u OPENROUTER_API_KEY ./architekt.sh abschluss plans/team-kaskade-1-THEMA.md; echo "Exit $?"
-   ```
-
-   Das schreibt das Abschluss-Doc; Doc und Fragen committet der Berater.
-6. **Kosten buchen:** Zum Schluss bucht die Kaskade ihre Kosten, und der
-   Ledger wird im selben Befehl committet. Die Zeile gibt dir der Berater, mit
-   der Domäne aus `stand`, etwa:
-
-   ```bash
-   ./team-status.sh --rollen-abschluss 1 produkt && git add .budget-ledger && git commit -m "docs: Kaskade 1 - Kosten gebucht"; echo "Exit $?"
-   ```
-
-   Danach ist `git status` leer, und es folgt Schritt 7.
-7. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas
-   geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein
-   Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus, in
-   einem eigenen Terminal: Den Berater beendest du dafür nicht, dein Programm
-   ist kein Lauf des Kits. Beendest du ihn doch, schaltet das Kit LM Studio
-   ganz aus; braucht dein Programm LM Studio, fragt dich der Berater danach,
-   ob es auch so gehen soll. Dann antworte ihm:
-
-   - **A**: passt, alles wie beschrieben.
-   - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Ist es ein
-     Fehler an einer Stelle, schlägt dir der Berater vor, dass Frank ihn gleich
-     behebt, ohne Kaskade (Frank-Fix, unten). Sonst behebt ihn die nächste
-     Kaskade, und dein Satz steht wörtlich in ihrem Auftrag.
-   - **C**: jetzt nicht, später. Dann fragt er dich nach der nächsten Kaskade
-     wieder, für beide zusammen.
-
-   Er schreibt deine Antwort in `plans/kaskade-1-handabnahme.md` und committet
-   sie. Erst danach beginnt die nächste Kaskade mit dem Auftrag. Das Programm
-   startet er dafür nicht selbst: Sehen sollst du es.
-
-   Ist dein Programm eine Seite im Browser (Sprache `js`), sieht Schritt 1 so
-   aus: `python3 -m http.server -d src 8000` im Ordner des Projekts. Schritt 2
-   ist die Adresse `http://localhost:8000/` für den Browser, und jeder weitere
-   Schritt sagt in einem Satz, worauf du klickst und was du dann sehen sollst.
-
-   Sind es Seiten in PHP (Sprache `php`), startet Schritt 1 den eingebauten
-   Server von PHP: `php -S localhost:8000 -t src` im Ordner des Projekts. Die
-   Daten liegen dann in deiner Datenbank aus Abschnitt 2 („Deine Datenbank zum
-   Ausprobieren“); fehlt sie noch, legt dir der Berater vor Schritt 1 den
-   Befehl `python3 team/werkbank/werkbank.py datenbank` vor, den du einmal in
-   deinem eigenen Terminal fährst. Er zeigt dir die eine Zeile, die du selbst
-   als root tippst.
-
-   Ist es eine App in Flutter (Sprache `flutter`), startet Schritt 1 sie mit
-   `python3 team/werkbank/werkbank.py app` im Ordner des Projekts: auf dem Handy,
-   wenn ein virtuelles läuft oder deins am Kabel hängt, sonst im Browser, so
-   breit wie auf einem Handy. Das dauert rund eine halbe Minute. Jeder weitere Schritt sagt in einem Satz, was
-   du in der App tust und was du dann sehen sollst. Speichert sie etwas, ist ein
-   Schritt der Neustart: Strg+C, denselben Befehl noch einmal, und alles ist noch
-   da. Nimm zum Starten immer diesen Befehl, nie `flutter run`: Damit fände die
-   App im Browser nicht wieder, was du gespeichert hast. Kann das Programm nach
-   der ersten Kaskade nur rechnen und hat noch keine Seite, gibt es nichts
-   auszuprobieren; der Berater sagt es dir und schlägt vor, dass die nächste
-   Kaskade die App startbar macht.
-
-   **Wenn etwas selten kommt.** Manches zeigt sich nur in einem Zustand, der
-   beim Benutzen selten oder erst spät kommt, etwa das Passen in einem
-   Brettspiel: Es kommt nur in etwa einer von drei Partien vor, und meist erst
-   kurz vor Schluss. Dann verspricht dir der Schritt nicht „ein paar Züge“,
-   sondern sagt ehrlich, wie lange es dauert, etwa so:
-
-   > 3. Spiel eine Partie bis zum Ende. Ein Passen kommt nicht in jeder Partie
-   > und meist erst nach 50 bis 60 Zügen. Sieh: Muss ein Spieler passen, steht
-   > oben „Weiß passt.“ oder „Schwarz passt.“
-
-   Kommt der Zustand bei dir nicht, antwortest du **C** (später), nicht A:
-   Gesehen hast du ihn dann ja nicht, und die nächste Handabnahme fragt wieder.
-   Einen kürzeren Weg, etwa eine feste Folge von Zügen, nennt dir der Berater
-   nur, wenn ein Test oder der Auftrag ihn belegt.
-
-   Gibt es die Seite noch nicht, etwa nach einer Kaskade nur mit Logik (es
-   fehlt `src/index.html`), zeigt der Server nur eine Liste der Dateien. Dann
-   probierst du die Logik in Node aus: je Schritt ein Befehl im Ordner des
-   Projekts, der ein Modul lädt und das Ergebnis zeigt, etwa:
-
-   ```bash
-   node -e 'import("./src/logik/rechnen.js").then(m => console.log(m.summe(2, 3)))'
-   ```
-
-   Du siehst dann `5`. Eine Fehlermeldung zeigt ein Befehl so:
-
-   ```bash
-   node -e 'import("./src/logik/rechnen.js").then(m => m.teile(1, 0)).catch(e => console.log(e.message))'
-   ```
-
-   Du siehst dann die Meldung, etwa `Division durch null`. Die Ausgabe darfst
-   du dem Berater einfach einfügen (unten).
-
-   **Einfügen statt A, B oder C.** Du darfst auch einfach einfügen, was du
-   siehst. Der Berater vergleicht es mit dem, was du sehen sollst, und schreibt
-   selbst A oder B in die Handabnahme. Zwei Wege:
-
-   - **Text aus dem Terminal:** die Ausgabe markieren, mit Strg+Umschalt+C
-     kopieren und im Eingabefeld von Cline mit Strg+V einfügen. Etwa nach den
-     Schritten zu einem Spielbrett:
-
-     ```text
-     ........
-     ...SW...
-     ...WS...
-     ........
-     Ungültiger Spieler: X; Spieler sind S und W
-     ```
-
-     Der Berater antwortet dann etwa: „Deine Ergebnisse stimmen mit dem
-     Erwarteten überein: Startposition und Meldung. Ich buche es als A.“
-   - **Ein Bildschirmfoto**, etwa von der Seite im Browser: die Druck-Taste,
-     einen Bereich wählen, Enter. GNOME legt das Bild in die Zwischenablage und
-     im Ordner Screenshots unter deinen Bildern ab. Im Eingabefeld von Cline
-     fügst du es mit Strg+V ein; über das Symbol „Add Files & Images“ geht es
-     auch mit der Datei. Das Modell sieht das Bild und sagt dir, was es darauf
-     erkennt; ist etwas nicht sicher zu erkennen, fragt es nach.
-
-   In die Datei der Handabnahme schreibt der Berater den Buchstaben und was er
-   in deinem Text oder Bild gesehen hat; das Bild selbst steht nicht darin.
-
-**Das Diagramm deines Programms.** Mit der Handabnahme schreibt der Berater
-`plans/diagramm.md` neu und committet es mit ihr. Du öffnest es mit
-`codium plans/diagramm.md` und drückst Strg+K V. Oben steht der Aufbau: je
-Datei unter `src/` ihre Funktionen, wer wen aufruft, wo das Programm startet
-und wo es nach außen geht (Datenbank, REST-Dienst, Dateien, Programme,
-Terminal). Das gilt für jede Sprache des Kits: Python, Bash, JavaScript und
-Dart mit Flutter. In einem Projekt in JavaScript siehst du dazu die Seite:
-welches Modul sie startet, welchen Stil sie lädt und welche Funktionen etwas
-auf ihr ändern. Etwa so, mit Pfeilen für „ruft auf“ und „lädt“:
-
-```text
- Seite: src/index.html ──> Start: src/main.js ──> starte (src/spiel.js)
-   │                                                 ├──> anfang (src/regeln.js)
-   └──> Stil: src/style.css                          └──> zeichne (src/ansicht.js) ──> Seite
-```
-
-In Flutter steht statt der Seite der Bildschirm: `main` startet die App, und
-jedes Widget zeichnet auf ihn. Darunter stehen die Kaskaden in einer Linie,
-von oben nach unten: je Kasten fett der Titel,
-darunter ganz, was sie zusagte, und kursiv die Dateien, die sie geändert hat.
-Ein Kasten sieht etwa so aus:
-
-```text
-                  Kaskade 2 — ohne-lm-studio
- Das Programm läuft auch, wenn LM Studio ganz aus ist: start legt
- die Datenbank an, stand zeigt den Stand.
-                     geändert: src/liga.py
-```
-
-Grün ist, was seit dem letzten Diagramm dazukam; unter „Neu seit dem letzten
-Diagramm“ steht es noch einmal in ganzen Sätzen. Was Frank ohne Kaskade
-repariert hat (Frank-Fix, unten), steht als Kasten mit runden Ecken zwischen
-den Kaskaden, etwa „Frank-Fix HM-4“ mit dem Fehler darunter; nach jedem
-Frank-Fix schreibt das Kit das Diagramm neu.
-
-**Was schon gemeldet ist.** Harry und Marv sehen bei jedem Punkt die Funde,
-die noch offen sind, und melden keinen davon ein zweites Mal. Steckt derselbe
-Fehler an einer zweiten Stelle im Code, ist das ein eigener Fund, denn dort
-braucht es einen eigenen Fix. Ein Beispiel: Rechnet das Programm die Länge
-der Saison bei ungerader Mannschaftszahl an zwei Stellen falsch, sind das zwei
-Funde, aber kein dritter, der dasselbe mit anderen Worten sagt. Kommt doch ein
-Doppel durch, beweist das Kit es nach Franks Fix ohne Modell und setzt es auf
-überholt.
-
-**Ein Fund über etwas, das sich nicht geändert hat.** Harry und Marv sehen die
-Änderungen der Kaskade als Diff. Über jedem Abschnitt steht, zu welcher
-Funktion die geänderten Zeilen gehören, etwa „geändert: `_cmd_saison` (neu)“.
-Sagt ein Fund, dass etwas bleiben soll, wie es war („die Fehlermeldungen
-bleiben unverändert“), prüft das Kit seinen Test ohne Modell auch am Stand vor
-der Kaskade. Scheitert er dort genauso wie jetzt, hat die Kaskade daran nichts
-geändert, und der Test verlangt etwas, das nie galt. Dann behebt Frank nichts,
-und der Fund wird eine Vermutung mit dem Grund „keine Regression dieser
-Kaskade“. Ein Beispiel: Harry meldete einmal, eine Fehlermeldung von `spieltag`
-sei neu, und sein Test verlangte stattdessen einen Absturz. Die Meldung gab es
-aber schon vorher. Franks „Fix“ entfernte damals die richtige Fehlerbehandlung;
-heute fragt dich der Berater im Abschluss danach, und du sagst „nicht weiter
-verfolgen“.
-
-**Ein Fund, den eine andere Stelle abfängt.** Harry und Marv prüfen eine Naht
-nach der anderen und lesen dabei nur die Dateien dieser Naht. Melden sie etwas,
-prüft das Kit es erst gegen (Welle S89): Es zeigt dem Modell, wer diese Dateien
-benutzt und was in deinem Auftrag dazu steht, und fragt, ob ein Mensch den
-Fehler am Programm überhaupt merkt. Ein Beispiel: Harry meldet, die Prüfung
-des Formulars lasse einen Betrag von 0 durch. Das stimmt, aber die Seite ruft
-gleich danach eine zweite Funktion auf, die ihn ablehnt, so wie es im Auftrag
-steht. Im Terminal steht dann:
-
-```text
-Punkt 6: geprüft, ohne Befund; „Betrag 0 wird nicht abgelehnt“ gilt nicht: Die Seite fängt den Fall ab und zeigt …
-```
-
-Du musst dazu nichts tun; wer nachlesen will, findet die Meldung unter
-`notizen/harry/gilt-nicht/`. Merkt es ein Mensch doch, wird daraus ein Fund, und
-im Beutebuch steht hinter „am Programm:“, was er sieht. Ist die Antwort des
-Modells nicht eindeutig, gilt der Fund, und wie immer entscheidet der Test.
-
-**Vermutungen von Harry und Marv.** Nicht jeder Verdacht wird ein Fund: Belegt
-ihn kein roter Test, bleibt er eine Vermutung (unter `notizen/harry/` oder
-`notizen/marv/`), und der Berater fragt dich im Abschluss danach. Lief ihr
-Test gar nicht erst, ist die Vermutung ungeprüft, nicht widerlegt. Dann
-probiert der Berater ihre Schritte selbst aus, wenn sie nichts verändern, und
-sagt dir, was er sieht. Ein Beispiel:
-
-> Vermutung von Harry: Die Hilfe nennt den alten Ort der Datenbank.
-> Ausprobiert: `python3 src/liga.py stand --help` zeigt „Vorgabe: liga.db im
-> Projektordner“, gilt aber `data/liga.db`.
-> **A** — Frank behebt es gleich, ohne Kaskade (Empfehlung); **B** — nicht weiter verfolgen.
-
-Zeigt sich der Fehler nicht, sagt er es dir in einem Satz und vermerkt es;
-fragen muss er dich dafür nicht, und das Kit nennt die Vermutung danach nicht
-mehr. Dasselbe gilt, wenn ihr Test lief und grün blieb: Dann spricht er gegen
-die Vermutung.
-Zwischen zwei Kaskaden zeigt dir der Berater auch Vermutungen aus früheren
-Kaskaden, die noch keiner geprüft hat, eine nach der anderen. Sagst du „nicht
-weiter verfolgen“, merkt sich das Kit das und fragt nicht wieder. Auch einen
-Fund, der inzwischen behoben oder überholt ist, legt er dir nicht noch einmal
-vor, selbst wenn er im letzten Abschluss noch als offen stand (Welle S90).
-
-**Ein Frank-Fix: einen Fehler beheben, ohne Kaskade.** Frank kann einen
-Fehler beheben, ohne dass dafür eine ganze Kaskade läuft. Das geht, wenn du
-einen Fehler meldest, in der Handabnahme mit B oder einfach zwischen zwei
-Kaskaden, oder wenn eine Vermutung beim Ausprobieren ihren Fehler zeigt.
-Der Berater probiert den Fehler zuerst selbst aus, eine Seite in PHP mit dem
-Befehl `seite` aus Abschnitt 2, nie an deiner Datenbank, und fragt dich dann:
-
-> Die Hilfe nennt noch den alten Ort der Datenbank.
-> **A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt
-> es; **C** — nicht weiter verfolgen.
-
-Soll danach eine Meldung dastehen, schlägt er dir ihren Text gleich mit vor,
-etwa „Der Betrag ist zu groß.“ Gefällt er dir nicht, schreibst du deinen
-eigenen dazu: „A, aber schreib: Bitte höchstens 20 Millionen.“ Aus dem genauen
-Text macht das Modell den Test; mit „eine Meldung“ allein kann es das nicht.
-
-Auf A schreibt er den Fehler in `plans/frankfix.md`, committet ihn und fragt
-dich:
-
-> **Soll ich den Frank-Fix selbst im Terminal fahren?**
-> - **A** — ja, fahr den Frank-Fix; ich halte nur an, wenn ich dich brauche, und sage dir danach je Fehler, was herauskam.
-> - **B** — ja, aber nur diesen Lauf; danach sage ich dir, wie er endete, und frage dich vor dem nächsten wieder.
-> - **C** — nein, du fährst ihn selbst.
-
-Dann schreibt das
-Modell erst einen Test, der den Fehler zeigt; ist der Test ohne Fix nicht rot,
-war es kein Fehler, und es kommt nichts ins Beutebuch. Kommt gar kein Test
-zustande, heißt das nicht, dass der Fehler weg ist: Der Berater sagt es dir,
-beschreibt ihn genauer und versucht es noch einmal. Sonst behebt Frank den
-Fehler, trägt ihn im CHANGELOG ein und setzt ihn im Beutebuch auf erledigt;
-schafft er es nicht, versucht es Axel. Je Fehler dauert das etwa fünf bis
-zwanzig Minuten. Danach sagt dir der Berater in einem Satz, was herauskam,
-etwa:
-
-> Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
-> in Commit 3f2a9c1.
-
-In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in Flutter bedient es
-die ganze App (Absturzprobe und App-Probe, Abschnitt 2); was dann noch abstürzt,
-behebt Frank gleich mit, und auch das sagt dir der Berater. Danach zeigt er dir
-das Diagramm; der Frank-Fix steht dort als eigener Kasten. Mehrere Fehler auf
-einmal gehen auch: Der Berater schreibt sie alle in die Datei, und Frank arbeitet
-sie nacheinander ab. Für neues Verhalten an mehreren Stellen ist ein Frank-Fix zu
-klein; dafür schlägt der Berater eine Kaskade vor.
-
-**Wenn ein alter Test den Fehler festschreibt.** Manchmal scheitert Frank
-nicht am Fehler selbst, sondern an einem alten Test: Ein Test aus einer
-früheren Kaskade verlangt genau das Falsche, etwa eine Antwort des Dienstes in
-einer Form, die es gar nicht gibt. Dann ermittelt Axel, nennt den Test als
-Ursache, und der Fehler landet bei dir („an Mensch eskaliert“). Früher musste
-dafür eine ganze Kaskade laufen. Jetzt fragt dich der Berater, etwa so:
-
-> Axel sagt: Der Test `tests/test_k4_stufe1.py` aus Kaskade 4 prüft die
-> falsche Form der Antwort; die echte Antwort hat kein Feld `standingGroups`.
-> **A** (empfohlen) — Frank passt den Test beim Fix mit an; **B** — eine
-> Kaskade behebt es.
-
-Auf A schreibt der Berater zwei Zeilen in `plans/frankfix.md`, committet sie
-und fährt den Frank-Fix noch einmal, wie oben:
-
-```text
-Fund: HM-10
-Geänderte Datei: tests/test_k4_stufe1.py
-```
-
-Frank ändert dann den Code und den Test in einem Zug, und das Kit passt dabei
-auf: Im Test ändert Frank nur die Fälle, die sein Fix rot macht. Jeder Fall
-behält seinen Namen und jede Prüfung, und eine Attrappe bekommt keine Felder,
-die der echte Dienst nicht schickt. Nennt Axel danach noch einen zweiten
-Test, fragt dich der Berater noch einmal, für diesen Test. Ohne dein A ändert
-ein Frank-Fix keinen Test, und auch dann nur einen, den Axel als Ursache
-nennt. Einen Test, der einen Text aus deinem Auftrag prüft, ändert er nie
-(nächster Absatz).
-
-**Wenn ein Fund deinem Auftrag widerspricht.** Auch Harry und Marv irren
-sich. Dann liegt nicht das Programm falsch, sondern der Fund: Er verlangt
-etwas, das du anders festgelegt hast. Ein Beispiel: In deinem Auftrag steht,
-dass die Prüfung der Menge bei 0 die Meldung „Null Stück kauft niemand“
-zeigt. Marv meldet, schon das Lesen der Zahl müsse die 0 ablehnen, mit einer
-anderen Meldung. Baut Frank das ein, wird der Test rot, der deine Meldung
-prüft. Das Kit nimmt den Fix zurück und erkennt am Text in „…“, dass dieser
-Test deinen Auftrag prüft. Der Berater fragt dich dann etwa so:
-
-> HM-2 ist ein Fehlalarm: Bei 0 zeigt dein Programm „Null Stück kauft
-> niemand“, genau wie in deinem Auftrag. **A** (empfohlen) — nicht weiter
-> verfolgen; **B** — das Programm soll es künftig anders machen, dann wird
-> daraus die nächste Kaskade.
-
-Auf A legt er den Fund mit einem Befehl ab, den er selbst fährt
-(`python3 team/werkbank/werkbank.py frankfix --verwerfen HM-2`). An deinem
-Programm und seinen Tests ändert sich nichts.
-
-**Wenn der Test des Funds selbst nicht stimmt.** Kann der Test eines Funds
-den Fehler gar nicht zeigen, nennt Axel diesen Test selbst als Ursache. Den
-passt kein Frank-Fix an. Das Kit prüft dann ohne Modell, ob ein anderer Fix
-den Fehler schon behoben hat: Es lässt den Test an jedem Stand seit dem Fund
-laufen. Ist er beim Fund rot und seit einem Fix grün, fragt dich der Berater
-etwa so:
-
-> HM-3 ist schon behoben: Der Test ist rot beim Auftrag und grün seit dem Fix
-> zu HM-2. **A** (empfohlen) — HM-3 auf „überholt (Doppel von HM-2)“ setzen;
-> **B** — so lassen.
-
-Auf A legt das Kit den Fund ab, nimmt seinen Test als Regressionstest dazu
-und streicht ihn aus dem Frank-Fix. Ist er nicht behoben, probiert der
-Berater den Fehler selbst aus und schlägt dir je nachdem vor, den Fund
-abzulegen oder Frank mit einem neuen Test darauf anzusetzen.
-
-Die nächste Kaskade heißt `team-kaskade-2-…`; Ideen für später sammelt der
-Berater als Skizzen in `plans/roadmap-skizzen.md`.
-
-## 7. Tipps zur Laufzeit
-
-**Wo du stehst, ohne Modell.** Das geht jederzeit, auch ohne Berater:
-
-```bash
-python3 team/werkbank/werkbank.py stand
-```
-
-Es zeigt die Kaskade, was schon gebaut ist, offene Funde und den nächsten
-Schritt. Kam nach dem letzten Halt ein Update des Kits, sagt es das auch: Dann
-fährt der Berater den Lauf neu und fragt dich vorher wie immer; beenden musst
-du ihn dafür nicht. Die Ursache sucht er erst, wenn es wieder hält.
-
-**Eine neue Sprache erst proben.** Bevor das Kit eine neue Sprache lernt,
-zeigt eine Probe, ob das lokale Modell sie trägt: zehn typische Aufgaben, je
-mit einem Test, über die Werkbank. Für HTML, CSS und JS (Node.js muss da sein):
-
-```bash
-python3 team/werkbank/werkbank.py probe js; echo "Exit $?"
-```
-
-Für PHP muss PHP selbst da sein; unter Debian 13 installierst du es einmal mit
-`sudo apt update && sudo apt install -y php-cli` (PHP 8.4). Dann:
-
-```bash
-python3 team/werkbank/werkbank.py probe php; echo "Exit $?"
-```
-
-Die zehn Aufgaben in PHP prüfen Rechnen, Texte mit Umlauten, eine Klasse, ein
-Enum, JSON, sicheres HTML, ein Formular, einen kleinen JSON-Dienst, einen Test
-und eine Fehlersuche. Mit dem Modell aus Abschnitt 0 löste sie zehn von zehn,
-acht im ersten Versuch. Jede Aufgabe bekommt bis zu drei Versuche; ist ihr Test rot, sieht das Modell
-im nächsten Versuch, woran. Am Ende steht je Aufgabe eine Zeile, etwa
-„01-gitter: gelöst nach 1 Versuch(en), 48 s“, und der Bericht liegt unter
-`notizen/probe/`. Exit 0 heißt: alle gelöst. Die Probe braucht die Grafikkarte
-wie jeder Lauf; eine einzelne Aufgabe geht mit `--aufgabe gitter`.
-
-Für Flutter muss Flutter selbst da sein (Abschnitt 2, „Ein Projekt in
-Flutter“). Dann:
-
-```bash
-python3 team/werkbank/werkbank.py probe flutter; echo "Exit $?"
-```
-
-Das sind vierzehn Aufgaben: zehn in reinem Dart (Rechnen, Texte, eine Klasse,
-JSON, Speichern, Filtern, nacheinander Laden, ein Test, eine Fehlersuche) und
-vier mit der Oberfläche einer App (Liste, Formular, Seite, Laden). Mit dem
-Modell aus Abschnitt 0 löste sie die zehn in Dart alle und von den vier mit
-Oberfläche drei; am Formular scheiterte es dreimal. Mit den Karten, die es in
-deinem Projekt beim Planen nachschlägt (`werkbank.py wissen flutter`), löste es
-alle vier, das Formular im ersten Versuch. Die Probe selbst läuft ohne Karten.
-Bleibt bei dir nur `12-eingabe` ungelöst, trägt dein Modell Flutter also auch.
-
-**Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
-Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
-Antworten kommen schneller, und der Berater holt sich den Stand am Anfang
-selbst. Mit `/newtask` nimmt Cline eine Zusammenfassung in die neue Aufgabe mit.
-
-**Wenn Cline zusammenfasst.** Das Fenster des Beraters hat 72K Token; ab rund
-57K fasst Cline den Verlauf zusammen, im Chat steht dann „Context compacted“.
-Danach fehlen Einzelheiten. Der Berater holt sich den Stand sofort neu; tut er
-es nicht, schreib: „Lies den Stand.“ Was wichtig ist, gehört in eine Datei:
-Nur die übersteht das Zusammenfassen.
-
-**Der Berater dreht sich im Kreis.** Cline merkt das selbst: Nach drei gleichen
-Aufrufen hintereinander mahnt es das Modell, nach fünf gleichen oder sechs
-Fehlern hintereinander hält es an („Cline ran into … errors in a row“). Dann:
-
-- Sag in einem Satz, was er anders machen soll, oder beginne eine neue Aufgabe.
-- Fing der Kreis kurz nach einem „Context compacted“ an, war das Fenster zu
-  klein. Dann hilft der Wechsel zu OpenRouter (nächster Tipp).
-- Dreht er sich auch in einer frischen Aufgabe, schafft das Modell die Aufgabe
-  nicht. Ein größeres Fenster hilft dann wenig; schneide die Aufgabe kleiner.
-
-**Cline meldet „cut off“.** Cline gibt dem Modell für jede Antwort nur so viel
-Platz, wie im Fenster noch frei ist, höchstens 32K Token; mit vollem Verlauf
-sind es rund 20K, kurz vor dem Zusammenfassen rund 11K. Denkt das Modell
-länger, kommt nach 5 bis 9 Minuten eine leere Antwort, und Cline meldet
-„Your previous response was cut off because it reached the model's
-output-token limit“. Seit Welle S19 steht das als WARNING im Terminal des
-Beraters, und Cline fragt neu, mit Denkstufe low. Hält es wieder an, warte
-nicht auf den nächsten Versuch:
-
-- Schreib `/compact`: Cline fasst den Verlauf jetzt zusammen, und das Modell
-  hat wieder Platz.
-- Oder beginne mit `/newtask` eine neue Aufgabe.
-- Kommt die Meldung in einer frischen Aufgabe wieder, ist der Schritt zu groß:
-  Schneide ihn kleiner, oder wechsle zu OpenRouter (nächster Tipp).
-
-**Was das Terminal des Beraters zeigt.** Je Antwort eine Zeile `INFO`: Dauer,
-Token, davon Denken, Denkstufe. Der Vermittler setzt `medium`, wenn Cline keine
-schickt. Eine andere wählst du vor dem Start, etwa für einen Vergleich:
-
-```bash
-WERKBANK_BERATER_DENKSTUFE=low python3 team/werkbank/werkbank.py consultant
-```
-
-Erlaubt sind `low`, `medium`, `high` und `aus`. Eine `WARNING` kommt bei einer
-leeren Antwort und wenn der Berater in den Produktivcode, die Tests, `team/`,
-`TEAM.md` oder den Notizordner schreibt; dann bekommt er mit der nächsten
-Anfrage einen Hinweis. Schau in Cline nach, was er geändert hat.
-
-**Den Berater mitten in einer Aufgabe zu OpenRouter wechseln.** Nur wenn du es
-willst, von selbst wechselt nichts. Über OpenRouter läuft dasselbe Modell
-(`qwen/qwen3.8-27b`, so steht es in `werkbank.toml` unter `[openrouter]`), aber
-mit einem Fenster bis 1M. Das kostet Geld: Du brauchst einen Schlüssel in
-`OPENROUTER_API_KEY`, und jede Anfrage schickt den ganzen Verlauf mit.
-
-1. Im Terminal des Beraters **Strg+C**.
-2. Den Berater über OpenRouter starten:
-
-   ```bash
-   python3 team/werkbank/werkbank.py consultant --entfernt
-   ```
-
-   Eine Warnung zur Context Window Size beim Start ist hier in Ordnung.
-3. In Cline für Act und Plan die Context Window Size auf `1000000` stellen,
-   nicht `1048576`: Über 262K bietet unter dem Filter des Kits (nur Anbieter,
-   die nichts speichern) ein einziger Anbieter das Modell an, und der nimmt
-   höchstens 1 000 000 (Stand 2026-12-12).
-4. In Cline „weiter“ schreiben. Die Aufgabe läuft mit dem ganzen Verlauf
-   weiter.
-
-Zurück: Strg+C (der Berater nennt dann, was OpenRouter gekostet hat), den
-Berater wie in Schritt 5 starten und die Context Window Size wieder auf
-`73728` stellen.
-
-**Welches Modell läuft gerade?** Frag den Berater, oder sieh selbst nach:
-
-```bash
-python3 team/werkbank/werkbank.py einstellen
-```
-
-Oben steht, was die Werkbank auf diesem Rechner nimmt: Hoster, Adresse, Modell
-und Turbo samt Fenster, und ob ein Schlüssel gesetzt ist (den Schlüssel selbst
-zeigt sie nie). Darunter steht, was in LM Studio gerade wirklich geladen ist,
-etwa:
-
-```text
-In LM Studio geladen: Qwen3.8 27B Gsq Rco 44k Turbo Text (lokal/qwen3.8-27b-gsq-rco-44k-turbo): 45.056 Token Fenster, bis zu 3 Anfragen zugleich, ohne den Teil für Bilder
-```
-
-Dieselbe Zeile steht am Anfang jedes Laufs. Ist das Fenster größer, als die
-Werkbank verlangt, nutzt sie es ganz.
-
-**Damit die Karte nicht wartet.** Drei Dinge macht die Werkbank dafür von
-selbst; du musst nichts einstellen:
-
-- Sie lädt ihr Modell ohne den Teil, mit dem es Bilder sieht. Der belegt 0,9 GB
-  auf der Karte, und Text schreibt das Modell ohne ihn fast doppelt so schnell
-  (gemessen auf einer RTX 5080: 111 statt 58 Token je Sekunde). Fügst du in
-  Cline ein Bild ein, lädt sie den Teil dazu: Dann dauert es ein paar Sekunden
-  länger, und dieses Gespräch läuft langsamer. Eine neue Aufgabe in Cline ist
-  wieder schnell.
-- `plan`, Harry und Marv stellen bis zu drei Fragen zugleich. Solche Zeilen
-  beginnen im Terminal mit „im Voraus:“. Was herauskommt, ist dasselbe, nur
-  früher.
-- Passt das auf deine Karte nicht, nimmt sie weniger und merkt es sich für
-  einen Tag.
-
-In LM Studio siehst du dafür einen Eintrag, der auf `-text` endet. Er ist
-dieselbe Datei unter einem zweiten Namen und braucht keinen Platz. Löschst du
-das Modell einmal ganz, lösch auch ihn, sonst bleibt der Platz belegt. Willst
-du nur eine Frage nach der anderen, setz `WERKBANK_ZUGLEICH=1` vor den Befehl.
-
-**Ein anderes Modell.** Lade es in LM Studio so, wie du es haben willst; je
-größer das Fenster (dort „Context Length“), desto besser, ab 45 000 Token
-arbeitet die Werkbank gut. Vorher beendest du den Berater mit Strg+C, denn er
-hält die Karte. Dann übernimmst du es:
-
-```bash
-python3 team/werkbank/werkbank.py einstellen --laufendes
-```
-
-Oder du nennst nur den Namen, wie LM Studio ihn zeigt. Dann probiert die
-Werkbank selbst, wie groß das Fenster auf deiner Karte sein kann; das dauert
-rund eine Minute:
-
-```bash
-python3 team/werkbank/werkbank.py einstellen modell=NAME
-```
-
-Ein Fenster von Hand setzt du mit `fenster=65536` dahinter. Ohne eigenen Turbo
-nimmt die Werkbank auch für den Turbo dieses Modell. Mit `name=` (ohne Wert)
-gilt wieder die Vorgabe, mit `--vorgabe` alles. Das gilt für jedes Projekt auf
-diesem Rechner. Weicht Cline danach ab, sagt `einstellen` es in einer Zeile:
-Trag Model ID und Context Window Size dort so ein. Hast du beides in Cline
-schon geändert, übernimmt `einstellen --aus-cline` es von dort, nur auf diesen
-Befehl.
-
-**Ein anderer Server.** Hält etwa vLLM das Modell bereit, lädt die Werkbank
-nichts selbst: `einstellen hoster=vllm adresse=http://127.0.0.1:8000`. Einen
-Schlüssel tippst du nie in den Befehl: `werkbank.py einstellen schluessel`
-fragt ihn ab. OpenRouter bleibt, wie es ist.
-
-**Lebenszeichen seltener.** Während eines Laufs meldet sich das Modell alle 30
-Sekunden. `WERKBANK_PULS_S` vor dem Befehl ändert das, `0` schaltet die
-Lebenszeichen ab; die Zeilen je Schritt bleiben:
-
-```bash
-env -u OPENROUTER_API_KEY WERKBANK_PULS_S=120 ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md; echo "Exit $?"
-```
-
-**Ein Lauf endet nicht mit Exit 0.** Die letzten Zeilen mit `ERROR` sagen, wo
-es hing; jeder Schritt steht auch in `notizen/protokoll.jsonl`. Starte den
-Berater und bitte ihn: „Lies das Protokoll und erklär mir den letzten Fehler.“
-Was eine Exit-Zahl bedeutet, steht in `TEAM.md`.
-
-**Das Modell bleibt auf der Karte.** Nach Strg+C entlädt die Werkbank das
-Modell sofort; hat sie LM Studio selbst gestartet, stoppt sie auch den
-Server. Ein Programm, das LM Studio braucht, findet dann keinen. Nach 30
-Minuten ohne Anfrage beendet sich der Berater selbst, genauso; deine nächste
-Nachricht in Cline startet ihn wieder. Ist ein Terminal abgestürzt oder
-einfach geschlossen worden, kann das Modell geladen bleiben. `lms ps` zeigt,
-was geladen ist; `lms unload --all` gibt die Karte frei. Sonst entlädt LM
-Studio es nach 15 Minuten ohne Anfrage selbst.
-
-**Während eines Laufs nicht abmelden.** Unter GNOME öffnet Strg+Alt+Entf das
-Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
-„Abbrechen“ klicken.
-
-### Was der Strom kostet
-
-Das lokale Modell kostet kein Geld je Anfrage, aber Strom. Das Kit zählt ihn
-selbst, seit Welle S97 für den ganzen Rechner und nicht nur für die
-Grafikkarte. Einschalten musst du dafür nichts.
-
-**So siehst du es.** Frag den Berater in Cline: „Was hat das an Strom gekostet?“
-Er zeigt dir die Aufstellung. Oder du fährst sie selbst, jederzeit, auch
-während ein Lauf arbeitet:
-
-```bash
-python3 team/werkbank/werkbank.py strom
-```
-
-Dann steht da zum Beispiel:
-
-```text
-Strom dieses Projekts, der ganze Rechner; 1 kWh kostet 35 Cent.
-
-                  Zeit       Strom      Kosten
-Kaskade 1       27 min    0,16 kWh    5,5 Cent
-Kaskade 2       31 min    0,18 kWh    6,3 Cent
-Gespräche       10 min   0,068 kWh    2,4 Cent
-Zusammen    1 h 08 min    0,41 kWh   14,2 Cent
-
-Wofür: Planen 6,6 Cent, Prüfen 3,1 Cent, Gespräche 2,4 Cent, Tests schreiben 1,8 Cent, …
-Woher: Grafikkarte 9,4 Cent (gemessen), Prozessor 1,9 Cent (gemessen), der Rest 2,9 Cent (gerechnet: 40 Watt für
-Mainboard, Speicher und Lüfter, dazu 10 % Verlust im Netzteil).
-Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh je Stunde,
-das sind rund 3,5 Cent.
-```
-
-So liest du sie:
-
-- **Zeit** ist die Zeit, in der das Kit gearbeitet hat: das Modell, die Tests
-  und die Probe deiner App. Die Zeit, in der es auf dich wartet, zählt nicht.
-- **Strom** ist, was der ganze Rechner in dieser Zeit aus der Steckdose zog.
-- **Kosten** ist Strom mal Preis: 0,18 kWh mal 35 Cent sind 6,3 Cent.
-- **Gespräche** ist alles, was du mit dem Berater in Cline schreibst.
-- **Woher** sagt dir, wer den Strom brauchte. Die Grafikkarte zählt ihn selbst.
-  Der Prozessor sagt ihn auch, wenn er es ohne root darf (die meisten von AMD
-  mit eingebauter Grafik); sonst rechnet das Kit ihn aus seiner Auslastung, und
-  dann steht das da. Für den Rest gibt es keinen Zähler, darum ist er gerechnet.
-
-**Genauer mit einem Messgerät.** Hast du eins für die Steckdose, etwa aus dem
-Baumarkt, dann rechnet das Kit den Rest für genau deinen Rechner. Steck den
-Rechner hinein, lass nichts laufen, lies die Watt ab und sag dem Berater: „Mein
-Messgerät zeigt 85 Watt.“ Oder von Hand, es dauert höchstens eine halbe Minute:
-
-```bash
-python3 team/werkbank/werkbank.py strom steckdose 85
-```
-
-Das gilt für diesen Rechner, in jedem Projekt, und zählt auch für alles, was
-schon gelaufen ist. Ohne Messgerät brauchst du nichts zu tun.
-
-**Dein Preis.** Vorgegeben sind 35 Cent je kWh. Was du wirklich zahlst, steht
-auf deiner Stromrechnung („Arbeitspreis“). Sag dem Berater: „Mein Strom kostet
-31 Cent.“ Oder von Hand:
-
-```bash
-python3 team/werkbank/werkbank.py strom 31
-```
-
-Der Preis gilt für dieses Projekt und steht in `werkbank.toml` unter
-`[benchmark]` als `strompreis = 0.31` (in Euro). Gemessen wird immer in kWh;
-änderst du den Preis, rechnet das Kit auch die alten Läufe neu aus.
-
-**Wo du es noch siehst.** Ist eine Kaskade fertig, sagt dir der Berater in
-einem Satz, was sie gekostet hat. Und jeder Commit, den `bau` macht, trägt am
-Ende eine Zeile wie `Werkbank-Strom: 5.02 Wh (der ganze Rechner, die Karte
-davon 3.46 Wh)`.
-
-**„Nicht gemessen: 40 Läufe.“** Das steht da, wenn Läufe älter sind als die
-Messung, wenn deine Karte ihren Strom nicht zählt (das können nur Karten von
-NVIDIA) oder wenn das Modell auf einem anderen Rechner läuft. Steht da „Nur die
-Grafikkarte zählen 12 Einträge“, sind sie von vor Welle S97: Damals maß das Kit
-nur sie.
-
-## 8. Wenn etwas hakt
-
-| Du siehst | Das hilft |
-|---|---|
-| `[sperre] belegt` oder Exit 42 | Ein anderer Lauf oder der Berater hält das Modell; die Meldung sagt, wenn es der Berater ist. Beenden, dann den Befehl noch einmal. |
-| `ERROR` bei „Versuch 1“ | Dieser Versuch ist gescheitert, die Werkbank versucht es noch einmal. Ein Fehler des ganzen Laufs ist erst ein Exit ungleich 0 am Ende. |
-| Ein Lauf ist sehr langsam, die Karte zeigt viel Speicher vor dem Start | Der Bildschirm hängt an der Karte: umstecken, neu starten. |
-| Der Berater sagt, DuckDuckGo sperrt die Suche (Exit 8) | DuckDuckGo hält viele Suchen kurz nacheinander für einen Roboter. Nach ein paar Minuten geht es meist wieder; bis dahin geht der Berater den Weg ohne Suche und fragt dich nach einer echten Antwort. Passiert es oft, sag es ihm: Dann richtet das Kit eine Suchmaschine auf deinem Rechner ein (SearXNG). |
-| Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
-| Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
-| Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
-| `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sucht ihn im Entwurf unter `notizen/plan/`. Fehlt er dort, richtet er den Text im Auftrag und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter): Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>`, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor (Abschnitt 6, Schritt 1). Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal und legt es dir vor, und du meldest es mit `./kit-melden.sh`. |
-| `plan` sagt, dass Tests schon vor der Kaskade rot sind | Der Plan kann nichts dafür: Etwas in deinem Projekt ist schon vorher kaputt, etwa weil du von Hand etwas geändert hast. Sag dem Berater „Weiter.“; er sucht mit dir die Ursache, danach fährst du `plan` noch einmal. |
-| Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
-| „Flutter fehlt“, obwohl es installiert ist | Dein Terminal kennt den Ordner nicht. Öffne ein neues; steht es dort auch, zeigt dir `python3 team/werkbank/flutterprojekt.py` die Zeile dafür. Kennt nur der Berater es nicht, mach VSCodium ganz zu und wieder auf. |
-| In der App steht ein rotes Feld mit gelber Schrift | Dort ist der Code abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein. |
-| Die App hat vergessen, was du eingetragen hast | Sie läuft unter einer anderen Adresse oder in einem anderen Browser. Starte sie immer mit `python3 team/werkbank/werkbank.py app`; nennt der Befehl eine andere Adresse als sonst, hat gerade ein anderes Programm deine. |
-| „Die App läuft schon, in einem anderen Terminal“ | Sie läuft noch vom letzten Mal; der Befehl öffnet nur den Browser. Beenden kannst du sie in dem anderen Terminal mit Strg+C. |
-| Eine Exit-Zahl, die du nicht kennst | `TEAM.md` erklärt jede. |
-| Ein Fehler im Kit, nicht im Projekt | `./kit-melden.sh` legt eine Meldung fürs Kit ab. |
-
-Mehr steht in `TEAM.md` im Projekt: Bedienung, Befehle, Exit-Codes.

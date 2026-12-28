@@ -62,11 +62,3 @@ def test_stand_druckt_sie_vor_der_zeile(git_repo, monkeypatch, capsys):
 ])
 def test_eine_antwort_mit_fettschrift_zaehlt(text, art):
     assert consultant.freigabe(text) == art
-
-
-def test_das_briefing_sagt_es():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert "Du stellst sie wörtlich, in ihren vier Zeilen (die Frage fett, je Antwort eine Zeile)" in text

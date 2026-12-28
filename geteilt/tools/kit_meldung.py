@@ -198,6 +198,7 @@ def kit_finden(explizit=None):
               f"nachziehen.", file=sys.stderr)
     heim = Path.home()
     kandidaten += [
+        (heim / "Projects" / "team-kit", "übliche Ablage ~/Projects/team-kit"),
         (heim / "Source" / "team-kit", "übliche Ablage ~/Source/team-kit"),
         (heim / "source" / "team-kit", "übliche Ablage ~/source/team-kit"),
         (heim / "team-kit", "übliche Ablage ~/team-kit"),

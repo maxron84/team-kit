@@ -412,5 +412,5 @@ def test_howto_und_berater_kennen_den_ganzen_rechner():
     for wort in ("der ganze Rechner", "strom steckdose 85", "Mein Messgerät zeigt 85 Watt.", "Woher: Grafikkarte",
                  "aus seiner Auslastung", "Nur die Grafikkarte zählen 12 Einträge"):
         assert wort in howto, wort
-    regel = _aus_dem_kit("bootstrap/consultant.md").split("- Was der Strom kostet:", 1)[1].split(" - ", 1)[0]
+    regel = _aus_dem_kit("bootstrap/consultant.md").split("- **Er fragt nach Kosten oder Strom:**", 1)[1].split(" - **", 1)[0]
     assert "`steckdose 85`" in regel

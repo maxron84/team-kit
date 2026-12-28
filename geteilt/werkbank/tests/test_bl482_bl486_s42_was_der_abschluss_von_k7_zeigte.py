@@ -18,7 +18,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 
 import abschluss
 import fakten
@@ -179,15 +178,3 @@ def test_ein_test_der_ins_projekt_schreibt_bleibt_im_plan_ordner(git_repo, monke
 
 
 # --- das Briefing ---------------------------------------------------------------------------------------------------
-
-def test_das_briefing_sagt_es():
-    briefing = Path(__file__).resolve().parents[3] / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Nennen die Belege ihn als behoben (vom Kit bewiesen), gilt das nicht: Du schlägst als A vor, was sie "
-            "sagen.") in text
-    # Welle S53 (Kit-BL-521): eine Frage je Nachricht statt „je Punkt eine Frage mit A, B, C“
-    assert ("Am Ende legst du ihm vor, was Antwort 5 offen lässt, eine Frage je Nachricht wie jede Entscheidung: Sind "
-            "es mehrere Punkte, zuerst A — alle wie empfohlen, B — einzeln (Kit-BL-521). Einen Befehl, den du darfst "
-            "(etwa einen Status setzen), fährst du nach seiner Antwort selbst; abtippen lässt du ihn keinen.") in text

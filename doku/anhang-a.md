@@ -19,7 +19,7 @@ Wer dort auf „Anhang A.7" stößt, liest hier nach.
 die Kürzel stehen, sagt die Profiltabelle im
 [README](../README.md#herkunft) — die Projekte werden bewusst nicht
 genannt, für den Beleg zählt ihre Lage. Die Abschnitts-
-nummern **A.0–A.11 bleiben stabil** — Regeldatei, Regel-Inventar und
+nummern **A.0–A.13 bleiben stabil** — Regeldatei, Regel-Inventar und
 Backlog-Einträge verweisen darauf.
 
 ---
@@ -70,7 +70,9 @@ Ablage-Konvention stammt aus dem Feld (Ursprungsprojekt, 2026-07-11):
 
 ```
 ./vollautomatik.sh ./halbautomatik.sh ./team-status.sh ./team-test.sh
+./architekt.sh                                          der Architekt über sein Programm
 ./fixphase.sh                                           nur die Fix-Phase
+./kit-melden.sh                                         einen Fehler am Kit melden
 ./ralph.sh ./frank.sh ./axel.sh ./harry.sh ./marv.sh    Entrypoints (Wurzel)
 ./team.config.sh                                        ALLE Projektwerte
 team/lib.sh  team/redteam.sh                            Bibliothek
@@ -460,9 +462,10 @@ Ein Session-Limit ist eine **dritte Fehlerklasse** neben „sauberer Erfolg" und
 - **Alle Rollen-Skripte** reichen Exit 42 **unverändert** durch (kein
   State-Fortschritt, kein Fehlversuchs-Zähler); der Guard läuft auf **jedem**
   Pfad (auch Pause) **vor** der RC-Auswertung.
-- **Auslauf-Bremse** `TEAM_FIX_MAX_STAGNATION` = **2** (zweite Obergrenze
-  `TEAM_MAX_RUNDEN` = **12**): Die Fixphase bricht ab, wenn N Runden **keinen**
-  Fortschritt zeigen (kein Fix, keine neue Akte, kein Statuswechsel).
+- **Auslauf-Bremse** `TEAM_FIX_MAX_STAGNATION` = **3** (folgt
+  `TEAM_FRANK_MAX_VERSUCHE`; zweite Obergrenze `TEAM_MAX_RUNDEN` = **12**): Die
+  Fixphase bricht ab, wenn N Runden **keinen** Fortschritt zeigen (kein Fix,
+  keine neue Akte, kein Statuswechsel).
 - **Testbarkeit:** Fixture-Tests netz-/CLI-frei halten (`subprocess` +
   `bash -c`), Warten über `TEAM_DRY_RUN=1`/`TEAM_429_SKIP_SLEEP=1`
   überspringbar machen.
@@ -844,13 +847,12 @@ Ersatz mitbringen muss: das **Ergebnis-JSON** (`is_error`, `subtype`,
 Modellagnostisch ist das Kit heute; CLI-agnostisch ist es **nicht**, und diese
 Unterscheidung gehört ehrlich benannt.
 
-**Der offene Punkt, den ein lokaler Betrieb aufwirft:** Die gesamte
-Kostenmechanik misst in **USD**. Läuft ein Modell lokal, ist dieser Wert null —
-und ein Konto, das strukturell null zeigt, erzieht dazu, den Block zu überlesen
-(dieselbe Falle wie `BL-9`/`BL-14`). Wer lokal fährt, braucht dort eine zweite
-Einheit (Laufzeit, Energie, belegte GPU-Zeit) oder eine ausdrückliche
-Kennzeichnung „nicht in USD gemessen". Bevor die erste lokale Stufe Standard
-wird, ist das zu entscheiden — nicht danach.
+**Lokal gibt es keine USD.** Die Kostenmechanik misst in **USD**; läuft ein
+Modell lokal, ist dieser Wert null — und ein Konto, das strukturell null zeigt,
+erzieht dazu, den Block zu überlesen (dieselbe Falle wie `BL-9`/`BL-14`).
+Darum bucht das Kit einen lokalen Lauf ausdrücklich als `lokal`, mit Sekunden
+und Token statt eines Betrags (`BL-247`, `BL-380`), und das local kit misst
+dazu den Strom der Grafikkarte (`werkbank.py strom`, `BL-422`).
 
 **Prüfmaßstab für den Wechsel** (in dieser Reihenfolge): `kit-test.sh` grün ·
 Guard-Wirksamkeit gegen die neue Bindung erneut verifiziert (A.5, A.4) · eine
@@ -874,10 +876,12 @@ Strang steht als **Skizze F** in [`plans/roadmap-skizzen.md`](../plans/roadmap-s
 mit den offenen Fragen (Name der Konfigurationsvariablen, Kostenmeldung,
 Abnahmekriterium).
 
-**Stand:** Alle automatisierten Rollen laufen über Claude Code (`claude -p`),
-die Weiterentwicklung des Kits ebenfalls. Ein Lauf mit einer zweiten Agenten-CLI
-ist **nicht** belegt; ein Lauf mit einem lokalen Open-Weights-Modell ebenso
-wenig. Beides ist Ziel, nicht Zustand.
+**Stand:** Im Weg mit Claude Code laufen alle automatisierten Rollen über
+`claude -p`, die Weiterentwicklung des Kits ebenfalls; ein Lauf mit einer
+zweiten Agenten-CLI ist **nicht** belegt. Ein lokales Open-Weights-Modell ist es:
+Im local kit ruft es die Werkbank selbst, ohne Agenten-CLI, für jede Rolle, und
+das ist im Feld gelaufen
+([README](../README.md#das-local-kit-ganz-lokal-mit-cline)).
 
 ## A.12 Die Maschine vor dem Projekt — warum es `kit-einrichten.sh` gibt
 
@@ -891,9 +895,10 @@ anderen, und Windows mit WSL.
 verwiesen auf `~/.claude/scripts/team-auth-setup.sh` — eine Datei, die es nur
 auf der Autorenmaschine gab. Wer klonte, bekam eine Anleitung, deren erster
 Schritt ins Leere zeigte. Deshalb liegen die beiden Maschinen-Skripte jetzt
-**im Repo** (`scripts/`), und `~/.claude/scripts/` bekommt auf Wunsch einen
-**Symlink** statt einer Kopie: Eine zweite Kopie läuft dem Kit hinterher, und
-zwar unbemerkt — dieselbe Klasse wie die Doku-Drift, gegen die A.10 arbeitet.
+**im Repo** (`bash/scripts/`, `pwsh/scripts/`), und `~/.claude/scripts/`
+bekommt auf Wunsch einen **Symlink** statt einer Kopie: Eine zweite Kopie läuft
+dem Kit hinterher, und zwar unbemerkt — dieselbe Klasse wie die Doku-Drift,
+gegen die A.10 arbeitet.
 
 **Die drei WSL-Fallen haben ein gemeinsames Muster: Sie sehen aus wie ein
 kaputtes Kit und sind keines.**

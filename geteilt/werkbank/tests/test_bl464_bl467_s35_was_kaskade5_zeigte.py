@@ -36,12 +36,8 @@ def test_die_volle_suite_nach_dem_bau_der_werkbank_in_beiden_bahnen():
 
 def test_das_briefing_sagt_es():
     text = " ".join(_lies("bootstrap", "consultant.md").split())
-    assert ("danach in Cline „Weiter mit K<N>.“ mit den Exit-Zahlen. Seine Nachricht startet dich selbst wieder im "
-            "Terminal; `{{PYTHON}} team/werkbank/werkbank.py consultant` nennst du nur für den Fall, dass Cline "
-            "„Aborted“ zeigt.") in text
+    assert "danach in Cline „Weiter mit K<N>.“ mit der Exit-Zahl. Seine Nachricht startet dich wieder" in text
     assert "die Befehle fahren, danach `{{PYTHON}} team/werkbank/werkbank.py consultant`" not in text
-    assert "Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis" in text
+    assert "immer, bevor du einen nächsten Schritt nennst" in text
     assert "Dass etwas committet ist, sagst du erst, wenn die Ausgabe von `git` es zeigt." in text
-    assert ("am Ende der Sequenz kommt das als Exit 46 an, der normale Gang und kein Halt: gleich `fakten`, nichts "
-            "weiter suchen.") in text
     assert "im Terminal des Beraters mit Strg+C" in text, "der Satz aus S7c bleibt"

@@ -362,11 +362,6 @@ def vorhandene_tests_js(wurzel, auftrag, hoechstens=2, groesse=8000):
     return [rel for _, _, rel in sorted(treffer)[:hoechstens]]
 
 
-def _ist_js(wurzel):
-    """Ob das Projekt den Stack js hat (Welle S82); passt werkbank.toml nicht, nein."""
-    return _stack(wurzel) == "js"
-
-
 def _stack(wurzel):
     """Der Stack des Projekts (Welle S84a); passt werkbank.toml nicht, python."""
     try:
@@ -802,6 +797,12 @@ def _summen(versuche, prompt_token, ausgabe_token, denk_token, einlesen_s, erzeu
             "denk_token": denk_token, "einlesen_s": einlesen_s, "erzeugen_s": erzeugen_s}
 
 
+def _abgelehnt(gruende):
+    """Die Gründe der abgelehnten Versuche als ein Satz fürs Protokoll und das Terminal (Welle S102, Kit-BL-586), sonst
+    leer: Bis dahin stand dort nur „Versuch 3: ok“, und niemand sah, ob die Zeit nötig war."""
+    return "abgelehnt: " + "; ".join(f"Versuch {n}, {grund}" for n, grund in enumerate(gruende, 1)) if gruende else ""
+
+
 def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
                    teile=()):
     """Bis zu drei Versuche; K25 (BL-34): nach einer leeren oder abgeschnittenen Antwort fragt der nächste mit
@@ -810,10 +811,16 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
     (Kit-BL-598) denkt der Testschreiber höchstens DENKGRENZE Stücke lang (lmrest.denkgrenze, der Gegenleser ohne
     Grenze); ein Abbruch dort zählt wie eine leere Antwort, und die Wiederholung trägt LEER_SATZ. Ist auch der dritte
     Versuch unbrauchbar und stand zuletzt nur ein Einwand gegen einzelne Testfunktionen eines Abnahmetests, gilt er
-    ohne sie (ohne_tests, Welle S92, Kit-BL-644); weg nennt sie."""
+    ohne sie (ohne_tests, Welle S92, Kit-BL-644); weg nennt sie. gruende (Welle S102, Kit-BL-586) nennt je abgelehntem
+    Versuch, woran es lag: Form, Gegenleser, Probe oder eine unbrauchbare Antwort."""
     summen = _summen(0, 0, 0, 0, 0.0, 0.0)
     text, fehler, meldung, leer, zu_lang = None, [], anfrage, 0, False
     strittig, weg = None, []  # der letzte Test, gegen den nur Einwände stehen, und sie
+    gruende = []
+
+    def ablehnen(stelle, liste):
+        satz = " ".join(str(liste[0]).split()) if liste else ""
+        gruende.append(f"{stelle}: {satz[:157] + ' …' if len(satz) > 160 else satz}")
 
     def zaehle(erg):
         for name in ("prompt_token", "ausgabe_token", "denk_token", "einlesen_s", "erzeugen_s"):
@@ -851,6 +858,7 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
                 break
             leer = leer + 1 if getattr(e, "ergebnis", None) is not None else 0
             fehler = ["Antwort unbrauchbar"]
+            ablehnen("Antwort unbrauchbar", [e])
             leer_oder_lang = str(e) == "leere Antwort" or str(e).startswith(lmrest.GRENZ_ANFANG)  # Kit-BL-598
             meldung = bauauftrag.wiederholung_menschen(anfrage, "", [LEER_SATZ] if leer_oder_lang else fehler, modell)
             continue
@@ -868,8 +876,10 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
 
         if not fehler and wurzel is not None:  # Welle S69 (Kit-BL-566): keine erfundenen Felder eines Dienstes
             fehler = dienstfelder.fehler(test, wurzel, anfrage)
+        stelle = "Form"
 
         if not fehler and aufgabe is not None:
+            stelle = "Gegenleser"
             for denkstufe in ("medium", "low"):  # Welle S98 (Kit-BL-698): ohne Antwort noch einmal, dann ohne ihn
                 try:
                     geg = frage(anfrage_gegenleser(aufgabe, test, gegenleser), denkstufe)
@@ -884,12 +894,13 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
 
         # K22: die Prüfung nach dem Gegenleser, etwa ob der Test an einer Prüfung rot ist; ein Grund heißt neu schreiben
         if not fehler and pruefen is not None:
-            fehler = pruefen(test)
+            stelle, fehler = "Probe", pruefen(test)
 
         if not fehler:
             text = test
             break
 
+        ablehnen(stelle, fehler)
         meldung = bauauftrag.wiederholung_menschen(anfrage, antwort, fehler, modell)
 
     if text is None and strittig:
@@ -901,6 +912,8 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         ergebnis["zu_lang"] = True
     if weg:
         ergebnis["weg"] = weg
+    if gruende:
+        ergebnis["gruende"] = gruende
     return ergebnis
 
 
@@ -1085,7 +1098,8 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
                     geschriebene.append(a.quelle)
                     weg += erg.get("weg", [])
                     _protokoll_zeile(notizen_pfad, plan, stufe, modelle[i], 0,
-                                    [], sekunden, laden_s, erg, hinweis=ohne_satz(erg.get("weg", [])))
+                                    [], sekunden, laden_s, erg, hinweis=" ".join(t for t in (
+                                        ohne_satz(erg.get("weg", [])), _abgelehnt(erg.get("gruende", []))) if t))
                 else:
                     code = 7 if erg.get("zu_lang") else 6
                     fehler = erg["fehler"]

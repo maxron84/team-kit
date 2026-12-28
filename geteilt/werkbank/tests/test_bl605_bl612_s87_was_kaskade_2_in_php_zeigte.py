@@ -408,9 +408,6 @@ def _text(*teile):
 
 
 def test_berater_und_howto_kennen_das_beispiel():
-    regeln = _text("bootstrap", "consultant.md")
-    assert "Dann steht „etwa“ oder „z. B.“ direkt davor, und `plan` sucht ihn nicht" in regeln
-    assert "Ein Text im HTML einer Seite in PHP zählt wie eine Zeichenkette (Kit-BL-605)." in regeln
     howto = _text("doku", "howto-lokal-mit-cline.md")
     for teil in ("**Ein Beispiel ist kein fester Text.**", "gibt den Preis als Text aus, etwa „1.234,56 €“.",
                  "Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal"):

@@ -2,6 +2,7 @@
 Vorlage in einer Wegwerf-Kopie gegen den Abnahmetest ihrer Stufe."""
 import ast
 import difflib
+import os
 import re
 import sys
 import textwrap
@@ -812,6 +813,9 @@ def abstuerze(ausgabe):
     return (True, m.group(1) == "Jeder", m.group(2)) if m else (False, False, "")
 
 
+WACHE = ".werkbank-wache"  # Welle S102 (BL-412): der Ordner mit den Attrappen der Wache, in der Wegwerf-Kopie
+
+
 def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     """Der Test einer Stufe gegen die Vorlagen bis zu ihr, in einer Wegwerf-Kopie (K32, bausteine.kopie): stufen ist
     je Stufe (datei, code, neu) in ihrer Folge, jede eingesetzt mit einsetzen; der Test (Text) liegt in der Kopie
@@ -821,7 +825,10 @@ def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     (eine Stufe mit .sh; Welle S11b, BL-404) ist ein Test rot, der eine Umgebungsvariable setzt, die kein Skript liest
     (bashteile.fremde_variablen), und vor dem Lauf zeigt in jedem Skript der Kopie die Vorgabe jeder Datei-Quelle ins
     Leere (bashteile.ins_leere): So ist ein Test rot, der eine Quelle nicht ersetzt, statt die echte Maschine zu
-    lesen. Das Repo unter wurzel bleibt, wie es ist."""
+    lesen. Seit Welle S102 (BL-412, BL-415) steht dazu eine Wache vorn im PATH (bashteile.wache_stellen): Ruft ein Test
+    apt, systemctl oder sudo dieser Maschine, ist er rot, auch wenn er nur den Exit-Code prüft. Das Repo unter wurzel
+    bleibt, wie es ist."""
+    wache = None
     with bausteine.kopie(wurzel) as ort:
         ort_abs = ort.resolve()
         fehler = _vorlagen_einsetzen(ort, stufen)
@@ -835,11 +842,20 @@ def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
                 return False, _fremd(fremd, texte)
             for pfad, text in zip(skripte, texte):
                 pfad.write_text(bashteile.ins_leere(text, ort_abs), encoding="utf-8", newline="")
+            if os.name != "nt":  # Welle S102 (BL-412): eine Attrappe ohne Endung ruft Windows nicht auf
+                wache = bashteile.wache_stellen(ort_abs / WACHE)
         ziel_pfad = (ort / ziel).resolve()
         if not ziel_pfad.is_relative_to(ort_abs):
             return False, f"{ziel}: Pfad verlässt die Kopie"
         ziel_pfad.parent.mkdir(parents=True, exist_ok=True)
         ziel_pfad.write_text(test, encoding="utf-8", newline="\n")
         code, ausgabe, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short",
-                                                  "-p", "no:cacheprovider", "-o", "addopts=", ziel], frist_s)
+                                                  "-p", "no:cacheprovider", "-o", "addopts=", ziel], frist_s,
+                                            **({"vorn": wache} if wache else {}))
+        echt = bashteile.gerufen(wache) if wache else []
+        if echt:
+            return False, (f"Der Test ruft {', '.join(echt)} auf dieser Maschine: Er ersetzt es nicht. Ersetze jedes "
+                           "Programm, das das Skript ruft, durch eine Attrappe, über seine Variable oder vorn in "
+                           "PATH.\n"
+                           + gekuerzt(ausgabe))
     return code == 0, gekuerzt(ausgabe)

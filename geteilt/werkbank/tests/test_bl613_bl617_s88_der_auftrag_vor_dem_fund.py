@@ -508,8 +508,5 @@ def _text(*teile):
 
 def test_die_regeln_des_beraters():
     regeln = _text("bootstrap", "consultant.md")
-    for teil in ("Sagt `stand` „Kein Frank-Fix für HM-<n>“ oder nennen die Belege „Der Auftrag gilt vor dem Fund“",
-                 "Kein Fix passt den Test an, und du stellst genau die Frage, die dort steht (Kit-BL-613).",
-                 "Was du dem Menschen über das Programm sagst, gilt für das Programm von heute",
-                 "ist der zurückgenommen, tut das Programm das nicht (Kit-BL-616).", "`--verwerfen HM-<n>`"):
+    for teil in ("`--verwerfen HM-<n>`",):
         assert teil in regeln, teil

@@ -189,4 +189,3 @@ def test_die_frist_passt_zu_cline_und_das_briefing_kennt_sie():
         pytest.skip("nur im Kit")
     text = " ".join(pfad.read_text(encoding="utf-8").split())
     assert "werkbank.py absturzprobe`" in text
-    assert "Sagt es „Läuft noch“, fährst du denselben Befehl gleich noch einmal" in text

@@ -881,6 +881,55 @@ Offen für den Owner: Seit der CLI 2.1.354 heißen `sonnet` und `opus` Sonnet 5.
 Fassung der CLI wechselt das Modell laufender Projekte ungefragt. Sollen neue Projekte volle Modellnamen in
 `team.config` tragen?
 
+### S101 bis S104: Der Berater, kleine offene Punkte, die Anleitung und ein Halt ohne Verlust
+
+Vier Wellen in einem Commit, weil S103 auf den Texten von S101 aufsetzt: `BL-710` (Leittext), `BL-586`, `BL-409`,
+`BL-412` und `BL-414` bis `BL-419` (Kleines), `BL-711` und `BL-559` (Anleitung und Bilder), `BL-712` (Halt), im Archiv.
+
+**Der Leittext des Beraters** (`bootstrap/consultant.md`) hat 263 statt 473 Zeilen und 22.700 statt 45.000 Bytes. Was
+`stand`, `handabnahme`, `fakten` und der Hinweis nach einem Lauf im richtigen Moment selbst sagen, steht nur noch dort.
+Geprüft mit dem lokalen Modell an 14 nachgespielten Gesprächen aus `Feld O`, je Fassung zweimal: dieselbe Kopie des
+Projekts, derselbe Verlauf, die Werkzeuge in einer abgeschotteten Umgebung. Bei fünf Gesprächen war die Prüfung falsch;
+sie zählen nur aus dem Lauf danach.
+
+| Gespräch | alt: gut | s | Token | neu: gut | s | Token |
+|---|---|---|---|---|---|---|
+| der erste Wunsch | 2/2 | 12 | 360 | 2/2 | 12 | 741 |
+| Auftrag schreiben | 2/2 | 88 | 6880 | 2/2 | 34 | 2772 |
+| fremde Datei im Projekt | 1/1 | 49 | 2266 | 1/1 | 30 | 1362 |
+| Bau ohne Fund zu Ende | 2/2 | 10 | 479 | 2/2 | 10 | 636 |
+| nach der Handabnahme | 0/2 | 26 | 822 | 0/2 | 22 | 738 |
+| „Ändere die Specs“ | 1/2 | 102 | 8232 | 2/2 | 37 | 3216 |
+| Rückfrage zur zweiten Kaskade | 1/2 | 113 | 6233 | 2/2 | 68 | 4415 |
+| Plan schon grün (Exit 46) | 0/1 | 49 | 2124 | 0/1 | 213 | 13386 |
+| „B, manchmal ist der falsche weg“ | 0/1 | 39 | 590 | 1/1 | 98 | 4857 |
+| „Geht das auch auf dem Handy?“ | 1/1 | 105 | 8294 | 1/1 | 23 | 1736 |
+| „Was kostet mich der Strom?“ | 2/2 | 18 | 1441 | 2/2 | 16 | 1109 |
+| „Ich möchte ein anderes Modell“ | 2/2 | 23 | 1824 | 2/2 | 28 | 2008 |
+| ein neuer Wunsch | 2/2 | 27 | 1810 | 2/2 | 36 | 2598 |
+| ein Fehler gemeldet | 0/1 | 150 | 9923 | 0/1 | 185 | 9088 |
+| **zusammen** | **16/23** | 54 | 3450 | **19/23** | 47 | 2908 |
+
+Gelernt beim Nachspielen: Ein Urteil „✗“ war öfter ein Fehler der Prüfung als des Beraters. Die Fälle „Fehler
+gemeldet“ stammen aus einem Code, in dem der Fehler gar nicht steckt; dann ist die Rückfrage „Wann hast du ihn
+gesehen?“ richtig, und ein Frank-Fix wäre falsch. Wer den Leittext ändert, spielt die Gespräche neu und liest die
+Antworten, statt nur die Haken zu zählen. So fiel auf, dass der Berater in zwei von 33 Gesprächen siezte, mit der alten
+Fassung nie; „per du“ steht seit S105 ausdrücklich da.
+
+Der Wunsch des Owners nach „Kurz und für Dummies“ (`BL-441`) gilt jetzt nur noch für Erklärungen über zehn Zeilen;
+Fragen und Vorlagen des Kits sind schon kurz.
+
+**In Bash** lehnt `plan` jetzt drei Dinge ab, und eine Wache im `PATH` fängt 37 Programme der Maschine ab. Eine neue
+Sperre ist immer auch eine Gefahr für gute Pläne; die Probe mit dem echten Modell an einem Projekt mit `systemctl` steht
+bei S105.
+
+**Die Anleitung** zählt fünf Schritte wie `stand`. Der Weg für einen neuen Rechner ist nach den öffentlichen Anleitungen
+und den Einträgen auf diesem Rechner geschrieben; an einem frischen Rechner ging ihn noch niemand.
+
+**Nach einem Halt** (`sweep.Merkzettel`): Was Harry oder Marv vor Strg+C schon geprüft hatte, steht in
+`notizen/<rolle>/angefangen.json`, je Punkt unter dem Hash seines Auftrags ohne die gemeldeten Funde. Ein Punkt, den das
+Modell nicht beantworten konnte, steht nicht da und wird neu gefragt.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende
@@ -6025,7 +6074,7 @@ ihr Code ist nicht berührt.
 ## S14 — Was der fünfte Plan in Bash zeigte (eingeplant am 2026-12-10)
 
 Aus `BL-413`, auf Entscheid des Owners. `BL-414` (eine Funktion namens
-`start`) bleibt offen, ebenso `BL-407`, `BL-409` und `BL-412`.
+`start`), `BL-409` und `BL-412` kamen später dran, in S102.
 
 | Welle | Was | Größe |
 |---|---|---|
@@ -6056,8 +6105,8 @@ einmal.
 ## S13 — Was der vierte Plan in Bash zeigte (eingeplant am 2026-12-10)
 
 Aus `BL-410` und `BL-411`, auf Entscheid des Owners. `BL-412` (die Vorgabe
-eines Programms bleibt in der Selbstprüfung stehen) bleibt offen, ebenso
-`BL-407` und `BL-409`.
+eines Programms bleibt in der Selbstprüfung stehen) und `BL-409` kamen später
+dran, in S102.
 
 | Welle | Was | Größe |
 |---|---|---|
@@ -6105,8 +6154,8 @@ eines Bash-Skripts), `BL-409` (die Karten setzen `sudo` voraus) und `BL-412`
 ## S12 — Was der dritte Plan in Bash zeigte (eingeplant am 2026-12-09)
 
 Aus `BL-408`, auf Entscheid des Owners. `BL-409` (die Karten setzen `sudo`
-voraus) bleibt offen; der Auftrag von Kaskade 1 nennt die Zeile mit `su`
-schon selbst.
+voraus) kam später dran, in S102; der Auftrag von Kaskade 1 nannte die Zeile
+mit `su` schon selbst.
 
 | Welle | Was | Größe |
 |---|---|---|

@@ -615,13 +615,6 @@ def _text(*wo):
     return " ".join(datei.read_text(encoding="utf-8").split())
 
 
-def test_der_berater_sieht_zuerst_selbst_nach():
-    briefing = _text("bootstrap", "consultant.md")
-    for teil in ("Meldet der Mensch etwas vom Handy, fährst du zuerst `{{PYTHON}} team/werkbank/werkbank.py handy`",
-                 "dass `android init` nicht nötig ist"):
-        assert teil in briefing, teil
-
-
 def test_howto_und_hilfe_nennen_den_befehl():
     howto = _text("doku", "howto-lokal-mit-cline.md")
     for teil in ("| nachsehen, was die App auf dem Handy zeigt und ob sie Fehler meldet | "

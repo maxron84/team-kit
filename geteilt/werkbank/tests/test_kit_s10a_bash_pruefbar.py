@@ -161,5 +161,5 @@ def test_das_briefing_gibt_befehle_ohne_schluessel_und_mit_exit():
     if not briefing.is_file():
         pytest.skip("Die Vorlage des Briefings liegt nur im Kit.")
     flach = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert "Ein Befehl, der das Modell lädt, läuft ohne `OPENROUTER_API_KEY`" in flach
-    assert "bash: `env -u OPENROUTER_API_KEY` davor" in flach and '(bash: `; echo "Exit $?"`' in flach
+    # ohne den Schlüssel: Das trägt die Zeile, die stand nennt (Welle S101)
+    assert '(bash: `; echo "Exit $?"`' in flach

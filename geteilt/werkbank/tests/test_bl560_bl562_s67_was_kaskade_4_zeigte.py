@@ -129,12 +129,7 @@ def test_briefing_und_karte_sagen_es():
     if not pfad.is_file():
         pytest.skip("Das Briefing liegt nur im Kit; in einer Installation steht es unter .clinerules/.")
     briefing = " ".join(pfad.read_text(encoding="utf-8").split())
-    for satz in ("Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse und die echte "
-                 "Antwort in einem Zaun json (antwortet er anders: xml, html, csv oder yaml), gekürzt auf die Felder, "
-                 "die das Programm liest, jeder Name genau, wie der Dienst ihn schreibt.",
-                 "Nie aus dem Gedächtnis: Sonst prüfen die Tests nur deine Annahme",
-                 'curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json; echo "Exit $?"',
-                 "Ohne Block hält `plan` vor dem Modell an."):
+    for satz in ('curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json; echo "Exit $?"',):
         assert satz in briefing, satz
 
 
@@ -186,10 +181,6 @@ def test_briefing_und_anleitung_zur_vermutung():
     pfad = WURZEL / "bootstrap" / "consultant.md"
     if not pfad.is_file():
         pytest.skip("Briefing und Anleitung liegen nur im Kit.")
-    briefing = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Zeigt eine Vermutung beim Ausprobieren ihren Fehler nicht, fragst du nicht: `{{PYTHON}} "
-            "team/werkbank/werkbank.py frankfix --geprueft <Notiz>`, und du sagst es dem Menschen in einem Satz "
-            "(Kit-BL-561).") in briefing
     howto = WURZEL / "doku" / "howto-lokal-mit-cline.md"
     if howto.is_file():
         assert ("Zeigt sich der Fehler nicht, sagt er es dir in einem Satz und vermerkt es; fragen muss er dich dafür "

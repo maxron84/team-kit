@@ -18,7 +18,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 
 import stand
 
@@ -114,16 +113,3 @@ def test_ein_zweiter_abschluss_steht_im_protokoll(git_repo, tmp_path, monkeypatc
     assert eintrag["grund"] == "Abschluss-Doc gibt es schon: ein früherer Lauf schrieb es, dieser nichts", eintrag
     monkeypatch.setenv("WERKBANK_NOTIZEN", str(notizen))
     assert stand.letzter_eintrag()["grund"] == eintrag["grund"]
-
-
-def test_das_briefing_sagt_es():
-    briefing = WURZEL / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Welche Tests das sind, suchst du vorher: `grep -rln -- '<Name>' {{TEST_ORDNER}}` für jede Funktion, "
-            "jeden Schalter und jeden Text einer Ausgabe, die sich ändert (etwa die Hilfe).") in text
-    assert "sonst hält es nach dem Modell an (Exit 46)." in text  # Welle S90 (Kit-BL-634)
-    assert ("Einen eskalierten Fund liest du vorher gegen die Entscheide im Auftrag: Widerspricht er einem, ist er "
-            "kein Fehler des Produkts; du schlägst vor, ihn auf „überholt“ zu setzen, mit dem Entscheid als Grund, und "
-            "keine Kaskade dafür.") in text

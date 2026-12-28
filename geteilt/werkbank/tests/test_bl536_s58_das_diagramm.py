@@ -274,3 +274,45 @@ def test_ohne_handabnahme_kein_diagramm(git_repo, capsys, beantwortet):
         _commit(git_repo, "docs(plan): Handabnahme nach Kaskade 1")
     assert handabnahme.main([], git_repo) == 0
     assert "Diagramm:" not in capsys.readouterr().out and not (git_repo / "plans" / "diagramm.md").exists()
+
+
+# --- Das Kit selbst als Bild, je Weg eine Datei (Kit-BL-559, Welle S103) ----------------------------------------------
+
+DOKU = WERKBANK.parents[1] / "doku"
+
+
+def _bild(name):
+    pfad = DOKU / name
+    if not pfad.is_file():
+        pytest.skip("die Bilder des Kits liegen nur im Kit")
+    inhalt = pfad.read_text(encoding="utf-8")
+    bilder = re.findall(r"```mermaid\n(.*?)```", inhalt, re.S)
+    assert len(bilder) == 1, name
+    return inhalt, bilder[0]
+
+
+@pytest.mark.parametrize("name", ["diagramm-local-kit.md", "diagramm-claude-code.md"])
+def test_das_bild_beginnt_beim_menschen_und_liest_sich_von_oben(name):
+    """Kein Pfeil führt zurück zum Anfang: Sonst stellt Mermaid die Mitte nach oben und den Menschen ans Ende."""
+    _, bild = _bild(name)
+    knoten = re.findall(r"^    (?:    )?([A-Z]+)[(\[{]", bild, re.M)
+    pfeile = re.findall(r"([A-Z]+)(?=(?: -- \"[^\"]+\")? --> ([A-Z]+))", bild)
+    assert knoten[0] == "DU" and not [p for p in pfeile if p[1] == "DU"], pfeile
+    assert {k for p in pfeile for k in p} == set(knoten), "jeder Kasten hängt an einem Pfeil, und keiner fehlt"
+    klassen = {k for zeile in re.findall(r"^    class ([A-Z,]+) ", bild, re.M) for k in zeile.split(",")}
+    assert klassen == set(knoten), "jeder Kasten hat seine Farbe: gelb der Mensch, blau das Kit"
+
+
+def test_die_bilder_nennen_nur_was_es_gibt():
+    lokal, _ = _bild("diagramm-local-kit.md")
+    cloud, _ = _bild("diagramm-claude-code.md")
+    kit = DOKU.parent
+    for skript in set(re.findall(r"`?\./([a-z-]+\.sh)", lokal + cloud)):
+        assert (kit / "bash" / "entry" / skript).is_file(), skript
+    hilfe = subprocess.run([sys.executable, "-B", str(WERKBANK / "werkbank.py"), "--hilfe"], capture_output=True,
+                           text=True, encoding="utf-8", timeout=60).stdout
+    tabelle = lokal.split("## Wer ist wer", 1)[1].split("## Wo du nachsiehst", 1)[0]
+    verben = {v for v in re.findall(r"`([a-z]+)`", tabelle)} | set(re.findall(r"werkbank\.py ([a-z]+)", lokal))
+    assert {"bau", "harry", "marv", "frank", "frankfix", "axel", "stand", "strom"} <= verben
+    for verb in verben:
+        assert re.search(rf"^ +{verb}\b", hilfe, re.M), verb

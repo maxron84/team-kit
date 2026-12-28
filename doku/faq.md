@@ -18,7 +18,7 @@ Nachbarn, und die Arbeitsteilung ist scharf:
 |---|---|
 | [Claude-CLI nicht gefunden — wie installiere ich sie?](#claude-cli-nicht-gefunden--wie-installiere-ich-sie) | Installationswege für Linux, WSL und Windows nativ — und die drei Fälle, in denen sie installiert ist und der Lauf sie trotzdem nicht findet |
 | [Der Lauf endete mit `42` oder `43` — was mache ich jetzt?](#der-lauf-endete-mit-42-oder-43--was-mache-ich-jetzt) | Beides ist **kein** Fehler. `42` heißt warten, `43` heißt nachsehen — und `43` neu zu bauen hat im Feld viermal die bereits bezahlte Arbeit gekostet |
-| [Wie hole ich eine abgewählte Bahn zurück?](#wie-hole-ich-eine-abgewählte-bahn-zurück) | Ein `--update` **ohne** Schalter. Die Falle liegt nicht beim Zurückholen, sondern beim Abwählen im Update |
+| [Wie hole ich eine abgewählte Bahn zurück?](#wie-hole-ich-eine-abgewählte-bahn-zurück) | Mit `--update --beide-bahnen`. Ein `--update` ohne Schalter hält die eine Bahn |
 | [Warum kostet mein Lauf mehr als geschätzt?](#warum-kostet-mein-lauf-mehr-als-geschätzt) | Meist keine Abweichung, sondern zwei verschiedene Zahlen — und eine davon war bis `Kit-BL-141` gar keine Messung |
 
 ---
@@ -166,7 +166,7 @@ stehen ausführlich in [einrichtung.md](einrichtung.md):
 
 ```bash
 claude                                          # einmalig: /login → Konto wählen → /exit
-bash ~/Source/team-kit/bash/scripts/team-auth-setup.sh
+bash ~/Projects/team-kit/bash/scripts/team-auth-setup.sh
 ```
 
 ```powershell
@@ -385,8 +385,8 @@ des Schalters (`Kit-BL-119`).
 ### Schritt 0 — ist es überhaupt eine Abwahl?
 
 ```bash
-ls *.sh *.ps1 2>/dev/null | wc -l    # welche Bahnen liegen hier?
-ls team.config.*                     # eine Konfiguration je Bahn
+ls *.sh *.ps1 2>/dev/null    # welche Bahnen liegen hier?
+ls team.config.*             # eine Konfiguration je Bahn
 ```
 
 Fehlt eine Bahn **vollständig** (Entrypoints *und* Bibliothek *und*
@@ -434,21 +434,17 @@ team.config.ps1 fehlte und ist neu erzeugt worden
 Projektwerte aus team.config.sh gelesen
 ```
 
-### Die eigentliche Falle liegt woanders
+### Und umgekehrt: eine Bahn nachträglich abwählen
 
-**Ein `--update` MIT Schalter wählt nicht ab — es hört nur auf zu
-aktualisieren.** `--nur-pwsh` beim Update lässt die `.sh`-Dateien **liegen**;
-sie veralten dann still. Und die Testsuite entscheidet **an ihrer Anwesenheit**,
-welche Bahn sie fährt. Ein so behandeltes Projekt fährt also Tests gegen
-Dateien, die niemand mehr pflegt.
+**`--update --nur-bash` (oder `--nur-pwsh`) stellt ein bestehendes Projekt um**
+(`Kit-BL-526`). Entfernt wird die andere Bahn, soweit ihre Dateien unverändert
+aus dem Kit stammen, und ihre Konfiguration, wenn sie sauber in Git liegt. Was
+du geändert hast und was nicht aus dem Kit kommt, bleibt liegen (`Kit-BL-12`);
+der Installer nennt jede geänderte Datei und die fertige `git rm`-Zeile dazu.
 
-Beide Installer melden das inzwischen ausdrücklich. **Gelöscht wird nichts** —
-eine Datei, die das Kit nicht angelegt hat, löscht es auch nicht
-(`Kit-BL-12`).
-
-> **Wenn du eine Bahn wirklich loswerden willst**, ist das eine Entscheidung für
-> dich und `git rm`, nicht für den Installer. Er meldet den Zustand; er räumt
-> ihn nicht auf.
+**Bleibt etwas liegen, räum es auf.** Die Testsuite entscheidet an der
+**Anwesenheit** der Dateien, welche Bahn sie fährt: Einen Rest der abgewählten
+Bahn fährt sie mit, obwohl ihn kein Update mehr pflegt.
 
 ### Belegstand
 

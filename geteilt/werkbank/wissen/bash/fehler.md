@@ -3,7 +3,8 @@
 ## Regel
 
 - `set -euo pipefail` steht im Kopf jedes Skripts. Es fängt, was du übersehen hast; einen Fehler, mit dem du
-  rechnest, prüfst du selbst: `if ! befehl; then …; fi` oder `befehl || return 1`.
+  rechnest, prüfst du selbst: `if ! befehl; then …; fi` oder `befehl || return 1`. Nie `set +e` in einer Funktion: Es
+  gilt für das ganze Skript, auch nach ihrem Ende. `plan` und `bau` lehnen es ab.
 - Eine Meldung geht auf stderr, beginnt mit dem Namen des Werkzeugs und sagt, was fehlt oder schiefging:
   `printf 'werkzeug: %s\n' "keine Version in $OS_RELEASE" >&2`. Ein Fehler ist nie still.
 - Exit-Codes: 0 gelungen, 1 ein Fehler bei der Arbeit, 2 ein falscher Aufruf. Andere nur, wenn die Schnittstelle sie

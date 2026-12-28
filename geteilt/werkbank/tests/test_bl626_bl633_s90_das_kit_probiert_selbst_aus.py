@@ -886,15 +886,3 @@ def test_der_schutz_ohne_datenbank_ist_erlaubt_und_steht_in_den_karten():
     datenbank = wissen.lesen("php", wissen.karte("php", "datenbank")[0])
     assert "ALTER TABLE buchung ADD COLUMN IF NOT EXISTS" in datenbank and "„Unknown column“" in datenbank
     assert "ALTER TABLE" not in _karten_projekt()["src/daten/schema.php"], "das Beispiel schriebe das Modell sonst ab"
-
-
-def test_der_berater_kennt_den_befehl():
-    briefing = KIT / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("mit `{{PYTHON}} team/werkbank/werkbank.py seite /<seite>.php <feld>=<wert>` auf: das Formular mit diesen "
-            "Werten, in einer Kopie mit leerer Datenbank") in text
-    assert ("Eigene Skripte schreibst du dafür nicht, und die Datenbank des Menschen fasst du nie an (Kit-BL-629)."
-            in text)
-    assert "was so noch abstürzt, behebt Frank gleich mit (Kit-BL-627)" in text

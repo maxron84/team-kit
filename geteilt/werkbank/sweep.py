@@ -1,6 +1,8 @@
 """Harry und Marv lokal (BL-25, K23): je Fokus-Punkt des Plans ein Auftrag ans lokale Modell. Ein Fund zählt nur
 mit einem Test, der heute an einer Prüfung scheitert; den Test schreibt Franks Testschreiber, der Fund geht an Frank."""
 import ast
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -803,8 +805,44 @@ def _schon(wurzel):
     return gemeldet((Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"))
 
 
-def _voraus(betrieb, wurzel, rolle, plan, naht, fokus, von, stand, geaendert):
-    """Welle S96 (Kit-BL-694): fragt alle Punkte im Voraus, samt der Gegenprobe zu dem, was einer meldet.
+class Merkzettel:
+    """Welle S104 (Kit-BL-712): was ein Lauf schon geprüft hat, je Punkt sein Ergebnis, unter angefangen.json im
+    Notizordner der Rolle. Hält der Lauf an (Strg+C, LM Studio weg), fragt der nächste diese Punkte nicht noch einmal;
+    kommt er ans Ende, ist die Datei weg. Der Schlüssel ist der Auftrag des Punkts ohne die gemeldeten Funde: Ändern
+    sich Code, Diff oder Fokus, gilt das Ergebnis nicht mehr. Was das Modell nicht beantworten konnte, steht nicht da."""
+    GILT = ("fund", "vermutung", "ohne")
+
+    def __init__(self, rolle):
+        self.datei = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / rolle / "angefangen.json"
+        try:
+            wert = json.loads(self.datei.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            wert = None
+        self.punkte = wert if isinstance(wert, dict) else {}
+
+    @staticmethod
+    def schluessel(gelesen):
+        return hashlib.sha256(gelesen[4].encode("utf-8")).hexdigest() if isinstance(gelesen, tuple) else ""
+
+    def schon(self, schluessel):
+        """(Art, Text) eines Punkts aus dem angehaltenen Lauf, sonst None."""
+        wert = self.punkte.get(schluessel)
+        return tuple(wert) if isinstance(wert, list) and len(wert) == 2 and wert[0] in self.GILT else None
+
+    def setzen(self, schluessel, art, zeile):
+        if schluessel and art in self.GILT:
+            self.punkte[schluessel] = [art, zeile]
+            self.datei.parent.mkdir(parents=True, exist_ok=True)
+            self.datei.write_text(json.dumps(self.punkte, ensure_ascii=False, indent=1) + "\n", encoding="utf-8",
+                                  newline="\n")
+
+    def weg(self):
+        self.datei.unlink(missing_ok=True)
+
+
+def _voraus(betrieb, wurzel, rolle, plan, naht, fokus, von, stand, geaendert, fertig=()):
+    """Welle S96 (Kit-BL-694): fragt alle Punkte im Voraus, samt der Gegenprobe zu dem, was einer meldet, ohne die in
+    fertig (Merkzettel).
     Liefert die offenen Funde, mit denen es fragte (pruefe_punkt, voraus). Harry und Marv prüften im Feld 18 Punkte
     einen nach dem anderen, eine Viertelstunde lang."""
     schon = _schon(wurzel)
@@ -821,6 +859,8 @@ def _voraus(betrieb, wurzel, rolle, plan, naht, fokus, von, stand, geaendert):
             _gegenprobe_fragen(url, bauauftrag.modell_fuer(probe), probe)
 
     for i, punkt in enumerate(naht, 1):
+        if i in fertig:
+            continue
         gelesen = _punkt_lesen(wurzel, rolle, plan, punkt, fokus, von, stand, geaendert)
         if isinstance(gelesen, tuple) and bauauftrag.modell_fuer(gelesen[4] + schon):
             betrieb.voraus(f"{NAME[rolle]}, Punkt {i}", gelesen[4] + schon,
@@ -953,13 +993,25 @@ def sweep(wurzel, rolle, plan=None, von=None):
     geaendert = bausteine.git(wurzel, "diff", "--name-only", "--diff-filter=d", start, stand, "--",
                               kitpfade.produktivcode()).splitlines()
     zahl = dict.fromkeys(("fund", "vermutung", "ohne", "ungeprueft", "an_menschen"), 0)
+    merkzettel = Merkzettel(rolle)
+    schluessel = [merkzettel.schluessel(_punkt_lesen(wurzel, rolle, plan, p, (bewusst, marv), start, stand, geaendert))
+                  for p in naht] if merkzettel.punkte else []
+    fertig = {i: schon for i, k in enumerate(schluessel, 1) if (schon := merkzettel.schon(k))}
     with zugleich.betrieb(os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL) as betrieb:  # Welle S96
         weiteres = {}
         if betrieb is not None:
-            weiteres["voraus"] = _voraus(betrieb, wurzel, rolle, plan, naht, (bewusst, marv), start, stand, geaendert)
+            weiteres["voraus"] = _voraus(betrieb, wurzel, rolle, plan, naht, (bewusst, marv), start, stand, geaendert,
+                                         fertig)
         if rolle == "harry":  # Welle S90 (Kit-BL-627): zuerst ruft das Kit jede Seite selbst auf, ohne Modell
             zahl["fund"] += absturzprobe.harry(wurzel, plan)
         for i, punkt in enumerate(naht, 1):
+            if i in fertig:
+                art, zeile = fertig[i]
+                zahl[art] += 1
+                print(f"Punkt {i}: {zeile} (schon vor dem Halt geprüft)", flush=True)
+                continue
+            merke = merkzettel.schluessel(_punkt_lesen(wurzel, rolle, plan, punkt, (bewusst, marv), start, stand,
+                                                       geaendert))
             try:
                 art, zeile = pruefe_punkt(wurzel, rolle, plan, i, punkt, (bewusst, marv), start, stand, geaendert,
                                           **weiteres)
@@ -968,6 +1020,8 @@ def sweep(wurzel, rolle, plan=None, von=None):
                 return 4, f"{NAME[rolle]} lokal: Halt bei Punkt {i} von {len(naht)}, LM Studio nicht erreichbar"
             zahl[art] += 1
             print(f"Punkt {i}: {zeile}", flush=True)
+            merkzettel.setzen(merke, art, zeile)
+    merkzettel.weg()
     bilanz = (f"{NAME[rolle]} lokal über {start[:7]}..{stand[:7]}: Funde {zahl['fund']}, Vermutungen "
               f"{zahl['vermutung']}, ohne Befund {zahl['ohne']}, nicht geprüft {zahl['ungeprueft']}")
     if zahl["an_menschen"]:

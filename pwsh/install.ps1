@@ -14,10 +14,12 @@
                       variablen oder den Defaults. Fuer Skripte und Tests.
     -Update           Nur die Team-INFRASTRUKTUR aktualisieren — Entrypoints,
                       team\lib.psm1, team\tools, team\prompts, team\tests und
-                      TEAM.md, die Bedienungsanleitung. Ruehrt KEINE
-                      Projektdaten an: team.config.*, CLAUDE.md (mit -Lokal
+                      TEAM.md, die Bedienungsanleitung. Ueberschreibt KEINE
+                      Projektdaten: team.config.*, CLAUDE.md (mit -Lokal
                       AGENTS.md), CHANGELOG.md, Ledger, State und plans\
-                      bleiben, wie sie sind. Der richtige Weg, um ein
+                      bleiben. In .gitignore, team.config.* und CLAUDE.md
+                      traegt es nur nach, was das Kit seit dem letzten Update
+                      neu hat (Kit-BL-311). Der richtige Weg, um ein
                       bestehendes Projekt auf eine neue Kit-Version zu heben.
     -Force            Vorhandene Dateien ueberschreiben (Standard: ueberspringen).
 
@@ -3063,11 +3065,11 @@ if ($Lokal) {
         Write-Host "    codium `"$Ziel\$Regeln`""
     }
     Write-Host ""
-    Write-Host "  Weiter mit dem Berater (Anleitung, Abschnitt 5):"
+    Write-Host "  Weiter mit dem Berater (Anleitung: $KIT\doku\howto-lokal-mit-cline.md, Abschnitt 5):"
     Write-Host "    cd `"$Ziel`"; $pyKurz team/werkbank/werkbank.py consultant"
     if ($Sprache -eq 'flutter') {  # Kit-BL-396
         Write-Host ""
-        Write-Host "  Ein virtuelles Handy richtest du nebenher ein, Schritt für Schritt (Anleitung, Abschnitt 2):"
+        Write-Host "  Ein virtuelles Handy richtest du nebenher ein (dieselbe Anleitung, Flutter und Android):"
         Write-Host "    cd `"$Ziel`"; $pyKurz team/werkbank/werkbank.py android"
     }
 } else {

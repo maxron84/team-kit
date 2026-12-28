@@ -12,7 +12,6 @@ nachfragen.“
 import subprocess
 from pathlib import Path
 
-import pytest
 
 import aushaertung
 import stand
@@ -53,7 +52,7 @@ def test_vor_der_frage_steht_was_jetzt_kommt(git_repo, capsys, monkeypatch):
     aus = _stand(git_repo, capsys, monkeypatch)
     satz = ("Was jetzt kommt, sag es dem Menschen vor der Frage wörtlich (Kit-BL-494): Kaskade 3 — Suche im Netz: Der "
             "Auftrag steht. Als Nächstes schreibt das Modell den Plan, je Stufe einen Abnahmetest, und prüft ihn; das "
-            "dauert je nach Zahl der Stufen einige Minuten bis knapp eine Stunde.")
+            "dauert meist fünf bis zwanzig Minuten, bei vielen Stufen länger.")
     assert aus.endswith(f"\n{satz}\n{stand.SELBST}\nBefehl für den Menschen, wörtlich: "
                         f"{aushaertung.befehl_plan(PLAN)}\n"), aus
     assert stand.lage_aus_text(aus)["zeile"] == aushaertung.befehl_plan(PLAN), "fahren liest die Zeile weiter"
@@ -112,12 +111,3 @@ def test_stand_prueft_mit_den_regeln_von_plan(git_repo):
 
 
 # --- Briefing -----------------------------------------------------------------------------------------------------
-
-def test_das_briefing_sagt_es():
-    pfad = WURZEL / "bootstrap" / "consultant.md"
-    if not pfad.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Davor sagst du ihm, was jetzt kommt, mit dem Satz aus der Zeile „Was jetzt kommt“: wo die Kaskade steht, "
-            "was der Lauf tut und wie lange er dauert; die vier Zeilen allein sagen ihm nicht, worum es geht.") in text
-    assert "Du stellst sie wörtlich, in ihren vier Zeilen (die Frage fett, je Antwort eine Zeile)" in text

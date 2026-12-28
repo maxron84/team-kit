@@ -284,16 +284,9 @@ def _text(*teile):
 
 
 def test_briefing_anleitung_und_team_md_sagen_es():
-    briefing = _text("bootstrap", "consultant.md")
-    assert "5. Handabnahme: Hat die Kaskade den Produktivcode geändert, probiert der Mensch nach der Buchung aus" \
-        in briefing
-    assert ("`{{PYTHON}} team/werkbank/werkbank.py handabnahme` fährst du selbst, wie `stand`: Es legt "
-            "`{{PLAN_ORDNER}}/kaskade-<N>-handabnahme.md` an") in briefing  # Wortlaut seit Welle S45
-    assert "Nur das Programm des Projekts startest du dafür nicht selbst" in briefing  # Wortlaut seit Welle S45
-    assert "abtippen lässt du ihn keinen. Danach die Handabnahme (Schritt 5): Ausprobieren kann nur er." in briefing
-    assert "die Antworten in der Fragen-Datei und die Handabnahme." in briefing
     howto = _text("doku", "howto-lokal-mit-cline.md")
-    assert "7. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas geändert" in howto
-    assert "Danach ist `git status` leer, und es folgt Schritt 7." in howto
+    # seit Welle S103 fünf Schritte, dieselben wie in stand (bis dahin zählte die Anleitung sieben)
+    assert "5. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas geändert" in howto
+    assert "Danach ist `git status` leer, und es folgt Schritt 5." in howto
     assert "Erst danach beginnt die nächste Kaskade mit dem Auftrag." in howto
     assert "`werkbank.py handabnahme` kurze Schritte vor" in _text("bootstrap", "TEAM.md")

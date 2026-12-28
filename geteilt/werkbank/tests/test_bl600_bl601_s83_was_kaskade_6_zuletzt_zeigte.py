@@ -197,16 +197,6 @@ def test_die_handabnahme_sagt_es(git_repo, capsys):
         "der Satz gehört zu Punkt 1, vor die Prüfung"
 
 
-def test_das_briefing_sagt_es():
-    briefing = KIT / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Braucht eine Zusage einen Zustand, der selten oder erst spät kommt (etwa ein Passen im Brettspiel), "
-            "verspricht der Schritt ihn nicht nach „ein paar Zügen“, sondern sagt ehrlich, wie lange es etwa dauert; "
-            "kommt der Zustand nicht, antwortet der Mensch C (Kit-BL-601).") in text
-
-
 def test_das_howto_zeigt_es_mit_beispiel():
     howto = KIT / "doku" / "howto-lokal-mit-cline.md"
     if not howto.is_file():

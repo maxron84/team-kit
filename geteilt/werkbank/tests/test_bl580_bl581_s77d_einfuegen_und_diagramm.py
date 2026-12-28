@@ -21,7 +21,6 @@ import json
 import subprocess
 from pathlib import Path
 
-import pytest
 
 import consultant
 import diagramm
@@ -62,17 +61,6 @@ def test_stand_die_datei_und_die_seite_sagen_es():
     assert handabnahme.vorlage(h).rstrip().endswith(handabnahme.ANTWORT), "die Datei endet wie vorher mit Antwort:"
     assert "Was die Seite zeigt, darf er dir als Bildschirmfoto einfügen; du siehst es dir an (Kit-BL-580)." \
            in handabnahme.SEITE
-
-
-def test_das_briefing_sagt_es():
-    briefing = KIT / "bootstrap" / "consultant.md"
-    if not briefing.is_file():
-        pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Fügt er statt eines Buchstabens ein, was er sieht (die Ausgabe aus dem Terminal oder ein Bildschirmfoto), "
-            "vergleichst du es je Schritt mit dem, was er sehen soll, und schreibst A oder B mit dem, was du darin "
-            "siehst; ist auf einem Bild etwas nicht sicher zu erkennen, fragst du nach, statt zu raten "
-            "(Kit-BL-580).") in text
 
 
 # --- (2) das Diagramm ohne Neues ------------------------------------------------------------------------------------

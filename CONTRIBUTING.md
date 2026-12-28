@@ -93,8 +93,9 @@ Auch willkommen, mit drei Bitten:
 - **Nachweis ist `bash bash/kit-test.sh`**, nicht `kit-test.ps1` und nicht
   `pytest team/tests` im Kit-Repo (das schlägt erwartungsgemäß fehl, weil die
   Tests die *installierte* Ablage voraussetzen). `kit-test.sh` installiert das
-  Kit in ein Wegwerf-Repo und fährt dort die volle Suite — zweimal, einmal mit
-  den Auslieferungswerten und einmal mit angepasster Konfiguration.
+  Kit in ein Wegwerf-Repo und fährt dort die volle Suite in vier
+  Konfigurationen, dazu die Suite der Werkbank (welche, steht im README unter
+  [Grenzen](README.md#grenzen)). Rechne mit rund einer halben Stunde.
 
 Ändert dein PR eine **Regel** der Vorlage, zieh die betroffene Zeile in
 [`doku/regel-inventar.md`](doku/regel-inventar.md) nach; Schritt 9 des

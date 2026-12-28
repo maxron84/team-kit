@@ -8,7 +8,6 @@ und plan hielt nach 507 s an. Der Berater schrieb: „das Gebaute erfüllt die n
 import json
 import subprocess
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import pytest
 
@@ -234,13 +233,3 @@ def test_die_bruecke_und_der_testschreiber_kennen_die_lage():
     assert "a.lage(" in (ordner / "wissen" / "flutter" / "tests.md").read_text(encoding="utf-8")
     assert "a.lage(" in (ordner / "wissen" / "flutter" / "oberflaeche.md").read_text(encoding="utf-8")
     assert "prüft er sie mit a.lage(…)" in (ordner / "abnahmetest.py").read_text(encoding="utf-8")
-
-
-def test_das_briefing_sagt_dass_die_arbeit_noch_aussteht():
-    datei = Path(__file__).resolve().parents[3] / "bootstrap" / "consultant.md"
-    if not datei.is_file():
-        pytest.skip("nur im Repo des Kits")
-    text = " ".join(datei.read_text(encoding="utf-8").split())
-    assert "dass kein Test sieht, was eine Vorlage ändert, ist die Arbeit nötig und noch nicht getan" in text
-    assert "Du nimmst den Auftrag nie zurück und nennst ihn nie erledigt." in text
-    assert "dass Tests schon vor der Kaskade rot sind, liegt es nicht am Auftrag" in text

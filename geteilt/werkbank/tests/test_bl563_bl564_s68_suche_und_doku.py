@@ -305,13 +305,6 @@ def test_briefing_und_anleitung_sagen_es():
     briefing, howto = WURZEL / "bootstrap" / "consultant.md", WURZEL / "doku" / "howto-lokal-mit-cline.md"
     if not briefing.is_file():
         pytest.skip("Briefing und Anleitung liegen nur im Kit.")
-    b = " ".join(briefing.read_text(encoding="utf-8").split())
-    for satz in ("`{{PYTHON}} team/werkbank/werkbank.py suche <Dienst> api <Abruf>` findet ihre Seite, `{{PYTHON}} "
-                 "team/werkbank/werkbank.py doku <Adresse> <Wort>` zeigt die Beispielantworten darauf",
-                 "die Seite einer Suchmaschine öffnest du nicht selbst.",
-                 "Eine Adresse, die du dem Menschen nennst, suchst du vorher, statt sie aus dem Gedächtnis zu schreiben.",
-                 "sperrt DuckDuckGo (Exit 8); dann sagst du es dem Menschen in einem Satz und gehst den Weg ohne Suche"):
-        assert satz in b, satz
     h = " ".join(howto.read_text(encoding="utf-8").split())
     for satz in ("Der Berater sucht die Doku des Dienstes selbst im Netz, über DuckDuckGo, ohne Konto und ohne "
                  "Schlüssel, und zieht die Beispielantworten heraus.",

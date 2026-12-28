@@ -303,14 +303,3 @@ def test_die_karte_hat_recht():
 
 
 # --- BL-500: wann ein Test als geändert gilt -----------------------------------------------------------------------
-
-def test_das_briefing_sagt_es():
-    pfad = WURZEL / "bootstrap" / "consultant.md"
-    if not pfad.is_file():
-        pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
-    text = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Mit Absicht heißt: Die Schnittstelle verlangt genau die Änderung, die der Fall prüft.") in text
-    assert ("Eine Testdatei nennst du dann nur als `Geänderte Datei`, wenn die Schnittstelle des Auftrags genau die "
-            "Änderung verlangt, die ihr roter Fall prüft") in text
-    assert ("Sonst gilt, was der Test prüft, weiter, auch wenn die Änderung klein aussieht (etwa eine Meldung mehr auf "
-            "stderr): Du schreibst in die Schnittstelle einen Satz, was bleibt, nennst die Testdatei nicht") in text

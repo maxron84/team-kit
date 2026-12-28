@@ -111,10 +111,5 @@ def test_briefing_und_howto_sagen_es():
     briefing, howto = wurzel / "bootstrap" / "consultant.md", wurzel / "doku" / "howto-lokal-mit-cline.md"
     if not briefing.is_file() or not howto.is_file():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
-    text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Der Hinweis sagt auch, was der Exit heißt und ob er der normale Gang ist; ist er ein Halt, suchst du die "
-            "Ursache.") in text
-    assert ("Hielt derselbe Befehl dreimal hintereinander an, oder braucht die Ursache den Menschen, legst du ihm "
-            "Ursache und Vorschlag vor; dann fährt das Kit ihn erst nach seiner neuen Antwort.") in text
     how = " ".join(howto.read_text(encoding="utf-8").split())
-    assert "Hält ein Lauf an, gilt dein A weiter (Welle S72):" in how
+    assert "Hält ein Lauf an, gilt dein A weiter:" in how

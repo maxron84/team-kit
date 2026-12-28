@@ -404,7 +404,7 @@ def test_briefing_und_anleitung_sagen_es():
         pytest.skip("Briefing und Anleitung liegen nur im Kit")
     briefing = (KIT / "bootstrap" / "consultant.md").read_text(encoding="utf-8")
     abschnitt = briefing.split("## Frank-Fix: ein Fehler ohne Kaskade", 1)[1].split("\n## ", 1)[0]
-    assert "Fund: HM-<n>" in abschnitt and "Geänderte Datei: <Pfad>" in abschnitt and "Kit-BL-567" in abschnitt
+    assert "Ohne sein A schreibst du keine Zeile `Geänderte Datei:`." in " ".join(abschnitt.split())
     howto = (KIT / "doku" / "howto-lokal-mit-cline.md").read_text(encoding="utf-8")
     assert "Fund: HM-10\nGeänderte Datei: tests/test_k4_stufe1.py\n" in howto
     assert "Wenn ein alter Test den Fehler festschreibt." in howto

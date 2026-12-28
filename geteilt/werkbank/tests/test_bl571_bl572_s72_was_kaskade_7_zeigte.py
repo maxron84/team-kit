@@ -279,11 +279,7 @@ def test_briefing_und_howto_sagen_es():
     if not briefing.is_file() or not howto.is_file():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Mit Freigabe A richtest du, was du belegen kannst und richten darfst, sagst dem Menschen in einem Satz, "
-            "was hielt und was du getan hast, und fährst denselben Befehl ohne neue Frage wieder: Sein A gilt weiter "
-            "(Kit-BL-571).") in text
-    assert ("Steht ein Wert in einem Text, schreibst du ihn als Platzhalter, etwa „Rang {i}. {name}: {punkte} "
-            "Punkte“ oder „Rang <i>. <name>: <punkte> Punkte“") in text and "(Kit-BL-572)" in text
+    assert "Ein Wert darin ist ein Platzhalter: „Rang {i}. {name}: {punkte} Punkte“." in text
     how = " ".join(howto.read_text(encoding="utf-8").split())
     assert "Hält derselbe Befehl dreimal hintereinander an, oder braucht der Berater eine Entscheidung von dir" in how
     assert "Der Code `print(f\"Rang {i}. {zeile[0]}: {zeile[1]} Punkte\")` passt also." in how

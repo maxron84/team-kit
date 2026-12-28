@@ -223,10 +223,9 @@ def test_das_briefing_verlangt_schreibweisen_und_alte_daten():
     if not briefing.is_file():
         pytest.skip("Das Briefing liegt hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
-    assert ("Nimmt das Programm eine Zahl, einen Betrag oder ein Datum vom Menschen an, nennt die Schnittstelle die "
-            "Schreibweisen: auf jeden Fall die, in der das Programm sie selbst anzeigt, und was man sonst "
-            "tippt") in text
-    assert "Der Mensch hat schon Daten darin (Kit-BL-642)." in text and "(Kit-BL-640)" in text
+    assert ("Nimmt das Programm eine Zahl, einen Betrag oder ein Datum an, nennst du die Schreibweisen: die, in der es "
+            "sie selbst anzeigt, und was man sonst tippt") in text
+    assert "steht da, wie es bisher aussieht, und dass der neue Code es noch liest" in text
 
 
 # --- (4) BL-643: die kleinen Funde ------------------------------------------------------------------------------------

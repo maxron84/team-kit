@@ -243,12 +243,5 @@ def _text(*teile):
 
 
 def test_briefing_und_hilfe_sagen_es():
-    briefing = _text("bootstrap", "consultant.md")
-    assert ("Stützt er sich auf eine Vermutung (eine Notiz einer Prüfrolle ohne roten Test), prüfst du sie vorher mit "
-            "ihren Reproschritten") in briefing
-    assert ("Hält `plan`, weil Stufe 1 nichts Neues bringt (ihre Abnahmetests sind ohne Änderung grün), prüfst du "
-            "zuerst, ob das Verhalten schon steht") in briefing
-    assert "`{{PYTHON}} team/werkbank/werkbank.py verwerfen <auftrag>` ihn zurück" in briefing
-    assert "den Lauf des ganzen Skripts nur in der Stufe, die seinen Startblock ändert" in briefing
     r = subprocess.run([sys.executable, str(WERKBANK), "--hilfe"], capture_output=True, text=True, encoding="utf-8")
     assert "  verwerfen <auftrag>           Nimmt einen hinfaelligen Auftrag zurueck (Welle S44)" in r.stdout

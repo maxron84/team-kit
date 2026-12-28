@@ -21,7 +21,8 @@
 # Reihenfolge der Kit-Suche:
 #   1. $TEAM_KIT_PFAD              (ausdrücklich gesetzt gewinnt immer)
 #   2. Elternordner dieses Skripts (Symlink aufgelöst) — der Normalfall
-#   3. ~/Source/team-kit           (historischer Ort, letzter Versuch)
+#   3. ~/Projects/team-kit         (so steht es in der Anleitung)
+#   4. ~/Source/team-kit           (historischer Ort, letzter Versuch)
 #
 # WARUM DIESES SKRIPT MEHRERE ABLAGEN KENNT
 #     Es ist das EINZIGE Stück des Kits, von dem eine Kopie außerhalb des
@@ -64,6 +65,7 @@ INSTALLER_ORTE="bash/install.sh install.sh"
 KANDIDATEN="${TEAM_KIT_PFAD:-}
 $(cd "$HIER/../.." 2>/dev/null && pwd)
 $(cd "$HIER/.." 2>/dev/null && pwd)
+$HOME/Projects/team-kit
 $HOME/Source/team-kit"
 
 # Die Liste kommt ueber einen eigenen Kanal (Kit-BL-701): Aus der Standardeingabe gelesen, erbte der Installer ihren

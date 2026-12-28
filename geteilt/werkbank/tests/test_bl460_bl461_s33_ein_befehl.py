@@ -286,9 +286,6 @@ def test_das_briefing_und_das_howto_sagen_es():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
     assert "„Befehl für den Menschen, wörtlich:“" in text
-    assert ("{{RUF}}architekt{{ENDUNG}} plan {{PLAN_ORDNER}}/team-kaskade-<N>-<name>/auftrag.md && "
-            "{{RUF}}architekt{{ENDUNG}} aushaertung {{PLAN_ORDNER}}/team-kaskade-<N>-<name>.md") in text
-    assert "Die Sequenz gibst du wörtlich und ganz" in text, "nur noch für einen Plan von vor S33"
     how = howto.read_text(encoding="utf-8")
     assert 'env -u OPENROUTER_API_KEY bash plans/team-kaskade-1-THEMA/sequenz.sh; echo "Exit $?"' in how
     assert ("env -u OPENROUTER_API_KEY ./architekt.sh plan plans/team-kaskade-1-THEMA/auftrag.md && "

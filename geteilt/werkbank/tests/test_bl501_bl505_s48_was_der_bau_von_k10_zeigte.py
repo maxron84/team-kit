@@ -406,6 +406,4 @@ def test_das_briefing_sagt_es():
         pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
     text = " ".join(pfad.read_text(encoding="utf-8").split())
     assert "Die Tests des Projekts fährst du nur mit `{{PYTHON}} team/werkbank/werkbank.py suite`" in text
-    assert "Du löschst und verschiebst es nicht, auch nicht, damit Tests grün werden (Kit-BL-502)." in text
-    assert "Danach fährst du `handabnahme` noch einmal: Es prüft die Schritte (Kit-BL-504)." in text
     assert "Er probiert in einem eigenen Terminal; dich beendet er dafür nicht." in text
