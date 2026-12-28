@@ -817,7 +817,10 @@ First“. Darauf, dass das Modell daran denkt, ist also kein Verlass; besser gib
 **Nachweis (2026-12-28).** `kit-test.sh` Exit 0 nach 614 s an einem Klon von `a9b0b3e`: Regression dreimal 2057,
 Werkbank in der Installation 5253, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/583/`BL-688`. Davor
 beide Suiten an einem Klon mit demselben Code: Werkbank 5381, Kit 2648 und der eine Test, der auf dieser Maschine immer
-rot ist (`test_bl173`). Am Stand davor sind drei der sechs neuen Tests rot.
+rot ist (`test_bl173`). Am Stand davor sind drei der sechs neuen Tests rot. Mit dem lokalen Modell neun Gespräche: In
+sieben gehörte die Vorgabe in `AGENTS.md` und stand danach dort, in den anderen zwei gehörte sie nicht oder noch nicht
+hinein. Danach das Update in `Feld O`, während die App dort auf dem virtuellen Handy lief: Exit 0 nach 259 s, 1990 und
+5253 Tests grün, 3 Dateien, committet.
 
 ## S94 — Das virtuelle Handy stürzt ab, und keiner sagt, warum (gebaut am 2026-12-28)
 
