@@ -469,8 +469,10 @@ def antworten(text):
             in_antwort = False
             teile = []
         elif nr is not None:
-            if zeile == "Antwort:" and not in_antwort:
+            if zeile.startswith("Antwort:") and not in_antwort:
+                # Auch hinter dem Doppelpunkt (BL-670): Sonst bliebe „Antwort: Ja.“ offen, und niemand sagt, warum.
                 in_antwort = True
+                teile.append(zeile[len("Antwort:"):])
             elif in_antwort:
                 teile.append(zeile)
     if nr is not None:

@@ -18,7 +18,8 @@ Wer nachschlägt:
   Ordner — so sagt es sein Briefing;
 - plan in der Anfrage nach der Vorlage (auswahl, abschnitt): höchstens HOECHSTENS Karten, deren Stichworte in der Stufe
   (doppelt gezählt) und im Auftrag (einfach) stehen, zusammen höchstens GRENZE_ANFRAGE_TOKEN; zuerst die, deren
-  Stichworte im Titel der Stufe stehen (Welle S11c); in Flutter nur die zum Ordner der Datei (NACH_ORDNER).
+  Stichworte im Titel der Stufe stehen (Welle S11c); in Flutter nur die zum Ordner der Datei (NACH_ORDNER);
+- der Bau bei einem Fix von Frank (zum_fund; Welle S93, Kit-BL-672): die eine Karte, die zum Fund passt.
 
 In den Karten steht BEISPIEL_PRAEFIX für das Präfix der Umgebungsvariablen eines Projekts. plan und der Testschreiber
 setzen das des Projekts ein (praefix, Welle S11c): Im zweiten Plan in Bash in `Feld J` hießen sonst alle Variablen
@@ -154,6 +155,12 @@ def im_titel(karte, titel):
     return sum(trifft(w, titel) for w in karte.stichworte) if titel else 0
 
 
+def _nach_ordner(sprache, datei):
+    """Die Namen der Karten zum Ordner von datei (NACH_ORDNER, Welle S92), die wichtigste zuerst; leer heißt: jede Karte
+    kommt in Frage."""
+    return next((namen for muster, namen in NACH_ORDNER.get(sprache, ()) if datei and re.search(muster, datei)), ())
+
+
 def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""):
     """Die Karten für eine Anfrage, je (Karte, Text): zuerst die Karten aus pflicht (Dateien, in dieser Folge, gleich
     welche Punkte; Welle S10a: der Testschreiber bekommt immer die Karte zu den Tests), dann die übrigen, zuerst nach
@@ -164,8 +171,7 @@ def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""
     Passt datei, der Pfad der Stufe, zu einem Muster aus NACH_ORDNER, gibt es nur dessen Karten, die erste immer
     (Welle S92). Ohne Karten der Sprache keine; WissenFalsch aus index."""
     grenze = GRENZE_ANFRAGE_TOKEN if grenze is None else grenze
-    karten = index(sprache)
-    nur = next((namen for muster, namen in NACH_ORDNER.get(sprache, ()) if datei and re.search(muster, datei)), ())
+    karten, nur = index(sprache), _nach_ordner(sprache, datei)
     if nur:
         karten, pflicht = [k for k in karten if k.datei[:-3] in nur], (*pflicht, f"{nur[0]}.md")
     vorne = [k for datei in pflicht for k in karten if k.datei == datei]
@@ -194,6 +200,23 @@ def zum_fehler(sprache, ausgabe):
                 raus.append((k, text))
                 break
     return raus
+
+
+def zum_fund(sprache, titel, block, ausgabe="", dateien=()):
+    """Die eine Karte für einen Fix von Frank, als [(Karte, Text)], ohne passende leer (Welle S93, Kit-BL-672): zuerst
+    die, die eine Meldung aus ausgabe zitiert (zum_fehler), sonst die mit den meisten Stichworten im Titel des Funds,
+    bei Gleichstand in dem, was er beschreibt (block); in Flutter nur aus denen zu den Ordnern der Dateien. Nie die
+    Karte zu den Tests: Die ändert Frank nicht."""
+    zitiert = [paar for paar in zum_fehler(sprache, ausgabe) if paar[0].datei != "tests.md"]
+    if zitiert:
+        return zitiert[:1]
+    je_datei = [_nach_ordner(sprache, d) for d in dateien]
+    nur = {name for namen in je_datei for name in namen} if all(je_datei) else set()
+    karten = [k for k in index(sprache) if k.datei != "tests.md" and (not nur or k.datei[:-3] in nur)]
+    beste = max(karten, key=lambda k: (im_titel(k, titel), punkte(k, "", block)), default=None)
+    if beste is None or not (im_titel(beste, titel) or punkte(beste, "", block)):
+        return []
+    return [(beste, lesen(sprache, beste))]
 
 
 def praefix(wurzel):

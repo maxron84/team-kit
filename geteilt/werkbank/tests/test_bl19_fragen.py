@@ -78,5 +78,14 @@ def test_antworten_lesen():
     assert abschluss.antworten(text.replace("\n", "\r\n")) == abschluss.antworten(text)
 
 
+def test_antwort_hinter_dem_doppelpunkt():
+    """BL-670: Steht die Antwort in derselben Zeile, galt sie als offen, ohne dass jemand sagte, warum."""
+    text = abschluss.fragen(10, "A", lokal=True)
+    text = text.replace("Antwort:\n", "Antwort: Ja.\n", 1)              # dahinter
+    text = text.replace("Antwort:\n", "Antwort:  \nUnd hier.\n", 1)    # ein Leerzeichen hinter dem Doppelpunkt
+    text = text.replace("Antwort:\n", "Antwort: Eins.\nAntwort: zwei.\n", 1)
+    assert abschluss.antworten(text) == {1: "Ja.", 2: "Und hier.", 3: "Eins.\nAntwort: zwei.", 4: "", 5: ""}
+
+
 def test_abschnitt_ohne_antwort_zeile_ist_leer():
     assert abschluss.antworten("# T\n\n## 1. Eins\n\nnur Text\n\n## 2. Zwei\n\nAntwort:\nB\n") == {1: "", 2: "B"}

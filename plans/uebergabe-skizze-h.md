@@ -832,7 +832,40 @@ Antwort (228 s). Es ist die schwerste der drei: Was gespeichert wird, ändert se
   Runde. Beim Lesen fiel auf, dass der Name der ersten Liste jetzt schon in zwei Vorlagen falsch stand, „Meine ToDOS“,
   und dass die App seit der ersten Kaskade „To-Da-Einträge“ sagt (`BL-667`). Das Modell schreibt dieses eine Wort fast
   immer falsch; das Kit richtet es seither in jeder Antwort. In diesem Plan tat Claude es von Hand, vor dem Bau.
-- **Bau und Prüfung** dieser Kaskade liefen beim ersten Commit der Welle noch; ihr Bericht steht unter „Nachweis“.
+- **Bau und Prüfung.** Fünf Stufen, jede im ersten Versuch, zusammen 2 min 58 s. Die App-Probe bediente 35 Ansichten in
+  907 Durchgängen (89 s) und fand nichts, Harry auch nicht (273 s). Marv meldete nach 404 s einen Fund: Wer schnell
+  zweimal auf „Anlegen“ tippt, lege zwei Listen an. Das stimmte nicht. Sein Test drückte den Knopf zweimal, und beim
+  zweiten Mal war der Dialog schon zu, wie er soll; „ist nicht zu sehen“ machte den Test rot, und kein Fix konnte ihn
+  grün machen. Frank versuchte es dreimal (238 s). Axel nannte nach 120 s richtig den Test als Ursache und legte dann
+  denselben Test noch einmal hin; dort hielt Claude den Lauf an.
+- Daraus wurden `BL-668` (ein Test kann so schnell doppelt tippen wie ein Mensch, `mal=2`, und ein Druck auf einen
+  Knopf, dessen Dialog zu ist, beweist nichts mehr) und `BL-669` (Axels neuer Test muss etwas annehmen, das der alte
+  ablehnte). Mit dem neuen Kit suchte Marv am selben Stand noch einmal: 292 s, kein Fund. Abschluss und Handabnahme
+  liefen durch; die Kaskade brauchte rund 0,25 kWh, 9 Cent. Im echten Browser standen die alten Einträge unter „Meine
+  ToDos“, eine neue Liste entstand, und nach dem Neuladen war alles noch da.
+
+**Das erste Gespräch des Owners** (`BL-671`, `BL-670`). Claude richtete ein leeres Projekt ein wie er (Exit 0 nach 212
+s, 5112 Prüfungen) und schrieb dem Berater dann seinen Satz: „Einfache Todoliste mit Speicher- und Ladefunktion in Dart
+und Flutter mit Android Emulator“. „Speicher- und Ladefunktion“ verstand er richtig, nicht als Datei. Zum Emulator sagte
+er nichts, abhaken konnte man in seinem Auftrag nichts, und die Seite hieß „Meine Tätigkeiten“; in einem zweiten
+Gespräch stand der Auftrag schon auf „Hallo, wo stehen wir?“ da. Mit dem neuen Briefing in sieben Gesprächen: erst der
+Stand, höchstens fünf Punkte, was man danach mit der App tun kann, A oder B; zum Emulator ein Satz mit dem Befehl. Ein
+Auftrag wollte noch „beim Schließen“ speichern; auch das steht jetzt anders im Briefing.
+
+**Ein Frank-Fix aus einem Satz des Menschen** (`BL-672`). „Wenn ich aus Versehen eine Aufgabe wegwische, ist sie sofort
+weg. Das ist blöd.“ Der Berater schlug „Rückgängig“ vor, der Test stand nach 64 s, Franks Fix saß im ersten Versuch
+(22 s), danach fand die App-Probe in dieser älteren App noch die unlesbaren Daten, und Frank behob auch das (33 s);
+zusammen 222 s. Beim Lesen fiel auf: Eine abgehakte Aufgabe kam ohne Haken zurück, und die Meldung blieb für immer
+stehen. Beides steht in der Karte `dialoge`, die Frank nicht bekam. Derselbe Fund je dreimal mit und ohne Karte: mit ihr
+38, 40 und 61 s, ohne 51, 49 und 134 s, und nur mit ihr stand danach alles wieder da, samt Haken, und die Meldung ging
+von selbst weg. Beim zweiten Fund (unlesbare Daten) war kein Unterschied: 70, 45 und 41 s gegen 67, 39 und 66 s.
+
+**Der Installer auf einem vollen Rechner** (`BL-673`, `BL-674`). Neben einem Lauf des Modells war ein Test des
+Installers rot, der eine halbe Stunde vorher grün war. Die Ursache ist die Bauart `… | grep -q` unter `pipefail`: grep
+hört beim Treffer auf, der Schreiber davor bricht ab, und der Treffer gilt als keiner. Beim Treiber für MariaDB geschah
+das in 200 von 300 Läufen, wenn sich beide einen Kern teilten; diese Stelle hat nur das local kit, sie ist behoben. Der
+rote Test gehört zu einer Stelle, die auch das Cloud-Team benutzt (2 von 3000); sie steht offen im Backlog, bis der
+Owner sagt, dass sie dran ist.
 
 **Geprüft vor dem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
 5214 grün). 189 eingebaute Fehler im Kit: Jeden bemerkt ein Test, bis auf einen, der nichts ändert; wo zuerst keiner

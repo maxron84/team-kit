@@ -1934,6 +1934,25 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   dem Fokus für Harry und Marv. Kam dreimal keiner in Form, waren alle fertigen Stufen verloren. Jetzt schreibt ihn das
   Kit dann selbst, aus den Stufen und den Entscheiden des Auftrags, und der Plan sagt es. Nach einer leeren Antwort
   denkt der nächste Versuch kürzer. Das gilt für jede Sprache.
+- **Ein Beweis, den kein Fix grün machen kann, hält Frank nicht mehr auf** (`BL-668`, `BL-669`; Skizze H, Welle
+  S93). In der Generalprobe meldete Marv, schnelles Doppeltippen lege eine Liste zweimal an. Sein Test drückte den
+  Knopf zweimal und fand ihn beim zweiten Mal nicht mehr, weil sich der Dialog geschlossen hatte, wie er soll. Frank
+  scheiterte daran, Axel nannte den Test als Ursache und legte ihn unverändert noch einmal hin. Jetzt kann ein Test
+  so schnell doppelt tippen wie ein Mensch (`a.druecke("Anlegen", mal=2)`), ein Druck auf einen Knopf, dessen Dialog
+  schon zu ist, gilt nicht mehr als Beweis, und Axels neuer Test muss etwas annehmen, das der alte ablehnte. Das
+  Letzte gilt in jeder Sprache.
+- **Frank bekommt die Karte, die zu seinem Fund passt** (`BL-672`; Skizze H, Welle S93). Bisher schrieb er seine
+  Fixes ohne das Wissen des Kits über die Sprache. In der Generalprobe brachte sein „Rückgängig“ eine Aufgabe ohne
+  ihren Haken zurück, und die Meldung blieb für immer stehen. Mit der Karte setzt er die ganze Liste von vorher wieder
+  ein, die Meldung geht von selbst weg, und er braucht weniger Zeit. Das gilt in jeder Sprache.
+- **Der Berater geht auf deinen ersten Satz ganz ein** (`BL-671`, `BL-670`; Skizze H, Welle S93). Vor der ersten
+  Kaskade sagt er in höchstens fünf Punkten, was du danach mit dem Programm tun kannst, und fragt, ob das so stimmt.
+  Was jeder von so einem Programm erwartet, ist dabei, in einer Todoliste etwa das Abhaken, und nennst du ein Handy
+  oder den Emulator, sagt er dir gleich, dass das geht und mit welchem Befehl. Dazu eine Kleinigkeit beim Abschluss:
+  Eine Antwort, die hinter „Antwort:“ in derselben Zeile steht, gilt jetzt auch. Beides in jeder Sprache.
+- **Der Installer meldet den Treiber für MariaDB nur noch, wenn er wirklich fehlt** (`BL-673`; Skizze H, Welle S93). Auf
+  einem Rechner, der gerade viel zu tun hatte, sagte er in einem Projekt in PHP manchmal „Der Treiber fuer MariaDB
+  fehlt in PHP“, obwohl er da war. Wer der Zeile folgte, installierte als root etwas, das er schon hatte.
 - **„To-Da-Einträge“ und „ToDOS“ kommen nicht mehr in deine App** (`BL-667`; Skizze H, Welle S93). So
   verschreibt sich das lokale Modell fast jedes Mal, auch in Texten, die du liest. Das Kit setzt das Wort jetzt in
   jeder Antwort richtig, in jeder Sprache.

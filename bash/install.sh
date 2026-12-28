@@ -1112,7 +1112,9 @@ werkbank_php() {
     if ! command -v php >/dev/null 2>&1; then
         gelb "  ! PHP fehlt: Die Tests rufen den Code ueber php auf."
         gelb "    Unter Debian: $(apt_zeile php-cli php-mysql php-mbstring)"
-    elif ! php -m 2>/dev/null | grep -qx 'pdo_mysql'; then
+    # Kein `php -m | grep -q`: grep hoert beim Treffer auf, php schreibt weiter und bricht ab, und mit pipefail (oben)
+    # hiess das auf einem vollen Rechner „fehlt“, obwohl der Treiber da ist (Welle S93, Kit-BL-673).
+    elif ! grep -qx 'pdo_mysql' <<< "$(php -m 2>/dev/null)"; then
         gelb "  ! Der Treiber fuer MariaDB fehlt in PHP. Unter Debian: $(apt_zeile php-mysql)"
     fi
     if ! command -v mariadb-install-db >/dev/null 2>&1; then

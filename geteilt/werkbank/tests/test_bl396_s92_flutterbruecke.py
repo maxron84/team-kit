@@ -10,7 +10,8 @@ WAS HIER GEPRUEFT WIRD
     (1) rufe: reines Dart, Werte hin und zurück, Fehler des Codes gegen Fehler des Aufrufs. objekt: eine Klasse, die
         sich selbst ändert, behält im Test ihren Zustand; so schnitt der Berater in der Probe die Liste zu.
     (2) app: tippen, drücken, Dialog, Speichern über den Neustart, ein leeres Gerät je Test.
-    (3) zeige: ein Widget allein, seine Rückrufe, Rollen zu dem, was nicht zu sehen ist.
+    (3) zeige: ein Widget allein, seine Rückrufe, Rollen zu dem, was nicht zu sehen ist; schnelles Doppeltippen, und
+        ein Knopf, dessen Dialog schon zu ist (Kit-BL-668).
     (4) Was Material mitbringt: Auswahl, Schalter, Menü, Kalender, Wischen, Zeit, eine zweite Seite.
     (5) Was schiefgeht: eine Ausnahme beim Drücken, später und beim Bauen, ein Überlauf.
     (6) Code, der sich nicht übersetzen lässt, trifft nur, wer ihn lädt, und die Meldung nennt Datei und Zeile.
@@ -480,6 +481,74 @@ class Verweis extends StatelessWidget {
   );
 }
 
+/// Schließt sich mit „Anlegen“ selbst, wie ein Dialog.
+class Namensfrage extends StatelessWidget {
+  final void Function(String name) beiAnlegen;
+  const Namensfrage({super.key, required this.beiAnlegen});
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Neue Liste'),
+    actions: [
+      FilledButton(
+        onPressed: () {
+          beiAnlegen('Arbeit');
+          Navigator.pop(context);
+        },
+        child: const Text('Anlegen'),
+      ),
+    ],
+  );
+}
+
+/// Meldet erst, wenn gespeichert ist. Bis dahin nimmt „Sichern“ mit sperre „fragt“ nichts an, mit „grau“ ist es grau.
+class Sichern extends StatefulWidget {
+  final String sperre;
+  final void Function() beiSichern;
+  const Sichern({super.key, required this.sperre, required this.beiSichern});
+  @override
+  State<Sichern> createState() => _SichernState();
+}
+
+class _SichernState extends State<Sichern> {
+  bool _laeuft = false;
+  Future<void> _sichern() async {
+    if (widget.sperre == 'fragt' && _laeuft) return;
+    setState(() => _laeuft = true);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    setState(() => _laeuft = false);
+    widget.beiSichern();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: widget.sperre == 'grau' && _laeuft ? null : _sichern,
+    child: const Text('Sichern'),
+  );
+}
+
+/// Nimmt mit „Weg“ einen Posten von der Liste, mit alle=true gleich jeden.
+class Stapel extends StatefulWidget {
+  final bool alle;
+  const Stapel({super.key, required this.alle});
+  @override
+  State<Stapel> createState() => _StapelState();
+}
+
+class _StapelState extends State<Stapel> {
+  var _posten = ['eins', 'zwei'];
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final p in _posten)
+        TextButton(
+          onPressed: () => setState(() => _posten = widget.alle ? [] : [..._posten]..remove(p)),
+          child: const Text('Weg'),
+        ),
+      Text('noch ${_posten.length}'),
+    ],
+  );
+}
+
 class LaedtEwig extends StatelessWidget {
   const LaedtEwig({super.key});
   @override
@@ -905,6 +974,62 @@ def test_ein_formular(fb):
         assert a.feld("#notiz") == "fest" and not a.aktiv("#notiz")
         a.druecke("Fertig")
         assert a.aufrufe["fertig"] == [["Ada", 36]]
+
+
+def test_schnell_doppelt_tippen(fb):
+    """Kit-BL-668: Ein Dialog, der sich gerade schließt, nimmt keinen Druck mehr an; ein Knopf, dessen Arbeit noch
+    läuft, schon. Nur mal=2 zeigt den Unterschied."""
+    with fb.zeige(A, "Namensfrage", beiAnlegen=fb.merker("anlegen")) as a:
+        a.druecke("Anlegen", mal=2)
+        assert a.aufrufe["anlegen"] == [["Arbeit"]] and not a.zeigt("Neue Liste")
+    for sperre, oft in (("keine", 2), ("fragt", 1), ("grau", 1)):
+        with fb.zeige(A, "Sichern", sperre=sperre, beiSichern=fb.merker("sichern")) as a:
+            a.druecke("Sichern", mal=2)
+            assert a.aufrufe["sichern"] == [[]] * oft, sperre
+            a.druecke("Sichern")
+            assert a.aufrufe["sichern"] == [[]] * (oft + 1), "einzeln gedrückt ist die Arbeit davor schon fertig"
+            for falsch in (0, 6, True, "2"):
+                with pytest.raises(fb.BrueckenFehler, match="mal ist eine Zahl von 1 bis 5"):
+                    a.druecke("Sichern", mal=falsch)
+
+
+def test_noch_einmal_druecken_obwohl_der_dialog_zu_ist(fb):
+    """Kit-BL-668: So war ein Test rot, weil die App das Richtige tat. Das liegt am Test, nicht am Code."""
+    zu = (r"„{0}“ stand in einem Dialog oder auf einer Seite, und die hat der Druck davor geschlossen; .* "
+          r"a\.druecke\(\"{0}\", mal=2\)$")
+    with fb.zeige(A, "Namensfrage", beiAnlegen=fb.merker("anlegen")) as a:
+        a.druecke("Anlegen")
+        assert not a.zeigt("Anlegen") and a.texte() == [], "nachsehen ändert nichts daran"
+        with pytest.raises(fb.BrueckenFehler, match=zu.format("Anlegen")):
+            a.druecke("Anlegen")
+        with pytest.raises(AssertionError, match="„Anlegen“ ist nicht zu sehen; zu sehen ist kein Text"):
+            a.druecke("Anlegen")  # davor steht jetzt der gescheiterte Druck, nicht der, der den Dialog schloss
+    with fb.app(gespeichert={"zettel": [{"name": "Milch"}, {"name": "Öl"}]}) as a:
+        a.druecke("Löschen", bei="Milch")
+        a.druecke("Ja, löschen")
+        with pytest.raises(fb.BrueckenFehler, match=zu.format("Ja, löschen")):
+            a.druecke("Ja, löschen")
+        a.druecke("Löschen", bei="Öl")
+        a.druecke("Ja, löschen")
+        a.warte(1)
+        with pytest.raises(AssertionError, match="„Ja, löschen“ ist nicht zu sehen"):
+            a.druecke("Ja, löschen")  # dazwischen geschah etwas anderes: So meint es niemand als Doppeltippen
+    with fb.zeige(A, "Namensfrage", beiAnlegen=fb.merker("anlegen")) as a:
+        a.druecke("Anlegen")
+        with pytest.raises(AssertionError, match="„Rückgängig“ ist nicht zu sehen; zu sehen ist kein Text"):
+            a.druecke("Rückgängig")  # ein anderer Knopf, der fehlt: Das kann der Fehler sein
+
+
+def test_noch_einmal_druecken_auf_derselben_seite(fb):
+    """Kit-BL-668: Zweimal „Weg“ bei zwei Posten ist ein guter Test; nimmt der erste Druck beide, liegt es am Code."""
+    with fb.zeige(A, "Stapel", alle=False) as a:
+        a.druecke("Weg", nr=0)
+        a.druecke("Weg", nr=0)
+        assert a.zeigt("noch 0")
+    with fb.zeige(A, "Stapel", alle=True) as a:
+        a.druecke("Weg", nr=0)
+        with pytest.raises(AssertionError, match="„Weg“ ist nicht zu sehen; zu sehen: „noch 0“"):
+            a.druecke("Weg", nr=0)
 
 
 # --- (4) Material -----------------------------------------------------------------------------------------------------

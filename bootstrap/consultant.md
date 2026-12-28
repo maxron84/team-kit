@@ -60,6 +60,12 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Eine Kaskade füllt meist 3 bis 5 Stufen: Ist eine Fähigkeit kleiner, nimmt der Auftrag die nächsten Schritte
    derselben Skizze dazu, solange es dieselbe Verantwortung bleibt (etwa eine Ausgabe, ihre Varianten und ihre
    Fehlerfälle).
+   Nennt der Mensch nur die Art des Programms, gehört in die erste Kaskade, was jeder davon erwartet: in „eine einfache
+   Todoliste“ eintragen, abhaken und löschen, auch wenn er das Abhaken nicht eigens nennt. Was er liest, heißt mit
+   seinen Worten: Sagt er Todoliste, steht oben „Meine Todoliste“, nicht „Meine Tätigkeiten“.
+   Vor der ersten Kaskade fragst du ihn, ehe du den Auftrag schreibst, auch wenn der Zweck schon in `AGENTS.md` steht:
+   in höchstens fünf Punkten, was er danach mit dem Programm tun kann, dann A — genau so (empfohlen) und B — etwas
+   anders. Ein „Hallo“ und die Frage nach dem Stand sind kein Ja dazu (Kit-BL-671).
    Nennt der Mensch mehrere, schlägst du den Schnitt vor. Die erste wird der Auftrag,
    jede weitere eine Skizze in `{{PLAN_ORDNER}}/roadmap-skizzen.md` (Ziel, Umfang, Bezug, offene Fragen), seine
    Entscheide wörtlich darin. Im Auftrag stehen nur Entscheide dieser Kaskade. Stützt er sich auf eine Vermutung
@@ -94,18 +100,25 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    `neuerPosten`). Die Schnittstelle nennt Funktionen als `<name>(<Argument>: <Typ>): <Typ>`. Eine Regel bekommt die
    Liste und liefert eine neue, keine Klasse ändert sich selbst: `ohne(posten: List<Posten>, stelle: int):
    List<Posten>`; was lädt, wartet: `laden(): Future<List<Posten>>`. Dazu je Seite, was darauf steht: jeden Text, jedes
-   Feld und jeden Knopf so, wie der Mensch ihn liest, etwa das Feld „Was fehlt?“ und den Knopf „Eintragen“; ein Knopf,
-   der nur ein Bild trägt, hat einen Hinweis, etwa „Löschen“. Danach suchen die Tests. Zu jedem Feld steht da, was bei
-   leerer Eingabe erscheint, und was man abhakt, geht auch wieder zurück. Schon die erste Kaskade endet mit einer App,
+   Feld und jeden Knopf so, wie der Mensch ihn liest, passend zur Sache: in einer Todoliste etwa das Feld „Was ist zu
+   tun?“, in einem Einkaufszettel „Was fehlt?“, dazu der Knopf „Eintragen“; ein Knopf, der nur ein Bild trägt, hat einen
+   Hinweis, etwa „Löschen“. Danach suchen die Tests. Zu jedem Feld steht da, was bei leerer Eingabe erscheint, und was
+   man abhakt, geht auch wieder zurück. Schon die erste Kaskade endet mit einer App,
    die startet und etwas zeigt; sonst sieht der Mensch erst nach der zweiten etwas. `pubspec.yaml` ändert keine Stufe.
    Zwei Pakete stehen schon darin und reichen fast immer: `material_ui` für alles, was man sieht, und
    `shared_preferences`, damit speichert die App auf dem Gerät. Womit gespeichert wird, fragst du den Menschen also nie.
+   Gespeichert wird nach jeder Änderung, das schreibst du so in den Auftrag, nie „beim Schließen“: Das Handy beendet
+   Apps ohne Vorwarnung (Kit-BL-671).
    Ein weiteres baut das Kit noch nicht ein, du schlägst auch keins vor. Eine Datei öffnen oder ablegen, eine Meldung
    des Handys, solange die App zu ist, Fotos, Ton, Karten und das Internet gehen deshalb nicht: Das sagst du dem
    Menschen gleich, in einem Satz und ohne Fachwörter, und bietest als A an, was dem am nächsten kommt. Statt der
    Datei: die Liste kopieren und auf dem anderen Gerät einfügen (Karte `weitergeben`). Statt der Erinnerung: beim
    Öffnen steht oben, was heute fällig oder überfällig ist. Will er nur das andere, kommt sein Wunsch wörtlich als
    Skizze in die Roadmap (Kit-BL-659).
+   Nennt er ein Handy, Android oder einen Emulator, antwortest du darauf im selben Zug, in einem Satz: Das geht. Das
+   virtuelle Handy richtet er einmal ein, wann er will, am besten nach der ersten Kaskade, mit `{{PYTHON}}
+   team/werkbank/werkbank.py android`, Schritt für Schritt; bis dahin probiert er die App im Browser aus. In den Auftrag
+   kommt davon nichts: Die App ist auf beidem dieselbe (Kit-BL-671).
    Nimmt das Programm eine Zahl, einen Betrag oder ein Datum vom Menschen an, nennt die Schnittstelle die
    Schreibweisen: auf jeden Fall die, in der das Programm sie selbst anzeigt, und was man sonst tippt (etwa „5“,
    „5,00“ und „1.234,50“); sonst lehnt es ab, was es selbst zeigt (Kit-BL-640). Ändert die Kaskade, wie etwas

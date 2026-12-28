@@ -1378,6 +1378,26 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
    Antworten A, B und C, und schreibt den Auftrag nach
    `plans/team-kaskade-1-THEMA/auftrag.md`. Committen tut er ihn selbst.
 
+   **Vor der ersten Kaskade** sagt er dir zuerst in höchstens fünf Punkten,
+   was du danach mit dem Programm tun kannst, und fragt, ob das so stimmt. Das
+   sieht etwa so aus:
+
+   > Wir sind ganz am Anfang, es gibt noch keinen Code. Nach der ersten
+   > Kaskade kannst du mit der App:
+   >
+   > 1. eintragen, was fehlt (Feld „Was fehlt?“, Knopf „Eintragen“)
+   > 2. abhaken, was im Wagen liegt, und den Haken wieder wegnehmen
+   > 3. einen Eintrag löschen
+   > 4. die App schließen, und beim nächsten Öffnen ist die Liste noch da
+   >
+   > **A** — genau so (empfohlen)<br>
+   > **B** — etwas anders
+
+   Du antwortest „A“ oder sagst in deinen Worten, was anders sein soll, etwa
+   „B, ich möchte noch die Menge dazu schreiben“. Erst danach schreibt er den
+   Auftrag. Nennst du dabei ein Handy oder den Emulator, sagt er gleich, mit
+   welchem Befehl das geht (Abschnitt 2, „Flutter und Android“).
+
    **Fragt dein Programm einen Dienst im Netz ab** (etwa eine REST-API für
    Wetter oder Sportdaten), braucht der Auftrag eine echte Antwort dieses
    Dienstes. Sonst rät das Modell, wie die Antwort aussieht, die Tests prüfen

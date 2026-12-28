@@ -32,6 +32,7 @@ import strom
 import teile
 import testanpassung
 import wege
+import wissen
 from modellwahl import MODELL_TURBO, MODELL_GROSS, kurzname
 
 PROGRAMM = "werkbank"
@@ -1094,6 +1095,36 @@ def _festes_modell(entfernt=False):
     return fest
 
 
+_WAS_DER_FUND_SAGT = re.compile(r"^- \*\*(?:Reproschritte|Erwartung|Realität)\*\*:.*?(?=^- \*\*|\Z)", re.M | re.S)
+NUR_DER_FUND = "Dein Fix ändert nur, was der Fund verlangt; den übrigen Code baust du nicht nach der Karte um.\n"
+
+
+def mit_karte(wurzel, auftrag, text, ausgabe, sprache, modell):
+    """Die Anfrage text für einen Fix von Frank mit der Karte, die zum Fund passt (wissen.zum_fund), vor der Aufgabe;
+    für jede andere Stufe, ohne passende Karte und wenn sie damit nicht mehr ins Modell passt, text, wie er ist.
+
+    Welle S93 (Kit-BL-672): Eine Stufe bringt ihren Code aus dem Plan mit, und Planer wie Testschreiber haben ihre
+    Karten. Nur Frank schrieb ohne. In der Generalprobe zu Flutter brachte sein „Rückgängig“ eine gelöschte Aufgabe
+    ohne ihren Haken zurück, und die Meldung blieb für immer stehen; beides steht in der Karte `dialoge`."""
+    if not kitpfade.unter(getattr(auftrag, "plan", ""), kitpfade.frank_ordner()):
+        return text
+    fund = "".join(m.group(0) for m in _WAS_DER_FUND_SAGT.finditer(auftrag.aufgabe))
+    try:
+        karten = wissen.zum_fund(sprache, auftrag.titel, fund, ausgabe, auftrag.aendern + auftrag.neu)
+    except wissen.WissenFalsch as fehler:
+        _log(f"ohne karte: {fehler}")
+        return text
+    if not karten:
+        return text
+    da = bausteine.git(wurzel, "ls-files").splitlines()
+    abschnitt = wissen.abschnitt(karten, sprache, wissen.praefix(wurzel), wissen.fremde(karten, da))
+    mit = text.replace("\n=== AUFGABE ===\n", f"{abschnitt}{NUR_DER_FUND}\n=== AUFGABE ===\n", 1)
+    if not bauauftrag.passt(mit, modell):
+        return text
+    _log(f"karte wissen/{sprache}/{karten[0][0].datei}")
+    return mit
+
+
 def _ablauf(wurzel, auftrag, lauf, trocken):
     stack = getattr(lauf, "stack", "python")
     probleme = _zustand_pruefen(wurzel, auftrag)
@@ -1162,6 +1193,8 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
     text = bauauftrag.baue(auftrag, inhalte, rot["ausgabe"].replace("\r\n", "\n"), stack)
     lauf.fest = _festes_modell(getattr(lauf, "entfernt", False))
     modell = lauf.fest or bauauftrag.modell_fuer(text)
+    if modell is not None:
+        text = mit_karte(wurzel, auftrag, text, rot["ausgabe"], stack, modell)
     if modell is None:
         passt = False
         grenze = bauauftrag.GRENZE[MODELL_GROSS]

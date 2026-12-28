@@ -707,7 +707,9 @@ class _Sitzung {
   }
 
   /// Drückt wie ein Finger. Reagiert dort nichts, sagt es das; auf einen gesperrten Knopf darf man drücken.
-  Future<void> _drueckeAuf(Element e, String was) async {
+  /// Mit mal=2 zweimal so schnell hintereinander, wie ein Mensch doppelt tippt: Dazwischen zeichnet die App weiter, und
+  /// das Gerät antwortet ihr; der zweite Druck geht auf dieselbe Stelle, gleich was dort inzwischen ist (Kit-BL-668).
+  Future<void> _drueckeAuf(Element e, String was, [int mal = 1]) async {
     final ort = _rechteck(e)!.center;
     if (!_reagiert(ort) && aktiv(e)) {
       final r = _rechteck(e)!.inflate(24);
@@ -719,6 +721,13 @@ class _Sitzung {
           '${daneben.length == 1 ? '; den Haken oder Schalter in dieser Zeile drückt a.schalte("$was")' : ''}');
     }
     await tester.tapAt(ort);
+    for (var i = 1; i < mal; i++) {
+      for (var bild = 0; bild < 6; bild++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.tapAt(ort);
+    }
   }
 
   bool aktiv(Element e) {
@@ -911,10 +920,24 @@ class _Sitzung {
     await _drueckeAuf(knoepfe.last, 'OK');
   }
 
+  /// Was der letzte Aufruf drückte und auf welcher Seite oder in welchem Dialog, solange seither nichts anderes geschah
+  /// (Kit-BL-668): Zweimal druecke("Anlegen") sollte ein schnelles Doppeltippen zeigen. Der Dialog war nach dem ersten
+  /// Druck zu, wie gewollt, und der Test blieb rot, was Frank auch änderte.
+  (String, Object?)? _gedrueckt;
+  static const _liest = {
+    'zeigt', 'texte', 'haken', 'aktiv', 'stil', 'feld', 'gespeichert', 'kopiert', 'bild', 'bedienbar', //
+  };
+
+  Object? _seite(Element e) => (_ueber(e, (a) => _name(a) == '_ModalScopeStatus')?.widget as dynamic)?.route as Object?;
+
+  bool _zu(Object? seite) => seite is Route && !seite.isActive;
+
   Future<Object?> tu(Map<String, dynamic> b) async {
     final was = b['was'] as String? ?? '';
     final bei = b['bei'] as String?;
     final nr = b['nr'] as int?;
+    final davor = _gedrueckt;
+    if (!_liest.contains(b['tu'])) _gedrueckt = null;
     switch (b['tu']) {
       case 'start' || 'zeige':
         final stueck = teile.stuecke[b['stueck']]!;
@@ -960,7 +983,20 @@ class _Sitzung {
         await tester.testTextInput.receiveAction(TextInputAction.done);
         _tastaturAuf(false);
       case 'druecke':
-        await _drueckeAuf(await _ziel(was, bei, nr, druecken: true), was);
+        final Element ziel;
+        try {
+          ziel = await _ziel(was, bei, nr, druecken: true);
+        } on NichtZuSehen {
+          if (davor != null && davor.$1 == was && _zu(davor.$2)) {
+            throw Aufruf('„$was“ stand in einem Dialog oder auf einer Seite, und die hat der Druck davor geschlossen; '
+                'ein zweiter Druck prüft so nichts. Zweimal schnell hintereinander, wie ein Mensch doppelt tippt: '
+                'a.druecke("$was", mal=2)');
+          }
+          rethrow;
+        }
+        final seite = _seite(ziel);
+        await _drueckeAuf(ziel, was, b['mal'] as int? ?? 1);
+        _gedrueckt = (was, seite);
       case 'schalte':
         final text = await _ziel(was, bei, nr);
         final haken = _derHaken(text, was);

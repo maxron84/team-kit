@@ -73,6 +73,8 @@ eines Felds oder "#name" für ValueKey('name'); gibt es ihn mehrfach, sagt bei="
 welcher:
 
     a.druecke(was)  a.schalte("Milch") → der Haken in dieser Zeile  a.halte(was)  a.tippe(feld, text)  a.bestaetige()
+    a.druecke(was, mal=2) → zweimal so schnell hintereinander, wie ein Mensch doppelt tippt; nach jedem anderen Aufruf
+        ist die App wieder ruhig, ein Dialog also schon zu
     a.waehle_tag(date(2027, 1, 7)) → im offenen Kalender diesen Tag wählen und OK drücken
     a.wische("links", was)  a.ziehe(was, auf="Brot")  a.zurueck()  a.neustart()  a.warte(sekunden)
     a.zeigt(was) → True/False   a.texte() → alle Texte auf dem Bildschirm von oben nach unten
@@ -1229,8 +1231,11 @@ class App:
     def __repr__(self):
         return "App, zu sehen: " + (", ".join(f"„{t}“" for t in self._texte) or "kein Text")
 
-    def druecke(self, was, bei=None, nr=None):
-        self._tu("druecke", was=was, bei=bei, nr=nr)
+    def druecke(self, was, bei=None, nr=None, mal=1):
+        """Mit mal=2 zweimal so schnell hintereinander, wie ein Mensch doppelt tippt."""
+        if isinstance(mal, bool) or not isinstance(mal, int) or not 1 <= mal <= 5:
+            raise BrueckenFehler(f"mal ist eine Zahl von 1 bis 5, nicht {mal!r}")
+        self._tu("druecke", was=was, bei=bei, nr=nr, mal=mal if mal > 1 else None)
 
     def halte(self, was, bei=None, nr=None):
         """Lange drücken."""

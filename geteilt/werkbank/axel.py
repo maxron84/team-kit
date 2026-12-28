@@ -300,14 +300,17 @@ def gleiche_tests(alt, neu):
     return a is not None and n is not None and a <= n
 
 
-def pruefer(wurzel, ziel, bestand, liste, aendern, neu, gruen=False, block=""):
+def pruefer(wurzel, ziel, bestand, liste, aendern, neu, gruen=False, block="", alt=""):
     """Prüfung für Axels neuen Test (K24) und ein dict, das unter versuch Franks Versuch nennt, mit dem er grün ist.
     Ein Abnahmetest (bestand None) scheitert ohne Fix an einer Prüfung; ein Bestandstest (bestand: sein alter Text)
     ist ohne Fix grün und behält jede Testfunktion. Beide sind grün mit einem von Franks Versuchen; mit gruen (Franks
     Test war ohne Änderung grün, K29) entfällt dieser Teil, und das dict bleibt leer. Ersetzt ein Abnahmetest eine
-    Funktion aus dem Fund block (frank.attrappen, K30), ist das der Grund, ohne Lauf."""
+    Funktion aus dem Fund block (frank.attrappen, K30), ist das der Grund, ohne Lauf.
+    alt ist der Abnahmetest, den der neue ablöst (Welle S93, Kit-BL-669): Ein Versuch, mit dem schon er grün war, zählt
+    nicht. In der Probe legte Axel denselben Test noch einmal hin; grün war er nur mit einem Versuch, der vier andere
+    Tests brach."""
     wurzel = Path(wurzel)
-    treffer = {}
+    treffer, wie_vorher = {}, []
 
     def laufen(test):
         if bestand is None:
@@ -343,11 +346,18 @@ def pruefer(wurzel, ziel, bestand, liste, aendern, neu, gruen=False, block=""):
                 continue
             try:
                 ist_gruen = laufen(test)["code"] == 0
+                if ist_gruen and alt and bestand is None and laufen(alt)["code"] == 0:
+                    wie_vorher.append(nr)
+                    continue
             finally:
                 aenderung.zuruecksetzen(wurzel, stand)
             if ist_gruen:
                 treffer["versuch"] = nr
                 return []
+        if wie_vorher:
+            return [f"Der Test ist nur mit Franks Versuch {wie_vorher[-1]} grün, und mit dem war es schon der alte "
+                    "Test. Er nimmt also nichts an, was der alte ablehnte: Ändere das, was laut Akte am alten Test "
+                    "falsch ist."]
         return ["Der Test ist mit keinem von Franks Versuchen grün: Er soll den Fix abnehmen, den der Fund verlangt."]
     return pruefen, treffer
 
@@ -417,7 +427,7 @@ def neuer_test(wurzel, url, sitzung, f, auftrag, akte, alt, liste, gruen=False):
         if not (wurzel / ziel).is_file():
             return None, None, f"kein neuer Test: {ziel} gibt es nicht"
         bestand = (wurzel / ziel).read_text(encoding="utf-8")
-    pruefen, treffer = pruefer(wurzel, ziel, bestand, liste, auftrag.aendern, auftrag.neu, gruen, f["block"])
+    pruefen, treffer = pruefer(wurzel, ziel, bestand, liste, auftrag.aendern, auftrag.neu, gruen, f["block"], alt)
     zusatz = (frank.app_texte(wurzel, auftrag.aendern + auftrag.lesen)  # Welle S92 (Kit-BL-396)
               + f"=== AKTE ===\nUrsache: Test ({ziel}). {akte['grund']}\n\nFix-Plan:\n{akte['plan']}\n\n"
               f"=== ALTER TEST ===\n{bauauftrag.umzaeunen(alt if bestand is None else bestand, 'python')}\n")

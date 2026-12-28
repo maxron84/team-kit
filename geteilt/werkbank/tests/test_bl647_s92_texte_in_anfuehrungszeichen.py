@@ -150,8 +150,9 @@ def test_das_briefing_macht_es_mit_echten_texten_vor():
     text = _briefing()
     assert "„…“" not in text and "„...“" not in text
     glatt = " ".join(text.split())
-    assert ("jeden Text, jedes Feld und jeden Knopf so, wie der Mensch ihn liest, etwa das Feld „Was fehlt?“ und den "
-            "Knopf „Eintragen“; ein Knopf, der nur ein Bild trägt, hat einen Hinweis, etwa „Löschen“.") in glatt
+    assert ("jeden Text, jedes Feld und jeden Knopf so, wie der Mensch ihn liest, passend zur Sache: in einer "
+            "Todoliste etwa das Feld „Was ist zu tun?“, in einem Einkaufszettel „Was fehlt?“, dazu der Knopf "
+            "„Eintragen“; ein Knopf, der nur ein Bild trägt, hat einen Hinweis, etwa „Löschen“.") in glatt
 
 
 def test_der_kopf_aus_dem_briefing_ist_in_form(tmp_path):
