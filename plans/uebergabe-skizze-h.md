@@ -881,13 +881,18 @@ weiter, wie der Owner es tun würde.
   den Vorlagen in 26 s einen Fehler, das Modell schrieb die Stelle in 36 s neu, und die zweite Probe fand in 18 s
   nichts mehr. Mit allen Tests war er nach 20 Minuten fertig; zwei der fünf Tests brauchten einen zweiten Versuch (270
   und 91 s). Gebaut war er in zweieinhalb Minuten, jede Stufe im ersten Versuch, zusammen 92 s, und die Probe an der
-  gebauten App fand nichts. Harry prüfte elf Punkte in gut zehn Minuten und verwarf alle seine Verdachte selbst.
+  gebauten App fand nichts. Harry und Marv prüften je elf Punkte, in gut zehn und knapp dreizehn Minuten, und verwarfen
+  alle ihre Verdachte selbst: 46 Minuten vom Auftrag bis zur geprüften App. Im echten Browser stimmt alles aus dem
+  Auftrag: eingetragen, abgehakt, gelöscht, und nach dem Neuladen steht es noch so da.
 - **Beim Lesen dieses Plans** fiel Claude auf, was keine Prüfung gesehen hatte: Die App speicherte erst und leerte dann
   das Feld. Speichert das Handy langsam, etwa im Emulator, trägt ein schneller Doppelklick die Aufgabe zweimal ein. In
   der Brücke war jedes Speichern sofort fertig. Jetzt gibt es dort auch ein langsames Handy, und die Probe tippt auf
   beiden doppelt und vergleicht (`BL-678`). Am selben Plan findet sie es mit sechs Durchgängen mehr. Von fünf Apps der
   Probe hatten es zwei. Ein Test dazu zeigte nebenbei einen alten Fehler der Brücke: `zeige(…, laedt=True)` brach ab,
   wenn es der erste Aufruf eines Laufs war (`BL-679`).
+- **Mit dem echten Modell** nachgefahren, beide Male im ersten Versuch behoben: im Plan schrieb es die Stufe in 51 s neu,
+  und die zweite Probe fand nichts mehr. An der fertigen App legte das Kit den Fund samt Test an, und Frank behob ihn in
+  75 s: zwei Zeilen getauscht, das Feld wird jetzt vor dem Speichern leer.
 
 An der App nach drei Kaskaden meldet die Probe weiter nichts (27 Ansichten, 783 Durchgänge). Dazu die offene Prüfung aus
 `BL-658`: Marvs Fehlalarm zu Daten „von früher“ lehnt die Gegenprobe mit dem neuen Satz jetzt ab, in drei von drei
@@ -895,7 +900,16 @@ Läufen.
 
 **Geprüft vor dem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
 5214 grün). 189 eingebaute Fehler im Kit: Jeden bemerkt ein Test, bis auf einen, der nichts ändert; wo zuerst keiner
-anschlug, kam einer dazu. Dazu zwölf Fehler in Apps, für die App-Probe.
+anschlug, kam einer dazu. Dazu zwölf Fehler in Apps, für die App-Probe. Zu `BL-675` bis `BL-679` kamen später 131
+dazu, auch hier bleibt nur einer unbemerkt, der nichts ändert. Beim letzten Commit fand die ganze Suite, was die
+einzelnen Dateien nicht zeigten: 16 rote Fälle, weil die kleine App in Python, an der Tests die Probe Schritt für
+Schritt prüfen, das doppelte Tippen noch nicht kannte. Jetzt kennt sie es und hat dafür ihren eigenen Fehler.
+
+**Nachweis (2026-12-28).** `kit-test.sh` Exit 0 nach 621 s an einem Klon von `e6791d5`: Regression dreimal 2057,
+Werkbank in der Installation 5211, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/578/`BL-679`. Davor
+schon an jedem früheren Commit der Nacht: `3b7cd22` nach 565 s (5100), `1349609` nach 595 s (5127) und `a2722ba` nach
+604 s (5197), der Rest gleich. Dazu die Einrichtung wie beim Owner, im Terminal mit seinen vier Antworten: Exit 0
+nach 280 s, während daneben das Modell arbeitete, 5211 Tests grün, von selbst committet.
 
 **Nicht gebaut, vermerkt.** Android ist hier weiter nicht gefahren. Die App-Probe sieht nicht, was nur ein Handy kann
 (Kamera, Karten, Meldungen), und nicht, ob die App richtig rechnet oder schön aussieht. Über den Fokus eines Plans
