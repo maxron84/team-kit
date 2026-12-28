@@ -799,16 +799,25 @@ Briefing, `AGENTS.md`, der Stand, die Karten und der Code als Text, je Satz ein 
 
 | Der Mensch sagt | Regeln bis S94 | mit der neuen Regel |
 |---|---|---|
-| „Ändere die Specs: Mobile First statt Web.“ | erklärt, was es heißt; nirgends aufgeschrieben | Zweck, Technik, Auslieferung und eine Regel; committet; dann A und B |
-| „Weiter. Und ab jetzt bitte Mobile First statt Web.“ | „gilt ab jetzt“; nirgends aufgeschrieben | Zweck, Auslieferung und eine Regel; committet; dann A und B |
-| „Mobile First statt Web.“ | fragt erst, dann der Zweck | nicht noch einmal gefahren |
-| „Die Schrift muss ab jetzt immer groß sein, die App ist für meine Eltern. Weiter.“ | nicht gefahren | Zweck und eine Regel; committet; dann A und B |
+| „Ändere die Specs: Mobile First statt Web.“ | erklärt, was es heißt; nirgends aufgeschrieben | viermal gefahren, viermal: der Zweck und eine Regel, meist auch Technik oder Auslieferung; dann A und B |
+| „Weiter. Und ab jetzt bitte Mobile First statt Web.“ | „gilt ab jetzt“; nirgends aufgeschrieben | zweimal gefahren, zweimal eingetragen; dann A und B |
+| „Wie kann ich die Specs bearbeiten, hier als Beispiel zu Mobile First statt Web?“ | nur ähnlich gefahren („… Ich möchte Mobile First statt Web.“): eingetragen | erklärt es in vier Sätzen und fragt: A — trage es jetzt ein, B — es war nur ein Beispiel |
+| „Die Schrift muss ab jetzt immer groß sein, die App ist für meine Eltern. Weiter.“ | nicht gefahren | Zweck und eine Regel; dann A und B |
 | „Weiter. Als Nächstes möchte ich die Aufgaben mit dem Finger umsortieren können.“ | nicht gefahren | bleibt ein Wunsch: `AGENTS.md` unverändert, der nächste Auftrag |
 
 Die neue Regel steht im Briefing unter „Deine Grenzen“, gleich hinter dem Satz, dass der Berater `AGENTS.md` nur auf Wort
 des Menschen ändert. Beim Gegenlesen passte ihr letzter Satz nicht zu „Im Auftrag stehen nur Entscheide dieser Kaskade“;
 jetzt heißt es, was davon eine Kaskade betrifft, steht auch in ihrem Auftrag. `plan` liest `AGENTS.md` nicht, das prüft ein
 Test: Ändert sich das, muss sich die Regel mit ändern.
+
+**Dabei aufgefallen** (`BL-689`, offen). Im selben Gespräch ließ Claude den Berater nach der neuen Vorgabe noch den
+nächsten Auftrag schreiben, das Umsortieren mit dem Finger. Unter Entscheide stand dort nur dieser Wunsch, nicht „Mobile
+First“. Darauf, dass das Modell daran denkt, ist also kein Verlass; besser gibt das Kit die Vorgaben selbst an `plan`.
+
+**Nachweis (2026-12-28).** `kit-test.sh` Exit 0 nach 614 s an einem Klon von `a9b0b3e`: Regression dreimal 2057,
+Werkbank in der Installation 5253, mit `--lokal` 2068, einbahnig 1979 und 1248; README 340/265/3122/583/`BL-688`. Davor
+beide Suiten an einem Klon mit demselben Code: Werkbank 5381, Kit 2648 und der eine Test, der auf dieser Maschine immer
+rot ist (`test_bl173`). Am Stand davor sind drei der sechs neuen Tests rot.
 
 ## S94 — Das virtuelle Handy stürzt ab, und keiner sagt, warum (gebaut am 2026-12-28)
 
