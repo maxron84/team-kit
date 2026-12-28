@@ -30,7 +30,7 @@ def kaskade(plan):
     name = plan.replace("\\", "/").rsplit("/", 1)[-1]
     m = re.fullmatch(r"(?:team|ralph)-kaskade-(\d+)-.+\.md", name)
     if not m:
-        raise AbschlussFalsch()
+        raise AbschlussFalsch(f"{plan} ist kein Plan einer Kaskade (team-kaskade-<N>-<name>.md)")
     return int(m.group(1))
 
 
@@ -105,7 +105,7 @@ def commits(wurzel, plan):
     out_plan = bausteine.git(wurzel, "log", "--format=%H", "--follow", "--", plan)
     plan_hashes = set(out_plan.split())
     if not plan_hashes:
-        raise AbschlussFalsch()
+        raise AbschlussFalsch(f"{plan} steht in keinem Commit: erst den Plan committen")
 
     # Commits, die den Plan der nächsten Kaskade ANLEGTEN (nicht jeder, der ihn berührt)
     plaene = kitpfade.planordner()  # Welle S5c: der Plan-Ordner aus TEAM_PLAN_ORDNER
@@ -123,7 +123,7 @@ def commits(wurzel, plan):
             start = i
             break
     if start is None:
-        raise AbschlussFalsch()
+        raise AbschlussFalsch(f"{plan}: Der Commit, der den Plan anlegte, liegt nicht auf diesem Zweig")
 
     # Ende: erster Commit nach start, der den nächsten Kaskadenplan anfasst
     end = len(alle)

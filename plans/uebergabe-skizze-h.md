@@ -810,6 +810,29 @@ Turbo rund 550. Wächst das Modell, das die Werkbank verlangt, sucht `einstellen
 Der Sensor des Prozessors (`gpu_metrics`, Byte 40) steht in Watt; `power1_input` daneben zeigt auf diesem Prozessor ein
 256stel davon, weil der Kernel Milliwatt erwartet (`smu_v13_0_5_ppt.c`). Der RAPL-Zähler bleibt root vorbehalten.
 
+Nachweis: `kit-test.sh` grün in 679 s; Kit-Suite 2648 passed, 498 skipped, rot nur `test_bl173` (bekannt); Werkbank-Suite
+5491 passed, 13 skipped.
+
+### S98: Was der Umbau aus `Feld O` zeigte und was die Durchsicht des lokalen Kits fand
+
+`BL-689` bis `BL-692`, `BL-697` und `BL-698`, im Archiv. Der Beleg ist der Umbau, der im Feld ausfiel, mit demselben
+Auftrag in einer Kopie, mit dem lokalen Modell:
+
+| „Mobile First“, Kaskade 2 | im Feld | S98 |
+|---|---|---|
+| `plan` | 507 s, Exit 7 „bringt nichts Neues“ | 293 s, Exit 0, drei Stufen, jede beim ersten Versuch |
+| Tests zur Anordnung | keine | der Knopf unter dem Feld, beide mindestens 360 breit und 48 hoch |
+| Bau und Prüfung | fiel aus | 324 s, jede Stufe beim ersten Versuch, Harry und Marv ohne Fund |
+
+Was kein Test misst: das Kästchen links in der Zeile. Harry fragte danach, seine Gegenprobe verwarf es, weil die ganze
+Zeile antippbar ist.
+
+Neu offen ist `BL-699`: Ist ein Test schon vor der Kaskade rot, sagt es das Kit, reparieren kann es ihn nicht.
+
+Nachweis: Kit-Suite 2649 passed, 499 skipped, rot nur `test_bl173` (bekannt); Werkbank-Suite 5575 passed, 13 skipped,
+fünf rot (vier alte Wortlaute und ein Fehler in `planer._neu_oder_aendern`), alle behoben und mit ihren Nachbarn neu
+gefahren (334 passed).
+
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 

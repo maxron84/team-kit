@@ -41,16 +41,18 @@ def test_das_briefing_traegt_ein_was_ab_jetzt_gilt():
 
 def test_was_eine_kaskade_betrifft_steht_auch_in_ihrem_auftrag():
     regel, briefing = _regel(), " ".join(_text("bootstrap", "consultant.md").split())
-    assert "`plan` liest sie nicht" in regel
-    assert "Was davon eine Kaskade betrifft, steht auch in ihrem Auftrag unter Entscheide" in regel
+    # seit Welle S98 (Kit-BL-689) gibt das Kit sie selbst mit, vorher sollte der Berater daran denken
+    assert "Die Regeln dort gibt das Kit `plan`, Harry, Marv und Frank selbst mit" in regel
     assert "Im Auftrag stehen nur Entscheide dieser Kaskade." in briefing, "beide Regeln passen nur so zusammen"
 
 
-def test_plan_liest_agents_md_wirklich_nicht():
-    """Stimmt der Satz nicht mehr, muss die Regel sich mit ändern."""
+def test_die_regeln_liest_nur_eine_stelle():
+    """Stimmt der Satz nicht mehr, muss die Regel sich mit ändern: Bis Welle S98 las plan die Datei gar nicht."""
     werkbank = Path(__file__).resolve().parents[1]
     lesen = sorted(p.name for p in werkbank.glob("*.py") if '"AGENTS.md"' in p.read_text(encoding="utf-8"))
-    assert lesen == ["diagramm.py", "handabnahme.py"]
+    assert lesen == ["diagramm.py", "handabnahme.py", "projektregeln.py"]
+    nutzen = sorted(p.name for p in werkbank.glob("*.py") if "projektregeln.fuer_" in p.read_text(encoding="utf-8"))
+    assert nutzen == ["frank.py", "planer.py", "sweep.py"]
 
 
 def test_die_stellen_gibt_es_in_der_vorlage():

@@ -124,13 +124,21 @@ SEITE_PHP = ("   Das Programm sind Seiten in PHP (Stack php). Schritt 1 startet 
 # gespeichert hat. flutter run fragte dagegen nach einem Gerät und nähme jedes Mal eine andere Adresse.
 APP_START = "python3 team/werkbank/werkbank.py app"
 SEITE_FLUTTER = ("   Das Programm ist eine App in Flutter. Schritt 1 startet sie im Ordner des Projekts: {start}. Sie "
-                 "öffnet sich im Browser, oder auf dem virtuellen Handy, wenn eins läuft; der Start dauert etwa eine "
-                 "halbe Minute, das Terminal bleibt dabei offen, Strg+C beendet sie. Jeder weitere Schritt ist, was er "
+                 "öffnet sich im Browser, dort so breit wie auf einem Handy, oder auf dem virtuellen Handy, wenn eins "
+                 "läuft; der Start dauert etwa eine halbe Minute, das Terminal bleibt dabei offen, Strg+C beendet sie. "
+                 "Jeder weitere Schritt ist, was er "
                  "in der App tut, etwa etwas eintippen und auf einen Knopf klicken, in einem Satz, und was er dann "
                  "sehen soll; dafür braucht es keinen Codeblock. Speichert die App etwas, ist ein Schritt der "
                  "Neustart: mit Strg+C beenden, denselben Befehl noch einmal, und alles ist noch da. Was die App "
                  "zeigt, darf er dir als Bildschirmfoto einfügen; du siehst es dir an (Kit-BL-580). Du startest sie "
                  "nicht selbst.")
+
+
+# Welle S98 (Kit-BL-692): Im Feld fragte der Mensch Claude nach einem virtuellen Handy, denn der Berater hatte in der
+# ganzen Kaskade keins erwähnt.
+HANDY_GIBT_ES = (" Ein virtuelles Handy gibt es auf dieser Maschine noch nicht. Sag ihm unter den Schritten in einem "
+                 "Satz, dass er die App auch darauf ausprobieren kann, wie auf einem echten, und dass er es einmal "
+                 "einrichtet, wann er will: {android} nennt je Aufruf einen Schritt (Kit-BL-692).")
 
 
 def hat_app(wurzel):
@@ -158,7 +166,9 @@ def seite(wurzel):
     if stack == "php":  # Welle S84a (Kit-BL-582)
         return SEITE_PHP.format(ordner=ordner)
     if stack == "flutter":  # Welle S92 (Kit-BL-396)
-        return SEITE_FLUTTER.format(start=APP_START)
+        import flutterapp  # spät: nur hier gebraucht
+        ohne = "" if flutterapp.virtuelles_handy() else HANDY_GIBT_ES.format(android=f"{flutterapp.BEFEHL} android")
+        return SEITE_FLUTTER.format(start=APP_START) + ohne
     if stack != "js":
         return ""
     if hat_seite(wurzel):

@@ -212,7 +212,10 @@ while ($true) {
             Team-Fehler "  Der Bericht des Programms steht darüber und im Log: $out (die ganze Ausgabe daneben, .ausgabe)."
             # Welle S3 (Entscheid des Owners 2026-12-06): Der Ausweg ist
             # OpenRouter, ausdruecklich zugerufen — nicht die CLI.
-            if ($wegRalph -eq 'openrouter') {
+            if ((Test-Path -LiteralPath $out) -and (Select-String -LiteralPath $out -Pattern '"exit": 4, "frist_s"' -SimpleMatch -Quiet)) {
+                # Kit-BL-697: Das Modell war nicht zu erreichen; an der Stufe liegt es nicht.
+                Team-Fehler "  Weiter: Das Modell war nicht zu erreichen, an der Stufe liegt es nicht. LM Studio prüfen (über OpenRouter: die Verbindung), dann denselben Befehl noch einmal starten (Kit-BL-697)."
+            } elseif ($wegRalph -eq 'openrouter') {
                 Team-Fehler "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, lokal erneut starten (.\ralph.cmd --lokal) oder nach einer Planänderung erneut starten."
             } else {
                 Team-Fehler "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf über OpenRouter bauen lassen (.\ralph.cmd --openrouter) oder nach einer Planänderung erneut starten."

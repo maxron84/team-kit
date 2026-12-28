@@ -2,6 +2,7 @@
 einem Commit oder einem Übergabe-Bericht."""
 
 import ast
+import hashlib
 import os
 import re
 import shutil
@@ -127,15 +128,44 @@ def _kopf(wurzel):
 
 
 def _stand(wurzel):
-    """Der Stand: Repo-Ordner, HEAD-Baum, sys.executable, PYTHON*-Variablen.
-    None, wenn Git scheitert."""
+    """Der Stand, für den ein grüner Lauf der Suite gilt: Repo-Ordner, die Dateien von HEAD, sys.executable,
+    PYTHON*-Variablen. None, wenn Git scheitert. CHANGELOG, Beutebuch, Akten und der Plan-Ordner zählen nur, wenn ein
+    Test einen davon nennt (Welle S98, Kit-BL-697): Nach jeder Stufe schreibt das T.E.A.M. ins CHANGELOG, und der
+    gemerkte Lauf galt danach nicht mehr."""
     try:
-        tree = bausteine.git(wurzel, "rev-parse", "HEAD^{tree}").strip()
+        dateien = bausteine.git(wurzel, "ls-tree", "-r", "HEAD").splitlines()
     except bausteine.BausteinFehler:
         return None
-    zeilen = [str(Path(wurzel).resolve()), tree, sys.executable]
+    neben = [kitpfade.changelog(), kitpfade.beutebuch(), kitpfade.beutebuch_archiv(), kitpfade.ermittlungsakten(),
+             kitpfade.planordner()]
+    if not _nennt_einen(Path(wurzel) / kitpfade.testordner(), [Path(n).name for n in neben]):
+        dateien = [z for z in dateien if not any(
+            (p := z.split("\t", 1)[-1]).casefold() == n.casefold() or kitpfade.unter(p, n) for n in neben)]
+    baum = hashlib.sha256("\n".join(dateien).encode("utf-8", "replace")).hexdigest()
+    zeilen = [str(Path(wurzel).resolve()), baum, sys.executable]
     zeilen.extend(f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith("PYTHON"))
     return "\n".join(zeilen) + "\n"
+
+
+def _nennt_einen(ordner, namen):
+    """Ob eine Datei in Python unter ordner einen der Namen als Wort trägt."""
+    muster = re.compile("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in namen if n) or r"(?!)")
+    return any(muster.search(p.read_text(encoding="utf-8", errors="replace")) for p in ordner.rglob("*.py")
+               if p.is_file())
+
+
+def gemerkt(wurzel):
+    """Ob die volle Suite für genau diesen Stand schon grün lief; neben HEAD liegt dann nichts (Welle S98,
+    Kit-BL-697)."""
+    stand = _stand(wurzel)
+    return stand is not None and _merk_lesen() == stand and not bausteine.unsauber(wurzel)
+
+
+def merken(wurzel):
+    """Die volle Suite lief gerade grün: für HEAD merken, wenn nichts daneben liegt (Welle S98, Kit-BL-697)."""
+    stand = _stand(wurzel)
+    if stand is not None and not bausteine.unsauber(wurzel):
+        _merk_schreiben(stand)
 
 
 def _merkpfad():
@@ -971,6 +1001,7 @@ def _versuch(lauf, v, text, rot, url):
                 elif code != 0:
                     raise _Gescheitert(f"Versuch {nr}: Abnahme grün, aber die Tests der geänderten "
                                        f"Dateien sind rot (Code {code})\n{_ende(aus)}")
+        ganz = _ganze_suite(wurzel, v, dateien, stack)
     finally:
         v.pruefen_s += time.monotonic() - start
     _log(f"versuch={nr} gruen")
@@ -991,9 +1022,30 @@ def _versuch(lauf, v, text, rot, url):
     rest = bausteine.unsauber(wurzel)
     if rest:
         _log("nicht im Commit: " + "; ".join(rest))
-    # HM-46: Der neue Stand wird nicht gemerkt - geprüft haben ihn nur Abnahme und Tests der
-    # geänderten Dateien, nie die volle Suite. Gemerkt wird erst nach einem vollen Lauf.
+    elif ganz:  # HM-46: gemerkt wird nur nach einem vollen Lauf; den gibt es seit Welle S98 vor dem Commit
+        merken(wurzel)
     return EXIT_OK
+
+
+def _ganze_suite(wurzel, v, gelaufen, stack):
+    """Welle S98 (Kit-BL-697): die volle Suite gleich nach der grünen Abnahme, wenn es Tests gibt, die in diesem Versuch
+    nicht liefen (gelaufen: die Tests der geänderten Dateien). Rot heißt: Der Versuch ist gescheitert, und das Modell
+    bekommt den Grund. Vorher zeigte sich das erst vor der nächsten Stufe, als „Bestand rot“, und der ganze Lauf hielt
+    an. Ein Test, der nur manchmal rot ist, zählt nicht: Es gilt ein zweiter Lauf. Liefert, ob alles lief und grün ist;
+    dafür entfällt der Lauf vor der nächsten Stufe (merken)."""
+    if not bausteine.mit_pytest(stack):
+        return False
+    ordner = wurzel / kitpfade.testordner()
+    alle = {p.relative_to(wurzel).as_posix() for p in ordner.rglob("test_*.py")}
+    if not alle - set(gelaufen):
+        return True
+    for _ in range(2):
+        code, aus, _ = bausteine.smoke_test(wurzel, stack)
+        if code not in (1, 2):
+            return code == 0
+    v.ausgabe = aus
+    raise _Gescheitert(f"Versuch {v.nummer}: Abnahme grün, aber andere Tests des Projekts sind jetzt rot (Code {code})"
+                       f"; was sie prüfen, gilt weiter. {rote_tests(aus)}\n{_ende(aus)}")
 
 
 def _reihe(lauf, text, rot, url, sitzung):
@@ -1152,6 +1204,9 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
         leer = bausteine.mit_pytest(stack) and (
             code == bausteine.PYTEST_KEINE_TESTS
             or (code == bausteine.PYTEST_AUFRUF_FALSCH and not (wurzel / kitpfade.testordner()).exists()))
+        if code == bausteine.CODE_FRIST:  # Welle S98 (Kit-BL-697): nicht rot, nur zu langsam
+            raise Ablehnung(f"Die Testsuite war nach {bausteine.FRIST_SMOKE_S // 60} Minuten nicht fertig und wurde "
+                            f"beendet; ein Test hängt oder ist sehr langsam.\n{_ende(aus)}")
         if code != 0 and not leer:
             satz = rote_tests(aus)  # Welle S48 (Kit-BL-503): vorn, was rot ist und woran
             raise Ablehnung(f"Bestand rot (Code {code}):\n" + (f"{satz}\n" if satz else "") + _ende(aus))

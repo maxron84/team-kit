@@ -174,7 +174,8 @@ def test_ein_entwurf_vor_dem_plan_heisst_nicht_rot(git_repo, monkeypatch, capsys
     _roter_plan(git_repo, alter=-600)
     aus = _stand(git_repo, monkeypatch, capsys)
     assert "nicht grün endete" not in aus, aus
-    assert "Nächster Schritt laut Briefing: Schritt 3: Plan committen" in aus, aus
+    # Welle S98 (Kit-BL-691): ein Plan ohne Sequenz ist nicht abgeschlossen; die Zeile dazu nennt stand
+    assert "Nächster Schritt laut Briefing: Schritt 3: Der Plan steht, seine Sequenz fehlt noch" in aus, aus
 
 
 def test_verwerfen_raeumt_einen_plan_weg_der_nicht_committet_ist(git_repo, monkeypatch, capsys):

@@ -7,7 +7,8 @@ DER ANLASS
 
 app: DIE APP STARTEN
     `python3 team/werkbank/werkbank.py app` im Ordner des Projekts. Läuft ein virtuelles Handy oder hängt ein echtes am
-    Kabel, startet die App dort, sonst im Browser; --web nimmt immer den Browser, --ohne-browser zeigt nur die Adresse.
+    Kabel, startet die App dort, sonst im Browser, so breit wie ein Handy (handyrahmen.py, Kit-BL-692); --web nimmt
+    immer den Browser, --breit zeigt sie dort im ganzen Fenster, --ohne-browser zeigt nur die Adresse.
 
     1. Es braucht src/main.dart (das baut das T.E.A.M.), Flutter und das Gerüst; fehlt am Gerüst etwas, legt
        flutterprojekt.py es an.
@@ -55,11 +56,12 @@ from pathlib import Path
 
 import datenbank
 import flutterprojekt
+import handyrahmen
 import wege
 
 EXIT_OK, EXIT_STARTET_NICHT, EXIT_AUFRUF, EXIT_FEHLT, EXIT_AN_DICH = 0, 1, 2, 3, 46
 BEFEHL = "python3 team/werkbank/werkbank.py"
-SCHALTER = ("--web", "--ohne-browser")
+SCHALTER = ("--web", "--breit", "--ohne-browser")
 START = "src/main.dart"
 HOST = "127.0.0.1"
 ERSTER_PORT, PORTS = 8000, 1000
@@ -332,14 +334,16 @@ def oeffnen(adresse):
     return True
 
 
-def _im_browser(wurzel, zeigen):
+def _im_browser(wurzel, zeigen, breit=False):
+    """Startet die App im Browser, seit Welle S98 (Kit-BL-692) im Rahmen eines Handys, mit breit im ganzen Fenster."""
     fest = port_der_app(wurzel)
     port, adresse = fest, f"http://{HOST}:{fest}/"
     if not _frei(port):
         if _laeuft_schon(adresse):
-            _sag(f"Die App läuft schon, in einem anderen Terminal: {adresse}")
+            wo = "" if breit else handyrahmen.laufende(fest + PORTS)
+            _sag(f"Die App läuft schon, in einem anderen Terminal: {wo or adresse}")
             if zeigen:
-                oeffnen(adresse)
+                oeffnen(wo or adresse)
             return EXIT_OK
         port = next((p for p in range(fest + 1, fest + PORTS) if _frei(p)), 0)
         _sag(f"Die Adresse {adresse} hat gerade ein anderes Programm, ich nehme eine andere. Was du in der App\n"
@@ -347,8 +351,11 @@ def _im_browser(wurzel, zeigen):
     _sag("Die App startet im Browser. Zuerst übersetzt Flutter sie, das dauert etwa eine halbe Minute.")
 
     def bereit(treffer):
-        wo = treffer.group(1).rstrip("/") + "/"
-        _sag(f"\nDie App läuft: {wo}")
+        ganz = treffer.group(1).rstrip("/") + "/"
+        rahmen = "" if breit else handyrahmen.starten(ganz, port=fest + PORTS)
+        wo = rahmen or ganz
+        _sag(f"\nDie App läuft: {wo}" + (f"\nDort ist sie so breit wie auf einem Handy; im ganzen Fenster: {ganz}"
+                                        if rahmen else ""))
         if zeigen and oeffnen(wo):
             _sag("Dein Browser öffnet sie jetzt; bis sie dort zu sehen ist, dauert es ein paar Sekunden.")
         else:
@@ -512,7 +519,7 @@ def _aufhoeren(*_):
 
 
 def app(argv, wurzel=None):
-    """Der Befehl `werkbank.py app [--web] [--ohne-browser]`; der Exit-Code (siehe oben)."""
+    """Der Befehl `werkbank.py app [--web] [--breit] [--ohne-browser]`; der Exit-Code (siehe oben)."""
     wurzel = Path(wurzel or os.getcwd()).resolve()
     code = _vorher("app", argv, SCHALTER, wurzel)
     if code is not None:
@@ -531,7 +538,7 @@ def app(argv, wurzel=None):
         signal.signal(signal.SIGTERM, _aufhoeren)
     geraet = None
     try:
-        if "--web" not in argv:
+        if not {"--web", "--breit"} & set(argv):
             sdk = sdk_ordner()
             if _am_rechner(_adb(sdk)):
                 auf_handy_warten(_adb(sdk))
@@ -539,7 +546,9 @@ def app(argv, wurzel=None):
             elif _virtuelle(sdk):
                 _sag(f"Lieber auf dem virtuellen Handy? Dann erst {BEFEHL} android, danach wieder dieser Befehl.")
         with _terminal_wie_vorher():
-            return _auf_dem_handy(wurzel, geraet) if geraet else _im_browser(wurzel, "--ohne-browser" not in argv)
+            if geraet:
+                return _auf_dem_handy(wurzel, geraet)
+            return _im_browser(wurzel, "--ohne-browser" not in argv, "--breit" in argv)
     except KeyboardInterrupt:  # bevor Flutter lief
         return EXIT_OK
 
@@ -612,6 +621,12 @@ def _virtuelle(sdk):
     emulator = sdk / "emulator" / _exe("emulator")
     text = _fahren([str(emulator), "-list-avds"]) if emulator.is_file() else ""
     return [z for z in (z.strip() for z in text.splitlines()) if re.fullmatch(r"[A-Za-z0-9_.-]+", z)]
+
+
+def virtuelles_handy():
+    """Ob es auf dieser Maschine ein virtuelles Handy gibt (Welle S98, Kit-BL-692): Fehlt es, sagt die Handabnahme dem
+    Menschen, dass es das gibt."""
+    return bool(_virtuelle(sdk_ordner()))
 
 
 def _fassungen(ordner):

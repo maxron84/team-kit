@@ -140,7 +140,7 @@ def test_ein_gruener_lauf_hebt_es_auf(git_repo, capsys, monkeypatch):
     _protokoll((JETZT, "fehler", HALT), (JETZT, "ok", ""))
     aus = _stand(git_repo, capsys, monkeypatch)
     assert "bringt nichts Neues" not in aus and "Kit-BL-488" not in aus, aus
-    assert stand.nichts_neues(git_repo, PLAN) == (1, 1, False)
+    assert stand.nichts_neues(git_repo, PLAN) == (1, 1, False, "")
 
 
 # --- BL-489: ein Auftrag auf einer Vermutung -------------------------------------------------------------------------

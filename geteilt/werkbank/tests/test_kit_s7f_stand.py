@@ -52,4 +52,4 @@ def test_der_hoechste_auftrag_zaehlt_und_ein_plan_heisst_schritt_3(git_repo, mon
     assert stand.stand(git_repo) == 0
     aus = capsys.readouterr().out
     assert f"Kaskade 2: Plan {PLAN_2} {QUELLE}" in aus, aus
-    assert f"Schritt 3: Plan committen, falls nicht committet; dann der Mensch: architekt aushaertung {PLAN_2}" in aus
+    assert "Schritt 3: Der Plan steht, seine Sequenz fehlt noch. " in aus and f"aushaertung {PLAN_2}" in aus, aus

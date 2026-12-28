@@ -56,8 +56,9 @@ def versuch(monkeypatch):
         laeufe.append(list(befehl))
         return antwort["code"], antwort["ausgabe"], 0.1
 
-    def voll(wurzel):
-        raise AssertionError("volle Suite im Versuch")
+    def voll(wurzel, stack="python"):  # Welle S98 (Kit-BL-697): einmal, erst nach der grünen Abnahme
+        laeufe.append(["voll"])
+        return 0, "1 passed", 0.1
 
     monkeypatch.setattr(bau.lmrest, "auftrag",
                         lambda *a, **k: SimpleNamespace(text="", ausgabe_token=1, stopgrund="stop"))
@@ -100,7 +101,7 @@ def test_versuch_prueft_die_ladenden_testdateien(tmp_path, versuch):
     _dateien(tmp_path, {**LAEDT, **LAEDT_NICHT})
     with pytest.raises(_Halt):
         bau._versuch(_lauf(tmp_path, ["src/rechner.py"]), bau._Versuch(1, None), "t", ROT, "u")
-    assert len(laeufe) == 1
+    assert len(laeufe) == 2 and laeufe[1] == ["voll"]  # Welle S98 (Kit-BL-697): danach die volle Suite
     assert laeufe[0][:4] == [sys.executable, "-m", "pytest", "-q"]
     assert [Path(t).as_posix() for t in laeufe[0][4:]] == [f"tests/{n}" for n in sorted(LAEDT)]
 

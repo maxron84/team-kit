@@ -4,6 +4,7 @@ Antwort, setzt den Plan zusammen und lässt danach je Stufe den Abnahmetest schr
 import ast
 import contextlib
 import dataclasses
+import difflib
 import json
 import os
 import re
@@ -11,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 import urllib.parse
 from pathlib import Path
@@ -34,6 +36,7 @@ import lmrest
 import lmsteuerung
 import nachzug
 import openrouter
+import projektregeln
 import protokoll
 import selbstpruefung
 import testanpassung
@@ -154,7 +157,8 @@ def auftrag_lesen(wurzel, pfad):
     der ersten Zeile ---) und dateien (jede Datei in Backticks im Rumpf, die es unter wurzel gibt, jede einmal, in
     ihrer Folge). PlanFalsch, wenn der Ort nicht passt, der Plan schon da ist, die Datei nicht lesbar ist, ein Feld
     aus KOPF fehlt, Plan nicht mit Kaskade <N> und Gedankenstrich beginnt, der Rumpf leer ist oder eine Überschrift
-    Stufe oder einen Zaun bauauftrag oder fokus trägt."""
+    Stufe oder einen Zaun bauauftrag oder fokus trägt. Hat der Mensch in AGENTS.md etwas für das ganze Projekt
+    festgelegt, steht es am Ende von text und rumpf (projektregeln, Welle S98, Kit-BL-689)."""
     p = Path(pfad).as_posix()
     m = _auftrag_muster().fullmatch(p)
     if not m:
@@ -180,7 +184,10 @@ def auftrag_lesen(wurzel, pfad):
         raise PlanFalsch(f"{p}: im Kopf fehlt {', '.join(fehlt)}")
     if not kopf["Plan"].startswith(f"Kaskade {n} {STRICH} "):
         raise PlanFalsch(f"{p}: Plan beginnt nicht mit Kaskade {n} und Gedankenstrich")
-    rumpf = selbstpruefung.zitate_richten(teile[1].strip()) if len(teile) == 2 else ""  # Kit-BL-647
+    if len(teile) == 2:  # Kit-BL-647; seit Welle S98 (Kit-BL-698) liest auch das Modell die gerichteten Zitate
+        teile[1] = selbstpruefung.zitate_richten(teile[1])
+        text = "\n---\n".join(teile)
+    rumpf = teile[1].strip() if len(teile) == 2 else ""
     if not rumpf:
         raise PlanFalsch(f"{p}: nach der Zeile --- fehlt der Auftrag")
     zaeune = [zaun for _, zaun, oeffnet in bauauftrag._zeilen_mit_zaun(rumpf.split("\n")) if oeffnet]
@@ -192,6 +199,9 @@ def auftrag_lesen(wurzel, pfad):
         pfad = (wurzel / d).resolve()
         if pfad.is_file() and pfad.is_relative_to(wurzel_res):
             dateien.append(d)
+    dazu = projektregeln.fuer_den_plan(wurzel)  # Welle S98 (Kit-BL-689): was der Mensch für alles festgelegt hat
+    if dazu:
+        text, rumpf = f"{text.rstrip()}\n\n{dazu}\n", f"{rumpf}\n\n{dazu}"
     return {"pfad": p, "plan": plan, "n": n, "text": text, "kopf": kopf, "rumpf": rumpf, "dateien": dateien}
 
 
@@ -498,12 +508,119 @@ def stufe_ueberfluessig(wurzel, plan, schnitt, texte, nr):
     except bauauftrag.AuftragFalsch:
         return False
     stufen = _stufen(schnitt[:nr - 1], texte)
+    # Welle S98 (Kit-BL-690): dieselbe Frage stellt der Lauf jetzt gleich nach der Selbstprüfung und am Ende noch einmal
+    gemerkt = schnitt[nr - 1].setdefault("ohne", {})
+    davor = tuple(texte[:nr - 1]), repr([s.get("mit") for s in schnitt[:nr - 1]])
     for ab in abnahmen:
         quelle = Path(wurzel) / ab.quelle
-        if not quelle.is_file() or not selbstpruefung.gruen(wurzel, stufen, quelle.read_text(encoding="utf-8"),
-                                                            ab.ziel)[0]:
+        if not quelle.is_file():
+            return False
+        test = quelle.read_text(encoding="utf-8")
+        if (ab.ziel, test, davor) not in gemerkt:
+            gemerkt[ab.ziel, test, davor] = selbstpruefung.gruen(wurzel, stufen, test, ab.ziel)[0]
+        if not gemerkt[ab.ziel, test, davor]:
             return False
     return bool(abnahmen)
+
+
+# Womit eine Zeile Kommentar beginnt, je Endung; in CSS ist # der Anfang einer Regel
+_KOMMENTAR = {".sh": ("#",), ".php": ("#", "//", "/*", "*"), ".js": ("//", "/*", "*"), ".dart": ("//", "/*", "*"),
+              ".css": ("/*",), ".html": ("<!--",)}
+
+
+def _kern(text, datei):
+    """Der Code in Zeilen, ohne Kommentare, Docstrings und Einrückung: Was sich daran ändert, ändert das Programm."""
+    if datei.endswith(".py"):
+        with contextlib.suppress(SyntaxError):
+            baum = ast.parse(text)
+            for k in ast.walk(baum):
+                if (isinstance(k, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                        and ast.get_docstring(k) is not None):
+                    k.body = k.body[1:] or [ast.Pass()]
+            return ast.unparse(baum).splitlines()
+    weg = _KOMMENTAR.get(Path(datei).suffix, ())
+    zeilen = (" ".join(z.split()) for z in text.splitlines())
+    return [z for z in zeilen if z and not z.startswith(weg)]
+
+
+def aenderung(wurzel, schnitt, texte, nr):
+    """Was die Vorlage der Stufe nr an ihrer Datei ändert, als Unterschied zum Stand davor (Welle S98, Kit-BL-690);
+    leer, wenn höchstens Kommentare und Leerraum anders sind."""
+    datei = schnitt[nr - 1]["datei"]
+    vorher = stand_vor(wurzel, schnitt, texte, nr).get(datei)
+    nachher = stand_vor(wurzel, schnitt, texte, nr + 1).get(datei)
+    if vorher is None:
+        pfad = Path(wurzel) / datei
+        vorher = pfad.read_text(encoding="utf-8", errors="replace") if pfad.is_file() else ""
+    if nachher is None or _kern(vorher, datei) == _kern(nachher, datei):
+        return ""
+    return "\n".join(difflib.unified_diff(vorher.splitlines(), nachher.splitlines(), f"vorher/{datei}",
+                                          f"nachher/{datei}", lineterm="", n=2))
+
+
+def _umfang(diff):
+    """Ein Unterschied aus aenderung in Kürze: die Datei und wie viele Zeilen neu und weg sind."""
+    kopf, zeilen = diff.split("\n")[1], diff.split("\n")[2:]
+    neu, weg = (sum(z.startswith(art) for z in zeilen) for art in "+-")
+    return f"{kopf.split('/', 1)[1]}, {neu} Zeilen neu, {weg} weg"
+
+
+# Welle S98 (Kit-BL-690): Im Feld sollte ein Knopf unter das Feld und ein Haken nach links. Die Tests prüften nur Texte
+# und Abläufe, waren also schon gegen den alten Code grün, plan hielt, und der Berater nannte den Umbau erfüllt.
+SIEHT_NICHT = ("=== DEIN TEST SIEHT DIE ÄNDERUNG NICHT ===\nDieser Test ist schon grün, bevor die Stufe etwas ändert: "
+               "Er prüft nur, was es schon gibt.\n\n{test}\nDas ändert die Stufe:\n\n{diff}\nSchreib ihn neu. "
+               "Mindestens ein Fall ist vor der Änderung rot und danach grün: Such im Unterschied, was ein Mensch danach anders "
+               "sieht oder erlebt, oder was eine Funktion anders liefert, und prüf genau das. {wie}Was weiter gilt, "
+               "darf er dazu prüfen.\n\n")
+SICHTBAR = {"flutter": "Steht etwas woanders oder ist es größer, prüft er das mit a.lage(…), nie im Quelltext. ",
+            "js": "Ändert sich nur der Stil, liest er dessen Datei als Text und prüft die Regel, die anders wird. ",
+            "php": "Ändert sich nur der Stil, liest er dessen Datei als Text und prüft die Regel, die anders wird. "}
+OHNE_GRUEN = ("schon ohne die Änderung der Stufe grün: Er prüft nur, was es schon gibt. Mindestens ein Fall muss "
+              "prüfen, was der Unterschied zeigt")
+
+
+def _diff_kurz(diff, zeichen=7000):
+    """Der Unterschied für die Anfrage, ab zeichen Zeichen an einem Zeilenende gekürzt."""
+    if len(diff) <= zeichen:
+        return diff
+    return diff[:zeichen].rsplit("\n", 1)[0] + "\n… (gekürzt)"
+
+
+def test_zur_aenderung(wurzel, a, schnitt, texte, s):
+    """Welle S98 (Kit-BL-690): Ist der Test der Stufe s schon ohne sie grün, obwohl ihre Vorlage den Code ändert, fragt
+    plan den Testschreiber einmal neu und zeigt ihm den Unterschied. Der neue Test gilt, wenn er davor rot und danach
+    grün ist; findet er keinen, bleibt der alte, und das Ende von plan sagt, was kein Test sieht. Liefert (Code, Satz):
+    Code nur, wenn das Modell nicht erreichbar war oder ein Mensch abbrach, sonst 0."""
+    wurzel, nr, plan = Path(wurzel), s["nr"], a["plan"]
+    diff = aenderung(wurzel, schnitt, texte, nr)
+    if not diff or not stufe_ueberfluessig(wurzel, plan, schnitt, texte, nr):
+        return 0, ""
+    ab = bauauftrag.lies(wurzel, plan, nr).abnahme[0]
+    quelle = wurzel / ab.quelle
+    test = quelle.read_text(encoding="utf-8")
+    hinweis = ablauf_hinweis(schnitt, texte, nr)
+    zusatz = (f"=== DER STARTBLOCK ===\n{hinweis}\n\n" if hinweis else "") + SIEHT_NICHT.format(
+        test=bauauftrag.umzaeunen(test, "python"), diff=bauauftrag.umzaeunen(_diff_kurz(diff), "diff"),
+        wie=SICHTBAR.get(a.get("sprache", PY).name, ""))
+
+    def pruefen(t):
+        if selbstpruefung.gruen(wurzel, _stufen(schnitt[:nr - 1], texte), t, ab.ziel)[0]:
+            return [OHNE_GRUEN]
+        gruen, rot, _ = pruefe_stufe(wurzel, plan, schnitt, texte, nr, t)
+        return [] if gruen else [f"gegen die Vorlagen rot: {_rot_kern(rot)}"]
+    quelle.unlink()
+    try:
+        erg = abnahmetest.abnahme_lokal(wurzel, plan, nr, zusatz=zusatz, modell=MODELL, pruefen=pruefen,
+                                        stand=stand_vor(wurzel, schnitt, texte, nr))
+    except BaseException:
+        quelle.write_text(test, encoding="utf-8", newline="\n")
+        raise
+    if erg["code"] == 0:
+        return 0, f"Der Test der Stufe {nr} sah ihre Änderung erst nicht und ist neu geschrieben (Kit-BL-690)"
+    quelle.write_text(test, encoding="utf-8", newline="\n")
+    if erg["code"] in (6, 7):
+        return 0, ""
+    return erg["code"], f"Testschreiber Code {erg['code']}: {'; '.join(erg['fehler'])}"
 
 
 def ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus):
@@ -516,6 +633,9 @@ def ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus):
     stamm = wurzel / a["plan"][:-3]
     while len(schnitt) > 1 and stufe_ueberfluessig(wurzel, a["plan"], schnitt, texte, len(schnitt)):
         nr, davor = len(schnitt), schnitt[-2]
+        diff = aenderung(wurzel, schnitt, texte, nr)
+        if diff:  # Welle S98 (Kit-BL-690): Die Vorlage geht verloren, und niemand merkte es
+            a.setdefault("ungesehen", {})[nr] = _umfang(diff)
         for ab in bauauftrag.lies(wurzel, a["plan"], nr).abnahme:
             neu = stamm / f"stufe-{nr - 1}" / ab.ziel
             neu.parent.mkdir(parents=True, exist_ok=True)
@@ -530,13 +650,23 @@ def ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus):
     return entfallen
 
 
+# stand liest daraus die Stufe und was sie ändert (stand.nichts_neues)
+UNGESEHEN = ("Stufe {nr}: Kein Test sieht, was ihre Vorlage ändert ({was}). Ihre Abnahmetests sind schon ohne die "
+             "Änderung grün, auch nach einer zweiten Fassung; erfüllt ist der Auftrag damit nicht (Kit-BL-690).")
+
+
 def ueberfluessig_halt(wurzel, a, schnitt, texte):
     """(Exit-Code, Meldung) für eine Stufe, die nach dem Zusammenlegen noch nichts Neues bringt (Welle S27, BL-448),
     sonst None: Stufe 1 heißt Exit 7, offen für den Menschen (steht der Auftrag schon, oder prüfen die Tests nichts?);
-    eine Stufe mitten im Plan Exit 6, der Plan ist rot."""
+    eine Stufe mitten im Plan Exit 6, der Plan ist rot. Ändert ihre Vorlage den Code, steht das Verhalten nicht schon
+    da, es sieht nur kein Test (UNGESEHEN; Welle S98, Kit-BL-690)."""
     for s in schnitt:
         if not stufe_ueberfluessig(wurzel, a["plan"], schnitt, texte, s["nr"]):
             continue
+        diff = aenderung(wurzel, schnitt, texte, s["nr"])
+        if diff:
+            return 7 if s["nr"] == 1 else 6, (f"Plan geschrieben: {a['plan']}; "
+                                              + UNGESEHEN.format(nr=s["nr"], was=_umfang(diff)))
         if s["nr"] == 1:
             return 7, (f"Plan geschrieben: {a['plan']}; Stufe 1 bringt nichts Neues: Ihre Abnahmetests sind schon ohne "
                        "Änderung grün. Steht das Verhalten schon, braucht es keinen Bau; sonst prüfen die Tests nichts "
@@ -761,13 +891,41 @@ def _uebersicht_grenze(wurzel, sprache=PY):
     return bauauftrag.schaetze(_uebersicht_flach(wurzel, *_s(sprache))) > GRENZE_UEBERSICHT_TOKEN
 
 
-def stuecke(wurzel, dateien):
-    """Die Dateien ganz, je nach einer Zeile --- <Pfad> --- im Codezaun (bauauftrag.umzaeunen); leer ohne Datei."""
+def stuecke(wurzel, dateien, stand=None):
+    """Die Dateien ganz, je nach einer Zeile --- <Pfad> --- im Codezaun (bauauftrag.umzaeunen); leer ohne Datei. Trägt
+    stand eine davon (stand_vor), gilt sein Text, und die Zeile sagt es (Welle S98, Kit-BL-698): Ändern zwei Stufen
+    dieselbe Datei, sah die zweite sie sonst, wie sie vor der Kaskade war."""
     teile = []
     for d in dateien:
-        inhalt = (Path(wurzel) / d).read_text(encoding="utf-8", errors="replace")
-        teile.append(f"--- {d} ---\n" + bauauftrag.umzaeunen(inhalt, bauauftrag.SPRACHE.get(Path(d).suffix, "")))
+        inhalt = (stand or {}).get(d)
+        nach = " (mit den Änderungen der früheren Stufen)" if inhalt is not None else ""
+        if inhalt is None:
+            inhalt = (Path(wurzel) / d).read_text(encoding="utf-8", errors="replace")
+        teile.append(f"--- {d}{nach} ---\n" + bauauftrag.umzaeunen(inhalt,
+                                                                   bauauftrag.SPRACHE.get(Path(d).suffix, "")))
     return "\n".join(teile)
+
+
+_FELD = re.compile(r"(?:[-*+]\s+)?(?:\*\*(neu|aendern|ändern|funktion(?:en)?|inhalt)(?::\*\*|\*\*:)|"
+                   r"(neu|aendern|ändern|funktion(?:en)?|inhalt):)\s*(.*)")
+
+
+def _neu_oder_aendern(s, da, wurzel, angelegt, ganz, flach):
+    """Welle S98 (Kit-BL-698): aendern für eine Datei, die es noch nicht gibt, heißt neu, wenn keine ähnlich heißt
+    (sonst ist es ein Verschreiber) und sie dort liegen darf (flach: ohne Unterordner); neu für eine, die es gibt, heißt
+    aendern, wenn die Stufe Funktionen nennt oder die Datei als Ganzes schreibt. Im Feld kostete so eine Zeile einen
+    ganzen Versuch, 92 s. Liegt eine Datei dieses Namens in einem anderen Ordner, ist sie gemeint, und das Modell
+    bekommt den Weg gesagt."""
+    datei, prod = s["datei"], kitpfade.produktivcode()
+    if s["neu"]:
+        return not (da and (s["funktionen"] or ganz))
+    endung = Path(datei).suffix
+    if da or not endung or not kitpfade.unter(datei, prod) or flach and "/" in datei[len(prod) + 1:]:
+        return False
+    alle = [p.relative_to(wurzel).as_posix() for p in (Path(wurzel) / prod).rglob(f"*{endung}")]
+    alle += [a for a in angelegt if a.endswith(endung)]
+    return (Path(datei).name not in [Path(a).name for a in alle]
+            and not difflib.get_close_matches(datei, alle, 1, 0.85))
 
 
 def schnitt_lesen(text, wurzel, sprache=PY):
@@ -779,8 +937,10 @@ def schnitt_lesen(text, wurzel, sprache=PY):
     aus einer früheren Stufe, aendern ohne funktion, ein Name, der keiner ist, Titel oder inhalt leer. In Bash (Welle
     S8b1) ist die Datei src/<name>.sh, der Name darf - tragen, und funktion nennt Funktionen, Zuweisungen oder
     bashteile.START. Ein Wert aus KEINE_FUNKTION (ein Strich, „keine“) heißt: keine Funktion (Welle S78b,
-    Kit-BL-584)."""
-    stufen, fehler, angelegt = [], [], set()
+    Kit-BL-584). Seit Welle S98 (Kit-BL-698) gilt eine Zeile auch als Punkt einer Liste oder fett, inhalt geht bis zur
+    nächsten leeren Zeile, addiere(a, b) heißt addiere, Rechner.addiere heißt Rechner, und was neu ist, sagt die Datei
+    (_neu_oder_aendern)."""
+    stufen, fehler, angelegt, im_inhalt = [], [], set(), False
     gestaffelt = _uebersicht_grenze(wurzel, *_s(sprache))
     prod = kitpfade.produktivcode()  # Welle S5c: im Kit aus TEAM_PRODUKTIVCODE (Vorgabe src)
     pr, st = re.escape(prod), _stamm(sprache)
@@ -791,18 +951,24 @@ def schnitt_lesen(text, wurzel, sprache=PY):
         if m:
             stufen.append({"nr": int(m.group(1)), "titel": m.group(2), "datei": [], "neu": False, "funktionen": [],
                            "inhalt": ""})
+            im_inhalt = False
             continue
-        schluessel, _, wert = zeile.strip().partition(":")
-        if stufen and schluessel in ("neu", "aendern", "funktion", "inhalt"):
-            s, wert = stufen[-1], wert.strip().strip("`").strip()
-            if schluessel == "funktion":  # Welle S78b (Kit-BL-584): ein Strich oder „keine“ ist keine Funktion
-                namen = (w.strip().strip("`").strip() for w in wert.split(","))
+        m = _FELD.fullmatch(zeile.strip())
+        if stufen and m:
+            s, schluessel, wert = stufen[-1], m.group(1) or m.group(2), m.group(3).strip().strip("`").strip()
+            im_inhalt = schluessel == "inhalt"
+            if schluessel.startswith("funktion"):  # Welle S78b (Kit-BL-584): ein Strich oder „keine“ ist keine
+                namen = (w.strip().strip("`").strip() for w in re.sub(r"\([^()]*\)", "", wert).split(","))
                 s["funktionen"] += [w for w in namen if w and w.lower() not in KEINE_FUNKTION]
-            elif schluessel == "inhalt":
+            elif im_inhalt:
                 s["inhalt"] = wert
             else:
                 s["datei"].append(wert)
                 s["neu"] = schluessel == "neu"
+        elif im_inhalt:
+            im_inhalt = bool(zeile.strip()) and not zeile.strip().startswith(("```", "---", "#"))
+            if im_inhalt:
+                stufen[-1]["inhalt"] = f"{stufen[-1]['inhalt']} {zeile.strip()}".strip()
     if not stufen:
         raise NichtInForm(f"keine Stufe: je Stufe eine Zeile ## Stufe <n> {STRICH} <Titel>")
     if len(stufen) > STUFEN_HOECHSTENS:
@@ -815,6 +981,9 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             fehler.append(f"{wo}: genau eine Zeile neu: oder aendern:, gefunden {len(s['datei'])}")
         else:
             d = s["datei"] = s["datei"][0]
+            s["neu"] = _neu_oder_aendern(s, d in angelegt or (Path(wurzel) / d).is_file(), wurzel, angelegt,
+                                         bool(ganze) and d.endswith(ganze) or sprache.name == "php" and php_seite(d),
+                                         sprache.name in ("python", "bash") and not gestaffelt)
             if sprache.name == "js":  # Welle S79 (Kit-BL-587): die Ordner nach Aufgabe, auch in der flachen Übersicht
                 fehler += _js_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
             elif sprache.name == "php":  # Welle S84a (Kit-BL-582): die Ordner von Anfang an
@@ -852,8 +1021,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
         if sprache.name == "python":  # Welle S61 (Kit-BL-546): der Startblock gehört zu main
             s["funktionen"] = list(dict.fromkeys("main" if re.search(r"__main__|__name__", w) else w
                                                  for w in s["funktionen"]))
-        if sprache.name == "flutter":  # Welle S92 (Kit-BL-396): Posten.fromJson gehört zur Klasse Posten
-            s["funktionen"] = list(dict.fromkeys(w.split(".")[0] for w in s["funktionen"]))
+        if sprache.name != "bash":  # Welle S92 (Kit-BL-396): Posten.fromJson gehört zur Klasse Posten; seit S98 überall
+            s["funktionen"] = list(dict.fromkeys(re.split(r"\.|::", w)[0] for w in s["funktionen"]))
         falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name in ("python", "php") else
                                                          re.fullmatch(r"[A-Za-z_$][\w$]*", w)
                                                          if sprache.name in ("js", "flutter") else
@@ -1252,6 +1421,7 @@ def fokus_lesen(text, schnitt=None):
         zeilen = [_ohne_paket(_ohne_endung(_ohne_ordner(z, ordner), dateien), ordner, staemme_vorn) for z in zeilen]
         zeilen = [_mit_stamm(z, schnitt) for z in zeilen]  # Welle S87 (Kit-BL-610)
         zeilen = [_mit_seite(z, schnitt) for z in zeilen]  # Welle S90 (Kit-BL-633)
+        zeilen = [_eine_zeile(z) if any(c in z for c in aushaertung.HOCHKOMMA) else z for z in zeilen]  # S98
     fehler = [f"Zeile ohne naht:, bewusst: oder marv: {z[:60]}" for z in zeilen
               if not z.startswith(("naht:", "bewusst:", "marv:"))]
     if not any(z.startswith("naht:") for z in zeilen):
@@ -1263,6 +1433,9 @@ def fokus_lesen(text, schnitt=None):
         staemme = {Path(s["datei"]).stem for s in schnitt if s["datei"].endswith(endungen)}
         if staemme:
             naht = aushaertung.naht_fehler(naehte, staemme)
+            gut = [n for n in naehte if not aushaertung.naht_fehler([n], staemme)] if naht else []
+            if gut:  # Welle S98 (Kit-BL-698): Eine gute Naht genügt, die anderen fallen weg
+                zeilen, naht = [z for z in zeilen if not z.startswith("naht:") or z[len("naht:"):].strip() in gut], []
             fehler += naht
             if naht:  # Welle S87 (Kit-BL-610): welche Module es gibt
                 fehler.append(MODULE + ", ".join(sorted(staemme)))
@@ -1913,7 +2086,7 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
     rest = (f"\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
             f"\n=== DIESE STUFE ===\n{schnitt_text([s])}{nutzer}"
             f"\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
-            f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}")
+            f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien, stand_vor(wurzel, schnitt, texte, s['nr']))}")
     karten = _wissen(a, s)
     gewaehlt = len(karten)
     produkt = Path(wurzel) / kitpfade.produktivcode()
@@ -1940,7 +2113,9 @@ def anfrage_fokus(a, schnitt, texte):
     """Die Anfrage nach dem Fokus: FOKUS, der Auftrag, der Schnitt, seit Welle S87 die Module (MODULE: die Namen der
     Dateien des Schnitts ohne Ordner und Endung, Kit-BL-610) und die Texte aller Stufen. PlanFalsch, wenn sie nicht ins
     Fenster von MODELL passt."""
-    module = ", ".join(dict.fromkeys(Path(d).stem for s in schnitt for d in _datei_liste(s)))
+    alle, endungen = [d for s in schnitt for d in _datei_liste(s)], tuple(s.endung for s in wege.SPRACHEN.values())
+    # Welle S98 (Kit-BL-698): eine Seite in HTML und ein Stil haben keine Funktion, die eine Naht nennen könnte
+    module = ", ".join(dict.fromkeys(Path(d).stem for d in [d for d in alle if d.endswith(endungen)] or alle))
     return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['fokus'])}\n=== AUFTRAG ===\n{a['text']}\n"
                   f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
                   f"\n=== MODULE ===\n{MODULE}{module}\n"
@@ -1974,7 +2149,7 @@ def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== TEST ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
                   f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n{_zum_absturz(a, wurzel, ausgabe)}=== DATEIEN ===\n"
-                  f"{stuecke(wurzel, dateien)}", f"Runde Stufe {s['nr']}")
+                  f"{stuecke(wurzel, dateien, stand_vor(wurzel, schnitt, texte, s['nr']))}", f"Runde Stufe {s['nr']}")
 
 
 def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
@@ -1991,7 +2166,7 @@ def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== DER TEST VON STUFE {k} ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
                   f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n{_zum_absturz(a, wurzel, ausgabe)}=== DATEIEN ===\n"
-                  f"{stuecke(wurzel, dateien)}", f"Runde Stufe {s['nr']}")
+                  f"{stuecke(wurzel, dateien, stand_vor(wurzel, schnitt, texte, s['nr']))}", f"Runde Stufe {s['nr']}")
 
 
 def abnahme_pfad(n, nr):
@@ -2389,6 +2564,21 @@ def nachzug_annahme(schnitt):
             f"nirgends mehr. {'; '.join(zeilen)} (Kit-BL-654).\n")
 
 
+_BLEIBT = re.compile(r"\bbleib(?:t|en)\b|\bunveränder|\bunberühr|\bgrün\b|\bnichts? (?:zu )?(?:ge)?änder", re.I)
+_AENDERT = re.compile(r"(?<!nicht )(?<!nichts )(?<!nicht zu )\b(?:ge)?änder|\b(?:ange|an|anzu)pass", re.I)
+
+
+def darf_aendern(a, datei):
+    """Ob der Auftrag die vorhandene Testdatei als geändert nennt. Welle S98 (Kit-BL-698): Ein Satz, der nur sagt, dass
+    sie bleibt, wie sie ist, oder grün bleibt, erlaubt es nicht; bis dahin ließ plan das Modell genau diesen Test
+    umschreiben, statt die Vorlage zu richten."""
+    for satz in re.split(r"(?<=[.;!?])\s+|\n(?=\s*(?:[-*#]|\d+\.\s|\n|$))", a["text"]):
+        rest = satz.replace(datei, "")
+        if datei in satz and (not _BLEIBT.search(rest) or _AENDERT.search(rest)):
+            return True
+    return False
+
+
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     """Welle S29 (Kit-BL-453): die vorhandenen Tests der Datei der Stufe s (bestand_tests) gegen die Vorlagen bis zu
     ihr, mit den Fassungen aus angepasst (Pfad: Text) aus früheren Stufen. Grün: (0, ""). Rot, und der Auftrag nennt
@@ -2413,7 +2603,7 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)
         return code, "; ".join(x for x in (datenbank_satz(s, mit_db), satz) if x)
     gewollt = a.get("gewollt", {})  # Welle S90 (Kit-BL-634): Fälle, deren Änderung ein Satz der Schnittstelle verlangt
-    offen = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gewollt] for d in rot if d not in a["text"]}
+    offen = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gewollt] for d in rot if not darf_aendern(a, d)}
     fremd = [d for d in offen if offen[d]]
     if fremd:
         faelle = ", ".join(_fall(d, f) for d in fremd for f in offen[d])
@@ -2422,7 +2612,7 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         except OSError:
             allein, neu, von = [], [], {}
         taeter = sorted({t for liste in von.values() for t in liste})
-        if allein and taeter and all(t in a["text"] for t in taeter):  # Welle S41 (Kit-BL-480)
+        if allein and taeter and all(darf_aendern(a, t) for t in taeter):  # Welle S41 (Kit-BL-480)
             return spuren_anpassen(wurzel, a, url, notizen, schnitt, texte, s, angepasst, stufen, tests, taeter, neu)
         if allein:
             return 7, (f"Die Vorlage macht vorhandene Tests rot: {faelle}. {spuren_satz(allein, neu, von)} Der Plan "
@@ -2447,8 +2637,8 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
         quelle.write_text(neu, encoding="utf-8", newline="\n")
         if datei not in s.setdefault("bestand", []):
             s["bestand"].append(datei)
-    warum = ("die Schnittstelle verlangt es, siehe Annahmen im Plan; Kit-BL-634" if any(d not in a["text"] for d in rot)
-             else "der Auftrag nennt sie; Kit-BL-453")
+    warum = ("die Schnittstelle verlangt es, siehe Annahmen im Plan; Kit-BL-634"
+             if any(not darf_aendern(a, d) for d in rot) else "der Auftrag nennt sie; Kit-BL-453")
     return 0, f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(rot)} ({warum})"
 
 
@@ -2705,7 +2895,8 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
             if datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst):  # Welle S89 (Kit-BL-620)
                 (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
                 continue
-            neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen] for d in rot if d not in a["text"]}
+            neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen] for d in rot
+                   if not darf_aendern(a, d)}
             neu = {d: faelle for d, faelle in neu.items() if faelle}
             allein = selbstpruefung.allein_gruen(wurzel, stufen, sorted(neu), angepasst) if neu else []
             faelle = [_fall(d, f) for d in sorted(neu) if d not in allein for f in neu[d]]
@@ -2779,7 +2970,7 @@ def plan_text(a, schnitt, texte, fokus):
     if any(s.get("mit") for s in schnitt):
         teile.append(nachzug_annahme(schnitt))
     if a.get("entfallen"):
-        teile.append(entfallen_annahme(a["entfallen"]))
+        teile.append(entfallen_annahme(a["entfallen"], a.get("ungesehen")))
     if a.get("gewollt"):
         teile.append(gewollt_annahme(a["gewollt"]))
     if a.get("app_vorab"):
@@ -2787,7 +2978,17 @@ def plan_text(a, schnitt, texte, fokus):
     return "".join(teile)
 
 
-def entfallen_annahme(entfallen):
+def ungesehen_satz(ungesehen):
+    """Welle S98 (Kit-BL-690): was entfallene Stufen am Code noch geändert hätten (Nummer zu Umfang) und kein Test
+    sieht; leer ohne eine solche."""
+    if not ungesehen:
+        return ""
+    was = "; ".join(f"Stufe {nr} ({umfang})" for nr, umfang in sorted(ungesehen.items()))
+    return (f"Ihre Vorlage änderte am Code noch etwas, das kein Test sieht und das darum nicht gebaut wird: {was}. "
+            "Fehlt es danach, gehört es mit einem Satz, den man messen kann, in den nächsten Auftrag (Kit-BL-690).")
+
+
+def entfallen_annahme(entfallen, ungesehen=None):
     """Welle S38 (Kit-BL-474): die Annahme im Plan, wenn Stufen entfielen. Im Feld (Kaskade 8) legte plan Stufe 2
     zusammen; nur der Bildschirm sagte es, der Plan nannte eine Stufe, wo der Auftrag zwei entschied. Der Berater hielt
     das für einen Fehler des Modells, verwarf den grünen Plan, und zwei weitere Läufe folgten."""
@@ -2795,7 +2996,7 @@ def entfallen_annahme(entfallen):
     stufe = "Stufe" if len(entfallen) == 1 else "Stufen"
     return (f"- {stufe} {weg} entfiel beim Planen: Ihre Abnahmetests waren nach der Stufe davor schon grün und "
             "prüfen jetzt sie (Kit-BL-448). Darum hat der Plan weniger Stufen als der Auftrag; das ist kein Fehler des "
-            "Modells (Kit-BL-474).\n")
+            "Modells (Kit-BL-474)." + (" " + ungesehen_satz(ungesehen) if ungesehen else "") + "\n")
 
 
 def _wissen_annahme(a, schnitt):
@@ -3446,16 +3647,50 @@ def _fokus_fragen(url, a, notizen, schnitt, texte):
     return mit_adressen(fokus, a["text"])
 
 
+def bestand_vorher(wurzel, sprache):
+    """Welle S98 (Kit-BL-698): fährt die Suite des Projekts, während das Modell den Schnitt schreibt, und liefert eine
+    Funktion, die auf sie wartet und sagt, was schon jetzt rot ist, sonst leer. Der Bau hielte daran vor der ersten
+    Stufe an, und bis dahin schob plan es den Vorlagen zu. Ein Test, der nur manchmal rot ist, zählt nicht (ein zweiter
+    Lauf). Grün gemerkt (bau.merken), entfällt der Lauf hier und vor der ersten Stufe."""
+    ordner = Path(wurzel) / kitpfade.testordner()
+    if not bausteine.mit_pytest(sprache.name) or not any(ordner.rglob("test_*.py")) or bau.gemerkt(wurzel):
+        return lambda: ""
+    ergebnis = []
+
+    def fahren():
+        with contextlib.suppress(Exception):  # was hier nicht läuft, meldet der Bau
+            for _ in range(2):
+                code, aus, _ = bausteine.smoke_test(wurzel, sprache.name)
+                if code not in (1, 2):
+                    if code == 0:
+                        bau.merken(wurzel)
+                    return
+            ergebnis.append(bau.rote_tests(aus) or aus.strip()[-300:])
+    faden = threading.Thread(target=fahren, daemon=True)
+    faden.start()
+
+    def rot():
+        faden.join()
+        return (f"Vorhandene Tests sind schon vor dieser Kaskade rot: {ergebnis[0]}. So hielte der Bau vor der ersten "
+                "Stufe an. Erst diese Tests grün bekommen, dann plan noch einmal; geschrieben ist noch nichts "
+                "(Kit-BL-698)") if ergebnis else ""
+    return rot
+
+
 def _schritte(wurzel, a, url, notizen, stand, betrieb):
     """Die Schritte von _lauf. Mit betrieb (Welle S96) schreibt das Modell die Tests aller Stufen im Voraus, während das
     Kit die App bedient und Tests fährt, und nach dem Fokus fragt der Lauf erst, wenn der Plan hält (Kit-BL-693)."""
+    sprache = a.get("sprache", PY)
+    schon_rot = bestand_vorher(wurzel, sprache)  # Welle S98 (Kit-BL-698)
     with openrouter.sitzung(url, wurzel) as sitzung:
         sitzung.modell(MODELL)
-        sprache = a.get("sprache", PY)
         schnitt, fehler = fragen(url, anfrage_schnitt(a, wurzel),
                                  lambda t: schnitt_lesen(t, wurzel, *_s(sprache)), notizen, f"{a['plan']}#schnitt")
         if schnitt is None:
             return 6, f"Schnitt nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+        rot = schon_rot()
+        if rot:
+            return 7, rot
         _schnitt_richten(a, wurzel, notizen, schnitt)  # Welle S87 (Kit-BL-612)
         stand["schnitt"], texte = schnitt, stand["texte"]
         for s in schnitt:
@@ -3514,6 +3749,11 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
         code, grund = selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest)
         if code != 0:
             return code, f"Plan geschrieben: {a['plan']}; Selbstprüfung Stufe {s['nr']}: {grund}"
+        code, satz = test_zur_aenderung(wurzel, a, schnitt, texte, s)  # Welle S98 (Kit-BL-690)
+        if code != 0:
+            return code, f"Plan geschrieben: {a['plan']}; Stufe {s['nr']}: {satz}"
+        if satz:
+            saetze.append(satz)
         code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)  # Welle S29
         if code != 0:
             return code, f"Plan geschrieben: {a['plan']}; Stufe {s['nr']}: {satz}"
@@ -3533,7 +3773,8 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
         weg = ", ".join(map(str, sorted(entfallen)))
         return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, jede Stufe gegen ihre Tests grün; Stufe "
                    f"{weg} entfiel, ihre Tests waren nach der Stufe davor schon grün und prüfen jetzt sie "
-                   f"(Kit-BL-448).\nNächster Schritt: architekt aushaertung {a['plan']}")
+                   f"(Kit-BL-448).{' ' * bool(a.get('ungesehen'))}{ungesehen_satz(a.get('ungesehen'))}"
+                   f"\nNächster Schritt: architekt aushaertung {a['plan']}")
     dazu = "".join(f" {satz}." for satz in saetze)
     return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, je ein Abnahmetest, jede Stufe gegen ihren "
                f"Test grün.{dazu}\nNächster Schritt: architekt aushaertung {a['plan']}")

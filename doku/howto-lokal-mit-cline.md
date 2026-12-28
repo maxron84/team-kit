@@ -987,7 +987,8 @@ python3 team/werkbank/werkbank.py app; echo "Exit $?"
 Nach etwa einer halben Minute öffnet sich dein Browser, und im Terminal steht:
 
 ```text
-Die App läuft: http://127.0.0.1:8889/
+Die App läuft: http://127.0.0.1:9889/
+Dort ist sie so breit wie auf einem Handy; im ganzen Fenster: http://127.0.0.1:8889/
 Dein Browser öffnet sie jetzt; bis sie dort zu sehen ist, dauert es ein paar Sekunden.
 
   r        lädt sie nach einer Änderung am Code neu
@@ -1001,8 +1002,10 @@ Handabnahme vor (Abschnitt 6, Schritt 7). Gut zu wissen:
 - **Was du einträgst, bleibt.** Deine App hat ihre eigene feste Adresse, und
   der Browser hebt unter ihr auf, was sie speichert. In einem anderen Browser
   oder auf dem Handy fängt sie leer an.
-- **Wie auf einem Handy** sieht sie in Firefox mit Strg+Umschalt+M aus; noch
-  einmal gedrückt, ist alles wie vorher.
+- **So breit wie auf einem Handy** steht sie in der Mitte des Fensters, denn
+  dafür baut und prüft das Kit sie. Willst du sie im ganzen Fenster sehen, etwa
+  für ein Tablet, klick unter der App auf „Im ganzen Fenster“. Was du gespeichert
+  hast, ist in beiden Ansichten dasselbe.
 - **`DEBUG` oben rechts** heißt nur: Das ist die Fassung zum Ausprobieren.
 - **Ein rotes Feld mit gelber Schrift** in der App heißt: Dort ist der Code
   abgestürzt. Auf dem Handy sagst du dem Berater nur, was du gerade getan hast;
@@ -1014,6 +1017,7 @@ Handabnahme vor (Abschnitt 6, Schritt 7). Gut zu wissen:
 |---|---|
 | die App starten | `python3 team/werkbank/werkbank.py app` |
 | sie im Browser starten, obwohl ein Handy läuft | `python3 team/werkbank/werkbank.py app --web` |
+| sie im Browser gleich im ganzen Fenster sehen | `python3 team/werkbank/werkbank.py app --breit` |
 | nur die Adresse sehen und sie selbst öffnen | `python3 team/werkbank/werkbank.py app --ohne-browser` |
 | zum virtuellen Handy kommen | `python3 team/werkbank/werkbank.py android` |
 | nachsehen, was die App auf dem Handy zeigt und ob sie Fehler meldet | `python3 team/werkbank/werkbank.py handy` |
@@ -1404,8 +1408,10 @@ du es dem Berater**, in deinen Worten, als Nachricht in Cline:
 Das Wort „Specs“ oder „Vorgaben“ ist nicht nötig, es sagt ihm aber sofort, was
 du meinst. Du kannst es auch an ein „Weiter.“ anhängen. Er trägt es ein, sichert
 es und sagt dir in einem Satz, was jetzt dort steht. Ab dann gilt es für jede
-Kaskade, auch in einer neuen Aufgabe. Was schon gebaut ist, ändert sich dadurch
-nicht von selbst: Er fragt dich, ob die nächste Kaskade es anpasst.
+Kaskade, auch in einer neuen Aufgabe: Das Kit gibt es dem Modell beim Planen, beim
+Prüfen und beim Beheben von Fehlern jedes Mal selbst mit. Was schon gebaut ist,
+ändert sich dadurch nicht von selbst: Er fragt dich, ob die nächste Kaskade es
+anpasst.
 
 Eine einzelne neue Sache, etwa „Ich möchte Aufgaben umsortieren können“, ist
 keine Vorgabe, sondern die nächste Kaskade. Auch das sagst du ihm einfach; er
@@ -1653,8 +1659,8 @@ startest du ihn wieder (Schritt 5, Befehl genügt).
 
    Ist es eine App in Flutter (Sprache `flutter`), startet Schritt 1 sie mit
    `python3 team/werkbank/werkbank.py app` im Ordner des Projekts: auf dem Handy,
-   wenn ein virtuelles läuft oder deins am Kabel hängt, sonst im Browser. Das
-   dauert rund eine halbe Minute. Jeder weitere Schritt sagt in einem Satz, was
+   wenn ein virtuelles läuft oder deins am Kabel hängt, sonst im Browser, so
+   breit wie auf einem Handy. Das dauert rund eine halbe Minute. Jeder weitere Schritt sagt in einem Satz, was
    du in der App tust und was du dann sehen sollst. Speichert sie etwas, ist ein
    Schritt der Neustart: Strg+C, denselben Befehl noch einmal, und alles ist noch
    da. Nimm zum Starten immer diesen Befehl, nie `flutter run`: Damit fände die
@@ -2245,6 +2251,7 @@ nur sie.
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
 | `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sucht ihn im Entwurf unter `notizen/plan/`. Fehlt er dort, richtet er den Text im Auftrag und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter): Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>`, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor (Abschnitt 6, Schritt 1). Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal und legt es dir vor, und du meldest es mit `./kit-melden.sh`. |
+| `plan` sagt, dass Tests schon vor der Kaskade rot sind | Der Plan kann nichts dafür: Etwas in deinem Projekt ist schon vorher kaputt, etwa weil du von Hand etwas geändert hast. Sag dem Berater „Weiter.“; er sucht mit dir die Ursache, danach fährst du `plan` noch einmal. |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | „Flutter fehlt“, obwohl es installiert ist | Dein Terminal kennt den Ordner nicht. Öffne ein neues; steht es dort auch, zeigt dir `python3 team/werkbank/flutterprojekt.py` die Zeile dafür. Kennt nur der Berater es nicht, mach VSCodium ganz zu und wieder auf. |
 | In der App steht ein rotes Feld mit gelber Schrift | Dort ist der Code abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein. |

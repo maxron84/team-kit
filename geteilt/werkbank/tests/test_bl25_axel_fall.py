@@ -122,11 +122,12 @@ def test_neuer_test_kommt_an_seinen_ort(projekt, monkeypatch):
 
 
 def test_antwort_nicht_in_form(projekt, monkeypatch, tmp_path):
+    """Welle S98 (Kit-BL-697): Axel fragt einmal nach; danach entscheidet der Mensch, statt dass der Lauf anhält."""
     _modell(monkeypatch, [(_erg("Keine Ahnung."), "", 1.0)])
     vorher = _git(projekt, "rev-parse", "HEAD")
     code, meldung = axel.ermittle(projekt, "HM-7")
     ablage = tmp_path / "protokoll-notizen" / "axel" / "hm-7-antwort.md"
-    assert code == 6 and "keine Akte" in meldung and str(ablage) in meldung
+    assert code == 7 and "keine Akte" in meldung and "auch nach dem Hinweis" in meldung and str(ablage) in meldung
     assert ablage.read_text(encoding="utf-8") == "Keine Ahnung."
     assert _status(projekt) == "an Axel übergeben" and _git(projekt, "rev-parse", "HEAD") == vorher
 

@@ -7,6 +7,7 @@ Prozess. Den Stand der Sweeps setzt die Werkbank im Kit nie — das tut das Kit 
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -69,11 +70,14 @@ def test_franks_fix_traegt_den_praefix_der_konfiguration(monkeypatch):
 
 
 def test_der_sweep_setzt_keinen_stand():
-    """Die Werkbank liest .<rolle>-state nur; weiter setzt ihn das Kit nach einem quittierten Lauf."""
+    """Die Werkbank liest .<rolle>-state nur; weiter setzt ihn das Kit nach einem quittierten Lauf. Bis Welle S98 stand
+    dafür ein toter Schalter weiter = False im Sweep."""
     quelle = (WERKBANK / "sweep.py").read_text(encoding="utf-8")
     # Welle S8c1: Aus wege nimmt der Sweep nur die feste Tabelle der Sprachen — keinen Weg aus werkbank.toml. Seit
     # Welle S75c dazu die Helfer der Tabelle und den Stack, nur für die Endungen der Dateien eines Punkts.
     for erlaubt in ("wege.SPRACHEN", "wege.sprache_aus_dateien", "wege.zaun", "wege.endungen",
                     "wege.stack_oder_python"):
         quelle = quelle.replace(erlaubt, "")
-    assert "weiter = False" in quelle and "wege." not in quelle
+    assert re.findall(r'^.*-state".*$', quelle, re.M) == [
+        '        von = von or (wurzel / f".{rolle}-state").read_text(encoding="utf-8-sig").strip()']
+    assert "wege." not in quelle

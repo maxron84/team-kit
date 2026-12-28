@@ -142,8 +142,8 @@ HILFE_ENDE = """Verben:
                                 Fund; bei einem Doppel Status "ueberholt (Doppel von HM-<n>, AX-<n>)"
                                 Exit 3: Fund, Status, Baum oder Werkzeug nicht in Ordnung
                                 Exit 4: LM Studio nicht erreichbar
-                                Exit 6: keine Akte, der Status bleibt; Antwort im Notizordner
-                                Exit 7: auch in Teilen ohne Antwort; an den Menschen, der Status bleibt
+                                Exit 7: auch in Teilen ohne Antwort, oder zweimal keine Akte in Form
+                                (Antwort im Notizordner); an den Menschen, der Status bleibt (Welle S98)
   frankfix [--verwerfen <notiz oder HM-n>] [--geprueft <notiz>]
                                 Ein Frank-Fix ohne Kaskade (Welle S64): je Fehler aus
                                 <Plan-Ordner>/frankfix.md (Aus: <notiz> einer Vermutung, oder Gemeldet:
@@ -403,13 +403,15 @@ HILFE_ENDE = """Verben:
                                 jeder ueblichen Schreibweise an (1234, 1234,00 und 1.234,00)
                                 Exit 7: laeuft noch; nur ausserhalb eines Terminals, weil Cline einen Befehl des
                                 Beraters nach 30 s beendet: denselben Befehl noch einmal fahren
-  app [--web] [--ohne-browser]  Die App eines Projekts in Flutter starten, ohne Modell (Welle S92): auf dem
-                                virtuellen Handy, wenn eins laeuft, oder dem echten am Kabel, sonst im Browser,
-                                dort immer unter derselben Adresse; was die App speichert, ist so beim naechsten
-                                Mal noch da. Legt vorher an, was dem Projekt an Geruest fehlt. Tasten: r laedt
-                                nach einer Aenderung am Code neu, R startet von vorn, Strg+C beendet. --web nimmt
-                                immer den Browser, --ohne-browser zeigt nur die Adresse. Der Mensch faehrt es in
-                                seinem eigenen Terminal
+  app [--web] [--breit] [--ohne-browser]
+                                Die App eines Projekts in Flutter starten, ohne Modell (Welle S92): auf dem
+                                virtuellen Handy, wenn eins laeuft, oder dem echten am Kabel, sonst im Browser, so
+                                breit wie auf einem Handy (Welle S98), dort immer unter derselben Adresse; was die
+                                App speichert, ist so beim naechsten Mal noch da. Legt vorher an, was dem Projekt
+                                an Geruest fehlt. Tasten: r laedt nach einer Aenderung am Code neu, R startet von
+                                vorn, Strg+C beendet. --web nimmt immer den Browser, --breit auch, dort im ganzen
+                                Fenster, --ohne-browser zeigt nur die Adresse. Der Mensch faehrt es in seinem
+                                eigenen Terminal
                                 Exit 1: die App startet nicht, der Grund steht darueber
                                 Exit 2: Aufruf falsch oder kein Projekt in Flutter
                                 Exit 3: Flutter fehlt, oder src/main.dart gibt es noch nicht
@@ -619,6 +621,7 @@ def _parser():
     az.add_argument("--ganz", action="store_true", help=argparse.SUPPRESS)  # Welle S93 (Kit-BL-664)
     ap = verben.add_parser("app", add_help=False, help="Die App (flutter) starten, ohne Modell")
     ap.add_argument("--web", action="append_const", const="--web", dest="schalter")  # Welle S92 (Kit-BL-396)
+    ap.add_argument("--breit", action="append_const", const="--breit", dest="schalter")  # Welle S98 (Kit-BL-692)
     ap.add_argument("--ohne-browser", action="append_const", const="--ohne-browser", dest="schalter")
     verben.add_parser("android", add_help=False, help="Bis zum virtuellen Handy (flutter), ohne Modell")
     verben.add_parser("handy", add_help=False, help="Was auf dem Handy los ist (flutter), ohne Modell")
@@ -1200,6 +1203,8 @@ def _suite(wurzel):
         code, ausgabe, _ = bausteine.smoke_test(wurzel, stack)
     except KeyboardInterrupt:
         return EXIT_ABGEBROCHEN
+    if code == 0:
+        bau.merken(wurzel)  # Welle S98 (Kit-BL-697): Der nächste Bau fährt sie für denselben Stand nicht noch einmal
     sys.stdout.write(ausgabe if not ausgabe or ausgabe.endswith("\n") else ausgabe + "\n")
     return code
 

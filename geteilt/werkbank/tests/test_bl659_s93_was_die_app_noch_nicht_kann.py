@@ -89,7 +89,8 @@ def test_wer_einen_emulator_nennt_bekommt_eine_antwort():
     for teil in ("Nennt er ein Handy, Android oder einen Emulator, antwortest du darauf im selben Zug, in einem Satz: "
                  "Das geht.",
                  "am besten nach der ersten Kaskade, mit `{{PYTHON}} team/werkbank/werkbank.py android`",
-                 "bis dahin probiert er die App im Browser aus. In den Auftrag kommt davon nichts"):
+                 "bis dahin probiert er die App im Browser aus, so breit wie auf einem Handy. In den Auftrag kommt "
+                 "davon nichts"):
         assert teil in briefing, teil
     assert "`python3 team/werkbank/werkbank.py android`" in _text("doku", "howto-lokal-mit-cline.md")
 

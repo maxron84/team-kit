@@ -60,6 +60,8 @@ TEAM_ARTEFAKTE = (
     "beutebuch.md", "beutebuch-archiv.md", "backlog.md", "backlog-archiv.md",
     "roadmap-skizzen.md", "*kaskade-*.md", "ermittlungsakten/*",
     "kit-meldungen/*", ".gitkeep", "frank/*",
+    # Kit-BL-697: Was plan und aushaertung schreiben, galt in jedem Abschlussbericht als fremde Datei
+    "diagramm.md", "*kaskade-*/sequenz.*",
 )
 AUSFUEHRBAR = (".py", ".sh", ".ps1", ".psm1", ".cmd", ".bat", ".js", ".mjs",
                ".cjs", ".ts", ".rb", ".pl")

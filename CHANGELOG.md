@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit sieht, wo in deiner App etwas steht und wie groß es ist** (`BL-690`; Skizze H, Welle S98). Wünschst du dir
+  einen Umbau, etwa „Der Knopf unter das Feld, so breit wie das Handy“, prüft das jetzt ein Test. Bisher sahen die Tests
+  nur Texte und Abläufe; ein solcher Umbau fiel darum aus, und der Berater nannte ihn sogar schon erledigt. Sieht auch
+  jetzt kein Test, was sich ändert, sagt dir das Kit genau das und behauptet nicht mehr, es sei schon gebaut.
+- **Was für das ganze Projekt gelten soll, wissen jetzt alle** (`BL-689`; Skizze H, Welle S98). Sagst du dem Berater
+  „Die Schrift muss ab jetzt immer groß sein“, lesen es auch der Architekt, Harry, Marv und Frank, in jeder Kaskade.
+  Bisher hing es daran, dass der Berater es in jeden Auftrag schrieb.
+- **Deine App fürs Handy sieht im Browser aus wie auf dem Handy** (`BL-692`; Skizze H, Welle S98). `werkbank.py app`
+  zeigt sie in der Mitte des Fensters, so schmal wie ein Handy; mit `--breit` wie bisher über das ganze Fenster. In der
+  Handabnahme steht jetzt auch, dass es ein virtuelles Handy gibt und wie du es einrichtest.
 - **Du siehst, was dein Rechner an Strom kostet, nicht nur die Grafikkarte** (`BL-695`; Skizze H, Welle S97).
   `python3 team/werkbank/werkbank.py strom` zählt jetzt auch den Prozessor, das Mainboard und den Verlust im Netzteil,
   und zwar die ganze Zeit, in der das Kit arbeitet, auch während der Tests. Darunter steht, was gemessen und was
@@ -1958,6 +1968,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Eine Datei, die VSCodium nebenher anlegt, hält deine Kaskade nicht mehr an** (`BL-691`; Skizze H, Welle S98). Und
+  fehlt nach einem Halt nur noch der letzte Schritt des Plans, nennt das Kit dem Berater die Zeile, und er fährt sie.
+- **Macht eine Stufe woanders etwas kaputt, repariert das Modell es sofort** (`BL-697`; Skizze H, Welle S98). Bisher fiel
+  es erst vor der nächsten Stufe auf, und der Lauf hielt an. Jetzt laufen nach jeder Stufe alle Tests, und dafür nicht
+  mehr davor: unterm Strich spart das Zeit, auch bei jedem Fehler, den Frank behebt. Dazu kleinere Fehler im Bau: Bricht
+  die Verbindung zum Modell ab, bleibt von mehreren Fehlern, die Frank beheben soll, keiner mehr liegen, und Axel hält
+  nicht mehr den ganzen Lauf an.
+- **`plan` sagt gleich, wenn in deinem Projekt schon vorher etwas kaputt ist, und scheitert seltener an der Form**
+  (`BL-698`; Skizze H, Welle S98). Antwortet das Modell richtig, aber anders aufgeschrieben als erwartet, versteht das
+  Kit es jetzt. Und steht in deinem Auftrag, dass eine Datei bleibt, wie sie ist, dann bleibt sie es.
 - **Das virtuelle Handy stürzt nicht mehr ab, wenn deine App startet** (`BL-680`, `BL-681`; Skizze H, Welle S94).
   Flutter malt auf Android mit Impeller, und wenn das virtuelle Handy ohne Grafikkarte rechnet, nahm das erste Bild
   jeder App das ganze Handy mit; „Automatisch“ stellt es auf manchen Rechnern so ein. Das Kit schaltet Impeller jetzt für

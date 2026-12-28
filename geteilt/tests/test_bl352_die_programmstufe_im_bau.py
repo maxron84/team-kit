@@ -73,6 +73,9 @@ ATTRAPPE = r'''import os, shutil, subprocess, sys
 plan, stufe, art = sys.argv[1], sys.argv[2], sys.argv[3]
 open(".attrappe-lief", "w").close()
 print(f"Attrappe: {plan} Stufe {stufe} ({art})", flush=True)
+if art == "exit4":
+    print("LM Studio nicht erreichbar", file=sys.stderr)
+    sys.exit(4)
 if art == "exit6":
     print("Bericht: drei Versuche, kein gruener Lauf", flush=True)
     sys.exit(6)
@@ -438,6 +441,15 @@ def test_ralph_lokal_nicht_quittiert_haelt_mit_47(tmp_path, bahn, art, grund):
         assert _git(repo, "rev-parse", "HEAD") != kopf, (
             f"{bahn}/{art}: Der Commit des Programms wurde zurueckgerollt — "
             f"entschieden ist: kein Rollback.")
+
+
+@pytest.mark.parametrize("bahn", BAHNEN)
+def test_ist_das_modell_nicht_zu_erreichen_sagt_ralph_neu_starten(tmp_path, bahn):
+    """Kit-BL-697: Er riet, die Stufe von Hand zu bauen; an ihr lag es aber nicht."""
+    repo = _ralph_projekt(tmp_path, bahn, {"TEAM_WEG_RALPH": "lokal", "TEAM_PROGRAMM_BAU": _befehl("exit4")})
+    rc, aus = _ralph(repo, bahn)
+    assert rc == 47 and "LM Studio prüfen" in aus and "denselben Befehl noch einmal starten" in aus, aus
+    assert "von Hand bauen" not in aus, aus
 
 
 @pytest.mark.parametrize("fall,werte,grund", [

@@ -1,6 +1,8 @@
 """Bausteine für ein Git-Repo: prüfen und committen. Jeder bekommt die Wurzel ausdrücklich."""
 
+import atexit
 import contextlib
+import functools
 import json
 import locale
 import os
@@ -182,16 +184,20 @@ def unveraendert(wurzel, pfad):
 
 
 def _beenden(prozess):
-    if prozess.poll() is not None:
-        return
+    """Beendet den Prozess mit allem, was er gestartet hat. Seit Welle S98 (Kit-BL-697) unter Linux auch, wenn er
+    selbst schon fertig ist: Ein Programm, das ein Test im Hintergrund startete, lief sonst weiter."""
     if os.name == "nt":
+        if prozess.poll() is not None:
+            return
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(prozess.pid)], capture_output=True)
     else:
         import signal
         try:
             os.killpg(prozess.pid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
             pass
+        if prozess.poll() is not None:
+            return
     try:
         prozess.kill()
     except OSError:
@@ -214,6 +220,16 @@ def _umgebung(rein=True):
     return umgebung
 
 
+# Welle S98 (Kit-BL-698): Was in einem Nebenfaden noch läuft, wenn das Programm endet (etwa nach Strg+C), endet mit ihm
+_LAEUFT = set()
+
+
+@atexit.register
+def _rest_beenden():
+    for prozess in list(_LAEUFT):
+        _beenden(prozess)
+
+
 def pruefe(wurzel, befehl, frist_s, rein=True):
     """Befehl im Vordergrund in der Wurzel; (Code, Ausgabe, Sekunden). Nach der Frist: Code 124."""
     start = time.monotonic()
@@ -221,6 +237,7 @@ def pruefe(wurzel, befehl, frist_s, rein=True):
     with tempfile.TemporaryFile() as aus:
         prozess = subprocess.Popen(befehl, cwd=str(wurzel), env=_umgebung(rein), stdin=subprocess.DEVNULL,
                                    stdout=aus, stderr=subprocess.STDOUT, **extra)
+        _LAEUFT.add(prozess)
         try:
             try:
                 code = prozess.wait(timeout=frist_s)
@@ -231,6 +248,7 @@ def pruefe(wurzel, befehl, frist_s, rein=True):
         finally:
             # Jeder Ausgang (auch Strg+C/Programmfehler) beendet den Prozessbaum, bevor jemand zurücksetzt (HM-19).
             _beenden(prozess)
+            _LAEUFT.discard(prozess)
         aus.seek(0)
         roh = aus.read()
         text = _lies(roh)
@@ -404,6 +422,19 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
     return False
 
 
+@functools.cache
+def _liegengeblieben():
+    """Welle S98 (Kit-BL-697): räumt einmal je Lauf die eigenen Ordner im Temp-Ordner weg, die ein hart beendeter Lauf
+    (SIGKILL, Stromausfall) liegen ließ, wenn sie älter als ein Tag sind. Auf dieser Maschine lagen 40 davon, und /tmp
+    ist unter Linux oft Arbeitsspeicher."""
+    grenze = time.time() - 86400
+    for name in ("kopie", "stand", "doppel", "probe"):
+        for ort in Path(tempfile.gettempdir()).glob(f"werkbank-{name}-*"):
+            with contextlib.suppress(OSError):
+                if ort.is_dir() and not ort.is_symlink() and ort.stat().st_mtime < grenze:
+                    shutil.rmtree(ort, ignore_errors=True)
+
+
 @contextlib.contextmanager
 def kopie(wurzel):
     """Wegwerf-Kopie des Arbeitsbaums (K30): ein neuer Ordner unter dem Temp-Ordner des Systems mit jeder Datei,
@@ -411,6 +442,7 @@ def kopie(wurzel):
     ist wurzel kein Git-Repo, jede Datei darunter außer unter .git; eine im Arbeitsbaum gelöschte Datei fehlt
     auch in der Kopie. Liefert den Ordner; nach dem with-Block ist er weg, auch bei Fehler und Strg+C."""
     wurzel = Path(wurzel)
+    _liegengeblieben()
     ziel = Path(tempfile.mkdtemp(prefix="werkbank-kopie-"))
     try:
         if ist_wurzel(wurzel):

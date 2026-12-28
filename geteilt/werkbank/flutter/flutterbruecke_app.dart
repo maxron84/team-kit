@@ -796,6 +796,41 @@ class _Sitzung {
     };
   }
 
+  static const _felderGanz = {'TextField', 'CupertinoTextField'};
+
+  /// Welle S98 (Kit-BL-690): wo er steht und wie groß er ist, in Punkten; bei einem Knopf die ganze Fläche, auf die man
+  /// tippt, bei einem Feld das ganze Feld, sonst der Text selbst.
+  Map<String, Object?> lage(Element e) {
+    final r = _rechteck(_ganz(e))!;
+    double punkte(double x) => (x * 10).round() / 10;
+    return {
+      'links': punkte(r.left),
+      'oben': punkte(r.top),
+      'rechts': punkte(r.right),
+      'unten': punkte(r.bottom),
+      'breite': punkte(r.width),
+      'hoehe': punkte(r.height),
+    };
+  }
+
+  /// Der Knopf oder das Feld, zu dem ein Text, ein Tooltip oder ein Symbol gehört; auch eine eigene Fläche zum Tippen,
+  /// auf der nur er steht, aber nicht die ganze Zeile einer Liste.
+  Element _ganz(Element e) {
+    bool knopf(Element a) =>
+        _knoepfe.contains(_name(a)) || _schalter.contains(_name(a)) || _felderGanz.contains(_name(a));
+    if (knopf(e)) return e;
+    final da = _ueber(e, knopf);
+    if (da != null) return da;
+    if (_ueber(e, (a) => _name(a) == 'ListTile') != null) return e;
+    final flaeche = _ueber(e, (a) {
+      final w = a.widget;
+      return w is GestureDetector && w.onTap != null || _name(a) == 'InkWell' && (w as dynamic).onTap != null;
+    });
+    if (flaeche == null) return e;
+    final darauf = _texte(alle: true).where((t) => _ueber(t.e, (a) => identical(a, flaeche)) != null);
+    return darauf.length <= 1 ? flaeche : e;
+  }
+
   /// Der wievielte sichtbare Baustein dieses Namens er ist (nr, wie _ziel zählt); null, wenn es nur ihn gibt oder nur
   /// er auf das Drücken antwortet. bekannt: die Bausteine der Namen, die schon gesucht sind.
   int? _nrVon(Element e, String name, Map<String, List<Element>> bekannt, {bool druecken = false}) {
@@ -945,7 +980,7 @@ class _Sitzung {
   /// Druck zu, wie gewollt, und der Test blieb rot, was Frank auch änderte.
   (String, Object?)? _gedrueckt;
   static const _liest = {
-    'zeigt', 'texte', 'haken', 'aktiv', 'stil', 'feld', 'gespeichert', 'kopiert', 'bild', 'bedienbar', //
+    'zeigt', 'texte', 'haken', 'aktiv', 'stil', 'lage', 'feld', 'gespeichert', 'kopiert', 'bild', 'bedienbar', //
   };
 
   Object? _seite(Element e) => (_ueber(e, (a) => _name(a) == '_ModalScopeStatus')?.widget as dynamic)?.route as Object?;
@@ -1071,6 +1106,9 @@ class _Sitzung {
         return feld.isNotEmpty ? _feld(feld.first)['aktiv'] : aktiv(await _ziel(was, bei, nr));
       case 'stil':
         return stil(await _ziel(was, bei, nr));
+      case 'lage':
+        final e = await _ziel(was, bei, nr);
+        return lage(b['haken'] == true ? _derHaken(e, was) : e);
       case 'feld':
         return _feld(await _feldZiel(b['feld'] as String?));
       case 'zeigt':
@@ -1132,7 +1170,9 @@ class _Sitzung {
 }
 
 /// Danach wartet niemand, bis die App zur Ruhe kommt.
-const _sofort = {'texte', 'haken', 'aktiv', 'stil', 'feld', 'zeigt', 'bild', 'bedienbar', 'kopiert', 'zeichne_neu'};
+const _sofort = {
+  'texte', 'haken', 'aktiv', 'stil', 'lage', 'feld', 'zeigt', 'bild', 'bedienbar', 'kopiert', 'zeichne_neu', //
+};
 
 /// Der Name des Pakets, aus dem die App kommt (aus flutterbruecke.py): für den Ort eines Fehlers.
 final paket = Platform.environment['FLUTTERBRUECKE_PAKET'] ?? '';

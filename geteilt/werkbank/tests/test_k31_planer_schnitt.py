@@ -42,7 +42,8 @@ def test_spaetere_stufe_aendert_die_neue_datei(tmp_path):
     ("## Stufe 1: X\nneu: src/a.py\naendern: src/werkbank.py\nfunktion: f\ninhalt: a\n", "gefunden 2"),
     ("## Stufe 1: X\nneu: lib/a.py\ninhalt: a\n", "keine Datei src/<name>.py"),
     ("## Stufe 1: X\nneu: src/werkbank.py\ninhalt: a\n", "gibt es schon"),
-    ("## Stufe 1: X\naendern: src/fehlt.py\nfunktion: f\ninhalt: a\n", "gibt es nicht"),
+    # ein Verschreiber für src/werkbank.py; heißt keine Datei ähnlich, ist sie neu (Welle S98, Kit-BL-698)
+    ("## Stufe 1: X\naendern: src/werkbanc.py\nfunktion: f\ninhalt: a\n", "gibt es nicht"),
     ("## Stufe 1: X\naendern: src/werkbank.py\ninhalt: a\n", "ohne Zeile funktion"),
     ("## Stufe 1: X\naendern: src/werkbank.py\nfunktion: a-b\ninhalt: a\n", "ist kein Name"),
     ("## Stufe 1: X\nneu: src/a.py\n", "Titel oder inhalt fehlt"),

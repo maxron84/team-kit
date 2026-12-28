@@ -27,7 +27,9 @@ Regeln:
 - pytest: Jede Testfunktion heißt test_… und prüft mit assert oder pytest.raises.
 - Prüfe, was die Aufgabe zusagt: Namen, Werte, Texte und Fehlerfälle, die dort stehen. Erfinde nichts dazu.
 - Kein skip, kein xfail. Dateien schreibst du nur unter tmp_path.
-- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
+- Die Module unter src/ werden direkt importiert, etwa import rechner für src/rechner.py. Eine Fixture, die der Test braucht, schreibt er selbst; aus einer conftest.py nimmt er nur, was unter DATEIEN steht."""
+# der letzte Satz der Regeln; die anderen Sprachen setzen dort ihren eigenen
+MODULE_SATZ = AUFTRAG_TEST.rsplit("\n", 1)[-1]
 
 # Welle S8b1 (BL-385): in einem Bash-Projekt bleibt der Test pytest und ruft die Skripte als Prozess auf.
 AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem Bash-Projekt")
@@ -35,8 +37,7 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                               "Texte und Fehlerfälle",
                               "prüft mit assert oder pytest.raises.\n- Prüfe, was die Aufgabe zusagt: Ausgaben, "
                               "Exit-Codes, Texte und Fehlerfälle")
-                     .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                              "stehen in tests/conftest.py.",
+                     .replace(MODULE_SATZ,
                               "- WURZEL = Path(__file__).resolve().parents[1]. Eine Funktion prüft der Test, indem er "
                               "das Skript lädt und sie ruft: subprocess.run([\"bash\", \"-c\", 'source \"$1\" && "
                               "<funktion>', \"_\", str(WURZEL / \"src\" / \"<name>.sh\")], capture_output=True, "
@@ -54,7 +55,7 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                               "echte Maschine. Die Namen der Variablen nimmst du aus den Zuweisungen oben im "
                               "Skript, nie aus einem Beispiel. In der Selbstprüfung zeigt die Vorgabe jeder Datei ins "
                               f"Leere (.../{bashteile.LEERE}/...), und eine Variable, die kein Skript liest, macht den "
-                              "Test rot. Die Fixtures stehen in tests/conftest.py."))
+                              "Test rot. Eine Fixture, die er braucht, schreibt er selbst."))
 
 
 # Welle S75a (Kit-BL-395): in einem JavaScript-Projekt bleibt der Test pytest; er ruft den Code über die Brücke. Seit
@@ -103,10 +104,9 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "ändert, statt einen neuen zu erfinden (Kit-BL-599).\n"
                   "- Einen Stil (.css) liest er als Text aus WURZEL / \"src\" / \"stil\" / \"<name>.css\", mit "
                   "WURZEL = Path(__file__).resolve().parents[1], und prüft, was die Aufgabe zusagt. Node startet er "
-                  "nie selbst; die Fixtures stehen in tests/conftest.py.")
+                  "nie selbst.")
 AUFTRAG_TEST_JS = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem JavaScript-Projekt")
-                   .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                            "stehen in tests/conftest.py.", REGELN_BRUECKE))
+                   .replace(MODULE_SATZ, REGELN_BRUECKE))
 
 
 # Welle S84a (Kit-BL-582): in einem PHP-Projekt bleibt der Test pytest; er ruft den Code über die Brücke zu PHP, lädt
@@ -142,8 +142,7 @@ REGELN_PHP = ("- Der Code ist PHP unter src/: Seiten direkt in src/ (src/index.p
               "WURZEL = Path(__file__).resolve().parents[1]. php und MariaDB startet er nie selbst; die Brücke tut "
               "es.")
 AUFTRAG_TEST_PHP = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem PHP-Projekt")
-                    .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                             "stehen in tests/conftest.py.", REGELN_PHP))
+                    .replace(MODULE_SATZ, REGELN_PHP))
 
 
 # Welle S92 (Kit-BL-396): in einem Flutter-Projekt bleibt der Test pytest; er ruft den Code in Dart über die Brücke zu
@@ -189,6 +188,13 @@ REGELN_FLUTTER = ("- Der Code ist Dart mit Flutter unter src/: Daten und Regeln 
                   "a.geladen() lässt sie fertig laden. Reagiert auf a.druecke "
                   "nichts, ist der Test rot. Was keiner dieser Aufrufe sieht, etwa ein Balken, ein Bild oder eine "
                   "Bewegung, prüft er nicht.\n"
+                  "- Verlangt die Aufgabe eine Anordnung oder eine Größe (unter, neben, links, volle Breite, größer), "
+                  "prüft er sie mit a.lage(…): links, oben, rechts, unten, breite und hoehe in Punkten, der Bildschirm "
+                  "ist 412 breit und 915 hoch. a.lage(\"Hinzufügen\") ist der ganze Knopf, a.lage(\"Neue Aufgabe\") "
+                  "das ganze Feld, a.lage(\"Milch\") nur der Text, a.lage(\"Milch\", haken=True) der Haken in dieser "
+                  "Zeile. Er vergleicht: a.lage(\"Hinzufügen\")[\"oben\"] >= a.lage(\"Neue Aufgabe\")[\"unten\"] "
+                  "heißt, der Knopf steht unter dem Feld; volle Breite heißt breite >= 360. Auf den Punkt genau prüft "
+                  "er nichts.\n"
                   "- Einen Baustein nennt er mit seinem ganzen Text, Zeichen für Zeichen aus der Aufgabe; einen Teil "
                   "davon sucht er mit any(\"Milch\" in t for t in a.texte()). Gibt es ihn mehrfach, sagt bei=\"<Text "
                   "in derselben Zeile>\", welchen. Hinter einem offenen Dialog ist nichts zu sehen und nichts zu "
@@ -208,8 +214,7 @@ REGELN_FLUTTER = ("- Der Code ist Dart mit Flutter unter src/: Daten und Regeln 
                   "- Steht unter DATEIEN ein vorhandener Test (nur lesen), hat das Programm seine Zustände schon "
                   "geprüft. Brauchst du einen ähnlichen Zustand, nimm ihn von dort (Kit-BL-599).")
 AUFTRAG_TEST_FLUTTER = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem Flutter-Projekt")
-                        .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die "
-                                 "Fixtures stehen in tests/conftest.py.", REGELN_FLUTTER))
+                        .replace(MODULE_SATZ, REGELN_FLUTTER))
 
 
 ORDNER_JS = ("logik", "oberflaeche", "stil")  # wie ordnen.ORDNER; ordnen zieht hier zu viel nach sich
@@ -505,7 +510,13 @@ def anfrage_test(wurzel, auftrag, ziel, vorlage=AUFTRAG_TEST, zusatz="", stand=N
 
 
 def test_text(antwort):
+    """Die Testdatei aus der Antwort, ohne einen Zaun um sie; seit Welle S98 (Kit-BL-698) auch, wenn ein Satz davor oder
+    dahinter steht: Dann zählt der einzige Zaun mit einer Testfunktion."""
     text = antwort.replace('\r\n', '\n').strip()
+    zaeune = list(re.finditer(r"^```[ \t]*(?:python|py)?[ \t]*\n(.*?)^```[ \t]*$", text, re.M | re.S | re.I))
+    ganz = zaeune[0].group(0) if len(zaeune) == 1 else ""
+    if "def test_" in ganz and "def test_" not in text.replace(ganz, ""):
+        text = ganz
     lines = text.split('\n')
     if len(lines) >= 2 and lines[0].startswith('```') and lines[-1].strip() == '```':
         lines = lines[1:-1]
@@ -856,19 +867,20 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
             fehler = importfehler(test, wurzel, neu) + falsche
 
         if not fehler and wurzel is not None:  # Welle S69 (Kit-BL-566): keine erfundenen Felder eines Dienstes
-            fehler = dienstfelder.fehler(test, wurzel)
+            fehler = dienstfelder.fehler(test, wurzel, anfrage)
 
         if not fehler and aufgabe is not None:
-            try:
-                geg = frage(anfrage_gegenleser(aufgabe, test, gegenleser), "medium")
-            except lmrest.AntwortUnbrauchbar as e:
-                zaehle(getattr(e, "ergebnis", None))
-                fehler = ["Gegenleser: Antwort unbrauchbar"]
-            else:
+            for denkstufe in ("medium", "low"):  # Welle S98 (Kit-BL-698): ohne Antwort noch einmal, dann ohne ihn
+                try:
+                    geg = frage(anfrage_gegenleser(aufgabe, test, gegenleser), denkstufe)
+                except lmrest.AntwortUnbrauchbar as e:
+                    zaehle(getattr(e, "ergebnis", None))
+                    continue
                 zaehle(geg)
                 fehler = einwaende(geg.text, test, aufgabe)
                 if fehler and gegenleser is AUFTRAG_GEGENLESER:
                     strittig = test, fehler
+                break
 
         # K22: die Prüfung nach dem Gegenleser, etwa ob der Test an einer Prüfung rot ist; ein Grund heißt neu schreiben
         if not fehler and pruefen is not None:
@@ -936,6 +948,8 @@ def _wissen(wurzel, aufgabe):
         if sprache is None:
             return ""
         karten = wissen.auswahl(sprache.name, "", aufgabe, pflicht=("tests.md",))
+        if sprache.name == "flutter":  # Welle S98 (Kit-BL-698): Der Test ist Python; die übrigen Karten zeigen nur Dart
+            karten = karten[:1]
     except (wege.WegFalsch, wissen.WissenFalsch):
         return ""
     return wissen.abschnitt(karten, sprache.name, wissen.praefix(wurzel)).lstrip("\n") + "\n" if karten else ""

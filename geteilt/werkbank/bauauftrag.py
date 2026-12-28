@@ -285,7 +285,8 @@ def lies(wurzel, plan, stufe, stack="python", *, text=None):
             raise AuftragFalsch(f"bauauftrag: Zeile ohne Doppelpunkt: {zeile.strip()}")
         if schluessel == "funktion":
             # Welle S75a (Kit-BL-395): ein Name in JavaScript darf $ tragen
-            if not (pfad.isidentifier() or re.fullmatch(r"[A-Za-z_$][\w$]*", pfad)) or pfad in funktionen:
+            # Welle S98 (Kit-BL-698): auch ein Name mit Strich wie status-lesen; Bash erlaubt ihn, der Schnitt auch
+            if not (pfad.isidentifier() or re.fullmatch(r"[A-Za-z_$][\w$:.-]*", pfad)) or pfad in funktionen:
                 raise AuftragFalsch(f"funktion: kein Name oder doppelt: {pfad}")
             funktionen.append(pfad)
             continue

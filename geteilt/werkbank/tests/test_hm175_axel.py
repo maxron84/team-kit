@@ -42,7 +42,7 @@ class _Auftrag:
         self.aufgabe = "aufgabe"
 
 
-def test_hm175_gruen_erster_fehler_erzeugt_exit_6(git_repo, monkeypatch):
+def test_hm175_gruen_erster_fehler_fragt_nicht_in_teilen(git_repo, monkeypatch):
     """Franks Test ohne Änderung grün + Fehlschlag der ersten Runde ⇒ Exit 6, nicht Exit 7."""
     hm = "HM-175"
 
@@ -79,4 +79,5 @@ def test_hm175_gruen_erster_fehler_erzeugt_exit_6(git_repo, monkeypatch):
 
     code, meldung = axel.ermittle(git_repo, hm)
 
-    assert code == 6
+    # Bis Welle S98 Exit 6; seither ist auch das ein Fall für den Menschen (Kit-BL-697), ohne Teile wie zuvor
+    assert code == 7 and "nicht in Teile zerlegbar" not in meldung

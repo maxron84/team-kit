@@ -246,6 +246,36 @@ def teiltexte(f, meldung, ziel, test, liste, inhalte, fehlend=()):
             for k, gruppe in enumerate(gruppen, 1)]
 
 
+def _zahlen(erg):
+    """Die gemessenen Zahlen eines Ergebnisses für das Protokoll, leer ohne Ergebnis."""
+    return {} if erg is None else {k: getattr(erg, k, None) for k in ("einlesen_s", "erzeugen_s", "prompt_token",
+                                                                      "ausgabe_token", "denk_token")}
+
+
+def _akte(text, kandidaten):
+    """Die Akte aus einer Antwort; FormFalsch auch, wenn ein Doppel keiner der doppel_kandidaten ist (K29)."""
+    akte = lies_akte(text)
+    if akte.get("doppel") and akte["doppel"] not in [k["hm"] for k in kandidaten]:
+        raise FormFalsch(f"Doppel {akte['doppel']} ist keiner der erledigten Funde an denselben Dateien")
+    return akte
+
+
+def _noch_einmal(url, modell, text, erg, grund, kandidaten, notizen, plan):
+    """Welle S98 (Kit-BL-697): Ist die Akte nicht in Form, fragt Axel einmal nach, mit seiner Antwort und dem Grund
+    (Quelle <plan>#akte-form). Liefert (Ergebnis, Akte oder None, Grund)."""
+    meldung = bauauftrag.wiederholung_menschen(text, erg.text, [grund], modell)
+    for i, (neu, g, sekunden) in enumerate(sweep.suche(url, modell, meldung), 1):
+        protokoll.anhaengen(notizen, art="axel", quelle=f"{plan}#akte-form", modell=modell,
+                            ergebnis="fehler" if g else "ok", grund=g, exit=0, sekunden=sekunden, versuch=i,
+                            **_zahlen(neu))
+    if g or neu is None:
+        return erg, None, grund
+    try:
+        return neu, _akte(neu.text, kandidaten), ""
+    except FormFalsch as e:
+        return neu, None, f"Antwort nicht in Form, auch nach dem Hinweis: {e}"
+
+
 def _teile(url, modell, texte, notizen, plan, grund):
     """Axel in Teilen (K25, BL-34): je Text ein Auftrag über sweep.suche, je Versuch eine Zeile im Protokoll (Quelle
     <plan>#akte-teil-<k>). Das erste Ergebnis, das eine Akte in Form ist, sonst das erste brauchbare, mit leerem
@@ -254,12 +284,9 @@ def _teile(url, modell, texte, notizen, plan, grund):
     for k, text in enumerate(texte, 1):
         runde = sweep.suche(url, modell, text)
         for i, (erg, g, sekunden) in enumerate(runde, 1):
-            zahlen = {} if erg is None else {n: getattr(erg, n, None) for n in ("einlesen_s", "erzeugen_s",
-                                                                                "prompt_token", "ausgabe_token",
-                                                                                "denk_token")}
             protokoll.anhaengen(notizen, art="axel", quelle=f"{plan}#akte-teil-{k}", modell=modell,
                                 ergebnis="fehler" if g else "ok", grund=g, exit=0, sekunden=sekunden, versuch=i,
-                                **zahlen)
+                                **_zahlen(erg))
         erg, g, _ = runde[-1]
         if g:
             grund = f"auch in Teilen ohne Antwort (Teil {k} von {len(texte)}): {g}"
@@ -584,12 +611,9 @@ def _ohne_geschuetzten_test(wurzel, url, modell, text, notizen, plan, hm, akte):
     if bauauftrag.modell_fuer(noch_einmal) == modell:
         runde = sweep.suche(url, modell, noch_einmal)
         for i, (erg, grund, sekunden) in enumerate(runde, 1):
-            zahlen = {} if erg is None else {k: getattr(erg, k, None) for k in ("einlesen_s", "erzeugen_s",
-                                                                                "prompt_token", "ausgabe_token",
-                                                                                "denk_token")}
             protokoll.anhaengen(notizen, art="axel", quelle=f"{plan}#akte-2", modell=modell,
                                 ergebnis="fehler" if grund else "ok", grund=grund, exit=0, sekunden=sekunden,
-                                versuch=i, **zahlen)
+                                versuch=i, **_zahlen(erg))
         erg, grund, _ = runde[-1]
         try:
             neu = None if grund else lies_akte(erg.text)
@@ -602,12 +626,13 @@ def _ohne_geschuetzten_test(wurzel, url, modell, text, notizen, plan, hm, akte):
 
 def ermittle(wurzel, hm):
     """Ein Fall (K24): Fund, Franks Plan, Meldung und Versuche lesen, Axel fragen, neuer Test, ablegen.
-    (Exit-Code, Meldung); Exit 6: keine Akte in Form, die Antwort steht unter <Notizordner>/axel/, der Status bleibt;
-    Exit 7 (K25): auch in Teilen ohne Antwort, an den Menschen. Ist Franks Test ohne Änderung grün (frank.ohne_fix_gruen),
-    fragt Axel mit anfrage_gruen nach Doppel, Test oder Fund, ohne Teile; ein Doppel muss einer der
-    doppel_kandidaten sein, sonst ist die Akte nicht in Form (K29, Lücke aus K28). Machte Franks Fix Abnahmetests rot,
-    sieht Axel sie und den Auftrag dazu (zusagen.abschnitt), und keiner davon gilt als Ursache, der wörtlich den
-    Auftrag prüft (_ohne_geschuetzten_test; Welle S88, Kit-BL-614)."""
+    (Exit-Code, Meldung); Exit 7 (K25): keine Akte, an den Menschen: auch in Teilen ohne Antwort oder zu groß, oder
+    nach einer zweiten Frage (_noch_einmal) nicht in Form; die Antwort steht unter <Notizordner>/axel/. Bis Welle S98
+    (Kit-BL-697) hielten ein zu großer Fall (Exit 3) und eine Antwort nicht in Form (Exit 6) den ganzen Lauf an.
+    Ist Franks Test ohne Änderung grün (frank.ohne_fix_gruen), fragt Axel mit anfrage_gruen nach Doppel, Test oder
+    Fund, ohne Teile; ein Doppel muss einer der doppel_kandidaten sein, sonst ist die Akte nicht in Form (K29, Lücke
+    aus K28). Machte Franks Fix Abnahmetests rot, sieht Axel sie und den Auftrag dazu (zusagen.abschnitt), und keiner
+    davon gilt als Ursache, der wörtlich den Auftrag prüft (_ohne_geschuetzten_test; Welle S88, Kit-BL-614)."""
     wurzel = Path(wurzel)
     if bausteine.unsauber(wurzel):
         raise AxelFalsch("Baum nicht sauber: erst committen oder aufräumen")
@@ -655,24 +680,27 @@ def ermittle(wurzel, hm):
         zusatz += sweep.rufer(wurzel, inhalte)
     text = (anfrage_gruen(f, meldung, ziel, alt, kandidaten, inhalte) if gruen
             else anfrage(f, meldung, ziel, alt, liste, inhalte, fehlend) + zusatz)
-    modell = bauauftrag.modell_fuer(text)
-    if modell is None:
-        raise AxelFalsch(f"{hm}: Auftrag zu groß ({bauauftrag.schaetze(text)} Token geschätzt)")
+    modell, texte = bauauftrag.modell_fuer(text), []
+    zu_gross = modell is None
+    if zu_gross:  # Welle S98 (Kit-BL-697): in Teilen; passt auch einer davon nicht, entscheidet der Mensch
+        grund = f"Auftrag zu groß, {bauauftrag.schaetze(text)} Token geschätzt"
+        texte = [] if gruen else [t + zusatz for t in teiltexte(f, meldung, ziel, alt, liste, inhalte, fehlend)]
+        modell = bauauftrag.modell_fuer(max(texte, key=bauauftrag.schaetze)) if texte else None
+        if modell is None:
+            return 7, f"{hm}: keine Akte ({grund}, auch in Teilen), an den Menschen, der Status bleibt {frank.AN_AXEL}"
+        text = texte[0]
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     with openrouter.sitzung(url) as sitzung:
         laden_s = sitzung.modell(modell)
-        runde = sweep.suche(url, modell, text)
+        runde = [] if zu_gross else sweep.suche(url, modell, text)
         for i, (erg, grund, sekunden) in enumerate(runde, 1):
-            zahlen = {} if erg is None else {k: getattr(erg, k, None) for k in ("einlesen_s", "erzeugen_s",
-                                                                                "prompt_token", "ausgabe_token",
-                                                                                "denk_token")}
             protokoll.anhaengen(notizen, art="axel", quelle=f"{plan}#akte", modell=modell,
                                 ergebnis="fehler" if grund else "ok", grund=grund, exit=0, sekunden=sekunden,
-                                laden_s=laden_s if i == 1 else None, versuch=i, **zahlen)
-        erg, grund, _ = runde[-1]
-        if grund and erg is not None and not gruen:
-            rohtext = erg.text
-            texte = [t + zusatz for t in teiltexte(f, meldung, ziel, alt, liste, inhalte, fehlend)]
+                                laden_s=laden_s if i == 1 else None, versuch=i, **_zahlen(erg))
+        erg = runde[-1][0] if runde else None
+        if grund and (erg is not None or zu_gross) and not gruen:
+            rohtext = erg.text if erg is not None else ""
+            texte = texte or [t + zusatz for t in teiltexte(f, meldung, ziel, alt, liste, inhalte, fehlend)]
             erg, grund = _teile(url, modell, texte, notizen, plan, grund)
             if erg is None:
                 ablage = notizen / "axel" / f"{hm.lower()}-antwort.md"
@@ -680,16 +708,16 @@ def ermittle(wurzel, hm):
                 ablage.write_text(rohtext, encoding="utf-8", newline="\n")
                 return 7, f"{hm}: keine Akte ({grund}); Antwort unter {ablage}, an den Menschen, der Status bleibt {frank.AN_AXEL}"
         try:
-            akte = None if grund else lies_akte(erg.text)
-            if akte and akte.get("doppel") and akte["doppel"] not in [k["hm"] for k in kandidaten]:
-                raise FormFalsch(f"Doppel {akte['doppel']} ist keiner der erledigten Funde an denselben Dateien")
+            akte = None if grund else _akte(erg.text, kandidaten)
         except FormFalsch as e:
-            akte, grund = None, f"Antwort nicht in Form: {e}"
+            erg, akte, grund = _noch_einmal(url, modell, text, erg, f"Antwort nicht in Form: {e}", kandidaten, notizen,
+                                            plan)
         if akte is None:
             ablage = notizen / "axel" / f"{hm.lower()}-antwort.md"
             ablage.parent.mkdir(parents=True, exist_ok=True)
             ablage.write_text(erg.text if erg is not None else "", encoding="utf-8", newline="\n")
-            return 6, f"{hm}: keine Akte ({grund}); Antwort unter {ablage}, der Status bleibt {frank.AN_AXEL}"
+            return 7, (f"{hm}: keine Akte ({grund}); Antwort unter {ablage}, an den Menschen, der Status bleibt "
+                       f"{frank.AN_AXEL}")
         if not gruen:
             akte = _ohne_geschuetzten_test(wurzel, url, modell, text, notizen, plan, hm, akte)
         neu_ziel, test, zeile = neuer_test(wurzel, url, sitzung, f, auftrag, akte, alt, liste, gruen)

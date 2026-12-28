@@ -180,7 +180,7 @@ def test_harry_und_marv_bekommen_die_echte_antwort(tmp_path):
     assert dienstfelder.abschnitt(w, {"src/rechnen.py": "def f():\n    return 1\n"}) == "", "ohne Netz kein Abschnitt"
     assert dienstfelder.abschnitt(_projekt(tmp_path / "x", auftrag=""), {"src/liga.py": LIGA}) == ""
     quelle = (WERKBANK / "sweep.py").read_text(encoding="utf-8")
-    assert "text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)" in quelle
+    assert "anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)" in quelle
 
 
 def test_die_karte_sagt_es():

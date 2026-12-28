@@ -331,17 +331,24 @@ def _angelegt_um(wurzel, pfad):
     return int(zeit) if zeit.isdigit() else 0
 
 
+def _geaendert_um(wurzel, pfad):
+    """Die Unix-Zeit des letzten Commits, der pfad änderte; 0, wenn Git ihn nicht kennt (Welle S98)."""
+    zeit = _git(wurzel, "log", "-1", "--format=%ct", "--", pfad)
+    return int(zeit) if zeit.isdigit() else 0
+
+
 def nichts_neues(wurzel, plan, seit=0):
     """Welle S44 (Kit-BL-488): Die Läufe von plan für den Plan plan seit seit (Unix-Zeit), die anhielten, weil eine
     Stufe nichts Neues bringt (planer.ueberfluessig_halt, Kit-BL-448): (Anzahl, Nummer der Stufe beim letzten oder
-    None, ob der letzte Lauf von plan für diesen Plan so endete). Im Feld hielt plan für Kaskade 8 dreimal so: Das
+    None, ob der letzte Lauf von plan für diesen Plan so endete, was ihre Vorlage beim letzten änderte, ohne dass ein
+    Test es sieht, sonst ""; das letzte seit Welle S98, Kit-BL-690). Im Feld hielt plan für Kaskade 8 dreimal so: Das
     Verhalten stand schon, weil die Vermutung falsch war, auf der der Auftrag beruhte."""
     pfad = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "protokoll.jsonl"
     try:
         zeilen = pfad.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return 0, None, False
-    anzahl, stufe, letzter = 0, None, False
+        return 0, None, False, ""
+    anzahl, stufe, letzter, ungesehen = 0, None, False, ""
     for zeile in zeilen:
         try:
             d = json.loads(zeile)
@@ -353,11 +360,12 @@ def nichts_neues(wurzel, plan, seit=0):
             zeit = datetime.fromisoformat(str(d.get("zeit"))).timestamp()
         except (TypeError, ValueError, OverflowError):
             zeit = 0
-        m = re.search(r"Stufe (\d+) bringt nichts Neues", str(d.get("grund") or ""))
-        letzter = bool(m)
-        if m and zeit >= seit:
-            anzahl, stufe = anzahl + 1, int(m.group(1))
-    return anzahl, stufe, letzter
+        m = re.search(r"Stufe (\d+)(?: bringt nichts Neues|: Kein Test sieht, was ihre Vorlage ändert \((.+?)\)\.)",
+                      str(d.get("grund") or ""))
+        letzter = bool(m) and zeit >= seit  # Welle S98: ein Halt des Auftrags davor zählt nicht
+        if letzter:
+            anzahl, stufe, ungesehen = anzahl + 1, int(m.group(1)), m.group(2) or ""
+    return anzahl, stufe, letzter, ungesehen
 
 
 def gruene_tests(wurzel, stamm, stufe, hoechstens=8):
@@ -370,6 +378,25 @@ def gruene_tests(wurzel, stamm, stufe, hoechstens=8):
         except OSError:
             continue
     return namen[:hoechstens]
+
+
+MESSBAR = ("im Auftrag unter Entscheide je gewünschter Änderung einen Satz, den man messen kann (wo, wie groß, welcher "
+           "Text, welcher Wert), etwa „Der Knopf ‚Hinzufügen‘ steht unter dem Feld und ist so breit wie das Feld.“")
+
+
+def schritt_ungesehen(plan, auftrag, ungesehen, anzahl):
+    """Welle S98 (Kit-BL-690): der Schritt, wenn plan zuletzt hielt, weil kein Test sieht, was die Vorlage ändert, und
+    der Plan noch daliegt. Im Feld wünschte sich der Mensch einen Umbau der Seite, stand sagte, das Verhalten stehe
+    schon, und der Berater nannte den Umbau erfüllt."""
+    text = (f"Schritt 2: Was der Auftrag verlangt, ist noch nicht gebaut: Die Vorlage ändert {ungesehen}, und kein "
+            "Test sieht den Unterschied (Kit-BL-690). Sag dem Menschen also nie, es sei schon da, und nimm den Auftrag "
+            f"nicht zurück. Der Weg: den Plan verwerfen (werkbank.py verwerfen {plan}), {MESSBAR}, committen; dann der "
+            f"Mensch: architekt plan {auftrag}.")
+    if anzahl > 1:
+        text += (f" Es ist das {anzahl}. Mal für diesen Auftrag. Leg dem Menschen vor: A — noch einmal mit genaueren "
+                 "Sätzen; B — die Änderung lassen und den Auftrag zurücknehmen; dazu ein Satz, dass das Kit sie nicht "
+                 "prüfen kann, den er mit ./kit-melden.sh meldet.")
+    return text
 
 
 def schritt_nichts_neues(plan, auftrag, stufe, anzahl):
@@ -499,7 +526,9 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
                         "starten; die Ursache nur suchen, wenn es wieder hält.")
         return schritt
     if da["plan"]:
-        return f"Schritt 3: Plan committen, falls nicht committet; dann der Mensch: architekt aushaertung {plan}"
+        return ("Schritt 3: Der Plan steht, seine Sequenz fehlt noch. Plan und Abnahmetests committen, falls nicht "
+                "committet, dann die Aushärtung allein, die Zeile unten; ein neuer Plan ist dafür nicht nötig "
+                "(Kit-BL-691).")
     if da["auftrag"]:
         return (f"Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan {auftrag}, bei "
                 f"Exit 0 gleich architekt aushaertung {plan}, in einem Befehl, der Zeile unten (Kit-BL-461).")
@@ -509,14 +538,15 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
 def naechster_befehl(plan, da, gebaut, im_plan):
     """Die Zeile, die der Berater dem Menschen zum nächsten Schritt wörtlich gibt (Welle S33), in der Folge von
     naechster_schritt: im Schritt 2 Plan und Aushärtung in einem Befehl (Kit-BL-461), im Schritt 3 die Sequenz als
-    Skript (Kit-BL-460); sonst leer, auch für eine Sequenz ohne Skript (ein Plan von vor S33)."""
+    Skript (Kit-BL-460) oder, solange sie fehlt, die Aushärtung allein (Welle S98, Kit-BL-691); sonst leer, auch für
+    eine Sequenz ohne Skript (ein Plan von vor S33)."""
     if da["doc"] or da["fragen"] or (im_plan and gebaut >= im_plan):
         return ""
     if da["sequenz"]:
         return aushaertung.befehl(plan) if da.get("skript") else ""
-    if da["plan"] or not da["auftrag"]:
-        return ""
-    return aushaertung.befehl_plan(plan)
+    if da["plan"]:
+        return aushaertung.befehl_aushaertung(plan)
+    return aushaertung.befehl_plan(plan) if da["auftrag"] else ""
 
 
 def befehl_schluss(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, domaene_wert="<domaene>", gebucht=False):
@@ -581,12 +611,14 @@ WAS_JETZT = "Was jetzt kommt, sag es dem Menschen vor der Frage wörtlich (Kit-B
 
 
 def art_der_zeile(zeile, plan):
-    """Welle S46 (Kit-BL-494): welche Zeile von stand das ist, wie consultant.art_der_zeile: plan, sequenz, abschluss,
-    buchen, frankfix (Welle S64) oder ?."""
+    """Welle S46 (Kit-BL-494): welche Zeile von stand das ist, wie consultant.art_der_zeile: plan, aushaertung (Welle
+    S98), sequenz, abschluss, buchen, frankfix (Welle S64) oder ?."""
     if "werkbank.py frankfix" in zeile:
         return "frankfix"
     if zeile == aushaertung.befehl_plan(plan):
         return "plan"
+    if zeile == aushaertung.befehl_aushaertung(plan):
+        return "aushaertung"
     if zeile == aushaertung.befehl(plan):
         return "sequenz"
     if zeile == aushaertung.befehl_abschluss(plan):
@@ -601,6 +633,9 @@ def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
     if art == "plan":
         return (f"{name}: Der Auftrag steht. Als Nächstes schreibt das Modell den Plan, je Stufe einen Abnahmetest, "
                 "und prüft ihn; das dauert je nach Zahl der Stufen einige Minuten bis knapp eine Stunde.")
+    if art == "aushaertung":
+        return (f"{name}: Der Plan steht. Als Nächstes prüft das Kit ihn noch einmal und schreibt das Skript, mit dem "
+                "das Team baut; das dauert meist Sekunden. Danach beginnt der Bau.")
     if art == "sequenz":
         if gebaut:
             lage = f"{gebaut} von {im_plan} Stufen sind gebaut. Als Nächstes baut das Team ab Stufe {gebaut + 1} weiter"
@@ -935,9 +970,13 @@ def stand(wurzel):
     rot = roter_plan(wurzel, plan) if lose else ""
     # Welle S44 (Kit-BL-488, Kit-BL-489): vor dem Bau, solange keine Stufe gebaut ist
     vor_dem_bau = da["auftrag"] and not gebaut and not da["fragen"] and not da["doc"]
-    neues = nichts_neues(wurzel, plan, _angelegt_um(wurzel, pfade["auftrag"])) if vor_dem_bau else (0, None, False)
+    neues = (nichts_neues(wurzel, plan, _angelegt_um(wurzel, pfade["auftrag"])) if vor_dem_bau
+             else (0, None, False, ""))
     halt_neues = neues[2] and (lose or not da["plan"])
-    if halt_neues:
+    if halt_neues and neues[3]:  # Welle S98 (Kit-BL-690)
+        print(f"Stufe {neues[1]}: Ihre Vorlage ändert {neues[3]}, aber kein Test sieht es; gebaut ist es nicht "
+              "(Kit-BL-690).")
+    elif halt_neues:
         namen = gruene_tests(wurzel, stamm, neues[1])
         print(f"Stufe {neues[1]} bringt nichts Neues (Kit-BL-448)" + (f", zum {neues[0]}. Mal für diesen Auftrag"
                                                                       if neues[0] > 1 else "")
@@ -998,6 +1037,8 @@ def stand(wurzel):
     eigen = schritt
     if hand_vorher:  # Welle S43 (Kit-BL-487): Der Auftrag der nächsten liegt, die Handabnahme der vorigen fehlt
         schritt = handabnahme.schritt(hand, vor=n)
+    elif halt_neues and lose and neues[3]:  # Welle S98 (Kit-BL-690)
+        schritt = schritt_ungesehen(plan, pfade["auftrag"], neues[3], neues[0])
     elif halt_neues and lose:  # Welle S44 (Kit-BL-488): der Plan liegt noch, ungrün
         schritt = schritt_nichts_neues(plan, pfade["auftrag"], neues[1], neues[0])
     elif auftrag_satz:
@@ -1085,7 +1126,11 @@ def stand(wurzel):
         print(ordnung[0])
     if ordnung[1]:
         schritt = ordnung[1] + schritt
-    if halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
+    if halt_neues and neues[3] and not da["plan"] and schritt == eigen:  # Welle S98 (Kit-BL-690): verworfen
+        if nichts_neues(wurzel, plan, _geaendert_um(wurzel, pfade["auftrag"]))[0]:  # der Auftrag ist noch der alte
+            schritt += (" Vorher: Der letzte Lauf von plan hielt, weil kein Test sieht, was die Vorlage ändert (oben); "
+                        f"erst {MESSBAR}, und committen (Kit-BL-690).")
+    elif halt_neues and not da["plan"] and schritt == eigen:  # Welle S44 (Kit-BL-488): verworfen, plan noch einmal?
         schritt += (" Vorher: Der letzte Lauf von plan hielt, weil Stufe 1 nichts Neues bringt (oben); erst prüfen, ob "
                     "das Verhalten schon steht. Steht es, ist der Auftrag hinfällig (werkbank.py verwerfen "
                     f"{pfade['auftrag']}); ein schärferer Auftrag ändert daran nichts (Kit-BL-488).")

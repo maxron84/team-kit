@@ -77,12 +77,14 @@ def test_unbekanntes_modul_ohne_gegenleser(tmp_path):
         ANFRAGE, BAUANTRAG.strip(), ["Unbekanntes Modul: bauantrag"], MODELL_TURBO)
 
 
-def test_unbrauchbarer_gegenleser_kostet_einen_versuch(tmp_path):
+def test_ein_gegenleser_ohne_antwort_kostet_keinen_guten_test(tmp_path):
+    """Bis Welle S98 warf eine leere Antwort des Gegenlesers den Test weg; jetzt fragt das Kit ihn einmal nach, und ohne
+    Antwort gilt der Test (Kit-BL-698)."""
     w = _wurzel(tmp_path)
-    erg, texte = _schreiben([GUT, "", GUT, "OK"], aufgabe=AUFGABE, wurzel=w)
-    assert (erg["text"], erg["versuche"], len(texte)) == (GUT, 2, 4)
-    assert texte[2] == abschluss.wiederholung_menschen(
-        ANFRAGE, GUT.strip(), ["Gegenleser: Antwort unbrauchbar"], MODELL_TURBO)
+    erg, texte = _schreiben([GUT, "", "OK"], aufgabe=AUFGABE, wurzel=w)
+    assert (erg["text"], erg["versuche"], len(texte)) == (GUT, 1, 3) and texte[1] == texte[2] != ANFRAGE
+    erg, texte = _schreiben([GUT, "", ""], aufgabe=AUFGABE, wurzel=w)
+    assert (erg["text"], erg["versuche"], len(texte)) == (GUT, 1, 3)
 
 
 def test_ohne_aufgabe_wie_bisher():

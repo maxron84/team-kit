@@ -74,5 +74,5 @@ def _status(repo):
 def test_doppel_ohne_kandidat_ist_nicht_in_form(projekt, monkeypatch):
     _modell(monkeypatch, _akte("Doppel HM-99: Gleiche Sache."))
     code, meldung = axel.ermittle(projekt, "HM-7")
-    assert code == 6 and "Doppel HM-99 ist keiner der erledigten Funde an denselben Dateien" in meldung
+    assert code == 7 and "Doppel HM-99 ist keiner der erledigten Funde an denselben Dateien" in meldung
     assert _status(projekt) == "an Axel übergeben"

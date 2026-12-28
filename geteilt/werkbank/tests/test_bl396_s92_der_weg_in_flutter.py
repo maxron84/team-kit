@@ -857,7 +857,7 @@ def _werkbank(ordner, *worte):
 
 def test_die_befehle_app_und_android(tmp_path):
     hilfe = _werkbank(tmp_path, "--hilfe").stdout
-    assert "\n  app [--web] [--ohne-browser]" in hilfe and "\n  android " in hilfe
+    assert "\n  app [--web] [--breit] [--ohne-browser]" in hilfe and "\n  android " in hilfe
     for verb in ("app", "android"):
         lauf = _werkbank(tmp_path, verb)
         assert lauf.returncode == 2 and "nur für ein Projekt in Flutter" in lauf.stdout + lauf.stderr, lauf.stdout

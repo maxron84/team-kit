@@ -234,7 +234,10 @@ while true; do
                 echo "  Der Bericht des Programms steht darüber und im Log: $OUT (die ganze Ausgabe daneben, .ausgabe)." >&2
                 # Welle S3 (Entscheid des Owners 2026-12-06): Der Ausweg ist
                 # OpenRouter, ausdruecklich zugerufen — nicht die CLI.
-                if [ "$TEAM_WEG_RALPH" = "openrouter" ]; then
+                if grep -q '"exit": 4, "frist_s"' "$OUT" 2>/dev/null; then
+                    # Kit-BL-697: Das Modell war nicht zu erreichen; an der Stufe liegt es nicht.
+                    echo "  Weiter: Das Modell war nicht zu erreichen, an der Stufe liegt es nicht. LM Studio prüfen (über OpenRouter: die Verbindung), dann denselben Befehl noch einmal starten (Kit-BL-697)." >&2
+                elif [ "$TEAM_WEG_RALPH" = "openrouter" ]; then
                     echo "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, lokal erneut starten (./ralph.sh --lokal) oder nach einer Planänderung erneut starten." >&2
                 else
                     echo "  Weiter: den Bericht lesen, dann die Stufe von Hand bauen, für einen Lauf über OpenRouter bauen lassen (./ralph.sh --openrouter) oder nach einer Planänderung erneut starten." >&2

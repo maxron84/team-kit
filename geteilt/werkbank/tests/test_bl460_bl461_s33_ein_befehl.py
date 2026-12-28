@@ -251,7 +251,8 @@ def test_naechster_schritt_und_befehl():
         f"Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan {STAMM}/auftrag.md, bei "
         f"Exit 0 gleich architekt aushaertung {PLAN}, in einem Befehl, der Zeile unten (Kit-BL-461).")
     assert stand.naechster_befehl(PLAN, erst, 0, 0) == aushaertung.befehl_plan(PLAN)
-    assert stand.naechster_befehl(PLAN, dict(erst, plan=True), 0, 2) == "", "Plan ohne Sequenz: aushaertung allein"
+    # Plan ohne Sequenz: die Aushärtung allein (seit Welle S98, Kit-BL-691; vorher ohne Zeile)
+    assert stand.naechster_befehl(PLAN, dict(erst, plan=True), 0, 2) == aushaertung.befehl_aushaertung(PLAN)
 
 
 def test_stand_druckt_den_befehl_fuer_den_menschen(git_repo, monkeypatch, capsys):

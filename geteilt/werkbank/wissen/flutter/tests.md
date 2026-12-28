@@ -2,7 +2,6 @@
 
 ## Regel
 
-- `tests/flutterbruecke.py` startet die App ohne Handy.
 - `rufe(datei, name, …)` ruft eine Funktion, eine Konstante oder `Klasse.methode` (das Objekt zuerst). Ein `dict` wird
   zum Objekt, ein Text zum Wert eines `enum` oder zum `TextEditingController`, `date` zu DateTime; zurück kommen dict
   (`toJson`), Name und `"2026-12-24T00:00:00.000"`. Wirft der Code, kommt `DartFehler` („ArgumentError: …“).
@@ -15,11 +14,12 @@
   (der Haken dieser Zeile), `a.waehle_tag(date(2027, 1, 7))` (offener Kalender), `a.halte(was)`, `a.tippe(feld, text)`,
   `a.bestaetige()` (Taste Fertig), `a.wische("links", was)`, `a.ziehe(was, auf=…)`, `a.zurueck()`, `a.neustart()`,
   `a.warte(sekunden)`. Sehen: `a.zeigt(was)`, `a.texte()`, `a.haken(was)`, `a.feld(name)`, `a.fehler(name)` (darunter),
-  `a.aktiv(was)`, `a.stil(was)`.
+  `a.aktiv(was)`, `a.stil(was)`. Wo es steht: `a.lage(was)["oben"]`, auch `unten`, `links`, `rechts`, `breite`,
+  `hoehe`, in Punkten (Handy: 412 breit); `a.lage("Emil", haken=True)` ist der Haken der Zeile.
 - `was` ist der ganze Text, der `tooltip`, die Beschriftung eines Felds oder `"#name"` für `ValueKey('name')`. Steht er
   mehrfach da: `bei="Text derselben Zeile"` oder `nr=0`.
-- Hinter einem Dialog sieht man nichts. `druecke` rollt von selbst, `zeigt` nicht. `a.warte` wirkt auf Meldungen,
-  nicht auf `DateTime.now()`: Heute gibt der Test als Argument.
+- Hinter einem Dialog sieht man nichts. `druecke` rollt von selbst, `zeigt` nicht. Heute gibt der Test als Argument;
+  `a.warte` ändert es nicht.
 - Flutters eigene Texte sind deutsch: „Abbrechen“, nicht „Cancel“.
 
 ## Beispiel
@@ -57,7 +57,7 @@ def test_unlesbare_daten_bleiben_liegen():
     ablegen({k: "kaputt" for k in gespeichert()})
     with pytest.raises(DartFehler, match="nicht lesbar"):
         rufe("src/daten/speicher.dart", "laden")
-    assert gespeichert()["ausleihen.defekt"] == "kaputt"
+    assert "kaputt" in gespeichert().values()
 
 
 def test_ein_knopf_meldet_seine_zeile():
@@ -91,5 +91,4 @@ def test_abbrechen_behaelt_die_ausleihe():
 ## Nicht so
 
 - `subprocess.run(["flutter", "test"])` oder eine `…_test.dart`: Flutter startet die Brücke.
-- `assert "class Ausleihe" in quelltext`: prüft den Text, nicht das Programm.
 - Einen Abnahmetest ändern, damit er grün wird: Er ist der Vertrag.

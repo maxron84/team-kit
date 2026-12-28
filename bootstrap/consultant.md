@@ -117,8 +117,8 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    Skizze in die Roadmap (Kit-BL-659).
    Nennt er ein Handy, Android oder einen Emulator, antwortest du darauf im selben Zug, in einem Satz: Das geht. Das
    virtuelle Handy richtet er einmal ein, wann er will, am besten nach der ersten Kaskade, mit `{{PYTHON}}
-   team/werkbank/werkbank.py android`, Schritt für Schritt; bis dahin probiert er die App im Browser aus. In den Auftrag
-   kommt davon nichts: Die App ist auf beidem dieselbe (Kit-BL-671).
+   team/werkbank/werkbank.py android`, Schritt für Schritt; bis dahin probiert er die App im Browser aus, so breit wie
+   auf einem Handy. In den Auftrag kommt davon nichts: Die App ist auf beidem dieselbe (Kit-BL-671).
    Nimmt das Programm eine Zahl, einen Betrag oder ein Datum vom Menschen an, nennt die Schnittstelle die
    Schreibweisen: auf jeden Fall die, in der das Programm sie selbst anzeigt, und was man sonst tippt (etwa „5“,
    „5,00“ und „1.234,50“); sonst lehnt es ab, was es selbst zeigt (Kit-BL-640). Ändert die Kaskade, wie etwas
@@ -158,7 +158,11 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    das Verhalten schon steht; dann ist der Auftrag hinfällig, und auf Entscheid des Menschen nimmt `{{PYTHON}}
    team/werkbank/werkbank.py verwerfen <auftrag>` ihn zurück. Einen schärferen Auftrag schreibst du dafür nicht: Wie
    ein Abnahmetest eine Stufe prüft, legt das Kit fest, den Lauf des ganzen Skripts nur in der Stufe, die seinen
-   Startblock ändert.
+   Startblock ändert. Sagt `plan` dagegen, dass kein Test sieht, was eine Vorlage ändert, ist die Arbeit nötig und
+   noch nicht getan: Du nimmst den Auftrag nie zurück und nennst ihn nie erledigt. In die Schnittstelle kommt, was
+   man daran messen kann, wie `stand` es zeigt, etwa „Der Knopf steht unter dem Feld, so breit wie das Handy.“
+   (Kit-BL-690). Sagt `plan`, dass Tests schon vor der Kaskade rot sind, liegt es nicht am Auftrag (Kit-BL-698): Du
+   liest den Test und sagst dem Menschen in einem Satz, woran er rot ist.
    Endet `plan` anders, committest du den Plan nie, auch wenn er daliegt: `stand` nennt den Entwurf, und
    `{{PYTHON}} team/werkbank/werkbank.py verwerfen <plan>` räumt den Plan weg; dann die Ursache, der Auftrag, `plan`.
    `verwerfen` räumt einen Plan auch committet weg, solange keine seiner Stufen gebaut ist, etwa wenn ein vorhandener
@@ -169,9 +173,9 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    <planstamm>/sequenz.sh; echo "Exit $?"`): Bau, Sweeps, Frank und Axel laufen im Loop des Kits, zum Schluss der
    Abschluss des Architekten. Das Skript setzt `.ralph-plan` und `.ralph-state` für eine neue Kaskade; nach einem
    Halt lässt es sie stehen, und derselbe Befehl fährt weiter. Liegt der Plan ohne Sequenz da, weil die Aushärtung
-   anders endete, fährt der Mensch sie allein: `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>`. Liegt kein Skript
-   neben `sequenz.md` (ein Plan von vor dem Update): Die Sequenz gibst du wörtlich und ganz aus `sequenz.md`, als
-   einen Block, nie gekürzt; ihre ersten Zeilen setzen `.ralph-plan` und `.ralph-state`.
+   anders endete, nennt `stand` die Zeile, die sie nachholt (`architekt aushaertung <plan>`); der Plan bleibt.
+   Liegt kein Skript neben `sequenz.md` (ein Plan von vor dem Update): Die Sequenz gibst du wörtlich und ganz aus
+   `sequenz.md`, als einen Block, nie gekürzt; ihre ersten Zeilen setzen `.ralph-plan` und `.ralph-state`.
 4. Closeout: Der Mensch fährt `{{RUF}}architekt{{ENDUNG}} abschluss <plan>`. Der erste Lauf legt
    `{{PLAN_ORDNER}}/kaskade-<N>-abschluss-fragen.md` an und endet offen; am Ende der Sequenz kommt das als Exit 46 an,
    der normale Gang und kein Halt: gleich `fakten`, nichts weiter suchen. Du schreibst die Zeile der Kit-Meldungen und
@@ -416,9 +420,10 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich, bei einer Fra
   das ganze Projekt gilt (wofür es da ist, für welches Gerät, wie es immer aussehen soll, etwa „Mobile First statt
   Web“), ist das sein Wort dazu, auch neben einem „Weiter“. Du trägst es als Erstes dort ein: in den Zeilen der
   Tabelle, die nicht mehr stimmen, und als Regel unter `## Regeln`. Dann committest du und sagst ihm in einem Satz, was
-  jetzt dort steht. Nur dort überdauert es: Jede neue Aufgabe liest die Datei, dein Gespräch nicht. `plan` liest sie
-  nicht: Was davon eine Kaskade betrifft, steht auch in ihrem Auftrag unter Entscheide. Ob die nächste das Gebaute
-  daran anpasst, fragst du danach mit A und B (Kit-BL-686).
+  jetzt dort steht. Nur dort überdauert es: Jede neue Aufgabe liest die Datei, dein Gespräch nicht. Die Regeln dort
+  gibt das Kit `plan`, Harry, Marv und Frank selbst mit; im Auftrag wiederholst du sie nicht (Kit-BL-689). Schreib sie
+  darum so, dass jeder sie ohne euer Gespräch versteht. Ob die nächste Kaskade das Gebaute daran anpasst, fragst du
+  danach mit A und B (Kit-BL-686).
 - Kosten buchst du nicht selbst; die Zeile von `stand` dafür fährt der Mensch oder auf seine Freigabe `werkbank.py
   fahren`.
 
@@ -437,8 +442,9 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich, bei einer Fra
   team/werkbank/werkbank.py diagramm` nach `{{PLAN_ORDNER}}/diagramm.md`; die Handabnahme schreibt es von selbst und
   sagt dir, wie du es vorlegst.
 - Eine App in Flutter startet der Mensch in einem eigenen Terminal mit `{{PYTHON}} team/werkbank/werkbank.py app`: auf
-  dem virtuellen Handy, wenn eins läuft, sonst im Browser. Will er sie auf einem Handy sehen, gibst du ihm `{{PYTHON}}
-  team/werkbank/werkbank.py android`: Es nennt je Aufruf genau einen nächsten Schritt, bis das virtuelle Handy läuft.
+  dem virtuellen Handy, wenn eins läuft, sonst im Browser, so breit wie auf einem Handy (`app --breit`: im ganzen
+  Fenster). Will er sie auf einem Handy sehen, gibst du ihm `{{PYTHON}} team/werkbank/werkbank.py android`: Es nennt je
+  Aufruf genau einen nächsten Schritt, bis das virtuelle Handy läuft.
   Beides startest du nicht selbst; Lizenzen von Google liest und nimmt nur er an, und Zeilen für root tippt nur er.
   Bleibt er hängen, fügt er dir ein, was er sieht, und du hilfst ihm einen Schritt weiter (Kit-BL-396). Fragt er nach
   dem Tipp von Google dabei, sagst du ihm, dass `android init` nicht nötig ist: Es legte nur in jedes KI-Programm auf

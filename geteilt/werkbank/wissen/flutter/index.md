@@ -17,7 +17,7 @@ und `oberflaeche/neue_ausleihe_seite.dart`, ihre Bausteine `oberflaeche/ausleihe
 |---|---|---|
 | Gerüst: Ordner, Dateien und Start | main.dart, Gerüst, Ordner, runApp, MaterialApp, Start, Farbschema, Sprache, Paket, pubspec.yaml, material_ui | `geruest.md` |
 | Eine Seite mit Zustand | Seite, Zustand, StatefulWidget, setState, initState, dispose, Filter | `zustand.md` |
-| Reiter: mehrere Listen oder Ansichten | Reiter, Tabs, Tab-Leiste, TabBar, TabController, mehrere Listen, neue Liste, benannte, umschalten, Bereich, NavigationBar | `reiter.md` |
+| Reiter: mehrere Listen oder Ansichten | Reiter, Tabs, Tab-Leiste, TabBar, TabController, mehrere Listen, neue Liste, benannte, Bereich, NavigationBar | `reiter.md` |
 | Eingaben: Felder, Auswahl, Datum | Feld, Eingabefeld, Textfeld, TextField, Eingabe, eingeben, Formular, Beschriftung, Auswahl, wählen, wählt, Kalender, showDatePicker, Tastatur, Schalter, tippt | `eingaben.md` |
 | Dialoge, Meldungen und Seitenwechsel | Dialog, showDialog, AlertDialog, Rückfrage, fragt, nachfragen, umbenennen, Bestätigung, bestätigen, löschen, SnackBar, Meldung, Navigator, öffnet, Rückgängig, wischen, Dismissible | `dialoge.md` |
 | Oberfläche: Bausteine und Anordnung | src/oberflaeche, Oberfläche, Widget, Baustein, StatelessWidget, ListView, ListTile, Checkbox, Symbol, Farbe, färbt, durchgestrichen, Balken, Anordnung, Überlauf | `oberflaeche.md` |

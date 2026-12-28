@@ -314,7 +314,10 @@ def test_im_browser_vom_start_bis_strg_c(maschine):
     adresse = f"http://127.0.0.1:{maschine.port}/"
     with Terminal(maschine, "app") as t:
         t.warte("Strg+C   beendet sie\n")
-        assert f"\nDie App läuft: {adresse}\nDein Browser öffnet sie jetzt" in t.text
+        # seit Welle S98 (Kit-BL-692) so breit wie ein Handy, unter einer zweiten Adresse
+        rahmen = re.search(r"\nDie App läuft: (http://127\.0\.0\.1:\d+/)\n", t.text).group(1)
+        assert (f"{rahmen}\nDort ist sie so breit wie auf einem Handy; im ganzen Fenster: {adresse}\n"
+                "Dein Browser öffnet sie jetzt") in t.text and rahmen != adresse
         t.taste("r")
         t.warte("\nNeu geladen.\n")
         t.taste("R")
@@ -326,7 +329,7 @@ def test_im_browser_vom_start_bis_strg_c(maschine):
         assert t.leer() and t.wie_vorher() and t.liest_zeilen()
         assert not [s for s in ENGLISCH if s in t.text], t.text
     (gruppe, wohin), = maschine.geoeffnet()
-    assert wohin == adresse and int(gruppe) != t.shell.pid  # Strg+C trifft den Browser des Menschen nicht
+    assert wohin == rahmen and int(gruppe) != t.shell.pid  # Strg+C trifft den Browser des Menschen nicht
     assert maschine.aufrufe("run") == [["run", "-d", "web-server", "--web-port", str(maschine.port), "--web-hostname",
                                         "127.0.0.1", "--no-web-resources-cdn"]]
 
@@ -415,7 +418,7 @@ def test_ohne_browser_steht_nur_die_adresse_da(maschine, monkeypatch, grund):
         monkeypatch.setenv("PATH", f"{maschine.bin}:{_ohne_xdg_open(maschine)}")
     with Terminal(maschine, "app", *(["--ohne-browser"] if grund.startswith("--") else [])) as t:
         t.warte("beendet sie\n")
-        assert f"Die App läuft: http://127.0.0.1:{maschine.port}/\nÖffne diese Adresse in deinem Browser." in t.text
+        assert f"im ganzen Fenster: http://127.0.0.1:{maschine.port}/\nÖffne diese Adresse in deinem Browser." in t.text
         t.taste("\x03")
         t.warte("Exit 0\n")
     assert not maschine.lies("geoeffnet")
@@ -462,7 +465,7 @@ def test_ein_fremdes_programm_hat_die_adresse(maschine, besetzt):
     with Terminal(maschine, "app") as t:
         t.warte("beendet sie\n")
         assert f"Die Adresse http://127.0.0.1:{maschine.port}/ hat gerade ein anderes Programm" in t.text
-        port = int(re.search(r"Die App läuft: http://127\.0\.0\.1:(\d+)/", t.text).group(1))
+        port = int(re.search(r"im ganzen Fenster: http://127\.0\.0\.1:(\d+)/", t.text).group(1))
         assert maschine.port < port < maschine.port + 100
         t.taste("\x03")
         t.warte("Exit 0\n")
@@ -808,7 +811,12 @@ def test_echt_im_browser_modus(tmp_path):
         t.warte("Strg+C   beendet sie\n", "\nExit ", frist=300)
         if re.search(r"host lookup|SocketException|Flutter lädt noch einen Teil[\s\S]*\nExit ", t.text):
             pytest.skip("Flutter hat seine Teile für den Browser noch nie geladen, und das Netz fehlt")
-        adresse = re.search(r"Die App läuft: (http://127\.0\.0\.1:\d+/)\n", t.text).group(1)
+        rahmen, adresse = (re.search(satz + r" (http://127\.0\.0\.1:\d+/)\n", t.text).group(1)
+                           for satz in ("Die App läuft:", "im ganzen Fenster:"))
+        with urllib.request.urlopen(rahmen, timeout=60) as antwort:  # Welle S98 (Kit-BL-692)
+            assert f'<iframe src="{adresse}"'.encode() in antwort.read()
+        with urllib.request.urlopen(adresse, timeout=60) as antwort:
+            assert antwort.headers["X-Frame-Options"] is None, "Flutter lässt sich in einem Rahmen zeigen"
         # die Seite, der Teil, der sie zeichnet, und die Schrift kommen von dieser Maschine, nicht von Google
         for datei, stueck in (("", b"flutter_bootstrap.js"), ("flutter_bootstrap.js", b'"useLocalCanvasKit":true'),
                               ("canvaskit/canvaskit.js", b"CanvasKit"),
@@ -817,7 +825,7 @@ def test_echt_im_browser_modus(tmp_path):
                 assert stueck in antwort.read(), datei
         (projekt / "src/main.dart").write_text(APP.replace("Hallo", "Moin"), encoding="utf-8")
         t.taste("r")
-        t.warte(f"die App ist aber nirgends offen: {adresse}")
+        t.warte(f"die App ist aber nirgends offen: {rahmen}")
         t.taste("\x03")
         t.warte("Exit 0\n")
         assert t.text.endswith("Die App ist beendet.\nExit 0\n") and t.leer() and t.wie_vorher()

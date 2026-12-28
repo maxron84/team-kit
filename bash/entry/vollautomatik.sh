@@ -805,7 +805,7 @@ while [ "$runde" -lt "$MAX_RUNDEN" ]; do
         # Stagnations-Bremse: Der Lauf dreht hoechstens STAGNATION_MAX Runden
         # leer und meldet den Fund benannt, statt ihn zu verschweigen.
         5) getan=1
-           log "Runde $runde: Franks Auftrag am Kopf der Warteschlange ist unbrauchbar (Kit-BL-210) — der Fundblock gehoert nachgebessert. Dahinter liegende Funde bleiben ungesehen, solange er dort steht." ;;
+           log "Runde $runde: Frank hat den Fund am Kopf der Warteschlange abgelehnt, der Grund steht darüber (Kit-BL-210) — meist ist sein Auftrag unbrauchbar, dann gehoert der Fundblock nachgebessert. Dahinter liegende Funde bleiben ungesehen, solange er dort steht." ;;
         42) log "⏸ Lauf pausiert (Frank) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach '$NEUSTART' erneut starten. Kein Fehler, kein Datenverlust (State steht)."; exit 42 ;;
         # BL-214: derselbe vierte Ausgang wie bei Ralph, dieselbe Behandlung —
         # NICHT als Fehlversuch zaehlen und den Lauf stoppen, statt bezahlte,

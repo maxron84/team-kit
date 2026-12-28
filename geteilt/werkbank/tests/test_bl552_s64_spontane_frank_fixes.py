@@ -87,6 +87,8 @@ def _status_setzen(repo, hm, status, nachricht):
     buch = Path(repo) / "plans" / "beutebuch.md"
     text = buch.read_text(encoding="utf-8")
     alt = frank.fund(text, hm)["status"]
+    if status == alt:  # etwa ein Lauf, der LM Studio nicht erreicht: nichts zu committen
+        return
     kopf = f"### {hm} — "
     i = text.index(kopf)
     j = text.index(f"- **Status**: {alt}", i)

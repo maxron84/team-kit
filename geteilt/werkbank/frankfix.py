@@ -93,6 +93,7 @@ EXIT_OK = 0
 EXIT_AUFRUF = 2
 EXIT_FALSCH = 3
 EXIT_LM = 4
+EXIT_HALT = (EXIT_LM, 130)  # LM Studio nicht erreichbar, Strg+C: am Fehler liegt es nicht, er bleibt in der Datei
 EXIT_NICHT = 6
 MARKE = "Frank-Fix:"
 VERWORFEN = "Verworfen:"
@@ -287,7 +288,8 @@ def fund_aus(text, wurzel):
 def anlegen(wurzel, block, rolle, herkunft):
     """Trägt den Fund ins Beutebuch ein und legt Franks Auftrag mit rotem Reproducer an, wie sweep.pruefe_punkt:
     (Exit, Meldung, HM-<n> oder None). Steht derselbe Fund schon offen da (gleiche Zusage, gleicher Ort, Status an
-    Frank übergeben), etwa nach einem Abbruch, gilt dieser. Ohne roten Test bleibt das Beutebuch, wie es war."""
+    Frank übergeben oder schon bei Axel), etwa nach einem Abbruch, gilt dieser. Ohne roten Test bleibt das Beutebuch,
+    wie es war."""
     wurzel = Path(wurzel)
     fund, eigene = fund_aus(block, wurzel)
     buch = wurzel / frank.BEUTEBUCH
@@ -295,7 +297,7 @@ def anlegen(wurzel, block, rolle, herkunft):
     gleich = sweep.doppel(text, fund, eigene)
     if gleich:
         status = frank.fund(text, gleich)["status"]
-        if status == frank.OFFEN:
+        if status in (frank.OFFEN, frank.AN_AXEL, frank.FIX_PLAN):  # die letzten zwei seit Welle S98 (Kit-BL-697)
             return EXIT_OK, f"Fund {gleich} steht schon im Beutebuch ({status})", gleich
         return EXIT_NICHT, f"Doppel von {gleich} ({status}): kein neuer Fund", None
     hm = sweep.next_id(wurzel)
@@ -323,11 +325,15 @@ def anlegen(wurzel, block, rolle, herkunft):
 
 def beheben(wurzel, hm):
     """Wie die Fix-Phase für einen Fund: Frank; scheitert er und geht der Fund an Axel, ermittelt Axel, und liegt
-    danach ein Fix-Plan vor, versucht es Frank mit der Akte noch einmal. (Exit, Meldung, Status am Ende)."""
-    code, meldung = frank.frank(wurzel, hm)
+    danach ein Fix-Plan vor, versucht es Frank mit der Akte noch einmal. Seit Welle S98 (Kit-BL-697) beginnt Axel,
+    wenn ein abgebrochener Lauf den Fund schon an ihn gab, und erreicht er LM Studio nicht, gilt sein Exit.
+    (Exit, Meldung, Status am Ende)."""
+    code, meldung = (EXIT_NICHT, "") if _status(wurzel, hm) == frank.AN_AXEL else frank.frank(wurzel, hm)
     if code != 0 and _status(wurzel, hm) == frank.AN_AXEL:
         a_code, a_meldung = axel.axel(wurzel, hm)
-        meldung += "\n" + a_meldung
+        meldung = f"{meldung}\n{a_meldung}".strip()
+        if a_code in EXIT_HALT:
+            return a_code, meldung, _status(wurzel, hm)
         if a_code == 0 and _status(wurzel, hm) == frank.FIX_PLAN:
             code, f_meldung = frank.frank(wurzel, hm)
             meldung += "\n" + f_meldung
@@ -779,6 +785,12 @@ def main(werte=None, wurzel=None):
         else:
             code, f_meldung, status = beheben(wurzel, hm)
             satz = f"{hm}, {status or 'Status unbekannt'}"
+            if code in EXIT_HALT:  # Welle S98 (Kit-BL-697): vorher galt jeder weitere Fehler ungefragt als behandelt
+                print(f"Fehler {i} ({name}): {satz}; er und die übrigen bleiben in {pfad()}")
+                print(f"werkbank: frankfix: {f_meldung}", file=sys.stderr)
+                if behoben:
+                    diagramm_neu(wurzel, behoben)
+                return code
             if code != 0:
                 ergebnis = EXIT_NICHT
             if status.startswith("erledigt"):

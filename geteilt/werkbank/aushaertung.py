@@ -407,6 +407,17 @@ def befehl_plan(plan, bahn=None):
             f'env -u OPENROUTER_API_KEY ./architekt.sh aushaertung {plan}; echo "Exit $?"')
 
 
+def befehl_aushaertung(plan, bahn=None):
+    """Die Aushärtung von plan allein, in einer Zeile für den Menschen (Welle S98, Kit-BL-691): Der Plan liegt, seine
+    Sequenz fehlt, etwa weil die Zeile aus befehl_plan nach dem Plan anhielt; ohne OPENROUTER_API_KEY, mit der
+    Exit-Zahl. Im Feld fehlte sie: Der Berater fuhr trotz Freigabe nicht weiter, 26 Minuten für einen Schritt von
+    0,2 s."""
+    bahn = _bahn(bahn)
+    if bahn == "pwsh":
+        return f"{OHNE_SCHLUESSEL_PWSH}.\\architekt.cmd aushaertung {plan}" + ENDE[bahn]
+    return f"env -u OPENROUTER_API_KEY ./architekt.sh aushaertung {plan}" + ENDE[bahn]
+
+
 # Welle S37 (Kit-BL-463): Auch der Closeout hat eine Zeile, damit der Berater die Kaskade auf Freigabe bis zum Ende
 # fahren kann (werkbank.py fahren); ohne sie hielt er vor dem Abschluss an.
 ENDE = {"bash": '; echo "Exit $?"', "pwsh": '; "Exit $LASTEXITCODE"'}

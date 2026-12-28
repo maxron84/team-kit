@@ -1195,9 +1195,10 @@ def abbilden(rolle, code, status_nachher, weg="lokal"):
         return PAUSE, (f"Das Programm erreichte {ziel} nicht (Exit 4) — "
                        "wie eine Pause: nichts zurückgerollt, der Stand bleibt.")
     if code == 3 and rolle == "frank":
-        return UNBRAUCHBAR, ("Das Programm lehnte den Fund ab (Exit 3, Grund "
-                             "darüber) — für Frank ein unbrauchbarer Auftrag "
-                             "(Kit-BL-210): kein Fehlversuch, der Status bleibt.")
+        return UNBRAUCHBAR, ("Frank hat den Fund abgelehnt, der Grund steht darüber "
+                             "(Exit 3): meist ein unbrauchbarer Auftrag "
+                             "(Kit-BL-210), oder die Suite war schon vor dem Fix rot "
+                             "(Kit-BL-697). Kein Fehlversuch, der Status bleibt.")
     if code in (2, 3):
         return BEDIENFEHLER, (f"Das Programm lehnte ab, bevor es das Modell fragte "
                               f"(Exit {code}, Grund darüber).")
@@ -1591,6 +1592,33 @@ def architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon):
     return gruende
 
 
+# Welle S98 (Kit-BL-691): Im Feld legte VSCodium 30 s nach dem Start von `plan`
+# eine Datei mit seinen Einstellungen in die Wurzel. Der Plan endete gut, der
+# Einstieg aber mit 47, und die Kaskade stand. Die Werkbank des Kits schreibt
+# nur in ihre Zone, und die Tests laufen in Kopien; eine neue Datei an einem
+# Ort, den kein Lauf und kein Test liest, stammt darum von einem anderen
+# Programm oder vom Menschen. Was einen Bau oder einen Test aendern koennte
+# (Code, Einstellungen, die Ordner des Projekts und des Kits), haelt wie bisher
+# an, ebenso jede Aenderung an einer Datei, die schon da war.
+WIRKT_AUF_LAEUFE = re.compile(
+    r"\.(?:py|pyi|pth|sh|bash|ps1|psm1|cmd|bat|js|mjs|cjs|ts|html?|css|php|dart|sql|toml|ini|cfg|env|lock)$"
+    r"|(?:^|/)(?:AGENTS\.md|CLAUDE[^/]*\.md|CHANGELOG\.md|\.git[^/]*|\.env[^/]*|\.mcp\.json|package(?:-lock)?\.json"
+    r"|composer\.json|pubspec\.yaml|analysis_options\.yaml|\.ralph[^/]*|\.budget-ledger)$"
+    r"|^(?:team|bash|pwsh|\.claude|\.cline[^/]*|\.github|android|web|lib|src|tests?)/", re.IGNORECASE)
+
+
+def nebenher_entstanden(geschrieben, abbild, umgebung, plan_rel, lag_schon):
+    """Die Pfade aus `geschrieben`, die neben dem Lauf entstanden und ihn nicht
+    beruehren (Kit-BL-691): neu, noch da, ausserhalb der Ordner fuer Code, Tests
+    und Plaene, und keine Datei, die ein Bau oder ein Test liest."""
+    ordner = [os.path.dirname(plan_rel)] + [
+        _norm(teil) for name in ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER")
+        for teil in (umgebung.get(name) or "").split()]
+    return [p for p in geschrieben
+            if not lag_schon(p) and abbild.get(p) and not WIRKT_AUF_LAEUFE.search(p)
+            and not any(o and p.startswith(f"{o}/") for o in ordner)]
+
+
 def architekt_abbilden(verb, code, weg="lokal"):
     """(Ausgang, Satz) fuer den Exit des Programms — die Tabelle im Kopf.
     Gerufen nur, wenn der Lauf quittiert ist."""
@@ -1804,7 +1832,8 @@ def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
     nachher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
     auf_vorher = _git("merge-base", "--is-ancestor", vorher, "HEAD",
                       cwd=wurzel).returncode == 0
-    geschrieben = geschrieben_zwischen(abbild_vorher, baum_abbild(wurzel, umgebung))
+    abbild_nachher = baum_abbild(wurzel, umgebung)
+    geschrieben = geschrieben_zwischen(abbild_vorher, abbild_nachher)
     programm_commits = []
     if nachher != vorher:
         gruende.append(f"Das Programm hat committet ({vorher[:7]} → {nachher[:7]}) — "
@@ -1822,6 +1851,9 @@ def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
         return bool(vorher) and _git("cat-file", "-e", f"{vorher}:{pfad}",
                                      cwd=wurzel).returncode == 0
 
+    nebenher = (nebenher_entstanden(geschrieben, abbild_nachher, umgebung, plan_rel, lag_schon)
+                if ist_werkbank_des_kits(befehl) else [])
+    geschrieben = [p for p in geschrieben if p not in nebenher]
     gruende += architekt_zone(verb, geschrieben, plan_rel, kaskade, lag_schon)
     if code == 0 and verb == "plan" and plan_rel not in geschrieben:
         gruende.append(f"Das Programm endete mit Exit 0, aber unter {plan_rel} liegt "
@@ -1855,7 +1887,7 @@ def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
             "exit": code, "ausgang": ausgang, "frist_s": frist,
             "sekunden": round(sekunden, 1),
             "head_vorher": vorher, "head_nachher": nachher,
-            "geschrieben": geschrieben,
+            "geschrieben": geschrieben, "nebenher": nebenher,
             "quittiert": not gruende, "gruende": gruende,
             "modell": ", ".join(modelle) or None, "token": token,
             "token_quelle": "protokoll" if token is not None else None,
@@ -1879,6 +1911,11 @@ def architekt_fahren(verb, befehl, log, frist, ziel=None, protokoll=None,
                     f"im Protokoll) — womöglich lief es lokal; gebucht ist der Lauf "
                     f"unter api, Betrag unbekannt (Welle S4)."
                     if weg == "openrouter" and not belege else "")
+    if nebenher:
+        print(f"Während des Laufs neu im Projekt, aber nicht von ihm: {', '.join(nebenher[:5])}"
+              f"{' …' if len(nebenher) > 5 else ''}. Das war ein anderes Programm, etwa der "
+              f"Editor, oder ein Mensch. Den Lauf hält es nicht an; vor dem Bau committen "
+              f"oder in die .gitignore eintragen (Kit-BL-691).")
     if ausgang == NICHT_QUITTIERT:
         print(f"programmstufe.py: Der Architekt {wie} ({verb}) ist NICHT quittiert "
               f"({MARKE_ROLLEN}) — nichts zurückgerollt, der Mensch entscheidet:",

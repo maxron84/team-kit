@@ -62,7 +62,8 @@ VERGEBEN = frozenset(
     "collection flutter flutter_test meta material_ui shared_preferences test".split())
 IGNORIERT = ("/.dart_tool/", "/build/", "/coverage/", ".flutter-plugins-dependencies", ".widget_preview/", ".idea/",
              "*.iml", "app.*.symbols", "app.*.map.json", "/android/app/debug", "/android/app/profile",
-             "/android/app/release")
+             "/android/app/release",
+             "devtools_options.yaml")  # legt die Erweiterung für Dart in VSCodium an, wann sie will (Kit-BL-691)
 GITIGNORE_KOPF = "# Flutter: was seine Werkzeuge selbst ablegen, nie in git (Kit-BL-396)"
 # Das Manifest, das nur die Fassung zum Ausprobieren bekommt, und wie es dort heißt, dass Flutter ohne Impeller malt
 MANIFEST = "android/app/src/debug/AndroidManifest.xml"

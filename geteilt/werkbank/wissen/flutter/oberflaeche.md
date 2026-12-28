@@ -5,6 +5,9 @@
 - Was nur zeigt, ist ein `StatelessWidget`: Werte und Rückrufe kommen über den Konstruktor
   (`final void Function(int index) beiZurueck;`); es lädt, rechnet und speichert nichts.
 - `Column` ordnet untereinander, `Row` nebeneinander; Abstand gibt `spacing: 8` oder `const SizedBox(height: 16)`.
+- Volle Breite in einer `Column`: `crossAxisAlignment: CrossAxisAlignment.stretch`. Mindestens 48 Punkte hoch, damit ein
+  Finger trifft: `style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48))`. Ein Test misst beides mit
+  `a.lage("Hinzufügen")`.
 - Was in `Row` oder `Column` den Rest bekommt, steht in `Expanded`: eine `ListView` in einer `Column`, ein `TextField`
   oder ein langer `Text` in einer `Row`.
 - Nichts darf überlaufen. Ein Handy hat rund 412 × 915 Punkte, die Tastatur nimmt davon 300: Eine Seite mit Feldern

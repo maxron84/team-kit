@@ -689,6 +689,22 @@ was dastehen muss.
   `python -X utf8 team/werkbank/werkbank.py android`: je Aufruf ein Schritt; geschrieben und geprüft ist der Weg für
   Linux, von Windows kennt er nur die Ordner. Offen auch ohne pwsh: Die Brücke beendet einen hängenden Lauf mit den
   Gruppen von Prozessen, die es nur unter Linux gibt.
+- [ ] Welle S96 und S97, die Karte ausgelastet und der Strom für den ganzen Rechner (`BL-693` bis `BL-696`, gebaut
+  2026-12-28).
+  **Blind geschrieben:** in `geteilt/werkbank/prozessor.py` der Weg über `GetSystemTimes`, mit dem die Werkbank unter
+  Windows den Verbrauch des Prozessors aus seiner Auslastung schätzt, und in `ladung.py` der harte Verweis unter
+  `%USERPROFILE%\.lmstudio\models\werkbank-text\`: Er geht nur auf demselben Laufwerk wie das Modell, sonst bleibt es
+  wie bisher bei einem Platz. Von Hand, in einem Projekt mit `-Lokal`:
+  `python -X utf8 team/werkbank/werkbank.py einstellen` nennt das geladene Modell mit seinem Fenster,
+  `… werkbank.py strom` nennt Karte, Prozessor und Grundlast, und während eines `plan` zeigt `lms ps` mehr als einen
+  Platz.
+- [ ] Welle S98, Funde aus dem ersten Feld in Flutter und aus der Durchsicht (`BL-689` bis `BL-692`, `BL-697`,
+  `BL-698`, gebaut 2026-12-28).
+  **Blind geschrieben:** in `pwsh/entry/ralph.ps1` der Satz, wenn LM Studio nicht antwortet (Exit 4 des Baus), in
+  `pwsh/entry/vollautomatik.ps1` der Satz zu einem abgelehnten Fund, und in `geteilt/werkbank/aushaertung.py` die Zeile
+  mit `.cmd`, mit der eine fehlende Sequenz nachgeholt wird. `test_bl352_die_programmstufe_im_bau.py` prüft beide
+  Bahnen. Von Hand, in einem Projekt mit `flutter`: `python -X utf8 team/werkbank/werkbank.py app` zeigt die App im
+  Browser in einem Rahmen, der 412 Punkte breit ist, `… werkbank.py app --breit` über das ganze Fenster.
 
 ## Nach dem Lauf
 

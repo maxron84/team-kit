@@ -951,7 +951,7 @@ while ($runde -lt $maxRunden) {
         # Stagnations-Bremse, statt die Fix-Phase stumm zu beenden.
         5 {
             $getan = 1
-            Log "Runde ${runde}: Franks Auftrag am Kopf der Warteschlange ist unbrauchbar (Kit-BL-210) — der Fundblock gehoert nachgebessert. Dahinter liegende Funde bleiben ungesehen, solange er dort steht."
+            Log "Runde ${runde}: Frank hat den Fund am Kopf der Warteschlange abgelehnt, der Grund steht darüber (Kit-BL-210) — meist ist sein Auftrag unbrauchbar, dann gehoert der Fundblock nachgebessert. Dahinter liegende Funde bleiben ungesehen, solange er dort steht."
         }
         42 {
             Log "⏸ Lauf pausiert (Frank) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach $neustart erneut starten. Kein Fehler, kein Datenverlust (State steht)."

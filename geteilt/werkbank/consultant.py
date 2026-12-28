@@ -1014,7 +1014,7 @@ EXIT_BEDEUTUNG = {
     47: "nicht quittiert: ein Lauf schrieb, wo er nicht durfte",
     130: "abgebrochen mit Strg+C",
 }
-NORMAL = {"plan": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
+NORMAL = {"plan": {0}, "aushaertung": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
 # Welle S87 (Kit-BL-609): Hielt plan am Wortlaut, fuhr der Berater im Feld (Kaskade 2) denselben Plan unverändert noch
 # einmal, weil er es für einen Fehler des Modells hielt; die Texte standen aber im HTML der Seite, das der Abgleich nicht
 # sah (Kit-BL-605), und jeder Lauf kostete rund 12 Minuten. Der Satz steht nur nach so einem Halt im Hinweis.
@@ -1032,12 +1032,15 @@ FRANKFIX_ENDE = ("Der Frank-Fix ist zu Ende. Sag dem Menschen je Fehler in einem
 
 
 def art_der_zeile(zeile, plan):
-    """Welche Zeile von stand das ist (Kit-BL-479): plan, sequenz, abschluss, buchen, frankfix (Welle S64) oder ?."""
+    """Welche Zeile von stand das ist (Kit-BL-479): plan, aushaertung (Welle S98), sequenz, abschluss, buchen, frankfix
+    (Welle S64) oder ?."""
     import aushaertung  # spät: die Zeilen des Kits
     if "werkbank.py frankfix" in zeile:
         return "frankfix"
     if zeile == aushaertung.befehl_plan(plan):
         return "plan"
+    if zeile == aushaertung.befehl_aushaertung(plan):
+        return "aushaertung"
     if zeile == aushaertung.befehl(plan):
         return "sequenz"
     if zeile == aushaertung.befehl_abschluss(plan):

@@ -22,6 +22,7 @@ import lmrest
 import lmsteuerung
 import openrouter
 import kitpfade
+import projektregeln
 import protokoll
 import teile
 import wege
@@ -792,7 +793,8 @@ def _punkt_lesen(wurzel, rolle, plan, punkt, fokus, von, stand, geaendert):
     diff = funktionskoepfe(diff, alte_inhalte(wurzel, von, eigene), inhalte)  # Welle S73 (Kit-BL-573)
     erste = erste_kaskade(wurzel, plan)
     fokus = ([*fokus[0], erste], *fokus[1:]) if erste else fokus
-    text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
+    text = (anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
+            + projektregeln.fuer_die_pruefung(wurzel))  # Welle S98 (Kit-BL-689)
     return eigene, diff, inhalte, fokus, text
 
 
@@ -936,7 +938,6 @@ def sweep(wurzel, rolle, plan=None, von=None):
     if not frank.WERKZEUG.is_file() or not (wurzel / frank.BEUTEBUCH).is_file():
         raise SweepFalsch(f"es fehlt {frank.WERKZEUG} oder {frank.BEUTEBUCH}")
     try:
-        weiter = False
         plan = plan or (wurzel / ".ralph-plan").read_text(encoding="utf-8-sig").strip()
         naht, bewusst, marv = punkte((wurzel / plan).read_text(encoding="utf-8"))
         von = von or (wurzel / f".{rolle}-state").read_text(encoding="utf-8-sig").strip()
@@ -967,8 +968,6 @@ def sweep(wurzel, rolle, plan=None, von=None):
                 return 4, f"{NAME[rolle]} lokal: Halt bei Punkt {i} von {len(naht)}, LM Studio nicht erreichbar"
             zahl[art] += 1
             print(f"Punkt {i}: {zeile}", flush=True)
-    if weiter:
-        (wurzel / f".{rolle}-state").write_text(stand + "\n", encoding="utf-8")
     bilanz = (f"{NAME[rolle]} lokal über {start[:7]}..{stand[:7]}: Funde {zahl['fund']}, Vermutungen "
               f"{zahl['vermutung']}, ohne Befund {zahl['ohne']}, nicht geprüft {zahl['ungeprueft']}")
     if zahl["an_menschen"]:

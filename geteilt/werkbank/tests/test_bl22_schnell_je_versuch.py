@@ -45,8 +45,9 @@ def versuch(monkeypatch):
         laeufe.append((Path(wurzel), list(befehl), frist_s, rein))
         return antwort["code"], antwort["ausgabe"], 0.1
 
-    def voll(wurzel):
-        raise AssertionError("volle Suite im Versuch")
+    def voll(wurzel, stack="python"):  # Welle S98 (Kit-BL-697): einmal, erst nach der grünen Abnahme
+        laeufe.append((Path(wurzel), ["voll"], None, None))
+        return 0, "1 passed", 0.1
 
     monkeypatch.setattr(bau.lmrest, "auftrag",
                         lambda *a, **k: SimpleNamespace(text="", ausgabe_token=1, stopgrund="stop"))
@@ -70,7 +71,8 @@ def test_versuch_prueft_nur_die_tests_der_geaenderten_dateien(tmp_path, versuch)
     _testdateien(tmp_path, "test_rechner.py", "test_alt.py")
     with pytest.raises(_Halt):
         bau._versuch(_lauf(tmp_path, ["src/rechner.py"]), bau._Versuch(1, None), "t", ROT, "u")
-    assert len(laeufe) == 1
+    # Welle S98 (Kit-BL-697): danach die volle Suite, weil test_alt.py in diesem Versuch noch nicht lief
+    assert len(laeufe) == 2 and laeufe[1][1] == ["voll"]
     wurzel, befehl, frist_s, rein = laeufe[0]
     # K30: die Tests der geänderten Dateien laufen in der Wegwerf-Kopie (bausteine.kopie)
     assert wurzel != tmp_path and wurzel.name.startswith("werkbank-kopie-")
@@ -92,10 +94,10 @@ def test_rot_dort_ist_ein_gescheiterter_versuch_mit_der_ausgabe(tmp_path, versuc
     assert v.ausgabe == antwort["ausgabe"]
 
 
-def test_ohne_testdatei_zur_aenderung_kein_weiterer_lauf(tmp_path, versuch):
-    """Nie `pytest` ohne Dateien: das wäre die volle Suite."""
+def test_ohne_testdatei_zur_aenderung_nur_die_volle_suite(tmp_path, versuch):
+    """Bis Welle S98 lief hier nichts; dass eine Stufe einen anderen Test bricht, zeigte sich erst vor der nächsten."""
     laeufe, _ = versuch
     _testdateien(tmp_path, "test_alt.py")
     with pytest.raises(_Halt):
         bau._versuch(_lauf(tmp_path, ["src/rechner.py"], ["src/neu.py"]), bau._Versuch(1, None), "t", ROT, "u")
-    assert laeufe == []
+    assert [befehl for _, befehl, _, _ in laeufe] == [["voll"]]

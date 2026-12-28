@@ -13,7 +13,7 @@ Regeln:
 - pytest: Jede Testfunktion heißt test_… und prüft mit assert oder pytest.raises.
 - Prüfe, was die Aufgabe zusagt: Namen, Werte, Texte und Fehlerfälle, die dort stehen. Erfinde nichts dazu.
 - Kein skip, kein xfail. Dateien schreibst du nur unter tmp_path.
-- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
+- Die Module unter src/ werden direkt importiert, etwa import rechner für src/rechner.py. Eine Fixture, die der Test braucht, schreibt er selbst; aus einer conftest.py nimmt er nur, was unter DATEIEN steht."""
 
 
 def _auftrag(**zaun):

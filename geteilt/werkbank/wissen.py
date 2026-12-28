@@ -38,7 +38,7 @@ INDEX = "index.md"
 TEILE = ("Regel", "Beispiel", "Nicht so")
 HOECHSTENS = 3
 GRENZE_KARTE_TOKEN = 1500
-GRENZE_ANFRAGE_TOKEN = 4500
+GRENZE_ANFRAGE_TOKEN = 4800  # drei volle Karten samt der Überschrift; mit 4500 fiel die dritte um 5 Token weg (S98)
 BEISPIEL_PRAEFIX = "WERKZEUG_"
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 _ZEILE = re.compile(r"^\|(.*)\|$")
@@ -169,7 +169,8 @@ def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""
     Treffer im Titel, zusammen höchstens HOECHSTENS. Ohne titel zählen nur die Punkte. Eine Karte, mit der der
     Abschnitt (abschnitt) über grenze (Vorgabe GRENZE_ANFRAGE_TOKEN) käme, fällt aus, und die nächste wird versucht.
     Passt datei, der Pfad der Stufe, zu einem Muster aus NACH_ORDNER, gibt es nur dessen Karten, die erste immer
-    (Welle S92). Ohne Karten der Sprache keine; WissenFalsch aus index."""
+    (Welle S92). Den letzten Platz bekommt nur eine Karte mit einem Stichwort in der Stufe oder zweien im Auftrag
+    (Welle S98, Kit-BL-698). Ohne Karten der Sprache keine; WissenFalsch aus index."""
     grenze = GRENZE_ANFRAGE_TOKEN if grenze is None else grenze
     karten, nur = index(sprache), _nach_ordner(sprache, datei)
     if nur:
@@ -178,8 +179,9 @@ def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""
     rang = sorted(((im_titel(k, titel), punkte(k, auftrag, stufe), i, k) for i, k in enumerate(karten)
                    if k not in vorne), key=lambda t: (-t[0], -t[1], t[2]))
     gewaehlt = []
+    schwach = {k.datei for oben, wert, _, k in rang if not oben and wert < 2}
     for karte in vorne + [k for oben, wert, _, k in rang if oben or wert > 0]:
-        if len(gewaehlt) >= HOECHSTENS:
+        if len(gewaehlt) >= HOECHSTENS or len(gewaehlt) == HOECHSTENS - 1 and karte.datei in schwach:
             break
         kandidat = gewaehlt + [(karte, lesen(sprache, karte))]
         if bauauftrag.schaetze(abschnitt(kandidat, sprache)) <= grenze:
@@ -257,7 +259,8 @@ def abschnitt(karten, sprache, praefix_des_projekts=None, fremd=()):
     teile = [f"\n=== WISSEN ===\nSo programmiert dieses Projekt in {name}: die Karten unten, gewählt nach den "
              "Stichworten dieser Stufe und des Auftrags. Halte dich an sie, wo sie deine Stufe betreffen; die Regeln "
              "oben und die Schnittstelle im Auftrag gehen vor.\n"]
-    if praefix_des_projekts and praefix_des_projekts != BEISPIEL_PRAEFIX:
+    if (praefix_des_projekts and praefix_des_projekts != BEISPIEL_PRAEFIX
+            and any(BEISPIEL_PRAEFIX in text for _, text in karten)):  # Welle S98 (Kit-BL-698): nur, wo es vorkommt
         teile.append(f"Die Umgebungsvariablen dieses Projekts beginnen mit {praefix_des_projekts}.\n")
     if fremd:
         teile.append("Die Beispiele stammen aus einer anderen App. Diese Dateien daraus gibt es hier nicht, binde sie "

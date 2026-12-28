@@ -58,6 +58,8 @@ def test_team_artefakte_und_bestand_bleiben_ungenannt(tmp_path):
         "beutebuch.md", "backlog.md", "roadmap-skizzen.md",
         "team-kaskade-3-thema.md", "kaskade-3-abschluss.md",
         "ermittlungsakten/AX-1.md", "kit-meldungen/entwurf.md",
+        # Kit-BL-697: Was plan und aushaertung schreiben, stand in jedem Abschlussbericht als fremde Datei
+        "diagramm.md", "team-kaskade-3-thema/sequenz.sh", "team-kaskade-3-thema/sequenz.ps1",
         "gestaltungsvertrag.md", "pruefen/regeln.py"])
     treffer = schreibzone.befunde(str(wurzel), "plans/",
                                   ["gestaltungsvertrag.md"], [])

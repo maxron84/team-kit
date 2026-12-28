@@ -144,9 +144,11 @@ def _pruefe_knoten(knoten, echt, eigen, im_dienst, falsch):
         _pruefe_knoten(kind, echt, eigen, weiter, falsch)
 
 
-def erfundene_felder(test, wurzel):
+def erfundene_felder(test, wurzel, dazu=""):
     """Die Namen einer Attrappe im Test, die die echte Antwort nicht hat (siehe oben), sortiert; leer ohne echte
-    Antwort im Projekt, ohne solche Namen oder wenn der Test kein Python ist."""
+    Antwort im Projekt, ohne solche Namen oder wenn der Test kein Python ist. Ein Name, der in dazu steht (die Anfrage
+    mit Aufgabe und Dateien), ist nicht erfunden (Welle S98, Kit-BL-698): Ein neues eigenes Feld steht noch nicht im
+    Code, und der Test war nach drei Versuchen verworfen."""
     echt = echte_felder(wurzel)
     if not echt:
         return []
@@ -156,7 +158,7 @@ def erfundene_felder(test, wurzel):
         return []
     falsch = set()
     _pruefe_knoten(baum, echt, code_texte(wurzel), False, falsch)
-    return sorted(falsch)
+    return sorted(n for n in falsch if not re.search(rf"(?<!\w){re.escape(n)}(?!\w)", dazu))
 
 
 def kurz(wurzel, zeichen=2500):
@@ -167,9 +169,9 @@ def kurz(wurzel, zeichen=2500):
     return text if len(text) <= zeichen else text[:zeichen] + "\n… (gekürzt)"
 
 
-def fehler(test, wurzel):
+def fehler(test, wurzel, dazu=""):
     """Der Satz für den Testschreiber, wenn eine Attrappe Felder nutzt, die der Dienst nicht schickt; sonst leer."""
-    falsch = erfundene_felder(test, wurzel)
+    falsch = erfundene_felder(test, wurzel, dazu)
     if not falsch:
         return []
     return [f"Die Attrappe antwortet mit Feldern, die die echte Antwort im Auftrag nicht hat: {', '.join(falsch)}. "

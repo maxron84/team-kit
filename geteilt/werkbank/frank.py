@@ -19,6 +19,7 @@ import jsteile
 import kitpfade
 import phpteile
 import dartteile
+import projektregeln
 import teile
 import testdatenbank
 import wege
@@ -306,6 +307,7 @@ def plan_text(f, aendern, lesen, wurzel=None):
     namen = ort_namen(f["block"])
     frei = [p for p in aendern if _TESTDATEI.fullmatch(p)]  # Welle S70 (Kit-BL-567)
     zusatz = ""
+    vorgaben = projektregeln.fuer_frank(wurzel) if wurzel is not None else ""  # Welle S98 (Kit-BL-689)
     if wurzel is not None:
         wurzel = Path(wurzel)
         inhalte = {p: (wurzel / p).read_text(encoding="utf-8", errors="replace") for p in aendern
@@ -331,7 +333,7 @@ def plan_text(f, aendern, lesen, wurzel=None):
             f"## Stufe 1: {f['titel']} ({f['hm']})\n\n"
             "Behebe den Fund unten im Code. Der Abnahmetest zeigt den Fehler: Er schlägt jetzt fehl und wird mit "
             "dem Fix grün. Alle anderen Tests bleiben grün.\n\n"
-            f"{f['block']}\n\n"
+            f"{f['block']}\n\n{vorgaben}"
             f"{ZAUN}bauauftrag\n{zaun}abnahme: {f['reproducer']}\n{ZAUN}\n{zusatz}")
 
 
@@ -573,18 +575,17 @@ Regeln:
 - Kein skip, kein xfail. Dateien schreibst du nur unter tmp_path.
 - Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, ersetzt der Test beide mit monkeypatch durch Attrappen.
 - Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft (Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.
-- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures stehen in tests/conftest.py."""
+- Die Module unter src/ werden direkt importiert, etwa import rechner für src/rechner.py. Eine Fixture, die der Test braucht, schreibt er selbst; aus einer conftest.py nimmt er nur, was unter DATEIEN steht."""
 
 # Welle S8c2 (BL-385): in einem Bash-Projekt bleibt der Reproducer-Test pytest und ruft die Skripte als Prozess auf.
 TESTSCHREIBER_BASH = (TESTSCHREIBER.replace("eines Python-Projekts", "eines Bash-Projekts")
-                      .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                               "stehen in tests/conftest.py.",
+                      .replace(abnahmetest.MODULE_SATZ,
                                "- Die Skripte unter src/ ruft der Test als Prozess auf: WURZEL = "
                                "Path(__file__).resolve().parents[1], dann subprocess.run([\"bash\", str(WURZEL / "
                                "\"src\" / \"<name>.sh\"), ...], capture_output=True, text=True). Programme wie "
                                "apt oder sudo ersetzt er durch Attrappen in einem Ordner unter tmp_path, den er vorn "
-                               "in PATH setzt, oder über die Umgebungsvariablen, die der Fund nennt. Die Fixtures "
-                               "stehen in tests/conftest.py."))
+                               "in PATH setzt, oder über die Umgebungsvariablen, die der Fund nennt. Eine Fixture, "
+                               "die er braucht, schreibt er selbst."))
 
 
 # Welle S75c (Kit-BL-395): in einem JavaScript-Projekt bleibt der Reproducer-Test pytest und ruft den Code über die
@@ -595,8 +596,7 @@ TESTSCHREIBER_JS = (TESTSCHREIBER.replace("eines Python-Projekts", "eines JavaSc
                              "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
                     .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft (Abschnitt "
                              "SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
-                    .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                             "stehen in tests/conftest.py.", abnahmetest.REGELN_BRUECKE))
+                    .replace(abnahmetest.MODULE_SATZ, abnahmetest.REGELN_BRUECKE))
 
 
 # Welle S84a (Kit-BL-582): ebenso in einem PHP-Projekt, nach den Regeln des Abnahmetests (abnahmetest.REGELN_PHP); nur
@@ -611,8 +611,7 @@ TESTSCHREIBER_PHP = (TESTSCHREIBER.replace("eines Python-Projekts", "eines PHP-P
                               "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
                      .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft "
                               "(Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
-                     .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die Fixtures "
-                              "stehen in tests/conftest.py.", abnahmetest.REGELN_PHP)
+                     .replace(abnahmetest.MODULE_SATZ, abnahmetest.REGELN_PHP)
                      .replace(OHNE_DATENBANK, FUND_OHNE_DATENBANK))
 
 
@@ -622,8 +621,7 @@ TESTSCHREIBER_FLUTTER = (TESTSCHREIBER.replace("eines Python-Projekts", "eines F
                                   "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
                          .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft "
                                   "(Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
-                         .replace("- Die Module unter src/ werden direkt importiert, etwa import bausteine; die "
-                                  "Fixtures stehen in tests/conftest.py.", abnahmetest.REGELN_FLUTTER)
+                         .replace(abnahmetest.MODULE_SATZ, abnahmetest.REGELN_FLUTTER)
                          .replace("Zeichen für Zeichen aus der Aufgabe", "Zeichen für Zeichen aus dem Abschnitt DIE "
                                   "APP, aus DATEIEN oder aus dem Fund (\"Neue Aufgabe\" und \"Hinzufügen\" oben sind "
                                   "nur Beispiele)"))
@@ -690,7 +688,7 @@ def _urteil(erg, block=""):
 _SUCHT = re.compile(r"AssertionError: (?:(?:das Feld )?„([^\n]+?)“(?: bei „([^\n]+?)“)? ist nicht zu sehen|"
                     r"kein Haken, Schalter oder Knopf zur Wahl bei „([^\n]+?)“); (zu sehen[^\n]*)")
 _GRIFFE = frozenset({"druecke", "halte", "tippe", "bestaetige", "wische", "ziehe", "rolle", "zeigt", "schalte", "haken",
-                     "aktiv", "stil", "feld", "fehler"})
+                     "aktiv", "stil", "lage", "feld", "fehler"})
 _SCHRITTE = re.compile(r"^- \*\*Reproschritte\*\*:.*?(?=^- \*\*|\Z)", re.M | re.S)
 _VON_FLUTTER = frozenset({"OK", "Cancel", "Abbrechen", "Back", "Zurück", "Close", "Schließen", "Show menu",
                           "Menü anzeigen", "Open navigation menu", "Navigationsmenü öffnen"})
@@ -1116,7 +1114,8 @@ def _behebe(wurzel, hm):
     if code != 0:
         return code, f"{hm}: nicht behoben (bau Exit {code}); der Auftrag bleibt in {plan}"
     try:
-        suite, ausgabe, _ = bausteine.smoke_test(wurzel)
+        # Welle S98 (Kit-BL-697): der Bau fuhr sie gerade für diesen Stand, dann nicht noch einmal
+        suite, ausgabe, _ = (0, "", 0) if bau.gemerkt(wurzel) else bausteine.smoke_test(wurzel)
     except BaseException:  # K30: bricht die Suite ab (Strg+C), ist der Fix zurückgenommen
         bausteine.git(wurzel, "reset", "-q", "--hard", vorher)
         raise

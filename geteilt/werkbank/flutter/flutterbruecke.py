@@ -90,6 +90,8 @@ welcher:
     a.haken("Milch") → ob er gesetzt ist   a.feld(name) → der Text im Feld   a.fehler(name) → die Meldung darunter
     a.aktiv(was) → ob man es drücken kann   a.kopiert() → der Text, den die App zuletzt kopierte
     a.stil(was) → {"durchgestrichen": …, "fett": …, "farbe": "#RRGGBB", …}   a.bild("pfad.png")
+    a.lage(was) → {"links": …, "oben": …, "rechts": …, "unten": …, "breite": …, "hoehe": …} in Punkten, bei einem Knopf
+        die ganze Fläche, auf die man tippt; a.lage("Milch", haken=True) → der Haken in dieser Zeile
 
 Ist etwas nicht zu sehen, das der Test drücken will, oder reagiert dort nichts, ist das ein AssertionError; er sagt, was
 zu sehen ist. Wirft der Code dabei eine Ausnahme oder passt etwas nicht auf den Bildschirm (Ueberlauf), kommt
@@ -1352,6 +1354,12 @@ class App:
     def stil(self, was, bei=None, nr=None):
         """Wie der Text aussieht: durchgestrichen, unterstrichen, fett, kursiv, groesse, farbe."""
         return self._tu("stil", was=was, bei=bei, nr=nr)
+
+    def lage(self, was, bei=None, nr=None, haken=False):
+        """Wo es steht und wie groß es ist: links, oben, rechts, unten, breite und hoehe in Punkten; bei einem Knopf die
+        ganze Fläche zum Tippen, bei einem Feld das ganze Feld, sonst der Text. Mit haken=True der Haken oder Schalter
+        in der Zeile mit diesem Text (Welle S98, Kit-BL-690)."""
+        return self._tu("lage", was=was, bei=bei, nr=nr, haken=True if haken else None)
 
     def feld(self, name):
         """Der Text in einem Feld."""

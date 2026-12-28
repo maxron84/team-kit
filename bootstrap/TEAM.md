@@ -845,9 +845,10 @@ Akte und committet selbst; das Kit prüft danach am Diff.
   bei der CLI.
 - **Wer weitergibt:** Scheitert Franks Fix, gibt das Programm den Fund selbst
   an Axel (nach einem Fix-Plan an dich) — es gibt keinen Versuchszähler. Exit 7
-  des Programms („auch in Teilen ohne Antwort“) heißt bei Frank und Axel: Der
-  Fund geht an dich (Exit 46, die Fix-Phase nimmt den nächsten). Bei Harry und
-  Marv zählt der Sweep als gelaufen, der Abschlussbericht nennt den Punkt.
+  des Programms („auch in Teilen ohne Antwort“, bei Axel auch eine Akte, die
+  zweimal nicht in Form war) heißt bei Frank und Axel: Der Fund geht an dich
+  (Exit 46, die Fix-Phase nimmt den nächsten). Bei Harry und Marv zählt der
+  Sweep als gelaufen, der Abschlussbericht nennt den Punkt.
   Erreicht das Programm das Modell nicht, pausiert der Lauf (Exit 42).
 - **Die Pfade:** Die Werkbank des Kits (unten, `install --lokal`) nimmt die
   Ordner und Dateien aus `{{KONFIG}}` (`TEAM_PRODUKTIVCODE`, `TEAM_TEST_ORDNER`,
