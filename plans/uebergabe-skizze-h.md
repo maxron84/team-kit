@@ -775,6 +775,40 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
+
+Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende
+Erkenntnisse extrahieren und so dann löschen, auf meine weiteren Anweisungen warten, ich bin noch maximal 30 Minuten
+erreichbar.“ Gelöscht um 16:41: 23 Commits ohne Ablage im Netz, dazu die Werkstatt der Brücke unter `~/.cache`. Zum
+Nachstellen liegt eine Kopie im Zwischenspeicher von Claude, bis die Fixes belegt sind; ein Neustart löscht sie.
+
+| | Kaskade 1 | Kaskade 2 |
+|---|---|---|
+| Auftrag | eintragen, abhaken, wieder aufmachen, löschen; bleibt gespeichert | das Gebaute auf Mobile First anpassen |
+| Plan | 17 min 37 s, 4 Stufen, Exit 47 | 8 min 27 s, 1 Stufe, Exit 7 |
+| Bau | 65 s, jede Stufe im ersten Versuch | keiner |
+| Harry und Marv | 14 min 18 s, kein Fund; einen Fehlalarm verwarf die Gegenprobe | keine |
+| Ende | Handabnahme A | Auftrag zurückgenommen |
+| Strom | 0,18 kWh | 0,043 kWh |
+
+Mit den Gesprächen waren es 57 Minuten auf der Karte, 0,32 kWh, rund 11 Cent.
+
+**Was gut ging.** Die Regel aus Welle S95 griff eine Viertelstunde nach dem Update: „Ändere die Specs: Mobile First statt
+Web.“ stand nach anderthalb Minuten in `AGENTS.md`, committet, und der Berater fragte mit A und B, ob die nächste Kaskade
+das Gebaute anpasst. Der Owner wählte A.
+
+**Was schiefging.** Er bekam es trotzdem nicht (`BL-690`). Der Entwurf der Seite war richtig, das zeigen zwei Bilder aus
+der Brücke, vorher und nachher. Aber die Brücke kann nicht sagen, wo etwas steht und wie groß es ist; die Abnahmetests
+waren deshalb schon ohne den Umbau grün, `plan` hielt an, und `stand` führte den Berater zum falschen Schluss, dass alles
+schon steht. Er empfahl, den Auftrag zurückzunehmen, und der Owner vertraute ihm. In Kaskade 1 legte VSCodium während des
+Plans eine Datei ins Projekt, das hielt die Kaskade 26 Minuten auf, und die Aushärtung tippte der Owner von Hand
+(`BL-691`). Dazu zwei kleinere Funde: Ausprobiert hat er die App fürs Handy zuerst im breiten Browser, und vom virtuellen
+Handy sagte ihm der Berater nichts (`BL-692`); und `plan` schreibt die Prüfpunkte, bevor feststeht, ob der Plan hält
+(`BL-693`). Eine Nachricht des Beraters in Kaskade 1 war auf Englisch, ohne Folgen.
+
+Offen bleibt, was nur ein weiteres Feld in Flutter zeigen kann: Frank und Axel hatten hier nichts zu tun, und ein echtes
+Handy am Kabel ist weiter nie gefahren.
+
 ## S95 — Was ab jetzt gelten soll, steht danach in den Vorgaben (gebaut am 2026-12-28)
 
 Nach dem Update auf S94 lief die App auf dem virtuellen Handy des Owners. Seine Worte danach, wörtlich und in der
