@@ -62,6 +62,7 @@ import lmzeiten
 import meldung
 import openrouter
 import strom
+import zugleich
 from modellwahl import MODELL_GROSS
 
 PORT = 1235
@@ -485,6 +486,12 @@ def verdichtung(nachrichten):
             and _inhalt(letzte.get("content")).lstrip().startswith(VERDICHTUNG))
 
 
+def hat_bild(nachrichten):
+    """Ob eine Nachricht des Gesprächs ein Bild trägt (Welle S96, Kit-BL-694)."""
+    return any(isinstance(teil, dict) and "image" in str(teil.get("type")) for n in nachrichten if isinstance(n, dict)
+               and isinstance(n.get("content"), list) for teil in n["content"])
+
+
 class _Vermittler(http.server.BaseHTTPRequestHandler):
     """Reicht jede Anfrage an ziel weiter und die Antwort Stück für Stück zurück (K30). Mit datei hält er jede
     Anfrage an .../chat/completions samt Antwort dort fest (eintrag, angehängt). Einen Rumpf in Stücken
@@ -503,6 +510,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     wurzel = None
     fahrer = None  # Kit-BL-463: der Fahrer des Beraters (Fahrer), sonst nichts davon
     gespraech = None  # Welle S91 (Kit-BL-422): bucht den Strom seiner Antworten (strom.Gespraech), nur lokal
+    halter = None  # Welle S96 (Kit-BL-694): hält das Modell für jede Anfrage bereit (_Halter.rein)
     gemeldet = set()
     zustand: ClassVar[dict] = {"leer": False, "hinweise": []}
     sperre = threading.Lock()
@@ -784,9 +792,12 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         name = "OpenRouter" if self.schluessel else lmsteuerung.HOSTER_NAME
         gesendet = time.monotonic()
         # Welle S91 (Kit-BL-422): erst hier; die Zeit in _halten gehört dem Lauf, und der bucht selbst
-        gespraech = self.gespraech if anfrage is not None and self.command == "POST" else None
+        gespraech, halter = (self.gespraech, self.halter) if anfrage is not None and self.command == "POST" else (
+            None, None)
         if gespraech:
             gespraech.rein()
+        if halter:  # Welle S96 (Kit-BL-694): das Modell in der Form, die diese Anfrage braucht
+            halter.rein(hat_bild(anfrage["messages"]))
         try:
             verbindung.request(self.command, ort.path.rstrip("/") + self.path, body=koerper, headers=kopf)
             erg = verbindung.getresponse()
@@ -794,6 +805,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             verbindung.close()
             if gespraech:
                 gespraech.raus()
+            if halter:
+                halter.raus()
             sys.stderr.write(f"[consultant] {name} nicht erreichbar: {fehler}\n")
             if kopf_gesendet:
                 self._strom_fehler(f"{name} nicht erreichbar")
@@ -857,6 +870,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             verbindung.close()
             if gespraech:
                 gespraech.raus()
+            if halter:
+                halter.raus()
         if anfrage is not None and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith(
                 "/chat/completions"):
             self._melden(erg.status, auswertung(b"".join(gesammelt)), time.monotonic() - gesendet, anfrage, stufe,
@@ -1617,6 +1632,7 @@ class _Halter:
 
     def __init__(self, url, modell):
         self.url, self.modell, self.sitzung, self.anfang = url, modell, None, None
+        self.takt, self.laufend, self.bild, self.zuletzt = threading.Condition(), 0, False, 0.0  # Welle S96
         self.gestoppt = False  # Welle S53 (Kit-BL-523): ob der Austritt den Server stoppte, den das Kit gestartet hatte
 
     def __enter__(self):
@@ -1640,12 +1656,36 @@ class _Halter:
                 da = set(getattr(sitzung, "vorher", None) or ()) | set(getattr(sitzung, "benutzt", None) or ())
                 self.anfang = {"server_aus": bool(sitzung.server_gestartet), "ohne_modell": not da}
             try:
+                sitzung.bild = self.bild  # Welle S96: nach einem Lauf wieder so wie davor
                 sitzung.modell(self.modell)
             except BaseException:
                 sitzung.__exit__(*sys.exc_info())
                 raise
-            self.sitzung = sitzung
+            self.sitzung, self.zuletzt = sitzung, time.monotonic()
             return
+
+    def rein(self, bild=False):
+        """Vor jeder Anfrage des Beraters (Welle S96, Kit-BL-694): Sein Modell ist geladen, ohne den Teil für Bilder,
+        dann schreibt es doppelt so schnell, oder mit ihm, wenn das Gespräch ein Bild trägt. Nach einer Pause sieht es
+        nach, ob LM Studio es entladen hat. Geht es nicht, steht der Grund auf stderr, und die Anfrage geht weiter wie
+        bis Welle S95. Danach raus."""
+        with self.takt:
+            while self.laufend and bild != self.bild:
+                self.takt.wait()
+            if self.sitzung is not None and (bild != self.bild or not self.laufend and time.monotonic() - self.zuletzt
+                                             > zugleich.NEU_PRUEFEN_S):
+                self.sitzung.bild = bild
+                try:
+                    self.sitzung.modell(self.modell)
+                except lmsteuerung.LmStudioFehler as fehler:
+                    sys.stderr.write(f"[consultant] Modell nicht geladen: {fehler}\n")
+            self.bild, self.zuletzt = bild, time.monotonic()
+            self.laufend += 1
+
+    def raus(self):
+        with self.takt:
+            self.laufend, self.zuletzt = self.laufend - 1, time.monotonic()
+            self.takt.notify_all()
 
     def frei(self):
         sitzung, self.sitzung = self.sitzung, None
@@ -1909,6 +1949,9 @@ def lauf(wurzel, warten=_warten):
         try:
             _ansage(server, datei)
             pfad = _fahrer_anbinden(server, fahrer, wurzel)
+            klasse = getattr(server, "RequestHandlerClass", None)
+            if isinstance(klasse, type) and issubclass(klasse, _Vermittler):
+                klasse.halter = halter  # Welle S96 (Kit-BL-694)
             fenster, start = [], None
             if halter.anfang and halter.anfang.get("server_aus"):  # Welle S53 (Kit-BL-523): seit wann es aus war
                 start = datetime.now().replace(microsecond=0)

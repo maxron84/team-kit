@@ -2060,32 +2060,73 @@ Zurück: Strg+C (der Berater nennt dann, was OpenRouter gekostet hat), den
 Berater wie in Schritt 5 starten und die Context Window Size wieder auf
 `73728` stellen.
 
-**Ein anderes Modell, ein anderer Server.** Was die Werkbank auf diesem
-Rechner nimmt, zeigt:
+**Welches Modell läuft gerade?** Frag den Berater, oder sieh selbst nach:
 
 ```bash
 python3 team/werkbank/werkbank.py einstellen
 ```
 
-Es nennt Hoster, Adresse, Modell und Turbo samt Fenster, und ob ein Schlüssel
-gesetzt ist; den Schlüssel selbst zeigt es nie. Ändern geht jederzeit, für
-jedes Projekt auf diesem Rechner, etwa ein anderes Modell aus LM Studio:
+Oben steht, was die Werkbank auf diesem Rechner nimmt: Hoster, Adresse, Modell
+und Turbo samt Fenster, und ob ein Schlüssel gesetzt ist (den Schlüssel selbst
+zeigt sie nie). Darunter steht, was in LM Studio gerade wirklich geladen ist,
+etwa:
 
-```bash
-python3 team/werkbank/werkbank.py einstellen modell=NAME fenster=65536
+```text
+In LM Studio geladen: Qwen3.8 27B Gsq Rco 44k Turbo Text (lokal/qwen3.8-27b-gsq-rco-44k-turbo): 45.056 Token Fenster, bis zu 3 Anfragen zugleich, ohne den Teil für Bilder
 ```
 
-Ohne eigenen Turbo nimmt die Werkbank dann auch für den Turbo dieses Modell.
-Mit `name=` (ohne Wert) gilt wieder die Vorgabe, mit `--vorgabe` alles. Den
+Dieselbe Zeile steht am Anfang jedes Laufs. Ist das Fenster größer, als die
+Werkbank verlangt, nutzt sie es ganz.
+
+**Damit die Karte nicht wartet.** Drei Dinge macht die Werkbank dafür von
+selbst; du musst nichts einstellen:
+
+- Sie lädt ihr Modell ohne den Teil, mit dem es Bilder sieht. Der belegt 0,9 GB
+  auf der Karte, und Text schreibt das Modell ohne ihn fast doppelt so schnell
+  (gemessen auf einer RTX 5080: 111 statt 58 Token je Sekunde). Fügst du in
+  Cline ein Bild ein, lädt sie den Teil dazu: Dann dauert es ein paar Sekunden
+  länger, und dieses Gespräch läuft langsamer. Eine neue Aufgabe in Cline ist
+  wieder schnell.
+- `plan`, Harry und Marv stellen bis zu drei Fragen zugleich. Solche Zeilen
+  beginnen im Terminal mit „im Voraus:“. Was herauskommt, ist dasselbe, nur
+  früher.
+- Passt das auf deine Karte nicht, nimmt sie weniger und merkt es sich für
+  einen Tag.
+
+In LM Studio siehst du dafür einen Eintrag, der auf `-text` endet. Er ist
+dieselbe Datei unter einem zweiten Namen und braucht keinen Platz. Löschst du
+das Modell einmal ganz, lösch auch ihn, sonst bleibt der Platz belegt. Willst
+du nur eine Frage nach der anderen, setz `WERKBANK_ZUGLEICH=1` vor den Befehl.
+
+**Ein anderes Modell.** Lade es in LM Studio so, wie du es haben willst; je
+größer das Fenster (dort „Context Length“), desto besser, ab 45 000 Token
+arbeitet die Werkbank gut. Vorher beendest du den Berater mit Strg+C, denn er
+hält die Karte. Dann übernimmst du es:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen --laufendes
+```
+
+Oder du nennst nur den Namen, wie LM Studio ihn zeigt. Dann probiert die
+Werkbank selbst, wie groß das Fenster auf deiner Karte sein kann; das dauert
+rund eine Minute:
+
+```bash
+python3 team/werkbank/werkbank.py einstellen modell=NAME
+```
+
+Ein Fenster von Hand setzt du mit `fenster=65536` dahinter. Ohne eigenen Turbo
+nimmt die Werkbank auch für den Turbo dieses Modell. Mit `name=` (ohne Wert)
+gilt wieder die Vorgabe, mit `--vorgabe` alles. Das gilt für jedes Projekt auf
+diesem Rechner. Weicht Cline danach ab, sagt `einstellen` es in einer Zeile:
+Trag Model ID und Context Window Size dort so ein. Hast du beides in Cline
+schon geändert, übernimmt `einstellen --aus-cline` es von dort, nur auf diesen
+Befehl.
+
+**Ein anderer Server.** Hält etwa vLLM das Modell bereit, lädt die Werkbank
+nichts selbst: `einstellen hoster=vllm adresse=http://127.0.0.1:8000`. Einen
 Schlüssel tippst du nie in den Befehl: `werkbank.py einstellen schluessel`
-fragt ihn ab. Hält ein anderer Server das Modell bereit, etwa vLLM, lädt die
-Werkbank nichts selbst: `einstellen hoster=vllm adresse=http://127.0.0.1:8000`.
-Hast du in Cline Model ID und Context Window Size schon geändert, übernimmt
-`einstellen --aus-cline` beide, nur auf diesen Befehl. Läuft der Berater,
-beende ihn danach mit Strg+C; er startet mit den neuen Werten. Der Vermittler
-schickt dem Modell immer das Modell der Werkbank, was in Cline auch steht;
-weicht Cline ab, sagt `einstellen` es in einer Zeile. OpenRouter bleibt, wie
-es ist.
+fragt ihn ab. OpenRouter bleibt, wie es ist.
 
 **Lebenszeichen seltener.** Während eines Laufs meldet sich das Modell alle 30
 Sekunden. `WERKBANK_PULS_S` vor dem Befehl ändert das, `0` schaltet die
@@ -2115,10 +2156,9 @@ Abmelden: Nach 60 Sekunden meldet es dich ab und beendet jeden Lauf. Dann auf
 
 ### Was der Strom kostet
 
-Das lokale Modell kostet kein Geld je Anfrage, aber Strom. Seit Welle S91 misst
-das Kit ihn selbst: Die Grafikkarte zählt mit, was sie verbraucht, und die
-Werkbank liest diesen Zähler vor und nach jeder Anfrage ab. Einschalten musst
-du dafür nichts.
+Das lokale Modell kostet kein Geld je Anfrage, aber Strom. Das Kit zählt ihn
+selbst, seit Welle S97 für den ganzen Rechner und nicht nur für die
+Grafikkarte. Einschalten musst du dafür nichts.
 
 **So siehst du es.** Frag den Berater in Cline: „Was hat das an Strom gekostet?“
 Er zeigt dir die Aufstellung. Oder du fährst sie selbst, jederzeit, auch
@@ -2131,28 +2171,44 @@ python3 team/werkbank/werkbank.py strom
 Dann steht da zum Beispiel:
 
 ```text
-Strom dieses Projekts, gemessen an der Grafikkarte; 1 kWh kostet 35 Cent.
+Strom dieses Projekts, der ganze Rechner; 1 kWh kostet 35 Cent.
 
                   Zeit       Strom      Kosten
-Kaskade 1       23 min    0,14 kWh    4,7 Cent
-Kaskade 2       48 min    0,28 kWh    9,9 Cent
-Gespräche       10 min   0,060 kWh    2,1 Cent
-Zusammen    1 h 21 min    0,48 kWh   16,7 Cent
+Kaskade 1       27 min    0,16 kWh    5,5 Cent
+Kaskade 2       31 min    0,18 kWh    6,3 Cent
+Gespräche       10 min   0,068 kWh    2,4 Cent
+Zusammen    1 h 08 min    0,41 kWh   14,2 Cent
 
-Wofür: Planen 8,9 Cent, Prüfen 3,1 Cent, Gespräche 2,1 Cent, Tests schreiben 1,8 Cent, …
-Nicht dabei: der Rest des Rechners. Er braucht grob 0,1 kWh je Stunde, in der er läuft, das sind rund 3,5 Cent je Stunde.
+Wofür: Planen 6,6 Cent, Prüfen 3,1 Cent, Gespräche 2,4 Cent, Tests schreiben 1,8 Cent, …
+Woher: Grafikkarte 9,4 Cent (gemessen), Prozessor 1,9 Cent (gemessen), der Rest 2,9 Cent (gerechnet: 40 Watt für
+Mainboard, Speicher und Lüfter, dazu 10 % Verlust im Netzteil).
+Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh je Stunde,
+das sind rund 3,5 Cent.
 ```
 
 So liest du sie:
 
-- **Zeit** ist die Zeit, in der das Modell gerechnet hat, nicht die Zeit, die
-  du davor gesessen hast.
-- **Strom** ist, was die Grafikkarte in dieser Zeit verbraucht hat. Unter Last
-  sind das bei einer großen Karte rund 0,35 kWh je Stunde.
-- **Kosten** ist Strom mal Preis: 0,28 kWh mal 35 Cent sind 9,9 Cent.
+- **Zeit** ist die Zeit, in der das Kit gearbeitet hat: das Modell, die Tests
+  und die Probe deiner App. Die Zeit, in der es auf dich wartet, zählt nicht.
+- **Strom** ist, was der ganze Rechner in dieser Zeit aus der Steckdose zog.
+- **Kosten** ist Strom mal Preis: 0,18 kWh mal 35 Cent sind 6,3 Cent.
 - **Gespräche** ist alles, was du mit dem Berater in Cline schreibst.
-- **Der Rest des Rechners** (Prozessor, Bildschirm, Netzteil) hat keinen
-  Zähler, den das Kit lesen kann. Darum steht er nur grob darunter.
+- **Woher** sagt dir, wer den Strom brauchte. Die Grafikkarte zählt ihn selbst.
+  Der Prozessor sagt ihn auch, wenn er es ohne root darf (die meisten von AMD
+  mit eingebauter Grafik); sonst rechnet das Kit ihn aus seiner Auslastung, und
+  dann steht das da. Für den Rest gibt es keinen Zähler, darum ist er gerechnet.
+
+**Genauer mit einem Messgerät.** Hast du eins für die Steckdose, etwa aus dem
+Baumarkt, dann rechnet das Kit den Rest für genau deinen Rechner. Steck den
+Rechner hinein, lass nichts laufen, lies die Watt ab und sag dem Berater: „Mein
+Messgerät zeigt 85 Watt.“ Oder von Hand, es dauert höchstens eine halbe Minute:
+
+```bash
+python3 team/werkbank/werkbank.py strom steckdose 85
+```
+
+Das gilt für diesen Rechner, in jedem Projekt, und zählt auch für alles, was
+schon gelaufen ist. Ohne Messgerät brauchst du nichts zu tun.
 
 **Dein Preis.** Vorgegeben sind 35 Cent je kWh. Was du wirklich zahlst, steht
 auf deiner Stromrechnung („Arbeitspreis“). Sag dem Berater: „Mein Strom kostet
@@ -2168,12 +2224,14 @@ Der Preis gilt für dieses Projekt und steht in `werkbank.toml` unter
 
 **Wo du es noch siehst.** Ist eine Kaskade fertig, sagt dir der Berater in
 einem Satz, was sie gekostet hat. Und jeder Commit, den `bau` macht, trägt am
-Ende eine Zeile wie `Werkbank-Strom: 3.42 Wh (nur die Karte)`.
+Ende eine Zeile wie `Werkbank-Strom: 5.02 Wh (der ganze Rechner, die Karte
+davon 3.46 Wh)`.
 
 **„Nicht gemessen: 40 Läufe.“** Das steht da, wenn Läufe älter sind als die
 Messung, wenn deine Karte ihren Strom nicht zählt (das können nur Karten von
-NVIDIA) oder wenn das Modell auf einem anderen Rechner läuft. Geraten wird
-nichts.
+NVIDIA) oder wenn das Modell auf einem anderen Rechner läuft. Steht da „Nur die
+Grafikkarte zählen 12 Einträge“, sind sie von vor Welle S97: Damals maß das Kit
+nur sie.
 
 ## 8. Wenn etwas hakt
 

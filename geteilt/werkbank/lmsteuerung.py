@@ -13,6 +13,8 @@ import urllib.request
 from pathlib import Path
 
 import einstellungen
+import ladung
+import meldung
 import strom
 from modellwahl import MODELL_128K, MODELL_TURBO, MODELL_GROSS
 
@@ -105,25 +107,25 @@ def angebotene_modelle(url):
     return angebot
 
 
-def geladene_modelle(lms):
+def geladene(lms):
+    """Was LM Studio geladen hat, als {Name: Eintrag aus lms ps --json}. Der Name ist der, unter dem die Werkbank das
+    Modell kennt: sein identifier, wenn er einer ihrer eigenen ist (ein Zwilling, Welle S96), sonst sein modelKey."""
     try:
         daten = json.loads(_lms(lms, "ps", "--json") or "[]")
     except json.JSONDecodeError:
-        return []
-    return [e["modelKey"] for e in daten if isinstance(e, dict) and e.get("modelKey")]
+        return {}
+    return {e["identifier"] if e.get("identifier") in FENSTER else e["modelKey"]: e
+            for e in (daten if isinstance(daten, list) else []) if isinstance(e, dict) and e.get("modelKey")}
+
+
+def geladene_modelle(lms):
+    return list(geladene(lms))
 
 
 def fenster(lms, schluessel):
     """`contextLength` des geladenen Modells `schluessel` aus `lms ps --json`, sonst None."""
-    try:
-        daten = json.loads(_lms(lms, "ps", "--json") or "[]")
-    except json.JSONDecodeError:
-        return None
-    for eintrag in daten if isinstance(daten, list) else []:
-        if isinstance(eintrag, dict) and eintrag.get("modelKey") == schluessel:
-            wert = eintrag.get("contextLength")
-            return wert if isinstance(wert, int) and not isinstance(wert, bool) else None
-    return None
+    wert = geladene(lms).get(schluessel, {}).get("contextLength")
+    return wert if isinstance(wert, int) and not isinstance(wert, bool) else None
 
 
 def _fenster_pruefen(lms, schluessel):
@@ -131,6 +133,8 @@ def _fenster_pruefen(lms, schluessel):
     if gebraucht is None:
         return
     gefunden = fenster(lms, schluessel)
+    if gefunden is not None and gefunden > gebraucht:  # Welle S96 (Kit-BL-696): mehr da als verlangt, also nutzen
+        FENSTER[schluessel] = gefunden
     if gefunden is None or gefunden < gebraucht:
         gefunden_text = "nicht gemeldet" if gefunden is None else str(gefunden)
         raise LmStudioFehler(
@@ -138,17 +142,74 @@ def _fenster_pruefen(lms, schluessel):
             "in LM Studio entladen oder mit dem festen Eintrag laden")
 
 
-def laden(lms, schluessel, leerlauf_s=None):
+def laden(lms, schluessel, leerlauf_s=None, form=None):
     """Laedt ausdruecklich; gibt die Sekunden zurueck. Mit leerlauf_s entlaedt LM Studio das Modell selbst, wenn es
-    so viele Sekunden keine Anfrage bekam (--ttl, K26)."""
+    so viele Sekunden keine Anfrage bekam (--ttl, K26). form (ladung.Form, Welle S96) sagt, wie geladen wird; ohne sie
+    der Eintrag, wie er ist."""
     start = time.monotonic()
+    was, *angaben = form.argumente(schluessel) if form is not None else [schluessel]
     with strom.messen():  # Welle S91 (Kit-BL-422)
-        _lms(lms, "load", schluessel, "--yes", *(["--ttl", str(leerlauf_s)] if leerlauf_s else []))
+        _lms(lms, "load", was, "--yes", *angaben, *(["--ttl", str(leerlauf_s)] if leerlauf_s else []))
     return time.monotonic() - start
+
+
+def formen(lms, schluessel, bild=False):
+    """Wie die Werkbank schluessel laden kann, die beste Art zuerst (ladung.formen, Welle S96): der Turbo mit mehreren
+    Anfragen zugleich, das Modell fuer grosse Anfragen und den Berater mit einer und dem ganzen Fenster."""
+    if schluessel not in (MODELL_TURBO, MODELL_GROSS):
+        return [ladung.Form(schluessel)]
+    return ladung.formen(lms, schluessel, FENSTER[schluessel],
+                         ladung.plaetze_soll() if schluessel == MODELL_TURBO else 1, MODELL_TURBO, bild)
 
 
 def entladen(lms, schluessel):
     _lms(lms, "unload", schluessel)
+
+
+def sprachmodelle(lms):
+    """geladene ohne die Modelle, die nur Text in Zahlen verwandeln (embedding)."""
+    return {n: e for n, e in geladene(lms).items() if e.get("type", "llm") == "llm"}
+
+
+def was_laeuft(url=None):
+    """Was gerade geladen ist, je Modell ein Satz für den Menschen (Welle S96, Kit-BL-696); leer, wenn nichts geladen
+    ist, None, wenn der Server nicht läuft. Lädt und startet nichts."""
+    url = url or os.environ.get("WERKBANK_URL") or VORGABE_URL
+    if not erreichbar(url):
+        return None
+    try:
+        if HOSTER != "lmstudio":
+            return [ladung.satz({"modelKey": n, "contextLength": f, "parallel": ladung.plaetze_soll()})
+                    for n, f in angebotene_modelle(url).items()]
+        return [ladung.satz(e) for e in sprachmodelle(finde_lms()).values()]
+    except LmStudioFehler:
+        return None
+
+
+def laufendes():
+    """Für einstellen --laufendes (Kit-BL-696): (Name, Fenster) des Modells, das der Mensch in LM Studio geladen hat.
+    Wirft LmStudioFehler mit dem Satz für ihn, wenn es keines oder mehrere gibt."""
+    if HOSTER != "lmstudio":
+        da = angebotene_modelle(os.environ.get("WERKBANK_URL") or VORGABE_URL)
+    else:
+        da = {n: e.get("contextLength") for n, e in sprachmodelle(finde_lms()).items()}
+    if not da:
+        raise LmStudioFehler(f"In {HOSTER_NAME} ist kein Modell geladen. Lade dort das, mit dem die Werkbank arbeiten "
+                             "soll, dann noch einmal")
+    if len(da) > 1:
+        raise LmStudioFehler(f"In {HOSTER_NAME} sind mehrere Modelle geladen: {', '.join(sorted(da))}. Entlade alle "
+                             "bis auf das, mit dem die Werkbank arbeiten soll, oder nenne es: modell=<Name>")
+    return next(iter(da.items()))
+
+
+def fenster_suchen(name):
+    """Für einstellen (Kit-BL-696): das größte Fenster, mit dem name ganz auf die Karte passt, durch Laden gefunden
+    (ladung.groesstes_fenster); None, wenn es keines gab. Vorher entlädt es, was die Werkbank geladen hat."""
+    if HOSTER != "lmstudio":
+        return angebotene_modelle(os.environ.get("WERKBANK_URL") or VORGABE_URL).get(name)
+    schluss()
+    with Sitzung() as sitzung:
+        return ladung.groesstes_fenster(sitzung.lms, name, laden, entladen)
 
 
 def sperrdatei():
@@ -268,6 +329,8 @@ class Sitzung:
         self.zurueck = []
         self._sperre = None
         self._abbruch = False
+        self.bild = False  # Welle S96: ob die nächste Anfrage ein Bild trägt; dann lädt modell den Teil für Bilder mit
+        self._gesagt = set()  # und welches Modell schon auf dem Bildschirm steht
 
     @property
     def lms(self):
@@ -357,18 +420,28 @@ class Sitzung:
                                      f"{', '.join(sorted(angebot)) or 'nichts'}: Starte ihn mit diesem Modell oder "
                                      "stelle die Werkbank um (werkbank.py einstellen modell=<Name>)")
             gebraucht, gemeldet = FENSTER.get(schluessel), angebot[schluessel]
+            if gebraucht and gemeldet and gemeldet > gebraucht:  # Welle S96 (Kit-BL-696): nutzen, was da ist
+                FENSTER[schluessel] = gemeldet
             if gebraucht and gemeldet is not None and gemeldet < gebraucht:
                 raise LmStudioFehler(f"Fenster von {schluessel} zu klein: {HOSTER_NAME} nennt {gemeldet}, gebraucht "
                                      f"{gebraucht} (werkbank.py einstellen fenster=<Zahl>)")
             return 0.0
-        geladen = geladene_modelle(self.lms)
-        if schluessel in geladen:
+        arten = formen(self.lms, schluessel, self.bild)
+        geladen = geladene(self.lms)
+        if schluessel in geladen and self._passt(geladen[schluessel], arten):
             self._fenster(schluessel)
+            if not arten[0].schlicht:
+                self._sagen(schluessel, geladen[schluessel], "schon geladen")
             return 0.0
         for anderes in list(self.benutzt):
-            if anderes != schluessel and anderes in geladen:
+            if anderes in geladen:  # Welle S96: auch dasselbe Modell, wenn es in einer schwächeren Form da ist
                 entladen(self.lms, anderes)
             self.benutzt.remove(anderes)
+        if schluessel in geladen and schluessel in self.vorher:  # von Hand geladen: kommt am Ende zurueck (K26)
+            entladen(self.lms, schluessel)
+            self.vorher.discard(schluessel)
+            if schluessel not in self.zurueck:
+                self.zurueck.append(schluessel)
         # Zwei grosse Modelle passen nicht auf die Karte: jedes andere geladene FENSTER-Modell weicht.
         # War es vorher geladen, kommt es beim Schlussbefehl oder bei Strg+C zurueck (K26).
         geladen = geladene_modelle(self.lms)
@@ -384,9 +457,72 @@ class Sitzung:
         if selbst:
             self.benutzt.append(schluessel)
         self._merken()
-        dauer = laden(self.lms, schluessel, LEERLAUF_S if selbst else None)
+        dauer = self._laden(schluessel, LEERLAUF_S if selbst else None, arten)
         self._fenster(schluessel)
         return dauer
+
+    def _passt(self, eintrag, arten):
+        """Ob das geladene Modell genügt: in der besten Art, die geht; mit einem Bild muss es Bilder sehen."""
+        return eintrag.get("vision") is not False if self.bild else arten[0].gilt(eintrag)
+
+    def _laden(self, schluessel, leerlauf_s, arten):
+        """Lädt in der ersten Art, die geht (Welle S96, Kit-BL-694), und sagt, was jetzt da ist. Was vorher scheiterte,
+        merkt sich ladung. Scheitert alles, kommt der letzte Fehler, mit dem Modell daneben, das den Platz nimmt."""
+        start, erster = time.monotonic(), None
+        for art in arten:
+            try:
+                laden(self.lms, schluessel, leerlauf_s, **({} if art.schlicht else {"form": art}))
+            except LmStudioFehler as fehler:
+                erster = erster or fehler
+                if art is arten[-1]:
+                    raise LmStudioFehler(f"{fehler}{self._fremd(schluessel)}") from None
+                continue
+            if erster is not None:
+                ladung.merken(schluessel, art, erster)
+            if not art.schlicht:
+                self._gesagt.discard(schluessel)
+                self._sagen(schluessel, geladene(self.lms).get(schluessel), "geladen")
+            return time.monotonic() - start
+
+    def _sagen(self, schluessel, eintrag, wie):
+        """Einmal je Sitzung und Laden: welches Modell mit welchem Fenster da ist (Kit-BL-696)."""
+        if eintrag and schluessel not in self._gesagt:
+            self._gesagt.add(schluessel)
+            meldung.info("modell", f"{wie}: {ladung.satz(eintrag)}")
+
+    def _fremd(self, schluessel):
+        """Der Satz, wenn ein Modell geladen ist, das nicht der Werkbank gehört und ihrem den Platz nimmt (Welle S96,
+        Kit-BL-696); sonst leer."""
+        try:
+            andere = {n: e for n, e in geladene(self.lms).items() if n not in FENSTER}
+        except LmStudioFehler:
+            return ""
+        if not andere:
+            return ""
+        name = next(iter(andere))
+        return (f". In LM Studio ist {ladung.satz(andere[name])} geladen; daneben passt {schluessel} nicht auf die "
+                "Karte. Entlade es dort, oder lass die Werkbank damit arbeiten: werkbank.py einstellen --laufendes "
+                "(Kit-BL-696)")
+
+    def plaetze(self, schluessel):
+        """Wie viele Anfragen zugleich das geladene Modell annimmt (Welle S96), wie LM Studio es meldet; vLLM reiht
+        selbst ein."""
+        if HOSTER != "lmstudio":
+            return ladung.plaetze_soll()
+        wert = geladene(self.lms).get(schluessel, {}).get("parallel")
+        return wert if isinstance(wert, int) and wert > 0 else 1
+
+    def abgestuerzt(self, schluessel):
+        """Nach einer Anfrage, die scheiterte (Welle S96): Ist das Modell weg, war die Karte voll. Dann merkt sich
+        ladung die nächstschwächere Art, und modell lädt sie. True, wenn es so war."""
+        if HOSTER != "lmstudio" or schluessel in geladene(self.lms):
+            return False
+        arten = formen(self.lms, schluessel, self.bild)
+        if len(arten) > 1:
+            ladung.merken(schluessel, arten[1], "das Modell fiel mitten in einer Anfrage aus")
+            meldung.warnung("modell", f"{schluessel} fiel mitten in einer Anfrage aus, die Karte war voll. Die "
+                                      "Werkbank lädt es eine Stufe kleiner und fragt noch einmal (Kit-BL-694).")
+        return True
 
     def _fenster(self, schluessel):
         """_fenster_pruefen; ist das Fenster zu klein und das Modell selbst geladen, wird es vorher entladen."""

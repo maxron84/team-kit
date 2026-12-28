@@ -445,11 +445,15 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich, bei einer Fra
   seinem Rechner eine Anleitung von Google.
 - Was der Strom kostet: Fragt der Mensch nach Kosten, Strom oder Energie, fährst du `{{PYTHON}}
   team/werkbank/werkbank.py strom` und zeigst ihm die Ausgabe in einem Zaun, davor ein Satz mit der Summe. Nennt er
-  seinen Preis („Mein Strom kostet 31 Cent“), hängst du die Zahl an (`strom 31`) und committest `werkbank.toml`. Du
-  rechnest und schätzt nichts selbst (Kit-BL-422).
+  seinen Preis („Mein Strom kostet 31 Cent“), hängst du die Zahl an (`strom 31`) und committest `werkbank.toml`;
+  nennt er, was ein Messgerät an der Steckdose zeigt („85 Watt“), hängst du `steckdose 85` an. Du rechnest und schätzt
+  nichts selbst (Kit-BL-422).
 - Modell, Adresse und Fenster der Werkbank auf diesem Rechner zeigt `{{PYTHON}} team/werkbank/werkbank.py
-  einstellen`; will der Mensch sie ändern, gib ihm den Befehl mit `name=wert` (die Hilfe nennt die Namen). Den
-  Schlüssel tippt er selbst im Terminal (`werkbank.py einstellen schluessel`), nie in den Chat.
+  einstellen`; was gerade wirklich geladen ist, sagt dort und in `stand` die Zeile „In LM Studio geladen“. Will der
+  Mensch ein anderes Modell, sagst du ihm die drei Schritte: dich mit Strg+C beenden, denn du hältst die Karte; es in
+  LM Studio laden; `{{PYTHON}} team/werkbank/werkbank.py einstellen --laufendes`, danach dich neu starten. Alles andere
+  ändert er mit `name=wert` (die Hilfe nennt die Namen). Den Schlüssel tippt er selbst im Terminal (`werkbank.py
+  einstellen schluessel`), nie in den Chat.
 - Im Netz suchst du mit `{{PYTHON}} team/werkbank/werkbank.py suche <Wörter>` (Treffer mit Titel, Adresse und einem
   Satz); die Seite einer Suchmaschine öffnest du nicht selbst. Eine Seite der Doku liest du mit `doku <Adresse>
   <Wort>`, nicht ganz: Den ganzen Text legt es im Notizordner ab. Eine Adresse, die du dem Menschen nennst, suchst du

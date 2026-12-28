@@ -6,6 +6,8 @@ import http.client
 import json
 import os
 import re
+import socket
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -25,8 +27,22 @@ ZEILE_ENDE = 300
 # Welle S82 (Kit-BL-596): Im Feld zeigten die Notizen nur die letzten 20 Stücke des Stroms, rund 20 Token; was das
 # Modell vor einer leeren Antwort dachte, war nicht mehr zu sehen.
 DENKEN_NOTIZ = 1500
+
+
+class _JeFaden(threading.local):
+    """Ein Wert je Faden, gelesen und gesetzt wie in einem dict: Fragt ein Faden im Voraus (Welle S96), gilt seine
+    Grenze nur für ihn."""
+    denken = None
+
+    def __getitem__(self, name):
+        return getattr(self, name)
+
+    def __setitem__(self, name, wert):
+        setattr(self, name, wert)
+
+
 # Welle S82 (Kit-BL-598): die Grenze des Denkens, die denkgrenze setzt; None heißt ohne Grenze
-_GRENZE = {"denken": None}
+_GRENZE = _JeFaden()
 GRENZ_ANFANG = "Denken über "
 
 MIME_NACH_ENDUNG = {
@@ -53,6 +69,28 @@ class AntwortUnbrauchbar(LmRestFehler):
         super().__init__(text)
 
 
+class Abgebrochen(LmRestFehler):
+    """Die Werkbank hat die Anfrage selbst abgebrochen (Begleiter.abbrechen, Welle S96, Kit-BL-694)."""
+
+
+class Begleiter:
+    """Eine laufende Anfrage von außen gesehen (Welle S96, Kit-BL-694): wie viele Stücke, rund Token, schon kamen, und
+    abbrechen aus einem anderen Faden. name steht in den Meldungen, etwa „im Voraus: Test Stufe 2“; bei_stueck läuft
+    nach jedem Stück."""
+
+    def __init__(self, name="", bei_stueck=None):
+        self.name, self.bei_stueck = name, bei_stueck
+        self.stuecke, self.start, self.abgebrochen = 0, time.monotonic(), False
+        self.antwort = None
+
+    def abbrechen(self):
+        self.abgebrochen = True
+        try:  # weckt den Faden, der gerade liest; LM Studio hört auf, wenn die Verbindung schließt
+            self.antwort.fp.raw._sock.shutdown(socket.SHUT_RDWR)
+        except (AttributeError, OSError):
+            pass
+
+
 @dataclass
 class Ergebnis:
     text: str
@@ -65,6 +103,7 @@ class Ergebnis:
     usd: float = 0.0
     roh: str = ""
     denken: str = ""
+    modell: str = ""  # Welle S96: welches Modell antwortete
 
 
 def mime_typ(pfad):
@@ -168,10 +207,11 @@ def denkgrenze(token):
 
 @strom.gezaehlt  # Welle S91 (Kit-BL-422): der Strom der Karte für diese Anfrage
 def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
-            pause_s=PAUSE_S, schluessel=None, zusatz=None):
+            pause_s=PAUSE_S, schluessel=None, zusatz=None, begleiter=None):
     """Schickt einen Auftrag und liest den Strom bis `data: [DONE]`. Mit `schluessel` geht der Kopf
     Authorization mit (OpenRouter), `zusatz` kommt in den Körper; ohne beide wie bisher. Ist die Antwort
-    unbrauchbar, nachdem der Strom begonnen hat, legt strom_notiz eine Notiz an (K26)."""
+    unbrauchbar, nachdem der Strom begonnen hat, legt strom_notiz eine Notiz an (K26). Mit begleiter (Begleiter,
+    Welle S96) lässt sich die Anfrage aus einem anderen Faden abbrechen; dann kommt Abgebrochen, ohne Notiz."""
     daten = baue_koerper(modell, text, bilder, max_tokens, denkstufe)
     if zusatz:
         daten.update(zusatz)
@@ -188,7 +228,8 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
         method="POST",
     )
     # Kit-BL-425: Anfrage, Lebenszeichen und Ende stehen auf dem Bildschirm, für jede Rolle an dieser einen Stelle.
-    meldung.info("modell", f"Anfrage an {modell} ({name}), {len(text)} Zeichen"
+    wer = f"{begleiter.name}: " if begleiter is not None and begleiter.name else ""  # Welle S96
+    meldung.info("modell", f"{wer}Anfrage an {modell} ({name}), {len(text)} Zeichen"
                  + (f", {len(bilder)} Bild(er)" if bilder else ""))
     gesendet = time.monotonic()
     try:
@@ -212,6 +253,8 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
     except OSError as fehler:
         raise ServerNichtErreichbar(f"Server nicht erreichbar: {url} ({fehler})") from fehler
 
+    if begleiter is not None:
+        begleiter.antwort = antwort
     antwortteile = []
     denkteile = []
     stopgrund = None
@@ -227,6 +270,12 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
         with antwort:
             try:
                 for roh in antwort:
+                    if begleiter is not None:  # Welle S96
+                        begleiter.stuecke = stuecke
+                        if begleiter.bei_stueck is not None:
+                            begleiter.bei_stueck()
+                        if begleiter.abgebrochen:
+                            break
                     zeile = roh.decode("utf-8", "replace").strip()
                     if zeile:
                         zeilen.append(zeile)
@@ -291,16 +340,22 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
                             stopgrund = wahl["finish_reason"]
                     if puls and time.monotonic() - gemeldet >= puls:
                         gemeldet = time.monotonic()
-                        meldung.info("modell", f"arbeitet seit {gemeldet - gesendet:.0f} s: rund {stuecke} Token, "
-                                               f"davon {denk_stuecke} Denken")
+                        meldung.info("modell", f"{wer}arbeitet seit {gemeldet - gesendet:.0f} s: rund {stuecke} "
+                                               f"Token, davon {denk_stuecke} Denken")
                     if grenze and denk_stuecke > grenze and not antwortteile:
                         zu_lang = True  # Welle S82 (Kit-BL-598): die Verbindung schließt, LM Studio hört auf
                         break
             except TimeoutError as fehler:
                 raise AntwortUnbrauchbar(f"{pause_s} s ohne neues Stueck von {url}") from fehler
-            except (http.client.HTTPException, ConnectionError) as fehler:
+            except (http.client.HTTPException, ConnectionError, ValueError) as fehler:
+                if begleiter is not None and begleiter.abgebrochen:
+                    raise Abgebrochen(wer) from None
+                if isinstance(fehler, ValueError):
+                    raise
                 raise AntwortUnbrauchbar(f"Strom abgebrochen: {fehler}") from fehler
         ende = time.monotonic()
+        if begleiter is not None and begleiter.abgebrochen:
+            raise Abgebrochen(wer)
 
         if zu_lang:
             erstes = erstes if erstes is not None else ende
@@ -327,6 +382,7 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
             usd=float(usage["cost"]) if type(usage.get("cost")) in (int, float) else 0.0,
             roh="".join(antwortteile),
             denken="".join(denkteile)[-DENKEN_ENDE:],
+            modell=modell,
         )
         if stopgrund == "length":
             raise AntwortUnbrauchbar(
@@ -335,13 +391,13 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
             )
         if not ergebnis_text:
             raise AntwortUnbrauchbar("leere Antwort", ergebnis=ergebnis)
-        meldung.info("modell", f"Antwort nach {ende - gesendet:.0f} s: {ergebnis.ausgabe_token} Token (davon "
+        meldung.info("modell", f"{wer}Antwort nach {ende - gesendet:.0f} s: {ergebnis.ausgabe_token} Token (davon "
                                f"{ergebnis.denk_token} Denken), Prompt {ergebnis.prompt_token} Token"
                                + (f", {ergebnis.usd:.4f} USD" if ergebnis.usd else ""))
         return ergebnis
     except AntwortUnbrauchbar as fehler:
         pfad = strom_notiz(modell, fehler, stopgrund, usage, zeilen, time.monotonic() - gesendet, fertig,
                            denken="".join(denkteile))  # Welle S82 (Kit-BL-596)
-        meldung.warnung("modell", f"Antwort unbrauchbar nach {time.monotonic() - gesendet:.0f} s: {fehler}"
+        meldung.warnung("modell", f"{wer}Antwort unbrauchbar nach {time.monotonic() - gesendet:.0f} s: {fehler}"
                                   + (f" (Notiz: {pfad})" if pfad else ""))
         raise

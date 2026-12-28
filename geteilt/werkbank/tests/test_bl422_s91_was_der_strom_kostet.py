@@ -49,6 +49,8 @@ def karte(tmp_path, monkeypatch):
     monkeypatch.setitem(strom._OFFEN, "wh", 0.0)
     monkeypatch.setitem(strom._OFFEN, "s", 0.0)
     monkeypatch.setitem(strom._OFFEN, "zaehlt", False)
+    monkeypatch.setitem(strom._OFFEN, "prozessor", None)
+    monkeypatch.setitem(strom._OFFEN, "quelle", "")
     return lambda wh: datei.write_text(str(int(datei.read_text(encoding="utf-8")) + round(wh * WH)), encoding="utf-8")
 
 
@@ -117,7 +119,7 @@ def test_der_zaehler_der_karte(monkeypatch):
 
 
 def test_jede_messung_steht_in_genau_einer_zeile(karte):
-    assert strom.abholen() == (None, None), "vor der ersten Messung ist es unbekannt, nicht 0"
+    assert strom.abholen() == (None, None, None), "vor der ersten Messung ist es unbekannt, nicht 0"
     with strom.messen():
         karte(1.5)
     with pytest.raises(ValueError), strom.messen():
@@ -125,7 +127,7 @@ def test_jede_messung_steht_in_genau_einer_zeile(karte):
         raise ValueError("die Antwort war leer; der Strom ist trotzdem weg")
     assert strom.offen()[0] == 1.75 and strom.offen()[0] == 1.75
     assert strom.abholen()[0] == 1.75
-    assert strom.abholen() == (0.0, 0.0), "dieselbe Messung zählt nicht zweimal, und gemessen ist gemessen"
+    assert strom.abholen() == (0.0, 0.0, None), "dieselbe Messung zählt nicht zweimal, und gemessen ist gemessen"
 
 
 def test_ein_neu_gestarteter_treiber_macht_keine_falsche_zahl(karte):
@@ -320,15 +322,16 @@ def test_die_aufstellung(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(_projekt(tmp_path, monkeypatch, ZWEI, [(150.0, 1500), (151.0, 1510)]))
     assert werkbank.main(["strom"]) == 0
     assert capsys.readouterr().out == (
-        "Strom dieses Projekts, gemessen an der Grafikkarte; 1 kWh kostet 35 Cent.\n\n"
+        "Strom dieses Projekts, der ganze Rechner; 1 kWh kostet 35 Cent.\n\n"
         "                  Zeit       Strom      Kosten\n"
         "Kaskade 1       23 min    0,14 kWh    4,7 Cent\n"
         "Kaskade 2       11 min   0,064 kWh    2,2 Cent\n"
         "Gespräche       50 min    0,30 kWh   10,5 Cent\n"
         "Zusammen    1 h 24 min    0,50 kWh   17,5 Cent\n\n"
         "Wofür: Gespräche 10,5 Cent, Planen 5,6 Cent, Prüfen 0,8 Cent, Bauen 0,3 Cent, Fehler beheben 0,2 Cent.\n"
-        "Nicht dabei: der Rest des Rechners. Er braucht grob 0,1 kWh je Stunde, in der er läuft, das sind rund "
-        "3,5 Cent je Stunde.\n"
+        "Nur die Grafikkarte zählen 8 Einträge: von vor Welle S97, oder den Prozessor zählt hier niemand.\n"
+        "Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh "
+        "je Stunde, das sind rund 3,5 Cent.\n"
         "Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: python3 "
         "team/werkbank/werkbank.py strom 31\n")
 
@@ -391,7 +394,7 @@ def test_ein_neuer_preis_fuer_dieses_projekt(tmp_path, monkeypatch, capsys, wort
     assert werkbank.main(["strom", *worte]) == 0
     aus = capsys.readouterr().out
     assert aus.startswith(f"Gilt ab jetzt für dieses Projekt: {satz} je kWh (werkbank.toml, [benchmark] strompreis). "
-                          "Committe werkbank.toml.\n\nStrom dieses Projekts, gemessen an der Grafikkarte; 1 kWh kostet "
+                          "Committe werkbank.toml.\n\nStrom dieses Projekts, der ganze Rechner; 1 kWh kostet "
                           f"{satz}.\n")
     assert (tmp_path / "werkbank.toml").read_text(encoding="utf-8") == TOML.replace("strompreis = 0.35", eintrag)
 
@@ -427,7 +430,7 @@ def test_ohne_oder_mit_kaputter_werkbank_toml(tmp_path, monkeypatch, capsys):
 
 def test_die_hilfe_nennt_den_befehl():
     block = werkbank.HILFE_ENDE.split("  strom [<cent>]", 1)[1].split("  datenbank ", 1)[0]
-    assert "nicht der Rest" in block and "strom 31,5" in block and "0.35 Euro" in block
+    assert "der ganze Rechner" in block and "steckdose 85" in block and "strom 31,5" in block and "0.35 Euro" in block
     assert strom.SCHALTER in werkbank.HILFE_ENDE
 
 
@@ -450,7 +453,7 @@ def test_das_howto_hat_einen_abschnitt():
     text = _aus_dem_kit("doku/howto-lokal-mit-cline.md")
     teil = text.split("### Was der Strom kostet", 1)[1].split("### ", 1)[0]
     for wort in ("python3 team/werkbank/werkbank.py strom", "35 Cent", "strom 31", "Was hat das an Strom gekostet?",
-                 "Der Rest des Rechners"):
+                 "Für den Rest gibt es keinen Zähler"):
         assert wort in teil, wort
 
 

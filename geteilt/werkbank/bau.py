@@ -483,7 +483,7 @@ def _nachricht(auftrag, laden_s, versuche, modelle):
     usd = sum(getattr(e, "usd", 0.0) for e in erg)
     ohne = len(versuche) - len(erg)  # Abbruch, Frist, HTTP-Fehler: keine Messung, USD nicht bekannt (HM-89)
     weg = f"entfernt über OpenRouter — {usd:.4f} USD" if entfernt else "lokal — nicht in USD"
-    wh = strom.offen()[0]  # Welle S91 (Kit-BL-422): seit dem Anfang des Laufs; die Zeile im Protokoll holt es ab
+    verbrauch = strom.commitzeile()  # Welle S91 (Kit-BL-422): die Zeile im Protokoll holt es danach ab
     # Frank lokal (BL-25): ein Plan unter <Plan-Ordner>/frank/ ist ein Fund, kein Stufenplan
     if kitpfade.unter(str(auftrag.plan), f"{kitpfade.planordner()}/frank"):
         kopf = f"{kitpfade.fix_praefix()}: {auftrag.titel}"
@@ -499,7 +499,7 @@ def _nachricht(auftrag, laden_s, versuche, modelle):
         f"erzeugen {erzeugen:.1f}, pruefen {pruefen:.1f})\n"
         f"Werkbank-Token: prompt {sum(e.prompt_token for e in erg)}, "
         f"ausgabe {sum(e.ausgabe_token for e in erg)}, denken {sum(e.denk_token for e in erg)}\n"
-        + (f"Werkbank-Strom: {wh:.2f} Wh (nur die Karte)\n" if wh is not None else "")
+        + (f"Werkbank-Strom: {verbrauch}\n" if verbrauch else "")
         + (f"Werkbank-USD: {usd:.4f}\n" if entfernt else "")
         + (f"Werkbank-Ohne-Messung: {ohne}\n" if entfernt and ohne else "")
     )

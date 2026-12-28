@@ -735,6 +735,14 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   `http://127.0.0.1:1234`) und `lms` im PATH; über OpenRouter
   `OPENROUTER_API_KEY` und das Modell aus `werkbank.toml`. Die übrigen
   Einstellungen nennt `{{PYTHON}} team/werkbank/werkbank.py --hilfe`.
+- **Modell und Karte** (Welle S96): Was LM Studio gerade geladen hat und mit
+  welchem Fenster, zeigen `werkbank.py einstellen` und `stand`; ein größeres
+  Fenster nutzt die Werkbank ganz. Sie lädt ihr Modell ohne den Teil für
+  Bilder und mit bis zu drei Plätzen: `plan`, Harry und Marv fragen im Voraus,
+  was sie gleich brauchen, und kommen zu demselben Ergebnis. Passt es nicht
+  auf die Karte, lädt sie kleiner; `WERKBANK_ZUGLEICH=1` schaltet es ab. Ein
+  Modell, das du in LM Studio geladen hast, nimmt sie nur auf Befehl:
+  `werkbank.py einstellen --laufendes`.
 - **Ein frisches Projekt** hat noch keinen Test: Die Werkbank baut trotzdem,
   die Abnahmetests der ersten Stufe sind dann die ersten Tests.
 - **Der Architekt über die Werkbank** (`TEAM_WEG_ARCHITEKT` auf `lokal`):

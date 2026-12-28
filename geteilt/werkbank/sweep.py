@@ -25,6 +25,7 @@ import kitpfade
 import protokoll
 import teile
 import wege
+import zugleich
 
 ARCHIV = kitpfade.beutebuch_archiv()
 NAME = {"harry": "Harry", "marv": "Marv"}
@@ -738,6 +739,18 @@ def suche(url, modell, text):
     return versuche
 
 
+def _gegenprobe_fragen(url, modell, text):
+    return openrouter.auftrag(url, modell, text, denkstufe=GEGENPROBE_DENKSTUFE,
+                              max_tokens=lmsteuerung.FENSTER[modell] - bauauftrag.schaetze(text))
+
+
+def _ohne_fund(antwort):
+    try:
+        return lies_antwort(antwort) is None
+    except FormFalsch:
+        return False
+
+
 def gegenprobe(wurzel, rolle, plan, i, url, meldung, inhalte):
     """Welle S89 (Kit-BL-622): Ein Fund (meldung) mit den Aufrufern und dem Auftrag gegengeprüft, eine Anfrage
     (anfrage_gegenprobe) mit eigener Zeile im Protokoll, Quelle <Plan>#punkt-<i>-gegenprobe. Liefert (gilt, Satz). Ohne
@@ -751,8 +764,7 @@ def gegenprobe(wurzel, rolle, plan, i, url, meldung, inhalte):
     try:
         with openrouter.sitzung(url) as sitzung:
             laden_s = sitzung.modell(modell)
-            erg = openrouter.auftrag(url, modell, text, denkstufe=GEGENPROBE_DENKSTUFE,
-                                     max_tokens=lmsteuerung.FENSTER[modell] - bauauftrag.schaetze(text))
+            erg = _gegenprobe_fragen(url, modell, text)
     except lmrest.AntwortUnbrauchbar as e:
         grund = f"Antwort unbrauchbar: {e}"
     urteil = gegenprobe_lesen(erg.text) if erg is not None else None
@@ -766,27 +778,73 @@ def gegenprobe(wurzel, rolle, plan, i, url, meldung, inhalte):
     return urteil or (True, "")
 
 
-def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
-    """Ein Fokus-Punkt (K23): (Art, Text), Art fund, ohne, vermutung, ungeprueft oder an_menschen (K25: auch in Teilen
-    ohne Antwort). Was die Rolle meldet, prüft seit Welle S89 erst gegenprobe gegen; hält es nicht, ist der Punkt ohne
-    Befund, mit dem Grund. Ein Fund steht dann im Beutebuch und wird zum Auftrag für Frank; ohne roten Test nimmt der
-    Lauf ihn wieder heraus."""
-    wurzel = Path(wurzel)
+def _punkt_lesen(wurzel, rolle, plan, punkt, fokus, von, stand, geaendert):
+    """Was der Auftrag zu einem Fokus-Punkt braucht: (Dateien, Diff, Inhalte, Fokus, Text ohne die gemeldeten Funde);
+    ein Satz, wenn der Punkt nicht prüfbar ist."""
     eigene = dateien(punkt, geaendert, wege.endungen(wege.stack_oder_python(wurzel)))
     if not eigene:
-        return "ungeprueft", "nicht geprüft — der Punkt nennt keine geänderte Datei unter src/"
+        return "nicht geprüft — der Punkt nennt keine geänderte Datei unter src/"
     diff = bausteine.git(wurzel, "diff", "--diff-filter=M", von, stand, "--", *eigene)
     try:
         inhalte = {p: (wurzel / p).read_text(encoding="utf-8") for p in eigene}
     except UnicodeDecodeError as e:
-        return "ungeprueft", f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
+        return f"nicht geprüft — Datei nicht als UTF-8 lesbar: {e}"
     diff = funktionskoepfe(diff, alte_inhalte(wurzel, von, eigene), inhalte)  # Welle S73 (Kit-BL-573)
-    # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet. Die Aufrufer
-    # (rufer, Welle S88) stehen seit Welle S89 nur in der Gegenprobe eines Funds (Kit-BL-622)
-    schon = gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
     erste = erste_kaskade(wurzel, plan)
     fokus = ([*fokus[0], erste], *fokus[1:]) if erste else fokus
     text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
+    return eigene, diff, inhalte, fokus, text
+
+
+def _schon(wurzel):
+    """Die offenen Funde des Beutebuchs für einen Auftrag (gemeldet, Welle S71, Kit-BL-568)."""
+    return gemeldet((Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"))
+
+
+def _voraus(betrieb, wurzel, rolle, plan, naht, fokus, von, stand, geaendert):
+    """Welle S96 (Kit-BL-694): fragt alle Punkte im Voraus, samt der Gegenprobe zu dem, was einer meldet.
+    Liefert die offenen Funde, mit denen es fragte (pruefe_punkt, voraus). Harry und Marv prüften im Feld 18 Punkte
+    einen nach dem anderen, eine Viertelstunde lang."""
+    schon = _schon(wurzel)
+    url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+
+    def kette(text, inhalte):
+        erg, grund, _ = suche(url, bauauftrag.modell_fuer(text), text)[-1]
+        try:
+            fund = None if grund else lies_antwort(erg.text)
+        except FormFalsch:
+            fund = None
+        probe = anfrage_gegenprobe(wurzel, plan, erg.text, inhalte) if fund else ""
+        if probe and bauauftrag.modell_fuer(probe):
+            _gegenprobe_fragen(url, bauauftrag.modell_fuer(probe), probe)
+
+    for i, punkt in enumerate(naht, 1):
+        gelesen = _punkt_lesen(wurzel, rolle, plan, punkt, fokus, von, stand, geaendert)
+        if isinstance(gelesen, tuple) and bauauftrag.modell_fuer(gelesen[4] + schon):
+            betrieb.voraus(f"{NAME[rolle]}, Punkt {i}", gelesen[4] + schon,
+                           lambda text=gelesen[4] + schon, inhalte=gelesen[2]: kette(text, inhalte), i)
+    return schon
+
+
+def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert, voraus=None):
+    """Ein Fokus-Punkt (K23): (Art, Text), Art fund, ohne, vermutung, ungeprueft oder an_menschen (K25: auch in Teilen
+    ohne Antwort). Was die Rolle meldet, prüft seit Welle S89 erst gegenprobe gegen; hält es nicht, ist der Punkt ohne
+    Befund, mit dem Grund. Ein Fund steht dann im Beutebuch und wird zum Auftrag für Frank; ohne roten Test nimmt der
+    Lauf ihn wieder heraus. voraus sind die offenen Funde, mit denen _voraus fragte (Welle S96): Kam seither einer
+    dazu, gilt eine Antwort ohne Fund weiter; meldet sie etwas, fragt der Punkt mit den Funden von jetzt neu."""
+    wurzel = Path(wurzel)
+    gelesen = _punkt_lesen(wurzel, rolle, plan, punkt, fokus, von, stand, geaendert)
+    if isinstance(gelesen, str):
+        return "ungeprueft", gelesen
+    eigene, diff, inhalte, fokus, text = gelesen
+    # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet. Die Aufrufer
+    # (rufer, Welle S88) stehen seit Welle S89 nur in der Gegenprobe eines Funds (Kit-BL-622)
+    schon = _schon(wurzel)
+    betrieb = zugleich.laeuft()
+    if betrieb is not None and voraus not in (None, schon):
+        vorab = betrieb.vorab(text + voraus)
+        if vorab is not None and _ohne_fund(vorab.text):
+            schon = voraus
     text += schon
     modell = bauauftrag.modell_fuer(text)
     if modell is None:
@@ -894,16 +952,21 @@ def sweep(wurzel, rolle, plan=None, von=None):
     geaendert = bausteine.git(wurzel, "diff", "--name-only", "--diff-filter=d", start, stand, "--",
                               kitpfade.produktivcode()).splitlines()
     zahl = dict.fromkeys(("fund", "vermutung", "ohne", "ungeprueft", "an_menschen"), 0)
-    if rolle == "harry":  # Welle S90 (Kit-BL-627): zuerst ruft das Kit jede Seite selbst auf, ohne Modell
-        zahl["fund"] += absturzprobe.harry(wurzel, plan)
-    for i, punkt in enumerate(naht, 1):
-        try:
-            art, zeile = pruefe_punkt(wurzel, rolle, plan, i, punkt, (bewusst, marv), start, stand, geaendert)
-        except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
-            print(f"Punkt {i}: Halt, LM Studio: {e}", flush=True)
-            return 4, f"{NAME[rolle]} lokal: Halt bei Punkt {i} von {len(naht)}, LM Studio nicht erreichbar"
-        zahl[art] += 1
-        print(f"Punkt {i}: {zeile}", flush=True)
+    with zugleich.betrieb(os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL) as betrieb:  # Welle S96
+        weiteres = {}
+        if betrieb is not None:
+            weiteres["voraus"] = _voraus(betrieb, wurzel, rolle, plan, naht, (bewusst, marv), start, stand, geaendert)
+        if rolle == "harry":  # Welle S90 (Kit-BL-627): zuerst ruft das Kit jede Seite selbst auf, ohne Modell
+            zahl["fund"] += absturzprobe.harry(wurzel, plan)
+        for i, punkt in enumerate(naht, 1):
+            try:
+                art, zeile = pruefe_punkt(wurzel, rolle, plan, i, punkt, (bewusst, marv), start, stand, geaendert,
+                                          **weiteres)
+            except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
+                print(f"Punkt {i}: Halt, LM Studio: {e}", flush=True)
+                return 4, f"{NAME[rolle]} lokal: Halt bei Punkt {i} von {len(naht)}, LM Studio nicht erreichbar"
+            zahl[art] += 1
+            print(f"Punkt {i}: {zeile}", flush=True)
     if weiter:
         (wurzel / f".{rolle}-state").write_text(stand + "\n", encoding="utf-8")
     bilanz = (f"{NAME[rolle]} lokal über {start[:7]}..{stand[:7]}: Funde {zahl['fund']}, Vermutungen "

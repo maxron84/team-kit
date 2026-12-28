@@ -11,6 +11,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Du siehst, was dein Rechner an Strom kostet, nicht nur die Grafikkarte** (`BL-695`; Skizze H, Welle S97).
+  `python3 team/werkbank/werkbank.py strom` zählt jetzt auch den Prozessor, das Mainboard und den Verlust im Netzteil,
+  und zwar die ganze Zeit, in der das Kit arbeitet, auch während der Tests. Darunter steht, was gemessen und was
+  gerechnet ist. Hast du ein Messgerät für die Steckdose, stimmt die Zahl für genau deinen Rechner: „Mein Messgerät
+  zeigt 85 Watt.“
+- **Das Kit sagt dir, welches Modell gerade läuft und wie groß sein Fenster ist, und nutzt es aus** (`BL-696`;
+  Skizze H, Welle S96). Du siehst es am Anfang jedes Laufs, in `stand` und mit `werkbank.py einstellen`. Hast du in LM
+  Studio ein anderes Modell geladen, übernimmt es `werkbank.py einstellen --laufendes`; mit
+  `werkbank.py einstellen modell=NAME` findet das Kit selbst das größte Fenster, das auf deine Karte passt.
 - **Sag dem Berater einfach, was ab jetzt gelten soll** (`BL-686`; Skizze H, Welle S95). Willst du mitten im Projekt
   umstellen, etwa „Ändere die Specs: Mobile First statt Web.“ oder „Die Schrift muss ab jetzt immer groß sein“, trägt er
   es in `AGENTS.md` ein, sichert es und sagt dir in einem Satz, was jetzt dort steht, auch wenn du es an ein „Weiter.“
@@ -1411,6 +1420,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Planen und Prüfen gehen rund doppelt so schnell** (`BL-694`, `BL-693`; Skizze H, Welle S96). Bisher stellte das Kit
+  dem Modell eine Frage nach der anderen, und der Rechner wartete. Jetzt fragt es bis zu drei Dinge zugleich, lädt das
+  Modell ohne den Teil für Bilder und fährt die Tests nebenher. Auf einer RTX 5080, dieselbe Kaskade: planen 7 statt
+  18 Minuten, bauen und prüfen 10,2 statt 17,4. Auch der Berater schreibt doppelt so schnell; fügst du ein Bild
+  ein, lädt er den Teil dafür dazu. Einstellen musst du nichts.
 - **Eine Kaskade beginnt erst nach der Frage, ob sie von selbst laufen soll** (`BL-637`; Skizze H, Welle S91). Der
   Owner, während eine lief: „Es ist fleißig am werkeln , aber ich glaube ich wurde als Nutzer garnicht mehr gefragt ob
   ich die Kaskade automatisch durchlaufen lassen möchte.“ Der Berater hatte sein A auf eine andere Frage als Freigabe

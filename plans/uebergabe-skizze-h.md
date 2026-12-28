@@ -775,6 +775,42 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## Die Überarbeitung des ganzen Kits (`BL-687`, Nacht auf den 2026-12-29)
+
+Der Owner am 2026-12-28 um 14:57, wörtlich: „Ich merke dass dein neues Modell erhebliche Fortschritte gemacht hat zu
+Opus 5.5 Ich möchte, dass du dir einen kompletten overhaul des gesamten Teamkits, auch cloud, als Job für heute Nacht
+vormerkst.“ Um 16:45: „A, du darfst vorziehen auf 17 Uhr und für die gewonnenen Stunden noch mehr einplanen, Limit ist
+nach wie vor morgen früh um 8.“ Bedienung und Ablauf bleiben, wie der Owner sie kennt; das Cloud-Team ist nur für
+diesen Auftrag freigegeben. Der Stand davor trägt die Marke `vor-overhaul-2026-12-28`.
+
+Dazu kamen: „Sicherstellen, dass CPU und GPU jeweils passend ausgelastet werden, das scheint mir nicht mehr der Fall zu
+sein, kann mich aber auch täuschen. Vor allem CPU bei Langläufen bitte gründlich untersuchen.“ (16:55), „Außerdem auch
+noch die lokale Kostenermittlung bitte auf das ganze System ausweiten, nicht nur die GPU.“ (16:58), „Und noch ein Backlog
+Eintrag wenn ich mich nicht irre, der ging um einen zweiten Agenten welcher auf CPU und RAM läuft und dem Hauptagenten
+nicht eilige Aufgaben abnehmen soll wenn es passt.“ (17:00), „Wichtig ist mir auch noch, das lokale Teamkit soll erkennen
+welches Modell gerade läuft und wieviel Kontextfenster es zur Verfügung hat.“ und „Und entsprechend ausreizen können.“
+(17:19).
+
+### S96 und S97: Karte, Prozessor, Modell und Stromkosten
+
+`BL-693` bis `BL-696`, im Archiv. Gemessen auf der RTX 5080 mit 16 GB, dieselbe Kaskade aus `Feld O` in einer Kopie:
+
+| | vorher | S96 |
+|---|---|---|
+| `plan` Kaskade 1 | 1057 s | 427 s |
+| Harry, 9 Punkte | 347 s | 226 s |
+| Marv, 9 Punkte | 478 s | 328 s |
+| Bau und Prüfung der Kaskade, ganz | 1044 s | 614 s |
+| Berater, Token je Sekunde | rund 60 | rund 120 |
+
+Was die Karte fasst (16 GB, alles auf der Karte): ohne den Teil für Bilder drei Plätze mit 45 056 Token oder einen mit
+73 728; mit ihm drei nur ohne Turbo, vier stürzten ab. 8192 Token mehr Fenster kosten rund 312 MiB, ein Platz mehr mit
+Turbo rund 550. Wächst das Modell, das die Werkbank verlangt, sucht `einstellen fenster=suchen` neu.
+
+Der Sensor des Prozessors (`gpu_metrics`, Byte 40) steht in Watt; `power1_input` daneben zeigt auf diesem Prozessor ein
+256stel davon, weil der Kernel Milliwatt erwartet (`smu_v13_0_5_ppt.c`). Der RAPL-Zähler bleibt root vorbehalten.
+
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

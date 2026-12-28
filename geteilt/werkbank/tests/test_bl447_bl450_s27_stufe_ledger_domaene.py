@@ -114,8 +114,9 @@ def test_bringt_schon_stufe_eins_nichts_neues_haelt_der_plan_an(git_repo):
 
 
 def test_der_lauf_von_plan_prueft_nach_der_selbstpruefung():
-    """Ohne Modell lässt sich _lauf hier nicht fahren; der Fall hält fest, dass er beides ruft, nach der Schleife."""
-    quelle = inspect.getsource(planer._lauf)
+    """Ohne Modell lässt sich _schritte hier nicht fahren; der Fall hält fest, dass es beides ruft, nach der
+    Schleife."""
+    quelle = inspect.getsource(planer._schritte)
     schleife = quelle.index("code, grund = selbst(")
     assert schleife < quelle.index("ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus)")
     assert quelle.index("ueberfluessige_zusammenlegen(") < quelle.index("ueberfluessig_halt(wurzel, a, schnitt, texte)")

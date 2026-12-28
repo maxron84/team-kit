@@ -36,11 +36,14 @@ VORGABE = {
     "fenster": 73728,
     "turbo": "lokal/qwen3.8-27b-gsq-rco-44k-turbo",
     "turbo_fenster": 45056,
+    "grundlast": 40,  # Welle S97 (Kit-BL-695): Watt für Mainboard, Speicher, Platten und Lüfter, für die Stromkosten
 }
 NAMEN = tuple(VORGABE)
+ZAHLEN = ("fenster", "turbo_fenster", "grundlast")
 HOSTER = {"lmstudio": "LM Studio", "vllm": "vLLM"}
 FENSTER_MIN = 4096
 FENSTER_MAX = 1048576
+GRUNDLAST_MAX = 1000
 HIER = {"127.0.0.1", "localhost", "::1"}
 KOPF = ("# Werkbank auf diesem Rechner (Kit-BL-455). Zeigen und ändern: werkbank.py einstellen; der Schlüssel steht\n"
         "# hier, darum nur für dich lesbar und nie im Repo.\n")
@@ -78,15 +81,16 @@ def wert(name, roh):
     """Prüft einen Wert und bringt ihn in Form; wirft EinstellungFalsch mit dem Grund."""
     if name not in VORGABE:
         raise EinstellungFalsch(f"unbekannte Einstellung {name}; es gibt {', '.join(NAMEN)}")
-    if name in ("fenster", "turbo_fenster"):
+    if name in ZAHLEN:
         if isinstance(roh, bool):
             raise EinstellungFalsch(f"{name}: eine ganze Zahl, etwa {VORGABE[name]}")
         try:
             zahl = int(str(roh).strip())
         except ValueError:
             raise EinstellungFalsch(f"{name} {roh!r}: eine ganze Zahl, etwa {VORGABE[name]}") from None
-        if not FENSTER_MIN <= zahl <= FENSTER_MAX:
-            raise EinstellungFalsch(f"{name} {zahl}: zwischen {FENSTER_MIN} und {FENSTER_MAX}")
+        von, bis = (0, GRUNDLAST_MAX) if name == "grundlast" else (FENSTER_MIN, FENSTER_MAX)
+        if not von <= zahl <= bis:
+            raise EinstellungFalsch(f"{name} {zahl}: zwischen {von} und {bis}")
         return zahl
     if not isinstance(roh, str):
         raise EinstellungFalsch(f"{name}: ein Text, etwa {VORGABE[name] or 'ohne'}")
@@ -139,7 +143,7 @@ def lesen(datei=None):
     for name, roh_wert in daten.items():
         if name not in VORGABE:
             raise EinstellungFalsch(f"{p}: unbekannte Einstellung {name}; es gibt {', '.join(NAMEN)}")
-        if name in ("fenster", "turbo_fenster") and (not isinstance(roh_wert, int) or isinstance(roh_wert, bool)):
+        if name in ZAHLEN and (not isinstance(roh_wert, int) or isinstance(roh_wert, bool)):
             raise EinstellungFalsch(f"{p}: {name} ist keine ganze Zahl")
         gesetzt[name] = wert(name, roh_wert)
     return gesetzt

@@ -300,14 +300,18 @@ HILFE_ENDE = """Verben:
                                 <planstamm>/stufe-<n>/ und die Sequenz; was Git davon kennt, in einem
                                 Commit (Welle S29). Der Auftrag und der Entwurf im Notizordner bleiben
                                 Exit 1: nichts zu verwerfen oder schon gebaut; Exit 2: kein Plan
-  einstellen [<name>=<wert> ...] [--aus-cline] [--vorgabe]
+  einstellen [<name>=<wert> ...] [--laufendes] [--aus-cline] [--vorgabe]
                                 Die Werkbank auf diesem Rechner (Welle S30): ohne Zusatz zeigt es Hoster
                                 (lmstudio oder vllm), Adresse, Schluessel (nur ob einer gesetzt ist),
                                 Modell und Turbo samt Fenster und woher; name=wert setzt, name= nimmt die
                                 Vorgabe, jederzeit; gilt ab dem naechsten Aufruf, fuer jedes Projekt hier.
                                 Die Datei liegt unter WERKBANK_HEIM (einstellungen.toml), nie im Repo, nur
                                 fuer dich lesbar. Den Schluessel nie auf der Kommandozeile: einstellen
-                                schluessel fragt ihn ab. --aus-cline nimmt Modell und Fenster aus Clines
+                                schluessel fragt ihn ab. Dazu, was in LM Studio gerade geladen ist und mit
+                                welchem Fenster. --laufendes nimmt dieses Modell (Welle S96);
+                                modell=<Name> ohne Fenster sucht das groesste, mit dem es ganz auf die
+                                Karte passt, ebenso fenster=suchen und turbo_fenster=suchen (rund eine
+                                Minute). --aus-cline nimmt Modell und Fenster aus Clines
                                 Einstellungen (Act und Plan gleich), nur auf diesen Befehl; --vorgabe
                                 loescht die Datei. Danach je Abweichung in Cline eine Zeile
                                 Exit 3: Wert, Datei oder Clines Einstellungen nicht in Ordnung; nichts
@@ -424,12 +428,14 @@ HILFE_ENDE = """Verben:
                                 nichts an; von anderen Apps liest es nichts
                                 Exit 1: es laeuft kein Handy, oder die App ist nicht darauf
                                 Exit 2: Aufruf falsch oder kein Projekt in Flutter
-  strom [<cent>]                Was das lokale Modell an Strom gekostet hat, ohne Modell (Welle S91): je Kaskade
+  strom [<cent>]                Was das lokale Team an Strom gekostet hat, ohne Modell (Welle S91): je Kaskade
                                 und fuer die Gespraeche mit dem Berater Zeit, kWh und Cent, dazu die Summe.
-                                Gemessen ist die Grafikkarte (sie zaehlt ihre Energie selbst), nicht der Rest
-                                des Rechners. Mit einer Zahl, etwa strom 31 oder strom 31,5, setzt es vorher
+                                Seit Welle S97 der ganze Rechner: Grafikkarte und Prozessor gemessen, der Rest
+                                gerechnet. Mit einer Zahl, etwa strom 31 oder strom 31,5, setzt es vorher
                                 den Preis je kWh in Cent fuer dieses Projekt (werkbank.toml, [benchmark]
-                                strompreis, Vorgabe 0.35 Euro)
+                                strompreis, Vorgabe 0.35 Euro). strom steckdose 85: Ein Messgeraet an der
+                                Steckdose zeigt gerade 85 Watt, und nichts laeuft; danach rechnet es den Rest
+                                dieses Rechners genau (einstellen grundlast)
                                 Exit 3: der Preis passt nicht, oder werkbank.toml ist nicht in Ordnung
   datenbank                     Die Datenbank zum Ausprobieren eines Projekts in PHP, ohne Modell und ohne
                                 root (Welle S86): schreibt die Zugangsdaten nach einstellungen.ini und das SQL
@@ -489,8 +495,10 @@ Umgebungsvariablen (Vorgabe in Klammern):
                     Arbeitsordner des Messstands (~/.werkbank)
   WERKBANK_VERLAUF  Verlauf des Stresstests (<WERKBANK_HEIM>/stresstest.jsonl), daneben benchmark.jsonl
   WERKBANK_NVIDIA_SMI  nvidia-smi fuer den Messkern (nvidia-smi aus dem PATH)
-  WERKBANK_STROMZAEHLER  aus: strom misst nichts; sonst eine Datei mit dem Stand in Millijoule (leer: der
-                    Zaehler der Karte; fuer die Tests)
+  WERKBANK_ZUGLEICH  so viele Anfragen zugleich stellt die Werkbank dem Modell (3), wenn die Karte sie fasst;
+                    1: eine nach der anderen, wie bis Welle S95
+  WERKBANK_STROMZAEHLER  aus: strom misst nichts; sonst eine Datei mit dem Stand in Millijoule, in der ersten
+                    Zeile die Karte, in der zweiten der Prozessor (leer: ihre Zaehler; fuer die Tests)
   WERKBANK_SHELLCHECK  shellcheck fuer die Mindestqualitaet in bau (shellcheck aus dem PATH)
   WERKBANK_RUFF     ruff fuer die Mindestqualitaet in bau (ruff aus dem PATH)
   WERKBANK_SUCHE_URL  Adresse der Suche fuer suche (https://html.duckduckgo.com/html/; fuer die Tests)
@@ -571,6 +579,7 @@ def _parser():
     fh.add_argument("rest", nargs="*", help=argparse.SUPPRESS)  # Welle S41 (Kit-BL-481): eine Zeile zählt nicht
     ei = verben.add_parser("einstellen", add_help=False, help="Hoster, Adresse, Schluessel und Modell der Werkbank")
     ei.add_argument("zuweisungen", nargs="*", metavar="name=wert")
+    ei.add_argument("--laufendes", action="store_true")
     ei.add_argument("--aus-cline", action="store_true", dest="aus_cline")
     ei.add_argument("--vorgabe", action="store_true")
     vw = verben.add_parser("verwerfen", add_help=False, help="Plan verwerfen, der nicht committet ist")
@@ -680,6 +689,7 @@ def _notiz(dateien, alle=False):
             def modell(self, name):
                 if name in gescheitert:
                     raise gescheitert[name]
+                self.echt.bild = getattr(self, "bild", False)  # Welle S96: setzt notiz.erzeuge
                 try:
                     return self.echt.modell(name)
                 except lmsteuerung.LmStudioFehler as fehler:
@@ -1085,13 +1095,49 @@ def _schluessel_lesen():
     return sys.stdin.readline().strip()
 
 
-def _einstellen(zuweisungen, aus_cline, vorgabe):
-    """Welle S30 (Kit-BL-455): die Einstellungen der Werkbank auf diesem Rechner zeigen und aendern."""
+def _mit_fenster(zuweisungen):
+    """Welle S96 (Kit-BL-696): Zu modell=<Name> ohne fenster und zu <name>=suchen kommt das groesste Fenster, mit dem
+    das Modell ganz auf die Karte passt; der Mensch muss es nicht kennen."""
+    werte = {n.strip().replace("-", "_"): w.strip() for n, _, w in (z.partition("=") for z in zuweisungen)}
+    gilt = einstellungen.wirksam(dict(einstellungen.lesen(), **{
+        n: w for n, w in werte.items() if n in ("hoster", "adresse", "modell", "turbo") and w}))
+    suchen = {n: gilt["turbo" if n == "turbo_fenster" else "modell"] for n in ("fenster", "turbo_fenster")
+              if werte.get(n) == "suchen"}
+    if werte.get("modell") and "fenster" not in werte and gilt["hoster"] == lmsteuerung.HOSTER == "lmstudio":
+        suchen["fenster"] = werte["modell"]
+    gefunden = []
+    for name, modell in suchen.items():
+        print(f"Suche das groesste Fenster fuer {modell}, mit dem es ganz auf die Karte passt. Das dauert rund eine "
+              "Minute.", flush=True)
+        try:
+            fenster = lmsteuerung.fenster_suchen(modell)
+        except lmsteuerung.LmStudioFehler as fehler:
+            if werte.get(name) == "suchen":
+                raise
+            print(f"Nicht gesucht, LM Studio ist nicht da ({fehler}): Es gilt fenster {gilt[name]}. Suchen: werkbank.py "
+                  "einstellen fenster=suchen")
+            continue
+        if fenster is None:
+            raise einstellungen.EinstellungFalsch(
+                f"{modell}: kein Fenster gefunden, mit dem es ganz auf die Karte passt. Steht der Name so in LM Studio "
+                "(lms ls)? Sonst ist das Modell zu gross fuer diese Karte; ein Fenster von Hand: fenster=<Zahl>")
+        print(f"Gefunden: {fenster:,} Token.".replace(",", "."))
+        gefunden.append(f"{name}={fenster}")
+    return [z for z in zuweisungen if z.partition("=")[2].strip() != "suchen"] + gefunden
+
+
+def _einstellen(zuweisungen, aus_cline, vorgabe, laufendes=False):
+    """Welle S30 (Kit-BL-455): die Einstellungen der Werkbank auf diesem Rechner zeigen und aendern. Seit Welle S96
+    (Kit-BL-696) auch, was LM Studio gerade geladen hat; mit laufendes arbeitet die Werkbank damit."""
     try:
         if vorgabe:
             einstellungen.schreiben({})
         if aus_cline:
             zuweisungen = consultant.aus_cline(consultant.cline_pfad()) + list(zuweisungen)
+        if laufendes:
+            modell, fenster = lmsteuerung.laufendes()
+            zuweisungen = [f"modell={modell}", f"fenster={fenster or ''}", "turbo=", "turbo_fenster=", *zuweisungen]
+        zuweisungen = _mit_fenster(zuweisungen)
         if zuweisungen:
             einstellungen.setzen(zuweisungen, schluessel_lesen=_schluessel_lesen)
         gesetzt = einstellungen.lesen()
@@ -1101,8 +1147,14 @@ def _einstellen(zuweisungen, aus_cline, vorgabe):
         print(f"{PROGRAMM}: einstellen: {fehler}. Nichts geaendert; alles zurueck auf die Vorgabe: werkbank.py "
               "einstellen --vorgabe", file=sys.stderr)
         return EXIT_EINGABE_ABGELEHNT
+    except lmsteuerung.LmStudioFehler as fehler:  # nur --laufendes und die Suche nach einem Fenster
+        print(f"{PROGRAMM}: einstellen: {fehler}. Nichts geaendert.", file=sys.stderr)
+        return EXIT_LMSTUDIO
     for zeile in zeilen:
         print(zeile)
+    da = lmsteuerung.was_laeuft()
+    if da is not None:
+        print(f"In {lmsteuerung.HOSTER_NAME} geladen: {'; '.join(da) or 'gerade kein Modell'}")
     if zuweisungen or vorgabe:
         print("Gilt ab dem naechsten Aufruf der Werkbank, fuer jedes Projekt hier. Laeuft der Berater, beende ihn "
               "mit Strg+C; danach nimmt er die neuen Werte.")
@@ -1158,11 +1210,34 @@ def main(argv=None):
     parser = _parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.verb == "einstellen":
-        return _einstellen(args.zuweisungen, args.aus_cline, args.vorgabe)
+        return _einstellen(args.zuweisungen, args.aus_cline, args.vorgabe, args.laufendes)
     grund = einstellungen.geltend()[1]  # Welle S30: mit einer Datei, die nicht passt, läuft nichts mit der Vorgabe
     if grund and args.verb:
         print(f"{PROGRAMM}: {grund}. Zeigen und richten: werkbank.py einstellen", file=sys.stderr)
         return EXIT_EINGABE_ABGELEHNT
+    if _zaehlt_strom(args):
+        with strom.lauf(Path(os.getcwd()), args.verb):
+            return _verb(args, parser)
+    return _verb(args, parser)
+
+
+# Welle S97 (Kit-BL-695): Diese Befehle zählen den Strom von Anfang bis Ende. Die anderen sehen nur nach, warten auf den
+# Menschen (consultant, app) oder messen selbst (benchmark, stresstest).
+STROM_VERBEN = frozenset(("bau", "plan", "aushaertung", "abschluss", "frank", "frankfix", "axel", "harry", "marv",
+                          "durchsicht", "doppel", "suite", "absturzprobe", "notiz", "probe"))
+
+
+def _zaehlt_strom(args):
+    """Ob der Befehl den Strom dieses Rechners zählt: Er arbeitet, das Modell läuft hier und nicht über OpenRouter, und
+    es ist nicht der wartende Teil von absturzprobe (langlauf.verb), dessen Lauf für sich zählt."""
+    if args.verb not in STROM_VERBEN or getattr(args, "entfernt", False) or openrouter.an():
+        return False
+    if args.verb == "absturzprobe" and not (args.ganz or langlauf.im_terminal()):
+        return False
+    return strom.hier(os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL)
+
+
+def _verb(args, parser):
     if args.verb == "bau":
         return bau.baue_stufe(args.plan, args.stufe, args.trocken, entfernt=args.entfernt)
     if args.verb == "plan":

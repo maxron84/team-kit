@@ -185,7 +185,9 @@ def erzeuge(datei, raw, notizen, url, sitzung_fn):
     try:
         text, bilder = baue_auftrag(datei, wahl.art)
         pruefsumme = hashlib.sha256(Path(datei).read_bytes()).hexdigest()
-        laden_s = sitzung_fn().modell(wahl.modell)
+        sitzung = sitzung_fn()
+        sitzung.bild = bool(bilder)  # Welle S96 (Kit-BL-694): nur für ein Bild lädt der Teil für Bilder mit
+        laden_s = sitzung.modell(wahl.modell)
         antwort = None
         fehler = []
         for versuch in range(1, VERSUCHE + 1):

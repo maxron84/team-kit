@@ -941,18 +941,16 @@ def _wissen(wurzel, aufgabe):
     return wissen.abschnitt(karten, sprache.name, wissen.praefix(wurzel)).lstrip("\n") + "\n" if karten else ""
 
 
-def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
-                  zusatz="", teile=(), modell=None, stand=None):
-    """Schreibt je fehlenden Abnahmetest der Stufe einen Test mit dem lokalen Modell (K13). Ohne modell wählt
-    bauauftrag.modell_fuer nach Größe; mit modell schreibt dieses, und passt die Anfrage nicht in sein
-    Fenster: AuftragFalsch (K31, der Architekt im Loop nimmt das 72K). stand geht an anfrage_test (Welle S11b)."""
-    auftrag = bauauftrag.lies(wurzel, plan, stufe)
+def _anfragen(wurzel, plan, stufe, vorlage, zusatz, modell, stand, **plantext):
+    """Was abnahme_lokal fragt, je fehlenden Abnahmetest der Stufe: (Bauauftrag, neue Module früherer Stufen, fehlende
+    Tests, Anfragen, Modelle). Mit text statt der Datei des Plans (bauauftrag.lies; Welle S96)."""
+    auftrag = bauauftrag.lies(wurzel, plan, stufe, **plantext)
 
     # HM-244: Module, die eine frühere Stufe desselben Plans neu anlegt, gelten als bekannt
     fruehere_neu = []
     for s in range(1, stufe):
         try:
-            fruehere_neu.extend(bauauftrag.lies(wurzel, plan, s).neu)
+            fruehere_neu.extend(bauauftrag.lies(wurzel, plan, s, **plantext).neu)
         except Exception:
             pass
 
@@ -961,11 +959,10 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
     if vorlage is AUFTRAG_TEST and _stack(wurzel) == "flutter":  # Welle S92 (Kit-BL-396)
         zusatz = app_satz(wurzel, auftrag, stand) + zusatz
 
-    if not fehlend:
-        return {"code": 0, "geschrieben": [], "uebersprungen": [], "fehler": []}
-
     anfragen = []
     modelle = []
+    if not fehlend:
+        return auftrag, fruehere_neu, fehlend, anfragen, modelle
     # Welle S82 (Kit-BL-594): beim Stack js die Module, die die Datei der Stufe lädt, zum Nachlesen dazu
     # Welle S82 (Kit-BL-599): dazu die vorhandenen Tests derselben Funktionen, mit Zuständen, die das Programm prüfte
     # Welle S84a: auch PHP; Welle S92: auch Flutter
@@ -989,6 +986,33 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
             raise bauauftrag.AuftragFalsch("Anfrage zu groß: " + a.quelle)
         anfragen.append(anfrage)
         modelle.append(gewaehlt)
+    return auftrag, fruehere_neu, fehlend, anfragen, modelle
+
+
+def voraus(betrieb, url, wurzel, plan, stufe, text, zusatz="", modell=None, stand=None):
+    """Welle S96 (Kit-BL-694): fragt im Voraus (zugleich.Betrieb), was abnahme_lokal für diese Stufe fragen wird: den
+    Testschreiber, seinen Gegenleser und die Versuche danach. text ist der Plan, der noch nicht geschrieben sein muss.
+    Geschrieben wird nichts; passt die Anfrage nicht, meldet es abnahme_lokal."""
+    try:
+        auftrag, fruehere_neu, fehlend, anfragen, modelle = _anfragen(wurzel, plan, stufe, AUFTRAG_TEST, zusatz, modell,
+                                                                      stand, text=text)
+    except bauauftrag.AuftragFalsch:
+        return
+    for a, anfrage, gewaehlt in zip(fehlend, anfragen, modelle):
+        betrieb.voraus(f"Test für Stufe {stufe}" + (f" ({Path(a.ziel).name})" if len(fehlend) > 1 else ""), anfrage,
+                       lambda anfrage=anfrage, gewaehlt=gewaehlt: test_schreiben(
+                           url, gewaehlt, anfrage, aufgabe=auftrag.aufgabe, wurzel=wurzel,
+                           neu=list(auftrag.neu) + fruehere_neu), stufe)
+
+
+def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
+                  zusatz="", teile=(), modell=None, stand=None):
+    """Schreibt je fehlenden Abnahmetest der Stufe einen Test mit dem lokalen Modell (K13). Ohne modell wählt
+    bauauftrag.modell_fuer nach Größe; mit modell schreibt dieses, und passt die Anfrage nicht in sein
+    Fenster: AuftragFalsch (K31, der Architekt im Loop nimmt das 72K). stand geht an anfrage_test (Welle S11b)."""
+    auftrag, fruehere_neu, fehlend, anfragen, modelle = _anfragen(wurzel, plan, stufe, vorlage, zusatz, modell, stand)
+    if not fehlend:
+        return {"code": 0, "geschrieben": [], "uebersprungen": [], "fehler": []}
 
     url = os.environ.get("WERKBANK_URL", lmsteuerung.VORGABE_URL)
     notizen_pfad = Path(os.environ.get("WERKBANK_NOTIZEN", "notizen"))

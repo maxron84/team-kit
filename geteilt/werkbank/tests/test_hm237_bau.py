@@ -30,8 +30,9 @@ def _projekt(wurzel, ziel, aendern="lib/zusammenfassung.dart"):
 
 
 def _stack_am_ende():
-    """Zusage: Ein neuer Parameter von lies steht am Ende, mit Vorgabe python."""
-    parameter = list(inspect.signature(bauauftrag.lies).parameters.values())
+    """Zusage: Ein neuer Parameter von lies steht am Ende, mit Vorgabe python; was nur mit Namen geht (text, Welle
+    S96), zählt nicht."""
+    parameter = [p for p in inspect.signature(bauauftrag.lies).parameters.values() if p.kind is not p.KEYWORD_ONLY]
     assert len(parameter) == 4 and parameter[-1].default == "python", (
         "lies braucht einen neuen letzten Parameter für den Stack mit Vorgabe python, heute: "
         f"lies{inspect.signature(bauauftrag.lies)}")

@@ -15,6 +15,7 @@ from pathlib import Path
 import lmrest
 import lmsteuerung
 import wege
+import zugleich
 
 URL = "https://openrouter.ai/api"
 SCHLUESSEL_VARIABLE = "OPENROUTER_API_KEY"
@@ -161,15 +162,21 @@ def an(umgebung=None):
 
 def sitzung(url, wurzel=None):
     """Die Sitzung eines Verbs: mit dem Schalter eine Sitzung von OpenRouter (prüft Modell, Schlüssel und Rest im
-    Ordner wurzel, sonst im aktuellen; lädt nichts), sonst lmsteuerung.Sitzung(url=url) wie bisher."""
-    return _Fern(wurzel or Path.cwd()) if an() else lmsteuerung.Sitzung(url=url)
+    Ordner wurzel, sonst im aktuellen; lädt nichts), sonst lmsteuerung.Sitzung(url=url) wie bisher. Läuft ein Betrieb
+    (zugleich.betrieb, Welle S96), hält er Sperre und Modell für alle Schritte."""
+    if an():
+        return _Fern(wurzel or Path.cwd())
+    return zugleich.teil() or lmsteuerung.Sitzung(url=url)
 
 
 def auftrag(url, modell, text, **werte):
     """lmrest.auftrag wie bisher; mit dem Schalter an OpenRouter: das Modell aus werkbank.toml im aktuellen Ordner,
     der Schlüssel und nur Anbieter ohne Speichern und Training, mit der Denkstufe der Anfrage. Die Größen der
-    Anfrage bleiben die des lokalen Modells."""
+    Anfrage bleiben die des lokalen Modells. Läuft ein Betrieb (Welle S96), geht sie über ihn."""
     if not an():
+        betrieb = zugleich.laeuft()
+        if betrieb is not None:
+            return betrieb.auftrag(modell, text, **werte)
         return lmrest.auftrag(url, modell, text, **werte)
     return lmrest.auftrag(URL, einstellung(Path.cwd()), text, schluessel=schluessel(),
                           zusatz=zusatz(werte.get("denkstufe", "low")), **werte)

@@ -67,6 +67,7 @@ import aushaertung
 import doppel
 import handabnahme
 import kitpfade
+import lmsteuerung
 import planer
 import strom
 
@@ -980,6 +981,9 @@ def stand(wurzel):
         print(f"Nach diesem Halt kam ein Update des Kits: {update}. Der Halt lief mit dem alten Kit. Den Lauf fährst "
               "du neu wie jeden, mit der Frage aus Selbst fahren; beenden muss der Mensch dich dafür nicht "
               "(Kit-BL-519).")
+    geladen = None if os.environ.get(OHNE_BEWEIS) else lmsteuerung.was_laeuft()  # Welle S96 (Kit-BL-696)
+    if geladen:
+        print(f"In {lmsteuerung.HOSTER_NAME} geladen: {'; '.join(geladen)}")
     status = _git(wurzel, "status", "--short")
     print("Arbeitsbaum: " + ("leer" if not status else "nicht leer: " + "; ".join(status.split("\n")[:5])))
     print("Letzte Commits:")

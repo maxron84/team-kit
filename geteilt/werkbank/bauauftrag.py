@@ -14,7 +14,27 @@ import wege
 
 BYTE_JE_TOKEN_CODE = 3.0
 AUSGABE_TOKEN = 16384
-GRENZE = {MODELL_TURBO: FENSTER[MODELL_TURBO] - AUSGABE_TOKEN, MODELL_GROSS: FENSTER[MODELL_GROSS] - AUSGABE_TOKEN}
+
+
+class _Grenzen(dict):
+    """Die größte Anfrage je Modell: sein Fenster weniger AUSGABE_TOKEN. Meldet LM Studio beim Laden ein größeres
+    Fenster als verlangt (Welle S96, Kit-BL-696), wächst die Grenze mit."""
+
+    def __init__(self, werte):
+        super().__init__()
+        self.fenster = {}
+        for modell, wert in werte.items():
+            self[modell] = wert
+
+    def __setitem__(self, modell, wert):
+        super().__setitem__(modell, wert)
+        self.fenster[modell] = FENSTER.get(modell, 0)
+
+    def __getitem__(self, modell):
+        return super().__getitem__(modell) + max(0, FENSTER.get(modell, 0) - self.fenster[modell])
+
+
+GRENZE = _Grenzen({m: FENSTER[m] - AUSGABE_TOKEN for m in (MODELL_TURBO, MODELL_GROSS)})
 
 SCHLUESSEL = ("aendern", "neu", "lesen", "abnahme", "bestand")
 VERBOTEN_OBEN = {".git", "team"}
@@ -225,18 +245,20 @@ def _zaun_ende(block, anfang):
     raise AuftragFalsch("bauauftrag-Zaun ohne Ende")
 
 
-def lies(wurzel, plan, stufe, stack="python"):
-    """Liest die Stufe `stufe` aus `plan` (relativ zur Wurzel) als Bauauftrag."""
+def lies(wurzel, plan, stufe, stack="python", *, text=None):
+    """Liest die Stufe `stufe` aus `plan` (relativ zur Wurzel) als Bauauftrag; mit text aus ihm statt aus der Datei
+    (Welle S96: plan fragt nach den Tests, bevor er den Plan schreibt)."""
     wurzel = Path(wurzel)
     plan = Path(str(plan).replace("\\", "/")).as_posix()  # plans\p.md wie auf Windows, auch auf Linux
     _pfad_text(plan, f"Plan {plan}")
     plan_pfad, _ = _aufgeloest(wurzel, plan, f"Plan {plan}")
-    if not plan_pfad.is_file():
-        raise AuftragFalsch(f"Plan fehlt: {plan}")
-    try:
-        text = plan_pfad.read_bytes().decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raise AuftragFalsch(f"Plan nicht als UTF-8 lesbar: {plan}") from None
+    if text is None:
+        if not plan_pfad.is_file():
+            raise AuftragFalsch(f"Plan fehlt: {plan}")
+        try:
+            text = plan_pfad.read_bytes().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise AuftragFalsch(f"Plan nicht als UTF-8 lesbar: {plan}") from None
     zeilen = text.replace("\r\n", "\n").split("\n")
 
     block = _block(zeilen, stufe, plan)

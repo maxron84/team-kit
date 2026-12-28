@@ -62,6 +62,13 @@ def _kein_lm_studio(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _eine_anfrage_nach_der_anderen(monkeypatch):
+    """Welle S96 (Kit-BL-694): Mit mehreren Plätzen fragt die Werkbank im Voraus; die Tests von vorher zählen Anfragen
+    und Ladebefehle. Die Tests der Welle S96 schalten es wieder an."""
+    monkeypatch.setenv("WERKBANK_ZUGLEICH", "1")
+
+
+@pytest.fixture(autouse=True)
 def _keine_messung_der_maschine(tmp_path, monkeypatch):
     """Kein Test liest die Karte der Maschine oder schreibt ihren Verlauf (K27): nvidia-smi zeigt ins Leere,
     der Verlauf des Stresstests liegt im Wegwerf-Ordner, und der Zähler für den Strom ist aus (Welle S91). Ein Test, der

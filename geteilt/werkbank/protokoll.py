@@ -12,7 +12,7 @@ DATEINAME = "protokoll.jsonl"
 FELDER = (
     "zeit", "quelle", "art", "modell", "ergebnis", "grund", "exit", "sekunden",
     "laden_s", "einlesen_s", "erzeugen_s", "prompt_token", "ausgabe_token", "denk_token",
-    "versuch", "commit", "karte_wh", "karte_s",
+    "versuch", "commit", "karte_wh", "karte_s", "prozessor_wh",
 )
 ERGEBNISSE = ("ok", "abgelehnt", "fehler")
 # Kit-BL-425: die Stufe der Zeile auf dem Bildschirm. Ein gescheiterter Versuch heißt ERROR, auch wenn ein
@@ -36,7 +36,7 @@ def anhaengen(notizordner, **werte):
         if openrouter.an():  # mit dem Schalter antwortet OpenRouter, nicht das lokale Modell (Owner 2026-11-20)
             werte["modell"] = openrouter.name(werte["modell"])
     if "karte_wh" not in werte:  # Welle S91 (Kit-BL-422): der Strom seit der letzten Zeile dieses Laufs
-        werte["karte_wh"], werte["karte_s"] = strom.abholen()
+        werte.update(strom.abholen(werte.get("quelle"))._asdict())
     eintrag = zeile(**werte)
     ordner = Path(notizordner)
     ordner.mkdir(parents=True, exist_ok=True)

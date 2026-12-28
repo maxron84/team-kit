@@ -4,10 +4,10 @@ from modellwahl import MODELL_TURBO, MODELL_GROSS
 
 
 def _attrappen(monkeypatch, geladen_liste, aufrufe):
-    def geladene_modelle_atch(lms):
-        return list(geladen_liste)
+    def geladene_atch(lms):  # Welle S96: Sitzung.modell sieht auch, wie ein Modell geladen ist
+        return {name: {"type": "llm", "identifier": name, "modelKey": name} for name in geladen_liste}
 
-    def laden_atch(lms, schluessel, leerlauf_s=None):
+    def laden_atch(lms, schluessel, leerlauf_s=None, **werte):
         aufrufe.append(["load", schluessel, *(["--ttl", str(leerlauf_s)] if leerlauf_s else [])])
         geladen_liste.append(schluessel)
         return 1.0
@@ -17,7 +17,7 @@ def _attrappen(monkeypatch, geladen_liste, aufrufe):
         if schluessel in geladen_liste:
             geladen_liste.remove(schluessel)
 
-    monkeypatch.setattr(lmsteuerung, "geladene_modelle", geladene_modelle_atch)
+    monkeypatch.setattr(lmsteuerung, "geladene", geladene_atch)
     monkeypatch.setattr(lmsteuerung, "laden", laden_atch)
     monkeypatch.setattr(lmsteuerung, "entladen", entladen_atch)
     monkeypatch.setattr(lmsteuerung, "_fenster_pruefen", lambda lms, schluessel: None)

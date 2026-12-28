@@ -236,6 +236,7 @@ def test_der_plan_sagt_was_behoben_und_was_offen_ist(lage):
 
 
 def test_sie_kommt_nach_dem_wortlaut_und_vor_dem_fokus():
-    ablauf = inspect.getsource(planer._lauf)
-    stellen = [ablauf.index(x) for x in ("wortlaut_runden(url", "app_vorab(wurzel", "anfrage_fokus(a", "bestand_vorab(")]
+    ablauf = inspect.getsource(planer._schritte)
+    stellen = [ablauf.index(x) for x in ("wortlaut_runden(url", "app_vorab(wurzel", "_fokus_fragen(url",
+                                         "bestand_vorab(")]
     assert stellen == sorted(stellen), "der Fokus und die Tests kennen schon die gerichteten Vorlagen"

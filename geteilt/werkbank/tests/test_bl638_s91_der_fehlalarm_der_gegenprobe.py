@@ -17,6 +17,7 @@ WAS HIER GEPRUEFT WIRD
     (4) Das Kit trägt die Adressen, die der Auftrag zu einer Datei nennt, selbst in ihre Naht ein. Bat es das Modell
         darum, dachte es je Plan rund 50 s länger.
 """
+import inspect
 import os
 import re
 import shutil
@@ -208,7 +209,10 @@ def test_die_naht_nennt_die_adressen_aus_dem_auftrag():
 
 
 def test_plan_traegt_sie_ein():
+    """Eine Stelle liest den Fokus (_fokus_fragen), und jede, die einen Plan schreibt, nimmt ihn mit den Adressen."""
     quelle = Path(planer.__file__).read_text(encoding="utf-8")
-    assert len(re.findall(r"(?<!def )anfrage_fokus\(", quelle)) == 1, "eine Stelle fragt nach dem Fokus"
-    danach = quelle.split("lambda t: fokus_lesen(t, schnitt)", 1)[1]
-    assert danach.index("fokus = mit_adressen(fokus, a[\"text\"])") < danach.index("plan_text(a, schnitt, ")
+    assert len(re.findall(r"(?<!def )fokus_lesen\(", quelle)) == 1, "eine Stelle liest den Fokus"
+    assert "return mit_adressen(fokus, a[\"text\"])" in inspect.getsource(planer._fokus_fragen)
+    ablauf = inspect.getsource(planer._schritte)
+    woher = re.findall(r"^\s*fokus = (.*)$", ablauf, re.M)
+    assert woher and all(w.startswith(("_fokus_fragen(", "mit_adressen(")) for w in woher), woher

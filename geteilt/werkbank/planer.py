@@ -41,6 +41,7 @@ import testdatenbank
 import verschreiber
 import wege
 import wissen
+import zugleich
 from modellwahl import MODELL_GROSS
 
 MODELL = MODELL_GROSS
@@ -2810,9 +2811,9 @@ def _wissen_annahme(a, schnitt):
 def _zeile(notizen, quelle, versuch, erg, sekunden, fehler):
     """Eine Zeile im Protokoll unter notizen (art plan): ok ohne Fehler, sonst fehler mit den Fehlern als Grund und
     Exit 6; Token und Zeiten aus erg, ohne erg None."""
-    protokoll.anhaengen(notizen, art="plan", quelle=quelle, modell=MODELL, ergebnis="fehler" if fehler else "ok",
-                        grund="; ".join(fehler), exit=6 if fehler else 0, sekunden=round(sekunden, 2),
-                        versuch=versuch, prompt_token=getattr(erg, "prompt_token", None),
+    protokoll.anhaengen(notizen, art="plan", quelle=quelle, modell=getattr(erg, "modell", "") or MODELL,
+                        ergebnis="fehler" if fehler else "ok", grund="; ".join(fehler), exit=6 if fehler else 0,
+                        sekunden=round(sekunden, 2), versuch=versuch, prompt_token=getattr(erg, "prompt_token", None),
                         ausgabe_token=getattr(erg, "ausgabe_token", None),
                         denk_token=getattr(erg, "denk_token", None), einlesen_s=getattr(erg, "einlesen_s", None),
                         erzeugen_s=getattr(erg, "erzeugen_s", None))
@@ -3407,7 +3408,47 @@ def _lauf(wurzel, a, url, notizen, stand):
     Abnahmetests und Selbstprüfung, mit Meldungen und Exit-Codes wie bei lauf. Für den Entwurf (K34) trägt stand
     schnitt, sobald der Schnitt in Form ist, texte (dieselbe Liste, die sich an Ort und Stelle ändert) und fehlt,
     sobald der Wortlaut-Abgleich lief. Den ersten Test einer Stufe schreibt der Testschreiber mit dem Satz aus
-    ablauf_hinweis unter === DER STARTBLOCK === (Welle S13a). Liefert (Exit-Code, Meldung)."""
+    ablauf_hinweis unter === DER STARTBLOCK === (Welle S13a). Liefert (Exit-Code, Meldung). Seit Welle S96 läuft es
+    in einem Betrieb mit mehreren Plätzen, wenn die Karte sie hat (_schritte)."""
+    with zugleich.betrieb(url) as betrieb:
+        return _schritte(wurzel, a, url, notizen, stand, betrieb)
+
+
+def _voraus(betrieb, url, wurzel, a, schnitt, texte):
+    """Welle S96 (Kit-BL-694): fragt je Stufe den Abnahmetest und zuletzt den Fokus im Voraus, aus den Vorlagen, wie sie
+    jetzt sind; ohne Betrieb nichts. Nach jeder Änderung an einer Vorlage noch einmal gerufen: Was sich nicht geändert
+    hat, läuft weiter, das andere beginnt neu. Im Feld schrieb das Modell in Kaskade 1 zehn Minuten lang einen Test
+    nach dem anderen."""
+    if betrieb is None:
+        return
+    text = plan_text(a, schnitt, texte, fokus_aus_dem_schnitt(a, schnitt, texte))
+    for s in schnitt:
+        if len(texte) < s["nr"]:
+            break
+        hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
+        abnahmetest.voraus(betrieb, url, wurzel, a["plan"], s["nr"], text, modell=MODELL,
+                           stand=stand_vor(wurzel, schnitt, texte, s["nr"]),
+                           zusatz=f"=== DER STARTBLOCK ===\n{hinweis}\n\n" if hinweis else "")
+    with contextlib.suppress(PlanFalsch):  # zu groß: das meldet die Frage selbst
+        anfrage = anfrage_fokus(a, schnitt, texte)
+        betrieb.voraus("Fokus", anfrage, lambda: openrouter.auftrag(
+            url, MODELL, anfrage, max_tokens=bauauftrag.max_tokens(anfrage, MODELL), denkstufe="medium"),
+            len(schnitt) + 1)
+
+
+def _fokus_fragen(url, a, notizen, schnitt, texte):
+    """Der Fokus vom Modell, sonst aus dem Schnitt (Welle S93, Kit-BL-663: Die Stufen sind fertig, daran scheitert der
+    Plan nicht mehr), mit den Adressen aus dem Auftrag (Welle S91, Kit-BL-638)."""
+    fokus, fehler = fragen(url, anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
+                           notizen, f"{a['plan']}#fokus")
+    if fokus is None:
+        fokus, a["fokus_grund"] = fokus_aus_dem_schnitt(a, schnitt, texte), fehler
+    return mit_adressen(fokus, a["text"])
+
+
+def _schritte(wurzel, a, url, notizen, stand, betrieb):
+    """Die Schritte von _lauf. Mit betrieb (Welle S96) schreibt das Modell die Tests aller Stufen im Voraus, während das
+    Kit die App bedient und Tests fährt, und nach dem Fokus fragt der Lauf erst, wenn der Plan hält (Kit-BL-693)."""
     with openrouter.sitzung(url, wurzel) as sitzung:
         sitzung.modell(MODELL)
         sprache = a.get("sprache", PY)
@@ -3432,18 +3473,20 @@ def _lauf(wurzel, a, url, notizen, stand):
         fehlt = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest)
         if fehlt:
             return 6, f"Wortlaut nach {RUNDEN} Runden nicht in den Vorlagen: {'; '.join(fehlt)}"
+        _voraus(betrieb, url, wurzel, a, schnitt, texte)  # Welle S96 (Kit-BL-694)
         app_vorab(wurzel, a, url, notizen, schnitt, texte)  # Welle S93 (Kit-BL-675)
-        fokus, fehler = fragen(url, anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
-                               notizen, f"{a['plan']}#fokus")
-        if fokus is None:  # Welle S93 (Kit-BL-663): Die Stufen sind fertig, daran scheitert der Plan nicht mehr
-            fokus, a["fokus_grund"] = fokus_aus_dem_schnitt(a, schnitt, texte), fehler
-        fokus = mit_adressen(fokus, a["text"])  # Welle S91 (Kit-BL-638)
+        _voraus(betrieb, url, wurzel, a, schnitt, texte)
+        if betrieb is None:
+            fokus = _fokus_fragen(url, a, notizen, schnitt, texte)
+        else:  # Kit-BL-693: vorläufig; ein roter Lauf braucht keinen
+            fokus = mit_adressen(fokus_aus_dem_schnitt(a, schnitt, texte), a["text"])
     with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
         f.write(plan_text(a, schnitt, texte, fokus))
     # Welle S47 (Kit-BL-496): die vorhandenen Tests aller Stufen vor dem ersten Abnahmetest, mit einer Runde je Stufe
     code, satz = bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus)
     if code != 0:
         return code, f"Plan geschrieben: {a['plan']}; {satz}"
+    _voraus(betrieb, url, wurzel, a, schnitt, texte)
     # Welle S89 (Kit-BL-620): die Tests, denen bestand_vorab die Datenbank mitgab, gelten so für alle Stufen
     angepasst = {d: (wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / d).read_text(encoding="utf-8")
                  for s in schnitt for d in s.get("bestand", ())}
@@ -3477,6 +3520,10 @@ def _lauf(wurzel, a, url, notizen, stand):
         if satz:
             saetze.append(satz)
             (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+        _voraus(betrieb, url, wurzel, a, schnitt, texte)
+    if betrieb is not None:
+        fokus = _fokus_fragen(url, a, notizen, schnitt, texte)
+        (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
     # Welle S27 (Kit-BL-448): eine Stufe, deren Tests schon vor ihr grün sind, lehnte bau ab; das zeigt sich hier
     entfallen = ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus)
     halt = ueberfluessig_halt(wurzel, a, schnitt, texte)
