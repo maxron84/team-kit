@@ -46,6 +46,11 @@ class Teile {
   /// null, wenn er ohnehin antwortet.
   final void Function()? ladenHalten;
   final int? Function()? ladenWeiter;
+
+  /// Ob das Gerät zum Speichern länger braucht als ein Finger zum zweiten Tippen, und ob es gerade noch speichert
+  /// (Kit-BL-678).
+  final void Function(bool ja)? langsam;
+  final bool Function()? speichert;
   const Teile({
     required this.stuecke,
     required this.typen,
@@ -55,6 +60,8 @@ class Teile {
     this.speicherLesen,
     this.ladenHalten,
     this.ladenWeiter,
+    this.langsam,
+    this.speichert,
   });
 }
 
@@ -290,13 +297,13 @@ class _Sitzung {
   }
 
   /// Warten wie ein Mensch: echte Zeit für Dateien, Bildzeit für Bewegungen, bis zweimal nacheinander nichts mehr
-  /// läuft. false, wenn es nach 60 Runden noch läuft (etwa eine Ladeanzeige).
+  /// läuft und das Gerät nichts mehr speichert. false, wenn es nach 60 Runden noch läuft (etwa eine Ladeanzeige).
   Future<bool> ruhe({int still = 2}) async {
     var ruhig = 0;
     for (var i = 0; i < 60; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
       await tester.pump(const Duration(milliseconds: 100));
-      ruhig = tester.binding.hasScheduledFrame ? 0 : ruhig + 1;
+      ruhig = tester.binding.hasScheduledFrame || (teile.speichert?.call() ?? false) ? 0 : ruhig + 1;
       if (ruhig >= still) return true;
     }
     return false;
@@ -1182,6 +1189,7 @@ Future<void> _sitzung(WidgetTester tester, Teile teile, _Leitung leitung) async 
       s.groesse(b['breite'] as num, b['hoehe'] as num);
       final speicher = b['speicher'] as Map<String, dynamic>?;
       if (speicher != null) s.ablegen(speicher);
+      teile.langsam?.call(b['langsam'] == true);
       await tester.runAsync(() => leitung.sage({'wert': null, 'texte': <String>[]}));
       continue;
     }

@@ -867,7 +867,7 @@ das in 200 von 300 Läufen, wenn sich beide einen Kern teilten; diese Stelle hat
 rote Test gehört zu einer Stelle, die auch das Cloud-Team benutzt (2 von 3000); sie steht offen im Backlog, bis der
 Owner sagt, dass sie dran ist.
 
-**Das Projekt des Owners, vom Auftrag an** (`BL-675` bis `BL-677`). Den Auftrag aus dem Gespräch plante und baute Claude
+**Das Projekt des Owners, vom Auftrag an** (`BL-675` bis `BL-679`). Den Auftrag aus dem Gespräch plante und baute Claude
 weiter, wie der Owner es tun würde.
 
 - **Der erste Plan** stand mit allen Tests nach 21 Minuten, sechs Stufen, jede im ersten Versuch. Auf seiner Seite war
@@ -879,9 +879,17 @@ weiter, wie der Owner es tun würde.
   weil er dem Eingabefeld seinen Controller nicht geben konnte (`BL-677`); dort hielt Claude den Lauf an.
 - **Der dritte** lief mit alldem: Nach sechs Minuten standen fünf Stufen, jede im ersten Versuch. Die App-Probe fand an
   den Vorlagen in 26 s einen Fehler, das Modell schrieb die Stelle in 36 s neu, und die zweite Probe fand in 18 s
-  nichts mehr.
+  nichts mehr. Mit allen Tests war er nach 20 Minuten fertig; zwei der fünf Tests brauchten einen zweiten Versuch (270
+  und 91 s). Gebaut war er in zweieinhalb Minuten, jede Stufe im ersten Versuch, zusammen 92 s, und die Probe an der
+  gebauten App fand nichts. Harry prüfte elf Punkte in gut zehn Minuten und verwarf alle seine Verdachte selbst.
+- **Beim Lesen dieses Plans** fiel Claude auf, was keine Prüfung gesehen hatte: Die App speicherte erst und leerte dann
+  das Feld. Speichert das Handy langsam, etwa im Emulator, trägt ein schneller Doppelklick die Aufgabe zweimal ein. In
+  der Brücke war jedes Speichern sofort fertig. Jetzt gibt es dort auch ein langsames Handy, und die Probe tippt auf
+  beiden doppelt und vergleicht (`BL-678`). Am selben Plan findet sie es mit sechs Durchgängen mehr. Von fünf Apps der
+  Probe hatten es zwei. Ein Test dazu zeigte nebenbei einen alten Fehler der Brücke: `zeige(…, laedt=True)` brach ab,
+  wenn es der erste Aufruf eines Laufs war (`BL-679`).
 
-An der App nach drei Kaskaden meldet die Probe weiter nichts (27 Ansichten, 777 Durchgänge). Dazu die offene Prüfung aus
+An der App nach drei Kaskaden meldet die Probe weiter nichts (27 Ansichten, 783 Durchgänge). Dazu die offene Prüfung aus
 `BL-658`: Marvs Fehlalarm zu Daten „von früher“ lehnt die Gegenprobe mit dem neuen Satz jetzt ab, in drei von drei
 Läufen.
 

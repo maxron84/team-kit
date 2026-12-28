@@ -2,7 +2,7 @@
 
 ## Regel
 
-- Tests sind pytest; `tests/flutterbruecke.py` startet die App ohne Handy.
+- `tests/flutterbruecke.py` startet die App ohne Handy.
 - `rufe(datei, name, …)` ruft eine Funktion, eine Konstante oder `Klasse.methode` (das Objekt zuerst). Ein `dict` wird
   zum Objekt, ein Text zum Wert eines `enum` oder zum `TextEditingController`, `date` zu DateTime; zurück kommen dict
   (`toJson`), Name und `"2026-12-24T00:00:00.000"`. Wirft der Code, kommt `DartFehler` („ArgumentError: …“).
@@ -11,10 +11,10 @@
   mit `laedt=True` erst nach `a.geladen()`. Ohne App liest `gespeichert()` das Gerät, `ablegen({…})` legt etwas hin.
   `with zeige(datei, "Widget", name=wert) as a:` zeigt ein Widget; ein Rückruf ist `merker("name")`, seine Aufrufe
   stehen in `a.aufrufe["name"]`, je Aufruf die Liste der Argumente.
-- Tun: `a.druecke(was)` (`mal=2`: schnell doppelt), `a.schalte("Emil")` (der Haken dieser Zeile),
-  `a.waehle_tag(date(2027, 1, 7))` (offener Kalender), `a.halte(was)`, `a.tippe(feld, text)`, `a.bestaetige()` (Taste
-  Fertig), `a.wische("links", was)`, `a.ziehe(was, auf=…)`, `a.zurueck()`, `a.neustart()`, `a.warte(sekunden)`. Sehen:
-  `a.zeigt(was)`, `a.texte()`, `a.haken(was)`, `a.feld(name)`, `a.fehler(name)` (die Meldung darunter),
+- Tun: `a.druecke(was)` (`mal=2`: schnell doppelt; in `app(langsam=True)`, ehe gespeichert ist), `a.schalte("Emil")`
+  (der Haken dieser Zeile), `a.waehle_tag(date(2027, 1, 7))` (offener Kalender), `a.halte(was)`, `a.tippe(feld, text)`,
+  `a.bestaetige()` (Taste Fertig), `a.wische("links", was)`, `a.ziehe(was, auf=…)`, `a.zurueck()`, `a.neustart()`,
+  `a.warte(sekunden)`. Sehen: `a.zeigt(was)`, `a.texte()`, `a.haken(was)`, `a.feld(name)`, `a.fehler(name)` (darunter),
   `a.aktiv(was)`, `a.stil(was)`.
 - `was` ist der ganze Text, der `tooltip`, die Beschriftung eines Felds oder `"#name"` für `ValueKey('name')`. Steht er
   mehrfach da: `bei="Text derselben Zeile"` oder `nr=0`.

@@ -76,8 +76,15 @@ class KleineApp:
         assert self.offen and feld == "Neu"
         self.feld = wert
 
-    def druecke(self, name, nr=0):
+    def druecke(self, name, nr=0, mal=1):
         assert self.offen and name == "Dazu" and nr == 0
+        getippt = self.feld
+        for _ in range(mal):
+            if "schnell doppelt" in self.kaputt and self.lauf.langsam:
+                self.feld = getippt  # leert das Feld erst nach dem Speichern
+            self.dazu()
+
+    def dazu(self):
         self.wirf("Tippen beim Laden", self.laedt)
         self.feld = "Strich" if "ohne Feld" in self.kaputt else self.feld
         if not self.feld.strip() or getattr(self, "stumm", False):
@@ -152,6 +159,7 @@ def test_an_der_heilen_app_findet_sie_nichts():
     assert p.pannen == {} and len(p.ansichten) == 2, "mit leerem und mit gefülltem Feld"
     laeufe = p.g.laeufe
     assert {x.groesse for x in laeufe} == {(), KLEIN, QUER} and any(x.laedt for x in laeufe)
+    assert any(x.langsam for x in laeufe)
     assert any(x.speicher == {"liste": "kaputt"} for x in laeufe) and any(NEUSTART in x.griffe for x in laeufe)
 
 
@@ -162,7 +170,8 @@ def test_an_der_heilen_app_findet_sie_nichts():
     ("beim Laden verloren", "verloren", "verloren"), ("langer Text", "eingabe", "StateError"),
     ("langer Text beim Start", "eingabe", "StateError"), ("unlesbar stürzt ab", "unlesbar", "StateError"),
     ("unlesbar bleibt leer", "unlesbar", "verloren"), ("klein", "ueberlauf", "Ueberlauf"),
-    ("quer", "ueberlauf", "Ueberlauf"), ("langer Text in der Liste", "ueberlauf", "Ueberlauf")])
+    ("quer", "ueberlauf", "Ueberlauf"), ("langer Text in der Liste", "ueberlauf", "Ueberlauf"),
+    ("schnell doppelt", "doppelt", "doppelt")])
 def test_jeder_schritt_findet_den_fehler_fuer_den_er_da_ist(kaputt, art, klasse):
     p = _probe(kaputt)
     panne, = p.pannen.values()

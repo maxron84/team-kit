@@ -1083,6 +1083,8 @@ Fehler zählt:
 - Die Seite zeigt nicht, was sich geändert hat: Du tippst einen Titel ein, und
   „Eintragen“ bleibt gesperrt; oder du setzt einen Haken, und er erscheint erst,
   wenn du das Handy drehst.
+- Du tippst schnell zweimal auf „Eintragen“, dein Handy speichert langsam, und die
+  Aufgabe steht zweimal da.
 - Etwas passt nicht auf den Bildschirm.
 
 Ob die App richtig rechnet und schön aussieht, prüft die Probe nicht; dafür gibt

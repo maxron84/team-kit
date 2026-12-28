@@ -27,6 +27,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   der Probe mit dem ersten Satz des Owners stürzte die App im ersten Plan beim Laden ab, und im zweiten blieb der Knopf
   „Eintragen“ für immer gesperrt, weil niemand die Seite neu zeichnete, wenn man tippte. Beides merkt das Kit jetzt,
   das zweite auch nach dem Bau: Zeigt die Seite nicht, was sich geändert hat, ist das ein Fund mit einem Test.
+- **Ein schneller Doppelklick trägt nichts mehr doppelt ein** (`BL-678`; Skizze H, Welle S93). Speichert ein Handy
+  langsam, etwa im Emulator, und leert die App das Feld erst danach, stand die Aufgabe nach einem schnellen zweiten Tipp
+  zweimal in der Liste. In zwei von fünf Apps der Probe war das so. Das Kit tippt jetzt selbst doppelt, auf einem
+  schnellen und auf einem langsamen Handy, auch schon im Plan: Kommt nicht dasselbe heraus, ist das ein Fund mit einem
+  Test. Ein eigener Test kann das auch, mit `app(langsam=True)`.
 - **Eine Liste lässt sich auf ein anderes Gerät mitnehmen, und der Berater sagt gleich, was in Flutter noch nicht geht**
   (`BL-659`; Skizze H, Welle S93). Dateien, Erinnerungen bei geschlossener App, Fotos, Ton, Karten und das Internet
   brauchen ein weiteres Paket, und das baut das Kit noch nicht ein (`BL-660`). Bisher versprach der Berater es trotzdem.
@@ -1953,6 +1958,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Ein Eingabefeld, das der Seite gehört, lässt sich allein prüfen** (`BL-677`; Skizze H, Welle S93). Gibt die Seite
   ihrem Eingabefeld den Controller mit, konnte ihn kein Test übergeben, und `plan` stand in der Probe zwanzig Minuten
   an einer Stufe. Jetzt nimmt der Test dafür einen Text.
+- **Ein Test, der eine Seite beim Laden zeigt, darf auch der erste sein** (`BL-679`; Skizze H, Welle S93).
+  `zeige(…, laedt=True)` brach mit einem Fehler der Brücke ab, wenn davor noch kein anderer Test lief.
 - **Der Berater geht auf deinen ersten Satz ganz ein** (`BL-671`, `BL-670`; Skizze H, Welle S93). Vor der ersten
   Kaskade sagt er in höchstens fünf Punkten, was du danach mit dem Programm tun kannst, und fragt, ob das so stimmt.
   Was jeder von so einem Programm erwartet, ist dabei, in einer Todoliste etwa das Abhaken, und nennst du ein Handy

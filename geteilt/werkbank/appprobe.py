@@ -17,6 +17,9 @@ leeren Gerät
         abschicken, zurückgehen, bis es nichts Neues zu sehen gibt; danach mit drei Einträgen, zwei davon gleich.
     Eingeben: jedes Feld mit extremen Werten (EXTREM), darunter ein langer Text; dann ein Neustart.
     Laden: dasselbe, bevor das Gerät antwortet (app(laedt=True)). Nichts darf abstürzen und nichts verloren gehen.
+    Doppelt tippen: schnell zweimal auf jeden Knopf, der etwas speichert, auf einem schnellen und auf einem langsamen
+        Handy (Kit-BL-678). Kommt nicht dasselbe heraus, wartet die App auf das Speichern, ehe sie das Feld leert, und
+        „Milch kaufen“ steht zweimal da.
     Daten: was gespeichert war, unlesbar; und was die App vor der Kaskade speicherte, in der App von danach. Ist davon
         etwas nirgends mehr zu sehen, ist das ein Fund: Sonst verliert der Mensch mit dem Update, was er eintrug.
     Klein: dieselben Wege auf einem kleinen Handy und quer; passt dort etwas nicht, meldet Flutter einen Überlauf.
@@ -47,6 +50,7 @@ import tempfile
 import textwrap
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
@@ -73,7 +77,8 @@ EXTREM = (LANG, "   ", "x" * 120, "Grüße 🎉 <b>&\"'", "0", "-1", "9" * 20, "
 FREMD = re.compile(r"MissingPluginException|NetworkImageLoadException|HttpException|SocketException|"
                    r"Unable to load asset|PlatformException")
 ARTEN = {"start": "kritisch", "altdaten": "kritisch", "bedienen": "hoch", "verloren": "hoch", "haengt": "hoch",
-         "veraltet": "hoch", "laden": "mittel", "eingabe": "mittel", "unlesbar": "mittel", "ueberlauf": "klein"}
+         "veraltet": "hoch", "laden": "mittel", "doppelt": "mittel", "eingabe": "mittel", "unlesbar": "mittel",
+         "ueberlauf": "klein"}
 
 
 # --- Ein Handgriff, ein Durchgang ------------------------------------------------------------------------------------
@@ -85,16 +90,19 @@ class Griff:
     angaben: tuple = ()
     nr: int | None = None
     laedt: bool = False  # nur bei neustart
+    mal: int = 1  # nur bei druecke
 
     def tun(self, a):
         dazu = {} if self.nr is None else {"nr": self.nr}
-        getattr(a, self.tu)(*self.angaben, **dazu, **({"laedt": True} if self.laedt else {}))
+        dazu |= {"laedt": True} if self.laedt else {"mal": self.mal} if self.mal > 1 else {}
+        getattr(a, self.tu)(*self.angaben, **dazu)
 
     @property
     def werte(self):
         """Die Angaben als Python, wie sie im Test stehen."""
         werte = [f"date({w.year}, {w.month}, {w.day})" if isinstance(w, date) else _literal(w) for w in self.angaben]
-        return ", ".join(werte + ([] if self.nr is None else [f"nr={self.nr}"]) + ["laedt=True"] * self.laedt)
+        werte += ([] if self.nr is None else [f"nr={self.nr}"]) + [f"mal={self.mal}"] * (self.mal > 1)
+        return ", ".join(werte + ["laedt=True"] * self.laedt)
 
     @property
     def satz(self):
@@ -105,7 +113,8 @@ class Griff:
         if self.tu == "tippe":
             wo = f"das Feld „{self.angaben[0]}“" if self.angaben[0] else "das Feld"
             return f"in {wo} {_zeige(self.angaben[1])} eintippen"
-        return {"druecke": f"{was} drücken", "schalte": f"den Haken bei {was} drücken", "halte": f"{was} lange drücken",
+        return {"druecke": f"{was} drücken" if self.mal == 1 else f"schnell doppelt auf {was} tippen",
+                "schalte": f"den Haken bei {was} drücken", "halte": f"{was} lange drücken",
                 "wische": f"{was} nach {self.angaben[0] if self.angaben else ''} wischen",
                 "ziehe": f"„{self.angaben[0] if self.angaben else ''}“ auf den Platz von {was} ziehen",
                 "bestaetige": "auf der Tastatur Fertig drücken", "zurueck": "Zurück drücken",
@@ -120,13 +129,14 @@ NEUSTART, GELADEN = Griff("neustart"), Griff("geladen")
 class Lauf:
     """Ein Durchgang: die Handgriffe, was vorher auf dem Gerät liegt, seine Größe und ob die App noch lädt. gefuellt:
     die Handgriffe, mit denen speicher auf das Gerät kam. genau: ob eine Uhr oder etwas Zufälliges auszuschließen
-    ist."""
+    ist. langsam: ob das Gerät zum Speichern länger braucht als ein Finger zum zweiten Tippen."""
     griffe: tuple = ()
     speicher: dict | None = None
     groesse: tuple = ()
     laedt: bool = False
     gefuellt: tuple = ()
     genau: bool = False
+    langsam: bool = False
 
 
 @dataclass
@@ -214,7 +224,8 @@ class Geraet:
         """Ein Durchgang auf einem leeren Gerät."""
         self.nr, self.ueberlauf, bild = self.nr + 1, [], Bild()
         try:
-            with self.b.app(gespeichert=lauf.speicher, groesse=lauf.groesse or self.b.HANDY, laedt=lauf.laedt) as a:
+            with self.b.app(gespeichert=lauf.speicher, groesse=lauf.groesse or self.b.HANDY, laedt=lauf.laedt,
+                            langsam=lauf.langsam) as a:
                 for griff in lauf.griffe:
                     griff.tun(a)
                 bild.teile, bild.texte, bild.speicher = a.bedienbar(), a.texte(), a.gespeichert()
@@ -381,7 +392,8 @@ def neues(weg, bild):
 @dataclass
 class Panne:
     """Eine Ursache: art (Schlüssel von ARTEN), klasse, meldung und ort des Fehlers, die Dateien auf dem Weg dorthin und
-    die Durchgänge, die ihn zeigen, der kürzeste zuerst. weg: Texte, die danach fehlen."""
+    die Durchgänge, die ihn zeigen, der kürzeste zuerst. weg: Texte, die danach fehlen. zahlen: Texte, die nicht so
+    oft dastehen, wie sie sollen: (Text, soll, ist)."""
     art: str
     klasse: str
     meldung: str
@@ -389,6 +401,7 @@ class Panne:
     dateien: list
     laeufe: list
     weg: tuple = ()
+    zahlen: tuple = ()
 
     @property
     def schweregrad(self):
@@ -413,12 +426,12 @@ class Probe:
                 self.teuer[tat] = self.teuer.get(tat, 0) + 1
         return bild
 
-    def melde(self, art, lauf, fehler, weg=()):
+    def melde(self, art, lauf, fehler, weg=(), zahlen=()):
         """Hält einen Durchgang fest, der scheitert; dieselbe Stelle im Code ist dieselbe Ursache."""
         art = {"Ueberlauf": "ueberlauf", "Schleife": "haengt", "veraltet": "veraltet"}.get(fehler.klasse, art)
         stelle = art if weg else (fehler.klasse, fehler.ort or re.sub(r"\d+(\.\d+)?", "#", fehler.meldung))
         panne = self.pannen.setdefault(stelle, Panne(art, fehler.klasse, fehler.meldung, fehler.ort, [], [],
-                                                     tuple(weg)))
+                                                     tuple(weg), tuple(zahlen)))
         if len(weg) > len(panne.weg):  # der Weg, auf dem am meisten fehlt
             panne.weg, panne.laeufe = tuple(weg), []
         if tuple(weg) == panne.weg:  # auf einem anderen fehlt nicht, was der Test hinter dem Fund sucht
@@ -515,6 +528,36 @@ class Probe:
             if soll.geht and ist.geht and spaeter.geht and fehlt:
                 self.melde("verloren", lauf, self.g.alle[0].b.DartFehler("verloren", ", ".join(fehlt)), fehlt)
 
+    def doppelt(self, wege):
+        """Schnell zweimal auf jeden Knopf, der etwas speichert: Danach liegt auf einem langsamen Handy dasselbe wie auf
+        einem schnellen (Kit-BL-678). wege: ein Rundgang ab dem leeren Gerät."""
+        bilder, erste = dict(wege), {}
+        for weg, bild in wege:
+            davor = next((bilder[weg[:i]] for i in reversed(range(len(weg))) if weg[:i] in bilder), bild)
+            if weg and weg[-1].tu == "druecke" and bild.speicher != davor.speicher:
+                erste.setdefault(weg[-1].angaben, (*weg[:-1], replace(weg[-1], mal=2), NEUSTART))
+        anders = self._je_geraet(erste.values())
+        noch = self._je_geraet(anders)  # was nur einmal anders ist, war eine Uhr oder etwas Zufälliges
+        for griffe, alle in anders.items():
+            zahlen = [z for z in alle if z in noch.get(griffe, ())]
+            if zahlen:
+                text, soll, ist = zahlen[0]
+                fehler = self.g.alle[0].b.DartFehler("doppelt", f"„{text}“ steht danach {_oft(ist)} da statt "
+                                                     f"{_oft(soll)}", f"Knopf „{griffe[-2].angaben[-1]}“")
+                self.melde("doppelt", Lauf(griffe, langsam=True), fehler, zahlen=zahlen)
+
+    def _je_geraet(self, alle):
+        """{Handgriffe: [(Text, soll, ist)]}, wo auf einem langsamen Handy am Ende etwas anderes steht als auf einem
+        schnellen; was der Mensch eintrug, zuerst."""
+        alle, raus = list(alle), {}
+        bilder = self.alle("bedienen", [Lauf(griffe, langsam=ja) for ja in (False, True) for griffe in alle])
+        for griffe, schnell, langsam in zip(alle, bilder, bilder[len(alle):]):
+            soll, ist = Counter(schnell.texte), Counter(langsam.texte)
+            if schnell.geht and langsam.geht and soll != ist:
+                texte = sorted(soll | ist, key=lambda t: (t != WERT, not eingetragen(t), t))
+                raus[griffe] = [(t, soll[t], ist[t]) for t in texte if soll[t] != ist[t]]
+        return raus
+
     def unlesbar(self, speicher, eintrag):
         """Kann die App nicht lesen, was auf dem Gerät liegt, startet sie trotzdem, und der Mensch kann wieder etwas
         eintragen."""
@@ -579,7 +622,7 @@ def _alles(p, frueher):
     wege = p.rundgang()
     if not wege:
         return  # sie startet nicht
-    weg, speicher, gefuellt = p.eintrag(wege), None, ()
+    leer, weg, speicher, gefuellt = list(wege), p.eintrag(wege), None, ()
     for folge in ((0, 1, 0), (0,)) if weg else ():  # drei Einträge, zwei davon gleich
         gefuellt = sum((variante(weg, i) for i in folge), ())
         bild, = p.alle("bedienen", [Lauf(gefuellt)])
@@ -597,6 +640,7 @@ def _alles(p, frueher):
                                                                            (texte[-1], texte[0]))])
     _altdaten(p, frueher)
     p.laden(weg)
+    p.doppelt(leer)
     p.eingaben(wege)
     for k, w in (speicher or {}).items():
         if isinstance(w, str):
@@ -614,7 +658,7 @@ def _bestaetigt(p, panne):
     dem Gerät, tut er, wenn das reicht, was es dorthin brachte: So steht im Test kein Datenformat."""
     laeufe = sorted(panne.laeufe, key=lambda x: (bool(x.groesse), len(x.griffe) + len(x.gefuellt),
                                                  max(map(len, getippt(x.griffe)), default=0)))[:4]
-    if panne.weg or panne.art == "haengt":
+    if panne.weg or panne.zahlen or panne.art == "haengt":
         panne.laeufe = laeufe[:1]
         return True
     raus = []
@@ -714,6 +758,10 @@ def _mal(n, eins, viele):
     return f"{n} {eins if n == 1 else viele}"
 
 
+def _oft(n):
+    return {0: "gar nicht", 1: "einmal", 2: "zweimal"}.get(n, f"{n}-mal")
+
+
 def _und(liste):
     return liste[0] if len(liste) == 1 else ", ".join(liste[:-1]) + f" und {liste[-1]}"
 
@@ -755,7 +803,7 @@ def _dateien(ort, panne):
     muster = {"altdaten": r"jsonDecode|fromJson\(|SharedPreferences", "verloren": r"void initState\(\)",
               "unlesbar": r"void initState\(\)|jsonDecode|SharedPreferences"}.get(panne.art)
     da = [d for d in panne.dateien if d in alle and not d.endswith("/main.dart")]
-    if panne.art == "veraltet":  # wo der Knopf oder das Feld steht, dann das, was der Mensch zuletzt benutzte
+    if panne.art in ("veraltet", "doppelt"):  # wo der Knopf oder das Feld steht, dann, was der Mensch zuletzt benutzte
         worte = re.findall("„(.+?)“", panne.ort) + [str(w) for g in panne.laeufe[0].griffe[-1:] for w in g.angaben if w]
         da += [d for w in worte for d, text in alle.items() if re.search(rf"['\"]{re.escape(w)}['\"]", text)]
         da = list(dict.fromkeys(da))
@@ -780,6 +828,8 @@ def titel(panne):
                                                             "lässt die App abstürzen")
     elif panne.art == "veraltet":
         satz = panne.meldung
+    elif panne.art == "doppelt":
+        satz = f"Wer auf einem langsamen Handy {tat.removesuffix('tippen')}tippt: {panne.meldung}"
     elif panne.art in ("bedienen", "eingabe") and extrem:
         satz = f"Die App stürzt ab, wenn im Feld „{extrem[-1].angaben[0]}“ {_zeige(extrem[-1].angaben[1])} steht"
         satz = satz.replace("einen langen Text", "ein langer Text")
@@ -803,6 +853,9 @@ ZUSAGEN = {
                  ["Die App liest auch die Form von früher, zeigt, was darin steht, und speichert es in der neuen.",
                   "Ein Feld, das es früher nicht gab, bekommt eine Vorgabe; der Schlüssel von früher bleibt, oder sein "
                   "Inhalt wird einmal übernommen (Karte speicher)."]),
+    "doppelt": ("Ein langsames Handy ändert nichts am Ergebnis",
+                ["Die App zeigt zuerst den neuen Stand (setState), leert das Feld und schließt den Dialog; erst danach "
+                 "wartet sie mit await auf das Speichern (Karte eingaben)."]),
     "unlesbar": ("Unlesbare Daten halten die App nicht auf",
                  ["Sie startet, sagt mit einem Satz, dass die Daten nicht lesbar sind, lässt sie auf dem Gerät liegen "
                   "und beginnt leer (Karte speicher)."]),
@@ -832,6 +885,7 @@ def _schritte(lauf):
         start = "Die App starten; was auf dem Gerät liegt, kann sie nicht lesen"
     if lauf.groesse:
         start += f"; der Bildschirm hat {lauf.groesse[0]} × {lauf.groesse[1]} Punkte"
+    start += "; das Handy speichert langsam" * lauf.langsam
     return [start + ("; das Gerät antwortet noch nicht, die App lädt" if lauf.laedt else ""),
             *(g.satz[0].upper() + g.satz[1:] for g in (*lauf.gefuellt, *lauf.griffe))]
 
@@ -852,6 +906,9 @@ def fund(panne):
         real = [f"Flutter meldet: {panne.meldung}{ort}. Was darüber hinausgeht, sieht der Mensch nicht."]
     elif panne.art == "veraltet":
         real = [f"{panne.meldung}. Bis die Seite aus einem anderen Grund neu zeichnet, bleibt das so."]
+    elif panne.art == "doppelt":
+        real = [f"{panne.meldung}. Speichert das Handy schnell, fällt es nicht auf: Der zweite Tipp kommt, während die "
+                "App noch auf das Speichern wartet, und alles geschieht noch einmal mit dem alten Stand."]
     else:
         meldung = " ".join(panne.meldung.split())[:300]
         real = [f"Dart bricht ab: {panne.klasse}: {meldung}{ort}. Der Mensch sieht, dass nichts geschieht oder ein "
@@ -890,6 +947,7 @@ def zu_sehen(text, weg=()):
 NAMEN = {"start": "die_app_startet", "altdaten": "alte_daten_halten_die_app_nicht_auf",
          "bedienen": "es_geht_ohne_absturz", "verloren": "beim_laden_geht_nichts_verloren",
          "haengt": "die_app_antwortet", "veraltet": "die_seite_zeigt_den_neuesten_stand",
+         "doppelt": "schnell_doppelt_getippt_kommt_dasselbe_heraus",
          "laden": "beim_laden_stuerzt_nichts_ab", "eingabe": "keine_eingabe_laesst_die_app_abstuerzen",
          "unlesbar": "unlesbare_daten_halten_die_app_nicht_auf", "ueberlauf": "alles_passt_auf_den_bildschirm"}
 
@@ -913,6 +971,7 @@ def reproducer(panne, hm):
     tests, oben, liegt = [], "", []
     for i, lauf in enumerate(panne.laeufe, 1):
         wie = [f"groesse={lauf.groesse}"] * bool(lauf.groesse) + ["laedt=True"] * lauf.laedt
+        wie += ["langsam=True"] * lauf.langsam
         if lauf.speicher:
             if lauf.speicher not in liegt:
                 liegt.append(lauf.speicher)
@@ -927,6 +986,9 @@ def reproducer(panne, hm):
                        for t in panne.weg]
         elif panne.art == "veraltet":
             zeilen = [*map(_zeile, lauf.griffe), "assert a.veraltet() == []"]
+        elif panne.art == "doppelt":
+            zeilen = [*map(_zeile, lauf.griffe), "texte = a.texte()"]
+            zeilen += [f"assert texte.count({_literal(t)}) == {soll}" for t, soll, _ in panne.zahlen[:3]]
         elif panne.weg:
             zeilen = [f"a.{g.tu}({g.werte})" for g in lauf.griffe]
             zeilen += [f"assert any({_literal(t)} in t for t in a.texte())" for t in panne.weg]

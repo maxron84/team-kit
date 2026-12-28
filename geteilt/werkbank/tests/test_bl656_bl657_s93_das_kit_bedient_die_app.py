@@ -457,6 +457,8 @@ ALLE = [
         (Griff("tippe", ("Neu", "Milch")), Griff("druecke", ("Dazu",))), {"a": "kaputt"})], ("Milch",)),
     Panne("ueberlauf", "Ueberlauf", "x", "", [L], [Lauf((), groesse=appprobe.QUER)]),
     Panne("veraltet", "veraltet", "x", "Knopf „Dazu“", [SEITE], [Lauf((Griff("tippe", ("Neu", "Milch")),)), Lauf()]),
+    Panne("doppelt", "doppelt", "x", "Knopf „Dazu“", [SEITE], [Lauf(
+        (Griff("druecke", ("Dazu",), mal=2), NEUSTART), langsam=True)], zahlen=(("Milch", 1, 2), ("1 offen", 1, 0))),
 ]
 
 

@@ -57,6 +57,15 @@ a.geladen(). So sieht ein Test die App in dem Augenblick, in dem sie noch lädt:
             a.geladen()
             assert a.aktiv("Hinzufügen")
 
+app(langsam=True) ist ein langsames Handy: Bis gespeichert ist, tippt ein Mensch schon das zweite Mal. Erst wenn die App
+das Feld vor dem await leert, trägt ein doppelter Tipp nichts doppelt ein:
+
+    def test_doppelt_getippt_steht_es_einmal_da():
+        with app(langsam=True) as a:
+            a.tippe("Neue Aufgabe", "Milch")
+            a.druecke("Hinzufügen", mal=2)
+            assert a.texte().count("Milch") == 1
+
 Jeder Test beginnt mit einem leeren Gerät; was der Code speichert (shared_preferences), bleibt bis zum Ende des Tests:
 auch von rufe zu app und nach a.neustart(). gespeichert() liest es als dict, ablegen({"schluessel": wert}) legt etwas
 hin; app(gespeichert={…}) und a.gespeichert() tun dasselbe. So bekommt ein Test unlesbare oder alte Daten, ohne den
@@ -559,8 +568,37 @@ Future<T> _sobaldOffen<T>(Future<T> Function() lies) {
   return tor.future.then((_) => wert);
 }
 
+var _dauert = Duration.zero; // wie lange das Gerät zum Speichern braucht
+var _offen = 0;
+
+void _langsam(bool ja) => _dauert = Duration(milliseconds: ja ? 400 : 0);
+
+bool _speichert() => _offen > 0;
+
+Future<bool> _geschrieben(Future<bool> da) async { // der Wert liegt gleich da, die App erfährt es erst nach _dauert
+  if (_dauert == Duration.zero) return da;
+  _offen++;
+  final ja = await da;
+  await Future<void>.delayed(_dauert);
+  _offen--;
+  return ja;
+}
+
 final class _Geraet extends InMemorySharedPreferencesAsync {
   _Geraet() : super.empty();
+  @override
+  Future<bool> setString(String k, String v, SharedPreferencesOptions o) => _geschrieben(super.setString(k, v, o));
+  @override
+  Future<bool> setBool(String k, bool v, SharedPreferencesOptions o) => _geschrieben(super.setBool(k, v, o));
+  @override
+  Future<bool> setInt(String k, int v, SharedPreferencesOptions o) => _geschrieben(super.setInt(k, v, o));
+  @override
+  Future<bool> setDouble(String k, double v, SharedPreferencesOptions o) => _geschrieben(super.setDouble(k, v, o));
+  @override
+  Future<bool> setStringList(String k, List<String> v, SharedPreferencesOptions o) =>
+      _geschrieben(super.setStringList(k, v, o));
+  @override
+  Future<bool> clear(ClearPreferencesParameters p, SharedPreferencesOptions o) => _geschrieben(super.clear(p, o));
   @override
   Future<String?> getString(String k, SharedPreferencesOptions o) => _sobaldOffen(() => super.getString(k, o));
   @override
@@ -583,6 +621,10 @@ final class _Geraet extends InMemorySharedPreferencesAsync {
 
 final class _AltesGeraet extends InMemorySharedPreferencesStore {
   _AltesGeraet(super.data) : super.withData();
+  @override
+  Future<bool> setValue(String art, String k, Object v) => _geschrieben(super.setValue(art, k, v));
+  @override
+  Future<bool> remove(String k) => _geschrieben(super.remove(k));
   @override
   Future<Map<String, Object>> getAllWithParameters(GetAllParameters p) =>
       _sobaldOffen(() => super.getAllWithParameters(p));
@@ -860,7 +902,7 @@ class _Bruecke:
         if speicher:
             zeilen += ["  speicherSetzen: _speicherSetzen,", "  speicherNeuLesen: SharedPreferences.resetStatic,",
                        "  speicherLesen: _speicherLesen,", "  ladenHalten: _ladenHalten,",
-                       "  ladenWeiter: _ladenWeiter,"]
+                       "  ladenWeiter: _ladenWeiter,", "  langsam: _langsam,", "  speichert: _speichert,"]
         return "\n".join([*zeilen, "));", ""]), wofuer
 
     def _aussicht(self, b):
@@ -873,7 +915,8 @@ class _Bruecke:
 
     def nimmt(self, datei, widget, name):
         """Ob das Widget einen Wert mit diesem Namen nimmt."""
-        return name in self.code[self.datei(datei)].klassen.get(widget, {}).get("nimmt", ())
+        pfad = self.datei(datei)  # liest den Code; beim ersten Aufruf eines Laufs gibt es ihn vorher nicht
+        return name in self.code[pfad].klassen.get(widget, {}).get("nimmt", ())
 
     def app(self, noetig):
         """Der laufende Treiber, der noetig kennt."""
@@ -1411,7 +1454,7 @@ def _was_anders_ist(dazu, weg):
 
 
 @contextlib.contextmanager
-def _offen(bedarf, tu, befehl, gespeichert, groesse):
+def _offen(bedarf, tu, befehl, gespeichert, groesse, langsam=False):
     b = _bruecke()
     b.datei(bedarf.datei)
     if not b._aussicht(bedarf):
@@ -1419,7 +1462,7 @@ def _offen(bedarf, tu, befehl, gespeichert, groesse):
     t = b.geraet(bedarf)
     if t.offen:
         raise BrueckenFehler("Es läuft schon eine App; ein with app() oder with zeige() je Zeit")
-    geraet = {"tu": "geraet", "breite": groesse[0], "hoehe": groesse[1]}
+    geraet = {"tu": "geraet", "breite": groesse[0], "hoehe": groesse[1], "langsam": langsam}
     if gespeichert is not None:
         geraet["speicher"] = _fuers_geraet(gespeichert)
     t.frage(geraet)
@@ -1437,18 +1480,19 @@ def _offen(bedarf, tu, befehl, gespeichert, groesse):
                     b.aussortieren(t)
 
 
-def app(gespeichert=None, groesse=HANDY, laedt=False):
+def app(gespeichert=None, groesse=HANDY, laedt=False, langsam=False):
     """with app() as a: startet die App (src/main.dart); gespeichert: was vorher auf dem Gerät liegt; laedt=True: Es
-    antwortet erst nach a.geladen()."""
-    return _offen(_Bedarf(f"{QUELLE}/{START}", "main"), "start", {"laedt": laedt}, gespeichert, groesse)
+    antwortet erst nach a.geladen(); langsam=True: Speichern dauert so lange wie auf einem langsamen Handy."""
+    return _offen(_Bedarf(f"{QUELLE}/{START}", "main"), "start", {"laedt": laedt}, gespeichert, groesse, langsam)
 
 
 def zeige(datei, widget, /, *argumente, **benannt):
-    """with zeige("src/oberflaeche/liste.dart", "Liste", eintraege=[…]) as a: zeigt nur dieses Widget; laedt=True wie
-    bei app, außer das Widget hat selbst einen Wert, der so heißt."""
-    laedt = "laedt" in benannt and not _bruecke().nimmt(datei, widget, "laedt") and benannt.pop("laedt")
-    werte = {"args": list(argumente), "benannt": benannt, "laedt": laedt}
-    return _offen(_Bedarf(datei, widget, len(argumente), tuple(sorted(benannt))), "zeige", werte, None, HANDY)
+    """with zeige("src/oberflaeche/liste.dart", "Liste", eintraege=[…]) as a: zeigt nur dieses Widget; laedt=True und
+    langsam=True wie bei app, außer das Widget hat selbst einen Wert, der so heißt."""
+    wie = {n: benannt.pop(n) for n in ("laedt", "langsam") if n in benannt and not _bruecke().nimmt(datei, widget, n)}
+    werte = {"args": list(argumente), "benannt": benannt, "laedt": wie.get("laedt", False)}
+    bedarf = _Bedarf(datei, widget, len(argumente), tuple(sorted(benannt)))
+    return _offen(bedarf, "zeige", werte, None, HANDY, wie.get("langsam", False))
 
 
 if __name__ == "__main__":  # die Werkstatt vorab einrichten, damit der erste Test nicht darauf wartet
