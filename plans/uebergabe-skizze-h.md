@@ -775,6 +775,41 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S95 — Was ab jetzt gelten soll, steht danach in den Vorgaben (gebaut am 2026-12-28)
+
+Nach dem Update auf S94 lief die App auf dem virtuellen Handy des Owners. Seine Worte danach, wörtlich und in der
+Reihenfolge:
+
+- Um 14:47: „Ok, läuft. Wie kann ich die Specs bearbeiten, hier als Beispiel zu Mobile First statt Web?“
+- Um 14:49: „Ich möchte es einfach dem Berater sagen.“
+- Um 14:56, auf Claudes Rat, das Wort Specs wegzulassen: „Ich sage lieber explizit was ich damit meine, ist Specs etwa
+  falsch?“ Es ist richtig, und seitdem steht es im Briefing und im Howto.
+- Um 14:57: „Ich merke dass dein neues Modell erhebliche Fortschritte gemacht hat zu Opus 5.5 Ich möchte, dass du dir
+  einen kompletten overhaul des gesamten Teamkits, auch cloud, als Job für heute Nacht vormerkst.“ (`BL-687`)
+- Um 14:58: „Der Job soll von Mitternacht bis maximal 8 Uhr morgens gehen, entsprechend planen bitte.“
+- Um 15:00, auf die Frage, ob Befehle und Bedienung bleiben und innen alles besser wird (A) oder ob sich auch die
+  Bedienung ändern darf (B): „A“
+- Um 15:07, auf die Frage nach dem Update: „Ja sollst du, außerdem noch ins backlog der Feldprojekte, hinter der website,
+  soll ein Feldprojekt kommen in dem sich das Teamkit selbst weiterentwickelt, also genau das in diesem besagten
+  Feldprojekt durchführen was wir hier tun.“ Das ist die Freigabe für das Update von `Feld O`, sobald alles grün ist, und
+  `BL-688`.
+
+**Was schiefging** (`BL-686`). Claude spielte seinen Satz mit dem Projekt und dem lokalen Modell nach, ohne Cline: das
+Briefing, `AGENTS.md`, der Stand, die Karten und der Code als Text, je Satz ein eigenes Gespräch.
+
+| Der Mensch sagt | Regeln bis S94 | mit der neuen Regel |
+|---|---|---|
+| „Ändere die Specs: Mobile First statt Web.“ | erklärt, was es heißt; nirgends aufgeschrieben | Zweck, Technik, Auslieferung und eine Regel; committet; dann A und B |
+| „Weiter. Und ab jetzt bitte Mobile First statt Web.“ | „gilt ab jetzt“; nirgends aufgeschrieben | Zweck, Auslieferung und eine Regel; committet; dann A und B |
+| „Mobile First statt Web.“ | fragt erst, dann der Zweck | nicht noch einmal gefahren |
+| „Die Schrift muss ab jetzt immer groß sein, die App ist für meine Eltern. Weiter.“ | nicht gefahren | Zweck und eine Regel; committet; dann A und B |
+| „Weiter. Als Nächstes möchte ich die Aufgaben mit dem Finger umsortieren können.“ | nicht gefahren | bleibt ein Wunsch: `AGENTS.md` unverändert, der nächste Auftrag |
+
+Die neue Regel steht im Briefing unter „Deine Grenzen“, gleich hinter dem Satz, dass der Berater `AGENTS.md` nur auf Wort
+des Menschen ändert. Beim Gegenlesen passte ihr letzter Satz nicht zu „Im Auftrag stehen nur Entscheide dieser Kaskade“;
+jetzt heißt es, was davon eine Kaskade betrifft, steht auch in ihrem Auftrag. `plan` liest `AGENTS.md` nicht, das prüft ein
+Test: Ändert sich das, muss sich die Regel mit ändern.
+
 ## S94 — Das virtuelle Handy stürzt ab, und keiner sagt, warum (gebaut am 2026-12-28)
 
 `Feld O` läuft: das nächste Projekt des Owners, eine App in Flutter, nur mit Cline. Seine Worte an diesem Tag, wörtlich

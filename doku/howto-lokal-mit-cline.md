@@ -1389,7 +1389,29 @@ Unter Windows:
 git -C $HOME\Projects\NAME commit -am "docs: Zweck eingetragen"; "Exit $LASTEXITCODE"
 ```
 
-Ändern kannst du alles auch später; danach committest du genauso, mit einer
+### Deine Vorgaben ändern, auch mitten im Projekt
+
+In der `AGENTS.md` stehen deine Vorgaben, die „Specs“: wofür das Programm da
+ist, womit es gebaut wird und welche Regeln immer gelten. **Am einfachsten sagst
+du es dem Berater**, in deinen Worten, als Nachricht in Cline:
+
+| Du sagst zum Beispiel | Das trägt er ein |
+|---|---|
+| „Ändere die Specs: Mobile First statt Web.“ | beim Zweck: für das Handy; als Regel: Das Handy geht vor, der Browser ist nur zum Ausprobieren |
+| „Die Schrift muss ab jetzt immer groß sein, die App ist für meine Eltern.“ | beim Zweck: für wen; als Regel: überall große Schrift |
+| „Ab jetzt heißt es überall Aufgabe, nie Posten.“ | als Regel: das Wort, das der Mensch liest |
+
+Das Wort „Specs“ oder „Vorgaben“ ist nicht nötig, es sagt ihm aber sofort, was
+du meinst. Du kannst es auch an ein „Weiter.“ anhängen. Er trägt es ein, sichert
+es und sagt dir in einem Satz, was jetzt dort steht. Ab dann gilt es für jede
+Kaskade, auch in einer neuen Aufgabe. Was schon gebaut ist, ändert sich dadurch
+nicht von selbst: Er fragt dich, ob die nächste Kaskade es anpasst.
+
+Eine einzelne neue Sache, etwa „Ich möchte Aufgaben umsortieren können“, ist
+keine Vorgabe, sondern die nächste Kaskade. Auch das sagst du ihm einfach; er
+fragt nach und schreibt den Auftrag.
+
+Von Hand geht es auch. Danach committest du genauso wie oben, mit einer
 passenden Nachricht:
 
 | Du willst | Datei | Was du änderst |

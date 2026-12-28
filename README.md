@@ -169,7 +169,7 @@ abgebrochen.
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S94, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S95, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -186,8 +186,8 @@ mit MariaDB, vier Kaskaden. Alle vier sind abgeschlossen; fast jede Welle seit S
 ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md). PowerShell als Sprache, Karten für Deutsch
 (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Offen sind 40 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (582 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 42 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (583 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -595,7 +595,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-685` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-688` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -665,9 +665,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-685`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-688`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (582 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (583 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -685,7 +685,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-685`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und drei weitere Projekte des
   local kit, zuletzt eines in JavaScript. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-685`; die Mechanik dafür ist der
+  `BL-688`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

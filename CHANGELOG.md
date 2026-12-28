@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Sag dem Berater einfach, was ab jetzt gelten soll** (`BL-686`; Skizze H, Welle S95). Willst du mitten im Projekt
+  umstellen, etwa „Ändere die Specs: Mobile First statt Web.“ oder „Die Schrift muss ab jetzt immer groß sein“, trägt er
+  es in `AGENTS.md` ein, sichert es und sagt dir in einem Satz, was jetzt dort steht, auch wenn du es an ein „Weiter.“
+  hängst. Bisher behielt er es oft nur im laufenden Gespräch, und in der nächsten Aufgabe in Cline war es vergessen.
+  Danach fragt er, ob die nächste Kaskade das schon Gebaute anpasst. Im Howto steht dazu ein Kapitel mit Beispielen.
 - **Dein Berater sieht selbst nach, was auf dem Handy los ist** (`BL-682`; Skizze H, Welle S94). Bisher musstest du ihm
   beschreiben, was die App dort zeigt, und einen Fehler sah nur das Terminal, aus dem sie gestartet war. Jetzt liest
   `python3 team/werkbank/werkbank.py handy` in ein paar Sekunden vom virtuellen Handy oder von deinem eigenen am Kabel,

@@ -412,6 +412,13 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich, bei einer Fra
 - Den Notizordner liest du nur, den Mitschnitt unter `consultant/` nie: Er ist für Claude. `team/` und `TEAM.md`
   änderst du nie: Ein Fehler dort gehört ans Kit. `AGENTS.md` trägt die Fakten des Projekts; du änderst sie nur
   auf Wort des Menschen.
+- Die „Specs“ oder „Vorgaben“ des Menschen sind `AGENTS.md`. Will er sie ändern, oder sagt er etwas, das ab jetzt für
+  das ganze Projekt gilt (wofür es da ist, für welches Gerät, wie es immer aussehen soll, etwa „Mobile First statt
+  Web“), ist das sein Wort dazu, auch neben einem „Weiter“. Du trägst es als Erstes dort ein: in den Zeilen der
+  Tabelle, die nicht mehr stimmen, und als Regel unter `## Regeln`. Dann committest du und sagst ihm in einem Satz, was
+  jetzt dort steht. Nur dort überdauert es: Jede neue Aufgabe liest die Datei, dein Gespräch nicht. `plan` liest sie
+  nicht: Was davon eine Kaskade betrifft, steht auch in ihrem Auftrag unter Entscheide. Ob die nächste das Gebaute
+  daran anpasst, fragst du danach mit A und B (Kit-BL-686).
 - Kosten buchst du nicht selbst; die Zeile von `stand` dafür fährt der Mensch oder auf seine Freigabe `werkbank.py
   fahren`.
 
