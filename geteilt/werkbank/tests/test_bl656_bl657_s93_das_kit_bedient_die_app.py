@@ -361,7 +361,8 @@ def test_was_man_von_einer_ansicht_aus_tun_kann():
     tippe = Griff("tippe", ("Neu", "Milch kaufen"))
     assert (Griff("druecke", ("Dazu",)),) in folgen and (tippe, Griff("druecke", ("Dazu",))) in folgen
     assert {f[0].nr for f in folgen if f[0].angaben == ("Löschen",)} == {0, 4}, "von vielen gleichen zwei"
-    assert not any(g.angaben[:1] == ("Aus",) for f in folgen for g in f), "was gesperrt ist, drückt sie nicht"
+    assert [f for f in folgen if f[-1].angaben == ("Aus",)] == [(tippe, Griff("druecke", ("Aus",)))], (
+        "was gesperrt ist, drückt sie erst, wenn die Felder ausgefüllt sind")
     assert (Griff("schalte", ("Milch kaufen",)),) in folgen
     assert [f for f in folgen if f[0].tu == "halte"] == [(Griff("halte", ("Milch kaufen",), 1),)], "nur einen Eintrag"
     assert {f[0].angaben[0] for f in folgen if f[0].tu == "wische"} == {"links", "rechts"}
@@ -455,6 +456,7 @@ ALLE = [
     Panne("unlesbar", "verloren", "Milch", "", [SPEICHER], [Lauf(
         (Griff("tippe", ("Neu", "Milch")), Griff("druecke", ("Dazu",))), {"a": "kaputt"})], ("Milch",)),
     Panne("ueberlauf", "Ueberlauf", "x", "", [L], [Lauf((), groesse=appprobe.QUER)]),
+    Panne("veraltet", "veraltet", "x", "Knopf „Dazu“", [SEITE], [Lauf((Griff("tippe", ("Neu", "Milch")),)), Lauf()]),
 ]
 
 

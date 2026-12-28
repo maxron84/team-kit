@@ -95,6 +95,10 @@ void _grundtypen() {
   typ<Key>((v) => ValueKey<String>(v! as String));
   typ<Color>((v) => Color(0xFF000000 | int.parse((v! as String).replaceFirst('#', ''), radix: 16)));
   _wandler[_art<Map<String, dynamic>>()] = (v) => (v! as Map).cast<String, dynamic>();
+  // Was eine Seite einem Widget für sein Feld mitgibt: Ein Text wird der Controller, in dem er steht (Kit-BL-677)
+  typ<TextEditingController>((v) => TextEditingController(text: v as String?));
+  typ<FocusNode>((v) => FocusNode());
+  typ<ScrollController>((v) => ScrollController());
 }
 
 class _Fehlt {
@@ -730,14 +734,18 @@ class _Sitzung {
     }
   }
 
+  static const _knoepfe = {
+    'ElevatedButton', 'FilledButton', 'TextButton', 'OutlinedButton', 'IconButton', 'FloatingActionButton', //
+    'CupertinoButton', 'MaterialButton',
+  };
+
   bool aktiv(Element e) {
     var wert = true;
     e.visitAncestorElements((a) {
       final dynamic w = a.widget;
       try {
         switch (_name(a)) {
-          case 'ElevatedButton' || 'FilledButton' || 'TextButton' || 'OutlinedButton' || 'IconButton' ||
-              'FloatingActionButton' || 'CupertinoButton' || 'MaterialButton':
+          case final n when _knoepfe.contains(n):
             wert = w.onPressed != null;
             return false;
           case 'ListTile' || 'TextField' || 'CheckboxListTile' || 'SwitchListTile':
@@ -794,7 +802,8 @@ class _Sitzung {
 
   /// Alles, was man bedienen kann, je Eintrag art, name und nr: feld, knopf (auch eine Fläche zum Tippen oder ein
   /// Menü), haken (auch ein Schalter), wischbar und ziehbar (eine Zeile) und kalender. Eine Meldung am unteren Rand
-  /// zählt nur mit ihrem Knopf.
+  /// zählt nur mit ihrem Knopf. Ein gesperrter Knopf nimmt keinen Druck an und hat darum auch keine Fläche dafür; er
+  /// steht trotzdem da, mit aktiv false (Kit-BL-676).
   List<Map<String, Object?>> bedienbar() {
     final raus = <Map<String, Object?>>[];
     final gesehen = <Offset>{};
@@ -805,7 +814,7 @@ class _Sitzung {
         if (identical(t.e, e) || _ueber(t.e, (a) => identical(a, e)) != null) t.text,
     ].firstOrNull;
     void dazu(String art, Element e, String? name, {bool an = true}) {
-      final nr = name == null ? null : _nrVon(e, name, bekannt, druecken: art == 'knopf');
+      final nr = name == null ? null : _nrVon(e, name, bekannt, druecken: art == 'knopf' && an);
       // Dieselbe Stelle noch einmal ist ein Rahmen um den Baustein; er selbst kommt nach ihm
       if (name != null) raus.removeWhere((x) => x['art'] == art && x['name'] == name && x['nr'] == nr);
       raus.add({'art': art, 'name': name, 'nr': nr, 'aktiv': an});
@@ -818,7 +827,8 @@ class _Sitzung {
     const wichtig = {'SnackBar', 'SnackBarAction', 'CalendarDatePicker', 'DropdownMenu', ...feld};
     for (final e in _alle()) {
       final name = _name(e);
-      final flaeche = e.renderObject is RenderSemanticsGestureHandler || e.widget is RawGestureDetector;
+      final gesperrt = _knoepfe.contains(name) && (e.widget as dynamic).onPressed == null;
+      final flaeche = gesperrt || e.renderObject is RenderSemanticsGestureHandler || e.widget is RawGestureDetector;
       if (!flaeche && !haken.contains(name) && !zeilen.containsKey(name) && e.widget is! EditableText &&
           name != 'CalendarDatePicker') {
         continue;
@@ -852,10 +862,11 @@ class _Sitzung {
         final text = [for (final t in texte) if (zeile.any((z) => identical(z, t.e))) t].firstOrNull;
         gesehen.add(_rechteck(e)!.center);
         dazu('haken', text?.e ?? e, text?.text, an: (e.widget as dynamic).onChanged != null);
+        raus.last['gesetzt'] = (e.widget as dynamic).value;
         continue;
       }
       // Im Feld selbst nimmt nur ein Knopf darin (suffixIcon) einen Druck an
-      if (const {'TextField', 'EditableText'}.contains(rahmen.where(feld.contains).firstOrNull)) continue;
+      if (!gesperrt && const {'TextField', 'EditableText'}.contains(rahmen.where(feld.contains).firstOrNull)) continue;
       final dynamic g = e.widget;
       if (g is RawGestureDetector && !g.gestures.keys.any((k) => '$k'.contains('Tap') || '$k'.contains('Press'))) {
         continue;
@@ -863,11 +874,13 @@ class _Sitzung {
       final r = _rechteck(e);
       if (r == null || r.shortestSide < 8 || r.width * r.height > _flaeche.width * _flaeche.height * 0.6) continue;
       if (!_sichtbar(e) || !gesehen.add(r.center)) continue;
-      final tip = _ueber(e, (a) => _name(a) == 'Tooltip');
+      final tip = gesperrt
+          ? collectAllElementsFrom(e, skipOffstage: true).where((x) => _name(x) == 'Tooltip').firstOrNull
+          : _ueber(e, (a) => _name(a) == 'Tooltip');
       final innen = [for (final t in _texteUnter(e)) if (!_nurSymbol(t) && t.trim().isNotEmpty) t];
       final dynamic hinweis = tip?.widget;
       final wer = innen.isNotEmpty ? innen.first : (hinweis == null ? null : hinweis.message as String?);
-      dazu('knopf', e, wer, an: aktiv(e));
+      dazu('knopf', e, wer, an: !gesperrt && aktiv(e));
       raus.last.addAll({'x': r.center.dx, 'y': r.center.dy});
     }
     return raus;
@@ -953,6 +966,17 @@ class _Sitzung {
       case 'neustart':
         teile.speicherNeuLesen?.call();
         await _neu(laedt: b['laedt'] == true);
+      case 'zeichne_neu':
+        // Jeder Baustein der Seiten zeichnet sich noch einmal, sein Zustand bleibt: wie nach einem Drehen des Handys
+        // (Kit-BL-676). Was über dem Navigator steht, die App selbst, zeichnet auch dann nicht neu; was in ihrem build
+        // entsteht, bleibt darum. Zeit vergeht dabei keine: Sonst zählte eine Meldung, die gerade von selbst geht.
+        void neu(Element e, bool seite) {
+          if (seite) e.markNeedsBuild();
+          e.visitChildren((k) => neu(k, seite || e.widget is Navigator));
+        }
+        neu(tester.binding.rootElement!, false);
+        await tester.pump();
+        return bedienbar();
       case 'geladen':
         final gefragt = teile.ladenWeiter?.call();
         if (gefragt == null) throw Aufruf('geladen() gehört zu app(laedt=True); hier hat die App schon geladen');
@@ -1068,7 +1092,7 @@ class _Sitzung {
         teile.speicherNeuLesen?.call();
         await _abbauen();
         return unrein;
-      case 'texte':
+      case 'texte' || 'ruhe':
         break;
       default:
         throw Aufruf('unbekannt: ${b['tu']}');
@@ -1100,6 +1124,9 @@ class _Sitzung {
   }
 }
 
+/// Danach wartet niemand, bis die App zur Ruhe kommt.
+const _sofort = {'texte', 'haken', 'aktiv', 'stil', 'feld', 'zeigt', 'bild', 'bedienbar', 'kopiert', 'zeichne_neu'};
+
 /// Der Name des Pakets, aus dem die App kommt (aus flutterbruecke.py): für den Ort eines Fehlers.
 final paket = Platform.environment['FLUTTERBRUECKE_PAKET'] ?? '';
 
@@ -1119,7 +1146,7 @@ Future<Map<String, Object?>> _fuehre(_Sitzung s, Map<String, dynamic> b) async {
     } catch (e, stapel) {
       s._melde(e, stapel);
     }
-    if (!const {'texte', 'haken', 'aktiv', 'stil', 'feld', 'zeigt', 'bild', 'bedienbar', 'kopiert'}.contains(b['tu'])) {
+    if (!_sofort.contains(b['tu'])) {
       try {
         raus['laeuft'] = !await s.ruhe();
         await s.tastaturNachsehen();

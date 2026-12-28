@@ -20,8 +20,12 @@ leeren Gerät
     Daten: was gespeichert war, unlesbar; und was die App vor der Kaskade speicherte, in der App von danach. Ist davon
         etwas nirgends mehr zu sehen, ist das ein Fund: Sonst verliert der Mensch mit dem Update, was er eintrug.
     Klein: dieselben Wege auf einem kleinen Handy und quer; passt dort etwas nicht, meldet Flutter einen Überlauf.
+    Neu zeichnen, am Ende jedes Durchgangs (Kit-BL-676): Steht danach etwas anderes da, hat die App nicht gezeigt, was
+        sich geändert hat. Im Plan zum ersten Satz des Owners blieb „Eintragen“ so für immer gesperrt; nichts stürzte
+        ab, und die Probe sagte „kein Fehler“.
     Je Ursache ein Fund mit dem Test, den das Kit selbst schreibt. Melden, Harry, nach einem Frank-Fix und das Verb
-    absturzprobe laufen über absturzprobe.py.
+    absturzprobe laufen über absturzprobe.py. Seit Kit-BL-675 bedient sie die App auch schon aus einem Plan, bevor
+    etwas gebaut ist (planer.app_vorab).
 
 GRENZEN
     Was die Brücke nicht bedient (Kamera, Karten, Benachrichtigungen), sieht die Probe nicht; ein Fehler, weil ein
@@ -44,18 +48,20 @@ import textwrap
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
 
 import bausteine
 import kitpfade
+import selbstpruefung
 
 ZEIT_S = 90  # drei Kaskaden weit, mit mehreren Listen und einem Dialog, brauchte eine App 47 s
 FRIST_S = 15  # so lange darf ein Handgriff dauern
 GERAETE = min(4, max(1, (os.cpu_count() or 2) // 4))
 ANSICHTEN = 40  # so viele verschiedene Ansichten geht ein Rundgang höchstens ab
 KLEIN, QUER = (360, 640), (915, 412)
+HEUTE, NICHT = "HEAD", "nicht gelaufen"
 WERT = "Milch kaufen"
 # Was ein Mensch einträgt: je Reihe der übliche Wert, ein zweiter Eintrag und zwei von vor der Kaskade
 REIHEN = ((WERT, "Brot holen", "Fahrrad putzen", "Oma anrufen"), ("12", "34", "56", "78"),
@@ -67,7 +73,7 @@ EXTREM = (LANG, "   ", "x" * 120, "Grüße 🎉 <b>&\"'", "0", "-1", "9" * 20, "
 FREMD = re.compile(r"MissingPluginException|NetworkImageLoadException|HttpException|SocketException|"
                    r"Unable to load asset|PlatformException")
 ARTEN = {"start": "kritisch", "altdaten": "kritisch", "bedienen": "hoch", "verloren": "hoch", "haengt": "hoch",
-         "laden": "mittel", "eingabe": "mittel", "unlesbar": "mittel", "ueberlauf": "klein"}
+         "veraltet": "hoch", "laden": "mittel", "eingabe": "mittel", "unlesbar": "mittel", "ueberlauf": "klein"}
 
 
 # --- Ein Handgriff, ein Durchgang ------------------------------------------------------------------------------------
@@ -113,24 +119,28 @@ NEUSTART, GELADEN = Griff("neustart"), Griff("geladen")
 @dataclass
 class Lauf:
     """Ein Durchgang: die Handgriffe, was vorher auf dem Gerät liegt, seine Größe und ob die App noch lädt. gefuellt:
-    die Handgriffe, mit denen speicher auf das Gerät kam."""
+    die Handgriffe, mit denen speicher auf das Gerät kam. genau: ob eine Uhr oder etwas Zufälliges auszuschließen
+    ist."""
     griffe: tuple = ()
     speicher: dict | None = None
     groesse: tuple = ()
     laedt: bool = False
     gefuellt: tuple = ()
+    genau: bool = False
 
 
 @dataclass
 class Bild:
     """Was am Ende eines Durchgangs zu sehen ist. fehler: der Absturz, ueberlauf: was nicht auf den Bildschirm passt,
-    beides als DartFehler; geht: ob jeder Handgriff möglich war und nichts abstürzte; teuer: Die App ließ sich danach
-    nicht einmal beenden, das Gerät braucht einen neuen Prozess, rund 3 s."""
+    veraltet: was die Seite nicht zeigt, obwohl es sich geändert hat, alle drei als DartFehler; geht: ob jeder
+    Handgriff möglich war und nichts abstürzte; teuer: Die App ließ sich danach nicht einmal beenden, das Gerät braucht
+    einen neuen Prozess, rund 3 s."""
     teile: list = field(default_factory=list)
     texte: list = field(default_factory=list)
     speicher: dict = field(default_factory=dict)
     fehler: Exception | None = None
     ueberlauf: Exception | None = None
+    veraltet: Exception | None = None
     geht: bool = True
     grund: str = ""
     teuer: bool = False
@@ -145,6 +155,12 @@ class Bild:
         """Die Texte, die nicht in einem Feld stehen."""
         inhalte = [t["inhalt"] for t in self.teile if t["art"] == "feld"]
         return [t for t in self.texte if self.texte.count(t) > inhalte.count(t)]
+
+    @property
+    def maengel(self):
+        """Was daran ein Fund ist. Nach einem Absturz läuft der Bildschirm oft auch über: Das zählt nicht noch
+        einmal."""
+        return [self.fehler] if self.fehler else [f for f in (self.ueberlauf, self.veraltet) if f]
 
 
 class ZeitUm(Exception):
@@ -174,6 +190,26 @@ class Geraet:
             antwort = {**antwort, "fehler": rest}
         return self._werte(antwort, *mehr)
 
+    def _veraltet(self, a, lauf):
+        """Was die Seite am Ende eines Durchgangs nicht zeigt, obwohl es sich geändert hat (App.veraltet der Brücke),
+        als DartFehler, sonst None. Sein ort ist die Ursache: das Feld oder der Knopf, sonst der letzte Handgriff."""
+        zuviel = len(self.ueberlauf)
+        try:
+            anders = a._veraltet(lauf.genau)
+        except self.b.DartFehler as e:
+            satz = f"Zeichnet die App alles neu, etwa beim Drehen des Handys, stürzt sie ab: {e.klasse}: {e.meldung}"
+            return self.b.DartFehler("veraltet", satz, e.ort, e.dateien)
+        finally:
+            del self.ueberlauf[zuviel:]  # was erst jetzt überläuft, zeigt der Test zu diesem Durchgang nicht
+        if not anders:
+            return None
+        was, wie = anders[0]
+        ort = was
+        if eingetragen(was) or not was.startswith(("Feld", "Knopf")):
+            zuletzt = [str(w) for g in lauf.griffe[-1:] for w in (g.tu, *g.angaben[:1])]
+            ort = " ".join(["nach", *(w for w in zuletzt if not eingetragen(w))])
+        return self.b.DartFehler("veraltet", f"Die Seite zeigt einen alten Stand, {was}: {wie}", ort)
+
     def spiele(self, lauf):
         """Ein Durchgang auf einem leeren Gerät."""
         self.nr, self.ueberlauf, bild = self.nr + 1, [], Bild()
@@ -182,6 +218,7 @@ class Geraet:
                 for griff in lauf.griffe:
                     griff.tun(a)
                 bild.teile, bild.texte, bild.speicher = a.bedienbar(), a.texte(), a.gespeichert()
+                bild.veraltet = self._veraltet(a, lauf)
         except self.b.DartFehler as e:
             bild.fehler, bild.geht = e, False
         except (AssertionError, self.b.BrueckenFehler) as e:  # nicht zu sehen, oder es geht hier nicht
@@ -262,6 +299,12 @@ def _ueblich(name):
     return [text, zahl, tag]
 
 
+def eingetragen(name):
+    """Ob der Name aus dem stammt, was die Probe eintippt: eine Zeile mit einem Eintrag. Was so kurz ist wie 0, steht
+    auch sonst da."""
+    return any(w in name for reihe in (*REIHEN, [w for w in EXTREM if len(w.strip()) > 3]) for w in reihe)
+
+
 def _ausfuellen(bild):
     """Jedes Feld mit dem üblichsten Wert."""
     return tuple(Griff("tippe", (_name(t), _ueblich(_name(t))[0])) for t in bild.teile
@@ -269,11 +312,14 @@ def _ausfuellen(bild):
 
 
 def folgen(bild, tief):
-    """Was der Mensch als Nächstes tun kann, je Eintrag eine Folge von Handgriffen. tief: ob er schon etwas tat."""
+    """Was der Mensch als Nächstes tun kann, je Eintrag eine Folge von Handgriffen. tief: ob er schon etwas tat. Ein
+    gesperrter Knopf geht vielleicht, wenn die Felder ausgefüllt sind."""
     raus, fuellen, je = [], _ausfuellen(bild), {}
     for t in bild.teile:
         if t["art"] == "kalender":
             raus.append((Griff("waehle_tag", (date.today() + timedelta(days=1),)),))
+        elif t["art"] == "knopf" and _name(t) is not None and not t["aktiv"]:
+            raus += [(*fuellen, Griff("druecke", (_name(t),), t["nr"]))] if fuellen else []
         elif t["art"] != "feld" and _name(t) is not None and t["aktiv"]:
             je.setdefault((t["art"], _name(t)), []).append(t["nr"])
     for (art, name), liste in je.items():
@@ -281,7 +327,7 @@ def folgen(bild, tief):
             if art == "knopf":
                 druck = Griff("druecke", (name,), nr)
                 raus += [(druck,)] + ([(*fuellen, druck)] if fuellen else [])
-                if any(w in name for reihe in REIHEN for w in reihe[:2]):  # eine Zeile mit einem Eintrag
+                if eingetragen(name):
                     raus.append((Griff("halte", (name,), nr),))
             elif art == "haken":
                 raus.append((Griff("schalte", (name,), nr),))
@@ -369,7 +415,7 @@ class Probe:
 
     def melde(self, art, lauf, fehler, weg=()):
         """Hält einen Durchgang fest, der scheitert; dieselbe Stelle im Code ist dieselbe Ursache."""
-        art = {"Ueberlauf": "ueberlauf", "Schleife": "haengt"}.get(fehler.klasse, art)
+        art = {"Ueberlauf": "ueberlauf", "Schleife": "haengt", "veraltet": "veraltet"}.get(fehler.klasse, art)
         stelle = art if weg else (fehler.klasse, fehler.ort or re.sub(r"\d+(\.\d+)?", "#", fehler.meldung))
         panne = self.pannen.setdefault(stelle, Panne(art, fehler.klasse, fehler.meldung, fehler.ort, [], [],
                                                      tuple(weg)))
@@ -380,13 +426,12 @@ class Probe:
         panne.dateien += [d for d in fehler.dateien if d not in panne.dateien]
 
     def alle(self, art, laeufe):
-        """Durchgänge, so viele zugleich, wie es Geräte gibt; was abstürzt oder nicht auf den Bildschirm passt, ist eine
-        Panne. Ihre Bilder in derselben Folge. Nach einem Absturz läuft der Bildschirm oft auch über: Das zählt nicht
-        noch einmal."""
+        """Durchgänge, so viele zugleich, wie es Geräte gibt; jeder Mangel (Bild.maengel) ist eine Panne. Ihre Bilder in
+        derselben Folge."""
         bilder = list(self.g.gruppe.map(self.spiele, laeufe))
         for lauf, bild in zip(laeufe, bilder):
-            if bild.fehler or bild.ueberlauf:
-                self.melde(art, lauf, bild.fehler or bild.ueberlauf)
+            for fehler in bild.maengel:
+                self.melde(art, lauf, fehler)
         if any(p.art == "haengt" for p in self.pannen.values()):
             raise ZeitUm  # jeder weitere Weg in die Schleife kostete FRIST_S
         return bilder
@@ -487,18 +532,24 @@ class Probe:
                      if not any(g.tu == "tippe" for g in weg)])
 
 
-def probe(wurzel, plan=None, zeit_s=None):
+def probe(wurzel, plan=None, zeit_s=None, stufen=None):
     """(Pannen, die schwersten zuerst; ein Satz zum Lauf). In einer Kopie des Arbeitsbaums; plan: die Kaskade, vor der
-    die Daten stammen, die danach noch da sein müssen."""
-    beginn, zeit_s = time.monotonic(), zeit_s or ZEIT_S
-    if not (Path(wurzel) / kitpfade.produktivcode() / "main.dart").is_file():
+    die Daten stammen, die danach noch da sein müssen. stufen (planer._stufen, Kit-BL-675): die Vorlagen eines Plans,
+    den noch niemand gebaut hat; sie stehen in der Kopie, und die Daten stammen aus der App, wie sie heute ist."""
+    beginn, zeit_s, start = time.monotonic(), zeit_s or ZEIT_S, Path(kitpfade.produktivcode()) / "main.dart"
+    if not stufen and not (Path(wurzel) / start).is_file():
         return [], ""  # noch keine App
-    with bausteine.kopie(wurzel) as ort, _frueher(wurzel, plan) as frueher:
+    with bausteine.kopie(wurzel) as ort, _frueher(wurzel, HEUTE if stufen else plan) as frueher:
+        grund = selbstpruefung._vorlagen_einsetzen(ort, stufen or ())
+        if grund:
+            return [], f"App-Probe: {NICHT}, {grund}"
+        if not (Path(ort) / start).is_file():
+            return [], ""  # auch der Plan baut noch keine
         geraete = Geraete(ort)
         p, um = Probe(geraete), False
         try:
             if not geraete.start.geht and geraete.start.fehler is None:
-                return [], f"App-Probe: nicht gelaufen, {geraete.start.grund[:300]}"
+                return [], f"App-Probe: {NICHT}, {geraete.start.grund[:300]}"
             geraete.bis = time.monotonic() + zeit_s
             try:
                 _alles(p, frueher)
@@ -510,7 +561,10 @@ def probe(wurzel, plan=None, zeit_s=None):
                 pannen = [x for x, ja in zip(pannen, gruppe.map(lambda x: _bestaetigt(p, x), pannen)) if ja]
         finally:
             geraete.schluss()
-        pannen.sort(key=lambda x: list(ARTEN).index(x.art))
+        # Stürzt sie beim Neuzeichnen an einer Stelle ab, an der es auch ohne geschieht, ist es dieselbe Ursache
+        anders = {x.ort for x in pannen if x.art != "veraltet"}
+        pannen = sorted((x for x in pannen if x.art != "veraltet" or x.ort not in anders),
+                        key=lambda x: list(ARTEN).index(x.art))
         for x in pannen:
             x.dateien = _dateien(ort, x)
     um = um and not any(x.art == "haengt" for x in pannen)
@@ -571,9 +625,7 @@ def _bestaetigt(p, panne):
             moeglich.append(lauf)
         with contextlib.suppress(ZeitUm):
             for x in moeglich:
-                bild = p.g.spiele(x)
-                fehler = bild.fehler or bild.ueberlauf
-                if fehler is not None and fehler.klasse == panne.klasse:
+                if any(f.klasse == panne.klasse for f in p.g.spiele(replace(x, genau=True)).maengel):
                     raus.append(x)
                     break
     panne.laeufe = raus[:3]
@@ -583,8 +635,10 @@ def _bestaetigt(p, panne):
 # --- Was vor der Kaskade gespeichert war -----------------------------------------------------------------------------
 
 def _stand_vor(wurzel, plan, ort):
-    """Legt das Projekt, wie es war, als der Plan der Kaskade dazukam, in den Ordner ort; ob es da eine App gab."""
-    sha, start = bausteine.vor_dem_plan(wurzel, plan), f"{kitpfade.produktivcode()}/main.dart"
+    """Legt das Projekt, wie es war, als der Plan der Kaskade dazukam (HEUTE: wie es committet ist), in den Ordner ort;
+    ob es da eine App gab."""
+    sha = plan if plan == HEUTE else bausteine.vor_dem_plan(wurzel, plan)
+    start = f"{kitpfade.produktivcode()}/main.dart"
     if not sha or not bausteine.git(wurzel, "ls-tree", "--name-only", sha, "--", start):
         return False
     inhalt = subprocess.run(["git", "-C", str(wurzel), "archive", "--format=tar", sha], capture_output=True, check=True)
@@ -701,6 +755,10 @@ def _dateien(ort, panne):
     muster = {"altdaten": r"jsonDecode|fromJson\(|SharedPreferences", "verloren": r"void initState\(\)",
               "unlesbar": r"void initState\(\)|jsonDecode|SharedPreferences"}.get(panne.art)
     da = [d for d in panne.dateien if d in alle and not d.endswith("/main.dart")]
+    if panne.art == "veraltet":  # wo der Knopf oder das Feld steht, dann das, was der Mensch zuletzt benutzte
+        worte = re.findall("„(.+?)“", panne.ort) + [str(w) for g in panne.laeufe[0].griffe[-1:] for w in g.angaben if w]
+        da += [d for w in worte for d, text in alle.items() if re.search(rf"['\"]{re.escape(w)}['\"]", text)]
+        da = list(dict.fromkeys(da))
     da += [d for d, text in alle.items() if muster and re.search(muster, text) and d not in da]
     for ersatz in (r"void initState\(\)", r"extends State(ful|less)Widget", ""):
         da = da or [d for d, text in alle.items() if re.search(ersatz, text)]
@@ -720,6 +778,8 @@ def titel(panne):
     elif panne.art == "altdaten":
         satz = "Was vor dieser Kaskade gespeichert war, " + ("ist danach nicht mehr zu sehen" if panne.weg else
                                                             "lässt die App abstürzen")
+    elif panne.art == "veraltet":
+        satz = panne.meldung
     elif panne.art in ("bedienen", "eingabe") and extrem:
         satz = f"Die App stürzt ab, wenn im Feld „{extrem[-1].angaben[0]}“ {_zeige(extrem[-1].angaben[1])} steht"
         satz = satz.replace("einen langen Text", "ein langer Text")
@@ -753,6 +813,11 @@ ZUSAGEN = {
                 ["Die App sagt am Feld, was nicht stimmt, und trägt nichts ein, oder sie nimmt den Wert an und zeigt "
                  "ihn (Karte eingaben)."]),
     "haengt": ("Die App antwortet", ["Jede Schleife endet."]),
+    "veraltet": ("Die Seite zeigt immer den neuesten Stand",
+                 ["Was ein Handgriff ändert, ist danach gleich zu sehen: Die Änderung steht in setState.",
+                  "Hängt etwas vom Text in einem Feld ab, etwa ob ein Knopf gesperrt ist, zeichnet es ein "
+                  "ListenableBuilder mit dem Controller als listenable, oder onChanged ruft setState (Karte eingaben).",
+                  "Ein TextEditingController entsteht einmal im State, nie in build."]),
     "bedienen": ("Jeder Handgriff geht ohne Absturz",
                  ["Die App tut, was der Mensch wollte, oder sagt, warum nicht. Zurück und ein Tipp neben den Dialog "
                   "heißen nein (Karte dialoge)."]),
@@ -785,6 +850,8 @@ def fund(panne):
                     panne.art, "zu sehen: Die App nimmt nichts mehr an, auch nicht nach einem Neustart.")]
     elif panne.art == "ueberlauf":
         real = [f"Flutter meldet: {panne.meldung}{ort}. Was darüber hinausgeht, sieht der Mensch nicht."]
+    elif panne.art == "veraltet":
+        real = [f"{panne.meldung}. Bis die Seite aus einem anderen Grund neu zeichnet, bleibt das so."]
     else:
         meldung = " ".join(panne.meldung.split())[:300]
         real = [f"Dart bricht ab: {panne.klasse}: {meldung}{ort}. Der Mensch sieht, dass nichts geschieht oder ein "
@@ -822,7 +889,7 @@ def zu_sehen(text, weg=()):
 '''
 NAMEN = {"start": "die_app_startet", "altdaten": "alte_daten_halten_die_app_nicht_auf",
          "bedienen": "es_geht_ohne_absturz", "verloren": "beim_laden_geht_nichts_verloren",
-         "haengt": "die_app_antwortet",
+         "haengt": "die_app_antwortet", "veraltet": "die_seite_zeigt_den_neuesten_stand",
          "laden": "beim_laden_stuerzt_nichts_ab", "eingabe": "keine_eingabe_laesst_die_app_abstuerzen",
          "unlesbar": "unlesbare_daten_halten_die_app_nicht_auf", "ueberlauf": "alles_passt_auf_den_bildschirm"}
 
@@ -835,7 +902,7 @@ def _zeile(griff):
 
 
 def reproducer(panne, hm):
-    """Der Test zum Fund: rot, solange die App auf einem dieser Wege abstürzt oder etwas verliert."""
+    """Der Test zum Fund: rot, solange die App auf einem dieser Wege abstürzt, etwas verliert oder Altes zeigt."""
     kopf = textwrap.fill(f'"""Reproducer zu {hm}, geschrieben von der App-Probe des Kits (Kit-BL-657): '
                          f'{titel(panne)}."""', 118, break_on_hyphens=False, break_long_words=False) + "\n"
     if panne.art == "altdaten" and panne.weg:
@@ -858,6 +925,8 @@ def reproducer(panne, hm):
             beim_laden = getippt(lauf.griffe[stelle:])
             zeilen += [f"assert {'not getippt or ' * (t in beim_laden)}any({_literal(t)} in t for t in a.texte())"
                        for t in panne.weg]
+        elif panne.art == "veraltet":
+            zeilen = [*map(_zeile, lauf.griffe), "assert a.veraltet() == []"]
         elif panne.weg:
             zeilen = [f"a.{g.tu}({g.werte})" for g in lauf.griffe]
             zeilen += [f"assert any({_literal(t)} in t for t in a.texte())" for t in panne.weg]

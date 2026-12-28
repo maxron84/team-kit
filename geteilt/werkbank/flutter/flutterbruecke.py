@@ -35,10 +35,10 @@ und ohne Fenster:
 
 rufe(datei, name, …): eine Funktion, eine Konstante oder Klasse.methode; bei einer Methode des Objekts ist das erste
 Argument das Objekt. Argumente gehen als JSON hin: Zahlen, Texte, True/False, None, Listen, dicts, dazu date und
-datetime; aus einem Text wird DateTime oder der Wert eines enum, aus einem dict ein Objekt (über fromJson, sonst über
-den Konstruktor), je nachdem, was der Parameter verlangt. Zurück kommt ein Objekt als dict (toJson, sonst seine Felder),
-ein enum als sein Name, DateTime als Text ("2026-12-27T00:00:00.000"), eine Farbe als "#RRGGBB". Ein Future wird
-abgewartet. Wirft die Funktion, kommt DartFehler mit klasse, meldung und ort.
+datetime; aus einem Text wird DateTime, der Wert eines enum oder ein TextEditingController mit diesem Text, aus einem
+dict ein Objekt (über fromJson, sonst über den Konstruktor), je nachdem, was der Parameter verlangt. Zurück kommt ein
+Objekt als dict (toJson, sonst seine Felder), ein enum als sein Name, DateTime als Text ("2026-12-27T00:00:00.000"),
+eine Farbe als "#RRGGBB". Ein Future wird abgewartet. Wirft die Funktion, kommt DartFehler mit klasse, meldung und ort.
 
 o = objekt(datei, "Klasse", …): ein Objekt, das bis zum Ende des Tests seinen Zustand behält, für eine Klasse, deren
 Methoden sie selbst ändern: o.methode(…) ruft auf, o.feld liest, o.feld = wert setzt. Das geht für Dateien ohne Flutter,
@@ -109,6 +109,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1320,8 +1321,39 @@ class App:
     def bedienbar(self):
         """Alles, was man bedienen kann und was zu sehen ist, je Eintrag ein dict mit art (feld, knopf, haken, wischbar,
         ziehbar, kalender), name, nr (wenn es den Namen mehrfach gibt) und aktiv; ein feld mit label, hinweis und
-        inhalt."""
+        inhalt, ein haken mit gesetzt."""
         return self._tu("bedienbar")
+
+    def veraltet(self):
+        """Was auf dem Bildschirm nicht mehr stimmt, je Eintrag ein Satz; leer, wenn alles stimmt. Dazu zeichnet die App
+        ihre Seiten neu, wie beim Drehen des Handys; was sie weiß, bleibt. Steht dann etwas anderes da, hat sie nicht
+        gezeigt, was sich geändert hat (Kit-BL-676)."""
+        return [f"{was}: {wie}" for was, wie in self._veraltet()]
+
+    def _stand(self, tu="bedienbar"):
+        """(Was zu sehen und zu bedienen ist, ohne den Platz auf dem Bildschirm; die Texte in ihrer Folge)."""
+        teile = [tuple((k, w) for k, w in t.items() if k not in ("x", "y")) for t in self._tu(tu)]
+        return Counter([*teile, *(("text", t) for t in self._texte)]), list(self._texte)
+
+    def _veraltet(self, genau=True):
+        """[(was, wie)], das Wichtigste zuerst. genau: Was jedes Mal anders ist, eine Uhr oder etwas Zufälliges, zählt
+        nicht; das kostet eine Sekunde, wenn sich etwas unterscheidet."""
+        vorher, folge = self._stand()
+        neu, folge_neu = self._stand("zeichne_neu")
+        if neu == vorher and folge_neu == folge:
+            return []
+        self._tu("ruhe")  # lädt die App beim Zeichnen etwas, ist es jetzt wieder da
+        danach, folge_danach = self._stand()
+        dazu, weg = (neu - vorher) & (danach - vorher), (vorher - neu) & (vorher - danach)
+        if not dazu and not weg and (danach != vorher or folge_danach == folge):
+            return []
+        if genau:
+            time.sleep(1.1)
+            self._stand("zeichne_neu")
+            self._tu("ruhe")
+            if self._stand()[0] - danach:
+                return []
+        return _was_anders_ist(dazu, weg) or [("Die Reihenfolge", "neu gezeichnet eine andere")]
 
     def kopiert(self):
         """Der Text, den die App zuletzt in die Zwischenablage legte; None, wenn sie nichts kopierte."""
@@ -1338,6 +1370,44 @@ class App:
     def bild(self, pfad):
         """Ein Bild des Bildschirms als PNG."""
         self._tu("bild", pfad=str(Path(pfad).resolve()))
+
+
+def _was_anders_ist(dazu, weg):
+    """[(was, wie)] für App.veraltet aus dem, was neu gezeichnet dazukommt, und dem, was fehlt: erst was der Mensch
+    nicht mehr bedienen kann, dann was er nicht sieht."""
+    def teile(stand):
+        return sorted((dict(t) for t in stand if t[0] != "text"),
+                      key=lambda t: ("feld knopf haken".find(t["art"]) % 99, str(t)))
+
+    def wer(t):
+        return t.get("name") or t.get("label") or t.get("hinweis") or t.get("key") or ""
+
+    def zitat(text):
+        return f"„{text}“" if text else "nichts"
+    raus, erklaert = [], set()
+    for alt in teile(weg):
+        gleiche = [t for t in teile(dazu) if (t["art"], wer(t)) == (alt["art"], wer(alt))]
+        neu = next((t for t in gleiche if t.get("nr") == alt.get("nr")), gleiche[0] if len(gleiche) == 1 else alt)
+        was = {"feld": "Feld", "haken": "Haken bei"}.get(alt["art"], "Knopf") + f" „{wer(alt)}“" * bool(wer(alt))
+        if alt.get("inhalt") != neu.get("inhalt"):
+            raus.append((was, f"darin steht {zitat(alt['inhalt'])}, neu gezeichnet {zitat(neu['inhalt'])}"))
+            erklaert |= {alt["inhalt"], neu["inhalt"], alt["hinweis"]}
+        elif alt.get("fehler") != neu.get("fehler"):
+            raus.append((was, f"darunter steht {zitat(alt['fehler'])}, neu gezeichnet {zitat(neu['fehler'])}"))
+            erklaert |= {alt["fehler"], neu["fehler"]}
+        elif alt.get("aktiv") != neu.get("aktiv"):
+            raus.append((was, "gesperrt, neu gezeichnet nicht" if neu["aktiv"] else
+                         "nicht gesperrt, neu gezeichnet schon"))
+        elif alt.get("gesetzt") != neu.get("gesetzt"):
+            raus.append((was, "gesetzt, neu gezeichnet nicht" if alt["gesetzt"] else
+                         "nicht gesetzt, neu gezeichnet schon"))
+    kommt, geht = ([t[1] for t in stand if t[0] == "text" and t[1] not in erklaert] for stand in (dazu, weg))
+    if len(kommt) == len(geht) == 1:
+        return raus + [(zitat(geht[0]), f"neu gezeichnet {zitat(kommt[0])}")]
+    raus += [(zitat(t), "nicht zu sehen, neu gezeichnet schon") for t in kommt]
+    raus += [(zitat(t), "noch zu sehen, neu gezeichnet nicht mehr") for t in geht]
+    return raus or [(f"„{wer(t)}“", f"{wie} zu bedienen, neu gezeichnet {nun}") for stand, wie, nun in
+                    ((dazu, "nicht", "schon"), (weg, "noch", "nicht mehr")) for t in teile(stand)]
 
 
 @contextlib.contextmanager

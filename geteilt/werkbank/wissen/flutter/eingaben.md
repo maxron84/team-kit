@@ -3,10 +3,12 @@
 ## Regel
 
 - Ein Feld ist ein `TextField` mit einem `controller` aus der `State`-Klasse. Beschriftung, Hinweis und Fehler stehen in
-  seiner `decoration`: `InputDecoration(labelText: 'Titel', hintText: '…', errorText: _fehler)`. `TextField` selbst hat
-  kein `labelText`, `hintText` oder `errorText`. `errorText: null` heißt: kein Fehler.
+  seiner `decoration`: `InputDecoration(labelText: 'Titel', hintText: '…', errorText: _fehler)`; `null` heißt
+  kein Fehler.
 - Der Knopf und die Taste Fertig (`onSubmitted`) rufen dieselbe Methode. Sie ruft die Funktion aus `logik/` und zeigt
   deren `ArgumentError` am Feld (Karte `fehler`); der Text bleibt stehen. `onChanged` nimmt den Fehler wieder weg.
+- Tippen zeichnet nichts neu. Was vom Text abhängt, etwa ob ein Knopf gesperrt ist, steht in
+  `ListenableBuilder(listenable: _titel, builder: (_, _) => …)`.
 - Bleibt die Seite offen, leert `_titel.clear()` das Feld; mit `focusNode: _fokus` und `_fokus.requestFocus()` bleibt
   der Cursor nach der Taste Fertig darin.
 - Eine Zahl: `keyboardType: TextInputType.number` zeigt nur andere Tasten; geprüft wird mit `int.tryParse`.
@@ -15,8 +17,8 @@
 - Ein Tag kommt aus `showDatePicker`; `null` heißt abgebrochen. `initialDate` liegt zwischen `firstDate` und
   `lastDate`, sonst bricht er ab: Für einen Tag, der schon vorbei sein kann, beginnt `firstDate` früher. Wegnehmen
   kann der Kalender einen Tag nicht: Dafür steht daneben ein `IconButton` (`Icons.clear`) mit `tooltip`.
-- Eine Seite mit Feldern rollt (`SingleChildScrollView`), sonst läuft sie über, wenn die Tastatur kommt. Zwischen Feld
-  und Knopf liegt Abstand, sonst kleben sie aneinander: `spacing: 16` in der `Column`.
+- Eine Seite mit Feldern rollt (`SingleChildScrollView`), sonst läuft sie mit der Tastatur über. Abstand zwischen
+  Feld und Knopf: `spacing: 16` in der `Column`.
 
 ## Beispiel
 

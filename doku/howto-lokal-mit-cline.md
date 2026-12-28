@@ -1080,6 +1080,9 @@ Fehler zählt:
 - Die App stürzt ab oder bleibt hängen.
 - Was du eingetragen hast, ist nach dem nächsten Start weg.
 - Was die App vor dieser Kaskade gespeichert hat, ist danach nicht mehr da.
+- Die Seite zeigt nicht, was sich geändert hat: Du tippst einen Titel ein, und
+  „Eintragen“ bleibt gesperrt; oder du setzt einen Haken, und er erscheint erst,
+  wenn du das Handy drehst.
 - Etwas passt nicht auf den Bildschirm.
 
 Ob die App richtig rechnet und schön aussieht, prüft die Probe nicht; dafür gibt
@@ -1112,6 +1115,23 @@ und wie man dahin kommt, so:
 Eingetragen ist damit noch nichts. Sag dem Berater, was du behoben haben willst,
 dann legt er einen Frank-Fix an (Abschnitt 6). Bei `Exit 3` fehlt Flutter, oder
 es gibt noch keine App.
+
+**Dieselbe Probe läuft schon beim Planen.** `plan` setzt die App aus seinen
+Vorlagen zusammen und bedient sie, bevor etwas gebaut ist. Findet das Kit einen
+Fehler, schreibt das Modell die Stelle gleich neu, und die Probe läuft noch
+einmal. Im Terminal steht dann etwa:
+
+```text
+werkbank: plan: Das Kit bedient die App aus den Vorlagen, rund eine halbe Minute
+werkbank: plan: App-Probe: 12 Ansichten, 312 Durchgänge in 23 s, 1 Fehler (Kit-BL-675)
+08:31:02 INFO    [plan] app-5, Versuch 1: ok, 41 s, 2300 Token (davon 1500 Denken), …
+werkbank: plan: App-Probe: 11 Ansichten, 340 Durchgänge in 22 s, kein Fehler (Kit-BL-675)
+```
+
+So kommt der Fehler gar nicht erst in deine App. Bleibt einer übrig, hält der
+Plan deswegen nicht an: Die Probe nach dem Bau findet ihn wieder, und Frank
+behebt ihn. Was behoben ist, steht im Plan ganz unten unter „Annahmen“. Zu tun
+hast du dabei nichts.
 
 **Das Wissen für Flutter und die Regeln im Bau.** Wie das Team in Flutter
 programmiert, steht in dreizehn Karten (`python3 team/werkbank/werkbank.py wissen

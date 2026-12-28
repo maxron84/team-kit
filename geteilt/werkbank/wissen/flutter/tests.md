@@ -2,10 +2,10 @@
 
 ## Regel
 
-- Die Tests unter `tests/` sind pytest, keiner ist in Dart. `tests/flutterbruecke.py` startet die App ohne Handy.
+- Tests sind pytest; `tests/flutterbruecke.py` startet die App ohne Handy.
 - `rufe(datei, name, …)` ruft eine Funktion, eine Konstante oder `Klasse.methode` (das Objekt zuerst). Ein `dict` wird
-  zum Objekt, ein Text zum Wert eines `enum`, `date` zu DateTime; zurück kommen dict (`toJson`), Name und
-  `"2026-12-24T00:00:00.000"`. Wirft der Code, kommt `DartFehler` („ArgumentError: …“).
+  zum Objekt, ein Text zum Wert eines `enum` oder zum `TextEditingController`, `date` zu DateTime; zurück kommen dict
+  (`toJson`), Name und `"2026-12-24T00:00:00.000"`. Wirft der Code, kommt `DartFehler` („ArgumentError: …“).
 - Eine Klasse, die sich selbst ändert: `r = objekt(datei, "Regal")`, dann `r.dazu("Momo")` und `r.titel`.
 - `with app() as a:` startet die ganze App mit leerem Speicher, `app(gespeichert={…})` mit Daten. Sie hat dann geladen;
   mit `laedt=True` erst nach `a.geladen()`. Ohne App liest `gespeichert()` das Gerät, `ablegen({…})` legt etwas hin.

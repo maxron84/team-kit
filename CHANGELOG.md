@@ -22,6 +22,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Cline seine Befehle nach 30 Sekunden beendet, kommt ihr Ergebnis dort in Stücken. Dazu kann ein Test die App jetzt im
   Laden anhalten (`app(laedt=True)`, dann `a.geladen()`); ohne das hatten Frank und Axel an einem einzigen Fund mehr
   als eine Viertelstunde verloren, mit ihm brauchte Frank 71 Sekunden.
+- **Das Kit bedient die App schon im Plan** (`BL-675`, `BL-676`; Skizze H, Welle S93). `plan` setzt sie aus seinen
+  Vorlagen zusammen und probiert sie aus, bevor etwas gebaut ist; was dabei auffällt, schreibt das Modell gleich neu. In
+  der Probe mit dem ersten Satz des Owners stürzte die App im ersten Plan beim Laden ab, und im zweiten blieb der Knopf
+  „Eintragen“ für immer gesperrt, weil niemand die Seite neu zeichnete, wenn man tippte. Beides merkt das Kit jetzt,
+  das zweite auch nach dem Bau: Zeigt die Seite nicht, was sich geändert hat, ist das ein Fund mit einem Test.
 - **Eine Liste lässt sich auf ein anderes Gerät mitnehmen, und der Berater sagt gleich, was in Flutter noch nicht geht**
   (`BL-659`; Skizze H, Welle S93). Dateien, Erinnerungen bei geschlossener App, Fotos, Ton, Karten und das Internet
   brauchen ein weiteres Paket, und das baut das Kit noch nicht ein (`BL-660`). Bisher versprach der Berater es trotzdem.
@@ -1945,6 +1950,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   Fixes ohne das Wissen des Kits über die Sprache. In der Generalprobe brachte sein „Rückgängig“ eine Aufgabe ohne
   ihren Haken zurück, und die Meldung blieb für immer stehen. Mit der Karte setzt er die ganze Liste von vorher wieder
   ein, die Meldung geht von selbst weg, und er braucht weniger Zeit. Das gilt in jeder Sprache.
+- **Ein Eingabefeld, das der Seite gehört, lässt sich allein prüfen** (`BL-677`; Skizze H, Welle S93). Gibt die Seite
+  ihrem Eingabefeld den Controller mit, konnte ihn kein Test übergeben, und `plan` stand in der Probe zwanzig Minuten
+  an einer Stufe. Jetzt nimmt der Test dafür einen Text.
 - **Der Berater geht auf deinen ersten Satz ganz ein** (`BL-671`, `BL-670`; Skizze H, Welle S93). Vor der ersten
   Kaskade sagt er in höchstens fünf Punkten, was du danach mit dem Programm tun kannst, und fragt, ob das so stimmt.
   Was jeder von so einem Programm erwartet, ist dabei, in einer Todoliste etwa das Abhaken, und nennst du ein Handy

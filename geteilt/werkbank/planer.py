@@ -18,6 +18,7 @@ from pathlib import Path
 import abnahmetest
 import abschluss
 import altbestand
+import appprobe
 import bau
 import bausteine
 import bashteile
@@ -2563,6 +2564,105 @@ def gewollt_annahme(gewollt):
                    "den Fall an (Kit-BL-634).\n" for fall, satz in gewollt.items())
 
 
+def _leser(wurzel, a, schnitt, texte):
+    """lesen(Antwort, i, s): der neue Text der Stufe s, die in texte an der Stelle i steht. NichtInForm, wenn er nicht
+    in Form ist oder mit ihm ein Stück aus der Schnittstelle in keiner Vorlage mehr steht (Kit-BL-565)."""
+    sprache = a.get("sprache", PY)
+    stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, sprache)
+
+    def fehlen(liste):
+        codes = [_code_der_vorlage(x) for x in liste]  # Welle S75b: Seite und Stil als eine Zeichenkette
+        return {x for _, x, _ in selbstpruefung.fehlende(stuecke, codes, *(k.name for k in _s(sprache)))}
+
+    def lesen(text, i, s):
+        neu = vorlage_lesen(text, s["neu"], *_s(_fuer(sprache, s)))
+        weg = sorted(fehlen(texte[:i] + [neu] + texte[i + 1:]) - fehlen(texte))
+        if weg:
+            raise NichtInForm(" ".join(wortlaut_fehler(x, _code_der_vorlage(neu), *_s(sprache)) for x in weg))
+        return mit_tabellen(wurzel, a, schnitt, texte, s, neu)
+    return lesen
+
+
+# Welle S93 (Kit-BL-675): Auch im Plan zum Projekt des Owners stand das Eingabefeld schon da, bevor die Liste geladen
+# war. Wer etwas eintrug, ließ die App abstürzen; die Karte zustand sagt es anders. Die App-Probe fand es erst nach dem
+# Bau, und Frank behob es. An den Vorlagen sieht sie es schon, in 23 s und ohne Modell.
+APP_RUNDEN = 2
+APP_VORAB = ("Das Kit hat die App aus den Vorlagen aller Stufen zusammengesetzt und bedient wie ein Mensch, bevor etwas "
+             "gebaut wird. Dabei ging etwas schief, und richten lässt es sich in deiner Datei:\n{funde}\nSchreib den "
+             "Text der Stufe neu, so dass das nicht mehr geschieht. Namen, Parameter und Rückgaben bleiben, denn die "
+             "anderen Stufen rufen sie so; auch sonst bleibt alles, wie es ist.")
+
+
+def _app_fund(panne):
+    f = appprobe.fund(panne)
+    return (f"- {f['titel']}\n  So geschieht es: {' '.join(f['Reproschritte'])}\n  Dann: {' '.join(f['Realität'])}\n"
+            f"  Gelten muss: {' '.join(f['Erwartung'])}")
+
+
+def _app_proben(wurzel, schnitt, texte):
+    """[(Stelle der Stufe im Schnitt, die es richten kann, oder None; Panne)] aus der App-Probe über die Vorlagen;
+    None, wenn sie nicht lief: Sie hält nie einen Plan auf (wie absturzprobe._pruefen)."""
+    try:
+        pannen, satz = appprobe.probe(wurzel, stufen=_stufen(schnitt, texte))
+    except Exception as e:
+        pannen, satz = [], f"App-Probe: {appprobe.NICHT}, {type(e).__name__}: {' '.join(str(e).split())[:200]}"
+    if satz:
+        print(f"werkbank: plan: {satz} (Kit-BL-675)", file=sys.stderr, flush=True)
+    if not satz or appprobe.NICHT in satz:
+        return None
+    wo = {s["datei"]: i for i, s in enumerate(schnitt)}
+    return [(next((wo[d] for d in p.dateien if d in wo), None), p) for p in pannen]
+
+
+def app_vorab(wurzel, a, url, notizen, schnitt, texte):
+    """Welle S93 (Kit-BL-675): In Flutter bedient die App-Probe die App schon aus den Vorlagen aller Stufen, bevor ein
+    Abnahmetest geschrieben und etwas gebaut ist. Was sie findet, geht an die Stufe der Datei, in der es sich richten
+    lässt: Das Modell schreibt ihren Text neu (APP_VORAB, Quelle #app-<n>), und die Probe läuft noch einmal, höchstens
+    APP_RUNDEN mal. Es gelten die Texte, mit denen sie am wenigsten fand, im Zweifel die alten; texte ändert sich an
+    Ort und Stelle, a["app_vorab"] hält für die Annahmen, was behoben und was offen ist. plan hält hier nie an: Was
+    bleibt, findet die Probe nach dem Bau wieder, und Frank behebt es."""
+    if a.get("sprache", PY).name != "flutter":
+        return
+    print("werkbank: plan: Das Kit bedient die App aus den Vorlagen, rund eine halbe Minute", file=sys.stderr,
+          flush=True)
+    erst = offen = _app_proben(wurzel, schnitt, texte)
+    if not offen:
+        return
+    beste, lesen = (offen, [(t, s.get("mit", {})) for t, s in zip(texte, schnitt)]), _leser(wurzel, a, schnitt, texte)
+    for _ in range(APP_RUNDEN):
+        for i in sorted({i for i, _ in offen if i is not None}):
+            s, fehler = schnitt[i], [APP_VORAB.format(funde="\n".join(_app_fund(p) for j, p in offen if j == i))]
+            try:
+                anfrage = anfrage_vorlage(a, wurzel, schnitt, texte[:i], s)
+            except PlanFalsch:  # passt nicht ins Fenster
+                continue
+            text, _ = fragen(url, abschluss.wiederholung_menschen(anfrage, texte[i], fehler, MODELL),
+                             lambda t, i=i, s=s: lesen(t, i, s), notizen, f"{a['plan']}#app-{s['nr']}")
+            if text is not None:
+                texte[i] = _richten(a, wurzel, notizen, text, f"app-{s['nr']}", texte[:i] + texte[i + 1:])
+        if texte == [t for t, _ in beste[1]]:  # nichts zu richten oder keine Antwort in Form
+            break
+        offen = _app_proben(wurzel, schnitt, texte)
+        if offen is None:  # sie startet nicht mehr
+            break
+        if len(offen) < len(beste[0]):
+            beste = offen, [(t, s.get("mit", {})) for t, s in zip(texte, schnitt)]
+    for i, (text, mit) in enumerate(beste[1]):
+        texte[i], schnitt[i]["mit"] = text, mit
+    rest = {appprobe.titel(p) for _, p in beste[0]}
+    a["app_vorab"] = [t for t in dict.fromkeys(appprobe.titel(p) for _, p in erst) if t not in rest], sorted(rest)
+
+
+def app_annahme(behoben, offen):
+    """Der Satz unter Annahmen, was die App-Probe an den Vorlagen fand (Welle S93, Kit-BL-675)."""
+    satz = "- Bevor etwas gebaut war, hat das Kit die App aus diesem Plan schon bedient."
+    if behoben:
+        satz += f" Behoben ist: {'; '.join(behoben)}."
+    if offen:
+        satz += f" Offen ist: {'; '.join(offen)}. Das findet es nach dem Bau wieder, und Frank behebt es."
+    return f"{satz} (Kit-BL-675)\n"
+
+
 def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     """Welle S47 (Kit-BL-496): gleich nach dem Plan, vor dem ersten Abnahmetest, je Stufe die vorhandenen Tests ihrer
     Datei (bestand_tests) gegen die Vorlagen bis zu ihr. Neu rot ist ein Fall, den keine frühere Stufe schon rot
@@ -2581,20 +2681,9 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     Im Feld (Kaskade 10, 2026-12-16/17) hielt plan je Lauf an einer Stufe, erst nach 18 bis 37 Minuten, wenn ihr
     Abnahmetest schon geschrieben war; jeder neue Lauf schnitt anders. Eine der Vorlagen ließ eine zweite Meldung
     auf stderr durch, die ein alter Test zu Recht nicht zuließ."""
-    wurzel, sprache = Path(wurzel), a.get("sprache", PY)
+    wurzel = Path(wurzel)
     gesehen, offen, angepasst, meiste = set(), [], {}, 1
-    stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, sprache)  # Kit-BL-565
-
-    def fehlen(liste):
-        codes = [_code_der_vorlage(x) for x in liste]  # Welle S75b: Seite und Stil als eine Zeichenkette
-        return {x for _, x, _ in selbstpruefung.fehlende(stuecke, codes, *(k.name for k in _s(sprache)))}
-
-    def lesen(text, i, s):
-        neu = vorlage_lesen(text, s["neu"], *_s(_fuer(sprache, s)))
-        weg = sorted(fehlen(texte[:i] + [neu] + texte[i + 1:]) - fehlen(texte))
-        if weg:
-            raise NichtInForm(" ".join(wortlaut_fehler(x, _code_der_vorlage(neu), *_s(sprache)) for x in weg))
-        return mit_tabellen(wurzel, a, schnitt, texte, s, neu)
+    lesen = _leser(wurzel, a, schnitt, texte)
 
     def antwort(text, i, s, faelle):
         rest, gewollt = gewollt_lesen(text, a["rumpf"], faelle)
@@ -2692,6 +2781,8 @@ def plan_text(a, schnitt, texte, fokus):
         teile.append(entfallen_annahme(a["entfallen"]))
     if a.get("gewollt"):
         teile.append(gewollt_annahme(a["gewollt"]))
+    if a.get("app_vorab"):
+        teile.append(app_annahme(*a["app_vorab"]))
     return "".join(teile)
 
 
@@ -3341,6 +3432,7 @@ def _lauf(wurzel, a, url, notizen, stand):
         fehlt = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest)
         if fehlt:
             return 6, f"Wortlaut nach {RUNDEN} Runden nicht in den Vorlagen: {'; '.join(fehlt)}"
+        app_vorab(wurzel, a, url, notizen, schnitt, texte)  # Welle S93 (Kit-BL-675)
         fokus, fehler = fragen(url, anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
                                notizen, f"{a['plan']}#fokus")
         if fokus is None:  # Welle S93 (Kit-BL-663): Die Stufen sind fertig, daran scheitert der Plan nicht mehr

@@ -867,6 +867,24 @@ das in 200 von 300 Läufen, wenn sich beide einen Kern teilten; diese Stelle hat
 rote Test gehört zu einer Stelle, die auch das Cloud-Team benutzt (2 von 3000); sie steht offen im Backlog, bis der
 Owner sagt, dass sie dran ist.
 
+**Das Projekt des Owners, vom Auftrag an** (`BL-675` bis `BL-677`). Den Auftrag aus dem Gespräch plante und baute Claude
+weiter, wie der Owner es tun würde.
+
+- **Der erste Plan** stand mit allen Tests nach 21 Minuten, sechs Stufen, jede im ersten Versuch. Auf seiner Seite war
+  das Eingabefeld zu sehen, bevor geladen war: der Absturz, den die Karte vermeiden will und das Modell trotzdem fast
+  immer baut. Seither bedient `plan` die App schon aus den Vorlagen (`BL-675`).
+- **Der zweite** ging daran vorbei, und die App-Probe sagte „kein Fehler“. Beim Lesen sah Claude, dass „Eintragen“ für
+  immer gesperrt bliebe: Niemand zeichnete die Seite neu, wenn der Mensch tippt. Jetzt zeichnet die Probe am Ende
+  jedes Durchgangs selbst neu und vergleicht (`BL-676`). Der Testschreiber verlor an derselben Stufe zwanzig Minuten,
+  weil er dem Eingabefeld seinen Controller nicht geben konnte (`BL-677`); dort hielt Claude den Lauf an.
+- **Der dritte** lief mit alldem: Nach sechs Minuten standen fünf Stufen, jede im ersten Versuch. Die App-Probe fand an
+  den Vorlagen in 26 s einen Fehler, das Modell schrieb die Stelle in 36 s neu, und die zweite Probe fand in 18 s
+  nichts mehr.
+
+An der App nach drei Kaskaden meldet die Probe weiter nichts (27 Ansichten, 777 Durchgänge). Dazu die offene Prüfung aus
+`BL-658`: Marvs Fehlalarm zu Daten „von früher“ lehnt die Gegenprobe mit dem neuen Satz jetzt ab, in drei von drei
+Läufen.
+
 **Geprüft vor dem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
 5214 grün). 189 eingebaute Fehler im Kit: Jeden bemerkt ein Test, bis auf einen, der nichts ändert; wo zuerst keiner
 anschlug, kam einer dazu. Dazu zwölf Fehler in Apps, für die App-Probe.
