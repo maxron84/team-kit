@@ -1444,8 +1444,13 @@ function team_resolve_budget_cap {
     param([string]$Aktuell, [string]$UserGesetzt, [string]$Empfehlung)
     if ($UserGesetzt -eq '1') { Write-Output $Aktuell; return }
     if ($Empfehlung) {
+        # Ohne Kultur laese ein deutsches Windows "40.00" als 4000: Dort trennt
+        # der Punkt die Tausender, und die Empfehlung gewaenne immer.
         $e = 0.0; $a = 0.0
-        if ([double]::TryParse($Empfehlung, [ref]$e) -and [double]::TryParse($Aktuell, [ref]$a)) {
+        $art = [System.Globalization.NumberStyles]::Float
+        $punkt = [cultureinfo]::InvariantCulture
+        if ([double]::TryParse($Empfehlung, $art, $punkt, [ref]$e) -and
+            [double]::TryParse($Aktuell, $art, $punkt, [ref]$a)) {
             if ($e -gt $a) { Write-Output $Empfehlung; return }
         }
     }
@@ -3684,7 +3689,7 @@ function team_claude {
         $script:TEAM_LAST_RESET = 'nach neuer Anmeldung'
         $script:TEAM_LAST_COST = team_summe_cost_usd $versuchLogs
         $script:TEAM_LAST_OUT = $Out
-        Team-Fehler "[$Rolle] Abo-Anmeldung abgelaufen oder ungültig: „$auszug“"
+        Team-Fehler "[$Rolle] Abo-Anmeldung abgelaufen oder ungültig: `„$auszug`“"
         Team-Fehler "  KEIN API-Fallback (Kit-BL-316): Eine Anmeldung geht nicht von selbst vorüber — jeder"
         Team-Fehler "  weitere Aufruf dieses Laufs liefe sonst über die API. Der Lauf hält an wie beim"
         Team-Fehler "  Session-Limit (Exit 42). Neu anmelden (claude starten, /login), dann denselben Lauf"

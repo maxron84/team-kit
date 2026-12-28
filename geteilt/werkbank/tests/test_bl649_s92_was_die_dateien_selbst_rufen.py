@@ -1,6 +1,7 @@
 """Kit-BL-649 (Welle S92): Die Gegenprobe sah, wer die Dateien eines Funds benutzt, aber nicht, was sie selbst rufen.
 So ging eine Behauptung über eine Funktion durch, die in einer anderen Datei stand und den Fall längst abfing."""
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -11,13 +12,15 @@ import sweep  # noqa: E402
 
 PLAN = "plans/team-kaskade-1-a.md"
 KOPF = "=== WAS DIESE DATEIEN SELBST RUFEN ==="
+PHP = pytest.mark.skipif(shutil.which("php") is None, reason="PHP fehlt")
+SPRACHEN = ["flutter", "php", "js", "python", "bash"]
 # Sprache, der Start mit seinem Text, die Datei mit der gerufenen Funktion laden, eine Datei, die der Start nicht nennt
 FAELLE = [
     ("flutter", "src/main.dart", "import 'daten/a.dart';\nvoid main() => print(laden(''));\n", "src/daten/a.dart",
      "int laden(String x) => int.tryParse(x) ?? 0;\n", "src/daten/b.dart", "int fremd() => 1;\n"),
-    ("php", "src/index.php", "<?php\nrequire __DIR__ . '/daten/a.php';\n?>\n<p><?= laden('') ?></p>\n",
-     "src/daten/a.php", "<?php\nfunction laden(string $x): int { return (int) $x; }\n", "src/daten/b.php",
-     "<?php\nfunction fremd(): int { return 1; }\n"),
+    pytest.param("php", "src/index.php", "<?php\nrequire __DIR__ . '/daten/a.php';\n?>\n<p><?= laden('') ?></p>\n",
+                 "src/daten/a.php", "<?php\nfunction laden(string $x): int { return (int) $x; }\n", "src/daten/b.php",
+                 "<?php\nfunction fremd(): int { return 1; }\n", marks=PHP),
     ("js", "src/start.js", 'import { laden } from "./a.js";\ndocument.title = laden("");\n', "src/a.js",
      "export function laden(x) {\n  return Number(x) || 0;\n}\n", "src/b.js",
      "export function fremd() {\n  return 1;\n}\n"),
@@ -47,7 +50,7 @@ def _abschnitt(text, kopf):
     return re.split(r"^=== ", text.split(kopf)[1], flags=re.MULTILINE)[0] if kopf in text else ""
 
 
-@pytest.mark.parametrize("stack, start, code, ort, laden, daneben, fremd", FAELLE, ids=[f[0] for f in FAELLE])
+@pytest.mark.parametrize("stack, start, code, ort, laden, daneben, fremd", FAELLE, ids=SPRACHEN)
 def test_die_gerufene_funktion_steht_dabei(projekt, stack, start, code, ort, laden, daneben, fremd):
     wurzel = projekt(stack, {start: code, ort: laden, daneben: fremd})
     text = sweep.anfrage_gegenprobe(wurzel, PLAN, "### laden lässt einen leeren Text durch", {start: code})
@@ -60,7 +63,7 @@ def test_die_gerufene_funktion_steht_dabei(projekt, stack, start, code, ort, lad
     assert koepfe[-3:] == ["WER DIESE DATEIEN BENUTZT", "WAS DIESE DATEIEN SELBST RUFEN", "WAS DER AUFTRAG DAZU SAGT"]
 
 
-@pytest.mark.parametrize("stack, start, code, ort, laden, daneben, fremd", FAELLE, ids=[f[0] for f in FAELLE])
+@pytest.mark.parametrize("stack, start, code, ort, laden, daneben, fremd", FAELLE, ids=SPRACHEN)
 def test_wer_nichts_ruft_hat_keinen_abschnitt(projekt, stack, start, code, ort, laden, daneben, fremd):
     wurzel = projekt(stack, {start: code, ort: laden, daneben: fremd})
     text = sweep.anfrage_gegenprobe(wurzel, PLAN, "### laden lässt einen leeren Text durch", {ort: laden})

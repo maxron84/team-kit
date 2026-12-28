@@ -21,10 +21,15 @@
 # Statt die Tests layout-agnostisch zu machen, prüft dieses Skript dort, wo die
 # Tests gelten: in einer echten Installation. Das prüft den Installer gleich mit.
 #
-# Die Suite läuft dabei ZWEIMAL: einmal im Auslieferungszustand (Schritt 4) und
-# einmal mit angepasster Konfiguration (Schritt 5). Der zweite Lauf ist die
-# Lehre aus BL-58 — eine frische Installation trägt dieselben Werte wie die
-# Bibliothek, dort fällt eine falsch gesetzte Messstelle nie auf.
+# Die Suite läuft dabei mehrmals: im Auslieferungszustand (Schritt 2, vom
+# Installer selbst), mitten in einer Kaskade (Schritt 4) und mit angepasster
+# Konfiguration (Schritt 5). Der letzte ist die Lehre aus BL-58 — eine frische
+# Installation trägt dieselben Werte wie die Bibliothek, dort fällt eine
+# falsch gesetzte Messstelle nie auf.
+#
+# Mit pytest-xdist (Debian: python3-pytest-xdist) laufen die Tests auf mehrere
+# Prozesse verteilt, wie beim Installer (Kit-BL-685): rund zehn Minuten statt
+# gut einer halben Stunde.
 #
 # Schritt 9 prüft die Stufe DAVOR: die Einrichtungsroutine (kit-einrichten.sh,
 # scripts/, .gitattributes). Sie liegt vor install.sh — wer sie kaputt
@@ -50,14 +55,18 @@ set -euo pipefail
 # Exit-Code ueberlebt die Pipe ueber das oben gesetzte `set -o pipefail`.
 suite_mitschnitt() {
     local log="$1"; shift
-    PYTHONUNBUFFERED=1 "$@" -m pytest team/tests -q 2>&1 | tee "$log" | sed 's/^/      /'
+    PYTHONUNBUFFERED=1 PYTHONPATH="$PLUGIN" "$@" -m pytest team/tests -q "${VERTEILT[@]}" 2>&1 \
+        | tee "$log" | sed 's/^/      /'
 }
 # Kit-BL-524 (Welle S54): dasselbe fuer die Suite der Werkbank in der Installation;
 # sie lief bis dahin vollstaendig ins Log (BL-179 sah nur team/tests und geteilt/tests).
-werkbank_mitschnitt() {
-    local log="$1"; shift
-    PYTHONUNBUFFERED=1 "$@" -m pytest -q -p no:cacheprovider team/werkbank/tests 2>&1 | tee "$log" \
-        | sed 's/^/      /'
+werkbank_mitschnitt() {  # werkbank_mitschnitt <logpfad> <python> <testdateien oder schalter…>
+    local log="$1" python="$2"; shift 2
+    PYTHONUNBUFFERED=1 PYTHONPATH="$PLUGIN" "$python" -m pytest -q -p no:cacheprovider "${VERTEILT[@]}" "$@" 2>&1 \
+        | tee "$log" | sed 's/^/      /'
+}
+team_test() {  # die Suite ueber den Einstieg, den auch der Anwender faehrt
+    PYTHONPATH="$PLUGIN" ./team-test.sh "${VERTEILT[@]}" "${PYTEST_ARGS[@]}"
 }
 # Seit der Bahn-Trennung liegt dieses Skript unter bash/. Gearbeitet wird
 # weiterhin von der KIT-WURZEL aus — alle Pruefungen unten nennen ihre
@@ -208,6 +217,15 @@ if ! "$KIT_PYTHON" -m pytest --version >/dev/null 2>&1; then
     echo "  Gesucht wurde als MODUL: $KIT_PYTHON -m pytest" >&2
     echo "  Installation: $KIT_PYTHON -m pip install --user pytest" >&2
     exit 2
+fi
+
+# Kit-BL-685 (Welle S99): verteilt mit demselben Plugin wie der Installer. Wer
+# PYTEST_ADDOPTS selbst setzt, verteilt selbst; ohne xdist bleibt es beim alten.
+PLUGIN="" VERTEILT=()
+if [ -z "${PYTEST_ADDOPTS:-}" ] && PROZESSE="$("$KIT_PYTHON" -c \
+        'import os, xdist; print(min(8, (os.cpu_count() or 1) // 2))' 2>/dev/null)" && [ "$PROZESSE" -ge 2 ]; then
+    PLUGIN="$KIT/geteilt/werkbank/pytest_plugin"
+    VERTEILT=(-p kit_verteilt -n "$PROZESSE" --dist loadfile -o tmp_path_retention_policy=failed)
 fi
 
 ZIEL="$(mktemp -d "${TMPDIR:-/tmp}/team-kit-selbsttest.XXXXXX")"
@@ -379,30 +397,18 @@ if [ -n "$RESTE" ]; then
 fi
 gruen "  ✓ keine"
 
-kopf "4/11 — Regressionstests in der Installation (Auslieferungswerte)"
+kopf "4/11 — Regressionstests in der Installation, mitten in einer Kaskade"
 # Vor dem Testlauf committen — dieselbe Reihenfolge, die TEAM.md dem Anwender
 # vorschreibt. Ein Test, der den Git-Zustand liest, sieht damit den echten.
 git -C "$ZIEL" add -A
 git -C "$ZIEL" commit -q -m "chore: T.E.A.M. eingerichtet"
 
 cd "$ZIEL"
-# BL-59: `RC=$?` IM then-Zweig eines `if ! cmd` liest immer 0 — das `!` hat den
-# Status schon umgedreht. Das Gate schrieb also "FEHLGESCHLAGEN (Exit 0)" und
-# beendete sich mit genau diesem Exit 0: rot auf dem Bildschirm, grün für jeden
-# Aufrufer. Gefunden bei der Gegenprobe zu Schritt 5, wo dieselbe Zeile stand.
-RC=0
-./team-test.sh "${PYTEST_ARGS[@]}" || RC=$?
-if [ "$RC" -ne 0 ]; then
-    rot "
-✗ Kit-Selbstverifikation FEHLGESCHLAGEN (Exit $RC)."
-    [ "$BEHALTEN" -eq 0 ] && echo "  Mit --behalten erneut laufen lassen, um im Repo nachzusehen." >&2
-    exit "$RC"
-fi
-
-# BL-226: Derselbe Lauf noch einmal, aber gegen ein Projekt MIT LAUFENDER
-# KASKADE. Das ist die Luecke, durch die BL-220 ins Feld gekommen ist:
+# BL-226: gegen ein Projekt MIT LAUFENDER KASKADE. Das ist die Luecke, durch
+# die BL-220 ins Feld gekommen ist:
 #
-# Bis hierher lief die Suite ausschliesslich in einer FRISCHEN Installation.
+# In Schritt 2 lief die Suite schon einmal, in einer FRISCHEN Installation (seit
+# Welle S99 steht sie hier deshalb nicht noch einmal ohne Kaskade).
 # Dort gibt es keine `.ralph-plan`, keinen `.ralph-state`, kein gewachsenes
 # Ledger — also genau die Zustaende nicht, in denen ein Feldprojekt jeden Tag
 # steht. Ein Fix, der Projektzustand liest, ist hier deshalb strukturell
@@ -417,18 +423,22 @@ mkdir -p plans
 : > "plans/ralph-kaskade-13-selbsttest.md"
 echo "plans/ralph-kaskade-13-selbsttest.md" > .ralph-plan
 echo "13" > .ralph-state
+# BL-59: `RC=$?` IM then-Zweig eines `if ! cmd` liest immer 0 — das `!` hat den
+# Status schon umgedreht. Das Gate schrieb also "FEHLGESCHLAGEN (Exit 0)" und
+# beendete sich mit genau diesem Exit 0: rot auf dem Bildschirm, grün für jeden
+# Aufrufer. Gefunden bei der Gegenprobe zu Schritt 5, wo dieselbe Zeile stand.
 RC=0
-./team-test.sh "${PYTEST_ARGS[@]}" >/tmp/team-kit-kaskadenlauf.log 2>&1 || RC=$?
+team_test || RC=$?
 rm -f .ralph-plan .ralph-state "plans/ralph-kaskade-13-selbsttest.md"
 if [ "$RC" -ne 0 ]; then
-    rot "  ✗ Die Suite ist rot, sobald eine Kaskade laeuft (Exit $RC)."
-    echo "      Ein Fix, der Projektzustand liest, war bis BL-226 hier" >&2
-    echo "      strukturell ungeprueft — genau so kam BL-220 ins Feld." >&2
-    echo "      Log: /tmp/team-kit-kaskadenlauf.log" >&2
-    tail -25 /tmp/team-kit-kaskadenlauf.log >&2
+    rot "
+✗ Kit-Selbstverifikation FEHLGESCHLAGEN (Exit $RC)."
+    echo "  War Schritt 2 gruen, liest ein Fix den Zustand des Projekts: Bis BL-226" >&2
+    echo "  war das hier strukturell ungeprueft, genau so kam BL-220 ins Feld." >&2
+    [ "$BEHALTEN" -eq 0 ] && echo "  Mit --behalten erneut laufen lassen, um im Repo nachzusehen." >&2
     exit "$RC"
 fi
-gruen "  ✓ Suite bleibt gruen, wenn .ralph-plan und .ralph-state gesetzt sind"
+gruen "  ✓ Suite gruen, auch mit gesetztem .ralph-plan und .ralph-state"
 
 # Die beiden Zahlen, die im README stehen — nachgerechnet statt geglaubt.
 # "62 Testdateien" und "369 Tests" standen dort, waehrend es 65 und 476 waren.
@@ -548,11 +558,22 @@ for paar in "${KONFIG_PAARE[@]}"; do
 done
 gruen "  ✓ Caps 10/20, Präfixe fix(qa)/feature, zwei Domänen, alle Wege lokal — in BEIDEN Konfigurationen"
 
+# BL-194: Die dritte Konfiguration — verdrehte SPRACHMARKEN. Eine
+# Kit-Zusicherung, die stillschweigend `.py` oder `strict=True` voraussetzt,
+# ist in jeder Installation mit Python gruen und erst in einem
+# Nicht-Python-Projekt rot (BL-171: im Feld ein Sockel von sechs bis sieben
+# dauerhaft roten Faellen). Verdreht werden die Marken, nicht der
+# Interpreter — die billige Bauform aus dem Eintrag, und sie faengt die
+# Gattung "Literal statt Konfigurationswert". Seit Welle S99 im selben Lauf
+# wie die Werte: Sie liefen danach ohnehin in derselben Installation, mit
+# denselben Werten, die Suite also zweimal.
+"$KIT_PYTHON" "$KIT/geteilt/kit-marken-verdrehen.py" "$ZIEL" || exit 1
 RC=0
-./team-test.sh "${PYTEST_ARGS[@]}" || RC=$?
+team_test || RC=$?
 if [ "$RC" -ne 0 ]; then
     rot "
-✗ Die Suite ist grün im Auslieferungszustand und rot mit angepasster Config (Exit $RC)."
+✗ Die Suite ist grün im Auslieferungszustand und rot mit angepasster Config und
+  verdrehten Marken (Exit $RC)."
     echo "  Das ist der BL-58-Fall: Der fehlgeschlagene Test misst den PROJEKTWERT," >&2
     echo "  behauptet aber, eine Zusicherung des KITS zu prüfen. Die Zusicherung ist" >&2
     echo "  meist richtig, die Messstelle falsch — Vorbild für den Umbau ist" >&2
@@ -560,24 +581,7 @@ if [ "$RC" -ne 0 ]; then
     echo "  die Zeile NAME=\"\${NAME:-wert}\" statisch aus team/lib.sh, statt zu sourcen." >&2
     echo "  Gilt die Zusicherung dagegen wirklich für den aufgelösten Wert (Beispiel:" >&2
     echo "  hard > soft), gehört sie ausdrücklich als solche geschrieben." >&2
-    exit "$RC"
-fi
-
-# BL-194: Die dritte Konfiguration — verdrehte SPRACHMARKEN. Schritt 4 und 5
-# sind beide Python; eine Kit-Zusicherung, die stillschweigend `.py` oder
-# `strict=True` voraussetzt, ist in beiden gruen und erst in einem
-# Nicht-Python-Projekt rot (BL-171: im Feld ein Sockel von sechs bis sieben
-# dauerhaft roten Faellen). Verdreht werden die Marken, nicht der
-# Interpreter — die billige Bauform aus dem Eintrag, und sie faengt die
-# Gattung "Literal statt Konfigurationswert".
-kopf "5b/11 — Regressionstests mit verdrehten Sprachmarken (BL-194)"
-"$KIT_PYTHON" "$KIT/geteilt/kit-marken-verdrehen.py" "$ZIEL" || exit 1
-RC=0
-./team-test.sh "${PYTEST_ARGS[@]}" || RC=$?
-if [ "$RC" -ne 0 ]; then
-    rot "
-✗ Die Suite ist grün mit Python-Marken und rot mit verdrehten (Exit $RC)."
-    echo "  Das ist der BL-171-Fall: Eine Zusicherung des Kits setzt die Sprache des" >&2
+    echo "  Oder es ist der BL-171-Fall: Eine Zusicherung des Kits setzt die Sprache des" >&2
     echo "  Projekts voraus — eine Endung, eine Marker-Schreibweise, einen Testbefehl." >&2
     echo "  Gepruefte Eigenschaft statt Literal: den ORDNER pruefen statt der Endung," >&2
     echo "  den BEGRIFF statt der Schreibweise (Vorbild: test_bl15, test_bl28)." >&2
@@ -653,12 +657,31 @@ if ! grep -qxF '/notizen/' "$LOKAL_ZIEL/.gitignore"; then
     exit 1
 fi
 gruen "  ✓ --lokal: team/werkbank/ samt Messstand (S5d), werkbank.toml, TEAM_PROGRAMM_BAU, /notizen/"
-if ! (cd "$LOKAL_ZIEL" && werkbank_mitschnitt "$LOKAL_ZIEL.werkbank.log" "$KIT_PYTHON"); then
-    rot "  ✗ Die Suite der Werkbank ist in der Installation rot — Log: $LOKAL_ZIEL.werkbank.log"
+# Kit-BL-702 (Welle S99): erst wie in einem Projekt in Python auf einer Maschine
+# ohne Flutter, Node und PHP. 25 Tests brauchten eines davon und sagten es
+# nicht; der Selbsttest des Installers waere dort rot gewesen, und hier fiel es
+# nie auf, weil alles da ist. Danach die Dateien, in denen sich etwas aussetzte,
+# mit allem, was diese Maschine hat: Zusammen ist es jeder Test, die langen
+# mit einer echten App nur einmal.
+werkbank_rot() {
+    rot "  ✗ Die Suite der Werkbank ist in der Installation rot ($1) — Log: $LOKAL_ZIEL.werkbank.log"
     tail -20 "$LOKAL_ZIEL.werkbank.log" >&2
     exit 1
+}
+(cd "$LOKAL_ZIEL" && WERKBANK_TESTS_SPRACHE=python \
+    werkbank_mitschnitt "$LOKAL_ZIEL.werkbank.log" "$KIT_PYTHON" -rs team/werkbank/tests) \
+    || werkbank_rot "ohne Flutter, Node und PHP"
+WERKBANK_ZAHL="$(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.werkbank.log" | tail -1)"
+WERKBANK_REST=()
+while IFS= read -r f; do WERKBANK_REST+=("$f"); done < <(
+    sed -nE 's/^SKIPPED \[[0-9]+\] ([^: ]+\.py):.*/\1/p' "$LOKAL_ZIEL.werkbank.log" | sort -u)
+if [ "${#WERKBANK_REST[@]}" -gt 0 ]; then
+    (cd "$LOKAL_ZIEL" && werkbank_mitschnitt "$LOKAL_ZIEL.werkbank.log" "$KIT_PYTHON" "${WERKBANK_REST[@]}") \
+        || werkbank_rot "mit allem, was diese Maschine hat"
 fi
-gruen "  ✓ Suite der Werkbank in der Installation grün ($(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.werkbank.log" | head -1))"
+gruen "  ✓ Suite der Werkbank in der Installation grün ($WERKBANK_ZAHL ohne Flutter, Node und PHP)"
+gruen "    und ${#WERKBANK_REST[@]} ihrer Dateien noch einmal mit allem, was diese Maschine hat" \
+      "($(grep -oE '[0-9]+ passed' "$LOKAL_ZIEL.werkbank.log" | tail -1))"
 rm -f "$LOKAL_ZIEL.werkbank.log"
 # Kit-BL-423 (Welle S15b): Seit S15a legt --lokal statt der CLAUDE.md eine
 # AGENTS.md an. Damit sind die Team-Tests dieser Installation keine
@@ -982,7 +1005,7 @@ b_pruefe "im leeren Repo schweigt auch das Update" \
 # ohne TEAM_WEITERER_CODE. Ein eigenes Wegwerf-Repo waere ein weiterer
 # Installer-Lauf fuer denselben Befund — auf Windows sind das ~15 Minuten.
 if command -v pwsh >/dev/null 2>&1; then
-    if ! pwsh -NoProfile -File "$KIT/pwsh/install.ps1" "$BESTAND_REPO" -Update \
+    if ! pwsh -NoProfile -File "$KIT/pwsh/install.ps1" "$BESTAND_REPO" -Update -OhneSelbsttest \
             > "$BESTAND_REPO/.update-pwsh.log" 2>&1; then
         rot "  ✗ install.ps1 -Update schlug im Bestandsprojekt fehl:"
         tail -20 "$BESTAND_REPO/.update-pwsh.log" >&2
@@ -1573,8 +1596,9 @@ else
     for d in "$W_A/projekt" "$W_B/projekt"; do
         wegwerf_repo "$d"
     done
-    bash "$KIT/bash/install.sh" "$W_A/projekt" --nicht-interaktiv >/dev/null 2>&1 || true
-    pwsh -NoProfile -File "$KIT/pwsh/install.ps1" "$W_B/projekt" -NichtInteraktiv >/dev/null 2>&1 || true
+    bash "$KIT/bash/install.sh" "$W_A/projekt" --nicht-interaktiv --ohne-selbsttest >/dev/null 2>&1 || true
+    pwsh -NoProfile -File "$KIT/pwsh/install.ps1" "$W_B/projekt" -NichtInteraktiv -OhneSelbsttest \
+        >/dev/null 2>&1 || true
     # __pycache__ ist ein Artefakt der Testlaeufe beider Installer, kein Erzeugnis.
     # BL-163: .pytest_cache gehoert aus demselben Grund dazu — es schreibt
     # `lastfailed` nur, WENN etwas fehlschlug, und `nodeids` haengt am Stand

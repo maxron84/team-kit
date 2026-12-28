@@ -509,6 +509,9 @@ def test_halbautomatik_und_fixphase_reichen_den_zuruf_weiter(tmp_path, bahn):
     repo = _ganzes_projekt(tmp_path, bahn, ALLE_PROGRAMME)
     rc, aus = _lauf(repo, bahn, "halbautomatik", "--lokal", "ralph")
     assert rc == 0, f"{bahn}: Halbautomatik Exit {rc}\n{aus}"
+    # Exit 0 allein belegt nichts: Unter pwsh verschluckte die Halbautomatik
+    # die Ausgabe der Rolle, und aus jedem Exit-Code wurde 0.
+    assert "[ralph]" in aus and "ralph hat gearbeitet (Exit 0)" in aus, aus
     assert (repo / ".attrappe-lief").exists() and not (repo / ".cli-lief").exists(), aus
     rc, aus = _lauf(repo, bahn, "halbautomatik", "ralph", "--lokal", "--entfernt")
     assert rc == 2 and "zwei Wege zugerufen" in aus, aus

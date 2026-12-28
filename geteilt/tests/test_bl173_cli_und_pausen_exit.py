@@ -47,6 +47,7 @@ BL-174: DER PAUSEN-EXIT 42 WAR IN EINER ABO-INSTALLATION UNERREICHBAR
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -433,6 +434,13 @@ def _sonde_bash(tmp_path, heim):
     umgebung["PATH"] = str(tmp_path / "leer")
     umgebung["HOME"] = str(heim)
     (tmp_path / "leer").mkdir(exist_ok=True)
+    # Nur claude fehlt: ls, sort und tail braucht die Suche selbst, und unter
+    # Linux faende sie sonst nie etwas (der Test war dort immer rot).
+    if os.name != "nt":
+        for name in ("ls", "sort", "tail"):
+            verweis = tmp_path / "leer" / name
+            if not verweis.exists():
+                verweis.symlink_to(shutil.which(name))
     r = subprocess.run([BASH, str(skript)], capture_output=True, text=True,
                        encoding="utf-8", errors="replace",
                        env=umgebung, stdin=subprocess.DEVNULL, timeout=60)

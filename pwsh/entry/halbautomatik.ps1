@@ -76,12 +76,22 @@ function Schritt-Ausfuehren {
         Team-Fehler "Unbekannter Schritt: $Schritt"
         return 2
     }
-    # BL-354, Welle S3: Der Zuruf der Sitzung geht als Argument an jeden
-    # Schritt. Erst in eine lokale Variable: Splatting mit Bereichspraefix
-    # (`@script:…`) ist die Sorte Feinheit, die hier keiner gefahren hat.
-    $zurufDesSchritts = @($script:zurufArgs)
-    & pwsh -NoProfile -File "./$Schritt.ps1" @zurufDesSchritts
-    return $LASTEXITCODE
+    # Das Kind erbt die Konsole, und gewartet wird auf das KIND — wie bei
+    # `./ralph.sh` in bash. Ein blanker `& pwsh` schriebe jede Zeile der Rolle
+    # in den Rueckgabewert: Der Mensch saehe nichts, und `exit` machte aus den
+    # Zeilen samt Exit-Code eine 0. Eine Pipeline zeigte die Zeilen, wartete
+    # aber auch auf Enkel, die die Leitung offen halten (Kit-BL-248).
+    $psi = [System.Diagnostics.ProcessStartInfo]::new([System.Environment]::ProcessPath)
+    # BL-354, Welle S3: Der Zuruf der Sitzung geht als Argument an jeden Schritt.
+    foreach ($a in @('-NoProfile', '-File', "./$Schritt.ps1") + @($script:zurufArgs)) {
+        $psi.ArgumentList.Add([string]$a)
+    }
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = (Get-Location).ProviderPath
+    $kind = [System.Diagnostics.Process]::Start($psi)
+    # In kurzen Stuecken warten, damit Strg+C ankommt.
+    while (-not $kind.WaitForExit(200)) { }
+    return $kind.ExitCode
 }
 
 function Deute-Exit {

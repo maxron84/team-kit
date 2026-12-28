@@ -383,11 +383,11 @@ class _Code:
 
 def _flutter():
     """Der Ordner von Flutter: FLUTTER_ROOT, sonst der von flutter im PATH, sonst ~/development/flutter (die Vorgabe
-    der Anleitung von Flutter)."""
-    gefunden = shutil.which("flutter")
+    der Anleitung von Flutter); nie der, den die Tests des Kits als nicht da nennen (KIT_FREMDES_FLUTTER)."""
+    gefunden, fremd = shutil.which("flutter"), os.environ.get("KIT_FREMDES_FLUTTER")
     for ort in (os.environ.get("FLUTTER_ROOT"), gefunden and Path(gefunden).resolve().parent.parent,
                 Path.home() / "development" / "flutter", Path.home() / "flutter"):
-        if ort and (Path(ort) / "bin" / "cache" / "dart-sdk").is_dir():
+        if ort and str(ort) != fremd and (Path(ort) / "bin" / "cache" / "dart-sdk").is_dir():
             return Path(ort)
     raise RuntimeError("Flutter fehlt: flutter ist nicht im PATH")
 

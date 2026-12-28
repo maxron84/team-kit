@@ -619,11 +619,12 @@ BRUECKE = ("flutterbruecke.py", "flutterbruecke_app.dart", "flutterbruecke_rufe.
 
 def flutter_ordner():
     """Der Ordner von Flutter wie in der Brücke: FLUTTER_ROOT, sonst der von flutter im PATH, sonst
-    ~/development/flutter oder ~/flutter; None, wenn keiner da ist."""
-    gefunden = shutil.which("flutter")
+    ~/development/flutter oder ~/flutter; None, wenn keiner da ist. KIT_FREMDES_FLUTTER nennt den Tests des Kits
+    einen Ordner, der als nicht da gilt (Welle S99, Kit-BL-685)."""
+    gefunden, fremd = shutil.which("flutter"), os.environ.get("KIT_FREMDES_FLUTTER")
     for ort in (os.environ.get("FLUTTER_ROOT"), gefunden and Path(gefunden).resolve().parent.parent,
                 Path.home() / "development" / "flutter", Path.home() / "flutter"):
-        if ort and (Path(ort) / "bin" / "cache" / "dart-sdk").is_dir():
+        if ort and str(ort) != fremd and (Path(ort) / "bin" / "cache" / "dart-sdk").is_dir():
             return Path(ort)
     return None
 

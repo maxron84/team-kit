@@ -534,6 +534,7 @@ def test_der_alte_import_und_ein_test_der_erst_danach_laedt(tmp_path, git_repo, 
     assert "shrinkWrap: true" in text and "flutter/material.dart" not in text and dartteile.MATERIAL in text
 
 
+@DART
 def test_nur_die_genannten_teile_aendern_sich(tmp_path, git_repo):
     test = {"tests/test_summe.py": f"from pathlib import Path\n\n\ndef test_a():\n"
                                    f"    assert 'fold' in Path('{E}').read_text(encoding='utf-8')\n"}
@@ -861,6 +862,10 @@ def test_die_befehle_app_und_android(tmp_path):
     for verb in ("app", "android"):
         lauf = _werkbank(tmp_path, verb)
         assert lauf.returncode == 2 and "nur für ein Projekt in Flutter" in lauf.stdout + lauf.stderr, lauf.stdout
+
+
+@MIT_FLUTTER
+def test_der_befehl_app_ohne_den_start_der_app(tmp_path):
     _projekt(tmp_path, (E,))
     lauf = _werkbank(tmp_path, "app", "--web")
     assert lauf.returncode == 3 and "src/main.dart fehlt" in lauf.stdout + lauf.stderr, lauf.stdout + lauf.stderr
@@ -921,7 +926,7 @@ def test_der_installer_fragt_nach_flutter():
     if not sh.is_file():
         pytest.skip("install.sh liegt nur im Kit")
     text = sh.read_text(encoding="utf-8")
-    assert "python, bash, js, php oder flutter?" in text and "dart*|flutter*) SPRACHE=flutter ;;" in text
+    assert "python, bash, js, php oder flutter?" in text and "dart*|flutter*) printf 'flutter' ;;" in text
     assert "Dart mit Flutter unter ${PRODUKTIVCODE}" in text and "werkbank.py app." in text
     assert 'if [ "$LOKAL" -eq 1 ] && [ "${SPRACHE:-}" = "flutter" ]; then stack_klein=""; fi' in text, (
         "der Hinweis zu lib/ und test/ gilt nur im großen Kit")

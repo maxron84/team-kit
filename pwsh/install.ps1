@@ -1410,14 +1410,25 @@ function Werkbank-Berater {
 
 function Sprache-Aus([string]$Wert) {
     # Welle S75a (Kit-BL-395): die Sprache des Produkts aus der Antwort: bash, js (auch javascript), php, flutter
-    # (auch dart), sonst python
+    # (auch dart) oder python; leer, wenn das Kit sie nicht kennt (Kit-BL-701, siehe install.sh)
     switch ($Wert.Trim().ToLower()) {
-        'bash' { return 'bash' }
-        { $_ -in 'js', 'javascript' } { return 'js' }
-        'php' { return 'php' }  # Welle S84a (Kit-BL-582)
+        { $_ -like 'bash*' -or $_ -in 'sh', 'shell' } { return 'bash' }
+        { $_ -eq 'js' -or $_ -like 'javascript*' -or $_ -like 'html*' -or $_ -eq 'css' } { return 'js' }
+        { $_ -like 'php*' } { return 'php' }  # Welle S84a (Kit-BL-582)
         { $_ -like 'dart*' -or $_ -like 'flutter*' } { return 'flutter' }  # Welle S92 (Kit-BL-396)
-        default { return 'python' }
+        { $_ -in '', 'py' -or $_ -like 'python*' } { return 'python' }
+        default { return '' }
     }
+}
+function Sprache-Klaeren([string]$Wert) {
+    # Welle S99 (Kit-BL-701): Bis dahin wurde aus einer unbekannten Sprache still Python, auch aus powershell. Jetzt
+    # fragt der Installer noch einmal; ohne Mensch endet er mit Exit 2.
+    while (-not ($kennt = Sprache-Aus $Wert)) {
+        Gelb "  [!] `"$Wert`" baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP und Flutter (Dart)."
+        if (-not $Interaktiv) { exit 2 }
+        $Wert = Read-Host "  Sprache [python]"
+    }
+    return $kennt
 }
 
 function Werkbank-Js {
@@ -1430,8 +1441,7 @@ function Werkbank-Js {
     $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
     New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
     foreach ($name in @('jsbruecke.py', 'jsbruecke.mjs')) {
-        Copy-Item -LiteralPath (Join-Path $KIT "geteilt\werkbank\js\$name") -Destination (Join-Path (Join-Path $Ziel $tests) $name) -Force
-        $script:Geschrieben++
+        Kopiere (Join-Path $KIT "geteilt\werkbank\js\$name") "$tests/$name" -Immer:$Update
     }
     Gruen "  [ok] $tests/jsbruecke.py und jsbruecke.mjs — die Bruecke von pytest zu Node"
     $paket = Join-Path $Ziel 'package.json'
@@ -1458,8 +1468,7 @@ function Werkbank-Php {
     $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
     New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
     foreach ($name in @('phpbruecke.py', 'phpbruecke.php')) {
-        Copy-Item -LiteralPath (Join-Path $KIT "geteilt\werkbank\php\$name") -Destination (Join-Path (Join-Path $Ziel $tests) $name) -Force
-        $script:Geschrieben++
+        Kopiere (Join-Path $KIT "geteilt\werkbank\php\$name") "$tests/$name" -Immer:$Update
     }
     Gruen "  [ok] $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
     if (-not (Get-Command php -ErrorAction SilentlyContinue)) {
@@ -1478,8 +1487,7 @@ function Werkbank-Flutter {
     $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
     New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\flutter') -File)) {
-        Copy-Item -LiteralPath $f.FullName -Destination (Join-Path (Join-Path $Ziel $tests) $f.Name) -Force
-        $script:Geschrieben++
+        Kopiere $f.FullName "$tests/$($f.Name)" -Immer:$Update
     }
     Gruen "  [ok] $tests/flutterbruecke.py und zwei Dateien .dart — die Bruecke von pytest zu Flutter"
     $py = Finde-Python
@@ -1605,7 +1613,13 @@ function Werkbank-Selbsttest {
     # Kit-BL-524 (Welle S54): sichtbar wie die Regressionstests (BL-179); bis dahin
     # lief die Suite vollstaendig ins Log, und im Feld sah der Installer eingefroren aus.
     Write-Host '  Suite der Werkbank, einige Minuten:'
-    $rc = Pytest-Mitschnitt -Pt $Pt -Log $log -Ordner 'team/werkbank/tests'
+    # Kit-BL-685 (Welle S99): Tests mit dem echten Werkzeug einer Sprache laufen nur in einem Projekt dieser Sprache.
+    # $env: gilt fuer den ganzen Prozess, darum danach wieder weg.
+    $toml = Join-Path $Ziel 'werkbank.toml'
+    $stack = if (Test-Path -LiteralPath $toml) { Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"([a-z]+)"' | Select-Object -First 1 }
+    if ($stack) { $env:WERKBANK_TESTS_SPRACHE = $stack.Matches[0].Groups[1].Value }
+    try { $rc = Pytest-Mitschnitt -Pt $Pt -Log $log -Ordner 'team/werkbank/tests' }
+    finally { Remove-Item Env:WERKBANK_TESTS_SPRACHE -ErrorAction SilentlyContinue }
     if ($rc -eq 0) {
         $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
         Gruen "  [ok] Suite der Werkbank gruen ($($zeile.Matches[0].Value))"
@@ -1844,7 +1858,7 @@ if ($Update) {
             # Doku und Konfigdateien greift kein Red Team an. Alles andere MIT
             # Endung ist Code, der heute ausserhalb des Pruefumfangs liegt.
             if ($f.Name -like 'LICENSE*' -or $f.Name -eq 'Makefile') { continue }
-            if ($f.Name -match '(?i)\.(md|toml|cfg|ini|txt|json|ya?ml)$') { continue }
+            if ($f.Name -match '(?i)\.(md|toml|cfg|ini|txt|json|ya?ml|lock|iml)$') { continue }
             if ($f.Name -notmatch '\.') { continue }
             $wurzelCode += $f.Name
         }
@@ -1906,7 +1920,7 @@ if ($Update) {
         $unveraendertVorher = @(& $standPy $standTool unveraendert --ziel $Ziel @kandidaten 2>$null | Where-Object { $_ })
     }
     if ($standPy) {
-        $aus = @(& $standPy $standTool pruefen --ziel $Ziel --kit $KIT 2>$null)
+        $aus = @(& $standPy $standTool pruefen --ziel $Ziel --kit $KIT --test-ordner $TestOrdner 2>$null)
         if ($LASTEXITCODE -eq 0) {
             $standLiegt = $true
             $lokalGeaendert = @($aus | Where-Object { $_ })
@@ -1914,7 +1928,8 @@ if ($Update) {
                 & $standPy $standTool sichern --ziel $Ziel --stempel $standStempel @lokalGeaendert | Out-Null
             }
         } else {
-            & $standPy $standTool sichern --ziel $Ziel --kit $KIT --stempel $standStempel --alle 2>$null | Out-Null
+            & $standPy $standTool sichern --ziel $Ziel --kit $KIT --test-ordner $TestOrdner --stempel $standStempel --alle 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { Rot "FEHLER: Die Sicherung unter backups\ ist nicht gelungen; es ist nichts ersetzt."; exit 1 }
         }
     } else {
         Gelb "  [!] Kein Python — ohne Pruefsummenliste meldet das Update keine Aenderungen im Projekt (Kit-BL-270)."
@@ -1999,12 +2014,18 @@ if ($Update) {
     # TEAM.md traegt keine: Sie wird gerendert und sonst nicht angefasst.
     Kopiere (Join-Path $KIT 'bootstrap\TEAM.md') 'TEAM.md' -Immer
     Fuelle-Datei (Join-Path $Ziel 'TEAM.md')
+    $weggefallen = @()
     if ($standPy) {
-        & $standPy $standTool schreiben --ziel $Ziel --kit $KIT
+        $weggefallen = @(& $standPy $standTool weggefallen --ziel $Ziel --kit $KIT --test-ordner $TestOrdner 2>$null | Where-Object { $_ })
+        & $standPy $standTool schreiben --ziel $Ziel --kit $KIT --test-ordner $TestOrdner
         if ($LASTEXITCODE -ne 0) { Gelb "  [!] team/.kit-stand nicht geschrieben (Kit-BL-270) — das naechste Update sichert dann alles." }
     }
 
     Gruen "  [ok] $($script:Geschrieben) Infrastruktur-Dateien aktualisiert"
+    if ($weggefallen.Count) {  # Kit-BL-700 (Welle S99): nur nennen, nie loeschen (Lehre BL-12)
+        Gelb "  [!] Aus einer früheren Fassung des Kits, heute nicht mehr dabei; du kannst sie löschen:"
+        foreach ($f in $weggefallen) { Write-Host "      $f" }
+    }
 
     if ($lokalGeaendert.Count) {
         Kopf "Im Projekt geaendert und ersetzt — gesichert unter backups/update-$standStempel/ (Kit-BL-270)"
@@ -2328,10 +2349,14 @@ if ($Update) {
     Rot  "  JETZT COMMITTEN — vor dem naechsten Lauf, nicht danach. Genau die Pfade des Updates:"
     Commit-Vorschlag 'chore: T.E.A.M. aktualisiert'
     Write-Host ""
-    Write-Host "  Warum das keine Formalie ist: Die neuen Dateien liegen uncommittet in"
-    Write-Host "  team\. Der naechste Read-Only-Lauf sieht sie ausserhalb seiner Whitelist,"
-    Write-Host "  wertet sie als Guard-Verletzung und raeumt sie weg — das Update waere"
-    Write-Host "  still wieder verschwunden (BL-10)."
+    if (Werkbank-Gewollt) {
+        Write-Host "  Erst committen, dann weiterarbeiten: Mit offenen Dateien hält der nächste Lauf an."
+    } else {
+        Write-Host "  Warum das keine Formalie ist: Die neuen Dateien liegen uncommittet in"
+        Write-Host "  team\. Der naechste Read-Only-Lauf sieht sie ausserhalb seiner Whitelist,"
+        Write-Host "  wertet sie als Guard-Verletzung und raeumt sie weg — das Update waere"
+        Write-Host "  still wieder verschwunden (BL-10)."
+    }
     exit $fehler
 }
 
@@ -2344,10 +2369,18 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "  ohne Git funktioniert davon nichts. Zuerst: git -C `"$Ziel`" init"
     exit 2
 }
+# Kit-BL-701 (Welle S99): Ein Rollback einer Rolle traefe sonst das ganze Repository darueber.
+if (& git -C $Ziel rev-parse --show-prefix 2>$null) {
+    Rot "FEHLER: $Ziel ist nur ein Ordner in einem anderen Repository: $(& git -C $Ziel rev-parse --show-toplevel)"
+    Write-Host "  Das T.E.A.M. braucht ein eigenes. Zuerst: git -C `"$Ziel`" init"
+    exit 2
+}
 Gruen "  [ok] Git-Repository"
 
+# Das local kit braucht weder die Claude-CLI noch eine Anmeldung (Kit-BL-701).
 $claude = Get-Command claude -ErrorAction SilentlyContinue
-if ($claude) {
+if ($Lokal) {
+} elseif ($claude) {
     Gruen "  [ok] Claude-CLI: $(@(& claude --version 2>&1)[0])"
 } else {
     Gelb "  [!] Claude-CLI nicht gefunden — die Dateien werden trotzdem installiert,"
@@ -2355,7 +2388,8 @@ if ($claude) {
 }
 
 $cfgDir = Team-CfgDir
-if ((Test-Path (Join-Path $cfgDir 'api-key')) -or (Test-Path (Join-Path $cfgDir 'auth-mode'))) {
+if ($Lokal) {
+} elseif ((Test-Path (Join-Path $cfgDir 'api-key')) -or (Test-Path (Join-Path $cfgDir 'auth-mode'))) {
     Gruen "  [ok] Auth-Konfiguration unter $cfgDir"
 } else {
     Gelb "  [!] Keine Auth-Konfiguration gefunden. Vor dem ersten Lauf:"
@@ -2591,8 +2625,7 @@ if ($Lokal -and $Interaktiv) {
                        "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein.",
                        "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein.",
                        "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein.")
-    $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
-    $Sprache = Sprache-Aus "$Sprache"  # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript
+    $Sprache = Sprache-Klaeren (Frage 'SPRACHE' 'Sprache' 'python')
     $techVorgabe = "Python 3 unter $Produktivcode, Tests mit pytest"
     if ($Sprache -eq 'bash') { $techVorgabe = "Bash 5 unter $Produktivcode, Tests mit pytest" }
     if ($Sprache -eq 'js') {
@@ -2611,8 +2644,7 @@ if ($Lokal -and $Interaktiv) {
                        "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest")
 } elseif ($Lokal) {
     $Zweck = Frage 'ZWECK' 'Zweck' ''
-    $Sprache = Frage 'SPRACHE' 'Sprache' 'python'
-    $Sprache = Sprache-Aus "$Sprache"
+    $Sprache = Sprache-Klaeren (Frage 'SPRACHE' 'Sprache' 'python')
 }
 $TechStack = Frage 'TECH_STACK' 'Technik in einer Zeile' $techVorgabe
 $Deploy = 'TODO: in ' + $Regeln + ' nachtragen'
@@ -2782,7 +2814,7 @@ if ($NurBahn) {
     Write-Host "    diesem Projekt, samt ihrer Konfiguration. Das ist deine Abwahl,"
     Write-Host "    kein Versehen des Installers."
     Write-Host "    Zurueckholen (macht das Projekt wieder vollstaendig):"
-    Write-Host "      pwsh -File `"$KIT\pwsh\install.ps1`" `"$Ziel`" -Update"
+    Write-Host "      pwsh -File `"$KIT\pwsh\install.ps1`" `"$Ziel`" -Update -BeideBahnen"
 }
 
 # ------------------------------------------------------------- A.0 Bootstrap
@@ -2889,14 +2921,20 @@ if ($Lokal) {
 # Rendern. Das erste -Update erkennt daran eine Aenderung im Projekt.
 $standPyErst = Finde-Python
 if ($standPyErst) {
-    & $standPyErst (Join-Path $KIT 'geteilt\tools\kit_stand.py') schreiben --ziel $Ziel --kit $KIT
+    # Ein zweiter Lauf ohne -Force ueberspringt, was daliegt; die Liste nimmt dann nur dazu, was neu ist (Kit-BL-700).
+    $standArgumente = @('schreiben', '--ziel', $Ziel, '--kit', $KIT, '--test-ordner', $TestOrdner)
+    if (-not $Force) { $standArgumente += '--ergaenzen' }
+    & $standPyErst (Join-Path $KIT 'geteilt\tools\kit_stand.py') @standArgumente
     if ($LASTEXITCODE -ne 0) { Gelb "  [!] team/.kit-stand nicht geschrieben (Kit-BL-270) — das erste Update sichert dann alles." }
 }
 # Kit-BL-311: die Kit-Seite von .gitignore, Konfiguration und CLAUDE.md, wie
 # sie heute ist — das erste Update traegt nach, was danach dazukommt.
 $basisArgumente = @('schreiben', '--ziel', $Ziel, '--kit', $KIT)
 if ($claudeFrisch) { $basisArgumente += @('--claude', (Join-Path $Ziel 'CLAUDE.md')) }
-Basis-Werkzeug $basisArgumente | Out-Null
+# Ein zweiter Lauf: Sie steht schon da, und die von heute ist nicht die von damals (Kit-BL-700).
+if ($Force -or $claudeFrisch -or -not (Test-Path -LiteralPath (Join-Path $Ziel 'team\.kit-basis'))) {
+    Basis-Werkzeug $basisArgumente | Out-Null
+}
 
 # ----------------------------------------------------------------- Selbsttest
 Kopf "Selbsttest"
@@ -2949,7 +2987,7 @@ if ($OhneSelbsttest) {
             Gelb "  [!] Regressionstests nicht vollstaendig gruen — Log: $log"
             Get-Content -Tail 3 $log | ForEach-Object { Gelb "      $_" }
         }
-        Werkbank-Selbsttest -Pt $pt | Out-Null
+        if (-not (Werkbank-Selbsttest -Pt $pt)) { $fehler = 1 }
     } finally { Pop-Location }
 } else {
     Gelb "  - pytest nicht gefunden — Regressionstests uebersprungen"

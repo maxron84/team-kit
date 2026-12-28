@@ -21,7 +21,7 @@ INSTALLER = Path(__file__).resolve().parents[3] / "bash" / "install.sh"
 
 
 def _funktion(text, name):
-    m = re.search(rf"^{name}\(\) \{{\n.*?^\}}\n", text, re.M | re.S)
+    m = re.search(rf"^{name}\(\) \{{(?: +#[^\n]*)?\n.*?^\}}\n", text, re.M | re.S)
     assert m, f"{name} steht nicht mehr in install.sh"
     return m.group(0)
 
@@ -46,9 +46,10 @@ def test_die_warnung_kommt_nur_wenn_der_treiber_fehlt(tmp_path, module, fehlt):
     ziel = tmp_path / "projekt"
     ziel.mkdir()
     (ziel / "werkbank.toml").write_text('[techstack]\nstack = "php"\n', encoding="utf-8")
-    skript = ("set -euo pipefail\ngruen() { echo \"$*\"; }\ngelb() { echo \"$*\"; }\nGESCHRIEBEN=0\nTEST_ORDNER=tests\n"
+    skript = ("set -euo pipefail\ngruen() { echo \"$*\"; }\ngelb() { echo \"$*\"; }\nGESCHRIEBEN=0\nUEBERSPRUNGEN=0\nFORCE=0\n"
+              "TEST_ORDNER=tests\n"
               f"KIT='{INSTALLER.parents[1]}'\nZIEL='{ziel}'\nPATH='{tmp_path / 'bin'}':$PATH\n"
-              + _funktion(text, "apt_zeile") + _funktion(text, "werkbank_php")
+              + "".join(_funktion(text, name) for name in ("kopiere", "apt_zeile", "projekt_sprache", "werkbank_php"))
               + "werkbank_php\necho \"fertig $GESCHRIEBEN\"\n")
     r = subprocess.run(["bash", "-c", skript], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0 and r.stdout.endswith("fertig 2\n"), r.stdout + r.stderr

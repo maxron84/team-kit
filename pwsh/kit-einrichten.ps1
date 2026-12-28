@@ -405,8 +405,10 @@ if ($Ziel) {
     try { $zielAbs = (Resolve-Path $Ziel -ErrorAction Stop).Path } catch { }
     if ($zielAbs) {
         $Ziel = $zielAbs
-        & git -C $Ziel rev-parse --is-inside-work-tree 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) {
+        $unterordner = & git -C $Ziel rev-parse --show-prefix 2>$null
+        if ($LASTEXITCODE -eq 0 -and $unterordner) {
+            Fehler "Zielprojekt ist nur ein Ordner in einem anderen Repository: $Ziel" @("Zuerst:  git -C `"$Ziel`" init")
+        } elseif ($LASTEXITCODE -eq 0) {
             Ok "Zielprojekt ist ein Git-Repository: $Ziel"
         } else {
             Fehler "Zielprojekt ist kein Git-Repository: $Ziel" @("Zuerst:  git -C `"$Ziel`" init")

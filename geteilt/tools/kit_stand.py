@@ -62,6 +62,17 @@ DER RUECKKANAL ALS PFLICHT (Skizze H, Welle S6)
                                                 sie entfernt ein Update, das
                                                 eine Bahn abwaehlt)
 
+    kit_stand.py weggefallen --ziel Z --kit K   Dateien aus der Liste, die das
+                                                Kit nicht mehr hat und die noch
+                                                daliegen, je Zeile. Das Update
+                                                nennt sie nur (Kit-BL-700)
+    --test-ordner T bei pruefen, sichern, schreiben und weggefallen: wo die
+    Bruecke zu Node, PHP oder Flutter liegt (Vorgabe tests/)
+    schreiben --ergaenzen                       nur dazu, was in der Liste
+                                                fehlt (ein zweiter Lauf der
+                                                Einrichtung ueberspringt, was
+                                                daliegt)
+
     Startpruefung und team-status nennen sie mit dem Weg ueber kit-melden,
     ohne anzuhalten; der Closeout verlangt im Abschluss-Doc die Zeile
     "Kit-Meldungen dieser Kaskade:" (gemeldet, abgelegt oder keine) —
@@ -88,10 +99,26 @@ for _strom in (sys.stdout, sys.stderr):
 LISTE = os.path.join("team", ".kit-stand")
 
 
-def kit_dateien(kit, ziel):
+# Die Hooks fuer Cline (Welle S26) legt der Installer unter drei Namen ab; eine Datei dieses Namens, die nicht vom Kit
+# ist, bleibt unangetastet und gehoert nicht in die Liste.
+HOOKS = ("TaskStart", "TaskResume", "UserPromptSubmit")
+HOOK_MARKE = "Kit-BL-446"
+
+
+def _vom_kit(pfad):
+    try:
+        with open(pfad, encoding="utf-8", errors="replace") as fh:
+            return HOOK_MARKE in fh.read()
+    except OSError:
+        return False
+
+
+def kit_dateien(kit, ziel, test_ordner=None):
     """Die Pfade (relativ, mit `/`), die das Kit in ein Projekt legt und die
     dort liegen. Dieselbe Paarung wie in den Installern — die Konfigurationen
-    sind Projektdaten und fehlen deshalb."""
+    sind Projektdaten und fehlen deshalb. Seit Welle S99 (Kit-BL-700) auch
+    die Proben, das Plugin, die Hooks und die Bruecken unter dem Testordner:
+    Bis dahin ersetzte ein Update dort eine Aenderung, ohne sie zu nennen."""
     paare = []
     for ordner, muster in (("bash/entry", "*.sh"), ("pwsh/entry", "*.ps1"),
                            ("pwsh/entry", "*.cmd")):
@@ -114,10 +141,26 @@ def kit_dateien(kit, ziel):
             # Welle S5d: der Messstand samt Sieb und Stichprobe aus K5.
             ("geteilt/werkbank/messstand", "*.py", "team/werkbank/messstand"),
             ("geteilt/werkbank/messstand", "*.md", "team/werkbank/messstand"),
-            ("geteilt/werkbank/messstand/ergebnisse", "*.json", "team/werkbank/messstand/ergebnisse")):
+            ("geteilt/werkbank/messstand/ergebnisse", "*.json", "team/werkbank/messstand/ergebnisse"),
+            ("geteilt/werkbank/pytest_plugin", "*.py", "team/werkbank/pytest_plugin"),
+            ("geteilt/werkbank/js", "*", "team/werkbank/js"),
+            ("geteilt/werkbank/php", "*", "team/werkbank/php"),
+            ("geteilt/werkbank/flutter", "*", "team/werkbank/flutter")):
         for f in glob.glob(os.path.join(kit, ordner, muster)):
             if os.path.isfile(f):
                 paare.append(f"{ziel_ordner}/{os.path.basename(f)}")
+    # Die Bruecken legt der Installer unter den Testordner, jede nur in einem Projekt ihrer Sprache.
+    tests = (test_ordner or "tests").strip().replace("\\", "/").rstrip("/") or "tests"
+    for muster in ("js/jsbruecke.*", "php/phpbruecke.*", "flutter/flutterbruecke*"):
+        for f in glob.glob(os.path.join(kit, "geteilt", "werkbank", *muster.split("/"))):
+            paare.append(f"{tests}/{os.path.basename(f)}")
+    paare += [f".clinerules/hooks/{name}" for name in HOOKS
+              if _vom_kit(os.path.join(ziel, ".clinerules", "hooks", name))]
+    # Welle S74: die Proben je Sprache, proben/<sprache>/ und darunter loesungen/
+    proben = os.path.join(kit, "geteilt", "werkbank", "proben")
+    for f in glob.glob(os.path.join(proben, "*", "*.md")) + glob.glob(os.path.join(proben, "*", "loesungen", "*")):
+        if os.path.isfile(f):
+            paare.append("team/werkbank/proben/" + os.path.relpath(f, proben).replace(os.sep, "/"))
     # Welle S9a (Kit-BL-397): das Wissen je Sprache, je Ordner wissen/<sprache>/.
     for f in glob.glob(os.path.join(kit, "geteilt", "werkbank", "wissen", "*", "*.md")):
         if os.path.isfile(f):
@@ -179,6 +222,14 @@ def unveraendert(ziel, pfade):
             and pruefsumme(os.path.join(ziel, rel)) == stand[rel]]
 
 
+def weggefallen(ziel, kit, test_ordner=None):
+    """Kit-BL-700 (Welle S99): Dateien aus `team/.kit-stand`, die das Kit nicht mehr hat und die noch daliegen. Sie
+    bleiben liegen und in der Liste, und jedes Update nennt sie: Ein alter Test liefe sonst gegen den neuen Code, und
+    niemand wuesste mehr, woher er kommt."""
+    da = set(kit_dateien(kit, ziel, test_ordner))
+    return [rel for rel in liste_lesen(ziel) or {} if rel not in da and os.path.isfile(os.path.join(ziel, rel))]
+
+
 # Die Pflichtzeile des Abschluss-Docs (Welle S6): "Kit-Meldungen dieser
 # Kaskade:" mit einem Wert — gemeldet (Datei), abgelegt (Datei) oder keine.
 # Fett gesetzt oder nicht, am Zeilenanfang; ein leerer Wert zaehlt nicht.
@@ -227,11 +278,11 @@ def tests_zu(ziel, test_ordner, pfade):
     return ergebnis
 
 
-def pruefen(ziel, kit):
+def pruefen(ziel, kit, test_ordner=None):
     stand = liste_lesen(ziel)
     if stand is None:
         return 3
-    for rel in kit_dateien(kit, ziel):
+    for rel in kit_dateien(kit, ziel, test_ordner):
         if rel in stand and pruefsumme(os.path.join(ziel, rel)) != stand[rel]:
             print(rel)
     return 0
@@ -250,9 +301,14 @@ def sichern(ziel, stempel, pfade):
     return 0
 
 
-def schreiben(ziel, kit):
-    zeilen = [f"{pruefsumme(os.path.join(ziel, rel))}  {rel}\n"
-              for rel in kit_dateien(kit, ziel)]
+def schreiben(ziel, kit, test_ordner=None, ergaenzen=False):
+    """Die Liste neu; was das Kit nicht mehr hat, bleibt mit seiner alten Pruefsumme stehen. Mit ergaenzen (Kit-BL-700)
+    bleibt alles, was darin steht: Ein zweiter Lauf der Einrichtung ueberspringt jede Datei, die daliegt, und eine im
+    Projekt geaenderte gaelte sonst als die des Kits."""
+    alt, weg = liste_lesen(ziel) or {}, weggefallen(ziel, kit, test_ordner)
+    bleibt = {rel for rel in alt if ergaenzen or rel in weg}
+    zeilen = [f"{alt[rel] if rel in bleibt else pruefsumme(os.path.join(ziel, rel))}  {rel}\n"
+              for rel in sorted({*kit_dateien(kit, ziel, test_ordner), *weg})]
     pfad = os.path.join(ziel, LISTE)
     os.makedirs(os.path.dirname(pfad), exist_ok=True)
     with open(pfad, "w", encoding="utf-8", newline="\n") as fh:
@@ -430,7 +486,7 @@ def main(argv):
         print(__doc__.strip())
         return 0
     verben = ("pruefen", "sichern", "schreiben", "vorher", "commit-vorschlag", "abweichend",
-              "tests-zu", "unveraendert")
+              "tests-zu", "unveraendert", "weggefallen")
     if not argv or argv[0] not in verben:
         was = f"unbekanntes Verb '{argv[0]}'" if argv else "Verb fehlt"
         print(f"kit_stand.py: {was} — erlaubt: {', '.join(verben)}. "
@@ -439,7 +495,7 @@ def main(argv):
     verb, rest = argv[0], argv[1:]
     werte = {"--ziel": None, "--kit": None, "--stempel": None,
              "--nachricht": None, "--test-ordner": None}
-    alle = False
+    alle = ergaenzen = False
     pfade = []
     i = 0
     while i < len(rest):
@@ -448,6 +504,9 @@ def main(argv):
             i += 2
         elif rest[i] == "--alle":
             alle = True
+            i += 1
+        elif rest[i] == "--ergaenzen":
+            ergaenzen = True
             i += 1
         else:
             pfade.append(rest[i])
@@ -491,15 +550,20 @@ def main(argv):
     if not ziel or (verb != "sichern" and not kit):
         print(f"Fehler: {verb} braucht --ziel und --kit", file=sys.stderr)
         return 2
+    tests = werte["--test-ordner"]
     if verb == "pruefen":
-        return pruefen(ziel, kit)
+        return pruefen(ziel, kit, tests)
     if verb == "schreiben":
-        return schreiben(ziel, kit)
+        return schreiben(ziel, kit, tests, ergaenzen)
+    if verb == "weggefallen":
+        for rel in weggefallen(ziel, kit, tests):
+            print(rel)
+        return 0
     if not stempel or (alle and not kit):
         print("Fehler: sichern braucht --stempel (und mit --alle --kit)",
               file=sys.stderr)
         return 2
-    return sichern(ziel, stempel, kit_dateien(kit, ziel) if alle else pfade)
+    return sichern(ziel, stempel, kit_dateien(kit, ziel, tests) if alle else pfade)
 
 
 if __name__ == "__main__":

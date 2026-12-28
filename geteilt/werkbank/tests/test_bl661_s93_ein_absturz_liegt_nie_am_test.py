@@ -40,7 +40,8 @@ import selbstpruefung
 import wege
 import wissen
 from test_bl396_s92_der_weg_in_flutter import MIT_FLUTTER, _projekt
-from test_bl656_bl657_s93_das_kit_bedient_die_app import GUT, KRACH, START, _anders
+from test_bl656_bl657_s93_das_kit_bedient_die_app import GUT, START, _anders
+from test_bl656_s93_solange_die_app_laedt import KRACH
 from test_k32_planer_selbst import _Sitzung
 
 BRUECKE = Path(planer.__file__).resolve().parent / "flutter" / "flutterbruecke.py"
@@ -203,6 +204,7 @@ def lage(tmp_path, monkeypatch):
                 "fehler": ["Antwort unbrauchbar"] if lage.urteile[-1] else []}
 
     monkeypatch.setattr(planer, "pruefe_stufe", pruefe)
+    monkeypatch.setattr(planer.dartteile, "syntaxfehler", lambda code: None)  # sonst brauchten sie alle Dart
     monkeypatch.setattr(planer, "_richten", lambda a, w, n, vorlage, *_: vorlage)
     monkeypatch.setattr(lmrest, "auftrag", auftrag)
     monkeypatch.setattr(lmsteuerung, "Sitzung", _Sitzung)

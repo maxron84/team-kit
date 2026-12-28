@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,35 @@ os.environ["WERKBANK_MARIADB_SOCKET"] = os.path.join(tempfile.gettempdir(), "wer
                                                      "mysqld.sock")
 
 import bausteine  # noqa: E402
+import dartteile  # noqa: E402
+
+# Ein Projekt hat eine Sprache, und Tests mit dem echten Werkzeug einer anderen beweisen dort nichts; beim Update in
+# einem Projekt in Python kosteten sie die Hälfte der Zeit (Welle S99, Kit-BL-685). Der Installer nennt die Sprache in
+# WERKBANK_TESTS_SPRACHE; ohne sie läuft alles, so im Kit. Die Programme der anderen Sprachen fehlen den Tests dann, als
+# wären sie nicht installiert: Wer sie braucht, setzt sich selbst aus (MIT_FLUTTER, NODE, PHP). Die Attrappen bleiben.
+PROGRAMME = {"flutter": ("flutter", "dart"), "js": ("node",),
+             "php": ("php", "mariadb", "mysql", "mariadbd", "mysqld", "mariadb-install-db", "mysql_install_db",
+                     "mariadb-admin")}
+
+
+def _ohne_fremde_werkzeuge(sprache, which=shutil.which):
+    """shutil.which für Tests in einem Projekt dieser Sprache. Flutter findet die Werkbank auch ohne PATH; seinen Ordner
+    nennt KIT_FREMDES_FLUTTER, dann gilt er als nicht da."""
+    os.environ.pop("KIT_FREMDES_FLUTTER", None)
+    if sprache not in ("python", "bash", *PROGRAMME):
+        return which
+    weg = {which(p) for art, namen in PROGRAMME.items() if art != sprache for p in namen} - {None}
+    flutter = dartteile.flutter_ordner()
+    if sprache != "flutter" and flutter:
+        os.environ["KIT_FREMDES_FLUTTER"] = str(flutter)
+
+    def gefunden(cmd, *argumente, **weiter):
+        ort = which(cmd, *argumente, **weiter)
+        return None if ort in weg else ort
+    return gefunden
+
+
+shutil.which = _ohne_fremde_werkzeuge(os.environ.get("WERKBANK_TESTS_SPRACHE", ""))
 
 
 @pytest.fixture(autouse=True)

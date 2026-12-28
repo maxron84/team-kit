@@ -251,7 +251,8 @@ gelb() { printf '\033[33m%s\033[0m\n' "$*"; }
 kopf() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 [ -n "$ZIEL" ] || { rot "FEHLER: Kein Zielpfad angegeben."; echo "Aufruf: bash bash/install.sh <zielpfad>"; echo "Alle Optionen: bash bash/install.sh --hilfe"; exit 2; }
-ZIEL="$(cd "$ZIEL" 2>/dev/null && pwd)" || { rot "FEHLER: Zielpfad existiert nicht: $ZIEL"; exit 2; }
+[ -d "$ZIEL" ] || { rot "FEHLER: Zielpfad existiert nicht: $ZIEL"; exit 2; }
+ZIEL="$(cd "$ZIEL" && pwd)" || exit 2
 
 # BL-109: "Der Block ist da" heisst NICHT "der Block ist vollstaendig". Das
 # Fragment waechst mit dem Kit; wer frueh installiert und seither brav --update
@@ -922,7 +923,8 @@ werkbank_mitschnitt() {
     suite_mitschnitt "$1" team/werkbank/tests "${@:2}"
 }
 suite_mitschnitt() {  # suite_mitschnitt <logpfad> <testordner> <pytest-aufruf…>
-    local log="$1" tests="$2" verteilt="" code=0 ordner="${ZIEL:-.}/team/werkbank/pytest_plugin"
+    local log="$1" tests="$2" verteilt="" code=0 ordner
+    ordner="$(verteilt_ordner)"
     shift 2
     verteilt="$(verteilt_schalter "$ordner" "$@" 2>/dev/null)" || verteilt=""
     if [ -n "$verteilt" ]; then
@@ -950,28 +952,32 @@ nochmal_einzeln() {  # nochmal_einzeln <logpfad> <pytest-aufruf…>
     PYTHONUNBUFFERED=1 "$@" -q "${dateien[@]}" 2>&1 | tee -a "$log" | sed 's/^/      /' || return 1
     printf '  · Allein grün; das zählt.\n'
 }
-# Kit-BL-623 (Welle S89): Im local kit laufen beide Suiten auf mehrere Prozesse
-# verteilt, wenn pytest-xdist da ist: im Feld rund zwei statt vierzehn Minuten,
-# mit denselben Ergebnissen. verteilt_schalter schreibt die Schalter fuer pytest
+# Kit-BL-623 (Welle S89): Beide Suiten laufen auf mehrere Prozesse verteilt,
+# wenn pytest-xdist da ist: im Feld rund zwei statt vierzehn Minuten, mit
+# denselben Ergebnissen; seit Welle S99 (Kit-BL-685) auch ohne --lokal, mit dem
+# Plugin aus dem Kit. verteilt_schalter schreibt die Schalter fuer pytest
 # (bewusst ungequotet eingesetzt wie $PYTEST_AUFRUF, kein Wert traegt ein
-# Leerzeichen); leer heisst wie bisher einer nach dem anderen: ohne --lokal
-# immer, sonst ohne xdist oder mit weniger als vier Kernen. Die Haelfte der
+# Leerzeichen); leer heisst einer nach dem anderen: ohne xdist, ohne das
+# Plugin oder mit weniger als vier Kernen. Die Haelfte der
 # Kerne, hoechstens acht: Der Rechner bleibt benutzbar. Von jedem gruenen Test
 # geht sein Ordner unter /tmp gleich weg (tmp_path_retention_policy); acht
 # Prozesse zugleich fuellten sonst die Dateiplaetze eines tmpfs.
+verteilt_ordner() {  # der Ordner des Plugins: im Projekt, ohne --lokal im Kit
+    if [ -d "${ZIEL:-.}/team/werkbank/pytest_plugin" ]; then printf '%s' "${ZIEL:-.}/team/werkbank/pytest_plugin"
+    else printf '%s' "${KIT:-}/geteilt/werkbank/pytest_plugin"; fi
+}
 verteilt_schalter() {  # verteilt_schalter <ordner des plugins> <pytest-aufruf…>
     local ordner="$1" n; shift
-    werkbank_gewollt && [ -f "$ordner/kit_verteilt.py" ] && [ "${2:-}" = "-m" ] || return 0
+    [ -f "$ordner/kit_verteilt.py" ] && [ "${2:-}" = "-m" ] || return 0
     n="$("$1" -c 'import os, xdist; print(min(8, (os.cpu_count() or 1) // 2))')" || return 0
     [ "$n" -ge 2 ] || return 0
     printf -- '-p kit_verteilt -n %s --dist loadfile -o tmp_path_retention_policy=failed' "$n"
 }
-verteilt_satz() {  # verteilt_satz <pytest-aufruf…>: im local kit eine Zeile vor dem Selbsttest
-    werkbank_gewollt || return 0
-    if [ -n "$(verteilt_schalter "$ZIEL/team/werkbank/pytest_plugin" "$@" 2>/dev/null)" ]; then
-        printf '  · Beide Suiten laufen auf mehrere Prozesse verteilt, zusammen einige Minuten.\n'
+verteilt_satz() {  # verteilt_satz <pytest-aufruf…>: eine Zeile vor dem Selbsttest
+    if [ -n "$(verteilt_schalter "$(verteilt_ordner)" "$@" 2>/dev/null)" ]; then
+        printf '  · Die Tests des Kits laufen auf mehrere Prozesse verteilt, ein paar Minuten.\n'
     else
-        printf '  · Beide Suiten laufen einer nach dem anderen; schneller mit pytest-xdist (Debian: python3-pytest-xdist).\n'
+        printf '  · Die Tests des Kits laufen einer nach dem anderen; schneller mit pytest-xdist (Debian: python3-pytest-xdist).\n'
     fi
 }
 
@@ -1069,19 +1075,44 @@ apt_zeile() {
         printf 'su - -c "apt install %s"' "$*"
     fi
 }
+# Die Sprache des Produkts aus der Antwort des Menschen; leer, wenn das Kit sie nicht kennt. Dart allein hiesse ohne
+# Oberflaeche, gemeint ist eine App: flutter (Welle S92). Bis Welle S99 (Kit-BL-701) wurde aus „TypeScript“ oder
+# „fluter“ still Python, und es fiel erst am ersten Plan auf.
+sprache_aus() {
+    case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+        bash*|sh|shell) printf 'bash' ;;
+        js|javascript*|html*|css) printf 'js' ;;
+        php*) printf 'php' ;;
+        dart*|flutter*) printf 'flutter' ;;
+        ''|py|python*) printf 'python' ;;
+    esac
+}
+sprache_klaeren() {  # setzt SPRACHE; eine unbekannte fragt es noch einmal, ohne Mensch endet es mit Exit 2
+    local kennt
+    while kennt="$(sprache_aus "$SPRACHE")"; [ -z "$kennt" ]; do
+        gelb "  ! „$SPRACHE“ baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP und Flutter (Dart)."
+        [ "$INTERAKTIV" -eq 1 ] || exit 2
+        read -r -p "  Sprache [python]: " SPRACHE || SPRACHE=python
+    done
+    SPRACHE="$kennt"
+}
+# Die Sprache des Projekts aus werkbank.toml; leer, wenn sie dort nicht steht.
+projekt_sprache() {
+    sed -nE 's/^[[:space:]]*stack[[:space:]]*=[[:space:]]*"([a-z]+)".*/\1/p' "$ZIEL/werkbank.toml" 2>/dev/null \
+        | sed -n 1p || true
+}
 # Welle S75a (Kit-BL-395): ein Projekt in JavaScript (stack = "js") bekommt die Bruecke
 # von pytest zu Node unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie
 # neu ab) und die package.json mit "type": "module" (sie gehoert dem Projekt: gelegt
 # nur, wenn sie fehlt). Ohne "type": "module" prueft node --check ein Modul .js nicht
 # verlaesslich, und bau lehnt ab.
 werkbank_js() {
-    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"js"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    [ "$(projekt_sprache)" = "js" ] || return 0
     local f tests="${TEST_ORDNER:-tests}"
     tests="${tests%/}"
     mkdir -p "$ZIEL/$tests"
     for f in "$KIT"/geteilt/werkbank/js/jsbruecke.py "$KIT"/geteilt/werkbank/js/jsbruecke.mjs; do
-        cp "$f" "$ZIEL/$tests/$(basename "$f")"
-        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+        kopiere "$f" "$tests/$(basename "$f")"
     done
     gruen "  ✓ $tests/jsbruecke.py und jsbruecke.mjs — die Bruecke von pytest zu Node"
     if [ ! -e "$ZIEL/package.json" ]; then
@@ -1100,13 +1131,12 @@ werkbank_js() {
 # pytest zu PHP unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab).
 # Die Zeilen fuer .gitignore traegt werkbank_gitignore ein (Kit-BL-604).
 werkbank_php() {
-    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    [ "$(projekt_sprache)" = "php" ] || return 0
     local f tests="${TEST_ORDNER:-tests}"
     tests="${tests%/}"
     mkdir -p "$ZIEL/$tests"
     for f in "$KIT"/geteilt/werkbank/php/phpbruecke.py "$KIT"/geteilt/werkbank/php/phpbruecke.php; do
-        cp "$f" "$ZIEL/$tests/$(basename "$f")"
-        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+        kopiere "$f" "$tests/$(basename "$f")"
     done
     gruen "  ✓ $tests/phpbruecke.py und phpbruecke.php — die Bruecke von pytest zu PHP"
     if ! command -v php >/dev/null 2>&1; then
@@ -1126,14 +1156,13 @@ werkbank_php() {
 # android/, web/, die Schrift, den Verweis lib auf src/. Das legt flutterprojekt.py an, nie ueber etwas, das da ist;
 # fehlt Flutter, nennt es den einen Schritt. Laeuft nach dem Anlegen der .gitignore, denn es traegt dort Zeilen nach.
 werkbank_flutter() {
-    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"flutter"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    [ "$(projekt_sprache)" = "flutter" ] || return 0
     local f tests="${TEST_ORDNER:-tests}"
     tests="${tests%/}"
     mkdir -p "$ZIEL/$tests"
     for f in "$KIT"/geteilt/werkbank/flutter/*; do
         [ -f "$f" ] || continue
-        cp "$f" "$ZIEL/$tests/$(basename "$f")"
-        GESCHRIEBEN=$((GESCHRIEBEN + 1))
+        kopiere "$f" "$tests/$(basename "$f")"
     done
     gruen "  ✓ $tests/flutterbruecke.py und zwei Dateien .dart — die Bruecke von pytest zu Flutter"
     (cd "$ZIEL" && "$PYTHON" team/werkbank/flutterprojekt.py) | while IFS= read -r f; do
@@ -1147,7 +1176,7 @@ werkbank_flutter() {
 # einstellungen.ini ohne root und zeigt die eine Zeile, die der Mensch selbst als root tippt. Ohne Terminal (Tests,
 # Claude, ein Skript) nennt der Installer nur den Befehl. Weder er noch die Werkbank rufen je sudo oder su.
 werkbank_datenbank() {
-    grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null || return 0
+    [ "$(projekt_sprache)" = "php" ] || return 0
     [ -f "$ZIEL/team/werkbank/werkbank.py" ] || return 0
     if [ "$INTERAKTIV" -eq 1 ] && [ -t 0 ] && [ -t 1 ]; then
         echo
@@ -1228,7 +1257,7 @@ werkbank_gitignore() {
     # Kit-BL-604 (Welle S86b): Ein Projekt in PHP haelt die Zugangsdaten seiner Datenbank und das SQL fuer root aus
     # git. Bis S86 trug werkbank_php die Zeile ein, und in einem frischen Projekt lag .gitignore da noch nicht: Sie
     # fehlte. Hier laeuft es nach dem Anlegen der .gitignore, frisch wie im Update.
-    if grep -Eq '^[[:space:]]*stack[[:space:]]*=[[:space:]]*"php"' "$ZIEL/werkbank.toml" 2>/dev/null; then
+    if [ "$(projekt_sprache)" = "php" ]; then
         local zeile fehlt=""
         for zeile in /einstellungen.ini /einstellungen.sql; do
             grep -Fxq -- "$zeile" "$ZIEL/.gitignore" 2>/dev/null || fehlt="$fehlt$zeile\n"
@@ -1260,14 +1289,32 @@ werkbank_gitignore() {
 }
 # Ihre Suite laeuft fuer sich: Die Kit-Tests holen ihre Helfer mit
 # `from conftest import …`, und zwei conftest.py in EINEM Lauf lieferten ihnen
-# die falsche.
+# die falsche. Tests mit dem echten Werkzeug einer Sprache laufen nur in einem
+# Projekt dieser Sprache (Welle S99, Kit-BL-685): Echte Apps in Flutter
+# kosteten bei jedem Update auch ein Projekt in Python zwei Minuten und
+# bewiesen dort nichts. conftest.py liest WERKBANK_TESTS_SPRACHE.
+# Kit-BL-701 (Welle S99): Strg+C im Selbsttest beendet nur ihn. Kopiert ist da
+# schon alles; ohne die Zeilen fuer den Commit danach hielte der naechste Lauf
+# an den offenen Dateien an, und niemand haette sie genannt.
+ABGEBROCHEN=0
+selbsttest_beginnt() { trap 'ABGEBROCHEN=1' INT; }
+selbsttest_zu_ende() {
+    trap - INT
+    [ "$ABGEBROCHEN" -eq 1 ] || return 0
+    gelb "  ! Selbsttest abgebrochen. Eingerichtet ist trotzdem alles; nur die Probe fehlt."
+    FEHLER=130
+}
 werkbank_selbsttest() {  # werkbank_selbsttest <pytest-aufruf…>
     [ -d "$ZIEL/team/werkbank/tests" ] || return 0
-    local log
+    local log sprache
+    sprache="$(projekt_sprache)"
     log="$(mktemp "${TMPDIR:-/tmp}/team-werkbank-pytest.XXXXXX")"
-    printf '  · Suite der Werkbank, einige Minuten:\n'  # Kit-BL-524: sichtbar wie die Regressionstests (BL-179)
-    if (cd "$ZIEL" && unset "${!TEAM_@}" && werkbank_mitschnitt "$log" "$@"); then
+    printf '  · Suite der Werkbank:\n'  # Kit-BL-524: sichtbar wie die Regressionstests (BL-179)
+    if (cd "$ZIEL" && unset "${!TEAM_@}" && export WERKBANK_TESTS_SPRACHE="$sprache" \
+        && werkbank_mitschnitt "$log" "$@"); then
         gruen "  ✓ Suite der Werkbank grün ($(grep -oE '[0-9]+ passed' "$log" | head -1))"
+    elif [ "$ABGEBROCHEN" -eq 1 ]; then
+        :
     else
         rot "  ✗ Suite der Werkbank NICHT grün — Log: $log"
         tail -3 "$log"
@@ -1483,7 +1530,7 @@ if [ "$UPDATE" -eq 1 ]; then
                 continue
             fi
             case "$NAME" in
-                *.md|LICENSE*|Makefile|*.toml|*.cfg|*.ini|*.txt|*.json|*.yaml|*.yml) ;;
+                *.md|LICENSE*|Makefile|*.toml|*.cfg|*.ini|*.txt|*.json|*.yaml|*.yml|*.lock|*.iml) ;;
                 *.*) WURZEL_CODE="$WURZEL_CODE $NAME" ;;
             esac
         done
@@ -1534,7 +1581,8 @@ if [ "$UPDATE" -eq 1 ]; then
     UNVERAENDERT_VORHER="$("$PYTHON" "$STAND_TOOL" unveraendert --ziel "$ZIEL" $(bahn_kitdateien) 2>/dev/null || true)"
     STAND_LIEGT=0
     LOKAL_GEAENDERT=""
-    if LOKAL_GEAENDERT="$("$PYTHON" "$STAND_TOOL" pruefen --ziel "$ZIEL" --kit "$KIT" 2>/dev/null)"; then
+    if LOKAL_GEAENDERT="$("$PYTHON" "$STAND_TOOL" pruefen --ziel "$ZIEL" --kit "$KIT" \
+                          --test-ordner "${TEST_ORDNER:-tests/}" 2>/dev/null)"; then
         STAND_LIEGT=1
         LOKAL_GEAENDERT="${LOKAL_GEAENDERT//$'\r'/}"
         if [ -n "$LOKAL_GEAENDERT" ]; then
@@ -1544,8 +1592,9 @@ if [ "$UPDATE" -eq 1 ]; then
         fi
     else
         LOKAL_GEAENDERT=""
-        "$PYTHON" "$STAND_TOOL" sichern --ziel "$ZIEL" --kit "$KIT" \
-            --stempel "$STAND_STEMPEL" --alle >/dev/null 2>&1 || true
+        "$PYTHON" "$STAND_TOOL" sichern --ziel "$ZIEL" --kit "$KIT" --test-ordner "${TEST_ORDNER:-tests/}" \
+            --stempel "$STAND_STEMPEL" --alle >/dev/null 2>&1 \
+            || { rot "FEHLER: Die Sicherung unter backups/ ist nicht gelungen; es ist nichts ersetzt."; exit 1; }
     fi
 
     FORCE=1   # innerhalb der Infrastruktur bewusst ueberschreiben
@@ -1810,10 +1859,16 @@ PY
     # TEAM.md traegt keine: Sie wird gerendert und sonst nicht angefasst.
     kopiere "$KIT/bootstrap/TEAM.md" "TEAM.md"
     fuelle "TEAM.md"
-    "$PYTHON" "$STAND_TOOL" schreiben --ziel "$ZIEL" --kit "$KIT" \
+    WEGGEFALLEN="$("$PYTHON" "$STAND_TOOL" weggefallen --ziel "$ZIEL" --kit "$KIT" \
+                   --test-ordner "${TEST_ORDNER:-tests/}" 2>/dev/null || true)"
+    "$PYTHON" "$STAND_TOOL" schreiben --ziel "$ZIEL" --kit "$KIT" --test-ordner "${TEST_ORDNER:-tests/}" \
         || gelb "  ! team/.kit-stand nicht geschrieben (Kit-BL-270) — das naechste Update sichert dann alles."
 
     gruen "  ✓ $GESCHRIEBEN Infrastruktur-Dateien aktualisiert"
+    if [ -n "$WEGGEFALLEN" ]; then  # Kit-BL-700 (Welle S99): nur nennen, nie loeschen (Lehre BL-12)
+        gelb "  ! Aus einer früheren Fassung des Kits, heute nicht mehr dabei; du kannst sie löschen:"
+        printf '%s\n' "$WEGGEFALLEN" | while IFS= read -r f; do echo "      $f"; done
+    fi
 
     if [ -n "$LOKAL_GEAENDERT" ]; then
         kopf "Im Projekt geaendert und ersetzt — gesichert unter backups/update-$STAND_STEMPEL/ (Kit-BL-270)"
@@ -2109,8 +2164,11 @@ PY
         # mehrere Projekte nebeneinander hebt, liess zwei Updates in dieselbe
         # Datei schreiben.
         UPDATE_LOG="$(mktemp "${TMPDIR:-/tmp}/team-update-pytest.XXXXXX")"
+        selbsttest_beginnt
         if (cd "$ZIEL" && unset "${!TEAM_@}" && pytest_mitschnitt "$UPDATE_LOG" $PYTEST_AUFRUF); then
             gruen "  ✓ Regressionstests grün ($(grep -oE '[0-9]+ passed' "$UPDATE_LOG" | head -1))"
+        elif [ "$ABGEBROCHEN" -eq 1 ]; then
+            :
         else
             rot "  ✗ Regressionstests NICHT grün — Log: $UPDATE_LOG"
             tail -3 "$UPDATE_LOG"
@@ -2126,7 +2184,10 @@ PY
             gelb "    an deinem Projekt, und das Update ist davon unberührt."
             FEHLER=1
         fi
-        werkbank_selbsttest $PYTEST_AUFRUF
+        [ "$ABGEBROCHEN" -eq 1 ] || werkbank_selbsttest $PYTEST_AUFRUF
+        selbsttest_zu_ende
+    else
+        gelb "  ! pytest nicht gefunden — Regressionstests übersprungen. Das ist kein grünes Ergebnis."
     fi
 
     kopf "Update fertig"
@@ -2135,10 +2196,14 @@ PY
     rot  "  JETZT COMMITTEN — vor dem naechsten Lauf, nicht danach. Genau die Pfade des Updates:"
     commit_vorschlag "chore: T.E.A.M. aktualisiert"
     echo
-    echo "  Warum das keine Formalie ist: Die neuen Dateien liegen uncommittet in"
-    echo "  team/. Der naechste Read-Only-Lauf (Harry/Marv/Axel) sieht sie ausserhalb"
-    echo "  seiner Whitelist, wertet sie als Guard-Verletzung und raeumt sie weg —"
-    echo "  das Update waere still wieder verschwunden (BL-10)."
+    if werkbank_gewollt; then
+        echo "  Erst committen, dann weiterarbeiten: Mit offenen Dateien hält der nächste Lauf an."
+    else
+        echo "  Warum das keine Formalie ist: Die neuen Dateien liegen uncommittet in"
+        echo "  team/. Der naechste Read-Only-Lauf (Harry/Marv/Axel) sieht sie ausserhalb"
+        echo "  seiner Whitelist, wertet sie als Guard-Verletzung und raeumt sie weg —"
+        echo "  das Update waere still wieder verschwunden (BL-10)."
+    fi
     exit $FEHLER
 fi
 
@@ -2150,16 +2215,28 @@ if ! git -C "$ZIEL" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "  ohne Git funktioniert davon nichts. Zuerst: git -C \"$ZIEL\" init"
     exit 2
 fi
+# Kit-BL-701 (Welle S99): Ein Rollback einer Rolle traefe sonst das ganze Repository darueber, und der Commit am Ende
+# findet das Git-Verzeichnis nicht.
+if [ -n "$(git -C "$ZIEL" rev-parse --show-prefix 2>/dev/null)" ]; then
+    rot "FEHLER: $ZIEL ist nur ein Ordner in einem anderen Repository: $(git -C "$ZIEL" rev-parse --show-toplevel)"
+    echo "  Das T.E.A.M. braucht ein eigenes. Zuerst: git -C \"$ZIEL\" init"
+    exit 2
+fi
 gruen "  ✓ Git-Repository"
 
-if command -v claude >/dev/null 2>&1; then
-    gruen "  ✓ Claude-CLI: $(claude --version 2>/dev/null | head -1)"
+# Das local kit braucht weder die Claude-CLI noch eine Anmeldung (Kit-BL-701).
+if [ "$LOKAL" -eq 1 ]; then
+    :
+elif [ "$CLAUDE_GEFUNDEN" -eq 1 ]; then
+    gruen "  ✓ Claude-CLI: $("$CLAUDE_BIN" --version 2>/dev/null | sed -n 1p)"
 else
     gelb "  ! Claude-CLI nicht gefunden — die Dateien werden trotzdem installiert,"
     gelb "    aber kein Loop kann laufen, bis 'claude' im PATH ist."
 fi
 
-if [ -f "$HOME/.config/claude-team/api-key" ] || [ -f "$HOME/.config/claude-team/auth-mode" ]; then
+if [ "$LOKAL" -eq 1 ]; then
+    :
+elif [ -f "$HOME/.config/claude-team/api-key" ] || [ -f "$HOME/.config/claude-team/auth-mode" ]; then
     gruen "  ✓ Auth-Konfiguration unter ~/.config/claude-team/"
 else
     gelb "  ! Keine Auth-Konfiguration gefunden. Vor dem ersten Lauf:"
@@ -2405,10 +2482,7 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
         "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein." \
         "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein."
     frage SPRACHE "Sprache" "python"
-    # Welle S75a (Kit-BL-395): js fuer eine Seite in HTML, CSS und JavaScript; Welle S84a (Kit-BL-582): php;
-    # Welle S92 (Kit-BL-396): flutter, auch wenn der Mensch dart sagt, denn dart allein hiesse ohne Oberflaeche
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;;
-        dart*|flutter*) SPRACHE=flutter ;; *) SPRACHE=python ;; esac
+    sprache_klaeren  # js, php, flutter, python oder bash
     if [ "$SPRACHE" = "bash" ]; then TECH_VORGABE="Bash 5 unter ${PRODUKTIVCODE}, Tests mit pytest"
     elif [ "$SPRACHE" = "js" ]; then
         TECH_VORGABE="JavaScript als ES-Module unter ${PRODUKTIVCODE}, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node"
@@ -2425,8 +2499,7 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
 elif [ "$LOKAL" -eq 1 ]; then
     frage ZWECK "Zweck" ""
     frage SPRACHE "Sprache" "python"
-    case "${SPRACHE,,}" in bash) SPRACHE=bash ;; js|javascript) SPRACHE=js ;; php) SPRACHE=php ;;
-        dart*|flutter*) SPRACHE=flutter ;; *) SPRACHE=python ;; esac
+    sprache_klaeren
 fi
 frage TECH_STACK "Technik in einer Zeile" "$TECH_VORGABE"
 if [ "$LOKAL" -eq 1 ]; then
@@ -2775,7 +2848,7 @@ if [ -n "$NUR_BAHN" ]; then
     echo  "    diesem Projekt, samt ihrer Konfiguration. Das ist deine Abwahl,"
     echo  "    kein Versehen des Installers."
     echo  "    Zurueckholen (macht das Projekt wieder vollstaendig):"
-    echo  "      bash $KIT/bash/install.sh \"$ZIEL\" --update"
+    echo  "      bash $KIT/bash/install.sh \"$ZIEL\" --update --beide-bahnen"
 fi
 
 # ---------------------------------------------------------------- A.0 Bootstrap
@@ -2884,11 +2957,16 @@ if [ "$LOKAL" -eq 1 ]; then werkbank_gitignore; werkbank_flutter; fi
 
 # BL-270: Die Pruefsummenliste — was das Kit hier geschrieben hat, nach dem
 # Rendern. Das erste --update erkennt daran eine Aenderung im Projekt.
+# Ein zweiter Lauf ohne --force ueberspringt, was daliegt; die Liste nimmt dann nur dazu, was neu ist (Kit-BL-700).
+STAND_ART="--ergaenzen"; [ "$FORCE" -eq 0 ] || STAND_ART=""
 "$PYTHON" "$KIT/geteilt/tools/kit_stand.py" schreiben --ziel "$ZIEL" --kit "$KIT" \
+    --test-ordner "${TEST_ORDNER:-tests/}" $STAND_ART \
     || gelb "  ! team/.kit-stand nicht geschrieben (Kit-BL-270) — das erste Update sichert dann alles."
 # Kit-BL-311: die Kit-Seite von .gitignore, Konfiguration und CLAUDE.md, wie
 # sie heute ist — das erste Update traegt nach, was danach dazukommt.
-if [ "$CLAUDE_FRISCH" -eq 1 ]; then
+if [ "$FORCE" -eq 0 ] && [ -d "$ZIEL/team/.kit-basis" ] && [ "$CLAUDE_FRISCH" -eq 0 ]; then
+    :  # ein zweiter Lauf: Sie steht schon da, und die von heute ist nicht die von damals (Kit-BL-700)
+elif [ "$CLAUDE_FRISCH" -eq 1 ]; then
     basis_werkzeug schreiben --ziel "$ZIEL" --kit "$KIT" --claude "$ZIEL/CLAUDE.md" || true
 else
     basis_werkzeug schreiben --ziel "$ZIEL" --kit "$KIT" || true
@@ -2931,13 +3009,17 @@ elif PYTEST_AUFRUF="$(team_pytest)"; then
     # dieselbe — unter Windows brach die zweite mit "wird von einem anderen
     # Prozess verwendet" ab, und ihr Selbsttest galt als nicht gefahren.
     INIT_LOG="$(mktemp "${TMPDIR:-/tmp}/team-init-pytest.XXXXXX")"
+    selbsttest_beginnt
     if (cd "$ZIEL" && pytest_mitschnitt "$INIT_LOG" $PYTEST_AUFRUF); then
         gruen "  ✓ Regressionstests grün ($(grep -oE '[0-9]+ passed' "$INIT_LOG" | head -1))"
+    elif [ "$ABGEBROCHEN" -eq 1 ]; then
+        :
     else
         gelb "  ! Regressionstests nicht vollständig grün — Log: $INIT_LOG"
         gelb "    $(tail -3 "$INIT_LOG" | head -1)"
     fi
-    werkbank_selbsttest $PYTEST_AUFRUF
+    [ "$ABGEBROCHEN" -eq 1 ] || werkbank_selbsttest $PYTEST_AUFRUF
+    selbsttest_zu_ende
 else
     gelb "  · pytest nicht gefunden — Regressionstests übersprungen"
     gelb "    Gesucht als Modul (python3/python/py -m pytest) UND als Befehl im PATH."

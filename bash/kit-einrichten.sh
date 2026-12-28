@@ -413,7 +413,10 @@ if [ -n "$ZIEL" ]; then
     if ZIEL_ABS="$(cd "$ZIEL" 2>/dev/null && pwd)"; then
         ZIEL="$ZIEL_ABS"
         pruefe_ablage "$ZIEL" "Das Zielprojekt" || true
-        if git -C "$ZIEL" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        if [ -n "$(git -C "$ZIEL" rev-parse --show-prefix 2>/dev/null)" ]; then
+            fehler "Zielprojekt ist nur ein Ordner in einem anderen Repository: $ZIEL" \
+                   "Zuerst:  git -C \"$ZIEL\" init"
+        elif git -C "$ZIEL" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
             ok "Zielprojekt ist ein Git-Repository: $ZIEL"
         else
             fehler "Zielprojekt ist kein Git-Repository: $ZIEL" \

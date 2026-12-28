@@ -203,6 +203,9 @@ def test_abgelaufene_anmeldung_haelt_an_statt_ueber_die_api(tmp_path, schale,
         f"Es lief ein API-Fallback ({aufrufe} CLI-Aufrufe) — der Rest des "
         f"Laufs ginge so ueber die API.\n{aus}")
     assert "Kit-BL-316" in aus and "/login" in aus, aus
+    # Der Grund der CLI steht dabei: Unter pwsh endete die Zeichenkette am
+    # „ davor, und der Grund fiel ohne Meldung weg.
+    assert "OAuth session expired" in aus, aus
     assert "Timeout/Limit/429?" not in aus
     assert "PAUSE=[Abo-Anmeldung abgelaufen" in r.stdout, (
         "team_pause_grund nennt den Grund nicht — die Rolle meldete dann "

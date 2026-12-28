@@ -28,7 +28,8 @@ import pytest
 from appprobe import NEUSTART, Bild, Griff, Lauf, Panne
 from test_bl396_s92_der_weg_in_flutter import MIT_FLUTTER, _projekt
 from test_bl582_s84a_php_und_mariadb import _schreibe
-from test_bl656_bl657_s93_das_kit_bedient_die_app import GUT, L, SEITE, START, _anders, _git, _pytest, ruhig
+from test_bl656_bl657_s93_das_kit_bedient_die_app import (GUT, IM_KIT, L, NUR_IM_KIT, SEITE, START, _anders, _git,
+                                                          _pytest, ruhig)
 
 __all__ = ["ruhig"]  # die Umgebung der Probe, wie in ihrem eigenen Test
 
@@ -101,10 +102,11 @@ APPS = {
 
 @pytest.fixture(scope="module")
 def laeufe(tmp_path_factory, ruhig):
-    """Je App (Ordner, Pannen, Satz), zwei zugleich; ohne die Schritte, die ihr eigener Test prüft."""
+    """Je App (Ordner, Pannen, Satz), zwei zugleich; ohne die Schritte, die ihr eigener Test prüft. In einem Projekt
+    nur zwei der vier (Kit-BL-685)."""
     for schritt in ("eingaben", "unlesbar", "klein", "laden"):
         ruhig.setattr(appprobe.Probe, schritt, lambda *_: None)
-    orte = {name: tmp_path_factory.mktemp(name) for name in APPS}
+    orte = {name: tmp_path_factory.mktemp(name) for name in APPS if IM_KIT or name in ("gut", "spaet")}
 
     def einer(name):
         ort = orte[name]
@@ -115,17 +117,18 @@ def laeufe(tmp_path_factory, ruhig):
         _git(ort, "commit", "-qm", "stand", "--allow-empty")
         return name, (ort, *appprobe.probe(ort))
     with ThreadPoolExecutor(2) as gruppe:
-        return dict(gruppe.map(einer, APPS))
+        return dict(gruppe.map(einer, orte))
 
 
 @MIT_FLUTTER
 def test_wer_das_feld_zuerst_leert_oder_weiterzaehlt_besteht(laeufe):
-    for name in ("gut", "zaehlt"):
+    for name in ("gut", "zaehlt") if IM_KIT else ("gut",):
         _, pannen, satz = laeufe[name]
         assert pannen == [] and satz.endswith(", kein Fehler"), (name, satz, [appprobe.fund(p) for p in pannen])
 
 
 @MIT_FLUTTER
+@NUR_IM_KIT
 def test_was_doppelt_dasteht_oder_verloren_geht_ist_ein_fund(laeufe):
     p, = laeufe["spaet"][1]
     assert (p.art, p.ort, p.dateien[0]) == ("doppelt", "Knopf „Dazu“", SEITE), p
@@ -137,6 +140,7 @@ def test_was_doppelt_dasteht_oder_verloren_geht_ist_ein_fund(laeufe):
 
 
 @MIT_FLUTTER
+@NUR_IM_KIT
 def test_der_test_dazu_ist_vorher_rot_und_nachher_gruen(laeufe):
     for schlecht, gut in (("spaet", "gut"), ("vergisst", "zaehlt")):
         ort, (p,), _ = laeufe[schlecht]

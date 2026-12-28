@@ -328,7 +328,9 @@ function Status-Budget {
     $empfehlung = team_budget_empfehlung
     if ($empfehlung) {
         $d = 0.0
-        [double]::TryParse($empfehlung, [ref]$d) | Out-Null
+        # Kultur fest: Ein deutsches Windows laese "40.00" sonst als 4000.
+        [double]::TryParse($empfehlung, [System.Globalization.NumberStyles]::Float,
+                           [cultureinfo]::InvariantCulture, [ref]$d) | Out-Null
         [Console]::Out.WriteLine("  Empf. Pro-Lauf-Deckel (naechster Lauf): $($d.ToString('F2',[cultureinfo]::InvariantCulture)) USD")
         [Console]::Out.WriteLine('  Hinweis: Pro-Lauf-Deckel gilt gegen die Kosten EINES Laufs,')
         [Console]::Out.WriteLine('           nicht gegen den kumulierten Gesamt-Kontostand oben.')

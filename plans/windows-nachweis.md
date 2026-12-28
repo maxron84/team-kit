@@ -705,6 +705,21 @@ was dastehen muss.
   mit `.cmd`, mit der eine fehlende Sequenz nachgeholt wird. `test_bl352_die_programmstufe_im_bau.py` prüft beide
   Bahnen. Von Hand, in einem Projekt mit `flutter`: `python -X utf8 team/werkbank/werkbank.py app` zeigt die App im
   Browser in einem Rahmen, der 412 Punkte breit ist, `… werkbank.py app --breit` über das ganze Fenster.
+- [ ] Welle S99, schnellere Updates und die Funde am Installer (`BL-685`, `BL-700` bis `BL-703`, gebaut 2026-12-28).
+  **Blind geschrieben:** in `pwsh/install.ps1` alles, was `bash/install.sh` in derselben Welle bekam: `Sprache-Klaeren`,
+  die Sprache des Projekts für den Selbsttest der Werkbank (`WERKBANK_TESTS_SPRACHE`), die Brücken über `Kopiere`,
+  `--test-ordner` an `kit_stand.py`, die Liste der Dateien, die das Kit nicht mehr hat, `--ergaenzen` beim zweiten Lauf,
+  der Halt in einem Ordner eines fremden Repositorys und der Schluss des Updates.
+  Dazu `Schritt-Ausfuehren` in `pwsh/entry/halbautomatik.ps1`, die Kultur beim Lesen von „40.00“ in `pwsh/lib.psm1` und
+  `pwsh/entry/team-status.ps1` und die Anführungszeichen in der Meldung zur abgelaufenen Anmeldung.
+  **Zuerst** eine Einrichtung mit `-Lokal`, in der jemand antwortet: Auf „PowerShell“ als Sprache fragt der Installer
+  noch einmal (`BL-387` baut sie erst). Danach ein `-Update` in ein Projekt in Python: Der Selbsttest überspringt, was
+  Flutter, Node oder PHP braucht, auch wenn nichts davon installiert ist, und ist grün. Dann eine Zeile in
+  `tests\jsbruecke.py` eines Projekts in JavaScript ändern: Das nächste `-Update` nennt die Datei und legt sie unter
+  `backups\` ab. Der Selbsttest läuft unter Windows weiter einer nach dem anderen (`BL-623`).
+  Die Kodierung: `python team/werkbank/werkbank.py stand | python -c "import sys;
+  print(sys.stdin.buffer.read().decode('utf-8'))"` zeigt „Nächster Schritt“ ohne Fehler. Und `halbautomatik.cmd ralph`
+  zeigt die Zeilen der Rolle, während sie läuft, und endet mit ihrem Exit-Code.
 
 ## Nach dem Lauf
 

@@ -35,8 +35,8 @@ import pytest
 from appprobe import Bild, Griff, Lauf, Panne
 from test_bl396_s92_der_weg_in_flutter import MIT_FLUTTER, _projekt
 from test_bl582_s84a_php_und_mariadb import _schreibe
-from test_bl656_bl657_s93_das_kit_bedient_die_app import (E, GUT, L, SEITE, SPEICHER, START, WERKBANK, _anders, _feld,
-                                                          _git, _pytest, _teil, ruhig)
+from test_bl656_bl657_s93_das_kit_bedient_die_app import (E, GUT, IM_KIT, L, NUR_IM_KIT, SEITE, SPEICHER, START,
+                                                          WERKBANK, _anders, _feld, _git, _pytest, _teil, ruhig)
 
 __all__ = ["ruhig"]  # die Umgebung der Probe, wie in ihrem eigenen Test
 
@@ -64,10 +64,11 @@ APPS = {
 
 @pytest.fixture(scope="module")
 def laeufe(tmp_path_factory, ruhig):
-    """Je App (Ordner, Pannen, Satz), drei zugleich; ohne die Schritte, die ihr eigener Test prüft."""
+    """Je App (Ordner, Pannen, Satz), drei zugleich; ohne die Schritte, die ihr eigener Test prüft. In einem Projekt
+    nur die zwei ohne Fehler (Kit-BL-685)."""
     for schritt in ("eingaben", "unlesbar", "klein"):
         ruhig.setattr(appprobe.Probe, schritt, lambda *_: None)
-    orte = {name: tmp_path_factory.mktemp(name) for name in APPS}
+    orte = {name: tmp_path_factory.mktemp(name) for name in APPS if IM_KIT or name in ("richtig", "rahmen")}
 
     def einer(name):
         ort = orte[name]
@@ -79,7 +80,7 @@ def laeufe(tmp_path_factory, ruhig):
         _git(ort, "commit", "-qm", "stand", "--allow-empty")
         return name, (ort, *appprobe.probe(ort))
     with ThreadPoolExecutor(3) as gruppe:
-        return dict(gruppe.map(einer, APPS))
+        return dict(gruppe.map(einer, orte))
 
 
 @MIT_FLUTTER
@@ -99,6 +100,7 @@ def test_was_die_app_in_ihrem_eigenen_build_anlegt_bleibt(laeufe):
 
 
 @MIT_FLUTTER
+@NUR_IM_KIT
 def test_jeden_eingebauten_fehler_findet_sie_einmal(laeufe):
     alt = "einkauf_seite.dart: Die Seite zeigt einen alten Stand, "
     gefunden = {name: [(p.art, appprobe.titel(p), p.dateien[0]) for p in laeufe[name][1]] for name in APPS}
@@ -116,6 +118,7 @@ def test_jeden_eingebauten_fehler_findet_sie_einmal(laeufe):
 
 
 @MIT_FLUTTER
+@NUR_IM_KIT
 def test_der_test_dazu_ist_vorher_rot_und_nachher_gruen(laeufe):
     gut, je = laeufe["richtig"][0], {}
     for name in ("gesperrt", "feld", "zweimal", "dreht"):

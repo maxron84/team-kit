@@ -834,6 +834,24 @@ fünf rot (vier alte Wortlaute und ein Fehler in `planer._neu_oder_aendern`), al
 gefahren (334 passed).
 
 
+### S99: Schnellere Updates und was die Durchsicht des Installers fand
+
+`BL-685` und `BL-700` bis `BL-703`, im Archiv. Gemessen ist das ganze Update samt Selbsttest, je ein frisch
+eingerichtetes Projekt:
+
+| Update | vorher | S99 |
+|---|---|---|
+| Projekt in Python | 259 s | 120 s, davon 31 s Tests des Kits und 81 s Werkbank |
+| Projekt in Flutter | 259 s | 210 s, davon 31 s und 172 s |
+
+Was in Flutter nicht half: die langsamste Testdatei aufzuteilen (259, danach 270 s). Der Prozessor ist dort die Grenze,
+nicht die Verteilung; in den ersten zwei Minuten stehen 5 bis 15 % still. Geholfen hat, dass ein Projekt nur noch die
+richtige App bedient. Dass die Probe eingebaute Fehler findet, belegt das Kit bei sich, mit allen Werkzeugen.
+
+Offen für den Owner: Darf ein Update Dateien löschen, die das Kit nicht mehr hat und die der Mensch nicht geändert hat?
+Heute nennt es sie nur; löschen soll sie der Mensch.
+
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

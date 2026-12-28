@@ -1430,6 +1430,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Ein Update ist schneller** (`BL-685`; Skizze H, Welle S99). Das Kit prüft sich dabei nur noch mit den Tests für die
+  Sprache deines Projekts: In einem Projekt in Python dauert es 120 statt 259 Sekunden, in Flutter 210. Auch beim Team mit
+  Claude Code laufen die Tests jetzt auf mehrere Prozesse verteilt, wenn `pytest-xdist` da ist.
+- **Das Update nennt, was es im Kit nicht mehr gibt** (`BL-700`; Skizze H, Welle S99). Du kannst diese Dateien löschen; das
+  Kit tut es nicht selbst.
 - **Planen und Prüfen gehen rund doppelt so schnell** (`BL-694`, `BL-693`; Skizze H, Welle S96). Bisher stellte das Kit
   dem Modell eine Frage nach der anderen, und der Rechner wartete. Jetzt fragt es bis zu drei Dinge zugleich, lädt das
   Modell ohne den Teil für Bilder und fährt die Tests nebenher. Auf einer RTX 5080, dieselbe Kaskade: planen 7 statt
@@ -1968,6 +1973,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Was du an einer Datei des Kits geändert hast, geht bei keinem Update mehr still verloren** (`BL-700`; Skizze H, Welle
+  S99). Bei rund 90 Dateien, etwa den Brücken unter `tests/`, sagte das Update nichts. Jetzt liegt deine Fassung wie bei allen
+  anderen unter `backups/`, und das Update nennt sie.
+- **Der Installer versteht dich besser** (`BL-701`; Skizze H, Welle S99). Kennt er eine Sprache nicht, fragt er noch einmal,
+  statt still Python zu nehmen. `team-init.sh` stellt dir die Fragen wieder, statt sie selbst zu beantworten. Dazu stimmen
+  einige Sätze, die im local kit falsch waren.
+- **Fehlen Flutter, Node oder PHP auf deinem Rechner, ist der Selbsttest nicht mehr rot** (`BL-702`; Skizze H, Welle S99).
+- **Strg+C im Selbsttest beendet nur ihn** (`BL-701`; Skizze H, Welle S99). Eingerichtet ist da schon alles, und der
+  Installer nennt dir noch die Zeilen für den Commit.
+- **Unter Windows kommen Umlaute heil an, und die Halbautomatik zeigt, was die Rolle tut** (`BL-703`; Skizze H, Welle S99).
+  Geschrieben ohne Windows zur Hand; der Beleg dort steht noch aus.
 - **Eine Datei, die VSCodium nebenher anlegt, hält deine Kaskade nicht mehr an** (`BL-691`; Skizze H, Welle S98). Und
   fehlt nach einem Halt nur noch der letzte Schritt des Plans, nennt das Kit dem Berater die Zeile, und er fährt sie.
 - **Macht eine Stufe woanders etwas kaputt, repariert das Modell es sofort** (`BL-697`; Skizze H, Welle S98). Bisher fiel

@@ -105,6 +105,7 @@ def _vorlage(code):
     return f"**Umsetzung:** starte.\n\n{Z}javascript\n{code}{Z}\n"
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")
 def test_eine_vorlage_ohne_naht_ist_nicht_in_form():
     ohne = ('import { anfang } from "../logik/regeln.js";\n\n'
             "export function starte(wurzel, anzeige, dok) {\n  return 1;\n}\n")

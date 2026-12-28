@@ -66,17 +66,19 @@ $(cd "$HIER/../.." 2>/dev/null && pwd)
 $(cd "$HIER/.." 2>/dev/null && pwd)
 $HOME/Source/team-kit"
 
+# Die Liste kommt ueber einen eigenen Kanal (Kit-BL-701): Aus der Standardeingabe gelesen, erbte der Installer ihren
+# Rest und nahm ihn als Antworten auf seine Fragen; der Projektname hiess dann nach einem Ordner des Kits.
 GESUCHT=""
-while IFS= read -r kandidat; do
+while IFS= read -r kandidat <&3; do
     [ -n "$kandidat" ] || continue
     for ort in $INSTALLER_ORTE; do
         GESUCHT="$GESUCHT
   $kandidat/$ort"
         if [ -f "$kandidat/$ort" ]; then
-            exec bash "$kandidat/$ort" "$@"
+            exec bash "$kandidat/$ort" "$@" 3<&-
         fi
     done
-done <<EOF
+done 3<<EOF
 $KANDIDATEN
 EOF
 

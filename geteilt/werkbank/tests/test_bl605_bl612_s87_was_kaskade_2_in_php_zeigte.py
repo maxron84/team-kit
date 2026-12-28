@@ -187,6 +187,7 @@ def test_ein_fehlender_text_geht_an_die_stufe_seiner_datei(tmp_path):
     assert _runden(tmp_path, _texte(ohne), ohne_datei) == ["Stufe 3: „Gesamt“"], "ohne Datei wie bisher der ähnlichste"
 
 
+@PHP
 def test_die_stufe_fuer_ein_stueck():
     datei_von = {"Gesamt": {"src/index.php"}}
     texte = ["```php\n$a = 'x';\n```\n", "```php\n$b = 'Gesamtsumme';\n```\n", "```css\n.gesamt {}\n```\n"]

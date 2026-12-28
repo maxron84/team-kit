@@ -252,6 +252,20 @@ def test_pruefen_findet_die_datei_am_blanken_namen(tmp_path):
         f"{r.stdout}{r.stderr}")
 
 
+@pytest.mark.parametrize("wort, code", [("issue-link", 0), ("senden", 3)])
+def test_auch_link_und_senden_finden_den_blanken_namen(tmp_path, wort, code):
+    """Kit-BL-701 (Welle S99): `pruefen` und `ablegen` konnten es seit BL-168,
+    diese zwei meldeten weiter „gibt es nicht". Ohne `gh` endet `senden` mit
+    dem vorbefüllten Link."""
+    projekt, ordner, name = _projekt(tmp_path)
+    (tmp_path / "ohne-gh").mkdir()
+    r = lauf("--projektwurzel", str(projekt), "--meldungen", str(ordner),
+             wort, name, cwd=projekt,
+             umgebung={"PATH": str(tmp_path / "ohne-gh")})
+    assert r.returncode == code and "/issues/new?" in r.stdout, (
+        f"{r.stdout}{r.stderr}")
+
+
 def test_ein_getippter_pfad_gewinnt_gegen_den_meldungsordner(tmp_path):
     """CWD zuerst — sonst greift das Werkzeug an einer Datei vorbei, die der
     Anwender vor der Nase hat."""

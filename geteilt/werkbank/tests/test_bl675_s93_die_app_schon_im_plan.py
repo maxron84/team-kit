@@ -126,6 +126,7 @@ def lage(tmp_path, monkeypatch, modell):
         return text
     monkeypatch.setattr(appprobe, "probe", probe)
     monkeypatch.setattr(planer, "mit_analyse", mit_analyse)
+    monkeypatch.setattr(planer.dartteile, "syntaxfehler", lambda code: None)  # sonst brauchten sie alle Dart
     lage.vorab = lambda: planer.app_vorab(tmp_path, a, "http://x", tmp_path / "notizen", schnitt, texte)
     return lage
 

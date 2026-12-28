@@ -1,5 +1,6 @@
 """Kit-BL-648 (Welle S92): Die Gegenprobe las „Niemand im Programm benutzt diese Dateien“ als Beweis, dass niemand den
 Fund auslösen kann. Den Start eines Programms, eine Seite oder einen Befehl ruft aber der Mensch selbst auf."""
+import shutil
 import sys
 from pathlib import Path
 
@@ -9,11 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sweep  # noqa: E402
 
 PLAN = "plans/team-kaskade-1-a.md"
+PHP = pytest.mark.skipif(shutil.which("php") is None, reason="PHP fehlt")
 FAELLE = [
     ("flutter", "src/main.dart", "import 'logik/a.dart';\nvoid main() => print(f(0));\n", "src/logik/a.dart",
      "int f(int x) => 10 ~/ x;\n"),
-    ("php", "src/index.php", "<?php\nrequire __DIR__ . '/logik/a.php';\n?>\n<p><?= f(0) ?></p>\n", "src/logik/a.php",
-     "<?php\nfunction f(int $x): int { return intdiv(10, $x); }\n"),
+    pytest.param("php", "src/index.php", "<?php\nrequire __DIR__ . '/logik/a.php';\n?>\n<p><?= f(0) ?></p>\n",
+                 "src/logik/a.php", "<?php\nfunction f(int $x): int { return intdiv(10, $x); }\n", marks=PHP),
     ("js", "src/start.js", 'import { f } from "./a.js";\ndocument.title = f(0);\n', "src/a.js",
      "export function f(x) { return [10 / x][0]; }\n"),
     ("python", "src/start.py", "from a import f\n\nif __name__ == \"__main__\":\n    print(f(0))\n", "src/a.py",
@@ -35,7 +37,7 @@ def projekt(git_repo):
     return bauen
 
 
-@pytest.mark.parametrize("stack, start, code, regel, rechnet", FAELLE, ids=[f[0] for f in FAELLE])
+@pytest.mark.parametrize("stack, start, code, regel, rechnet", FAELLE, ids=["flutter", "php", "js", "python"])
 def test_den_start_ruft_der_mensch_auf(projekt, stack, start, code, regel, rechnet):
     wurzel = projekt(stack, {start: code, regel: rechnet})
     text = sweep.anfrage_gegenprobe(wurzel, PLAN, "### f: teilt durch 0", {start: code})

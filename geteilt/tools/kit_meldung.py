@@ -496,7 +496,7 @@ def _issue_link(repo, datei):
 
 
 def verb_issue_link(a):
-    datei = Path(a.datei)
+    datei = _meldung_finden(a, a.datei)
     if not datei.exists():
         print(f"{datei} gibt es nicht.", file=sys.stderr)
         return 1
@@ -611,7 +611,7 @@ def verb_ablegen(a):
 
 
 def verb_senden(a):
-    datei = Path(a.datei)
+    datei = _meldung_finden(a, a.datei)
     if not datei.exists():
         print(f"{datei} gibt es nicht.", file=sys.stderr)
         return 1

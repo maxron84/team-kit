@@ -307,7 +307,7 @@ def test_die_pwsh_fassung_kennt_js():
         pytest.skip("install.ps1 liegt nur im Kit")
     text = ps1.read_text(encoding="utf-8")
     assert "function Werkbank-Js {" in text and "function Sprache-Aus([string]$Wert) {" in text
-    assert "{ $_ -in 'js', 'javascript' } { return 'js' }" in text
+    assert "{ $_ -eq 'js' -or $_ -like 'javascript*' -or $_ -like 'html*' -or $_ -eq 'css' } { return 'js' }" in text
     assert text.count("Werkbank-Js\n") >= 2, "frisch und im Update"
     assert "geteilt\\werkbank\\js\\$name" in text and "geteilt\\werkbank\\js\\package.json" in text
 

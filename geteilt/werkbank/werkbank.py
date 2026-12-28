@@ -1210,8 +1210,10 @@ def _suite(wurzel):
 
 
 def main(argv=None):
+    # Immer UTF-8 wie die Werkzeuge in team/tools (Kit-BL-133): In eine Pipe oder Datei schreibt Python unter Windows
+    # sonst cp1252, und programmstufe.py, langlauf.py, der Vermittler und Cline lesen UTF-8.
     for ausgabe in (sys.stdout, sys.stderr):
-        ausgabe.reconfigure(errors="replace")
+        ausgabe.reconfigure(encoding="utf-8", errors="replace")
     parser = _parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.verb == "einstellen":

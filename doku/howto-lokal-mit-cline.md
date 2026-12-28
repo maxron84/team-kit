@@ -151,10 +151,17 @@ Unter Windows, in PowerShell 7:
 pwsh -File $HOME\Projects\team-kit\pwsh\install.ps1 $HOME\Projects\NAME -Update; "Exit $LASTEXITCODE"
 ```
 
-Auch das Update fährt den Selbsttest (Abschnitt 2), mit `pytest-xdist` in vier
-bis fünf Minuten. Am Ende nennt der Installer zwei `git -C`-Zeilen für den
-Commit, genau mit den Dateien des Updates; führ sie aus. Ein Schalter am Update
-stellt auch die Bahnen um:
+Auch das Update fährt den Selbsttest (Abschnitt 2), mit `pytest-xdist` in etwa
+zwei Minuten, bei einer App in Flutter in gut dreien. Brichst du ihn mit Strg+C
+ab, ist das Update trotzdem vollständig; nur die Probe fehlt. Am Ende nennt der
+Installer zwei `git -C`-Zeilen für den Commit, genau mit den Dateien des
+Updates; führ sie aus.
+
+Zwei Listen kann das Update dir vorher zeigen. „Im Projekt geändert und ersetzt“:
+Diese Dateien des Kits hattest du geändert; deine Fassung liegt unter
+`backups/`. „Aus einer früheren Fassung des Kits, heute nicht mehr dabei“: Diese
+Dateien braucht niemand mehr, du kannst sie löschen; das Kit tut es nicht
+selbst. Ein Schalter am Update stellt auch die Bahnen um:
 
 | Du willst | Linux | Windows |
 |---|---|---|
@@ -181,7 +188,7 @@ Danach startest du den Berater neu, in einer neuen Aufgabe.
 | Für ein Produkt in Flutter (eine App für Handy und Browser) das Flutter SDK, es bringt Dart mit (Abschnitt 2, „Ein Projekt in Flutter“) | `flutter --version` |
 | VSCodium mit der Erweiterung Cline | – |
 | Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
-| Freiwillig, unter Linux: `pytest-xdist` (unter Debian `sudo apt install python3-pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update vier bis fünf Minuten, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts |
+| Freiwillig, unter Linux: `pytest-xdist` (unter Debian `sudo apt install python3-pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update etwa zwei Minuten, bei einer App in Flutter gut drei, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts |
 | Das Kit unter `~/Projects/team-kit` | – |
 | Git kennt deinen Namen | `git config --global user.name` |
 
@@ -275,7 +282,7 @@ entscheidest. Enter nimmt den Vorschlag in [Klammern].
 | Frage | Was du eingibst | Beispiel |
 |---|---|---|
 | 1. Zweck | ein Satz, wofür es das Projekt gibt | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
-| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit MariaDB) oder `flutter` (eine App für Handy und Browser) | Enter (`python`) |
+| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit MariaDB) oder `flutter` (eine App für Handy und Browser); kennt der Installer die Antwort nicht, fragt er noch einmal | Enter (`python`) |
 | 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
 
@@ -294,9 +301,11 @@ Einrichtung selbst. Am Ende steht „✓ Committet“ und der Befehl für den Be
 (Abschnitt 5). Der Selbsttest prüft das Kit mit seinen eigenen Tests, mehreren
 tausend; du siehst den Fortschritt. Unter Linux mit `pytest-xdist` (Abschnitt 0)
 laufen sie auf bis zu acht Prozesse verteilt, höchstens auf der Hälfte der
-Kerne, damit du am Rechner weiterarbeiten kannst (Welle S89). Das dauert vier
-bis fünf Minuten, und davor steht „Beide Suiten laufen auf mehrere Prozesse
-verteilt“. War ein Test nur rot, weil der Rechner gerade voll ausgelastet war,
+Kerne, damit du am Rechner weiterarbeiten kannst (Welle S89). Das dauert etwa
+zwei Minuten, bei einer App in Flutter gut drei, denn dort bedient das Kit zur
+Probe echte kleine Apps; davor steht „Die Tests des Kits laufen auf mehrere
+Prozesse verteilt“. Tests für eine andere Sprache als deine überspringt es
+(„skipped“). War ein Test nur rot, weil der Rechner gerade voll ausgelastet war,
 fährt der Installer ihn gleich noch einmal allein („Allein grün; das zählt.“);
 bleibt er rot, ist er rot. Ohne das Paket laufen dieselben Tests einer nach dem
 anderen, ein Vielfaches davon, und die Zeile davor nennt dir das Paket.

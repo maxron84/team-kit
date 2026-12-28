@@ -516,8 +516,8 @@ def _funktionen(*namen):
 
 def _bash(ziel, rumpf, umgebung=None):
     """rumpf mit den Funktionen des Installers für den Selbsttest, wie dort unter set -euo pipefail."""
-    skript = (f"set -euo pipefail\nZIEL={str(ziel)!r}\nLOKAL=0\n" + _funktionen(
-        "werkbank_gewollt", "pytest_mitschnitt", "werkbank_mitschnitt", "suite_mitschnitt", "nochmal_einzeln",
+    skript = (f"set -euo pipefail\nZIEL={str(ziel)!r}\nKIT={str(ziel / 'kit')!r}\n" + _funktionen(
+        "pytest_mitschnitt", "werkbank_mitschnitt", "suite_mitschnitt", "nochmal_einzeln", "verteilt_ordner",
         "verteilt_schalter", "verteilt_satz") + "\n" + rumpf)
     r = subprocess.run(["bash", "-c", skript], check=False, capture_output=True, text=True, encoding="utf-8", cwd=ziel,
                        env={**{k: v for k, v in os.environ.items() if not k.startswith("PYTEST")}, **(umgebung or {})})
@@ -553,12 +553,33 @@ def installiert(tmp_path):
 
 
 @BASH
-def test_ohne_lokal_bleibt_der_selbsttest_wie_er_war(installiert):
-    """Das Cloud-Team: kein Schalter, keine Zeile mehr, derselbe Aufruf, auch wenn xdist da ist."""
+def test_ohne_lokal_kommt_das_plugin_aus_dem_kit(installiert):
+    """Welle S99 (Kit-BL-685), das Cloud-Team: Seine Suite lief bis dahin einer nach dem anderen, drei Minuten statt
+    einer halben. Das Projekt bekommt dafür keine Datei dazu; ohne das Plugin im Kit derselbe Aufruf wie vorher."""
     shutil.rmtree(installiert / "team" / "werkbank")
     r = _bash(installiert, "pytest_mitschnitt \"$ZIEL/log\" printf '%s '", {"PYTHONPATH": "/x"})
-    assert r.stdout == "      -q team/tests " and (installiert / "log").read_text(encoding="utf-8") == "-q team/tests "
-    assert _bash(installiert, f"verteilt_schalter {str(PLUGIN)!r} {sys.executable} -m pytest").stdout == ""
+    assert r.stdout.endswith("      -q team/tests ") and "einer nach dem anderen" in r.stdout, r.stdout
+    assert (installiert / "log").read_text(encoding="utf-8") == "-q team/tests "
+    kit = installiert / "kit" / "geteilt" / "werkbank" / "pytest_plugin"
+    shutil.copytree(PLUGIN, kit, ignore=shutil.ignore_patterns("__pycache__"))
+    assert _bash(installiert, "verteilt_ordner").stdout == str(kit)
+
+
+@BASH
+@XDIST
+def test_die_langen_dateien_laufen_zuerst(tmp_path):
+    """Kit-BL-685: pytest-xdist reiht nach der Zahl der Tests; die Datei mit einer echten App hat wenige und käme sonst
+    zuletzt dran. Zwei Prozesse, je zwei Dateien zu Beginn: Die lange ist die erste von allen."""
+    for i in range(6):
+        _schreibe(tmp_path, f"test_k{i}.py", "import time\n\n\n" + "".join(
+            f"def test_{j}():\n    time.sleep(0.05)\n\n\n" for j in range(4)))
+    _schreibe(tmp_path, "test_z.py", "MIT_FLUTTER = lambda f: f\n\n\n@MIT_FLUTTER\ndef test_app():\n    pass\n")
+    r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-p", "kit_verteilt", "-n", "2",
+                        "--dist", "loadfile", "-v", "test_z.py", *[f"test_k{i}.py" for i in range(6)]], cwd=tmp_path,
+                       env={**{k: v for k, v in os.environ.items() if not k.startswith("PYTEST")},
+                            "PYTHONPATH": str(PLUGIN)}, capture_output=True, text=True, encoding="utf-8", check=False)
+    zeilen = [z.split("::")[0].split()[-1] for z in r.stdout.split("\n") if "PASSED" in z]
+    assert len(zeilen) == 25 and "test_z.py" in zeilen[:2], r.stdout[-3000:]
 
 
 @BASH
@@ -586,7 +607,7 @@ def test_beide_suiten_laufen_verteilt_und_zaehlen_richtig(installiert):
     r = _bash(installiert, f"pytest_mitschnitt \"$ZIEL/kit.log\" {sys.executable} -m pytest -p no:cacheprovider\n"
                            f"werkbank_mitschnitt \"$ZIEL/wb.log\" {sys.executable} -m pytest -p no:cacheprovider\n")
     assert r.returncode == 0, r.stdout
-    assert r.stdout.startswith("  · Beide Suiten laufen auf mehrere Prozesse verteilt, zusammen einige Minuten.\n")
+    assert r.stdout.startswith("  · Die Tests des Kits laufen auf mehrere Prozesse verteilt, ein paar Minuten.\n")
     kit, wb = ((installiert / n).read_text(encoding="utf-8") for n in ("kit.log", "wb.log"))
     assert "3 passed" in kit and "3 passed" in wb, kit + wb
     assert "NAMEN test_t0 test_t1 test_t2\n" in kit and "JE 3\n" in kit, "die Zähler aller Prozesse zusammen"
@@ -641,7 +662,7 @@ def test_ohne_xdist_sagt_er_was_schneller_waere(installiert, tmp_path):
     falsch.write_text("#!/bin/sh\ncase \"$1\" in -c) exit 1;; esac\necho \"$@\"\n")
     falsch.chmod(0o755)
     r = _bash(installiert, f"pytest_mitschnitt \"$ZIEL/log\" {falsch} -m pytest")
-    assert r.stdout == ("  · Beide Suiten laufen einer nach dem anderen; schneller mit pytest-xdist (Debian: "
+    assert r.stdout == ("  · Die Tests des Kits laufen einer nach dem anderen; schneller mit pytest-xdist (Debian: "
                         "python3-pytest-xdist).\n      -m pytest -q team/tests\n")
 
 

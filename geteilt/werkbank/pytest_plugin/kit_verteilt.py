@@ -6,6 +6,9 @@ mit xdist; ohne läuft der Selbsttest wie bisher einer nach dem anderen. Es lieg
 PYTHONPATH kein Modul der Werkbank eines der Kit-Tests verdeckt.
 
 - Was ein Test selbst startet, sieht von all dem nichts: Der Ordner geht wieder aus PYTHONPATH heraus.
+- Die Testdateien mit einer echten App in Flutter laufen zuerst (Welle S99, Kit-BL-685): Eine davon braucht länger als
+  hundert andere, und pytest-xdist reiht Dateien nur nach der Zahl ihrer Tests. Käme sie zuletzt dran, warteten am Ende
+  alle Prozesse auf einen.
 - Die Zähler der Doppelbahn (_QUOTE in team/tests/conftest.py) führt jeder Prozess für sich. Am Ende reicht jeder seine
   an den ersten weiter, der die Zusammenfassung schreibt; sonst fehlten dort Zeilen, etwa „einbahnige Ablage“.
 """
@@ -55,6 +58,40 @@ def _dazu(ziel, name, flach):
             _dazu(ziel.setdefault(name, {}), k, v)
     else:
         ziel[name] = wert
+
+
+LANGE = "\n@MIT_FLUTTER\n"  # so markieren die Tests der Werkbank, was eine echte App startet
+
+
+def _lang(datei):
+    """Wie oft eine Testdatei eine echte App startet; 0 auch, wenn sie nicht zu lesen ist."""
+    try:
+        return Path(datei).read_text(encoding="utf-8").count(LANGE)
+    except (OSError, ValueError):
+        return 0
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_make_scheduler(config, log):
+    if config.getvalue("dist") != "loadfile":
+        return None
+    from xdist.scheduler import LoadFileScheduling
+
+    class LangeZuerst(LoadFileScheduling):
+        """Verteilt wie loadfile, nur die langen Dateien vorweg."""
+        lange = None
+
+        def _assign_work_unit(self, node):
+            if self.lange is None:
+                zahl = {d: _lang(config.rootpath / d) for d in self.workqueue}
+                self.lange = sorted((d for d in zahl if zahl[d]), key=zahl.get)
+            while self.lange:
+                datei = self.lange.pop()
+                if datei in self.workqueue:
+                    self.workqueue.move_to_end(datei, last=False)
+                    break
+            super()._assign_work_unit(node)
+    return LangeZuerst(config, log)
 
 
 @pytest.hookimpl(tryfirst=True)

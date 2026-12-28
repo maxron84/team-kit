@@ -264,7 +264,8 @@ def test_die_anleitung_erklaert_die_vier_fragen():
                  f"| Zweck | {BEISPIEL} |",
                  # Welle S75 (Kit-BL-395): dazu js, eine Seite im Browser
                  "| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit "
-                 "MariaDB) oder `flutter` (eine App für Handy und Browser) | Enter (`python`) |",  # seit S84a, S92
+                 "MariaDB) oder `flutter` (eine App für Handy und Browser); kennt der Installer die "
+                 "Antwort nicht, fragt er noch einmal | Enter (`python`) |",  # seit S84a, S92
                  "| 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im "
                  "Terminal, nur CLI.) |",
                  "| Prüfbefehl | `python3 -m pytest -q tests`, unter Windows `python -m pytest -q tests`;",
@@ -309,7 +310,7 @@ def test_die_pwsh_haelfte_steht_wie_die_bash_haelfte():
                  'Kopf "Aufnahme-Interview — vier Fragen (local kit)"',
                  "$Zweck = Frage 'ZWECK' 'Zweck' ''",
                  '"   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberflaeche",',
-                 "$Sprache = Frage 'SPRACHE' 'Sprache' 'python'",
+                 "$Sprache = Sprache-Klaeren (Frage 'SPRACHE' 'Sprache' 'python')",
                  "$Deploy = Frage 'DEPLOY' 'Auslieferung' $deployVorgabe",
                  "$deployVorgabe = 'Keine: läuft aus dem Ordner im Terminal, nur CLI.'",
                  "$TechStack $Deploy 'keine' `",
