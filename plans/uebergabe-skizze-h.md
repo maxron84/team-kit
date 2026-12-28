@@ -775,6 +775,63 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S94 — Das virtuelle Handy stürzt ab, und keiner sagt, warum (gebaut am 2026-12-28)
+
+`Feld O` läuft: das nächste Projekt des Owners, eine App in Flutter, nur mit Cline. Seine Worte an diesem Tag, wörtlich
+und in der Reihenfolge:
+
+- Um 12:20, auf die Frage nach der Freigabe: „Ja gebe ich. K1 läuft bereits, wie installiere ich die android tools? Über
+  die Werkbank oder was?“
+- Um 13:10: „1. Der Handyemulator stürzt beim laden der App sofort ab 2. Im Installer kam diese Meldung "Tip: For the
+  best experience using Android CLI with agents, we strongly recommend running android init to install the necessary
+  skills and resources." Ist das im Teamkit Local verankert?“
+- Um 13:35: „Was ist dann noch mit Punkt 2, außerdem sollst du das Update sobald fertig sofort fahren, inkl. Punkt 2“.
+  Das ist die Freigabe für das Update von `Feld O`, ohne weitere Rückfrage, sobald alles grün ist.
+
+**Sein Weg zum virtuellen Handy** ging mit `werkbank.py android` und den Schritten aus dem Howto in rund einer
+Dreiviertelstunde, vom Laden bis zum gebauten Programm, neben der laufenden Kaskade 1. Das ist der erste ganze Durchgang;
+geschrieben war er blind (`BL-396`). Was daran nicht stimmte: Android Studio legte das virtuelle Handy gleich selbst an,
+der eigene Schritt fiel weg; der Rat zu „Hardware“ war unnötig; und das Paket `libxcb-cursor0`, das Claude ihm dazu
+nannte, bringt der Emulator selbst mit. Das Howto ist berichtigt. Neben dem lokalen Modell stört das Handy nicht: Mit
+„Automatisch“ belegt es hier nichts auf der Karte und rund 5 GB Arbeitsspeicher.
+
+**Punkt 1, der Absturz** (`BL-680`, `BL-681`). Claude stellte ihn auf einem eigenen, unsichtbaren Handy mit denselben
+Einstellungen nach, ohne das des Owners anzufassen. Seine App, unverändert: nach zwei Sekunden war das ganze Handy weg,
+die letzte Zeile im Protokoll hieß „Using the Impeller rendering backend (OpenGLES)“. Der Grund ist bekannt und offen
+(flutter/flutter#192736): Der Emulator übersetzt die Grafik ohne Grafikkarte und stürzt am ersten Bild von Impeller ab.
+„Automatisch“ wählt das hier, obwohl eine gute Karte da ist.
+
+| Probe am unsichtbaren Handy | Ergebnis |
+|---|---|
+| App unverändert, „Automatisch“ | Handy tot nach 2 s |
+| dasselbe mit Grafikkarte (`hw.gpu.mode=host`) | lebt, auch über das Symbol |
+| Schalter nur beim Start (`--no-enable-impeller`) | lebt; über das Symbol geöffnet: tot nach 2 s |
+| Zeile im Manifest der Fassung zum Ausprobieren | lebt, dreimal über das Symbol; was eingetragen war, ist noch da |
+| Impeller mit Vulkan statt des Schalters | lebt, zweimal über das Symbol; steht als Ausweg in `BL-683` |
+
+Gebaut ist die Zeile im Manifest. `flutterprojekt.py` änderte bisher nie, was da ist; das ist die eine Ausnahme, und wer
+dort selbst etwas zu Impeller stehen hat, behält es. Stirbt ein virtuelles Handy trotzdem beim Start der App, sagt das
+Kit es und nennt den Weg. Beides ist mit absichtlich eingeschaltetem Impeller am echten Emulator gesehen.
+
+**Punkt 2, `android init`** (`BL-682`). Der Tipp kommt von Googles `sdkmanager`, den Flutter für die Lizenzen ruft. In
+einem Ordner zum Wegwerfen ausprobiert: Es legt eine Anleitung von 36 KB in jedes KI-Programm, das es findet, in Cline
+und in Claude Code, also auch in das Cloud-Team, das unverändert bleiben soll. Sie lehrt das Modell, selbst Pakete zu
+laden, Projekte nach Googles Vorlage anzulegen und das Handy anzusehen. Nur das Letzte hilft hier, und das kann das Kit
+jetzt selbst: `werkbank.py handy`. Auf der Maschine des Owners lief `android init` nicht.
+
+Beim Bauen zeigte sich, warum der Berater das braucht: Flutter schickt Fehler der Oberfläche nur an das Terminal, aus dem
+die App gestartet ist; öffnet der Mensch sie über ihr Symbol, sind sie weg, und der rote Schirm hat keinen Text, den
+Android lesen könnte. `werkbank.py app` baut die App jetzt mit dem Schalter, den Flutter selbst nimmt, wenn kein
+Entwickler dranhängt; danach stehen sie im Protokoll des Handys. Vorlage für die Tests sind echte Meldungen aus einer
+Kopie der App mit absichtlich eingebauten Fehlern: beim Tippen, im Aufbau der Seite, im Hintergrund, dazu ein harter
+Absturz.
+
+**Beim Nachweis gefunden** (`BL-684`): Ein Test aus S91 war auf dem vollen Rechner rot, und es lag nicht nur am Test.
+Wird ein Lauf in den Millisekunden nach dem Start seines MariaDB-Servers beendet, verliert MariaDB das Signal zum Beenden
+und läuft weiter; unter voller Last bei 3 von 72 Läufen, an den übrig gebliebenen Servern nachgesehen (der Faden, der auf
+Signale hört, war schon fort, der Hauptfaden wartete noch auf Verbindungen). Die Wache beendet ihn jetzt hart, danach war
+es bei 60 Läufen keiner mehr.
+
 ## S93 — Das Kit bedient die App selbst (gebaut in der Nacht auf den 2026-12-28)
 
 Der Owner, am 2026-12-27 um 23:22, wörtlich: „Du hast die Freigabe, über Mitternacht hinaus zu arbeiten, ich gehe jetzt

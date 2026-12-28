@@ -1,4 +1,4 @@
-"""Das Gerüst eines Projekts in Flutter (Skizze H, Welle S92, Kit-BL-396).
+"""Das Gerüst eines Projekts in Flutter (Skizze H, Wellen S92 und S94, Kit-BL-396, Kit-BL-680).
 
 DER ANLASS
     Eine App in Flutter braucht mehr als ihren Code: pubspec.yaml mit den Paketen, android/ und web/, ohne die sie auf
@@ -7,7 +7,8 @@ DER ANLASS
     führt ihn: Es legt das Gerüst selbst an.
 
 WAS ES TUT
-    `python3 team/werkbank/flutterprojekt.py [Ordner]` legt an, was fehlt, und ändert nie, was da ist:
+    `python3 team/werkbank/flutterprojekt.py [Ordner]` legt an, was fehlt, und ändert nie, was da ist, bis auf eine
+    Zeile in android/ (unten):
 
     pubspec.yaml            Name, Fassung und Pakete der App; die Fassungen nimmt es aus der Vorlage des installierten
                             Flutter, dazu shared_preferences (speichern und laden auf dem Gerät)
@@ -16,6 +17,10 @@ WAS ES TUT
                             sonst bei jedem Start von Google, und ohne Netz fehlte in der App jeder Text
     android/, web/          aus `flutter create` in einem Ordner zum Wegwerfen, mit dem Namen der App für den Menschen;
                             ohne das, was Flutter auf jeder Maschine selbst wieder anlegt
+    die Zeile in android/   Seit S94 trägt es in das Manifest der Fassung zum Ausprobieren ein, dass Flutter ohne
+                            Impeller malt: Ein virtuelles Handy, das ohne Grafikkarte rechnet, stürzt sonst beim ersten
+                            Bild der App ganz ab (flutter/flutter#192736). Die fertige App ändert das nicht. Steht dort
+                            schon etwas zu Impeller, egal was, bleibt es so (Kit-BL-680)
     lib                     ein Verweis auf src/: Der Code liegt wie in jedem Projekt des Kits unter src/, Flutter sucht
                             ihn unter lib/. src/main.dart schreibt das T.E.A.M.
     .gitignore              was die Werkzeuge von Flutter ablegen
@@ -33,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from xml.etree import ElementTree
 from xml.sax.saxutils import quoteattr
 
 BEFEHL = "python3 team/werkbank/flutterprojekt.py"
@@ -58,6 +64,9 @@ IGNORIERT = ("/.dart_tool/", "/build/", "/coverage/", ".flutter-plugins-dependen
              "*.iml", "app.*.symbols", "app.*.map.json", "/android/app/debug", "/android/app/profile",
              "/android/app/release")
 GITIGNORE_KOPF = "# Flutter: was seine Werkzeuge selbst ablegen, nie in git (Kit-BL-396)"
+# Das Manifest, das nur die Fassung zum Ausprobieren bekommt, und wie es dort heißt, dass Flutter ohne Impeller malt
+MANIFEST = "android/app/src/debug/AndroidManifest.xml"
+OHNE_IMPELLER = '<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>'
 # Was flutter create in android/ ablegt und auf jeder Maschine selbst wieder anlegt; local.properties nennt ihre Pfade
 NICHT_MIT = shutil.ignore_patterns("local.properties", "*.iml", "gradlew", "gradlew.bat", ".gradle", ".idea",
                                    "gradle-wrapper.jar")
@@ -121,7 +130,8 @@ def _flutter(argumente, ordner, frist=FRIST_S):
     return lauf.returncode, lauf.stdout.strip()
 
 
-def _name_aus(pubspec):
+def name_aus(pubspec):
+    """Der Name des Pakets aus pubspec.yaml; None, wenn keiner darin steht."""
     m = re.search(r"(?m)^name:\s*['\"]?([A-Za-z_]\w*)", pubspec.read_text(encoding="utf-8", errors="replace"))
     return m.group(1) if m else None
 
@@ -140,7 +150,7 @@ def fehlt(wurzel):
             not (wurzel / "fonts" / n).is_file() for n in SCHRIFTEN
             if f"fonts/{n}" in (wurzel / "pubspec.yaml").read_text(encoding="utf-8", errors="replace")):
         offen.append("fonts")
-    return offen + ([".gitignore"] if _ignorieren(wurzel) else [])
+    return offen + ([".gitignore"] if _ignorieren(wurzel) else []) + ([MANIFEST] if _manifest_neu(wurzel) else [])
 
 
 def _ignorieren(wurzel):
@@ -148,6 +158,30 @@ def _ignorieren(wurzel):
     pfad = wurzel / ".gitignore"
     zeilen = {z.strip().lstrip("/") for z in pfad.read_text(encoding="utf-8").splitlines()} if pfad.is_file() else set()
     return [z for z in IGNORIERT if z.lstrip("/") not in zeilen]
+
+
+def _manifest_neu(wurzel):
+    """Das Manifest der Fassung zum Ausprobieren mit der Zeile OHNE_IMPELLER; leer, wenn es nichts zu ändern gibt: weil
+    es fehlt, schon etwas zu Impeller sagt oder nicht so aussieht, dass die Zeile sicher hineinpasst."""
+    try:
+        text = (wurzel / MANIFEST).read_text(encoding="utf-8")
+        # Kommentare zählen nicht; die Leerzeichen dafür lassen jede Stelle, wo sie ist
+        kahl = re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), text, flags=re.S)
+        ende = kahl.rfind("</manifest>")
+        if ende < 0 or "EnableImpeller" in kahl:
+            return ""
+        app = re.search(r"<application\b[^>]*?(/?)>", kahl)
+        if app and app.group(1):  # <application …/>
+            neu = f"{text[:app.end() - 2].rstrip()}>\n        {OHNE_IMPELLER}\n    </application>{text[app.end():]}"
+        elif app:
+            neu = f"{text[:app.end()]}\n        {OHNE_IMPELLER}{text[app.end():]}"
+        else:
+            neu = (f"{text[:ende].rstrip()}\n    <application>\n        {OHNE_IMPELLER}\n    </application>\n"
+                   + text[ende:])
+        ElementTree.fromstring(neu)
+    except (OSError, ValueError, ElementTree.ParseError):
+        return ""
+    return neu
 
 
 def _schreiben(pfad, text):
@@ -285,7 +319,7 @@ def _bauen(wurzel, offen, roh, ausgabe):
             melden("lib: ein Verweis auf src/, dort liegt der Code")
     if {"pubspec.yaml", "android", "web"} & set(offen):
         titel, pubspec = anzeigename(roh), wurzel / "pubspec.yaml"
-        paket = (_name_aus(pubspec) if pubspec.is_file() else None) or paketname(roh)
+        paket = (name_aus(pubspec) if pubspec.is_file() else None) or paketname(roh)
         with tempfile.TemporaryDirectory(prefix="flutterprojekt-") as ordner:
             vorlage = _vorlage(paket, titel, ordner)
             if "pubspec.yaml" in offen:
@@ -300,6 +334,11 @@ def _bauen(wurzel, offen, roh, ausgabe):
             if "web" in offen:
                 _web(vorlage, wurzel / "web", titel)
                 melden("web/: das Gerüst für den Browser")
+    neu = _manifest_neu(wurzel)  # erst hier: Ein neues android/ liegt jetzt da und bekommt die Zeile ohne ein Wort
+    if neu:
+        _schreiben(wurzel / MANIFEST, neu)
+    if neu and MANIFEST in offen:
+        melden("android/: Beim Ausprobieren stürzt das virtuelle Handy nicht mehr ab, wenn die App startet")
     if "fonts" in offen and _schriften(wurzel):
         melden("fonts/: die Schrift der App, damit sie auch ohne Netz Text zeigt")
     if "pubspec.lock" in offen:

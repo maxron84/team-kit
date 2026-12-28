@@ -218,11 +218,13 @@ def _programm(*namen):
 # Welle S91 (Kit-BL-643): Der Server endet mit dem Lauf, der ihn startete, auch wenn der abgeschossen wird (Zeitgrenze
 # eines Testlaufs, Terminal zu). Vorher blieb er dann bis zum Neustart des Rechners laufen. Die Shell davor liest aus
 # einer Leitung, die nur dieser Lauf offen hält: Ist sie zu, beendet sie den Server und räumt seinen Ordner weg. Endet
-# der Server von selbst, bleibt der Ordner; darin steht sein Log.
+# der Server von selbst, bleibt der Ordner; darin steht sein Log. Seit Welle S94 endet er sofort (kill -9), seine Daten
+# braucht niemand mehr: Eine Bitte (SIGTERM) in den ersten Millisekunden nach seinem Start verliert MariaDB, und dann
+# lief er doch weiter (Kit-BL-684).
 WACHE = """exec 3<&0
 "$@" 3<&- &
 server=$!
-(read -r x <&3; kill "$server") &
+(read -r x <&3; kill -9 "$server") &
 wache=$!
 wait "$server"
 kill "$wache" 2>/dev/null

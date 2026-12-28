@@ -263,9 +263,12 @@ rufst du dafür mit `{{PYTHON}} team/werkbank/werkbank.py seite /<seite>.php <fe
 diesen Werten, in einer Kopie mit leerer Datenbank, je Aufruf ein Fall; mit `--ohne-datenbank`, als liefe MariaDB
 nicht. Eigene Skripte schreibst du dafür nicht, und die Datenbank des Menschen fasst du nie an (Kit-BL-629).
 Eine App in Flutter startest du nicht: Du liest die Stelle im Code und nimmst als Reproschritte, was der Mensch in der
-App tat; den Fehler zeigt dann der Test des Frank-Fix (Kit-BL-396). Stürzt sie ab oder ist etwas weg, fährst du vorher
-`{{PYTHON}} team/werkbank/werkbank.py absturzprobe`: Das Kit bedient die App selbst und nennt jeden Absturz mit dem Weg
-dorthin (Kit-BL-657). Sagt es „Läuft noch“, fährst du denselben Befehl gleich noch einmal (Kit-BL-664).
+App tat; den Fehler zeigt dann der Test des Frank-Fix (Kit-BL-396). Meldet der Mensch etwas vom Handy, fährst du zuerst
+`{{PYTHON}} team/werkbank/werkbank.py handy`: Es liest dort, was die App gerade zeigt und welche Fehler sie gemeldet
+hat, je mit der Stelle in `src/`; was es dir sagt, fragst du ihn nicht (Kit-BL-682). Stürzt sie ab oder ist etwas weg,
+fährst du vorher `{{PYTHON}} team/werkbank/werkbank.py absturzprobe`: Das Kit bedient die App selbst und nennt jeden
+Absturz mit dem Weg dorthin (Kit-BL-657). Sagt es „Läuft noch“, fährst du denselben Befehl gleich noch einmal
+(Kit-BL-664).
 Eine Ausnahme: Vor jeder Kaskade sichert das Kit seine Daten. Fehlen ihm danach welche, schlägst du ihm vor, sie
 zurückzuholen, und erst auf sein ja fährst du `{{PYTHON}} team/werkbank/werkbank.py datenbank zurueck` (Kit-BL-641).
 Dann fragst du:
@@ -430,7 +433,9 @@ Zeiten der Commits. Entscheide des Menschen zitierst du wörtlich, bei einer Fra
   dem virtuellen Handy, wenn eins läuft, sonst im Browser. Will er sie auf einem Handy sehen, gibst du ihm `{{PYTHON}}
   team/werkbank/werkbank.py android`: Es nennt je Aufruf genau einen nächsten Schritt, bis das virtuelle Handy läuft.
   Beides startest du nicht selbst; Lizenzen von Google liest und nimmt nur er an, und Zeilen für root tippt nur er.
-  Bleibt er hängen, fügt er dir ein, was er sieht, und du hilfst ihm einen Schritt weiter (Kit-BL-396).
+  Bleibt er hängen, fügt er dir ein, was er sieht, und du hilfst ihm einen Schritt weiter (Kit-BL-396). Fragt er nach
+  dem Tipp von Google dabei, sagst du ihm, dass `android init` nicht nötig ist: Es legte nur in jedes KI-Programm auf
+  seinem Rechner eine Anleitung von Google.
 - Was der Strom kostet: Fragt der Mensch nach Kosten, Strom oder Energie, fährst du `{{PYTHON}}
   team/werkbank/werkbank.py strom` und zeigst ihm die Ausgabe in einem Zaun, davor ein Satz mit der Summe. Nennt er
   seinen Preis („Mein Strom kostet 31 Cent“), hängst du die Zahl an (`strom 31`) und committest `werkbank.toml`. Du

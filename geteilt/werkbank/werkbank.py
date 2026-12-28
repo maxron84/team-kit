@@ -37,6 +37,7 @@ import durchsicht
 import einstellungen
 import fakten
 import flutterapp
+import flutterhandy
 import frank
 import frankfix
 import handabnahme
@@ -417,6 +418,12 @@ HILFE_ENDE = """Verben:
                                 Exit 2: Aufruf falsch oder kein Projekt in Flutter
                                 Exit 3: Flutter fehlt
                                 Exit 46: an dich: der Schritt, der da steht; danach derselbe Befehl
+  handy                         Nachsehen, was auf dem Handy los ist, ohne Modell (Welle S94): was die App gerade
+                                zeigt, als Text und als Bild (notizen/handy.png), und die Fehler, die sie dort
+                                gemeldet hat, je mit der Stelle in src/. Sieht nur hin, startet nichts und tippt
+                                nichts an; von anderen Apps liest es nichts
+                                Exit 1: es laeuft kein Handy, oder die App ist nicht darauf
+                                Exit 2: Aufruf falsch oder kein Projekt in Flutter
   strom [<cent>]                Was das lokale Modell an Strom gekostet hat, ohne Modell (Welle S91): je Kaskade
                                 und fuer die Gespraeche mit dem Berater Zeit, kWh und Cent, dazu die Summe.
                                 Gemessen ist die Grafikkarte (sie zaehlt ihre Energie selbst), nicht der Rest
@@ -605,6 +612,7 @@ def _parser():
     ap.add_argument("--web", action="append_const", const="--web", dest="schalter")  # Welle S92 (Kit-BL-396)
     ap.add_argument("--ohne-browser", action="append_const", const="--ohne-browser", dest="schalter")
     verben.add_parser("android", add_help=False, help="Bis zum virtuellen Handy (flutter), ohne Modell")
+    verben.add_parser("handy", add_help=False, help="Was auf dem Handy los ist (flutter), ohne Modell")
     sm = verben.add_parser("strom", add_help=False, help="Was das lokale Modell an Strom kostet, ohne Modell")
     sm.add_argument("werte", nargs="*")
     db = verben.add_parser("datenbank", add_help=False, help="Datenbank zum Ausprobieren (php) anlegen, ohne Modell")
@@ -1231,6 +1239,8 @@ def main(argv=None):
         return flutterapp.app(args.schalter or [], Path(os.getcwd()))
     if args.verb == "android":
         return flutterapp.android([], Path(os.getcwd()))
+    if args.verb == "handy":
+        return flutterhandy.handy([], Path(os.getcwd()))
     if args.verb == "seite":
         return absturzprobe.seite_main(args.werte, Path(os.getcwd()), args.ohne_datenbank)
     if args.verb == "absturzprobe":

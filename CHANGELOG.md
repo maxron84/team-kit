@@ -11,6 +11,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Dein Berater sieht selbst nach, was auf dem Handy los ist** (`BL-682`; Skizze H, Welle S94). Bisher musstest du ihm
+  beschreiben, was die App dort zeigt, und einen Fehler sah nur das Terminal, aus dem sie gestartet war. Jetzt liest
+  `python3 team/werkbank/werkbank.py handy` in ein paar Sekunden vom virtuellen Handy oder von deinem eigenen am Kabel,
+  was die App gerade zeigt, als Text und als Bild, und welche Fehler sie gemeldet hat, je mit der Stelle im Code; auch
+  nach einem Absturz, und auch wenn du sie über ihr Symbol geöffnet hattest. Es sieht nur hin, tippt nichts an und liest
+  nie etwas von einer anderen App. Ist der Code neuer als die App auf dem Handy, sagt es das dazu. Den Tipp von Google,
+  `android init` auszuführen, brauchst du nicht: Das legte in jedes KI-Programm auf deinem Rechner eine Anleitung.
 - **Das Kit bedient deine App in Flutter selbst, bevor du es tust** (`BL-656`, `BL-657`, `BL-664`; Skizze H, Welle S93).
   In drei von vier Apps, die das lokale Modell in den Proben baute, steckte derselbe Fehler, und keine Prüfrolle
   meldete ihn. Jetzt drückt das Kit nach dem Bau jeden Knopf, setzt jeden Haken, wischt, geht zurück, startet neu und
@@ -1932,6 +1939,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Das virtuelle Handy stürzt nicht mehr ab, wenn deine App startet** (`BL-680`, `BL-681`; Skizze H, Welle S94).
+  Flutter malt auf Android mit Impeller, und wenn das virtuelle Handy ohne Grafikkarte rechnet, nahm das erste Bild
+  jeder App das ganze Handy mit; „Automatisch“ stellt es auf manchen Rechnern so ein. Das Kit schaltet Impeller jetzt für
+  die Fassung zum Ausprobieren ab, in bestehenden Projekten beim Update oder beim nächsten `werkbank.py app`; die fertige
+  App malt wie immer. Stürzt ein virtuelles Handy trotzdem einmal ab, steht da, dass es nicht an deiner App liegt, und
+  wie es weitergeht; bisher hieß es „Die App ist beendet“. Fehler der App selbst sind im Terminal jetzt kurz: die
+  Meldung und die Stelle in deinem Code, ohne das Innere von Flutter.
+- **Der Datenbankserver der Tests bleibt nicht mehr liegen** (`BL-684`; Skizze H, Welle S94). In PHP starten die Tests
+  einen eigenen MariaDB-Server zum Wegwerfen. Endete ein Lauf in den ersten Millisekunden danach, überhörte MariaDB das
+  Signal zum Beenden: Der Server lief bis zum Neustart des Rechners weiter, oder das Kit wartete 30 Sekunden auf ihn.
+  Jetzt endet er sofort. Deine eigene Datenbank war davon nie berührt.
 - **Stürzt eine App beim Bedienen ab, ist nie der Test schuld** (`BL-661`; Skizze H, Welle S93). `plan` prüft jede Stufe
   gegen ihren Test, bevor etwas gebaut wird. Stand der Absturz weit oben in einer langen Ausgabe, sah das Modell ihn
   nicht, hielt den Test für falsch, und nach 53 Minuten war der ganze Plan verloren. Jetzt nennt das Kit den Absturz an

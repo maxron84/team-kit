@@ -1005,7 +1005,9 @@ Handabnahme vor (Abschnitt 6, Schritt 7). Gut zu wissen:
   einmal gedrückt, ist alles wie vorher.
 - **`DEBUG` oben rechts** heißt nur: Das ist die Fassung zum Ausprobieren.
 - **Ein rotes Feld mit gelber Schrift** in der App heißt: Dort ist der Code
-  abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein.
+  abgestürzt. Auf dem Handy sagst du dem Berater nur, was du gerade getan hast;
+  den Fehler liest er dort selbst. Im Browser mach ein Bildschirmfoto und füg es
+  ihm ein.
 - **r** brauchst du nur, wenn sich der Code ändert, während die App läuft.
 
 | Du willst | Zeile für dein Terminal |
@@ -1014,6 +1016,7 @@ Handabnahme vor (Abschnitt 6, Schritt 7). Gut zu wissen:
 | sie im Browser starten, obwohl ein Handy läuft | `python3 team/werkbank/werkbank.py app --web` |
 | nur die Adresse sehen und sie selbst öffnen | `python3 team/werkbank/werkbank.py app --ohne-browser` |
 | zum virtuellen Handy kommen | `python3 team/werkbank/werkbank.py android` |
+| nachsehen, was die App auf dem Handy zeigt und ob sie Fehler meldet | `python3 team/werkbank/werkbank.py handy` |
 
 `Exit 0` heißt: Du hast die App beendet, alles gut. Bei `Exit 1` startet sie
 nicht; kopier dem Berater die Zeilen darüber. Bei `Exit 3` fehlt etwas, und die
@@ -1149,17 +1152,22 @@ Werkzeug brauchst du dafür nicht; was fehlte, bringt Flutter mit.
 
 ### Flutter und Android: virtuelles Handy, eigenes Handy, alles wieder entfernen
 
-Diesen Teil hat beim Bau des Kits noch niemand ganz gefahren: Auf der Maschine,
-auf der das Kit entsteht, gibt es kein Android Studio. Er folgt den Anleitungen
-von Flutter und Google (Stand 2026-12-27). Sieht ein Fenster bei dir anders aus
-oder geht ein Schritt nicht, kopier dem Berater, was du siehst.
+Den Weg zum virtuellen Handy ist am 2026-12-28 der Erste ganz gegangen, unter
+Debian; die Zahlen unten sind seine. Ein eigenes Handy am Kabel hat beim Bau des
+Kits noch niemand probiert, dieser Teil folgt den Anleitungen von Flutter und
+Google. Sieht ein Fenster bei dir anders aus oder geht ein Schritt nicht, kopier
+dem Berater, was du siehst.
+
+Wann du damit anfängst, ist egal, auch während eine Kaskade läuft: Das virtuelle
+Handy braucht deine Grafikkarte in der Regel nicht. Nur mit 16 GB Arbeitsspeicher
+warte lieber, bis sie fertig ist.
 
 | Was du brauchst | Wie viel |
 |---|---|
 | Platz in deinem Ordner | etwa 20 GB |
 | aus dem Netz | etwa 7 GB; bei 50 Mbit/s sind das gut 20 Minuten |
-| Arbeitsspeicher | 16 GB, so nennt es Google; mehr hilft |
-| Zeit | ein bis zwei Stunden, meist lädt der Rechner allein |
+| Arbeitsspeicher | 16 GB, so nennt es Google; das virtuelle Handy nimmt davon etwa 5 GB |
+| Zeit | etwa eine Stunde, meist lädt der Rechner allein |
 | root | in der Regel nicht: Alles liegt in deinem Ordner |
 
 **Ein Befehl führt dich.** Er sieht nach, was fehlt, und nennt dir immer nur den
@@ -1216,12 +1224,19 @@ bestätigt haben. Lies sie und tippe je Lizenz `y` und die Eingabetaste:
 flutter doctor --android-licenses; echo "Exit $?"
 ```
 
-**6. Ein virtuelles Handy anlegen.** In „Welcome to Android Studio“: „More
-Actions“, dann „Virtual Device Manager“, dann das Plus. Wähl ein Handy, etwa
-„Medium Phone“, und „Next“. Als „System Image“ nimmst du das empfohlene; das
-Zeichen zum Laden daneben holt es (gut 2 GB). Unter „Additional settings“ steht
-„Graphics acceleration“; dort nimmst du einen Eintrag mit „Hardware“. Zum
-Schluss „Finish“.
+Dabei steht auf Englisch ein Tipp von Google: „we strongly recommend running
+android init“. Den brauchst du nicht. `android init` legt in jedes KI-Programm,
+das es auf deinem Rechner findet, eine lange Anleitung von Google, auch in
+solche, die mit diesem Projekt nichts zu tun haben. Damit lädt ein Modell selbst
+Pakete und baut Apps anders auf als dein T.E.A.M. Das Nützliche daran, auf dem
+Handy nachzusehen, kann das Kit selbst (weiter unten).
+
+**6. Ein virtuelles Handy anlegen.** Hat Android Studio in Schritt 3 schon eins
+angelegt, ein „Medium Phone“, überspringt der Befehl diesen Schritt. Sonst in
+„Welcome to Android Studio“: „More Actions“, dann „Virtual Device Manager“, dann
+das Plus. Wähl ein Handy, etwa „Medium Phone“, und „Next“. Als „System Image“
+nimmst du das empfohlene; das Zeichen zum Laden daneben holt es (gut 2 GB). Alles
+andere lässt du, wie es ist. Zum Schluss „Finish“.
 
 **7. Starten.** Sind alle Haken da, startet der Befehl das virtuelle Handy. Sein
 Fenster kommt nach ein paar Sekunden; beim ersten Mal dauert es ein, zwei
@@ -1236,6 +1251,44 @@ Das erste Mal lädt Flutter dafür noch gut ein GB und baut lange, das dauert
 leicht zehn Minuten; danach geht es schnell. Ist das Handy noch nicht so weit,
 wartet der Befehl. Ausschalten tust du es, indem du sein Fenster schließt; beim
 nächsten Mal startet es `werkbank.py android` wieder.
+
+Die App bleibt auf dem Handy. Du kannst sie dort auch über ihr Symbol öffnen,
+ohne Terminal; hat sich der Code geändert, zeigt sie so aber noch den alten
+Stand. Den neuen bringt `werkbank.py app`.
+
+**Dein Berater sieht selbst nach.** Geht auf dem Handy etwas nicht, musst du ihm
+nichts abschreiben und nichts fotografieren. Lass die App offen und sag ihm in
+deinen Worten, was los ist, etwa: „Ich habe zweimal auf Eintragen getippt, und
+jetzt ist alles rot.“ Er fährt dann diesen Befehl, du kannst es auch selbst:
+
+```bash
+python3 team/werkbank/werkbank.py handy; echo "Exit $?"
+```
+
+Das dauert ein paar Sekunden und sieht etwa so aus:
+
+```text
+Das zeigt die App auf dem virtuellen Handy, von oben nach unten:
+  Text      „Meine Aufgaben“
+  Feld      „Neue Aufgabe“, leer
+  Knopf     „Eintragen“
+  Knopf     „Milch kaufen“
+  Kästchen  an
+  Knopf     „Löschen“
+Ein Bild davon liegt in notizen/handy.png.
+
+Diese Fehler hat die App seit ihrem letzten Start gemeldet:
+  13:48:58  The following StateError was thrown while handling a gesture: (2-mal)
+            Bad state: No element
+            Stelle: _AufgabenSeiteState._eintragen (src/oberflaeche/aufgaben_seite.dart:51:25)
+```
+
+Er sieht nur hin: Er tippt nichts an und ändert nichts. Er liest nur deine App,
+auch auf deinem eigenen Handy; liegt etwas anderes vorn, sagt er das und liest es
+nicht. Das Bild bleibt auf deinem Rechner und kommt nicht in git. Die Fehler
+merkt sich das Handy, bis du es ausschaltest, auch wenn die App ganz abgestürzt
+ist oder du sie über ihr Symbol geöffnet hattest. `Exit 1` heißt: Es läuft kein
+Handy, oder die App ist nicht darauf.
 
 **Dein eigenes Handy.** Die Schritte 1 bis 5 brauchst du auch dafür, 6 und 7
 nicht. Am Handy schaltest du einmal das USB-Debugging ein:
@@ -1258,10 +1311,11 @@ entsperrte Handy an ein Kabel hängt, kommt sonst leichter an deine Daten.
 | Du siehst | Das hilft |
 |---|---|
 | Der Befehl nennt das BIOS | Dein Prozessor darf virtuelle Handys nicht beschleunigen. Starte neu, drück beim Start Entf oder F2 und schalt die Virtualisierung ein (bei Intel VT-x, bei AMD SVM). Geht das nicht, nimm dein eigenes Handy; ist es angesteckt, macht der Befehl ohne diesen Schritt weiter. |
-| Es kommt kein Fenster | Oft fehlt unter Debian ein Paket: `su - -c "apt install -y libxcb-cursor0"`. Dann `werkbank.py android` noch einmal. |
+| „Das virtuelle Handy ist abgestürzt“ | Das liegt nicht an deiner App. Darunter stehen zwei Zeilen: Mit der ersten startest du es neu, mit der zweiten nimmst du so lange den Browser. Stürzt es ab, wenn du die App über ihr Symbol öffnest, stammt sie von vor der Welle S94: Starte sie einmal mit `werkbank.py app`, das Kit stellt sie dabei um. |
+| Es kommt kein Fenster | Warte eine Minute, beim ersten Mal dauert es. Kommt dann keins, starte es in Android Studio („Virtual Device Manager“, das Dreieck neben deinem Handy); klappt es auch dort nicht, steht da, warum. Kopier das dem Berater. |
 | Das virtuelle Handy startet nicht und nennt den Platz | Es will mindestens 5 GB frei haben. |
-| Das Bild flackert oder ruckelt | Im „Virtual Device Manager“ bei deinem Handy auf die drei Punkte, „Edit“, „Additional settings“, und bei „Graphics acceleration“ einen Eintrag mit „Software“ nehmen. |
-| Das lokale Modell startet nicht, während das virtuelle Handy läuft | Sieh mit `nvidia-smi` nach, ob es Speicher auf der Karte belegt (`qemu-system`). Schließ es für den Lauf, oder stell es wie eben auf „Software“. |
+| Das Bild flackert oder ruckelt | Im „Virtual Device Manager“ bei deinem Handy auf die drei Punkte, „Edit“, „Additional settings“, und bei „Graphics acceleration“ einen anderen Eintrag nehmen. Ist er grau, geht es bei diesem Handy nicht. |
+| Das lokale Modell startet nicht, während das virtuelle Handy läuft | In der Regel stören sich beide nicht: Das Handy rechnet ohne die Grafikkarte. Sieh mit `nvidia-smi` nach, ob es doch Speicher auf der Karte belegt (`qemu-system`); dann schließ es für den Lauf. |
 | Dein eigenes Handy wird nicht erkannt | Nimm ein anderes Kabel; manche laden nur. |
 
 **Alles wieder entfernen.** Überleg zuerst, was weg soll. Root brauchst du für

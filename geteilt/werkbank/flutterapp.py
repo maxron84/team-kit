@@ -1,4 +1,4 @@
-"""Eine App in Flutter ausprobieren, im Browser oder auf einem Handy (Skizze H, Welle S92, Kit-BL-396).
+"""Eine App in Flutter ausprobieren, im Browser oder auf einem Handy (Skizze H, Wellen S92 und S94, Kit-BL-396).
 
 DER ANLASS
     Der Owner will seine App sehen und bedienen, auch auf einem virtuellen Handy (Android Emulator), und ist Anwender,
@@ -15,7 +15,12 @@ app: DIE APP STARTEN
        speichert, je Adresse auf; mit wechselnder Adresse wäre jedes Mal alles weg. Alles, was die App lädt, kommt von
        dieser Maschine, nichts von Google.
     3. Die Tasten gehen an Flutter: r lädt die App nach einer Änderung am Code neu, R startet sie von vorn; Strg+C
-       beendet sie. Seine Meldungen auf Englisch kommen auf Deutsch an, Fehler im Code Zeichen für Zeichen.
+       beendet sie. Seine Meldungen auf Englisch kommen auf Deutsch an, Fehler im Code Zeichen für Zeichen, ohne die
+       Zeilen aus dem Innern von Flutter.
+    4. Fehler der App stehen auch im Protokoll des Handys, gleich ob sie von hier oder über ihr Symbol aufging: Dort
+       liest sie `werkbank.py handy` (flutterhandy.py, Kit-BL-682). Flutter schickte sie sonst nur an dieses Terminal.
+    5. Geht dabei das virtuelle Handy aus, sagt es das, und wie es weitergeht (Kit-BL-681): Stürzt es ab, sieht das für
+       den Menschen sonst aus, als wäre die App schuld.
 
     Ohne Terminal, etwa im Aufruf des Beraters, startet es nichts und zeigt die Zeile für den Menschen (Exit 46): Die
     App läuft, bis er sie beendet.
@@ -61,6 +66,7 @@ ERSTER_PORT, PORTS = 8000, 1000
 LEBT_S = 30  # so lange ohne eine Zeile von Flutter, dann sagt es, dass es noch dabei ist
 ENDE_S = 6  # so lange darf Flutter nach Strg+C aufräumen, bevor das Kit nachhilft
 HANDY_S = 180  # so lange wartet es auf ein Handy, das gerade startet
+ABSTURZ_S = 30  # geht das virtuelle Handy so kurz nach dem Start der App aus, hat es niemand selbst geschlossen
 STUDIO_SEITE = "https://developer.android.com/studio"
 PLATZ_STUDIO_GB = 20  # Android Studio, sein SDK, ein virtuelles Handy und was Flutter beim ersten Bauen lädt
 PLATZ_HANDY_GB = 8  # das virtuelle Handy; unter 5 GB startet es gar nicht erst
@@ -95,11 +101,35 @@ SAETZE = [(re.compile(muster), satz) for muster, satz in (
     (r"(Installing |Syncing files to device |[DVW]/|I/(?!flutter))", None),
     (r"Lost connection to device", "Die Verbindung zum Handy ist weg."),
 )]
+# So beginnt eine Zeile, die vom Handy selbst kommt: was die App ausgibt und was Flutter darin meldet. Davon weg bleibt,
+# was dem Menschen nichts sagt: das Innere von Flutter in einem Fehler und der lange Hinweis, dass Impeller aus ist (das
+# trägt flutterprojekt.py ein, Kit-BL-680)
+VOM_HANDY = re.compile(r"[VDIWEF]/(flutter|AndroidRuntime) *\( *\d+\): ?")
+RAUSCHEN = re.compile(
+    r"\s*$|\[(IMPORTANT|INFO|WARNING):flutter/|The Dart VM service is listening|"
+    r" +(The application opted out of|`--no-enable-impeller`|`io\.flutter\.embedding\.android\.EnableImpeller`|"
+    r"These options are going|the explicit opt-out|the issue\.$|https://github\.com/flutter/flutter/issues/new)|"
+    r"#\d+ .*\((dart:|package:(flutter|material_ui|cupertino_ui)/)|\s+at ")
 BEREIT_WEB = re.compile(r"is being served at (http\S+)")
 BEREIT_HANDY = re.compile(r"Flutter run key commands\.")
 FEHLER = re.compile(r"\.dart:\d+:\d+: Error: |FAILURE: |Error: |Exception|EXCEPTION|\[!\]")
+FLUTTER_FEHLER = "Flutter meldet einen Fehler. Kopier die Zeilen darunter in den Chat mit dem Berater:"
+APP_FEHLER = ("Die App meldet einen Fehler. Sag dem Berater, was du gerade getan hast; die Meldung darunter liest er "
+              "selbst\nvom Handy (werkbank.py handy):")
 TASTEN = ("\n  r        lädt sie nach einer Änderung am Code neu\n  R        startet sie von vorn\n"
           "  Strg+C   beendet sie\n")
+
+# Ohne diesen Schalter bekommt Fehler der Oberfläche nur, wer die App von hier gestartet hat, und niemand, wenn der
+# Mensch sie auf dem Handy über ihr Symbol öffnet; Flutter nimmt ihn selbst, wenn kein Entwickler dranhängt
+ALLES_INS_PROTOKOLL = "--dart-define=flutter.inspector.structuredErrors=false"
+HANDY_AUS = """
+Das virtuelle Handy läuft nicht mehr. So startest du es wieder:
+    {android}"""
+HANDY_ABGESTUERZT = """
+Das virtuelle Handy ist abgestürzt, das liegt nicht an deiner App. Starte es neu, danach die App wie eben:
+    {android}
+Stürzt es wieder ab, nimm so lange den Browser, dort ist es dieselbe App, und sag es dem Berater:
+    {web}"""
 
 WARTET = {"offline": "Das virtuelle Handy startet noch, ich warte darauf.",
           "device": "Das Handy startet noch, ich warte darauf.",
@@ -142,7 +172,9 @@ Beim ersten Mal kommt ein Assistent auf Englisch:
 Dann lädt er, was Android braucht. Am Ende bleibt das Fenster „Welcome to Android Studio“ stehen."""
 LIZENZEN = """\
 Android verlangt, dass du seine Lizenzen selbst liest und annimmst (je Lizenz y und die Eingabetaste):
-    flutter doctor --android-licenses; echo "Exit $?\""""
+    flutter doctor --android-licenses; echo "Exit $?"
+Steht dabei auf Englisch ein Tipp zu „android init“: Den brauchst du nicht. Er legte in jedes KI-Programm auf deinem
+Rechner eine Anleitung von Google. Was auf dem Handy los ist, liest dein Berater mit werkbank.py handy."""
 JAVA = """\
 Java bringt Android Studio mit, Flutter findet es nur noch nicht. Sag ihm, wo es liegt:
     flutter config --android-studio-dir={studio}; echo "Exit $?\""""
@@ -188,8 +220,8 @@ def zeile(wurzel, verb):
     return f'cd {_kurz(wurzel)} && {BEFEHL} {verb}; echo "Exit $?"'
 
 
-def _vorher(verb, argv, erlaubt, wurzel):
-    """Was für beide Befehle gilt: der Aufruf, ein Projekt in Flutter, Flutter selbst. None oder der Exit-Code."""
+def _vorher(verb, argv, erlaubt, wurzel, braucht_flutter=True):
+    """Was für jeden Befehl gilt: der Aufruf, ein Projekt in Flutter, Flutter selbst. None oder der Exit-Code."""
     if set(argv) - set(erlaubt):
         schalter = "".join(f" [{s}]" for s in erlaubt)
         print(f"Aufruf: werkbank.py {verb}{schalter} (im Ordner eines Projekts in Flutter)", file=sys.stderr)
@@ -197,7 +229,7 @@ def _vorher(verb, argv, erlaubt, wurzel):
     if wege.stack_oder_python(wurzel) != "flutter":
         print(f'{verb}: nur für ein Projekt in Flutter (stack = "flutter" in werkbank.toml).', file=sys.stderr)
         return EXIT_AUFRUF
-    if not shutil.which("flutter"):
+    if braucht_flutter and not shutil.which("flutter"):
         _sag(flutterprojekt.flutter_fehlt())
         return EXIT_FEHLT
     return None
@@ -220,7 +252,11 @@ def _am_rechner(adb):
     """[(Gerät, Zustand)] aus adb devices; leer ohne adb."""
     if not Path(adb).is_file():
         return []
-    return [tuple(z.split("\t", 1)) for z in _fahren([str(adb), "devices"]).splitlines() if "\t" in z]
+    text = _fahren([str(adb), "devices"])
+    if "daemon started" in text:  # sein Dienst lief noch nicht; ein Handy sieht er erst einen Augenblick später
+        time.sleep(2)
+        text = _fahren([str(adb), "devices"])
+    return [tuple(z.split("\t", 1)) for z in text.splitlines() if "\t" in z]
 
 
 def _hochgefahren(adb, geraet):
@@ -328,11 +364,21 @@ def _auf_dem_handy(wurzel, geraet):
     _sag(f"Die App startet auf {geraet.get('name') or geraet['id']}. Beim ersten Mal lädt Flutter dafür gut ein GB aus "
          "dem Netz\nund baut lange, das dauert leicht zehn Minuten; danach geht es schnell.")
 
+    seit = []
+
     def bereit(_):
+        seit.append(time.monotonic())
         _sag("\nDie App läuft auf dem Handy.\n" + TASTEN)
         return ""
-    return laufen(_flutter("run", "-d", geraet["id"], *_ziel(wurzel)), wurzel, BEREIT_HANDY, bereit,
-                  "Flutter baut die App")
+    code = laufen(_flutter("run", "-d", geraet["id"], ALLES_INS_PROTOKOLL, *_ziel(wurzel)), wurzel, BEREIT_HANDY,
+                  bereit, "Flutter baut die App")
+    if not geraet.get("emulator") or (geraet["id"], "device") in _am_rechner(_adb(sdk_ordner())):
+        return code
+    if seit and time.monotonic() - seit[0] > ABSTURZ_S:
+        _sag(HANDY_AUS.format(android=zeile(wurzel, "android")))
+        return code
+    _sag(HANDY_ABGESTUERZT.format(android=zeile(wurzel, "android"), web=zeile(wurzel, "app --web")))
+    return EXIT_STARTET_NICHT
 
 
 def _ziel(wurzel):
@@ -342,14 +388,35 @@ def _ziel(wurzel):
 
 # --- app: flutter run im Terminal des Menschen -----------------------------------------------------------------------
 
-def _uebersetzt(roh, adresse=""):
-    """Was der Mensch von einer Zeile aus flutter run liest, und ob der Satz vom Kit ist; (None, True) für nichts."""
+def quelle(text, name="", wurzel=None):
+    """Der Text mit den Pfaden, wie sie im Projekt heißen: lib ist der Verweis auf src, package:<name>/ meint lib."""
+    if name:
+        text = text.replace(f"package:{name}/", "src/")
+    if wurzel:
+        text = re.sub(re.escape(Path(wurzel).as_uri()) + r"/(lib|src)/", "src/", text)
+    return re.sub(r"(^|[\s'(/])lib/(?=[\w./-]+\.dart\b)", r"\1src/", text)
+
+
+def paket(wurzel):
+    """Der Name, unter dem Dart den Code der App kennt; leer ohne."""
+    with contextlib.suppress(OSError):
+        return flutterprojekt.name_aus(Path(wurzel) / "pubspec.yaml") or ""
+    return ""
+
+
+def _uebersetzt(roh, adresse="", name="", wurzel=None):
+    """Was der Mensch von einer Zeile aus flutter run liest, und ob der Satz vom Kit ist; (None, True) für nichts. name:
+    das Paket der App."""
+    vom_handy = VOM_HANDY.match(roh)
+    if vom_handy:
+        text = roh[vom_handy.end():]
+        return (None, True) if RAUSCHEN.match(text) else (quelle(text, name, wurzel), False)
     for muster, satz in SAETZE:
         if muster.match(roh):
             return (satz.format(adresse=adresse) if satz else None), True
     if not roh.strip():
         return None, True
-    return re.sub(r"(^|[\s'(/])lib/(?=[\w./-]+\.dart\b)", r"\1src/", roh), False  # lib ist der Verweis auf src
+    return quelle(roh, name, wurzel), False
 
 
 def _mit_uns_sterben():
@@ -394,7 +461,7 @@ def laufen(befehl, wurzel, bereit, wenn_bereit, was):
     """Fährt flutter run, bis der Mensch es beendet: Seine Tasten gehen an Flutter, dessen Zeilen kommen übersetzt an.
     bereit: das Muster der Zeile, ab der die App bedient werden kann; wenn_bereit bekommt den Treffer und liefert die
     Adresse. was: was Flutter bis dahin tut. Der Exit-Code."""
-    zeilen, adresse, laeuft, gemeldet = queue.Queue(), "", False, False
+    zeilen, adresse, laeuft, gemeldet, name = queue.Queue(), "", False, False, paket(wurzel)
     prozess = subprocess.Popen(befehl, cwd=wurzel, env=flutterprojekt.umgebung(), stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
                                preexec_fn=_mit_uns_sterben if sys.platform == "linux" else None)
@@ -421,11 +488,11 @@ def laufen(befehl, wurzel, bereit, wenn_bereit, was):
             if treffer:
                 laeuft, adresse = True, wenn_bereit(treffer)
                 continue
-            text, vom_kit = _uebersetzt(roh, adresse)
+            text, vom_kit = _uebersetzt(roh, adresse, name, wurzel)
             if text is None:
                 continue
             if not vom_kit and not gemeldet and FEHLER.search(text):
-                _sag("Flutter meldet einen Fehler. Kopier die Zeilen darunter in den Chat mit dem Berater:")
+                _sag(APP_FEHLER if VOM_HANDY.match(roh) else FLUTTER_FEHLER)
             gemeldet = not vom_kit and (gemeldet or bool(FEHLER.search(text)))
             _sag(text)
         code = _beenden(prozess)

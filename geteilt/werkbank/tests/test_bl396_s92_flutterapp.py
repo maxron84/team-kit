@@ -120,6 +120,12 @@ else:
 sag("Flutter run key commands.", "r Hot reload. 🔥🔥🔥", "R Hot restart.", "h List all available interactive commands.",
     'd Detach (terminate "flutter run" but leave application running).', "c Clear the screen",
     "q Quit (terminate the application on the device).")
+if not web and lies("vom-handy"):  # Zeilen aus dem Protokoll des Handys (Welle S94)
+    sag(*lies("vom-handy").splitlines())
+if "handy-weg" in lage:
+    sag("Lost connection to device.")
+    kind.kill()
+    sys.exit(0)
 while True:
     taste = os.read(0, 1)
     if taste == b"r" and "tippfehler" in lies("lage").split():
@@ -483,13 +489,14 @@ def test_auf_dem_virtuellen_handy(maschine):
         t.warte("beendet sie\n")
         assert "Die App startet auf Medium Phone." in t.text and "\nDie App läuft auf dem Handy.\n" in t.text
         assert "Die App ist gebaut und kommt jetzt auf das Handy.\n" in t.text
-        assert "I/flutter ( 4711): 3 Aufgaben geladen\n" in t.text  # was die App selbst ausgibt, bleibt stehen
+        assert "\n3 Aufgaben geladen\n" in t.text  # was die App selbst ausgibt, bleibt stehen
         t.taste("r")
         t.warte("Neu geladen.")
         t.taste("\x03")
         t.warte("Exit 0\n")
         assert t.leer() and t.wie_vorher() and not [s for s in ENGLISCH if s in t.text], t.text
-    assert maschine.aufrufe("run") == [["run", "-d", "emulator-5554"]] and not maschine.lies("geoeffnet")
+    assert maschine.aufrufe("run") == [["run", "-d", "emulator-5554", flutterapp.ALLES_INS_PROTOKOLL]]
+    assert not maschine.lies("geoeffnet") and "abgestürzt" not in t.text and "läuft nicht mehr" not in t.text
 
 
 def test_das_echte_handy_geht_vor_und_web_nimmt_den_browser(maschine):

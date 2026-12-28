@@ -17,6 +17,7 @@ WAS HIER GEPRUEFT WIRD
     (4) BL-643: Was als Beispiel gilt und was nicht; der Start einer Seite in JavaScript; der Server endet mit dem Lauf.
 """
 import ast
+import os
 import re
 import signal
 import sqlite3
@@ -270,8 +271,12 @@ def test_der_start_einer_seite_in_javascript(alt, neu, namen, draussen):
     assert jsteile.ausserhalb(START, START.replace(alt, neu), namen) is draussen
 
 
+# MariaDB nimmt schon Verbindungen an, bevor es seine pid-Datei schreibt: Auf einem vollen Rechner fehlte sie bei 2 von
+# 60 Starts noch, eine Millisekunde lang (gemessen in Welle S94)
 SERVER = ("import sys, time\nsys.path.insert(0, {php!r})\nimport phpbruecke\ns = phpbruecke._server()\n"
-          "print(s.ordner, (s.ordner / 'pid').read_text().strip(), flush=True)\n{rest}")
+          "pid = s.ordner / 'pid'\nfor _ in range(3000):\n    if pid.exists() and pid.read_text().strip():\n"
+          "        break\n    time.sleep(0.01)\n"
+          "print(s.ordner, pid.read_text().strip(), flush=True)\n{rest}")
 
 
 def _laeuft(pid):
@@ -299,6 +304,24 @@ def test_der_testserver_endet_mit_seinem_lauf(rest, signal_):
     while time.monotonic() < ende and (_laeuft(pid) or Path(ordner).exists()):
         time.sleep(0.05)
     assert not _laeuft(pid) and not Path(ordner).exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="die Wache ist ein Skript für sh")
+def test_auch_ein_server_der_die_bitte_ueberhoert_ist_danach_weg(tmp_path, monkeypatch):
+    """Kit-BL-684: MariaDB verliert SIGTERM, solange es noch startet. Der echte Server tat das unter Last bei 3 von 72
+    Läufen, dieser hier immer."""
+    monkeypatch.syspath_prepend(str(WERKBANK / "php"))
+    import phpbruecke
+    ordner = tmp_path / "server"
+    ordner.mkdir()
+    taub = ("import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('da', flush=True); "
+            "time.sleep(60)")
+    with subprocess.Popen(["sh", "-c", phpbruecke.WACHE, str(ordner), sys.executable, "-c", taub],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as wache:
+        assert wache.stdout.readline() == b"da\n" and ordner.is_dir()
+        wache.stdin.close()
+        wache.wait(timeout=30)
+    assert not ordner.exists()
 
 
 @MARIADB

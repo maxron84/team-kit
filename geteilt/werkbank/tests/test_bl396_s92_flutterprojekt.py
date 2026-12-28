@@ -32,6 +32,16 @@ MODUL = Path(flutterprojekt.__file__).resolve()
 BRUECKE = MODUL.parent / "flutter"
 nur_posix = pytest.mark.skipif(os.name == "nt", reason="die Attrappe für flutter ist ein Skript mit #!")
 
+# Das Manifest der Fassung zum Ausprobieren, wie Flutter 3.50 es anlegt
+PROBE_MANIFEST = """\
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development. Specifically,
+         the Flutter tool needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>
+"""
 ATTRAPPE = r'''#!@PYTHON@
 import json, os, sys
 from pathlib import Path
@@ -52,6 +62,7 @@ elif worte[0] == "create":
     lege("pubspec.yaml", f"name: {paket}\nenvironment:\n  sdk: ^3.99.0\ndependencies:\n{pakete}")
     lege("android/app/src/main/AndroidManifest.xml",
          f'<manifest><application android:label="{paket}"></application></manifest>')
+    lege("android/app/src/debug/AndroidManifest.xml", @PROBE_MANIFEST@)
     lege("android/build.gradle.kts", "// gradle\n")
     for weg in ("local.properties", "gradlew", "gradlew.bat", f"{paket}_android.iml",
                 "gradle/wrapper/gradle-wrapper.jar"):
@@ -78,7 +89,8 @@ class Attrappe:
         for name in (*flutterprojekt.SCHRIFTEN, flutterprojekt.LIZENZ):
             (schriften / name).write_text(f"Inhalt von {name}\n")
         programm = self.bin / "flutter"
-        programm.write_text(ATTRAPPE.replace("@PYTHON@", sys.executable).replace("@ORT@", repr(str(ort))))
+        programm.write_text(ATTRAPPE.replace("@PYTHON@", sys.executable).replace("@ORT@", repr(str(ort)))
+                            .replace("@PROBE_MANIFEST@", repr(PROBE_MANIFEST)))
         programm.chmod(0o755)
 
     def lage(self, *worte):
@@ -162,7 +174,7 @@ def test_nichts_von_dieser_maschine_kommt_mit(flutter, tmp_path):
     ordner = tmp_path / "meinprojekt"
     _anlegen(ordner)
     android = {p.relative_to(ordner / "android").as_posix() for p in (ordner / "android").rglob("*") if p.is_file()}
-    assert android == {"app/src/main/AndroidManifest.xml", "build.gradle.kts"}
+    assert android == {"app/src/main/AndroidManifest.xml", "app/src/debug/AndroidManifest.xml", "build.gradle.kts"}
     for datei in (p for p in ordner.rglob("*") if p.is_file() and not p.is_symlink()):
         assert str(tmp_path) not in datei.read_text(encoding="utf-8", errors="replace"), datei
     assert not [p for p in ordner.iterdir() if p.name.endswith(".neu")]
@@ -418,6 +430,15 @@ def test_echt_die_bruecke_bedient_die_app_im_geruest(echtes_projekt):
     lauf = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
                           cwd=echtes_projekt, env=umgebung, capture_output=True, text=True, timeout=600, check=False)
     assert lauf.returncode == 0 and "2 passed" in lauf.stdout, lauf.stdout[-3000:] + lauf.stderr[-1000:]
+
+
+def test_echt_die_vorlage_von_flutter_nimmt_die_zeile_ohne_impeller(echtes_projekt):
+    """BL-680: Sieht das Manifest des installierten Flutter einmal anders aus, ist das hier rot statt am Handy."""
+    text = (echtes_projekt / flutterprojekt.MANIFEST).read_text(encoding="utf-8")
+    assert text.count(flutterprojekt.OHNE_IMPELLER) == 1 and "android.permission.INTERNET" in text, text
+    assert flutterprojekt.fehlt(echtes_projekt) == []
+    main = (echtes_projekt / "android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    assert "Impeller" not in main  # die fertige App malt, wie Flutter es vorsieht
 
 
 def test_echt_git_sieht_nur_was_hineingehoert(echtes_projekt):
