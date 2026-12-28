@@ -48,6 +48,15 @@ with app() as a: startet src/main.dart auf einem Handy (412 × 915 Punkte; app(g
 with zeige(datei, "Widget", name=wert) as a: zeigt nur dieses Widget; für einen Rückruf steht merker("name"), seine
 Aufrufe stehen in a.aufrufe["name"], je Aufruf die Liste der Argumente (merker("name", ergebnis=True) gibt True zurück).
 
+app(), zeige() und neustart() warten, bis die App geladen hat. Mit laedt=True nicht: Das Gerät antwortet erst nach
+a.geladen(). So sieht ein Test die App in dem Augenblick, in dem sie noch lädt:
+
+    def test_beim_laden_ist_nichts_zu_druecken():
+        with app(laedt=True) as a:
+            assert not a.aktiv("Hinzufügen")
+            a.geladen()
+            assert a.aktiv("Hinzufügen")
+
 Jeder Test beginnt mit einem leeren Gerät; was der Code speichert (shared_preferences), bleibt bis zum Ende des Tests:
 auch von rufe zu app und nach a.neustart(). gespeichert() liest es als dict, ablegen({"schluessel": wert}) legt etwas
 hin; app(gespeichert={…}) und a.gespeichert() tun dasselbe. So bekommt ein Test unlesbare oder alte Daten, ohne den
@@ -68,12 +77,12 @@ welcher:
     a.wische("links", was)  a.ziehe(was, auf="Brot")  a.zurueck()  a.neustart()  a.warte(sekunden)
     a.zeigt(was) → True/False   a.texte() → alle Texte auf dem Bildschirm von oben nach unten
     a.haken("Milch") → ob er gesetzt ist   a.feld(name) → der Text im Feld   a.fehler(name) → die Meldung darunter
-    a.aktiv(was) → ob man es drücken kann
+    a.aktiv(was) → ob man es drücken kann   a.kopiert() → der Text, den die App zuletzt kopierte
     a.stil(was) → {"durchgestrichen": …, "fett": …, "farbe": "#RRGGBB", …}   a.bild("pfad.png")
 
 Ist etwas nicht zu sehen, das der Test drücken will, oder reagiert dort nichts, ist das ein AssertionError; er sagt, was
 zu sehen ist. Wirft der Code dabei eine Ausnahme oder passt etwas nicht auf den Bildschirm (Ueberlauf), kommt
-DartFehler.
+DartFehler; lief die App schon, sagt er auch, dass es am Code liegt und nicht am Test.
 
 Was die Brücke nicht übertragen kann, ist BrueckenFehler: Das liegt am Aufruf des Tests, nicht am Code. Lässt sich der
 Code nicht übersetzen, bricht die App ab oder läuft der Code länger als FRIST_S Sekunden, kommt RuntimeError mit „die
@@ -110,6 +119,8 @@ START_S = 300  # der erste Lauf übersetzt Flutter selbst
 HANDY = (412, 915)
 SCHEITERT = "die Brücke zu Flutter scheiterte: "
 PASST_NICHT = "passt nicht zum Aufruf im Test"
+# Welle S93 (Kit-BL-661): plan liest diesen Satz (selbstpruefung.BEIM_BEDIENEN) und lässt den Test dann, wie er ist.
+BEIM_BEDIENEN = "das geschah beim Bedienen der App und liegt am Code, nicht am Test"
 
 
 class BrueckenFehler(ValueError):
@@ -119,11 +130,13 @@ class BrueckenFehler(ValueError):
 
 class DartFehler(Exception):
     """Der Code warf eine Ausnahme oder etwas passt nicht auf den Bildschirm: klasse (etwa "ArgumentError", "TypeError"
-    oder "Ueberlauf"), meldung und ort (etwa "src/logik/aufgaben.dart:12")."""
+    oder "Ueberlauf"), meldung, ort (etwa "src/logik/aufgaben.dart:12") und dateien, durch die der Aufruf ging.
+    bedient: Die App lief schon, und kein Wert aus dem Test steckt darin; dann steht BEIM_BEDIENEN dahinter."""
 
-    def __init__(self, klasse, meldung, ort=""):
-        self.klasse, self.meldung, self.ort = klasse, meldung, ort
-        super().__init__(klasse + (f": {meldung}" if meldung else "") + (f" ({ort})" if ort else ""))
+    def __init__(self, klasse, meldung, ort="", dateien=(), bedient=False):
+        self.klasse, self.meldung, self.ort, self.dateien = klasse, meldung, ort, list(dateien)
+        super().__init__(klasse + (f": {meldung}" if meldung else "") + (f" ({ort})" if ort else "")
+                         + (f"; {BEIM_BEDIENEN}" if bedient else ""))
 
 
 def merker(name, ergebnis=None):
@@ -255,7 +268,8 @@ def _teile(text, maske):
 @dataclass
 class _Datei:
     """Eine Datei des Codes: importe (Pfade im Projekt), pakete (fremde und dart:…), klassen ({Name: {"json": …,
-    "bau": [(Name, benannt, Pflicht, Vorgabe)] oder None}}), aufzaehlungen, funktionen, werte."""
+    "bau": [(Name, benannt, Pflicht, Vorgabe)] oder None}}; ein Widget dazu "nimmt", die Namen seiner Werte),
+    aufzaehlungen, funktionen, werte."""
     importe: list
     pakete: list
     klassen: dict
@@ -302,9 +316,6 @@ def _lies(pfad, paket):
     for m in re.finditer(r"\b(?P<art>(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*)class\s+(?P<name>\w+)"
                          r"(?P<rest>[^;{]*)\{", flach):
         name, ende = m["name"], _zu(maske, m.end() - 1)
-        if re.search(r"\bextends\s+(?:State\b|\w*Widget\b)", m["rest"]):  # nur zum Anzeigen, nie ein Argument
-            datei.klassen[name] = {"json": False, "bau": None}
-            continue
         innen, imask = text[m.end():ende], maske[m.end():ende]
         bau = None
         for k in re.finditer(rf"(?<![\w.$]){name}\s*\(", imask):
@@ -313,6 +324,9 @@ def _lies(pfad, paket):
                 zu = _zu(imask, k.end() - 1)
                 bau = _parameter(innen[k.end():zu], imask[k.end():zu])
                 break
+        if re.search(r"\bextends\s+(?:State\b|\w*Widget\b)", m["rest"]):  # nur zum Anzeigen, nie ein Argument
+            datei.klassen[name] = {"json": False, "bau": None, "nimmt": {p for p, *_ in bau or ()}}
+            continue
         json_ = re.search(rf"\b{name}\.fromJson\s*\(|\bstatic\b[^;{{(]*\bfromJson\s*\(", imask)
         datei.klassen[name] = {"json": bool(json_),
                                "bau": None if "abstract" in m["art"] or "sealed" in m["art"] else bau if bau is not None
@@ -520,7 +534,61 @@ def _aufrufe_im_test(pfad):
 
 
 SPEICHER = """
-final _speicher = InMemorySharedPreferencesAsync.empty();
+Completer<void>? _tor; // solange es zu ist, antwortet der Speicher nicht: Die App lädt noch
+var _gefragt = 0;
+
+void _ladenHalten() {
+  _tor = Completer<void>();
+  _gefragt = 0;
+}
+
+int? _ladenWeiter() {
+  if (_tor == null) return null;
+  _tor!.complete();
+  _tor = null;
+  return _gefragt;
+}
+
+Future<T> _sobaldOffen<T>(Future<T> Function() lies) {
+  final tor = _tor, wert = lies(); // der Stand vom Augenblick der Frage, wie auf dem Gerät
+  if (tor == null) return wert;
+  _gefragt++;
+  return tor.future.then((_) => wert);
+}
+
+final class _Geraet extends InMemorySharedPreferencesAsync {
+  _Geraet() : super.empty();
+  @override
+  Future<String?> getString(String k, SharedPreferencesOptions o) => _sobaldOffen(() => super.getString(k, o));
+  @override
+  Future<bool?> getBool(String k, SharedPreferencesOptions o) => _sobaldOffen(() => super.getBool(k, o));
+  @override
+  Future<int?> getInt(String k, SharedPreferencesOptions o) => _sobaldOffen(() => super.getInt(k, o));
+  @override
+  Future<double?> getDouble(String k, SharedPreferencesOptions o) => _sobaldOffen(() => super.getDouble(k, o));
+  @override
+  Future<List<String>?> getStringList(String k, SharedPreferencesOptions o) =>
+      _sobaldOffen(() => super.getStringList(k, o));
+  @override
+  Future<Set<String>> getKeys(GetPreferencesParameters p, SharedPreferencesOptions o) =>
+      _sobaldOffen(() => super.getKeys(p, o));
+  @override
+  Future<Map<String, Object>> getPreferences(GetPreferencesParameters p, SharedPreferencesOptions o) =>
+      _sobaldOffen(() => super.getPreferences(p, o));
+  Future<Map<String, Object>> alles() => super.getPreferences(const GetPreferencesParameters(filter: _alles), _so);
+}
+
+final class _AltesGeraet extends InMemorySharedPreferencesStore {
+  _AltesGeraet(super.data) : super.withData();
+  @override
+  Future<Map<String, Object>> getAllWithParameters(GetAllParameters p) =>
+      _sobaldOffen(() => super.getAllWithParameters(p));
+  Future<Map<String, Object>> alles() =>
+      super.getAllWithParameters(GetAllParameters(filter: PreferencesFilter(prefix: 'flutter.')));
+}
+
+final _speicher = _Geraet();
+var _altes = _AltesGeraet({});
 const _so = SharedPreferencesOptions();
 const _alles = PreferencesFilters();
 
@@ -541,16 +609,19 @@ void _speicherSetzen(Map<String, Object> werte) {
         _speicher.setStringList(key, value, _so);
     }
   }
-  SharedPreferences.setMockInitialValues(werte);
+  SharedPreferences.resetStatic();
+  SharedPreferencesStorePlatform.instance = _altes = _AltesGeraet({
+    for (final e in werte.entries) 'flutter.${e.key}': e.value,
+  });
 }
 
 Future<Map<String, Object?>> _speicherLesen() async => {
-  for (final e in (await SharedPreferencesStorePlatform.instance.getAll()).entries)
-    e.key.replaceFirst('flutter.', ''): e.value,
-  ...await _speicher.getPreferences(const GetPreferencesParameters(filter: _alles), _so),
+  for (final e in (await _altes.alles()).entries) e.key.replaceFirst('flutter.', ''): e.value,
+  ...await _speicher.alles(),
 };
 """
-SPEICHER_IMPORTE = """import 'package:shared_preferences/shared_preferences.dart';
+SPEICHER_IMPORTE = """import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -785,7 +856,8 @@ class _Bruecke:
         zeilen += ["  },", f"  huelle: (kind) => m.MaterialApp({deutsch}home: m.Scaffold(body: kind)),"]
         if speicher:
             zeilen += ["  speicherSetzen: _speicherSetzen,", "  speicherNeuLesen: SharedPreferences.resetStatic,",
-                       "  speicherLesen: _speicherLesen,"]
+                       "  speicherLesen: _speicherLesen,", "  ladenHalten: _ladenHalten,",
+                       "  ladenWeiter: _ladenWeiter,"]
         return "\n".join([*zeilen, "));", ""]), wofuer
 
     def _aussicht(self, b):
@@ -795,6 +867,10 @@ class _Bruecke:
             return False
         d, name = self.code[pfad], b.name.split(".")[0]
         return name in d.funktionen or name in d.klassen or name in d.werte
+
+    def nimmt(self, datei, widget, name):
+        """Ob das Widget einen Wert mit diesem Namen nimmt."""
+        return name in self.code[self.datei(datei)].klassen.get(widget, {}).get("nimmt", ())
 
     def app(self, noetig):
         """Der laufende Treiber, der noetig kennt."""
@@ -882,6 +958,12 @@ class _Bruecke:
             t.test, t.offen, self.ablage = test, False, None
             t.frage({"tu": "geraet", "breite": HANDY[0], "hoehe": HANDY[1], "speicher": liegt})
         return t
+
+    def aussortieren(self, t):
+        """Beendet einen Treiber, in dem Reste einer App hängen: Sie brach beim Beenden ab, und jeder Test danach wäre
+        rot, auch ein richtiger. Was auf dem Gerät liegt, zieht in den nächsten um."""
+        self.ablage = (t.test, _werte(t.frage({"tu": "gespeichert"})))
+        t.schluss()
 
     def rein(self, pfad):
         """Der Prozess für reines Dart, je Test und je Datei ein neuer: Von einem Test zum nächsten bleibt nichts."""
@@ -991,14 +1073,14 @@ def _bruecke():
     return _LAUF[0]
 
 
-def _werte(antwort):
-    """Das Ergebnis einer Antwort, oder die Ausnahme, die sie trägt."""
+def _werte(antwort, bedient=False):
+    """Das Ergebnis einer Antwort, oder die Ausnahme, die sie trägt; bedient wie bei DartFehler."""
     if "aufruf" in antwort:
         raise BrueckenFehler(antwort["aufruf"])
     fehler = antwort.get("fehler")
     if fehler:
         erster = fehler[0] if isinstance(fehler, list) else {"art": fehler, **antwort}
-        raise DartFehler(erster["art"], erster["text"], erster.get("ort", ""))
+        raise DartFehler(erster["art"], erster["text"], erster.get("ort", ""), erster.get("dateien", ()), bedient)
     if "fehlt" in antwort:
         raise AssertionError(antwort["fehlt"])
     return antwort.get("wert")
@@ -1135,13 +1217,14 @@ class App:
     def __init__(self, treiber):
         self._treiber = treiber
         self._texte = []
+        self._bedient = False
         self.aufrufe = _Aufrufe()
 
     def _tu(self, tu, **angaben):
         antwort = self._treiber.frage({"tu": tu, **{k: _nach_json(v, k) for k, v in angaben.items() if v is not None}})
         self._texte = antwort.get("texte", self._texte)
         self.aufrufe = _Aufrufe(antwort.get("aufrufe", {}))
-        return _werte(antwort)
+        return _werte(antwort, self._bedient)
 
     def __repr__(self):
         return "App, zu sehen: " + (", ".join(f"„{t}“" for t in self._texte) or "kein Text")
@@ -1183,9 +1266,14 @@ class App:
         """Die Taste Zurück des Handys: schließt die Tastatur, sonst die Seite."""
         self._tu("zurueck")
 
-    def neustart(self):
-        """Beendet die App und startet sie neu; was sie speicherte, ist noch da."""
-        self._tu("neustart")
+    def neustart(self, laedt=False):
+        """Beendet die App und startet sie neu; was sie speicherte, ist noch da. Mit laedt=True lädt sie es noch, bis
+        geladen()."""
+        self._tu("neustart", laedt=laedt)
+
+    def geladen(self):
+        """Nach laedt=True: Jetzt antwortet das Gerät, und die App hat ihre Daten."""
+        self._tu("geladen")
 
     def warte(self, sekunden):
         """Lässt Zeit vergehen, etwa bis eine Meldung verschwindet; der Test selbst wartet nicht."""
@@ -1225,8 +1313,14 @@ class App:
         return self._tu("feld", feld=feld)["fehler"]
 
     def bedienbar(self):
-        """Alle Knöpfe, Tippflächen und Felder, die zu sehen sind."""
+        """Alles, was man bedienen kann und was zu sehen ist, je Eintrag ein dict mit art (feld, knopf, haken, wischbar,
+        ziehbar, kalender), name, nr (wenn es den Namen mehrfach gibt) und aktiv; ein feld mit label, hinweis und
+        inhalt."""
         return self._tu("bedienbar")
+
+    def kopiert(self):
+        """Der Text, den die App zuletzt in die Zwischenablage legte; None, wenn sie nichts kopierte."""
+        return self._tu("kopiert")
 
     def gespeichert(self):
         """Was auf dem Gerät gespeichert ist, als dict."""
@@ -1258,22 +1352,27 @@ def _offen(bedarf, tu, befehl, gespeichert, groesse):
     a = App(t)
     try:
         a._tu(tu, stueck=bedarf.stueck, name=bedarf.name, **befehl)
+        a._bedient = not befehl.get("args") and not befehl.get("benannt")
         yield a
     finally:
         t.offen = False
         if t.laeuft():
             with contextlib.suppress(RuntimeError):
-                t.frage({"tu": "ab"})
+                if t.frage({"tu": "ab"}).get("wert"):
+                    b.aussortieren(t)
 
 
-def app(gespeichert=None, groesse=HANDY):
-    """with app() as a: startet die App (src/main.dart); gespeichert: was vorher auf dem Gerät liegt."""
-    return _offen(_Bedarf(f"{QUELLE}/{START}", "main"), "start", {}, gespeichert, groesse)
+def app(gespeichert=None, groesse=HANDY, laedt=False):
+    """with app() as a: startet die App (src/main.dart); gespeichert: was vorher auf dem Gerät liegt; laedt=True: Es
+    antwortet erst nach a.geladen()."""
+    return _offen(_Bedarf(f"{QUELLE}/{START}", "main"), "start", {"laedt": laedt}, gespeichert, groesse)
 
 
 def zeige(datei, widget, /, *argumente, **benannt):
-    """with zeige("src/oberflaeche/liste.dart", "Liste", eintraege=[…]) as a: zeigt nur dieses Widget."""
-    werte = {"args": list(argumente), "benannt": benannt}
+    """with zeige("src/oberflaeche/liste.dart", "Liste", eintraege=[…]) as a: zeigt nur dieses Widget; laedt=True wie
+    bei app, außer das Widget hat selbst einen Wert, der so heißt."""
+    laedt = "laedt" in benannt and not _bruecke().nimmt(datei, widget, "laedt") and benannt.pop("laedt")
+    werte = {"args": list(argumente), "benannt": benannt, "laedt": laedt}
     return _offen(_Bedarf(datei, widget, len(argumente), tuple(sorted(benannt))), "zeige", werte, None, HANDY)
 
 

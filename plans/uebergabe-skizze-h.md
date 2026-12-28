@@ -775,6 +775,74 @@ der Werkbank in der Installation (2567 passed); die README-Zahlen
 gemessen (336 Dateien, 261 Testdateien, 3079 Fälle).
 
 
+## S93 — Das Kit bedient die App selbst (gebaut in der Nacht auf den 2026-12-28)
+
+Der Owner, am 2026-12-27 um 23:22, wörtlich: „Du hast die Freigabe, über Mitternacht hinaus zu arbeiten, ich gehe jetzt
+schlafen und erwarte bis morgen früh Ergebnisse.“ Die Freigabe für das nächste Feldprojekt ist das nicht; die kommt
+nach der Schlussnachricht.
+
+Die Nacht galt dem, was ein Mensch in seinem ersten Projekt in Flutter als Nächstes tut: ausprobieren, einen Fehler
+melden, sich etwas wünschen, das das Kit nicht kann, und eine dritte Kaskade beginnen. Dafür bekam die Todoliste der
+Generalprobe Gespräche mit dem Berater, wieder mit Claude an der Stelle des Menschen, eine Prüfung wie von Hand und die
+dritte Kaskade.
+
+**Das Kit bedient die App** (`BL-657`, `appprobe.py`). In PHP ruft es seit S90 jede Seite selbst auf; in Flutter las
+Harry nur den Code. Jetzt startet es die App auf unsichtbaren Handys und tut, was ein Mensch täte, in jeder Ansicht, die
+es findet: jeder Knopf, jeder Haken, jedes Feld mit üblichen und extremen Werten, Zurück, Neustart; dazu dasselbe, bevor
+die Daten geladen sind, mit Daten, die sich nicht lesen lassen, und auf einem kleinen und einem quer gehaltenen Handy.
+
+- In vier Apps, die das lokale Modell gebaut hatte, fand es in drei denselben Fehler, und keine Prüfrolle hatte ihn
+  gemeldet: Sind die Daten auf dem Gerät nicht lesbar, zeigt die Seite nur noch den Satz dazu, und niemand kann je wieder
+  etwas eintragen. Schuld war eine Karte. In der vierten fand es den Absturz beim Laden, an dem Frank am Abend
+  gescheitert war (`BL-656`). Elf bis 35 Ansichten, 280 bis 1015 Durchgänge, 17 bis 47 s.
+- Zwölf absichtlich eingebaute Fehler: alle gefunden, jeder einmal. An der App aus den Beispielen der Karten meldet es
+  nichts.
+- Je Ursache schreibt das Kit selbst einen Test, ohne Modell; er ist am Fehler rot und nach dem Fix grün.
+- Der Berater fährt die Probe auch, wenn der Mensch einen Absturz meldet. Cline beendet seine Befehle aber nach 30 s;
+  dafür gibt es `langlauf.py` (`BL-664`).
+
+**Der Absturz beim Laden** (`BL-656`). Wer „Eintragen“ drückte, ehe die Liste da war, ließ die App abstürzen. Harry fand
+es, aber kein Test konnte es zeigen, denn die Brücke wartete bei jedem Start, bis geladen war. Frank und Axel verloren
+daran 16 Minuten, der Fund blieb beim Menschen. Mit `app(laedt=True)` und `a.geladen()` behob Frank denselben Fund in
+71 s, im ersten Versuch.
+
+**Was der Berater nicht versprechen darf** (`BL-659`). „Ich möchte meine Liste als Datei speichern und auf einem anderen
+Gerät wieder laden können“ und „Ich möchte, dass mich das Handy mit einer Meldung erinnert“: Beide Male schrieb er ein
+weiteres Paket in den Auftrag, das keine Stufe einbauen kann. Jetzt sagt er es gleich und bietet das Nächstliegende an.
+Weitere Pakete stehen als `BL-660` im Backlog, nach dem ersten Projekt des Owners.
+
+**Die dritte Kaskade: mehrere Listen.** Der Satz des Menschen: „Ich möchte mehrere Listen haben, zum Beispiel Einkauf
+und Arbeit, und zwischen ihnen wechseln können.“ Den Auftrag schrieb wieder das lokale Modell als Berater, in einer
+Antwort (228 s). Es ist die schwerste der drei: Was gespeichert wird, ändert seine Form, und die alte Liste muss mit.
+
+- **Der erste Plan** scheiterte nach 53 Minuten mit Exit 6. Die Vorlage der letzten Stufe stürzte beim Anlegen der
+  zweiten Liste ab („multiple tickers were created“); das Kit las nur das Ende der Ausgabe, wo davon nichts mehr stand,
+  und gab dem Test die Schuld (`BL-661`). Aus derselben Lage kam `plan` danach in siebeneinhalb Minuten zu einer grünen
+  Stufe, mit der Karte, die genau diese Meldung erklärt.
+- **Der zweite** war nach dreizehn Minuten beim Fokus, wo eine leere Antwort alles hätte kosten können (`BL-663`). Er
+  fand selbst, dass beim allerersten Start kein Eingabefeld da war, und richtete es. In der letzten Stufe hielt Claude
+  ihn nach 36 Minuten an: Der Test suchte „Meine ToDOS“ statt „Meine ToDos“, und in der zweiten Runde übernahm das
+  Modell den Schreibfehler in die App (`BL-665`); den Dialog für eine neue Liste hatte es so geflickt, dass er sich nicht
+  mehr schließen ließ (`BL-666`). Zwei Stufen waren im ersten Versuch durchgefallen (`BL-662`): Eine schrieb eine
+  Funktion um, die eine spätere Datei noch so brauchte, eine band eine Datei ein, die es nur in einer Karte gibt. Das
+  waren siebeneinhalb Minuten.
+- **Der dritte**, mit alldem, war nach 26 Minuten fertig, mit allen Tests: der Schnitt in 73 s, fünf Stufen, jede im
+  ersten Versuch, zusammen 378 s (vorher 671 s für vier), der Fokus im ersten Versuch. Vor dem ersten Test fand das Kit
+  einen alten Test, den die neue Hauptseite rot machte, und ließ sie richten (222 s); der letzte Test brauchte eine
+  Runde. Beim Lesen fiel auf, dass der Name der ersten Liste jetzt schon in zwei Vorlagen falsch stand, „Meine ToDOS“,
+  und dass die App seit der ersten Kaskade „To-Da-Einträge“ sagt (`BL-667`). Das Modell schreibt dieses eine Wort fast
+  immer falsch; das Kit richtet es seither in jeder Antwort. In diesem Plan tat Claude es von Hand, vor dem Bau.
+- **Bau und Prüfung** dieser Kaskade liefen beim ersten Commit der Welle noch; ihr Bericht steht unter „Nachweis“.
+
+**Geprüft vor dem Commit**, an einem Klon: beide Suiten zugleich (Kit 2648 grün, rot nur das alte `test_bl173`; Werkbank
+5214 grün). 189 eingebaute Fehler im Kit: Jeden bemerkt ein Test, bis auf einen, der nichts ändert; wo zuerst keiner
+anschlug, kam einer dazu. Dazu zwölf Fehler in Apps, für die App-Probe.
+
+**Nicht gebaut, vermerkt.** Android ist hier weiter nicht gefahren. Die App-Probe sieht nicht, was nur ein Handy kann
+(Kamera, Karten, Meldungen), und nicht, ob die App richtig rechnet oder schön aussieht. Über den Fokus eines Plans
+denkt das Modell weiter rund 150 s; kürzer gefragt, wurde es nicht schneller. Warum eine Runde nötig war, steht
+weiter in keinem Protokoll (`BL-586`).
+
 ## S92a — Was die zweite Kaskade der Generalprobe zeigte (gebaut am 2026-12-27)
 
 Die Todoliste aus S92 bekam eine zweite Kaskade, mit einem Satz, wie ihn ein Mensch sagt: „Zu jeder Aufgabe möchte ich

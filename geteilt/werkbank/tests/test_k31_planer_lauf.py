@@ -1,7 +1,7 @@
 """Abnahme K31, Stufe 19: lauf liest den Auftrag, fragt unter einer Sitzung mit dem 72K nach Schnitt, je Stufe nach
 dem Text und nach dem Fokus, schreibt den Plan daneben und lässt je Stufe den Abnahmetest mit dem 72K schreiben;
-Exit 6 ohne Plan, wenn eine Antwort dreimal nicht in Form ist; ein Code des Testschreibers geht weiter, eine
-Ablehnung wird PlanFalsch. Attrappen für LM Studio und den Testschreiber."""
+Exit 6 ohne Plan, wenn der Schnitt oder eine Stufe dreimal nicht in Form ist; ein Code des Testschreibers geht
+weiter, eine Ablehnung wird PlanFalsch. Attrappen für LM Studio und den Testschreiber."""
 from types import SimpleNamespace
 
 import pytest
@@ -90,10 +90,17 @@ def test_plan_und_tests(projekt):
 
 
 def test_fokus_dreimal_nicht_in_form(projekt):
+    """Seit Welle S93 (Kit-BL-663) scheitert der fertige Plan nicht mehr am Fokus: Er kommt dann aus dem Schnitt."""
     projekt.antworten["fokus"] = "bewusst: nur das\n"
     code, meldung = planer.lauf(projekt.wurzel, ORT)
-    assert code == 6 and meldung.startswith("Fokus nach 3 Versuchen nicht in Form") and "keine Zeile naht:" in meldung
-    assert not (projekt.wurzel / PLAN).exists() and projekt.tests == []
+    assert code == 0, meldung
+    assert [m for m, _ in projekt.anfragen] == [planer.MODELL] * 6, "Schnitt, zwei Stufen, dreimal der Fokus"
+    assert projekt.tests == [(PLAN, 1, planer.MODELL), (PLAN, 2, planer.MODELL)]
+    assert aushaertung.fehler_plan(projekt.wurzel, PLAN) == []
+    plan = (projekt.wurzel / PLAN).read_text(encoding="utf-8")
+    fokus = plan.split(f"{Z}fokus\n", 1)[1].split(Z, 1)[0]
+    assert [z.split(":")[1].strip() for z in fokus.splitlines() if z.startswith("naht:")] == ["eins.f", "a.g"]
+    assert "Der Fokus kommt aus dem Schnitt" in plan and "keine Zeile naht:" in plan, "der Plan sagt, warum"
 
 
 def test_testschreiber_scheitert(projekt, monkeypatch):

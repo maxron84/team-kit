@@ -17,7 +17,7 @@
   `gelesen: json['gelesen'] == null ? null : DateTime.parse(json['gelesen'] as String)`.
 - Eine Kommazahl liest `(json['preis'] as num).toDouble()`: Aus `3` macht `jsonDecode` ein int.
 - Unlesbares nie überschreiben: unter einem zweiten Schlüssel aufheben, dann `FormatException` werfen. Die Seite sagt es
-  dem Menschen und beginnt leer.
+  dem Menschen und beginnt leer; eintragen kann er weiter.
 
 ## Beispiel
 

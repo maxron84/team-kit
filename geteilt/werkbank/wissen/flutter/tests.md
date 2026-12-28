@@ -2,14 +2,14 @@
 
 ## Regel
 
-- Die Tests liegen unter `tests/` und sind pytest, keiner ist in Dart. Die Brücke `tests/flutterbruecke.py` legt das
-  Kit ab; sie startet Dart und die App ohne Handy.
+- Die Tests liegen unter `tests/` und sind pytest, keiner ist in Dart. Die Brücke `tests/flutterbruecke.py` startet Dart
+  und die App ohne Handy.
 - `rufe(datei, name, …)` ruft eine Funktion, eine Konstante oder `Klasse.methode` (das Objekt zuerst). Ein `dict` wird
   zum Objekt, ein Text zum Wert eines `enum`, `date` zu DateTime; zurück kommen dict (`toJson`), Name und
   `"2026-12-24T00:00:00.000"`. Wirft der Code, kommt `DartFehler` („ArgumentError: …“).
 - Eine Klasse, die sich selbst ändert: `r = objekt(datei, "Regal")`, dann `r.dazu("Momo")` und `r.titel`.
-- `with app() as a:` startet die ganze App mit leerem Speicher, `app(gespeichert={…})` mit Daten. Ohne App liest
-  `gespeichert()`, was auf dem Gerät liegt, und `ablegen({…})` legt etwas hin.
+- `with app() as a:` startet die ganze App mit leerem Speicher, `app(gespeichert={…})` mit Daten. Sie hat dann geladen;
+  mit `laedt=True` erst nach `a.geladen()`. Ohne App liest `gespeichert()` das Gerät, `ablegen({…})` legt etwas hin.
   `with zeige(datei, "Widget", name=wert) as a:` zeigt ein Widget; ein Rückruf ist `merker("name")`, seine Aufrufe
   stehen in `a.aufrufe["name"]`, je Aufruf die Liste der Argumente.
 - Tun: `a.druecke(was)`, `a.schalte("Emil")` (der Haken dieser Zeile), `a.waehle_tag(date(2027, 1, 7))` (im offenen
@@ -92,4 +92,4 @@ def test_abbrechen_behaelt_die_ausleihe():
 
 - `subprocess.run(["flutter", "test"])` oder eine `…_test.dart`: Flutter startet die Brücke.
 - `assert "class Ausleihe" in quelltext`: prüft den Text, nicht das Programm.
-- Einen Abnahmetest ändern, damit er grün wird: Er ist der Vertrag; geändert wird der Code.
+- Einen Abnahmetest ändern, damit er grün wird: Er ist der Vertrag.

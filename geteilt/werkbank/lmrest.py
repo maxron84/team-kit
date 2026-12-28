@@ -16,6 +16,7 @@ from pathlib import Path
 import einstellungen
 import meldung
 import strom
+import verschreiber
 
 PAUSE_S = 300
 DENKEN_ENDE = 2000
@@ -311,7 +312,7 @@ def auftrag(url, modell, text, bilder=(), max_tokens=2048, denkstufe="low",
             )
         if not fertig:
             raise AntwortUnbrauchbar("Strom endet ohne [DONE]")
-        ergebnis_text = _bereinige("".join(antwortteile))
+        ergebnis_text = verschreiber.richten(_bereinige("".join(antwortteile)), text)  # Welle S93 (Kit-BL-667)
         erstes = erstes if erstes is not None else ende
         ergebnis = Ergebnis(
             text=ergebnis_text,

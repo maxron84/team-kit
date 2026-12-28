@@ -2,16 +2,15 @@
 
 ## Regel
 
-- Vor allem, was sich nicht zurückholen lässt, fragt die App nach: `showDialog<bool>` mit `AlertDialog`, zwei Knöpfe,
-  die mit `Navigator.pop(context, false)` und `Navigator.pop(context, true)` schließen. Zurück oder ein Tipp daneben
-  liefert `null`: Das heißt nein.
-- Der `context` für `Navigator.pop` ist der aus dem `builder` des Dialogs.
+- Ein Dialog ist immer ein `AlertDialog`, auch in einem eigenen Widget: Er bringt Untergrund, Titel und den Platz für
+  die Knöpfe mit. Nach einem Namen fragt `frageText`, ohne eigenes Widget.
+- Vor allem, was sich nicht zurückholen lässt, fragt die App nach. Zurück oder ein Tipp daneben liefert `null`: Das
+  heißt nein. Der `context` für `Navigator.pop` ist der aus dem `builder` des Dialogs.
 - Nach `await showDialog(…)` und `await Navigator.push(…)` steht zuerst `if (!mounted) return;`, dann `context` oder
   `setState`; außerhalb einer `State`-Klasse `if (!context.mounted) return;`.
-- Eine kurze Meldung ist eine `SnackBar`: `ScaffoldMessenger.of(context).showSnackBar(…)`; sie geht nach vier Sekunden.
-  Mehrere zeigt Flutter nacheinander, darum vorher `clearSnackBars()`.
+- Eine kurze Meldung ist eine `SnackBar` wie in `melde`; sie geht nach vier Sekunden.
 - Was sich zurückholen lässt, fragt nicht, sondern bietet in der Meldung Rückgängig an: `SnackBarAction` setzt die Liste
-  von vorher wieder ein. Mit `action` bleibt die Meldung sonst stehen, bis jemand sie schließt: `persist: false`.
+  von vorher wieder ein. Ohne `persist: false` bliebe die Meldung dann stehen.
 - Eine neue Seite öffnet `Navigator.push(context, MaterialPageRoute<Ausleihe>(builder: (context) => const …Seite()))`;
   `Navigator.pop(context, wert)` schließt sie, `push` liefert `wert`, bei Zurück `null`. Den Pfeil zurück setzt `AppBar`
   selbst.
@@ -20,7 +19,7 @@
 
 ## Beispiel
 
-`src/oberflaeche/fragen.dart`: nachfragen und melden
+`src/oberflaeche/fragen.dart`: nachfragen, nach einem Text fragen und melden
 ```dart
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +28,7 @@ Future<bool> frage(BuildContext context, String titel, String text, {required St
   final antwort = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true, // ein langer Text rollt
       title: Text(titel),
       content: Text(text),
       actions: [
@@ -38,6 +38,29 @@ Future<bool> frage(BuildContext context, String titel, String text, {required St
     ),
   );
   return antwort ?? false;
+}
+
+/// Fragt nach einem Text, etwa einem Namen; null bei Abbrechen, Zurück oder leerem Feld.
+Future<String?> frageText(BuildContext context, String titel, String feld, {required String ja}) async {
+  var text = '';
+  final antwort = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(titel),
+      content: TextField(
+        autofocus: true,
+        decoration: InputDecoration(labelText: feld),
+        onChanged: (neu) => text = neu.trim(),
+        onSubmitted: (_) => Navigator.pop(context, text),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+        FilledButton(onPressed: () => Navigator.pop(context, text), child: Text(ja)),
+      ],
+    ),
+  );
+  return antwort == null || antwort.isEmpty ? null : antwort;
 }
 
 /// Zeigt unten für vier Sekunden einen Satz, auf Wunsch mit einem Knopf, der [zurueck] ruft.
@@ -70,7 +93,8 @@ Future<void> _verlaengern(int i) async {
 
 ## Nicht so
 
+- Im `builder` nur ein `Padding` oder eine `Column` mit einem Feld: „No Material widget found“, die App stürzt beim
+  Öffnen ab. Ein `Material` darum deckt alles zu, und niemand kann abbrechen.
 - `showDialog` oder `showSnackBar` direkt in `initState`: „was called before … initState() completed“, und nie in
   `build`; erst nach dem ersten `await` oder aus einem Knopf.
 - `if (await showDialog<bool>(…))`: lässt sich nicht übersetzen, das Ergebnis kann `null` sein; dahinter `?? false`.
-- `Scaffold.of(context).showSnackBar(…)` und `WillPopScope`: alt; heute `ScaffoldMessenger` und `PopScope`.

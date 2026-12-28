@@ -292,6 +292,34 @@ def naechster_name(name, namen_):
     return nah[0] if len(nah) == 1 else None
 
 
+_IN_ZEICHEN = re.compile(r"\u201e([^\u201e\u201c\u201d\"\n]+)[\u201c\u201d\"]|\"([^\"\n]+)\"|'([^'\n]+)'|`([^`\n]+)`")
+
+
+def schreibweise_richten(test, quelle):
+    """Welle S93 (Kit-BL-665): der Test mit den Texten, wie die Anfrage quelle sie schreibt. Steht dort ein Text in
+    Anführungszeichen, den der Test nur mit anderen Großbuchstaben kennt, war das ein Verschreiber: In der dritten
+    Kaskade der Probe-App hieß die Liste „Meine ToDos“, und der Test suchte zehnmal „Meine ToDOS“. Rot war er damit
+    immer, und ein neuer Test hätte vier Minuten gekostet. Es zählt nur ein ganzer Text, auch in den Anführungszeichen
+    eines JSON. Ganz klein oder ganz groß geschrieben bleibt er, so prüft man Absicht; ebenso, wenn die Anfrage ihn auch
+    so kennt. Liefert (Test, {falsch: richtig})."""
+    try:
+        baum = ast.parse(test)
+    except SyntaxError:
+        return test, {}
+    eigene = "\n".join(k.value for k in ast.walk(baum) if isinstance(k, ast.Constant) and isinstance(k.value, str))
+    ziele = {}
+    for t in {next(x for x in teile if x) for teile in _IN_ZEICHEN.findall(quelle)}:
+        if sum(c.isalpha() for c in t) < 5 or t in eigene:
+            continue
+        for falsch in set(re.findall(rf"(?:^|(?<=[\"'])){re.escape(t)}(?=[\"']|$)", eigene, re.I | re.M)):
+            if falsch not in quelle and falsch not in (t.lower(), t.upper()):
+                ziele.setdefault(falsch, set()).add(t)
+    tausch = {falsch: min(richtig) for falsch, richtig in ziele.items() if len(richtig) == 1}
+    for falsch, richtig in tausch.items():
+        test = test.replace(falsch, richtig)
+    return test, tausch
+
+
 _ZAUN_GANZ = re.compile(r"^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
 
 
@@ -756,13 +784,41 @@ def spuren(wurzel, stufen, tests, rote, dateien=None, frist_s=bausteine.FRIST_SM
     return allein, neu, von
 
 
+# Welle S93 (Kit-BL-661): der Satz der Brücke, wenn die App abstürzt, während ein Test sie bedient (dort
+# flutterbruecke.BEIM_BEDIENEN): Dann liegt es am Code, nie am Test.
+BEIM_BEDIENEN = "das geschah beim Bedienen der App und liegt am Code, nicht am Test"
+_DARAN = "daran, dass die App beim Bedienen abstürzt: "
+
+
+def gekuerzt(ausgabe):
+    """Die letzten AUSGABE_ZEICHEN einer Ausgabe von pytest. Scheitern Tests daran, dass die App abstürzt, während sie
+    sie bedienen, steht dahinter eine Zeile, die sagt, wie viele, mit der ersten Meldung (Welle S93, Kit-BL-661): In
+    der Generalprobe war die Ursache abgeschnitten, und plan hielt den Test für falsch."""
+    zeilen = [z[1:].strip() for z in ausgabe.split("\n") if z.startswith("E ") and BEIM_BEDIENEN in z]
+    schluss = re.findall(r"^.*\b\d+ (?:failed|errors?)\b.* in [\d.]+s\b.*$", ausgabe, re.M)
+    rot = sum(int(n) for n in re.findall(r"\b(\d+) (?:failed|errors?)\b", schluss[-1])) if schluss else 0
+    ende = ausgabe[-AUSGABE_ZEICHEN:]
+    if not zeilen or not rot:
+        return ende
+    wer = ("Jeder rote Test scheitert" if rot <= len(zeilen) else f"1 von {rot} roten Tests scheitert"
+           if len(zeilen) == 1 else f"{len(zeilen)} von {rot} roten Tests scheitern")
+    return f"{ende}\n{wer} {_DARAN}{zeilen[0].split(f'; {BEIM_BEDIENEN}')[0]}\n"
+
+
+def abstuerze(ausgabe):
+    """(ob, nur, Meldung) aus dem, was gekuerzt liefert: ob ein Test daran scheitert, dass die App abstürzt, während er
+    sie bedient, ob es bei jedem roten Test so ist, und die erste Meldung."""
+    m = re.search(rf"^(Jeder|\d+ von \d+) roten? Tests? scheiter[nt]+ {_DARAN}(.*)$", ausgabe, re.M)
+    return (True, m.group(1) == "Jeder", m.group(2)) if m else (False, False, "")
+
+
 def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
     """Der Test einer Stufe gegen die Vorlagen bis zu ihr, in einer Wegwerf-Kopie (K32, bausteine.kopie): stufen ist
     je Stufe (datei, code, neu) in ihrer Folge, jede eingesetzt mit einsetzen; der Test (Text) liegt in der Kopie
     unter ziel. pytest -q ohne Farben und ohne addopts mit dem Interpreter dieses Programms, über bausteine.pruefe
     (Umgebung wie die Abnahme). Liefert (grün, Ausgabe): grün bei Code 0, die Ausgabe höchstens die letzten
-    AUSGABE_ZEICHEN Zeichen; eine Vorlage, die sich nicht einsetzen lässt, ist rot mit dem Grund. In Bash (eine Stufe
-    mit .sh; Welle S11b, BL-404) ist ein Test rot, der eine Umgebungsvariable setzt, die kein Skript liest
+    AUSGABE_ZEICHEN Zeichen (gekuerzt); eine Vorlage, die sich nicht einsetzen lässt, ist rot mit dem Grund. In Bash
+    (eine Stufe mit .sh; Welle S11b, BL-404) ist ein Test rot, der eine Umgebungsvariable setzt, die kein Skript liest
     (bashteile.fremde_variablen), und vor dem Lauf zeigt in jedem Skript der Kopie die Vorgabe jeder Datei-Quelle ins
     Leere (bashteile.ins_leere): So ist ein Test rot, der eine Quelle nicht ersetzt, statt die echte Maschine zu
     lesen. Das Repo unter wurzel bleibt, wie es ist."""
@@ -786,4 +842,4 @@ def gruen(wurzel, stufen, test, ziel, frist_s=bausteine.FRIST_SMOKE_S):
         ziel_pfad.write_text(test, encoding="utf-8", newline="\n")
         code, ausgabe, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short",
                                                   "-p", "no:cacheprovider", "-o", "addopts=", ziel], frist_s)
-    return code == 0, ausgabe[-AUSGABE_ZEICHEN:]
+    return code == 0, gekuerzt(ausgabe)

@@ -37,12 +37,14 @@ import protokoll
 import selbstpruefung
 import testanpassung
 import testdatenbank
+import verschreiber
 import wege
 import wissen
 from modellwahl import MODELL_GROSS
 
 MODELL = MODELL_GROSS
 VERSUCHE = 3
+DENKSTUFE_KNAPP = "low"  # nach einer unbrauchbaren Antwort (fragen, Welle S93, Kit-BL-663)
 STUFEN_HOECHSTENS = 12
 ZAUN = "`" * 3
 KOPF = ("Plan", "Typ", "Auftrag", "Vorbild")
@@ -164,6 +166,7 @@ def auftrag_lesen(wurzel, pfad):
         text = (wurzel / p).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError) as fehler:
         raise PlanFalsch(f"{p} nicht lesbar: {fehler}") from None
+    text = verschreiber.im_projekt(wurzel, text)  # Welle S93 (Kit-BL-667)
     teile = text.split("\n---\n", 1)
     kopf = {}
     for zeile in teile[0].split("\n"):
@@ -1266,6 +1269,47 @@ def fokus_lesen(text, schnitt=None):
     return zeilen
 
 
+NAHT_ZEICHEN = 900  # so viel Text der Umsetzung trägt eine Naht aus dem Schnitt höchstens
+ENTSCHEIDE = "## Entscheide"
+
+
+def _eine_zeile(text, hoechstens=NAHT_ZEICHEN):
+    """Der Text in einer Zeile, ohne Hochkomma (aushaertung.HOCHKOMMA) und höchstens so lang, am Ende eines Satzes
+    gekürzt, wenn es geht."""
+    text = " ".join(text.split())
+    zeichen = "".join(aushaertung.HOCHKOMMA)
+    text = re.sub(rf"(?<=\w)[{zeichen}](?=\w)", "", text)
+    text = re.sub(rf"[{zeichen}]", '"', text)
+    if len(text) > hoechstens:
+        kurz = text[:hoechstens]
+        text = kurz[:kurz.rindex(". ") + 1] if ". " in kurz else kurz.rstrip() + " …"
+    return text
+
+
+def fokus_aus_dem_schnitt(a, schnitt, texte):
+    """Der Fokus ohne das Modell (Welle S93, Kit-BL-663): je Stufe eine Zeile naht: mit ihrer Datei, ihrem ersten Namen
+    und dem Text ihrer Umsetzung, dazu unter bewusst: die Entscheide des Auftrags. _lauf nimmt ihn, wenn keine der
+    VERSUCHE Antworten in Form war. Vorher endete plan dort mit Exit 6, und fertige Stufen, an denen das Modell eine
+    Viertelstunde und länger geschrieben hatte, waren verloren."""
+    endungen = tuple(s.endung for s in wege.SPRACHEN.values())
+    paare = list(zip(schnitt, texte))
+    zeilen = []
+    for s, text in [p for p in paare if p[0]["datei"].endswith(endungen)] or paare:
+        namen = s.get("funktionen") or zaun_namen(text, *_s(_fuer(a.get("sprache", PY), s)))
+        name = next((n for n in namen if re.fullmatch(r"[\w:-]+", n)), "seite")
+        umsetzung = _eine_zeile(text.split(ZAUN, 1)[0].replace("**Umsetzung:**", " "))
+        zeilen.append(f"naht: {Path(s['datei']).stem}.{name}: {umsetzung or _eine_zeile(s['titel'])}")
+    m = re.search(rf"^{ENTSCHEIDE}[^\n]*\n(.*?)(?=^## |\Z)", a.get("rumpf", ""), re.MULTILINE | re.DOTALL)
+    entscheide = _eine_zeile(re.sub(r"^\s*[-*+]\s+", "", m.group(1), flags=re.MULTILINE), 2 * NAHT_ZEICHEN) if m else ""
+    return zeilen + ([f"bewusst: {entscheide}"] if entscheide else [])
+
+
+def fokus_annahme(gruende):
+    """Die Annahme im Plan, wenn der Fokus aus dem Schnitt kommt (fokus_aus_dem_schnitt)."""
+    return (f"- Der Fokus kommt aus dem Schnitt und den Texten der Stufen: In {VERSUCHE} Versuchen schrieb das Modell "
+            f"keinen in Form, zuletzt: {_eine_zeile('; '.join(gruende), 300)} (Kit-BL-663).\n")
+
+
 # Welle S91 (Kit-BL-638): eine Adresse des Programms im Auftrag, etwa `/bearbeiten.php?id={id}`, und der Punkt der
 # Schnittstelle zu einer Datei
 _ADRESSE_SEITE = re.compile(r"`(/[^`\s]+)`")
@@ -1637,8 +1681,10 @@ SCHNITT_FLUTTER = ("Du bist der Architekt eines Flutter-Projekts: eine App in Da
                    "das sie startet.\n"
                    "- Nach jeder Stufe läuft die App noch: Bekommt ein Widget, eine Klasse oder eine Funktion, die es "
                    "schon gibt, einen neuen Parameter, hat er eine Vorgabe oder darf null sein; eine spätere Stufe "
-                   "gibt ihn mit. Gibt ein Widget über einen Rückruf mehr mit als bisher, hat jede Datei, die ihn "
-                   "übergibt, danach ihre eigene Stufe (Kit-BL-654).\n"
+                   "gibt ihn mit. Nimmt oder liefert eine Funktion, die schon jemand ruft, etwas anderes, bleibt sie, "
+                   "und die neue bekommt einen eigenen Namen, neben lade etwa ladeListen (Kit-BL-662). Gibt ein Widget "
+                   "über einen Rückruf mehr mit als bisher, hat jede Datei, die ihn übergibt, danach ihre eigene Stufe "
+                   "(Kit-BL-654).\n"
                    "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 6 Stufen; eine einzige Stufe nur, wenn "
                    "er nur eine kleine Änderung verlangt (Kit-BL-457).\n"
                    "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst. "
@@ -1744,6 +1790,17 @@ def vorgaben(sprache=PY, wurzel=None):
     return {was: wissen.mit_praefix(text, praefix) for was, text in werte.items()}
 
 
+# Welle S93 (Kit-BL-661): In der Generalprobe stürzte die App beim Anlegen der zweiten Liste ab. Das Urteil hieß Test,
+# und in zwei Runden, zusammen 22 Minuten, fand der Testschreiber keinen, der daran vorbeikommt; dann hielt plan an.
+NIE_DER_TEST = ("Die App stürzt ab, während der Test sie bedient. Kein Handgriff eines Menschen darf das: Der Fehler "
+                "steht im Code, und der Test bleibt, wie er ist. Das Urteil ist Vorlage, mit dem ganzen neuen Text der "
+                "Stufe.")
+
+SCHON_VERSUCHT = ("\n=== SCHON VERSUCHT ===\nIn der Runde davor hieß das Urteil Test: {grund}\nDer Testschreiber fand "
+                  "danach keinen Test, der gegen die Vorlage grün ist, zuletzt: {rot}\nPrüf darum, ob an dieser Stelle "
+                  "die Vorlage dem Auftrag widerspricht.\n")
+
+
 def runde_lesen(text, neu=True, sprache=PY):
     """Die Antwort einer Runde der Selbstprüfung (K32): (urteil, grund, vorlage). Die erste Zeile mit Inhalt ist
     Urteil: Vorlage oder Urteil: Test (auch fett), die nächste Grund: mit Text; bei Vorlage ist vorlage der Rest
@@ -1803,21 +1860,57 @@ def _wissen(a, s):
         raise PlanFalsch(f"wissen: {e}") from None
 
 
+# Welle S93 (Kit-BL-662): In beiden Proben der dritten Kaskade in Flutter fiel die Stufe, die lade und speichere auf
+# mehrere Listen umstellt, im ersten Versuch durch: Die Seite ruft beide, ihre Stufe kommt erst zwei später, und in der
+# Anfrage stand davon nichts. Der zweite Versuch dachte dann über drei Minuten nach.
+NUTZER = ("\n=== WER DAS SCHON NUTZT ===\nDiese Zeilen ändert erst eine spätere Stufe oder keine. Nach dieser Stufe "
+          "laufen sie so weiter, wie sie sind:\n{stellen}\nEin neuer Parameter hat darum eine Vorgabe oder darf null "
+          "sein. Nimmt oder liefert eine Funktion jetzt etwas anderes, bleibt die alte unverändert stehen, und die "
+          "neue kommt unter einem eigenen Namen dazu, neben lade etwa ladeListen; die spätere Stufe nimmt dann die "
+          "neue.\n")
+NUTZER_ZEILEN = 12
+
+
+def _nutzer(wurzel, schnitt, texte, s):
+    """NUTZER mit den Zeilen anderer Dateien der App in Flutter, die etwas nutzen, was die Stufe s ändert, auf dem Stand
+    nach den Stufen davor (stand_vor), höchstens NUTZER_ZEILEN; leer bei einer neuen Datei und ohne solche Zeilen. Ein
+    Name nur als Typ zählt nicht (TodoListe? _liste): Er übersteht die Änderung."""
+    if s["neu"]:
+        return ""
+    stand = {p.relative_to(wurzel).as_posix(): p.read_text(encoding="utf-8", errors="replace")
+             for p in sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.dart"))}
+    stand.update(stand_vor(wurzel, schnitt, texte, s["nr"]))
+    namen = [n for n in dartteile.code_namen(stand.get(s["datei"], "")) if n in s["funktionen"]]
+    if not namen:
+        return ""
+    nutzt = re.compile(rf"\b(?:{'|'.join(map(re.escape, namen))})\b(?!\s*[?>]|\s+\w)")
+    spaeter = {t["datei"]: f"Stufe {t['nr']}" for t in reversed(schnitt[s["nr"]:]) if not t["neu"]}
+    stellen = []
+    for datei, text in stand.items():
+        if datei != s["datei"]:
+            zeilen = text.split("\n")
+            stellen += [f"{datei} ({spaeter.get(datei, 'keine Stufe danach')}), Zeile {nr}: {zeilen[nr - 1].strip()}"
+                        for nr, z in enumerate(dartteile.maske(text).split("\n"), 1) if nutzt.search(z)]
+    return NUTZER.format(stellen="\n".join(stellen[:NUTZER_ZEILEN])) if stellen else ""
+
+
 def anfrage_vorlage(a, wurzel, schnitt, texte, s):
     """Die Anfrage nach dem Text der Stufe s: VORLAGE, die Karten zur Stufe (_wissen, wissen.abschnitt; Welle S9a), der
-    Auftrag, der Schnitt, diese Stufe, die Texte der früheren Stufen und die Dateien aus dem Auftrag ganz, dazu die
-    Datei der Stufe, wenn es sie unter wurzel gibt. Vorgabe und Karten nennen die Ordner des Projekts (_mit_ordnern).
-    Passt sie mit den Karten nicht ins Fenster von MODELL, fällt die
-    letzte Karte weg, dann die nächste, und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt. Was die
-    Beispiele der Karten einbinden und weder das Projekt noch eine Stufe bis s hat, nennt ein Satz (wissen.fremde; Welle
-    S92a, Kit-BL-652)."""
+    Auftrag, der Schnitt, diese Stufe, in Flutter wer das schon nutzt (_nutzer; Welle S93), die Texte der früheren
+    Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei der Stufe, wenn es sie unter wurzel gibt. Vorgabe und
+    Karten nennen die Ordner des Projekts (_mit_ordnern). Passt sie mit den Karten nicht ins Fenster von MODELL, fällt
+    die letzte Karte weg, dann die nächste, und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt. Was
+    die Beispiele der Karten einbinden und weder das Projekt noch eine Stufe bis s hat, nennt ein Satz (wissen.fremde;
+    Welle S92a, Kit-BL-652)."""
     dateien = list(a["dateien"])
     if not s["neu"] and s["datei"] not in dateien and (Path(wurzel) / s["datei"]).is_file():
         dateien.append(s["datei"])
     sprache = a.get("sprache", PY)
     vorgabe, praefix = _mit_ordnern(vorgaben(sprache, wurzel)["vorlage"]), wissen.praefix(wurzel)
+    nutzer = _nutzer(wurzel, schnitt, texte, s) if sprache.name == "flutter" else ""
     rest = (f"\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
-            f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
+            f"\n=== DIESE STUFE ===\n{schnitt_text([s])}{nutzer}"
+            f"\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
             f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}")
     karten = _wissen(a, s)
     gewaehlt = len(karten)
@@ -1852,6 +1945,20 @@ def anfrage_fokus(a, schnitt, texte):
                   f"\n=== STUFEN ===\n{_stufen_text(schnitt, texte)}", "Fokus")
 
 
+def _zum_absturz(a, wurzel, ausgabe):
+    """Was eine Runde zu einem Absturz der App wissen muss (Welle S93, Kit-BL-661): NIE_DER_TEST und die erste Karte,
+    die seine Meldung zitiert (wissen.zum_fehler); ohne Absturz leer."""
+    absturz, _, meldung = selbstpruefung.abstuerze(ausgabe)
+    if not absturz:
+        return ""
+    sprache = a.get("sprache", PY).name
+    try:
+        karten = wissen.zum_fehler(sprache, meldung)[:1]
+    except wissen.WissenFalsch:
+        karten = []
+    return f"\n=== DAS URTEIL ===\n{NIE_DER_TEST}\n{wissen.abschnitt(karten, sprache, wissen.praefix(wurzel))}\n"
+
+
 def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
     """Die Anfrage einer Runde der Selbstprüfung für die Stufe s (K32): RUNDE, der Auftrag, der Schnitt, diese Stufe,
     die Texte der früheren Stufen, ihr Text, ihr Test, die rote Ausgabe und die Dateien wie bei anfrage_vorlage.
@@ -1864,8 +1971,8 @@ def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
                   f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== TEST ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
-                  f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}",
-                  f"Runde Stufe {s['nr']}")
+                  f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n{_zum_absturz(a, wurzel, ausgabe)}=== DATEIEN ===\n"
+                  f"{stuecke(wurzel, dateien)}", f"Runde Stufe {s['nr']}")
 
 
 def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
@@ -1881,8 +1988,8 @@ def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
                   f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== DER TEST VON STUFE {k} ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
-                  f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n=== DATEIEN ===\n{stuecke(wurzel, dateien)}",
-                  f"Runde Stufe {s['nr']}")
+                  f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n{_zum_absturz(a, wurzel, ausgabe)}=== DATEIEN ===\n"
+                  f"{stuecke(wurzel, dateien)}", f"Runde Stufe {s['nr']}")
 
 
 def abnahme_pfad(n, nr):
@@ -2577,6 +2684,8 @@ def plan_text(a, schnitt, texte, fokus):
                  + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
     teile.append(_wissen_annahme(a, schnitt))
+    if a.get("fokus_grund"):
+        teile.append(fokus_annahme(a["fokus_grund"]))
     if any(s.get("mit") for s in schnitt):
         teile.append(nachzug_annahme(schnitt))
     if a.get("entfallen"):
@@ -2618,24 +2727,24 @@ def _zeile(notizen, quelle, versuch, erg, sekunden, fehler):
                         erzeugen_s=getattr(erg, "erzeugen_s", None))
 
 
-def fragen(url, anfrage, lesen, notizen, quelle):
+def fragen(url, anfrage, lesen, notizen, quelle, denkstufe="medium"):
     """Bis zu VERSUCHE Anfragen an MODELL (Denkstufe medium), bis lesen(Antwort) ohne NichtInForm durchgeht; jede
     weitere mit dem vorigen Text und den Fehlern (abschluss.wiederholung_menschen). Eine unbrauchbare Antwort
-    (lmrest.AntwortUnbrauchbar) zählt als Versuch. Je Anfrage eine Zeile im Protokoll (_zeile). Liefert (Wert,
-    Fehler); Wert None, wenn keine Antwort in Form war. lmrest.ServerNichtErreichbar wird an den Aufrufer
-    weitergereicht."""
+    (lmrest.AntwortUnbrauchbar) zählt als Versuch; danach gilt DENKSTUFE_KNAPP, wie beim Testschreiber und beim Bau
+    (Welle S93, Kit-BL-663). Je Anfrage eine Zeile im Protokoll (_zeile). Liefert (Wert, Fehler); Wert None, wenn
+    keine Antwort in Form war. lmrest.ServerNichtErreichbar wird an den Aufrufer weitergereicht."""
     meldung, fehler = anfrage, []
     for versuch in range(1, VERSUCHE + 1):
         t0, erg, antwort = time.monotonic(), None, ""
         try:
             erg = openrouter.auftrag(url, MODELL, meldung, max_tokens=bauauftrag.max_tokens(meldung, MODELL),
-                                 denkstufe="medium")
+                                 denkstufe=denkstufe)
             antwort = erg.text
             wert = lesen(antwort)
         except lmrest.ServerNichtErreichbar:
             raise
         except lmrest.AntwortUnbrauchbar as e:
-            erg, fehler = getattr(e, "ergebnis", None), [f"Antwort unbrauchbar: {e}"]
+            erg, fehler, denkstufe = getattr(e, "ergebnis", None), [f"Antwort unbrauchbar: {e}"], DENKSTUFE_KNAPP
         except NichtInForm as e:
             fehler = [str(e)]
         else:
@@ -2824,8 +2933,11 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
     mehr, Grund rot nach den Runden und die letzte Zeile der Ausgabe mit FAILED oder ERROR am Anfang, sonst ihre
     letzte Zeile; sonst der Code des Testschreibers außer 6 und 7. texte ändert sich an Ort und Stelle; PlanFalsch,
     wenn der Testschreiber die Stufe ablehnt. Erklärt ablauf_fehler den roten Test (Welle S13a, BL-410), fragt keine
-    Runde: Das Urteil ist Test, der Grund ist dessen Satz, und die Runde zählt."""
-    i, wurzel = s["nr"] - 1, Path(wurzel)
+    Runde: Das Urteil ist Test, der Grund ist dessen Satz, und die Runde zählt. Stürzt die App ab, während der Test sie
+    bedient (selbstpruefung.abstuerze; Welle S93, Kit-BL-661), ist das Urteil Vorlage, die erste Runde dafür kommt
+    dazu, und ein neuer Test, der nur daran scheitert, gilt. Fand der Testschreiber in einer Runde keinen Test, der
+    grün wird, sagt die nächste das (SCHON_VERSUCHT): Dieselbe Frage bekäme sonst dieselbe Antwort."""
+    i, wurzel, dazu, versucht = s["nr"] - 1, Path(wurzel), False, ""
     while True:
         gruen, ausgabe, test = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"])
         frueher = pruefe_frueher(wurzel, a["plan"], schnitt, texte, s["nr"]) if gruen else None
@@ -2834,14 +2946,18 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
         k = s["nr"] if frueher is None else frueher[0]
         if frueher is not None:
             ausgabe, test = frueher[1], frueher[2]
-        if rest[s["nr"]] <= 0:
+        absturz = selbstpruefung.abstuerze(ausgabe)[0]
+        if rest[s["nr"]] <= 0 and (dazu or not absturz):
             zeilen = [z for z in ausgabe.strip().split("\n") if z.strip()] or ["rot"]
             zeile = next((z for z in reversed(zeilen) if z.startswith(("FAILED", "ERROR"))), zeilen[-1])
             wo = "" if frueher is None else f" (der Test von Stufe {k})"
             # Welle S47 (Kit-BL-497): Kürzt pytest die Zeile („ - ...“), sagt der Kern der Ausgabe, woran
             woran = _woran(ausgabe, VORAB_KERN) if zeile.rstrip().endswith("...") or len(zeile) > 200 else ""
             return 6, f"rot nach den Runden{wo}: {zeile[:200]}" + (f"; woran: {woran}" if woran else "")
-        rest[s["nr"]] -= 1
+        if absturz and not dazu:
+            dazu = True
+        else:
+            rest[s["nr"]] -= 1
         # Welle S13a (BL-410): einen Grund, den das Programm selbst erkennt, urteilt keine Runde; im vierten Plan in
         # Bash schrieben zwei Runden die falsche Seite neu
         mechanisch = ablauf_fehler(schnitt, texte, k, test)
@@ -2849,12 +2965,14 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             antwort = ("Test", mechanisch, None)
         else:
             anfrage = (anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe) if frueher is None
-                       else anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe))
+                       else anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe)) + versucht
             sp = _fuer(a.get("sprache", PY), s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
             with openrouter.sitzung(url, wurzel) as sitzung:
                 sitzung.modell(MODELL)
                 def runde(t, sp=sp):
                     gelesen = runde_lesen(t, s["neu"], *_s(sp))
+                    if absturz and gelesen[0] == "Test":
+                        raise NichtInForm(NIE_DER_TEST)
                     mit_tabellen(wurzel, a, schnitt, texte, s, gelesen[2])  # Welle S90 (Kit-BL-626)
                     return gelesen
                 antwort, _ = fragen(url, anfrage, runde, notizen,
@@ -2867,6 +2985,7 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
             continue
         quelle = wurzel / bauauftrag.lies(wurzel, a["plan"], k).abnahme[0].quelle
+        rote = []  # woran der letzte neue Test scheiterte
         if frueher is None:
             zusatz = (f"=== DER ALTE TEST WAR FALSCH ===\nGrund: {grund}\n\n{bauauftrag.umzaeunen(test, 'python')}\n"
                       f"=== ROT GEGEN DIE VORLAGEN ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
@@ -2874,7 +2993,9 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             def pruefen(t):
                 # Welle S12a: mit dem Kern der roten Ausgabe, sonst rät der Testschreiber
                 gruen, rot, _ = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"], t)
-                return [] if gruen else [f"gegen die Vorlagen rot: {_rot_kern(rot)}"]
+                gilt = gruen or selbstpruefung.abstuerze(rot)[1]
+                rote[:] = [] if gilt else [f"gegen die Vorlagen rot: {_rot_kern(rot)}"]
+                return list(rote)
         else:
             hinweis = ablauf_hinweis(schnitt, texte, k)  # Welle S12a, seit S13a auch für einen Platzhalter
             zusatz = (f"=== DER TEST IST GEGEN EINE SPÄTERE STUFE ROT ===\nGrund: {grund}\nStufe {s['nr']} ändert, "
@@ -2888,7 +3009,9 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
                 gruen, rot, _ = pruefe_stufe(wurzel, a["plan"], schnitt, texte, k, t)
                 if gruen:
                     gruen, rot = _gruen_bis(wurzel, a["plan"], schnitt, texte, k, s["nr"], t)
-                return [] if gruen else [f"gegen die Vorlagen bis Stufe {s['nr']} rot: {_rot_kern(rot)}"]
+                gilt = gruen or selbstpruefung.abstuerze(rot)[1]
+                rote[:] = [] if gilt else [f"gegen die Vorlagen bis Stufe {s['nr']} rot: {_rot_kern(rot)}"]
+                return list(rote)
         quelle.unlink()
         try:
             erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], k, zusatz=zusatz, modell=MODELL, pruefen=pruefen,
@@ -2896,8 +3019,10 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
         except bauauftrag.AuftragFalsch as e:
             quelle.write_text(test, encoding="utf-8", newline="\n")
             raise PlanFalsch(f"Abnahmetest Stufe {k}: {e}") from None
+        versucht = ""
         if erg["code"] != 0:
             quelle.write_text(test, encoding="utf-8", newline="\n")
+            versucht = SCHON_VERSUCHT.format(grund=grund, rot="; ".join(rote or erg["fehler"]))
         if erg["code"] not in (0, 6, 7):
             return erg["code"], f"Testschreiber Code {erg['code']}: {'; '.join(erg['fehler'])}"
 
@@ -3218,8 +3343,8 @@ def _lauf(wurzel, a, url, notizen, stand):
             return 6, f"Wortlaut nach {RUNDEN} Runden nicht in den Vorlagen: {'; '.join(fehlt)}"
         fokus, fehler = fragen(url, anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
                                notizen, f"{a['plan']}#fokus")
-        if fokus is None:
-            return 6, f"Fokus nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
+        if fokus is None:  # Welle S93 (Kit-BL-663): Die Stufen sind fertig, daran scheitert der Plan nicht mehr
+            fokus, a["fokus_grund"] = fokus_aus_dem_schnitt(a, schnitt, texte), fehler
         fokus = mit_adressen(fokus, a["text"])  # Welle S91 (Kit-BL-638)
     with open(wurzel / a["plan"], "x", encoding="utf-8", newline="\n") as f:
         f.write(plan_text(a, schnitt, texte, fokus))
@@ -3282,7 +3407,8 @@ def lauf(wurzel, auftrag):
     den Ordner des Auftrags (exklusiv), danach je Stufe den Abnahmetest mit abnahmetest.abnahme_lokal und MODELL und
     prüft ihn gegen die Vorlagen (selbst); jede Stufe hat RUNDEN Runden für Wortlaut und Selbstprüfung zusammen. Je
     Anfrage eine Zeile im Protokoll unter WERKBANK_NOTIZEN (Vorgabe notizen). Liefert (Exit-Code, Meldung): 0 Plan
-    und Tests geschrieben, jede Stufe gegen ihren Test grün; 6 eine Antwort nach VERSUCHE Versuchen nicht in Form
+    und Tests geschrieben, jede Stufe gegen ihren Test grün; 6 der Schnitt oder eine Stufe nach VERSUCHE Versuchen
+    nicht in Form (am Fokus scheitert er seit Welle S93 nicht mehr, fokus_aus_dem_schnitt, Kit-BL-663)
     oder ein Text der Schnittstelle fehlt nach den Runden, dann ist nichts geschrieben, oder eine Stufe ist nach den
     Runden rot, dann steht der Plan; sonst der Code des Testschreibers, der Plan steht dann. Wirft PlanFalsch (auch,
     wenn der Testschreiber die Stufe ablehnt oder ein Abnahmetest fehlt), lmsteuerung.LmStudioFehler,

@@ -794,6 +794,14 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   eigenen Stufe nicht übersetzen. `bau` zieht die eine Zeile dann selbst nach, mit dem
   Kommentar `/* neuer Wert, noch ungenutzt */`; der Commit der Stufe trägt auch diese
   Datei. Nach der Stufe der Seite steht der Kommentar nirgends mehr.
+- **Das Kit bedient selbst, was gebaut ist** (Wellen S90 und S93), als ersten Schritt
+  von Harry und nach jedem Frank-Fix, ohne Modell. In PHP ruft es jede Seite auf, mit
+  extremen Eingaben und ohne Datenbank. Eine App in Flutter bedient es auf unsichtbaren
+  Handys, auch bevor sie ihre Daten geladen hat und mit Daten, die sie nicht lesen kann.
+  Je Ursache entsteht ein Fund mit einem Test des Kits. Von Hand: `{{PYTHON}}
+  team/werkbank/werkbank.py absturzprobe`. Der Berater bekommt das Ergebnis in Stücken,
+  denn Cline beendet jeden seiner Befehle nach 30 Sekunden (Exit 7: läuft noch, derselbe
+  Befehl noch einmal).
 - **Ihre Tests** laufen nach den Team-Tests, in einem eigenen Lauf:
   `{{RUF}}team-test{{ENDUNG}}` ohne weitere Argumente fährt beide; einzeln
   `{{PYTHON}} -m pytest team/werkbank/tests`.

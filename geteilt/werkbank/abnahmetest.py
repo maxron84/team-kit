@@ -9,12 +9,14 @@ from pathlib import Path
 
 import bashteile
 import bauauftrag
+import brueckennamen
 import dienstfelder
 import lmsteuerung
 import lmrest
 import openrouter
 import kitpfade
 import protokoll
+import selbstpruefung
 import wege
 import wissen
 
@@ -176,9 +178,12 @@ REGELN_FLUTTER = ("- Der Code ist Dart mit Flutter unter src/: Daten und Regeln 
                   "a.stil(\"Milch\")[\"durchgestrichen\"], a.feld(\"Neue Aufgabe\") den Text im Feld, "
                   "a.fehler(\"Neue Aufgabe\") die Meldung unter diesem Feld (ohne None), a.bestaetige() drückt die "
                   "Taste Fertig, a.aktiv(\"Speichern\") sagt, ob man es drücken kann, a.wische(\"links\", \"Milch\"), "
-                  "a.ziehe(\"Milch\", auf=\"Brot\") sortiert um, a.zurueck(), a.neustart(). Einen Tag im Kalender "
+                  "a.ziehe(\"Milch\", auf=\"Brot\") sortiert um, a.zurueck(), a.neustart(), a.kopiert() liefert den "
+                  "Text, den die App zuletzt in die Zwischenablage legte. Einen Tag im Kalender "
                   "wählt er so: erst den Knopf drücken, der ihn öffnet, dann a.waehle_tag(date(2027, 1, 7)); das "
-                  "blättert und drückt OK von selbst. Reagiert auf a.druecke "
+                  "blättert und drückt OK von selbst. In app() und nach a.neustart() hat die App immer schon geladen; "
+                  "was gilt, solange sie noch lädt, prüft with app(laedt=True) as a: oder a.neustart(laedt=True), und "
+                  "a.geladen() lässt sie fertig laden. Reagiert auf a.druecke "
                   "nichts, ist der Test rot. Was keiner dieser Aufrufe sieht, etwa ein Balken, ein Bild oder eine "
                   "Bewegung, prüft er nicht.\n"
                   "- Einen Baustein nennt er mit seinem ganzen Text, Zeichen für Zeichen aus der Aufgabe; einen Teil "
@@ -838,12 +843,14 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         summen["versuche"] += 1
         leer = 0
         test = ohne_paket(test_text(antwort))  # Welle S61 (Kit-BL-547)
+        test, _ = selbstpruefung.schreibweise_richten(test, anfrage)  # Welle S93 (Kit-BL-665)
         if wurzel is not None:  # Welle S63 (Kit-BL-550): ohne pythonpath im Projekt setzt der Test den Pfad selbst
             test = mit_suchpfad(test, wurzel, _testdatei(anfrage))
         fehler = [syntax_satz(test) if f == "Syntax" else f for f in testfehler(test)]  # Welle S47 (Kit-BL-498)
 
         if not fehler and wurzel is not None:
-            fehler = importfehler(test, wurzel, neu)
+            test, falsche = brueckennamen.richten(test, wurzel)  # Welle S93 (Kit-BL-661)
+            fehler = importfehler(test, wurzel, neu) + falsche
 
         if not fehler and wurzel is not None:  # Welle S69 (Kit-BL-566): keine erfundenen Felder eines Dienstes
             fehler = dienstfelder.fehler(test, wurzel)

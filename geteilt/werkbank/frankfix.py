@@ -85,6 +85,7 @@ import frank
 import handabnahme
 import kitpfade
 import sweep
+import verschreiber
 import zusagen
 
 DATEI = "frankfix.md"
@@ -244,7 +245,7 @@ def quelle(wurzel, eintrag):
                              "Test. Schreib den Text in „…“ dazu, etwa „Der Betrag ist zu groß.“, committe und sag "
                              "ihn dem Menschen (Kit-BL-625)")
     if eintrag["art"] == "block":
-        return eintrag["block"], "mensch"
+        return verschreiber.im_projekt(wurzel, eintrag["block"]), "mensch"  # Welle S93 (Kit-BL-667)
     notiz = Path(eintrag["notiz"])
     ort = notiz_pfad(wurzel, notiz)
     try:

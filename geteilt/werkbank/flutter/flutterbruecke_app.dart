@@ -41,6 +41,11 @@ class Teile {
   final void Function(Map<String, Object> werte)? speicherSetzen;
   final void Function()? speicherNeuLesen;
   final Future<Map<String, Object?>> Function()? speicherLesen;
+
+  /// Ab jetzt antwortet der Speicher nicht, bis ladenWeiter kommt; das sagt, wie oft ihn die App bis dahin fragte, oder
+  /// null, wenn er ohnehin antwortet.
+  final void Function()? ladenHalten;
+  final int? Function()? ladenWeiter;
   const Teile({
     required this.stuecke,
     required this.typen,
@@ -48,6 +53,8 @@ class Teile {
     this.speicherSetzen,
     this.speicherNeuLesen,
     this.speicherLesen,
+    this.ladenHalten,
+    this.ladenWeiter,
   });
 }
 
@@ -238,7 +245,22 @@ class _Sitzung {
   final Teile teile;
   final List<Map<String, Object?>> fehler = [];
   void Function()? _beginn;
-  _Sitzung(this.tester, this.teile);
+  String? kopiert; // was in der Zwischenablage liegt
+  bool unrein = false; // eine App ließ sich nicht beenden, Reste davon hängen noch im Prozess
+
+  _Sitzung(this.tester, this.teile) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (ruf) async {
+      switch (ruf.method) {
+        case 'Clipboard.setData':
+          kopiert = (ruf.arguments as Map)['text'] as String?;
+        case 'Clipboard.getData':
+          return kopiert == null ? null : {'text': kopiert};
+        case 'Clipboard.hasStrings':
+          return {'value': kopiert?.isNotEmpty ?? false};
+      }
+      return null;
+    });
+  }
 
   void groesse(num breite, num hoehe) {
     tester.view.devicePixelRatio = _dichte;
@@ -252,6 +274,16 @@ class _Sitzung {
   /// Auf dem Handy nimmt die Tastatur den unteren Teil des Bildschirms: Was dann nicht mehr passt, läuft über.
   void _tastaturAuf(bool auf) =>
       tester.view.viewInsets = FakeViewPadding(bottom: auf ? _tastatur * _dichte : 0);
+
+  /// Nimmt der App jemand die Tastatur weg (ein Dialog, eine neue Seite), ist sie auch auf dem Handy zu. Was nur in dem
+  /// Augenblick davor nicht passte, sieht kein Mensch.
+  Future<void> tastaturNachsehen() async {
+    if (!_mitTastatur || tester.testTextInput.isVisible) return;
+    _tastaturAuf(false);
+    await ruhe(still: 1);
+    final voll = _alle().any((e) => e.renderObject?.toStringShort().endsWith('OVERFLOWING') ?? false);
+    if (!voll) fehler.removeWhere((f) => f['art'] == 'Ueberlauf');
+  }
 
   /// Warten wie ein Mensch: echte Zeit für Dateien, Bildzeit für Bewegungen, bis zweimal nacheinander nichts mehr
   /// läuft. false, wenn es nach 60 Runden noch läuft (etwa eine Ladeanzeige).
@@ -267,7 +299,7 @@ class _Sitzung {
   }
 
   void _melde(Object e, StackTrace? s, {String wo = ''}) {
-    fehler.add({'art': '${e.runtimeType}', 'text': _text(e), 'ort': _ort('$s') ?? wo});
+    fehler.add({'art': '${e.runtimeType}', 'text': _text(e), 'ort': _ort('$s') ?? wo, 'dateien': _dateien('$s')});
   }
 
   void _meldeFlutter(FlutterErrorDetails d) {
@@ -282,8 +314,14 @@ class _Sitzung {
       'art': text.contains('overflowed by') ? 'Ueberlauf' : '${d.exception.runtimeType}',
       'text': text,
       'ort': _ort('${d.stack}') ?? (ort == null ? '' : 'src/${ort.group(1)}:${ort.group(2)}'),
+      'dateien': {..._dateien('${d.stack}'), if (ort != null) 'src/${ort.group(1)}'}.toList(),
     });
   }
+
+  /// Die Dateien des Projekts, durch die der Aufruf ging, die innerste zuerst.
+  List<String> _dateien(String stapel) => {
+    for (final m in RegExp('package:$paket/([^:)]+):').allMatches(stapel)) 'src/${m.group(1)}',
+  }.toList();
 
   String? _ort(String stapel) {
     final m = RegExp('package:$paket/([^:)]+):(\\d+)').firstMatch(stapel);
@@ -535,8 +573,9 @@ class _Sitzung {
   }
 
   /// Der eine Baustein, den der Test meint. Ist er nicht zu sehen, schließt die Tastatur; dann rollt die Liste wie
-  /// unter dem Finger eines Menschen.
-  Future<Element> _ziel(String was, String? bei, int? nr) async {
+  /// unter dem Finger eines Menschen. druecken: Steht derselbe Name auch in einer Überschrift, ist der gemeint, der auf
+  /// das Drücken antwortet, etwa der Reiter.
+  Future<Element> _ziel(String was, String? bei, int? nr, {bool druecken = false}) async {
     List<Element> da() => [
       for (final e in bei == null ? _passend(was) : _inDerZeile(_passend(was), bei))
         if (_sichtbar(e)) e,
@@ -562,11 +601,18 @@ class _Sitzung {
       }
       return liste[nr];
     }
+    if (druecken && liste.length > 1) liste = _dieAntworten(liste);
     if (liste.length > 1) {
       final wo = bei == null ? '' : ' bei „$bei“';
       throw Aufruf('„$was“ gibt es$wo ${liste.length}-mal; sag mit bei="<Text in derselben Zeile>" oder nr=0, welche');
     }
     return liste.single;
+  }
+
+  /// Der eine Baustein, der auf das Drücken antwortet, sonst alle.
+  List<Element> _dieAntworten(List<Element> liste) {
+    final raus = [for (final e in liste) if (_reagiert(_rechteck(e)!.center)) e];
+    return raus.length == 1 ? raus : liste;
   }
 
   Future<void> _rollen(bool Function() fertig) async {
@@ -726,32 +772,94 @@ class _Sitzung {
     };
   }
 
-  /// Alles, was man bedienen kann: Knöpfe und Tippflächen mit ihrem Namen, Felder mit ihrer Beschriftung.
+  /// Der wievielte sichtbare Baustein dieses Namens er ist (nr, wie _ziel zählt); null, wenn es nur ihn gibt oder nur
+  /// er auf das Drücken antwortet. bekannt: die Bausteine der Namen, die schon gesucht sind.
+  int? _nrVon(Element e, String name, Map<String, List<Element>> bekannt, {bool druecken = false}) {
+    final gleiche = bekannt[name] ??= [for (final x in _passend(name)) if (_sichtbar(x)) x]
+      ..sort((a, b) => (_rechteck(a)!.center.dy - _rechteck(b)!.center.dy).sign.toInt());
+    if (gleiche.length < 2 || druecken && _dieAntworten(gleiche).length == 1) return null;
+    bool enthaelt(Element innen, Element aussen) => _ueber(innen, (a) => identical(a, aussen)) != null;
+    final nr = gleiche.indexWhere((x) => identical(x, e) || enthaelt(x, e) || enthaelt(e, x));
+    return nr < 0 ? null : nr;
+  }
+
+  /// Alles, was man bedienen kann, je Eintrag art, name und nr: feld, knopf (auch eine Fläche zum Tippen oder ein
+  /// Menü), haken (auch ein Schalter), wischbar und ziehbar (eine Zeile) und kalender. Eine Meldung am unteren Rand
+  /// zählt nur mit ihrem Knopf.
   List<Map<String, Object?>> bedienbar() {
     final raus = <Map<String, Object?>>[];
     final gesehen = <Offset>{};
+    final bekannt = <String, List<Element>>{};
+    final texte = _texte();
+    String? ersterText(Element e) => [
+      for (final t in texte)
+        if (identical(t.e, e) || _ueber(t.e, (a) => identical(a, e)) != null) t.text,
+    ].firstOrNull;
+    void dazu(String art, Element e, String? name, {bool an = true}) {
+      final nr = name == null ? null : _nrVon(e, name, bekannt, druecken: art == 'knopf');
+      // Dieselbe Stelle noch einmal ist ein Rahmen um den Baustein; er selbst kommt nach ihm
+      if (name != null) raus.removeWhere((x) => x['art'] == art && x['name'] == name && x['nr'] == nr);
+      raus.add({'art': art, 'name': name, 'nr': nr, 'aktiv': an});
+    }
+
+    const haken = {'Checkbox', 'Switch', 'CupertinoSwitch', 'CupertinoCheckbox'};
+    const zeilen = {'Dismissible': 'wischbar', 'ReorderableDragStartListener': 'ziehbar',
+                    'ReorderableDelayedDragStartListener': 'ziehbar'};
+    const feld = {'TextField', 'EditableText', 'IconButton', 'TextButton', 'FilledButton'};
+    const wichtig = {'SnackBar', 'SnackBarAction', 'CalendarDatePicker', 'DropdownMenu', ...feld};
     for (final e in _alle()) {
-      if (e.widget is EditableText && _sichtbar(e)) {
-        raus.add({'art': 'feld', ..._feld(e)});
+      final name = _name(e);
+      final flaeche = e.renderObject is RenderSemanticsGestureHandler || e.widget is RawGestureDetector;
+      if (!flaeche && !haken.contains(name) && !zeilen.containsKey(name) && e.widget is! EditableText &&
+          name != 'CalendarDatePicker') {
         continue;
       }
-      if (e.renderObject is! RenderSemanticsGestureHandler && e.widget is! RawGestureDetector) continue;
-      if (_ueber(e, (a) => a.widget is EditableText || _name(a) == 'TextField') != null) continue;
+      final rahmen = <String>[]; // von innen nach außen
+      e.visitAncestorElements((a) {
+        if (wichtig.contains(_name(a))) rahmen.add(_name(a));
+        return true;
+      });
+      if (rahmen.contains('SnackBar') && !rahmen.contains('SnackBarAction')) continue;
+      if (rahmen.contains('CalendarDatePicker')) continue;
+      if (name == 'CalendarDatePicker') {
+        if (_sichtbar(e)) raus.add({'art': 'kalender'});
+        continue;
+      }
+      if (e.widget is EditableText) {
+        if (!_sichtbar(e)) continue;
+        final f = _feld(e);
+        final wer = f['label'] ?? f['hinweis'] ?? (f['inhalt'] == '' ? null : f['inhalt']);
+        rahmen.contains('DropdownMenu') ? dazu('knopf', e, wer as String?) : raus.add({'art': 'feld', ...f});
+        continue;
+      }
+      if (zeilen[name] case final art?) {
+        final zeile = ersterText(e);
+        if (zeile != null) dazu(art, e, zeile);
+        continue;
+      }
+      if (haken.contains(name)) {
+        if (!_sichtbar(e)) continue;
+        final zeile = _imRahmenVon([for (final t in texte) t.e], [e]);
+        final text = [for (final t in texte) if (zeile.any((z) => identical(z, t.e))) t].firstOrNull;
+        gesehen.add(_rechteck(e)!.center);
+        dazu('haken', text?.e ?? e, text?.text, an: (e.widget as dynamic).onChanged != null);
+        continue;
+      }
+      // Im Feld selbst nimmt nur ein Knopf darin (suffixIcon) einen Druck an
+      if (const {'TextField', 'EditableText'}.contains(rahmen.where(feld.contains).firstOrNull)) continue;
       final dynamic g = e.widget;
-      if (g is RawGestureDetector && !g.gestures.keys.any((k) => '$k'.contains('Tap'))) continue;
+      if (g is RawGestureDetector && !g.gestures.keys.any((k) => '$k'.contains('Tap') || '$k'.contains('Press'))) {
+        continue;
+      }
       final r = _rechteck(e);
       if (r == null || r.shortestSide < 8 || r.width * r.height > _flaeche.width * _flaeche.height * 0.6) continue;
       if (!_sichtbar(e) || !gesehen.add(r.center)) continue;
       final tip = _ueber(e, (a) => _name(a) == 'Tooltip');
       final innen = [for (final t in _texteUnter(e)) if (!_nurSymbol(t) && t.trim().isNotEmpty) t];
       final dynamic hinweis = tip?.widget;
-      raus.add({
-        'art': 'knopf',
-        'name': innen.isNotEmpty ? innen.first : (hinweis == null ? null : hinweis.message),
-        'x': r.center.dx,
-        'y': r.center.dy,
-        'aktiv': aktiv(e),
-      });
+      final wer = innen.isNotEmpty ? innen.first : (hinweis == null ? null : hinweis.message as String?);
+      dazu('knopf', e, wer, an: aktiv(e));
+      raus.last.addAll({'x': r.center.dx, 'y': r.center.dy});
     }
     return raus;
   }
@@ -818,10 +926,14 @@ class _Sitzung {
           if (kind is! Widget) throw Aufruf('${b['name']} ist kein Widget');
           _beginn = () => runApp(teile.huelle(stueck(w) as Widget));
         }
-        await _neu();
+        await _neu(laedt: b['laedt'] == true);
       case 'neustart':
         teile.speicherNeuLesen?.call();
-        await _neu();
+        await _neu(laedt: b['laedt'] == true);
+      case 'geladen':
+        final gefragt = teile.ladenWeiter?.call();
+        if (gefragt == null) throw Aufruf('geladen() gehört zu app(laedt=True); hier hat die App schon geladen');
+        if (gefragt == 0) throw Aufruf('laedt=True bewirkt hier nichts: Die App las seit dem Start nichts vom Gerät');
       case 'rufe':
         final w = Werte((b['args'] as List?) ?? const [], (b['benannt'] as Map<String, dynamic>?) ?? const {});
         final fertig = Completer<Object?>();
@@ -848,7 +960,7 @@ class _Sitzung {
         await tester.testTextInput.receiveAction(TextInputAction.done);
         _tastaturAuf(false);
       case 'druecke':
-        await _drueckeAuf(await _ziel(was, bei, nr), was);
+        await _drueckeAuf(await _ziel(was, bei, nr, druecken: true), was);
       case 'schalte':
         final text = await _ziel(was, bei, nr);
         final haken = _derHaken(text, was);
@@ -858,7 +970,7 @@ class _Sitzung {
       case 'druecke_ort':
         await tester.tapAt(Offset((b['x'] as num).toDouble(), (b['y'] as num).toDouble()));
       case 'halte':
-        await tester.longPressAt(_rechteck(await _ziel(was, bei, nr))!.center);
+        await tester.longPressAt(_rechteck(await _ziel(was, bei, nr, druecken: true))!.center);
       case 'wische':
         final weit = {
           'links': const Offset(-400, 0),
@@ -902,6 +1014,8 @@ class _Sitzung {
         ablegen(b['speicher'] as Map<String, dynamic>);
       case 'gespeichert':
         return heraus(await teile.speicherLesen?.call() ?? const <String, Object?>{});
+      case 'kopiert':
+        return kopiert;
       case 'groesse':
         groesse(b['breite'] as num, b['hoehe'] as num);
       case 'bild':
@@ -914,8 +1028,10 @@ class _Sitzung {
           await File(b['pfad'] as String).writeAsBytes(daten!.buffer.asUint8List());
         });
       case 'ab':
+        teile.ladenWeiter?.call();
         teile.speicherNeuLesen?.call();
-        await tester.pumpWidget(const SizedBox());
+        await _abbauen();
+        return unrein;
       case 'texte':
         break;
       default:
@@ -930,10 +1046,20 @@ class _Sitzung {
           e.key: e.value is List ? <String>[for (final x in e.value as List) '$x'] : e.value as Object,
       });
 
-  Future<void> _neu() async {
+  /// Nimmt die App vom Bildschirm. Bricht dabei ein dispose() ab, bleiben Teile von ihr übrig, und jeder spätere Test
+  /// in diesem Prozess scheiterte daran.
+  Future<void> _abbauen() async {
+    final vorher = fehler.length;
     await tester.pumpWidget(const SizedBox());
+    unrein = unrein || fehler.length > vorher;
+  }
+
+  Future<void> _neu({required bool laedt}) async {
+    teile.ladenWeiter?.call();
+    await _abbauen();
     _tastaturAuf(false);
     await ruhe(still: 1);
+    if (laedt) teile.ladenHalten?.call();
     _beginn!();
   }
 }
@@ -957,9 +1083,10 @@ Future<Map<String, Object?>> _fuehre(_Sitzung s, Map<String, dynamic> b) async {
     } catch (e, stapel) {
       s._melde(e, stapel);
     }
-    if (!const {'texte', 'haken', 'aktiv', 'stil', 'feld', 'zeigt', 'bild', 'bedienbar'}.contains(b['tu'])) {
+    if (!const {'texte', 'haken', 'aktiv', 'stil', 'feld', 'zeigt', 'bild', 'bedienbar', 'kopiert'}.contains(b['tu'])) {
       try {
         raus['laeuft'] = !await s.ruhe();
+        await s.tastaturNachsehen();
       } catch (e, stapel) {
         s._melde(e, stapel);
       }
@@ -986,7 +1113,9 @@ Future<void> _sitzung(WidgetTester tester, Teile teile, _Leitung leitung) async 
     if (b == null) exit(0);
     if (b['tu'] == 'ende') break;
     if (b['tu'] == 'geraet') {
+      teile.ladenWeiter?.call();
       _aufrufe.clear();
+      s.kopiert = null;
       s.groesse(b['breite'] as num, b['hoehe'] as num);
       final speicher = b['speicher'] as Map<String, dynamic>?;
       if (speicher != null) s.ablegen(speicher);

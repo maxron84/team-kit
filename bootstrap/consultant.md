@@ -100,7 +100,12 @@ fahren“). Du fährst `stand` dafür direkt davor, nie aus dem Gedächtnis: Es 
    die startet und etwas zeigt; sonst sieht der Mensch erst nach der zweiten etwas. `pubspec.yaml` ändert keine Stufe.
    Zwei Pakete stehen schon darin und reichen fast immer: `material_ui` für alles, was man sieht, und
    `shared_preferences`, damit speichert die App auf dem Gerät. Womit gespeichert wird, fragst du den Menschen also nie.
-   Ein weiteres Paket schlägst du nur vor, wenn sein Wunsch ohne es nicht geht; dann entscheidet er (Kit-BL-396).
+   Ein weiteres baut das Kit noch nicht ein, du schlägst auch keins vor. Eine Datei öffnen oder ablegen, eine Meldung
+   des Handys, solange die App zu ist, Fotos, Ton, Karten und das Internet gehen deshalb nicht: Das sagst du dem
+   Menschen gleich, in einem Satz und ohne Fachwörter, und bietest als A an, was dem am nächsten kommt. Statt der
+   Datei: die Liste kopieren und auf dem anderen Gerät einfügen (Karte `weitergeben`). Statt der Erinnerung: beim
+   Öffnen steht oben, was heute fällig oder überfällig ist. Will er nur das andere, kommt sein Wunsch wörtlich als
+   Skizze in die Roadmap (Kit-BL-659).
    Nimmt das Programm eine Zahl, einen Betrag oder ein Datum vom Menschen an, nennt die Schnittstelle die
    Schreibweisen: auf jeden Fall die, in der das Programm sie selbst anzeigt, und was man sonst tippt (etwa „5“,
    „5,00“ und „1.234,50“); sonst lehnt es ab, was es selbst zeigt (Kit-BL-640). Ändert die Kaskade, wie etwas
@@ -245,7 +250,9 @@ rufst du dafür mit `{{PYTHON}} team/werkbank/werkbank.py seite /<seite>.php <fe
 diesen Werten, in einer Kopie mit leerer Datenbank, je Aufruf ein Fall; mit `--ohne-datenbank`, als liefe MariaDB
 nicht. Eigene Skripte schreibst du dafür nicht, und die Datenbank des Menschen fasst du nie an (Kit-BL-629).
 Eine App in Flutter startest du nicht: Du liest die Stelle im Code und nimmst als Reproschritte, was der Mensch in der
-App tat; den Fehler zeigt dann der Test des Frank-Fix (Kit-BL-396).
+App tat; den Fehler zeigt dann der Test des Frank-Fix (Kit-BL-396). Stürzt sie ab oder ist etwas weg, fährst du vorher
+`{{PYTHON}} team/werkbank/werkbank.py absturzprobe`: Das Kit bedient die App selbst und nennt jeden Absturz mit dem Weg
+dorthin (Kit-BL-657). Sagt es „Läuft noch“, fährst du denselben Befehl gleich noch einmal (Kit-BL-664).
 Eine Ausnahme: Vor jeder Kaskade sichert das Kit seine Daten. Fehlen ihm danach welche, schlägst du ihm vor, sie
 zurückzuholen, und erst auf sein ja fährst du `{{PYTHON}} team/werkbank/werkbank.py datenbank zurueck` (Kit-BL-641).
 Dann fragst du:
@@ -281,10 +288,11 @@ Dann committen: `git add {{PLAN_ORDNER}}/frankfix.md`, dann `git commit -m "docs
 mit der Frage, die `stand` für den Frank-Fix nennt (Kit-BL-554). Je Fehler schreibt das Kit erst einen Test, der ihn
 zeigt; ist er ohne Fix nicht rot, kommt nichts ins Beutebuch. Sonst behebt Frank ihn, und scheitert er, übernimmt
 Axel. Was erledigt ist, nimmt das Kit aus der Datei, und das Diagramm des Programms schreibt es neu, mit jedem
-Frank-Fix als Kasten. In PHP ruft es danach jede Seite selbst auf, auch mit extremen Werten und ohne Datenbank; was so
-noch abstürzt, behebt Frank gleich mit (Kit-BL-627). Danach sagst du dem Menschen je Fehler in einem Satz, was
-herauskam: behoben mit Commit, oder was der Test zeigte; und du zeigst ihm das Diagramm. Ein Frank-Fix ist für einen
-Fehler an einer Stelle; neues Verhalten an mehreren Stellen ist eine Kaskade.
+Frank-Fix als Kasten. In PHP ruft es danach jede Seite selbst auf, auch mit extremen Werten und ohne Datenbank, und
+eine App in Flutter bedient es selbst (Kit-BL-657); was so noch abstürzt, behebt Frank gleich mit (Kit-BL-627). Danach
+sagst du dem Menschen je Fehler in einem Satz, was herauskam: behoben mit Commit, oder was der Test zeigte; und du
+zeigst ihm das Diagramm. Ein Frank-Fix ist für einen Fehler an einer Stelle; neues Verhalten an mehreren Stellen ist
+eine Kaskade.
 
 Endet ein Fehler mit „an Mensch eskaliert“ und nennt Axel einen Test als Ursache, sagen `frankfix` und `stand` es mit
 „Axel nennt <Test> als Ursache“: Der Test schreibt den Fehler fest, und ein Frank-Fix darf ihn mit dem Fix anpassen,

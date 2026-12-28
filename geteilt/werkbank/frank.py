@@ -906,14 +906,36 @@ def ohne_fix_gruen(wurzel, hm, reproducer):
     return erg["ausgabe"] if erg["code"] == 0 else None
 
 
+# Welle S93 (Kit-BL-656): Harry fand, dass eine App abstürzt, wenn man drückt, bevor sie geladen hat. Der Test dazu
+# begann mit zeige(…); die Brücke wartet dort, bis geladen ist. Er verlangte dann, dass der Knopf gesperrt bleibt: rot
+# vor und nach jedem richtigen Fix. Frank und Axel verloren daran über 16 Minuten.
+_BEIM_LADEN = re.compile(r"\b(?:bevor|ehe|solange|während|vor(?: dem)?)\b[^.;\n]{0,60}(?:\b_?(?:ge)?lad|lädt)|"
+                         r"\bnoch nicht (?:\w+ ){0,2}geladen\b|\blädt noch\b|\bnoch lädt\b", re.IGNORECASE)
+_WARTET = re.compile(r"\b(?:app|zeige|neustart)\(")
+SCHON_GELADEN = ("Der Fund gilt, solange die App noch lädt. app(), zeige() und neustart() warten aber, bis sie geladen "
+                 "hat: Diesen Augenblick sieht der Test so nie. Halt sie darin an: with app(laedt=True) as a: (ebenso "
+                 "zeige(…, laedt=True) und a.neustart(laedt=True)), tu dort, was der Fund beschreibt, und danach "
+                 "a.geladen().")
+
+
+def schon_geladen(test, block):
+    """Ob ein Test in Flutter die App erst sieht, wenn sie geladen hat, der Fund block aber den Augenblick davor
+    meint."""
+    return ("flutterbruecke" in test and "laedt=True" not in test and bool(_WARTET.search(test))
+            and bool(_BEIM_LADEN.search(block)))
+
+
 def _pruefer(wurzel, ziel, block=""):
     """Prüfung für den Testschreiber (K22): leer, wenn der Test rot ist, sonst der Grund und das Ende der Ausgabe.
-    Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30), ist das der Grund, ohne Lauf. pruefen.gruen
-    zählt die Tests, die liefen und ohne Fix grün blieben (Welle S92, Kit-BL-646)."""
+    Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30) oder kommt er zu spät (schon_geladen), ist das
+    der Grund, ohne Lauf. pruefen.gruen zählt die Tests, die liefen und ohne Fix grün blieben (Welle S92,
+    Kit-BL-646)."""
     def pruefen(test):
         falsch = attrappen(test, block)
         if falsch:
             return [f"{ATTRAPPE}: {', '.join(falsch)}"]
+        if schon_geladen(test, block):
+            return [SCHON_GELADEN]
         erg = _laufen(wurzel, test.encode("utf-8"), ziel)
         pruefen.gruen += erg.get("code") == 0
         grund = nicht_rot(wurzel, test, erg, block)

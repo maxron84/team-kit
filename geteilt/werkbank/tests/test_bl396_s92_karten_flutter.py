@@ -46,6 +46,8 @@ DART = pytest.mark.skipif(dartteile.dart() is None, reason="Flutter fehlt")
 SEITE = "src/oberflaeche/ausleihen_seite.dart"
 NEU = "src/oberflaeche/neue_ausleihe_seite.dart"
 LOGIK = "src/logik/ausleihen.dart"
+WEITER = "src/oberflaeche/weitergeben.dart"
+LISTEN = "src/oberflaeche/listen_seite.dart"
 TAG = "src/logik/datum.dart"
 FAKTEN = "src/logik/fakten.dart"
 FALSCH = "src/oberflaeche/bild_bleibt_alt.dart"
@@ -79,10 +81,11 @@ def _widget(baum, davor="", importe=UI):
             f"  Widget build(BuildContext context) => {baum};\n}}\n")
 
 
-def _seite(davor, baum):
+def _seite(davor, baum, mit=""):
     return (f"{UI}\nclass Falsch extends StatefulWidget {{\n  const Falsch({{super.key}});\n\n  @override\n"
-            f"  State<Falsch> createState() => _FalschState();\n}}\n\nclass _FalschState extends State<Falsch> {{\n"
-            f"{davor}\n  @override\n  Widget build(BuildContext context) => {baum};\n}}\n")
+            f"  State<Falsch> createState() => _FalschState();\n}}\n\n"
+            f"class _FalschState extends State<Falsch>{mit} {{\n{davor}\n"
+            f"  @override\n  Widget build(BuildContext context) => {baum};\n}}\n")
 
 
 UEBERSETZT_NICHT = {
@@ -106,6 +109,8 @@ UEBERSETZT_NICHT = {
     "feld": ("fallen", "`if (_bis != null) Text(datumText(_bis))`", r"'DateTime\?'.* 'DateTime'",
              _widget("Column(children: [if (_bis != null) Text(datumText(_bis))])", "  DateTime? _bis;\n\n",
                      f"{UI}\nimport '../logik/datum.dart';\n")),
+    "paket": ("weitergeben", "Not found: 'package:file_picker/file_picker.dart'", None,
+              _widget("const Text('a')", importe=f"import 'package:file_picker/file_picker.dart';\n{UI}")),
     "argument": ("fehler", "`throw ArgumentError.message('…')`", r"'ArgumentError\.message'",
                  _widget("throw ArgumentError.message('a')")),
     **{f"alt_{i}": ("fallen", name, "'" + name.split("(")[-1].rstrip(":") + "'", _widget(baum)) for i, (name, baum)
@@ -126,6 +131,10 @@ SCHEITERT = {
     "start": ("dialoge", "was called before … initState() completed", r"was called before .*initState\(\) completed",
               _seite("  @override\n  void initState() {\n    super.initState();\n    showDialog<void>(context: "
                      "context, builder: (_) => const Text('b'));\n  }\n", "const Text('a')")),
+    "reiter": ("reiter", "multiple tickers were\n  created", "multiple tickers were created",
+               _seite("  @override\n  void initState() {\n    super.initState();\n    TabController(length: 1, vsync: "
+                      "this);\n    TabController(length: 2, vsync: this);\n  }\n", "const Text('a')",
+                      " with SingleTickerProviderStateMixin")),
 }
 DAZU = {
     **{f"src/falsch/{name}.dart": code for name, (*_, code) in {**UEBERSETZT_NICHT, **SCHEITERT}.items()},
@@ -149,6 +158,58 @@ class _ZuSpaetState extends State<ZuSpaet> {
   Widget build(BuildContext context) => Scaffold(body: TextButton(onPressed: _tue, child: const Text('Später')));
 }
 """,
+    # Die Seite zum Beispiel der Karte reiter; dazu: Listen, die außer Emil und Mia schon da sind
+    LISTEN: f"""import 'dart:math';
+
+{UI}
+import '../logik/sortierung.dart';
+import 'fragen.dart';
+
+class ListenSeite extends StatefulWidget {{
+  final List<String> dazu;
+
+  const ListenSeite({{super.key, this.dazu = const []}});
+
+  @override
+  State<ListenSeite> createState() => _ListenSeiteState();
+}}
+
+class _ListenSeiteState extends State<ListenSeite> {{
+STUECK
+  int _bereich = 0;
+
+  @override
+  void initState() {{
+    super.initState();
+    _namen = [..._namen, ...widget.dazu]..sort(nachAlphabet);
+  }}
+
+  void _weg() {{
+    final neu = [..._namen]..removeAt(_offen);
+    setState(() {{
+      _namen = neu;
+      _offen = min(_offen, neu.length - 1);
+    }});
+  }}
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _leiste(),
+    body: _bereich == 1
+        ? Text('${{_namen.length}} Listen')
+        : TextButton(onPressed: _namen.length > 1 ? _weg : null, child: Text('Liste von ${{_namen[_offen]}} löschen')),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _bereich,
+      onDestinationSelected: (i) => setState(() => _bereich = i),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.list), label: 'Listen'),
+        NavigationDestination(icon: Icon(Icons.numbers), label: 'Zahlen'),
+      ],
+    ),
+  );
+}}
+""".replace("STUECK\n", next("".join(f"  {z}\n" if z else "\n" for z in code.split("\n"))
+                               for karte, _, pfad, code in ZAEUNE if karte == "reiter.md" and not pfad)),
     FALSCH: f"""{UI}
 class BildBleibtAlt extends StatefulWidget {{
   const BildBleibtAlt({{super.key}});
@@ -297,28 +358,31 @@ Object? wirft(String fall) => switch (fall) {
 
 def test_index_und_karten():
     karten = [k.datei for k in wissen.index("flutter")]
-    assert len(karten) == 11 and sorted([*karten, wissen.INDEX]) == sorted(p.name for p in ORDNER.iterdir())
+    assert len(karten) == 13 and sorted([*karten, wissen.INDEX]) == sorted(p.name for p in ORDNER.iterdir())
     for name in (*karten, wissen.INDEX):
         text = (ORDNER / name).read_text(encoding="utf-8")
         assert bauauftrag.schaetze(text) <= wissen.GRENZE_KARTE_TOKEN, f"{name}: {bauauftrag.schaetze(text)} Token"
         assert "flutter run" not in text, f"{name}: Der Mensch startet die App mit werkbank.py app (flutterapp.py)."
     for karte, sprache, _, code in ZAEUNE:
-        assert "package:flutter/" not in code, f"{karte}: Widgets kommen nur aus material_ui"
+        rest = code.replace("import 'package:flutter/services.dart';", "")  # die Zwischenablage (Welle S93)
+        assert "package:flutter/" not in rest, f"{karte}: Widgets kommen nur aus material_ui"
         assert sprache == ("python" if karte == "tests.md" else "dart"), karte
 
 
 def test_die_beispiele_sind_eine_app_und_jedes_stueck_steht_darin():
     assert sorted(APP) == sorted((
         "src/main.dart", SEITE, NEU, "src/oberflaeche/ausleihen_liste.dart", "src/oberflaeche/fragen.dart", LOGIK, TAG,
-        "src/logik/eingabe.dart", "src/logik/sortierung.dart", "src/daten/speicher.dart", TESTS))
+        "src/logik/eingabe.dart", "src/logik/sortierung.dart", "src/logik/weitergeben.dart", "src/daten/speicher.dart",
+        WEITER, TESTS))
     assert all(f"`{Path(p).name}`" in (index := (ORDNER / wissen.INDEX).read_text(encoding="utf-8"))
                or f"`{p[4:]}`" in index for p in APP if p != TESTS), "Der Index nennt jede Datei der App."
     stuecke = [(karte, code) for karte, _, pfad, code in ZAEUNE if not pfad]
-    assert [k for k, _ in stuecke] == ["dialoge.md", "fehler.md"]
+    assert [k for k, _ in stuecke] == ["reiter.md", "dialoge.md", "fehler.md"]
     for karte, code in stuecke:
         for teil in code.rstrip("\n").split("\n\n"):
             methode = "\n".join("  " + z for z in teil.split("\n")) + "\n"
-            assert any(methode in datei for datei in APP.values()), f"{karte}: steht in keiner Datei der App:\n{teil}"
+            assert any(methode in datei for datei in (*APP.values(), DAZU[LISTEN])), (
+                f"{karte}: steht in keiner Datei der App:\n{teil}")
     assert "debugShowCheckedModeBanner: false," in APP["src/main.dart"], "sonst steht DEBUG rot in der Ecke"
 
 
@@ -329,6 +393,10 @@ def test_die_beispiele_sind_eine_app_und_jedes_stueck_steht_darin():
     ("src/daten/speicher.dart", "Speichern und laden", ["speicher"]),
     ("src/oberflaeche/ausleihen_liste.dart", "Die Liste", ["oberflaeche"]),
     ("src/oberflaeche/ausleihen_seite.dart", "Eine Seite fragt vor dem Löschen", ["zustand", "dialoge"]),
+    ("src/oberflaeche/hauptseite.dart", "Die Liste kopieren und einfügen", ["zustand", "weitergeben"]),
+    ("src/oberflaeche/hauptseite.dart", "Hauptseite mit Tab-Leiste und Dialog", ["zustand", "reiter", "dialoge"]),
+    ("src/oberflaeche/kopf.dart", "Je Liste ein Reiter", ["oberflaeche", "reiter"]),
+    ("src/logik/uebertragen.dart", "Die Liste als Text exportieren und importieren", ["logik", "weitergeben"]),
     ("app/oberflaeche/neu.dart", "Ein Formular mit Kalender", ["oberflaeche", "eingaben"])])
 def test_der_ordner_der_datei_waehlt_die_karten(datei, titel, karten):
     s = {"nr": 1, "titel": titel, "datei": datei, "neu": True, "funktionen": [], "inhalt": "eine App"}
@@ -429,6 +497,85 @@ def test_ein_tag_aus_dem_kalender(fb):
         assert a.zeigt("Rückgabe: 30.01.2027")
 
 
+def test_die_liste_kopieren_und_auf_dem_anderen_geraet_einfuegen(fb):
+    """Welle S93 (Kit-BL-659): der Weg auf ein anderes Gerät, der ohne ein weiteres Paket auskommt."""
+    with fb.zeige(WEITER, "Weitergeben", ausleihen=[EMIL], beiEinfuegen=fb.merker("neu")) as a:
+        assert a.kopiert() is None
+        a.druecke("Liste kopieren")
+        text = a.kopiert()
+        assert a.zeigt("Kopiert. Füg die Liste jetzt auf dem anderen Gerät ein.")
+    assert [e["titel"] for e in json.loads(text)] == ["Emil"]
+    with fb.zeige(WEITER, "Weitergeben", ausleihen=[], beiEinfuegen=fb.merker("neu")) as a:
+        assert a.kopiert() is None, "ein anderes Gerät"
+        a.druecke("Liste einfügen")
+        a.tippe("Kopierter Text", "Hallo")
+        a.druecke("Übernehmen")
+        assert a.fehler("Kopierter Text") == "Das ist keine kopierte Liste." and a.aufrufe["neu"] == []
+        a.druecke("Abbrechen")
+        a.druecke("Liste einfügen")
+        a.tippe("Kopierter Text", text)
+        a.druecke("Übernehmen")
+        assert [[e["titel"] for e in liste] for liste, in a.aufrufe["neu"]] == [["Emil"]]
+        assert not a.zeigt("Übernehmen"), "der Dialog ist zu"
+
+
+def test_reiter_wechseln_anlegen_und_loeschen(fb):
+    """Welle S93: In der dritten Kaskade der Generalprobe stürzte die App mit mehreren Listen beim Anlegen der zweiten
+    ab; die Seite hielt einen eigenen TabController."""
+    def offen(a):
+        markiert = [n for n in a.texte() if n in ("Emil", "Lea", "Mia") and a.stil(n) != a.stil("Ausgeliehen")]
+        farben = {n: a.stil(n)["farbe"] for n in markiert}
+        return [n for n in farben if list(farben.values()).count(farben[n]) == 1]
+    with fb.zeige(LISTEN, "ListenSeite") as a:
+        assert a.texte()[:3] == ["Ausgeliehen", "Emil", "Mia"] and a.zeigt("Liste von Emil löschen")
+        a.druecke("Neue Liste")
+        a.tippe("Name der Liste", " Lea ")
+        a.druecke("Anlegen")
+        assert a.texte()[1:4] == ["Emil", "Lea", "Mia"] and a.zeigt("Liste von Lea löschen") and offen(a) == ["Lea"]
+        a.druecke("Mia")
+        assert a.zeigt("Liste von Mia löschen") and offen(a) == ["Mia"]
+        a.druecke("Liste von Mia löschen")
+        assert a.zeigt("Liste von Lea löschen"), "war es die letzte, ist die davor offen"
+        a.druecke("Emil")
+        a.druecke("Liste von Emil löschen")
+        assert not a.aktiv("Liste von Lea löschen") and a.texte()[1] == "Lea"
+        a.druecke("Zahlen")
+        assert a.zeigt("1 Listen")
+        a.druecke("Listen")
+        assert a.zeigt("Liste von Lea löschen")
+
+
+@pytest.mark.parametrize("weg", ["Abbrechen", "leer", "Zurück"])
+def test_ohne_namen_kommt_keine_liste_dazu(fb, weg):
+    """Welle S93 (Kit-BL-666): Der Dialog mit dem Feld ist ein AlertDialog und lässt sich also wieder schließen."""
+    with fb.zeige(LISTEN, "ListenSeite") as a:
+        a.druecke("Neue Liste")
+        assert a.zeigt("Name der Liste") and a.zeigt("Abbrechen") and a.aktiv("Anlegen")
+        if weg == "leer":
+            a.tippe("Name der Liste", "   ")
+            a.druecke("Anlegen")
+        else:
+            a.tippe("Name der Liste", "Lea")
+            a.druecke(weg) if weg != "Zurück" else [a.zurueck(), a.zurueck()]  # erst die Tastatur, dann der Dialog
+        assert a.texte()[:3] == ["Ausgeliehen", "Emil", "Mia"] and not a.zeigt("Name der Liste")
+        a.druecke("Neue Liste")
+        a.tippe("Name der Liste", "Lea")
+        a.bestaetige("Name der Liste")  # Fertig auf der Tastatur
+        assert a.texte()[1:4] == ["Emil", "Lea", "Mia"] and not a.zeigt("Name der Liste")
+
+
+def test_viele_reiter_rollen_zur_seite(fb):
+    with fb.zeige(LISTEN, "ListenSeite", dazu=[f"Kind mit einem langen Namen {i}" for i in range(9)]) as a:
+        a.druecke("Neue Liste")
+        a.tippe("Name der Liste", "Kind mit einem langen Namen 9")
+        a.druecke("Anlegen")
+        assert a.zeigt("Liste von Kind mit einem langen Namen 9 löschen")
+        a.druecke("Emil")
+        assert a.zeigt("Liste von Emil löschen")
+        a.druecke("Kind mit einem langen Namen 7")
+        assert a.zeigt("Liste von Kind mit einem langen Namen 7 löschen")
+
+
 def test_flutter_spricht_deutsch(fb):
     """Karte geruest: Mit den Delegates in main.dart sind auch die Texte von Flutter deutsch; Karte tests: mit zeige
     ebenso."""
@@ -525,7 +672,8 @@ def test_setstate_auf_einer_seite_die_weg_ist(fb):
 
 
 def test_was_build_nicht_tun_darf(fb):
-    """Karte zustand: ohne setState bleibt das Bild alt, und jedes Zeichnen leert ein Feld und lädt neu."""
+    """Karte zustand: ohne setState bleibt das Bild alt, und jedes Zeichnen lädt neu. Karte eingaben: Der controller
+    kommt aus der State-Klasse; aus build leert ihn jedes Zeichnen."""
     with fb.zeige(FALSCH, "BildBleibtAlt") as a:
         a.tippe("Titel", "Momo")
         a.druecke("Zahl 0")

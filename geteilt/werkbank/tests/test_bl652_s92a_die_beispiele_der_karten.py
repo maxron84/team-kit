@@ -7,7 +7,8 @@ DER ANLASS
     (logik/datum.php, logik/geld.php) und in JavaScript binden die Beispiele ebenso Dateien ihrer eigenen App ein.
 
 WAS HIER GEPRUEFT WIRD
-    (1) fremde: was die Beispiele einbinden und das Projekt nicht hat, in Dart, PHP und JavaScript, ohne Pakete.
+    (1) fremde: was die Beispiele einbinden oder ganz zeigen (Welle S93, Kit-BL-662) und das Projekt nicht hat, in Dart,
+        PHP und JavaScript, ohne Pakete.
     (2) Die Anfrage einer Stufe nennt diese Dateien; was das Projekt oder eine frühere Stufe hat, nennt sie nicht, was
         erst eine spätere bringt, schon.
     (3) Fehlt nichts, steht kein Satz da.
@@ -30,12 +31,15 @@ def _karten(sprache, *namen):
 # --- (1) fremde -------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("sprache, namen, dateien", [
-    ("flutter", ("eingaben", "fallen"), ["ausleihen.dart", "datum.dart", "eingabe.dart"]),
-    ("php", ("fehler",), ["datum.php", "geld.php"]),
+    ("flutter", ("eingaben", "fallen"), ["ausleihen.dart", "datum.dart", "eingabe.dart", "neue_ausleihe_seite.dart"]),
+    ("flutter", ("dialoge",), ["fragen.dart"]), ("flutter", ("reiter",), []),
+    ("php", ("fehler",), ["datum.php", "geld.php", "eingabe.php"]),
     ("js", ("geruest", "tests"), ["regeln.js", "ansicht.js", "spiel.js"])])
 def test_was_die_beispiele_einbinden(sprache, namen, dateien):
     karten = _karten(sprache, *namen)
     assert wissen.fremde(karten, []) == dateien
+    if not dateien:
+        return
     ordner = {"flutter": "src/logik", "php": "src/logik", "js": "src/logik"}[sprache]
     assert wissen.fremde(karten, [f"{ordner}/{dateien[0]}"]) == dateien[1:], "Was das Projekt hat, ist nicht fremd."
 
@@ -46,8 +50,10 @@ def test_pakete_und_anderer_text_zaehlen_nicht():
             "import 'dart:convert';\nimport 'package:shared_preferences/shared_preferences.dart';\n"
             "import '../logik/eins.dart' show Eins;\nimport 'eins.dart';\nfinal s = 'zwei.dart';\n```\n\n```javascript\n"
             "import fs from 'node:fs.js';\nimport \"./drei.js\";\n```\n\n```php\n<?php\n"
-            "require_once __DIR__ . '/logik/vier.php';\ninclude 'fuenf.php';\necho 'sechs.php';\n```\n")
-    assert wissen.fremde([(k, text)], []) == ["eins.dart", "drei.js", "vier.php", "fuenf.php"]
+            "require_once __DIR__ . '/logik/vier.php';\ninclude 'fuenf.php';\necho 'sechs.php';\n```\n\n"
+            "`src/logik/sieben.dart`: das Ganze\n```dart\nint x = 7;\n```\n\n`src/logik/acht.dart` steht nur im Satz.\n"
+            "\n`tests/test_neun.py`: der Test\n```python\nx = 9\n```\n")
+    assert wissen.fremde([(k, text)], []) == ["eins.dart", "drei.js", "vier.php", "fuenf.php", "sieben.dart"]
 
 
 # --- (2) die Anfrage --------------------------------------------------------------------------------------------------

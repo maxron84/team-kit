@@ -119,6 +119,28 @@ RUFER = ("=== WER DIESE DATEIEN BENUTZT ===\nNur zum Lesen: So ruft das Programm
 RUFER_ZEICHEN = 12000  # alle Aufrufer zusammen
 
 
+# Welle S93 (Kit-BL-658): In der ersten Kaskade einer App meldete Marv einen Absturz mit Daten von „vor der Migration“.
+# Die gab es nie, denn vor dieser Kaskade gab es keine App; Gegenprobe und Test ließen den Fund trotzdem durch.
+ERSTE_KASKADE = ("Vor dieser Kaskade gab es noch keinen Code, und niemand hat das Programm benutzt. Daten, Dateien und "
+                 "Aufrufer in einer älteren Form gibt es nur, wenn der Auftrag sie nennt; was nur mit ihnen eintritt, "
+                 "ist kein Fund.")
+
+
+def erste_kaskade(wurzel, plan):
+    """ERSTE_KASKADE, wenn es im Stand vor dem Plan noch keinen Code gab, sonst leer."""
+    endungen = wege.endungen(wege.stack_oder_python(wurzel))
+    try:
+        sha = bausteine.vor_dem_plan(wurzel, plan)
+        if not sha:
+            return ""
+        davor = bausteine.git(wurzel, "ls-tree", "-r", "-l", sha, "--", kitpfade.produktivcode())
+    except bausteine.BausteinFehler:
+        return ""
+    # Zeile: <Rechte> blob <Hash> <Größe>\t<Pfad>; eine leere Datei (__init__.py) ist noch kein Code
+    code = [z for z in davor.splitlines() if z.endswith(endungen) and z.split("\t")[0].split()[-1] != "0"]
+    return "" if code else ERSTE_KASKADE
+
+
 def _andere(wurzel, inhalte):
     """{Pfad: Text} der Dateien unter dem Produktivordner, die nicht in inhalte stehen."""
     wurzel, ordner, andere = Path(wurzel), Path(wurzel) / kitpfade.produktivcode(), {}
@@ -274,10 +296,12 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
     sprache = _sprache(list(inhalte))
     auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or "(nichts zu diesen Dateien)"
     fakten = SPRACHFAKTEN.get(sprache.name)  # Welle S91 (Kit-BL-638)
+    erste = erste_kaskade(wurzel, plan)
     return "\n\n".join([
         GEGENPROBE.format(projekt=f"einem {sprache.projekt}-Projekt"),
         *([f"=== SO VERHÄLT SICH {sprache.projekt.upper()} ===\n" + "\n".join(f"- {f}" for f in fakten)]
           if fakten else []),
+        *([f"=== WAS ES VORHER GAB ===\n{erste}"] if erste else []),
         f"=== DER FUND ===\n{meldung.strip()}",
         "=== DATEIEN DER NAHT ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
                                               for pfad, inhalt in inhalte.items()).rstrip("\n"),
@@ -760,6 +784,8 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert):
     # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet. Die Aufrufer
     # (rufer, Welle S88) stehen seit Welle S89 nur in der Gegenprobe eines Funds (Kit-BL-622)
     schon = gemeldet((wurzel / frank.BEUTEBUCH).read_text(encoding="utf-8"))
+    erste = erste_kaskade(wurzel, plan)
+    fokus = ([*fokus[0], erste], *fokus[1:]) if erste else fokus
     text = anfrage(rolle, punkt, *fokus, diff, inhalte) + dienstfelder.abschnitt(wurzel, inhalte)  # Kit-BL-566
     text += schon
     modell = bauauftrag.modell_fuer(text)

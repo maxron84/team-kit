@@ -133,7 +133,7 @@ def test_der_test_des_kits_ist_rot_und_mit_der_karte_gruen(weisen, tmp_path):
 def ein_fund(monkeypatch):
     a = absturzprobe.Absturz("schreibweise", "/neu.php", ("", "", "", 0), muster="1.234,00", faelle=[
         absturzprobe.Fall("/neu.php", {"betrag": "1234"}, "betrag", "1234", True, [])])
-    monkeypatch.setattr(absturzprobe, "_pruefen", lambda _: ([a], "Absturzprobe: 1 Seite"))
+    monkeypatch.setattr(absturzprobe, "_pruefen", lambda *_: ([a], "Absturzprobe: 1 Seite"))
     return a
 
 

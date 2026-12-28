@@ -41,11 +41,14 @@ GRENZE_ANFRAGE_TOKEN = 4500
 BEISPIEL_PRAEFIX = "WERKZEUG_"
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 _ZEILE = re.compile(r"^\|(.*)\|$")
+_DEUTSCH = re.compile(r"[äöüß]|\b(?:der|das|den|ein|eine|einen|kein|keine|nicht|und|ist|bitte)\b", re.I)
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
 # Eine eigene Datei, die ein Beispiel einbindet: import in Dart und JavaScript, require und include in PHP. Pakete
 # (package:, dart:, node:) tragen einen Doppelpunkt und passen darum nicht.
 _EINBINDEN = re.compile(r"""^[ \t]*(?:import|(?:require|include)(?:_once)?)\b[^'"\n]*['"]"""
                         r"""([\w./-]+\.(?:dart|js|php))['"]""", re.M)
+# Eine Datei, die ein Beispiel ganz zeigt: Ihr Pfad steht in der Zeile über dem Code.
+_ZEIGEN = re.compile(r"^`src/([^`]+)`[^\n]*\n`{3}", re.M)
 
 
 @dataclass(frozen=True)
@@ -69,10 +72,11 @@ ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python"
 # Je Muster die Karten, die in Frage kommen; die erste kommt immer mit.
 NACH_ORDNER = {"flutter": (
     (r"/main\.dart$", ("geruest", "zustand")),
-    (r"/oberflaeche/\w*seite\.dart$", ("zustand", "eingaben", "dialoge", "oberflaeche", "fallen")),
-    (r"/oberflaeche/", ("oberflaeche", "eingaben", "dialoge", "zustand", "fallen")),
+    (r"/oberflaeche/\w*seite\.dart$", ("zustand", "reiter", "eingaben", "dialoge", "oberflaeche", "weitergeben",
+                                       "fallen")),
+    (r"/oberflaeche/", ("oberflaeche", "reiter", "eingaben", "dialoge", "zustand", "weitergeben", "fallen")),
     (r"/daten/", ("speicher", "logik", "fehler")),
-    (r"/logik/", ("logik", "fehler", "fallen", "stil")))}
+    (r"/logik/", ("logik", "fehler", "fallen", "weitergeben", "stil")))}
 
 
 def name(sprache):
@@ -177,6 +181,21 @@ def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""
     return gewaehlt
 
 
+def zum_fehler(sprache, ausgabe):
+    """Die Karten, die eine Meldung aus ausgabe zitieren, je (Karte, Text), in der Folge des Index (Welle S93,
+    Kit-BL-661): ein englisches Zitat „…“ mit mindestens drei Wörtern, wie Flutter und PHP melden; ein … darin steht
+    für irgendetwas. Zeilenumbrüche zählen nicht."""
+    ausgabe, raus = " ".join(ausgabe.split()), []
+    for k in index(sprache):
+        text = lesen(sprache, k)
+        for zitat in re.findall(r"„([^“]+)“", " ".join(text.split())):
+            muster = ".{0,200}?".join(re.escape(teil.strip()) for teil in zitat.strip("… ").split("…"))
+            if len(zitat.split()) >= 3 and not _DEUTSCH.search(zitat) and re.search(muster, ausgabe):
+                raus.append((k, text))
+                break
+    return raus
+
+
 def praefix(wurzel):
     """Das Präfix der Umgebungsvariablen eines Projekts (Welle S11c, BL-405): der Name seines Ordners in
     Großbuchstaben, Umlaute umschrieben, jedes andere Zeichen außer Buchstabe und Ziffer als _, dazu _ am Ende — aus
@@ -194,11 +213,13 @@ def mit_praefix(text, praefix_des_projekts):
 
 
 def fremde(karten, dateien):
-    """Die Dateien, die die Beispiele der Karten einbinden und die nicht unter dateien sind (Pfade des Projekts), je
-    einmal ohne Ordner, in der Folge der Karten: Sie gehören zur App der Beispiele (Welle S92a, Kit-BL-652). In der
-    Generalprobe band das Modell in zwei von fünf Stufen '../logik/datum.dart' ein; beide fielen damit durch."""
+    """Die Dateien, die die Beispiele der Karten einbinden oder zeigen und die nicht unter dateien sind (Pfade des
+    Projekts), je einmal ohne Ordner, in der Folge der Karten: Sie gehören zur App der Beispiele (Welle S92a,
+    Kit-BL-652). In der Generalprobe band das Modell in zwei von fünf Stufen '../logik/datum.dart' ein; beide fielen
+    damit durch. Ein Widget, das eine Karte in seiner eigenen Datei zeigte (reiter.dart), band es ebenso ein (Welle S93,
+    Kit-BL-662)."""
     bekannt = {Path(d).name for d in dateien}
-    namen = (Path(n).name for _, text in karten for n in _EINBINDEN.findall(text))
+    namen = (Path(n).name for _, text in karten for n in (*_EINBINDEN.findall(text), *_ZEIGEN.findall(text)))
     return [n for n in dict.fromkeys(namen) if n not in bekannt]
 
 

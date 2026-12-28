@@ -41,6 +41,7 @@ import frank
 import frankfix
 import handabnahme
 import interview
+import langlauf
 import lmrest
 import lmsteuerung
 import netz
@@ -389,10 +390,14 @@ HILFE_ENDE = """Verben:
   absturzprobe                  Jede Seite in PHP aufrufen, jedes Formular mit extremen Eingaben, jede Seite ohne
                                 Datenbank, ohne Modell (Welle S90): die Liste der Abstuerze, ohne etwas
                                 einzutragen. Harry beginnt damit und traegt sie ein, und nach einem Frank-Fix
-                                laeuft es von selbst
-                                Exit 3: PHP oder MariaDB fehlt, oder keine Seite
+                                laeuft es von selbst. In Flutter bedient es die App (Welle S93): jeden Knopf, jedes
+                                Feld, auch waehrend sie laedt, mit unlesbaren Daten und mit dem, was sie vor der
+                                Kaskade speicherte
+                                Exit 3: PHP oder MariaDB fehlt, oder keine Seite; in Flutter: noch keine App
                                 Exit 6: mindestens ein Absturz, oder eine Seite nimmt dieselbe Zahl nicht in
                                 jeder ueblichen Schreibweise an (1234, 1234,00 und 1.234,00)
+                                Exit 7: laeuft noch; nur ausserhalb eines Terminals, weil Cline einen Befehl des
+                                Beraters nach 30 s beendet: denselben Befehl noch einmal fahren
   app [--web] [--ohne-browser]  Die App eines Projekts in Flutter starten, ohne Modell (Welle S92): auf dem
                                 virtuellen Handy, wenn eins laeuft, oder dem echten am Kabel, sonst im Browser,
                                 dort immer unter derselben Adresse; was die App speichert, ist so beim naechsten
@@ -593,7 +598,9 @@ def _parser():
     se = verben.add_parser("seite", add_help=False, help="Eine Seite (php) aufrufen wie der Mensch, ohne Modell")
     se.add_argument("werte", nargs="*", metavar="seite")  # Welle S90 (Kit-BL-629)
     se.add_argument("--ohne-datenbank", action="store_true", dest="ohne_datenbank")
-    verben.add_parser("absturzprobe", add_help=False, help="Jede Seite (php) mit extremen Eingaben, ohne Modell")
+    az = verben.add_parser("absturzprobe", add_help=False,
+                           help="Jede Seite (php) mit extremen Eingaben, die App (flutter) bedienen, ohne Modell")
+    az.add_argument("--ganz", action="store_true", help=argparse.SUPPRESS)  # Welle S93 (Kit-BL-664)
     ap = verben.add_parser("app", add_help=False, help="Die App (flutter) starten, ohne Modell")
     ap.add_argument("--web", action="append_const", const="--web", dest="schalter")  # Welle S92 (Kit-BL-396)
     ap.add_argument("--ohne-browser", action="append_const", const="--ohne-browser", dest="schalter")
@@ -1227,7 +1234,7 @@ def main(argv=None):
     if args.verb == "seite":
         return absturzprobe.seite_main(args.werte, Path(os.getcwd()), args.ohne_datenbank)
     if args.verb == "absturzprobe":
-        return absturzprobe.main(Path(os.getcwd()))
+        return langlauf.verb(Path(os.getcwd()), "absturzprobe", lambda: absturzprobe.main(Path(os.getcwd())), args.ganz)
     if args.verb == "strom":
         return strom.main(args.werte, Path(os.getcwd()))
     parser.print_help()

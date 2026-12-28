@@ -6,18 +6,17 @@
   darin bekommen Werte und Rückrufe und halten nichts.
 - Geändert wird nur in `setState(() => _ausleihen = neu);`, sonst bleibt das alte Bild stehen. Darin steht nie `await`:
   erst warten, dann `setState`.
-- Laden: `initState` ruft `_laden()` ohne `await` und ist selbst nie `async`. Bis geladen ist, ist das Feld `null`, und
-  die Seite zeigt `CircularProgressIndicator`.
+- Laden: `initState` ruft `_laden()` ohne `await` und ist selbst nie `async`. Bis geladen ist, ist das Feld `null`: Die
+  Seite zeigt nur `CircularProgressIndicator`, kein Eingabefeld, und ein Knopf ist gesperrt (`onPressed: null`).
 - Nach jedem `await` kann die Seite geschlossen sein: zuerst `if (!mounted) return;`, dann `setState` oder `context`.
 - `dispose` räumt weg, was die Klasse anlegte (`TextEditingController`, `FocusNode`, `Timer`), zuletzt kommt
   `super.dispose()`.
 - `build` zeichnet nur und läuft oft: kein Laden, kein Speichern, kein `setState`. Was sich errechnen lässt (eine
   Summe, die gefilterte Liste), rechnet `build` mit einer Funktion aus `logik/`; ein eigenes Feld dafür wird falsch.
 - Jede Änderung geht durch eine Methode (`_setzen`): neue Liste zeigen, dann speichern.
-- Mehr als zwei Fälle (lädt, Fehler, Liste): eine Methode `Widget _inhalt()` mit `if (…) return …;`, nie `? :`
-  in `? :`.
+- Mehr als zwei Fälle (lädt, leer, Liste): eine Methode `Widget _inhalt()` mit `if (…) return …;`, nie `? :` in `? :`.
 - Werte des Widgets heißen in der `State`-Klasse `widget.name`. Der Tag von heute ist ein Parameter, der fehlen darf:
-  Der Test gibt ihn mit, die App nicht.
+  Nur der Test gibt ihn mit.
 
 ## Beispiel
 
@@ -117,7 +116,8 @@ class _AusleihenSeiteState extends State<AusleihenSeite> {
 
 ## Nicht so
 
+- `if (_fehler != null) return Text(_fehler!);` als ganze Seite: Danach trägt niemand mehr etwas ein. Melde es und zeig
+  die leere Liste.
 - `_ausleihen!.add(neu);` ohne `setState`: Das Bild bleibt alt.
 - `setState` nach `await` ohne `mounted`: „setState() called after dispose()“.
 - `FutureBuilder(future: laden(), …)` in `build`: lädt bei jedem Zeichnen neu.
-- `final titel = TextEditingController();` in `build`: Beim nächsten Zeichnen ist das Feld leer.

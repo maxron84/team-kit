@@ -26,11 +26,14 @@ WAS DAS MODUL TUT, ohne Modell, in einer Kopie, mit Datenbanken zum Wegwerfen
         beginnt damit, und nach einem Frank-Fix läuft es noch einmal: Was dann noch abstürzt, behebt Frank gleich mit.
     seite_main: das Verb werkbank.py seite, mit dem der Berater einen gemeldeten Fehler in Sekunden nachstellt.
 
+    Eine App in Flutter bedient seit Welle S93 (Kit-BL-657) appprobe.py; das Melden, harry, nach_fix und das Verb
+    absturzprobe hier gelten für beide.
+
 GRENZEN
-    Nur Projekte in PHP. Anmeldung und Datei-Upload kennt die Probe nicht. Eine Seite, die ein Programm startet, eine
-    Mail schickt oder einen Dienst im Netz fragt, ruft sie nicht auf (draussen): Das finge die Kopie nicht auf. Sie
-    läuft höchstens ZEIT_S Sekunden und legt höchstens HOECHSTENS Funde an; ein Fund, den der Mensch auf überholt
-    setzte, kommt nicht wieder.
+    Nur Projekte in PHP und Flutter. Anmeldung und Datei-Upload kennt die Probe nicht. Eine Seite, die ein Programm
+    startet, eine Mail schickt oder einen Dienst im Netz fragt, ruft sie nicht auf (draussen): Das finge die Kopie nicht
+    auf. Sie läuft höchstens ZEIT_S Sekunden und legt höchstens HOECHSTENS Funde an; ein Fund, den der Mensch auf
+    überholt setzte, kommt nicht wieder.
 """
 import contextlib
 import itertools
@@ -48,9 +51,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import altbestand
+import appprobe
 import bausteine
 import kitpfade
 import phpteile
+import wege
 
 ZEIT_S = 90
 FRIST_S = 20  # so lange darf eine Seite brauchen
@@ -931,6 +936,12 @@ def _reproducer_weisen(a, hm):
 
 # --- Melden: Harry, nach einem Frank-Fix, von Hand -------------------------------------------------------------------
 
+def _von(a):
+    """Das Modul, das zu diesem Absturz Titel, Fund und Test schreibt: appprobe für eine App in Flutter, sonst das
+    hier."""
+    return appprobe if isinstance(a, appprobe.Panne) else sys.modules[__name__]
+
+
 def _bekannt(wurzel):
     """Die Titel der Funde aus Beutebuch und Archiv, die nicht erledigt sind: offen, beim Menschen oder überholt."""
     titel_ = set()
@@ -950,7 +961,9 @@ def neue(wurzel, abstuerze):
     for a in abstuerze:
         if a.art == "ohne-db":
             a.faelle = [f for f in a.faelle if _seite(f.pfad) not in ohne]
-        if a.faelle and titel(a) not in titel_:
+            if not a.faelle:
+                continue
+        if _von(a).titel(a) not in titel_:
             ergebnis.append(a)
     return ergebnis
 
@@ -962,46 +975,52 @@ def anlegen(wurzel, a, angreifer, stand):
     import sweep
     wurzel = Path(wurzel)
     hm, buch = sweep.next_id(wurzel), wurzel / frank.BEUTEBUCH
-    ziel = sweep.ziel(hm, a.dateien)
-    block = sweep.block(hm, "harry", fund(a), a.dateien, ziel, stand, angreifer=angreifer)
+    ziel, titel_ = sweep.ziel(hm, a.dateien), _von(a).titel(a)
+    block = sweep.block(hm, "harry", _von(a).fund(a), a.dateien, ziel, stand, angreifer=angreifer)
     buch.write_text(sweep.anhaengen(buch.read_text(encoding="utf-8"), block), encoding="utf-8", newline="\n")
     try:
         f = frank.fund(buch.read_text(encoding="utf-8"), hm)
-        code, meldung = frank.auftrag_anlegen(wurzel, f, *frank.pruefe(f, wurzel), test=reproducer(a, hm))
+        code, meldung = frank.auftrag_anlegen(wurzel, f, *frank.pruefe(f, wurzel), test=_von(a).reproducer(a, hm))
         if code == 0:
-            bausteine.committe(wurzel, [frank.BEUTEBUCH], f"docs(beute): Absturzprobe: {hm} — {titel(a)}")
-            return hm, f"Fund {hm}: {titel(a)}"
+            bausteine.committe(wurzel, [frank.BEUTEBUCH], f"docs(beute): Absturzprobe: {hm} — {titel_}")
+            return hm, f"Fund {hm}: {titel_}"
     except frank.FrankFalsch as e:
         meldung = str(e)
     except BaseException:
         bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", frank.BEUTEBUCH)
         raise
     bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", frank.BEUTEBUCH)
-    return None, f"{titel(a)}: kein Fund, {' '.join(meldung.split())[:300]}"
+    return None, f"{titel_}: kein Fund, {' '.join(meldung.split())[:300]}"
 
 
-def _pruefen(wurzel):
-    """(neue Abstürze, Satz) oder ([], Grund), wenn die Probe nicht läuft; sie hält nie einen Lauf auf."""
+def _pruefen(wurzel, plan=None):
+    """(neue Abstürze, Satz) oder ([], Grund), wenn die Probe nicht läuft; sie hält nie einen Lauf auf. plan: die
+    Kaskade, die Harry prüft; in Flutter muss danach noch da sein, was die App davor speicherte."""
+    bl = "Kit-BL-627"
     try:
-        import wege
-        if wege.stack_oder_python(wurzel) != "php":
+        stack = wege.stack_oder_python(wurzel)
+        if stack == "flutter":
+            bl = "Kit-BL-657"
+            abstuerze, satz = appprobe.probe(wurzel, plan)
+        elif stack == "php":
+            grund = altbestand.fehlt()
+            if grund:
+                return [], f"Absturzprobe: nicht gelaufen, {grund} ({bl})"
+            abstuerze, satz = probe(wurzel)
+        else:
             return [], ""
-        grund = altbestand.fehlt()
-        if grund:
-            return [], f"Absturzprobe: nicht gelaufen, {grund} (Kit-BL-627)"
-        abstuerze, satz = probe(wurzel)
         offen = neue(wurzel, abstuerze)
         if len(offen) < len(abstuerze):
             satz += f"; {len(abstuerze) - len(offen)} davon stehen schon im Beutebuch"
-        return offen, f"{satz} (Kit-BL-627)"
+        return offen, f"{satz} ({bl})" if satz else ""
     except Exception as e:  # auch PhpFehler der eigenen Brücke
-        return [], f"Absturzprobe: nicht gelaufen, {type(e).__name__}: {' '.join(str(e).split())[:200]} (Kit-BL-627)"
+        return [], f"Absturzprobe: nicht gelaufen, {type(e).__name__}: {' '.join(str(e).split())[:200]} ({bl})"
 
 
 def harry(wurzel, plan):
     """Harrys erster Schritt (sweep.sweep): die Absturzprobe, je Ursache ein Fund für Frank. Druckt ihre Zeilen und
     liefert die Zahl der Funde."""
-    offen, satz = _pruefen(wurzel)
+    offen, satz = _pruefen(wurzel, plan)
     if satz:
         print(satz, flush=True)
     funde, geprueft = 0, []
@@ -1048,7 +1067,8 @@ def nach_fix(wurzel, beheben, hoechstens=3):
         offen, satz = _pruefen(wurzel)
         offen = [a for a in offen if a.art != "schreibweise"]  # die prüft Harry gegen den Auftrag gegen
         if satz:
-            print(f"Nach dem Fix ruft das Kit jede Seite auf: {satz}", flush=True)
+            tut = "bedient das Kit die App" if satz.startswith("App-Probe") else "ruft das Kit jede Seite auf"
+            print(f"Nach dem Fix {tut}: {satz}", flush=True)
         platz = hoechstens - len(behoben)
         for a in offen[:platz]:
             hm, zeile = anlegen(wurzel, a, "Absturzprobe des Kits (lokal, Frank-Fix)",
@@ -1080,6 +1100,8 @@ AUFRUF = ("Aufruf: werkbank.py seite <Seite> [<Feld>=<Wert> …] [<Seite> …] [
 def main(wurzel):
     """Das Verb werkbank.py absturzprobe: die Liste, ohne etwas einzutragen. Exit 0: nichts gefunden, 6: mindestens ein
     Absturz oder eine abgelehnte Schreibweise, 3: nicht gelaufen."""
+    if wege.stack_oder_python(wurzel) == "flutter":
+        return _app_main(wurzel)
     grund = altbestand.fehlt()
     if grund or not seiten(wurzel):
         print(f"werkbank: absturzprobe: {grund or 'keine Seite in PHP unter src/'}", file=sys.stderr)
@@ -1095,6 +1117,22 @@ def main(wurzel):
         print(f"  Nachstellen: werkbank.py seite {x.pfad} {werte}".rstrip()
               + (" --ohne-datenbank" if a.art == "ohne-db" else "") + (f" {x.danach}" if x.danach else ""))
     return 6 if abstuerze else 0
+
+
+def _app_main(wurzel):
+    """main für eine App in Flutter; vor welcher Kaskade die Daten stammen, die noch da sein müssen, sagt
+    .ralph-plan."""
+    plan = altbestand._lesen(Path(wurzel) / ".ralph-plan").strip()
+    pannen, satz = appprobe.probe(wurzel, plan or None)
+    if not satz or "nicht gelaufen" in satz:
+        print(f"werkbank: absturzprobe: {satz or 'noch keine App, src/main.dart fehlt'}", file=sys.stderr)
+        return 3
+    print(satz)
+    for p in pannen:
+        f = appprobe.fund(p)
+        print(f"- {f['titel']} ({f['Schweregrad']}). {' '.join(f['Realität'])}")
+        print("  Nachstellen: " + " → ".join(re.sub(r"^\d+\. ", "", s) for s in f["Reproschritte"]))
+    return 6 if pannen else 0
 
 
 def seite_main(werte, wurzel, ohne=False):

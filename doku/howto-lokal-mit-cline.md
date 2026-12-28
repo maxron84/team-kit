@@ -1024,6 +1024,18 @@ noch nicht so weit ist.
 öffnet derselbe Befehl die App dort. Wie du dahin kommst, steht im nächsten
 Abschnitt.
 
+**Was mit dem Kit noch nicht geht.** Die App besteht aus Flutter und zwei
+Paketen: einem für alles, was man sieht, und einem, das auf dem Gerät speichert.
+Weitere baut das Kit noch nicht ein. Für Listen, Termine, Zähler, Rechner und
+vieles mehr reicht das. Wünschst du dir etwas aus dieser Tabelle, sagt es dir der
+Berater gleich und bietet an, was dem am nächsten kommt:
+
+| Du möchtest | Das geht statt dessen |
+|---|---|
+| deine Liste sichern oder auf ein anderes Gerät mitnehmen | Ein Knopf kopiert sie als Text. Den schickst du dir, etwa per Mail, und fügst ihn auf dem anderen Gerät in der App wieder ein |
+| dass dich das Handy erinnert, auch wenn die App zu ist | Öffnest du die App, steht oben, was heute fällig oder überfällig ist |
+| eine Datei öffnen oder ablegen, Fotos, Ton, Karten, Daten aus dem Internet | noch nichts; dein Wunsch steht danach wörtlich in der Roadmap des Projekts |
+
 **Wie ein Test aussieht.** Die Tests schreibt und ruft die Werkbank selbst; lesen
 kannst du sie trotzdem. `rufe` ruft eine Funktion auf, `with app() as a:` startet
 die ganze App auf einem unsichtbaren Handy, tippt und drückt wie du:
@@ -1056,13 +1068,59 @@ Flutter. Sie laufen in einer Kopie unter `~/.cache/flutterbruecke`, rund 90 MB j
 Projekt; darum dauert der erste Lauf etwas länger als die nächsten. Was zwei
 Wochen lang niemand braucht, räumt das Kit dort selbst weg.
 
+**Das Kit bedient die App selbst (App-Probe).** Seit Welle S93 probiert das Kit
+deine App aus, bevor du es tust, auf einem unsichtbaren Handy. Es drückt jeden
+Knopf, setzt jeden Haken, wischt, geht zurück, startet die App neu und tippt in
+jedes Feld etwas Übliches, dann nichts, nur Leerzeichen, sehr langen Text, eine
+Zahl, ein falsches Datum. Es drückt auch, bevor die App ihre Daten geladen hat,
+und es hält das Handy quer. Das dauert 10 bis 50 Sekunden, je nachdem, wie viel
+deine App kann, höchstens anderthalb Minuten, und braucht das Modell nicht. Als
+Fehler zählt:
+
+- Die App stürzt ab oder bleibt hängen.
+- Was du eingetragen hast, ist nach dem nächsten Start weg.
+- Was die App vor dieser Kaskade gespeichert hat, ist danach nicht mehr da.
+- Etwas passt nicht auf den Bildschirm.
+
+Ob die App richtig rechnet und schön aussieht, prüft die Probe nicht; dafür gibt
+es die Tests, Harry, Marv und dich. Was du selbst eingetragen hast, fasst sie nie
+an. Von selbst läuft sie in jeder Kaskade nach dem Bau, als erster Schritt von
+Harry, und nach jedem Frank-Fix. Im Terminal steht dann etwa:
+
+```text
+App-Probe: 11 Ansichten, 171 Durchgänge in 12 s, 1 Fehler (Kit-BL-657)
+Absturzprobe: Fund HM-1: hauptseite.dart: Bevor die App geladen hat, stürzt sie ab: „Eintragen“ drücken
+```
+
+Zu jedem Fund schreibt das Kit selbst den Test, der ihn zeigt, und Frank behebt
+ihn wie jeden anderen. Willst du selbst nachsehen, fährst du im Ordner des
+Projekts:
+
+```bash
+python3 team/werkbank/werkbank.py absturzprobe; echo "Exit $?"
+```
+
+`Exit 0` heißt: kein Fehler. Bei `Exit 6` steht zu jedem, was der Mensch sieht
+und wie man dahin kommt, so:
+
+```text
+- hauptseite.dart: Bevor die App geladen hat, stürzt sie ab: „Eintragen“ drücken (mittel). Dart bricht ab: …
+  Nachstellen: Die App starten, auf dem Gerät liegt noch nichts; das Gerät antwortet noch nicht, die App lädt
+  → In das Feld „Neues ToDo“ „Milch kaufen“ eintippen → „Eintragen“ drücken → Warten, bis die App geladen hat
+```
+
+Eingetragen ist damit noch nichts. Sag dem Berater, was du behoben haben willst,
+dann legt er einen Frank-Fix an (Abschnitt 6). Bei `Exit 3` fehlt Flutter, oder
+es gibt noch keine App.
+
 **Das Wissen für Flutter und die Regeln im Bau.** Wie das Team in Flutter
-programmiert, steht in elf Karten (`python3 team/werkbank/werkbank.py wissen
-flutter`): Gerüst, Zustand, Eingaben, Dialoge, Oberfläche, Speicher, Logik,
-Fehler, Fallen, Code-Stil und Tests. `bau` prüft jede Stufe nach festen Regeln
-und mit dem Prüfer von Dart: Bringt sie etwa ein `print` neu hinein, einen Knopf,
-der nur ein Bild zeigt und nicht sagt, was er tut, oder einen verschluckten
-Fehler, scheitert der Versuch, und das Modell sieht Zeile und Regel, etwa
+programmiert, steht in dreizehn Karten (`python3 team/werkbank/werkbank.py wissen
+flutter`): Gerüst, Zustand, Reiter (mehrere Listen), Eingaben, Dialoge,
+Oberfläche, Speicher, Weitergeben, Logik, Fehler, Fallen, Code-Stil und Tests.
+`bau` prüft jede Stufe nach festen Regeln und mit dem Prüfer von Dart: Bringt sie
+etwa ein `print` neu hinein, einen Knopf, der nur ein Bild zeigt und nicht sagt,
+was er tut, oder einen verschluckten Fehler, scheitert der Versuch, und das
+Modell sieht Zeile und Regel, etwa
 „dartguete src/oberflaeche/aufgaben_seite.dart: Zeile 38: DART02 print und
 debugPrint bleiben nicht im Code: Der Mensch sieht die Konsole nicht“. Ein
 Werkzeug brauchst du dafür nicht; was fehlte, bringt Flutter mit.
@@ -1683,13 +1741,13 @@ etwa:
 > Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
 > in Commit 3f2a9c1.
 
-In PHP ruft das Kit nach dem Fix jede Seite selbst auf (Absturzprobe, Abschnitt
-2); was dann noch abstürzt, behebt Frank gleich mit, und auch das sagt dir der
-Berater. Danach zeigt er dir das Diagramm; der Frank-Fix steht dort als eigener
-Kasten. Mehrere Fehler auf einmal gehen auch: Der Berater schreibt sie alle in
-die Datei, und Frank arbeitet sie nacheinander ab. Für neues Verhalten an
-mehreren Stellen ist ein Frank-Fix zu klein; dafür schlägt der Berater eine
-Kaskade vor.
+In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in Flutter bedient es
+die ganze App (Absturzprobe und App-Probe, Abschnitt 2); was dann noch abstürzt,
+behebt Frank gleich mit, und auch das sagt dir der Berater. Danach zeigt er dir
+das Diagramm; der Frank-Fix steht dort als eigener Kasten. Mehrere Fehler auf
+einmal gehen auch: Der Berater schreibt sie alle in die Datei, und Frank arbeitet
+sie nacheinander ab. Für neues Verhalten an mehreren Stellen ist ein Frank-Fix zu
+klein; dafür schlägt der Berater eine Kaskade vor.
 
 **Wenn ein alter Test den Fehler festschreibt.** Manchmal scheitert Frank
 nicht am Fehler selbst, sondern an einem alten Test: Ein Test aus einer

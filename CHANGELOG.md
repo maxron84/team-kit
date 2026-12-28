@@ -11,6 +11,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit bedient deine App in Flutter selbst, bevor du es tust** (`BL-656`, `BL-657`, `BL-664`; Skizze H, Welle S93).
+  In drei von vier Apps, die das lokale Modell in den Proben baute, steckte derselbe Fehler, und keine Prüfrolle
+  meldete ihn. Jetzt drückt das Kit nach dem Bau jeden Knopf, setzt jeden Haken, wischt, geht zurück, startet neu und
+  tippt in jedes Feld Übliches und Extremes, auf unsichtbaren Handys, ohne Modell, in 10 bis 50 Sekunden: auch bevor
+  die App ihre Daten geladen hat, mit Daten, die sie nicht lesen kann, auf einem kleinen und auf einem quer gehaltenen
+  Handy. Was vor der Kaskade gespeichert war, muss danach noch zu sehen sein. Je Ursache entsteht ein Fund mit einem
+  Test, den das Kit selbst schreibt, und Frank behebt ihn; nach jedem Frank-Fix läuft die Probe noch einmal. Von Hand:
+  `python3 team/werkbank/werkbank.py absturzprobe`. Auch der Berater fährt sie, wenn du einen Absturz meldest; weil
+  Cline seine Befehle nach 30 Sekunden beendet, kommt ihr Ergebnis dort in Stücken. Dazu kann ein Test die App jetzt im
+  Laden anhalten (`app(laedt=True)`, dann `a.geladen()`); ohne das hatten Frank und Axel an einem einzigen Fund mehr
+  als eine Viertelstunde verloren, mit ihm brauchte Frank 71 Sekunden.
+- **Eine Liste lässt sich auf ein anderes Gerät mitnehmen, und der Berater sagt gleich, was in Flutter noch nicht geht**
+  (`BL-659`; Skizze H, Welle S93). Dateien, Erinnerungen bei geschlossener App, Fotos, Ton, Karten und das Internet
+  brauchen ein weiteres Paket, und das baut das Kit noch nicht ein (`BL-660`). Bisher versprach der Berater es trotzdem.
+  Jetzt sagt er es sofort und bietet an, was dem am nächsten kommt, etwa: die Liste mit einem Knopf kopieren und auf dem
+  anderen Gerät einfügen. Dafür gibt es eine neue Karte (`werkbank.py wissen flutter weitergeben`); das Howto sagt
+  dasselbe in einer Tabelle.
+- **Mehrere Listen in einer App** (`BL-661`, `BL-662`, `BL-666`; Skizze H, Welle S93). Eine neue Karte zeigt, wie eine
+  App zwischen mehreren Listen oder Ansichten umschaltet (`werkbank.py wissen flutter reiter`), und die Karte `dialoge`,
+  wie sie nach einem Namen fragt. In der Generalprobe war genau das die dritte Kaskade der Todoliste, und an ihr
+  scheiterte `plan` zuerst nach 53 Minuten.
 - **Das Kit lernt Dart mit Flutter: eine App für Handy und Browser** (`BL-396`; Skizze H, Welle S92). Frage 2 des
   Installers kennt jetzt `flutter`: Das Produkt ist Dart mit Flutter, Regeln und Daten in `src/logik/`, das Speichern
   auf dem Gerät in `src/daten/`, Seiten und Bauteile in `src/oberflaeche/`, der Start in `src/main.dart`. Der
@@ -1901,6 +1922,27 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Stürzt eine App beim Bedienen ab, ist nie der Test schuld** (`BL-661`; Skizze H, Welle S93). `plan` prüft jede Stufe
+  gegen ihren Test, bevor etwas gebaut wird. Stand der Absturz weit oben in einer langen Ausgabe, sah das Modell ihn
+  nicht, hielt den Test für falsch, und nach 53 Minuten war der ganze Plan verloren. Jetzt nennt das Kit den Absturz an
+  erster Stelle, gibt die Karte dazu mit und sagt in der zweiten Runde, was die erste schon versucht hat. Aus derselben
+  Lage kam `plan` danach in siebeneinhalb Minuten heraus.
+- **`plan` sagt dem Modell, wer eine Funktion schon benutzt, die eine Stufe ändert** (`BL-662`; Skizze H, Welle S93).
+  Bisher schrieb es sie im ersten Versuch einfach um, und die App ließ sich bis zur Stufe der anderen Datei nicht
+  übersetzen. Das kostete in jedem Plan dieser Art drei bis vier Minuten.
+- **Am letzten Schritt scheitert kein fertiger Plan mehr** (`BL-663`; Skizze H, Welle S93). Zum Schluss fragt `plan` nach
+  dem Fokus für Harry und Marv. Kam dreimal keiner in Form, waren alle fertigen Stufen verloren. Jetzt schreibt ihn das
+  Kit dann selbst, aus den Stufen und den Entscheiden des Auftrags, und der Plan sagt es. Nach einer leeren Antwort
+  denkt der nächste Versuch kürzer. Das gilt für jede Sprache.
+- **„To-Da-Einträge“ und „ToDOS“ kommen nicht mehr in deine App** (`BL-667`; Skizze H, Welle S93). So
+  verschreibt sich das lokale Modell fast jedes Mal, auch in Texten, die du liest. Das Kit setzt das Wort jetzt in
+  jeder Antwort richtig, in jeder Sprache.
+- **Ein falscher Großbuchstabe im Test kostet keine Runde mehr** (`BL-665`; Skizze H, Welle S93). Der Auftrag nannte eine
+  Liste „Meine ToDos“, der Test suchte „Meine ToDOS“, und in der nächsten Runde stand der Schreibfehler auch in der App.
+  Das Kit setzt solche Texte jetzt selbst richtig, in jeder Sprache.
+- **In der ersten Kaskade gibt es keinen Fund mehr zu Daten „von früher“** (`BL-658`; Skizze H, Welle S93). Vor ihr hat
+  niemand das Programm benutzt. Marv meldete trotzdem verlorene alte Einträge, und Frank hätte für einen Fall gebaut,
+  den es nie gibt. Harry, Marv und die Gegenprobe wissen jetzt, dass es die erste ist. Das gilt für jede Sprache.
 - **In Flutter läuft die App nach jeder Stufe** (`BL-654`; Skizze H, Welle S92a). Gibt ein Eingabefeld mehr weiter als
   bisher, etwa ein Datum zum Text, ließ sich die Seite dazu bis zu ihrer eigenen Stufe nicht übersetzen, und `plan`
   hielt an. Jetzt zieht das Kit die eine Zeile selbst nach, bis die Seite dran ist.

@@ -9,18 +9,20 @@ Nachschlagen heißt: erst diese Tabelle, dann die eine Karte, die passt —
 Modell je Stufe bis zu drei Karten, deren Stichworte in der Stufe und im Auftrag stehen, zuerst die mit Stichworten im
 Titel der Stufe; `neu:` trifft den Schnitt einer Stufe. Die Beispiele der Karten gehören zusammen zu einer App für
 Ausleihen aus der Bücherei: `main.dart`, `logik/ausleihen.dart`, `logik/datum.dart`, `logik/eingabe.dart`,
-`logik/sortierung.dart`, `daten/speicher.dart`, die Seiten `oberflaeche/ausleihen_seite.dart` und
-`oberflaeche/neue_ausleihe_seite.dart`, ihre Bausteine `oberflaeche/ausleihen_liste.dart` und `oberflaeche/fragen.dart`
-und die Tests.
+`logik/sortierung.dart`, `logik/weitergeben.dart`, `daten/speicher.dart`, die Seiten `oberflaeche/ausleihen_seite.dart`
+und `oberflaeche/neue_ausleihe_seite.dart`, ihre Bausteine `oberflaeche/ausleihen_liste.dart`,
+`oberflaeche/fragen.dart` und `oberflaeche/weitergeben.dart` und die Tests.
 
 | Thema | Stichworte | Datei |
 |---|---|---|
 | Gerüst: Ordner, Dateien und Start | main.dart, Gerüst, Ordner, runApp, MaterialApp, Start, Farbschema, Sprache, Paket, pubspec.yaml, material_ui | `geruest.md` |
-| Eine Seite mit Zustand | Seite, Zustand, StatefulWidget, setState, initState, dispose, Filter, Reiter | `zustand.md` |
+| Eine Seite mit Zustand | Seite, Zustand, StatefulWidget, setState, initState, dispose, Filter | `zustand.md` |
+| Reiter: mehrere Listen oder Ansichten | Reiter, Tabs, Tab-Leiste, TabBar, TabController, mehrere Listen, neue Liste, benannte, umschalten, Bereich, NavigationBar | `reiter.md` |
 | Eingaben: Felder, Auswahl, Datum | Feld, Eingabefeld, Textfeld, TextField, Eingabe, eingeben, Formular, Beschriftung, Auswahl, wählen, wählt, Kalender, showDatePicker, Tastatur, Schalter, tippt | `eingaben.md` |
-| Dialoge, Meldungen und Seitenwechsel | Dialog, showDialog, AlertDialog, Rückfrage, fragt, nachfragen, Bestätigung, bestätigen, löschen, SnackBar, Meldung, Navigator, öffnet, Rückgängig, wischen, Dismissible | `dialoge.md` |
+| Dialoge, Meldungen und Seitenwechsel | Dialog, showDialog, AlertDialog, Rückfrage, fragt, nachfragen, umbenennen, Bestätigung, bestätigen, löschen, SnackBar, Meldung, Navigator, öffnet, Rückgängig, wischen, Dismissible | `dialoge.md` |
 | Oberfläche: Bausteine und Anordnung | src/oberflaeche, Oberfläche, Widget, Baustein, StatelessWidget, ListView, ListTile, Checkbox, Symbol, Farbe, färbt, durchgestrichen, Balken, Anordnung, Überlauf | `oberflaeche.md` |
 | Speichern auf dem Gerät | src/daten, Speicher, gespeichert, SharedPreferences, shared_preferences, JSON, toJson, fromJson, jsonDecode | `speicher.md` |
+| Weitergeben: kopieren und einfügen | Zwischenablage, Clipboard, kopieren, kopiert, einfügen, eingefügt, weitergeben, übertragen, teilen, exportieren, importieren, Export, Import | `weitergeben.md` |
 | Logik: Klassen und Listen in reinem Dart | src/logik, Logik, Regel, Klasse, class, enum, copyWith, Modell, sortieren, sortiert, filtern, gefiltert, zählt, Anzahl, Summe | `logik.md` |
 | Fehler und Meldungen | Fehler, Regel, Ausnahme, wirft, throw, catch, ArgumentError, FormatException, RangeError, StateError, ungültig, prüft, prüfen, Prüfung | `fehler.md` |
 | Fallen | Falle, Datum, Tag, Tage, fällig, überfällig, Frist, Termin, DateTime, Sommerzeit, const, null, Kopie, Prozent, Anteil | `fallen.md` |

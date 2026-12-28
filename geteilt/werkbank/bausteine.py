@@ -68,6 +68,13 @@ def git(wurzel, *args, frist_s=None):
     return lauf.stdout.decode("utf-8", "replace")
 
 
+def vor_dem_plan(wurzel, plan):
+    """Der Commit, mit dem der Plan einer Kaskade dazukam: der Stand, bevor sie etwas baute (Welle S93). Leer, wenn der
+    Plan nicht in git liegt."""
+    zeilen = git(wurzel, "log", "--format=%H", "--diff-filter=A", "--", str(plan)).split()
+    return zeilen[-1] if zeilen else ""
+
+
 def ist_wurzel(ordner):
     """Ist der Ordner selbst die oberste Ebene eines Git-Repos?"""
     ordner = Path(ordner)
