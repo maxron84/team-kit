@@ -698,7 +698,7 @@ finde_claude_cli() {
     [ -n "$heim" ] || return 1
     local wurzel treffer
     for wurzel in "$heim/.vscode" "$heim/.vscode-server" "$heim/.vscode-insiders" \
-                  "$heim/.vscodium" "$heim/.cursor" "$heim/.windsurf"; do
+                  "$heim/.vscode-oss" "$heim/.vscodium" "$heim/.cursor" "$heim/.windsurf"; do
         [ -d "$wurzel/extensions" ] || continue
         # Neueste Fassung gewinnt: Die Ordnernamen tragen die Version, und
         # `sort` bringt sie in eine stabile Reihenfolge. Ein Treffer muss
@@ -1069,7 +1069,7 @@ werkbank_kopieren() {
 # Welle S91 (Kit-BL-639): Wie dieser Benutzer ein Paket als root installiert. Der Installer zeigt die Zeile nur. Mit
 # su ohne Strich behielte root den Suchpfad des Benutzers, unter Debian ohne /usr/sbin, und apt braeche ab.
 apt_zeile() {
-    if id -nG 2>/dev/null | tr ' ' '\n' | grep -Eqx 'sudo|wheel|admin'; then
+    if [[ " $(id -nG 2>/dev/null) " =~ \ (sudo|wheel|admin)\  ]]; then
         printf 'sudo apt install %s' "$*"
     else
         printf 'su - -c "apt install %s"' "$*"
@@ -1095,6 +1095,29 @@ sprache_klaeren() {  # setzt SPRACHE; eine unbekannte fragt es noch einmal, ohne
         read -r -p "  Sprache [python]: " SPRACHE || SPRACHE=python
     done
     SPRACHE="$kennt"
+}
+# Kit-BL-424 (Welle S100): Nennt der Prüfbefehl keinen Ordner, fährt pytest bei jedem Lauf auch die Tests des Kits
+# mit; nennt er einen, den es nicht gibt, findet pytest nichts, und jeder Lauf ist rot. Der Installer sagt es und
+# schlägt den richtigen Befehl vor. Wer bei seinem bleibt, tippt ihn noch einmal; ohne Mensch bleibt es beim Hinweis.
+pruefbefehl_klaeren() {
+    local befund vorschlag neu
+    [ -n "$SMOKE_TEST" ] || return 0
+    while :; do
+        befund="$("$PYTHON" "$KIT/geteilt/tools/smoke_warten.py" ordner --befehl "$SMOKE_TEST" \
+                      --projekt "$ZIEL" --test-ordner "$TEST_ORDNER" 2>/dev/null)" && return 0
+        [ -n "$befund" ] || return 0
+        gelb "  ! ${befund%%$'\n'*}"
+        vorschlag="$SMOKE_TEST"
+        case "$befund" in *$'\n'*) vorschlag="${befund#*$'\n'}"; vorschlag="${vorschlag#*: }" ;; esac
+        if [ "$INTERAKTIV" -eq 0 ]; then
+            [ "$vorschlag" = "$SMOKE_TEST" ] || gelb "    Besser wäre: $vorschlag"
+            return 0
+        fi
+        read -r -p "  Prüfbefehl [$vorschlag]: " neu || neu="$SMOKE_TEST"
+        [ "$neu" = "$SMOKE_TEST" ] && return 0
+        SMOKE_TEST="${neu:-$vorschlag}"
+        [ -n "$neu" ] || return 0
+    done
 }
 # Die Sprache des Projekts aus werkbank.toml; leer, wenn sie dort nicht steht.
 projekt_sprache() {
@@ -2005,7 +2028,7 @@ PY
             for r in $RESTE; do
                 # Die Vorlage der Konfiguration liegt unter */entry/; die Konfiguration behandelt der Zweig darunter.
                 case "$r" in team.config.sh|team.config.ps1) continue ;; esac
-                if printf '%s\n' "$UNVERAENDERT" | grep -Fxq -- "$r"; then
+                if grep -Fxq -- "$r" <<< "$UNVERAENDERT"; then
                     rm -f "$ZIEL/$r"; WEG="$WEG $r"
                 else
                     BLEIBT="$BLEIBT $r"
@@ -2467,6 +2490,7 @@ SMOKE_VORGABE=""
 # Kit-BL-531: Im local kit laufen die Tests immer mit pytest, im Ordner der Tests.
 [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ] && SMOKE_VORGABE="python3 -m pytest -q ${TEST_ORDNER%/}"
 frage SMOKE_TEST "Prüfbefehl (leer = gibt es noch nicht)" "$SMOKE_VORGABE"
+pruefbefehl_klaeren
 
 erklaerung "Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt," \
            "worauf sie sich einstellen müssen. Reine Beschreibung, nichts wird" \
@@ -2622,6 +2646,11 @@ bestand_eintraege() {  # bestand_eintraege <ordner> — bis zu 12 Namen, sonst m
     [ -d "$d" ] || return 0
     for eintrag in "$d"/* "$d"/.[!.]*; do
         [ -e "$eintrag" ] || continue
+        # Kit-BL-386: Was Python und Betriebssystem von selbst anlegen, gehört niemandem. Was Git sonst ignoriert,
+        # zählt weiter: Gerade das könnte Git nicht zurückholen.
+        case "${eintrag##*/}" in
+            __pycache__|.pytest_cache|.ruff_cache|.mypy_cache|.gitkeep|.DS_Store|Thumbs.db) continue ;;
+        esac
         n=$((n + 1))
         [ "$n" -le 12 ] && ausgabe="$ausgabe $(basename "$eintrag")"
     done

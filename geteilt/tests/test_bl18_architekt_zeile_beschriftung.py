@@ -139,7 +139,8 @@ def _momentaufnahme(repo):
 
 
 def _zeile_mit(ausgabe, marker):
-    treffer = [z for z in ausgabe.splitlines() if marker in z]
+    # „Architekt: <Weg>“ im Block der Wege (Kit-BL-384) nennt keinen Betrag.
+    treffer = [z for z in ausgabe.splitlines() if marker in z and not z.strip().startswith("Architekt: ")]
     assert len(treffer) == 1, f"genau eine Zeile mit '{marker}' erwartet: {treffer}"
     return treffer[0]
 

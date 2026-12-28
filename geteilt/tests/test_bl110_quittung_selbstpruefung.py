@@ -158,6 +158,23 @@ def test_uncommittete_arbeit_wird_dabei_gesichert(tmp_path):
         f"der Sicherungs-Commit muss die Stufe nennen, war: {betreff}"
 
 
+def test_ein_neuer_oberordner_verdeckt_den_testordner_nicht(tmp_path):
+    """BL-687: Liegt der Testordner unter einem Ordner, den erst diese Stufe
+    anlegt, meldete `git status` nur `app/` — und die Pruefung sagte „Keine
+    Datei unter app/tests/ beruehrt", Exit 43, obwohl der Test dalag."""
+    repo = _repo(tmp_path)
+    konfig = repo / "team.config.sh"
+    konfig.write_text(konfig.read_text(encoding="utf-8")
+                      .replace('"tests/"', '"app/tests/"')
+                      .replace('"src/"', '"app/"'), encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "commit", "-qam", "konfig"],
+                   check=True)
+    lauf = _lauf(repo, baut=["app/modul.py", "app/tests/test_stufe1_sache.py"])
+    assert lauf.returncode == 0, lauf.stderr
+    assert "Zusicherung vorhanden" in lauf.stderr, lauf.stderr
+    assert (repo / ".ralph-state").read_text().strip() == "2"
+
+
 # --- Die Gegenrichtung: jede einzelne offene Bedingung haelt an --------------
 
 def test_ohne_zusicherung_wird_NICHT_quittiert(tmp_path):

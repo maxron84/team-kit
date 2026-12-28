@@ -12,7 +12,9 @@ WAS HIER GEPRUEFT WIRD
     (1) wege_der_vorgabe setzt die sechs Wege einer Konfiguration auf die Vorgabe des Kits, in beiden Bahnen, und lässt
         alles andere stehen, auch die Zeilenenden.
     (2) In einer Installation mit allen Wegen auf lokal und einem Prüfbefehl mit python3, wie in `Feld J`, sind die
-        betroffenen Tests grün.
+        betroffenen Tests grün. Seit Welle S100 (Kit-BL-709) steht darin auch der volle Pfad einer Agenten-CLI, wie der
+        Installer ihn einträgt, wenn er sie nur beim Editor findet: Kein Test ruft sie. Vorher riefen diese Tests hier
+        sechsmal die echte.
 """
 import os
 import re
@@ -43,9 +45,16 @@ def test_wege_der_vorgabe_in_beiden_bahnen():
 
 
 def _wie_feld_j(ziel):
-    """Alle sechs Wege auf lokal und ein Prüfbefehl mit python3, in beiden Konfigurationen — wie in `Feld J`."""
+    """Alle sechs Wege auf lokal und ein Prüfbefehl mit python3, in beiden Konfigurationen — wie in `Feld J`. Dazu als
+    Agenten-CLI der volle Pfad eines Schreibers, der sich meldet, wenn ihn jemand ruft; liefert seine Datei."""
+    gerufen, cli = ziel.parent / "gerufen.txt", ziel.parent / "claude-beim-editor"
+    cli.write_text(f'#!/bin/sh\necho "$PWD" >> "{gerufen.as_posix()}"\nexit 1\n', encoding="utf-8")
+    cli.chmod(0o755)
     sh = ziel / "team.config.sh"
     text = sh.read_text(encoding="utf-8")
+    text, n = re.subn(r"^TEAM_CLAUDE_BIN=.*$", f'TEAM_CLAUDE_BIN="${{TEAM_CLAUDE_BIN:-{cli.as_posix()}}}"', text,
+                      flags=re.M)
+    assert n == 1
     for r in ROLLEN:
         text, n = re.subn(rf"^TEAM_WEG_{r}=.*$", f'TEAM_WEG_{r}="${{TEAM_WEG_{r}:-lokal}}"', text, flags=re.M)
         assert n == 1, r
@@ -61,6 +70,7 @@ def _wie_feld_j(ziel):
                           flags=re.M)
         assert n == 1, r
     ps1.write_bytes(roh[:3] * roh.startswith(b"\xef\xbb\xbf") + text.encode("utf-8"))
+    return gerufen
 
 
 def test_die_tests_der_agenten_cli_bleiben_in_einem_ganz_lokalen_projekt_gruen(tmp_path):
@@ -68,7 +78,7 @@ def test_die_tests_der_agenten_cli_bleiben_in_einem_ganz_lokalen_projekt_gruen(t
     ziel = h5a._ziel(tmp_path)
     rc, aus = h5a._installiere(ziel)
     assert rc == 0, aus
-    _wie_feld_j(ziel)
+    gerufen = _wie_feld_j(ziel)
     h5a._git(ziel, "add", "-A")
     h5a._git(ziel, "commit", "-qm", "wie Feld J")
     umgebung = {k: v for k, v in os.environ.items()
@@ -77,6 +87,7 @@ def test_die_tests_der_agenten_cli_bleiben_in_einem_ganz_lokalen_projekt_gruen(t
                         *[f"team/tests/{d}" for d in BETROFFEN]], cwd=ziel, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", env=umgebung, timeout=900)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1000:]
+    assert not gerufen.exists(), "Tests riefen die CLI aus der Konfiguration:\n" + gerufen.read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

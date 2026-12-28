@@ -92,9 +92,9 @@ def test_modell_version(modell, erwartet):
     assert kosten.modell_version(modell) == erwartet
 
 
-def test_die_neueste_bekannte_sonnet_ist_5_5():
-    assert kosten.neueste_bekannte_version("sonnet")[0] == "claude-sonnet-5-5"
-    assert kosten.neueste_bekannte_version("opus")[0] == "claude-opus-5-5"
+def test_die_neueste_bekannte_sonnet_ist_5_6():
+    assert kosten.neueste_bekannte_version("sonnet")[0] == "claude-sonnet-5-6"
+    assert kosten.neueste_bekannte_version("opus")[0] == "claude-opus-5-6"
 
 
 def test_das_hauptmodell_ist_nicht_das_hilfsmodell():
@@ -117,14 +117,14 @@ def test_eine_aeltere_version_wird_gewarnt(tmp_path):
     assert "ralph claude-sonnet-5 (1)" in zeilen[0], zeilen
     assert "frank claude-sonnet-5 (1)" in zeilen[0], zeilen
     assert len(warnungen) == 2, warnungen
-    assert all("claude-sonnet-5-5" in w and "BL-264" in w for w in warnungen)
+    assert all("claude-sonnet-5-6" in w and "BL-264" in w for w in warnungen)
 
 
 def test_die_neueste_version_bleibt_still(tmp_path):
     """Gegenrichtung: Ein Bericht, der auch beim richtigen Modell warnt,
     wird nicht mehr gelesen (BL-14)."""
-    _log(tmp_path / ".team-logs", "harry-20261001-100000.json",
-         {"claude-sonnet-5-5": (0.4, 200)})
+    _log(tmp_path / ".team-logs", "harry-20261228-100000.json",
+         {"claude-sonnet-5-6": (0.4, 200)})
     _, warnungen = kosten.modell_bericht(
         kosten.team_log_dateien([tmp_path / ".team-logs"]))
     assert warnungen == []

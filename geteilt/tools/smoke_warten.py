@@ -44,6 +44,10 @@ AUFRUF
         am Kommandozeilenparser ab, und das sieht aus wie ein roter Baum.
         Die Optionen zaehlen auch, wenn pytest sie aus den addopts seiner
         Konfigurationsdatei oder aus PYTEST_ADDOPTS nimmt (Kit-BL-363).
+    smoke_warten.py ordner --befehl CMD [--projekt PFAD] [--test-ordner NAME]
+        Fuer den Installer: Nennt der Aufruf von pytest einen Ordner, und gibt
+        es ihn (Kit-BL-424)? Exit 0 = ja oder nicht zu beurteilen, 3 = nein,
+        mit dem Befund und einem Vorschlag.
         Exit 3 = Befund (Text auf stdout), 0 = kein Befund ODER nicht
         feststellbar. Im Zweifel wird nichts behauptet; kann dieses Python
         eine Konfigurationsdatei nicht lesen, steht bei Exit 0 ein Hinweis
@@ -752,6 +756,47 @@ def _pytest_argumente(teile):
     return None
 
 
+def ordner(befehl, wurzel, test_ordner):
+    """Kit-BL-424: Nennt der Aufruf von pytest einen Ordner, und gibt es ihn?
+    0 = ja, oder kein Aufruf von pytest, oder nicht zu beurteilen; 3 = nein,
+    mit dem Befund und einem Vorschlag auf stdout. Ohne Ordner faehrt pytest
+    aus der Wurzel auch die Tests des Kits unter team/, bei jedem Lauf."""
+    teile = _teile(befehl or "")
+    argumente = _pytest_argumente(teile)
+    if argumente is None or "cd" in teile:
+        return 0
+    for i, wort in enumerate(argumente):
+        if wort in ("&&", "||", ";", "|"):
+            argumente = argumente[:i]
+            break
+    pfade, i = [], 0
+    while i < len(argumente):
+        if not argumente[i].startswith("-"):
+            pfade.append(argumente[i])
+        elif argumente[i] in _MIT_WERT:
+            i += 1
+        i += 1
+    eigener = (test_ordner or "tests").rstrip("/\\")
+    fehlt = [p for p in pfade if p.split("::")[0].rstrip("/\\") != eigener
+             and not (Path(wurzel) / p.split("::")[0]).exists()]
+    if fehlt:
+        print(f"Im Pruefbefehl steht '{fehlt[0]}', das gibt es hier nicht: pytest faende keinen Test.")
+        print(f"Gemeint ist wohl: {befehl.replace(fehlt[0], eigener)}")
+        return 3
+    if pfade:
+        return 0
+    try:
+        konfig = _konfigdatei(argumente, Path(wurzel))[1] or {}
+    except _NichtLesbar:
+        return 0
+    if konfig.get("testpaths"):
+        return 0
+    print("Der Pruefbefehl nennt keinen Ordner: pytest faehrt dann jedes Mal auch die Tests des Kits unter team/ mit.")
+    if len(argumente) == len(_pytest_argumente(teile)):
+        print(f"Besser: {befehl.rstrip()} {eigener}")
+    return 3
+
+
 HILFE_SCHALTER = ("--hilfe", "--help", "-h")
 
 
@@ -794,7 +839,10 @@ def main(argv):
         return warten(rest[0] if rest else None, maximal)
     if verb == "dauer":
         return dauer()
-    print(f"Fehler: unbekanntes Verb '{verb}' — start | warten | dauer | umgebung",
+    if verb == "ordner":
+        werte = dict(zip(rest[::2], rest[1::2]))
+        return ordner(werte.get("--befehl", ""), werte.get("--projekt", "."), werte.get("--test-ordner", "tests"))
+    print(f"Fehler: unbekanntes Verb '{verb}' — start | warten | dauer | umgebung | ordner",
           file=sys.stderr)
     return 2
 

@@ -49,6 +49,8 @@ def _kuebel(**werte):
 
 
 @pytest.mark.parametrize("modell,preis", [
+    ("claude-opus-5-6", 4.00),
+    ("claude-sonnet-5-6", 2.00),
     ("claude-opus-5-5", 4.00),
     ("claude-opus-5-5-20261001", 4.00),
     ("anthropic.claude-opus-5-5", 4.00),
@@ -63,6 +65,8 @@ def test_der_basispreis(modell, preis):
 
 
 @pytest.mark.parametrize("modell,usd", [
+    ("claude-opus-5-6", 0.20),    # wie 5.5, Preisseite 2026-12-28 (BL-687)
+    ("claude-sonnet-5-6", 0.10),
     ("claude-opus-5-5", 0.20),    # 0,05 x 4,00
     ("claude-fable-5-1", 0.25),   # 0,025 x 10,00
     ("claude-mythos-5-1", 0.25),

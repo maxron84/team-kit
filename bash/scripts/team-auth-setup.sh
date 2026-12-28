@@ -119,7 +119,7 @@ if [ -t 0 ]; then
             sag "$ausgabe"
             exit 1
         }
-        if printf '%s' "$ausgabe" | grep -qi "takes precedence"; then
+        if grep -qi "takes precedence" <<< "$ausgabe"; then
             warn "Antwort kam, aber eine andere Auth-Quelle verdrängt das Abo — Ausgabe prüfen:"
             sag "$ausgabe"
         else

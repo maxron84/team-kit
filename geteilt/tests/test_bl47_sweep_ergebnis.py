@@ -163,17 +163,19 @@ def test_zwei_funde_werden_gezaehlt(tmp_path):
     assert "2 neue Funde" in botschaft, f"Botschaft: {botschaft!r}"
 
 
-def test_auftrag_verlangt_wegwerf_skripte_zu_entsorgen():
-    """Zweiter Teil desselben Vorfalls: Die Read-Only-Regel ERLAUBT
-    Wegwerf-Skripte, verpflichtete aber nie zum Wegwerfen. Die Sonde blieb in
-    tests/ liegen — kein Reproducer, in keinem Fundblock referenziert, und
-    trotzdem im Geltungsbereich der Zusicherung, die die Kaskade gerade
-    errichtet hatte."""
+def test_auftrag_laesst_keine_sonde_im_test_ordner_zurueck():
+    """Zweiter Teil desselben Vorfalls: Eine Sonde blieb in tests/ liegen —
+    kein Reproducer, in keinem Fundblock referenziert, und trotzdem im
+    Geltungsbereich der Zusicherung, die die Kaskade gerade errichtet hatte.
+
+    Bis Kit-BL-687 hieß die Auflage „LÖSCHST du wieder“. Löschen kann ein
+    Sweep nicht: `team_allowed_tools` lässt den Angreifern kein `rm`. Also
+    legt er Hilfsskripte gar nicht erst an."""
     text = (kit_pfad("redteam.sh")).read_text(encoding="utf-8")
-    assert "LÖSCHST du wieder" in text, (
-        "der Sweep-Auftrag verlangt das Wegwerfen nicht")
+    assert "Hilfs- und Sondenskripte legst du nicht an" in text, (
+        "der Sweep-Auftrag erlaubt eine Sonde im Test-Ordner")
     assert "test_hm<Nr>_<stichwort>" in text, (
-        "die Alternative — als Reproducer benennen — fehlt")
+        "der Name, den ein Reproducer trägt, fehlt")
 
 
 if __name__ == "__main__":

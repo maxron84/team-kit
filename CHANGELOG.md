@@ -1430,6 +1430,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Die Regeldatei für das Team mit Claude Code ist um ein Drittel kürzer** (`BL-705`; Skizze H, Welle S100). Jede
+  Rolle liest sie bei jedem Aufruf; `CLAUDE.md` hat jetzt 600 statt 853 Zeilen, ohne dass eine Regel fehlt. Dein
+  Projekt behält seine Fassung und bekommt beim Update den Vorschlag.
+- **Ohne Anmeldung bei Claude hält das Team jetzt an** (`BL-708`; Skizze H, Welle S100), mit Exit 42 und dem Satz, was
+  zu tun ist. Bisher sprang nach einer abgelaufenen Anmeldung der bezahlte API-Schlüssel ein.
+- **Der Installer sieht sich den Prüfbefehl an** (`BL-424`; Skizze H, Welle S100). Nennt `pytest` keinen Ordner oder
+  einen, den es nicht gibt, schlägt er den richtigen Befehl vor.
+- `team-status` nennt auch den Weg des Architekten (`BL-384`; Skizze H, Welle S100).
 - **Ein Update ist schneller** (`BL-685`; Skizze H, Welle S99). Das Kit prüft sich dabei nur noch mit den Tests für die
   Sprache deines Projekts: In einem Projekt in Python dauert es 120 statt 259 Sekunden, in Flutter 210. Auch beim Team mit
   Claude Code laufen die Tests jetzt auf mehrere Prozesse verteilt, wenn `pytest-xdist` da ist.
@@ -1973,6 +1981,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Fund von Harry oder Marv geht nicht mehr verloren, wenn ein Aufruf erst im zweiten Versuch gelingt**
+  (`BL-708`; Skizze H, Welle S100).
+- **Das Kit kennt die Preise von Opus 5.6 und Sonnet 5.6** (`BL-704`; Skizze H, Welle S100). Ohne sie brach das Buchen
+  ab.
+- **Der Smoke-Test läuft beim Kit genauso wie bei der Rolle** (`BL-706`; Skizze H, Welle S100): als Zeile der Shell,
+  also auch mit `cd app && …`. Ist er rot, steht seine Ausgabe in `.ralph-logs/`. Auf einen Lauf in einem anderen
+  Projekt wartet das Kit nicht mehr.
+- **Auf einem vollen Rechner antwortet das Kit nicht mehr falsch auf „steht das schon da?“** (`BL-674`; Skizze H,
+  Welle S100). Bei Frank konnte das einen richtigen Fix zurückrollen.
+- `sitzungen-pruefen` übersieht keine Sitzung mehr, die am Tag vor der ersten Buchung endete, und sagt, welche
+  Protokolle schon gelöscht sind (`BL-382`, `BL-398`; Skizze H, Welle S100). Zwischenspeicher gelten nicht mehr als
+  dein Eigentum im Testordner (`BL-386`; Skizze H, Welle S100).
+- **Harry, Marv und Axel können über das Warten auf den Smoke-Test keinen fremden Befehl mehr starten** (`BL-707`;
+  Skizze H, Welle S100). Frei sind nur noch die zwei Befehle aus deiner Konfiguration.
+- **Die Tests des Kits können die echte Claude-CLI nicht mehr rufen** (`BL-709`; Skizze H, Welle S100). Lag sie im
+  Ordner einer Erweiterung, riefen einige von ihnen sie auf.
+- **Eine Rolle kann nichts mehr im Hintergrund weiterlaufen lassen** (`BL-706`; Skizze H, Welle S100). Bisher stand
+  das nur in ihren Regeln, jetzt schaltet Claude Code es ab.
 - **Was du an einer Datei des Kits geändert hast, geht bei keinem Update mehr still verloren** (`BL-700`; Skizze H, Welle
   S99). Bei rund 90 Dateien, etwa den Brücken unter `tests/`, sagte das Update nichts. Jetzt liegt deine Fassung wie bei allen
   anderen unter `backups/`, und das Update nennt sie.

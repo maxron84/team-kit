@@ -65,6 +65,9 @@ SAETZE = {
     "claude-sonnet-5-5": 2.00,
     "claude-haiku-5-5":  0.10,
     "claude-fable-5-2":  8.00,
+    # BL-687, an der Preisseite bestaetigt (2026-12-28).
+    "claude-opus-5-6":   4.00,
+    "claude-sonnet-5-6": 2.00,
 }
 
 

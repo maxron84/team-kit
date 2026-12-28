@@ -720,6 +720,17 @@ was dastehen muss.
   Die Kodierung: `python team/werkbank/werkbank.py stand | python -c "import sys;
   print(sys.stdin.buffer.read().decode('utf-8'))"` zeigt „Nächster Schritt“ ohne Fehler. Und `halbautomatik.cmd ralph`
   zeigt die Zeilen der Rolle, während sie läuft, und endet mit ihrem Exit-Code.
+- [ ] Welle S100, das Team mit Claude Code (`BL-704` bis `BL-708`, dazu `BL-384`, `BL-386`, `BL-424`, gebaut 2026-12-28).
+  **Blind geschrieben:** in `pwsh/lib.psm1` der Aufruf der CLI (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`,
+  `BASH_MAX_TIMEOUT_MS`, `--disallowedTools`), die Freigaben für `smoke_warten.py` in `Team-AllowedTools` und
+  „Not logged in“ als Pause; in `pwsh/redteam.ps1`, `axel.ps1` und `frank.ps1` das Ergebnis aus dem letzten Versuch; in
+  `pwsh/entry/vollautomatik.ps1` der ausgefallene zweite Durchgang; in `halbautomatik.ps1` die Sätze zu Exit 42 und 5;
+  in `team-status.ps1` die Zeile des Architekten; in `pwsh/install.ps1` `Pruefbefehl-Klaeren` und die Zwischenspeicher.
+  **Nicht übertragen:** Der Smoke-Test läuft in dieser Bahn weiter in Wörter zerlegt (`cd app && …` geht nicht), seine
+  rote Ausgabe bleibt nicht liegen, und auf einen Lauf in einem fremden Projekt wartet sie noch.
+  `test_bl706_bl707_s100_wie_das_kit_ruft_und_prueft.py`, `test_bl292`, `test_bl316` und `test_bl354_s3` prüfen beide
+  Bahnen. Von Hand, nach Zustimmung des Owners: ein Sweep mit der echten CLI. Greift die Freigabe mit
+  Anführungszeichen (`start --befehl "…"`) unter Windows nicht, lehnt die CLI den Smoke-Test ab, und das steht im Log.
 
 ## Nach dem Lauf
 

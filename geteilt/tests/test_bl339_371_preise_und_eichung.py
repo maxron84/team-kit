@@ -10,7 +10,7 @@ BL-339 (`Feld G`, 2026-10-17)
     Faktorfehler aus, obwohl die Logs die Aufteilung selbst tragen
     (`usage.cache_creation`), und geurteilt wurde nur ueber den Betrag des
     ganzen Logs. Dazu liess der laengste Praefix jede neue Unterversion still
-    erben (`claude-opus-5-6` bekaeme den Satz von Opus 5).
+    erben (`claude-opus-5-7` bekaeme den Satz von Opus 5).
 
 BL-371 (`Feld I`, 2026-11-06)
     `claude-haiku-5-5` fehlte; der Anteil eines Hilfslesers fehlte still im
@@ -83,7 +83,7 @@ def test_eine_neue_unterversion_ist_laut_unbekannt():
     oder Klammerendung treffen. Eine neue Unterversion erbt nicht still den
     Satz ihrer Vorgaengerin, sie ist unbekannt — und nach `BL-334` schadet ein
     unbekanntes Modell ohne Token nichts mehr."""
-    for neu in ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-6",
+    for neu in ("claude-opus-5-7", "claude-sonnet-5-7", "claude-haiku-5-6",
                 "claude-opus-5-5-fast"):
         assert kosten.modell_basispreis(neu) is None, neu
     for variante, preis in (("claude-opus-5-5-20261001", 4.00),

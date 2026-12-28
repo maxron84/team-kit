@@ -131,7 +131,7 @@ case "$(uname -s)" in
             # Syscalls (kein echter Kernel), WSL2 ist eine VM mit ext4. Die
             # Zusicherungen des Kits hängen an Dateisystem-Semantik, also am
             # Unterschied.
-            if uname -r | grep -qi 'wsl2'; then
+            if grep -qi 'wsl2' <<< "$(uname -r)"; then
                 ok "Linux unter WSL2${WSL_DISTRO_NAME:+ ($WSL_DISTRO_NAME)} — $(uname -r)"
             else
                 warnung "Linux unter WSL, aber nicht erkennbar WSL2 ($(uname -r))." \

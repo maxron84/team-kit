@@ -27,12 +27,15 @@ Gegenprobe eingebaut: Jede Funktion wird auch auf dem POSITIVEN Pfad gefahren.
 Ein `|| true` an der falschen Stelle wuerde den Wert schlucken, und ein Test,
 der nur "stirbt nicht" prueft, saehe das nicht.
 """
+import re
 import shutil
+from pathlib import Path
 
 import pytest
 
-from conftest import FangUndMelde
+from conftest import FangUndMelde, entrypoint_pfad, kit_pfad
 
+KIT = Path(__file__).resolve().parents[2]
 OHNE_NUMMER = "plans/roles-post-k13.md"
 MIT_NUMMER = "plans/ralph-kaskade-7-thema.md"
 
@@ -91,3 +94,36 @@ def test_vorhandener_wert_wird_weiterhin_geliefert(tmp_path, schale, funktion, e
         f"{funktion} liefert den vorhandenen Wert nicht mehr: "
         f"{ergebnis.stdout!r}"
     )
+
+
+# --- BL-674: ein Treffer, der als keiner gilt --------------------------------
+# `… | grep -q` hoert beim ersten Treffer auf. Schreibt der Befehl davor noch,
+# bricht er am geschlossenen Rohr ab, und `pipefail` macht daraus „kein
+# Treffer". Gemessen (2026-12-28, ein Kern): `git log … | grep -qF` ueber zwei
+# bis fuenf Commits 4 bis 8 von 400 falsch, `printf` mit 95 KB Liste 600 von
+# 600; mit Here-String keiner. Bei Frank hiess das: Rollback eines richtigen
+# Fixes. Geprueft wird die Bauart, nicht die Fundstellen von damals.
+GREP_Q_HINTER_LEITUNG = re.compile(r"\|\s*[ef]?grep\s+(?:-\S+\s+)*-[A-Za-z]*q")
+
+
+NUR_IM_KIT = ("bash/install.sh", "bash/kit-einrichten.sh", "bash/kit-test.sh",
+              "bash/scripts/team-init.sh", "bash/scripts/team-auth-setup.sh")
+
+
+@pytest.mark.parametrize("datei", [
+    "lib.sh", "redteam.sh", "ralph.sh", "harry.sh", "marv.sh", "frank.sh",
+    "axel.sh", "architekt.sh", "vollautomatik.sh", "halbautomatik.sh",
+    "fixphase.sh", "team-status.sh", *NUR_IM_KIT])
+def test_kein_grep_q_hinter_einer_leitung(datei):
+    pfad = (KIT / datei if datei in NUR_IM_KIT
+            else kit_pfad(datei) if datei in ("lib.sh", "redteam.sh")
+            else entrypoint_pfad(datei))
+    if not pfad.is_file():
+        pytest.skip(f"{datei} liegt in dieser Ablage nicht")
+    funde = [f"{nr}: {zeile.strip()}" for nr, zeile in
+             enumerate(pfad.read_text(encoding="utf-8").splitlines(), 1)
+             if not zeile.lstrip().startswith("#")
+             and GREP_Q_HINTER_LEITUNG.search(zeile)]
+    assert not funde, (
+        f"{datei}: `… | grep -q` unter pipefail — nimm `grep -q MUSTER <<< "
+        f"\"$text\"` (BL-674):\n" + "\n".join(funde))

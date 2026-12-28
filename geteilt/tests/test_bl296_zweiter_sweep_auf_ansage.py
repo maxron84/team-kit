@@ -21,6 +21,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 import test_bl241_fixphase_hat_einen_eigenen_einstieg as v
 import test_bl285_grundauftrag_aus_der_konfiguration as h
 from conftest import verlange_bash, verlange_pwsh
@@ -72,6 +74,38 @@ def test_pwsh_zweiter_durchgang_auf_ansage(tmp_path):
     aus = r.stdout + r.stderr
     assert r.returncode == 0, aus
     _pruefe(aus)
+
+
+@pytest.mark.parametrize("bahn", ("bash", "pwsh"))
+@pytest.mark.parametrize("code", [2, 42, 47])
+def test_der_zweite_durchgang_kennt_dieselben_ausgaenge(tmp_path, bahn, code):
+    """BL-687: Harry „nicht begonnen" (2) und „nicht quittiert" (47) hiessen
+    im zweiten Durchgang „ECHTER Fehler", Exit 1 — im ersten nicht."""
+    if bahn == "bash":
+        verlange_bash()
+        repo, name = v._bash_projekt(tmp_path), "harry.sh"
+        text = (f'#!/usr/bin/env bash\n[ -n "${{TEAM_REDTEAM_ZWEITER_DURCHGANG:-}}" ]'
+                f' && exit {code}\nexit 0\n')
+        fahre, skript = v._bash, "vollautomatik.sh"
+    else:
+        verlange_pwsh()
+        repo, name = v._pwsh_projekt(tmp_path), "harry.ps1"
+        text = (f"if ($env:TEAM_REDTEAM_ZWEITER_DURCHGANG) {{ exit {code} }}\n"
+                f"exit 0\n")
+        fahre, skript = v._pwsh, "vollautomatik.ps1"
+    (repo / name).write_text(text, newline="\n", encoding=(
+        "utf-8" if bahn == "bash" else "utf-8-sig"))
+    (repo / name).chmod(0o755)
+    r = fahre(repo, skript, TEAM_REDTEAM_FOCUS="ERST",
+              TEAM_REDTEAM_FOCUS_2="ZWEIT")
+    aus = r.stdout + r.stderr
+    assert r.returncode == code and "ECHTEM Fehler" not in aus, aus
+    # BL-706: Nach einer Pause beginnt der Neustart bei den Fix-Runden; der
+    # bestellte zweite Durchgang faellt weg, und das steht jetzt da.
+    assert ("der zweite Durchgang entfällt dann" in aus) == (code == 42), aus
+    if code == 42 and bahn == "bash":
+        for rolle in ("harry", "marv"):
+            assert f"TEAM_REDTEAM_FOCUS=ZWEIT TEAM_REDTEAM_ZWEITER_DURCHGANG=- ./{rolle}.sh" in aus, aus
 
 
 def test_ohne_zweiten_fokus_ein_durchgang(tmp_path):

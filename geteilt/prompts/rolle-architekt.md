@@ -354,7 +354,8 @@ kosteten Prosa-Stufen rund das Doppelte einer Code-Stufe.
    Warnbefund stehen, gehört er samt Begründung ins Abschluss-Doc; ich
    schließe keine Kaskade mit einem unerklärten Befund ab.
    **Zum Schluss lege ich die Sitzungsprotokolle ab:**
-   `{{PYTHON}} team/tools/protokolle.py ablegen` (`Kit-BL-242`). Der
+   `{{PYTHON}} team/tools/protokolle.py ablegen` (`Kit-BL-242`); `--buchen`
+   tut es nach jeder Buchung selbst, denn die CLI löscht sie nach 30 Tagen. Der
    Übergabezettel trägt die Deutung, das Protokoll den Beleg. Den Ordner
    `.team-protokolle/` lese ich nur auf ausdrückliche Nachfrage.
    **Woher `<USD>` kommt:** Im Abo gibt es keinen Konsolenwert. Ich **messe** ihn

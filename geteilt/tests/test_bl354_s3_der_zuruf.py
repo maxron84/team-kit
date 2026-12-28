@@ -491,6 +491,7 @@ def test_die_vollautomatik_reicht_den_zuruf_weiter(tmp_path, bahn):
     assert wege == {"lokal"}, logs
     # Der Abschlussbericht nennt die Wege dieses Laufs und keine CLI (BL-381).
     assert "Bau (Ralph): lokal (Zuruf --lokal)" in aus, aus
+    assert "Architekt: lokal (Zuruf --lokal)" in aus, aus  # Kit-BL-384
     assert "Agenten-CLI: von keinem Weg gerufen" in aus, aus
     assert "Agenten-CLI des Loops" not in aus, aus
 
@@ -533,6 +534,7 @@ def test_team_status_nennt_wege_und_herkunft(tmp_path, bahn):
     assert "Harry: lokal (Konfiguration)" in aus, aus
     assert "Marv: lokal (Umgebung, TEAM_WEG_MARV)" in aus, aus
     assert "Bau (Ralph): über die Agenten-CLI (Konfiguration)" in aus, aus
+    assert "Architekt: Claude in deiner Sitzung (Konfiguration)" in aus, aus  # Kit-BL-384
     assert "Agenten-CLI des Loops" in aus, f"{bahn}: Die CLI wird gerufen — ihre Zeile fehlt.\n{aus}"
     rc, aus = _lauf(repo, bahn, "team-status", "--openrouter")
     assert rc == 0 and "Frank: über OpenRouter (Zuruf --openrouter)" in aus, aus

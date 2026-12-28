@@ -181,7 +181,7 @@ while true; do
     # gebaute Stufe zu quittieren. Ein Plan ohne `## Stufe N`-Bloecke wird
     # nicht beurteilt (team_plan_stufen liefert dann nichts).
     PLAN_STUFEN="$(team_plan_stufen "$PLAN_DATEI")"
-    if [ -n "$PLAN_STUFEN" ] && ! printf '%s\n' "$PLAN_STUFEN" | grep -qx "$STUFE"; then
+    if [ -n "$PLAN_STUFEN" ] && ! grep -qx "$STUFE" <<< "$PLAN_STUFEN"; then
         echo "Ralph: Stufe $STUFE steht nicht in $PLAN_DATEI — der Plan definiert die Stufen $(printf '%s\n' "$PLAN_STUFEN" | head -n1)–$(printf '%s\n' "$PLAN_STUFEN" | tail -n1) (Kit-BL-301)." >&2
         echo "  Kein Aufruf, keine Kosten. Meist zeigt $STATE_FILE nach einem Closeout oder Planwechsel auf eine alte Nummer — oder $PLAN_ZEIGER auf den falschen Plan." >&2
         echo "  NICHT einfach eins weiterzählen: $STATE_FILE auf die erste noch nicht gebaute Stufe DIESES Plans setzen." >&2

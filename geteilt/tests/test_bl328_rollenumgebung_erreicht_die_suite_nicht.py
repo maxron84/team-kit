@@ -141,6 +141,12 @@ BEWUSST_STEHEN_GELASSEN = {
         "Rollenlauf erbt die Suite sie mit dem Rest der Umgebung der CLI. Kein "
         "Test liest sie aus os.environ — test_bl362_370 setzt seine Umgebung "
         "selbst, auch eine anderslautende des Aufrufers."),
+    "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": (
+        "der Schalter der CLI gegen Hintergrundlaeufe (BL-706), wie die Zeile "
+        "darueber nur fuer den Aufruf der CLI; kein Test liest ihn."),
+    "BASH_MAX_TIMEOUT_MS": (
+        "die laengste Frist des Bash-Werkzeugs der CLI (BL-706), ebenso nur "
+        "fuer den Aufruf der CLI; kein Test liest sie."),
 }
 
 QUELLEN = {

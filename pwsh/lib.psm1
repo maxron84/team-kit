@@ -594,7 +594,11 @@ function team_allowed_tools {
     if ($TEAM_SMOKE_TEST) {
         $py = @(($TEAM_KOSTEN_TOOL -split ' ') | Where-Object { $_ })[0]
         if (-not $py) { $py = 'python' }
-        $befehle += "$py team/tools/smoke_warten.py:*"
+        # BL-707: nur die zwei Befehle des Projekts und das Warten — `start
+        # --befehl` fuehrt aus, was dahinter steht (siehe lib.sh).
+        $py = "$py team/tools/smoke_warten.py"
+        $befehle += @("${py} warten:*", "${py} start", "${py} start --befehl `"$TEAM_SMOKE_TEST`"")
+        if ($TEAM_SMOKE_TEST_SCHNELL) { $befehle += "${py} start --befehl `"$TEAM_SMOKE_TEST_SCHNELL`"" }
     }
     # BL-319: Jede Freigabe gilt fuer BEIDE Shell-Werkzeuge der CLI — siehe
     # lib.sh. Unter Windows liegt einer Rolle das PowerShell-Werkzeug naeher
@@ -3141,7 +3145,10 @@ function team_quittung_selbstpruefung {
     # BL-269: Laufzeitartefakte (das eigene Log dieser Stufe, .ralph-logs/)
     # sind keine Arbeit — ohne Filter galt eine Sitzung, die nichts gebaut
     # hatte, in jedem Projekt ohne die gitignore-Zeile als "Arbeit vorhanden".
-    $uncommittet = @(& git status --porcelain 2>$null | Where-Object { $_ } |
+    # --untracked-files=all: Sonst meldet git einen neuen Ordner als EINEN
+    # Eintrag (`app/`), und ein Testordner darin (`app/tests/`) gilt in (2)
+    # als nicht beruehrt.
+    $uncommittet = @(& git status --porcelain --untracked-files=all 2>$null | Where-Object { $_ } |
                      ForEach-Object { $_.Substring(3) } |
                      Where-Object { $_ -notmatch $TEAM_GUARD_LAUFZEIT -and
                                     $_ -notmatch $TEAM_GUARD_IGNORIERT })
@@ -3290,8 +3297,8 @@ function team_quittung_selbstpruefung {
 #
 # Die Umgebung des Aufrufs (BL-362, BL-370) — ausfuehrlich in der
 # bash-Fassung: Die CLI bekommt die Sitzungsvariablen des Aufrufers NICHT
-# (feste Liste, nachgemessen an einer echten Sitzung, CLI 2.1.332, 17 Namen;
-# dieselbe Liste wie in lib.sh), und ihre Auto-Memory ist abgeschaltet. Die
+# (feste Liste, nachgemessen an einer echten Sitzung, CLI 2.1.332, 17 Namen,
+# und CLI 2.1.358, 21 Namen; dieselbe Liste wie in lib.sh), und ihre Auto-Memory ist abgeschaltet. Die
 # Werte werden vor dem Aufruf gesichert und im `finally` zurueckgesetzt: Der
 # aufrufende Prozess traegt danach wieder alle. Nicht pauschal CLAUDE* —
 # CLAUDE_CONFIG_DIR und CLAUDE_CODE_USE_BEDROCK sind gewollt.
@@ -3299,9 +3306,13 @@ $TEAM_SITZUNGSVARIABLEN = @(
     'CLAUDECODE', 'CLAUDE_AGENT_SDK_VERSION', 'CLAUDE_CODE_CHILD_NOTES_DIR',
     'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_EMIT_STARTUP_TIMING',
     'CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING', 'CLAUDE_CODE_ENABLE_TASKS',
-    'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_CODE_MESSAGING_SOCKET',
-    'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_QUESTION_PREVIEW_FORMAT',
+    'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_EXECPATH',
+    'CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_CHROME',
+    'CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_DIFF',
+    'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN',
+    'CLAUDE_CODE_PERSONS_COREDUMP_FILTER', 'CLAUDE_CODE_QUESTION_PREVIEW_FORMAT',
     'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_SESSION_ID',
+    'CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS',
     'CLAUDE_CODE_STARTUP_FAILURE_RESULTS', 'CLAUDE_EFFORT', 'CLAUDE_PID'
 )
 
@@ -3393,8 +3404,17 @@ function Team-ClaudeSchreiben {
             Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
         }
     }
-    $gedaechtnis = $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY
+    # BL-706: Hintergrundlaeufe sind abgeschaltet statt nur verboten, und die
+    # Frist darf ueber zehn Minuten liegen, wenn die Suite sie braucht. $null
+    # im Speicher entfernt eine Variable wieder, die der Aufrufer nicht hatte.
+    foreach ($name in 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS', 'BASH_MAX_TIMEOUT_MS') {
+        $gesichert[$name] = [Environment]::GetEnvironmentVariable($name)
+    }
     $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
+    $env:CLAUDE_CODE_DISABLE_BACKGROUND_TASKS = '1'
+    if ("$TEAM_SMOKE_TEST_TIMEOUT" -match '^\d+$' -and [int]$TEAM_SMOKE_TEST_TIMEOUT -gt 600) {
+        $env:BASH_MAX_TIMEOUT_MS = "${TEAM_SMOKE_TEST_TIMEOUT}000"
+    }
     # BL-337: stream-json, Zeile fuer Zeile in die Nebendatei statt am Ende
     # gesammelt — endet der Lauf mittendrin, liegt der Strom bis dahin da.
     $schreiber = New-Object System.IO.StreamWriter((Team-Pfad $neben), $false,
@@ -3403,7 +3423,8 @@ function Team-ClaudeSchreiben {
     $schreiber.AutoFlush = $true
     $code = 0
     try {
-        & $Claude -p $Prompt --model $Modell --output-format stream-json --verbose --session-id $sitzung @Weitere |
+        & $Claude -p $Prompt --model $Modell --output-format stream-json --verbose --session-id $sitzung `
+            --disallowedTools 'Monitor,ScheduleWakeup,CronCreate' @Weitere |
             ForEach-Object { $schreiber.WriteLine([string]$_) }
         $code = $LASTEXITCODE
     } finally {
@@ -3411,8 +3432,6 @@ function Team-ClaudeSchreiben {
         foreach ($name in $gesichert.Keys) {
             [Environment]::SetEnvironmentVariable($name, $gesichert[$name])
         }
-        # $null entfernt die Variable wieder, wenn der Aufrufer keine hatte.
-        $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY = $gedaechtnis
     }
     Team-ClaudeAbschluss $Out $neben $Rolle | Out-Null
     return $code
@@ -3566,7 +3585,9 @@ function team_abo_fehlergrund {
       Sicherheitscode; der Fallback half, aber die Zeile nannte die falsche
       Ursache. Geprueft wird nur ein Log mit is_error und nur der ANFANG von
       `result` — ein Erklaertext, der so eine Meldung zitiert, faellt heraus
-      (dieselbe Vorsicht wie HM-21).
+      (dieselbe Vorsicht wie HM-21). `Not logged in` steht dabei, weil die
+      CLI eine abgewiesene Anmeldung loescht und ab dem naechsten Aufruf nur
+      noch das meldet (BL-687, ausfuehrlich in kosten.py).
     #>
     param([string]$Datei)
     $daten = Team-JsonLesen $Datei
@@ -3576,7 +3597,7 @@ function team_abo_fehlergrund {
     $text = ([string]$daten.result).Trim()
     $opt = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
     if (($namen -contains 'api_error_status' -and $daten.api_error_status -eq 401) -or
-        [regex]::IsMatch($text, '^(Failed to authenticate|API Error:\s*401\b|Invalid API key|OAuth (session|token)\b[^\n]*expired)', $opt)) {
+        [regex]::IsMatch($text, '^(Failed to authenticate|API Error:\s*401\b|Invalid API key|Not logged in\b|OAuth (session|token)\b[^\n]*expired)', $opt)) {
         return 'anmeldung'
     }
     $opt = $opt -bor [System.Text.RegularExpressions.RegexOptions]::Singleline

@@ -460,7 +460,7 @@ voller_smoke_am_phasenende() {
     ausgabe=".team-logs/volle-suite-$(date +%Y%m%d-%H%M%S).log"
     log "Volle Suite am Ende der $phase: $TEAM_SMOKE_TEST ($grund) …"
     t0=$(date +%s)
-    if $TEAM_SMOKE_TEST >"$ausgabe" 2>&1; then
+    if team_smoke_fahren "$TEAM_SMOKE_TEST" "$ausgabe"; then
         SUITE_DAUER=$(( $(date +%s) - t0 ))
         SUITE_DAUER_QUELLE="volle Suite am Ende der $phase"
         log "✓ Volle Suite grün (${SUITE_DAUER} s)."
@@ -487,7 +487,7 @@ zielstand_am_ende() {
     [ -n "${TEAM_ZIELSTAND_PRUEFUNG:-}" ] || return 0
     local ausgabe
     ausgabe=".team-logs/zielstand-$(date +%Y%m%d-%H%M%S).log"
-    if $TEAM_ZIELSTAND_PRUEFUNG >"$ausgabe" 2>&1; then
+    if team_smoke_fahren "$TEAM_ZIELSTAND_PRUEFUNG" "$ausgabe"; then
         log "✓ Zielstand: Das Geprüfte ist das Gebaute (Kit-BL-300)."
     else
         log "✗ Zielstand ROT — vor der Handprüfung den gebauten Stand aufs Ziel bringen (Kit-BL-300). Ausgabe: $ausgabe"
@@ -763,7 +763,22 @@ if [ -n "${TEAM_REDTEAM_FOCUS_2:-}" ] && phasen_faellig 3; then
         case "$rc" in
             0) log "$rolle hat den zweiten Durchgang abgeschlossen."; beutebuch_lint_nach "$rolle (2. Durchgang)" ;;
             3) log "$rolle: im zweiten Durchgang nichts zu prüfen." ;;
-            42) log "⏸ Lauf pausiert ($rolle, 2. Durchgang) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach '$NEUSTART' erneut starten."; exit 42 ;;
+            42) log "⏸ Lauf pausiert ($rolle, 2. Durchgang) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach '$NEUSTART' erneut starten."
+                # BL-706: Der Zeiger steht schon auf den Fix-Runden; der
+                # bestellte zweite Durchgang fiel nach dem Neustart still weg.
+                log "  Der Neustart beginnt bei den Fix-Runden, der zweite Durchgang entfällt dann. Willst du ihn noch, vorher:"
+                for offen in harry marv; do
+                    [ "$rolle" = marv ] && [ "$offen" = harry ] && continue
+                    vorher_var="VORHER_${offen}"
+                    log "    TEAM_REDTEAM_FOCUS=$(printf '%q' "$TEAM_REDTEAM_FOCUS_2") TEAM_REDTEAM_ZWEITER_DURCHGANG=${!vorher_var} ./$offen.sh"
+                done
+                exit 42 ;;
+            # BL-687: dieselben Ausgaenge wie im ersten Durchgang (BL-354).
+            2) log "$rolle hat den zweiten Durchgang nicht begonnen (Exit 2, Grund darüber) — nichts gekostet" \
+                   "(Kit-BL-354)."; exit 2 ;;
+            47) log "⚠ $rolle über das Programm nicht quittiert (2. Durchgang, Kit-BL-354) — Lauf gestoppt, der" \
+                    "Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt, kein Rückfall."
+                exit 47 ;;
             *) log "$rolle endete im zweiten Durchgang mit ECHTEM Fehler ($rc) — Vollautomatik stoppt."; exit 1 ;;
         esac
         budget_ok || { abbruch_bericht "Budget-Deckel"; exit 1; }

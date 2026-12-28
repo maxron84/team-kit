@@ -909,7 +909,27 @@ if ($env:TEAM_REDTEAM_FOCUS_2 -and (Phasen-Faellig 3)) {
             3 { Log "${rolle}: im zweiten Durchgang nichts zu prüfen." }
             42 {
                 Log "⏸ Lauf pausiert ($rolle, 2. Durchgang) — Session-Limit oder abgelaufene Abo-Anmeldung; der Grund steht in der Zeile der Rolle darüber (Kit-BL-316). Danach $neustart erneut starten."
+                # BL-706: Der Zeiger steht schon auf den Fix-Runden; der
+                # bestellte zweite Durchgang fiel nach dem Neustart still weg.
+                Log '  Der Neustart beginnt bei den Fix-Runden, der zweite Durchgang entfällt dann. Willst du ihn noch, vorher:'
+                foreach ($offen in @('harry', 'marv')) {
+                    if ($rolle -eq 'marv' -and $offen -eq 'harry') { continue }
+                    $fokus2 = $env:TEAM_REDTEAM_FOCUS_2 -replace "'", "''"
+                    Log ("    `$env:TEAM_REDTEAM_FOCUS = '$fokus2'; " +
+                         "`$env:TEAM_REDTEAM_ZWEITER_DURCHGANG = '$($vorherStand[$offen])'; .\$offen.cmd")
+                }
                 exit 42
+            }
+            # BL-687: dieselben Ausgaenge wie im ersten Durchgang (BL-354).
+            2 {
+                Log ("$rolle hat den zweiten Durchgang nicht begonnen (Exit 2, Grund darüber) — " +
+                     'nichts gekostet (Kit-BL-354).')
+                exit 2
+            }
+            47 {
+                Log ("⚠ $rolle über das Programm nicht quittiert (2. Durchgang, Kit-BL-354) — Lauf gestoppt, " +
+                     'der Mensch entscheidet: Bericht im Log der Rolle (darüber). Nichts zurückgerollt, kein Rückfall.')
+                exit 47
             }
             default {
                 Log "$rolle endete im zweiten Durchgang mit ECHTEM Fehler ($rc) — Vollautomatik stoppt."

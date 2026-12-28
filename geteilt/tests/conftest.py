@@ -333,6 +333,12 @@ os.environ["TEAM_REDTEAM_OHNE_FOKUS"] = "1"
 # ein Projektwert und gehoert genauso wenig in den Harnisch.
 os.environ["TEAM_PREISE"] = ""
 
+# Welle S100 (Kit-BL-709): Kein Test ruft die echte Agenten-CLI. Fand der Installer sie nur im Ordner des Editors, steht
+# ihr voller Pfad in team.config.sh, und jeder Test, der seine Attrappe bloss vorn in den PATH legt, riefe die echte: Am
+# 2026-12-28 sechsmal, abgewiesen am falschen Schluessel aus dem Test; ohne ihn haette das Abo des Menschen gezahlt.
+# Wie oben kein `setdefault`. Wer eine Attrappe mit vollem Pfad braucht, setzt den Namen selbst.
+os.environ["TEAM_CLAUDE_BIN"] = "claude"
+
 # Die Einstellungen der Werkbank (Skizze H, Welle S30, Kit-BL-455) liegen je Rechner unter ~/.werkbank; ein Test, der
 # die Werkbank in einer Installation fährt, läse sonst die des Wirts. Wie oben kein `setdefault`.
 os.environ["WERKBANK_EINSTELLUNGEN"] = os.path.join(tempfile.gettempdir(), "werkbank-keine-einstellungen-im-test",
@@ -374,7 +380,9 @@ def basis_umgebung(**zusatz):
                 "TEAM_BENACHRICHTIGUNG": "0",
                 # BL-336: siehe oben — die Minimal-Umgebung erbt os.environ
                 # bewusst nicht.
-                "TEAM_REDTEAM_OHNE_FOKUS": "1"}
+                "TEAM_REDTEAM_OHNE_FOKUS": "1",
+                # Kit-BL-709: nie die echte CLI, siehe oben.
+                "TEAM_CLAUDE_BIN": "claude"}
     if IST_WINDOWS:
         for name in _WINDOWS_GRUNDAUSSTATTUNG:
             wert = os.environ.get(name)

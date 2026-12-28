@@ -852,6 +852,35 @@ Offen für den Owner: Darf ein Update Dateien löschen, die das Kit nicht mehr h
 Heute nennt es sie nur; löschen soll sie der Mensch.
 
 
+### S100: Das Team mit Claude Code
+
+`BL-704` bis `BL-709`, dazu `BL-382`, `BL-384`, `BL-386`, `BL-398`, `BL-424` und `BL-674`, im Archiv. Es ist die eine
+Ausnahme von „das cloud team nicht verändert wird“: Der Owner hat sie für diese Nacht angewiesen, Bedienung und Ablauf
+bleiben („A“).
+
+| Was ein Aufruf an festem Text bezahlt | vorher | S100 |
+|---|---|---|
+| Ralph | 30.600 Token | 21.100 |
+| Harry und Marv | 32.000, mit `TEAM.md` 66.900 | 22.800 |
+| Frank | 32.300 | 22.600 |
+
+Geschätzt mit 1,9 Zeichen je Token. **Mit einem echten Modell ist davon nichts gefahren**; gemessen sind nur zwei kleine
+Aufrufe an Haiku (zusammen 0,0042 USD), um zu sehen, welche Werkzeuge die CLI ohne Hintergrundläufe noch hat.
+
+Drei Dinge verhalten sich für den Owner anders, falls er das Cloud-Team wieder nutzt:
+
+1. Ohne Anmeldung bei Claude hält das Team an (Exit 42), statt den Schlüssel zu bezahlen.
+2. Harry, Marv und Axel dürfen nur noch den Smoke-Test aus der Konfiguration starten, wörtlich.
+3. Eine Rolle kann nichts mehr im Hintergrund weiterlaufen lassen.
+
+**Die Suite hat dabei selbst die echte CLI gerufen** (`BL-709`): sechs Aufrufe, alle abgewiesen, null Token. Seitdem setzt
+`geteilt/tests/conftest.py` die Attrappe fest. Nach jedem Lauf der Suite muss
+`find ~/.claude/projects -maxdepth 1 -name "-tmp*" -newermt <Beginn>` leer sein.
+
+Offen für den Owner: Seit der CLI 2.1.354 heißen `sonnet` und `opus` Sonnet 5.6 und Opus 5.6, und mit jeder neuen
+Fassung der CLI wechselt das Modell laufender Projekte ungefragt. Sollen neue Projekte volle Modellnamen in
+`team.config` tragen?
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende
@@ -5973,8 +6002,8 @@ Umleitung auf einer Fortsetzungszeile, an der der Wächter vorbeisah. Beide
 fahren jetzt über den Mitschnitt, und der Wächter liest Fortsetzungszeilen
 mit (`7e05a48`). Das Howto empfahl als Prüfbefehl `python3 -m pytest -q`;
 ohne Ordner sammelt pytest auch die Tests des Kits ein, 5493 statt der
-eigenen. Es nennt jetzt `python3 -m pytest -q tests` (`BL-424`, teilweise:
-der Installer warnt noch nicht).
+eigenen. Es nennt jetzt `python3 -m pytest -q tests` (`BL-424`; der
+Installer schlägt es seit S100 vor).
 
 **`Feld K` eingerichtet** (2026-12-11). Der Selbsttest des Installers lief
 dort mit dem Fix grün (2047 passed). In derselben Installation hatte der

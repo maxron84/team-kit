@@ -276,8 +276,9 @@ TEAM_REDTEAM_AUFTRAG_MARV="${TEAM_REDTEAM_AUFTRAG_MARV:-}"
 # ALIAS ODER ID (BL-264): `sonnet`/`opus` loest die CLI auf — nach der
 # Alias-Tabelle IHRER VERSION, nicht nach dem Abo. Im Feld fuhr eine aeltere
 # CLI im PATH mit `sonnet` ein Modell hinter dem neuesten, 126 Rollenlaeufe
-# lang. Wer ein Modell festnageln will, traegt die volle ID ein
-# (`claude-sonnet-5-5`); eine CLI, die die ID noch nicht kennt, reicht sie mit
+# lang. Seit CLI 2.1.354 (2026-12-21) meinen sie Sonnet 5.6 und Opus 5.6
+# (Kit-BL-687). Wer ein Modell festnageln will, traegt die volle ID ein
+# (`claude-sonnet-5-6`); eine CLI, die die ID noch nicht kennt, reicht sie mit
 # einer Warnung durch. Welches Modell wirklich lief und welche CLI der Loop
 # ruft, zeigt team-status (Abschnitt "Modell & CLI").
 #
@@ -464,7 +465,7 @@ TEAM_LEDGER="${TEAM_LEDGER:-.budget-ledger}"
 # Format: "<modell>=<usd je Mio Input-Token>", getrennt durch Leerzeichen oder
 # Komma:
 #
-#     TEAM_PREISE="claude-sonnet-5=3.00 claude-opus-5=5.00"
+#     TEAM_PREISE="claude-sonnet-5-6=2.00 claude-opus-5-6=4.00"
 #
 # WARUM ES DAS GIBT: Die Tabelle im Kit ist EINE Zahl je Modell fuer ALLE
 # Installationen — und im Feld war sie fuer zwei Projekte gleichzeitig nicht

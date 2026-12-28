@@ -197,6 +197,11 @@ function Status-Einmal {
         [Console]::Out.WriteLine("    ${wegName}: $(team_weg_wort $weg) ($(team_weg_quelle_text $r))")
         if ($weg -eq 'entfernt') { $cliGerufen = $true }
     }
+    # BL-384: der Architekt dazu. Kein Orchestrator startet ihn, darum steht er
+    # nicht in TEAM_WEG_ROLLEN; ohne Programm ist er Claude in einer Sitzung.
+    $weg = team_weg_der_rolle 'architekt'
+    $wegName = if ($weg -eq 'entfernt') { 'Claude in deiner Sitzung' } else { team_weg_wort $weg }
+    [Console]::Out.WriteLine("    Architekt: $wegName ($(team_weg_quelle_text 'architekt'))")
     [Console]::Out.WriteLine('  ──────── Modell & CLI ────────')
     # BL-381: Die Version der Agenten-CLI nur, wenn ein Weg sie ruft.
     $cliBefehl = if ($TEAM_CLAUDE_BIN) { $TEAM_CLAUDE_BIN } else { 'claude' }

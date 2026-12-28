@@ -812,7 +812,7 @@ function Finde-ClaudeCli {
     $heim = if ($env:HOME) { $env:HOME } else { $env:USERPROFILE }
     if (-not $heim) { return $null }
     foreach ($wurzel in '.vscode', '.vscode-server', '.vscode-insiders',
-                        '.vscodium', '.cursor', '.windsurf') {
+                        '.vscode-oss', '.vscodium', '.cursor', '.windsurf') {
         $ext = Join-Path $heim (Join-Path $wurzel 'extensions')
         if (-not (Test-Path $ext)) { continue }
         # Neueste Fassung gewinnt: Die Ordnernamen tragen die Version, und
@@ -1429,6 +1429,30 @@ function Sprache-Klaeren([string]$Wert) {
         $Wert = Read-Host "  Sprache [python]"
     }
     return $kennt
+}
+
+function Pruefbefehl-Klaeren([string]$Befehl) {
+    # Kit-BL-424 (Welle S100): Gegenstueck zu pruefbefehl_klaeren in install.sh. Ohne Ordner faehrt pytest bei jedem
+    # Lauf auch die Tests des Kits mit; einen falschen Ordner findet es nicht. Wer bei seinem Befehl bleibt, tippt
+    # ihn noch einmal.
+    $py = Finde-Python
+    while ($Befehl -and $py) {
+        $befund = @(& $py (Join-Path $KIT 'geteilt/tools/smoke_warten.py') ordner --befehl $Befehl `
+                        --projekt $Ziel --test-ordner $TestOrdner 2>$null)
+        if ($LASTEXITCODE -ne 3 -or -not $befund) { break }
+        Gelb "  [!] $($befund[0])"
+        $vorschlag = if ($befund.Count -gt 1) { $befund[1] -replace '^[^:]*: ', '' } else { $Befehl }
+        if (-not $Interaktiv) {
+            if ($vorschlag -ne $Befehl) { Gelb "      Besser waere: $vorschlag" }
+            break
+        }
+        $neu = Read-Host "  Pruefbefehl [$vorschlag]"
+        if (-not $neu) { $Befehl = $vorschlag; break }
+        if ($neu -eq $Befehl) { break }
+        $Befehl = $neu
+    }
+    $global:LASTEXITCODE = 0
+    return $Befehl
 }
 
 function Werkbank-Js {
@@ -2611,6 +2635,7 @@ $smokeVorgabe = ''
 # Kit-BL-531: Im local kit laufen die Tests immer mit pytest, im Ordner der Tests.
 if ($Lokal -and $Interaktiv) { $smokeVorgabe = "$pyKurz -m pytest -q " + $TestOrdner.TrimEnd('/', '\') }
 $SmokeTest = Frage 'SMOKE_TEST' 'Pruefbefehl (leer = gibt es noch nicht)' $smokeVorgabe
+$SmokeTest = Pruefbefehl-Klaeren $SmokeTest
 
 Erklaerung @("Womit ist das Projekt gebaut? Eine Zeile, die den Rollen sagt,",
              "worauf sie sich einstellen muessen. Reine Beschreibung, nichts wird",
@@ -2737,7 +2762,10 @@ function Bestand-Eintraege {
     param([string]$Ordner)
     $d = Join-Path $Ziel $Ordner.TrimEnd('/', '\')
     if (-not (Test-Path $d)) { return "" }
-    $namen = @(Get-ChildItem $d -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    # Kit-BL-386: Was Python und Betriebssystem von selbst anlegen, gehoert niemandem.
+    $speicher = '__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache', '.gitkeep', '.DS_Store', 'Thumbs.db'
+    $namen = @(Get-ChildItem $d -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } |
+               Where-Object { $_ -notin $speicher })
     if ($namen.Count -gt 12) { return (($namen | Select-Object -First 12) -join ' ') + ' ...' }
     return ($namen -join ' ')
 }

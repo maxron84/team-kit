@@ -226,6 +226,11 @@ status_einmal() {
             "$(team_weg_wort "$(team_weg_der_rolle "$rolle")")" "$(team_weg_quelle_text "$rolle")"
         [ "$(team_weg_der_rolle "$rolle")" = entfernt ] && cli_gerufen=1
     done
+    # BL-384: der Architekt dazu. Kein Orchestrator startet ihn, darum steht er
+    # nicht in TEAM_WEG_ROLLEN; ohne Programm ist er Claude in einer Sitzung.
+    if team_weg_ist_programm architekt; then weg_name="$(team_weg_wort "$(team_weg_der_rolle architekt)")"
+    else weg_name="Claude in deiner Sitzung"; fi
+    printf '    Architekt: %s (%s)\n' "$weg_name" "$(team_weg_quelle_text architekt)"
     echo "  ──────── Modell & CLI ────────"
     # BL-381: Die Version der Agenten-CLI nur, wenn ein Weg sie ruft — laufen
     # Bau und Pruefrollen ueber ihr Programm, stand hier "Version nicht

@@ -446,9 +446,15 @@ team_allowed_tools() {
     # eine Read-Only-Rolle, die den Weg aus ihrem Auftrag nicht gehen darf,
     # haette nur die Wahl zwischen Fristriss und Hintergrund.
     [ -n "${TEAM_SMOKE_TEST_SCHNELL:-}" ] && befehle+=("${TEAM_SMOKE_TEST_SCHNELL}")
+    # BL-707: `start --befehl` fuehrt aus, was dahinter steht. Mit
+    # `smoke_warten.py:*` konnte eine Rolle, die nur lesen darf, darueber jeden
+    # Befehl starten. Frei sind die zwei Befehle des Projekts, woertlich wie im
+    # Auftrag, und das Warten auf ihr Ende.
     if [ -n "${TEAM_SMOKE_TEST:-}" ]; then
         local py="${TEAM_PYTHON:-${TEAM_KOSTEN_TOOL%% *}}"
-        befehle+=("${py:-python3} team/tools/smoke_warten.py:*")
+        py="${py:-python3} team/tools/smoke_warten.py"
+        befehle+=("$py warten:*" "$py start" "$py start --befehl \"${TEAM_SMOKE_TEST}\"")
+        [ -n "${TEAM_SMOKE_TEST_SCHNELL:-}" ] && befehle+=("$py start --befehl \"${TEAM_SMOKE_TEST_SCHNELL}\"")
     fi
     # BL-319: Jede Freigabe gilt fuer BEIDE Shell-Werkzeuge der CLI. Unter
     # Windows liegt einer Rolle das PowerShell-Werkzeug naeher als Bash, und
@@ -480,7 +486,7 @@ team_allowed_tools() {
 
 # --- Modelle -----------------------------------------------------------------
 # Loop-Rollen (Ralph, Harry, Marv, Frank): günstiges Modell.
-# Axel & Der Architekt: starkes Modell, immer API.
+# Axel & Der Architekt: starkes Modell. Die Anmeldung ist überall Abo-first.
 TEAM_MODEL_LOOP="${TEAM_MODEL_LOOP:-sonnet}"
 TEAM_MODEL_STRONG="${TEAM_MODEL_STRONG:-opus}"
 
@@ -533,8 +539,7 @@ fi
 # Auflösung (Prio absteigend):
 #   1. Env AUTH_MODE            — explizite Übersteuerung pro Aufruf
 #   2. ~/.config/claude-team/auth-mode  — maschinenlokaler Default
-#   3. Rollen-Default ($1)      — Loop-Rollen übergeben "abo",
-#                                 starke Rollen (Axel/Architekt) nichts → "api"
+#   3. Rollen-Default ($1)      — jede Rolle übergibt "abo"; ohne Angabe "api"
 #
 # "abo" = Claude-Abo via `claude login`. Der API-Key wird aus der Umgebung
 #         entfernt, damit die CLI sicher über das Abo abrechnet.
@@ -900,7 +905,8 @@ team_pause_grund() {
 #
 # DIE LISTE IST FEST (Entscheid des Owners, 2026-12-04): die Namen, die eine
 # Sitzung ihren Kindprozessen setzt, nachgemessen an `env` einer echten
-# Sitzung (CLI 2.1.332 in der IDE, 2026-12-05: 17 Namen). NICHT pauschal
+# Sitzung (CLI 2.1.332 in der IDE, 2026-12-05: 17 Namen; CLI 2.1.358,
+# 2026-12-28: vier neue, 21 — Kit-BL-687). NICHT pauschal
 # CLAUDE*: CLAUDE_CONFIG_DIR und CLAUDE_CODE_USE_BEDROCK sind gewollte
 # Einstellungen, und BL-370 setzt unten selbst eine. Entfernt wird nur fuer
 # den Aufruf der CLI, in einer Subshell — der API-Schluessel, den der Aufrufer
@@ -909,9 +915,13 @@ TEAM_SITZUNGSVARIABLEN=(
     CLAUDECODE CLAUDE_AGENT_SDK_VERSION CLAUDE_CODE_CHILD_NOTES_DIR
     CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_EMIT_STARTUP_TIMING
     CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING CLAUDE_CODE_ENABLE_TASKS
-    CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_EXECPATH CLAUDE_CODE_MESSAGING_SOCKET
-    CLAUDE_CODE_MESSAGING_TOKEN CLAUDE_CODE_QUESTION_PREVIEW_FORMAT
+    CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_EXECPATH
+    CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_CHROME
+    CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_DIFF
+    CLAUDE_CODE_MESSAGING_SOCKET CLAUDE_CODE_MESSAGING_TOKEN
+    CLAUDE_CODE_PERSONS_COREDUMP_FILTER CLAUDE_CODE_QUESTION_PREVIEW_FORMAT
     CLAUDE_CODE_SESSION_ATTENDED CLAUDE_CODE_SESSION_ID
+    CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS
     CLAUDE_CODE_STARTUP_FAILURE_RESULTS CLAUDE_EFFORT CLAUDE_PID
 )
 # BL-370 (`Feld I`, 2026-11-06): Die CLI laedt den Index ihrer Auto-Memory in
@@ -977,6 +987,14 @@ team_claude_abschluss() {
 # eine Funktion laesst sich nicht exec'en.
 # `stream-json --verbose` (BL-337): jedes Ergebnis der Sitzung, nicht nur das
 # letzte — der Normalisierer im Abschluss macht daraus das eine Objekt.
+#
+# BL-706: Ein Testlauf im Hintergrund war den Rollen bis dahin nur verboten,
+# von BL-41 bis BL-360 in dreizehn Eintraegen. Die CLI kann es abschalten:
+# CLAUDE_CODE_DISABLE_BACKGROUND_TASKS nimmt dem Bash-Werkzeug den Schalter und
+# schiebt auch nach der Frist nichts mehr in den Hintergrund; Monitor, Wakeup
+# und Cron nimmt --disallowedTools. BASH_MAX_TIMEOUT_MS laesst eine Frist ueber
+# zehn Minuten zu, wenn die Suite sie braucht. Und ohne < /dev/null wartet die
+# CLI bei einer offenen Eingabe je Aufruf drei Sekunden auf Text.
 team_claude_schreiben() {
     local rolle="$1" modell="$2" out="$3" prompt="$4" sitzung neben rc=0
     shift 4
@@ -984,8 +1002,12 @@ team_claude_schreiben() {
     sitzung="$(team_claude_stub "$rolle" "$out")" || sitzung=""
     (
         unset -v "${TEAM_SITZUNGSVARIABLEN[@]}"
-        export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
-        "$TEAM_CLAUDE_BIN" -p "$prompt" --model "$modell" --output-format stream-json --verbose --session-id "$sitzung" "$@"
+        export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1
+        if [ "${TEAM_SMOKE_TEST_TIMEOUT:-0}" -gt 600 ] 2>/dev/null; then
+            export BASH_MAX_TIMEOUT_MS="${TEAM_SMOKE_TEST_TIMEOUT}000"
+        fi
+        "$TEAM_CLAUDE_BIN" -p "$prompt" --model "$modell" --output-format stream-json --verbose --session-id "$sitzung" \
+            --disallowedTools "Monitor,ScheduleWakeup,CronCreate" "$@" < /dev/null
     ) > "$neben" || rc=1
     team_claude_abschluss "$out" "$neben" "$rolle" || true
     return "$rc"
@@ -1580,17 +1602,31 @@ team_quittung_fehlt_melden() {
 # Kommandozeile traegt — in einem Blick als solcher erkennbar ist statt als
 # Raetsel.
 TEAM_SMOKE_PARALLEL_ZEILE=""
+
+# team_smoke_fahren <befehl> [<datei>] — BL-706: Der Befehl ist eine Zeile der
+# Shell, so fuehrt ihn auch die Rolle aus und smoke_warten.py. Das Kit zerlegte
+# ihn am Leerzeichen: `cd app && ./test.sh` und `CI=1 npm test` waren bei der
+# Rolle gruen und hier rot.
+team_smoke_fahren() { bash -c "$1" >"${2:-/dev/null}" 2>&1; }
+
 team_smoke_parallel_lauf() {
-    local tabelle treffer="" muster
+    local tabelle treffer="" muster zeile ort
     TEAM_SMOKE_PARALLEL_ZEILE=""
     [ -z "${TEAM_SMOKE_TEST:-}" ] && [ -z "${TEAM_SMOKE_TEST_SCHNELL:-}" ] && return 1
-    tabelle="$(ps -eo args= 2>/dev/null || ps ax 2>/dev/null || true)"
+    tabelle="$(ps -e -ww -o pid= -o args= 2>/dev/null || ps ax 2>/dev/null || true)"
     [ -z "$tabelle" ] && return 1
     # BL-315: Seit BL-232 verifizieren die Stufen mit TEAM_SMOKE_TEST_SCHNELL
     # — der verwaiste Lauf einer Rolle traegt dann DIESEN Befehl.
     for muster in "${TEAM_SMOKE_TEST:-}" "${TEAM_SMOKE_TEST_SCHNELL:-}"; do
         [ -n "$muster" ] || continue
-        treffer="$(echo "$tabelle" | grep -F -- "$muster" | head -1 || true)"
+        # BL-706: Derselbe Befehl in einem anderen Projekt stoert hier nichts;
+        # auf ihn wartete die Selbstpruefung bis zu zehn Minuten. Wo der Ordner
+        # eines Laufs nicht zu lesen ist (kein /proc), zaehlt er wie bisher.
+        while IFS= read -r zeile; do
+            zeile="${zeile#"${zeile%%[![:space:]]*}"}"
+            ort="$(readlink "/proc/${zeile%%[[:space:]]*}/cwd" 2>/dev/null || true)"
+            case "$ort/" in /|"$PWD"/*) treffer="${zeile#*[[:space:]]}"; break ;; esac
+        done < <(grep -F -- "$muster" <<< "$tabelle" || true)
         [ -n "$treffer" ] && break
     done
     [ -z "$treffer" ] && return 1
@@ -1696,7 +1732,10 @@ team_quittung_selbstpruefung() {
     # BL-269: Laufzeitartefakte (das eigene Log dieser Stufe, .ralph-logs/)
     # sind keine Arbeit — ohne Filter galt eine Sitzung, die nichts gebaut
     # hatte, in jedem Projekt ohne die gitignore-Zeile als "Arbeit vorhanden".
-    uncommittet="$(git status --porcelain 2>/dev/null | cut -c4- \
+    # --untracked-files=all: Sonst meldet git einen neuen Ordner als EINEN
+    # Eintrag (`app/`), und ein Testordner darin (`app/tests/`) gilt in (2)
+    # als nicht beruehrt.
+    uncommittet="$(git status --porcelain --untracked-files=all 2>/dev/null | cut -c4- \
                    | grep -Ev "$TEAM_GUARD_LAUFZEIT" | grep -Ev "$TEAM_GUARD_IGNORIERT" || true)"
     betreff="$(git log -1 --pretty=%s 2>/dev/null)"
     [ -n "$uncommittet" ] && hat_arbeit=1
@@ -1722,7 +1761,10 @@ team_quittung_selbstpruefung() {
     else
         dateien="$(git show --name-only --pretty=format: HEAD 2>/dev/null)"
     fi
-    if ! printf '%s\n' "$dateien" | grep -q "^\"\?${test_ordner}"; then
+    # BL-674: Here-String statt `printf … | grep -q`. Ab rund 64 KiB Liste
+    # brach printf nach dem ersten Treffer ab, und pipefail machte daraus
+    # „keine Datei beruehrt".
+    if ! grep -q "^\"\?${test_ordner}" <<< "$dateien"; then
         echo "    ✗ Keine Datei unter ${test_ordner} berührt (Kit-BL-135)." >&2
         echo "      Die Stufe hat keine nachweisbare Zusicherung — grüner Baum beweist hier" >&2
         echo "      nichts, weil der Bestand das Neue nicht prüft. Das gehört an den Menschen." >&2
@@ -1790,20 +1832,24 @@ team_quittung_selbstpruefung() {
         echo "    ✓ Der laufende Verifikationslauf ist beendet ($(( $(date +%s) - t0w )) s gewartet) — jetzt misst die Selbstprüfung selbst (Kit-BL-315)." >&2
     fi
     echo "    … Smoke-Test läuft ($smoke) — zweite Messung desselben Stands, die Rolle hat ihn schon gefahren (Kit-BL-232) …" >&2
-    local t0 dauer
+    local t0 dauer ausgabe
+    mkdir -p .ralph-logs
+    ausgabe=".ralph-logs/selbstpruefung-$(date +%Y%m%d-%H%M%S).log"
     t0=$(date +%s)
-    if ! $smoke >/dev/null 2>&1; then
+    if ! team_smoke_fahren "$smoke" "$ausgabe"; then
         dauer=$(( $(date +%s) - t0 ))
         # BL-232 (3): Flackern vom Regress trennen, BEVOR der Mensch geweckt
         # wird — genau diese Handbewegung loeste den Feldfall auf (16 rote
         # Faelle, allein gefahren gruen).
         echo "    … ROT nach ${dauer} s — ein zweiter Lauf trennt Flackern vom Regress (Kit-BL-232) …" >&2
-        if $smoke >/dev/null 2>&1; then
+        if team_smoke_fahren "$smoke" "${ausgabe%.log}-zweiter-lauf.log"; then
             echo "    ? Der zweite Lauf ist GRÜN — das Rot war flackernd oder lastbedingt, nicht reproduzierbar (Kit-BL-232)." >&2
             echo "      Nicht automatisch quittiert: Ein flackernder Baum ist ein Befund für den Menschen, kein grüner." >&2
+            echo "      Was im ersten Lauf rot war, steht in $ausgabe." >&2
             return 1
         fi
         echo "    ✗ $smoke ist ROT. Auch der zweite Lauf war rot — kein Flackern." >&2
+        echo "      Seine Ausgabe: ${ausgabe%.log}-zweiter-lauf.log" >&2
         echo "      Das gehört an den Menschen: Erst prüfen, WO — sind ausschließlich die von" >&2
         echo "      DIESER Stufe neu angelegten Testdateien rot, ist der Testaufbau der" >&2
         echo "      wahrscheinlichere Schuldige als der Produktivcode (Kit-BL-61)." >&2
@@ -2527,7 +2573,7 @@ team_eigene_pfade() {
     # Ein stilles Auslassen waere die Fehlerrichtung von BL-160.
     while IFS= read -r pfad; do
         [ -z "$pfad" ] && continue
-        if ! echo "$eigene" | grep -Fxq -- "$pfad"; then
+        if ! grep -Fxq -- "$pfad" <<< "$eigene"; then
             echo "[guard] Nicht angefasst, lag vor dem Rollenstart im Baum (Kit-BL-206): $pfad" >&2
         fi
     done <<< "$roh"

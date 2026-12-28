@@ -16,13 +16,6 @@ abschließen.
 | Deploy | {{DEPLOY}} |
 | Ausnahmen | {{DEPLOY_AUSNAHMEN}} — Pfade, die vom normalen Sync abweichen (z. B. Server-Schema, das nicht mitdeployt). Leer lassen, wenn keine. |
 
-> **Warum als Tabelle und ganz oben:** Diese fünf Zeilen sind die Punkte, auf
-> die sich die meisten normativen Aussagen der Datei zurückführen lassen. Im
-> Feldprojekt sind es die Regel-Inventar-Einträge `R-1`…`R-8` — die Basis, gegen
-> die jede Rolle ihre Arbeit prüft. `{{SMOKE_TEST}}` ist dabei der
-> kritischste Wert: Er steht in Ralphs Dreisatz („muss grün sein, bevor die
-> Stufe fertig ist") und im Briefing jeder bauenden Rolle.
-
 > **Die Verifikationskette darf sich den Erfolg nicht selbst einrichten.**
 > Jeder Befehl, den die Doku einem Menschen nennt, muss in der Verifikation
 > **buchstabengetreu** vorkommen: gleiche Argumente, gleiche Umgebung, kein
@@ -31,24 +24,16 @@ abschließen.
 > **Der Smoke-Test darf keine Umgebung setzen, die die Doku nicht nennt** —
 > sonst prüft er eine Welt, die es nur auf diesem Rechner gibt.
 >
-> **Warum das eine eigene Regel ist:** Im Feld war der dokumentierte
-> Startbefehl kaputt, während der Smoke-Test **grün** meldete — er setzte still
-> ein `PYTHONPATH`, das der Anwender nie hat. Fünf Red-Team-Funde derselben
-> Kaskade hatten exakt diese Bauart („Pfad existiert, wird aber nie wirklich
-> ausgeführt"), und **keiner** der Sweeps hat diesen gefunden: Harry und Marv
-> lesen den Code, die Lücke klafft aber zwischen **Doku und Testaufruf**.
-> Gefunden hat es der Stakeholder, als er das Produkt zum ersten Mal selbst
-> startete. Wer eine Krücke in die Verifikation einbaut, damit sie grün wird,
-> hat die Verifikation abgeschafft, nicht das Problem gelöst.
+> Im Feld war der dokumentierte Startbefehl kaputt, während der Smoke-Test
+> **grün** meldete — er setzte still ein `PYTHONPATH`, das der Anwender nie hat.
+> Kein Sweep fand es: Die Lücke klafft zwischen **Doku und Testaufruf**, nicht
+> im Code.
 >
-> **Auch was die Sitzung vererbt, gehört zur Umgebung** (`Kit-BL-353`), nicht
-> nur, was ein Befehl setzt. Unter Windows erbt jeder Befehl aus dem
-> Bash-Werkzeug einer Agentensitzung eine Konsole mit abgeschaltetem Strg+C;
-> das Terminal des Menschen hat es eingeschaltet. Im Feld war die Suite in
-> jedem Rollenlauf grün und brach im Terminal des Menschen bei 60 % ab: Der
-> Code schickte sich über `os.kill(pid, 0)` selbst ein Strg+C, denn unter
-> Windows ist `0` das Strg+C-Ereignis. Was nur in der Konsole des Menschen rot
-> ist, ist darum kein Flackern, sondern genau diese Lücke.
+> **Auch was die Sitzung vererbt, gehört zur Umgebung** (`Kit-BL-353`). Unter
+> Windows erbt jeder Befehl aus dem Bash-Werkzeug einer Agentensitzung eine
+> Konsole mit abgeschaltetem Strg+C; das Terminal des Menschen hat es
+> eingeschaltet. Was nur dort rot ist, ist kein Flackern, sondern genau diese
+> Lücke.
 
 ---
 
@@ -58,25 +43,20 @@ Am Projekt arbeiten sechs KI-Rollen — unter der Regie **eines menschlichen
 Senior-Entwicklers** (des **Stakeholders**). Jede Instanz sollte wissen,
 **welche Rolle sie gerade ausfüllt** — das bestimmt Aufgabe, Befugnis und Prozess.
 
-> **T.E.A.M. = „Toll, Ein Anderer Macht's"** — und zwar mit voller Absicht. 😎
-> Gemeint ist: **Der Mensch (Stakeholder) delegiert seine Arbeit ans
-> T.E.A.M.** — Ralph baut, der Architekt plant, Frank fixt, Harry & Marv brechen
-> ein, und Axel klärt die harten Fälle auf. Der Stakeholder setzt den Rahmen,
-> entscheidet Richtung und Prioritäten; die Umsetzung machen die KI-Rollen. Damit
-> das reibungslos klappt, hat jede Rolle einen sauber definierten Übergabepunkt
-> (der `[Unreleased]`-Block + Backlog), sodass zwischen ihnen nichts verloren geht
-> oder doppelt gemacht wird. (Die mehrsprachigen Fassungen des Akronyms stehen
-> in der Bedienanleitung [`TEAM.md`](TEAM.md) — sie richten sich an den
-> Menschen, nicht an die Rollen.)
+> **T.E.A.M. = „Toll, Ein Anderer Macht's"** 😎 — der Mensch (Stakeholder) setzt
+> den Rahmen, entscheidet Richtung und Prioritäten; die Umsetzung machen die
+> KI-Rollen. Dafür hat jede Rolle einen sauber definierten Übergabepunkt (den
+> `[Unreleased]`-Block und das Backlog), sodass nichts verloren geht oder doppelt
+> gemacht wird.
 
 | Rolle | Wer/Was | Aufgabe | Kern-Prinzip |
 |-------|---------|---------|--------------|
 | **Ralph** | Der headless Bau-Loop ([`ralph{{ENDUNG}}`](ralph{{ENDUNG}})) | Arbeitet den **aktiven Plan** Stufe für Stufe ab, ein Commit pro Stufe (`{{FEAT_PRAEFIX}}(stufeN): …`). | Nimmt **keine** Features aus späteren Stufen vorweg. Liest vor jeder Stufe den `[Unreleased]`-Block und baut dort gelistete Fixes **nicht erneut**. ✅ erprobt |
-| **Der Architekt** | Planungs-Instanz (interaktiv, Architect-Mode) | **Plant Kaskaden**, schreibt Plan-Dokumente unter [`{{PLAN_ORDNER}}`]({{PLAN_ORDNER}}), pflegt Roadmap/Backlog, setzt Caps. Trifft die Struktur-Entscheidungen, die Ralph ausführt. **Commit-Regel dieses Projekts:** {{COMMIT_ENTSCHEID}} | Spec ist Wahrheit vor Annahmen. **Pflicht vor jedem Entwurf:** `[Unreleased]` + `Frank-Fix`-Zeilen abgleichen. **Modell stark (`opus`); Auth Abo-first**. Kosten daher **Abo-Gegenwert**, erfasst per Live-Schätzung statt Konsolenwert (siehe `## Kostenkontrolle`). Greift **normalerweise nicht** selbst in Produktivcode ein. ✅ erprobt |
+| **Der Architekt** | Planungs-Instanz (interaktiv, Architect-Mode) | **Plant Kaskaden**, schreibt Plan-Dokumente unter [`{{PLAN_ORDNER}}`]({{PLAN_ORDNER}}), pflegt Roadmap/Backlog, setzt Caps. Trifft die Struktur-Entscheidungen, die Ralph ausführt. **Commit-Regel dieses Projekts:** {{COMMIT_ENTSCHEID}} | Spec ist Wahrheit vor Annahmen. **Pflicht vor jedem Entwurf:** `[Unreleased]` + `Frank-Fix`-Zeilen abgleichen. **Modell stark (`opus`); Auth Abo-first** — seine Kosten bucht er als gemessenen **Abo-Gegenwert**. Greift **normalerweise nicht** selbst in Produktivcode ein. ✅ erprobt |
 | **Frank der Fixer** | Spontane Out-of-Loop-Bugfixes | Behebt **akut auffallende** Bugs/UX-Reibungen **außerhalb** des Loops, ohne auf die nächste Kaskade zu warten. | Jeder Fix folgt dem **Dreisatz** (Commit `{{FIX_PRAEFIX}}: …` → CHANGELOG → Backlog). Der **Normalweg** für Ad-hoc-Fixes. ✅ erprobt |
 | **Harry** | Read-Only Red Team — **Security/Pentest** | Versucht die App **bewusst auszuhebeln**: Auth/PINs/Tokens umgehen, Angriffsfläche der Netz-Schnittstellen, Pfad-/Injection-Tricks, Datenlecks in Logs/Exports. | **Rührt keinen Produktivcode an.** Nur lesen, angreifen, dokumentieren — dann Übergabe an Frank. ✅ erprobt (manuell) |
 | **Marv** | Read-Only Red Team — **Chaos/Regression** | Wirft der App Steine in den Weg: kaputte/riesige/leere Inputs (Fuzzing), Race-Conditions, korrupte Dateien, Migrations-Edge-Cases, „DAU klickt dreimal". | **Rührt keinen Produktivcode an.** Nur lesen, brechen, dokumentieren — dann Übergabe an Frank. ✅ erprobt (manuell) |
-| **Axel** | Read-Only **Forensiker** — stärkstes Modell, **auf Abruf** | Knackt **besonders schwierige** Fälle, an denen Frank scheitert: tiefe Root-Cause-Analyse von Heisenbugs, Race-Conditions, subtiler Datenkorruption, verschachtelten Sicherheitslücken. Liefert eine **Ermittlungsakte** (Ursache + Fix-Plan). | **Rührt keinen Produktivcode an.** Läuft **nie im Dauer-Loop** (teuer). **Modell immer stark** (`opus`, analog zum Architekten) — **auch im Abomodus**; **Auth** dagegen wie die Loop-Rollen **Abo-first mit API-Fallback** (Modell und Auth sind zwei getrennte Achsen, siehe Axel-Sektion). Übergibt den Fix-Plan zurück an Frank. ✅ erprobt (manuell) |
+| **Axel** | Read-Only **Forensiker** — stärkstes Modell, **auf Abruf** | Knackt **besonders schwierige** Fälle, an denen Frank scheitert: tiefe Root-Cause-Analyse von Heisenbugs, Race-Conditions, subtiler Datenkorruption, verschachtelten Sicherheitslücken. Liefert eine **Ermittlungsakte** (Ursache + Fix-Plan). | **Rührt keinen Produktivcode an.** Läuft **nie im Dauer-Loop** (teuer). **Modell immer stark** (`opus`), Auth Abo-first (siehe Axel-Sektion). Übergibt den Fix-Plan zurück an Frank. ✅ erprobt (manuell) |
 
 > **Wer fixt spontan?** Out-of-Loop-Fixes sind **Franks** Aufgabe. Der Architekt
 > greift **nur im Ausnahmefall** selbst zum Produktivcode — hält sich dann aber
@@ -103,20 +83,17 @@ fehlt, hat der Stakeholder (noch) nicht angelegt.
   braucht, listet die Ordner ausdrücklich auf und liest jede Datei über ihren
   Pfad.
 - **`.obsidian/` ist tabu.** Dort liegt die Arbeitsfläche des Notizwerkzeugs
-  des Stakeholders (Obsidian); keine Rolle liest oder schreibt dort. Auch
-  dieser Ordner steht im `.gitignore`, und der Guard übergeht ihn.
+  des Stakeholders (Obsidian); keine Rolle liest oder schreibt dort.
 - **`.team-protokolle/` liest keine Rolle von sich aus** (`Kit-BL-242`). Dort
   legt `team/tools/protokolle.py ablegen` die Sitzungsprotokolle ab — nicht
   versioniert, weil darin steht, was je in eine Sitzung eingefügt wurde.
   Gelesen wird dort nur auf ausdrückliche Nachfrage; sonst zahlte jeder
   Rollenaufruf die ganze Projektgeschichte mit.
 
-Die Mechanik dahinter (`Kit-BL-263`): Guard und Rollback fassen die
-Rohmaterial-Ordner nie an — auch dann nicht, wenn eine Rolle dort geschrieben
-hat. Stattdessen hält jeder Rollenlauf fest, was darin liegt, und meldet am
-Ende jede Abweichung als Übergriff. Rückgängig gemacht wird nichts: Ob eine
-Änderung von der Rolle oder vom Stakeholder stammt, ist nicht zu
-unterscheiden, und sein Material wegzuräumen wäre schlimmer als jeder Rest.
+Jeder Rollenlauf hält fest, was in den Rohmaterial-Ordnern liegt, und meldet am
+Ende jede Abweichung als Übergriff (`Kit-BL-263`). Rückgängig gemacht wird
+nichts: Ob eine Änderung von der Rolle oder vom Stakeholder stammt, ist nicht zu
+unterscheiden.
 
 ---
 
@@ -126,14 +103,12 @@ Damit weder Ralph noch der Architekt dasselbe Problem doppelt behandeln, gilt f�
 jeden spontanen Fix:
 
 1. **Code-Fix committen** mit klarem Präfix, z. B. `{{FIX_PRAEFIX}}: …`.
-2. **CHANGELOG-Eintrag** unter [`{{CHANGELOG}}`]({{CHANGELOG}}) →
-   `## [Unreleased] — Fixes …` anlegen (Was + Warum). Dieser Block ist die
+2. **CHANGELOG-Eintrag** (Was + Warum) in [`{{CHANGELOG}}`]({{CHANGELOG}}), im
+   Block `## [Unreleased]` unter `### Fixes`. Dieser Block ist die
    **Single Source of Truth** für alle Out-of-Loop-Fixes. **Der Eintrag steht
-   im Block, nie unter einer Versionsnummer** (`Kit-BL-369`): Nach einem
-   Versionsschnitt steht `### Fixes` mitunter nur unter der alten Version —
-   dann wird die Überschrift im `[Unreleased]`-Block angelegt. Dasselbe gilt
-   für Ralphs Eintrag je Stufe unter `### Added`. Die Rollen melden einen
-   Eintrag unter einer Version, der Abschlussbericht sammelt die Meldungen.
+   im Block, nie unter einer Versionsnummer** (`Kit-BL-369`): Fehlt die
+   Überschrift dort nach einem Versionsschnitt, wird sie im Block angelegt.
+   Dasselbe gilt für Ralphs Eintrag je Stufe unter `### Added`.
 3. **Backlog pflegen** (falls ein Finding berührt ist): Status in
    [`{{PLAN_ORDNER}}/backlog.md`]({{PLAN_ORDNER}}/backlog.md) auf `erledigt (Frank-Fix, <commit>)`.
    Im Beutebuch mit `beutebuch.py set <HM-Nr> 'erledigt (Frank-Fix, <commit>)'
@@ -153,39 +128,33 @@ Problem **nicht erneut**.
 - **Kein Produktivcode.** Harry & Marv ändern **niemals** Dateien in
   `{{PRODUKTIVCODE}}`. Sie **fixen nichts**.
 - **Erlaubt** ist nur: Lesen, kreativ testen (Reproducer-Tests unter
-  [`{{TEST_ORDNER}}`]({{TEST_ORDNER}}) oder Wegwerf-Skripte) und **präzise
-  dokumentieren**.
+  [`{{TEST_ORDNER}}`]({{TEST_ORDNER}}), in einer Sitzung von Hand auch
+  Wegwerf-Skripte) und **präzise dokumentieren**. Im Loop-Sweep startet das Red
+  Team nur den Smoke-Test und lesende Git-Befehle.
 - Ein Fund wird sauber dokumentiert und **an Frank übergeben** (Finder ≠ Fixer).
+  Drei Arten von Funden gehen nicht an ihn (Ausschlusskriterium, unten).
 - **Ein neuer Fundblock geht ans ENDE des Beutebuchs, nie zwischen zwei
-  bestehende** (`Kit-BL-254`). Das gilt für jede Rolle, die etwas einträgt —
-  auch für Franks Beifang. Ein Anhang mitten in einem fremden Block schneidet
-  dessen Pflichtzeilen ab: kein Zeichen geht verloren, der Diff sieht aus wie
-  Routine, und **kein Guard kann es sehen** (er urteilt über Schreibzonen, die
-  Lage eines Anhangs ist eine Frage der Struktur). Gegenprobe: `beutebuch.py
-  lint` ohne Fundnummer prüft jeden Block, `--alle` auch das Archiv.
+  bestehende** (`Kit-BL-254`), auch Franks Beifang: Mitten in einem fremden
+  Block schneidet er dessen Pflichtzeilen ab, und kein Guard kann es sehen.
+  Gegenprobe: `beutebuch.py lint` ohne Fundnummer prüft jeden Block, `--alle`
+  auch das Archiv.
 
 **Der Prüfumfang ist nicht automatisch ein einzelner Ordner** (`Kit-BL-52`). Liegt
 Code außerhalb von `{{PRODUKTIVCODE}}` — Einstiegspunkt in der Wurzel,
 Build-/Deploy-Skripte —, gehört er in `TEAM_WEITERER_CODE` in
-[`{{KONFIG}}`]({{KONFIG}}). Er wird dann mitgeprüft und ist zugleich
-genauso tabu. Steht er dort nicht, wird er **nie angegriffen**, und ein sauberer
-Sweep liest sich trotzdem wie ein sauberes Projekt. In einem frisch angelegten
-Projekt ist der Wert zu Recht leer; in einer gewachsenen Codebasis ist er der
-Unterschied zwischen „`{{PRODUKTIVCODE}}` ist sauber" und „geprüft".
+[`{{KONFIG}}`]({{KONFIG}}): Er wird dann mitgeprüft und ist genauso tabu. Steht er
+dort nicht, wird er **nie angegriffen**, und ein sauberer Sweep liest sich
+trotzdem wie ein sauberes Projekt.
 
-**Die Schreibzone ist nicht automatisch leeres Land** (`Kit-BL-51`). Test- und
-Plan-Ordner sind die einzigen Pfade, die das Red Team schreiben darf — dort
-schlägt der Guard **nicht** an. Zog das Team in eine gewachsene Codebasis ein,
-liegt dort fremdes Eigentum. Was beim Einzug schon da war, steht in
-`TEAM_TEST_ORDNER_BESTAND` / `TEAM_PLAN_ORDNER_BESTAND` und wird den Rollen im
-Prompt genannt: **neue Dateien anlegen ja, Bestehendes ändern oder löschen
-nein** — auch das, was in der Aufzählung fehlt. Das ist eine Prompt-Auflage,
-keine Mechanik. Wer die Mechanik will, gibt dem Team einen eigenen leeren
-Plan-Ordner.
+**Die Schreibzone ist nicht automatisch leeres Land** (`Kit-BL-51`). In Test- und
+Plan-Ordner schlägt der Guard **nicht** an; in einer gewachsenen Codebasis liegt
+dort fremdes Eigentum. Der Prompt nennt, was beim Einzug schon da war
+(`TEAM_TEST_ORDNER_BESTAND` / `TEAM_PLAN_ORDNER_BESTAND`): **neue Dateien anlegen
+ja, Bestehendes ändern oder löschen nein** — auch das, was in der Aufzählung
+fehlt.
 
-**Der Beutezug-Dreisatz** (jeder Einbruch endet so — seit `Kit-BL-215`
-mit einer vierten Zeile; der Name bleibt, weil beide Red-Team-Briefings
-und jedes Feldprojekt ihn so führen):
+**Der Beutezug-Dreisatz** (jeder Einbruch endet so; seit `Kit-BL-215` vier
+Schritte, der Name bleibt):
 
 1. **Fund ins Beutebuch** [`{{BEUTEBUCH}}`]({{BEUTEBUCH}}) eintragen:
    `HM-<Nr>`, Angreifer (Harry/Marv), Schweregrad (kritisch/hoch/mittel/klein),
@@ -205,31 +174,20 @@ und jedes Feldprojekt ihn so führen):
    gleich mit anzulegen. Er darf rot sein — dann `xfail` mit **`strict=True`**
    (bzw. der strikten Entsprechung des Test-Frameworks). Ohne `strict` sind
    **beide** Ausgänge stumm: Der Fehlschlag zählt als erwartet, der Erfolg als
-   `xpass`, und die Suite bleibt in beiden Fällen grün. Im Feld war ein so
-   markierter Reproducer byte-identisch grün, nachdem der Fix
-   **zurückgedreht** wurde — er hat nie etwas geprüft.
+   `xpass`, und die Suite bleibt in beiden Fällen grün.
    **Ist der Fund selbst eine Testlücke, legt der Finder den Reproducer als
    roten Test der fehlenden Zusicherung ab** (`Kit-BL-368`) — mit `xfail` und
    `strict=True`, nie als schon erweiterten, grünen Test. Der grüne ist bereits
    die Behebung: Franks Gegenprobe kann ihn nicht rot sehen, und die Fix-Phase
-   rollt jeden seiner Versuche zurück. Im Feld kostete das drei Rollbacks und
-   eine Ermittlung für einen Fund der Schwere „klein".
+   rollt jeden seiner Versuche zurück.
 3. **Behauptetes Laufzeitverhalten einer Sprachkonstruktion wird BELEGT, nicht
-   hergeleitet.** Sagt ein Fund, was eine Sprachkonstruktion zur Laufzeit tut
-   (verzögerte Initialisierung, `finally` gegen `return`, ob Zusicherungen im
-   Auslieferungsbau laufen, wann ein asynchroner Rumpf startet, die
-   Lebensdauer eines UI-Zustandsobjekts), gehört ein **Wegwerf-Test** davor.
-   Er wird nicht abgelegt — er ist die Probe, nicht das Ergebnis.
-
-   **Warum ausgerechnet hier:** Für alles andere ist Lesen die richtige
-   Methode, und `Finder ≠ Fixer` schützt sie. Bei einer Sprachkonstruktion ist
-   Lesen die Methode, die versagt — die Semantik steht in der Spezifikation,
-   nicht im gelesenen Code, und ein sorgfältiger Leser trifft dort eine
-   falsche, aber gut begründete Aussage. Im Feld kostete ein solcher Fehlalarm
-   den Fixer **zwei Versuche und 3,72 USD**; die drei *echten* Funde derselben
-   Kaskade kosteten zusammen **2,89 USD**. Ein Fehlalarm dieser Bauart ist für
-   den Fixer nicht billiger als ein echter Fund, weil er die Ursache erst
-   widerlegen muss (`Kit-BL-215`).
+   hergeleitet** (`Kit-BL-215`): verzögerte Initialisierung, `finally` gegen
+   `return`, ob Zusicherungen im Auslieferungsbau laufen, wann ein asynchroner
+   Rumpf startet. Die Semantik steht in der Spezifikation, nicht im gelesenen
+   Code, und ein Fehlalarm dieser Bauart kostet Frank so viel wie ein echter
+   Fund. In einer Sitzung von Hand belegt ihn ein **Wegwerf-Test**, der nicht
+   abgelegt wird. Im Loop-Sweep läuft er nicht: Dort steht das Verhalten als
+   **Erwartung** im Fund, mit dem Zusatz „nicht ausgeführt".
 
    **Dasselbe gilt für das Ergebnis eines Befehls** (`Kit-BL-289`): Behauptet
    ein Fund, was ein Befehl ausgibt, den der Finder selbst ausführen kann —
@@ -237,42 +195,31 @@ und jedes Feldprojekt ihn so führen):
    —, dann **führt er ihn aus und zitiert die Ausgabe** im Fund. Darf er ihn
    nicht ausführen (im Loop-Sweep startet das Red Team nur den Smoke-Test),
    steht das Ergebnis als **Erwartung** im Fund — „soll rot werden" —, nie als
-   Beobachtung. Dort versagt Lesen genauso: Im Feld behauptete ein Fund einen roten Test, den niemand
-   ausgeführt hatte; die Herleitung aus dem Kontrollfluss übersah eine
-   Datendatei, der Test war grün, und der Fix-Lauf kostete trotzdem 1,42 USD.
+   Beobachtung.
 
    **Dasselbe gilt für das Verhalten eines Fremdsystems, das der Plan gemessen
    hat** (`Kit-BL-351`): Behauptet ein Fund, was ein Server, ein Gerät oder ein
    Dienst tut, den im Loop niemand starten darf, und nennt der Plan dazu eine
    Messung, **zitiert der Fund die Planstelle und sagt, warum die Messung nicht
-   trägt**. Als Erwartung zu schreiben genügt hier nicht: Im Feld behauptete ein
-   Fund regelkonform, ein Modellserver kürze einen zu langen Prompt still — der
-   Plan hatte mit Rohdaten das Gegenteil gemessen. Franks Fix halbierte darauf
-   eine Auftragsgrenze, und erst die Abnahme fand den Schaden.
-4. **Übergabe an Frank**: Status von `offen` auf `an Frank übergeben` setzen —
-   am besten mit `beutebuch.py set <HM-Nr> 'an Frank übergeben'`, das schreibt
-   den **Feldwert** und sonst nichts. **In die Statuszeile gehört immer nur ein
-   Wert der Kette, nie der Übergang:** Der Pfeil unten beschreibt, was auf was
-   folgt. Von Hand abgeschrieben entsteht sonst
-   `- **Status**: offen → an Frank übergeben` — `beutebuch.py list` zeigt den
-   Fund weiter an, `first 'an Frank übergeben'` findet ihn **nicht**, und der
-   nächste Frank-Lauf meldet „nichts zu tun", ohne dass irgendetwas auf den
-   Widerspruch hinweist (`Kit-BL-115`, im Feld genau so passiert). `beutebuch.py
-   lint <HM-Nr>` meldet eine Statuszeile, die auf keinen Wert der Kette passt.
-   Frank quittiert nach dem Fix mit `erledigt (Frank-Fix, <commit>)` und trägt
-   den Fix in den `[Unreleased]`-Block ein.
+   trägt**. Als Erwartung zu schreiben genügt hier nicht.
+4. **Übergabe an Frank**: Status von `offen` auf `an Frank übergeben` setzen, mit
+   `beutebuch.py set <HM-Nr> 'an Frank übergeben'` — das schreibt den
+   **Feldwert** und sonst nichts. **In die Statuszeile gehört immer nur ein Wert
+   der Kette, nie der Übergang** (`Kit-BL-115`): Steht dort
+   `- **Status**: offen → an Frank übergeben`, findet
+   `first 'an Frank übergeben'` den Fund **nicht**, und der nächste Frank-Lauf
+   meldet „nichts zu tun". `beutebuch.py lint <HM-Nr>` meldet eine Statuszeile,
+   die auf keinen Wert der Kette passt. Frank quittiert nach dem Fix mit
+   `erledigt (Frank-Fix, <commit>)` und trägt den Fix in den
+   `[Unreleased]`-Block ein.
 
 **Ausschlusskriterium für die Übergabe:** Ein Fund, dessen **Reproduktion
 selbst eine Messreihe ist** (Flaky-Test über N Läufe, Warten auf einen externen
 Zustand, Reproduktionslauf über Minuten), geht **nicht** an Frank, sondern wird
 **vorher diagnostiziert** — vom Architekten oder vom Stakeholder, außerhalb
 des Loops. Frank hat keine Wartezeit: Seine Fixphase ist auf Urteilsarbeit in
-**einer** Sitzung geschnitten. Im Feld startete er eine solche Messreihe
-methodisch korrekt (35 Minuten) und hatte danach keine Sitzung mehr, um den Fix
-zu committen — der Lauf war verbraucht, das Ergebnis nicht gesichert. Das
-Kriterium ist nicht „schwer", sondern **„hat der Loop dafür die richtige
-Form?"**: Verbraucht der kritische Pfad **Uhrzeit statt Denken**, gehört er
-nicht in den Loop.
+**einer** Sitzung geschnitten. Verbraucht der kritische Pfad
+**Uhrzeit statt Denken**, gehört er nicht in den Loop.
 
 **Ebenso nicht an Frank geht ein Fund, dessen Erwartung einen Wert aus den
 Verträgen des Plans umstellt** (`Kit-BL-351`) — eine Grenze, eine Konstante,
@@ -285,11 +232,9 @@ prüft er sie nicht.
 braucht, den nur der Mensch liefern kann** (`Kit-BL-372`) — einen Entscheid des
 Stakeholders, eine Probe am Zielsystem, das im Loop niemand erreicht. Er geht
 mit dem, was fehlt, an den Menschen: Der Status bleibt `offen`, die Zeile
-`Stand` nennt, was fehlt, und der Abschlussbericht meldet ihn. Im Feld stand so
-ein Fund auf `an Frank übergeben` — „Entscheid des Stakeholders nötig" in der
-Reproducer-Zeile — und kostete drei Rollbacks und eine Ermittlung über
-9,61 USD. `beutebuch.py lint` fragt nach, wenn ein übergebener Fund von einem
-Entscheid, einer Probe oder dem Stakeholder spricht.
+`Stand` nennt, was fehlt, und der Abschlussbericht meldet ihn. `beutebuch.py lint`
+fragt nach, wenn ein übergebener Fund von einem Entscheid, einer Probe oder dem
+Stakeholder spricht.
 
 **Fund-Format** — steht als `## Vorlage`-Block oben im Beutebuch selbst, damit
 jede Rolle es beim Schreiben vor Augen hat:
@@ -308,10 +253,8 @@ jede Rolle es beim Schreiben vor Augen hat:
 ```
 
 **Reproducer-Tests nach der Fund-Nummer benennen** (`test_hm36_<stichwort>.py`,
-`test_bl55_<stichwort>.py`). Damit ist von jedem Fund aus in einem Schritt
-auffindbar, welcher Test ihn dauerhaft verhindert — und umgekehrt. Im
-Feldprojekt sind auf diese Weise ~30 Regressionstests eindeutig ihren Funden
-zugeordnet, ohne dass es dafür eine Extra-Liste braucht.
+`test_bl55_<stichwort>.py`): So führt von jedem Fund ein Schritt zu dem Test, der
+ihn dauerhaft verhindert — und umgekehrt.
 
 ---
 
@@ -329,22 +272,10 @@ zugeordnet, ohne dass es dafür eine Extra-Liste braucht.
 **Die eiserne Regel — read-only wie Harry/Marv:** Axel ändert **niemals**
 `{{PRODUKTIVCODE}}`. **Axel denkt, Frank tippt.**
 
-**Kostenkontrolle — zwei getrennte Achsen (nicht vermengen):**
-
-- **Modell:** **immer stark** (`opus`, Default Opus; z. B. `fable`
-  möglich) — analog zum Architekten, **auch im Abomodus**. Die übrigen Loop-Rollen
-  (Ralph/Harry/Marv/Frank) bleiben beim günstigen Modell.
-- **Auth:** **Abo-first mit aufruf-lokalem API-Fallback** (wie die anderen
-  automatisierten Rollen), weil das starke Modell im Abo schlicht günstiger ist.
-  Das gilt **auch für Den Architekten** — **keine** Rolle ist mehr fest API.
-  Das ändert nur die Auth-Achse; die Modell-Achse (stark für Axel/Architekt,
-  günstig für die Loop-Rollen) bleibt unberührt.
-
-**Nie im Dauer-Loop** (ein Fall pro Aufruf). Budget pro Fall im
-**Zwei-Schwellen-Modell** (`Kit-BL-30`, siehe `## Kostenkontrolle`): **Soft-Cap**
-(`20`, Default 20 USD — **nur Hinweis**, kein Rollback) und
-**Hard-Cap** (`40`, Default 40 USD — Abbruch mit Rollback als
-Airbag). Nur bei nachgewiesenem Bedarf.
+**Modell:** **immer stark** (`opus`, über `TEAM_MODEL_STRONG`), auch im Abomodus.
+**Auth:** **Abo-first mit aufruf-lokalem API-Fallback**, wie jede Rolle.
+**Nie im Dauer-Loop** (ein Fall pro Aufruf). Was seine beiden Kosten-Schwellen
+bedeuten, steht unter `## Kostenkontrolle`.
 
 **Der Ermittlungs-Dreisatz:**
 
@@ -364,29 +295,24 @@ Fix einen Entscheid oder einen Lauf, den nur der Mensch liefern kann — oder is
 der Reproducer schon ohne Fix grün (`Kit-BL-351`) —, setzt er `an Mensch
 eskaliert` mit `--stand '<was fehlt>'`. Das ist ein Ausgang, kein Fehlversuch:
 Seine Commits bleiben, die Fix-Phase nimmt den nächsten Fund, und der
-Abschlussbericht nennt jeden Fund, der auf den Menschen wartet. Im Feld endete
-derselbe Fall vorher in drei Rollbacks und einer Ermittlung über 9,61 USD oder
-als vierter Ausgang mit stehendem Lauf.
+Abschlussbericht nennt jeden Fund, der auf den Menschen wartet.
 
 ---
 
 ## Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt
 
 > **Diese Regeln binden ausschließlich den Architekten.** Das ausführliche
-> Verfahren — Plankopf, Scharfschalt-Sequenz Schritt für Schritt, Gliederung des
-> Abschluss-Docs — steht in seinem Briefing
-> (`team/prompts/rolle-architekt.md`). Hier stehen die Sätze, die auch **andere**
-> Rollen kennen müssen, weil sie deren Arbeit begrenzen.
+> Verfahren steht in seinem Briefing (`team/prompts/rolle-architekt.md`). Hier
+> stehen die Sätze, die auch **andere** Rollen kennen müssen, weil sie deren
+> Arbeit begrenzen.
 
 **1. Skizze zuerst.** Neue Themen/Stränge werden **zunächst als Skizze** in
 [`{{PLAN_ORDNER}}/roadmap-skizzen.md`]({{PLAN_ORDNER}}/roadmap-skizzen.md)
-gehalten: Ziel, grober Umfang, Bezug, offene Fragen — **ohne** feste
-Stufen-Nummern, **ohne** Cap. **Eine Kaskade, eine Verantwortung**
-(`Kit-BL-388`): Trägt ein Strang mehrere Fähigkeiten, wird er vor dem Aushärten
-geschnitten — je Fähigkeit eine Kaskade, die übrigen bleiben Skizzen. Eine
-Kaskade füllt dabei meist 3 bis 5 Stufen; ist eine Fähigkeit kleiner, nimmt sie
-die nächsten Schritte desselben Strangs dazu, solange es dieselbe Verantwortung
-bleibt (`Kit-BL-457`).
+gehalten, **ohne** feste Stufen-Nummern und **ohne** Cap.
+**Eine Kaskade, eine Verantwortung** (`Kit-BL-388`): Trägt ein Strang mehrere
+Fähigkeiten, wird er vor dem Aushärten geschnitten — je Fähigkeit eine Kaskade,
+die übrigen bleiben Skizzen. Eine Kaskade füllt dabei meist 3 bis 5 Stufen
+(`Kit-BL-457`).
 
 **2. Aushärtung on demand.** **Erst wenn ein Strang zur nächsten Kaskade wird**
 (der Stakeholder gibt frei), härtet der Architekt ihn voll aus: eigene
@@ -397,80 +323,57 @@ ausgehärtete Plan trägt einen Abschnitt `## Verträge`** (`Kit-BL-351`): die
 Werte, die er festlegt — Grenze, Konstante, Exit-Code, Format —, je mit ihrer
 Quelle, oder „keine". Ein Fund, der einen davon umstellen will, geht an den
 Architekten, nicht an Frank (Ausschlusskriterium im Abschnitt zum Red Team).
-**Baut ein Programm die Stufen** (`TEAM_WEG_RALPH=lokal`, `Kit-BL-352`),
-liegen die Abnahmetests jeder Stufe vor dem Bau unter
-`<planstamm>/stufe-<N>/<ziel>` (der Planstamm ist der Pfad der Plandatei ohne
-`.md`), rot am Stand vor der Stufe. Gegen sie quittiert der Loop die Stufe —
-**keine Rolle ändert die Abnahmetests unter dem Planstamm.**
-**Sweepen Harry und Marv lokal** (`TEAM_WEG_HARRY`/`TEAM_WEG_MARV=lokal`,
-`Kit-BL-354`), **trägt der Plan genau einen `fokus`-Zaun** mit je einer Zeile
-`naht:` pro Naht (Pflicht), `bewusst:` und `marv:` — er ersetzt
-`TEAM_REDTEAM_FOCUS`, und ohne ihn startet die Vollautomatik nicht.
-**Im local kit** (ein Programm baut und sweept) **trägt der Plan
-je Stufe genau einen `bauauftrag`-Zaun** — `aendern:` oder `neu:` je Datei,
-`lesen:`, `abnahme:` je Ziel unter dem Test-Ordner, `funktion:` — **und genau
-einen `fokus`-Zaun** (`Kit-BL-354`). **Plant ein Programm**
-(`TEAM_WEG_ARCHITEKT` auf `lokal` oder `openrouter`), schreibt
-`{{RUF}}architekt{{ENDUNG}} plan <auftrag>` Plan und Abnahmetests aus
-`{{PLAN_ORDNER}}/team-kaskade-N-<name>/auftrag.md`,
-`{{RUF}}architekt{{ENDUNG}} aushaertung <plan>` fehlende Abnahmetests und die
-Startsequenz, `{{RUF}}architekt{{ENDUNG}} abschluss` das Abschluss-Doc. **Die
-Programme committen nicht** — was sie schreiben, liest der Architekt gegen;
-jeden Lauf bucht der Einstieg sofort unter Kaskade N.
+
+**Nur wenn ein Programm statt der CLI baut, prüft oder plant** (`TEAM_WEG_<ROLLE>`
+auf `lokal` oder `openrouter`, `Kit-BL-352`, `Kit-BL-354`; Einzelheiten im
+Briefing des Architekten):
+
+- Die Abnahmetests jeder Stufe liegen vor dem Bau unter
+  `<planstamm>/stufe-<N>/<ziel>` (der Planstamm ist der Pfad der Plandatei ohne
+  `.md`). Gegen sie quittiert der Loop — **keine Rolle ändert die Abnahmetests
+  unter dem Planstamm.**
+- Sweepen Harry und Marv lokal, **trägt der Plan genau einen `fokus`-Zaun**; er
+  ersetzt `TEAM_REDTEAM_FOCUS`. Im local kit trägt der Plan
+  **je Stufe genau einen `bauauftrag`-Zaun**.
+- Der Architekt ruft `{{RUF}}architekt{{ENDUNG}} plan <auftrag>`,
+  `{{RUF}}architekt{{ENDUNG}} aushaertung <plan>` und nach dem Lauf
+  `{{RUF}}architekt{{ENDUNG}} abschluss`. **Die Programme committen nicht** — er
+  liest gegen. **Plant ein Programm, nennt die Sequenz seine Befehle:** im Kopf
+  die gelaufenen, nach dem Start den Abschluss.
 
 **3. Nummerierung erst bei der Aushärtung.** Der Start richtet sich nach dem
-**aktuellen** Stand in [`.ralph-state`](.ralph-state) — es entstehen keine
-„fernen" fixen Nummern, die verschoben werden müssten.
+**aktuellen** Stand in [`.ralph-state`](.ralph-state).
 
 **4. Scharfschalt-Sequenz ist Pflicht-Ausgabe.** Am Ende jeder Aushärtung gibt
-der Architekt **immer automatisch** eine kopierfertige Startsequenz aus, aus dem
-Plankopf abgeleitet und ohne Platzhalter (Altlasten wegräumen → Zeiger umlegen →
-Budget → Red-Team-Fokus → Konsistenz-Check → Start; der Check ist
-`{{RUF}}vollautomatik{{ENDUNG}} --pruefen`, die Startprüfung ohne Start). **Seine eigene Sitzung bucht
-er davor selbst** — mit `sitzung-messen --buchen`, vor dem Start (`Kit-BL-291`),
-und der Mensch schreibt keinen Wert ab (`Kit-BL-356`). **Plant ein Programm,
-nennt die Sequenz seine Befehle:** im Kopf, welche Läufe von
-`{{RUF}}architekt{{ENDUNG}} plan` und `{{RUF}}architekt{{ENDUNG}} aushaertung`
-mit Exit 0 vorausgingen, und nach dem Start `{{RUF}}architekt{{ENDUNG}} abschluss`.
-Die Aushärtung läuft vor dem Commit des Plans, nie in der Sequenz: Ihr Lauf
-bucht sich, und ein ungecommittetes Ledger hielte `--pruefen` mit Exit 3 an. **Grenze:** Der Architekt
-**gibt die Sequenz nur aus** — das Umschalten von
-`.ralph-plan`/[`.ralph-state`](.ralph-state) und der Start bleiben
-Stakeholder-Handarbeit.
+der Architekt **immer automatisch** eine kopierfertige Startsequenz ohne
+Platzhalter aus (Altlasten wegräumen → Zeiger umlegen → Budget →
+Red-Team-Fokus → Konsistenz-Check → Start; der Check ist
+`{{RUF}}vollautomatik{{ENDUNG}} --pruefen`, die Startprüfung ohne Start).
+**Seine eigene Sitzung bucht er davor selbst**, mit `sitzung-messen --buchen`
+(`Kit-BL-291`, `Kit-BL-356`). **Grenze:** Der Architekt **gibt die Sequenz nur
+aus** — das Umschalten von `.ralph-plan`/[`.ralph-state`](.ralph-state) und der
+Start bleiben Stakeholder-Handarbeit.
 
-**Der Fokus wird bei JEDER Kaskade gesetzt**, auch bei reinen
-Produktivcode-Läufen — er hat kein Verfallsdatum, und ein stehen gebliebener
-Fokus lenkt den nächsten Lauf still in die falsche Richtung. **Ohne Fokus
-startet die Vollautomatik nicht**, sobald die Sweeps anstehen (`Kit-BL-336`);
-bewusst ohne nur mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Ebenso hält ihr Start an, wenn
-der aktive Plan nicht committet ist (`Kit-BL-333`), und eine ungebuchte
-Aushärtung meldet er (`Kit-BL-330`).
-
-**Seine Bauform ist vorgegeben:** Der Fokus beantwortet **nicht** „was ist
-neu?", sondern **„welche bestehenden Verträge berührt das Neue?"** — jede
-Stelle, an der die neue Mechanik in einen Pfad greift, den es schon gab, wird
-im String **namentlich** genannt. Beleg aus dem Feld: Ein so gebauter Fokus
-brachte fünf Funde, **alle fünf** an der Naht zwischen Neuem und Gewachsenem,
-vier davon in den zwei namentlich genannten Klassen; die Vorkaskade mit einem
-Fokus auf die neue Mechanik selbst fand ihre Wechselwirkungen nicht — sie
-fielen später in der Handprüfung an und kosteten vier Out-of-Loop-Fixes.
+**Der Fokus wird bei JEDER Kaskade gesetzt** — er hat kein Verfallsdatum, und ein
+stehen gebliebener lenkt den nächsten Lauf still in die falsche Richtung. **Ohne
+Fokus startet die Vollautomatik nicht**, sobald die Sweeps anstehen
+(`Kit-BL-336`); bewusst ohne nur mit `TEAM_REDTEAM_OHNE_FOKUS=1`. Er beantwortet
+**nicht** „was ist neu?", sondern
+**„welche bestehenden Verträge berührt das Neue?"**: Jede Stelle, an der die neue
+Mechanik in einen Pfad greift, den es schon gab, steht **namentlich** im String.
 
 **Was im Fokus steht, wird geprüft; was danebensteht, nicht.** Vor dem Ausgeben
 der Sequenz liest der Architekt seine eigene Übergabenachricht auf Sätze der
 Form „das sollte noch jemand prüfen" durch. Jeder davon gehört in den
 Fokus-String, in eine Plan-Zusicherung oder ins Beutebuch — **nie** nur in die
-Nachricht. Sonst entsteht der Eindruck, ein Punkt sei geprüft worden, weil er
-ausgesprochen wurde: Im Feld hat der Architekt eine Taktart-Ungenauigkeit
-ausdrücklich „dem Red Team als Prüfpunkt" vorgelegt und sie nicht in den String
-geschrieben — Harry und Marv haben sie folgerichtig nie gesehen.
+Nachricht.
 
-**5. Abschluss-Doc ist Pflicht pro gebauter Kaskade (✅ erprobt, Entscheid „ab
-sofort immer so").** Nach **jedem** Vollautomatik-Lauf legt der Architekt ein
-committetes `{{PLAN_ORDNER}}/kaskade-N-abschluss.md` an. **Warum:** Der im
-Terminal gedruckte Abschlussbericht ist **flüchtig** — er liegt nur in
-`.gitignore`-ten Logs, und die Roh-Kostenlogs werden beim Kostenabschluss
-zusätzlich **wegarchiviert**. Ohne Abschluss-Doc gibt es **kein** dauerhaftes,
-im Git nachlesbares Lauf-Protokoll.
+**5. Abschluss-Doc ist Pflicht pro gebauter Kaskade.** Nach **jedem**
+Vollautomatik-Lauf legt der Architekt ein committetes
+`{{PLAN_ORDNER}}/kaskade-N-abschluss.md` an. Der im Terminal gedruckte
+Abschlussbericht ist **flüchtig**, und die Roh-Kostenlogs werden beim
+Kostenabschluss **wegarchiviert**: Ohne das Doc gibt es kein dauerhaftes
+Lauf-Protokoll.
 
 **Bewährte Gliederung** — die Pflichtzeile steht **im** Block, nicht daneben:
 
@@ -497,23 +400,14 @@ Team-Infrastruktur> — Deploy/SemVer ja/nein.
 ## 7. Offene operative Schritte
 ```
 
-**Die Pflichtzeile in Abschnitt 4 ist die Gegenrichtung zum Abtragen (✅
-Feld-Lehre, 2026-08-11).** Erledigte Backlog-Einträge abzutragen funktioniert;
-**nichts** pflegt dagegen die Stellen, die den Backlog **zitieren**. Die
-Kandidaten-/Skizzenliste, aus der die nächste Kaskade gewählt wird, begründet
-ihre offenen Fragen mit Backlog-Nummern und veraltet still in dem Moment, in
-dem der zitierte Eintrag erledigt wird. Der Fehler schlägt an der teuersten
-Stelle zu: **beim Vorlegen der Kandidaten**, also nachdem der Architekt eine
-Option formuliert hat, die es nicht mehr gibt. Im Feld stand eine Skizze drei
-Kaskaden lang auf einer Prämisse, die der zitierte Eintrag selbst widerlegte —
-der Auslöser, auf den sie wartete, war längst gebaut. **Nebenbei ist der
-Regelfall, nicht die Ausnahme:** Eingelöst hat ihn eine Stufe aus einem ganz
-anderen Strang, und der Bauplan der Kaskade nennt so etwas nirgends.
+**Die Pflichtzeile in Abschnitt 4 ist die Gegenrichtung zum Abtragen.** Erledigte
+Backlog-Einträge werden abgetragen, aber **nichts** pflegt die Stellen, die sie
+**zitieren**: Eine Skizze, die ihre offene Frage mit einer Backlog-Nummer
+begründet, veraltet still, sobald der Eintrag erledigt ist. **Nebenbei ist der
+Regelfall, nicht die Ausnahme** — der Bauplan der Kaskade nennt so etwas nirgends.
 
-**Schreibweise fremder Backlog-Nummern.** Der Nummernraum ist sonst doppelt
-belegt — dieselbe Nummer bedeutet hier und dort etwas anderes, und wer (als
-Mensch oder Werkzeug) einen Verweis nachschlägt, landet im falschen Dokument.
-Es gibt **drei** Sorten, nicht zwei:
+**Schreibweise fremder Backlog-Nummern.** Dieselbe Nummer bedeutet hier und dort
+etwas anderes. Es gibt **drei** Sorten:
 
 | Schreibweise | meint |
 |---|---|
@@ -521,68 +415,37 @@ Es gibt **drei** Sorten, nicht zwei:
 | `Kit-BL-<N>` | den Backlog des **Kits** (typisch: eine Meldung zurück ans Kit) |
 | `BL-<N>` im Projekt `<name>` | den eines **dritten** Projekts: Es wird **benannt**, nicht präfigiert |
 
-Die dritte Sorte ist nicht Feinheit, sondern der Fall, an dem ein mechanisches
-Umbenennen scheitert: Ein pauschales `Kit-` davor macht aus einem richtigen
-Verweis einen falschen. Ebenso wenig präfigiert werden **Formatbeispiele** —
-„trägt eine Nummer (`HM-<N>`)" zeigt die Schreibweise **deiner** Funde, nicht
-einen bestimmten Fund.
+Ein pauschales `Kit-` davor macht aus einem richtigen Verweis einen falschen.
+**Formatbeispiele** wie `HM-<N>` zeigen die Schreibweise **deiner** Funde und
+werden nicht präfigiert.
 
-Diese Tabelle nennt bewusst `<N>` statt einer Beispielzahl. Eine
-Notationstabelle, die eine echte Nummer einsetzt, ist selbst nicht mehr von
-einem Verweis auf genau diesen Eintrag zu unterscheiden — sie führt vor, was
-sie verbietet.
-
-> **Zentrale Werte gehören gegengeprobt, nicht gegrept (✅ Feld-Lehre, 2026-08-11).**
-> Ändert eine Stufe einen **zentralen Wert** (Konstante, Default, Schwellwert,
-> Balancing-Zahl), verlangt ihre **Verifikation** ausdrücklich die Gegenprobe:
-> Wert probeweise auf **zwei fremde Werte** (höher/niedriger), Suite laufen
-> lassen, danach **nachweislich zurücksetzen**. Grund: Eine Kopplung, die
-> *arithmetisch* ist, steht per Textsuche nicht auffindbar im Test — weder der
-> Name der Konstante noch ihr alter Wert kommen dort vor. Im Feld fand `grep`
-> **fünf** Stellen, das Verstellen **sieben**; die zwei zusätzlichen wären beim
-> nächsten Tweak an unerklärlicher Stelle rot geworden. Die Probe kostet einen
-> Suitenlauf und beweist genau das, was die Umstellung behauptet.
+> **Zentrale Werte gehören gegengeprobt, nicht gegrept.** Ändert eine Stufe einen
+> **zentralen Wert** (Konstante, Default, Schwellwert, Balancing-Zahl), verlangt
+> ihre **Verifikation** ausdrücklich die Gegenprobe: Wert probeweise auf
+> **zwei fremde Werte** (höher/niedriger), Suite laufen lassen, danach
+> **nachweislich zurücksetzen**. Eine *arithmetische* Kopplung findet keine
+> Textsuche: Im Feld fand `grep` **fünf** Stellen, das Verstellen **sieben**.
 >
-> **WANN sie gehört dazu — sonst prüft sie zuverlässig nichts**
-> (`Kit-BL-167`). „Ändert eine Stufe einen zentralen Wert" trifft auf die
-> **einführende** Stufe zu; genau dort ist die Probe aber wertlos, solange
-> kein anderer Code den Wert liest. Die Gegenprobe gehört deshalb in die
-> Stufe, in der der Wert einen **Verbraucher** hat. Fallen beide auseinander,
-> wandert sie in die **spätere** Stufe, und die einführende verweist darauf.
->
-> **Und woran du merkst, dass sie zu früh lief — das ist der maschinelle
-> Teil:** Ergibt die Probe **weniger oder gleich viele** rote Stellen, als die
-> Textsuche Fundstellen nennt, hat sie **nichts** geprüft. Das ist kein
-> bestandenes Ergebnis, sondern der Hinweis, dass der Verbraucher noch fehlt.
-> Im Feld meldete die Probe **2** rote Stellen — deckungsgleich mit dem, was
-> `grep` ohnehin fand —, und der Commit-Text las sich wie eine bestandene
-> Prüfung. Nachgeholt, nachdem der Verbraucher existierte: dieselbe
-> Verstellung macht **11** Tests rot, in **7** Dateien, darunter **drei**, die
-> die Textsuche gar nicht nennt.
->
-> **Der Fehlermodus ist der, den diese Regel selbst verhindern soll, eine
-> Ebene höher:** eine Verifikation, die zuverlässig grün ist, ohne etwas
-> geprüft zu haben — und die ihre eigene Wirkungslosigkeit als Bestätigung
-> ausgibt. Er trifft ausgerechnet den **sauberen** Stufenschnitt: Wer Logik
-> und Verbraucher trennt, legt die Probe fast zwangsläufig in die falsche
-> Stufe. Je besser geschnitten, desto verlässlicher greift der Fehler.
+> **Die Probe gehört in die Stufe, in der der Wert einen Verbraucher hat**
+> (`Kit-BL-167`), nicht in die einführende: Solange kein anderer Code ihn liest,
+> ist sie zuverlässig grün, ohne etwas geprüft zu haben. Zu erkennen ist das am
+> Ergebnis: **weniger oder gleich viele** rote Stellen, als die Textsuche
+> Fundstellen nennt. Dann wandert die Probe in die spätere Stufe, und die
+> einführende verweist darauf.
 
 ---
 
 ## Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt
 
-Diese `CLAUDE.md` ist **geltendes Recht**, kein Bautagebuch. Herleitungen
-(„warum diese Zahl") und Historie („am TT.MM. ergänzt") wachsen sonst über die
-Regeln hinaus und werden **doppelt bezahlt**: Die Datei liegt ohnehin im
-Systemprompt jeder Instanz — und wenn die Rollen-Prompts zusätzlich „Rolle siehe
-CLAUDE.md, lies sie zuerst" verlangen, kommt pro Rollenaufruf ein **zweiter
-Voll-Read** obendrauf (bei ~20–30 Aufrufen je Kaskade). Verbindlich:
+Diese `CLAUDE.md` ist **geltendes Recht**, kein Bautagebuch. Sie liegt im
+Systemprompt jeder Instanz, und jeder Satz wird bei jedem Aufruf bezahlt; keine
+Rolle liest sie noch einmal, außer um sie zu ändern. Verbindlich:
 
 1. **Schichten.** Geltende Regel → hierher. Herleitung/Historie → ein eigenes
    Historien-Doc, **wörtlich verschoben**, nie ersatzlos gestrichen.
 2. **Rollen-Briefings statt Volltext.** Jede automatisierte Rolle bekommt ein
-   kurzes eigenes Briefing (`team/prompts/rolle-*.md`, ~20 Zeilen: wer ich bin, mein
-   Auftrag, meine eiserne Grenze, mein Dreisatz, mein Promise) — mit Fallback auf
+   kurzes eigenes Briefing (`team/prompts/rolle-*.md`: wer ich bin, mein Auftrag,
+   meine eiserne Grenze, mein Dreisatz, mein Promise) — mit Fallback auf
    diese Datei, falls das Briefing fehlt. **Guards und Promise-Strings im Prompt
    bleiben unangetastet.**
 3. **Fund-/Aufgabenlisten archivieren**, sobald sie überwiegend abgeschlossen
@@ -591,217 +454,111 @@ Voll-Read** obendrauf (bei ~20–30 Aufrufen je Kaskade). Verbindlich:
 4. **Leitplanke: kürzt Text, nie Geltung.** Regel streichen, Default ändern,
    Guard lockern, Rolle umdefinieren sind bei einem Doku-Umbau **verboten** —
    dafür braucht es einen eigenen, benannten Entscheid. Absicherung: das
-   **Regel-Inventar** (Anhang A.10).
+   **Regel-Inventar** im Kit-Repo (`doku/regel-inventar.md`).
 
 ---
 
 ## Loop-Mechanik & Auth (Ralph)
 
-> **Das meiste hieran macht die Shell, nicht die Rolle.** Auth-Auflösung,
-> Retry-Deckel und Cap-Durchsetzung laufen in `{{LIB}}`, **bevor** eine
-> Rolle startet — sie kann daran nichts ändern. Hier stehen deshalb nur die
-> Sätze, nach denen eine Rolle **handelt**. Einrichtung und Fehlersuche für den
+> **Das meiste hieran macht die Shell, nicht die Rolle** (`{{LIB}}`): Weg und Auth
+> wählen, wiederholen, pausieren, Deckel durchsetzen. Hier stehen die Sätze, nach
+> denen eine Rolle **handelt**. Einrichtung, Exit-Codes und Fehlersuche für den
 > Menschen: [`TEAM.md`](TEAM.md). Warum es so gebaut ist: `doku/anhang-a.md`
-> **im Kit-Repo**, Abschnitt A.3 (Auth-Fallback) und A.8 (429-Robustheit,
-> numerische Default-Deckel) — liegt nicht in diesem Projekt.
+> **im Kit-Repo**, Abschnitt A.3 und A.8 — liegt nicht in diesem Projekt.
 
-- **Modell:** `sonnet` (teures Opus für den Loop meist überflüssig). ✅ erprobt
-- **Permission-Mode:** `bypassPermissions` (headless hat keinen Approver). ✅ erprobt
-- **Smoke-Test:** Syntaxprüfung (z. B. `py_compile`/`ast.parse` — im Zielprojekt
-  auf die reale Sprache/Toolchain anpassen), **kein** GUI-Import.
+- **Permission-Mode:** `bypassPermissions` für Ralph und Frank (headless hat
+  keinen Approver); Harry, Marv und Axel laufen mit einer Liste freigegebener
+  Befehle.
+- **Smoke-Test:** der Verifikationsbefehl aus der Tabelle ganz oben. Er läuft
+  headless, also **kein** GUI-Import.
 - **Promise-Match:** `<promise>STUFE_N_COMPLETE</promise>` mit Tags.
 - **Zustand:** [`.ralph-state`](.ralph-state) = nächste auszuführende Stufe.
-- **Programm-Stufe:** Steht `TEAM_WEG_RALPH` auf `lokal`, baut je Stufe das
-  Programm aus `TEAM_PROGRAMM_BAU` statt Ralph; quittiert sind Exit 0 und ein
-  neuer Commit bei unveränderten Abnahmetests. Sonst **hält der Loop mit Exit
-  47 an** — kein Rückfall auf die CLI, kein Rollback; der Mensch entscheidet
-  nach dem Bericht des Programms (`Kit-BL-352`).
-- **Prüfrollen lokal:** Steht `TEAM_WEG_<ROLLE>` auf `lokal`, laufen Harry,
-  Marv, Frank und Axel über das Programm aus `TEAM_PROGRAMM_<ROLLE>`; es
-  committet selbst. **Harry, Marv und Axel bleiben in Test- und Plan-Ordner,
-  sonst hält der Lauf mit Exit 47 an** — ohne Rollback; Frank prüft danach
-  den Dreisatz wie bei der CLI (`Kit-BL-354`).
-- **Auf Zuruf:** `--lokal`, `--openrouter` oder `--entfernt` am Einstieg setzt
-  den Weg für einen Lauf. `openrouter` ist dasselbe Programm über OpenRouter,
-  `entfernt` die CLI. **Kein Weg wechselt von selbst** — ohne Programm Exit 2,
-  lokal bestellt und über OpenRouter gelaufen Exit 47 (`Kit-BL-354`).
+- **Ein Programm statt der CLI** (`TEAM_WEG_<ROLLE>` auf `lokal` oder
+  `openrouter`, für einen Lauf auch `--lokal`, `--openrouter`, `--entfernt` am
+  Einstieg; `Kit-BL-352`, `Kit-BL-354`): Quittiert sind Exit 0 und ein neuer
+  Commit bei unveränderten Abnahmetests. Sonst **hält der Loop mit Exit 47
+  an** — kein Rückfall auf die CLI, kein Rollback; der Mensch entscheidet nach
+  dem Bericht des Programms. **Harry, Marv und Axel bleiben in Test- und
+  Plan-Ordner, sonst hält der Lauf mit Exit 47 an.** Kein Weg wechselt von
+  selbst.
 
-**Auth:** Loop-Rollen starten im **Abomodus**; scheitert ein Aufruf
-(Timeout/Limit/Fehler), folgt **ein** aufruf-lokaler API-Retry, danach wieder
-Abo. **Auch Axel und Der Architekt laufen Abo-first** — das starke Modell im Abo
-ist schlicht günstiger, die Budget-Caps bleiben als Airbag. **Keine** Rolle ist
-fest `api`. Modell und Auth sind zwei getrennte Achsen.
+**Auth:** Jede Rolle läuft **Abo-first**, keine ist fest `api`. Scheitert ein
+Aufruf (Timeout/Limit/Fehler), folgt **ein** aufruf-lokaler API-Retry, danach
+wieder Abo; ohne hinterlegten `ANTHROPIC_API_KEY` entfällt er, und das ist
+**kein** Fehler (`Kit-BL-174`). Eine **abgelaufene Abo-Anmeldung** geht nicht von
+selbst vorüber (`Kit-BL-316`): Der Aufruf endet mit dem Pausen-Exit `42` statt
+über die API, und der Mensch meldet sich neu an.
 
-> **Der API-Retry setzt einen Schlüssel voraus — und nicht jede Installation
-> hat einen** (`Kit-BL-174`). Ohne hinterlegten `ANTHROPIC_API_KEY` entfällt
-> der Retry schlicht; das ist **kein** Fehler, sondern seit dem Entscheid
-> „keine Rolle ist fest `api`" der voll unterstützte Normalfall. Was dabei
-> **nicht** entfällt, ist die 429-Behandlung: Sie hat mit Auth nichts zu tun
-> und läuft weiter, bis hin zum Pausen-Exit `42`. Bis 2026-08-26 schnitt der
-> fehlende Schlüssel sie ab — ein Session-Limit kam dann als Exit `1` heraus
-> („echter Fehler, Mensch gefragt"), und der Airbag war ausgerechnet im
-> empfohlenen Normalfall ausgebaut.
-
-> **Zwei Gründe bekommen keinen stillen API-Retry** (`Kit-BL-316`). Eine
-> **abgelaufene Abo-Anmeldung** geht nicht von selbst vorüber: Der Aufruf
-> endet mit dem Pausen-Exit `42` statt über die API, und der Mensch meldet
-> sich neu an — im Feld lief sonst der Rest eines Laufs über die API. Eine
-> **Ablehnung durch die Schutzregeln** des Modells bekommt den Retry, aber
-> benannt; der Abschlussbericht zählt jeden API-Fallback mit Grund und Betrag.
-
-> **Wie die Agenten-CLI heißt, entscheidet die Maschine** (`Kit-BL-174`,
-> `Kit-BL-173`): `TEAM_CLAUDE_BIN` in `{{KONFIG}}` — eingetragen hat ihn der
-> Installer mit dem, was er auf **dieser** Maschine gefunden hat. Claude
-> Code wird legitim **IDE-gebündelt** ausgeliefert; eine Maschine kann eine
-> vollständig eingerichtete, **angemeldete** Installation haben, ohne dass
-> `claude` in irgendeinem `PATH` auflösbar ist. **Fehlt die Programmdatei, ist
-> das eine eigene Fehlerklasse** — kein Auth-Problem, und kein API-Schlüssel
-> heilt sie. Das Team sagt das jetzt so, statt in den Auth-Fallback zu laufen
-> und einen fehlenden Schlüssel zu melden.
-
-**Session-Limit (429) — die dritte Fehlerklasse  ✅ erprobt (`Kit-BL-20`/`Kit-BL-25`):**
-Ein Session-Limit ist **weder** ein sauberer Erfolg **noch** ein „echter"
-Fehler, sondern eine eigene, klar benannte Klasse — sie weicht
+**Session-Limit (429)  ✅ erprobt (`Kit-BL-20`/`Kit-BL-25`):** weder ein sauberer
+Erfolg noch ein „echter" Fehler, sondern eine eigene Klasse — sie weicht
 Guard/Read-Only-Regeln **nicht** auf.
 
 - **Pausen-Exit statt Fehler.** Sind die Retries erschöpft, gibt `team_claude()`
   **Exit-Code 42** zurück. **Alle** Loop-Rollen reichen 42 **unverändert als
-  eigenen Exit 42** durch — **kein** State-Fortschritt, **kein**
-  Fehlversuchs-Zähler. Der **Read-Only-Guard läuft dabei auf jedem Pfad (auch
-  Pause)**, bevor der Code ausgewertet wird.
-- **Vierte Fehlerklasse: Sitzung beendet, Auftrag unquittiert (Exit 43).** Eine
-  bauende Rolle kann einen Hintergrund-Task starten und darauf „warten" —
-  headless hält die CLI die Sitzung dafür bis zu zehn Minuten offen und stoppt
-  den Task (`Kit-BL-337`); die Quittung fehlt trotzdem oft, und das Log trägt
-  `subtype: success`. Fehlt das Promise, während das Log sich selbst für
-  erfolgreich erklärt, endet der Loop mit **Exit 43** statt „ECHTER Fehler".
+  eigenen Exit 42** durch — kein State-Fortschritt, kein Fehlversuchs-Zähler.
+  Der **Read-Only-Guard läuft dabei auf jedem Pfad (auch Pause)**.
+- **Sitzung beendet, Auftrag unquittiert (Exit 43).** Eine bauende Rolle kann
+  einen Hintergrund-Task starten und darauf „warten" — headless hält die CLI
+  die Sitzung dafür bis zu zehn Minuten offen und stoppt den Task
+  (`Kit-BL-337`); die Quittung fehlt trotzdem oft, und das Log trägt
+  `subtype: success`.
   **Vorbeugend gilt für jede bauende Rolle:** Der Smoke-Test läuft im
   **Vordergrund**, nie als Hintergrund-Task, nie als Monitor und nie mit einem
-  Wakeup darauf.
-  **Damit das erfüllbar bleibt (`Kit-BL-207`):** Die Auflage trägt eine Zahl —
-  `TEAM_SMOKE_TEST_TIMEOUT` (Default **600 s**) in [`{{KONFIG}}`]({{KONFIG}}),
-  und sie steht im Prompt jeder bauenden Rolle. Jede Suite wächst; reißt sie
-  die Vordergrundgrenze des Werkzeugs, weicht die Rolle sonst regelmäßig in den
-  Hintergrund aus — **eine Auflage, die eine Rolle nicht einhalten kann,
-  erzeugt genau das Verhalten, das sie verbieten soll.** Die Rolle erhöht das
-  Zeitlimit ihres Werkzeugs auf diesen Wert in **Sekunden** — erwartet das
-  Werkzeug Millisekunden, ist es das Tausendfache (`Kit-BL-258`) —, statt
-  auszuweichen.
-  **Die Frist des Werkzeugs ist aber eine Obergrenze** (`Kit-BL-273`): darüber
-  schiebt das Werkzeug den Befehl selbst in den Hintergrund. Reicht sie nicht,
-  gilt der **Zwei-Schritt-Weg**: `team/tools/smoke_warten.py start` startet den
-  Testlauf im Hintergrund, danach ruft die Rolle `smoke_warten.py warten` **im
-  Vordergrund** auf, so oft, bis es nicht mehr mit 75 endet — sein Exit-Code
-  ist der des Smoke-Tests. **Nur der Testlauf gehört in den Hintergrund;** „ich
-  warte, bis sich der Warteruf meldet" ist derselbe Fehler eine Ebene höher
-  (`Kit-BL-281`, im Feld 2,01 USD für null Fortschritt). Den Warteruf startet
-  die Rolle **nie** mit `run_in_background` oder einer anderen
-  Hintergrund-Option ihres Werkzeugs — er kehrt nach höchstens 540 Sekunden von
-  selbst zurück. Bleibt trotzdem ein Testlauf verwaist liegen, wartet die
-  Selbstprüfung des Loops auf sein Ende und misst danach selbst (`Kit-BL-315`).
-  **Zweistufig, wenn die Suite wächst** (`Kit-BL-232`): `TEAM_SMOKE_TEST_SCHNELL`
-  ist der schnelle Befehl je Stufe; die Vollautomatik fährt dann den vollen
-  `TEAM_SMOKE_TEST` verbindlich am Ende der Bauphase und der Fix-Phase, und
-  rot setzt er das Gate. **Nach dem letzten Fix misst sie auch ohne ihn**
-  (`Kit-BL-341`): Hat die Fix-Phase committet, läuft der volle Smoke-Test an
-  ihrem Ende auch ohne schnellen Befehl — im Feld trug Franks letzter
-  Docs-Commit ein Steuerzeichen, die Suite am HEAD war rot, und der Lauf
-  meldete sich als beendet. Die jüngste Dauer der Suite steht im
-  Abschlussbericht, ab 75 % der Frist mit Warnung (`Kit-BL-360`). Unter
-  Windows fährt die pwsh-Bahn den Smoke-Test am Ende zusätzlich einmal in
-  einer eigenen Konsole mit eingeschaltetem Strg+C (`Kit-BL-353`); rot setzt
-  auch sie das Gate.
-  **Das Geprüfte muss das Gebaute sein** (`Kit-BL-300`):
-  `TEAM_ZIELSTAND_PRUEFUNG` ist ein optionaler Befehl, der prüft, ob Gerät,
-  Emulator oder installierte Fassung den eben gebauten Stand tragen. Gesetzt
-  ruft ihn die bauende Rolle nach jeder Änderung an baubarem Code selbst auf,
-  und die Vollautomatik meldet sein Ergebnis am Ende des Laufs — rot heißt:
-  vor der Handprüfung erst den Stand aufs Ziel bringen.
-- **Auslauf-Bremse gegen Leerlaufkosten (`TEAM_FIX_MAX_STAGNATION`, `Kit-BL-25`).**
-  Bleibt in der Frank↔Axel-Fixphase **weder** ein Fix **noch** eine neue Akte
-  **noch** ein Statuswechsel, bricht die Phase nach N Runden ab, statt teuer
-  leerzudrehen. **Kein** Aufweichen echter Fehler — die Bremse misst
-  ausschließlich Fortschritt.
+  Wakeup darauf. Wie lange er brauchen darf, steht im Prompt:
+  `TEAM_SMOKE_TEST_TIMEOUT` (Default **600 s**) aus [`{{KONFIG}}`]({{KONFIG}}).
+  Die Rolle erhöht das Zeitlimit ihres Werkzeugs auf diesen Wert in
+  **Sekunden** — erwartet das Werkzeug Millisekunden, ist es das Tausendfache
+  (`Kit-BL-258`).
+  **Reicht die Höchstfrist des Werkzeugs nicht, gilt der Zwei-Schritt-Weg**
+  (`Kit-BL-273`): `team/tools/smoke_warten.py start` startet den Testlauf im
+  Hintergrund, danach ruft die Rolle `smoke_warten.py warten` **im Vordergrund**
+  auf, so oft, bis es nicht mehr mit 75 endet — sein Exit-Code ist der des
+  Smoke-Tests. Den Warteruf startet die Rolle **nie** mit `run_in_background`
+  oder einer anderen Hintergrund-Option ihres Werkzeugs (`Kit-BL-281`,
+  `Kit-BL-315`).
+- **Der volle Smoke-Test am Ende einer Phase** ist Sache der Vollautomatik, wenn
+  `TEAM_SMOKE_TEST_SCHNELL` je Stufe einen schnellen Befehl vorgibt
+  (`Kit-BL-232`). **Nach dem letzten Fix misst sie auch ohne ihn**
+  (`Kit-BL-341`); rot setzt er das Gate.
+- **Das Geprüfte muss das Gebaute sein** (`Kit-BL-300`): Ist
+  `TEAM_ZIELSTAND_PRUEFUNG` gesetzt, ruft die bauende Rolle den Befehl nach jeder
+  Änderung an baubarem Code selbst auf.
+- **Auslauf-Bremse** (`TEAM_FIX_MAX_STAGNATION`, `Kit-BL-25`): Bringt die
+  Fix-Phase über N Runden weder einen Fix noch eine neue Akte noch einen
+  Statuswechsel, bricht sie ab. **Kein** Aufweichen echter Fehler — die Bremse
+  misst ausschließlich Fortschritt.
 
 ---
 
 ## Kostenkontrolle
 
-**Modell / Plattform**: `TEAM_MODEL_LOOP` (Default `sonnet`) für die
-Loop-Rollen, `TEAM_MODEL_STRONG` (Default `opus`) für Axel und Den Architekten
-— beide in [`{{LIB}}`]({{LIB}}). **Modell** und **Auth** sind zwei
-getrennte Achsen: starkes Modell heißt **nicht** API — auch Axel und Der
-Architekt laufen Abo-first, siehe „Loop-Mechanik & Auth".
-**Ein Alias wählt nicht das neueste Modell, sondern das, was die CLI-Version
-darunter versteht** (`Kit-BL-264`): Eine ältere CLI im `PATH` fährt mit
-`sonnet` ein älteres Modell, ohne dass es irgendwo auffällt. Welches Modell
-lief und welche CLI der Loop ruft, zeigt `team-status` (Abschnitt „Modell &
-CLI", mit WARNUNG bei einer älteren Version); festnageln lässt sich ein Modell
-über die volle ID in `TEAM_MODEL_*`.
+**Modell** und **Auth** sind zwei getrennte Achsen: `TEAM_MODEL_LOOP` (Default
+`sonnet`) für die Loop-Rollen, `TEAM_MODEL_STRONG` (Default `opus`) für Axel und
+Den Architekten; Auth überall Abo-first. Das starke/teure Modell (Axel,
+Architekt) läuft **nie im Dauer-Loop**; jede Iteration/jeder Fall bekommt ein
+hartes Budget-Cap.
 
-**Budget-Modell (Zwei-Schwellen, ✅ erprobt, `Kit-BL-30`)**: Ein zentraler
-**Soft-Cap** (`TEAM_ROLE_BUDGET_USD`, Default **20 USD**) gilt für **alle**
-Rollen; ein **Hard-Cap** (`TEAM_ROLE_HARDCAP_USD`, Default **40 USD**) nur für
-die iterierenden „Sorgenkinder" **Frank & Axel**. Beide zentral in
-[`{{KONFIG}}`]({{KONFIG}}) — **eine** Zahl statt mehrerer
-divergierender Defaults.
-**Warnschwelle**: 80 % des Soft-Caps — reiner Hinweis, kein Abbruch.
+**Budget-Modell (Zwei-Schwellen, ✅ erprobt, `Kit-BL-30`, `Kit-HM-32`)**, gemessen
+erst **nach** dem Aufruf:
 
-**Was ein überschrittener Cap für die eigene Arbeit bedeutet:**
-
-- **Frank & Axel:** ein überschrittener **Soft-Cap** ist nur ein **Hinweis** —
-  **kein** Rollback, **kein** Fehlversuch; Fix/Akte bleiben gültig und werden
-  normal geprüft. Erst der **Hard-Cap** (echter Ausreißer: Endlosschleife/
-  kaputter Prompt) bricht mit Rollback+Cleanup ab. Grund: Ein zu tiefer Cap
-  greift **nach** dem bereits bezahlten Aufruf und wirft plausible Arbeit per
-  Rollback weg — er „sparte" nichts, sondern **vervielfachte** die Kosten
-  (realer Auslöser `Kit-HM-32`).
-- **Ralph/Harry/Marv:** sofortiger **Hard-Cap** beim Soft-Wert (kein
-  Soft-Fenster) — Ralph stoppt nach dem Commit **vor** dem
-  .ralph-state-Weiterschalten (kein Rollback, Mensch schaltet weiter),
-  Harry/Marv sind read-only (nichts Bezahltes geht verloren).
-
-Übersteuerung je Lauf/Rolle bleibt möglich (`TEAM_BUDGET_USD` für den Lauf,
-`TEAM_ROLE_BUDGET_USD`/`TEAM_ROLE_HARDCAP_USD` für die Schwellen). **Die beiden
-Schwellen hängen zusammen** (`Kit-BL-297`): Liegt der Hard-Cap nicht über dem
-Soft-Cap, greift Franks und Axels harter Abbruch nie — wer den Soft-Cap hebt,
-hebt den Hard-Cap mit; die Bibliothek warnt sonst bei jedem Start.
-**Der Lauf-Deckel liegt über dem Soft-Cap** (`TEAM_BUDGET_USD`, Default
-50 USD, `Kit-BL-304`): Ein teurer Einzelaufruf stößt zuerst an den Rollen-Cap,
-der Lauf-Deckel begrenzt die Summe des Laufs. Mit dem alten Default (15 USD)
-war es umgekehrt, seit die Rollen 20/40 USD dürfen (`Kit-BL-286`). Gemessen
-wird beides erst nach dem Aufruf.
-
-**Grundregeln (stets aktiv):**
-
-- Das starke/teure Modell (Axel, Architekt) läuft **nie im Dauer-Loop**; jede
-  Iteration/jeder Fall bekommt ein hartes Budget-Cap.
-- Loop-Rollen nutzen das günstige Modell (Default `sonnet`), über
-  `TEAM_MODEL_LOOP` übersteuerbar.
-
-**Token-Sparregeln (optional, projektabhängig — Default AUS):**
-
-> Diese Regeln senken die Kosten, können aber die **Arbeitsqualität**
-> beschneiden — besonders bei Axel, der für die Root-Cause-Analyse **tief lesen
-> können muss**. Nur aktivieren, wenn das Budget es erzwingt, und Axel möglichst
-> **ausnehmen**.
->
-> - Dateien nur einmal pro Stufe/Fall lesen (Ausnahme: Axel darf nachlesen).
-> - Bei großen Dateien mit `offset`/`limit` gezielt lesen statt komplett.
-> - Antworten knapp halten, wenn nicht ausdrücklich mehr gefragt ist.
+- **Frank & Axel:** ein überschrittener **Soft-Cap** ist nur ein **Hinweis**
+  (`TEAM_ROLE_BUDGET_USD`, Default **20 USD**) — kein Rollback, kein Fehlversuch;
+  Fix/Akte bleiben gültig. Erst der **Hard-Cap** (`TEAM_ROLE_HARDCAP_USD`, Default
+  **40 USD**) bricht mit Rollback+Cleanup ab.
+- **Ralph/Harry/Marv:** Der Soft-Wert ist zugleich der **Hard-Cap**. Ralph stoppt
+  nach dem Commit **vor** dem Weiterschalten von `.ralph-state`; der Mensch
+  schaltet weiter.
+- **Wer den Soft-Cap hebt, hebt den Hard-Cap mit** (`Kit-BL-297`): Liegt der
+  nicht darüber, greift Franks und Axels harter Abbruch nie. Die Summe des Laufs
+  begrenzt `TEAM_BUDGET_USD` (Default 50 USD, `Kit-BL-304`).
 
 **Kostenabschluss — das WANN gilt für alle, das WIE nur für einen.** Pro
 gebauter Kaskade sind **zwei** Dinge Pflicht: das **Abschluss-Doc**
 (Planungsregel 5) **und** der **Kostenabschluss** über das Kontostand-Werkzeug —
-beides **nach** dem Lauf im Architekten-Closeout, **nie** in einer Loop-Stufe
-(siehe A.7, Lehre 8). Eine Abschluss-**Stufe** würde mitten im Lauf genau das
-Geld wegräumen, das die Pro-Lauf-Durchsetzung noch messen muss.
-
-> **Wie** abgerechnet wird — Verben, Ledger-Zeilen, Domänen, Abo-Messung und
-> die Prüfung des Abschlusses gegen eine **zweite** Quelle — steht im Briefing
-> des Architekten (`team/prompts/rolle-architekt.md`). Es ist **seine**
-> Handarbeit; keine andere Rolle ruft diese Befehle auf. Bau-Details: **Anhang
-> A.9**.
+beides **nach** dem Lauf im Architekten-Closeout, **nie** in einer Loop-Stufe:
+Sie würde mitten im Lauf genau das Geld wegräumen, das die Pro-Lauf-Durchsetzung
+noch messen muss. **Wie** abgerechnet wird, steht im Briefing des Architekten
+(`team/prompts/rolle-architekt.md`); keine andere Rolle ruft diese Befehle auf.
 
 ---
 
@@ -813,6 +570,7 @@ Installiert mit dem **T.E.A.M.-Starterkit**. Ablage:
 ./vollautomatik.sh ./halbautomatik.sh ./team-status.sh ./team-test.sh
 ./fixphase.sh                                           nur die Fix-Phase
 ./ralph.sh ./frank.sh ./axel.sh ./harry.sh ./marv.sh    Entrypoints (Bash-Bahn)
+./architekt.sh                                          nur, wenn ein Programm plant
 ./kit-melden.sh                                         Rueckkanal ans Kit
 ./*.ps1 + ./*.cmd, gleiche Namen                        dieselben, pwsh-Bahn
 ./team.config.sh  ./team.config.ps1                     ALLE Projektwerte
@@ -825,29 +583,18 @@ team/tests/                                             Team-Regressionstests
 
 **Der `team/`-Ordner gehört der Infrastruktur, nicht dem Projekt.** Deine eigenen
 Ordner (`{{TEST_ORDNER}}`, `{{PRODUKTIVCODE}}`, `scripts/` …) bleiben unberührt;
-das Kit legt dort nichts ab. `python3` ist damit eine Abhängigkeit der
-**Team-Infrastruktur** — auf einer Ebene mit `git`, `flock` und der Agenten-CLI —
-nicht deines Projekts.
+das Kit legt dort nichts ab.
 
 - **Team-Tests laufen getrennt**: `{{RUF}}team-test{{ENDUNG}}` (pytest). Der Testbefehl
   deines Projekts bleibt `{{SMOKE_TEST}}`.
 - **Bedienung für den Menschen**: [`TEAM.md`](TEAM.md) — liegt hier im Projekt.
-- **Warum das Kit so gebaut ist**: `doku/anhang-a.md` **im Kit-Repo**. Diese
-  Datei liegt nicht im Projekt; ein Fund am Team selbst gehört ebenfalls
-  dorthin zurück (siehe [`{{PLAN_ORDNER}}/backlog.md`]({{PLAN_ORDNER}}/backlog.md)).
-- **Fund am Team melden**: `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` legt
-  einen Entwurf an, `… pruefen` redigiert ihn. **Rausgeben darf nur der
-  Mensch** — die Meldung entsteht beim Lesen einer privaten Codebasis, und was
-  rausgeht, ist öffentlich. Eine Rolle schreibt und legt ab; sie gibt nie raus.
-  **Zwei Wege, und wer welchen nimmt, ist eine Regel und keine Vorliebe**
-  (`Kit-BL-187`): Ein **fremder** Kit-Nutzer sendet einen Pull Request
-  (`… senden`). Der **Owner** des Kits legt die Meldung ins lokal liegende Repo
-  (`… ablegen`) und schreibt eine `BL-n`-Zeile in dessen Backlog — ein PR gegen
-  das eigene Repo hieße, die eigene Meldung zu reviewen und zu mergen, und
-  jedes Feldprojekt erzeugte Zweige und Issues am eigenen Repo. `senden`
-  erkennt den Owner am GitHub-Konto und nennt den richtigen Weg. `ablegen`
-  committet, **pusht aber nicht** (`Kit-BL-168`): Zuständigkeit ist nicht
-  Veröffentlichung.
+- **Fund am Team melden**: Ein Fehler in `team/`, einem Entrypoint oder einer Regel
+  gehört ans Kit, nicht in dieses Projekt.
+  `{{RUF}}kit-melden{{ENDUNG}} neu --titel "…"` legt einen Entwurf an, `… pruefen`
+  redigiert ihn. **Rausgeben darf nur der Mensch** — die Meldung entsteht beim
+  Lesen einer privaten Codebasis, und was rausgeht, ist öffentlich. Eine Rolle
+  schreibt und legt ab; sie gibt nie raus. Ob `senden` oder `ablegen` der richtige
+  Weg ist (`Kit-BL-187`), steht in [`TEAM.md`](TEAM.md).
 
 Diese Datei bleibt **Regelquelle**: geltende Regeln hierher, Herleitung und
 Historie in ein eigenes Historien-Doc (siehe „Doku-Hygiene").

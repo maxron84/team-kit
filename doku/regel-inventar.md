@@ -54,7 +54,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Projekt-Spezifika | NORM | Regeldatei | Der Smoke-Test darf keine Umgebung setzen, die die Doku nicht nennt |
 | Projekt-Spezifika | NORM | Regeldatei | **Auch was die Sitzung vererbt, gehört zur Umgebung** |
 | Projekt-Spezifika | HERLEITUNG | Regeldatei | ⚓ er setzte still ein `PYTHONPATH`, das der Anwender nie hat |
-| Projekt-Spezifika | HERLEITUNG | Regeldatei | Wer eine Krücke in die Verifikation einbaut, damit sie grün wird, hat die Verifikation abgeschafft |
+| Projekt-Spezifika | HERLEITUNG | anhang-a | Wer eine Krücke in die Verifikation einbaut, damit sie grün wird, hat die Verifikation abgeschafft |
 | Das Team (Rollen) | NORM | Regeldatei | Jede Instanz sollte wissen, **welche Rolle sie gerade ausfüllt** |
 | Das Team (Rollen) | NORM | Regeldatei | Nimmt **keine** Features aus späteren Stufen vorweg. |
 | Das Team (Rollen) | NORM | Regeldatei | Spec ist Wahrheit vor Annahmen. |
@@ -155,14 +155,14 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | NORM | Regeldatei | den eines **dritten** Projekts: Es wird **benannt**, nicht präfigiert |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | HERLEITUNG | Regeldatei | ⚓ Im Feld fand `grep` **fünf** Stellen, das Verstellen **sieben** |
 | Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | HERLEITUNG | anhang-a | Prosa-Stufen **3,23 / 3,97 / 4,68 USD** gegenüber **2,16 / 2,35 USD** für Code-Stufen |
-| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | HERLEITUNG | Regeldatei | Im Feld stand eine Skizze drei Kaskaden lang auf einer Prämisse, die der zitierte Eintrag selbst widerlegte |
+| Kaskaden-Planungsregeln (verbindlich für den Architekten)  ✅ erprobt | HERLEITUNG | anhang-a | Im Feld stand eine Skizze drei Kaskaden lang auf einer Prämisse, die der zitierte Eintrag selbst widerlegte |
 | Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | NORM | Regeldatei | Diese `CLAUDE.md` ist **geltendes Recht**, kein Bautagebuch. |
 | Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | NORM | Regeldatei | Geltende Regel → hierher. Herleitung/Historie → ein eigenes Historien-Doc, **wörtlich verschoben**, nie ersatzlos gestrichen. |
 | Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | NORM | Regeldatei | **Rollen-Briefings statt Volltext.** |
 | Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | NORM | Regeldatei | **Fund-/Aufgabenlisten archivieren**, sobald sie überwiegend abgeschlossen sind |
 | Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | NORM | Regeldatei | **Leitplanke: kürzt Text, nie Geltung.** |
 | Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | NORM | Regeldatei | dafür braucht es einen eigenen, benannten Entscheid |
-| Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | HERLEITUNG | Regeldatei | kommt pro Rollenaufruf ein **zweiter Voll-Read** obendrauf (bei ~20–30 Aufrufen je Kaskade) |
+| Doku-Hygiene — die Regeldatei bleibt Regelquelle  ✅ erprobt | HERLEITUNG | anhang-a | einen **zweiten Voll-Read** (im Feld ~20–30 Aufrufe je Kaskade) |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Permission-Mode:** `bypassPermissions` |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Zustand:** [`.ralph-state`](.ralph-state) = nächste auszuführende Stufe. |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | Sonst **hält der Loop mit Exit 47 an** — kein Rückfall auf die CLI, kein Rollback |
@@ -175,7 +175,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | Der Smoke-Test läuft im **Vordergrund**, nie als Hintergrund-Task, nie als Monitor und nie mit einem |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | Die Rolle erhöht das Zeitlimit ihres Werkzeugs auf diesen Wert in **Sekunden** |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | die Rolle **nie** mit `run_in_background` oder einer anderen |
-| Loop-Mechanik & Auth (Ralph) | HERLEITUNG | Regeldatei | eine Auflage, die eine Rolle nicht einhalten kann, erzeugt genau das Verhalten, das sie verbieten soll. |
+| Loop-Mechanik & Auth (Ralph) | HERLEITUNG | anhang-a | Eine Auflage, die die Rolle nicht einhalten *kann*, erzeugt genau das Verhalten, das sie verbieten soll. |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Kein** Aufweichen echter Fehler — die Bremse misst ausschließlich Fortschritt. |
 | Loop-Mechanik & Auth (Ralph) | NORM | Regeldatei | **Nach dem letzten Fix misst sie auch ohne ihn** |
 | Loop-Mechanik & Auth (Ralph) | NORM | TEAM.md | **Die Arbeit ist in diesem Fall meistens fertig** |
@@ -183,13 +183,13 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Kostenkontrolle | NORM | Regeldatei | **Modell** und **Auth** sind zwei getrennte Achsen |
 | Kostenkontrolle | NORM | Regeldatei | ein überschrittener **Soft-Cap** ist nur ein **Hinweis** |
 | Kostenkontrolle | NORM | Regeldatei | Das starke/teure Modell (Axel, Architekt) läuft **nie im Dauer-Loop** |
-| Kostenkontrolle | NORM | Regeldatei | Nur aktivieren, wenn das Budget es erzwingt, und Axel möglichst **ausnehmen**. |
+| Kostenkontrolle | NORM | TEAM.md | Nur aktivieren, wenn das Budget es erzwingt, und Axel möglichst **ausnehmen**. |
 | Kostenkontrolle | NORM | rolle-architekt | **bricht das Tool ab** und nennt Alt-, Neu- und Summenwert |
 | Kostenkontrolle | NORM | rolle-architekt | Schalter des Werkzeugs — `--kaskade`, `--addieren`, `--ersetzen` — hänge ich hinten an |
 | Kostenkontrolle | NORM | rolle-architekt | **nie** stillschweigend als abgerechneter Betrag ausgegeben |
 | Kostenkontrolle | NORM | Regeldatei | beides **nach** dem Lauf im Architekten-Closeout, **nie** in einer Loop-Stufe |
 | Kostenkontrolle | NORM | rolle-architekt | **maschinelle Wahrheit ist die committete `.budget-ledger` plus das Kontostand-Werkzeug** |
-| Kostenkontrolle | HERLEITUNG | Regeldatei | Der zu tiefe Cap „sparte" nichts, sondern **vervielfachte** die Kosten. |
+| Kostenkontrolle | HERLEITUNG | anhang-a | und **vervielfacht** die Kosten, statt zu sparen |
 | Kostenkontrolle | HERLEITUNG | anhang-a | eine **einzelne** Architekten-Session kostete laut Konsole **~16 USD** |
 | Kostenkontrolle | HERLEITUNG | anhang-a | ein Gate, das man regelmäßig umgeht, ist wirkungslos |
 | Kostenkontrolle | NORM | rolle-architekt | **eine** Domäne ist der Normalfall |

@@ -40,6 +40,6 @@ bei einem Wert aus dem Plan (`## Verträge`) nennt er die Planstelle (`Kit-BL-35
 Sind es nicht mehr als `grep`-Treffer nach Name und Wert, hält kein Test ihn: Den
 schreibe ich oder nenne die Lücke. Im Feld: `grep` fünf, das Verstellen **sieben**.
 
-**Mein Promise:** `<promise>FRANK_FIX_COMPLETE</promise>` — nur wenn alle drei
+**Mein Promise:** `<promise>FRANK_FIX_COMPLETE</promise>` — nur wenn alle vier
 Schritte des Dreisatzes erfüllt sind. Sonst beschreibe ich das Hindernis und
 gebe kein Promise aus.

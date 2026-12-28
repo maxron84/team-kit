@@ -262,11 +262,10 @@ An der **real installierten** CLI verifizieren — **nicht raten**:
   (2026-07-10): Exit-Code ≠ 0 **oder** Feld `is_error` in der
   `--output-format json`-Ausgabe.
 
-> ⚠️ `--permission-mode default` ist **undokumentiert**. Claude Code 2.1.206
-> akzeptiert den Wert, listet ihn in `claude --help` aber nicht mehr auf.
-> Entfernt eine künftige CLI ihn, schlagen genau die beiden Read-Only-Rollen
-> fehl — dann den Nachfolger einsetzen und die Guard-Wirksamkeit **erneut
-> gegen die CLI verifizieren**.
+> `--permission-mode default` war bei Claude Code 2.1.206 undokumentiert und
+> steht seit 2026 wieder in der Referenz der CLI. Entfernt eine künftige CLI
+> ihn, schlagen genau die beiden Read-Only-Rollen fehl — dann den Nachfolger
+> einsetzen und die Guard-Wirksamkeit **erneut gegen die CLI verifizieren**.
 
 ## A.6 Parallelität & Reproducer
 
@@ -754,6 +753,50 @@ Zitate überleben Umformatierungen, die einen ganzen Absatz brechen würden.
 **Die Träger-Spalte** nennt die Datei, die eine Aussage **ausliefert**. Ohne
 sie ginge jede zwischen Regeldatei und Briefing verschobene Regel rot, und der
 Gurt würde den Umbau **blockieren**, statt ihn sichtbar zu machen.
+
+### A.10.2 Der zweite Schnitt (`BL-687`, 2026-12-28)
+
+Nach dem ersten Schnitt (`BL-56`, 26.985 Byte) wuchs die Regeldatei in vier
+Monaten auf 853 Zeilen und 53.493 Byte: Jeder Fund brachte seine Regel mit und
+seine Geschichte dazu. Der zweite Schnitt nimmt die Geschichte wieder heraus.
+Die Regeln stehen weiter dort, das Inventar hat jede geprüft.
+
+Die Feldbelege stehen im Backlog-Archiv: `BL-17` (Startbefehl kaputt, Suite
+grün), `BL-353` (Konsole mit abgeschaltetem Strg+C), `BL-22` und `BL-28`
+(`strict=True`), `BL-215`, `BL-289`, `BL-351`, `BL-368` und `BL-372` (was ein
+falscher Fund kostet), `BL-36` (Messreihe im Loop), `BL-43` (Fokus auf die
+Nähte), `BL-44` (Prüfpunkt nur in der Nachricht), `BL-50` (veraltete Zitate),
+`BL-49` und `BL-167` (Gegenprobe), `BL-174` und `BL-316` (Auth), `BL-207`,
+`BL-273` und `BL-281` (Vordergrund). Nur in der Regeldatei standen diese Sätze,
+hier wörtlich:
+
+- **Zur Verifikationskette:** „Wer eine Krücke in die Verifikation einbaut,
+  damit sie grün wird, hat die Verifikation abgeschafft, nicht das Problem
+  gelöst."
+- **Zum belegten Laufzeitverhalten:** „Für alles andere ist Lesen die richtige
+  Methode, und `Finder ≠ Fixer` schützt sie. Bei einer Sprachkonstruktion ist
+  Lesen die Methode, die versagt — die Semantik steht in der Spezifikation,
+  nicht im gelesenen Code, und ein sorgfältiger Leser trifft dort eine falsche,
+  aber gut begründete Aussage."
+- **Zu den Testnamen:** „Im Feldprojekt sind auf diese Weise ~30
+  Regressionstests eindeutig ihren Funden zugeordnet, ohne dass es dafür eine
+  Extra-Liste braucht."
+- **Zum Fokus:** „Ein so gebauter Fokus brachte fünf Funde, **alle fünf** an der
+  Naht zwischen Neuem und Gewachsenem, vier davon in den zwei namentlich
+  genannten Klassen; die Vorkaskade mit einem Fokus auf die neue Mechanik
+  selbst fand ihre Wechselwirkungen nicht — sie fielen später in der
+  Handprüfung an und kosteten vier Out-of-Loop-Fixes."
+- **Zur Pflichtzeile:** „Im Feld stand eine Skizze drei Kaskaden lang auf einer
+  Prämisse, die der zitierte Eintrag selbst widerlegte — der Auslöser, auf den
+  sie wartete, war längst gebaut."
+- **Zur Schreibweise der Nummern:** „Eine Notationstabelle, die eine echte
+  Nummer einsetzt, ist selbst nicht mehr von einem Verweis auf genau diesen
+  Eintrag zu unterscheiden — sie führt vor, was sie verbietet."
+
+**Die Lehre für den nächsten Fund:** In die Regeldatei kommt der Satz, nach dem
+eine Rolle handelt, dazu die Nummer. Was im Feld passiert ist und was es
+gekostet hat, steht im Archiv. Ein Beispiel bleibt nur, wo die Regel ohne es
+nicht verstanden wird.
 
 ---
 

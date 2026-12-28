@@ -142,7 +142,7 @@ Nutzung:
                                         ausgenommen) gegen das Ledger —
                                         NICHT gebucht, nach der Buchung
                                         weitergelaufen (Zuwachs), gebucht.
-                                        Fenster: ab dem Tag der aeltesten
+                                        Fenster: ab dem Tag vor der aeltesten
                                         Ledger-Zeile. Exit 3 = Luecke.
                                         "Laeuft noch" ist nur die Sitzung,
                                         deren Kennung in
@@ -332,7 +332,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 # BL-133: Die AUSGABE dieses Werkzeugs ist UTF-8 — unabhaengig von der Locale
 # des Wirts.
@@ -751,9 +751,15 @@ def log_kosten(dirs, split=False, since=None, files=None, return_geparst=False):
 # (dieselbe Vorsicht wie beim 429-Muster, HM-21). Die pwsh-Bahn traegt dieselbe
 # Regel in PowerShell (team_abo_fehlergrund); test_bl316 haelt beide gegen
 # dieselben Faelle.
+#
+# BL-687: `Not logged in` gehoert dazu. Weist der Dienst eine abgelaufene
+# Anmeldung ab, loescht die CLI sie; ab dem NAECHSTEN Aufruf meldet sie „Not
+# logged in · Please run /login" (Doku der CLI, Seite „errors", 2026-12-28).
+# Wer nach der Pause ohne neue Anmeldung neu startete, fuhr damit den ganzen
+# Lauf ueber die API.
 ANMELDUNG_MUSTER = re.compile(
     r"(Failed to authenticate|API Error:\s*401\b|Invalid API key"
-    r"|OAuth (session|token)\b[^\n]*expired)", re.I)
+    r"|Not logged in\b|OAuth (session|token)\b[^\n]*expired)", re.I)
 SCHUTZREGEL_MUSTER = re.compile(
     r"API Error:.*\b(safeguards flagged|Usage Policy)", re.I | re.S)
 
@@ -1859,7 +1865,7 @@ def veraltete_modelle(profil):
 
 VERSION_IN_TEXT = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 IDE_ERWEITERUNGEN = (".vscode", ".vscode-server", ".vscode-insiders",
-                     ".vscodium", ".cursor", ".windsurf")
+                     ".vscode-oss", ".vscodium", ".cursor", ".windsurf")
 
 
 def cli_version(befehl, timeout=20):
@@ -2311,12 +2317,18 @@ PREIS_INPUT_USD_PRO_MTOK = {
     # Anbieters bestaetigt (2026-12-04). Fable/Mythos 5.2 liefen bis hierher
     # still als 5 — 10,00 statt 8,00 und Cache-Read zum 0,1- statt zum
     # 0,025-Fachen; nach der Praefixregel waeren sie unbekannt.
+    #
+    # BL-687: Opus 5.6 und Sonnet 5.6 (2026-12-21) an der Preisseite
+    # bestaetigt (2026-12-28), beide zum Satz von 5.5. Bis hierher waren sie
+    # unbekannt: `sitzung-messen` endete mit Exit 2 und buchte nichts, und
+    # `modelle` hielt 5.5 fuer die neueste Version.
     "claude-fable-5-2":   8.00,
     "claude-mythos-5-2":  8.00,
     "claude-fable-5-1":  10.00,
     "claude-mythos-5-1": 10.00,
     "claude-fable-5":   10.00,
     "claude-mythos-5":  10.00,
+    "claude-opus-5-6":   4.00,
     "claude-opus-5-5":   4.00,
     "claude-opus-5":     5.00,
     "claude-opus-4-8":   5.00,
@@ -2330,6 +2342,7 @@ PREIS_INPUT_USD_PRO_MTOK = {
     # in 9 von 9 abgerechneten Laeufen fehl, 25–33 % daneben, und das Werkzeug
     # verweigerte regelkonform jede Buchung. Kein stiller Fehler — die Eichung
     # tat genau, was sie soll; der Schaden war die Blockade.
+    "claude-sonnet-5-6": 2.00,
     "claude-sonnet-5-5": 2.00,
     "claude-sonnet-5":   2.00,
     "claude-sonnet-4-6": 3.00,
@@ -2357,7 +2370,7 @@ STUFE_TRENNER = " >"
 
 # BL-339: Wann ein Tabelleneintrag eine Modell-ID trifft. Bis hierher gewann
 # der laengste PRAEFIX — damit erbte jede neue Unterversion still den Satz
-# ihrer Vorgaengerin (`claude-opus-5-6` bekaeme den von Opus 5), die
+# ihrer Vorgaengerin (`claude-opus-5-7` bekaeme den von Opus 5), die
 # Fehlerklasse von BL-302, nur verschoben. Jetzt trifft ein Eintrag die ID
 # EXAKT oder mit einer Endung, die keine neue Version ist: ein Datum
 # (`-20261001`, auf Vertex `@20261001`), die Bedrock-Version (`-v1:0`) und
@@ -2453,7 +2466,7 @@ def preis_uebersteuerung():
 
     Format (Umgebung, gesetzt aus `team.config.*`):
 
-        TEAM_PREISE="claude-sonnet-5=3.00 claude-opus-5=5.00"
+        TEAM_PREISE="claude-sonnet-5-6=2.00 claude-opus-5-6=4.00"
 
     Getrennt wird an Leerzeichen ODER Komma. Ein unlesbarer Eintrag wird
     NAMENTLICH auf stderr gemeldet und uebersprungen — still ignorieren waere
@@ -2927,8 +2940,11 @@ def echte_nutzer_prompts(pfade):
 # Sonnet-5.5-Transkripts 18 bis 34 % zu hoch; mit 0,05 reproduzierten sich 75
 # von 75 abgerechneten Laeufen auf sechs Stellen. An der Preisseite bestaetigt
 # (2026-12-04): Opus 5.5 und Sonnet 5.5 zum 0,05-Fachen, Fable und Mythos 5.2
-# wie 5.1 zum 0,025-Fachen; Haiku 5.5 liest zum ueblichen 0,1-Fachen.
+# wie 5.1 zum 0,025-Fachen; Haiku 5.5 liest zum ueblichen 0,1-Fachen. Opus
+# 5.6 und Sonnet 5.6 lesen wie 5.5 (2026-12-28, BL-687).
 CACHE_READ_FAKTOR_JE_MODELL = {
+    "claude-opus-5-6":   0.05,
+    "claude-sonnet-5-6": 0.05,
     "claude-opus-5-5":   0.05,
     "claude-sonnet-5-5": 0.05,
     "claude-fable-5-2":  0.025,
@@ -3373,12 +3389,19 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
     BL-193 Weg 2): je Sitzung Betrag und Buchungsstand.
 
     Fenster: Sitzungen, die nach `seit` noch geschrieben wurden — Default ist
-    der Tag der aeltesten Ledger-Zeile. Rollen-Laeufe sind ausgenommen; sie
-    bucht `--rollen-abschluss` ueber ihre Logs (BL-251).
+    der Tag VOR der aeltesten Ledger-Zeile (BL-382): Wer vor Mitternacht plant
+    und danach das erste Mal bucht, stand sonst mit einer ungebuchten Sitzung
+    da, und niemand sagte es. Rollen-Laeufe sind ausgenommen; sie bucht
+    `--rollen-abschluss` ueber ihre Logs (BL-251).
+
+    Die Agenten-CLI loescht ihre Protokolle nach 30 Tagen (BL-398). Darum zaehlt
+    auch, was `protokolle.py` unter `.team-protokolle/` aufhob, wenn es dort
+    etwas zu sagen gibt; was gebucht ist und nirgends mehr liegt, steht unter
+    "verschwunden".
 
     Rueckgabe: {"sitzungen": [...], "rollen": <Anzahl ausgenommen>,
     "seit": <Fensteranfang>, "grenze": <juengster Tag einer Akteur-Zeile ohne
-    Kennung, oder None>}.
+    Kennung, oder None>, "verschwunden": [<Tag der Buchung>, ...]}.
 
     status je Sitzung, die aelteste zuerst:
       "gebucht"         jede Antwort steht in einer Buchung mit Kennung
@@ -3409,7 +3432,7 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
             except (TypeError, ValueError):
                 continue
         if tage:
-            seit = datetime.combine(min(tage), datetime.min.time()).astimezone()
+            seit = datetime.combine(min(tage) - timedelta(days=1), datetime.min.time()).astimezone()
     # Ohne Kennung gebuchte Akteur-Zeilen (Architekt, Frank im Abo): bis zu
     # ihrem juengsten Tag kann eine Sitzung in ihnen stecken, ohne dass ein
     # Werkzeug es sehen kann.
@@ -3432,7 +3455,14 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
 
     alle = transkripte_aus_projekt(projekt)
     rollen = [p for p in alle if ist_rollenlauf(p) is True]
-    kandidaten = [p for p in alle if p not in rollen
+    da = {transkript_kennung(p) for p in alle}
+    aufgehoben = [p for p in glob.glob(os.path.join(glob.escape(projekt), ".team-protokolle", "*.jsonl"))
+                  if transkript_kennung(p) not in da and ist_rollenlauf(p) is not True]
+    da |= {transkript_kennung(p) for p in aufgehoben}
+    verschwunden = [z["datum"] for z in zeilen
+                    if any(q.get("transkript") and q["transkript"] not in da
+                           for q in (z["meta"] or {}).get("quellen", []))]
+    kandidaten = [p for p in alle + aufgehoben if p not in rollen
                   and (seit is None or os.path.getmtime(p) >= seit.timestamp())]
     kandidaten.sort(key=os.path.getmtime)
     ergebnis = []
@@ -3464,6 +3494,8 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
             s["status"] = "ohne zuordnung"
         else:
             s["status"] = "nicht gebucht"
+        if pfad in aufgehoben and s["status"] not in ("zuwachs", "nicht gebucht"):
+            continue  # BL-398: aufgehoben und in Ordnung, das braucht keine Zeile
         ergebnis.append(s)
     urteil = None
     if kaskade is not None:
@@ -3473,7 +3505,21 @@ def sitzungen_pruefen(projekt=".", ledger_pfad=None, seit=None, jetzt=None,
         _diese_sitzung(ergebnis, jetzt,
                        os.environ if umgebung is None else umgebung)
     return {"sitzungen": ergebnis, "rollen": len(rollen), "seit": seit,
-            "grenze": grenze, "kaskade": urteil}
+            "grenze": grenze, "kaskade": urteil, "verschwunden": verschwunden}
+
+
+def _protokolle_aufheben(projekt):
+    """BL-398: Wer bucht, hebt das Protokoll gleich auf. Bis dahin lief `protokolle.py ablegen` erst am Ende des
+    Closeouts, und die Agenten-CLI loescht ihre Protokolle nach 30 Tagen: Kam der Closeout spaeter, war weg, was die
+    Aushaertung nach ihrer Buchung noch kostete. Die Buchung steht schon; geht das Aufheben nicht, bleibt es bei einem
+    Satz."""
+    try:
+        import protokolle
+        if protokolle.ignoriert(projekt, os.path.join(projekt, protokolle.ORDNER)):
+            protokolle.ablegen(projekt)
+    except (ImportError, OSError) as e:
+        print(f"  Das Sitzungsprotokoll liess sich nicht aufheben: {e}. Von Hand: "
+              f"`protokolle.py ablegen` (Kit-BL-398).", file=sys.stderr)
 
 
 def _eichpunkt(pfad):
@@ -5468,6 +5514,8 @@ def _main(argv):
             buchen_rc = _buchungen_drucken(
                 buchungsvorschlaege(pfade, ledger_pfad, von, bis or jetzt,
                                     vorab=vorab), buchen) or 0
+            if buchen_domaene is not None and buchen_rc == 0:
+                _protokolle_aufheben(projekt or ".")
         print("  Erst NACH dem letzten Schritt messen — mittendrin gemessen "
               "untertreibt der Wert systematisch.")
         # BL-252, Richtung (1): Der Satz, der die Lage ueberhaupt erst
@@ -5582,9 +5630,17 @@ def _main(argv):
         if erwaehnt:
             print(f"-- {len(erwaehnt)} Sitzung(en) nur in einer Notiz "
                   f"erwaehnt — den Betrag von Hand gegen die Zeile halten.")
+        weg = bericht["verschwunden"]
+        if weg:
+            print(f"-- {len(weg)} Buchung(en), deren Sitzungsprotokoll es "
+                  f"nicht mehr gibt, die juengste vom {max(weg)}: Ob die "
+                  f"Sitzung danach noch etwas gekostet hat, misst niemand "
+                  f"mehr. Die Agenten-CLI loescht Protokolle nach 30 Tagen; "
+                  f"was ueber `sitzung-messen --buchen` gebucht wird, bleibt "
+                  f"unter .team-protokolle/ liegen (Kit-BL-398).")
         if not (fehlend or zuwachs or ohne or erwaehnt):
-            print("-- Keine Luecke: jede Sitzung im Fenster ist gebucht "
-                  "oder laeuft noch.")
+            print("-- Keine Luecke" + (" in dem, was noch da ist" if weg else "")
+                  + ": jede Sitzung im Fenster ist gebucht oder laeuft noch.")
         return 3 if (fehlend or zuwachs) else 0
 
     if befehl == "architekt-schaetzung":

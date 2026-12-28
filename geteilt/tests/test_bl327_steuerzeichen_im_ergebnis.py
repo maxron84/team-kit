@@ -675,6 +675,38 @@ def test_die_halbautomatik_deutet_den_ausgang(datei):
         f"statt die Bytes zu reparieren.")
 
 
+@pytest.mark.parametrize("code,satz", [(42, "pausiert (Exit 42) — kein Fehler"),
+                                       (5, "als Auftrag unbrauchbar (Exit 5")])
+@pytest.mark.parametrize("bahn", ("bash", "pwsh"))
+def test_die_halbautomatik_nennt_eine_pause_nicht_fehler(tmp_path, bahn, code,
+                                                         satz):
+    """BL-687: Die Vollautomatik und TEAM.md nennen 42 eine Pause („kein
+    Absturz"), die Halbautomatik meldete „endete mit Fehler (Exit 42) — Logs
+    pruefen". Gefahren mit einer Attrappe als Rolle."""
+    import test_bl241_fixphase_hat_einen_eigenen_einstieg as v
+    if bahn == "bash":
+        conftest.verlange_bash()
+        repo = v._bash_projekt(tmp_path)
+        (repo / "frank.sh").write_text(f"#!/usr/bin/env bash\nexit {code}\n",
+                                       encoding="utf-8", newline="\n")
+        (repo / "frank.sh").chmod(0o755)
+        befehl = conftest.entrypoint_aufruf("./halbautomatik.sh")
+    else:
+        conftest.verlange_pwsh()
+        repo = v._pwsh_projekt(tmp_path)
+        (repo / "frank.ps1").write_text(f"exit {code}\n", encoding="utf-8-sig")
+        befehl = ["pwsh", "-NoProfile", "-NonInteractive", "-File",
+                  "./halbautomatik.ps1"]
+    name = Path(befehl[-1]).name
+    shutil.copy(conftest.entrypoint_pfad(name), repo / name)
+    r = subprocess.run([*befehl, "frank"], cwd=repo, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace",
+                       stdin=subprocess.DEVNULL, timeout=300)
+    aus = r.stdout + r.stderr
+    assert r.returncode == code, aus
+    assert satz in aus and "endete mit Fehler" not in aus, aus
+
+
 @pytest.mark.parametrize("datei", ["frank.sh", "frank.ps1", "ralph.sh",
                                    "ralph.ps1"])
 def test_beide_bahnen_rufen_die_pruefung(datei):

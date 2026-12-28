@@ -7,7 +7,7 @@ gern verwechselt werden:
 | Vorgang | Was passiert | Wie oft |
 |---|---|---|
 | **Klonen und einrichten** | Das Kit-Repo landet auf der Maschine, die Bordmittel werden geprüft, die Auth des Agenten-Werkzeugs steht | einmal pro Maschine |
-| **Einbinden** | `install.sh` legt die 340 Dateien in ein **Zielprojekt** | einmal pro Projekt |
+| **Einbinden** | `install.sh` legt die 342 Dateien in ein **Zielprojekt** | einmal pro Projekt |
 
 Der kurze Weg steht ganz oben; alles darunter ist die Begründung und der
 Fehlerfall.
@@ -620,7 +620,9 @@ fehlenden Konfiguration.
 2. **Das Aufnahme-Interview** stellt neun Fragen, mit `--lokal` nur vier (Zweck,
    Sprache, Technik, Auslieferung; siehe [Howto](howto-lokal-mit-cline.md)). Die Tabelle mit Defaults und
    Bedeutung steht im [README](../README.md#installation); der wichtigste Wert
-   ist der **Smoke-Test**.
+   ist der **Smoke-Test**. Nennt dein Aufruf von `pytest` keinen Ordner oder einen,
+   den es nicht gibt, schlägt der Installer den richtigen Befehl vor
+   (`Kit-BL-424`); tippst du deinen noch einmal, gilt er.
 3. **Werte prüfen:** `team.config.sh` und die TODO-Stellen in `CLAUDE.md`.
 4. **Committen — vor dem ersten Lauf, nicht danach:** Die zwei Zeilen dafür
    druckt der Installer am Ende; sie nehmen genau seine Dateien und nennen,
@@ -692,7 +694,7 @@ steht.
 
 | Tausch | Was zu tun ist | Aufwand |
 |---|---|---|
-| **Anderes Modell** | `TEAM_MODEL_LOOP` / `TEAM_MODEL_STRONG` in [team/lib.sh](../bash/lib.sh) oder pro Lauf setzen | eine Zeile. Welche **Fähigkeiten** ein Kandidat mitbringen muss, steht im [README](../README.md#modelle--agnostisch-aber-nicht-anspruchslos) |
+| **Anderes Modell** | `TEAM_MODEL_LOOP` / `TEAM_MODEL_STRONG` in `team.config.sh` (Windows: `team.config.ps1`) oder pro Lauf setzen, nicht in `team/lib.sh`: Die ersetzt das nächste Update | eine Zeile. Welche **Fähigkeiten** ein Kandidat mitbringen muss, steht im [README](../README.md#modelle--agnostisch-aber-nicht-anspruchslos) |
 | **Andere IDE / keine** | nichts | Das Kit wird im Terminal bedient |
 | **Andere Agenten-CLI** | `team_claude()` in [team/lib.sh](../bash/lib.sh) austauschen — die CLI-Zeile selbst steht **einmal**, in `team_claude_schreiben()` (pwsh: `Team-ClaudeSchreiben`) | überschaubar, aber **nicht belegt**: An dieser Funktion hängen das Ergebnis-JSON (`is_error`, `subtype`, `total_cost_usd`), der Auth-Fallback und die 429-Mechanik. Wer tauscht, muss diese drei Dinge nachbauen, dazu den `--permission-mode` der Read-Only-Rollen und eine vorab vergebene Sitzungskennung (`--session-id`, `BL-326`) — siehe [anhang-a.md, A.11](anhang-a.md) |
 | **Anderes Auth-Verfahren** | `bash/scripts/team-auth-setup.sh` ist ein Beispielskript für Claude Code, keine Kit-Mechanik | ersetzen |

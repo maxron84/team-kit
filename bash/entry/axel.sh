@@ -8,7 +8,7 @@
 # Read-Only wie das Red Team: darf NUR plans/ schreiben (Guard Linie 3).
 # Axel denkt, Frank tippt. Startet NIE von selbst im Dauer-Loop — nur ein Fall.
 #
-# Modell: TEAM_MODEL_STRONG (Default opus; 'fable'/'claude-fable-5' möglich).
+# Modell: TEAM_MODEL_STRONG (Default opus; 'fable'/'claude-fable-5-2' möglich).
 # Stakeholder-Entscheid 2026-07-10: Auth auch bei Axel Abo-first + API-Fallback.
 # Exit: 0 = Akte erstellt · 3 = kein Axel-Fall · 1 = Fehler/Guard-Bruch
 #       Lokal (TEAM_WEG_AXEL=lokal, BL-354) ermittelt das Programm aus
@@ -134,14 +134,15 @@ Lege ${TEAM_ERMITTLUNGSAKTEN}/AX-${AX_NR}.md an:
 ## Root-Cause
 <tiefe Ursachenanalyse — warum tritt der Fehler wirklich auf>
 ## Warum Franks Versuche scheiterten
-<konkret>
+<konkret — kam der Fall ohne einen Versuch zu dir, steht genau das hier>
 ## Schrittweiser Fix-Plan
 1. … 2. … (so präzise, dass Frank es 1:1 umsetzen kann)
 
 Setze danach den Status zurück an Frank:
 $TEAM_BEUTEBUCH_TOOL set $HM 'Fix-Plan liegt vor'
 
-Beende mit exakt: <promise>AXEL_CASE_COMPLETE</promise>"
+Stehen Akte und Status, beende mit exakt: <promise>AXEL_CASE_COMPLETE</promise>
+Sonst gib das Promise nicht aus und beschreibe, was fehlt."
 
 ALLOWED_TOOLS="$(team_allowed_tools axel)"
 team_guard_begin
@@ -222,12 +223,13 @@ if [ "$URTEIL" -ne 0 ] || [ "$ERGEBNIS" -eq 0 ]; then
     [ "$URTEIL" -eq 0 ] && echo "[axel] KEINE Ermittlung geliefert — Akte oder Statuswechsel fehlt (Kit-BL-303)." >&2
     echo "[axel] Akte vorhanden: $([ -f "$AKTE" ] && echo ja || echo nein) · Status $HM: ${STATUS_JETZT:-unbekannt}" >&2
     # BL-292, sinngemaess: Hat die CLI das Schreiben IM erlaubten Bereich
-    # abgelehnt, steht die Ermittlung womoeglich vollstaendig im result des Logs.
-    VERWEIGERT="$($TEAM_KOSTEN_TOOL verweigert "$OUT" --ordner "$TEAM_PLAN_ORDNER" 2>/dev/null || true)"
+    # abgelehnt, steht die Ermittlung womoeglich vollstaendig im result des Logs
+    # — des letzten Aufrufs (TEAM_LAST_OUT), nicht des gescheiterten davor.
+    VERWEIGERT="$($TEAM_KOSTEN_TOOL verweigert "$TEAM_LAST_OUT" --ordner "$TEAM_PLAN_ORDNER" 2>/dev/null || true)"
     if [ -n "$VERWEIGERT" ]; then
         echo "[axel] Die CLI hat Schreibversuche IM erlaubten Bereich abgelehnt (Kit-BL-292):" >&2
         printf '%s\n' "$VERWEIGERT" | sed 's/^/  /' >&2
-        echo "  Die Akte steht womöglich NUR im result des Logs: $OUT" >&2
+        echo "  Die Akte steht womöglich NUR im result des Logs: $TEAM_LAST_OUT" >&2
     fi
     exit 1
 fi

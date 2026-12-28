@@ -145,6 +145,24 @@ def test_das_verb_endet_mit_3_nur_bei_einem_befund(tmp_path):
 
 # --- Der Fall aus dem Feld, als Lauf ------------------------------------------
 
+def _harry(h, repo, tmp_path, schale, stub_wert, **env):
+    befehl = (h.entrypoint_aufruf(repo / "harry.sh") if schale.name == "bash"
+              else ["pwsh", "-NoProfile", "-NonInteractive", "-File",
+                    str(repo / "harry.ps1")])
+    umgebung = dict(os.environ)
+    umgebung["PATH"] = h.pfad_voran(h._falle(tmp_path), umgebung)
+    for weg in ("TEAM_REDTEAM_FOCUS", "ANTHROPIC_API_KEY", "AUTH_MODE"):
+        umgebung.pop(weg, None)
+    umgebung.update(TEAM_PROMPT_FANG=str(tmp_path / "fang.txt"),
+                    TEAM_AUTH_MODE="abo", TEAM_LOCK_HELD="1",
+                    TEAM_CLAUDE_BIN=stub_wert, **env)
+    r = subprocess.run(befehl, cwd=repo, env=umgebung, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace",
+                       stdin=subprocess.DEVNULL, timeout=300)
+    assert h.FALLE not in r.stdout + r.stderr, "die echte CLI wurde gesucht"
+    return r
+
+
 def test_ein_sweep_mit_abgelehntem_schreibversuch_ist_nicht_sauber(tmp_path,
                                                                  schale):
     """Die Attrappe der CLI meldet, was die echte im Feld meldete: Erfolg,
@@ -164,26 +182,60 @@ def test_ein_sweep_mit_abgelehntem_schreibversuch_ist_nicht_sauber(tmp_path,
                     encoding="utf-8-sig" if schale.name == "pwsh" else "utf-8",
                     newline="\n")
     repo = h._projekt(tmp_path, schale, "harry", stub_wert)
-    befehl = (h.entrypoint_aufruf(repo / "harry.sh") if schale.name == "bash"
-              else ["pwsh", "-NoProfile", "-NonInteractive", "-File",
-                    str(repo / "harry.ps1")])
-    umgebung = dict(os.environ)
-    umgebung["PATH"] = h.pfad_voran(h._falle(tmp_path), umgebung)
-    for weg in ("TEAM_REDTEAM_FOCUS", "ANTHROPIC_API_KEY", "AUTH_MODE"):
-        umgebung.pop(weg, None)
-    umgebung.update(TEAM_PROMPT_FANG=str(tmp_path / "fang.txt"),
-                    TEAM_AUTH_MODE="abo", TEAM_LOCK_HELD="1",
-                    TEAM_CLAUDE_BIN=stub_wert)
-    r = subprocess.run(befehl, cwd=repo, env=umgebung, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace",
-                       stdin=subprocess.DEVNULL, timeout=300)
-    assert h.FALLE not in r.stdout + r.stderr, "die echte CLI wurde gesucht"
+    r = _harry(h, repo, tmp_path, schale, stub_wert)
     assert r.returncode == 1, (
         f"{schale.name}: Ein Sweep mit abgelehntem Schreibversuch im "
         f"erlaubten Bereich galt als sauber (BL-292).\n{r.stdout}\n{r.stderr}")
     assert "NICHT SAUBER" in r.stderr and "plans/beutebuch.md" in r.stderr
     assert not (repo / ".harry-state").exists(), (
         "Der Zeiger darf nicht weiterlaufen — der Bereich gilt als ungeprueft.")
+
+
+def test_nach_einem_api_fallback_zaehlt_das_letzte_log(tmp_path, schale):
+    """BL-687: Der Abo-Aufruf scheitert, der Fallback liefert den Sweep samt
+    abgelehntem Write. Gelesen wurde das Log des GESCHEITERTEN Aufrufs — dort
+    steht keine Ablehnung: Exit 0, „Sauber, nichts zu committen", Zeiger
+    weiter, Fund nur im `result`. Dieselbe Verwechslung wie HM-20."""
+    import test_bl285_grundauftrag_aus_der_konfiguration as h
+    import test_bl316_abo_fehler_mit_grund as g
+    abo = {"subtype": "success", "is_error": True, "num_turns": 3,
+           "result": "API Error: Repeated 529 Overloaded errors.",
+           "total_cost_usd": 0.0}
+    api = {"subtype": "success", "is_error": False, "num_turns": 9,
+           "result": "Zwei Funde, Beutebuch nicht schreibbar. "
+                     "<promise>REDTEAM_SWEEP_COMPLETE</promise>",
+           "total_cost_usd": 0.0,
+           "permission_denials": [{"tool_name": "Write", "tool_input": {
+               "file_path": "plans/beutebuch.md"}}]}
+    stub = g._stub(tmp_path / "cli", schale, abo, api)
+    stub_wert = stub.as_posix() if schale.ist_bash else str(stub)
+    # HOME und APPDATA in den Testordner: nie der echte Schluessel (BL-316).
+    heim, appdata = tmp_path / "heim", tmp_path / "appdata"
+    for ablage in (heim / ".config" / "claude-team", appdata / "claude-team"):
+        ablage.mkdir(parents=True)
+        (ablage / "api-key").write_text("sk-test-nur-fuer-den-stub\n",
+                                        encoding="utf-8")
+    repo = h._projekt(tmp_path, schale, "harry", stub_wert)
+    r = _harry(h, repo, tmp_path, schale, stub_wert, HOME=str(heim),
+               USERPROFILE=str(heim), APPDATA=str(appdata))
+    assert len((tmp_path / "cli" / "aufrufe").read_text().split()) == 2, r.stderr
+    assert r.returncode == 1 and "NICHT SAUBER" in r.stderr, (
+        f"{schale.name}: Nach dem Fallback las der Sweep das falsche Log und "
+        f"galt als sauber.\n{r.stdout}\n{r.stderr}")
+    assert "-api-fallback.json" in r.stderr.split("NICHT SAUBER")[1], r.stderr
+    assert not (repo / ".harry-state").exists()
+
+
+@pytest.mark.parametrize("datei", ["redteam.sh", "axel.sh", "redteam.ps1",
+                                   "axel.ps1"])
+def test_die_ablehnungen_kommen_aus_dem_letzten_log(datei):
+    """Dasselbe am Quelltext, fuer alle vier Dateien."""
+    pfad = kit_pfad(datei) if datei.startswith("redteam") else entrypoint_pfad(datei)
+    if not pfad.is_file():
+        pytest.skip(f"{datei} liegt in dieser Ablage nicht")
+    zeilen = [z for z in pfad.read_text(encoding="utf-8-sig").splitlines()
+              if "verweigert" in z and "TEAM_KOSTEN_TOOL" in z]
+    assert zeilen and all("TEAM_LAST_OUT" in z for z in zeilen), zeilen
 
 
 # --- (3) Der Prompt ----------------------------------------------------------

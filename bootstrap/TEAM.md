@@ -240,22 +240,15 @@ ein — die fertige Fassung gibt dir der Architekt im Closeout aus.
 
 ```bash
 {{RUF}}team-status{{ENDUNG}} --rollen-abschluss <N> <domaene> ["<notiz-rollen>"] ["<notiz-bau>"]
-{{RUF}}team-status{{ENDUNG}} --architekt-abschluss <USD> <domaene> "Kaskade N geplant"
+{{PYTHON}} team/tools/kosten.py sitzung-messen --projekt . --buchen <domaene> --kaskade <N>
 ```
 
-**Woher `<USD>` kommt.** Im Abo gibt es keinen Konsolenwert — gemessen wird aus
-dem Sitzungstranskript, nicht geschätzt:
-
-```
-{{PYTHON}} team/tools/kosten.py sitzung-messen --projekt .
-```
-
-**Messen und buchen geht in einem Aufruf** (`Kit-BL-356`):
-`sitzung-messen --projekt . --buchen <domaene> --kaskade <N>` bucht genau die
-Werte, die sonst als `Buchen:`-Zeile dastünden — Betrag, Transkript-Kennung
-und Fenster verlassen das Werkzeug nicht, niemand schreibt sie ab. So bucht
-der Architekt seine Planungssitzung, bevor er dir die Scharfschalt-Sequenz
-ausgibt.
+**Der zweite Befehl misst und bucht in einem Aufruf** (`Kit-BL-356`). Im Abo
+gibt es keinen Konsolenwert — gemessen wird aus dem Sitzungstranskript, nicht
+geschätzt. Betrag, Transkript-Kennung und Fenster verlassen das Werkzeug
+nicht, niemand schreibt sie ab. So bucht der Architekt auch seine
+Planungssitzung, bevor er dir die Scharfschalt-Sequenz ausgibt. Ohne
+`--buchen` misst das Werkzeug nur.
 
 Das Werkzeug eicht sich an den abgerechneten Läufen deines Projekts. **Ob
 gebucht wird, sagt die Schlusszeile:** `Buchen: …` oder „NICHT buchen" mit dem
@@ -268,7 +261,8 @@ nach und legt Token und Transkript-Kennung in die Ledger-Zeile (`Kit-BL-247`).
 Läuft die Sitzung danach weiter, nennt die nächste Messung das schon Gebuchte
 und druckt nur den **Zuwachs** (`Kit-BL-252`); dasselbe Stück zweimal zu
 buchen, lehnt die Buchung ab (`Kit-BL-116`). Subagenten einer Sitzung zählen
-mit (`Kit-BL-305`).
+mit (`Kit-BL-305`). Von Hand buchst du mit
+`{{RUF}}team-status{{ENDUNG}} --architekt-abschluss <USD> <domaene> "<notiz>"`.
 
 **Vor dem Abschluss die Lücken suchen:**
 `{{PYTHON}} team/tools/kosten.py sitzungen-pruefen` hält jede Sitzung der
@@ -288,7 +282,7 @@ niedrig (`Kit-BL-141`).
 Der zweite Befehl bucht als **Abo-Gegenwert** (`auth = abo`) — das ist die
 Vorbelegung, weil im Abo kein Geld fließt und die Zeile `real via API
 abgerechnet` im Kontostand genau das behaupten würde. Hast du **wirklich** über
-einen API-Key gearbeitet, hängst du `--auth api` an. Die Erfolgsmeldung nennt
+einen API-Key gearbeitet, buchst du von Hand und hängst `--auth api` an. Die Erfolgsmeldung nennt
 die Achse, die sie gebucht hat (`… angelegt: 16.3990 USD (abo)`) — lies sie,
 statt sie zu überblättern: Im Feld sind so 16,3990 USD in die falsche Spalte
 gewandert, und aufgefallen ist es erst beim Nachlesen der Ledger-Zeile
@@ -346,7 +340,7 @@ gehört **nach** den Lauf, niemals in eine Loop-Stufe.
 > Planungsarbeit fällt aus dem Ledger.
 >
 > **Also:** Eine Planungssitzung ohne Closeout bucht ihre Kosten selbst, mit
-> `--architekt-abschluss <USD> <domaene> "Kaskade N+1 geplant" --kaskade <N+1>`.
+> `sitzung-messen --projekt . --buchen <domaene> --kaskade <N+1>`.
 > Was trotzdem durchrutscht, findet `sitzungen-pruefen` (`Kit-BL-279`).
 
 **Was `<domaene>` ist:** der Arbeitsstrang, auf den die Kosten gebucht werden —
@@ -424,7 +418,7 @@ Der Abschlussbericht der Vollautomatik nennt jeden solchen Eintrag.
 | `./team-status.sh --budget` | `.\team-status.cmd --budget` | Kontostand, API vs. Abo getrennt |
 | `./team-test.sh` | `.\team-test.cmd` | Regressionstests der **Team-Infrastruktur** |
 | `{{PYTHON}} team/tools/beutebuch.py list` | *(gleich)* | alle Funde mit Status |
-| `{{PYTHON}} team/tools/protokolle.py ablegen` | *(gleich)* | die Sitzungsprotokolle dieses Projekts nach `.team-protokolle/` holen — nicht versioniert, keine Rolle liest dort von sich aus (`Kit-BL-242`) |
+| `{{PYTHON}} team/tools/protokolle.py ablegen` | *(gleich)* | die Sitzungsprotokolle dieses Projekts nach `.team-protokolle/` holen — nicht versioniert, keine Rolle liest dort von sich aus (`Kit-BL-242`). `kosten.py sitzung-messen --buchen` tut es selbst; Claude Code löscht seine eigenen Protokolle nach 30 Tagen (`Kit-BL-398`) |
 | `{{PYTHON}} team/tools/prozesse.py pruefen` | *(gleich)* | Waisen-Kandidaten unter den Prozessen dieses Projekts, mit Begründung — räumt nichts ab (`Kit-BL-278`) |
 | `{{PYTHON}} team/tools/steuerzeichen.py pruefen` | *(gleich)* | Steuerzeichen in den geänderten Dateien, mit Datei:Zeile — ein `\b`, das auf dem Weg in die Datei zum Byte 0x08 wurde. `--seit <commit>` prüft, was die Commits seither neu bringen (ein Byte, das schon vorher dastand, nur als Hinweis, `Kit-BL-365`), `--versioniert` alles (`Kit-BL-327`) |
 | `{{PYTHON}} team/tools/changelog.py pruefen --seit <commit>` | *(gleich)* | stehen die CHANGELOG-Einträge seit `<commit>` im `[Unreleased]`-Block, nicht unter einer Version? Frank und Ralph fragen es nach jeder Quittung, der Abschlussbericht für den ganzen Lauf (`Kit-BL-369`) |
@@ -560,6 +554,7 @@ nächsten `--update`.
 | `3` | nichts zu tun | normal, kein Fehler |
 | `42` | **Session-Limit**, **Abo-Anmeldung abgelaufen** oder **Wiederanlauf nach einem Abbruch** — Lauf pausiert | **kein Fehler.** Kein Datenverlust, State steht. Beim Limit später erneut starten; bei abgelaufener Anmeldung erst neu anmelden (`claude` starten, `/login`); nach einem abgebrochenen Rollenaufruf erst die liegengebliebenen Änderungen sichten (committen oder verwerfen) — die Zeile darüber sagt, welcher Fall vorliegt. |
 | `43` | **Stufe fertig, Quittung fehlt** | **Nicht neu bauen.** Erst prüfen: hat die Rolle committet, ist der Smoke-Test grün? Wenn ja: von Hand quittieren (`echo <nächste Stufe> > .ralph-state`) und weiterlaufen lassen. |
+| `44` | **Lauf durch, aber das Gate ist rot** — die Suite war am Ende nicht grün (`Kit-BL-256`) | **Nicht als fertig behandeln.** Der Bericht nennt die erste rote Meldung. Den roten Baum reparieren; ist er grün, die Gate-Datei löschen, die der Bericht nennt. |
 | `46` | **Fund an den Menschen eskaliert** (`frank`, `Kit-BL-372`; lokal auch `axel`, `Kit-BL-354`) — sein Fix braucht einen Entscheid oder einen Lauf, den nur du liefern kannst, oder der Test war schon ohne Fix grün (`Kit-BL-351` — das fährt das Kit nach jedem Fix selbst nach, wenn `TEAM_EINZELTEST` gesetzt ist); lokal auch, wenn die Antwort des Modells auch in Teilen ohne Form blieb (Exit 7 des Programms). Ebenso **der Architekt über sein Programm** (`architekt`, Welle S4): Plan, Aushärtung oder Abschluss sind offen (Exit 7 des Programms) | Die Zeile `Stand` des Funds nennt, was fehlt. Beim Architekten steht die Meldung des Programms über der Zeile, beim Abschluss die Fragen-Datei. Liefern oder entscheiden, dann den Fund wieder auf `an Frank übergeben` setzen. Die Vollautomatik hält dafür nicht an; ihr Abschlussbericht nennt den Fund. |
 | `45` | **Arbeit fertig, aber Steuerzeichen im Ergebnis** (`Kit-BL-327`) | **Nicht neu bauen** — Stufe bzw. Fund ist schon quittiert. Die genannten Stellen reparieren (das Byte durch sein Escape ersetzen, mit dem Werkzeug zum Bearbeiten von Dateien), committen, erneut starten. Gehört ein Zeichen absichtlich hinein: `<pfad> steuerzeichen-erlaubt` in `.gitattributes`. |
 | `47` | **Stufe über das Programm nicht quittiert** (bei `TEAM_WEG_RALPH` `lokal` oder `openrouter`, `Kit-BL-352`) — das Programm endete nicht mit Exit 0 und einem Commit, ließ den Baum schmutzig, hat die Abnahmetests verändert oder lief lokal bestellt doch über OpenRouter. Ebenso eine **Prüfrolle, die über ihr Programm läuft** (`Kit-BL-354`): Sie hat außerhalb ihrer Zone committet, Abnahmetests angefasst, den Baum schmutzig gelassen oder die Frist gerissen. Und **der Architekt über sein Programm** (Welle S4): Es hat committet, außerhalb seiner Zone geschrieben, eine vorhandene Abnahmequelle oder den Plan geändert, oder `plan` endete ohne Plan | Den Bericht des Programms lesen (über der Zeile und im Log der Stufe unter `.ralph-logs/`, bei einer Rolle unter `.team-logs/`). Nichts ist zurückgerollt, `.ralph-state` und die Stände der Sweeps stehen. Dann entscheiden: die Stufe von Hand bauen, sie für einen Lauf über OpenRouter bauen lassen (`{{RUF}}ralph{{ENDUNG}} --openrouter`, bei einer Rolle ebenso) oder den Plan ändern und neu starten. |
@@ -595,8 +590,9 @@ Anthropic bietet ein *Cyber Verification Program* an, das diese
 Unterbrechungen für legitime Sicherheitsarbeit verringern soll.
 
 `43` ist die zweite: Die Rolle hat ihre Sitzung beendet, ohne zu quittieren —
-meist, weil sie auf einen Hintergrund-Task wartete, den es in einer
-headless-Sitzung nicht gibt. Das Log meldet trotzdem Erfolg. **Die Arbeit ist
+meist, weil sie auf einen Hintergrund-Task wartete. Headless hält die CLI die
+Sitzung dafür höchstens zehn Minuten offen und stoppt den Task dann
+(`Kit-BL-337`). Das Log meldet trotzdem Erfolg. **Die Arbeit ist
 in diesem Fall meistens fertig**; ein Neustart wirft sie weg und zahlt sie noch
 einmal (im Feld viermal passiert, zusammen 19,47 USD). Die Meldung des Loops
 nennt die zwei Prüfungen, die vorher zu machen sind.
@@ -1049,6 +1045,16 @@ Kit-Repos** (nicht in deinem — deiner gehört deinem Projekt).
 **Budget-Caps nicht zu tief ansetzen.** Ein zu tiefer Pro-Fall-Cap wirft
 bezahlte, plausible Arbeit per Rollback weg und **vervielfacht** die Kosten,
 statt zu sparen. Lieber großzügig starten und nachjustieren.
+
+**Token-Sparregeln (optional, ab Werk aus).** Sie senken die Kosten, können
+aber die **Arbeitsqualität** beschneiden — besonders bei Axel, der für die
+Root-Cause-Analyse **tief lesen können muss**. Nur aktivieren, wenn das Budget
+es erzwingt, und Axel möglichst **ausnehmen**. Dazu trägst du sie in die
+`CLAUDE.md` deines Projekts ein; erst dort gelten sie:
+
+- Dateien nur einmal pro Stufe/Fall lesen (Ausnahme: Axel darf nachlesen).
+- Bei großen Dateien mit `offset`/`limit` gezielt lesen statt komplett.
+- Antworten knapp halten, wenn nicht ausdrücklich mehr gefragt ist.
 
 **Der API-Key gehört nicht in dein Shell-Profil — das ist der teuerste stille
 Fehler.** Ein exportierter `ANTHROPIC_API_KEY` hat **Vorrang vor dem

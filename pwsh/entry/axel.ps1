@@ -153,14 +153,15 @@ Lege $TEAM_ERMITTLUNGSAKTEN/AX-$axNr.md an:
 ## Root-Cause
 <tiefe Ursachenanalyse — warum tritt der Fehler wirklich auf>
 ## Warum Franks Versuche scheiterten
-<konkret>
+<konkret — kam der Fall ohne einen Versuch zu dir, steht genau das hier>
 ## Schrittweiser Fix-Plan
 1. … 2. … (so präzise, dass Frank es 1:1 umsetzen kann)
 
 Setze danach den Status zurück an Frank:
 $TEAM_BEUTEBUCH_TOOL set $hm 'Fix-Plan liegt vor'
 
-Beende mit exakt: <promise>AXEL_CASE_COMPLETE</promise>
+Stehen Akte und Status, beende mit exakt: <promise>AXEL_CASE_COMPLETE</promise>
+Sonst gib das Promise nicht aus und beschreibe, was fehlt.
 "@.TrimEnd()
 
 $allowedTools = team_allowed_tools 'axel'
@@ -228,12 +229,13 @@ if (-not $urteil -or $ergebnis -eq 0) {
     if ($urteil) { Team-Fehler '[axel] KEINE Ermittlung geliefert — Akte oder Statuswechsel fehlt (Kit-BL-303).' }
     Team-Fehler "[axel] Akte vorhanden: $(if (Test-Path $akte) { 'ja' } else { 'nein' }) · Status ${hm}: $(if ($statusJetzt) { $statusJetzt } else { 'unbekannt' })"
     # BL-292, sinngemaess: Hat die CLI das Schreiben IM erlaubten Bereich
-    # abgelehnt, steht die Ermittlung womoeglich vollstaendig im result des Logs.
-    $verweigert = @(Team-Werkzeug $TEAM_KOSTEN_TOOL @('verweigert', $out, '--ordner', $TEAM_PLAN_ORDNER) 2>$null | Where-Object { $_ })
+    # abgelehnt, steht die Ermittlung womoeglich vollstaendig im result des Logs
+    # — des letzten Aufrufs (TEAM_LAST_OUT), nicht des gescheiterten davor.
+    $verweigert = @(Team-Werkzeug $TEAM_KOSTEN_TOOL @('verweigert', $TEAM_LAST_OUT, '--ordner', $TEAM_PLAN_ORDNER) 2>$null | Where-Object { $_ })
     if ($verweigert.Count) {
         Team-Fehler '[axel] Die CLI hat Schreibversuche IM erlaubten Bereich abgelehnt (Kit-BL-292):'
         foreach ($z in $verweigert) { Team-Fehler "  $z" }
-        Team-Fehler "  Die Akte steht womöglich NUR im result des Logs: $out"
+        Team-Fehler "  Die Akte steht womöglich NUR im result des Logs: $TEAM_LAST_OUT"
     }
     exit 1
 }

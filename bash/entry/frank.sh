@@ -137,8 +137,11 @@ if team_weg_ist_programm frank; then
     esac
     # Exit 0: Der Dreisatz wie bei der CLI — nur ohne Promise, denn das
     # Programm quittiert mit seinem Exit und seinen Commits.
-    if git log "$START_HASH..HEAD" --pretty=%s | grep -qF "$TEAM_FIX_PRAEFIX" \
-       && printf '%s' "$STATUS_JETZT" | grep -q "erledigt" \
+    # BL-674: kein `git log … | grep -q`. grep hoert beim Treffer auf, git
+    # bricht dann am geschlossenen Rohr ab, und unter pipefail galt ein
+    # richtiger Fix als keiner — samt Rollback.
+    if grep -qF "$TEAM_FIX_PRAEFIX" <<< "$(git log "$START_HASH..HEAD" --pretty=%s)" \
+       && [[ "$STATUS_JETZT" == *erledigt* ]] \
        && team_diff_beruehrt_fund "$HM" "$START_HASH" \
        && team_reproducer_liegt_vor "$HM"; then
         if ! team_steuerzeichen_pruefen frank "$START_HASH"; then
@@ -223,7 +226,7 @@ Franks Dreisatz — alle Schritte sind PFLICHT:
    nicht, und darüber entscheidet der Mensch (Kit-BL-351) — weiter wie unten
    bei BRAUCHT DER FIX DEN MENSCHEN, im Stand: was ohne Fix schon grün ist.
 1. $SCHRITT1
-2. Genau EIN Commit: '${TEAM_FIX_PRAEFIX}: <was+warum> ($HM)'.
+2. Genau EIN Commit für den Fix: '${TEAM_FIX_PRAEFIX}: <was+warum> ($HM)'.
    Stage dabei namentlich, was du selbst angefasst hast — nie 'git add -A' und
    keinen Ordner blanko (Kit-BL-274). Stellt dein Fix einen Wert um, den der
    Plan festlegt (sein Abschnitt '## Verträge'), nennt der Commit-Text die
@@ -241,14 +244,11 @@ Drei Dinge, die keine Rückfrage wert sind — hier steht die Antwort (Kit-BL-20
 * WAR DIE SUITE SCHON VOR DIR ROT, brichst du nicht ab. Du misst beide Stände
   (deinen Ausgangs-Commit und dein Ergebnis) und belegst, dass durch DEINEN Fix
   kein NEUER Fehlschlag entstanden ist; die vorbestehenden nennst du im
-  Commit-Text. Eine absolute Auflage misst sonst eine Eigenschaft der MASCHINE
-  statt eine deines Fixes — und trifft ausgerechnet den Lauf, in dem du richtig
-  gearbeitet hast.
+  Commit-Text.
 * FINDEST DU UNTERWEGS EINEN ZWEITEN, echten Fehler, der nicht zu $HM gehört,
   legst du dafür einen NEUEN Fundblock mit Status 'offen' in ${TEAM_BEUTEBUCH}
-  an und fixt ihn NICHT. Das bestätigt 'Finder ist nicht Fixer', statt es zu
-  verletzen. Ein Beifang, der nur im Log steht, ist verloren — im Feld wurde
-  genau so einer nur gerettet, weil ein Mensch später das Log öffnete.
+  an und fixt ihn NICHT: Finder ist nicht Fixer, und ein Beifang, der nur im
+  Log steht, ist verloren.
 * BRAUCHT DER FIX DEN MENSCHEN — einen Entscheid des Stakeholders, einen Lauf
   an einem Zielsystem, das du nicht erreichst —, rätst du nicht: Committe, was
   ohne ihn trägt (mit $HM in der Nachricht), dann
@@ -329,8 +329,8 @@ if [ "$BUDGET_GESPRENGT" -eq 0 ]; then
     esac
     if team_promise_in "$TEAM_LAST_OUT" "FRANK_FIX_COMPLETE" \
        && [ "$(git rev-parse HEAD)" != "$START_HASH" ] \
-       && git log "$START_HASH..HEAD" --pretty=%s | grep -qF "$TEAM_FIX_PRAEFIX" \
-       && printf '%s' "$NEUER_STATUS" | grep -q "erledigt" \
+       && grep -qF "$TEAM_FIX_PRAEFIX" <<< "$(git log "$START_HASH..HEAD" --pretty=%s)" \
+       && [[ "$NEUER_STATUS" == *erledigt* ]] \
        && team_diff_beruehrt_fund "$HM" "$START_HASH" \
        && team_reproducer_liegt_vor "$HM"; then
         rm -f "$ATTEMPTS_FILE"
@@ -426,7 +426,7 @@ if [ "$BUDGET_GESPRENGT" -eq 0 ]; then
     # hinterlassen — dann ist es ein gewoehnlicher Fehlversuch und bleibt einer.
     if ! team_promise_in "$TEAM_LAST_OUT" "FRANK_FIX_COMPLETE" \
        && [ "$(git rev-parse HEAD)" != "$START_HASH" ] \
-       && git log "$START_HASH..HEAD" --pretty=%s | grep -qF "$TEAM_FIX_PRAEFIX" \
+       && grep -qF "$TEAM_FIX_PRAEFIX" <<< "$(git log "$START_HASH..HEAD" --pretty=%s)" \
        && team_quittung_fehlt_melden frank "$TEAM_LAST_OUT" \
             "$HM hat kein <promise>FRANK_FIX_COMPLETE</promise> gegeben." \
             "git log $START_HASH..HEAD — liegt ein ${TEAM_FIX_PRAEFIX}-Commit vor?" \

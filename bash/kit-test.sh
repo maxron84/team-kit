@@ -1545,7 +1545,7 @@ w_pruefe "kein .sh/.py traegt ein BOM" "${MIT_BOM:-keine}" "keine"
 #     ASCII das einzige, was auf jeder Maschine dasselbe bedeutet.
 NICHT_ASCII=""
 for f in $(cd "$KIT" && ls pwsh/entry/*.cmd 2>/dev/null); do
-    tr -d '\r' < "$KIT/$f" | LC_ALL=C grep -q '[^ -~	]' && NICHT_ASCII="$NICHT_ASCII $f"
+    LC_ALL=C grep -q $'[^ -~\t\r]' "$KIT/$f" && NICHT_ASCII="$NICHT_ASCII $f"
 done
 w_pruefe "alle .cmd sind reines ASCII" "${NICHT_ASCII:-keine}" "keine"
 

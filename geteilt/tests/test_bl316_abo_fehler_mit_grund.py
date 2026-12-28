@@ -69,6 +69,9 @@ FAELLE = [
     ({"is_error": True, "result": "", "api_error_status": 401}, "anmeldung"),
     ({"is_error": True, "result": "Invalid API key · Please run /login"},
      "anmeldung"),
+    # BL-687: der naechste Aufruf, nachdem die CLI die Anmeldung geloescht hat.
+    ({"is_error": True, "num_turns": 0, "total_cost_usd": 0,
+      "result": "Not logged in · Please run /login"}, "anmeldung"),
     (SCHUTZREGELN, "schutzregeln cyber"),
     ({"is_error": True, "result": "API Error: Claude Code is unable to respond "
       "to this request, which appears to violate our Usage Policy."},

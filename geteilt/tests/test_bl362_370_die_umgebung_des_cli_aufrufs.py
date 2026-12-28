@@ -9,7 +9,8 @@ BL-362 — WAS IM FELD PASSIERT IST (`Feld H`, 2026-10-31)
     haengt an ihrer Version — der geerbte Einstiegspunkt allein macht aus
     einem Rollenlauf im Transkript eine IDE-Sitzung (BL-272).
     Entscheid des Owners (2026-12-04): eine FESTE Liste der Sitzungsvariablen,
-    nachgemessen an `env` einer echten Sitzung (CLI 2.1.332, 17 Namen),
+    nachgemessen an `env` einer echten Sitzung (CLI 2.1.332, 17 Namen;
+    CLI 2.1.358, 2026-12-28, vier neue, BL-687),
     entfernt nur fuer den Aufruf der CLI; `team-status` warnt einmal.
 
 BL-370 — WAS IM FELD PASSIERT IST (`Feld I`, 2026-11-06)
@@ -37,16 +38,21 @@ import test_bl337_mehrere_ergebnisse_einer_sitzung as h337  # noqa: E402
 WURZEL = Path(__file__).resolve().parents[2]
 
 # Gemessen an `env` einer echten Sitzung (CLI 2.1.332 in der IDE, 2026-12-05,
-# die Bau-Sitzung dieses Eintrags) — dieselben 17 wie bei der Triage.
+# die Bau-Sitzung dieses Eintrags) — dieselben 17 wie bei der Triage. Mit
+# CLI 2.1.358 (2026-12-28, BL-687) kamen vier dazu; die 17 stehen weiter da.
 GEMESSEN = ("CLAUDECODE", "CLAUDE_AGENT_SDK_VERSION",
             "CLAUDE_CODE_CHILD_NOTES_DIR", "CLAUDE_CODE_CHILD_SESSION",
             "CLAUDE_CODE_EMIT_STARTUP_TIMING",
             "CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING",
             "CLAUDE_CODE_ENABLE_TASKS", "CLAUDE_CODE_ENTRYPOINT",
-            "CLAUDE_CODE_EXECPATH", "CLAUDE_CODE_MESSAGING_SOCKET",
-            "CLAUDE_CODE_MESSAGING_TOKEN",
+            "CLAUDE_CODE_EXECPATH",
+            "CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_CHROME",
+            "CLAUDE_CODE_HOST_HONORS_DEFAULT_TO_NO_IN_DIFF",
+            "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN",
+            "CLAUDE_CODE_PERSONS_COREDUMP_FILTER",
             "CLAUDE_CODE_QUESTION_PREVIEW_FORMAT",
             "CLAUDE_CODE_SESSION_ATTENDED", "CLAUDE_CODE_SESSION_ID",
+            "CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS",
             "CLAUDE_CODE_STARTUP_FAILURE_RESULTS", "CLAUDE_EFFORT",
             "CLAUDE_PID")
 # Die Namen aus der Meldung — mindestens diese stehen auf der Liste.
@@ -105,7 +111,7 @@ GEWOLLTES_KONFIG = "gewollt-konfig"
 
 
 def _sitzung():
-    """Eine Umgebung wie die einer IDE-Sitzung: alle 17 Namen, dazu die
+    """Eine Umgebung wie die einer IDE-Sitzung: alle 21 Namen, dazu die
     gewollten Einstellungen."""
     liste = GEMESSEN
     werte = {name: f"aus-der-sitzung-{i}" for i, name in enumerate(liste)}
@@ -178,6 +184,9 @@ def test_die_cli_laeuft_ohne_auto_memory(tmp_path, schale):
     assert kind.get("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1", (
         f"{schale.name}: Der Rollenlauf laedt die Auto-Memory des "
         f"Architekten: {kind.get('CLAUDE_CODE_DISABLE_AUTO_MEMORY')!r}")
+    # BL-706: Kein Testlauf mehr im Hintergrund, die CLI selbst laesst ihn nicht zu.
+    assert kind.get("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS") == "1", schale.name
+    assert "BASH_MAX_TIMEOUT_MS" not in kind, "erst wenn die Suite laenger als zehn Minuten brauchen darf"
 
 
 def test_der_api_schluessel_kommt_im_fallback_an(tmp_path, schale):

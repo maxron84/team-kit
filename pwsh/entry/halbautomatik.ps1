@@ -102,6 +102,18 @@ function Deute-Exit {
         # BL-333: kein Aufruf, nichts gekostet — der Plan liegt nicht im Git
         # oder weicht vom letzten Commit ab. Der Weiterweg ist ein Commit.
         2 { [Console]::Out.WriteLine("  → $Schritt hat nicht begonnen (Exit 2) — Grund und Weiterweg stehen darüber (Kit-BL-333, Kit-BL-352).") }
+        # BL-687: Eine Pause ist kein Fehler (TEAM.md, Exit-Codes) — hier
+        # stand sie als "endete mit Fehler … Logs pruefen".
+        42 {
+            [Console]::Out.WriteLine("  → $Schritt pausiert (Exit 42) — kein Fehler, der Stand bleibt. " +
+                'Der Grund steht darüber: Session-Limit, abgelaufene Anmeldung, Modell nicht erreichbar ' +
+                'oder erst Änderungen sichten. Danach denselben Schritt noch einmal.')
+        }
+        5 {
+            [Console]::Out.WriteLine("  → ${Schritt}: Fund am Kopf der Warteschlange als Auftrag " +
+                'unbrauchbar (Exit 5, Kit-BL-210) — kein Aufruf, nichts gekostet. ' +
+                'Was am Fundblock fehlt, steht darüber.')
+        }
         # BL-352: Eine lokale Stufe ist nicht quittiert — kein Fehler im
         # gewohnten Sinn: Der Mensch entscheidet nach dem Bericht des Programms.
         # BL-354: dasselbe fuer eine Pruefrolle, die lokal laeuft.

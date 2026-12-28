@@ -264,16 +264,18 @@ $SCOPE_LINE
 
 $KONTROLLFLUSS_ZEILE
 
-EISERNE REGEL: Du änderst NIEMALS Produktivcode (${TABU}). Schreiben NUR unter
-${TEAM_TEST_ORDNER} (Reproducer, klar als xfail/Skip markiert) und ${TEAM_PLAN_ORDNER}. Du committest NICHT.
+EISERNE REGEL: Du änderst NIEMALS Produktivcode (${TABU}). Schreiben darfst du
+nur unter ${TEAM_TEST_ORDNER} (Reproducer, als erwartet rot markiert: in pytest xfail
+mit strict=True) und ${TEAM_PLAN_ORDNER}. Du committest nicht.
 ${BESTAND_ZEILE}
 
-Führe KEINE Reproducer/Skripte aus und stelle KEINE Rückfrage zum Ausführen —
-du bist strikt read-only (der Guard erzwingt das ohnehin). Dokumentiere
-Reproschritte ALS TEXT, statt sie laufen zu lassen.
+Ausführen kannst du hier nur den Smoke-Test, git diff, git log, git show und das
+Beutebuch-Werkzeug. Einen Reproducer oder Wegwerf-Test startest du nicht, und du
+fragst auch nicht danach: Reproschritte stehen als Text im Fund, und was du nicht
+ausgeführt hast, steht dort als Erwartung, nie als Beobachtung (Kit-BL-289).
 
 Jeder Fund kommt ins Beutebuch ${TEAM_BEUTEBUCH} — hänge unter '## Funde' einen
-Block an (nächste freie Nummer beginnt bei $NEXT_ID):
+Block ans Ende (nächste freie Nummer beginnt bei $NEXT_ID):
 ### HM-<Nr> — <Kurztitel>
 - **Angreifer**: ${ROLLE^}
 - **Schweregrad**: kritisch|hoch|mittel|klein
@@ -281,17 +283,23 @@ Block an (nächste freie Nummer beginnt bei $NEXT_ID):
 - **Reproschritte**: 1. … 2. …
 - **Erwartung**: …
 - **Realität**: …
+- **Reproducer-Test**: <Pfad in Backticks — Pflicht, ohne ihn nimmt Frank den Fund nicht an>
 
-Was in ${TEAM_TEST_ORDNER} liegen bleibt, braucht einen Namen und einen Fund
-(Kit-BL-47): Ein Hilfs-/Sondenskript ohne zugehörigen Fund LÖSCHST du wieder,
-bevor du fertig meldest — oder du benennst es als Reproducer nach seinem Fund
-(test_hm<Nr>_<stichwort>). Eine namenlose Datei im Test-Ordner wird nie wieder
-gelesen, ist von keinem Fundblock referenziert und fällt trotzdem unter die
-Zusicherungen des Projekts.
+Drei Arten von Funden gehen nicht an Frank. Dort steht der Status auf offen, und
+eine Zeile '- **Stand**: <JJJJ-MM-TT> — <was fehlt>' sagt, warum:
+- Die Reproduktion ist selbst eine Messreihe (viele Läufe, minutenlanges Warten).
+- Die Erwartung stellt einen Wert aus den Verträgen des Plans um (Kit-BL-351).
+- Der Fix braucht einen Entscheid oder einen Lauf, den nur der Mensch liefern
+  kann (Kit-BL-372).
 
-Findest du NICHTS, ändere keine Datei.
+In ${TEAM_TEST_ORDNER} legst du nur Reproducer an, jeden nach seinem Fund benannt
+(test_hm<Nr>_<stichwort>). Hilfs- und Sondenskripte legst du nicht an
+(Kit-BL-47): Du kannst sie hier weder ausführen noch löschen, und eine namenlose
+Datei im Test-Ordner liest niemand wieder.
+
+Findest du nichts, ändere keine Datei.
 Lehnt die CLI ein Edit oder Write im Beutebuch oder im Test-Ordner ab, weiche
-NICHT auf Bash aus: Schreibe jeden Fundblock vollständig, samt
+nicht auf Bash aus: Schreibe jeden Fundblock vollständig, samt
 Reproducer-Zeile, in deine Abschlussantwort — dort holt ihn der Mensch ab
 (Kit-BL-292).
 Lehnt die CLI einen LESEbefehl ab, gib die Stelle nicht auf: Wiederhole ihn in
@@ -426,7 +434,10 @@ NEXT_ID_NACHHER="$($TEAM_BEUTEBUCH_TOOL next-id)"
 # `result`, und der Sweep meldete "Geprueft, keine neuen Funde". Ein solcher
 # Sweep ist nicht sauber: Der Zeiger bleibt stehen (der Bereich gilt als
 # ungeprueft), was geschrieben wurde, wird committet, und der Lauf endet laut.
-VERWEIGERT="$($TEAM_KOSTEN_TOOL verweigert "$OUT" --ordner "$TEAM_PLAN_ORDNER" "$TEAM_TEST_ORDNER" 2>/dev/null || true)"
+# Gelesen wird das Log, das zaehlt (TEAM_LAST_OUT, HM-20): Nach einem
+# API-Fallback oder 429-Neuversuch steht in $OUT nur der gescheiterte Aufruf.
+VERWEIGERT="$($TEAM_KOSTEN_TOOL verweigert "$TEAM_LAST_OUT" \
+    --ordner "$TEAM_PLAN_ORDNER" "$TEAM_TEST_ORDNER" 2>/dev/null || true)"
 NEUE_FUNDE=$(( ${NEXT_ID_NACHHER#HM-} - ${NEXT_ID#HM-} ))
 [ "$NEUE_FUNDE" -lt 0 ] && NEUE_FUNDE=0
 if [ "$NEUE_FUNDE" -eq 1 ]; then
@@ -481,15 +492,15 @@ fi
 # Stelle sie betreffen, steht nirgends. Aber eine Abdeckungszeile "geprueft,
 # ohne Befund" daneben ist gegenzulesen: Im Feld meldete eine Rolle genau so
 # einen Punkt, dessen Dateien sie nie gelesen hatte.
-LESEN_ABGELEHNT="$($TEAM_KOSTEN_TOOL lesen-verweigert "$OUT" 2>/dev/null || true)"
+LESEN_ABGELEHNT="$($TEAM_KOSTEN_TOOL lesen-verweigert "$TEAM_LAST_OUT" 2>/dev/null || true)"
 if [ -n "$LESEN_ABGELEHNT" ]; then
-    echo "[$ROLLE] $(printf '%s\n' "$LESEN_ABGELEHNT" | wc -l | tr -d ' ') Lesebefehl(e) abgelehnt (Kit-BL-319) — was die Rolle dadurch nicht lesen konnte, steht womöglich nur im result. Abdeckungszeilen 'geprüft, ohne Befund' dort gegenlesen: $OUT" >&2
+    echo "[$ROLLE] $(printf '%s\n' "$LESEN_ABGELEHNT" | wc -l | tr -d ' ') Lesebefehl(e) abgelehnt (Kit-BL-319) — was die Rolle dadurch nicht lesen konnte, steht womöglich nur im result. Abdeckungszeilen 'geprüft, ohne Befund' dort gegenlesen: $TEAM_LAST_OUT" >&2
     printf '%s\n' "$LESEN_ABGELEHNT" | head -5 | sed 's/^/  /' >&2
 fi
 if [ -n "$VERWEIGERT" ]; then
     echo "[$ROLLE] SWEEP NICHT SAUBER — die CLI hat Schreibversuche IM erlaubten Bereich abgelehnt (Kit-BL-292):" >&2
     printf '%s\n' "$VERWEIGERT" | sed 's/^/  /' >&2
-    echo "  Funde stehen womöglich NUR im result des Logs: $OUT" >&2
+    echo "  Funde stehen womöglich NUR im result des Logs: $TEAM_LAST_OUT" >&2
     echo "  Dort lesen und ins Beutebuch übertragen. $STATE_FILE bleibt stehen — der Bereich gilt als ungeprüft." >&2
     exit 1
 fi
