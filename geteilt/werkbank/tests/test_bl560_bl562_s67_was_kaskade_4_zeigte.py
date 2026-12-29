@@ -129,7 +129,7 @@ def test_briefing_und_karte_sagen_es():
     if not pfad.is_file():
         pytest.skip("Das Briefing liegt nur im Kit; in einer Installation steht es unter .clinerules/.")
     briefing = " ".join(pfad.read_text(encoding="utf-8").split())
-    for satz in ('curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json; echo "Exit $?"',):
+    for satz in ('curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json{{ENDE}}`',):
         assert satz in briefing, satz
 
 

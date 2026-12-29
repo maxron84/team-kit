@@ -15,9 +15,10 @@
   31.02. gibt es damit nicht. `[datetime]$Text` liest den Monat zuerst: `'01.02.2026'` wäre der 2. Januar.
 - Die Funktion wirft `[System.ArgumentException]` mit einem deutschen Satz und dem, was dastand; die Oberfläche zeigt
   ihn und fragt noch einmal (Karte `menue`).
-- Heute und Zufall sind Parameter mit einer Vorgabe, `[datetime]$Heute = (Get-Date)`: Ein Test gibt sie mit.
-- Ein Ja oder Nein: `$Text.Trim() -in 'j', 'ja'`; groß und klein sind dabei gleich. Alles andere als Ja und Nein fragt
-  noch einmal, es ist kein Nein.
+- Heute und Zufall sind Parameter mit einer Vorgabe, `[datetime]$Heute = (Get-Date).Date`: Ein Test gibt sie mit. Ohne
+  `.Date` trägt heute die Uhrzeit, und ein Tag von heute liegt schon zurück.
+- Ein Ja oder Nein: `$Text.Trim() -in 'j', 'ja'`; groß und klein sind dabei gleich. Nennt der Auftrag nur „ja“, zählt
+  nur `-eq 'ja'`. Alles andere als Ja und Nein fragt noch einmal, es ist kein Nein.
 - Eine Auswahl vergleichst du als Text, `$wahl -eq '1'`; eine Nummer aus einer Liste prüfst du mit `TryParse` und
   gegen `1` und `$Liste.Count`.
 
@@ -49,8 +50,8 @@ function ConvertTo-Meter {
 
 # Ein Tag aus '24.12.2026' oder '24.12.26'; nichts getippt ist heute.
 function ConvertTo-Tag {
-    param([Parameter(Mandatory)][AllowEmptyString()][string]$Text, [datetime]$Heute = (Get-Date))
-    if ($Text.Trim() -eq '') { return $Heute.Date }
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Text, [datetime]$Heute = (Get-Date).Date)
+    if ($Text.Trim() -eq '') { return $Heute }
     $tag = [datetime]::MinValue
     if (-not [datetime]::TryParseExact($Text.Trim(), $TAGE, [cultureinfo]::InvariantCulture, 'None', [ref]$tag)) {
         throw [System.ArgumentException]::new("Kein Tag im Kalender: $Text")

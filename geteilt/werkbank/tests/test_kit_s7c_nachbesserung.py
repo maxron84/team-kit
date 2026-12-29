@@ -20,6 +20,7 @@ import pytest
 import abschluss
 import consultant
 import fakten
+import kitpfade
 from test_kit_s5c_architekt import PLAN, _git, _kaskade, _schreibe
 
 FRAGEN = "plans/kaskade-10-abschluss-fragen.md"
@@ -190,7 +191,7 @@ def test_cline_im_falschen_ordner_wird_abgewiesen(vermittler, tmp_path, capsys):
     assert status == 400 and _Ziel.erhalten == [], "Nichts geht an LM Studio."
     meldung = json.loads(koerper)["error"]["message"]
     assert f"Cline ist in {anderer} offen, der Berater gehört aber zu {projekt}." in meldung, meldung
-    assert f"codium {projekt}" in meldung and "neue Aufgabe" in meldung, meldung
+    assert f"{kitpfade.editor()} {projekt}" in meldung and "neue Aufgabe" in meldung, meldung
     assert _anfrage(port, _anfrage_mit(UMGEBUNG.format(anderer)))[0] == 400
     fehler = capsys.readouterr().err
     assert fehler.count(f"[consultant] Cline ist in {anderer} offen") == 1, "Im Terminal einmal je Ordner."

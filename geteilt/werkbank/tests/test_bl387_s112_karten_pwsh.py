@@ -72,6 +72,19 @@ def test_der_index_nennt_jede_datei_der_beispiele():
     assert {f"src/{p}" for p in re.findall(r"`((?:logik|daten|oberflaeche)/\w+\.ps1|fahrtenbuch\.ps1)`", kopf)} == set(PROGRAMM)
 
 
+def test_der_index_sagt_wie_ein_auftrag_die_funktionen_nennt():
+    """Für die Schnittstelle liest der Berater den Index. In der ersten Kaskade hießen die Funktionen alterBerechnen und
+    laden, und die Geburtstage der Freunde lagen in src/daten/ (Welle S115, Kit-BL-741)."""
+    index = _glatt((wissen.ORDNER / "pwsh" / wissen.INDEX).read_text(encoding="utf-8"))
+    satz = index[index.index("Für die Schnittstelle eines Auftrags:"):index.index("| Thema |")]
+    namen = re.findall(r"`([\w-]+)\(([^)]*)\)", satz)
+    assert len(namen) == 3 and all(re.fullmatch(r"[A-Z][a-z]+-[A-Z]\w+", n) for n, _ in namen), namen
+    assert all(re.match(r"[A-Z]\w*: \[", p.strip()) for _, werte in namen for p in werte.split(",")), namen
+    for teil in ("`Verb-Nomen` mit einem englischen Verb von PowerShell", "nicht `alterBerechnen` oder `laden`",
+                 "„Name:“; im Fenster setzt ihn PowerShell", "unter `$HOME`, nie unter `src/`"):
+        assert teil in satz, teil
+
+
 # --- (2) Das Programm aus den Beispielen --------------------------------------------------------------------------------
 
 def _regeln(dateien):
@@ -408,6 +421,8 @@ FAKTEN = [
     ("fallen", "Eine Liste mit einem einzigen Eintrag 0 gilt als falsch", "if (@(0)) { 'wahr' } else { 'falsch' }",
      ["falsch"]),
     ("fallen", "250 Cent sind dann 2", "$cent = 250; [Math]::Round($cent / 100)", ["2"]),
+    ("eingaben", "Ohne `.Date` trägt heute die Uhrzeit, und ein Tag von heute liegt schon zurück.",
+     "[datetime]::Today -lt (Get-Date); (Get-Date).Date -eq [datetime]::Today", ["True", "True"]),
     ("fallen", "`return $i++`: Das liefert nichts", "function F { $i = 1; return $i++ }; @(F).Count", ["0"]),
 ]
 LAEUFER = r"""Set-StrictMode -Version Latest
@@ -467,6 +482,10 @@ NICHT_SO = [
      "function F([string]$Pfad) { Invoke-Expression \"git add $Pfad\" }", "PWSH09"),
     ("stil", "nicht `?`, `%`, `sort`", "logik", "function F($L) { return @($L | ? { $_ }) }", "PWSH05"),
     ("fallen", "`$null` steht links", "logik", "function F($W) { return $W -eq $null }", "PWSH07"),
+    ("eingaben", "Ohne `.Date` trägt heute die Uhrzeit", "logik",
+     "function F([datetime]$Heute = (Get-Date)) { return $Heute }", "PWSH24"),
+    ("menue", "`Read-Host 'Name:'`: Es erscheint `Name::`.", "oberflaeche", "function F { return Read-Host 'Name:' }",
+     "PWSH25"),
     ("fallen", "`if ($anzahl = 0)`", "logik", "function F($anzahl) { if ($anzahl = 0) { return 1 } }", "PWSH07"),
 ]
 

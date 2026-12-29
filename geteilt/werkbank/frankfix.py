@@ -822,7 +822,8 @@ def weg_reproducer(wurzel, hm):
             f"team/tools/beutebuch.py set {hm} \"{status}\", nimmst die Zeilen zu {hm} aus {pfad()} und committest "
             f"beides; B — so lassen. Zeigt er sich: A (empfohlen) — ein Frank-Fix mit neuem Test: In {pfad()} steht "
             f"statt der Zeilen zu {hm} eine Zeile Gemeldet: <dein Satz> und der Block des Funds mit Ort des Fixes, und "
-            f"{hm} kommt auf „überholt (neu als Frank-Fix, {Path(akte).stem})“; B — die nächste Kaskade.")
+            f"{hm} kommt auf „überholt (neu als Frank-Fix, {Path(akte).stem})“; B — die nächste Kaskade."
+            + handabnahme.probieren(wurzel))
 
 
 def _name(eintrag):
@@ -1079,4 +1080,4 @@ def diagramm_neu(wurzel, behoben):
     if bausteine.git(wurzel, "status", "--short", "--", diagramm.pfad()).strip():
         bausteine.committe(wurzel, [diagramm.pfad()], f"docs(plan): Diagramm nach dem Frank-Fix {', '.join(behoben)}")
     print(diagramm.zusammenfassung(erg))
-    print(f"Anzeigen: codium {diagramm.pfad()}, dann Strg+K V; zeig es dem Menschen.")
+    print(f"Anzeigen: {kitpfade.editor()} {diagramm.pfad()}, dann Strg+K V; zeig es dem Menschen.")

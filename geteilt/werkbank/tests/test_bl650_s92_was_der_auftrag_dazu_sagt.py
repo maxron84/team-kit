@@ -1,6 +1,8 @@
 """Kit-BL-650 (Welle S92): Was die Gegenprobe vom Auftrag zu lesen bekommt. Gliedert der Berater die Schnittstelle nach
 Überschriften je Datei, bekam sie den Punkt davor statt der Punkte darunter, und den Satz zum Ganzen bekam sie nie. So
-verwarf sie einen echten Fehler: Der Auftrag schreibe das Speichern an dieser Stelle nicht vor."""
+verwarf sie einen echten Fehler: Der Auftrag schreibe das Speichern an dieser Stelle nicht vor.
+
+Seit Welle S115 (Kit-BL-741) bekommt sie auch die Punkte, die keine Datei nennen, etwa was ein Menüpunkt tut."""
 import sys
 from pathlib import Path
 
@@ -173,3 +175,51 @@ def test_die_gegenprobe_bekommt_beides(lies):
     assert auftrag.startswith(f"Im Ganzen: {SATZ}\n\n### `{SEITE}`\nDie Seite zeigt:\n") and "speichere" not in auftrag
     text = sweep.anfrage_gegenprobe(lies.wurzel, "plans/fehlt.md", "### zeige: vergisst alles", {SEITE: code})
     assert text == "", "ohne Auftrag, ohne Aufrufer und ohne Gerufenes sah die Rolle schon alles"
+
+
+# --- Welle S115 (Kit-BL-741): was für das ganze Programm gilt --------------------------------------------------------
+
+LOESCHEN = "- **Löschen** fragt „Wirklich löschen? (ja/nein)“; bei „ja“ löscht es, sonst bleibt der Posten."
+NAMEN = "- Namen: jeder Text\n  außer einem leeren."
+MENUE = f"""## Schnittstelle
+
+**Dateien:**
+- `{SEITE}` — die Seite.
+- `{SPEICHER}` — das Speichern, in `src/daten/posten.json`.
+
+**Menüpunkte, was der Mensch liest und drückt:**
+{LOESCHEN}
+
+**Eingaben:**
+{NAMEN}
+
+---
+
+## Lage danach
+
+- Sonst nichts.
+"""
+
+
+def test_was_keine_datei_nennt_gilt_fuer_alle(lies):
+    lies(MENUE)
+    assert zusagen.ohne_datei(lies.wurzel, PLAN, 6000) == [LOESCHEN, NAMEN]
+    assert zusagen.ohne_datei(lies.wurzel, PLAN, len(LOESCHEN)) == [LOESCHEN], "nur ganze Punkte"
+    assert zusagen.ohne_datei(lies.wurzel, PLAN, len(NAMEN)) == [NAMEN], "ein kurzer passt noch"
+    lies(UEBERSCHRIFTEN)
+    assert zusagen.ohne_datei(lies.wurzel, PLAN, 6000) == ["- Alle Tests sind grün."], "sonst gehört alles einer Datei"
+
+
+def test_die_gegenprobe_liest_auch_was_fuer_alle_gilt(lies):
+    """Im Feld löschte das Programm schon bei „j“. Harry und Marv fanden es, und die Gegenprobe verwarf beide: Der
+    Auftrag lege nicht fest, dass nur „ja“ zählt."""
+    lies(MENUE)
+    code = "void zeige() {}\n"
+    text = sweep.anfrage_gegenprobe(lies.wurzel, PLAN, "### zeige: löscht bei j", {SEITE: code})
+    auftrag = text.split("=== WAS DER AUFTRAG DAZU SAGT ===\n")[1]
+    assert auftrag.startswith(f"Im Ganzen: {SATZ}\n\n- `{SEITE}` — die Seite."), auftrag
+    assert auftrag.endswith(f"\n\n{sweep.FUER_ALLE}\n{LOESCHEN}\n{NAMEN}\n") and SPEICHER not in auftrag, auftrag
+    lies("## Schnittstelle\n\n" + f"- `{SEITE}` " + "x" * 9000 + "\n" + "- lang " + "y" * 9000 + "\n" + LOESCHEN + "\n")
+    text = sweep.anfrage_gegenprobe(lies.wurzel, PLAN, "### zeige: löscht bei j", {SEITE: code})
+    auftrag = text.split("=== WAS DER AUFTRAG DAZU SAGT ===\n")[1]
+    assert len(auftrag) < sweep.GEGENPROBE_ZEICHEN + 400 and LOESCHEN in auftrag and "yyy" not in auftrag

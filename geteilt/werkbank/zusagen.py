@@ -269,6 +269,24 @@ def _punkte(wurzel, auftrag, texte, dateien):
     return raus
 
 
+def ohne_datei(wurzel, auftrag, zeichen):
+    """Die Punkte der Schnittstelle, die keine Datei des Produkts nennen, auch nicht in ihrer Überschrift, wörtlich und
+    ganz, zusammen höchstens zeichen lang: Sie gelten für jede. Im Feld stand dort je Menüpunkt, was er tut, „bei „ja“
+    löscht es, sonst bleibt der Eintrag“. Die Gegenprobe sah nur die Punkte mit einem Dateinamen und verwarf zweimal
+    einen echten Fund: Der Auftrag lege das nicht fest (Welle S115, Kit-BL-741)."""
+    src = re.escape(kitpfade.produktivcode().rstrip("/") or ".")
+    datei = re.compile(rf"(?<![\w./-]){src}/[\w./-]*\.[A-Za-z0-9]+")
+    raus, frei = [], zeichen
+    for kopf, punkte in _abschnitte((Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace")):
+        for p in punkte if not datei.search(kopf) else ():
+            # Eine fette Zeile zwischen zwei Listen und den Strich am Ende hängt _abschnitte an den Punkt davor.
+            p = re.sub(r"(?:\n+(?:\*\*[^\n]+\*\*:?|-{3,}))+\s*\Z", "", p)
+            if re.match(r"[-*+]\s", p) and not datei.search(p) and len(p) <= frei:
+                raus.append(p)
+                frei -= len(p) + 1
+    return raus
+
+
 def im_ganzen(wurzel, auftrag):
     """Der Satz aus der Zeile Auftrag im Kopf des Auftrags oder Plans, was der Mensch bekommt; leer ohne sie."""
     text = (Path(wurzel) / auftrag).read_text(encoding="utf-8", errors="replace")

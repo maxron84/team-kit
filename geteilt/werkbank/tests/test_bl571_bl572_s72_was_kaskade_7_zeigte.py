@@ -275,6 +275,8 @@ def test_briefing_und_howto_sagen_es():
         pytest.skip("Briefing und Howto liegen hier nicht (Installation des Projekts)")
     text = " ".join(briefing.read_text(encoding="utf-8").split())
     assert "Ein Wert darin ist ein Platzhalter: „Rang {i}. {name}: {punkte} Punkte“." in text
+    # Welle S115 (Kit-BL-741): „{name} wird {alter} am {TT.MM.JJJJ}.“, und das Programm zeigte den Tag der Geburt
+    assert "Der Platzhalter sagt, welcher Wert es ist: {naechster_tag}, nicht {TT.MM.JJJJ}." in text
     how = " ".join(howto.read_text(encoding="utf-8").split())
     assert "Hält derselbe Befehl dreimal hintereinander an, oder braucht der Berater eine Entscheidung von dir" in how
     assert "Der Code `print(f\"Rang {i}. {zeile[0]}: {zeile[1]} Punkte\")` passt also." in how

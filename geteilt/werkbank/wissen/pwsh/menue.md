@@ -65,7 +65,7 @@ function Show-Uebersicht {
 
 # Das Menü, bis der Mensch es beendet.
 function Start-Menue {
-    param([Parameter(Mandatory)][string]$Pfad, [datetime]$Heute = (Get-Date))
+    param([Parameter(Mandatory)][string]$Pfad, [datetime]$Heute = (Get-Date).Date)
     $fahrten = @(Read-Fahrten -Pfad $Pfad)
     while ($true) {
         Write-Host "`n1  Neue Fahrt`n2  Übersicht`n0  Ende"

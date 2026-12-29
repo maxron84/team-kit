@@ -7,7 +7,7 @@ DER ANLASS
     hinsieht: PowerShell prüft einen Befehl erst, wenn die Zeile läuft.
 
 WAS HIER GEPRUEFT WIRD
-    (1) Jede Regel (PWSH01 bis PWSH23) mit Code, der sie auslöst, und mit ähnlichem, der richtig ist.
+    (1) Jede Regel (PWSH01 bis PWSH25) mit Code, der sie auslöst, und mit ähnlichem, der richtig ist.
     (2) Die Meldung nennt den Ort und den Ausweg.
     (3) Die Lösungen der Probe und die eigenen Dateien des Kits haben keinen Befund.
     (4) Als Werkzeug: Zeilen wie ein anderer Prüfer, die Nachbarn aus dem Projekt, und guete.neue meldet nur, was neu
@@ -123,6 +123,14 @@ ROT = [
      'function Find-Eintrag([object[]]$Liste, [string]$Suche) { return @($Liste | Where-Object { $_.Name '
      '-match "^$Suche" }) }\n'),
     ("PWSH22", "logik", 'function Split-Text([string]$Text, [string]$Trenner) { return $Text -split $Trenner }\n'),
+    ("PWSH24", "", 'function F { param([datetime]$Heute = (Get-Date)) return $Heute }'),
+    ("PWSH24", "", 'function F { param([datetime]$Stichtag = [datetime]::Now) return $Stichtag }'),
+    ("PWSH24", "", '$heute = Get-Date'),
+    ("PWSH24", "", '[datetime]$datum = (Get-Date)'),
+    ("PWSH24", "", 'function F { param([datetime]$Heute) return $Heute }\nF -Heute (Get-Date)'),
+    ("PWSH25", "oberflaeche", "function F { return Read-Host 'Name:' }"),
+    ("PWSH25", "oberflaeche", 'function F($Was) { return (Read-Host "Menge von $Was: ").Trim() }'.replace("$Was:", "${Was}:")),
+    ("PWSH25", "", "$x = Read-Host -Prompt 'Name :'"),
 ]
 
 GRUEN = [
@@ -234,6 +242,10 @@ GRUEN = [
      '$Text.Contains($Wort) }\n'),
     ("logik", 'function Test-Muster([string]$Text, [string]$Muster) { return $Text -match $Muster }\n'),
     ("logik", "function Test-Datum([string]$Text) { return $Text -match '^\\d\\d\\.\\d\\d\\.\\d{4}$' }\n"),
+    ("", 'function F { param([datetime]$Heute = (Get-Date).Date) return $Heute }\n$heute = (Get-Date).Date\nF -Heute $heute'),
+    ("", "$jetzt = Get-Date\n$datum = Get-Date -Format 'yyyy-MM-dd'\n$tag = [datetime]::Today\n$auftrag = Get-Date"),
+    ("oberflaeche",
+     "function F { $n = Read-Host 'Name'; $m = Read-Host \"Menge ($n)\"; Write-Host 'Summe:'; return Read-Host }"),
 ]
 
 
@@ -264,7 +276,7 @@ def test_richtiger_code_hat_keinen_befund(berichte, ordner, code):
 
 def test_jede_regel_hat_ein_beispiel():
     genannt = {w for w in pwshguete.__doc__.split() if w.startswith("PWSH") and w[4:].isdigit()}
-    assert genannt == {r for r, _, _ in ROT} | {"PWSH16", "PWSH23"} and len(genannt) == 23
+    assert genannt == {r for r, _, _ in ROT} | {"PWSH16", "PWSH23"} and len(genannt) == 25
     quelle = (WERKBANK / "pwsh" / "pwshpruefer.ps1").read_text(encoding="utf-8")
     # PWSH23 prüft pwshguete.py: Es hängt am Ort der Datei
     assert all(f"'{r}'" in quelle for r in genannt - {"PWSH23"}), "was der Kopf nennt, prüft das Skript auch"

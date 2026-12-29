@@ -166,7 +166,8 @@ def test_die_vorgaben_fuer_powershell():
                  "das Programm ist eine eigene Stufe", "Erst logik/ und daten/, dann oberflaeche/"):
         assert teil in planer.SCHNITT_PWSH, teil
     for teil in (pwshteile.WAECHTER, "$null = $liste.Add($x)", "[int]::TryParse(", "-Encoding utf8NoBOM", "utf8NoBOM",
-                 "[System.ArgumentException]::new(", "[datetime]$Heute = (Get-Date)", "`„$name`“"):
+                 "[System.ArgumentException]::new(", "[datetime]$Heute = (Get-Date).Date", "`„$name`“",
+                 "Read-Host 'Name' zeigt „Name:“"):
         assert teil in planer.VORLAGE_PWSH, teil
     assert "Python" not in "".join(v[k] for k in ("schnitt", "vorlage", "fokus", "runde", "runde_frueher"))
 
@@ -312,6 +313,22 @@ def test_die_selbstpruefung_setzt_powershell_ein(tmp_path):
     assert satz is None or satz.startswith(f"{L}: Vorlage nicht einsetzbar"), satz
     assert selbstpruefung._zeichenketten("$t = \"Rang $i. $($s.Name)!\"", "pwsh") == ["Rang ", ". ", "!"]
     assert selbstpruefung.muster("$t = \"Rang $i. $($s.Name)!\"", "pwsh") == ["Rang <>. <>!"]
+
+
+def test_eine_frage_steht_im_code_ohne_ihren_doppelpunkt():
+    """In der ersten Kaskade verlangte der Auftrag die Frage „Name:“, und plan nahm nur Read-Host 'Name:' an. Im
+    Fenster stand dann „Name::“, denn den Doppelpunkt setzt PowerShell selbst."""
+    stuecke = [("zitat", "Name:"), ("zitat", "Geburtsdatum (TT.MM.JJJJ):"), ("zitat", "Menge von {name}:")]
+    code = ("$a = Read-Host 'Name'\n$b = (Read-Host 'Geburtsdatum (TT.MM.JJJJ)').Trim()\n"
+            "$c = Read-Host \"Menge von $name\"\n")
+    assert selbstpruefung.fehlende(stuecke, [code], "pwsh") == []
+    assert [s for _, s, _ in selbstpruefung.fehlende(stuecke, ["Write-Host 'Name'\n"], "pwsh")] == [
+        s for _, s in stuecke], "nur Read-Host setzt ihn"
+    ohne = "Ist es eine Frage von Read-Host, steht sie dort ohne den Doppelpunkt: Den setzt PowerShell."
+    satz = planer.wortlaut_fehler("Name:", "$a = Read-Host 'Nahme'\n", PS)
+    assert "deine Zeichenkette „Nahme:“" in satz and satz.endswith(ohne)
+    assert ohne not in planer.wortlaut_fehler("Name", "$a = Read-Host 'Nahme'\n", PS)
+    assert ohne not in planer.wortlaut_fehler("Name:", "a = input('Nahme')\n")
 
 
 def _auftrag(aendern=(), neu=(), aufgabe=""):

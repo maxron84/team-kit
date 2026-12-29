@@ -720,6 +720,37 @@ function Get-Bericht($Auftrag) {
         }
     }
 
+    # --- PWSH24: Ein Tag trägt keine Uhrzeit, sonst liegt heute schon zurück
+    $jetzt = '^[(\s]*(?:Get-Date|\[(?:System\.)?DateTime\]::Now)[)\s]*$'
+    $tage = [System.Collections.Generic.List[object]]::new()
+    foreach ($k in $baum.FindAll({ param($k) $k -is [ParameterAst] -or $k -is [AssignmentStatementAst] }, $true)) {
+        if ($k -is [ParameterAst]) { $tage.Add(@($k.Name.VariablePath.UserPath, $k.DefaultValue)) }
+        else {
+            $links = $k.Left -is [ConvertExpressionAst] ? $k.Left.Child : $k.Left
+            if ($links -is [VariableExpressionAst]) { $tage.Add(@($links.VariablePath.UserPath, $k.Right)) }
+        }
+    }
+    foreach ($b in $befehle) {
+        for ($i = 1; $i -lt $b.CommandElements.Count - 1; $i++) {
+            $k = $b.CommandElements[$i]
+            if ($k -is [CommandParameterAst] -and -not $k.Argument) { $tage.Add(@($k.ParameterName, $b.CommandElements[$i + 1])) }
+        }
+    }
+    foreach ($t in $tage) {
+        if ($t[0] -match '(?:Heute|Tag|Datum)$' -and $t[1] -and "$($t[1])" -match $jetzt) {
+            & $melde $t[1].Extent 'PWSH24' "$($t[0]) trägt so auch die Uhrzeit, und ein Tag von heute liegt schon zurück: schreib (Get-Date).Date; brauchst du die Uhrzeit, nenn es Jetzt"
+        }
+    }
+
+    # --- PWSH25: Den Doppelpunkt hinter der Frage setzt Read-Host selbst
+    foreach ($b in $befehle | Where-Object { $_.GetCommandName() -eq 'Read-Host' }) {
+        foreach ($k in $b.CommandElements | Select-Object -Skip 1) {
+            if (($k -is [StringConstantExpressionAst] -or $k -is [ExpandableStringExpressionAst]) -and $k.Value -match ':\s*$') {
+                & $melde $k.Extent 'PWSH25' 'Read-Host setzt den Doppelpunkt hinter die Frage selbst, sonst stehen zwei da: schreib die Frage ohne ihn'
+            }
+        }
+    }
+
     # --- PWSH14: ein Fragezeichen im Namen; PWSH15: Laden; PWSH16: der Kopf
     foreach ($k in $baum.FindAll({ param($k) $k -is [VariableExpressionAst] -and $k.VariablePath.UserPath -match '^\w+\?$' -and "$k" -notmatch '^\$\{' }, $true)) {
         $kurz = $k.VariablePath.UserPath.TrimEnd('?')

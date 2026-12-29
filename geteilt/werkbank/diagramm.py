@@ -549,6 +549,6 @@ def main(werte=None, wurzel=None):
     n = int(werte[0]) if werte else (max(zu) if zu else None)
     erg = schreiben(wurzel, n)
     print(zusammenfassung(erg))
-    print(f"Anzeigen: codium {pfad()}, dann Strg+K V." + ("" if erg.get("gleich") else
+    print(f"Anzeigen: {kitpfade.editor()} {pfad()}, dann Strg+K V." + ("" if erg.get("gleich") else
           f" Committen: git add {pfad()} && git commit -m \"docs(plan): Diagramm{f' nach Kaskade {n}' if n else ''}\""))
     return EXIT_OK

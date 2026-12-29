@@ -27,6 +27,7 @@ import pytest
 import consultant
 import diagramm
 import frankfix
+import kitpfade
 import stand
 from test_bl487_s43_handabnahme import _antworten, _kaskade
 from test_bl536_s58_das_diagramm import _commit, _schreibe
@@ -162,7 +163,7 @@ def test_nach_dem_frank_fix_schreibt_frankfix_das_diagramm(projekt, attrappen, c
     assert "Stand: auf Zuruf und dem Frank-Fix HM-8." in text and "fx8(" in text
     assert "docs(plan): Diagramm nach dem Frank-Fix HM-8" in _git(projekt, "log", "--format=%s")
     assert _git(projekt, "status", "--short") == ""
-    assert "Anzeigen: codium plans/diagramm.md, dann Strg+K V; zeig es dem Menschen." in aus
+    assert f"Anzeigen: {kitpfade.editor()} plans/diagramm.md, dann Strg+K V; zeig es dem Menschen." in aus
 
 
 def test_ohne_behobenen_fehler_kein_neues_diagramm(projekt, attrappen):

@@ -1096,6 +1096,11 @@ class Schale:
 # --- Verfuegbarkeit ----------------------------------------------------------
 
 
+# So schreibt der Installer DIESER Maschine den Weg zurueck zu einer abgewaehlten Bahn. Unter Windows stand bis BL-741
+# die Schreibweise der Bash-Bahn da, und install.ps1 kennt sie nicht.
+RUECKWEG = "-Update -BeideBahnen" if os.name == "nt" else "--update --beide-bahnen"
+
+
 def _fehlt_oder_abgewaehlt(bahn, datei):
     """Warum eine fehlende Bibliothek ZWEI verschiedene Lagen sein kann.
 
@@ -1114,8 +1119,9 @@ def _fehlt_oder_abgewaehlt(bahn, datei):
         # Kurz genug fuer die Zusammenfassungszeile: Sie steht neben einer Zahl
         # und wird ueberflogen, nicht studiert. Der Rueckweg gehoert trotzdem
         # hinein — ohne ihn liest sich die Abwahl wie eine Sackgasse.
-        return (f"in dieser Ablage abgewaehlt (--nur-{andere}) — "
-                f"--update --beide-bahnen holt sie zurueck")
+        # Ohne Gedankenstrich: Unter Windows schreibt Python in ein Rohr cp1252, und der Installer zeigte dort ein
+        # Fragezeichen (BL-741).
+        return f"in dieser Ablage abgewaehlt (--nur-{andere}); {RUECKWEG} holt sie zurueck"
     return f"{datei} fehlt in dieser Ablage"
 
 
@@ -1270,16 +1276,14 @@ def pytest_terminal_summary(terminalreporter):
     for bahn, stand in sorted(_QUOTE["fehlende_bahn"].items()):
         terminalreporter.write_line(
             f"  {bahn}-Bahn nicht installiert: {len(stand['faelle'])}  "
-            f"(vorhanden: {', '.join(sorted(stand['wo']))} — "
-            f"--update --beide-bahnen holt sie zurueck)")
+            f"(vorhanden: {', '.join(sorted(stand['wo']))}; {RUECKWEG} holt sie zurueck)")
     if _QUOTE["einbahnig"]:
         terminalreporter.write_line(
             f"  einbahnige Ablage          : nur "
-            f"{', '.join(sorted(_QUOTE['einbahnig']))} installiert — die "
+            f"{', '.join(sorted(_QUOTE['einbahnig']))} installiert, die "
             f"andere Bahn ist abgewaehlt")
         terminalreporter.write_line(
-            "                               (--update --beide-bahnen holt sie "
-            "zurueck)")
+            f"                               ({RUECKWEG} holt sie zurueck)")
 
 
 def schreibschutz_loesen(wurzel):

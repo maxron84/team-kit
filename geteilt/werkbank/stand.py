@@ -446,8 +446,9 @@ def vermutungen(wurzel, auftrag):
     return treffer
 
 
-def vermutung_satz(treffer, auftrag):
-    """Welle S44 (Kit-BL-489): der Satz zu den Vermutungen, auf die sich der Auftrag stützt; leer ohne."""
+def vermutung_satz(treffer, auftrag, probieren=""):
+    """Welle S44 (Kit-BL-489): der Satz zu den Vermutungen, auf die sich der Auftrag stützt; leer ohne. probieren ist
+    handabnahme.probieren (Welle S115): wie er in PowerShell eine Funktion aufruft."""
     if not treffer:
         return ""
     notizen = [n for n, _ in treffer if n]
@@ -457,7 +458,7 @@ def vermutung_satz(treffer, auftrag):
             + ". Bevor plan läuft, prüfst du sie" + (f" mit ihren Reproschritten ({'; '.join(wege)})" if wege else "")
             + f", in einem Ordner unter {kitpfade.WEGWERF}, mit Attrappen wie ein Test. Zeigt der Lauf schon das erwartete Verhalten, "
             "ist sie falsch: Leg dem Menschen als A vor, den Auftrag zurückzunehmen (werkbank.py verwerfen "
-            f"{auftrag}), keine Kaskade dafür (Kit-BL-489).")
+            f"{auftrag}), keine Kaskade dafür (Kit-BL-489).{probieren}")
 
 
 # Kit-BL-485 (Welle S42): Am Ende von Kaskade 7 gab der Berater dem Menschen einen Befehl zum Abtippen und zwei Fragen
@@ -1034,7 +1035,8 @@ def stand(wurzel):
                                                                       if neues[0] > 1 else "")
               + ": Ihre Abnahmetests sind gegen den heutigen Code grün" + (f" ({', '.join(namen)})" if namen else "")
               + ". Prüfen sie, was der Auftrag verlangt, steht das Verhalten schon (Kit-BL-488).")
-    vermutet = vermutung_satz(vermutungen(wurzel, pfade["auftrag"]), pfade["auftrag"]) if vor_dem_bau else ""
+    vermutet = (vermutung_satz(vermutungen(wurzel, pfade["auftrag"]), pfade["auftrag"], handabnahme.probieren(wurzel))
+                if vor_dem_bau else "")
     if vermutet:
         print(vermutet)
     vor_dem_closeout = da["sequenz"] and not da["fragen"] and not da["doc"] and im_plan and gebaut < im_plan
@@ -1178,7 +1180,7 @@ def stand(wurzel):
                         "<Notiz>, auf B kommt er in den Auftrag der nächsten Kaskade, auf C fährst du werkbank.py "
                         "frankfix --verwerfen <Notiz> (Kit-BL-552). Zeigt er sich nicht, fragst du nicht: Du fährst "
                         "werkbank.py frankfix --geprueft <Notiz> und sagst es dem Menschen in einem Satz "
-                        "(Kit-BL-561).")
+                        "(Kit-BL-561)." + handabnahme.probieren(wurzel))
     # Welle S81 (Kit-BL-589): auch, wenn der Auftrag der nächsten Kaskade liegt und ihr Plan noch nicht
     ordnung = ordnen_satz(wurzel, zwischen and (bool(da["doc"]) or not da["plan"]) and not fix_angelegt
                           and schritt == eigen)

@@ -46,6 +46,7 @@ import bausteine
 import bauauftrag
 import doppel as doppel_beweis  # Kit-BL-483; doppel heißt hier schon eine Funktion
 import frank
+import handabnahme
 import kitpfade
 import testanpassung
 import zusagen
@@ -877,7 +878,8 @@ def antwort_5(f):
         text = _notiz(name)
         if ungeprueft(text):  # Kit-BL-551: ungeprüft heißt nicht widerlegt
             schritte = reproschritte(text)
-            frage = (f"; Reproschritte: {kurz(schritte, 240)}" if schritte else "") + f". {UNGEPRUEFT_FRAGE}"
+            frage = ((f"; Reproschritte: {kurz(schritte, 240)}" if schritte else "")
+                     + f". {UNGEPRUEFT_FRAGE}{handabnahme.probieren(WURZEL)}")
         else:
             frage = f". {VERMUTUNG_FRAGE}"
         anderer = anderer_fund(ohne[0], buch) if ohne else ""
@@ -919,6 +921,25 @@ def ziel(text, titel, n):
         alt = f"{vorher[-1]}\n\nAntwort:"
         neu = f"{alt}\n<deine Antwort>"
     return (alt, neu) if text.count(alt) == 1 else None
+
+
+def ohne_ueberschrift(text, k):
+    """Welle S115 (Kit-BL-741): Fehlt in der Fragen-Datei die Überschrift der Frage k, zählt alles darunter zur Antwort
+    davor. Im Feld ersetzte der Berater eine Antwort samt ihrer Überschrift; fakten nannte sie weiter offen und zeigte
+    ihm die Stelle „unter „## 5. “. Der Satz dazu, mit old_text und new_text, wenn die Zeile „Antwort:“ noch dasteht
+    und es sie so nur einmal gibt; "" mit Überschrift."""
+    if re.search(rf"^## {k}\. .+$", text, re.M):
+        return ""
+    kopf = next(z for z in abschluss.fragen(0, "").split("\n") if z.startswith(f"## {k}. "))
+    satz = f"Die Überschrift „{kopf}“ fehlt in der Datei; ohne sie zählt Antwort {k} nicht (Kit-BL-741). "
+    m = re.search(r"^Antwort:.*(?:\n+.+)?", abschluss.antworten(text).get(k - 1, ""), re.M)
+    alt = m.group(0)[:80].rstrip() if m else ""
+    if not alt or text.replace("\r\n", "\n").count(alt) != 1:
+        return satz + ("Lies die Datei einmal und setz mit dem editor die Überschrift, eine leere Zeile und die Zeile "
+                       "„Antwort:“ vor den Text dieser Antwort.")
+    neu = f"{kopf}\n\n{alt}"
+    return satz + (f"Setz sie mit dem editor wieder davor: old_text {json.dumps(alt, ensure_ascii=False)}, new_text "
+                   f"{json.dumps(neu, ensure_ascii=False)}.")
 
 
 def teile_von(text, n=TEIL):
@@ -983,6 +1004,10 @@ def main(argv=None, wurzel=None):
     print(f"Fragen-Datei {rel(fragen)}: " + (f"offen Antwort {', '.join(map(str, offen))}" if offen
                                               else "alle Antworten stehen"))
     if len(argv) == 1 and kit_zeile(plan, fragen, text):
+        return 0
+    verloren = ohne_ueberschrift(text, offen[0]) if offen and len(argv) == 1 else ""
+    if verloren:
+        print(f"{verloren} Danach derselbe Aufruf: {aufruf()} {plan}")
         return 0
     k = int(argv[1]) if len(argv) >= 2 else (offen[0] if offen else None)
     teil = int(argv[2]) if len(argv) == 3 else 1

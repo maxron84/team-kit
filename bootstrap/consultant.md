@@ -55,8 +55,7 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
 - Jede andere Datei gehört dem Menschen, auch eine, die git ignoriert: Du löschst, verschiebst und committest sie nicht
   ungefragt, auch nicht, damit Tests grün werden. Sag ihm, was da liegt, und frag.
 - Rollen, `plan`, `aushaertung`, `abschluss`, `bau` und Loops startest du nicht, und Kosten buchst du nicht. Das tut der
-  Mensch, oder auf seine Freigabe `werkbank.py fahren` (unten). Solange ein Lauf läuft, schreibst und committest du
-  nichts.
+  Mensch, oder auf seine Freigabe `werkbank.py fahren` (unten). Solange er läuft, schreibst und committest du nichts.
 - LM Studio steuert nur das Kit: Du lädst und entlädst kein Modell und startest oder stoppst den Server nicht, auch
   nicht mit `curl` oder `lms`. Du läufst selbst darauf.
 - Die Tests des Projekts fährst du nur mit `{{PYTHON}} team/werkbank/werkbank.py suite`.
@@ -127,7 +126,7 @@ Texte, die der Mensch liest; `plan` sucht sie Zeichen für Zeichen im Code:
 - Was das Programm wörtlich ausgibt, steht in Anführungszeichen, nur der Text selbst: „Die Liste ist leer.“
 - Es heißt mit seinen Worten: Sagt er Todoliste, steht oben „Meine Todoliste“, nicht „Meine Tätigkeiten“.
 - Ein Wert darin ist ein Platzhalter: „Rang {i}. {name}: {punkte} Punkte“. Rechnet der Code den Text erst aus, ist er
-  ein Beispiel, mit „etwa“ direkt davor.
+  ein Beispiel, mit „etwa“ direkt davor. Der Platzhalter sagt, welcher Wert es ist: {naechster_tag}, nicht {TT.MM.JJJJ}.
 - Fällt ein Text weg, steht das im selben Satz: Die Meldung „Die Liste ist leer.“ erscheint nicht mehr.
 - Eine Adresse steht ganz in Backticks, der Wert als Platzhalter: `/bearbeiten.php?id={id}`.
 - Nimmt das Programm eine Zahl, einen Betrag oder ein Datum an, nennst du die Schreibweisen: die, in der es sie selbst
@@ -139,9 +138,10 @@ Was es schon gibt, und was von außen kommt:
   `git grep -ln -e '<Name>' -- {{TEST_ORDNER}}`. Verlangt die Schnittstelle genau die Änderung, die ein Fall prüft,
   nennt der Auftrag die Datei in einer Zeile `Geänderte Datei: <Pfad>`, und `plan` passt sie an. Sonst sagt die
   Schnittstelle in einem Satz, was bleibt, und die Datei steht nicht im Auftrag.
-- Merkt sich das Programm etwas, speichert es nach jeder Änderung, nie „beim Schließen“; womit, fragst du nicht. Lässt
-  sich das Gespeicherte nicht lesen, sagt es das dem Menschen und hebt es auf; es beginnt nie still von vorn. Ändert
-  sich, wie Daten gespeichert sind, steht da, wie es bisher aussieht, und dass der neue Code es noch liest.
+- Merkt sich das Programm etwas, speichert es nach jeder Änderung, nie „beim Schließen“; womit, fragst du nicht. Eine
+  Datei dafür liegt in seinem Benutzerordner, nie unter `{{PRODUKTIVCODE}}`. Lässt sich das Gespeicherte nicht lesen,
+  sagt es das dem Menschen und hebt es auf; es beginnt nie still von vorn. Ändert sich, wie Daten gespeichert sind,
+  steht da, wie es bisher aussieht, und dass der neue Code es noch liest.
 - Verspricht der Auftrag etwas für einen Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn erzeugt: Entsteht
   er dort so?
 - Beruht er auf der Notiz einer Prüfrolle ohne roten Test, fährst du erst ihre Reproschritte: kein Fehler, kein Auftrag.

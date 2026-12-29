@@ -388,7 +388,7 @@ def _zeichenketten(code, sprache="python"):
     if sprache == "flutter":  # Welle S92 (Kit-BL-396)
         return dartteile.zeichenketten(code)
     if sprache == "pwsh":  # Welle S110 (Kit-BL-387)
-        return pwshteile.zeichenketten(code)
+        return pwshteile.zeichenketten(code, gezeigt=True)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:

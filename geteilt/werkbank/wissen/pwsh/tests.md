@@ -8,7 +8,8 @@
   `rufe(EINGABE, "ConvertTo-Tag", "", Heute="2026-12-24")`; ein Schalter ist `HinUndZurueck=True`. Zurück kommen Zahl,
   Text, `True`, `None`; ein Objekt und eine Hashtable als dict, ein Datum als Text `"2026-12-24T00:00:00"`.
 - Eine Liste holt `liste(…)`: Dann ist auch ein einzelner Eintrag eine Liste und keiner die leere.
-- `objekt(Tag="2026-12-24", Meter=900)` ist als Argument ein `[pscustomobject]`, ein dict eine Hashtable.
+- `objekt(Tag="2026-12-24", Meter=900)` ist als Argument ein `[pscustomobject]`, ein dict eine Hashtable. Braucht der
+  Code dort ein `[datetime]`, gibt der Test `date(2026, 12, 24)` mit (`from datetime import date`).
 - Wirft der Code, kommt `PwshFehler` mit „Art: Meldung“, die Art ohne Namensraum:
   `match="ArgumentException: Keine Zahl"`.
 - `bediene(datei, funktion, …, eingabe=[…])` gibt jedem `Read-Host` die nächste Antwort. `lauf.ausgabe` ist alles, was

@@ -11,6 +11,11 @@ Fahrtenbuch: das Programm `fahrtenbuch.ps1`, `logik/fahrten.ps1`, `logik/eingabe
 `logik/erstattung.ps1`, `logik/auswahl.ps1`, `logik/tage.ps1`, `daten/fahrten.ps1`, `daten/ausfuhr.ps1`,
 `daten/sicherung.ps1`, `oberflaeche/menue.ps1` und die Tests.
 
+Für die Schnittstelle eines Auftrags: Funktionen heißen `Verb-Nomen` mit einem englischen Verb von PowerShell, ihre
+Parameter beginnen groß: `Get-Alter(Geboren: [datetime], Heute: [datetime]): [int]`, `Read-Fahrten(Pfad: [string])`,
+`Save-Fahrten(Pfad: [string], Fahrten: [object[]])`, nicht `alterBerechnen` oder `laden`. Eine Frage steht mit ihrem
+Doppelpunkt da, „Name:“; im Fenster setzt ihn PowerShell. Die Daten liegen unter `$HOME`, nie unter `src/`.
+
 | Thema | Stichworte | Datei |
 |---|---|---|
 | Gerüst: Ordner, Dateien und Start | Gerüst, Ordner, Programm, Start, startet, Wächter, param, Argument, Angabe, Exit-Code, laden, PSScriptRoot | `geruest.md` |

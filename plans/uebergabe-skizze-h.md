@@ -1153,7 +1153,7 @@ der Owner entscheidet, ob sie dorthin sollen.
 
 ### S109: Die Probe für PowerShell
 
-`BL-387`, der erste Schritt; der Eintrag bleibt offen, bis das Kit PowerShell kann. Wie vor jeder Sprache (`BL-394`)
+`BL-387`, der erste Schritt; der Rest kam mit S110 bis S115. Wie vor jeder Sprache (`BL-394`)
 zeigt erst eine Probe, ob das lokale Modell sie trägt. Zwölf Aufgaben liegen unter `geteilt/werkbank/proben/pwsh/`:
 Rechnen, Text, eine Klasse, JSON, die Pipeline, ein Programm mit Argumenten und Exit-Code, einen Test schreiben, einen
 Fehler beheben, und vier aus dem Gebiet, in dem PowerShell zum ersten Mal im Ernst fährt (`BL-636`): eine
@@ -1194,8 +1194,8 @@ Farbbefehlen für das Terminal. Seitdem läuft eine Prüfung in PowerShell mit `
 
 ### S110 bis S114: Das Kit lernt PowerShell
 
-`BL-387`; der Eintrag bleibt offen, bis eine Kaskade mit dem echten Modell gelaufen ist. Gebaut am 2026-12-29 auf der
-Windows-Maschine, in der Reihenfolge von JavaScript, PHP und Flutter:
+`BL-387`, im Archiv. Gebaut am 2026-12-29 auf der Windows-Maschine, in der Reihenfolge von JavaScript, PHP und Flutter;
+die erste Kaskade mit dem echten Modell steht unter S115.
 
 | Welle | Was dazukam |
 |---|---|
@@ -1243,6 +1243,58 @@ der Berater zählt darum selbst mit.
 und Dart fehlen dort), in 13 Minuten; ohne Git Bash 5749 grün, danach fünf angepasst, die den alten Stand festhielten,
 in 6 Minuten. Die Tests rund um beide Installer 250 grün. Der ganze Selbsttest und eine Kaskade mit dem echten Modell
 stehen beim Windows-Nachweis, sobald sie gelaufen sind.
+
+### S115: Was die erste Kaskade in PowerShell zeigte
+
+`BL-741`, im Archiv. Gleich nach S114 baute das lokale Modell in einem frisch eingerichteten Projekt unter Windows ein
+Programm, das sich Geburtstage merkt und den nächsten nennt. Der Berater führte das Gespräch und fuhr jeden Lauf selbst.
+
+| | Kaskade 1, 2026-12-29 |
+|---|---|
+| Vom ersten Satz bis zur Handabnahme | 47 min, davon 38 min Läufe des Modells |
+| Auftrag | eintragen, auflisten, den nächsten Geburtstag mit Alter zeigen, löschen; bleibt gespeichert |
+| Plan | 15 min, 4 Stufen, jeder Schritt im ersten Versuch, Exit 0 |
+| Bau | 2 min 46 s, jede Stufe im ersten Versuch |
+| Harry und Marv | 17 min 25 s, zwei echte Fehler; einen dritten verwarf die Gegenprobe zu Unrecht (Punkt 1), ein vierter war falsch und fiel weg, weil kein Test ihn zeigen konnte |
+| Frank | 1 min 38 s, beide im ersten Versuch |
+| Tests am Ende | 28, alle grün |
+| Strom | 0,28 kWh |
+
+**Was danach am Kit besser ist.** Der Bau selbst hielt an keiner Stelle. Beim Lesen des Codes und beim Ausprobieren
+fiel auf:
+
+1. **Die Gegenprobe verwarf vier richtige Meldungen.** Zwei galten dem Absturz bei einem Geburtstag am 29. Februar: Der
+   Start des Programms fange den Fehler und zeige eine Meldung. So einen letzten Fänger hat in PowerShell jedes
+   Programm, denn die Karte schreibt ihn vor. Jetzt steht in der Frage, was abgefangen heißt: Der Mensch kann danach
+   weiterarbeiten. Die zwei anderen galten dem Löschen, das schon bei `j` geschah: Der Auftrag lege nicht fest, dass nur
+   „ja“ zählt. Er tat es, aber die Gegenprobe bekam aus ihm nur die Sätze mit einem Dateinamen, und was ein Menüpunkt
+   tut, stand in einem ohne. Den bekommt sie jetzt auch. **Gemessen** an denselben vier Meldungen, je viermal: vorher
+   ließ sie 7 von 16 durch, jetzt 16 von 16; drei falsche weist sie weiter ab, 12 von 12 Mal. Beides gilt für jede Sprache.
+2. **„Heute“ trug die Uhrzeit.** Karte und Vorgabe schrieben `$Heute = (Get-Date)`; wer heute Geburtstag hat, war damit
+   schon vorbei. Harry fand es. Jetzt steht dort `(Get-Date).Date`, und eine Regel im Bau findet das andere (`PWSH24`).
+3. **Die Fragen hießen `Name::`.** Der Auftrag verlangt „Name:“, der Abgleich im Plan verlangte dieselben Zeichen im
+   Code, und `Read-Host` setzt den Doppelpunkt noch einmal. Der Abgleich liest eine Frage jetzt so, wie der Mensch sie
+   sieht, und eine Regel findet den doppelten (`PWSH25`).
+4. **Die Brücke kannte kein Datum.** In einem Objekt kam `date(2026, 12, 24)` nicht an, und ein Text, der wie ein
+   Zeitpunkt aussieht, kam als Datum in amerikanischer Schreibweise an. Beides geht jetzt.
+5. **Der Berater nannte Funktionen `alterBerechnen` und `laden`** und legte die Daten unter `src/daten/` ab. Der Index der
+   Karten, den er für die Schnittstelle liest, sagt jetzt, wie sie heißen; sein Leittext sagt für jede Sprache, dass
+   Daten in den Ordner des Menschen gehören. Und ein Platzhalter nennt den Wert: Aus „am {TT.MM.JJJJ}“ wurde der Tag
+   der Geburt statt des nächsten Geburtstags.
+6. **Harry und die Gegenprobe glaubten, eine leere Liste lande als `null` in der Datei.** Es steht jetzt bei den Sätzen,
+   die beide zur Sprache bekommen; ein Test fährt ihn in PowerShell nach.
+7. **Eine Probe von einer Zeile kostete den Berater fünf Anläufe.** Er sollte eine Vermutung selbst ausprobieren und
+   schrieb `pwsh -Command "…$r…"`; in Anführungszeichen setzt sein eigenes Terminal `$r` ein, bevor `pwsh` es liest. Wo
+   das Kit ihn etwas ausprobieren lässt, steht in PowerShell jetzt der Aufruf dabei.
+8. **Eine Antwort zählte nicht, und niemand sagte ihm, warum.** Er hatte sie samt ihrer Überschrift ersetzt. `fakten.py`
+   nennt jetzt die fehlende Überschrift und die Stelle für den Editor.
+9. **Das Kit nannte `codium`, wo es nur VS Code gibt.** Es nennt jetzt den Editor der Maschine. Nur der Schluss des
+   Installers sagt weiter `codium`; das Howto übersetzt es in seiner Tabelle.
+10. **Der Installer zeigte am Ende seiner Tests ein kaputtes Zeichen** und nannte einen Schalter, den es unter Windows
+    nicht gibt.
+
+**Nur gesehen, nicht geändert.** Der Berater schrieb „geburtsstage“ und „(ja/nee)“ in den Auftrag, und so heißen jetzt
+die Dateien; das Menü ist eine lange Funktion statt einer je Punkt. Beides stört im Gebrauch nicht.
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
@@ -5832,9 +5884,8 @@ liest ein JSON-Objekt mit `cancel`, `contextModification` und
 `errorMessage`; Hooks sind ab Werk an. Eine frische Installation mit
 `--lokal` legt die drei Hooks ausführbar ab, und der Hook antwortet ohne
 Berater mit dem Satz. Im Feld ist er noch nicht gesehen: Ob Cline den Satz
-so zeigt, wie er gemeint ist, zeigt erst das Update. Offen: Unter Windows
-erwartet Cline `<Ereignis>.ps1`, die legt die pwsh-Bahn noch nicht an
-(`BL-387`).
+so zeigt, wie er gemeint ist, zeigt erst das Update. Unter Windows erwartet
+Cline `<Ereignis>.ps1`; die legt die pwsh-Bahn seit `BL-387` an.
 
 **Nachweis S26:** `test_bl446_s26_hook_berater.py` (sechs Fälle; in einer
 Installation laufen drei, die anderen brauchen die Kit-Ablage). Gegenprobe:

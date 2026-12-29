@@ -2246,7 +2246,10 @@ VORLAGE_PWSH = ("Du bist der Architekt eines PowerShell-Projekts und schreibst d
                 "- $null steht links ($null -eq $wert). Verglichen wird mit -eq, -gt und -lt, groß und klein sind dabei "
                 "gleich; unterscheiden tut -ceq. Ein Wort in einem Text findet $text.Contains($wort), nicht -match.\n"
                 "- Was ein Test festlegen muss (das heutige Datum, Zufall), ist ein Parameter mit einer Vorgabe: "
-                "[datetime]$Heute = (Get-Date).\n"
+                "[datetime]$Heute = (Get-Date).Date. Ohne .Date trägt heute die Uhrzeit, und ein Tag von heute liegt "
+                "schon zurück.\n"
+                "- Read-Host 'Name' zeigt „Name:“: Den Doppelpunkt setzt PowerShell. Verlangt der Auftrag die Frage "
+                "„Name:“, steht sie im Code ohne ihn.\n"
                 "- Namen, Parameter, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen. Namen im "
                 "Code ohne Umlaute und ß, Texte für den Menschen mit ihnen.\n"
                 "- Jeder Befehl steht mit seinem ganzen Namen da (Where-Object, nicht ?), nie Invoke-Expression. Ein "
@@ -4023,6 +4026,8 @@ def wortlaut_fehler(stueck, code, sprache=PY):
                 else "Deine Vorlage hat keine Zeichenkette.")
     platz = (" Jeder Platzhalter darin, {…} oder <…>, steht für einen Wert, etwa in einer f-Zeichenkette; der Text "
              "drumherum steht Zeichen für Zeichen da." if selbstpruefung.PLATZHALTER.search(stueck) else "")
+    if sprache.name == "pwsh" and stueck.endswith(":"):
+        platz += " Ist es eine Frage von Read-Host, steht sie dort ohne den Doppelpunkt: Den setzt PowerShell."
     return (f"Text aus der Schnittstelle fehlt Zeichen für Zeichen: \u201e{stueck}\u201c. {naechste} Schreib das "
             f"Stück als eine zusammenhängende Zeichenkette, nicht aus Teilen zusammengesetzt.{platz}")  # S72
 

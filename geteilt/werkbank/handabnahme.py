@@ -150,6 +150,12 @@ FUNKTION_PWSH = ("   Ein Programm zum Starten gibt es noch nicht (direkt unter {
                  "außen und ' um einen Text darin, ohne $. Datei, Funktion und Werte nimmst du aus der Schnittstelle "
                  "oben, nie geraten; was er sehen soll, ist die Ausgabe, bei einer falschen Eingabe die Meldung in Rot. "
                  "Höchstens {zeichen} Zeichen je Befehl. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
+# Welle S115 (Kit-BL-741): Im Feld probierte der Berater eine Vermutung selbst aus und brauchte fünf Anläufe. In "…"
+# setzt sein Terminal jedes $ selbst ein, und pwsh bekam „; | Format-List“. In geschweiften Klammern kommt der Satz in
+# PowerShell an, wie er dasteht, in Bash in einfachen Anführungszeichen.
+PROBIEREN_PWSH = (" Eine Funktion in PowerShell probierst du in einem Aufruf aus, zwischen {vorn} und {hinten}, nie in \"…\", "
+                  "denn dort setzt dein Terminal jedes $ ein, bevor pwsh es liest: pwsh -NoProfile -Command {vorn} . "
+                  "./{ordner}/logik/<datei>.ps1; <Funktion> -<Parameter> <Wert> {hinten} (Kit-BL-741).")
 
 
 # Welle S98 (Kit-BL-692): Im Feld fragte der Mensch Claude nach einem virtuellen Handy, denn der Berater hatte in der
@@ -181,6 +187,15 @@ def programme(wurzel):
     src = Path(wurzel) / kitpfade.produktivcode()
     return [p.relative_to(wurzel).as_posix() for p in sorted(src.glob("*.ps1"))
             if p.is_file() and not pwshteile.tut_nichts(_lesen(p))]
+
+
+def probieren(wurzel):
+    """Wie der Berater selbst eine Funktion des Projekts aufruft, um etwas auszuprobieren: in PowerShell ein Satz mit
+    Leerzeichen davor, in jeder anderen Sprache nichts (Welle S115, Kit-BL-741)."""
+    if wege.stack_oder_python(wurzel) != "pwsh":
+        return ""
+    vorn, hinten = "{}" if os.name == "nt" else "''"
+    return PROBIEREN_PWSH.format(vorn=vorn, hinten=hinten, ordner=kitpfade.produktivcode().rstrip("/") or ".")
 
 
 def seite(wurzel):
@@ -569,7 +584,7 @@ def _noch_keine_app(wurzel, h):
     print(f"1. Committen: git add {h['datei']} {diagramm.pfad()} && git commit -m \"docs(plan): Handabnahme nach "
           f"Kaskade {h['n']}\"")
     print("2. Sag dem Menschen in einem Satz, dass noch nichts zu sehen ist und warum. Zeig ihm, was gebaut ist: "
-          f"codium {diagramm.pfad()}, dann Strg+K V; grün ist, was neu ist.")
+          f"{kitpfade.editor()} {diagramm.pfad()}, dann Strg+K V; grün ist, was neu ist.")
     print(f"3. Schlag ihm als A vor, dass die nächste Kaskade die App startbar macht ({start} und eine erste Seite, "
           "die zeigt, was es schon gibt): Dann sieht und bedient er sie.")
     return EXIT_OK
@@ -683,8 +698,8 @@ def main(werte=None, wurzel=None):
     print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
     print("Nimm dafür ein eigenes Terminal im Ordner des Projekts; das Terminal des Beraters lässt du laufen.")
     print("(die Schritte)")
-    print(f"**So sieht dein Programm jetzt aus:** codium {diagramm.pfad()}, dann Strg+K V. Grün ist, was neu ist: "
-          "(das Neue aus dem Diagramm, in Worten)")
+    print(f"**So sieht dein Programm jetzt aus:** {kitpfade.editor()} {diagramm.pfad()}, dann Strg+K V. Grün ist, was "
+          "neu ist: (das Neue aus dem Diagramm, in Worten)")
     print("**Wie war es?**")
     for a in ANTWORTEN:
         print(f"- {a}")

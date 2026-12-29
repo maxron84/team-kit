@@ -275,10 +275,22 @@ def test_was_ausserhalb_der_genannten_teile_geaendert_wurde():
     ("$t = @'\nerste\nzweite\n'@", ["erste\nzweite"], ["erste zweite"]), ("$t = @\"\n$n da\n\"@", [" da"], ["<> da"]),
     ("# 'kein Text'\n$t = 1", [], []), ("$t = \"$a:$b\"", [":"], ["<>:<>"]),
     ("$t = \"$script:n Tage\"", [" Tage"], ["<> Tage"]),
+    # Hinter eine Frage setzt Read-Host selbst einen Doppelpunkt, und so liest ihn der Mensch (die erste Kaskade)
+    ("$n = Read-Host 'Name'", ["Name:"], ["Name:"]), ("$n = (Read-Host 'Name:').Trim()", ["Name:"], ["Name:"]),
+    ("$n = Read-Host -Prompt \"Menge von $x\"", ["Menge von ", ":"], ["Menge von <>:"]),
+    ("$n = read-host -MaskInput \"Wort ($x)\"", ["Wort (", "):"], ["Wort (<>):"]),
+    ("$n = Read-Host ('Menge {0}' -f $x)", ["Menge {0}:"], ["Menge <>:"]),
+    ("Read-Host; Write-Host 'Name'", ["Name"], ["Name"]), ("Read-Hostx 'Name'", ["Name"], ["Name"]),
 ])
 def test_die_texte_eines_codes(code, texte, muster):
-    assert pwshteile.zeichenketten(code) == texte
+    assert pwshteile.zeichenketten(code, gezeigt=True) == texte
     assert pwshteile.muster(code) == muster
+    if "read-host" not in code.lower():
+        assert pwshteile.zeichenketten(code) == texte
+
+
+def test_im_code_selbst_steht_die_frage_ohne_doppelpunkt():
+    assert pwshteile.zeichenketten("$n = Read-Host 'Name'") == ["Name"], "nur der Mensch liest ihn"
 
 
 def test_die_maske_ist_gleich_lang_und_zeigt_nur_code():

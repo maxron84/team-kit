@@ -55,11 +55,14 @@ $global:__Bruecke.fertig = $true
 '@
 
 function ConvertFrom-Auftrag($Wert) {
-    # Ein Wert aus JSON für PowerShell: {"$zahl": "NaN"} und {"$objekt": {…}} aufgelöst, Listen als Array
+    # Ein Wert aus JSON für PowerShell: {"$zahl": "NaN"}, {"$datum": …}, {"$text": […]} und {"$objekt": {…}} aufgelöst,
+    # Listen als Array
     if ($Wert -is [System.Collections.IDictionary]) {
         if ($Wert.Count -eq 1 -and $Wert.Contains('$zahl')) {
             return @{ NaN = [double]::NaN; INF = [double]::PositiveInfinity; '-INF' = [double]::NegativeInfinity }[$Wert['$zahl']]
         }
+        if ($Wert.Count -eq 1 -and $Wert.Contains('$datum')) { return [datetime]$Wert['$datum'] }
+        if ($Wert.Count -eq 1 -and $Wert.Contains('$text')) { return -join $Wert['$text'] }
         if ($Wert.Count -eq 1 -and $Wert.Contains('$objekt')) {
             $felder = [ordered]@{}
             foreach ($k in $Wert['$objekt'].Keys) { $felder[$k] = ConvertFrom-Auftrag $Wert['$objekt'][$k] }
@@ -157,13 +160,16 @@ function Set-Umgebung($Soll) {
     foreach ($n in @($ist.Keys)) {
         if (-not $Soll.Contains($n) -and $n -notin 'NO_COLOR', 'POWERSHELL_TELEMETRY_OPTOUT', 'POWERSHELL_UPDATECHECK', 'PSModulePath') { [System.Environment]::SetEnvironmentVariable($n, [NullString]::Value) }  # $null legte sie leer an
     }
-    foreach ($n in $Soll.Keys) { if ("$($ist[$n])" -cne $Soll[$n] -and $n -ne 'PSModulePath') { [System.Environment]::SetEnvironmentVariable($n, $Soll[$n]) } }
+    foreach ($n in $Soll.Keys) {
+        $wert = if ($Soll[$n] -is [string]) { $Soll[$n] } else { ConvertFrom-Auftrag $Soll[$n] }
+        if ("$($ist[$n])" -cne $wert -and $n -ne 'PSModulePath') { [System.Environment]::SetEnvironmentVariable($n, $wert) }
+    }
 }
 
 function Invoke-Auftrag($Auftrag) {
     $stand = @{
         datei = $Auftrag.datei; funktion = $Auftrag.funktion; werte = @(); schalter = @{}; rohr = $null; laden = @(); wert = @()
-        fertig = $false; schritt = 'laden'; leer = $false; fehlt = $null; eingabe = [System.Collections.Generic.Queue[string]]::new([string[]]@($Auftrag.eingabe))
+        fertig = $false; schritt = 'laden'; leer = $false; fehlt = $null; eingabe = [System.Collections.Generic.Queue[string]]::new([string[]](ConvertFrom-Auftrag $Auftrag.eingabe))
     }
     $werte = ConvertFrom-Auftrag $Auftrag.werte
     if ($null -ne $werte) { $stand.werte = $werte }
@@ -221,7 +227,7 @@ function Start-Programm($Auftrag) {
     # Das ganze Programm als eigener Prozess an der Konsole dieser Brücke (ohne Fenster). Sie steht auf UTF-8: Sonst käme
     # unter Windows ein „ oder ∧, das der Mensch im Terminal richtig sieht, im Rohr als ? an
     $start = [System.Diagnostics.ProcessStartInfo]::new($Auftrag.pwsh)
-    foreach ($a in @('-NoLogo', '-NoProfile', '-File', $Auftrag.datei) + @($Auftrag.werte)) { $start.ArgumentList.Add("$a") }
+    foreach ($a in @('-NoLogo', '-NoProfile', '-File', $Auftrag.datei) + (ConvertFrom-Auftrag $Auftrag.werte)) { $start.ArgumentList.Add("$a") }
     Set-Umgebung $Auftrag.umgebung
     $start.WorkingDirectory = $Auftrag.ordner
     $start.RedirectStandardInput = $true
@@ -235,7 +241,7 @@ function Start-Programm($Auftrag) {
         $aus = $lauf.StandardOutput.ReadToEndAsync()
         $fehler = $lauf.StandardError.ReadToEndAsync()
         try {
-            $lauf.StandardInput.Write([string]$Auftrag.eingabe)
+            $lauf.StandardInput.Write([string](ConvertFrom-Auftrag $Auftrag.eingabe))
             $lauf.StandardInput.Close()
         } catch [System.IO.IOException] {
             $null = $lauf.WaitForExit(1000)  # Das Programm endete, bevor es alles las; sein Code sagt mehr

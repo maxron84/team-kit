@@ -554,7 +554,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         JSON, die Cline zeigt, und einmal je Ordner dieselbe Zeile im Terminal; nichts geht weiter."""
         wurzel = os.path.realpath(self.wurzel)
         text = (f"Cline ist in {ordner} offen, der Berater gehört aber zu {wurzel}. Öffne in VSCodium oder VS Code "
-                f"den Ordner {wurzel} (etwa: codium {wurzel}) und beginne dort in Cline eine neue Aufgabe.")
+                f"den Ordner {wurzel} (etwa: {kitpfade.editor()} {wurzel}) und beginne dort in Cline eine neue Aufgabe.")
         with self.sperre:
             neu = ordner not in self.gemeldet
             self.gemeldet.add(ordner)

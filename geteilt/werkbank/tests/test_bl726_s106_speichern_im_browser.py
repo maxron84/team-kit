@@ -163,5 +163,7 @@ def test_der_berater_sagt_was_mit_unlesbarem_geschieht():
     text = BRIEFING.read_text(encoding="utf-8")
     assert ("Lässt sich das Gespeicherte nicht lesen, sagt es das dem Menschen und hebt es auf; es beginnt nie still "
             "von vorn.") in " ".join(text.split())
+    # In der ersten Kaskade in PowerShell lagen die Geburtstage der Freunde unter src/ (Welle S115, Kit-BL-741)
+    assert "Eine Datei dafür liegt in seinem Benutzerordner, nie unter `{{PRODUKTIVCODE}}`." in " ".join(text.split())
     # für jede Sprache, nicht nur im Teil für Flutter
     assert text.index("es beginnt nie still von vorn") < text.index("Nur für eine App in Flutter:")

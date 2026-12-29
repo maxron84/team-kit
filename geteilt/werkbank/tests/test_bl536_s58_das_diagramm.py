@@ -25,6 +25,7 @@ import pytest
 
 import diagramm
 import handabnahme
+import kitpfade
 from test_bl487_s43_handabnahme import _kaskade
 
 WERKBANK = Path(__file__).resolve().parents[1]
@@ -246,7 +247,7 @@ def test_das_verb_schreibt_und_nennt_den_befehl_zum_anzeigen(git_repo, capsys):
     assert diagramm.main([], git_repo) == 0
     aus = capsys.readouterr().out
     assert "Diagramm: plans/diagramm.md — eben geschrieben, das erste Diagramm (Kit-BL-536)." in aus
-    assert "Anzeigen: codium plans/diagramm.md, dann Strg+K V." in aus
+    assert f"Anzeigen: {kitpfade.editor()} plans/diagramm.md, dann Strg+K V." in aus
     for falsch in (["x"], ["1", "2"]):
         assert diagramm.main(falsch, git_repo) == 2
     r = subprocess.run([sys.executable, str(WERKBANK / "werkbank.py"), "diagramm"], cwd=git_repo,
@@ -260,7 +261,7 @@ def test_die_handabnahme_schreibt_das_diagramm_und_legt_es_vor(git_repo, capsys)
     aus = capsys.readouterr().out
     vorher, nachher = aus.split("So gehst du vor:", 1)
     assert "Diagramm: plans/diagramm.md — eben geschrieben, das erste Diagramm (Kit-BL-536)." in vorher
-    assert "**So sieht dein Programm jetzt aus:** codium plans/diagramm.md, dann Strg+K V." in nachher
+    assert f"**So sieht dein Programm jetzt aus:** {kitpfade.editor()} plans/diagramm.md, dann Strg+K V." in nachher
     assert "   Das Diagramm gehört in denselben Commit: vorher git add plans/diagramm.md (Kit-BL-536)." in nachher
     assert (git_repo / "plans" / "diagramm.md").is_file()
 

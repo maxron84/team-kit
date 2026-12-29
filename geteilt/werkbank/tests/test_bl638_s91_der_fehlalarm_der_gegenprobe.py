@@ -88,7 +88,9 @@ BELEGE = {
         "'A' -eq 'a' -and @('A') -contains 'a' -and 'xA' -match 'a' -and @{ A = 1 }['a'] -eq 1 -and -not ('A' -ceq 'a') "
         "-and -not (@('A') -ccontains 'a') -and -not ('xA' -cmatch 'a')",
         "'10' -lt '9' -and (('9', '10' | Sort-Object) -join ' ') -eq '10 9'",
-        "[int]2.5 -eq 2 -and [Math]::Round(2.5) -eq 2 -and [Math]::Round(3.5) -eq 4"],
+        "[int]2.5 -eq 2 -and [Math]::Round(2.5) -eq 2 -and [Math]::Round(3.5) -eq 4",
+        "(ConvertTo-Json -InputObject @()) -eq '[]' -and @(ConvertFrom-Json -InputObject '[]').Count -eq 0 "
+        "-and (ConvertTo-Json -InputObject $null) -eq 'null'"],
 }
 RAHMEN = {
     "php": (["php", "-r"], "declare(strict_types=1); function nimm(int $x): void {{}} function gib(): int "
@@ -120,6 +122,16 @@ def test_die_gegenprobe_kennt_die_kurzfassung():
                  "an eine Adresse, einen Dateinamen oder einen Befehl hängt",
                  "gehört in den Code und nicht in den Text, den der Mensch liest", "gilt der Fund nicht"):
         assert teil in regel, teil
+
+
+def test_eine_meldung_vor_dem_ende_ist_ein_absturz():
+    """Welle S115 (Kit-BL-741): In der ersten Kaskade in PowerShell fand Harry den Absturz bei einem Geburtstag am
+    29. Februar, und die Gegenprobe verwarf ihn: Der Start des Programms fing ihn mit einer Meldung und war zu Ende."""
+    zeilen = sweep.GEGENPROBE.split("\n")
+    stelle = next(i for i, z in enumerate(zeilen) if z.startswith("- Er gilt nicht, wenn eine andere Stelle"))
+    assert zeilen[stelle + 1].startswith("- Abgefangen heißt: Der Mensch kann danach weiterarbeiten. Beendet das Programm")
+    for teil in ("an einer Eingabe, die der Auftrag erlaubt", "ist das ein Absturz", "ganz außen", "eine Meldung zeigt"):
+        assert teil in zeilen[stelle + 1], teil
 
 
 # --- (2) die Sätze zur Sprache ----------------------------------------------------------------------------------------

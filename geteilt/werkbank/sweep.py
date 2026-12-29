@@ -262,11 +262,13 @@ Regeln:
 - Geh den Weg seiner Eingabe durch das Programm: vom Aufrufer, wo sie hereinkommt, bis zu dem, was der Mensch am Ende sieht.
 - Er gilt, wenn jemand ihn so am Programm merkt oder auslösen kann: eine falsche Ausgabe, ein Absturz, verlorene, falsche oder fremde Daten.
 - Er gilt nicht, wenn eine andere Stelle den Fall abfängt oder so behandelt, wie es im Auftrag steht, oder wenn er etwas verlangt, das dem Auftrag widerspricht. Dass sich eine Funktion für sich allein anders verhalten könnte, reicht nicht.
+- Abgefangen heißt: Der Mensch kann danach weiterarbeiten. Beendet das Programm sich an einer Eingabe, die der Auftrag erlaubt, ist das ein Absturz, auch wenn ganz außen noch jemand den Fehler fängt und eine Meldung zeigt.
 - Vermisst er einen Text auf dem Bildschirm, lies den Satz des Auftrags dazu ganz, mit allem in Backticks: Die Kurzfassung im Fund kann ihn verkürzt haben. Was der Auftrag an eine Adresse, einen Dateinamen oder einen Befehl hängt, gehört in den Code und nicht in den Text, den der Mensch liest; fehlt es nur dort, gilt der Fund nicht.
 - Antworte mit genau einer Zeile, sonst nichts:
 GILT: <was jemand am Programm merkt, in einem Satz>
 GILT NICHT: <was den Fall abfängt oder welcher Satz des Auftrags dagegen steht, in einem Satz>"""
 GEGENPROBE_ZEICHEN = 6000  # die Punkte des Auftrags zusammen
+FUER_ALLE = "Und ohne eine Datei zu nennen, es gilt also für das ganze Programm:"
 # Welle S92 (Kit-BL-648): Hier stand „Niemand im Programm.“ In der Generalprobe verwarf die Gegenprobe damit einen Fund
 # an der Hauptseite einer App: Niemand könne ihn auslösen. Den Start, eine Seite, einen Befehl ruft aber der Mensch auf.
 OHNE_RUFER = ("=== WER DIESE DATEIEN BENUTZT ===\nKeine andere Datei des Programms nennt sie. Ist darunter der Start "
@@ -325,7 +327,10 @@ SPRACHFAKTEN = {
         "-cmatch schon.",
         "'10' -lt '9' ist wahr: Steht links ein Text, vergleicht PowerShell Texte. Sort-Object ordnet Texte wie '10' und "
         "'9' ebenso.",
-        "[int]2.5 und [Math]::Round(2.5) ergeben 2: Bei genau der Hälfte rundet .NET zur geraden Zahl."),
+        "[int]2.5 und [Math]::Round(2.5) ergeben 2: Bei genau der Hälfte rundet .NET zur geraden Zahl.",
+        # Erste Kaskade: Harry und die Gegenprobe hielten die leere Liste für null in der Datei (Welle S115, Kit-BL-741)
+        "ConvertTo-Json -InputObject @() ergibt [], und @(ConvertFrom-Json -InputObject '[]') ist eine Liste ohne Eintrag; "
+        "null schreibt nur ConvertTo-Json -InputObject $null."),
 }
 GEGENPROBE_DENKSTUFE = "medium"
 _GILT = re.compile(r"^[*_`\s]*GILT( NICHT)?[*_`]*\s*:(?:[*_`]+(?=\s))?\s*(\S.*)$", re.MULTILINE)
@@ -346,6 +351,9 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
         return ""
     sprache = _sprache(list(inhalte))
     auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or "(nichts zu diesen Dateien)"
+    if ganz or punkte_:  # Welle S115 (Kit-BL-741): der Plan ist da
+        fuer_alle = zusagen.ohne_datei(wurzel, plan, GEGENPROBE_ZEICHEN - len(auftrag))
+        auftrag += f"\n\n{FUER_ALLE}\n" + "\n".join(fuer_alle) if fuer_alle else ""
     fakten = SPRACHFAKTEN.get(sprache.name)  # Welle S91 (Kit-BL-638)
     erste = erste_kaskade(wurzel, plan)
     return "\n\n".join([

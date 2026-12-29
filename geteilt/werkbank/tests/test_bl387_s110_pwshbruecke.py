@@ -16,6 +16,7 @@ WAS HIER GEPRUEFT WIRD
     (5) Code, der nie endet, endet mit einem Satz; der nächste Aufruf geht wieder.
     (6) Endet der Testlauf, bleibt kein Prozess liegen; ohne pwsh nennt die Brücke den Grund.
 """
+import datetime
 import importlib.util
 import math
 import os
@@ -48,6 +49,7 @@ enum Farbe { Rot; Gruen }
 
 function Get-Gleiches { param($Wert) return $Wert }
 function Get-Art { param($Wert) if ($null -eq $Wert) { return 'null' }; return $Wert.GetType().Name }
+function Get-Jahr { param([object[]]$Liste) return $Liste | ForEach-Object { $_.Tag.Year } }
 function Get-Liste { param([int]$Anzahl) return 1..3 | Where-Object { $_ -le $Anzahl } }
 function Get-Fest { param([int]$Anzahl) return , @(1..3 | Where-Object { $_ -le $Anzahl }) }
 function Get-Matrix { return , @(, @(1, 2)) }
@@ -92,6 +94,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../logik/proben.ps1"
 
+function Read-Antwort { return Read-Host 'Was' }
 function Start-Menue {
     Clear-Host
     while ($true) {
@@ -180,6 +183,30 @@ def test_ein_objekt_geht_hin_und_kommt_als_dict(pb):
     assert pb.rufe(P, "Get-Gleiches", pb.objekt(Name="Ada", L=[1])) == {"Name": "Ada", "L": [1]}
 
 
+def test_ein_datum_geht_als_datum_hin(pb):
+    """Aus der ersten Kaskade in PowerShell: Eine Liste mit Geburtstagen, deren Tag im Code ein [datetime] ist, konnte
+    kein Test übergeben; als Text hat er dort weder Jahr noch Monat."""
+    tag, zeit = datetime.date(1985, 12, 5), datetime.datetime(2026, 12, 29, 10, 0, 7)
+    assert pb.rufe(P, "Get-Art", tag) == pb.rufe(P, "Get-Art", Wert=zeit) == "DateTime"
+    assert pb.rufe(P, "Get-Gleiches", tag) == "1985-12-05T00:00:00" and pb.rufe(P, "Get-Gleiches", zeit) == zeit.isoformat()
+    for hinein in (pb.objekt(Name="Ada", Tag=tag), {"Name": "Ada", "Tag": tag}):
+        assert pb.rufe(P, "Get-Art", [hinein]) == "Object[]" and pb.rufe(P, "Get-Jahr", [hinein]) == 1985
+    assert pb.rufe(P, "Get-Jahr", rohr=None, Liste=[pb.objekt(Tag=tag), pb.objekt(Tag=zeit)]) == [1985, 2026]
+
+
+def test_ein_text_bleibt_ein_text_auch_wenn_er_ein_datum_ist(pb, monkeypatch):
+    """ConvertFrom-Json macht aus „2026-12-29T10:00:00“ ein Datum; beim Code kam „12/29/2026 10:00:00“ an."""
+    text = "2026-12-29T10:00:00"
+    monkeypatch.setenv("PROBE", text)
+    for wert in (text, f"{text}Z", f"{text}.123+01:00", "/Date(1198908717056)/", "2026-12-29", "Dies ist eTwas"):
+        assert pb.rufe(P, "Get-Art", wert) == "String" and pb.rufe(P, "Get-Gleiches", wert) == wert
+    assert pb.rufe(P, "Get-Gleiches", pb.objekt(T=[text])) == {"T": [text]} and pb.rufe(P, "Get-Umgebung") == text
+    assert pb.bediene(M, "Read-Antwort", eingabe=[text]).wert == text
+    lauf = pb.starte("src/rechner.ps1", text)
+    assert (lauf.code, lauf.fehler) == (2, f"Fehler: zwölf {text}\n")
+    assert pb.starte("src/rechner.ps1", eingabe=[text]).ausgabe.endswith(f"Grüß dich, {text}!\n")
+
+
 def test_eine_liste_bleibt_mit_liste_eine_liste(pb):
     """PowerShell liefert eine Liste mit einem Eintrag als Einzelwert und eine leere als nichts."""
     assert [pb.rufe(P, "Get-Liste", n) for n in (0, 1, 2)] == [None, 1, [1, 2]]
@@ -240,7 +267,9 @@ def test_eine_datei_die_sich_nicht_laden_laesst(pb):
 
 
 def test_was_die_bruecke_nicht_traegt_liegt_am_test(pb):
-    for wert, satz in (({1}, "set geht nicht"), (b"x", "bytes geht nicht"), ({None: 1}, "ein Schlüssel")):
+    mit_zone = datetime.datetime(2026, 12, 29, tzinfo=datetime.timezone.utc)
+    for wert, satz in (({1}, "set geht nicht"), (b"x", "bytes geht nicht"), ({None: 1}, "ein Schlüssel"),
+                       (mit_zone, "mit Zeitzone"), (datetime.timedelta(1), "timedelta geht nicht")):
         with pytest.raises(pb.BrueckenFehler, match=satz):
             pb.rufe(P, "Get-Art", wert)
     for ruf in (pb.rufe, pb.starte):

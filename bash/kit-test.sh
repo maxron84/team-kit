@@ -1210,7 +1210,7 @@ a_pruefe "und der Grund nennt die ABWAHL, nicht einen Defekt" \
 NENNUNGEN="$(grep -cE 'bash-Bahn (uebersprungen|nicht installiert)|einbahnige Ablage' \
              "$B_REPO/.einbahnig.log")"
 a_pruefe "samt Rueckweg, an jeder Zeile, die die abgewaehlte Bahn nennt" \
-    "$(grep -c 'update --beide-bahnen holt sie zurueck' "$B_REPO/.einbahnig.log")" "$NENNUNGEN"
+    "$(grep -cE 'pdate (--beide-bahnen|-BeideBahnen) holt sie zurueck' "$B_REPO/.einbahnig.log")" "$NENNUNGEN"
 
 git -C "$B_REPO" add -A >/dev/null 2>&1
 git -C "$B_REPO" commit -q -m "einbahnig pwsh installiert"

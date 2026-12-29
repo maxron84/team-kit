@@ -74,6 +74,9 @@ class Teil:
 
 # --- Der Lexer ------------------------------------------------------------------------------------------------------
 
+_FRAGE = re.compile(r"(?<![\w$-])Read-Host(?:\s+-\w+)*\s+\(?\s*$", re.I)  # davor: ihr Text beginnt hier
+
+
 class _Lexer:
     """Geht den Text einmal durch: maske ist der Text mit Leerzeichen statt Kommentaren und dem Inhalt der Zeichenketten
     (Zeilenenden bleiben, damit Zeilen und Stellen gleich bleiben). Ihre Anführungszeichen bleiben, als ' oder ", und
@@ -83,6 +86,7 @@ class _Lexer:
         self.text = text
         self.maske = list(text)
         self.literale = []
+        self.fragen = set()  # welche davon Read-Host fragt
         self.kommentare = set()  # die Zeilen (ab 0) der Kommentare <# … #>, auch die leeren darin
         self.umbrueche = set()  # die Stellen der Zeilenenden in Zeichenketten: Dort endet keine Anweisung
         self._code(0, "")
@@ -100,6 +104,11 @@ class _Lexer:
         if rand:
             self.maske[von] = self.maske[bis - 1] = rand
 
+    def _frage(self, i, platz):
+        """Merkt sich die Zeichenkette ab i, wenn sie die Frage von Read-Host ist."""
+        if _FRAGE.search(self.text, max(0, i - 80), i):
+            self.fragen.add(platz)
+
     def _einfach(self, i):
         """'…' ab i, auch über mehrere Zeilen; '' darin ist ein '. Die Stelle dahinter."""
         text, j, stueck = self.text, i + 1, []
@@ -110,6 +119,7 @@ class _Lexer:
                     j += 2
                     continue
                 self._leeren(i, j + 1, "'")
+                self._frage(i, len(self.literale))
                 self.literale.append(["".join(stueck)])
                 return j + 1
             stueck.append(text[j])
@@ -164,6 +174,7 @@ class _Lexer:
                 f"ein Here-String @{text[i + 1]} endet nicht; {text[i + 1]}@ steht allein in Spalte 0" if here
                 else f"eine Zeichenkette mit {text[i]} endet nicht"))
         stuecke.append("".join(stueck))
+        self._frage(i, platz)
         self.literale[platz] = stuecke
         ende = j + (2 if here else 1)
         self._leeren(leer_ab, ende)
@@ -252,7 +263,8 @@ def _norm(text):
 @lru_cache(maxsize=512)
 def _lex(text):
     lexer = _Lexer(_norm(text))
-    return "".join(lexer.maske), lexer.literale, frozenset(lexer.kommentare), frozenset(lexer.umbrueche)
+    return ("".join(lexer.maske), lexer.literale, frozenset(lexer.kommentare), frozenset(lexer.umbrueche),
+            frozenset(lexer.fragen))
 
 
 # --- Anweisungen oberster Ebene -------------------------------------------------------------------------------------
@@ -332,7 +344,7 @@ def _art(maske, text, anfang, ende):
 def _zerlege(text):
     """Die Teile in ihrer Folge (siehe oben)."""
     text = _norm(text)
-    maske, _, im_block, umbrueche = _lex(text)
+    maske, _, im_block, umbrueche, _ = _lex(text)
     zeilen = text.split("\n")
     kommentar = [not m.strip() and bool(z.strip() or k in im_block)
                  for k, (z, m) in enumerate(zip(zeilen, maske.split("\n")))]
@@ -511,26 +523,31 @@ def maske_code(code):
         return None
 
 
-def _ketten(code):
+def _ketten(code, gezeigt=False):
     try:
-        return _lex(code)[1]
+        _, literale, _, _, fragen = _lex(code)
     except TeilFalsch:
         return []
+    if not gezeigt:
+        return literale
+    return [[*k[:-1], k[-1] + ":"] if i in fragen and not k[-1].rstrip().endswith(":") else k
+            for i, k in enumerate(literale)]
 
 
-def zeichenketten(code):
+def zeichenketten(code, gezeigt=False):
     """Jede Zeichenkette des Codes, aus einer mit Werten darin ("… $x …") jedes Stück zwischen den Werten, in ihrer
-    Folge; keine, wenn er sich nicht lesen lässt."""
-    return [s for stuecke in _ketten(code) for s in stuecke if s]
+    Folge; keine, wenn er sich nicht lesen lässt. Mit gezeigt so, wie der Mensch sie liest: Hinter eine Frage setzt
+    Read-Host selbst einen Doppelpunkt, also steht „Name:“ aus einem Auftrag in Read-Host 'Name' (Welle S115)."""
+    return [s for stuecke in _ketten(code, gezeigt) for s in stuecke if s]
 
 
 _PLATZ = re.compile(r"\{\d+(?:,-?\d+)?(?::[^{}]*)?\}")
 
 
 def muster(code):
-    """Jede Zeichenkette des Codes als Muster wie selbstpruefung.muster: jeder Wert darin als <>, auch {0} für den
-    Operator -f, Leerraum zu einem Leerzeichen."""
-    return [" ".join(_PLATZ.sub("<>", "<>".join(stuecke)).split()) for stuecke in _ketten(code)]
+    """Jede Zeichenkette des Codes als Muster wie selbstpruefung.muster, wie der Mensch sie liest: jeder Wert darin als
+    <>, auch {0} für den Operator -f, Leerraum zu einem Leerzeichen."""
+    return [" ".join(_PLATZ.sub("<>", "<>".join(stuecke)).split()) for stuecke in _ketten(code, gezeigt=True)]
 
 
 _LADEN = re.compile(r"""\.\s+\(?\s*(?:Join-Path\s+(?:-Path\s+)?\$PSScriptRoot\s+(?:-ChildPath\s+)?|"""

@@ -25,6 +25,7 @@ from pathlib import Path
 import consultant
 import diagramm
 import handabnahme
+import kitpfade
 from test_bl463_s37_der_berater_faehrt import _LmStudio, _mensch, lm_studio  # noqa: F401
 from test_bl487_s43_handabnahme import _kaskade
 from test_bl536_s58_das_diagramm import _commit, _schreibe
@@ -93,7 +94,7 @@ def test_ohne_neues_bleibt_das_committete_diagramm(git_repo, capsys):
     assert pfad.read_bytes() == committet and _git(git_repo, "status", "--short") == b""
     assert aus.startswith(f"Diagramm: {diagramm.pfad()} — unverändert: Der Aufbau ist wie im committeten Diagramm, "
                           "und sein Grün zeigt weiter, was damals dazukam; nichts zu committen (Kit-BL-581).")
-    assert "Committen:" not in aus and f"Anzeigen: codium {diagramm.pfad()}, dann Strg+K V." in aus
+    assert "Committen:" not in aus and f"Anzeigen: {kitpfade.editor()} {diagramm.pfad()}, dann Strg+K V." in aus
     erg = diagramm.schreiben(git_repo, 2)
     assert erg == {"pfad": diagramm.pfad(), "erstes": False, "neu": [], "gleich": True}
     assert pfad.read_bytes() == committet

@@ -26,6 +26,7 @@ Benchmarks und die Arbeitsordner des Messstands.
 """
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -36,6 +37,12 @@ WEGWERF = "$env:TEMP" if os.name == "nt" else "/tmp"
 VORGABE = {"TEAM_PRODUKTIVCODE": "src", "TEAM_TEST_ORDNER": "tests", "TEAM_PLAN_ORDNER": "plans"}
 VARIABLEN = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE",
              "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")
+
+
+def editor():
+    """Der Befehl, mit dem der Mensch eine Datei im Editor öffnet: codium, und code, wenn nur VS Code da ist (Welle
+    S115, Kit-BL-741). Im Feld nannte die Handabnahme codium auf einer Maschine mit VS Code."""
+    return "code" if shutil.which("code") and not shutil.which("codium") else "codium"
 
 
 def fuer_hier(text):

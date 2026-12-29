@@ -2680,7 +2680,7 @@ eigenen Ordner.
 **Das Wissen für PowerShell und die Regeln im Bau.** Wie das Team in PowerShell
 programmiert, steht in zwölf Karten: Gerüst, Funktionen, Listen, Text, Eingaben,
 Menü, Dateien, Fehler, andere Programme, Tests, Code-Stil und Fallen. `plan` gibt
-dem Modell je Stufe die passenden mit. `bau` prüft danach jede Stufe nach 23
+dem Modell je Stufe die passenden mit. `bau` prüft danach jede Stufe nach 25
 festen Regeln, ohne den Code auszuführen. PowerShell merkt viele Fehler nämlich
 erst, wenn es an der Zeile ankommt, und manche gar nicht. Drei Beispiele:
 

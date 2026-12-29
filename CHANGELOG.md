@@ -2041,6 +2041,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Was Harry und Marv finden, geht nicht mehr verloren** (`BL-741`; Skizze H, Welle S115): Sie meldeten, dass ein
+  Geburtstag am 29. Februar das Programm beendet und dass es schon bei `j` löscht, und die Gegenprobe verwarf beides.
+  Jetzt zählt, ob du danach weiterarbeiten kannst, und sie liest auch die Sätze deines Auftrags, die keine Datei
+  nennen. In jeder Sprache; gemessen kamen vorher 7 von 16 richtigen Meldungen durch, jetzt alle.
+- **Programme in PowerShell rechnen mit dem heutigen Tag, nicht mit der Uhrzeit** (`BL-741`; Skizze H, Welle S115):
+  Wer heute Geburtstag hat, war sonst schon vorbei. Und eine Frage zeigt `Name:` statt `Name::`.
+- **Der Berater nennt dir den Editor, den du hast** (`BL-741`; Skizze H, Welle S115): `code` für VS Code, sonst
+  `codium`. Probiert er selbst etwas in PowerShell aus, steht der richtige Aufruf jetzt dabei; das kostete ihn fünf
+  Anläufe. Und deine Daten legt ein neues Programm in deinen Ordner, nicht zwischen den Code.
+- **Unter Windows endet die Einrichtung ohne kaputtes Zeichen** (`BL-741`; Skizze H, Welle S115): Die letzten Zeilen
+  der Tests nennen jetzt den Schalter, den es dort gibt.
 - **Der große Selbsttest des Kits unter Windows läuft wieder durch** (`BL-739`): `kit-test.ps1` hielt in seinem letzten
   Schritt an, weil dort seit Welle S7f alle Rollen lokal arbeiten sollten, ohne dass ein Programm dafür da war.
 - **Ein Kit, das du aus einem Ordner geklont hast, fragt nicht mehr bei einem fremden Repo nach** (`BL-740`):
