@@ -29,7 +29,8 @@ WAS DAS MODUL TUT, ohne Modell, in einer Kopie, mit Datenbanken zum Wegwerfen
     Eine App in Flutter bedient seit Welle S93 (Kit-BL-657) appprobe.py, eine Seite in JavaScript seit Welle S105
     (Kit-BL-722) seitenprobe.py; das Melden, harry, nach_fix und das Verb absturzprobe hier gelten für alle.
     Welle S105 (Kit-BL-719): Leitet eine Seite mit einem Text weiter (/index.php?meldung=…), den die Zielseite nirgends
-    liest, sieht der Mensch ihn nie; auch das ist ein Fund (_verloren).
+    liest, sieht der Mensch ihn nie; auch das ist ein Fund (_verloren). Welle S107 (Kit-BL-733): Ebenso eine Seite, zu
+    der von der Startseite aus kein Verweis und kein Knopf führt (_ohne_zugang): Niemand findet sie.
 
 GRENZEN
     Nur Projekte in PHP, JavaScript und Flutter. Anmeldung und Datei-Upload kennt die Probe nicht. Eine Seite, die ein Programm
@@ -50,6 +51,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -95,6 +97,13 @@ _MITGIBT = re.compile(r"""(?:^|&)(?P<name>[\w-]+)=(?:['"]\s*\.\s*(?:raw)?urlenco
 _MELDUNG = re.compile(r"meldung|hinweis|nachricht|text|info", re.IGNORECASE)
 STEHT_DA = "Das steht hier."
 LOESCHT = "löscht schon, wenn jemand die Adresse öffnet"
+START = "/index.php"
+# Welle S107 (Kit-BL-733): Was der Mensch als Seite sieht; Seiten, die mit Absicht nur ihre Adresse hat; und der Satz im
+# Auftrag, der sagt, dass es so sein soll
+_ANSICHT = re.compile(r"<!doctype\s+html|<html\b|<body\b|<h1\b|<form\b", re.IGNORECASE)
+_NUR_ADRESSE = re.compile(r"\d{3}$|fehler|error|install|setup|einricht", re.IGNORECASE)
+_SO_GEWOLLT = re.compile(r"(?:kein\w*|ohne|nicht) (?:Verweis|Link|verlinkt)|(?:nur|direkt) über (?:ihre|die) Adresse"
+                         r"|Adresse (?:ein|von Hand)", re.IGNORECASE)
 _FATAL = re.compile(r"PHP (?:Fatal|Parse|Core|Compile) error:\s+(?:Uncaught (?P<klasse>[\w\\]+): )?(?P<text>.*?) in "
                     r"(?P<datei>/[^\s:]+)(?::| on line )(?P<zeile>\d+)", re.DOTALL)
 
@@ -241,6 +250,67 @@ def _verloren(ort, vorhanden):
                     fall = Fall(f"{seite}?{name}={urllib.parse.quote(wert)}", None, name, wert)
                     ergebnis.setdefault((seite, name), Absturz("verloren", seite, ("", "", "", 0), [fall], muster=von))
     return list(ergebnis.values())
+
+
+def _nennt(text, seite):
+    """Ob ein Quelltext eine Seite nennt: ihren Dateinamen, ihren Namen ohne .php zwischen Anführungszeichen (eine Liste
+    von Verweisen) oder bei der index.php eines Ordners den Ordner."""
+    ordner, _, datei = seite.rpartition("/")
+    stamm = datei.removesuffix(".php")
+    muster = rf"(?<![\w-]){re.escape(stamm)}\.php\b|['\"/]{re.escape(stamm)}['\"?]"
+    if stamm == "index":
+        muster = (rf"{re.escape(ordner.rsplit('/', 1)[-1])}/(?:index\.php|['\"?])" if ordner else
+                  r"(?<![\w/-])/?index\.php\b")
+    return re.search(muster, text) is not None
+
+
+def _ohne_zugang(ort, alle):
+    """Welle S107 (Kit-BL-733): die Seiten, zu denen von der Startseite aus nichts führt, auch nicht über andere Seiten.
+    In der Sprachrunde gab es „Neues Rezept“, und kein Verweis führte hin: Alle Tests riefen die Seite selbst auf. Was
+    eine Seite nur im Quelltext nennt, zählt als Weg; eine Seite ohne HTML, eine Fehlerseite und eine, die der Auftrag
+    ohne Verweis will, ist kein Fund. Fehlt der Zugang zu mehreren, die einander nennen, ist es einer."""
+    src = Path(ort) / kitpfade.produktivcode()
+    skripte = "".join(altbestand._lesen(p) for p in sorted(src.rglob("*.js")))
+    texte = {s: skripte + "\n".join(altbestand._lesen(Path(ort) / d) for d in geladen(ort, s)) for s in alle}
+    start = START if START in texte else ""
+    if start and not _ANSICHT.search(texte[start]):  # sie leitet nur weiter
+        ziele = [s for s in alle if s != start and _nennt(texte[start], s)]
+        start = ziele[0] if len(ziele) == 1 else ""
+    if not start:
+        return []
+
+    def erreicht(da):
+        offen = list(da)
+        while offen:
+            text = texte[offen.pop()]
+            neu = [s for s in alle if s not in da and _nennt(text, s)]
+            da |= set(neu)
+            offen += neu
+        return da
+    da, ergebnis = erreicht({start}), []
+    auftraege = "\n".join(map(altbestand._lesen, sorted((Path(ort) / "plans").rglob("auftrag.md")))).splitlines()
+    fehlt_ = [s for s in alle if s not in da and _ANSICHT.search(texte[s])
+              and not _NUR_ADRESSE.search(s.rsplit("/", 1)[-1].removesuffix(".php"))
+              and not any(_SO_GEWOLLT.search(z) and _nennt(z, s) for z in auftraege)]
+    # die zuerst, die keine andere nennt: Mit ihr sind oft auch die übrigen da
+    for s in sorted(fehlt_, key=lambda s: any(_nennt(texte[x], s) for x in fehlt_ if x != s)):
+        if s not in da:
+            da = erreicht(da | {s})
+            name = re.search(r"<h1[^>]*>\s*([^<{$]+?)\s*</h1>|<title>\s*([^<{$]+?)\s*</title>", texte[s])
+            ergebnis.append(Absturz("zugang", s, ("", "", "", 0), [Fall(s)], muster=start,
+                                    satz=unescape(next(filter(None, name.groups()))) if name else ""))
+    return ergebnis
+
+
+def gehalten(wurzel, a):
+    """Ob ein vorhandener Test die Adresse, die schon beim Öffnen löscht, selbst so aufruft (Welle S107, Kit-BL-733).
+    Dann hält er daran fest: plan stellte sie um, und bestand_vorab nahm es wegen des Tests wieder zurück."""
+    if getattr(a, "art", "") != "adresse":
+        return False
+    seite, felder = re.escape(a.seite), "|".join(map(re.escape, re.split(r", | und ", a.faelle[0].feld)))
+    ruf = re.compile(rf"""["']{seite}\?[^"']*\b(?:{felder})=|"""
+                     rf"""["']{seite}["']\s*,\s*get\s*=\s*\{{[^}}]*["'](?:{felder})["']""")
+    return any(ruf.search(altbestand._lesen(p)) for p in sorted((Path(wurzel) / "tests").rglob("test_*.py")))
 
 
 def draussen(ort, seite):
@@ -476,7 +546,7 @@ def faelle_verweis(pfad, vorher):
 @dataclass
 class Absturz:
     """Eine Ursache: art (oeffnen, eingabe, verweis, danach, ohne-db; ohne Absturz seit Welle S91 schreibweise und seit
-    S105 verloren und adresse), die Seite, die abstürzt, der Grund und die Fälle, die ihn zeigen."""
+    S105 verloren und adresse, seit S107 zugang), die Seite, die abstürzt, der Grund und die Fälle, die ihn zeigen."""
     art: str
     seite: str
     grund: tuple
@@ -485,7 +555,8 @@ class Absturz:
     satz: str = KEINE_DB
     streng: bool = False  # das Formular leitet weiter, wenn es stimmt: Dann zeigt es sonst eine Meldung
     speichert: bool = False  # und legt dabei Zeilen an
-    muster: str = ""  # schreibweise: die Zahl, wie die Seite sie annimmt; verloren: die Seite, die weiterleitet
+    muster: str = ""  # schreibweise: die Zahl, wie die Seite sie annimmt; verloren: die Seite, die weiterleitet;
+    # zugang: die Startseite
     still: bool = False  # schreibweise: Sie nimmt die andere an, speichert aber etwas anderes
 
     anlegen: str = ""  # die Zeile, mit der ein Test die Tabellen anlegt
@@ -500,7 +571,7 @@ class Absturz:
     @property
     def schwer(self):
         fest = {"oeffnen": 0, "danach": 1, "ohne-db": 3, "schreibweise": 1 if self.still else 3, "verloren": 3,
-                "adresse": 1}
+                "adresse": 1, "zugang": 1}
         return fest.get(self.art, 2 if any(f.frei for f in self.faelle) else 4)
 
     @property
@@ -573,7 +644,8 @@ def probe(wurzel, zeit_s=ZEIT_S, stufen=None):
             abstuerze += _ohne_datenbank(lauf, formulare, seiten_)
         abstuerze, weisen, verloren = _einmal(abstuerze), _schreibweisen(lauf, formulare), _verloren(ort, vorhanden)
         adressen = _adressen(lauf, formulare, seiten_, vorher) if stufen else []
-        for a in abstuerze + weisen + verloren + adressen:
+        zugang = _ohne_zugang(ort, alle)
+        for a in abstuerze + weisen + verloren + adressen + zugang:
             a.anlegen, a.dateien, a.grenze = _anlegen(ort, lauf.weg), _dateien_des_fixes(ort, a), _grenze(lauf, a)
         satz = (f"Absturzprobe: {len(vorhanden)} {'Seite' if len(vorhanden) == 1 else 'Seiten'}, {len(formulare)} "
                 f"{'Formular' if len(formulare) == 1 else 'Formulare'}, {lauf.aufrufe} Aufrufe in "
@@ -585,12 +657,13 @@ def probe(wurzel, zeit_s=ZEIT_S, stufen=None):
                 + (f"; diesen Text sieht niemand: {_und([f'{a.seite}, {a.faelle[0].feld}' for a in verloren])}"
                    if verloren else "")
                 + (f"; schon das Öffnen dieser Adresse löscht: {_und([a.faelle[0].pfad for a in adressen])}"
-                   if adressen else ""))
+                   if adressen else "")
+                + (f"; dorthin führt kein Verweis: {_und([a.seite for a in zugang])}" if zugang else ""))
         if lauf.stumm:
             satz += f"; ohne Antwort in {FRIST_S} s: {_und(sorted(lauf.stumm))}, dort ist der Rest nicht geprüft"
         if time.monotonic() > lauf.ende:
             satz += f"; nach {zeit_s} s beendet, der Rest ist nicht geprüft"
-        return abstuerze + weisen + verloren + adressen, satz + ohne
+        return abstuerze + weisen + verloren + adressen + zugang, satz + ohne
 
 
 def _einmal(abstuerze):
@@ -780,6 +853,9 @@ def _dateien_des_fixes(ort, a):
     (logik/); sonst die Seite mit allem, was sie lädt; nach einer Eingabe dazu die Seite der Eingabe."""
     if a.art in ("ohne-db", "verloren"):
         return list(dict.fromkeys(geladen(ort, _seite(f.pfad))[0] for f in a.faelle))
+    if a.art == "zugang":  # die Startseite, dahinter, was sie an Verweisen lädt, etwa ein gemeinsamer Kopf
+        erste, *weitere = geladen(ort, a.muster)
+        return [erste] + [d for d in weitere if re.search(r"<a\s", altbestand._lesen(Path(ort) / d))]
     if a.art == "adresse":  # die Seite, die löscht, und jede, die dorthin verweist
         ziel = re.compile(rf"""(?:href|action)\s*=\s*["'][^"']*{re.escape(a.seite.rsplit("/", 1)[-1])}""")
         andere = [s for s in seiten(ort) if ziel.search(altbestand._lesen(Path(ort) / geladen(ort, s)[0]))]
@@ -837,6 +913,8 @@ def titel(a):
         return f"{namen} zeigt den Text nicht, mit dem {a.muster} weiterleitet: {felder}"
     if a.art == "adresse":
         return f"{namen} {LOESCHT}: {a.faelle[0].pfad}"
+    if a.art == "zugang":
+        return f"Zu {namen} führt kein Verweis und kein Knopf"
     if a.art == "schreibweise":
         werte = _und([f.wert for f in a.faelle])
         return (f"{namen} speichert {werte} im Feld {felder} als eine andere Zahl als {a.muster}" if a.still else
@@ -861,6 +939,8 @@ def fund(a):
         return _fund_verloren(a)
     if a.art == "adresse":
         return _fund_adresse(a)
+    if a.art == "zugang":
+        return _fund_zugang(a)
     f, seite, mehrere = a.faelle[0], _und(a.seiten), len(a.seiten) > 1 and a.art != "ohne-db"
     klasse, text, datei, zeile = a.grund
     schritte = [_schritt(Fall(p, post)) for p, post in f.vorher]
@@ -940,6 +1020,19 @@ def _fund_adresse(a):
                          "oder wenn der Browser die Seite im Voraus lädt."]}
 
 
+def _fund_zugang(a):
+    """Wie fund, für eine Seite, zu der nichts führt (Welle S107, Kit-BL-733)."""
+    name = a.satz or a.seite.rsplit("/", 1)[-1].removesuffix(".php")
+    return {"titel": titel(a), "Schweregrad": a.schweregrad,
+            "Reproschritte": [f"1. {a.muster} öffnen.", f"2. Von dort aus nach „{name}“ ({a.seite}) kommen, nur mit "
+                              "Klicken."],
+            "Erwartung": ['Zusicherung "Jede Seite ist von der Startseite aus zu erreichen": '
+                          f'{a.muster} trägt oben einen Verweis dorthin, <a href="{a.seite}">{name}</a>, auch wenn '
+                          "noch nichts eingetragen ist. Sonst bleibt alles, wie es ist."],
+            "Realität": [f"Weder {a.muster} noch eine Seite, die von dort aus zu erreichen ist, nennt {a.seite}. Der "
+                         "Mensch müsste die Adresse kennen und eintippen."]}
+
+
 def _literal(wert):
     """Ein Text als Python; ein langer aus lauter gleichen Zeichen als "x" * 300."""
     if len(wert) > 60 and len(set(wert)) == 1:
@@ -972,6 +1065,8 @@ def reproducer(a, hm):
         return _reproducer_weisen(a, hm)
     if a.art == "verloren":
         return _reproducer_verloren(a, hm)
+    if a.art == "zugang":
+        return _reproducer_zugang(a, hm)
     vorher = []
     for f in a.faelle:
         if f.vorher and f.vorher not in vorher:
@@ -1039,6 +1134,21 @@ def _reproducer_verloren(a, hm):
             + ("    with datenbank() as db:\n" + a.anlegen if db else "")
             + f"{ein}assert {_literal(f.wert)} in seite({_literal(f.pfad)}{db}).html\n"
             + f"{ein}assert {_literal(f.wert)} not in seite({_literal(a.seite)}{db}).html\n")
+
+
+def _reproducer_zugang(a, hm):
+    """Wie reproducer, für eine Seite, zu der nichts führt: Danach trägt die Startseite den Verweis (Kit-BL-733)."""
+    db = ", db=db" if a.anlegen else ""
+    stamm = re.sub(r"\W+", "_", a.seite.removesuffix(".php")).strip("_").lower()
+    laden = {"seite"} | ({"datenbank"} if db else set()) | {
+        n for n in ("rufe", "DB") if re.search(rf"\b{n}\b", a.anlegen)}
+    reihe = ", ".join(sorted(laden, key=lambda n: (0 if n.isupper() else 2, n)))
+    kopf = textwrap.fill(f'"""Reproducer zu {hm}, geschrieben von der Absturzprobe des Kits (Kit-BL-733): '
+                         f'{titel(a)}."""', 118, break_on_hyphens=False, break_long_words=False) + "\n"
+    ein, ziel = " " * (8 if db else 4), a.seite.removesuffix("index.php").strip("/").rsplit("/", 1)[-1]
+    return (kopf + f"from phpbruecke import {reihe}\n\n\ndef test_ein_verweis_fuehrt_zu_{stamm}():\n"
+            + ("    with datenbank() as db:\n" + a.anlegen if db else "")
+            + f"{ein}html = seite({_literal(a.muster)}{db}).html\n    assert {_literal(ziel)} in html\n")
 
 
 def _reproducer_weisen(a, hm):

@@ -1904,6 +1904,13 @@ oder den Link verschickst. Dann steht in der Zeile „schon das Öffnen dieser
 Adresse löscht“, und das Modell baut stattdessen einen Knopf, der nur auf einen
 Klick hin löscht.
 
+Zu jeder Seite muss auch ein Weg führen. Gibt es eine Seite „Neues Rezept“, aber
+auf der Startseite keinen Verweis dorthin, findest du sie nie. Dann steht in der
+Zeile „dorthin führt kein Verweis: /rezept_neu.php“, und das Modell setzt den
+Verweis auf die Startseite; nach dem Bau erledigt es Frank. Soll eine Seite mit
+Absicht keinen haben, sag dem Berater: „Zu dieser Seite führt kein Verweis.“ Er
+schreibt es in den Auftrag, und das Kit lässt sie in Ruhe.
+
 Was hinter einer Anmeldung liegt und was eine Datei hochlädt, prüft die Probe
 nicht. Eine Seite, die ein Programm startet, eine Mail schickt oder einen
 Dienst im Internet fragt, ruft sie nie auf; ihr Name steht dann in der Zeile.

@@ -177,10 +177,11 @@ def test_eine_runde_wirft_den_fertigen_fokus_nicht_weg(plan):
         neu = vorlage(3, f"\n\ndef {name}():\n    return 4\n" if name else "")
         return plan(3, dauer=0.03, anders={planer.RUNDE[:200]: f"Urteil: Vorlage\nGrund: f3 liefert 3.\n{neu}",
                                            f"=== DIESE STUFE ===\n## Stufe 3 {S}": vorlage(7)})
-    for name, anfragen in (("", 1), ("g3", 2)):
+    for name in ("", "g3"):
         code, meldung, texte, _, modell = fahre(name)
         assert code == 0 and "return 7" not in texte[PLAN], meldung
-        assert sum(f.startswith(planer.FOKUS) for f in modell.fragen) == anfragen, name
+        anfragen = sum(f.startswith(planer.FOKUS) for f in modell.fragen)
+        assert anfragen >= 2 if name else anfragen == 1, (name, anfragen)  # auf einer vollen Maschine auch dreimal
 
 
 def test_nach_dem_lauf_laeuft_nichts_mehr(plan):

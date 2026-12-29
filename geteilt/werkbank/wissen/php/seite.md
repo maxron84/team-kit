@@ -14,6 +14,7 @@
   `<a href="/neu.php">`.
 - Der Stil steht nur in `src/stil/style.css`, an Klassen wie `betrag` oder `fehler`; kein `style=` im HTML.
 - Eine leere Liste sagt es in einem Satz, statt eine leere Tabelle zu zeigen.
+- Zu jeder Seite führt von `index.php` aus ein Verweis, auch wenn die Liste leer ist, und von ihr einer zurück.
 
 ## Beispiel
 

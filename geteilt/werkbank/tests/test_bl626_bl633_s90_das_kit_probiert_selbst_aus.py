@@ -285,6 +285,12 @@ def _richtig():
     return dateien
 
 
+def _mit_verweis(seite):
+    """Dasselbe, und die Startseite verweist auf eine weitere Seite; sonst wäre das der Fund (Welle S107, Kit-BL-733)."""
+    gut = _richtig()
+    return {**gut, "src/index.php": gut["src/index.php"] + f'<p><a href="{seite}">Weiter</a></p>\n'}
+
+
 @pytest.fixture(scope="module")
 def gefunden(tmp_path_factory):
     """Die Probe an der kaputten Fassung, einmal für alle Tests: (Ordner, Abstürze, Satz, Marke)."""
@@ -480,7 +486,7 @@ def test_jeder_test_des_kits_ist_vorher_rot_und_nachher_gruen(gefunden, tmp_path
 def test_eine_seite_die_erst_mit_ganz_normalen_daten_abstuerzt(tmp_path):
     """Leer geht sie auf, mit einer Zeile nicht: Das liegt an keinem extremen Wert, und so steht es im Fund."""
     zahlen = BERICHT.replace("max(array_column(vorrat($db), 'menge'))", "intdiv(100, count(vorrat($db)) - 1)")
-    _projekt(tmp_path, {**_richtig(), "src/zahlen.php": zahlen.replace("$db = verbindung();\n", SCHUTZ)})
+    _projekt(tmp_path, {**_mit_verweis("/zahlen.php"), "src/zahlen.php": zahlen.replace("$db = verbindung();\n", SCHUTZ)})
     abstuerze, _ = absturzprobe.probe(tmp_path)
     assert [absturzprobe.titel(a) for a in abstuerze] == ["/zahlen.php stürzt beim Öffnen ab"]
     assert abstuerze[0].schweregrad == "kritisch" and absturzprobe.fund(abstuerze[0])["Reproschritte"] == [
@@ -841,7 +847,7 @@ def test_eine_seite_die_nicht_antwortet_nennt_die_probe(tmp_path, monkeypatch):
     """Ob sie abstürzt, weiß die Probe dann nicht; verschweigen darf sie es nicht. Sie wartet nur einmal auf sie, und
     die übrigen Seiten prüft sie weiter."""
     warten = BERICHT.replace("max(array_column(vorrat($db), 'menge'))", "sleep(5)")
-    _projekt(tmp_path, {**_richtig(), "src/warten.php": warten.replace("$db = verbindung();\n", SCHUTZ)})
+    _projekt(tmp_path, {**_mit_verweis("/warten.php"), "src/warten.php": warten.replace("$db = verbindung();\n", SCHUTZ)})
     monkeypatch.setattr(absturzprobe, "FRIST_S", 2)
     laden, gewartet = altbestand.bruecke, []
 

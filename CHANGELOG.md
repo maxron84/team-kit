@@ -2029,6 +2029,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Zu jeder Seite führt ein Weg** (`BL-733`; Skizze H, Welle S107): Ein fertiges Programm in PHP hatte eine Seite
+  „Neues Rezept“, aber nirgends einen Verweis dorthin. Das Kit merkt es jetzt selbst, schon beim Planen, und setzt ihn
+  auf die Startseite. Was der Plan als behoben nennt, ist es am Ende auch.
+- **Harry sucht nicht mehr nach Fehlern, die es nur auf MySQL gäbe** (`BL-734`; Skizze H, Welle S107): Das Kit
+  arbeitet mit MariaDB, und das steht jetzt in seiner Anweisung. In der Probe kostete der Irrtum fünf Minuten.
 - **Im Browser lässt sich auch später ändern, was beim Klick auf einen Knopf geschieht** (`BL-725`; Skizze H, Welle
   S106): Stand es in der Startdatei `src/main.js`, brachte ab der zweiten Kaskade kein Plan es zustande.
 - **Was ein Programm im Browser sich merkt, geht nicht mehr still verloren** (`BL-726`; Skizze H, Welle S106): Lässt

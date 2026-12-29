@@ -113,6 +113,15 @@ SPEICHER_IM_BROWSER = ("=== DER SPEICHER IM BROWSER ===\nIn localStorage steht n
                        "in dieser Fassung oder in einer früheren, und nie ein halber Text. Was nur eintritt, wenn jemand "
                        "den Speicher von Hand ändert, ist kein Fund. Ein Fund ist, was ein Handgriff auf der Seite dort "
                        "anrichtet: noch einmal drücken, wenn schon alles zu Ende ist, leer abschicken, neu laden.")
+# Welle S107 (Kit-BL-734): In der zweiten Kaskade in PHP hielt Harry die neue Spalte aus der Karte für einen Absturz, weil
+# MySQL ADD COLUMN IF NOT EXISTS nicht kennt. Der Test dazu kam in drei Versuchen und fünf Minuten nicht zustande.
+DATENBANK = ("=== DIE DATENBANK ===\nSie ist immer MariaDB, nie MySQL. ADD COLUMN IF NOT EXISTS, CHANGE COLUMN IF EXISTS "
+             "und MODIFY COLUMN gibt es dort; so bekommt eine Tabelle, die der Mensch schon hat, ihre neue Spalte und "
+             "behält ihre Zeilen. Was nur auf einer anderen Datenbank scheitert, ist kein Fund.")
+
+
+def _mit_datenbank(sprache, texte):
+    return sprache.name == "php" and any("$db" in t or "PDO" in t for t in texte)
 
 
 def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
@@ -127,6 +136,8 @@ def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
         teile.append(ECHTE_PROGRAMME)
     if any("localStorage" in t for t in inhalte.values()):
         teile.append(SPEICHER_IM_BROWSER)
+    if _mit_datenbank(sprache, inhalte.values()):
+        teile.append(DATENBANK)
     if rolle == "marv" and marv:
         teile.append("=== ZUSATZPUNKTE FÜR MARV ===\n" + "\n".join(marv))
     teile.append("=== ÄNDERUNGEN ===\n" + (bauauftrag.umzaeunen(diff, "diff") if diff.strip() else "nur neue Dateien"))
@@ -328,6 +339,7 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
           if fakten else []),
         *([f"=== WAS ES VORHER GAB ===\n{erste}"] if erste else []),
         *([SPEICHER_IM_BROWSER] if "localStorage" in " ".join([meldung, aufrufer, gerufene, *inhalte.values()]) else []),
+        *([DATENBANK] if _mit_datenbank(sprache, [aufrufer, gerufene, *inhalte.values()]) else []),
         f"=== DER FUND ===\n{meldung.strip()}",
         "=== DATEIEN DER NAHT ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
                                               for pfad, inhalt in inhalte.items()).rstrip("\n"),

@@ -1085,6 +1085,42 @@ Unter Last traf `kit-test.sh` einmal einen Fehler von Python selbst: Kommt Strg+
 abgibt, wird daraus ein `RuntimeError`. `flutterapp.py` nimmt darum `queue.SimpleQueue`; der Berater wartet mit einer
 `Condition`, dort gibt es dasselbe Fenster von Mikrosekunden noch, und es kostet höchstens einen Traceback beim Beenden.
 
+### S107: Zu jeder Seite führt ein Weg, und der Plan sagt, was am Ende stimmt
+
+`BL-733` und `BL-734`, beide im Archiv. Die ersten beiden Punkte fielen erst auf, als die zweite Kaskade der Rezepte in
+PHP fertig war und das Programm von Hand bedient wurde: 28 Minuten, fünf Stufen, 70 Tests grün, Harry und Marv ohne
+Fund, der simulierte Mensch zufrieden. Alte Rezepte bekamen die neue Spalte nachgerüstet, die Kategorien und der Filter
+stimmten. Nur kam niemand zu „Neues Rezept“: Kein Verweis führte dorthin.
+
+**Der Zugang** (`absturzprobe._ohne_zugang`): Von `/index.php` aus folgt das Kit jeder Seite, die der Quelltext einer
+schon erreichten nennt, auch über einen gemeinsamen Kopf, eine Liste von Verweisen oder ein Skript. Was übrig bleibt und
+HTML zeigt, ist ein Fund. Lieber übersieht die Regel etwas, als dass sie eine gute Seite meldet: Eine Nennung im
+Kommentar zählt schon als Weg. Der Ausweg für den Menschen ist ein Satz im Auftrag, „Zu dieser Seite führt kein
+Verweis“. Das gibt es nur in PHP. In JavaScript hat ein Programm fast immer eine Seite; in Flutter sähe die App-Probe
+eine unerreichbare Ansicht nicht, dort ist es offen und ohne Anlass.
+
+**Was der Plan behoben nennt** (`planer.app_nachsehen`): Zwei Schritte des Plans widersprachen sich. Der erste stellte
+das Löschen auf einen Knopf um (`BL-721`), der zweite nahm es zurück, weil ein alter Test die Adresse aufruft
+(`BL-496`). Beide taten, was sie sollen, und zusammen kosteten sie 75 Sekunden und hinterließen einen falschen Satz.
+Jetzt fragt der erste Schritt, ob ein Test daran festhält (`absturzprobe.gehalten`), und unter Annahmen steht dann
+„Offen“ mit dem Ausweg. Allgemein gilt: Hat der Plan eine Vorlage nach der Reparatur noch einmal geändert, läuft die
+Probe ein zweites Mal, sonst nicht.
+
+**Welche Datenbank** (`sweep.DATENBANK`, `BL-734`): Im Beweislauf hielt Harry `ADD COLUMN IF NOT EXISTS` für einen
+Absturz, weil MySQL es nicht kennt, und schrieb fünf Minuten lang an einem Test, der nicht rot werden konnte. Die Karte
+empfiehlt genau diesen Befehl. Die Rollen lesen die Karte nicht, also sagt es ihnen jetzt die Anfrage.
+
+**Der Beweislauf**: derselbe Auftrag noch einmal ab demselben Commit. Der Plan brauchte 10 Minuten statt 9, weil er
+sechs statt fünf Stufen schnitt; das Modell plant nie zweimal gleich. Den Verweis setzte es nach dem ersten Hinweis in
+22 Sekunden. Harry lief danach mit dem Satz zur Datenbank noch einmal über dieselbe Kaskade: 182 statt 401 Sekunden,
+fünf Punkte ohne Befund. Beide Suiten und `kit-test.sh` sind auf dem gespeicherten Stand grün; ein erster Lauf von
+`kit-test.sh` war rot, weil vier neuen Tests die Kennzeichnung für PHP fehlte, und ein Test, der Anfragen unter Last zu
+genau zählte (`test_bl694`), verlangt jetzt nur noch, worauf es ankommt.
+
+**Bewusst so.** Ein altes Programm, das beim Öffnen einer Adresse löscht, stellt das Kit nicht von selbst um. Dafür
+müsste es auch den alten Test ändern, und das tut es nur, wenn der Auftrag es verlangt. Neue Programme sind nicht
+betroffen, sie bekommen den Knopf seit S105 schon in der ersten Kaskade.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

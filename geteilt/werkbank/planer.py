@@ -3133,7 +3133,9 @@ def _app_proben(wurzel, schnitt, texte, sprache="flutter"):
     if not satz or appprobe.NICHT in satz:
         return None
     wo = {s["datei"]: i for i, s in enumerate(schnitt)}
-    return [(i, p) for p in absturzprobe.neue(wurzel, pannen) for i in _stellen(p, wo, texte)]
+    # Welle S107 (Kit-BL-733): Hält ein alter Test an einer Adresse fest, die löscht, stellt der Plan sie nicht um
+    return [(i, p) for p in absturzprobe.neue(wurzel, pannen)
+            for i in ([None] if absturzprobe.gehalten(wurzel, p) else _stellen(p, wo, texte))]
 
 
 def app_vorab(wurzel, a, url, notizen, schnitt, texte):
@@ -3154,6 +3156,7 @@ def app_vorab(wurzel, a, url, notizen, schnitt, texte):
     erst = offen = _app_proben(wurzel, schnitt, texte, sprache)
     if not offen:
         return
+    davor = list(texte)
     beste, lesen = (offen, [(t, s.get("mit", {})) for t, s in zip(texte, schnitt)]), _leser(wurzel, a, schnitt, texte)
     for _ in range(APP_RUNDEN):
         for i in sorted({i for i, _ in offen if i is not None}):
@@ -3178,6 +3181,24 @@ def app_vorab(wurzel, a, url, notizen, schnitt, texte):
         texte[i], schnitt[i]["mit"] = text, mit
     rest = {modul.titel(p) for _, p in beste[0]}
     a["app_vorab"] = [t for t in dict.fromkeys(modul.titel(p) for _, p in erst) if t not in rest], sorted(rest)
+    a["app_texte"] = {i: t for i, (t, alt) in enumerate(zip(texte, davor)) if t != alt}  # siehe app_nachsehen
+
+
+def app_nachsehen(wurzel, a, schnitt, texte, fokus):
+    """Welle S107 (Kit-BL-733): Hat der Plan eine Vorlage, die app_vorab richten ließ, danach noch einmal geändert, gilt
+    nicht mehr sicher, dass es behoben ist: In der Sprachrunde nahm ein alter Test die Reparatur zurück, und im Plan
+    stand weiter „Behoben ist“. Die Probe läuft darum noch einmal, und die Annahme nennt, was jetzt stimmt; läuft sie
+    nicht, steht dort nichts."""
+    if all(texte[i] == text for i, text in a.get("app_texte", {}).items()):
+        return
+    modul, alle = PROBEN_VORAB[a["sprache"].name][0], [t for teil in a["app_vorab"] for t in teil]
+    offen = _app_proben(wurzel, schnitt, texte, a["sprache"].name)
+    if offen is None:
+        a.pop("app_vorab")
+    else:
+        rest = {modul.titel(p) for _, p in offen}
+        a["app_vorab"] = [t for t in alle if t not in rest], sorted(rest)
+    (Path(wurzel) / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
 
 
 def app_annahme(behoben, offen, sprache="flutter"):
@@ -3190,8 +3211,9 @@ def app_annahme(behoben, offen, sprache="flutter"):
         satz += f" Behoben ist: {'; '.join(behoben)}."
     if offen:
         satz += f" Offen ist: {'; '.join(offen)}. " + (
-            "Dass eine Adresse löscht, meldet es später nicht noch einmal; alles andere findet es nach dem Bau wieder, und "
-            "Frank behebt es." if any(absturzprobe.LOESCHT in t for t in offen) else
+            "Dass eine Adresse löscht, meldet es später nicht noch einmal, denn Tests halten daran fest; soll es "
+            "erst ein Klick auf den Knopf tun, gehört das in einen Auftrag. Alles andere findet es nach dem Bau "
+            "wieder, und Frank behebt es." if any(absturzprobe.LOESCHT in t for t in offen) else
             "Das findet es nach dem Bau wieder, und Frank behebt es.")
     return f"{satz} ({PROBEN_VORAB[sprache][2]})\n"
 
@@ -4218,6 +4240,7 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
     if betrieb is not None:
         fokus = _fokus_fragen(url, a, notizen, schnitt, texte)
         (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+    app_nachsehen(wurzel, a, schnitt, texte, fokus)  # Welle S107 (Kit-BL-733)
     # Welle S27 (Kit-BL-448): eine Stufe, deren Tests schon vor ihr grün sind, lehnte bau ab; das zeigt sich hier
     entfallen = ueberfluessige_zusammenlegen(wurzel, a, schnitt, texte, fokus)
     halt = ueberfluessig_halt(wurzel, a, schnitt, texte)
