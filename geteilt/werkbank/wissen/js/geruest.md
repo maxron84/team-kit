@@ -18,6 +18,10 @@
 - `starte` nimmt den Zustand, mit dem es beginnt, als letztes Argument, mit dem Anfang als Vorgabe
   (`zustand = anfang()`); `main.js` ruft es ohne. So beginnt ein Test mitten im Spiel (etwa dort, wo ein Spieler
   passt), statt den Weg dahin Klick für Klick zu spielen (Kit-BL-593).
+- Braucht `starte` mehr als ein, zwei Elemente (ein Formular, Felder, Knöpfe), holt es sie selbst aus dem Dokument:
+  `starte(dok, zustand = anfang())` mit `dok.getElementById("raten")`, und `main.js` ruft `starte(document)`.
+- Geleert und neu gezeichnet wird nur ein eigenes, leeres Element der Seite, das neben Überschrift, Formular und
+  Knöpfen steht (Kit-BL-722).
 - `package.json` trägt `"type": "module"` (das Kit legt sie an). Kein npm, keine Pakete, kein Bundler: Was der
   Browser kann, reicht.
 - Ausprobieren: `python3 -m http.server -d src 8000` im Ordner des Projekts, dann `http://localhost:8000/` im
@@ -51,6 +55,8 @@ starte(document.getElementById("brett"), document.getElementById("stand"), docum
 
 ## Nicht so
 
+- `starte(document.body, …)`, und `zeichne` ruft `wurzel.replaceChildren()`: Die ganze Seite ist weg, auch das
+  Formular (Kit-BL-722).
 - `document.getElementById(...)` oben in `regeln.js` oder `spiel.js`: Ein Test über `rufe` lädt das Modul ohne DOM
   und scheitert schon beim Laden.
 - `import { anfang } from "./regeln";` ohne `.js`: Browser und Node finden die Datei nicht.

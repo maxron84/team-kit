@@ -21,7 +21,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -426,9 +425,8 @@ def test_echt_die_bruecke_bedient_die_app_im_geruest(echtes_projekt):
         if datei.is_file():
             shutil.copyfile(datei, tests / datei.name)
     (tests / "test_app.py").write_text(TEST, encoding="utf-8")
-    umgebung = dict(os.environ, FLUTTERBRUECKE_ORDNER=str(Path(tempfile.gettempdir()) / "flutterbruecke-kit"))
     lauf = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
-                          cwd=echtes_projekt, env=umgebung, capture_output=True, text=True, timeout=600, check=False)
+                          cwd=echtes_projekt, capture_output=True, text=True, timeout=600, check=False)
     assert lauf.returncode == 0 and "2 passed" in lauf.stdout, lauf.stdout[-3000:] + lauf.stderr[-1000:]
 
 

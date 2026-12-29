@@ -85,15 +85,16 @@ Was du dann siehst:
   er dich mit A und B. Mit B fragt er vor jedem Lauf ohnehin.
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
-  Ging im Lauf vor deinem Strg+C schon etwas schief, sagt er dir das zuerst
- , etwa: „Vor deinem Strg+C ging im Lauf einiges schief: Viermal
+  Ging im Lauf vor deinem Strg+C schon etwas schief, sagt er dir das zuerst,
+  etwa: „Vor deinem Strg+C ging im Lauf einiges schief: Viermal
   kam vom Modell keine Antwort, zusammen 22 Minuten, und der Test für Stufe 3
   ließ sich einmal gar nicht schreiben.“ Dann weißt du: Der Lauf war nicht
   nur langsam, er kam nicht voran. Ein neuer Lauf mit demselben Kit hängt
   wahrscheinlich an derselben Stelle.
 - Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
   dem Berater zwischendurch etwas anderes, fragt er vor dem nächsten Lauf
-  wieder.
+  wieder. Ein bloßes „Weiter.“ zählt wie dein A, wenn du dieselbe Kaskade
+  schon mit A freigegeben hast, außer nach Strg+C.
 - **Jede neue Kaskade beginnt mit dieser Frage**, jeder Frank-Fix
   auch. Es zählt nur deine Antwort darauf. Ein Beispiel: Der Berater fragt
   „Wie soll die Liste sortiert sein?“, du antwortest A. Damit ist die
@@ -110,7 +111,7 @@ Was du dann siehst:
 |---|---|---|---|
 | 1. Auftrag | an | Sag ihm, was du willst. Er fragt mit A, B und C nach und schreibt den Auftrag. | Auftrag committet |
 | 2. Plan | aus, danach an | `./architekt.sh plan … && ./architekt.sh aushaertung …`, ein Befehl, meist fünf bis zwanzig Minuten. Danach „Weiter mit K<N>, Exit 0.“: Er liest den Plan gegen den Auftrag und committet ihn. | Plan committet |
-| 3. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, zehn Minuten bis einige Stunden, je nach Zahl der Stufen | Exit 46 oder 0 |
+| 3. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, meist zehn bis dreißig Minuten, bei vielen Stufen oder Funden länger | Exit 46 oder 0 |
 | 4. Abschluss samt Kosten | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …`. Zuletzt bucht eine Zeile von ihm die Kosten. | `git status` leer |
 | 5. Ausprobieren | an | Er legt dir kurze Schritte vor, du probierst sie im Terminal aus und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später). Erst danach beginnt die nächste Kaskade. | Antwort committet |
 
@@ -639,7 +640,8 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
    **Ein Beispiel ist kein fester Text.** Rechnet der Code einen Wert erst
    aus, etwa einen Preis als Text, steht dieser Text so in keinem Code: Die
    Funktion setzt ihn aus Zahl, Komma und Eurozeichen zusammen. Dann schreibt
-   der Berater „etwa“ oder „z. B.“ direkt vor das „…“:
+   der Berater „etwa“ oder „z. B.“ direkt vor das „…“. Steht ein Text trotzdem
+   in keinem Code, fragt das Kit einmal nach, und dann prüft ihn der Test:
 
    ```text
    - `src/logik/preis.php`: `preis_text(int $cent): string` gibt den Preis
@@ -675,8 +677,8 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
    den Plan und die Sequenz gegen den Auftrag und committet sie. Ist der Plan
    schlecht, richte ihn **nicht** von Hand: lieber neu planen, und was das Kit
    falsch macht, meldest du mit `./kit-melden.sh`.
-3. **Bau** (Berater beenden; je nach Zahl der Stufen zehn Minuten bis einige
-   Stunden), ein Befehl:
+3. **Bau** (Berater beenden; meist zehn bis dreißig Minuten, bei vielen Stufen
+   oder Funden länger), ein Befehl:
 
    ```bash
    env -u OPENROUTER_API_KEY bash plans/team-kaskade-1-THEMA/sequenz.sh; echo "Exit $?"
@@ -963,13 +965,32 @@ etwa:
 > Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
 > in Commit 3f2a9c1.
 
-In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in Flutter bedient es
-die ganze App (Absturzprobe und App-Probe, Abschnitt 9); was dann noch abstürzt,
-behebt Frank gleich mit, und auch das sagt dir der Berater. Danach zeigt er dir
-das Diagramm; der Frank-Fix steht dort als eigener Kasten. Mehrere Fehler auf
-einmal gehen auch: Der Berater schreibt sie alle in die Datei, und Frank arbeitet
-sie nacheinander ab. Für neues Verhalten an mehreren Stellen ist ein Frank-Fix zu
-klein; dafür schlägt der Berater eine Kaskade vor.
+In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in JavaScript bedient es
+jede Seite, in Flutter die ganze App (Absturzprobe, Seitenprobe und App-Probe,
+Abschnitt 9); was dann noch nicht stimmt, behebt Frank gleich mit, und auch das
+sagt dir der Berater. Danach zeigt er dir das Diagramm; der Frank-Fix steht dort
+als eigener Kasten. Mehrere Fehler auf einmal gehen auch: Der Berater schreibt
+sie alle in die Datei, und Frank arbeitet sie nacheinander ab. Für neues
+Verhalten an mehreren Stellen ist ein Frank-Fix zu klein; dafür schlägt der
+Berater eine Kaskade vor.
+
+**Wenn ein Test schon rot ist, bevor gebaut wird.** Das kommt vor, wenn du dein
+Programm von Hand änderst, ein Paket neu ist oder ein Test am Datum hängt. Das
+Kit baut dann nicht weiter, denn es kann nicht wissen, was gelten soll: dein
+Programm von heute oder der Test von gestern. Der Berater fragt dich, zum
+Beispiel so:
+
+> Deine Liste zeigt seit deiner Änderung „1: Anna“, der Test
+> `tests/test_k1_stufe2.py` verlangt noch „1. Anna“. Was soll gelten?
+> **A** (empfohlen) — es bleibt wie heute, und das Kit passt den Test an;
+> **B** — es wird wieder wie vorher, und Frank ändert das Programm.
+
+Auf A schreibt das Modell nur die roten Tests um, dein Programm rührt es nicht
+an, und das Kit prüft, dass sie so streng bleiben wie vorher. Auf B bringt Frank
+das Programm zurück, bis der Test besteht. Danach geht es mit der Kaskade
+weiter. Empfohlen ist, was zu deiner letzten Änderung passt: Warst du zuletzt am
+Programm, bleibt dein Stand; war es das Kit, ist eher etwas kaputt. Schafft
+Frank es nicht, fragt dich der Berater, ob der Test wegfallen soll.
 
 **Wenn ein alter Test den Fehler festschreibt.** Manchmal scheitert Frank
 nicht am Fehler selbst, sondern an einem alten Test: Ein Test aus einer
@@ -1282,7 +1303,7 @@ Die mit **M** brauchen das Modell, also vorher den Berater beenden.
 | `ordnen --pruefen` | JavaScript: zeigt, wie es `src/` in Ordner sortiert | Abschnitt 9 |
 | `datenbank` | PHP: deine Datenbank zum Ausprobieren | Abschnitt 9 |
 | `seite /neu.php betrag=5` | PHP: ruft eine Seite auf wie du im Browser, nie an deinen Daten | Abschnitt 9 |
-| `absturzprobe` | PHP und Flutter: bedient alles einmal und nennt jeden Absturz | Abschnitt 9 |
+| `absturzprobe` | JavaScript, PHP und Flutter: bedient alles einmal und nennt jeden Fehler dabei | Abschnitt 9 |
 | `app`, `android`, `handy` | Flutter: startet die App, richtet das virtuelle Handy ein, zeigt, was dort los ist | Abschnitt 9 |
 
 Die übrigen rufst du nie selbst: `plan`, `aushaertung`, `bau`, `harry`, `marv`,
@@ -1381,7 +1402,6 @@ des Kits: Damals maß es nur sie.
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
-| `plan` endet mit „Wortlaut nach 2 Runden nicht in den Vorlagen“ | Ein Text, den der Auftrag in „…“ nennt, steht in keinem Code des Plans. Der Berater sucht ihn im Entwurf unter `notizen/plan/`. Fehlt er dort, richtet er den Text im Auftrag und fährt den Plan neu, ohne dich zu fragen (dein A gilt weiter): Ein Wert im Text braucht einen Platzhalter wie `{name}` oder `<name>`, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor (Abschnitt 6, Schritt 1). Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal und legt es dir vor, und du meldest es mit `./kit-melden.sh`. |
 | `plan` sagt, dass Tests schon vor der Kaskade rot sind | Der Plan kann nichts dafür: Etwas in deinem Projekt ist schon vorher kaputt, etwa weil du von Hand etwas geändert hast. Sag dem Berater „Weiter.“; er sucht mit dir die Ursache, danach fährst du `plan` noch einmal. |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | „Flutter fehlt“, obwohl es installiert ist | Dein Terminal kennt den Ordner nicht. Öffne ein neues; steht es dort auch, zeigt dir `python3 team/werkbank/flutterprojekt.py` die Zeile dafür. Kennt nur der Berater es nicht, mach VSCodium ganz zu und wieder auf. |
@@ -1506,8 +1526,94 @@ def test_ein_besetztes_feld_ist_ein_fehler():
 
 def test_die_seite_setzt_mit_einem_klick_einen_stein():
     lauf = im_seite("src/index.html", ereignisse=[("#brett .zelle", "click")])
-    assert lauf.dom["kinder"][0]["kinder"][2]["kinder"][0]["klasse"] == "zelle schwarz"
+    assert lauf.finde("#brett .zelle")["klasse"] == "zelle schwarz"
+    assert lauf.text("#am-zug") == "Weiß ist am Zug"
 ```
+
+Der Test bedient die Seite auch sonst wie du: Er schreibt in Felder, drückt
+Tasten und lässt Zeit vergehen, ohne wirklich zu warten (`BL-715`, Welle S105):
+
+```python
+from jsbruecke import im_seite, warte
+
+
+def test_wer_seinen_namen_eintraegt_wird_begruesst():
+    lauf = im_seite("src/index.html", ereignisse=[("#name", "input", "Anna"), ("#los", "click")])
+    assert lauf.text("#gruss") == "Hallo Anna"
+
+
+def test_nach_drei_sekunden_startet_das_spiel():
+    lauf = im_seite("src/index.html", ereignisse=[("body", "keydown", "Enter"), warte(3000)])
+    assert "Los geht es" in lauf.text("body")
+```
+
+Dabei gilt, was im Browser gilt: Ein gesperrter Knopf tut nichts, und fehlt in
+einem Formular eine Pflichtangabe, geht es nicht ab.
+
+**Das Kit bedient die Seite selbst (Seitenprobe).** Das Kit probiert deine Seite
+aus, bevor du es tust (`BL-722`, Welle S105). Es lädt sie wie ein Browser und
+drückt jeden Knopf, den du siehst. Es füllt jedes Formular richtig aus und
+schickt es dann noch einmal ab, je Feld mit Werten, die ein Mensch selten
+eintippt: nichts, nur Leerzeichen, eine sehr große Zahl, ein sehr langer Text.
+Zuletzt lädt es die Seite neu, mit dem, was sie selbst gespeichert hat. Das
+dauert etwa eine Sekunde und braucht das Modell nicht. So liest sich, was es
+findet:
+
+| Was du sonst erst im Browser merkst | Was das Kit dazu sagt |
+|---|---|
+| Nach dem Laden ist etwas weg, das in der Seite steht | index.html: Beim Laden verschwinden die Überschrift „Zahlen raten“ und das Formular |
+| Ein Knopf tut nichts | index.html: Der Knopf „Hilfe“ tut nichts |
+| Eine Eingabe bringt sie zum Absturz | index.html: Die Seite stürzt ab, wenn im Feld „Ware“ nichts steht |
+| Beim Abschicken lädt sie neu, und alles ist weg | index.html: Der Browser lädt die Seite neu, und alles ist weg: „Ware“ ausfüllen und „Eintragen“ drücken |
+| Etwas Verstecktes ist trotzdem zu sehen | index.html: Das Formular bleibt zu sehen, obwohl das Programm es versteckt |
+| Nach dem Neuladen geht nichts mehr | index.html: Mit dem, was sie gespeichert hat, stürzt die Seite beim Laden ab |
+
+Von selbst läuft die Probe an drei Stellen:
+
+- **Schon beim Planen.** `plan` setzt die Seite aus seinen Vorlagen zusammen und
+  bedient sie, bevor etwas gebaut ist. Stimmt etwas nicht, schreibt das Modell
+  die Stelle gleich neu, und die Probe läuft noch einmal. Im Terminal steht dann
+  etwa:
+
+  ```text
+  werkbank: plan: Seitenprobe: 1 Seite, 1 Ansicht, 2 Durchgänge in 0 s, 1 Fehler (Kit-BL-722)
+  werkbank: plan: Seitenprobe: 1 Seite, 4 Ansichten, 25 Durchgänge in 0 s, kein Fehler (Kit-BL-722)
+  ```
+
+  Was behoben ist, steht im Plan ganz unten unter „Annahmen“.
+- **In jeder Kaskade nach dem Bau**, als erster Schritt von Harry. Zu jedem Fund
+  schreibt das Kit selbst den Test, der ihn zeigt, und Frank behebt ihn wie jeden
+  anderen:
+
+  ```text
+  Seitenprobe: 2 Seiten, 5 Ansichten, 36 Durchgänge in 1 s, 2 Fehler (Kit-BL-722)
+  Absturzprobe: Fund HM-1: index.html: Der Knopf „Hilfe“ tut nichts
+  Absturzprobe: Fund HM-2: index.html: Die Seite stürzt ab, wenn im Feld „Ware“ nichts steht
+  ```
+
+- **Nach jedem Frank-Fix.** Meldest du „Die Hilfe geht nicht auf“, behebt Frank
+  zuerst genau das. Danach bedient das Kit die ganze Seite, und was dann noch
+  nicht stimmt, behebt Frank gleich mit, höchstens drei Fehler.
+
+Zu tun hast du dabei nichts. Willst du selbst nachsehen, fährst du im Ordner des
+Projekts:
+
+```bash
+python3 team/werkbank/werkbank.py absturzprobe; echo "Exit $?"
+```
+
+`Exit 0` heißt: kein Fehler. Bei `Exit 6` steht zu jedem Fehler, wie du ihn
+nachstellst, etwa „src/index.html im Browser öffnen → „Hilfe“ drücken“.
+
+Zwei Dinge sieht die Probe nicht. Ob die Seite gut aussieht, beurteilst nur du,
+bei der Abnahme. Und was nur ein echter Browser kann, etwa auf einer Leinwand
+(`canvas`) zeichnen, prüft sie nicht; das steht dann in ihrer Zeile, „nicht ganz
+geprüft: src/index.html braucht canvas, das hat nur ein echter Browser“.
+
+Ins Internet geht dabei nichts, auch kein Test. Eine Datei neben der Seite, etwa
+`daten/rezepte.json`, liest die Probe wie ein Browser. Fragt eine Seite im
+Internet etwas ab, steht auch das in der Zeile, und was ohne die Antwort fehlt,
+zählt nicht als Fehler.
 
 **Das Wissen für JavaScript.** Wie das Team in JavaScript programmiert, steht
 in neun Karten: Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die
@@ -1749,10 +1855,35 @@ deine Einträge fasst es nie an. Von selbst läuft es an zwei Stellen:
   und lehnt eine andere ab, meldet es das ebenso, etwa „/neu.php lehnt im Feld
   betrag 1234,00 ab, 1234 nicht“. Verlangt dein Auftrag genau das, zählt der
   Auftrag, und es gibt keinen Fund.
+  Auch einen Text, den du nie zu sehen bekämst, meldet es: Leitet eine Seite
+  nach dem Löschen mit „Rezept gelöscht.“ zur Liste weiter, und die Liste zeigt
+  ihn nicht, ist das ein Fund.
 - **Nach jedem Frank-Fix.** Meldest du „Bei 30000000 stürzt die Seite ab“,
   behebt Frank zuerst genau das. Danach probiert das Kit auch -30000000 und
   alles andere. Was dann noch abstürzt, behebt Frank gleich mit, höchstens
   drei Fehler; weitere meldet Harry in der nächsten Kaskade.
+
+Dieselbe Probe läuft schon beim Planen. `plan` setzt die Seiten aus seinen
+Vorlagen zusammen und füllt ihre Formulare aus, bevor etwas gebaut ist. Stürzt
+eine ab, schreibt das Modell sie gleich neu, und die Probe läuft noch einmal. Im
+Terminal steht dann etwa:
+
+```text
+werkbank: plan: Das Kit ruft die Seiten aus den Vorlagen auf und füllt ihre Formulare aus, einige Sekunden
+werkbank: plan: Absturzprobe: 4 Seiten, 4 Formulare, 263 Aufrufe in 4 s, 2 Ursachen für einen Absturz (Kit-BL-718)
+werkbank: plan: Absturzprobe: 4 Seiten, 4 Formulare, 271 Aufrufe in 4 s, kein Absturz (Kit-BL-718)
+```
+
+Was behoben ist, steht im Plan ganz unten unter „Annahmen“. Bleibt etwas übrig,
+hält der Plan deswegen nicht an: Harry findet es nach dem Bau, und Frank behebt
+es. Zu tun hast du dabei nichts.
+
+Nur beim Planen achtet das Kit auch darauf, dass niemand aus Versehen etwas
+löscht. Löschte ein Eintrag schon, wenn jemand die Adresse
+`/index.php?loeschen=1` öffnet, wäre er auch weg, sobald du die Seite neu lädst
+oder den Link verschickst. Dann steht in der Zeile „schon das Öffnen dieser
+Adresse löscht“, und das Modell baut stattdessen einen Knopf, der nur auf einen
+Klick hin löscht.
 
 Was hinter einer Anmeldung liegt und was eine Datei hochlädt, prüft die Probe
 nicht. Eine Seite, die ein Programm startet, eine Mail schickt oder einen

@@ -13,7 +13,9 @@
 - Eine Datei, die fehlen darf, prüfst du nicht vorher mit `exists()`; du liest sie und fängst `FileNotFoundError`.
 - Große Dateien Zeile für Zeile (`with datei.open(encoding="utf-8") as f:`, dann `for zeile in f:`), kleine ganz
   mit `read_text`.
-- JSON mit `json.loads` und `json.dumps(..., ensure_ascii=False, indent=2)`; TOML lesen mit `tomllib`.
+- Einträge speicherst du als JSON: `json.loads` und `json.dumps(..., ensure_ascii=False, indent=2)`. Zeilen mit eigenem
+  Trennzeichen (`split("\t")`) macht ein Tab oder Zeilenumbruch in einem Namen unlesbar. Nennt die Schnittstelle CSV
+  oder TSV, nimm das Modul `csv` und öffne mit `newline=""`. TOML lesen mit `tomllib`.
 
 ## Beispiel
 

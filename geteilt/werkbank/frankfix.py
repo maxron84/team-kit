@@ -66,7 +66,16 @@ nicht zusagt, oder nicht prüfte, wovon die Meldung handelt. Nach 188 s stand da
 Menschen war aus der Datei. Die beiden Fehler mit genauem Text oder Wert behob Frank im ersten Versuch. Jetzt hält
 ohne_text den Block vor dem Lauf an, auch über vorpruefung in stand, und kommt trotzdem kein Test zustande, sagt der
 Lauf, dass der Fehler nicht widerlegt ist und was der Berater tut.
+
+Welle S105 (Kit-BL-699): Ist ein Test schon vor der Kaskade rot, etwa nach einer Änderung von Hand, halten plan, bau
+und jeder andere Frank-Fix an; reparieren musste es der Mensch. Jetzt genügt je Testdatei eine Zeile Rot: <Pfad>,
+ohne Block: rot_anlegen macht aus ihren roten Tests einen Fund, dessen Reproducer sie selbst sind, unter eigenem Namen
+(tests/test_hm<n>_….py); die grünen bleiben in ihrer Datei. Alle Zeilen Rot: kommen dran, bevor Frank den ersten Fund
+behebt: Für ihn muss der Rest der Suite grün sein. Behebt er ihn nicht, liegt der Test bei seinem Auftrag statt in der
+Suite, die nächste Kaskade läuft wieder, und rot_hinweis sagt dem Berater, was er fragt.
 """
+import ast
+import contextlib
 import os
 import re
 import sys
@@ -75,6 +84,7 @@ from pathlib import Path
 
 import absturzprobe
 import axel
+import bau
 import bauauftrag
 import bausteine
 import diagramm
@@ -101,6 +111,9 @@ GEPRUEFT = "Geprüft:"
 FREIGABE = "Geänderte Datei:"  # Welle S70 (Kit-BL-567)
 _FUND = re.compile(r"Fund:\s*(HM-\d+)\s*")
 _FREIGABE = re.compile(r"(?:-\s*)?Ge(?:ä|ae)nderte Datei:\s*`?([^\s`]+)`?\s*")
+ROT = "Rot:"  # Welle S105 (Kit-BL-699): Rot: tests/test_x.py, auch mit ::test_y oder Dateien des Codes dahinter
+HEUTE = "Test anpassen:"  # Welle S105 (Kit-BL-724): dieselbe Zeile, wenn gelten soll, was das Programm heute tut
+_ROT = re.compile(r"(?:-\s*)?(Rot|Test anpassen):\s*`?([^\s`:,]+\.py)(?:::[^\s`,]+)?`?((?:\s*,\s*`?[^\s`,]+`?)*)\s*")
 # Welle S89 (Kit-BL-625): „eine Meldung“, auch mit bis zu drei Wörtern dazwischen, und was als ihr Text gilt
 _MELDUNG = re.compile(r"\bein(?:e|en|em|er)?\s+(?:[\w-]+,?\s+){0,3}?"
                       r"(?:\w*meldung|\w*hinweis|\w*warnung|Fehlertext)\b", re.IGNORECASE)
@@ -160,15 +173,18 @@ def eintraege(inhalt):
     und jeder Fehler stand doppelt da. Welle S70 (Kit-BL-567): Eine Zeile Fund: HM-<n> ist ein Fehler mit der Art
     "fund" und hm; eine Zeile Geänderte Datei: <Pfad> gehört zum Fehler davor (unter geaendert) und beendet einen
     Block. Welle S76a (Kit-BL-574): Eine Zeile mit ``` beendet einen Block und gehört nicht dazu; der Berater setzt
-    den Block in einen Zaun wie im Briefing, und der schließende Zaun landete sonst im Fund im Beutebuch."""
+    den Block in einen Zaun wie im Briefing, und der schließende Zaun landete sonst im Fund im Beutebuch. Welle S105
+    (Kit-BL-699): Eine Zeile Rot: <Testdatei> ist ein Fehler mit der Art "rot", der Testdatei unter rot und, was an
+    Dateien des Codes dahinter steht, unter code; heute sagt, ob die Zeile Test anpassen: heißt (Kit-BL-724)."""
     ergebnis, block, gemeldet = [], None, ""
     for zeile_ in inhalt.replace("\r\n", "\n").split("\n"):
         aus = re.fullmatch(r"Aus:\s*(\S+\.md)\s*", zeile_)
         meldung = re.fullmatch(r"Gemeldet:\s*(.+?)\s*", zeile_)
         fund_ = _FUND.fullmatch(zeile_.strip())
         frei = _FREIGABE.fullmatch(zeile_.strip())
+        rot = _ROT.fullmatch(zeile_.strip())
         zaun = zeile_.lstrip().startswith("```")
-        if aus or meldung or fund_ or frei or zaun or zeile_.startswith("### "):
+        if aus or meldung or fund_ or frei or rot or zaun or zeile_.startswith("### "):
             if block is not None:
                 ergebnis.append(block)
                 block = None
@@ -180,6 +196,10 @@ def eintraege(inhalt):
         elif fund_:
             ergebnis.append({"art": "fund", "text": f"Fund: {fund_.group(1)}", "notiz": "", "gemeldet": "",
                              "hm": fund_.group(1), "geaendert": []})
+            gemeldet = ""
+        elif rot:
+            ergebnis.append({"art": "rot", "text": zeile_.strip(), "notiz": "", "gemeldet": "", "rot": rot.group(2),
+                             "code": re.findall(r"[^\s`,]+", rot.group(3)), "heute": rot.group(1) != ROT[:-1]})
             gemeldet = ""
         elif frei:
             if not ergebnis:
@@ -218,8 +238,9 @@ def lesen(wurzel):
         raise FrankfixFalsch(f"kein Frank-Fix angelegt: {pfad()} fehlt") from None
     liste = eintraege(inhalt)
     if not liste:
-        raise FrankfixFalsch(f"{pfad()} nennt keinen Fehler: je Fehler eine Zeile Aus: <notiz> oder einen Block "
-                             "### <Titel> mit einer Zeile Gemeldet: darüber")
+        raise FrankfixFalsch(f"{pfad()} nennt keinen Fehler: je Fehler eine Zeile Aus: <notiz>, eine Zeile {ROT} "
+                             f"<Testdatei> oder {HEUTE} <Testdatei>, oder einen Block ### <Titel> mit einer Zeile "
+                             "Gemeldet: darüber")
     return liste
 
 
@@ -321,6 +342,206 @@ def anlegen(wurzel, block, rolle, herkunft):
     if code == 130:
         raise KeyboardInterrupt
     return (EXIT_LM if code == 4 else EXIT_NICHT), meldung, None
+
+
+def rot_pruefen(wurzel, eintrag):
+    """Welle S105 (Kit-BL-699): die Dateien des Codes, die Frank zu einer Zeile Rot: ändern darf. FrankfixFalsch, wenn
+    es die Testdatei nicht gibt, sie nicht im Test-Ordner liegt oder sie nicht sagt, welchen Code sie prüft."""
+    wurzel, datei = Path(wurzel), eintrag["rot"]
+    zeile_ = f"{HEUTE if eintrag.get('heute') else ROT} {datei}"
+    if not kitpfade.unter(datei, kitpfade.testordner()) or not Path(datei).name.startswith("test_"):
+        raise FrankfixFalsch(f"{zeile_} ist keine Testdatei unter {kitpfade.testordner()}/ (Kit-BL-699)")
+    if not (wurzel / datei).is_file():
+        raise FrankfixFalsch(f"{zeile_} gibt es nicht (Kit-BL-699)")
+    basis = kitpfade.produktivcode()
+    fremd = [p for p in eintrag["code"] if not kitpfade.unter(p, basis) or not (wurzel / p).is_file()]
+    if fremd:
+        raise FrankfixFalsch(f"{zeile_}: {', '.join(fremd)} liegt nicht unter {basis}/ (Kit-BL-699)")
+    return eintrag["code"] or code_zum_test(wurzel, (wurzel / datei).read_text(encoding="utf-8", errors="replace"))
+
+
+def code_zum_test(wurzel, text):
+    """Welle S105 (Kit-BL-699): die Dateien des Produktivcodes, die ein Test text beim Namen nennt oder lädt; gibt es
+    nur eine Datei, diese."""
+    basis = kitpfade.produktivcode().strip("/")
+    alle = [p for p in bausteine.git(wurzel, "ls-files", "--", basis).splitlines()
+            if Path(p).suffix in (".py", ".sh", ".js", ".php", ".dart", ".html", ".css")]
+    geladen = set()
+    for m in re.finditer(r"^\s*(?:from\s+([\w.]+)\s+import\s+([\w, ]+)|import\s+([\w., ]+))", text, re.MULTILINE):
+        geladen.update(re.findall(r"\w+", " ".join(t for t in m.groups() if t)))
+    da = [p for p in alle if re.search(rf"(?<![\w.-]){re.escape(Path(p).name)}(?![\w-])", text)
+          or p.endswith(".py") and Path(p).stem in geladen]
+    return da or (alle if len(alle) == 1 else [])
+
+
+def _ohne_tests(text, weg):
+    """Der Text einer Testdatei ohne die Testfunktionen, deren Name in weg steht, samt Dekoratoren und den Kommentaren
+    gleich darüber."""
+    zeilen, raus = text.replace("\r\n", "\n").split("\n"), set()
+    for knoten in ast.parse(text).body:
+        if isinstance(knoten, (ast.FunctionDef, ast.AsyncFunctionDef)) and knoten.name in weg:
+            von = min([knoten.lineno, *(d.lineno for d in knoten.decorator_list)]) - 1
+            while von and zeilen[von - 1].startswith("#"):
+                von -= 1
+            raus.update(range(von, knoten.end_lineno))
+    return re.sub(r"\n{4,}", "\n\n\n", "\n".join(z for i, z in enumerate(zeilen) if i not in raus)).rstrip("\n") + "\n"
+
+
+def rot_teilen(text, rote):
+    """Welle S105 (Kit-BL-699): (die Datei ohne ihre roten Tests, oder None, wenn keiner bliebe; eine Datei nur mit den
+    roten). Namen, Fixtures und Importe stehen in beiden. Stehen Tests in Klassen, geht die ganze Datei mit."""
+    tests = [k.name for k in ast.parse(text).body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef))
+             and k.name.startswith("test")]
+    gruene = [n for n in tests if n not in rote]
+    if not gruene or not set(rote) <= set(tests):
+        return None, text
+    return _ohne_tests(text, set(rote)), _ohne_tests(text, set(gruene))
+
+
+def rot_offen(text, datei):
+    """Die Nummer des offenen Funds, den ein abgebrochener Lauf zu Rot: datei schon anlegte, sonst None."""
+    for hm in frank.offene(text, (frank.OFFEN, frank.AN_AXEL, frank.FIX_PLAN)):
+        try:
+            if f"({ROT} {datei})" in frank.fund(text, hm)["block"]:
+                return hm
+        except frank.FrankFalsch:
+            continue
+    return None
+
+
+def rote_faelle(ausgabe):
+    """Die roten Tests aus der Ausgabe von pytest, je Test sein Name ohne die Datei, jeder einmal."""
+    return list(dict.fromkeys(m.group(1) for m in re.finditer(r"^FAILED \S+?::(\S+)", ausgabe, re.MULTILINE)))
+
+
+def rot_anlegen(wurzel, eintrag):
+    """Welle S105 (Kit-BL-699): aus den roten Tests einer Datei ein Fund mit ihnen als Reproducer: (Exit, Meldung,
+    HM-<n> oder None). Exit 0 ohne Nummer: Die Datei ist grün. Bei jedem Grund bleibt der Baum, wie er war."""
+    wurzel, datei = Path(wurzel), eintrag["rot"]
+    buch = wurzel / frank.BEUTEBUCH
+    alt = buch.read_text(encoding="utf-8")
+    schon = rot_offen(alt, datei)
+    if schon:
+        return EXIT_OK, f"Fund {schon} steht schon im Beutebuch", schon
+    eigene = rot_pruefen(wurzel, eintrag)
+    erg = bausteine.abnahme(wurzel, [datei])
+    if erg["code"] == 0:
+        return EXIT_OK, f"{datei} ist grün, nichts zu beheben", None
+    text = (wurzel / datei).read_text(encoding="utf-8")
+    faelle = rote_faelle(erg["ausgabe"])
+    if erg["code"] != 1 or not faelle or erg.get("sammelfehler") or erg.get("fehler"):
+        return EXIT_NICHT, (f"{datei} lässt sich nicht laden oder scheitert vor dem ersten Test; das behebt kein "
+                            f"Frank-Fix. Sag dem Menschen, was fehlt: {bau.rote_tests(erg['ausgabe']) or 'siehe oben'} "
+                            f"(Kit-BL-699)\n{erg['ausgabe'][-1500:]}"), None
+    if not eigene:
+        return EXIT_NICHT, (f"{datei} sagt nicht, welchen Code sie prüft. Schreib ihn dahinter: {ROT} {datei}, "
+                            f"{kitpfade.produktivcode()}/<datei> (Kit-BL-699)"), None
+    rest, rote = rot_teilen(text, [re.split(r"[\[:]", f)[0] for f in faelle])
+    woran = [" ".join(z[1:].split()) for z in erg["ausgabe"].splitlines() if z.startswith("E ") and z[1:].strip()]
+    hm = sweep.next_id(wurzel)
+    ziel = f"{kitpfade.testordner().strip('/')}/test_{hm.lower().replace('-', '')}_{Path(datei).stem[5:]}.py"
+    # Kit-BL-724: Der Titel wird der Commit; „3 Tests sind rot“ las der Berater als „Frank hat die Tests angepasst“
+    fund = {"titel": f"Das Programm tut nicht mehr, was {'ein Test' if len(faelle) == 1 else f'{len(faelle)} Tests'} "
+                     f"in {datei} {'verlangt' if len(faelle) == 1 else 'verlangen'}",
+            "Schweregrad": "mittel",
+            "Reproschritte": [f"1. `{Path(sys.executable).name} -m pytest -q {datei}`"],
+            "Erwartung": [f'Zusicherung "{datei} besteht wieder": Diese Tests bestanden bisher und prüfen, was gilt; '
+                          "der Code hält es wieder ein."],
+            "Realität": [f"rot: {', '.join(faelle[:8])}" + (" …" if len(faelle) > 8 else ""), *woran[:6]]}
+    block = sweep.block(hm, "mensch", fund, eigene, ziel, f"Frank-Fix (werkbank.py frankfix), ({ROT} {datei})",
+                        angreifer="Mensch (Frank-Fix)")
+    try:
+        buch.write_text(sweep.anhaengen(alt, block), encoding="utf-8", newline="\n")
+        f = frank.fund(buch.read_text(encoding="utf-8"), hm)
+        code, meldung = frank.auftrag_anlegen(wurzel, f, *frank.pruefe(f, wurzel), test=rote, schon_rot=True)
+        if code == 0:
+            if rest is None:
+                (wurzel / datei).unlink()
+            else:
+                (wurzel / datei).write_text(rest, encoding="utf-8", newline="\n")
+            bausteine.committe(wurzel, [frank.BEUTEBUCH, datei], f"docs(beute): Frank-Fix: {hm} — {fund['titel']}")
+            return EXIT_OK, f"Fund {hm}", hm
+    except (frank.FrankFalsch, bauauftrag.AuftragFalsch) as e:
+        code, meldung = EXIT_FALSCH, str(e)
+    except BaseException:
+        bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", frank.BEUTEBUCH, datei)
+        raise
+    bausteine.git(wurzel, "checkout", "-q", "HEAD", "--", frank.BEUTEBUCH, datei)
+    return (EXIT_LM if code == 4 else EXIT_NICHT), meldung, None
+
+
+def rot_hinweis(wurzel, hm):
+    """Welle S105 (Kit-BL-699): was der Berater fragt, wenn Frank einen Fund aus einer Zeile Rot: nicht behob; sonst
+    leer. Nennt Axel den Test selbst als Ursache, passt er nicht mehr."""
+    try:
+        f = frank.fund((Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"), hm)
+    except (OSError, UnicodeDecodeError, frank.FrankFalsch):
+        return ""
+    if f"({ROT} " not in f["block"]:
+        return ""
+    akte = reproducer_akte(wurzel, hm)
+    aufgeben = f"werkbank.py frankfix --verwerfen {hm}"
+    return ("Der rote Test liegt jetzt bei Franks Auftrag statt in der Suite; die nächste Kaskade läuft also wieder. "
+            + (f"Axel nennt den Test selbst als Ursache ({akte}): Er passt nicht mehr zu dem, was gelten soll. Frag "
+               f"den Menschen, mit dem Befund in einem Satz: A (empfohlen) — den Test aufgeben ({aufgeben}); B — die "
+               "nächste Kaskade behebt es." if akte else
+               "Sag dem Menschen in einem Satz, was der Test prüft, und frag ihn: A (empfohlen) — die nächste Kaskade "
+               f"behebt es, {hm} kommt in ihren Auftrag; B — den Test aufgeben ({aufgeben}).") + " (Kit-BL-699)")
+
+
+def nur_rote(wurzel):
+    """Welle S105 (Kit-BL-699): ob der angelegte Frank-Fix nur Zeilen Rot: hat. So einer wartet auf keine Kaskade: Mit
+    einem roten Test baut sie ohnehin nicht."""
+    try:
+        return all(e["art"] == "rot" for e in lesen(wurzel))
+    except FrankfixFalsch:
+        return False
+
+
+def von_hand(wurzel, dateien):
+    """Welle S105 (Kit-BL-724): (Commit, Betreff) der letzten Änderung am Code, den die Testdateien prüfen, wenn sie
+    jünger ist als die letzte an den Tests selbst und nicht vom Kit kommt (keine Zeile Werkbank-Plan:, keine Nummer
+    Kit-BL-); sonst None."""
+    wurzel, code = Path(wurzel), set()
+    for datei in dateien:
+        with contextlib.suppress(OSError):
+            code.update(code_zum_test(wurzel, (wurzel / datei).read_text(encoding="utf-8", errors="replace")))
+    code = sorted(code) or [kitpfade.produktivcode()]
+    try:
+        letzter = bausteine.git(wurzel, "log", "-1", "--format=%h", "--", *code, *dateien).strip()
+        am_code = bausteine.git(wurzel, "log", "-1", "--format=%h", "--", *code).strip()
+        text = bausteine.git(wurzel, "log", "-1", "--format=%s%n%b", "--", *code)
+    except bausteine.BausteinFehler:
+        return None
+    if not letzter or letzter != am_code or "Werkbank-Plan:" in text or "Kit-BL-" in text:
+        return None
+    return am_code, text.split("\n", 1)[0].strip()
+
+
+def rot_frage(wurzel, dateien):
+    """Welle S105 (Kit-BL-699, Kit-BL-724): was der Berater tut, wenn Tests ohne eine Kaskade rot sind. Es gibt zwei
+    Wege, und welcher gilt, weiß nur der Mensch: Das Programm soll bleiben, wie es heute ist, und der Test passt sich
+    an; oder Frank bringt das Programm zurück. Hat zuletzt jemand das Programm von Hand geändert, ist der erste die
+    Empfehlung, sonst der zweite."""
+    je = "der Zeile" if len(dateien) == 1 else "je einer Zeile"
+    heute, zurueck = (", ".join(f"„{wie} {d}“" for d in dateien[:6]) for wie in (HEUTE, ROT))
+    hand = von_hand(wurzel, dateien)
+    bleibt = f"das Programm bleibt, wie es heute ist, und das Kit passt den Test an ({pfad()} mit {je} {heute})"
+    wieder = f"das Programm tut wieder, was der Test verlangt, und Frank ändert es ({pfad()} mit {je} {zurueck})"
+    erster, zweiter = (bleibt, wieder) if hand else (wieder, bleibt)
+    lage = (f"Das Programm änderte zuletzt jemand von Hand: {hand[0]} „{hand[1]}“. Lies den Test und git show {hand[0]}"
+            if hand else "Lies den Test und den Code dazu")
+    return (f"{lage}, sag dem Menschen in einem Satz, was der Test verlangt und was das Programm heute tut, und frag "
+            f"ihn, was gelten soll; das entscheidet nur er, auch wenn sein A für die Kaskade noch gilt: A (empfohlen) — "
+            f"{erster}; B — {zweiter}. In die Datei kommt sonst nichts. Du committest sie und fährst den Frank-Fix, "
+            "danach denselben Lauf noch einmal")
+
+
+def rot_weg(ausgabe, wurzel="."):
+    """Welle S105 (Kit-BL-699): der Weg für den Berater (rot_frage), wenn die Ausgabe von pytest rote Tests nennt, die
+    keine Kaskade rot machte; leer ohne einen."""
+    dateien = list(dict.fromkeys(re.findall(r"^FAILED ([^\s:]+\.py)::", ausgabe, re.MULTILINE)))
+    return f"Der Weg (Kit-BL-699): {rot_frage(wurzel, dateien)}." if dateien else ""
 
 
 def beheben(wurzel, hm):
@@ -604,6 +825,12 @@ def weg_reproducer(wurzel, hm):
             f"{hm} kommt auf „überholt (neu als Frank-Fix, {Path(akte).stem})“; B — die nächste Kaskade.")
 
 
+def _name(eintrag):
+    """Wie der Lauf einen Fehler der Datei nennt."""
+    return (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("rot")
+            or eintrag.get("block", "").split("\n", 1)[0][4:].strip() or FREIGABE)
+
+
 def vorpruefung(wurzel):
     """Welle S77b (Kit-BL-578): Hielte werkbank.py frankfix an der Startprüfung an (Exit 2 oder 3)? Der Grund mit
     dem Fehler, an dem es hielte, wie frankfix ihn druckte; leer, wenn nicht. Ohne zu schreiben und ohne Modell; stand
@@ -613,17 +840,20 @@ def vorpruefung(wurzel):
     except FrankfixFalsch as e:
         return str(e)
     for i, eintrag in enumerate(liste, 1):
-        name = (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("block", "").split("\n", 1)[0][4:].strip()
-                or FREIGABE)
+        name = _name(eintrag)
         try:
             if eintrag["art"] == "fund":
                 freigabe_pruefen(wurzel, eintrag["hm"], eintrag.get("geaendert", []))
             elif eintrag.get("geaendert"):
                 raise FrankfixFalsch(f"{FREIGABE} gilt nur unter einer Zeile Fund: HM-<n>, für einen Fund, zu dem "
                                      "Axel den Test als Ursache nennt, nach einem ersten Frank-Fix (Kit-BL-567)")
+            elif eintrag["art"] == "rot":  # Welle S105 (Kit-BL-699)
+                if eintrag.get("heute") or not rot_offen(
+                        (Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"), eintrag["rot"]):
+                    rot_pruefen(wurzel, eintrag)
             else:
                 quelle(wurzel, eintrag)
-        except FrankfixFalsch as e:
+        except (FrankfixFalsch, OSError) as e:
             return f"Fehler {i} ({name}): {e}"
     return ""
 
@@ -735,13 +965,34 @@ def main(werte=None, wurzel=None):
     if bausteine.unsauber(wurzel):
         print(f"werkbank: frankfix: Baum nicht sauber: erst committen, auch {pfad()}", file=sys.stderr)
         return EXIT_FALSCH
-    ergebnis, behoben, gesehen = EXIT_OK, [], []
+    ergebnis, behoben, gesehen, rote = EXIT_OK, [], [], {}
+    for i, eintrag in enumerate(liste, 1):  # Welle S105 (Kit-BL-699): Für Franks ersten Fix ist der Rest dann grün
+        if eintrag["art"] == "rot":
+            try:
+                if eintrag.get("heute"):  # Kit-BL-724
+                    import testheute  # spät: braucht planer, und planer lädt frankfix
+                    rote[i] = *testheute.anpassen(wurzel, eintrag), None
+                else:
+                    rote[i] = rot_anlegen(wurzel, eintrag)
+            except FrankfixFalsch as e:
+                print(f"werkbank: frankfix: Fehler {i} ({_name(eintrag)}): {e}", file=sys.stderr)
+                return EXIT_FALSCH
     for i, eintrag in enumerate(liste, 1):
-        name = (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("block", "").split("\n", 1)[0][4:].strip()
-                or FREIGABE)
+        name = _name(eintrag)
         schluessel = None
         try:
-            if eintrag["art"] == "fund":  # Welle S70 (Kit-BL-567): ein Fund, für den der Mensch Tests freigibt
+            if i in rote:
+                code, meldung, hm = rote[i]
+                if eintrag.get("heute") and code != EXIT_LM:  # Welle S105 (Kit-BL-724)
+                    print(f"Fehler {i} ({name}): {meldung} (Kit-BL-724).")
+                    _datei_ohne(wurzel, name, "ist wieder grün" if code == EXIT_OK else "ist nicht angepasst")
+                    ergebnis = ergebnis if code == EXIT_OK else EXIT_NICHT
+                    continue
+                if code == EXIT_OK and hm is None:
+                    print(f"Fehler {i} ({name}): {meldung} (Kit-BL-699).")
+                    _datei_ohne(wurzel, name, "ist schon grün")
+                    continue
+            elif eintrag["art"] == "fund":  # Welle S70 (Kit-BL-567): ein Fund, für den der Mensch Tests freigibt
                 hm = freigeben(wurzel, eintrag["hm"], eintrag.get("geaendert", []))
                 print(f"Fehler {i} ({name}): Der Mensch gibt frei, Frank passt {', '.join(eintrag['geaendert'])} mit "
                       "dem Fix an (Kit-BL-567).")
@@ -778,7 +1029,7 @@ def main(werte=None, wurzel=None):
             ergebnis = EXIT_NICHT
             satz = f"kein Fund: {meldung.strip().splitlines()[0][:300] if meldung.strip() else 'kein roter Test'}"
             ohne = "kein Test geschrieben" in meldung and fakten.ungeprueft(meldung) and not eintrag["notiz"]
-            print(f"Fehler {i} ({name}): {satz}. " + (
+            print(f"Fehler {i} ({name}): {satz}. " + ("" if i in rote else
                 OHNE_TEST.format(pfad=pfad()) if ohne else  # Welle S89 (Kit-BL-625)
                 "Ohne roten Test kommt nichts ins Beutebuch; sag dem Menschen, was der Test zeigte (Kit-BL-552)."))
             print(meldung[-1500:], file=sys.stderr)
@@ -798,7 +1049,10 @@ def main(werte=None, wurzel=None):
             wie = "erledigt" if status.startswith("erledigt") else (status or "Status unbekannt")
             print(f"Fehler {i} ({name}): {satz}")
             print(f_meldung, file=sys.stdout if code == 0 else sys.stderr)
-            hinweis = ((zusagen.hinweis(wurzel, hm) or freigabe_hinweis(wurzel, hm))
+            if i in rote and status.startswith("erledigt"):  # Welle S105 (Kit-BL-724)
+                print(f"Fehler {i} ({name}): Geändert hat Frank das Programm, nicht den Test: Es tut wieder, was der "
+                      "Test verlangt. Sag dem Menschen genau das.")
+            hinweis = ((rot_hinweis(wurzel, hm) or zusagen.hinweis(wurzel, hm) or freigabe_hinweis(wurzel, hm))
                        if status.startswith(frank.AN_MENSCH) else "")
             if hinweis:  # Welle S70 (Kit-BL-567)
                 print(f"Fehler {i} ({name}): {hinweis}")

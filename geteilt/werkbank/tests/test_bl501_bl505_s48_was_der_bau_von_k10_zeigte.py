@@ -386,8 +386,8 @@ def test_die_karte_fuer_tests(tmp_path):
     flach = " ".join(text.split())
     assert ("Jeder Test setzt jede Quelle, die der geprüfte Teil liest (auch über eine gerufene Funktion), auch eine "
             "Datei, die das Programm im Projekt anlegt: Sonst liest er, was der Mensch dort ließ.") in flach
-    assert ("Eine Attrappe schreibt je Aufruf eine Zeile in ihre Spur, auch bei Zeilenumbruch in einer Angabe (tr); "
-            "was nicht laufen darf, zeigt die fehlende Spur.") in flach
+    assert ("Je Aufruf schreibt sie eine Zeile in ihre Spur (tr: kein Umbruch); was nicht laufen darf, zeigt die "
+            "fehlende Spur.") in flach  # davor seit Kit-BL-714, dass sie ausgibt, was das echte Programm ausgibt
     assert bauauftrag.schaetze(text) <= wissen.GRENZE_KARTE_TOKEN
     raum = {}
     exec("def _attrappe" + text.split("def _attrappe", 1)[1].split("\n\n\n", 1)[0], raum)  # die Attrappe der Karte

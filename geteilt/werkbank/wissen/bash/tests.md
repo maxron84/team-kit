@@ -6,18 +6,17 @@
   den Startblock anlegt oder ändert; den Platzhalter eines neuen Skripts, den eine spätere Stufe verdrahtet, prüft
   erst deren Test:
   `subprocess.run(["bash", str(SKRIPT), *angaben], capture_output=True, text=True, env=env, timeout=30)`.
-- Jede andere Stufe prüft ihre Funktionen: Der Test lädt das Skript und ruft sie,
-  `["bash", "-c", 'source "$1" && updates_zaehlen', "_", str(SKRIPT)]`; der Startblock im Wächter läuft nicht.
-- Den Pfad nimmt der Test aus seiner eigenen Lage (`WURZEL` unten), nie aus dem Arbeitsordner.
-- Geprüft wird, was die Schnittstelle zusagt: der Exit-Code, die Zeilen auf stdout (ganze Zeilen, wörtlich), die
-  Meldung auf stderr.
+- Jede andere Stufe prüft ihre Funktionen: Der Test lädt das Skript und ruft sie wie `_funktion` unten, Argumente
+  hinter dem Namen; der Startblock im Wächter läuft nicht.
+- Den Pfad nimmt der Test aus seiner Lage (`WURZEL`), nie aus dem Arbeitsordner.
+- Geprüft wird, was die Schnittstelle zusagt: Exit-Code, ganze Zeilen auf stdout, Meldung auf stderr.
 - Jede Quelle ist eine Attrappe unter `tmp_path`: eine Datei statt `/etc/os-release`, ein kleines Skript statt
   `apt` oder `sudo`, gesetzt über die Variable aus der Zuweisung oben im Skript (ihren Namen von dort, nie aus
   diesem Beispiel) oder vorn in `PATH`. Jeder Test setzt jede Quelle, die der geprüfte Teil liest (auch über
   eine gerufene Funktion), auch eine Datei, die das Programm im Projekt anlegt: Sonst liest er, was der
   Mensch dort ließ. Kein Test liest die echte Maschine oder geht ins Netz.
-- Eine Attrappe schreibt je Aufruf eine Zeile in ihre Spur, auch bei Zeilenumbruch in einer Angabe (tr); was
-  nicht laufen darf, zeigt die fehlende Spur.
+- Eine Attrappe gibt aus, was das echte Programm ausgibt, `pgrep` eine Nummer. Je Aufruf schreibt sie eine Zeile
+  in ihre Spur (tr: kein Umbruch); was nicht laufen darf, zeigt die fehlende Spur.
 - Die Umgebung: die des Tests, dazu `LC_ALL=C` und die Variablen des Falls.
 - Ein Test, ein Fall; der Name sagt ihn.
 
@@ -37,10 +36,10 @@ def _lauf(*angaben, **umgebung):
     return subprocess.run(["bash", str(SKRIPT), *angaben], capture_output=True, text=True, env=env, timeout=30)
 
 
-def _funktion(name, **umgebung):
+def _funktion(name, *argumente, **umgebung):
     env = dict(os.environ, LC_ALL="C", **umgebung)
-    return subprocess.run(["bash", "-c", f'source "$1" && {name}', "_", str(SKRIPT)], capture_output=True,
-                          text=True, env=env, timeout=30)
+    return subprocess.run(["bash", "-c", f'source "$1" && shift && {name} "$@"', "_", str(SKRIPT), *argumente],
+                          capture_output=True, text=True, env=env, timeout=30)
 
 
 def _attrappe(ordner, name, ausgabe="", code=0):

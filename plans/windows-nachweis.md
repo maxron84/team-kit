@@ -736,6 +736,11 @@ was dastehen muss.
   `%USERPROFILE%\Projects\team-kit`, dann wie bisher unter `Source`; in `pwsh/install.ps1` zwei Sätze in der Hilfe zu
   `-Update` und zwei am Ende der Einrichtung. Schritt 3: `team-init` aus einem frischen Klon unter `Projects` aufrufen,
   und `install.ps1 -Hilfe` zeigt den Absatz zu `-Update` ohne Fehler.
+- [ ] Welle S105, das Kit bedient jede Seite im Browser (`BL-713` bis `BL-724`, gebaut 2026-12-29). Nur Python und Node,
+  keine Zeile PowerShell; unter Windows lief davon noch nichts. Schritt 3 fährt die Tests dazu (`test_bl715_…`,
+  `test_bl722_…`, `test_bl724_…`), sie brauchen `node`. Von Hand, in einem Projekt mit `js`: `python -X utf8
+  team/werkbank/werkbank.py absturzprobe` lädt jede Seite unter `src` und sagt in Sekunden, was sie fand. Zu achten ist
+  auf Pfade mit `\` in den Meldungen und auf eine Seite, die eine Datei neben sich mit `fetch` liest.
 
 ## Nach dem Lauf
 

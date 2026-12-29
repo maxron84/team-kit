@@ -64,6 +64,7 @@ from pathlib import Path
 
 import abschluss
 import aushaertung
+import bausteine
 import doppel
 import handabnahme
 import kitpfade
@@ -493,7 +494,7 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
                 ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462). "
                 + vorlegen + (handabnahme.nachsatz(hand) if hand else ""))
     if da["doc"]:
-        return (f"Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status --rollen-abschluss "
+        return (f"Schritt 4: Doc und Fragen committen, dann die Kosten buchen: team-status --rollen-abschluss "
                 f"{n} {domaene}. Im selben Befehl git add .budget-ledger und ein Commit, sonst liegt der Ledger beim "
                 f"nächsten Start offen (Kit-BL-459). {danach} "
                 + vorlegen)
@@ -530,7 +531,11 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
                 "committet, dann die Aushärtung allein, die Zeile unten; ein neuer Plan ist dafür nicht nötig "
                 "(Kit-BL-691).")
     if da["auftrag"]:
-        return (f"Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan {auftrag}, bei "
+        # Welle S105 (Kit-BL-723): In der Sprachrunde las der Berater „falls nicht committet“, fing im Kopf mit dem Wunsch
+        # von vorn an und schrieb den fertigen Auftrag fast noch einmal, zwei Minuten lang.
+        erst = ("Auftrag committen, falls nicht committet; dann" if not da.get("auftrag_fertig") else
+                "Der Auftrag ist fertig und committet, schreib ihn nicht noch einmal. Jetzt")
+        return (f"Schritt 2: {erst} der Mensch: architekt plan {auftrag}, bei "
                 f"Exit 0 gleich architekt aushaertung {plan}, in einem Befehl, der Zeile unten (Kit-BL-461).")
     return "Schritt 1: der Auftrag dieser Kaskade."
 
@@ -586,6 +591,19 @@ SELBST = ("Selbst fahren (Kit-BL-463): Vor dem Befehl fragst du den Menschen, ge
           "fragst du immer: Sein A auf eine andere Frage, etwa wie etwas gebaut wird, ist keine Freigabe, und das Kit "
           "lehnt den Lauf dann ab (Kit-BL-637). Fragt er zurück, erklärst du es ihm und stellst die vier Zeilen noch "
           "einmal. Vor den vier Zeilen sagst du ihm, was jetzt kommt: den Satz aus der Zeile darüber (Kit-BL-494).")
+
+# Welle S105 (Kit-BL-714): Gilt sein A noch (consultant.freigabe_gilt), steht statt der Frage nur das da. Im Probelauf
+# las der Berater hier „bucht der Mensch die Kosten“ und die vier Zeilen und ließ den Menschen den Befehl abtippen.
+SEIN_A_GILT = ("Sein A gilt noch, für die ganze Kaskade {n} (Kit-BL-714): Du fährst den Lauf selbst, mit werkbank.py "
+               "fahren, allein in einem Aufruf. Frag nicht noch einmal, und gib ihm keinen Befehl.")
+
+
+def mit_freigabe(schritt):
+    """Der Schritt für einen Lauf, solange das A gilt: Es fährt der Berater, nicht der Mensch."""
+    return (schritt.replace("Die Sequenz fährt der Mensch mit einem Befehl, der Zeile unten", "Die Sequenz fährst du")
+            .replace("der Mensch: architekt", "du mit werkbank.py fahren: architekt")
+            .replace(", in einem Befehl, der Zeile unten", ""))
+
 
 # Welle S65 (Kit-BL-554): Vor dem ersten Frank-Fix im Feld stellte der Berater die Frage mit „ja, und die Kaskade
 # weiter bis zum Ende“. Der Owner: „Die Antwort muss schon Frankfix spezifisch sein und nicht einfach generisch
@@ -643,7 +661,7 @@ def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
             lage = (f"Der Plan steht, {im_plan} {'Stufe' if im_plan == 1 else 'Stufen'}. Als Nächstes baut das Team "
                     "Stufe für Stufe")
         return (f"{name}: {lage}, danach suchen Harry und Marv Fehler, Frank behebt sie, und der Abschluss legt "
-                "seine Fragen an; das dauert je nach Zahl der Stufen zehn Minuten bis einige Stunden.")
+                "seine Fragen an; das dauert meist zehn bis dreißig Minuten, bei vielen Stufen oder Funden länger.")
     if art == "abschluss" and fragen:
         return (f"{name}: Die Antworten des Abschlusses stehen. Als Nächstes schreibt das Modell das Abschluss-Doc "
                 "mit den Sätzen für Menschen; das dauert wenige Minuten.")
@@ -667,7 +685,8 @@ def frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher):
                                                                                        "--", pfad)
     offen_hand = bool(hand and hand["n"] == n and hand["noetig"])
     zwischen = ((da["auftrag"] and not da["plan"] and not hand_vorher and not offen_hand)
-                or (da["doc"] and gebucht and not offen_hand))
+                or (da["doc"] and gebucht and not offen_hand)
+                or (angelegt and frankfix.nur_rote(wurzel)))  # Welle S105 (Kit-BL-699)
     return angelegt, committet, zwischen
 
 
@@ -694,6 +713,28 @@ def ordnen_satz(wurzel, jetzt):
     return zeile, vorsatz
 
 
+ROTE_TESTS = "Erst die roten Tests (Kit-BL-724)"
+
+
+def schon_rot(wurzel, e):
+    """Welle S105 (Kit-BL-724): die Testdateien, an denen der letzte Lauf (e, sein Eintrag im Protokoll) vor der ersten
+    Stufe anhielt, weil sie ohne eine Kaskade rot sind, und die es jetzt noch sind (pytest in einer Kopie); leer, wenn
+    es daran nicht lag, sie wieder grün sind oder schon ein Frank-Fix liegt. Im Probelauf stand hier weiter der Befehl
+    für plan: Der Berater suchte fünf Minuten, was er tun soll, und derselbe Lauf hielt noch einmal an."""
+    grund = str((e or {}).get("grund") or "")
+    if (e or {}).get("art") not in ("plan", "bau") or not grund.startswith((planer.SCHON_ROT, "Bestand rot")):
+        return []
+    import frankfix  # spät: zieht fakten und sweep nach sich
+    if (Path(wurzel) / frankfix.pfad()).is_file():
+        return []
+    dateien = [d for d in dict.fromkeys(re.findall(r"([^\s„“:]+\.py)(?=::|“)", grund)) if (Path(wurzel) / d).is_file()]
+    if not dateien:
+        return []
+    erg = bausteine.abnahme(wurzel, dateien)
+    noch = {f.split("::", 1)[0] for f in re.findall(r"^(?:FAILED|ERROR) (\S+)", erg["ausgabe"], re.MULTILINE)}
+    return [d for d in dateien if d in noch] if erg["code"] else []
+
+
 def frankfix_satz(wurzel):
     """Welle S64 (Kit-BL-552): Was jetzt kommt, vor der Frage zum Selbst-Fahren eines Frank-Fixes."""
     import frankfix
@@ -702,6 +743,15 @@ def frankfix_satz(wurzel):
     except frankfix.FrankfixFalsch:
         zahl = 0
     was = "ein Fehler" if zahl == 1 else f"{zahl} Fehler"
+    heute = sum(bool(e.get("heute")) for e in frankfix.lesen(wurzel)) if zahl else 0
+    if heute and heute == zahl:  # Welle S105 (Kit-BL-724)
+        return (f"Frank-Fix ohne Kaskade, {'ein Test wird' if zahl == 1 else f'{zahl} Testdateien werden'} angepasst: "
+                "Das Programm bleibt, wie es ist. Das Modell schreibt nur die roten Tests auf das um, was heute gilt, "
+                "und das Kit prüft, dass sie genauso streng bleiben; das dauert je Testdatei etwa eine bis drei Minuten.")
+    if zahl and frankfix.nur_rote(wurzel):  # Welle S105 (Kit-BL-699)
+        return (f"Frank-Fix ohne Kaskade, {'ein roter Test' if zahl == 1 else f'{zahl} Testdateien mit roten Tests'}: "
+                "Frank bringt den Code wieder in Ordnung und trägt CHANGELOG und Beutebuch ein; das dauert je "
+                "Testdatei etwa zwei bis fünfzehn Minuten.")
     return (f"Frank-Fix ohne Kaskade, {was}: Je Fehler schreibt das Modell erst einen Test, der ihn zeigt, dann "
             "behebt Frank ihn und trägt CHANGELOG und Beutebuch ein; das dauert je Fehler etwa fünf bis zwanzig "
             "Minuten.")
@@ -878,6 +928,8 @@ def stand(wurzel):
              "fragen": (Path(plan).parent / f"kaskade-{n}-abschluss-fragen.md").as_posix(),
              "doc": (Path(plan).parent / f"kaskade-{n}-abschluss.md").as_posix()}
     da = {k: (wurzel / p).exists() for k, p in pfade.items()}
+    da["auftrag_fertig"] = (da["auftrag"] and not da["plan"]
+                            and "nicht committet" not in commit(wurzel, pfade["auftrag"]))
     print(f"Kaskade {n}: Plan {plan} ({herkunft})")
     for k in ("auftrag", "plan", "sequenz") + (("skript",) if da["skript"] else ()):
         print(f"{k.capitalize()} {pfade[k]}: {commit(wurzel, pfade[k])}")
@@ -1009,6 +1061,7 @@ def stand(wurzel):
         print(f"Kit-Stand: {hinweis.strip()}")
     e = letzter_eintrag()
     update = update_nach_halt(wurzel, e)
+    rote = schon_rot(wurzel, e)  # Welle S105 (Kit-BL-724)
     if e:
         print(f"Letzter Eintrag im Protokoll: {e.get('zeit')} {e.get('art')} {e.get('ergebnis')} Exit {e.get('exit')} "
               f"{grund_kurz(e)}")
@@ -1037,6 +1090,9 @@ def stand(wurzel):
     eigen = schritt
     if hand_vorher:  # Welle S43 (Kit-BL-487): Der Auftrag der nächsten liegt, die Handabnahme der vorigen fehlt
         schritt = handabnahme.schritt(hand, vor=n)
+    elif rote:
+        import frankfix  # spät: zieht fakten und sweep nach sich
+        schritt = f"{ROTE_TESTS}: {frankfix.rot_frage(wurzel, rote)}."
     elif halt_neues and lose and neues[3]:  # Welle S98 (Kit-BL-690)
         schritt = schritt_ungesehen(plan, pfade["auftrag"], neues[3], neues[0])
     elif halt_neues and lose:  # Welle S44 (Kit-BL-488): der Plan liegt noch, ungrün
@@ -1075,6 +1131,9 @@ def stand(wurzel):
         schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
                    "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "
                    "ein neuer Plan ohne die Stufe, mit einem Auftrag für das, was noch fehlt.")
+    elif planer.OHNE_UMLAUTE in form:  # Welle S105 (Kit-BL-714)
+        schritt = (f"Schritt 2: den Auftrag mit Umlauten schreiben ({form}); committen. Erst dann der Mensch: architekt "
+                   f"plan {pfade['auftrag']}.")
     elif form:  # Welle S46 (Kit-BL-495): erst den Auftrag richten, dann planen
         schritt = (f"Schritt 2: den Auftrag in die Form bringen, die plan verlangt ({form}): oben je eine Zeile "
                    f"**Plan:** Kaskade {n} — <Titel>, **Typ:** <Typ>, **Auftrag:** <was gebaut wird>, **Vorbild:** "
@@ -1146,15 +1205,23 @@ def stand(wurzel):
         schritt += (f" Sonst noch offen im Baum: {', '.join(offen[:5])}{' …' if len(offen) > 5 else ''}. Vor dem "
                     "nächsten Lauf committen, eine Datei des Menschen erst auf seine Antwort; sonst hält die "
                     "Startprüfung an (Exit 3), nach einem Abbruch der Wiederanlauf (Exit 42, Kit-BL-470).")
-    print("Nächster Schritt laut Briefing: " + schritt + vermutungen_zusatz)
+    gilt = False
+    if zeile and not fix_zeile and not os.environ.get(OHNE_BEWEIS):  # mit ihr fragt der Vermittler selbst
+        import consultant
+        gilt = consultant.freigabe_gilt(wurzel, n)
+    print("Nächster Schritt laut Briefing: " + (mit_freigabe(schritt) if gilt else schritt) + vermutungen_zusatz)
     if zeile:
         try:  # Welle S46 (Kit-BL-494): der Satz vor der Frage
             name = handabnahme.kopf((wurzel / pfade["auftrag"]).read_text(encoding="utf-8", errors="replace")
                                     .replace("\r\n", "\n")).get("Plan") or f"Kaskade {n}"
         except OSError:
             name = f"Kaskade {n}"
-        print(WAS_JETZT + (frankfix_satz(wurzel) if fix_zeile else
-                           was_jetzt_kommt(art_der_zeile(zeile, plan), name, gebaut, im_plan, da["fragen"])))
+        print((WAS_JETZT.replace(" vor der Frage", "") if gilt else WAS_JETZT) + (
+            frankfix_satz(wurzel) if fix_zeile else
+            was_jetzt_kommt(art_der_zeile(zeile, plan), name, gebaut, im_plan, da["fragen"])))
+        if gilt:
+            print(SEIN_A_GILT.format(n=n))
+            return 0
         print(SELBST_FRANKFIX if fix_zeile else SELBST)
         print("Befehl für den Menschen, wörtlich: " + zeile)
     return 0

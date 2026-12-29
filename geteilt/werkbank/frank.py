@@ -299,11 +299,19 @@ def zitat_namen(block, inhalte):
     return namen
 
 
+def _mit_startblock(pfad, inhalt):
+    """Ob die Datei ein Skript in Bash mit einem Startblock ist (bashteile.START)."""
+    try:
+        return pfad.endswith(".sh") and bashteile.START in bashteile.namen(inhalt.lstrip(chr(0xFEFF)))
+    except bashteile.TeilFalsch:
+        return False
+
+
 def plan_text(f, aendern, lesen, wurzel=None):
     """Der Plan für bau: Aufgabe ist der Fund, Abnahme der Reproducer-Test. Je Name aus der Zeile Ort des Fixes
     (ort_namen) eine Zeile funktion; mit wurzel dazu die Namen, die der Fix-Plan einer Akte unter lesen nennt
-    (akte_namen über die Dateien aus aendern, K26), und die Namen um zitierten Code im Fund (zitat_namen über
-    dieselben Dateien, K31)."""
+    (akte_namen über die Dateien aus aendern, K26), die Namen um zitierten Code im Fund (zitat_namen über
+    dieselben Dateien, K31) und der Startblock eines Skripts in Bash."""
     namen = ort_namen(f["block"])
     frei = [p for p in aendern if _TESTDATEI.fullmatch(p)]  # Welle S70 (Kit-BL-567)
     zusatz = ""
@@ -322,6 +330,11 @@ def plan_text(f, aendern, lesen, wurzel=None):
                 namen.append(name)
         klassen = dart_klassen(namen, inhalte)  # Welle S92 (Kit-BL-396)
         namen = list(dict.fromkeys(klassen.get(name, name) for name in namen))
+        # Welle S105 (Kit-BL-714): Im Startblock eines Skripts stehen die Angaben des Menschen, und ein Fund kann ihn
+        # nicht beim Namen nennen. In der Sprachrunde lag ein Fehler dort; Frank durfte nur drei Funktionen ändern, und
+        # jeder Versuch ging zurück.
+        if namen and bashteile.START not in namen and any(_mit_startblock(p, t) for p, t in inhalte.items()):
+            namen.append(bashteile.START)
         if frei:
             zusatz = dienstfelder.abschnitt(wurzel, inhalte)
     if frei:
@@ -979,9 +992,10 @@ def _geteilte_datei(text):
     return False
 
 
-def auftrag_anlegen(wurzel, f, aendern, lesen, test=None):
+def auftrag_anlegen(wurzel, f, aendern, lesen, test=None, schon_rot=False):
     """Plan und Test anlegen, rot prüfen, committen. (Exit-Code, Meldung); außer bei 0 bleibt der Baum, wie er war.
-    Mit test ist der Text des Tests schon fertig (absturzprobe, Welle S90, Kit-BL-627), kein Modell schreibt ihn."""
+    Mit test ist der Text des Tests schon fertig (absturzprobe, Welle S90, Kit-BL-627), kein Modell schreibt ihn. Mit
+    schon_rot ist er ein Test des Projekts (Welle S105, Kit-BL-699): Es zählt nur, dass er scheitert, nicht, wie."""
     wurzel, hm, ziel = Path(wurzel), f["hm"], f["reproducer"]
     plan, quelle = plan_pfad(hm), quelle_pfad(hm, ziel)
     vorhanden = (wurzel / ziel).is_file()
@@ -1021,7 +1035,11 @@ def auftrag_anlegen(wurzel, f, aendern, lesen, test=None):
         except bauauftrag.AuftragFalsch as e:
             _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
             return EXIT_FALSCH, f"{hm}: Plan nicht lesbar: {e}"
-        ist_rot, ausgabe = rot(wurzel, quelle, ziel, f["block"])
+        if schon_rot:
+            erg = _laufen(wurzel, (wurzel / quelle).read_bytes(), ziel)
+            ist_rot, ausgabe = erg["code"] == 1 and bool(erg["gescheitert"]), erg["ausgabe"]
+        else:
+            ist_rot, ausgabe = rot(wurzel, quelle, ziel, f["block"])
         if not ist_rot:
             kopie = _ablage(wurzel, hm, quelle)
             _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)

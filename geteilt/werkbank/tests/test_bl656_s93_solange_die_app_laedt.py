@@ -388,4 +388,4 @@ def test_harry_meldet_den_fund_mit_test_und_nie_zweimal(git_repo, tmp_path_facto
     assert _git(git_repo, "status", "--short") == "", "alles committet, nichts liegt herum"
     monkeypatch.setattr(appprobe, "probe", lambda *_: noch)  # ein anderer Lauf an derselben App
     assert absturzprobe.harry(git_repo, PLAN) == 0, "derselbe Fehler heißt in jedem Lauf gleich"
-    assert "1 davon stehen schon im Beutebuch (Kit-BL-657)" in capsys.readouterr().out
+    assert "1 davon steht schon im Beutebuch (Kit-BL-657)" in capsys.readouterr().out

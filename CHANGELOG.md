@@ -11,6 +11,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Programme für den Browser mit Eingabefeldern, Formularen, Tasten und Uhr** (`BL-715`; Skizze H, Welle S105):
+  Bisher konnte das Kit in JavaScript nur Klicks prüfen, und schon ein Feld für eine Zahl hielt den Plan auf. Jetzt
+  schreibt, wählt und tippt der Test wie du, und was die Seite im Browser speichert, prüft er auch.
+- **Das Kit bedient deine Seite im Browser, bevor du es tust** (`BL-722`; Skizze H, Welle S105): Es lädt sie, drückt
+  jeden Knopf und füllt jedes Formular aus, schon beim Planen und nach dem Bau noch einmal. Was beim Laden
+  verschwindet, abstürzt oder nichts tut, wird behoben. Im Howto steht, was es findet und was nicht.
+- **Änderst du dein Programm von Hand und ein Test wird rot, fragt dich der Berater, was gelten soll** (`BL-699`,
+  `BL-724`; Skizze H, Welle S105): Bleibt es wie heute, passt das Kit den Test an; soll es wieder sein wie vorher,
+  bringt Frank das Programm zurück. Bisher hielt das Kit an, und du musstest es selbst reparieren.
+- **In PHP findet das Kit Abstürze schon beim Planen** (`BL-718`; Skizze H, Welle S105): Es ruft die Seiten auf und
+  füllt ihre Formulare aus, bevor etwas gebaut ist. Was abstürzt, schreibt das Modell gleich neu.
+- **Eine Meldung, die niemand sieht, ist ein Fund** (`BL-719`; Skizze H, Welle S105): Leitet eine Seite in PHP mit
+  „Rezept gelöscht.“ weiter und die nächste zeigt es nicht, merkt es das Kit.
+- **In PHP löscht niemand etwas aus Versehen** (`BL-721`; Skizze H, Welle S105): Beim Planen sieht das Kit nach, ob
+  schon das Öffnen einer Adresse etwas löscht, etwa beim Neuladen der Seite. Dann baut es einen Knopf, der nur auf
+  einen Klick hin löscht.
+- In Bash weist `plan` Code ab, in dem ein fremdes Programm zwischen die Zeilen deines Skripts schreibt, etwa `pgrep`
+  seine Nummern (`BL-714`; Skizze H, Welle S105). Harry und Marv achten auch darauf.
 - **Zwei Bilder zeigen auf einer Seite, wie das Kit arbeitet** (`BL-559`; Skizze H, Welle S103), eins je Weg:
   `doku/diagramm-local-kit.md` und `doku/diagramm-claude-code.md`.
 - `werkbank.py <Befehl> --hilfe` zeigt nur den Abschnitt dieses Befehls (`BL-710`; Skizze H, Welle S101).
@@ -1433,6 +1451,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- Das Planen in einem neuen Projekt in Python verliert keine drei Minuten mehr (`BL-714`; Skizze H, Welle S105): Kein
+  Test geht mehr zurück, nur weil es das Modul noch nicht gibt.
+- **Das Planen einer Seite im Browser geht doppelt so schnell** (`BL-722`; Skizze H, Welle S105), in der Probe 11
+  statt 23 Minuten: Die Seite entsteht vor dem Code, der sie braucht, und die Tests fragen sie wie ein Mensch.
+- Kein Test in JavaScript erreicht mehr das Internet (`BL-722`; Skizze H, Welle S105). Dateien neben der Seite liest
+  er.
+- Ändert sich beim Planen nur eine Kleinigkeit an einer Stufe, wartet der Plan nicht mehr anderthalb Minuten auf neue
+  Prüfpunkte für Harry und Marv (`BL-714`; Skizze H, Welle S105).
+- **Ein „Weiter.“ zählt in derselben Kaskade wie dein A** (`BL-714`; Skizze H, Welle S105), außer nach Strg+C. Hast du
+  A gesagt, bucht der Berater am Ende auch die Kosten selbst.
+- In Bash zeigt dir ein Skript Zeilen für root so, wie sie auf deinem Rechner gehen: mit `sudo` oder mit `su - -c`
+  (`BL-714`; Skizze H, Welle S105).
+- In Flutter nimmt die Probe der App nach jeder Stufe dieselben Ordner wieder, statt jedes Mal leere anzulegen
+  (`BL-713`; Skizze H, Welle S105). Das spart Platz und den kalten Start.
 - **Die Anleitung fürs local kit beginnt ganz vorn und zählt wie der Berater** (`BL-711`; Skizze H, Welle S103): sechs
   Schritte für einen neuen Rechner, fünf Schritte je Kaskade, was nur eine Sprache angeht, steht hinten zum
   Nachschlagen.
@@ -1997,6 +2029,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Den 31. Februar nimmt kein neues Programm mehr an** (`BL-723`; Skizze H, Welle S105): Prüft ein Entwurf ein Datum
+  nur auf „bis 31“ und „bis 12“, geht er schon beim Planen zurück, in jeder Sprache. Dasselbe gilt in Python für
+  Dateien mit eigenen Trennzeichen, die ein Tab oder Zeilenumbruch in einem Namen unlesbar macht.
+- Im Auftrag steht zu jeder Eingabe, was dein Programm sagt, wenn sie leer ist oder nicht stimmt (`BL-723`; Skizze H,
+  Welle S105).
+- **Ein Beispiel aus deinem Auftrag wirft keinen fertigen Plan mehr weg** (`BL-716`; Skizze H, Welle S105): Steht ein
+  Text aus dem Auftrag nicht wörtlich im Code, fragt das Kit einmal nach, und dann prüft ihn der Test.
+- In PHP teilen sich alle Seiten einen Stil, statt je Seite einen eigenen mit eigener Stufe zu bekommen (`BL-717`;
+  Skizze H, Welle S105).
+- Der Plan prüft jeden Entwurf nach denselben Regeln wie der Bau, und in PHP weist der Bau keine Seite mehr ab, nur
+  weil sie eine ganze Zahl ohne Umwandlung ausgibt (`BL-714`; Skizze H, Welle S105).
+- **Die Texte deines Programms haben Umlaute** (`BL-714`; Skizze H, Welle S105): Schreibt der Berater einen Auftrag
+  mit „ae, oe, ue“, geht er zurück, bevor geplant wird.
+- In Bash weist der Bau keine Variablen mehr ab, die erst eine spätere Stufe braucht, und Frank behebt auch Fehler im
+  Startblock eines Skripts (`BL-714`; Skizze H, Welle S105).
+- Der Berater duzt dich durchgehend und bleibt bei Deutsch, auch wenn ihm ein Aufruf misslingt (`BL-714`; Skizze H,
+  Welle S105).
 - FAQ, Einrichtung und beide Installer nennen den richtigen Weg zurück, wenn du eine Bahn abgewählt hast: `--update
   --beide-bahnen` (`BL-711`; Skizze H, Welle S103). `kit-melden.sh` und der Kurzbefehl finden das Kit auch unter
   `~/Projects/team-kit`.

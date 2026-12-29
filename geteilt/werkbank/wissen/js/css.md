@@ -12,6 +12,8 @@
 - Jeder Zustand ist eine Klasse, die der Code setzt (`.schwarz`, `.weiss`); das CSS sagt, wie sie aussieht.
   Selektoren über Klassen, nicht über ids oder lange Ketten.
 - Was man anklicken kann, zeigt es: `cursor: pointer` und `:hover` oder `:focus-visible`.
+- Versteckt der Code etwas mit `hidden`, steht oben `[hidden] { display: none !important; }`: Sonst gilt ein `display`
+  im Stil, etwa `form { display: flex; }`, stärker, und der Mensch sieht es weiter (Kit-BL-722).
 - Ein Test liest den Stil als Text und prüft, was die Aufgabe zusagt, etwa dass es eine Regel für `.zelle.schwarz`
   gibt.
 
@@ -23,6 +25,10 @@
   --linie: #1b5e20;
   --schwarz: #111;
   --weiss: #f5f5f5;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .brett {
@@ -57,5 +63,5 @@
 ## Nicht so
 
 - `#brett div div { … }`: hängt an der Struktur der Seite und bricht beim ersten Umbau.
-- `!important`, oder dieselbe Farbe an zehn Stellen.
+- `!important` an anderer Stelle, oder dieselbe Farbe an zehn Stellen.
 - Eine feste Breite für das ganze Brett (`width: 640px`): Auf dem Handy ragt es hinaus.

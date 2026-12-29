@@ -12,6 +12,8 @@
   zweimal, mach eine Liste daraus.
 - `b = a` macht bei einer Liste keine Kopie: Ändert sich `b`, ändert sich `a`. Eine Kopie: `list(a)`, `dict(a)`.
 - `float` rundet: Vergleiche mit `math.isclose`, rechne Geld in ganzen Cent.
+- Den 31.02. gibt es nicht: Ein Datum liest `datetime.strptime(text, "%d.%m.%Y")`, es wirft dann `ValueError`. Wer Tag
+  und Monat selbst mit 31 und 12 vergleicht, lässt ihn durch.
 - `open` ohne `encoding` liest unter Windows cp1252, `subprocess.run(..., text=True)` ebenso: Gib
   `encoding="utf-8"` mit, wenn Umlaute vorkommen können.
 - Ein Modul mit dem Namen eines Moduls der Standardbibliothek (`json.py`, `test.py`) verdeckt das echte.
@@ -22,6 +24,7 @@
 ```python
 """fallen: die sicheren Formen nebeneinander."""
 import math
+from datetime import datetime
 
 OS_RELEASE = "/etc/os-release"
 
@@ -44,6 +47,11 @@ def rechner(werte):
 def gleich(a, b):
     """Ob zwei Beträge in Euro gleich sind, auf den Cent."""
     return math.isclose(a, b, abs_tol=0.005)
+
+
+def tag_aus(text):
+    """Der Tag aus TT.MM.JJJJ oder T.M.JJJJ; ValueError, wenn es ihn nicht gibt."""
+    return datetime.strptime(text, "%d.%m.%Y").date()
 
 
 def zweimal(zahlen):

@@ -7,6 +7,7 @@ import dataclasses
 import difflib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ from pathlib import Path
 import abnahmetest
 import abschluss
 import altbestand
+import absturzprobe
 import appprobe
 import bau
 import bausteine
@@ -38,6 +40,7 @@ import nachzug
 import openrouter
 import projektregeln
 import protokoll
+import seitenprobe
 import selbstpruefung
 import testanpassung
 import testdatenbank
@@ -151,13 +154,17 @@ class NichtInForm(Exception):
     """Eine Antwort des Modells ist nicht in Form; der Text nennt alle Fehler."""
 
 
+OHNE_UMLAUTE = "Umlaute fehlen:"  # Welle S105 (Kit-BL-714): stand nennt dazu einen anderen Schritt als zum Kopf
+
+
 def auftrag_lesen(wurzel, pfad):
     """Der Auftrag plans/team-kaskade-<N>-<name>/auftrag.md unter wurzel als dict: pfad, plan (der Plan daneben,
     plans/team-kaskade-<N>-<name>.md), n, text (ganz, Zeilenenden LF), kopf (abschluss.kopf), rumpf (der Text nach
     der ersten Zeile ---) und dateien (jede Datei in Backticks im Rumpf, die es unter wurzel gibt, jede einmal, in
     ihrer Folge). PlanFalsch, wenn der Ort nicht passt, der Plan schon da ist, die Datei nicht lesbar ist, ein Feld
     aus KOPF fehlt, Plan nicht mit Kaskade <N> und Gedankenstrich beginnt, der Rumpf leer ist oder eine Überschrift
-    Stufe oder einen Zaun bauauftrag oder fokus trägt. Hat der Mensch in AGENTS.md etwas für das ganze Projekt
+    Stufe oder einen Zaun bauauftrag oder fokus trägt, oder der Auftrag ae, oe und ue statt der Umlaute schreibt
+    (Welle S105, Kit-BL-714). Hat der Mensch in AGENTS.md etwas für das ganze Projekt
     festgelegt, steht es am Ende von text und rumpf (projektregeln, Welle S98, Kit-BL-689)."""
     p = Path(pfad).as_posix()
     m = _auftrag_muster().fullmatch(p)
@@ -173,6 +180,11 @@ def auftrag_lesen(wurzel, pfad):
     except (OSError, UnicodeDecodeError) as fehler:
         raise PlanFalsch(f"{p} nicht lesbar: {fehler}") from None
     text = verschreiber.im_projekt(wurzel, text)  # Welle S93 (Kit-BL-667)
+    ohne = verschreiber.ohne_umlaute(text)
+    if ohne:
+        raise PlanFalsch(f"{p}: {OHNE_UMLAUTE} " + ", ".join(f"{a} → {b}" for a, b in ohne[:12])
+                         + (" …" if len(ohne) > 12 else "") + ". So stünden die Texte auch im Programm. Schreib jedes "
+                         "Wort richtig; nur Namen aus dem Code, in Backticks, bleiben ohne Umlaute (Kit-BL-714)")
     teile = text.split("\n---\n", 1)
     kopf = {}
     for zeile in teile[0].split("\n"):
@@ -1033,7 +1045,25 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             fehler.append(f"{wo}: Titel oder inhalt fehlt")
     if fehler:
         raise NichtInForm("; ".join(fehler))
-    return stufen
+    return _seite_zuerst(stufen) if sprache.name == "js" else stufen
+
+
+def _seite_zuerst(stufen):
+    """Welle S105 (Kit-BL-722): Eine neue Seite steht vor dem ersten Modul am DOM und vor src/main.js. Ihre ids sind, was
+    der Code sucht, und die Tests der Module laden sie. Vorher kam sie zuletzt: Der Testschreiber baute ihre Elemente
+    nach, 20 000 bis 36 000 Token lang, und keiner merkte, dass Seite und Code nicht zusammenpassten."""
+    folge = list(stufen)
+    for seite in [s for s in stufen if s["neu"] and s["datei"].endswith(".html")]:
+        i = folge.index(seite)
+        am_dom = [k for k, s in enumerate(folge[:i]) if s["datei"].endswith(".js") and "/logik/" not in s["datei"]]
+        if am_dom:
+            folge.insert(am_dom[0], folge.pop(i))
+    neu = {str(s["nr"]): str(n) for n, s in enumerate(folge, 1)}
+    for s in folge:
+        s["nr"] = int(neu[str(s["nr"])])
+        for feld in ("titel", "inhalt"):
+            s[feld] = re.sub(r"\b(Stufe )(\d+)\b", lambda m: m.group(1) + neu.get(m.group(2), m.group(2)), s[feld])
+    return folge
 
 
 def schnitt_text(schnitt):
@@ -1111,6 +1141,11 @@ def vorlage_lesen(text, neu=True, sprache=PY):
                            "Variable steht nur das Programm, wie in den Regeln oben, und der Aufruf trägt Argumente "
                            "und Umleitungen: \"$APT\" list --upgradable 2>/dev/null"
                            for stelle in bashteile.befehle_aus_ketten(zaeune[0][2])]
+                # Welle S105 (Kit-BL-714): nur der Exit ist gefragt, die Ausgabe landet trotzdem beim Menschen
+                fehler += [f"{stelle.replace(': ', ' des Codes: ', 1)} gibt dabei etwas aus, gefragt ist hier nur der "
+                           "Exit: Häng >/dev/null an. Soll der Mensch die Ausgabe sehen, hol sie in eine Variable und "
+                           "gib sie mit printf aus"
+                           for stelle in bashteile.redet_dazwischen(zaeune[0][2])]
                 fehler += bashteile.verboten(zaeune[0][2], neu)  # Welle S102 (BL-414, BL-416, BL-417)
                 if not neu:
                     try:
@@ -1560,7 +1595,7 @@ FOKUS = ("Du bist der Architekt eines Python-Projekts. Nach dem Bau lesen zwei l
          f"{ZAUN}fokus\n"
          "naht: <modul>.<funktion>: <was sie zusichert, in ganzen Sätzen, mit jeder Bedingung>\n"
          "bewusst: <was so gewollt ist und kein Fund>\n"
-         "marv: <Eingaben und Fälle für Marv, durch Kommas getrennt>\n"
+         "marv: <Eingaben und Fälle für Marv, durch Kommas getrennt; zu einem Datum auch der 31.02.>\n"
          f"{ZAUN}\n\n"
          "Regeln: je Funktion aus dem Schnitt höchstens eine Zeile naht:, mindestens eine, und der Dateiname "
          "<modul>.py steht in aendern oder neu einer Stufe; kein Apostroph und kein einfaches Anführungszeichen; "
@@ -1689,8 +1724,9 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               "src/main.js verdrahtet beim Laden der Seite.\n"
               "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen; "
               "die Seite und ihr Stil sind je eine Stufe.\n"
-              "- Erst die Bausteine, dann ihre Verdrahtung; jede Verdrahtung in einer bestehenden Datei ist eine "
-              "eigene Stufe.\n"
+              "- Erst die Logik, dann die Seite, dann die Module am DOM, danach src/main.js und der Stil: Die Seite "
+              "legt die ids fest, die der Code sucht, und die Tests laden sie (Kit-BL-722). Jede Verdrahtung in einer "
+              "bestehenden Datei ist eine eigene Stufe.\n"
               "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er "
               "nur eine kleine Änderung verlangt (Kit-BL-457).\n"
               "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst.\n"
@@ -1735,20 +1771,41 @@ VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den
               "- Die Funktion, die den Ablauf am DOM startet (etwa starte), nimmt den Zustand, mit dem sie beginnt, "
               "als letztes Argument, mit dem Anfang als Vorgabe: export function starte(wurzel, anzeige, dok, "
               "zustand = anfang()); src/main.js ruft sie ohne. So beginnt ein Test mitten im Ablauf, etwa dort, wo "
-              "ein Spieler passt (Kit-BL-593).\n"
+              "ein Spieler passt (Kit-BL-593). Braucht sie mehr von der Seite (ein Formular, Felder, Knöpfe), holt sie "
+              "es selbst mit dok.getElementById; nennt die Schnittstelle ihre Argumente nicht, heißt sie dann starte(dok, "
+              "zustand = anfang()), und src/main.js ruft starte(document).\n"
+              # Welle S105 (Kit-BL-722): Der Start übergab document.body, und das Zeichnen leerte die ganze Seite
+              "- Geleert und neu gezeichnet (replaceChildren) wird nur ein eigenes, leeres Element der Seite, das neben "
+              "Überschrift, Formular und Knöpfen steht: nie document.body und nie eins, in dem schon etwas steht. Was "
+              "der Code dort baut, steht nicht noch einmal in der Seite (Kit-BL-722).\n"
               "- Das DOM nur über document.createElement, textContent, className, classList, dataset, setAttribute, "
               "append, appendChild, replaceChildren und addEventListener; kein innerHTML (außer = \"\" zum Leeren) "
               "und kein document.write.\n"
+              # Welle S105 (Kit-BL-715): Felder kannte die Brücke nicht, und die Regeln schwiegen dazu
+              "- Felder über value, checked, disabled und focus(). Ein Feld mit seinem Knopf steht in einem form, sonst "
+              "tut die Eingabetaste nichts; der Code hört auf submit, nicht auf den Klick, und ruft zuerst "
+              "ereignis.preventDefault(), sonst lädt der Browser die Seite neu. Steht min, max oder required in der "
+              "Seite, hält der Browser ein falsches Feld selbst auf, und submit kommt nie: Will der Auftrag eine eigene "
+              "Meldung, trägt das Formular novalidate.\n"
               "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
               "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut mit throw new Error "
               "(oder RangeError, TypeError), nie still.\n"
               "- Zeilen höchstens 120 Zeichen.\n")
 FOKUS_JS = FOKUS.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(
     "der Dateiname <modul>.py steht", "das Modul <modul>.js steht")
+# Welle S105 (Kit-BL-714): Wer über einen roten Test urteilt, muss wissen, was die Brücke kann. In der Probe hieß es,
+# der Test erwarte, „dass die Brücke eine Python-Liste als PHP-Array übergibt“; genau das tut sie.
+BRUECKE_JS = ("\nDer Test ruft den Code über eine Brücke: rufe(…) und im_dom(\"<datei>\", \"<funktion>\", <argumente>, "
+              "ereignisse=[…]). Zahlen, Texte, None, Listen und dicts gehen als Werte von JavaScript hin und her; "
+              "ereignisse=, uhr=, speicher=, antworten=, seite= und module= gehören der Brücke. Ein Ereignis tut, was "
+              "der Mensch im Browser tut, und was der Browser aufhält, hält auch sie auf. Mit seite=\"<datei>\" steht die "
+              "Seite des Projekts da, ohne ihre Module, und selektor(\"#x\") ist ein Element daraus. lauf.text(…) ist, "
+              "was der Mensch dort liest, lauf.sichtbar(…), ob er es sieht; ein Attribut ohne Wert wie hidden steht mit "
+              "leerem Text unter attribute.\n")
 RUNDE_JS = RUNDE.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(
-    "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);")
+    "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);") + BRUECKE_JS
 RUNDE_FRUEHER_JS = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(
-    "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);")
+    "Codeblock python;", "Codeblock javascript (bei einer Seite html, bei einem Stil css);") + BRUECKE_JS
 
 
 # Welle S84a (Kit-BL-582): PHP 8.4 ohne Composer, Seiten auf dem Server, die Datenbank MariaDB über PDO. Die Ordner
@@ -1761,13 +1818,22 @@ SCHNITT_PHP = ("Du bist der Architekt eines PHP-Projekts: Seiten, die PHP 8.4 au
                "Regeln:\n"
                "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an, in ihrem Ordner: Funktionen ohne "
                "Ausgabe und ohne Datenbank (Rechnen, Prüfen, Text) src/logik/<name>.php, der Zugriff auf die "
-               "Datenbank (Tabellen, Lesen, Schreiben) src/daten/<name>.php, eine Seite direkt src/<name>.php, ihr "
-               "Stil src/stil/<name>.css. Eine Datei, die es gibt, ändert die Stufe dort, wo sie liegt (Kit-BL-582).\n"
+               "Datenbank (Tabellen, Lesen, Schreiben) src/daten/<name>.php, eine Seite direkt src/<name>.php, der "
+               "Stil src/stil/style.css. Eine Datei, die es gibt, ändert die Stufe dort, wo sie liegt (Kit-BL-582).\n"
                "- Eine Seite liest Eingaben, ruft Funktionen aus logik/ und daten/ und zeigt HTML; die Regeln und das "
                "SQL stehen nicht in der Seite.\n"
                "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen; "
-               "jede Seite und der Stil sind je eine Stufe.\n"
-               "- Erst die Bausteine (logik/, daten/), dann die Seite, die sie nutzt.\n"
+               "jede Seite ist eine Stufe.\n"
+               # Welle S105 (Kit-BL-717): In der Probe bekam jede der vier Seiten ihren eigenen Stil und eine Stufe dafür
+               "- Alle Seiten teilen sich einen Stil, src/stil/style.css, und er ist eine einzige Stufe, die letzte; "
+               "gibt es ihn schon, ändert ihn eine Stufe nur, wenn etwas Neues ihn braucht.\n"
+               "- Erst die Bausteine (logik/, daten/), dann die Seite, die sie nutzt; eine Stufe lädt nur Dateien, die "
+               "es schon gibt oder die eine frühere Stufe anlegt.\n"
+               # Welle S105 (Kit-BL-714): Der Schnitt erfand datenbank() und tabellen_erstellen(), in falscher Folge
+               "- Hat das Projekt noch keine Datenbank und braucht der Auftrag eine, sind die ersten zwei Stufen: "
+               "src/daten/schema.php mit schema_anlegen(PDO $db): void, die alle Tabellen anlegt, dann "
+               "src/daten/verbindung.php mit verbindung(): PDO, die sie ruft. Eine neue Tabelle später ändert "
+               "schema.php.\n"
                "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er "
                "nur eine kleine Änderung verlangt (Kit-BL-457).\n"
                "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst.\n"
@@ -1776,7 +1842,7 @@ SCHNITT_PHP = ("Du bist der Architekt eines PHP-Projekts: Seiten, die PHP 8.4 au
                "Antworte nur mit den Stufen, je genau so:\n"
                f"## Stufe <n> {STRICH} <Titel>\n"
                "neu: src/logik/<name>.php   (oder src/daten/<name>.php, src/<name>.php für eine Seite, "
-               "src/stil/<name>.css; aendern: <der Pfad, unter dem die Datei liegt>)\n"
+               "src/stil/style.css; aendern: <der Pfad, unter dem die Datei liegt>)\n"
                "funktion: <Name>, <Name>   (bei aendern einer Datei unter logik/ oder daten/ Pflicht: jede Funktion, "
                "Klasse oder Konstante oberster Ebene, die die Stufe ändert oder anlegt; bei einer Seite und bei .css "
                "keine Zeile funktion, die Stufe schreibt die ganze Datei)\n"
@@ -1805,7 +1871,8 @@ VORLAGE_PHP = ("Du bist der Architekt eines PHP-Projekts und schreibst den Text 
                "(Eingaben lesen, Funktionen rufen), darunter HTML; jeder Wert im HTML mit <?= htmlspecialchars($wert) "
                "?>, eine Liste mit foreach (…): ?> … <?php endforeach; ?>. Ein Formular schickt POST; die Seite prüft "
                "die Eingaben, speichert und leitet weiter: header('Location: /index.php', true, 303); exit;. Den Stil "
-               "lädt sie mit <link rel=\"stylesheet\" href=\"/stil/<name>.css\">.\n"
+               "lädt jede Seite mit <link rel=\"stylesheet\" href=\"/stil/style.css\">, auch wenn er erst in einer "
+               "späteren Stufe entsteht.\n"
                "- Die Datenbank ist MariaDB über PDO: die Verbindung aus verbindung(): PDO in src/daten/verbindung.php "
                "(liest DB_DSN, DB_BENUTZER und DB_PASSWORT aus der Umgebung, sonst einstellungen.ini im Ordner des "
                "Projekts; ERRMODE_EXCEPTION, FETCH_ASSOC; ruft schema_anlegen). Jede Funktion unter daten/ nimmt PDO "
@@ -1830,10 +1897,14 @@ VORLAGE_PHP = ("Du bist der Architekt eines PHP-Projekts und schreibst den Text 
                "- Zeilen höchstens 120 Zeichen.\n")
 FOKUS_PHP = FOKUS.replace("eines Python-Projekts", "eines PHP-Projekts").replace(
     "der Dateiname <modul>.py steht", "die Datei <name>.php steht")
+BRUECKE_PHP = ("\nDer Test ruft den Code über eine Brücke: rufe(\"<datei>\", \"<funktion>\", <argumente>, db=db). Zahlen, "
+               "Texte, None, Listen und dicts gehen als Werte von PHP hin und her (Arrays), DB als Argument ist die "
+               "Verbindung. Die Datenbank des Tests gibt es nur im Block with datenbank() as db; fragt der Test sie "
+               "danach noch, ist das Urteil Test.\n")
 RUNDE_PHP = RUNDE.replace("eines Python-Projekts", "eines PHP-Projekts").replace(
-    "Codeblock python;", "Codeblock php (bei einem Stil css);")
+    "Codeblock python;", "Codeblock php (bei einem Stil css);") + BRUECKE_PHP
 RUNDE_FRUEHER_PHP = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines PHP-Projekts").replace(
-    "Codeblock python;", "Codeblock php (bei einem Stil css);")
+    "Codeblock python;", "Codeblock php (bei einem Stil css);") + BRUECKE_PHP
 
 
 # Welle S92 (Kit-BL-396): Flutter 3.50 mit Dart; die Tests bleiben pytest und bedienen die App über die Brücke
@@ -2467,10 +2538,58 @@ def datenbank_satz(s, dateien):
             "as db:, db=db); was der Test prüft, bleibt (Kit-BL-620)")
 
 
+def nur_was_da_ist(wurzel, schnitt, s, text):
+    """Welle S105 (Kit-BL-714): NichtInForm, wenn der Code der Stufe s in PHP oder JavaScript eine Datei lädt, die es in
+    ihr noch nicht gibt: weder im Projekt noch aus einer Stufe davor. In der Probe rief datenbank.php aus Stufe 1 eine
+    Funktion aus Stufe 2; das fiel erst nach drei Tests und zwei Urteilen auf, sechs Minuten später. Dart prüft das
+    schon (mit_analyse). Höchstens zweimal je Stufe, dann gilt der Text: Verlangt der Schnitt es so, hilft kein Nein."""
+    muster = {".php": abnahmetest._REQUIRE_PHP, ".js": abnahmetest._IMPORT_JS}.get(Path(s["datei"]).suffix)
+    if muster is None or s.get("laedt_spaeteres", 0) >= 2:
+        return
+    spaeter = {t["datei"]: t["nr"] for t in schnitt[s["nr"]:]}
+    da, ordner = {t["datei"] for t in schnitt[:s["nr"]]}, posixpath.dirname(s["datei"])
+    code = "\n".join(z[2] for z in _CODE.findall(text))
+    ziele = [posixpath.normpath(posixpath.join(ordner, m.group(2).lstrip("/"))) for m in muster.finditer(code)]
+    fehlt = [z for z in dict.fromkeys(ziele) if z not in da and not (Path(wurzel) / z).is_file()]
+    if fehlt:
+        s["laedt_spaeteres"] = s.get("laedt_spaeteres", 0) + 1
+        wann = ", ".join(f"{z} ({f'Stufe {spaeter[z]} legt es erst danach an' if z in spaeter else 'keine Stufe legt es an'})"
+                         for z in fehlt)
+        raise NichtInForm(f"dein Code lädt, was es in dieser Stufe noch nicht gibt: {wann}. Bau die Stufe ohne das: Sie "
+                          "lädt nur Dateien des Projekts und früherer Stufen")
+
+
+def mit_guete(wurzel, a, schnitt, texte, s, text):
+    """Welle S105 (Kit-BL-714): NichtInForm, wenn der Code der Stufe s die Mindestqualität bricht, an der ihn bau danach
+    misst (guete.neue), eingesetzt in eine Kopie mit den Vorlagen der Stufen davor. bau übernimmt den Code des Plans
+    wörtlich und wies ihn dann selbst ab, in PHP an zwei von neun Stufen. Für Dart tut es mit_analyse. Höchstens zweimal
+    je Stufe; danach gilt der Text, und bau hat seine eigenen Versuche."""
+    sprache, i = a.get("sprache", PY), s["nr"] - 1
+    if not sprache.guete or Path(s["datei"]).suffix != sprache.endung or s.get("guete_nein", 0) >= 2:
+        return
+    stufen = _stufen(schnitt[:i + 1], [*texte[:i], text])
+    with bausteine.kopie(wurzel) as ort:
+        if selbstpruefung._vorlagen_einsetzen(ort, stufen[:-1]):
+            return  # das meldet die Selbstprüfung
+        ziel = Path(ort) / s["datei"]
+        vorher = ziel.read_bytes() if ziel.is_file() and not s["neu"] else None
+        if selbstpruefung._vorlagen_einsetzen(ort, stufen[-1:]):
+            return
+        neu, _ = guete.neue(sprache, ort, s["datei"], vorher)
+    if neu:
+        s["guete_nein"] = s.get("guete_nein", 0) + 1
+        raise NichtInForm(guete.meldung(sprache.guete[0], s["datei"], neu) + ". So nimmt der Bau den Code nicht an; die "
+                          "Zeilen zählen in der ganzen Datei mit deinem Code")
+
+
 def mit_tabellen(wurzel, a, schnitt, texte, s, text):
     """Welle S90 (Kit-BL-626): der Text der Stufe s, wenn ihre Tabellen auch in einer Datenbank ankommen, die es schon
     gibt (altbestand.pruefe, mit den Vorlagen der Stufen davor); sonst NichtInForm mit dem SQL, das fehlt. In Flutter
     dasselbe für den ganzen Code (mit_analyse, Welle S92)."""
+    if text is not None:
+        nur_was_da_ist(wurzel, schnitt, s, text)
+        if a.get("sprache", PY).name != "flutter":
+            mit_guete(wurzel, a, schnitt, texte, s, text)
     if text is not None and a.get("sprache", PY).name == "flutter":
         return mit_analyse(wurzel, a, schnitt, texte, s, text)
     if text is None or a.get("sprache", PY).name != "php" or not s["datei"].endswith(".php"):
@@ -2788,25 +2907,90 @@ APP_VORAB = ("Das Kit hat die App aus den Vorlagen aller Stufen zusammengesetzt 
              "anderen Stufen rufen sie so; auch sonst bleibt alles, wie es ist.")
 
 
+# Welle S105 (Kit-BL-718): Dasselbe für die Seiten in PHP. In einem Projekt fand die Absturzprobe erst nach dem Bau zehn
+# Ursachen auf drei Seiten: eine Liste statt eines Werts (name[]=x) und 300 Zeichen für eine Spalte mit 200. Die Karten
+# sagen beides, das Modell überging es, und Frank bekam je Ursache einen Auftrag. An den Vorlagen findet die Probe
+# dieselben in vier Sekunden, und jede Seite bekommt ihre auf einmal.
+SEITEN_VORAB = ("Das Kit hat die Seiten aus den Vorlagen aller Stufen zusammengesetzt, jede geöffnet und jedes Formular "
+                "ausgefüllt, auch mit fehlenden, zu langen und unsinnigen Angaben, bevor etwas gebaut wird. Dabei ging "
+                "etwas schief, und richten lässt es sich in deiner Datei:\n{funde}\n" + "So liest eine Seite ein Feld, "
+                "das fehlen oder eine Liste sein kann: $name = is_string($_POST['name'] ?? null) ? trim($_POST['name']) "
+                ": ''; eine Angabe in der Adresse ebenso aus $_GET. So prüft sie die Länge, bevor sie speichert: "
+                "if (mb_strlen($name) > 200) und dann eine Meldung wie bei jeder anderen falschen Eingabe.\nSchreib den "
+                "Text der Stufe neu, so dass das nicht mehr geschieht. Namen, Parameter und Rückgaben bleiben, denn die "
+                "anderen Stufen rufen sie so; auch sonst bleibt alles, wie es ist.")
+
+
+# Welle S105 (Kit-BL-722): Und für die Seite im Browser. Ein fertiges Ratespiel zeigte nur „Versuche: 0“, und jeder Test war
+# grün: Der Start gab der Funktion, die zeichnet, den ganzen body, und sie leerte ihn.
+BROWSER_VORAB = ("Das Kit hat die Seite aus den Vorlagen aller Stufen zusammengesetzt und bedient wie ein Mensch: geladen, "
+                 "jeden Knopf gedrückt, jedes Formular ausgefüllt, bevor etwas gebaut wird. Dabei ging etwas schief, und "
+                 "richten lässt es sich in deiner Datei:\n{funde}\nSchreib den Text der Stufe neu, so dass das nicht mehr "
+                 "geschieht. Namen, Parameter und Rückgaben bleiben, denn die anderen Stufen rufen sie so; auch sonst "
+                 "bleibt alles, wie es ist.")
+
+
 def _app_fund(panne):
-    f = appprobe.fund(panne)
+    f = (appprobe if isinstance(panne, appprobe.Panne) else seitenprobe).fund(panne)
     return (f"- {f['titel']}\n  So geschieht es: {' '.join(f['Reproschritte'])}\n  Dann: {' '.join(f['Realität'])}\n"
             f"  Gelten muss: {' '.join(f['Erwartung'])}")
 
 
-def _app_proben(wurzel, schnitt, texte):
-    """[(Stelle der Stufe im Schnitt, die es richten kann, oder None; Panne)] aus der App-Probe über die Vorlagen;
-    None, wenn sie nicht lief: Sie hält nie einen Plan auf (wie absturzprobe._pruefen)."""
+def _seiten_fund(absturz):
+    """Wie _app_fund, aus der Absturzprobe; ohne den Satz, wo eine Prüfung hingehört: Eine Stufe schreibt nur ihre
+    Datei."""
+    f = absturzprobe.fund(absturz)
+    return (f"- {f['titel']}\n  So geschieht es: {' '.join(f['Reproschritte'])}\n  Dann: {' '.join(f['Realität'])}\n"
+            f"  Gelten muss: {f['Erwartung'][0]}")
+
+
+# Sprache: (Modul mit probe und titel, seine Kennung im Terminal, der Satz davor, der Auftrag, der Fund darin)
+PROBEN_VORAB = {
+    "flutter": (appprobe, "App-Probe", "Kit-BL-675", "Das Kit bedient die App aus den Vorlagen, rund eine halbe Minute",
+                APP_VORAB, _app_fund),
+    "php": (absturzprobe, "Absturzprobe", "Kit-BL-718", "Das Kit ruft die Seiten aus den Vorlagen auf und füllt ihre "
+            "Formulare aus, einige Sekunden", SEITEN_VORAB, _seiten_fund),
+    "js": (seitenprobe, "Seitenprobe", "Kit-BL-722", "Das Kit bedient die Seite aus den Vorlagen, einige Sekunden",
+           BROWSER_VORAB, _app_fund)}
+
+
+_PRUEFT = re.compile(r"function\s+\w*(?:fehler|pruef)\w*\s*\(", re.IGNORECASE)
+
+
+def _stellen(p, wo, texte):
+    """Die Stellen der Stufen, die eine Panne richten: die erste ihrer Dateien, die eine Stufe hat; ein Absturz durch
+    eine Eingabe oder ohne Datenbank liegt in PHP an jeder Seite, auf der er geschieht. Lehnt erst die Datenbank eine
+    Eingabe ab, fehlt sie in der gemeinsamen Prüfung unter logik/, wenn der Plan eine hat. Ohne eine Stufe [None].
+    Verschwindet eine Seite im Browser beim Laden, richten es die Seite und der Start zusammen (Kit-BL-722)."""
+    da = [d for d in p.dateien if d in wo]
+    if isinstance(p, absturzprobe.Absturz) and p.art in ("eingabe", "schreibweise", "ohne-db"):
+        logik = [d for d in da if "/logik/" in d]
+        gemeinsam = [d for d in logik if _PRUEFT.search(texte[wo[d]])]
+        if p.art == "eingabe" and p.grund[0] == "PDOException" and gemeinsam:
+            return [wo[gemeinsam[0]]]
+        return [wo[d] for d in da if d not in logik] or [wo[d] for d in da[:1]] or [None]
+    if p.art == "adresse":  # der Knopf und die Seite, die löscht; steht keine im Plan, bleibt es dabei
+        return [wo[d] for d in da]
+    if p.art == "weg":
+        return [wo[d] for d in da] or [None]
+    return [wo[d] for d in da[:1]] or [None]
+
+
+def _app_proben(wurzel, schnitt, texte, sprache="flutter"):
+    """[(Stelle der Stufe im Schnitt, die es richten kann, oder None; Panne)] aus der Probe der Sprache über die
+    Vorlagen; None, wenn sie nicht lief: Sie hält nie einen Plan auf (wie absturzprobe._pruefen). Was im Beutebuch schon
+    offen, beim Menschen oder überholt ist, zählt hier nicht (Kit-BL-718)."""
+    modul, name, bl = PROBEN_VORAB[sprache][:3]
     try:
-        pannen, satz = appprobe.probe(wurzel, stufen=_stufen(schnitt, texte))
+        pannen, satz = modul.probe(wurzel, stufen=_stufen(schnitt, texte))
     except Exception as e:
-        pannen, satz = [], f"App-Probe: {appprobe.NICHT}, {type(e).__name__}: {' '.join(str(e).split())[:200]}"
+        pannen, satz = [], f"{name}: {appprobe.NICHT}, {type(e).__name__}: {' '.join(str(e).split())[:200]}"
     if satz:
-        print(f"werkbank: plan: {satz} (Kit-BL-675)", file=sys.stderr, flush=True)
+        print(f"werkbank: plan: {satz} ({bl})", file=sys.stderr, flush=True)
     if not satz or appprobe.NICHT in satz:
         return None
     wo = {s["datei"]: i for i, s in enumerate(schnitt)}
-    return [(next((wo[d] for d in p.dateien if d in wo), None), p) for p in pannen]
+    return [(i, p) for p in absturzprobe.neue(wurzel, pannen) for i in _stellen(p, wo, texte)]
 
 
 def app_vorab(wurzel, a, url, notizen, schnitt, texte):
@@ -2815,18 +2999,23 @@ def app_vorab(wurzel, a, url, notizen, schnitt, texte):
     lässt: Das Modell schreibt ihren Text neu (APP_VORAB, Quelle #app-<n>), und die Probe läuft noch einmal, höchstens
     APP_RUNDEN mal. Es gelten die Texte, mit denen sie am wenigsten fand, im Zweifel die alten; texte ändert sich an
     Ort und Stelle, a["app_vorab"] hält für die Annahmen, was behoben und was offen ist. plan hält hier nie an: Was
-    bleibt, findet die Probe nach dem Bau wieder, und Frank behebt es."""
-    if a.get("sprache", PY).name != "flutter":
+    bleibt, findet die Probe nach dem Bau wieder, und Frank behebt es. Seit Welle S105 (Kit-BL-718) in PHP ebenso, mit
+    der Absturzprobe über die Seiten, und in JavaScript mit der Seitenprobe (Kit-BL-722)."""
+    sprache = a.get("sprache", PY).name
+    if sprache not in PROBEN_VORAB:
         return
-    print("werkbank: plan: Das Kit bedient die App aus den Vorlagen, rund eine halbe Minute", file=sys.stderr,
-          flush=True)
-    erst = offen = _app_proben(wurzel, schnitt, texte)
+    modul, _, _, satz, auftrag, als_text = PROBEN_VORAB[sprache]
+    if modul is seitenprobe and not (seitenprobe._seiten(wurzel) or any(s["datei"].endswith(".html") for s in schnitt)):
+        return  # ein Projekt ganz ohne Seite
+    print(f"werkbank: plan: {satz}", file=sys.stderr, flush=True)
+    erst = offen = _app_proben(wurzel, schnitt, texte, sprache)
     if not offen:
         return
     beste, lesen = (offen, [(t, s.get("mit", {})) for t, s in zip(texte, schnitt)]), _leser(wurzel, a, schnitt, texte)
     for _ in range(APP_RUNDEN):
         for i in sorted({i for i, _ in offen if i is not None}):
-            s, fehler = schnitt[i], [APP_VORAB.format(funde="\n".join(_app_fund(p) for j, p in offen if j == i))]
+            s, funde = schnitt[i], "\n".join(als_text(p) for j, p in offen if j == i)
+            fehler = [auftrag.replace("{funde}", funde)]
             try:
                 anfrage = anfrage_vorlage(a, wurzel, schnitt, texte[:i], s)
             except PlanFalsch:  # passt nicht ins Fenster
@@ -2837,25 +3026,31 @@ def app_vorab(wurzel, a, url, notizen, schnitt, texte):
                 texte[i] = _richten(a, wurzel, notizen, text, f"app-{s['nr']}", texte[:i] + texte[i + 1:])
         if texte == [t for t, _ in beste[1]]:  # nichts zu richten oder keine Antwort in Form
             break
-        offen = _app_proben(wurzel, schnitt, texte)
+        offen = _app_proben(wurzel, schnitt, texte, sprache)
         if offen is None:  # sie startet nicht mehr
             break
         if len(offen) < len(beste[0]):
             beste = offen, [(t, s.get("mit", {})) for t, s in zip(texte, schnitt)]
     for i, (text, mit) in enumerate(beste[1]):
         texte[i], schnitt[i]["mit"] = text, mit
-    rest = {appprobe.titel(p) for _, p in beste[0]}
-    a["app_vorab"] = [t for t in dict.fromkeys(appprobe.titel(p) for _, p in erst) if t not in rest], sorted(rest)
+    rest = {modul.titel(p) for _, p in beste[0]}
+    a["app_vorab"] = [t for t in dict.fromkeys(modul.titel(p) for _, p in erst) if t not in rest], sorted(rest)
 
 
-def app_annahme(behoben, offen):
-    """Der Satz unter Annahmen, was die App-Probe an den Vorlagen fand (Welle S93, Kit-BL-675)."""
-    satz = "- Bevor etwas gebaut war, hat das Kit die App aus diesem Plan schon bedient."
+def app_annahme(behoben, offen, sprache="flutter"):
+    """Der Satz unter Annahmen, was die Probe an den Vorlagen fand (Welle S93, Kit-BL-675; Seiten in PHP Kit-BL-718)."""
+    satz = ("- Bevor etwas gebaut war, hat das Kit " + {
+        "php": "die Seiten aus diesem Plan schon aufgerufen und ihre Formulare ausgefüllt.",
+        "js": "die Seite aus diesem Plan schon geladen und bedient."}.get(
+        sprache, "die App aus diesem Plan schon bedient."))
     if behoben:
         satz += f" Behoben ist: {'; '.join(behoben)}."
     if offen:
-        satz += f" Offen ist: {'; '.join(offen)}. Das findet es nach dem Bau wieder, und Frank behebt es."
-    return f"{satz} (Kit-BL-675)\n"
+        satz += f" Offen ist: {'; '.join(offen)}. " + (
+            "Dass eine Adresse löscht, meldet es später nicht noch einmal; alles andere findet es nach dem Bau wieder, und "
+            "Frank behebt es." if any(absturzprobe.LOESCHT in t for t in offen) else
+            "Das findet es nach dem Bau wieder, und Frank behebt es.")
+    return f"{satz} ({PROBEN_VORAB[sprache][2]})\n"
 
 
 def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
@@ -2966,9 +3161,12 @@ def plan_text(a, schnitt, texte, fokus):
         teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
                      f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{dazu}{ZAUN}\n\n")
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
-                 + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit {MODELL} aus "
+                 + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit "
+                 f"{_GESCHRIEBEN_VON.get('modell') or MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
     teile.append(_wissen_annahme(a, schnitt))
+    if a.get("wortlaut"):
+        teile.append(wortlaut_annahme(a["wortlaut"]))
     if a.get("fokus_grund"):
         teile.append(fokus_annahme(a["fokus_grund"]))
     if any(s.get("mit") for s in schnitt):
@@ -2978,7 +3176,7 @@ def plan_text(a, schnitt, texte, fokus):
     if a.get("gewollt"):
         teile.append(gewollt_annahme(a["gewollt"]))
     if a.get("app_vorab"):
-        teile.append(app_annahme(*a["app_vorab"]))
+        teile.append(app_annahme(*a["app_vorab"], a.get("sprache", PY).name))
     return "".join(teile)
 
 
@@ -3013,9 +3211,14 @@ def _wissen_annahme(a, schnitt):
     return f"- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen {sprache} <thema>): {'; '.join(je)}.\n"
 
 
+_GESCHRIEBEN_VON = {}  # Welle S105 (Kit-BL-714): das Modell der letzten guten Antwort; LM Studio kann ein anderes geladen haben
+
+
 def _zeile(notizen, quelle, versuch, erg, sekunden, fehler, hinweis=""):
     """Eine Zeile im Protokoll unter notizen (art plan): ok ohne Fehler, sonst fehler mit den Fehlern als Grund und
     Exit 6; Token und Zeiten aus erg, ohne erg None. hinweis steht bei ok als Grund da (Welle S102, Kit-BL-586)."""
+    if not fehler and getattr(erg, "modell", ""):
+        _GESCHRIEBEN_VON["modell"] = erg.modell
     protokoll.anhaengen(notizen, art="plan", quelle=quelle, modell=getattr(erg, "modell", "") or MODELL,
                         ergebnis="fehler" if fehler else "ok", grund="; ".join(fehler) or hinweis,
                         exit=6 if fehler else 0, sekunden=round(sekunden, 2), versuch=versuch,
@@ -3542,13 +3745,57 @@ def _stufe_fuer(stueck, i, datei_von, schnitt, texte, sprache=PY):
     return wer[werte.index(max(werte))]
 
 
+NUR_BEISPIEL = ("Ist einer dieser Texte nur ein Beispiel für Daten, die der Mensch eingibt, oder setzt dein Code ihn "
+                "schon aus Werten zusammen, lass ihn weg und gib die Vorlage so aus, wie sie war.")
+
+
+def seite_vor_dem_skript(schnitt, texte, s):
+    """Welle S105 (Kit-BL-714): Die Seite kommt vor dem Modul, das sie lädt. Ihr Test rief es trotzdem und las sogar die
+    Datei; das Urteil warf ihn eine Runde später weg. Der Abschnitt nennt je Modul der Seite, das erst eine spätere
+    Stufe anlegt, diese Stufe; sonst leer."""
+    if not s["datei"].endswith(".html"):
+        return ""
+    spaeter = {x["datei"]: x["nr"] for x in schnitt if x["neu"] and x["nr"] > s["nr"]}
+    ordner = posixpath.dirname(s["datei"])
+    ziele = [posixpath.normpath(posixpath.join(ordner, m)) for m in abnahmetest.SKRIPT_DER_SEITE.findall(texte[s["nr"] - 1])]
+    offen = [f"{z} (Stufe {spaeter[z]})" for z in dict.fromkeys(ziele) if z in spaeter]
+    if not offen:
+        return ""
+    return (f"=== DIE SEITE ===\nNoch nicht da, eine spätere Stufe legt es an: {', '.join(offen)}. Der Test liest es nicht "
+            f"und schickt keine Ereignisse: im_seite(\"{s['datei']}\", module=False) lädt die Seite ohne ihr Modul, und er "
+            "prüft, was in ihr steht. Was nach einem Klick geschieht, prüft der Test der späteren Stufe.\n\n")
+
+
+def _zusatz(schnitt, texte, s):
+    """Was der Testschreiber zu dieser Stufe von Anfang an wissen muss: den Ablauf des Startblocks (Welle S13a) und die
+    Texte des Auftrags, die der Abgleich in keiner Vorlage fand (Welle S105, Kit-BL-716). Vorher hielt plan an ihnen an
+    und warf den fertigen Plan weg; ein Test sieht, was der Mensch sieht, und weiß, was ein Beispiel ist."""
+    hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
+    zusatz = f"=== DER STARTBLOCK ===\n{hinweis}\n\n" if hinweis else ""
+    zusatz += seite_vor_dem_skript(schnitt, texte, s)
+    if s.get("wortlaut"):
+        zusatz += ("=== TEXTE AUS DEM AUFTRAG ===\nDiese Texte stehen im Auftrag in Anführungszeichen, aber nicht "
+                   f"wörtlich im Code der Vorlage: {', '.join(f'„{x}“' for x in s['wortlaut'])}. Zeigt das Programm so "
+                   "einen Text dem Menschen, prüft ein Test, dass er genau so erscheint. Ist er ein Beispiel für Daten "
+                   "oder für die Form einer Zeile, nimmt ein Test solche Daten und prüft, was dabei herauskommt.\n\n")
+    return zusatz
+
+
+def wortlaut_annahme(fehlt):
+    """Welle S105 (Kit-BL-716): die Annahme im Plan zu den Texten, die der Abgleich in keiner Vorlage fand."""
+    return (f"- Diese Texte aus dem Auftrag fand der Abgleich nicht wörtlich im ersten Entwurf: {'; '.join(fehlt)}. Der "
+            "Test der Stufe prüft sie so, wie der Mensch sie sieht; ein Beispiel für Daten ist kein Fehler "
+            "(Kit-BL-716).\n")
+
+
 def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
     """Der Wortlaut-Abgleich (K32, Entscheid des Owners): Fehlt ein Stück aus selbstpruebung.wortlaut(Rumpf) in jeder Vorlage
     (selbstpruefung.fehlende), fragt die Stufe mit dem ähnlichsten Text eine Runde nach ihrem Text, seit Welle S87 eine
     Stufe der Datei, die sein Punkt der Schnittstelle nennt (_stufe_fuer, Kit-BL-607): die Anfrage der
     Vorlage mit dem alten Text und je Stück dem Fehler aus wortlaut_fehler mit ihrem Code (K34), über fragen; jede zählt
     als Runde der Stufe (rest, je Nummer). Hat eine solche Stufe keine Runde mehr, bleibt das Stück. Liefert die
-    Fehler, die danach bleiben, je Stufe Stufe <n>: mit den Stücken in \u201e…\u201c; leer heißt alles da. texte
+    Fehler, die danach bleiben, je Stufe Stufe <n>: mit den Stücken in \u201e…\u201c; leer heißt alles da. Die Stufe
+    trägt sie dann unter wortlaut, und ihr Test prüft sie (_zusatz, Welle S105, Kit-BL-716). texte
     ändert sich an Ort und Stelle. Ein Stück, das im unberührten Code steht, zählt als da (offene_stuecke, Welle S69,
     Kit-BL-565)."""
     stuecke = offene_stuecke(selbstpruefung.wortlaut(a["rumpf"]), wurzel, schnitt, a.get("sprache", PY))
@@ -3561,12 +3808,14 @@ def wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest):
             je.setdefault(i, []).append(stueck)
         offen = [i for i in sorted(je) if rest[schnitt[i]["nr"]] > 0]
         if not offen:
+            for i in je:
+                schnitt[i]["wortlaut"] = list(je[i])
             return [f"Stufe {schnitt[i]['nr']}: " + ", ".join(f"\u201e{x}\u201c" for x in je[i]) for i in sorted(je)]
         for i in offen:
             s = schnitt[i]
             rest[s["nr"]] -= 1
             fehler = [wortlaut_fehler(x, _code_der_vorlage(texte[i]), *_s(a.get("sprache", PY)))
-                      for x in je[i]]
+                      for x in je[i]] + [NUR_BEISPIEL]
             meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
                                                      fehler, MODELL)
             sp = _fuer(a.get("sprache", PY), s)  # Welle S75b
@@ -3630,25 +3879,38 @@ def _voraus(betrieb, url, wurzel, a, schnitt, texte):
     for s in schnitt:
         if len(texte) < s["nr"]:
             break
-        hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
         abnahmetest.voraus(betrieb, url, wurzel, a["plan"], s["nr"], text, modell=MODELL,
-                           stand=stand_vor(wurzel, schnitt, texte, s["nr"]),
-                           zusatz=f"=== DER STARTBLOCK ===\n{hinweis}\n\n" if hinweis else "")
+                           stand=stand_vor(wurzel, schnitt, texte, s["nr"]), zusatz=_zusatz(schnitt, texte, s))
     with contextlib.suppress(PlanFalsch):  # zu groß: das meldet die Frage selbst
-        anfrage = anfrage_fokus(a, schnitt, texte)
+        anfrage = _gleiche_anfrage_fokus(a, schnitt, texte)
         betrieb.voraus("Fokus", anfrage, lambda: openrouter.auftrag(
             url, MODELL, anfrage, max_tokens=bauauftrag.max_tokens(anfrage, MODELL), denkstufe="medium"),
             len(schnitt) + 1)
 
 
+def _gleiche_anfrage_fokus(a, schnitt, texte):
+    """anfrage_fokus; schreibt das Modell im Voraus schon daran, dieselbe wie da, solange die Stufen ihre Dateien und
+    Namen behalten (Welle S105, Kit-BL-714). In der Probe änderte eine Runde zwei Anführungszeichen in einer Vorlage;
+    der fertige Fokus fiel weg, und der Plan wartete am Ende anderthalb Minuten auf einen neuen."""
+    muster = a.get("sprache", PY).funktion
+    abdruck = [(s["datei"], re.findall(muster, text, re.MULTILINE)) for s, text in zip(schnitt, texte)]
+    alt, betrieb = a.get("fokus_voraus"), zugleich.laeuft()
+    if alt is None or alt[0] != abdruck or betrieb is None or not betrieb.begonnen("Fokus"):
+        alt = a["fokus_voraus"] = (abdruck, anfrage_fokus(a, schnitt, texte))
+    return alt[1]
+
+
 def _fokus_fragen(url, a, notizen, schnitt, texte):
     """Der Fokus vom Modell, sonst aus dem Schnitt (Welle S93, Kit-BL-663: Die Stufen sind fertig, daran scheitert der
     Plan nicht mehr), mit den Adressen aus dem Auftrag (Welle S91, Kit-BL-638)."""
-    fokus, fehler = fragen(url, anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
+    fokus, fehler = fragen(url, _gleiche_anfrage_fokus(a, schnitt, texte), lambda t: fokus_lesen(t, schnitt),
                            notizen, f"{a['plan']}#fokus")
     if fokus is None:
         fokus, a["fokus_grund"] = fokus_aus_dem_schnitt(a, schnitt, texte), fehler
     return mit_adressen(fokus, a["text"])
+
+
+SCHON_ROT = "Vorhandene Tests sind schon vor dieser Kaskade rot"
 
 
 def bestand_vorher(wurzel, sprache):
@@ -3669,15 +3931,16 @@ def bestand_vorher(wurzel, sprache):
                     if code == 0:
                         bau.merken(wurzel)
                     return
-            ergebnis.append(bau.rote_tests(aus) or aus.strip()[-300:])
+            import frankfix  # spät: zieht fakten und sweep nach sich
+            ergebnis.append((bau.rote_tests(aus) or aus.strip()[-300:], frankfix.rot_weg(aus, wurzel)))
     faden = threading.Thread(target=fahren, daemon=True)
     faden.start()
 
     def rot():
         faden.join()
-        return (f"Vorhandene Tests sind schon vor dieser Kaskade rot: {ergebnis[0]}. So hielte der Bau vor der ersten "
-                "Stufe an. Erst diese Tests grün bekommen, dann plan noch einmal; geschrieben ist noch nichts "
-                "(Kit-BL-698)") if ergebnis else ""
+        return (f"{SCHON_ROT}: {ergebnis[0][0]}. So hielte der Bau vor der ersten Stufe an. Erst diese Tests grün "
+                "bekommen, dann plan noch einmal; geschrieben ist noch nichts "
+                f"(Kit-BL-698). {ergebnis[0][1]}".rstrip()) if ergebnis else ""
     return rot
 
 
@@ -3709,11 +3972,12 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
             for datei in s.pop("ohne_stufe", ()):  # Welle S92a (Kit-BL-654); for läuft über die neue Stufe weiter
                 _stufe_dazu(wurzel, schnitt, texte, s, datei)
         rest = {s["nr"]: RUNDEN for s in schnitt}
-        fehlt = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte, rest)
-        if fehlt:
-            return 6, f"Wortlaut nach {RUNDEN} Runden nicht in den Vorlagen: {'; '.join(fehlt)}"
+        # Welle S105 (Kit-BL-716): eine Runde je Stufe, dann prüft ihr Test, was noch fehlt (_zusatz). Hier hielt plan im
+        # Feld mindestens achtmal an und warf nach je rund zehn Minuten einen Entwurf weg, der stimmte
+        a["wortlaut"] = stand["fehlt"] = wortlaut_runden(url, a, wurzel, notizen, schnitt, texte,
+                                                         dict.fromkeys(rest, 1))
         _voraus(betrieb, url, wurzel, a, schnitt, texte)  # Welle S96 (Kit-BL-694)
-        app_vorab(wurzel, a, url, notizen, schnitt, texte)  # Welle S93 (Kit-BL-675)
+        app_vorab(wurzel, a, url, notizen, schnitt, texte)  # Welle S93 (Kit-BL-675), S105 (Kit-BL-718)
         _voraus(betrieb, url, wurzel, a, schnitt, texte)
         if betrieb is None:
             fokus = _fokus_fragen(url, a, notizen, schnitt, texte)
@@ -3732,8 +3996,8 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
     saetze = [datenbank_satz(s, s["bestand"]) for s in schnitt if s.get("bestand")]
     for s in schnitt:
         # Welle S13a (BL-410): was der Testschreiber über den Ablauf der Stufe wissen muss, schon beim ersten Test
-        hinweis = ablauf_hinweis(schnitt, texte, s["nr"])
-        weiter = {"zusatz": f"=== DER STARTBLOCK ===\n{hinweis}\n\n"} if hinweis else {}
+        zusatz = _zusatz(schnitt, texte, s)
+        weiter = {"zusatz": zusatz} if zusatz else {}
         try:
             erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL,
                                             stand=stand_vor(wurzel, schnitt, texte, s["nr"]), **weiter)

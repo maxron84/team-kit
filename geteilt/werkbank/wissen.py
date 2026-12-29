@@ -25,6 +25,7 @@ In den Karten steht BEISPIEL_PRAEFIX für das Präfix der Umgebungsvariablen ein
 setzen das des Projekts ein (praefix, Welle S11c): Im zweiten Plan in Bash in `Feld J` hießen sonst alle Variablen
 des Produkts WERKZEUG_…, abgeschrieben aus Karten und Vorgabe.
 """
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -258,12 +259,13 @@ def abschnitt(karten, sprache, praefix_des_projekts=None, fremd=()):
     name = getattr(wege.sprache(sprache), "projekt", sprache)
     teile = [f"\n=== WISSEN ===\nSo programmiert dieses Projekt in {name}: die Karten unten, gewählt nach den "
              "Stichworten dieser Stufe und des Auftrags. Halte dich an sie, wo sie deine Stufe betreffen; die Regeln "
-             "oben und die Schnittstelle im Auftrag gehen vor.\n"]
+             "oben und die Schnittstelle im Auftrag gehen vor. Die Beispiele darin stammen aus einem anderen Programm: "
+             "Nimm ihre Form, nie ihre Namen, Texte und Zahlen.\n"]  # Welle S105 (Kit-BL-714)
     if (praefix_des_projekts and praefix_des_projekts != BEISPIEL_PRAEFIX
             and any(BEISPIEL_PRAEFIX in text for _, text in karten)):  # Welle S98 (Kit-BL-698): nur, wo es vorkommt
         teile.append(f"Die Umgebungsvariablen dieses Projekts beginnen mit {praefix_des_projekts}.\n")
     if fremd:
-        teile.append("Die Beispiele stammen aus einer anderen App. Diese Dateien daraus gibt es hier nicht, binde sie "
+        teile.append("Diese Dateien daraus gibt es hier nicht, binde sie "
                      f"nicht ein: {', '.join(fremd)}. Was du daraus brauchst, schreibst du selbst in deine Datei.\n")
     for k, text in karten:
         text = mit_praefix(text, praefix_des_projekts) if praefix_des_projekts else text
@@ -296,11 +298,31 @@ def _aufruf(wurzel=None):
     return f"python3 {rel} wissen"
 
 
+KEIN_SUDO = ("Auf diesem Rechner hat der Mensch kein sudo: Eine Zeile für root heißt hier `su - -c '…'`. Zeigt das "
+             "Programm ihm solche Zeilen, gilt die Karte kopieren.\n\n")
+
+
+def _im_projekt(wurzel):
+    return wurzel is not None and (Path(wurzel) / "team" / "werkbank").is_dir()
+
+
+def kein_sudo(sprache, wurzel):
+    """Welle S105 (Kit-BL-714): vorn an Index und Karten für Bash der Satz, wie dieser Mensch root wird, wenn er kein
+    sudo hat; sonst nichts. In der Sprachrunde schrieb der Berater `sudo systemctl restart …` als Zeile zum Kopieren in
+    den Auftrag, auf einem Rechner ohne sudo; die Karte kopieren, in der es steht (Kit-BL-409), las er nicht."""
+    if sprache != "bash" or os.name == "nt" or not _im_projekt(wurzel):
+        return ""
+    import datenbank  # erst hier: nur der Berater braucht es
+    return "" if datenbank.darf_sudo() else KEIN_SUDO
+
+
 def main(werte, wurzel=None):
     """Das Verb wissen (Welle S9a), ohne Modell: ohne Wert die Sprachen mit der Zahl ihrer Karten, mit einer Sprache
-    ihr Index, mit Sprache und Thema die Karte, je unverändert auf stdout; Exit 0. Exit 2: mehr als zwei Werte, eine
-    Sprache ohne Karten oder ein Thema ohne Karte — die Meldung auf stderr nennt, was es gibt, bei einem Thema auch
-    die Karten, in deren Stichworten es steht. Exit 3: ein Index passt nicht (WissenFalsch)."""
+    ihr Index, mit Sprache und Thema die Karte, je auf stdout; Exit 0. In einem Projekt trägt die Karte dessen Präfix
+    und nennt es vorn (Welle S105, Kit-BL-714): Der Berater suchte es sonst im Code des Kits und schrieb
+    BEISPIEL_PRAEFIX in den Auftrag, während plan das richtige nimmt; für Bash steht dort auch kein_sudo. Exit 2: mehr
+    als zwei Werte, eine Sprache ohne Karten oder ein Thema ohne Karte — die Meldung auf stderr nennt, was es gibt, bei
+    einem Thema auch die Karten, in deren Stichworten es steht. Exit 3: ein Index passt nicht (WissenFalsch)."""
     ruf = _aufruf(wurzel)
     if len(werte) > 2:
         print(f"werkbank: wissen: Aufruf: {ruf} [<sprache> [<thema>]]", file=sys.stderr)
@@ -320,7 +342,8 @@ def main(werte, wurzel=None):
                   file=sys.stderr)
             return 2
         if len(werte) == 1:
-            sys.stdout.write((Path(ORDNER) / sprache / INDEX).read_text(encoding="utf-8").replace("\r\n", "\n"))
+            sys.stdout.write(kein_sudo(sprache, wurzel)
+                             + (Path(ORDNER) / sprache / INDEX).read_text(encoding="utf-8").replace("\r\n", "\n"))
             return 0
         gefunden = karte(sprache, werte[1])
         if gefunden is None:
@@ -330,7 +353,11 @@ def main(werte, wurzel=None):
             print(f"werkbank: wissen: {sprache}: kein Thema „{werte[1]}“.{stichwort} Die Themen: "
                   f"{', '.join(k.datei[:-3] for k in karten)}. Der Index: {ruf} {sprache}", file=sys.stderr)
             return 2
-        sys.stdout.write(gefunden[1])
+        text = gefunden[1]
+        if BEISPIEL_PRAEFIX in text and _im_projekt(wurzel):
+            vorn = praefix(wurzel)
+            text = f"Die Umgebungsvariablen dieses Projekts beginnen mit {vorn}.\n\n{mit_praefix(text, vorn)}"
+        sys.stdout.write(kein_sudo(sprache, wurzel) + text)
         return 0
     except WissenFalsch as fehler:
         print(f"werkbank: wissen: {fehler}", file=sys.stderr)

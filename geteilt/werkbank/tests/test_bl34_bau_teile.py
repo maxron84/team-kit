@@ -32,7 +32,7 @@ def _modell(monkeypatch, antworten):
 
 def _v(teile):
     v = bau._Versuch(3, None)
-    v.denksteufe = "low"
+    v.denkstufe = "low"
     v.teile = teile
     return v
 

@@ -188,6 +188,7 @@ class _Sitzung:
 @NODE
 def test_ein_ganzer_lauf_in_javascript(tmp_path, monkeypatch):
     w = _wurzel(tmp_path)
+    (w / "src" / "main.js").write_text('import { istLeer } from "./regeln.js";\n\nistLeer(".");\n', encoding="utf-8")
     (w / ORT).parent.mkdir(parents=True)
     (w / ORT).write_text(AUFTRAG, encoding="utf-8")
     vorgaben, anfragen, vorlagen = planer.vorgaben(JS, w), [], [ZAEHLEN, LEER, HTML]

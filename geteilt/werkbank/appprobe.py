@@ -246,8 +246,10 @@ class Geraet:
         return bild
 
     def schluss(self):
+        """Welle S105 (Kit-BL-713): Ein Plan prüft die App nach jeder Stufe, alles in einem Prozess. Behielte ein Gerät
+        seine Werkstatt, begänne jedes der nächsten Probe in einer leeren: 90 MB und ein kalter Start."""
         for bruecke in self.b._LAUF:
-            bruecke.ende()
+            bruecke.frei()
 
 
 class Geraete:

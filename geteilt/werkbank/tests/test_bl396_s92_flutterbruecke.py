@@ -26,7 +26,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -664,9 +663,8 @@ Regal volles(List<String> namen) {
 
 @pytest.fixture(scope="module")
 def fb(tmp_path_factory):
-    """Die Brücke in einem Projekt mit den Dateien oben. Die Werkstatt liegt fest unter dem Ordner für Temporäres: Das
-    Übersetzen von Flutter selbst dauert, der zweite Lauf der Suite nimmt es mit. Diese Datei selbst liegt als Test im
-    Projekt: So kennt die Brücke alle Aufrufe und startet die App einmal für alle."""
+    """Die Brücke in einem Projekt mit den Dateien oben. Diese Datei selbst liegt als Test im Projekt: So kennt die Brücke
+    alle Aufrufe und startet die App einmal für alle."""
     projekt = tmp_path_factory.mktemp("flutter")
     for name, inhalt in DATEIEN.items():
         (projekt / name).parent.mkdir(parents=True, exist_ok=True)
@@ -676,8 +674,6 @@ def fb(tmp_path_factory):
         if datei.is_file():
             shutil.copy(datei, projekt / "tests" / datei.name)
     shutil.copy(__file__, projekt / "tests" / "test_probe.py")
-    alt = os.environ.get("FLUTTERBRUECKE_ORDNER")
-    os.environ["FLUTTERBRUECKE_ORDNER"] = alt or str(Path(tempfile.gettempdir()) / "flutterbruecke-kit")
     angabe = importlib.util.spec_from_file_location("flutterbruecke_probe", projekt / "tests" / "flutterbruecke.py")
     modul = importlib.util.module_from_spec(angabe)
     sys.modules[angabe.name] = modul
@@ -687,10 +683,8 @@ def fb(tmp_path_factory):
     except RuntimeError as e:
         pytest.skip(str(e)[:200])
     yield modul
-    modul._bruecke().ende()
+    modul._bruecke().frei()
     del sys.modules[angabe.name]
-    if alt is None:
-        del os.environ["FLUTTERBRUECKE_ORDNER"]
 
 
 # --- (1) rufe ---------------------------------------------------------------------------------------------------------

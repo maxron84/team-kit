@@ -74,7 +74,7 @@ def test_das_briefing_schneidet_je_verantwortung_und_die_regeln_tragen_es_mit(tm
     for satz in (REGEL, "jede weitere wird eine Skizze in `plans/roadmap-skizzen.md`",
                  "<nur, was der Mensch zu dieser Kaskade gesagt hat, in seinen Worten>",
                  "Ist seine Antwort mehrdeutig, fragst du nach.",
-                 "Du schreibst Deutsch, auch zwischen deinen Werkzeugaufrufen.",
+                 "Du schreibst Deutsch mit ä, ö, ü und ß, in Dateien und auch zwischen deinen Werkzeugaufrufen, und duzt",
                  "Befehle, die aufeinander aufbauen, verbindest du mit `&&`",
                  "einen Fehler des Kits meldet der Mensch mit `./kit-melden.sh`",
                  "den Mitschnitt unter `consultant/` nie"):

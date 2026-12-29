@@ -84,14 +84,14 @@ def _entwuerfe(p):
     return sorted((p.notizen / "plan").glob("team-kaskade-20-x-*.md"))
 
 
-def test_wortlaut_halt_sichert_den_entwurf(projekt, capsys):
-    projekt.vorlagen = [_vorlage("Eins")] * 3
-    code, meldung = planer.lauf(projekt.wurzel, ORT)
-    assert (code, meldung) == (6, f"Wortlaut nach 2 Runden nicht in den Vorlagen: Stufe 1: {AUF}eins{ZU}")
+def test_ein_halt_nach_dem_wortlaut_sichert_den_entwurf(projekt, capsys):
+    projekt.vorlagen, projekt.fokus = [_vorlage("Eins")] * 2, KeyboardInterrupt()
+    with pytest.raises(KeyboardInterrupt):
+        planer.lauf(projekt.wurzel, ORT)
     assert not (projekt.wurzel / PLAN).exists()
     entwurf, = _entwuerfe(projekt)
     text = entwurf.read_text(encoding="utf-8")
-    assert text.startswith(f"Entwurf von werkbank.py plan: {PLAN}\nHalt: {meldung}\n\n=== SCHNITT ===\n{SCHNITT}")
+    assert text.startswith(f"Entwurf von werkbank.py plan: {PLAN}\nHalt: KeyboardInterrupt: \n\n=== SCHNITT ===\n{SCHNITT}")
     assert f"=== STUFEN ===\n## Stufe 1 {S} Eins\n\n" in text and 'return "Eins"' in text
     assert text.endswith(f"=== FEHLENDE STÜCKE ===\nStufe 1: {AUF}eins{ZU}\n")
     assert f"werkbank: plan: Entwurf: {entwurf}\n" in capsys.readouterr().err

@@ -371,6 +371,25 @@ PYTEST_SELBST = ("[Hinweis des Kits] Die Tests des Projekts fährst du mit werkb
                  "löschst und verschiebst du nichts.")
 
 
+# Welle S105 (Kit-BL-714): In der Sprachrunde schrieb der Berater dreimal englische Sätze, jedes Mal nach einem
+# misslungenen Aufruf, dessen Ausgabe Englisch war; das Briefing verlangt Deutsch auch zwischen den Aufrufen.
+NUR_ENGLISCH = frozenset("""the and is are this that these it of to for with from now let i'll i will have has been
+    be you your my not but there which should would can file files""".split())
+NUR_DEUTSCH = frozenset("""der das den dem ein eine einen und ist sind nicht ich du dein deine es mit für auf im von
+    zu als wird jetzt noch auch dann oder wenn schreibe prüfe lese""".split())
+ENGLISCH = ("[Hinweis des Kits] Deine letzte Nachricht an den Menschen war Englisch (Kit-BL-714). Er liest jede, auch "
+            "die zwischen deinen Werkzeugaufrufen: Schreib ab jetzt wieder Deutsch. Wiederhole sie nicht.")
+
+
+def ist_englisch(text):
+    """Ob eine Nachricht des Beraters Englisch ist: mindestens vier Wörter aus NUR_ENGLISCH und mehr als doppelt so
+    viele wie aus NUR_DEUTSCH. Code in Zäunen und Backticks zählt nicht, Zitate in „…“ auch nicht."""
+    satz = re.sub(r"```.*?```|`[^`]*`|„[^“]*“", " ", text or "", flags=re.S)
+    woerter = re.findall(r"[a-zäöüß']+", satz.lower())
+    englisch, deutsch = (sum(w in liste for w in woerter) for liste in (NUR_ENGLISCH, NUR_DEUTSCH))
+    return englisch >= 4 and englisch > 2 * deutsch
+
+
 def befehle(lage):
     """Welle S50: die Befehlszeilen der Werkzeugaufrufe in lage, aus commands (run_commands) oder command
     (execute_command), in der Folge."""
@@ -586,6 +605,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             neu.append(LM_STUDIO_SELBST)
         if any(faehrt_pytest(z) for z in zeilen):
             neu.append(PYTEST_SELBST)
+        if ist_englisch(lage["text"]):
+            neu.append(ENGLISCH)
         if neu:
             with self.sperre:
                 self.zustand["hinweise"].extend(neu)
@@ -634,18 +655,18 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 ergebnis.append(zeile)
         return b"\n".join(ergebnis)
 
-    def _fahren_anfrage(self):
+    def _fahren_anfrage(self, nur_fragen=False):
         """Kit-BL-463: werkbank.py fahren bittet um einen Lauf, mit dem Schlüssel aus fahren_datei im Kopf
-        KOPF_SCHLUESSEL; ohne ihn 403. Die Antwort ist JSON mit ok und text (Fahrer.annehmen)."""
+        KOPF_SCHLUESSEL; ohne ihn 403. Die Antwort ist JSON mit ok und text (Fahrer.annehmen). Mit nur_fragen startet
+        nichts: ok sagt, ob das A des Menschen für die Kaskade in der Anfrage noch gilt (Welle S105, Kit-BL-714)."""
         laenge = int(self.headers.get("Content-Length") or 0)
-        if laenge > 0:
-            self.rfile.read(laenge)
+        roh = self.rfile.read(laenge) if laenge > 0 else b""
         schluessel = self.headers.get(KOPF_SCHLUESSEL) or ""
         if self.command != "POST" or not hmac.compare_digest(schluessel, self.fahrer.schluessel):
             status, ok, text = 403, False, "Nicht erlaubt: nur werkbank.py fahren mit dem Schlüssel des Vermittlers."
         else:
             status = 200
-            ok, text = self.fahrer.annehmen()
+            ok, text = (self.fahrer.gilt(roh), "") if nur_fragen else self.fahrer.annehmen()
         daten = json.dumps({"ok": ok, "text": text}, ensure_ascii=False).encode("utf-8")
         self.send_response_only(status, "OK" if status == 200 else "Forbidden")
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -691,8 +712,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     def _bearbeiten(self):
         """Die Anfrage weiterreichen und die Antwort zurück (der Kern, K31); _weiter ruft ihn."""
         self._gestempelt = True  # Welle S49 (Kit-BL-506): einen Stempel bekommt nur die Antwort auf einen Chat
-        if self.fahrer is not None and self.path.split("?")[0].rstrip("/") == FAHREN_PFAD:
-            self._fahren_anfrage()
+        if self.fahrer is not None and self.path.split("?")[0].rstrip("/") in (FAHREN_PFAD, FREIGABE_PFAD):
+            self._fahren_anfrage(nur_fragen=self.path.startswith(FREIGABE_PFAD))
             return
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
             teile = []
@@ -914,6 +935,7 @@ def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=Non
 # --- Welle S37 (Kit-BL-463): Der Berater fährt auf Freigabe -----------------------------------------------------------
 
 FAHREN_PFAD = "/werkbank/fahren"
+FREIGABE_PFAD = "/werkbank/freigabe"  # Welle S105 (Kit-BL-714): gilt das A noch? startet nichts
 KOPF_SCHLUESSEL = "X-Werkbank-Fahren"
 LEBENSZEICHEN = b": werkbank: der Lauf laeuft\n\n"  # ein Kommentar im Strom; Cline und das Modell sehen ihn nicht
 FAHREN_ZEIT_S = 25  # so lange wartet werkbank.py fahren auf den Vermittler; Cline bricht einen Befehl nach 30 s ab
@@ -1015,15 +1037,6 @@ EXIT_BEDEUTUNG = {
     130: "abgebrochen mit Strg+C",
 }
 NORMAL = {"plan": {0}, "aushaertung": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
-# Welle S87 (Kit-BL-609): Hielt plan am Wortlaut, fuhr der Berater im Feld (Kaskade 2) denselben Plan unverändert noch
-# einmal, weil er es für einen Fehler des Modells hielt; die Texte standen aber im HTML der Seite, das der Abgleich nicht
-# sah (Kit-BL-605), und jeder Lauf kostete rund 12 Minuten. Der Satz steht nur nach so einem Halt im Hinweis.
-WORTLAUT_HALT = ("Hielt plan am Wortlaut, nennt das Protokoll Texte aus „…“ im Auftrag, die kein Code des Entwurfs "
-                 "Zeichen für Zeichen trägt. Such jeden im Entwurf unter === STUFEN ===. Steht er dort Zeichen für "
-                 "Zeichen, liegt es am Kit: Fahr denselben Befehl nicht noch einmal, leg es dem Menschen vor; er meldet "
-                 "es mit ./kit-melden.sh. Fehlt er dort, prüf seine Form im Auftrag: Ein Wert darin braucht einen "
-                 "Platzhalter wie {name}, ein Beispiel für einen Wert, den der Code erst ausrechnet, „etwa“ davor "
-                 "(Kit-BL-606). Stimmt die Form, lag es am Modell.")
 # Welle S65 (Kit-BL-554): nach einem Frank-Fix, statt der Sätze über die Kaskade
 FRANKFIX_ENDE = ("Der Frank-Fix ist zu Ende. Sag dem Menschen je Fehler in einem Satz, was herauskam (die Zeilen "
                  "Fehler <n> im Terminal: behoben mit dem Fund, kein Fund, oder an Axel oder an ihn), und zeig ihm das "
@@ -1140,6 +1153,13 @@ def freigabe(text):
     if woerter in (["b"], ["ja", "b"], ["b", "ja"]):
         return "B"
     return None
+
+
+def sagt_weiter(text):
+    """Welle S105 (Kit-BL-714): „Weiter.“ oder „mach weiter“ als ganze Nachricht. In einer Kaskade, für die schon ein A
+    kam, zählt es wie das A; bisher musste der Berater dann die Frage aus stand noch einmal stellen."""
+    woerter = [w for w in re.findall(r"[a-zäöüß]+", (text or "").lower()) if w not in FUELLWORTE]
+    return woerter in (["weiter"], ["mach", "weiter"], ["fahr", "weiter"], ["weitermachen"])
 
 
 # Welle S91 (Kit-BL-637): die Frage aus stand (stand.FRAGE, stand.FRAGE_FRANKFIX) in einem Text ohne Auszeichnung; für
@@ -1361,6 +1381,25 @@ class Fahrer:
         lage["text"] = text
         return lage
 
+    def gilt(self, anfrage):
+        """Welle S105 (Kit-BL-714): ob das A des Menschen für die ganze Kaskade in anfrage (JSON mit kaskade) noch gilt,
+        nach denselben Regeln wie in annehmen. stand sagt dem Berater dann „fahr weiter“ statt der Frage; im Probelauf
+        ließ er sonst den Menschen den Befehl für die Kosten abtippen."""
+        try:
+            n = json.loads(anfrage or b"{}").get("kaskade")
+        except (ValueError, AttributeError):
+            return False
+        with self.bedingung:
+            eingabe, davor, letzter = self.eingabe, self.davor, self.letzter
+        if eingabe is None or eingabe in self.zu_ende or self.kaskade_der.get(eingabe, n) != n:
+            return False
+        if letzter and letzter["halt"] and letzter["eingabe"] == eingabe and letzter.get("halte", 1) > WIEDER_NACH_HALT:
+            return False
+        art = freigabe(eingabe[1])
+        if art == "A" and gestellte_frage(davor) == "kaskade":
+            return True
+        return ("kaskade", n) in self.freigegeben and (art == "A" or art is None and sagt_weiter(eingabe[1]))
+
     def annehmen(self):
         """Prüft Freigabe, Zeile und Baum und nimmt den Lauf an (aus dem Faden der Anfrage von werkbank.py fahren);
         liefert (True, Text für den Berater) oder (False, Grund)."""
@@ -1372,7 +1411,8 @@ class Fahrer:
                 return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
             eingabe, davor = self.eingabe, self.davor
         art = freigabe(eingabe[1]) if eingabe else None
-        if art is None:
+        weiter_ = art is None and eingabe is not None and sagt_weiter(eingabe[1])  # Welle S105 (Kit-BL-714)
+        if art is None and not weiter_:
             return False, OHNE_FREIGABE
         if eingabe in self.zu_ende:
             return False, ("Der Mensch hat den letzten Lauf mit Strg+C angehalten; damit endete seine Freigabe. Frag "
@@ -1382,6 +1422,10 @@ class Fahrer:
                            "und frag vor dem nächsten wieder mit der Frage aus stand (Kit-BL-463).")
         lage = self.lage()
         zeile, plan, n = lage["zeile"], lage["plan"], lage["kaskade"]
+        if weiter_:
+            if ("kaskade", n) not in self.freigegeben or art_der_zeile(zeile, plan) == "frankfix":
+                return False, OHNE_FREIGABE
+            art = "A"
         if not zeile:
             return False, (f"stand nennt keinen Befehl für einen Lauf, also gibt es nichts zu fahren: "
                            f"{lage['schritt'] or lage['text'].strip()[:300]}")
@@ -1547,6 +1591,7 @@ class Fahrer:
         Protokoll, stand, Freigabe. Endet der Lauf nicht im normalen Gang, auch die Meldung im Terminal (terminal,
         meldung_im_terminal; Welle S77c, Kit-BL-579)."""
         import protokoll
+        import stand  # spät: stand zieht den Planer nach
         normal, bedeutung = bewertung(auftrag.get("art", "?"), code)
         teile = [f"[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): {befehl} endete nach {_dauer(dauer)} mit "
                  f"Exit {code}" + (", der Mensch hat ihn mit Strg+C angehalten." if abgebrochen else ".")
@@ -1560,9 +1605,6 @@ class Fahrer:
             teile.append(f"Protokoll des Laufs{davor}: " + "; ".join(zeilen) + ".")
         else:
             teile.append("Im Protokoll der Werkbank steht dazu nichts Neues.")
-        if not normal and not abgebrochen and any(str(e.get("grund") or "").startswith("Wortlaut nach")
-                                                  for e in eintraege or []):
-            teile.append(WORTLAUT_HALT)  # Welle S87 (Kit-BL-609)
         if lage.get("schritt"):
             teile.append(f"stand sagt jetzt: {lage['schritt']}"
                          + (f" Befehl: {lage['zeile']}" if lage.get("zeile") else ""))
@@ -1572,6 +1614,10 @@ class Fahrer:
         elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
             teile.append(FRANKFIX_ENDE + ("" if normal else " Bei Exit 6 legst du ihm je Fehler ohne Fix vor, was "
                                           "der Test zeigte oder wo der Fund steht, mit deinem Vorschlag."))
+        elif stand.ROTE_TESTS in str(lage.get("schritt") or ""):  # Welle S105 (Kit-BL-724)
+            teile.append("Das ist ein Halt, den nur der Mensch löst, auch wenn sein A noch gilt: Stell ihm die Frage aus "
+                         "dem Schritt von stand, mit dem, was der Test verlangt und was das Programm heute tut, und "
+                         "warte auf seine Antwort. Am Auftrag liegt es nicht; ändere ihn nicht.")
         elif not normal and auftrag.get("freigabe") == "A" and auftrag.get("halte", 1) <= WIEDER_NACH_HALT:
             teile.append(f"Das ist ein Halt, kein normaler Gang. Die Freigabe A gilt weiter, bis Kaskade "
                          f"{auftrag.get('kaskade')} durch ist (Kit-BL-571): Such die Ursache in der Meldung im "
@@ -1839,6 +1885,28 @@ def _fahrer_abbauen(pfad, fahrer):
             pfad.unlink()
     except (OSError, ValueError, AttributeError):
         pass
+
+
+def freigabe_gilt(wurzel, n):
+    """Welle S105 (Kit-BL-714): ob der laufende Vermittler sagt, dass das A des Menschen für die ganze Kaskade n noch
+    gilt (Fahrer.gilt). False auch ohne ihn, für ein anderes Projekt oder mit einem von vor dieser Welle."""
+    try:
+        daten = json.loads(fahren_datei().read_text(encoding="utf-8"))
+        port, schluessel, ort = int(daten["port"]), str(daten["schluessel"]), str(daten["wurzel"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    if not gleicher_ordner(ort, wurzel):
+        return False
+    verbindung = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    try:
+        verbindung.request("POST", FREIGABE_PFAD, body=json.dumps({"kaskade": n}).encode("utf-8"),
+                           headers={KOPF_SCHLUESSEL: schluessel, "Content-Type": "application/json"})
+        antwort = json.loads(verbindung.getresponse().read() or b"{}")
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    finally:
+        verbindung.close()
+    return isinstance(antwort, dict) and antwort.get("ok") is True
 
 
 def fahren_rufen(wurzel):

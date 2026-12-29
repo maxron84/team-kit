@@ -226,9 +226,10 @@ def test_der_text_um_den_platzhalter_zaehlt_weiter():
 def test_der_unberuehrte_code_mit_geschweiften_platzhaltern(tmp_path):
     w = _projekt(tmp_path)
     stuecke = selbstpruefung.wortlaut(RUMPF)
-    assert [t for _, t in stuecke] == ["Endtabelle:", "Spieltag {n} von {gesamt}",
-                                       "{heim} - {gast}: {heimtore}:{gasttore}", "Mannschaften: {n}",
-                                       "Rang {i}. {name}: {punkte} Punkte", "Simulation zurückgesetzt."]
+    assert [t for _, t in stuecke] == ["Endtabelle:", "Spieltag {n} von {gesamt}", "Mannschaften: {n}",
+                                       "Rang {i}. {name}: {punkte} Punkte", "Simulation zurückgesetzt."], (
+        "„{heim} - {gast}: …“ besteht nur aus Werten; das prüft seit Welle S105 der Test (Kit-BL-716)")
+    stuecke.append(("zitat", "{heim} - {gast}: {heimtore}:{gasttore}"))
     assert planer.offene_stuecke(stuecke, w, SCHNITT) == [("zitat", "Endtabelle:")]
     ersetzt = SCHNITT + [{"nr": 3, "datei": ["src/liga.py"], "neu": False, "funktionen": ["_cmd_spieltag"]}]
     assert len(planer.offene_stuecke(stuecke, w, ersetzt)) == 5, "ersetzt eine Stufe die Funktion, wie bisher"
@@ -283,4 +284,3 @@ def test_briefing_und_howto_sagen_es():
     how = " ".join(howto.read_text(encoding="utf-8").split())
     assert "Hält derselbe Befehl dreimal hintereinander an, oder braucht der Berater eine Entscheidung von dir" in how
     assert "Der Code `print(f\"Rang {i}. {zeile[0]}: {zeile[1]} Punkte\")` passt also." in how
-    assert "„Wortlaut nach 2 Runden nicht in den Vorlagen“" in how

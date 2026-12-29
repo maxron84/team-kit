@@ -390,6 +390,8 @@ def test_die_anfrage_wartet_bis_der_lauf_endet(git_repo, lm_studio, monkeypatch,
         code, text = consultant.fahren_rufen(git_repo)
         assert code == 0 and text.startswith("Der Lauf startet jetzt im Terminal des Beraters (Freigabe A"), text
         assert consultant.fahren_rufen(git_repo)[0] == 3, "einer zur Zeit"
+        assert consultant.freigabe_gilt(git_repo, 7), "stand fragt auf demselben Weg (Kit-BL-714)"
+        assert not consultant.freigabe_gilt(git_repo, 8) and len(_LmStudio.gesehen) == 1
         nachrichten = _mensch("A") + [{"role": "assistant", "content": "", "tool_calls": [
             _werkzeug("f1", "run_commands")]}, {"role": "tool", "tool_call_id": "f1", "content": text}]
         danach = []

@@ -9,6 +9,8 @@
 - `{ ...zustand }` kopiert nur die oberste Ebene; das Brett darin bleibt dasselbe.
 - `dataset`, `value` und `textContent` sind Texte: `Number(…)` vor dem Rechnen.
 - `NaN === NaN` ist falsch: prüfe mit `Number.isInteger` oder `Number.isNaN`.
+- `new Date(2026, 1, 31)` ist still der 3. März: Den Tag gibt es nur, wenn danach Tag und Monat noch dieselben sind.
+  `new Date("2026-12-24")` ist Mitternacht in UTC, `new Date(2026, 11, 24)` die Mitternacht hier.
 - `0.1 + 0.2 !== 0.3`: Punkte und Zähler sind ganze Zahlen.
 - `for (const i in liste)` liefert Texte (`"0"`, `"1"`); über Listen `for…of` oder `forEach`.
 - `this` in einem Rückruf ist nicht das Objekt: reine Funktionen ohne `this`.
@@ -31,6 +33,13 @@ export function ganzeZahl(text) {
   const zahl = Number(text);
   if (!Number.isInteger(zahl)) throw new TypeError(`keine ganze Zahl: ${text}`);
   return zahl;
+}
+
+export function tagAus(text) {
+  const [tag, monat, jahr] = text.split(".").map(Number);
+  const datum = new Date(jahr, monat - 1, tag);
+  if (datum.getDate() !== tag || datum.getMonth() !== monat - 1) throw new RangeError(`kein Datum: ${text}`);
+  return datum;
 }
 ```
 

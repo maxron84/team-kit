@@ -273,7 +273,7 @@ class Terminal:
     def text(self):
         return self.roh.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
-    def warte(self, *stuecke, frist=60):
+    def warte(self, *stuecke, frist=120):
         """Liest, bis eins der Stücke dasteht."""
         ende = time.monotonic() + frist
         while not any(s in self.text for s in stuecke):

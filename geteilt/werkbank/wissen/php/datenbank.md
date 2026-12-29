@@ -87,10 +87,10 @@ function summe_cent(PDO $db): int
 
 ## Nicht so
 
-- `"SELECT … WHERE id = $id"` oder `"VALUES ('$text')"`: Ein Text mit `'` bricht die Abfrage, und eine Eingabe kann
-  SQL einschleusen.
-- `betrag FLOAT` und `12.34` im Code: Beim Rechnen gehen Cent verloren (Karte `fallen`).
+- `"SELECT … WHERE id = $id"` oder `"VALUES ('$text')"`: Ein `'` bricht die Abfrage, und eine Eingabe schleust SQL ein.
+- `LIKE ?` mit `"%$begriff%"`: `%` und `_` im Begriff sind Platzhalter, `a_c` findet auch `abc`. Richtig ist
+  `'%' . addcslashes($begriff, '%_\\') . '%'`.
+- `betrag FLOAT` und `12.34` im Code: Cent gehen verloren (Karte `fallen`).
 - `return $abfrage->fetchColumn();` aus `SUM()` in einer Funktion mit `: int`: Text oder `null` gibt einen TypeError.
-- `SELECT *`: Eine neue Spalte ändert, was zurückkommt; die Abfrage nennt ihre Spalten.
+- `SELECT *`: Eine neue Spalte ändert, was zurückkommt; nenn die Spalten.
 - Eine neue Spalte nur im `CREATE TABLE`: Die Tests sind grün, beim Menschen fehlt sie („Unknown column“).
-- `beginTransaction()` ohne `rollBack()` im `catch`: Das nächste `commit()` schreibt die halbe Änderung mit.

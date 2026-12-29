@@ -50,7 +50,7 @@ def _versuch_aufrufen(stack_val, abnahme_dict, rot_dict=None):
 
     lauf = _Lauf(stack=stack_val)
     v = bau._Versuch(1, 0.0)
-    v.denksteufe = "medium"
+    v.denkstufe = "medium"
     v.teile = None
     text = "Hallo"
     url = "http://localhost:9"

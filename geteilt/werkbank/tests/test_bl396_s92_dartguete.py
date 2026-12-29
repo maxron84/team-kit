@@ -18,7 +18,6 @@ WAS HIER GEPRUEFT WIRD
 """
 import functools
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -35,8 +34,6 @@ import wege
 WERKBANK = Path(dartguete.__file__).resolve().parent
 LOESUNGEN = sorted((WERKBANK / "proben" / "flutter" / "loesungen").glob("*.dart"))
 MATERIAL = "import 'package:material_ui/material_ui.dart';\n"
-# Ein fester Ordner: So ist die Werkstatt beim zweiten Lauf schon warm
-WERKSTATT = str(Path(tempfile.gettempdir()) / "flutterbruecke-kit")
 
 
 def regeln(code, **angaben):
@@ -262,16 +259,10 @@ def _warum_nicht():
     if dartteile.flutter_ordner() is None:
         return "flutter fehlt"
     with tempfile.TemporaryDirectory() as ordner:
-        wurzel, vorher = _anlegen(Path(ordner)), os.environ.get("FLUTTERBRUECKE_ORDNER")
-        os.environ["FLUTTERBRUECKE_ORDNER"] = WERKSTATT
         try:
-            dartguete._bruecke(wurzel)._Werkstatt().bereit()
+            dartguete._bruecke(_anlegen(Path(ordner)))._Werkstatt().bereit()
         except RuntimeError as e:
             return f"im Speicher von pub fehlen Pakete, einmal flutter pub get mit Netz: {e}"
-        finally:
-            del os.environ["FLUTTERBRUECKE_ORDNER"]
-            if vorher is not None:
-                os.environ["FLUTTERBRUECKE_ORDNER"] = vorher
     return ""
 
 
@@ -295,7 +286,6 @@ def _anlegen(wurzel):
 def projekt(tmp_path, monkeypatch):
     if _warum_nicht():
         pytest.skip(_warum_nicht())
-    monkeypatch.setenv("FLUTTERBRUECKE_ORDNER", WERKSTATT)
     monkeypatch.delenv("DARTGUETE_WURZEL", raising=False)
     wurzel = _anlegen(tmp_path / "projekt")
     monkeypatch.chdir(wurzel)

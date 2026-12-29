@@ -458,6 +458,46 @@ def befehle_aus_ketten(code):
     return funde
 
 
+# Welle S105 (Kit-BL-714): Programme, die mit ihrem Exit ja oder nein sagen und dabei etwas ausgeben, mit den Angaben,
+# bei denen sie es tun (None: immer). In der Sprachrunde fragte ein Plan so nach einem Dienst: "$PGREP" -x "$1" ||
+# return 1. Die Nummern der Prozesse standen dann zwischen den Zeilen des Skripts; der Test merkte nichts, seine
+# Attrappe war stumm.
+REDSELIG = {"pgrep": None, "pidof": None, "which": None, "mountpoint": None, "ping": None, "getent": None, "id": None,
+            "command": r"-[vV]", "type": None, "dpkg": r"(?:-s|--status)",
+            "systemctl": r"(?:is-active|is-enabled|is-failed|is-system-running|status)"}
+_TEXT = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
+_NUR_VARIABLE = re.compile(r"\"\$\{?[A-Z_][A-Z0-9_]*\}?\"")
+_FRAGE = re.compile(
+    r"(?:^|[;{]|(?<![\w-])(?:then|do|else))[ \t]*(?P<wort>(?:if|elif|while|until)[ \t]+)?(?:![ \t]+)?"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*=\S*[ \t]+)*"
+    r"(?P<ruf>\"?\$\{?(?P<var>[A-Z_][A-Z0-9_]*)\}?\"?|(?P<name>[a-z][a-z0-9-]*))(?=[ \t;]|$)"
+    r"(?P<angaben>(?:[^;|&#]|(?<=>)&|&(?=>)|(?<![ \t])#)*)(?P<trenner>\|\|?|&&?|)")
+
+
+def redet_dazwischen(code):
+    """Die Stellen, an denen ein Programm aus REDSELIG nur nach seinem Exit gefragt wird und seine Ausgabe trotzdem auf
+    stdout landet, je „Zeile <n>: <Befehl>“ in ihrer Folge: hinter if, elif, while oder until oder vor || und &&,
+    ohne > und ohne -q. In $( … ) oder vor einer Pipe geht die Ausgabe nicht an den Menschen; Kommentare, Heredocs und
+    Text in Anführungszeichen zählen nicht."""
+    funde, davor = [], ""
+    for i, zeile in _ausserhalb_heredoc(_zeilen(code)):
+        m = _HEREDOC.search(zeile)
+        zeile = zeile[:m.start()] if m else zeile
+        if zeile.lstrip().startswith("#"):
+            continue
+        ohne_text = _TEXT.sub(lambda t: t.group() if _NUR_VARIABLE.fullmatch(t.group()) else "x" * len(t.group()), zeile)
+        for t in () if davor.endswith(("$(", "\\")) else _FRAGE.finditer(ohne_text):
+            name, angaben = (t.group("var") or "").lower() or t.group("name"), t.group("angaben")
+            if name not in REDSELIG or t.group("trenner") in ("|", "&"):
+                continue
+            wann = REDSELIG[name]
+            if ((t.group("wort") or t.group("trenner")) and (wann is None or re.search(rf"\s{wann}(?=\s|$)", angaben))
+                    and not re.search(r"(?<![2-9])>|\s(?:-[a-z]*q|--quiet|--silent)(?=\s|$)", angaben)):
+                funde.append(f"Zeile {i + 1}: {zeile[t.start('ruf'):t.end('angaben')].rstrip()}")
+        davor = zeile.rstrip()
+    return funde
+
+
 # Welle S102 (BL-416): Was die Shell selbst füllt oder was jedes andere Programm liest. Eine Vorlage in `Feld J` legte
 # BASH_VERSION="" als eigene Variable an: Das Skript lief, und wer BASH_VERSION las, bekam einen anderen Wert als den
 # der Shell. PATH, IFS, LC_ALL, TZ, SECONDS und OPTIND setzt ein Skript dagegen mit gutem Grund; sie fehlen hier.

@@ -930,6 +930,91 @@ und den Einträgen auf diesem Rechner geschrieben; an einem frischen Rechner gin
 `notizen/<rolle>/angefangen.json`, je Punkt unter dem Hash seines Auftrags ohne die gemeldeten Funde. Ein Punkt, den das
 Modell nicht beantworten konnte, steht nicht da und wird neu gefragt.
 
+### S105: Vier kleine neue Projekte mit dem echten Modell, ein Weg für rote Tests, warme Ordner in Flutter
+
+`BL-714` (was die vier Projekte zeigten), `BL-715` (Felder, Tasten und Uhr in JavaScript), `BL-716` (ein Beispiel wirft
+keinen Plan mehr weg), `BL-717` (ein Stil in PHP), `BL-718` (die Absturzprobe schon im Plan), `BL-719` (ein Text, den
+niemand sieht), `BL-721` (eine Adresse löscht nichts), `BL-722` (das Kit bedient jede Seite im Browser), `BL-723` (den 31. Februar
+gibt es nicht), `BL-699` und `BL-724` (ein Test ist schon rot), `BL-713` (Werkstätten der Brücke), im Archiv; neu
+und offen ist `BL-720`. Der Owner war nicht dabei: Ein
+kleines Programm spielte Cline und den Menschen gegen den echten Vermittler, schickte den Wunsch, führte die Werkzeuge
+des Beraters in einer abgeschotteten Umgebung aus und antwortete auf jede Frage mit A, sonst mit „Weiter.“, bis die
+Handabnahme der ersten Kaskade beantwortet war.
+
+| | Python | Bash | JavaScript | PHP |
+|---|---|---|---|---|
+| Wunsch | wem ich was geliehen habe | welche Dienste laufen | Zahlen raten im Browser | Rezepte sammeln |
+| Stand des Kits | S104 | S104 | S105, vierter Anlauf | S105, vierter Anlauf |
+| Auftrag committet nach | 1,2 min | 6,1 min | 0,9 min | 1,0 min |
+| Plan | 505 s, 4 Stufen | 513 s, 5 Stufen | 662 s, 5 Stufen | 949 s, 8 Stufen |
+| Bau | 36 s | 84 s | 53 s | 78 s |
+| Harry und Marv | 7 min 53 s mit Bau, ein Fund | 16 min 15 s mit Bau, ein Fund an den Menschen | 7 min 14 s mit Bau, ein Fund | 12 min 37 s mit Bau, ein Fund |
+| Wunsch bis Abnahme | 23 min | 38 min | 24 min | 36 min |
+| Strom | 0,13 kWh | 0,19 kWh | 0,17 kWh | 0,25 kWh |
+
+**Gelernt.** Beide ersten Projekte liefen ohne Zutun bis zum Ende, und trotzdem fand das Nachlesen je Projekt mehrere
+Fehler des Kits, die kein Test meldete: Der Mensch hätte „zurueckgegeben“ gelesen und Prozessnummern zwischen den Zeilen
+gesehen. Ein grünes Ende heißt nur, dass die Prüfungen nichts fanden. Wer eine Sprache neu anfasst, startet am Schluss
+das gebaute Programm und liest seine Ausgabe wie ein Fremder.
+
+**Die Sperren aus S102 in Bash** (`apt` und `systemctl` nur über eine Variable, kein `sudo`, die Wache im `PATH`)
+trafen in diesem Projekt keinen guten Plan, und die Wache fing nichts ab: Das Modell hielt sich von Anfang an daran.
+
+**Ein Test, der schon rot ist** (`frankfix.rot_teilen`): Die Datei wird geteilt, die grünen Tests bleiben, die roten
+werden der Reproducer eines gewöhnlichen Frank-Fixes. So gilt für sie alles, was für jeden Fund gilt, auch die drei
+Versuche und der Halt danach; einen eigenen Weg am Rand gibt es nicht. Die Probe dazu änderte im Python-Projekt eine
+Anzeige von Hand und ließ dann Kaskade 2 anlaufen. Sie zeigte, dass der Weg nur in eine Richtung ging: Der Mensch
+antwortete, seine Änderung bleibt, und Frank machte sie rückgängig (`BL-724`). Seither gibt es zwei Zeilen, `Rot:` und
+`Test anpassen:`, und welche gilt, fragt der Berater immer. Ein roter Test sagt nur, dass Programm und Test sich
+widersprechen, nicht, wer recht hat. Danach lief dieselbe Kaskade 2 in 17 Minuten bis zur Abnahme, für 2,3 Cent; vom Halt
+bis zur Frage an den Menschen vergingen 22 Sekunden statt fünf Minuten, und der Test war in einer halben Minute angepasst.
+
+**Ein zweites Projekt in Python** (S105, Stand davor) kam in 29 Minuten ohne Halt durch, und die Bedienung von Hand
+fand trotzdem vier Fehler, die weder Harry noch Marv sahen: Der 31.02. ging durch, ein leerer Name auch, `C:\neu`
+wurde zu zwei Zeilen, und ein Wagenrücklauf in einem Namen machte die Datei für jeden Befehl unlesbar (`BL-723`). Der
+Plan schrieb die Prüfung falsch, also maß Harry an der falschen Prüfung. Was sich als Regel fassen lässt, prüft jetzt
+das Kit am Entwurf (`guete.selbst`); an 12.232 Dateien auf der Maschine gab es keinen falschen Alarm zum Datum.
+
+**Der zweite Agent auf CPU und RAM** (`BL-434`) ist gemessen und lohnt nicht: 27B auf der CPU 2,8 Token je Sekunde,
+ein MoE mit 3B aktiven Parametern 13 bis 15,5; mit `--gpu off` legt LM Studio die Rechenpuffer trotzdem auf die
+Karte, neben drei Plätzen startet es nicht, neben zwei sinkt die Summe von 186 auf 167. Die Zahlen stehen im Eintrag.
+
+**JavaScript brauchte vier Anläufe.** Im ersten kannte die Brücke keine Eingabefelder: `element("input", …)` wurde still
+ein `data-`-Attribut, `feld.value` war leer, und das Urteil verlangte `getAttribute("value")`, was im Browser falsch ist.
+Alle Proben des Kits in JavaScript waren Brettspiele, darum fiel es nie auf (`BL-715`). Im zweiten Anlauf gingen rund
+sieben von fünfzehn Minuten des Plans verloren: Der Test von `src/main.js` prüfte dreimal das Brett aus der Karte des
+Kits, weil der Testschreiber die Seite nicht sah. Ein Modell, dem etwas fehlt, füllt die Lücke mit dem Beispiel, das
+vor ihm liegt; die Lücke ist der Fehler, nicht das Beispiel.
+
+Der dritte Anlauf kam durch, mit grünen Tests und ohne Fund, und das Spiel war leer: Nach dem Laden stand dort nur
+„Versuche: 0“. Der simulierte Mensch sagte trotzdem „A, passt“, denn er sieht nicht hin. Die Schnittstelle aus dem Plan
+hatte keinen Platz für ein Formular, also bekam das Zeichnen den ganzen `body`, und der Test zur Startdatei las sie nur
+als Text (`BL-722`). Der Testschreiber dachte bis zu 36.000 Token lang über den Weg zu einem Element nach, weil die Seite
+erst nach den Modulen kam. Beides hatte dieselbe Ursache: Niemand im Plan sah die Seite. Seit sie zuerst entsteht und der
+Test sie nach Selektoren fragt, dauert der Plan 11 statt 23 Minuten. Die Brücke musste dafür lernen, was ein Browser sonst
+alles mitbringt, sonst wäre jede Lücke darin ein falscher, kritischer Fund: Von 200 üblichen Zeilen scheiterten 38.
+Festgehalten ist das als Liste in `test_bl722_s105_die_bruecke_wie_ein_browser.py`; fehlt künftig etwas, kommt es dort dazu.
+
+**PHP hielt im ersten Anlauf am Abgleich der Texte an** (Exit 6 nach 510 s, zwölf fertige Stufen verloren). Es war das
+neunte Mal in vier Feldern und jedes Mal falsch, darum hält der Abgleich seit S105 nie mehr an (`BL-716`). Im zweiten
+erfand der Schnitt `datenbank()` und `tabellen_erstellen()`, und Stufe 1 lud eine Datei der Stufe 2; daran hing der Plan
+zehn Minuten. Der dritte kam durch: neun Stufen in 9 min 36 s. Der Bau wies dann zwei Seiten des Plans selbst ab, und
+die Absturzprobe fand zehn Ursachen auf drei Seiten, die Harry einzeln weitergab. Der vierte, mit der Probe schon im
+Plan, war nach 36 statt 48 Minuten bei der Abnahme. Der Plan dauerte länger (15 min 49 s): Er behob drei Ursachen für
+Abstürze in einer Minute und verlor vier an Anführungszeichen und einem Fokus, den er zweimal schrieb (`BL-714`, Punkte
+22 und 23). Dafür nahm der Bau jede Stufe im ersten Versuch (78 statt 230 s), Harry war nach viereinhalb statt fast
+zwölf Minuten ohne Fund fertig, und die Sequenz dauerte 12 min 37 s statt 30 min 22 s. Das Nachlesen fand trotzdem noch
+zwei Fehler, die Harry übersah: eine Meldung, die niemand sieht (die Probe hielt `class="meldung"` im HTML für ein Lesen
+der Angabe), und eine Adresse, die schon beim Öffnen löscht (`BL-721`). Beides fällt jetzt im Plan auf.
+
+**Was ohne Modell in Sekunden prüft, gehört in den Plan.** Nach dem Bau kostet ein Fund einen eigenen Auftrag für Frank
+mit eigenem Test, im Plan eine Runde an der Vorlage. Das gilt jetzt für Flutter (`BL-675`), für PHP (`BL-718`, `BL-719`,
+`BL-721`), für JavaScript (`BL-722`) und für die Regeln, nach denen der Bau misst (`planer.mit_guete`). Python und Bash
+haben noch keine Probe, die das fertige Programm bedient wie ein Mensch; das ist `BL-720`, offen.
+
+**Die Nachbildung von Cline** (`rund.py`, nicht im Kit) überschrieb eine Datei, wenn `old_text` fehlte; Cline 4.1.30
+lehnt das ab. Wer sie wieder baut, prüft jedes Werkzeug gegen `dist/extension.js` der installierten Erweiterung.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

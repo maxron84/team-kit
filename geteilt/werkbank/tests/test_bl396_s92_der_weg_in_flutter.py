@@ -26,7 +26,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -81,13 +80,6 @@ def _projekt(wurzel, namen=APP, **anders):
         if datei.is_file():
             _schreibe(wurzel, f"tests/{datei.name}", datei.read_bytes())
     _toml(wurzel)
-
-
-@pytest.fixture
-def werkstatt(monkeypatch):
-    """Dieselbe Werkstatt wie im Test der Brücke, damit Flutter sich selbst nur einmal übersetzt."""
-    monkeypatch.setenv("FLUTTERBRUECKE_ORDNER", os.environ.get("FLUTTERBRUECKE_ORDNER") or str(
-        Path(tempfile.gettempdir()) / "flutterbruecke-kit"))
 
 
 # --- (1) die Tabelle ------------------------------------------------------------------------------------------------
@@ -272,7 +264,7 @@ def test_die_uebersicht_nennt_was_der_naechste_schritt_braucht(tmp_path):
 
 
 @MIT_FLUTTER
-def test_plan_uebersetzt_den_code_mit_dem_projekt(tmp_path, git_repo, werkstatt):
+def test_plan_uebersetzt_den_code_mit_dem_projekt(tmp_path, git_repo):
     """Was erst mit den anderen Dateien falsch ist (ein Parameter, den es nicht gibt), fällt vor dem Test auf."""
     _projekt(git_repo)
     _commit(git_repo, "app")
@@ -465,7 +457,7 @@ def _antwort(alt, neu):
 
 
 @MIT_FLUTTER
-def test_bau_baut_eine_stufe_in_flutter(tmp_path, git_repo, werkstatt):
+def test_bau_baut_eine_stufe_in_flutter(tmp_path, git_repo):
     _schreibe(git_repo, "pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
     _projekt(git_repo, **{E: DATEIEN[E] + "\n" + FALSCH})
     _schreibe(git_repo, PLAN, STUFE)
@@ -500,6 +492,15 @@ def test_ein_syntaxfehler_in_dart_faellt_vor_den_tests_auf(tmp_path, git_repo):
     assert umg.zustand_repo() == vorher
 
 
+@MIT_FLUTTER
+def test_dart_findet_sich_auch_ohne_path(tmp_path, monkeypatch):
+    """Flutter ist frisch eingerichtet und das Terminal noch das alte: Der Bau prüft die Syntax trotzdem."""
+    _schreibe(tmp_path, E, "int summe( => 1;\n")
+    monkeypatch.setenv("PATH", os.defpath)
+    fund = bau._syntaxfehler(tmp_path, [E], "flutter")
+    assert fund.startswith(f"dart --suppress-analytics format --output=none {E}: "), fund
+
+
 def _bau(tmp_path, git_repo, plan, tests, antwort, **dateien):
     """Eine Stufe mit dieser Antwort des Modells: das Ergebnis von bau; ihre Tests lesen nur Text und sind sofort da."""
     _schreibe(git_repo, "pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
@@ -513,7 +514,7 @@ def _bau(tmp_path, git_repo, plan, tests, antwort, **dateien):
 
 
 @MIT_FLUTTER
-def test_der_alte_import_und_ein_test_der_erst_danach_laedt(tmp_path, git_repo, werkstatt):
+def test_der_alte_import_und_ein_test_der_erst_danach_laedt(tmp_path, git_repo):
     """Das Modell schreibt noch den alten import von Material: bau richtet ihn und baut weiter. Ein Test, der schon beim
     Laden etwas braucht, das erst diese Stufe bringt, ist vorher rot, kein Fehler im Plan."""
     neu = "import 'package:flutter/material.dart';\n"
@@ -763,7 +764,7 @@ def test_ein_auftrag_an_frank_traegt_die_texte_der_app(tmp_path, git_repo, monke
 
 @DART
 @MIT_FLUTTER
-def test_ein_fehlalarm_wird_kein_fund(tmp_path, git_repo, werkstatt):
+def test_ein_fehlalarm_wird_kein_fund(tmp_path, git_repo):
     """Wie in der Generalprobe, mit der Brücke: Der Code speichert richtig; der Test, der ein erfundenes Feld sucht, ist
     rot und zählt nicht. Speichert der Code wirklich nicht, ist ein Test mit den Texten der App rot, und er zählt."""
     repo = git_repo
@@ -865,7 +866,8 @@ def test_die_befehle_app_und_android(tmp_path):
 
 
 @MIT_FLUTTER
-def test_der_befehl_app_ohne_den_start_der_app(tmp_path):
+def test_der_befehl_app_ohne_den_start_der_app(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", f"{dartteile.flutter_ordner() / 'bin'}{os.pathsep}{os.environ['PATH']}")
     _projekt(tmp_path, (E,))
     lauf = _werkbank(tmp_path, "app", "--web")
     assert lauf.returncode == 3 and "src/main.dart fehlt" in lauf.stdout + lauf.stderr, lauf.stdout + lauf.stderr

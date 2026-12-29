@@ -19,7 +19,11 @@ Seit Welle S84a (Kit-BL-582) ebenso PHP (phpguete.py): Ohne Composer liegt kein 
 Seit Welle S92 (Kit-BL-396) Dart (dartguete.py): eigene Regeln und dart analyze in der Werkstatt der Brücke. Dart
 versteht eine Datei nur mit ihren Nachbarn, darum nennt DARTGUETE_WURZEL einer eigenen Prüfung das Projekt, wenn sie den
 alten Stand einer Datei in einem leeren Ordner prüft.
+
+Seit Welle S105 (Kit-BL-723) prüft sie in jeder Sprache auch, was kein Werkzeug sieht und im fertigen Programm falsch ist
+(selbst): ein Datum, das nur auf 31 und 12 geprüft wird, und in Python eine Datei mit eigenen Trennzeichen.
 """
+import ast
 import os
 import re
 import shutil
@@ -138,23 +142,137 @@ def abgeschaltet(wurzel, rel, vorher=None):
     return befunde_neu
 
 
+# Welle S105 (Kit-BL-723): In der Sprachrunde war ein Programm in Python fertig, jeder Test grün, Harry und Marv waren
+# zufrieden. Von Hand bedient nahm es den 31.02.2026 an, denn der Plan prüfte den Tag auf 1 bis 31 und den Monat auf 1
+# bis 12. Seine Datei hatte je Eintrag eine Zeile mit Tabs: Harry fand den Tab im Namen und danach den Zeilenumbruch;
+# nach beiden Fixes machte ein \r sie noch immer unlesbar, und aus C:\neu waren zwei Zeilen geworden.
+KALENDER = {  # je Sprache, was den Kalender kennt, und der Rat ohne ihn
+    "python": (r"\b(?:strptime|fromisoformat|monthrange|calendar)\b|\bdate(?:time)?\(",
+               'nimm datetime.strptime(text, "%d.%m.%Y"), es wirft dann ValueError'),
+    "js": (r"\bnew Date\(|\bDate\.(?:UTC|parse)\(",
+           "nimm const d = new Date(jahr, monat - 1, tag); den Tag gibt es nur, wenn d.getDate() === tag ist"),
+    "php": (r"\bcheckdate\(|\bDateTime|\bstrtotime\(|\bdate_create", "nimm checkdate($monat, $tag, $jahr)"),
+    "flutter": (r"\bDateTime\b", "nimm DateTime.utc(jahr, monat, tag); den Tag gibt es nur, wenn danach .day == tag ist"),
+    "bash": (r"\bdate\b[^|;&]*\s(?:-d|--date)", 'nimm date -d "$jahr-$monat-$tag" +%F, es scheitert dann'),
+}
+
+
+def _bis(grenze, muster):
+    """Der Vergleich einer Zahl mit ihrer Grenze (<= 31, > 31, < 32, -gt 31, range(1, 32)) oder dasselbe als Muster."""
+    drueber = grenze + 1
+    return re.compile(rf"(?:<=|(?<![=-])>|-(?:le|gt)\s)\s*{grenze}\b|(?:<|>=|-(?:lt|ge)\s)\s*{drueber}\b"
+                      rf"|\b{grenze}\s*(?:>=|<(?!=))|\brange\(\s*1\s*,\s*{drueber}\s*\)|{muster}")
+
+
+_BIS_31, _BIS_12 = _bis(31, r"3\[0-?1\]"), _bis(12, r"1\[0-?1?2\]")
+_MIT_JAHR = re.compile(r"jahr|year|datum|date|j{4}|y{4}", re.I)
+_MONATE_VON_HAND = re.compile(r"\b(?:28|29)\b")
+UMKREIS = 10
+TRENNER = {"\t": "\\t", ";": ";", "|": "|"}  # "|".join baut meist ein Muster, darum zählt es nur in einer f-Zeichenkette
+
+
+def _datum(name, zeilen):
+    """Je Stelle, die ein Datum nur auf 31 und 12 prüft, ein Befund: beide Grenzen und ein Jahr im UMKREIS, aber nichts,
+    was den Kalender kennt (KALENDER), und keine Länge des Februars."""
+    kalender, rat = KALENDER.get(name, (None, ""))
+    funde, bis = [], 0
+    for nr, zeile in enumerate(zeilen, 1) if kalender else ():
+        if nr <= bis or not _BIS_31.search(zeile):
+            continue
+        umkreis = "\n".join(zeilen[max(0, nr - 1 - UMKREIS):nr + UMKREIS])
+        if (_BIS_12.search(umkreis) and _MIT_JAHR.search(umkreis) and not re.search(kalender, umkreis)
+                and not _MONATE_VON_HAND.search(umkreis)):
+            funde.append(Befund(nr, "datum", "Tag und Monat sind nur auf 31 und 12 geprüft, so geht auch der 31.02. "
+                                f"durch; {rat}"))
+            bis = nr + UMKREIS
+    return funde
+
+
+def _fest(knoten):
+    """Der Text eines Knotens, wenn er eine feste Zeichenkette ist, sonst None."""
+    return knoten.value if isinstance(knoten, ast.Constant) and isinstance(knoten.value, str) else None
+
+
+def _eigene_datei(text):
+    """In Python: eine Datei, die der Code mit eigenen Trennzeichen schreibt und wieder zerlegt (split), und ein
+    Zeilenumbruch, den er durch \\n ersetzt und zurück, ohne auf ein \\n zu achten, das schon im Text stand."""
+    try:
+        alle = list(ast.walk(ast.parse(text)))
+    except (SyntaxError, ValueError):
+        return []
+    rufe = [k for k in alle if isinstance(k, ast.Call) and isinstance(k.func, ast.Attribute)]
+    namen = {k.func.attr for k in rufe} | {k.func.id for k in alle if isinstance(k, ast.Call)
+                                          and isinstance(k.func, ast.Name)}
+    geschrieben = {_fest(k.func.value) for k in rufe if k.func.attr == "join"} - {"|"}
+    for k in alle:
+        if isinstance(k, ast.JoinedStr):
+            geschrieben |= {_fest(teil) for teil in k.values}
+    funde = []
+    if namen & {"write", "write_text", "writelines"} and not re.search(r"^\s*(?:import|from)\s+csv\b", text, re.M):
+        for k in rufe:
+            zeichen = _fest(k.args[0]) if k.args else None
+            if k.func.attr in ("split", "rsplit") and zeichen in TRENNER and zeichen in geschrieben:
+                t = TRENNER[zeichen]
+                funde.append(Befund(k.lineno, "format", f"die Datei hat eigene Trennzeichen (split('{t}')): Ein Tab, "
+                                    "Semikolon oder Zeilenumbruch in einem Text macht sie unlesbar. Speichere JSON; nennt "
+                                    f"die Schnittstelle diese Form, nimm das Modul csv (delimiter='{t}', "
+                                    "lineterminator='\\n', die Datei geöffnet mit newline='')"))
+                break
+    ersetzt = {(_fest(k.args[0]), _fest(k.args[1])): k.lineno for k in rufe if k.func.attr == "replace" and len(k.args) == 2}
+    if ("\n", "\\n") in ersetzt and ("\\n", "\n") in ersetzt:
+        funde.append(Befund(ersetzt["\\n", "\n"], "format", "aus einem \\n, das schon im Text stand (etwa C:\\neu), wird so "
+                            "ein Zeilenumbruch. Speichere JSON oder nimm das Modul csv, statt Zeichen zu ersetzen"))
+    return funde
+
+
+def selbst(sprache, wurzel, rel, vorher=None):
+    """Die Befunde, die kein Werkzeug der Sprache kennt (Welle S105, Kit-BL-723): _datum in jeder Sprache, _eigene_datei in
+    Python. Was die Datei vorher an derselben Zeile schon hatte, ist alt."""
+    try:
+        jetzt = (Path(wurzel) / rel).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    name, alt = getattr(sprache, "name", ""), set()
+    if vorher is not None:
+        frueher = vorher.decode("utf-8", "replace")
+        alt = {_schluessel(b, frueher.splitlines()) for b in _selbst(name, frueher)}
+    return [b for b in _selbst(name, jetzt) if _schluessel(b, jetzt.splitlines()) not in alt]
+
+
+def _selbst(name, text):
+    """Alle Befunde aus selbst in einem Text, nach Zeilen."""
+    return sorted(_datum(name, text.splitlines()) + (_eigene_datei(text) if name == "python" else []),
+                  key=lambda b: b.zeile)
+
+
+def _kommt_noch(befund, zeilen):
+    """Eine Variable oben im Skript, die noch niemand liest (Welle S105, Kit-BL-714): Eine Stufe legt oft an, was erst
+    die nächste braucht; in Dart zählen unused_element und unused_field aus demselben Grund nicht. In der Sprachrunde
+    verlangte der Plan in Stufe 1 die Variablen der Stufen 3 und 4, und der Bau wies genau diesen Code fünfmal ab. In
+    einer Funktion bleibt es ein Befund."""
+    zeile = zeilen[befund.zeile - 1] if 0 < befund.zeile <= len(zeilen) else " "
+    return befund.code == "SC2034" and not zeile[:1].isspace()
+
+
 def neue(sprache, wurzel, rel, vorher=None):
     """Die Befunde, die eine Änderung an rel (relativ zu wurzel) neu hineinbringt, als (befunde, hinweis). vorher sind
     die Bytes der Datei vor der Änderung, None bei einer neuen Datei. Ein Befund ist alt, wenn die Datei vorher einen
-    mit derselben Regel, Meldung und Zeile hatte (je alter einer). Der hinweis nennt, warum nicht geprüft wurde —
-    Werkzeug fehlt, eigener Fehler (Code nicht 0 oder 1), Frist —, und dann sind die Befunde leer."""
+    mit derselben Regel, Meldung und Zeile hatte (je alter einer). Der hinweis nennt, warum das Werkzeug nicht prüfte —
+    es fehlt, eigener Fehler (Code nicht 0 oder 1), Frist —, und dann stehen nur die Befunde aus selbst da."""
     name, pfad = sprache.guete[0], programm(sprache)
+    eigene = selbst(sprache, wurzel, rel, vorher)  # Welle S105 (Kit-BL-723)
     if pfad is None:
-        return [], f"{name} fehlt"
+        return eigene, f"{name} fehlt"
     befehl_ = befehl(sprache, pfad)
     code, ausgabe = _pruefe(befehl_, wurzel, rel)
     if code is None:
-        return [], f"{name} endete nicht in {FRIST_S} s"
+        return eigene, f"{name} endete nicht in {FRIST_S} s"
     if code not in (0, 1):
         erste = next((z.strip() for z in ausgabe.splitlines() if z.strip()), "")
-        return [], f"{name} Code {code}: {erste[:200]}"
-    jetzt = befunde(ausgabe)
-    aus = abgeschaltet(wurzel, rel, vorher)  # Welle S61 (Kit-BL-543)
+        return eigene, f"{name} Code {code}: {erste[:200]}"
+    zeilen = (Path(wurzel) / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+    jetzt = [b for b in befunde(ausgabe) if not _kommt_noch(b, zeilen)]
+    aus = abgeschaltet(wurzel, rel, vorher) + eigene  # Welle S61 (Kit-BL-543)
     if not jetzt or vorher is None:
         return jetzt + aus, ""
     with tempfile.TemporaryDirectory() as ordner:
@@ -168,7 +286,6 @@ def neue(sprache, wurzel, rel, vorher=None):
     for b in (befunde(ausgabe_alt) if code_alt in (0, 1) else []):
         k = _schluessel(b, alt_zeilen)
         rest[k] = rest.get(k, 0) + 1
-    zeilen = (Path(wurzel) / rel).read_text(encoding="utf-8", errors="replace").splitlines()
     neu = []
     for b in jetzt:
         k = _schluessel(b, zeilen)

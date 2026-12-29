@@ -1,8 +1,10 @@
+import contextlib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -62,6 +64,41 @@ def _ohne_fremde_werkzeuge(sprache, which=shutil.which):
 
 
 shutil.which = _ohne_fremde_werkzeuge(os.environ.get("WERKBANK_TESTS_SPRACHE", ""))
+
+
+WERKSTATT = "flutterbruecke-kit"  # so beginnt der Ordner der Brücke zu Flutter im Test
+
+
+def _verwaist(ordner):
+    """Ist der Lauf weg, dessen Nummer am Ende des Namens steht, und der Ordner über eine Stunde alt? Unter Windows
+    schickte os.kill dem Lauf Strg+C; dort zählt nur der Tag."""
+    nr = ordner.name.rpartition("-")[2]
+    if os.name != "posix" or not nr.isdigit() or time.time() - ordner.stat().st_mtime < 3600:
+        return False
+    try:
+        os.kill(int(nr), 0)
+    except ProcessLookupError:
+        return True
+    except (OSError, OverflowError):
+        pass
+    return False
+
+
+def pytest_configure(config):
+    """Welle S105 (Kit-BL-713): Die Brücke zu Flutter baut je App, die zugleich läuft, einen Ordner von rund 90 MB und
+    lässt ihn für den nächsten Lauf liegen. Im Test teilen sich alle Prozesse eines Laufs einen, und mit dem Lauf ist er
+    weg: Im Ordner für Temporäres, oft im Arbeitsspeicher, lagen sonst nach zehn Läufen 6,8 GB. Was ein abgeschossener
+    Lauf liegen ließ, räumt ein späterer weg."""
+    if hasattr(config, "workerinput") and WERKSTATT in os.environ.get("FLUTTERBRUECKE_ORDNER", ""):
+        return  # ein Prozess von pytest-xdist: Der erste nannte den Ordner schon
+    temp = Path(tempfile.gettempdir())
+    for alt in temp.glob(WERKSTATT + "*"):
+        with contextlib.suppress(OSError):
+            if _verwaist(alt) or time.time() - alt.stat().st_mtime > 24 * 3600:
+                shutil.rmtree(alt)
+    ordner = temp / f"{WERKSTATT}-{os.getpid()}"
+    os.environ["FLUTTERBRUECKE_ORDNER"] = str(ordner)
+    config.add_cleanup(lambda: shutil.rmtree(ordner, ignore_errors=True))
 
 
 @pytest.fixture(autouse=True)

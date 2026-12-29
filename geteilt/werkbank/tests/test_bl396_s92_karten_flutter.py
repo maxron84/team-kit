@@ -23,12 +23,10 @@ import dataclasses
 import datetime
 import importlib.util
 import json
-import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -436,8 +434,6 @@ def fb(tmp_path_factory):
     for datei in (WERKBANK / "flutter").glob("flutterbruecke*"):
         shutil.copy(datei, projekt / "tests" / datei.name)
     with pytest.MonkeyPatch.context() as mp:
-        if "FLUTTERBRUECKE_ORDNER" not in os.environ:
-            mp.setenv("FLUTTERBRUECKE_ORDNER", str(Path(tempfile.gettempdir()) / "flutterbruecke-kit"))
         mp.setenv("TZ", "Europe/Berlin")
         angabe = importlib.util.spec_from_file_location("flutterbruecke", projekt / "tests" / "flutterbruecke.py")
         modul = importlib.util.module_from_spec(angabe)
@@ -449,7 +445,7 @@ def fb(tmp_path_factory):
             pytest.skip(str(e)[:200])
         modul.projekt = projekt
         yield modul
-        modul._bruecke().ende()
+        modul._bruecke().frei()
 
 
 def test_dart_analyze_findet_nichts(fb):

@@ -14,6 +14,8 @@
 - `befehl | while read …` läuft in einem Unterprozess: Was die Schleife setzt, ist danach weg. Schreib
   `while …; done < <(befehl)` oder `done <<<"$text"`.
 - `exit` in einer Funktion, die du mit `$(…)` rufst, beendet nur den Unterprozess.
+- Den 31.02. gibt es nicht: `date -d "$jahr-$monat-$tag" +%F` scheitert dann. TT.MM.JJJJ liest `date -d` nie, zerlege es
+  erst: `IFS=. read -r tag monat jahr <<<"$text"`.
 - `cd` kann scheitern; besser nicht wechseln und mit ganzen Pfaden arbeiten, sonst `cd -- "$ordner" || return 1`.
 - Ein Glob ohne Treffer bleibt als Text stehen: `for datei in "$ordner"/*.txt` läuft dann einmal mit `*.txt`.
   Prüf `[[ -e "$datei" ]] || continue` in der Schleife.

@@ -25,7 +25,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
@@ -164,13 +163,10 @@ def _pytest(ort, *tests):
 
 @pytest.fixture(scope="module", autouse=True)
 def ruhig():
-    """Zwei Geräte je Probe und viel Zeit, damit auch ein voller Rechner nichts rot macht; dieselbe Werkstatt wie im
-    Test der Brücke."""
+    """Zwei Geräte je Probe und viel Zeit, damit auch ein voller Rechner nichts rot macht."""
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(appprobe, "GERAETE", 2)
         mp.setattr(appprobe, "ZEIT_S", 600)
-        if "FLUTTERBRUECKE_ORDNER" not in os.environ:
-            mp.setenv("FLUTTERBRUECKE_ORDNER", str(Path(tempfile.gettempdir()) / "flutterbruecke-kit"))
         yield mp
 
 

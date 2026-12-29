@@ -146,13 +146,19 @@ def zitate_richten(rumpf):
     return "\n".join(zeilen)
 
 
-def _zitate(zeilen):
+def _ist_beispiel(stueck, beispiele):
+    """Ob ein Zitat an anderer Stelle der Schnittstelle als Beispiel steht, allein oder als Teil davon."""
+    return any(re.search(rf"(?<!\w){re.escape(stueck)}(?!\w)", b) for b in beispiele)
+
+
+def _zitate(zeilen, beispiele=None):
     """Jeder Text in \u201e…\u201c in den Zeilen als (zitat, Text), Leerraum zu einem Leerzeichen, ab drei Zeichen
     ohne Leerraum. Seit Welle S51 (Kit-BL-515) ohne ein Zitat in einem Satz, der sagt, dass ein Text wegfällt
     (WEGFALL, in den Zitaten nicht gesucht): Den verlangt kein Code. Lässt der Satz einen anderen weg, fällt auch der
     Abgleich eines Zitats weg, das bleibt; das prüft dann erst der Abnahmetest. Seit Welle S87 (Kit-BL-606) auch ohne
     ein Beispiel (BEISPIEL direkt davor, etwa „etwa“ oder „z. B.“, seit Welle S91 auch „123456 wird“): ein Wert, den
-    der Code erst ausrechnet, und der Wert, aus dem er ihn ausrechnet (EINGABE)."""
+    der Code erst ausrechnet, und der Wert, aus dem er ihn ausrechnet (EINGABE); beispiele, eine Liste, nimmt sie auf.
+    Seit Welle S105 (Kit-BL-716) auch ohne eine Form nur aus Platzhaltern, etwa „{menge} {bezeichnung}“."""
     text = "\n".join(zeilen)
     maskiert = _ZITAT.sub(lambda m: "\u201e" + "x" * (len(m.group(0)) - 2) + "\u201c", text)
     stuecke = []
@@ -160,8 +166,11 @@ def _zitate(zeilen):
         t = " ".join(m.group(1).split())
         beispiel = (BEISPIEL.search(maskiert[max(0, m.start() - BEISPIEL_ZEICHEN):m.start()])
                     or EINGABE.match(maskiert, m.end()))
+        if beispiel and beispiele is not None:
+            beispiele.append(t)
+        nur_werte = PLATZHALTER.search(t) and not any(c.isalpha() for c in PLATZHALTER.sub("", t))
         if (len(t.replace(" ", "")) >= 3 and not WEGFALL.search(_satz(maskiert, m.start(), m.end()))
-                and not beispiel):
+                and not beispiel and not nur_werte):
             stuecke.append(("zitat", t))
     return stuecke
 
@@ -174,8 +183,9 @@ def wortlaut(rumpf):
     Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes Stück ohne die Zeichen aus RAND am Rand und ab
     MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art, etwa beispiel, zählen nicht. Liste in der Folge
     des Auftrags, jedes Paar einmal; ohne den Abschnitt leer. Gelesen wird die gerichtete Fassung (zitate_richten,
-    seit Welle S92)."""
-    stuecke, prosa, drin, zaun, art = [], [], False, None, ""
+    seit Welle S92). Was an einer Stelle ein Beispiel ist, ist es überall (Welle S105, Kit-BL-716): In der Probe stand
+    „etwa“ nur beim ersten Mal vor „250 g Mehl, 3 Eier, 1 Prise Salz“."""
+    stuecke, prosa, drin, zaun, art, beispiele = [], [], False, None, "", []
     for zeile in zitate_richten(rumpf).split("\n"):
         if zaun is not None:
             if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
@@ -190,11 +200,12 @@ def wortlaut(rumpf):
         elif zeile.startswith("## "):
             break
         elif _ZAUN.match(zeile):
-            stuecke += _zitate(prosa)
+            stuecke += _zitate(prosa, beispiele)
             prosa, (zaun, art) = [], _ZAUN.match(zeile).groups()
         else:
             prosa.append(zeile)
-    return list(dict.fromkeys(stuecke + _zitate(prosa)))
+    stuecke += _zitate(prosa, beispiele)
+    return [s for s in dict.fromkeys(stuecke) if s[0] != "zitat" or not _ist_beispiel(s[1], beispiele)]
 
 
 _PUNKT = re.compile(r"[-*+]\s")

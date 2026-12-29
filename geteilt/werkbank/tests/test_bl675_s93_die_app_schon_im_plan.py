@@ -220,7 +220,7 @@ def test_passt_die_anfrage_nicht_geht_es_ohne_weiter(lage, monkeypatch):
     assert lage.modell.anfragen == [] and lage.a["app_vorab"] == ([], [TITEL])
 
 
-@pytest.mark.parametrize("name", ["python", "bash", "js", "php"])
+@pytest.mark.parametrize("name", ["python", "bash", "js"])  # PHP seit Welle S105, Kit-BL-718
 def test_in_anderen_sprachen_geschieht_nichts(lage, name, capsys):
     lage.a["sprache"] = wege.SPRACHEN[name]
     lage.vorab()

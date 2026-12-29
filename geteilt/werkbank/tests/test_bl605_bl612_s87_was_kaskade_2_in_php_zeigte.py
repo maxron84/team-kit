@@ -26,7 +26,6 @@ import shutil
 from pathlib import Path
 
 import abnahmetest
-import consultant
 import phpteile
 import planer
 import pytest
@@ -380,25 +379,7 @@ def test_der_planer_richtet_schnitt_und_vorlage(tmp_path):
         "definiert eine andere Stufe den Namen, bleibt er"
 
 
-# --- (5) BL-609: der Hinweis nach einem Halt am Wortlaut ----------------------------------------------------------
-
-def test_der_hinweis_nach_einem_halt_am_wortlaut():
-    auftrag = {"zeile": "x", "freigabe": "A", "kaskade": 2, "eingabe": (3, "A"), "art": "plan", "halte": 1}
-    eintrag = {"quelle": "plans/team-kaskade-2-liste.md", "art": "plan", "ergebnis": "fehler", "exit": 6,
-               "grund": "Wortlaut nach 2 Runden nicht in den Vorlagen: Stufe 2: „Gesamt“"}
-    lage = {"kaskade": 2, "plan": "plans/team-kaskade-2-liste.md", "schritt": "Schritt 2: …", "zeile": "", "text": ""}
-    text = consultant.Fahrer.hinweis(auftrag, "bash x", 1, 700, False, [eintrag], lage,
-                                     "werkbank: plan: Entwurf: notizen/plan/team-kaskade-2-liste-1.md")
-    assert consultant.WORTLAUT_HALT in text, text
-    assert text.index(consultant.WORTLAUT_HALT) < text.index("Die Freigabe A gilt weiter"), text
-    anders = dict(eintrag, grund="Schnitt nach 3 Versuchen nicht in Form: Stufe 1: Titel fehlt")
-    assert consultant.WORTLAUT_HALT not in consultant.Fahrer.hinweis(auftrag, "bash x", 1, 700, False, [anders], lage)
-    assert consultant.WORTLAUT_HALT not in consultant.Fahrer.hinweis(auftrag, "bash x", 130, 700, True, [eintrag],
-                                                                     lage), "nach Strg+C nicht"
-    for teil in ("unter === STUFEN ===", "liegt es am Kit: Fahr denselben Befehl nicht noch einmal", "./kit-melden.sh",
-                 "Platzhalter wie {name}", "„etwa“ davor"):
-        assert teil in consultant.WORTLAUT_HALT, teil
-
+# --- (5) BL-609 (der Hinweis nach einem Halt am Wortlaut) fiel mit dem Halt weg: Welle S105, Kit-BL-716 ---------------
 
 def _text(*teile):
     pfad = KIT.joinpath(*teile)
@@ -410,5 +391,5 @@ def _text(*teile):
 def test_berater_und_howto_kennen_das_beispiel():
     howto = _text("doku", "howto-lokal-mit-cline.md")
     for teil in ("**Ein Beispiel ist kein fester Text.**", "gibt den Preis als Text aus, etwa „1.234,56 €“.",
-                 "Steht er dort Zeichen für Zeichen, liegt es am Kit: Der Berater fährt den Plan nicht noch einmal"):
+                 "Steht ein Text trotzdem in keinem Code, fragt das Kit einmal nach, und dann prüft ihn der Test"):
         assert teil in howto, teil

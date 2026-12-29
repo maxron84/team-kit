@@ -96,6 +96,13 @@ class Betrieb:
         self.faeden.append(faden)
         faden.start()
 
+    def begonnen(self, name):
+        """Ob das Modell an der ersten Anfrage der Kette name gerade schreibt oder sie schon beantwortet hat."""
+        with self.takt:
+            kette, laufend = self.ketten.get(name), [a for a, _ in self.laufend.values()]
+            return kette is not None and any(a.ergebnis is not None or a in laufend for s, a in self.antworten.items()
+                                             if a.kette is kette and s[0] == kette.erste)
+
     def _fahren(self, kette, funktion):
         _FADEN.kette = kette
         try:

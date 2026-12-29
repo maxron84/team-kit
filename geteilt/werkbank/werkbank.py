@@ -152,7 +152,12 @@ HILFE_ENDE = """Verben:
                                 Zeile Ort des Fixes) der Fund im Beutebuch, sein Reproducer-Test (rot
                                 ohne Fix, sonst kein Fund) und der Fix von Frank lokal; scheitert Frank,
                                 Axel und Frank noch einmal. Erledigtes verschwindet aus der Datei, zum
-                                Schluss die Datei. --verwerfen <notiz>: Der Mensch verfolgt die
+                                Schluss die Datei. Rot: <Testdatei> statt eines Blocks (Welle S105):
+                                Tests, die ohne eine Kaskade rot sind; Frank behebt den Code dazu.
+                                Test anpassen: <Testdatei> stattdessen, wenn das Programm mit Absicht
+                                anders ist: Das Modell schreibt die roten Faelle auf das um, was heute
+                                gilt, so streng wie vorher; der Code bleibt.
+                                --verwerfen <notiz>: Der Mensch verfolgt die
                                 Vermutung nicht weiter; stand nennt sie dann nicht mehr. Mit HM-<n>
                                 ebenso ein offener Fund: Status "ueberholt", aus der Datei, ein Commit.
                                 --geprueft <notiz>: Ausprobiert, ihr Fehler zeigt sich nicht (Welle
@@ -398,8 +403,10 @@ HILFE_ENDE = """Verben:
                                 einzutragen. Harry beginnt damit und traegt sie ein, und nach einem Frank-Fix
                                 laeuft es von selbst. In Flutter bedient es die App (Welle S93): jeden Knopf, jedes
                                 Feld, auch waehrend sie laedt, mit unlesbaren Daten und mit dem, was sie vor der
-                                Kaskade speicherte
-                                Exit 3: PHP oder MariaDB fehlt, oder keine Seite; in Flutter: noch keine App
+                                Kaskade speicherte. In JavaScript laedt es jede Seite wie ein Browser und bedient
+                                sie (Welle S105): was beim Laden verschwindet, jeden Knopf, jedes Formular, und ob
+                                sie mit dem laedt, was sie gespeichert hat
+                                Exit 3: PHP, MariaDB oder Node fehlt, oder keine Seite; in Flutter: noch keine App
                                 Exit 6: mindestens ein Absturz, oder eine Seite nimmt dieselbe Zahl nicht in
                                 jeder ueblichen Schreibweise an (1234, 1234,00 und 1.234,00)
                                 Exit 7: laeuft noch; nur ausserhalb eines Terminals, weil Cline einen Befehl des
@@ -618,7 +625,7 @@ def _parser():
     se.add_argument("werte", nargs="*", metavar="seite")  # Welle S90 (Kit-BL-629)
     se.add_argument("--ohne-datenbank", action="store_true", dest="ohne_datenbank")
     az = verben.add_parser("absturzprobe", add_help=False,
-                           help="Jede Seite (php) mit extremen Eingaben, die App (flutter) bedienen, ohne Modell")
+                           help="Jede Seite (php, js) oder die App (flutter) selbst bedienen, ohne Modell")
     az.add_argument("--ganz", action="store_true", help=argparse.SUPPRESS)  # Welle S93 (Kit-BL-664)
     ap = verben.add_parser("app", add_help=False, help="Die App (flutter) starten, ohne Modell")
     ap.add_argument("--web", action="append_const", const="--web", dest="schalter")  # Welle S92 (Kit-BL-396)

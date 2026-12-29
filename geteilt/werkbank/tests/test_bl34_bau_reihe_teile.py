@@ -19,7 +19,7 @@ def _attrappe(monkeypatch, ausgaenge):
     gesehen = []
 
     def versuch(lauf, v, text, rot, url):
-        gesehen.append((v.nummer, v.denksteufe, v.teile))
+        gesehen.append((v.nummer, v.denkstufe, v.teile))
         art = ausgaenge[v.nummer - 1]
         if art == "leer":
             v.messung = SimpleNamespace(text="")

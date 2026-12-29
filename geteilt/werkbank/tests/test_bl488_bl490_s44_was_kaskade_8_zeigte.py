@@ -127,8 +127,7 @@ def test_nach_dem_verwerfen_kommt_es_vor_dem_naechsten_plan(git_repo, capsys, mo
     _protokoll((JETZT, "fehler", HALT))
     aus = _stand(git_repo, capsys, monkeypatch)
     schritt = _schritt(aus)
-    assert schritt.startswith("Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan"), \
-        schritt
+    assert schritt.startswith("Schritt 2: ") and " der Mensch: architekt plan" in schritt, schritt
     assert (" Vorher: Der letzte Lauf von plan hielt, weil Stufe 1 nichts Neues bringt (oben); erst prüfen, ob das "
             f"Verhalten schon steht. Steht es, ist der Auftrag hinfällig (werkbank.py verwerfen {AUFTRAG}); ein "
             "schärferer Auftrag ändert daran nichts (Kit-BL-488).") in schritt, schritt

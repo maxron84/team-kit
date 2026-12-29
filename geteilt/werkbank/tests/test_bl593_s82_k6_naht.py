@@ -97,7 +97,7 @@ def test_die_karten_zeigen_die_naht():
     assert "`main.js` ruft es ohne" in geruest and "(Kit-BL-593)" in geruest
     tests = wissen.lesen("js", wissen.karte("js", "tests")[0])
     assert "def test_starte_beginnt_mit_dem_zustand_aus_dem_test():" in tests
-    assert "DOKUMENT, zustand)" in tests and "klickt er nicht\n  nach (Kit-BL-593)" in tests
+    assert "DOKUMENT, zustand,\n" in tests and "klickt er nicht\n  nach (Kit-BL-593)" in tests
     assert "- Braucht ein Test einen Zustand mitten im Ablauf, gibt er ihn `starte` als letztes Argument mit" in tests
 
 
@@ -126,7 +126,7 @@ def test_der_testschreiber_beginnt_mitten_im_ablauf(tmp_path):
     _toml(tmp_path, "js")
     _schreibe(tmp_path, "src/spiel.js", "x\n")
     regeln = abnahmetest.regeln_bruecke(tmp_path)
-    assert 'im_dom("src/<name>.js", "starte", wurzel, anzeige, DOKUMENT, zustand' in regeln, "flach auch hier"
+    assert 'im_dom("src/<name>.js", "starte", DOKUMENT, zustand, seite="src/index.html"' in regeln, "flach auch hier"
 
 
 def test_die_wiederholung_nach_einer_leeren_antwort_nennt_die_naht():

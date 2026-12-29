@@ -801,11 +801,14 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   Datei. Nach der Stufe der Seite steht der Kommentar nirgends mehr.
 - **Das Kit bedient selbst, was gebaut ist** (Wellen S90 und S93), als ersten Schritt
   von Harry und nach jedem Frank-Fix, ohne Modell. In PHP ruft es jede Seite auf, mit
-  extremen Eingaben und ohne Datenbank. Eine App in Flutter bedient es auf unsichtbaren
+  extremen Eingaben und ohne Datenbank. Eine Seite in JavaScript lädt es wie ein Browser,
+  drückt jeden Knopf und füllt jedes Formular aus; es merkt auch, wenn beim Laden etwas
+  verschwindet, ein Knopf nichts tut oder Abschicken die Seite neu lädt (Welle S105).
+  Eine App in Flutter bedient es auf unsichtbaren
   Handys, auch bevor sie ihre Daten geladen hat und mit Daten, die sie nicht lesen kann;
   es merkt auch, wenn die Seite nicht zeigt, was sich geändert hat, und wenn ein schneller
   Doppelklick auf einem langsamen Handy etwas doppelt einträgt. Je Ursache entsteht
-  ein Fund mit einem Test des Kits. In Flutter tut es das schon in `plan`, an den
+  ein Fund mit einem Test des Kits. All das tut es schon in `plan`, an den
   Vorlagen, bevor etwas gebaut ist: Was nicht stimmt, schreibt das Modell gleich neu.
   Von Hand: `{{PYTHON}} team/werkbank/werkbank.py absturzprobe`. Der Berater bekommt das
   Ergebnis in Stücken, denn Cline beendet jeden seiner Befehle nach 30 Sekunden (Exit 7:

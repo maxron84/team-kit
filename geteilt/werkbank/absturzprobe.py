@@ -26,11 +26,13 @@ WAS DAS MODUL TUT, ohne Modell, in einer Kopie, mit Datenbanken zum Wegwerfen
         beginnt damit, und nach einem Frank-Fix läuft es noch einmal: Was dann noch abstürzt, behebt Frank gleich mit.
     seite_main: das Verb werkbank.py seite, mit dem der Berater einen gemeldeten Fehler in Sekunden nachstellt.
 
-    Eine App in Flutter bedient seit Welle S93 (Kit-BL-657) appprobe.py; das Melden, harry, nach_fix und das Verb
-    absturzprobe hier gelten für beide.
+    Eine App in Flutter bedient seit Welle S93 (Kit-BL-657) appprobe.py, eine Seite in JavaScript seit Welle S105
+    (Kit-BL-722) seitenprobe.py; das Melden, harry, nach_fix und das Verb absturzprobe hier gelten für alle.
+    Welle S105 (Kit-BL-719): Leitet eine Seite mit einem Text weiter (/index.php?meldung=…), den die Zielseite nirgends
+    liest, sieht der Mensch ihn nie; auch das ist ein Fund (_verloren).
 
 GRENZEN
-    Nur Projekte in PHP und Flutter. Anmeldung und Datei-Upload kennt die Probe nicht. Eine Seite, die ein Programm
+    Nur Projekte in PHP, JavaScript und Flutter. Anmeldung und Datei-Upload kennt die Probe nicht. Eine Seite, die ein Programm
     startet, eine Mail schickt oder einen Dienst im Netz fragt, ruft sie nicht auf (draussen): Das finge die Kopie nicht
     auf. Sie läuft höchstens ZEIT_S Sekunden und legt höchstens HOECHSTENS Funde an; ein Fund, den der Mensch auf
     überholt setzte, kommt nicht wieder.
@@ -38,6 +40,7 @@ GRENZEN
 import contextlib
 import itertools
 import os
+import posixpath
 import re
 import shlex
 import sys
@@ -55,6 +58,8 @@ import appprobe
 import bausteine
 import kitpfade
 import phpteile
+import seitenprobe
+import selbstpruefung
 import wege
 
 ZEIT_S = 90
@@ -67,6 +72,7 @@ TEXTE = ("", "abc", "<b>'\"&;--</b>", "Grüße 🎉", "x" * 300, "x" * 70000)
 TAGE = ("2026-02-30", "0000-00-00", "0001-01-01", "9999-12-31", "25:99")
 VERWEISE = ("", "0", "-1", "abc", "9" * 20)
 FEHLT, LISTE = "(das Feld fehlt)", "(eine Liste statt eines Werts)"
+TEXTE_FASSEN = {"tinytext": 255, "text": 65535}
 WEISEN = ("1234", "1234,00", "1.234,00")  # dieselbe Zahl, wie Menschen sie tippen; die erste angenommene ist das Muster
 _BETRAG = re.compile(r"-?[\d.]+,\d\d")  # ein Feld, das so einen Wert annimmt, ist eins für Beträge
 _ZEITSTEMPEL = re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?")
@@ -80,6 +86,15 @@ _DRAUSSEN = re.compile(r"(?<![\w$>:])(?:exec|shell_exec|system|passthru|popen|pr
                        r"\bnew\s+\\?SoapClient\b|`", re.IGNORECASE)
 _HOLEN = re.compile(r"(?<![\w$>:])(?:file_get_contents|fopen|readfile|file|copy|get_headers|simplexml_load_file)\s*\(",
                     re.IGNORECASE)
+# Welle S105 (Kit-BL-719): header('Location: /index.php?meldung=' . rawurlencode('Gelöscht.'), true, 303);
+_WEITER = re.compile(r"""(?<![\w$>:])header\s*\(\s*['"]Location:\s*(?P<ziel>[^?'"\s]*)\?(?P<rest>[^;]*);""",
+                     re.IGNORECASE)
+_MITGIBT = re.compile(r"""(?:^|&)(?P<name>[\w-]+)=(?:['"]\s*\.\s*(?:raw)?urlencode\s*\(\s*"""
+                      r"""(?:(?P<q>['"])(?P<text>.*?)(?P=q)|(?P<wert>\$[^()]*))\s*\)|(?P<fest>[^&'"$]+))""",
+                      re.IGNORECASE)
+_MELDUNG = re.compile(r"meldung|hinweis|nachricht|text|info", re.IGNORECASE)
+STEHT_DA = "Das steht hier."
+LOESCHT = "löscht schon, wenn jemand die Adresse öffnet"
 _FATAL = re.compile(r"PHP (?:Fatal|Parse|Core|Compile) error:\s+(?:Uncaught (?P<klasse>[\w\\]+): )?(?P<text>.*?) in "
                     r"(?P<datei>/[^\s:]+)(?::| on line )(?P<zeile>\d+)", re.DOTALL)
 
@@ -202,6 +217,30 @@ def geladen(ort, seite):
         gesehen.append(p)
         offen += sorted(_laedt(p, alle[p]))
     return [p.relative_to(wurzel).as_posix() for p in gesehen]
+
+
+def _verloren(ort, vorhanden):
+    """Welle S105 (Kit-BL-719): Eine Seite leitet mit einem Text weiter, und die Zielseite liest ihn nirgends. Je
+    Zielseite und Angabe einmal; nur Text für Menschen, denn ein Kürzel wie ?ok=1 sagt nicht, was dort stehen soll."""
+    ergebnis = {}
+    for von in vorhanden:
+        text = altbestand._lesen(Path(ort) / kitpfade.produktivcode() / von.lstrip("/"))
+        for m in _WEITER.finditer(text):
+            seite = posixpath.normpath(posixpath.join(posixpath.dirname(von), m["ziel"] or posixpath.basename(von)))
+            seite = "/index.php" if seite == "/" else seite
+            if seite not in vorhanden:
+                continue
+            ziel = "\n".join(altbestand._lesen(Path(ort) / d) for d in geladen(ort, seite))
+            for g in _MITGIBT.finditer(m["rest"]):
+                name, wert = g["name"], g["text"] or urllib.parse.unquote_plus(g["fest"] or "")
+                mensch = " " in wert or wert[-1:] in ("!", ".") if wert else _MELDUNG.search(name)
+                # class="meldung" im HTML liest nichts: Dahinter steht kein =
+                if mensch and not re.search(rf"""(?<!=)['"]{re.escape(name)}['"]|_GET\s*(?:\)|as\b)|QUERY_STRING""",
+                                            ziel):
+                    wert = STEHT_DA if not wert or re.search(r"""[$<>&'"{}\\]""", wert) else wert
+                    fall = Fall(f"{seite}?{name}={urllib.parse.quote(wert)}", None, name, wert)
+                    ergebnis.setdefault((seite, name), Absturz("verloren", seite, ("", "", "", 0), [fall], muster=von))
+    return list(ergebnis.values())
 
 
 def draussen(ort, seite):
@@ -436,8 +475,8 @@ def faelle_verweis(pfad, vorher):
 
 @dataclass
 class Absturz:
-    """Eine Ursache: art (oeffnen, eingabe, verweis, danach, ohne-db oder seit Welle S91 schreibweise, die einzige ohne
-    Absturz), die Seite, die abstürzt, der Grund und die Fälle, die ihn zeigen."""
+    """Eine Ursache: art (oeffnen, eingabe, verweis, danach, ohne-db; ohne Absturz seit Welle S91 schreibweise und seit
+    S105 verloren und adresse), die Seite, die abstürzt, der Grund und die Fälle, die ihn zeigen."""
     art: str
     seite: str
     grund: tuple
@@ -446,7 +485,7 @@ class Absturz:
     satz: str = KEINE_DB
     streng: bool = False  # das Formular leitet weiter, wenn es stimmt: Dann zeigt es sonst eine Meldung
     speichert: bool = False  # und legt dabei Zeilen an
-    muster: str = ""  # schreibweise: die Zahl, wie die Seite sie annimmt
+    muster: str = ""  # schreibweise: die Zahl, wie die Seite sie annimmt; verloren: die Seite, die weiterleitet
     still: bool = False  # schreibweise: Sie nimmt die andere an, speichert aber etwas anderes
 
     anlegen: str = ""  # die Zeile, mit der ein Test die Tabellen anlegt
@@ -460,7 +499,8 @@ class Absturz:
 
     @property
     def schwer(self):
-        fest = {"oeffnen": 0, "danach": 1, "ohne-db": 3, "schreibweise": 1 if self.still else 3}
+        fest = {"oeffnen": 0, "danach": 1, "ohne-db": 3, "schreibweise": 1 if self.still else 3, "verloren": 3,
+                "adresse": 1}
         return fest.get(self.art, 2 if any(f.frei for f in self.faelle) else 4)
 
     @property
@@ -493,9 +533,13 @@ def _gruppen(faelle):
     return [liste for _, liste in gruppen]
 
 
-def probe(wurzel, zeit_s=ZEIT_S):
-    """(Abstürze, die schwersten zuerst; ein Satz zum Lauf). In einer Kopie des Arbeitsbaums."""
+def probe(wurzel, zeit_s=ZEIT_S, stufen=None):
+    """(Abstürze, die schwersten zuerst; ein Satz zum Lauf). In einer Kopie des Arbeitsbaums. stufen (planer._stufen,
+    Kit-BL-718): die Vorlagen eines Plans, den noch niemand gebaut hat; sie stehen in der Kopie."""
     with bausteine.kopie(wurzel) as ort:
+        grund = selbstpruefung._vorlagen_einsetzen(ort, stufen or ())
+        if grund:
+            return [], f"Absturzprobe: {appprobe.NICHT}, {grund}"
         alle = seiten(ort)
         vorhanden = [s for s in alle if not draussen(ort, s)]
         ohne = (f"; nicht aufgerufen, weil dort ein Programm startet, eine Mail abgeht oder ein Dienst gefragt wird: "
@@ -527,8 +571,9 @@ def probe(wurzel, zeit_s=ZEIT_S):
         abstuerze = _eingaben(lauf, formulare, seiten_, vorher, [s for s in vorhanden if s not in nur_mit])
         if lauf.weg is not None:
             abstuerze += _ohne_datenbank(lauf, formulare, seiten_)
-        abstuerze, weisen = _einmal(abstuerze), _schreibweisen(lauf, formulare)
-        for a in abstuerze + weisen:
+        abstuerze, weisen, verloren = _einmal(abstuerze), _schreibweisen(lauf, formulare), _verloren(ort, vorhanden)
+        adressen = _adressen(lauf, formulare, seiten_, vorher) if stufen else []
+        for a in abstuerze + weisen + verloren + adressen:
             a.anlegen, a.dateien, a.grenze = _anlegen(ort, lauf.weg), _dateien_des_fixes(ort, a), _grenze(lauf, a)
         satz = (f"Absturzprobe: {len(vorhanden)} {'Seite' if len(vorhanden) == 1 else 'Seiten'}, {len(formulare)} "
                 f"{'Formular' if len(formulare) == 1 else 'Formulare'}, {lauf.aufrufe} Aufrufe in "
@@ -536,12 +581,16 @@ def probe(wurzel, zeit_s=ZEIT_S):
                 + (f"{len(abstuerze)} {'Ursache' if len(abstuerze) == 1 else 'Ursachen'} für einen Absturz" if abstuerze
                    else "kein Absturz")
                 + (f"; dieselbe Zahl gilt nicht in jeder üblichen Schreibweise: "
-                   f"{_und([f'{a.seite}, {a.faelle[0].feld}' for a in weisen])}" if weisen else ""))
+                   f"{_und([f'{a.seite}, {a.faelle[0].feld}' for a in weisen])}" if weisen else "")
+                + (f"; diesen Text sieht niemand: {_und([f'{a.seite}, {a.faelle[0].feld}' for a in verloren])}"
+                   if verloren else "")
+                + (f"; schon das Öffnen dieser Adresse löscht: {_und([a.faelle[0].pfad for a in adressen])}"
+                   if adressen else ""))
         if lauf.stumm:
             satz += f"; ohne Antwort in {FRIST_S} s: {_und(sorted(lauf.stumm))}, dort ist der Rest nicht geprüft"
         if time.monotonic() > lauf.ende:
             satz += f"; nach {zeit_s} s beendet, der Rest ist nicht geprüft"
-        return abstuerze + weisen, satz + ohne
+        return abstuerze + weisen + verloren + adressen, satz + ohne
 
 
 def _einmal(abstuerze):
@@ -670,6 +719,33 @@ def _schreibweisen(lauf, formulare):
     return ergebnis
 
 
+def _adressen(lauf, formulare, seiten_, vorher):
+    """Welle S105 (Kit-BL-721): die Adressen, bei denen schon das Öffnen etwas löscht, Verweise und Formulare mit GET,
+    je Seite und Angaben einmal. In der Sprachrunde löschte /index.php?loeschen=1 ein Rezept, auch beim Neuladen. Nur
+    für die Vorlagen eines Plans: Nach dem Bau halten die Tests der Stufe an der Adresse fest."""
+    if lauf.weg is None or not vorher:
+        return []
+    adressen = sorted({p for p in seiten_ if "?" in p}
+                      | {_aufruf(f, werte)[0] for f, werte, *_ in formulare.values() if not f.post})
+
+    def loescht(pfad):
+        if time.monotonic() > lauf.ende:
+            return False
+        with lauf.datenbank(vorher) as db:
+            davor = lauf.zeilen(db)
+            lauf.ruf(pfad, None, db)
+            danach = lauf.zeilen(db)
+        return any(len(danach.get(t, ())) < len(zeilen_) for t, zeilen_ in davor.items())
+    with ThreadPoolExecutor(NEBENHER) as gruppe:
+        treffer = [p for p, ja in zip(adressen, gruppe.map(loescht, adressen)) if ja]
+    ergebnis = {}
+    for pfad in treffer:
+        angaben = urllib.parse.parse_qsl(pfad.partition("?")[2], True)
+        fall = Fall(pfad, None, _und([n for n, _ in angaben]), angaben[-1][1], False, list(vorher))
+        ergebnis.setdefault((_seite(pfad), fall.feld), Absturz("adresse", _seite(pfad), ("", "", "", 0), [fall]))
+    return list(ergebnis.values())
+
+
 def _ohne_datenbank(lauf, formulare, seiten_):
     """Jede Seite und jedes Formular, richtig ausgefüllt, ohne Datenbank: ein Absturz für alle, die abstürzen; satz ist,
     was eine andere Seite des Projekts dann schon sagt."""
@@ -702,8 +778,13 @@ def _anlegen(ort, weg):
 def _dateien_des_fixes(ort, a):
     """Wo der Fix hingehört: ohne Datenbank die Seiten; bei einer Eingabe die Seite und die Prüfungen, die sie lädt
     (logik/); sonst die Seite mit allem, was sie lädt; nach einer Eingabe dazu die Seite der Eingabe."""
-    if a.art == "ohne-db":
+    if a.art in ("ohne-db", "verloren"):
         return list(dict.fromkeys(geladen(ort, _seite(f.pfad))[0] for f in a.faelle))
+    if a.art == "adresse":  # die Seite, die löscht, und jede, die dorthin verweist
+        ziel = re.compile(rf"""(?:href|action)\s*=\s*["'][^"']*{re.escape(a.seite.rsplit("/", 1)[-1])}""")
+        andere = [s for s in seiten(ort) if ziel.search(altbestand._lesen(Path(ort) / geladen(ort, s)[0]))]
+        return list(dict.fromkeys(geladen(ort, s)[0] for s in [a.seite, *andere]
+                                  if a.faelle[0].feld in altbestand._lesen(Path(ort) / geladen(ort, s)[0])))
     if a.art in ("eingabe", "schreibweise"):
         je = [geladen(ort, s) for s in a.seiten]
         return list(dict.fromkeys([d[0] for d in je] + [x for d in je for x in d[1:] if "/logik/" in x]))
@@ -730,6 +811,9 @@ def _grenze(lauf, a):
         weite = 2 ** (8 * altbestand._GANZ[art])
         von, bis = (0, weite - 1) if "unsigned" in typ else (-weite // 2, weite // 2 - 1)
         return f"Die Spalte {name} ist {art.upper()} und fasst {von} bis {bis}."
+    if art in TEXTE_FASSEN:  # Welle S105 (Kit-BL-718)
+        return (f"Die Spalte {name} ist {art.upper()} und fasst {TEXTE_FASSEN[art]} Bytes (strlen), ein Umlaut zählt "
+                "zwei.")
     laenge = re.search(r"\((\d+)\)", typ)
     return f"Die Spalte {name} fasst {laenge.group(1)} Zeichen." if art in ("varchar", "char") and laenge else ""
 
@@ -749,6 +833,10 @@ def titel(a):
     namen, tut = _und(a.seiten), "stürzt" if len(a.seiten) == 1 else "stürzen"
     if a.art == "ohne-db":
         return f"Ohne Datenbank {tut} {namen} ab"
+    if a.art == "verloren":
+        return f"{namen} zeigt den Text nicht, mit dem {a.muster} weiterleitet: {felder}"
+    if a.art == "adresse":
+        return f"{namen} {LOESCHT}: {a.faelle[0].pfad}"
     if a.art == "schreibweise":
         werte = _und([f.wert for f in a.faelle])
         return (f"{namen} speichert {werte} im Feld {felder} als eine andere Zahl als {a.muster}" if a.still else
@@ -769,6 +857,10 @@ def fund(a):
     """Der Fund in der Form von sweep.block: was die Seite tut und was gelten muss."""
     if a.art == "schreibweise":
         return _fund_weisen(a)
+    if a.art == "verloren":
+        return _fund_verloren(a)
+    if a.art == "adresse":
+        return _fund_adresse(a)
     f, seite, mehrere = a.faelle[0], _und(a.seiten), len(a.seiten) > 1 and a.art != "ohne-db"
     klasse, text, datei, zeile = a.grund
     schritte = [_schritt(Fall(p, post)) for p, post in f.vorher]
@@ -823,6 +915,31 @@ def _fund_weisen(a):
                          f"{f.feld} = {werte} {tut}"]}
 
 
+def _fund_verloren(a):
+    """Wie fund, für einen Text, den die Zielseite nicht liest (Welle S105, Kit-BL-719)."""
+    f = a.faelle[0]
+    return {"titel": titel(a), "Schweregrad": a.schweregrad,
+            "Reproschritte": [f"{f.pfad} öffnen, wohin {a.muster} weiterleitet ({f.feld} = {_zeige(f.wert)})"],
+            "Erwartung": [f'Zusicherung "Was {a.muster} mitgibt, sieht der Mensch": {a.seite} liest {f.feld} aus $_GET '
+                          "und zeigt den Text oben auf der Seite, durch htmlspecialchars; fehlt er oder ist er keine "
+                          "Zeichenkette, steht dort nichts."],
+            "Realität": [f"{a.muster} leitet nach {a.seite}?{f.feld}=… weiter, damit dort ein Text für den Menschen "
+                         f"steht. {a.seite} liest {f.feld} aber nirgends, und der Mensch sieht ihn nie."]}
+
+
+def _fund_adresse(a):
+    """Wie fund, für eine Adresse, die schon beim Öffnen löscht (Welle S105, Kit-BL-721)."""
+    f = a.faelle[0]
+    return {"titel": titel(a), "Schweregrad": a.schweregrad,
+            "Reproschritte": [_schritt(Fall(p, post)) + "." for p, post in f.vorher] + [f"{f.pfad} öffnen."],
+            "Erwartung": ['Zusicherung "Eine Adresse löscht nichts": Gelöscht wird nur mit POST. Der Knopf steht in '
+                          f'<form method="post" action="{a.seite}">, {f.feld} als verstecktes Feld darin, kein Verweis '
+                          f"und kein GET; {a.seite} löscht nur bei $_SERVER['REQUEST_METHOD'] === 'POST', liest "
+                          f"{f.feld} aus $_POST und leitet danach mit 303 weiter."],
+            "Realität": ["Wer die Adresse nur öffnet, löscht den Eintrag: beim Neuladen, über einen geteilten Link "
+                         "oder wenn der Browser die Seite im Voraus lädt."]}
+
+
 def _literal(wert):
     """Ein Text als Python; ein langer aus lauter gleichen Zeichen als "x" * 300."""
     if len(wert) > 60 and len(set(wert)) == 1:
@@ -853,6 +970,8 @@ def reproducer(a, hm):
     das braucht, was vorher in der Datenbank steht (davor)."""
     if a.art == "schreibweise":
         return _reproducer_weisen(a, hm)
+    if a.art == "verloren":
+        return _reproducer_verloren(a, hm)
     vorher = []
     for f in a.faelle:
         if f.vorher and f.vorher not in vorher:
@@ -906,6 +1025,22 @@ def reproducer(a, hm):
             + f"])\ndef test_{name}({', '.join(spalten)}):\n" + doc + "".join(f"{ein}{z}\n" for z in rumpf))
 
 
+def _reproducer_verloren(a, hm):
+    """Wie reproducer, für einen Text, den die Zielseite nicht liest: Danach steht er da."""
+    f, db = a.faelle[0], ", db=db" if a.anlegen else ""
+    stamm = re.sub(r"\W+", "_", a.seite.rsplit("/", 1)[-1].removesuffix(".php")).strip("_").lower() or "seite"
+    laden = {"seite"} | ({"datenbank"} if db else set()) | {
+        n for n in ("rufe", "DB") if re.search(rf"\b{n}\b", a.anlegen)}
+    reihe = ", ".join(sorted(laden, key=lambda n: (0 if n.isupper() else 2, n)))
+    kopf = textwrap.fill(f'"""Reproducer zu {hm}, geschrieben von der Absturzprobe des Kits (Kit-BL-719): '
+                         f'{titel(a)}."""', 118, break_on_hyphens=False, break_long_words=False) + "\n"
+    ein = " " * (8 if db else 4)
+    return (kopf + f"from phpbruecke import {reihe}\n\n\ndef test_{stamm}_zeigt_den_text_der_weiterleitung():\n"
+            + ("    with datenbank() as db:\n" + a.anlegen if db else "")
+            + f"{ein}assert {_literal(f.wert)} in seite({_literal(f.pfad)}{db}).html\n"
+            + f"{ein}assert {_literal(f.wert)} not in seite({_literal(a.seite)}{db}).html\n")
+
+
 def _reproducer_weisen(a, hm):
     """Wie reproducer, für dieselbe Zahl in anderer Schreibweise: Danach steht dasselbe in der Datenbank."""
     f = a.faelle[0]
@@ -937,9 +1072,9 @@ def _reproducer_weisen(a, hm):
 # --- Melden: Harry, nach einem Frank-Fix, von Hand -------------------------------------------------------------------
 
 def _von(a):
-    """Das Modul, das zu diesem Absturz Titel, Fund und Test schreibt: appprobe für eine App in Flutter, sonst das
-    hier."""
-    return appprobe if isinstance(a, appprobe.Panne) else sys.modules[__name__]
+    """Das Modul, das zu diesem Absturz Titel, Fund und Test schreibt: appprobe für eine App in Flutter, seitenprobe für
+    eine Seite in JavaScript, sonst das hier."""
+    return next((m for m in (appprobe, seitenprobe) if isinstance(a, m.Panne)), sys.modules[__name__])
 
 
 def _bekannt(wurzel):
@@ -1002,6 +1137,9 @@ def _pruefen(wurzel, plan=None):
         if stack == "flutter":
             bl = "Kit-BL-657"
             abstuerze, satz = appprobe.probe(wurzel, plan)
+        elif stack == "js":
+            bl = "Kit-BL-722"
+            abstuerze, satz = seitenprobe.probe(wurzel)
         elif stack == "php":
             grund = altbestand.fehlt()
             if grund:
@@ -1011,7 +1149,8 @@ def _pruefen(wurzel, plan=None):
             return [], ""
         offen = neue(wurzel, abstuerze)
         if len(offen) < len(abstuerze):
-            satz += f"; {len(abstuerze) - len(offen)} davon stehen schon im Beutebuch"
+            da = len(abstuerze) - len(offen)
+            satz += f"; {da} davon {'steht' if da == 1 else 'stehen'} schon im Beutebuch"
         return offen, f"{satz} ({bl})" if satz else ""
     except Exception as e:  # auch PhpFehler der eigenen Brücke
         return [], f"Absturzprobe: nicht gelaufen, {type(e).__name__}: {' '.join(str(e).split())[:200]} ({bl})"
@@ -1067,7 +1206,8 @@ def nach_fix(wurzel, beheben, hoechstens=3):
         offen, satz = _pruefen(wurzel)
         offen = [a for a in offen if a.art != "schreibweise"]  # die prüft Harry gegen den Auftrag gegen
         if satz:
-            tut = "bedient das Kit die App" if satz.startswith("App-Probe") else "ruft das Kit jede Seite auf"
+            tut = {"App-Probe": "bedient das Kit die App", "Seitenprobe": "bedient das Kit jede Seite"}.get(
+                satz.split(":")[0], "ruft das Kit jede Seite auf")
             print(f"Nach dem Fix {tut}: {satz}", flush=True)
         platz = hoechstens - len(behoben)
         for a in offen[:platz]:
@@ -1100,7 +1240,7 @@ AUFRUF = ("Aufruf: werkbank.py seite <Seite> [<Feld>=<Wert> …] [<Seite> …] [
 def main(wurzel):
     """Das Verb werkbank.py absturzprobe: die Liste, ohne etwas einzutragen. Exit 0: nichts gefunden, 6: mindestens ein
     Absturz oder eine abgelehnte Schreibweise, 3: nicht gelaufen."""
-    if wege.stack_oder_python(wurzel) == "flutter":
+    if wege.stack_oder_python(wurzel) in ("flutter", "js"):
         return _app_main(wurzel)
     grund = altbestand.fehlt()
     if grund or not seiten(wurzel):
@@ -1120,16 +1260,18 @@ def main(wurzel):
 
 
 def _app_main(wurzel):
-    """main für eine App in Flutter; vor welcher Kaskade die Daten stammen, die noch da sein müssen, sagt
-    .ralph-plan."""
+    """main für eine App in Flutter und eine Seite in JavaScript; vor welcher Kaskade die Daten der App stammen, die
+    noch da sein müssen, sagt .ralph-plan."""
     plan = altbestand._lesen(Path(wurzel) / ".ralph-plan").strip()
-    pannen, satz = appprobe.probe(wurzel, plan or None)
+    modul, leer = ((seitenprobe, "noch keine Seite unter src/") if wege.stack_oder_python(wurzel) == "js" else
+                   (appprobe, "noch keine App, src/main.dart fehlt"))
+    pannen, satz = modul.probe(wurzel, plan or None)
     if not satz or "nicht gelaufen" in satz:
-        print(f"werkbank: absturzprobe: {satz or 'noch keine App, src/main.dart fehlt'}", file=sys.stderr)
+        print(f"werkbank: absturzprobe: {satz or leer}", file=sys.stderr)
         return 3
     print(satz)
     for p in pannen:
-        f = appprobe.fund(p)
+        f = modul.fund(p)
         print(f"- {f['titel']} ({f['Schweregrad']}). {' '.join(f['Realität'])}")
         print("  Nachstellen: " + " → ".join(re.sub(r"^\d+\. ", "", s) for s in f["Reproschritte"]))
     return 6 if pannen else 0

@@ -12,6 +12,9 @@
 - Eine Funktion am DOM bekommt, was sie braucht, als Argument: Zustand, Wurzel, Dokument und für das, was ein Klick
   auslöst, eine Funktion (`beiKlick`). So prüft ein Test sie mit `im_dom`, `element(...)`, `DOKUMENT` und
   `merker(...)`.
+- Eingaben stehen in einem `form` mit einem Knopf; so geht auch Enter. Der Zuhörer zu `submit` ruft zuerst
+  `ereignis.preventDefault()`, sonst lädt der Browser die Seite neu. Gelesen wird `feld.value`, immer ein Text, bei
+  einem Kreuz `feld.checked`. Soll das Programm falsche Eingaben selbst melden, trägt das `form` `novalidate`.
 - Was der Mensch lesen soll (wer am Zug ist, der Stand), steht als Text in einem eigenen Element mit id.
 - Was man anklickt, ist ein `button` oder trägt `aria-label`.
 
@@ -43,6 +46,15 @@ export function verdrahte(wurzel, beiKlick) {
 
 export function zeigeStand(zustand, anzeige) {
   anzeige.textContent = `Am Zug: ${zustand.amZug}`;
+}
+
+export function hoereZu(form, feld, beiEingabe) {
+  form.addEventListener("submit", (ereignis) => {
+    ereignis.preventDefault();
+    beiEingabe(feld.value.trim());
+    feld.value = "";
+    feld.focus();
+  });
 }
 ```
 

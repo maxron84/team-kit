@@ -40,8 +40,10 @@ Baum von body zurück, dazu je Merker die Argumente seiner Aufrufe und was die K
         assert lauf.aufrufe["klicks"] == [...]
 
 Ein Element im Baum: {"tag": "div", "id": …, "klasse": …, "daten": {dataset}, "attribute": {…}, "kinder": […]} oder
-statt kinder "text"; was leer ist, fehlt. Das DOM ist eine Attrappe, kein Browser: Elemente, Text, Klassen, dataset,
-Attribute, Ereignisse mit Aufsteigen, querySelector mit einfachen Selektoren, innerHTML nur zum Leeren.
+statt kinder "text"; ein Feld trägt dazu "wert" (was gerade darin steht) oder "an" (True, wenn angekreuzt). Was leer
+ist, steht nicht im dict, und gelesen kommt es leer, etwa lauf.dom["kinder"][0]["kinder"] == [] (Knoten, Welle S105).
+Das DOM ist eine Attrappe, kein Browser: Elemente, Text, Klassen, dataset, Attribute, Felder, Ereignisse mit
+Aufsteigen, querySelector mit Selektoren, innerHTML nur zum Leeren.
 
 Seit Welle S75d trägt ein Element auch Kinder, etwa element("div", id="brett", kinder=[element("button",
 klasse="zelle", z=2, s=3)]), und im_seite lädt die Seite selbst, wie der Browser sie lädt: ihren body, dann ihre
@@ -50,6 +52,31 @@ Module, dann die Ereignisse:
     def test_die_seite_startet_das_spiel():
         lauf = im_seite("src/index.html", ereignisse=[("#brett .zelle", "click")])
         assert len(lauf.dom["kinder"][0]["kinder"]) == 64
+
+Felder, Tasten und Zeit (Welle S105, Kit-BL-715). Ein Ereignis mit einer Angabe tut, was der Mensch tut: ("#zahl",
+"input", "25") schreibt in ein Feld, wählt einen Eintrag einer Auswahl oder kreuzt an (True, False), ("body", "keydown",
+"ArrowLeft") drückt eine Taste, und ein Klick schickt ein Formular ab, sofern der Knopf nicht gesperrt ist. Die Uhr
+steht, bis warte(ms) sie vorstellt:
+
+    def test_raten():
+        lauf = im_seite("src/index.html", ereignisse=[("#zahl", "input", "25"), ("#raten", "click"), warte(1000)])
+        assert lauf.dom["kinder"][1]["text"] == "Die Zahl ist größer."
+
+Dazu uhr="2026-12-28T10:00" (die Zeit am Anfang), speicher={"liste": "[]"} (localStorage am Anfang; danach steht er in
+lauf.speicher) und antworten=[False] (für confirm und prompt, der Reihe nach; ohne sagt confirm True und prompt None).
+
+Was danach auf der Seite steht, sagt der Lauf mit demselben Selektor wie der Browser (Kit-BL-722): lauf.text("#stand")
+ist, was der Mensch dort liest, lauf.finde("#neu") das Element, lauf.alle("#liste li") jedes, lauf.sichtbar("#neu") ob
+er es sieht, lauf.titel der Reiter, und lauf.laedt nennt Stil und Module, die die Seite einbindet. Was sie verließe,
+druckte oder abspielte, steht in lauf.konsole, etwa "location: zwei.html". fetch liest die Dateien neben der Seite, und
+ins Netz geht nichts; was nur ein echter Browser kann, nennt lauf.nur_browser. Hinter einer Seite darf stehen, was in der
+Adresszeile stünde: im_seite("src/rezept.html?nr=3"). Und im_dom beginnt mit
+seite="src/index.html" auf der Seite des Projekts, ohne ihre Module; selektor("#brett") ist ein Element daraus:
+
+    def test_ein_treffer():
+        lauf = im_dom("src/oberflaeche/spiel.js", "starte", DOKUMENT, zustand, seite="src/index.html",
+                      ereignisse=[("#zahl", "input", "50"), ("#raten", "submit")])
+        assert lauf.text("#stand") == "Richtig!"
 
 Bricht Node selbst ab, etwa weil der Speicher voll ist, oder läuft der Code länger als FRIST_S Sekunden, kommt
 RuntimeError mit „die Brücke zu Node scheiterte“ und dem Grund, etwa „(Code -6, SIGABRT): FATAL ERROR: … JavaScript
@@ -78,37 +105,267 @@ class BrueckenFehler(ValueError):
 
 
 class JsFehler(Exception):
-    """Die Funktion warf: name ist der Name des Fehlers in JavaScript (etwa RangeError), nachricht sein Text."""
+    """Die Funktion warf: name ist der Name des Fehlers in JavaScript (etwa RangeError), nachricht sein Text, stellen
+    die Zeilen im Code des Projekts auf dem Weg dorthin, die innerste zuerst (etwa ["src/logik/regeln.js:12",
+    "src/oberflaeche/spiel.js:20"]), nur_browser, was der Code dabei brauchte und nur ein echter Browser kann."""
 
-    def __init__(self, name, nachricht):
+    def __init__(self, name, nachricht, stellen=(), nur_browser=()):
         super().__init__(f"{name}: {nachricht}")
         self.name = name
         self.nachricht = nachricht
+        self.stellen = list(stellen)
+        self.nur_browser = list(nur_browser)
+
+
+_LEER = {"id": str, "klasse": str, "text": str, "daten": dict, "attribute": dict, "kinder": list, "wert": str,
+         "an": bool}
+
+
+class Knoten(dict):
+    """Ein Element im Baum (Welle S105, Kit-BL-714). Was leer ist, steht nicht darin, damit ein Vergleich kurz bleibt;
+    wer es trotzdem liest, bekommt es leer. Vorher brach ein Test, der eine leere Liste prüfte, mit KeyError ab.
+    ganz: sein ganzer Text samt dem seiner Kinder, wenn er welche hat."""
+    ganz = None
+
+    def __missing__(self, name):
+        if name == "text" and "kinder" in self:
+            raise KeyError("text: Dieses Element hat Kinder, der Text steht bei ihnen")
+        if name in _LEER:
+            return _LEER[name]()
+        raise KeyError(name)
+
+
+def _baum(knoten):
+    """Das dict aus Node als Knoten, seine Kinder auch."""
+    neu = Knoten({k: [_baum(kind) for kind in v] if k == "kinder" else v for k, v in knoten.items() if k != "$text"})
+    neu.ganz = knoten.get("$text")
+    return neu
+
+
+def _worte(knoten):
+    """Was der Mensch in dem Element liest, samt dem Text seiner Kinder."""
+    if knoten.ganz is not None:
+        return knoten.ganz
+    return dict.get(knoten, "text", "") or "".join(map(_worte, knoten["kinder"]))
+
+
+# Welle S105 (Kit-BL-722): Selektoren wie in Node (teileSelektor, trifft), am Baum
+_WORT = r"[\w-]+"
+_TEIL = re.compile(rf"\s*([>+~,])\s*|(\s+)|(\*|{_WORT})|#({_WORT})|\.({_WORT})|"
+                   rf"\[\s*({_WORT})\s*(?:([~^$*]?=)\s*(?:\"([^\"]*)\"|'([^']*)'|([^\]\s]+)))?\s*\]|"
+                   rf":({_WORT})(?:\(((?:[^()]|\([^()]*\))*)\))?")
+_VERGLEICH = {"=": lambda a, b: a == b, "^=": lambda a, b: b != "" and a.startswith(b),
+              "$=": lambda a, b: b != "" and a.endswith(b), "*=": lambda a, b: b != "" and b in a,
+              "~=": lambda a, b: b in a.split()}
+
+
+def _eigenschaft(knoten, name):
+    """Ein Attribut des Elements, wie es in der Seite steht; None, wenn es keins hat."""
+    if name in ("id", "class"):
+        return dict.get(knoten, {"class": "klasse"}.get(name, name))
+    if name.startswith("data-"):
+        return knoten["daten"].get(re.sub(r"-([a-z])", lambda m: m.group(1).upper(), name[5:]))
+    return knoten["attribute"].get(name)
+
+
+def _lage(knoten, i, geschwister, name, angabe):
+    """Ob eine Pseudoklasse zutrifft; None, wenn die Brücke sie am Baum nicht kennt."""
+    if name == "nth-child":
+        return i % 2 == {"odd": 0, "even": 1}[angabe] if angabe in ("odd", "even") else str(i + 1) == angabe
+    gesperrt = "disabled" in knoten["attribute"]
+    return {"first-child": i == 0, "last-child": i == len(geschwister) - 1, "checked": knoten["an"],
+            "disabled": gesperrt, "enabled": not gesperrt and knoten["tag"] in ("input", "select", "textarea", "button"),
+            "empty": not knoten["kinder"] and not _worte(knoten)}.get(name)
+
+
+def _bedingung(treffer, wahl):
+    """(Knoten, Stelle, Geschwister) -> bool für einen Teil eines Selektors, etwa .zelle oder [data-z="2"]."""
+    _, _, tag, id_, klasse, name, wie, a, b, c, lage, darin = treffer.groups()
+    if tag:
+        return lambda k, i, alle: tag in ("*", k["tag"])
+    if id_:
+        return lambda k, i, alle: k["id"] == id_
+    if klasse:
+        return lambda k, i, alle: klasse in k["klasse"].split()
+    if name:
+        soll = next((w for w in (a, b, c) if w is not None), None)
+        return lambda k, i, alle: (ist := _eigenschaft(k, name.lower())) is not None and (
+            not wie or _VERGLEICH[wie](ist, soll))
+    if lage == "not":
+        nicht = _ketten(darin.strip())
+        return lambda k, i, alle: not any(_passt(((alle, i),), kette) for kette in nicht)
+    if _lage(Knoten(tag=""), 0, (), lage, (darin or "").strip()) is None:
+        raise BrueckenFehler(f"Selektor nicht verstanden: {wahl}")
+    return lambda k, i, alle: _lage(k, i, alle, lage, (darin or "").strip())
+
+
+def _ketten(wahl):
+    """Ein Selektor als Liste von Ketten aus (Verbinder, Bedingungen)."""
+    ketten, i = [[(" ", [])]], 0
+    while i < len(wahl):
+        m = _TEIL.match(wahl, i)
+        if not m or m.end() == i:
+            raise BrueckenFehler(f"Selektor nicht verstanden: {wahl}")
+        i = m.end()
+        if m.group(1) == ",":
+            ketten.append([(" ", [])])
+        elif m.group(1) or m.group(2):
+            ketten[-1].append((m.group(1) or " ", []))
+        else:
+            ketten[-1][-1][1].append(_bedingung(m, wahl))
+    if any(not teile for kette in ketten for _, teile in kette):
+        raise BrueckenFehler(f"Selektor nicht verstanden: {wahl}")
+    return ketten
+
+
+def _passt(weg, kette):
+    """Ob das Element am Ende des Wegs zur Kette passt; ein Weg nennt je Ebene die Geschwister und die Stelle."""
+    (verbinder, teile), davor, (alle, i) = kette[-1], kette[:-1], weg[-1]
+    if not all(teil(alle[i], i, alle) for teil in teile):
+        return False
+    if not davor:
+        return True
+    wege = ([weg[:k] for k in range(len(weg) - 1, 0, -1)] if verbinder in " >"
+            else [(*weg[:-1], (alle, k)) for k in range(i - 1, -1, -1)])
+    return any(_passt(w, davor) for w in (wege[:1] if verbinder in ">+" else wege))
+
+
+def _wege(alle, weg=()):
+    """Jedes Element mit seinem Weg, in der Folge der Seite."""
+    for i, knoten in enumerate(alle):
+        yield knoten, (*weg, (alle, i))
+        yield from _wege(knoten["kinder"], (*weg, (alle, i)))
 
 
 @dataclass
 class Lauf:
     """Ein Aufruf im DOM: wert (das Ergebnis), dom (der Baum von body), aufrufe (je Merker die Argumente seiner
-    Aufrufe) und konsole (die Zeilen von console.log und Verwandten)."""
+    Aufrufe), konsole (die Zeilen von console.log und Verwandten, dazu alert, confirm und prompt), speicher (was in
+    localStorage steht), fokus (das Element mit dem Fokus) und zuhoerer (je Ereignis, wie viele Zuhörer es rief; 0
+    heißt: Darauf hört niemand)."""
     wert: object = None
     dom: dict = field(default_factory=dict)
     aufrufe: dict = field(default_factory=dict)
     konsole: list = field(default_factory=list)
+    speicher: dict = field(default_factory=dict)
+    fokus: dict = field(default_factory=dict)
+    zuhoerer: list = field(default_factory=list)
+    nur_browser: list = field(default_factory=list)  # was der Code brauchte und nur ein echter Browser kann
+    titel: str = ""  # was im Reiter des Browsers steht
+    laedt: list = field(default_factory=list)  # der Stil und die Module, die die Seite einbindet, wie sie dort stehen
+
+    def alle(self, wahl):
+        """Jedes Element auf der Seite, das zum Selektor passt, etwa "#liste li", in der Folge der Seite."""
+        ketten = _ketten(str(wahl).strip())
+        return [knoten for knoten, weg in _wege([self.dom]) if any(_passt(weg, kette) for kette in ketten)]
+
+    def finde(self, wahl):
+        """Das erste Element zum Selektor. Steht keins auf der Seite, ist der Test rot und sagt, was dort steht."""
+        treffer = self.alle(wahl)
+        if treffer:
+            return treffer[0]
+        da = [f"{k['tag']}{'#' * bool(k['id'])}{k['id']}{''.join(f'.{x}' for x in k['klasse'].split())}"
+              for k, _ in _wege([self.dom])]
+        raise AssertionError(f"kein Element zu {wahl} auf der Seite; dort steht: {', '.join(da[:40])}")
+
+    def text(self, wahl):
+        """Was der Mensch im ersten Element zum Selektor liest, samt dem Text seiner Kinder, Leerraum als ein
+        Leerzeichen."""
+        return re.sub(r"[ \t\r\n]+", " ", _worte(self.finde(wahl))).strip()
+
+    def sichtbar(self, wahl):
+        """Ob der Mensch ein Element zum Selektor sieht: Eins steht da, und weder es selbst noch etwas darum herum ist
+        versteckt. Was nur im Stil steht (.css), weiß die Brücke nicht."""
+        ketten = _ketten(str(wahl).strip())
+        return any(any(_passt(weg, kette) for kette in ketten) and not versteckt(weg) for _, weg in _wege([self.dom]))
 
 
-def element(tag, id=None, klasse=None, kinder=(), **daten):
+def versteckt(weg, auch=lambda knoten: False):
+    """Ob das Element am Ende des Wegs oder etwas darum herum versteckt ist: mit hidden oder display: none, in einem
+    Dialog, der zu ist, oder in details, die zu sind. auch(knoten) sagt, was sonst noch versteckt."""
+    for tief, (alle, i) in enumerate(weg):
+        knoten = alle[i]
+        eigen, stil = knoten["attribute"], knoten["attribute"].get("style", "")
+        if ("hidden" in eigen or re.search(r"(?:^|;)\s*display\s*:\s*none", stil) or knoten["tag"] in ("template", "noscript")
+                or knoten["tag"] == "dialog" and "open" not in eigen or auch(knoten)):
+            return True
+        darin = weg[tief + 1:tief + 2]
+        if knoten["tag"] == "details" and "open" not in eigen and darin and darin[0][0][darin[0][1]]["tag"] != "summary":
+            return True
+    return False
+
+
+# Welle S105 (Kit-BL-715): was an diesen Elementen ein Attribut ist, auch wenn der Test es wie dataset schreibt
+_ATTRIBUTE = {"input": "type value name placeholder checked disabled required readonly min max step pattern maxlength",
+              "textarea": "name placeholder disabled required readonly maxlength rows cols",
+              "select": "name disabled required", "option": "value selected disabled", "button": "type disabled",
+              "form": "method action novalidate", "a": "href", "img": "src alt"}
+
+
+def _gewaehlt(kind, wert):
+    """Das <option> in einem <select>, gewählt, wenn es den Wert trägt."""
+    knoten = kind.get("$element", {}) if isinstance(kind, dict) else {}
+    eigen = knoten.get("attribute", {})
+    if knoten.get("tag") != "option" or eigen.get("value", "".join(map(str, knoten.get("kinder", [])))) != wert:
+        return kind
+    return {"$element": {**knoten, "attribute": {**eigen, "selected": ""}}}
+
+
+def element(tag, id=None, klasse=None, kinder=(), text=None, attribute=None, **daten):
     """Ein neues Element im body als Argument, etwa element("main", id="spiel"); daten werden sein dataset. kinder:
-    weitere element(...) oder Texte darin, in ihrer Folge (Welle S75d)."""
+    weitere element(...) oder Texte darin, in ihrer Folge (Welle S75d); text ist kurz für einen Text als einziges
+    Kind, attribute ein dict, etwa element("input", id="zahl", attribute={"type": "number"}) (Welle S105). Bei einem
+    Feld gehen seine Attribute auch direkt: element("input", id="zahl", type="number"); for_ ist for an einem label.
+    wert und an, wie das DOM danach heißt, setzen ein Feld vorab: element("input", id="zahl", wert="42")."""
     beschreibung = {"tag": tag}
+    if tag in ("input", "option"):
+        for eigen, name in (("wert", "value"), ("an", "checked" if tag == "input" else "selected")):
+            if eigen in daten:
+                daten[name] = daten.pop(eigen)
+    elif tag == "textarea" and "wert" in daten:
+        text = daten.pop("wert")
+    elif tag == "select" and "wert" in daten:
+        gewaehlt = str(daten.pop("wert"))
+        kinder = [_gewaehlt(k, gewaehlt) for k in kinder]
     if id:
         beschreibung["id"] = id
     if klasse:
         beschreibung["klasse"] = klasse
+    werte = {("for" if k in ("for_", "htmlFor") else k): v for k, v in (attribute or {}).items()}
+    for name in [n for n in daten if n in _ATTRIBUTE.get(tag, "").split() or n == "for_"]:
+        werte["for" if name == "for_" else name] = daten.pop(name)
+    werte = {k: "" if v is True else str(v) for k, v in werte.items() if v is not False and v is not None}
+    if werte:
+        beschreibung["attribute"] = werte
     if daten:
         beschreibung["daten"] = {k: str(v) for k, v in daten.items()}
+    if text is not None:
+        kinder = [str(text), *kinder]
     if kinder:
         beschreibung["kinder"] = [k["$element"] if isinstance(k, dict) and "$element" in k else str(k) for k in kinder]
     return {"$element": beschreibung}
+
+
+def warte(ms):
+    """In ereignisse: Die Uhr geht um ms Millisekunden vor, und alles, was bis dahin fällig ist (setTimeout,
+    setInterval, requestAnimationFrame), läuft (Welle S105)."""
+    return ("", "warte", ms)
+
+
+def _ereignisse(liste):
+    """Die Ereignisse, wie Node sie bekommt; was keins ist, liegt am Test."""
+    fertig = []
+    for e in [liste] if isinstance(liste, tuple) and liste and isinstance(liste[0], str) else liste:
+        if not isinstance(e, (list, tuple)) or len(e) not in (2, 3) or not all(isinstance(t, str) for t in e[:2]):
+            raise BrueckenFehler(f"das ist kein Ereignis: {e!r}. Eins ist (Selektor, Art), etwa (\"#los\", \"click\"), "
+                                 "oder mit Angabe (\"#zahl\", \"input\", \"25\") oder warte(1000)")
+        fertig.append(list(e))
+    return fertig
+
+
+def _dazu(uhr, speicher, antworten):
+    """Uhr, Speicher und Antworten für den Auftrag."""
+    return {"uhr": None if uhr is None else str(uhr), "speicher": dict(speicher or {}), "antworten": list(antworten)}
 
 
 def selektor(text):
@@ -186,7 +443,8 @@ def _lauf(auftrag):
     if "bruecke" in antwort:
         raise BrueckenFehler(f"die Brücke kann den Aufruf nicht übertragen: {antwort['bruecke']}")
     if "fehler" in antwort:
-        raise JsFehler(antwort["fehler"]["name"], antwort["fehler"]["nachricht"])
+        f = antwort["fehler"]
+        raise JsFehler(f["name"], f["nachricht"], f.get("stellen", ()), f.get("nur_browser", ()))
     return antwort
 
 
@@ -201,15 +459,28 @@ LEERE_ELEMENTE = frozenset(("area", "base", "br", "col", "embed", "hr", "img", "
                             "track", "wbr"))
 
 
+def _ohne_rand(kinder):
+    """Die Kinder eines Elements ohne Leerraum an den Enden; vor, nach und zwischen Elementen bleibt ein Leerzeichen, wie
+    im Browser: „Versuche: <span>0</span>“, „<b>Brot</b> <i>frisch</i>“ (Welle S105, Kit-BL-722)."""
+    if kinder and isinstance(kinder[0], str):
+        kinder[0] = kinder[0].lstrip()
+    if kinder and isinstance(kinder[-1], str):
+        kinder[-1] = kinder[-1].rstrip()
+    kinder[:] = [k for k in kinder if k != ""]
+    for kind in kinder:
+        if isinstance(kind, dict):
+            _ohne_rand(kind["kinder"])
+
+
 class _Seite(HTMLParser):
-    """Liest eine Seite: body ist die Liste der Elemente und Texte im body (ohne head, ohne Skripte, Text ohne
-    Leerraum an den Enden), module die Pfade aus <script type="module" src="…">, fehler der erste Grund, warum die
-    Brücke die Seite nicht laden kann."""
+    """Liest eine Seite: body ist die Liste der Elemente und Texte im body (ohne head, ohne Skripte, Leerraum wie bei
+    _ohne_rand), module die Pfade aus <script type="module" src="…">, fehler der erste Grund, warum die Brücke die
+    Seite nicht laden kann."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.body, self.module, self.fehler = [], [], ""
-        self._stapel, self._im_head, self._im_skript = [], False, False
+        self.body, self.module, self.stile, self.fehler, self.titel = [], [], [], "", ""
+        self._stapel, self._im_head, self._im_skript, self._im_titel = [], False, False, False
 
     def _ziel(self):
         return self._stapel[-1]["kinder"] if self._stapel else self.body
@@ -233,6 +504,9 @@ class _Seite(HTMLParser):
             return
         if tag == "head":
             self._im_head = not leer
+        self._im_titel = tag == "title"
+        if tag == "link" and "stylesheet" in werte.get("rel", "").split():
+            self.stile.append(werte.get("href", ""))
         if tag in ("html", "head", "body") or self._im_head:
             return
         knoten = {"tag": tag, "attribute": werte, "kinder": []}
@@ -245,41 +519,71 @@ class _Seite(HTMLParser):
             self._im_skript = False
         elif tag == "head":
             self._im_head = False
+        self._im_titel = False
         for i in range(len(self._stapel) - 1, -1, -1):
             if self._stapel[i]["tag"] == tag:
                 del self._stapel[i:]
                 break
 
     def handle_data(self, data):
-        if data.strip() and not self._im_head and not self._im_skript:
-            self._ziel().append(data.strip())
+        if self._im_titel:
+            self.titel += data.strip()
+        if (data.strip() or self._ziel()) and not self._im_head and not self._im_skript:
+            roh = any(k["tag"] in ("pre", "textarea") for k in self._stapel)
+            self._ziel().append(data if roh else re.sub(r"[ \t\r\n]+", " ", data))
+
+    def close(self):
+        super().close()
+        _ohne_rand(self.body)
 
 
-def im_seite(seite="src/index.html", ereignisse=()):
+def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, antworten=(), module=True):
     """Lädt die Seite (Pfad ab der Wurzel) wie ein Browser: ihren body (siehe _Seite), dann je <script type="module"
     src="…"> das Modul, dann die Ereignisse DOMContentLoaded und load; danach je (Selektor, Art) aus ereignisse ein
     Ereignis wie bei im_dom. Liefert einen Lauf ohne wert. Ein Skript ohne type="module" oder ohne src und ein Modul
-    außerhalb des Projekts sind ValueError (Welle S75d)."""
+    außerhalb des Projekts sind ValueError (Welle S75d), ebenso ein Modul, das es nicht gibt. Mit module=False steht die
+    Seite da, wie sie in der Datei steht, ohne ihre Module; hinter der Seite darf stehen, was in der Adresszeile stünde,
+    etwa "src/rezept.html?nr=3#zutaten" (Welle S105)."""
+    adresse, seite = seite, re.split(r"[?#]", seite, maxsplit=1)[0]
     pfad = WURZEL / seite
     leser = _Seite()
     leser.feed(pfad.read_text(encoding="utf-8"))
     leser.close()
     if leser.fehler:
         raise ValueError(f"{seite}: {leser.fehler}")
-    module = []
-    for src in leser.module:
+    laden = []
+    for src in leser.module if module else ():
         try:
-            module.append((pfad.parent / src).resolve().relative_to(WURZEL).as_posix())
+            laden.append((pfad.parent / src).resolve().relative_to(WURZEL).as_posix())
         except ValueError:
             raise ValueError(f"{seite}: das Modul {src} liegt nicht im Projekt; der Pfad gilt ab der Seite, etwa "
                              "main.js") from None
-    antwort = _lauf({"seite": {"body": leser.body, "module": module}, "ereignisse": [list(e) for e in ereignisse]})
-    return Lauf(None, antwort.get("dom", {}), antwort.get("aufrufe", {}), antwort.get("konsole", []))
+    fehlt = [m for m in laden if not (WURZEL / m).is_file()]
+    if fehlt:
+        raise ValueError(f"{seite}: {', '.join(fehlt)} gibt es noch nicht, darum geschieht auf der Seite nichts. Was in der "
+                         f"Seite selbst steht, zeigt im_seite(\"{seite}\", module=False)")
+    antwort = _lauf({"seite": {"body": leser.body, "module": laden}, "ereignisse": _ereignisse(ereignisse),
+                     "adresse": adresse, "titel": leser.titel, **_dazu(uhr, speicher, antworten)})
+    return _ergebnis(antwort, leser)
 
 
-def im_dom(modul, funktion, *argumente, ereignisse=()):
+def _ergebnis(antwort, leser):
+    return Lauf(antwort.get("wert"), _baum(antwort.get("dom", {})), antwort.get("aufrufe", {}),
+                antwort.get("konsole", []), antwort.get("speicher", {}), _baum(antwort.get("fokus", {})),
+                antwort.get("zuhoerer", []), antwort.get("nur_browser", []), antwort.get("titel", ""),
+                [*leser.stile, *leser.module])
+
+
+def im_dom(modul, funktion, *argumente, seite=None, ereignisse=(), uhr=None, speicher=None, antworten=()):
     """Wie rufe, mit einem DOM: Danach geht je (Selektor, Art) aus ereignisse ein Ereignis an das erste passende
-    Element, etwa ("#spiel .zelle", "click"). Liefert einen Lauf."""
-    antwort = _lauf({"modul": modul, "funktion": funktion, "argumente": list(argumente), "dom": True,
-                     "ereignisse": [list(e) for e in ereignisse]})
-    return Lauf(antwort.get("wert"), antwort.get("dom", {}), antwort.get("aufrufe", {}), antwort.get("konsole", []))
+    Element, etwa ("#spiel .zelle", "click"). Liefert einen Lauf. Mit seite="src/index.html" steht vorher der body
+    dieser Seite da, ohne ihre Module, und selektor("#brett") ist ein Element daraus (Kit-BL-722). Ereignisse mit einer
+    Angabe, uhr, speicher und antworten stehen oben in diesem Modul (Welle S105)."""
+    leser = _Seite()
+    if seite:
+        leser.feed((WURZEL / seite).read_text(encoding="utf-8"))
+        leser.close()
+    antwort = _lauf({"modul": modul, "funktion": funktion, "argumente": list(argumente), "dom": True, "body": leser.body,
+                     "ereignisse": _ereignisse(ereignisse), "adresse": seite, "titel": leser.titel,
+                     **_dazu(uhr, speicher, antworten)})
+    return _ergebnis(antwort, leser)

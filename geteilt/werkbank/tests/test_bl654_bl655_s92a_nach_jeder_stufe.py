@@ -29,7 +29,7 @@ import selbstpruefung
 import testanpassung
 from attrappe_server import Attrappe
 from test_bau import PLAN, Umg, _commit, _git, _schreibe, antwort_strom
-from test_bl396_s92_der_weg_in_flutter import FLUTTER, MIT_FLUTTER, SEITE, _projekt, werkstatt  # noqa: F401
+from test_bl396_s92_der_weg_in_flutter import FLUTTER, MIT_FLUTTER, SEITE, _projekt
 from test_bl396_s92_flutterbruecke import DATEIEN, E, L
 
 M = nachzug.MARKE
@@ -112,7 +112,7 @@ def _oder_ohne(ruf):
 
 
 @MIT_FLUTTER
-def test_das_kit_zieht_die_seite_nach(tmp_path, werkstatt):  # noqa: F811
+def test_das_kit_zieht_die_seite_nach(tmp_path):
     _projekt(tmp_path)
     assert _oder_ohne(lambda: nachzug.nachziehen(tmp_path, L)) == ({}, []), "alles passt"
     _schreibe(tmp_path, L, MEHR)
@@ -128,7 +128,7 @@ def test_das_kit_zieht_die_seite_nach(tmp_path, werkstatt):  # noqa: F811
 
 
 @MIT_FLUTTER
-def test_was_kein_rueckruf_ist_bleibt_ein_fehler(tmp_path, werkstatt):  # noqa: F811
+def test_was_kein_rueckruf_ist_bleibt_ein_fehler(tmp_path):
     """Ein anderer Name lässt sich nicht nachziehen; steht beides in einer Datei, bleibt sie, wie sie ist."""
     _projekt(tmp_path, **{E: DATEIEN[E].replace("List<Posten> dazu(", "List<Posten> hinzu(")})
     getan, rest = _oder_ohne(lambda: nachzug.nachziehen(tmp_path, E))
@@ -141,7 +141,7 @@ def test_was_kein_rueckruf_ist_bleibt_ein_fehler(tmp_path, werkstatt):  # noqa: 
 
 
 @MIT_FLUTTER
-def test_was_danach_nicht_passt_kommt_zurueck(tmp_path, werkstatt):  # noqa: F811
+def test_was_danach_nicht_passt_kommt_zurueck(tmp_path):
     """Der Rückruf gibt mehr mit, und der erste Wert ist jetzt ein anderer: Nachgezogen passte es auch nicht."""
     anders = MEHR.replace("(int index, String name) beiLoeschen", "(String name, int index) beiLoeschen")
     _projekt(tmp_path, **{L: anders.replace("beiLoeschen(i, zettel[i].name)", "beiLoeschen(zettel[i].name, i)")})
@@ -152,7 +152,7 @@ def test_was_danach_nicht_passt_kommt_zurueck(tmp_path, werkstatt):  # noqa: F81
 
 
 @MIT_FLUTTER
-def test_nur_fehler_in_anderen_dateien_zaehlen(tmp_path, werkstatt):  # noqa: F811
+def test_nur_fehler_in_anderen_dateien_zaehlen(tmp_path):
     """Die Datei der Stufe prüft plan schon davor, und mit einer Warnung lässt sich alles übersetzen."""
     _projekt(tmp_path, **{L: DATEIEN[L] + "\nint kaputt() => 'a';\n",
                           "src/logik/alt.dart": "import 'dart:math';\n\nint alt() => 1;\n"})
@@ -201,7 +201,7 @@ def _mit(repo, a, schnitt, texte, nr, text):
 
 
 @MIT_FLUTTER
-def test_plan_zieht_bis_zur_stufe_der_seite_nach(tmp_path, git_repo, werkstatt):  # noqa: F811
+def test_plan_zieht_bis_zur_stufe_der_seite_nach(tmp_path, git_repo):
     a, schnitt = _plan_projekt(git_repo)
     eins = _mit(git_repo, a, schnitt, [], 1, LISTE)
     if "mit" not in schnitt[0]:
@@ -232,7 +232,7 @@ def test_plan_zieht_bis_zur_stufe_der_seite_nach(tmp_path, git_repo, werkstatt):
 
 
 @MIT_FLUTTER
-def test_die_stufe_der_seite_muss_den_wert_annehmen(tmp_path, git_repo, werkstatt):  # noqa: F811
+def test_die_stufe_der_seite_muss_den_wert_annehmen(tmp_path, git_repo):
     """Ihr Code gilt gegen die neue Liste, nicht gegen die Zeile, die das Kit bis dahin nachzog."""
     a, schnitt = _plan_projekt(git_repo)
     eins = _mit(git_repo, a, schnitt, [], 1, LISTE)
@@ -244,7 +244,7 @@ def test_die_stufe_der_seite_muss_den_wert_annehmen(tmp_path, git_repo, werkstat
 
 
 @MIT_FLUTTER
-def test_auch_wenn_ihre_stufe_die_zeile_nicht_anfasst(tmp_path, git_repo, werkstatt):  # noqa: F811
+def test_auch_wenn_ihre_stufe_die_zeile_nicht_anfasst(tmp_path, git_repo):
     """Die Seite übergibt den Rückruf in einer Funktion, die ihre Stufe nicht ändert: Dort gilt die Zeile des Kits
     nicht mehr, sonst bliebe der neue Wert still liegen."""
     seite = DATEIEN[SEITE].replace("child: EinkaufListe(", "child: _liste(") + (
@@ -264,7 +264,7 @@ def test_auch_wenn_ihre_stufe_die_zeile_nicht_anfasst(tmp_path, git_repo, werkst
 
 
 @MIT_FLUTTER
-def test_vergisst_der_schnitt_die_seite_bekommt_sie_eine_stufe(tmp_path, git_repo, werkstatt, capsys):  # noqa: F811
+def test_vergisst_der_schnitt_die_seite_bekommt_sie_eine_stufe(tmp_path, git_repo, capsys):
     a, schnitt = _plan_projekt(git_repo)
     del schnitt[1]
     schnitt.append(_stufe(2, E, "offen"))
@@ -285,7 +285,7 @@ def test_vergisst_der_schnitt_die_seite_bekommt_sie_eine_stufe(tmp_path, git_rep
 
 
 @MIT_FLUTTER
-def test_was_andere_dateien_bricht_geht_mit_der_stelle_zurueck(tmp_path, git_repo, werkstatt):  # noqa: F811
+def test_was_andere_dateien_bricht_geht_mit_der_stelle_zurueck(tmp_path, git_repo):
     """Ein neuer Parameter, der sein muss. Ein Fehler, den es schon vorher gab, ist nicht die Sache der Stufe."""
     a, schnitt = _plan_projekt(git_repo, **{"src/logik/alt.dart": "int alt() => 'a';\n"})
     muss = LISTE.replace("required this.beiLoeschen}", "required this.beiLoeschen, required this.titel}").replace(
@@ -339,7 +339,7 @@ def _baue(tmp_path, repo, stufe, *antworten):
 
 
 @MIT_FLUTTER
-def test_bau_zieht_nach_und_die_naechste_stufe_nimmt_es_zurueck(tmp_path, git_repo, werkstatt):  # noqa: F811
+def test_bau_zieht_nach_und_die_naechste_stufe_nimmt_es_zurueck(tmp_path, git_repo):
     _schreibe(git_repo, "pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
     _projekt(git_repo)
     _schreibe(git_repo, PLAN, ZWEI_STUFEN)
@@ -515,7 +515,7 @@ NEUN = (f"from flutterbruecke import zeige\n\n\ndef test_a():\n    with zeige({S
 
 
 @MIT_FLUTTER
-def test_die_fassung_aus_der_generalprobe(tmp_path, git_repo, werkstatt):  # noqa: F811
+def test_die_fassung_aus_der_generalprobe(tmp_path, git_repo):
     """So wie das Modell sie schrieb: Vor der Stufe greift die Prüfung noch, nach ihr schluckt except den Fehler."""
     _projekt(git_repo, **{"tests/test_seite.py": NEUN})
     _commit(git_repo, "app")

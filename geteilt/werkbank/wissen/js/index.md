@@ -20,4 +20,4 @@ Stichworten im Titel der Stufe; `neu:` trifft den Schnitt einer Stufe. Die Beisp
 | Fehler | Fehler, throw, Ausnahme, RangeError, TypeError, ungültig, Meldung, prüft | `fehler.md` |
 | Tests mit pytest | pytest, Abnahmetest, rufe, im_dom, im_seite, jsbruecke, JsFehler, merker, Brücke | `tests.md` |
 | Code-Stil | Code-Stil, Kommentar, const, let, camelCase, Name, lesbar, Konvention, Schleife | `stil.md` |
-| Fallen | Falle, Gleichheit, ===, sort, sortiert, fill, NaN, Zahl, Kopie, this, doppelt | `fallen.md` |
+| Fallen | Falle, Gleichheit, ===, sort, sortiert, fill, NaN, Zahl, Kopie, this, doppelt, Datum, Frist | `fallen.md` |

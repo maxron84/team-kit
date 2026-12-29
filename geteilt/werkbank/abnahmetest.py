@@ -40,8 +40,9 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
                      .replace(MODULE_SATZ,
                               "- WURZEL = Path(__file__).resolve().parents[1]. Eine Funktion prüft der Test, indem er "
                               "das Skript lädt und sie ruft: subprocess.run([\"bash\", \"-c\", 'source \"$1\" && "
-                              "<funktion>', \"_\", str(WURZEL / \"src\" / \"<name>.sh\")], capture_output=True, "
-                              "text=True, env=env); der Startblock läuft dabei nicht. Den ganzen Ablauf prüft er als "
+                              "shift && <funktion> \"$@\"', \"_\", str(WURZEL / \"src\" / \"<name>.sh\"), "
+                              "<Argumente>], capture_output=True, text=True, env=env); der Startblock läuft dabei "
+                              "nicht. Den ganzen Ablauf prüft er als "
                               "Prozess: subprocess.run([\"bash\", str(WURZEL / \"src\" / \"<name>.sh\"), ...], "
                               "capture_output=True, text=True, env=env). Das tut er nur, wenn der Code der Aufgabe "
                               "einen Startblock anlegt oder ändert (den Code im Wächter "
@@ -71,13 +72,34 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "zurück; ein Ergebnis NaN prüft er mit math.isnan, denn NaN == NaN ist falsch. undefined als "
                   "Argument ist UNDEFINIERT aus jsbruecke; als Ergebnis kommt undefined als None.\n"
                   "- Code am DOM prüft er mit im_dom(\"src/oberflaeche/<name>.js\", \"<funktion>\", <argumente>, "
-                  "ereignisse=[(\"#spiel .zelle\", \"click\")]) und den Platzhaltern element(\"main\", id=\"spiel\"), "
-                  "DOKUMENT und merker(\"klicks\") aus jsbruecke. Der Lauf trägt dom (den Baum von body: tag, id, "
-                  "klasse, daten, text oder kinder), aufrufe (je Merker die Argumente seiner Aufrufe) und konsole.\n"
-                  "- Ein Element mit Inhalt: element(\"div\", id=\"brett\", kinder=[element(\"button\", "
-                  "klasse=\"zelle\", z=2, s=3)]). Die ganze Seite lädt er wie der Browser mit "
-                  "im_seite(\"src/index.html\", ereignisse=[(\"#brett .zelle\", \"click\")]): ihren body, ihre Module "
-                  "(etwa src/main.js, das nur so geprüft wird), dann die Ereignisse; der Lauf trägt dom und konsole.\n"
+                  "seite=\"src/index.html\", ereignisse=[(\"#spiel .zelle\", \"click\")]): Der body der Seite steht "
+                  "da, ohne ihre Module. Argumente am DOM sind DOKUMENT, selektor(\"#brett\") für ein Element der Seite "
+                  "und merker(\"klicks\") aus jsbruecke; lauf.aufrufe nennt je Merker die Argumente seiner Aufrufe. Gibt "
+                  "es die Seite noch nicht, baut er Elemente mit element(\"div\", id=\"brett\", "
+                  "kinder=[element(\"button\", klasse=\"zelle\", z=2, s=3)]).\n"
+                  # Welle S105 (Kit-BL-722): Die Wege aus Stellen rechnete das Modell im Kopf nach, bis zu 36 000 Token lang
+                  "- Was danach dasteht, fragt er mit einem Selektor: lauf.text(\"#stand\") ist, was der Mensch dort "
+                  "liest, lauf.finde(\"#neu\") das Element (mit klasse, daten, attribute, wert, an), "
+                  "lauf.alle(\"#liste li\") jedes; lauf.sichtbar(\"#neu\") ist True, wenn der Mensch das Element sieht "
+                  "(nicht hidden), lauf.titel, was im Reiter steht, und lauf.laedt nennt den Stil und die Module, die die "
+                  "Seite einbindet, etwa [\"stil/style.css\", \"main.js\"]. Nie mit einem Weg wie "
+                  "lauf.dom[\"kinder\"][0][\"kinder\"][2].\n"
+                  "- Die ganze Seite lädt er wie der Browser mit im_seite(\"src/index.html\", ereignisse=[…]): ihren "
+                  "body, ihre Module, dann die Ereignisse. Nur so prüft er src/main.js: was der Mensch gleich nach dem "
+                  "Laden sieht und was nach einem Handgriff. Steht eine Seite schon da, ihr Modul aber noch nicht, zeigt "
+                  "im_seite(\"src/index.html\", module=False), was in ihr steht. Hinter der Seite darf stehen, was in "
+                  "der Adresszeile stünde: im_seite(\"src/rezept.html?nr=3\"). fetch(\"daten/x.json\") liest die Datei neben "
+                  "der Seite; ins Netz geht kein Test. Was die Seite verließe, druckte, teilte oder abspielte, steht in "
+                  "lauf.konsole: \"location: zwei.html\", \"print\", \"play: ton.mp3\". Was auf canvas steht, sieht kein "
+                  "Test (Kit-BL-722).\n"
+                  # Welle S105 (Kit-BL-715): Ohne diesen Satz schrieb das Modell den Wert ins Attribut des Felds
+                  "- Was der Mensch tut, steht in ereignisse: (\"#zahl\", \"input\", \"25\") schreibt in ein Feld, "
+                  "wählt den Eintrag einer Auswahl oder kreuzt an (True), (\"#los\", \"click\") schickt auch ein "
+                  "Formular ab, (\"body\", \"keydown\", \"ArrowLeft\") drückt eine Taste, und warte(1000) aus "
+                  "jsbruecke stellt die Uhr vor; vorher läuft kein setTimeout. Ein Feld im Baum trägt wert, ein Kreuz an. "
+                  "Attribute eines Elements: element(\"input\", id=\"zahl\", attribute={\"type\": \"number\"}), sein "
+                  "Text: text=\"Los\". im_dom und im_seite nehmen auch uhr=\"2026-12-28T10:00\", speicher={…} "
+                  "(localStorage; danach lauf.speicher) und antworten=[False] (für confirm).\n"
                   # Welle S79 (Kit-BL-588): Im Feld bauten die Tests Spielstände, die das Spiel nie erzeugt; die
                   # Anzeige des Passens stimmte nur dort, im echten Spiel kam sie nie
                   "- Ein Zustand, den der Test von Hand baut, ist einer, den das Programm selbst erzeugen kann. Zeigt "
@@ -96,7 +118,7 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "- Nimmt die Funktion am DOM den Zustand, mit dem sie beginnt (etwa starte(wurzel, anzeige, dok, "
                   "zustand)), beginnt ein Test, der einen Zustand mitten im Ablauf braucht, genau dort: Er baut ihn "
                   "klein, prüft die Vorbedingung mit der Funktion des Programms und gibt ihn mit, etwa "
-                  "im_dom(\"src/oberflaeche/<name>.js\", \"starte\", wurzel, anzeige, DOKUMENT, zustand, "
+                  "im_dom(\"src/oberflaeche/<name>.js\", \"starte\", DOKUMENT, zustand, seite=\"src/index.html\", "
                   "ereignisse=[…]). Den Weg vom Anfang dorthin klickt er nicht nach (Kit-BL-593).\n"
                   # Welle S82 (Kit-BL-599): test_k3_stufe3.py trug die Stellung, die der Test von Stufe 1 brauchte
                   "- Steht unter DATEIEN ein vorhandener Test (nur lesen), hat das Programm seine Zustände schon "
@@ -238,33 +260,70 @@ def dateien_js(wurzel, hoechstens=40):
 # Welle S82 (Kit-BL-594): Im Feld sah der Testschreiber der Stufe in spiel.js nur diese Datei. Was gitter.js liefert,
 # wie eine Zelle heißt und was die Anzeige beim Passen sagt, musste er raten oder im Kopf herleiten.
 _IMPORT_JS = re.compile(r"""^\s*(?:import|export)\b[^;"'`]*?\bfrom\s*(["'])(\.{1,2}/[^"']+)\1""", re.MULTILINE)
+SKRIPT_DER_SEITE = re.compile(r"<script\b[^>]*\bsrc=[\"']([^\"']+)[\"']", re.IGNORECASE)
 _ZAUN_JS = re.compile(r"^(`{3,})[ \t]*(?:javascript|js|mjs)[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def _geladen_js(datei, texte, da):
+    """Die Module, die ein Text der Datei mit import … from "./…" lädt, relativ zur Wurzel, wenn es sie gibt (da)."""
+    ziele = [posixpath.normpath(posixpath.join(posixpath.dirname(datei), m.group(2)))
+             for text in texte for m in _IMPORT_JS.finditer(text)]
+    return [z for z in dict.fromkeys(ziele) if not z.startswith("../") and da(z)]
+
+
+def _seiten_js(wurzel, stand):
+    """Welle S105 (Kit-BL-714): je Seite unter src/, aus stand oder im Repo, die Module, die sie mit <script src> lädt."""
+    seiten = {d: t for d, t in stand.items() if d.endswith(".html")}
+    src = wurzel / kitpfade.produktivcode()
+    for p in sorted(src.rglob("*.html")) if src.is_dir() else []:
+        seiten.setdefault(p.relative_to(wurzel).as_posix(), p.read_text(encoding="utf-8", errors="replace"))
+    return {d: [posixpath.normpath(posixpath.join(posixpath.dirname(d), m)) for m in SKRIPT_DER_SEITE.findall(t)]
+            for d, t in seiten.items()}
 
 
 def gelesene_js(wurzel, auftrag, stand=None, hoechstens=4):
     """Welle S82 (Kit-BL-594): die Module des Projekts, die eine Datei der Stufe lädt (import … from "./…" oder
     "../…"), relativ zur Wurzel mit `/`, je einmal, in ihrer Folge, ohne die Dateien der Stufe; höchstens hoechstens.
     Gelesen werden der Code der Stufe in der Aufgabe und die Datei selbst, wie stand sie zeigt, sonst wie im Repo. Ein
-    Modul zählt nur, wenn es es in stand oder unter der Wurzel gibt."""
+    Modul zählt nur, wenn es es in stand oder unter der Wurzel gibt.
+
+    Welle S105 (Kit-BL-714): Lädt eine Seite die Datei, stehen die Seite und auch die Module dahinter dabei: src/main.js
+    ruft nur starte(), und was die Seite zeigt, steht zwei Module weiter. Vorher prüfte der Test der letzten Stufe das
+    Spielbrett aus dem Beispiel des Kits. Ein Modul der Oberfläche, das über den Start auf eine Seite kommt, bekommt
+    diese Seite dazu, auch wenn es ihren Start noch nicht gibt (Kit-BL-722)."""
     wurzel, stand = Path(wurzel), stand or {}
     eigene = [Path(p).as_posix() for p in list(auftrag.aendern) + list(auftrag.neu)]
+
+    def da(datei):
+        return datei in stand or (wurzel / datei).is_file()
+
+    def text(datei):
+        if datei in stand:
+            return [stand[datei]]
+        return [(wurzel / datei).read_text(encoding="utf-8", errors="replace")] if (wurzel / datei).is_file() else []
+
+    def dahinter(offen):
+        """Alles, was diese Module laden, auch über andere, das Nahe zuerst."""
+        gefunden = list(offen)
+        for ziel in gefunden:
+            gefunden += [z for z in _geladen_js(ziel, text(ziel), da) if z not in gefunden]
+        return gefunden
+
+    seiten = _seiten_js(wurzel, stand)
     raus = []
     for datei in eigene:
         if Path(datei).suffix not in (".js", ".mjs"):
             continue
-        texte = [m.group(2) for m in _ZAUN_JS.finditer(auftrag.aufgabe or "")]
-        if datei in stand:
-            texte.append(stand[datei])
-        elif (wurzel / datei).is_file():
-            texte.append((wurzel / datei).read_text(encoding="utf-8", errors="replace"))
-        for text in texte:
-            for m in _IMPORT_JS.finditer(text):
-                ziel = posixpath.normpath(posixpath.join(posixpath.dirname(datei), m.group(2)))
-                if ziel in eigene or ziel in raus or ziel.startswith("../"):
-                    continue
-                if ziel in stand or (wurzel / ziel).is_file():
-                    raus.append(ziel)
-    return raus[:hoechstens]
+        direkt = _geladen_js(datei, [m.group(2) for m in _ZAUN_JS.finditer(auftrag.aufgabe or "")] + text(datei), da)
+        startet = [s for s, module in seiten.items() if datei in module]
+        if startet:
+            raus += startet + dahinter(direkt)
+        else:
+            raus += direkt
+            if "/logik/" not in datei:
+                raus += [s for s, module in seiten.items() if any(not da(m) for m in module)
+                         or datei in dahinter([m for m in module if da(m)])]
+    return [z for z in dict.fromkeys(raus) if z not in eigene][:hoechstens]
 
 
 # Welle S84a (Kit-BL-582): dasselbe in PHP, für require_once __DIR__ . '/…' (auch include, require)
@@ -405,14 +464,35 @@ def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
-    "Testfunktion: Verlangt sie etwas, das die Aufgabe nicht zusagt oder ausschließt?\n\n"
+    "Testfunktion: Verlangt sie etwas, das die Aufgabe nicht zusagt oder ausschließt? Wie sie eine Quelle oder ein "
+    "Programm durch eine Attrappe ersetzt, ist ihre Sache und kein Einwand.\n\n"
     "Antworte mit OK, wenn alles passt. Sonst schreibe je Einwand genau eine Zeile in dieser Form:\n"
     'test_name: "wörtliches Zitat aus der Aufgabe" Grund\n'
     "Das Zitat steht Zeichen für Zeichen in der Aufgabe. Kein anderer Text.")
 
 
+# Welle S105 (Kit-BL-714): Er kennt nur Aufgabe und Test. Zu rufe("src/daten/datenbank.php", "datenbank", db=db) schrieb
+# er: „Die Funktion ist ohne Parameter definiert, der Test ruft sie jedoch mit db=db auf“, und ein guter Test ging zurück;
+# ein anderer, weil er die Tabellen aus schema.php nannte. Erfundene Namen fallen ohnehin an den Vorlagen auf.
+BRUECKE_FUER_GEGENLESER = {
+    "phpbruecke": ('rufe("<datei>", "<funktion>", <argumente>, db=db)', "db=, get= und post=", "; DB ist die Verbindung"),
+    "jsbruecke": ('im_dom("<datei>", "<funktion>", <argumente>, ereignisse=[…])',
+                  "ereignisse=, uhr=, speicher=, antworten= und module=", ""),
+}
+
+
+def _satz_zur_bruecke(test):
+    """Was der Gegenleser über die Brücke wissen muss, die der Test nimmt; leer ohne Brücke."""
+    for name, (aufruf, angaben, dazu) in BRUECKE_FUER_GEGENLESER.items():
+        if re.search(rf"^\s*(?:from|import)\s+{name}\b", test, re.MULTILINE):
+            return (f"\n\nDer Test ruft den Code über eine Brücke: Bei {aufruf} bekommt die Funktion nur <argumente>. "
+                    f"{angaben} gehören der Brücke{dazu}; das ist kein Einwand. Was der Test aus anderen Dateien des "
+                    "Projekts nimmt (Tabellen, Funktionen, ids), siehst du nicht; auch das ist kein Einwand.")
+    return ""
+
+
 def anfrage_gegenleser(aufgabe, test, vorlage=AUFTRAG_GEGENLESER):
-    return (vorlage + "\n\n=== AUFGABE ===\n" + aufgabe
+    return (vorlage + _satz_zur_bruecke(test) + "\n\n=== AUFGABE ===\n" + aufgabe
             + "\n\n=== TEST ===\n" + bauauftrag.umzaeunen(test, "python"))
 
 
@@ -683,13 +763,15 @@ def _importierte(knoten):
     return []
 
 
-def mit_suchpfad(text, wurzel, ziel=None):
+def mit_suchpfad(text, wurzel, ziel=None, neu=()):
     """Welle S63 (Kit-BL-550): Lädt der Test ein Modul des Produktivcodes (import liga), setzt er selbst keinen
     sys.path und setzt das Projekt den Pfad nicht (pfad_gesetzt), kommt vor den ersten solchen import der Kopf, den
     die Tests im Feld selbst schreiben: import sys, from pathlib import Path und sys.path.insert(0, str(Path(__file__)
     .resolve().parents[N] / "src")), N die Tiefe der Testdatei ziel unter der Wurzel (ohne ziel die des Testordners).
     Im Feld lud Harrys Reproducer liga nicht (ModuleNotFoundError beim Sammeln), der Fund blieb eine Vermutung, und
-    der Berater empfahl, sie nicht weiter zu verfolgen; der Fehler war echt. Sonst bleibt der Text, wie er ist."""
+    der Berater empfahl, sie nicht weiter zu verfolgen; der Fehler war echt. Sonst bleibt der Text, wie er ist. Welle
+    S105 (Kit-BL-714): neu sind die Dateien, die eine Stufe erst anlegt; auch ihr Modul zählt. Beim Planen eines neuen
+    Projekts gibt es noch keine, und drei von vier Tests gingen eine Runde zurück, nur weil der Kopf fehlte."""
     ordner = kitpfade.produktivcode().strip("/")
     if not ordner or ordner == "." or re.search(r"\bsys\.path\b", text):
         return text
@@ -698,10 +780,11 @@ def mit_suchpfad(text, wurzel, ziel=None):
     except SyntaxError:
         return text
     basis = Path(wurzel) / ordner
+    kommt = {Path(p).parts[len(Path(ordner).parts)].removesuffix(".py") for p in neu if kitpfade.unter(p, ordner)}
 
     def eigen(name):
         kopf = name.split(".")[0]
-        return (basis / f"{kopf}.py").is_file() or (basis / kopf).is_dir()
+        return kopf in kommt or (basis / f"{kopf}.py").is_file() or (basis / kopf).is_dir()
 
     eigene = [k for k in ast.walk(baum) if any(eigen(n) for n in _importierte(k))]
     if not eigene or pfad_gesetzt(wurzel):
@@ -803,8 +886,28 @@ def _abgelehnt(gruende):
     return "abgelehnt: " + "; ".join(f"Versuch {n}, {grund}" for n, grund in enumerate(gruende, 1)) if gruende else ""
 
 
+def start_ohne_seite(wurzel, auftrag, stand=None):
+    """Welle S105 (Kit-BL-722): (Modul, Seite), wenn die Stufe das Modul schreibt, das eine Seite lädt (src/main.js), und
+    es die Seite schon gibt; sonst None. Dann lädt der Abnahmetest die Seite (seite_fehler)."""
+    if _stack(wurzel) != "js":
+        return None
+    eigene = [Path(p).as_posix() for p in list(auftrag.aendern) + list(auftrag.neu)]
+    return next(((m, s) for s, module in _seiten_js(Path(wurzel), stand or {}).items() for m in module if m in eigene), None)
+
+
+def seite_fehler(test, start):
+    """Welle S105 (Kit-BL-722): der Grund, wenn der Test zum Start einer Seite sie nicht lädt. In der Probe verglich er
+    src/main.js als Text, Zeile für Zeile, und war grün, während die Seite leer blieb."""
+    if start is None or re.search(r"(?m)^[^#\n]*\bim_seite\(", test):
+        return []
+    modul, seite = start
+    return [f"kein Test lädt die Seite, und {modul} tut nur dort etwas: Prüf mit im_seite(\"{seite}\") und lauf.text(…), "
+            f"was der Mensch gleich nach dem Laden sieht, und mit ereignisse=[…], was nach einem Handgriff dasteht; {modul} "
+            "nie als Text lesen (Kit-BL-722)"]
+
+
 def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gegenleser=AUFTRAG_GEGENLESER, pruefen=None,
-                   teile=()):
+                   teile=(), start=None):
     """Bis zu drei Versuche; K25 (BL-34): nach einer leeren oder abgeschnittenen Antwort fragt der nächste mit
     Denkstufe low, nach zweien in Folge mit teile je Teil einmal (der Text des Teils am Ende), und die Tests der
     Teile werden eine Datei (tests_zusammen). Bleibt dort ein Teil unbrauchbar, endet es mit zu_lang. Seit Welle S82
@@ -817,12 +920,15 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
     text, fehler, meldung, leer, zu_lang = None, [], anfrage, 0, False
     strittig, weg = None, []  # der letzte Test, gegen den nur Einwände stehen, und sie
     gruende = []
+    wer = ""  # Welle S105 (Kit-BL-714): das Modell, das antwortete; geladen ist oft ein anderer Eintrag als gewünscht
 
     def ablehnen(stelle, liste):
         satz = " ".join(str(liste[0]).split()) if liste else ""
         gruende.append(f"{stelle}: {satz[:157] + ' …' if len(satz) > 160 else satz}")
 
     def zaehle(erg):
+        nonlocal wer
+        wer = getattr(erg, "modell", "") or wer
         for name in ("prompt_token", "ausgabe_token", "denk_token", "einlesen_s", "erzeugen_s"):
             summen[name] += getattr(erg, name) if erg is not None else 0
 
@@ -867,7 +973,7 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         test = ohne_paket(test_text(antwort))  # Welle S61 (Kit-BL-547)
         test, _ = selbstpruefung.schreibweise_richten(test, anfrage)  # Welle S93 (Kit-BL-665)
         if wurzel is not None:  # Welle S63 (Kit-BL-550): ohne pythonpath im Projekt setzt der Test den Pfad selbst
-            test = mit_suchpfad(test, wurzel, _testdatei(anfrage))
+            test = mit_suchpfad(test, wurzel, _testdatei(anfrage), neu)
         fehler = [syntax_satz(test) if f == "Syntax" else f for f in testfehler(test)]  # Welle S47 (Kit-BL-498)
 
         if not fehler and wurzel is not None:
@@ -876,6 +982,7 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
 
         if not fehler and wurzel is not None:  # Welle S69 (Kit-BL-566): keine erfundenen Felder eines Dienstes
             fehler = dienstfelder.fehler(test, wurzel, anfrage)
+        fehler = fehler or seite_fehler(test, start)
         stelle = "Form"
 
         if not fehler and aufgabe is not None:
@@ -914,6 +1021,8 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
         ergebnis["weg"] = weg
     if gruende:
         ergebnis["gruende"] = gruende
+    if wer:
+        ergebnis["modell"] = wer
     return ergebnis
 
 
@@ -937,7 +1046,7 @@ def _protokoll_zeile(notizen_pfad, plan, stufe, modell, code, fehler, sekunden, 
     protokoll.anhaengen(notizen_pfad,
                         art="aushaertung",
                         quelle=f"{plan}#stufe-{stufe}",
-                        modell=modell,
+                        modell=(erg or {}).get("modell") or modell,
                         ergebnis=ergebnis,
                         grund=grund,
                         exit=code,
@@ -1061,9 +1170,10 @@ def abnahme_lokal(wurzel, plan, stufe, vorlage=AUFTRAG_TEST, gegenleser=AUFTRAG_
 
                 try:
                     laden_s = sitzung.modell(modelle[i])
+                    start = start_ohne_seite(wurzel, auftrag, stand)
                     erg = test_schreiben(url, modelle[i], anfragen[i], aufgabe=auftrag.aufgabe,
                                          wurzel=wurzel, neu=list(auftrag.neu) + fruehere_neu, gegenleser=gegenleser, pruefen=pruefen,
-                                         teile=teile)
+                                         teile=teile, **({"start": start} if start else {}))
                 except (lmsteuerung.LmStudioFehler, lmrest.ServerNichtErreichbar) as e:
                     code = 4
                     fehler = [str(e)]

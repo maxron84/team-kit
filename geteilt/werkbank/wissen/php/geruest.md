@@ -35,7 +35,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/schema.php';
 
 // Die Verbindung zur Datenbank mit allen Tabellen: aus DB_DSN, DB_BENUTZER und DB_PASSWORT, sonst aus
-// einstellungen.ini im Ordner des Projekts.
+// einstellungen.ini im Ordner des Projekts; fehlt beides, PDOException wie ohne laufende Datenbank.
 function verbindung(): PDO
 {
     $dsn = getenv('DB_DSN') ?: '';
@@ -49,8 +49,8 @@ function verbindung(): PDO
         $passwort = $einstellungen['passwort'] ?? '';
     }
     if ($dsn === '') {
-        throw new RuntimeException(
-            "Keine Datenbank: DB_DSN ist leer, und einstellungen.ini fehlt oder nennt keinen dsn"
+        throw new PDOException(
+            'Keine Datenbank: DB_DSN ist leer, und einstellungen.ini fehlt oder nennt keinen dsn'
         );
     }
     $db = new PDO($dsn, $benutzer, $passwort, [

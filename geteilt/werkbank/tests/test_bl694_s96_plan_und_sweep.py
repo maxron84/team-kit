@@ -2,6 +2,7 @@
 ohne, mit denselben Fragen und Zeilen im Protokoll, nur schneller; und den Fokus fragt plan erst, wenn der Plan hält.
 Das Modell ist eine Attrappe, die je Frage gleich antwortet."""
 import json
+import re
 import shutil
 import subprocess
 import threading
@@ -116,7 +117,9 @@ def protokoll(notizen):
 
 
 def dateien(wurzel):
-    return {p.relative_to(wurzel).as_posix(): p.read_text(encoding="utf-8") for p in sorted(wurzel.rglob("*"))
+    """Je Datei ihr Text, der Name des Modells im Plan ohne Belang: Er nennt seit Welle S105 das geladene."""
+    return {p.relative_to(wurzel).as_posix(): re.sub(r"(werkbank\.py plan mit )\S+", r"\1…", p.read_text(encoding="utf-8"))
+            for p in sorted(wurzel.rglob("*"))
             if p.is_file() and ".git/" not in p.as_posix() and "__pycache__" not in p.as_posix()}
 
 
@@ -163,6 +166,21 @@ def test_ein_roter_plan_wartet_nicht_auf_den_fokus(plan):
     assert code != 0 and "Stufe 2" in meldung
     assert not [z for z in zeilen if z["quelle"].endswith("#fokus")]
     assert "Der Fokus kommt aus dem Schnitt" not in texte[PLAN] and f"{Z}fokus\n" in texte[PLAN]
+
+
+def test_eine_runde_wirft_den_fertigen_fokus_nicht_weg(plan):
+    """Welle S105 (Kit-BL-714): In der Probe änderte eine Runde zwei Anführungszeichen in einer Vorlage, und der Plan
+    wartete am Ende 95 Sekunden, bis das Modell den Fokus noch einmal geschrieben hatte. Kommt ein Name dazu, fragt er neu."""
+    def fahre(name):
+        def vorlage(wert, dazu=""):
+            return f"**Umsetzung:** so.\n\n{Z}python\ndef f3():\n    return {wert}\n{dazu}{Z}\n"
+        neu = vorlage(3, f"\n\ndef {name}():\n    return 4\n" if name else "")
+        return plan(3, dauer=0.03, anders={planer.RUNDE[:200]: f"Urteil: Vorlage\nGrund: f3 liefert 3.\n{neu}",
+                                           f"=== DIESE STUFE ===\n## Stufe 3 {S}": vorlage(7)})
+    for name, anfragen in (("", 1), ("g3", 2)):
+        code, meldung, texte, _, modell = fahre(name)
+        assert code == 0 and "return 7" not in texte[PLAN], meldung
+        assert sum(f.startswith(planer.FOKUS) for f in modell.fragen) == anfragen, name
 
 
 def test_nach_dem_lauf_laeuft_nichts_mehr(plan):

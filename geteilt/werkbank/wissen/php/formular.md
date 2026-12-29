@@ -6,9 +6,13 @@
   `name` und steht in einem `<label>`; der Knopf ist `<button type="submit">`.
 - Die Seite behandelt das Formular oben, vor dem HTML: `if ($_SERVER['REQUEST_METHOD'] === 'POST')`. Sie liest jedes
   Feld mit `eingabe_text($_POST, 'betrag')` (fehlt es, ist es `''`) und prüft alle zusammen mit einer Funktion aus
-  `logik/`, die je Feld eine Meldung liefert (`buchung_fehler`, Karte `fehler`).
+  `logik/`, die je Feld eine Meldung liefert (`buchung_fehler`, Karte `fehler`), auch die Länge mit `mb_strlen` gegen
+  das, was die Spalte fasst.
+- Ohne so eine Funktion: `$text = is_string($_POST['text'] ?? null) ? trim($_POST['text']) : '';`, in der Adresse
+  ebenso aus `$_GET`. Nur `$_POST['text'] ?? ''` stürzt ab, wenn jemand `text[]=x` schickt: Das ist eine Liste.
 - Stimmt alles: die Verbindung holen (Karte `seite`), speichern, dann weiterleiten (Post/Redirect/Get) mit
-  `header('Location: /index.php', true, 303);` und gleich danach `exit;`.
+  `header('Location: /index.php', true, 303);` und gleich danach `exit;`. Soll dort eine Meldung stehen
+  (`/index.php?meldung=` mit `rawurlencode('Gelöscht.')`), liest und zeigt `/index.php` sie aus `$_GET`.
 - Stimmt etwas nicht: nichts speichern, `http_response_code(422);` und dieselbe Seite noch einmal, die Meldungen
   über dem Formular, die eingegebenen Werte in den Feldern: `value="<?= htmlspecialchars($eingabe['betrag']) ?>"`.
 - Beim ersten Aufruf (GET) zeigt die Seite das Formular mit Vorgaben, etwa dem Datum von heute (`heute()`, Karte
@@ -88,5 +92,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 - `header('Location: /index.php');` ohne `303` und ohne `exit`: PHP schickt 302, und der Rest der Seite läuft weiter.
 - Nach dem Speichern gleich die Liste zeigen statt weiterzuleiten: Lädt der Mensch die Seite neu, schickt der Browser
   das Formular noch einmal, und die Buchung steht doppelt da.
-- `<form method="get">` für etwas, das speichert: Jedes Neuladen und jeder geteilte Link speichert wieder.
+- `<form method="get">` oder ein Verweis für etwas, das speichert oder löscht (`/index.php?weg=3`): Jedes Neuladen und
+  jeder geteilte Link tut es wieder. Der Knopf „Löschen“ ist ein eigenes `<form method="post">`.
 - Bei einem Fehler ein leeres Formular: Der Mensch tippt alles noch einmal.

@@ -51,7 +51,9 @@ def _stufe_2(tmp_path, monkeypatch, antworten):
 def test_modul_einer_frueheren_stufe_gilt_als_bekannt(tmp_path, monkeypatch):
     w, erg, anfragen = _stufe_2(tmp_path, monkeypatch, [FRUEH, "OK"] * 3)
     assert (erg["code"], erg["geschrieben"], erg["fehler"]) == (0, [QUELLE_2], [])
-    assert (w / QUELLE_2).read_text(encoding="utf-8") == FRUEH
+    kopf = ("import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / "
+            '"src"))\n\n')
+    assert (w / QUELLE_2).read_text(encoding="utf-8") == kopf + FRUEH, "seit S105 (Kit-BL-714) mit dem Suchpfad"
     assert len(anfragen) == 2
 
 

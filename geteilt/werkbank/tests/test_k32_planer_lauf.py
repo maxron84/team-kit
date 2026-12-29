@@ -1,5 +1,5 @@
 """Abnahme K32, Stufe 16: lauf prüft nach den Vorlagen den Wortlaut der Schnittstelle (ein fehlender Text geht als
-Runde zurück, nach den Runden Exit 6 ohne Plan) und nach jedem Abnahmetest die Stufe gegen ihn (rot geht als Runde
+Runde zurück, seit Welle S105 danach an den Test der Stufe statt Exit 6) und nach jedem Abnahmetest die Stufe gegen ihn (rot geht als Runde
 ans 72K, nach den Runden Exit 6, der Plan steht); alles grün heißt Exit 0. Attrappen für LM Studio und den
 Testschreiber, echte pytest-Läufe der Selbstprüfung unter tmp_path."""
 from types import SimpleNamespace
@@ -53,7 +53,7 @@ def projekt(tmp_path, monkeypatch):
     (wurzel / ORT).write_text(AUFTRAG, encoding="utf-8")
     (wurzel / "src").mkdir()
     (wurzel / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
-    p = SimpleNamespace(wurzel=wurzel, vorlagen=[], runden=[], anfragen=[], test=TEST)
+    p = SimpleNamespace(wurzel=wurzel, vorlagen=[], runden=[], anfragen=[], test=TEST, zusatz=[])
 
     def auftrag(url, modell, text, max_tokens=0, denkstufe=""):
         for kopf, was in ((planer.RUNDE, "runde"), (planer.VORLAGE, "vorlage"), (planer.SCHNITT, "schnitt"),
@@ -67,6 +67,7 @@ def projekt(tmp_path, monkeypatch):
         raise AssertionError(text[:80])
 
     def abnahme_lokal(w, plan, stufe, **weiter):
+        p.zusatz.append(weiter.get("zusatz", ""))
         quelle = w / bauauftrag.lies(w, plan, stufe).abnahme[0].quelle
         quelle.parent.mkdir(parents=True, exist_ok=True)
         quelle.write_text(p.test, encoding="utf-8")
@@ -94,11 +95,16 @@ def test_wortlaut_geht_als_runde_zurueck(projekt):
     assert projekt.anfragen == ["schnitt", "vorlage", "vorlage", "fokus"]
 
 
-def test_wortlaut_nach_den_runden_ohne_plan(projekt):
-    projekt.vorlagen = [_vorlage("Eins")] * 3
+def test_was_danach_noch_fehlt_prueft_der_test(projekt):
+    """Seit Welle S105 (Kit-BL-716) wirft plan hier nichts weg: Der Test der Stufe ist rot, und die Runde richtet es."""
+    projekt.vorlagen = [_vorlage("Eins")] * 2
+    projekt.runden = [f"Urteil: Vorlage\nGrund: klein geschrieben.\n\n{_vorlage('eins')}"]
     code, meldung = planer.lauf(projekt.wurzel, ORT)
-    assert (code, meldung) == (6, f"Wortlaut nach 2 Runden nicht in den Vorlagen: Stufe 1: {AUF}eins{ZU}")
-    assert not (projekt.wurzel / PLAN).exists() and "fokus" not in projekt.anfragen
+    assert code == 0, meldung
+    assert projekt.anfragen == ["schnitt", "vorlage", "vorlage", "fokus", "runde"]
+    assert f"nicht wörtlich im Code der Vorlage: {AUF}eins{ZU}." in projekt.zusatz[0]
+    plan = (projekt.wurzel / PLAN).read_text(encoding="utf-8")
+    assert 'return "eins"' in plan and f"im ersten Entwurf: Stufe 1: {AUF}eins{ZU}. Der Test der Stufe" in plan
 
 
 def test_selbstpruefung_rot_geht_als_runde_zurueck(projekt):

@@ -12,7 +12,7 @@ EINWAND = 'test_lang_gnug: "nur aus 0–9 und a–f besteht" g und n sind keine 
 def test_auftrag_ist_vorgegeben():
     assert abnahmetest.AUFTRAG_GEGENLESER == (
         "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
-        "Testfunktion: Verlangt sie etwas, das die Aufgabe nicht zusagt oder ausschließt?\n\n"
+        "Testfunktion: Verlangt sie etwas, das die Aufgabe nicht zusagt oder ausschließt? Wie sie eine Quelle oder ein Programm durch eine Attrappe ersetzt, ist ihre Sache und kein Einwand.\n\n"
         "Antworte mit OK, wenn alles passt. Sonst schreibe je Einwand genau eine Zeile in dieser Form:\n"
         'test_name: "wörtliches Zitat aus der Aufgabe" Grund\n'
         "Das Zitat steht Zeichen für Zeichen in der Aufgabe. Kein anderer Text.")

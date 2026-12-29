@@ -21,4 +21,4 @@ Projekts ein, aus dem Namen seines Ordners.
 | REST-Schnittstelle anbieten | REST-, API, HTTP, http.server, Endpunkt, Route, Webserver, Browser, Statuscode | `rest-server.md` |
 | REST-Dienst abfragen | REST-, API, HTTP, urllib, Abruf, Webdienst, Timeout, API-Schlüssel | `rest-client.md` |
 | Stil | Stil, Docstring, Kommentar, lesbar, Konvention, snake_case | `stil.md` |
-| Fallen | Vorgabewert, lambda, Schleife, Iterator, Generator, Kopie, float, Rundung, Geld, encoding | `fallen.md` |
+| Fallen | Vorgabewert, lambda, Schleife, Iterator, Generator, Kopie, float, Rundung, Geld, encoding, Datum, Frist, TT.MM.JJJJ | `fallen.md` |

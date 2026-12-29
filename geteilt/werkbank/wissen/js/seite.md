@@ -4,8 +4,11 @@
 
 - `src/index.html` ist die eine Seite: `<!doctype html>`, `<html lang="de">`, `<meta charset="utf-8">`, ein
   `<meta name="viewport" …>`, ein `<title>` und der Stil mit `<link rel="stylesheet" href="stil/style.css">`.
-- Im `<body>` steht nur das Gerüst: eine Überschrift, die Elemente mit den ids, die `main.js` sucht (`brett`,
-  `stand`), Knöpfe als `<button type="button">`. Den Inhalt, etwa die Zellen, baut der Code.
+- Im `<body>` steht nur das Gerüst: eine Überschrift, die Elemente mit den ids, die der Code sucht (`brett`,
+  `stand`), Knöpfe als `<button type="button">`. Den Inhalt, etwa die Zellen, baut der Code in einem eigenen, leeren
+  Element (`<div id="brett"></div>`), und was er baut, steht nicht noch einmal in der Seite.
+- Ein Feld steht mit seinem `<label for="…">` und seinem Knopf in einem `<form id="…">`, und dieser Knopf ist
+  `<button type="submit">`: Sonst tut die Eingabetaste nichts. Der Code hört auf `submit` (Karte `dom`).
 - Am Ende des `<body>` lädt die Seite ihr Modul: `<script type="module" src="main.js"></script>`. Kein anderes
   Skript, kein Code in der Seite, kein `onclick=`.
 - Pfade gelten ab der Seite (`stil/style.css`, `main.js`), nie absolut (`/src/…`) und nie mit `file://`.

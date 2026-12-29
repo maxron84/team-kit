@@ -213,7 +213,7 @@ def test_nach_dem_verwerfen_steht_die_zeile_da_und_erst_ein_geaenderter_auftrag_
     _git(git_repo, "commit", "-qm", "docs(auftrag): messbar")
     assert stand.stand(git_repo) == 0
     aus = capsys.readouterr().out
-    assert "Vorher: Der letzte Lauf" not in aus and "Schritt 2: Auftrag committen" in aus, aus
+    assert "Vorher: Der letzte Lauf" not in aus and "Schritt 2: Der Auftrag ist fertig" in aus, aus
 
 
 def test_ein_halt_des_vorigen_auftrags_zaehlt_nicht(git_repo, monkeypatch, capsys):

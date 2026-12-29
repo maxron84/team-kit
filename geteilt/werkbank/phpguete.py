@@ -34,6 +34,24 @@ _STRIKT = re.compile(r"\A(?:\ufeff)?<\?php\s+(?:/\*.*?\*/\s*|//[^\n]*\n\s*|#[^\[
                      r"declare\s*\(\s*strict_types\s*=\s*1\s*\)\s*;", re.DOTALL | re.IGNORECASE)
 
 
+# Welle S105 (Kit-BL-714): Eine ganze Zahl braucht kein htmlspecialchars, und unter strict_types scheitert es an ihr sogar.
+# Der Plan schrieb <?= $id ?> mit $id = isset($_GET['id']) ? (int) $_GET['id'] : 0; der Bau wies ihn ab, und die nächste
+# Fassung brach mit TypeError.
+_FELD = r"\$\w+(?:\[[^\[\]]*\])*"
+_GANZ = re.compile(rf"(?:isset\([^()]*\)\s*\?\s*)?\(int\)\s*"
+                   rf"(?:{_FELD}|\(\s*{_FELD}\s*\?\?\s*(?:\d+|'\d*'|\"\d*\")\s*\))(?:\s*:\s*\d+)?"
+                   r"|\d+|count\(\$\w+\)")
+
+
+def _ist_ganzzahl(text, name):
+    """True, wenn $name im ganzen Text nur ganze Zahlen bekommt, jede Zuweisung für sich gelesen."""
+    n = rf"\${re.escape(name)}\b"
+    if re.search(rf"(?:\bas\s+|=>\s*|&\s*){n}|{n}\s*(?:\.|\?\?)=|[\[,(]\s*{n}[^=;()]*\]\s*=[^=>]", text):
+        return False
+    werte = re.findall(rf"{n}\s*=(?![=>])\s*([^;]*);", text)
+    return bool(werte) and all(_GANZ.fullmatch(w.strip()) for w in werte)
+
+
 def _stelle(text, i):
     """(Zeile, Spalte) ab 1 zur Stelle i."""
     zeile = text.count("\n", 0, i) + 1
@@ -60,7 +78,10 @@ def befunde(text):
             raus.append((*_stelle(text, m.start()), "PHP07",
                          "SQL mit eingesetztem Wert: nimm ?-Platzhalter mit prepare und execute"))
     for m in _AUSGABE.finditer(text):
-        raus.append((*_stelle(text, m.start()), "PHP08", "Ausgabe ohne htmlspecialchars: <?= htmlspecialchars($…) ?>"))
+        nur = re.fullmatch(r"<\?=\s*\$(\w+)\s*;?\s*\?>", m.group())
+        if not (nur and _ist_ganzzahl(text, nur.group(1))):
+            raus.append((*_stelle(text, m.start()), "PHP08",
+                         "Ausgabe ohne htmlspecialchars: <?= htmlspecialchars($…) ?>, eine Zahl <?= (int) $… ?>"))
     for m in _LADEN.finditer(text):
         if maske[m.start()] != " ":
             raus.append((*_stelle(text, m.start()), "PHP09",

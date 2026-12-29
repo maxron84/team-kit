@@ -45,7 +45,7 @@ def test_schritt_4_nennt_nur_noch_den_commit():
                               "mit --addieren oder --ersetzen).")
     assert "--rollen-abschluss" not in schritt and "git add .budget-ledger und ein Commit" in schritt
     # wie bisher ohne die neue Angabe (Feldtests rufen mit zehn Argumenten)
-    assert "bucht der Mensch die Kosten: team-status --rollen-abschluss 4 produkt." in stand.naechster_schritt(
+    assert "dann die Kosten buchen: team-status --rollen-abschluss 4 produkt." in stand.naechster_schritt(
         PLAN, DA, 1, 1, [], False, 4, "2", "", "produkt")
 
 
@@ -63,7 +63,7 @@ def test_stand_liest_die_buchung_aus_dem_ledger(git_repo, monkeypatch, capsys):
     monkeypatch.chdir(git_repo)
     assert stand.stand(git_repo) == 0
     aus = capsys.readouterr().out
-    assert "bucht der Mensch die Kosten: team-status --rollen-abschluss 4" in aus, aus
+    assert "dann die Kosten buchen: team-status --rollen-abschluss 4" in aus, aus
     _schreibe(git_repo, ".budget-ledger", ZEILE.format(n=4, rolle="roles") + ZEILE.format(n=4, rolle="ralph"),
               anhaengen=True)
     assert stand.stand(git_repo) == 0

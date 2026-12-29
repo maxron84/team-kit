@@ -115,7 +115,7 @@ def test_vor_der_buchung_sagt_schritt_4_was_danach_kommt(git_repo, capsys):
     _kaskade(git_repo, 1, gebucht=False)
     aus = _stand(git_repo, capsys)
     schritt = _schritt(aus)
-    assert schritt.startswith("Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten"), schritt
+    assert schritt.startswith("Schritt 4: Doc und Fragen committen, dann die Kosten buchen"), schritt
     assert ("(Kit-BL-459). Danach die Handabnahme (Schritt 5): Der Mensch probiert aus, was gebaut ist (Kit-BL-487). "
             "Bevor die nächste beginnt") in schritt, schritt
     assert schritt.endswith(stand.OFFEN_VORLEGEN), schritt

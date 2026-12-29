@@ -55,7 +55,7 @@ def test_ein_fehler_des_plans_ist_kein_fund():
 def test_schritt_4_bucht_die_kosten_mit_dem_commit_des_ledgers():
     da = {"auftrag": True, "plan": True, "sequenz": True, "fragen": True, "doc": True}
     schritt = stand.naechster_schritt("plans/team-kaskade-3-x.md", da, 1, 1, [], False, 3, domaene="produkt")
-    assert schritt.startswith("Schritt 4: Doc und Fragen committen, dann bucht der Mensch die Kosten: team-status "
+    assert schritt.startswith("Schritt 4: Doc und Fragen committen, dann die Kosten buchen: team-status "
                               "--rollen-abschluss 3 produkt. Im selben Befehl git add .budget-ledger und ein Commit"), \
         schritt
     assert "`.budget-ledger`" in _text("bootstrap", "consultant.md").split("- Committen:", 1)[1].split(" - ", 1)[0]

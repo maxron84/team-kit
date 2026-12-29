@@ -9,6 +9,8 @@
   den Rest: `"$APT" list --upgradable 2>/dev/null`. Der Test setzt die Variable auf eine Attrappe unter
   `tmp_path` oder stellt einen Ordner mit Attrappen vorn in `PATH`.
 - Ob ein Programm da ist, prüfst du vor dem ersten Aufruf: `command -v "$APT" >/dev/null || fehler "apt fehlt"`.
+- Zählt nur der Exit eines Programms (`pgrep`, `systemctl is-active`, `dpkg -s`), häng `>/dev/null` an: Sonst steht
+  seine Ausgabe zwischen den Zeilen des Skripts. `plan` weist das ab.
 - Eine Ausgabe, die du zerlegst, holst du mit `LC_ALL=C`: Dann ist sie auf jeder Maschine englisch und gleich.
 - Was root braucht, ruft das Skript nicht mit `sudo`; es gibt den Befehl zum Kopieren aus (Karte `kopieren`) —
   außer die Schnittstelle sagt es anders.

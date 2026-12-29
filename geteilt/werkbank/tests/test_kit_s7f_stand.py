@@ -39,8 +39,8 @@ def test_ohne_zeiger_nennt_stand_den_auftrag_und_schritt_2(git_repo, monkeypatch
     aus = capsys.readouterr().out
     assert f"Kaskade 1: Plan plans/team-kaskade-1-systemstand.md {QUELLE}" in aus, aus
     assert f"Auftrag {AUFTRAG_1}: " in aus and "auftrag k1" in aus, aus
-    assert ("Schritt 2: Auftrag committen, falls nicht committet; dann der Mensch: architekt plan "
-            f"{AUFTRAG_1}") in aus, aus
+    assert ("Schritt 2: Der Auftrag ist fertig und committet, schreib ihn nicht noch einmal. Jetzt der Mensch: "
+            f"architekt plan {AUFTRAG_1}") in aus, aus  # Welle S105 (Kit-BL-723)
     assert "Schritt 1" not in aus
 
 

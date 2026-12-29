@@ -83,7 +83,7 @@ class _Versuch:
     def __init__(self, nummer, laden_s):
         self.nummer = nummer
         self.laden_s = laden_s
-        self.denksteufe = DENKSTUFE
+        self.denkstufe = DENKSTUFE
         self.modell = None
         self.start = time.monotonic()
         self.ende = None
@@ -735,13 +735,16 @@ def _syntaxfehler(wurzel, pfade, stack):
     sprache = wege.sprache(stack)
     if not sprache or not sprache.syntax:
         return ""
-    if not shutil.which(sprache.syntax[0]):
+    befehl = list(sprache.syntax)
+    if sprache.name == "flutter":  # auch wenn das Terminal Flutter noch nicht kennt (Welle S105)
+        befehl[0] = dartteile.dart() or befehl[0]
+    if not shutil.which(befehl[0]):
         _log(f"syntax uebersprungen: {sprache.syntax[0]} fehlt")
         return ""
     for pfad in pfade:
         if Path(pfad).suffix != sprache.endung or not (Path(wurzel) / pfad).is_file():
             continue
-        code, aus, _ = bausteine.pruefe(wurzel, [*sprache.syntax, pfad], bausteine.FRIST_SMOKE_S, rein=False)
+        code, aus, _ = bausteine.pruefe(wurzel, [*befehl, pfad], bausteine.FRIST_SMOKE_S, rein=False)
         if code != 0:
             meldung = "; ".join(z.strip() for z in aus.splitlines() if z.strip())
             return f"{' '.join(sprache.syntax)} {pfad}: {meldung or f'Code {code}'}"
@@ -750,23 +753,21 @@ def _syntaxfehler(wurzel, pfade, stack):
 
 def _guetefehler(wurzel, lauf, stack):
     """Die neuen Befunde der Mindestqualität (Welle S9c, guete.neue) in den geänderten und neuen Dateien der Sprache,
-    je Datei ein Teil (guete.meldung), getrennt mit " | "; leer, wenn keine neuen da sind, die Sprache keine Prüfung
-    hat oder das Werkzeug nicht prüfen konnte (dann sagt es das Log). Alt ist, was die Datei vor der Stufe schon
-    hatte (lauf.stand.vorher)."""
+    je Datei ein Teil (guete.meldung), getrennt mit " | "; leer, wenn keine neuen da sind oder die Sprache keine
+    Prüfung hat. Konnte das Werkzeug nicht prüfen, sagt es das Log, und es zählt nur, was die Werkbank selbst sieht
+    (guete.selbst, Welle S105). Alt ist, was die Datei vor der Stufe schon hatte (lauf.stand.vorher)."""
     sprache = wege.sprache(stack)
     if not sprache or not sprache.guete:
         return ""
-    meldungen = []
+    meldungen, gesagt = [], set()
     for pfad in [*lauf.aendern, *lauf.neu]:
         if Path(pfad).suffix != sprache.endung or not (Path(wurzel) / pfad).is_file():
             continue
         vorher = lauf.stand.vorher.get(pfad) if pfad in lauf.aendern else None
         neu, hinweis = guete.neue(sprache, wurzel, pfad, vorher)
-        if hinweis:
+        if hinweis and not (hinweis in gesagt and guete.programm(sprache) is None):
             _log(f"guete uebersprungen: {hinweis}")
-            if guete.programm(sprache) is None:
-                return ""
-            continue
+            gesagt.add(hinweis)
         if neu:
             meldungen.append(guete.meldung(sprache.guete[0], pfad, neu))
     return " | ".join(meldungen)
@@ -845,14 +846,13 @@ def _teile(lauf, v, text, url):
         rest = [name for g in v.teile if g is not gruppe for name in g]
         teil = text + TEIL.format(k=k, n=len(v.teile), namen=", ".join(gruppe), rest=", ".join(rest) or "nichts")
         grenze = max(bauauftrag.max_tokens(teil, lauf.modell), bauauftrag.AUSGABE_TOKEN)
-        _denksteufe = getattr(v, 'denksteufe', None) or getattr(v, 'denkstufe', DENKSTUFE)
         _klartext(f"> Teil {k} von {len(v.teile)}: {', '.join(gruppe)}")
         try:
             if anbieter is None:
-                erg = lmrest.auftrag(url, lauf.modell, teil, max_tokens=grenze, denkstufe=_denksteufe)
+                erg = lmrest.auftrag(url, lauf.modell, teil, max_tokens=grenze, denkstufe=v.denkstufe)
             else:
-                erg = lmrest.auftrag(url, anbieter.modell_id, teil, max_tokens=grenze, denkstufe=_denksteufe,
-                                     schluessel=anbieter.schluessel, zusatz=openrouter.zusatz(_denksteufe))
+                erg = lmrest.auftrag(url, anbieter.modell_id, teil, max_tokens=grenze, denkstufe=v.denkstufe,
+                                     schluessel=anbieter.schluessel, zusatz=openrouter.zusatz(v.denkstufe))
         except lmrest.AntwortUnbrauchbar as grund:
             v.messung = grund.ergebnis
             raise ZuLang(f"Versuch {v.nummer}, Teil {k} von {len(v.teile)} ({', '.join(gruppe)}): "
@@ -880,11 +880,11 @@ def _versuch(lauf, v, text, rot, url):
             ergebnis = _teile(lauf, v, text, url)
         elif anbieter is None:
             ergebnis = lmrest.auftrag(url, lauf.modell, text, max_tokens=v.max_tokens,
-                                      denkstufe=v.denksteufe)
+                                      denkstufe=v.denkstufe)
         else:
             ergebnis = lmrest.auftrag(url, anbieter.modell_id, text, max_tokens=v.max_tokens,
-                                      denkstufe=v.denksteufe, schluessel=anbieter.schluessel,
-                                      zusatz=openrouter.zusatz(v.denksteufe))
+                                      denkstufe=v.denkstufe, schluessel=anbieter.schluessel,
+                                      zusatz=openrouter.zusatz(v.denkstufe))
     except lmrest.AntwortUnbrauchbar as grund:
         v.messung = grund.ergebnis
         raise _Gescheitert(f"Versuch {nr}: Antwort unbrauchbar: {grund}") from None
@@ -1067,7 +1067,7 @@ def _reihe(lauf, text, rot, url, sitzung):
     teile_ = None
     for nr in range(1, VERSUCHE + 1):
         v = _Versuch(nr, laden_s_naechster)
-        v.denksteufe = denkstufe
+        v.denkstufe = denkstufe
         v.teile = teile_
         laden_s_naechster = None
         lauf.versuche.append(v)
@@ -1218,7 +1218,10 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
                             f"beendet; ein Test hängt oder ist sehr langsam.\n{_ende(aus)}")
         if code != 0 and not leer:
             satz = rote_tests(aus)  # Welle S48 (Kit-BL-503): vorn, was rot ist und woran
-            raise Ablehnung(f"Bestand rot (Code {code}):\n" + (f"{satz}\n" if satz else "") + _ende(aus))
+            import frankfix  # spät: frankfix lädt frank, und frank lädt bau
+            weg = frankfix.rot_weg(aus, wurzel)  # Welle S105 (Kit-BL-699)
+            raise Ablehnung(f"Bestand rot (Code {code}):\n" + (f"{satz}\n" if satz else "")
+                            + (f"{weg}\n" if weg else "") + _ende(aus))
         _log("bestand leer" if leer else "bestand gruen")
         if not trocken:
             _klartext("> Bestand leer (noch keine Tests) — gilt als grün" if leer

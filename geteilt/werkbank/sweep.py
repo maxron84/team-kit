@@ -98,6 +98,14 @@ REGELN = """Regeln:
 - **Realität**: <was der Code stattdessen tut>"""
 
 
+# Welle S105 (Kit-BL-714): In der Sprachrunde schrieb pgrep die Nummern der Prozesse zwischen die Zeilen des Skripts.
+# Harry prüfte die Stelle und fand nichts: Im Test stand für pgrep eine Attrappe, und die war stumm.
+ECHTE_PROGRAMME = ("=== DIE PROGRAMME, DIE DAS SKRIPT RUFT ===\nIn den Tests stehen Attrappen für sie. Denk an die "
+                   "echten: was sie auf stdout und stderr schreiben und mit welchem Exit sie enden. Landet ihre "
+                   "Ausgabe zwischen den Zeilen des Skripts, ist das ein Fund; pgrep etwa schreibt die Nummern der "
+                   "Prozesse.")
+
+
 def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
     """Der Auftrag für einen Fokus-Punkt (K23): Vorlage der Rolle, Regeln, Naht, Bewusst, für Marv die
     marv-Zeilen, dann Diff und Dateien."""
@@ -106,6 +114,8 @@ def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
                                                             f"in einem {sprache.projekt}-Projekt")
     teile = [vorlage, REGELN, "=== NAHT ===\n" + punkt,
              "=== BEWUSST ===\n" + ("\n".join(f"- {b}" for b in bewusst) or "-")]
+    if sprache.name == "bash":
+        teile.append(ECHTE_PROGRAMME)
     if rolle == "marv" and marv:
         teile.append("=== ZUSATZPUNKTE FÜR MARV ===\n" + "\n".join(marv))
     teile.append("=== ÄNDERUNGEN ===\n" + (bauauftrag.umzaeunen(diff, "diff") if diff.strip() else "nur neue Dateien"))
@@ -602,6 +612,26 @@ def gemeldet(text):
     return GEMELDET + "\n".join(zeilen) + "\n" if zeilen else ""
 
 
+VERMUTET = ("\n=== SCHON VERMUTET ===\nDas hat {andere} in dieser Kaskade gemeldet, und das Kit fand keinen Test, der es "
+            "zeigt; der Mensch entscheidet darüber. Melde nichts davon noch einmal, auch nicht mit anderen Worten.\n")
+
+
+def vermutet(rolle, plan):
+    """Welle S105 (Kit-BL-714): Was die andere Prüfrolle an diesem Plan meldete und kein Test zeigte (vermutung), je
+    Titel und Anfang der Realität; leer, wenn nichts. In einem Projekt meldeten Harry und Marv dieselbe Ausnahme ohne
+    Zugangsdaten; der Test dafür scheiterte zweimal, je vier Minuten lang, und der Mensch las beide."""
+    andere, zeilen = "harry" if rolle == "marv" else "marv", []
+    ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / andere
+    for pfad in sorted(ordner.glob(f"{Path(plan).stem}-punkt-*.md")):
+        text = pfad.read_text(encoding="utf-8", errors="replace")
+        titel = re.search(r"(?m)^### (?:HM-\d+ — )?(.+)$", text)
+        if titel and "\nGrund: kein roter Test" in text:
+            real = realitaet(text)
+            real = real if len(real) <= GEMELDET_REALITAET else real[:GEMELDET_REALITAET].rstrip() + " …"
+            zeilen.append(f"- {titel.group(1).strip()}" + (f". Realität: {real}" if real else ""))
+    return (VERMUTET.format(andere=NAME[andere]) + "\n".join(zeilen[-GEMELDET_HOECHSTENS:]) + "\n") if zeilen else ""
+
+
 def ziel(hm, eigene):
     """Der Reproducer-Test des Funds: tests/test_hm<n>_<Stamm der ersten Datei>.py (K23), ein - im Stamm als _ (ein
     Skript wie haus-assistent.sh, Welle S8c1)."""
@@ -800,9 +830,10 @@ def _punkt_lesen(wurzel, rolle, plan, punkt, fokus, von, stand, geaendert):
     return eigene, diff, inhalte, fokus, text
 
 
-def _schon(wurzel):
-    """Die offenen Funde des Beutebuchs für einen Auftrag (gemeldet, Welle S71, Kit-BL-568)."""
-    return gemeldet((Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"))
+def _schon(wurzel, rolle, plan):
+    """Die offenen Funde des Beutebuchs für einen Auftrag (gemeldet, Welle S71, Kit-BL-568) und was die andere Rolle an
+    diesem Plan schon vermutete (vermutet, Welle S105)."""
+    return gemeldet((Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8")) + vermutet(rolle, plan)
 
 
 class Merkzettel:
@@ -845,7 +876,7 @@ def _voraus(betrieb, wurzel, rolle, plan, naht, fokus, von, stand, geaendert, fe
     fertig (Merkzettel).
     Liefert die offenen Funde, mit denen es fragte (pruefe_punkt, voraus). Harry und Marv prüften im Feld 18 Punkte
     einen nach dem anderen, eine Viertelstunde lang."""
-    schon = _schon(wurzel)
+    schon = _schon(wurzel, rolle, plan)
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
 
     def kette(text, inhalte):
@@ -881,7 +912,7 @@ def pruefe_punkt(wurzel, rolle, plan, i, punkt, fokus, von, stand, geaendert, vo
     eigene, diff, inhalte, fokus, text = gelesen
     # Welle S71 (Kit-BL-568): die offenen Funde des Beutebuchs, damit keiner sie ein zweites Mal meldet. Die Aufrufer
     # (rufer, Welle S88) stehen seit Welle S89 nur in der Gegenprobe eines Funds (Kit-BL-622)
-    schon = _schon(wurzel)
+    schon = _schon(wurzel, rolle, plan)
     betrieb = zugleich.laeuft()
     if betrieb is not None and voraus not in (None, schon):
         vorab = betrieb.vorab(text + voraus)

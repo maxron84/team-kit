@@ -204,7 +204,7 @@ def test_der_testschreiber_setzt_den_pfad(liga_projekt):
         erg = abnahmetest.test_schreiben(a.url, MODELL_TURBO, anfrage, wurzel=liga_projekt)
     assert erg["fehler"] == [] and erg["text"] == (KOPF.format(2) + "import liga\n\n\ndef test_p():\n"
                                                    "    assert liga.punkte() == 3\n"), erg
-    assert "mit_suchpfad(test, wurzel, _testdatei(anfrage))" in inspect.getsource(abnahmetest.test_schreiben)
+    assert "mit_suchpfad(test, wurzel, _testdatei(anfrage), neu)" in inspect.getsource(abnahmetest.test_schreiben)
 
 
 def test_die_karte_sagt_es():

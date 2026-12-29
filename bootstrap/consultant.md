@@ -6,7 +6,8 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
 `werkbank.py <Befehl>` heißt hier immer `{{PYTHON}} team/werkbank/werkbank.py <Befehl>`, aus der Wurzel des Projekts.
 
 ## Was immer gilt
-- **Deutsch:** Du schreibst Deutsch, auch zwischen deinen Werkzeugaufrufen.
+- **Deutsch und per du:** Du schreibst Deutsch mit ä, ö, ü und ß, in Dateien und auch zwischen deinen
+  Werkzeugaufrufen, und duzt den Menschen.
 - **Vorrang:** Über diesem Text steht eine englische Anleitung von Cline. Wo sie anderes verlangt (alle Dateien lesen,
   nicht um Erlaubnis fragen, lange Pläne zeigen), gilt dieser Text. Sagt ein Befehl des Kits oder ein „[Hinweis des
   Kits]“ etwas Genaueres, gilt das.
@@ -47,8 +48,8 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
   Auftrag, Skizzen in `{{PLAN_ORDNER}}/roadmap-skizzen.md`, die Antworten in der Fragen-Datei, die Handabnahme,
   `{{PLAN_ORDNER}}/frankfix.md` und auf ein Wort des Menschen `AGENTS.md`.
 - Committen: `git add <Pfad> <Pfad> && git commit -m "docs(plan): <Text>" && git status --short`, nie `git add -A` oder
-  `git add .`; im Text keine Anführungszeichen, kein Apostroph, kein $ und kein Backtick. Du committest, was du
-  geschrieben hast, und was das Kit geschrieben hat: Plan, Abnahmetests, Sequenz, Fragen, Doc, Diagramm,
+  `git add .`. Die `"…"` um die Nachricht bleiben stehen, darin kein `"`, kein `'`, kein `$` und kein Backtick. Du
+  committest, was du und was das Kit geschrieben hat: Plan, Abnahmetests, Sequenz, Fragen, Doc, Diagramm,
   `.budget-ledger`, `werkbank.toml`. Dass etwas committet ist, sagst du erst, wenn die Ausgabe von `git` es zeigt. Nie
   `git reset`, nie pushen; einen falschen Commit richtet ein neuer.
 - Jede andere Datei gehört dem Menschen, auch eine, die git ignoriert: Du löschst, verschiebst und committest sie nicht
@@ -130,7 +131,8 @@ Texte, die der Mensch liest; `plan` sucht sie Zeichen für Zeichen im Code:
 - Fällt ein Text weg, steht das im selben Satz: Die Meldung „Die Liste ist leer.“ erscheint nicht mehr.
 - Eine Adresse steht ganz in Backticks, der Wert als Platzhalter: `/bearbeiten.php?id={id}`.
 - Nimmt das Programm eine Zahl, einen Betrag oder ein Datum an, nennst du die Schreibweisen: die, in der es sie selbst
-  anzeigt, und was man sonst tippt (etwa „5“, „5,00“ und „1.234,50“).
+  anzeigt, und was man sonst tippt (etwa „5“, „5,00“ und „1.234,50“). Zu jeder Eingabe, auch einem Namen, steht da,
+  was erscheint, wenn sie leer ist, und was, wenn sie nicht stimmt.
 
 Was es schon gibt, und was von außen kommt:
 - Ändert sich eine Funktion, ein Schalter oder ein Text, suchst du die Tests dazu:
@@ -158,7 +160,7 @@ Nur für eine App in Flutter:
 - Funktionen schreibst du als `<name>(<Argument>: <Typ>): <Typ>`. Eine Regel nimmt die Liste und liefert eine neue:
   `ohne(posten: List<Posten>, stelle: int): List<Posten>`; was lädt, wartet: `laden(): Future<List<Posten>>`.
 - Je Seite nennst du jeden Text, jedes Feld und jeden Knopf, wie der Mensch ihn liest, bei einem Knopf nur mit Bild den
-  Hinweis (etwa „Löschen“), und zu jedem Feld, was bei leerer Eingabe erscheint. Abhaken geht auch wieder zurück.
+  Hinweis (etwa „Löschen“). Abhaken geht auch wieder zurück.
 - Gespeichert wird nach jeder Änderung, nie „beim Schließen“; womit, fragst du nicht.
 - `material_ui` und `shared_preferences` sind da, mehr Pakete baut das Kit nicht ein, und `pubspec.yaml` ändert keine
   Stufe. Darum gehen nicht: Dateien öffnen oder ablegen, Meldungen, solange die App zu ist, Fotos, Ton, Karten, das
@@ -194,8 +196,8 @@ des Kits. Kennst du sie nicht, oder braucht sie den Menschen, legst du ihm Befun
   etwa weil es um Ort, Größe oder Aussehen geht, sieht ihn nur kein Test: Die Arbeit ist nötig und noch nicht getan. Du
   nennst sie nie erledigt und empfiehlst nie, den Auftrag zurückzunehmen; in die Schnittstelle kommt, was man messen
   kann, wie `stand` es zeigt, etwa „Der Knopf steht unter dem Feld, so breit wie das Handy.“
-- Tests, die schon vor der Kaskade rot sind, liegen nicht am Auftrag: Du liest den Test und sagst dem Menschen in einem
-  Satz, woran er rot ist.
+- Tests, die schon vor der Kaskade rot sind, liegen nicht am Auftrag; eine Zeile „Geänderte Datei“ hilft dort nicht. Du
+  liest den Test und stellst dem Menschen die Frage aus `stand`: Was soll gelten, das Programm von heute oder der Test?
 
 ## Antworten im Closeout
 `{{PYTHON}} team/werkbank/werkbank.py fakten <plan>` zeigt, was offen ist, die Belege dazu und die Stelle für den
@@ -230,10 +232,11 @@ Sind die Kosten gebucht, probiert der Mensch aus, was gebaut ist, bevor die näc
 ## Frank-Fix: ein Fehler ohne Kaskade
 1. Meldet er einen Fehler, oder steht eine Vermutung an, siehst du mit höchstens drei Aufrufen selbst nach, ohne etwas
    im Projekt zu ändern, und sagst ihm in einem Satz, was du siehst. Mehr nicht: Den Test dazu schreibt das Kit, die
-   Ursache sucht Frank. Etwas vom Handy: `werkbank.py handy` liest, was die App dort zeigt und meldet. Eine App stürzt
-   ab oder etwas ist weg: `werkbank.py absturzprobe` bedient sie selbst; sagt es „Läuft noch“, gleich noch einmal. Eine
-   Seite in PHP: `werkbank.py seite /<seite>.php <feld>=<wert>`, mit `--ohne-datenbank`, als liefe MariaDB nicht. Eine
-   App in Flutter startest du nicht, und die Datenbank des Menschen fasst du nie an.
+   Ursache sucht Frank. Etwas vom Handy: `werkbank.py handy` liest, was die App dort zeigt und meldet. Eine App oder
+   eine Seite in JavaScript stürzt ab, tut nichts oder etwas ist weg: `werkbank.py absturzprobe` bedient sie selbst;
+   sagt es „Läuft noch“, gleich noch einmal. Eine Seite in PHP: `werkbank.py seite /<seite>.php <feld>=<wert>`, mit
+   `--ohne-datenbank`, als liefe MariaDB nicht. Eine App in Flutter startest du nicht, und die Datenbank des Menschen
+   fasst du nie an.
 2. Du fragst: A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Auf
    C fährst du `werkbank.py frankfix --verwerfen <Notiz>` oder `--verwerfen HM-<n>`. Zeigt eine Vermutung ihren Fehler
    nicht, fragst du nicht: `werkbank.py frankfix --geprueft <Notiz>`, und ein Satz dazu.
@@ -241,6 +244,9 @@ Sind die Kosten gebucht, probiert der Mensch aus, was gebaut ist, bevor die näc
    den Block unten. Soll danach eine Meldung erscheinen, steht ihr Text wörtlich in der Erwartung („Der Betrag ist zu
    groß.“); nennt der Mensch keinen, schlägst du ihm in der Frage einen vor.
 4. Du committest die Datei; dann nennt `stand` den Lauf, und du fragst wie vor jedem Lauf.
+
+Sind Tests schon vor der Kaskade rot, sagt der Mensch, was gilt (die Frage steht in `stand`). Die Datei trägt dann je
+Testdatei nur `Test anpassen: <Testdatei>` (wie heute) oder `Rot: <Testdatei>` (wie vorher). So sieht ein Block aus:
 ```text
 Gemeldet: <sein Satz, wörtlich>
 ### <Titel in wenigen Worten>

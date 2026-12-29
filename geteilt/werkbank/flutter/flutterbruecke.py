@@ -506,6 +506,12 @@ class _Werkstatt:
             alt.unlink()
         return stand.hexdigest()
 
+    def frei(self):
+        """Gibt den Ordner her, auch im selben Prozess: Was darin schon übersetzt ist, spart der Nächste sich."""
+        if self.sperre:
+            self.sperre.close()
+        self.ordner = self.sperre = None
+
 
 # --- Die App in einem laufenden flutter test --------------------------------------------------------------------------
 
@@ -800,6 +806,13 @@ class _Bruecke:
             if p:
                 p.schluss()
         self.treiber, self.reine = None, {}
+
+    def frei(self):
+        """Das Ende für immer: Auch die Werkstatt gehört dem Nächsten."""
+        self.ende()
+        atexit.unregister(self.ende)
+        self.werkstatt.frei()
+        self.quellen = None
 
     def _quellen(self):
         return tuple((str(p), s.st_mtime_ns, s.st_size) for p in sorted((WURZEL / QUELLE).rglob("*.dart"))
