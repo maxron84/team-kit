@@ -1139,6 +1139,28 @@ Nächstes kommt PowerShell auf der Windows-Maschine (`BL-387`, `BL-636`).
 `BL-735` bis `BL-738`, alle im Archiv; gebaut auf der Windows-Maschine. 74 Punkte lagen in
 [`windows-nachweis.md`](windows-nachweis.md), der älteste aus Welle S1. Was davon belegt ist, steht dort je Punkt.
 
+**Das Ergebnis**, am 2026-12-29 am Stand `689c9d4`, nach Welle S116: 65 von 74 Punkten sind belegt.
+
+| Was | Ergebnis |
+|---|---|
+| Kit-Suite, beide Bahnen | 3195 grün, 63 übersprungen, einer rot (`BL-746`), jetzt grün, 27 min |
+| Suite der Werkbank mit Git Bash | 5985 grün, 837 übersprungen, zwei rot unter Last (`BL-745`), jetzt grün, 13 min |
+| Suite der Werkbank ohne | 5842 grün, 981 übersprungen, einer rot unter Last (`BL-745`), jetzt grün, 6 min |
+| `kit-test.ps1` | acht von neun Schritten grün, 48 min; in 6d waren drei neue Tests aus S116 rot. Nach dem Fix lief eine ganze Einrichtung mit Selbsttest grün, 8 min |
+| Von Hand | Einrichtung und Update in jeder Sprache, beide Bahnen umgestellt, Briefing, Kit-Stand, `team-init` |
+| Mit dem echten Modell | zwei Kaskaden, Geburtstage in PowerShell und Notizen in Bash; der Bau der Notizen noch einmal für Strg+C; zwei Frank-Fixe |
+| Offen | Node, PHP und Flutter (sechs Punkte), `ruff`, Cline selbst, ein Sweep mit der echten CLI |
+
+**Rot war unterwegs** ein Fall in `kit-test.ps1` am Stand `1aebd0f`, eine Buchung unter Last, und von Hand der zweite
+Start nach Strg+C. Beides ist mit `BL-744` behoben. Ein Test zum Howto hielt noch fest, dass das local kit unter Windows
+nicht fertig ist; er ist angepasst.
+
+**Die großen Läufe** fuhren am Stand `e457d87`, alle zugleich, und das war zu viel: Sie dauerten doppelt so lange, und
+drei Tests mit einer Frist fielen. Allein sind sie grün, und seit `BL-745` hängen sie nicht mehr an der Auslastung. Die
+Minuten in der Tabelle gelten für einen Lauf, der allein läuft. Vier weitere waren zu Recht rot: Den Skripten in
+PowerShell aus S109, S110 und S114 fehlte die Kopfzeile mit ihrer Bahn (`BL-746`), und drei neue Tests aus S116 suchten
+im installierten Projekt die Ablage des Kits. Am Stand `689c9d4` ist beides behoben und noch einmal gefahren.
+
 **Was sich zeigte.** In PowerShell selbst, dem Teil, den die Linux-Maschine blind schreibt, war kein Fehler: Die
 Suite des Kits war bis auf neun Annahmen ihrer eigenen Tests grün. Die Funde lagen in Python, im local kit, das
 unter Windows noch nie jemand geprüft hatte.
@@ -1241,8 +1263,8 @@ der Berater zählt darum selbst mit.
 
 **Nachweis:** Suite der Werkbank unter Windows mit Git Bash 5897 grün, 837 übersprungen (vor allem Node, PHP, Flutter
 und Dart fehlen dort), in 13 Minuten; ohne Git Bash 5749 grün, danach fünf angepasst, die den alten Stand festhielten,
-in 6 Minuten. Die Tests rund um beide Installer 250 grün. Der ganze Selbsttest und eine Kaskade mit dem echten Modell
-stehen beim Windows-Nachweis, sobald sie gelaufen sind.
+in 6 Minuten. Die Tests rund um beide Installer 250 grün. Der ganze Selbsttest und die Kaskaden mit dem echten
+Modell stehen bei S108 und S115.
 
 ### S115: Was die erste Kaskade in PowerShell zeigte
 

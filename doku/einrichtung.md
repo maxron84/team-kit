@@ -661,7 +661,7 @@ env -u ANTHROPIC_API_KEY claude -p 'Antworte nur mit: pong'
 ```powershell
 # Windows nativ — auf der Maschine
 pwsh -File .\pwsh\kit-einrichten.ps1 -NurPruefen              # → Exit 0 *
-pwsh -File .\pwsh\kit-test.ps1                                # → 9 Schritte
+pwsh -File .\pwsh\kit-test.ps1                                # → 9 Schritte, rund eine Stunde
 
 # im Zielprojekt
 .\team-test.cmd
