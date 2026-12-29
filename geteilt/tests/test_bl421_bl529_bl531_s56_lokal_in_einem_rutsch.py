@@ -49,9 +49,9 @@ def _lauf(ziel, *schalter, eingabe=None, umgebung_dazu=None):
     argv = [h5a.BASH, str(h5a.INSTALL), str(ziel), "--ohne-selbsttest", *schalter]
     if eingabe is None:
         argv.append("--nicht-interaktiv")
-    r = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", env=umgebung,
-                       input=eingabe or "", timeout=600)
-    aus = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
+    # als Bytes: Unter Windows käme \n als \r\n an, und Enter wäre keine leere Antwort mehr
+    r = subprocess.run(argv, capture_output=True, env=umgebung, input=(eingabe or "").encode("utf-8"), timeout=600)
+    aus = re.sub(r"\x1b\[[0-9;]*m", "", (r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n"))
     assert r.returncode == 0, aus[-3000:]
     return aus
 
@@ -106,7 +106,7 @@ def test_lokal_fragt_vier_fragen_und_committet_selbst(tmp_path):
     assert agents.startswith("# AGENTS.md — projekt\n"), agents[:80]
     assert _zeile(agents, "Zweck") == "Zählt die Tore einer Liga."
     assert _zeile(agents, "Technik") == "Python 3 unter src/, Tests mit pytest"
-    assert _zeile(agents, "Prüfbefehl") == "`python3 -m pytest -q tests`"
+    assert _zeile(agents, "Prüfbefehl") == f"`{h5a.PY} -m pytest -q tests`"
     assert _zeile(agents, "Auslieferung") == "Keine: läuft aus dem Ordner im Terminal, nur CLI."
     assert (ziel / "src").is_dir() and 'stack = "python"' in (ziel / "werkbank.toml").read_text(encoding="utf-8")
     assert _wege(ziel) == {"sh": dict.fromkeys(ROLLEN, "lokal")}
@@ -114,7 +114,7 @@ def test_lokal_fragt_vier_fragen_und_committet_selbst(tmp_path):
     assert h5a._git(ziel, "log", "-1", "--format=%s") == COMMIT and h5a._git(ziel, "status", "--short") == ""
     schluss = _schluss(aus)
     assert f"✓ Committet: {h5a._git(ziel, 'log', '-1', '--format=%h %s')}" in schluss, schluss
-    assert f'cd "{ziel}" && python3 team/werkbank/werkbank.py consultant' in schluss, schluss
+    assert f'cd "{h5a.bash_pfad(ziel)}" && {h5a.PY} team/werkbank/werkbank.py consultant' in schluss, schluss
     for alt in ("Nächste Schritte", "TEAM_BUDGET_USD", "Opus", "--rollen-abschluss", "Der Zweck fehlt", "git -C"):
         assert alt not in schluss, alt
     assert len(schluss.splitlines()) <= 10, schluss
@@ -129,7 +129,7 @@ def test_lokal_mit_bash_und_eigenen_antworten(tmp_path):
     agents = (ziel / "AGENTS.md").read_text(encoding="utf-8")
     assert _zeile(agents, "Zweck") == "Ein Werkzeug / für das Terminal.", "ein | braeche die Tabelle"
     assert (_zeile(agents, "Technik"), _zeile(agents, "Auslieferung")) == (technik, auslieferung)
-    assert _zeile(agents, "Prüfbefehl") == "`python3 -m pytest -q tests`", "auch fuer Bash immer pytest"
+    assert _zeile(agents, "Prüfbefehl") == f"`{h5a.PY} -m pytest -q tests`", "auch fuer Bash immer pytest"
     toml = (ziel / "werkbank.toml").read_text(encoding="utf-8")
     assert 'stack = "bash"' in toml and 'stack = "python"' not in toml
     assert '✓ werkbank.toml: stack = "bash"' in aus
@@ -200,7 +200,7 @@ def test_lokal_ohne_mensch_bleibt_beim_alten(tmp_path):
     assert h5a._git(ziel, "log", "-1", "--format=%s") == "init", "ohne Mensch committet er nicht"
     schluss = _schluss(aus)
     assert "Committen, genau das, was die Einrichtung angelegt hat (Kit-BL-318):" in schluss
-    assert "Der Zweck fehlt" in schluss and f'codium "{ziel}/AGENTS.md"' in schluss
+    assert "Der Zweck fehlt" in schluss and f'codium "{h5a.bash_pfad(ziel)}/AGENTS.md"' in schluss
     assert "Nächste Schritte" not in schluss and "TEAM_BUDGET_USD" not in schluss
     # Ueber die Umgebung kommen Zweck, Sprache und Auslieferung auch ohne Mensch an.
     zwei = _projekt(tmp_path, "zwei")

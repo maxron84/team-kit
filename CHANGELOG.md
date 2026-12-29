@@ -1451,6 +1451,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Auch unter Windows läuft der Selbsttest auf mehrere Prozesse verteilt** (`BL-738`; Skizze H, Welle S108), wenn
+  `pytest-xdist` da ist (`python -m pip install pytest-xdist`). Die Suite einer frischen
+  Installation braucht damit rund 6 statt 38 Minuten.
 - Das Planen in einem neuen Projekt in Python verliert keine drei Minuten mehr (`BL-714`; Skizze H, Welle S105): Kein
   Test geht mehr zurück, nur weil es das Modul noch nicht gibt.
 - **Das Planen einer Seite im Browser geht doppelt so schnell** (`BL-722`; Skizze H, Welle S105), in der Probe 11
@@ -2029,6 +2032,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Unter Windows läuft der Selbsttest des local kit bis zum Ende** (`BL-735`; Skizze H, Welle S108): Bisher blieb
+  er dort stehen, und dahinter waren Tests rot, die nur Linux kannten.
+- **Unter Windows kommt heil an, was die Prüfer des local kit melden** (`BL-736`; Skizze H, Welle S108): Umlaute in
+  einem Befund zu JavaScript, PHP oder Dart gingen verloren, ein Plan fragte das Modell zu demselben Fehler ein
+  zweites Mal, und ein abgestürzter Lauf galt zehn Minuten lang als lebendig.
+- **Unter Windows nennt dir das local kit `python` statt `python3`** (`BL-737`; Skizze H, Welle S108): Der zweite
+  Name öffnet dort nur den Store.
 - **Zu jeder Seite führt ein Weg** (`BL-733`; Skizze H, Welle S107): Ein fertiges Programm in PHP hatte eine Seite
   „Neues Rezept“, aber nirgends einen Verweis dorthin. Das Kit merkt es jetzt selbst, schon beim Planen, und setzt ihn
   auf die Startseite. Was der Plan als behoben nennt, ist es am Ende auch.

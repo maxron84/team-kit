@@ -64,6 +64,18 @@ def _ziel(tmp_path, name="projekt"):
     return ziel
 
 
+# So nennt install.sh den Interpreter (finde_python): unter Git Bash zuerst python, sonst python3.
+PY = "python" if os.name == "nt" else "python3"
+
+
+def bash_pfad(ziel):
+    """ziel, wie install.sh ihn nennt: unter Git Bash /tmp/… oder /c/… statt C:\\…, sonst unverändert."""
+    if os.name != "nt":
+        return str(ziel)
+    return subprocess.run([BASH, "-c", 'cd "$1" && pwd', "_", str(ziel)], capture_output=True, text=True,
+                          encoding="utf-8", check=True).stdout.strip()
+
+
 def _installiere(ziel, *schalter):
     umgebung = {k: v for k, v in os.environ.items()
                 if not k.startswith(("TEAM_", "CLAUDE", "WERKBANK_")) and k != "OPENROUTER_API_KEY"}

@@ -110,21 +110,47 @@ function Git-Zwischenstand {
     & git -C $Pfad commit -q -m $Botschaft 2>&1 | Out-Null
 }
 
+# Kit-BL-685 (Welle S99), auf dieser Bahn seit Welle S108: verteilt mit demselben
+# Plugin wie der Installer. Wer PYTEST_ADDOPTS selbst setzt, verteilt selbst;
+# ohne pytest-xdist bleibt es beim alten. Sieben Durchgaenge der Suite dauerten
+# hier vorher anderthalb Stunden.
+$script:Plugin = Join-Path $KIT 'geteilt\werkbank\pytest_plugin'
+$script:Verteilt = @()
+function Verteilung-Bestimmen {
+    param([string]$Befehl)
+    if ($env:PYTEST_ADDOPTS -or -not $Befehl) { return }
+    $n = & $Befehl -c 'import os, xdist; print(min(8, (os.cpu_count() or 1) // 2))' 2>$null
+    if ($LASTEXITCODE -eq 0 -and "$n" -match '^\s*(\d+)\s*$' -and [int]$Matches[1] -ge 2) {
+        $script:Verteilt = @('-p', 'kit_verteilt', '-n', $Matches[1], '--dist', 'loadfile',
+                             '-o', 'tmp_path_retention_policy=failed')
+    }
+}
+
 function Suite-Mitschnitt {
     <#
       Gegenstueck zu `suite_mitschnitt` in kit-test.sh: roh ins Log,
       eingerueckt auf den Bildschirm — gleichzeitig (BL-179/BL-176). Ein
       stummer Lauf ist von einem HAENGENDEN nicht zu unterscheiden, und dieser
-      Lauf steht rund 14 Minuten still.
+      Lauf stand einer nach dem anderen rund 14 Minuten still.
+
+      PYTHONUNBUFFERED, weil Python in eine Pipe blockweise puffert: Ohne das
+      kaemen die Fortschrittszeilen erst am Schluss. Das Log bleibt ROH — die
+      Einrueckung entsteht erst danach fuer den Bildschirm, damit die
+      Auswertungen der Aufrufer (Select-String) unveraendert lesen.
 
       Rueckgabe: der Exit-Code von pytest.
     #>
     param([string]$Arbeitsordner, [string]$Log, [string]$Befehl, [string[]]$Vorab, [string]$Ordner = 'team/tests')
     Push-Location $Arbeitsordner
     $gemerkt = $env:PYTHONUNBUFFERED
+    $gemerktPfad = $env:PYTHONPATH
+    $verteilt = if (@($Vorab)[0] -eq '-m') { $script:Verteilt } else { @() }
     $env:PYTHONUNBUFFERED = '1'
+    if ($verteilt.Count) {
+        $env:PYTHONPATH = @($script:Plugin, $gemerktPfad | Where-Object { $_ }) -join [System.IO.Path]::PathSeparator
+    }
     try {
-        & $Befehl @Vorab -q $Ordner 2>&1 |
+        & $Befehl @Vorab @verteilt -q $Ordner 2>&1 |
             Tee-Object -FilePath $Log |
             ForEach-Object { Zeile $_ }
         return $LASTEXITCODE
@@ -132,6 +158,8 @@ function Suite-Mitschnitt {
         if ($null -eq $gemerkt) {
             Remove-Item Env:PYTHONUNBUFFERED -ErrorAction SilentlyContinue
         } else { $env:PYTHONUNBUFFERED = $gemerkt }
+        if ($null -eq $gemerktPfad) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+        else { $env:PYTHONPATH = $gemerktPfad }
         Pop-Location
     }
 }
@@ -313,38 +341,14 @@ try {
         try { & $k -m pytest --version 2>$null | Out-Null } catch { continue }
         if ($LASTEXITCODE -eq 0) { $ptBefehl = $k; break }
     }
+    Verteilung-Bestimmen $ptBefehl
     if ($ptBefehl -or (Get-Command pytest -ErrorAction SilentlyContinue)) {
         $log = Join-Path $basis 'pytest.log'
-        # BL-179, Bauart aus BL-176: roh ins Log, eingerueckt auf den
-        # Bildschirm — gleichzeitig. Vorher ging alles nur ins Log, und dieser
-        # Lauf steht rund 14 Minuten still. Ein stummer Lauf ist von einem
-        # HAENGENDEN nicht zu unterscheiden; genau diese Frage hat BL-176
-        # ausgeloest. Dort ist sie nur fuer die INSTALLER beantwortet worden —
-        # der Selbsttest selbst blieb uebrig, und er ist der laengste Lauf,
-        # den das Kit kennt.
-        #
-        # PYTHONUNBUFFERED, weil Python in eine Pipe blockweise puffert: Ohne
-        # das kaemen die Fortschrittszeilen erst am Schluss und der Haenger
-        # waere nur kuerzer geworden, nicht weg. Das Log bleibt ROH — die
-        # Einrueckung entsteht erst danach fuer den Bildschirm, damit die
-        # Select-String-Auswertung darunter unveraendert liest. Ein lokales
-        # $ErrorActionPreference braucht es hier nicht: Diese Datei steht seit
-        # BL-122 ohnehin auf 'Continue' (Zeile 26).
+        # Sichtbar und verteilt wie jeder Durchgang hier: Suite-Mitschnitt.
         $befehl = if ($ptBefehl) { $ptBefehl } else { 'pytest' }
         $vorab  = if ($ptBefehl) { @('-m', 'pytest') } else { @() }
         $script:SuiteLaeufe++
-        $gemerktPuffer = $env:PYTHONUNBUFFERED
-        $env:PYTHONUNBUFFERED = '1'
-        try {
-            & $befehl @vorab -q team/tests 2>&1 |
-                Tee-Object -FilePath $log |
-                ForEach-Object { Zeile $_ }
-            $rc = $LASTEXITCODE
-        } finally {
-            if ($null -eq $gemerktPuffer) {
-                Remove-Item Env:PYTHONUNBUFFERED -ErrorAction SilentlyContinue
-            } else { $env:PYTHONUNBUFFERED = $gemerktPuffer }
-        }
+        $rc = Suite-Mitschnitt $ziel $log $befehl $vorab
         $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
         if ($rc -eq 0) { Gruen "grün ($($zeile.Matches[0].Value))" }
         else {

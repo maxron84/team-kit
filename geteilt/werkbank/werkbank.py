@@ -43,6 +43,7 @@ import frank
 import frankfix
 import handabnahme
 import interview
+import kitpfade
 import langlauf
 import lmrest
 import lmsteuerung
@@ -1234,10 +1235,7 @@ def hilfe_zu(verb):
 
 
 def main(argv=None):
-    # Immer UTF-8 wie die Werkzeuge in team/tools (Kit-BL-133): In eine Pipe oder Datei schreibt Python unter Windows
-    # sonst cp1252, und programmstufe.py, langlauf.py, der Vermittler und Cline lesen UTF-8.
-    for ausgabe in (sys.stdout, sys.stderr):
-        ausgabe.reconfigure(encoding="utf-8", errors="replace")
+    kitpfade.ausgabe_utf8()
     werte = list(sys.argv[1:] if argv is None else argv)
     if len(werte) > 1 and werte[1] in HILFE_SCHALTER and hilfe_zu(werte[0]):
         print(hilfe_zu(werte[0]))

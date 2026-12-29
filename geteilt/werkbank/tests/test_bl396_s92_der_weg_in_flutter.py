@@ -43,6 +43,7 @@ import doppel
 import frank
 import guete
 import handabnahme
+import kitpfade
 import lmsteuerung
 import lmzeiten
 import planer
@@ -815,14 +816,15 @@ def test_die_handabnahme_startet_die_app(git_repo, capsys):
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
     satz = handabnahme.SEITE_FLUTTER.format(start=handabnahme.APP_START)
-    assert satz in aus and "python3 team/werkbank/werkbank.py app." in satz, aus[-3000:]
+    start = f"{kitpfade.PYTHON} team/werkbank/werkbank.py app"
+    assert satz in aus and f"{start}." in satz, aus[-3000:]
     assert "Strg+C beenden, denselben Befehl noch einmal, und alles ist noch da" in satz
-    gut = ("## Schritte\n\n1. App starten:\n\n```\npython3 team/werkbank/werkbank.py app\n```\n\n"
+    gut = (f"## Schritte\n\n1. App starten:\n\n```\n{start}\n```\n\n"
            "2. Tippe „Milch“ ein und klick auf „Dazu“. Darunter steht „1 offen“.\n\n## Ergebnis\n")
     assert handabnahme.schritte_fehler(gut, git_repo) == []
-    falsch = gut.replace("python3 team/werkbank/werkbank.py app", "flutter run -d chrome")
+    falsch = gut.replace(start, "flutter run -d chrome")
     (fehler,) = handabnahme.schritte_fehler(falsch, git_repo)
-    assert "Die App startet python3 team/werkbank/werkbank.py app" in fehler, fehler
+    assert f"Die App startet {start}" in fehler, fehler
     satz = "## Schritte\n\n1. Starte die App mit `flutter run -d chrome`.\n\n## Ergebnis\n"
     assert handabnahme.schritte_fehler(satz, git_repo) == [fehler], "auch ohne Codeblock"
 

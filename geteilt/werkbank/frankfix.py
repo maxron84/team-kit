@@ -818,7 +818,7 @@ def weg_reproducer(wurzel, hm):
     return (f"Axel nennt den Reproducer-Test von {hm} selbst als Ursache ({akte}): Er zeigt den Fehler nicht, wie er "
             "dasteht, und kein Fix passt ihn an (Kit-BL-578). Probier die Reproschritte des Funds aus, wenn das "
             "nichts im Projekt ändert, und sag dem Menschen in einem Satz, was du siehst. Zeigt sich der Fehler nicht, "
-            f"frag ihn: A (empfohlen) — {hm} auf „{status}“ setzen; auf sein A fährst du python3 "
+            f"frag ihn: A (empfohlen) — {hm} auf „{status}“ setzen; auf sein A fährst du {kitpfade.PYTHON} "
             f"team/tools/beutebuch.py set {hm} \"{status}\", nimmst die Zeilen zu {hm} aus {pfad()} und committest "
             f"beides; B — so lassen. Zeigt er sich: A (empfohlen) — ein Frank-Fix mit neuem Test: In {pfad()} steht "
             f"statt der Zeilen zu {hm} eine Zeile Gemeldet: <dein Satz> und der Block des Funds mit Ort des Fixes, und "

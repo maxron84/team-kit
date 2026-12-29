@@ -316,8 +316,10 @@ def test_zwischen_zwei_kaskaden_ist_der_frank_fix_der_naechste_lauf(git_repo, ca
     aus = _stand(git_repo, capsys)
     assert _schritt(aus).startswith("Frank-Fix (Kit-BL-552): Frank behebt, was in plans/frankfix.md steht, ohne "
                                     "Kaskade."), aus
-    assert aus.rstrip().endswith('Befehl für den Menschen, wörtlich: env -u OPENROUTER_API_KEY python3 '
-                                 'team/werkbank/werkbank.py frankfix; echo "Exit $?"'), aus[-300:]
+    befehl = ('Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue; python team/werkbank/werkbank.py '
+              'frankfix; "Exit $LASTEXITCODE"' if os.name == "nt" else
+              'env -u OPENROUTER_API_KEY python3 team/werkbank/werkbank.py frankfix; echo "Exit $?"')
+    assert aus.rstrip().endswith(f"Befehl für den Menschen, wörtlich: {befehl}"), aus[-300:]
     assert stand.WAS_JETZT + "Frank-Fix ohne Kaskade, ein Fehler: Je Fehler schreibt das Modell" in aus
     assert stand.SELBST_FRANKFIX in aus and stand.SELBST not in aus  # seit Welle S65 (Kit-BL-554)
 

@@ -35,6 +35,7 @@ from test_bl602_s86_datenbank import (  # noqa: F401
 import bau
 import datenbank
 import handabnahme
+import kitpfade
 import werkbank
 
 KIT = Path(datenbank.__file__).resolve().parents[2]
@@ -84,7 +85,7 @@ def test_vor_der_kaskade_gesichert_und_genau_zurueckgeholt(projekt, capsys):
     vorher = sql(ALLES)
     assert "Käse & „Brot“ 🧀" in vorher and "-5.00" in vorher
     satz = datenbank.vor_kaskade(wurzel, PLAN.format(2), 1)
-    assert satz == ("Deine Daten sind gesichert: vor-kaskade-2.sql (zurück: python3 team/werkbank/werkbank.py "
+    assert satz == (f"Deine Daten sind gesichert: vor-kaskade-2.sql (zurück: {kitpfade.PYTHON} team/werkbank/werkbank.py "
                     "datenbank zurueck)")
     datei = projekt.ordner / "vor-kaskade-2.sql"
     assert [p.name for p in projekt.ordner.iterdir()] == [datei.name]
@@ -98,7 +99,7 @@ def test_vor_der_kaskade_gesichert_und_genau_zurueckgeholt(projekt, capsys):
     assert werkbank.main(["datenbank", "zurueck"]) == datenbank.EXIT_OK, capsys.readouterr().err
     aus = capsys.readouterr().out
     assert re.match(r"Zurückgespielt: vor-kaskade-2, der Stand vom \d\d\.\d\d\.\d{4} \d\d:\d\d\. Was bis eben darin "
-                    r"stand, liegt daneben: python3 team/werkbank/werkbank\.py datenbank zurueck "
+                    r"stand, liegt daneben: python3? team/werkbank/werkbank\.py datenbank zurueck "
                     r"vor-dem-zurueckspielen-", aus)
     assert sql(ALLES) == vorher
     # ein zweites Mal ohne Namen: wieder die Sicherung vor der Kaskade, nicht die eben entstandene
@@ -270,7 +271,7 @@ def test_die_handabnahme_sagt_dem_berater_was_er_tut(git_repo, monkeypatch, caps
     assert handabnahme.main([], git_repo) == 0
     assert ("Seine Daten von vor der Kaskade sind gesichert (vor-kaskade-1.sql). Fehlt ihm etwas, was vorher da war, "
             "oder steht etwas Falsches darin, schlägst du ihm vor, sie zurückzuholen; erst auf sein ja fährst du "
-            "python3 "
+            f"{kitpfade.PYTHON} "
             "team/werkbank/werkbank.py datenbank zurueck vor-kaskade-1. Was bis dahin darin steht, sichert der Befehl "
             "vorher (Kit-BL-641).") in capsys.readouterr().out
 

@@ -22,6 +22,7 @@ GEPRÜFT
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -514,9 +515,14 @@ def _funktionen(*namen):
     return "\n".join(raus)
 
 
+def _sh(pfad):
+    """Ein Pfad als Wort für bash, auch unter Windows (Git Bash nimmt C:/…)."""
+    return shlex.quote(Path(pfad).as_posix())
+
+
 def _bash(ziel, rumpf, umgebung=None):
     """rumpf mit den Funktionen des Installers für den Selbsttest, wie dort unter set -euo pipefail."""
-    skript = (f"set -euo pipefail\nZIEL={str(ziel)!r}\nKIT={str(ziel / 'kit')!r}\n" + _funktionen(
+    skript = (f"set -euo pipefail\nZIEL={_sh(ziel)}\nKIT={_sh(ziel / 'kit')}\n" + _funktionen(
         "pytest_mitschnitt", "werkbank_mitschnitt", "suite_mitschnitt", "nochmal_einzeln", "verteilt_ordner",
         "verteilt_schalter", "verteilt_satz") + "\n" + rumpf)
     r = subprocess.run(["bash", "-c", skript], check=False, capture_output=True, text=True, encoding="utf-8", cwd=ziel,
@@ -562,7 +568,7 @@ def test_ohne_lokal_kommt_das_plugin_aus_dem_kit(installiert):
     assert (installiert / "log").read_text(encoding="utf-8") == "-q team/tests "
     kit = installiert / "kit" / "geteilt" / "werkbank" / "pytest_plugin"
     shutil.copytree(PLUGIN, kit, ignore=shutil.ignore_patterns("__pycache__"))
-    assert _bash(installiert, "verteilt_ordner").stdout == str(kit)
+    assert Path(_bash(installiert, "verteilt_ordner").stdout) == kit
 
 
 @BASH
@@ -587,12 +593,13 @@ def test_wann_er_sich_verteilt(installiert, tmp_path):
     """Nur mit dem Plugin, mit pytest als Modul, mit xdist und mit mindestens vier Kernen; höchstens acht Prozesse."""
     def schalter(kerne, *aufruf, xdist=True, ordner=PLUGIN):
         falsch = tmp_path / f"py{kerne}{xdist}"
-        falsch.write_text(f"#!/bin/sh\nexec {sys.executable} -c \"import os, sys, types\n"
+        falsch.write_text(f"#!/bin/sh\nexec {_sh(sys.executable)} -c \"import os, sys, types\n"
                           f"os.cpu_count = lambda: {kerne}\nsys.modules['xdist'] = "
-                          f"{'types.ModuleType(chr(120))' if xdist else None}\nexec(sys.argv[1])\" \"$2\"\n")
+                          f"{'types.ModuleType(chr(120))' if xdist else None}\nexec(sys.argv[1])\" \"$2\"\n",
+                          newline="\n")
         falsch.chmod(0o755)
-        aufruf = aufruf or (str(falsch), "-m", "pytest")
-        return _bash(installiert, f"verteilt_schalter {str(ordner)!r} {' '.join(aufruf)} 2>/dev/null; echo \" Exit $?\""
+        aufruf = aufruf or (_sh(falsch), "-m", "pytest")
+        return _bash(installiert, f"verteilt_schalter {_sh(ordner)} {' '.join(aufruf)} 2>/dev/null; echo \" Exit $?\""
                      ).stdout.strip()
     mit = "-p kit_verteilt -n {} --dist loadfile -o tmp_path_retention_policy=failed Exit 0"
     assert schalter(16) == mit.format(8) and schalter(64) == mit.format(8) and schalter(4) == mit.format(2)
@@ -604,8 +611,9 @@ def test_wann_er_sich_verteilt(installiert, tmp_path):
 @XDIST
 @pytest.mark.skipif((os.cpu_count() or 1) < 4, reason="unter vier Kernen verteilt sich nichts")
 def test_beide_suiten_laufen_verteilt_und_zaehlen_richtig(installiert):
-    r = _bash(installiert, f"pytest_mitschnitt \"$ZIEL/kit.log\" {sys.executable} -m pytest -p no:cacheprovider\n"
-                           f"werkbank_mitschnitt \"$ZIEL/wb.log\" {sys.executable} -m pytest -p no:cacheprovider\n")
+    python = _sh(sys.executable)
+    r = _bash(installiert, f"pytest_mitschnitt \"$ZIEL/kit.log\" {python} -m pytest -p no:cacheprovider\n"
+                           f"werkbank_mitschnitt \"$ZIEL/wb.log\" {python} -m pytest -p no:cacheprovider\n")
     assert r.returncode == 0, r.stdout
     assert r.stdout.startswith("  · Die Tests des Kits laufen auf mehrere Prozesse verteilt, ein paar Minuten.\n")
     kit, wb = ((installiert / n).read_text(encoding="utf-8") for n in ("kit.log", "wb.log"))
@@ -618,7 +626,7 @@ def test_beide_suiten_laufen_verteilt_und_zaehlen_richtig(installiert):
 @pytest.mark.skipif((os.cpu_count() or 1) < 4, reason="unter vier Kernen verteilt sich nichts")
 def test_ein_roter_test_bleibt_rot(installiert):
     _schreibe(installiert, "team/tests/test_t1.py", "def test_t1():\n    assert 1 == 2\n")
-    r = _bash(installiert, f"if pytest_mitschnitt \"$ZIEL/log\" {sys.executable} -m pytest -p no:cacheprovider; then "
+    r = _bash(installiert, f"if pytest_mitschnitt \"$ZIEL/log\" {_sh(sys.executable)} -m pytest -p no:cacheprovider; then "
                            "echo GRUEN; else echo ROT; fi")
     log = (installiert / "log").read_text(encoding="utf-8")
     assert r.stdout.endswith("ROT\n") and "1 failed, 2 passed" in log
@@ -632,7 +640,7 @@ def test_ein_roter_test_bleibt_rot(installiert):
 def test_was_nur_unter_last_rot_war_zaehlt_allein(installiert):
     _schreibe(installiert, "team/tests/test_t1.py",
               "import os\n\n\ndef test_t1():\n    assert 'PYTEST_XDIST_WORKER' not in os.environ\n")
-    r = _bash(installiert, f"if pytest_mitschnitt \"$ZIEL/log\" {sys.executable} -m pytest -p no:cacheprovider; then "
+    r = _bash(installiert, f"if pytest_mitschnitt \"$ZIEL/log\" {_sh(sys.executable)} -m pytest -p no:cacheprovider; then "
                            "echo GRUEN; else echo ROT; fi")
     assert r.stdout.endswith("  · Allein grün; das zählt.\nGRUEN\n"), r.stdout
     assert "  · Rot, während mehrere Prozesse zugleich liefen; noch einmal allein: team/tests/test_t1.py\n" in r.stdout
@@ -646,9 +654,10 @@ def test_wann_es_die_zweite_runde_gibt(installiert, tmp_path, code, rote, noch_e
     zeilen = "".join(f"FAILED team/tests/test_t{i}.py::test_x[a b - c] - Error: d.py::e\\n" for i in range(rote))
     falsch = tmp_path / "py"
     falsch.write_text("#!/bin/sh\ncase \"$*\" in -c*) echo 4;; "
-                      f"*kit_verteilt*) printf '{zeilen}'; exit {code};; *) echo \"zweite Runde: $*\";; esac\n")
+                      f"*kit_verteilt*) printf '{zeilen}'; exit {code};; *) echo \"zweite Runde: $*\";; esac\n",
+                      newline="\n")
     falsch.chmod(0o755)
-    r = _bash(installiert, f"if suite_mitschnitt \"$ZIEL/log\" team/tests {falsch} -m pytest; then echo GRUEN; else "
+    r = _bash(installiert, f"if suite_mitschnitt \"$ZIEL/log\" team/tests {_sh(falsch)} -m pytest; then echo GRUEN; else "
                            "echo ROT $?; fi")
     assert ("noch einmal allein" in r.stdout) is noch_einmal, r.stdout
     dateien = " ".join(f"team/tests/test_t{i}.py" for i in range(rote))
@@ -659,9 +668,9 @@ def test_wann_es_die_zweite_runde_gibt(installiert, tmp_path, code, rote, noch_e
 @BASH
 def test_ohne_xdist_sagt_er_was_schneller_waere(installiert, tmp_path):
     falsch = tmp_path / "py"
-    falsch.write_text("#!/bin/sh\ncase \"$1\" in -c) exit 1;; esac\necho \"$@\"\n")
+    falsch.write_text("#!/bin/sh\ncase \"$1\" in -c) exit 1;; esac\necho \"$@\"\n", newline="\n")
     falsch.chmod(0o755)
-    r = _bash(installiert, f"pytest_mitschnitt \"$ZIEL/log\" {falsch} -m pytest")
+    r = _bash(installiert, f"pytest_mitschnitt \"$ZIEL/log\" {_sh(falsch)} -m pytest")
     assert r.stdout == ("  · Die Tests des Kits laufen einer nach dem anderen; schneller mit pytest-xdist (Debian: "
                         "python3-pytest-xdist).\n      -m pytest -q team/tests\n")
 

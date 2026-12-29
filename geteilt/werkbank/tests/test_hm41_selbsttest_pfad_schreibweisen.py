@@ -32,7 +32,8 @@ def test_andere_dateien_bleiben_verschieden(tmp_path):
 @pytest.mark.parametrize("anhang", [".", " ", "...", "::$DATA"])
 def test_messen_lehnt_ab_und_legt_nichts_an(tmp_path, anhang, monkeypatch, capsys):
     echt = tmp_path / "messlauf-k5.jsonl"
-    monkeypatch.setitem(ms.VORGABE, "messlauf", str(echt))
+    werte = {**ms.vorgabe(), "messlauf": str(echt)}
+    monkeypatch.setattr(ms, "vorgabe", lambda: werte)
     stich = tmp_path / "s.json"
     stich.write_text('{"aufgaben": []}', encoding="utf-8")
     code = ms.main(["messen", "--selbsttest", "--stichprobe", str(stich),

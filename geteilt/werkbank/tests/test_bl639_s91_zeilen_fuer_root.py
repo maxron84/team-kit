@@ -17,6 +17,7 @@ WAS HIER GEPRUEFT WIRD
     (5) Das Howto: jede Zeile für MariaDB; die zum Löschen einer Datenbank nimmt an einem Server zum Wegwerfen
         Datenbank und Benutzer weg, und nur diese. Vor apt autoremove warnt es.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -70,11 +71,12 @@ def test_ob_der_server_da_ist(tmp_path, monkeypatch):
     gesucht = []
     monkeypatch.setattr(datenbank.shutil, "which", lambda name, path=None: gesucht.append((name, path)))
     assert datenbank.server_installiert() is False
-    assert gesucht == [("mariadbd", f"{tmp_path}:/usr/sbin:/usr/local/sbin")], "in /usr/sbin sucht er sonst nicht"
+    assert gesucht == [("mariadbd", f"{tmp_path}{os.pathsep}/usr/sbin:/usr/local/sbin")], "in /usr/sbin sucht er sonst nicht"
     monkeypatch.undo()
     monkeypatch.setenv("PATH", str(tmp_path))
-    (tmp_path / "mariadbd").write_text("#!/bin/sh\n", encoding="utf-8")
-    (tmp_path / "mariadbd").chmod(0o755)
+    programm = tmp_path / ("mariadbd.exe" if os.name == "nt" else "mariadbd")
+    programm.write_text("#!/bin/sh\n", encoding="utf-8")
+    programm.chmod(0o755)
     assert datenbank.server_installiert() is True
 
 

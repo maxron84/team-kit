@@ -147,7 +147,8 @@ def test_war_es_das_kit_oder_der_test_empfiehlt_es_frank(projekt, datei, nachric
 # --- (2) welche Fassung gilt ----------------------------------------------------------------------------------------
 
 def test_nur_die_roten_faelle_sind_anders(projekt):
-    assert _lesen(projekt, ANTWORT) == {DATEI: NEU.encode("utf-8")}
+    neu = _lesen(projekt, ANTWORT)  # die Zeilenenden bleiben, wie sie im Projekt sind
+    assert {p: roh.replace(b"\r\n", b"\n") for p, roh in neu.items()} == {DATEI: NEU.encode("utf-8")}
 
 
 def _lesen(projekt, antwort, **mehr):

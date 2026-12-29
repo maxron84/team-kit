@@ -33,7 +33,7 @@ def test_lokal_legt_das_briefing_des_beraters_und_ein_update_laesst_es_stehen(tm
     assert rc == 0, aus
     text = _briefing(ziel)
     assert "{{" not in text, [z for z in text.splitlines() if "{{" in z][:3]
-    for satz in ("python3 team/werkbank/werkbank.py stand", "team/werkbank/werkbank.py fakten <plan>",
+    for satz in (f"{h5a.PY} team/werkbank/werkbank.py stand", "team/werkbank/werkbank.py fakten <plan>",
                  "./kit-melden.sh", "Kit-Meldungen dieser Kaskade:", "## Antworten im Closeout",
                  "`src/` und `tests/` änderst du nie"):
         assert satz in text, satz

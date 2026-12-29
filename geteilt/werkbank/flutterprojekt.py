@@ -41,7 +41,9 @@ from pathlib import Path
 from xml.etree import ElementTree
 from xml.sax.saxutils import quoteattr
 
-BEFEHL = "python3 team/werkbank/flutterprojekt.py"
+import kitpfade
+
+BEFEHL = f"{kitpfade.PYTHON} team/werkbank/flutterprojekt.py"
 CODE = "src"
 ORG = "de.beispiel"  # der Anfang der Kennung auf dem Handy (de.beispiel.meinprojekt)
 SEITE = "https://docs.flutter.dev/install/manual"
@@ -381,4 +383,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    kitpfade.ausgabe_utf8()
     sys.exit(main(sys.argv[1:]))

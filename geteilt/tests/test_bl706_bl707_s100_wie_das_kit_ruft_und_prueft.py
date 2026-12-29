@@ -132,8 +132,9 @@ def _installer(ordner, funktion, davor, danach, eingabe=""):
     quelle = text[anfang:text.index("\n}\n", anfang) + 3]
     skript = (f'set -euo pipefail\ngelb() {{ printf "%s\\n" "$*"; }}\nKIT="{INSTALLER.parents[1]}"\n'
               f'PYTHON="{sys.executable}"\nZIEL="{ordner}"\nTEST_ORDNER=tests/\n{quelle}\n{davor}\n{danach}')
-    return subprocess.run([BASH, "-c", skript], input=eingabe, capture_output=True, text=True, encoding="utf-8",
-                          timeout=30).stdout
+    # als Bytes: Unter Windows käme \n als \r\n an, und Enter wäre keine leere Antwort mehr
+    return subprocess.run([BASH, "-c", skript], input=eingabe.encode("utf-8"), capture_output=True,
+                          timeout=30).stdout.decode("utf-8").replace("\r\n", "\n")
 
 
 @NUR_IM_KIT

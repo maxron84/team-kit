@@ -21,6 +21,7 @@ import pytest
 
 import bau
 import einstellungen
+import kitpfade
 import prozessor
 import protokoll
 import strom
@@ -66,6 +67,7 @@ def _tabelle(watt, fassung=(2, 1)):
     return struct.pack("<HBB36xH78x", 120, *fassung, watt)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="den Zähler des Kernels gibt es nur unter Linux, sein Ordner heißt intel-rapl:0")
 def test_der_zaehler_wenn_ihn_jeder_lesen_darf(tmp_path, monkeypatch):
     zaehlwerk = _rapl(tmp_path, monkeypatch, 5_000_000)
     quelle = prozessor._quelle()
@@ -295,8 +297,8 @@ def test_die_aufstellung_nennt_den_ganzen_rechner(tmp_path, monkeypatch, capsys)
         "für Mainboard, Speicher und Lüfter, dazu 10 % Verlust im Netzteil).\n"
         "Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh "
         "je Stunde, das sind rund 3,5 Cent.\n"
-        "Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: python3 "
-        "team/werkbank/werkbank.py strom 31\n")
+        "Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: "
+        f"{kitpfade.PYTHON} team/werkbank/werkbank.py strom 31\n")
 
 
 def test_ein_gerechneter_prozessor_heisst_so(monkeypatch):

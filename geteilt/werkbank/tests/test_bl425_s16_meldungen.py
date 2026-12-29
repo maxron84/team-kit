@@ -54,6 +54,7 @@ def test_ohne_raute_nennt_die_zeile_den_dateinamen(tmp_path, capsys):
 
 def test_das_modell_meldet_anfrage_lebenszeichen_und_ende(monkeypatch, capsys):
     monkeypatch.setenv("WERKBANK_PULS_S", "0.000001")
+    monkeypatch.setattr(lmrest.time, "monotonic", lmrest.time.perf_counter)  # tickt unter Windows nur alle 16 ms
     with Attrappe() as a:
         lmrest.auftrag(a.url, "attrappe", "Beschreibe das.")
     zeilen = _meldungen(capsys.readouterr().err)
@@ -107,7 +108,7 @@ def test_eine_meldung_bricht_keinen_lauf_ab(tmp_path, monkeypatch):
 
 def test_eine_konsole_ohne_utf8_bekommt_ersatzzeichen(monkeypatch):
     puffer = io.BytesIO()
-    konsole = io.TextIOWrapper(puffer, encoding="ascii", errors="strict")
+    konsole = io.TextIOWrapper(puffer, encoding="ascii", errors="strict", newline="\n")
     monkeypatch.setattr(meldung.sys, "stderr", konsole)
     meldung.info("plan", "grün — fertig")
     konsole.flush()

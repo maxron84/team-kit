@@ -183,7 +183,7 @@ def test_die_handabnahme_einer_seite_nennt_server_und_adresse(git_repo, capsys):
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
     satz = handabnahme.SEITE.format(ordner=kitpfade.produktivcode().rstrip("/"))
-    assert satz in aus and "python3 -m http.server -d src 8000" in satz
+    assert satz in aus and f"{kitpfade.PYTHON} -m http.server -d src 8000" in satz
     assert aus.index("1. Schreib unter") < aus.index(satz) < aus.index("2. Dann fährst du")
     schritte = "## Schritte\n\n```\npython3 -m http.server -d src 8000\n```\n\n```\nhttp://localhost:8000/\n```\n"
     assert handabnahme.schritte_fehler(schritte, git_repo) == []

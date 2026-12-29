@@ -35,6 +35,7 @@ import bashteile
 import bauauftrag
 import dartteile
 import jsteile
+import kitpfade
 import phpteile
 import planer
 import wege
@@ -303,7 +304,7 @@ def test_das_verb_nennt_die_sprachen_den_index_und_eine_karte(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "bash" in r.stdout and "wissen <sprache>" in r.stdout, r.stdout
     r = _wissen(tmp_path, "bash")
-    assert (r.returncode, r.stdout) == (0, _datei("bash", wissen.INDEX)), r.stderr
+    assert (r.returncode, r.stdout) == (0, kitpfade.fuer_hier(_datei("bash", wissen.INDEX))), r.stderr
     for thema in ("quoting", "quoting.md", "QUOTING"):
         r = _wissen(tmp_path, "bash", thema)
         assert (r.returncode, r.stdout) == (0, _datei("bash", "quoting.md")), r.stderr

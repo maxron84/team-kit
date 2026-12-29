@@ -22,6 +22,7 @@ import pytest
 
 import cline_hook
 import consultant
+import kitpfade
 
 HOOK = Path(cline_hook.__file__)
 WURZEL = Path(__file__).resolve().parents[3]
@@ -53,13 +54,13 @@ def test_mit_berater_geht_die_nachricht_weiter():
 def test_ohne_berater_haelt_cline_an_und_nennt_den_befehl():
     assert _hook(_freier_port()) == {
         "cancel": True, "contextModification": "",
-        "errorMessage": "Der Berater läuft nicht. Starte ihn mit python3 team/werkbank/werkbank.py consultant, dann "
-                        "schick die Nachricht noch einmal."}
+        "errorMessage": f"Der Berater läuft nicht. Starte ihn mit {kitpfade.PYTHON} team/werkbank/werkbank.py "
+                        "consultant, dann schick die Nachricht noch einmal."}
 
 
 def test_port_und_befehl_sind_die_des_beraters():
     assert cline_hook.PORT == consultant.PORT
-    assert cline_hook.BEFEHL == "python3 team/werkbank/werkbank.py consultant"
+    assert cline_hook.BEFEHL == f"{kitpfade.PYTHON} team/werkbank/werkbank.py consultant"
 
 
 def test_der_installer_legt_die_hooks_ab_und_laesst_fremde_stehen(tmp_path):

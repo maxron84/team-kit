@@ -162,7 +162,8 @@ pwsh -File $HOME\Projects\team-kit\pwsh\install.ps1 $HOME\Projects\NAME -Update;
 ```
 
 Auch das Update fährt den Selbsttest (Abschnitt 2), mit `pytest-xdist` in etwa
-zwei Minuten, bei einer App in Flutter in gut dreien. Brichst du ihn mit Strg+C
+zwei Minuten, bei einer App in Flutter in gut dreien; unter Windows dauert er
+länger. Brichst du ihn mit Strg+C
 ab, ist das Update trotzdem vollständig; nur die Probe fehlt. Am Ende nennt der
 Installer zwei `git -C`-Zeilen für den Commit, genau mit den Dateien des
 Updates; führ sie aus.
@@ -216,7 +217,7 @@ Zum ersten Mal hier? Unter der Tabelle steht der Weg Schritt für Schritt.
 | VSCodium mit der Erweiterung Cline | – |
 | Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
 | `pytest`: Damit laufen alle Tests, in jeder Sprache | `python3 -m pytest --version` |
-| Freiwillig, unter Linux: `pytest-xdist` (das Paket `python3-pytest-xdist` von Debian). Damit dauert der Selbsttest bei Einrichtung und Update etwa zwei Minuten, bei einer App in Flutter gut drei, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts |
+| Freiwillig: `pytest-xdist` (unter Debian das Paket `python3-pytest-xdist`, unter Windows `python -m pip install pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update unter Linux etwa zwei Minuten, bei einer App in Flutter gut drei, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts, unter Windows `python -c "import xdist"` |
 | Das Kit unter `~/Projects/team-kit` | `ls ~/Projects/team-kit` |
 | Git kennt deinen Namen | `git config --global user.name` zeigt ihn |
 
@@ -381,11 +382,11 @@ Er trägt alles in `AGENTS.md`, `werkbank.toml` und `team.config.sh` (unter
 Windows `team.config.ps1`) ein, fährt einen Selbsttest und committet die
 Einrichtung selbst. Am Ende steht „✓ Committet“ und der Befehl für den Berater
 (Abschnitt 5). Der Selbsttest prüft das Kit mit seinen eigenen Tests, mehreren
-tausend; du siehst den Fortschritt. Unter Linux mit `pytest-xdist` (Abschnitt 0)
+tausend; du siehst den Fortschritt. Mit `pytest-xdist` (Abschnitt 0)
 laufen sie auf bis zu acht Prozesse verteilt, höchstens auf der Hälfte der
-Kerne, damit du am Rechner weiterarbeiten kannst. Das dauert etwa
+Kerne, damit du am Rechner weiterarbeiten kannst. Das dauert unter Linux etwa
 zwei Minuten, bei einer App in Flutter gut drei, denn dort bedient das Kit zur
-Probe echte kleine Apps; davor steht „Die Tests des Kits laufen auf mehrere
+Probe echte kleine Apps, unter Windows länger. Davor steht „Die Tests des Kits laufen auf mehrere
 Prozesse verteilt“. Tests für eine andere Sprache als deine überspringt es
 („skipped“). War ein Test nur rot, weil der Rechner gerade voll ausgelastet war,
 fährt der Installer ihn gleich noch einmal allein („Allein grün; das zählt.“);

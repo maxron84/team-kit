@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+import aushaertung
 import handabnahme
 import stand
 
@@ -119,7 +120,7 @@ def test_vor_der_buchung_sagt_schritt_4_was_danach_kommt(git_repo, capsys):
     assert ("(Kit-BL-459). Danach die Handabnahme (Schritt 5): Der Mensch probiert aus, was gebaut ist (Kit-BL-487). "
             "Bevor die nächste beginnt") in schritt, schritt
     assert schritt.endswith(stand.OFFEN_VORLEGEN), schritt
-    assert "Befehl für den Menschen, wörtlich: ./team-status.sh --rollen-abschluss 1 produkt" in aus, aus
+    assert f"Befehl für den Menschen, wörtlich: {aushaertung.befehl_buchen(1, 'produkt')}" in aus, aus
 
 
 def test_ohne_aenderung_am_produktivcode_keine_handabnahme(git_repo, capsys):
@@ -252,7 +253,7 @@ def test_hat_die_naechste_noch_nichts_gebaut_wartet_sie(git_repo, capsys):
     _wartet(aus)
     _schreibe(git_repo, "plans/team-kaskade-2-frage.md", "# Kaskade 2 — Frage\n\n## Stufe 1 — Frage\n")
     _schreibe(git_repo, "plans/team-kaskade-2-frage/sequenz.md", "# Sequenz\n")
-    _schreibe(git_repo, "plans/team-kaskade-2-frage/sequenz.sh", "echo sequenz\n")
+    _schreibe(git_repo, f"plans/team-kaskade-2-frage/{aushaertung.skriptname()}", "echo sequenz\n")
     _commit(git_repo, "docs(plan): Plan Kaskade 2")
     _wartet(_stand(git_repo, capsys))  # Plan und Sequenz liegen, keine Stufe ist gebaut
     _antworten(git_repo, 1, "A")

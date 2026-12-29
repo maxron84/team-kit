@@ -29,6 +29,7 @@ import aenderung
 import bau
 import guete
 import handabnahme
+import kitpfade
 import lmzeiten
 import planer
 import selbstpruefung
@@ -130,7 +131,7 @@ def test_die_handabnahme_warnt_vor_einem_einstieg_ohne_startblock(git_repo, caps
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
     assert ("Achtung (Kit-BL-544): src/liga.py hat main, aber keinen Startblock (if __name__ == \"__main__\":); "
-            "`python3 <datei>` tut darum nichts.") in aus, aus
+            f"`{kitpfade.PYTHON} <datei>` tut darum nichts.") in aus, aus
     _schreibe(git_repo, "src/liga.py", ALT + MAIN + START)
     _commit(git_repo, "fix: Startblock")
     assert handabnahme.ohne_start(git_repo, ["src/liga.py"]) == []

@@ -41,6 +41,6 @@ hwinfo = ""
 
 # benchmark: Strompreis in Euro je kWh. Er gilt fuer werkbank.py strom
 # (was das Projekt gekostet hat) und fuer benchmark; gemessen wird nur die
-# Karte. Setzen mit: python3 team/werkbank/werkbank.py strom 31,5 (Cent)
+# Karte. Setzen mit: werkbank.py strom 31,5 (Cent)
 [benchmark]
 strompreis = 0.35

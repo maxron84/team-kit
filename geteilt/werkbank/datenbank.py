@@ -50,6 +50,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import kitpfade
 import strom
 import wege
 
@@ -59,7 +60,7 @@ SOCKETS = ("/run/mysqld/mysqld.sock", "/var/run/mysqld/mysqld.sock", "/var/lib/m
 EXIT_OK, EXIT_AUFRUF, EXIT_FEHLT, EXIT_EINSTELLUNGEN, EXIT_AN_DICH = 0, 2, 3, 5, 46
 PAKETE = "apt install -y mariadb-server php-mysql"
 ANSCHALTEN = "systemctl enable --now mariadb"
-BEFEHL = "python3 team/werkbank/werkbank.py datenbank"
+BEFEHL = f"{kitpfade.PYTHON} team/werkbank/werkbank.py datenbank"
 # Die Gruppen, die unter Debian und Ubuntu (sudo), Fedora und Arch (wheel) sowie älteren Ubuntu (admin) sudo erlauben.
 ADMIN_GRUPPEN = ("sudo", "wheel", "admin")
 AUFRUF = "Aufruf: werkbank.py datenbank [sichern | zurueck [<Name>]] (im Ordner eines Projekts in PHP)"

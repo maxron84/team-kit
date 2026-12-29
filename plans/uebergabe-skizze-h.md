@@ -1134,6 +1134,23 @@ Dank für deinen Einsatz.“
 Die Ausnahmen der Nacht sind vorbei: Das Team mit Claude Code ändert sich wieder nur auf ausdrückliche Anweisung. Als
 Nächstes kommt PowerShell auf der Windows-Maschine (`BL-387`, `BL-636`).
 
+### S108: Der Nachweis unter Windows
+
+`BL-735` bis `BL-738`, alle im Archiv; gebaut auf der Windows-Maschine. 74 Punkte lagen in
+[`windows-nachweis.md`](windows-nachweis.md), der älteste aus Welle S1. Was davon belegt ist, steht dort je Punkt.
+
+**Was sich zeigte.** In PowerShell selbst, dem Teil, den die Linux-Maschine blind schreibt, war kein Fehler: Die
+Suite des Kits war bis auf neun Annahmen ihrer eigenen Tests grün. Die Funde lagen in Python, im local kit, das
+unter Windows noch nie jemand geprüft hatte.
+
+**Fallen für Tests**, die auch unter Windows laufen sollen; gesammelt stehen sie in `windows-nachweis.md` unter
+**Nach dem Lauf**: ein Rohr fasst dort 4096 Byte, `text=True` macht aus `\n` beim Tippen `\r\n`, Git Bash nennt
+Ordner `/c/…` und löst ein `*` im Argument selbst auf, und `write_text` schreibt CRLF.
+
+**Bewusst so.** Die Bahn bash behält `python3` in `aushaertung.py` und `frankfix.zeile`: Diese Zeilen gibt es nur
+unter Linux. Auf der Maschine fehlen Node, PHP, Flutter, `ruff` und `shellcheck`; was sie braucht, bleibt offen, bis
+der Owner entscheidet, ob sie dorthin sollen.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

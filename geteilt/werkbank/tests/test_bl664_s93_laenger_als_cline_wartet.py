@@ -122,7 +122,8 @@ def test_ein_lauf_ohne_ergebnis_sagt_es(ort, monkeypatch):
 
 @pytest.mark.parametrize("lauf, lebt", [
     ({}, False), ({"beginn": 0, "pid": os.getpid()}, False), ({"beginn": time.time() + 60, "pid": os.getpid()}, True),
-    ({"beginn": time.time() + 60}, os.name == "nt"), ({"beginn": time.time() + 60, "pid": 2 ** 40}, os.name == "nt"),
+    ({"beginn": time.time() + 60}, False), ({"beginn": time.time() + 60, "pid": 2 ** 40}, False),
+    ({"beginn": time.time() + 60, "pid": "keine"}, False),
 ])
 def test_wer_noch_lebt(lauf, lebt):
     assert langlauf._lebt(lauf) is lebt

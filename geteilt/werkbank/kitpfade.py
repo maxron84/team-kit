@@ -25,11 +25,29 @@ Dazu die Daten der Maschine, nie im Repo (Welle S5d): WERKBANK_HEIM, Vorgabe
 Benchmarks und die Arbeitsordner des Messstands.
 """
 import os
+import re
+import sys
 from pathlib import Path
 
+# So ruft der Mensch Python auf. Unter Windows ist python3 nur ein Platzhalter, der den Store öffnet (Kit-BL-737).
+PYTHON = "python" if os.name == "nt" else "python3"
 VORGABE = {"TEAM_PRODUKTIVCODE": "src", "TEAM_TEST_ORDNER": "tests", "TEAM_PLAN_ORDNER": "plans"}
 VARIABLEN = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE",
              "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")
+
+
+def fuer_hier(text):
+    """Eine Karte oder ein Satz mit dem Namen von Python auf dieser Maschine (Kit-BL-737): Geschrieben steht dort
+    python3."""
+    return re.sub(r"\bpython3(?= )", PYTHON, text)
+
+
+def ausgabe_utf8():
+    """stdout und stderr in UTF-8 wie bei den Werkzeugen in team/tools (Kit-BL-133): In eine Pipe oder Datei schreibt
+    Python unter Windows sonst cp1252, und programmstufe.py, langlauf.py, guete.py, der Vermittler und Cline lesen
+    UTF-8 (Kit-BL-736)."""
+    for ausgabe in (sys.stdout, sys.stderr):
+        ausgabe.reconfigure(encoding="utf-8", errors="replace")
 
 
 def ohne_projekt(umgebung):

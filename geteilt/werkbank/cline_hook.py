@@ -58,7 +58,7 @@ import time
 from pathlib import Path
 
 PORT = 1235
-BEFEHL = "python3 team/werkbank/werkbank.py consultant"
+BEFEHL = ("python" if os.name == "nt" else "python3") + " team/werkbank/werkbank.py consultant"  # Kit-BL-737
 MELDUNG = f"Der Berater läuft nicht. Starte ihn mit {BEFEHL}, dann schick die Nachricht noch einmal."
 MELDUNG_ENDE = ("Der Berater ist gleich wieder ausgegangen; der Grund steht im Terminal des Projekts. Danach schick "
                 "die Nachricht noch einmal.")
@@ -299,4 +299,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for ausgabe in (sys.stdout, sys.stderr):  # Cline liest UTF-8, Python schreibt unter Windows sonst cp1252
+        ausgabe.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

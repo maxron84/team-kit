@@ -2910,7 +2910,10 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
 
 # Welle S47 (Kit-BL-496, Kit-BL-500); seit Welle S90 eine zweite, wenn die erste etwas anderes rot ließ (Kit-BL-634)
 VORAB_RUNDEN = 2
-_FLUECHTIG = re.compile(r"0x[0-9a-f]+|(?<=127\.0\.0\.1:)\d+|/tmp/\S+")  # was in derselben Meldung je Lauf anders ist
+# Was in derselben Meldung je Lauf anders ist. Unter Windows stehen Adressen in Großbuchstaben, und Temp liegt im
+# Profil des Menschen (Kit-BL-736): Ohne das hielt der Plan denselben Fehler für einen neuen und fragte noch einmal.
+_FLUECHTIG = re.compile(r"0x[0-9a-fA-F]+|(?<=127\.0\.0\.1:)\d+|/tmp/\S+"
+                        r"|[A-Za-z]:[\\/]+(?:[^\\/|'\"\n]+[\\/]+)*?(?:[Tt]emp|TEMP|tmp)[\\/]+\S+")
 VORAB_KERN = 500
 GEAENDERT = ("Mit Absicht heißt: Die Schnittstelle des Auftrags verlangt genau die Änderung, die der rote Fall prüft. "
              "Sonst gilt, was er prüft, weiter: Dann nennt die Schnittstelle in einem Satz, was bleibt, und die "

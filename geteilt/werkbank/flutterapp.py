@@ -57,10 +57,11 @@ from pathlib import Path
 import datenbank
 import flutterprojekt
 import handyrahmen
+import kitpfade
 import wege
 
 EXIT_OK, EXIT_STARTET_NICHT, EXIT_AUFRUF, EXIT_FEHLT, EXIT_AN_DICH = 0, 1, 2, 3, 46
-BEFEHL = "python3 team/werkbank/werkbank.py"
+BEFEHL = f"{kitpfade.PYTHON} team/werkbank/werkbank.py"
 SCHALTER = ("--web", "--breit", "--ohne-browser")
 START = "src/main.dart"
 HOST = "127.0.0.1"

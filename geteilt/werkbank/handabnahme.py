@@ -69,11 +69,11 @@ ALLES = ("Seine Antwort ist alles, was er dir seit der Vorlage dazu schreibt: Sa
          "Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510).")
 # Welle S50 (Kit-BL-511): Schritt 1 rief ein Skript mit ./ auf, das nicht ausführbar ist; der Mensch sah „Permission
 # denied“, und die Prüfung der Schritte hatte gesagt, sie passten.
-SO_STARTEN = {".sh": "bash", ".py": "python3"}
+SO_STARTEN = {".sh": "bash", ".py": kitpfade.PYTHON}
 # Welle S75d (Kit-BL-395): Ein Programm in JavaScript ist eine Seite im Browser. Ihre Module lädt der Browser nur über
 # einen Server; per Doppelklick (file://) bliebe die Seite leer.
 SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 startet im Ordner des Projekts den kleinen "
-         "Server: python3 -m http.server -d {ordner} 8000 (das Terminal bleibt dabei offen, Strg+C beendet ihn). "
+         "Server: " + kitpfade.PYTHON + " -m http.server -d {ordner} 8000 (das Terminal bleibt dabei offen, Strg+C beendet ihn). "
          "Schritt 2 öffnet http://localhost:8000/ im Browser; per Doppelklick auf die Datei lädt die Seite ihre "
          "Module nicht. Jeder weitere Schritt ist, was er auf der Seite tut, etwa ein Klick, in einem Satz, und was "
          "er dann sehen soll; dafür braucht es keinen Codeblock. Was die Seite zeigt, darf er dir als Bildschirmfoto "
@@ -112,7 +112,7 @@ SEITE_PHP = ("   Das Programm sind Seiten in PHP (Stack php). Schritt 1 startet 
              "öffnet http://localhost:8000/ im Browser. Jeder weitere Schritt ist, was er auf der Seite tut, etwa ein "
              "Formular ausfüllen und abschicken, in einem Satz, und was er dann sehen soll; dafür braucht es keinen "
              "Codeblock. Die Daten liegen in seiner Datenbank in MariaDB (die Datei einstellungen.ini im Ordner des "
-             "Projekts). Fehlt die Datei, steht vor Schritt 1 der Befehl python3 team/werkbank/werkbank.py datenbank: "
+             "Projekts). Fehlt die Datei, steht vor Schritt 1 der Befehl " + datenbank.BEFEHL + ": "
              "Er fährt ihn einmal in seinem eigenen Terminal im Ordner des Projekts; der Befehl schreibt "
              "einstellungen.ini und zeigt ihm die eine Zeile, die er selbst als root tippt (Kit-BL-602, Kit-BL-603). "
              "Du fährst nichts davon selbst, nie sudo oder su, und legst die Datei nie selbst an. Was die Seite zeigt, darf er dir als Bildschirmfoto "
@@ -122,7 +122,7 @@ SEITE_PHP = ("   Das Programm sind Seiten in PHP (Stack php). Schritt 1 startet 
 # Welle S92 (Kit-BL-396): Eine App in Flutter startet werkbank.py app (flutterapp.py) auf dem virtuellen Handy, wenn
 # eins läuft, sonst im Browser, dort immer unter derselben Adresse: Nur so findet sie nach einem Neustart, was sie
 # gespeichert hat. flutter run fragte dagegen nach einem Gerät und nähme jedes Mal eine andere Adresse.
-APP_START = "python3 team/werkbank/werkbank.py app"
+APP_START = f"{kitpfade.PYTHON} team/werkbank/werkbank.py app"
 SEITE_FLUTTER = ("   Das Programm ist eine App in Flutter. Schritt 1 startet sie im Ordner des Projekts: {start}. Sie "
                  "öffnet sich im Browser, dort so breit wie auf einem Handy, oder auf dem virtuellen Handy, wenn eins "
                  "läuft; der Start dauert etwa eine halbe Minute, das Terminal bleibt dabei offen, Strg+C beendet sie. "
@@ -615,7 +615,7 @@ def main(werte=None, wurzel=None):
     kaputt = ohne_start(wurzel, [*dateien, *aufgerufen(_lesen(ziel))])  # Welle S61 (Kit-BL-544)
     if kaputt:
         print(f"Achtung (Kit-BL-544): {', '.join(kaputt)} hat main, aber keinen Startblock "
-              "(if __name__ == \"__main__\":); `python3 <datei>` tut darum nichts. Leg ihm so keine Schritte vor: Sag "
+              f"(if __name__ == \"__main__\":); `{kitpfade.PYTHON} <datei>` tut darum nichts. Leg ihm so keine Schritte vor: Sag "
               "ihm in einem Satz, was fehlt, und schlag als A vor, dass die nächste Kaskade den Startblock nachträgt; "
               "dann schreibst du unter „Antwort:“ B mit diesem Satz.")
     if not passt:

@@ -210,6 +210,6 @@ def test_das_beispiel_in_javascript_weist_den_tag_ab(tmp_path):
 def test_der_rat_für_bash_stimmt():
     def scheitert(tag):
         return subprocess.run(["date", "-d", tag, "+%F"], capture_output=True, check=False).returncode != 0
-    if subprocess.run(["date", "-d", "2026-12-24", "+%F"], capture_output=True, check=False).returncode:
-        pytest.skip("dieses date kennt -d nicht")
+    if shutil.which("date") is None or scheitert("2026-12-24"):
+        pytest.skip("kein date, oder es kennt -d nicht")
     assert scheitert("2026-02-31") and scheitert("12.08.2026") and not scheitert("2026-8-2")

@@ -79,7 +79,7 @@ def neben(plan, name):
 
 def aufruf():
     """Der Aufruf der Stütze aus der Wurzel: python3 <werkbank.py> fakten."""
-    return f"python3 {bau._aufruf(WURZEL)} fakten"
+    return f"{kitpfade.PYTHON} {bau._aufruf(WURZEL)} fakten"
 
 
 def git(*args):
@@ -1037,4 +1037,5 @@ def main(argv=None, wurzel=None):
 
 
 if __name__ == "__main__":
+    kitpfade.ausgabe_utf8()
     sys.exit(main())

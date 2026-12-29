@@ -620,7 +620,8 @@ def main(argv=None):
         print("dartguete: ohne den Prüfer von Dart, " + re.sub(r":(?=\d)", " ", " ".join(str(e).split())),
               file=sys.stderr)
     for name, (pfad, inhalt) in dateien.items():
-        eigene = [(1, *b) for b in befunde(inhalt.decode("utf-8-sig", "replace"), paket, pfad)]
+        text = inhalt.decode("utf-8-sig", "replace").replace("\r\n", "\n")  # Kit-BL-736: wie in befunde gezählt
+        eigene = [(1, *b) for b in befunde(text, paket, pfad)]
         # Mit dem alten Material neben dem neuen ist jeder Name doppelt: ein Befund statt hundert
         doppelt = any(b[3] == "DART01" for b in eigene)
         fremde = [f for f in funde.get(name, []) if not (doppelt and f[3] == "ambiguous_import")]
@@ -631,4 +632,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    kitpfade.ausgabe_utf8()
     sys.exit(main())

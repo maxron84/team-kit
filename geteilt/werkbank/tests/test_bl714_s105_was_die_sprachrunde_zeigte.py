@@ -237,6 +237,7 @@ def test_die_karte_nennt_dem_berater_das_praefix_des_projekts(tmp_path, capsys, 
 
 # --- (5) Bash: eine Zeile für root, wo der Mensch kein sudo hat -------------------------------------------------------
 
+@pytest.mark.skipif(os.name == "nt", reason="sudo und su gibt es unter Windows nicht; der Satz fehlt dort mit Absicht")
 @pytest.mark.parametrize("werte", [["bash"], ["bash", "geruest"], ["bash", "eingaben"]])
 def test_ohne_sudo_steht_es_vorn(tmp_path, capsys, monkeypatch, werte):
     """Der Berater schrieb `sudo systemctl restart …` in den Auftrag, auf einem Rechner ohne sudo; die Karte kopieren
@@ -346,8 +347,11 @@ def test_auch_mit_dem_echten_shellcheck(tmp_path, monkeypatch):
 # --- (8) Bash: der Test einer Funktion mit Argumenten -----------------------------------------------------------------
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash fehlt auf dieser Maschine")
-def test_die_karte_ruft_eine_funktion_mit_argumenten(tmp_path):
+def test_die_karte_ruft_eine_funktion_mit_argumenten(tmp_path, monkeypatch):
     """Das Beispiel kannte keine; der Test baute sich "${i + 1}" und endete mit bad substitution, zwei Runden lang."""
+    if os.name == "nt":  # ruft ein Programm aus Windows die Git Bash, löst sie ein * im Argument vor dem Start auf
+        (tmp_path / "leer").mkdir()
+        monkeypatch.chdir(tmp_path / "leer")
     karte = (wissen.ORDNER / "bash" / "tests.md").read_text(encoding="utf-8")
     code = re.search(r"def _funktion\(.*?\n\n", karte, re.S).group()
     raum = {"os": os, "subprocess": subprocess, "SKRIPT": tmp_path / "a b.sh"}

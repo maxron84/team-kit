@@ -138,7 +138,7 @@ def test_ein_zaun_gehoert_zu_seinem_punkt(lies):
 def test_ein_auftrag_mit_den_zeilenenden_von_windows(lies):
     vorher = lies(UEBERSCHRIFTEN)
     pfad = lies.wurzel / PLAN
-    pfad.write_bytes(pfad.read_bytes().replace(b"\n", b"\r\n"))
+    pfad.write_bytes(pfad.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     assert zusagen._punkte(lies.wurzel, PLAN, [], [SEITE]) == vorher and zusagen.im_ganzen(lies.wurzel, PLAN) == SATZ
 
 

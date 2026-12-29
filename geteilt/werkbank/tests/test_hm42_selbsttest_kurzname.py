@@ -45,7 +45,8 @@ def test_andere_datei_bleibt_verschieden(tmp_path):
 def test_messen_lehnt_kurznamen_ab_und_laesst_datei_unveraendert(tmp_path, monkeypatch, capsys):
     echt, kurz = _echte_datei(tmp_path)
     vorher = echt.read_bytes()
-    monkeypatch.setitem(ms.VORGABE, "messlauf", str(echt))
+    werte = {**ms.vorgabe(), "messlauf": str(echt)}
+    monkeypatch.setattr(ms, "vorgabe", lambda: werte)
     stich = tmp_path / "s.json"
     stich.write_text('{"aufgaben": []}', encoding="utf-8")
     code = ms.main(["messen", "--selbsttest", "--stichprobe", str(stich),

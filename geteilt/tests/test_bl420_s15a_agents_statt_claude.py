@@ -45,7 +45,7 @@ def test_lokal_legt_agents_md_statt_claude_md_an(tmp_path):
     # Welle S56 (Kit-BL-421, Kit-BL-531): Mit --lokal endet der Installer kurz, ohne die Schritte fuer Claude Code;
     # ohne Zweck nennt er AGENTS.md mit dem Befehl, sie zu oeffnen.
     schluss = aus.split("Fertig — ")[-1]
-    assert f'codium "{ziel}/AGENTS.md"' in schluss and "CLAUDE.md" not in schluss, aus
+    assert f'codium "{h5a.bash_pfad(ziel)}/AGENTS.md"' in schluss and "CLAUDE.md" not in schluss, aus
 
 
 def test_ohne_lokal_bleibt_es_bei_claude_md(tmp_path):
@@ -54,7 +54,7 @@ def test_ohne_lokal_bleibt_es_bei_claude_md(tmp_path):
     rc, aus = h5a._installiere(ziel)
     assert rc == 0, aus
     assert (ziel / "CLAUDE.md").is_file() and not (ziel / "AGENTS.md").exists()
-    assert f'$EDITOR "{ziel}/CLAUDE.md"' in aus, aus
+    assert f'$EDITOR "{h5a.bash_pfad(ziel)}/CLAUDE.md"' in aus, aus
 
 
 # --- (2) das Update ---------------------------------------------------------------------------------------------------

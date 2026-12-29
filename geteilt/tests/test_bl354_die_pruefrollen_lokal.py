@@ -91,6 +91,7 @@ GITIGNORE = (".team-logs/\n.ralph-logs/\n.ralph-state\n.ralph-plan\n.harry-state
              ".attrappe-*\n.cli-lief\n")
 
 ATTRAPPE = r'''import json, os, re, subprocess, sys
+sys.stdout.reconfigure(encoding="utf-8")  # wie werkbank.py: Unter Windows ginge sonst cp1252 in die Pipe
 rolle, art, args = sys.argv[1], sys.argv[-1], sys.argv[2:-1]
 with open(f".attrappe-{rolle}", "a", encoding="utf-8") as fh:
     fh.write(" ".join(args) + "\n")

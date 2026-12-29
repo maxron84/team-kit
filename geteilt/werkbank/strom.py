@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import einstellungen
+import kitpfade
 import prozessor
 
 SCHALTER = "WERKBANK_STROMZAEHLER"  # leer: Karte und Prozessor; aus: keine Messung; sonst eine Datei (Tests): in der
@@ -498,8 +499,8 @@ def aufstellung(wurzel, preis):
                     "nicht, oder das Modell läuft auf einem anderen Rechner.")
     text.append("Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob "
                 f"{_komma(WARTEN_KW, 1)} kWh je Stunde, das sind rund {kosten_text(WARTEN_KW * 1000, preis)}.")
-    text.append("Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: python3 "
-                "team/werkbank/werkbank.py strom 31")
+    text.append("Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: "
+                f"{kitpfade.PYTHON} team/werkbank/werkbank.py strom 31")
     return "\n".join(text)
 
 

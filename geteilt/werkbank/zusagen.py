@@ -195,7 +195,7 @@ def widerspricht(wurzel, hm):
 
 
 def verwerfen_befehl(hm):
-    return f"python3 team/werkbank/werkbank.py frankfix --verwerfen {hm}"
+    return f"{kitpfade.PYTHON} team/werkbank/werkbank.py frankfix --verwerfen {hm}"
 
 
 def hinweis(wurzel, hm):

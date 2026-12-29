@@ -19,6 +19,7 @@ GEPRÜFT
         geändert gilt, im Halt und im Briefing.
 """
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -296,6 +297,7 @@ def test_die_karte_nennt_das_und_im_ersatz():
     assert "fallen.md" in [k.datei for k, _ in gewaehlt]
 
 
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash fehlt")
 def test_die_karte_hat_recht():
     ersetzt = subprocess.run(["bash", "-c", 'w="a%26b"; amp="&"; printf "%s %s %s" "${w//%26/\\&}" '
                               '"${w//%26/"&"}" "${w//%26/$amp}"'], capture_output=True, text=True, check=True)

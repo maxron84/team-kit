@@ -732,6 +732,52 @@ function Melde-VeraltetenRegeltext {
     Gelb "  sie ist — dort ist das Nennen beider Bahnen die Aufgabe."
 }
 
+# Kit-BL-623 und Kit-BL-685 (Wellen S89 und S99), auf dieser Bahn seit Welle
+# S108: Beide Suiten laufen auf mehrere Prozesse verteilt, wenn pytest-xdist da
+# ist; gemessen am 2026-12-29 ergeben sie unter Windows dasselbe wie einer nach
+# dem anderen. Die Regeln sind die aus install.sh: ein eigenes Plugin
+# (kit_verteilt.py, im Projekt mit -Lokal, sonst aus dem Kit), die Haelfte der
+# Kerne, hoechstens acht Prozesse. Keine Schalter heisst einer nach dem anderen:
+# ohne xdist, ohne das Plugin, ohne pytest als Modul oder mit weniger als vier
+# Kernen.
+function Verteilt-Ordner {
+    $imProjekt = Join-Path $Ziel 'team\werkbank\pytest_plugin'
+    if (Test-Path -LiteralPath $imProjekt -PathType Container) { return $imProjekt }
+    return (Join-Path $KIT 'geteilt\werkbank\pytest_plugin')
+}
+
+function Verteilt-Schalter {
+    param([hashtable]$Pt)
+    if (@($Pt.Vorab)[0] -ne '-m') { return }
+    if (-not (Test-Path -LiteralPath (Join-Path (Verteilt-Ordner) 'kit_verteilt.py') -PathType Leaf)) { return }
+    $n = $null
+    try { $n = & $Pt.Befehl -c 'import os, xdist; print(min(8, (os.cpu_count() or 1) // 2))' 2>$null } catch { return }
+    if ($LASTEXITCODE -ne 0 -or "$n" -notmatch '^\s*(\d+)\s*$' -or [int]$Matches[1] -lt 2) { return }
+    '-p', 'kit_verteilt', '-n', $Matches[1], '--dist', 'loadfile', '-o', 'tmp_path_retention_policy=failed'
+}
+
+function Nochmal-Einzeln {
+    <#
+      Zum Urteil zaehlt, was einer nach dem anderen ergibt: Hoechstens fuenf rote
+      Testdateien laufen noch einmal, allein; was dann noch rot ist, ist rot.
+      Mehr rote Dateien sind keine Frage der Last. Rueckgabe: $true, wenn sie
+      allein gruen sind.
+    #>
+    param([hashtable]$Pt, [string]$Log)
+    if (-not (Test-Path -LiteralPath $Log -PathType Leaf)) { return $false }  # ohne eine Zeile legt Tee-Object keins an
+    $dateien = @(Select-String -LiteralPath $Log -CaseSensitive -Pattern '^(?:FAILED|ERROR) (team/[^:]+\.py)(?:::.*| - .*)?$' |
+                 ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+    if ($dateien.Count -lt 1 -or $dateien.Count -gt 5) { return $false }
+    Write-Host "  · Rot, während mehrere Prozesse zugleich liefen; noch einmal allein: $($dateien -join ' ')"
+    $vorab = @($Pt.Vorab)
+    & $Pt.Befehl @vorab -q @dateien 2>&1 |
+        Tee-Object -FilePath $Log -Append |
+        ForEach-Object { Write-Host "      $_" }
+    if ($LASTEXITCODE -ne 0) { return $false }
+    Write-Host '  · Allein grün; das zählt.'
+    return $true
+}
+
 function Pytest-Mitschnitt {
     <#
       Faehrt die Regressionssuite und zeigt sie GLEICHZEITIG auf dem Bildschirm
@@ -739,9 +785,9 @@ function Pytest-Mitschnitt {
 
       Vorher ging alles nur ins Log (`*> $log`). Der Bildschirm zeigte dann
       "Selbsttest" und danach minutenlang nichts — im Feld sah das aus wie ein
-      Haenger und war keiner: Die Suite lief, nur stumm. Einbahnig sind das rund
-      drei bis vier Minuten, zweibahnig rund zwanzig. Wer das nicht weiss, bricht
-      ab und haelt einen gesunden Installer fuer kaputt.
+      Haenger und war keiner: Die Suite lief, nur stumm. Einer nach dem anderen
+      sind das einbahnig rund drei bis vier Minuten, zweibahnig rund zwanzig. Wer
+      das nicht weiss, bricht ab und haelt einen gesunden Installer fuer kaputt.
 
       Zwei Feinheiten, ohne die es nur halb wirkt:
 
@@ -767,17 +813,34 @@ function Pytest-Mitschnitt {
     # Abbruch statt einer Ausgabe. Die Zuweisung gilt nur in dieser Funktion.
     $ErrorActionPreference = 'Continue'
 
+    $vorab = @($Pt.Vorab)
+    $verteilt = @(Verteilt-Schalter $Pt)
+    if ($Ordner -eq 'team/tests') {
+        if ($verteilt.Count) { Write-Host '  · Die Tests des Kits laufen auf mehrere Prozesse verteilt, ein paar Minuten.' }
+        else { Write-Host '  · Die Tests des Kits laufen einer nach dem anderen; schneller mit pytest-xdist (python -m pip install pytest-xdist).' }
+    }
     $gemerktPuffer = $env:PYTHONUNBUFFERED
+    $gemerktPfad = $env:PYTHONPATH
     $env:PYTHONUNBUFFERED = '1'
     try {
-        $vorab = $Pt.Vorab
-        & $Pt.Befehl @vorab -q $Ordner 2>&1 |
+        if ($verteilt.Count) {
+            $env:PYTHONPATH = @((Verteilt-Ordner), $gemerktPfad | Where-Object { $_ }) -join [System.IO.Path]::PathSeparator
+        }
+        & $Pt.Befehl @vorab @verteilt -q $Ordner 2>&1 |
             Tee-Object -FilePath $Log |
             ForEach-Object { Write-Host "      $_" }
-        return $LASTEXITCODE
+        $rc = $LASTEXITCODE
+        if ($verteilt.Count -and $rc -eq 1) {
+            if ($null -eq $gemerktPfad) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+            else { $env:PYTHONPATH = $gemerktPfad }
+            if (Nochmal-Einzeln -Pt $Pt -Log $Log) { $rc = 0 }
+        }
+        return $rc
     } finally {
         if ($null -eq $gemerktPuffer) { Remove-Item Env:PYTHONUNBUFFERED -ErrorAction SilentlyContinue }
         else { $env:PYTHONUNBUFFERED = $gemerktPuffer }
+        if ($null -eq $gemerktPfad) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+        else { $env:PYTHONPATH = $gemerktPfad }
     }
 }
 

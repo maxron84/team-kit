@@ -20,6 +20,7 @@ WAS HIER GEPRUEFT WIRD
         Codes zählen für den Code.
 """
 import shutil
+import signal
 from pathlib import Path
 
 import pytest
@@ -110,7 +111,8 @@ def test_die_bruecke_nennt_den_grund_und_das_signal():
     assert bruecke._ursache(stderr) == ("FATAL ERROR: invalid table size Allocation failed - JavaScript heap out of "
                                         "memory")
     assert bruecke._ursache("nur etwas\nam Ende\n") == "nur etwas\nam Ende"
-    assert bruecke._code(-6) == "Code -6, SIGABRT" and bruecke._code(1) == "Code 1"
+    abbruch = signal.SIGABRT  # 6, unter Windows 22
+    assert bruecke._code(-abbruch) == f"Code -{int(abbruch)}, SIGABRT" and bruecke._code(1) == "Code 1"
     assert bruecke._code(-200) == "Code -200"
 
 

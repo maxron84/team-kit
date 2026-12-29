@@ -24,7 +24,6 @@ WAS HIER GEPRUEFT WIRD
         mit einem Menschen fährt er ihn (ohne root). Die pwsh-Fassung ebenso (blind, plans/windows-nachweis.md).
     (7) Handabnahme, Karte und Howto führen den Menschen und schicken ihn nie an sudo aus dem Kit.
 """
-import grp
 import os
 import re
 import shutil
@@ -47,6 +46,7 @@ WERKBANK = Path(datenbank.__file__).resolve().parent
 KIT = WERKBANK.parents[1]
 HOWTO = KIT / "doku" / "howto-lokal-mit-cline.md"
 ROOT_WERKZEUGE = ("sudo", "su", "pkexec", "run0", "doas")
+NICHT_WINDOWS = pytest.mark.skipif(os.name == "nt", reason="root und seine Gruppen gibt es unter Windows nicht")
 
 
 def _programm(name):
@@ -231,6 +231,7 @@ def test_ohne_mariadb(tmp_path, ohne_sudo, capsys):
 
 # --- (3) die Zeile für root --------------------------------------------------------------------------------------------
 
+@NICHT_WINDOWS
 def test_die_zeile_fuer_root(monkeypatch):
     unter_home = Path.home() / "Projects" / "meinprojekt"
     monkeypatch.setattr(datenbank, "darf_sudo", lambda: False)
@@ -252,8 +253,10 @@ def test_die_zeile_fuer_root(monkeypatch):
         assert "`" not in zeile
 
 
+@NICHT_WINDOWS
 def test_darf_sudo_sieht_nur_nach(monkeypatch):
     """Die Gruppen entscheiden, welche Zeile der Mensch sieht; sudo selbst wird dafür nie gefahren."""
+    import grp
     namen = {101: "plugdev", 27: "sudo", 10: "wheel"}
     monkeypatch.setattr(grp, "getgrgid", lambda gid: type("G", (), {"gr_name": namen[gid]})())
     monkeypatch.setattr(os, "getgrouplist", lambda name, gid: [101])
@@ -352,7 +355,7 @@ def test_fuehrt_zur_zeile_und_dann_steht_die_datenbank(tmp_path, ohne_sudo, serv
     ini.write_text(ini.read_text(encoding="utf-8").replace('benutzer = "meinprojekt"', "benutzer = \"x'y\""),
                    encoding="utf-8")
     assert werkbank.main(["datenbank"]) == datenbank.EXIT_EINSTELLUNGEN
-    assert "Lösch die Datei, dann richtet python3 team/werkbank/werkbank.py datenbank alles neu ein." \
+    assert f"Lösch die Datei, dann richtet {datenbank.BEFEHL} alles neu ein." \
         in capsys.readouterr().err
     assert not sql.exists()
 
@@ -389,6 +392,12 @@ def _git(wurzel, *args):
     return subprocess.run(["git", "-C", str(wurzel), *args], capture_output=True, text=True, check=True).stdout
 
 
+def _wie_bash(pfad):
+    """pfad, wie install.sh ihn nennt: unter Git Bash /tmp/… oder /c/… statt C:\\…, sonst unverändert."""
+    return subprocess.run(["bash", "-c", 'cd "$1" && pwd', "_", str(pfad)], capture_output=True, text=True,
+                          encoding="utf-8", check=True).stdout.strip()
+
+
 def test_ein_frisches_projekt_haelt_die_datenbank_aus_git(tmp_path):
     """Wie der Owner ein Projekt anlegt: git init und ein leerer Commit, KEINE .gitignore (anders als git_repo). Bis S86
     trug der Installer /einstellungen.ini dann nie ein (Kit-BL-604)."""
@@ -408,7 +417,7 @@ def test_ein_frisches_projekt_haelt_die_datenbank_aus_git(tmp_path):
     assert zeilen.count("/einstellungen.ini") == 1 and zeilen.count("/einstellungen.sql") == 1
     assert (repo / "team" / "werkbank" / "datenbank.py").read_bytes() == (WERKBANK / "datenbank.py").read_bytes()
     hinweis = "Die Datenbank zum Ausprobieren fehlt noch (einstellungen.ini). Einmal in deinem Terminal:"
-    befehl = f'cd "{repo}" && python3 team/werkbank/werkbank.py datenbank; echo "Exit $?"'
+    befehl = f'cd "{_wie_bash(repo)}" && {datenbank.BEFEHL}; echo "Exit $?"'
     fuehrung = "Der Befehl schreibt einstellungen.ini und zeigt dir die eine Zeile, die du selbst als root tippst."
     for teil in (hinweis, befehl, fuehrung):
         assert teil in r.stdout, teil
@@ -469,14 +478,14 @@ def test_die_pwsh_fassung_fuehrt_ebenso():
 
 def test_die_handabnahme_fuehrt():
     satz = handabnahme.SEITE_PHP.format(ordner="src")
-    assert "python3 team/werkbank/werkbank.py datenbank" in satz and "(Kit-BL-602, Kit-BL-603)" in satz
+    assert datenbank.BEFEHL in satz and "(Kit-BL-602, Kit-BL-603)" in satz
     assert "in seinem eigenen Terminal" in satz and "die eine Zeile, die er selbst als root tippt" in satz
     assert "Du fährst nichts davon selbst, nie sudo oder su" in satz and "Howto" not in satz
 
 
 def test_die_karte_fuehrt():
     karte = wissen.lesen("php", next(k for k in wissen.index("php") if k.datei == "geruest.md"))
-    assert "`python3 team/werkbank/werkbank.py datenbank`" in karte and "sudo mariadb" not in karte
+    assert f"`{datenbank.BEFEHL}`" in karte and "sudo mariadb" not in karte
     assert "die eine Zeile, die er selbst als root tippt" in karte and "rufst nie `sudo` oder `su`" in karte
 
 

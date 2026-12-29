@@ -11,6 +11,7 @@ import re
 import sys
 from pathlib import Path
 
+import kitpfade
 import phpteile
 
 # (Regel, Muster in der Maske, Meldung); ein Muster mit der Gruppe stelle meldet deren Anfang
@@ -119,4 +120,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    kitpfade.ausgabe_utf8()
     sys.exit(main())

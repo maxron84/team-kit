@@ -287,7 +287,7 @@ def _laeuft(pid):
 
 @MARIADB
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="liest /proc")
-@pytest.mark.parametrize("rest, signal_", [("time.sleep(60)", signal.SIGKILL), ("time.sleep(60)", signal.SIGINT),
+@pytest.mark.parametrize("rest, signal_", [("time.sleep(60)", 9), ("time.sleep(60)", signal.SIGINT),  # 9: SIGKILL
                                            ("", None)])
 def test_der_testserver_endet_mit_seinem_lauf(rest, signal_):
     code = SERVER.format(php=str(WERKBANK / "php"), rest=rest)

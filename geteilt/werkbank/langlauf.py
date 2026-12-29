@@ -59,13 +59,32 @@ def _schreib(pfad, wert):
     os.replace(neben, pfad)
 
 
+def _laeuft_windows(pid):
+    """Ob der Prozess läuft, über sein Handle wie smoke_warten.py in team/tools (Kit-BL-736): os.kill(pid, 0) fragt
+    unter Windows nicht, es schickt Strg+C."""
+    import ctypes
+    from ctypes import wintypes
+    kern = ctypes.WinDLL("kernel32", use_last_error=True)
+    kern.OpenProcess.argtypes, kern.OpenProcess.restype = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD), wintypes.HANDLE
+    kern.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kern.CloseHandle.argtypes = (wintypes.HANDLE,)
+    griff = kern.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not griff:
+        return False
+    try:
+        code = wintypes.DWORD()
+        return bool(kern.GetExitCodeProcess(griff, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+    finally:
+        kern.CloseHandle(griff)
+
+
 def _lebt(lauf):
     """True, solange der Lauf noch ein Ergebnis bringen kann."""
     if not lauf or time.time() - lauf.get("beginn", 0) > ALT_S:
         return False
-    if os.name == "nt":
-        return True  # os.kill beendet dort, statt zu fragen; ALT_S begrenzt es
     try:
+        if os.name == "nt":
+            return _laeuft_windows(int(lauf["pid"]))
         os.kill(lauf["pid"], 0)
     except (KeyError, TypeError, ValueError, OverflowError, OSError):
         return False

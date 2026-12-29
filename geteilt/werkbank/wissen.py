@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import bauauftrag
+import kitpfade
 import wege
 
 ORDNER = Path(__file__).resolve().parent / "wissen"
@@ -136,8 +137,8 @@ def index(sprache):
 
 
 def lesen(sprache, karte):
-    """Der Text einer Karte, Zeilenenden LF."""
-    return (Path(ORDNER) / sprache / karte.datei).read_text(encoding="utf-8").replace("\r\n", "\n")
+    """Der Text einer Karte, Zeilenenden LF, Python heißt wie auf dieser Maschine (Kit-BL-737)."""
+    return kitpfade.fuer_hier((Path(ORDNER) / sprache / karte.datei).read_text(encoding="utf-8").replace("\r\n", "\n"))
 
 
 def trifft(stichwort, text):
@@ -295,7 +296,7 @@ def _aufruf(wurzel=None):
         rel = datei.relative_to(Path(wurzel or Path.cwd()).resolve()).as_posix()
     except ValueError:
         rel = datei.as_posix()
-    return f"python3 {rel} wissen"
+    return f"{kitpfade.PYTHON} {rel} wissen"
 
 
 KEIN_SUDO = ("Auf diesem Rechner hat der Mensch kein sudo: Eine Zeile für root heißt hier `su - -c '…'`. Zeigt das "
@@ -342,8 +343,8 @@ def main(werte, wurzel=None):
                   file=sys.stderr)
             return 2
         if len(werte) == 1:
-            sys.stdout.write(kein_sudo(sprache, wurzel)
-                             + (Path(ORDNER) / sprache / INDEX).read_text(encoding="utf-8").replace("\r\n", "\n"))
+            text = (Path(ORDNER) / sprache / INDEX).read_text(encoding="utf-8").replace("\r\n", "\n")
+            sys.stdout.write(kein_sudo(sprache, wurzel) + kitpfade.fuer_hier(text))
             return 0
         gefunden = karte(sprache, werte[1])
         if gefunden is None:

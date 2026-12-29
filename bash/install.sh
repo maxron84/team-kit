@@ -1211,7 +1211,7 @@ werkbank_datenbank() {
     [ -f "$ZIEL/einstellungen.ini" ] && return 0
     echo
     gelb "  ! Die Datenbank zum Ausprobieren fehlt noch (einstellungen.ini). Einmal in deinem Terminal:"
-    echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py datenbank; echo \"Exit \$?\""
+    echo "    cd \"$ZIEL\" && $PYTHON team/werkbank/werkbank.py datenbank; echo \"Exit \$?\""
     gelb "    Der Befehl schreibt einstellungen.ini und zeigt dir die eine Zeile, die du selbst als root tippst."
 }
 # werkbank.toml gehoert dem Projekt: gelegt nur, wenn sie fehlt.
@@ -2430,7 +2430,7 @@ lokal_erklaerung() {  # lokal_erklaerung <zeile>... — die kurze Erklaerung ein
 if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
     kopf "Aufnahme-Interview — vier Fragen (local kit)"
     echo "  Enter nimmt den Vorschlag in [Klammern]. Fest stehen im local kit: src/, tests/,"
-    echo "  plans/ und der Prüfbefehl python3 -m pytest -q tests. Alles lässt sich später"
+    echo "  plans/ und der Prüfbefehl $PYTHON -m pytest -q tests. Alles lässt sich später"
     echo "  in team.config.sh und AGENTS.md ändern."
 else
 kopf "Aufnahme-Interview — neun Fragen"
@@ -2492,7 +2492,7 @@ erklaerung "Gibt es EINEN Befehl, der zeigt, ob das Projekt noch heil ist?" \
            "ohne Netz arbeitet."
 SMOKE_VORGABE=""
 # Kit-BL-531: Im local kit laufen die Tests immer mit pytest, im Ordner der Tests.
-[ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ] && SMOKE_VORGABE="python3 -m pytest -q ${TEST_ORDNER%/}"
+[ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ] && SMOKE_VORGABE="$PYTHON -m pytest -q ${TEST_ORDNER%/}"
 frage SMOKE_TEST "Prüfbefehl (leer = gibt es noch nicht)" "$SMOKE_VORGABE"
 pruefbefehl_klaeren
 
@@ -2535,11 +2535,11 @@ if [ "$LOKAL" -eq 1 ]; then
     if [ "$INTERAKTIV" -eq 1 ]; then
         DEPLOY_VORGABE="Keine: läuft aus dem Ordner im Terminal, nur CLI."
         if [ "$SPRACHE" = "js" ]; then  # Welle S75a: ein Modul braucht einen Server, file:// laedt es nicht
-            DEPLOY_VORGABE="Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit python3 -m http.server -d ${PRODUKTIVCODE%/} 8000."
+            DEPLOY_VORGABE="Keine: die Seite läuft aus dem Ordner im Browser, gestartet mit $PYTHON -m http.server -d ${PRODUKTIVCODE%/} 8000."
         elif [ "$SPRACHE" = "php" ]; then  # Welle S84a (Kit-BL-582): der eingebaute Server von PHP
             DEPLOY_VORGABE="Keine: die Seiten laufen aus dem Ordner im Browser, gestartet mit php -S localhost:8000 -t ${PRODUKTIVCODE%/}; die Datenbank in MariaDB."
         elif [ "$SPRACHE" = "flutter" ]; then  # Welle S92 (Kit-BL-396)
-            DEPLOY_VORGABE="Keine: die App läuft aus dem Ordner, im Browser oder auf dem virtuellen Handy, gestartet mit python3 team/werkbank/werkbank.py app."
+            DEPLOY_VORGABE="Keine: die App läuft aus dem Ordner, im Browser oder auf dem virtuellen Handy, gestartet mit $PYTHON team/werkbank/werkbank.py app."
         fi
         lokal_erklaerung "4. Wie kommt das Programm zu seinen Nutzern? Beispiele:" \
             "   Als Paket über pip; die Version steht im CHANGELOG." \
@@ -3083,11 +3083,11 @@ if [ "$LOKAL" -eq 1 ]; then
     fi
     echo
     echo "  Weiter mit dem Berater (Anleitung: $KIT/doku/howto-lokal-mit-cline.md, Abschnitt 5):"
-    echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py consultant"
+    echo "    cd \"$ZIEL\" && $PYTHON team/werkbank/werkbank.py consultant"
     if [ "${SPRACHE:-}" = "flutter" ]; then  # Kit-BL-396
         echo
         echo "  Ein virtuelles Handy richtest du nebenher ein (dieselbe Anleitung, Flutter und Android):"
-        echo "    cd \"$ZIEL\" && python3 team/werkbank/werkbank.py android"
+        echo "    cd \"$ZIEL\" && $PYTHON team/werkbank/werkbank.py android"
     fi
 else
 cat <<EOF

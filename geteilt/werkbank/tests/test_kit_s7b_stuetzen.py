@@ -12,6 +12,7 @@ import pytest
 
 import abschluss
 import fakten
+import kitpfade
 import stand
 from test_kit_s5c_architekt import PLAN, _kaskade, _schreibe
 
@@ -79,7 +80,7 @@ def test_falscher_aufruf_ist_exit_2(git_repo, capsys):
     assert fakten.main([], git_repo) == 2
     assert fakten.main([PLAN, "7"], git_repo) == 2
     assert fakten.main(["plans/backlog.md"], git_repo) == 2
-    assert "Aufruf: python3 " in capsys.readouterr().out
+    assert f"Aufruf: {kitpfade.PYTHON} " in capsys.readouterr().out
 
 
 def test_stand_ohne_plan_und_nach_dem_bau(git_repo, monkeypatch, capsys):

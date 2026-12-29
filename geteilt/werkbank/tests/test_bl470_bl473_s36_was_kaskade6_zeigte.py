@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-
+import aushaertung
 import stand
 
 WURZEL = Path(__file__).resolve().parents[3]
@@ -47,7 +47,7 @@ def _kaskade_6(repo):
     """Auftrag, Plan, Sequenz und Skript committet, keine Stufe gebaut: Schritt 3, wie in K6 um 23:01."""
     for name, inhalt in ((f"{STAMM}/auftrag.md", "## Entscheide\n\n- 3: A — nur zwei Abfragen\n"),
                          (PLAN, KOPF), (f"{STAMM}/sequenz.md", "# Sequenz\n"),
-                         (f"{STAMM}/sequenz.sh", "#!/usr/bin/env bash\n")):
+                         (f"{STAMM}/{aushaertung.skriptname()}", "# die Sequenz der Bahn dieser Maschine\n")):
         _schreibe(repo, name, inhalt)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "docs(plan): Kaskade 6")

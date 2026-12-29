@@ -30,6 +30,7 @@ import fakten
 import frank
 import frankfix
 import handabnahme
+import kitpfade
 import pytest
 import stand
 import sweep
@@ -257,7 +258,7 @@ def test_der_hinweis_zum_fehlalarm(projekt):
     for teil in (("tests/test_k2_stufe2.py::test_null_wird_abgelehnt rot; das Kit hat ihn zurückgenommen, und heute "
                   "sind sie grün"), f"wörtlich verlangt: „{ZITAT}“", "Das Programm tut heute also, was der Auftrag sagt",
                  "nicht, was es mit Franks Fix tat", "A (empfohlen) — HM-2 nicht weiter verfolgen; B — das Programm soll",
-                 "Auf A fährst du selbst: python3 team/werkbank/werkbank.py frankfix --verwerfen HM-2"):
+                 f"Auf A fährst du selbst: {kitpfade.PYTHON} team/werkbank/werkbank.py frankfix --verwerfen HM-2"):
         assert teil in satz, teil
     _akte(projekt, "Code")
     satz = zusagen.hinweis(projekt, "HM-2")

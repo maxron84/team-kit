@@ -54,12 +54,17 @@ def test_ohne_datei_gilt_die_vorgabe(tmp_path):
     assert not _datei(tmp_path).exists()
 
 
+def _nur_fuer_mich(pfad):
+    """Unter Windows gibt es keine Rechte 0600: Dort schützt der Ordner des Benutzers, in dem die Datei liegt."""
+    return os.name == "nt" or stat.S_IMODE(pfad.stat().st_mode) == 0o600
+
+
 def test_setzen_zeigen_und_zurueck(tmp_path):
     r = _werkbank(tmp_path, "einstellen", "modell=lokal/anders-65k", "fenster=65536")
     assert r.returncode == 0, r.stderr
     assert "  modell         lokal/anders-65k  (gesetzt)" in r.stdout
     assert "  turbo          lokal/anders-65k  (wie modell)" in r.stdout and "Gilt ab dem naechsten Aufruf" in r.stdout
-    assert stat.S_IMODE(_datei(tmp_path).stat().st_mode) == 0o600
+    assert _nur_fuer_mich(_datei(tmp_path))
     assert einstellungen.lesen(_datei(tmp_path)) == {"modell": "lokal/anders-65k", "fenster": 65536}
     r = _werkbank(tmp_path, "einstellen", "modell=", "fenster=")
     assert r.returncode == 0 and not _datei(tmp_path).exists(), r.stderr
@@ -72,7 +77,7 @@ def test_der_schluessel_wird_abgefragt_und_nie_gezeigt(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "sk-geheim" not in r.stdout + r.stderr and "  schluessel     gesetzt (wird nie gezeigt)" in r.stdout
     assert einstellungen.lesen(_datei(tmp_path)) == {"schluessel": "sk-geheim"}
-    assert stat.S_IMODE(_datei(tmp_path).stat().st_mode) == 0o600
+    assert _nur_fuer_mich(_datei(tmp_path))
 
 
 @pytest.mark.parametrize("zuweisung", ["fenster=12", "fenster=viel", "hoster=ollama", "adresse=ftp://x",

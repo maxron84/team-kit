@@ -10,6 +10,7 @@ GEPRÜFT
     Die Funktion des Installers mit einem php, das nach dem Treffer noch weiterschreibt: keine Warnung. Mit einem php
     ohne den Treiber: die Warnung, samt der Zeile zum Installieren.
 """
+import os
 import re
 import stat
 import subprocess
@@ -36,8 +37,8 @@ def _programm(pfad, text):
     ("echo '[PHP Modules]'; echo PDO; echo pdo_mysql_alt; echo zlib", True),
     ("exit 1", True)])
 def test_die_warnung_kommt_nur_wenn_der_treiber_fehlt(tmp_path, module, fehlt):
-    if not INSTALLER.is_file():
-        pytest.skip("install.sh liegt nur im Kit")
+    if not INSTALLER.is_file() or os.name == "nt":
+        pytest.skip("install.sh liegt nur im Kit und läuft unter Linux")
     text = INSTALLER.read_text(encoding="utf-8")
     assert re.search(r"^set -euo pipefail$", text, re.M), "ohne pipefail prüft dieser Test nichts"
     (tmp_path / "bin").mkdir()

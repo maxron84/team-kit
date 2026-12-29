@@ -18,6 +18,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -34,11 +35,12 @@ UMGEBUNG = {k: v for k, v in os.environ.items() if not k.startswith(("TEAM_", "C
 
 def _lauf(*befehl, **weiter):
     weiter = {"stdin": subprocess.DEVNULL, "env": UMGEBUNG, "timeout": 300, **weiter}
-    if "input" in weiter:
+    if "input" in weiter:  # als Bytes: Unter Windows käme \n als \r\n an, und Enter wäre kein leerer Text mehr
         weiter.pop("stdin")
-    r = subprocess.run([str(b) for b in befehl], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       check=False, **weiter)
-    return r.returncode, re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
+        weiter["input"] = weiter["input"].encode("utf-8")
+    r = subprocess.run([str(b) for b in befehl], capture_output=True, check=False, **weiter)
+    aus = (r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
+    return r.returncode, re.sub(r"\x1b\[[0-9;]*m", "", aus)
 
 
 def _git(ziel, *worte):
@@ -71,9 +73,12 @@ def maschine(monkeypatch):
     return finden
 
 
+FREMD = str(Path("/opt/flutter"))
+
+
 @pytest.mark.parametrize("sprache, da, fremd", [
-    ("python", {"bash", "git"}, "/opt/flutter"), ("bash", {"bash", "git"}, "/opt/flutter"),
-    ("js", {"node", "bash", "git"}, "/opt/flutter"), ("php", {"php", "mariadbd", "bash", "git"}, "/opt/flutter"),
+    ("python", {"bash", "git"}, FREMD), ("bash", {"bash", "git"}, FREMD),
+    ("js", {"node", "bash", "git"}, FREMD), ("php", {"php", "mariadbd", "bash", "git"}, FREMD),
     ("flutter", {"flutter", "dart", "bash", "git"}, None),
     ("", {"flutter", "dart", "node", "php", "mariadbd", "bash", "git"}, None),
     ("cobol", {"flutter", "dart", "node", "php", "mariadbd", "bash", "git"}, None)])
@@ -158,7 +163,7 @@ def test_wohin_er_nicht_einrichtet(tmp_path):
     _git(tmp_path, "init", "-q")
     (tmp_path / "unter" / "ordner").mkdir(parents=True)
     code, aus = _installiere(tmp_path / "unter" / "ordner")
-    assert code == 2 and f"nur ein Ordner in einem anderen Repository: {tmp_path}\n" in aus, aus
+    assert code == 2 and f"nur ein Ordner in einem anderen Repository: {tmp_path.as_posix()}\n" in aus, aus
     assert sorted(p.name for p in (tmp_path / "unter" / "ordner").iterdir()) == [], "nichts angelegt"
 
 
@@ -254,8 +259,8 @@ def test_die_liste_kennt_jede_datei_des_kits_und_vergisst_keine_aenderung(tmp_pa
     assert (ziel / "tests" / "jsbruecke.py").read_text(encoding="utf-8") != "# meins\n"
     assert f"heute nicht mehr dabei; du kannst sie löschen:\n      {alt}\n" in aus and (ziel / alt).is_file(), aus
     assert "Erst committen, dann weiterarbeiten" in aus and "Guard-Verletzung" not in aus, aus
-    assert _lauf("python3", STAND, "weggefallen", "--ziel", ziel, "--kit", KIT) == (0, f"{alt}\n"), "auch beim nächsten"
-    assert _lauf("python3", STAND, "pruefen", "--ziel", ziel, "--kit", KIT) == (0, ""), "danach ist nichts geändert"
+    assert _lauf(sys.executable, STAND, "weggefallen", "--ziel", ziel, "--kit", KIT) == (0, f"{alt}\n"), "auch beim nächsten"
+    assert _lauf(sys.executable, STAND, "pruefen", "--ziel", ziel, "--kit", KIT) == (0, ""), "danach ist nichts geändert"
 
 
 # --- BL-703: die Hälfte für Windows ------------------------------------------------------------------------------------
@@ -264,7 +269,7 @@ def test_die_werkbank_schreibt_utf_8_auch_wo_die_maschine_anders_schreibt(tmp_pa
     """Unter Windows schreibt Python in eine Pipe cp1252; programmstufe.py, der Vermittler und Cline lesen UTF-8."""
     _git(tmp_path, "init", "-q")
     werkbank = Path(dartteile.__file__).resolve().parent / "werkbank.py"
-    r = subprocess.run(["python3", "-B", str(werkbank), "stand"], cwd=tmp_path, capture_output=True, check=False,
+    r = subprocess.run([sys.executable, "-B", str(werkbank), "stand"], cwd=tmp_path, capture_output=True, check=False,
                        stdin=subprocess.DEVNULL, timeout=60, env={**UMGEBUNG, "PYTHONIOENCODING": "cp1252"})
     aus = r.stdout.decode("utf-8") + r.stderr.decode("utf-8")
     assert "Nächster Schritt" in aus, aus

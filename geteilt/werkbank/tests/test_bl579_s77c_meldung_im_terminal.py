@@ -17,6 +17,7 @@ WAS HIER GEPRUEFT WIRD
 import io
 import os
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -50,15 +51,26 @@ def test_eine_lange_meldung_wird_von_vorn_gekuerzt():
 
 # --- (2) der Mitschnitt ---------------------------------------------------------------------------------------------
 
-def test_der_mitschnitt_reicht_alles_weiter_und_behaelt_das_ende():
+def _durch_ein_rohr(mit, daten):
+    """Schickt daten durch ein Rohr an mit.lesen. Geschrieben wird nebenher, wie im Lauf (Kit-BL-735): Unter Windows
+    fasst ein Rohr nur 4096 Byte; ein Schreiber ohne Leser wartet dort für immer."""
     lesen, schreiben = os.pipe()
-    daten = b"x" * 5000 + "werkbank: ä\n".encode()
-    os.write(schreiben, daten)
-    os.close(schreiben)
-    ziel = io.BytesIO()
-    mit = consultant.StderrMitschnitt(ziel, grenze=100)
+
+    def schreiber():
+        with os.fdopen(schreiben, "wb") as ziel:
+            ziel.write(daten)
+    faden = threading.Thread(target=schreiber, daemon=True)
+    faden.start()
     with os.fdopen(lesen, "rb") as quelle:
         mit.lesen(quelle)
+    faden.join(10)
+
+
+def test_der_mitschnitt_reicht_alles_weiter_und_behaelt_das_ende():
+    daten = b"x" * 5000 + "werkbank: ä\n".encode()
+    ziel = io.BytesIO()
+    mit = consultant.StderrMitschnitt(ziel, grenze=100)
+    _durch_ein_rohr(mit, daten)
     assert ziel.getvalue() == daten and len(mit.rest) == 100 and mit.text().endswith("werkbank: ä\n")
 
 
@@ -70,12 +82,8 @@ def test_ein_kaputtes_terminal_haelt_den_mitschnitt_nicht_an():
         def flush(self):
             pass
 
-    lesen, schreiben = os.pipe()
-    os.write(schreiben, b"werkbank: a\n")
-    os.close(schreiben)
     mit = consultant.StderrMitschnitt(Kaputt())
-    with os.fdopen(lesen, "rb") as quelle:
-        mit.lesen(quelle)
+    _durch_ein_rohr(mit, b"werkbank: a\n")
     assert mit.text() == "werkbank: a\n"
 
 

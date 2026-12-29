@@ -12,6 +12,7 @@ DER WEG
     doppel_kandidaten und im Rückfall von ermittle ohne Franks Plan. anfrage_gruen nennt die Sprache wie anfrage und
     zäunt jede Datei in ihrer Sprache ein. Sitzung und Modell sind Attrappen, unter tmp_path.
 """
+import shutil
 import subprocess
 from types import SimpleNamespace
 
@@ -118,6 +119,7 @@ def test_anfrage_gruen_nennt_bash_und_zaeunt_das_skript_ein():
     assert "--- src/werkzeug.sh ---\n```bash\n#!/usr/bin/env bash\n" in text
 
 
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash fehlt: Franks Test ruft das Skript")
 def test_ein_doppel_im_projekt_in_bash_wird_ueberholt(git_repo, tmp_path, monkeypatch):
     """Der Weg aus dem Feld bis zum Status: Franks Test ist ohne Änderung grün, Axel sieht HM-2 als Kandidaten, und
     seine Antwort „Doppel HM-2“ ist in Form."""
