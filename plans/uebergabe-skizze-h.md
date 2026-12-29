@@ -1149,7 +1149,7 @@ Nächstes kommt PowerShell auf der Windows-Maschine (`BL-387`, `BL-636`).
 | `kit-test.ps1` | acht von neun Schritten grün, 48 min; in 6d waren drei neue Tests aus S116 rot. Nach dem Fix lief eine ganze Einrichtung mit Selbsttest grün, 8 min |
 | Von Hand | Einrichtung und Update in jeder Sprache, beide Bahnen umgestellt, Briefing, Kit-Stand, `team-init` |
 | Mit dem echten Modell | zwei Kaskaden, Geburtstage in PowerShell und Notizen in Bash; der Bau der Notizen noch einmal für Strg+C; zwei Frank-Fixe |
-| Offen | Node, PHP und Flutter (sechs Punkte), `ruff`, Cline selbst, ein Sweep mit der echten CLI |
+| Offen | Cline selbst, ein Sweep mit der echten CLI; Node und PHP (vier Punkte) auf einer anderen Windows-Maschine. Flutter und `ruff` (drei Punkte) sind zurückgestellt |
 
 **Rot war unterwegs** ein Fall in `kit-test.ps1` am Stand `1aebd0f`, eine Buchung unter Last, und von Hand der zweite
 Start nach Strg+C. Beides ist mit `BL-744` behoben. Ein Test zum Howto hielt noch fest, dass das local kit unter Windows
@@ -1170,8 +1170,8 @@ unter Windows noch nie jemand geprüft hatte.
 Ordner `/c/…` und löst ein `*` im Argument selbst auf, und `write_text` schreibt CRLF.
 
 **Bewusst so.** Die Bahn bash behält `python3` in `aushaertung.py` und `frankfix.zeile`: Diese Zeilen gibt es nur
-unter Linux. Auf der Maschine fehlen Node, PHP, Flutter, `ruff` und `shellcheck`; was sie braucht, bleibt offen, bis
-der Owner entscheidet, ob sie dorthin sollen.
+unter Linux. Auf der Maschine fehlen Node, PHP, Flutter, `ruff` und `shellcheck`, und das bleibt so (Entscheid des
+Owners, 2026-12-29): Dort zählt zunächst nur PowerShell. Node und PHP kommen auf einer anderen Windows-Maschine dran.
 
 ### S109: Die Probe für PowerShell
 

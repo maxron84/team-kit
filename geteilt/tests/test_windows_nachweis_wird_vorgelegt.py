@@ -16,7 +16,8 @@ startet, und gibt Claude auf, die Befehle vorzulegen.
 WAS HIER GEPRÜFT WIRD:
   * Der Hook, gefahren mit genau dem Befehl aus der settings.json: unter
     Windows (`OS=Windows_NT` — Git Bash erbt die Variable aus Windows) mit
-    offenen Punkten gültiges JSON mit ihrer Zahl; ohne offenen Punkt, ohne
+    offenen Punkten gültiges JSON mit ihrer Zahl, und was der Owner
+    zurückgestellt hat (`- [-]`), zählt nicht; ohne offenen Punkt, ohne
     Liste und auf jedem anderen System kein Zeichen und Exit 0. Ein Hook, der
     still nichts tut, wäre schlimmer als keiner: Er gäbe eine Gewissheit, die
     er nicht hält.
@@ -57,6 +58,7 @@ PROBE = """# Windows-Nachweis
   zweite Zeile desselben Punkts
 - [x] `BL-2` — belegt 2026-12-05
 - [ ] `BL-3` — offen
+- [-] `BL-4` — zurückgestellt 2026-12-29
 """
 
 

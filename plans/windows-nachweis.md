@@ -20,23 +20,39 @@ nichts aus. Geprüft wird beides von
 **Pflege:** Jede Welle, die eine pwsh-Hälfte blind schreibt, trägt ihre
 Punkte hier ein — Eintrag, Schritt, Testfall und was dastehen muss. Ein
 belegter Punkt wird abgehakt (`- [x]`, mit Datum und Ergebnis). Ein roter
-bekommt den Befund dazu, und gebaut wird zuerst der Fix. Sind alle Punkte
-abgehakt, schweigt der Hook; der nächste Commit räumt die erledigten ab.
+bekommt den Befund dazu, und gebaut wird zuerst der Fix. Stellt der Owner
+einen Punkt zurück, beginnt er mit `- [-]`, und der Hook zählt ihn nicht.
+Ist kein Punkt mehr offen, schweigt der Hook; der nächste Commit räumt die
+erledigten ab.
 
 **Stand 2026-12-29, nach Welle S116:** Drei Läufe. Der erste (21 Punkte, belegt am
 2026-12-04 und 2026-12-05, Stand `4cc915e`) und der zweite (13 Punkte, belegt am
 2026-12-05 und 2026-12-06, Stand `2183ed4`) sind abgeräumt, ihre Belege stehen
 im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt“. Der dritte lief
 am 2026-12-29 am Stand `689c9d4` über 74 Punkte aus den Wellen S1 bis S106:
-**65 sind belegt**, 9 noch offen. Sechs davon brauchen Node, PHP oder
-Flutter, und auf dieser Maschine ist nichts davon; den anderen drei fehlen
-`ruff`, Cline selbst und die echte CLI. Was der Lauf an Fehlern fand, ist
+**65 sind belegt**, sechs offen und drei zurückgestellt; wo sie drankommen,
+steht im nächsten Absatz. Was der Lauf an Fehlern fand, ist
 behoben (`BL-735` bis `BL-741`, `BL-743` bis `BL-746`). Die großen Läufe fuhren
 am Stand `e457d87`, und sieben Fälle waren rot: drei nur unter Last
 (`BL-745`), einer wegen fehlender Kopfzeilen (`BL-746`), drei neue Tests im
 installierten Projekt (`BL-743`, `kit-test.ps1`, Schritt 6d; am Stand
 `1aebd0f` war er grün). Am Stand `689c9d4` sind sie behoben und noch einmal
 gefahren, dazu eine ganze Einrichtung mit Selbsttest: alles grün.
+
+**Was wo drankommt** (Entscheid des Owners, 2026-12-29): Auf der Maschine der
+drei Läufe zählt zunächst nur PowerShell, und installiert wird dort nur, was
+der Owner unter Windows auch nutzt.
+
+- **Auf einer beliebigen Windows-Maschine, zwei Punkte:** Cline selbst mit dem
+  Berater (S7c) und ein Sweep mit der echten CLI (S100). Der Sweep kostet Geld
+  und läuft nur auf ein Ja des Owners. Die Befehle unten braucht es für beide
+  nicht; zur Erinnerung genügt dem Owner je Punkt ein Satz.
+- **Auf einer anderen Windows-Maschine, vier Punkte:** Node (S75, S105, S106)
+  und PHP (S84). Findet eine Sitzung unter Windows `node` oder `php`
+  (`Get-Command node, php`), ist es so weit: Dann legt sie diese Punkte vor,
+  samt den Befehlen unten.
+- **Zurückgestellt, drei Punkte:** Flutter (S92, S98) und `ruff` (S9c), bis
+  ein Projekt unter Windows eines davon nutzt.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -503,7 +519,7 @@ was dastehen muss.
   **Belegt 2026-12-29** (Stand `689c9d4`): die Suite der Werkbank grün, auch
   mit Git Bash. Von Hand: `wissen` nennt bash und python, dazu heute vier
   weitere.
-- [ ] Welle S9c, die Mindestqualität im Bau (`BL-397`, gebaut 2026-12-09) —
+- [-] Welle S9c, die Mindestqualität im Bau (`BL-397`, gebaut 2026-12-09) —
   Schritt 3: die Suite der Werkbank mit
   `geteilt/werkbank/tests/test_kit_s9c_guete.py`. Blind ist nichts
   geschrieben, alles liegt in Python. Unter Windows überspringen die Fälle mit
@@ -514,7 +530,7 @@ was dastehen muss.
   eine Antwort mit einem ungenutzten import scheitert mit
   „Mindestqualität, neu durch diese Änderung: ruff …: Zeile …: F401“; ohne
   `ruff` nennt die Ausgabe `[bau] guete uebersprungen: ruff fehlt`.
-  **Offen seit 2026-12-29:** Die Suite der Werkbank grün, aber ohne `ruff` und
+  **Zurückgestellt 2026-12-29:** Die Suite der Werkbank grün, aber ohne `ruff` und
   `shellcheck`; der Bau sagt es im Log. Es fehlt die Stufe mit `ruff`.
 - [x] Welle S10a, Bash prüfbar (`BL-400` bis `BL-402`, gebaut 2026-12-09) —
   Schritt 3: die Suite der Werkbank mit
@@ -804,7 +820,7 @@ was dastehen muss.
   mit Git Bash. Das Plugin liegt mit `-Lokal` da, sonst nicht. Seit S108
   verteilt auch `install.ps1` die Tests (`BL-738`): 369 statt 2304 Sekunden,
   dieselben Ergebnisse.
-- [ ] Welle S92, eine App in Flutter (`BL-396`, gebaut 2026-12-27).
+- [-] Welle S92, eine App in Flutter (`BL-396`, gebaut 2026-12-27).
   **Blind geschrieben:** in `pwsh/install.ps1` `Sprache-Aus` (die Antworten `flutter` und `dart` auf Frage 2), die
   Vorgaben für Technik und Auslieferung, `Werkbank-Flutter` (die Brücke nach `tests\`, dann
   `python -X utf8 team/werkbank/flutterprojekt.py`), ihr Aufruf nach `Werkbank-Gitignore`, frisch und im Update, in
@@ -821,7 +837,7 @@ was dastehen muss.
   `python -X utf8 team/werkbank/werkbank.py android`: je Aufruf ein Schritt; geschrieben und geprüft ist der Weg für
   Linux, von Windows kennt er nur die Ordner. Offen auch ohne pwsh: Die Brücke beendet einen hängenden Lauf mit den
   Gruppen von Prozessen, die es nur unter Linux gibt.
-  **Offen seit 2026-12-29:** Einrichtung ohne Flutter belegt: `stack =
+  **Zurückgestellt 2026-12-29:** Einrichtung ohne Flutter belegt: `stack =
   "flutter"` und die drei Brücken. Es fehlt alles mit Flutter; dazu braucht
   Windows den Entwicklermodus.
 - [x] Welle S96 und S97, die Karte ausgelastet und der Strom für den ganzen Rechner (`BL-693` bis `BL-696`, gebaut
@@ -837,14 +853,14 @@ was dastehen muss.
   mit Git Bash. Von Hand: `einstellen` nennt das Modell mit seinem Fenster,
   `strom` nennt Karte, Prozessor und Grundlast, und während des Plans hat das
   Modell drei Plätze.
-- [ ] Welle S98, Funde aus dem ersten Feld in Flutter und aus der Durchsicht (`BL-689` bis `BL-692`, `BL-697`,
+- [-] Welle S98, Funde aus dem ersten Feld in Flutter und aus der Durchsicht (`BL-689` bis `BL-692`, `BL-697`,
   `BL-698`, gebaut 2026-12-28).
   **Blind geschrieben:** in `pwsh/entry/ralph.ps1` der Satz, wenn LM Studio nicht antwortet (Exit 4 des Baus), in
   `pwsh/entry/vollautomatik.ps1` der Satz zu einem abgelehnten Fund, und in `geteilt/werkbank/aushaertung.py` die Zeile
   mit `.cmd`, mit der eine fehlende Sequenz nachgeholt wird. `test_bl352_die_programmstufe_im_bau.py` prüft beide
   Bahnen. Von Hand, in einem Projekt mit `flutter`: `python -X utf8 team/werkbank/werkbank.py app` zeigt die App im
   Browser in einem Rahmen, der 412 Punkte breit ist, `… werkbank.py app --breit` über das ganze Fenster.
-  **Offen seit 2026-12-29:** Kit-Suite grün, auf beiden Bahnen. Es fehlt `app`
+  **Zurückgestellt 2026-12-29:** Kit-Suite grün, auf beiden Bahnen. Es fehlt `app`
   mit Flutter.
 - [x] Welle S99, schnellere Updates und die Funde am Installer (`BL-685`, `BL-700` bis `BL-703`, gebaut 2026-12-28).
   **Blind geschrieben:** in `pwsh/install.ps1` alles, was `bash/install.sh` in derselben Welle bekam: `Sprache-Klaeren`,
@@ -893,7 +909,7 @@ was dastehen muss.
   `test_bl722_…`, `test_bl724_…`), sie brauchen `node`. Von Hand, in einem Projekt mit `js`: `python -X utf8
   team/werkbank/werkbank.py absturzprobe` lädt jede Seite unter `src` und sagt in Sekunden, was sie fand. Zu achten ist
   auf Pfade mit `\` in den Meldungen und auf eine Seite, die eine Datei neben sich mit `fetch` liest.
-  **Offen seit 2026-12-29:** Es fehlt Node auf dieser Maschine.
+  **Offen seit 2026-12-29:** Auf der Maschine der drei Läufe fehlt Node.
 - [ ] Welle S106, Protokolle der Selbsttests (`BL-731`) und Seiten im Browser (`BL-725` bis `BL-730`, gebaut
   2026-12-29). **Blind geschrieben:** in `pwsh/install.ps1` räumen drei Stellen ihr Protokoll weg, wenn der Selbsttest
   grün war (`Remove-Item` hinter der Meldung). Schritt 3: Nach `install.ps1 <Ziel> -Update` liegt kein neues
