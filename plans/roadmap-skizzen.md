@@ -1518,3 +1518,5 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 **S116 am 2026-12-29**, auf der Windows-Maschine: Was der zweite Lauf mit dem echten Modell zeigte (`BL-743`) und Strg+C unter Windows (`BL-744`). Eine Meldung des Menschen heißt nicht mehr Fehlalarm, nur weil ein alter Test das Falsche verlangt; eine Umgebungsvariable heißt, wie der Auftrag sie nennt; und nach Strg+C fährt derselbe Befehl weiter, auch wenn es genau zwischen Speichern und Quittung traf. Als Nächstes kommt das Feldprojekt zur booleschen Algebra (`BL-636`).
 
 **Eingeplant am 2026-12-29**, nach Welle S116, der Owner: „Wenn wir alles fertig haben, muss die Doku aktuell gemacht werden, und alle Feldprojekte beschreiben (anonym) auch die im Enterprise Umfeld, wir sprechen noch darüber, ins Backlog damit.“ (`BL-747`). Das kommt nach allen Feldern, als Letztes überhaupt.
+
+**Eingeplant am 2026-12-29**, nach Welle S116, der Owner: „Ins Backlog ganz am Ende, zunächst nur Linux.“ Gemeint sind Programme für den Desktop, die das local kit in Flutter baut (`BL-748`). Sie kommen nach allen Feldern und vor der Doku.

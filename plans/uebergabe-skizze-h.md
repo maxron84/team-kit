@@ -1369,6 +1369,8 @@ und sie steht im Howto. Wer ein Werkzeug des Kits unter Windows in eigener Proze
 **Nebenbei eingeplant.** Der Owner am Abend, nach dem Push: „Wenn wir alles fertig haben, muss die Doku aktuell
 gemacht werden, und alle Feldprojekte beschreiben (anonym) auch die im Enterprise Umfeld, wir sprechen noch
 darüber, ins Backlog damit.“ Eingetragen als `BL-747`, nach allem anderen.
+Dann, auf die Frage, ob Flutter auch Programme für den Desktop baut: „Ins Backlog ganz am Ende, zunächst nur
+Linux.“ Eingetragen als `BL-748`, nach allen Feldern und vor der Doku.
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
