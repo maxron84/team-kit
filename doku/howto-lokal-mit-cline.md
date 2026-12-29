@@ -1114,6 +1114,17 @@ deinem Projekt beim Planen nachschlägt (`werkbank.py wissen flutter`), löste e
 alle vier, das Formular im ersten Versuch. Die Probe selbst läuft ohne Karten.
 Bleibt bei dir nur `12-eingabe` ungelöst, trägt dein Modell Flutter also auch.
 
+Für PowerShell muss PowerShell 7 (`pwsh`) da sein. Dann:
+
+```powershell
+python team/werkbank/werkbank.py probe pwsh; "Exit $LASTEXITCODE"
+```
+
+Das sind zwölf Aufgaben, vier davon aus der booleschen Algebra (eine
+Wahrheitstabelle, ein Ausdruck mit Klammern, ein Lösungsweg, Übungsaufgaben).
+Mit dem Modell aus Abschnitt 0 löste sie zehn, acht im ersten Versuch. Ein
+Projekt in PowerShell legt das Kit noch nicht an; daran wird gebaut.
+
 **Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
 Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
 Antworten kommen schneller, und der Berater holt sich den Stand am Anfang

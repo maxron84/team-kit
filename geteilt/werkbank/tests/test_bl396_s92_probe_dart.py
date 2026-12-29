@@ -94,7 +94,7 @@ def test_die_aufgaben_fuer_flutter():
         assert not any("package:flutter/material.dart" in t for t in texte), f"{a['name']}: das alte Material"
         mit_material = "import 'package:material_ui/material_ui.dart';" in a["auftrag"]
         assert mit_material == (a["name"] in MIT_WIDGETS), a["name"]
-    assert probe.sprachen() == ["flutter", "js", "php"]
+    assert probe.sprachen() == ["flutter", "js", "php", "pwsh"]  # Welle S109 (Kit-BL-387): dazu PowerShell
     assert "Dart 3.14 und Flutter 3.50 mit dem Paket material_ui" in probe.SPRACHEN["flutter"]
 
 
@@ -161,7 +161,8 @@ def test_die_umgebung(monkeypatch, sprache, still):
     def lauf(befehl, **werte):
         gesehen.update(werte["env"])
         return subprocess.CompletedProcess(befehl, 0, "", "")
-    for name in probe.STILL:
+    dart = probe.STILL[".dart"]
+    for name in dart:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", "/heim/jemand")
     monkeypatch.setattr(probe.subprocess, "run", lauf)
@@ -171,5 +172,5 @@ def test_die_umgebung(monkeypatch, sprache, still):
         assert probe.pruefen(aufgabe, "", ort) == (True, "")
     finally:
         shutil.rmtree(ort, ignore_errors=True)
-    assert all((gesehen.get(k) == v) == still for k, v in probe.STILL.items())
+    assert all((gesehen.get(k) == v) == still for k, v in dart.items())
     assert gesehen["HOME"] == "/heim/jemand" and gesehen["PATH"] == os.environ["PATH"]

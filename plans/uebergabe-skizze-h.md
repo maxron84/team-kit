@@ -1151,6 +1151,47 @@ Ordner `/c/…` und löst ein `*` im Argument selbst auf, und `write_text` schre
 unter Linux. Auf der Maschine fehlen Node, PHP, Flutter, `ruff` und `shellcheck`; was sie braucht, bleibt offen, bis
 der Owner entscheidet, ob sie dorthin sollen.
 
+### S109: Die Probe für PowerShell
+
+`BL-387`, der erste Schritt; der Eintrag bleibt offen, bis das Kit PowerShell kann. Wie vor jeder Sprache (`BL-394`)
+zeigt erst eine Probe, ob das lokale Modell sie trägt. Zwölf Aufgaben liegen unter `geteilt/werkbank/proben/pwsh/`:
+Rechnen, Text, eine Klasse, JSON, die Pipeline, ein Programm mit Argumenten und Exit-Code, einen Test schreiben, einen
+Fehler beheben, und vier aus dem Gebiet, in dem PowerShell zum ersten Mal im Ernst fährt (`BL-636`): eine
+Wahrheitstabelle, ein Ausdruck mit Klammern, ein Lösungsweg, Übungsaufgaben. Geprüft wird mit Prüfskripten in PowerShell,
+ohne Pester und ohne Module aus der Galerie; der Test, den das Modell schreibt, ist pytest und ruft `pwsh`.
+
+Zwei Läufe am 2026-12-29 mit `lokal/qwen3.8-27b-gsq-rco-72k` (Denkstufe medium), ohne Karten, rund 128 Token je Sekunde:
+
+| Aufgabe | Ergebnis | Versuche | Sekunden | Token (Denken) |
+|---|---|---|---|---|
+| 01-rechnen | gelöst | 1 | 40 | 3891 (3322) |
+| 02-text | gelöst | 1 | 15 | 1929 (1563) |
+| 03-konto | gelöst | 2 | 26 | 3200 (2265) |
+| 04-wahrheitstabelle | gelöst | 1 | 27 | 3399 (2861) |
+| 05-einstellungen | nicht gelöst | 3 | 164 | 19143 (17292) |
+| 06-pipeline | gelöst | 3 | 86 | 10286 (8673) |
+| 07-programm | nicht gelöst | 3 | 208 | 23032 (20803) |
+| 08-ausdruck | gelöst | 1 | 98 | 12119 (10369) |
+| 09-test-schreiben | gelöst | 1 | 20 | 1419 (1078) |
+| 10-fehler-beheben | gelöst | 1 | 12 | 1428 (1169) |
+| 11-loesungsweg | gelöst | 1 | 83 | 10373 (8507) |
+| 12-aufgaben | gelöst | 1 | 87 | 9931 (8733) |
+
+Zehn von zwölf, acht im ersten Versuch, 866 s am Modell. Die vier schweren liefen danach noch einmal, mit Mitschrift:
+`06` und `03` lösten, `05` im zweiten Versuch, `07` wieder nicht. **Die Sprache trägt.** Der Aufbau des Codes stimmte
+jedes Mal, auch bei den Ausdrücken mit Klammern; gescheitert ist es immer an einer einzelnen Zeile, und jede davon kann
+die Werkbank vorschreiben oder vor dem Lauf finden:
+
+- Der Satz, der einen Start vom Laden unterscheidet, war in `07` viermal falsch (`$MyInvocation.CommandName`, `.Line`).
+  Die Vorgabe nennt ihn darum wörtlich.
+- Schalter, die es nicht gibt oder die nicht zusammen gehen (`Split-Path -LiteralPath … -Parent`), und erfundene
+  Eigenschaften (`[Console]::ErrorEncoding`). Das findet ein Prüfer, ohne etwas auszuführen.
+- Typografische Anführungszeichen beenden in PowerShell einen Text: `"„$name“"` ist ein Fehler.
+- Eine Liste mit einem Eintrag kommt aus einer Funktion als einzelner Wert zurück.
+
+**Dabei gefunden:** Die roten Ausgaben, die das Modell für den nächsten Versuch liest, bestanden zu einem Drittel aus
+Farbbefehlen für das Terminal. Seitdem läuft eine Prüfung in PowerShell mit `NO_COLOR` (`probe.STILL`).
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

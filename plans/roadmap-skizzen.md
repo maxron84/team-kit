@@ -1505,4 +1505,6 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 
 **S108 am 2026-12-29**, auf der Windows-Maschine: der Nachweis unter Windows seit Welle S1. Die Suite des local kit läuft dort zum ersten Mal bis zum Ende (`BL-735`), vier Fehler, die nur Windows zeigt, sind behoben (`BL-736`), jede Meldung nennt den Namen von Python, den es dort gibt (`BL-737`), und auch die pwsh-Bahn verteilt ihre Tests (`BL-738`).
 
+**S109 am 2026-12-29**, auf der Windows-Maschine: die Probe für PowerShell (`BL-387`, `werkbank.py probe pwsh`). Zehn von zwölf Aufgaben gelöst, acht im ersten Versuch; die Sprache trägt. Woran es scheiterte, war jedes Mal eine einzelne Zeile, die die Werkbank vorschreiben oder vorher finden kann. Als Nächstes lernt das Kit PowerShell.
+
 **Eingeplant am 2026-12-28**, während Welle S95, der Owner: „außerdem noch ins backlog der Feldprojekte, hinter der website, soll ein Feldprojekt kommen in dem sich das Teamkit selbst weiterentwickelt, also genau das in diesem besagten Feldprojekt durchführen was wir hier tun.“ (`BL-688`). Die Reihenfolge der Felder ist damit: Dart/Flutter (abgeschlossen am 2026-12-28, zwei Kaskaden; was dabei auffiel, sind `BL-690` bis `BL-693`), PowerShell auf der Windows-Maschine mit den Aufgaben zur booleschen Algebra (`BL-387`, `BL-636`), eine bestehende Website mit altem Code (`BL-624`), zuletzt das Kit selbst.

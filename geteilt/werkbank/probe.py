@@ -5,7 +5,8 @@ DER ANLASS
     bis zehn typische Aufgaben in ihr über die Werkbank, erst wenn sie tragen, die Welle. Die Reihenfolge des Owners:
     HTML, CSS und JS (Kit-BL-395), dann Dart und Flutter (Kit-BL-396), zuletzt PowerShell auf der Windows-Maschine.
     Am 2026-12-23 setzte er PHP davor (Kit-BL-582); seine zehn Aufgaben kamen mit Welle S80. Dart und Flutter (die
-    Sprache flutter) kamen mit Welle S92: zehn Aufgaben in Dart allein, vier mit Widgets, geprüft ohne Netz.
+    Sprache flutter) kamen mit Welle S92: zehn Aufgaben in Dart allein, vier mit Widgets, geprüft ohne Netz. PowerShell
+    (die Sprache pwsh) kam mit Welle S109 auf der Windows-Maschine: zwölf Aufgaben, geprüft ohne Pester.
 
 DIE AUFGABEN
     liegen unter proben/<sprache>/ als je eine Datei <nr>-<name>.md, in der Folge der Namen:
@@ -67,11 +68,17 @@ SPRACHEN = {"js": "JavaScript, HTML und CSS: ES-Module ohne Pakete, geprüft mit
                    "PHPUnit",
             # Welle S92 (Kit-BL-396): Material kommt aus material_ui; das in Flutter 3.50 selbst ist abgekündigt
             "flutter": "Dart 3.14 und Flutter 3.50 mit dem Paket material_ui, sonst ohne Pakete, geprüft mit einem "
-                       "Prüfskript in Dart oder mit flutter test"}
+                       "Prüfskript in Dart oder mit flutter test",
+            # Welle S109 (Kit-BL-387): Pester gehört nicht zu PowerShell 7, und Module kämen aus dem Netz
+            "pwsh": "PowerShell 7 (pwsh) ohne Module aus der Galerie, geprüft mit einem Prüfskript in PowerShell, ohne "
+                    "Pester"}
 ZAUN = {".js": "javascript", ".mjs": "javascript", ".html": "html", ".css": "css", ".py": "python", ".sh": "bash",
-        ".php": "php", ".dart": "dart", ".yaml": "yaml"}
+        ".php": "php", ".dart": "dart", ".yaml": "yaml", ".ps1": "powershell"}
 # Welle S92 (Kit-BL-396): Ein Lauf von dart oder flutter meldet nichts an den Hersteller, fragt nichts und malt nichts.
-STILL = {"FLUTTER_SUPPRESS_ANALYTICS": "true", "DART_SUPPRESS_ANALYTICS": "true", "CI": "true"}
+# Welle S109 (Kit-BL-387): PowerShell meldet auch nichts, und seine Fehler kommen ohne Farbe. Die rote Ausgabe liest das
+# Modell; mit Farbe bestand sie zu einem Drittel aus Steuerzeichen.
+STILL = {".dart": {"FLUTTER_SUPPRESS_ANALYTICS": "true", "DART_SUPPRESS_ANALYTICS": "true", "CI": "true"},
+         ".ps1": {"NO_COLOR": "1", "POWERSHELL_TELEMETRY_OPTOUT": "1", "POWERSHELL_UPDATECHECK": "Off"}}
 EINLEITUNG = ("Du schreibst eine Datei für ein Projekt in {sprache}. Unten stehen der Auftrag, die Dateien, die es "
               "schon gibt, und das Ziel. Halte Namen, Aufrufe, Rückgaben und Texte aus dem Auftrag Zeichen für Zeichen "
               "ein.")
@@ -168,9 +175,9 @@ def _bruecke():
 @contextlib.contextmanager
 def _datenbank(aufgabe):
     """Die Umgebung für den Befehl (Welle S84b, Kit-BL-582): mit Datenbank: mariadb eine leere Datenbank auf dem
-    Server zum Wegwerfen (DB_DSN, DB_BENUTZER, DB_PASSWORT), danach wieder weg; sonst die Umgebung, wie sie ist, für
-    eine Datei in Dart mit STILL."""
-    umgebung = dict(os.environ, **(STILL if aufgabe["ziel"].endswith(".dart") else {}))
+    Server zum Wegwerfen (DB_DSN, DB_BENUTZER, DB_PASSWORT), danach wieder weg; sonst die Umgebung, wie sie ist, dazu
+    STILL nach der Endung des Ziels."""
+    umgebung = dict(os.environ, **STILL.get(Path(aufgabe["ziel"]).suffix, {}))
     if aufgabe.get("datenbank") != "mariadb":
         yield umgebung
         return
@@ -195,7 +202,8 @@ def pruefen(aufgabe, inhalt, ort):
     with _datenbank(aufgabe) as umgebung:
         try:
             lauf = subprocess.run(aufgabe["befehl"], shell=True, cwd=ort, capture_output=True, text=True,
-                                  encoding="utf-8", errors="replace", timeout=FRIST_S, env=umgebung, check=False)
+                                  encoding="utf-8", errors="replace", timeout=FRIST_S, env=umgebung, check=False,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except subprocess.TimeoutExpired:
             return False, f"Der Befehl lief länger als {FRIST_S} s."
     return lauf.returncode == 0, (lauf.stdout + lauf.stderr).strip()

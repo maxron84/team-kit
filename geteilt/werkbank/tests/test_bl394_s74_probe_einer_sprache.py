@@ -29,7 +29,7 @@ def test_die_aufgaben_fuer_js():
     for a in JS:
         assert a["titel"] and a["ziel"] and a["befehl"] and a["auftrag"], a["name"]
         assert a["pruefungen"] or a["ziel"] not in a["dateien"] or a["name"] == "10-fehler-beheben", a["name"]
-    assert probe.sprachen() == ["flutter", "js", "php"]  # S80 (Kit-BL-582): dazu PHP; S92 (Kit-BL-396): Flutter
+    assert probe.sprachen() == ["flutter", "js", "php", "pwsh"]  # S80 (Kit-BL-582): dazu PHP; S92: Flutter; S109: PowerShell
 
 
 @NODE

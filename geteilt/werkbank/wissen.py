@@ -68,7 +68,7 @@ class WissenFalsch(Exception):
 
 # Welle S78c (Kit-BL-585): Im Feld rief der Berater `wissen javascript`, bekam Exit 2 und brauchte 47 s bis zu `js`.
 ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python", "python3": "python",
-                "sh": "bash", "shell": "bash", "dart": "flutter"}
+                "sh": "bash", "shell": "bash", "dart": "flutter", "powershell": "pwsh", "ps1": "pwsh"}
 
 # Welle S92 (Kit-BL-396): In Flutter sagt der Ordner der Datei, worum es in einer Stufe geht. Stichworte allein füllten
 # den zweiten und dritten Platz oft mit dem, was nur der Auftrag nennt: der Start bekam 3700 Token Karten statt 1200.

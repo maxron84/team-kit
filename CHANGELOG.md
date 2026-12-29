@@ -11,6 +11,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Die Probe für PowerShell** (`BL-387`; Skizze H, Welle S109). `werkbank.py probe pwsh` gibt dem lokalen Modell
+  zwölf typische Aufgaben und prüft jede. Es löste zehn, acht im ersten Versuch. Als Nächstes lernt das local kit
+  PowerShell als Sprache deines Programms; bis dahin legt es dafür kein Projekt an.
 - **Programme für den Browser mit Eingabefeldern, Formularen, Tasten und Uhr** (`BL-715`; Skizze H, Welle S105):
   Bisher konnte das Kit in JavaScript nur Klicks prüfen, und schon ein Feld für eine Zahl hielt den Plan auf. Jetzt
   schreibt, wählt und tippt der Test wie du, und was die Seite im Browser speichert, prüft er auch.
