@@ -1000,8 +1000,8 @@ Ursache, die das Update schon behoben hatte. Jetzt setzt der Vermittler eine
 Denkstufe und meldet je Antwort, was das Modell tat (`BL-430`), er meldet ein
 Schreiben in den Produktivcode (`BL-431`), ein Cache von Python hält die
 Sequenz nicht mehr an (`BL-432`), und `stand` sagt, wenn nach einem Halt ein
-Update kam (`BL-433`). Offen: ein zweiter Agent auf CPU und RAM (`BL-434`)
-und OpenCode als Alternative zu Cline (`BL-435`).
+Update kam (`BL-433`). Offen: OpenCode als Alternative zu Cline (`BL-435`);
+ein zweiter Agent auf CPU und RAM (`BL-434`) ist seit dem 2026-12-29 verworfen.
 
 **S20 gebaut am 2026-12-12** (`5b52826`). Im Loop danach fanden Harry und Marv
 denselben Fehler dreimal; Franks Fix zum ersten behob alle drei, aber Axel
@@ -1500,5 +1500,7 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 **S106 am 2026-12-29**: Der Start einer Seite in JavaScript lässt sich umbauen (`BL-725`), was ein Programm im Browser sich merkt, hat Ordner, Karte und Regel (`BL-726`), ein Plan verliert an einem zweiten Fehler nichts mehr (`BL-727`), und die Seitenprobe schickt jedes Formular auch leer ab (`BL-728`), öffnet eine umgebaute Seite mit den Daten von vorher (`BL-729`), drei Stolpersteine für das Modell sind weg (`BL-730`), und bekommt eine Funktion einen Wert mehr, läuft bis zur letzten Stufe alles weiter (`BL-732`); alles gefunden in zwei Probeprojekten mit dem echten Modell. Damit ist die Überarbeitung des ganzen Kits (`BL-687`) zu Ende.
 
 **S107 am 2026-12-29**: Eine kurze Nachlese aus der zweiten Kaskade in PHP: Zu jeder Seite führt ein Verweis, sonst ist es ein Fund, und ein Plan nennt nur behoben, was am Ende behoben ist (`BL-733`); Harry und Marv wissen, dass die Datenbank MariaDB ist (`BL-734`).
+
+**Entschieden am 2026-12-29**, nach der Überarbeitung, der Owner auf drei Empfehlungen: „Ja, wie empfohlen.“ Einen zweiten Agenten auf CPU und RAM gibt es nicht (`BL-434`), ein Update nennt Dateien, die es im Kit nicht mehr gibt, und löscht sie nicht (`BL-700`), und das Modell zum Messen ist weg. Als Nächstes kommt PowerShell auf der Windows-Maschine (`BL-387`, `BL-636`).
 
 **Eingeplant am 2026-12-28**, während Welle S95, der Owner: „außerdem noch ins backlog der Feldprojekte, hinter der website, soll ein Feldprojekt kommen in dem sich das Teamkit selbst weiterentwickelt, also genau das in diesem besagten Feldprojekt durchführen was wir hier tun.“ (`BL-688`). Die Reihenfolge der Felder ist damit: Dart/Flutter (abgeschlossen am 2026-12-28, zwei Kaskaden; was dabei auffiel, sind `BL-690` bis `BL-693`), PowerShell auf der Windows-Maschine mit den Aufgaben zur booleschen Algebra (`BL-387`, `BL-636`), eine bestehende Website mit altem Code (`BL-624`), zuletzt das Kit selbst.

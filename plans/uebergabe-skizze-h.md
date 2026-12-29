@@ -1121,6 +1121,19 @@ genau zählte (`test_bl694`), verlangt jetzt nur noch, worauf es ankommt.
 müsste es auch den alten Test ändern, und das tut es nur, wenn der Auftrag es verlangt. Neue Programme sind nicht
 betroffen, sie bekommen den Knopf seit S105 schon in der ersten Kaskade.
 
+### Drei Entscheide des Owners am Morgen danach (2026-12-29)
+
+Der Bericht legte drei Fragen vor, jede mit einer Empfehlung. Der Owner gegen 9:20, wörtlich: „Ja, wie empfohlen. Vielen
+Dank für deinen Einsatz.“
+
+1. **Zweiter Agent auf CPU und RAM** (`BL-434`): Er wird nicht gebaut. Der Eintrag liegt mit den Messwerten im Archiv.
+2. **Dateien, die es im Kit nicht mehr gibt** (`BL-700`): Ein Update nennt sie weiter nur. Löschen darf sie nur der
+   Mensch.
+3. **Das Modell zum Messen** (Qwen3.6-35B-A3B, 18 GB): gelöscht. Wer noch einmal misst, lädt es neu.
+
+Die Ausnahmen der Nacht sind vorbei: Das Team mit Claude Code ändert sich wieder nur auf ausdrückliche Anweisung. Als
+Nächstes kommt PowerShell auf der Windows-Maschine (`BL-387`, `BL-636`).
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende
@@ -6021,9 +6034,9 @@ Feldes kürzt, zeigt die nächste Sitzung des Beraters, denn der Vermittler
 nennt jetzt je Antwort das Denken. Gegenprobe am Feld, nur lesend: `stand`
 nennt dort das Update nach dem Halt und den Neustart ab Stufe 6.
 
-**Dazu notiert (offen):** ein zweiter Agent auf CPU und RAM (`BL-434`,
-Empfehlung: nicht jetzt, erst eine Probe) und OpenCode als Alternative zu
-Cline (`BL-435`), beides auf Wunsch des Owners während der Welle.
+**Dazu notiert:** ein zweiter Agent auf CPU und RAM (`BL-434`, seit dem
+2026-12-29 gemessen und verworfen) und OpenCode als Alternative zu Cline
+(`BL-435`, offen), beides auf Wunsch des Owners während der Welle.
 
 **Nachweis S19:** `test_bl430_s19_berater.py` (16 Fälle) und
 `test_bl432_s19_pycache_ist_laufzeit.py` (drei Fälle je Bahn; die pwsh-Bahn

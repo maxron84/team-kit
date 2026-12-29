@@ -188,8 +188,8 @@ abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
 ist, steht in [plans/windows-nachweis.md](plans/windows-nachweis.md).
 PowerShell als Sprache, Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Offen sind 25 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (659 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 24 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (660 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -669,7 +669,7 @@ Dafür tragen sie feste Kürzel.
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-734`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (659 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (660 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
