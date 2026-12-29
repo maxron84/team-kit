@@ -222,7 +222,7 @@ def geschuetzt(wurzel, hm, datei):
     """Die Texte aus dem Auftrag, wegen derer kein Fix zum Fund hm den Test datei anpasst, jeder einmal; leer, wenn er es
     darf. Gelesen werden die Fälle, die Franks Fix rot machte (_rot_geworden); weiß das niemand, alle Fälle der Datei.
     Ein Fall, in dem der Auftrag offen lässt, was der Mensch meldet, schützt nicht (offen); was der Test sonst aus dem
-    Auftrag prüft, bleibt trotzdem darin (testanpassung.pruefen, verloren)."""
+    Auftrag prüft, bleibt trotzdem darin (testanpassung.wortlaut_weg)."""
     if _erfunden(wurzel, datei):
         return []
     faelle = [fall for d, fall in _rot_geworden(wurzel, hm) if d == datei and fall]

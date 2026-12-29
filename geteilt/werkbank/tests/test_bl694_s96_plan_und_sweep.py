@@ -35,6 +35,11 @@ class Modell:
         self.fragen, self.zugleich, self.offen, self.dauer, self.treffen = [], 0, 0, dauer, 0
         self.sperre, self.anders = threading.Lock(), {}
 
+    def geduld(self, frage):
+        """Höchstens so viele Sekunden wartet eine Frage auf die anderen (Kit-BL-745): In plan kommen die drei Tests
+        zugleich, der Schnitt und die Vorlagen nacheinander."""
+        return 20 if frage.startswith(abnahmetest.AUFTRAG_TEST) else 0
+
     def text(self, frage):
         for teil, antwort in self.anders.items():
             if teil in frage:
@@ -60,10 +65,10 @@ class Modell:
             self.offen += 1
             self.zugleich = max(self.zugleich, self.offen)
         try:
-            # Auf einem vollen Rechner kommen die anderen Fragen später: bis zu 0,5 s auf sie, bis einmal alle da waren
-            beginn = time.monotonic()
+            # Auf einem vollen Rechner kommen die anderen Fragen später: auf sie warten, bis einmal alle da waren
+            beginn, geduld = time.monotonic(), self.geduld(text)
             while time.monotonic() < beginn + self.dauer or (self.zugleich < self.treffen and
-                                                             time.monotonic() < beginn + 0.5):
+                                                             time.monotonic() < beginn + geduld):
                 if begleiter is not None and begleiter.abgebrochen:
                     raise lmrest.Abgebrochen("")
                 time.sleep(0.005)
@@ -204,6 +209,9 @@ def pruefen(tmp_path, monkeypatch):
 
     class Pruefer(Modell):
         befunde = ()
+
+        def geduld(self, frage):
+            return 20  # alle drei Punkte fragen gleich zu Beginn
 
         def text(self, frage):
             if frage.startswith(sweep.GEGENPROBE):

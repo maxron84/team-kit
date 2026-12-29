@@ -210,6 +210,8 @@ class _Terminal:
         self.umgebung = {k: v for k, v in os.environ.items() if k != "WERKBANK_NOTIZEN"}
         self.umgebung.update(WERKBANK_BERATER_PORT=str(port), WERKBANK_SPERRE=str(basis / "sperre.lock"))
         self.shell = subprocess.Popen(shell, cwd=self.projekt, env=self.umgebung, **terminal.verborgen())
+        # Auf einem vollen Rechner ist die Shell schon da, ihre Konsole noch nicht: Dann käme nichts an (Kit-BL-745)
+        self.warte(lambda: konsole.tippen(self.shell.pid, ""), 60)
 
     def art(self, art):
         (self.projekt / "art.txt").write_text(art, encoding="utf-8")

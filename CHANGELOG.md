@@ -2054,6 +2054,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   einen Fehler nachstellen und hing fünf Minuten in einem Menü. Findet er nicht, was du siehst, gilt dein Wort.
 - **Unter Windows geht keine Buchung verloren, wenn gerade jemand ins Kassenbuch schaut** (`BL-744`; Skizze H, Welle
   S116): Windows verweigert dann das Schreiben; das Kit wartet jetzt, bis die Datei frei ist.
+- **Der Selbsttest wird auf einem vollen Rechner nicht mehr rot, obwohl nichts fehlt** (`BL-745`): Drei Tests gaben
+  dem Rechner zu wenig Zeit.
 - **Was Harry und Marv finden, geht nicht mehr verloren** (`BL-741`; Skizze H, Welle S115): Sie meldeten, dass ein
   Geburtstag am 29. Februar das Programm beendet und dass es schon bei `j` löscht, und die Gegenprobe verwarf beides.
   Jetzt zählt, ob du danach weiterarbeiten kannst, und sie liest auch die Sätze deines Auftrags, die keine Datei

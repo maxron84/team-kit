@@ -1,3 +1,4 @@
+# Bahn: pwsh | Gegenstueck: keines (unter Linux ruft Cline cline_hook.py selbst)
 # Hook des local kit fuer Cline unter Windows (Kit-BL-446, Kit-BL-451; Welle S114, Kit-BL-387). Nicht von Hand aendern:
 # Ein Update des Kits legt ihn neu ab.
 #

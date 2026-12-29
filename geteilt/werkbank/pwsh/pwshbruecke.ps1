@@ -1,3 +1,4 @@
+# Bahn: pwsh | Gegenstueck: keines (gehoert zu Programmen in PowerShell, auf beiden Bahnen)
 # Die Hälfte der Brücke in PowerShell (vom T.E.A.M.-Kit, Kit-BL-387, Welle S110); die andere ist pwshbruecke.py. Nicht
 # von Hand ändern: Ein Update des Kits legt sie neu ab.
 #

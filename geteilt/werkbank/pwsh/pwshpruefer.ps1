@@ -1,3 +1,4 @@
+# Bahn: pwsh | Gegenstueck: keines (prueft Programme in PowerShell, auf beiden Bahnen)
 # Der Prüfer der Werkbank für PowerShell (Skizze H, Welle S110, Kit-BL-387). Er liest Code und führt ihn nicht aus.
 #
 # Aufruf: pwsh -NoLogo -NoProfile -NonInteractive -File pwshpruefer.ps1, der Auftrag als JSON in UTF-8 auf der

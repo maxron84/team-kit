@@ -34,7 +34,8 @@ UMGEBUNG = {k: v for k, v in os.environ.items() if not k.startswith(("TEAM_", "C
 
 
 def _lauf(*befehl, **weiter):
-    weiter = {"stdin": subprocess.DEVNULL, "env": UMGEBUNG, "timeout": 300, **weiter}
+    # Eine Einrichtung in Git Bash braucht auf einem vollen Rechner über fünf Minuten (Kit-BL-745)
+    weiter = {"stdin": subprocess.DEVNULL, "env": UMGEBUNG, "timeout": 1200, **weiter}
     if "input" in weiter:  # als Bytes: Unter Windows käme \n als \r\n an, und Enter wäre kein leerer Text mehr
         weiter.pop("stdin")
         weiter["input"] = weiter["input"].encode("utf-8")

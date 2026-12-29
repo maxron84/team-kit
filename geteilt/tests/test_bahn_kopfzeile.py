@@ -46,6 +46,10 @@ WAS IM KIT ANDERS GEPRUEFT WIRD ALS IM PROJEKT
     sonst nichts — dort liegen fremde Skripte, virtuelle Umgebungen und
     der Code des Anwenders. Fuer die ist dieser Test nicht zustaendig
     (dieselbe Erwaegung wie in `test_bl113_bom_regel.py`).
+
+    Ebenso im Kit die Proben des local kit (`BL-746`): Ihre Loesungen sind
+    Code, wie ihn ein Projekt haette. Das Kit faehrt sie in seinen Tests,
+    aber sie gehoeren zu keiner Bahn.
 """
 import re
 from pathlib import Path
@@ -78,6 +82,7 @@ GETEILT_ABLAGEN = ("geteilt", "team")
 
 AUSGENOMMEN = {".git", "__pycache__", ".pytest_cache", "node_modules",
                ".venv", "venv"}
+PROBEN = "geteilt/werkbank/proben/"
 
 
 def _ist_kit():
@@ -89,7 +94,7 @@ def _kit_dateien():
     for p in sorted(WURZEL.rglob("*")):
         if not p.is_file() or p.suffix not in BAHN_JE_ENDUNG:
             continue
-        if AUSGENOMMEN & set(p.relative_to(WURZEL).parts):
+        if AUSGENOMMEN & set(p.relative_to(WURZEL).parts) or _rel(p).startswith(PROBEN):
             continue
         yield p
 
