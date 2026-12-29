@@ -29,7 +29,8 @@ from test_bl25_axel_fall import _erg, _modell, _protokoll
 from test_bl487_s43_handabnahme import _antworten, _kaskade
 from test_bl536_s58_das_diagramm import _commit, _schreibe
 
-KIT = Path(zusagen.__file__).resolve().parents[2]
+WERKBANK = Path(zusagen.__file__).resolve().parent  # im Kit geteilt/werkbank, im Projekt team/werkbank
+BRIEFING = WERKBANK.parents[1] / "bootstrap" / "consultant.md"
 TEST = "tests/test_k1_stufe3.py"
 ZEILE = "Nächster Geburtstag: {name} wird {alter} am {TT.MM.JJJJ}."
 AUFTRAG = f"""Plan: Kaskade 1 — Geburtstage
@@ -246,9 +247,8 @@ def test_der_text_um_den_wert_herum_bleibt(projekt):
 
 
 def test_bau_prueft_es_und_test_anpassen_nicht():
-    werkbank = KIT / "geteilt/werkbank"
-    assert "testanpassung.wortlaut_weg(" in (werkbank / "bau.py").read_text(encoding="utf-8")
-    assert "wortlaut_weg" not in (werkbank / "testheute.py").read_text(encoding="utf-8"), (
+    assert "testanpassung.wortlaut_weg(" in (WERKBANK / "bau.py").read_text(encoding="utf-8")
+    assert "wortlaut_weg" not in (WERKBANK / "testheute.py").read_text(encoding="utf-8"), (
         "bei Test anpassen: gilt, was das Programm heute tut, auch gegen den alten Auftrag")
 
 
@@ -306,12 +306,13 @@ def test_auch_gegen_den_wortlaut_gilt_sein_neues_wort(projekt, tmp_path):
 
 
 def test_frankfix_sagt_es_am_ende_des_laufs():
-    text = (KIT / "geteilt/werkbank/frankfix.py").read_text(encoding="utf-8")
+    text = (WERKBANK / "frankfix.py").read_text(encoding="utf-8")
     kette = text[text.index("hinweis = ((rot_hinweis(wurzel, hm)"):][:300]
     assert kette.index("freigabe_hinweis") < kette.index("zusagen.gemeldet(wurzel, hm)"), "zuerst die Frage zum Test"
 
 
+@pytest.mark.skipif(not BRIEFING.is_file(), reason="Kit-Ablage nicht da (Installation des Projekts)")
 def test_der_leittext_sagt_es_auch():
-    text = " ".join((KIT / "bootstrap/consultant.md").read_text(encoding="utf-8").split())
+    text = " ".join(BRIEFING.read_text(encoding="utf-8").split())
     assert "Einen eskalierten Fund liest du gegen die Entscheide im Auftrag" in text
     assert "schlägst du „überholt“ vor, keine Kaskade; nie, wenn der Mensch ihn selbst gemeldet hat." in text
