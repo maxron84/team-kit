@@ -4,7 +4,7 @@ Aenderungen im Arbeitsbaum mit.
 
 WAS GEMELDET WURDE (`Feld F`, 2026-10-04)
     Das Update endete mit `git -C <ziel> add -A; git -C <ziel> commit -m
-    "chore: T.E.A.M. aktualisiert"`. Der Mensch hatte eine Szenarioaenderung
+    "chore: T.E.A.M. aktualisiert"`. Der Mensch hatte eine eigene Aenderung
     uncommittet im Produktivcode liegen und uebernahm die Zeile woertlich —
     die halbe Produktaenderung landete im Update-Commit. Wer die Geschichte
     nach Produktaenderungen durchsieht, ueberspringt `chore: T.E.A.M. …`, und
@@ -49,7 +49,7 @@ def _repo(tmp_path):
                    ("config", "user.name", "T"),
                    ("config", "core.autocrlf", "false")):
         _git(repo, *befehl)
-    (repo / "src" / "szene.sqf").write_text("a\n", encoding="utf-8")
+    (repo / "src" / "inhalt.txt").write_text("a\n", encoding="utf-8")
     (repo / "team" / "lib.sh").write_text("x\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "start")
@@ -89,7 +89,7 @@ def _im_commit(repo):
 def test_fremde_arbeit_bleibt_draussen_und_wird_genannt(tmp_path):
     """Der Feldfall: geaendertes Produkt, eine neue Datei des Menschen."""
     repo = _repo(tmp_path)
-    with open(repo / "src" / "szene.sqf", "a", encoding="utf-8") as fh:
+    with open(repo / "src" / "inhalt.txt", "a", encoding="utf-8") as fh:
         fh.write("vom Menschen\n")
     (repo / "src" / "neu.txt").write_text("notiz\n", encoding="utf-8")
     _werkzeug("vorher", "--ziel", str(repo))
@@ -101,8 +101,8 @@ def test_fremde_arbeit_bleibt_draussen_und_wird_genannt(tmp_path):
     assert _im_commit(repo) == ["team/lib.sh", "team/neu datei.py"], (
         "Der Commit traegt fremde Arbeit oder verliert eigene.\n" + ausgabe)
     offen = _git(repo, "status", "--porcelain").stdout
-    assert "src/szene.sqf" in offen and "src/neu.txt" in offen, offen
-    assert "src/szene.sqf" in ausgabe and "src/neu.txt" in ausgabe, (
+    assert "src/inhalt.txt" in offen and "src/neu.txt" in offen, offen
+    assert "src/inhalt.txt" in ausgabe and "src/neu.txt" in ausgabe, (
         "Die fremde Arbeit wird nicht genannt — der Mensch weiss dann nicht, "
         f"dass sie noch zu committen ist.\n{ausgabe}")
 
