@@ -15,7 +15,11 @@ WAS DAS MODUL TUT, ohne Modell, in einer Kopie, über die Brücke zu Node (js/js
         ein Mensch: jedes Formular ausfüllen und abschicken, jeden Knopf drücken, drei Handgriffe tief, danach jedes
         Feld mit leeren, zu langen und unsinnigen Angaben, und die Seite mit dem, was sie speicherte, noch einmal laden.
         Ein Fund ist ein Absturz (im Browser: Es geschieht nichts mehr), ein Element, das beim Laden verschwindet, ein
-        Formular, das die Seite neu lädt, ein Knopf, auf den niemand hört, und eine Datei, die es nicht gibt.
+        Formular, das die Seite neu lädt, ein Knopf, auf den niemand hört, eine Datei, die es nicht gibt, und ein Eintrag,
+        den die Seite speichert, obwohl niemand etwas eingab (Seite.leer; Welle S106, Kit-BL-728). Gab es die Seite
+        schon vor der Kaskade, trägt die Probe mit der Fassung von damals etwas ein und öffnet mit diesen Daten die
+        neue: Was der Mensch gespeichert hat, muss noch zu sehen sein (Seite.altdaten; Welle S106, Kit-BL-729). Lässt
+        sich das Gespeicherte nicht lesen, sagt die Seite es und hebt es auf (Seite.unlesbar).
     Melden und beheben wie in PHP und Flutter: im Plan an der Stufe, die es richtet (planer.app_vorab), nach dem Bau als
         Fund mit Test für Frank (absturzprobe.harry, nach_fix), von Hand mit werkbank.py absturzprobe.
 
@@ -25,13 +29,17 @@ GRENZEN
     nichts: Fragt eine Seite dort etwas (NETZ), zählt nicht, was ohne die Antwort fehlt. Sie läuft höchstens ZEIT_S
     Sekunden.
 """
+import contextlib
 import importlib.util
 import json
 import os
 import posixpath
 import re
 import shutil
+import subprocess
 import sys
+import tarfile
+import tempfile
 import textwrap
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -42,14 +50,14 @@ import bausteine
 import kitpfade
 import selbstpruefung
 
-NICHT = "nicht gelaufen"  # wie appprobe.NICHT
+HEUTE, NICHT = "HEAD", "nicht gelaufen"  # wie in appprobe
 ZEIT_S = 40
 FRIST_S = 10  # so lange darf ein Durchgang dauern
 ANSICHTEN = 40  # so viele verschiedene Ansichten geht ein Rundgang höchstens ab
 TIEFE = 3
 NEBENHER = min(12, max(2, (os.cpu_count() or 2) - 2))
 UHR = "2026-03-15T10:00"
-TEXT = "Milch kaufen"
+TEXT, FRUEHER = "Milch kaufen", "Brot von gestern"  # der zweite steht für das, was schon da war
 WERTE = {"number": "5", "range": "5", "date": "2026-03-15", "time": "10:30", "month": "2026-03", "week": "2026-W11",
          "datetime-local": "2026-03-15T10:30", "email": "anna@example.org", "url": "https://example.org",
          "tel": "030 123456", "color": "#336699"}
@@ -58,8 +66,11 @@ EXTREM_ZAHL = ("", "0", "-1", "1.5", "9" * 20)
 WICHTIG = ("form", "input", "select", "textarea", "button", "h1")
 FELDER = ("input", "select", "textarea")
 KEINE_EINGABE = ("submit", "button", "reset", "image", "hidden", "file")
-ARTEN = {"start": "kritisch", "weg": "kritisch", "laden": "kritisch", "neu": "hoch", "bedienen": "hoch", "haengt": "hoch",
-         "tot": "hoch", "sichtbar": "hoch", "fehlt": "mittel", "eingabe": "mittel"}
+TIPPEN = ("text", "search", "number", "email", "tel", "url", "textarea")  # Felder, die der Mensch auch leer lassen kann
+OFT = 12  # so oft füllt die Probe ein Formular aus, bevor sie es leer abschickt: Ein Ratespiel ist dann zu Ende
+ARTEN = {"start": "kritisch", "weg": "kritisch", "laden": "kritisch", "altdaten": "kritisch", "neu": "hoch",
+         "bedienen": "hoch", "haengt": "hoch", "tot": "hoch", "sichtbar": "hoch", "fehlt": "mittel", "eingabe": "mittel", "leer": "mittel",
+         "unlesbar": "mittel"}
 NETZ = ("fetch ins Netz", "XMLHttpRequest", "WebSocket", "EventSource")  # wie die Brücke es nennt (Lauf.nur_browser)
 FREMD = """innerHTML outerHTML insertAdjacentHTML setHTML setHTMLUnsafe write writeln createTreeWalker createNodeIterator
     evaluate caretPositionFromPoint queryCommandState adoptedStyleSheets getAnimations exitPointerLock requestPointerLock
@@ -99,7 +110,7 @@ class Panne:
     """Eine Ursache: art (Schlüssel von ARTEN), die Seite, die Handgriffe bis dahin, Klasse, Meldung und Stellen des
     Fehlers, das geleerte Element oder die Regel im Stil (stelle), was verschwindet, fehlt oder nichts tut (was: Namen,
     wahl: Selektoren dazu), der Speicher am Anfang und die Dateien, in denen es sich richten lässt. selbst: Der Code wirft
-    den Fehler selbst (throw), und niemand fängt ihn."""
+    den Fehler selbst (throw), und niemand fängt ihn. davor: die Handgriffe in der Fassung von vor der Kaskade."""
     art: str
     seite: str
     griffe: tuple = ()
@@ -113,6 +124,7 @@ class Panne:
     speicher: dict = field(default_factory=dict)
     dateien: list = field(default_factory=list)
     ebenso: list = field(default_factory=list)
+    davor: tuple = ()
 
     @property
     def schweregrad(self):
@@ -184,14 +196,14 @@ def _regeln(ort, seite):
 class Seite:
     """Die Durchgänge auf einer Seite der Kopie."""
 
-    def __init__(self, ort, pfad, ende):
-        self.ort, self.pfad, self.ende, self.b = Path(ort), pfad, ende, _bruecke(ort)
+    def __init__(self, ort, pfad, ende, text=TEXT):
+        self.ort, self.pfad, self.ende, self.text, self.b = Path(ort), pfad, ende, text, _bruecke(ort)
         self.module = _module(ort, pfad)
         self.code = "\n".join(_lies(self.ort / m) for m in self.module)
         self.regeln = _regeln(ort, pfad)
         self.durchgaenge, self.pannen, self.unbekannt, self.geklickt = 0, {}, set(), {}
 
-    def spiele(self, griffe=(), speicher=None, module=True):
+    def spiele(self, griffe=(), speicher=None, module=True, **weiter):
         """(Lauf, None) oder (None, (Klasse, Meldung, Stelle)); beides None nach der Zeit oder wenn die Attrappe etwas
         nicht kennt, das ein Browser kann."""
         if time.monotonic() > self.ende:
@@ -199,7 +211,7 @@ class Seite:
         self.durchgaenge += 1
         try:
             lauf = self.b.im_seite(self.pfad, ereignisse=[e for g in griffe for e in g.ereignisse], uhr=UHR,
-                                   speicher=speicher, module=module)
+                                   speicher=speicher, module=module, **weiter)
             self.unbekannt.update(lauf.nur_browser)
             return lauf, None
         except self.b.JsFehler as e:
@@ -331,7 +343,7 @@ class Seite:
             offen += [o for g in knoten["kinder"] if g["tag"] == "optgroup" for o in g["kinder"]]
             return (wahl, "input", offen[-1]["attribute"].get("value", self.b._worte(offen[-1]))) if offen else None
         if wert is None:
-            wert = WERTE.get(art, TEXT)
+            wert = WERTE.get(art, self.text)
             grenze = eigen.get("max" if art in ("number", "range") and eigen.get("max", "").isdigit()
                                and int(eigen["max"]) < 5 else "min", "")
             if art in ("number", "range") and grenze.isdigit() and (int(grenze) > 5 or eigen.get("max") == grenze):
@@ -405,24 +417,25 @@ class Seite:
 
     # --- der Rundgang ---
 
-    def rundgang(self):
-        """Geht die Ansichten ab, die kurzen Wege zuerst: [(Handgriffe, Lauf)]."""
+    def rundgang(self, art="", speicher=None, tiefe=TIEFE, hoechstens=ANSICHTEN):
+        """Geht die Ansichten ab, die kurzen Wege zuerst: [(Handgriffe, Lauf)]. art: wie ein Absturz heißt, wenn schon
+        etwas gespeichert war."""
         offen, gesehen, ansichten = [()], set(), []
-        for tief in range(TIEFE + 1):
+        for tief in range(tiefe + 1):
             naechste = []
-            for griffe, (lauf, fehler) in zip(offen, self.alle(offen)):
+            for griffe, (lauf, fehler) in zip(offen, self.alle(offen, speicher)):
                 if fehler:
-                    self.melde("bedienen" if griffe else "start", griffe, fehler)
+                    self.melde(art or ("bedienen" if griffe else "start"), griffe, fehler, speicher)
                 if lauf is None:
                     continue
-                if griffe and griffe[-1].knopf:
+                if griffe and griffe[-1].knopf and not art:
                     self.geklickt.setdefault(griffe[-1].knopf, []).append((lauf.zuhoerer[-1], griffe))
                 k = re.sub(r"\d+", "#", json.dumps(lauf.dom, ensure_ascii=False, sort_keys=True))
-                if k in gesehen or len(gesehen) >= ANSICHTEN:
+                if k in gesehen or len(gesehen) >= hoechstens:
                     continue
                 gesehen.add(k)
                 ansichten.append((griffe, lauf))
-                if tief < TIEFE:
+                if tief < tiefe:
                     naechste += [(*griffe, g) for g in self.taten(lauf, tief)]
             offen = naechste
         return ansichten
@@ -480,6 +493,36 @@ class Seite:
             if fehler:
                 self.melde("eingabe", griffe, fehler)
 
+    def leer(self, ansichten):
+        """Welle S106 (Kit-BL-728): Ein Formular, in dem nichts steht, speichert nichts, weder gleich noch nachdem der
+        Mensch es OFT mal ausgefüllt hat. Im Probeprojekt trug nach dem Sieg jeder weitere Druck auf „Raten“ denselben Sieg
+        noch einmal in die Bestenliste ein; jeder Test war grün. Alles in einem Durchgang, denn im nächsten hat das Spiel
+        eine andere Zahl."""
+        gesehen = set()
+        for griffe, lauf in ansichten:
+            for form, _, felder, knopf in self.formulare(lauf, self.sichtbar(lauf)):
+                arten = [k["attribute"].get("type", "text").lower() if k["tag"] == "input" else k["tag"] for k, _ in felder]
+                wahlen = tuple(self.wahl(lauf, w) for _, w in felder)
+                if form is None or not knopf or not felder or wahlen in gesehen or not set(arten) <= set(TIPPEN):
+                    continue
+                gesehen.add(wahlen)
+                klick, name = (self.wahl(lauf, knopf[1]), "click"), self.name(lauf, *knopf)
+                namen = _und(f"„{self.name(lauf, k, w)}“" for k, w in felder)
+                nichts = Griff(f"„{name}“ drücken, ohne etwas einzutragen", (*((w, "input", "") for w in wahlen), klick))
+                oft = Griff(f"{OFT}-mal {namen} ausfüllen (1, 2, 3 und so weiter) und „{name}“ drücken", tuple(
+                    e for i in range(1, OFT + 1) for e in
+                    (*((w, "input", str(i) if a == "number" else WERTE.get(a, f"{TEXT} {i}"))
+                       for w, a in zip(wahlen, arten)), klick)))
+                for davor in ((), (oft,)):
+                    weg = (*griffe, *davor, nichts)
+                    danach, _ = self.spiele(weg, zwischen=sum(len(g.ereignisse) for g in weg[:-1]))
+                    neu = danach and _dazugekommen(danach.zwischen, danach.speicher)
+                    if neu and any(k and self.wahl(danach, k[1]) == klick[0]
+                                   for *_, k in self.formulare(danach, self.sichtbar(danach))):  # sonst kann es niemand
+                        self.pannen[f"leer {klick[0]}"] = Panne("leer", self.pfad, weg, was=[name], wahl=[*neu[0]],
+                                                               meldung=neu[1])
+                        break
+
     def noch_einmal(self, ansichten):
         """Die Seite neu laden mit dem, was sie im Browser gespeichert hat."""
         voll = [(griffe, lauf.speicher) for griffe, lauf in ansichten if lauf.speicher]
@@ -488,8 +531,65 @@ class Seite:
             if fehler:
                 self.melde("laden", griffe, fehler, speicher)
 
-    def alles(self):
-        """Der ganze Gang; danach stehen in pannen nur Fehler, die sich wiederholen."""
+    def steht(self, text, lauf):
+        """Ob der Mensch den Text auf der Seite liest, auch in einem Feld."""
+        worte = self.b._worte
+        return any(text in str(k["wert"]) or text in worte(k) and not any(text in worte(c) for c in k["kinder"])
+                   for k, _ in self.sichtbar(lauf))
+
+    def hinterlaesst(self):
+        """Was diese Fassung behält, wenn der Mensch etwas einträgt: (Handgriffe, Speicher, der Text, wenn er ihn beim
+        nächsten Öffnen noch liest, sonst leer); None, wenn sie nichts speichert. Am besten der kürzeste Weg mit Text,
+        sonst der, nach dem am meisten gespeichert ist."""
+        raus = []
+        for griffe, lauf in self.rundgang(tiefe=2, hoechstens=12):
+            danach = self.spiele(speicher=lauf.speicher)[0] if lauf.speicher else None
+            if danach is not None:
+                raus.append((griffe, lauf.speicher, self.text if self.steht(self.text, danach) else ""))
+        return max(raus, key=lambda x: (bool(x[2]), 0 if x[2] else sum(map(len, x[1].values()))), default=None)
+
+    def altdaten(self, frueher):
+        """Welle S106 (Kit-BL-729): Was der Mensch mit der Fassung von vor der Kaskade gespeichert hat, zeigt die neue
+        noch, gleich oder höchstens zwei Handgriffe weiter, und nichts davon lässt sie abstürzen (wie
+        appprobe._altdaten)."""
+        davor, speicher, text = frueher
+        vorher = set(self.pannen)
+        ansichten = self.rundgang("altdaten", speicher, tiefe=2, hoechstens=12)
+        neu = [p for k, p in self.pannen.items() if k not in vorher]
+        weg = text and ansichten and not any(self.steht(text, lauf) for _, lauf in ansichten)
+        if weg and not neu:  # stürzt sie mit den alten Daten ab, ist das der Fund
+            self.pannen["altdaten"] = Panne("altdaten", self.pfad, was=[text], speicher=speicher)
+            neu = [self.pannen["altdaten"]]
+        for p in neu:
+            p.davor = davor
+
+    def lesbar(self, lauf):
+        """Jeder Text, den der Mensch auf der Seite liest, und was ein Fenster (alert) sagte."""
+        return {" ".join(self.b._worte(k).split()) for k, _ in self.sichtbar(lauf) if not k["kinder"]} | {
+            z for z in lauf.konsole if z.startswith("alert")}
+
+    def unlesbar(self):
+        """Welle S106 (Kit-BL-729): Lässt sich nicht lesen, was gespeichert ist, sagt die Seite es, und der nächste Eintrag
+        überschreibt es nicht. In der Einkaufsliste der Probe löschte „Die Liste ist leer.“ die Meldung sofort wieder. Nur
+        wenn die Seite zeigt, was der Mensch eintrug: Eine gemerkte Farbe braucht keine Meldung. Stürzt sie davon ab, geht
+        nichts verloren, und das ist hier kein Fund."""
+        griffe, speicher, text = self.hinterlaesst() or ((), {}, "")
+        kaputt = {k: w.replace(text, FRUEHER)[:-1] for k, w in speicher.items() if text and text in w and w[:1] in "[{"}
+        if not kaputt:
+            return
+        da = {**speicher, **kaputt}
+        lauf, leer, weiter = (self.spiele(*x)[0] for x in (((), da), (), (griffe, da)))
+        if not lauf or not leer or not weiter:
+            return
+        weg = [w for w in kaputt.values() if not any(x in s for s in weiter.speicher.values()
+                                                     for x in (w, json.dumps(w, ensure_ascii=False)[1:-1]))]
+        if weg or self.lesbar(lauf) <= self.lesbar(leer):
+            self.pannen["unlesbar"] = Panne("unlesbar", self.pfad, griffe if weg else (), was=weg, speicher=da,
+                                            wahl=sorted(self.lesbar(leer) - {""})[:4])
+
+    def alles(self, frueher=None):
+        """Der ganze Gang; danach stehen in pannen nur Fehler, die sich wiederholen. frueher: hinterlaesst der Fassung von
+        vor der Kaskade."""
         ansichten = self.rundgang()
         if not self.unbekannt.intersection(NETZ):  # was erst eine Antwort aus dem Netz füllt, fehlt hier zu Recht
             if ansichten and ansichten[0][0] == ():
@@ -497,7 +597,12 @@ class Seite:
             self.tote()
         self.trotzdem_sichtbar(ansichten)
         self.eingaben(ansichten)
+        self.leer(ansichten)
         self.noch_einmal(ansichten)
+        if frueher:
+            self.altdaten(frueher)
+        if any(lauf.speicher for _, lauf in ansichten):
+            self.unlesbar()
         for k, p in list(self.pannen.items()):
             if p.klasse and self.spiele(() if p.art == "laden" else p.griffe, p.speicher or None)[1] is None:
                 del self.pannen[k]  # Zufall oder die Zeit ist um
@@ -509,11 +614,18 @@ class Seite:
         """Wo der Fix hingehört: wo der Fehler entstand; wirft der Code ihn selbst, zuerst, wer ihn am DOM fangen muss;
         sonst, wo das Programm auf den Knopf oder das Formular hört; verschwindet etwas, die Seite und wer das geleerte
         Element nennt."""
-        am_dom = [m for m in self.module if "/logik/" not in m]
+        am_dom = [m for m in self.module if "/logik/" not in m and "/daten/" not in m]
         texte = {m: _lies(self.ort / m) for m in am_dom}
         if p.art == "weg":
             muster = rf"[\"'#]{re.escape(p.stelle)}[\"'\]]" if p.stelle else r"\bbody\b"
             return [self.pfad, *([m for m in am_dom if re.search(muster, texte[m])] or am_dom[:1])]
+        if p.art == "altdaten":  # wer liest, übersetzt auch, was früher anders aussah
+            liest = [m for m in self.module if "localStorage" in _lies(self.ort / m)]
+            return list(dict.fromkeys([*liest, *(s.rpartition(":")[0] for s in p.stellen), *am_dom[:1]]))[:3]
+        if p.art == "unlesbar":  # aufheben muss es, wer liest; melden, wer ihn ruft
+            liest = [m for m in self.module if "localStorage" in _lies(self.ort / m)]
+            faengt = [m for m in am_dom if re.search(r"\bcatch\b", texte[m])] or am_dom[:1]
+            return list(dict.fromkeys([*liest, *faengt] if p.was else [*faengt, *liest]))[:3]
         if p.stellen:
             wege = list(dict.fromkeys(s.rpartition(":")[0] for s in p.stellen))
             return sorted(wege, key=lambda d: "/logik/" in d)[:3] if p.selbst else wege[:3]
@@ -523,6 +635,54 @@ class Seite:
         return list(dict.fromkeys([*[m for m in hoert if m in nennt], *hoert, *nennt, *am_dom[:1], self.pfad]))[:3]
 
 
+def _listen(wert, weg):
+    """Jede Liste in einem gespeicherten Wert mit ihrem Weg: (Schlüssel, Name im Objekt …)."""
+    if isinstance(wert, list):
+        yield weg, wert
+    elif isinstance(wert, dict):
+        for name, w in wert.items():
+            yield from _listen(w, (*weg, name))
+
+
+def _ohne_inhalt(eintrag):
+    """Ob in einem Eintrag nur leerer Text steht, etwa "" oder {"name": "", "erledigt": false}. Eine große Zahl ist eine
+    Uhrzeit, und die ist ein Inhalt: Wer um 10 Uhr ein Glas trank, darf die Notiz dazu leer lassen."""
+    werte, offen = [], [eintrag]
+    while offen:
+        w = offen.pop()
+        if isinstance(w, (dict, list)):
+            offen += w.values() if isinstance(w, dict) else w
+        else:
+            werte.append(w)
+    voll = [w for w in werte if isinstance(w, str) and w.strip()
+            or isinstance(w, (int, float)) and not isinstance(w, bool) and abs(w) > 1e11]
+    return not voll and any(w is None or isinstance(w, str) for w in werte)
+
+
+def _dazugekommen(davor, danach):
+    """(Weg der Liste, was geschah), wenn in einer gespeicherten Liste genau ein Eintrag dazukam, den niemand eingegeben
+    hat: Es steht nichts darin, oder er stand schon da. Sonst None."""
+    for schluessel, text in danach.items():
+        try:
+            alt = dict(_listen(json.loads(davor.get(schluessel, "null")), (schluessel,)))
+            neu = dict(_listen(json.loads(text), (schluessel,)))
+        except ValueError:
+            continue
+        for weg, liste in neu.items():
+            vorher, rest = alt.get(weg, []), list(liste)
+            for e in vorher:
+                if e in rest:
+                    rest.remove(e)
+            if len(liste) != len(vorher) + 1 or len(rest) != 1:
+                continue
+            was = "derselbe wie einer davor" if rest[0] in vorher else "ohne Inhalt" if _ohne_inhalt(rest[0]) else ""
+            if was:
+                eintrag = json.dumps(rest[0], ensure_ascii=False)
+                zahl = f"{len(liste)} {'Eintrag' if len(liste) == 1 else 'Einträge'} statt {len(vorher)}"
+                return weg, f"Unter „{'“, „'.join(weg)}“ sind danach {zahl}, der neue {was}: {eintrag[:200]}"
+    return None
+
+
 def _seiten(ort):
     """Die Seiten unter src/, die Startseite zuerst."""
     src = Path(ort) / kitpfade.produktivcode()
@@ -530,9 +690,30 @@ def _seiten(ort):
     return sorted(alle, key=lambda s: (s.count("/"), not s.endswith("/index.html"), s))
 
 
+def _frueher(wurzel, plan, ende):
+    """{Seite: Seite.hinterlaesst} der Fassung von vor der Kaskade, zu der plan gehört (HEUTE: wie sie committet ist);
+    leer, wenn es keine gab oder sie nicht läuft. Das hält die Probe nie auf."""
+    raus = {}
+    with contextlib.suppress(OSError, RuntimeError, ValueError, subprocess.SubprocessError, tarfile.TarError,
+                             bausteine.BausteinFehler), \
+            tempfile.TemporaryDirectory(prefix="werkbank-kopie-", ignore_cleanup_errors=True) as ort:
+        sha = plan if plan == HEUTE else plan and bausteine.vor_dem_plan(wurzel, plan)
+        if not sha or ".html" not in bausteine.git(wurzel, "ls-tree", "-r", "--name-only", sha, "--",
+                                                   kitpfade.produktivcode()):
+            return raus
+        bausteine.fassung(wurzel, sha, ort)
+        for pfad in _seiten(ort):
+            seite = Seite(ort, pfad, ende, FRUEHER)
+            behaelt = seite.hinterlaesst() if "localStorage" in seite.code else None
+            if behaelt:
+                raus[pfad] = behaelt
+    return raus
+
+
 def probe(wurzel, plan=None, zeit_s=ZEIT_S, stufen=None):
     """(Pannen, die schwersten zuerst; ein Satz zum Lauf). In einer Kopie des Arbeitsbaums. stufen (planer._stufen): die
-    Vorlagen eines Plans, den noch niemand gebaut hat; sie stehen in der Kopie. plan zählt hier nicht."""
+    Vorlagen eines Plans, den noch niemand gebaut hat; sie stehen in der Kopie, und davor ist, was committet ist. plan:
+    die Kaskade, die Harry prüft; danach muss noch da sein, was die Seite davor gespeichert hat."""
     beginn = time.monotonic()
     with bausteine.kopie(wurzel) as ort:
         grund = selbstpruefung._vorlagen_einsetzen(ort, stufen or ())
@@ -543,6 +724,7 @@ def probe(wurzel, plan=None, zeit_s=ZEIT_S, stufen=None):
             return [], ""  # noch keine Seite
         if not shutil.which("node"):
             return [], f"Seitenprobe: {NICHT}, node fehlt"
+        frueher = _frueher(wurzel, HEUTE if stufen else plan, beginn + zeit_s / 3)  # zuerst: Es gibt nur eine Brücke
         for pfad in alle:
             fehlt = _fehlende(ort, pfad)
             if fehlt:
@@ -551,7 +733,7 @@ def probe(wurzel, plan=None, zeit_s=ZEIT_S, stufen=None):
             if not seite.module:
                 continue
             try:
-                ansichten += seite.alles()
+                ansichten += seite.alles(frueher.get(pfad))
             except (ValueError, OSError) as e:  # ein Skript, das die Brücke nicht lädt
                 if not fehlt:
                     ohne.append(" ".join(str(e).split())[:200])
@@ -599,6 +781,14 @@ def titel(p):
         satz = f"Der Knopf {p.was[0]} tut nichts"
     elif p.art == "fehlt":
         satz = f"Die Seite lädt {_und(p.was)}, und das gibt es nicht"
+    elif p.art == "leer":
+        satz = f"„{p.was[0]}“ speichert etwas, obwohl nichts eingetragen ist"
+    elif p.art == "altdaten":
+        satz = "Was vor dieser Kaskade gespeichert war, " + ("ist danach nicht mehr zu sehen" if p.was else
+                                                            "lässt die Seite abstürzen")
+    elif p.art == "unlesbar":
+        satz = "Lässt sich das Gespeicherte nicht lesen, " + (
+            "überschreibt der nächste Eintrag alles" if p.was else "sagt die Seite nichts davon")
     elif p.art == "eingabe" and p.griffe[-1].wert is not None:
         satz = f"Die Seite stürzt ab, wenn im Feld „{p.griffe[-1].feld}“ {_zeige(p.griffe[-1].wert)} steht"
     else:
@@ -616,6 +806,10 @@ ZUSAGEN = {
         "neben Überschrift, Formular und Knöpfen, nie um sie herum, und genau dieses Element bekommt die Funktion, die "
         "leert, nie document.body."]),
     "laden": ("Nach dem Neuladen geht es weiter", ["Die Seite liest, was sie selbst gespeichert hat, und zeigt es."]),
+    "altdaten": ("Was der Mensch vor dem Umbau eintrug, ist danach noch da", [
+        "Die Seite liest auch die Form von früher, zeigt, was darin steht, und speichert es in der neuen.",
+        "Ein Feld, das es früher nicht gab, bekommt eine Vorgabe; der Schlüssel von früher bleibt, oder laden() übernimmt "
+        "seinen Inhalt einmal (Karte speicher)."]),
     "neu": ("Abschicken lädt die Seite nicht neu", [
         "Der Code hört am Formular auf submit, nicht am Knopf auf click, und ruft zuerst ereignis.preventDefault()."]),
     "bedienen": ("Jeder Handgriff geht ohne Absturz", ["Die Seite tut, was der Mensch wollte, oder sagt, warum nicht."]),
@@ -628,6 +822,15 @@ ZUSAGEN = {
     "fehlt": ("Alles, was die Seite lädt, gibt es", ["Der Pfad gilt ab der Seite, etwa stil/style.css."]),
     "eingabe": ("Keine Eingabe lässt die Seite abstürzen", [
         "Sie sagt, was nicht stimmt, und trägt nichts ein, oder sie nimmt den Wert an und zeigt ihn."]),
+    "leer": ("Ohne Eingabe speichert die Seite nichts", [
+        "Steht in den Feldern nichts, sagt sie es und legt keinen Eintrag an.",
+        "Ist ein Spiel oder eine Runde zu Ende, legt kein weiterer Druck sie noch einmal ab: Es zählt nur der Schritt, der "
+        "sie beendet, etwa if (spiel.vorbei && !vorher.vorbei)."]),
+    "unlesbar": ("Unlesbares meldet die Seite und hebt es auf", [
+        "Sie sagt in einem Satz, dass sich das Gespeicherte nicht lesen lässt, und beginnt leer. Kein Zeichnen danach "
+        "überschreibt den Satz, auch nicht der für die leere Liste.",
+        "Das Unlesbare liegt danach unter einem zweiten Schlüssel, etwa <Schlüssel>.defekt; kein Eintrag überschreibt es "
+        "(Karte speicher)."]),
 }
 SELBST = ("Den Fehler wirft der Code selbst, und niemand fängt ihn: Der Zuhörer am DOM ruft die Funktion in try, und im "
           "catch schreibt er die Meldung in die Seite.")
@@ -635,6 +838,13 @@ SELBST = ("Den Fehler wirft der Code selbst, und niemand fängt ihn: Der Zuhöre
 
 def _schritte(p):
     zuerst = f"{p.seite} im Browser öffnen"
+    if p.davor or p.art == "altdaten":
+        tat = "; ".join(g.satz for g in p.davor) or "öffnen"
+        return [f"Mit der Seite, wie sie vor dieser Kaskade war: {tat}", "Die Seite von heute mit diesen Daten öffnen",
+                *(_gross(g.satz) for g in p.griffe)]
+    if p.art == "unlesbar":
+        return [f"Im Browser liegt unter {_und([f'„{k}“' for k in p.speicher])} etwas, das sich nicht lesen lässt", zuerst,
+                *(_gross(g.satz) for g in p.griffe)]
     if p.art == "laden":
         return [zuerst, *(_gross(g.satz) for g in p.griffe), "Die Seite neu laden"]
     schritte = [zuerst]
@@ -667,7 +877,13 @@ def fund(p):
                 "Klick. Es geschieht nichts."]
     elif p.art == "fehlt":
         real = [f"{_und(p.was)} {'gibt' if len(p.was) == 1 else 'geben'} es nicht; der Browser lässt es still weg."]
-    elif p.art == "neu":
+    elif p.art == "altdaten" and p.was:
+        real = [f"„{p.was[0]}“ ist danach nicht mehr da, auch nicht zwei Handgriffe weiter."]
+    elif p.art == "unlesbar":
+        real = ["Danach steht es nirgends mehr: Was der Mensch eingetragen hatte, ist verloren."] if p.was else [
+            "Auf der Seite steht nur, was auch ohne einen Eintrag dort stünde" + (
+                f": {_und([f'„{w[:60]}“' for w in p.wahl])}" if p.wahl else "") + ". Der Mensch denkt, seine Einträge sind weg."]
+    elif p.art in ("neu", "leer"):
         real = [f"{p.meldung.rstrip('.')}."]
     elif p.art == "haengt":
         real = ["Der Code endet nicht, vermutlich eine Schleife. Im Browser friert die Seite ein."]
@@ -675,6 +891,8 @@ def fund(p):
         ort = f" ({p.stellen[0]})" if p.stellen else ""
         real = [f"{p.klasse}: {p.meldung[:300].rstrip('.')}{ort}. Der Mensch sieht keine Meldung, es geschieht nur nichts "
                 "mehr."]
+    if p.art in ("altdaten", "unlesbar"):
+        real.append("Gespeichert war: " + "; ".join(f"{k} = {w[:300]}" for k, w in p.speicher.items()))
     if p.ebenso:
         real.append(f"Ebenso: {'; '.join(' → '.join([*(g.satz for g in weg[:-1]), weg[-1].kurz]) for weg in p.ebenso)}.")
     return {"titel": titel(p), "Schweregrad": p.schweregrad,
@@ -733,6 +951,42 @@ def reproducer(p, hm):
                 f"    for wahl in {tuple(dict.fromkeys(p.wahl))!r}:\n        assert lauf.alle(wahl), "
                 "f\"{wahl} ist nach dem Laden weg\"\n")
     oben += SPIELE.replace("{uhr}", UHR)
+    if p.art == "leer":
+        return (f"{kopf}import json\n\nfrom jsbruecke import im_seite\n\nSEITE = {_literal(p.seite)}\n"
+                f"DAVOR = {textwrap.dedent('    ' + _liste(p.griffe[:-1]))}\nOHNE_EINGABE = {_liste(p.griffe[-1:])}\n\n\n"
+                f"def eintraege(speicher):\n    wert = json.loads(speicher.get({_literal(p.wahl[0])}, \"null\"))\n"
+                f"    for name in {tuple(p.wahl[1:])!r}:\n"
+                "        wert = wert.get(name) if isinstance(wert, dict) else None\n    return len(wert or [])\n\n\n"
+                "def test_ohne_eingabe_speichert_die_seite_nichts():\n"
+                f"    lauf = im_seite(SEITE, ereignisse=DAVOR + OHNE_EINGABE, uhr=\"{UHR}\", zwischen=len(DAVOR))\n"
+                "    assert eintraege(lauf.speicher) == eintraege(lauf.zwischen), \"Eingetragen war nichts\"\n")
+    if p.art == "altdaten":
+        frueher = "".join(f"    {_literal(k)}: {_literal(w)},\n" for k, w in p.speicher.items())
+        frueher = f"\n# So speicherte die Seite vor dieser Kaskade\nFRUEHER = {{\n{frueher}}}\n"
+        if p.was:
+            return (f"{kopf}import json\n\nfrom jsbruecke import im_seite\n\nSEITE = {_literal(p.seite)}\n{frueher}\n\n"
+                    "def test_was_frueher_gespeichert_war_ist_noch_da():\n"
+                    f"    lauf = im_seite(SEITE, speicher=FRUEHER, uhr=\"{UHR}\")\n"
+                    f"    assert {_literal(p.was[0])} in json.dumps(lauf.dom, ensure_ascii=False)\n")
+        return oben + frueher + "".join(
+            f"\n\ndef test_mit_den_daten_von_frueher_geht_es_weiter{f'_{i}' if p.ebenso else ''}():\n"
+            f"    spiele({_liste(weg)}, speicher=FRUEHER)\n" for i, weg in enumerate([p.griffe, *p.ebenso], 1))
+    if p.art == "unlesbar":
+        da = "".join(f"    {_literal(k)}: {_literal(w)},\n" for k, w in p.speicher.items())
+        kopf += f"from jsbruecke import im_seite\n\nSEITE = {_literal(p.seite)}\nUNLESBAR = {{\n{da}}}\n"
+        if p.was:
+            return (f"{kopf.replace('from jsbruecke', 'import json' + chr(10) * 2 + 'from jsbruecke')}\n\n"
+                    "def test_kein_eintrag_ueberschreibt_es():\n"
+                    f"    lauf = im_seite(SEITE, ereignisse={_liste(p.griffe)}, uhr=\"{UHR}\", speicher=UNLESBAR)\n"
+                    f"    text = {_literal(p.was[0])}\n    assert any(x in da for da in lauf.speicher.values()\n"
+                    "               for x in (text, json.dumps(text, ensure_ascii=False)[1:-1])), \"überschrieben\"\n")
+        return (f"{kopf}\n\ndef worte(knoten):\n    if \"hidden\" in knoten[\"attribute\"]:\n        return set()\n"
+                "    kinder = knoten[\"kinder\"]\n"
+                "    return set().union(*map(worte, kinder)) if kinder else {\" \".join(knoten[\"text\"].split())}\n\n\n"
+                "def test_die_seite_sagt_es():\n"
+                f"    leer, lauf = (im_seite(SEITE, uhr=\"{UHR}\", speicher=da) for da in ({{}}, UNLESBAR))\n"
+                "    sagt = [z for z in lauf.konsole if z.startswith(\"alert\")]\n"
+                "    assert sagt or worte(lauf.dom) - worte(leer.dom), \"Der Mensch erfährt nichts davon\"\n")
     if p.art == "tot":
         return (oben + f"\n\ndef test_der_knopf_tut_etwas():\n    lauf = spiele({_liste(p.griffe)})\n"
                 "    assert lauf is None or lauf.zuhoerer[-1] > 0, \"Auf den Klick hört niemand\"\n")

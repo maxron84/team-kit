@@ -61,9 +61,9 @@ AUFTRAG_TEST_BASH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem B
 
 # Welle S75a (Kit-BL-395): in einem JavaScript-Projekt bleibt der Test pytest; er ruft den Code über die Brücke. Seit
 # Welle S75c gelten dieselben Regeln für den Reproducer-Test (frank.TESTSCHREIBER_JS).
-REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was am DOM ist in "
-                  "src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im Test ist der, unter dem die "
-                  "Datei liegt. Der Test ruft eine exportierte Funktion über die Brücke zu Node: from jsbruecke import "
+REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was speichert oder lädt "
+                  "in src/daten/, was am DOM ist in src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad "
+                  "im Test ist der, unter dem die Datei liegt. Der Test ruft eine exportierte Funktion über die Brücke zu Node: from jsbruecke import "
                   "JsFehler, rufe; rufe(\"src/logik/<name>.js\", \"<funktion>\", <argumente>) "
                   "liefert ihr Ergebnis als Python-Wert (Listen, dicts, Zahlen, Texte, True, False, None). Wirft sie, "
                   "kommt JsFehler mit name und nachricht: with pytest.raises(JsFehler, match=\"RangeError\").\n"
@@ -79,7 +79,7 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "kinder=[element(\"button\", klasse=\"zelle\", z=2, s=3)]).\n"
                   # Welle S105 (Kit-BL-722): Die Wege aus Stellen rechnete das Modell im Kopf nach, bis zu 36 000 Token lang
                   "- Was danach dasteht, fragt er mit einem Selektor: lauf.text(\"#stand\") ist, was der Mensch dort "
-                  "liest, lauf.finde(\"#neu\") das Element (mit klasse, daten, attribute, wert, an), "
+                  "liest, auch in einem Feld, lauf.finde(\"#neu\") das Element (mit klasse, daten, attribute, wert, an), "
                   "lauf.alle(\"#liste li\") jedes; lauf.sichtbar(\"#neu\") ist True, wenn der Mensch das Element sieht "
                   "(nicht hidden), lauf.titel, was im Reiter steht, und lauf.laedt nennt den Stil und die Module, die die "
                   "Seite einbindet, etwa [\"stil/style.css\", \"main.js\"]. Nie mit einem Weg wie "
@@ -239,10 +239,10 @@ AUFTRAG_TEST_FLUTTER = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in eine
                         .replace(MODULE_SATZ, REGELN_FLUTTER))
 
 
-ORDNER_JS = ("logik", "oberflaeche", "stil")  # wie ordnen.ORDNER; ordnen zieht hier zu viel nach sich
-_SATZ_ORDNER = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was am DOM ist in "
-                "src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im Test ist der, unter dem die "
-                "Datei liegt.")
+ORDNER_JS = ("logik", "daten", "oberflaeche", "stil")  # wie ordnen.ORDNER, dazu daten; ordnen zieht zu viel nach sich
+_SATZ_ORDNER = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was speichert oder lädt in "
+                "src/daten/, was am DOM ist in src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im "
+                "Test ist der, unter dem die Datei liegt.")
 _SATZ_FLACH = ("- Der Code ist JavaScript unter src/; die Dateien liegen noch direkt dort, nicht in Ordnern. Jeder "
                "Pfad im Test ist der, unter dem die Datei heute liegt (die Liste unten, Kit-BL-590).")
 
@@ -320,7 +320,7 @@ def gelesene_js(wurzel, auftrag, stand=None, hoechstens=4):
             raus += startet + dahinter(direkt)
         else:
             raus += direkt
-            if "/logik/" not in datei:
+            if "/logik/" not in datei and "/daten/" not in datei:
                 raus += [s for s, module in seiten.items() if any(not da(m) for m in module)
                          or datei in dahinter([m for m in module if da(m)])]
     return [z for z in dict.fromkeys(raus) if z not in eigene][:hoechstens]

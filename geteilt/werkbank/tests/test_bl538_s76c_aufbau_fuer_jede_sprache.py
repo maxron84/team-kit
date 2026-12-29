@@ -33,7 +33,8 @@ from test_bl536_s58_das_diagramm import _commit, _schreibe
 ORT = {("zustand.md", 0): "src/logik/regeln.js", ("dom.md", 0): "src/oberflaeche/ansicht.js",
        ("geruest.md", 0): "src/oberflaeche/spiel.js", ("geruest.md", 1): "src/main.js", ("seite.md", 0): "src/index.html",
        ("css.md", 0): "src/stil/style.css", ("tests.md", 0): "tests/test_karten.py", ("stil.md", 0): "src/logik/zuege.js",
-       ("fehler.md", 0): "src/oberflaeche/fehler.js", ("fallen.md", 0): "src/logik/fallen.js"}
+       ("fehler.md", 0): "src/oberflaeche/fehler.js", ("fallen.md", 0): "src/logik/fallen.js",
+       ("speicher.md", 0): "src/daten/partien.js"}  # seit Welle S106
 
 
 def _karten_projekt(wurzel):

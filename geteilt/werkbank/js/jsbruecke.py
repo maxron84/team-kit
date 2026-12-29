@@ -253,6 +253,12 @@ class Lauf:
     nur_browser: list = field(default_factory=list)  # was der Code brauchte und nur ein echter Browser kann
     titel: str = ""  # was im Reiter des Browsers steht
     laedt: list = field(default_factory=list)  # der Stil und die Module, die die Seite einbindet, wie sie dort stehen
+    zwischen: dict = field(default_factory=dict)  # localStorage vor dem Ereignis, das im_seite(zwischen=…) nennt
+
+    def __getattr__(self, name):
+        """Welle S106 (Kit-BL-726): Der Testschreiber riet lauf.ergebnis, und erst eine Runde später hieß es wert."""
+        raise AttributeError(f"Lauf kennt {name} nicht. Es gibt wert (das Ergebnis der Funktion), text(…), finde(…), "
+                             "alle(…), sichtbar(…), dom, aufrufe, konsole, speicher, fokus und titel")
 
     def alle(self, wahl):
         """Jedes Element auf der Seite, das zum Selektor passt, etwa "#liste li", in der Folge der Seite."""
@@ -270,8 +276,10 @@ class Lauf:
 
     def text(self, wahl):
         """Was der Mensch im ersten Element zum Selektor liest, samt dem Text seiner Kinder, Leerraum als ein
-        Leerzeichen."""
-        return re.sub(r"[ \t\r\n]+", " ", _worte(self.finde(wahl))).strip()
+        Leerzeichen; in einem Feld, was gerade darin steht (Welle S106, Kit-BL-730)."""
+        knoten = self.finde(wahl)
+        worte = knoten["wert"] if knoten["tag"] in ("input", "textarea") else _worte(knoten)
+        return re.sub(r"[ \t\r\n]+", " ", str(worte)).strip()
 
     def sichtbar(self, wahl):
         """Ob der Mensch ein Element zum Selektor sieht: Eins steht da, und weder es selbst noch etwas darum herum ist
@@ -537,13 +545,14 @@ class _Seite(HTMLParser):
         _ohne_rand(self.body)
 
 
-def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, antworten=(), module=True):
+def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, antworten=(), module=True, zwischen=None):
     """Lädt die Seite (Pfad ab der Wurzel) wie ein Browser: ihren body (siehe _Seite), dann je <script type="module"
     src="…"> das Modul, dann die Ereignisse DOMContentLoaded und load; danach je (Selektor, Art) aus ereignisse ein
     Ereignis wie bei im_dom. Liefert einen Lauf ohne wert. Ein Skript ohne type="module" oder ohne src und ein Modul
     außerhalb des Projekts sind ValueError (Welle S75d), ebenso ein Modul, das es nicht gibt. Mit module=False steht die
     Seite da, wie sie in der Datei steht, ohne ihre Module; hinter der Seite darf stehen, was in der Adresszeile stünde,
-    etwa "src/rezept.html?nr=3#zutaten" (Welle S105)."""
+    etwa "src/rezept.html?nr=3#zutaten" (Welle S105). Mit zwischen=n steht unter Lauf.zwischen, was vor dem Ereignis n
+    (ab 0) in localStorage lag (Welle S106, Kit-BL-728)."""
     adresse, seite = seite, re.split(r"[?#]", seite, maxsplit=1)[0]
     pfad = WURZEL / seite
     leser = _Seite()
@@ -563,7 +572,8 @@ def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, ant
         raise ValueError(f"{seite}: {', '.join(fehlt)} gibt es noch nicht, darum geschieht auf der Seite nichts. Was in der "
                          f"Seite selbst steht, zeigt im_seite(\"{seite}\", module=False)")
     antwort = _lauf({"seite": {"body": leser.body, "module": laden}, "ereignisse": _ereignisse(ereignisse),
-                     "adresse": adresse, "titel": leser.titel, **_dazu(uhr, speicher, antworten)})
+                     "adresse": adresse, "titel": leser.titel, "zwischen": zwischen,
+                     **_dazu(uhr, speicher, antworten)})
     return _ergebnis(antwort, leser)
 
 
@@ -571,7 +581,7 @@ def _ergebnis(antwort, leser):
     return Lauf(antwort.get("wert"), _baum(antwort.get("dom", {})), antwort.get("aufrufe", {}),
                 antwort.get("konsole", []), antwort.get("speicher", {}), _baum(antwort.get("fokus", {})),
                 antwort.get("zuhoerer", []), antwort.get("nur_browser", []), antwort.get("titel", ""),
-                [*leser.stile, *leser.module])
+                [*leser.stile, *leser.module], antwort.get("zwischen", {}))
 
 
 def im_dom(modul, funktion, *argumente, seite=None, ereignisse=(), uhr=None, speicher=None, antworten=()):

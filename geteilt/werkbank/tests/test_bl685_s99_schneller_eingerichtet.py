@@ -182,6 +182,31 @@ def test_strg_c_im_selbsttest_beendet_nur_ihn(tmp_path):
     assert text.count("selbsttest_beginnt\n") == text.count("selbsttest_zu_ende\n") == 2, "Einrichtung und Update"
 
 
+# --- BL-731: ein Protokoll im Temp-Ordner bleibt nur, wenn es jemand braucht --------------------------------------------
+
+@NUR_IM_KIT
+@pytest.mark.parametrize("ende, bleibt", [("echo '3 passed'", 0), ("echo '1 failed'; exit 1", 1), ("kill -INT 0; sleep 5", 0)])
+def test_das_protokoll_bleibt_nur_wenn_etwas_rot_ist(tmp_path, ende, bleibt):
+    """Welle S106: Jedes Update ließ zwei liegen, unter Windows für immer."""
+    (tmp_path / "team" / "werkbank" / "tests").mkdir(parents=True)
+    (tmp_path / "temp").mkdir()
+    (tmp_path / "py").write_text(f'#!/bin/sh\n[ "$1" = -c ] && exit 1\n{ende}\n', encoding="utf-8")
+    (tmp_path / "py").chmod(0o755)
+    text = INSTALLER.read_text(encoding="utf-8")
+    skript = (f"set -euo pipefail\nexport TMPDIR='{tmp_path / 'temp'}'\nZIEL='{tmp_path}'\nKIT=/kein-kit\nFEHLER=0\n"
+              "ABGEBROCHEN=0\ngruen() { echo \"$*\"; }\nrot() { echo \"$*\"; }\ngelb() { echo \"$*\"; }\n"
+              + re.search(r"^selbsttest_beginnt\(\).*$", text, re.M).group(0) + "\n"
+              + _funktionen("selbsttest_zu_ende", "projekt_sprache", "werkbank_selbsttest", "werkbank_mitschnitt",
+                            "suite_mitschnitt", "verteilt_ordner", "verteilt_schalter")
+              + f"selbsttest_beginnt\nwerkbank_selbsttest '{tmp_path / 'py'}' -m pytest\nselbsttest_zu_ende\n")
+    code, aus = _lauf("bash", "-c", skript, start_new_session=True, timeout=20)
+    liegt = [p.name for p in (tmp_path / "temp").glob("team-werkbank-pytest.*")]
+    assert code == 0 and len(liegt) == bleibt and (not bleibt or liegt[0] in aus), (aus, liegt)
+    gruen = len(re.findall(r'\[ok\] (?:Suite der Werkbank|Regressionstests) gruen.*\n +Remove-Item -LiteralPath \$log',
+                           (KIT / "pwsh" / "install.ps1").read_text(encoding="utf-8-sig")))
+    assert text.count('rm -f "$log"') == text.count('rm -f "$UPDATE_LOG"') == text.count('rm -f "$INIT_LOG"') == 2 and gruen == 3
+
+
 # --- BL-700: die Liste der Kit-Dateien --------------------------------------------------------------------------------
 
 def _liste(ziel):

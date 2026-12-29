@@ -23,6 +23,7 @@ import abschluss
 import altbestand
 import absturzprobe
 import appprobe
+import aufrufe
 import bau
 import bausteine
 import bashteile
@@ -99,9 +100,25 @@ def _fuer(sprache, s):
         return dataclasses.replace(sprache, endung=endung, zaun=ganze[endung], syntax=())
     if sprache.name == "php" and php_seite(str(s.get("datei") or "")):  # Welle S84a (Kit-BL-582)
         return dataclasses.replace(sprache, seite=True)
+    if sprache.name == "js" and s.get("start"):  # Welle S106 (Kit-BL-725)
+        return dataclasses.replace(sprache, seite=True)
     if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
         return dataclasses.replace(sprache, datei=str(s.get("datei") or ""))
     return sprache
+
+
+def _startet(wurzel, datei, angelegt):
+    """Welle S106 (Kit-BL-725): Ob datei ein Modul in JavaScript ist, das beim Laden selbst etwas tut (jsteile.startet).
+    Eine Stufe, die es ändert, schreibt es ganz, ohne Zeile funktion. Legt es erst eine frühere Stufe an, ist es
+    main.js."""
+    if not datei.endswith(".js"):
+        return False
+    if datei in angelegt:
+        return Path(datei).name == "main.js"
+    try:
+        return jsteile.startet((Path(wurzel) / datei).read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return False
 
 
 def _code_der_vorlage(text):
@@ -306,7 +323,8 @@ def dienst_meldung(wurzel, auftrag):
 
 def _js_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
     """Welle S79 (Kit-BL-587): Was am Pfad einer Stufe in JavaScript nicht passt, als Liste der Sätze. Eine neue Datei
-    liegt in ihrem Ordner: ein Modul in src/logik/ oder src/oberflaeche/, der Start src/main.js, eine Seite direkt in
+    liegt in ihrem Ordner: ein Modul in src/logik/, src/daten/ (seit Welle S106, Kit-BL-726: der Berater nannte ihn in
+    zwei Aufträgen von zwei, wie in PHP und Flutter) oder src/oberflaeche/, der Start src/main.js, eine Seite direkt in
     src/, ein Stil in src/stil/. Eine Datei, die es gibt (oder die eine frühere Stufe anlegt), ändert die Stufe, wo
     sie liegt; liegt sie woanders, nennt der Satz den Ort."""
     prod = kitpfade.produktivcode()
@@ -324,9 +342,9 @@ def _js_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
     teile = rest.split("/")
     endung = "." + rest.rsplit(".", 1)[-1].lower()
     if endung in (".js", ".mjs"):
-        richtig = rest == "main.js" or (len(teile) == 2 and teile[0] in ("logik", "oberflaeche"))
-        wohin = (f"ein Modul ohne DOM gehört nach {prod}/logik/, eines am DOM nach {prod}/oberflaeche/, der Start ist "
-                 f"{prod}/main.js")
+        richtig = rest == "main.js" or (len(teile) == 2 and teile[0] in ("logik", "daten", "oberflaeche"))
+        wohin = (f"ein Modul ohne DOM gehört nach {prod}/logik/, was speichert oder lädt, nach {prod}/daten/, eines am "
+                 f"DOM nach {prod}/oberflaeche/, der Start ist {prod}/main.js")
     elif endung == ".css":
         richtig, wohin = len(teile) == 2 and teile[0] == "stil", f"ein Stil gehört nach {prod}/stil/"
     else:
@@ -993,8 +1011,10 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             fehler.append(f"{wo}: genau eine Zeile neu: oder aendern:, gefunden {len(s['datei'])}")
         else:
             d = s["datei"] = s["datei"][0]
+            start = sprache.name == "js" and _startet(wurzel, d, angelegt)  # Welle S106 (Kit-BL-725)
             s["neu"] = _neu_oder_aendern(s, d in angelegt or (Path(wurzel) / d).is_file(), wurzel, angelegt,
-                                         bool(ganze) and d.endswith(ganze) or sprache.name == "php" and php_seite(d),
+                                         start or bool(ganze) and d.endswith(ganze)
+                                         or sprache.name == "php" and php_seite(d),
                                          sprache.name in ("python", "bash") and not gestaffelt)
             if sprache.name == "js":  # Welle S79 (Kit-BL-587): die Ordner nach Aufgabe, auch in der flachen Übersicht
                 fehler += _js_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
@@ -1025,6 +1045,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                                                 f"{' oder '.join(_endungen(sprache))}"))
             if s["neu"]:
                 angelegt.add(d)
+            elif start:  # nennt der Schnitt trotzdem Namen, fallen sie weg: Ein Zaun hielte den Bau auf
+                s["start"], s["funktionen"] = True, []
             elif (ganze and d.endswith(ganze)) or (sprache.name == "php" and php_seite(d)):
                 if s["funktionen"]:  # Welle S75b: eine Seite oder ein Stil hat keine Teile (S84a: auch in PHP)
                     fehler.append(f"{wo}: {d} schreibt die Stufe als Ganzes, ohne Zeile funktion")
@@ -1055,7 +1077,8 @@ def _seite_zuerst(stufen):
     folge = list(stufen)
     for seite in [s for s in stufen if s["neu"] and s["datei"].endswith(".html")]:
         i = folge.index(seite)
-        am_dom = [k for k, s in enumerate(folge[:i]) if s["datei"].endswith(".js") and "/logik/" not in s["datei"]]
+        am_dom = [k for k, s in enumerate(folge[:i]) if s["datei"].endswith(".js")
+                  and not any(o in s["datei"] for o in ("/logik/", "/daten/"))]
         if am_dom:
             folge.insert(am_dom[0], folge.pop(i))
     neu = {str(s["nr"]): str(n) for n, s in enumerate(folge, 1)}
@@ -1181,7 +1204,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
 def _js_vorlage_fehler(zaun, neu, sprache):
     """Die Fehler einer Vorlage in JavaScript (Welle S75b): der Zaun nicht der der Stufe (javascript, bei einer Seite
     html, bei einem Stil css; js gilt wie javascript), leer; ein Modul besteht node --check (jsteile.syntaxfehler),
-    und bei aendern trägt es nur ganze Teile und import (jsteile.einsetzen)."""
+    und bei aendern trägt es nur ganze Teile und import (jsteile.einsetzen); startet es die Seite, steht es ganz da
+    (ganzer_start; Welle S106)."""
     art = "javascript" if zaun[1] == "js" else zaun[1]
     if art != sprache.zaun:
         return [f"der Codeblock ist {zaun[1] or 'ohne Sprache'}, nicht {sprache.zaun}"]
@@ -1195,7 +1219,7 @@ def _js_vorlage_fehler(zaun, neu, sprache):
     naht = naht_fehler(zaun[2])  # Welle S82 (Kit-BL-593)
     if naht:
         return [naht]
-    if not neu:
+    if not neu and not sprache.seite:
         try:
             jsteile.einsetzen("", zaun[2], neu=False)
         except jsteile.TeilFalsch as e:
@@ -1299,11 +1323,17 @@ NAHT_SATZ = ("starte nimmt den Zustand, mit dem es beginnt, als letztes Argument
              "src/main.js ruft es ohne. So beginnt ein Test mitten im Ablauf (Kit-BL-593)")
 
 
+# Welle S106 (Kit-BL-730): Die Einkaufsliste der Probe lud ihren Zustand in starte aus src/daten/. Ein Test beginnt dort
+# mitten im Ablauf, indem er den Speicher mitgibt; das Kit wies den Entwurf ab und kostete anderthalb Minuten
+_AUS_DEM_SPEICHER = re.compile(r"(?m)^[ \t]*import\b[^;]*?\bfrom[ \t]*[\"'][^\"'\n]*\bdaten/|\blocalStorage\b")
+
+
 def naht_fehler(code):
     """Welle S82 (Kit-BL-593): NAHT_SATZ, wenn der Code function starte(…) deklariert und das letzte Argument keine
-    Vorgabe trägt (kein = auf oberster Ebene); sonst leer, auch ohne starte."""
+    Vorgabe trägt (kein = auf oberster Ebene); sonst leer, auch ohne starte und wenn das Modul mit dem beginnt, was der
+    Browser gespeichert hat (Welle S106)."""
     m = _STARTE.search(code)
-    if not m:
+    if not m or _AUS_DEM_SPEICHER.search(code):
         return ""
     tiefe, i, argumente, stueck = 1, m.end(), [], ""
     while i < len(code) and tiefe:
@@ -1715,8 +1745,9 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               "antwortet mit Blöcken SEARCH/REPLACE.\n\n"
               "Regeln:\n"
               "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an, in ihrem Ordner: ein Modul ohne "
-              "DOM (Regeln, Rechnen, Zustand) src/logik/<name>.js, ein Modul am DOM (baut das DOM, verdrahtet "
-              "Ereignisse oder lädt ein solches Modul) src/oberflaeche/<name>.js, der Start src/main.js, die Seite "
+              "DOM (Regeln, Rechnen, Zustand) src/logik/<name>.js, was im Browser speichert oder etwas abruft "
+              "(localStorage, fetch) src/daten/<name>.js, ein Modul am DOM (baut das DOM, verdrahtet Ereignisse oder "
+              "lädt ein solches Modul) src/oberflaeche/<name>.js, der Start src/main.js, die Seite "
               "src/<name>.html, ihr Stil src/stil/<name>.css. Eine Datei, die es gibt, ändert die Stufe dort, wo sie "
               "liegt (Kit-BL-587).\n"
               "- Die Logik (Regeln, Rechnen, Zustand) steht in Funktionen ohne DOM; was das DOM baut oder Ereignisse "
@@ -1724,7 +1755,7 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               "src/main.js verdrahtet beim Laden der Seite.\n"
               "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen; "
               "die Seite und ihr Stil sind je eine Stufe.\n"
-              "- Erst die Logik, dann die Seite, dann die Module am DOM, danach src/main.js und der Stil: Die Seite "
+              "- Erst Logik und Daten, dann die Seite, dann die Module am DOM, danach src/main.js und der Stil: Die Seite "
               "legt die ids fest, die der Code sucht, und die Tests laden sie (Kit-BL-722). Jede Verdrahtung in einer "
               "bestehenden Datei ist eine eigene Stufe.\n"
               "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er "
@@ -1734,8 +1765,8 @@ SCHNITT_JS = ("Du bist der Architekt eines JavaScript-Projekts: eine Seite im Br
               f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
               "Antworte nur mit den Stufen, je genau so:\n"
               f"## Stufe <n> {STRICH} <Titel>\n"
-              "neu: src/logik/<name>.js   (oder src/oberflaeche/<name>.js, src/main.js, src/<name>.html, "
-              "src/stil/<name>.css; aendern: <der Pfad, unter dem die Datei liegt>)\n"
+              "neu: src/logik/<name>.js   (oder src/daten/<name>.js, src/oberflaeche/<name>.js, src/main.js, "
+              "src/<name>.html, src/stil/<name>.css; aendern: <der Pfad, unter dem die Datei liegt>)\n"
               "funktion: <Name>, <Name>   (bei aendern eines Moduls Pflicht: jede Funktion, Klasse oder Konstante "
               "oberster Ebene, die die Stufe ändert oder anlegt; bei .html und .css keine Zeile funktion, die Stufe "
               "schreibt die ganze Datei)\n"
@@ -1771,7 +1802,9 @@ VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den
               "- Die Funktion, die den Ablauf am DOM startet (etwa starte), nimmt den Zustand, mit dem sie beginnt, "
               "als letztes Argument, mit dem Anfang als Vorgabe: export function starte(wurzel, anzeige, dok, "
               "zustand = anfang()); src/main.js ruft sie ohne. So beginnt ein Test mitten im Ablauf, etwa dort, wo "
-              "ein Spieler passt (Kit-BL-593). Braucht sie mehr von der Seite (ein Formular, Felder, Knöpfe), holt sie "
+              "ein Spieler passt (Kit-BL-593). Beginnt sie mit dem, was src/daten/ im Browser gespeichert hat, lädt sie "
+              "es selbst, ohne dieses Argument; der Test gibt dann den Speicher mit. "
+              "Braucht sie mehr von der Seite (ein Formular, Felder, Knöpfe), holt sie "
               "es selbst mit dok.getElementById; nennt die Schnittstelle ihre Argumente nicht, heißt sie dann starte(dok, "
               "zustand = anfang()), und src/main.js ruft starte(document).\n"
               # Welle S105 (Kit-BL-722): Der Start übergab document.body, und das Zeichnen leerte die ganze Seite
@@ -2114,10 +2147,9 @@ def _wissen(a, s):
 # mehrere Listen umstellt, im ersten Versuch durch: Die Seite ruft beide, ihre Stufe kommt erst zwei später, und in der
 # Anfrage stand davon nichts. Der zweite Versuch dachte dann über drei Minuten nach.
 NUTZER = ("\n=== WER DAS SCHON NUTZT ===\nDiese Zeilen ändert erst eine spätere Stufe oder keine. Nach dieser Stufe "
-          "laufen sie so weiter, wie sie sind:\n{stellen}\nEin neuer Parameter hat darum eine Vorgabe oder darf null "
-          "sein. Nimmt oder liefert eine Funktion jetzt etwas anderes, bleibt die alte unverändert stehen, und die "
-          "neue kommt unter einem eigenen Namen dazu, neben lade etwa ladeListen; die spätere Stufe nimmt dann die "
-          "neue.\n")
+          "laufen sie so weiter, wie sie sind:\n{stellen}\nEin neuer Parameter {parameter}. Nimmt oder liefert eine "
+          "Funktion jetzt etwas anderes, bleibt die alte unverändert stehen, und die neue kommt unter einem eigenen "
+          "Namen dazu, neben lade etwa ladeListen; die spätere Stufe nimmt dann die neue.\n")
 NUTZER_ZEILEN = 12
 
 
@@ -2134,14 +2166,42 @@ def _nutzer(wurzel, schnitt, texte, s):
     if not namen:
         return ""
     nutzt = re.compile(rf"\b(?:{'|'.join(map(re.escape, namen))})\b(?!\s*[?>]|\s+\w)")
-    spaeter = {t["datei"]: f"Stufe {t['nr']}" for t in reversed(schnitt[s["nr"]:]) if not t["neu"]}
     stellen = []
     for datei, text in stand.items():
         if datei != s["datei"]:
             zeilen = text.split("\n")
-            stellen += [f"{datei} ({spaeter.get(datei, 'keine Stufe danach')}), Zeile {nr}: {zeilen[nr - 1].strip()}"
+            stellen += [(datei, nr, zeilen[nr - 1].strip())
                         for nr, z in enumerate(dartteile.maske(text).split("\n"), 1) if nutzt.search(z)]
-    return NUTZER.format(stellen="\n".join(stellen[:NUTZER_ZEILEN])) if stellen else ""
+    return _nutzer_satz(schnitt, s, stellen, "hat darum eine Vorgabe oder darf null sein")
+
+
+def _nutzer_satz(schnitt, s, stellen, parameter):
+    """NUTZER mit den stellen (Datei, Zeile, Text), je mit der Stufe, die sie später ändert; leer ohne stellen."""
+    spaeter = {t["datei"]: f"Stufe {t['nr']}" for t in reversed(schnitt[s["nr"]:]) if not t["neu"]}
+    zeilen = [f"{d} ({spaeter.get(d, 'keine Stufe danach')}), Zeile {nr}: {z}" for d, nr, z in stellen[:NUTZER_ZEILEN]]
+    return NUTZER.format(stellen="\n".join(zeilen), parameter=parameter) if zeilen else ""
+
+
+def _nutzer_im_code(wurzel, a, schnitt, texte, s):
+    """Dasselbe in Python, JavaScript und PHP (Welle S106, Kit-BL-732): die Zeilen anderer Dateien, die eine Funktion
+    aus der Zeile funktion der Stufe s schon rufen (aufrufe.stellen)."""
+    sprache = a.get("sprache", PY)
+    if s["neu"] or s.get("start") or sprache.name not in aufrufe.SPRACHEN or not s["datei"].endswith(sprache.endung):
+        return ""
+    stellen = aufrufe.stellen(wurzel, sprache, s["datei"], s["funktionen"], stand_vor(wurzel, schnitt, texte, s["nr"]))
+    return _nutzer_satz(schnitt, s, stellen, "steht darum hinter den alten und hat eine Vorgabe (Kit-BL-732)")
+
+
+# Welle S106 (Kit-BL-725): Die Vorgabe sagt „nur ganze Teile“; für den Start der Seite gilt das nicht
+START_SATZ = ("{datei} startet die Seite: Es trägt Anweisungen oberster Ebene, etwa knopf.addEventListener(…). Eine "
+              "Anweisung hat keinen Namen, den dein Code ersetzen könnte, darum gilt „nur ganze Teile“ hier nicht. "
+              "Dein Code ist die ganze neue Datei, mit jedem import, jeder Deklaration und jeder Anweisung, auch "
+              "denen, die bleiben, wie sie sind (Kit-BL-725).\n")
+
+
+def _diese_stufe(s):
+    """Die Stufe als Text ihrer Anfrage: schnitt_text, bei einem Modul, das die Seite startet, mit START_SATZ."""
+    return schnitt_text([s]) + (START_SATZ.format(datei=s["datei"]) if s.get("start") else "")
 
 
 def anfrage_vorlage(a, wurzel, schnitt, texte, s):
@@ -2157,9 +2217,10 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
         dateien.append(s["datei"])
     sprache = a.get("sprache", PY)
     vorgabe, praefix = _mit_ordnern(vorgaben(sprache, wurzel)["vorlage"]), wissen.praefix(wurzel)
-    nutzer = _nutzer(wurzel, schnitt, texte, s) if sprache.name == "flutter" else ""
+    nutzer = (_nutzer(wurzel, schnitt, texte, s) if sprache.name == "flutter"
+              else _nutzer_im_code(wurzel, a, schnitt, texte, s))
     rest = (f"\n=== AUFTRAG ===\n{a['text']}\n=== SCHNITT ===\n{schnitt_text(schnitt)}"
-            f"\n=== DIESE STUFE ===\n{schnitt_text([s])}{nutzer}"
+            f"\n=== DIESE STUFE ===\n{_diese_stufe(s)}{nutzer}"
             f"\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
             f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien, stand_vor(wurzel, schnitt, texte, s['nr']))}")
     karten = _wissen(a, s)
@@ -2220,7 +2281,7 @@ def anfrage_runde(a, wurzel, schnitt, texte, s, test, ausgabe):
         dateien.append(s["datei"])
     return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['runde'])}\n=== AUFTRAG ===\n{a['text']}\n"
                   f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
-                  f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
+                  f"\n=== DIESE STUFE ===\n{_diese_stufe(s)}\n=== FRÜHERE STUFEN ===\n"
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== TEST ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
                   f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n{_zum_absturz(a, wurzel, ausgabe)}=== DATEIEN ===\n"
@@ -2237,7 +2298,7 @@ def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
         dateien.append(s["datei"])
     return _passt(f"{_mit_ordnern(vorgaben(a.get('sprache', PY))['runde_frueher'])}\n=== AUFTRAG ===\n{a['text']}\n"
                   f"=== SCHNITT ===\n{schnitt_text(schnitt)}"
-                  f"\n=== DIESE STUFE ===\n{schnitt_text([s])}\n=== FRÜHERE STUFEN ===\n"
+                  f"\n=== DIESE STUFE ===\n{_diese_stufe(s)}\n=== FRÜHERE STUFEN ===\n"
                   f"{_stufen_text(schnitt[:i], texte[:i])}\n=== TEXT DIESER STUFE ===\n{texte[i]}\n"
                   f"\n=== DER TEST VON STUFE {k} ===\n{bauauftrag.umzaeunen(test, 'python')}\n=== ROT ===\n"
                   f"{bauauftrag.umzaeunen(ausgabe, 'text')}\n{_zum_absturz(a, wurzel, ausgabe)}=== DATEIEN ===\n"
@@ -2299,16 +2360,35 @@ def _rote_faelle(ausgabe):
 
 def bestand_tests(wurzel, a, schnitt, nr):
     """Die vorhandenen Tests der Datei, die Stufe nr ändert oder anlegt, so wie bau sie danach fährt
-    (bau._tests_der_aenderung; Welle S29)."""
-    return bau._tests_der_aenderung(Path(wurzel), [schnitt[nr - 1]["datei"]], a.get("sprache", PY).name)
+    (bau._tests_der_aenderung; Welle S29), dazu seit Welle S106 die Tests der Dateien, die sie über andere laden
+    (aufrufe.erreicht, Kit-BL-732): bau fährt danach die ganze Suite, und dort hielt der Bau sonst an. Für Flutter kennt
+    bau diese Tests selbst."""
+    datei, sprache = schnitt[nr - 1]["datei"], a.get("sprache", PY)
+    dazu = [] if sprache.name == "flutter" else aufrufe.erreicht(wurzel, sprache, datei)
+    tests = bau._tests_der_aenderung(Path(wurzel), [datei, *dazu], sprache.name)
+    seiten = [Path(d).name for d in (datei, *dazu) if d.endswith(".html")]  # die Tests der Seite nennen sie beim Namen
+    ordner = kitpfade.testordner()
+    return tests + [z for p in sorted((Path(wurzel) / ordner).glob("test_*.py")) if seiten and bau._nennt(p, seiten)
+                    for z in [f"{ordner}/{p.name}"] if z not in tests]
 
 
-def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe):
+# Welle S106 (Kit-BL-732): Kein Aufruf passte zu beiden Fassungen, und der Fall sollte vor und nach der Stufe gelten. Das
+# Modell dachte sechs Minuten nach und gab auf
+NEUER_AUFRUF = ("\n\n=== DER AUFRUF ÄNDERT SICH ===\n{zeilen}Kein Aufruf passt zu beiden. Darum gilt ein Fall, der eine "
+                "dieser Funktionen ruft, nur nach der Stufe: Ruf sie so auf, wie es danach heißt, ohne try und ohne "
+                "Weiche, und prüf dasselbe wie bisher, mit den Werten, die danach gelten (Kit-BL-732).")
+
+
+def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, neue=()):
     """Die Anfrage an den Testschreiber für einen vorhandenen Test, den die Vorlage der Stufe s rot macht (BESTAND),
-    mit dem Satz je Fall aus a["gewollt"]: Eine andere Prüfung desselben Falls bleibt (Welle S90, Kit-BL-634)."""
+    mit dem Satz je Fall aus a["gewollt"]: Eine andere Prüfung desselben Falls bleibt (Welle S90, Kit-BL-634). neue: was
+    neue_aufrufe fand; ruft der Test eine davon, sagt NEUER_AUFRUF, wie sie danach heißt (Welle S106, Kit-BL-732)."""
     saetze = "".join(f"- {f}: {a['gewollt'][_fall(datei, f)]}\n" for f in faelle
                      if _fall(datei, f) in a.get("gewollt", {}))
     warum = f"\n\n=== WARUM SICH DER FALL ÄNDERT ===\n{saetze}{NUR_DER_SATZ}" if saetze else ""
+    zeilen = "".join(f"vorher: {n}({', '.join(neue[n][0])})\ndanach: {n}({', '.join(neue[n][1])})\n" for n in neue
+                     if re.search(rf"\b{re.escape(n)}\b", alt))
+    warum += NEUER_AUFRUF.format(zeilen=zeilen) if zeilen else ""
     return (f"{BESTAND}{warum}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
             f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n=== DER ALTE TEST {datei} ===\n"
             f"{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n{', '.join(faelle) or '?'}\n\n"
@@ -2380,11 +2460,12 @@ def _teile_des_tests(baum):
     return benannt, sonst
 
 
-def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
+def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst, neue=()):
     """Die neue Fassung eines vorhandenen Tests aus der Antwort (Welle S29): genau ein Zaun python mit der ganzen
     Datei. NichtInForm, wenn er fehlt oder kein Python ist, ein Fall umbenannt, entfernt oder dazugekommen ist, eine
     Funktion außerhalb der roten Fälle oder eine andere Anweisung als ein import anders ist, skip oder xfail
-    dazukommt, oder die Fassung vor der Stufe (Vorlagen bis davor) oder danach (bis zu ihr) rot ist."""
+    dazukommt, oder die Fassung vor der Stufe (Vorlagen bis davor) oder danach (bis zu ihr) rot ist. Vor ihr rot sein
+    darf ein Fall, der eine Funktion aus neue ruft: Ihr alter Aufruf geht danach nicht mehr (Kit-BL-732)."""
     zaeune = [code for _, sprache, code in _CODE.findall(text) if sprache.lower() in ("python", "py", "")]
     if len(zaeune) != 1:
         raise NichtInForm("genau ein Zaun ```python mit dem ganzen Inhalt der Testdatei")
@@ -2408,7 +2489,7 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
     if len(re.findall(r"\b(?:skip|xfail)\b", neu)) > len(re.findall(r"\b(?:skip|xfail)\b", alt)):
         raise NichtInForm("kein skip, kein xfail")
     gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen[:-1], [datei], {**angepasst, datei: neu})
-    if not gruen:
+    if not gruen and not _nur_neue_aufrufe(_rote_faelle(ausgabe).get(datei), neu, neu_baum, faelle, neue):
         raise NichtInForm(f"vor der Stufe rot; ein angepasster Fall gilt vor und nach ihr: {_rot_kern(ausgabe)}")
     gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [datei], {**angepasst, datei: neu})
     if not gruen:
@@ -2420,6 +2501,14 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
             raise NichtInForm(f"{', '.join(stumm)}: {wann} {testanpassung.STUMM}. Prüfe, was der alte und der neue "
                               "Code gemeinsam haben")
     return neu
+
+
+def _nur_neue_aufrufe(rot, text, baum, faelle, neue):
+    """Ob jeder Fall aus rot zu den angepassten (faelle) gehört und eine Funktion aus neue ruft (Kit-BL-732)."""
+    teile = {k.name: ast.get_source_segment(text, k) or "" for k in baum.body
+             if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    return bool(rot) and all(f in faelle and any(re.search(rf"\b{re.escape(n)}\b", teile.get(f, "")) for n in neue)
+                             for f in rot)
 
 
 def _stumm(wurzel, stufen, datei, alt, neu, faelle, angepasst):
@@ -2559,6 +2648,56 @@ def nur_was_da_ist(wurzel, schnitt, s, text):
                           "lädt nur Dateien des Projekts und früherer Stufen")
 
 
+def ganzer_start(wurzel, schnitt, texte, s, text):
+    """Welle S106 (Kit-BL-725): NichtInForm, wenn die Stufe s ein Modul umbaut, das die Seite startet, und ihr Code
+    nicht die ganze Datei ist (jsteile.unvollstaendig gegen den Stand vor ihr). Höchstens zweimal je Stufe."""
+    if not s.get("start") or s.get("start_nein", 0) >= 2:
+        return
+    vorher = stand_vor(wurzel, schnitt, texte, s["nr"]).get(s["datei"])
+    pfad = Path(wurzel) / s["datei"]
+    if vorher is None:
+        vorher = pfad.read_text(encoding="utf-8", errors="replace") if pfad.is_file() else ""
+    fehlt = jsteile.unvollstaendig(vorher, _CODE.findall(text)[0][2])
+    if fehlt:
+        s["start_nein"] = s.get("start_nein", 0) + 1
+        raise NichtInForm(f"dein Code ist nicht die ganze neue Datei {s['datei']}: {fehlt}. Schreib sie von der "
+                          "ersten bis zur letzten Zeile, auch was bleibt, wie es ist")
+
+
+def mit_alten_aufrufen(wurzel, a, schnitt, texte, s, text):
+    """Welle S106 (Kit-BL-732): NichtInForm, wenn der Code der Stufe s den Kopf einer Funktion so ändert, dass andere
+    Dateien, die sie noch wie bisher rufen, nicht mehr laufen (aufrufe.unvertraeglich). Eine Stufe ändert eine Datei,
+    und bau fährt nach jeder die ganze Suite. Höchstens zweimal je Stufe."""
+    sprache = a.get("sprache", PY)
+    if s["neu"] or sprache.name not in aufrufe.SPRACHEN or not s["datei"].endswith(sprache.endung) or s.get(
+            "aufruf_nein", 0) >= 2:
+        return
+    for name, (alt, neu) in neue_aufrufe(wurzel, a, schnitt, [*texte[:s["nr"] - 1], text], s).items():
+        wer = aufrufe.nutzer(wurzel, sprache, s["datei"], name, stand_vor(wurzel, schnitt, texte, s["nr"]))
+        if wer:
+            s["aufruf_nein"] = s.get("aufruf_nein", 0) + 1
+            soll = aufrufe.umgestellt(sprache, alt, neu)
+            raise NichtInForm(f"{name}({', '.join(neu)}): {', '.join(wer)} ruft sie nach dieser Stufe noch wie bisher, als "
+                              f"{name}({', '.join(alt)}), und nach jeder Stufe läuft alles. Ein neuer Wert steht hinter den "
+                              "alten und hat eine Vorgabe, mit der sie tut, was sie bisher tat"
+                              + (f": {name}({', '.join(soll)})" if soll else ""))
+
+
+def neue_aufrufe(wurzel, a, schnitt, texte, s):
+    """Die Funktionen in der Datei der Stufe s, die nach ihr kein alter Aufruf mehr trifft, je Name die Parameter vorher
+    und danach (aufrufe.unvertraeglich; Welle S106, Kit-BL-732)."""
+    sprache, datei = a.get("sprache", PY), s["datei"]
+    if s["neu"] or sprache.name not in aufrufe.SPRACHEN or not datei.endswith(sprache.endung):
+        return {}
+    vorher = stand_vor(wurzel, schnitt, texte, s["nr"]).get(datei)
+    if vorher is None:
+        pfad = Path(wurzel) / datei
+        vorher = pfad.read_text(encoding="utf-8", errors="replace") if pfad.is_file() else ""
+    alt = aufrufe.koepfe(sprache, vorher)
+    neu = aufrufe.koepfe(sprache, stand_vor(wurzel, schnitt, texte, s["nr"] + 1).get(datei, ""))
+    return {n: (alt[n], neu[n]) for n in alt if n in neu and aufrufe.unvertraeglich(sprache, alt[n], neu[n])}
+
+
 def mit_guete(wurzel, a, schnitt, texte, s, text):
     """Welle S105 (Kit-BL-714): NichtInForm, wenn der Code der Stufe s die Mindestqualität bricht, an der ihn bau danach
     misst (guete.neue), eingesetzt in eine Kopie mit den Vorlagen der Stufen davor. bau übernimmt den Code des Plans
@@ -2587,7 +2726,9 @@ def mit_tabellen(wurzel, a, schnitt, texte, s, text):
     gibt (altbestand.pruefe, mit den Vorlagen der Stufen davor); sonst NichtInForm mit dem SQL, das fehlt. In Flutter
     dasselbe für den ganzen Code (mit_analyse, Welle S92)."""
     if text is not None:
+        ganzer_start(wurzel, schnitt, texte, s, text)
         nur_was_da_ist(wurzel, schnitt, s, text)
+        mit_alten_aufrufen(wurzel, a, schnitt, texte, s, text)
         if a.get("sprache", PY).name != "flutter":
             mit_guete(wurzel, a, schnitt, texte, s, text)
     if text is not None and a.get("sprache", PY).name == "flutter":
@@ -2744,13 +2885,15 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
                    f"Verhalten mit Absicht, nennt der Auftrag die Testdatei (etwa: Geänderte Datei: {fremd[0]}), und "
                    f"plan passt sie an; sonst ist die Vorlage falsch. {GEAENDERT} Der Plan ist nicht committet: erst "
                    f"werkbank.py verwerfen {a['plan']} (Kit-BL-453)")
+    neue = neue_aufrufe(wurzel, a, schnitt, texte, s)  # Welle S106 (Kit-BL-732)
+    neue = {"neue": neue} if neue else {}
     for datei, faelle in rot.items():
         alt = angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8")
         with openrouter.sitzung(url, wurzel) as sitzung:
             sitzung.modell(MODELL)
-            neu, fehler = fragen(url, anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe),
+            neu, fehler = fragen(url, anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, **neue),
                                  lambda t, d=datei, al=alt, f=faelle: bestand_lesen(t, wurzel, stufen, d, al, f,
-                                                                                     angepasst),
+                                                                                     angepasst, **neue),
                                  notizen, f"{a['plan']}#bestand-{s['nr']}")
         if neu is None:
             return 6, f"der vorhandene Test {datei} nach {VERSUCHE} Versuchen nicht angepasst: {'; '.join(fehler)}"
@@ -3154,7 +3297,7 @@ def plan_text(a, schnitt, texte, fokus):
              f"---\n\n{a['rumpf']}\n\n---\n\n"]
     for s, text in zip(schnitt, texte):
         zaun = f"{'neu' if s['neu'] else 'aendern'}: {s['datei']}\n"
-        if not s["neu"]:
+        if not s["neu"] and not s.get("start"):  # Welle S106 (Kit-BL-725): eine Anweisung steht hinter keinem Namen
             zaun += "".join(f"funktion: {name}\n" for name in zaun_namen(text, *_s(a.get("sprache", PY))))
         dazu = "".join(f"abnahme: {ziel}\n" for ziel in s.get("abnahme_dazu", ()))
         dazu += "".join(f"bestand: {ziel}\n" for ziel in s.get("bestand", ()))  # Welle S29 (Kit-BL-453)
@@ -3175,6 +3318,8 @@ def plan_text(a, schnitt, texte, fokus):
         teile.append(entfallen_annahme(a["entfallen"], a.get("ungesehen")))
     if a.get("gewollt"):
         teile.append(gewollt_annahme(a["gewollt"]))
+    if a.get("angeglichen"):
+        teile.append(aufrufe.annahme(a["angeglichen"]))
     if a.get("app_vorab"):
         teile.append(app_annahme(*a["app_vorab"], a.get("sprache", PY).name))
     return "".join(teile)
@@ -3438,8 +3583,11 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
     Runde: Das Urteil ist Test, der Grund ist dessen Satz, und die Runde zählt. Stürzt die App ab, während der Test sie
     bedient (selbstpruefung.abstuerze; Welle S93, Kit-BL-661), ist das Urteil Vorlage, die erste Runde dafür kommt
     dazu, und ein neuer Test, der nur daran scheitert, gilt. Fand der Testschreiber in einer Runde keinen Test, der
-    grün wird, sagt die nächste das (SCHON_VERSUCHT): Dieselbe Frage bekäme sonst dieselbe Antwort."""
-    i, wurzel, dazu, versucht = s["nr"] - 1, Path(wurzel), False, ""
+    grün wird, sagt die nächste das (SCHON_VERSUCHT): Dieselbe Frage bekäme sonst dieselbe Antwort. Ist danach der Test
+    einer früheren Stufe rot, ist das ein anderer Fehler: Was der eigene Test an Runden verbrauchte, kommt dafür einmal
+    zurück (eigene; Welle S106, Kit-BL-727). In der Probe war beides der Fall, und plan warf nach neun Minuten den
+    ganzen Entwurf weg."""
+    i, wurzel, dazu, versucht, eigene = s["nr"] - 1, Path(wurzel), False, "", 0
     while True:
         gruen, ausgabe, test = pruefe_stufe(wurzel, a["plan"], schnitt, texte, s["nr"])
         frueher = pruefe_frueher(wurzel, a["plan"], schnitt, texte, s["nr"]) if gruen else None
@@ -3448,6 +3596,7 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
         k = s["nr"] if frueher is None else frueher[0]
         if frueher is not None:
             ausgabe, test = frueher[1], frueher[2]
+            rest[s["nr"]], eigene = rest[s["nr"]] + (eigene or 0), None  # None: nur einmal
         absturz = selbstpruefung.abstuerze(ausgabe)[0]
         if rest[s["nr"]] <= 0 and (dazu or not absturz):
             zeilen = [z for z in ausgabe.strip().split("\n") if z.strip()] or ["rot"]
@@ -3460,6 +3609,7 @@ def selbst(wurzel, a, url, notizen, schnitt, texte, fokus, s, rest):
             dazu = True
         else:
             rest[s["nr"]] -= 1
+            eigene = eigene if eigene is None else eigene + 1
         # Welle S13a (BL-410): einen Grund, den das Programm selbst erkennt, urteilt keine Runde; im vierten Plan in
         # Bash schrieben zwei Runden die falsche Seite neu
         mechanisch = ablauf_fehler(schnitt, texte, k, test)
@@ -3752,13 +3902,22 @@ NUR_BEISPIEL = ("Ist einer dieser Texte nur ein Beispiel für Daten, die der Men
 def seite_vor_dem_skript(schnitt, texte, s):
     """Welle S105 (Kit-BL-714): Die Seite kommt vor dem Modul, das sie lädt. Ihr Test rief es trotzdem und las sogar die
     Datei; das Urteil warf ihn eine Runde später weg. Der Abschnitt nennt je Modul der Seite, das erst eine spätere
-    Stufe anlegt, diese Stufe; sonst leer."""
+    Stufe anlegt, diese Stufe. Gibt es die Module schon und ändert eine spätere Stufe den Code, sagt er, dass der Test
+    nur prüft, was in der Seite selbst steht (Welle S106, Kit-BL-727): In der zweiten Kaskade verlangte er eine leere
+    Liste, und die nächste Stufe schrieb „Noch keine gewonnenen Spiele.“ hinein. Sonst leer."""
     if not s["datei"].endswith(".html"):
         return ""
     spaeter = {x["datei"]: x["nr"] for x in schnitt if x["neu"] and x["nr"] > s["nr"]}
     ordner = posixpath.dirname(s["datei"])
     ziele = [posixpath.normpath(posixpath.join(ordner, m)) for m in abnahmetest.SKRIPT_DER_SEITE.findall(texte[s["nr"] - 1])]
     offen = [f"{z} (Stufe {spaeter[z]})" for z in dict.fromkeys(ziele) if z in spaeter]
+    danach = [f"Stufe {x['nr']} ({x['datei']})" for x in schnitt if x["nr"] > s["nr"] and x["datei"].endswith(".js")]
+    if not offen and ziele and danach:
+        return (f"=== DIE SEITE ===\nWas die geladene Seite zeigt, ändert danach noch: {', '.join(danach)}. Dieser "
+                f"Test läuft bis zum Ende mit, also prüft er nur, was in {s['datei']} selbst steht, mit "
+                f"im_seite(\"{s['datei']}\", module=False): Überschriften, Felder, Knöpfe und jede Stelle, die der "
+                "Code füllt, an ihrer id. Was dort erscheint, und auch, dass dort noch nichts steht, prüft der Test der "
+                "späteren Stufe.\n\n")
     if not offen:
         return ""
     return (f"=== DIE SEITE ===\nNoch nicht da, eine spätere Stufe legt es an: {', '.join(offen)}. Der Test liest es nicht "
@@ -3868,6 +4027,33 @@ def _lauf(wurzel, a, url, notizen, stand):
         return _schritte(wurzel, a, url, notizen, stand, betrieb)
 
 
+def _umriss(muster, sprache, stand):
+    """Was der Test einer späteren Stufe von den Dateien davor wissen muss: je Datei in Code die Zeilen ihrer Funktionen
+    und ihre Zeichenketten (selbstpruefung._zeichenketten), von allem anderen der ganze Text (Welle S106, Kit-BL-727)."""
+    raus = {}
+    for datei, text in stand.items():
+        raus[datei] = text
+        if Path(datei).suffix in (".py", ".sh", ".js", ".php", ".dart") and "?>" not in text:
+            with contextlib.suppress(Exception):  # was sich nicht lesen lässt, zählt als Ganzes
+                koepfe = [text[text.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0].strip()
+                          for m in re.finditer(muster, text, re.MULTILINE)]
+                raus[datei] = (koepfe, sorted(set(selbstpruefung._zeichenketten(text, sprache))))
+    return raus
+
+
+def _gleicher_stand(a, wurzel, schnitt, texte, nr):
+    """stand_vor für den Test der Stufe nr; schreibt das Modell im Voraus schon daran, derselbe wie da, solange die
+    Dateien davor ihren Umriss behalten (_umriss; Welle S106, Kit-BL-727). In der Probe änderte eine Runde in Stufe 4
+    ein Wort im Rumpf einer Funktion; der fertige Test von Stufe 5 fiel weg, und das Modell schrieb über zwei Minuten
+    an einem neuen. Ob er zum neuen Rumpf passt, sagt ohnehin die Selbstprüfung (selbst)."""
+    sprache, stand, betrieb = a.get("sprache", PY), stand_vor(wurzel, schnitt, texte, nr), zugleich.laeuft()
+    umriss = _umriss(sprache.funktion, sprache.name, stand)
+    alt = a.setdefault("stand_voraus", {}).get(nr)
+    if alt is None or alt[0] != umriss or betrieb is None or not betrieb.begonnen(f"Test für Stufe {nr}"):
+        alt = a["stand_voraus"][nr] = (umriss, stand)
+    return dict(alt[1])
+
+
 def _voraus(betrieb, url, wurzel, a, schnitt, texte):
     """Welle S96 (Kit-BL-694): fragt je Stufe den Abnahmetest und zuletzt den Fokus im Voraus, aus den Vorlagen, wie sie
     jetzt sind; ohne Betrieb nichts. Nach jeder Änderung an einer Vorlage noch einmal gerufen: Was sich nicht geändert
@@ -3880,7 +4066,7 @@ def _voraus(betrieb, url, wurzel, a, schnitt, texte):
         if len(texte) < s["nr"]:
             break
         abnahmetest.voraus(betrieb, url, wurzel, a["plan"], s["nr"], text, modell=MODELL,
-                           stand=stand_vor(wurzel, schnitt, texte, s["nr"]), zusatz=_zusatz(schnitt, texte, s))
+                           stand=_gleicher_stand(a, wurzel, schnitt, texte, s["nr"]), zusatz=_zusatz(schnitt, texte, s))
     with contextlib.suppress(PlanFalsch):  # zu groß: das meldet die Frage selbst
         anfrage = _gleiche_anfrage_fokus(a, schnitt, texte)
         betrieb.voraus("Fokus", anfrage, lambda: openrouter.auftrag(
@@ -4000,7 +4186,7 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
         weiter = {"zusatz": zusatz} if zusatz else {}
         try:
             erg = abnahmetest.abnahme_lokal(wurzel, a["plan"], s["nr"], modell=MODELL,
-                                            stand=stand_vor(wurzel, schnitt, texte, s["nr"]), **weiter)
+                                            stand=_gleicher_stand(a, wurzel, schnitt, texte, s["nr"]), **weiter)
             if erg["code"] == 6:  # Welle S92 (Kit-BL-644): einmal frisch, der Plan selbst ist ja fertig
                 weiter["zusatz"] = weiter.get("zusatz", "") + (
                     "=== SCHON VERSUCHT ===\nDrei Fassungen dieses Tests waren unbrauchbar, die letzte darum: "
@@ -4068,6 +4254,8 @@ def lauf(wurzel, auftrag):
     wurzel = Path(wurzel)
     a = auftrag_lesen(wurzel, auftrag)
     a["sprache"] = sprache_von(wurzel)  # Welle S8b1: python oder bash, aus werkbank.toml
+    a["rumpf"], a["angeglichen"] = aufrufe.angleichen(wurzel, a["sprache"], a["rumpf"])  # Welle S106 (Kit-BL-732)
+    a["text"], _ = aufrufe.angleichen(wurzel, a["sprache"], a["text"])
     url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
     notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
     stand, beginn = {"schnitt": None, "texte": [], "fehlt": None}, time.monotonic()

@@ -27,6 +27,9 @@ REGELN = (
     ("JS10", re.compile(r"(?<![\w$.])require\s*\(|(?<![\w$.])module\s*\.\s*exports(?![\w$])"),
      "CommonJS: nimm import und export"),
 )
+# Welle S106 (Kit-BL-726): Für die besten fünf Spiele stand im Entwurf catch { return []; } um JSON.parse. Ist der Text
+# im Browser nicht lesbar, beginnt das Spiel still mit einer leeren Liste, und der nächste Sieg überschreibt die alte
+_STILL = re.compile(r"(?<![\w$.])catch\s*(?:\([^()]*\))?\s*\{(?P<rumpf>(?:[^{}]|\{[^{}]*\})*)\}")
 _HTML = re.compile(r"\.\s*(?:inner|outer)HTML\s*(?P<op>\+?=)(?!=)|\.\s*insertAdjacentHTML\s*\(")
 _LEER = re.compile(r"\s*(?:\"\"|''|``)\s*(?:;|\)|,|$)", re.M)
 _THROW = re.compile(r"(?<![\w$.])throw(?![\w$])")
@@ -38,6 +41,26 @@ def _stelle(text, i):
     """(Zeile, Spalte) ab 1 zur Stelle i."""
     zeile = text.count("\n", 0, i) + 1
     return zeile, i - (text.rfind("\n", 0, i) + 1) + 1
+
+
+def _still_verloren(text, maske):
+    """Die Stellen jedes catch, das in einem Teil des Moduls steht, der aus localStorage liest, und weder etwas wirft
+    noch etwas ruft oder setzt (Welle S106, Kit-BL-726)."""
+    try:
+        alle = jsteile.teile(text)
+    except jsteile.TeilFalsch:
+        return []
+    raus, zeile, zeilen = [], 0, [0]
+    for z in maske.split("\n"):
+        zeilen.append(zeilen[-1] + len(z) + 1)
+    for t in alle:
+        von, zeile = zeilen[zeile], min(zeile + len(t.zeilen), len(zeilen) - 1)
+        stueck = maske[von:zeilen[zeile]]
+        if re.search(r"(?<![\w$])localStorage\s*\.\s*getItem\s*\(", stueck):
+            raus += [von + m.start() for m in _STILL.finditer(stueck)
+                     if m.group("rumpf").strip() and not re.search(r"(?<![\w$.])throw(?![\w$])|\(|(?<![=!<>])=(?!=)",
+                                                                   m.group("rumpf"))]
+    return raus
 
 
 def befunde(text):
@@ -53,6 +76,10 @@ def befunde(text):
         for m in muster.finditer(maske):
             raus.append((*_stelle(text, m.start("stelle") if "stelle" in m.groupdict() else m.start()), regel,
                          meldung))
+    for stelle in _still_verloren(text, maske):
+        raus.append((*_stelle(text, stelle), "JS11", "catch macht still weiter, und das nächste Speichern überschreibt, "
+                                                     "was der Mensch hatte: Heb den Text unter einem zweiten Schlüssel "
+                                                     "auf und wirf new Error(…), den die Seite zeigt (Karte speicher)"))
     for m in _HTML.finditer(maske):
         if m.group("op") == "=" and _LEER.match(text, m.end()):
             continue  # innerHTML = "" leert nur

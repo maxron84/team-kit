@@ -1015,6 +1015,76 @@ haben noch keine Probe, die das fertige Programm bedient wie ein Mensch; das ist
 **Die Nachbildung von Cline** (`rund.py`, nicht im Kit) überschrieb eine Datei, wenn `old_text` fehlte; Cline 4.1.30
 lehnt das ab. Wer sie wieder baut, prüft jedes Werkzeug gegen `dist/extension.js` der installierten Erweiterung.
 
+### S106: Was erst die zweite Kaskade zeigt: Start der Seite, Speicher im Browser, Runden, Daten von früher
+
+`BL-725` (der Start einer Seite), `BL-726` (Speichern im Browser), `BL-727` (Runden für einen zweiten Fehler), `BL-728`
+(ein leeres Formular speichert nichts), `BL-729` (nach einem Umbau sind die Daten noch da), `BL-730` (drei Stolpersteine
+in JavaScript), `BL-731` (Protokolle im Temp-Ordner) und `BL-732` (eine Funktion bekommt einen Wert mehr), alle im
+Archiv; damit ist auch `BL-687` zu, die Überarbeitung des ganzen Kits. Die ersten vier kamen aus der zweiten Kaskade des
+Spiels „Zahlen raten“ aus S105, die anderen aus einem neuen Projekt, einer Einkaufsliste, und dessen zweiter Kaskade;
+beide mit dem simulierten Menschen und dem echten Modell.
+
+**Gelernt.** Eine erste Kaskade baut alles neu, erst die zweite ändert, was schon da ist. Drei der vier kleinen Projekte
+aus S105 liefen nur durch die erste, und die war grün. Die zweite blieb in JavaScript sofort stecken, zweimal
+hintereinander und jedes Mal erst nach fünf Minuten. Eine neue Sprache gilt darum erst als erprobt, wenn auch eine
+zweite Kaskade durch ist und das Programm danach von Hand bedient wurde. Den letzten Fehler fand wieder nur das Bedienen
+von Hand: Tests, Harry und Marv waren zufrieden, und in der Bestenliste stand derselbe Sieg dreimal.
+
+**Der Start einer Seite** (`BL-725`): Eine Stufe ändert ein Modul in Teilen, und ein Teil ist eine benannte Deklaration.
+Was beim Laden geschieht (`form.addEventListener("submit", …)`), hat keinen Namen, also konnte keine Stufe es ersetzen.
+Ein solches Modul (`jsteile.startet`: eine Anweisung oberster Ebene, unter 250 Zeilen) schreibt die Stufe jetzt ganz.
+Damit dabei nichts verloren geht, prüft `jsteile.unvollstaendig`, ob ein alter Name benutzt wird, den der neue Text
+nicht mehr kennt. Nach zwei solchen Fehlern gibt das Kit nach; dann urteilen die Tests.
+
+**Speichern im Browser** (`BL-726`): `src/daten/` gibt es jetzt auch in JavaScript. Die Karte `speicher.md` sagt, was
+das Modell nicht von selbst tat: ein Schlüssel mit dem Namen des Projekts, weil sich alle Seiten unter `localhost:8000`
+einen Speicher teilen; jedes Ergebnis einmal; Unlesbares beiseitelegen und melden. Die Regel `JS11` hält das stille
+`catch` im Plan an. Im nächsten Anlauf schrieb es das Modell trotzdem wieder so, denn der Berater hatte es im Auftrag
+verlangt („gibt `null`, wenn er nicht mehr zu lesen ist“), und der Auftrag geht der Karte vor. Seither steht im
+Leittext, für jede Sprache, was ein Auftrag über Gespeichertes sagt. Der Text blieb bei 270 Zeilen.
+
+**Runden** (`BL-727`): Eine Stufe hat zwei Runden, um ihren eigenen Test zu richten. Bricht sie danach den Test einer
+früheren Stufe, ist das ein anderer Fehler, und die verbrauchten Runden kommen dafür einmal zurück; einmal, damit zwei
+Tests, die einander brechen, sich nicht im Kreis drehen. Der häufigste Anlass ist die Stufe der Seite: Ihr Test lädt sie
+mit allem Code und sieht, was spätere Stufen erst ändern. Darum erfährt der Testschreiber, welche das sind. Dazu ein
+Zeitgewinn: Ein Test, den das Modell im Voraus schrieb, bleibt, solange die Dateien davor ihre Funktionsköpfe und Texte
+behalten (`planer._umriss`). Ob er zum neuen Rumpf passt, sagt ohnehin die Selbstprüfung.
+
+**Ein leeres Formular** (`BL-728`): Die Seitenprobe füllt jedes Formular zwölfmal aus und schickt es dann leer ab, in
+einem einzigen Durchgang, weil das Spiel im nächsten eine andere Zahl hätte. Ein Fund ist es nur, wenn in einer
+gespeicherten Liste genau ein Eintrag dazukam, der schon da stand oder in dem nichts steht. Die Ausnahmen stehen als
+Tests daneben (Pflichtfeld, Uhrzeit, Vorgabe für den Namen, Brett). Harry und Marv meldeten statt des doppelten Siegs je
+einen Absturz, für den jemand den Speicher von Hand ändert. Das ist jetzt ausgeschlossen, und die Gegenprobe weiß es.
+
+**Daten von früher** (`BL-729`): Die Seitenprobe trägt mit der Fassung von vor der Kaskade „Brot von gestern“ ein und
+öffnet damit die neue, wie die App-Probe in Flutter. Im Plan ist die alte Fassung, was committet ist (`HEUTE`), bei
+Harry der Stand vor dem Plan. Es gibt nur eine Brücke je Prozess mit einer Wurzel, darum läuft die alte Fassung zuerst
+ganz durch. Dieselbe Probe legt der Seite etwas Unlesbares hin. Gemeldet wird nur, wenn der Mensch getäuscht wird oder
+etwas verliert; ein Absturz daran ist kein Fund, sonst bekäme jedes ältere Projekt beim nächsten Lauf einen.
+
+**Stolpersteine** (`BL-730`): Rät der Testschreiber einen Namen, der naheliegt, ist es billiger, die Brücke versteht
+ihn, als dass die Karte ihn erklärt. `lauf.text` liest darum auch Felder, und ein Klick auf ein Formular drückt seinen
+Knopf.
+
+**Ein Wert mehr** (`BL-732`): Eine Stufe ändert eine Datei, und nach jeder Stufe läuft die ganze Suite (S98). Also muss
+der Code dazwischen mit den Dateien laufen, die erst eine spätere Stufe ändert. In Flutter sichern das seit S92 der
+Prüfer von Dart und `nachzug.py`. In den anderen Sprachen sah es niemand: `bestand_tests` kannte nur die Tests, die eine
+Datei beim Namen nennen, und nicht die der Seite, die sie über `main.js` lädt. `aufrufe.py` macht daraus eine Regel, die
+kein Nachdenken kostet: Ein neuer Wert steht hinter den alten und hat eine Vorgabe. Umgestellt wird schon der Auftrag,
+denn an ihn hält sich das Modell; eine Regel dagegen im Prompt hätte es in einen Widerspruch gestellt. Bash hat keine
+Parameter im Kopf einer Funktion und bleibt außen vor. Offen gelassen: Ändert eine Stufe, was eine Funktion **liefert**,
+sagt nur ein Satz in der Anfrage, dass die alte stehen bleibt und die neue einen eigenen Namen bekommt.
+
+**Die Läufe**, alle mit dem simulierten Menschen, danach jedes Programm von Hand bedient. „Zahlen raten“, zweite
+Kaskade: Der erste Plan endete nach 552 s mit Exit 6 (`BL-727`), der zweite ging in 747 s durch, der Bau in fünf Stufen,
+jede im ersten Versuch. Einkaufsliste, erste Kaskade: 27,5 min vom Satz des Menschen bis zum fertigen Programm, davon
+der Plan 848 s (`BL-730`), sechs Stufen im ersten Versuch, 0,20 kWh, 7,2 Cent; Harry und Marv ohne Fund, die neue
+Seitenprobe mit einem (`BL-729`), Frank in 29 s. Zweite Kaskade: Exit 6 nach 665 s (`BL-732`); mit demselben Auftrag
+danach der Plan in 444 s, jede Anfrage im ersten Versuch, der Bau in einer Minute, Harry 104 s und Marv 128 s ohne Fund.
+Unter Last traf `kit-test.sh` einmal einen Fehler von Python selbst: Kommt Strg+C, während `queue.Queue.get` ihre Sperre
+abgibt, wird daraus ein `RuntimeError`. `flutterapp.py` nimmt darum `queue.SimpleQueue`; der Berater wartet mit einer
+`Condition`, dort gibt es dasselbe Fenster von Mikrosekunden noch, und es kostet höchstens einen Traceback beim Beenden.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

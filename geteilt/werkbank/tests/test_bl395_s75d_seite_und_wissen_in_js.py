@@ -34,7 +34,8 @@ import wissen
 ORT = {("zustand.md", 0): "src/logik/regeln.js", ("dom.md", 0): "src/oberflaeche/ansicht.js",
        ("geruest.md", 0): "src/oberflaeche/spiel.js", ("geruest.md", 1): "src/main.js", ("seite.md", 0): "src/index.html",
        ("css.md", 0): "src/stil/style.css", ("tests.md", 0): "tests/test_karten.py", ("stil.md", 0): "src/logik/zuege.js",
-       ("fehler.md", 0): "src/oberflaeche/fehler.js", ("fallen.md", 0): "src/logik/fallen.js"}
+       ("fehler.md", 0): "src/oberflaeche/fehler.js", ("fallen.md", 0): "src/logik/fallen.js",
+       ("speicher.md", 0): "src/daten/partien.js"}  # seit Welle S106
 
 
 def _schreibe(wurzel, pfad, text):
@@ -137,7 +138,7 @@ def test_die_bruecke_laedt_die_seite(tmp_path):
 def test_die_karten_in_javascript():
     assert "js" in wissen.sprachen()
     assert sorted(k.datei for k in wissen.index("js")) == sorted(
-        f"{t}.md" for t in ("geruest", "zustand", "dom", "seite", "css", "fehler", "tests", "stil", "fallen"))
+        f"{t}.md" for t in ("geruest", "zustand", "dom", "seite", "css", "speicher", "fehler", "tests", "stil", "fallen"))
     assert {(k.datei, i) for k in wissen.index("js")
             for i, _ in enumerate(wissen.codebloecke(wissen.lesen("js", k)))} == set(ORT)
 

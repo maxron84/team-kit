@@ -56,6 +56,7 @@ JS = wege.SPRACHEN["js"]
     ("debugger;\n", "JS09"),
     ("const fs = require('fs');\n", "JS10"),
     ("module.exports = { a };\n", "JS10"),
+    ("function a() {\n  try { return JSON.parse(localStorage.getItem('x')); } catch { return []; }\n}\n", "JS11"),
 ])
 def test_jede_regel_trifft(code, regel):
     assert [b[2] for b in jsguete.befunde(code)] == [regel], jsguete.befunde(code)

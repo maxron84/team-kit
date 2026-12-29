@@ -1338,8 +1338,9 @@ werkbank_selbsttest() {  # werkbank_selbsttest <pytest-aufruf…>
     if (cd "$ZIEL" && unset "${!TEAM_@}" && export WERKBANK_TESTS_SPRACHE="$sprache" \
         && werkbank_mitschnitt "$log" "$@"); then
         gruen "  ✓ Suite der Werkbank grün ($(grep -oE '[0-9]+ passed' "$log" | head -1))"
+        rm -f "$log"  # Kit-BL-731 (Welle S106): Gebraucht wird es nur, wenn etwas rot ist
     elif [ "$ABGEBROCHEN" -eq 1 ]; then
-        :
+        rm -f "$log"
     else
         rot "  ✗ Suite der Werkbank NICHT grün — Log: $log"
         tail -3 "$log"
@@ -2192,8 +2193,9 @@ PY
         selbsttest_beginnt
         if (cd "$ZIEL" && unset "${!TEAM_@}" && pytest_mitschnitt "$UPDATE_LOG" $PYTEST_AUFRUF); then
             gruen "  ✓ Regressionstests grün ($(grep -oE '[0-9]+ passed' "$UPDATE_LOG" | head -1))"
+            rm -f "$UPDATE_LOG"  # Kit-BL-731
         elif [ "$ABGEBROCHEN" -eq 1 ]; then
-            :
+            rm -f "$UPDATE_LOG"
         else
             rot "  ✗ Regressionstests NICHT grün — Log: $UPDATE_LOG"
             tail -3 "$UPDATE_LOG"
@@ -3043,8 +3045,9 @@ elif PYTEST_AUFRUF="$(team_pytest)"; then
     selbsttest_beginnt
     if (cd "$ZIEL" && pytest_mitschnitt "$INIT_LOG" $PYTEST_AUFRUF); then
         gruen "  ✓ Regressionstests grün ($(grep -oE '[0-9]+ passed' "$INIT_LOG" | head -1))"
+        rm -f "$INIT_LOG"  # Kit-BL-731
     elif [ "$ABGEBROCHEN" -eq 1 ]; then
-        :
+        rm -f "$INIT_LOG"
     else
         gelb "  ! Regressionstests nicht vollständig grün — Log: $INIT_LOG"
         gelb "    $(tail -3 "$INIT_LOG" | head -1)"

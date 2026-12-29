@@ -71,7 +71,7 @@ REGELN = {
                                "die höchste Nummer", "Zeichen für Zeichen", "Platzhalter", "erscheint nicht mehr",
                                "nennst du die Schreibweisen", "`Geänderte Datei: <Pfad>`", "der neue Code es noch liest",
                                "die Funktion, die ihn erzeugt", "ihre Reproschritte", "als letztes Argument",
-                               "Nie aus dem Gedächtnis", "in keine Datei", "`src/logik/`", "Gespeichert wird nach jeder",
+                               "Nie aus dem Gedächtnis", "in keine Datei", "`src/logik/`", "speichert es nach jeder Änderung",
                                "Dateien öffnen oder ablegen"),
     "Selbst fahren": ("wörtlich in ihren vier Zeilen", "werkbank.py fahren", "Danach rufst du nichts weiter auf",
                       "ohne neue Frage", "Weiter mit K<N>.", "keine Freigabe", "hältst du den Plan gegen den Auftrag",

@@ -10,9 +10,9 @@
   der Seite steht da, ohne ihre Module; `DOKUMENT` ist das Dokument, `selektor("#brett")` ein Element der Seite,
   `merker(name)` eine Funktion, die ihre Aufrufe merkt (`lauf.aufrufe`). Ohne `seite` baut der Test selbst eins:
   `element(tag, id=…, klasse=…, kinder=[…], **daten)`.
-- Was danach dasteht, fragt er mit einem Selektor: `lauf.text("#stand")` ist, was der Mensch dort liest,
-  `lauf.finde("#neu")` das Element (`tag`, `id`, `klasse`, `daten`, `attribute`, `kinder`, `wert`, `an`),
-  `lauf.alle(".zelle")` jedes. Dazu `lauf.wert` und `lauf.konsole`.
+- Was danach dasteht, fragt er mit einem Selektor: `lauf.text("#stand")` ist, was der Mensch dort liest, auch in
+  einem Feld, `lauf.finde("#neu")` das Element (`tag`, `id`, `klasse`, `daten`, `attribute`, `kinder`, `wert`, `an`),
+  `lauf.alle(".zelle")` jedes. Dazu `lauf.wert`, das Ergebnis der Funktion, und `lauf.konsole`.
 - Die ganze Seite: `im_seite("src/index.html", ereignisse=[…])` baut ihren body, lädt ihre Module wie der Browser
   und schickt dann die Ereignisse. Nur so ist `src/main.js` zu prüfen.
 - Was der Mensch tut: `("#zahl", "input", "25")` schreibt, wählt aus oder kreuzt an (`True`),
@@ -81,8 +81,8 @@ def test_der_stil_faerbt_die_steine():
 
 ## Nicht so
 
-- `subprocess.run(["node", …])` oder `node --test`: Die Brücke ruft Node, mit Frist und klarer Meldung.
-- Den Code in Python nachbauen und den Nachbau prüfen.
+- `subprocess.run(["node", …])` oder `node --test`: Node ruft nur die Brücke.
+- Den Code in Python nachbauen und das prüfen.
 - `lauf.dom["kinder"][0]["kinder"][2]` oder `"weiss" in str(lauf.dom)`: bricht oder trifft das Falsche; nimm
   `lauf.text`, `lauf.finde` und `lauf.alle`.
 - `src/main.js` als Text vergleichen: grün, auch wenn die Seite leer bleibt.

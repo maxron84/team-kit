@@ -37,7 +37,6 @@ GRENZEN
 """
 import contextlib
 import importlib.util
-import io
 import itertools
 import json
 import os
@@ -687,9 +686,7 @@ def _stand_vor(wurzel, plan, ort):
     start = f"{kitpfade.produktivcode()}/main.dart"
     if not sha or not bausteine.git(wurzel, "ls-tree", "--name-only", sha, "--", start):
         return False
-    inhalt = subprocess.run(["git", "-C", str(wurzel), "archive", "--format=tar", sha], capture_output=True, check=True)
-    with tarfile.open(fileobj=io.BytesIO(inhalt.stdout)) as tar:
-        tar.extractall(ort, filter="data")
+    bausteine.fassung(wurzel, sha, ort)
     return True
 
 

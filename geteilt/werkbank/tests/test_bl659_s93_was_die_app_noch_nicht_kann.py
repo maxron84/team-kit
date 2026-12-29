@@ -54,8 +54,7 @@ def test_der_berater_sagt_es_gleich():
 
 def test_gespeichert_wird_nach_jeder_aenderung():
     """BL-671: „beim Schließen speichert sie die Liste“ stand in einem Auftrag, und der geht der Karte vor."""
-    assert "Gespeichert wird nach jeder Änderung, nie „beim Schließen“" in _text(
-        "bootstrap", "consultant.md")
+    assert "speichert es nach jeder Änderung, nie „beim Schließen“" in _text("bootstrap", "consultant.md")
     karte = (wissen.ORDNER / "flutter" / "speicher.md").read_text(encoding="utf-8")
     assert "Gespeichert wird nach jeder Änderung, nicht beim Schließen" in karte
 

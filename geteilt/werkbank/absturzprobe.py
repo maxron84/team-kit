@@ -1130,7 +1130,7 @@ def anlegen(wurzel, a, angreifer, stand):
 
 def _pruefen(wurzel, plan=None):
     """(neue Abstürze, Satz) oder ([], Grund), wenn die Probe nicht läuft; sie hält nie einen Lauf auf. plan: die
-    Kaskade, die Harry prüft; in Flutter muss danach noch da sein, was die App davor speicherte."""
+    Kaskade, die Harry prüft; in Flutter und JavaScript muss danach noch da sein, was das Programm davor speicherte."""
     bl = "Kit-BL-627"
     try:
         stack = wege.stack_oder_python(wurzel)
@@ -1139,7 +1139,7 @@ def _pruefen(wurzel, plan=None):
             abstuerze, satz = appprobe.probe(wurzel, plan)
         elif stack == "js":
             bl = "Kit-BL-722"
-            abstuerze, satz = seitenprobe.probe(wurzel)
+            abstuerze, satz = seitenprobe.probe(wurzel, plan)
         elif stack == "php":
             grund = altbestand.fehlt()
             if grund:

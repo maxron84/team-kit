@@ -64,3 +64,5 @@ export function hoereZu(form, feld, beiEingabe) {
 - `addEventListener` in `zeichne`: Nach jedem Zug hängt ein Zuhörer mehr, und ein Klick zählt doppelt.
 - `zelle.style.background = "black"`: Farben gehören ins CSS, an eine Klasse.
 - `zelle.dataset.z + 1` ohne `Number(...)`: Es ist ein Text, `"3" + 1` ergibt `"31"`.
+- `wurzel.createElement("li")` oder `wurzel.ownerDocument`: `wurzel` ist einmal ein Element, einmal das Dokument
+  selbst, und einem von beiden fehlt es. Ohne Argument `dok` geht immer `document.createElement("li")`.

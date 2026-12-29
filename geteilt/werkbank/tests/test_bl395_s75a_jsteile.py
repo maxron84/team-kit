@@ -90,8 +90,8 @@ def test_einsetzen_ersetzt_und_ergaenzt():
         "// neu\nexport function f() {\n  return 2;\n}\n\nexport function g() {\n  return M;\n}\n\nstart();\n")
     assert jsteile.einsetzen(alt, "export const N = 9;\n", False).count("export const N = 9;") == 1
     assert jsteile.einsetzen("", "export function f() {}\n", True) == "export function f() {}\n"
-    with pytest.raises(jsteile.TeilFalsch, match="nur Deklarationen und import"):
-        jsteile.einsetzen(alt, "export function h() {}\n\nh();\n", False)
+    with pytest.raises(jsteile.TeilFalsch, match="nur Deklarationen und import"):  # an dem, was die Seite startet: S106
+        jsteile.einsetzen(alt.replace("\nstart();\n", ""), "export function h() {}\n\nh();\n", False)
 
 
 def test_einsetzen_in_ein_modul_ohne_funktion_und_ohne_import():

@@ -497,6 +497,8 @@ class Element {
     return false;
   }
   reportValidity() { return this.checkValidity(); }
+  // Der Knopf, der abschickt, auch wenn der Mensch in einem Feld Enter drückt
+  knopf() { return this.elements.find((e) => e.type === "submit" && !FELDER.slice(1).includes(e.tagName)); }
   requestSubmit(knopf = null) {
     if (!this.noValidate && !knopf?.hasAttribute("formnovalidate") && !this.checkValidity()) {
       const schuld = this.elements.filter((e) => !e.validity.valid).map((e) => `${e.id || e.name || "ein Feld"} (${
@@ -604,7 +606,7 @@ class Element {
   // Eine Taste drücken und loslassen; Enter in einem Feld schickt sein Formular ab, auf einem Knopf drückt es ihn
   taste(key) {
     if (this.dispatchEvent(new Ereignis("keydown", { key, code: key }))) {
-      const knopf = this.form?.elements.find((e) => e.type === "submit" && !FELDER.slice(1).includes(e.tagName));
+      const knopf = this.form?.knopf();
       if (this.tagName === "BUTTON" && (key === "Enter" || key === " ")) this.click();
       else if (key === "Enter" && this.tagName === "INPUT" && this.form) {
         if (knopf) knopf.click(); else this.form.requestSubmit();
@@ -1031,8 +1033,10 @@ class Uhr {
 // Ein Ereignis des Tests: [wahl, art] oder [wahl, art, angabe]
 async function handle(dokument, uhr, [wahl, art, angabe]) {
   if (art === "warte") { await uhr.vor(Number(angabe) || 0); return; }
-  const e = wahl === "document" ? dokument : wahl === "window" ? fenster : dokument.querySelector(wahl);
+  let e = wahl === "document" ? dokument : wahl === "window" ? fenster : dokument.querySelector(wahl);
   if (!e) throw Object.assign(new Error(`kein Element zu ${wahl}`), { name: "ReferenceError" });
+  // Wer das Formular selbst anklickt, meint seinen Knopf: Der hat oft keine id (Welle S106, Kit-BL-730)
+  if (art === "click" && e.tagName === "FORM") e = e.knopf() || e;
   const mehr = angabe && typeof angabe === "object" ? angabe : {};
   if ((art === "input" || art === "change") && angabe !== undefined && angabe !== mehr) e.schreibe(angabe);
   else if (e.nodeType === 1 && (art === "click" || art === "dblclick")) {
@@ -1147,7 +1151,9 @@ async function lauf() {
     }
     await ruhe();
     const zuhoerer = [];
+    let zwischen = {};  // localStorage vor dem Ereignis mit dieser Nummer, ab 0 (Welle S106, Kit-BL-728)
     for (const ereignis of auftrag.ereignisse || []) {
+      if (zuhoerer.length === auftrag.zwischen) zwischen = Object.fromEntries(speicher.alles);
       gerufen = 0;
       await handle(dokument, uhr, ereignis);
       zuhoerer.push(gerufen);
@@ -1156,7 +1162,7 @@ async function lauf() {
     if (dokument) {
       const fokus = dokument.activeElement === dokument.body ? {} : baum(dokument.activeElement, true);
       Object.assign(antwort, { dom: baum(dokument.body, true), aufrufe, speicher: Object.fromEntries(speicher.alles),
-        fokus, zuhoerer, titel: String(dokument.title) });
+        fokus, zuhoerer, titel: String(dokument.title), zwischen });
     }
     antworte(antwort);
   } catch (e) {

@@ -1649,6 +1649,7 @@ function Werkbank-Selbsttest {
     if ($rc -eq 0) {
         $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
         Gruen "  [ok] Suite der Werkbank gruen ($($zeile.Matches[0].Value))"
+        Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue  # Kit-BL-731: gebraucht nur, wenn etwas rot ist
         return $true
     }
     Rot "  [x] Suite der Werkbank NICHT gruen — Log: $log"
@@ -2347,6 +2348,7 @@ if ($Update) {
             if ($rc -eq 0) {
                 $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
                 Gruen "  [ok] Regressionstests gruen ($($zeile.Matches[0].Value))"
+                Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue  # Kit-BL-731: gebraucht nur, wenn etwas rot ist
             } else {
                 Rot "  [x] Regressionstests NICHT gruen — Log: $log"
                 Get-Content -Tail 3 $log | ForEach-Object { Write-Host "      $_" }
@@ -3013,6 +3015,7 @@ if ($OhneSelbsttest) {
         if ($rc -eq 0) {
             $zeile = (Select-String -Path $log -Pattern '\d+ passed' | Select-Object -First 1)
             Gruen "  [ok] Regressionstests gruen ($($zeile.Matches[0].Value))"
+            Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue  # Kit-BL-731: gebraucht nur, wenn etwas rot ist
         } else {
             Gelb "  [!] Regressionstests nicht vollstaendig gruen — Log: $log"
             Get-Content -Tail 3 $log | ForEach-Object { Gelb "      $_" }

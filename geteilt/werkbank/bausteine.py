@@ -3,6 +3,7 @@
 import atexit
 import contextlib
 import functools
+import io
 import json
 import locale
 import os
@@ -10,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -75,6 +77,13 @@ def vor_dem_plan(wurzel, plan):
     Plan nicht in git liegt."""
     zeilen = git(wurzel, "log", "--format=%H", "--diff-filter=A", "--", str(plan)).split()
     return zeilen[-1] if zeilen else ""
+
+
+def fassung(wurzel, sha, ort):
+    """Legt das Projekt, wie es im Commit sha steht, in den Ordner ort."""
+    inhalt = subprocess.run(["git", "-C", str(wurzel), "archive", "--format=tar", sha], capture_output=True, check=True)
+    with tarfile.open(fileobj=io.BytesIO(inhalt.stdout)) as tar:
+        tar.extractall(ort, filter="data")
 
 
 def ist_wurzel(ordner):

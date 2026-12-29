@@ -1402,7 +1402,7 @@ des Kits: Damals maß es nur sie.
 | Der Bau scheitert an einem alten Test: „die Tests der geänderten Dateien sind rot“ | Die Stufe ändert etwas, das ein alter Test prüft. Der Berater nennt den Test im Auftrag und räumt den Plan mit `werkbank.py verwerfen` weg, auch wenn er committet ist; dann fährst du `plan` neu, und die Werkbank passt den alten Test an. |
 | Nach dem Einfügen eines Befehls fehlen Ausgaben wie `Exit 3`, und Cline startet den Berater nicht mehr | Beim Kopieren kamen die Zeilen mit den drei Backticks mit; das Terminal steckt dann in einer zweiten Shell. In tmux: Strg+B, dann x, dann y, danach `tmux`. Befehle kopierst du am besten über den Knopf am Codeblock. |
 | Cline zeigt „Aborted“ und startet den Berater nicht, obwohl ein Terminal mit grüner Leiste offen ist | Cline weiß nicht, welches Terminal dem Berater gehört: Es sind zwei mit grüner Leiste, oder seins ist gerade belegt. Starte ihn einmal von Hand in dem Terminal, das seins sein soll: `python3 team/werkbank/werkbank.py consultant`. Ab dann merkt er es sich (Regel 2). |
-| `plan` sagt, dass Tests schon vor der Kaskade rot sind | Der Plan kann nichts dafür: Etwas in deinem Projekt ist schon vorher kaputt, etwa weil du von Hand etwas geändert hast. Sag dem Berater „Weiter.“; er sucht mit dir die Ursache, danach fährst du `plan` noch einmal. |
+| `plan` sagt, dass Tests schon vor der Kaskade rot sind | Dein Programm tut etwas anderes, als ein Test verlangt, etwa weil du es von Hand geändert hast. Sag dem Berater „Weiter.“; er fragt dich, ob es so bleiben soll oder wieder wie vorher, und bringt das in Ordnung. |
 | Am Ende des Baus `Exit 44` | Nach dem Bau ist nicht jeder Test grün, und die Kette hält vor dem Abschluss an. Sag dem Berater „Weiter mit K<N>, Exit 44.“; er sucht mit dir die Ursache. |
 | „Flutter fehlt“, obwohl es installiert ist | Dein Terminal kennt den Ordner nicht. Öffne ein neues; steht es dort auch, zeigt dir `python3 team/werkbank/flutterprojekt.py` die Zeile dafür. Kennt nur der Berater es nicht, mach VSCodium ganz zu und wieder auf. |
 | In der App steht ein rotes Feld mit gelber Schrift | Dort ist der Code abgestürzt. Mach ein Bildschirmfoto und füg es dem Berater ein. |
@@ -1447,6 +1447,7 @@ nach Aufgabe:
 src/index.html               die Seite: Überschrift, die Elemente mit ihren ids, <script type="module" src="main.js">
 src/main.js                  der Start: holt die Elemente der Seite und ruft starte
 src/logik/regeln.js          die Regeln, ohne Bildschirm: Zustand rein, neuer Zustand raus
+src/daten/partien.js         was der Browser behält, auch wenn du ihn schließt
 src/oberflaeche/ansicht.js   zeichnet das Brett und meldet Klicks
 src/oberflaeche/spiel.js     verbindet Regeln und Anzeige
 src/stil/style.css           ihr Aussehen
@@ -1454,9 +1455,9 @@ tests/test_*.py              die Tests, je Stufe einer
 ```
 
 **Ordner in `src/`.** Was keinen Bildschirm braucht (Regeln, Rechnen, Zustand),
-liegt in `src/logik/`; was die Seite baut oder auf Klicks hört, in
-`src/oberflaeche/`, ebenso ein Modul, das so eines lädt (oben `spiel.js`); der
-Stil liegt in `src/stil/`. Die Seite und ihr Start `main.js` bleiben oben, so
+liegt in `src/logik/`; was speichert oder etwas abruft, in `src/daten/`; was die
+Seite baut oder auf Klicks hört, in `src/oberflaeche/`, ebenso ein Modul, das so
+eines lädt (oben `spiel.js`); der Stil liegt in `src/stil/`. Die Seite und ihr Start `main.js` bleiben oben, so
 zeigt der kleine Server sie wie bisher. Neue Dateien legt der Plan gleich in den
 passenden Ordner. Ein Modul lädt ein anderes mit dem Pfad ab sich selbst:
 
@@ -1465,6 +1466,11 @@ passenden Ordner. Ein Modul lädt ein anderes mit dem Pfad ab sich selbst:
 import { anfang } from "../logik/regeln.js";
 import { zeichne } from "./ansicht.js";
 ```
+
+**Was dein Programm sich merkt**, etwa die besten fünf Spiele, liegt in deinem
+Browser auf diesem Rechner. Es bleibt, wenn du ihn schließt. In einem anderen
+Browser fängt das Programm leer an, und wer im Browser die Websitedaten löscht,
+löscht auch das.
 
 Liegen in einem älteren Projekt noch alle Dateien direkt in `src/`, sortiert
 `werkbank.py ordnen` sie einmal um, zwischen zwei Kaskaden, wenn der
@@ -1555,9 +1561,19 @@ aus, bevor du es tust (`BL-722`, Welle S105). Es lädt sie wie ein Browser und
 drückt jeden Knopf, den du siehst. Es füllt jedes Formular richtig aus und
 schickt es dann noch einmal ab, je Feld mit Werten, die ein Mensch selten
 eintippt: nichts, nur Leerzeichen, eine sehr große Zahl, ein sehr langer Text.
+Es schickt jedes Formular auch leer ab, einmal gleich und einmal, nachdem es es
+zwölfmal ausgefüllt hat: Gespeichert werden darf dabei nichts (Welle S106).
 Zuletzt lädt es die Seite neu, mit dem, was sie selbst gespeichert hat. Das
-dauert etwa eine Sekunde und braucht das Modell nicht. So liest sich, was es
-findet:
+dauert etwa eine Sekunde und braucht das Modell nicht.
+
+Baut eine spätere Kaskade die Seite um, achtet das Kit auf deine Daten (`BL-729`,
+Welle S106). Ein Beispiel: In deiner Einkaufsliste stehen zehn Sachen, und du
+wünschst dir zu jeder eine Menge. Das Kit trägt mit der alten Seite etwas ein,
+öffnet mit diesen Daten die neue und sieht nach, ob es noch dasteht. Ebenso
+prüft es, was geschieht, wenn sich das Gespeicherte einmal nicht lesen lässt: Die
+Seite muss es dir sagen und darf es nicht überschreiben.
+
+So liest sich, was das Kit findet:
 
 | Was du sonst erst im Browser merkst | Was das Kit dazu sagt |
 |---|---|
@@ -1567,6 +1583,9 @@ findet:
 | Beim Abschicken lädt sie neu, und alles ist weg | index.html: Der Browser lädt die Seite neu, und alles ist weg: „Ware“ ausfüllen und „Eintragen“ drücken |
 | Etwas Verstecktes ist trotzdem zu sehen | index.html: Das Formular bleibt zu sehen, obwohl das Programm es versteckt |
 | Nach dem Neuladen geht nichts mehr | index.html: Mit dem, was sie gespeichert hat, stürzt die Seite beim Laden ab |
+| In der Liste steht ein leerer Eintrag, oder ein Sieg steht dreimal in der Bestenliste | index.html: „Raten“ speichert etwas, obwohl nichts eingetragen ist |
+| Nach dem Umbau ist deine Liste leer | index.html: Was vor dieser Kaskade gespeichert war, ist danach nicht mehr zu sehen |
+| Deine Einträge scheinen weg zu sein, und niemand sagt, warum | index.html: Lässt sich das Gespeicherte nicht lesen, sagt die Seite nichts davon |
 
 Von selbst läuft die Probe an drei Stellen:
 
@@ -1616,8 +1635,8 @@ Internet etwas ab, steht auch das in der Zeile, und was ohne die Antwort fehlt,
 zählt nicht als Fehler.
 
 **Das Wissen für JavaScript.** Wie das Team in JavaScript programmiert, steht
-in neun Karten: Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die
-Seite, ihr Stil, Fehler, Tests, Code-Stil und Fallen. `plan` gibt dem Modell
+in zehn Karten: Gerüst und Start, Zustand und Regeln, DOM und Ereignisse, die
+Seite, ihr Stil, Speichern im Browser, Fehler, Tests, Code-Stil und Fallen. `plan` gibt dem Modell
 je Stufe die passenden mit, und `bau` prüft jede Stufe nach ihren Regeln: Bringt
 sie etwa `var`, `==` statt `===` oder ein leeres `catch` neu hinein, scheitert
 der Versuch, und das Modell sieht Zeile und Regel, etwa „jsguete

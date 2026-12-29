@@ -412,7 +412,7 @@ def test_die_seite_kommt_vor_den_code_am_dom():
 
 def test_schnitt_und_vorlage_sagen_es():
     assert "ein Attribut ohne Wert wie hidden steht mit leerem Text unter attribute" in planer.RUNDE_JS
-    assert "Erst die Logik, dann die Seite, dann die Module am DOM, danach src/main.js" in planer.SCHNITT_JS
+    assert "Erst Logik und Daten, dann die Seite, dann die Module am DOM, danach src/main.js" in planer.SCHNITT_JS
     assert "nie document.body und nie eins, in dem schon etwas steht" in planer.VORLAGE_JS
     assert "starte(dok, zustand = anfang()), und src/main.js ruft starte(document)" in planer.VORLAGE_JS
 

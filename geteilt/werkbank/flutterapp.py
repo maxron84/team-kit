@@ -468,7 +468,9 @@ def laufen(befehl, wurzel, bereit, wenn_bereit, was):
     """Fährt flutter run, bis der Mensch es beendet: Seine Tasten gehen an Flutter, dessen Zeilen kommen übersetzt an.
     bereit: das Muster der Zeile, ab der die App bedient werden kann; wenn_bereit bekommt den Treffer und liefert die
     Adresse. was: was Flutter bis dahin tut. Der Exit-Code."""
-    zeilen, adresse, laeuft, gemeldet, name = queue.Queue(), "", False, False, paket(wurzel)
+    # SimpleQueue, nicht Queue (Welle S106): Kommt Strg+C, während Queue.get ihre Sperre gerade abgibt, wird daraus ein
+    # RuntimeError, und der Mensch sieht einen Traceback; kit-test.sh traf es einmal unter Last
+    zeilen, adresse, laeuft, gemeldet, name = queue.SimpleQueue(), "", False, False, paket(wurzel)
     prozess = subprocess.Popen(befehl, cwd=wurzel, env=flutterprojekt.umgebung(), stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
                                preexec_fn=_mit_uns_sterben if sys.platform == "linux" else None)

@@ -470,8 +470,7 @@ def test_der_test_der_seite_weiss_dass_ihr_modul_spaeter_kommt():
     assert "=== DIE SEITE ===" in zusatz and "src/main.js (Stufe 3)" in zusatz and "style.css" not in zusatz
     assert 'im_seite("src/index.html", module=False)' in zusatz
     assert planer._zusatz(schnitt, texte, schnitt[2]) == ""
-    schnitt[2]["neu"] = False
-    assert planer._zusatz(schnitt, texte, schnitt[0]) == "", "das Modul gibt es schon"
+    assert "Noch nicht da" in zusatz  # gibt es das Modul schon, sagt es test_bl727
 
 
 def test_der_plan_nennt_das_modell_das_ihn_schrieb(tmp_path, monkeypatch):

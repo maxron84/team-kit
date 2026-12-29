@@ -262,6 +262,14 @@ def php_seite(pfad):
     return bool(rest) and "/" not in rest and rest.endswith(".php")
 
 
+def _js_start(pfad):
+    """Ob das Modul in JavaScript beim Laden selbst etwas tut (jsteile.startet) oder erst in diesem Plan entsteht."""
+    try:
+        return jsteile.startet(pfad.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return pfad.name == "main.js"
+
+
 def funktion_pruefen(wurzel, plan):
     """Die Zeilen funktion je Stufe (K26): (fehler, hinweise). Ein Fehler ist ein Name, der weder oberster Ebene in
     einer .py-Datei aus aendern steht noch in einer Python-Vorlage des Plans eine Zeile mit def, class oder name =
@@ -295,6 +303,8 @@ def funktion_pruefen(wurzel, plan):
         py = [p for p in auftrag.aendern if p.endswith(".py")]
         sh = [p for p in auftrag.aendern if p.endswith(".sh")]
         js = [p for p in auftrag.aendern if p.endswith(".js")]  # Welle S75c
+        if not auftrag.funktionen:  # Welle S106 (Kit-BL-725): den Start der Seite schreibt eine Stufe ganz
+            js = [p for p in js if not _js_start(wurzel / p)]
         php = [p for p in auftrag.aendern if p.endswith(".php") and not php_seite(p)]  # Welle S84a
         dart = [p for p in auftrag.aendern if p.endswith(".dart")]  # Welle S92
         if (py or sh or js or php or dart) and not auftrag.funktionen:

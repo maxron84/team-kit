@@ -2029,6 +2029,28 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Im Browser lässt sich auch später ändern, was beim Klick auf einen Knopf geschieht** (`BL-725`; Skizze H, Welle
+  S106): Stand es in der Startdatei `src/main.js`, brachte ab der zweiten Kaskade kein Plan es zustande.
+- **Was ein Programm im Browser sich merkt, geht nicht mehr still verloren** (`BL-726`; Skizze H, Welle S106): Lässt
+  sich das Gespeicherte einmal nicht lesen, sagt das Programm es und legt es beiseite, statt es mit einer leeren Liste
+  zu überschreiben. Zwei Programme auf demselben Rechner kommen sich dabei nicht mehr in die Quere.
+- **Ein Plan geht nicht mehr verloren, weil ein zweiter Fehler dazukommt** (`BL-727`; Skizze H, Welle S106): Bis dahin
+  teilten sich zwei verschiedene Fehler dieselben zwei Versuche, und der Plan begann nach neun Minuten von vorn. Was
+  das Modell schon fertig geschrieben hat, bleibt jetzt öfter stehen.
+- **Ein leeres Formular im Browser speichert nichts mehr** (`BL-728`; Skizze H, Welle S106): Das Kit schickt jedes
+  Formular auch leer ab, gleich und nach zwölf Versuchen. Ein leerer Eintrag oder ein Sieg, der bei jedem Klick noch
+  einmal zählt, fällt so schon beim Planen auf. Harry und Marv melden keinen Fehler mehr, den nur auslöst, wer den
+  Speicher des Browsers von Hand ändert.
+- **Baut eine Kaskade deine Seite im Browser um, sind deine Einträge danach noch da** (`BL-729`; Skizze H, Welle
+  S106): Das Kit trägt mit der alten Seite etwas ein und sieht nach, ob die neue es noch zeigt, schon beim Planen. Es
+  prüft auch, ob die Seite etwas sagt, wenn sich das Gespeicherte einmal nicht lesen lässt.
+- **Ein Plan in JavaScript braucht seltener einen zweiten Versuch** (`BL-730`; Skizze H, Welle S106): Dreimal
+  stolperte das Modell in einem Plan über das Kit statt über deinen Wunsch, das kostete rund vier Minuten.
+- **Ein Wunsch wie „zu jeder Sache eine Menge“ geht jetzt durch** (`BL-732`; Skizze H, Welle S106): Bekam eine
+  Funktion, die es schon gab, dafür einen Wert mehr, gab der Plan nach elf Minuten auf. Jetzt achtet das Kit darauf,
+  dass bis zur letzten Stufe alles weiterläuft, in Python, JavaScript und PHP.
+- **Einrichtung und Update lassen kein Protokoll mehr im Temp-Ordner liegen** (`BL-731`; Skizze H, Welle S106), außer
+  wenn ein Selbsttest rot ist.
 - **Den 31. Februar nimmt kein neues Programm mehr an** (`BL-723`; Skizze H, Welle S105): Prüft ein Entwurf ein Datum
   nur auf „bis 31“ und „bis 12“, geht er schon beim Planen zurück, in jeder Sprache. Dasselbe gilt in Python für
   Dateien mit eigenen Trennzeichen, die ein Tab oder Zeilenumbruch in einem Namen unlesbar macht.

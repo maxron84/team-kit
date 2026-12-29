@@ -803,7 +803,9 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   von Harry und nach jedem Frank-Fix, ohne Modell. In PHP ruft es jede Seite auf, mit
   extremen Eingaben und ohne Datenbank. Eine Seite in JavaScript lädt es wie ein Browser,
   drückt jeden Knopf und füllt jedes Formular aus; es merkt auch, wenn beim Laden etwas
-  verschwindet, ein Knopf nichts tut oder Abschicken die Seite neu lädt (Welle S105).
+  verschwindet, ein Knopf nichts tut, Abschicken die Seite neu lädt (Welle S105), ein leeres
+  Formular trotzdem etwas speichert oder nach dem Umbau fehlt, was der Mensch gespeichert
+  hatte (Welle S106).
   Eine App in Flutter bedient es auf unsichtbaren
   Handys, auch bevor sie ihre Daten geladen hat und mit Daten, die sie nicht lesen kann;
   es merkt auch, wenn die Seite nicht zeigt, was sich geändert hat, und wenn ein schneller

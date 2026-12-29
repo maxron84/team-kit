@@ -17,7 +17,8 @@ zählen. Die Regeln, die die Vorgaben an das Modell nennen:
   aus einem Modul, aus dem schon ein import lädt, und sind beide import { … } from, ersetzt er diesen an seiner
   Stelle, mit den Namen beider (Kit-BL-597).
 - Alles andere oberster Ebene (Aufrufe, export { … }) bleibt, wie es ist, an seiner Stelle; der Code einer Stufe mit
-  funktion: trägt nur Deklarationen und import.
+  funktion: trägt nur Deklarationen und import. Ein Modul, das beim Laden selbst etwas tut (startet, etwa src/main.js),
+  schreibt eine Stufe ganz, wie eine Seite (Welle S106, Kit-BL-725).
 - Jede Deklaration steht allein in ihren Zeilen.
 """
 import json
@@ -411,6 +412,49 @@ def _vereint(alt, neu):
     return [f"import {{ {', '.join(namen)} }} from {n.group(2)}{n.group(3)}{n.group(2)};"]
 
 
+# Welle S106 (Kit-BL-725): In der zweiten Kaskade eines kleinen Spiels sollte src/main.js jedes gewonnene Spiel
+# speichern. Was es verdrahtet, steht dort als Anweisung oberster Ebene (form.addEventListener("submit", …)), und keine
+# Stufe konnte sie ändern: Eine Anweisung hat keinen Namen. Der Plan endete nach fünf Minuten mit Exit 6, jedes Mal.
+START_ZEILEN = 250  # ein längeres Modul schreibt eine Stufe weiter nur in Teilen
+_BLEIBT = re.compile(r"(?:export|const|let|var)\b|[\"']use strict[\"']")
+
+
+def _erste(teil):
+    """Die erste Zeile eines Teils, die kein Kommentar darüber ist (die Maske einer Kommentarzeile ist leer)."""
+    zeilen = "\n".join(teil.zeilen)
+    maske = _lex(zeilen)[0].split("\n")
+    return next((z.strip() for z, m in zip(teil.zeilen, maske) if m.strip()), "")
+
+
+def startet(text):
+    """Ob das Modul beim Laden selbst etwas tut: Es trägt eine Anweisung oberster Ebene, die nichts bloß deklariert oder
+    exportiert, etwa zeichnen(document, spiel); und ist höchstens START_ZEILEN lang. Eine Stufe schreibt es ganz."""
+    if text.count("\n") >= START_ZEILEN:
+        return False
+    try:
+        return any(t.art == "anweisung" and not _BLEIBT.match(_erste(t)) for t in teile(text))
+    except TeilFalsch:
+        return False
+
+
+def unvollstaendig(text, code):
+    """Was einem Code fehlt, der das Modul text ganz ersetzen soll (startet), als Satz; leer, wenn nichts auffällt. Er
+    hat keine Anweisung mehr, die etwas startet, oder eine seiner Anweisungen beginnt mit einem Namen aus text, den er
+    selbst nicht anlegt: Dann schrieb das Modell nur, was sich ändert."""
+    try:
+        alle, vorher = teile(code), set(namen(text))
+        anweisungen = [_erste(t) for t in alle if t.art == "anweisung"]
+    except TeilFalsch as e:
+        return str(e)
+    if all(_BLEIBT.match(z) for z in anweisungen):
+        return "keine Anweisung oberster Ebene steht darin, die Seite täte beim Laden nichts"
+    hat = {t.name for t in alle if t.name}
+    hat |= {w for t in alle if t.art == "import" for w in re.findall(r"[A-Za-z_$][\w$]*", "\n".join(_kopf(t)[1]))}
+    anfaenge = [re.match(r"(?:await\s+)?([A-Za-z_$][\w$]*)\s*[.(\[=]", z) for z in anweisungen]
+    fehlt = [m.group(1) for m in anfaenge if m and m.group(1) in vorher - hat]
+    return f"{', '.join(dict.fromkeys(fehlt))} steht nicht darin, wird aber benutzt" if fehlt else ""
+
+
 def einsetzen(text, code, neu):
     """Das Modul nach der Vorlage einer Stufe, Zeilenenden LF; bei neu der Code allein. Sonst ersetzt jeder Teil des
     Codes mit Namen den gleichnamigen der Datei an seiner Stelle (mit den Kommentaren darüber); ein neuer kommt dazu:
@@ -419,13 +463,15 @@ def einsetzen(text, code, neu):
     Modul, aus dem die Datei schon so lädt, ersetzt den alten an seiner Stelle, mit den Namen beider (Welle S82,
     Kit-BL-597).
     TeilFalsch, wenn Datei oder Code sich nicht zerlegen lassen oder der Code etwas anderes als Deklarationen und
-    import trägt."""
+    import trägt. Startet die Datei die Seite, ist so ein Code die ganze neue Datei (startet; Welle S106)."""
     code = code.replace("\r\n", "\n").strip("\n") + "\n"
     if neu:
         return code
     datei = teile(text)
     neue = [t for t in teile(code) if t.art not in ("leer", "kommentar")]
     fremd = [t for t in neue if t.art == "anweisung"]
+    if fremd and startet(text):
+        return code
     if fremd:
         raise TeilFalsch("der Code einer Stufe trägt nur Deklarationen und import, hier auch: "
                          + fremd[0].zeilen[0].strip()[:80])

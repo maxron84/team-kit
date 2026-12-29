@@ -262,7 +262,7 @@ def test_der_schnitt_kennt_die_ordner(tmp_path):
     for zeile in ("neu: src/logik/zaehlen.js", "neu: src/oberflaeche/knopf.js", "neu: src/hilfe.html",
                   "neu: src/stil/druck.css", "aendern: src/regeln.js\nfunktion: anfang"):
         assert planer.schnitt_lesen(_schnitt(zeile), tmp_path, JS)
-    for zeile, satz in (("neu: src/zaehlen.js", ("ein Modul ohne DOM gehört nach src/logik/, eines am DOM nach "
+    for zeile, satz in (("neu: src/zaehlen.js", ("was speichert oder lädt, nach src/daten/, eines am DOM nach "
                                                  "src/oberflaeche/, der Start ist src/main.js (Kit-BL-587)")),
                         ("neu: src/druck.css", "ein Stil gehört nach src/stil/ (Kit-BL-587)"),
                         ("neu: src/stil/hilfe.html", "eine Seite liegt direkt in src/ (Kit-BL-587)"),

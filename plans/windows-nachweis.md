@@ -741,6 +741,11 @@ was dastehen muss.
   `test_bl722_…`, `test_bl724_…`), sie brauchen `node`. Von Hand, in einem Projekt mit `js`: `python -X utf8
   team/werkbank/werkbank.py absturzprobe` lädt jede Seite unter `src` und sagt in Sekunden, was sie fand. Zu achten ist
   auf Pfade mit `\` in den Meldungen und auf eine Seite, die eine Datei neben sich mit `fetch` liest.
+- [ ] Welle S106, Protokolle der Selbsttests (`BL-731`) und Seiten im Browser (`BL-725` bis `BL-730`, gebaut
+  2026-12-29). **Blind geschrieben:** in `pwsh/install.ps1` räumen drei Stellen ihr Protokoll weg, wenn der Selbsttest
+  grün war (`Remove-Item` hinter der Meldung). Schritt 3: Nach `install.ps1 <Ziel> -Update` liegt kein neues
+  `team-*-pytest-*.log` unter `%TEMP%`. Der Rest ist Python und Node; die Tests `test_bl725_…` bis `test_bl730_…`
+  brauchen `node`.
 
 ## Nach dem Lauf
 

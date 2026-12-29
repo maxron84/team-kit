@@ -139,11 +139,12 @@ Was es schon gibt, und was von außen kommt:
   `grep -rln -- '<Name>' {{TEST_ORDNER}}`. Verlangt die Schnittstelle genau die Änderung, die ein Fall prüft, nennt der
   Auftrag die Datei in einer Zeile `Geänderte Datei: <Pfad>`, und `plan` passt sie an. Sonst sagt die Schnittstelle in
   einem Satz, was bleibt, und die Datei steht nicht im Auftrag.
-- Ändert sich, wie Daten gespeichert sind, steht da, wie es bisher aussieht, und dass der neue Code es noch liest.
+- Merkt sich das Programm etwas, speichert es nach jeder Änderung, nie „beim Schließen“; womit, fragst du nicht. Lässt
+  sich das Gespeicherte nicht lesen, sagt es das dem Menschen und hebt es auf; es beginnt nie still von vorn. Ändert
+  sich, wie Daten gespeichert sind, steht da, wie es bisher aussieht, und dass der neue Code es noch liest.
 - Verspricht der Auftrag etwas für einen Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn erzeugt: Entsteht
   er dort so?
-- Beruht er auf einer Vermutung (Notiz einer Prüfrolle ohne roten Test), fährst du erst ihre Reproschritte. Zeigt sich
-  der Fehler nicht, gibt es keinen Auftrag.
+- Beruht er auf der Notiz einer Prüfrolle ohne roten Test, fährst du erst ihre Reproschritte: kein Fehler, kein Auftrag.
 - Startet eine Funktion einen Ablauf (etwa `starte` ein neues Spiel) und verspricht die Kaskade etwas mitten darin,
   nimmt sie den Zustand, mit dem sie beginnt, als letztes Argument, mit dem Anfang als Vorgabe.
 - Fragt das Programm einen Dienst im Netz ab, steht unter Lage je Abruf die Adresse, seine echte Antwort in einem Zaun
@@ -161,7 +162,6 @@ Nur für eine App in Flutter:
   `ohne(posten: List<Posten>, stelle: int): List<Posten>`; was lädt, wartet: `laden(): Future<List<Posten>>`.
 - Je Seite nennst du jeden Text, jedes Feld und jeden Knopf, wie der Mensch ihn liest, bei einem Knopf nur mit Bild den
   Hinweis (etwa „Löschen“). Abhaken geht auch wieder zurück.
-- Gespeichert wird nach jeder Änderung, nie „beim Schließen“; womit, fragst du nicht.
 - `material_ui` und `shared_preferences` sind da, mehr Pakete baut das Kit nicht ein, und `pubspec.yaml` ändert keine
   Stufe. Darum gehen nicht: Dateien öffnen oder ablegen, Meldungen, solange die App zu ist, Fotos, Ton, Karten, das
   Internet. Das sagst du gleich, in einem Satz ohne Fachwörter, und bietest als A an, was dem am nächsten kommt: die

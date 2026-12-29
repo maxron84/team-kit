@@ -106,6 +106,15 @@ ECHTE_PROGRAMME = ("=== DIE PROGRAMME, DIE DAS SKRIPT RUFT ===\nIn den Tests ste
                    "Prozesse.")
 
 
+# Welle S106 (Kit-BL-728): In der zweiten Kaskade des Spiels „Zahlen raten“ meldeten Harry und Marv je einen Absturz,
+# für den jemand den Speicher des Browsers von Hand ändert, und die Gegenprobe ließ beide durch. Dass jeder Klick nach
+# dem Sieg ihn noch einmal in die Bestenliste trug, sah keine von beiden.
+SPEICHER_IM_BROWSER = ("=== DER SPEICHER IM BROWSER ===\nIn localStorage steht nur, was das Programm selbst dort ablegt, "
+                       "in dieser Fassung oder in einer früheren, und nie ein halber Text. Was nur eintritt, wenn jemand "
+                       "den Speicher von Hand ändert, ist kein Fund. Ein Fund ist, was ein Handgriff auf der Seite dort "
+                       "anrichtet: noch einmal drücken, wenn schon alles zu Ende ist, leer abschicken, neu laden.")
+
+
 def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
     """Der Auftrag für einen Fokus-Punkt (K23): Vorlage der Rolle, Regeln, Naht, Bewusst, für Marv die
     marv-Zeilen, dann Diff und Dateien."""
@@ -116,6 +125,8 @@ def anfrage(rolle, punkt, bewusst, marv, diff, inhalte):
              "=== BEWUSST ===\n" + ("\n".join(f"- {b}" for b in bewusst) or "-")]
     if sprache.name == "bash":
         teile.append(ECHTE_PROGRAMME)
+    if any("localStorage" in t for t in inhalte.values()):
+        teile.append(SPEICHER_IM_BROWSER)
     if rolle == "marv" and marv:
         teile.append("=== ZUSATZPUNKTE FÜR MARV ===\n" + "\n".join(marv))
     teile.append("=== ÄNDERUNGEN ===\n" + (bauauftrag.umzaeunen(diff, "diff") if diff.strip() else "nur neue Dateien"))
@@ -316,6 +327,7 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
         *([f"=== SO VERHÄLT SICH {sprache.projekt.upper()} ===\n" + "\n".join(f"- {f}" for f in fakten)]
           if fakten else []),
         *([f"=== WAS ES VORHER GAB ===\n{erste}"] if erste else []),
+        *([SPEICHER_IM_BROWSER] if "localStorage" in " ".join([meldung, aufrufer, gerufene, *inhalte.values()]) else []),
         f"=== DER FUND ===\n{meldung.strip()}",
         "=== DATEIEN DER NAHT ===\n" + "".join(f"--- {pfad} ---\n{bauauftrag.umzaeunen(inhalt, wege.zaun(pfad))}\n"
                                               for pfad, inhalt in inhalte.items()).rstrip("\n"),
