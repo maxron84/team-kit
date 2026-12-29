@@ -4038,6 +4038,34 @@ def _ledger_lock(pfad):
         os.close(fd)
 
 
+# Kit-BL-744: Unter Windows laesst sich eine Datei nicht ersetzen, solange ein
+# anderes Programm sie offen hat — wer das Kassenbuch gerade liest, oder der
+# Virenscanner. Das dauert Millisekunden; eine Buchung scheiterte daran ganz.
+_ERSETZEN_FRIST_S = 5.0
+_ERSETZEN_TAKT_S = 0.02
+
+
+def _ersetzen(quelle, ziel):
+    """os.replace(), unter Windows mit Geduld: Es wartet, bis der andere die
+    Datei schliesst, hoechstens _ERSETZEN_FRIST_S Sekunden. Sonst und danach
+    gilt der Fehler wie bei os.replace()."""
+    frist = time.monotonic() + _ERSETZEN_FRIST_S
+    while True:
+        try:
+            os.replace(quelle, ziel)
+            return
+        except PermissionError as fehler:
+            if os.name != "nt":
+                raise
+            if time.monotonic() >= frist:
+                raise OSError(
+                    f"'{ziel}' liess sich {int(_ERSETZEN_FRIST_S)} Sekunden "
+                    f"lang nicht ersetzen ({fehler}) — es wurde NICHTS "
+                    f"geschrieben. Hat ein anderes Programm die Datei offen? "
+                    f"Dort schliessen, dann denselben Befehl noch einmal.")
+        time.sleep(_ERSETZEN_TAKT_S)
+
+
 def _ledger_zeile_setzen(zeile_neu, match_fn, pfad=".budget-ledger",
                           merge_fn=None):
     """Gemeinsame atomare Schreiblogik fuer akteur_abschluss()/
@@ -4129,7 +4157,7 @@ def _ledger_zeile_setzen(zeile_neu, match_fn, pfad=".budget-ledger",
                 fh.writelines(behalten)
                 fh.flush()
                 os.fsync(fh.fileno())
-            os.replace(tmp_pfad, pfad)
+            _ersetzen(tmp_pfad, pfad)
         except BaseException:
             if os.path.exists(tmp_pfad):
                 os.remove(tmp_pfad)

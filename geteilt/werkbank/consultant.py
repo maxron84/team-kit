@@ -1886,7 +1886,8 @@ def _fahrer_anbinden(server, fahrer, wurzel):
         sys.stderr.write(f"[consultant] Selbst fahren nicht möglich, {pfad}: {fehler}\n")
         return None
     print("Selbst fahren auf Freigabe (Kit-BL-463): Der Berater fährt die Zeile von stand hier; Strg+C hält dann nur "
-          "den Lauf an", flush=True)
+          "den Lauf an" + (". Fragt Windows danach „Terminate batch job (Y/N)?“ oder „Batchvorgang abbrechen (J/N)?“, "
+                           "tippe Y oder J und Enter (Kit-BL-744)" if sys.platform == "win32" else ""), flush=True)
     return pfad
 
 

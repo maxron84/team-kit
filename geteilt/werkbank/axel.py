@@ -46,9 +46,10 @@ def nummer(wurzel):
     return f"AX-{max(vorhanden, default=0) + 1}"
 
 
-def bericht(hm):
-    """Der neueste Bericht von bau zu Franks Plan des Funds unter <Notizordner>/bau/, oder None (K24)."""
-    ordner = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "bau"
+def bericht(hm, wurzel="."):
+    """Der neueste Bericht von bau zu Franks Plan des Funds unter <Notizordner>/bau/, oder None (K24). Ein relativer
+    Notizordner gilt ab der Wurzel."""
+    ordner = Path(wurzel) / (os.environ.get("WERKBANK_NOTIZEN") or "notizen") / "bau"
     berichte = list(ordner.glob(f"{hm.lower()}-stufe-1-*.md"))
     return max(berichte, key=lambda p: p.stat().st_mtime_ns) if berichte else None
 
@@ -171,12 +172,24 @@ def fehlende_namen(wurzel, test):
     return sorted({n for n in fehlend if n not in eigene and n not in vertraut})
 
 
+# Welle S116 (Kit-BL-743): Der Mensch meldete ein falsches Datum, ein alter Test verlangte es so, und Axel schrieb
+# „Fund. Die Erwartung widerspricht dem Code, der mit Absicht …“
+GEMELDET = ("Diesen Fund hat der Mensch gemeldet, der das Programm benutzt und den Auftrag gab. Was er erwartet, gilt, "
+            "auch gegen den Code und gegen einen Test. Verlangt ein Test etwas anderes, ist die Ursache Test. Fund ist "
+            "sie nur, wenn unten steht, dass der Auftrag wörtlich etwas anderes verlangt.")
+
+
+def fund_text(f):
+    """Der Abschnitt FUND in Axels Anfrage; hat der Mensch ihn selbst gemeldet, steht das darunter (GEMELDET)."""
+    return "=== FUND ===\n" + f["block"] + (f"\n\n{GEMELDET}" if zusagen.vom_menschen(f) else "")
+
+
 def anfrage(f, meldung, ziel, test, liste, inhalte, fehlend=()):
     """Der Auftrag an Axel (K24): Rolle, Regeln, Fund, Franks Meldung, Abnahmetest, Versuche, Dateien; K25: nach dem
     Abnahmetest die Namen aus dem Test, die im Code fehlen."""
     sprache = wege.sprache_aus_dateien(list(inhalte))  # Welle S8c2: „eines Bash-Projekts“, .sh im Zaun bash
     vorlage = AXEL.replace("eines Python-Projekts", f"eines {sprache.projekt}-Projekts")
-    teile = [vorlage, REGELN, "=== FUND ===\n" + f["block"], "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
+    teile = [vorlage, REGELN, fund_text(f), "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
              f"=== ABNAHMETEST {ziel} ===\n" + (bauauftrag.umzaeunen(test, "python") if test else "keiner")]
     if fehlend:
         teile.append("=== NAMEN AUS DEM TEST, DIE IM CODE FEHLEN ===\n" + "\n".join(f"- {n}" for n in fehlend))
@@ -592,7 +605,7 @@ def anfrage_gruen(f, meldung, ziel, test, kandidaten, inhalte):
     sprache = wege.sprache_aus_dateien(list(inhalte))
     erledigt = "\n\n".join(f"### {k['hm']} — {k['titel']}\n{k['block']}" for k in kandidaten) or "keine"
     teile = [AXEL_GRUEN.replace("eines Python-Projekts", f"eines {sprache.projekt}-Projekts"), REGELN_GRUEN,
-             "=== FUND ===\n" + f["block"], "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
+             fund_text(f), "=== FRANKS MELDUNG ===\n" + (meldung.strip() or "-"),
              f"=== TEST {ziel} ===\n" + (bauauftrag.umzaeunen(test, "python") if test else "keiner"),
              "=== ERLEDIGTE FUNDE AN DENSELBEN DATEIEN ===\n" + erledigt,
              "=== DATEIEN ===\n" + "".join(
@@ -677,7 +690,7 @@ def ermittle(wurzel, hm):
                                  "kein neuer Test: ein Doppel, bewiesen vom Kit (Kit-BL-442)")
             return 0, (f"{hm}: Akte {nr}, Ursache Doppel ({b['von']}), bewiesen ohne Modell: Franks Test rot beim "
                        f"Auftrag {b['auftrag']}, grün seit {b['fix']}; Status {status}")
-    zusatz = "" if gruen else zusagen.abschnitt(wurzel, meldung, aendern)  # Welle S88 (Kit-BL-614)
+    zusatz = "" if gruen else zusagen.abschnitt(wurzel, meldung, aendern, f)  # Welle S88 (Kit-BL-614)
     if zusatz:  # ob jemand am Programm etwas merkt, zeigt erst, wer die Dateien benutzt
         zusatz += sweep.rufer(wurzel, inhalte)
     text = (anfrage_gruen(f, meldung, ziel, alt, kandidaten, inhalte) if gruen

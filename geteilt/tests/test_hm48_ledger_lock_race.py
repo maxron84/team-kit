@@ -17,10 +17,13 @@ schreiben. Netz-/CLI-frei gegen ein temporaeres Fixture-Ledger, nie gegen die
 echte .budget-ledger — Muster wie test_hm47_mehrdeutige_ersetzung.py/
 test_hm39_rollen_abschluss_race.py.
 """
+import os
 import sys
 import threading
 import time
 from pathlib import Path
+
+import pytest
 
 from conftest import kit_pfad
 
@@ -123,3 +126,41 @@ def test_rollen_abschluss_race_gegen_akteur_abschluss_verliert_keine_zeile(
     assert not fehler, fehler
     rollen = {z["rolle"] for z in kosten.ledger_zeilen(str(pfad))}
     assert rollen == {"architekt", "roles"}
+
+
+def test_wer_das_kassenbuch_gerade_liest_haelt_die_buchung_nicht_auf(tmp_path):
+    """Kit-BL-744, rot nur unter Windows: Dort laesst sich eine Datei nicht
+    ersetzen, solange sie jemand offen hat. Im Windows-Nachweis (2026-12-29)
+    ging so eine von zwei Buchungen verloren, mit "Access is denied"."""
+    pfad = _fixture_ledger(tmp_path)
+    leser = open(pfad, encoding="utf-8")
+    uhr = threading.Timer(0.3, leser.close)
+    uhr.start()
+    try:
+        kosten.akteur_abschluss(1.0, "team", "19", "architekt", "abo",
+                                notiz="offen", pfad=str(pfad))
+    finally:
+        uhr.join()
+    assert [z["rolle"] for z in kosten.ledger_zeilen(str(pfad))] == ["architekt"]
+
+
+def test_bleibt_es_gesperrt_steht_nichts_halbes_da(tmp_path, monkeypatch):
+    """Nach der Frist ein Fehler, der sagt, was zu tun ist; unter Linux
+    sofort, dort hilft Warten nicht."""
+    pfad = _fixture_ledger(tmp_path)
+    vorher = pfad.read_bytes()
+
+    def verweigert(*_a):
+        raise PermissionError(13, "Access is denied")
+
+    monkeypatch.setattr(kosten, "_ERSETZEN_FRIST_S", 0.2)
+    with monkeypatch.context() as m:
+        m.setattr(kosten.os, "replace", verweigert)
+        with pytest.raises(OSError) as fehler:
+            kosten.akteur_abschluss(1.0, "team", "19", "architekt", "abo",
+                                    notiz="gesperrt", pfad=str(pfad))
+    if os.name == "nt":
+        assert "NICHTS geschrieben" in str(fehler.value)
+        assert "Dort schliessen" in str(fehler.value)
+    assert pfad.read_bytes() == vorher
+    assert not list(tmp_path.glob("*.tmp")), "die Zwischendatei blieb liegen"

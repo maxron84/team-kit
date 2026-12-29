@@ -10,7 +10,9 @@ Fund als Ursache, und der Mensch gibt ihn frei (Zeile Geänderte Datei: im Frank
 seinem Namen, keine Prüfung (assert) fällt weg, kein skip, kein xfail kommt dazu; geändert sind nur Fälle, die der
 Fix rot macht (der alte Test gegen den neuen Code), dazu Hilfsfunktionen und Attrappen; ein geänderter Fall prüft
 noch etwas (jede_pruefung_falsch, Welle S92a, Kit-BL-655); und die Attrappe nennt keine Felder, die die echte Antwort
-nicht hat und die der alte Test nicht schon nannte (Kit-BL-566).
+nicht hat und die der alte Test nicht schon nannte (Kit-BL-566). Ändert Frank den Test, prüft jeder Fall auch danach,
+was er wörtlich aus dem Auftrag prüfte, höchstens mit einem anderen Wert am Platzhalter (wortlaut_weg, Welle S116,
+Kit-BL-743). Für eine Zeile Test anpassen: gilt das nicht: Dort zählt, was das Programm heute tut.
 """
 import ast
 import re
@@ -109,6 +111,15 @@ def rote_faelle(wurzel, pfad, alt):
             return None
         rot.add(m.group(2))
     return rot or None
+
+
+def wortlaut_weg(wurzel, pfad, alt, neu):
+    """None, wenn die Fassung neu des Tests pfad noch prüft, was alt wörtlich aus dem Auftrag prüfte (zusagen.verloren),
+    sonst der Grund in einem Satz."""
+    import zusagen  # spät: zieht frank und damit bau nach sich
+    weg = zusagen.verloren(wurzel, pfad, alt, neu)
+    return (f"der Test prüft nicht mehr, was der Auftrag wörtlich verlangt: {zusagen.in_anfuehrung(weg)}. Ändere nur den "
+            "Wert, um den es geht; der Text darum herum bleibt (Kit-BL-743)" if weg else None)
 
 
 def pruefen(wurzel, pfad, alt, neu):

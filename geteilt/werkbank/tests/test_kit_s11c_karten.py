@@ -58,7 +58,7 @@ def test_der_abschnitt_traegt_das_praefix_des_projekts():
     ohne, mit = wissen.abschnitt(karten, "bash"), wissen.abschnitt(karten, "bash", "HAUS_ASSISTENT_")
     assert "WERKZEUG_APT" in ohne and "HAUS_ASSISTENT_" not in ohne
     assert "WERKZEUG_" not in mit and 'APT="${HAUS_ASSISTENT_APT:-apt}"' in mit
-    assert "Die Umgebungsvariablen dieses Projekts beginnen mit HAUS_ASSISTENT_.\n" in mit
+    assert "Die Umgebungsvariablen dieses Projekts beginnen mit HAUS_ASSISTENT_; " in mit
     assert wissen.abschnitt(karten, "bash", wissen.BEISPIEL_PRAEFIX) == ohne
 
 
@@ -69,7 +69,7 @@ def test_die_vorgaben_mit_wurzel_tragen_das_praefix_ohne_wurzel_wie_bisher(tmp_p
     wurzel.mkdir()
     vorlage = planer.vorgaben(BASH, wurzel)["vorlage"]
     assert 'APT="${HAUS_ASSISTENT_APT:-apt}"' in vorlage and "WERKZEUG_" not in vorlage
-    assert "beginnt mit HAUS_ASSISTENT_, dem Präfix dieses Projekts." in vorlage
+    assert "beginnt mit HAUS_ASSISTENT_, dem Präfix dieses Projekts; " in vorlage
     assert planer.vorgaben(BASH)["vorlage"] is planer.VORLAGE_BASH and "WERKZEUG_APT" in planer.VORLAGE_BASH
     assert planer.vorgaben(planer.PY, wurzel) == planer.vorgaben(planer.PY), "In Python steht kein Präfix."
 
@@ -80,7 +80,7 @@ def test_die_anfrage_nach_der_vorlage_nennt_nur_das_praefix_des_projekts(tmp_pat
     a = {"text": AUFTRAG, "dateien": [], "sprache": BASH}
     text = planer.anfrage_vorlage(a, wurzel, [STUFE4], [], STUFE4)
     assert "WERKZEUG_" not in text and "HAUS_ASSISTENT_" in text
-    assert "Die Umgebungsvariablen dieses Projekts beginnen mit HAUS_ASSISTENT_.\n" in text
+    assert "Die Umgebungsvariablen dieses Projekts beginnen mit HAUS_ASSISTENT_; " in text
 
 
 def test_der_testschreiber_bekommt_die_karten_mit_dem_praefix(tmp_path):

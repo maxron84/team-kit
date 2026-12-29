@@ -165,6 +165,12 @@ def test_tests_zu_nennt_nur_python_module_als_wort(tmp_path):
     treffer = kit_stand.tests_zu(str(tmp_path), "pruefungen/", ["team/tools/kosten.py", "team/lib.sh"])
     assert treffer == [("team/tools/kosten.py", ["pruefungen/tief/test_x.py"])]
     assert kit_stand.tests_zu(str(tmp_path), "gibt-es-nicht/", ["team/tools/kosten.py"]) == []
+    # Welle S116 (BL-743): Die Bruecke liegt selbst unter tests/ und nennt sich; das Update zaehlte sie als Test auf.
+    (tmp_path / "pruefungen" / "pwshbruecke.py").write_text('"""pwshbruecke: ruft Code in PowerShell"""\n', encoding="utf-8")
+    assert kit_stand.tests_zu(str(tmp_path), "pruefungen/", ["pruefungen/pwshbruecke.py"]) == []
+    (tmp_path / "pruefungen" / "test_z.py").write_text("from pwshbruecke import rufe\n", encoding="utf-8")
+    assert kit_stand.tests_zu(str(tmp_path), "pruefungen/", ["pruefungen/pwshbruecke.py"]) == [
+        ("pruefungen/pwshbruecke.py", ["pruefungen/test_z.py"])]
 
 
 # --- (5) Die Regel im Briefing ------------------------------------------------------------------------

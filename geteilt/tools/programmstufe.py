@@ -49,6 +49,10 @@ DIE QUITTUNG (alle Bedingungen, sonst Exit 47)
     `<planstamm>/stufe-<N>/`; jede Quelle steht im HEAD byte-gleich unter
     ihrem Ziel.
 
+    Ist die Stufe schon gebaut, holt der Lauf nur die Quittung nach
+    (Kit-BL-744): Strg+C traf den vorigen zwischen dem Commit des Programms
+    und der Quittung. Erkannt wird sie am Trailer `*-Plan: <plan>, Stufe <n>`.
+
 DAS ERGEBNIS
     Nach LOG, im Format eines CLI-Ergebnisses, damit die Leser in kosten.py es
     nehmen: `type: result`, `subtype`, `total_cost_usd`, `duration_ms`,
@@ -239,6 +243,9 @@ TRAILER_TOKEN = re.compile(
     r"^[A-Za-z][\w-]*-Token:[ \t]*prompt[ \t]+(\d+)[ \t]*,[ \t]*ausgabe[ \t]+(\d+)"
     r"(?:[ \t]*,[ \t]*denken[ \t]+(\d+))?", re.M | re.I)
 TRAILER_USD = re.compile(r"^[A-Za-z][\w-]*-USD:[ \t]*(\d+(?:[.,]\d+)?)", re.M)
+TRAILER_PLAN = re.compile(r"^[A-Za-z][\w-]*-Plan:[ \t]*(\S[^\r\n]*?), Stufe (\d+)[ \t]*$",
+                          re.M)
+TRAILER_SEKUNDEN = re.compile(r"^[A-Za-z][\w-]*-Sekunden:[ \t]*(\d+(?:\.\d+)?)", re.M)
 
 # Welle S3: die Wege dieses Werkzeugs und was es dem Programm dafuer sagt.
 WEGE = ("lokal", "openrouter")
@@ -346,7 +353,16 @@ def _json_schreiben(pfad, daten):
     tmp = f"{pfad}.tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(daten, fh, ensure_ascii=False)
-    os.replace(tmp, pfad)
+    for versuch in range(100):
+        try:
+            os.replace(tmp, pfad)
+            return
+        except PermissionError:
+            # Kit-BL-744: Unter Windows scheitert es, solange jemand das Log
+            # gerade liest, etwa team-status im zweiten Terminal.
+            if os.name != "nt" or versuch == 99:
+                raise
+        time.sleep(0.02)
 
 
 # --- Pfade ---------------------------------------------------------------------
@@ -604,6 +620,30 @@ def quittung_pruefen(wurzel, vorher, stamm, stufe, ziele, umgebung):
     return gruende
 
 
+def schon_gebaut(wurzel, plan_rel, stamm, stufe, ziele, umgebung):
+    """Der Commit (hash, betreff, nachricht), der diese Stufe schon gebaut hat,
+    sonst None (Kit-BL-744).
+
+    Trifft Strg+C den Lauf nach dem Commit des Programms, aber vor der
+    Quittung, steht `.ralph-state` noch auf dieser Stufe. Der naechste Start
+    baute sie dann noch einmal, und die Werkbank lehnt das ab: Das Abnahmeziel
+    gibt es schon. Bis S115 blieb die Kaskade dort stehen (Exit 47).
+
+    Es zaehlt der Trailer `*-Plan: <plan>, Stufe <n>` eines Commits, der
+    juenger ist als der Plan und die Abnahmequellen der Stufe. Quittiert wird
+    danach wie nach jedem Lauf (quittung_pruefen); passt etwas nicht, baut das
+    Programm wie bisher."""
+    seit = _git("log", "-1", "--format=%H", "--", plan_rel,
+                f"{stamm}/stufe-{stufe}", cwd=wurzel).stdout.strip()
+    for commit in reversed(neue_commits(wurzel, seit) if seit else []):
+        m = TRAILER_PLAN.search(commit[2])
+        if m and (m.group(1), m.group(2)) == (plan_rel, str(stufe)):
+            offen = quittung_pruefen(wurzel, f"{commit[0]}^", stamm, stufe,
+                                     ziele, umgebung)
+            return None if offen else commit
+    return None
+
+
 def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None,
            weg="lokal"):
     umgebung = os.environ if umgebung is None else umgebung
@@ -644,6 +684,10 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None,
               f"({MARKE}).", file=sys.stderr)
         return BEDIENFEHLER
     vorher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
+    fertig = schon_gebaut(wurzel, plan_rel, stamm, stufe, ziele, umgebung)
+    if fertig:
+        vorher = _git("rev-parse", f"{fertig[0]}^", cwd=wurzel).stdout.strip()
+        weg = "openrouter" if fern_belegt([fertig]) else "lokal"
     ausgefuellt = befehl_fuer(befehl, plan_rel, stufe)
     start_zeit = _jetzt()
     stub = {"is_error": True, "result": "", "total_cost_usd": None,
@@ -657,15 +701,26 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None,
                        f"— ohne ihn faende ein Wiederanlauf einen Abbruch nicht. "
                        f"Das Programm lief nicht ({MARKE}).")
     neben = (log[:-5] if log.endswith(".json") else log) + ".ausgabe"
-    if os.name != "nt":
-        signal.signal(signal.SIGTERM, _bei_signal)
-    try:
-        code, sekunden, abgebrochen = programm_fahren(ausgefuellt, wurzel, frist,
-                                                      neben, konsole,
-                                                      env=programm_env)
-    finally:
+    if fertig:
+        dauer = TRAILER_SEKUNDEN.search(fertig[2])
+        code, abgebrochen = 0, False
+        sekunden = float(dauer.group(1)) if dauer else 0.0
+        satz = (f"Stufe {stufe} ist schon gebaut (Commit {fertig[0][:7]}): Der "
+                f"letzte Lauf endete vor der Quittung, etwa mit Strg+C. Sie "
+                f"wird nachgeholt, das Programm baut nicht noch einmal "
+                f"(Kit-BL-744).")
+        print(satz)
+        with open(neben, "w", encoding="utf-8") as fh:
+            fh.write(satz + "\n")
+    else:
         if os.name != "nt":
-            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+            signal.signal(signal.SIGTERM, _bei_signal)
+        try:
+            code, sekunden, abgebrochen = programm_fahren(
+                ausgefuellt, wurzel, frist, neben, konsole, env=programm_env)
+        finally:
+            if os.name != "nt":
+                signal.signal(signal.SIGTERM, signal.SIG_DFL)
     if abgebrochen:
         print(f"programmstufe.py: abgebrochen — Stufe {stufe} ist nicht "
               f"quittiert. Der Stub bleibt in {log} (Kit-BL-326); der Baum "
@@ -680,9 +735,10 @@ def fahren(plan, stufe, befehl, log, frist, umgebung=None, konsole=None,
     else:
         gruende = quittung_pruefen(wurzel, vorher, stamm, stufe, ziele, umgebung)
     nachher = _git("rev-parse", "HEAD", cwd=wurzel).stdout.strip()
-    commits = (neue_commits(wurzel, vorher)
-               if _git("merge-base", "--is-ancestor", vorher, "HEAD",
-                       cwd=wurzel).returncode == 0 else [])
+    commits = [fertig] if fertig else (
+        neue_commits(wurzel, vorher)
+        if _git("merge-base", "--is-ancestor", vorher, "HEAD",
+                cwd=wurzel).returncode == 0 else [])
     nutzung, token, modelle, usd = trailer_lesen(commits)
     # Welle S3: Der Weg ist der bestellte. Belegt ein Commit OpenRouter,
     # obwohl lokal bestellt war, ist die Stufe nicht quittiert.

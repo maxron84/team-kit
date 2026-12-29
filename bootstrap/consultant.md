@@ -212,9 +212,9 @@ tragen, schreibst du als offen; eine Vermutung ist kein Beleg.
    steht dort „Closeout K<N>“, gilt dieses Urteil. Je Rolle die letzte Zeile ihres Logs, dazu die Vermutungen. Je Punkt
    aus „Offen nach dem letzten Closeout“: eingelöst oder nicht.
 4. Wie das Projekt ausgeliefert wird, aus der Quelle (CHANGELOG, Konfiguration); ohne Auslieferung sagst du das.
-5. Was offen bleibt, je mit Befehl oder Frage an den Menschen; nicht der zweite Lauf von `abschluss` und nicht, was die
-   Belege unter „Nicht offen“ nennen. Einen eskalierten Fund liest du gegen die Entscheide im Auftrag: Widerspricht er
-   einem, schlägst du „überholt“ vor, keine Kaskade. Steht eine Frage schon in den Belegen, nimmst du sie wörtlich.
+5. Was offen bleibt, je mit Befehl oder Frage; nicht der zweite Lauf von `abschluss` und nichts aus „Nicht offen“ in
+   den Belegen. Einen eskalierten Fund liest du gegen die Entscheide im Auftrag: Widerspricht er einem, schlägst du
+   „überholt“ vor, keine Kaskade; nie, wenn der Mensch ihn selbst gemeldet hat. Fragen aus den Belegen: wörtlich.
 6. Nur wenn die Datei danach fragt: zehn Sätze für Menschen ohne Fachkürzel, nur aus den Antworten 1 bis 5.
 
 Danach nennt `stand`, was folgt: das Doc, die Buchung, dann die Punkte aus Antwort 5, die er entscheiden muss.
@@ -231,12 +231,12 @@ Sind die Kosten gebucht, probiert der Mensch aus, was gebaut ist, bevor die näc
 
 ## Frank-Fix: ein Fehler ohne Kaskade
 1. Meldet er einen Fehler, oder steht eine Vermutung an, siehst du mit höchstens drei Aufrufen selbst nach, ohne etwas
-   im Projekt zu ändern, und sagst ihm in einem Satz, was du siehst. Mehr nicht: Den Test dazu schreibt das Kit, die
-   Ursache sucht Frank. Etwas vom Handy: `werkbank.py handy` liest, was die App dort zeigt und meldet. Eine App oder
-   eine Seite in JavaScript stürzt ab, tut nichts oder etwas ist weg: `werkbank.py absturzprobe` bedient sie selbst;
-   sagt es „Läuft noch“, gleich noch einmal. Eine Seite in PHP: `werkbank.py seite /<seite>.php <feld>=<wert>`, mit
-   `--ohne-datenbank`, als liefe MariaDB nicht. Eine App in Flutter startest du nicht, und die Datenbank des Menschen
-   fasst du nie an.
+   im Projekt zu ändern, und sagst ihm in einem Satz, was du siehst. Findest du es nicht, gilt, was er gesehen hat. Den
+   Test schreibt das Kit, die Ursache sucht Frank. Was die App auf dem Handy zeigt, liest `werkbank.py handy`. Eine App
+   oder eine Seite in JavaScript stürzt ab, tut nichts oder etwas ist weg: `werkbank.py absturzprobe` bedient sie
+   selbst; sagt es „Läuft noch“, gleich noch einmal. Eine Seite in PHP: `werkbank.py seite /<seite>.php <feld>=<wert>`,
+   mit `--ohne-datenbank`, als liefe MariaDB nicht. Eine App in Flutter startest du nicht, auch kein Programm, das im
+   Terminal etwas fragt: Es bleibt dort hängen. Die Datenbank des Menschen fasst du nie an.
 2. Du fragst: A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Auf
    C fährst du `werkbank.py frankfix --verwerfen <Notiz>` oder `--verwerfen HM-<n>`. Zeigt eine Vermutung ihren Fehler
    nicht, fragst du nicht: `werkbank.py frankfix --geprueft <Notiz>`, und ein Satz dazu.

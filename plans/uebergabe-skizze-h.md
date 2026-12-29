@@ -1299,6 +1299,51 @@ die Dateien; das Menü ist eine lange Funktion statt einer je Punkt. Beides stö
 **Nebenbei eingeplant.** Der Owner, während der letzten Läufe: „Hinten dran ins Feldprojekt Backlog bitte die Godot
 Engine einplanen, Thema noch nicht fest.“ Eingetragen als `BL-742`, hinter dem Kit selbst (`BL-688`).
 
+### S116: Was der zweite Lauf zeigte, und Strg+C unter Windows
+
+`BL-743` und `BL-744`, im Archiv. Beim Windows-Nachweis baute das lokale Modell ein zweites Programm, Notizen in Bash
+unter Windows, und behob im Geburtstagsprogramm aus S115, was ein Mensch meldet. Dazu Strg+C mitten im Lauf.
+
+| | Notizen in Bash | Frank-Fix im Geburtstagsprogramm |
+|---|---|---|
+| Plan | 6 min, 5 Stufen, jede im ersten Versuch | keiner |
+| Bau | 5 Stufen, jede im ersten Versuch | zwei Meldungen des Menschen, eine gleich behoben, die andere siehe Punkt 5 |
+| Harry und Marv | ein echter Fehler, Frank behob ihn im ersten Versuch | keine |
+
+**Was danach am Kit besser ist.**
+
+1. **Der Auftrag nannte `NOTIZ_DATEN`, das Skript las `S54_NOTIZ_DATEN`.** Die Vorgabe verlangt das Präfix des Projekts,
+   und die Tests setzten den falschen Namen gleich mit. Jetzt gilt der Name aus dem Auftrag, in der Vorgabe, bei den
+   Karten und zuletzt im Plan selbst: Er tauscht Präfix und Name gegen den Namen, in jeder Sprache.
+2. **Der Berater startete ein Menü und hing fünf Minuten daran.** Clines Terminal beantwortet keine Frage, es wartet bis
+   zur Frist. Der Leittext nimmt solche Programme jetzt aus.
+3. **Er zweifelte an der Meldung des Menschen**, weil er ihren Text nicht im Code fand. Jetzt steht dort: Findest du es
+   nicht, gilt, was er gesehen hat.
+4. **Das Update nannte die Brücke unter `tests/` als Test, der an ihr hängt.** Sie nennt sich selbst; das zählt nicht mehr.
+5. **Der Mensch meldete ein falsches Datum, und der Berater riet, die Meldung zu schließen.** Axels erste Antwort war
+   richtig: Ein alter Test verlangte das falsche Datum. Das Kit wies sie ab, denn der Test prüft den Satz „Nächster
+   Geburtstag: {name} wird {alter} am {TT.MM.JJJJ}.“ aus dem Auftrag. Welches Datum, lässt der Satz aber offen. Jetzt darf
+   ein Fund des Menschen den Test an so einer Stelle ändern; der Text um den Wert herum muss danach weiter geprüft sein.
+   Axel und der Berater lesen außerdem, dass der Mensch den Fund selbst meldete. **Gemessen** an diesem Fall: vorher
+   dreimal von dreimal „Fund“, jetzt fünfmal von fünfmal der richtige Test, in 22 bis 36 statt 68 bis 77 Sekunden. Der
+   Frank-Fix danach gelang im ersten Versuch.
+6. **Nach Strg+C ging es unter Windows nicht weiter.** `programmstufe.py` startet das Programm in eigener Prozessgruppe;
+   dort kommt Strg+C nicht an, nur Strg+Untbr. Davon endet Python sofort, ohne `KeyboardInterrupt`, und der Abnahmetest
+   der Stufe blieb liegen. `werkbank.py` nimmt das Signal jetzt wie Strg+C.
+7. **Traf Strg+C den Lauf nach dem Commit, aber vor der Quittung, stand die Kaskade**, auf jedem System. Das ist nicht
+   selten: Eine Stufe dauert mit einem schnellen Modell zwanzig Sekunden, davon eine nach dem Commit; in sechs
+   Versuchen traf es zweimal zu. Der Berater fuhr denselben Befehl zweimal vergeblich und suchte dann in `TEAM.md`. Jetzt holt
+   `programmstufe.py` die Quittung nach.
+8. **Eine von zwei Buchungen scheiterte einmal mit „Access is denied“**, im großen Selbsttest. Unter Windows lässt sich
+   eine Datei nicht ersetzen, solange sie jemand offen hat, und sei es der Virenscanner. Gemessen: Liest ein anderes
+   Programm ständig mit, scheitern 814 von 1500 Versuchen, und keiner brauchte mehr als 32 Millisekunden Geduld.
+   Kassenbuch und Logs warten jetzt.
+
+**Nur gesehen.** Nach Strg+C fragt Windows im Terminal `Terminate batch job (Y/N)?`, auf Deutsch „Batchvorgang abbrechen
+(J/N)?“. Die Frage kommt von den `.cmd`-Dateien und lässt sich nicht abstellen; der Berater sagt sie jetzt beim Start an,
+und sie steht im Howto. Wer ein Werkzeug des Kits unter Windows in eigener Prozessgruppe startet, hält es mit
+`CTRL_BREAK_EVENT` an, nie mit `CTRL_C_EVENT`.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

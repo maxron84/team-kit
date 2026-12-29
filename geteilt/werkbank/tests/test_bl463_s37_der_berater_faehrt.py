@@ -627,7 +627,9 @@ def test_lauf_faehrt_mit_dem_fahrer_und_raeumt_auf(tmp_path, sitzung, monkeypatc
     assert consultant.lauf(tmp_path) == (0, "consultant beendet")
     assert gesehen == [("_Halter", True, True)] and not consultant.fahren_datei().exists()
     assert sitzung.alle[0].abbruch_gerufen and not sitzung.alle[0].offen
-    assert "Selbst fahren auf Freigabe (Kit-BL-463)" in capsys.readouterr().out
+    aus = capsys.readouterr().out
+    assert "Selbst fahren auf Freigabe (Kit-BL-463)" in aus
+    assert ("Terminate batch job (Y/N)?" in aus) == (sys.platform == "win32"), "das fragt nur Windows (Kit-BL-744)"
 
 
 # --- Briefing und Howto -----------------------------------------------------------------------------------------------

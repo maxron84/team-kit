@@ -18,6 +18,7 @@ import argparse
 import contextlib
 import os
 import re
+import signal
 import sys
 import time
 from pathlib import Path
@@ -1234,6 +1235,14 @@ def hilfe_zu(verb):
     return "\n".join(block)
 
 
+def strg_untbr_wie_strg_c():
+    """Welle S116 (Kit-BL-744): Unter Windows hält team/tools/programmstufe.py einen Lauf mit Strg+Untbr an, denn Strg+C
+    erreicht ein Programm in eigener Prozessgruppe nicht. Python endete davon auf der Stelle: Der halbe Bau blieb im
+    Baum liegen, und dieselbe Zeile der Sequenz hielt danach an. Jetzt gilt es wie Strg+C, und der Lauf räumt auf."""
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, signal.default_int_handler)
+
+
 def main(argv=None):
     kitpfade.ausgabe_utf8()
     werte = list(sys.argv[1:] if argv is None else argv)
@@ -1360,4 +1369,5 @@ def _verb(args, parser):
 
 
 if __name__ == "__main__":
+    strg_untbr_wie_strg_c()
     sys.exit(main())

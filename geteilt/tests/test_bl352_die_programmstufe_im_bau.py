@@ -43,6 +43,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -103,6 +104,7 @@ if art == "kein-commit":
 subprocess.run(["git", "add", "-A", "src", "tests", "plans"], check=True)
 trailer = ("Werkbank-Plan: " + plan + ", Stufe " + stufe + "\n"
            "Werkbank-Modell: qwen-lokal-27b\n"
+           "Werkbank-Sekunden: 14.4 (laden 6.5, einlesen 1.4)\n"
            "Werkbank-Token: prompt 1200, ausgabe 340, denken 120\n")
 if art == "entfernt":
     trailer += "Werkbank-USD: 0.0421\n"
@@ -286,6 +288,66 @@ def test_changelog_traegt_die_stufe_ein_und_committet(tmp_path):
     assert (repo / "CHANGELOG.md").read_text(encoding="utf-8") == text
 
 
+def _gebaut_ohne_quittung(repo):
+    """Als haette Strg+C den Lauf nach dem Commit des Programms getroffen
+    (Kit-BL-744): Die Stufe steht im HEAD, `.ralph-state` noch auf ihr."""
+    assert _fahre(repo, "ok").returncode == 0
+    (repo / ".attrappe-lief").unlink()
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def test_schon_gebaut_wird_quittiert_und_nicht_noch_einmal_gebaut(tmp_path):
+    repo = _grundrepo(tmp_path / "repo")
+    kopf = _gebaut_ohne_quittung(repo)
+    r = _fahre(repo, "exit6", log=".ralph-logs/stufe-1-b.json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"Stufe 1 ist schon gebaut (Commit {kopf[:7]})" in r.stdout, r.stdout
+    assert not (repo / ".attrappe-lief").exists(), "Das Programm lief noch einmal."
+    assert _git(repo, "rev-parse", "HEAD") == kopf
+    d = _log(repo, "stufe-1-b.json")
+    p = d["team_programm"]
+    assert p["quittiert"] and [c["hash"] for c in p["commits"]] == [kopf], p
+    assert d["duration_ms"] == 14400, "Zeit und Token stehen im Commit."
+    assert d["modelUsage"]["qwen-lokal-27b"]["outputTokens"] == 340
+
+
+@pytest.mark.parametrize("fall", ["plan-neu", "quelle-neu", "ziel-weg",
+                                  "andere-stufe"])
+def test_sonst_baut_das_programm_wie_bisher(tmp_path, fall):
+    repo = _grundrepo(tmp_path / "repo")
+    _gebaut_ohne_quittung(repo)
+    if fall in ("plan-neu", "quelle-neu"):
+        datei = repo / (PLAN if fall == "plan-neu" else QUELLE)
+        datei.write_bytes(datei.read_bytes() + b"# neu" + LF)
+        _git(repo, "commit", "-qam", "docs(plan): anders")
+    if fall == "ziel-weg":
+        _git(repo, "rm", "-q", ZIEL)
+        _git(repo, "commit", "-qm", "test: weg")
+    if fall == "andere-stufe":
+        _git(repo, "commit", "-q", "--amend", "-m",
+             f"feat(stufe11): Etwas\n\nWerkbank-Plan: {PLAN}, Stufe 11")
+    r = _fahre(repo, "exit6", log=".ralph-logs/stufe-1-b.json")
+    assert r.returncode == 47 and "Exit 6" in r.stderr, r.stdout + r.stderr
+    assert (repo / ".attrappe-lief").exists()
+
+
+def test_das_log_laesst_sich_ersetzen_waehrend_es_jemand_liest(tmp_path):
+    """Kit-BL-744, rot nur unter Windows: `team-status` im zweiten Terminal
+    liest die Logs, waehrend der Loop das Ergebnis schreibt."""
+    sys.path.insert(0, str(kit_pfad("tools")))
+    import programmstufe
+    log = tmp_path / "stufe-1-a.json"
+    log.write_text("{}", encoding="utf-8")
+    leser = open(log, encoding="utf-8")
+    uhr = threading.Timer(0.3, leser.close)
+    uhr.start()
+    try:
+        programmstufe._json_schreiben(str(log), {"type": "result"})
+    finally:
+        uhr.join()
+    assert json.loads(log.read_text(encoding="utf-8")) == {"type": "result"}
+
+
 def test_changelog_legt_abschnitt_und_block_an():
     sys.path.insert(0, str(kit_pfad("tools")))
     import changelog
@@ -417,6 +479,25 @@ def test_ralph_lokal_quittiert_schaltet_weiter_und_traegt_ein(tmp_path, bahn):
     assert "Kit-BL-369" not in aus, (
         f"{bahn}: Der Eintrag steht im Block — der Hinweis aus BL-369 darf "
         f"nicht kommen.\n{aus}")
+
+
+@pytest.mark.parametrize("bahn", BAHNEN)
+def test_nach_strg_c_faehrt_derselbe_befehl_weiter(tmp_path, bahn):
+    """Kit-BL-744: Strg+C zwischen Commit und Quittung. Bis S115 hielt der
+    naechste Start mit Exit 47, und weiter ging es nur von Hand."""
+    repo = _ralph_projekt(tmp_path, bahn, {"TEAM_WEG_RALPH": "lokal",
+                                            "TEAM_PROGRAMM_BAU": _befehl("ok")})
+    rc, aus = _ralph(repo, bahn)
+    assert rc == 0, aus
+    _git(repo, "reset", "-q", "--hard", "HEAD~1")  # ohne den CHANGELOG-Eintrag
+    (repo / ".ralph-state").write_bytes(b"1" + LF)
+    (repo / ".attrappe-lief").unlink()
+    rc, aus = _ralph(repo, bahn)
+    assert rc == 0, f"{bahn}: Exit {rc}\n{aus}"
+    assert "Stufe 1 ist schon gebaut" in aus, aus
+    assert _stand(repo) == "2" and not (repo / ".attrappe-lief").exists(), aus
+    betreffe = _git(repo, "log", "--format=%s", "-3").splitlines()
+    assert betreffe[:2] == ["docs(stufe1): CHANGELOG", "feat(stufe1): Der Zaehler"], betreffe
 
 
 @pytest.mark.parametrize("art,grund", [

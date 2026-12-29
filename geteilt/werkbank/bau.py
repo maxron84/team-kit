@@ -952,8 +952,10 @@ def _versuch(lauf, v, text, rot, url):
             raise _Gescheitert(f"Versuch {nr}: Syntax: {syntax}")
         # Welle S70 (Kit-BL-567): ein Test, den der Mensch für einen Frank-Fix freigab, nur wo der Fix ihn rot macht
         for p in [p for p in lauf.aendern if testanpassung.ist_test(p) and p in lauf.stand.vorher]:
-            grund = testanpassung.pruefen(wurzel, p, lauf.stand.vorher[p].decode("utf-8", "replace"),
-                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"))
+            fassungen = (lauf.stand.vorher[p].decode("utf-8", "replace"),
+                         (wurzel / p).read_text(encoding="utf-8", errors="replace"))
+            grund = (testanpassung.pruefen(wurzel, p, *fassungen)
+                     or testanpassung.wortlaut_weg(wurzel, p, *fassungen))  # Welle S116 (Kit-BL-743)
             if grund:
                 raise _Gescheitert(f"Versuch {nr}: {p}: {grund} (Kit-BL-567)")
         # Welle S9c: die Mindestqualität (shellcheck, ruff) — es zählt nur, was diese Änderung neu hineinbringt

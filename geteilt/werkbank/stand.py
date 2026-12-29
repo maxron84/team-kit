@@ -970,12 +970,13 @@ def stand(wurzel):
     for hm, status in offene_funde(wurzel):
         hoch = status.startswith("an Mensch eskaliert")
         b = doppel.beweis(wurzel, hm) if beweisen and hoch else None
-        auftrag_gilt = ""
+        auftrag_gilt = gemeldet = ""
         if hoch and not b:  # Welle S88 (Kit-BL-613): der Fund gegen das, was der Auftrag wörtlich verlangt
             import zusagen  # spät: zieht frank und axel nach sich
             auftrag_gilt = zusagen.hinweis(wurzel, hm)
+            gemeldet = "" if auftrag_gilt else zusagen.gemeldet(wurzel, hm)  # Welle S116 (Kit-BL-743)
         # Kit-BL-483 (Welle S42): Ein bewiesen behobener Fund braucht weder die Akte noch die Entscheide
-        eskaliert = eskaliert or (hoch and not b and not auftrag_gilt)
+        eskaliert = eskaliert or (hoch and not b and not auftrag_gilt and not gemeldet)
         befund = axels_befund(wurzel, hm) if hoch and not b and not auftrag_gilt else ""
         print(f"Offen im Beutebuch: {hm} ({status})" + (
             f" — {doppel.beschreibung(b)}. Vorschlag: werkbank.py doppel {hm} --setzen (setzt ihn auf überholt). "
@@ -990,6 +991,8 @@ def stand(wurzel):
                 print(f"Frank-Fix mit Freigabe für {hm}: {hinweis}")
             elif frankfix.reproducer_akte(wurzel, hm):  # Welle S77b (Kit-BL-578): der Reproducer selbst
                 print(f"Kein Frank-Fix mit Geänderte Datei für {hm}: {frankfix.weg_reproducer(wurzel, hm)}")
+            elif gemeldet:
+                print(f"Vom Menschen gemeldet: {gemeldet}")
     if eskaliert:
         print(f"Eskaliert: Jeden Fund vorher gegen die Entscheide im Auftrag ({pfade['auftrag']}) lesen. "
               "Widerspricht er einem, ist er kein Fehler des Produkts: dem Menschen vorschlagen, ihn auf überholt zu "

@@ -1794,7 +1794,7 @@ VORLAGE_BASH = ("Du bist der Architekt eines Bash-Projekts und schreibst den Tex
                 "\"$APT\" list --upgradable 2>/dev/null. Nie eine ungequotete Variable als Befehl.\n"
                 # Welle S11c (BL-405): vorgaben mit wurzel setzt das Präfix des Projekts ein
                 "- Jede Umgebungsvariable, über die ein Test eine Quelle ersetzt, beginnt mit WERKZEUG_, dem Präfix "
-                "dieses Projekts.\n"
+                "dieses Projekts; nennt der Auftrag eine, heißt sie genau so.\n"
                 "- Eine Funktion beginnt in Spalte 0 mit name() { und endet mit } allein in Spalte 0; ihr Rumpf ist "
                 "eingerückt.\n"
                 "- Bei aendern nur ganze Teile: Funktion, Zuweisung oberster Ebene (NAME=...) und, nach der letzten "
@@ -3965,7 +3965,39 @@ def _anderes_ding(name, namen_):
     return ziel is not None and any(f(name) != f(ziel) for f in (lambda n: n[:1] == "_", lambda n: n[:1].isupper()))
 
 
+_IM_CODEWORT = re.compile(r"`[^`\n]+`")
+_GROSSER_NAME = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]{2,}(?![A-Za-z0-9_])")
+
+
+def _variablen_richten(a, wurzel, text):
+    """Welle S116 (Kit-BL-743): (Text, {falsch: richtig}) mit den Umgebungsvariablen, wie der Auftrag sie nennt. Im Feld
+    stand dort `NOTIZ_DATEN`, und das Skript las S54_NOTIZ_DATEN: Die Vorgabe verlangt das Präfix des Projekts. Kein
+    Test merkte es, denn sie setzten den falschen Namen mit. Gerichtet wird nur ein Name aus Präfix und einem, der im
+    Auftrag in Backticks steht."""
+    genannt = {n for c in _IM_CODEWORT.findall(a.get("rumpf", "")) for n in _GROSSER_NAME.findall(c)}
+    tausch = {}
+    for vorn in (wissen.praefix(wurzel), wissen.BEISPIEL_PRAEFIX):
+        for n in sorted(genannt):
+            if vorn + n not in genannt:
+                neu = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(vorn + n)}(?![A-Za-z0-9_])", n, text)
+                if neu != text:
+                    text, tausch[vorn + n] = neu, n
+    return text, tausch
+
+
 def _richten(a, wurzel, notizen, text, wo, andere=()):
+    """Der Text einer Stufe, wie die Schnittstelle ihn verlangt: die Umgebungsvariablen (_variablen_richten, Welle S116),
+    dann die Namen der Funktionen (_funktionen_richten, Welle S87). Je Tausch eine Zeile im Protokoll unter wo."""
+    if text:
+        text, tausch = _variablen_richten(a, wurzel, text)
+        if tausch:
+            protokoll.anhaengen(notizen, art="plan", quelle=f"{a['plan']}#{wo}", ergebnis="ok", exit=0,
+                                grund="Umgebungsvariable wie im Auftrag (Kit-BL-743): "
+                                      + ", ".join(f"{m} zu {n}" for m, n in sorted(tausch.items())))
+    return _funktionen_richten(a, wurzel, notizen, text, wo, andere)
+
+
+def _funktionen_richten(a, wurzel, notizen, text, wo, andere=()):
     """Welle S87 (Kit-BL-612): der Text einer Stufe mit den Namen der Funktionen aus der Schnittstelle
     (selbstpruefung.namen_richten), nie mit einem Namen aus _bekannte_namen oder einem, den eine der anderen Stufen
     definiert. Je Tausch eine Zeile im Protokoll unter wo. a hält die Namen der Schnittstelle und die bekannten."""

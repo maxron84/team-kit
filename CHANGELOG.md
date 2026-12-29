@@ -2041,6 +2041,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Nach Strg+C fährt derselbe Befehl weiter, auch unter Windows** (`BL-744`; Skizze H, Welle S116): Dort blieb bisher
+  der Test der halb gebauten Stufe liegen, und der nächste Start hielt an. Und traf Strg+C genau den Moment nach dem
+  Speichern einer Stufe, wollte das Kit sie auf jedem System noch einmal bauen und hielt auch an. Jetzt geht es mit der
+  nächsten Stufe weiter.
+- **Was du selbst als Fehler meldest, nennt das Kit keinen Fehlalarm mehr** (`BL-743`; Skizze H, Welle S116): Du sagst,
+  das Datum ist falsch, ein alter Test aber hielt genau dieses Datum für richtig, und der Berater schlug vor, deine
+  Meldung zu schließen. Jetzt fragt er, ob der Frank-Fix den Test anpassen darf, und behebt es.
+- **Nennt dein Auftrag eine Umgebungsvariable, heißt sie im Programm genau so** (`BL-743`; Skizze H, Welle S116): Aus
+  `NOTIZ_DATEN` machte der Plan bisher `S54_NOTIZ_DATEN`, mit dem Kürzel des Projekts davor.
+- **Der Berater startet kein Programm mehr, das im Terminal etwas fragt** (`BL-743`; Skizze H, Welle S116): Er wollte
+  einen Fehler nachstellen und hing fünf Minuten in einem Menü. Findet er nicht, was du siehst, gilt dein Wort.
+- **Unter Windows geht keine Buchung verloren, wenn gerade jemand ins Kassenbuch schaut** (`BL-744`; Skizze H, Welle
+  S116): Windows verweigert dann das Schreiben; das Kit wartet jetzt, bis die Datei frei ist.
 - **Was Harry und Marv finden, geht nicht mehr verloren** (`BL-741`; Skizze H, Welle S115): Sie meldeten, dass ein
   Geburtstag am 29. Februar das Programm beendet und dass es schon bei `j` löscht, und die Gegenprobe verwarf beides.
   Jetzt zählt, ob du danach weiterarbeiten kannst, und sie liest auch die Sätze deines Auftrags, die keine Datei

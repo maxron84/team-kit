@@ -114,7 +114,8 @@ def test_das_local_kit_installiert_nur_die_bash_bahn():
                  "| nur Linux (Bash) | `--nur-bash` | `-NurBash` |",
                  "| nur Windows (PowerShell) | `--nur-pwsh` | `-NurPwsh` |",
                  "| beide | `--beide-bahnen` | `-BeideBahnen` |",
-                 "**Unter Windows ist das local kit noch nicht fertig** (`BL-387`, PowerShell kommt als Letztes):"):
+                 # Seit den Wellen S110 bis S114 baut es auch dort.
+                 "**Unter Windows geht es wie unter Linux** (`BL-387`, Welle S114), mit vier"):
         assert satz in howto, satz
 
 

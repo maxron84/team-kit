@@ -85,6 +85,8 @@ Was du dann siehst:
   er dich mit A und B. Mit B fragt er vor jedem Lauf ohnehin.
 - **Strg+C** im Terminal hält nur den Lauf an. Der Berater bleibt und fragt
   dich, wie es weitergeht; ein zweites Strg+C beendet ihn wie bisher.
+  Windows fragt nach Strg+C selbst noch etwas: `Terminate batch job (Y/N)?`,
+  auf Deutsch `Batchvorgang abbrechen (J/N)?`. Tippe Y oder J und Enter.
   Ging im Lauf vor deinem Strg+C schon etwas schief, sagt er dir das zuerst,
   etwa: „Vor deinem Strg+C ging im Lauf einiges schief: Viermal
   kam vom Modell keine Antwort, zusammen 22 Minuten, und der Test für Stufe 3

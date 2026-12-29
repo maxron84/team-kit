@@ -273,7 +273,8 @@ def tests_zu(ziel, test_ordner, pfade):
             continue
         modul = os.path.splitext(os.path.basename(rel))[0]
         muster = re.compile(r"(?<!\w)" + re.escape(modul) + r"(?!\w)")
-        treffer = [name for name, text in texte if muster.search(text)]
+        # Eine Brücke unter tests/ nennt sich selbst (Kit-BL-743): Das ist kein Test, der an ihr haengt.
+        treffer = [name for name, text in texte if name != rel and muster.search(text)]
         if treffer:
             ergebnis.append((rel, treffer))
     return ergebnis

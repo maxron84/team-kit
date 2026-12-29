@@ -1053,7 +1053,8 @@ def main(werte=None, wurzel=None):
             if i in rote and status.startswith("erledigt"):  # Welle S105 (Kit-BL-724)
                 print(f"Fehler {i} ({name}): Geändert hat Frank das Programm, nicht den Test: Es tut wieder, was der "
                       "Test verlangt. Sag dem Menschen genau das.")
-            hinweis = ((rot_hinweis(wurzel, hm) or zusagen.hinweis(wurzel, hm) or freigabe_hinweis(wurzel, hm))
+            hinweis = ((rot_hinweis(wurzel, hm) or zusagen.hinweis(wurzel, hm) or freigabe_hinweis(wurzel, hm)
+                        or zusagen.gemeldet(wurzel, hm))  # Welle S116 (Kit-BL-743)
                        if status.startswith(frank.AN_MENSCH) else "")
             if hinweis:  # Welle S70 (Kit-BL-567)
                 print(f"Fehler {i} ({name}): {hinweis}")

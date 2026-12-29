@@ -270,7 +270,8 @@ def abschnitt(karten, sprache, praefix_des_projekts=None, fremd=()):
              "Nimm ihre Form, nie ihre Namen, Texte und Zahlen.\n"]  # Welle S105 (Kit-BL-714)
     if (praefix_des_projekts and praefix_des_projekts != BEISPIEL_PRAEFIX
             and any(BEISPIEL_PRAEFIX in text for _, text in karten)):  # Welle S98 (Kit-BL-698): nur, wo es vorkommt
-        teile.append(f"Die Umgebungsvariablen dieses Projekts beginnen mit {praefix_des_projekts}.\n")
+        teile.append(f"Die Umgebungsvariablen dieses Projekts beginnen mit {praefix_des_projekts}; nennt der Auftrag "
+                     "eine, heißt sie genau so.\n")  # Welle S116 (Kit-BL-743)
     if fremd:
         teile.append("Diese Dateien daraus gibt es hier nicht, binde sie "
                      f"nicht ein: {', '.join(fremd)}. Was du daraus brauchst, schreibst du selbst in deine Datei.\n")
