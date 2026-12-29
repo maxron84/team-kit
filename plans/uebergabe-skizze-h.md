@@ -1296,6 +1296,9 @@ fiel auf:
 **Nur gesehen, nicht geändert.** Der Berater schrieb „geburtsstage“ und „(ja/nee)“ in den Auftrag, und so heißen jetzt
 die Dateien; das Menü ist eine lange Funktion statt einer je Punkt. Beides stört im Gebrauch nicht.
 
+**Nebenbei eingeplant.** Der Owner, während der letzten Läufe: „Hinten dran ins Feldprojekt Backlog bitte die Godot
+Engine einplanen, Thema noch nicht fest.“ Eingetragen als `BL-742`, hinter dem Kit selbst (`BL-688`).
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende
