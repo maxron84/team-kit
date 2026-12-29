@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+import kitpfade
 import stand
 
 WURZEL = Path(__file__).resolve().parents[3]
@@ -155,7 +156,7 @@ def test_ein_auftrag_auf_einer_vermutung_wird_erst_geprueft(git_repo, capsys, mo
     aus = _stand(git_repo, capsys, monkeypatch)
     assert (f"Der Auftrag stützt sich auf eine Vermutung ohne roten Test ({NOTIZ}). Bevor plan läuft, prüfst du sie "
             f"mit ihren Reproschritten ({NOTIZ}: 1. `printf '3\\n   \\n' | bash src/werkzeug.sh`), in einem Ordner "
-            "unter /tmp, mit Attrappen wie ein Test. Zeigt der Lauf schon das erwartete Verhalten, ist sie falsch: "
+            f"unter {kitpfade.WEGWERF}, mit Attrappen wie ein Test. Zeigt der Lauf schon das erwartete Verhalten, ist sie falsch: "
             f"Leg dem Menschen als A vor, den Auftrag zurückzunehmen (werkbank.py verwerfen {AUFTRAG}), keine Kaskade "
             "dafür (Kit-BL-489).") in aus, aus
     assert _schritt(aus).endswith(" Vorher die Vermutung prüfen (oben, Kit-BL-489)."), aus

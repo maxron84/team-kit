@@ -43,7 +43,6 @@ WURZEL = Path(__file__).resolve().parents[3]
 WERKBANK = Path(__file__).resolve().parents[1]  # im Kit geteilt/werkbank, im Projekt team/werkbank
 PLAN7 = "plans/team-kaskade-7-probe.md"
 STROM = b'data: {"choices": [{"index": 0, "delta": {"content": "Weiter."}}]}\n\ndata: [DONE]\n\n'
-LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 BASH = pytest.mark.skipif(shutil.which("bash") is None, reason="bash fehlt")
 EINSTELLUNGEN = ".werkzeug-einstellungen"
 TEST_OHNE_EINSTELLUNGEN = ("from pathlib import Path\n\n\ndef test_ohne_einstellungen():\n"
@@ -132,10 +131,9 @@ def _anfrage(port, nachrichten):
     return _LmStudio.gesehen[-1]["messages"][-1]["content"]
 
 
-@LINUX
 def test_die_erinnerung_traegt_jede_anfrage_bis_der_mensch_wieder_schreibt(git_repo, lm_studio, monkeypatch):
     monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
-    zeile = "true" + aushaertung.ENDE["bash"]
+    zeile = "exit 0" + aushaertung.ENDE["bash"]
     fahrer = consultant.Fahrer(git_repo)
     monkeypatch.setattr(fahrer, "lage", lambda: {"kaskade": 7, "plan": PLAN7, "schritt": "Schritt 3: …",
                                                  "zeile": zeile, "text": ""})
@@ -154,7 +152,7 @@ def test_die_erinnerung_traegt_jede_anfrage_bis_der_mensch_wieder_schreibt(git_r
         # Im Feld las der Berater dann den Notizordner und schrieb dem Menschen, der Lauf laufe noch
         weiter = nach_dem_lauf + _werkzeug("f2", "notizen/plan")
         zweite = _anfrage(port, weiter)
-        assert "[Hinweis des Kits] Zur Erinnerung (Kit-BL-501): Der Lauf true ist um " in zweite, zweite
+        assert "[Hinweis des Kits] Zur Erinnerung (Kit-BL-501): Der Lauf exit 0 ist um " in zweite, zweite
         assert "zu Ende gegangen, mit Exit 0. Es läuft nichts mehr, und du wartest auf keinen Lauf." in zweite
         assert "Die Freigabe A des Menschen gilt weiter, bis Kaskade 7 durch ist" in zweite
         assert "Der Lauf ist zu Ende (Kit-BL-463)" not in zweite, "der lange Hinweis geht einmal"
@@ -169,9 +167,8 @@ def test_die_erinnerung_traegt_jede_anfrage_bis_der_mensch_wieder_schreibt(git_r
         server.server_close()
 
 
-@LINUX
 def test_der_naechste_lauf_nimmt_die_erinnerung_weg(git_repo, monkeypatch):
-    zeile = "true" + aushaertung.ENDE["bash"]
+    zeile = "exit 0" + aushaertung.ENDE["bash"]
     fahrer = consultant.Fahrer(git_repo)
     monkeypatch.setattr(fahrer, "lage", lambda: {"kaskade": 7, "plan": PLAN7, "schritt": "Schritt 3: …",
                                                  "zeile": zeile, "text": ""})
@@ -263,8 +260,15 @@ def test_die_sequenz_faehrt_die_volle_suite_mit_werkbank_suite(tmp_path):
     skript = aushaertung.skript(PLAN7, "Fokus", "bash")
     assert zeile in skript and skript.index(zeile) < skript.index("(export TEAM_REDTEAM_FOCUS='Fokus'")
     assert zeile not in aushaertung.skript(PLAN7, "Fokus", "bash", suite=False)
-    assert "TEAM_SMOKE_TEST" not in aushaertung.skript(PLAN7, "Fokus", "pwsh"), "die Werkbank fährt noch kein pwsh"
     assert zeile in aushaertung.sequenz(PLAN7, "Fokus", "bash")
+    # in pwsh seit Welle S114 (Kit-BL-387); danach gälte die Variable in der Shell des Menschen weiter
+    zeile_ps = "$env:TEAM_SMOKE_TEST = 'python team/werkbank/werkbank.py suite'\n"
+    skript = aushaertung.skript(PLAN7, "Fokus", "pwsh")
+    assert skript.index(zeile_ps) < skript.index("$env:TEAM_REDTEAM_FOCUS = 'Fokus'") < skript.index(
+        "} finally {\n    Remove-Item Env:TEAM_SMOKE_TEST, Env:TEAM_REDTEAM_FOCUS -ErrorAction SilentlyContinue\n")
+    assert "TEAM_SMOKE_TEST" not in aushaertung.skript(PLAN7, "Fokus", "pwsh", suite=False)
+    block = aushaertung.sequenz(PLAN7, "Fokus", "pwsh")
+    assert zeile_ps in block and "; Remove-Item Env:TEAM_SMOKE_TEST, Env:TEAM_REDTEAM_FOCUS\n" in block
     pfad = aushaertung.skript_schreiben(tmp_path, PLAN7, "Fokus", "bash")
     assert zeile in pfad.read_text(encoding="utf-8")
     if shutil.which("bash"):

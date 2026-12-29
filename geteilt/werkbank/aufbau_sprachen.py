@@ -1,4 +1,4 @@
-"""Der Aufbau im Diagramm für Bash, JavaScript und Dart/Flutter (Skizze H, Welle S76c, Kit-BL-538).
+"""Der Aufbau im Diagramm für Bash, JavaScript, PHP, PowerShell und Dart/Flutter (Skizze H, Welle S76c, Kit-BL-538).
 
 Den Aufbau des Programms zeichnete das Diagramm (diagramm.py, Kit-BL-536) nur für Python, mit ast. In `Feld M`, dem
 ersten Projekt in JavaScript, stand nach Kaskade 1 unter Aufbau nur: „Kein Python-Code im Produktivcode; den Aufbau
@@ -20,6 +20,10 @@ wo es nach außen geht. Ohne Syntaxbaum gelten einfache Regeln; was sich nur zur
 - PHP (Welle S84a, Kit-BL-582): Funktionen und Klassen aus phpteile; ein Aufruf ist ein Name vor ( , der eine
   Funktion des Projekts nennt (in PHP sind Funktionen global, require_once verbindet sie). Eine Seite ist ein Start und
   geht zum Browser. Nach außen: PDO und seine Abfragen (MariaDB), curl (REST-Dienst), Dateifunktionen (Dateien).
+- PowerShell (Welle S110, Kit-BL-387): Funktionen und Klassen aus pwshteile; ein Aufruf ist der Name einer Funktion
+  des Projekts (. "$PSScriptRoot/…" verbindet sie zur Laufzeit), groß und klein gleich. Ein Programm ist ein Start.
+  Nach außen: Read-Host, Write-Host und Write-Output (Terminal), Get-Content, Set-Content und Verwandte (Dateien),
+  Invoke-RestMethod und Invoke-WebRequest (REST-Dienst), Start-Process (Programme).
 - Dart und Flutter: Klassen, Mixins und Funktionen oberster Ebene, main ist der Start. Nach außen: print, stdin und
   stdout (Terminal), File und Directory (Dateien), Process (Programme), HttpClient und das Paket http (REST-Dienst),
   HttpServer (Browser über HTTP), sqflite und sqlite3 (Datenbank), SharedPreferences (Speicher auf dem Gerät);
@@ -38,6 +42,7 @@ import dartteile
 import jsteile
 import kitpfade
 import phpteile
+import pwshteile
 
 # Ordner, die nie Code des Programms sind (Pakete, Bau, Caches).
 FREMD = frozenset({"node_modules", "team", ".git", ".dart_tool", "build", "__pycache__", ".venv", "venv"})
@@ -54,6 +59,7 @@ def _ist_test(name):
     return (name.startswith("test_") or name.endswith(("_test.py", "_test.dart", "_test.sh", ".test.js", ".spec.js",
                                                         "_test.js")) or name in ("jsbruecke.py", "jsbruecke.mjs",
                                                                                  "phpbruecke.py", "phpbruecke.php",
+                                                                                 *pwshteile.BRUECKE,
                                                                                  *dartteile.BRUECKE))
 
 
@@ -653,13 +659,59 @@ def aufbau_php(wurzel):
     return knoten, gruppen, kanten, fehler
 
 
+# --- PowerShell (Welle S110, Kit-BL-387) -----------------------------------------------------------------------------
+
+PWSH_QUELLEN = (
+    (re.compile(r"(?<![\w$.-])(?:Read-Host|Write-Host|Write-Output|Out-Host)(?![\w-])|\[(?:System\.)?Console\]::", re.I),
+     "terminal"),
+    (re.compile(r"(?<![\w$.-])(?:(?:Get|Set|Add|Clear)-Content|Out-File|Test-Path|(?:Import|Export)-(?:Csv|Clixml)|"
+                r"(?:New|Copy|Move|Remove|Rename)-Item|Get-ChildItem)(?![\w-])|"
+                r"\[(?:System\.)?IO\.(?:File|Directory|StreamWriter|StreamReader)\]::", re.I), "dateien"),
+    (re.compile(r"(?<![\w$.-])Invoke-(?:RestMethod|WebRequest)(?![\w-])", re.I), "rest"),
+    (re.compile(r"(?<![\w$.-])Start-Process(?![\w-])", re.I), "programme"))
+_PWSH_RUF = re.compile(r"(?<![\w$.-])(?:\[\s*)?([A-Za-zÄÖÜäöüß_][\wÄÖÜäöüß]*(?:-[\wÄÖÜäöüß]+)*)")
+
+
+def aufbau_pwsh(wurzel):
+    """Der Aufbau in PowerShell (siehe oben): (knoten, gruppen, kanten als Menge, fehler)."""
+    wurzel = Path(wurzel)
+    gelesen, fehler = [], []
+    for pfad, modul in dateien(wurzel, (".ps1",)):
+        try:
+            text = _lesen(wurzel, pfad)
+            gelesen.append((pfad, modul, pwshteile.teile(text), pwshteile.maske(text)))
+        except (pwshteile.TeilFalsch, OSError):
+            fehler.append(pfad)
+    alle = {t.name.lower(): kennung("f", modul, t.name) for _, modul, teile, _ in gelesen for t in teile
+            if t.art in ("funktion", "klasse")}
+    knoten, gruppen, kanten = {}, {}, set()
+    for pfad, modul, teile, maske in gelesen:
+        gruppen[kennung("m", modul)] = pfad
+        zeilen_maske, zeile = maske.split("\n"), 0
+        for t in teile:
+            stueck = "\n".join(zeilen_maske[zeile:zeile + len(t.zeilen)])
+            zeile += len(t.zeilen)
+            if t.art in ("funktion", "klasse"):
+                von = alle[t.name.lower()]
+                knoten[von] = (t.name + (" (Klasse)" if t.art == "klasse" else ""), '["{}"]', kennung("m", modul))
+            elif t.art in ("start", "anweisung") and stueck.strip():
+                von = kennung("s", modul)
+                knoten[von] = (f"Start: {pfad}", '(["{}"])', None)
+            else:
+                continue
+            treffer = {alle.get(m.group(1).lower()) for m in _PWSH_RUF.finditer(stueck)}
+            treffer |= {kennung("q", quelle) for muster, quelle in PWSH_QUELLEN if muster.search(stueck)}
+            kanten.update((von, nach) for nach in treffer - {None, von})
+    return knoten, gruppen, kanten, fehler
+
+
 # --- alle Sprachen --------------------------------------------------------------------------------------------------
 
 def aufbau(wurzel):
-    """Der Aufbau aus Bash, JavaScript (mit Seite und Stil), PHP (Welle S84a) und Dart/Flutter zusammen: (knoten,
-    gruppen, kanten als Menge, fehler)."""
+    """Der Aufbau aus Bash, JavaScript (mit Seite und Stil), PHP (Welle S84a), PowerShell (Welle S110) und Dart/Flutter
+    zusammen: (knoten, gruppen, kanten als Menge, fehler)."""
     knoten, gruppen, kanten, fehler = {}, {}, set(), []
-    for teil in (aufbau_bash, aufbau_js, aufbau_php, aufbau_dart):
+    for teil in (aufbau_bash, aufbau_js, aufbau_php, aufbau_pwsh, aufbau_dart):
         k, g, e, f = teil(wurzel)
         knoten.update(k)
         gruppen.update(g)

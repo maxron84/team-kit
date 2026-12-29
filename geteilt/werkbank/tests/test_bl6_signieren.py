@@ -63,7 +63,9 @@ def test_signieren_scheitert_mit_grund(signiert, tmp_path):
 def test_signieren_haengt_frist_ohne_rest(signiert, tmp_path, monkeypatch):
     puls = tmp_path / "puls.txt"
     programm = tmp_path / "haengt"
-    programm.write_bytes((f"#!{Path(sys.executable).as_posix()}\n" + HAENGT.format(puls=str(puls))).encode())
+    # Unter Windows sucht git nur den Namen hinter dem letzten / und nur als .exe, im PATH
+    python = Path(sys.executable).with_suffix(".exe") if os.name == "nt" else Path(sys.executable)
+    programm.write_bytes((f"#!{python.as_posix()}\n" + HAENGT.format(puls=str(puls))).encode())
     programm.chmod(0o755)
     _git(signiert, "config", "gpg.ssh.program", str(programm))
     monkeypatch.setattr(bausteine, "FRIST_GIT_S", 3)

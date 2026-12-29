@@ -46,10 +46,10 @@ _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": 
 _ZEILE = re.compile(r"^\|(.*)\|$")
 _DEUTSCH = re.compile(r"[äöüß]|\b(?:der|das|den|ein|eine|einen|kein|keine|nicht|und|ist|bitte)\b", re.I)
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
-# Eine eigene Datei, die ein Beispiel einbindet: import in Dart und JavaScript, require und include in PHP. Pakete
-# (package:, dart:, node:) tragen einen Doppelpunkt und passen darum nicht.
-_EINBINDEN = re.compile(r"""^[ \t]*(?:import|(?:require|include)(?:_once)?)\b[^'"\n]*['"]"""
-                        r"""([\w./-]+\.(?:dart|js|php))['"]""", re.M)
+# Eine eigene Datei, die ein Beispiel einbindet: import in Dart und JavaScript, require und include in PHP, der Punkt mit
+# $PSScriptRoot in PowerShell. Pakete (package:, dart:, node:) tragen einen Doppelpunkt und passen darum nicht.
+_EINBINDEN = re.compile(r"""^[ \t]*(?:(?:import|(?:require|include)(?:_once)?)\b[^'"\n]*['"]|\.[ \t]+"\$PSScriptRoot/)"""
+                        r"""([\w./-]+\.(?:dart|js|php|ps1))['"]""", re.M)
 # Eine Datei, die ein Beispiel ganz zeigt: Ihr Pfad steht in der Zeile über dem Code.
 _ZEIGEN = re.compile(r"^`src/([^`]+)`[^\n]*\n`{3}", re.M)
 
@@ -79,7 +79,13 @@ NACH_ORDNER = {"flutter": (
                                        "fallen")),
     (r"/oberflaeche/", ("oberflaeche", "reiter", "eingaben", "dialoge", "zustand", "weitergeben", "fallen")),
     (r"/daten/", ("speicher", "logik", "fehler")),
-    (r"/logik/", ("logik", "fehler", "fallen", "weitergeben", "stil")))}
+    (r"/logik/", ("logik", "fehler", "fallen", "weitergeben", "stil"))),
+    # Welle S112 (Kit-BL-387): ebenso in PowerShell; direkt im Produktivcode liegt das Programm
+    "pwsh": (
+        (r"/oberflaeche/", ("menue", "text", "eingaben", "listen", "fehler")),
+        (r"/daten/", ("dateien", "fehler", "programme", "listen")),
+        (r"/logik/", ("funktionen", "listen", "text", "eingaben", "fallen", "fehler")),
+        (r"^[^/]+/[^/]+\.ps1$", ("geruest", "programme", "fehler")))}
 
 
 def name(sprache):

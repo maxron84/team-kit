@@ -78,6 +78,17 @@ BELEGE = {
         """jsonEncode([Ding()]) == '[{"a":1}]' && wirft<JsonUnsupportedObjectError>(() => jsonEncode([Stumm()])) """
         "&& wirft<JsonUnsupportedObjectError>(() => jsonEncode(DateTime(2026)))",
         _speichern_im_paket],
+    "pwsh": [  # Welle S111 (Kit-BL-387)
+        "([int]::MaxValue + 1) -is [double] -and (Test-Wurf { [int]$z = [int]::MaxValue; $z = $z + 1 })",
+        "(Get-Zahl '') -eq 0 -and (Get-Zahl '2.5') -eq 2 -and (Get-Zahl '2,5') -eq 25 -and (Test-Wurf { Get-Zahl 'abc' })",
+        "(Get-Liste 1) -is [string] -and $null -eq (Get-Liste 0) -and @(Get-Liste 1) -is [array] "
+        "-and @(Get-Liste 0).Count -eq 0",
+        "(Test-Wurf { @(1)[5] }) -and (Test-Wurf { $null.Count }) -and (Test-Wurf { $gibtEsNicht }) "
+        "-and $null -eq @{ a = 1 }['x'] -and (Test-Wurf { $h = @{ a = 1 }; $h.x })",
+        "'A' -eq 'a' -and @('A') -contains 'a' -and 'xA' -match 'a' -and @{ A = 1 }['a'] -eq 1 -and -not ('A' -ceq 'a') "
+        "-and -not (@('A') -ccontains 'a') -and -not ('xA' -cmatch 'a')",
+        "'10' -lt '9' -and (('9', '10' | Sort-Object) -join ' ') -eq '10 9'",
+        "[int]2.5 -eq 2 -and [Math]::Round(2.5) -eq 2 -and [Math]::Round(3.5) -eq 4"],
 }
 RAHMEN = {
     "php": (["php", "-r"], "declare(strict_types=1); function nimm(int $x): void {{}} function gib(): int "
@@ -92,6 +103,11 @@ RAHMEN = {
                 "import 'dart:convert'; import 'dart:io'; class Ding {{ Map<String, int> toJson() => {{'a': 1}}; }} "
                 "class Stumm {{}} bool wirft<T>(Object? Function() f) {{ try {{ f(); }} catch (e) {{ return e is T; }}"
                 " return false; }} void main() => stdout.write(({}) ? 'ja' : 'nein');"),
+    "pwsh": (["pwsh", "-NoProfile", "-Command"],
+             "Set-StrictMode -Version Latest; $ErrorActionPreference = 'Stop'; function Get-Zahl([int]$Z) {{ return $Z }}; "
+             "function Get-Liste([int]$N) {{ return @(@('a', 'b')[0..1] | Select-Object -First $N) }}; "
+             "function Test-Wurf([scriptblock]$Tat) {{ try {{ $null = & $Tat }} catch {{ return $true }}; return $false }}; "
+             "[Console]::Write($(if ({}) {{ 'ja' }} else {{ 'nein' }}))"),
 }
 
 
@@ -126,7 +142,8 @@ def naht(git_repo):
     ("src/a.php", "<?php\nfunction f(): int { return 1; }\n", "php", "PHP"),
     ("src/a.js", "export function f() { return 1; }\n", "js", "JAVASCRIPT"),
     ("src/a.sh", "f() { echo 1; }\n", "bash", "BASH"), ("src/a.py", "def f():\n    return 1\n", "python", "PYTHON"),
-    ("src/logik/a.dart", "int f() => 1;\n", "flutter", "FLUTTER")])
+    ("src/logik/a.dart", "int f() => 1;\n", "flutter", "FLUTTER"),
+    ("src/logik/a.ps1", "function Get-F { return 1 }\n", "pwsh", "POWERSHELL")])
 def test_die_saetze_stehen_vor_dem_fund(naht, name, inhalt, sprache, kopf):
     text = naht(name, inhalt)
     block = text.split(f"=== SO VERHÄLT SICH {kopf} ===\n", 1)[1].split("\n\n=== DER FUND ===\n", 1)[0]

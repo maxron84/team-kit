@@ -25,7 +25,8 @@ STACKS = {
     "flutter": ("Flutter", ("browser", "desktop", "mobil")),
 }
 ANDERE_NAMEN = {"c#": "csharp", "c++": "cpp"}
-GETRAGEN = ("python", "dart", "flutter")
+GETRAGEN = ("python", "powershell", "dart", "flutter")
+STACK_IN_DER_DATEI = {"powershell": "pwsh"}  # Welle S111 (Kit-BL-387): so heißt die Sprache in werkbank.toml
 GEWICHT = {"wenig": 1, "mittel": 2, "stark": 3}
 BONUS_GETRAGEN = 3
 PFLICHT = (1, 2, 3, 5)
@@ -150,7 +151,7 @@ def tabelle(daten):
     paare = ", ".join(f"{n} = {daten['kenntnis'][n]}" for n in STACKS if n in daten["kenntnis"])
     return ("[techstack]\n"
             f"{EIGENER_KOMMENTAR}\n"
-            f'stack = "{daten["entscheid"]}"\n'
+            f'stack = "{STACK_IN_DER_DATEI.get(daten["entscheid"], daten["entscheid"])}"\n'
             f'plattform = "{daten["plattform"]}"\n'
             f'gewicht = "{daten["gewicht"]}"\n'
             f"kenntnis = {{{paare}}}\n")
@@ -208,7 +209,7 @@ def eintragen(wurzel, daten):
         raise InterviewFalsch(f"{wege.DATEI}: techstack steht nicht als eigene Tabelle [techstack] da, "
                               "bitte von Hand entfernen")
     neu = (rest + "\n\n" if rest else "") + tabelle(daten)
-    if _toml(neu).get("techstack", {}).get("stack") != daten["entscheid"]:
+    if _toml(neu).get("techstack", {}).get("stack") != STACK_IN_DER_DATEI.get(daten["entscheid"], daten["entscheid"]):
         raise InterviewFalsch(f"{wege.DATEI}: [techstack] nicht eintragbar")
     p.write_text(neu, encoding="utf-8", newline="\n")
 

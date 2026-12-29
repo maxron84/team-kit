@@ -16,6 +16,7 @@ import lmrest
 import openrouter
 import kitpfade
 import protokoll
+import pwshteile
 import selbstpruefung
 import wege
 import wissen
@@ -239,6 +240,47 @@ AUFTRAG_TEST_FLUTTER = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in eine
                         .replace(MODULE_SATZ, REGELN_FLUTTER))
 
 
+# Welle S110 (Kit-BL-387): in einem PowerShell-Projekt bleibt der Test pytest; er ruft den Code über die Brücke zu
+# PowerShell, bedient ein Menü mit vorgegebenen Antworten und startet das Programm als eigenen Prozess. Dieselben Regeln
+# gelten für den Reproducer-Test (frank.TESTSCHREIBER_PWSH).
+REGELN_PWSH = ("- Der Code ist PowerShell unter src/: Funktionen ohne Bildschirm und ohne Dateien in src/logik/, was "
+               "Dateien liest oder schreibt in src/daten/, was mit dem Menschen redet in src/oberflaeche/, das Programm "
+               "direkt in src/ (src/<programm>.ps1); jeder Pfad im Test ist der, unter dem die Datei liegt. Der Test "
+               "ruft den Code über die Brücke zu PowerShell: from pwshbruecke import PwshFehler, bediene, liste, "
+               "objekt, rufe, starte. pwsh startet er nie selbst.\n"
+               "- Eine Funktion: rufe(\"src/logik/<name>.ps1\", \"<Verb-Nomen>\", <argument 1>, <argument 2>, "
+               "<Parameter>=<wert>) liefert ihr Ergebnis als Python-Wert: Zahlen, Texte, True, False, None. Ein "
+               "[pscustomobject] und eine Hashtable kommen als dict zurück, ein Datum als Text "
+               "\"2026-12-29T10:00:00\"; ein dict geht als Hashtable hin, objekt(Name=\"Milch\", Menge=2) als "
+               "[pscustomobject]. Liefert die Funktion eine Liste, nimmt er liste(…) statt rufe(…): Dann ist auch ein "
+               "einzelner Eintrag eine Liste und keiner die leere.\n"
+               "- Wirft die Funktion, kommt PwshFehler mit klasse und meldung: with pytest.raises(PwshFehler, "
+               "match=\"FormatException: keine Zahl\"); vorn steht die Art der Ausnahme ohne ihren Namensraum.\n"
+               "- Eine Funktion, die mit dem Menschen redet: lauf = bediene(\"src/oberflaeche/<name>.ps1\", "
+               "\"<Verb-Nomen>\", <argumente>, eingabe=[\"1\", \"Milch\", \"ende\"]). Jedes Read-Host bekommt die "
+               "nächste Antwort; lauf.ausgabe ist alles, was im Fenster stünde, samt den Fragen, lauf.wert die "
+               "Rückgabe. eingabe trägt jede Antwort bis zum Ende, auch die, die das Menü beendet: Fragt der Code "
+               "öfter, ist der Test rot.\n"
+               "- Das ganze Programm: lauf = starte(\"src/<programm>.ps1\", \"<argument>\", eingabe=[…]) startet es wie "
+               "der Mensch in seinem Terminal; lauf.code ist der Exit-Code, lauf.ausgabe und lauf.fehler sind die "
+               "beiden Ausgaben, jede Zeile endet mit \\n. Die Frage eines Read-Host steht dabei nicht in lauf.ausgabe: "
+               "Fragen und Menü prüft er mit bediene. starte nimmt er nur, wenn die Aufgabe das Programm anlegt oder "
+               "ändert; sonst prüft er die Funktionen der Stufe.\n"
+               "- Eine Datei liegt im Test unter tmp_path: Er gibt der Funktion den Pfad mit, etwa "
+               "str(tmp_path / \"liste.json\"). Nennt die Aufgabe eine Umgebungsvariable für den Ort der Daten, setzt er "
+               "sie mit monkeypatch.setenv. Die echten Daten des Menschen liest und schreibt kein Test.\n"
+               "- Die Schlüssel eines dict schreibt er groß und klein genau wie die Aufgabe: PowerShell unterscheidet "
+               "das nicht, Python schon.\n"
+               "- Ein Zustand, den der Test von Hand baut, ist einer, den das Programm selbst erzeugen kann "
+               "(Kit-BL-588).\n"
+               "- Rechne keinen Ablauf im Kopf durch: die kleinste Eingabe, die den Fall zeigt, und die Vorbedingung "
+               "mit dem Programm geprüft (Kit-BL-591).\n"
+               "- Steht unter DATEIEN ein vorhandener Test (nur lesen), hat das Programm seine Zustände schon "
+               "geprüft. Brauchst du einen ähnlichen Zustand, nimm ihn von dort (Kit-BL-599).")
+AUFTRAG_TEST_PWSH = (AUFTRAG_TEST.replace("in einem Python-Projekt", "in einem PowerShell-Projekt")
+                     .replace(MODULE_SATZ, REGELN_PWSH))
+
+
 ORDNER_JS = ("logik", "daten", "oberflaeche", "stil")  # wie ordnen.ORDNER, dazu daten; ordnen zieht zu viel nach sich
 _SATZ_ORDNER = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik in src/logik/, was speichert oder lädt in "
                 "src/daten/, was am DOM ist in src/oberflaeche/, der Stil in src/stil/ (Kit-BL-587); jeder Pfad im "
@@ -364,6 +406,23 @@ def gelesene_dart(wurzel, auftrag, stand=None, hoechstens=5):
     """Welle S92 (Kit-BL-396): wie gelesene_js die Dateien des Projekts, die eine Datei der Stufe in Dart lädt, relativ
     zur Wurzel mit `/`, je einmal, ohne die Dateien der Stufe; danach die, die diese laden: Eine Seite lädt ihre Liste,
     und erst die Liste nennt die Texte und Tooltips, die ein Test drückt."""
+    return _gelesen(wurzel, auftrag, stand, hoechstens, ".dart", _ZAUN_DART,
+                    lambda text: [m.group(2) for m in _IMPORT_DART.finditer(text)])
+
+
+# Welle S110 (Kit-BL-387): dasselbe in PowerShell, für . "$PSScriptRoot/logik/<name>.ps1"
+_ZAUN_PWSH = re.compile(r"^(`{3,})[ \t]*(?:powershell|pwsh|ps1)[^\n]*\n(.*?)^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def gelesene_pwsh(wurzel, auftrag, stand=None, hoechstens=5):
+    """Welle S110 (Kit-BL-387): wie gelesene_dart in PowerShell: Ein Menü lädt die Logik und die Daten, und erst sie
+    nennen die Felder und Meldungen, die ein Test prüft."""
+    return _gelesen(wurzel, auftrag, stand, hoechstens, ".ps1", _ZAUN_PWSH, pwshteile.geladen)
+
+
+def _gelesen(wurzel, auftrag, stand, hoechstens, endung, zaun, laedt):
+    """Die Dateien, die eine Datei der Stufe mit dieser endung lädt, und die, die diese laden (gelesene_dart); zaun findet
+    den Code der Stufe in der Aufgabe, laedt(text) nennt die geladenen Dateien, relativ zu der, die sie lädt."""
     wurzel, stand = Path(wurzel), stand or {}
     eigene = [Path(p).as_posix() for p in list(auftrag.aendern) + list(auftrag.neu)]
 
@@ -374,12 +433,12 @@ def gelesene_dart(wurzel, auftrag, stand=None, hoechstens=5):
         return [pfad.read_text(encoding="utf-8", errors="replace")] if pfad.is_file() else []
 
     raus = []
-    offen = [(d, [m.group(2) for m in _ZAUN_DART.finditer(auftrag.aufgabe or "")] + texte(d))
-             for d in eigene if d.endswith(".dart")]
+    offen = [(d, [m.group(2) for m in zaun.finditer(auftrag.aufgabe or "")] + texte(d))
+             for d in eigene if d.endswith(endung)]
     while offen:
         datei, inhalte = offen.pop(0)
-        for m in (m for t in inhalte for m in _IMPORT_DART.finditer(t)):
-            ziel = posixpath.normpath(posixpath.join(posixpath.dirname(datei), m.group(2)))
+        for geladen in (g for t in inhalte for g in laedt(t)):
+            ziel = posixpath.normpath(posixpath.join(posixpath.dirname(datei), geladen))
             if ziel in eigene or ziel in raus or ziel.startswith("../") or not texte(ziel):
                 continue
             raus.append(ziel)
@@ -449,7 +508,7 @@ def regeln_bruecke(wurzel=None):
 
 def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
     """AUFTRAG_TEST_BASH statt AUFTRAG_TEST, wenn das Projekt den Stack bash hat (Welle S8b1), AUFTRAG_TEST_JS beim
-    Stack js (Welle S75a), ebenso bei php und flutter; eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml
+    Stack js (Welle S75a), ebenso bei php, flutter und pwsh; eine andere Vorlage bleibt, ebenso jede, wenn werkbank.toml
     nicht passt (das meldet bau).
     Beim Stack js tragen die Regeln der Brücke seit Welle S81 die Pfade des Projekts (regeln_bruecke, Kit-BL-590)."""
     try:
@@ -459,8 +518,9 @@ def vorlage_fuer(wurzel, vorlage=AUFTRAG_TEST):
     if stack == "js":
         regeln = regeln_bruecke(wurzel)
         return AUFTRAG_TEST_JS if regeln == REGELN_BRUECKE else AUFTRAG_TEST_JS.replace(REGELN_BRUECKE, regeln)
-    # Welle S84a: php; Welle S92: flutter
-    return {"bash": AUFTRAG_TEST_BASH, "php": AUFTRAG_TEST_PHP, "flutter": AUFTRAG_TEST_FLUTTER}.get(stack, vorlage)
+    # Welle S84a: php; Welle S92: flutter; Welle S110: pwsh
+    return {"bash": AUFTRAG_TEST_BASH, "php": AUFTRAG_TEST_PHP, "flutter": AUFTRAG_TEST_FLUTTER,
+            "pwsh": AUFTRAG_TEST_PWSH}.get(stack, vorlage)
 
 AUFTRAG_GEGENLESER = (
     "Du liest einen Abnahmetest gegen die Aufgabe, für die er geschrieben ist. Prüfe jede "
@@ -478,6 +538,8 @@ BRUECKE_FUER_GEGENLESER = {
     "phpbruecke": ('rufe("<datei>", "<funktion>", <argumente>, db=db)', "db=, get= und post=", "; DB ist die Verbindung"),
     "jsbruecke": ('im_dom("<datei>", "<funktion>", <argumente>, ereignisse=[…])',
                   "ereignisse=, uhr=, speicher=, antworten= und module=", ""),
+    "pwshbruecke": ('bediene("<datei>", "<funktion>", <argumente>, eingabe=[…])', "eingabe= und rohr=",
+                    "; liste(…) ist derselbe Aufruf für eine Funktion, die eine Liste liefert"),
 }
 
 
@@ -1070,7 +1132,8 @@ def _wissen(wurzel, aufgabe):
         if sprache is None:
             return ""
         karten = wissen.auswahl(sprache.name, "", aufgabe, pflicht=("tests.md",))
-        if sprache.name == "flutter":  # Welle S98 (Kit-BL-698): Der Test ist Python; die übrigen Karten zeigen nur Dart
+        # Welle S98 (Kit-BL-698): Der Test ist Python; die übrigen Karten zeigen nur Dart, seit S112 ebenso PowerShell
+        if sprache.name in ("flutter", "pwsh"):
             karten = karten[:1]
     except (wege.WegFalsch, wissen.WissenFalsch):
         return ""
@@ -1101,8 +1164,9 @@ def _anfragen(wurzel, plan, stufe, vorlage, zusatz, modell, stand, **plantext):
         return auftrag, fruehere_neu, fehlend, anfragen, modelle
     # Welle S82 (Kit-BL-594): beim Stack js die Module, die die Datei der Stufe lädt, zum Nachlesen dazu
     # Welle S82 (Kit-BL-599): dazu die vorhandenen Tests derselben Funktionen, mit Zuständen, die das Programm prüfte
-    # Welle S84a: auch PHP; Welle S92: auch Flutter
-    gelesen = {"js": gelesene_js, "php": gelesene_php, "flutter": gelesene_dart}.get(_stack(wurzel))
+    # Welle S84a: auch PHP; Welle S92: auch Flutter; Welle S110: auch PowerShell
+    gelesen = {"js": gelesene_js, "php": gelesene_php, "flutter": gelesene_dart,
+               "pwsh": gelesene_pwsh}.get(_stack(wurzel))
     dazu = (gelesen(wurzel, auftrag, stand) + vorhandene_tests_js(wurzel, auftrag)) if gelesen else []
 
     def passend(anfrage):

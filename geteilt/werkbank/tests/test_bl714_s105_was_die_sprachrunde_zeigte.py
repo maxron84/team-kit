@@ -4,7 +4,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -133,7 +132,6 @@ def test_stand_nennt_den_schritt(git_repo, capsys, monkeypatch):
 
 # --- (3) sein A gilt für die ganze Kaskade ----------------------------------------------------------------------------
 
-nur_linux = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 
 
 @pytest.mark.parametrize("text, ja", [("Weiter.", True), ("ok, weiter", True), ("Mach weiter!", True), ("", False),
@@ -146,7 +144,6 @@ def _nach(verlauf, frage, text):
     return [*verlauf, {"role": "assistant", "content": frage}, {"role": "user", "content": s37._cline(text)}]
 
 
-@nur_linux
 def test_weiter_zaehlt_wie_sein_a_in_derselben_kaskade(git_repo, monkeypatch):
     fahrer = s37._fahrer(git_repo, monkeypatch, aushaertung.befehl(s37.PLAN))
     fahrer.eingabe_merken(s37._mensch("Weiter."))
@@ -166,7 +163,6 @@ def test_weiter_zaehlt_wie_sein_a_in_derselben_kaskade(git_repo, monkeypatch):
     assert not fahrer.gilt(b'{"kaskade": 8}') and not fahrer.annehmen()[0], "die nächste Kaskade fragt wieder"
 
 
-@nur_linux
 @pytest.mark.parametrize("antwort", ["B", "C", "Was meinst du?"])
 def test_ohne_a_gilt_nichts(git_repo, monkeypatch, antwort):
     fahrer = s37._fahrer(git_repo, monkeypatch, aushaertung.befehl(s37.PLAN))
@@ -177,7 +173,6 @@ def test_ohne_a_gilt_nichts(git_repo, monkeypatch, antwort):
     assert not fahrer.gilt(b'{"kaskade": 7}')
 
 
-@nur_linux
 def test_nach_strg_c_gilt_es_nicht(git_repo, monkeypatch):
     fahrer = s37._fahrer(git_repo, monkeypatch, aushaertung.befehl(s37.PLAN))
     fahrer.eingabe_merken(s37._mensch("A"))

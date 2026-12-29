@@ -19,6 +19,9 @@ Befehl; er merkt sich sein Terminal, und Cline startet ihn nur dort neu), B (nur
   im Ordner des Projekts als seins, außer er lief zuletzt ohne tmux; der Owner nach dem Update auf S61: „Jetzt
   startet cline den consultant nicht mehr“.
 
+Unter Windows gibt es kein tmux, und es zieht nichts um (Welle S114, Kit-BL-387): merken schreibt dort die Shell auf, in
+deren Terminal der Berater läuft (konsole.eigene_shell), und der Hook tippt nur in dieses Terminal.
+
 Für die Tests wie im Hook: WERKBANK_TMUX (der Aufruf von tmux), WERKBANK_BERATER_PORT (der Port des Vermittlers).
 """
 import os
@@ -50,12 +53,18 @@ def datei(wurzel, umgebung=None):
 
 def merken(wurzel, umgebung=None):
     """Schreibt den Bereich (TMUX_PANE) des Beraters, der gerade startet; ohne tmux cline_hook.OHNE_TMUX (Welle S62,
-    Kit-BL-548: dann rät der Hook kein Terminal; bis S61 löschte es die Datei). Liefert den Bereich oder None; geht
-    das Schreiben nicht, startet der Berater trotzdem."""
+    Kit-BL-548: dann rät der Hook kein Terminal; bis S61 löschte es die Datei). Unter Windows schreibt es die Shell, in
+    deren Terminal er läuft (Welle S114). Liefert den Bereich oder None; geht das Schreiben nicht, startet der Berater
+    trotzdem."""
     umgebung = os.environ if umgebung is None else umgebung
     pfad = datei(wurzel, umgebung)
-    bereich = umgebung.get("TMUX_PANE", "") if umgebung.get("TMUX") else ""
-    bereich = bereich if re.fullmatch(r"%\d+", bereich) else None
+    if cline_hook.WINDOWS:
+        import konsole
+        shell = konsole.eigene_shell() if _ein_terminal() else None
+        bereich = f"konsole {shell[0]} {shell[1]}" if shell else None
+    else:
+        bereich = umgebung.get("TMUX_PANE", "") if umgebung.get("TMUX") else ""
+        bereich = bereich if re.fullmatch(r"%\d+", bereich) else None
     try:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text((bereich or cline_hook.OHNE_TMUX) + "\n", encoding="utf-8")

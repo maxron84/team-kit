@@ -26,7 +26,6 @@ import planer
 import selbstpruefung
 import stand
 
-NUR_LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 KIT = Path(consultant.__file__).resolve().parents[2]
 
 
@@ -38,7 +37,6 @@ def _fahrer(git_repo, monkeypatch, zeile):
     return fahrer
 
 
-@NUR_LINUX
 def test_mit_a_faehrt_derselbe_befehl_nach_einem_halt_weiter(git_repo, monkeypatch):
     zeile = "exit 6" + aushaertung.ENDE["bash"]
     fahrer = _fahrer(git_repo, monkeypatch, zeile)
@@ -64,7 +62,6 @@ def test_mit_a_faehrt_derselbe_befehl_nach_einem_halt_weiter(git_repo, monkeypat
     assert fahrer.annehmen()[0] is True
 
 
-@NUR_LINUX
 def test_ein_lauf_ohne_halt_zaehlt_von_vorn(git_repo, monkeypatch, tmp_path):
     code = tmp_path / "code"
     zeile = f"exit $(cat {code})" + aushaertung.ENDE["bash"]
@@ -77,7 +74,6 @@ def test_ein_lauf_ohne_halt_zaehlt_von_vorn(git_repo, monkeypatch, tmp_path):
         assert fahrer.letzter["halte"] == halte, (wert, fahrer.letzter)
 
 
-@NUR_LINUX
 def test_ein_anderer_befehl_zaehlt_von_vorn(git_repo, monkeypatch):
     zeile, andere = "exit 6" + aushaertung.ENDE["bash"], "exit 1" + aushaertung.ENDE["bash"]
     fahrer = _fahrer(git_repo, monkeypatch, zeile)
@@ -89,7 +85,6 @@ def test_ein_anderer_befehl_zaehlt_von_vorn(git_repo, monkeypatch):
         assert fahrer.letzter["halte"] == halte
 
 
-@NUR_LINUX
 def test_mit_b_wie_bisher(git_repo, monkeypatch):
     zeile = "exit 6" + aushaertung.ENDE["bash"]
     fahrer = _fahrer(git_repo, monkeypatch, zeile)
@@ -103,7 +98,6 @@ def test_mit_b_wie_bisher(git_repo, monkeypatch):
     assert not ok and text.startswith("Die Freigabe B galt für einen Lauf, und der lief schon."), text
 
 
-@NUR_LINUX
 def test_der_frank_fix_wie_bisher(git_repo, monkeypatch):
     zeile = "exit 6  # python3 team/werkbank/werkbank.py frankfix" + aushaertung.ENDE["bash"]
     fahrer = _fahrer(git_repo, monkeypatch, zeile)

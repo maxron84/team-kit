@@ -24,7 +24,7 @@ Viele Befehle hier enden mit `; echo "Exit $?"`. Dann steht am Ende eine Zahl:
 | eine Kaskade fahren, ausprobieren, einen Fehler beheben lassen | [6. Eine Kaskade](#6-eine-kaskade) |
 | ein anderes Modell, OpenRouter, Stromkosten, alle Befehle | [7. Tipps zur Laufzeit](#7-tipps-zur-laufzeit) |
 | Hilfe, weil etwas hakt | [8. Wenn etwas hakt](#8-wenn-etwas-hakt) |
-| nachlesen, was in deiner Sprache gilt (Abschnitt 9) | [JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser) · [PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server) · [MariaDB](#mariadb-installieren-einrichten-abschalten-löschen) · [Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) · [Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen) |
+| nachlesen, was in deiner Sprache gilt (Abschnitt 9) | [JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser) · [PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server) · [MariaDB](#mariadb-installieren-einrichten-abschalten-löschen) · [Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) · [Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen) · [PowerShell](#ein-projekt-in-powershell-ein-programm-für-das-terminal) |
 
 ## Auf einen Blick
 
@@ -215,7 +215,7 @@ Zum ersten Mal hier? Unter der Tabelle steht der Weg Schritt für Schritt.
 | Für ein Produkt in PHP (Seiten auf dem Server) PHP 8.4 mit dem Treiber für MariaDB und MariaDB selbst (Abschnitt 9, „Ein Projekt in PHP mit MariaDB“) | `php -m \| grep pdo_mysql` und `mariadb --version` |
 | Für ein Produkt in Flutter (eine App für Handy und Browser) das Flutter SDK, es bringt Dart mit (Abschnitt 9, „Ein Projekt in Flutter“) | `flutter --version` |
 | VSCodium mit der Erweiterung Cline | – |
-| Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |
+| Unter Linux tmux, damit Cline den Berater wieder starten kann; unter Windows brauchst du es nicht | `tmux -V` |
 | `pytest`: Damit laufen alle Tests, in jeder Sprache | `python3 -m pytest --version` |
 | Freiwillig: `pytest-xdist` (unter Debian das Paket `python3-pytest-xdist`, unter Windows `python -m pip install pytest-xdist`). Damit dauert der Selbsttest bei Einrichtung und Update unter Linux etwa zwei Minuten, bei einer App in Flutter gut drei, sonst ein Vielfaches | `python3 -c "import xdist"` sagt nichts, unter Windows `python -c "import xdist"` |
 | Das Kit unter `~/Projects/team-kit` | `ls ~/Projects/team-kit` |
@@ -351,11 +351,20 @@ Arbeitest du an einem Projekt mal unter Linux und mal unter Windows, lässt du
 den Schalter weg: Dann kommen beide. Umstellen geht später mit einem Update
 (siehe „Ein Update des Kits“).
 
-**Unter Windows ist das local kit noch nicht fertig** (`BL-387`, PowerShell
-kommt als Letztes): Cline startet den Berater dort nicht von selbst; du startest
-ihn wie in Abschnitt 5, mit `python` statt `python3`. Läufe fährt er dort nicht
-selbst; bei der Frage zum Selbst-Fahren antwortest du **C** und gibst den
-Befehl selbst ein. Am Windows-Rechner ist das noch nicht ausprobiert.
+**Unter Windows geht es wie unter Linux** (`BL-387`, Welle S114), mit vier
+Unterschieden:
+
+| Hier steht | Unter Windows |
+|---|---|
+| `python3` | `python` |
+| `./architekt.sh …` | `.\architekt.cmd …` |
+| `bash …/sequenz.sh; echo "Exit $?"` | `pwsh -NoProfile -File …/sequenz.ps1; "Exit $LASTEXITCODE"` |
+| `codium` | `code`, wenn dein Editor VS Code heißt |
+
+Der Berater und das Kit nennen dir die Befehle dort von selbst so. tmux gibt es
+unter Windows nicht. Der Berater läuft darum einfach in dem Terminal, in dem du
+ihn startest, und dort startet ihn Cline auch wieder. Machst du VSCodium zu und
+wieder auf, startest du ihn einmal selbst (Abschnitt 5).
 
 ### Vier Fragen, der Rest geht von selbst
 
@@ -365,7 +374,7 @@ entscheidest. Enter nimmt den Vorschlag in [Klammern].
 | Frage | Was du eingibst | Beispiel |
 |---|---|---|
 | 1. Zweck | ein Satz, wofür es das Projekt gibt | Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser. |
-| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit MariaDB) oder `flutter` (eine App für Handy und Browser); kennt der Installer die Antwort nicht, fragt er noch einmal | Enter (`python`) |
+| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit MariaDB), `flutter` (eine App für Handy und Browser) oder `powershell` (ein Programm für das Terminal, vor allem unter Windows); kennt der Installer die Antwort nicht, fragt er noch einmal | Enter (`python`) |
 | 3. Technik | ein Satz: Sprache, Ort des Codes, Bausteine, Tests | Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest |
 | 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im Terminal, nur CLI.) |
 
@@ -408,6 +417,7 @@ Beispiele:
 | eine Seite im Browser, etwa ein Spiel | `JavaScript als ES-Module unter src/, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node` |
 | Seiten mit Formularen und einer Datenbank, etwa ein Haushaltsbuch | `PHP 8.4 unter src/, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP` |
 | eine App für Handy und Browser, etwa ein Einkaufszettel | `Dart mit Flutter unter src/, eine App für Android und den Browser, Tests mit pytest über die Brücke zu Flutter` |
+| ein Programm in PowerShell für das Terminal, etwa ein Fahrtenbuch | `PowerShell 7 unter src/, ein Programm im Terminal, Tests mit pytest über die Brücke zu PowerShell` |
 
 **Die Auslieferung** sagt, wie dein Programm zu seinen Nutzern kommt; der
 Abschluss jeder Kaskade fragt danach. Beispiele:
@@ -432,8 +442,9 @@ mehreren tausend Tests des Kits unter `team/` ein.
 [JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser),
 [PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server),
 [MariaDB](#mariadb-installieren-einrichten-abschalten-löschen),
-[Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) und
-[Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen).
+[Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser),
+[Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen) und
+[PowerShell](#ein-projekt-in-powershell-ein-programm-für-das-terminal).
 Für PHP und Flutter installierst du dort zuerst, was dein Rechner dafür braucht.
 Python und Bash brauchen nichts Eigenes.
 
@@ -533,6 +544,10 @@ des Beraters. Fehlt tmux, sagt der Befehl es; dann einmal
 | Model ID | `lokal/qwen3.8-27b-gsq-rco-72k` |
 | Context Window Size | `73728` |
 
+Unter Windows heißt der Befehl `python team/werkbank/werkbank.py consultant`.
+Umgezogen wird dort nichts: Der Berater läuft in diesem Terminal, und geht er
+aus, startet ihn Cline genau dort wieder.
+
 Dann in Cline eine neue Aufgabe beginnen, etwa mit „Hallo, wo stehen wir?“.
 Cline ist hier der **Berater**: Er liest sein Briefing
 (`.clinerules/consultant.md`) und `AGENTS.md` von selbst.
@@ -547,12 +562,16 @@ Cline ist hier der **Berater**: Er liest sein Briefing
    mit grüner Leiste (das ist tmux) und eins ohne, in dem du ausprobierst. Dann
    startet Cline den Berater in dem mit der grünen Leiste. Hast du zwei mit
    grüner Leiste, rät Cline nicht. In ein anderes Terminal tippt Cline nie.
+   **Unter Windows** kennt Cline nur das Terminal, in dem der Berater zuletzt
+   lief. Ist es zu, etwa nach einem Neustart von VSCodium, startest du ihn einmal
+   selbst; ab dann startet ihn Cline dort wieder.
 2. **Cline zeigt „Aborted“.** Dann hält Cline deine Nachricht an: Dort steht
    „Hook: TaskStart“ (bei einer weiteren Nachricht „Hook: UserPromptSubmit“)
    und darunter „Aborted“. Das heißt: Berater starten mit
    `python3 team/werkbank/werkbank.py consultant`, dann die Nachricht noch
-   einmal schicken. Steht dort „Aborted“, obwohl Cline den Befehl getippt hat,
-   ging der Berater gleich wieder aus; den Grund zeigt das Terminal.
+   einmal schicken, unter Windows mit `python` statt `python3`. Steht dort
+   „Aborted“, obwohl Cline den Befehl getippt hat, ging der Berater gleich wieder
+   aus; den Grund zeigt das Terminal.
 
 ## 6. Eine Kaskade
 
@@ -829,8 +848,8 @@ Mit der Handabnahme schreibt der Berater
 `codium plans/diagramm.md` und drückst Strg+K V. Oben steht der Aufbau: je
 Datei unter `src/` ihre Funktionen, wer wen aufruft, wo das Programm startet
 und wo es nach außen geht (Datenbank, REST-Dienst, Dateien, Programme,
-Terminal). Das gilt für jede Sprache des Kits: Python, Bash, JavaScript, PHP
-und Dart mit Flutter. In einem Projekt in JavaScript siehst du dazu die Seite:
+Terminal). Das gilt für jede Sprache des Kits: Python, Bash, JavaScript, PHP,
+Dart mit Flutter und PowerShell. In einem Projekt in JavaScript siehst du dazu die Seite:
 welches Modul sie startet, welchen Stil sie lädt und welche Funktionen etwas
 auf ihr ändern. Etwa so, mit Pfeilen für „ruft auf“ und „lädt“:
 
@@ -1122,8 +1141,9 @@ python team/werkbank/werkbank.py probe pwsh; "Exit $LASTEXITCODE"
 
 Das sind zwölf Aufgaben, vier davon aus der booleschen Algebra (eine
 Wahrheitstabelle, ein Ausdruck mit Klammern, ein Lösungsweg, Übungsaufgaben).
-Mit dem Modell aus Abschnitt 0 löste sie zehn, acht im ersten Versuch. Ein
-Projekt in PowerShell legt das Kit noch nicht an; daran wird gebaut.
+Mit dem Modell aus Abschnitt 0 löste sie zehn, acht im ersten Versuch. Woran die
+zwei anderen scheiterten, findet in deinem Projekt der Prüfer des Kits
+(Abschnitt 9, „Ein Projekt in PowerShell“).
 
 **Eine neue Aufgabe statt einer langen.** Beginne in Cline für jeden neuen
 Schritt eine neue Aufgabe, etwa nach jedem Lauf. Der Verlauf bleibt kurz, die
@@ -2576,3 +2596,109 @@ rm -r ~/.config/flutter ~/.dart-tool ~/.dartServer ~/.cache/flutterbruecke; echo
 
 Zuletzt öffnest du `~/.bashrc` mit `codium ~/.bashrc`, löschst die Zeile mit
 `develop/flutter/bin` und speicherst.
+
+### Ein Projekt in PowerShell: ein Programm für das Terminal
+
+Antwortest du auf Frage 2 mit `powershell`, baut das Team ein Programm, das du
+im Terminal startest, vor allem unter Windows, etwa ein Fahrtenbuch: Es fragt,
+rechnet, zeigt Tabellen und merkt sich alles in einer Datei. Es gibt keine
+Module aus dem Netz; was PowerShell 7 mitbringt, reicht. Fenster mit Knöpfen
+baut das Kit in PowerShell nicht. Ob das lokale Modell PowerShell trägt, zeigte
+die Probe (Abschnitt 7): zehn von zwölf Aufgaben, acht davon im ersten Versuch.
+
+**Einmal auf der Maschine.** Du brauchst nur PowerShell 7. Unter Windows hast du
+es schon, wenn du den Installer mit `pwsh` gestartet hast. Es ist nicht das
+„Windows PowerShell“, das jedes Windows mitbringt; so siehst du nach:
+
+```powershell
+pwsh --version
+```
+
+Steht dort `PowerShell 7` und eine Zahl dahinter, passt es. Unter Linux geht es
+auch; der Installer sagt dir, wenn dort `pwsh` fehlt.
+
+**Was der Installer anlegt.** Zwei Dateien, die du nie von Hand änderst; ein
+Update des Kits legt sie neu ab:
+
+| Datei | Wozu |
+|---|---|
+| `tests/pwshbruecke.py` | die Brücke: Die Tests bleiben pytest und rufen damit den Code in PowerShell auf |
+| `tests/pwshbruecke.ps1` | ihre Hälfte in PowerShell |
+
+So sieht ein Projekt nach ein paar Kaskaden aus:
+
+```text
+src/fahrtenbuch.ps1          das Programm, das du startest
+src/logik/fahrten.ps1        Rechnen, Prüfen, Sortieren, ohne Bildschirm und ohne Dateien
+src/logik/anzeige.ps1        macht aus den Fahrten die Zeilen der Tabelle
+src/daten/fahrten.ps1        liest und speichert die Datei mit den Fahrten
+src/oberflaeche/menue.ps1    das Menü: fragt dich und zeigt die Antwort
+tests/test_*.py              die Tests, je Stufe einer
+```
+
+**Das Programm ausprobieren.** Im Terminal, im Ordner des Projekts:
+
+```powershell
+pwsh src/fahrtenbuch.ps1
+```
+
+Das geht aus jedem Terminal. Lass das `pwsh` davor nicht weg: Ohne es öffnet
+Windows die Datei je nach Einstellung nur im Editor oder verbietet das Skript.
+Genau so legt dir der Berater auch die Handabnahme vor (Abschnitt 6, Schritt 5).
+
+**Wie ein Test aussieht.** Die Tests ruft die Werkbank selbst; lesen kannst du
+sie trotzdem. `rufe` ruft eine Funktion aus einer Datei, `bediene` gibt dem Menü
+deine Antworten, eine nach der anderen, und `starte` startet das ganze Programm:
+
+```python
+import pytest
+from pwshbruecke import PwshFehler, bediene, rufe, starte
+
+
+def test_aus_kilometern_werden_meter():
+    assert rufe("src/logik/eingabe.ps1", "ConvertTo-Meter", "12,5") == 12500
+
+
+def test_ein_wort_ist_keine_strecke():
+    with pytest.raises(PwshFehler, match="Keine Zahl: weit"):
+        rufe("src/logik/eingabe.ps1", "ConvertTo-Meter", "weit")
+
+
+def test_wer_im_menue_etwas_falsches_tippt_wird_noch_einmal_gefragt(tmp_path):
+    lauf = bediene("src/oberflaeche/menue.ps1", "Start-Menue", str(tmp_path / "fahrten.json"),
+                   eingabe=["1", "", "weit", "12,5", "Arbeit", "0"])
+    assert "Keine Zahl: weit" in lauf.ausgabe
+
+
+def test_das_programm_startet_und_endet(tmp_path):
+    assert starte("src/fahrtenbuch.ps1", "-Pfad", str(tmp_path / "neu.json"), eingabe=["0"]).code == 0
+```
+
+Deine eigenen Daten fasst kein Test an: Jeder bekommt eine leere Datei in einem
+eigenen Ordner.
+
+**Das Wissen für PowerShell und die Regeln im Bau.** Wie das Team in PowerShell
+programmiert, steht in zwölf Karten: Gerüst, Funktionen, Listen, Text, Eingaben,
+Menü, Dateien, Fehler, andere Programme, Tests, Code-Stil und Fallen. `plan` gibt
+dem Modell je Stufe die passenden mit. `bau` prüft danach jede Stufe nach 23
+festen Regeln, ohne den Code auszuführen. PowerShell merkt viele Fehler nämlich
+erst, wenn es an der Zeile ankommt, und manche gar nicht. Drei Beispiele:
+
+| Im Code steht | Was ohne die Prüfung geschähe |
+|---|---|
+| ein Schalter, den ein Befehl nicht hat | Das Programm bricht mitten in der Arbeit ab |
+| `[decimal]$eingabe` bei „3,5“ | Es rechnet mit 35 weiter und sagt nichts |
+| `if ($betrag > 100)` | Es vergleicht nichts, sondern legt eine Datei „100“ an |
+
+Findet das Kit so etwas, scheitert der Versuch, und das Modell sieht Zeile und
+Regel. Ein Werkzeug brauchst du dafür nicht. Selbst lesen kannst du die Karten
+so:
+
+```powershell
+python team/werkbank/werkbank.py wissen pwsh; "Exit $LASTEXITCODE"
+python team/werkbank/werkbank.py wissen pwsh menue; "Exit $LASTEXITCODE"
+```
+
+Eine Probe, die dein Programm von selbst bedient wie bei einer Seite in
+JavaScript, gibt es für PowerShell nicht; dafür prüfen Harry und Marv den Code,
+und du probierst ihn bei der Handabnahme aus.

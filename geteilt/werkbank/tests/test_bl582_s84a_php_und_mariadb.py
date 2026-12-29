@@ -715,7 +715,7 @@ def test_der_installer_fragt_nach_php():
     if not sh.is_file():
         pytest.skip("install.sh liegt nur im Kit")
     text = sh.read_text(encoding="utf-8")
-    assert "python, bash, js, php oder flutter?" in text and "php*) printf 'php' ;;" in text
+    assert "python, bash, js, php, flutter oder powershell?" in text and "php*) printf 'php' ;;" in text
     assert "php -S localhost:8000 -t ${PRODUKTIVCODE%/}" in text and "$(apt_zeile mariadb-server)" in text
 
 
@@ -728,7 +728,7 @@ def test_die_pwsh_fassung_kennt_php():
     assert "function Werkbank-Php {" in text and "{ $_ -like 'php*' } { return 'php' }" in text
     assert text.count("Werkbank-Php\n") + text.count("Werkbank-Php\r\n") >= 2, "frisch und im Update"
     assert "geteilt\\werkbank\\php\\$name" in text and "/einstellungen.ini" in text
-    assert "python, bash, js, php oder flutter?" in text and "$Sprache -eq 'php'" in text
+    assert "python, bash, js, php, flutter oder powershell?" in text and "$Sprache -eq 'php'" in text
 
 
 # --- (8) die Karten für PHP --------------------------------------------------------------------------------------------

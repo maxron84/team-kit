@@ -64,7 +64,8 @@ def test_port_und_befehl_sind_die_des_beraters():
 
 
 def test_der_installer_legt_die_hooks_ab_und_laesst_fremde_stehen(tmp_path):
-    """Die Bash-Bahn wirklich gefahren: werkbank_hooks mit kopiere aus install.sh, einmal frisch, einmal im Update."""
+    """Die Bash-Bahn wirklich gefahren: werkbank_hooks mit kopiere aus install.sh, einmal frisch, einmal im Update.
+    Seit Welle S114 legt sie auch die drei Hooks fuer Windows ab (.ps1), ausser mit --nur-bash."""
     bash = WURZEL / "bash" / "install.sh"
     if not bash.is_file() or sys.platform == "win32":
         pytest.skip("Bash-Bahn des Installers nicht da")
@@ -73,21 +74,28 @@ def test_der_installer_legt_die_hooks_ab_und_laesst_fremde_stehen(tmp_path):
     for kopf in ("\nwerkbank_hooks() {", "\nkopiere() {"):  # oberste Ebene: das Update hat ein eigenes kopiere
         anfang = text.index(kopf) + 1
         teile.append(text[anfang:text.index("\n}\n", anfang) + 3])
-    kit, ziel = tmp_path / "kit", tmp_path / "projekt"
-    (kit / "geteilt" / "werkbank").mkdir(parents=True)
+    kit = tmp_path / "kit"
+    windows = HOOK.parent / "pwsh" / "cline_hook.ps1"
+    (kit / "geteilt" / "werkbank" / "pwsh").mkdir(parents=True)
     (kit / "geteilt" / "werkbank" / "cline_hook.py").write_bytes(HOOK.read_bytes())
-    fremd = ziel / ".clinerules" / "hooks" / "TaskResume"
-    fremd.parent.mkdir(parents=True)
-    fremd.write_text("#!/bin/sh\necho eigener Hook\n", encoding="utf-8")
-    skript = (f'gruen() {{ :; }}\ngelb() {{ printf "%s\\n" "$1"; }}\nKIT="{kit}"\nZIEL="{ziel}"\nFORCE=0\n'
-              f'GESCHRIEBEN=0\nUEBERSPRUNGEN=0\n' + "".join(teile) + "werkbank_hooks\nFORCE=1\nwerkbank_hooks\n")
-    r = subprocess.run(["bash", "-c", skript], check=True, capture_output=True, text=True, encoding="utf-8")
-    assert r.stdout.count("TaskResume liegt schon und ist nicht vom Kit") == 2, r.stdout
-    for name in ("TaskStart", "UserPromptSubmit"):
-        datei = ziel / ".clinerules" / "hooks" / name
-        assert datei.read_bytes() == HOOK.read_bytes(), name
-        assert os.access(datei, os.X_OK), name
-    assert fremd.read_text(encoding="utf-8") == "#!/bin/sh\necho eigener Hook\n"
+    (kit / "geteilt" / "werkbank" / "pwsh" / "cline_hook.ps1").write_bytes(windows.read_bytes())
+    for bahn in ("", "bash"):
+        ziel = tmp_path / f"projekt{bahn}"
+        fremd = ziel / ".clinerules" / "hooks" / "TaskResume"
+        fremd.parent.mkdir(parents=True)
+        fremd.write_text("#!/bin/sh\necho eigener Hook\n", encoding="utf-8")
+        skript = (f'gruen() {{ :; }}\ngelb() {{ printf "%s\\n" "$1"; }}\nKIT="{kit}"\nZIEL="{ziel}"\nFORCE=0\n'
+                  f'GESCHRIEBEN=0\nUEBERSPRUNGEN=0\nNUR_BAHN="{bahn}"\n' + "".join(teile)
+                  + "werkbank_hooks\nFORCE=1\nwerkbank_hooks\n")
+        r = subprocess.run(["bash", "-c", skript], check=True, capture_output=True, text=True, encoding="utf-8")
+        assert r.stdout.count("TaskResume liegt schon und ist nicht vom Kit") == 2, r.stdout
+        for name in ("TaskStart", "UserPromptSubmit"):
+            datei = fremd.with_name(name)
+            assert datei.read_bytes() == HOOK.read_bytes(), name
+            assert os.access(datei, os.X_OK), name
+        assert fremd.read_text(encoding="utf-8") == "#!/bin/sh\necho eigener Hook\n"
+        ps1 = {d.name: d.read_bytes() for d in fremd.parent.glob("*.ps1")}
+        assert ps1 == ({} if bahn else {f"{name}.ps1": windows.read_bytes() for name in EREIGNISSE}), bahn
 
 
 def test_der_hook_ist_im_kit_ausfuehrbar_und_beide_wege_rufen_ihn():

@@ -11,9 +11,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das local kit baut Programme in PowerShell** (`BL-387`; Skizze H, Wellen S110 bis S113). Antworte beim Einrichten
+  auf die Frage nach der Sprache mit `powershell`. Es plant, baut, prüft und behebt darin wie in den anderen Sprachen,
+  schlägt dafür in zwölf Karten nach und findet mit einem eigenen Prüfer Fehler, die PowerShell erst mitten in der
+  Arbeit meldet oder nie. So ein Programm läuft im Terminal, vor allem unter Windows.
+- **Unter Windows fährt der Berater die Läufe selbst, und Cline startet ihn wieder** (`BL-387`; Skizze H, Welle S114),
+  wie unter Linux. Er läuft dort in dem Terminal, in dem du ihn startest; tmux braucht es nicht. Machst du VSCodium zu
+  und wieder auf, startest du ihn einmal selbst. Sein Leittext nennt nur noch Befehle, die es auch in PowerShell gibt.
 - **Die Probe für PowerShell** (`BL-387`; Skizze H, Welle S109). `werkbank.py probe pwsh` gibt dem lokalen Modell
-  zwölf typische Aufgaben und prüft jede. Es löste zehn, acht im ersten Versuch. Als Nächstes lernt das local kit
-  PowerShell als Sprache deines Programms; bis dahin legt es dafür kein Projekt an.
+  zwölf typische Aufgaben und prüft jede. Es löste zehn, acht im ersten Versuch.
 - **Programme für den Browser mit Eingabefeldern, Formularen, Tasten und Uhr** (`BL-715`; Skizze H, Welle S105):
   Bisher konnte das Kit in JavaScript nur Klicks prüfen, und schon ein Feld für eine Zahl hielt den Plan auf. Jetzt
   schreibt, wählt und tippt der Test wie du, und was die Seite im Browser speichert, prüft er auch.
@@ -2035,6 +2041,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der große Selbsttest des Kits unter Windows läuft wieder durch** (`BL-739`): `kit-test.ps1` hielt in seinem letzten
+  Schritt an, weil dort seit Welle S7f alle Rollen lokal arbeiten sollten, ohne dass ein Programm dafür da war.
+- **Ein Kit, das du aus einem Ordner geklont hast, fragt nicht mehr bei einem fremden Repo nach** (`BL-740`):
+  `kit-melden` und `kit-eingang.py` hielten die letzten zwei Namen des Ordners, etwa `repos/team-kit`, für ein Repo auf
+  GitHub. Jetzt gilt dann das Original.
 - **Unter Windows läuft der Selbsttest des local kit bis zum Ende** (`BL-735`; Skizze H, Welle S108): Bisher blieb
   er dort stehen, und dahinter waren Tests rot, die nur Linux kannten.
 - **Unter Windows kommt heil an, was die Prüfer des local kit melden** (`BL-736`; Skizze H, Welle S108): Umlaute in

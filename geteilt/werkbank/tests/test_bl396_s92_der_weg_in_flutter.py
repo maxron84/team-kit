@@ -930,7 +930,7 @@ def test_der_installer_fragt_nach_flutter():
     if not sh.is_file():
         pytest.skip("install.sh liegt nur im Kit")
     text = sh.read_text(encoding="utf-8")
-    assert "python, bash, js, php oder flutter?" in text and "dart*|flutter*) printf 'flutter' ;;" in text
+    assert "python, bash, js, php, flutter oder powershell?" in text and "dart*|flutter*) printf 'flutter' ;;" in text
     assert "Dart mit Flutter unter ${PRODUKTIVCODE}" in text and "werkbank.py app." in text
     assert 'if [ "$LOKAL" -eq 1 ] && [ "${SPRACHE:-}" = "flutter" ]; then stack_klein=""; fi' in text, (
         "der Hinweis zu lib/ und test/ gilt nur im großen Kit")
@@ -946,7 +946,7 @@ def test_die_pwsh_fassung_kennt_flutter():
     assert text.count("Werkbank-Gitignore\n        Werkbank-Flutter\n") == 1, "im Update, nach der .gitignore"
     assert "    Werkbank-Gitignore\n    Werkbank-Flutter\n}" in text, "frisch, nach der .gitignore"
     assert "$_ -like 'dart*' -or $_ -like 'flutter*'" in text and "team/werkbank/flutterprojekt.py" in text
-    assert "python, bash, js, php oder flutter?" in text and "$Sprache -eq 'flutter'" in text
+    assert "python, bash, js, php, flutter oder powershell?" in text and "$Sprache -eq 'flutter'" in text
     schluss = text[text.index("Weiter mit dem Berater"):]
     assert schluss.index("werkbank.py android") < schluss.index("\n} else {\n"), "nur im local kit"
 

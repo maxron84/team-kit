@@ -19,6 +19,7 @@ import dienstfelder
 import frank
 import jsteile
 import phpteile
+import pwshteile
 import dartteile
 import lmrest
 import lmsteuerung
@@ -311,6 +312,20 @@ SPRACHFAKTEN = {
         # Ebendort: Marv las die Antwort false aus der alten Klasse in die neue hinein („verschluckt Schreibfehler“).
         "SharedPreferencesAsync: setString, setBool und die anderen liefern kein bool; scheitert das Speichern, werfen "
         "sie. true oder false liefert nur die alte Klasse SharedPreferences."),
+    "pwsh": (  # Welle S110 (Kit-BL-387)
+        "Wird ein [int] beim Rechnen größer als 2147483647, ist das Ergebnis ein [double]; es läuft nicht um. Steht [int] "
+        "vor der Variable oder dem Parameter, wirft die Zuweisung einen Fehler.",
+        "Ein Parameter mit [int] macht aus Text ohne Fehler eine Zahl: aus \"\" 0, aus \"2.5\" 2, aus \"2,5\" 25; bei "
+        "\"abc\" wirft er.",
+        "Eine Liste mit einem Eintrag kommt aus einer Funktion oder einem Rohr als einzelner Wert zurück, eine leere als "
+        "$null; in @(…) ist beides wieder eine Liste.",
+        "Mit Set-StrictMode wirft ein Index hinter dem Ende einer Liste, .Count auf $null und eine Variable, die es nicht "
+        "gibt; $tabelle['x'] ohne den Schlüssel x ergibt $null, $tabelle.x wirft.",
+        "-eq, -contains, -match und die Schlüssel einer Hashtable unterscheiden groß und klein nicht, -ceq, -ccontains und "
+        "-cmatch schon.",
+        "'10' -lt '9' ist wahr: Steht links ein Text, vergleicht PowerShell Texte. Sort-Object ordnet Texte wie '10' und "
+        "'9' ebenso.",
+        "[int]2.5 und [Math]::Round(2.5) ergeben 2: Bei genau der Hälfte rundet .NET zur geraden Zahl."),
 }
 GEGENPROBE_DENKSTUFE = "medium"
 _GILT = re.compile(r"^[*_`\s]*GILT( NICHT)?[*_`]*\s*:(?:[*_`]+(?=\s))?\s*(\S.*)$", re.MULTILINE)
@@ -503,8 +518,9 @@ def alte_inhalte(wurzel, von, pfade):
 def _knoten(pfad, inhalt):
     """Die Funktionen und Klassen oberster Ebene einer Datei als (Name, erste Zeile, letzte Zeile), Zeilen ab 1, mit
     Dekoratoren; in Bash (Welle S8c1) die Funktionen nach bashteile. Leer, wenn sich die Datei nicht lesen lässt."""
-    if pfad.endswith((".sh", ".js", ".php", ".dart")):  # Welle S75c (Kit-BL-395): JavaScript; S84a: PHP; S92: Dart
-        modul = {".js": jsteile, ".php": phpteile, ".dart": dartteile}.get(Path(pfad).suffix, bashteile)
+    # Welle S75c (Kit-BL-395): JavaScript; S84a: PHP; S92: Dart; S110: PowerShell
+    if pfad.endswith((".sh", ".js", ".php", ".dart", ".ps1")):
+        modul = {".js": jsteile, ".php": phpteile, ".dart": dartteile, ".ps1": pwshteile}.get(Path(pfad).suffix, bashteile)
         try:
             alle = modul.teile(inhalt)
         except modul.TeilFalsch:

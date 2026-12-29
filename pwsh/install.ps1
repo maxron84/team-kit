@@ -489,12 +489,17 @@ function Setze-Werte {
         $script:Werte['{{KONFIG}}']  = 'team.config.ps1'
         $script:Werte['{{LIB}}']     = 'team/lib.psm1'
         $script:Werte['{{REDTEAM}}'] = 'team/redteam.ps1'
+        # Kit-BL-387 (Welle S114): der Ordner zum Ausprobieren und das Ende einer Zeile, das den Exit zeigt
+        $script:Werte['{{TEMP}}']    = '$env:TEMP'
+        $script:Werte['{{ENDE}}']    = '; "Exit $LASTEXITCODE"'
     } else {
         $script:Werte['{{RUF}}']     = './'
         $script:Werte['{{ENDUNG}}']  = '.sh'
         $script:Werte['{{KONFIG}}']  = 'team.config.sh'
         $script:Werte['{{LIB}}']     = 'team/lib.sh'
         $script:Werte['{{REDTEAM}}'] = 'team/redteam.sh'
+        $script:Werte['{{TEMP}}']    = '/tmp'
+        $script:Werte['{{ENDE}}']    = '; echo "Exit $?"'
     }
 }
 
@@ -1438,6 +1443,10 @@ function Kopiere-Werkbank {
     foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\flutter') -File -ErrorAction SilentlyContinue)) {
         Kopiere $f.FullName "team/werkbank/flutter/$($f.Name)" -Immer:$Immer
     }
+    # Welle S113 (Kit-BL-387): der Pruefer fuer PowerShell und die Bruecke dorthin; Werkbank-Pwsh legt sie ins Projekt.
+    foreach ($f in (Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\pwsh') -File -ErrorAction SilentlyContinue)) {
+        Kopiere $f.FullName "team/werkbank/pwsh/$($f.Name)" -Immer:$Immer
+    }
     $anzahl = @(Get-ChildItem (Join-Path $KIT 'geteilt\werkbank\tests') -Filter 'test_*.py' -File).Count
     Gruen "  [ok] team/werkbank/ — die Werkbank des local kit, $anzahl Testdateien"
 }
@@ -1473,23 +1482,47 @@ function Werkbank-Berater {
     Gruen "  [ok] .clinerules/consultant.md (das Briefing des Beraters fuer Cline)"
 }
 
+function Werkbank-Hooks {
+    # Hooks fuer Cline (Welle S114, Kit-BL-387; Gegenstueck zu werkbank_hooks in install.sh). Laeuft der Berater
+    # nicht, tippt der Hook seinen Befehl in das Terminal, in dem er zuletzt lief; geht das nicht, haelt Cline die
+    # Nachricht an. Cline ruft unter Windows .clinerules\hooks\<Ereignis>.ps1, unter Linux die ausfuehrbare Datei ohne
+    # Endung: Die legt nur ab, wer sie ausfuehrbar machen kann. Eine fremde Datei dieses Namens bleibt unangetastet.
+    foreach ($name in @('TaskStart', 'TaskResume', 'UserPromptSubmit')) {
+        $paare = [ordered]@{ "$name.ps1" = 'pwsh\cline_hook.ps1' }
+        if (-not $IsWindows) { $paare[$name] = 'cline_hook.py' }
+        foreach ($datei in $paare.Keys) {
+            $rel = ".clinerules/hooks/$datei"
+            $da = Join-Path $Ziel $rel
+            if ((Test-Path -LiteralPath $da) -and
+                -not (Select-String -LiteralPath $da -SimpleMatch 'Kit-BL-446' -Quiet)) {
+                Gelb "  - $rel liegt schon und ist nicht vom Kit — unangetastet."
+                continue
+            }
+            Kopiere (Join-Path $KIT "geteilt\werkbank\$($paare[$datei])") $rel -Immer:$Update
+            if ($datei -eq $name) { & chmod 755 $da }
+        }
+    }
+    Gruen "  [ok] .clinerules/hooks/ (laeuft der Berater nicht, startet Cline ihn in seinem Terminal wieder)"
+}
+
 function Sprache-Aus([string]$Wert) {
     # Welle S75a (Kit-BL-395): die Sprache des Produkts aus der Antwort: bash, js (auch javascript), php, flutter
-    # (auch dart) oder python; leer, wenn das Kit sie nicht kennt (Kit-BL-701, siehe install.sh)
+    # (auch dart), pwsh (auch powershell) oder python; leer, wenn das Kit sie nicht kennt (Kit-BL-701, siehe install.sh)
     switch ($Wert.Trim().ToLower()) {
         { $_ -like 'bash*' -or $_ -in 'sh', 'shell' } { return 'bash' }
         { $_ -eq 'js' -or $_ -like 'javascript*' -or $_ -like 'html*' -or $_ -eq 'css' } { return 'js' }
         { $_ -like 'php*' } { return 'php' }  # Welle S84a (Kit-BL-582)
         { $_ -like 'dart*' -or $_ -like 'flutter*' } { return 'flutter' }  # Welle S92 (Kit-BL-396)
+        { $_ -like 'pwsh*' -or $_ -like 'powershell*' -or $_ -eq 'ps1' } { return 'pwsh' }  # Welle S113 (Kit-BL-387)
         { $_ -in '', 'py' -or $_ -like 'python*' } { return 'python' }
         default { return '' }
     }
 }
 function Sprache-Klaeren([string]$Wert) {
-    # Welle S99 (Kit-BL-701): Bis dahin wurde aus einer unbekannten Sprache still Python, auch aus powershell. Jetzt
-    # fragt der Installer noch einmal; ohne Mensch endet er mit Exit 2.
+    # Welle S99 (Kit-BL-701): Bis dahin wurde aus einer unbekannten Sprache still Python. Jetzt fragt der Installer
+    # noch einmal; ohne Mensch endet er mit Exit 2.
     while (-not ($kennt = Sprache-Aus $Wert)) {
-        Gelb "  [!] `"$Wert`" baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP und Flutter (Dart)."
+        Gelb "  [!] `"$Wert`" baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP, Flutter (Dart) und PowerShell."
         if (-not $Interaktiv) { exit 2 }
         $Wert = Read-Host "  Sprache [python]"
     }
@@ -1583,6 +1616,21 @@ function Werkbank-Flutter {
     if (-not $py) { return }
     Push-Location -LiteralPath $Ziel
     try { & $py -X utf8 'team/werkbank/flutterprojekt.py' } finally { Pop-Location }
+}
+
+function Werkbank-Pwsh {
+    # Welle S113 (Kit-BL-387): ein Projekt in PowerShell (stack = "pwsh") bekommt die Bruecke von pytest zu PowerShell
+    # unter dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab). PowerShell 7 ist da: Dieser Installer
+    # laeuft darin.
+    $toml = Join-Path $Ziel 'werkbank.toml'
+    if (-not (Test-Path -LiteralPath $toml)) { return }
+    if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"pwsh"' -Quiet)) { return }
+    $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
+    New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
+    foreach ($name in @('pwshbruecke.py', 'pwshbruecke.ps1')) {
+        Kopiere (Join-Path $KIT "geteilt\werkbank\pwsh\$name") "$tests/$name" -Immer:$Update
+    }
+    Gruen "  [ok] $tests/pwshbruecke.py und pwshbruecke.ps1 — die Bruecke von pytest zu PowerShell"
 }
 
 function Werkbank-Datenbank {
@@ -2031,7 +2079,9 @@ if ($Update) {
         Werkbank-Toml
         Werkbank-Js
         Werkbank-Php
+        Werkbank-Pwsh
         Werkbank-Berater
+        Werkbank-Hooks
         Werkbank-Gitignore
         Werkbank-Flutter
         # Das Update fasst die Konfiguration nicht an — die Zeilen nennt es nur.
@@ -2713,10 +2763,11 @@ if ($Lokal -and $Interaktiv) {
                        "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberflaeche",
                        "   im Browser.")
     $Zweck = Frage 'ZWECK' 'Zweck' ''
-    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python, bash, js, php oder flutter?",
+    Lokal-Erklaerung @("2. In welcher Sprache schreibt das Team dein Programm: python, bash, js, php, flutter oder powershell?",
                        "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein.",
                        "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein.",
-                       "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein.")
+                       "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein.",
+                       "   powershell heisst: ein Programm fuer das Terminal, vor allem unter Windows; PowerShell 7 muss da sein.")
     $Sprache = Sprache-Klaeren (Frage 'SPRACHE' 'Sprache' 'python')
     $techVorgabe = "Python 3 unter $Produktivcode, Tests mit pytest"
     if ($Sprache -eq 'bash') { $techVorgabe = "Bash 5 unter $Produktivcode, Tests mit pytest" }
@@ -2729,11 +2780,15 @@ if ($Lokal -and $Interaktiv) {
     if ($Sprache -eq 'flutter') {  # Welle S92 (Kit-BL-396)
         $techVorgabe = "Dart mit Flutter unter $Produktivcode, eine App für Android und den Browser, Tests mit pytest über die Brücke zu Flutter"
     }
+    if ($Sprache -eq 'pwsh') {  # Welle S113 (Kit-BL-387)
+        $techVorgabe = "PowerShell 7 unter $Produktivcode, ein Programm im Terminal, Tests mit pytest über die Brücke zu PowerShell"
+    }
     Lokal-Erklaerung @("3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:",
                        "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest",
                        "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest",
                        "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest",
-                       "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest")
+                       "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest",
+                       "   PowerShell 7 unter src/, ruft git auf, Tests mit pytest")
 } elseif ($Lokal) {
     $Zweck = Frage 'ZWECK' 'Zweck' ''
     $Sprache = Sprache-Klaeren (Frage 'SPRACHE' 'Sprache' 'python')
@@ -2994,6 +3049,7 @@ if ($Lokal) {
     }
     Werkbank-Js
     Werkbank-Php
+    Werkbank-Pwsh
     if ($Zweck) {  # Kit-BL-531: der Zweck aus dem Interview, nur wo die Vorlage ihr TODO noch hat
         $zweckTodo = 'TODO: in AGENTS.md nachtragen — ein Satz, wofür es das Projekt gibt'
         $zweckZeile = $Zweck.Replace('|', '/').Trim()
@@ -3002,6 +3058,7 @@ if ($Lokal) {
         }
     }
     Werkbank-Berater
+    Werkbank-Hooks
 }
 
 # ----------------------------------------------------------------- .gitignore

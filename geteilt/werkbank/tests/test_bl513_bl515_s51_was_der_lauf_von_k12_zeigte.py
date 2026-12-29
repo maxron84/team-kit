@@ -12,6 +12,7 @@ verlangte genau diese Meldung im Code.
 (2) Kit-BL-514: Nach 30 Minuten ohne Anfrage und ohne Lauf endet der Berater von selbst, wie mit Strg+C.
 (3) Kit-BL-515: Ein Zitat in einem Satz, der sagt, dass der Text wegfällt, verlangt der Wortlaut-Abgleich nicht.
 """
+import sys
 import threading
 import time
 from pathlib import Path
@@ -174,6 +175,8 @@ def lokal(tmp_path, sitzung, monkeypatch, kaefig_attrappe):  # noqa: F811 (sitzu
 
 def test_im_leerlauf_endet_er_wie_mit_strg_c_und_sagt_es(tmp_path, lokal, monkeypatch):
     monkeypatch.setenv("TMUX", "/tmp/tmux-1000/default,1,0")  # Welle S59: in tmux stimmt das Versprechen; ohne s. S59
+    if sys.platform == "win32":  # dort in dem Terminal, das der Berater sich gemerkt hat (Welle S114, ihre Tests)
+        monkeypatch.setattr(consultant, "cline_startet_ihn", lambda wurzel: True)
 
     def leerlauf():
         raise consultant.Leerlauf("30 Minuten ohne Anfrage")

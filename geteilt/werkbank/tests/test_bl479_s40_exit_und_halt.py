@@ -7,8 +7,6 @@ noch einmal fahren können; am selben Tag lief plan so fünfmal (Kit-BL-475).
 Seit Welle S72 (Kit-BL-571) gilt die Freigabe A nach einem Halt weiter, bis derselbe Befehl dreimal hintereinander
 anhielt; der Owner am 2026-12-22: „das reicht wenn ich einmal A wähle für JA.“ Die Tests hier prüfen die Grenze.
 """
-import sys
-
 import pytest
 
 import aushaertung
@@ -16,7 +14,6 @@ import consultant
 import stand
 
 PLAN = "plans/team-kaskade-7-probe.md"
-NUR_LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 
 
 @pytest.mark.parametrize("art, code, normal, teil", [
@@ -73,7 +70,6 @@ def _mensch(*texte):
     return nachrichten
 
 
-@NUR_LINUX
 def test_nach_einem_halt_faehrt_derselbe_befehl_erst_nach_einer_neuen_antwort(git_repo, monkeypatch):
     zeile = "exit 44" + aushaertung.ENDE["bash"]
     fahrer = consultant.Fahrer(git_repo)
@@ -85,7 +81,7 @@ def test_nach_einem_halt_faehrt_derselbe_befehl_erst_nach_einer_neuen_antwort(gi
         assert fahrer.letzter == {"zeile": zeile, "code": 44, "eingabe": (2, "A"), "halt": True, "halte": halte}
     ok, text = fahrer.annehmen()
     assert not ok and text.startswith("Derselbe Befehl hielt eben an (Exit 44), zum 3. Mal") and "Kit-BL-479" in text
-    andere = "true" + aushaertung.ENDE["bash"]
+    andere = "exit 0" + aushaertung.ENDE["bash"]
     monkeypatch.setattr(fahrer, "lage", lambda: _lage(andere))
     assert fahrer.annehmen()[0] is True, "ein anderer Befehl läuft mit derselben Freigabe A"
     fahrer.laeuft, fahrer.auftrag = False, None
@@ -94,7 +90,6 @@ def test_nach_einem_halt_faehrt_derselbe_befehl_erst_nach_einer_neuen_antwort(gi
     assert fahrer.annehmen()[0] is True, "nach seiner neuen Antwort fährt derselbe Befehl wieder"
 
 
-@NUR_LINUX
 def test_im_normalen_gang_haelt_nichts(git_repo, monkeypatch):
     zeile = "exit 0" + aushaertung.ENDE["bash"]
     fahrer = consultant.Fahrer(git_repo)

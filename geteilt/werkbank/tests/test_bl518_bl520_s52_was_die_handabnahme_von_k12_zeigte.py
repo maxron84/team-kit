@@ -14,7 +14,6 @@ auf 19, und das Kit fuhr den Plan von Kaskade 13, der eben angehalten hatte, ohn
 """
 import json
 import re
-import sys
 from pathlib import Path
 
 import pytest
@@ -37,7 +36,6 @@ def _programm_mit_modell(monkeypatch):
     monkeypatch.setattr(lmzeiten, "programm_nutzt_modell", lambda wurzel: True)
 
 WURZEL = Path(__file__).resolve().parents[3]
-LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 BERICHT = "B:\n$ bash prog.sh probe\nprog: kein Aufruf an LM Studio kam durch"
 
 
@@ -61,10 +59,9 @@ def test_die_erinnerung_sagt_wie_lm_studio_vor_dem_start_war():
     assert consultant.lm_studio_noch(None, "x") is None
 
 
-@LINUX
 def test_der_volle_hinweis_geht_einmal_die_erinnerung_bis_zum_naechsten_lauf(git_repo, monkeypatch):
     fahrer = consultant.Fahrer(git_repo)
-    monkeypatch.setattr(fahrer, "lage", lambda: _lage("true" + aushaertung.ENDE["bash"]))
+    monkeypatch.setattr(fahrer, "lage", lambda: _lage("exit 0" + aushaertung.ENDE["bash"]))
     fahrer.vorher_merken(consultant.OHNE_MODELL, "noch")
     assert fahrer.vorher_abholen() is None, "erst, wenn der volle Hinweis zugestellt ist"
     assert fahrer.hinweise_abholen() == [consultant.OHNE_MODELL]
@@ -74,12 +71,11 @@ def test_der_volle_hinweis_geht_einmal_die_erinnerung_bis_zum_naechsten_lauf(git
     assert fahrer.vorher is None and fahrer.vorher_abholen() is None, "der nächste Lauf nimmt sie weg"
 
 
-@LINUX
 def test_jede_anfrage_bis_zum_naechsten_lauf_traegt_die_erinnerung(git_repo, lm_studio,  # noqa: F811
                                                                     monkeypatch):
     monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     fahrer = consultant.Fahrer(git_repo)
-    monkeypatch.setattr(fahrer, "lage", lambda: _lage("true" + aushaertung.ENDE["bash"]))
+    monkeypatch.setattr(fahrer, "lage", lambda: _lage("exit 0" + aushaertung.ENDE["bash"]))
     noch = consultant.lm_studio_noch({"server_aus": True}, "18.12. um 22:22")
     fahrer.vorher_merken(consultant.LM_STUDIO_AUS, noch)
     server = consultant.starte(lm_studio, None, port=0, wurzel=git_repo)
@@ -197,7 +193,6 @@ def test_die_bitte_um_verdichtung_und_die_verdichtung_aendern_die_eingabe_nicht(
     assert fahrer.eingabe == (len(anders) - 1, "Was ist los?")
 
 
-@LINUX
 def test_nach_einer_verdichtung_faehrt_derselbe_befehl_erst_nach_einer_neuen_antwort(git_repo, monkeypatch):
     zeile = "exit 46" + aushaertung.ENDE["bash"]
     fahrer = consultant.Fahrer(git_repo)

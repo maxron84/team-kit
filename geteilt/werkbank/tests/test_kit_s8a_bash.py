@@ -57,8 +57,8 @@ def test_stack_nimmt_python_ausdruecklich_und_bash(tmp_path):
         _toml(tmp_path, wert)
         assert wege.stack(tmp_path) == wert
     _toml(tmp_path, "ruby")
-    # js seit Welle S75a, php seit S84a, flutter als Sprache mit eigener Brücke seit S92
-    with pytest.raises(wege.WegFalsch, match="erlaubt sind python, bash, js, php, flutter, dart"):
+    # js seit Welle S75a, php seit S84a, flutter als Sprache mit eigener Brücke seit S92, pwsh seit S110
+    with pytest.raises(wege.WegFalsch, match="erlaubt sind python, bash, js, php, flutter, pwsh, dart"):
         wege.stack(tmp_path)
 
 

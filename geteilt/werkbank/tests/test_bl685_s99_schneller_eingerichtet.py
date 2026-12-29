@@ -68,7 +68,7 @@ def maschine(monkeypatch):
 
     def finden(sprache):
         which = conftest._ohne_fremde_werkzeuge(sprache, which=lambda cmd, *_, **__: f"/usr/bin/{cmd}")
-        da = {p for p in ("flutter", "dart", "node", "php", "mariadbd", "bash", "git") if which(p)}
+        da = {p for p in ("flutter", "dart", "node", "php", "mariadbd", "pwsh", "bash", "git") if which(p)}
         return da, os.environ.get("KIT_FREMDES_FLUTTER")
     return finden
 
@@ -79,9 +79,9 @@ FREMD = str(Path("/opt/flutter"))
 @pytest.mark.parametrize("sprache, da, fremd", [
     ("python", {"bash", "git"}, FREMD), ("bash", {"bash", "git"}, FREMD),
     ("js", {"node", "bash", "git"}, FREMD), ("php", {"php", "mariadbd", "bash", "git"}, FREMD),
-    ("flutter", {"flutter", "dart", "bash", "git"}, None),
-    ("", {"flutter", "dart", "node", "php", "mariadbd", "bash", "git"}, None),
-    ("cobol", {"flutter", "dart", "node", "php", "mariadbd", "bash", "git"}, None)])
+    ("flutter", {"flutter", "dart", "bash", "git"}, None), ("pwsh", {"pwsh", "bash", "git"}, FREMD),
+    ("", {"flutter", "dart", "node", "php", "mariadbd", "pwsh", "bash", "git"}, None),
+    ("cobol", {"flutter", "dart", "node", "php", "mariadbd", "pwsh", "bash", "git"}, None)])
 def test_den_tests_fehlt_was_das_projekt_nicht_braucht(maschine, sprache, da, fremd):
     assert maschine(sprache) == (da, fremd)
 
@@ -125,7 +125,7 @@ def test_der_installer_nennt_den_tests_die_sprache(tmp_path, toml, sprache):
 @pytest.mark.parametrize("antwort, sprache", [
     ("Python", "python"), ("python3", "python"), ("", "python"), ("Bash 5", "bash"), ("shell", "bash"), ("JS", "js"),
     ("JavaScript", "js"), ("html", "js"), ("PHP 8", "php"), ("Dart", "flutter"), ("Flutter", "flutter"),
-    ("TypeScript", ""), ("fluter", ""), ("PowerShell", ""), ("Java", "")])
+    ("TypeScript", ""), ("fluter", ""), ("PowerShell", "pwsh"), ("Java", "")])
 def test_welche_sprache_gemeint_ist(antwort, sprache):
     code, aus = _lauf("bash", "-c", _funktionen("sprache_aus") + 'sprache_aus "$1"', "bash", antwort)
     assert code == 0 and aus == sprache
@@ -135,10 +135,11 @@ def test_welche_sprache_gemeint_ist(antwort, sprache):
 def test_eine_unbekannte_sprache_fragt_er_noch_einmal():
     rumpf = ("gelb() { echo \"$*\"; }\n" + _funktionen("sprache_aus", "sprache_klaeren")
              + 'SPRACHE="$1"; sprache_klaeren; echo "gilt: $SPRACHE"')
-    code, aus = _lauf("bash", "-c", "set -euo pipefail\nINTERAKTIV=1\n" + rumpf, "bash", "PowerShell",
+    code, aus = _lauf("bash", "-c", "set -euo pipefail\nINTERAKTIV=1\n" + rumpf, "bash", "Java",
                       input="cobol\nFlutter\n")
     assert code == 0 and aus.endswith("gilt: flutter\n"), aus
-    assert "„PowerShell“ baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP und Flutter" in aus
+    assert ("„Java“ baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP, Flutter (Dart) und PowerShell."
+            in aus)
     code, aus = _lauf("bash", "-c", "set -euo pipefail\nINTERAKTIV=1\n" + rumpf, "bash", "Rust", input="")
     assert code == 0 and aus.endswith("gilt: python\n"), "am Ende der Eingabe die Vorgabe, keine Schleife: " + aus
     code, aus = _lauf("bash", "-c", "set -euo pipefail\nINTERAKTIV=0\n" + rumpf, "bash", "Rust")

@@ -67,7 +67,7 @@ DER RUECKKANAL ALS PFLICHT (Skizze H, Welle S6)
                                                 daliegen, je Zeile. Das Update
                                                 nennt sie nur (Kit-BL-700)
     --test-ordner T bei pruefen, sichern, schreiben und weggefallen: wo die
-    Bruecke zu Node, PHP oder Flutter liegt (Vorgabe tests/)
+    Bruecke zu Node, PHP, Flutter oder PowerShell liegt (Vorgabe tests/)
     schreiben --ergaenzen                       nur dazu, was in der Liste
                                                 fehlt (ein zweiter Lauf der
                                                 Einrichtung ueberspringt, was
@@ -99,9 +99,9 @@ for _strom in (sys.stdout, sys.stderr):
 LISTE = os.path.join("team", ".kit-stand")
 
 
-# Die Hooks fuer Cline (Welle S26) legt der Installer unter drei Namen ab; eine Datei dieses Namens, die nicht vom Kit
-# ist, bleibt unangetastet und gehoert nicht in die Liste.
-HOOKS = ("TaskStart", "TaskResume", "UserPromptSubmit")
+# Die Hooks fuer Cline (Welle S26) legt der Installer unter drei Namen ab, fuer Windows mit der Endung .ps1 (Welle S114);
+# eine Datei dieses Namens, die nicht vom Kit ist, bleibt unangetastet und gehoert nicht in die Liste.
+HOOKS = ("TaskStart", "TaskResume", "UserPromptSubmit", "TaskStart.ps1", "TaskResume.ps1", "UserPromptSubmit.ps1")
 HOOK_MARKE = "Kit-BL-446"
 
 
@@ -145,13 +145,14 @@ def kit_dateien(kit, ziel, test_ordner=None):
             ("geteilt/werkbank/pytest_plugin", "*.py", "team/werkbank/pytest_plugin"),
             ("geteilt/werkbank/js", "*", "team/werkbank/js"),
             ("geteilt/werkbank/php", "*", "team/werkbank/php"),
-            ("geteilt/werkbank/flutter", "*", "team/werkbank/flutter")):
+            ("geteilt/werkbank/flutter", "*", "team/werkbank/flutter"),
+            ("geteilt/werkbank/pwsh", "*", "team/werkbank/pwsh")):
         for f in glob.glob(os.path.join(kit, ordner, muster)):
             if os.path.isfile(f):
                 paare.append(f"{ziel_ordner}/{os.path.basename(f)}")
     # Die Bruecken legt der Installer unter den Testordner, jede nur in einem Projekt ihrer Sprache.
     tests = (test_ordner or "tests").strip().replace("\\", "/").rstrip("/") or "tests"
-    for muster in ("js/jsbruecke.*", "php/phpbruecke.*", "flutter/flutterbruecke*"):
+    for muster in ("js/jsbruecke.*", "php/phpbruecke.*", "flutter/flutterbruecke*", "pwsh/pwshbruecke.*"):
         for f in glob.glob(os.path.join(kit, "geteilt", "werkbank", *muster.split("/"))):
             paare.append(f"{tests}/{os.path.basename(f)}")
     paare += [f".clinerules/hooks/{name}" for name in HOOKS

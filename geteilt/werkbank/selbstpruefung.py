@@ -15,6 +15,7 @@ import jsteile
 import kitpfade
 import nachzug
 import phpteile
+import pwshteile
 import wege
 
 SCHNITTSTELLE = "## Schnittstelle"
@@ -386,6 +387,8 @@ def _zeichenketten(code, sprache="python"):
         return phpteile.zeichenketten(code)
     if sprache == "flutter":  # Welle S92 (Kit-BL-396)
         return dartteile.zeichenketten(code)
+    if sprache == "pwsh":  # Welle S110 (Kit-BL-387)
+        return pwshteile.zeichenketten(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -414,6 +417,8 @@ def muster(code, sprache="python"):
         return phpteile.muster(code)
     if sprache == "flutter":  # Welle S92 (Kit-BL-396): ein Wert in '… $x …' und '… ${…} …' als <>
         return dartteile.muster(code)
+    if sprache == "pwsh":  # Welle S110 (Kit-BL-387): ein Wert in "… $x …", "… $($x.y) …" und {0} als <>
+        return pwshteile.muster(code)
     try:
         baum = ast.parse(textwrap.dedent(code))
     except SyntaxError:
@@ -681,15 +686,15 @@ def _vorlagen_einsetzen(ort, stufen):
         # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python; seit Welle S75a (Kit-BL-395)
         # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes; seit Welle S84a
         # (Kit-BL-582) eine Datei in PHP nach phpteile (eine Seite in PHP als Ganzes); seit Welle S92 (Kit-BL-396) eine
-        # in Dart nach dartteile
+        # in Dart nach dartteile, seit Welle S110 (Kit-BL-387) eine in PowerShell nach pwshteile (ein Programm als Ganzes)
         setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen, ".php": phpteile.einsetzen,
-                  ".dart": dartteile.einsetzen}.get(pfad.suffix, einsetzen)
+                  ".dart": dartteile.einsetzen, ".ps1": pwshteile.einsetzen}.get(pfad.suffix, einsetzen)
         if pfad.suffix in {e for ganze in wege.GANZE.values() for e in ganze}:
             setzen = _ganz
         try:
             text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
         except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch,
-                phpteile.TeilFalsch, dartteile.TeilFalsch) as fehler:
+                phpteile.TeilFalsch, dartteile.TeilFalsch, pwshteile.TeilFalsch) as fehler:
             return f"{datei}: Vorlage nicht einsetzbar: {fehler}"
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(text, encoding="utf-8", newline="\n")

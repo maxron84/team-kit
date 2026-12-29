@@ -245,6 +245,24 @@ def test_der_weg_einer_meldung_beginnt_mit_dem_eingang():
     assert text.index("Eingang sichten") < text.index("Sie kommt als PR an")
 
 
+# --- BL-740: aus welchem Repo das Kit stammt -------------------------------------
+
+@pytest.mark.parametrize("ursprung, repo", [
+    ("https://github.com/o/r.git", "o/r"), ("https://github.com/o/r/", "o/r"),
+    ("https://name@github.com/o/r", "o/r"), ("ssh://git@github.com:22/o/r.git", "o/r"),
+    ("git@github.com:o/r.git", "o/r"), ("github-arbeit:o/r.git", "o/r"),
+    ("C:\\Users\\x\\repos\\team-kit", None), ("C:/Users/x/repos/team-kit", None),
+    ("/home/x/repos/team-kit", None), ("file:///home/x/repos/team-kit", None),
+    ("../repos/team-kit", None), ("", None)])
+def test_ein_ordner_als_ursprung_ist_kein_repo_auf_github(ursprung, repo, monkeypatch):
+    """Beim Nachweis unter Windows lag das Kit als Klon eines Ordners da, und
+    der Eingang fragte GitHub nach `repos/team-kit` (BL-740)."""
+    modul = _modul(kit_pfad("tools", "kit_meldung.py"), "kit_meldung_bl740")
+    monkeypatch.setattr(modul, "_git", lambda *_: ursprung + "\n" if ursprung else "")
+    assert modul.kit_repo_ermitteln("kit") == (repo or modul.KIT_REPO_DEFAULT)
+    assert modul.kit_repo_ermitteln("kit", "vor/gabe") == "vor/gabe"
+
+
 # --- BL-357: die Feldspanne ------------------------------------------------------
 
 def _feld_spanne():

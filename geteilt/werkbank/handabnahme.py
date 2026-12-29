@@ -33,6 +33,7 @@ from pathlib import Path
 import datenbank
 import kitpfade
 import lmzeiten
+import pwshteile
 import wege
 
 EXIT_OK = 0
@@ -48,6 +49,7 @@ SCHNITTSTELLE_ZEILEN = 60
 BEFEHL_ZEICHEN = 120
 TESTWERK = (("mktemp", "ein Ordner aus mktemp"), ("bash -c", "bash -c"), ("tests/", "der Testordner"),
             ("/tmp/", "ein Ordner unter /tmp"), ("PATH=", "ein eigenes PATH"), ("export ", "export"),
+            ("$env:", "eine Umgebungsvariable"),  # Welle S114 (Kit-BL-387): dasselbe in PowerShell
             ("attrappe", "eine Attrappe"))
 GEPRUEFT = ("A", "B", "?")  # deckt die Kaskaden bis zu ihr; C (später) nicht
 ANTWORTEN = ("**A** — passt, alles wie beschrieben.",
@@ -69,7 +71,7 @@ ALLES = ("Seine Antwort ist alles, was er dir seit der Vorlage dazu schreibt: Sa
          "Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz (Kit-BL-510).")
 # Welle S50 (Kit-BL-511): Schritt 1 rief ein Skript mit ./ auf, das nicht ausführbar ist; der Mensch sah „Permission
 # denied“, und die Prüfung der Schritte hatte gesagt, sie passten.
-SO_STARTEN = {".sh": "bash", ".py": kitpfade.PYTHON}
+SO_STARTEN = {".sh": "bash", ".py": kitpfade.PYTHON, ".ps1": "pwsh"}  # Welle S110 (Kit-BL-387): PowerShell
 # Welle S75d (Kit-BL-395): Ein Programm in JavaScript ist eine Seite im Browser. Ihre Module lädt der Browser nur über
 # einen Server; per Doppelklick (file://) bliebe die Seite leer.
 SEITE = ("   Das Programm ist eine Seite im Browser (Stack js). Schritt 1 startet im Ordner des Projekts den kleinen "
@@ -134,6 +136,22 @@ SEITE_FLUTTER = ("   Das Programm ist eine App in Flutter. Schritt 1 startet sie
                  "nicht selbst.")
 
 
+# Welle S111 (Kit-BL-387): Ein Programm in PowerShell startet mit pwsh und seiner Datei, aus jedem Terminal. Liegt noch
+# keins da, ruft ein Befehl in einer Zeile die Funktion auf, die die Kaskade gebaut hat; mit " außen und ' innen kommt er
+# in PowerShell, in der Eingabeaufforderung und in Bash gleich an.
+PROGRAMM_PWSH = ("   Das Programm ist ein Skript in PowerShell. Schritt 1 startet es im Ordner des Projekts: {start}. Fragt "
+                 "es dabei etwas, ist jeder weitere Schritt, was der Mensch eintippt, in einem Satz, und was er dann "
+                 "sehen soll; dafür braucht es keinen Codeblock. Angaben hinter der Datei (-Name Wert) stehen nur da, "
+                 "wenn die Schnittstelle sie nennt. Speichert das Programm etwas, ist ein Schritt der Neustart: beenden, "
+                 "denselben Befehl noch einmal, und alles ist noch da. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
+FUNKTION_PWSH = ("   Ein Programm zum Starten gibt es noch nicht (direkt unter {ordner}/ liegt keins). Je Schritt ruft "
+                 "darum ein Befehl im Ordner des Projekts eine Funktion auf, die die Kaskade gebaut hat, etwa "
+                 "pwsh -NoProfile -Command \". ./{ordner}/logik/<datei>.ps1; <Funktion> -<Parameter> <Wert>\", mit \" "
+                 "außen und ' um einen Text darin, ohne $. Datei, Funktion und Werte nimmst du aus der Schnittstelle "
+                 "oben, nie geraten; was er sehen soll, ist die Ausgabe, bei einer falschen Eingabe die Meldung in Rot. "
+                 "Höchstens {zeichen} Zeichen je Befehl. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
+
+
 # Welle S98 (Kit-BL-692): Im Feld fragte der Mensch Claude nach einem virtuellen Handy, denn der Berater hatte in der
 # ganzen Kaskade keins erwähnt.
 HANDY_GIBT_ES = (" Ein virtuelles Handy gibt es auf dieser Maschine noch nicht. Sag ihm unter den Schritten in einem "
@@ -157,10 +175,18 @@ def hat_seite(wurzel):
     return (Path(wurzel) / kitpfade.produktivcode() / "index.html").is_file()
 
 
+def programme(wurzel):
+    """Die Programme eines Projekts in PowerShell, als Pfade mit /: die Dateien .ps1 direkt im Produktivcode, die beim
+    Start etwas tun (Welle S111, Kit-BL-387)."""
+    src = Path(wurzel) / kitpfade.produktivcode()
+    return [p.relative_to(wurzel).as_posix() for p in sorted(src.glob("*.ps1"))
+            if p.is_file() and not pwshteile.tut_nichts(_lesen(p))]
+
+
 def seite(wurzel):
     """Der Absatz SEITE mit dem Produktivcode, wenn das Projekt den Stack js hat (Welle S75d) und seine Seite da ist;
-    ohne die Seite der Absatz MODUL, die Module in Node (Welle S78a, Kit-BL-583); bei php und flutter ihr eigener;
-    sonst leer."""
+    ohne die Seite der Absatz MODUL, die Module in Node (Welle S78a, Kit-BL-583); bei php, flutter und pwsh ihr eigener,
+    in PowerShell ohne ein Programm die Funktionen (Welle S111); sonst leer."""
     stack = wege.stack_oder_python(wurzel)
     ordner = kitpfade.produktivcode().rstrip("/") or "."
     if stack == "php":  # Welle S84a (Kit-BL-582)
@@ -169,6 +195,9 @@ def seite(wurzel):
         import flutterapp  # spät: nur hier gebraucht
         ohne = "" if flutterapp.virtuelles_handy() else HANDY_GIBT_ES.format(android=f"{flutterapp.BEFEHL} android")
         return SEITE_FLUTTER.format(start=APP_START) + ohne
+    if stack == "pwsh":  # Welle S111 (Kit-BL-387)
+        start = " oder ".join(f"pwsh {p}" for p in programme(wurzel))
+        return PROGRAMM_PWSH.format(start=start) if start else FUNKTION_PWSH.format(ordner=ordner, zeichen=BEFEHL_ZEICHEN)
     if stack != "js":
         return ""
     if hat_seite(wurzel):
@@ -226,7 +255,7 @@ def ohne_buchstabe(wert):
 
 
 _BLOCK = re.compile(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
-_BEFEHL_IM_SATZ = re.compile(r"`((?:\./\S|(?:php|python3?|bash|sh|node|npm|npx|flutter|dart)[ \t])[^`]*)`")
+_BEFEHL_IM_SATZ = re.compile(r"`((?:\./\S|(?:php|python3?|bash|sh|node|npm|npx|flutter|dart|pwsh)[ \t])[^`]*)`")
 
 
 def _unter_schritte(text):
@@ -637,7 +666,7 @@ def main(werte=None, wurzel=None):
               "und ein Satz, was er sehen soll. Schritt 1 zeigt, wie er das Programm startet; zu jeder Zusage, die er am "
               "Programm sehen kann, ein Schritt. Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, mit "
               "einer echten Eingabe; den Aufruf nimmst du aus der Hilfe des Programms, der README oder seinem Startblock "
-              "(grep -rn), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
+              "(git grep -n), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
               "Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht herbeiführt, prüfen die Tests; das "
               "lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
               "ändern, und sehen soll es der Mensch. Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei "

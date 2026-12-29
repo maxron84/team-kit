@@ -58,6 +58,7 @@ import frank
 import jsteile
 import kitpfade
 import phpteile
+import pwshteile
 import dartteile
 import selbstpruefung
 
@@ -85,8 +86,9 @@ def bruecke_heute(wurzel):
     {Pfad: Bytes}; ohne Brücke leer."""
     ordner = kitpfade.testordner()
     return {f"{ordner}/{name}": (Path(wurzel) / ordner / name).read_bytes()
-            # Welle S84a (Kit-BL-582): auch die Brücke zu PHP; Welle S92 (Kit-BL-396): auch die zu Flutter
-            for name in (*jsteile.BRUECKE, *phpteile.BRUECKE, *dartteile.BRUECKE)
+            # Welle S84a (Kit-BL-582): auch die Brücke zu PHP; Welle S92 (Kit-BL-396): auch die zu Flutter; Welle S110
+            # (Kit-BL-387): auch die zu PowerShell
+            for name in (*jsteile.BRUECKE, *phpteile.BRUECKE, *dartteile.BRUECKE, *pwshteile.BRUECKE)
             if (Path(wurzel) / ordner / name).is_file()}
 
 

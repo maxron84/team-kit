@@ -34,14 +34,14 @@ def _karten(sprache, *namen):
     ("flutter", ("eingaben", "fallen"), ["ausleihen.dart", "datum.dart", "eingabe.dart", "neue_ausleihe_seite.dart"]),
     ("flutter", ("dialoge",), ["fragen.dart"]), ("flutter", ("reiter",), []),
     ("php", ("fehler",), ["datum.php", "geld.php", "eingabe.php"]),
+    ("pwsh", ("geruest", "fehler"), ["menue.ps1", "fahrtenbuch.ps1", "ausfuhr.ps1"]),  # Welle S112 (Kit-BL-387)
     ("js", ("geruest", "tests"), ["regeln.js", "ansicht.js", "spiel.js"])])
 def test_was_die_beispiele_einbinden(sprache, namen, dateien):
     karten = _karten(sprache, *namen)
     assert wissen.fremde(karten, []) == dateien
     if not dateien:
         return
-    ordner = {"flutter": "src/logik", "php": "src/logik", "js": "src/logik"}[sprache]
-    assert wissen.fremde(karten, [f"{ordner}/{dateien[0]}"]) == dateien[1:], "Was das Projekt hat, ist nicht fremd."
+    assert wissen.fremde(karten, [f"src/logik/{dateien[0]}"]) == dateien[1:], "Was das Projekt hat, ist nicht fremd."
 
 
 def test_pakete_und_anderer_text_zaehlen_nicht():

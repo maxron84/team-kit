@@ -11,7 +11,6 @@
     nach dem Start trägt jetzt den Hinweis, zuerst stand zu fahren.
 """
 import json
-import sys
 import types
 from datetime import date
 from pathlib import Path
@@ -96,7 +95,6 @@ def test_der_neustart_bringt_den_hinweis_einmal(git_repo):
         "die Nachricht des Menschen, mit dem nächsten Schritt, den stand nennt.")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="der Vermittler mit Fahrer läuft nur unter Linux (Kit-BL-387)")
 def test_die_erste_anfrage_traegt_ihn(git_repo, lm_studio, monkeypatch):
     monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     fahrer = consultant.Fahrer(git_repo)

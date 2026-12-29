@@ -455,7 +455,7 @@ def vermutung_satz(treffer, auftrag):
     return ("Der Auftrag stützt sich auf eine Vermutung ohne roten Test"
             + (f" ({', '.join(notizen)})" if notizen else "")
             + ". Bevor plan läuft, prüfst du sie" + (f" mit ihren Reproschritten ({'; '.join(wege)})" if wege else "")
-            + ", in einem Ordner unter /tmp, mit Attrappen wie ein Test. Zeigt der Lauf schon das erwartete Verhalten, "
+            + f", in einem Ordner unter {kitpfade.WEGWERF}, mit Attrappen wie ein Test. Zeigt der Lauf schon das erwartete Verhalten, "
             "ist sie falsch: Leg dem Menschen als A vor, den Auftrag zurückzunehmen (werkbank.py verwerfen "
             f"{auftrag}), keine Kaskade dafür (Kit-BL-489).")
 

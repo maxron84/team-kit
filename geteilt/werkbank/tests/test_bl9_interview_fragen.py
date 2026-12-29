@@ -27,8 +27,8 @@ def test_nennt_plattformen_stacks_und_gewicht():
 def test_liste_und_regeln():
     assert interview.DATEI == "plans/techstack.md"
     assert interview.PLATTFORMEN == ("kommandozeile", "server", "browser", "desktop", "mobil", "daten")
-    # alt oder neu: bis K39 traegt die Werkbank nur python, ab K40 auch dart und flutter (BL-9 Teil 2)
-    assert interview.GETRAGEN in (("python",), ("python", "dart", "flutter")) and interview.BONUS_GETRAGEN == 3
+    # seit K40 auch dart und flutter (BL-9 Teil 2), seit Welle S111 PowerShell (Kit-BL-387)
+    assert interview.GETRAGEN == ("python", "powershell", "dart", "flutter") and interview.BONUS_GETRAGEN == 3
     assert interview.GEWICHT == {"wenig": 1, "mittel": 2, "stark": 3}
     assert interview.PFLICHT == (1, 2, 3, 5)
     # bis K39 ein Eintrag dart, ab K40 dart und flutter (BL-9 Teil 2)

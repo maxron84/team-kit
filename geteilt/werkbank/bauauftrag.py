@@ -94,6 +94,13 @@ REGEL_FLUTTER = ("- In Flutter lädt eine Datei andere über ihren relativen Pfa
                  "Namen ohne Umlaute; nach einem await in einer Oberfläche erst if (!mounted) return;; kein leerer "
                  "catch-Block. pubspec.yaml bleibt, wie sie ist: keine neuen Pakete.\n")
 
+# Welle S110 (Kit-BL-387): PowerShell; was andere Sprachen anders machen und in der Probe schiefging
+REGEL_PWSH = ("- In PowerShell beginnt jede Datei mit Set-StrictMode -Version Latest und $ErrorActionPreference = 'Stop' "
+              "und lädt andere mit . \"$PSScriptRoot/…\"; $null steht links ($null -eq $x); eine Liste, die leer oder kurz "
+              "sein kann, steht in @(…); was eine Methode zurückgibt und niemand braucht, fängt $null = … ab; die "
+              "Zeichen „ “ in einem Text brauchen ein ` davor; Write-Host und Read-Host gibt es nur unter "
+              "src/oberflaeche/ und im Programm.\n")
+
 FRUEHERE = "\n=== FRÜHERE VERSUCHE ===\nAuch diese Versuche sind gescheitert. Wiederhole ihre Fehler nicht.\n\n{liste}\n"
 
 ROLLE = {"lesen": "nur lesen", "abnahme": "Abnahmetest, nicht ändern", "aendern": "ändern"}
@@ -391,6 +398,8 @@ def baue(auftrag, inhalte, ausgabe, stack="python"):
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_PHP, 1)
         elif stack == "flutter":  # Welle S92 (Kit-BL-396)
             text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_FLUTTER, 1)
+        elif stack == "pwsh":  # Welle S110 (Kit-BL-387)
+            text = text.replace(REGEL_ENDE, REGEL_ENDE + REGEL_PWSH, 1)
     return text
 
 

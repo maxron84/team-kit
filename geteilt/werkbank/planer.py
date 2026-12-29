@@ -41,6 +41,7 @@ import nachzug
 import openrouter
 import projektregeln
 import protokoll
+import pwshteile
 import seitenprobe
 import selbstpruefung
 import testanpassung
@@ -80,7 +81,7 @@ def _mit_ordnern(text):
         text = re.sub(r"(?<![\w/.])tests/", tests + "/", text)
     return text
 # Welle S90 (Kit-BL-631): mit php; bis dahin sah der Architekt in einem Projekt in PHP keine Datei, die der Auftrag nennt
-_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|php|dart|html|css|md|toml|yaml|txt|json))`")
+_DATEI = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|js|php|dart|ps1|html|css|md|toml|yaml|txt|json))`")
 PY = wege.SPRACHEN["python"]
 
 
@@ -104,6 +105,9 @@ def _fuer(sprache, s):
         return dataclasses.replace(sprache, seite=True)
     if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
         return dataclasses.replace(sprache, datei=str(s.get("datei") or ""))
+    if sprache.name == "pwsh":  # Welle S111 (Kit-BL-387): das Programm schreibt die Stufe als Ganzes
+        datei = str(s.get("datei") or "")
+        return dataclasses.replace(sprache, seite=pwsh_programm(datei), datei=datei)
     return sprache
 
 
@@ -415,7 +419,34 @@ def _flutter_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
     return []
 
 
+def _pwsh_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
+    """Welle S111 (Kit-BL-387): Was am Pfad einer Stufe in PowerShell nicht passt, wie _php_datei_fehler. Eine neue Datei
+    liegt in ihrem Ordner: Funktionen ohne Bildschirm und ohne Dateien in src/logik/, Lesen und Speichern in src/daten/,
+    was mit dem Menschen redet in src/oberflaeche/, das Programm, das der Mensch startet, direkt in src/."""
+    prod = kitpfade.produktivcode()
+    if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
+        zusatz = "; ein Modul (.psm1, .psd1) braucht das Projekt nicht" if d.endswith((".psm1", ".psd1")) else ""
+        return [_test_oder(d, f"{wo}: {d} ist keine Datei {prod}/[<ordner>/]<name>{' oder '.join(endungen)}{zusatz}")]
+    da = d in angelegt or (Path(wurzel) / d).exists()
+    if not neu:
+        if da:
+            return []
+        name = d.rsplit("/", 1)[-1]
+        orte = sorted(p.relative_to(wurzel).as_posix() for p in (Path(wurzel) / prod).rglob(name) if p.is_file())
+        return [f"{wo}: aendern: {d}, die Datei gibt es nicht" + (f"; sie liegt unter {', '.join(orte)}"
+                                                                   if orte else "")]
+    teile = d[len(prod) + 1:].split("/")
+    if not (len(teile) == 1 or (len(teile) == 2 and teile[0] in ("logik", "daten", "oberflaeche"))):
+        return [f"{wo}: neu: {d}, Funktionen ohne Bildschirm und ohne Dateien gehören nach {prod}/logik/, Lesen und "
+                f"Speichern nach {prod}/daten/, was mit dem Menschen redet, nach {prod}/oberflaeche/, das Programm, das "
+                f"er startet, direkt nach {prod}/ (Kit-BL-387)"]
+    if da:
+        return [f"{wo}: neu: {d}, die Datei gibt es schon"]
+    return []
+
+
 php_seite = aushaertung.php_seite  # Welle S84a (Kit-BL-582): eine Seite in PHP schreibt die Stufe als Ganzes
+pwsh_programm = aushaertung.pwsh_programm  # Welle S110 (Kit-BL-387): ebenso das Programm in PowerShell
 
 
 def _test_oder(datei, satz):
@@ -554,7 +585,7 @@ def stufe_ueberfluessig(wurzel, plan, schnitt, texte, nr):
 
 
 # Womit eine Zeile Kommentar beginnt, je Endung; in CSS ist # der Anfang einer Regel
-_KOMMENTAR = {".sh": ("#",), ".php": ("#", "//", "/*", "*"), ".js": ("//", "/*", "*"), ".dart": ("//", "/*", "*"),
+_KOMMENTAR = {".sh": ("#",), ".ps1": ("#", "<#"), ".php": ("#", "//", "/*", "*"), ".js": ("//", "/*", "*"), ".dart": ("//", "/*", "*"),
               ".css": ("/*",), ".html": ("<!--",)}
 
 
@@ -717,6 +748,8 @@ def _datei_zeilen(p, rel, sprache=PY):
         return _php_zeilen(p, rel, text)
     if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
         return _flutter_zeilen(rel, text)
+    if sprache.name == "pwsh":  # Welle S111 (Kit-BL-387)
+        return _pwsh_zeilen(rel, text)
     if sprache.name != "python":
         try:
             teile = bashteile.teile(text)
@@ -801,6 +834,34 @@ def _php_zeilen(p, rel, text):
 
 
 KOPF_ZEICHEN = 320  # eine Klasse mit Konstruktor und Methoden steht in einer Zeile
+
+
+def _pwsh_zeilen(rel, text):
+    """Die Zeilen einer Datei in PowerShell in der Übersicht (Welle S111, Kit-BL-387): der Pfad und die erste Zeile ihres
+    ersten Kommentars, darunter je Funktion ihr Name mit den Parametern (so ruft man sie) und je Konstante ihr Name; das
+    Programm als eine Zeile mit seinen Parametern."""
+    try:
+        alle = pwshteile.teile(text)
+    except pwshteile.TeilFalsch:
+        return [f"{rel} (nicht lesbar)"]
+    kommentar = next((z.strip().lstrip("<#").strip(" #>") for z in text.split("\n")[:12]
+                      if z.strip().startswith(("#", "<#")) and not z.startswith("#!") and z.strip(" <#>")), "")
+    koepfe = {n.lower(): p for n, p in aufrufe.koepfe(wege.SPRACHEN["pwsh"], text).items()}
+    if pwshteile.ist_programm(text):
+        kopf = aufrufe.koepfe(wege.SPRACHEN["pwsh"], "function Programm {\n" + "\n".join(
+            z for t in alle if t.art == "kopf" for z in t.zeilen) + "\n}\n").get("Programm", [])
+        zeilen = [f"{rel}: das Programm, als Ganzes" + (f" ({kommentar})" if kommentar else "")
+                  + (f", param({', '.join(kopf)})" if kopf else "")]
+    else:
+        zeilen = [f"{rel}: {kommentar}"]
+    for t in alle:
+        if t.art == "funktion":
+            zeilen.append(f"  {t.name}({', '.join(koepfe.get(t.name.lower(), []))})"[:KOPF_ZEICHEN])
+        elif t.art == "klasse":
+            zeilen.append(f"  class {t.name}")
+        elif t.art == "konstante":
+            zeilen.append(f"  ${t.name}")
+    return zeilen
 
 
 def _dart_klasse(name, ganz):
@@ -1014,7 +1075,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             start = sprache.name == "js" and _startet(wurzel, d, angelegt)  # Welle S106 (Kit-BL-725)
             s["neu"] = _neu_oder_aendern(s, d in angelegt or (Path(wurzel) / d).is_file(), wurzel, angelegt,
                                          start or bool(ganze) and d.endswith(ganze)
-                                         or sprache.name == "php" and php_seite(d),
+                                         or sprache.name == "php" and php_seite(d)
+                                         or sprache.name == "pwsh" and pwsh_programm(d),
                                          sprache.name in ("python", "bash") and not gestaffelt)
             if sprache.name == "js":  # Welle S79 (Kit-BL-587): die Ordner nach Aufgabe, auch in der flachen Übersicht
                 fehler += _js_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
@@ -1022,6 +1084,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                 fehler += _php_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
             elif sprache.name == "flutter":  # Welle S92 (Kit-BL-396): ebenso
                 fehler += _flutter_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
+            elif sprache.name == "pwsh":  # Welle S111 (Kit-BL-387): ebenso
+                fehler += _pwsh_datei_fehler(d, s["neu"], wo, wurzel, angelegt, pr, st, en, _endungen(sprache))
             elif gestaffelt:
                 if not re.fullmatch(rf"{pr}/(?:[A-Za-z0-9_]+/)*{st}+{en}", d):
                     fehler.append(_test_oder(d, f"{wo}: {d} ist keine Datei in {prod}/"))
@@ -1047,6 +1111,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                 angelegt.add(d)
             elif start:  # nennt der Schnitt trotzdem Namen, fallen sie weg: Ein Zaun hielte den Bau auf
                 s["start"], s["funktionen"] = True, []
+            elif sprache.name == "pwsh" and pwsh_programm(d):  # Welle S111 (Kit-BL-387): ebenso
+                s["funktionen"] = []
             elif (ganze and d.endswith(ganze)) or (sprache.name == "php" and php_seite(d)):
                 if s["funktionen"]:  # Welle S75b: eine Seite oder ein Stil hat keine Teile (S84a: auch in PHP)
                     fehler.append(f"{wo}: {d} schreibt die Stufe als Ganzes, ohne Zeile funktion")
@@ -1055,6 +1121,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
         if sprache.name == "python":  # Welle S61 (Kit-BL-546): der Startblock gehört zu main
             s["funktionen"] = list(dict.fromkeys("main" if re.search(r"__main__|__name__", w) else w
                                                  for w in s["funktionen"]))
+        if sprache.name == "pwsh":  # Welle S111 (Kit-BL-387): $script:WAEHRUNG ist die Konstante WAEHRUNG
+            s["funktionen"] = [re.sub(r"^\$(?:script:)?", "", w) for w in s["funktionen"]]
         if sprache.name != "bash":  # Welle S92 (Kit-BL-396): Posten.fromJson gehört zur Klasse Posten; seit S98 überall
             s["funktionen"] = list(dict.fromkeys(re.split(r"\.|::", w)[0] for w in s["funktionen"]))
         falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name in ("python", "php") else
@@ -1130,8 +1198,11 @@ def vorlage_lesen(text, neu=True, sprache=PY):
     Variable ungequotet als Befehl (bashteile.befehle_in_variablen), seit Welle S13b (BL-411) läuft keine
     Zeichenkette über eval oder bash -c als Befehl (bashteile.befehle_aus_ketten), seit Welle S102 heißt keine Funktion
     start, gehört keine Zuweisung der Shell und bleibt kein set +e stehen (bashteile.verboten). In Flutter (Welle S92,
-    Kit-BL-396) richtet es vorher den import von Material (dartteile.importe_richten)."""
+    Kit-BL-396) richtet es vorher den import von Material (dartteile.importe_richten), in PowerShell (Welle S111,
+    Kit-BL-387) den Zaun pwsh oder ps1 zu powershell."""
     text = text.replace("\r\n", "\n").strip()
+    if sprache.name == "pwsh":
+        text = re.sub(r"(?mi)^(`{3,})[ \t]*(?:powershell|pwsh|ps1)\b", rf"\1{sprache.zaun}", text)
     if sprache.name == "flutter":
         text = _CODE.sub(lambda m: m.group(0).replace(m.group(3), dartteile.importe_richten(m.group(3)))
                          if m.group(2).lower() == "dart" and m.group(3).strip() else m.group(0), text)
@@ -1144,6 +1215,8 @@ def vorlage_lesen(text, neu=True, sprache=PY):
         fehler += _php_vorlage_fehler(zaeune[0], neu, sprache)
     elif sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
         fehler += _flutter_vorlage_fehler(zaeune[0], neu, sprache)
+    elif sprache.name == "pwsh":  # Welle S111 (Kit-BL-387)
+        fehler += _pwsh_vorlage_fehler(zaeune[0], neu, sprache)
     elif sprache.name != "python":
         if zaeune[0][1] != sprache.zaun:
             fehler.append(f"der Codeblock ist {zaeune[0][1] or 'ohne Sprache'}, nicht {sprache.zaun}")
@@ -1315,6 +1388,35 @@ def _flutter_vorlage_fehler(zaun, neu, sprache):
     return fehler
 
 
+def _pwsh_vorlage_fehler(zaun, neu, sprache):
+    """Die Fehler einer Vorlage in PowerShell (Welle S111, Kit-BL-387): der Zaun nicht powershell, leer; der Code besteht
+    den Parser von PowerShell nicht (pwshteile.syntaxfehler); eine Datei in einem Ordner tut beim Laden etwas; ein
+    Programm mit Funktionen läuft ohne den Wächter schon beim Laden los. Alles andere prüft mit_guete."""
+    if zaun[1].lower() != sprache.zaun:
+        return [f"der Codeblock ist {zaun[1] or 'ohne Sprache'}, nicht {sprache.zaun}"]
+    code = zaun[2]
+    if not code.strip():
+        return ["der Codeblock ist leer"]
+    syntax = pwshteile.syntaxfehler(code)
+    if syntax:
+        return [f"der Code ist kein PowerShell: {syntax}"]
+    try:
+        alle = pwshteile.teile(code)
+    except pwshteile.TeilFalsch as e:
+        return [str(e)]
+    tut = [t for t in alle if t.art == "anweisung"]
+    if sprache.seite:
+        if tut and any(t.art == "funktion" for t in alle):
+            return [f"das Programm tut schon beim Laden etwas ({tut[0].zeilen[0].strip()[:80]}): Was nach den Funktionen "
+                    f"kommt, steht im Wächter, genau so: {pwshteile.WAECHTER} … }}"]
+        return []
+    if tut or pwshteile.ist_programm(code):
+        stelle = next((t.zeilen[0].strip() for t in tut or alle if t.art in ("anweisung", "start", "kopf")), "")
+        return ["eine Datei unter logik/, daten/ oder oberflaeche/ trägt nur function und Konstanten und oben die Zeilen, "
+                f"die laden; beim Laden tut sie nichts. Hier steht auch: {stelle[:80]}"]
+    return []
+
+
 # Welle S82 (Kit-BL-593): Im Feld schrieb der Planer starte trotz der Regel in VORLAGE_JS mit drei Argumenten, wie der
 # Auftrag sie nannte; der Test für das Passen hätte die Klicks dorthin wieder im Kopf suchen müssen
 _STARTE = re.compile(r"(?m)^[ \t]*(?:export[ \t]+)?(?:async[ \t]+)?function[ \t]+starte[ \t]*\(")
@@ -1371,6 +1473,8 @@ def zaun_namen(text, sprache=PY):
         return [] if phpteile.ist_seite(zaeune[0][2]) else phpteile.code_namen(zaeune[0][2])
     if sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
         return dartteile.code_namen(zaeune[0][2])
+    if sprache.name == "pwsh":  # Welle S111 (Kit-BL-387): ein Programm hat keine
+        return [] if pwshteile.ist_programm(zaeune[0][2]) else pwshteile.code_namen(zaeune[0][2])
     if sprache.name != "python":
         return bashteile.code_namen(zaeune[0][2])
     try:
@@ -1446,17 +1550,19 @@ def _mit_stamm(zeile, schnitt):
 
 
 _NAHT_SEITE = re.compile(r"^naht:\s*([\w-]+):\s+(?=\S)")
+# Wie der Fokus eine Datei nennt, die als Ganzes dasteht
+_GANZ_HEISST = {".php": "seite", ".ps1": "programm"}
 
 
 def _mit_seite(zeile, schnitt):
     """Die Zeile naht: <stamm>: … als naht: <stamm>.seite: …, wenn <stamm> eine Stufe in PHP ohne Funktion ist: eine
     Seite (Welle S90, Kit-BL-633). In der Probe zu S90 schrieb das Modell so die Nähte von zwei Seiten, plan lehnte
-    sie ab, weil eine Funktion fehlte, und im zweiten Versuch waren sie weg: Harry und Marv sähen sie nie an."""
+    sie ab, weil eine Funktion fehlte, und im zweiten Versuch waren sie weg: Harry und Marv sähen sie nie an. In
+    PowerShell (Welle S111, Kit-BL-387) ebenso das Programm, als <stamm>.programm."""
     m = _NAHT_SEITE.match(zeile)
-    if m is None or not any(Path(d).stem == m.group(1) and d.endswith(".php") and not s.get("funktionen")
-                            for s in schnitt for d in _datei_liste(s)):
-        return zeile
-    return f"naht: {m.group(1)}.seite: {zeile[m.end():]}"
+    art = next((Path(d).suffix for s in schnitt for d in _datei_liste(s) if m and Path(d).stem == m.group(1)
+                and Path(d).suffix in _GANZ_HEISST and not s.get("funktionen")), None)
+    return f"naht: {m.group(1)}.{_GANZ_HEISST[art]}: {zeile[m.end():]}" if art else zeile
 
 
 def _ohne_endung(zeile, dateien):
@@ -1538,7 +1644,8 @@ def fokus_aus_dem_schnitt(a, schnitt, texte):
     zeilen = []
     for s, text in [p for p in paare if p[0]["datei"].endswith(endungen)] or paare:
         namen = s.get("funktionen") or zaun_namen(text, *_s(_fuer(a.get("sprache", PY), s)))
-        name = next((n for n in namen if re.fullmatch(r"[\w:-]+", n)), "seite")
+        name = next((n for n in namen if re.fullmatch(r"[\w:-]+", n)),
+                    _GANZ_HEISST.get(Path(s["datei"]).suffix, "seite"))
         umsetzung = _eine_zeile(text.split(ZAUN, 1)[0].replace("**Umsetzung:**", " "))
         zeilen.append(f"naht: {Path(s['datei']).stem}.{name}: {umsetzung or _eine_zeile(s['titel'])}")
     m = re.search(rf"^{ENTSCHEIDE}[^\n]*\n(.*?)(?=^## |\Z)", a.get("rumpf", ""), re.MULTILINE | re.DOTALL)
@@ -2048,6 +2155,119 @@ RUNDE_FRUEHER_FLUTTER = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines Fl
     "Codeblock python;", "Codeblock dart;")
 
 
+# Welle S111 (Kit-BL-387): PowerShell 7 ohne Module aus dem Netz, ein Programm für das Terminal. Die Ordner stehen von
+# Anfang an fest: Funktionen ohne Bildschirm und ohne Dateien in src/logik/, Lesen und Speichern in src/daten/, was mit
+# dem Menschen redet in src/oberflaeche/, das Programm direkt in src/. Die Regeln nennen, was das Modell in der Probe
+# (Welle S109) falsch machte und was in PowerShell anders ist als in jeder anderen Sprache des Kits.
+SCHNITT_PWSH = ("Du bist der Architekt eines PowerShell-Projekts: ein Programm in PowerShell 7, das der Mensch in seinem "
+                "Terminal startet, ohne Module aus dem Netz. Schneide den Auftrag unten in Stufen. Jede Stufe setzt "
+                "später ein kleines lokales Modell in einem Schritt um: Es bekommt den Text der Stufe, die Datei und "
+                "einen Abnahmetest und antwortet mit Blöcken SEARCH/REPLACE.\n\n"
+                "Regeln:\n"
+                "- Jede Stufe ändert genau eine Datei unter src/ oder legt sie neu an, in ihrem Ordner: Funktionen ohne "
+                "Bildschirm und ohne Dateien (Rechnen, Prüfen, Text) src/logik/<name>.ps1, Lesen und Speichern "
+                "src/daten/<name>.ps1, was mit dem Menschen redet (Menü, Fragen, Anzeigen) src/oberflaeche/<name>.ps1, "
+                "das Programm, das er startet, direkt src/<name>.ps1. Dateinamen klein und ohne Umlaute. Eine Datei, "
+                "die es gibt, ändert die Stufe dort, wo sie liegt (Kit-BL-387).\n"
+                "- Das Programm nimmt die Argumente, lädt die Dateien aus den Ordnern und ruft eine Funktion aus "
+                "src/oberflaeche/; Regeln, Speichern und Menü stehen nicht in ihm.\n"
+                "- Eine Funktion heißt wie ein Befehl von PowerShell: ein englisches Verb, ein Strich, ein Hauptwort "
+                "(Get-Summe, Add-Eintrag, Save-Liste), so wie der Auftrag sie nennt.\n"
+                "- Eine Stufe bringt eine Funktion oder wenige, die zusammengehören, zusammen höchstens rund 80 Zeilen; "
+                "das Programm ist eine eigene Stufe.\n"
+                "- Erst logik/ und daten/, dann oberflaeche/, zuletzt das Programm; eine Stufe lädt nur Dateien, die es "
+                "schon gibt oder die eine frühere Stufe anlegt.\n"
+                "- Schneide so fein, wie der Auftrag es hergibt: meist 3 bis 5 Stufen; eine einzige Stufe nur, wenn er "
+                "nur eine kleine Änderung verlangt (Kit-BL-457).\n"
+                "- Eine Testdatei ist nie eine Stufe: Die Tests schreibt die Werkbank je Stufe selbst.\n"
+                "- Halte die Schnittstelle aus dem Auftrag ein: Dateien, Namen, Parameter und Texte.\n"
+                f"- Höchstens {STUFEN_HOECHSTENS} Stufen.\n\n"
+                "Antworte nur mit den Stufen, je genau so:\n"
+                f"## Stufe <n> {STRICH} <Titel>\n"
+                "neu: src/logik/<name>.ps1   (oder src/daten/<name>.ps1, src/oberflaeche/<name>.ps1, src/<name>.ps1 "
+                "für das Programm; aendern: <der Pfad, unter dem die Datei liegt>)\n"
+                "funktion: <Name>, <Name>   (bei aendern einer Datei in logik/, daten/ oder oberflaeche/ Pflicht: jede "
+                "Funktion und jede Konstante oberster Ebene, die die Stufe ändert oder anlegt; beim Programm keine "
+                "Zeile funktion, die Stufe schreibt die ganze Datei)\n"
+                "inhalt: <ein bis drei Sätze: was die Stufe baut, mit den Namen aus der Schnittstelle>\n")
+VORLAGE_PWSH = ("Du bist der Architekt eines PowerShell-Projekts und schreibst den Text einer Stufe aus dem Schnitt "
+                "unten. Ein kleines lokales Modell setzt ihn um: Es bekommt deinen Text, die Datei und einen "
+                "Abnahmetest und übernimmt deinen Code wörtlich.\n\n"
+                "Antworte genau so, ohne Überschrift:\n"
+                "**Umsetzung:** <was die Stufe baut; bei neu die neue Datei mit genau diesem Inhalt. Nenne jede "
+                "Funktion aus einer anderen Datei, die der Code aufruft, mit ihren Parametern und dem, was sie liefert. "
+                "Schließe mit: Alles andere bleibt, wie es ist.>\n\n"
+                f"{ZAUN}powershell\n<der ganze Code der Stufe: vollständige Funktionen, ohne Auslassung>\n{ZAUN}\n\n"
+                "Regeln:\n"
+                "- Genau ein Codeblock, kein Test. PowerShell 7 ohne Module aus dem Netz.\n"
+                "- Jede neue Datei beginnt mit Set-StrictMode -Version Latest und in der Zeile darunter "
+                "$ErrorActionPreference = 'Stop', das Programm ebenso, gleich nach param(…).\n"
+                "- Laden mit . \"$PSScriptRoot/<datei>.ps1\"; aus src/oberflaeche/ in die Logik "
+                ". \"$PSScriptRoot/../logik/<datei>.ps1\", aus dem Programm . \"$PSScriptRoot/logik/<datei>.ps1\".\n"
+                "- Eine Datei in logik/, daten/ oder oberflaeche/ trägt nur function und Konstanten ($NAME = …); beim "
+                "Laden tut sie nichts. Keine class und kein enum: Ein Eintrag ist [pscustomobject]@{ Name = $Name; "
+                "Menge = $Menge }, erlaubte Werte nennt [ValidateSet('a', 'b')].\n"
+                "- Das Programm src/<name>.ps1 steht immer ganz da, auch bei aendern: param(…) mit seinen Argumenten, "
+                "die zwei Zeilen von oben, die Zeilen, die laden, und was es tut im Wächter, genau so: "
+                f"{pwshteile.WAECHTER} … }}. Wo die Daten liegen, ist ein Parameter mit einer Vorgabe: So übt kein Test "
+                "an den Daten des Menschen.\n"
+                "- Bei aendern einer Datei in einem Ordner nur ganze Teile: function, $NAME = … oder eine Zeile, die "
+                "lädt. Jeder ersetzt den gleichnamigen der Datei an seiner Stelle; ein neuer kommt dazu, eine "
+                "Konstante vor die erste Funktion, eine Funktion hinter die letzte. Was du änderst, steht ganz da.\n"
+                "- Eine Funktion heißt Verb-Nomen wie in der Schnittstelle und nimmt param(…) mit einem Typ vor jedem "
+                "Namen; was sie braucht, ist [Parameter(Mandatory)], eine Liste, die leer sein darf, "
+                "[AllowEmptyCollection()][object[]]$Liste. Ein Aufruf nennt die Parameter und trägt weder Klammern noch "
+                "Kommas: Add-Eintrag -Liste $liste -Name 'Milch'; mitten in einem Ausdruck steht er in Klammern: "
+                "(Get-Summe -Liste $liste) + 1.\n"
+                "- Alles, was eine Zeile liefert und niemand auffängt, landet in der Rückgabe: $null = $liste.Add($x). "
+                "Eine Liste mit einem Eintrag kommt als einzelner Wert zurück, eine leere als nichts; darum steht beim "
+                "Aufruf @(…): $liste = @(Read-Liste -Pfad $Pfad). Eine Funktion ändert die Liste, die sie bekommt, nie: "
+                "Sie liefert eine neue, @($Liste) + $eintrag.\n"
+                "- Write-Host und Read-Host stehen nur in src/oberflaeche/ und im Programm; logik/ und daten/ liefern "
+                "Werte.\n"
+                "- Was der Mensch eintippt, ist Text. Prüf ihn, bevor du rechnest: $zahl = 0; if (-not "
+                "[int]::TryParse($text, [ref]$zahl)) { … }; ein Betrag mit Komma mit [decimal]::TryParse($text, "
+                "[System.Globalization.NumberStyles]::AllowDecimalPoint, [cultureinfo]::GetCultureInfo('de-DE'), "
+                "[ref]$betrag); ein Datum mit [datetime]::TryParseExact($text, 'dd.MM.yyyy', "
+                "[cultureinfo]::InvariantCulture, 'None', [ref]$datum). Ein Parameter [int] macht aus \"2,5\" ohne "
+                "Fehler 25 und aus \"\" 0.\n"
+                "- Dateien sind JSON in UTF-8: ConvertTo-Json -InputObject @($Liste) -Depth 10 | Set-Content "
+                "-LiteralPath $Pfad -Encoding utf8NoBOM; beim Lesen zuerst if (-not (Test-Path -LiteralPath $Pfad)) { "
+                "return @() }, dann Get-Content -LiteralPath $Pfad -Raw | ConvertFrom-Json. Ist die Datei nicht lesbar, "
+                "wirft das Lesen einen Fehler, der sie nennt; es liefert nie eine leere Liste dafür, sonst überschriebe "
+                "das nächste Speichern die Daten.\n"
+                "- Fehler laut: throw [System.ArgumentException]::new(\"keine Menge: $text\") bei einer falschen Eingabe, "
+                "[System.InvalidOperationException] bei einer verletzten Regel, mit dem falschen Wert darin. "
+                "src/oberflaeche/ fängt genau diese Art, zeigt $_.Exception.Message und fragt noch einmal: catch "
+                "[System.ArgumentException] { Write-Host $_.Exception.Message }. Nie ein leeres catch, nie "
+                "SilentlyContinue; exit steht nur im Programm.\n"
+                "- In \"…\" steht ein Wert als $name oder $($eintrag.Name). PowerShell nimmt „ und “ als Ende des Texts: "
+                "Davor steht ein `, \"`„$name`“ ist gelöscht\"; in '…' brauchen sie das nicht.\n"
+                "- $null steht links ($null -eq $wert). Verglichen wird mit -eq, -gt und -lt, groß und klein sind dabei "
+                "gleich; unterscheiden tut -ceq. Ein Wort in einem Text findet $text.Contains($wort), nicht -match.\n"
+                "- Was ein Test festlegen muss (das heutige Datum, Zufall), ist ein Parameter mit einer Vorgabe: "
+                "[datetime]$Heute = (Get-Date).\n"
+                "- Namen, Parameter, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen. Namen im "
+                "Code ohne Umlaute und ß, Texte für den Menschen mit ihnen.\n"
+                "- Jeder Befehl steht mit seinem ganzen Namen da (Where-Object, nicht ?), nie Invoke-Expression. Ein "
+                "Kommentar # über einer Funktion sagt, was sie tut, nicht mehr.\n"
+                "- Zeilen höchstens 120 Zeichen.\n")
+FOKUS_PWSH = FOKUS.replace("eines Python-Projekts", "eines PowerShell-Projekts").replace(
+    "der Dateiname <modul>.py steht", "die Datei <modul>.ps1 steht").replace(
+    "kein Apostroph", "das Programm heißt darin <modul>.programm; kein Apostroph")
+BRUECKE_PWSH = ("\nDer Test ruft den Code über eine Brücke: rufe(\"<datei>\", \"<funktion>\", <argumente>) liefert, was die "
+                "Funktion liefert (ein Objekt als dict), liste(…) dasselbe immer als Liste, bediene(…, eingabe=[…]) dazu "
+                "alles, was im Fenster stünde, starte(\"src/<programm>.ps1\", …) startet das Programm; die Fragen von "
+                "Read-Host stehen nur bei bediene in der Ausgabe. Ein Fehler des Codes heißt PwshFehler: <Art>: "
+                "<Meldung>. Steht in der Ausgabe „Der Code fragt noch einmal“, hat das Menü mehr gefragt, als der Test "
+                "Antworten hat: Vergleich die Folge der Fragen mit dem Auftrag. Steht dort „FunktionFehlt“, nennt der "
+                "Test eine Funktion oder Datei anders als die Vorlage; richtig ist der Name aus der Schnittstelle.\n")
+RUNDE_PWSH = RUNDE.replace("eines Python-Projekts", "eines PowerShell-Projekts").replace(
+    "Codeblock python;", "Codeblock powershell;") + BRUECKE_PWSH
+RUNDE_FRUEHER_PWSH = RUNDE_FRUEHER.replace("eines Python-Projekts", "eines PowerShell-Projekts").replace(
+    "Codeblock python;", "Codeblock powershell;") + BRUECKE_PWSH
+
+
 def vorgaben(sprache=PY, wurzel=None):
     """Die Vorgaben an das Modell für die Sprache: schnitt, vorlage, fokus und runde (Welle S8b1), dazu
     runde_frueher (Welle S10b). Mit wurzel steht in jeder das Präfix des Projekts statt wissen.BEISPIEL_PRAEFIX
@@ -2064,6 +2284,9 @@ def vorgaben(sprache=PY, wurzel=None):
     elif sprache.name == "flutter":  # Welle S92 (Kit-BL-396)
         werte = {"schnitt": SCHNITT_FLUTTER, "vorlage": VORLAGE_FLUTTER, "fokus": FOKUS_FLUTTER,
                  "runde": RUNDE_FLUTTER, "runde_frueher": RUNDE_FRUEHER_FLUTTER}
+    elif sprache.name == "pwsh":  # Welle S111 (Kit-BL-387)
+        werte = {"schnitt": SCHNITT_PWSH, "vorlage": VORLAGE_PWSH, "fokus": FOKUS_PWSH, "runde": RUNDE_PWSH,
+                 "runde_frueher": RUNDE_FRUEHER_PWSH}
     else:
         werte = {"schnitt": SCHNITT_BASH, "vorlage": VORLAGE_BASH, "fokus": FOKUS_BASH, "runde": RUNDE_BASH,
                  "runde_frueher": RUNDE_FRUEHER_BASH}
@@ -2628,17 +2851,19 @@ def datenbank_satz(s, dateien):
 
 
 def nur_was_da_ist(wurzel, schnitt, s, text):
-    """Welle S105 (Kit-BL-714): NichtInForm, wenn der Code der Stufe s in PHP oder JavaScript eine Datei lädt, die es in
-    ihr noch nicht gibt: weder im Projekt noch aus einer Stufe davor. In der Probe rief datenbank.php aus Stufe 1 eine
+    """Welle S105 (Kit-BL-714): NichtInForm, wenn der Code der Stufe s in PHP, JavaScript oder PowerShell eine Datei lädt,
+    die es in ihr noch nicht gibt: weder im Projekt noch aus einer Stufe davor. In der Probe rief datenbank.php aus Stufe 1 eine
     Funktion aus Stufe 2; das fiel erst nach drei Tests und zwei Urteilen auf, sechs Minuten später. Dart prüft das
     schon (mit_analyse). Höchstens zweimal je Stufe, dann gilt der Text: Verlangt der Schnitt es so, hilft kein Nein."""
     muster = {".php": abnahmetest._REQUIRE_PHP, ".js": abnahmetest._IMPORT_JS}.get(Path(s["datei"]).suffix)
-    if muster is None or s.get("laedt_spaeteres", 0) >= 2:
+    laedt = pwshteile.geladen if s["datei"].endswith(".ps1") else (  # Welle S111 (Kit-BL-387)
+        None if muster is None else lambda code: [m.group(2).lstrip("/") for m in muster.finditer(code)])
+    if laedt is None or s.get("laedt_spaeteres", 0) >= 2:
         return
     spaeter = {t["datei"]: t["nr"] for t in schnitt[s["nr"]:]}
     da, ordner = {t["datei"] for t in schnitt[:s["nr"]]}, posixpath.dirname(s["datei"])
     code = "\n".join(z[2] for z in _CODE.findall(text))
-    ziele = [posixpath.normpath(posixpath.join(ordner, m.group(2).lstrip("/"))) for m in muster.finditer(code)]
+    ziele = [posixpath.normpath(posixpath.join(ordner, z)) for z in laedt(code)]
     fehlt = [z for z in dict.fromkeys(ziele) if z not in da and not (Path(wurzel) / z).is_file()]
     if fehlt:
         s["laedt_spaeteres"] = s.get("laedt_spaeteres", 0) + 1
@@ -3556,13 +3781,14 @@ def stand_vor(wurzel, schnitt, texte, nr):
             pfad = Path(wurzel) / datei
             alt = pfad.read_text(encoding="utf-8") if pfad.is_file() else ""
         setzen = {".sh": bashteile.einsetzen, ".js": jsteile.einsetzen, ".php": phpteile.einsetzen,
-                  ".dart": dartteile.einsetzen}.get(Path(datei).suffix, selbstpruefung.einsetzen)  # S84a: .php
+                  ".dart": dartteile.einsetzen, ".ps1": pwshteile.einsetzen}.get(Path(datei).suffix,
+                                                                                 selbstpruefung.einsetzen)
         if Path(datei).suffix in {e for ganze in wege.GANZE.values() for e in ganze}:  # Welle S75b: als Ganzes
             setzen = selbstpruefung._ganz
         try:
             stand[datei] = setzen(alt or "", zaeune[0][2], s["neu"])
         except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch, phpteile.TeilFalsch,
-                dartteile.TeilFalsch):
+                dartteile.TeilFalsch, pwshteile.TeilFalsch):
             continue
     return stand
 
@@ -3720,7 +3946,7 @@ def _bekannte_namen(wurzel, sprache=PY):
     src = Path(wurzel) / kitpfade.produktivcode()
     if src.is_dir():
         for p in src.rglob("*"):
-            if p.is_file() and p.suffix in (".py", ".sh", ".js", ".mjs", ".php", ".dart", ".html", ".css"):
+            if p.is_file() and p.suffix in (".py", ".sh", ".js", ".mjs", ".php", ".dart", ".ps1", ".html", ".css"):
                 try:
                     namen_.update(re.findall(r"[A-Za-z_]\w*", p.read_text(encoding="utf-8", errors="replace")))
                 except OSError:
@@ -3860,8 +4086,8 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
         elif sprache.name == "js":
             zeilen = jsteile._rest(text, ersetzt.get(rel, set()))
             rest = None if zeilen is None else "\n".join(zeilen)
-        elif sprache.name in ("php", "flutter"):  # Welle S84a (Kit-BL-582), S92 (Kit-BL-396)
-            modul = phpteile if sprache.name == "php" else dartteile
+        elif sprache.name in ("php", "flutter", "pwsh"):  # Welle S84a (Kit-BL-582), S92 (Kit-BL-396), S111
+            modul = {"php": phpteile, "flutter": dartteile, "pwsh": pwshteile}[sprache.name]
             zeilen = modul._rest(text, ersetzt.get(rel, set()))
             rest = None if zeilen is None else "\n".join(zeilen)
         else:
@@ -4058,7 +4284,7 @@ def _umriss(muster, sprache, stand):
     raus = {}
     for datei, text in stand.items():
         raus[datei] = text
-        if Path(datei).suffix in (".py", ".sh", ".js", ".php", ".dart") and "?>" not in text:
+        if Path(datei).suffix in (".py", ".sh", ".js", ".php", ".dart", ".ps1") and "?>" not in text:
             with contextlib.suppress(Exception):  # was sich nicht lesen lässt, zählt als Ganzes
                 koepfe = [text[text.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0].strip()
                           for m in re.finditer(muster, text, re.MULTILINE)]

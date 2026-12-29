@@ -12,7 +12,7 @@ WAS HIER GEPRUEFT WIRD
     (2) Die Lösungen der Probe haben keinen Befund.
     (3) dart analyze in der Werkstatt der Brücke: Fehler, Warnungen und Hinweise mit dem Ort in src/; reine Stilfragen
         und was erst die nächste Stufe benutzt, fehlen.
-    (4) Der Stand einer Datei von vorher (DARTGUETE_WURZEL): geprüft mit den Nachbarn aus dem Projekt; die Werkstatt
+    (4) Der Stand einer Datei von vorher (GUETE_WURZEL): geprüft mit den Nachbarn aus dem Projekt; die Werkstatt
         steht danach wie vorher. guete.neue meldet nur, was neu ist.
     (5) Ohne Brücke, pubspec.yaml oder Flutter gelten die eigenen Regeln allein, und stderr nennt den Grund.
 """
@@ -286,7 +286,7 @@ def _anlegen(wurzel):
 def projekt(tmp_path, monkeypatch):
     if _warum_nicht():
         pytest.skip(_warum_nicht())
-    monkeypatch.delenv("DARTGUETE_WURZEL", raising=False)
+    monkeypatch.delenv("GUETE_WURZEL", raising=False)
     wurzel = _anlegen(tmp_path / "projekt")
     monkeypatch.chdir(wurzel)
     return wurzel
@@ -573,7 +573,7 @@ def test_der_stand_von_vorher_mit_den_nachbarn_aus_dem_projekt(projekt, tmp_path
     stand = (ziel.read_bytes(), ziel.stat().st_mtime_ns)
     assert stand[0] == SEITE.encode()
     monkeypatch.chdir(vorher)
-    monkeypatch.setenv("DARTGUETE_WURZEL", str(projekt))
+    monkeypatch.setenv("GUETE_WURZEL", str(projekt))
     code, zeilen, fehler = _lauf(capsys, "src/oberflaeche/seite.dart", "src/oberflaeche/weg.dart")
     assert (code, fehler) == (1, "")
     assert _funde(zeilen) == [(17, "argument_type_not_assignable"), (3, "undefined_getter")]

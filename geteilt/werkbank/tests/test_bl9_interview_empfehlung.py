@@ -22,11 +22,12 @@ def _namen(liste):
 
 def test_punkte_und_reihenfolge():
     liste = interview.empfehlung(_daten(kenntnis={"python": 3, "csharp": 2, "powershell": 2}))
-    assert [(n, p) for n, p, _ in liste if n not in DART] == [("python", 12), ("csharp", 6), ("powershell", 6),
+    # Welle S111 (Kit-BL-387): PowerShell trägt die Werkbank jetzt auch (plus 3)
+    assert [(n, p) for n, p, _ in liste if n not in DART] == [("python", 12), ("powershell", 9), ("csharp", 6),
                                                               ("typescript", 0), ("java", 0), ("go", 0),
                                                               ("rust", 0), ("cpp", 0)]
     assert liste[0][2] == "Kenntnis 3 mal Gewicht 3, die Werkbank trägt ihn (plus 3)"
-    assert liste[1][2] == "Kenntnis 2 mal Gewicht 3, die Werkbank trägt ihn noch nicht (am Prüfstand ungemessen)"
+    assert liste[2][2] == "Kenntnis 2 mal Gewicht 3, die Werkbank trägt ihn noch nicht (am Prüfstand ungemessen)"
 
 
 def test_gewicht_verschiebt_die_reihenfolge():

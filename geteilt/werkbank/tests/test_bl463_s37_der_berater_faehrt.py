@@ -19,7 +19,6 @@ import http.client
 import http.server
 import json
 import os
-import signal
 import subprocess
 import sys
 import threading
@@ -32,6 +31,7 @@ import aushaertung
 import consultant
 import lmsteuerung
 import stand
+import terminal
 import werkbank
 from modellwahl import MODELL_GROSS
 
@@ -212,7 +212,6 @@ def _mensch(text):
             {"role": "assistant", "content": stand.FRAGE}, {"role": "user", "content": _cline(text)}]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_ohne_freigabe_kein_lauf(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch, aushaertung.befehl(PLAN))
     assert fahrer.annehmen() == (False, consultant.OHNE_FREIGABE), "ohne Eingabe"
@@ -222,7 +221,6 @@ def test_ohne_freigabe_kein_lauf(git_repo, monkeypatch):
     assert not fahrer.belegt() and fahrer.auftrag is None
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_b_gilt_einen_lauf_a_die_kaskade(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch, aushaertung.befehl(PLAN))
     fahrer.eingabe_merken(_mensch("B"))
@@ -243,7 +241,6 @@ def test_b_gilt_einen_lauf_a_die_kaskade(git_repo, monkeypatch):
     assert not ok and text.startswith("Die Freigabe A galt für Kaskade 7; das ist Kaskade 8."), text
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_ohne_zeile_und_mit_offenem_baum_kein_lauf(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch, "")
     fahrer.eingabe_merken(_mensch("A"))
@@ -371,7 +368,6 @@ def _anfrage(port, nachrichten, ergebnis):
     verbindung.close()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_die_anfrage_wartet_bis_der_lauf_endet(git_repo, lm_studio, monkeypatch, capfd):
     monkeypatch.setenv("WERKBANK_BERATER_DENKSTUFE", "aus")
     monkeypatch.setattr(consultant, "LEBENSZEICHEN_S", 0.1)
@@ -381,7 +377,7 @@ def test_die_anfrage_wartet_bis_der_lauf_endet(git_repo, lm_studio, monkeypatch,
     try:
         pfad = consultant._fahrer_anbinden(server, fahrer, git_repo)
         assert pfad == consultant.fahren_datei() and pfad.parent == Path(os.environ["WERKBANK_SPERRE"]).parent
-        assert oct(pfad.stat().st_mode & 0o777) == "0o600"
+        assert os.name != "posix" or oct(pfad.stat().st_mode & 0o777) == "0o600"  # Windows: der Ordner ist privat
         port = server.server_address[1]
         erst = []
         _anfrage(port, _mensch("A"), erst)  # die Freigabe kommt mit der Anfrage, die nach ihr fragt
@@ -414,12 +410,12 @@ def test_die_anfrage_wartet_bis_der_lauf_endet(git_repo, lm_studio, monkeypatch,
     assert 'echo "ein Lauf"; exit 3 endete nach 0 s mit Exit 3.' in letzte, letzte
     assert "Exit 3 heißt: die Startprüfung hielt an" in letzte and "stand sagt jetzt: Schritt 3" in letzte, letzte
     assert "Das ist ein Halt, kein normaler Gang. Die Freigabe A gilt weiter, bis Kaskade" in letzte, "S40, S72"
-    assert "\nein Lauf\nExit 3\n" in "\n" + capfd.readouterr().out, "im Terminal wie von Hand"
+    aus = capfd.readouterr().out.replace("\r\n", "\n")
+    assert "\nein Lauf\nExit 3\n" in "\n" + aus, "im Terminal wie von Hand"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_nach_dem_lauf_ohne_lm_studio_ein_fehler_im_strom(git_repo, monkeypatch):
-    fahrer = _fahrer(git_repo, monkeypatch, "true" + aushaertung.ENDE["bash"])
+    fahrer = _fahrer(git_repo, monkeypatch, "exit 0" + aushaertung.ENDE["bash"])
     server = consultant.starte("http://127.0.0.1:9", None, port=0)
     try:
         server.RequestHandlerClass.fahrer = fahrer
@@ -472,28 +468,28 @@ print("HINWEIS", "angehalten" in fahrer.hinweise_abholen()[0], flush=True)
 '''
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Strg+C an eine Prozessgruppe gibt es nur unter POSIX")
 def test_strg_c_haelt_nur_den_lauf_an(tmp_path):
+    """Seit Welle S114 auch unter Windows: Dort endet pwsh nach Strg+C mit 1, der Berater macht 130 daraus."""
     skript = tmp_path / "strg_c.py"
     skript.write_text(STRG_C, encoding="utf-8")
-    prozess = subprocess.Popen([sys.executable, str(skript), str(WERKBANK), str(tmp_path)], stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                               start_new_session=True)
+    prozess = terminal.starten(skript, WERKBANK, tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               encoding="utf-8", errors="replace")
     try:
         zeilen = []
         for zeile in prozess.stdout:
             zeilen.append(zeile)
             if zeile.strip() == "LAEUFT":
                 time.sleep(0.3)
-                os.killpg(prozess.pid, signal.SIGINT)  # wie Strg+C im Terminal: an Vermittler und Lauf
+                terminal.strg_c(prozess)  # an Vermittler und Lauf
         prozess.wait(20)
     finally:
-        if prozess.poll() is None:
-            os.killpg(prozess.pid, signal.SIGKILL)
+        terminal.beenden(prozess)
     aus = "".join(zeilen)
     assert "Exit 130\n" in aus and "WIEDER\n" in aus, aus
     assert "CODE 130 ZU_ENDE True\n" in aus and "HINWEIS True\n" in aus, aus
-    assert "Traceback" not in aus and prozess.returncode == 0, aus
+    assert prozess.returncode == 0, aus
+    if os.name == "posix":  # unter Windows ist das schlafende Programm oft selbst eins in Python und meldet sich so ab
+        assert "Traceback" not in aus, aus
 
 
 # --- der ganze Weg: der Vermittler als Prozess, die echte Sperre, lms als Attrappe ------------------------------------
@@ -520,6 +516,12 @@ PY
 python3 "$WERKBANK_LMS" ps --json
 exit 0
 """
+SEQUENZ_PWSH = """"BAU laeuft"
+python -c "import msvcrt, os; d = open(os.environ['WERKBANK_SPERRE'], 'a+b'); msvcrt.locking(d.fileno(), 2, 1)"
+if ($LASTEXITCODE -eq 0) { "SPERRE FREI" }
+python $env:WERKBANK_LMS ps --json
+exit 0
+"""
 
 
 class _MitModellen(_LmStudio):
@@ -532,9 +534,8 @@ class _MitModellen(_LmStudio):
         self.wfile.write(daten)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_der_ganze_weg_mit_dem_vermittler_als_prozess(git_repo, tmp_path):
-    _kaskade_7(git_repo, skript=SEQUENZ)
+    _kaskade_7(git_repo, skript=SEQUENZ if os.name == "posix" else SEQUENZ_PWSH)
     _LmStudio.gesehen = []
     lm = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _MitModellen)
     threading.Thread(target=lm.serve_forever, daemon=True).start()
@@ -544,9 +545,8 @@ def test_der_ganze_weg_mit_dem_vermittler_als_prozess(git_repo, tmp_path):
                     ATTRAPPE_LMS_ZUSTAND=str(tmp_path / "lms.json"))
     treiber = tmp_path / "treiber.py"
     treiber.write_text(TREIBER, encoding="utf-8")
-    prozess = subprocess.Popen([sys.executable, str(treiber), str(WERKBANK), str(git_repo)], cwd=git_repo,
-                               env=umgebung, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                               encoding="utf-8", errors="replace", start_new_session=True)
+    prozess = terminal.starten(treiber, WERKBANK, git_repo, cwd=git_repo, env=umgebung, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     try:
         ende = time.monotonic() + 30
         while not consultant.fahren_datei().is_file() and prozess.poll() is None and time.monotonic() < ende:
@@ -563,17 +563,17 @@ def test_der_ganze_weg_mit_dem_vermittler_als_prozess(git_repo, tmp_path):
         danach = []
         _anfrage(port, nachrichten, danach)
         assert danach and danach[0][0] == 200 and danach[0][1].endswith(STROM), danach
-        os.killpg(prozess.pid, signal.SIGINT)
+        terminal.strg_c(prozess)
         aus = prozess.communicate(timeout=60)[0]
     finally:
-        if prozess.poll() is None:
-            os.killpg(prozess.pid, signal.SIGKILL)
+        terminal.beenden(prozess)
         lm.shutdown()
         lm.server_close()
     assert "BAU laeuft\nSPERRE FREI\n" in aus and MODELL_GROSS in aus.split("SPERRE FREI")[1], aus
     assert "\nExit 0\n" in aus and "ENDE 0 consultant beendet" in aus and "Traceback" not in aus, aus
     letzte = _LmStudio.gesehen[-1]["messages"][-1]["content"]
-    assert "[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): env -u OPENROUTER_API_KEY bash " in letzte, letzte
+    zeile = aushaertung.ohne_ende(aushaertung.befehl(PLAN))
+    assert f"[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): {zeile} endete nach " in letzte, letzte
     assert "Die Freigabe A gilt weiter, bis Kaskade 7 durch ist" in letzte, letzte
     lms = json.loads((tmp_path / "lms.json").read_text(encoding="utf-8"))
     ladungen = [a for a in lms["aufrufe"] if a[:1] == ["load"]]

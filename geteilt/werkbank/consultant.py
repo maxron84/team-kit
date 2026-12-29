@@ -55,6 +55,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 
+import cline_hook
 import einstellungen
 import kitpfade
 import lmsteuerung
@@ -425,13 +426,13 @@ def einfache_befehle(zeile):
 
 def steuert_lm_studio(zeile):
     """Kit-BL-508: ob die Befehlszeile ein Modell in LM Studio lädt oder entlädt oder den Server startet oder stoppt:
-    lms load, unload, server start oder stop, oder curl oder wget an eine lokale Adresse, deren Pfad auf /load oder
-    /unload endet."""
+    lms load, unload, server start oder stop, oder curl, wget oder Invoke-RestMethod (Welle S114) an eine lokale Adresse,
+    deren Pfad auf /load oder /unload endet."""
     for befehl in einfache_befehle(zeile):
-        if re.match(r"lms\s+(?:load|unload|server\s+(?:start|stop))\b", befehl):
+        if re.match(r"lms(?:\.exe)?\s+(?:load|unload|server\s+(?:start|stop))\b", befehl):
             return True
-        if re.match(r"(?:curl|wget)\b", befehl) and re.search(r"(?:localhost|127\.0\.0\.1)[^\s'\"]*/(?:un)?load\b",
-                                                              befehl):
+        if (re.match(r"(?i)(?:curl|wget|irm|iwr|invoke-(?:restmethod|webrequest))\b", befehl)
+                and re.search(r"(?:localhost|127\.0\.0\.1)[^\s'\"]*/(?:un)?load\b", befehl)):
             return True
     return False
 
@@ -984,8 +985,9 @@ class StderrMitschnitt:
 def meldung_im_terminal(stderr):
     """Welle S77c (Kit-BL-579): die Meldung des Kits am Ende von stderr eines Laufs, für den Hinweis an den Berater:
     die letzten drei Zeilen, die mit werkbank: beginnen, sonst die letzten drei Zeilen überhaupt; ohne Farben, je Zeile
-    nach dem letzten Wagenrücklauf, höchstens MELDUNG_ZEICHEN Zeichen. Leer, wenn stderr leer ist."""
-    zeilen = [z.rsplit("\r", 1)[-1].strip() for z in _FARBE.sub("", stderr).split("\n")]
+    nach dem letzten Wagenrücklauf, höchstens MELDUNG_ZEICHEN Zeichen. Leer, wenn stderr leer ist. Unter Windows endet
+    jede Zeile mit einem Wagenrücklauf; der zählt nicht (Welle S114)."""
+    zeilen = [z.rstrip("\r").rsplit("\r", 1)[-1].strip() for z in _FARBE.sub("", stderr).split("\n")]
     zeilen = [z for z in zeilen if z]
     kit = [z for z in zeilen if z.startswith("werkbank:")]
     text = " ".join((kit or zeilen)[-3:])
@@ -1069,6 +1071,17 @@ def bewertung(art, code):
     else:
         bedeutung = EXIT_BEDEUTUNG.get(code, "ein Exit, den das Kit nicht kennt; die Meldung im Terminal sagt mehr")
     return code in NORMAL.get(art, {0}), f"Exit {code} heißt: {bedeutung}."
+
+
+def in_der_shell(befehl):
+    """Die Zeile des Kits als Aufruf der Shell, in der sie der Mensch sonst von Hand fährt: bash, unter Windows pwsh
+    (Welle S114, Kit-BL-387). Der Exit ist der des letzten Programms darin; ließ sich gar keins starten, 127 wie in bash.
+    Was pwsh selbst meldet, kommt in UTF-8."""
+    if sys.platform != "win32":
+        return ["bash", "-c", befehl]
+    return ["pwsh", "-NoProfile", "-Command",
+            f"[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); {befehl}\n$gut = $?; "
+            "if ($LASTEXITCODE) { exit $LASTEXITCODE }; if (-not $gut) { exit 127 }; exit 0"]
 
 
 def fahren_datei():
@@ -1242,7 +1255,7 @@ class Fahrer:
     werkbank.py fahren fragt über den Vermittler an (annehmen): Das Kit prüft die Freigabe in der letzten Eingabe des
     Menschen (freigabe; A gilt bis zum Ende der Kaskade, B für einen Lauf), dass sie die Frage aus stand beantwortet
     (gestellte_frage, Welle S91), dass stand eine Zeile nennt und der Baum nichts Offenes trägt, was der Lauf nicht
-    selbst schreibt. Den Lauf fährt der Hauptfaden (schleife): Sperre ab, die Zeile ohne die Exit-Zahl in bash im
+    selbst schreibt. Den Lauf fährt der Hauptfaden (schleife): Sperre ab, die Zeile ohne die Exit-Zahl in der Shell im
     Vordergrund, „Exit N“ wie von Hand, danach stand, Sperre und Modell wieder. Strg+C hält dort nur den Lauf an, und
     die Freigabe endet. Die Anfragen des Beraters warten so lange (warten_bis_frei) und bekommen dann den Hinweis des
     Kits (hinweise_abholen); jede weitere bis zur nächsten Eingabe des Menschen eine Erinnerung daran
@@ -1404,8 +1417,6 @@ class Fahrer:
         """Prüft Freigabe, Zeile und Baum und nimmt den Lauf an (aus dem Faden der Anfrage von werkbank.py fahren);
         liefert (True, Text für den Berater) oder (False, Grund)."""
         import aushaertung  # spät: die Zeilen des Kits
-        if sys.platform == "win32":
-            return False, "Selbst fahren gibt es nur unter Linux (die Werkbank kann noch kein pwsh, Kit-BL-387)."
         with self.bedingung:
             if self.laeuft:
                 return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
@@ -1513,8 +1524,9 @@ class Fahrer:
         self.strg_c = True
 
     def fahren(self, halter, auftrag):
-        """Ein Lauf: Sperre ab (das Modell bleibt geladen), die Zeile ohne die Exit-Zahl in bash im Vordergrund des
-        Terminals, „Exit N“, dann stand, Sperre und Modell wieder und der Hinweis für die nächste Anfrage."""
+        """Ein Lauf: Sperre ab (das Modell bleibt geladen), die Zeile ohne die Exit-Zahl in bash, unter Windows in pwsh
+        (in_der_shell), im Vordergrund des Terminals, „Exit N“, dann stand, Sperre und Modell wieder und der Hinweis für
+        die nächste Anfrage."""
         import aushaertung
         import protokoll
         notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
@@ -1535,12 +1547,14 @@ class Fahrer:
         mit = StderrMitschnitt()  # Welle S77c (Kit-BL-579): stderr wie vorher im Terminal, das Ende für den Hinweis
         faden = None
         try:
-            prozess = subprocess.Popen(["bash", "-c", befehl], cwd=self.wurzel, stderr=subprocess.PIPE)
+            prozess = subprocess.Popen(in_der_shell(befehl), cwd=self.wurzel, stderr=subprocess.PIPE)
             faden = threading.Thread(target=mit.lesen, args=(prozess.stderr,), daemon=True)
             faden.start()
             code = prozess.wait()
             if code < 0:  # vom Signal beendet: wie die Shell 128 und die Nummer, nach Strg+C also 130
                 code = 128 - code
+            elif self.strg_c and sys.platform == "win32":  # dort endet die Kette nach Strg+C mit 1 oder 3221225786
+                code = 130
         except OSError as fehler:
             sys.stderr.write(f"[consultant] Lauf nicht gestartet: {fehler}\n")
             code = 127
@@ -1995,6 +2009,12 @@ def cline_abweichungen(pfad, port, modell=None, fenster=None):
             for feld, wert, richtig, anzeige in soll if type(wert) is not type(richtig) or wert != richtig]
 
 
+def cline_startet_ihn(wurzel):
+    """Ob der Hook den Berater in diesem Terminal wieder starten kann: in tmux, unter Windows mit der gemerkten Shell
+    (berater_terminal.merken; Welle S114)."""
+    return bool(cline_hook.gemerkt(wurzel) if sys.platform == "win32" else os.environ.get("TMUX"))
+
+
 def lauf(wurzel, warten=_warten):
     """Der Consultant (K30, BL-37): unter einer Sitzung mit LM Studio (sie startet den Server nur auf 127.0.0.1) das
     Modell MODELL_GROSS laden, den Vermittler auf 127.0.0.1:PORT starten, mit mitschnitt nach
@@ -2057,7 +2077,9 @@ def lauf(wurzel, warten=_warten):
                          "beendet, wie mit Strg+C (Kit-BL-514): Die Werkbank hat sein Modell entladen und den "
                          "Server von LM Studio gestoppt, wenn sie ihn gestartet hatte. " + (
                              "Deine nächste Nachricht in Cline startet ihn wieder; hält Cline sie an, starte ihn hier "
-                             "mit demselben Befehl." if os.environ.get("TMUX") else
+                             "mit demselben Befehl." if cline_startet_ihn(wurzel) else
+                             "Hier startet Cline ihn nicht von selbst: Starte ihn mit demselben Befehl, dann schick die "
+                             "Nachricht noch einmal (Kit-BL-387)." if sys.platform == "win32" else
                              # Welle S59 (Kit-BL-540): Ohne tmux tippt der Hook nichts; das Versprechen war falsch.
                              "Ohne tmux startet Cline ihn nicht von selbst: Starte ihn hier mit demselben Befehl, dann "
                              "schick die Nachricht noch einmal (Kit-BL-540)."))

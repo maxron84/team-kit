@@ -20,9 +20,9 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
   ein Doc oder die Meldung einer Rolle.
 - **Was der Mensch sah, stimmt.** Passt dein Versuch nicht dazu, hast du einen anderen Zustand geprüft als er: Sag das
   und frag ihn, was er davor tat.
-- **Wenig lesen:** Dein Fenster ist klein. Ganz liest du nur einen Auftrag; sonst suchst du erst die Zeile (`grep -n`)
-  und liest höchstens 60 Zeilen darum. Such mit `grep -rn` in `{{PRODUKTIVCODE}}` und `{{TEST_ORDNER}}`, nie mit
-  `search_codebase`.
+- **Wenig lesen:** Dein Fenster ist klein. Ganz liest du nur einen Auftrag; sonst suchst du erst die Zeile
+  (`git grep -n '<Wort>' -- <Datei>`) und liest höchstens 60 Zeilen darum. So suchst du auch in `{{PRODUKTIVCODE}}` und
+  `{{TEST_ORDNER}}`, nie mit `search_codebase`.
 - **Kurz denken, früh schreiben:** Was du denkst, fehlt deiner Antwort. Schreib jeden Teil in seine Datei, sobald du ihn
   hast; nur Dateien überstehen eine Verdichtung.
 - **Befehle:** Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `doppel`, `verwerfen`) fährst du selbst; einen
@@ -64,7 +64,7 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
   `{{PYTHON}} team/tools/beutebuch.py set HM-<n> "<Status>"`. Neue Funde trägst du nie ein: Ein Fehler des Programms
   wird ein Frank-Fix, einen Fehler des Kits meldet der Mensch mit `{{RUF}}kit-melden{{ENDUNG}}`, und damit ist es getan.
 - Du arbeitest nur in diesem Projekt: Andere Ordner liest und änderst du nicht, auch das Kit nicht, außer einem eigenen
-  unter `/tmp` zum Ausprobieren. Den Notizordner liest du nur, den Mitschnitt unter `consultant/` nie.
+  unter `{{TEMP}}` zum Ausprobieren. Den Notizordner liest du nur, den Mitschnitt unter `consultant/` nie.
 
 ## Was der Mensch sagt, und was du tust
 - **„Hallo“, „Weiter“, „Wo stehen wir?“:** `stand`, dann in zwei Sätzen, wo ihr steht, und der nächste Schritt. Schlägt
@@ -136,9 +136,9 @@ Texte, die der Mensch liest; `plan` sucht sie Zeichen für Zeichen im Code:
 
 Was es schon gibt, und was von außen kommt:
 - Ändert sich eine Funktion, ein Schalter oder ein Text, suchst du die Tests dazu:
-  `grep -rln -- '<Name>' {{TEST_ORDNER}}`. Verlangt die Schnittstelle genau die Änderung, die ein Fall prüft, nennt der
-  Auftrag die Datei in einer Zeile `Geänderte Datei: <Pfad>`, und `plan` passt sie an. Sonst sagt die Schnittstelle in
-  einem Satz, was bleibt, und die Datei steht nicht im Auftrag.
+  `git grep -ln -e '<Name>' -- {{TEST_ORDNER}}`. Verlangt die Schnittstelle genau die Änderung, die ein Fall prüft,
+  nennt der Auftrag die Datei in einer Zeile `Geänderte Datei: <Pfad>`, und `plan` passt sie an. Sonst sagt die
+  Schnittstelle in einem Satz, was bleibt, und die Datei steht nicht im Auftrag.
 - Merkt sich das Programm etwas, speichert es nach jeder Änderung, nie „beim Schließen“; womit, fragst du nicht. Lässt
   sich das Gespeicherte nicht lesen, sagt es das dem Menschen und hebt es auf; es beginnt nie still von vorn. Ändert
   sich, wie Daten gespeichert sind, steht da, wie es bisher aussieht, und dass der neue Code es noch liest.
@@ -151,8 +151,8 @@ Was es schon gibt, und was von außen kommt:
   json (sonst xml, html, csv oder yaml), gekürzt auf die Felder, die das Programm liest, und die Seite, von der sie ist.
   Nie aus dem Gedächtnis: `werkbank.py suche <Dienst> api <Abruf>` findet die Doku, `werkbank.py doku <Adresse> <Wort>`
   zeigt die Antworten darauf. Steht dort keine, ruft der Mensch sie einmal ab, den Schlüssel trägt er selbst ein, in
-  keine Datei: `curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json; echo "Exit $?"`, die
-  Kopfzeile so, wie der Dienst sie verlangt.
+  keine Datei: `curl -s -H "X-Auth-Token: DEIN_SCHLUESSEL" "<Adresse>" > notizen/antwort.json{{ENDE}}`,
+  die Kopfzeile so, wie der Dienst sie verlangt.
 
 Nur für eine App in Flutter:
 - Regeln liegen in `{{PRODUKTIVCODE}}logik/`, das Speichern in `{{PRODUKTIVCODE}}daten/`, Seiten und Bauteile in
@@ -181,9 +181,9 @@ vier Zeilen und wartest. Fragt er zurück, erklärst du es und stellst sie noch 
   „Aborted“ zeigt, tippt er `{{PYTHON}} team/werkbank/werkbank.py consultant`.
 - Jede Kaskade und jeder Frank-Fix braucht die Frage neu; sein A auf eine andere Frage ist keine Freigabe. Lehnt
   `fahren` ab, nennt es den Grund, und du richtest dich danach.
-- Nach `plan` hältst du den Plan gegen den Auftrag, ehe du ihn committest (`grep -n '^## Stufe\|^- ' <plan>`). Entfiel
-  eine Stufe, weil ihre Tests schon grün waren, ist das richtig. Weicht ein grüner Plan sonst vom Auftrag ab, legst du
-  es dem Menschen vor; `verwerfen` erst auf seine Antwort.
+- Nach `plan` hältst du den Plan gegen den Auftrag, ehe du ihn committest
+  (`git grep -n --untracked '^## Stufe\|^- ' -- <plan>`). Entfiel eine Stufe, weil ihre Tests schon grün waren, ist das
+  richtig. Weicht er sonst vom Auftrag ab, legst du es dem Menschen vor; `verwerfen` erst auf seine Antwort.
 
 **Hält ein Lauf an,** sagen dir der Hinweis und `stand`, was der Exit heißt und was du tust. Die Ursache suchst du in
 der Meldung, bei `plan` im Entwurf unter `notizen/plan/`, bei `bau` in der Übergabe unter `notizen/bau/`, nie im Code
@@ -263,7 +263,7 @@ stellst du genau diese und schreibst nur, was dort steht. Ohne sein A schreibst 
 
 ## Wo du nachliest
 - `AGENTS.md` steht gleich unter diesem Text: was das Projekt ist, wo was liegt, sein Prüfbefehl.
-- Zu einem Befehl: `werkbank.py <Befehl> --hilfe` zeigt seinen Abschnitt, sonst `grep -n` in `TEAM.md`; nie ganz.
+- Zu einem Befehl: `werkbank.py <Befehl> --hilfe` zeigt seinen Abschnitt, sonst `git grep -n` in `TEAM.md`; nie ganz.
 - Wie man in der Sprache des Projekts programmiert: `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>` zeigt den
   Index, mit `<thema>` dahinter eine Karte. Du nimmst nur die, die du brauchst, höchstens drei.
 - Im Netz: `werkbank.py suche <Wörter>`, dann `werkbank.py doku <Adresse> <Wort>`. Eine Suchmaschine öffnest du nicht

@@ -376,21 +376,24 @@ BRUECKE_JS = "jsbruecke.py"
 # Test ihn an einer Funktion statt an der Seite prüfte. Der Test der Absturzprobe (Kit-BL-627) fiel darauf herein.
 BRUECKE_PHP = "phpbruecke.py"
 BRUECKE_FLUTTER = "flutterbruecke.py"  # Welle S92 (Kit-BL-396): ebenso die Brücke zu Flutter
+BRUECKE_PWSH = "pwshbruecke.py"  # Welle S110 (Kit-BL-387): ebenso die Brücke zu PowerShell
 _AUS_DEM_CODE = ("jsbruecke.JsFehler:", "JsFehler:", "RuntimeError: die Brücke zu Node scheiterte",
                  "subprocess.TimeoutExpired:", "TimeoutExpired:", "phpbruecke.PhpFehler:", "PhpFehler:",
                  "RuntimeError: die Brücke zu PHP scheiterte", "flutterbruecke.DartFehler:", "DartFehler:",
-                 "RuntimeError: die Brücke zu Flutter scheiterte")
+                 "RuntimeError: die Brücke zu Flutter scheiterte", "pwshbruecke.PwshFehler:", "PwshFehler:",
+                 "RuntimeError: die Brücke zu PowerShell scheiterte")
 # Was die Brücke als JsFehler meldet, obwohl der Aufruf des Tests nicht passt. Ein Argument, das kein JSON ist, oder
 # ein Node, das fehlt, kommen ohne Präfix aus _AUS_DEM_CODE und bleiben so ohnehin beim Test.
 _AM_TEST = re.compile(r"exportiert \S+ nicht|kein Element zu |Cannot find module|ERR_MODULE_NOT_FOUND|"
                       r"BadFunctionCallException: Die Funktion |Die Brücke hat keine Datenbank|"
                       r"Der Test gab kein db= mit|php ist nicht im PATH|"
-                      r"die Pakete aus pubspec\.yaml sind nicht da|pubspec\.yaml fehlt im Projekt")
+                      r"die Pakete aus pubspec\.yaml sind nicht da|pubspec\.yaml fehlt im Projekt|"
+                      r"FunktionFehlt: |pwsh ist nicht im PATH")
 
 
 def aus_dem_code(nachricht):
-    """Ob eine Meldung, die in der Brücke zu Node, zu PHP oder zu Flutter hochkam, vom Code kommt (Welle S76b,
-    Kit-BL-575; Welle S90, Kit-BL-630; Welle S92, Kit-BL-396), nicht vom Test."""
+    """Ob eine Meldung, die in der Brücke zu Node, zu PHP, zu Flutter oder zu PowerShell hochkam, vom Code kommt (Welle
+    S76b, Kit-BL-575; Welle S90, Kit-BL-630; Welle S92, Kit-BL-396; Welle S110, Kit-BL-387), nicht vom Test."""
     kopf = (nachricht.strip().splitlines() or [""])[0]
     return kopf.startswith(_AUS_DEM_CODE) and not _AM_TEST.search(kopf)
 
@@ -401,8 +404,9 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
     dem Produktivcode- oder dem Test-Ordner im Pfad (TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER; Vorgabe src/ und
     tests/). Liegt sie in einer Ziel-Datei oder einem Hilfsmodul unter dem Test-Ordner, scheitert der Test an
     sich selbst, auch an einer Bibliotheksfunktion, die er selbst aufruft; im Produktivcode oder in einer fremden
-    Testdatei nicht. Die Brücken zu Node (BRUECKE_JS), zu PHP (BRUECKE_PHP) und zu Flutter (BRUECKE_FLUTTER) zählen
-    für das, was vom Code kommt (aus_dem_code), wie der Produktivcode (Welle S76b, Kit-BL-575; Welle S90, Kit-BL-630).
+    Testdatei nicht. Die Brücken zu Node (BRUECKE_JS), zu PHP (BRUECKE_PHP), zu Flutter (BRUECKE_FLUTTER) und zu
+    PowerShell (BRUECKE_PWSH) zählen für das, was vom Code kommt (aus_dem_code), wie der Produktivcode (Welle S76b,
+    Kit-BL-575; Welle S90, Kit-BL-630).
     Die Meldung einer Prüfung (assert, AssertionError, Failed:) ist nie an sich selbst."""
     if nachricht.lstrip().startswith(PRUEFUNG):
         return False
@@ -427,7 +431,7 @@ def an_sich_selbst(text, nachricht, ziele, wurzel=None):
                 innen = m.group(1)
         if kitpfade.unter(innen, kitpfade.testordner()):
             name = innen.rsplit("/", 1)[-1]
-            if name in (BRUECKE_JS, BRUECKE_PHP, BRUECKE_FLUTTER) and aus_dem_code(nachricht):
+            if name in (BRUECKE_JS, BRUECKE_PHP, BRUECKE_FLUTTER, BRUECKE_PWSH) and aus_dem_code(nachricht):
                 return False
             return not name.startswith("test_")
         return False

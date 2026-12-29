@@ -215,15 +215,20 @@ def kit_repo_ermitteln(kit, vorgabe=None):
     Bevorzugt das `origin` des lokal liegenden Kits — wer einen Fork geklont
     hat, meldet sonst gegen ein Repo, mit dem seine Installation nichts zu tun
     hat. Faellt zurueck auf die Vorgabe bzw. das Original.
+
+    Kit-BL-740: Es zaehlt nur eine Adresse mit einem Rechner darin
+    (https://github.com/…, git@github.com:…). Ist das Kit aus einem Ordner
+    geklont, etwa C:/Users/…/repos/team-kit, galten bis dahin dessen letzte
+    zwei Namen als Repo auf GitHub.
     """
     if vorgabe:
         return vorgabe
     if kit:
         url = _git(kit, "remote", "get-url", "origin")
-        if url:
-            m = re.search(r"[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", url.strip())
-            if m:
-                return m.group(1)
+        m = re.match(r"(?:\w+://[^/]+/|(?:[^/\\:]+@)?[^/\\:]{2,}:(?!//))(?:.*/)?"
+                     r"([\w.-]+/[\w.-]+?)(?:\.git)?/?$", url.strip())
+        if m:
+            return m.group(1)
     return KIT_REPO_DEFAULT
 
 

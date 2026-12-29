@@ -31,6 +31,8 @@ from pathlib import Path
 
 # So ruft der Mensch Python auf. Unter Windows ist python3 nur ein Platzhalter, der den Store öffnet (Kit-BL-737).
 PYTHON = "python" if os.name == "nt" else "python3"
+# Ein Ordner zum Ausprobieren, so wie ihn der Berater in seiner Shell schreibt (Welle S114, Kit-BL-387)
+WEGWERF = "$env:TEMP" if os.name == "nt" else "/tmp"
 VORGABE = {"TEAM_PRODUKTIVCODE": "src", "TEAM_TEST_ORDNER": "tests", "TEAM_PLAN_ORDNER": "plans"}
 VARIABLEN = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE",
              "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")

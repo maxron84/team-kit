@@ -27,7 +27,7 @@ Titel, darunter die ganze Zusage und kursiv die geänderten Dateien; Mermaid bri
 (Kopf des Blocks, config), und die Liste nennt jede Zusage ganz.
 
 Welle S76c (Kit-BL-538): den Aufbau gibt es für jede Sprache des Kits, auch gemischt in einem Projekt: Python wie
-bisher mit ast, Bash, JavaScript mit Seite und Stil, Dart und Flutter aus dem Text (aufbau_sprachen). Im ersten
+bisher mit ast, jede andere aus dem Text (aufbau_sprachen; seit Welle S111 auch PowerShell). Im ersten
 Projekt in JavaScript (`Feld M`) stand unter Aufbau nur der Hinweis, er gelte bisher nur für Python. Der Owner am
 2026-12-23: „… vor allen Dingen ausrüsten für alle unterstützten Sprachen und Frameworks.“ Dazu kamen Quellen nach
 außen: die Seite im Browser (DOM), der Speicher im Browser, der Speicher auf dem Gerät und der Bildschirm in Flutter.
@@ -194,8 +194,8 @@ def aufbau(wurzel):
     """Der Aufbau als (knoten, gruppen, kanten, fehler): knoten {id: (Beschriftung, Form, Gruppe)}, gruppen {id:
     Beschriftung} je Datei, kanten [(von, nach)] sortiert und ohne Doppel, fehler [Pfad] der Dateien, die sich nicht
     lesen lassen. Funktionen und Klassen oberster Ebene sind Knoten; ein Aufruf in einer Methode zählt für ihre Klasse.
-    Python liest ast (_aufbau_python), Bash, JavaScript mit Seite und Stil, Dart und Flutter aufbau_sprachen (Welle
-    S76c, Kit-BL-538); ein Projekt darf mehrere tragen."""
+    Python liest ast (_aufbau_python), jede andere Sprache aufbau_sprachen (Welle S76c, Kit-BL-538); ein Projekt darf
+    mehrere tragen."""
     knoten, gruppen, kanten, fehler = _aufbau_python(wurzel)
     k, g, e, f = aufbau_sprachen.aufbau(wurzel)
     knoten.update(k)
@@ -495,7 +495,7 @@ def schreiben(wurzel, n=None, zusatz="", gruen=True):
         teile.append(mermaid("LR", knoten, gruppen, kanten, neu_k, neu_e) + "\n")
     else:
         teile.append("Noch kein Code im Produktivcode, in keiner Sprache, die das Diagramm liest: Python, Bash, "
-                     "JavaScript mit Seite und Stil, Dart und Flutter (Kit-BL-538).\n")
+                     "PowerShell, JavaScript mit Seite und Stil, PHP, Dart und Flutter (Kit-BL-538).\n")
     if fehler:
         teile.append("Nicht lesbar (Syntaxfehler), darum ohne Teile: " + ", ".join(f"`{f}`" for f in fehler) + "\n")
     teile.append("## Kaskaden\n\nWas jede Kaskade zusagte (Zeile Plan und Auftrag) und welche Dateien des Programms "

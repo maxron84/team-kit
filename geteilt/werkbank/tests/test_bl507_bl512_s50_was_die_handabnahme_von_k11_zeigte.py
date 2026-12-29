@@ -157,6 +157,9 @@ def test_die_erste_anfrage_nach_dem_start_sagt_es(tmp_path, sitzung, monkeypatch
     "lms load lokal/x --yes",
     "env -u OPENROUTER_API_KEY lms server stop",
     "lms server start --port 1234",
+    "lms.exe unload --all",
+    "Invoke-RestMethod -Method Post http://localhost:1234/api/v1/models/unload -Body $b",
+    "$b = '{}'; irm http://127.0.0.1:1234/api/v1/models/load -Method Post -Body $b",
 ])
 def test_der_waechter_erkennt_was_lm_studio_steuert(zeile):
     assert consultant.steuert_lm_studio(zeile), zeile
@@ -165,6 +168,7 @@ def test_der_waechter_erkennt_was_lm_studio_steuert(zeile):
 @pytest.mark.parametrize("zeile", [
     "curl -s --max-time 6 http://localhost:1234/api/v1/models | head -c 300",
     "curl -s http://localhost:1234/v1/models",
+    "Invoke-RestMethod http://localhost:1234/api/v1/models",
     "grep -rn 'models/load' tests/ src/",
     "lms ps",
     "lms ls",

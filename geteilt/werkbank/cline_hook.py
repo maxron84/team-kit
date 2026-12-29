@@ -19,9 +19,13 @@ WIE
     contextModification und errorMessage: cancel hält an. Den Grund in errorMessage zeigt Cline 4.1.28 nicht, nur
     „Aborted“ in der Zeile „Hook: TaskStart“ (im Feld gesehen, 2026-12-13); darum sagt das Howto, was das heißt.
     Nach 30 Sekunden bricht Cline einen Hook ab, und ein Hook, der scheitert, hält nichts an. install --lokal legt
-    diese Datei dreimal dorthin, als TaskStart, TaskResume und UserPromptSubmit, auch das Update. Unter Windows
-    erwartet Cline <Ereignis>.ps1; die legt die pwsh-Bahn noch nicht an (die Werkbank kann dort noch kein pwsh,
-    Kit-BL-387).
+    diese Datei dreimal dorthin, als TaskStart, TaskResume und UserPromptSubmit, auch das Update.
+
+    Unter Windows ruft Cline <Ereignis>.ps1 mit PowerShell; auch die legt das Kit dreimal ab (pwsh/cline_hook.ps1), und
+    sie fährt diese Datei aus team/werkbank/ (Welle S114, Kit-BL-387). Statt tmux nimmt der Hook dort die Konsole hinter
+    dem Terminal (konsole.py): Der Berater merkt sich beim Start die Shell, in der er läuft. Lauscht er nicht, gibt es
+    sie noch und läuft nichts in ihr, tippt der Hook BEFEHL und Enter in ihr Terminal, sonst nichts. Ist das Terminal
+    zu, etwa nach einem Neustart von VS Code, startet der Mensch den Berater einmal von Hand.
 
     Lauscht niemand, sucht der Hook in tmux einen freien Bereich (pane) des Projekts: in einer Sitzung, die an einem
     Bildschirm hängt, im sichtbaren Fenster, im Ordner des Projekts (zwei Ebenen über dieser Datei, dort liegt
@@ -57,13 +61,14 @@ import tempfile
 import time
 from pathlib import Path
 
+WINDOWS = os.name == "nt"
 PORT = 1235
-BEFEHL = ("python" if os.name == "nt" else "python3") + " team/werkbank/werkbank.py consultant"  # Kit-BL-737
+BEFEHL = ("python" if WINDOWS else "python3") + " team/werkbank/werkbank.py consultant"  # Kit-BL-737
 MELDUNG = f"Der Berater läuft nicht. Starte ihn mit {BEFEHL}, dann schick die Nachricht noch einmal."
 MELDUNG_ENDE = ("Der Berater ist gleich wieder ausgegangen; der Grund steht im Terminal des Projekts. Danach schick "
                 "die Nachricht noch einmal.")
 WARTEN_S = 25  # Cline bricht einen Hook nach 30 s ab
-ANLAUF_S = 1.5  # so lange darf die Shell brauchen, bis der getippte Befehl läuft
+ANLAUF_S = 4 if WINDOWS else 1.5  # so lange darf die Shell brauchen, bis der getippte Befehl läuft
 SHELLS = frozenset({"bash", "zsh", "sh", "dash", "fish", "ksh", "mksh", "tcsh", "csh"})
 FORMAT = "\t".join(("#{pane_id}", "#{pane_pid}", "#{pane_current_command}", "#{pane_in_mode}", "#{pane_dead}",
                     "#{session_attached}", "#{window_active}", "#{pane_active}", "#{pane_current_path}",
@@ -86,9 +91,17 @@ def bereich_datei(wurzel, umgebung=None):
     return Path(wurzel) / (umgebung.get("WERKBANK_NOTIZEN") or "notizen") / "consultant" / BEREICH
 
 
+def _konsole():
+    """Das Modul konsole der Werkbank (nur unter Windows); neben einem Hook unter .clinerules/hooks/ liegt es nicht."""
+    sys.path.append(str(Path(os.path.abspath(__file__)).parents[2] / "team" / "werkbank"))
+    import konsole
+    return konsole
+
+
 def merkzettel(wurzel):
-    """Was der Berater beim letzten Start unter <Notizen>/consultant/bereich vermerkt hat: einen Bereich wie %4, oder
-    OHNE_TMUX (Welle S62); None, wenn es die Datei nicht gibt."""
+    """Was der Berater beim letzten Start unter <Notizen>/consultant/bereich vermerkt hat: einen Bereich wie %4, unter
+    Windows seine Shell als „konsole <Nummer> <Beginn>“ (Welle S114), oder OHNE_TMUX (Welle S62); None, wenn es die
+    Datei nicht gibt."""
     try:
         return bereich_datei(wurzel).read_text(encoding="utf-8").strip()
     except OSError:
@@ -96,9 +109,10 @@ def merkzettel(wurzel):
 
 
 def gemerkt(wurzel):
-    """Der Bereich, den der Berater beim letzten Start in tmux gemerkt hat (etwa %4); "" ohne."""
+    """Der Bereich, den der Berater beim letzten Start in tmux gemerkt hat (etwa %4), unter Windows seine Shell (etwa
+    „konsole 4711 134430213626084052“); "" ohne."""
     wert = merkzettel(wurzel) or ""
-    return wert if re.fullmatch(r"%\d+", wert) else ""
+    return wert if re.fullmatch(r"konsole \d+ \d+" if WINDOWS else r"%\d+", wert) else ""
 
 
 def berater_laeuft(port):
@@ -126,7 +140,10 @@ def _tmux(*args):
 
 
 def kinder(pid):
-    """Die Kinder des Prozesses pid laut /proc; None, wenn /proc es nicht sagt (dann gilt die Shell als belegt)."""
+    """Die Kinder des Prozesses pid laut /proc, unter Windows laut konsole.kinder; None, wenn es niemand sagt (dann gilt
+    die Shell als belegt)."""
+    if WINDOWS:
+        return _konsole().kinder(pid)
     if not os.path.isdir(f"/proc/{pid}"):
         return None
     gefunden = []
@@ -197,7 +214,12 @@ def ziele(wurzel):
     2. Sonst, ist seine Sitzung berater-<Ordner> erreichbar: ihre freien Bereiche.
     3. Sonst, hat er nicht vermerkt, dass er zuletzt ohne tmux lief: der einzige erreichbare Bereich im Ordner des
        Projekts, wenn er frei ist. Sind es zwei oder mehr, keiner; dann rät der Hook nicht.
-    Nie ein anderer, in dem der Mensch gerade arbeiten könnte."""
+    Nie ein anderer, in dem der Mensch gerade arbeiten könnte. Unter Windows nur die Shell, die der Berater gemerkt hat,
+    und nur, solange nichts in ihr läuft (Welle S114)."""
+    if WINDOWS:
+        eigene = gemerkt(wurzel)
+        nummer, seit = map(int, eigene.split()[1:]) if eigene else (0, 0)
+        return [(eigene, nummer)] if eigene and _konsole().frei(nummer, seit) else []
     alle = _bereiche()
     frei = freie_bereiche(wurzel, alle)
     erreichbar = [teile for teile in alle if _angehaengt(teile)]
@@ -219,6 +241,8 @@ def ziele(wurzel):
 
 def tippen(bereich):
     """Tippt BEFEHL und Enter in den Bereich, wie der Mensch von Hand."""
+    if WINDOWS:
+        return _konsole().tippen(int(bereich.split()[1]), BEFEHL)
     if _tmux("send-keys", "-t", bereich, "-l", BEFEHL) is None:
         return False
     return _tmux("send-keys", "-t", bereich, "Enter") is not None
@@ -239,15 +263,22 @@ def warten(port, pid, ende):
         time.sleep(0.2)
 
 
+def _sperren(datei):
+    """Nimmt die Sperre an der offenen Datei, ohne zu warten; hält sie ein anderer, wirft es OSError. Sie endet mit dem
+    Schließen der Datei."""
+    if WINDOWS:
+        import msvcrt
+        datei.seek(0)
+        msvcrt.locking(datei.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(datei.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 @contextlib.contextmanager
 def startsperre(ende):
     """Die Sperre des Starts neben der Sperre von LM Studio (Endung .start), höchstens bis ende: Feuern zwei Hooks
-    zugleich, tippt nur einer. Liefert True, wenn sie gehalten wird; ohne fcntl (Windows) oder nach ende False."""
-    try:
-        import fcntl
-    except ImportError:
-        yield False
-        return
+    zugleich, tippt nur einer. Liefert True, wenn sie gehalten wird; nach ende False."""
     sperre = Path(os.environ.get("WERKBANK_SPERRE") or Path(tempfile.gettempdir()) / "werkbank-lmstudio.lock")
     try:
         datei = open(sperre.with_suffix(".start"), "a+b")
@@ -258,7 +289,7 @@ def startsperre(ende):
         gehalten = False
         while not gehalten:
             try:
-                fcntl.flock(datei.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _sperren(datei)
                 gehalten = True
             except OSError:
                 if time.monotonic() >= ende:
@@ -274,7 +305,7 @@ def starten(wurzel, port, ende):
         return None
     for bereich, pid in ziele(wurzel)[:1]:
         if tippen(bereich):
-            sys.stderr.write(f"[hook] Berater gestartet: {BEFEHL} in tmux {bereich}\n")
+            sys.stderr.write(f"[hook] Berater gestartet: {BEFEHL} in {'' if WINDOWS else 'tmux '}{bereich}\n")
             return warten(port, pid, ende)
     return None
 
@@ -285,7 +316,7 @@ def main():
     ergebnis = "laeuft" if berater_laeuft(port) else None
     if ergebnis is None:
         ende = time.monotonic() + float(os.environ.get("WERKBANK_HOOK_WARTEN_S") or WARTEN_S)
-        wurzel = Path(os.path.abspath(__file__)).parents[2]  # .clinerules/hooks/<Ereignis> im Projekt
+        wurzel = Path(os.path.abspath(__file__)).parents[2]  # .clinerules/hooks/<Ereignis> oder team/werkbank/
         with startsperre(ende) as gehalten:
             if berater_laeuft(port):  # ein anderer Hook hat ihn eben gestartet
                 ergebnis = "laeuft"

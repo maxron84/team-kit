@@ -16,11 +16,8 @@ WAS HIER GEPRUEFT WIRD
 """
 import io
 import os
-import sys
 import threading
 from pathlib import Path
-
-import pytest
 
 import consultant
 
@@ -117,26 +114,30 @@ class _Halter:
         pass
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
+def _auf_stderr(text):
+    """Eine Zeile auf stderr, in der Shell, in der der Berater fährt: bash, unter Windows pwsh (Welle S114)."""
+    return f'echo "{text}" >&2' if os.name == "posix" else f'[Console]::Error.WriteLine("{text}")'
+
+
 def test_ein_lauf_wie_im_feld(tmp_path, capfd):
     fahrer = consultant.Fahrer(tmp_path)
     fahrer.lage = lambda: dict(LAGE)
-    zeile = f'echo "Fehler 1 (HM-3) wird geprüft"; echo "{ZEILE}" >&2; exit 3; echo "Exit $?"'
+    zeile = f'echo "Fehler 1 (HM-3) wird geprüft"; {_auf_stderr(ZEILE)}; exit 3; echo "Exit $?"'
     code = fahrer.ein_lauf(_Halter(), {"zeile": zeile, "freigabe": "A", "kaskade": 2, "eingabe": (3, "A"),
                                        "art": "frankfix"})
     assert code == 3
     hinweis = fahrer.hinweise_abholen()[0]
     assert f"Die Meldung im Terminal (Kit-BL-579): „{ZEILE}“" in hinweis, hinweis
-    aus = capfd.readouterr()
-    assert "Fehler 1 (HM-3) wird geprüft\n" in aus.out and "Exit 3\n" in aus.out, "im Terminal wie vorher"
-    assert f"{ZEILE}\n" in aus.err, "stderr geht weiter ans Terminal"
+    aus, fehler = (text.replace("\r\n", "\n") for text in capfd.readouterr())
+    assert "Fehler 1 (HM-3) wird geprüft\n" in aus and "Exit 3\n" in aus, "im Terminal wie vorher"
+    assert f"{ZEILE}\n" in fehler, "stderr geht weiter ans Terminal"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 def test_ein_lauf_im_normalen_gang_ohne_meldung(tmp_path, capfd):
     fahrer = consultant.Fahrer(tmp_path)
     fahrer.lage = lambda: dict(LAGE)
-    code = fahrer.ein_lauf(_Halter(), {"zeile": 'echo "werkbank: alles gut" >&2; echo "Exit $?"', "freigabe": "A",
-                                       "kaskade": 2, "eingabe": (3, "A"), "art": "frankfix"})
+    zeile = _auf_stderr("werkbank: alles gut") + '; echo "Exit $?"'
+    code = fahrer.ein_lauf(_Halter(), {"zeile": zeile, "freigabe": "A", "kaskade": 2, "eingabe": (3, "A"),
+                                       "art": "frankfix"})
     assert code == 0 and "Die Meldung im Terminal" not in fahrer.hinweise_abholen()[0]
-    assert "werkbank: alles gut\n" in capfd.readouterr().err
+    assert "werkbank: alles gut\n" in capfd.readouterr().err.replace("\r\n", "\n")

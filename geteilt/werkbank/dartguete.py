@@ -15,7 +15,7 @@ einer halben Sekunde, was sonst erst beim Übersetzen oder auf dem Handy auffäl
 
 Aufruf wie ein Werkzeug, im Ordner des Projekts: python3 dartguete.py <datei.dart> …; je Befund eine Zeile
 <datei>:<zeile>:<spalte>: <Regel> <Meldung>, die Fehler von Dart zuerst. Exit 1 mit Befund, sonst 0, 2 ohne Datei.
-Liegt die Datei nicht im Projekt (guete.neue prüft so ihren Stand von vorher), nennt DARTGUETE_WURZEL den Ordner des
+Liegt die Datei nicht im Projekt (guete.neue prüft so ihren Stand von vorher), nennt GUETE_WURZEL den Ordner des
 Projekts: Dann steht sie für die Prüfung in der Werkstatt an ihrem Platz, danach wieder die des Projekts. Fehlen die
 Brücke, pubspec.yaml oder Flutter, gelten die eigenen Regeln allein, und stderr nennt den Grund. Eine Datei, die sich
 nicht zerlegen lässt, hat keinen eigenen Befund: Den Syntaxfehler meldet dart format vorher.
@@ -602,7 +602,7 @@ def main(argv=None):
         print("Aufruf: dartguete.py <datei.dart> …", file=sys.stderr)
         return 2
     hier = Path.cwd().resolve()
-    wurzel = Path(os.environ.get("DARTGUETE_WURZEL") or hier).resolve()
+    wurzel = Path(os.environ.get("GUETE_WURZEL") or hier).resolve()
     dateien, paket = {}, _paket(wurzel)
     for name in argv:
         try:

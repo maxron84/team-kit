@@ -17,6 +17,7 @@ import dartteile
 import jsteile
 import kitpfade
 import phpteile
+import pwshteile
 import textmass
 import wege
 from modellwahl import MODELL_GROSS
@@ -262,6 +263,14 @@ def php_seite(pfad):
     return bool(rest) and "/" not in rest and rest.endswith(".php")
 
 
+def pwsh_programm(pfad):
+    """Ob pfad ein Programm in PowerShell ist (eine Datei .ps1 direkt im Produktivcode, Welle S110, Kit-BL-387); auch das
+    schreibt die Stufe als Ganzes, ohne Zeile funktion."""
+    prod = kitpfade.produktivcode()
+    rest = pfad[len(prod) + 1:] if pfad.startswith(prod + "/") else ""
+    return bool(rest) and "/" not in rest and rest.endswith(".ps1")
+
+
 def _js_start(pfad):
     """Ob das Modul in JavaScript beim Laden selbst etwas tut (jsteile.startet) oder erst in diesem Plan entsteht."""
     try:
@@ -294,6 +303,11 @@ def funktion_pruefen(wurzel, plan):
     # Welle S92 (Kit-BL-396): die Teile der Vorlagen im Zaun dart
     for _, code in re.findall(r"^(`{3,})[ \t]*dart[ \t]*\n(.*?)^\1[ \t]*$", text, re.MULTILINE | re.DOTALL):
         vorlagen.update(dartteile.code_namen(code))
+    # Welle S110 (Kit-BL-387): die Teile der Vorlagen im Zaun powershell (ein Programm hat keine); ihre Namen
+    # unterscheiden groß und klein nicht
+    vorlagen_ps = set()
+    for _, code in re.findall(r"^(`{3,})[ \t]*(?:powershell|pwsh|ps1)[ \t]*\n(.*?)^\1[ \t]*$", text, re.M | re.S):
+        vorlagen_ps.update([] if pwshteile.ist_programm(code) else map(str.lower, pwshteile.code_namen(code)))
     fehler, hinweise = [], []
     for n in sorted(set(stufen(text))):
         try:
@@ -307,10 +321,16 @@ def funktion_pruefen(wurzel, plan):
             js = [p for p in js if not _js_start(wurzel / p)]
         php = [p for p in auftrag.aendern if p.endswith(".php") and not php_seite(p)]  # Welle S84a
         dart = [p for p in auftrag.aendern if p.endswith(".dart")]  # Welle S92
-        if (py or sh or js or php or dart) and not auftrag.funktionen:
-            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js + php + dart)} ohne Zeile funktion (kein Zaun, "
-                            "keine Teile)")
-        oben = set()
+        ps = [p for p in auftrag.aendern if p.endswith(".ps1") and not pwsh_programm(p)]  # Welle S110
+        if (py or sh or js or php or dart or ps) and not auftrag.funktionen:
+            hinweise.append(f"Stufe {n}: ändert {', '.join(py + sh + js + php + dart + ps)} ohne Zeile funktion (kein "
+                            "Zaun, keine Teile)")
+        oben, oben_ps = set(), set(vorlagen_ps)
+        for p in ps:
+            try:
+                oben_ps.update(map(str.lower, pwshteile.namen((wurzel / p).read_text(encoding="utf-8-sig"))))
+            except (OSError, ValueError, pwshteile.TeilFalsch):
+                continue
         for p in dart:
             try:
                 oben.update(dartteile.namen((wurzel / p).read_text(encoding="utf-8-sig")))
@@ -344,7 +364,7 @@ def funktion_pruefen(wurzel, plan):
                 if isinstance(ziel, ast.Name):
                     oben.add(ziel.id)
         for name in auftrag.funktionen:
-            if name not in oben and name not in vorlagen:
+            if name not in oben and name not in vorlagen and name.lower() not in oben_ps:
                 fehler.append(f"Stufe {n}: funktion {name} steht in keiner Datei aus aendern und in keiner Vorlage")
     return fehler, hinweise
 
@@ -361,6 +381,9 @@ WERKBANK = "team/werkbank/werkbank.py"
 # lasen sie mit, und bau hielt vor der ersten Stufe an, wo plan den Bestand grün fand. Nur für Stacks mit pytest.
 SUITE = ("# Die volle Suite wie plan und bau: in einer Kopie mit dem, was git kennt (Kit-BL-502)\n"
          f"export TEAM_SMOKE_TEST='python3 {WERKBANK} suite'\n")
+# Welle S114 (Kit-BL-387): dasselbe in pwsh. Die Variable gälte danach in der Shell weiter; darum nimmt sie das Skript in
+# finally wieder weg.
+SUITE_PWSH = SUITE.replace("export TEAM_SMOKE_TEST='python3", "$env:TEAM_SMOKE_TEST = 'python")
 
 
 def _mit_suite(wurzel):
@@ -468,8 +491,8 @@ def skript(plan, fokus_text, bahn=None, suite=True):
     """Die Sequenz von plan als Skript in der Bahn bash oder pwsh (Kit-BL-460). Es wechselt in die Wurzel des Repos
     und setzt Zeiger und Stufe nur, wenn .ralph-plan noch nicht plan nennt: Nach einem Halt fährt derselbe Befehl ab
     der Stufe des Loops weiter. Dann die Kette aus Konsistenz-Check, Start und Abschluss des Architekten; ihr Exit ist
-    der des Skripts. entladen läuft danach immer, auch nach Strg+C. Mit suite (bash) fährt die Vollautomatik ihre
-    volle Suite mit werkbank.py suite (Welle S48, Kit-BL-502)."""
+    der des Skripts. entladen läuft danach immer, auch nach Strg+C. Mit suite fährt die Vollautomatik ihre volle Suite
+    mit werkbank.py suite (Welle S48, Kit-BL-502; in pwsh seit Welle S114)."""
     bahn = _bahn(bahn)
     nr = abschluss.kaskade(plan)
     kopf = (f"# Sequenz der Kaskade {nr}, geschrieben von werkbank.py aushaertung aus {plan} (Kit-BL-460).\n"
@@ -489,13 +512,15 @@ def skript(plan, fokus_text, bahn=None, suite=True):
                 + "}\n"
                 + f'"Kaskade {nr} ab Stufe $(Get-Content -Path .ralph-state -TotalCount 1)"\n'
                 + zwei
+                + (SUITE_PWSH if suite else "")
                 + f"$env:TEAM_REDTEAM_FOCUS = '{fokus_text}'\n"
                 + "$code = 1\n"
                 + "try {\n"
                 + "    .\\vollautomatik.cmd --pruefen && .\\vollautomatik.cmd && .\\architekt.cmd abschluss\n"
                 + "    $code = $LASTEXITCODE\n"
                 + "} finally {\n"
-                + "    Remove-Item Env:TEAM_REDTEAM_FOCUS -ErrorAction SilentlyContinue\n"
+                + f"    Remove-Item {'Env:TEAM_SMOKE_TEST, ' if suite else ''}Env:TEAM_REDTEAM_FOCUS "
+                  "-ErrorAction SilentlyContinue\n"
                 + "    " + SCHLUSS
                 + f"    python {WERKBANK} entladen\n"
                 + "}\n"
@@ -536,8 +561,8 @@ def skript_schreiben(wurzel, plan, fokus_text, bahn=None):
 def sequenz(plan, fokus_text, bahn=None, suite=True):
     """Die Scharfschalt-Sequenz des Kits für plan, kopierfertig in der Bahn bash oder pwsh: Zeiger und Stufe,
     dann Fokus, Konsistenz-Check, Start und Abschluss in einer Zeile, zum Schluss entladen. Seit Welle S33 nennt
-    sie vorn den einen Befehl, der dasselbe als Skript fährt (Kit-BL-460); mit suite (bash) davor die Zeile, mit der
-    die Vollautomatik ihre volle Suite in der Kopie fährt (Welle S48, Kit-BL-502)."""
+    sie vorn den einen Befehl, der dasselbe als Skript fährt (Kit-BL-460); mit suite davor die Zeile, mit der die
+    Vollautomatik ihre volle Suite in der Kopie fährt (Welle S48, Kit-BL-502; in pwsh seit Welle S114)."""
     bahn = _bahn(bahn)
     nr = abschluss.kaskade(plan)
     vorher = (f"Erzeugt von `werkbank.py aushaertung` aus `{plan}`. Vorher mit Exit 0: `architekt plan` und "
@@ -552,8 +577,10 @@ def sequenz(plan, fokus_text, bahn=None, suite=True):
                 f"Set-Content -Path .ralph-plan -Value '{plan}'\n"
                 f"Set-Content -Path .ralph-state -Value '1'\n"
                 f"# 2. Fokus, Konsistenz-Check, Start, dann der Abschluss des Architekten\n"
+                + (SUITE_PWSH if suite else "") +
                 f"$env:TEAM_REDTEAM_FOCUS = '{fokus_text}'; .\\vollautomatik.cmd --pruefen && "
-                f".\\vollautomatik.cmd && .\\architekt.cmd abschluss; Remove-Item Env:TEAM_REDTEAM_FOCUS\n"
+                f".\\vollautomatik.cmd && .\\architekt.cmd abschluss; "
+                f"Remove-Item {'Env:TEAM_SMOKE_TEST, ' if suite else ''}Env:TEAM_REDTEAM_FOCUS\n"
                 + SCHLUSS + f"python {WERKBANK} entladen\n```\n")
     return (f"# Scharfschalt-Sequenz (bash, im Projektordner)\n\n{vorher}\n```bash\n"
             f"# 1. Zeiger und Stufe (Kaskade {nr})\n"

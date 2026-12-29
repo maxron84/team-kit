@@ -210,9 +210,10 @@ def test_der_bericht_nennt_den_aufruf_aus_der_wurzel(tmp_path):
 
 
 def test_die_werkbank_nennt_niemanden_beim_namen():
-    """Meldungen sagen „an den Menschen“; Entscheide heissen „des Owners“ (die Werkbank kam aus `Feld H`)."""
+    """Meldungen sagen „an den Menschen“; Entscheide heissen „des Owners“ (die Werkbank kam aus `Feld H`). In Code darf
+    der groesste Wert so heissen: $s.Max, [Math]::Max und `Max` nennen niemanden (Welle S109)."""
     treffer = [f"{p.relative_to(WERKBANK)}:{n}" for p in sorted(WERKBANK.rglob("*"))
                if p.is_file() and p.suffix in (".py", ".md", ".toml", ".txt", ".jsonl")
                for n, z in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
-               if re.search(r"\bMax\b", z)]
+               if re.search(r"(?<![.:`])\bMax\b", z)]
     assert not treffer, treffer

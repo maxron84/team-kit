@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DATEI = "werkbank.toml"
+PWSHPRUEFER = Path(__file__).resolve().parent / "pwsh" / "pwshpruefer.ps1"
 
 
 @dataclass(frozen=True)
@@ -33,8 +34,6 @@ class Sprache:
     datei: str = ""  # Welle S92 (Kit-BL-396): die Datei der Stufe; in Flutter hängt an ihrem Ordner, was sie laden darf
 
 
-# pwsh (BL-387) ist eine weitere Zeile: .ps1, Zaun powershell, der Parser von PowerShell als Syntaxprüfung, das
-# Muster function <Name>, als Mindestqualität etwa PSScriptAnalyzer.
 # Welle S75a (Kit-BL-395): JavaScript als ES-Module unter src/, die Tests bleiben pytest und rufen den Code über die
 # Brücke zu Node (js/jsbruecke.py, im Projekt unter tests/). node --check prüft ein Modul .js nur, wenn die
 # package.json des Projekts "type": "module" trägt (Node 20 meldet sonst manchen Syntaxfehler nicht); das Kit legt
@@ -69,6 +68,14 @@ SPRACHEN = {
                        r"([A-Za-z_$][\w$]*)[ \t]*(?:<[^\n(]*>)?[ \t]*(?:\(|=>)|"
                        r"^(?:(?:abstract|base|final|interface|sealed|mixin)[ \t]+)*(?:class|enum|mixin|extension)[ \t]+"
                        r"([A-Za-z_$][\w$]*)", ("dartguete",)),
+    # Welle S110 (Kit-BL-387): PowerShell 7. Die Tests bleiben pytest und rufen den Code über die Brücke zu PowerShell
+    # (pwsh/pwshbruecke.py, im Projekt unter tests/). Syntax und Mindestqualität prüft die Werkbank am Syntaxbaum von
+    # PowerShell selbst (pwsh/pwshpruefer.ps1, pwshguete.py); PSScriptAnalyzer käme aus dem Netz.
+    "pwsh": Sprache("pwsh", ".ps1", "powershell", "PowerShell",
+                    ("pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(PWSHPRUEFER)),
+                    r"(?i)^(?:(?:function|filter)[ \t]+(?:(?:script|global):)?([^\s({]+)|"
+                    r"(?:(?:class|enum)[ \t]+|\$(?:script:)?(?!\w+Preference\b))(\w+)(?=[ \t]*(?:=(?!=)|[{:]|$)))",
+                    ("pwshguete",)),
 }
 # Welle S75a (Kit-BL-395): Dateien, die ein Projekt einer Sprache als Ganzes schreibt, ohne Teile: die Seite und ihr
 # Stil neben den Modulen in JavaScript. Ihr Zaun im Bauauftrag und in den Vorlagen.

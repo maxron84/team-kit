@@ -43,7 +43,8 @@ import dartteile  # noqa: E402
 # wären sie nicht installiert: Wer sie braucht, setzt sich selbst aus (MIT_FLUTTER, NODE, PHP). Die Attrappen bleiben.
 PROGRAMME = {"flutter": ("flutter", "dart"), "js": ("node",),
              "php": ("php", "mariadb", "mysql", "mariadbd", "mysqld", "mariadb-install-db", "mysql_install_db",
-                     "mariadb-admin")}
+                     "mariadb-admin"),
+             "pwsh": ("pwsh",)}  # Welle S113 (Kit-BL-387)
 
 
 def _ohne_fremde_werkzeuge(sprache, which=shutil.which):

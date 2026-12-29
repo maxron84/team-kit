@@ -17,9 +17,9 @@ def test_flutter_kommt_unmittelbar_nach_dart():
     assert tasten.index("flutter") == tasten.index("dart") + 1
 
 
-def test_getragen_enthaelt_python_dart_flutter():
-    """GETRAGEN ist (python, dart, flutter)."""
-    assert interview.GETRAGEN == ("python", "dart", "flutter")
+def test_getragen_enthaelt_python_powershell_dart_flutter():
+    """GETRAGEN ist (python, powershell, dart, flutter); PowerShell seit Welle S111 (Kit-BL-387)."""
+    assert interview.GETRAGEN == ("python", "powershell", "dart", "flutter")
 
 
 def test_empfehlung_gibt_flutter_bonus():

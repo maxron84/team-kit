@@ -365,7 +365,7 @@ def code_zum_test(wurzel, text):
     nur eine Datei, diese."""
     basis = kitpfade.produktivcode().strip("/")
     alle = [p for p in bausteine.git(wurzel, "ls-files", "--", basis).splitlines()
-            if Path(p).suffix in (".py", ".sh", ".js", ".php", ".dart", ".html", ".css")]
+            if Path(p).suffix in (".py", ".sh", ".js", ".php", ".dart", ".ps1", ".html", ".css")]
     geladen = set()
     for m in re.finditer(r"^\s*(?:from\s+([\w.]+)\s+import\s+([\w, ]+)|import\s+([\w., ]+))", text, re.MULTILINE):
         geladen.update(re.findall(r"\w+", " ".join(t for t in m.groups() if t)))

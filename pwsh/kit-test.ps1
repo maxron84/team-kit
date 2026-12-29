@@ -1118,7 +1118,9 @@ try {
         # Eigener Prozess: Die Rollen schreiben mit
         # [Console]::Out.WriteLine, das PowerShells *>-Umlenkung nicht
         # einfaengt (siehe Rolle-Starten in vollautomatik.ps1).
-        & pwsh -NoProfile -File ./vollautomatik.ps1 *> $trockenLog
+        # Kit-BL-739: --entfernt, denn seit Kit-BL-391 stehen hier alle Wege auf lokal, ohne ein Programm dazu; die
+        # Vollautomatik haelt dann zu Recht vor dem Start an. Aufgefallen beim ersten vollen Lauf seitdem.
+        & pwsh -NoProfile -File ./vollautomatik.ps1 --entfernt *> $trockenLog
         $rc = $LASTEXITCODE
         $text = Get-Content -Raw $trockenLog
         Pruefe 'Vollautomatik läuft durch (Exit 0)' $rc 0

@@ -1,5 +1,5 @@
-"""Die Namen, die ein Test aus einer Brücke holt (Welle S93, Kit-BL-661): flutterbruecke, jsbruecke und phpbruecke
-bringt das Kit mit, niemand ändert sie. Einen Namen, den es dort nicht gibt, sieht das Kit darum ohne Modell und ohne
+"""Die Namen, die ein Test aus einer Brücke holt (Welle S93, Kit-BL-661): flutterbruecke, jsbruecke, phpbruecke und
+pwshbruecke bringt das Kit mit, niemand ändert sie. Einen Namen, den es dort nicht gibt, sieht das Kit darum ohne Modell und ohne
 Lauf, bevor der Test gilt.
 
 In der Generalprobe für Flutter schrieb das Modell from flutterbruecke import …, gespeicherte statt gespeichert. Der
@@ -17,7 +17,7 @@ import kitpfade
 import selbstpruefung
 
 HIER = Path(__file__).resolve().parent
-BRUECKEN = {"flutterbruecke": "flutter", "jsbruecke": "js", "phpbruecke": "php"}
+BRUECKEN = {"flutterbruecke": "flutter", "jsbruecke": "js", "phpbruecke": "php", "pwshbruecke": "pwsh"}
 OEFFNEN = ("app", "zeige")
 
 

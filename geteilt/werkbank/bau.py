@@ -29,6 +29,7 @@ import nachzug
 import openrouter
 import kitpfade
 import protokoll
+import pwshteile
 import strom
 import teile
 import testanpassung
@@ -747,7 +748,9 @@ def _syntaxfehler(wurzel, pfade, stack):
         code, aus, _ = bausteine.pruefe(wurzel, [*befehl, pfad], bausteine.FRIST_SMOKE_S, rein=False)
         if code != 0:
             meldung = "; ".join(z.strip() for z in aus.splitlines() if z.strip())
-            return f"{' '.join(sprache.syntax)} {pfad}: {meldung or f'Code {code}'}"
+            # Bei PowerShell sagte der Befehl dem Modell nichts: Es ist der Prüfer der Werkbank (Welle S110, Kit-BL-387)
+            name = sprache.projekt if sprache.name == "pwsh" else " ".join(sprache.syntax)
+            return f"{name} {pfad}: {meldung or f'Code {code}'}"
     return ""
 
 
@@ -907,7 +910,8 @@ def _versuch(lauf, v, text, rot, url):
     # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
     pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb, ".js": jsteile.ausserhalb,  # Welle S75a: .js
                ".php": phpteile.ausserhalb,  # Welle S84a (Kit-BL-582); eine Seite ist ein Ganzes (Kit-BL-635)
-               ".dart": dartteile.ausserhalb}  # Welle S92 (Kit-BL-396); das native dart kennt kein funktion:
+               ".dart": dartteile.ausserhalb,  # Welle S92 (Kit-BL-396); das native dart kennt kein funktion:
+               ".ps1": pwshteile.ausserhalb}  # Welle S110 (Kit-BL-387); ein Programm ist ein Ganzes
     fremd = [p for p in lauf.aendern if namen and Path(p).suffix in pruefer and not testanpassung.ist_test(p)
              and pruefer[Path(p).suffix](lauf.stand.vorher[p].decode("utf-8", "replace"),
                                          (wurzel / p).read_text(encoding="utf-8", errors="replace"), namen)]
@@ -1327,7 +1331,8 @@ def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
     alte = wege.alte_wege(wurzel)
     if alte:
         sys.stderr.write(f"{PROGRAMM}: bau: Hinweis: {alte}\n")
-    vorbereitet = {"js": jsteile, "php": phpteile, "flutter": dartteile}  # Welle S75a: die Brücke zum Testlauf
+    # Welle S75a: die Brücke zum Testlauf
+    vorbereitet = {"js": jsteile, "php": phpteile, "flutter": dartteile, "pwsh": pwshteile}
     if stack_wert in vorbereitet:  # in JavaScript dazu package.json, in Flutter das Gerüst (Welle S92, Kit-BL-396)
         fehlt = vorbereitet[stack_wert].vorbereitung(wurzel, kitpfade.testordner())
         if fehlt:

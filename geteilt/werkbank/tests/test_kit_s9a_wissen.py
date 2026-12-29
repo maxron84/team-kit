@@ -12,7 +12,7 @@ WAS HIER GEPRUEFT WIRD
     (1) Jede Karte jeder Sprache: im Index genau einmal, unter der Grenze an Token, mit Regel, Beispiel und dem, was
         man nicht tut; jedes Codebeispiel besteht die Syntaxprüfung seiner Sprache (bash -n, Python übersetzt, seit
         Welle S75d node --check für javascript, für html und css schließt jede Klammer, seit Welle S92 dart format für
-        dart). Für Bash die zehn Themen der Welle.
+        dart, seit Welle S112 der Parser von PowerShell für powershell). Für Bash die zehn Themen der Welle.
     (2) Die Auswahl: Stichworte der Stufe zählen doppelt, die des Auftrags einfach; höchstens drei Karten unter einer
         festen Grenze; ein Stichwort zählt nur am Anfang eines Worts; ohne Karten der Sprache keine.
     (3) plan: Die Anfrage nach der Vorlage trägt die Karten gleich nach der Vorgabe; ohne Karten ist sie Zeichen für
@@ -38,6 +38,7 @@ import jsteile
 import kitpfade
 import phpteile
 import planer
+import pwshteile
 import wege
 import wissen
 
@@ -134,6 +135,7 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
     assert wissen.codebloecke(beispiel[:beispiel.find("\n## ", 1)]), "Das Beispiel steht unter ## Beispiel."
     erlaubt = {"js": ("javascript", "html", "css", "python"),
                "php": ("php", "css", "python"),  # Welle S84a
+               "pwsh": ("powershell", "python"),  # Welle S112
                "flutter": ("dart", "python")}.get(sprache, ("bash", "python"))  # Welle S92
     for zaun, code in bloecke:
         assert zaun in erlaubt, f"{karte.datei}: Codeblock {zaun or 'ohne Sprache'}"
@@ -146,6 +148,10 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
             if dartteile.dart() is None:
                 pytest.skip("Flutter fehlt")
             assert dartteile.syntaxfehler(code) is None, f"{karte.datei}: {dartteile.syntaxfehler(code)}"
+        elif zaun == "powershell":  # Welle S112 (Kit-BL-387)
+            if shutil.which("pwsh") is None:
+                pytest.skip("pwsh fehlt")
+            assert pwshteile.syntaxfehler(code) is None, f"{karte.datei}: {pwshteile.syntaxfehler(code)}"
         elif zaun == "bash":
             assert bashteile.syntaxfehler(code) == "", f"{karte.datei}: {bashteile.syntaxfehler(code)}"
         elif zaun == "javascript":  # Welle S75d (Kit-BL-395)

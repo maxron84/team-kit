@@ -17,8 +17,8 @@ Seit Welle S75e (Kit-BL-395) prüft die Werkbank JavaScript selbst (EIGENE: jsgu
 fährt): Ohne npm liegt dafür kein Werkzeug auf der Maschine.
 Seit Welle S84a (Kit-BL-582) ebenso PHP (phpguete.py): Ohne Composer liegt kein Werkzeug wie PHPStan da.
 Seit Welle S92 (Kit-BL-396) Dart (dartguete.py): eigene Regeln und dart analyze in der Werkstatt der Brücke. Dart
-versteht eine Datei nur mit ihren Nachbarn, darum nennt DARTGUETE_WURZEL einer eigenen Prüfung das Projekt, wenn sie den
-alten Stand einer Datei in einem leeren Ordner prüft.
+versteht eine Datei nur mit ihren Nachbarn, darum nennt GUETE_WURZEL einer eigenen Prüfung das Projekt, wenn sie den
+alten Stand einer Datei in einem leeren Ordner prüft. Seit Welle S110 (Kit-BL-387) PowerShell (pwshguete.py), ebenso.
 
 Seit Welle S105 (Kit-BL-723) prüft sie in jeder Sprache auch, was kein Werkzeug sieht und im fertigen Programm falsch ist
 (selbst): ein Datum, das nur auf 31 und 12 geprüft wird, und in Python eine Datei mit eigenen Trennzeichen.
@@ -61,7 +61,10 @@ class Befund:
 EIGENE = {"jsguete": Path(__file__).resolve().with_name("jsguete.py"),
           # Welle S84a (Kit-BL-582): PHP ohne Composer
           "phpguete": Path(__file__).resolve().with_name("phpguete.py"),
-          "dartguete": Path(__file__).resolve().with_name("dartguete.py")}  # Welle S92 (Kit-BL-396)
+          "dartguete": Path(__file__).resolve().with_name("dartguete.py"),  # Welle S92 (Kit-BL-396)
+          "pwshguete": Path(__file__).resolve().with_name("pwshguete.py")}  # Welle S110 (Kit-BL-387)
+# Diese beiden verstehen eine Datei nur mit ihren Nachbarn
+MIT_NACHBARN = ("dartguete", "pwshguete")
 
 
 def programm(sprache):
@@ -104,8 +107,8 @@ def befunde(ausgabe):
 
 def _pruefe(befehl, ordner, rel, projekt=None):
     """(Code, Ausgabe) der Prüfung der Datei rel im Ordner; Code None, wenn sie nicht in FRIST_S endet. projekt: der
-    Ordner des Projekts für DARTGUETE_WURZEL, wenn die Datei nicht darin liegt (Welle S92)."""
-    umgebung = {**os.environ, "DARTGUETE_WURZEL": str(Path(projekt).resolve())} if projekt else None
+    Ordner des Projekts für GUETE_WURZEL, wenn die Datei nicht darin liegt (Welle S92)."""
+    umgebung = {**os.environ, "GUETE_WURZEL": str(Path(projekt).resolve())} if projekt else None
     try:
         lauf = subprocess.run([*befehl, rel], cwd=ordner, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=FRIST_S, check=False, env=umgebung)
@@ -154,6 +157,8 @@ KALENDER = {  # je Sprache, was den Kalender kennt, und der Rat ohne ihn
     "php": (r"\bcheckdate\(|\bDateTime|\bstrtotime\(|\bdate_create", "nimm checkdate($monat, $tag, $jahr)"),
     "flutter": (r"\bDateTime\b", "nimm DateTime.utc(jahr, monat, tag); den Tag gibt es nur, wenn danach .day == tag ist"),
     "bash": (r"\bdate\b[^|;&]*\s(?:-d|--date)", 'nimm date -d "$jahr-$monat-$tag" +%F, es scheitert dann'),
+    "pwsh": (r"(?i)\[(?:System\.)?Date(?:Time|Only)\]|\bGet-Date\b|ParseExact",
+             "nimm [datetime]::TryParseExact($text, 'dd.MM.yyyy', [cultureinfo]::InvariantCulture, 'None', [ref]$datum)"),
 }
 
 
@@ -279,7 +284,7 @@ def neue(sprache, wurzel, rel, vorher=None):
         alt_pfad = Path(ordner) / rel
         alt_pfad.parent.mkdir(parents=True, exist_ok=True)
         alt_pfad.write_bytes(vorher)
-        mit = {"projekt": wurzel} if name == "dartguete" else {}  # die Nachbarn der Datei (Welle S92, Kit-BL-396)
+        mit = {"projekt": wurzel} if name in MIT_NACHBARN else {}  # die Nachbarn der Datei (Welle S92, Kit-BL-396)
         code_alt, ausgabe_alt = _pruefe(befehl_, ordner, rel, **mit)
     alt_zeilen = vorher.decode("utf-8", "replace").splitlines()
     rest = {}

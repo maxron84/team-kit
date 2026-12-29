@@ -1066,6 +1066,10 @@ werkbank_kopieren() {
     for f in "$KIT"/geteilt/werkbank/flutter/*; do
         [ -f "$f" ] && kopiere "$f" "team/werkbank/flutter/$(basename "$f")"
     done
+    # Welle S113 (Kit-BL-387): der Pruefer fuer PowerShell und die Bruecke von pytest dorthin
+    for f in "$KIT"/geteilt/werkbank/pwsh/*; do
+        [ -f "$f" ] && kopiere "$f" "team/werkbank/pwsh/$(basename "$f")"
+    done
     gruen "  ✓ team/werkbank/ — die Werkbank des local kit, $(ls "$KIT"/geteilt/werkbank/tests/test_*.py | wc -l | tr -d ' ') Testdateien"
 }
 # Welle S91 (Kit-BL-639): Wie dieser Benutzer ein Paket als root installiert. Der Installer zeigt die Zeile nur. Mit
@@ -1086,13 +1090,14 @@ sprache_aus() {
         js|javascript*|html*|css) printf 'js' ;;
         php*) printf 'php' ;;
         dart*|flutter*) printf 'flutter' ;;
+        pwsh*|powershell*|ps1) printf 'pwsh' ;;  # Welle S113 (Kit-BL-387)
         ''|py|python*) printf 'python' ;;
     esac
 }
 sprache_klaeren() {  # setzt SPRACHE; eine unbekannte fragt es noch einmal, ohne Mensch endet es mit Exit 2
     local kennt
     while kennt="$(sprache_aus "$SPRACHE")"; [ -z "$kennt" ]; do
-        gelb "  ! „$SPRACHE“ baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP und Flutter (Dart)."
+        gelb "  ! „$SPRACHE“ baut das local kit noch nicht. Es kann: Python, Bash, JavaScript, PHP, Flutter (Dart) und PowerShell."
         [ "$INTERAKTIV" -eq 1 ] || exit 2
         read -r -p "  Sprache [python]: " SPRACHE || SPRACHE=python
     done
@@ -1194,6 +1199,22 @@ werkbank_flutter() {
         case "$f" in *✓*) gruen "$f" ;; *'  !'*) gelb "$f" ;; *) printf '%s\n' "$f" ;; esac
     done || true
 }
+# Welle S113 (Kit-BL-387): ein Projekt in PowerShell (stack = "pwsh") bekommt die Bruecke von pytest zu PowerShell unter
+# dem Testordner (sie gehoert dem Kit: jedes Update legt sie neu ab).
+werkbank_pwsh() {
+    [ "$(projekt_sprache)" = "pwsh" ] || return 0
+    local f tests="${TEST_ORDNER:-tests}"
+    tests="${tests%/}"
+    mkdir -p "$ZIEL/$tests"
+    for f in "$KIT"/geteilt/werkbank/pwsh/pwshbruecke.py "$KIT"/geteilt/werkbank/pwsh/pwshbruecke.ps1; do
+        kopiere "$f" "$tests/$(basename "$f")"
+    done
+    gruen "  ✓ $tests/pwshbruecke.py und pwshbruecke.ps1 — die Bruecke von pytest zu PowerShell"
+    if ! command -v pwsh >/dev/null 2>&1; then
+        gelb "  ! PowerShell 7 fehlt: Die Tests rufen den Code ueber pwsh auf. Unter Linux liefert es Microsoft selbst:"
+        gelb "    https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-linux"
+    fi
+}
 # Welle S86 (Kit-BL-602): Zum Ausprobieren braucht ein Projekt in PHP eine Datenbank in MariaDB. Der Owner am
 # 2026-12-26, als er sie von Hand anlegen sollte: „Sollte in Zukunft das kit den user automatisch führen“. Als S86
 # dafuer sudo rief: „Und root Rechte bekommt kein Programm und auch kein Agent. Das mache ich von Hand.“ (S86b,
@@ -1257,22 +1278,27 @@ werkbank_berater() {
     GESCHRIEBEN=$((GESCHRIEBEN + 1))
     gruen "  ✓ .clinerules/consultant.md (das Briefing des Beraters fuer Cline)"
 }
-# Welle S26 (Kit-BL-446): Hooks fuer Cline. Laeuft der Berater nicht, haelt
-# Cline die Nachricht an und nennt den Befehl, der ihn startet; der Hook selbst
-# startet nichts (Entscheid des Owners, 2026-12-13: „B“). Cline ruft unter Linux
-# jede ausfuehrbare Datei .clinerules/hooks/<Ereignis>. Eine Datei dieses Namens,
-# die nicht vom Kit ist, bleibt unangetastet. Unter Windows erwartet Cline
-# <Ereignis>.ps1; die legt die pwsh-Bahn noch nicht an (Kit-BL-387).
+# Welle S26 (Kit-BL-446), Welle S28 (Kit-BL-451): Hooks fuer Cline. Laeuft der
+# Berater nicht, tippt der Hook seinen Befehl in das Terminal, in dem er zuletzt
+# lief; geht das nicht, haelt Cline die Nachricht an. Cline ruft unter Linux jede
+# ausfuehrbare Datei .clinerules/hooks/<Ereignis>, unter Windows <Ereignis>.ps1
+# (Welle S114, Kit-BL-387; nicht mit --nur-bash). Eine Datei dieses Namens, die
+# nicht vom Kit ist, bleibt unangetastet.
 werkbank_hooks() {
-    local name
-    for name in TaskStart TaskResume UserPromptSubmit; do
+    local name quelle modus
+    for name in TaskStart TaskResume UserPromptSubmit TaskStart.ps1 TaskResume.ps1 UserPromptSubmit.ps1; do
+        quelle="cline_hook.py"; modus=755
+        case "$name" in *.ps1)
+            [ "$NUR_BAHN" = "bash" ] && continue
+            quelle="pwsh/cline_hook.ps1"; modus=644 ;;
+        esac
         if [ -e "$ZIEL/.clinerules/hooks/$name" ] && ! grep -q "Kit-BL-446" "$ZIEL/.clinerules/hooks/$name" 2>/dev/null; then
             gelb "  · .clinerules/hooks/$name liegt schon und ist nicht vom Kit — unangetastet."
             continue
         fi
-        kopiere "$KIT/geteilt/werkbank/cline_hook.py" ".clinerules/hooks/$name" 755
+        kopiere "$KIT/geteilt/werkbank/$quelle" ".clinerules/hooks/$name" "$modus"
     done
-    gruen "  ✓ .clinerules/hooks/ (Cline erinnert an den Berater, wenn er nicht laeuft)"
+    gruen "  ✓ .clinerules/hooks/ (laeuft der Berater nicht, startet Cline ihn in seinem Terminal wieder)"
 }
 # /notizen/: Notizen und Protokoll der Werkbank. bau lehnt einen Notizordner
 # ab, den Git nicht ignoriert — ein frisches Projekt scheiterte sonst an der
@@ -1743,6 +1769,11 @@ for a, b in [("{{PROJEKTNAME}}", projekt), ("{{PRODUKTIVCODE}}", prod),
              ("{{RUF}}", bahn_ruf), ("{{ENDUNG}}", bahn_endung),
              ("{{KONFIG}}", bahn_konfig), ("{{LIB}}", bahn_lib),
              ("{{REDTEAM}}", bahn_redteam),
+             # Kit-BL-387 (Welle S114): der Ordner zum Ausprobieren und das Ende einer
+             # Zeile, das den Exit zeigt, beide in der Shell dieser Bahn.
+             ("{{TEMP}}", "$env:TEMP" if bahn_endung == ".cmd" else "/tmp"),
+             ("{{ENDE}}", '; "Exit $LASTEXITCODE"' if bahn_endung == ".cmd"
+                          else '; echo "Exit $?"'),
              # BL-153: Wo das Kit auf DIESER Maschine liegt. Stand bis einschliesslich 2.12.0
              # als ~/Source/team-kit in der Prosa und zeigte damit ueberall
              # dorthin, wo der Autor geklont hatte. Steht nur in team.config.*;
@@ -1839,6 +1870,7 @@ PY
         werkbank_toml
         werkbank_js
         werkbank_php
+        werkbank_pwsh
         werkbank_berater
         werkbank_hooks
         werkbank_gitignore
@@ -2505,12 +2537,13 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
     lokal_erklaerung "1. Wofür gibt es das Projekt? Ein Satz, wie du es jemandem erklären würdest." \
         "   Beispiel: Ein Python-Programm mit sqlite-Datenbank und HTML/CSS/JS als Bedienoberfläche im Browser."
     frage ZWECK "Zweck" ""
-    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash, js, php oder flutter?" \
+    lokal_erklaerung "2. In welcher Sprache schreibt das Team dein Programm: python, bash, js, php, flutter oder powershell?" \
         "   js heisst: eine Seite im Browser mit HTML, CSS und JavaScript, ohne Pakete; Node.js 20 muss da sein." \
         "   php heisst: Seiten, die PHP auf dem Server baut, mit einer Datenbank in MariaDB; PHP und MariaDB muessen da sein." \
-        "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein."
+        "   flutter heisst: eine App in Dart fuer das Handy (Android) und den Browser; Flutter muss da sein." \
+        "   powershell heisst: ein Programm fuer das Terminal, vor allem unter Windows; PowerShell 7 muss da sein."
     frage SPRACHE "Sprache" "python"
-    sprache_klaeren  # js, php, flutter, python oder bash
+    sprache_klaeren  # js, php, flutter, pwsh, python oder bash
     if [ "$SPRACHE" = "bash" ]; then TECH_VORGABE="Bash 5 unter ${PRODUKTIVCODE}, Tests mit pytest"
     elif [ "$SPRACHE" = "js" ]; then
         TECH_VORGABE="JavaScript als ES-Module unter ${PRODUKTIVCODE}, dazu index.html und style.css, Tests mit pytest über die Brücke zu Node"
@@ -2518,12 +2551,15 @@ if [ "$LOKAL" -eq 1 ] && [ "$INTERAKTIV" -eq 1 ]; then
         TECH_VORGABE="PHP 8.4 unter ${PRODUKTIVCODE}, Seiten auf dem Server, Datenbank MariaDB über PDO, Tests mit pytest über die Brücke zu PHP"
     elif [ "$SPRACHE" = "flutter" ]; then
         TECH_VORGABE="Dart mit Flutter unter ${PRODUKTIVCODE}, eine App für Android und den Browser, Tests mit pytest über die Brücke zu Flutter"
+    elif [ "$SPRACHE" = "pwsh" ]; then  # Welle S113 (Kit-BL-387)
+        TECH_VORGABE="PowerShell 7 unter ${PRODUKTIVCODE}, ein Programm im Terminal, Tests mit pytest über die Brücke zu PowerShell"
     else TECH_VORGABE="Python 3 unter ${PRODUKTIVCODE}, Tests mit pytest"; fi
     lokal_erklaerung "3. Womit ist es gebaut? Ein Satz: Sprache, Ort des Codes, Bausteine, Tests. Beispiele:" \
         "   Python 3 unter src/, Datenbank mit sqlite3, Tests mit pytest" \
         "   Bash 5 unter src/, ruft git und sed auf, Tests mit pytest" \
         "   JavaScript unter src/, eine Seite mit HTML und CSS im Browser, Tests mit pytest" \
-        "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest"
+        "   Dart mit Flutter unter src/, eine App für Android, Tests mit pytest" \
+        "   PowerShell 7 unter src/, ruft git auf, Tests mit pytest"
 elif [ "$LOKAL" -eq 1 ]; then
     frage ZWECK "Zweck" ""
     frage SPRACHE "Sprache" "python"
@@ -2804,6 +2840,11 @@ for a, b in [("{{PROJEKTNAME}}", projekt), ("{{PRODUKTIVCODE}}", prod),
              ("{{RUF}}", bahn_ruf), ("{{ENDUNG}}", bahn_endung),
              ("{{KONFIG}}", bahn_konfig), ("{{LIB}}", bahn_lib),
              ("{{REDTEAM}}", bahn_redteam),
+             # Kit-BL-387 (Welle S114): der Ordner zum Ausprobieren und das Ende einer
+             # Zeile, das den Exit zeigt, beide in der Shell dieser Bahn.
+             ("{{TEMP}}", "$env:TEMP" if bahn_endung == ".cmd" else "/tmp"),
+             ("{{ENDE}}", '; "Exit $LASTEXITCODE"' if bahn_endung == ".cmd"
+                          else '; echo "Exit $?"'),
              # BL-153: Wo das Kit auf DIESER Maschine liegt. Stand bis einschliesslich 2.12.0
              # als ~/Source/team-kit in der Prosa und zeigte damit ueberall
              # dorthin, wo der Autor geklont hatte. Steht nur in team.config.*;
@@ -2965,6 +3006,7 @@ PY
     fi
     werkbank_js
     werkbank_php
+    werkbank_pwsh
     if [ -n "$ZWECK" ] && [ -f "$ZIEL/$REGELN" ]; then  # Kit-BL-531: der Zweck aus dem Interview
         if "$PYTHON" - "$ZIEL/$REGELN" "$ZWECK" <<'PY'
 import sys

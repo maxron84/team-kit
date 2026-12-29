@@ -65,6 +65,16 @@ def test_beide_selbsttests_verstellen_dieselben_paare():
         "auseinander.")
 
 
+def test_der_trockenlauf_faehrt_auch_mit_lokalen_wegen():
+    """Kit-BL-739: Schritt 6 stellt alle Wege auf lokal und nennt kein Programm dazu; Schritt 9 faehrt dasselbe
+    Projekt. Ohne den Zuruf --entfernt hielt die Vollautomatik vor dem Start an, drei Wochen lang ungesehen: Unter
+    Windows war der Selbsttest seitdem nie bis zum Ende gelaufen."""
+    text = _lies(PWSH, "kit-test.ps1")
+    _, pwsh_ps = _pwsh_paare(text)
+    assert ("TEAM_WEG_RALPH", "lokal") in pwsh_ps, "Dann braucht der Trockenlauf den Zuruf nicht mehr."
+    assert re.findall(r"^ *& pwsh .*\./vollautomatik\.ps1(.*)$", text, re.M) == [" --entfernt *> $trockenLog"]
+
+
 def test_die_bash_fassung_verstellt_auch_die_pwsh_konfiguration():
     """Der Befund selbst: Die Werteliste allein genuegt nicht, sie muss auf
     team.config.ps1 ANGEWANDT und dort nachkontrolliert werden."""

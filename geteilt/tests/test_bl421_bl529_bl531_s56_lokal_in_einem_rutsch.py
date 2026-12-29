@@ -264,8 +264,9 @@ def test_die_anleitung_erklaert_die_vier_fragen():
                  f"| Zweck | {BEISPIEL} |",
                  # Welle S75 (Kit-BL-395): dazu js, eine Seite im Browser
                  "| 2. Sprache | `python`, `bash`, `js` (eine Seite im Browser), `php` (Seiten auf dem Server, mit "
-                 "MariaDB) oder `flutter` (eine App für Handy und Browser); kennt der Installer die "
-                 "Antwort nicht, fragt er noch einmal | Enter (`python`) |",  # seit S84a, S92
+                 "MariaDB), `flutter` (eine App für Handy und Browser) oder `powershell` (ein Programm für das "
+                 "Terminal, vor allem unter Windows); kennt der Installer die "
+                 "Antwort nicht, fragt er noch einmal | Enter (`python`) |",  # seit S84a, S92, S113
                  "| 4. Auslieferung | wie das Programm zu seinen Nutzern kommt | Enter (Keine: läuft aus dem Ordner im "
                  "Terminal, nur CLI.) |",
                  "| Prüfbefehl | `python3 -m pytest -q tests`, unter Windows `python -m pytest -q tests`;",

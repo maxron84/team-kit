@@ -1192,6 +1192,58 @@ die Werkbank vorschreiben oder vor dem Lauf finden:
 **Dabei gefunden:** Die roten Ausgaben, die das Modell für den nächsten Versuch liest, bestanden zu einem Drittel aus
 Farbbefehlen für das Terminal. Seitdem läuft eine Prüfung in PowerShell mit `NO_COLOR` (`probe.STILL`).
 
+### S110 bis S114: Das Kit lernt PowerShell
+
+`BL-387`; der Eintrag bleibt offen, bis eine Kaskade mit dem echten Modell gelaufen ist. Gebaut am 2026-12-29 auf der
+Windows-Maschine, in der Reihenfolge von JavaScript, PHP und Flutter:
+
+| Welle | Was dazukam |
+|---|---|
+| S110 | `pwshteile.py` zerlegt eine Datei in ihre Teile und setzt sie wieder zusammen; `pwshguete.py` mit `pwsh/pwshpruefer.ps1` prüft 23 Regeln am Syntaxbaum, ohne etwas auszuführen; `pwsh/pwshbruecke.py` und `.ps1` lassen pytest Funktionen, Menüs und ganze Programme aufrufen; dazu der Stack `pwsh` und die Texte der Rollen |
+| S111 | Planer, Aushärtung, Bau, Selbstprüfung, Aufrufe über Dateien hinweg, Diagramm, Handabnahme und Interview |
+| S112 | zwölf Karten unter `wissen/pwsh/`; ihre Beispiele ergeben zusammen ein Programm, ein Fahrtenbuch |
+| S113 | die Installer: Frage 2 kennt `powershell`, und ein Projekt bekommt die Brücke |
+| S114 | der Berater unter Windows: Er fährt die Läufe selbst, und Cline startet ihn wieder |
+
+**So baut das Kit in PowerShell.** Das Produkt ist ein Programm im Terminal, `src/<name>.ps1`, dazu `src/logik/`,
+`src/daten/` und `src/oberflaeche/`. Eine Stufe ersetzt wie überall ganze Funktionen; das Programm selbst schreibt sie
+als Ganzes, mit dem Wächter `if ($MyInvocation.InvocationName -ne '.')`, an dem das Modell in der Probe viermal
+scheiterte. Klassen und `enum` versteht die Werkbank, die Karten schlagen sie aber nicht vor: Eine geänderte Klasse
+sieht erst ein neuer Prozess. Nicht vorgesehen sind Fenster (WinForms, WPF), Module aus dem Netz, Pester und
+PSScriptAnalyzer; der kennt die Fehler aus der Probe nicht und käme aus dem Netz.
+
+**Die Karten sagen nur, was stimmt.** Jede Aussage über PowerShell fährt ein Test in PowerShell nach. Sechs Sätze, die
+jeder für wahr hält, waren beim ersten Schreiben falsch, etwa dass eine leere Liste hinter einem Rohr eine leere Datei
+schreibt: Die alte bleibt stehen.
+
+**Der Berater unter Windows.** tmux gibt es dort nicht. Der Berater merkt sich darum die Shell, in der er läuft, mit
+Nummer und Startzeit (`konsole <pid> <Beginn>`), und der Hook tippt seinen Befehl in deren Konsole (`konsole.py`,
+`AttachConsole` und `WriteConsoleInputW`). Das geht mit PowerShell 7, Windows PowerShell, `cmd` und Git Bash. Nach einem
+Neustart von VSCodium ist die Shell weg, und der Mensch startet ihn einmal selbst. Geraten wird nie: Läuft in der Shell
+gerade etwas, oder gehört die Nummer inzwischen einem anderen Prozess, hält der Hook die Nachricht an.
+
+Was Cline 4.1.30 unter Windows tut, steht nur in seinem Code: Es ruft `.clinerules/hooks/<Ereignis>.ps1`, zuerst mit
+PowerShell 7, gibt die Daten auf die Standardeingabe und wartet 30 Sekunden auf eine Antwort als JSON. Der Installer
+legt darum drei `.ps1` neben die drei Hooks für Linux (`pwsh/cline_hook.ps1`); sie rufen dasselbe `cline_hook.py`.
+
+**In welcher Shell er tippt.** Cline nimmt für die Befehle des Beraters unter Windows die Shell, die VS Code als Vorgabe
+hat, sonst PowerShell 7, sonst Windows PowerShell. In PowerShell 7 geht `&&`; `grep`, `sed`, `head` und `/tmp` gibt es
+dort nicht, und der Leittext schrieb ihm fünfmal `grep` vor. Er sucht jetzt auf beiden Systemen mit `git grep`, und ein
+Test fährt diese Zeilen in Bash und in PowerShell. Wo er etwas ausprobiert und wie eine Zeile ihren Exit zeigt, setzt
+der Installer je Bahn ein (`{{TEMP}}`, `{{ENDE}}`).
+
+**Was die abgeschalteten Tests fanden.** Neun Testdateien des Beraters übersprangen Windows. Wieder eingeschaltet,
+zeigten sie, dass der Hinweis an den Berater nie die Meldung aus dem Terminal trug: Jede Zeile endet dort mit einem
+Wagenrücklauf, und genommen wurde nur, was nach dem letzten steht. Nach Strg+C endet `pwsh -Command` mit 1 statt 130;
+der Berater zählt darum selbst mit.
+
+**Mit ihnen behoben:** `BL-739` und `BL-740`, beide im Archiv; beide fielen beim Nachweis unter Windows auf.
+
+**Nachweis:** Suite der Werkbank unter Windows mit Git Bash 5897 grün, 837 übersprungen (vor allem Node, PHP, Flutter
+und Dart fehlen dort), in 13 Minuten; ohne Git Bash 5749 grün, danach fünf angepasst, die den alten Stand festhielten,
+in 6 Minuten. Die Tests rund um beide Installer 250 grün. Der ganze Selbsttest und eine Kaskade mit dem echten Modell
+stehen beim Windows-Nachweis, sobald sie gelaufen sind.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

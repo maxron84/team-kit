@@ -11,7 +11,6 @@ richtigen Frage fährt die ganze Kaskade ohne weitere; in ihr zählt sein A auf 
 Strg+C, in der nächsten nicht; B, Frank-Fix, Rückfragen, Clines Werkzeug ask_question und eine Verdichtung.
 """
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -26,7 +25,6 @@ FRANKFIX = "python3 team/werkbank/werkbank.py frankfix" + aushaertung.ENDE["bash
 SATZ = "Kaskade 4 — Probe: Der Auftrag steht. Als Nächstes schreibt das Modell den Plan."
 WELCHE = "**Mit welcher Kaskade geht es weiter?**\n- **A** (empfohlen) — die Liste sortieren\n- **B** — etwas anderes"
 WIE = "**Wie soll die Liste sortiert sein?**\n- **A** (empfohlen) — nach Datum\n- **B** — nach Name"
-NUR_LINUX = pytest.mark.skipif(sys.platform == "win32", reason="fahren gibt es nur unter Linux (Kit-BL-387)")
 
 
 def _mensch(text):
@@ -93,7 +91,6 @@ class _Halter:
 
 # --- der Ablauf im Feld -----------------------------------------------------------------------------------------------
 
-@NUR_LINUX
 def test_ein_a_auf_eine_andere_frage_startet_keine_kaskade(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch)
     verlauf = ANFANG + _stand("s1")
@@ -113,14 +110,12 @@ def test_ein_a_auf_eine_andere_frage_startet_keine_kaskade(git_repo, monkeypatch
         assert _versuch(fahrer, verlauf)[0], f"die Kaskade läuft ohne neue Frage durch: {zeile}"
 
 
-@NUR_LINUX
 def test_was_nur_in_der_ausgabe_von_stand_steht_hat_der_mensch_nicht_gelesen(git_repo, monkeypatch):
     verlauf = ANFANG + _stand("s1") + [_berater("Der Auftrag steht und ist committet."), _mensch("A")]
     ok, text = _versuch(_fahrer(git_repo, monkeypatch), verlauf)
     assert not ok and stand.FRAGE_BLOCK in text, text
 
 
-@NUR_LINUX
 def test_in_der_kaskade_zaehlt_sein_a_wie_bisher_in_der_naechsten_nicht(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch)
     verlauf = ANFANG + FRAGE + [_mensch("ja")]
@@ -140,7 +135,6 @@ def test_in_der_kaskade_zaehlt_sein_a_wie_bisher_in_der_naechsten_nicht(git_repo
     assert _versuch(fahrer, verlauf + FRAGE + [_mensch("A")])[0]
 
 
-@NUR_LINUX
 def test_nach_strg_c_zaehlt_seine_neue_antwort_wie_bisher(git_repo, monkeypatch):
     """Der Owner am 2026-12-25: „Sehr gut finde ich, dass der Consultant nach meinem STRG+C automatisch eingeschaltet
     wird und entsprechend reagiert.“"""
@@ -155,7 +149,6 @@ def test_nach_strg_c_zaehlt_seine_neue_antwort_wie_bisher(git_repo, monkeypatch)
     assert _versuch(fahrer, verlauf)[0], "eine Frage reicht, wie bisher"
 
 
-@NUR_LINUX
 def test_nach_b_braucht_der_naechste_lauf_wieder_die_frage(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch)
     verlauf = ANFANG + FRAGE + [_mensch("B")]
@@ -169,7 +162,6 @@ def test_nach_b_braucht_der_naechste_lauf_wieder_die_frage(git_repo, monkeypatch
 
 # --- der Frank-Fix ----------------------------------------------------------------------------------------------------
 
-@NUR_LINUX
 def test_der_frank_fix_braucht_seine_eigene_frage(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch)
     verlauf = ANFANG + FRAGE + [_mensch("A")]
@@ -184,7 +176,6 @@ def test_der_frank_fix_braucht_seine_eigene_frage(git_repo, monkeypatch):
     assert ok and "Freigabe A, für den Frank-Fix" in text, text
 
 
-@NUR_LINUX
 @pytest.mark.parametrize("code, danach", [(0, False), (6, True)])
 def test_ein_fertiger_frank_fix_gibt_den_naechsten_nicht_frei(git_repo, monkeypatch, code, danach):
     """Nach Exit 0 braucht der nächste Frank-Fix die Frage neu. Hielt er an, zählt die neue Antwort auf den Vorschlag
@@ -218,7 +209,6 @@ def test_es_zaehlt_die_letzte_frage_des_beraters(texte, art):
     assert consultant.gestellte_frage(texte) == art
 
 
-@NUR_LINUX
 def test_eine_rueckfrage_des_menschen_kostet_keine_zweite_antwort(git_repo, monkeypatch):
     verlauf = ANFANG + FRAGE + [_mensch("Was heißt das?")]
     erklaert = verlauf + [_berater("Mit A fahre ich alles bis zum Ende. Sag einfach A oder B."), _mensch("A")]
@@ -229,7 +219,6 @@ def test_eine_rueckfrage_des_menschen_kostet_keine_zweite_antwort(git_repo, monk
     assert not _versuch(_fahrer(git_repo, monkeypatch), beantwortet)[0], "die Frage war schon beantwortet"
 
 
-@NUR_LINUX
 def test_die_frage_ueber_clines_ask_question(git_repo, monkeypatch):
     """Cline hängt an die Antwort eine Nachricht eines Hooks an. Ein zweites A galt darum als das alte, und das Kit
     hätte die Antwort auf die richtige Frage nie gesehen."""
@@ -242,7 +231,6 @@ def test_die_frage_ueber_clines_ask_question(git_repo, monkeypatch):
     assert _versuch(fahrer, verlauf + _stand("s2"))[0], "dieselbe Eingabe in der nächsten Anfrage"
 
 
-@NUR_LINUX
 def test_nach_einer_verdichtung_gilt_die_freigabe_weiter(git_repo, monkeypatch):
     fahrer = _fahrer(git_repo, monkeypatch)
     lang = ANFANG + FRAGE + [_mensch("A")] + _stand("s1")

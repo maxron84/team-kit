@@ -85,7 +85,7 @@ def test_die_sequenz_ist_die_des_kits(bahn):
     else:
         assert f"Set-Content -Path .ralph-plan -Value '{PLAN}'\n" in text
         assert (".\\vollautomatik.cmd --pruefen && .\\vollautomatik.cmd && .\\architekt.cmd abschluss; "
-                "Remove-Item Env:TEAM_REDTEAM_FOCUS\n") in text
+                "Remove-Item Env:TEAM_SMOKE_TEST, Env:TEAM_REDTEAM_FOCUS\n") in text
         assert "python team/werkbank/werkbank.py entladen\n```\n" in text
     for alt in ("werkbank.py bau", "pruefstand", ".ralph-state\n" + "cat"):
         assert alt not in text, alt

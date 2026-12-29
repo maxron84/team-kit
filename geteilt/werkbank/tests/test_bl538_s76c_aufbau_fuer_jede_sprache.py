@@ -300,8 +300,8 @@ def test_ohne_code_der_neue_hinweis(git_repo):
     (git_repo / "src" / "werkzeug.sh").unlink()
     _commit(git_repo, "ohne Code")
     text = (git_repo / diagramm.schreiben(git_repo, 1)["pfad"]).read_text(encoding="utf-8")
-    assert ("Noch kein Code im Produktivcode, in keiner Sprache, die das Diagramm liest: Python, Bash, JavaScript "
-            "mit Seite und Stil, Dart und Flutter (Kit-BL-538).") in text
+    assert ("Noch kein Code im Produktivcode, in keiner Sprache, die das Diagramm liest: Python, Bash, PowerShell, "
+            "JavaScript mit Seite und Stil, PHP, Dart und Flutter (Kit-BL-538).") in text
 
 
 def test_neue_knoten_und_quellen_sind_beim_naechsten_diagramm_bekannt(git_repo):

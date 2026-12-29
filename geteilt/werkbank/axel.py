@@ -19,6 +19,7 @@ import kitpfade
 import lmsteuerung
 import openrouter
 import phpteile
+import pwshteile
 import dartteile
 import protokoll
 import sweep
@@ -128,14 +129,15 @@ def fehlende_namen(wurzel, test):
     # Welle S84a (Kit-BL-582): ebenso in PHP; ein Array kommt als dict, die Spalten einer Tabelle als Schlüssel
     php = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.php"))
     dart = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.dart"))  # Welle S92 (Kit-BL-396): ebenso
-    for pfad in module + php + dart:
+    ps = sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.ps1"))  # Welle S110 (Kit-BL-387): ebenso
+    for pfad in module + php + dart + ps:
         woerter = re.findall(r"[\w$]+", pfad.read_text(encoding="utf-8", errors="replace"))
         worte.update(woerter)
         schluessel_im_code.update(woerter)
-    bruecke = Path(wurzel) / "tests" / (dartteile.BRUECKE[0] if dart else
+    bruecke = Path(wurzel) / "tests" / (dartteile.BRUECKE[0] if dart else pwshteile.BRUECKE[0] if ps else
                                         phpteile.BRUECKE[0] if php and not module else jsteile.BRUECKE[0])
     python = sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py"))
-    for pfad in python + ([bruecke] if (module or php or dart) and bruecke.is_file() else []):
+    for pfad in python + ([bruecke] if (module or php or dart or ps) and bruecke.is_file() else []):
         text = pfad.read_text(encoding="utf-8", errors="replace")
         worte.update(re.findall(r"\w+", text))
         try:

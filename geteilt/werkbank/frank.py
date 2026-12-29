@@ -18,6 +18,7 @@ import dienstfelder
 import jsteile
 import kitpfade
 import phpteile
+import pwshteile
 import dartteile
 import projektregeln
 import teile
@@ -196,6 +197,9 @@ def dart_klassen(namen, inhalte):
     return raus
 
 
+TEILE = {".php": phpteile, ".dart": dartteile, ".ps1": pwshteile}
+
+
 def akte_namen(text, inhalte):
     """Die Funktionen aus dem Fix-Plan einer Akte (K26): jedes Wort in Backticks im Abschnitt Schrittweiser Fix-Plan,
     bei name(...) ohne Klammer, bei modul.name der Name, das in einem der Texte aus inhalte ein Name oberster Ebene
@@ -217,8 +221,8 @@ def akte_namen(text, inhalte):
             except jsteile.TeilFalsch:
                 pass
             continue
-        if pfad.endswith((".php", ".dart")):  # Welle S84a (Kit-BL-582): die Teile einer Datei in PHP; S92: in Dart
-            modul = phpteile if pfad.endswith(".php") else dartteile
+        if pfad.endswith((".php", ".dart", ".ps1")):  # Welle S84a (Kit-BL-582): die Teile in PHP; S92: Dart; S110: PowerShell
+            modul = TEILE[Path(pfad).suffix]
             try:
                 oben.update(modul.namen(inhalt.lstrip(chr(0xFEFF))))
             except modul.TeilFalsch:
@@ -237,9 +241,11 @@ def akte_namen(text, inhalte):
     namen = []
     worte = [wort.split("(")[0].strip() for wort in re.findall(r"`([^`\n]+)`", m.group(1))]
     klassen = dart_klassen({w.split(".")[-1] for w in worte}, inhalte)  # Welle S92 (Kit-BL-396)
+    # Welle S110 (Kit-BL-387): `get-summe -A 1` meint in PowerShell die Funktion Get-Summe
+    ps = {n.lower(): n for n in oben} if any(p.endswith(".ps1") for p in inhalte) else {}
     for wort in worte:
-        name = wort.split(".")[-1]
-        name = klassen.get(name, name)
+        name = (wort.split() or [""])[0].split(".")[-1] if ps else wort.split(".")[-1]
+        name = klassen.get(name, ps.get(name.lower(), name))
         if name in oben and name not in namen:
             namen.append(name)
     return namen
@@ -257,7 +263,7 @@ def zitat_namen(block, inhalte):
     for wort in re.findall(r"`([^`\n]+)`", block):
         zitat = wort.strip()
         if (len(zitat) >= ZITAT_MIN and not zitat.isidentifier() and zitat not in zitate
-                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|php|dart|html|css|md|toml|yaml|json|txt)", zitat)):
+                and not re.fullmatch(r"[\w./-]+\.(py|sh|js|php|dart|ps1|html|css|md|toml|yaml|json|txt)", zitat)):
             zitate.append(zitat)
     stellen = []
     for pfad, inhalt in inhalte.items():
@@ -274,8 +280,8 @@ def zitat_namen(block, inhalte):
             except jsteile.TeilFalsch:
                 pass
             continue
-        if pfad.endswith((".php", ".dart")):  # Welle S84a (Kit-BL-582): ebenso je Teil in PHP; S92: in Dart
-            modul = phpteile if pfad.endswith(".php") else dartteile
+        if pfad.endswith((".php", ".dart", ".ps1")):  # Welle S84a (Kit-BL-582): ebenso in PHP; S92: Dart; S110: PowerShell
+            modul = TEILE[Path(pfad).suffix]
             try:
                 stellen += [(t.name, "\n".join(t.zeilen)) for t in modul.teile(text) if t.name]
             except modul.TeilFalsch:
@@ -379,7 +385,7 @@ def ohne_xfail(text):
     return "\n".join(z for i, z in enumerate(zeilen) if i not in weg)
 
 
-_NAME = re.compile(r"`([A-Za-z_]\w*)\.([A-Za-z_]\w*)(?:\([^`]*\))?`")
+_NAME = re.compile(r"`([A-Za-z_][\w-]*)\.([A-Za-z_][\w-]*)(?:\([^`]*\))?`")  # mit -: Get-Summe (Welle S110)
 
 
 def js_modul(wurzel, modul):
@@ -403,9 +409,29 @@ def php_datei(wurzel, modul, endung=".php"):
     return treffer[0].relative_to(wurzel).as_posix() if len(treffer) == 1 else oben
 
 
+def _ps_teil(wurzel, modul, name, gezeigt):
+    """Welle S110 (Kit-BL-387): der Teil name einer Datei in PowerShell unter src/ als (Pfad, Teil), groß und klein
+    gleich; modul ist der Dateiname ohne Endung, leer heißt jede Datei. Das Programm und eine Datei der Logik heißen oft
+    gleich (src/einkauf.ps1 und src/logik/einkauf.ps1), darum zählt die erste, die den Teil hat. Dateien in gezeigt
+    fehlen; None, wenn nichts passt."""
+    for p in sorted((Path(wurzel) / kitpfade.produktivcode()).rglob("*.ps1")):
+        pfad = p.relative_to(wurzel).as_posix()
+        if pfad in gezeigt or (modul and p.stem.lower() != modul.lower()):
+            continue
+        try:
+            alle = pwshteile.teile(p.read_text(encoding="utf-8", errors="replace"))
+        except pwshteile.TeilFalsch:
+            continue
+        treffer = next((t for t in alle if (t.name or "").lower() == name.lower()), None)
+        if treffer is not None:
+            return pfad, treffer
+    return None
+
+
 def code_aus_erwartung(wurzel, f, gezeigt):
     """Der Code, den die Erwartung des Funds als `modul.name` nennt (K24): Funktion, Klasse oder Konstante aus
-    src/<modul>.py. Dateien in gezeigt stehen schon ganz im Auftrag und fehlen hier; leer, wenn nichts passt."""
+    src/<modul>.py. In PowerShell (Welle S110, Kit-BL-387) genügt der Name der Funktion, `Get-Summe`. Dateien in gezeigt
+    stehen schon ganz im Auftrag und fehlen hier; leer, wenn nichts passt."""
     zeilen = f["block"].split("\n")
     i = next((j for j, z in enumerate(zeilen) if z.startswith("- **Erwartung**:")), None)
     if i is None:
@@ -416,7 +442,14 @@ def code_aus_erwartung(wurzel, f, gezeigt):
             break
         erwartung.append(z)
     teile = []
-    for modul, name in dict.fromkeys(_NAME.findall("\n".join(erwartung))):
+    genannt = _NAME.findall("\n".join(erwartung))
+    funde = {(m, n): _ps_teil(wurzel, m, n, gezeigt) for m, n in dict.fromkeys(
+        genannt + [("", n) for n in re.findall(r"`([A-Za-z]+-\w+)\b[^`.]*`", "\n".join(erwartung))])}
+    for pfad, teil in {(p, t.name): (p, t) for p, t in filter(None, funde.values())}.values():
+        teile.append(f"--- {pfad}: {teil.name} ---\n" + bauauftrag.umzaeunen("\n".join(teil.zeilen), "powershell"))
+    for modul, name in dict.fromkeys(genannt):
+        if funde[modul, name]:
+            continue
         pfad = f"src/{modul}.py"
         skript = f"src/{modul}.sh"  # Welle S8c2: ein Skript in Bash nach seinen Teilen
         modul_php = php_datei(wurzel, modul)  # Welle S84a (Kit-BL-582): eine Datei in PHP nach ihren Teilen
@@ -482,15 +515,18 @@ def raise_zeilen(wurzel, f):
     """Wie der Code die Ausnahmen wirft, die der Fund in Backticks nennt (K25): jede raise-Anweisung unter src/, die
     einen dieser Namen wirft, mit Datei und Zeile, höchstens 20; leer, wenn der Code keinen davon wirft. Im Kit
     ist src/ der Produktivcode aus TEAM_PRODUKTIVCODE (Welle S5b). Seit Welle S75c (Kit-BL-395) auch jede Zeile
-    throw new <Name>( in einem Modul src/*.js, seit Welle S92 throw <Name>( in Dart."""
+    throw new <Name>( in einem Modul src/*.js, seit Welle S92 throw <Name>( in Dart, seit Welle S110
+    throw [<Name>]::new( in PowerShell."""
     namen = {w.split("(")[0].strip().split(".")[-1] for w in re.findall(r"`([^`]+)`", f["block"])}
     funde = []
-    for pfad in sorted(p for e in ("*.js", "*.php", "*.dart")  # Welle S79: auch in Ordnern; S84a: auch PHP; S92: Dart
+    # Welle S79: auch in Ordnern; S84a: auch PHP; S92: Dart; S110: PowerShell
+    for pfad in sorted(p for e in ("*.js", "*.php", "*.dart", "*.ps1")
                        for p in (Path(wurzel) / kitpfade.produktivcode()).rglob(e)):
         zeilen = pfad.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").split("\n")
         rel = pfad.relative_to(wurzel).as_posix()
         funde += [f"{rel}:{nr}: {z.strip()}" for nr, z in enumerate(zeilen, 1)
-                  if (m := re.search(r"\bthrow\s+(?:new\s+|const\s+)?\\?([A-Za-z_$][\w$]*)\s*\(", z))
+                  if (m := re.search(r"\bthrow\s+(?:new\s+|const\s+)?\\?([A-Za-z_$][\w$]*)\s*\(", z)
+                      or re.search(r"\bthrow\s+\[(?:\w+\.)*(\w+)\]::new\(", z, re.I))
                   and m.group(1) in namen]
     for pfad in sorted((Path(wurzel) / kitpfade.produktivcode()).glob("*.py")):
         text = pfad.read_text(encoding="utf-8", errors="replace")
@@ -640,16 +676,27 @@ TESTSCHREIBER_FLUTTER = (TESTSCHREIBER.replace("eines Python-Projekts", "eines F
                                   "nur Beispiele)"))
 
 
+# Welle S110 (Kit-BL-387): ebenso in einem PowerShell-Projekt (abnahmetest.REGELN_PWSH)
+TESTSCHREIBER_PWSH = (TESTSCHREIBER.replace("eines Python-Projekts", "eines PowerShell-Projekts")
+                      .replace("- Nie das echte LM Studio: Ruft der Code lmsteuerung.Sitzung oder lmrest.auftrag, "
+                               "ersetzt der Test beide mit monkeypatch durch Attrappen.\n", "")
+                      .replace("- Wirft eine Attrappe eine Ausnahme des Codes, dann so, wie der Code sie wirft "
+                               "(Abschnitt SO WIRFT DER CODE), mit denselben Argumenten.\n", "")
+                      .replace(abnahmetest.MODULE_SATZ, abnahmetest.REGELN_PWSH))
+
+
 def testschreiber(aendern):
     """Die Vorgabe des Testschreibers für die Dateien des Funds: TESTSCHREIBER_BASH, wenn jede ein Skript in Bash ist,
-    TESTSCHREIBER_JS, wenn eine ein Modul, eine Seite oder ein Stil in JavaScript ist (Welle S75c), in PHP und Flutter
-    ihre eigene, sonst TESTSCHREIBER (Welle S8c2)."""
+    TESTSCHREIBER_JS, wenn eine ein Modul, eine Seite oder ein Stil in JavaScript ist (Welle S75c), in PHP, Flutter und
+    PowerShell ihre eigene, sonst TESTSCHREIBER (Welle S8c2)."""
     if wege.sprache_aus_dateien(aendern).name == "bash":
         return TESTSCHREIBER_BASH
     if any(p.split(" ", 1)[0].endswith(".php") for p in aendern):  # Welle S84a (Kit-BL-582)
         return TESTSCHREIBER_PHP
     if any(p.split(" ", 1)[0].endswith(".dart") for p in aendern):  # Welle S92 (Kit-BL-396)
         return TESTSCHREIBER_FLUTTER
+    if any(p.split(" ", 1)[0].endswith(".ps1") for p in aendern):  # Welle S110 (Kit-BL-387)
+        return TESTSCHREIBER_PWSH
     js = (wege.SPRACHEN["js"].endung, *wege.GANZE["js"])
     if any(p.split(" ", 1)[0].endswith(js) for p in aendern):
         return TESTSCHREIBER_JS

@@ -26,7 +26,7 @@ KIT = Path(__file__).resolve().parents[3]
 DATEI = KIT / "bootstrap" / "consultant.md"
 pytestmark = pytest.mark.skipif(not DATEI.is_file(), reason="consultant.md liegt nur im Kit")
 FUELL = {"PYTHON": "python3", "PRODUKTIVCODE": "src/", "TEST_ORDNER": "tests", "PLAN_ORDNER": "plans", "RUF": "./",
-         "ENDUNG": ".sh"}
+         "ENDUNG": ".sh", "TEMP": "/tmp", "ENDE": '; echo "Exit $?"'}
 
 
 def _text():
