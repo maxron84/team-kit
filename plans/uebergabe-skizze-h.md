@@ -1366,6 +1366,10 @@ unter Windows, und behob im Geburtstagsprogramm aus S115, was ein Mensch meldet.
 und sie steht im Howto. Wer ein Werkzeug des Kits unter Windows in eigener Prozessgruppe startet, hält es mit
 `CTRL_BREAK_EVENT` an, nie mit `CTRL_C_EVENT`.
 
+**Nebenbei eingeplant.** Der Owner am Abend, nach dem Push: „Wenn wir alles fertig haben, muss die Doku aktuell
+gemacht werden, und alle Feldprojekte beschreiben (anonym) auch die im Enterprise Umfeld, wir sprechen noch
+darüber, ins Backlog damit.“ Eingetragen als `BL-747`, nach allem anderen.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende
