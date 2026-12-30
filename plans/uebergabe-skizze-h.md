@@ -1519,16 +1519,20 @@ Berater sich in `legacy/` zurechtfindet, zeigt das Feld.
 
 ### Das nächste Feld: die Website (`BL-624`), `Feld Q`
 
-Das neue Projekt ist angelegt, das alte liegt darin unter `legacy/`; das Kit ist dort noch nicht installiert. Auf die
-Frage, ob zuerst der Vorschlag für das Design ins Kit kommt, antwortete der Owner: „Projektinhalte selbst sollen mit dem
-Berater geübt werden, du machst hier nur die Auswertung und Anpassung wie gehabt.“ So geht es weiter:
+Auf die Frage, ob zuerst der Vorschlag für das Design ins Kit kommt, antwortete der Owner: „Projektinhalte selbst sollen
+mit dem Berater geübt werden, du machst hier nur die Auswertung und Anpassung wie gehabt.“ Und zu dem Ordner, den Claude
+schon mit dem alten Projekt gefüllt hatte: „Aber ich möchte doch erst das Projekt erstellen und dann den legacy output
+extrahieren vom anderen Projekt, alles via lokales Teamkit.“ Der Ordner ist wieder weg. So geht es weiter:
 
-1. Der Owner installiert das Kit und klärt mit dem Berater alles, was die Seite angeht: Inhalte, Referenzen und auch das
-   Design. Claude entwirft dafür nichts.
-2. Claude wertet aus, was dabei geschah, und passt das Kit an. Die ersten Fragen: Findet der Berater sich im alten
+1. Der Owner legt das Projekt an, installiert das Kit und sagt dem Berater, wo das alte liegt; der holt es mit `legacy
+   holen`. Durchgespielt ist das bisher nur ohne Modell, mit der erfundenen Bäckerei: leerer Ordner, Installer mit vier
+   Antworten, dann holen.
+2. Mit dem Berater klärt er alles, was die Seite angeht: Inhalte, Referenzen und auch das Design. Claude entwirft dafür
+   nichts.
+3. Claude wertet aus, was dabei geschah, und passt das Kit an. Die ersten Fragen: Findet der Berater sich im alten
    Projekt zurecht (`BL-763`)? Erfindet er nichts dazu (`BL-764`)? Wie weit kommt er mit einem Design, ohne dass das Kit
    ihm hilft? Davon hängt ab, was aus `BL-765` wird.
-3. Nach der ersten Kaskade: das Produkt ohne das Team herausgeben (`BL-766`).
+4. Nach der ersten Kaskade: das Produkt ohne das Team herausgeben (`BL-766`).
 
 Alten Code an Ort und Stelle weiterzuentwickeln, statt ihn neu zu bauen, kann das local kit weiter nicht: Liegt er in der
 Wurzel, hält es das Projekt für leer, und in JavaScript lädt es nur Module (`type="module"`). Für dieses Feld wird es
