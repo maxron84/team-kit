@@ -813,7 +813,8 @@ AUFTRAG_MENSCHEN = (
     "keine Fund- oder Backlog-Nummern wie HM-53 oder BL-20.\n"
     "- Nur Fakten aus dem Material unten, nichts dazu erfinden.\n"
     "- Zahlen bis zwölf als Wort, größere in Ziffern; jede Zahl so, wie sie in den Antworten steht, gerundet "
-    "darf sie sein.\n"
+    "darf sie sein. Was in Anführungszeichen steht, etwa eine Meldung des Programms, übernimmst du wörtlich, auch "
+    "seine Zahlen.\n"
     "- Antworte nur mit dem Text."
 )
 
@@ -828,6 +829,24 @@ def auftrag_menschen(thema, auftrag, tabellen, antworten):
         + "\n\n=== ANTWORTEN ===\n" + antworten
         + "\n"
     )
+
+
+# Welle S118 (Kit-BL-760): Zahlen bis zwölf schreibt das Modell als Wort, so verlangt es die Regel oben. Im Feld tat es
+# das auch in einer Meldung des Programms: »Zu viele Namen: maximal zwölf.«; auf dem Bildschirm steht 12.
+_ZITAT_RE = re.compile(r"(?<=»)[^»«\n]+(?=«)|(?<=„)[^„“\n]+(?=“)")
+_WORT_BIS_ZWOELF = {wort: str(n) for n, wort in enumerate(
+    "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf".split())}
+_WORT_BIS_ZWOELF.update(dict.fromkeys(("ein", "eine", "einen", "einem", "einer", "eines"), "1"))
+_WORT_BIS_ZWOELF_RE = re.compile(r"\b(?:" + "|".join(_WORT_BIS_ZWOELF) + r")\b", re.I)
+
+
+def zitate_richten(text, material):
+    """text, in dem jedes Zitat, das nur mit Ziffern statt Zahlwörtern im Material steht, diese Ziffern trägt."""
+    def richten(m):
+        zitat = m.group(0)
+        ziffern = _WORT_BIS_ZWOELF_RE.sub(lambda w: _WORT_BIS_ZWOELF[w.group(0).lower()], zitat)
+        return ziffern if zitat not in material and ziffern in material else zitat
+    return _ZITAT_RE.sub(richten, text)
 
 
 # Seit Welle S5a liegt sie in bauauftrag (abnahmetest brauchte sie vor abschluss); der Name bleibt hier.
@@ -874,7 +893,7 @@ def menschen(url, modell, anfrage, belege=None):
         einlesen_s += ergebnis.einlesen_s
         erzeugen_s += ergebnis.erzeugen_s
 
-        antwort = ergebnis.text.strip()
+        antwort = zitate_richten(ergebnis.text.strip(), anfrage)
         fehler = formfehler(antwort) + (zahlenfehler(antwort, belege) if belege is not None else [])
 
         if not fehler:

@@ -22,7 +22,7 @@ import consultant
 import handabnahme
 import lmzeiten
 import stand
-from test_bl487_s43_handabnahme import _antworten, _kaskade, _schritt, _stand
+from test_bl487_s43_handabnahme import _antworten, _commit, _kaskade, _schreibe, _schritt, _stand
 from test_bl507_bl512_s50_was_die_handabnahme_von_k11_zeigte import _Sitzung, sitzung  # noqa: F401
 
 
@@ -183,10 +183,13 @@ def test_der_hinweis_sagt_was_aus_einem_versuch_ohne_lm_studio_folgt():
 
 def test_die_handabnahme_sagt_ob_lm_studio_dabei_laeuft(git_repo, capsys):
     _kaskade(git_repo, 13)
+    _schreibe(git_repo, "src/frage.sh", "curl -s http://localhost:1234/v1/models\n")
+    _commit(git_repo, "feat: fragen")
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
-    assert ("Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei läuft: Solange du läufst, ist es an "
-            "und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio ganz aus (Kit-BL-522). Eine "
+    # Seit Welle S118 (Kit-BL-759) nur, wenn das Programm mit LM Studio spricht
+    assert ("Es braucht LM Studio, darum schreibst du in Schritt 1, ob LM Studio dabei läuft: Solange du läufst, ist "
+            "es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio ganz aus (Kit-BL-522). Eine "
             "Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), schreibst du nicht;") in aus
 
 
@@ -205,7 +208,8 @@ def test_stand_nennt_die_zeiten_waehrend_der_handabnahme(git_repo, capsys, monke
         "nur die Zeit zwischen dem Commit davor und der Antwort, nicht das Ende im Leerlauf danach"
     schritt = _schritt(_stand(git_repo, capsys))
     assert schritt.endswith(
-        "Der Auftrag der nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487). "
+        "Sonst beginnt der Auftrag der nächsten Kaskade damit: als A empfohlen, sein Satz wörtlich unter Lage "
+        "(Kit-BL-487). "
         "Während der Handabnahme war LM Studio aus: von 12:41 bis 12:43, weil der Mensch dich beendet hatte "
         "(Kit-BL-523). Lief sein Versuch in dieser Zeit und braucht sein Programm LM Studio, fand es keinen Server; "
         "sein B zeigt dann nur, wie es ohne LM Studio läuft. Bevor du darauf etwas beheben lässt, fragst du "

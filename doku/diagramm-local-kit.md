@@ -71,5 +71,5 @@ Selbst brauchst du davon nur `consultant`. Den Rest starten der Berater und die 
 |---|---|
 | wo die Kaskade steht | `python3 team/werkbank/werkbank.py stand` |
 | wie dein Programm aufgebaut ist | `plans/diagramm.md` öffnen |
-| was du ausprobieren sollst | `plans/kaskade-N-handabnahme.md` öffnen |
+| was du ausprobieren sollst | `notizen/leitfaden.md` öffnen, oder `python3 team/werkbank/werkbank.py leitfaden` |
 | was der Strom gekostet hat | `python3 team/werkbank/werkbank.py strom` |

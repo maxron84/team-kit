@@ -148,8 +148,8 @@ Grafikkarte frei; deine nächste Nachricht startet ihn wieder.
 Ein lokales Modell vergisst und rät; darum hängt nichts an seinem Gedächtnis. **Stützen ohne Modell** rechnen den
 Stand aus Git, Protokoll und Beutebuch nach, und der Berater richtet sich nach ihnen: `stand` nennt den nächsten
 Schritt und nach einem Halt die Ursache, `fakten` belegt jede Antwort des Abschlusses, behobene Funde erkennt das Kit
-selbst, und `handabnahme` prüft die Schritte zum Ausprobieren, bevor du sie siehst. Ein Fehler am Kit geht mit
-`./kit-melden.sh` ans Kit.
+selbst, und `handabnahme` prüft die Schritte zum Ausprobieren und öffnet dir daraus einen Leitfaden, der immer am
+selben Ort liegt. Ein Fehler am Kit geht mit `./kit-melden.sh` ans Kit.
 
 ### Die Befehle des local kit
 
@@ -162,6 +162,7 @@ Die Läufe fährt der Berater auf deine Freigabe, oder du fährst sie selbst, al
 | `./architekt.sh abschluss <plan>` | das Abschluss-Doc, nachdem die Fragen beantwortet sind |
 | `./team-status.sh --rollen-abschluss <N> <domäne>` | die Kosten der Kaskade buchen, samt Commit |
 | `python3 team/werkbank/werkbank.py stand` | wo die Kaskade steht und was als Nächstes kommt |
+| `python3 team/werkbank/werkbank.py leitfaden` | was du nach einer Kaskade ausprobierst, Schritt für Schritt |
 | `python3 team/werkbank/werkbank.py consultant` | der Berater für Cline (geht er aus, startet Cline ihn wieder) |
 | `python3 team/werkbank/werkbank.py einstellen` | Hoster, Adresse, Schlüssel und Modell je Rechner |
 | `python3 team/werkbank/werkbank.py --hilfe` | alle Befehle der Werkbank mit ihren Exit-Codes |
@@ -173,7 +174,7 @@ nichts · `130` mit Strg+C abgebrochen.
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S114, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S118, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -183,17 +184,17 @@ steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachwe
 **Belegt im Feld:** `Feld H`, die Herkunft der Werkbank (42 Kaskaden, zuletzt alle Rollen lokal auf einer Karte mit
 16 GB); `Feld J`, das erste Projekt ganz lokal mit Cline; danach das nächste Projekt des local kit (seit dem
 2026-12-11), eines in Python mit sqlite, eines in JavaScript, ein Spiel im Browser mit sechs Kaskaden, eines in PHP
-mit MariaDB, vier Kaskaden, und eines in Dart mit Flutter, eine App mit einer gebauten Kaskade. Alle fünf sind
-abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
+mit MariaDB, vier Kaskaden, eines in Dart mit Flutter, eine App mit einer gebauten Kaskade, und unter Windows eines
+in PowerShell, zwei Kaskaden. Alle sechs sind abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
 
 **Noch offen:** Eine App auf einem echten Handy am Kabel ist nie gefahren, nur auf dem virtuellen. Unter Windows kann das
-local kit seit Welle S114 dasselbe wie unter Linux, auch selbst fahren, seine Tests sind dort grün, und ein erstes
-Projekt in PowerShell läuft, bisher mit einer Kaskade. Was noch zu belegen ist, steht in
+local kit seit Welle S114 dasselbe wie unter Linux, auch selbst fahren, und seine Tests sind dort grün; im Projekt
+gefahren ist dort nur PowerShell. Was noch zu belegen ist, steht in
 [plans/windows-nachweis.md](plans/windows-nachweis.md).
 Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Offen sind 26 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (677 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 25 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (685 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -601,7 +602,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-753` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-760` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -671,9 +672,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-753`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-760`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (677 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (685 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -691,7 +692,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-753`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und fünf weitere Projekte des
   local kit, zuletzt eines in Dart mit Flutter. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-753`; die Mechanik dafür ist der
+  `BL-760`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

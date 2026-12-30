@@ -27,7 +27,7 @@ import diagramm
 import handabnahme
 import kitpfade
 from test_bl463_s37_der_berater_faehrt import _LmStudio, _mensch, lm_studio  # noqa: F401
-from test_bl487_s43_handabnahme import _kaskade
+from test_bl487_s43_handabnahme import _kaskade, _schritte
 from test_bl536_s58_das_diagramm import _commit, _schreibe
 
 WERKBANK = Path(__file__).resolve().parents[1]
@@ -38,6 +38,7 @@ KIT = WERKBANK.parents[1]
 
 def test_die_vorlage_bietet_das_einfuegen_an(git_repo, capsys):
     _kaskade(git_repo, 1)
+    _schritte(git_repo)
     assert handabnahme.main(wurzel=git_repo) == handabnahme.EXIT_OK
     aus = capsys.readouterr().out
     c = aus.index(handabnahme.ANTWORTEN[2])

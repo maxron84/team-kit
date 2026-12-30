@@ -314,11 +314,11 @@ def test_handabnahme_sagt_wo_etwas_anderes_dasteht(git_repo, capsys):
     aus = _mit_schritten(git_repo, GUT.replace("`4 8`", "`4 16`"), capsys)
     assert "An diesen Stellen steht etwas anderes da, als du versprichst:\n- Schritt 3: nach `2` steht „4 16“" in aus, aus
     assert handabnahme.ANDERS in aus and "schlag als A den Frank-Fix vor; er kommt vor der Handabnahme" in aus
-    assert "Leg sie ihm" not in aus and "So gehst du vor" not in aus, "erst stimmen die Schritte"
+    assert "Schreib ihm genau" not in aus and "So gehst du vor" not in aus, "erst stimmen die Schritte"
     aus = _mit_schritten(git_repo, GUT, capsys)
-    assert ("Die Schritte passen: Leg sie ihm vor, wie unten unter 3. (Kit-BL-504). Das Kit hat sie eben in einer Kopie "
-            "selbst durchgespielt, und alles steht da (Kit-BL-752).") in aus, aus
-    assert "3. Leg sie ihm so vor" in aus
+    assert ("Die Schritte passen (Kit-BL-504). Das Kit hat sie eben in einer Kopie selbst durchgespielt, und alles "
+            "steht da (Kit-BL-752).") in aus, aus
+    assert "3. Schreib ihm genau diese Nachricht." in aus
 
 
 @PWSH
@@ -327,7 +327,7 @@ def test_handabnahme_sagt_warum_es_nicht_ging(git_repo, capsys):
     aus = _mit_schritten(git_repo, GUT, capsys)
     assert ("Selbst durchgespielt hat das Kit sie nicht (das Programm benutzt Start-Process): Prüf jeden Text darin noch "
             "einmal am Code, an einem Test oder am Auftrag, nie im Kopf (Kit-BL-752).") in aus, aus
-    assert "3. Leg sie ihm so vor" in aus
+    assert "3. Schreib ihm genau diese Nachricht." in aus
 
 
 def test_ohne_die_zeilen_ist_es_noch_keine_handabnahme(git_repo, capsys):

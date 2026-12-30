@@ -376,7 +376,8 @@ def test_die_suche_aus_dem_leittext_laeuft_in_jeder_shell(git_repo, shell):
     """Die drei Zeilen so, wie sie dastehen; gesucht wird auch ein Umlaut."""
     text = BRIEFING.read_text(encoding="utf-8")
     suchen = re.findall(r"`(git grep -[^`]* -- [^`]*)`", text)
-    assert [s.split(" ")[2] for s in suchen] == ["-n", "-ln", "-n"], suchen
+    assert [s.split(" ")[2] for s in suchen] == ["-nE", "-ln", "-n"], suchen
+    assert "'<Wort>|<Wort>'" in suchen[0], "ohne -E sucht git grep den Strich selbst (Welle S118)"
     (git_repo / "tests").mkdir(exist_ok=True)
     (git_repo / "tests" / "test_a.py").write_text("def test_a():\n    assert Prüfe-Alter(1)\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=git_repo, check=True)
@@ -384,8 +385,8 @@ def test_die_suche_aus_dem_leittext_laeuft_in_jeder_shell(git_repo, shell):
     (git_repo / "plan.md").write_text("# Plan\n\n## Stufe 1 — Alter\n- rechnet\nText\n", encoding="utf-8")
     treffer = []
     for zeile in suchen:
-        for name, wert in (("<Wort>", "Prüfe-Alter"), ("<Datei>", "tests/test_a.py"), ("<Name>", "Prüfe-Alter"),
-                           ("{{TEST_ORDNER}}", "tests"), ("<plan>", "plan.md")):
+        for name, wert in (("<Wort>|<Wort>", "Gibt-Es-Nicht|Prüfe-Alter"), ("<Datei>", "tests/test_a.py"),
+                           ("<Name>", "Prüfe-Alter"), ("{{TEST_ORDNER}}", "tests"), ("<plan>", "plan.md")):
             zeile = zeile.replace(name, wert)
         r = subprocess.run([*shell, zeile], cwd=git_repo, capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=60)

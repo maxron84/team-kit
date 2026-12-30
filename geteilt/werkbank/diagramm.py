@@ -464,12 +464,11 @@ def schreiben(wurzel, n=None, zusatz="", gruen=True):
     # danach offen im Baum.
     if not erstes and alt_k == set(knoten) | set(k_knoten) and alt_e == {(v, n_) for v, n_, *_ in [*kanten,
                                                                                                     *k_kanten]}:
-        ziel = wurzel / pfad()
-        genau = subprocess.run(["git", "-C", str(wurzel), "show", f"HEAD:{pfad()}"], capture_output=True,
-                               check=False).stdout  # Bytes, wie committet (_git schneidet das Zeilenende ab)
-        if genau and (not ziel.is_file() or ziel.read_bytes() != genau):
-            ziel.parent.mkdir(parents=True, exist_ok=True)
-            ziel.write_bytes(genau)
+        # Welle S118 (Kit-BL-755): Git legt sie selbst wieder hin, mit den Zeilenenden dieser Maschine. Vorher schrieb
+        # das Kit die Bytes des Commits; unter Windows galt der Baum danach als geändert, und Git zeigte keinen
+        # Unterschied.
+        if handabnahme._git(wurzel, "status", "--short", "--", pfad()):
+            handabnahme._git(wurzel, "checkout", "HEAD", "--", pfad())
         return {"pfad": pfad(), "erstes": False, "neu": [], "gleich": True}
     alle = {**knoten, **k_knoten}
     # Welle S63 (Kit-BL-549): je Kaskade der ganze Satz, nie gekürzt; vorher endete er mitten im Wort („in eine…“).

@@ -46,6 +46,7 @@ import handabnahme
 import interview
 import kitpfade
 import langlauf
+import leitfaden
 import lmrest
 import lmsteuerung
 import netz
@@ -351,7 +352,12 @@ HILFE_ENDE = """Verben:
                                 Schritt 5, wenn die Kaskade den Produktivcode geaendert hat. Noch einmal
                                 gerufen, prueft es die Schritte; in einem Projekt in PowerShell spielt es
                                 sie dafuer in einer Kopie durch und sagt, wo etwas anderes dasteht
-                                (Welle S117)
+                                (Welle S117). Passen sie, macht es daraus den Leitfaden
+  leitfaden                     Fuer dich, jederzeit, ohne Modell (Welle S118): oeffnet den Leitfaden zum
+                                Ausprobieren im Editor und zeigt ihn im Terminal: Schritt fuer Schritt, was
+                                du tippst und was du dann siehst. Er liegt immer in
+                                <Notizordner>/leitfaden.md; ist gerade nichts auszuprobieren, kommt der
+                                letzte. WERKBANK_EDITOR nennt einen anderen Editor, aus oeffnet nichts
   diagramm [<N>]                Das Diagramm des Programms, ohne Modell (Welle S58): schreibt
                                 <Plan-Ordner>/diagramm.md aus dem Code, den Aufbau (Module, Aufrufe,
                                 Datenbank, REST, Dateien) und die Kaskaden (Zusage, geaenderte Dateien),
@@ -606,6 +612,8 @@ def _parser():
     verben.add_parser("suite", add_help=False, help="volle Suite wie das T.E.A.M.: in einer Kopie, was git kennt")
     ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
+    lf = verben.add_parser("leitfaden", add_help=False, help="Leitfaden zum Ausprobieren oeffnen, ohne Modell")
+    lf.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S118 (Kit-BL-754); eine Angabe zählt nicht
     ff = verben.add_parser("frankfix", add_help=False, help="Ein Frank-Fix ohne Kaskade: Fund anlegen und beheben")
     ff.add_argument("werte", nargs="*", metavar="notiz")  # Welle S64 (Kit-BL-552)
     # Welle S67 (Kit-BL-562): Bis dahin hielt argparse --verwerfen als unbekannt an, Exit 2; die Tests riefen nur main
@@ -1333,6 +1341,8 @@ def _verb(args, parser):
         return fakten.main(args.werte, Path(os.getcwd()))
     if args.verb == "handabnahme":
         return handabnahme.main(args.werte, Path(os.getcwd()))
+    if args.verb == "leitfaden":
+        return leitfaden.main(Path(os.getcwd()))
     if args.verb == "suche":
         return netz.main_suche(args.werte, Path(os.getcwd()))
     if args.verb == "doku":

@@ -128,7 +128,7 @@ def test_ohne_aenderung_am_produktivcode_keine_handabnahme(git_repo, capsys):
     aus = _stand(git_repo, capsys)
     assert "Handabnahme nach Kaskade 1: nicht nötig, der Produktivcode blieb seit ihrem Plan gleich." in aus, aus
     assert _schritt(aus).startswith("Schritt 4: Die Kosten von Kaskade 1 sind gebucht"), aus
-    assert "Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462)." in _schritt(aus)
+    assert "Will er etwas Neues, beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462)." in _schritt(aus)
 
 
 def test_die_alte_signatur_bleibt():
@@ -141,6 +141,15 @@ def test_die_alte_signatur_bleibt():
 
 
 # --- das Verb -----------------------------------------------------------------------------------------------------
+
+def _schritte(repo, schritte="1. --hilfe\n", n=1):
+    """Legt die Handabnahme nach Kaskade n an und trägt Schritte ein, die passen; liefert die Datei."""
+    assert handabnahme.main([str(n)], repo) == 0
+    datei = Path(repo) / handabnahme.datei(n)
+    datei.write_text(datei.read_text(encoding="utf-8").replace("## Schritte\n", f"## Schritte\n\n{schritte}"),
+                     encoding="utf-8")
+    return datei
+
 
 def test_das_verb_legt_die_datei_an_und_sagt_was_vorzulegen_ist(git_repo, capsys):
     _kaskade(git_repo, 1)
@@ -156,17 +165,20 @@ def test_das_verb_legt_die_datei_an_und_sagt_was_vorzulegen_ist(git_repo, capsys
                  "Geändert im Produktivcode seit Kaskade 1: src/werkzeug.sh",
                  "Das Projekt (AGENTS.md): Zweck: Ein Werkzeug im Terminal; Produktivcode: `src/`; Auslieferung: "
                  "Keine: läuft aus dem Ordner",
-                 "Das Programm des Projekts startest du nicht selbst",
+                 "Das Programm des Projekts startest du nicht selbst"):
+        assert teil in aus, (teil, aus)
+    assert "**Wie war es?**" not in aus, "seit Welle S118 erst mit dem Leitfaden, wenn die Schritte passen"
+    schritte = datei.read_text(encoding="utf-8").replace("## Schritte\n", "## Schritte\n\n1. --hilfe\n")
+    datei.write_text(schritte, encoding="utf-8")
+    assert handabnahme.main([], git_repo) == 0
+    aus = capsys.readouterr().out
+    for teil in ("Datei: plans/kaskade-1-handabnahme.md — liegt da, ohne Antwort.",
                  "**Kaskade 1 ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**",
                  "**Wie war es?**\n- **A** — passt, alles wie beschrieben.\n- **B** — etwas stimmt nicht: schreib "
                  "mir in einem Satz, was.\n- **C** — jetzt nicht, später; dann fragt dich die nächste Handabnahme "
                  "wieder.\n",
                  'git add plans/kaskade-1-handabnahme.md && git commit -m "docs(plan): Handabnahme nach Kaskade 1"'):
         assert teil in aus, (teil, aus)
-    schritte = datei.read_text(encoding="utf-8").replace("## Schritte\n", "## Schritte\n\n1. --hilfe\n")
-    datei.write_text(schritte, encoding="utf-8")
-    assert handabnahme.main([], git_repo) == 0
-    assert "Datei: plans/kaskade-1-handabnahme.md — liegt da, ohne Antwort." in capsys.readouterr().out
     assert datei.read_text(encoding="utf-8") == schritte, "ein zweiter Aufruf überschreibt nichts"
     assert stand.lage_aus_text(_stand(git_repo, capsys))["schritt"].startswith("Schritt 5: die Handabnahme")
 
@@ -208,9 +220,11 @@ def test_eine_antwort_b_geht_in_den_naechsten_auftrag(git_repo, capsys):
             "(plans/kaskade-1-handabnahme.md)") in aus, aus
     schritt = _schritt(aus)
     assert schritt.startswith("Schritt 4: Die Kosten von Kaskade 1 sind gebucht"), schritt
-    assert schritt.endswith(" Die Handabnahme nach Kaskade 1 fand: „Die Hilfe nennt den Schalter --frage nicht.“ Der "
-                            "Auftrag der nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter "
-                            "Lage (Kit-BL-487)."), schritt
+    assert schritt.endswith(" Die Handabnahme nach Kaskade 1 fand: „Die Hilfe nennt den Schalter --frage nicht.“ Hat "
+                            "Frank es noch nicht behoben, schlägst du ihn als A vor (Frank-Fix), wenn es ein Fehler "
+                            "an einer Stelle ist, den ein Test zeigen kann (Kit-BL-756). Sonst beginnt der Auftrag "
+                            "der nächsten Kaskade damit: als A empfohlen, sein Satz wörtlich unter Lage "
+                            "(Kit-BL-487)."), schritt
     _kaskade(git_repo, 2, name="frage")
     h = handabnahme.lage(git_repo)
     assert (h["n"], h["umfasst"], h["bis"], h["befund"]) == (2, [2], 1, "Die Hilfe nennt den Schalter --frage nicht.")
@@ -290,4 +304,5 @@ def test_briefing_anleitung_und_team_md_sagen_es():
     assert "5. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas geändert" in howto
     assert "Danach ist `git status` leer, und es folgt Schritt 5." in howto
     assert "Erst danach beginnt die nächste Kaskade mit dem Auftrag." in howto
-    assert "`werkbank.py handabnahme` kurze Schritte vor" in _text("bootstrap", "TEAM.md")
+    team = _text("bootstrap", "TEAM.md")
+    assert "`werkbank.py handabnahme` kurze Schritte, und das Kit macht daraus deinen Leitfaden" in team  # Welle S118

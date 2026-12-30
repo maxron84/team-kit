@@ -26,7 +26,7 @@ import pytest
 import diagramm
 import handabnahme
 import kitpfade
-from test_bl487_s43_handabnahme import _kaskade
+from test_bl487_s43_handabnahme import _kaskade, _schritte
 
 WERKBANK = Path(__file__).resolve().parents[1]
 DATENBANK = '''"""datenbank: die Liga in sqlite."""
@@ -261,7 +261,12 @@ def test_die_handabnahme_schreibt_das_diagramm_und_legt_es_vor(git_repo, capsys)
     aus = capsys.readouterr().out
     vorher, nachher = aus.split("So gehst du vor:", 1)
     assert "Diagramm: plans/diagramm.md — eben geschrieben, das erste Diagramm (Kit-BL-536)." in vorher
-    assert f"**So sieht dein Programm jetzt aus:** {kitpfade.editor()} plans/diagramm.md, dann Strg+K V." in nachher
+    assert "So sieht dein Programm jetzt aus" not in nachher, "seit Welle S118 erst, wenn die Schritte passen"
+    _schritte(git_repo)
+    capsys.readouterr()
+    assert handabnahme.main([], git_repo) == 0
+    nachher = capsys.readouterr().out.split("3. Schreib ihm genau diese Nachricht.", 1)[1]
+    assert "**So sieht dein Programm jetzt aus:** `plans/diagramm.md` anklicken, dann Strg+K V." in nachher
     assert "   Das Diagramm gehört in denselben Commit: vorher git add plans/diagramm.md (Kit-BL-536)." in nachher
     assert (git_repo / "plans" / "diagramm.md").is_file()
 

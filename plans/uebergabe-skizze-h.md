@@ -1404,6 +1404,71 @@ Projekt; dorthin kommt es erst mit einem Update, auf das Wort des Owners.
 **Nur gesehen.** Einmal stand im Text des Beraters ein Wort in chinesischen Zeichen. `strom` nennt die kWh des ganzen
 Rechners neben den Cent der Karte. In einer Tabelle standen Kopf und Trennzeile nicht genau übereinander.
 
+### S118: Der Leitfaden zum Ausprobieren, und erst Frank
+
+`BL-754` bis `BL-760`, im Archiv. Zwei Fragen des Owners am 2026-12-30, während die zweite Kaskade des Feldprojekts
+lief, beide wörtlich im Archiv, und danach die Analyse dieser Kaskade (Punkte 4 bis 7).
+
+1. **Der Leitfaden.** Die Schritte einer Handabnahme gab es, nur fand er sie nicht: im Chat in einer Nachricht mit 33
+   Zeilen, und in einer Datei, deren Namen ihm niemand sagte. Jetzt schreibt das Kit `notizen/leitfaden.md`, öffnet
+   ihn mit `code -r` (oder `codium -r`) im Fenster des Projekts und gibt dem Berater die Nachricht fertig vor. Einen
+   Pfad, der allein in Backticks steht, macht Cline 4.1.30 anklickbar; das steht so in seinem Code und jetzt auch als
+   Regel im Briefing. `WERKBANK_EDITOR` nennt einen anderen Editor, `aus` öffnet nichts; so laufen die Tests.
+2. **Erst Frank.** Er meldete einen Fehler und bekam Kaskade 2 vorgeschlagen. Die Regel im Briefing war richtig, aber
+   `stand` nannte als Nächstes nur die Kaskade, und ein kleines Modell folgt dem letzten Befehl, nicht der Regel
+   davor. Darum steht die Frage jetzt dort, wo er abbiegt.
+3. **Das Diagramm unter Windows** galt nach einer zweiten Handabnahme als geändert; aufgefallen bei der Probe.
+4. **Exit 46 war kein Fund.** So endet jede gebaute Sequenz, weil der Abschluss danach Fragen hat. Der Hinweis nach dem
+   Lauf sagte es, die Erinnerung an jeder weiteren Anfrage nur die Zahl; der Berater suchte ein Dutzend Aufrufe lang.
+5. **Elf Suchen konnten nichts finden.** `git grep` ohne `-E` sucht den senkrechten Strich als Zeichen. Nach so einem
+   Aufruf steht jetzt in der nächsten Anfrage, woran es lag.
+6. **„LM Studio läuft dabei an“** stand in Schritt 1 eines Programms, das damit nichts zu tun hat. Der Absatz kommt nur
+   noch, wenn der Produktivcode LM Studio nennt.
+7. **Eine Meldung mit „zwölf“ statt 12.** Die Vorgabe „Zahlen bis zwölf als Wort“ nimmt Zitate jetzt aus.
+
+**Im Feld belegt, aus S117.** In Kaskade 2 spielte das Kit die Schritte der Handabnahme vorher durch und fand einen,
+dem eine Eingabe fehlte. Der Berater richtete ihn, bevor der Mensch ihn sah.
+
+**Nur gesehen.** Der Berater nannte eine rote Meldung weiß, obwohl er den Code gelesen hatte, und schreibt „ich
+committet“. Beides ist das Modell; eine Prüfung dafür gibt es nicht.
+
+**Noch nicht getan.** Das Team mit Claude Code legt eine Handabnahme weiter als Block im Chat vor; es ändert sich nur
+auf Anweisung des Owners.
+
+### Das Feldprojekt in PowerShell ist abgeschlossen (2026-12-30)
+
+Der Owner, wörtlich: „Ich habe jetzt K2 einfach blind abgenommen, Projekt analysieren, noch fehlende Erkenntnisse ins
+Teamkit zurückspielen, abschließen und dann löschen, wir sind fertig mit Windows, weiter mit Linux.“ `BL-636` ist damit
+im Archiv. Das Projekt hatte 44 Commits, keine Ablage im Netz und nichts außerhalb seines Ordners.
+
+| | Kaskade 1 | Kaskade 2 |
+|---|---|---|
+| Auftrag | ein Programm mit Menü im Terminal | eine Meldung beendet es nicht mehr |
+| Plan | 15 min, 6 Stufen, drei Antworten des Modells abgelehnt | 4 min, 1 Stufe |
+| Bau | 2 min, jede Stufe im ersten Versuch | 87 s, im ersten Versuch |
+| Harry und Marv | 22 min; ein echter Fund ging verloren (`BL-750`), der Mensch fand ihn später | 4 min, ein echter Fund, Frank behob ihn im ersten Versuch |
+| Ende | Handabnahme A, danach ein Frank-Fix über Axel | Handabnahme A, ohne auszuprobieren |
+| Strom | 0,37 kWh | 0,073 kWh |
+
+Mit den Gesprächen waren es 84 Minuten auf der Karte, 0,57 kWh, rund 20 Cent. Die zweite Kaskade lief schon mit S117
+und brauchte vom ersten Satz bis zur Handabnahme 23 Minuten.
+
+**Was belegt ist.** Das local kit plant, baut, prüft und behebt unter Windows in PowerShell, ohne Hilfe. Weil der Owner
+Kaskade 2 nicht ausprobierte, bediente Claude das Programm in einer Kopie: 22 Eingabefolgen, darunter sehr
+lange, leere und falsche. Keine beendete es. Offen ist, was nur ein Mensch belegt: ob ihm der Leitfaden aus S118 hilft.
+Das zeigt die nächste Handabnahme, in jeder Sprache.
+
+### Weiter auf der Linux-Maschine
+
+S108 bis S118 sind unter Windows gebaut und dort geprüft, auf beiden Bahnen; auf Linux ist davon noch nichts gefahren.
+Darum zuerst:
+
+1. `git pull`, dann beide Suiten und `bash bash/kit-test.sh`. Rot ist dort, was nur Windows verzeiht: Groß und klein in
+   Dateinamen, Rechte zum Ausführen, Zeilenenden.
+2. Einmal von Hand: `werkbank.py leitfaden` öffnet dort VSCodium. Im Käfig erreicht der Berater ihn nicht; dann sagt die
+   Nachricht, dass man den Namen anklickt.
+3. Dann das nächste Feld, die bestehende Website (`BL-624`). Was dafür vorher zu klären ist, steht im Backlog.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

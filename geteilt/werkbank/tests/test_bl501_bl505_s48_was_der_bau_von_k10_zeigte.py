@@ -363,8 +363,6 @@ def test_die_handabnahme_sagt_wie_und_prueft_die_schritte(git_repo, capsys):
     for teil in ("Schritt 1 zeigt, wie er das Programm startet",
                  "Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c",
                  "2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte.",
-                 "**Kaskade 1 ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**\nNimm dafür ein "
-                 "eigenes Terminal im Ordner des Projekts; das Terminal des Beraters lässt du laufen.\n",
                  "  - `bash src/werkzeug.sh --hilfe` zeigt die Hilfe"):
         assert teil in aus, (teil, aus)
     assert "Geänderte Datei" not in aus, "die nennt Tests; ausprobiert wird das Programm"
@@ -378,7 +376,8 @@ def test_die_handabnahme_sagt_wie_und_prueft_die_schritte(git_repo, capsys):
     assert zeile and "Die Schritte sind noch keine Handabnahme: Schritt 1 hat " in zeile[0], zeile
     datei.write_text(leer.replace("## Schritte\n", "## Schritte\n\n" + GUT), encoding="utf-8")
     assert handabnahme.main([], git_repo) == 0
-    assert "\nDie Schritte passen: Leg sie ihm vor, wie unten unter 3. (Kit-BL-504).\n" in capsys.readouterr().out
+    aus = capsys.readouterr().out
+    assert "\nDie Schritte passen (Kit-BL-504).\n" in aus and "\n3. Schreib ihm genau diese Nachricht." in aus, aus
     assert "Die Schritte sind noch keine" not in _stand(git_repo, capsys)
 
 

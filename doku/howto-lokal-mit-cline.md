@@ -115,7 +115,7 @@ Was du dann siehst:
 | 2. Plan | aus, danach an | `./architekt.sh plan … && ./architekt.sh aushaertung …`, ein Befehl, meist fünf bis zwanzig Minuten. Danach „Weiter mit K<N>, Exit 0.“: Er liest den Plan gegen den Auftrag und committet ihn. | Plan committet |
 | 3. Bau | aus | `bash plans/…/sequenz.sh`, ein Befehl, meist zehn bis dreißig Minuten, bei vielen Stufen oder Funden länger | Exit 46 oder 0 |
 | 4. Abschluss samt Kosten | an, dann aus | Er beantwortet die Fragen mit dir, dann `./architekt.sh abschluss …`. Zuletzt bucht eine Zeile von ihm die Kosten. | `git status` leer |
-| 5. Ausprobieren | an | Er legt dir kurze Schritte vor, du probierst sie im Terminal aus und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später). Erst danach beginnt die nächste Kaskade. | Antwort committet |
+| 5. Ausprobieren | an | Er öffnet dir einen Leitfaden, `notizen/leitfaden.md`. Du probierst die Schritte im Terminal aus und antwortest mit A (passt), B (etwas stimmt nicht) oder C (später). Erst danach beginnt die nächste Kaskade. | Antwort committet |
 
 Fährt der Berater die Läufe (A oder B, oben), bleibt er immer an, und du
 beendest nichts. Dieselben fünf Schritte nennt auch
@@ -738,12 +738,31 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
 
    Danach ist `git status` leer, und es folgt Schritt 5.
 5. **Ausprobieren (Handabnahme):** Hat die Kaskade am Programm etwas
-   geändert, legt dir der Berater kurze Schritte vor: je einen Befehl für dein
-   Terminal und was du sehen sollst. Probier sie im Ordner des Projekts aus, in
-   einem eigenen Terminal: Den Berater beendest du dafür nicht, dein Programm
-   ist kein Lauf des Kits. Beendest du ihn doch, schaltet das Kit LM Studio
-   ganz aus; braucht dein Programm LM Studio, fragt dich der Berater danach,
-   ob es auch so gehen soll. Dann antworte ihm:
+   geändert, bekommst du einen **Leitfaden**. Schritt für Schritt steht darin,
+   was du tippst, in einem Kasten zum Kopieren, und was du dann sehen sollst.
+
+   - **Wo er liegt:** immer in `notizen/leitfaden.md`, im Ordner des Projekts.
+   - **Er geht von selbst auf,** in deinem Editor, sobald er fertig ist. In der
+     Nachricht des Beraters steht sein Name ganz oben, zum Anklicken.
+   - **Er ist zu, oder du findest ihn nicht?** Frag den Berater danach, oder hol
+     ihn dir jederzeit selbst, in deinem Terminal:
+
+     ```bash
+     python3 team/werkbank/werkbank.py leitfaden
+     ```
+
+     Unter Windows steht vorn `python`. Er geht im Editor auf und steht auch im
+     Terminal. Gibt es gerade nichts auszuprobieren, kommt der letzte.
+
+   Schöner zu lesen ist er mit Strg+Umschalt+V. Bevor du ihn bekommst, prüft das
+   Kit die Schritte. Willst du mehr ausprobieren, etwa andere Eingaben, sag es
+   dem Berater: Er schreibt sie in den Leitfaden.
+
+   Probier alles im Ordner des Projekts aus, in einem eigenen Terminal: Den
+   Berater beendest du dafür nicht, dein Programm ist kein Lauf des Kits.
+   Beendest du ihn doch, schaltet das Kit LM Studio ganz aus; braucht dein
+   Programm LM Studio, fragt dich der Berater danach, ob es auch so gehen soll.
+   Dann antworte ihm:
 
    - **A**: passt, alles wie beschrieben.
    - **B**: etwas stimmt nicht; schreib in einem Satz dazu, was. Ist es ein
@@ -754,8 +773,9 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
      wieder, für beide zusammen.
 
    Er schreibt deine Antwort in `plans/kaskade-1-handabnahme.md` und committet
-   sie. Erst danach beginnt die nächste Kaskade mit dem Auftrag. Das Programm
-   startet er dafür nicht selbst: Sehen sollst du es.
+   sie; diese Datei ist seine, deine ist der Leitfaden. Erst danach beginnt die
+   nächste Kaskade mit dem Auftrag. Das Programm startet er dafür nicht selbst:
+   Sehen sollst du es.
 
    Ist dein Programm eine Seite im Browser (Sprache `js`), sieht sein erster
    Schritt so aus: `python3 -m http.server -d src 8000` im Ordner des Projekts. Der zweite
@@ -962,6 +982,9 @@ Befehl `seite` aus Abschnitt 9, nie an deiner Datenbank, und fragt dich dann:
 > Die Hilfe nennt noch den alten Ort der Datenbank.
 > **A** — Frank behebt es gleich (Frank-Fix); **B** — die nächste Kaskade behebt
 > es; **C** — nicht weiter verfolgen.
+
+Das fragt er auch, wenn du gleich dazuschreibst, wie es sein soll. Schlägt er dir
+stattdessen eine Kaskade vor, genügt ein Satz: „Bitte als Frank-Fix.“
 
 Soll danach eine Meldung dastehen, schlägt er dir ihren Text gleich mit vor,
 etwa „Der Betrag ist zu groß.“ Gefällt er dir nicht, schreibst du deinen
@@ -2648,20 +2671,27 @@ pwsh src/fahrtenbuch.ps1
 
 Das geht aus jedem Terminal. Lass das `pwsh` davor nicht weg: Ohne es öffnet
 Windows die Datei je nach Einstellung nur im Editor oder verbietet das Skript.
-Genau so legt dir der Berater auch die Handabnahme vor (Abschnitt 6, Schritt 5).
-Unter jedem Schritt steht, was du tippst und was du dann siehst:
+Genau so steht es auch im Leitfaden der Handabnahme (Abschnitt 6, Schritt 5). Ein
+Schritt darin sieht so aus; nach jeder Zeile im Kasten drückst du Enter:
 
-```text
-2. Eine Fahrt eintragen.
-   Du tippst: `1`, `12,5`, `Arbeit`
-   Du siehst: „Gespeichert.“
-```
+> **Schritt 2 von 4**
+>
+> Eine Fahrt eintragen.
+>
+> Du tippst, nach jeder Zeile Enter:
+>
+> ```text
+> 1
+> 12,5
+> Arbeit
+> ```
+>
+> Du siehst: „Gespeichert.“
 
-Jeder Text in Backticks ist eine Antwort; nach jeder drückst du Enter. Bevor du
-die Schritte bekommst, spielt das Kit sie selbst durch, in einer Kopie: Deine
-Daten bleiben, wie sie sind. Siehst du trotzdem etwas anderes, antwortest du mit
-B. Startet dein Programm andere Programme oder geht es ins Netz, spielt das Kit
-nichts durch; dann prüft der Berater die Schritte am Code.
+Bevor du ihn bekommst, spielt das Kit die Schritte selbst durch, in einer Kopie:
+Deine Daten bleiben, wie sie sind. Siehst du trotzdem etwas anderes, antwortest
+du mit B. Startet dein Programm andere Programme oder geht es ins Netz, spielt
+das Kit nichts durch; dann prüft der Berater die Schritte am Code.
 
 **Wie ein Test aussieht.** Die Tests ruft die Werkbank selbst; lesen kannst du
 sie trotzdem. `rufe` ruft eine Funktion aus einer Datei, `bediene` gibt dem Menü

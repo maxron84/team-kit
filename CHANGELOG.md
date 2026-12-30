@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Zum Ausprobieren bekommst du einen Leitfaden, immer am selben Ort** (`BL-754`; Skizze H, Welle S118):
+  `notizen/leitfaden.md` sagt dir nach jeder Kaskade Schritt für Schritt, was du tippst, in einem Kasten zum Kopieren,
+  und was du dann siehst. Er geht von selbst in deinem Editor auf, in der Nachricht des Beraters steht sein Name zum
+  Anklicken, und `werkbank.py leitfaden` holt ihn jederzeit wieder. Bisher standen die Schritte in einer langen
+  Nachricht im Chat.
 - **Das Kit spielt die Handabnahme vorher selbst durch** (`BL-752`; Skizze H, Welle S117), in Projekten in PowerShell:
   Es startet dein Programm in einer Kopie, tippt ein, was du tippen sollst, und vergleicht, was dann dasteht. Stimmt ein
   Schritt nicht, sieht es der Berater vor dir. Deine Daten bleiben unberührt.
@@ -1463,6 +1468,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Meldest du einen Fehler, fragt dich der Berater zuerst, ob Frank ihn gleich behebt** (`BL-756`; Skizze H, Welle
+  S118), auch wenn du dazuschreibst, wie es sein soll. Bisher schlug er dafür manchmal gleich eine ganze Kaskade vor.
 - **Willst du einen Fehler vor der Handabnahme behoben haben, kommt der Fix jetzt vor ihr** (`BL-752`; Skizze H, Welle
   S117). Bisher solltest du das Programm erst mit dem Fehler ausprobieren.
 - **Rechnet dein Programm etwas aus, zeigt dir der Berater ein Beispiel, bevor gebaut wird** (`BL-753`; Skizze H, Welle
@@ -2048,6 +2055,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Unter Windows gilt dein Projekt nach einer Handabnahme nicht mehr als geändert, obwohl nichts zu committen ist**
+  (`BL-755`; Skizze H, Welle S118). Das Kit legte das Diagramm mit anderen Zeilenenden zurück, als Git sie dort
+  schreibt, und ein Lauf hätte deshalb angehalten.
+- **Nach dem Bau sucht der Berater keinen Fehler mehr, den es nicht gibt** (`BL-757`; Skizze H, Welle S118). Ein
+  gebauter Lauf endet mit Exit 46, weil danach die Fragen zum Abschluss offen sind. Dass das normal ist, sagt ihm das
+  Kit jetzt bei jeder Anfrage dazu; bisher suchte er minutenlang nach einem Grund.
+- **Kann eine Suche des Beraters nichts finden, sagt ihm das Kit, woran es lag** (`BL-758`; Skizze H, Welle S118).
+  Suchte er nach mehreren Wörtern und fehlte dafür ein Schalter, hielt er das leere Ergebnis für die Antwort.
+- **Von LM Studio steht in deinem Leitfaden nur noch etwas, wenn dein Programm es braucht** (`BL-759`; Skizze H, Welle
+  S118).
+- **Zitiert der Abschluss eine Meldung deines Programms, steht sie da wie auf dem Bildschirm** (`BL-760`; Skizze H,
+  Welle S118), mit „maximal 12“ und nicht mit „maximal zwölf“.
 - **Ein Programm in PowerShell endet nicht mehr, weil du etwas eingibst, das nicht geht** (`BL-749`; Skizze H, Welle
   S117). Es zeigt den Satz dazu in Rot und fragt weiter. Vergisst das Modell das, findet es eine neue Regel.
 - **Ein echter Fund geht nicht mehr verloren, weil eine Datei zu lang ist** (`BL-750`; Skizze H, Welle S117). Die

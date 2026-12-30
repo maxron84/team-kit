@@ -39,8 +39,11 @@ def test_den_befehl_der_handabnahme_faehrt_der_berater_selbst(git_repo, capsys):
     assert "Nur das Programm des Projekts startest du nicht: Ausprobieren tut es der Mensch." in schritt, schritt
     assert "das Programm fährst du nicht selbst" not in schritt, "der alte, mehrdeutige Satz"
     assert handabnahme.main([], git_repo) == 0
-    aus = capsys.readouterr().out
-    assert "Das Programm des Projekts startest du nicht selbst" in aus and "ohne Befehl für das Kit" in aus, aus
+    assert "Das Programm des Projekts startest du nicht selbst" in capsys.readouterr().out
+    s43._schritte(git_repo)
+    capsys.readouterr()
+    assert handabnahme.main([], git_repo) == 0
+    assert "kein Befehl für das Kit und keine Frage zum Selbst-Fahren" in capsys.readouterr().out
 
 
 # --- BL-492: die Nummer einer zurückgenommenen Kaskade ----------------------------------------------------------------

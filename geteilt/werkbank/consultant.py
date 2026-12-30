@@ -370,6 +370,11 @@ PYTEST_SELBST = ("[Hinweis des Kits] Die Tests des Projekts fährst du mit werkb
                  "(Kit-BL-502, BL-512): Im Projektordner liest pytest auch, was git nicht kennt, etwa eine Datei, die "
                  "der Mensch beim Ausprobieren anlegte; dann ist dort rot, was in der Kopie des Kits grün ist. Davon "
                  "löschst und verschiebst du nichts.")
+# Welle S118 (Kit-BL-758): Im Feld suchte der Berater elfmal in einer Kaskade so nach mehreren Wörtern und fand nie
+# etwas, auch nicht den Fund im Beutebuch, den er suchte; dass es an der Suche lag, merkte er nicht.
+SUCHE_WOERTLICH = ("[Hinweis des Kits] Dein git grep suchte das Zeichen | wörtlich, nicht eins von mehreren Wörtern "
+                   "(Kit-BL-758): Dass es nichts fand, sagt nichts. Mehrere Wörter auf einmal sucht "
+                   "git grep -nE 'eins|zwei' -- <Datei>. Brauchst du die Antwort noch, such so noch einmal.")
 
 
 # Welle S105 (Kit-BL-714): In der Sprachrunde schrieb der Berater dreimal englische Sätze, jedes Mal nach einem
@@ -441,6 +446,23 @@ def faehrt_pytest(zeile):
     """Kit-BL-512: ob die Befehlszeile pytest selbst fährt (pytest, python3 -m pytest), nicht über werkbank.py suite."""
     return any(re.match(r"(?:(?:python3?|py)(?:\s+-[A-Za-z]+)*\s+-m\s+)?pytest\b", befehl)
                for befehl in einfache_befehle(zeile))
+
+
+# Ein Aufruf von git grep bis zum nächsten |, ; oder & außerhalb von Anführungszeichen
+_GIT_GREP = re.compile(r"""\bgit(?:\s+--no-pager)?\s+grep\b((?:'[^'\n]*'|"[^"\n]*"|[^'"|;&\n])*)""")
+_IN_ZEICHEN = re.compile(r"""'[^'\n]*'|"[^"\n]*\"""")
+
+
+def sucht_woertlich(zeile):
+    """Kit-BL-758: ob ein git grep in der Befehlszeile Wörter mit | verbindet, ohne -E oder -P: Dann ist | ein Zeichen
+    wie jedes andere. Mit Leerzeichen daneben ist es eine Zeile einer Tabelle, mit \\ davor gewollt."""
+    for m in _GIT_GREP.finditer(zeile):
+        schalter = _IN_ZEICHEN.sub(" ", m.group(1))
+        if re.search(r"(?<!\S)(?:-[A-Za-z]*[EPF]|--(?:extended|perl)-regexp\b|--fixed-strings\b)", schalter):
+            continue
+        if any(re.search(r"[^\\\s|]\|[^\s|]", wort[1:-1]) for wort in _IN_ZEICHEN.findall(m.group(1))):
+            return True
+    return False
 
 
 def _anhaengen(nachricht, text):
@@ -606,6 +628,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             neu.append(LM_STUDIO_SELBST)
         if any(faehrt_pytest(z) for z in zeilen):
             neu.append(PYTEST_SELBST)
+        if any(sucht_woertlich(z) for z in zeilen):
+            neu.append(SUCHE_WOERTLICH)
         if ist_englisch(lage["text"]):
             neu.append(ENGLISCH)
         if neu:
@@ -1039,6 +1063,11 @@ EXIT_BEDEUTUNG = {
     130: "abgebrochen mit Strg+C",
 }
 NORMAL = {"plan": {0}, "aushaertung": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}
+# Welle S118 (Kit-BL-757): So endet jede gebaute Sequenz. Der Hinweis nach dem Lauf sagte es, die Erinnerung an jeder
+# weiteren Anfrage nannte nur die Zahl. Im Feld suchte der Berater sie in TEAM.md, las dort „Fund an den Menschen
+# eskaliert“ und suchte anderthalb Minuten und ein Dutzend Aufrufe lang einen Fund, den es nicht gab.
+NUR_FRAGEN_OFFEN = (" Das ist hier das normale Ende: 46 heißt nur, dass danach noch Fragen für den Abschluss offen "
+                    "waren. Ein Fund, der den Menschen braucht, ist es nicht; den nennt stand (Kit-BL-757).")
 # Welle S65 (Kit-BL-554): nach einem Frank-Fix, statt der Sätze über die Kaskade
 FRANKFIX_ENDE = ("Der Frank-Fix ist zu Ende. Sag dem Menschen je Fehler in einem Satz, was herauskam (die Zeilen "
                  "Fehler <n> im Terminal: behoben mit dem Fund, kein Fund, oder an Axel oder an ihn), und zeig ihm das "
@@ -1666,7 +1695,8 @@ class Fahrer:
         Eingabe des Menschen trägt; kurz und nur, was bis dahin wahr bleibt. Den Stand nennt stand."""
         normal = bewertung(auftrag.get("art", "?"), code)[0]
         satz = (f"[Hinweis des Kits] Zur Erinnerung (Kit-BL-501): Der Lauf {befehl} ist um {uhrzeit} zu Ende gegangen, "
-                f"mit Exit {code}. Es läuft nichts mehr, und du wartest auf keinen Lauf.")
+                f"mit Exit {code}.{NUR_FRAGEN_OFFEN if normal and code == 46 else ''} Es läuft nichts mehr, und du "
+                "wartest auf keinen Lauf.")
         if abgebrochen:
             satz += (" Der Mensch hat ihn mit Strg+C angehalten, und seine Freigabe ist zu Ende: Frag ihn, wie es "
                      "weitergeht.")

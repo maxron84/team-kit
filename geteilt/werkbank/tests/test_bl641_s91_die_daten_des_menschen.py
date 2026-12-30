@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from test_bl487_s43_handabnahme import _kaskade
+from test_bl487_s43_handabnahme import _kaskade, _schritte
 from test_bl602_s86_datenbank import (  # noqa: F401
     MARIADB,
     _client,
@@ -262,6 +262,7 @@ def test_der_bau_sichert_vor_dem_ablauf(git_repo, monkeypatch, capsys, stack, tr
 def test_die_handabnahme_sagt_dem_berater_was_er_tut(git_repo, monkeypatch, capsys):
     monkeypatch.delenv("WERKBANK_NOTIZEN", raising=False)
     _kaskade(git_repo, 1)
+    _schritte(git_repo)
     assert handabnahme.main([], git_repo) == 0
     assert "Kit-BL-641" not in capsys.readouterr().out
     ordner = git_repo / "notizen" / "datenbank"

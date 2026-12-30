@@ -25,12 +25,12 @@ einen Punkt zurück, beginnt er mit `- [-]`, und der Hook zählt ihn nicht.
 Ist kein Punkt mehr offen, schweigt der Hook; der nächste Commit räumt die
 erledigten ab.
 
-**Stand 2026-12-30, nach Welle S116:** Drei Läufe. Der erste (21 Punkte, belegt
+**Stand 2026-12-30, nach Welle S118:** Drei Läufe. Der erste (21 Punkte, belegt
 am 2026-12-04 und 2026-12-05, Stand `4cc915e`) und der zweite (13 Punkte, belegt
 am 2026-12-05 und 2026-12-06, Stand `2183ed4`) sind abgeräumt, ihre Belege
 stehen im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt“. Der
 dritte lief am 2026-12-29 am Stand `689c9d4` über 74 Punkte aus den Wellen S1
-bis S106: **66 sind belegt**, der letzte am 2026-12-30, fünf offen und drei
+bis S106: **66 sind belegt**, der letzte am 2026-12-30, vier offen und vier
 zurückgestellt; wo sie drankommen, steht im nächsten Absatz. Was der Lauf an
 Fehlern fand, ist behoben (`BL-735` bis `BL-741`, `BL-743` bis `BL-746`). Die
 großen Läufe fuhren am Stand `e457d87`, und sieben Fälle waren rot: drei nur
@@ -38,20 +38,20 @@ unter Last (`BL-745`), einer wegen fehlender Kopfzeilen (`BL-746`), drei neue
 Tests im installierten Projekt (`BL-743`, `kit-test.ps1`, Schritt 6d; am Stand
 `1aebd0f` war er grün). Am Stand `689c9d4` sind sie behoben und noch einmal
 gefahren, dazu eine ganze Einrichtung mit Selbsttest: alles grün.
+S117 und S118 sind auf dieser Maschine gebaut; dort lief jedes Mal am Ende alles,
+beide Suiten und `kit-test.ps1`.
 
-**Was wo drankommt** (Entscheid des Owners, 2026-12-29): Auf der Maschine der
-drei Läufe zählt zunächst nur PowerShell, und installiert wird dort nur, was
-der Owner unter Windows auch nutzt.
+**Was wo drankommt.** Auf der Maschine der drei Läufe ist nichts mehr zu tun;
+der Owner am 2026-12-30: „wir sind fertig mit Windows, weiter mit Linux.“ Eine
+Sitzung dort legt also nichts vor, solange der nächste Punkt nicht zutrifft.
 
-- **Auf einer beliebigen Windows-Maschine, ein Punkt:** ein Sweep mit der
-  echten CLI (S100). Er kostet Geld und läuft nur auf ein Ja des Owners. Die
-  Befehle unten braucht es dafür nicht; zur Erinnerung genügt ein Satz.
 - **Auf einer anderen Windows-Maschine, vier Punkte:** Node (S75, S105, S106)
   und PHP (S84). Findet eine Sitzung unter Windows `node` oder `php`
   (`Get-Command node, php`), ist es so weit: Dann legt sie diese Punkte vor,
   samt den Befehlen unten.
-- **Zurückgestellt, drei Punkte:** Flutter (S92, S98) und `ruff` (S9c), bis
-  ein Projekt unter Windows eines davon nutzt.
+- **Zurückgestellt, vier Punkte:** Flutter (S92, S98) und `ruff` (S9c), bis
+  ein Projekt unter Windows eines davon nutzt; ein Sweep mit der echten CLI
+  (S100), bis der Owner ihn bestellt, denn er kostet Geld.
 
 ## Befehle für die pwsh-Sitzung
 
@@ -883,7 +883,7 @@ was dastehen muss.
   Node und PHP fehlen, und eine geänderte Brücke liegt danach unter
   `backups\`. `stand` kommt durch ein Rohr heil an, und `halbautomatik.cmd
   ralph` zeigt die Zeilen, während drei Stufen gebaut werden, und endet mit 0.
-- [ ] Welle S100, das Team mit Claude Code (`BL-704` bis `BL-708`, dazu `BL-384`, `BL-386`, `BL-424`, gebaut 2026-12-28).
+- [-] Welle S100, das Team mit Claude Code (`BL-704` bis `BL-708`, dazu `BL-384`, `BL-386`, `BL-424`, gebaut 2026-12-28).
   **Blind geschrieben:** in `pwsh/lib.psm1` der Aufruf der CLI (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`,
   `BASH_MAX_TIMEOUT_MS`, `--disallowedTools`), die Freigaben für `smoke_warten.py` in `Team-AllowedTools` und
   „Not logged in“ als Pause; in `pwsh/redteam.ps1`, `axel.ps1` und `frank.ps1` das Ergebnis aus dem letzten Versuch; in
@@ -894,8 +894,8 @@ was dastehen muss.
   `test_bl706_bl707_s100_wie_das_kit_ruft_und_prueft.py`, `test_bl292`, `test_bl316` und `test_bl354_s3` prüfen beide
   Bahnen. Von Hand, nach Zustimmung des Owners: ein Sweep mit der echten CLI. Greift die Freigabe mit
   Anführungszeichen (`start --befehl "…"`) unter Windows nicht, lehnt die CLI den Smoke-Test ab, und das steht im Log.
-  **Offen seit 2026-12-29:** Kit-Suite grün, auf beiden Bahnen. Es fehlt der
-  Sweep mit der echten CLI; er kostet Geld, darüber entscheidet der Owner.
+  **Zurückgestellt 2026-12-30:** Kit-Suite grün, auf beiden Bahnen. Es fehlt der
+  Sweep mit der echten CLI; er kostet Geld und kommt, wenn der Owner ihn bestellt.
 - [x] Wellen S101 bis S104, Berater, Kleines und Anleitung (`BL-710`, `BL-711`, gebaut 2026-12-28). **Blind
   geschrieben:** in `pwsh/scripts/team-init.ps1` sucht der Kurzbefehl das Kit zuerst unter
   `%USERPROFILE%\Projects\team-kit`, dann wie bisher unter `Source`; in `pwsh/install.ps1` zwei Sätze in der Hilfe zu

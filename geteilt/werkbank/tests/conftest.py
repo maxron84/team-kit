@@ -34,6 +34,10 @@ os.environ["WERKBANK_EINSTELLUNGEN"] = os.path.join(tempfile.gettempdir(), "werk
 os.environ["WERKBANK_MARIADB_SOCKET"] = os.path.join(tempfile.gettempdir(), "werkbank-kein-mariadb-im-test",
                                                      "mysqld.sock")
 
+# Den Leitfaden zum Ausprobieren öffnet das Kit im Editor (Welle S118, Kit-BL-754). Kein Test öffnet den der Maschine;
+# wer einen braucht, nennt hier ein eigenes Programm.
+os.environ["WERKBANK_EDITOR"] = "aus"
+
 import bausteine  # noqa: E402
 import dartteile  # noqa: E402
 

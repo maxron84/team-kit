@@ -22,6 +22,10 @@ was er darin sieht. Der Owner nach Kaskade 2 in `Feld M`, wo er die Ausgabe einf
 buchte: „In diesem Projekt soll ja noch Präsentation im Browser stattfinden, es wäre daher auch nützlich einfach
 meine Sicht der Dinge zu pasten ob Bild oder Text.“ Das Hausmodell sieht Bilder (LM Studio lädt es mit seinem
 Bildteil), und Cline nimmt ein Bild aus der Zwischenablage mit Strg+V.
+
+Welle S118 (Kit-BL-754): Passen die Schritte, macht das Kit daraus den Leitfaden (leitfaden.py), öffnet ihn im Editor
+des Menschen und gibt dem Berater die Nachricht an ihn, erst dann. Vorher standen alle Schritte im Chat, in einer
+Nachricht, von der nur das Ende zu sehen war; ihre Datei nannte ihm niemand.
 """
 import ast
 import os
@@ -314,8 +318,9 @@ def schritte_fehler(text, wurzel=None):
     Programm, je ein kurzer Satz: mehr als SCHRITTE_HOECHSTENS Schritte, ein Befehl über mehrere Zeilen oder länger
     als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Mit wurzel auch ein Befehl ./<Datei>, die dort liegt und nicht
     ausführbar ist (Welle S50, Kit-BL-511), in einem Projekt in JavaScript ohne Seite der Server (Welle S78a,
-    Kit-BL-583), in einem in Flutter flutter run (Welle S92) und in einem in PowerShell ein Schritt, der nicht sagt, was
-    der Mensch tippt und sieht (Welle S117). Leer, wenn sie passen oder noch kein Befehl dasteht."""
+    Kit-BL-583), in einem in Flutter flutter run (Welle S92), in einem in PowerShell ein Schritt, der nicht sagt, was
+    der Mensch tippt und sieht (Welle S117), und der Aufruf einer Datei ohne Startblock (Kit-BL-544, Welle S118). Leer,
+    wenn sie passen oder noch kein Befehl dasteht."""
     bloecke = schritte(text)
     zahl = max(len(bloecke), len(punkte(text)))  # Welle S88: auch Schritte ohne Befehl zählen
     ohne_seite = wurzel is not None and wege.stack_oder_python(wurzel) == "js" and not hat_seite(wurzel)
@@ -339,6 +344,9 @@ def schritte_fehler(text, wurzel=None):
         if re.search(r"\bflutter\s+run\b", klein):  # Welle S92 (Kit-BL-396)
             fehler.append(f"Schritt {nr}: Die App startet {APP_START}; mit flutter run fände sie im Browser nicht "
                           "wieder, was sie gespeichert hat")
+    if wurzel is not None:
+        fehler += [f"{d} tut beim Aufruf nichts, ihm fehlt der Startblock"
+                   for d in ohne_start(wurzel, aufgerufen(text))]
     if wurzel is not None and wege.stack_oder_python(wurzel) == "pwsh":  # Welle S117 (Kit-BL-752)
         fehler += handprobe.form(_unter_schritte(text))
     return fehler
@@ -379,9 +387,10 @@ def ohne_start(wurzel, pfade):
 
 
 def aufgerufen(text):
-    """Die Dateien .py, die die Schritte mit python oder python3 aufrufen, in ihrer Folge."""
-    return [m.group(1) for zeilen in schritte(text) for z in zeilen
-            for m in [re.match(r"(?:python3?|\S*/python3?)\s+(\S+\.py)\b", z)] if m]
+    """Die Dateien .py, die die Schritte mit python oder python3 aufrufen, in ihrer Folge; seit S118 auch mit -m."""
+    treffer = [m for zeilen in schritte(text) for z in zeilen
+               for m in [re.match(r"(?:python3?|\S*/python3?)\s+(?:(\S+\.py)\b|-m\s+([\w.]+))", z)] if m]
+    return [m.group(1) or m.group(2).replace(".", "/") + ".py" for m in treffer]
 
 
 def pruefsatz(fehler):
@@ -488,7 +497,8 @@ def schritt(h, vor=None):
                   "committet; hast du ihm noch nicht vorgelegt, was Antwort 5 offen lässt, tust du das zuerst.")
     return (anfang + f" Sie umfasst {umfang(h)}. Dann fährst du selbst werkbank.py handabnahme, wie stand, ohne "
             "Freigabe; dem Menschen gibst du diesen Befehl nicht (Kit-BL-491). Es legt "
-            f"{h['datei']} an und sagt dir, was du ihm wie vorlegst. Nur das Programm des Projekts startest du nicht: "
+            f"{h['datei']} an, macht aus deinen Schritten den Leitfaden, öffnet ihn dem Menschen und gibt dir die "
+            "Nachricht an ihn (Kit-BL-754). Nur das Programm des Projekts startest du nicht: "
             "Ausprobieren tut es der Mensch. Seine Antwort (A passt, B etwas stimmt nicht, C später) schreibst du "
             "wörtlich in die Datei und committest sie; fügt er statt dessen ein, was er sieht (Text oder Bild), liest "
             "du A oder B daraus (Kit-BL-580). Erst danach "
@@ -507,12 +517,14 @@ LM_AUS_SATZ = ("Während der Handabnahme war LM Studio aus: {fenster} (Kit-BL-52
 
 
 def nachsatz(h):
-    """Der Satz nach Schritt 4, wenn die Handabnahme beantwortet ist: B nennt den Befund für den nächsten Auftrag, C
-    sagt, dass die nächste Handabnahme diese Kaskade mit umfasst; sonst leer. Seit Welle S53 (Kit-BL-523) nennt B
-    auch die Zeiten, in denen LM Studio während der Handabnahme aus war."""
+    """Der Satz nach Schritt 4, wenn die Handabnahme beantwortet ist: B nennt den Befund, für Frank oder für den
+    nächsten Auftrag (Welle S118, Kit-BL-756), C sagt, dass die nächste Handabnahme diese Kaskade mit umfasst; sonst
+    leer. Seit Welle S53 (Kit-BL-523) nennt B auch die Zeiten, in denen LM Studio während der Handabnahme aus war."""
     if h["buchstabe"] == "B":
-        return (f" Die Handabnahme nach Kaskade {h['n']} fand: „{ohne_buchstabe(h['antwort'])[:300]}“ Der Auftrag der "
-                "nächsten Kaskade beginnt damit: als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487)."
+        return (f" Die Handabnahme nach Kaskade {h['n']} fand: „{ohne_buchstabe(h['antwort'])[:300]}“ Hat Frank "
+                "es noch nicht behoben, schlägst du ihn als A vor (Frank-Fix), wenn es ein Fehler an einer Stelle "
+                "ist, den ein Test zeigen kann (Kit-BL-756). Sonst beginnt der Auftrag der nächsten Kaskade damit: "
+                "als A empfohlen, sein Satz wörtlich unter Lage (Kit-BL-487)."
                 + (" " + LM_AUS_SATZ.format(fenster=lmzeiten.satz(h["lm_aus"])) if h.get("lm_aus") else ""))
     if h["buchstabe"] == "C":
         return (f" Die Handabnahme nach Kaskade {h['n']} steht aus (C, später): Die nächste umfasst auch diese "
@@ -608,6 +620,25 @@ def _noch_keine_app(wurzel, h):
     return EXIT_OK
 
 
+# Welle S118 (Kit-BL-759): Dieser Absatz stand in jeder Anleitung. Für ein Programm, das mit LM Studio nichts zu tun
+# hat, schrieb der Berater dem Menschen darum in Schritt 1: „LM Studio läuft dabei an, dein Modell ist geladen.“
+MIT_LM_STUDIO = (" Es braucht LM Studio, darum schreibst du in Schritt 1, ob LM Studio dabei läuft: Solange du läufst, "
+                 "ist es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio ganz aus "
+                 "(Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
+                 "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er "
+                 "dich dafür vorher beendet.")
+
+
+def braucht_lm_studio(wurzel):
+    """Ob das Programm mit LM Studio spricht: sein Name, sein Befehl lms oder seine Adresse im Produktivcode."""
+    return bool(_git(wurzel, "grep", "-ilE", r"(^|[^a-z])(lm[ _-]?studio|lms([^a-z]|$))|"
+                     r"(localhost|127\.0\.0\.1):1234([^0-9]|$)", "--", kitpfade.produktivcode()))
+
+
+def _commit(h):
+    return f"git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade {h['n']}\""
+
+
 def main(werte=None, wurzel=None):
     """Das Verb werkbank.py handabnahme [<N>|<plan>]: legt die Datei an, wenn sie fehlt, und zeigt dem Berater, was er
     dem Menschen wie vorlegt. Exit 0; Exit 2 ohne Kaskade mit Doc."""
@@ -618,7 +649,9 @@ def main(werte=None, wurzel=None):
               "auf den Closeout, nach der Buchung der Kosten (Kit-BL-487).")
         return EXIT_AUFRUF
     n = h["n"]
+    import leitfaden  # erst hier geladen: leitfaden nutzt dieses Modul
     if h["buchstabe"]:
+        leitfaden.erledigt(wurzel, h)  # Kit-BL-754
         print(zeile(h))
         print("Sie ist beantwortet; ist die Datei committet, nennt stand den nächsten Schritt." + nachsatz(h)
               + ("" if h["buchstabe"] in ("B", "C") else f" {ALLES}"))  # Welle S50 (Kit-BL-510)
@@ -653,13 +686,13 @@ def main(werte=None, wurzel=None):
             probe = (f" Selbst durchgespielt hat das Kit sie nicht ({grund}): Prüf jeden Text darin noch einmal am Code, an "
                      "einem Test oder am Auftrag, nie im Kopf (Kit-BL-752)." if grund else
                      " Das Kit hat sie eben in einer Kopie selbst durchgespielt, und alles steht da (Kit-BL-752).")
-        print(pruefsatz(fehler) if fehler else "Die Schritte passen: Leg sie ihm vor, wie unten unter 3. "
-                                               f"(Kit-BL-504).{probe}")
+        print(pruefsatz(fehler) if fehler else f"Die Schritte passen (Kit-BL-504).{probe}")
     elif not neu:  # Welle S88 (Kit-BL-617): nie schweigen; im Feld hieß das für den Berater „ohne Beanstandung“
         print("Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt. Schreib sie dort als nummerierte Liste "
               "(1. …), wie unten unter 1., und ruf werkbank.py handabnahme noch einmal auf (Kit-BL-617).")
     # Welle S88 (Kit-BL-617): Passen die Schritte, steht hier nur noch, wie er sie vorlegt. Im Feld kamen bei jedem
-    # Aufruf dieselben 9000 Zeichen, ohne ein Ergebnis; der Berater suchte es dreimal.
+    # Aufruf dieselben 9000 Zeichen, ohne ein Ergebnis; der Berater suchte es dreimal. Welle S118 (Kit-BL-754): Vorher
+    # steht hier dafür nur, wie er sie schreibt; was er dem Menschen sagt, gibt es erst mit dem Leitfaden.
     zu = geschlossene(wurzel)
     dateien = produkt_dateien(wurzel, (zu.get(h["umfasst"][0]) if h["umfasst"] else "") or h["plan"])
     if not passt:
@@ -687,12 +720,13 @@ def main(werte=None, wurzel=None):
         if dateien:
             print(f"Geändert im Produktivcode seit {umfang(h)}: " + ", ".join(dateien[:12])
                   + (f" und {len(dateien) - 12} weitere" if len(dateien) > 12 else ""))
-    kaputt = ohne_start(wurzel, [*dateien, *aufgerufen(_lesen(ziel))])  # Welle S61 (Kit-BL-544)
+    # Welle S61 (Kit-BL-544). Passen die Schritte, hat jede Datei darin ihren Startblock (schritte_fehler, Welle S118).
+    kaputt = [] if passt else ohne_start(wurzel, [*dateien, *aufgerufen(_lesen(ziel))])
     if kaputt:
         print(f"Achtung (Kit-BL-544): {', '.join(kaputt)} hat main, aber keinen Startblock "
               f"(if __name__ == \"__main__\":); `{kitpfade.PYTHON} <datei>` tut darum nichts. Leg ihm so keine Schritte vor: Sag "
               "ihm in einem Satz, was fehlt, und schlag als A vor, dass die nächste Kaskade den Startblock nachträgt; "
-              "dann schreibst du unter „Antwort:“ B mit diesem Satz.")
+              f"dann schreibst du unter „Antwort:“ B mit diesem Satz und committest: {_commit(h)}")
     if not passt:
         projekt = agents(wurzel)
         if projekt:
@@ -716,31 +750,28 @@ def main(werte=None, wurzel=None):
               "einem Test oder dem Auftrag, nie aus dem Kopf (Kit-BL-752). Keine Attrappe, kein Ordner aus mktemp, keine "
               "Variable der Tests, kein bash -c: Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht "
               "herbeiführt, prüfen die Tests; das lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
-              "ändern, und sehen soll es der Mensch. Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei "
-              "läuft: Solange du läufst, ist es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio "
-              "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "
-              "schreibst du nicht; soll das Programm auch ohne LM Studio gehen, sagt ein eigener Schritt, dass er dich "
-              "dafür vorher beendet.")
+              "ändern, und sehen soll es der Mensch." + (MIT_LM_STUDIO if braucht_lm_studio(wurzel) else ""))
         print(SELTEN)  # Welle S83 (Kit-BL-601)
         if seite(wurzel):
             print(seite(wurzel))
-        print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Erst wenn es sagt, dass sie "
-              "passen, legst du sie ihm vor (Kit-BL-504).")
-    print("3. Leg sie ihm so vor, ohne Befehl für das Kit und ohne die Frage zum Selbst-Fahren:")
-    print(f"**Kaskade {n} ist fertig: Probier aus, was gebaut ist, bevor die nächste beginnt.**")
-    print("Nimm dafür ein eigenes Terminal im Ordner des Projekts; das Terminal des Beraters lässt du laufen.")
-    print("(die Schritte)")
-    print(f"**So sieht dein Programm jetzt aus:** {kitpfade.editor()} {diagramm.pfad()}, dann Strg+K V. Grün ist, was "
-          "neu ist: (das Neue aus dem Diagramm, in Worten)")
-    print("**Wie war es?**")
-    for a in ANTWORTEN:
-        print(f"- {a}")
-    print(EINFUEGEN)  # Welle S77d (Kit-BL-580)
+        print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Passen sie, macht es "
+              "daraus den Leitfaden, öffnet ihn dem Menschen im Editor und gibt dir die Nachricht an ihn. Bis dahin "
+              "legst du ihm nichts vor (Kit-BL-504, Kit-BL-754).")
+        return EXIT_OK
+    zahl, offen = leitfaden.schreiben(wurzel, h), leitfaden.oeffnen(wurzel)  # Welle S118 (Kit-BL-754)
+    print(f"Leitfaden: {leitfaden.name(wurzel)} — eben geschrieben" + (
+        " und beim Menschen im Editor geöffnet (Kit-BL-754)." if offen else " (Kit-BL-754)."))
+    print("3. Schreib ihm genau diese Nachricht. Die Schritte stehen im Leitfaden, im Chat wiederholst du sie "
+          "nicht; kein Befehl für das Kit und keine Frage zum Selbst-Fahren:")
+    print(leitfaden.nachricht(wurzel, h, zahl, offen))
     print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz). "
-          f"{ALLES} Dann committest du: git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade "
-          f"{n}\"")
+          f"{ALLES} Dann committest du: {_commit(h)}")
     print(f"   {VERGLEICH}")  # Welle S77d (Kit-BL-580)
-    print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536).")
+    print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536). Der Leitfaden "
+          "nicht, den kennt Git nicht.")
+    print("   Will er mehr ausprobieren, etwa weitere Eingaben, schreibst du sie in den passenden Schritt in "
+          f"{h['datei']} und fährst werkbank.py handabnahme noch einmal: Dann stehen sie, geprüft, im Leitfaden "
+          "(Kit-BL-754).")
     # Welle S101: Bis dahin stand hier nur die nächste Kaskade, im Briefing des Beraters auch der Frank-Fix.
     print("5. Auf B schlägst du als A vor, wer es behebt: Frank gleich (Frank-Fix, Kit-BL-552), wenn es ein Fehler an "
           "einer Stelle ist, den ein Test zeigen kann; sonst die nächste Kaskade, sein Satz steht dann wörtlich in "

@@ -68,6 +68,7 @@ import bausteine
 import doppel
 import handabnahme
 import kitpfade
+import leitfaden
 import lmsteuerung
 import planer
 import strom
@@ -473,6 +474,12 @@ OFFEN_VORLEGEN = ("Bevor die nächste beginnt, legst du dem Menschen vor, was An
                   "seine Antwort; einen Befehl, den du darfst, fährst du danach selbst, abtippen lässt du ihn keinen "
                   "(Kit-BL-485).")
 
+# Welle S118 (Kit-BL-756): Zwischen zwei Kaskaden meldete der Mensch einen Fehler, mit „es soll …“ dahinter. Hier stand
+# nur, dass die nächste Kaskade beginnt. Der Berater schlug sie vor, und die Frage nach Frank stellte er nie.
+WAS_KOMMT = ("Was dann kommt, sagt der Mensch. Meldet er einen Fehler, auch mit „es soll …“, fragst du ihn: A — Frank "
+             "behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen "
+             "(Kit-BL-756). Will er etwas Neues, beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462).")
+
 
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
                       domaene="<domaene>", gebucht=False, hand=None, erledigt=()):
@@ -492,7 +499,7 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
     if da["doc"] and gebucht:
         return (f"Schritt 4: Die Kosten von Kaskade {n} sind gebucht, nicht noch einmal buchen (auch nicht mit "
                 "--addieren oder --ersetzen). Doc, Fragen und .budget-ledger committen, falls nicht committet: git add "
-                ".budget-ledger und ein Commit. Danach beginnt die nächste Kaskade mit dem Auftrag (Kit-BL-462). "
+                f".budget-ledger und ein Commit. {WAS_KOMMT} "
                 + vorlegen + (handabnahme.nachsatz(hand) if hand else ""))
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann die Kosten buchen: team-status --rollen-abschluss "
@@ -1006,6 +1013,9 @@ def stand(wurzel):
         hand = None
     if hand and (hand["n"] == n or hand["noetig"]):
         print(handabnahme.zeile(hand))
+        bereit = leitfaden.zeile(wurzel, hand)  # Welle S118 (Kit-BL-754)
+        if bereit:
+            print(bereit)
     hand_vorher = bool(hand and hand["n"] < n and hand["noetig"] and not gebaut and not da["fragen"]
                        and not da["doc"])
     form = kopf_fehler(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""  # Kit-BL-495

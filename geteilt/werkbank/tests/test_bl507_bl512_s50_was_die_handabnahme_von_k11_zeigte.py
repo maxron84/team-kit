@@ -28,7 +28,7 @@ import lmsteuerung
 import lmzeiten
 from modellwahl import MODELL_GROSS
 from test_bl430_s19_berater import MIT_TEXT, _gespraech, _strom
-from test_bl487_s43_handabnahme import _antworten, _kaskade, _stand
+from test_bl487_s43_handabnahme import _antworten, _kaskade, _schritte, _stand
 
 
 @pytest.fixture(autouse=True)
@@ -246,6 +246,7 @@ def test_ohne_solchen_befehl_kein_hinweis(monkeypatch, capsys):
 
 def test_die_antwort_ist_alles_was_er_seit_der_vorlage_schreibt(git_repo, capsys):
     _kaskade(git_repo, 1)
+    _schritte(git_repo)
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
     assert ("4. Seine Antwort schreibst du wörtlich unter „Antwort:“, den Buchstaben vorn (etwa: B — sein Satz). "

@@ -489,7 +489,7 @@ def test_jeder_zweite_aufruf_nennt_ein_ergebnis(git_repo, capsys):
     pfad.write_text(text.replace("## Schritte\n", IM_BROWSER), encoding="utf-8")
     handabnahme.main([], git_repo)
     zweiter = capsys.readouterr().out
-    assert "Die Schritte passen: Leg sie ihm vor" in zweiter and "3. Leg sie ihm so vor" in zweiter
+    assert "Die Schritte passen (Kit-BL-504)." in zweiter and "3. Schreib ihm genau diese Nachricht." in zweiter
     assert "**Wie war es?**" in zweiter and "4. Seine Antwort schreibst du wörtlich" in zweiter
     assert "1. Schreib unter" not in zweiter and "Was die Kaskaden zusagen" not in zweiter, "nur noch das Ergebnis"
     pfad.write_text(text.replace("## Schritte\n", IM_BROWSER + "4. a\n5. b\n6. c\n"), encoding="utf-8")
