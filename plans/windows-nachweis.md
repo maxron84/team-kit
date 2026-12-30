@@ -25,17 +25,17 @@ einen Punkt zurück, beginnt er mit `- [-]`, und der Hook zählt ihn nicht.
 Ist kein Punkt mehr offen, schweigt der Hook; der nächste Commit räumt die
 erledigten ab.
 
-**Stand 2026-12-29, nach Welle S116:** Drei Läufe. Der erste (21 Punkte, belegt am
-2026-12-04 und 2026-12-05, Stand `4cc915e`) und der zweite (13 Punkte, belegt am
-2026-12-05 und 2026-12-06, Stand `2183ed4`) sind abgeräumt, ihre Belege stehen
-im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt“. Der dritte lief
-am 2026-12-29 am Stand `689c9d4` über 74 Punkte aus den Wellen S1 bis S106:
-**65 sind belegt**, sechs offen und drei zurückgestellt; wo sie drankommen,
-steht im nächsten Absatz. Was der Lauf an Fehlern fand, ist
-behoben (`BL-735` bis `BL-741`, `BL-743` bis `BL-746`). Die großen Läufe fuhren
-am Stand `e457d87`, und sieben Fälle waren rot: drei nur unter Last
-(`BL-745`), einer wegen fehlender Kopfzeilen (`BL-746`), drei neue Tests im
-installierten Projekt (`BL-743`, `kit-test.ps1`, Schritt 6d; am Stand
+**Stand 2026-12-30, nach Welle S116:** Drei Läufe. Der erste (21 Punkte, belegt
+am 2026-12-04 und 2026-12-05, Stand `4cc915e`) und der zweite (13 Punkte, belegt
+am 2026-12-05 und 2026-12-06, Stand `2183ed4`) sind abgeräumt, ihre Belege
+stehen im [Archiv](backlog-archiv.md), je Eintrag „Auf Windows belegt“. Der
+dritte lief am 2026-12-29 am Stand `689c9d4` über 74 Punkte aus den Wellen S1
+bis S106: **66 sind belegt**, der letzte am 2026-12-30, fünf offen und drei
+zurückgestellt; wo sie drankommen, steht im nächsten Absatz. Was der Lauf an
+Fehlern fand, ist behoben (`BL-735` bis `BL-741`, `BL-743` bis `BL-746`). Die
+großen Läufe fuhren am Stand `e457d87`, und sieben Fälle waren rot: drei nur
+unter Last (`BL-745`), einer wegen fehlender Kopfzeilen (`BL-746`), drei neue
+Tests im installierten Projekt (`BL-743`, `kit-test.ps1`, Schritt 6d; am Stand
 `1aebd0f` war er grün). Am Stand `689c9d4` sind sie behoben und noch einmal
 gefahren, dazu eine ganze Einrichtung mit Selbsttest: alles grün.
 
@@ -43,10 +43,9 @@ gefahren, dazu eine ganze Einrichtung mit Selbsttest: alles grün.
 drei Läufe zählt zunächst nur PowerShell, und installiert wird dort nur, was
 der Owner unter Windows auch nutzt.
 
-- **Auf einer beliebigen Windows-Maschine, zwei Punkte:** Cline selbst mit dem
-  Berater (S7c) und ein Sweep mit der echten CLI (S100). Der Sweep kostet Geld
-  und läuft nur auf ein Ja des Owners. Die Befehle unten braucht es für beide
-  nicht; zur Erinnerung genügt dem Owner je Punkt ein Satz.
+- **Auf einer beliebigen Windows-Maschine, ein Punkt:** ein Sweep mit der
+  echten CLI (S100). Er kostet Geld und läuft nur auf ein Ja des Owners. Die
+  Befehle unten braucht es dafür nicht; zur Erinnerung genügt ein Satz.
 - **Auf einer anderen Windows-Maschine, vier Punkte:** Node (S75, S105, S106)
   und PHP (S84). Findet eine Sitzung unter Windows `node` oder `php`
   (`Get-Command node, php`), ist es so weit: Dann legt sie diese Punkte vor,
@@ -401,7 +400,7 @@ was dastehen muss.
   `python team/werkbank/werkbank.py stand`, ohne `{{`.
   **Belegt 2026-12-29** (Stand `689c9d4`): beide Suiten grün. Von Hand: Das
   Briefing nennt `.\architekt.cmd` und den Befehl für `stand`, kein `{{`.
-- [ ] Welle S7c, die Nachbesserung aus der Probe an K44 (gebaut 2026-12-07) —
+- [x] Welle S7c, die Nachbesserung aus der Probe an K44 (gebaut 2026-12-07) —
   Schritt 3: `test_bl354_s7c_…` und die Suite der Werkbank (unter Linux 2199
   passed, 12 skipped). Blind ist nichts geschrieben — die Nachbesserung liegt
   in Python und im Briefing —, aber den Vergleich der Ordner
@@ -412,11 +411,12 @@ was dastehen muss.
   Cline zeigt die Meldung mit dem Ordner des Projekts, das Terminal einmal
   `[consultant] Cline ist in …`; dann Cline im Ordner des Projekts mit einer
   neuen Aufgabe — der Berater antwortet.
-  **Offen seit 2026-12-29:** Beide Suiten grün. Ein Stellvertreter, der Clines
-  Anfragen nachstellt, bekam aus einem anderen Ordner die Meldung, das
-  Terminal zeigte sie, und im Ordner des Projekts antwortete der Berater;
-  `c:\…` und `C:\…` gelten als derselbe Ordner. Es fehlt dasselbe mit Cline
-  selbst, beim nächsten Gespräch des Owners.
+  **Belegt 2026-12-30** (Stand `6541206`): Beide Suiten grün, am 2026-12-29.
+  Ein Stellvertreter, der Clines Anfragen nachstellt, bekam aus einem anderen
+  Ordner die Meldung, das Terminal zeigte sie, und im Ordner des Projekts
+  antwortete der Berater; `c:\…` und `C:\…` gelten als derselbe Ordner.
+  Dasselbe mit Cline selbst prüfte der Owner von Hand, in einem frisch
+  eingerichteten Projekt.
 - [x] Welle S7d, die Zahlen in „Für Menschen“ (gebaut 2026-12-07) — Schritt 3:
   `test_bl354_s7d_…` und die Suite der Werkbank (unter Linux 2207 passed, 12
   skipped). Blind ist nichts geschrieben: Die Prüfung liegt ganz in Python
