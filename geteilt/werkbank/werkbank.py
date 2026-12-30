@@ -46,6 +46,7 @@ import handabnahme
 import interview
 import kitpfade
 import langlauf
+import legacy
 import leitfaden
 import lmrest
 import lmsteuerung
@@ -358,6 +359,15 @@ HILFE_ENDE = """Verben:
                                 du tippst und was du dann siehst. Er liegt immer in
                                 <Notizordner>/leitfaden.md; ist gerade nichts auszuprobieren, kommt der
                                 letzte. WERKBANK_EDITOR nennt einen anderen Editor, aus oeffnet nichts
+  legacy [<Datei>|<Wort>]       Das alte Projekt unter legacy/ lesen, ohne Modell und ohne Netz (Welle S120):
+                                ohne Angabe der Ueberblick, mit einer Datei ihr Text in Stuecken, mit
+                                backlog die alten Eintraege, mit einer Nummer (BL-31) einer davon ganz,
+                                mit einem Wort die Stellen
+  legacy holen <Ordner> [<Ordner des Produkts> ...] [--ja]
+                                Holt aus einem alten Projekt das Produkt, Backlog, Plaene und Doku nach
+                                legacy/ und committet es; Skripte, Rollen und Tests des Teams, Pakete und
+                                Schluessel bleiben draussen. Ohne --ja zeigt es nur, was mitkaeme
+                                Exit 3: kein altes Projekt da, schon eins, oder kein Produkt erkannt
   diagramm [<N>]                Das Diagramm des Programms, ohne Modell (Welle S58): schreibt
                                 <Plan-Ordner>/diagramm.md aus dem Code, den Aufbau (Module, Aufrufe,
                                 Datenbank, REST, Dateien) und die Kaskaden (Zusage, geaenderte Dateien),
@@ -614,6 +624,9 @@ def _parser():
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
     lf = verben.add_parser("leitfaden", add_help=False, help="Leitfaden zum Ausprobieren oeffnen, ohne Modell")
     lf.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S118 (Kit-BL-754); eine Angabe zählt nicht
+    lg = verben.add_parser("legacy", add_help=False, help="Das alte Projekt unter legacy/ lesen, ohne Modell")
+    lg.add_argument("werte", nargs="*", metavar="datei")  # Welle S120 (Kit-BL-763)
+    lg.add_argument("--ja", action="store_true")
     ff = verben.add_parser("frankfix", add_help=False, help="Ein Frank-Fix ohne Kaskade: Fund anlegen und beheben")
     ff.add_argument("werte", nargs="*", metavar="notiz")  # Welle S64 (Kit-BL-552)
     # Welle S67 (Kit-BL-562): Bis dahin hielt argparse --verwerfen als unbekannt an, Exit 2; die Tests riefen nur main
@@ -1343,6 +1356,8 @@ def _verb(args, parser):
         return handabnahme.main(args.werte, Path(os.getcwd()))
     if args.verb == "leitfaden":
         return leitfaden.main(Path(os.getcwd()))
+    if args.verb == "legacy":
+        return legacy.main(args.werte, Path(os.getcwd()), args.ja)
     if args.verb == "suche":
         return netz.main_suche(args.werte, Path(os.getcwd()))
     if args.verb == "doku":

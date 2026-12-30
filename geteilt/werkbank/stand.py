@@ -68,6 +68,7 @@ import bausteine
 import doppel
 import handabnahme
 import kitpfade
+import legacy
 import leitfaden
 import lmsteuerung
 import planer
@@ -930,6 +931,8 @@ def stand(wurzel):
         print(f"Kein aktiver Plan einer Kaskade in .ralph-plan ({plan or 'fehlt'}).")
         print("Nächster Schritt laut Briefing: Schritt 1: der Auftrag unter "
               f"{kitpfade.planordner()}/team-kaskade-<N>-<name>/auftrag.md.")
+        if legacy.dateien(wurzel):  # Welle S120 (Kit-BL-763)
+            print(legacy.satz(wurzel))
         return 0
     stamm = plan[:-3]
     pfade = {"auftrag": f"{stamm}/auftrag.md", "plan": plan, "sequenz": f"{stamm}/sequenz.md",

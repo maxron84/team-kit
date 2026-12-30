@@ -21,6 +21,7 @@ Viele Befehle hier enden mit `; echo "Exit $?"`. Dann steht am Ende eine Zahl:
 | das Kit installieren, die vier Fragen beantworten | [2. Das Kit installieren](#2-das-kit-installieren) |
 | deine Vorgaben („Specs“) ändern | [Deine Vorgaben ändern](#deine-vorgaben-ändern-auch-mitten-im-projekt) |
 | Cline einstellen, den Berater starten | [5. Cline einrichten](#5-cline-einrichten-einmal) |
+| aus einem alten Projekt ein neues machen | [Ein altes Projekt mitnehmen](#ein-altes-projekt-mitnehmen) |
 | eine Kaskade fahren, ausprobieren, einen Fehler beheben lassen | [6. Eine Kaskade](#6-eine-kaskade) |
 | ein anderes Modell, OpenRouter, Stromkosten, alle Befehle | [7. Tipps zur Laufzeit](#7-tipps-zur-laufzeit) |
 | Hilfe, weil etwas hakt | [8. Wenn etwas hakt](#8-wenn-etwas-hakt) |
@@ -574,6 +575,49 @@ Cline ist hier der **Berater**: Er liest sein Briefing
    einmal schicken, unter Windows mit `python` statt `python3`. Steht dort
    „Aborted“, obwohl Cline den Befehl getippt hat, ging der Berater gleich wieder
    aus; den Grund zeigt das Terminal.
+
+### Ein altes Projekt mitnehmen
+
+Soll ein altes Projekt neu werden, leg dafür einen **neuen** Ordner an
+(Abschnitt 1) und installiere das Kit darin (Abschnitt 2). Dann sag dem Berater,
+wo das alte liegt:
+
+> Mein altes Projekt liegt unter ~/Projects/ALT. Es soll neu werden.
+
+Er zeigt dir, was mitkäme, und fragt. Auf dein **A** liegt es im neuen Projekt
+unter `legacy/`, schon committet. Am alten Ort ändert sich nichts. Das Holen
+läuft auf deiner Maschine, ohne Modell und ohne Netz.
+
+| Im alten Projekt | Kommt mit? |
+|---|---|
+| dein Programm oder deine Website | ja |
+| Backlog, Pläne, Doku, Changelog | ja |
+| war es schon mit dem Team gebaut: dessen Skripte, Rollen, Tests und Protokolle | nein |
+| Pakete wie `node_modules` | nein |
+| Dateien, die Schlüssel oder Passwörter tragen, etwa `.env` | nein |
+
+Danach liest der Berater darin nach und fragt dich, was bleibt, was wegfällt und
+was neu dazukommt. Namen, Kunden und Referenzen nimmt er von dort oder von dir;
+erfinden soll er keine. Fällt dir doch so etwas auf, sag es ihm.
+
+`legacy/` ist nur zum Nachlesen, dein neues Programm benutzt nichts daraus.
+Selbst hineinsehen kannst du auch:
+
+```bash
+python3 team/werkbank/werkbank.py legacy; echo "Exit $?"
+python3 team/werkbank/werkbank.py legacy backlog; echo "Exit $?"
+```
+
+Das erste zeigt, was darin ist, das zweite die alten Einträge, das Offene zuerst.
+Brauchst du den Ordner nicht mehr:
+
+```bash
+git rm -r -q legacy && git commit -q -m "chore: legacy entfernt"; echo "Exit $?"
+```
+
+**Vor dem ersten Push:** `legacy/` ist im Commit und kommt mit auf GitHub, auch
+wenn du es später löschst. Soll es niemand sehen, leg das neue Projekt dort als
+privat an.
 
 ## 6. Eine Kaskade
 
@@ -1354,6 +1398,7 @@ Die mit **M** brauchen das Modell, also vorher den Berater beenden.
 | `strom` | zeigt, was der Strom gekostet hat | unten |
 | `entladen` | nimmt die Modelle, die das Kit geladen hat, von der Karte | oben |
 | `diagramm` | schreibt `plans/diagramm.md` neu | Abschnitt 6 |
+| `legacy` | zeigt, was in deinem alten Projekt ist; `legacy holen <Ordner>` holt es her | Abschnitt 5 |
 | `verwerfen <auftrag>` | nimmt einen Auftrag oder Plan zurück, solange keine Stufe gebaut ist | Abschnitt 8 |
 | `frankfix` (**M**) | behebt die Fehler aus `plans/frankfix.md`, ohne Kaskade | Abschnitt 6 |
 | `wissen js` | zeigt die Karten einer Sprache | Abschnitt 9 |

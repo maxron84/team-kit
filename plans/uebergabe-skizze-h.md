@@ -1479,19 +1479,59 @@ ersten Mal auf der Linux-Maschine: beide Suiten, `kit-test.sh`, dazu der Leitfad
 Teilen zugleich (Schritte 1 bis 7 ohne 5d, 5d allein, 8 bis 11) und brauchte so gut sechs statt rund zehn Minuten.
 Ungeprüft bleibt hier wie immer der Gleichstand der beiden Installer. Ein lokales Modell lief nicht.
 
-### Das nächste Feld: die bestehende Website (`BL-624`)
+### S120: Das alte Projekt unter `legacy/`
 
-Bisher begann jedes Projekt des local kit mit einem leeren Ordner. Eine Vorprobe mit einer nachgebauten alten Website
-(zwei Seiten mit jQuery, ein Kontaktformular in PHP) zeigt, was es heute mit vorhandenem Code macht:
+`BL-763` und `BL-764`, im Archiv. Die Website des Owners ist das erste Projekt des local kit, das nicht bei null anfängt.
+Seine Entscheide am 2026-12-30, wörtlich und in der Reihenfolge des Gesprächs:
 
-| Wo der alte Code liegt | Was das local kit tut |
+- „Website soll kleiner werden, Mobile First Prinzip, ich denke an One page Scroll Top to Bottom. Das Local Teamkit soll
+  auch ein eigenes Design vorschlagen, Farbschema etc.“ Gebaut wird sie mit dem local kit.
+- „Wir brauchen das alte Projekt in einem Legacyunterordner des Neuen Projekts. Die Passwörter sind egal, Datenbank kommt
+  weg.“
+- „Das ist natürlich ein strukturelles Problem. Wir müssen wohl dafür sorgen, Output generiert vom Teamkit vom
+  Teamkitprojekt selbst zu trennen, bzw. eine Kopie davon zu erstellen. ODER wir bauen einen Mechanismus der automatisch
+  legacy output extrahiert.“ Auf die Wahl danach: „Ganz klar A.“, der Mechanismus.
+- „Pläne bspw. des alten Teams wären auch nützlich für den legacy output.“, „Vor allem Backlogs.“
+- „Wenn das alles komplett lokal läuft dann ja.“
+
+| Das alte Projekt | Dateien |
 |---|---|
-| im Wurzelordner, wie bei den meisten Websites | nichts: `stand`, `diagramm` und `absturzprobe` halten das Projekt für leer, und niemand sagt es dem Menschen |
-| unter `src/` | Das Diagramm zeigt Seiten, Stile, Skripte und Funktionen richtig. Ausprobieren und testen kann das Kit die Seiten nicht: In JavaScript lädt es nur Module (`type="module"`) |
+| ganz | 172 |
+| das Produkt | 22 |
+| Backlog, Pläne und Doku | 58 |
+| Skripte, Rollen, Tests und Protokolle des alten Teams, bleiben draußen | 92 |
 
-Also braucht das Feld vorher eine eigene Welle. Was in sie gehört, hängt an der Website: womit sie gebaut ist, was an ihr
-anders werden soll und wie sie heute zum Server kommt. Das beantwortet der Owner; dann liest Claude die Website und
-schneidet die Welle.
+**Was gebaut ist:** `legacy.py` in der Werkbank. `legacy holen` schneidet das alte Projekt auf und holt Produkt und
+Wissen; `legacy` liest daraus vor, je Aufruf höchstens rund 6000 Zeichen. Der alte Backlog hat 59 Einträge; im Überblick
+steht je einer in einer Zeile, das Offene zuerst. In Kopien für Proben fehlt `legacy/`, also hängt kein Test daran. Der
+Leittext des Beraters war voll (270 Zeilen, 8000 Token): Für die zwei neuen Zeilen sind andere Sätze kürzer gefasst,
+keine Regel fiel weg.
+
+**Komplett lokal** heißt hier: Der Befehl braucht kein Modell und kein Netz; ein Test sperrt jede Verbindung und lässt
+außer git kein Programm zu. Gelesen wird das alte Projekt vom Berater, mit dem lokalen Modell. Geprüft ist der Befehl an
+einer erfundenen Bäckerei; am echten Projekt sah Claude dabei nur Zahlen, Dateinamen und den Stand der alten Einträge.
+
+**Nachweis** am 2026-12-30, Linux ohne `pwsh`: Kit-Suite 2750 grün, 509 übersprungen; Suite der Werkbank 6660 grün, 333
+übersprungen, beides fast nur, weil `pwsh` fehlt; `kit-test.sh`: alle elf Schritte grün. Vier absichtlich eingebaute
+Fehler, einer davon ein Zugriff aufs Netz, fanden die neuen Tests. In einem Projekt mit frisch installiertem Kit kommt der
+Befehl an, und `stand` nennt das alte Projekt. Unter Windows lief S120 noch nicht. Ein lokales Modell lief nicht: Ob der
+Berater sich in `legacy/` zurechtfindet, zeigt das Feld.
+
+### Das nächste Feld: die Website (`BL-624`), `Feld Q`
+
+Das neue Projekt ist angelegt, das alte liegt darin unter `legacy/`; das Kit ist dort noch nicht installiert. So geht es
+weiter:
+
+1. **Das Design** (`BL-765`), eine eigene Welle vor der ersten Kaskade: drei Vorschläge im Browser, so breit wie auf einem
+   Handy, der Owner wählt einen, und genau der wird gebaut. Zuerst eine Probe mit dem Hausmodell; vor dem Lauf bekommt der
+   Owner Bescheid.
+2. Der Owner installiert das Kit und klärt mit dem Berater die Inhalte. Das ist auch die Probe für S120: Findet der
+   Berater sich im alten Projekt zurecht, und erfindet er nichts dazu?
+3. Nach der ersten Kaskade: das Produkt ohne das Team herausgeben (`BL-766`).
+
+Alten Code an Ort und Stelle weiterzuentwickeln, statt ihn neu zu bauen, kann das local kit weiter nicht: Liegt er in der
+Wurzel, hält es das Projekt für leer, und in JavaScript lädt es nur Module (`type="module"`). Für dieses Feld wird es
+nicht gebraucht.
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 

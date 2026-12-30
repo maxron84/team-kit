@@ -154,7 +154,8 @@ class TextmassFalsch(Exception):
 
 def dateien(wurzel):
     out = bausteine.git(wurzel, "ls-files", "-z", "--", "*.md")
-    pfade = [p for p in out.split("\0") if p]
+    alt = kitpfade.altes_projekt(wurzel)  # Welle S120 (Kit-BL-763): Dessen Texte misst es nicht
+    pfade = [p for p in out.split("\0") if p and not (alt and kitpfade.unter(p, kitpfade.LEGACY))]
     return sorted(pfade)
 
 

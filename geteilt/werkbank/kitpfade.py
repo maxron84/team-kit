@@ -34,6 +34,8 @@ from pathlib import Path
 PYTHON = "python" if os.name == "nt" else "python3"
 # Ein Ordner zum Ausprobieren, so wie ihn der Berater in seiner Shell schreibt (Welle S114, Kit-BL-387)
 WEGWERF = "$env:TEMP" if os.name == "nt" else "/tmp"
+# Das alte Projekt, nur zum Nachlesen (Welle S120, Kit-BL-763); an der Marke in seiner .gitattributes erkennt es das Kit
+LEGACY, LEGACY_MARKE = "legacy", "Kit-BL-763"
 VORGABE = {"TEAM_PRODUKTIVCODE": "src", "TEAM_TEST_ORDNER": "tests", "TEAM_PLAN_ORDNER": "plans"}
 VARIABLEN = ("TEAM_PRODUKTIVCODE", "TEAM_TEST_ORDNER", "TEAM_PLAN_ORDNER", "TEAM_WEITERER_CODE",
              "TEAM_BEUTEBUCH", "TEAM_ERMITTLUNGSAKTEN", "TEAM_CHANGELOG", "TEAM_FIX_PRAEFIX")
@@ -102,6 +104,15 @@ def unter(pfad, ordner):
     """Liegt der relative Pfad (mit `/`) unter dem Ordner? Gross- und Kleinschreibung wie unter Windows egal."""
     teile, oben = _norm(pfad).casefold().split("/"), ordner.casefold().split("/")
     return len(teile) > len(oben) and teile[:len(oben)] == oben
+
+
+def altes_projekt(wurzel):
+    """Liegt unter legacy/ ein altes Projekt, das `legacy holen` hergeholt hat? Ein eigener Ordner dieses Namens gehört
+    zum Programm und seinen Tests."""
+    try:
+        return LEGACY_MARKE in (Path(wurzel) / LEGACY / ".gitattributes").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
 
 
 def beutebuch():

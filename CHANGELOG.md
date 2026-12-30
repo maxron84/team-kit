@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Ein altes Projekt kommt mit ins neue, zum Nachlesen** (`BL-763`; Skizze H, Welle S120): Soll etwas Altes neu werden,
+  sag dem Berater, in welchem Ordner es liegt. `werkbank.py legacy holen` zeigt, was mitkäme, und legt es auf dein Ja
+  unter `legacy/` ab: das Programm oder die Website, dazu Backlog, Pläne und Doku. War es schon mit dem Team gebaut,
+  bleiben dessen Skripte, Rollen und Tests draußen. Der Berater liest es in Stücken, im Backlog das Offene zuerst. Alles
+  läuft auf deiner Maschine, ohne Modell und ohne Netz.
+- **Neue Regel für den Berater: Namen, Kunden, Referenzen und Zahlen erfindet er nicht** (`BL-764`; Skizze H, Welle
+  S120). Was über dich im Programm oder auf der Seite steht, kommt von dir oder aus dem alten Projekt. Fehlt etwas,
+  fragt er.
 - **Zum Ausprobieren bekommst du einen Leitfaden, immer am selben Ort** (`BL-754`; Skizze H, Welle S118):
   `notizen/leitfaden.md` sagt dir nach jeder Kaskade Schritt für Schritt, was du tippst, in einem Kasten zum Kopieren,
   und was du dann siehst. Er geht von selbst in deinem Editor auf, in der Nachricht des Beraters steht sein Name zum

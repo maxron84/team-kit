@@ -456,7 +456,8 @@ def kopie(wurzel):
     """Wegwerf-Kopie des Arbeitsbaums (K30): ein neuer Ordner unter dem Temp-Ordner des Systems mit jeder Datei,
     die git ls-files nennt (versioniert oder neu und nicht ignoriert) und die im Arbeitsbaum liegt, ohne .git;
     ist wurzel kein Git-Repo, jede Datei darunter außer unter .git; eine im Arbeitsbaum gelöschte Datei fehlt
-    auch in der Kopie. Liefert den Ordner; nach dem with-Block ist er weg, auch bei Fehler und Strg+C."""
+    auch in der Kopie. Ein altes Projekt, das `legacy holen` hergeholt hat, kommt nicht mit (Welle S120, Kit-BL-763):
+    So hängt auch kein Test daran. Liefert den Ordner; nach dem with-Block ist er weg, auch bei Fehler und Strg+C."""
     wurzel = Path(wurzel)
     _liegengeblieben()
     ziel = Path(tempfile.mkdtemp(prefix="werkbank-kopie-"))
@@ -466,6 +467,8 @@ def kopie(wurzel):
         else:
             pfade = [p.relative_to(wurzel).as_posix() for p in wurzel.rglob("*")
                      if ".git" not in p.relative_to(wurzel).parts]
+        if kitpfade.altes_projekt(wurzel):
+            pfade = [p for p in pfade if not kitpfade.unter(p, kitpfade.LEGACY)]
         for pfad in pfade:
             quelle = wurzel / pfad
             if pfad and quelle.is_file():
