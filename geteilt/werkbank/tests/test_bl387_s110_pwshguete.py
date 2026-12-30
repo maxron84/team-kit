@@ -7,7 +7,7 @@ DER ANLASS
     hinsieht: PowerShell prüft einen Befehl erst, wenn die Zeile läuft.
 
 WAS HIER GEPRUEFT WIRD
-    (1) Jede Regel (PWSH01 bis PWSH25) mit Code, der sie auslöst, und mit ähnlichem, der richtig ist.
+    (1) Jede Regel (PWSH01 bis PWSH26) mit Code, der sie auslöst, und mit ähnlichem, der richtig ist.
     (2) Die Meldung nennt den Ort und den Ausweg.
     (3) Die Lösungen der Probe und die eigenen Dateien des Kits haben keinen Befund.
     (4) Als Werkzeug: Zeilen wie ein anderer Prüfer, die Nachbarn aus dem Projekt, und guete.neue meldet nur, was neu
@@ -31,6 +31,18 @@ PWSH = pytest.mark.skipif(pwshteile.shutil.which("pwsh") is None, reason="pwsh f
 WERKBANK = Path(pwshguete.__file__).resolve().parent
 LOESUNGEN = sorted((WERKBANK / "proben" / "pwsh" / "loesungen").glob("*.ps1"))
 KOPF = "Set-StrictMode -Version Latest\n$ErrorActionPreference = 'Stop'\n"
+
+MENUE = """function Add-Eins([int]$Zahl) {{
+    if ($Zahl -gt 2) {{ throw [System.InvalidOperationException]::new('Mehr geht nicht.') }}
+    return $Zahl + 1
+}}
+function Start-Menue {{
+    $zahl = 0
+    while ($true) {{
+        {}switch (Read-Host 'Wahl') {{ '1' {{ $zahl = Add-Eins -Zahl $zahl }} '0' {{ return $zahl }} }}{}
+    }}
+}}
+"""
 
 # Je Regel falscher Code: (Regel, Ordner unter src/, Code); und richtiger, der ihm ähnlich sieht: (Ordner, Code)
 ROT = [
@@ -131,9 +143,11 @@ ROT = [
     ("PWSH25", "oberflaeche", "function F { return Read-Host 'Name:' }"),
     ("PWSH25", "oberflaeche", 'function F($Was) { return (Read-Host "Menge von $Was: ").Trim() }'.replace("$Was:", "${Was}:")),
     ("PWSH25", "", "$x = Read-Host -Prompt 'Name :'"),
+    ("PWSH26", "oberflaeche", MENUE.format("", "")),
 ]
 
 GRUEN = [
+    ("oberflaeche", MENUE.format("try { ", " } catch [System.InvalidOperationException] { Write-Host $_.Exception.Message }")),
     ("", '$h = [ordered]@{ a = 1 }'),
     ("", "using namespace System.IO\n$x = [File]::Exists('a')"),
     ("",
@@ -276,7 +290,7 @@ def test_richtiger_code_hat_keinen_befund(berichte, ordner, code):
 
 def test_jede_regel_hat_ein_beispiel():
     genannt = {w for w in pwshguete.__doc__.split() if w.startswith("PWSH") and w[4:].isdigit()}
-    assert genannt == {r for r, _, _ in ROT} | {"PWSH16", "PWSH23"} and len(genannt) == 25
+    assert genannt == {r for r, _, _ in ROT} | {"PWSH16", "PWSH23"} and len(genannt) == 26
     quelle = (WERKBANK / "pwsh" / "pwshpruefer.ps1").read_text(encoding="utf-8")
     # PWSH23 prüft pwshguete.py: Es hängt am Ort der Datei
     assert all(f"'{r}'" in quelle for r in genannt - {"PWSH23"}), "was der Kopf nennt, prüft das Skript auch"

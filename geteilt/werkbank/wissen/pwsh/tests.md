@@ -13,8 +13,8 @@
 - Wirft der Code, kommt `PwshFehler` mit „Art: Meldung“, die Art ohne Namensraum:
   `match="ArgumentException: Keine Zahl"`.
 - `bediene(datei, funktion, …, eingabe=[…])` gibt jedem `Read-Host` die nächste Antwort. `lauf.ausgabe` ist alles, was
-  im Fenster stünde, samt den Fragen, `lauf.wert` die Rückgabe. `eingabe` reicht bis zu der Antwort, die das Menü
-  beendet; fragt der Code öfter, ist es `PwshFehler`.
+  im Fenster stünde, samt den Fragen, `lauf.rot` davon das Rote, `lauf.wert` die Rückgabe. `eingabe` reicht bis zu der
+  Antwort, die das Menü beendet; fragt der Code öfter, ist es `PwshFehler`.
 - `starte("src/fahrtenbuch.ps1", "-Pfad", pfad, eingabe=[…])` startet das ganze Programm: `code`, `ausgabe`, `fehler`.
   Die Fragen stehen dabei nicht in `ausgabe`.
 - Dateien liegen unter `tmp_path`: `str(tmp_path / "fahrten.json")` geht als Pfad an die Funktion. Die Daten des
@@ -77,7 +77,7 @@ def test_eine_fahrt_eintragen(tmp_path):
     pfad = tmp_path / "fahrten.json"
     lauf = bediene(MENUE, "Start-Menue", str(pfad), Heute="2026-12-24",
                    eingabe=["1", "", "weit", "12,5", "Arbeit", "2", "0"])
-    assert "Keine Zahl: weit" in lauf.ausgabe and "Arbeit | 1       | 12,5 km" in lauf.ausgabe
+    assert "Keine Zahl: weit" in lauf.rot and "Arbeit | 1       | 12,5 km" in lauf.ausgabe
     assert json.loads(pfad.read_text(encoding="utf-8")) == [BERLIN]
 
 

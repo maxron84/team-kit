@@ -31,6 +31,7 @@ Vorgabe des Planers:
     PWSH23  ein Programm direkt im Produktivcode, das beim Start nichts tut: Der Wächter fehlt
     PWSH24  ein Tag mit Uhrzeit ($Heute = Get-Date): Der Geburtstag von heute liegt dann schon zurück
     PWSH25  ein Doppelpunkt am Ende einer Frage von Read-Host: Dort stehen dann zwei
+    PWSH26  ein Menü, das ein Satz der Logik für den Menschen beendet: Um das switch fehlt das try (Welle S117, Kit-BL-749)
 
 Aufruf wie ein Werkzeug: python3 pwshguete.py <datei.ps1> …; je Befund eine Zeile <datei>:<zeile>:<spalte>: <Regel>
 <Meldung>, Exit 1 mit Befund, sonst 0. Eine Datei mit einem Syntaxfehler hat keinen Befund: Den meldet die Syntaxprüfung

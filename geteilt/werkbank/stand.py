@@ -677,16 +677,17 @@ def was_jetzt_kommt(art, name, gebaut=0, im_plan=0, fragen=False):
 
 def frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher):
     """Welle S64 (Kit-BL-552): (Frank-Fix angelegt, committet, zwischen zwei Kaskaden). Zwischen heißt: Die Kaskade n
-    ist abgeschlossen (Doc, Buchung, die Handabnahme nicht mehr offen) oder ihr Auftrag liegt ohne Plan. Sonst wartet
-    ein Frank-Fix, denn ein Plan steht auf dem Code, wie er beim Planen war."""
+    ist abgeschlossen (Doc, Buchung) oder ihr Auftrag liegt ohne Plan. Sonst wartet ein Frank-Fix, denn ein Plan steht
+    auf dem Code, wie er beim Planen war. Steht die Handabnahme noch aus, kommt er vor ihr (Welle S117, Kit-BL-752): Im
+    Feld wartete er auf sie, und der Mensch probierte das Programm mit dem Fehler aus, dessen Fix er eben bestellt
+    hatte. Ohne einen Frank-Fix bleibt die Handabnahme der nächste Schritt."""
     import frankfix  # spät: zieht fakten und sweep nach sich
     pfad = frankfix.pfad()
     angelegt = (Path(wurzel) / pfad).is_file()
     committet = angelegt and bool(_git(wurzel, "ls-files", "--", pfad)) and not _git(wurzel, "status", "--short",
                                                                                        "--", pfad)
-    offen_hand = bool(hand and hand["n"] == n and hand["noetig"])
-    zwischen = ((da["auftrag"] and not da["plan"] and not hand_vorher and not offen_hand)
-                or (da["doc"] and gebucht and not offen_hand)
+    offen_hand = bool(hand_vorher or hand and hand["n"] == n and hand["noetig"])
+    zwischen = ((bool(da["auftrag"] and not da["plan"]) or bool(da["doc"] and gebucht)) and (angelegt or not offen_hand)
                 or (angelegt and frankfix.nur_rote(wurzel)))  # Welle S105 (Kit-BL-699)
     return angelegt, committet, zwischen
 
@@ -1150,7 +1151,7 @@ def stand(wurzel):
     import frankfix
     fix_angelegt, fix_committet, zwischen = frankfix_lage(wurzel, n, da, gebucht, hand, hand_vorher)
     fix_zeile, vermutungen_zusatz = False, ""
-    if fix_angelegt and zwischen and schritt == eigen:
+    if fix_angelegt and zwischen and (schritt == eigen or hand_vorher):
         halt_fix = frankfix.vorpruefung(wurzel) if fix_committet else ""  # Welle S77b (Kit-BL-578)
         for hm, satz in auftrag_vor.items():  # Welle S88: derselbe Satz nicht zweimal
             halt_fix = halt_fix.replace(satz, f"Was du tust, steht oben unter „Kein Frank-Fix für {hm}“")

@@ -8,6 +8,8 @@
 #   {"art": "pruefe", "text": …, "nur": "syntax"}  → {"syntax": [{zeile, meldung}], "befunde": []}
 #   {"art": "pruefe", "text": …, "ordner": "logik", "andere": [Texte der übrigen Dateien des Projekts]}
 #       → {"syntax": […], "befunde": [{zeile, spalte, regel, meldung}]}
+#   {"art": "fremdes", "texte": [alle Dateien eines Programms]}
+#       → {"fremdes": [was darin mehr anfasst als den Menschen am Terminal und die Dateien des Programms]}
 # Mit einer Datei als Argument prüft er nur deren Syntax, wie bash -n: je Fehler eine Zeile, Exit 1.
 # Die Regeln und ihr Grund stehen in pwshguete.py. Einen Typ oder Befehl schlägt der Prüfer nur nach; geladen werden die
 # Module, die PowerShell mitbringt, und die Teile von .NET, die der Code mit Add-Type -AssemblyName nennt.
@@ -32,6 +34,25 @@ $script:Gemeinsam = @('verbose', 'debug', 'whatif', 'confirm', 'erroraction', 'w
 # Befehle, die eine Datei lesen oder schreiben: Was sie werfen, darf niemand verschlucken
 $script:Laden = @('get-content', 'set-content', 'add-content', 'clear-content', 'out-file', 'convertfrom-json', 'import-csv',
     'export-csv', 'import-clixml', 'export-clixml')
+# Befehle, mit denen ein Programm höchstens mit dem Menschen redet, rechnet und seine eigenen Dateien liest und schreibt
+# (Welle S117, Kit-BL-752)
+$script:Harmlos = @('Add-Content', 'Add-Member', 'Clear-Content', 'Clear-Host', 'Clear-Variable', 'Compare-Object',
+    'ConvertFrom-Csv', 'ConvertFrom-Json', 'ConvertFrom-StringData', 'ConvertTo-Csv', 'ConvertTo-Json', 'Convert-Path',
+    'Copy-Item', 'Export-Clixml', 'Export-Csv', 'ForEach-Object', 'Format-List', 'Format-Table', 'Format-Wide',
+    'Get-ChildItem', 'Get-Content', 'Get-Culture', 'Get-Date', 'Get-FileHash', 'Get-Item', 'Get-Location', 'Get-Member',
+    'Get-Random', 'Get-UICulture', 'Get-Unique', 'Get-Variable', 'Group-Object', 'Import-Clixml', 'Import-Csv', 'Join-Path', 'Join-String', 'Measure-Object',
+    'Move-Item', 'New-Guid', 'New-Item', 'New-Object', 'New-TimeSpan', 'New-Variable', 'Out-File', 'Out-Host', 'Out-Null',
+    'Out-String', 'Pop-Location', 'Push-Location', 'Read-Host', 'Remove-Item', 'Remove-Variable', 'Rename-Item',
+    'Resolve-Path', 'Select-Object', 'Select-String', 'Set-Content', 'Set-Location', 'Set-StrictMode', 'Set-Variable',
+    'Sort-Object', 'Split-Path', 'Start-Sleep', 'Tee-Object', 'Test-Path', 'Where-Object', 'Write-Debug',
+    'Write-Error', 'Write-Host', 'Write-Information', 'Write-Output', 'Write-Progress', 'Write-Verbose', 'Write-Warning')
+# Von [Console] nur, was auch ohne ein echtes Fenster geht: Clear und WindowWidth werfen in der Brücke
+$script:HarmloseKonsole = @('BackgroundColor', 'Beep', 'Error', 'ForegroundColor', 'InputEncoding', 'IsErrorRedirected',
+    'IsInputRedirected', 'IsOutputRedirected', 'Out', 'OutputEncoding', 'ResetColor', 'Title', 'Write', 'WriteLine')
+$script:HarmloseTypen = '^System\.(?:(?!Activator$|AppDomain$|Console$|Environment$|Type$)\w+|(?:Collections|Globalization|Linq|Numerics|Text)\.[\w.]+|' +
+    'IO\.(?:Directory|DirectoryInfo|File|FileInfo|Path|SearchOption|Stream(?:Reader|Writer)|String(?:Reader|Writer)|\w+Exception)|' +
+    'Management\.Automation\.(?:ErrorRecord|PSCustomObject|PSObject|PSReference|SwitchParameter|\w+Exception)|Diagnostics\.Stopwatch|Security\.Cryptography\.\w+|Threading\.Thread)$'
+$script:HarmloseVariablen = @('appdata', 'computername', 'home', 'lang', 'localappdata', 'temp', 'tmp', 'user', 'username', 'userprofile')
 $script:Info = @{}
 $script:Typografisch = '\u201c\u201d\u201e\u2018\u2019\u201a\u201b'
 $script:Pfadwurzel = [System.IO.Path]::GetPathRoot([System.Environment]::CurrentDirectory)
@@ -306,6 +327,109 @@ function Test-Laut($Fang, $Versuch) {
         }
     }
     return $false
+}
+
+function Get-Wurfstelle($Koerper, $Funktionen) {
+    # Die Stellen eines Rumpfs, an denen eine Ausnahme für den Menschen entstehen kann: throw mit ArgumentException (eine
+    # falsche Eingabe) oder InvalidOperationException (geht jetzt nicht) und der Aufruf einer Funktion des Projekts; je mit
+    # den Typen, die ein try darum fängt. Ein Block, den der Aufruf einer eigenen Funktion mitgibt (Read-Angabe -Wandeln
+    # { … }), zählt nicht: Ihn führt sie aus
+    foreach ($k in $Koerper.FindAll({ param($k) $k -is [ThrowStatementAst] -or $k -is [CommandAst] }, $true)) {
+        $typ = $null
+        $satz = ''
+        $ruft = ''
+        if ($k -is [ThrowStatementAst]) {
+            $neu = $k.Find({ param($n) $n -is [InvokeMemberExpressionAst] -and $n.Static -and "$($n.Member)" -eq 'new' }, $true)
+            if ($neu -and $neu.Expression -is [TypeExpressionAst]) { $typ = Get-Typ $neu.Expression.TypeName @('System') }
+            if (-not $typ -or -not ([System.ArgumentException].IsAssignableFrom($typ) -or [System.InvalidOperationException].IsAssignableFrom($typ))) { continue }
+            if ($neu.Arguments) { $satz = "$($neu.Arguments[0])" }
+        } else {
+            $ruft = "$($k.GetCommandName())".ToLowerInvariant()
+            if (-not $ruft -or -not $Funktionen.ContainsKey($ruft)) { continue }
+        }
+        $gefangen = @()
+        $schleifen = @()
+        $fremd = $false
+        for ($n = $k; $n -ne $Koerper -and $n.Parent; $n = $n.Parent) {
+            $um = $n.Parent
+            if ($um -is [FunctionDefinitionAst] -or ($n -is [ScriptBlockExpressionAst] -and $um -is [CommandAst] -and
+                    $Funktionen.ContainsKey("$($um.GetCommandName())".ToLowerInvariant()))) { $fremd = $true; break }
+            if ($um -is [LoopStatementAst]) { $schleifen += $um }
+            if ($um -isnot [TryStatementAst] -or $um.Body -ne $n) { continue }
+            foreach ($c in $um.CatchClauses) {
+                $gefangen += if ($c.CatchTypes.Count) { @($c.CatchTypes | ForEach-Object { Get-Typ $_.TypeName @('System') } | Where-Object { $_ }) } else { [Exception] }
+            }
+        }
+        if (-not $fremd) { @{ stelle = $k; typ = $typ; satz = $satz; ruft = $ruft; gefangen = $gefangen; schleifen = $schleifen } }
+    }
+}
+
+function Get-Offen($Stelle, $Wurf) {
+    # Was an einer Stelle herauskommt und niemand darum fängt: je @{ typ; satz }
+    $alle = if ($Stelle.ruft) { @($Wurf[$Stelle.ruft].Values) } else { @($Stelle) }
+    foreach ($w in $alle) {
+        if (-not @($Stelle.gefangen | Where-Object { $_.IsAssignableFrom($w.typ) }).Count) { @{ typ = $w.typ; satz = $w.satz } }
+    }
+}
+
+function Get-Fremdes($Auftrag) {
+    # Was ein Programm mehr anfasst als den Menschen am Terminal und seine eigenen Dateien: ein Befehl, ein Typ, eine
+    # Umgebungsvariable oder ein fester Pfad, je einmal; dazu, was nur in einem echten Fenster geht. Was der Prüfer nicht
+    # kennt, zählt dazu
+    $baeume = @(foreach ($text in $Auftrag.texte) { $f = $null; $z = $null; [Parser]::ParseInput($text, [ref]$z, [ref]$f) })
+    $bekannt = [System.Collections.Generic.HashSet[string]]::new([string[]]$script:Harmlos, [System.StringComparer]::OrdinalIgnoreCase)
+    $klassen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($baum in $baeume) {
+        $eigen = Get-Deklaration $baum
+        foreach ($n in $eigen.funktionen.Keys) { $null = $bekannt.Add($n) }
+        foreach ($n in $eigen.klassen.Keys) { $null = $klassen.Add($n) }
+    }
+    $alle = foreach ($baum in $baeume) {
+        $raeume = @('System') + @($baum.UsingStatements | Where-Object UsingStatementKind -EQ 'Namespace' | ForEach-Object { $_.Name.Value })
+        foreach ($k in $baum.FindAll({ $true }, $true)) {
+            if ($k -is [CommandAst]) {
+                $n = $k.GetCommandName()
+                if ($n) {
+                    if (-not $bekannt.Contains(($n -replace '^(?:script|global|local|private):', '')) -and "$($k.InvocationOperator)" -ne 'Dot') { $n }
+                    if ($n -eq 'New-Object') {
+                        $typ = if ("$k" -match '^\S+\s+(?:-TypeName\s+)?[''"]?(?<typ>[\w.]+)') { "$($Matches.typ)" -as [type] }
+                        if (-not $typ -or "$($typ.FullName)" -notmatch $script:HarmloseTypen) { "$k" }
+                    }
+                } elseif ($k.InvocationOperator -eq 'Dot') {
+                    if ("$k" -notmatch '\$PSScriptRoot') { "$k" }
+                } else {
+                    # & $Wandeln: ein Block, den ein Parameter [scriptblock] hereinbringt, steht selbst im Code
+                    $was = $k.CommandElements[0]
+                    $rahmen = Get-Funktion $k
+                    $param = if (-not $rahmen) { @() } elseif ($rahmen.Body.ParamBlock) { @($rahmen.Body.ParamBlock.Parameters) } else { @($rahmen.Parameters | Where-Object { $_ }) }
+                    $block = $was -is [ScriptBlockExpressionAst] -or ($was -is [VariableExpressionAst] -and
+                        @($param | Where-Object { $_.Name.VariablePath.UserPath -eq $was.VariablePath.UserPath -and $_.StaticType -eq [scriptblock] }).Count)
+                    if (-not $block) { "$k" }
+                }
+            } elseif ($k -is [TypeExpressionAst] -or $k -is [ConvertExpressionAst]) {
+                $name = $k -is [ConvertExpressionAst] ? $k.Type.TypeName : $k.TypeName
+                $glied = $k.Parent -is [MemberExpressionAst] -and $k.Parent.Expression -eq $k ? "$($k.Parent.Member)" : ''
+                foreach ($n in Get-Einfach $name) {
+                    if ($n.FullName -eq 'ordered' -or $klassen.Contains($n.FullName)) { continue }
+                    $typ = Get-Typ $n $raeume
+                    $voll = if ($typ) { "$($typ.FullName)" -replace '`.*$', '' } else { '' }
+                    if ($voll -match $script:HarmloseTypen) { continue }
+                    if ($voll -eq 'System.Console' -and $glied -in $script:HarmloseKonsole) { continue }
+                    if ($voll -eq 'System.Environment' -and $glied -in 'MachineName', 'NewLine', 'TickCount', 'TickCount64', 'UserName') { continue }
+                    "[$($n.FullName)]$(if ($glied) { "::$glied" })"
+                }
+            } elseif ($k -is [VariableExpressionAst]) {
+                $n = $k.VariablePath.UserPath
+                if (($n -match '^env:(?<name>.+)$' -and $Matches.name -notin $script:HarmloseVariablen) -or $n -in 'PROFILE', 'PSHOME') { "`$$n" }
+                if ($n -eq 'Host') {
+                    for ($m = $k; $m.Parent -is [MemberExpressionAst] -and $m.Parent.Expression -eq $m; $m = $m.Parent) { }
+                    if ("$m" -notmatch '^\$Host\.(?:Current\w*Culture|Name|Version|UI\.Write\w*)\b') { "$m" -replace '\(.*$', '' }
+                }
+            } elseif (($k -is [StringConstantExpressionAst] -or $k -is [ExpandableStringExpressionAst]) -and
+                $k.Value -match '^(?:[A-Za-z]:[\\/]|\\\\|~[\\/]|/(?:dev|etc|home|media|mnt|opt|root|srv|tmp|usr|var)\b|(?:Cert|HK\w+|Registry|WSMan):)') { "$($k.Value)" }
+        }
+    }
+    return @{ fremdes = @($alle | Where-Object { $_ } | ForEach-Object { ($_ -split "`r?`n")[0] } | Select-Object -Unique) }
 }
 
 function Get-Einfach($Name) {
@@ -631,6 +755,42 @@ function Get-Bericht($Auftrag) {
         }
     }
 
+    # --- PWSH26: Was die Logik dem Menschen sagen will, beendet das Menü
+    if ($ordner -eq 'oberflaeche') {
+        $stellen = @{}
+        $wurf = @{}
+        $fragt = [System.Collections.Generic.HashSet[string]]::new([string[]]@('read-host'))
+        foreach ($n in $funktionen.Keys) {
+            $stellen[$n] = @(Get-Wurfstelle $funktionen[$n].koerper $funktionen)
+            $wurf[$n] = @{}
+            if ("$($funktionen[$n].koerper)" -match '\bRead-Host\b') { $null = $fragt.Add($n) }
+        }
+        do {
+            $neu = $false
+            foreach ($n in $stellen.Keys) {
+                foreach ($s in $stellen[$n]) {
+                    if ($s.ruft -and $fragt.Contains($s.ruft) -and $fragt.Add($n)) { $neu = $true }
+                    foreach ($w in Get-Offen $s $wurf) {
+                        $wort = "$($w.typ.Name) $($w.satz)"
+                        if (-not $wurf[$n].ContainsKey($wort)) { $wurf[$n][$wort] = $w; $neu = $true }
+                    }
+                }
+            }
+        } while ($neu)
+        foreach ($f in $baum.FindAll({ param($k) $k -is [FunctionDefinitionAst] -and $k.Parent -isnot [FunctionMemberAst] }, $true)) {
+            $kurz = ($f.Name -replace '^\w+:', '').ToLowerInvariant()
+            # Ruft eine andere Funktion sie, fängt die es
+            if (-not $stellen.ContainsKey($kurz) -or @($stellen.Keys | Where-Object { $_ -ne $kurz -and @($stellen[$_] | Where-Object ruft -EQ $kurz).Count }).Count) { continue }
+            $offen = @(foreach ($s in $stellen[$kurz]) {
+                    $menue = @($s.schleifen | Where-Object { @($_.FindAll({ param($k) $k -is [CommandAst] -and $fragt.Contains("$($k.GetCommandName())".ToLowerInvariant()) }, $true)).Count })
+                    $erster = @(Get-Offen $s $wurf)
+                    if ($menue.Count -and $erster.Count) { @{ stelle = $s.stelle; wer = "$(if ($s.ruft) { "$($s.stelle.GetCommandName()): " })$($erster[0].typ.Name) $($erster[0].satz)" } }
+                })
+            if (-not $offen.Count) { continue }
+            & $melde $offen[0].stelle.Extent 'PWSH26' "in $($f.Name) fängt niemand, was hier geworfen wird ($(@($offen | ForEach-Object { $_.wer } | Select-Object -Unique) -join '; ')): Das Programm endet dann, statt dem Menschen den Satz zu zeigen und weiterzufragen. In die Schleife gehört um das ganze switch: try { switch … } catch [System.ArgumentException], [System.InvalidOperationException] { Write-Host `$_.Exception.Message -ForegroundColor Red }"
+        }
+    }
+
     # --- PWSH12: Zahlen aus Text
     $rat = "nimm [double]::TryParse(`$text, [System.Globalization.NumberStyles]'AllowLeadingSign, AllowDecimalPoint', [cultureinfo]::InvariantCulture, [ref]`$zahl)"
     foreach ($k in $baum.FindAll({ param($k) $k -is [InvokeMemberExpressionAst] -and $k.Static }, $true)) {
@@ -774,6 +934,7 @@ function Get-Antwort($Auftrag) {
     if ($Auftrag.art -eq 'befehle') {
         return @{ befehle = @(Get-Command -CommandType Cmdlet, Function, Alias -Module Microsoft.PowerShell.* | ForEach-Object Name | Sort-Object -Unique) }
     }
+    if ($Auftrag.art -eq 'fremdes') { return Get-Fremdes $Auftrag }
     return Get-Bericht $Auftrag
 }
 

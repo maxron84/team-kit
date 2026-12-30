@@ -42,8 +42,9 @@ seinen Umgebungsvariablen (monkeypatch.setenv) und mit deutschen Zahlen und Date
 
 bediene(datei, funktion, *werte, eingabe=[…], **schalter) ruft eine Funktion, die mit dem Menschen redet: Jedes Read-Host
 bekommt die nächste Antwort aus eingabe. Lauf hat wert (die Rückgabe), ausgabe (alles, was im Fenster stünde, samt den
-Fragen) und offen (Antworten, nach denen niemand fragte). Fragt der Code öfter, kommt PwshFehler. Start-Sleep wartet hier
-nicht, und Clear-Host löscht nichts.
+Fragen), rot (was davon rot dasteht, Write-Host … -ForegroundColor Red; jede andere Farbe: lauf.farbe("Green")) und offen
+(Antworten, nach denen niemand fragte). In ausgabe stehen keine Steuerzeichen für Farben. Fragt der Code öfter, kommt
+PwshFehler, auch wenn er ihn fängt. Start-Sleep wartet hier nicht, und Clear-Host löscht nichts.
 
 rohr=[…] gibt rufe, liste und bediene Werte durch das Rohr: rufe(datei, "Measure-Wort", rohr=["a b", "a"]) ist
 'a b', 'a' | Measure-Wort.
@@ -94,11 +95,31 @@ class PwshFehler(Exception):
 
 @dataclass
 class Lauf:
-    """Was bediene liefert: wert (die Rückgabe der Funktion), ausgabe (was im Fenster stünde, samt den Fragen) und offen
-    (die Antworten aus eingabe, nach denen niemand fragte)."""
+    """Was bediene liefert: wert (die Rückgabe der Funktion), ausgabe (was im Fenster stünde, samt den Fragen), offen
+    (die Antworten aus eingabe, nach denen niemand fragte), farben (je Write-Host mit einer Farbe sie und der Text) und
+    teile (ausgabe zerlegt: was vor der ersten Antwort dasteht, dann je Antwort, was mit ihr dazukam)."""
     wert: object = None
     ausgabe: str = ""
     offen: list = field(default_factory=list)
+    farben: list = field(default_factory=list)
+    teile: list = field(default_factory=list)
+
+    def farbe(self, name):
+        """Alles, was in dieser Farbe dasteht ("Red", "Green" …), in seiner Folge; leer, wenn nichts."""
+        return "".join(text for farbe, text in self.farben if farbe.lower() == str(name).lower())
+
+    @property
+    def rot(self):
+        """Alles, was rot dasteht: farbe("Red")."""
+        return self.farbe("Red")
+
+
+@dataclass
+class _Ablauf(Lauf):
+    """Was _spiele liefert: ein Lauf, dazu ende: fragt (das Programm wartet auf die nächste Antwort), beendet oder die
+    Meldung, mit der es abbrach; und code, der Exit-Code, wenn es sich beendete."""
+    ende: str = ""
+    code: int = 0
 
 
 @dataclass
@@ -190,14 +211,17 @@ class _Dienst:
             self.ende()
             raise RuntimeError("die Brücke zu PowerShell scheiterte: Es meldete sich ein fremdes Programm")
 
-    def frage(self, auftrag):
-        """Schickt einen Auftrag und liefert die Antwort als dict; bei einem Abbruch oder nach FRIST_S RuntimeError."""
+    def frage(self, auftrag, frist=None):
+        """Schickt einen Auftrag und liefert die Antwort als dict; bei einem Abbruch oder nach der Frist (Vorgabe
+        FRIST_S) RuntimeError."""
+        self.leitung.settimeout(frist or FRIST_S + 10)  # starte wartet in der Brücke FRIST_S auf das Programm
         try:
             self.leitung.sendall(json.dumps(auftrag).encode() + b"\n")
             zeile = self.leser.readline()
         except TimeoutError:
             self.ende()
-            raise RuntimeError(f"die Brücke zu PowerShell scheiterte: der Code lief länger als {FRIST_S} s") from None
+            raise RuntimeError("die Brücke zu PowerShell scheiterte: der Code lief länger als "
+                               f"{frist or FRIST_S:.0f} s") from None
         except OSError as e:
             self.ende()
             raise RuntimeError(f"die Brücke zu PowerShell scheiterte: {e}") from None
@@ -228,12 +252,12 @@ def _ende():
         dienst.ende()
 
 
-def _frage(auftrag):
+def _frage(auftrag, frist=None):
     if not _DIENST:
         _DIENST.append(_Dienst())
         atexit.unregister(_ende)
         atexit.register(_ende)
-    return _DIENST[0].frage(auftrag)
+    return _DIENST[0].frage(auftrag, frist)
 
 
 def _aufruf(datei, funktion, werte, schalter, rohr, eingabe):
@@ -275,7 +299,25 @@ def liste(datei, funktion, *werte, rohr=None, **schalter):
 def bediene(datei, funktion, *werte, eingabe=(), rohr=None, **schalter):
     """Ruft eine Funktion, die mit dem Menschen redet; jedes Read-Host bekommt die nächste Antwort aus eingabe. Lauf."""
     antwort = _aufruf(datei, funktion, werte, schalter, rohr, eingabe)
-    return Lauf(_wert(antwort), antwort["ausgabe"], antwort["offen"])
+    return Lauf(_wert(antwort), antwort["ausgabe"], antwort["offen"], antwort["farben"], antwort["teile"])
+
+
+def _spiele(datei, eingabe=(), werte=(), schalter=None, ordner=None, umgebung=None, frist=None):
+    """Lässt ein ganzes Programm ablaufen, wie der Mensch es startet, und tippt eingabe der Reihe nach ein; anders als bei
+    starte stehen auch die Fragen in der Ausgabe, und nach der letzten Antwort oder nach frist Sekunden ist Schluss.
+    _Ablauf. Nicht für Tests: So spielt die Werkbank die Schritte einer Handabnahme durch (handprobe.py, Welle S117,
+    Kit-BL-752)."""
+    antwort = _frage({
+        "datei": str((WURZEL / datei).resolve()), "wurzel": str(WURZEL), "funktion": "", "werte": _nach_json(list(werte)),
+        "schalter": {n: _nach_json(w, n) for n, w in (schalter or {}).items()}, "rohr": None,
+        "eingabe": [_text(str(e)) for e in eingabe], "ordner": str(ordner or os.getcwd()),
+        "umgebung": {n: _text(w) for n, w in (umgebung or os.environ).items()}}, frist)
+    if antwort.get("bruecke"):
+        raise BrueckenFehler(antwort["bruecke"])
+    fehler = antwort.get("fehler") or {}
+    ende = ("beendet" if not fehler else "fragt" if fehler["meldung"].startswith("Der Code fragt noch einmal") else
+            f"{fehler['klasse']}: {fehler['meldung']}")
+    return _Ablauf(None, antwort["ausgabe"], antwort["offen"], antwort["farben"], antwort["teile"], ende, antwort["code"])
 
 
 def starte(datei, *werte, eingabe=""):

@@ -111,7 +111,7 @@ def test_eine_grosse_datei(projekt, platz, da):
     text = sweep.gerufen(wurzel, {"src/start.py": start}, hoechstens=platz)
     assert ("def laden(x):\n    return int(x or 0)\n" in text) is (da != "der Name")
     assert ("def anderes" in text) is (da == "alles")
-    assert ("(rufen sie auch, hier zu lang)" in text) is (da == "der Name") and "--- src/a.py ---" in text
+    assert ("(rufen sie auch, hier zu lang: laden)" in text) is (da == "der Name") and "--- src/a.py ---" in text
 
 
 def test_nur_ganze_namen_und_ein_leerer_ordner(projekt, tmp_path):

@@ -5,18 +5,17 @@
 - Mit dem Menschen redet nur `src/oberflaeche/`: `Read-Host 'Kilometer'` fragt und liefert Text (den Doppelpunkt setzt
   PowerShell selbst), `Write-Host 'Gespeichert.'` zeigt. Gerechnet und geprüft wird in der Logik.
 - Ein Menü ist eine Schleife `while ($true)`; heraus führt `return`. Je Punkt ein eigener Aufruf, das `switch`
-  verteilt nur.
-- In einem `switch` verlassen `break` und `continue` nur das `switch`, nicht die Schleife. Trifft kein Fall, läuft
-  `default`: Sag, was es gibt, statt still weiterzumachen.
+  verteilt nur. Darin verlassen `break` und `continue` nur das `switch`, nicht die Schleife. Trifft kein Fall, sagt
+  `default`, was es gibt.
 - Passt eine Antwort nicht, zeigst du den Satz der Logik und fragst noch einmal: `catch [System.ArgumentException]` um
-  genau diese eine Frage (`Read-Angabe` im Beispiel). Ein Tippfehler beendet nie das Programm und kostet nie die
-  Angaben davor.
-- Nach jeder Änderung wird gespeichert, nicht erst am Ende: Das Fenster schließt jemand mit dem Kreuz.
+  genau diese eine Frage (`Read-Angabe` im Beispiel). Ein Tippfehler kostet nie die Angaben davor.
+- Um das ganze `switch` steht noch ein `try`: Was die Logik erst danach ablehnt (zu viele Einträge, geht jetzt nicht),
+  erscheint in Rot, und das Menü kommt wieder. Keine Eingabe beendet das Programm, nur der Punkt dafür.
+- Gespeichert wird nach jeder Änderung: Das Fenster schließt jemand mit dem Kreuz.
 - Vor dem Löschen kommt eine Frage mit Ja und Nein, die nennt, was weg ist. Alles außer Ja löscht nicht.
 - Eine leere Liste zeigt einen Satz, keine leere Tabelle.
-- Farbe hilft (`-ForegroundColor Green`, `Red`, `Yellow`, `Cyan`, `DarkGray`), sagt aber nie allein, ob etwas richtig
-  war: Das steht auch im Text.
-- Heute und Zufall kommen als Parameter herein und gehen weiter an die Logik.
+- Farbe hilft (`-ForegroundColor Green`, `Red`, `Yellow`), sagt aber nie allein, ob etwas richtig war.
+- Heute und Zufall kommen als Parameter herein.
 - Ein Wert, den eine Funktion der Oberfläche liefert, steht hinter `return`; was sie zeigt, geht über `Write-Host`.
   Ein Text allein auf einer Zeile landet in der Rückgabe, nicht auf dem Bildschirm.
 
@@ -53,7 +52,7 @@ function Read-NeueFahrt {
     return Add-Fahrt -Fahrten $Fahrten -Tag $tag -Meter $meter -Zweck $zweck
 }
 
-# Zeigt je Zweck die Fahrten und die Strecke.
+# Zeigt je Zweck Fahrten und Strecke.
 function Show-Uebersicht {
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Fahrten)
     if ($Fahrten.Count -eq 0) { Write-Host 'Noch keine Fahrten.' }
@@ -69,15 +68,20 @@ function Start-Menue {
     $fahrten = @(Read-Fahrten -Pfad $Pfad)
     while ($true) {
         Write-Host "`n1  Neue Fahrt`n2  Übersicht`n0  Ende"
-        switch ((Read-Host 'Deine Wahl').Trim()) {
-            '1' {
-                $fahrten = @(Read-NeueFahrt -Fahrten $fahrten -Heute $Heute)
-                Save-Fahrten -Pfad $Pfad -Fahrten $fahrten
-                Write-Host 'Gespeichert.' -ForegroundColor Green
+        try {
+            switch ((Read-Host 'Deine Wahl').Trim()) {
+                '1' {
+                    $fahrten = @(Read-NeueFahrt -Fahrten $fahrten -Heute $Heute)
+                    Save-Fahrten -Pfad $Pfad -Fahrten $fahrten
+                    Write-Host 'Gespeichert.' -ForegroundColor Green
+                }
+                '2' { Show-Uebersicht -Fahrten $fahrten }
+                '0' { return }
+                default { Write-Host "Das steht nicht zur Wahl: $_" }
             }
-            '2' { Show-Uebersicht -Fahrten $fahrten }
-            '0' { return }
-            default { Write-Host "Das steht nicht zur Wahl: $_" }
+        }
+        catch [System.ArgumentException], [System.InvalidOperationException] {
+            Write-Host $_.Exception.Message -ForegroundColor Red
         }
     }
 }
@@ -86,5 +90,5 @@ function Start-Menue {
 ## Nicht so
 
 - `Read-Host 'Name:'`: Es erscheint `Name::`.
-- `Clear-Host` nach jeder Ausgabe: Der Mensch sieht nicht mehr, was gerade geschah.
-- `Out-GridView` oder ein Fenster aus `System.Windows.Forms`: Die Tests sehen es nicht.
+- `Clear-Host` nach jeder Ausgabe: Der Mensch sieht nicht, was geschah.
+- `Out-GridView` oder `System.Windows.Forms`: Die Tests sehen es nicht.

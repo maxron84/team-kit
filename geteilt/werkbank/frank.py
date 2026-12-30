@@ -983,11 +983,29 @@ def schon_geladen(test, block):
             and bool(_BEIM_LADEN.search(block)))
 
 
+# Welle S117 (Kit-BL-751): Ein Reproducer schachtelte 10000 Klammern ineinander, 3000 hätten den Fehler auch gezeigt. Er
+# brauchte 21 Sekunden, und seitdem jeder Lauf der Tests 24 statt 3. Die meisten Tests brauchen unter einer.
+LANGSAM_S = 10
+
+
+def zu_langsam(erg):
+    """Warum ein roter Test zu lange braucht, oder None: ein Test über LANGSAM_S Sekunden."""
+    name, dauer = max((erg.get("dauer") or {}).items(), key=lambda d: d[1], default=("", 0))
+    if dauer <= LANGSAM_S:
+        return None
+    return (f"{name} ist rot, wie er soll, braucht aber {dauer:.0f} Sekunden, und jeder Lauf der Tests wartet dann darauf. "
+            "Derselbe Fall mit einem viel kleineren Wert, der den Fehler noch zeigt (etwa ein Zehntel der Länge oder "
+            "Tiefe), sonst nichts anders.")
+
+
 def _pruefer(wurzel, ziel, block=""):
     """Prüfung für den Testschreiber (K22): leer, wenn der Test rot ist, sonst der Grund und das Ende der Ausgabe.
     Ersetzt der Test eine Funktion aus dem Fund block (attrappen, K30) oder kommt er zu spät (schon_geladen), ist das
     der Grund, ohne Lauf. pruefen.gruen zählt die Tests, die liefen und ohne Fix grün blieben (Welle S92,
-    Kit-BL-646)."""
+    Kit-BL-646). Ein roter Test, der zu lange braucht, geht einmal zurück (zu_langsam, Welle S117); er steht in
+    pruefen.langsam und gilt, wenn kein schnellerer kommt. Nur in Flutter nicht: Dort baut jeder Test erst die App."""
+    flutter = wege.stack_oder_python(wurzel) == "flutter"
+
     def pruefen(test):
         falsch = attrappen(test, block)
         if falsch:
@@ -997,8 +1015,11 @@ def _pruefer(wurzel, ziel, block=""):
         erg = _laufen(wurzel, test.encode("utf-8"), ziel)
         pruefen.gruen += erg.get("code") == 0
         grund = nicht_rot(wurzel, test, erg, block)
+        if grund is None and pruefen.langsam is None and not flutter and (langsam := zu_langsam(erg)):
+            pruefen.langsam = test
+            return [langsam]
         return [] if grund is None else [f"{grund}\n{erg['ausgabe'][-1500:]}"]
-    pruefen.gruen = 0
+    pruefen.gruen, pruefen.langsam = 0, None
     return pruefen
 
 
@@ -1069,7 +1090,10 @@ def auftrag_anlegen(wurzel, f, aendern, lesen, test=None, schon_rot=False):
                                                     + code_aus_erwartung(wurzel, f, aendern + lesen)
                                                     + raise_zeilen(wurzel, f)),
                                             teile=teile_der_zusagen(f))
-            if erg["code"] != 0:
+            if erg["code"] in (6, 7) and pruefen.langsam is not None:  # Welle S117: lieber langsam als keiner
+                (wurzel / quelle).parent.mkdir(parents=True, exist_ok=True)
+                (wurzel / quelle).write_text(pruefen.langsam, encoding="utf-8", newline="\n")
+            elif erg["code"] != 0:
                 _aufraeumen(wurzel, plan, quelle, ziel, vorhanden)
                 gruende = "; ".join(erg["fehler"])
                 if pruefen.gruen and f"{GRUEN} (Code 0)" not in gruende:

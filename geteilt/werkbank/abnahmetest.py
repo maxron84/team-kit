@@ -262,6 +262,13 @@ REGELN_PWSH = ("- Der Code ist PowerShell unter src/: Funktionen ohne Bildschirm
                "nächste Antwort; lauf.ausgabe ist alles, was im Fenster stünde, samt den Fragen, lauf.wert die "
                "Rückgabe. eingabe trägt jede Antwort bis zum Ende, auch die, die das Menü beendet: Fragt der Code "
                "öfter, ist der Test rot.\n"
+               "- Was rot dasteht, ist lauf.rot: assert \"keine Zahl: x\" in lauf.rot; eine andere Farbe "
+               "lauf.farbe(\"Green\"). Steuerzeichen wie \\033[31m gibt es in lauf.ausgabe nicht, und bei starte gar "
+               "keine Farben.\n"
+               "- Keine Eingabe des Menschen beendet das Programm, nur der Punkt dafür: Das Menü zeigt den Satz und fragt "
+               "weiter. Dass das Programm bei einem Fehler mit einer Meldung und Exit-Code 1 endet, prüft er darum nur mit "
+               "einer Datei, die sich nicht lesen lässt; liest das Programm keine, prüft er es gar nicht.\n"
+               "- Wirft PowerShell selbst, ist der Satz englisch: Einen englischen Satz verlangt er nie.\n"
                "- Das ganze Programm: lauf = starte(\"src/<programm>.ps1\", \"<argument>\", eingabe=[…]) startet es wie "
                "der Mensch in seinem Terminal; lauf.code ist der Exit-Code, lauf.ausgabe und lauf.fehler sind die "
                "beiden Ausgaben, jede Zeile endet mit \\n. Die Frage eines Read-Host steht dabei nicht in lauf.ausgabe: "
@@ -540,7 +547,8 @@ BRUECKE_FUER_GEGENLESER = {
     "jsbruecke": ('im_dom("<datei>", "<funktion>", <argumente>, ereignisse=[…])',
                   "ereignisse=, uhr=, speicher=, antworten= und module=", ""),
     "pwshbruecke": ('bediene("<datei>", "<funktion>", <argumente>, eingabe=[…])', "eingabe= und rohr=",
-                    "; liste(…) ist derselbe Aufruf für eine Funktion, die eine Liste liefert"),
+                    "; liste(…) ist derselbe Aufruf für eine Funktion, die eine Liste liefert, und lauf.rot ist, was "
+                    "davon rot dasteht: Wer dort einen Text prüft, hat die Farbe geprüft"),
 }
 
 
@@ -760,6 +768,25 @@ def testfehler(text):
             break
 
     return fehler
+
+
+# Welle S117 (Kit-BL-751): Der Gegenleser verlangte, dass ein Test auch die Farbe prüft; der nächste suchte sie als
+# Steuerzeichen, und die gibt die Brücke nie aus. Vier Versuche von Frank scheiterten an diesem Test, nicht am Code.
+_STEUERZEICHEN = re.compile(r"\x1b\[|\[(?:0;|1;)?[39][0-7]m")
+FARBE = ("Steuerzeichen für Farben gibt die Brücke zu PowerShell nie aus: Was rot dasteht, ist lauf.rot (von bediene), etwa "
+         "assert \"<Meldung>\" in lauf.rot; eine andere Farbe ist lauf.farbe(\"Green\")")
+
+
+def farbfehler(text):
+    """[FARBE], wenn ein Test mit pwshbruecke eine Farbe als Steuerzeichen sucht, sonst []."""
+    try:
+        baum = ast.parse(text)
+    except SyntaxError:
+        return []
+    bruecke = any(isinstance(k, ast.ImportFrom) and k.module == "pwshbruecke"
+                  or isinstance(k, ast.Import) and any(a.name == "pwshbruecke" for a in k.names) for k in ast.walk(baum))
+    return [FARBE] if bruecke and any(isinstance(k, ast.Constant) and isinstance(k.value, str)
+                                      and _STEUERZEICHEN.search(k.value) for k in ast.walk(baum)) else []
 
 
 def syntax_satz(text):
@@ -1041,7 +1068,7 @@ def test_schreiben(url, modell, anfrage, aufgabe=None, wurzel=None, neu=(), gege
 
         if not fehler and wurzel is not None:
             test, falsche = brueckennamen.richten(test, wurzel)  # Welle S93 (Kit-BL-661)
-            fehler = importfehler(test, wurzel, neu) + falsche
+            fehler = importfehler(test, wurzel, neu) + falsche + farbfehler(test)
 
         if not fehler and wurzel is not None:  # Welle S69 (Kit-BL-566): keine erfundenen Felder eines Dienstes
             fehler = dienstfelder.fehler(test, wurzel, anfrage)

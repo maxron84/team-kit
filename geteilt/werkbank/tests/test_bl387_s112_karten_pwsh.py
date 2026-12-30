@@ -327,7 +327,7 @@ FAKTEN = [
     ("eingaben", "`$Text.Trim() -in 'j', 'ja'`; groß und klein sind dabei gleich", "' JA '.Trim() -in 'j', 'ja'", ["True"]),
     ("eingaben", "Das trifft auch `'abc1'`", "'abc1' -match '\\d+'; 'abc1' -match '^\\d+$'", ["True", "False"]),
     ("eingaben", "`'9'` ist dann größer als 10", "$Text = '9'; $Text -gt 10", ["True"]),
-    ("menue", "In einem `switch` verlassen `break` und `continue` nur das `switch`, nicht die Schleife.",
+    ("menue", "Darin verlassen `break` und `continue` nur das `switch`, nicht die Schleife.",
      "foreach ($i in 1..3) { switch ($i) { 2 { break } }; $i }; foreach ($i in 1..3) { switch ($i) { 2 { continue } }; "
      "$i }", ["1", "2", "3", "1", "2", "3"]),
     ("menue", "Ein Text allein auf einer Zeile landet in der Rückgabe",
@@ -486,6 +486,10 @@ NICHT_SO = [
      "function F([datetime]$Heute = (Get-Date)) { return $Heute }", "PWSH24"),
     ("menue", "`Read-Host 'Name:'`: Es erscheint `Name::`.", "oberflaeche", "function F { return Read-Host 'Name:' }",
      "PWSH25"),
+    ("menue", "Um das ganze `switch` steht noch ein `try`", "oberflaeche",
+     "function Add-Eins($Z) { if ($Z -gt 2) { throw [System.InvalidOperationException]::new('Mehr geht nicht.') }; return $Z + 1 }\n"
+     "function F { $z = 0; while ($true) { switch (Read-Host 'Wahl') { '1' { $z = Add-Eins $z } '0' { return } } } }",
+     "PWSH26"),
     ("fallen", "`if ($anzahl = 0)`", "logik", "function F($anzahl) { if ($anzahl = 0) { return 1 } }", "PWSH07"),
 ]
 

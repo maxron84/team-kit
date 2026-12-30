@@ -187,13 +187,13 @@ mit MariaDB, vier Kaskaden, und eines in Dart mit Flutter, eine App mit einer ge
 abgeschlossen; fast jede Welle seit S16 kam aus der Analyse ihrer Läufe.
 
 **Noch offen:** Eine App auf einem echten Handy am Kabel ist nie gefahren, nur auf dem virtuellen. Unter Windows kann das
-local kit seit Welle S114 dasselbe wie unter Linux, auch selbst fahren, seine Tests sind dort grün, und eine erste
-Kaskade in PowerShell ist gelaufen; ein längeres Projekt fehlt noch. Was noch zu belegen ist, steht in
+local kit seit Welle S114 dasselbe wie unter Linux, auch selbst fahren, seine Tests sind dort grün, und ein erstes
+Projekt in PowerShell läuft, bisher mit einer Kaskade. Was noch zu belegen ist, steht in
 [plans/windows-nachweis.md](plans/windows-nachweis.md).
 Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
 **Offen sind 26 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (672 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+im [Archiv](plans/backlog-archiv.md) (677 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -601,7 +601,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-748` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-753` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -671,9 +671,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-748`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-753`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (672 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (677 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -691,7 +691,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-748`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und fünf weitere Projekte des
   local kit, zuletzt eines in Dart mit Flutter. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-748`; die Mechanik dafür ist der
+  `BL-753`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

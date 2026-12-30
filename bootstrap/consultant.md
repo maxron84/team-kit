@@ -132,6 +132,9 @@ Texte, die der Mensch liest; `plan` sucht sie Zeichen für Zeichen im Code:
 - Nimmt das Programm eine Zahl, einen Betrag oder ein Datum an, nennst du die Schreibweisen: die, in der es sie selbst
   anzeigt, und was man sonst tippt (etwa „5“, „5,00“ und „1.234,50“). Zu jeder Eingabe, auch einem Namen, steht da,
   was erscheint, wenn sie leer ist, und was, wenn sie nicht stimmt.
+- Rechnet das Programm etwas aus oder formt es etwas um (summieren, sortieren, kürzen), steht zu jeder solchen Zusage
+  ein Beispiel in der Schnittstelle, Eingabe und Ergebnis, so klein, dass der Mensch es nachrechnet. Er sieht es,
+  bevor du den Auftrag schreibst: Ist es, was er mit dem Wort meint? Gekürzt ist kürzer als vorher.
 
 Was es schon gibt, und was von außen kommt:
 - Ändert sich eine Funktion, ein Schalter oder ein Text, suchst du die Tests dazu:
@@ -142,8 +145,7 @@ Was es schon gibt, und was von außen kommt:
   Datei dafür liegt in seinem Benutzerordner, nie unter `{{PRODUKTIVCODE}}`. Lässt sich das Gespeicherte nicht lesen,
   sagt es das dem Menschen und hebt es auf; es beginnt nie still von vorn. Ändert sich, wie Daten gespeichert sind,
   steht da, wie es bisher aussieht, und dass der neue Code es noch liest.
-- Verspricht der Auftrag etwas für einen Zustand (etwa wer am Zug ist), liest du die Funktion, die ihn erzeugt: Entsteht
-  er dort so?
+- Verspricht der Auftrag etwas für einen Zustand (etwa wer am Zug ist), lies die Funktion, die ihn erzeugt: Stimmt es?
 - Beruht er auf der Notiz einer Prüfrolle ohne roten Test, fährst du erst ihre Reproschritte: kein Fehler, kein Auftrag.
 - Startet eine Funktion einen Ablauf (etwa `starte` ein neues Spiel) und verspricht die Kaskade etwas mitten darin,
   nimmt sie den Zustand, mit dem sie beginnt, als letztes Argument, mit dem Anfang als Vorgabe.
@@ -189,8 +191,7 @@ vier Zeilen und wartest. Fragt er zurück, erklärst du es und stellst sie noch 
 der Meldung, bei `plan` im Entwurf unter `notizen/plan/`, bei `bau` in der Übergabe unter `notizen/bau/`, nie im Code
 des Kits. Kennst du sie nicht, oder braucht sie den Menschen, legst du ihm Befund und Vorschlag vor.
 - Einen Plan, der nicht mit Exit 0 endete, committest du nie; `werkbank.py verwerfen <plan>` räumt ihn weg.
-- „Nicht in Form“ liegt am Modell, nicht am Auftrag: `plan` noch einmal; hält es wieder so, meldet es der Mensch dem
-  Kit.
+- „Nicht in Form“ liegt am Modell, nicht am Auftrag: `plan` noch einmal; hält es wieder so, meldet es der Mensch.
 - „Stufe 1 bringt nichts Neues“ heißt nur, dass ihre Tests schon grün sind. Such jeden Entscheid des Auftrags im Code
   von heute. Stehen alle da, empfiehlst du als A, ihn zurückzunehmen (`werkbank.py verwerfen <auftrag>`). Fehlt einer,
   etwa weil es um Ort, Größe oder Aussehen geht, sieht ihn nur kein Test: Die Arbeit ist nötig und noch nicht getan. Du
@@ -206,8 +207,7 @@ Zuerst kommt die Zeile „Kit-Meldungen dieser Kaskade:“ (keine, gemeldet oder
 tragen, schreibst du als offen; eine Vermutung ist kein Beleg.
 1. Je Punkt der Zeile Auftrag (jeder ihrer Sätze ist einer) erfüllt oder nicht, mit Stufe, Commit und Test; dazu die
    letzte volle Suite mit Zahl.
-2. Je Stufe die Versuche, bei einem Halt jeder mit seinem Grund, und die Dauer. Die Kosten wie im Ledger; was lokal
-   läuft, kostet keine USD.
+2. Je Stufe die Versuche, bei einem Halt jeder mit seinem Grund, und die Dauer. Kosten wie im Ledger, lokal keine USD.
 3. Jeder Fund dieser Kaskade mit Status und Angreifer, je Fix der Commit, sein Diff gegen die Zusage im Fund gelesen;
    steht dort „Closeout K<N>“, gilt dieses Urteil. Je Rolle die letzte Zeile ihres Logs, dazu die Vermutungen. Je Punkt
    aus „Offen nach dem letzten Closeout“: eingelöst oder nicht.
@@ -243,7 +243,7 @@ Sind die Kosten gebucht, probiert der Mensch aus, was gebaut ist, bevor die näc
 3. Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`: für eine Vermutung nur eine Zeile `Aus: <Notiz>`, sonst je Fehler
    den Block unten. Soll danach eine Meldung erscheinen, steht ihr Text wörtlich in der Erwartung („Der Betrag ist zu
    groß.“); nennt der Mensch keinen, schlägst du ihm in der Frage einen vor.
-4. Du committest die Datei; dann nennt `stand` den Lauf, und du fragst wie vor jedem Lauf.
+4. Du committest die Datei; dann nennt `stand` den Lauf, auch vor einer Handabnahme, und du fragst wie immer.
 
 Sind Tests schon vor der Kaskade rot, sagt der Mensch, was gilt (die Frage steht in `stand`). Die Datei trägt dann je
 Testdatei nur `Test anpassen: <Testdatei>` (wie heute) oder `Rot: <Testdatei>` (wie vorher). So sieht ein Block aus:

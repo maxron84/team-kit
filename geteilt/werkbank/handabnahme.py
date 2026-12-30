@@ -31,6 +31,7 @@ from datetime import datetime
 from pathlib import Path
 
 import datenbank
+import handprobe
 import kitpfade
 import lmzeiten
 import pwshteile
@@ -140,16 +141,30 @@ SEITE_FLUTTER = ("   Das Programm ist eine App in Flutter. Schritt 1 startet sie
 # keins da, ruft ein Befehl in einer Zeile die Funktion auf, die die Kaskade gebaut hat; mit " außen und ' innen kommt er
 # in PowerShell, in der Eingabeaufforderung und in Bash gleich an.
 PROGRAMM_PWSH = ("   Das Programm ist ein Skript in PowerShell. Schritt 1 startet es im Ordner des Projekts: {start}. Fragt "
-                 "es dabei etwas, ist jeder weitere Schritt, was der Mensch eintippt, in einem Satz, und was er dann "
-                 "sehen soll; dafür braucht es keinen Codeblock. Angaben hinter der Datei (-Name Wert) stehen nur da, "
-                 "wenn die Schnittstelle sie nennt. Speichert das Programm etwas, ist ein Schritt der Neustart: beenden, "
-                 "denselben Befehl noch einmal, und alles ist noch da. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
+                 "es dabei etwas, ist jeder weitere Schritt, was der Mensch eintippt; dafür braucht es keinen Codeblock. "
+                 "Angaben hinter der Datei (-Name Wert) stehen nur da, wenn die Schnittstelle sie nennt. Speichert das "
+                 "Programm etwas, ist ein Schritt der Neustart: beenden, denselben Befehl noch einmal, und alles ist noch "
+                 "da. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
 FUNKTION_PWSH = ("   Ein Programm zum Starten gibt es noch nicht (direkt unter {ordner}/ liegt keins). Je Schritt ruft "
                  "darum ein Befehl im Ordner des Projekts eine Funktion auf, die die Kaskade gebaut hat, etwa "
                  "pwsh -NoProfile -Command \". ./{ordner}/logik/<datei>.ps1; <Funktion> -<Parameter> <Wert>\", mit \" "
                  "außen und ' um einen Text darin, ohne $. Datei, Funktion und Werte nimmst du aus der Schnittstelle "
                  "oben, nie geraten; was er sehen soll, ist die Ausgabe, bei einer falschen Eingabe die Meldung in Rot. "
                  "Höchstens {zeichen} Zeichen je Befehl. Die Ausgabe darf er dir einfügen (Kit-BL-580).")
+# Welle S117 (Kit-BL-752): In diesen Zeilen liest das Kit, was es eintippt und was dann dastehen soll (handprobe.py)
+ZEILEN_PWSH = ("   Unter dem Satz jedes Schritts stehen dafür zwei Zeilen, genau in dieser Form, bei mehreren Eingaben "
+               "nacheinander auch öfter:\n"
+               "     Du tippst: `1`, `Milch`, `3`\n"
+               "     Du siehst: „Gespeichert.“\n"
+               "   Jede Antwort steht in eigenen Backticks, auch die auf eine Rückfrage des Programms, in der Folge, in der es "
+               "fragt; nur die Eingabetaste ist `Enter`. In „…“ steht wörtlich, was danach auf dem Bildschirm steht. Bei "
+               "einem Befehl im Codeblock entfällt „Du tippst“. Beim nächsten Aufruf spielt das Kit alles in einer Kopie "
+               "selbst durch und sagt dir, wo etwas anderes dasteht (Kit-BL-752).")
+ANDERS = ("Entscheide je Stelle am Auftrag, wer recht hat (Kit-BL-752). Zeigt das Programm, was der Auftrag will, hast du dich "
+          "vertan: Schreib den Schritt so um, dass er stimmt. Widerspricht das Programm dem Auftrag, ist es ein Fehler des "
+          "Programms: Nimm die Stelle aus den Schritten, sag dem Menschen in einem Satz, was es tut und was es tun soll, und "
+          "schlag als A den Frank-Fix vor; er kommt vor der Handabnahme. Danach fährst du werkbank.py handabnahme noch "
+          "einmal.")
 # Welle S115 (Kit-BL-741): Im Feld probierte der Berater eine Vermutung selbst aus und brauchte fünf Anläufe. In "…"
 # setzt sein Terminal jedes $ selbst ein, und pwsh bekam „; | Format-List“. In geschweiften Klammern kommt der Satz in
 # PowerShell an, wie er dasteht, in Bash in einfachen Anführungszeichen.
@@ -212,7 +227,8 @@ def seite(wurzel):
         return SEITE_FLUTTER.format(start=APP_START) + ohne
     if stack == "pwsh":  # Welle S111 (Kit-BL-387)
         start = " oder ".join(f"pwsh {p}" for p in programme(wurzel))
-        return PROGRAMM_PWSH.format(start=start) if start else FUNKTION_PWSH.format(ordner=ordner, zeichen=BEFEHL_ZEICHEN)
+        satz = PROGRAMM_PWSH.format(start=start) if start else FUNKTION_PWSH.format(ordner=ordner, zeichen=BEFEHL_ZEICHEN)
+        return f"{satz}\n{ZEILEN_PWSH}"
     if stack != "js":
         return ""
     if hat_seite(wurzel):
@@ -298,8 +314,8 @@ def schritte_fehler(text, wurzel=None):
     Programm, je ein kurzer Satz: mehr als SCHRITTE_HOECHSTENS Schritte, ein Befehl über mehrere Zeilen oder länger
     als BEFEHL_ZEICHEN, ein Stück aus TESTWERK. Mit wurzel auch ein Befehl ./<Datei>, die dort liegt und nicht
     ausführbar ist (Welle S50, Kit-BL-511), in einem Projekt in JavaScript ohne Seite der Server (Welle S78a,
-    Kit-BL-583) und in einem in Flutter flutter run (Welle S92). Leer, wenn sie passen oder noch kein Befehl
-    dasteht."""
+    Kit-BL-583), in einem in Flutter flutter run (Welle S92) und in einem in PowerShell ein Schritt, der nicht sagt, was
+    der Mensch tippt und sieht (Welle S117). Leer, wenn sie passen oder noch kein Befehl dasteht."""
     bloecke = schritte(text)
     zahl = max(len(bloecke), len(punkte(text)))  # Welle S88: auch Schritte ohne Befehl zählen
     ohne_seite = wurzel is not None and wege.stack_oder_python(wurzel) == "js" and not hat_seite(wurzel)
@@ -323,6 +339,8 @@ def schritte_fehler(text, wurzel=None):
         if re.search(r"\bflutter\s+run\b", klein):  # Welle S92 (Kit-BL-396)
             fehler.append(f"Schritt {nr}: Die App startet {APP_START}; mit flutter run fände sie im Browser nicht "
                           "wieder, was sie gespeichert hat")
+    if wurzel is not None and wege.stack_oder_python(wurzel) == "pwsh":  # Welle S117 (Kit-BL-752)
+        fehler += handprobe.form(_unter_schritte(text))
     return fehler
 
 
@@ -622,8 +640,21 @@ def main(werte=None, wurzel=None):
     if not neu and schritte(_lesen(ziel)):  # Welle S48 (Kit-BL-504): der zweite Aufruf prüft die Schritte
         fehler = schritte_fehler(_lesen(ziel), wurzel)  # Welle S50 (Kit-BL-511): auch, ob ./<Datei> startet
         passt = not fehler
+        probe = ""
+        if passt and wege.stack_oder_python(wurzel) == "pwsh":  # Welle S117 (Kit-BL-752)
+            grund, funde = handprobe.probiere(wurzel, _unter_schritte(_lesen(ziel)))
+            if funde:
+                print("Das Kit hat die Schritte eben in einer Kopie selbst durchgespielt. An diesen Stellen steht etwas "
+                      "anderes da, als du versprichst:")
+                for f in funde:
+                    print(f"- {f}")
+                print(ANDERS)
+                return EXIT_OK
+            probe = (f" Selbst durchgespielt hat das Kit sie nicht ({grund}): Prüf jeden Text darin noch einmal am Code, an "
+                     "einem Test oder am Auftrag, nie im Kopf (Kit-BL-752)." if grund else
+                     " Das Kit hat sie eben in einer Kopie selbst durchgespielt, und alles steht da (Kit-BL-752).")
         print(pruefsatz(fehler) if fehler else "Die Schritte passen: Leg sie ihm vor, wie unten unter 3. "
-                                               "(Kit-BL-504).")
+                                               f"(Kit-BL-504).{probe}")
     elif not neu:  # Welle S88 (Kit-BL-617): nie schweigen; im Feld hieß das für den Berater „ohne Beanstandung“
         print("Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt. Schreib sie dort als nummerierte Liste "
               "(1. …), wie unten unter 1., und ruf werkbank.py handabnahme noch einmal auf (Kit-BL-617).")
@@ -681,9 +712,10 @@ def main(werte=None, wurzel=None):
               "und ein Satz, was er sehen soll. Schritt 1 zeigt, wie er das Programm startet; zu jeder Zusage, die er am "
               "Programm sehen kann, ein Schritt. Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, mit "
               "einer echten Eingabe; den Aufruf nimmst du aus der Hilfe des Programms, der README oder seinem Startblock "
-              "(git grep -n), nie geraten. Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c: "
-              "Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht herbeiführt, prüfen die Tests; das "
-              "lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
+              "(git grep -n), nie geraten. Rechnet das Programm etwas aus, nimmst du Eingabe und Ergebnis zusammen aus "
+              "einem Test oder dem Auftrag, nie aus dem Kopf (Kit-BL-752). Keine Attrappe, kein Ordner aus mktemp, keine "
+              "Variable der Tests, kein bash -c: Was nur eine Attrappe zeigt, etwa ein Fehler, den man am Rechner nicht "
+              "herbeiführt, prüfen die Tests; das lässt du weg (Kit-BL-504). Das Programm des Projekts startest du nicht selbst: Es kann am Rechner etwas "
               "ändern, und sehen soll es der Mensch. Braucht es LM Studio, schreibst du in Schritt 1, ob LM Studio dabei "
               "läuft: Solange du läufst, ist es an und dein Modell geladen; beendet er dich, schaltet das Kit LM Studio "
               "ganz aus (Kit-BL-522). Eine Voraussetzung, für die er dich beenden müsste (etwa: kein Modell geladen), "

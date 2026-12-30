@@ -1373,6 +1373,37 @@ darüber, ins Backlog damit.“ Eingetragen als `BL-747`, nach allem anderen.
 Dann, auf die Frage, ob Flutter auch Programme für den Desktop baut: „Ins Backlog ganz am Ende, zunächst nur
 Linux.“ Eingetragen als `BL-748`, nach allen Feldern und vor der Doku.
 
+### S117: Was der erste Lauf des Feldprojekts in PowerShell zeigte
+
+`BL-749` bis `BL-753`, im Archiv. Die erste Kaskade lief ohne Hilfe durch, vom ersten Satz bis zur Handabnahme. Im
+Programm blieben zwei Fehler, und die Analyse danach zeigte, warum das Kit sie nicht sah. Alles am Kit, nichts im
+Projekt; dorthin kommt es erst mit einem Update, auf das Wort des Owners.
+
+**Was danach am Kit besser ist.**
+
+1. **Eine Eingabe beendete das Programm.** Die Karte zeigte ein `catch` um die eine Frage, nicht um das, was die Logik
+   danach ablehnt. Jetzt steht um das ganze `switch` ein `try`, in Karte und Vorgabe, und `PWSH26` findet ein Menü ohne
+   es. Die Regel folgt dem Fehler durch die Funktionen des Projekts, bis ihn jemand fängt.
+2. **Harry hatte genau das gefunden, und die Gegenprobe verwarf es.** Von der Datei mit dem `throw` stand dort nur „hier
+   zu lang“. Jetzt stehen die Funktionen einzeln da. **Gemessen** mit dem Modell des Feldes, je viermal: der echte Fund
+   vorher 0, jetzt 3 von 4; zwei falsche Funde aus demselben Lauf 8 von 8 verworfen, einer davon war im Feld
+   durchgegangen. Ohne die schärferen Regeln, nur mit den Funktionen, war es 1 von 4.
+3. **Vier Versuche von Frank scheiterten am Test, nicht am Fix.** Er suchte die Farbe Rot als Steuerzeichen; die Brücke
+   gibt keine aus. Sie sagt jetzt mit `lauf.rot`, was rot dasteht.
+4. **Ein Test brauchte 21 Sekunden**, und alle Tests zusammen seitdem 24 statt 3. Ein roter Test über zehn Sekunden
+   geht jetzt einmal zurück.
+5. **Ein Schritt der Handabnahme versprach das Gegenteil von dem, was richtig ist.** Der Berater hatte im Kopf
+   gerechnet. In PowerShell spielt `werkbank.py handabnahme` die Schritte jetzt in einer Kopie durch (`handprobe.py`),
+   über die Brücke, in ein bis zwei Sekunden; an den Schritten aus dem Feld meldet es genau den falschen. Dafür stehen
+   sie in fester Form da: Du tippst, Du siehst. Startet das Programm andere, geht es ins Netz oder nennt es feste Pfade,
+   lässt das Kit es und sagt es.
+6. **Der Fix, den der Mensch vorher wollte, kam laut `stand` erst nach der Handabnahme.** Jetzt kommt er vor ihr.
+7. **Eine Funktion hielt den Auftrag ein und enttäuschte doch**, denn ihr Ergebnis hatte der Mensch vor dem Bau nie
+   gesehen. Der Leittext verlangt jetzt zu jeder Rechnung ein Beispiel, das er vorher sieht.
+
+**Nur gesehen.** Einmal stand im Text des Beraters ein Wort in chinesischen Zeichen. `strom` nennt die kWh des ganzen
+Rechners neben den Cent der Karte. In einer Tabelle standen Kopf und Trennzeile nicht genau übereinander.
+
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 
 Der Owner gegen 16:36, wörtlich: „Ich habe den Berater angehalten und das Feldprojekt kann beendet werden, noch fehlende

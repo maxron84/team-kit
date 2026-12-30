@@ -953,7 +953,9 @@ vor, selbst wenn er im letzten Abschluss noch als offen stand.
 Frank kann einen
 Fehler beheben, ohne dass dafür eine ganze Kaskade läuft. Das geht, wenn du
 einen Fehler meldest, in der Handabnahme mit B oder einfach zwischen zwei
-Kaskaden, oder wenn eine Vermutung beim Ausprobieren ihren Fehler zeigt.
+Kaskaden, oder wenn eine Vermutung beim Ausprobieren ihren Fehler zeigt. Steht
+die Handabnahme noch aus, kommt der Fix vor ihr: Du probierst das Programm dann
+gleich ohne den Fehler aus.
 Der Berater probiert den Fehler zuerst selbst aus, eine Seite in PHP mit dem
 Befehl `seite` aus Abschnitt 9, nie an deiner Datenbank, und fragt dich dann:
 
@@ -2647,6 +2649,19 @@ pwsh src/fahrtenbuch.ps1
 Das geht aus jedem Terminal. Lass das `pwsh` davor nicht weg: Ohne es öffnet
 Windows die Datei je nach Einstellung nur im Editor oder verbietet das Skript.
 Genau so legt dir der Berater auch die Handabnahme vor (Abschnitt 6, Schritt 5).
+Unter jedem Schritt steht, was du tippst und was du dann siehst:
+
+```text
+2. Eine Fahrt eintragen.
+   Du tippst: `1`, `12,5`, `Arbeit`
+   Du siehst: „Gespeichert.“
+```
+
+Jeder Text in Backticks ist eine Antwort; nach jeder drückst du Enter. Bevor du
+die Schritte bekommst, spielt das Kit sie selbst durch, in einer Kopie: Deine
+Daten bleiben, wie sie sind. Siehst du trotzdem etwas anderes, antwortest du mit
+B. Startet dein Programm andere Programme oder geht es ins Netz, spielt das Kit
+nichts durch; dann prüft der Berater die Schritte am Code.
 
 **Wie ein Test aussieht.** Die Tests ruft die Werkbank selbst; lesen kannst du
 sie trotzdem. `rufe` ruft eine Funktion aus einer Datei, `bediene` gibt dem Menü
@@ -2682,7 +2697,7 @@ eigenen Ordner.
 **Das Wissen für PowerShell und die Regeln im Bau.** Wie das Team in PowerShell
 programmiert, steht in zwölf Karten: Gerüst, Funktionen, Listen, Text, Eingaben,
 Menü, Dateien, Fehler, andere Programme, Tests, Code-Stil und Fallen. `plan` gibt
-dem Modell je Stufe die passenden mit. `bau` prüft danach jede Stufe nach 25
+dem Modell je Stufe die passenden mit. `bau` prüft danach jede Stufe nach 26
 festen Regeln, ohne den Code auszuführen. PowerShell merkt viele Fehler nämlich
 erst, wenn es an der Zeile ankommt, und manche gar nicht. Drei Beispiele:
 
@@ -2701,6 +2716,6 @@ python team/werkbank/werkbank.py wissen pwsh; "Exit $LASTEXITCODE"
 python team/werkbank/werkbank.py wissen pwsh menue; "Exit $LASTEXITCODE"
 ```
 
-Eine Probe, die dein Programm von selbst bedient wie bei einer Seite in
+Eine Probe, die sich selbst ausdenkt, was sie eintippt, wie bei einer Seite in
 JavaScript, gibt es für PowerShell nicht; dafür prüfen Harry und Marv den Code,
 und du probierst ihn bei der Handabnahme aus.

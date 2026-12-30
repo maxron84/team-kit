@@ -478,8 +478,9 @@ def kopie(wurzel):
 
 def abnahme(wurzel, ziele, frist_s=FRIST_SMOKE_S, stack="python"):
     """pytest auf den Zielen in einer Wegwerf-Kopie des Arbeitsbaums (kopie, K30): Ein Test, den ein Modell schrieb,
-    ändert so nichts im Repo. Liefert Code, Ausgabe, die Zahlen aus dem JUnit-Bericht und unter an_sich je Test, der
-    an sich selbst scheitert, eine Zeile name: Meldung (K22). Bei dart: Smoke-Befehl mit Zielen in der
+    ändert so nichts im Repo. Liefert Code, Ausgabe, die Zahlen aus dem JUnit-Bericht, unter an_sich je Test, der an
+    sich selbst scheitert, eine Zeile name: Meldung (K22), und unter dauer je Test seine Sekunden (Welle S117,
+    Kit-BL-751). Bei dart: Smoke-Befehl mit Zielen in der
     Wurzel, Zahlen aus der JSON-Ausgabe, an_sich leer, sammelfehler True, wenn eine Testdatei nicht lädt (testDone
     mit result error zu einem testStart, dessen name mit „loading " beginnt)."""
     if stack.lower() == "dart":
@@ -511,17 +512,19 @@ def abnahme(wurzel, ziele, frist_s=FRIST_SMOKE_S, stack="python"):
                 if stueck.get("testID") in ladet:
                     sammelfehler = True
                     break
-        return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": []}
+        return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": [],
+                "dauer": {}}
     with tempfile.TemporaryDirectory() as tmp, kopie(wurzel) as ort:
         bericht = Path(tmp) / "bericht.xml"
         code, text, _ = pruefe(
             ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short", f"--junitxml={bericht}", *ziele],
             frist_s)
         zahlen = {"gesammelt": 0, "bestanden": 0, "gescheitert": 0, "fehler": 0, "uebersprungen": 0}
-        an_sich = []
+        an_sich, dauer = [], {}
         if bericht.is_file():
             for fall in ET.parse(bericht).getroot().iter("testcase"):
                 zahlen["gesammelt"] += 1
+                dauer[fall.get("name")] = float(fall.get("time") or 0)
                 kinder = {k.tag for k in fall}
                 if "failure" in kinder:
                     zahlen["gescheitert"] += 1
@@ -538,7 +541,8 @@ def abnahme(wurzel, ziele, frist_s=FRIST_SMOKE_S, stack="python"):
                     zahlen["bestanden"] += 1
     # Unter xdist meldet pytest einen Sammelfehler mit Code 1 statt 2 (HM-59): am Text erkennen.
     sammelfehler = code == 2 or bool(re.search(r"^ERROR\s+\S+\.py\s+-|ERROR collecting", text, re.M))
-    return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": an_sich}
+    return {"code": code, "ausgabe": verdichte(text), "sammelfehler": sammelfehler, **zahlen, "an_sich": an_sich,
+            "dauer": dauer}
 
 
 def _art(nachricht):

@@ -18,10 +18,13 @@ function global:Read-Host {
     $frage = "$($Prompt -join ' ')"
     if ($frage) { [Console]::Out.Write("${frage}: ") }
     if (-not $global:__Bruecke.eingabe.Count) {
-        $global:__Bruecke.leer = $true
-        throw [System.InvalidOperationException]::new("Der Code fragt noch einmal ($(if ($frage) { $frage } else { 'ohne Text' })), aber eingabe hat keine Antwort mehr.")
+        if ($global:__Bruecke.leer) { exit }  # Ein Menü, das den Fehler fing und weiterfragt, liefe sonst ewig
+        $global:__Bruecke.leer = "Der Code fragt noch einmal ($(if ($frage) { $frage } else { 'ohne Text' })), aber eingabe hat keine Antwort mehr."
+        $global:__Bruecke.schluss = $global:__Bruecke.aus.ToString().Length  # was der Code danach mit dem Fehler tut, sieht kein Mensch
+        throw [System.InvalidOperationException]::new($global:__Bruecke.leer)
     }
     $antwort = $global:__Bruecke.eingabe.Dequeue()
+    $global:__Bruecke.stellen.Add($global:__Bruecke.aus.ToString().Length)
     [Console]::Out.WriteLine($antwort)
     if ($AsSecureString) { return ConvertTo-SecureString $antwort -AsPlainText -Force }
     return $antwort
@@ -33,6 +36,7 @@ function global:Write-Host {
         $text = if ($Object -is [System.Collections.IEnumerable] -and $Object -isnot [string]) { @($Object | ForEach-Object { "$_" }) -join $Separator } else { "$Object" }
         [Console]::Out.Write($text)
         if (-not $NoNewline) { [Console]::Out.WriteLine() }
+        if ($null -ne $ForegroundColor) { $global:__Bruecke.farben.Add(@("$ForegroundColor", "$text$(if (-not $NoNewline) { "`n" })")) }
     }
 }
 function global:Write-Warning { param([Parameter(Position = 0, ValueFromPipeline)][string]$Message) process { [Console]::Out.WriteLine("WARNING: $Message") } }
@@ -41,8 +45,18 @@ function global:Clear-Host { }
 function global:Start-Sleep { param([Parameter(Position = 0)][double]$Seconds, [int]$Milliseconds, [timespan]$Duration) }
 '@
 # Der Auftrag selbst: laden, rufen, die Werte sammeln. fertig fehlt, wenn ein exit den Lauf beendet, und in fehlt steht,
-# welche Funktionen die Datei hat, wenn die gerufene nicht darunter ist.
+# welche Funktionen die Datei hat, wenn die gerufene nicht darunter ist. Ohne eine Funktion läuft die Datei selbst, wie der
+# Mensch sie startet; was sie zurückgibt, steht dann im Fenster.
 $script:Aufruf = @'
+if (-not $global:__Bruecke.funktion) {
+    $global:__Bruecke.schritt = 'rufen'
+    $__werte = $global:__Bruecke.werte
+    $__schalter = $global:__Bruecke.schalter
+    & $global:__Bruecke.datei @__werte @__schalter | Out-String -Stream -Width 200 | ForEach-Object { [Console]::Out.WriteLine($_) }
+    $global:__Bruecke.code = [int](Get-Variable -Name LASTEXITCODE -Scope Global -ValueOnly -ErrorAction Ignore)
+    $global:__Bruecke.fertig = $true
+    return
+}
 $global:__Bruecke.laden = @(. $global:__Bruecke.datei)
 if (-not (Get-Command -Name $global:__Bruecke.funktion -CommandType Function, Filter -ErrorAction Ignore)) {
     $global:__Bruecke.fehlt = @(Get-ChildItem -Path function: | Where-Object { $_.ScriptBlock.File -eq $global:__Bruecke.datei } | ForEach-Object Name)
@@ -170,7 +184,8 @@ function Set-Umgebung($Soll) {
 function Invoke-Auftrag($Auftrag) {
     $stand = @{
         datei = $Auftrag.datei; funktion = $Auftrag.funktion; werte = @(); schalter = @{}; rohr = $null; laden = @(); wert = @()
-        fertig = $false; schritt = 'laden'; leer = $false; fehlt = $null; eingabe = [System.Collections.Generic.Queue[string]]::new([string[]](ConvertFrom-Auftrag $Auftrag.eingabe))
+        fertig = $false; schritt = 'laden'; leer = ''; schluss = 0; code = 0; fehlt = $null; eingabe = [System.Collections.Generic.Queue[string]]::new([string[]](ConvertFrom-Auftrag $Auftrag.eingabe))
+        farben = [System.Collections.Generic.List[object]]::new(); stellen = [System.Collections.Generic.List[int]]::new()
     }
     $werte = ConvertFrom-Auftrag $Auftrag.werte
     if ($null -ne $werte) { $stand.werte = $werte }
@@ -180,6 +195,7 @@ function Invoke-Auftrag($Auftrag) {
     [System.Environment]::CurrentDirectory = $Auftrag.ordner
     $aus = [System.IO.StringWriter]::new()
     $aus.NewLine = "`n"
+    $stand.aus = $aus
     $alt = [Console]::Out, [Console]::Error, [Console]::In
     [Console]::SetOut($aus)
     [Console]::SetError($aus)
@@ -197,7 +213,18 @@ function Invoke-Auftrag($Auftrag) {
         $null = $lauf.AddScript("$script:Vorspann`n$script:Aufruf", $false)
         try { $null = $lauf.Invoke() } catch { $fehler = Get-Fehler $_.Exception.InnerException $Auftrag.wurzel }
         if (-not $fehler -and $lauf.Streams.Error.Count) { $fehler = Get-Fehler $lauf.Streams.Error[0] $Auftrag.wurzel }
-        $antwort = @{ ausgabe = $aus.ToString(); offen = @($stand.eingabe.ToArray()) }
+        $text = if ($stand.leer) { $aus.ToString().Substring(0, $stand.schluss) } else { $aus.ToString() }
+        $ab = @(0) + $stand.stellen.ToArray() + @($text.Length)
+        $antwort = @{
+            ausgabe = $text; offen = @($stand.eingabe.ToArray()); farben = $stand.farben.ToArray(); code = $stand.code
+            teile = @(for ($i = 1; $i -lt $ab.Count; $i++) { $text.Substring($ab[$i - 1], $ab[$i] - $ab[$i - 1]) })
+        }
+        # Auch wenn der Code den Fehler fing: Er fragte öfter, als eingabe Antworten hat
+        if ($stand.leer) {
+            if (-not $fehler) { $fehler = @{ datei = ''; zeile = 0; stellen = @() } }
+            $fehler.klasse = 'InvalidOperationException'
+            $fehler.meldung = $stand.leer
+        }
         if ($fehler) {
             if ($stand.schritt -eq 'laden' -and $fehler.klasse -eq 'CommandNotFoundException') { $fehler.meldung = "beim Laden: $($fehler.meldung)" }
             $antwort.fehler = $fehler

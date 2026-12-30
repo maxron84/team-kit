@@ -11,6 +11,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit spielt die Handabnahme vorher selbst durch** (`BL-752`; Skizze H, Welle S117), in Projekten in PowerShell:
+  Es startet dein Programm in einer Kopie, tippt ein, was du tippen sollst, und vergleicht, was dann dasteht. Stimmt ein
+  Schritt nicht, sieht es der Berater vor dir. Deine Daten bleiben unberührt.
 - **Das local kit baut Programme in PowerShell** (`BL-387`; Skizze H, Wellen S110 bis S113). Antworte beim Einrichten
   auf die Frage nach der Sprache mit `powershell`. Es plant, baut, prüft und behebt darin wie in den anderen Sprachen,
   schlägt dafür in zwölf Karten nach und findet mit einem eigenen Prüfer Fehler, die PowerShell erst mitten in der
@@ -1460,6 +1463,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Willst du einen Fehler vor der Handabnahme behoben haben, kommt der Fix jetzt vor ihr** (`BL-752`; Skizze H, Welle
+  S117). Bisher solltest du das Programm erst mit dem Fehler ausprobieren.
+- **Rechnet dein Programm etwas aus, zeigt dir der Berater ein Beispiel, bevor gebaut wird** (`BL-753`; Skizze H, Welle
+  S117), Eingabe und Ergebnis. So siehst du gleich, ob es ist, was du meinst.
 - **Auch unter Windows läuft der Selbsttest auf mehrere Prozesse verteilt** (`BL-738`; Skizze H, Welle S108), wenn
   `pytest-xdist` da ist (`python -m pip install pytest-xdist`). Die Suite einer frischen
   Installation braucht damit rund 6 statt 38 Minuten.
@@ -2041,6 +2048,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Programm in PowerShell endet nicht mehr, weil du etwas eingibst, das nicht geht** (`BL-749`; Skizze H, Welle
+  S117). Es zeigt den Satz dazu in Rot und fragt weiter. Vergisst das Modell das, findet es eine neue Regel.
+- **Ein echter Fund geht nicht mehr verloren, weil eine Datei zu lang ist** (`BL-750`; Skizze H, Welle S117). Die
+  Gegenprobe sieht jetzt die Funktionen einzeln und von jeder, die nicht passt, welche Fehler sie meldet.
+- **Frank scheitert nicht mehr an einem Test, den niemand erfüllen kann** (`BL-751`; Skizze H, Welle S117): Ob eine
+  Meldung rot dasteht, sagt dem Test jetzt die Brücke. Und ein Test, der sehr lange braucht, wird einmal neu
+  geschrieben, denn jeder spätere Lauf wartet sonst auf ihn.
 - **Nach Strg+C fährt derselbe Befehl weiter, auch unter Windows** (`BL-744`; Skizze H, Welle S116): Dort blieb bisher
   der Test der halb gebauten Stufe liegen, und der nächste Start hielt an. Und traf Strg+C genau den Moment nach dem
   Speichern einer Stufe, wollte das Kit sie auf jedem System noch einmal bauen und hielt auch an. Jetzt geht es mit der

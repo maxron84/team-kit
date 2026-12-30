@@ -580,10 +580,11 @@ def umgebung(**mehr):
     return {**os.environ, "NO_COLOR": "1", "POWERSHELL_TELEMETRY_OPTOUT": "1", "POWERSHELL_UPDATECHECK": "Off", **mehr}
 
 
-def prozess(befehl, eingabe=None, frist=FRIST_S, **mehr):
-    """Ein Lauf von pwsh mit Text in UTF-8, ohne Fenster unter Windows; OSError und TimeoutExpired gehen weiter."""
+def prozess(befehl, eingabe=None, frist=FRIST_S, dazu=None, **mehr):
+    """Ein Lauf von pwsh mit Text in UTF-8, ohne Fenster unter Windows; dazu sind Umgebungsvariablen nur für ihn. OSError
+    und TimeoutExpired gehen weiter."""
     lauf = subprocess.run(befehl, input=None if eingabe is None else eingabe.encode("utf-8"), capture_output=True,
-                          timeout=frist, env=umgebung(), check=False,
+                          timeout=frist, env=umgebung(**(dazu or {})), check=False,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **mehr)
     return lauf.returncode, _norm(lauf.stdout.decode("utf-8", "replace")), _norm(lauf.stderr.decode("utf-8", "replace"))
 
@@ -606,6 +607,13 @@ def _pruefer(auftrag):
 def pruefe(text, **mehr):
     """Der Bericht des Prüfers zu einem Text: syntax ([{zeile, meldung}]) und befunde; mehr geht mit in den Auftrag."""
     return _pruefer(json.dumps({"art": "pruefe", "text": _norm(text), **mehr}, ensure_ascii=False, sort_keys=True))
+
+
+def fremdes(texte):
+    """Was ein Programm aus diesen Dateien mehr anfasst als den Menschen am Terminal und seine eigenen Dateien: Befehle,
+    Typen, Umgebungsvariablen und feste Pfade, dazu, was nur in einem echten Fenster geht; leer, wenn nichts (Welle S117,
+    Kit-BL-752)."""
+    return _pruefer(json.dumps({"art": "fremdes", "texte": [_norm(t) for t in texte]}, ensure_ascii=False))["fremdes"]
 
 
 def syntaxfehler(code):

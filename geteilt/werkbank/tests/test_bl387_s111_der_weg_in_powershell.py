@@ -350,13 +350,15 @@ def test_was_die_regeln_nennen_gibt_es_in_der_bruecke():
     """Nennt der Auftrag etwas, das die Brücke nicht hat, scheitert jeder Test des Modells daran."""
     bruecke = ast.parse((WERKBANK / "pwsh/pwshbruecke.py").read_text(encoding="utf-8"))
     oben = {k.name for k in bruecke.body if isinstance(k, (ast.FunctionDef, ast.ClassDef))}
-    felder = {k.name: {f.target.id for f in k.body if isinstance(f, ast.AnnAssign)} for k in bruecke.body
+    felder = {k.name: {f.target.id if isinstance(f, ast.AnnAssign) else f.name for f in k.body
+                       if isinstance(f, (ast.AnnAssign, ast.FunctionDef))} for k in bruecke.body
               if isinstance(k, ast.ClassDef)}
     regeln = abnahmetest.REGELN_PWSH
     (geladen,) = re.findall(r"from pwshbruecke import ([\w, ]+)\.", regeln)
     assert set(geladen.split(", ")) == {"PwshFehler", "bediene", "liste", "objekt", "rufe", "starte"} <= oben
     genannt = set(re.findall(r"\blauf\.(\w+)", regeln))
-    assert genannt <= felder["Lauf"] | felder["Prozess"] and {"ausgabe", "wert", "code", "fehler"} <= genannt
+    assert genannt <= felder["Lauf"] | felder["Prozess"]
+    assert {"ausgabe", "wert", "code", "fehler", "rot", "farbe"} <= genannt
 
 
 def test_der_reproducer_folgt_denselben_regeln():
@@ -558,8 +560,8 @@ def test_die_handabnahme_startet_das_programm_mit_pwsh(tmp_path):
     satz = handabnahme.seite(tmp_path)
     assert "Schritt 1 startet es im Ordner des Projekts: pwsh src/einkauf.ps1. " in satz, satz
     assert "was der Mensch eintippt" in satz and "Neustart" in satz
-    schritte = ("## Schritte\n\n1. `pwsh src/einkauf.ps1` fragt nach einem Posten.\n"
-                "2. Tipp Milch ein: Es sagt „1 auf dem Zettel“.\n")
+    schritte = ("## Schritte\n\n1. `pwsh src/einkauf.ps1` starten.\n   Du siehst: „Was brauchst du?“\n"
+                "2. Milch eintragen.\n   Du tippst: `Milch`\n   Du siehst: „1 auf dem Zettel“\n")
     assert handabnahme.schritte(schritte) == [["pwsh src/einkauf.ps1"], []]
     assert handabnahme.schritte_fehler(schritte, tmp_path) == []
 

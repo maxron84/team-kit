@@ -1520,3 +1520,5 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 **Eingeplant am 2026-12-29**, nach Welle S116, der Owner: „Wenn wir alles fertig haben, muss die Doku aktuell gemacht werden, und alle Feldprojekte beschreiben (anonym) auch die im Enterprise Umfeld, wir sprechen noch darüber, ins Backlog damit.“ (`BL-747`). Das kommt nach allen Feldern, als Letztes überhaupt.
 
 **Eingeplant am 2026-12-29**, nach Welle S116, der Owner: „Ins Backlog ganz am Ende, zunächst nur Linux.“ Gemeint sind Programme für den Desktop, die das local kit in Flutter baut (`BL-748`). Sie kommen nach allen Feldern und vor der Doku.
+
+**S117 am 2026-12-30**, auf der Windows-Maschine: Was der erste Lauf des Feldprojekts in PowerShell (`BL-636`) am Kit zeigte (`BL-749` bis `BL-753`). Keine Eingabe beendet mehr ein Menü, ein echter Fund geht nicht mehr an einer langen Datei verloren, Frank bekommt nur Tests, die er erfüllen kann, und das Kit spielt die Schritte der Handabnahme vorher selbst durch. Das Feldprojekt läuft weiter.

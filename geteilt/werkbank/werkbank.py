@@ -348,7 +348,10 @@ HILFE_ENDE = """Verben:
                                 Berater, was die Kaskaden seit der letzten Handabnahme zusagen und wie er
                                 es dem Menschen vorlegt; der Mensch probiert aus und antwortet mit A
                                 (passt), B (etwas stimmt nicht) oder C (spaeter). stand nennt sie als
-                                Schritt 5, wenn die Kaskade den Produktivcode geaendert hat
+                                Schritt 5, wenn die Kaskade den Produktivcode geaendert hat. Noch einmal
+                                gerufen, prueft es die Schritte; in einem Projekt in PowerShell spielt es
+                                sie dafuer in einer Kopie durch und sagt, wo etwas anderes dasteht
+                                (Welle S117)
   diagramm [<N>]                Das Diagramm des Programms, ohne Modell (Welle S58): schreibt
                                 <Plan-Ordner>/diagramm.md aus dem Code, den Aufbau (Module, Aufrufe,
                                 Datenbank, REST, Dateien) und die Kaskaden (Zusage, geaenderte Dateien),

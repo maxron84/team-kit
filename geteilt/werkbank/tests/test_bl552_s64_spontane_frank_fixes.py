@@ -335,7 +335,7 @@ def test_nicht_committet_erst_committen(git_repo, capsys):
 def test_waehrend_einer_kaskade_wartet_er(git_repo, capsys):
     _abgeschlossen(git_repo)
     _frankfix(git_repo, f"Gemeldet: {GEMELDET}\n{MENSCH}")
-    _kaskade(git_repo, 2, name="mehr")  # gebaut, Fragen und Doc da: der Closeout ist offen bis zur Handabnahme
+    _kaskade(git_repo, 2, name="mehr", gebucht=False)  # gebaut, Fragen und Doc da, die Kosten noch nicht gebucht
     aus = _stand(git_repo, capsys)
     assert ("Frank-Fix angelegt (plans/frankfix.md): Er kommt dran, wenn diese Kaskade abgeschlossen ist oder die "
             "nächste noch keinen Plan hat (Kit-BL-552).") in aus, aus

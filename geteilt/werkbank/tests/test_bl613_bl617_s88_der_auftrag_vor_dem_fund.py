@@ -441,7 +441,7 @@ def test_ein_grosser_aufrufer_nur_mit_den_teilen_die_ihn_nennen(projekt):
     _schreibe(projekt, "src/anzeige.py", ANZEIGE)
     text = sweep.rufer(projekt, {"src/menge.py": MENGE}, hoechstens=250)
     assert "def pruefe(text):" in text and "def anderes" not in text
-    assert _dateien(text)[1] == ("src/anzeige.py", "(benutzt sie auch, hier zu lang)"), "der Rest nur mit Namen"
+    assert _dateien(text)[1] == ("src/anzeige.py", "(benutzt sie auch, hier zu lang: zeige)"), "der Rest nur mit Namen"
 
 
 def test_sie_stehen_nicht_mehr_in_der_anfrage(projekt, monkeypatch):

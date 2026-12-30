@@ -192,11 +192,42 @@ def _andere(wurzel, inhalte):
     return andere
 
 
+# Welle S117 (Kit-BL-750): In der ersten Kaskade eines Programms in PowerShell fand Harry, dass ein Fehler der Logik das
+# Menü beendet. Die Gegenprobe verwarf es: Von der Datei, deren Funktion ihn wirft, stand nur da, sie sei zu lang.
+_WIRFT = re.compile(r"\b(?:throw|raise)\b[^\n]*")
+WIRFT_HOECHSTENS = 6  # Zeilen mit throw oder raise je Teil, der nicht mehr passt
+
+
+def _je_teil(text, knoten, frei, zuerst=lambda name: False):
+    """Die Teile einer Datei (knoten aus _knoten), die zusammen unter frei Zeichen passen, als ein Text in ihrer Folge
+    in der Datei; gewählt wird zuerst, wovon zuerst(name) spricht. Dazu je Teil, der nicht mehr passt, ein Satz mit dem,
+    was er wirft."""
+    zeilen, da, zu_lang = text.split("\n"), [], []
+    for _, i in sorted((not zuerst(k[0]), i) for i, k in enumerate(knoten)):
+        name, von, bis = knoten[i]
+        teil = "\n".join(zeilen[von - 1:bis])
+        if len(teil) + 2 * bool(da) <= frei:
+            da.append((i, teil))
+            frei -= len(teil) + 2 * (len(da) > 1)
+            continue
+        wirft = list(dict.fromkeys(w.strip()[:160] for w in _WIRFT.findall(teil)))[:WIRFT_HOECHSTENS]
+        zu_lang.append((i, name + (" (darin steht: " + " · ".join(wirft) + ")" if wirft else "")))
+    return "\n\n".join(teil for _, teil in sorted(da)), [satz for _, satz in sorted(zu_lang)]
+
+
+def _gekuerzt(pfad, text, zu_lang, was):
+    """Eine Datei im Abschnitt RUFER oder GERUFEN: text und darunter, was nur mit Namen dasteht."""
+    rest = f"({was}, hier zu lang" + (f": {'; '.join(zu_lang)}" if zu_lang else "") + ")\n"
+    if not text:
+        return f"--- {pfad} ---\n{rest}"
+    return f"--- {pfad} ---\n{bauauftrag.umzaeunen(text, wege.zaun(pfad))}" + (rest if zu_lang else "")
+
+
 def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
     """Der Abschnitt RUFER mit den Dateien unter dem Produktivordner, die eine Funktion oder Klasse aus inhalte nennen,
     dann mit denen, die deren Funktionen nennen, und so weiter, die nächsten zuerst. Passt eine Datei nicht mehr ganz
-    unter hoechstens Zeichen, stehen von ihr nur die Teile da, die einen der Namen nennen, sonst nur ihr Name. Leer ohne
-    Aufrufer."""
+    unter hoechstens Zeichen, stehen von ihr nur die Teile da, die einen der Namen nennen, und was dann noch zu lang ist,
+    nur mit Namen (_je_teil, Welle S117). Leer ohne Aufrufer."""
     andere = _andere(wurzel, inhalte)
     teile_, frei, ebene = [], hoechstens, dict(inhalte)
     while ebene and andere:
@@ -207,15 +238,13 @@ def rufer(wurzel, inhalte, hoechstens=RUFER_ZEICHEN):
         ebene = {p: t for p, t in andere.items() if muster.search(t)}
         for pfad, text in ebene.items():
             del andere[pfad]
+            zu_lang = []
             if len(text) > frei:
                 zeilen = text.split("\n")
-                stuecke = ["\n".join(zeilen[von - 1:bis]) for _, von, bis in _knoten(pfad, text)]
-                text = "\n\n".join(t for t in stuecke if muster.search(t))
-            if not text or len(text) > frei:
-                teile_.append(f"--- {pfad} ---\n(benutzt sie auch, hier zu lang)\n")
-                continue
+                nennen = [k for k in _knoten(pfad, text) if muster.search("\n".join(zeilen[k[1] - 1:k[2]]))]
+                text, zu_lang = _je_teil(text, nennen, frei)
             frei -= len(text)
-            teile_.append(f"--- {pfad} ---\n{bauauftrag.umzaeunen(text, wege.zaun(pfad))}")
+            teile_.append(_gekuerzt(pfad, text, zu_lang, "benutzt sie auch"))
     return f"\n{RUFER}\n" + "\n".join(teile_) if teile_ else ""
 
 
@@ -229,8 +258,9 @@ GERUFEN_ZEICHEN = 8000  # alle zusammen
 def gerufen(wurzel, inhalte, gezeigt=(), meldung="", hoechstens=GERUFEN_ZEICHEN):
     """Der Abschnitt GERUFEN mit den anderen Dateien unter dem Produktivordner, aus denen inhalte eine Funktion oder
     Klasse nennt, ohne die in gezeigt; zuerst die, von denen der Fund (meldung) spricht. Passen sie zusammen nicht unter
-    hoechstens Zeichen, stehen von jeder nur die genannten Teile da, und was dann noch zu lang ist, nur mit Namen. Leer,
-    wenn inhalte nichts aus einer anderen Datei nennt."""
+    hoechstens Zeichen, stehen von jeder nur die genannten Teile da, wieder zuerst die aus dem Fund, und was dann noch zu
+    lang ist, mit Namen und dem, was es wirft (_je_teil, Welle S117, Kit-BL-750). Leer, wenn inhalte nichts aus einer
+    anderen Datei nennt."""
     def nennt(text, name):
         return re.search(rf"(?<![\w$]){re.escape(name)}(?!\w)", text)
 
@@ -241,14 +271,11 @@ def gerufen(wurzel, inhalte, gezeigt=(), meldung="", hoechstens=GERUFEN_ZEICHEN)
             liste.append((not any(nennt(meldung, k[0]) for k in genannt), pfad, text, genannt))
     ganz = sum(len(text) for _, _, text, _ in liste) <= hoechstens
     for _, pfad, text, genannt in sorted(liste, key=lambda d: d[:2]):
+        zu_lang = []
         if not ganz:
-            zeilen = text.split("\n")
-            text = "\n\n".join("\n".join(zeilen[von - 1:bis]) for _, von, bis in genannt)
-        if len(text) > frei:
-            teile_.append(f"--- {pfad} ---\n(rufen sie auch, hier zu lang)\n")
-            continue
+            text, zu_lang = _je_teil(text, genannt, frei, lambda name: nennt(meldung, name))
         frei -= len(text)
-        teile_.append(f"--- {pfad} ---\n{bauauftrag.umzaeunen(text, wege.zaun(pfad))}")
+        teile_.append(_gekuerzt(pfad, text, zu_lang, "rufen sie auch"))
     return f"\n{GERUFEN}\n" + "\n".join(teile_) if teile_ else ""
 
 
@@ -262,7 +289,8 @@ Regeln:
 - Geh den Weg seiner Eingabe durch das Programm: vom Aufrufer, wo sie hereinkommt, bis zu dem, was der Mensch am Ende sieht.
 - Er gilt, wenn jemand ihn so am Programm merkt oder auslösen kann: eine falsche Ausgabe, ein Absturz, verlorene, falsche oder fremde Daten.
 - Er gilt nicht, wenn eine andere Stelle den Fall abfängt oder so behandelt, wie es im Auftrag steht, oder wenn er etwas verlangt, das dem Auftrag widerspricht. Dass sich eine Funktion für sich allein anders verhalten könnte, reicht nicht.
-- Abgefangen heißt: Der Mensch kann danach weiterarbeiten. Beendet das Programm sich an einer Eingabe, die der Auftrag erlaubt, ist das ein Absturz, auch wenn ganz außen noch jemand den Fehler fängt und eine Meldung zeigt.
+- Abgefangen heißt: Der Mensch kann danach weiterarbeiten. Beendet das Programm sich an einer Eingabe, die der Auftrag erlaubt, ist das ein Absturz, auch wenn ganz außen noch jemand den Fehler fängt und eine Meldung zeigt. Sagt der Auftrag, was es dann ganz außen meldet und mit welchem Code es endet, meint er Fehler, mit denen niemand rechnet, nie eine Eingabe des Menschen.
+- Eine Eingabe, die niemand so eintippt, etwa tausend Klammern ineinander, ist in einem Programm auf dem eigenen Rechner kein Fund, außer der Auftrag nennt dafür eine Grenze.
 - Vermisst er einen Text auf dem Bildschirm, lies den Satz des Auftrags dazu ganz, mit allem in Backticks: Die Kurzfassung im Fund kann ihn verkürzt haben. Was der Auftrag an eine Adresse, einen Dateinamen oder einen Befehl hängt, gehört in den Code und nicht in den Text, den der Mensch liest; fehlt es nur dort, gilt der Fund nicht.
 - Antworte mit genau einer Zeile, sonst nichts:
 GILT: <was jemand am Programm merkt, in einem Satz>
