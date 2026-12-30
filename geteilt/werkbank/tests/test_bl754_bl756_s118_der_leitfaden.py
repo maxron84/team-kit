@@ -191,6 +191,34 @@ def test_ein_editor_der_nicht_antwortet_haelt_nichts_auf(git_repo, editor, monke
     assert leitfaden.oeffnen(git_repo) is False
 
 
+@pytest.mark.parametrize("system, umgebung, offen", [
+    ("linux", {"WAYLAND_DISPLAY": "wayland-0"}, True), ("linux", {"DISPLAY": ":0"}, True), ("linux", {}, False),
+    ("linux", {"DISPLAY": ""}, False), ("darwin", {}, True), ("win32", {}, True)])
+def test_ohne_bildschirm_behauptet_das_kit_nichts(git_repo, monkeypatch, system, umgebung, offen):
+    """Welle S119 (Kit-BL-762), nachgesehen mit VSCodium 1.143 unter Linux: Ohne Bildschirm endet codium -r mit 0 und
+    öffnet nichts. Der Berater schrieb dann „Er ist in deinem Editor schon offen“."""
+    _schreibe(leitfaden.pfad(git_repo).parent, leitfaden.DATEINAME, "x\n")
+    gerufen = []
+    monkeypatch.setattr(leitfaden.sys, "platform", system)
+    monkeypatch.setattr(leitfaden.shutil, "which", lambda name: name)
+    monkeypatch.setattr(leitfaden.subprocess, "run",
+                        lambda befehl, **_: gerufen.append(befehl[:2]) or subprocess.CompletedProcess(befehl, 0))
+    for name in (leitfaden.EDITOR, "PYTEST_CURRENT_TEST", "WAYLAND_DISPLAY", "DISPLAY"):
+        monkeypatch.delenv(name, raising=False)
+    for name, wert in umgebung.items():
+        monkeypatch.setenv(name, wert)
+    assert leitfaden.oeffnen(git_repo) is offen
+    assert gerufen == ([["codium", "-r"]] if offen else [])
+
+
+def test_einen_eigenen_editor_ruft_das_kit_auch_ohne_bildschirm(git_repo, editor, monkeypatch):
+    """Nennt der Mensch selbst ein Programm (WERKBANK_EDITOR), weiß er, was es kann."""
+    _schreibe(leitfaden.pfad(git_repo).parent, leitfaden.DATEINAME, "x\n")
+    for name in ("WAYLAND_DISPLAY", "DISPLAY"):
+        monkeypatch.delenv(name, raising=False)
+    assert leitfaden.oeffnen(git_repo) is True and len(editor()) == 1
+
+
 def test_mit_der_probe_bleibt_es_unter_den_30_sekunden_von_cline():
     import handprobe
     assert handprobe.FRIST_S + leitfaden.OEFFNEN_S <= 20

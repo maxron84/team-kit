@@ -41,7 +41,7 @@ def _pakete_da():
     ort = probe._ort(next(a for a in AUFGABEN if a["name"] in MIT_WIDGETS))
     try:
         lauf = subprocess.run(["flutter", "--no-version-check", "pub", "get", "--offline"], cwd=ort,
-                              env={**os.environ, **probe.STILL}, capture_output=True)
+                              env={**os.environ, **probe.STILL[".dart"]}, capture_output=True)
         return lauf.returncode == 0
     finally:
         shutil.rmtree(ort, ignore_errors=True)

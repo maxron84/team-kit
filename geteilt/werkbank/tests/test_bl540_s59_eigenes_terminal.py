@@ -253,5 +253,6 @@ def test_die_anleitung_sagt_es():
     for satz in ("Lass dieses Terminal laufen: Es ist das Terminal des Beraters. Zuerst zieht der Befehl darin in tmux "
                  "um, in die Sitzung `berater-NAME`",
                  "Zum Ausprobieren nimmst du ein zweites Terminal.",
-                 "| Unter Linux tmux, damit Cline den Berater wieder starten kann | `tmux -V` |"):
+                 "| Unter Linux tmux, damit Cline den Berater wieder starten kann; unter Windows brauchst du es "
+                 "nicht | `tmux -V` |"):
         assert satz in text, satz

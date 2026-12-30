@@ -1458,16 +1458,40 @@ Kaskade 2 nicht ausprobierte, bediente Claude das Programm in einer Kopie: 22 Ei
 lange, leere und falsche. Keine beendete es. Offen ist, was nur ein Mensch belegt: ob ihm der Leitfaden aus S118 hilft.
 Das zeigt die nächste Handabnahme, in jeder Sprache.
 
-### Weiter auf der Linux-Maschine
+### S119: Der Nachweis auf Linux
 
-S108 bis S118 sind unter Windows gebaut und dort geprüft, auf beiden Bahnen; auf Linux ist davon noch nichts gefahren.
-Darum zuerst:
+`BL-761` und `BL-762`, im Archiv. S108 bis S118 sind unter Windows gebaut und dort geprüft. Am 2026-12-30 liefen sie zum
+ersten Mal auf der Linux-Maschine: beide Suiten, `kit-test.sh`, dazu der Leitfaden einmal von Hand.
 
-1. `git pull`, dann beide Suiten und `bash bash/kit-test.sh`. Rot ist dort, was nur Windows verzeiht: Groß und klein in
-   Dateinamen, Rechte zum Ausführen, Zeilenenden.
-2. Einmal von Hand: `werkbank.py leitfaden` öffnet dort VSCodium. Im Käfig erreicht der Berater ihn nicht; dann sagt die
-   Nachricht, dass man den Namen anklickt.
-3. Dann das nächste Feld, die bestehende Website (`BL-624`). Was dafür vorher zu klären ist, steht im Backlog.
+1. **Elf Tests waren rot, am Programm lag keiner** (`BL-761`). Zehn gehören zur Probe für Dart: S109 hatte eine Liste
+   nach der Endung der Datei aufgeteilt, eine Stelle im Test nahm sie noch als Ganzes. Damit wäre auch der Selbsttest
+   jeder neuen Einrichtung in Flutter rot gewesen. Der elfte prüft einen Satz im Howto, den S114 verlängert hatte. Unter
+   Windows setzen sich alle elf aus, weil dort Flutter und tmux fehlen. Groß und klein in Dateinamen, Rechte und
+   Zeilenenden waren in Ordnung.
+2. **Der Leitfaden geht auf**, aus Cline, aus dem Terminal in VSCodium und aus tmux, nach rund einer Sekunde (VSCodium
+   1.143). Nachgesehen ist es am Titel des Fensters (`codium --status`), nicht am Exit.
+3. **Der Exit sagt es nämlich nicht** (`BL-762`): Ohne Bildschirm, etwa über ssh, endet `codium -r` mit 0 und öffnet
+   nichts. Das Kit hielt den Leitfaden dann für offen. Jetzt sieht es vorher nach, ob es einen Bildschirm gibt, und
+   nennt sonst den Befehl zum Öffnen.
+
+**Nachweis** am 2026-12-30, Linux ohne `pwsh`: Kit-Suite 2750 grün, 509 übersprungen; Suite der Werkbank 6641 grün, 333
+übersprungen, beides fast nur, weil `pwsh` fehlt; `kit-test.sh`: alle elf Schritte grün. Er lief zum ersten Mal in drei
+Teilen zugleich (Schritte 1 bis 7 ohne 5d, 5d allein, 8 bis 11) und brauchte so gut sechs statt rund zehn Minuten.
+Ungeprüft bleibt hier wie immer der Gleichstand der beiden Installer. Ein lokales Modell lief nicht.
+
+### Das nächste Feld: die bestehende Website (`BL-624`)
+
+Bisher begann jedes Projekt des local kit mit einem leeren Ordner. Eine Vorprobe mit einer nachgebauten alten Website
+(zwei Seiten mit jQuery, ein Kontaktformular in PHP) zeigt, was es heute mit vorhandenem Code macht:
+
+| Wo der alte Code liegt | Was das local kit tut |
+|---|---|
+| im Wurzelordner, wie bei den meisten Websites | nichts: `stand`, `diagramm` und `absturzprobe` halten das Projekt für leer, und niemand sagt es dem Menschen |
+| unter `src/` | Das Diagramm zeigt Seiten, Stile, Skripte und Funktionen richtig. Ausprobieren und testen kann das Kit die Seiten nicht: In JavaScript lädt es nur Module (`type="module"`) |
+
+Also braucht das Feld vorher eine eigene Welle. Was in sie gehört, hängt an der Website: womit sie gebaut ist, was an ihr
+anders werden soll und wie sie heute zum Server kommt. Das beantwortet der Owner; dann liest Claude die Website und
+schneidet die Welle.
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 

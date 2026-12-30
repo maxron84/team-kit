@@ -2055,6 +2055,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Selbsttest einer neuen Einrichtung in Flutter ist wieder grün** (`BL-761`; Skizze H, Welle S119). Zehn Tests
+  passten seit Welle S109 nicht mehr zum Kit; unter Windows, wo sie geändert wurden, fiel es nicht auf. Dein Programm
+  war davon nie betroffen.
+- **Das Kit sagt nur noch dann, dein Leitfaden sei offen, wenn es ihn öffnen kann** (`BL-762`; Skizze H, Welle S119).
+  Ohne Bildschirm, etwa über ssh, nennt es dir jetzt den Befehl dafür.
 - **Unter Windows gilt dein Projekt nach einer Handabnahme nicht mehr als geändert, obwohl nichts zu committen ist**
   (`BL-755`; Skizze H, Welle S118). Das Kit legte das Diagramm mit anderen Zeilenenden zurück, als Git sie dort
   schreibt, und ein Lauf hätte deshalb angehalten.

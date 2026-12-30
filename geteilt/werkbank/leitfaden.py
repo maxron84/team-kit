@@ -236,11 +236,17 @@ def erledigt(wurzel, h):
         schreiben(wurzel, h)
 
 
+def _bildschirm():
+    """Ob der Editor der Maschine hier ein Fenster hat (Welle S119, Kit-BL-762). Unter Linux sagt es die Umgebung: Ohne
+    Anmeldung am Bildschirm, etwa über ssh, endet codium mit 0 und öffnet nichts; am Exit ist es nicht zu sehen."""
+    return sys.platform in ("win32", "darwin") or any(os.environ.get(n) for n in ("WAYLAND_DISPLAY", "DISPLAY"))
+
+
 def oeffnen(wurzel):
     """Öffnet den Leitfaden im Editor des Menschen, im Fenster mit diesem Projekt; False, wenn das nicht ging. In einem
     Test öffnet sich nichts, außer er nennt selbst ein Programm."""
     wunsch = os.environ.get(EDITOR, "")
-    if wunsch == "aus" or (not wunsch and "PYTEST_CURRENT_TEST" in os.environ):
+    if wunsch == "aus" or (not wunsch and ("PYTEST_CURRENT_TEST" in os.environ or not _bildschirm())):
         return False
     programm = shutil.which(wunsch or kitpfade.editor())
     if not programm or not pfad(wurzel).is_file():
