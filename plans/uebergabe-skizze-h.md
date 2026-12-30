@@ -1519,14 +1519,15 @@ Berater sich in `legacy/` zurechtfindet, zeigt das Feld.
 
 ### Das nächste Feld: die Website (`BL-624`), `Feld Q`
 
-Das neue Projekt ist angelegt, das alte liegt darin unter `legacy/`; das Kit ist dort noch nicht installiert. So geht es
-weiter:
+Das neue Projekt ist angelegt, das alte liegt darin unter `legacy/`; das Kit ist dort noch nicht installiert. Auf die
+Frage, ob zuerst der Vorschlag für das Design ins Kit kommt, antwortete der Owner: „Projektinhalte selbst sollen mit dem
+Berater geübt werden, du machst hier nur die Auswertung und Anpassung wie gehabt.“ So geht es weiter:
 
-1. **Das Design** (`BL-765`), eine eigene Welle vor der ersten Kaskade: drei Vorschläge im Browser, so breit wie auf einem
-   Handy, der Owner wählt einen, und genau der wird gebaut. Zuerst eine Probe mit dem Hausmodell; vor dem Lauf bekommt der
-   Owner Bescheid.
-2. Der Owner installiert das Kit und klärt mit dem Berater die Inhalte. Das ist auch die Probe für S120: Findet der
-   Berater sich im alten Projekt zurecht, und erfindet er nichts dazu?
+1. Der Owner installiert das Kit und klärt mit dem Berater alles, was die Seite angeht: Inhalte, Referenzen und auch das
+   Design. Claude entwirft dafür nichts.
+2. Claude wertet aus, was dabei geschah, und passt das Kit an. Die ersten Fragen: Findet der Berater sich im alten
+   Projekt zurecht (`BL-763`)? Erfindet er nichts dazu (`BL-764`)? Wie weit kommt er mit einem Design, ohne dass das Kit
+   ihm hilft? Davon hängt ab, was aus `BL-765` wird.
 3. Nach der ersten Kaskade: das Produkt ohne das Team herausgeben (`BL-766`).
 
 Alten Code an Ort und Stelle weiterzuentwickeln, statt ihn neu zu bauen, kann das local kit weiter nicht: Liegt er in der

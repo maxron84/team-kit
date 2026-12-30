@@ -21,7 +21,7 @@ Viele Befehle hier enden mit `; echo "Exit $?"`. Dann steht am Ende eine Zahl:
 | das Kit installieren, die vier Fragen beantworten | [2. Das Kit installieren](#2-das-kit-installieren) |
 | deine Vorgaben („Specs“) ändern | [Deine Vorgaben ändern](#deine-vorgaben-ändern-auch-mitten-im-projekt) |
 | Cline einstellen, den Berater starten | [5. Cline einrichten](#5-cline-einrichten-einmal) |
-| aus einem alten Projekt ein neues machen | [Ein altes Projekt mitnehmen](#ein-altes-projekt-mitnehmen) |
+| aus einem alten Projekt (Legacy) ein neues machen | [Ein altes Projekt mitnehmen](#ein-altes-projekt-mitnehmen-legacy) |
 | eine Kaskade fahren, ausprobieren, einen Fehler beheben lassen | [6. Eine Kaskade](#6-eine-kaskade) |
 | ein anderes Modell, OpenRouter, Stromkosten, alle Befehle | [7. Tipps zur Laufzeit](#7-tipps-zur-laufzeit) |
 | Hilfe, weil etwas hakt | [8. Wenn etwas hakt](#8-wenn-etwas-hakt) |
@@ -576,7 +576,7 @@ Cline ist hier der **Berater**: Er liest sein Briefing
    „Aborted“, obwohl Cline den Befehl getippt hat, ging der Berater gleich wieder
    aus; den Grund zeigt das Terminal.
 
-### Ein altes Projekt mitnehmen
+### Ein altes Projekt mitnehmen (Legacy)
 
 Soll ein altes Projekt neu werden, leg dafür einen **neuen** Ordner an
 (Abschnitt 1) und installiere das Kit darin (Abschnitt 2). Dann sag dem Berater,
@@ -599,6 +599,9 @@ läuft auf deiner Maschine, ohne Modell und ohne Netz.
 Danach liest der Berater darin nach und fragt dich, was bleibt, was wegfällt und
 was neu dazukommt. Namen, Kunden und Referenzen nimmt er von dort oder von dir;
 erfinden soll er keine. Fällt dir doch so etwas auf, sag es ihm.
+
+Das local kit baut damit neu. Alten Code dort weiterentwickeln, wo er liegt, kann
+es noch nicht.
 
 `legacy/` ist nur zum Nachlesen, dein neues Programm benutzt nichts daraus.
 Selbst hineinsehen kannst du auch:
