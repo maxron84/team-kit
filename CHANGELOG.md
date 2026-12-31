@@ -2075,6 +2075,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Was ein altes Projekt an Strom kostet, steht jetzt für sich** (`BL-790`; Skizze H, Welle S125). `werkbank.py strom`
+  zählte es zu den Gesprächen und sagte es nicht. Unter der Aufstellung steht jetzt auch, dass das Einrichten und die
+  Updates des Kits nicht dabei sind.
 - **Kommt ein Knopf erst beim Rollen, etwa „Nach oben“, scheitert der Plan nicht mehr daran** (`BL-786`, `BL-787`;
   Skizze H, Welle S124). In den Tests stand jede Seite immer ganz oben, und der Plan hielt nach einer Viertelstunde an,
   obwohl der Code stimmte. Jetzt rollt der Test wie du, und das Modell weiß, dass er die ganze Seite lädt.

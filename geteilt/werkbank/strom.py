@@ -12,7 +12,12 @@ Hilfe bei der Kostenaufstellung des lokalen Teamkits, also die Energiekosten, wo
 - Der Rest ist gerechnet (rest_wh): die Grundlast für Mainboard, Speicher, Platten und Lüfter (einstellen grundlast,
   40 Watt) und der Verlust im Netzteil. An einem Messgerät an der Steckdose lässt sie sich einstellen (steckdose).
 - Gezählt wird, solange das Kit arbeitet: ein Befehl der Werkbank von Anfang bis Ende (lauf), also auch die Tests und
-  die App-Probe, und jede Antwort des Beraters (Gespraech). Die Zeit, in der der Rechner auf den Menschen wartet, nicht.
+  die App-Probe, und jede Antwort des Beraters (Gespraech). Die Zeit, in der der Rechner auf den Menschen wartet, nicht,
+  und auch das Einrichten und die Updates des Kits nicht; das sagt die Aufstellung.
+- Was der Berater für das alte Projekt unter legacy/ braucht, steht für sich (Welle S125, Kit-BL-790). Der Owner am
+  2026-12-31: „Hinweis, in der folgenden Aufstellung fehlen in diesem Fall die Stromkosten für das extrahieren der legacy
+  codebasis“. Sie steckten in den Gesprächen, und nichts sagte es. Das Holen selbst (legacy.py) braucht kein Modell und
+  eine halbe Sekunde.
 - Gebucht wird in Wh: Ein Lauf trägt es in seine Zeilen im Protokoll (karte_wh, karte_s, prozessor_wh; abholen) und
   was nach der letzten Zeile kommt nach <Notizordner>/stromverbrauch.jsonl, der Berater nach
   <Notizordner>/consultant/stromverbrauch.jsonl. Den Rest und die Cent rechnet erst die Aufstellung, mit dem Preis des
@@ -44,6 +49,7 @@ BIBLIOTHEKEN = ("nvml.dll",) if sys.platform == "win32" else ("libnvidia-ml.so.1
 MJ_JE_WH = 3_600_000
 DATEINAME = "stromverbrauch.jsonl"  # nicht strom: /strom/ hält unbrauchbare Antworten fest (K26)
 GESPRAECHE = "Gespräche"
+ALTES, ALTES_PROJEKT = "legacy", "Altes Projekt"  # die art einer Antwort dazu, und wie der Mensch es liest
 WARTEN_KW = 0.1  # grob, was ein Rechner zieht, der nur wartet; nur für den Satz unter der Aufstellung
 WIRKUNG = 0.9  # so viel von dem, was die Steckdose liefert, kommt hinter dem Netzteil an
 SCHLUSS_AB_S = 1.0  # was ein Befehl nach seiner letzten Zeile noch zog, bucht er ab so vielen Sekunden
@@ -245,13 +251,13 @@ def gezaehlt(funktion):
 
 
 class Gespraech:
-    """Die Antworten des Beraters: je Antwort eine Zeile in <Notizordner>/consultant/stromverbrauch.jsonl. Überschneiden
-    sich zwei Anfragen, zählen sie zusammen einmal; die letzte schreibt. Ein Fehler beim Schreiben hält kein Gespräch
-    auf."""
+    """Die Antworten des Beraters: je Antwort eine Zeile in <Notizordner>/consultant/stromverbrauch.jsonl, ihre art ist
+    legacy, wenn es um das alte Projekt ging (Welle S125, Kit-BL-790), sonst gespraech. Überschneiden sich zwei
+    Anfragen, zählen sie zusammen einmal; die letzte schreibt. Ein Fehler beim Schreiben hält kein Gespräch auf."""
 
     def __init__(self, ordner):
         self.datei = Path(ordner) / "consultant" / DATEINAME
-        self.sperre, self.laufen, self.messung = threading.Lock(), 0, None
+        self.sperre, self.laufen, self.messung, self.altes = threading.Lock(), 0, None, False
 
     def rein(self):
         with self.sperre:
@@ -259,14 +265,16 @@ class Gespraech:
                 self.messung = Messung()
             self.laufen += 1
 
-    def raus(self):
+    def raus(self, altes=False):
         with self.sperre:
             self.laufen -= 1
+            self.altes = self.altes or altes
             if self.laufen or self.messung is None:
                 return
             werte, self.messung = self.messung.wert(), None
+            art, self.altes = ALTES if self.altes else "gespraech", False
             if werte.karte_wh is not None:
-                _schreiben(self.datei, {}, werte)
+                _schreiben(self.datei, {"art": art}, werte)
 
 
 # --- Aufstellung ------------------------------------------------------------------------------------------------------
@@ -464,13 +472,16 @@ def _woher(eintraege, preis):
 
 
 def aufstellung(wurzel, preis):
-    """Die Aufstellung des Projekts unter wurzel als Text: je Kaskade und für die Gespräche Zeit, Strom und Kosten, die
-    Summe, wofür der Strom ging und welcher Teil des Rechners ihn brauchte, was fehlt und wo der Preis steht."""
+    """Die Aufstellung des Projekts unter wurzel als Text: je Kaskade, für das alte Projekt und für die Gespräche Zeit,
+    Strom und Kosten, die Summe, wofür der Strom ging und welcher Teil des Rechners ihn brauchte, was fehlt und wo der
+    Preis steht."""
     eintraege = eintraege_lesen(wurzel)
-    gespraeche = _zeilen(notizen(wurzel) / "consultant" / DATEINAME)
+    antworten = _zeilen(notizen(wurzel) / "consultant" / DATEINAME)
+    altes = [e for e in antworten if e.get("art") == ALTES]
+    gespraeche = [e for e in antworten if e.get("art") != ALTES]
     kopf = f"Strom dieses Projekts, der ganze Rechner; 1 kWh kostet {preis_text(preis)}."
     gruppen = [(f"Kaskade {n}" if n else "Ohne Kaskade", g) for n, g in sorted(je_kaskade(eintraege).items())]
-    gruppen.append((GESPRAECHE, gespraeche))
+    gruppen += [(ALTES_PROJEKT, altes), (GESPRAECHE, gespraeche)]
     zeilen, alle = [("", "Zeit", "Strom", "Kosten")], []
     for name, gruppe in gruppen:
         wh, sekunden = summe(gruppe)
@@ -487,7 +498,8 @@ def aufstellung(wurzel, preis):
         zeilen.append(("Zusammen", dauer_text(sekunden), kwh_text(gesamt), kosten_text(gesamt, preis)))
         text += [_tabelle(zeilen), ""]
         arbeit = {}
-        for name, eintrag in [(_arbeit(e), e) for e in eintraege] + [(GESPRAECHE, e) for e in gespraeche]:
+        for name, eintrag in ([(_arbeit(e), e) for e in eintraege] + [(ALTES_PROJEKT, e) for e in altes]
+                              + [(GESPRAECHE, e) for e in gespraeche]):
             if _gemessen(eintrag):
                 arbeit[name] = arbeit.get(name, 0.0) + summe([eintrag])[0]
         text.append("Wofür: " + ", ".join(f"{name} {kosten_text(wh, preis)}" for name, wh in
@@ -497,7 +509,11 @@ def aufstellung(wurzel, preis):
         wie_viele = "1 Lauf. Er ist" if ohne == 1 else f"{ohne} Läufe. Sie sind"
         text.append(f"Nicht gemessen: {wie_viele} älter als die Messung (Welle S91), oder die Karte zählt ihren Strom "
                     "nicht, oder das Modell läuft auf einem anderen Rechner.")
-    text.append("Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob "
+    if kitpfade.altes_projekt(wurzel) and any(_gemessen(e) and "art" not in e for e in gespraeche):
+        text.append("In den Gesprächen steckt auch, was der Berater vor Welle S125 für das alte Projekt brauchte; seitdem "
+                    "steht es für sich.")
+    text.append("Nicht dabei: der Bildschirm, das Einrichten und die Updates des Kits, und die Zeit, in der der Rechner "
+                "auf dich wartet; dann braucht er grob "
                 f"{_komma(WARTEN_KW, 1)} kWh je Stunde, das sind rund {kosten_text(WARTEN_KW * 1000, preis)}.")
     text.append("Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: "
                 f"{kitpfade.PYTHON} team/werkbank/werkbank.py strom 31")

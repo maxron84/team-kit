@@ -1469,8 +1469,8 @@ Zusammen    1 h 08 min    0,41 kWh   14,2 Cent
 Wofür: Planen 6,6 Cent, Prüfen 3,1 Cent, Gespräche 2,4 Cent, Tests schreiben 1,8 Cent, …
 Woher: Grafikkarte 9,4 Cent (gemessen), Prozessor 1,9 Cent (gemessen), der Rest 2,9 Cent (gerechnet: 40 Watt für
 Mainboard, Speicher und Lüfter, dazu 10 % Verlust im Netzteil).
-Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh je Stunde,
-das sind rund 3,5 Cent.
+Nicht dabei: der Bildschirm, das Einrichten und die Updates des Kits, und die Zeit, in der der Rechner auf dich wartet;
+dann braucht er grob 0,1 kWh je Stunde, das sind rund 3,5 Cent.
 ```
 
 So liest du sie:
@@ -1480,6 +1480,13 @@ So liest du sie:
 - **Strom** ist, was der ganze Rechner in dieser Zeit aus der Steckdose zog.
 - **Kosten** ist Strom mal Preis: 0,18 kWh mal 35 Cent sind 6,3 Cent.
 - **Gespräche** ist alles, was du mit dem Berater in Cline schreibst.
+- **Altes Projekt** steht nur da, wenn du eins mitgenommen hast (Abschnitt 5):
+  was der Berater brauchte, um es zu holen und darin zu lesen (`BL-790`, Welle
+  S125). Was davor lief, steckt in den Gesprächen; dann sagt es ein Satz
+  darunter.
+- **Nicht dabei** ist, was kein Befehl der Werkbank tut. Ein Update des Kits
+  fährt seine Tests, rund drei Minuten; auf der Maschine des Owners sind das
+  0,2 Cent.
 - **Woher** sagt dir, wer den Strom brauchte. Die Grafikkarte zählt ihn selbst.
   Der Prozessor sagt ihn auch, wenn er es ohne root darf (die meisten von AMD
   mit eingebauter Grafik); sonst rechnet das Kit ihn aus seiner Auslastung, und

@@ -295,8 +295,8 @@ def test_die_aufstellung_nennt_den_ganzen_rechner(tmp_path, monkeypatch, capsys)
         "Wofür: Planen 6,6 Cent, Bauen 0,5 Cent, Tests fahren 0,5 Cent.\n"
         "Woher: Grafikkarte 5,1 Cent (gemessen), Prozessor 1,0 Cent (gemessen), der Rest 1,6 Cent (gerechnet: 40 Watt "
         "für Mainboard, Speicher und Lüfter, dazu 10 % Verlust im Netzteil).\n"
-        "Nicht dabei: der Bildschirm, und die Zeit, in der der Rechner auf dich wartet; dann braucht er grob 0,1 kWh "
-        "je Stunde, das sind rund 3,5 Cent.\n"
+        "Nicht dabei: der Bildschirm, das Einrichten und die Updates des Kits, und die Zeit, in der der Rechner auf dich "
+        "wartet; dann braucht er grob 0,1 kWh je Stunde, das sind rund 3,5 Cent.\n"
         "Dein Strom kostet etwas anderes? Sag dem Berater: „Mein Strom kostet 31 Cent.“ Von Hand: "
         f"{kitpfade.PYTHON} team/werkbank/werkbank.py strom 31\n")
 

@@ -1692,10 +1692,21 @@ Offen bleibt `BL-789`: Fehlt der Brücke wieder ein Griff, hält der ganze Plan 
 Kaskade 5 der Kopie läuft vor dem nächsten Update noch einmal. **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und
 Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
 
+### S125: was das alte Projekt an Strom kostete
+
+`BL-790`, im Archiv. Der Owner am 2026-12-31 gegen 21:50 zur Aufstellung von `Feld Q` (1 h 42 min, 0,74 kWh, 26,1 Cent für
+vier Kaskaden und alle Gespräche): „Hinweis, in der folgenden Aufstellung fehlen in diesem Fall die Stromkosten für das
+extrahieren der legacy codebasis“. In der Summe waren sie, unter „Gespräche“: 0,13 Cent für das Holen, rund 0,5 Cent mit dem
+Nachlesen am Tag darauf. Ab jetzt haben sie eine eigene Zeile. Wirklich gefehlt hat etwas anderes: Ein Update des Kits braucht
+0,22 Cent, denn es fährt seine Tests; das nennt die Aufstellung jetzt unter „Nicht dabei“.
+
+An der Kopie lief das Update von S123 auf S124 mit Exit 0 in 170 Sekunden, 21 Dateien. **Nachweis** am 2026-12-31, Linux ohne
+`pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
+
 ### Als Nächstes
 
 1. `Feld Q`: Der Owner sagt dem Berater in seinen Worten, was fehlt, und Frank behebt es; was die Probe sonst zeigt, kommt
-   mit. Danach das Update auf S124, wieder erst an der Kopie mit dem Hausmodell und dann auf ein Wort von ihm.
+   mit. Danach das Update auf S125, wieder erst an der Kopie mit dem Hausmodell und dann auf ein Wort von ihm.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).

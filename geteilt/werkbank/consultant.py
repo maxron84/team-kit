@@ -418,6 +418,27 @@ def befehle(lage):
     return zeilen
 
 
+_LEGACY = re.compile(rf"""(?:^|[\s"'(,:/]){kitpfade.LEGACY}(?![\w.-])""")
+
+
+def am_alten_projekt(nachrichten, lage, wurzel):
+    """Welle S125 (Kit-BL-790): ob es in einer Antwort (lage, auswertung) um das alte Projekt unter legacy/ geht: Sie
+    sieht dort nach, oder sie liest, was ihr letzter Aufruf davor dort fand. Danach steht ihr Strom in der Aufstellung.
+    Was sie daraus schreibt, etwa den Auftrag, gehört zu den Gesprächen. Hat das Projekt einen eigenen Ordner dieses
+    Namens, zählt nur der Befehl des Kits."""
+    letzte = next((n for n in reversed(nachrichten if isinstance(nachrichten, list) else [])
+                   if isinstance(n, dict) and n.get("role") == "assistant"), {})
+    davor = letzte.get("tool_calls")
+    funktionen = [a["function"] for a in (davor if isinstance(davor, list) else [])
+                  if isinstance(a, dict) and isinstance(a.get("function"), dict)]
+    aufrufe = [*lage["aufrufe"], *((str(f.get("name") or ""), str(f.get("arguments") or "")) for f in funktionen)]
+    zeilen = befehle({"aufrufe": aufrufe})
+    if any(f"werkbank.py {kitpfade.LEGACY}" in z for z in zeilen):
+        return True
+    zeilen += [argumente for name, argumente in aufrufe if name == "read_files"]
+    return bool(wurzel) and any(_LEGACY.search(z) for z in zeilen) and kitpfade.altes_projekt(wurzel)
+
+
 # Der Text hinter einem Befehl, wie ihn kitpfade.mit_text druckt: ein Heredoc, unter Windows ein Here-String
 _HEREDOC = re.compile(r"""(?ms)^([^\n]*?)(?<!<)<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\2([^\n]*)\n.*?(?:^[ \t]*\3[ \t]*$|\Z)""")
 _HERESTRING = re.compile(r"""(?ms)^([^\n]*?)@(['"])[ \t]*\n.*?^\2@([^\n]*)""")
@@ -959,14 +980,14 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             pass
         finally:
             verbindung.close()
+            lage = auswertung(b"".join(gesammelt))
             if gespraech:
-                gespraech.raus()
+                gespraech.raus(am_alten_projekt(anfrage.get("messages"), lage, self.wurzel))
             if halter:
                 halter.raus()
         if anfrage is not None and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith(
                 "/chat/completions"):
-            self._melden(erg.status, auswertung(b"".join(gesammelt)), time.monotonic() - gesendet, anfrage, stufe,
-                         name, gesetzt)
+            self._melden(erg.status, lage, time.monotonic() - gesendet, anfrage, stufe, name, gesetzt)
         if self.datei and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith("/chat/completions"):
             rolle, text = frage(koerper)
             zeit = datetime.now().astimezone().isoformat(timespec="seconds")
