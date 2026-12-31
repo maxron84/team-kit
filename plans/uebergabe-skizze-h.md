@@ -1688,9 +1688,9 @@ ihn hindurch; am Ende der Seite lag er auf der letzten Zeile. Beides misst der B
 dem, was unten klebt. Gemessen an 54 Seiten: jede der sieben schlechten gefunden, an den 47 guten kein neuer Fehlalarm; 13
 davon stehen neu als Test da.
 
-Offen bleibt `BL-789`: Fehlt der Brücke wieder ein Griff, hält der ganze Plan an. Mit dem Hausmodell ist S124 nicht gefahren,
-Kaskade 5 der Kopie läuft vor dem nächsten Update noch einmal. **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und
-Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
+Offen bleibt `BL-789`: Fehlt der Brücke wieder ein Griff, hält der ganze Plan an. Mit dem Hausmodell lief S124
+danach an der Kopie, was herauskam, steht unter S126. **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der
+Werkbank grün, `kit-test.sh` alle elf Schritte grün.
 
 ### S125: was das alte Projekt an Strom kostete
 
@@ -1717,10 +1717,14 @@ Der Auftrag war derselbe wie in S124, ein Knopf „Nach oben“, der erst beim R
 | Bau | kam nicht dazu | Stufe 1 und 2 beim ersten Versuch, Stufe 3 hielt an (`BL-791`); nach der Behebung Stufe 3 in 6, Stufe 4 in 17 Sekunden |
 | Volle Suite, Harry, Marv | kam nicht dazu | grün, keine Funde, zusammen anderthalb Minuten |
 
+Steht dasselbe anders da als im Plan, setzt das Kit den Code aus dem Plan ein; auch das lief an einer Kopie, ohne Modell.
+**Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
+
 ### Als Nächstes
 
-1. `Feld Q`: Der Owner sagt dem Berater in seinen Worten, was fehlt, und Frank behebt es; was die Probe sonst zeigt, kommt
-   mit. Danach klärt er mit ihm Inhalt und Design. Das Update auf S126 ist freigegeben und kommt gleich nach dem Push.
+1. `Feld Q` ist seit dem 2026-12-31, 22:48 auf S126: erst an einer Kopie geprobt, dann im Projekt, nur Dateien des Kits,
+   und die Tests der Seite sind grün. Jetzt klärt der Owner alles selbst mit dem Berater: erst, was am PC fehlt, Frank
+   behebt es, und was die Probe sonst zeigt, kommt mit; danach Inhalt und Design. Ausgewertet wird, wenn er es sagt.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
