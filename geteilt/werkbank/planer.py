@@ -2058,6 +2058,11 @@ VORLAGE_JS = ("Du bist der Architekt eines JavaScript-Projekts und schreibst den
               "ereignis.preventDefault(), sonst lädt der Browser die Seite neu. Steht min, max oder required in der "
               "Seite, hält der Browser ein falsches Feld selbst auf, und submit kommt nie: Will der Auftrag eine eigene "
               "Meldung, trägt das Formular novalidate.\n"
+              # Welle S124 (Kit-BL-786): Die Brücke rollt die Seite, aber wo ein Element liegt, weiß sie nicht
+              "- Was davon abhängt, wie weit die Seite gerollt ist (ein Knopf „Nach oben“, eine Leiste, die sich "
+              "ändert), hört am window auf scroll und liest window.scrollY; das stellt ein Test nach. Wo ein Element "
+              "liegt, kennt kein Test, und ein IntersectionObserver meldet dort jedes einmal als sichtbar. Nach oben "
+              "führt window.scrollTo({ top: 0, behavior: \"smooth\" }) (Kit-BL-786).\n"
               "- Namen, Aufrufe, Rückgaben, Texte und Meldungen aus der Schnittstelle Zeichen für Zeichen.\n"
               "- Ein Kommentar über einer Funktion sagt, was sie tut, nicht mehr; Fehler laut mit throw new Error "
               "(oder RangeError, TypeError), nie still.\n"
@@ -2066,11 +2071,15 @@ FOKUS_JS = FOKUS.replace("eines Python-Projekts", "eines JavaScript-Projekts").r
     "der Dateiname <modul>.py steht", "das Modul <modul>.js steht")
 # Welle S105 (Kit-BL-714): Wer über einen roten Test urteilt, muss wissen, was die Brücke kann. In der Probe hieß es,
 # der Test erwarte, „dass die Brücke eine Python-Liste als PHP-Array übergibt“; genau das tut sie.
-BRUECKE_JS = ("\nDer Test ruft den Code über eine Brücke: rufe(…) und im_dom(\"<datei>\", \"<funktion>\", <argumente>, "
-              "ereignisse=[…]). Zahlen, Texte, None, Listen und dicts gehen als Werte von JavaScript hin und her; "
+# Welle S124 (Kit-BL-787): Hier stand nur im_dom, und dreimal in einer Kaskade hieß es, im_seite lade keine Module.
+BRUECKE_JS = ("\nDer Test ruft den Code über eine Brücke: rufe(…) oder im_dom(\"<datei>\", \"<funktion>\", <argumente>, "
+              "ereignisse=[…]). im_seite(\"<datei>\", ereignisse=[…]) lädt die ganze Seite wie der Browser, mit ihren "
+              "Modulen, auch src/main.js; was der Code dort beim Laden tut, ist geschehen, bevor die Ereignisse kommen. "
+              "Zahlen, Texte, None, Listen und dicts gehen als Werte von JavaScript hin und her; "
               "ereignisse=, uhr=, speicher=, antworten=, seite= und module= gehören der Brücke. Ein Ereignis tut, was "
-              "der Mensch im Browser tut, und was der Browser aufhält, hält auch sie auf. Mit seite=\"<datei>\" steht die "
-              "Seite des Projekts da, ohne ihre Module, und selektor(\"#x\") ist ein Element daraus. lauf.text(…) ist, "
+              "der Mensch im Browser tut, und was der Browser aufhält, hält auch sie auf; rolle(400) rollt die Seite, und "
+              "lauf.gerollt ist, wo sie am Ende steht. Nur im_dom mit seite=\"<datei>\" stellt die Seite des Projekts "
+              "ohne ihre Module hin, und selektor(\"#x\") ist ein Element daraus. lauf.text(…) ist, "
               "was der Mensch dort liest, lauf.sichtbar(…), ob er es sieht; ein Attribut ohne Wert wie hidden steht mit "
               "leerem Text unter attribute.\n")
 RUNDE_JS = RUNDE.replace("eines Python-Projekts", "eines JavaScript-Projekts").replace(

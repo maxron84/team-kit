@@ -1727,6 +1727,9 @@ class Fahrer:
         except (OSError, ValueError):
             neu = []
         lage = self.lage()
+        if auftrag.get("art") == "frankfix":  # Welle S124 (Kit-BL-784): womit er es sich ansieht
+            import handabnahme  # spät, wie stand
+            lage["ansehen"] = handabnahme.ansehen(self.wurzel)
         with self.bedingung:  # vor der Sperre: Kommt sie nicht wieder, trägt die wartende Anfrage ihn trotzdem
             self.hinweise.append(self.hinweis(auftrag, befehl, code, dauer, abgebrochen, neu, lage,
                                               terminal=meldung_im_terminal(mit.text())))
@@ -1766,6 +1769,8 @@ class Fahrer:
         elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
             teile.append(FRANKFIX_ENDE + ("" if normal else " Bei Exit 6 legst du ihm je Fehler ohne Fix vor, was "
                                           "der Test zeigte oder wo der Fund steht, mit deinem Vorschlag."))
+            if normal and lage.get("ansehen"):  # Welle S124 (Kit-BL-784)
+                teile.append(lage["ansehen"])
         elif stand.ROTE_TESTS in str(lage.get("schritt") or ""):  # Welle S105 (Kit-BL-724)
             teile.append("Das ist ein Halt, den nur der Mensch löst, auch wenn sein A noch gilt: Stell ihm die Frage aus "
                          "dem Schritt von stand, mit dem, was der Test verlangt und was das Programm heute tut, und "

@@ -1077,6 +1077,10 @@ Am Ende sagt dir der Berater in einem Satz, was herauskam, etwa:
 > Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
 > in Commit 3f2a9c1.
 
+Dazu nennt er dir den Befehl und die Adresse deiner letzten Handabnahme, damit du
+es dir ansehen kannst (`BL-784`, Welle S124). Ist die Seite noch offen, lädst du
+sie nur neu.
+
 In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in JavaScript bedient es
 jede Seite und sieht sie sich in Firefox an, in Flutter bedient es die ganze App
 (Absturzprobe, Seitenprobe und App-Probe, Abschnitt 9); was dann noch nicht stimmt, behebt Frank gleich mit, und auch das
@@ -1663,10 +1667,11 @@ def test_die_seite_setzt_mit_einem_klick_einen_stein():
 ```
 
 Der Test bedient die Seite auch sonst wie du: Er schreibt in Felder, drückt
-Tasten und lässt Zeit vergehen, ohne wirklich zu warten (`BL-715`, Welle S105):
+Tasten, rollt nach unten (`BL-786`, Welle S124) und lässt Zeit vergehen, ohne
+wirklich zu warten (`BL-715`, Welle S105):
 
 ```python
-from jsbruecke import im_seite, warte
+from jsbruecke import im_seite, rolle, warte
 
 
 def test_wer_seinen_namen_eintraegt_wird_begruesst():
@@ -1677,6 +1682,11 @@ def test_wer_seinen_namen_eintraegt_wird_begruesst():
 def test_nach_drei_sekunden_startet_das_spiel():
     lauf = im_seite("src/index.html", ereignisse=[("body", "keydown", "Enter"), warte(3000)])
     assert "Los geht es" in lauf.text("body")
+
+
+def test_beim_rollen_kommt_der_knopf_nach_oben():
+    lauf = im_seite("src/index.html", ereignisse=[rolle(400)])
+    assert lauf.sichtbar("#nach-oben")
 ```
 
 Dabei gilt, was im Browser gilt: Ein gesperrter Knopf tut nichts, und fehlt in
@@ -1729,6 +1739,8 @@ wird nur, was keine Geschmackssache ist:
 | Auf dem Handy rutscht die Seite zur Seite weg | index.html: Auf dem Handy ragt „Donaudampfschifffahrt“ über den Rand |
 | Ein Klick im Menü springt zu weit | index.html: Ein Sprung zu „Kuchen“ endet unter .leiste |
 | Etwas liegt immer unter der Leiste | index.html: „Zum Inhalt springen“ liegt unter .leiste |
+| Am Ende der Seite liegt ein Knopf auf der letzten Zeile | index.html: „Impressum“ liegt unter .nach-oben |
+| Beim Rollen scheint der Text der Seite durch das Menü oder einen Knopf | index.html: Der Text der Seite scheint durch „Nach oben“ |
 | Auf dem Handy ist alles winzig | index.html: Auf dem Handy ist die ganze Seite winzig |
 
 Fehlt Firefox, prüft das Kit alles andere wie bisher, und in der Zeile der Probe

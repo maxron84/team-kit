@@ -1662,14 +1662,40 @@ Im zweiten Nachweis zählte nur ein Test falsch, der zum Vorausdenken beim Plane
 dringenderen Frage Platz, kommt er mit demselben Text noch einmal dran. Unter voller Last war er 5-mal von 48 rot; jetzt
 zählt er die Texte, 168-mal grün, und mit dem Fehler von damals bleibt er rot.
 
-Mit dem lokalen Modell lief auch dieser Weg nicht: weder Franks Fix nach so einem Fund noch, ob der Berater die Zeile
-nimmt. **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf
-Schritte grün.
+Mit dem lokalen Modell lief dieser Weg erst nach der Welle, an einer Kopie (S124). **Nachweis** am 2026-12-31, Linux ohne
+`pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
+
+### S124: der Weg mit dem Hausmodell, und ein Knopf, der erst beim Rollen kommt
+
+Der Owner gab am Abend des 2026-12-31 beides frei, den Durchlauf an einer Kopie und das Update von `Feld Q`. Das Update auf
+S123 ist gebucht: 63 Dateien, nur solche des Kits, seine 94 Tests grün, und `absturzprobe` nennt dort dieselben vier Funde wie
+an der Kopie.
+
+| An der Kopie, mit dem Hausmodell | Was herauskam |
+|---|---|
+| „Am PC fehlt oben das Menü.“ an den Berater, dann zweimal A | alle vier Fehler der Seite behoben, unter fünf Minuten; der Berater nahm die Zeile `Probe: …`, und das Modell änderte den Stil richtig |
+| eine erfundene Kaskade 5, ein Knopf „Nach oben“ | `plan` hielt nach 14 min 13 s mit Exit 1 an: Stufe 2 rot nach den Runden |
+
+Aus dem ersten Lauf kamen zwei Sätze (`BL-783`, `BL-784`), aus dem zweiten vier Funde (`BL-785` bis `BL-788`), alle im Archiv.
+
+**Der Test konnte nie grün werden.** Der Code des Modells war richtig, sein Test auch; nur stand in der Brücke `scrollY` fest
+auf 0. Das Muster ist bekannt, aus Flutter (`BL-653`) wie aus JavaScript (`BL-715`, `BL-772`): Denkt der Testschreiber lange, fehlt
+ein Griff. Jetzt gibt es `rolle(400)`, und wer über einen roten Test urteilt, liest, was `im_seite` lädt. Wo ein Element liegt,
+weiß die Brücke weiter nicht; die Regeln sagen dem Modell, dass es sich an `scrollY` hält.
+
+**Was am Knopf nicht stimmte, sah erst das Bild.** Er hatte `background: none`, und beim Rollen lief der Text der Seite durch
+ihn hindurch; am Ende der Seite lag er auf der letzten Zeile. Beides misst der Blick in den Browser jetzt, und der Rat passt zu
+dem, was unten klebt. Gemessen an 54 Seiten: jede der sieben schlechten gefunden, an den 47 guten kein neuer Fehlalarm; 13
+davon stehen neu als Test da.
+
+Offen bleibt `BL-789`: Fehlt der Brücke wieder ein Griff, hält der ganze Plan an. Mit dem Hausmodell ist S124 nicht gefahren,
+Kaskade 5 der Kopie läuft vor dem nächsten Update noch einmal. **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und
+Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
 
 ### Als Nächstes
 
-1. `Feld Q`: erst ein Durchlauf mit dem Hausmodell an einer Kopie, dann das Update, beides auf ein Wort des Owners. Danach
-   sagt er dem Berater in seinen Worten, was fehlt, und Frank behebt es; was die Probe sonst zeigt, kommt mit.
+1. `Feld Q`: Der Owner sagt dem Berater in seinen Worten, was fehlt, und Frank behebt es; was die Probe sonst zeigt, kommt
+   mit. Danach das Update auf S124, wieder erst an der Kopie mit dem Hausmodell und dann auf ein Wort von ihm.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).

@@ -483,24 +483,29 @@ WAS_KOMMT = ("Was dann kommt, sagt der Mensch. Meldet er einen Fehler, auch mit 
 
 
 def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste="?", update="",
-                      domaene="<domaene>", gebucht=False, hand=None, erledigt=()):
+                      domaene="<domaene>", gebucht=False, hand=None, erledigt=(), leer=False):
     """Der nächste Schritt laut Briefing (Abschnitt Ablauf einer Kaskade), nach dem, was es schon gibt. Mit naechste
     (.ralph-state) und update (update_nach_halt) nennt er bei halb gebauter Kaskade den Neustart (Kit-BL-433); mit
     domaene (domaene) die Buchung der Kosten (Welle S27, Kit-BL-450); mit gebucht (kosten_gebucht) im Schritt 4 nur
     noch den Commit (Welle S34, Kit-BL-462); mit hand (handabnahme.lage dieser Kaskade) nach der Buchung Schritt 5, die
     Handabnahme, oder was ihre Antwort für den nächsten Auftrag heißt (Welle S43, Kit-BL-487); mit erledigt
-    (seither_erledigt), was in Antwort 5 keine Frage mehr ist (Welle S90, Kit-BL-628)."""
+    (seither_erledigt), was in Antwort 5 keine Frage mehr ist (Welle S90, Kit-BL-628). Mit leer (der Arbeitsbaum ist
+    leer) sagt er, dass alles committet ist, statt „committen, falls nicht committet“ (Welle S124, Kit-BL-783)."""
     auftrag = f"{plan[:-3]}/auftrag.md"
     vorlegen = OFFEN_VORLEGEN + erledigt_satz(erledigt)
     offen_hand = bool(da["doc"] and hand and hand.get("noetig"))
     if offen_hand and gebucht:
-        return handabnahme.schritt(hand)
+        return handabnahme.schritt(hand, leer=leer)
     danach = ("Danach die Handabnahme (Schritt 5): Der Mensch probiert aus, was gebaut ist (Kit-BL-487)."
               if offen_hand else "Danach beginnt die nächste Kaskade mit dem Auftrag.")
     if da["doc"] and gebucht:
+        # Welle S124 (Kit-BL-783): Nach dem Frank-Fix las der Berater „committen, falls nicht committet“ an einem leeren
+        # Arbeitsbaum als „noch nicht committet“ und fragte den Menschen, ob er die Kaskade jetzt abschließen soll.
+        rest = (f"Doc, Fragen und .budget-ledger sind committet: An Kaskade {n} ist nichts mehr zu tun."
+                if leer else "Doc, Fragen und .budget-ledger committen, falls nicht committet: git add .budget-ledger "
+                             "und ein Commit.")
         return (f"Schritt 4: Die Kosten von Kaskade {n} sind gebucht, nicht noch einmal buchen (auch nicht mit "
-                "--addieren oder --ersetzen). Doc, Fragen und .budget-ledger committen, falls nicht committet: git add "
-                f".budget-ledger und ein Commit. {WAS_KOMMT} "
+                f"--addieren oder --ersetzen). {rest} {WAS_KOMMT} "
                 + vorlegen + (handabnahme.nachsatz(hand) if hand else ""))
     if da["doc"]:
         return (f"Schritt 4: Doc und Fragen committen, dann die Kosten buchen: team-status --rollen-abschluss "
@@ -517,8 +522,9 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
         return f"Schritt 4: Closeout; der Mensch: architekt abschluss {plan} (legt die Fragen an)."
     if da["sequenz"] and da.get("skript"):
         schritt = (f"Schritt 3: Die Sequenz fährt der Mensch mit einem Befehl, der Zeile unten; gebaut sind {gebaut} "
-                   f"von {im_plan} Stufen. Vorher Plan, Abnahmetests, Sequenz und Skript committen, falls nicht "
-                   "committet (Kit-BL-460).")
+                   f"von {im_plan} Stufen. " + ("Plan, Abnahmetests, Sequenz und Skript sind committet." if leer else
+                                                "Vorher Plan, Abnahmetests, Sequenz und Skript committen, falls nicht "
+                                                "committet (Kit-BL-460)."))
         if gebaut and naechste.isdigit():
             schritt += f" Derselbe Befehl fährt ab Stufe {naechste} weiter, er lässt .ralph-state stehen."
         if update:
@@ -536,9 +542,10 @@ def naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, nae
                         "starten; die Ursache nur suchen, wenn es wieder hält.")
         return schritt
     if da["plan"]:
-        return ("Schritt 3: Der Plan steht, seine Sequenz fehlt noch. Plan und Abnahmetests committen, falls nicht "
-                "committet, dann die Aushärtung allein, die Zeile unten; ein neuer Plan ist dafür nicht nötig "
-                "(Kit-BL-691).")
+        erst = ("Plan und Abnahmetests sind committet; jetzt" if leer else
+                "Plan und Abnahmetests committen, falls nicht committet, dann")
+        return (f"Schritt 3: Der Plan steht, seine Sequenz fehlt noch. {erst} die Aushärtung allein, die Zeile unten; "
+                "ein neuer Plan ist dafür nicht nötig (Kit-BL-691).")
     if da["auftrag"]:
         # Welle S105 (Kit-BL-723): In der Sprachrunde las der Berater „falls nicht committet“, fing im Kopf mit dem Wunsch
         # von vorn an und schrieb den fertigen Auftrag fast noch einmal, zwei Minuten lang.
@@ -1113,10 +1120,11 @@ def stand(wurzel):
     gebucht = bool(da["doc"]) and kosten_gebucht(wurzel, n)
     schritt = naechster_schritt(plan, da, gebaut, im_plan, offen_fragen, kit_offen, n, naechste, update,
                                 domaene_wert, gebucht=gebucht, hand=hand if hand and hand["n"] == n else None,
-                                erledigt=seither_erledigt(wurzel, pfade["fragen"]) if da["doc"] else ())
+                                erledigt=seither_erledigt(wurzel, pfade["fragen"]) if da["doc"] else (),
+                                leer=not status)
     eigen = schritt
     if hand_vorher:  # Welle S43 (Kit-BL-487): Der Auftrag der nächsten liegt, die Handabnahme der vorigen fehlt
-        schritt = handabnahme.schritt(hand, vor=n)
+        schritt = handabnahme.schritt(hand, vor=n, leer=not status)
     elif rote:
         import frankfix  # spät: zieht fakten und sweep nach sich
         schritt = f"{ROTE_TESTS}: {frankfix.rot_frage(wurzel, rote)}."

@@ -18,6 +18,7 @@ Jeder Befund ist ein Satz, etwa „Handy, dunkel: „Kontakt“ (#menue a) hat n
     breite    Ein Verweis oder ein Feld ist in einer Breite zu erreichen und in einer anderen nicht
     leiste    Etwas klebt am Fenster und nimmt dem Handy dauernd mehr als ein Fünftel der Höhe
     verdeckt  Ein Verweis, ein Knopf oder ein Text liegt immer unter etwas, das am Fenster klebt
+    durch     Schrift schwebt über der Seite und hat keinen eigenen Grund: Der Text darunter scheint durch
     quer      Die Seite lässt sich zur Seite schieben, weil etwas über den Rand ragt
     kontrast  Schrift, die sich kaum von ihrem Grund abhebt (unter 3 zu 1)
     hell      Die Seite wird dunkel, und eine Fläche über die ganze Breite bleibt hell
@@ -54,7 +55,7 @@ START_S, FRIST_S = 20, 15  # so lange darf der Browser zum Starten brauchen, und
 # Rechners etwas, wirft Firefox eine Verbindung weg, auf der fünf Sekunden nichts lief, und der Auftrag ging ins Leere
 # (Welle S123, Kit-BL-782).
 FRAGE_S = 2
-ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "quer", "kontrast", "hell", "sprung")
+ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "durch", "quer", "kontrast", "hell", "sprung")
 LEISTE, KONTRAST = 0.2, 3
 VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">'
 TYPEN = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -403,9 +404,15 @@ class _Sammlung:
         if a.get("hell"):
             self.war_hell |= a["hell"]["seite"] > 0.5
             self.dunkel += [(hier, a["hell"]["grund"], f) for f in a["hell"]["teile"]]
+        for v in a.get("durch", ()):  # Welle S124 (Kit-BL-785)
+            b = Befund("durch", "", **hier, wahl=v["wahl"], name=v["name"], mehr=v)
+            was = f"„{v['name']}“ ({v['wahl']})" if v["einzeln"] else v["wahl"]
+            b.satz = (f"{b.wo}: {was} schwebt über der Seite und hat keinen eigenen Grund: Beim Rollen scheint ihr "
+                      "Text durch die Schrift")
+            self.dazu(v["wahl"], b)
         if druck:
             return  # was ein Knopf öffnet, darf etwas anderes verdecken
-        for v in a.get("verdeckt", ()):
+        for v in (*a.get("verdeckt", ()), *a.get("ende", ())):  # ende: Welle S124 (Kit-BL-788)
             b = Befund("verdeckt", "", **hier, wahl=v["wahl"], name=v["name"], mehr=v)
             b.satz = f"{b.wo}: „{v['name']}“ ({v['wahl']}) liegt immer unter {v['decke']}, auch wenn man rollt"
             self.dazu(v["wahl"], b)
@@ -482,14 +489,16 @@ def schau(blick, seite, speicher=None):
                         davor[breite].setdefault((e["art"], e["ziel"]), e)
                 return a
             erst = hin(messen=(*immer, "verdeckt") + ("leiste",) * (breite == HANDY)
-                       + ("spruenge",) * (breite in (HANDY, PC) and schema == "light"))
+                       + ("spruenge",) * (breite in (HANDY, PC) and schema == "light")
+                       + ("ende", "durch") * (schema == "light"))
             if not erst["handy"]:
                 s.dazu("klein", Befund("klein", f"Handy: Der Seite fehlt {VIEWPORT}, und ein Handy zeigt sie winzig"))
             schon = {k["wahl"] for k in erst["knoepfe"]}
             klebt = {x["decke"] for x in (*erst.get("verdeckt", ()), *erst.get("spruenge", ()))}
             klebt |= {erst["leiste"]["wahl"]} if erst.get("leiste") else set()
             for k in erst["knoepfe"]:
-                a = hin([k["wahl"]], k["name"], noch=klebt)
+                a = hin([k["wahl"]], k["name"], noch=klebt,
+                        messen=immer + ("durch",) * (breite == HANDY and schema == "light"))
                 s.schliessbar |= {x for x, da_ in a.get("noch", {}).items() if not da_}
                 for neu in [x for x in a.get("knoepfe", ()) if x["wahl"] not in schon][:4] if schema == "light" else ():
                     hin([k["wahl"], neu["wahl"]], f"{k['name']}“ und „{neu['name']}")

@@ -2075,6 +2075,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Kommt ein Knopf erst beim Rollen, etwa „Nach oben“, scheitert der Plan nicht mehr daran** (`BL-786`, `BL-787`;
+  Skizze H, Welle S124). In den Tests stand jede Seite immer ganz oben, und der Plan hielt nach einer Viertelstunde an,
+  obwohl der Code stimmte. Jetzt rollt der Test wie du, und das Modell weiß, dass er die ganze Seite lädt.
+- **Schwebt etwas über der Seite, scheint ihr Text nicht mehr durch** (`BL-785`; Skizze H, Welle S124). Hat ein Menü oder
+  ein Knopf keinen eigenen Grund, ist beim Rollen beides nicht zu lesen; das Kit sieht es im Browser und behebt es.
+- **Liegt am Ende der Seite ein Knopf auf der letzten Zeile, sieht es das Kit auch, wenn er erst beim Rollen kommt**
+  (`BL-788`; Skizze H, Welle S124).
+- **Nach einem Fix sagt dir der Berater, wie du ihn dir ansiehst** (`BL-784`; Skizze H, Welle S124): mit dem Befehl und der
+  Adresse deiner letzten Handabnahme. Vorher nannte er nur, was behoben ist.
+- **Ist eine Kaskade fertig, fragt der Berater nicht mehr, ob er sie abschließen soll** (`BL-783`; Skizze H, Welle S124).
 - **Meldest du, dass am Programm etwas nicht stimmt, hat Frank den Test dazu oft schon** (`BL-780`; Skizze H, Welle
   S123). Sieht das Kit den Fehler selbst, etwa dass am PC das Menü fehlt, behebt Frank ihn ohne Kaskade mit genau diesem
   Test. Vorher sollte das Modell dafür einen eigenen schreiben, und wie eine Seite aussieht, weiß es nicht. Das gilt in

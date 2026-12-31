@@ -56,7 +56,8 @@ Module, dann die Ereignisse:
 Felder, Tasten und Zeit (Welle S105, Kit-BL-715). Ein Ereignis mit einer Angabe tut, was der Mensch tut: ("#zahl",
 "input", "25") schreibt in ein Feld, wählt einen Eintrag einer Auswahl oder kreuzt an (True, False), ("body", "keydown",
 "ArrowLeft") drückt eine Taste, und ein Klick schickt ein Formular ab, sofern der Knopf nicht gesperrt ist. Die Uhr
-steht, bis warte(ms) sie vorstellt:
+steht, bis warte(ms) sie vorstellt; rolle(400) rollt die Seite 400 Pixel nach unten, und lauf.gerollt ist, wo sie am
+Ende steht (Welle S124, Kit-BL-786):
 
     def test_raten():
         lauf = im_seite("src/index.html", ereignisse=[("#zahl", "input", "25"), ("#raten", "click"), warte(1000)])
@@ -269,11 +270,12 @@ class Lauf:
     # fehlen sie weiter: Dort zählen Tests, was der Mensch sieht
     rahmen: dict = field(default_factory=dict)
     skripte: list = field(default_factory=list)
+    gerollt: int = 0  # wie weit die Seite am Ende gerollt ist, 0 ist ganz oben (Welle S124, Kit-BL-786)
 
     def __getattr__(self, name):
         """Welle S106 (Kit-BL-726): Der Testschreiber riet lauf.ergebnis, und erst eine Runde später hieß es wert."""
         raise AttributeError(f"Lauf kennt {name} nicht. Es gibt wert (das Ergebnis der Funktion), text(…), finde(…), "
-                             "alle(…), sichtbar(…), dom, aufrufe, konsole, speicher, fokus und titel")
+                             "alle(…), sichtbar(…), dom, aufrufe, konsole, speicher, fokus, titel und gerollt")
 
     def _alles(self):
         """Jedes Element der Seite mit seinem Weg und ob es im body steht, in der Folge der Seite; die Skripte aus dem
@@ -390,13 +392,20 @@ def warte(ms):
     return ("", "warte", ms)
 
 
+def rolle(pixel, wo="window"):
+    """In ereignisse: Die Seite (oder mit wo="#liste" ein Element mit eigenem Balken) steht danach so viele Pixel unter
+    ihrem Anfang, 0 ist ganz oben; wer auf scroll hört, erfährt es (Welle S124, Kit-BL-786). Höhen gibt es hier nicht:
+    Die Seite rollt so weit, wie der Test sagt."""
+    return (wo, "scroll", pixel)
+
+
 def _ereignisse(liste):
     """Die Ereignisse, wie Node sie bekommt; was keins ist, liegt am Test."""
     fertig = []
     for e in [liste] if isinstance(liste, tuple) and liste and isinstance(liste[0], str) else liste:
         if not isinstance(e, (list, tuple)) or len(e) not in (2, 3) or not all(isinstance(t, str) for t in e[:2]):
             raise BrueckenFehler(f"das ist kein Ereignis: {e!r}. Eins ist (Selektor, Art), etwa (\"#los\", \"click\"), "
-                                 "oder mit Angabe (\"#zahl\", \"input\", \"25\") oder warte(1000)")
+                                 "oder mit Angabe (\"#zahl\", \"input\", \"25\") oder warte(1000) oder rolle(400)")
         fertig.append(list(e))
     return fertig
 
@@ -628,7 +637,7 @@ def _ergebnis(antwort, leser):
                 antwort.get("konsole", []), antwort.get("speicher", {}), _baum(antwort.get("fokus", {})),
                 antwort.get("zuhoerer", []), antwort.get("nur_browser", []), antwort.get("titel", ""),
                 [*leser.stile, *leser.module], antwort.get("zwischen", {}), html,
-                [Knoten({k: v for k, v in s.items() if v}) for s in leser.skripte])
+                [Knoten({k: v for k, v in s.items() if v}) for s in leser.skripte], antwort.get("gerollt", 0))
 
 
 def im_dom(modul, funktion, *argumente, seite=None, ereignisse=(), uhr=None, speicher=None, antworten=(), dunkel=None,

@@ -933,7 +933,8 @@ was dastehen muss.
   team/werkbank/werkbank.py absturzprobe` nennt „im Browser … Ansichten“. Danach darf kein `firefox.exe` ohne Fenster
   übrig sein und unter `%TEMP%` kein Ordner `browserblick-*`. Edge ist unter Windows immer da, der Blick nutzt ihn nicht;
   fehlt Firefox dort oft, lohnt sich das. Dazu S123 (`BL-779` bis `BL-782`): `test_bl779_bl782_…` fährt mit; die Zeilen `Probe: …` tragen
-  „…“ und müssen in `plans/frankfix.md` Zeichen für Zeichen ankommen.
+  „…“ und müssen in `plans/frankfix.md` Zeichen für Zeichen ankommen. Dazu S124 (`BL-785`, `BL-788`): Der Blick rollt die
+  Seite jetzt auch, das messen dieselben Tests.
 
 ## Nach dem Lauf
 

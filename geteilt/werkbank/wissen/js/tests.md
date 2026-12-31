@@ -3,9 +3,8 @@
 ## Regel
 
 - Die Tests liegen unter `tests/` und sind pytest; den Code rufen sie über die Brücke zu Node. `rufe(modul,
-  funktion, *argumente)` lädt das Modul in einem eigenen Lauf von Node, ruft die exportierte Funktion und liefert ihr
-  Ergebnis als Python-Wert (Listen, dicts, None …). Wirft sie, kommt `JsFehler` mit
-  `name` und `nachricht`.
+  funktion, *argumente)` lädt das Modul, ruft die exportierte Funktion und liefert ihr Ergebnis als Python-Wert.
+  Wirft sie, kommt `JsFehler` mit `name` und `nachricht`.
 - Code am DOM: `im_dom(modul, funktion, *argumente, seite="src/index.html", ereignisse=[(selektor, art)])`. Der body
   der Seite steht da, ohne ihre Module; `DOKUMENT` ist das Dokument, `selektor("#brett")` ein Element der Seite,
   `merker(name)` eine Funktion, die ihre Aufrufe merkt (`lauf.aufrufe`). Ohne `seite` baut der Test selbst eins:
@@ -16,9 +15,10 @@
 - Die ganze Seite: `im_seite("src/index.html", ereignisse=[…])` baut ihren body, lädt ihre Module wie der Browser
   und schickt dann die Ereignisse. Nur so ist `src/main.js` zu prüfen.
 - Was der Mensch tut: `("#zahl", "input", "25")` schreibt, wählt aus oder kreuzt an (`True`),
-  `("body", "keydown", "ArrowLeft")` drückt eine Taste, `warte(1000)` stellt die Uhr vor, die sonst steht. Beide
-  nehmen `uhr="2026-12-28T10:00"`, `speicher={…}` und `antworten=[False]` (`confirm`).
-- Jeder Aufruf ist ein neuer Lauf: Nichts bleibt vom letzten.
+  `("body", "keydown", "ArrowLeft")` drückt eine Taste, `warte(1000)` stellt die Uhr vor,
+  `rolle(400)` rollt die Seite, und `lauf.gerollt` ist, wo sie dann steht. Beide nehmen `uhr="2026-12-28T10:00"`,
+  `speicher={…}` und `antworten=[False]` (`confirm`).
+- Jeder Aufruf ist ein neuer Lauf, nichts bleibt.
 - Nur den Stil liest der Test als Text.
 - Ein Test, ein Fall; der Name sagt ihn.
 - Braucht ein Test einen Zustand mitten im Ablauf, gibt er ihn `starte` als letztes Argument mit (Karte `geruest`):

@@ -19,6 +19,12 @@ GEPRÜFT
     (4) In einem Projekt wird daraus ein Fund mit einem Test, der mit dem Fehler rot ist und mit dem Fix, den der Fund
         nennt, grün: im Plan an der Stufe des Stils, bei Harry und nach einem Frank-Fix.
     (5) Ohne Firefox, oder wenn er nicht antwortet, hält nichts an, und der Satz sagt, dass niemand hinsah.
+
+WELLE S124 (Kit-BL-785)
+    An einer Kopie von `Feld Q` plante das Modell einen Knopf unten rechts, der erst beim Rollen kommt, mit
+    background: none, wie ihn die Knöpfe in der Leiste haben. Über dem Text der Seite war er nicht zu lesen, und der
+    Blick nannte die Seite gut. Seither rollt er und sieht nach, ob der Text der Seite durch etwas scheint (durch), und
+    ob ein Knopf, der erst beim Rollen kommt, am Ende der Seite die letzte Zeile verdeckt (Kit-BL-788).
 """
 import http.server
 import json
@@ -234,6 +240,48 @@ GUTE |= {
 }
 
 
+# Welle S124 (Kit-BL-785): was über der Seite schwebt und trotzdem zu lesen ist, oder gar nicht gelesen werden will
+KOPF = '<header class="kopf"><b>Backstube Korn</b></header>'
+FEST = ".kopf { position: fixed; top: 0; left: 0; right: 0; padding: 16px; %s } main { padding-top: 64px } "
+HOCH = "#hoch { position: fixed; right: 16px; bottom: 16px; padding: 8px; border: 1px solid #888; color: #222; %s } "
+KNOPF = ('<button id="hoch" type="button" hidden>Nach oben</button><script>const k = document.getElementById("hoch"); '
+         'addEventListener("scroll", () => { k.hidden = scrollY < 100; }); k.onclick = () => scrollTo(0, 0);</script>')
+LANG = f"<main><h1>Guten Morgen</h1>{TEILE}</main>"
+GUTE |= {
+    "Knopf nach oben mit Grund": _eine(HOCH % "background: #fff", LANG + KNOPF),
+    "Knopf, dessen Grund ein eigenes Element malt": _eine(
+        HOCH % "background: none" + "#hoch i { position: absolute; inset: 0; background: #fff; pointer-events: none; z-index: "
+        "-1 }", LANG + KNOPF.replace("Nach oben", "<i></i>Nach oben")),
+    "Leiste, die beim Rollen einen Grund bekommt": _eine(
+        FEST % "" + ".kopf.voll { background: #fff }", KOPF + LANG + "<script>addEventListener('scroll', () => "
+        "document.querySelector('.kopf').classList.toggle('voll', scrollY > 8));</script>"),
+    "Leiste aus Milchglas": _eine(FEST % "background: rgba(255, 255, 255, .2); backdrop-filter: blur(8px)", KOPF + LANG),
+    "Leiste mit Verlauf": _eine(FEST % "background: linear-gradient(#fff 70%, transparent)", KOPF + LANG),
+    "Leiste, die ihren Grund im Vorspann hat": _eine(
+        FEST % "" + ".kopf::before { content: ''; position: absolute; inset: 0; background: #fff; z-index: -1 }", KOPF + LANG),
+    "Leiste, die sich mit Absicht mischt": _eine(FEST % "mix-blend-mode: difference; color: #fff", KOPF + LANG),
+    "Wasserzeichen": _eine(".w { position: fixed; top: 40%; left: 10%; font-size: 4rem; opacity: .08; pointer-events: none }",
+                           '<div class="w">Entwurf</div>' + LANG),
+    "Der Inhalt schiebt sich über den Kopf": _eine(
+        ".held { position: sticky; top: 0; padding: 48px 16px; z-index: 0 } main { position: relative; z-index: 1; background: "
+        "#fff }", '<div class="held"><h1>Korn</h1><p>Brot aus Roggen, jeden Tag.</p></div>' + LANG.replace("h1>", "h2>")),
+    "Der Fuß liegt darunter und wird aufgedeckt": _eine(
+        "main { background: #fff; position: relative; margin-bottom: 96px; z-index: 1 } footer { position: fixed; bottom: 0; "
+        "left: 0; right: 0; height: 96px }", LANG + "<footer>Korn, Musterweg 1</footer>"),
+    "Unter der letzten Zeile bleibt Platz für den Knopf": _eine(
+        HOCH % "background: #fff" + "body { padding-bottom: 72px } footer { text-align: right; padding: 0 32px 32px }",
+        LANG + '<footer><a href="impressum.html">Impressum</a></footer>' + KNOPF),
+    "Ein Hinweis, der beim Rollen kommt und sich schließen lässt": _eine(
+        "#hoch { position: fixed; left: 0; right: 0; bottom: 0; background: #eee; color: #222; padding: 24px }",
+        LANG + '<footer><a href="impressum.html">Impressum</a></footer>' + KNOPF.replace(
+            '<button id="hoch" type="button" hidden>Nach oben</button>',
+            '<div id="hoch" hidden>Heute geschlossen <button type="button">Gut</button></div>')),
+    "Punkte über einer Zeichenfläche": _eine(
+        "#s { position: fixed; top: 8px; left: 8px } canvas { display: block; width: 100%; height: 1600px }",
+        '<div id="s">Punkte 12</div><canvas></canvas><p>Mit den Pfeilen steuern.</p>'),
+}
+
+
 @pytest.mark.parametrize("name", GUTE)
 def test_an_einer_guten_seite_meldet_er_nichts(sieh, name):
     assert sieh(GUTE[name]) == []
@@ -262,6 +310,24 @@ FEHLER = {
     "verdeckt": ([_stil("position: sticky;", "position: fixed; left: 0; right: 0;"),
                   _stil("main { padding: 16px; }", "main { padding: 0; } h1 { margin: 0 0 60px; font-size: 1rem; }")],
                  "Handy: „Guten Morgen“ (h1) liegt immer unter .leiste, auch wenn man rollt"),
+    "verdeckt-ende": ([("index.html", "<script type", '<footer><a href="impressum.html">Impressum</a></footer>'
+                        + KNOPF.replace("<script>", "<script type='module'>") + "<script type"),
+                       _stil("main { padding: 16px; }", "main { padding: 16px; } footer { text-align: right; padding: 0 32px 32px; } "
+                             + HOCH % "background: var(--grund); color: var(--schrift); width: 200px; height: 48px")],
+                      "Handy: „Impressum“ (footer > a) liegt immer unter #hoch, auch wenn man rollt"),
+    "durch": ([_stil("top: 0; background: var(--grund);", "top: 0;")],
+              "Handy: .leiste schwebt über der Seite und hat keinen eigenen Grund: Beim Rollen scheint ihr Text durch "
+              "die Schrift"),
+    # wie im Feld: Der Knopf kommt erst beim Rollen
+    "durch-knopf": ([("index.html", "<script type", KNOPF.replace("<script>", "<script type='module'>") + "<script type"),
+                     _stil("main { padding: 16px; }", "main { padding: 16px; } " + HOCH % "background: none")],
+                    "Handy: „Nach oben“ (#hoch) schwebt über der Seite und hat keinen eigenen Grund"),
+    # die Leiste hat einen Grund, das Menü, das unter ihr aufgeht, keinen
+    "durch-menue": ([_stil("flex-direction: column; width: 100%; }", "flex-direction: column; position: absolute; top: "
+                           "100%; left: 0; right: 0; padding: 16px; }"),
+                     _stil("flex-direction: row; width: auto; }", "flex-direction: row; position: static; }"),
+                     _stil("scroll-padding-top: 90px", "scroll-padding-top: 200px")],
+                    "Handy, nach „Menü“: #links schwebt über der Seite und hat keinen eigenen Grund"),
     "quer": ([_stil("main { padding: 16px; }", "main { padding: 16px; } h1 { width: 500px; }")],
              "Handy: Die Seite lässt sich um 156 Pixel zur Seite schieben; über den Rand ragt „Guten Morgen“ (h1)"),
     "kontrast": ([_stil("main { padding: 16px; }", "main { padding: 16px; } h1 { color: #bbb; }"),
@@ -448,6 +514,11 @@ RAT = {
                [_stil("position: sticky;", "position: static;")]),
     "verdeckt": ("index.html: „Guten Morgen“ liegt unter .leiste", ["src/stil/style.css", "src/index.html"],
                  "position: sticky statt fixed", [_stil("position: fixed; left: 0; right: 0;", "position: sticky;")]),
+    "verdeckt-ende": ("index.html: „Impressum“ liegt unter #hoch", ["src/stil/style.css", "src/index.html"],
+                      "unten so viel frei (padding-bottom)", [_stil("body { margin: 0;", "body { margin: 0; padding-bottom: 66px;")]),
+    "durch": ("index.html: Der Text der Seite scheint durch .leiste", ["src/stil/style.css", "src/index.html"],
+              "die Variable, die auch body nimmt", [_stil("position: sticky; top: 0;", "position: sticky; top: 0; "
+                                                         "background: var(--grund);")]),
     "quer": ("index.html: Auf dem Handy ragt „Guten Morgen“ über den Rand", ["src/stil/style.css", "src/index.html"],
              "(max-width: 100%)", [_stil("width: 500px;", "max-width: 100%;")]),
     "kontrast": ("index.html: „Guten Morgen“ ist kaum zu lesen", ["src/stil/style.css", "src/index.html"],
@@ -497,8 +568,9 @@ def test_der_fund_sagt_wie_und_sein_test_wird_damit_gruen(tmp_path, monkeypatch,
     funde, satz = blickprobe.probe(schlecht, ["src/index.html"], {"src/index.html": ["src/main.js"]})
     p, = [seitenprobe.Panne(a, seite, was=was, dateien=wo) for a, seite, was, wo in funde]
     f = seitenprobe.fund(p)
-    assert (p.art, seitenprobe.titel(p), p.dateien) == (art, titel, dateien) and satz.startswith("im Browser "), satz
-    assert f["titel"] == titel and f["Schweregrad"] == seitenprobe.ARTEN[art] and rat in f["Erwartung"][0], f
+    assert (p.art, seitenprobe.titel(p), p.dateien) == (art.split("-")[0], titel, dateien), p
+    assert satz.startswith("im Browser "), satz
+    assert f["titel"] == titel and f["Schweregrad"] == seitenprobe.ARTEN[p.art] and rat in f["Erwartung"][0], f
     assert "src/index.html im Browser öffnen, so breit wie " in f["Reproschritte"][0] and f["Realität"][0].endswith(".")
     test = seitenprobe.reproducer(p, "HM-7")
     assert test.startswith('"""Reproducer zu HM-7, geschrieben von der Seitenprobe des Kits (Kit-BL-777): ')

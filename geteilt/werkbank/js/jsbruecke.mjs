@@ -24,6 +24,8 @@
 // Was die Seite verließe, druckte oder abspielte, steht in der Konsole ("location: zwei.html", "print", "play: ton.mp3").
 // Was nur ein echter Browser kann, etwa auf canvas zeichnen, nimmt alles an und tut nichts; "nur_browser" nennt es. Ins
 // Netz geht hier nichts: fetch liest die Dateien neben der Seite, und eine fremde Adresse ist nicht zu erreichen.
+// Seit Welle S124 (Kit-BL-786) rollt die Seite: "scroll" mit einer Zahl stellt sie dorthin, scrollTo und ihre
+// Verwandten bewegen sie, und "gerollt" in der Antwort ist, wo sie am Ende steht. Höhen gibt es hier nicht.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -214,8 +216,6 @@ class Element {
     this.zuhoerer = new Map();
     this.style = stilVon(this);
     if (this.tagName === "TEMPLATE") this.content = new Fragment("", dokument);
-    this.scrollTop = 0;
-    this.scrollLeft = 0;
     const element = this;
     this.dataset = new Proxy({}, {
       get(_, name) { return typeof name === "string" ? element.attribute.get(`data-${zuBindestrich(name)}`) : undefined; },
@@ -633,8 +633,35 @@ for (const n of ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "clie
   "clientLeft", "scrollWidth", "scrollHeight"]) {
   Object.defineProperty(Element.prototype, n, { get: () => 0, set(w) { eigen(this, n, w); }, configurable: true });
 }
-for (const n of ["scrollIntoView", "scrollTo", "scrollBy", "scroll", "setPointerCapture", "releasePointerCapture",
-  "hasPointerCapture", "showPopover", "hidePopover", "togglePopover", "normalize"]) Element.prototype[n] = () => {};
+for (const n of ["setPointerCapture", "releasePointerCapture", "hasPointerCapture", "showPopover", "hidePopover",
+  "togglePopover", "normalize"]) Element.prototype[n] = () => {};
+
+// Welle S124 (Kit-BL-786): Rollen. Bis dahin stand scrollY fest auf 0, und kein Test sah einen Knopf, der erst beim
+// Rollen kommt. Die Seite rollt an html, wie im Browser; nach dem Handgriff meldet ruhe() das Ereignis einmal.
+const gerollt = new Set(), weiten = new WeakMap();
+const wieWeit = (ding) => weiten.get(ding) || [0, 0];  // wie weit es gerollt ist: von links, von oben
+function rolle(ding, x, y) {
+  const alt = wieWeit(ding);
+  const neu = [x, y].map((w, i) => (w === undefined || w === null ? alt[i] : Math.max(0, Number(w) || 0)));
+  if (neu.every((w, i) => w === alt[i])) return;
+  weiten.set(ding, neu);
+  gerollt.add(ding);
+}
+function wohin(ding, [x, y], dazu = false) {  // scrollTo(x, y) oder scrollTo({ top, left, behavior })
+  const ziel = x && typeof x === "object" ? [x.left, x.top] : [x, y];
+  rolle(ding, ...ziel.map((w, i) => (w === undefined || w === null || !dazu ? w : wieWeit(ding)[i] + (Number(w) || 0))));
+}
+for (const [n, i] of [["scrollLeft", 0], ["scrollTop", 1]]) {
+  Object.defineProperty(Element.prototype, n, { configurable: true, get() { return wieWeit(this)[i]; },
+    set(w) { rolle(this, ...(i ? [null, w] : [w, null])); } });
+}
+for (const n of ["scrollTo", "scroll"]) Element.prototype[n] = function rollt(...a) { wohin(this, a); };
+Element.prototype.scrollBy = function rolltWeiter(...a) { wohin(this, a, true); };
+// Wo ein Element liegt, weiß hier niemand; nur html und body beginnen oben
+Element.prototype.scrollIntoView = function zeigt(wie) {
+  const html = this.ownerDocument?.documentElement;
+  if ([html, this.ownerDocument?.body].includes(this) && wie !== false && wie?.block !== "end") rolle(html, null, 0);
+};
 
 for (const [liste, lesen, schreiben] of [
   [TEXTE, (e, a) => e.getAttribute(a) ?? "", (e, a, w) => e.setAttribute(a, w)],
@@ -843,6 +870,9 @@ class Adresse {
   constructor(anfang) { this.url = new URL(anfang, "http://localhost/"); }
   assign(ziel) {
     const neu = new URL(ziel, this.url), alt = this.url;
+    if (/#(?:top)?$/i.test(neu.href) && neu.href.split("#")[0] === alt.href.split("#")[0]) {  // "#" springt nach oben
+      rolle(globalThis.document.documentElement, null, 0);
+    }
     if (neu.hash === alt.hash || neu.href.split("#")[0] !== alt.href.split("#")[0]) {
       if (ziel !== "#" && neu.href !== alt.href) konsole.push(`location: ${ziel}`);
       return;
@@ -959,13 +989,16 @@ function wieImBrowser(dokument, adresse, titel) {
   const fehlt = ["serviceWorker", "mediaDevices", "geolocation", "wakeLock", "permissions", "storage", "bluetooth", "usb"];
   welt("navigator", new Proxy(nav, { get: (o, n) => (n in o || !fehlt.includes(n) ? o[n] : schluckt(`navigator.${n}`)) }));
   for (const n of ["self", "top", "parent", "frames"]) welt(n, globalThis);
-  for (const [n, w] of Object.entries({ innerWidth: 1280, innerHeight: 800, outerWidth: 1280, outerHeight: 800, scrollX: 0,
-    scrollY: 0, pageXOffset: 0, pageYOffset: 0, devicePixelRatio: 1, screenX: 0, screenY: 0, isSecureContext: true })) welt(n, w);
+  for (const [n, w] of Object.entries({ innerWidth: 1280, innerHeight: 800, outerWidth: 1280, outerHeight: 800,
+    devicePixelRatio: 1, screenX: 0, screenY: 0, isSecureContext: true })) welt(n, w);
+  const html = dokument.documentElement;
+  for (const [n, i] of [["scrollX", 0], ["pageXOffset", 0], ["scrollY", 1], ["pageYOffset", 1]]) {
+    Object.defineProperty(globalThis, n, { get: () => wieWeit(html)[i], set(w) { welt(n, w); }, configurable: true });
+  }
+  for (const n of ["scrollTo", "scroll", "scrollBy"]) welt(n, (...a) => html[n](...a));
   welt("screen", { width: 1280, height: 800, availWidth: 1280, availHeight: 800, colorDepth: 24,
     orientation: { type: "landscape-primary", angle: 0, addEventListener() {}, lock: async () => {} } });
-  for (const n of ["scrollTo", "scrollBy", "scroll", "close", "stop", "focus", "blur", "moveTo", "resizeTo", "reportError"]) {
-    welt(n, () => {});
-  }
+  for (const n of ["close", "stop", "focus", "blur", "moveTo", "resizeTo", "reportError"]) welt(n, () => {});
   welt("print", () => { konsole.push("print"); });
   welt("open", (ziel = "") => { konsole.push(`open: ${ziel}`); return null; });
   welt("getComputedStyle", (e) => { nurBrowser.add("getComputedStyle"); return e.style; });
@@ -981,6 +1014,20 @@ process.on("unhandledRejection", (grund) => spaet.push(grund));
 async function ruhe() {
   await new Promise((weiter) => { kurz(weiter); });
   if (spaet.length) throw spaet.shift();
+  // Was der Code gerollt hat, meldet der Browser danach; eine Seite, die im Zuhörer immer weiter rollt, endet hier
+  for (let n = 0; gerollt.size && n < 100; n += 1) {
+    const [ding] = gerollt;
+    gerollt.delete(ding);
+    melde(ding);
+    await new Promise((weiter) => { kurz(weiter); });
+    if (spaet.length) throw spaet.shift();
+  }
+  gerollt.clear();
+}
+// Rollt die Seite, erfährt es das Dokument und dann das Fenster; ein Element erfährt es nur selbst
+function melde(ding) {
+  const seite = ding.ownerDocument.documentElement === ding;
+  (seite ? ding.ownerDocument : ding).dispatchEvent(new Ereignis("scroll", { bubbles: seite }));
 }
 
 // Welle S105 (Kit-BL-715): Die Zeit steht, bis der Test sie vorstellt. Vorher lief setInterval in echt, der Lauf endete
@@ -1047,6 +1094,16 @@ async function handle(dokument, uhr, [wahl, art, angabe]) {
   // Wer das Formular selbst anklickt, meint seinen Knopf: Der hat oft keine id (Welle S106, Kit-BL-730)
   if (art === "click" && e.tagName === "FORM") e = e.knopf() || e;
   const mehr = angabe && typeof angabe === "object" ? angabe : {};
+  if (art === "scroll" && angabe !== undefined && angabe !== null) {  // der Mensch rollt, Kit-BL-786
+    const seite = [fenster, dokument, dokument.documentElement, dokument.body].includes(e);
+    const ding = seite ? dokument.documentElement : e;
+    if (angabe === mehr) rolle(ding, mehr.x ?? mehr.left ?? mehr.scrollX, mehr.y ?? mehr.top ?? mehr.scrollY);
+    else rolle(ding, null, angabe);
+    gerollt.delete(ding);
+    melde(ding);
+    await ruhe();
+    return;
+  }
   if ((art === "input" || art === "change") && angabe !== undefined && angabe !== mehr) e.schreibe(angabe);
   else if (e.nodeType === 1 && (art === "click" || art === "dblclick")) {
     for (let i = 0; i < (art === "click" ? 1 : 2); i += 1) {
@@ -1196,7 +1253,7 @@ async function lauf() {
       const fokus = dokument.activeElement === dokument.body ? {} : baum(dokument.activeElement, true);
       Object.assign(antwort, { dom: baum(dokument.body, true), kopf: baum(dokument.head, true),
         html: baum(dokument.documentElement, false, true), aufrufe, speicher: Object.fromEntries(speicher.alles),
-        fokus, zuhoerer, titel: String(dokument.title), zwischen });
+        fokus, zuhoerer, titel: String(dokument.title), zwischen, gerollt: dokument.documentElement.scrollTop });
     }
     antworte(antwort);
   } catch (e) {

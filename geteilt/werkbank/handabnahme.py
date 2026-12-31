@@ -503,6 +503,26 @@ def lage(wurzel, n=None):
             "lm_aus": lm_aus(wurzel, n) if b == "B" and lmzeiten.programm_nutzt_modell(wurzel) else []}
 
 
+_ADRESSE = re.compile(r"https?://(?:localhost|127\.0\.0\.1)(?::\d+)?(?:/[\w./?=&%-]*)?")
+
+
+def ansehen(wurzel):
+    """Womit der Mensch das Programm bei seiner letzten Handabnahme gestartet hat, als Satz für den Berater (Welle S124,
+    Kit-BL-784): der erste Befehl unter „## Schritte“ und die Adresse, die dort steht. "" ohne einen Befehl. Nach einem
+    Frank-Fix nannte der Berater nur Commits; ansehen konnte es sich nur, wer den Befehl noch wusste."""
+    for n in sorted(geschlossene(wurzel), reverse=True):
+        text = _lesen(Path(wurzel) / datei(n))
+        befehle = [z for block in schritte(text) for z in block]
+        if not befehle:
+            continue
+        adresse = _ADRESSE.search(_unter_schritte(text))
+        return (f"Sag ihm dazu, wie er es sich ansieht. Bei seiner letzten Handabnahme ({datei(n)}) startete er im "
+                f"Terminal des Projekts: {befehle[0]}"
+                + (f" und öffnete {adresse.group(0)} im Browser; ist die Seite dort noch offen, lädt er sie nur neu"
+                   if adresse else "") + ".")
+    return ""
+
+
 def umfang(h):
     """„Kaskade 7“ oder „Kaskade 1 bis 7“ für die Kaskaden, die h umfasst."""
     k = h["umfasst"] or [h["n"]]
@@ -522,9 +542,10 @@ def zeile(h):
             + (f" {pruefsatz(fehler)}" if fehler else ""))
 
 
-def schritt(h, vor=None):
+def schritt(h, vor=None, leer=False):
     """Schritt 5 für stand: die Handabnahme nach Kaskade h["n"]. Mit vor (die Nummer der nächsten Kaskade, die schon
-    begonnen, aber noch keine Stufe gebaut hat) wartet diese auf sie."""
+    begonnen, aber noch keine Stufe gebaut hat) wartet diese auf sie. Mit leer (der Arbeitsbaum ist leer) ist alles
+    davor committet (Welle S124, Kit-BL-783)."""
     n = h["n"]
     if vor:
         anfang = (f"Schritt 5 von Kaskade {n} fehlt noch: die Handabnahme. Kaskade {vor} hat noch keine Stufe gebaut "
@@ -532,8 +553,10 @@ def schritt(h, vor=None):
                   "(Kit-BL-487). Was von ihr schon daliegt, bleibt liegen.")
     else:
         anfang = (f"Schritt 5: die Handabnahme nach Kaskade {n}. Der Mensch probiert aus, was gebaut ist, bevor die "
-                  "nächste Kaskade beginnt (Kit-BL-487). Doc, Fragen und .budget-ledger vorher committen, falls nicht "
-                  "committet; hast du ihm noch nicht vorgelegt, was Antwort 5 offen lässt, tust du das zuerst.")
+                  "nächste Kaskade beginnt (Kit-BL-487). "
+                  + ("Doc, Fragen und .budget-ledger sind committet; hast" if leer else
+                     "Doc, Fragen und .budget-ledger vorher committen, falls nicht committet; hast")
+                  + " du ihm noch nicht vorgelegt, was Antwort 5 offen lässt, tust du das zuerst.")
     return (anfang + f" Sie umfasst {umfang(h)}. Dann fährst du selbst werkbank.py handabnahme, wie stand, ohne "
             "Freigabe; dem Menschen gibst du diesen Befehl nicht (Kit-BL-491). Es legt "
             f"{h['datei']} an, macht aus deinen Schritten den Leitfaden, öffnet ihn dem Menschen und gibt dir die "

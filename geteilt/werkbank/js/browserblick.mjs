@@ -334,8 +334,28 @@ function messer(w, breite, hoehe) {
       if (!decke) continue;
       const r = decke.getBoundingClientRect();
       if (r.width * r.height > 0.5 * breite * hoehe) return [];  // ein Fenster darüber, das der Mensch erst schließt
-      raus.push({ wahl: wahl(e), name: name(e), decke: wahl(decke), hoch: Math.round(r.height) });
+      const unten = r.top > hoehe / 2;  // dann hilft nur Platz am Ende der Seite
+      raus.push({ wahl: wahl(e), name: name(e), decke: wahl(decke), unten, hoch: Math.ceil(unten ? hoehe - r.top : r.height) });
     }
+    return raus;
+  }
+
+  /** Wie verdeckt, am Ende der Seite und nach einem echten Rollen: Mancher Knopf kommt erst dann und legt sich dort auf
+   *  die letzte Zeile. Hier zählt nur, was beim Laden noch nicht da war und sich nicht selbst schließen lässt. */
+  async function ende() {
+    const klebt = () => [...d.body.querySelectorAll("*")].filter((e) => /fixed|sticky/.test(stil(e).position)
+      && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    const weit = d.documentElement.scrollHeight - hoehe;
+    if (weit <= 20) return [];
+    w.scrollTo(0, 0);
+    await bild(w);
+    const vorher = klebt();
+    w.scrollTo(0, weit);
+    await bild(w);
+    const neu = klebt().filter((e) => !vorher.includes(e) && (e.matches("a, button") || !e.querySelector("a, button")));
+    const raus = neu.length ? verdeckt().filter((v) => neu.map(wahl).includes(v.decke)) : [];
+    w.scrollTo(0, 0);
+    await bild(w);
     return raus;
   }
 
@@ -377,6 +397,96 @@ function messer(w, breite, hoehe) {
     }
     w.scrollTo(0, 0);
     return raus;
+  }
+
+  /** Wie viel ein Element von dem durchlässt, was hinter ihm liegt: 1 ohne Grund, 0 mit deckender Farbe, einem Bild, einem
+   *  Verlauf oder Milchglas; was sich mit Absicht mischt, zählt wie ein Grund. */
+  function durchlass(q) {
+    const st = stil(q);
+    if (st.backgroundImage !== "none" || st.backdropFilter !== "none" || st.mixBlendMode !== "normal"
+      || /^(img|video|canvas|svg|iframe|picture|object|embed)$/.test(q.localName)) return 0;
+    for (const teil of ["::before", "::after"]) {
+      const vor = stil(q, teil);
+      if (vor.content !== "none" && vor.content !== "normal" && /absolute|fixed/.test(vor.position)
+        && (farbe(vor.backgroundColor)[3] > 0 || vor.backgroundImage !== "none" || vor.backdropFilter !== "none")) return 0;
+    }
+    return 1 - farbe(st.backgroundColor)[3];
+  }
+
+  const schriftAn = (q, x, y) => [...q.childNodes].some((t) => {
+    if (t.nodeType !== 3 || !/[\p{L}\p{N}]/u.test(t.data)) return false;
+    const bereich = d.createRange();
+    bereich.selectNodeContents(t);
+    return [...bereich.getClientRects()].some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+  });
+
+  /** Ob an dieser Stelle unter s Schrift der Seite durchscheint: s liegt oben, und dazwischen deckt nichts. stumm: was in
+   *  s einen Grund hat und die Maus nicht sieht. */
+  function scheint(s, stumm, x, y) {
+    const stapel = d.elementsFromPoint(x, y);
+    if (!stapel.length || !s.contains(stapel[0]) || stumm.some((r) => x >= r.left && x <= r.right && y >= r.top
+      && y <= r.bottom)) return false;
+    let rest = 1;
+    for (const q of stapel) {
+      if (!s.contains(q) && !schwebt(q) && schriftAn(q, x, y)) return true;
+      rest *= durchlass(q);
+      if (rest <= 0.5) return false;
+    }
+    return false;
+  }
+
+  /** Schrift, die am Fenster klebt und keinen eigenen Grund hat, während der Text der Seite darunter durchrollt:
+   *  [{wahl, name, einzeln}], je Element am Fenster einmal, und genannt wird der größte Teil davon, der dort über der
+   *  Seite liegt. Nach jedem Stück kommt erst das Programm dran: Manchen Knopf zeigt es nur beim Rollen, und manche
+   *  Leiste bekommt ihren Grund erst dann. */
+  async function durch() {
+    const klebt = [...d.body.querySelectorAll("*")].filter((e) => /fixed|sticky/.test(stil(e).position)
+      && /\S/.test(e.textContent)).slice(0, 40);
+    const weit = d.documentElement.scrollHeight - hoehe;
+    const raus = new Map();
+    for (const teil of klebt.length && weit > 20 ? [0.04, 0.2, 0.37, 0.55, 0.73, 0.9, 1] : []) {
+      w.scrollTo(0, weit * teil);
+      await bild(w);
+      for (const s of klebt) {
+        if (raus.has(s) || !s.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const stumm = [...s.querySelectorAll("*")].slice(0, 60)
+          .filter((q) => stil(q).pointerEvents === "none" && durchlass(q) <= 0.5).map((q) => q.getBoundingClientRect());
+        const gang = d.createTreeWalker(s, w.NodeFilter.SHOW_TEXT);
+        let gefunden = null;
+        for (let t = gang.nextNode(), n = 0; t && n < 12; t = gang.nextNode()) {
+          const e = t.parentElement;
+          const zeichen = e.closest("a, button") ? /[^\s\p{P}]/u : /[\p{L}\p{N}]{2}/u;  // ein Pfeil auf einem Knopf zählt
+          if (!zeichen.test(t.data) || schwebt(e) !== s || e.closest("[aria-hidden=true]")
+            || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          let deckt = 1;
+          for (let a = e; a; a = a.parentElement) deckt *= +stil(a).opacity;
+          if (deckt < 0.5) continue;  // ein Wasserzeichen
+          n += 1;
+          const bereich = d.createRange();
+          bereich.selectNodeContents(t);
+          const k = [...bereich.getClientRects()].map((r) => kasten(e, r)).find(Boolean);
+          if (!k || k.o < 0 || k.u > hoehe) continue;
+          let hier = 0;
+          for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            for (const fy of [0.35, 0.65]) hier += scheint(s, stumm, k.l + (k.r - k.l) * fx, k.o + (k.u - k.o) * fy);
+          }
+          if (hier < 2) continue;
+          const [x, y] = [(k.l + k.r) / 2, (k.o + k.u) / 2];
+          for (gefunden = e; gefunden !== s; gefunden = gefunden.parentElement) {
+            const r = gefunden.parentElement.getBoundingClientRect();
+            if (x < r.left || x > r.right || y < r.top || y > r.bottom) break;
+          }
+          break;
+        }
+        if (gefunden) {
+          const teile = [...gefunden.querySelectorAll("*")].filter((q) => /\S/.test(q.textContent));
+          raus.set(s, { wahl: wahl(gefunden), name: name(gefunden), einzeln: teile.length < 2 });
+        }
+      }
+    }
+    w.scrollTo(0, 0);
+    await bild(w);
+    return [...raus.values()];
   }
 
   /** Der Grund unter einem Element an einer Stelle, wie der Mensch ihn sieht; null, wenn er sich nicht sicher sagen
@@ -478,16 +588,21 @@ function messer(w, breite, hoehe) {
     return Object.fromEntries(wahlen.map((x) => [x, d.querySelector(x)]).map(([x, e]) => [x, Boolean(e && zuSehen(e))]));
   }
 
-  return { erreichbar, knoepfe, quer, leiste, verdeckt, spruenge, kontraste, hell, noch };
+  return { erreichbar, knoepfe, quer, leiste, verdeckt, ende, spruenge, durch, kontraste, hell, noch };
+}
+
+/** Zwei Bilder: Was das Programm nach einem Rollen oder Klick ändert, steht dann da. */
+function bild(w) {
+  return new Promise((fertig) => {
+    w.requestAnimationFrame(() => w.requestAnimationFrame(fertig));
+    setTimeout(fertig, 120);
+  });
 }
 
 /** Wartet, bis die Seite steht: zwei Bilder, und keine Datei mehr, die gerade erst dazukam. */
 async function steht(w) {
   for (let i = 0, davor = -1; i < 20; i += 1) {
-    await new Promise((fertig) => {
-      w.requestAnimationFrame(() => w.requestAnimationFrame(fertig));
-      setTimeout(fertig, 120);
-    });
+    await bild(w);
     const jetzt = w.performance.getEntriesByType("resource").length;
     if (jetzt === davor || i > 0 && !jetzt) return;
     davor = jetzt;

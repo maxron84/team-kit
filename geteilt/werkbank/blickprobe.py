@@ -30,7 +30,7 @@ from pathlib import Path
 import jsteile
 import kitpfade
 
-ARTEN = {"browser": "kritisch", "klein": "hoch", "breite": "hoch", "leiste": "hoch", "verdeckt": "hoch",
+ARTEN = {"browser": "kritisch", "klein": "hoch", "breite": "hoch", "leiste": "hoch", "verdeckt": "hoch", "durch": "hoch",
          "kontrast": "hoch", "quer": "mittel", "hell": "mittel", "sprung": "mittel"}
 URSACHEN = ("start", "weg", "laden", "bedienen", "haengt", "tot")  # dann geht ein Menü deshalb nicht auf (seitenprobe)
 WO = {360: "auf dem Handy", 768: "auf dem Tablet", 1280: "am PC"}
@@ -143,6 +143,9 @@ def titel(p):
         satz = f"Auf dem Handy verdeckt {erster.wahl} dauernd einen großen Teil der Seite"
     elif p.art == "verdeckt":
         satz = f"{_namen(b.name for b in p.was)} {'liegen' if viele else 'liegt'} unter {erster.mehr['decke']}"
+    elif p.art == "durch":
+        satz = ("Der Text der Seite scheint durch "
+                + (_namen(b.name for b in p.was) if erster.mehr["einzeln"] else erster.wahl))
     elif p.art == "quer":
         wo = WO[erster.breite]
         satz = f"{wo[:1].upper()}{wo[1:]} ragt {_namen(b.name for b in p.was)} über den Rand"
@@ -187,11 +190,20 @@ def _zusage(p):
             "Was am Fenster klebt, ist dort höchstens ein Fünftel hoch, besser um die 60 Pixel: In der Leiste stehen nur "
             "der Name und die Knöpfe in einer Reihe, die Verweise öffnet ein Knopf. Braucht sie mehr, klebt sie auf dem "
             f"Handy nicht (position: static) und erst in @media (min-width: {erster.mehr['ab']}px)."]
+    if p.art == "verdeckt" and erster.mehr.get("unten"):  # Welle S124 (Kit-BL-788): padding-top hilft dort nichts
+        return "Auch die letzte Zeile lässt sich hervorrollen", [
+            f"Unter ihr bleibt Platz für {erster.mehr['decke']}: body hält in jeder Breite unten so viel frei (padding-bottom), "
+            f"hier mindestens {erster.mehr['hoch']} Pixel."]
     if p.art == "verdeckt":
         return "Nichts liegt unter der Leiste", [
             "Der Inhalt beginnt unter ihr: body hält in jeder Breite so viel frei, wie sie dort hoch ist (padding-top), hier "
             f"mindestens {erster.mehr['hoch']} Pixel. Oder {erster.mehr['decke']} bekommt position: sticky statt fixed (mit "
             "top: 0), und padding-top entfällt; dann passt es von selbst."]
+    if p.art == "durch":
+        wer = list(dict.fromkeys(b.wahl for b in p.was))
+        return "Was über der Seite schwebt, hat einen eigenen Grund", [
+            f"{blick().und(wer[:4])} {'bekommt' if len(wer) == 1 else 'bekommen'} im Stil einen deckenden Grund (background), "
+            "denselben wie die Seite: die Variable, die auch body nimmt, damit er im dunklen Design mit dunkel wird."]
     if p.art == "quer":
         return "Die Seite lässt sich nicht zur Seite schieben", [
             "Kein Teil ist breiter als der Bildschirm. Ein langes Wort darf umbrechen (overflow-wrap: anywhere; hyphens: "
@@ -231,7 +243,8 @@ def fund(p):
 
 NAMEN = {"browser": "der_browser_meldet_keinen_fehler", "klein": "auf_dem_handy_passt_die_breite",
          "breite": "in_jeder_breite_ist_alles_zu_erreichen", "leiste": "auf_dem_handy_bleibt_platz",
-         "verdeckt": "nichts_liegt_unter_der_leiste", "quer": "nichts_ragt_ueber_den_rand",
+         "verdeckt": "nichts_liegt_unter_der_leiste", "durch": "was_schwebt_hat_einen_eigenen_grund",
+         "quer": "nichts_ragt_ueber_den_rand",
          "kontrast": "jede_schrift_ist_zu_lesen", "hell": "im_dunklen_design_ist_alles_dunkel",
          "sprung": "ein_sprung_zeigt_den_anfang"}
 

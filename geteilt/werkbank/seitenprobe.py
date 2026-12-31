@@ -415,6 +415,9 @@ class Seite:
                 raus += [Griff(f"„{self.name(lauf, k, w)}“ ausfüllen", (self._schreiben(lauf, k, w),)) for k, w in f[2]]
         if tief < 2 and re.search(r"\bset(?:Timeout|Interval)\b|\brequestAnimationFrame\b", self.code):
             raus.append(Griff("drei Sekunden warten", (self.b.warte(3000),)))
+        # Welle S124 (Kit-BL-786): Ein Knopf, der erst beim Rollen kommt, war hier nie zu sehen
+        if tief < 2 and re.search(r"[\"'`]scroll[\"'`]|\bonscroll\b", self.code) and not lauf.gerollt:
+            raus.append(Griff("nach unten rollen", (self.b.rolle(400),)))
         if tief < 2 and re.search(r"\bkey(?:down|up|press)\b", self.code):
             raus.append(Griff("die Pfeiltasten, die Leertaste, Enter und Esc drücken", tuple(
                 ("body", "keydown", t) for t in ("ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Enter", "Escape"))))

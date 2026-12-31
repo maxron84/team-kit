@@ -21,6 +21,9 @@
 - Eine Leiste, die oben bleibt, hat `position: sticky; top: 0;` statt `fixed`: So liegt nichts unter ihr. Auf dem Handy
   ist sie höchstens 60 Pixel hoch. Damit ein Sprung (`href="#kontakt"`) nicht unter ihr endet, steht oben
   `html { scroll-padding-top: 80px; }`.
+- Was über der Seite schwebt (`fixed`, `sticky`: Leiste, Menü, ein Knopf „Nach oben“), hat einen eigenen Grund,
+  `background: var(--grund)`, nie `none`: Sonst scheint beim Rollen der Text darunter durch. Klebt es unten, hält
+  `body` dort Platz frei, `padding-bottom` (Kit-BL-785).
 - Für das dunkle Design ändern sich nur die Variablen, in `@media (prefers-color-scheme: dark)`: Jede Fläche und jede
   Schrift, auch die der Verweise, nimmt ihre Farbe aus ihnen. Schrift und Grund haben mindestens 4,5 zu 1.
 - Ein Test liest den Stil als Text und prüft, was die Aufgabe zusagt, etwa dass es eine Regel für `.zelle.schwarz`
