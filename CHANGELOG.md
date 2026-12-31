@@ -2075,6 +2075,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Schreibt das Modell bei einer Stufe schon mit, was erst die nächste bringen soll, hält der Bau nicht mehr an**
+  (`BL-791`; Skizze H, Welle S126). Steht der Code der nächsten Stufe schon da, trägt das Kit nur noch ihren Test ein
+  und macht weiter; steht er anders da als im Plan, setzt es den aus dem Plan ein und lässt alle Tests laufen.
 - **Was ein altes Projekt an Strom kostet, steht jetzt für sich** (`BL-790`; Skizze H, Welle S125). `werkbank.py strom`
   zählte es zu den Gesprächen und sagte es nicht. Unter der Aufstellung steht jetzt auch, dass das Einrichten und die
   Updates des Kits nicht dabei sind.

@@ -1703,10 +1703,24 @@ Nachlesen am Tag darauf. Ab jetzt haben sie eine eigene Zeile. Wirklich gefehlt 
 An der Kopie lief das Update von S123 auf S124 mit Exit 0 in 170 Sekunden, 21 Dateien. **Nachweis** am 2026-12-31, Linux ohne
 `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
 
+### S126: der zweite Durchlauf mit dem Hausmodell
+
+`BL-791`, im Archiv. Freigegeben hat der Owner den Lauf an der Kopie und das Update am 2026-12-31 um 22:05 („A“); um 22:07
+sagte er dazu: „Ich möchte erst alles fertig updaten und dann mit dem Berater selbst alles klären.“
+
+Der Auftrag war derselbe wie in S124, ein Knopf „Nach oben“, der erst beim Rollen kommt. Was herauskam:
+
+| Schritt | Erster Durchlauf, vor S124 | Zweiter Durchlauf, mit S124 |
+|---|---|---|
+| Plan | 14 Minuten, dann Exit 1 | 5 Minuten, Exit 0; jede Vorlage und jeder Test beim ersten Versuch |
+| Blick in den Browser beim Planen | kannte diesen Fall nicht | sah, dass der Text der Seite durch den Knopf schien; das Modell behob es in 22 Sekunden |
+| Bau | kam nicht dazu | Stufe 1 und 2 beim ersten Versuch, Stufe 3 hielt an (`BL-791`); nach der Behebung Stufe 3 in 6, Stufe 4 in 17 Sekunden |
+| Volle Suite, Harry, Marv | kam nicht dazu | grün, keine Funde, zusammen anderthalb Minuten |
+
 ### Als Nächstes
 
 1. `Feld Q`: Der Owner sagt dem Berater in seinen Worten, was fehlt, und Frank behebt es; was die Probe sonst zeigt, kommt
-   mit. Danach das Update auf S125, wieder erst an der Kopie mit dem Hausmodell und dann auf ein Wort von ihm.
+   mit. Danach klärt er mit ihm Inhalt und Design. Das Update auf S126 ist freigegeben und kommt gleich nach dem Push.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).

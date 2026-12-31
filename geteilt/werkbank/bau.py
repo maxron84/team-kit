@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import time
 import tokenize
 from datetime import datetime
@@ -379,6 +380,7 @@ class _Lauf:
         self.rot_s = 0.0
         self.entfernt = False
         self.anbieter = None
+        self.steht = ""  # Welle S126 (Kit-BL-791): warum die Stufe ohne Modell gebaut ist (_steht_schon)
 
     def festhalten(self):
         """Nach der Prüfung des Zustands: die Bytes von `aendern` und die Ordner, die fehlen."""
@@ -1192,6 +1194,93 @@ def mit_karte(wurzel, auftrag, text, ausgabe, sprache, modell):
     return mit
 
 
+# Welle S126 (Kit-BL-791): Beim Bau einer Stufe schrieb das Modell die zwei Zeilen der nächsten gleich mit. Deren Test
+# war danach grün, bevor sie an der Reihe war, und die Kaskade hielt an (Exit 47), obwohl alles stimmte.
+VOM_PLANER = "- Geschrieben von werkbank.py plan mit "  # aus planer.plan_text
+SCHON_DA = ("Der Code dieser Stufe stand nach der Stufe davor schon da, Zeile für Zeile wie im Plan. Neu ist nur ihr "
+            "Test; ein Modell lief nicht (Kit-BL-791).")
+EINGESETZT = ("Was diese Stufe bringt, stand nach der Stufe davor schon da, nur anders geschrieben. Das Kit hat den Code "
+              "aus dem Plan eingesetzt, und alle Tests sind grün; ein Modell lief nicht (Kit-BL-791).")
+_CODEZAUN = re.compile(r"^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
+
+
+def _nach_der_vorlage(wurzel, auftrag):
+    """Der Text der Datei, die die Stufe ändert, mit ihrer Vorlage aus dem Plan darin, eingesetzt wie in der
+    Selbstprüfung von plan. None, wenn das nicht geht oder nichts belegt: ein Fund (Frank), eine neue oder mehrere
+    Dateien, nicht genau eine Vorlage, eine, die sich nicht einsetzen lässt, oder ein Plan von Hand. Nur von einem
+    Plan aus werkbank.py plan steht fest, dass der Test der Stufe ohne sie rot war (planer.ueberfluessig_halt,
+    Kit-BL-448)."""
+    import selbstpruefung  # spät wie planer in _steht_schon: Nur dieser Weg braucht sie
+    zaeune = _CODEZAUN.findall(auftrag.aufgabe)
+    if (len(auftrag.aendern) != 1 or auftrag.neu or len(zaeune) != 1
+            or kitpfade.unter(str(auftrag.plan), kitpfade.frank_ordner())
+            or VOM_PLANER not in (wurzel / auftrag.plan).read_text(encoding="utf-8", errors="replace")):
+        return None
+    datei = auftrag.aendern[0]
+    with tempfile.TemporaryDirectory(prefix="werkbank-vorlage-") as ort:
+        ziel = Path(ort) / datei
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes((wurzel / datei).read_bytes())
+        if selbstpruefung._vorlagen_einsetzen(ort, [(datei, zaeune[0][1], False)]):
+            return None
+        return ziel.read_text(encoding="utf-8")
+
+
+def _steht_schon(lauf, stack, rot):
+    """Welle S126 (Kit-BL-791): Die Abnahmetests der Stufe sind grün, bevor das Modell sie baut (rot: ihr Lauf). Steht
+    ihre Vorlage schon im Code, bis auf Kommentare und Leerraum, ist sie gebaut. Steht dasselbe in anderen Worten da,
+    oder sieht kein Test den Unterschied, setzt das Kit die Vorlage ein; dann muss jede Prüfung einer Stufe und die
+    ganze Suite grün sein, ebenso, wenn die Stufe einen vorhandenen Test in neuer Fassung mitbringt. Ein
+    übersprungener Test belegt nichts. Liefert den Satz für Commit und Protokoll, sonst leer: Dann lehnt bau ab wie
+    bisher und setzt den Baum zurück."""
+    wurzel, auftrag = lauf.wurzel, lauf.auftrag
+    nachher = None if rot["uebersprungen"] or rot["bestanden"] < 1 else _nach_der_vorlage(wurzel, auftrag)
+    if nachher is None:
+        return ""
+    import planer  # spät: planer lädt bau
+    datei, fehler = auftrag.aendern[0], ""
+    roh = (wurzel / datei).read_bytes()
+    gleich = planer._kern(roh.decode("utf-8").replace("\r\n", "\n"), datei) == planer._kern(nachher, datei)
+    if gleich and not lauf.bestand:
+        return SCHON_DA
+    if not gleich:
+        text = nachher.replace("\n", "\r\n") if b"\r\n" in roh else nachher
+        (wurzel / datei).write_bytes(text.encode("utf-8"))
+        fehler = (_syntaxfehler(wurzel, lauf.aendern, stack) or _guetefehler(wurzel, lauf, stack)
+                  or (altbestand.pruefe(wurzel, lauf.aendern) if stack == "php" else ""))
+    if not fehler:
+        code, aus, _ = bausteine.smoke_test(wurzel, stack=stack)
+        fehler = "" if code == 0 else rote_tests(aus) or f"Suite Code {code}"
+    if fehler:
+        _log(f"stufe steht nicht schon: {fehler.splitlines()[0]}")
+        return ""
+    return SCHON_DA if gleich else EINGESETZT
+
+
+def _ohne_modell(lauf, satz):
+    """Der Commit einer Stufe, die schon steht (_steht_schon): ihre Tests und, wenn das Kit ihn einsetzte, ihr Code,
+    mit demselben Betreff und derselben Zeile Werkbank-Plan wie nach dem Modell. So zählen sie Loop, stand und
+    Abschluss als gebaut."""
+    wurzel, auftrag = lauf.wurzel, lauf.auftrag
+    lauf.steht, lauf.modell = satz, None
+    _klartext(f"> Stufe {auftrag.stufe} steht schon: " + ("nur ihr Test kommt dazu" if satz == SCHON_DA else
+              "das Kit setzt den Code aus dem Plan ein"))
+    sekunden, verbrauch = time.monotonic() - lauf.start, strom.commitzeile()
+    try:
+        lauf.eigener_kopf = bausteine.committe(wurzel, [*lauf.aendern, *lauf.ziele, *lauf.bestand], (
+            f"feat(stufe{auftrag.stufe}): {auftrag.titel}\n\n{satz}\n\n"
+            f"Werkbank-Plan: {auftrag.plan}, Stufe {auftrag.stufe}\n"
+            f"Werkbank-Versuche: 0 von {VERSUCHE}\n"
+            f"Werkbank-Sekunden: {sekunden:.1f} (laden 0.0, einlesen 0.0, erzeugen 0.0, pruefen {sekunden:.1f})\n"
+            + (f"Werkbank-Strom: {verbrauch}\n" if verbrauch else "")))
+    except bausteine.BausteinFehler as grund:
+        raise Uebergabe(f"Commit abgelehnt: {grund}") from None
+    _log("stufe steht schon, commit gemacht")
+    if not bausteine.unsauber(wurzel):  # alles war grün, der Bestand vorher und die Tests der Stufe
+        merken(wurzel)
+    return EXIT_OK
+
+
 def _ablauf(wurzel, auftrag, lauf, trocken):
     stack = getattr(lauf, "stack", "python")
     probleme = _zustand_pruefen(wurzel, auftrag)
@@ -1252,6 +1341,9 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
             raise Ablehnung("keine Tests gesammelt")
     else:
         if rot["code"] == 0:
+            satz = "" if trocken else _steht_schon(lauf, stack, rot)  # Welle S126 (Kit-BL-791)
+            if satz:
+                return _ohne_modell(lauf, satz)
             raise Ablehnung("Abnahmetests ohne Änderung grün — sie prüfen nichts, oder die Stufe ist "
                             "schon gebaut")
         if rot["code"] == 5:
@@ -1372,6 +1464,7 @@ def baue_stufe(plan, stufe, trocken=False, wurzel=None, entfernt=False):
             if gesichert:
                 _klartext(f"> {gesichert}")
         code = _ablauf(wurzel, auftrag, lauf, trocken)
+        grund_text = lauf.steht or None
     except Ablehnung as grund:
         grund_text = str(grund)
         code = _scheitern(lauf, EXIT_ABGELEHNT, f"abgelehnt: {grund}")
@@ -1471,7 +1564,10 @@ def _zusammenfassung(lauf, auftrag, code, grund, bericht):
         steht = code != EXIT_OK and lauf.committet()
     except Exception:
         steht = False
-    if code == EXIT_OK:
+    if code == EXIT_OK and getattr(lauf, "steht", ""):  # Welle S126 (Kit-BL-791)
+        zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} stand schon, ohne Modell gebaut, Commit "
+                      f"{lauf.eigener_kopf[:7]}")
+    elif code == EXIT_OK:
         zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} gebaut, Commit {lauf.eigener_kopf[:7]}")
     elif steht and code == EXIT_ABGEBROCHEN:
         zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} gebaut, Commit {lauf.eigener_kopf[:7]}, "
