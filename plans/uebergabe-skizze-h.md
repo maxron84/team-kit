@@ -1720,11 +1720,39 @@ Der Auftrag war derselbe wie in S124, ein Knopf „Nach oben“, der erst beim R
 Steht dasselbe anders da als im Plan, setzt das Kit den Code aus dem Plan ein; auch das lief an einer Kopie, ohne Modell.
 **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
 
+### `Feld Q`: Kaskade 5 hält in Stufe 2, und jeder Weg führt im Kreis (2027-01-01, 00:42)
+
+Der Owner um 00:43, wörtlich: „Es gab wieder ein Problem mit dem Teamkit Lokal, halte nur die Fakten fest, wir sind bereits
+im Feierabend. Morgen geht es weiter.“ Hier stehen die Fakten; behoben ist nichts, und im Projekt ist nichts angefasst.
+
+- **Der Halt:** Kaskade 5 gibt der Seite ein neues Aussehen. Der Plan stand in 229 s, Stufe 1 (die Seite) ist gebaut.
+  Stufe 2 ändert nur den Stil. Ihr Abnahmetest war in allen neun Versuchen grün, aber zwei Testdateien aus Kaskade 1 und 2
+  verlangen die alten Farben: Exit 47, dreimal nach je rund drei Minuten.
+- **Warum der Plan es nicht sah:** Der Auftrag nannte eine der beiden von Anfang an als „Geänderte Datei“. Zu einer
+  Stildatei findet `planer.bestand_tests` aber nur Tests, die die Seite beim Namen nennen; wer nur die Stildatei liest,
+  fehlt, denn `bau._tests_der_aenderung` überspringt jede Endung außer der der Sprache. Am Projekt nachgeprüft, nur lesend:
+  zwölf Testdateien gefunden, diese beiden nicht. Der Plan sagte dazu nichts.
+- **Stand:** Baum sauber, Stufe 1 von 2 gebaut, Suite 3 rot und 109 grün, der Stil noch alt. Verloren ist nichts, der fertige
+  Stil steht im Plan. Zuletzt fragte der Berater A oder B; sein A (Frank trägt die neuen Farben ein, dann die Sequenz) hat
+  niemand ausprobiert.
+- **Nebenbei:** Der Satz des Vermittlers zu Exit 47 („ein Lauf schrieb, wo er nicht durfte“) passt zu diesem Halt nicht. Und
+  um 23:47 sollte der Owner die Zeilen der Tests selbst ändern; er antwortete: „Du änderst es bist es passt.“
+- **Davor, am selben Abend:** Die Fehler der Seite sind behoben, sechs Fixe von 22:57 bis 23:14. Drei Dinge fielen dem
+  Owner auf, nicht dem Kit: Nach dem Fix fürs Menü am PC ging es am Handy nicht mehr zu (ein weiterer Fix); der Browser
+  zeigte erst nach Strg+F5 die neue Seite; und den Lauf der Kaskade bot der Berater ihm zuerst nicht an.
+
+| Weg | Was geschah |
+|---|---|
+| den Auftrag ergänzen, weiterfahren | der Plan blieb alt, dieselben vier Tests rot |
+| neu planen | abgelehnt, den Plan gibt es schon; `verwerfen` lehnt ab, weil Stufe 1 gebaut ist |
+| die alten Tests auf die neuen Farben stellen | der Bau lehnt ab, „Bestand rot“, bevor das Modell läuft; zweimal |
+| Frank-Fix mit „Test anpassen“ | stellt die Tests auf die alten Farben zurück, und Stufe 2 hält wieder |
+
 ### Als Nächstes
 
-1. `Feld Q` ist seit dem 2026-12-31, 22:48 auf S126: erst an einer Kopie geprobt, dann im Projekt, nur Dateien des Kits,
-   und die Tests der Seite sind grün. Jetzt klärt der Owner alles selbst mit dem Berater: erst, was am PC fehlt, Frank
-   behebt es, und was die Probe sonst zeigt, kommt mit; danach Inhalt und Design. Ausgewertet wird, wenn er es sagt.
+1. `Feld Q`, seit dem 2026-12-31, 22:48 auf S126: den Halt aus dem Abschnitt darüber an einer Kopie nachstellen, das Kit
+   beheben, an der Kopie mit seinem Stand proben; das Update dort auf ein Wort des Owners. Inhalt und Design klärt er
+   selbst mit dem Berater.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
