@@ -31,6 +31,9 @@ WAS DAS MODUL TUT, ohne Modell, in einer Kopie, mit Datenbanken zum Wegwerfen
     Welle S105 (Kit-BL-719): Leitet eine Seite mit einem Text weiter (/index.php?meldung=…), den die Zielseite nirgends
     liest, sieht der Mensch ihn nie; auch das ist ein Fund (_verloren). Welle S107 (Kit-BL-733): Ebenso eine Seite, zu
     der von der Startseite aus kein Verweis und kein Knopf führt (_ohne_zugang): Niemand findet sie.
+    Welle S123 (Kit-BL-780): Das Verb absturzprobe nennt zu jedem Fund die Zeile Probe: <Titel>. Schreibt der Berater
+    sie in frankfix.md, behebt Frank ihn mit dem Test, den das Kit schon hat (frankfix.Probe). Vorher galt der Test nur
+    bei Harry und nach einem Fix; meldete der Mensch dasselbe, schrieb das Modell einen eigenen.
 
 GRENZEN
     Nur Projekte in PHP, JavaScript und Flutter. Anmeldung und Datei-Upload kennt die Probe nicht. Eine Seite, die ein Programm
@@ -39,6 +42,7 @@ GRENZEN
     überholt setzte, kommt nicht wieder.
 """
 import contextlib
+import difflib
 import itertools
 import os
 import posixpath
@@ -67,6 +71,7 @@ import wege
 ZEIT_S = 90
 FRIST_S = 20  # so lange darf eine Seite brauchen
 HOECHSTENS = 5
+PROBE = "Probe:"  # Welle S123 (Kit-BL-780): so nennt frankfix.md einen Fund der Probe
 FAELLE = 8  # so viele Werte zeigt der Test eines Funds
 NEBENHER = min(12, max(2, (os.cpu_count() or 2) - 2))
 ZAHLEN = ("0", "-1", "30000000", "-30000000", "3000000000", "-3000000000", "9" * 20, "-" + "9" * 20, "0,001", "1e9")
@@ -1213,6 +1218,45 @@ def neue(wurzel, abstuerze):
     return ergebnis
 
 
+def _worte(text):
+    """Ein Text zum Vergleichen: ohne Satz- und Anführungszeichen, groß wie klein."""
+    return " ".join(re.findall(r"\w+", text.casefold()))
+
+
+def titel_von(a):
+    """Der Titel eines Funds der Probe, gleich aus welcher."""
+    return _von(a).titel(a)
+
+
+def aehnlich(titel_, titel_liste):
+    """Welcher Titel der Liste gemeint ist, seine Stelle oder None (Welle S123, Kit-BL-780): derselbe, auch mit anderen
+    Zeichen oder einem Tippfehler, solange kein zweiter so ähnlich heißt."""
+    worte, alle = _worte(titel_), [_worte(t) for t in titel_liste]
+    nah = [worte] if worte in alle else difflib.get_close_matches(worte, dict.fromkeys(alle), 2, 0.85)
+    return alle.index(nah[0]) if len(nah) == 1 else None
+
+
+def gemeint(abstuerze, titel_):
+    """Der Fund der Probe, den eine Zeile Probe: in frankfix.md meint, oder None."""
+    i = aehnlich(titel_, [titel_von(a) for a in abstuerze])
+    return None if i is None else abstuerze[i]
+
+
+def genannt(a, text):
+    """Ob ein Text den Titel eines Funds, mit oder ohne die Seite davor, oder einen seiner Sätze wörtlich nennt."""
+    titel_, worte = titel_von(a), f" {_worte(text)} "
+    saetze = [titel_, re.sub(r"^[\w./-]+: ", "", titel_), *_von(a).fund(a)["Realität"]]
+    return any(f" {_worte(s)} " in worte for s in saetze if len(s.split()) > 3)
+
+
+def fuer_frank(titel_):
+    """Was der Berater in frankfix.md schreibt, damit Frank genau das behebt (Welle S123, Kit-BL-780). Zu einem Block
+    in eigenen Worten schreibt das Modell den Test, und wie eine Seite aussieht, weiß es nicht."""
+    return (f"Soll Frank es ohne Kaskade beheben: in {kitpfade.planordner()}/frankfix.md je Fehler genau eine dieser "
+            "Zeilen, ohne Block; den Test dazu hat das Kit schon (Kit-BL-780):\n"
+            + "\n".join(f"{PROBE} {t}" for t in titel_))
+
+
 def anlegen(wurzel, a, angreifer, stand):
     """Trägt den Absturz als Fund ins Beutebuch ein, legt Franks Auftrag mit dem Test des Kits an und committet: (HM-<n>
     oder None, Satz)."""
@@ -1238,9 +1282,10 @@ def anlegen(wurzel, a, angreifer, stand):
     return None, f"{titel_}: kein Fund, {' '.join(meldung.split())[:300]}"
 
 
-def _pruefen(wurzel, plan=None):
+def _pruefen(wurzel, plan=None, alle=False):
     """(neue Abstürze, Satz) oder ([], Grund), wenn die Probe nicht läuft; sie hält nie einen Lauf auf. plan: die
-    Kaskade, die Harry prüft; in Flutter und JavaScript muss danach noch da sein, was das Programm davor speicherte."""
+    Kaskade, die Harry prüft; in Flutter und JavaScript muss danach noch da sein, was das Programm davor speicherte.
+    alle: auch, was schon im Beutebuch steht."""
     bl = "Kit-BL-627"
     try:
         stack = wege.stack_oder_python(wurzel)
@@ -1257,7 +1302,7 @@ def _pruefen(wurzel, plan=None):
             abstuerze, satz = probe(wurzel)
         else:
             return [], ""
-        offen = neue(wurzel, abstuerze)
+        offen = abstuerze if alle else neue(wurzel, abstuerze)
         if len(offen) < len(abstuerze):
             da = len(abstuerze) - len(offen)
             satz += f"; {da} davon {'steht' if da == 1 else 'stehen'} schon im Beutebuch"
@@ -1341,6 +1386,36 @@ def nach_fix(wurzel, beheben, hoechstens=3):
     return behoben, alles
 
 
+def nach_frank(wurzel, hoechstens=3):
+    """In der Kaskade nach einem Fund von Frank (werkbank.py frank HM-<n>; Welle S123, Kit-BL-779): Ist keiner mehr in
+    Arbeit, sieht das Kit noch einmal hin, ob bei einem Fix etwas anderes kaputtging, und trägt es ein; die nächste
+    Runde der Kaskade behebt es. Je Kaskade höchstens so viele, sonst drehte sie sich im Kreis. Hält nie einen Lauf auf.
+    Liefert die Zahl der neuen Funde."""
+    import frank
+    wurzel = Path(wurzel)
+    plan, buch = (altbestand._lesen(wurzel / d) for d in (".ralph-plan", frank.BEUTEBUCH))
+    plan = plan.strip()
+    angreifer = f"Absturzprobe des Kits (lokal, nach Franks Fixen zu {plan})"  # der Stand ändert sich mit dem Status
+    platz = hoechstens - buch.count(angreifer)
+    if not plan or platz < 1 or frank.offene(buch, (frank.OFFEN, frank.FIX_PLAN, frank.AN_AXEL)):
+        return 0
+    offen, satz = _pruefen(wurzel, plan)
+    offen = [a for a in offen if a.art != "schreibweise"]  # die prüft Harry gegen den Auftrag gegen
+    if satz:
+        print(f"Nach Franks Fixen sieht das Kit noch einmal hin: {satz}", flush=True)
+    funde = 0
+    for a in offen[:platz]:
+        try:
+            hm, zeile = anlegen(wurzel, a, angreifer, "Absturzprobe nach Franks Fixen (werkbank.py frank)")
+        except Exception as e:  # der Fix davor steht und bleibt
+            hm, zeile = None, f"nicht eingetragen, {type(e).__name__}: {' '.join(str(e).split())[:200]}"
+        funde += hm is not None
+        print(f"Absturzprobe: {zeile}", flush=True)
+    if len(offen) > platz:
+        print(f"Absturzprobe: {len(offen) - platz} weitere meldet Harry in der nächsten Kaskade", flush=True)
+    return funde
+
+
 # --- Die Verben seite und absturzprobe -------------------------------------------------------------------------------
 
 AUFRUF = ("Aufruf: werkbank.py seite <Seite> [<Feld>=<Wert> …] [<Seite> …] [--ohne-datenbank], etwa: werkbank.py seite "
@@ -1366,6 +1441,8 @@ def main(wurzel):
                          if (k == x.feld or not x.feld) and len(v) < 60)
         print(f"  Nachstellen: werkbank.py seite {x.pfad} {werte}".rstrip()
               + (" --ohne-datenbank" if a.art == "ohne-db" else "") + (f" {x.danach}" if x.danach else ""))
+    if abstuerze:
+        print(fuer_frank([titel(a) for a in abstuerze]))
     return 6 if abstuerze else 0
 
 
@@ -1384,6 +1461,8 @@ def _app_main(wurzel):
         f = modul.fund(p)
         print(f"- {f['titel']} ({f['Schweregrad']}). {' '.join(f['Realität'])}")
         print("  Nachstellen: " + " → ".join(re.sub(r"^\d+\. ", "", s) for s in f["Reproschritte"]))
+    if pannen:
+        print(fuer_frank([modul.titel(p) for p in pannen]))
     return 6 if pannen else 0
 
 

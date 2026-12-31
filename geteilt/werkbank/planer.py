@@ -27,6 +27,7 @@ import aufrufe
 import bau
 import bausteine
 import bashteile
+import blickprobe
 import dartguete
 import dartteile
 import jsteile
@@ -3496,8 +3497,12 @@ def _stellen(p, wo, texte):
     """Die Stellen der Stufen, die eine Panne richten: die erste ihrer Dateien, die eine Stufe hat; ein Absturz durch
     eine Eingabe oder ohne Datenbank liegt in PHP an jeder Seite, auf der er geschieht. Lehnt erst die Datenbank eine
     Eingabe ab, fehlt sie in der gemeinsamen Prüfung unter logik/, wenn der Plan eine hat. Ohne eine Stufe [None].
-    Verschwindet eine Seite im Browser beim Laden, richten es die Seite und der Start zusammen (Kit-BL-722)."""
+    Verschwindet eine Seite im Browser beim Laden, richten es die Seite und der Start zusammen (Kit-BL-722).
+    Welle S123 (Kit-BL-781): Am Aussehen richtet nur eine Stufe mit dem Stil etwas. Ohne sie bekam es die Stufe der
+    Seite, das Modell schrieb sie zweimal umsonst neu, und nach dem Bau behebt es Frank ohnehin."""
     da = [d for d in p.dateien if d in wo]
+    if p.art in blickprobe.ARTEN and p.dateien[0].endswith(".css"):
+        da = [d for d in da if d.endswith(".css")]
     if isinstance(p, absturzprobe.Absturz) and p.art in ("eingabe", "schreibweise", "ohne-db"):
         logik = [d for d in da if "/logik/" in d]
         gemeinsam = [d for d in logik if _PRUEFT.search(texte[wo[d]])]

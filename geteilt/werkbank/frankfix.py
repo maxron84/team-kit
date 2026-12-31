@@ -73,6 +73,13 @@ ohne Block: rot_anlegen macht aus ihren roten Tests einen Fund, dessen Reproduce
 (tests/test_hm<n>_….py); die grünen bleiben in ihrer Datei. Alle Zeilen Rot: kommen dran, bevor Frank den ersten Fund
 behebt: Für ihn muss der Rest der Suite grün sein. Behebt er ihn nicht, liegt der Test bei seinem Auftrag statt in der
 Suite, die nächste Kaskade läuft wieder, und rot_hinweis sagt dem Berater, was er fragt.
+
+Welle S123 (Kit-BL-780): Zeigt die Probe des Kits den Fehler schon (werkbank.py absturzprobe: jede Seite, jedes
+Formular, seit Welle S122 auch der Blick in den Browser), genügt eine Zeile Probe: <Titel>, wie die Probe sie nennt,
+ohne Block: Probe.fund lässt sie noch einmal laufen, legt den Fund mit ihrem Test an, und Frank behebt ihn; kein Modell
+schreibt dafür einen Test. In `Feld Q` fehlte am PC das Menü. Hätte der Owner es gemeldet, hätte das Modell einen Test
+schreiben müssen, der nicht wissen kann, wie breit ein Fenster ist. Schreibt der Berater trotzdem einen Block, und er
+nennt darin wörtlich, was die Probe zeigt, gilt ebenso deren Test (Probe.im_block).
 """
 import ast
 import contextlib
@@ -96,6 +103,7 @@ import handabnahme
 import kitpfade
 import sweep
 import verschreiber
+import wege
 import zusagen
 
 DATEI = "frankfix.md"
@@ -113,6 +121,7 @@ _FUND = re.compile(r"Fund:\s*(HM-\d+)\s*")
 _FREIGABE = re.compile(r"(?:-\s*)?Ge(?:ä|ae)nderte Datei:\s*`?([^\s`]+)`?\s*")
 ROT = "Rot:"  # Welle S105 (Kit-BL-699): Rot: tests/test_x.py, auch mit ::test_y oder Dateien des Codes dahinter
 HEUTE = "Test anpassen:"  # Welle S105 (Kit-BL-724): dieselbe Zeile, wenn gelten soll, was das Programm heute tut
+_PROBE = re.compile(rf"(?:-\s*)?{absturzprobe.PROBE}\s*(\S.*?)\s*")  # Welle S123 (Kit-BL-780)
 _ROT = re.compile(r"(?:-\s*)?(Rot|Test anpassen):\s*`?([^\s`:,]+\.py)(?:::[^\s`,]+)?`?((?:\s*,\s*`?[^\s`,]+`?)*)\s*")
 # Welle S89 (Kit-BL-625): „eine Meldung“, auch mit bis zu drei Wörtern dazwischen, und was als ihr Text gilt
 _MELDUNG = re.compile(r"\bein(?:e|en|em|er)?\s+(?:[\w-]+,?\s+){0,3}?"
@@ -165,6 +174,15 @@ def zeile(bahn=None):
     return "env -u OPENROUTER_API_KEY python3 team/werkbank/werkbank.py frankfix" + aushaertung.ENDE["bash"]
 
 
+def _gehoert_dazu(eintrag, kopf, davor):
+    """Gehört der Block mit dieser Kopfzeile zum Fehler vor ihm? Unter einer Zeile Aus: ja; unter einer Zeile Probe:,
+    wenn er direkt darunter steht (davor ist sie) oder denselben Titel trägt. Sonst ist er ein eigener Fehler."""
+    if "zeilen" in eintrag or "block" in eintrag:
+        return False
+    return eintrag["art"] == "notiz" or eintrag["art"] == "probe" and bool(
+        _PROBE.fullmatch(davor.strip()) or absturzprobe.aehnlich(kopf[4:], [eintrag["probe"]]) is not None)
+
+
 def eintraege(inhalt):
     """Die Fehler der Datei in ihrer Folge, je {"art": "notiz" oder "block", "text": die Zeile Aus oder der Block mit
     seiner Zeile Gemeldet davor, "notiz", "gemeldet"}. Ein Block reicht von seiner Zeile ### bis vor die nächste Zeile
@@ -175,16 +193,20 @@ def eintraege(inhalt):
     Block. Welle S76a (Kit-BL-574): Eine Zeile mit ``` beendet einen Block und gehört nicht dazu; der Berater setzt
     den Block in einen Zaun wie im Briefing, und der schließende Zaun landete sonst im Fund im Beutebuch. Welle S105
     (Kit-BL-699): Eine Zeile Rot: <Testdatei> ist ein Fehler mit der Art "rot", der Testdatei unter rot und, was an
-    Dateien des Codes dahinter steht, unter code; heute sagt, ob die Zeile Test anpassen: heißt (Kit-BL-724)."""
-    ergebnis, block, gemeldet = [], None, ""
+    Dateien des Codes dahinter steht, unter code; heute sagt, ob die Zeile Test anpassen: heißt (Kit-BL-724). Welle S123
+    (Kit-BL-780): Eine Zeile Probe: <Titel> ist ein Fehler mit der Art "probe" und dem Titel unter probe; ein Block
+    direkt darunter oder mit demselben Titel gehört zu ihm (_gehoert_dazu)."""
+    ergebnis, block, gemeldet, vorher = [], None, "", ""
     for zeile_ in inhalt.replace("\r\n", "\n").split("\n"):
         aus = re.fullmatch(r"Aus:\s*(\S+\.md)\s*", zeile_)
         meldung = re.fullmatch(r"Gemeldet:\s*(.+?)\s*", zeile_)
         fund_ = _FUND.fullmatch(zeile_.strip())
         frei = _FREIGABE.fullmatch(zeile_.strip())
         rot = _ROT.fullmatch(zeile_.strip())
+        probe = _PROBE.fullmatch(zeile_.strip())
         zaun = zeile_.lstrip().startswith("```")
-        if aus or meldung or fund_ or frei or rot or zaun or zeile_.startswith("### "):
+        davor, vorher = vorher, zeile_
+        if aus or meldung or fund_ or frei or rot or probe or zaun or zeile_.startswith("### "):
             if block is not None:
                 ergebnis.append(block)
                 block = None
@@ -201,6 +223,10 @@ def eintraege(inhalt):
             ergebnis.append({"art": "rot", "text": zeile_.strip(), "notiz": "", "gemeldet": "", "rot": rot.group(2),
                              "code": re.findall(r"[^\s`,]+", rot.group(3)), "heute": rot.group(1) != ROT[:-1]})
             gemeldet = ""
+        elif probe:
+            ergebnis.append({"art": "probe", "text": f"Gemeldet: {gemeldet}\n" * bool(gemeldet) + zeile_.strip(),
+                             "notiz": "", "gemeldet": gemeldet, "probe": probe.group(1)})
+            gemeldet = ""
         elif frei:
             if not ergebnis:
                 ergebnis.append({"art": "fund", "text": "", "notiz": "", "gemeldet": "", "hm": "", "geaendert": []})
@@ -210,9 +236,8 @@ def eintraege(inhalt):
                 f"{FREIGABE} {frei.group(1)}"
         elif meldung:
             gemeldet = meldung.group(1)
-        elif zeile_.startswith("### ") and not gemeldet and ergebnis and ergebnis[-1]["art"] == "notiz" \
-                and "zeilen" not in ergebnis[-1] and "block" not in ergebnis[-1]:
-            block = ergebnis.pop()  # der Block dieser Vermutung, so wie der Berater ihn faßte
+        elif zeile_.startswith("### ") and not gemeldet and ergebnis and _gehoert_dazu(ergebnis[-1], zeile_, davor):
+            block = ergebnis.pop()  # der Block dieser Vermutung oder dieses Funds, so wie der Berater ihn faßte
             block.update(text=block["text"] + "\n" + zeile_, zeilen=[zeile_])
         elif zeile_.startswith("### "):
             kopf = f"Gemeldet: {gemeldet}\n" if gemeldet else ""
@@ -239,7 +264,8 @@ def lesen(wurzel):
     liste = eintraege(inhalt)
     if not liste:
         raise FrankfixFalsch(f"{pfad()} nennt keinen Fehler: je Fehler eine Zeile Aus: <notiz>, eine Zeile {ROT} "
-                             f"<Testdatei> oder {HEUTE} <Testdatei>, oder einen Block ### <Titel> mit einer Zeile "
+                             f"<Testdatei> oder {HEUTE} <Testdatei>, eine Zeile {absturzprobe.PROBE} <Titel>, wie "
+                             "werkbank.py absturzprobe sie nennt, oder einen Block ### <Titel> mit einer Zeile "
                              "Gemeldet: darüber")
     return liste
 
@@ -342,6 +368,88 @@ def anlegen(wurzel, block, rolle, herkunft):
     if code == 130:
         raise KeyboardInterrupt
     return (EXIT_LM if code == 4 else EXIT_NICHT), meldung, None
+
+
+def probe_moeglich(wurzel):
+    """Welle S123 (Kit-BL-780): Eine Zeile Probe: gilt nur, wo das Kit das Programm selbst bedient; sonst
+    FrankfixFalsch."""
+    if wege.stack_oder_python(wurzel) not in ("js", "php", "flutter"):
+        raise FrankfixFalsch(f"eine Zeile {absturzprobe.PROBE} gibt es nur in JavaScript, PHP und Flutter; schreib den "
+                             "Fehler als Block (Kit-BL-780)")
+
+
+class Probe:
+    """Die Probe des Kits in einem Lauf von frankfix (Welle S123, Kit-BL-780): Sie läuft erst, wenn sie jemand braucht,
+    und noch einmal, wenn sich ein Fund von vorhin nicht mehr zeigt; dann hat ihn ein Fix davor mit behoben."""
+
+    def __init__(self, wurzel):
+        self.wurzel, self.funde, self.gesehen = Path(wurzel), None, []
+
+    def laufen(self):
+        """Alles, was sie heute zeigt, auch was schon einmal beim Menschen lag: Jetzt gilt sein neues Wort."""
+        probe_moeglich(self.wurzel)
+        self.funde, satz = absturzprobe._pruefen(self.wurzel, alle=True)
+        if not satz or "nicht gelaufen" in satz:
+            self.funde = None
+            raise FrankfixFalsch(satz or "die Probe des Kits lief nicht (Kit-BL-780)")
+        print(satz, flush=True)
+        self.gesehen += [t for t in self.titel() if t not in self.gesehen]
+
+    def titel(self):
+        return [absturzprobe.titel_von(a) for a in self.funde or ()]
+
+    def fund(self, titel, gemeldet=""):
+        """Der Fund, den eine Zeile Probe: <Titel> meint, mit dem Test, den das Kit dazu hat: (Exit, Meldung, HM-<n>
+        oder None). Exit 0 ohne Fund: Er ist mit einem Fix aus diesem Lauf schon behoben. FrankfixFalsch, wenn die Probe
+        nicht läuft oder ihn nicht zeigt; dann steht da, was sie zeigt."""
+        hm = _steht_schon(self.wurzel, titel)
+        if hm:
+            return EXIT_OK, f"Fund {hm} steht schon im Beutebuch", hm
+        wer = "Mensch (Frank-Fix)" if gemeldet else "Absturzprobe des Kits (lokal, Frank-Fix)"
+        stand = "Frank-Fix (werkbank.py frankfix), " + (f"gemeldet vom Menschen: „{gemeldet}“, " * bool(gemeldet)) + \
+            "gezeigt von der Probe des Kits"
+        for von_vorhin in (self.funde is not None, False):
+            if not von_vorhin:
+                self.laufen()
+            a = absturzprobe.gemeint(self.funde, titel)
+            hm, meldung = absturzprobe.anlegen(self.wurzel, a, wer, stand) if a else (None, "")
+            if hm or not von_vorhin:
+                break
+        if a:
+            return (EXIT_OK if hm else EXIT_NICHT), meldung, hm
+        if absturzprobe.aehnlich(titel, self.gesehen) is not None:
+            return EXIT_OK, "mit einem Fix aus diesem Lauf schon behoben, die Probe zeigt es nicht mehr", None
+        raise FrankfixFalsch("das zeigt die Probe des Kits nicht" + (
+            f"; sie zeigt: {self.zeilen()}. Schreib genau so eine Zeile (Kit-BL-780)" if self.funde else
+            " mehr, und auch sonst nichts; nimm die Zeile aus der Datei und sag es dem Menschen (Kit-BL-780)"))
+
+    def zeilen(self):
+        return "; ".join(f"„{absturzprobe.PROBE} {t}“" for t in self.titel())
+
+    def im_block(self, block):
+        """Der Titel des Funds, den ein Block des Beraters meint, weil er den Titel oder einen Satz der Probe wörtlich
+        nennt; sonst "". Nur in JavaScript, dort läuft sie in Sekunden."""
+        if self.funde is None:
+            if wege.stack_oder_python(self.wurzel) != "js":
+                return ""
+            try:
+                self.laufen()
+            except FrankfixFalsch as e:
+                print(e, flush=True)
+                return ""
+        return next((absturzprobe.titel_von(a) for a in self.funde if absturzprobe.genannt(a, block)), "")
+
+
+def _steht_schon(wurzel, titel):
+    """Der offene Fund mit diesem Titel im Beutebuch, etwa nach einem Abbruch, sonst ""."""
+    text = (Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8")
+    for block in re.split(r"(?m)^(?=### )", text):
+        kopf = re.match(r"### (HM-\d+) — (.+)", block)
+        status = re.search(r"(?m)^- \*\*Status\*\*:\s*(.+?)\s*$", block)
+        if kopf and status and status.group(1) in (frank.OFFEN, frank.AN_AXEL, frank.FIX_PLAN) \
+                and absturzprobe.aehnlich(titel, [kopf.group(2)]) is not None:
+            return kopf.group(1)
+    return ""
 
 
 def rot_pruefen(wurzel, eintrag):
@@ -828,7 +936,7 @@ def weg_reproducer(wurzel, hm):
 
 def _name(eintrag):
     """Wie der Lauf einen Fehler der Datei nennt."""
-    return (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("rot")
+    return (eintrag.get("hm") or eintrag["notiz"] or eintrag.get("rot") or eintrag.get("probe")
             or eintrag.get("block", "").split("\n", 1)[0][4:].strip() or FREIGABE)
 
 
@@ -852,6 +960,8 @@ def vorpruefung(wurzel):
                 if eintrag.get("heute") or not rot_offen(
                         (Path(wurzel) / frank.BEUTEBUCH).read_text(encoding="utf-8"), eintrag["rot"]):
                     rot_pruefen(wurzel, eintrag)
+            elif eintrag["art"] == "probe":  # Welle S123 (Kit-BL-780)
+                probe_moeglich(wurzel)
             else:
                 quelle(wurzel, eintrag)
         except (FrankfixFalsch, OSError) as e:
@@ -966,7 +1076,7 @@ def main(werte=None, wurzel=None):
     if bausteine.unsauber(wurzel):
         print(f"werkbank: frankfix: Baum nicht sauber: erst committen, auch {pfad()}", file=sys.stderr)
         return EXIT_FALSCH
-    ergebnis, behoben, gesehen, rote = EXIT_OK, [], [], {}
+    ergebnis, behoben, gesehen, rote, probe = EXIT_OK, [], [], {}, Probe(wurzel)
     for i, eintrag in enumerate(liste, 1):  # Welle S105 (Kit-BL-699): Für Franks ersten Fix ist der Rest dann grün
         if eintrag["art"] == "rot":
             try:
@@ -998,6 +1108,12 @@ def main(werte=None, wurzel=None):
                 print(f"Fehler {i} ({name}): Der Mensch gibt frei, Frank passt {', '.join(eintrag['geaendert'])} mit "
                       "dem Fix an (Kit-BL-567).")
                 code, meldung = EXIT_OK, ""
+            elif eintrag["art"] == "probe":  # Welle S123 (Kit-BL-780)
+                code, meldung, hm = probe.fund(eintrag["probe"], eintrag["gemeldet"])
+                if code == EXIT_OK and hm is None:
+                    print(f"Fehler {i} ({name}): {meldung} (Kit-BL-780).")
+                    _datei_ohne(wurzel, name, "ist schon behoben")
+                    continue
             else:
                 if eintrag.get("geaendert"):
                     raise FrankfixFalsch(f"{FREIGABE} gilt nur unter einer Zeile Fund: HM-<n>, für einen Fund, zu dem "
@@ -1017,7 +1133,13 @@ def main(werte=None, wurzel=None):
                 herkunft = (f"aus {eintrag['notiz']}" if eintrag["notiz"] else
                             f"gemeldet vom Menschen: „{eintrag['gemeldet']}“" if eintrag["gemeldet"] else
                             "gemeldet vom Menschen")
-                code, meldung, hm = anlegen(wurzel, block, rolle, herkunft)
+                titel = probe.im_block(block) if rolle == "mensch" and not eintrag["notiz"] else ""
+                if titel:  # Welle S123 (Kit-BL-780)
+                    print(f"Fehler {i} ({name}): Das zeigt die Probe des Kits, und ihr Test gilt: {titel} "
+                          "(Kit-BL-780).")
+                    code, meldung, hm = probe.fund(titel, eintrag["gemeldet"])
+                else:
+                    code, meldung, hm = anlegen(wurzel, block, rolle, herkunft)
         except FrankfixFalsch as e:
             print(f"werkbank: frankfix: Fehler {i} ({name}): {e}", file=sys.stderr)
             return EXIT_FALSCH
@@ -1032,7 +1154,9 @@ def main(werte=None, wurzel=None):
             ohne = "kein Test geschrieben" in meldung and fakten.ungeprueft(meldung) and not eintrag["notiz"]
             print(f"Fehler {i} ({name}): {satz}. " + ("" if i in rote else
                 OHNE_TEST.format(pfad=pfad()) if ohne else  # Welle S89 (Kit-BL-625)
-                "Ohne roten Test kommt nichts ins Beutebuch; sag dem Menschen, was der Test zeigte (Kit-BL-552)."))
+                "Ohne roten Test kommt nichts ins Beutebuch; sag dem Menschen, was der Test zeigte (Kit-BL-552).")
+                  + (f" Die Probe des Kits zeigt: {probe.zeilen()}. Meint der Mensch eins davon, schreibst du statt "
+                     "des Blocks genau diese Zeile (Kit-BL-780)." if probe.funde and eintrag["art"] == "block" else ""))
             print(meldung[-1500:], file=sys.stderr)
         else:
             code, f_meldung, status = beheben(wurzel, hm)

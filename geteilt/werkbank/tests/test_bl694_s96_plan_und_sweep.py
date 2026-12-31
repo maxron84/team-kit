@@ -33,7 +33,7 @@ class Modell:
 
     def __init__(self, dauer=0.0):
         self.fragen, self.zugleich, self.offen, self.dauer, self.treffen = [], 0, 0, dauer, 0
-        self.sperre, self.anders = threading.Lock(), {}
+        self.sperre, self.anders, self.fokus_da = threading.Lock(), {}, threading.Event()
 
     def geduld(self, frage):
         """Höchstens so viele Sekunden wartet eine Frage auf die anderen (Kit-BL-745): In plan kommen die drei Tests
@@ -72,6 +72,10 @@ class Modell:
                 if begleiter is not None and begleiter.abgebrochen:
                     raise lmrest.Abgebrochen("")
                 time.sleep(0.005)
+            if text.startswith(planer.RUNDE[:200]) and self.dauer:
+                self.fokus_da.wait(20)  # eine Runde darf nur einen fertigen Fokus nicht wegwerfen
+            if text.startswith(planer.FOKUS):
+                self.fokus_da.set()
             antwort = self.text(text)
             return lmrest.Ergebnis(text=antwort, prompt_token=len(text), ausgabe_token=len(antwort), denk_token=0,
                                    einlesen_s=0.0, erzeugen_s=0.0, stopgrund="stop", modell=modell)
@@ -185,8 +189,10 @@ def test_eine_runde_wirft_den_fertigen_fokus_nicht_weg(plan):
     for name in ("", "g3"):
         code, meldung, texte, _, modell = fahre(name)
         assert code == 0 and "return 7" not in texte[PLAN], meldung
-        anfragen = sum(f.startswith(planer.FOKUS) for f in modell.fragen)
-        assert anfragen >= 2 if name else anfragen == 1, (name, anfragen)  # auf einer vollen Maschine auch dreimal
+        # Je Text einmal: Macht der Fokus einer dringenderen Frage Platz, kommt er mit demselben Text noch einmal dran.
+        # Auf einem vollen Rechner geschah das manchmal, und der Test wurde ohne Grund rot (Welle S123)
+        fokus = {f for f in modell.fragen if f.startswith(planer.FOKUS)}
+        assert len(fokus) == (2 if name else 1), (name, len(fokus))
 
 
 def test_nach_dem_lauf_laeuft_nichts_mehr(plan):

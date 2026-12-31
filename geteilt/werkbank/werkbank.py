@@ -972,7 +972,12 @@ def _frank(hm):
         return EXIT_PROGRAMMFEHLER
     except KeyboardInterrupt:
         return EXIT_ABGEBROCHEN
-    print(meldung, file=sys.stdout if code == EXIT_OK else sys.stderr)
+    print(meldung, file=sys.stdout if code == EXIT_OK else sys.stderr, flush=True)
+    if hm and code in (EXIT_OK, 6, bau.EXIT_ZU_LANG):  # je Fund, so ruft es die Kaskade (Welle S123, Kit-BL-779)
+        try:
+            absturzprobe.nach_frank(Path(os.getcwd()))
+        except KeyboardInterrupt:
+            return EXIT_ABGEBROCHEN
     return code
 
 

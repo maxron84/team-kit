@@ -1060,8 +1060,19 @@ zustande, heißt das nicht, dass der Fehler weg ist: Der Berater sagt es dir,
 beschreibt ihn genauer und versucht es noch einmal. Sonst behebt Frank den
 Fehler, trägt ihn im CHANGELOG ein und setzt ihn im Beutebuch auf erledigt;
 schafft er es nicht, versucht es Axel. Je Fehler dauert das etwa fünf bis
-zwanzig Minuten. Danach sagt dir der Berater in einem Satz, was herauskam,
-etwa:
+zwanzig Minuten.
+
+**Sieht das Kit den Fehler selbst, ist der Test schon da** (`BL-780`, Welle
+S123). Sagst du „Am PC fehlt oben das Menü.“, sieht der Berater mit
+`absturzprobe` nach (Abschnitt 9). In `plans/frankfix.md` steht dann statt einer
+Beschreibung nur eine Zeile, und kein Modell muss einen Test schreiben:
+
+```text
+Gemeldet: Am PC fehlt oben das Menü.
+Probe: index.html: Auf dem Tablet und am PC sind „Brote“ und „Kontakt“ nicht zu erreichen
+```
+
+Am Ende sagt dir der Berater in einem Satz, was herauskam, etwa:
 
 > Fehler 1 (Die Hilfe nennt den alten Ort der Datenbank): HM-4, erledigt, Fix
 > in Commit 3f2a9c1.
@@ -1723,7 +1734,7 @@ wird nur, was keine Geschmackssache ist:
 Fehlt Firefox, prüft das Kit alles andere wie bisher, und in der Zeile der Probe
 steht „nicht im Browser angesehen, Firefox fehlt“.
 
-Von selbst läuft die Probe an drei Stellen:
+Von selbst läuft die Probe an vier Stellen:
 
 - **Schon beim Planen.** `plan` setzt die Seite aus seinen Vorlagen zusammen und
   bedient sie, bevor etwas gebaut ist. Stimmt etwas nicht, schreibt das Modell
@@ -1735,7 +1746,8 @@ Von selbst läuft die Probe an drei Stellen:
   werkbank: plan: Seitenprobe: 1 Seite, 4 Ansichten, 25 Durchgänge in 2 s, im Browser 14 Ansichten, kein Fehler (Kit-BL-722)
   ```
 
-  Was behoben ist, steht im Plan ganz unten unter „Annahmen“.
+  Was behoben ist, steht im Plan ganz unten unter „Annahmen“. Ändert die Kaskade
+  den Stil der Seite nicht, bleibt ein Fehler am Aussehen bis nach dem Bau.
 - **In jeder Kaskade nach dem Bau**, als erster Schritt von Harry. Zu jedem Fund
   schreibt das Kit selbst den Test, der ihn zeigt, und Frank behebt ihn wie jeden
   anderen:
@@ -1744,6 +1756,14 @@ Von selbst läuft die Probe an drei Stellen:
   Seitenprobe: 2 Seiten, 5 Ansichten, 36 Durchgänge in 3 s, im Browser 24 Ansichten, 2 Fehler (Kit-BL-722)
   Absturzprobe: Fund HM-1: index.html: Der Knopf „Hilfe“ tut nichts
   Absturzprobe: Fund HM-2: index.html: Die Seite stürzt ab, wenn im Feld „Ware“ nichts steht
+  ```
+
+- **Wenn Frank in der Kaskade alles behoben hat.** Ging bei einem Fix etwas
+  anderes kaputt, trägt das Kit es ein, und Frank behebt es in der nächsten
+  Runde, höchstens drei Fehler je Kaskade:
+
+  ```text
+  Nach Franks Fixen sieht das Kit noch einmal hin: Seitenprobe: 2 Seiten, 5 Ansichten, 36 Durchgänge in 3 s, im Browser 24 Ansichten, kein Fehler (Kit-BL-722)
   ```
 
 - **Nach jedem Frank-Fix.** Meldest du „Die Hilfe geht nicht auf“, behebt Frank
@@ -1759,7 +1779,9 @@ python3 team/werkbank/werkbank.py absturzprobe; echo "Exit $?"
 ```
 
 `Exit 0` heißt: kein Fehler. Bei `Exit 6` steht zu jedem Fehler, wie du ihn
-nachstellst, etwa „src/index.html im Browser öffnen → „Hilfe“ drücken“.
+nachstellst, etwa „src/index.html im Browser öffnen → „Hilfe“ drücken“, und
+darunter die Zeile `Probe: …`, mit der Frank ihn ohne Kaskade behebt (Abschnitt
+6).
 
 Zwei Dinge sieht die Probe nicht. Ob dir die Seite gefällt, beurteilst nur du,
 bei der Abnahme. Und ob auf einer Leinwand (`canvas`) das Richtige steht, prüft
@@ -2014,6 +2036,8 @@ deine Einträge fasst es nie an. Von selbst läuft es an zwei Stellen:
   Auch einen Text, den du nie zu sehen bekämst, meldet es: Leitet eine Seite
   nach dem Löschen mit „Rezept gelöscht.“ zur Liste weiter, und die Liste zeigt
   ihn nicht, ist das ein Fund.
+  Hat Frank alles behoben, ruft das Kit die Seiten noch einmal auf; was bei
+  einem Fix kaputtging, behebt er in der nächsten Runde.
 - **Nach jedem Frank-Fix.** Meldest du „Bei 30000000 stürzt die Seite ab“,
   behebt Frank zuerst genau das. Danach probiert das Kit auch -30000000 und
   alles andere. Was dann noch abstürzt, behebt Frank gleich mit, höchstens
@@ -2058,7 +2082,8 @@ python3 team/werkbank/werkbank.py absturzprobe; echo "Exit $?"
 ```
 
 `Exit 0` heißt: kein Absturz. Bei `Exit 6` steht zu jedem Absturz, womit er
-sich zeigt; ins Beutebuch trägt dieser Befehl nichts ein. Bei `Exit 3` fehlt
+sich zeigt, und die Zeile `Probe: …`, mit der Frank ihn ohne Kaskade behebt
+(Abschnitt 6); ins Beutebuch trägt dieser Befehl nichts ein. Bei `Exit 3` fehlt
 PHP oder MariaDB, oder es gibt noch keine Seite.
 
 **Einen Fehler nachstellen, ohne deine Daten anzufassen.** Meldest du dem
@@ -2433,7 +2458,8 @@ Fehler zählt:
 Ob die App richtig rechnet und schön aussieht, prüft die Probe nicht; dafür gibt
 es die Tests, Harry, Marv und dich. Was du selbst eingetragen hast, fasst sie nie
 an. Von selbst läuft sie in jeder Kaskade nach dem Bau, als erster Schritt von
-Harry, und nach jedem Frank-Fix. Im Terminal steht dann etwa:
+Harry, noch einmal, wenn Frank dort alles behoben hat, und nach jedem
+Frank-Fix. Im Terminal steht dann etwa:
 
 ```text
 App-Probe: 11 Ansichten, 171 Durchgänge in 12 s, 1 Fehler (Kit-BL-657)
@@ -2458,8 +2484,8 @@ und wie man dahin kommt, so:
 ```
 
 Eingetragen ist damit noch nichts. Sag dem Berater, was du behoben haben willst,
-dann legt er einen Frank-Fix an (Abschnitt 6). Bei `Exit 3` fehlt Flutter, oder
-es gibt noch keine App.
+dann legt er mit den Zeilen `Probe: …`, die darunter stehen, einen Frank-Fix an
+(Abschnitt 6). Bei `Exit 3` fehlt Flutter, oder es gibt noch keine App.
 
 **Dieselbe Probe läuft schon beim Planen.** `plan` setzt die App aus seinen
 Vorlagen zusammen und bedient sie, bevor etwas gebaut ist. Findet das Kit einen

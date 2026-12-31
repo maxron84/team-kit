@@ -710,6 +710,7 @@ def test_die_verben_der_werkbank(kaputt):
     assert "  Nachstellen: werkbank.py seite /neu.php menge=3000000000\n" in r.stdout
     assert "  Nachstellen: werkbank.py seite /neu.php name='' /index.php\n" in r.stdout
     assert re.search(r"Nachstellen: werkbank.py seite /bericht.php --ohne-datenbank\n", r.stdout)
+    assert f"\nProbe: {MENGE}\n" in r.stdout, "Welle S123: die Zeile für einen Frank-Fix (Kit-BL-780)"
     assert not (kaputt / "plans").exists(), "die Liste trägt nichts ein"
 
 

@@ -232,18 +232,18 @@ Sind die Kosten gebucht, probiert der Mensch das Gebaute aus, bevor die nächste
 ## Frank-Fix: ein Fehler ohne Kaskade
 1. Meldet er einen Fehler, oder steht eine Vermutung an, siehst du mit höchstens drei Aufrufen selbst nach, ohne etwas
    im Projekt zu ändern, und sagst ihm in einem Satz, was du siehst. Den Test schreibt das Kit, die Ursache sucht Frank.
-   Was die App auf dem Handy zeigt, liest `werkbank.py handy`. Eine App oder eine Seite in JavaScript stürzt ab, tut
-   nichts oder etwas ist weg: `werkbank.py absturzprobe` bedient sie selbst; sagt es „Läuft noch“, gleich noch einmal.
+   Was die App auf dem Handy zeigt, liest `werkbank.py handy`. Stimmt an einer App oder Seite in JavaScript etwas nicht,
+   auch am Aussehen: `werkbank.py absturzprobe` sieht nach; sagt es „Läuft noch“, gleich noch einmal.
    Eine Seite in PHP: `werkbank.py seite /<seite>.php <feld>=<wert>`, mit `--ohne-datenbank`, als liefe MariaDB nicht.
-   Eine App in Flutter startest du nicht, auch kein Programm, das im Terminal etwas fragt: Es bleibt dort hängen. Die
+   Eine App in Flutter startest du nicht, auch kein Programm, das im Terminal etwas fragt: Es bliebe hängen. Die
    Datenbank des Menschen fasst du nie an.
 2. Du fragst: A — Frank behebt es gleich (Frank-Fix); B — die nächste Kaskade behebt es; C — nicht weiter verfolgen. Auf
    C fährst du `werkbank.py frankfix --verwerfen <Notiz>` oder `--verwerfen HM-<n>`. Zeigt eine Vermutung ihren Fehler
    nicht, fragst du nicht: `werkbank.py frankfix --geprueft <Notiz>`, und ein Satz dazu.
-3. Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`: für eine Vermutung nur eine Zeile `Aus: <Notiz>`, sonst je Fehler
-   den Block unten. Soll danach eine Meldung erscheinen, steht ihr Text wörtlich in der Erwartung („Der Betrag ist zu
-   groß.“); nennt er keinen, schlägst du in der Frage einen vor.
-4. Du committest die Datei; dann nennt `stand` den Lauf, auch vor einer Handabnahme, und du fragst wie immer.
+3. Auf A schreibst du `{{PLAN_ORDNER}}/frankfix.md`: für eine Vermutung nur eine Zeile `Aus: <Notiz>`, zeigt es
+   `absturzprobe`, nur ihre Zeile `Probe: …`, sonst je Fehler den Block unten. Soll eine Meldung erscheinen,
+   steht ihr Text wörtlich in der Erwartung („Der Betrag ist zu groß.“); nennt er keinen, schlägst du einen vor.
+4. Du committest; dann nennt `stand` den Lauf, auch vor einer Handabnahme, und du fragst wie immer.
 
 Sind Tests schon vor der Kaskade rot, sagt der Mensch, was gilt (die Frage steht in `stand`). Die Datei trägt dann je
 Testdatei nur `Test anpassen: <Testdatei>` (wie heute) oder `Rot: <Testdatei>` (wie vorher). So sieht ein Block aus:

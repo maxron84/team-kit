@@ -1624,15 +1624,55 @@ die nächste Kaskade.
 **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
 Unter Windows lief S122 nicht; der Punkt dazu steht in `plans/windows-nachweis.md`.
 
+### S123: Frank nimmt den Test, den die Probe schon hat
+
+`BL-779` bis `BL-782`, im Archiv. `BL-780` fand sich beim Nachlesen von S122, bevor der Owner den Fehler meldete: Der
+Blick in den Browser und die Proben davor haben zu jedem Fund den Test fertig; er galt aber nur bei Harry und nach einem
+Frank-Fix. Auf „Am PC fehlt oben das Menü“ hätte der Berater einen Block geschrieben und das Modell einen Test dazu,
+über die Brücke zu Node, die nicht weiß, wie breit ein Fenster ist.
+
+Jetzt druckt `werkbank.py absturzprobe` unter seiner Liste je Fund eine Zeile `Probe: <Titel>`, und in
+`plans/frankfix.md` genügt sie. `frankfix.Probe` lässt die Probe noch einmal laufen, legt den Fund mit ihrem Test an
+(Angreifer Mensch, wenn `Gemeldet:` darüber steht), und Frank behebt ihn. Danach sieht die Probe wieder hin, und was
+übrig ist, behebt er gleich mit, höchstens drei. An einer Kopie des Felds nannte das Verb nach 3 bis 4 Sekunden vier
+Zeilen: Ein Satz des Menschen genügt also für alle vier.
+
+| Was schiefgehen kann | Was dann geschieht |
+|---|---|
+| andere Anführungszeichen oder ein Tippfehler im Titel | der Fund gilt; heißen zwei fast gleich, fragt der Lauf nach |
+| ein Titel, den die Probe nicht zeigt | Exit 3, und die Meldung nennt die Zeilen, die es gibt; die Datei bleibt |
+| ein Fix davor behob ihn mit | erledigt, ohne neuen Lauf |
+| Abbruch mitten im Fix | der offene Fund geht weiter |
+| der Fund lag schon beim Menschen oder war überholt | sein neues Wort gilt, ein neuer Fund |
+| der Berater schreibt trotzdem einen Block | nennt er wörtlich, was die Probe zeigt, gilt ihr Test (nur JavaScript, dort kostet sie Sekunden); sonst schreibt ihn das Modell, und gelingt das nicht, nennt die Meldung die Zeilen |
+
+`BL-781`, an der Kopie nachgestellt: Eine Kaskade, die nur `index.html` ändert, hätte dem Modell alle vier Funde an der
+Stufe der Seite gegeben, obwohl sie im Stil stecken, zwei Runden ohne Ergebnis. Jetzt gehen sie nur an eine Stufe mit dem
+Stil, sonst an Harry nach dem Bau. Damit behebt Frank in einer Kaskade öfter etwas am Stil, und danach sah niemand mehr
+hin. Darum gleich mit `BL-779`: Ist nach Franks Fund keiner mehr in Arbeit, läuft die Probe im Verb `frank` noch einmal,
+trägt Neues ein, und die nächste Runde behebt es, je Kaskade höchstens drei. Gezählt wird an der Zeile Angreifer, denn
+den Stand schreibt `beutebuch.py set` mit jedem Status neu.
+
+`BL-782`, im ersten Nachweis dieser Welle: Vier Tests waren rot, weil Firefox auf eine Ansicht nicht antwortete. Der
+Browser wartete auf seinen nächsten Auftrag, und als sich am Netz des Rechners etwas änderte, warf Firefox die Verbindung
+weg, auf der fünf Sekunden nichts gelaufen war. Mit `unshare -rn` lässt es sich jedes Mal zeigen. Jetzt fragt der Browser
+alle zwei Sekunden neu. Ein roter Test, der allein grün ist, hatte also wieder eine echte Ursache (wie `BL-684`).
+
+Im zweiten Nachweis zählte nur ein Test falsch, der zum Vorausdenken beim Planen (`test_bl694_…`): Macht der Fokus einer
+dringenderen Frage Platz, kommt er mit demselben Text noch einmal dran. Unter voller Last war er 5-mal von 48 rot; jetzt
+zählt er die Texte, 168-mal grün, und mit dem Fehler von damals bleibt er rot.
+
+Mit dem lokalen Modell lief auch dieser Weg nicht: weder Franks Fix nach so einem Fund noch, ob der Berater die Zeile
+nimmt. **Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf
+Schritte grün.
+
 ### Als Nächstes
 
-1. Das Update von `Feld Q`, wenn der Owner es freigibt. Danach zeigt ihm der Berater die vier Funde, oder er meldet das
-   fehlende Menü in seinen Worten; Frank behebt es. Dabei zeigt sich auch, ob das Hausmodell mit den neuen Funden umgehen
-   kann.
+1. `Feld Q`: erst ein Durchlauf mit dem Hausmodell an einer Kopie, dann das Update, beides auf ein Wort des Owners. Danach
+   sagt er dem Berater in seinen Worten, was fehlt, und Frank behebt es; was die Probe sonst zeigt, kommt mit.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
-   `BL-778` (die Seite lädt beim Ausprobieren von selbst neu) und `BL-779` (ein zweiter Blick nach Franks Fixen in der
-   Kaskade).
+   `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 

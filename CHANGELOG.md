@@ -2075,6 +2075,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Meldest du, dass am Programm etwas nicht stimmt, hat Frank den Test dazu oft schon** (`BL-780`; Skizze H, Welle
+  S123). Sieht das Kit den Fehler selbst, etwa dass am PC das Menü fehlt, behebt Frank ihn ohne Kaskade mit genau diesem
+  Test. Vorher sollte das Modell dafür einen eigenen schreiben, und wie eine Seite aussieht, weiß es nicht. Das gilt in
+  JavaScript, PHP und Flutter.
+- **Hat Frank in einer Kaskade alles behoben, sieht das Kit noch einmal hin** (`BL-779`; Skizze H, Welle S123). Ging bei
+  einem Fix etwas anderes kaputt, etwa die Farbe einer Schrift, behebt er es in der nächsten Runde, bevor du probierst;
+  je Kaskade höchstens drei Fehler. Auch das gilt in JavaScript, PHP und Flutter.
+- **Am Aussehen einer Seite arbeitet der Plan nur noch dort, wo es sich beheben lässt** (`BL-781`; Skizze H, Welle S123).
+  Ändert eine Kaskade nur die Seite und nicht ihren Stil, schreibt das Modell sie nicht mehr zweimal umsonst neu. Den
+  Fehler behebt Frank nach dem Bau.
+- **Der Blick in den Browser gibt nicht mehr auf, wenn sich am Netz deines Rechners etwas ändert** (`BL-782`; Skizze H,
+  Welle S123), etwa eine Adresse im WLAN.
 - **Ein Menü, das auf dem Handy einklappt, fehlt am PC nicht mehr** (`BL-777`; Skizze H, Welle S122). Schloss das Programm
   es, blieb es auch dort zu, wo es keinen Knopf zum Öffnen gibt. Das Wissen des Kits zeigt dem Modell jetzt eine Leiste,
   die in jeder Breite stimmt.

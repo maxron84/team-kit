@@ -762,6 +762,11 @@ def frankfix_satz(wurzel):
         return (f"Frank-Fix ohne Kaskade, {'ein roter Test' if zahl == 1 else f'{zahl} Testdateien mit roten Tests'}: "
                 "Frank bringt den Code wieder in Ordnung und trägt CHANGELOG und Beutebuch ein; das dauert je "
                 "Testdatei etwa zwei bis fünfzehn Minuten.")
+    if zahl and all(e["art"] == "probe" for e in frankfix.lesen(wurzel)):  # Welle S123 (Kit-BL-780)
+        return (f"Frank-Fix ohne Kaskade, {was}: Den Test dazu hat das Kit schon; Frank behebt "
+                f"{'ihn' if zahl == 1 else 'einen nach dem anderen'} und trägt CHANGELOG und Beutebuch ein. Was die "
+                "Probe danach noch zeigt, behebt er gleich mit, höchstens drei Fehler. Das dauert je Fehler etwa eine "
+                "bis fünf Minuten.")
     return (f"Frank-Fix ohne Kaskade, {was}: Je Fehler schreibt das Modell erst einen Test, der ihn zeigt, dann "
             "behebt Frank ihn und trägt CHANGELOG und Beutebuch ein; das dauert je Fehler etwa fünf bis zwanzig "
             "Minuten.")

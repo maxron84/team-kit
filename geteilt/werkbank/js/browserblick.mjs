@@ -532,6 +532,7 @@ for (;;) {
   } catch {
     break;
   }
+  if (auftrag.nichts) continue;
   if (auftrag.ende) break;
   let antwort;
   try {

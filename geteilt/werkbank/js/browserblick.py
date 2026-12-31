@@ -50,6 +50,10 @@ SKRIPT = Path(__file__).resolve().with_name("browserblick.mjs")
 BREITEN = {360: (740, "Handy"), 768: (1024, "Tablet"), 1280: (800, "PC")}
 HANDY, PC = 360, 1280
 START_S, FRIST_S = 20, 15  # so lange darf der Browser zum Starten brauchen, und so lange eine Ansicht
+# So lange bleibt eine Frage nach dem nächsten Auftrag offen, dann fragt die Rahmenseite neu. Ändert sich am Netz des
+# Rechners etwas, wirft Firefox eine Verbindung weg, auf der fünf Sekunden nichts lief, und der Auftrag ging ins Leere
+# (Welle S123, Kit-BL-782).
+FRAGE_S = 2
 ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "quer", "kontrast", "hell", "sprung")
 LEISTE, KONTRAST = 0.2, 3
 VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -271,9 +275,12 @@ class Browserblick:
         return self.gelesen[muster]
 
     def naechster(self):
-        """Der nächste Auftrag für die Rahmenseite; ohne einen wartet sie."""
+        """Der nächste Auftrag für die Rahmenseite; kommt so lange keiner, fragt sie noch einmal."""
         self.bereit.set()
-        return self.auftraege.get()
+        try:
+            return self.auftraege.get(timeout=FRAGE_S)
+        except queue.Empty:
+            return {"nichts": True}
 
     def ende(self):
         """Schließt den Browser und räumt auf; mehrfach ist erlaubt."""
@@ -354,9 +361,10 @@ def _zahl(wert):
 
 class _Sammlung:
     """Die Befunde einer Seite, jeder nach art und Ursache einmal. fremd: Sie braucht Code aus dem Netz oder die
-    Grafikkarte, und beides gibt es hier nicht; dann sagt kein Fehler im Code etwas über die Seite. gestoert: Der Code scheiterte, oder ihm fehlt etwas aus dem
-    Netz; dass ein Menü nicht aufgeht, ist dann die Folge und kein zweiter Befund. schliessbar: was am Fenster klebt, bis
-    ein Knopf es schließt; ein solcher Hinweis verdeckt nichts auf Dauer."""
+    Grafikkarte, und beides gibt es hier nicht; dann sagt kein Fehler im Code etwas über die Seite. gestoert: Der Code
+    scheiterte, oder ihm fehlt etwas aus dem Netz; dass ein Menü nicht aufgeht, ist dann die Folge und kein zweiter
+    Befund. schliessbar: was am Fenster klebt, bis ein Knopf es schließt; ein solcher Hinweis verdeckt nichts auf
+    Dauer."""
 
     def __init__(self, fremd=False):
         self.alle, self.war_hell, self.dunkel, self.fremd, self.gestoert = {}, False, [], fremd, fremd

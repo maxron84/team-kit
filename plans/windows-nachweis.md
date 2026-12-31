@@ -932,7 +932,8 @@ was dastehen muss.
   `test_bl777_…`; sie brauchen `node` und Firefox. Von Hand, in einem Projekt mit `js`: `python -X utf8
   team/werkbank/werkbank.py absturzprobe` nennt „im Browser … Ansichten“. Danach darf kein `firefox.exe` ohne Fenster
   übrig sein und unter `%TEMP%` kein Ordner `browserblick-*`. Edge ist unter Windows immer da, der Blick nutzt ihn nicht;
-  fehlt Firefox dort oft, lohnt sich das.
+  fehlt Firefox dort oft, lohnt sich das. Dazu S123 (`BL-779` bis `BL-782`): `test_bl779_bl782_…` fährt mit; die Zeilen `Probe: …` tragen
+  „…“ und müssen in `plans/frankfix.md` Zeichen für Zeichen ankommen.
 
 ## Nach dem Lauf
 
