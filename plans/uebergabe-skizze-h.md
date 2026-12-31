@@ -1585,14 +1585,54 @@ Ein lokales Modell lief dabei nicht: Ob das Hausmodell den neuen Aufruf auf Anhi
 nicht. Zwei Tests fielen zuerst nur in der Installation und an Zahlen im README auf: Eine neue Testdatei unter
 `geteilt/tests/` ändert dort vier Zahlen und eine in `doku/einrichtung.md`.
 
+### S122: Der Blick in den echten Browser
+
+`BL-777`, im Archiv. `js/browserblick.py` startet Firefox ohne Fenster mit einem eigenen, leeren Profil und liefert ihm
+die Seite über einen kleinen Server aus, der zugleich sein einziger Weg ins Netz ist: Jede fremde Adresse bekommt keine
+Antwort, auch kein anderer Dienst auf demselben Rechner. `js/browserblick.mjs` lädt die Seite im Browser in einem Rahmen
+von 360, 768 und 1280 Pixeln, hell und dunkel, drückt ihre Knöpfe und misst. `blickprobe.py` macht daraus Funde der
+Seitenprobe; sie laufen die Wege, die es schon gab: im Plan an der Stufe, die es richtet, bei Harry, nach einem Frank-Fix
+und von Hand mit `werkbank.py absturzprobe`.
+
+**Was er an der Seite des Felds fand**, nachträglich an jedem Stand (rund anderthalb Sekunden je Seite):
+
+| Stand | Funde |
+|---|---|
+| nach Kaskade 1 | die Leiste nimmt 24 % des Handys, etwas liegt unter ihr, die Überschrift ragt hinaus, Sprünge enden unter ihr |
+| nach Kaskade 2 | dasselbe mit 27 %, und im dunklen Design bleibt sie hell |
+| nach dem Frank-Fix dazu | die Schrift im Menü hat die Farbe ihres Grundes, 1,0 zu 1, hell wie dunkel |
+| nach Kaskade 3 und 4 | am Tablet und am PC fehlt das Menü; etwas liegt unter der Leiste, die Überschrift ragt hinaus, Sprünge enden unter ihr |
+
+Kaskade 3 hatte der Owner nur bestellt, weil die Leiste auf dem Handy alles verdeckte; der Blick hätte es nach Kaskade 1
+gemeldet. Die vier Funde des letzten Stands sind an einer Kopie mit genau den Änderungen weg, die sie selbst nennen. Ein
+Test des Felds schreibt dort `position: fixed` fest, darum rät der Fund zuerst zu mehr Abstand oben.
+
+**Eine Ursache, ein Fund.** Der erste Entwurf meldete Folgen mit: das Menü, das nicht aufgeht, weil der Code scheitert, den
+Sprung unter eine Leiste, die ohnehin zu hoch ist, die Schrift auf einer Fläche, die hell bleibt. Jeder Fund kostet Frank
+Minuten, darum steht jetzt nur die Ursache da. Lädt eine Seite ihren Stil aus dem Netz, sagt der Blick nichts zum Aussehen,
+denn hier sieht sie anders aus als beim Menschen.
+
+**Woran geprüft:** an 34 guten Seiten (nur ein Fund, und der stimmt), an einer kaputten Seite je Art, und daran, dass
+bei einem anderen Dienst nichts ankommt. An 15 der guten schlug die erste Fassung zu Unrecht an, und jeder Fehlalarm
+hätte Frank Minuten gekostet: Kopieren, Ton und Vollbild erlaubt Firefox nur einem Menschen; ein Hinweis, den ein Knopf
+schließt, verdeckt nichts auf Dauer; ein Untermenü geht am PC beim Zeigen auf; und eine Seite, die offline geht, hielt
+mit ihrem Speicher den Blick selbst an. 15 solche Seiten stehen als Test da. Was erst mit einem Eintrag hinausragt, etwa
+eine lange Zeile in einer Liste, trägt den Eintrag in Franks Test mit. Beendet jemand das Kit hart, schließt sich der
+Browser selbst. Mit dem lokalen Modell lief der Weg nicht: Ob es eine Stufe nach dem Fund richtig neu schreibt, zeigt
+die nächste Kaskade.
+
+**Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite und Suite der Werkbank grün, `kit-test.sh` alle elf Schritte grün.
+Unter Windows lief S122 nicht; der Punkt dazu steht in `plans/windows-nachweis.md`.
+
 ### Als Nächstes
 
-1. **S122, der Blick in den echten Browser** (`BL-777`): Firefox oder Chromium, ohne Fenster und ohne Netz, in der Breite
-   von Handy, Tablet und PC, hell und dunkel. Gemessen wird, was die Brücke nicht kann: Ist jeder Link erreichbar, liegt
-   etwas unter einer Leiste, läuft etwas über den Rand, folgt alles dem Design? Danach entscheidet sich, was aus `BL-765`
-   (Entwürfe zeigen) wird.
-2. Das Update von `Feld Q`, wenn der Owner es freigibt. Den Fehler mit dem Menü meldet er dem Berater in seinen Worten.
-3. Das Produkt ohne das Team herausgeben (`BL-766`), sobald feststeht, wie die Seite auf den Server kommt.
+1. Das Update von `Feld Q`, wenn der Owner es freigibt. Danach zeigt ihm der Berater die vier Funde, oder er meldet das
+   fehlende Menü in seinen Worten; Frank behebt es. Dabei zeigt sich auch, ob das Hausmodell mit den neuen Funden umgehen
+   kann.
+2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
+3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+   `BL-778` (die Seite lädt beim Ausprobieren von selbst neu) und `BL-779` (ein zweiter Blick nach Franks Fixen in der
+   Kaskade).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 

@@ -152,7 +152,8 @@ def kit_dateien(kit, ziel, test_ordner=None):
                 paare.append(f"{ziel_ordner}/{os.path.basename(f)}")
     # Die Bruecken legt der Installer unter den Testordner, jede nur in einem Projekt ihrer Sprache.
     tests = (test_ordner or "tests").strip().replace("\\", "/").rstrip("/") or "tests"
-    for muster in ("js/jsbruecke.*", "php/phpbruecke.*", "flutter/flutterbruecke*", "pwsh/pwshbruecke.*"):
+    for muster in ("js/jsbruecke.*", "js/browserblick.*", "php/phpbruecke.*", "flutter/flutterbruecke*",
+                   "pwsh/pwshbruecke.*"):
         for f in glob.glob(os.path.join(kit, "geteilt", "werkbank", *muster.split("/"))):
             paare.append(f"{tests}/{os.path.basename(f)}")
     paare += [f".clinerules/hooks/{name}" for name in HOOKS

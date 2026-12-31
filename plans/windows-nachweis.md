@@ -925,6 +925,14 @@ was dastehen muss.
   Fragen: den Aufruf ausführen, den `werkbank.py fakten <plan>` druckt, mit „Größe“, `$HOME` und einem Backtick im Text.
   In der Fragen-Datei muss alles Zeichen für Zeichen stehen. Dazu `werkbank.py legacy holen <Ordner>` mit einem Pfad mit
   Leerzeichen (S120).
+- [ ] Welle S122, der Blick in den echten Browser (`BL-777`, gebaut 2026-12-31 auf Linux). **Blind geschrieben:**
+  `pwsh/install.ps1` legt `tests/browserblick.py` und `.mjs` neben die Brücke, und `browserblick.py` sucht dort
+  `Mozilla Firefox\firefox.exe` unter `%ProgramFiles%`, startet ihn mit `--wait-for-browser`, weil der erste Prozess dort
+  sonst gleich endet, und beendet ihn notfalls mit `taskkill`. Schritt 3 fährt
+  `test_bl777_…`; sie brauchen `node` und Firefox. Von Hand, in einem Projekt mit `js`: `python -X utf8
+  team/werkbank/werkbank.py absturzprobe` nennt „im Browser … Ansichten“. Danach darf kein `firefox.exe` ohne Fenster
+  übrig sein und unter `%TEMP%` kein Ordner `browserblick-*`. Edge ist unter Windows immer da, der Blick nutzt ihn nicht;
+  fehlt Firefox dort oft, lohnt sich das.
 
 ## Nach dem Lauf
 

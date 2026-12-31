@@ -434,7 +434,8 @@ HILFE_ENDE = """Verben:
                                 Kaskade speicherte. In JavaScript laedt es jede Seite wie ein Browser und bedient
                                 sie (Welle S105): was beim Laden verschwindet, jeden Knopf, jedes Formular, auch
                                 leer, und ob sie zeigt, was sie selbst und ihre Fassung von vor der Kaskade
-                                gespeichert haben
+                                gespeichert haben. Dazu sieht es sich jede Seite in Firefox an (Welle S122): in der
+                                Breite von Handy, Tablet und PC, hell und dunkel
                                 Exit 3: PHP, MariaDB oder Node fehlt, oder keine Seite; in Flutter: noch keine App
                                 Exit 6: mindestens ein Absturz, oder eine Seite nimmt dieselbe Zahl nicht in
                                 jeder ueblichen Schreibweise an (1234, 1234,00 und 1.234,00)

@@ -539,6 +539,7 @@ def ausserhalb(vorher, nachher, namen):
 
 PAKET = "package.json"
 BRUECKE = ("jsbruecke.py", "jsbruecke.mjs")
+BLICK = ("browserblick.py", "browserblick.mjs")  # Welle S122 (Kit-BL-777): der Blick in den echten Browser
 
 
 def vorbereitung(wurzel, testordner="tests"):

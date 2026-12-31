@@ -11,6 +11,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das Kit sieht sich deine Seite im echten Browser an, bevor du es tust** (`BL-777`; Skizze H, Welle S122): Es öffnet
+  sie in Firefox, ohne Fenster, so breit wie ein Handy, ein Tablet und ein PC, hell und dunkel, und drückt ihre Knöpfe.
+  Fehlt am PC das Menü, verdeckt die Leiste das halbe Handy, ist eine Schrift nicht zu lesen oder endet ein Klick im Menü
+  unter der Leiste, wird es behoben: schon beim Planen, nach dem Bau und nach jedem Frank-Fix. Das dauert wenige
+  Sekunden, ohne Modell, ohne Netz und ohne die Grafikkarte. Ohne Firefox läuft alles wie bisher, und das Kit sagt, dass
+  niemand hinsah.
 - **Ein altes Projekt kommt mit ins neue, zum Nachlesen** (`BL-763`; Skizze H, Welle S120): Soll etwas Altes neu werden,
   sag dem Berater, in welchem Ordner es liegt. `werkbank.py legacy holen` zeigt, was mitkäme, und legt es auf dein Ja
   unter `legacy/` ab: das Programm oder die Website, dazu Backlog, Pläne und Doku. War es schon mit dem Team gebaut,
@@ -2069,6 +2075,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Menü, das auf dem Handy einklappt, fehlt am PC nicht mehr** (`BL-777`; Skizze H, Welle S122). Schloss das Programm
+  es, blieb es auch dort zu, wo es keinen Knopf zum Öffnen gibt. Das Wissen des Kits zeigt dem Modell jetzt eine Leiste,
+  die in jeder Breite stimmt.
 - **Dein A zählt, wie du es schreibst, und sobald es da ist** (`BL-773`; Skizze H, Welle S121). „Okay, verstehe. A“ lehnte
   das Kit ab. Und räumte Cline gleich nach deinem A das Gespräch auf, vergaß der Berater, dass er den Lauf selbst fahren
   soll, und bat dich, ihn zu beenden und Befehle abzutippen. Beides kommt nicht mehr vor, und „Versuch es noch einmal“

@@ -3458,7 +3458,8 @@ SEITEN_VORAB = ("Das Kit hat die Seiten aus den Vorlagen aller Stufen zusammenge
 # Welle S105 (Kit-BL-722): Und für die Seite im Browser. Ein fertiges Ratespiel zeigte nur „Versuche: 0“, und jeder Test war
 # grün: Der Start gab der Funktion, die zeichnet, den ganzen body, und sie leerte ihn.
 BROWSER_VORAB = ("Das Kit hat die Seite aus den Vorlagen aller Stufen zusammengesetzt und bedient wie ein Mensch: geladen, "
-                 "jeden Knopf gedrückt, jedes Formular ausgefüllt, bevor etwas gebaut wird. Dabei ging etwas schief, und "
+                 "jeden Knopf gedrückt, jedes Formular ausgefüllt und sie in der Breite von Handy, Tablet und PC angesehen, "
+                 "bevor etwas gebaut wird. Dabei ging etwas schief, und "
                  "richten lässt es sich in deiner Datei:\n{funde}\nSchreib den Text der Stufe neu, so dass das nicht mehr "
                  "geschieht. Namen, Parameter und Rückgaben bleiben, denn die anderen Stufen rufen sie so; auch sonst "
                  "bleibt alles, wie es ist.")

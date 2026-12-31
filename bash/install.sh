@@ -1141,10 +1141,12 @@ werkbank_js() {
     local f tests="${TEST_ORDNER:-tests}"
     tests="${tests%/}"
     mkdir -p "$ZIEL/$tests"
-    for f in "$KIT"/geteilt/werkbank/js/jsbruecke.py "$KIT"/geteilt/werkbank/js/jsbruecke.mjs; do
+    for f in "$KIT"/geteilt/werkbank/js/{jsbruecke,browserblick}.{py,mjs}; do
         kopiere "$f" "$tests/$(basename "$f")"
     done
     gruen "  ✓ $tests/jsbruecke.py und jsbruecke.mjs — die Bruecke von pytest zu Node"
+    # Welle S122 (Kit-BL-777): der Blick in den echten Browser; ohne Firefox sagt die Probe, dass niemand hinsah
+    gruen "  ✓ $tests/browserblick.py und browserblick.mjs — der Blick in den Browser (Firefox, ohne Fenster)"
     if [ ! -e "$ZIEL/package.json" ]; then
         cp "$KIT/geteilt/werkbank/js/package.json" "$ZIEL/package.json"
         GESCHRIEBEN=$((GESCHRIEBEN + 1))

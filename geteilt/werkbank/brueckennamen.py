@@ -17,7 +17,8 @@ import kitpfade
 import selbstpruefung
 
 HIER = Path(__file__).resolve().parent
-BRUECKEN = {"flutterbruecke": "flutter", "jsbruecke": "js", "phpbruecke": "php", "pwshbruecke": "pwsh"}
+BRUECKEN = {"flutterbruecke": "flutter", "jsbruecke": "js", "browserblick": "js", "phpbruecke": "php",
+            "pwshbruecke": "pwsh"}
 OEFFNEN = ("app", "zeige")
 
 

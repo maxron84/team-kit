@@ -286,18 +286,20 @@ def test_install_lokal_mit_js(git_repo):
                      umgebung={"TEAM_INIT_SPRACHE": "javascript", "TEAM_INIT_ZWECK": "Ein Spiel im Browser."})
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-800:]
     assert 'stack = "js"' in (git_repo / "werkbank.toml").read_text(encoding="utf-8")
-    for name in ("jsbruecke.py", "jsbruecke.mjs"):
+    for name in jsteile.BRUECKE + jsteile.BLICK:  # der Blick in den Browser seit Welle S122 (Kit-BL-777)
         assert (git_repo / "tests" / name).read_bytes() == (JS / name).read_bytes(), name
     assert json.loads((git_repo / "package.json").read_text(encoding="utf-8"))["type"] == "module"
     assert jsteile.vorbereitung(git_repo) == ""
-    # ein Update legt die Brücke neu ab, die package.json des Projekts bleibt
+    # ein Update legt die Brücke neu ab und den Blick dazu, wenn es ihn noch nicht gab; die package.json bleibt
+    (git_repo / "tests" / "browserblick.py").unlink()
     _git(git_repo, "add", "-A")
     _git(git_repo, "commit", "-qm", "installiert")
     (git_repo / "tests" / "jsbruecke.mjs").write_text("// alt\n", encoding="utf-8")
     (git_repo / "package.json").write_text('{"name": "spiel", "type": "module"}\n', encoding="utf-8")
     r = _installiere(git_repo, "--update", "--ohne-selbsttest")
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-800:]
-    assert (git_repo / "tests" / "jsbruecke.mjs").read_bytes() == (JS / "jsbruecke.mjs").read_bytes()
+    for name in ("jsbruecke.mjs", "browserblick.py"):
+        assert (git_repo / "tests" / name).read_bytes() == (JS / name).read_bytes(), name
     assert (git_repo / "package.json").read_text(encoding="utf-8") == '{"name": "spiel", "type": "module"}\n'
 
 

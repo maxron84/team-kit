@@ -217,6 +217,7 @@ Zum ersten Mal hier? Unter der Tabelle steht der Weg Schritt für Schritt.
 | LM Studio mit laufendem Server und `lms` im PATH, die Modelle `lokal/qwen3.8-27b-gsq-rco-72k` und `lokal/qwen3.8-27b-gsq-rco-44k-turbo` (ein anderes Modell oder vLLM: Abschnitt 7, „Ein anderes Modell“) | `lms ls` |
 | Für ein Produkt in Bash `shellcheck`, in Python `ruff` | `shellcheck --version` oder `ruff --version` |
 | Für ein Produkt in JavaScript (eine Seite im Browser) Node.js 20 oder neuer: Die Tests rufen den Code über Node auf | `node --version` |
+| Dazu Firefox: Das Kit sieht sich deine Seite darin selbst an, ohne Fenster. Fehlt er, geht alles andere trotzdem | `firefox --version` |
 | Für ein Produkt in PHP (Seiten auf dem Server) PHP 8.4 mit dem Treiber für MariaDB und MariaDB selbst (Abschnitt 9, „Ein Projekt in PHP mit MariaDB“) | `php -m \| grep pdo_mysql` und `mariadb --version` |
 | Für ein Produkt in Flutter (eine App für Handy und Browser) das Flutter SDK, es bringt Dart mit (Abschnitt 9, „Ein Projekt in Flutter“) | `flutter --version` |
 | VSCodium mit der Erweiterung Cline | – |
@@ -1066,8 +1067,8 @@ etwa:
 > in Commit 3f2a9c1.
 
 In PHP ruft das Kit nach dem Fix jede Seite selbst auf, in JavaScript bedient es
-jede Seite, in Flutter die ganze App (Absturzprobe, Seitenprobe und App-Probe,
-Abschnitt 9); was dann noch nicht stimmt, behebt Frank gleich mit, und auch das
+jede Seite und sieht sie sich in Firefox an, in Flutter bedient es die ganze App
+(Absturzprobe, Seitenprobe und App-Probe, Abschnitt 9); was dann noch nicht stimmt, behebt Frank gleich mit, und auch das
 sagt dir der Berater. Danach zeigt er dir das Diagramm; der Frank-Fix steht dort
 als eigener Kasten. Mehrere Fehler auf einmal gehen auch: Der Berater schreibt
 sie alle in die Datei, und Frank arbeitet sie nacheinander ab. Für neues
@@ -1542,16 +1543,17 @@ erst proben“). Mit dem Modell aus Abschnitt 0 lief sie schon: zehn von zehn
 Aufgaben im ersten Versuch. Nimmst du ein anderes Modell, fahr sie selbst,
 bevor du das erste Projekt in JavaScript beginnst.
 
-Der Installer legt dafür drei Dateien an, die du nie von Hand änderst:
+Der Installer legt dafür fünf Dateien an, die du nie von Hand änderst:
 
 | Datei | Wozu |
 |---|---|
 | `package.json` | sagt Node, dass die Dateien unter `src/` ES-Module sind (`"type": "module"`); ohne sie prüft `node --check` den Code nicht richtig, und `bau` lehnt ab |
 | `tests/jsbruecke.py` | die Brücke: Die Tests bleiben pytest und rufen damit den Code in Node auf |
 | `tests/jsbruecke.mjs` | ihre Hälfte in Node, mit einem kleinen DOM zum Testen, ohne Browser |
+| `tests/browserblick.py` und `tests/browserblick.mjs` | der Blick: Damit sieht sich das Kit die Seite in Firefox an, und ein Test für Frank tut es auch |
 
-Ein Update des Kits legt die Brücke neu ab; die `package.json` lässt es
-stehen, wenn es sie schon gibt.
+Ein Update des Kits legt die Brücke und den Blick neu ab; die `package.json`
+lässt es stehen, wenn es sie schon gibt.
 
 So sieht ein Projekt nach ein paar Kaskaden aus; die Dateien liegen in Ordnern
 nach Aufgabe:
@@ -1700,6 +1702,27 @@ So liest sich, was das Kit findet:
 | Nach dem Umbau ist deine Liste leer | index.html: Was vor dieser Kaskade gespeichert war, ist danach nicht mehr zu sehen |
 | Deine Einträge scheinen weg zu sein, und niemand sagt, warum | index.html: Lässt sich das Gespeicherte nicht lesen, sagt die Seite nichts davon |
 
+**Das Kit sieht sich die Seite im Browser an** (`BL-777`, Welle S122). Ist
+Firefox da, öffnet das Kit jede Seite darin, ohne Fenster: so breit wie ein
+Handy, ein Tablet und ein PC, hell und dunkel, leer und mit einem Eintrag, und
+noch einmal nach jedem Druck auf einen Knopf. Das dauert je Seite ein bis zwei
+Sekunden. Ins Netz geht dabei nichts, und die Grafikkarte bleibt frei. Gemeldet
+wird nur, was keine Geschmackssache ist:
+
+| Was du sonst erst beim Ausprobieren siehst | Was das Kit dazu sagt |
+|---|---|
+| Am PC fehlt das Menü | index.html: Auf dem Tablet und am PC sind „Brote“, „Kuchen“ und „Kontakt“ nicht zu erreichen |
+| Die Leiste oben verdeckt auf dem Handy die halbe Seite | index.html: Auf dem Handy verdeckt .leiste dauernd einen großen Teil der Seite |
+| Eine Schrift hat fast die Farbe ihres Grundes | index.html: „Kontakt“ ist kaum zu lesen |
+| Die Seite ist dunkel, und die Leiste bleibt hell | index.html: Im dunklen Design bleibt .leiste hell |
+| Auf dem Handy rutscht die Seite zur Seite weg | index.html: Auf dem Handy ragt „Donaudampfschifffahrt“ über den Rand |
+| Ein Klick im Menü springt zu weit | index.html: Ein Sprung zu „Kuchen“ endet unter .leiste |
+| Etwas liegt immer unter der Leiste | index.html: „Zum Inhalt springen“ liegt unter .leiste |
+| Auf dem Handy ist alles winzig | index.html: Auf dem Handy ist die ganze Seite winzig |
+
+Fehlt Firefox, prüft das Kit alles andere wie bisher, und in der Zeile der Probe
+steht „nicht im Browser angesehen, Firefox fehlt“.
+
 Von selbst läuft die Probe an drei Stellen:
 
 - **Schon beim Planen.** `plan` setzt die Seite aus seinen Vorlagen zusammen und
@@ -1708,8 +1731,8 @@ Von selbst läuft die Probe an drei Stellen:
   etwa:
 
   ```text
-  werkbank: plan: Seitenprobe: 1 Seite, 1 Ansicht, 2 Durchgänge in 0 s, 1 Fehler (Kit-BL-722)
-  werkbank: plan: Seitenprobe: 1 Seite, 4 Ansichten, 25 Durchgänge in 0 s, kein Fehler (Kit-BL-722)
+  werkbank: plan: Seitenprobe: 1 Seite, 1 Ansicht, 2 Durchgänge in 2 s, im Browser 14 Ansichten, 1 Fehler (Kit-BL-722)
+  werkbank: plan: Seitenprobe: 1 Seite, 4 Ansichten, 25 Durchgänge in 2 s, im Browser 14 Ansichten, kein Fehler (Kit-BL-722)
   ```
 
   Was behoben ist, steht im Plan ganz unten unter „Annahmen“.
@@ -1718,14 +1741,15 @@ Von selbst läuft die Probe an drei Stellen:
   anderen:
 
   ```text
-  Seitenprobe: 2 Seiten, 5 Ansichten, 36 Durchgänge in 1 s, 2 Fehler (Kit-BL-722)
+  Seitenprobe: 2 Seiten, 5 Ansichten, 36 Durchgänge in 3 s, im Browser 24 Ansichten, 2 Fehler (Kit-BL-722)
   Absturzprobe: Fund HM-1: index.html: Der Knopf „Hilfe“ tut nichts
   Absturzprobe: Fund HM-2: index.html: Die Seite stürzt ab, wenn im Feld „Ware“ nichts steht
   ```
 
 - **Nach jedem Frank-Fix.** Meldest du „Die Hilfe geht nicht auf“, behebt Frank
-  zuerst genau das. Danach bedient das Kit die ganze Seite, und was dann noch
-  nicht stimmt, behebt Frank gleich mit, höchstens drei Fehler.
+  zuerst genau das. Danach bedient das Kit die ganze Seite und sieht sie sich im
+  Browser an, und was dann noch nicht stimmt, behebt Frank gleich mit, höchstens
+  drei Fehler.
 
 Zu tun hast du dabei nichts. Willst du selbst nachsehen, fährst du im Ordner des
 Projekts:
@@ -1737,10 +1761,10 @@ python3 team/werkbank/werkbank.py absturzprobe; echo "Exit $?"
 `Exit 0` heißt: kein Fehler. Bei `Exit 6` steht zu jedem Fehler, wie du ihn
 nachstellst, etwa „src/index.html im Browser öffnen → „Hilfe“ drücken“.
 
-Zwei Dinge sieht die Probe nicht. Ob die Seite gut aussieht, beurteilst nur du,
-bei der Abnahme. Und was nur ein echter Browser kann, etwa auf einer Leinwand
-(`canvas`) zeichnen, prüft sie nicht; das steht dann in ihrer Zeile, „nicht ganz
-geprüft: src/index.html braucht canvas, das hat nur ein echter Browser“.
+Zwei Dinge sieht die Probe nicht. Ob dir die Seite gefällt, beurteilst nur du,
+bei der Abnahme. Und ob auf einer Leinwand (`canvas`) das Richtige steht, prüft
+sie nicht; das steht dann in ihrer Zeile, „nicht ganz geprüft: src/index.html
+braucht canvas, das hat nur ein echter Browser“.
 
 Ins Internet geht dabei nichts, auch kein Test. Eine Datei neben der Seite, etwa
 `daten/rezepte.json`, liest die Probe wie ein Browser. Fragt eine Seite im

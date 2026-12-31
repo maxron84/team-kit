@@ -20,11 +20,14 @@ WAS DAS MODUL TUT, ohne Modell, in einer Kopie, über die Brücke zu Node (js/js
         schon vor der Kaskade, trägt die Probe mit der Fassung von damals etwas ein und öffnet mit diesen Daten die
         neue: Was der Mensch gespeichert hat, muss noch zu sehen sein (Seite.altdaten; Welle S106, Kit-BL-729). Lässt
         sich das Gespeicherte nicht lesen, sagt die Seite es und hebt es auf (Seite.unlesbar).
+    Seit Welle S122 (Kit-BL-777) sieht sich das Kit jede Seite dazu im echten Browser an, denn wie sie aussieht, weiß die
+        Brücke nicht: blickprobe.py, mit eigenen Arten von Pannen.
     Melden und beheben wie in PHP und Flutter: im Plan an der Stufe, die es richtet (planer.app_vorab), nach dem Bau als
         Fund mit Test für Frank (absturzprobe.harry, nach_fix), von Hand mit werkbank.py absturzprobe.
 
 GRENZEN
-    Die Brücke ist eine Attrappe, kein Browser: Aussehen sieht sie nicht, nur ob ein Stil etwas versteckt. Braucht der
+    Die Brücke ist eine Attrappe, kein Browser: Aussehen sieht sie nicht, nur ob ein Stil etwas versteckt; das ist die
+    Sache von blickprobe, wenn es Firefox gibt. Braucht der
     Code etwas, das nur ein echter Browser hat (FREMD, Lauf.nur_browser), ist sein Scheitern kein Fund. Ins Netz geht
     nichts: Fragt eine Seite dort etwas (NETZ), zählt nicht, was ohne die Antwort fehlt. Sie läuft höchstens ZEIT_S
     Sekunden.
@@ -47,6 +50,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import bausteine
+import blickprobe
 import kitpfade
 import selbstpruefung
 
@@ -69,8 +73,9 @@ KEINE_EINGABE = ("submit", "button", "reset", "image", "hidden", "file")
 TIPPEN = ("text", "search", "number", "email", "tel", "url", "textarea")  # Felder, die der Mensch auch leer lassen kann
 OFT = 12  # so oft füllt die Probe ein Formular aus, bevor sie es leer abschickt: Ein Ratespiel ist dann zu Ende
 ARTEN = {"start": "kritisch", "weg": "kritisch", "laden": "kritisch", "altdaten": "kritisch", "neu": "hoch",
-         "bedienen": "hoch", "haengt": "hoch", "tot": "hoch", "sichtbar": "hoch", "fehlt": "mittel", "eingabe": "mittel", "leer": "mittel",
-         "unlesbar": "mittel"}
+         "bedienen": "hoch", "haengt": "hoch", "tot": "hoch", "sichtbar": "hoch", "fehlt": "mittel", "eingabe": "mittel",
+         "leer": "mittel", "unlesbar": "mittel", **blickprobe.ARTEN}
+ARTEN = dict(sorted(ARTEN.items(), key=lambda a: ("kritisch", "hoch", "mittel").index(a[1])))
 NETZ = ("fetch ins Netz", "XMLHttpRequest", "WebSocket", "EventSource")  # wie die Brücke es nennt (Lauf.nur_browser)
 FREMD = """innerHTML outerHTML insertAdjacentHTML setHTML setHTMLUnsafe write writeln createTreeWalker createNodeIterator
     evaluate caretPositionFromPoint queryCommandState adoptedStyleSheets getAnimations exitPointerLock requestPointerLock
@@ -725,11 +730,13 @@ def probe(wurzel, plan=None, zeit_s=ZEIT_S, stufen=None):
         if not shutil.which("node"):
             return [], f"Seitenprobe: {NICHT}, node fehlt"
         frueher = _frueher(wurzel, HEUTE if stufen else plan, beginn + zeit_s / 3)  # zuerst: Es gibt nur eine Brücke
+        module, gemerkt = {}, {}
         for pfad in alle:
             fehlt = _fehlende(ort, pfad)
             if fehlt:
                 pannen.append(Panne("fehlt", pfad, was=fehlt, dateien=[pfad]))
             seite = Seite(ort, pfad, beginn + zeit_s)
+            module[pfad] = seite.module
             if not seite.module:
                 continue
             try:
@@ -743,10 +750,21 @@ def probe(wurzel, plan=None, zeit_s=ZEIT_S, stufen=None):
             ohne += [f"{pfad} fragt etwas aus dem Netz, und hier gibt es keins"] * bool(netz)
             ohne += [f"{pfad} braucht {_und(nur)}, das {'hat' if len(nur) == 1 else 'haben'} nur ein echter Browser"] * bool(nur)
             pannen += seite.pannen.values()
+            if "localStorage" in seite.code and blickprobe.da(ort):
+                gemerkt[pfad] = (seite.hinterlaesst() or ((), {}))[1]
+        blicke, gesehen = blickprobe.probe(ort, alle, module, gemerkt)  # Welle S122 (Kit-BL-777)
+        for art, pfad, befunde, dateien in blicke:
+            da = [p for p in pannen if p.seite == pfad]
+            if art == "breite" and any(p.art in blickprobe.URSACHEN for p in da):
+                continue  # dieselbe Ursache: Der Knopf zum Menü tut nichts oder kommt nicht so weit
+            schon = {"Datei" if p.art == "fehlt" else p.klasse for p in da}  # fand die Brücke
+            befunde = [b for b in befunde if art != "browser" or b.mehr["klasse"] not in schon]
+            if befunde:
+                pannen.append(Panne(art, pfad, was=befunde, dateien=dateien))
     pannen.sort(key=lambda p: list(ARTEN).index(p.art))
     satz = (f"Seitenprobe: {len(alle)} {'Seite' if len(alle) == 1 else 'Seiten'}, {ansichten} "
             f"{'Ansicht' if ansichten == 1 else 'Ansichten'}, {durchgaenge} Durchgänge in "
-            f"{round(time.monotonic() - beginn)} s, " + (f"{len(pannen)} Fehler" if pannen else "kein Fehler"))
+            f"{round(time.monotonic() - beginn)} s, {gesehen}, " + (f"{len(pannen)} Fehler" if pannen else "kein Fehler"))
     if ohne:
         satz += f"; nicht ganz geprüft: {'; '.join(ohne)}"
     if time.monotonic() > beginn + zeit_s:
@@ -769,6 +787,8 @@ def _zeige(wert):
 
 
 def titel(p):
+    if p.art in blickprobe.ARTEN:
+        return blickprobe.titel(p)
     kopf = p.seite.rpartition("/")[2]
     tat = p.griffe[-1].satz if p.griffe else ""
     if p.art == "weg":
@@ -859,6 +879,8 @@ def _gross(satz):
 
 def fund(p):
     """Der Fund in der Form von sweep.block: was geschieht und was gelten muss."""
+    if p.art in blickprobe.ARTEN:
+        return blickprobe.fund(p)
     zusage, saetze = ZUSAGEN[p.art]
     schritte, saetze = _schritte(p), [*saetze, SELBST] if p.selbst else saetze
     if p.art == "weg":
@@ -931,6 +953,8 @@ def reproducer(p, hm):
     """Der Test zum Fund: rot, solange es auf diesem Weg geschieht."""
     kopf = textwrap.fill(f'"""Reproducer zu {hm}, geschrieben von der Seitenprobe des Kits (Kit-BL-722): {titel(p)}."""', 118,
                          break_on_hyphens=False, break_long_words=False) + "\n"
+    if p.art in blickprobe.ARTEN:
+        return blickprobe.reproducer(p, kopf.replace("Kit-BL-722", "Kit-BL-777"))
     if p.art == "fehlt":
         ordner = posixpath.dirname(p.seite)
         pfade = [z.lstrip("/") if z.startswith("/") else posixpath.normpath(posixpath.join(ordner, z)) for z in p.was]

@@ -258,7 +258,7 @@ def texte(wurzel, zug):
     raus, schnipsel = _umschreiben(wurzel, zug)
     tests = wurzel / kitpfade.testordner()
     for p in sorted(tests.rglob("*.py")) if tests.is_dir() else []:
-        if p.name in jsteile.BRUECKE:
+        if p.name in jsteile.BRUECKE + jsteile.BLICK:
             continue
         text = _lesen(p)
         neu_text = _in_tests(text, zug, schnipsel)

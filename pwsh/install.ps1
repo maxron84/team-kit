@@ -1562,10 +1562,12 @@ function Werkbank-Js {
     if (-not (Select-String -LiteralPath $toml -Pattern '^\s*stack\s*=\s*"js"' -Quiet)) { return }
     $tests = if ($TestOrdner) { $TestOrdner.TrimEnd('/', '\') } else { 'tests' }
     New-Item -ItemType Directory -Force -Path (Join-Path $Ziel $tests) | Out-Null
-    foreach ($name in @('jsbruecke.py', 'jsbruecke.mjs')) {
+    foreach ($name in @('jsbruecke.py', 'jsbruecke.mjs', 'browserblick.py', 'browserblick.mjs')) {
         Kopiere (Join-Path $KIT "geteilt\werkbank\js\$name") "$tests/$name" -Immer:$Update
     }
     Gruen "  [ok] $tests/jsbruecke.py und jsbruecke.mjs — die Bruecke von pytest zu Node"
+    # Welle S122 (Kit-BL-777): der Blick in den echten Browser; ohne Firefox sagt die Probe, dass niemand hinsah
+    Gruen "  [ok] $tests/browserblick.py und browserblick.mjs — der Blick in den Browser (Firefox, ohne Fenster)"
     $paket = Join-Path $Ziel 'package.json'
     if (-not (Test-Path -LiteralPath $paket)) {
         Copy-Item -LiteralPath (Join-Path $KIT 'geteilt\werkbank\js\package.json') -Destination $paket

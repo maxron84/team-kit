@@ -58,6 +58,7 @@ def kennung(*teile):
 def _ist_test(name):
     return (name.startswith("test_") or name.endswith(("_test.py", "_test.dart", "_test.sh", ".test.js", ".spec.js",
                                                         "_test.js")) or name in ("jsbruecke.py", "jsbruecke.mjs",
+                                                                                 "browserblick.py", "browserblick.mjs",
                                                                                  "phpbruecke.py", "phpbruecke.php",
                                                                                  *pwshteile.BRUECKE,
                                                                                  *dartteile.BRUECKE))
