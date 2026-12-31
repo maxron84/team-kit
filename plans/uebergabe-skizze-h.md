@@ -1517,26 +1517,82 @@ Fehler, einer davon ein Zugriff aufs Netz, fanden die neuen Tests. In einem Proj
 Befehl an, und `stand` nennt das alte Projekt. Unter Windows lief S120 noch nicht. Ein lokales Modell lief nicht: Ob der
 Berater sich in `legacy/` zurechtfindet, zeigt das Feld.
 
-### Das nächste Feld: die Website (`BL-624`), `Feld Q`
+### `Feld Q`: die Website, Kaskaden 1 bis 4 (`BL-624`)
 
-Auf die Frage, ob zuerst der Vorschlag für das Design ins Kit kommt, antwortete der Owner: „Projektinhalte selbst sollen
-mit dem Berater geübt werden, du machst hier nur die Auswertung und Anpassung wie gehabt.“ Und zu dem Ordner, den Claude
-schon mit dem alten Projekt gefüllt hatte: „Aber ich möchte doch erst das Projekt erstellen und dann den legacy output
-extrahieren vom anderen Projekt, alles via lokales Teamkit.“ Der Ordner ist wieder weg. So geht es weiter:
+Der Owner legte das Projekt an, installierte das Kit und ließ den Berater das alte holen, alles am 2026-12-30 kurz vor
+Mitternacht. So hatte er es verlangt: „Projektinhalte selbst sollen mit dem Berater geübt werden, du machst hier nur die
+Auswertung und Anpassung wie gehabt.“ Am 2026-12-31 baute er mit ihm vier Kaskaden, dann: „Wir sind jetzt bereits mit K4
+durch, du darfst nun analysieren, es ist alles angehalten.“ Im Projekt las Claude nur; geändert ist dort nichts, das
+Update kommt erst nach seiner Freigabe.
 
-1. Der Owner legt das Projekt an, installiert das Kit und sagt dem Berater, wo das alte liegt; der holt es mit `legacy
-   holen`. Durchgespielt ist das bisher nur ohne Modell, mit der erfundenen Bäckerei: leerer Ordner, Installer mit vier
-   Antworten, dann holen.
-2. Mit dem Berater klärt er alles, was die Seite angeht: Inhalte, Referenzen und auch das Design. Claude entwirft dafür
-   nichts.
-3. Claude wertet aus, was dabei geschah, und passt das Kit an. Die ersten Fragen: Findet der Berater sich im alten
-   Projekt zurecht (`BL-763`)? Erfindet er nichts dazu (`BL-764`)? Wie weit kommt er mit einem Design, ohne dass das Kit
-   ihm hilft? Davon hängt ab, was aus `BL-765` wird.
-4. Nach der ersten Kaskade: das Produkt ohne das Team herausgeben (`BL-766`).
+| Kaskade | Plan | Ende | Strom |
+|---|---|---|---|
+| 1, das Gerüst der Seite | vier Läufe: 272, 368, 241 und 299 s | Handabnahme A um 12:41 | 0,17 kWh |
+| 2, hell und dunkel mit Knopf | 688 s | „A mit einschränkungen“, danach ein Frank-Fix in vier Minuten | 0,14 kWh |
+| 3, die Leiste oben auf dem Handy | erst an der Sperre gescheitert, dann 496 s | A um 17:02 | 0,09 kWh |
+| 4, ein neuer Abschnitt | 141 s, im ersten Versuch | A um 17:28 | 0,03 kWh |
+
+**Was gut ging.** Das alte Projekt holte der Berater selbst und fand sich darin zurecht (`BL-763`); erfunden hat er nichts
+(`BL-764`). Zehn der elf Stufen waren im ersten Versuch grün, der Frank-Fix saß, und Kaskade 4 lief ohne einen Halt durch.
+
+**Was das Kit falsch machte**, je mit Fix in S121 (unten): Kaskade 1 brauchte vier Pläne, weil es an Links und an einem
+Text anhielt, den der Auftrag gerade ausschloss; das Modell erfand Texte, die nur im alten Projekt stehen; in Kaskade 2
+und 3 suchte der Testschreiber zusammen siebeneinhalb Minuten einen Fehler, der in der Brücke lag; in Kaskade 3 bat der
+Berater den Owner, ihn zu beenden und einen Befehl abzutippen; und jede Antwort schrieb er mit dem Editor, der zehnmal
+danebengriff.
+
+**Was niemand sah** (`BL-777`): Am PC hat die Seite kein Menü. Ab 768 Pixeln blendet die breite Ansicht den Knopf aus und
+will die Links zeigen, das Skript hat das Menü aber auf `hidden` gesetzt, und dagegen kommt die breite Ansicht nicht an.
+Die Regel dafür stammt aus dem Wissen des Kits. 94 Tests, Harry, Marv, die Probe der Seite und zwei Handabnahmen gingen
+daran vorbei; der Leitfaden zu Kaskade 4 versprach die Links sogar. Gesehen hat es erst Firefox ohne Fenster. Dort zeigt
+sich auch, dass „Zum Inhalt springen“ unter der festen Leiste liegt.
+
+**Der Absturz des PCs** um 16:45, den der Owner erwähnte: Das Protokoll endet um 16:45:18, der nächste Start war um
+16:56:58. Das Kit lief da nicht, das Modell war seit 14:34 entladen und der Server seit 14:49 aus. Verloren ging nichts
+(`git fsck` ohne Befund). Die Ursache stünde im Protokoll des Kernels, das nur root liest.
+
+**Von ihm noch gefragt**, mitten in Kaskade 3: „Zwischenfrage, gibt es keine Hot Reload Funktion für den http server im
+Browser?“ Nein; notiert als `BL-778`.
 
 Alten Code an Ort und Stelle weiterzuentwickeln, statt ihn neu zu bauen, kann das local kit weiter nicht: Liegt er in der
 Wurzel, hält es das Projekt für leer, und in JavaScript lädt es nur Module (`type="module"`). Für dieses Feld wird es
 nicht gebraucht.
+
+### S121: Was die vier Kaskaden unnötig aufhielt
+
+`BL-767` bis `BL-776`, im Archiv. Die ersten beiden merkte der Owner am Abend davor für das nächste Update vor:
+„"Kurz und für Dummies" soll komplett raus aus dem Wording, ab sofort tritt "TL;DR" an dessen Stelle, sowohl für lokal als
+auch für cloud.“ und „… ist unglücklich strukturiert, A so holen heißt ja der Berater holt selbst, aber dann steht ich
+soll was im Terminal ausführen.“ Für das Kit mit Claude Code ist die eine neue Regel damit ausdrücklich angewiesen; sonst
+ändert sich dort nichts.
+
+| Was aufhielt | Jetzt |
+|---|---|
+| `plan` hielt an Links an (`BL-769`) und verlangte Texte, die der Auftrag ausschließt (`BL-770`) | liest den Satz um die Adresse und um das Zitat mit |
+| Texte „aus dem alten Projekt“ erfand das Modell (`BL-771`) | `plan` hält sofort an, `stand` sagt es vorher |
+| Die Brücke kannte `html`, den head und die Skripte nicht (`BL-772`) | sie sind da, dazu `dunkel` und `breite` |
+| Sein A zählte nicht oder zu spät (`BL-773`) | gilt gleich, auch mit einem Satz davor; der Berater erfährt, was er ruft |
+| Antworten mit dem Editor (`BL-774`) | ein Befehl mit dem Text dahinter, der gleich prüft und das Nächste zeigt |
+| Suche in Dateien, die Git nicht kennt (`BL-775`), falscher Ordner im Auftrag (`BL-776`) | ein Hinweis, und der richtige Ordner steht in der Anfrage |
+
+**Woran geprüft:** Die Aufträge aller vier Kaskaden, in jeder Fassung, sind durch die neuen Prüfungen gelaufen: Kein
+guter Satz hält mehr auf, und die drei Stellen, die wirklich auf Text im alten Projekt verwiesen, meldet das Kit. Die 94
+Tests des Felds laufen mit der alten und der neuen Brücke gleich. Die Aufrufe aus `BL-774` liefen in einer echten Shell.
+Ein lokales Modell lief dabei nicht: Ob das Hausmodell den neuen Aufruf auf Anhieb trifft, zeigt die nächste Kaskade.
+
+**Nachweis** am 2026-12-31, Linux ohne `pwsh`: Kit-Suite 2754 grün, 509 übersprungen; Suite der Werkbank 6857 grün, 334
+übersprungen, beides fast nur, weil `pwsh` fehlt; `kit-test.sh`: alle elf Schritte grün. Unter Windows lief S121 noch
+nicht. Zwei Tests fielen zuerst nur in der Installation und an Zahlen im README auf: Eine neue Testdatei unter
+`geteilt/tests/` ändert dort vier Zahlen und eine in `doku/einrichtung.md`.
+
+### Als Nächstes
+
+1. **S122, der Blick in den echten Browser** (`BL-777`): Firefox oder Chromium, ohne Fenster und ohne Netz, in der Breite
+   von Handy, Tablet und PC, hell und dunkel. Gemessen wird, was die Brücke nicht kann: Ist jeder Link erreichbar, liegt
+   etwas unter einer Leiste, läuft etwas über den Rand, folgt alles dem Design? Danach entscheidet sich, was aus `BL-765`
+   (Entwürfe zeigen) wird.
+2. Das Update von `Feld Q`, wenn der Owner es freigibt. Den Fehler mit dem Menü meldet er dem Berater in seinen Worten.
+3. Das Produkt ohne das Team herausgeben (`BL-766`), sobald feststeht, wie die Seite auf den Server kommt.
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
 

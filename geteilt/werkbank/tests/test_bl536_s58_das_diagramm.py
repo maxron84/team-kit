@@ -267,7 +267,7 @@ def test_die_handabnahme_schreibt_das_diagramm_und_legt_es_vor(git_repo, capsys)
     assert handabnahme.main([], git_repo) == 0
     nachher = capsys.readouterr().out.split("3. Schreib ihm genau diese Nachricht.", 1)[1]
     assert "**So sieht dein Programm jetzt aus:** `plans/diagramm.md` anklicken, dann Strg+K V." in nachher
-    assert "   Das Diagramm gehört in denselben Commit: vorher git add plans/diagramm.md (Kit-BL-536)." in nachher
+    assert "das Kit committet sie mit dem Diagramm (Kit-BL-774)." in nachher, "seit Welle S121, bis dahin er selbst"
     assert (git_repo / "plans" / "diagramm.md").is_file()
 
 

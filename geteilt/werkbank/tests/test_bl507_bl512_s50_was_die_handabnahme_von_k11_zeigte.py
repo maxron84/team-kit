@@ -249,9 +249,8 @@ def test_die_antwort_ist_alles_was_er_seit_der_vorlage_schreibt(git_repo, capsys
     _schritte(git_repo)
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
-    assert ("4. Seine Antwort schreibst du wörtlich unter „Antwort:“, den Buchstaben vorn (etwa: B — sein Satz). "
-            f"{handabnahme.ALLES} Dann committest du: git add plans/kaskade-1-handabnahme.md && git commit -m "
-            "\"docs(plan): Handabnahme nach Kaskade 1\"\n") in aus, aus
+    assert ("4. Seine Antwort trägst du wörtlich ein, den Buchstaben vorn; das Kit committet sie mit dem Diagramm "
+            f"(Kit-BL-774). {handabnahme.ALLES} Passt alles:\n") in aus, aus  # seit Welle S121 trägt das Kit sie ein
     assert handabnahme.ALLES == ("Seine Antwort ist alles, was er dir seit der Vorlage dazu schreibt: Sagt eine "
                                  "Nachricht nach seinem Buchstaben, dass etwas nicht geht, ist es B mit ihrem Satz "
                                  "(Kit-BL-510).")

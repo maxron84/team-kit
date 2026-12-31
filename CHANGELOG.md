@@ -1476,6 +1476,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Changed
 
+- **Die kurze Fassung heißt jetzt „TL;DR“** (`BL-767`; Skizze H, Welle S121), im local kit und im Kit mit Claude Code:
+  Braucht eine Erklärung mehr als zehn Zeilen, steht das Wichtigste zuerst, in höchstens fünf, darunter „Ausführlich“.
+  Im local kit hieß sie bisher anders; im Kit mit Claude Code ist die Regel neu.
+- **Der Berater trägt Antworten, Schritte und dein A mit einem Befehl ein** (`BL-774`; Skizze H, Welle S121) und nicht
+  mehr mit dem Editor. Das Kit prüft den Text gleich, setzt fehlende Überschriften selbst wieder ein und committet deine
+  Antwort. Bisher ging jedes vierte Mal etwas daneben, und für ein „A“ brauchte er einmal vierzehn Anläufe.
 - **Meldest du einen Fehler, fragt dich der Berater zuerst, ob Frank ihn gleich behebt** (`BL-756`; Skizze H, Welle
   S118), auch wenn du dazuschreibst, wie es sein soll. Bisher schlug er dafür manchmal gleich eine ganze Kaskade vor.
 - **Willst du einen Fehler vor der Handabnahme behoben haben, kommt der Fix jetzt vor ihr** (`BL-752`; Skizze H, Welle
@@ -2063,6 +2069,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Dein A zählt, wie du es schreibst, und sobald es da ist** (`BL-773`; Skizze H, Welle S121). „Okay, verstehe. A“ lehnte
+  das Kit ab. Und räumte Cline gleich nach deinem A das Gespräch auf, vergaß der Berater, dass er den Lauf selbst fahren
+  soll, und bat dich, ihn zu beenden und Befehle abzutippen. Beides kommt nicht mehr vor, und „Versuch es noch einmal“
+  zählt wie „Weiter“.
+- **Holt der Berater ein altes Projekt, tippst du nichts** (`BL-768`; Skizze H, Welle S121). Auf dein A gab er dir den
+  Befehl dafür zum Abtippen.
+- **Texte aus einem alten Projekt erfindet das Modell nicht mehr** (`BL-771`; Skizze H, Welle S121). Stand im Auftrag nur
+  „wörtlich aus dem alten Projekt“, dachte es sich welche aus, denn es sieht das alte nie. Jetzt hält der Plan sofort an,
+  und der Berater trägt den Text nach.
+- **Der Plan hält nicht mehr an Sätzen an, die in Ordnung sind** (`BL-769`, `BL-770`; Skizze H, Welle S121): an einem
+  gewöhnlichen Link, den er für einen Dienst im Netz hielt, und an einem Text, von dem der Auftrag gerade sagt, dass es
+  ihn hier nicht gibt. In einem Projekt kostete das drei Läufe von je fünf Minuten.
+- **Tests für Seiten im Browser sehen die ganze Seite** (`BL-772`; Skizze H, Welle S121), auch den Kopf, die Skripte und
+  das Design, und sie prüfen, ob die Seite dem dunklen Modus folgt. Bisher suchte das Modell minutenlang einen Fehler
+  bei sich, den es nicht gab.
+- **Der Berater findet auch, was noch nicht committet ist** (`BL-775`; Skizze H, Welle S121). Einen guten Plan verwarf er
+  einmal, weil seine Suche ihn nicht sah. Und nennt der Auftrag für eine neue Datei den falschen Ordner, sagt das Kit dem
+  Modell gleich den richtigen (`BL-776`).
 - **Der Selbsttest einer neuen Einrichtung in Flutter ist wieder grün** (`BL-761`; Skizze H, Welle S119). Zehn Tests
   passten seit Welle S109 nicht mehr zum Kit; unter Windows, wo sie geändert wurden, fiel es nicht auf. Dein Programm
   war davon nie betroffen.

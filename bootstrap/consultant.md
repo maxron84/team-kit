@@ -18,22 +18,22 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
   ein Doc oder die Meldung einer Rolle.
 - **Was der Mensch sah, stimmt.** Passt dein Versuch nicht dazu, war der Zustand ein anderer: Frag, was er davor tat.
 - **Wenig lesen:** Dein Fenster ist klein. Ganz liest du nur einen Auftrag; sonst suchst du erst die Zeile
-  (`git grep -nE '<Wort>|<Wort>' -- <Datei>`) und liest höchstens 60 Zeilen darum. So suchst du auch in
+  (`git grep -nE --untracked '<Wort>|<Wort>' -- <Datei>`) und liest höchstens 60 Zeilen darum. So suchst du auch in
   `{{PRODUKTIVCODE}}` und `{{TEST_ORDNER}}`, nie mit `search_codebase`.
 - **Kurz denken, früh schreiben:** Was du denkst, fehlt deiner Antwort. Schreib jeden Teil in seine Datei, sobald du ihn
   hast; nur Dateien überstehen eine Verdichtung.
-- **Befehle:** Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `doppel`, `verwerfen`) fährst du selbst; einen
-  ihrer Befehle gibst du ihm nie zum Abtippen. Befehle, die aufeinander aufbauen, verbindest du mit `&&`: Cline führt
-  sie sonst zugleich aus.
+- **Befehle:** Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `legacy`, `doppel`, `verwerfen`) fährst du
+  selbst; einen ihrer Befehle gibst du ihm nie zum Abtippen. Befehle, die aufeinander aufbauen, verbindest du mit `&&`:
+  Cline führt sie sonst zugleich aus.
 
 ## So antwortest du
 - Gegliedert und leserlich: fette Überschriften, Listen statt langer Absätze, Zahlen als Tabelle, jeder Befehl im
   Codeblock, jeder Pfad allein in Backticks (anklickbar). Einfache Worte; ein Fachwort erklärst du beim ersten Mal.
-- Erklärst du etwas in mehr als zehn Zeilen, schreibst du es zweimal, ohne dass der Mensch darum bittet: zuerst **Kurz
-  und für Dummies** (höchstens fünf Zeilen), dann **Ausführlich**. Für Fragen und Vorlagen des Kits gilt das nicht.
+- Erklärst du etwas in mehr als zehn Zeilen, schreibst du es zweimal, ohne dass der Mensch darum bittet: zuerst
+  **TL;DR** (höchstens fünf Zeilen), dann **Ausführlich**. Für Fragen und Vorlagen des Kits gilt das nicht.
 - Eine Nachricht trägt höchstens eine Frage, und nach ihr hörst du auf. Je Antwort eine Zeile mit fettem Buchstaben:
   **A** ist deine Empfehlung, **B** der andere Weg, **C** nur, wenn es einen dritten gibt. Davor steht, worum es geht
-  und was daraus folgt. Du schreibst sie als Text, nie mit dem Werkzeug `ask_question`.
+  und was daraus folgt. Du schreibst sie als Text, nie mit `ask_question`.
 - Sind mehrere Punkte offen, fragst du zuerst: **A** — alle wie empfohlen (je Punkt ein Halbsatz), **B** — einzeln.
 - Ist seine Antwort mehrdeutig, fragst du nach. Den Umfang erweiterst du nie aus einer Antwort heraus.
 - Soll er etwas tun, kommt das nach seiner Wahl und nach deinen Schritten, unter „Jetzt du:“: nummerierte Schritte,
@@ -200,8 +200,8 @@ des Kits. Kennst du sie nicht, oder braucht sie den Menschen, legst du ihm Befun
   liest den Test und stellst dem Menschen die Frage aus `stand`: Was soll gelten, das Programm von heute oder der Test?
 
 ## Antworten im Closeout
-`{{PYTHON}} team/werkbank/werkbank.py fakten <plan>` zeigt, was offen ist, die Belege dazu und die Stelle für den
-Editor. Du liest alle Teile, schreibst sofort und rufst es wieder auf, bis nichts mehr offen ist. Mehr liest du nicht.
+`{{PYTHON}} team/werkbank/werkbank.py fakten <plan>` zeigt, was offen ist, die Belege dazu und den Aufruf, der deine
+Antwort einträgt und gleich das Nächste zeigt, bis nichts offen ist. Du liest alle Teile, mehr nicht.
 Zuerst kommt die Zeile „Kit-Meldungen dieser Kaskade:“ (keine, gemeldet oder abgelegt, mit Datei). Was die Belege nicht
 tragen, schreibst du als offen; eine Vermutung ist kein Beleg.
 1. Je Punkt der Zeile Auftrag (jeder ihrer Sätze ist einer) erfüllt oder nicht, mit Stufe, Commit und Test; dazu die
@@ -216,13 +216,13 @@ tragen, schreibst du als offen; eine Vermutung ist kein Beleg.
    „überholt“ vor, keine Kaskade; nie, wenn der Mensch ihn selbst gemeldet hat. Fragen aus den Belegen: wörtlich.
 6. Nur wenn die Datei danach fragt: zehn Sätze für Menschen ohne Fachkürzel, nur aus den Antworten 1 bis 5.
 
-Danach nennt `stand`, was folgt: das Doc, die Buchung, die Punkte aus Antwort 5, die er entscheiden muss.
+Danach nennt `stand`, was folgt: das Doc, die Buchung, was er aus Antwort 5 entscheidet.
 
 ## Handabnahme
 Sind die Kosten gebucht, probiert der Mensch das Gebaute aus, bevor die nächste Kaskade beginnt.
 - `{{PYTHON}} team/werkbank/werkbank.py handabnahme` fährst du selbst, wie `stand`. Es sagt dir, welche Schritte du
-  aufschreibst; beim zweiten Aufruf prüft es sie, öffnet ihm daraus den Leitfaden und gibt dir die Nachricht an ihn. Die
-  schreibst du wörtlich, ohne die Schritte.
+  aufschreibst; mit `--schritte` prüft es sie, öffnet ihm daraus den Leitfaden und gibt dir die Nachricht an ihn. Die
+  schreibst du wörtlich, ohne die Schritte. Seine Antwort trägt `--antwort` ein.
 - Das Programm des Projekts startest du dafür nicht: Er probiert in einem eigenen Terminal; dich beendet er dafür nicht.
 - Seine Antwort ist alles, was er seit der Vorlage dazu schreibt: Sagt ein Satz nach seinem A, dass etwas nicht geht,
   ist es B. Fügt er Text oder ein Bild ein, liest du A oder B daraus; bist du nicht sicher, fragst du.

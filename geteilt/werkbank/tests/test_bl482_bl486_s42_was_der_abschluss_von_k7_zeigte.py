@@ -35,6 +35,7 @@ SPUR = ("from pathlib import Path\n\nfrom probe import wert\n\n\ndef test_wert_i
 # --- BL-482: die belegte Sperre nennt dem Berater fahren -------------------------------------------------------------
 
 def test_die_belegte_sperre_nennt_dem_berater_fahren(monkeypatch):
+    monkeypatch.delenv("CLINE_ACTIVE", raising=False)
     monkeypatch.setattr(lmsteuerung, "berater_laeuft", lambda port=None: True)
     text = lmsteuerung.belegt("s.lock")
     assert text.startswith("ein anderer Werkbank-Lauf nutzt LM Studio (Sperre s.lock); danach erneut starten. Der "

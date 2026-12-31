@@ -94,10 +94,12 @@ Was du dann siehst:
   ließ sich einmal gar nicht schreiben.“ Dann weißt du: Der Lauf war nicht
   nur langsam, er kam nicht voran. Ein neuer Lauf mit demselben Kit hängt
   wahrscheinlich an derselben Stelle.
-- Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Schreibst du
-  dem Berater zwischendurch etwas anderes, fragt er vor dem nächsten Lauf
-  wieder. Ein bloßes „Weiter.“ zählt wie dein A, wenn du dieselbe Kaskade
-  schon mit A freigegeben hast, außer nach Strg+C.
+- Ohne deine Antwort A, B oder „ja“ startet das Kit keinen Lauf. Ein kurzes
+  Wort davor stört nicht, „Okay, verstehe. A“ zählt auch; eine Frage oder ein
+  „erst …“ davor schon. Schreibst du dem Berater zwischendurch etwas anderes,
+  fragt er vor dem nächsten Lauf wieder. Ein bloßes „Weiter.“ oder „Versuch es
+  noch einmal.“ zählt wie dein A, wenn du dieselbe Kaskade schon mit A
+  freigegeben hast, außer nach Strg+C.
 - **Jede neue Kaskade beginnt mit dieser Frage**, jeder Frank-Fix
   auch. Es zählt nur deine Antwort darauf. Ein Beispiel: Der Berater fragt
   „Wie soll die Liste sortiert sein?“, du antwortest A. Damit ist die
@@ -140,7 +142,7 @@ Endet der Bau mit **Exit 44**, ist gebaut, aber ein Test ist rot: Berater
 starten, „Weiter mit K<N>, Exit 44.“ Alle Zahlen erklärt `TEAM.md` im Projekt.
 
 **Wie der Berater antwortet.** Ist eine Antwort länger, bekommst du sie
-zweimal: oben „Kurz und für Dummies“ in wenigen Zeilen, darunter
+zweimal: oben „TL;DR“, das Wichtigste in wenigen Zeilen, darunter
 „Ausführlich“, am Ende „Jetzt du:“ mit den Schritten. Lies zuerst die kurze
 Fassung; die lange brauchst du, wenn du nachprüfen willst.
 
@@ -584,9 +586,10 @@ wo das alte liegt:
 
 > Mein altes Projekt liegt unter ~/Projects/ALT. Es soll neu werden.
 
-Er zeigt dir, was mitkäme, und fragt. Auf dein **A** liegt es im neuen Projekt
-unter `legacy/`, schon committet. Am alten Ort ändert sich nichts. Das Holen
-läuft auf deiner Maschine, ohne Modell und ohne Netz.
+Er zeigt dir, was mitkäme, und fragt. Auf dein **A** holt er es selbst, du
+tippst nichts: Dann liegt es im neuen Projekt unter `legacy/`, schon committet.
+Am alten Ort ändert sich nichts. Das Holen läuft auf deiner Maschine, ohne
+Modell und ohne Netz.
 
 | Im alten Projekt | Kommt mit? |
 |---|---|
@@ -598,7 +601,10 @@ läuft auf deiner Maschine, ohne Modell und ohne Netz.
 
 Danach liest der Berater darin nach und fragt dich, was bleibt, was wegfällt und
 was neu dazukommt. Namen, Kunden und Referenzen nimmt er von dort oder von dir;
-erfinden soll er keine. Fällt dir doch so etwas auf, sag es ihm.
+erfinden soll er keine. Fällt dir doch so etwas auf, sag es ihm. Was vom alten
+Text bleibt, steht danach wörtlich im Auftrag: Die Rollen, die bauen, lesen
+`legacy/` nicht. Steht dort nur „wie im alten Projekt“, hält der Plan an, bevor
+er Zeit kostet, und der Berater trägt den Text nach.
 
 Das local kit baut damit neu. Alten Code dort weiterentwickeln, wo er liegt, kann
 es noch nicht.
@@ -819,10 +825,10 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
    - **C**: jetzt nicht, später. Dann fragt er dich nach der nächsten Kaskade
      wieder, für beide zusammen.
 
-   Er schreibt deine Antwort in `plans/kaskade-1-handabnahme.md` und committet
-   sie; diese Datei ist seine, deine ist der Leitfaden. Erst danach beginnt die
-   nächste Kaskade mit dem Auftrag. Das Programm startet er dafür nicht selbst:
-   Sehen sollst du es.
+   Er trägt deine Antwort in `plans/kaskade-1-handabnahme.md` ein, und das Kit
+   committet sie; diese Datei ist seine, deine ist der Leitfaden. Erst danach
+   beginnt die nächste Kaskade mit dem Auftrag. Das Programm startet er dafür
+   nicht selbst: Sehen sollst du es.
 
    Ist dein Programm eine Seite im Browser (Sprache `js`), sieht sein erster
    Schritt so aus: `python3 -m http.server -d src 8000` im Ordner des Projekts. Der zweite

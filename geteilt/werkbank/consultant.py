@@ -375,6 +375,11 @@ PYTEST_SELBST = ("[Hinweis des Kits] Die Tests des Projekts fährst du mit werkb
 SUCHE_WOERTLICH = ("[Hinweis des Kits] Dein git grep suchte das Zeichen | wörtlich, nicht eins von mehreren Wörtern "
                    "(Kit-BL-758): Dass es nichts fand, sagt nichts. Mehrere Wörter auf einmal sucht "
                    "git grep -nE 'eins|zwei' -- <Datei>. Brauchst du die Antwort noch, such so noch einmal.")
+# Welle S121 (Kit-BL-775): Im Feld suchte der Berater viermal in einem Plan, der noch nicht committet war. git grep sieht
+# ihn dann nicht; einmal hielt er einen Text darum für verloren und verwarf den Plan.
+SUCHE_UNBEKANNT = ("[Hinweis des Kits] Dein git grep hat {pfade} nicht angesehen (Kit-BL-775): Die Datei ist noch nicht "
+                   "committet, und Git sucht nur, was es kennt. Dass es dort nichts fand, sagt nichts. Mit --untracked "
+                   "sieht es auch sie: git grep -nE --untracked 'eins|zwei' -- <Datei>.")
 
 
 # Welle S105 (Kit-BL-714): In der Sprachrunde schrieb der Berater dreimal englische Sätze, jedes Mal nach einem
@@ -409,8 +414,25 @@ def befehle(lage):
             continue
         werte = daten.get("commands")
         werte = werte if isinstance(werte, list) else [daten.get("command")]
-        zeilen += [w for w in werte if isinstance(w, str)]
+        zeilen += [ohne_text(w) for w in werte if isinstance(w, str)]
     return zeilen
+
+
+# Der Text hinter einem Befehl, wie ihn kitpfade.mit_text druckt: ein Heredoc, unter Windows ein Here-String
+_HEREDOC = re.compile(r"""(?ms)^([^\n]*?)(?<!<)<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\2([^\n]*)\n.*?(?:^[ \t]*\3[ \t]*$|\Z)""")
+_HERESTRING = re.compile(r"""(?ms)^([^\n]*?)@(['"])[ \t]*\n.*?^\2@([^\n]*)""")
+_SCHALE = re.compile(r"(?i)(?:\S*/)?(?:(?:ba|da|z)?sh|pwsh|powershell|iex)(?:\.exe)?(?:\s|$)")
+
+
+def ohne_text(zeile):
+    """Welle S121 (Kit-BL-774): die Befehlszeile ohne den Text, den ein Befehl daraus liest, etwa die Antwort hinter
+    fakten --antwort: Steht darin pytest, fährt es niemand. Liest ihn eine Shell, bleibt er, denn dann läuft er."""
+    def kurz(ganz, vorn, hinten):
+        dahinter = [b for teil in re.findall(r"\|([^;&|]*)", hinten) for b in einfache_befehle(teil)]
+        schale = any(_SCHALE.match(b) for b in einfache_befehle(vorn)[-1:] + dahinter)
+        return ganz if schale else f"{vorn}<text>{hinten}"
+    zeile = _HEREDOC.sub(lambda m: kurz(m.group(), m.group(1), m.group(4)), zeile)
+    return _HERESTRING.sub(lambda m: kurz(m.group(), m.group(1), m.group(3)), zeile)
 
 
 def einfache_befehle(zeile):
@@ -463,6 +485,23 @@ def sucht_woertlich(zeile):
         if any(re.search(r"[^\\\s|]\|[^\s|]", wort[1:-1]) for wort in _IN_ZEICHEN.findall(m.group(1))):
             return True
     return False
+
+
+def sucht_unbekanntes(zeile, wurzel):
+    """Kit-BL-775: die Dateien und Ordner hinter dem -- eines git grep, die es im Projekt gibt, die Git aber nicht kennt;
+    ohne solche, mit --untracked, --no-index oder --cached und nach einem git add in derselben Zeile keine."""
+    unbekannt = []
+    for m in _GIT_GREP.finditer(zeile):
+        vorn, strich, hinten = m.group(1).partition(" -- ")
+        if not strich or re.search(r"(?<!\S)--(?:untracked|no-index|cached)\b", _IN_ZEICHEN.sub(" ", vorn)) \
+                or re.search(r"\bgit\s+add\b", zeile[:m.start()]):
+            continue
+        for wort in dict.fromkeys(w.strip("'\"") for w in hinten.split()):
+            if not re.search(r"[*?<>:]|^-|^$", wort) and (Path(wurzel) / wort).exists() and wort not in unbekannt:
+                r = subprocess.run(["git", "-C", str(wurzel), "ls-files", "--", wort], capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace")
+                unbekannt += [wort] if r.returncode == 0 and not r.stdout.strip() else []
+    return unbekannt
 
 
 def _anhaengen(nachricht, text):
@@ -630,7 +669,12 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             neu.append(PYTEST_SELBST)
         if any(sucht_woertlich(z) for z in zeilen):
             neu.append(SUCHE_WOERTLICH)
-        if ist_englisch(lage["text"]):
+        unbekannt = [d for z in zeilen for d in sucht_unbekanntes(z, self.wurzel)] if self.wurzel is not None else []
+        if unbekannt:
+            neu.append(SUCHE_UNBEKANNT.format(pfade=", ".join(dict.fromkeys(unbekannt))))
+        # Welle S121 (Kit-BL-773): Clines Zusammenfassung ist immer Englisch und keine Nachricht an den Menschen. Im
+        # Feld hing der Hinweis darauf an seinem A; der Berater entschuldigte sich und tippte den Lauf selbst
+        if ist_englisch(lage["text"]) and not verdichtung(anfrage.get("messages")):
             neu.append(ENGLISCH)
         if neu:
             with self.sperre:
@@ -819,7 +863,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                     neu = self.fahrer.hinweise_abholen()  # Kit-BL-463: das Ende des Laufs
                     erinnerung = None if neu else self.fahrer.erinnerung_abholen()  # Kit-BL-501: und danach
                     noch = None if neu else self.fahrer.vorher_abholen()  # Kit-BL-518: LM Studio vor dem Start
-                    hinweise = neu + hinweise + [h for h in (erinnerung, noch) if h]
+                    da = self.fahrer.freigabe_abholen()  # Kit-BL-773: seine Freigabe, und was der Berater jetzt ruft
+                    hinweise = neu + hinweise + [h for h in (erinnerung, noch, None if neu else da) if h]
                 if hinweise and daten["messages"] and isinstance(daten["messages"][-1], dict):
                     _anhaengen(daten["messages"][-1], "\n\n".join(hinweise))  # Kit-BL-431
                     geaendert = True
@@ -1034,7 +1079,15 @@ HOOK_RAHMEN = re.compile(r"<hook_context\b.*?</hook_context>", re.S)
 # Modus mit <mode_notice>…</mode_notice> davor (im Feld gesehen am 2026-12-15, Kaskade 8).
 EINGABE_RAHMEN = re.compile(r"<user_input\b[^>]*>(.*?)</user_input>", re.S)
 MODUS_HINWEIS = re.compile(r"<mode_notice\b.*?</mode_notice>", re.S)
-FUELLWORTE = frozenset({"bitte", "gerne", "ok", "okay"})
+# Seit Welle S121 (Kit-BL-773) mehr: „Okay, verstehe. A“ lehnte das Kit im Feld ab, und er musste A noch einmal schreiben
+FUELLWORTE = frozenset("""bitte gerne ok okay danke verstehe verstanden alles klar gut super prima passt klingt dann also
+    genau perfekt ich nehme nehmen wir wähle hab habe jetzt einfach mal so das mach los na jo""".split())
+# Ein Satz davor nimmt dem A nichts, außer er fragt etwas oder hält auf
+EINWAND = frozenset("""nicht nichts kein keine keinen nein nö aber erst zuerst vorher davor außer wenn falls stopp stop warte
+    halt statt doch oder ohne lieber""".split())
+OPTION = re.compile(r"\W*[AaBb]\W{1,5}ja\b")  # die Option aus der Frage, ganz abgetippt oder angeklickt
+NOCHMAL = frozenset("""du versuch versuche versuchst versuchs es nochmal noch einmal mal erneut wieder probier probiere
+    probierst probiers machs fahr fahre starte start den befehl lauf plan ihn negativ nein""".split())
 OHNE_FREIGABE = ("Seine letzte Nachricht ist keine Antwort A, B oder ja auf die Frage aus stand, und ohne "
                  "Freigabe fährt das Kit keinen Lauf (Kit-BL-463). Frag den Menschen mit der Frage aus stand (Selbst "
                  "fahren) und ruf werkbank.py fahren erst nach seiner Antwort A, B oder ja; auf C gibst du ihm die "
@@ -1189,7 +1242,18 @@ def freigabe(text):
     m = re.match(r"([AaBb])\s*(?:[:)]|[.\-–—](?:\s|$))", roh)
     if m:
         return m.group(1).upper()
-    woerter = [w for w in re.findall(r"[a-zäöüß]+", roh.lower()) if w not in FUELLWORTE]
+    kurz = nur_freigabe(roh)
+    if kurz or "?" in roh:
+        return kurz
+    # Welle S121 (Kit-BL-773): „Sieht gut aus. A“
+    *davor, letzter = [s for s in re.split(r"[.!\n]+", roh) if s.strip()] or [""]
+    worte = re.findall(r"[a-zäöüß]+", " ".join(davor).lower())
+    return nur_freigabe(letzter) if davor and len(worte) <= 12 and not EINWAND & set(worte) else None
+
+
+def nur_freigabe(text):
+    """Welle S121 (Kit-BL-773): "A" oder "B", wenn in text außer der Freigabe nur Füllworte stehen, sonst None."""
+    woerter = [w for w in re.findall(r"[a-zäöüß]+", (text or "").lower()) if w not in FUELLWORTE]
     if woerter in (["a"], ["ja"], ["ja", "a"], ["a", "ja"]):
         return "A"
     if woerter in (["b"], ["ja", "b"], ["b", "ja"]):
@@ -1199,9 +1263,15 @@ def freigabe(text):
 
 def sagt_weiter(text):
     """Welle S105 (Kit-BL-714): „Weiter.“ oder „mach weiter“ als ganze Nachricht. In einer Kaskade, für die schon ein A
-    kam, zählt es wie das A; bisher musste der Berater dann die Frage aus stand noch einmal stellen."""
-    woerter = [w for w in re.findall(r"[a-zäöüß]+", (text or "").lower()) if w not in FUELLWORTE]
-    return woerter in (["weiter"], ["mach", "weiter"], ["fahr", "weiter"], ["weitermachen"])
+    kam, zählt es wie das A; bisher musste der Berater dann die Frage aus stand noch einmal stellen. Seit Welle S121
+    (Kit-BL-773) auch „versuch es nochmal“; ein Nein dazu nur mit du davor: „Negativ, du versuchst es nochmal.“"""
+    alle = re.findall(r"[a-zäöüß]+", (text or "").lower())
+    if [w for w in alle if w not in FUELLWORTE] in (["weiter"], ["fahr", "weiter"], ["weitermachen"]):
+        return True
+    worte = set(alle) - FUELLWORTE
+    return ("?" not in (text or "") and worte <= NOCHMAL and len(alle) <= 10
+            and bool({"nochmal", "erneut"} & worte or {"noch", "einmal"} <= worte)
+            and ("du" in worte or not {"nein", "negativ"} & worte))
 
 
 # Welle S91 (Kit-BL-637): die Frage aus stand (stand.FRAGE, stand.FRAGE_FRANKFIX) in einem Text ohne Auszeichnung; für
@@ -1249,6 +1319,24 @@ def gestellte_frage(texte):
     return ""
 
 
+def kaskade_der_frage(texte):
+    """Welle S121 (Kit-BL-773): welche Kaskade der Text mit der Frage aus stand zuletzt davor nennt; None ohne eine."""
+    for text in texte:
+        frage = STARTFRAGE.search(_schlicht(text))
+        if frage:
+            nummern = re.findall(r"\bkaskade (\d+)\b", _schlicht(text)[:frage.start()])
+            return int(nummern[-1]) if nummern else None
+    return None
+
+
+# Welle S121 (Kit-BL-773): Im Feld verdichtete Cline das Gespräch gleich nach dem A des Menschen. Danach wusste der Berater
+# nur noch den Befehl, tippte ihn selbst, lief in die eigene Sperre und bat den Menschen, ihn zu beenden und den Befehl
+# abzutippen.
+FREIGABE_DA = ("[Hinweis des Kits] Das ist seine Freigabe für den Lauf (Kit-BL-773). Ruf jetzt "
+               f"{kitpfade.PYTHON} team/werkbank/werkbank.py fahren auf, allein in einem Aufruf; den Befehl aus stand "
+               "tippst du nie selbst.")
+
+
 def andere_frage(lage, frankfix):
     """Welle S91 (Kit-BL-637): die Antwort an den Berater, wenn das A, B oder ja des Menschen zu einer anderen Frage
     gehört: was er ihm sagt und fragt, wörtlich aus stand, damit er dafür nichts mehr nachlesen muss."""
@@ -1271,6 +1359,12 @@ def _git_offen(wurzel):
     if r.returncode != 0:
         return []
     return [z[3:].split(" -> ", 1)[-1].strip().strip('"') for z in r.stdout.split("\n") if len(z) > 3]
+
+
+def _buchung_committen(wurzel, n):
+    """Welle S121 (Kit-BL-773): Liegt nur die Buchung des letzten Laufs offen, committet das Kit sie selbst. Im Feld lehnte
+    es den Lauf darum viermal ab, und der Berater committete sie jedes Mal von Hand und rief noch einmal."""
+    return not kitpfade.committen(wurzel, [".budget-ledger"], f"chore(budget): Buchungen bis hierher, Kaskade {n}")
 
 
 def _dauer(sekunden):
@@ -1305,6 +1399,7 @@ class Fahrer:
         self.davor = ()  # Welle S91 (Kit-BL-637): was der Berater vor dieser Eingabe schrieb (texte_davor)
         self.freigegeben = set()  # ("kaskade" oder "frankfix", Kaskade): mit A auf die Frage aus stand freigegeben
         self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
+        self.neue_freigabe = False  # Welle S121 (Kit-BL-773): Die nächste Anfrage trägt FREIGABE_DA
         self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
         self.kaskade_der = {}  # Eingabe mit A: die Kaskade, für die sie gilt
         self.letzter = None  # Welle S40 (Kit-BL-479): Zeile, Exit, Halt und Eingabe des letzten Laufs
@@ -1346,6 +1441,11 @@ class Fahrer:
             if eingabe and alt and eingabe[1] == alt[1] and not neu:
                 return
             self.eingabe, self.davor = eingabe, davor
+            # Welle S121 (Kit-BL-773): Das A gilt, sobald es da ist, nicht erst, wenn der Berater fahren ruft
+            frage = gestellte_frage(davor) if neu else ""
+            self.neue_freigabe = bool(frage and (nur_freigabe(eingabe[1]) or OPTION.match(eingabe[1])))
+            if frage == "kaskade" and freigabe(eingabe[1]) == "A" and kaskade_der_frage(davor) is not None:
+                self.freigegeben.add(("kaskade", kaskade_der_frage(davor)))
 
     def belegt(self):
         with self.bedingung:
@@ -1359,6 +1459,13 @@ class Fahrer:
             if self.vorher is not None and self.vorher["voll"] in hinweise:
                 self.vorher["zugestellt"] = True  # Kit-BL-518
         return hinweise
+
+    def freigabe_abholen(self):
+        """Welle S121 (Kit-BL-773): FREIGABE_DA, wenn die Anfrage die Freigabe des Menschen trägt und noch nichts
+        danach, sonst None."""
+        with self.bedingung:
+            da, self.neue_freigabe = self.neue_freigabe, False
+        return FREIGABE_DA if da else None
 
     def vorher_merken(self, voll, erinnerung):
         """Welle S52 (Kit-BL-518): wie LM Studio vor dem Start war. Den Hinweis voll trägt die erste Anfrage
@@ -1498,6 +1605,8 @@ class Fahrer:
         elif "team-status" in zeile and "--rollen-abschluss" in zeile:
             erlaubt = {".budget-ledger"}
         offen = [p for p in _git_offen(self.wurzel) if p not in erlaubt]
+        if offen == [".budget-ledger"] and _buchung_committen(self.wurzel, n):
+            offen = []
         if offen:
             return False, (f"Im Baum liegt noch etwas offen: {', '.join(offen[:5])}{' …' if len(offen) > 5 else ''}. "
                            "Erst committen, was stand nennt (eine Datei des Menschen erst auf seine Antwort), dann "

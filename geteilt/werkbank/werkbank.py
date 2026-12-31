@@ -354,6 +354,11 @@ HILFE_ENDE = """Verben:
                                 gerufen, prueft es die Schritte; in einem Projekt in PowerShell spielt es
                                 sie dafuer in einer Kopie durch und sagt, wo etwas anderes dasteht
                                 (Welle S117). Passen sie, macht es daraus den Leitfaden
+      --schritte                Traegt die Schritte ein, die hinter dem Aufruf stehen, und prueft sie
+                                gleich (Welle S121)
+      --antwort [A|B|C]         Traegt die Antwort des Menschen ein, sein Satz steht hinter dem Aufruf,
+                                und committet sie mit dem Diagramm (Welle S121)
+                                Exit 2: keine Kaskade mit Doc, oder hinter dem Aufruf fehlt der Text
   leitfaden                     Fuer dich, jederzeit, ohne Modell (Welle S118): oeffnet den Leitfaden zum
                                 Ausprobieren im Editor und zeigt ihn im Terminal: Schritt fuer Schritt, was
                                 du tippst und was du dann siehst. Er liegt immer in
@@ -379,13 +384,15 @@ HILFE_ENDE = """Verben:
                                 ignoriert (etwa Dateien, die das Programm beim Ausprobieren anlegt), sieht
                                 sie nicht. Die Sequenz faehrt damit die volle Suite der Vollautomatik
                                 Exit: der der Suite
-  fakten <plan> [<antwort> [<teil>]]
+  fakten <plan> [<antwort> [<teil>]] [--antwort <1 bis 6>]
                                 Gedaechtnisstuetze des Beraters, ohne Modell: die Belege der ersten
                                 offenen Antwort der Fragen-Datei (oder der genannten, 1 bis 6), was das
-                                Briefing fuer sie verlangt und die Stelle fuer den Editor; zuerst die
+                                Briefing fuer sie verlangt und der Aufruf, der sie eintraegt; zuerst die
                                 Zeile Kit-Meldungen dieser Kaskade, wenn sie offen ist; lange Belege in
-                                Teilen, jeder nennt den Aufruf fuer den naechsten
-                                Exit 2: Aufruf, Plan oder Teil falsch
+                                Teilen, jeder nennt den Aufruf fuer den naechsten. Mit --antwort <1 bis 6>
+                                traegt es den Text ein, der hinter dem Aufruf steht (Welle S121), und zeigt
+                                gleich die naechsten Belege; --antwort kit "keine" fuer die Kit-Meldungen
+                                Exit 2: Aufruf, Plan oder Teil falsch, oder kein Text hinter --antwort
   wissen [<sprache> [<thema>]]  Wissen je Sprache, ohne Modell: so programmiert das Projekt in der Sprache.
                                 Ohne Angabe die Sprachen mit Karten, mit Sprache ihr Index (je Karte Thema,
                                 Stichworte, Datei), mit Thema die Karte (Datei mit oder ohne .md oder das Thema);
@@ -622,6 +629,8 @@ def _parser():
     verben.add_parser("suite", add_help=False, help="volle Suite wie das T.E.A.M.: in einer Kopie, was git kennt")
     ha = verben.add_parser("handabnahme", add_help=False, help="Handabnahme nach dem Closeout, ohne Modell")
     ha.add_argument("werte", nargs="*", metavar="N")  # Welle S43 (Kit-BL-487); ein Plan zählt mit seiner Nummer
+    ha.add_argument("--schritte", action="store_true")  # Welle S121 (Kit-BL-774)
+    ha.add_argument("--antwort", nargs="*", metavar="A")
     lf = verben.add_parser("leitfaden", add_help=False, help="Leitfaden zum Ausprobieren oeffnen, ohne Modell")
     lf.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S118 (Kit-BL-754); eine Angabe zählt nicht
     lg = verben.add_parser("legacy", add_help=False, help="Das alte Projekt unter legacy/ lesen, ohne Modell")
@@ -640,6 +649,7 @@ def _parser():
     dg.add_argument("werte", nargs="*", metavar="N")  # Welle S58 (Kit-BL-536)
     fa = verben.add_parser("fakten", add_help=False, help="Belege der naechsten Antwort im Closeout, ohne Modell")
     fa.add_argument("werte", nargs="+", metavar="plan")
+    fa.add_argument("--antwort", nargs="+", metavar="nummer")  # Welle S121 (Kit-BL-774)
     wi = verben.add_parser("wissen", add_help=False, help="Wissen je Sprache: Index oder Karte, ohne Modell")
     wi.add_argument("werte", nargs="*", metavar="sprache")
     pr = verben.add_parser("probe", add_help=False, help="Probe einer Sprache mit dem lokalen Modell")
@@ -1026,10 +1036,12 @@ def _plan(auftrag):
     Stufe den Abnahmetest; im aktuellen Ordner. Gilt der Auftrag einem Fund, der behoben ist, ohne dass das Beutebuch
     es sagt, und keinem offenen, hält plan vor dem Modell an: Exit 7, über architekt.sh 46, offen für den Menschen
     (Welle S24, BL-442); ebenso, wenn der Auftrag eine neue Testdatei verlangt (Welle S25, BL-444) oder einen Dienst
-    im Netz ohne seine echte Antwort nennt (Welle S67, BL-560)."""
+    im Netz ohne seine echte Antwort nennt (Welle S67, BL-560) oder auf Text im alten Projekt verweist, statt ihn zu
+    nennen (Welle S121, BL-771)."""
     meldung = (doppel.auftrag_meldung(Path(os.getcwd()), auftrag)
                or planer.testdatei_meldung(Path(os.getcwd()), auftrag)
-               or planer.dienst_meldung(Path(os.getcwd()), auftrag))
+               or planer.dienst_meldung(Path(os.getcwd()), auftrag)
+               or planer.legacy_meldung(Path(os.getcwd()), auftrag))
     if meldung:
         print(f"{PROGRAMM}: plan: {meldung}", file=sys.stderr)
         return EXIT_OFFEN
@@ -1351,9 +1363,9 @@ def _verb(args, parser):
     if args.verb == "verwerfen":
         return _verwerfen(args.plan)
     if args.verb == "fakten":
-        return fakten.main(args.werte, Path(os.getcwd()))
+        return fakten.main(args.werte, Path(os.getcwd()), args.antwort)
     if args.verb == "handabnahme":
-        return handabnahme.main(args.werte, Path(os.getcwd()))
+        return handabnahme.main(args.werte, Path(os.getcwd()), args.schritte, args.antwort)
     if args.verb == "leitfaden":
         return leitfaden.main(Path(os.getcwd()))
     if args.verb == "legacy":

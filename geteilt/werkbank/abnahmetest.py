@@ -85,6 +85,10 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "(nicht hidden), lauf.titel, was im Reiter steht, und lauf.laedt nennt den Stil und die Module, die die "
                   "Seite einbindet, etwa [\"stil/style.css\", \"main.js\"]. Nie mit einem Weg wie "
                   "lauf.dom[\"kinder\"][0][\"kinder\"][2].\n"
+                  # Welle S121 (Kit-BL-772): Im Feld fand der Test html und die Skripte nicht; zwei Stufen, 448 Sekunden
+                  "- Auch was um den body herum steht, findet er so: lauf.finde(\"html\")[\"daten\"], "
+                  "lauf.alle(\"script\"). Fragt der Code matchMedia, sagt der Test in im_dom und im_seite, was gilt: "
+                  "dunkel=True ist ein System im dunklen Modus, breite=360 ein Handy, breite=1280 ein PC.\n"
                   "- Die ganze Seite lädt er wie der Browser mit im_seite(\"src/index.html\", ereignisse=[…]): ihren "
                   "body, ihre Module, dann die Ereignisse. Nur so prüft er src/main.js: was der Mensch gleich nach dem "
                   "Laden sieht und was nach einem Handgriff. Steht eine Seite schon da, ihr Modul aber noch nicht, zeigt "

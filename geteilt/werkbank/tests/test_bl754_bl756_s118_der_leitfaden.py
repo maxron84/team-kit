@@ -129,7 +129,7 @@ def test_erst_wenn_die_schritte_passen(git_repo, notizen, editor, capsys):
     assert handabnahme.main([], git_repo) == 0
     falsch = capsys.readouterr().out
     for aus in (erster, falsch):
-        assert "So gehst du vor:\n1. Schreib unter" in aus and "Dein Leitfaden" not in aus and "Wie war es?" not in aus
+        assert "So gehst du vor:\n1. Schreib höchstens" in aus and "Dein Leitfaden" not in aus and "Wie war es?" not in aus
     assert not leitfaden.pfad(git_repo).exists() and editor() == []
     datei.write_text(datei.read_text(encoding="utf-8").replace("1. Fahr `bash -c 'echo x'`.\n", ZWEI), encoding="utf-8")
     assert handabnahme.main([], git_repo) == 0
@@ -336,7 +336,7 @@ def test_ein_aufruf_der_nichts_tut_ist_kein_schritt(git_repo, notizen, capsys, a
     aus = capsys.readouterr().out
     assert "noch keine Handabnahme: src/liste.py tut beim Aufruf nichts, ihm fehlt der Startblock" in aus
     assert "Achtung (Kit-BL-544): src/liste.py" in aus and not leitfaden.pfad(git_repo).exists()
-    assert "B mit diesem Satz und committest: git add plans/kaskade-1-handabnahme.md && git commit -m " in aus
+    assert "dann trägst du B mit diesem Satz ein, das Kit committet es:" in aus
     _schreibe(git_repo, "src/liste.py", MAIN + "\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n")
     handabnahme.main([], git_repo)
     aus = capsys.readouterr().out

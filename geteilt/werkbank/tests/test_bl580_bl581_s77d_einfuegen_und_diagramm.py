@@ -51,7 +51,7 @@ def test_die_vorlage_bietet_das_einfuegen_an(git_repo, capsys):
                  "„aus seiner Ausgabe“ oder „aus seinem Bild“", "ein Bild steht nicht in der Datei",
                  "fragst du ihn mit A und B, statt zu raten (Kit-BL-580)"):
         assert teil in handabnahme.VERGLEICH, teil
-    assert 'git commit -m "docs(plan): Handabnahme nach Kaskade 1"' in vier
+    assert "das Kit committet sie mit dem Diagramm (Kit-BL-774)" in vier, "seit Welle S121"
 
 
 def test_stand_die_datei_und_die_seite_sagen_es():

@@ -5,11 +5,15 @@ bleiben soll, steht nur in der Fragen-Datei.
 
 Aufruf aus dem Projektordner:
 python3 team/werkbank/werkbank.py fakten <Plan-Ordner>/team-kaskade-<N>-<name>.md [<antwort> [<teil>]]
-Ohne Modell, nur lesen, in einer Sekunde. Druckt für die erste offene Antwort der Fragen-Datei (oder die genannte, 1
-bis 6), was das Briefing für sie verlangt, die Belege dazu und wohin sie kommt; steht sie, zeigt derselbe Aufruf die
-nächste. Antwort 1: Punkte des Auftrags (hat die Zeile Auftrag mehr als einen Satz, ist jeder Satz ein Punkt und die
-Tabelle Entscheide sind die Entscheide dazu), Stufen mit Commit, Abnahmetest und Umsetzung, letzte Suite, die Logs je
-Rolle. 2: Versuche und Sekunden je Stufe, Übergaben von bau, Läufe und Halte von plan aus dem Protokoll (auch ein Halt
+Ohne Modell, in einer Sekunde. Druckt für die erste offene Antwort der Fragen-Datei (oder die genannte, 1 bis 6), was
+das Briefing für sie verlangt, die Belege dazu und den Aufruf, der sie einträgt: denselben mit --antwort <1 bis 6> und
+dem Text dahinter (Welle S121, Kit-BL-774). Er zeigt danach gleich die Belege für die nächste. Bis dahin schrieb der
+Berater jede Antwort mit dem Editor; im Feld schlug das in vier Kaskaden viermal fehl, und in jeder ersetzte er eine
+Überschrift mit.
+
+Antwort 1: Punkte des Auftrags (hat die Zeile Auftrag mehr als einen Satz, ist jeder Satz ein Punkt und die Tabelle
+Entscheide sind die Entscheide dazu), Stufen mit Commit, Abnahmetest und Umsetzung, letzte Suite, die Logs je Rolle.
+2: Versuche und Sekunden je Stufe, Übergaben von bau, Läufe und Halte von plan aus dem Protokoll (auch ein Halt
 ohne Entwurf), Kosten mit den Sitzungen aus den Belegen der Zeile. 3: je Fund der Angreifer auf eigener Zeile, Zusage,
 Urteil im Closeout, entfernter Reproducer, Fix mit Diff unter src/ und Versuchen, je Rolle das Log, Vermutungen und
 leere Antworten, was der letzte Closeout offen ließ, was die Liste der Kaskaden zu ihm sagt, was die Skizzen-Datei
@@ -907,39 +911,40 @@ def antwort_6(f):
         print("Antwort 6 steht: " + (f"Formfehler: {', '.join(fehler)}" if fehler else "in Form"))
 
 
-def ziel(text, titel, n):
-    """old_text und new_text für den editor, damit Antwort n unter ihre Zeile Antwort: kommt; eindeutig in der
-    Datei, sonst None."""
-    if n + 1 in titel:
-        alt = f"Antwort:\n\n## {n + 1}. {titel[n + 1]}"
-        neu = f"Antwort:\n<deine Antwort>\n\n## {n + 1}. {titel[n + 1]}"
-    else:
-        teil = text[text.find(f"## {n}. "):].rstrip("\n").split("\n")
-        vorher = [z for z in teil[:-1] if z.strip()]
-        if teil[-1] != "Antwort:" or not vorher:
-            return None
-        alt = f"{vorher[-1]}\n\nAntwort:"
-        neu = f"{alt}\n<deine Antwort>"
-    return (alt, neu) if text.count(alt) == 1 else None
+PLATZHALTER = "<deine Antwort>"
 
 
-def ohne_ueberschrift(text, k):
-    """Welle S115 (Kit-BL-741): Fehlt in der Fragen-Datei die Überschrift der Frage k, zählt alles darunter zur Antwort
-    davor. Im Feld ersetzte der Berater eine Antwort samt ihrer Überschrift; fakten nannte sie weiter offen und zeigte
-    ihm die Stelle „unter „## 5. “. Der Satz dazu, mit old_text und new_text, wenn die Zeile „Antwort:“ noch dasteht
-    und es sie so nur einmal gibt; "" mit Überschrift."""
-    if re.search(rf"^## {k}\. .+$", text, re.M):
-        return ""
-    kopf = next(z for z in abschluss.fragen(0, "").split("\n") if z.startswith(f"## {k}. "))
-    satz = f"Die Überschrift „{kopf}“ fehlt in der Datei; ohne sie zählt Antwort {k} nicht (Kit-BL-741). "
-    m = re.search(r"^Antwort:.*(?:\n+.+)?", abschluss.antworten(text).get(k - 1, ""), re.M)
-    alt = m.group(0)[:80].rstrip() if m else ""
-    if not alt or text.replace("\r\n", "\n").count(alt) != 1:
-        return satz + ("Lies die Datei einmal und setz mit dem editor die Überschrift, eine leere Zeile und die Zeile "
-                       "„Antwort:“ vor den Text dieser Antwort.")
-    neu = f"{kopf}\n\n{alt}"
-    return satz + (f"Setz sie mit dem editor wieder davor: old_text {json.dumps(alt, ensure_ascii=False)}, new_text "
-                   f"{json.dumps(neu, ensure_ascii=False)}.")
+def eintrag(plan, wo, was=PLATZHALTER):
+    """Der Aufruf, der eine Antwort einträgt, in einem Codeblock (Welle S121, Kit-BL-774)."""
+    zeile = f"{aufruf()} {plan} --antwort {wo}"
+    return "```\n" + (f'{zeile} "{was}"' if wo == "kit" else kitpfade.mit_text(zeile, was)) + "\n```"
+
+
+def eintragen(plan, n, fragen, text, antwort):
+    """`--antwort <1 bis 6>` mit dem Text dahinter, `--antwort kit "<Wert>"` für die Zeile der Kit-Meldungen (Welle
+    S121, Kit-BL-774): schreibt die Fragen-Datei und liefert True; sonst sagt es, was fehlt."""
+    wo, wert = antwort[0], " ".join(antwort[1:]).strip()
+    letzte = 6 if re.search(r"^## 6\. ", text, re.M) else 5
+    if wo != "kit" and wo not in map(str, range(1, letzte + 1)):
+        print(f"Eine Antwort {wo} gibt es hier nicht, nur 1 bis {letzte} und kit"
+              + (" („Für Menschen“ schreibt das Modell)." if wo == "6" else ".") + " Es ist nichts eingetragen.")
+        return False
+    if neben(plan, f"kaskade-{n}-abschluss.md").exists():
+        print(f"Das Doc von Kaskade {n} steht schon, die Antworten sind darin. Es ist nichts eingetragen; weiter mit "
+              "dem Schritt, den stand nennt.")
+        return False
+    wert = wert or kitpfade.eingabe().strip()
+    if not wert or wert == PLATZHALTER:
+        print("Hinter dem Aufruf steht kein Text. Es ist nichts eingetragen. So geht es, in einem Aufruf:")
+        print(eintrag(plan, wo, "keine" if wo == "kit" else PLATZHALTER))
+        return False
+    stand = abschluss.antworten(text).get(int(wo), "") if wo != "kit" else abschluss.kit_meldungen(text)
+    neu = (abschluss.mit_kit_zeile(text, " ".join(wert.split())) if wo == "kit" else
+           abschluss.eintragen(text, int(wo), wert))
+    fragen.write_text(neu, encoding="utf-8", newline="\n")
+    was = f"Die Zeile „{abschluss.KIT_ZEILE}:“" if wo == "kit" else f"Antwort {wo}"
+    print(f"{was} ist {'ersetzt' if stand else 'eingetragen'} ({len(wert)} Zeichen).")
+    return True
 
 
 def teile_von(text, n=TEIL):
@@ -953,9 +958,9 @@ def teile_von(text, n=TEIL):
     return teile + [jetzt] if jetzt or not teile else teile
 
 
-def kit_zeile(plan, fragen, text):
-    """Ist die Zeile „Kit-Meldungen dieser Kaskade:“ der Fragen-Datei offen (Welle S6), die Belege dafür und die Stelle
-    für den Editor; sonst nichts. Liefert True, wenn sie offen ist."""
+def kit_zeile(plan, text):
+    """Ist die Zeile „Kit-Meldungen dieser Kaskade:“ der Fragen-Datei offen (Welle S6), die Belege dafür und der Aufruf,
+    der sie einträgt; sonst nichts. Liefert True, wenn sie offen ist."""
     if abschluss.kit_meldungen(text) != "":
         return False
     print(f"Offen ist zuerst die Zeile „{abschluss.KIT_ZEILE}:“ vor Abschnitt 1 (Skizze H, Welle S6): was diese "
@@ -964,22 +969,22 @@ def kit_zeile(plan, fragen, text):
     print(hinweis.strip() or "Keine Kit-Datei weicht von team/.kit-stand ab.")
     meldungen = sorted(plaene("kit-meldungen").glob("*.md")) if plaene("kit-meldungen").is_dir() else []
     print("Meldungen im Plan-Ordner (kit-meldungen/): " + (", ".join(rel(m) for m in meldungen) or "keine"))
-    print(f"Mit dem editor in {rel(fragen)}: old_text {json.dumps(abschluss.KIT_ZEILE + ': ', ensure_ascii=False)}, "
-          f"new_text {json.dumps(abschluss.KIT_ZEILE + ': <keine, gemeldet (Datei) oder abgelegt (Datei)>', ensure_ascii=False)}")
-    print(f"Danach derselbe Aufruf, er zeigt die nächste offene Antwort: {aufruf()} {plan}")
+    print("Trag sie ein, in einem Aufruf; er zeigt gleich die Belege für die nächste offene Antwort:")
+    print(eintrag(plan, "kit", "<keine, gemeldet (Datei) oder abgelegt (Datei)>"))
     return True
 
 
-def main(argv=None, wurzel=None):
+def main(argv=None, wurzel=None, antwort=None):
     """Die Stütze `fakten` (Welle S7b): argv ist [<plan>, [<antwort 1 bis 6>, [<teil>]]], wurzel die Wurzel des
-    Projekts (Vorgabe: der aktuelle Ordner)."""
+    Projekts (Vorgabe: der aktuelle Ordner). Mit antwort, den Worten hinter --antwort, trägt es erst ein (eintragen)."""
     global WURZEL, NOTIZEN
     WURZEL = Path(wurzel or Path.cwd()).resolve()
     NOTIZEN = WURZEL / (os.environ.get("WERKBANK_NOTIZEN") or "notizen")
     argv = list(sys.argv[1:] if argv is None else argv)
     if (len(argv) not in (1, 2, 3) or (len(argv) >= 2 and argv[1] not in ("1", "2", "3", "4", "5", "6"))
             or (len(argv) == 3 and not (argv[2].isdigit() and int(argv[2]) >= 1))):
-        print(f"Aufruf: {aufruf()} <Plan-Ordner>/team-kaskade-<N>-<name>.md [<antwort 1 bis 6> [<teil>]]")
+        print(f"Aufruf: {aufruf()} <Plan-Ordner>/team-kaskade-<N>-<name>.md [<antwort 1 bis 6> [<teil>]], und mit "
+              "--antwort <1 bis 6> und dem Text dahinter trägt es sie ein")
         return 2
     plan = argv[0].replace("\\", "/")
     try:
@@ -996,6 +1001,14 @@ def main(argv=None, wurzel=None):
     except OSError:
         print(f"Fragen-Datei fehlt: erst der Mensch: architekt abschluss {plan} (legt sie an)")
         return 0
+    heil, wieder_da = abschluss.mit_ueberschriften(text)  # Kit-BL-741, seit S121 setzt das Kit sie selbst ein
+    if wieder_da and not neben(plan, f"kaskade-{n}-abschluss.md").exists():
+        text = heil
+        fragen.write_text(text, encoding="utf-8", newline="\n")
+        print(f"In {rel(fragen)} fehlte {', '.join(f'„{z}“' for z in wieder_da)}; ohne sie zählt die Antwort darunter "
+              "nicht. Das Kit hat es eben wieder eingesetzt (Kit-BL-741).")
+    if antwort is not None:
+        return main([argv[0]], WURZEL) if eintragen(plan, n, fragen, text, antwort) else 2
     antworten = abschluss.antworten(text)
     titel = {int(m.group(1)): m.group(2) for m in re.finditer(r"^## (\d)\. (.+)$", text, re.M)}
     # Ohne Abschnitt 6 (abschluss --lokal, so ruft es das Kit) schreibt das Modell „Für Menschen“ (Welle S7b).
@@ -1003,11 +1016,7 @@ def main(argv=None, wurzel=None):
     offen = [k for k in range(1, letzte + 1) if not antworten.get(k, "").strip()]
     print(f"Fragen-Datei {rel(fragen)}: " + (f"offen Antwort {', '.join(map(str, offen))}" if offen
                                               else "alle Antworten stehen"))
-    if len(argv) == 1 and kit_zeile(plan, fragen, text):
-        return 0
-    verloren = ohne_ueberschrift(text, offen[0]) if offen and len(argv) == 1 else ""
-    if verloren:
-        print(f"{verloren} Danach derselbe Aufruf: {aufruf()} {plan}")
+    if len(argv) == 1 and kit_zeile(plan, text):
         return 0
     k = int(argv[1]) if len(argv) >= 2 else (offen[0] if offen else None)
     teil = int(argv[2]) if len(argv) == 3 else 1
@@ -1045,20 +1054,18 @@ def main(argv=None, wurzel=None):
     if antworten.get(k, "").strip():
         fehler = menschenfehler(antworten[k], antworten) if k == 6 else []
         if fehler:
-            print(f"\nJetzt: Antwort 6 in Form bringen ({', '.join(fehler)}), nur aus den Antworten 1 bis 5. Mit dem "
-                  f"editor in {rel(fragen)}: old_text der jetzige Text der Antwort 6, new_text die neue Fassung.")
-            print(f"Danach derselbe Aufruf: {aufruf()} {plan}")
+            print(f"\nJetzt: Antwort 6 in Form bringen ({', '.join(fehler)}), nur aus den Antworten 1 bis 5. Trag die "
+                  "neue Fassung ein, in einem Aufruf:")
+            print(eintrag(plan, 6))
         else:
             print(f"\nAntwort {k} steht schon ({len(antworten[k].strip())} Zeichen); ändere sie nur, wenn ein Beleg "
-                  "oben ihr widerspricht.")
+                  "oben ihr widerspricht; derselbe Aufruf mit --antwort ersetzt sie.")
         return 0
     print(f"\nJetzt: Antwort {k} schreiben, auf Deutsch, nur aus diesen Belegen; was sie nicht tragen, schreibst du "
           "als offen. Lies vorher nichts weiter.")
-    stelle = ziel(text, titel, k)
-    print(f"Mit dem editor in {rel(fragen)}: " + (f"old_text {json.dumps(stelle[0], ensure_ascii=False)}, new_text "
-                                                f"{json.dumps(stelle[1], ensure_ascii=False)}" if stelle else
-                                                f"unter die Zeile „Antwort:“ von „## {k}. {titel.get(k, '')}“."))
-    print(f"Danach derselbe Aufruf, er zeigt die nächste offene Antwort: {aufruf()} {plan}")
+    print("Trag sie in einem Aufruf ein, den Editor brauchst du dafür nicht; er zeigt gleich die Belege für die nächste "
+          "offene Antwort:")
+    print(eintrag(plan, k))
     return 0
 
 

@@ -57,7 +57,7 @@ REGELN = {
     "Was immer gilt": ("Du schreibst Deutsch", "englische Anleitung von Cline", "nach einer Verdichtung", "fünf Schritte",
                        "aus einer Quelle, die du jetzt gelesen hast", "Was der Mensch sah, stimmt", "höchstens 60 Zeilen",
                        "`search_codebase`", "nur Dateien überstehen eine Verdichtung", "nie zum Abtippen", "`&&`"),
-    "So antwortest du": ("Kurz und für Dummies", "Ausführlich", "höchstens eine Frage", "**A** ist deine Empfehlung",
+    "So antwortest du": ("**TL;DR**", "Ausführlich", "höchstens eine Frage", "**A** ist deine Empfehlung",
                          "`ask_question`", "alle wie empfohlen", "nie aus einer Antwort heraus", "Jetzt du:",
                          'echo "Exit $?"'),
     "Deine Grenzen": ("`src/` und `tests` änderst du nie", "`team/`", "nie `git add -A`", "Nie `git reset`, nie pushen",

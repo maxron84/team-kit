@@ -278,30 +278,97 @@ _LOKAL = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 _ZAUN_ANFANG = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s`]*)")
 
 
+# Welle S121 (Kit-BL-769): Ein Link ist kein Abruf. Im Feld (Kaskade 1, eine Website) hielt plan bei „den Link „…“ mit
+# der Adresse `https://…`“ an, dann bei „sind nur Linkziele, die der Mensch im Browser anklickt“ und zuletzt bei einer
+# Adresse mitten in einem Text der Seite: zehn Schritte und vier Commits des Beraters, und am Ende fehlte der Link auf
+# der Seite. Gesucht wird im Satz um die Adresse, ohne die Zitate; sagt er nichts, in dem, was die Liste darüber
+# einleitet. Ein Wort für einen Abruf geht immer vor.
+_ABRUF = re.compile(
+    r"\b(?:\w*abruf\w*|\w*abgerufen\w*|abzurufen|ruft\b.*?\b(?:ab|auf)|rufe?n?\b.*?\bab|(?:er|ge|be)?fragt|"
+    r"(?:ab|an)frage\w*|abgefragt\w*|abzufragen|api|rest|dienst(?:es|e)?|endpunkt\w*|holt|hole|holen|geholt\w*|"
+    r"bezieht|beziehe|bezogen|"
+    r"l(?:ä|ae)dt|lade|laden|geladen\w*|herunter\w*|download\w*|fetch|curl|get|post|put|sendet|senden|schickt|schicken|"
+    r"antwort\w*|liefert|liefern|liest|lesen|kommt|kommen|stammt|stammen|daten)\b", re.I | re.S)
+_LINK = re.compile(r"\b(?:\w*links?|\w*link(?:ziel|text|adresse)\w*|verlink\w*|\w*anker\w*|href|anklick\w*|angeklickt\w*|"
+                   r"klick\w*|f(?:ü|ue)hrt|verweis\w*|zeigt\s+auf|(?:ö|oe)ffnet|(?:im|in\s+den)\s+browser)\b", re.I)
+# Was der Auftrag ganz ausschließt: „Das Programm fragt keinen Dienst im Netz ab“, „es gibt keine Netz-Anfragen“
+_OHNE_NETZ = re.compile(
+    r"\bfragt\s+(?:\w+\s+){0,4}?kein\w*\s+Dienst\w*(?:\s+im\s+Netz)?\s+ab\b"
+    r"|\bkein\w*\s+(?:Netz-?\s?(?:Anfrage|Abruf|Zugriff)\w*|"
+    r"(?:Anfrage|Abruf|Zugriff)\w*\s+(?:im|ins|ans|aus\s+dem)\s+Netz)\b"
+    r"|\b(?:l(?:ä|ae)dt|holt|bezieht|ruft)\s+(?:\w+\s+){0,4}?(?:nichts|kein\w*\s+(?:Inhalte?|Daten))\s+(?:davon\s+)?"
+    r"(?:(?:von\s+dort|vom\s+Netz|aus\s+dem\s+Netz|im\s+Netz)\b)?(?:\s+ab\b)?", re.I)
+_NUR_DANN = re.compile(r"\b(?:wenn|solange|dann|bis|sonst|offline|ohne\s+(?:Netz|Verbindung|Internet))\b", re.I)
+
+
+def _einleitungen(text, stelle):
+    """Welle S121 (Kit-BL-769): was über der Zeile an der Stelle steht und sie einleitet, vom Nächsten nach oben: die
+    Punkte, unter denen sie eingerückt ist, der Absatz vor der Liste, wenn er mit : endet, und die Überschrift."""
+    zeilen = text[:stelle].split("\n")
+    weit = len(zeilen[-1]) - len(zeilen[-1].lstrip())
+    liste, gefunden = bool(re.match(r"\s*(?:[-*+]|\d+[.)])\s", zeilen[-1])), []
+    for zeile in reversed(zeilen[:-1]):
+        breite = len(zeile) - len(zeile.lstrip())
+        punkt = bool(re.match(r"\s*(?:[-*+]|\d+[.)])\s", zeile))
+        if not zeile.strip():
+            continue
+        if zeile.startswith("#"):
+            gefunden.append(zeile)
+            break
+        if breite < weit or (liste and not punkt and breite <= weit and zeile.rstrip().endswith(":")):
+            gefunden.append(zeile)
+            weit, liste = breite, punkt
+    return gefunden
+
+
 def dienst_adressen(rumpf):
     """Die Adressen im Netz (http:// oder https://, ohne localhost, 127.0.0.1 und ::1), die rumpf außerhalb der
     Codezäune nennt, jede einmal, in ihrer Folge, ohne Satzzeichen am Ende; und ob rumpf einen Zaun mit einer Antwort
     trägt, einen der Art aus ANTWORT_ZAEUNE (Welle S67, Kit-BL-560). Adressen in einem Zaun zählen nicht: Eine echte
-    Antwort nennt oft selbst welche."""
-    adressen, antwort, zaun = [], False, None
+    Antwort nennt oft selbst welche. Seit Welle S121 (Kit-BL-769) auch keine, die nur ein Link ist (_LINK), in einem
+    längeren Text in „…“ steht oder in einem Auftrag, der jeden Abruf ausschließt (_OHNE_NETZ), solange ihr Satz von
+    keinem Abruf spricht (_ABRUF)."""
+    antwort, zaun, frei = False, None, []
     for zeile in rumpf.replace("\r\n", "\n").split("\n"):
         m = _ZAUN_ANFANG.match(zeile)
         if zaun is not None:
             if m and m.group(1)[0] == zaun[0] and len(m.group(1)) >= len(zaun) and not m.group(2):
                 zaun = None
-            continue
-        if m:
+            frei.append("")
+        elif m:
             zaun = m.group(1)
             antwort = antwort or m.group(2).lower() in ANTWORT_ZAEUNE
-            continue
-        for adresse in _ADRESSE.findall(zeile):
-            adresse = adresse.rstrip(".,;:!?")
-            try:
-                host = urllib.parse.urlsplit(adresse).hostname or ""
-            except ValueError:
-                host = ""
-            if host and host not in _LOKAL and adresse not in adressen:
-                adressen.append(adresse)
+            frei.append("")
+        else:
+            frei.append(zeile)
+    text, adressen = "\n".join(frei), []
+    ohne_netz = any(not _NUR_DANN.search(selbstpruefung.satz_um(text, *m.span())[0])
+                    for m in _OHNE_NETZ.finditer(selbstpruefung.maskieren(text)))
+    zitate = [m.span(1) for m in re.finditer("\u201e([^\u201e\u201c]+)[\u201c\"]", text)]
+
+    def nur_link(m, adresse):
+        satz, von = selbstpruefung.satz_um(text, m.start(), m.start() + len(adresse))
+        satz = satz[:m.start() - von] + " " + satz[m.start() - von + len(adresse):]
+        satz = _OHNE_NETZ.sub(" ", " ".join(_ADRESSE.sub(" ", satz).split()))
+        if _ABRUF.search(satz):
+            return False
+        if any(a <= m.start() and m.start() + len(adresse) <= e and e - a > len(adresse) + 2 for a, e in zitate):
+            return True
+        if _LINK.search(satz) or ohne_netz:
+            return True
+        for zeile in _einleitungen(text, m.start()):
+            if _ABRUF.search(zeile) or _LINK.search(zeile):
+                return not _ABRUF.search(zeile)
+        return False
+
+    for m in _ADRESSE.finditer(text):
+        adresse = m.group(0).rstrip(".,;:!?")
+        try:
+            host = urllib.parse.urlsplit(adresse).hostname or ""
+        except ValueError:
+            host = ""
+        if host and host not in _LOKAL and adresse not in adressen and not nur_link(m, adresse):
+            adressen.append(adresse)
     return adressen, antwort
 
 
@@ -321,8 +388,71 @@ def dienst_meldung(wurzel, auftrag):
             f"Lage gehört je Abruf die Antwort des Dienstes in einen Block {ZAUN}json (antwortet er anders: "
             f"{', '.join(ZAUN + z for z in ANTWORT_ZAEUNE[1:])}), gekürzt auf die Felder, die das Programm liest, "
             "jeder Name genau, wie der Dienst ihn schreibt: aus der Doku des Dienstes, sonst ruft der Mensch sie "
-            "einmal ab. Aus dem Gedächtnis geschrieben, prüfen die Tests nur die eigene Annahme, und erst der echte "
-            "Abruf zeigt den Fehler (Kit-BL-560).")
+            "einmal ab. Klickt der Mensch die Adresse nur an, nenn sie im selben Satz einen Link; sie bleibt im "
+            "Auftrag (Kit-BL-769). Aus dem Gedächtnis geschrieben, prüfen die Tests nur die eigene Annahme, und erst "
+            "der echte Abruf zeigt den Fehler (Kit-BL-560).")
+
+
+# Welle S121 (Kit-BL-771): Der Planer sieht den Auftrag und den Code, nie legacy/. Im Feld (Kaskade 1) standen in der
+# Schnittstelle vier Zeilen „wörtlich aus dem alten Projekt“ und „mit dem Text … aus dem alten Projekt“; das Modell
+# erfand sie, samt einer falschen Anschrift, und erst der Berater sah es im fertigen Plan. Ein Lauf von fünf Minuten war
+# weg.
+_AUS_DEM_ALTEN = re.compile(
+    r"\b(?:aus|in|im|von|vom|wie|auf|nach|siehe)\s+(?:(?:dem|der|den|im|in|auf|aus)\s+)*(?:(?:alten|bisherigen|"
+    r"früheren|vorigen)\s+(?:\w*Projekt\w*|\w*Seiten?|Website|Webseite|App|\w*Programms?|Stand|Auftritt\w*)\b|"
+    rf"`?{kitpfade.LEGACY}/[^\s`]*`?)", re.I)
+_TEXT_DAVOR = re.compile(
+    r"\b(?:w(?:ö|oe)rtlich\w*|wortgleich\w*|Wortlaut|\w*Text(?:e|en|s)?|\w*Inhalt(?:e|en|s)?|S(?:atz|ätze|ätzen)|Zeilen?|"
+    r"Abs(?:atz|ätze|ätzen)|Beschreibung\w*|unverändert\w*|(?:ü|ue)bern(?:immt|ehmen|ommen))\b", re.I)
+_DANACH_UEBERNOMMEN = re.compile(r"\W{0,3}(?:\w+\s+)?(?:(?:ü|ue)bern(?:ehmen|ommen|immt)|unverändert)\b", re.I)
+_NICHT_DAVON = re.compile(r"\b(?:kein\w*|nichts?|ohne|statt|anstelle|anders|weder|nur\s+für)\b", re.I)
+
+
+def legacy_verweise(rumpf):
+    """Welle S121 (Kit-BL-771): die Stellen der Schnittstelle, die einen Text des alten Projekts verlangen, ohne ihn zu
+    nennen, je als kurzes Stück des Satzes. Steht direkt davor oder danach ein Text ab fünf Wörtern in „…“, ist er
+    genannt."""
+    text = "\n".join(selbstpruefung.abschnitt(rumpf))
+    maskiert, stellen = selbstpruefung.maskieren(text), []
+    for m in _AUS_DEM_ALTEN.finditer(maskiert):
+        satz, von = selbstpruefung.satz_um(text, m.start(), m.end())
+        davor, danach = satz[:m.start() - von], satz[m.end() - von:]
+        nah = davor[max(0, len(davor) - 90):]
+        wort = list(_TEXT_DAVOR.finditer(nah))
+        if not wort and not _DANACH_UEBERNOMMEN.match(danach):
+            continue
+        ab = wort[-1].start() - 12 if wort else len(nah) - 25  # „kein Text aus dem alten Projekt“
+        if _NICHT_DAVON.search(nah[max(0, ab):]) or re.match(r"\W{0,3}(?:\w+\s+){0,2}\u201e", danach):
+            continue
+        letztes = list(re.finditer("\u201ex+\u201c", davor))
+        if letztes:
+            a, e = (von + x for x in letztes[-1].span())
+            if len(text[a:e].split()) >= 5 and len(davor) - letztes[-1].end() < 40:
+                continue
+        anfang = max(0, m.start() - 45)
+        stellen.append(" ".join(("…" + text[anfang:m.end()].split(" ", 1)[-1] if anfang > von else
+                                 text[von:m.end()]).split()))
+    return stellen
+
+
+def legacy_meldung(wurzel, auftrag):
+    """Ein Satz, wenn der Auftrag einen Text aus dem alten Projekt verlangt, ohne ihn zu nennen (legacy_verweise), sonst
+    leer; auch ohne legacy/ und ohne lesbaren Auftrag (Welle S121, Kit-BL-771)."""
+    if not (Path(wurzel) / kitpfade.LEGACY).is_dir():
+        return ""
+    try:
+        text = (Path(wurzel) / auftrag).read_text(encoding="utf-8-sig", errors="replace").replace("\r\n", "\n")
+    except OSError:
+        return ""
+    stellen = legacy_verweise(text.split("\n---\n", 1)[-1])
+    if not stellen:
+        return ""
+    datei = next((d for d in re.findall(rf"\b{kitpfade.LEGACY}/[\w./-]*\w", text)
+                  if (Path(wurzel) / d).is_file()), "<Datei>")
+    return (f"Der Auftrag verweist auf Text im alten Projekt, statt ihn zu nennen: {'; '.join(stellen[:4])}. Das Modell "
+            f"sieht {kitpfade.LEGACY}/ nie und erfände ihn. Du liest ihn mit werkbank.py {kitpfade.LEGACY} {datei} und "
+            "schreibst ihn wörtlich in „…“ an diese Stelle; steht er schon im Auftrag, streichst du nur den Verweis "
+            "(Kit-BL-771).")
 
 
 def _js_datei_fehler(d, neu, wo, wurzel, angelegt, pr, st, en, endungen):
@@ -2348,12 +2478,40 @@ def _stufen_text(schnitt, texte):
     return "".join(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{t}\n\n" for s, t in zip(schnitt, texte)) or "keine\n"
 
 
+# Welle S121 (Kit-BL-776): Im Feld nannte der Auftrag eine neue Datei direkt in src/, die Vorgabe verlangt ihren Ordner.
+# Das Modell folgte dem Auftrag, die Prüfung wies es ab, und der zweite Versuch kostete 69 Sekunden.
+IN_IHREN_ORDNER = ("=== ORDNER ===\nDer Auftrag nennt {dateien}. Das gibt es noch nicht, und die Ordner gehen vor: "
+                   "{wohin}. Tut eine Datei mehreres davon, teil sie auf.\n")
+
+
+def _in_ihren_ordner(text, wurzel, sprache):
+    """IN_IHREN_ORDNER mit den neuen Dateien, die der Auftrag außerhalb ihres Ordners nennt, nach derselben Regel, nach
+    der schnitt_lesen sie sonst abwiese; leer ohne solche und in einer Sprache ohne feste Ordner."""
+    regel = {"js": _js_datei_fehler, "php": _php_datei_fehler, "flutter": _flutter_datei_fehler,
+             "pwsh": _pwsh_datei_fehler}.get(sprache.name)
+    if regel is None:
+        return ""
+    pr, st = re.escape(kitpfade.produktivcode()), _stamm(sprache)
+    en = "(?:" + "|".join(re.escape(e) for e in _endungen(sprache)) + ")"
+    dateien, wohin = [], []
+    for d in dict.fromkeys(re.findall(rf"(?<![\w./-]){pr}/[\w./-]*\w{en}(?!\w)", text)):
+        if (Path(wurzel) / d).exists():
+            continue
+        for satz in regel(d, True, "", wurzel, set(), pr, st, en, _endungen(sprache)):
+            m = re.fullmatch(r": neu: \S+, (.+?gehör.+|.+? liegt direkt .+) \(Kit-BL-\d+\)", satz)
+            if m:
+                dateien.append(d)
+                wohin += [] if m.group(1) in wohin else [m.group(1)]
+    return IN_IHREN_ORDNER.format(dateien=", ".join(dateien), wohin="; ".join(wohin)) if dateien else ""
+
+
 def anfrage_schnitt(a, wurzel):
-    """Die Anfrage nach dem Schnitt: SCHNITT, der Auftrag, die Übersicht über src/ (mit dem Auftragstext für die
-    gestaffelte Ansicht) und die Dateien aus dem Auftrag ganz. PlanFalsch, wenn sie nicht ins Fenster von MODELL
-    passt."""
+    """Die Anfrage nach dem Schnitt: SCHNITT, der Auftrag, wohin seine neuen Dateien gehören (_in_ihren_ordner), die
+    Übersicht über src/ (mit dem Auftragstext für die gestaffelte Ansicht) und die Dateien aus dem Auftrag ganz.
+    PlanFalsch, wenn sie nicht ins Fenster von MODELL passt."""
     sprache = a.get("sprache", PY)
     return _passt(f"{_mit_ordnern(vorgaben(sprache)['schnitt'])}\n=== AUFTRAG ===\n{a['text']}\n"
+                  f"{_in_ihren_ordner(a['text'], wurzel, sprache)}"
                   f"=== ÜBERSICHT ÜBER {kitpfade.produktivcode()}/ ===\n"
                   f"{uebersicht(wurzel, a['text'], *_s(sprache))}\n=== DATEIEN ===\n"
                   f"{stuecke(wurzel, a['dateien'])}", "Schnitt")

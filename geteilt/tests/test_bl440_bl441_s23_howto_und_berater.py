@@ -46,7 +46,7 @@ def test_ab_der_schwelle_antwortet_der_berater_zweimal_ohne_auftrag():
     regel = _regel(_lies(BRIEFING), "- Erklärst du etwas in mehr als zehn Zeilen")
     assert "ohne dass der Mensch darum bittet" in regel, regel
     regel = " ".join(regel.split())
-    kurz, lang = (regel.index(t) for t in ("**Kurz und für Dummies**", "**Ausführlich**"))
+    kurz, lang = (regel.index(t) for t in ("**TL;DR**", "**Ausführlich**"))
     assert kurz < lang, regel
     # seit Welle S101 (Kit-BL-710) nur noch für Erklärungen: Fragen und Vorlagen des Kits sind schon kurz
     assert "Für Fragen und Vorlagen des Kits gilt das nicht." in regel, regel

@@ -142,7 +142,8 @@ def test_die_erinnerung_traegt_jede_anfrage_bis_der_mensch_wieder_schreibt(git_r
         server.RequestHandlerClass.fahrer = fahrer
         port = server.server_address[1]
         mensch = _mensch("A")
-        assert "[Hinweis des Kits]" not in _anfrage(port, mensch), "vor dem Lauf nichts"
+        davor = _anfrage(port, mensch)
+        assert davor.count("[Hinweis des Kits]") == 1 and consultant.FREIGABE_DA in davor, "nur, was er jetzt ruft (S121)"
         ok, text = fahrer.annehmen()
         assert ok, text
         assert fahrer.ein_lauf(_Halter(), fahrer.naechster()) == 0
@@ -362,7 +363,7 @@ def test_die_handabnahme_sagt_wie_und_prueft_die_schritte(git_repo, capsys):
     aus = capsys.readouterr().out
     for teil in ("Schritt 1 zeigt, wie er das Programm startet",
                  "Keine Attrappe, kein Ordner aus mktemp, keine Variable der Tests, kein bash -c",
-                 "2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte.",
+                 "2. Trag sie in einem Aufruf ein, den Editor brauchst du dafür nicht: Das Kit prüft sie gleich.",
                  "  - `bash src/werkzeug.sh --hilfe` zeigt die Hilfe"):
         assert teil in aus, (teil, aus)
     assert "Geänderte Datei" not in aus, "die nennt Tests; ausprobiert wird das Programm"

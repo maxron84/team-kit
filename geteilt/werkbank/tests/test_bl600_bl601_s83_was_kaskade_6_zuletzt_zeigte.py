@@ -193,7 +193,7 @@ def test_die_handabnahme_sagt_es(git_repo, capsys):
     assert handabnahme.main([], git_repo) == 0
     aus = capsys.readouterr().out
     assert "\n" + handabnahme.SELTEN + "\n" in aus, aus[-3000:]
-    assert aus.index(handabnahme.SELTEN) < aus.index("2. Dann fährst du werkbank.py handabnahme noch einmal"), \
+    assert aus.index(handabnahme.SELTEN) < aus.index("2. Trag sie in einem Aufruf ein"), \
         "der Satz gehört zu Punkt 1, vor die Prüfung"
 
 

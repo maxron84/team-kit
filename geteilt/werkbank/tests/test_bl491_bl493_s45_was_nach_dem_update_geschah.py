@@ -125,6 +125,7 @@ def test_das_briefing_sagt_es():
     if not pfad.is_file():
         pytest.skip("Briefing liegt hier nicht (Installation des Projekts)")
     text = " ".join(pfad.read_text(encoding="utf-8").split())
-    assert ("Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `doppel`, `verwerfen`) fährst du selbst; einen "
-            "ihrer Befehle gibst du ihm nie zum Abtippen.") in text
+    # legacy seit Welle S121 (Kit-BL-768)
+    assert ("Die Stützen ohne Modell (`stand`, `fakten`, `handabnahme`, `legacy`, `doppel`, `verwerfen`) fährst du selbst; "
+            "einen ihrer Befehle gibst du ihm nie zum Abtippen.") in text
     assert "`{{PYTHON}} team/werkbank/werkbank.py handabnahme` fährst du selbst, wie `stand`" in text

@@ -26,6 +26,11 @@ Bildteil), und Cline nimmt ein Bild aus der Zwischenablage mit Strg+V.
 Welle S118 (Kit-BL-754): Passen die Schritte, macht das Kit daraus den Leitfaden (leitfaden.py), öffnet ihn im Editor
 des Menschen und gibt dem Berater die Nachricht an ihn, erst dann. Vorher standen alle Schritte im Chat, in einer
 Nachricht, von der nur das Ende zu sehen war; ihre Datei nannte ihm niemand.
+
+Welle S121 (Kit-BL-774): Schritte und Antwort trägt der Berater mit dem Befehl selbst ein, --schritte und --antwort, mit
+dem Text dahinter; das Kit prüft die Schritte gleich und committet die Antwort mit dem Diagramm. Vorher schrieb er beides
+mit dem Editor in die Datei. Im Feld stand danach einmal das ganze Blatt zweimal darin, die Antwort zählte nicht, und er
+brauchte für ein „A“ vierzehn Aufrufe.
 """
 import ast
 import os
@@ -66,8 +71,8 @@ EINFUEGEN = ("Oder füg einfach ein, was du siehst: die Ausgabe aus dem Terminal
              "sollst.")
 VERGLEICH = ("Fügt er statt eines Buchstabens ein, was er sieht (die Ausgabe aus dem Terminal oder ein Bild), "
              "vergleichst du es je Schritt mit dem, was er sehen soll: Passt alles, ist es A, sonst B mit dem Satz, was "
-             "abweicht. Unter „Antwort:“ schreibst du den Buchstaben, dahinter „aus seiner Ausgabe“ oder „aus seinem "
-             "Bild“ und je Schritt in wenigen Worten, was du darin siehst; ein Bild steht nicht in der Datei, nur was du "
+             "abweicht. Hinter den Buchstaben schreibst du „aus seiner Ausgabe“ oder „aus seinem Bild“ "
+             "und je Schritt in wenigen Worten, was du darin siehst; ein Bild steht nicht in der Datei, nur was du "
              "darauf siehst. Ist auf einem Bild etwas nicht sicher zu erkennen, fragst du ihn mit A und B, statt zu "
              "raten (Kit-BL-580).")
 # Welle S50 (Kit-BL-510): Im Feld schrieb der Mensch „A, passt sehr gut“ und 50 Sekunden später, dass es ohne den
@@ -167,8 +172,8 @@ ZEILEN_PWSH = ("   Unter dem Satz jedes Schritts stehen dafür zwei Zeilen, gena
 ANDERS = ("Entscheide je Stelle am Auftrag, wer recht hat (Kit-BL-752). Zeigt das Programm, was der Auftrag will, hast du dich "
           "vertan: Schreib den Schritt so um, dass er stimmt. Widerspricht das Programm dem Auftrag, ist es ein Fehler des "
           "Programms: Nimm die Stelle aus den Schritten, sag dem Menschen in einem Satz, was es tut und was es tun soll, und "
-          "schlag als A den Frank-Fix vor; er kommt vor der Handabnahme. Danach fährst du werkbank.py handabnahme noch "
-          "einmal.")
+          "schlag als A den Frank-Fix vor; er kommt vor der Handabnahme. Danach trägst du alle Schritte noch einmal "
+          "mit --schritte ein.")
 # Welle S115 (Kit-BL-741): Im Feld probierte der Berater eine Vermutung selbst aus und brauchte fünf Anläufe. In "…"
 # setzt sein Terminal jedes $ selbst ein, und pwsh bekam „; | Format-List“. In geschweiften Klammern kommt der Satz in
 # PowerShell an, wie er dasteht, in Bash in einfachen Anführungszeichen.
@@ -266,13 +271,19 @@ def geschlossene(wurzel):
     return dict(sorted(zu.items()))
 
 
+_ERGEBNIS = re.compile(r"^## Ergebnis[^\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
+_ANTWORT = re.compile(r"^ {0,3}\**antwort\**[ \t]*:\**", re.M | re.I)
+
+
 def antwort(text):
-    """Die Antwort unter „## Ergebnis“: alles nach der Zeile „Antwort:“ bis zur nächsten Überschrift, ohne Leerraum an
-    den Enden; ohne Abschnitt oder Zeile leer."""
-    m = re.search(r"^## Ergebnis[^\n]*\n(.*?)(?=^## |\Z)", text.replace("\r\n", "\n"), re.M | re.S)
-    teil = m.group(1) if m else ""
-    i = teil.find(ANTWORT)
-    return teil[i + len(ANTWORT):].strip() if i >= 0 else ""
+    """Die Antwort unter „## Ergebnis“: alles nach der Zeile „Antwort:“ (auch klein, Welle S121) bis zur nächsten
+    Überschrift, ohne Leerraum an den Enden; ohne Abschnitt oder Zeile leer. Steht das Blatt zweimal in der Datei (Kit-
+    BL-774), zählt die letzte Antwort mit A, B oder C, ohne eine solche die unter dem letzten „## Ergebnis“."""
+    werte = []
+    for teil in _ERGEBNIS.findall(text.replace("\r\n", "\n")):
+        m = _ANTWORT.search(teil)
+        werte.append(teil[m.end():].strip() if m else "")
+    return next((w for w in reversed(werte) if buchstabe(w) in ("A", "B", "C")), werte[-1] if werte else "")
 
 
 def buchstabe(wert):
@@ -296,6 +307,34 @@ _BEFEHL_IM_SATZ = re.compile(r"`((?:\./\S|(?:php|python3?|bash|sh|node|npm|npx|f
 def _unter_schritte(text):
     m = re.search(r"^## Schritte[^\n]*\n(.*?)(?=^## |\Z)", text.replace("\r\n", "\n"), re.M | re.S)
     return m.group(1) if m else ""
+
+
+def mit_schritten(text, neu):
+    """Das Blatt mit neu unter „## Schritte“, statt dessen, was dort stand (Welle S121, Kit-BL-774). Schickt der Berater
+    das ganze Blatt, zählt daraus nur dieser Abschnitt."""
+    neu = neu.replace("\r\n", "\n")
+    if re.search(r"^## Schritte", neu, re.M):
+        neu = _unter_schritte(neu)
+    neu = re.sub(r"^#{1,2}(?= )", "###", neu, flags=re.M).strip("\n")
+    m = re.search(r"^## Schritte[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if m:
+        return f"{text[:m.start(1)]}\n{neu}\n\n{text[m.end(1):]}"
+    i = text.find("## Ergebnis")
+    kopf, rest = (text[:i], text[i:]) if i >= 0 else (text, f"## Ergebnis\n\n{ANTWORT}\n")
+    return f"{kopf.rstrip()}\n\n## Schritte\n\n{neu}\n\n{rest}"
+
+
+def mit_antwort(text, neu):
+    """Das Blatt mit neu hinter „Antwort:“ unter dem letzten „## Ergebnis“, statt dessen, was dort stand (Welle S121,
+    Kit-BL-774)."""
+    alle = list(_ERGEBNIS.finditer(text))
+    if not alle:
+        return f"{text.rstrip()}\n\n## Ergebnis\n\n{ANTWORT} {neu}\n"
+    m = alle[-1]
+    zeile = _ANTWORT.search(m.group(1))
+    davor = m.group(1)[:zeile.start()] if zeile else m.group(1).rstrip("\n") + "\n\n"
+    rest = text[m.end(1):]
+    return f"{text[:m.start(1)]}{davor}{ANTWORT} {neu}\n" + (f"\n{rest}" if rest else "")
 
 
 def punkte(text):
@@ -499,9 +538,9 @@ def schritt(h, vor=None):
             "Freigabe; dem Menschen gibst du diesen Befehl nicht (Kit-BL-491). Es legt "
             f"{h['datei']} an, macht aus deinen Schritten den Leitfaden, öffnet ihn dem Menschen und gibt dir die "
             "Nachricht an ihn (Kit-BL-754). Nur das Programm des Projekts startest du nicht: "
-            "Ausprobieren tut es der Mensch. Seine Antwort (A passt, B etwas stimmt nicht, C später) schreibst du "
-            "wörtlich in die Datei und committest sie; fügt er statt dessen ein, was er sieht (Text oder Bild), liest "
-            "du A oder B daraus (Kit-BL-580). Erst danach "
+            "Ausprobieren tut es der Mensch. Seine Antwort (A passt, B etwas stimmt nicht, C später) trägst du wörtlich "
+            "mit werkbank.py handabnahme --antwort ein, und das Kit committet sie (Kit-BL-774); fügt er statt dessen "
+            "ein, was er sieht (Text oder Bild), liest du A oder B daraus (Kit-BL-580). Erst danach "
             + (f"geht Kaskade {vor} weiter, mit dem Schritt, den stand dann nennt." if vor
                else "der Auftrag der nächsten Kaskade."))
 
@@ -635,13 +674,63 @@ def braucht_lm_studio(wurzel):
                      r"(localhost|127\.0\.0\.1):1234([^0-9]|$)", "--", kitpfade.produktivcode()))
 
 
-def _commit(h):
-    return f"git add {h['datei']} && git commit -m \"docs(plan): Handabnahme nach Kaskade {h['n']}\""
+def aufruf(h, was):
+    """Der Aufruf des Verbs mit was dahinter, etwa --antwort A; die Nummer der Kaskade nur, wenn sie genannt war."""
+    return " ".join([kitpfade.PYTHON, "team/werkbank/werkbank.py", "handabnahme", *h.get("genannt", []), was])
 
 
-def main(werte=None, wurzel=None):
+def _blatt(wurzel, h):
+    """Der Text der Datei, sonst die Vorlage; ihr Ordner ist danach da."""
+    ziel = wurzel / h["datei"]
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    return _lesen(ziel) if ziel.exists() else vorlage(h)
+
+
+SCHRITTE_BEISPIEL = ("1. <was er tut: der Befehl allein in einem Codeblock, eine Eingabe oder ein Klick>\n"
+                     "   <ein Satz, was er dann sieht>\n2. <der nächste Schritt>")
+SATZ_BEISPIEL = "B — <sein Satz, wörtlich>"
+
+
+def schritte_eintragen(wurzel, h):
+    """--schritte mit den Schritten dahinter (Welle S121, Kit-BL-774): schreibt sie in die Datei. True, wenn sie jetzt
+    dort stehen; ob sie passen, prüft main wie bei jedem Aufruf."""
+    neu = kitpfade.eingabe()
+    if not neu.strip() or neu.strip() == SCHRITTE_BEISPIEL:
+        print("Hinter dem Aufruf steht kein Schritt. Es ist nichts eingetragen. So geht es, in einem Aufruf:")
+        print("```\n" + kitpfade.mit_text(aufruf(h, "--schritte"), SCHRITTE_BEISPIEL) + "\n```")
+        return False
+    (wurzel / h["datei"]).write_text(mit_schritten(_blatt(wurzel, h), neu), encoding="utf-8", newline="\n")
+    return True
+
+
+def antwort_eintragen(wurzel, h, worte):
+    """--antwort <Buchstabe>, sein Satz dahinter (Welle S121, Kit-BL-774): schreibt die Antwort des Menschen in die Datei
+    und committet sie mit dem Diagramm. True, wenn sie jetzt dort steht."""
+    import diagramm  # erst hier geladen: diagramm nutzt dieses Modul
+    wert = " ".join(worte).strip()
+    if not wert or re.fullmatch(r"[Bb]\W*", wert):  # sein Satz kommt mit dem Text dahinter
+        dahinter = kitpfade.eingabe().strip()
+        wert = dahinter if buchstabe(dahinter) in ("A", "B", "C") or not wert else f"{wert[0].upper()} — {dahinter}"
+    wert = re.sub(rf"\A{_ANTWORT.pattern}\s*", "", wert.strip(), flags=re.I)
+    b = buchstabe(wert)
+    if b not in ("A", "B", "C") or wert == SATZ_BEISPIEL or (b == "B" and not re.search(r"\w", wert[wert.upper().find("B") + 1:])):
+        was = ("Zu B gehört sein Satz, was nicht stimmt." if b == "B" else
+               "Vorn steht der Buchstabe: A (passt), B (etwas stimmt nicht) oder C (später).")
+        print(f"{was} Es ist nichts eingetragen. So geht es, in einem Aufruf:")
+        print(f"```\n{aufruf(h, '--antwort A')}\n```")
+        print("```\n" + kitpfade.mit_text(aufruf(h, "--antwort"), SATZ_BEISPIEL) + "\n```")
+        return False
+    (wurzel / h["datei"]).write_text(mit_antwort(_blatt(wurzel, h), wert), encoding="utf-8", newline="\n")
+    pfade = [p for p in (h["datei"], diagramm.pfad()) if (wurzel / p).is_file()]
+    fehler = kitpfade.committen(wurzel, pfade, f"docs(plan): Handabnahme nach Kaskade {h['n']}")
+    print(f"Eingetragen in {h['datei']}" + (f", aber nicht committet: {fehler}" if fehler else " und committet."))
+    return True
+
+
+def main(werte=None, wurzel=None, schritte_neu=False, antwort_neu=None):
     """Das Verb werkbank.py handabnahme [<N>|<plan>]: legt die Datei an, wenn sie fehlt, und zeigt dem Berater, was er
-    dem Menschen wie vorlegt. Exit 0; Exit 2 ohne Kaskade mit Doc."""
+    dem Menschen wie vorlegt. Mit schritte_neu und antwort_neu (die Worte hinter --antwort) trägt es vorher ein, was
+    hinter dem Aufruf steht. Exit 0; Exit 2 ohne Kaskade mit Doc oder ohne Text."""
     wurzel = Path(wurzel or Path.cwd())
     h = lage(wurzel, _nummer(werte))
     if h is None:
@@ -649,6 +738,11 @@ def main(werte=None, wurzel=None):
               "auf den Closeout, nach der Buchung der Kosten (Kit-BL-487).")
         return EXIT_AUFRUF
     n = h["n"]
+    genannt = h["genannt"] = [str(n)] if _nummer(werte) else []
+    if (antwort_neu is not None and (h["noetig"] or h["buchstabe"])) or (schritte_neu and h["noetig"]):
+        if not (schritte_eintragen(wurzel, h) if antwort_neu is None else antwort_eintragen(wurzel, h, antwort_neu)):
+            return EXIT_AUFRUF
+        h = {**lage(wurzel, n), "genannt": genannt}
     import leitfaden  # erst hier geladen: leitfaden nutzt dieses Modul
     if h["buchstabe"]:
         leitfaden.erledigt(wurzel, h)  # Kit-BL-754
@@ -688,8 +782,8 @@ def main(werte=None, wurzel=None):
                      " Das Kit hat sie eben in einer Kopie selbst durchgespielt, und alles steht da (Kit-BL-752).")
         print(pruefsatz(fehler) if fehler else f"Die Schritte passen (Kit-BL-504).{probe}")
     elif not neu:  # Welle S88 (Kit-BL-617): nie schweigen; im Feld hieß das für den Berater „ohne Beanstandung“
-        print("Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt. Schreib sie dort als nummerierte Liste "
-              "(1. …), wie unten unter 1., und ruf werkbank.py handabnahme noch einmal auf (Kit-BL-617).")
+        print("Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt. Schreib sie als nummerierte Liste "
+              "(1. …), wie unten unter 1., und trag sie mit --schritte ein, wie unter 2. (Kit-BL-617).")
     # Welle S88 (Kit-BL-617): Passen die Schritte, steht hier nur noch, wie er sie vorlegt. Im Feld kamen bei jedem
     # Aufruf dieselben 9000 Zeichen, ohne ein Ergebnis; der Berater suchte es dreimal. Welle S118 (Kit-BL-754): Vorher
     # steht hier dafür nur, wie er sie schreibt; was er dem Menschen sagt, gibt es erst mit dem Leitfaden.
@@ -726,7 +820,8 @@ def main(werte=None, wurzel=None):
         print(f"Achtung (Kit-BL-544): {', '.join(kaputt)} hat main, aber keinen Startblock "
               f"(if __name__ == \"__main__\":); `{kitpfade.PYTHON} <datei>` tut darum nichts. Leg ihm so keine Schritte vor: Sag "
               "ihm in einem Satz, was fehlt, und schlag als A vor, dass die nächste Kaskade den Startblock nachträgt; "
-              f"dann schreibst du unter „Antwort:“ B mit diesem Satz und committest: {_commit(h)}")
+              "dann trägst du B mit diesem Satz ein, das Kit committet es:\n```\n"
+              + kitpfade.mit_text(aufruf(h, "--antwort"), "B — <der Satz>") + "\n```")
     if not passt:
         projekt = agents(wurzel)
         if projekt:
@@ -741,8 +836,8 @@ def main(werte=None, wurzel=None):
     if not passt:
         print()
         print("So gehst du vor:")
-        print(f"1. Schreib unter „## Schritte“ in {h['datei']} höchstens {SCHRITTE_HOECHSTENS} Schritte, die der Mensch "
-              "in einem eigenen Terminal im Ordner des Projekts macht: je Schritt ein Befehl in einer Zeile im Codeblock "
+        print(f"1. Schreib höchstens {SCHRITTE_HOECHSTENS} Schritte, nummeriert (1. …), die der Mensch in einem "
+              "eigenen Terminal im Ordner des Projekts macht: je Schritt ein Befehl in einer Zeile im Codeblock "
               "und ein Satz, was er sehen soll. Schritt 1 zeigt, wie er das Programm startet; zu jeder Zusage, die er am "
               "Programm sehen kann, ein Schritt. Jeder Befehl ruft das Programm so auf, wie der Mensch es benutzt, mit "
               "einer echten Eingabe; den Aufruf nimmst du aus der Hilfe des Programms, der README oder seinem Startblock "
@@ -754,9 +849,10 @@ def main(werte=None, wurzel=None):
         print(SELTEN)  # Welle S83 (Kit-BL-601)
         if seite(wurzel):
             print(seite(wurzel))
-        print("2. Dann fährst du werkbank.py handabnahme noch einmal: Es prüft die Schritte. Passen sie, macht es "
-              "daraus den Leitfaden, öffnet ihn dem Menschen im Editor und gibt dir die Nachricht an ihn. Bis dahin "
-              "legst du ihm nichts vor (Kit-BL-504, Kit-BL-754).")
+        print("2. Trag sie in einem Aufruf ein, den Editor brauchst du dafür nicht: Das Kit prüft sie gleich. Passen "
+              "sie, macht es daraus den Leitfaden, öffnet ihn dem Menschen im Editor und gibt dir die Nachricht an ihn. "
+              "Bis dahin legst du ihm nichts vor (Kit-BL-504, Kit-BL-754, Kit-BL-774).")
+        print("```\n" + kitpfade.mit_text(aufruf(h, "--schritte"), SCHRITTE_BEISPIEL) + "\n```")
         return EXIT_OK
     zahl, offen = leitfaden.schreiben(wurzel, h), leitfaden.oeffnen(wurzel)  # Welle S118 (Kit-BL-754)
     print(f"Leitfaden: {leitfaden.name(wurzel)} — eben geschrieben" + (
@@ -764,14 +860,15 @@ def main(werte=None, wurzel=None):
     print("3. Schreib ihm genau diese Nachricht. Die Schritte stehen im Leitfaden, im Chat wiederholst du sie "
           "nicht; kein Befehl für das Kit und keine Frage zum Selbst-Fahren:")
     print(leitfaden.nachricht(wurzel, h, zahl, offen))
-    print(f"4. Seine Antwort schreibst du wörtlich unter „{ANTWORT}“, den Buchstaben vorn (etwa: B — sein Satz). "
-          f"{ALLES} Dann committest du: {_commit(h)}")
+    # Welle S121 (Kit-BL-774): Bis dahin schrieb er sie mit dem Editor in die Datei und committete selbst.
+    print("4. Seine Antwort trägst du wörtlich ein, den Buchstaben vorn; das Kit committet sie mit dem Diagramm "
+          f"(Kit-BL-774). {ALLES} Passt alles:")
+    print(f"```\n{aufruf(h, '--antwort A')} && {kitpfade.PYTHON} team/werkbank/werkbank.py stand\n```")
+    print("   Sonst, auch bei C, mit seinem Satz:")
+    print("```\n" + kitpfade.mit_text(aufruf(h, "--antwort"), SATZ_BEISPIEL) + "\n```")
     print(f"   {VERGLEICH}")  # Welle S77d (Kit-BL-580)
-    print(f"   Das Diagramm gehört in denselben Commit: vorher git add {diagramm.pfad()} (Kit-BL-536). Der Leitfaden "
-          "nicht, den kennt Git nicht.")
-    print("   Will er mehr ausprobieren, etwa weitere Eingaben, schreibst du sie in den passenden Schritt in "
-          f"{h['datei']} und fährst werkbank.py handabnahme noch einmal: Dann stehen sie, geprüft, im Leitfaden "
-          "(Kit-BL-754).")
+    print("   Will er mehr ausprobieren, etwa weitere Eingaben, trägst du alle Schritte noch einmal mit --schritte ein, "
+          "die neuen dabei: Dann stehen sie, geprüft, im Leitfaden (Kit-BL-754).")
     # Welle S101: Bis dahin stand hier nur die nächste Kaskade, im Briefing des Beraters auch der Frank-Fix.
     print("5. Auf B schlägst du als A vor, wer es behebt: Frank gleich (Frank-Fix, Kit-BL-552), wenn es ein Fehler an "
           "einer Stelle ist, den ein Test zeigen kann; sonst die nächste Kaskade, sein Satz steht dann wörtlich in "

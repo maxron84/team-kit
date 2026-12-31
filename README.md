@@ -2,7 +2,7 @@
 [![Windows WSL2 — hergeleitet](https://img.shields.io/badge/Windows_WSL2-hergeleitet-dfb317?style=flat-square&logo=windows&logoColor=white)](doku/einrichtung.md#belegstand)
 [![Windows nativ — im Feld gelaufen](https://img.shields.io/badge/Windows_nativ-im_Feld_gelaufen-2ea44f?style=flat-square&logo=powershell&logoColor=white)](doku/einrichtung.md#belegstand)
 [![Version 2.13.1](https://img.shields.io/badge/Version-2.13.1-007ec6?style=flat-square)](CHANGELOG.md)
-[![Regressionstests 3234](https://img.shields.io/badge/Regressionstests-3234-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
+[![Regressionstests 3238](https://img.shields.io/badge/Regressionstests-3238-2ea44f?style=flat-square&logo=pytest&logoColor=white)](geteilt/tests)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-007ec6?style=flat-square)](LICENSE)
 
 [![Lokale Modelle im Feld gelaufen](https://img.shields.io/badge/Lokale_Modelle-im_Feld_gelaufen-2ea44f?style=flat-square)](#das-local-kit-ganz-lokal-mit-cline)
@@ -174,7 +174,7 @@ nichts · `130` mit Strg+C abgebrochen.
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S120, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S121, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -193,8 +193,8 @@ gefahren ist dort nur PowerShell. Was noch zu belegen ist, steht in
 [plans/windows-nachweis.md](plans/windows-nachweis.md).
 Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
-**Offen sind 27 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (689 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 29 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (699 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -256,10 +256,10 @@ Repo im Linux-Dateisystem — oder nativ mit PowerShell 7. Die ganze Routine fü
 beide Plattformen, mit IDE (VSCodium bzw. VS Code) und Agenten-Werkzeug, steht
 in [doku/einrichtung.md](doku/einrichtung.md).
 
-Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 343 Dateien im
+Ein Befehl, ein kurzes Aufnahme-Interview, danach liegen 344 Dateien im
 Zielprojekt: der gehärtete Bau-Loop, das Read-Only Red Team, der Fixer, der
 Forensiker, die Kostenmechanik, die Bootstrap-Dateien, die Bedienanleitung
-`TEAM.md` und 3234 Regressionstests.
+`TEAM.md` und 3238 Regressionstests.
 
 **Voraussetzungen:** Zielpfad ist ein Git-Repository, `claude` im PATH, Python
 3.11 oder neuer, Auth eingerichtet (`bash bash/scripts/team-auth-setup.sh`).
@@ -557,7 +557,7 @@ geteilt/                Gilt auf BEIDEN Bahnen, bewusst nicht portiert
 │                       Wissen je Sprache unter wissen/, der Messstand der
 │                       Benchmarks; nur mit install --lokal im Projekt,
 │                       ihre Suite unter tests/ läuft für sich
-├── tests/              268 Testdateien, 3234 Fälle — der Doppelbahn-Harnisch
+├── tests/              269 Testdateien, 3238 Fälle — der Doppelbahn-Harnisch
 │                       fährt jeden Fall gegen BEIDE Bahnen
 ├── kit-readme-pruefen.py  Prüfer für dieses README: jede Zahl gegen die
 │                       frische Installation, jeder genannte Pfad gegen
@@ -602,7 +602,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-766` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-778` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -672,9 +672,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-766`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-778`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (689 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (699 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -692,7 +692,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-766`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und sechs weitere Projekte des
   local kit, zuletzt eines in PowerShell. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-766`; die Mechanik dafür ist der
+  `BL-778`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
@@ -713,7 +713,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-766`; was davon behoben ist, steht im
   local kit.
 - **Das Kit spricht Deutsch — eine englische Fassung ist geplant, nicht
   vorhanden.** Rollen-Briefings, Aufträge, Meldungen der Werkzeuge und die
-  Vorlage sind deutsch; 3234 Regressionstests greifen auf deutsche
+  Vorlage sind deutsch; 3238 Regressionstests greifen auf deutsche
   Zeichenketten zu. Was eine Übersetzung kostet, steht als **Skizze G** in der
   [Roadmap](plans/roadmap-skizzen.md).
 - **Selbstverifikation:** `bash bash/kit-test.sh` installiert das Kit in ein
@@ -763,7 +763,7 @@ im Zielprojekt ist `TEAM.md`.
 
 Benutzen, ändern, weitergeben und in eigene Projekte einziehen ist ausdrücklich
 erlaubt, kommerziell wie privat; es bleibt nur die Namensnennung. Das gilt
-**auch für die 343 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
+**auch für die 344 Dateien, die der Installer im Zielprojekt hinterlässt** — sie
 lösen keine Lizenzpflicht für den Code des Zielprojekts aus. Der Code stammt aus
 einem eigenen Projekt des Autors; das Urheberrecht liegt vollständig bei ihm.
 

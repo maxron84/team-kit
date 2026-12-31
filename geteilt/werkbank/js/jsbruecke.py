@@ -70,7 +70,9 @@ ist, was der Mensch dort liest, lauf.finde("#neu") das Element, lauf.alle("#list
 er es sieht, lauf.titel der Reiter, und lauf.laedt nennt Stil und Module, die die Seite einbindet. Was sie verließe,
 druckte oder abspielte, steht in lauf.konsole, etwa "location: zwei.html". fetch liest die Dateien neben der Seite, und
 ins Netz geht nichts; was nur ein echter Browser kann, nennt lauf.nur_browser. Hinter einer Seite darf stehen, was in der
-Adresszeile stünde: im_seite("src/rezept.html?nr=3"). Und im_dom beginnt mit
+Adresszeile stünde: im_seite("src/rezept.html?nr=3"). Auch was um den body herum steht, findet der Selektor (Kit-BL-772):
+lauf.finde("html")["daten"], lauf.alle("script"), lauf.finde('meta[name="viewport"]'). dunkel=True ist ein System im
+dunklen Modus und breite=360 ein Handy; danach antwortet matchMedia dem Code. Und im_dom beginnt mit
 seite="src/index.html" auf der Seite des Projekts, ohne ihre Module; selektor("#brett") ist ein Element daraus:
 
     def test_ein_treffer():
@@ -175,22 +177,31 @@ def _lage(knoten, i, geschwister, name, angabe):
     gesperrt = "disabled" in knoten["attribute"]
     return {"first-child": i == 0, "last-child": i == len(geschwister) - 1, "checked": knoten["an"],
             "disabled": gesperrt, "enabled": not gesperrt and knoten["tag"] in ("input", "select", "textarea", "button"),
-            "empty": not knoten["kinder"] and not _worte(knoten)}.get(name)
+            "empty": not knoten["kinder"] and not _worte(knoten), "root": knoten["tag"] == "html"}.get(name)
+
+
+def _nennt(teil):
+    """Merkt sich, dass der Teil ein Element beim Namen nennt (nicht * oder :first-child): Nur so findet er auch, was
+    um den body herum steht (Welle S121, Kit-BL-772)."""
+    teil.nennt = True
+    return teil
 
 
 def _bedingung(treffer, wahl):
     """(Knoten, Stelle, Geschwister) -> bool für einen Teil eines Selektors, etwa .zelle oder [data-z="2"]."""
     _, _, tag, id_, klasse, name, wie, a, b, c, lage, darin = treffer.groups()
+    if tag == "*":
+        return lambda k, i, alle: True
     if tag:
-        return lambda k, i, alle: tag in ("*", k["tag"])
+        return _nennt(lambda k, i, alle: tag == k["tag"])
     if id_:
-        return lambda k, i, alle: k["id"] == id_
+        return _nennt(lambda k, i, alle: k["id"] == id_)
     if klasse:
-        return lambda k, i, alle: klasse in k["klasse"].split()
+        return _nennt(lambda k, i, alle: klasse in k["klasse"].split())
     if name:
         soll = next((w for w in (a, b, c) if w is not None), None)
-        return lambda k, i, alle: (ist := _eigenschaft(k, name.lower())) is not None and (
-            not wie or _VERGLEICH[wie](ist, soll))
+        return _nennt(lambda k, i, alle: (ist := _eigenschaft(k, name.lower())) is not None and (
+            not wie or _VERGLEICH[wie](ist, soll)))
     if lage == "not":
         nicht = _ketten(darin.strip())
         return lambda k, i, alle: not any(_passt(((alle, i),), kette) for kette in nicht)
@@ -254,16 +265,34 @@ class Lauf:
     titel: str = ""  # was im Reiter des Browsers steht
     laedt: list = field(default_factory=list)  # der Stil und die Module, die die Seite einbindet, wie sie dort stehen
     zwischen: dict = field(default_factory=dict)  # localStorage vor dem Ereignis, das im_seite(zwischen=…) nennt
+    # Welle S121 (Kit-BL-772): html mit head und body darin, und die Skripte, die im body der Seite stehen. In dom
+    # fehlen sie weiter: Dort zählen Tests, was der Mensch sieht
+    rahmen: dict = field(default_factory=dict)
+    skripte: list = field(default_factory=list)
 
     def __getattr__(self, name):
         """Welle S106 (Kit-BL-726): Der Testschreiber riet lauf.ergebnis, und erst eine Runde später hieß es wert."""
         raise AttributeError(f"Lauf kennt {name} nicht. Es gibt wert (das Ergebnis der Funktion), text(…), finde(…), "
                              "alle(…), sichtbar(…), dom, aufrufe, konsole, speicher, fokus und titel")
 
+    def _alles(self):
+        """Jedes Element der Seite mit seinem Weg und ob es im body steht, in der Folge der Seite; die Skripte aus dem
+        body zuletzt, dort stehen sie fast immer."""
+        body = ()
+        for knoten, weg in _wege([self.rahmen or self.dom]):
+            body = weg if knoten is self.dom else body
+            yield knoten, weg, any(alle[i] is self.dom for alle, i in weg)
+        kinder = [*self.dom["kinder"], *self.skripte] if self.skripte else []
+        for i in range(len(kinder) - len(self.skripte), len(kinder)):
+            yield kinder[i], (*body, (kinder, i)), False
+
     def alle(self, wahl):
-        """Jedes Element auf der Seite, das zum Selektor passt, etwa "#liste li", in der Folge der Seite."""
+        """Jedes Element auf der Seite, das zum Selektor passt, etwa "#liste li", in der Folge der Seite. Was um den
+        body herum steht (html, head, meta, link, script), nur, wenn der Selektor es nennt."""
         ketten = _ketten(str(wahl).strip())
-        return [knoten for knoten, weg in _wege([self.dom]) if any(_passt(weg, kette) for kette in ketten)]
+        return [knoten for knoten, weg, drin in self._alles() if any(
+            (drin or any(getattr(teil, "nennt", False) for teil in kette[-1][1])) and _passt(weg, kette)
+            for kette in ketten)]
 
     def finde(self, wahl):
         """Das erste Element zum Selektor. Steht keins auf der Seite, ist der Test rot und sagt, was dort steht."""
@@ -285,7 +314,8 @@ class Lauf:
         """Ob der Mensch ein Element zum Selektor sieht: Eins steht da, und weder es selbst noch etwas darum herum ist
         versteckt. Was nur im Stil steht (.css), weiß die Brücke nicht."""
         ketten = _ketten(str(wahl).strip())
-        return any(any(_passt(weg, kette) for kette in ketten) and not versteckt(weg) for _, weg in _wege([self.dom]))
+        return any(drin and any(_passt(weg, kette) for kette in ketten) and not versteckt(weg)
+                   for _, weg, drin in self._alles())
 
 
 def versteckt(weg, auch=lambda knoten: False):
@@ -371,9 +401,10 @@ def _ereignisse(liste):
     return fertig
 
 
-def _dazu(uhr, speicher, antworten):
-    """Uhr, Speicher und Antworten für den Auftrag."""
-    return {"uhr": None if uhr is None else str(uhr), "speicher": dict(speicher or {}), "antworten": list(antworten)}
+def _dazu(uhr, speicher, antworten, dunkel=None, breite=None):
+    """Uhr, Speicher, Antworten und was matchMedia sagt, für den Auftrag."""
+    return {"uhr": None if uhr is None else str(uhr), "speicher": dict(speicher or {}), "antworten": list(antworten),
+            "dunkel": dunkel, "breite": breite}
 
 
 def selektor(text):
@@ -483,15 +514,17 @@ def _ohne_rand(kinder):
 class _Seite(HTMLParser):
     """Liest eine Seite: body ist die Liste der Elemente und Texte im body (ohne head, ohne Skripte, Leerraum wie bei
     _ohne_rand), module die Pfade aus <script type="module" src="…">, fehler der erste Grund, warum die Brücke die
-    Seite nicht laden kann."""
+    Seite nicht laden kann. Seit Welle S121 (Kit-BL-772) dazu kopf, die Elemente im head samt seinen Skripten, skripte,
+    die aus dem body, und eigen, die Attribute von html, head und body."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.body, self.module, self.stile, self.fehler, self.titel = [], [], [], "", ""
+        self.kopf, self.skripte, self.eigen = [], [], {"html": {}, "head": {}, "body": {}}
         self._stapel, self._im_head, self._im_skript, self._im_titel = [], False, False, False
 
     def _ziel(self):
-        return self._stapel[-1]["kinder"] if self._stapel else self.body
+        return self._stapel[-1]["kinder"] if self._stapel else self.kopf if self._im_head else self.body
 
     def handle_starttag(self, tag, attrs):
         self._element(tag, attrs, leer=tag in LEERE_ELEMENTE)
@@ -509,14 +542,17 @@ class _Seite(HTMLParser):
             else:
                 self.module.append(werte["src"])
             self._im_skript = not leer
+            (self.kopf if self._im_head else self.skripte).append({"tag": tag, "attribute": werte, "kinder": []})
             return
-        if tag == "head":
-            self._im_head = not leer
-        self._im_titel = tag == "title"
+        if tag in ("html", "head", "body"):  # <body> beendet auch einen head ohne </head>
+            self.eigen[tag].update(werte)
+            self._im_head = tag == "head" and not leer or tag == "html" and self._im_head
+            if tag != "html":
+                self._stapel.clear()
+            return
+        self._im_titel = tag == "title" and not self._stapel  # nicht der Titel in einem <svg>
         if tag == "link" and "stylesheet" in werte.get("rel", "").split():
             self.stile.append(werte.get("href", ""))
-        if tag in ("html", "head", "body") or self._im_head:
-            return
         knoten = {"tag": tag, "attribute": werte, "kinder": []}
         self._ziel().append(knoten)
         if not leer:
@@ -527,6 +563,7 @@ class _Seite(HTMLParser):
             self._im_skript = False
         elif tag == "head":
             self._im_head = False
+            self._stapel.clear()
         self._im_titel = False
         for i in range(len(self._stapel) - 1, -1, -1):
             if self._stapel[i]["tag"] == tag:
@@ -536,23 +573,30 @@ class _Seite(HTMLParser):
     def handle_data(self, data):
         if self._im_titel:
             self.titel += data.strip()
-        if (data.strip() or self._ziel()) and not self._im_head and not self._im_skript:
-            roh = any(k["tag"] in ("pre", "textarea") for k in self._stapel)
+        if (data.strip() or self._ziel()) and not self._im_skript and not (self._im_head and not self._stapel):
+            roh = any(k["tag"] in ("pre", "textarea", "style") for k in self._stapel)
             self._ziel().append(data if roh else re.sub(r"[ \t\r\n]+", " ", data))
 
     def close(self):
         super().close()
         _ohne_rand(self.body)
+        _ohne_rand(self.kopf)
+
+    def rahmen(self):
+        """Was um den body herum steht, für den Auftrag an Node."""
+        return {"kopf": self.kopf, "eigen": self.eigen}
 
 
-def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, antworten=(), module=True, zwischen=None):
+def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, antworten=(), module=True, zwischen=None,
+             dunkel=None, breite=None):
     """Lädt die Seite (Pfad ab der Wurzel) wie ein Browser: ihren body (siehe _Seite), dann je <script type="module"
     src="…"> das Modul, dann die Ereignisse DOMContentLoaded und load; danach je (Selektor, Art) aus ereignisse ein
     Ereignis wie bei im_dom. Liefert einen Lauf ohne wert. Ein Skript ohne type="module" oder ohne src und ein Modul
     außerhalb des Projekts sind ValueError (Welle S75d), ebenso ein Modul, das es nicht gibt. Mit module=False steht die
     Seite da, wie sie in der Datei steht, ohne ihre Module; hinter der Seite darf stehen, was in der Adresszeile stünde,
     etwa "src/rezept.html?nr=3#zutaten" (Welle S105). Mit zwischen=n steht unter Lauf.zwischen, was vor dem Ereignis n
-    (ab 0) in localStorage lag (Welle S106, Kit-BL-728)."""
+    (ab 0) in localStorage lag (Welle S106, Kit-BL-728). dunkel (True oder False) und breite (in Pixeln) sagen, was
+    matchMedia dem Code antwortet; ohne sie trifft dort nichts zu (Welle S121, Kit-BL-772)."""
     adresse, seite = seite, re.split(r"[?#]", seite, maxsplit=1)[0]
     pfad = WURZEL / seite
     leser = _Seite()
@@ -572,28 +616,32 @@ def im_seite(seite="src/index.html", ereignisse=(), uhr=None, speicher=None, ant
         raise ValueError(f"{seite}: {', '.join(fehlt)} gibt es noch nicht, darum geschieht auf der Seite nichts. Was in der "
                          f"Seite selbst steht, zeigt im_seite(\"{seite}\", module=False)")
     antwort = _lauf({"seite": {"body": leser.body, "module": laden}, "ereignisse": _ereignisse(ereignisse),
-                     "adresse": adresse, "titel": leser.titel, "zwischen": zwischen,
-                     **_dazu(uhr, speicher, antworten)})
+                     "adresse": adresse, "titel": leser.titel, "zwischen": zwischen, **leser.rahmen(),
+                     **_dazu(uhr, speicher, antworten, dunkel, breite)})
     return _ergebnis(antwort, leser)
 
 
 def _ergebnis(antwort, leser):
-    return Lauf(antwort.get("wert"), _baum(antwort.get("dom", {})), antwort.get("aufrufe", {}),
+    dom, html = _baum(antwort.get("dom", {})), _baum(antwort.get("html", {"tag": "html"}))
+    html["kinder"] = [_baum(antwort.get("kopf", {"tag": "head"})), dom]
+    return Lauf(antwort.get("wert"), dom, antwort.get("aufrufe", {}),
                 antwort.get("konsole", []), antwort.get("speicher", {}), _baum(antwort.get("fokus", {})),
                 antwort.get("zuhoerer", []), antwort.get("nur_browser", []), antwort.get("titel", ""),
-                [*leser.stile, *leser.module], antwort.get("zwischen", {}))
+                [*leser.stile, *leser.module], antwort.get("zwischen", {}), html,
+                [Knoten({k: v for k, v in s.items() if v}) for s in leser.skripte])
 
 
-def im_dom(modul, funktion, *argumente, seite=None, ereignisse=(), uhr=None, speicher=None, antworten=()):
+def im_dom(modul, funktion, *argumente, seite=None, ereignisse=(), uhr=None, speicher=None, antworten=(), dunkel=None,
+           breite=None):
     """Wie rufe, mit einem DOM: Danach geht je (Selektor, Art) aus ereignisse ein Ereignis an das erste passende
     Element, etwa ("#spiel .zelle", "click"). Liefert einen Lauf. Mit seite="src/index.html" steht vorher der body
     dieser Seite da, ohne ihre Module, und selektor("#brett") ist ein Element daraus (Kit-BL-722). Ereignisse mit einer
-    Angabe, uhr, speicher und antworten stehen oben in diesem Modul (Welle S105)."""
+    Angabe, uhr, speicher und antworten stehen oben in diesem Modul (Welle S105), dunkel und breite bei im_seite."""
     leser = _Seite()
     if seite:
         leser.feed((WURZEL / seite).read_text(encoding="utf-8"))
         leser.close()
     antwort = _lauf({"modul": modul, "funktion": funktion, "argumente": list(argumente), "dom": True, "body": leser.body,
-                     "ereignisse": _ereignisse(ereignisse), "adresse": seite, "titel": leser.titel,
-                     **_dazu(uhr, speicher, antworten)})
+                     "ereignisse": _ereignisse(ereignisse), "adresse": seite, "titel": leser.titel, **leser.rahmen(),
+                     **_dazu(uhr, speicher, antworten, dunkel, breite)})
     return _ergebnis(antwort, leser)

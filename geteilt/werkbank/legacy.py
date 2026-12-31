@@ -571,10 +571,15 @@ def vorschau(quelle, s, genannt=()):
         zeilen.append(f"- Draußen bleibt, was Schlüssel oder Passwörter trägt: {_liste(s.geheim)}")
     if s.gross:
         zeilen.append(f"- Draußen bleibt, was größer ist als {_groesse(GROSS)}: {_liste(s.gross)}")
+    # Welle S121 (Kit-BL-768): Hier stand „A — so holen“ und darunter der Befehl, ohne ein Wort, wer ihn fährt. Der Berater
+    # gab ihn weiter, und der Mensch las: Er holt es selbst, aber ich soll etwas im Terminal ausführen
     befehl = " ".join([f"{kitpfade.PYTHON} team/werkbank/werkbank.py {ORDNER} holen", f'"{quelle}"', *genannt])
-    return "\n".join([*zeilen, "", "Geholt ist noch nichts, und am alten Ort ändert sich nie etwas. Frag den Menschen: "
-                      "A — so holen (empfohlen); B — andere Ordner, die nennst du dann hinter dem alten Projekt.",
-                      f"Auf A: {befehl} --ja"])
+    return "\n".join([*zeilen, "", "Geholt ist noch nichts, und am alten Ort ändert sich nie etwas. Sag dem Menschen, was "
+                      "mitkommt und was nicht, und frag ihn, wörtlich:",
+                      "**A** — so holen (empfohlen). Ich mache das, du tippst nichts.",
+                      "**B** — andere Ordner. Schreib mir, welche.", "",
+                      "Den Befehl zeigst du ihm nicht. Auf B nennst du seine Ordner hinter dem alten Projekt, ohne --ja.",
+                      f"Auf A fährst du selbst: {befehl} --ja"])
 
 
 def holen(wurzel, ordner, genannt=(), ja=False):

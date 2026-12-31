@@ -13,6 +13,7 @@ import urllib.request
 from pathlib import Path
 
 import einstellungen
+import kitpfade
 import ladung
 import meldung
 import strom
@@ -272,12 +273,22 @@ BERATER_FAEHRT = ("Bist du der Berater: Starte den Lauf nicht selbst; werkbank.p
                   "auf die Freigabe des Menschen (Kit-BL-482)")
 
 
+def ruft_der_berater():
+    """Welle S121 (Kit-BL-773): ob der Berater den Befehl fährt, nicht der Mensch: Cline setzt CLINE_ACTIVE für jeden."""
+    return os.environ.get("CLINE_ACTIVE") == "true"
+
+
 def belegt(pfad):
     """Die Meldung einer belegten Sperre (HM-2); läuft der Berater, nennt sie ihn und den Weg (BL-439). Im Feld
     (2026-12-13) ließ der Berater den Menschen den Abschluss fahren, während er selbst lief: Exit 4, über
     architekt.sh 42, und die Meldung nannte nur die Sperre. Seit Welle S42 (Kit-BL-482) sagt sie auch dem Berater
     den Weg: In Kaskade 7 startete er den zweiten Abschluss selbst, statt ihn mit werkbank.py fahren zu fahren, und
-    las nur, er solle sich mit Strg+C beenden."""
+    las nur, er solle sich mit Strg+C beenden. Seit Welle S121 (Kit-BL-773) liest er nur noch seinen Weg: In `Feld Q`
+    bat er den Menschen, ihn zu beenden, die Zeile abzutippen und ihn neu zu starten."""
+    if ruft_der_berater() and berater_laeuft():
+        return ("den Lauf startest du nicht selbst, und der Mensch muss nichts beenden und nichts abtippen: Ruf jetzt "
+                f"{kitpfade.PYTHON} team/werkbank/werkbank.py fahren auf, allein in einem Aufruf; es fährt die Zeile von "
+                "stand, auf seine Freigabe (Kit-BL-482, Kit-BL-773)")
     text = f"ein anderer Werkbank-Lauf nutzt LM Studio (Sperre {pfad}); danach erneut starten"
     if berater_laeuft():
         text += (". Der Berater läuft und hält die Sperre: Beende ihn mit Strg+C in seinem Terminal, fahre den "

@@ -27,6 +27,7 @@ Benchmarks und die Arbeitsordner des Messstands.
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -59,6 +60,41 @@ def ausgabe_utf8():
     UTF-8 (Kit-BL-736)."""
     for ausgabe in (sys.stdout, sys.stderr):
         ausgabe.reconfigure(encoding="utf-8", errors="replace")
+
+
+def mit_text(aufruf, was):
+    """Der Aufruf mit einem Text dahinter, wie ihn der Berater in seinem Terminal in einem Stück schreibt (Welle S121,
+    Kit-BL-774): in Bash als Heredoc, dessen Text Bash nicht anfasst; unter Windows (Cline nimmt dort Windows
+    PowerShell) als Here-String, mit Umlauten nur, wenn $OutputEncoding UTF-8 ist."""
+    if os.name == "nt":
+        return f"$OutputEncoding = [Text.UTF8Encoding]::new(); @'\n{was}\n'@ | {aufruf}"
+    return f"{aufruf} <<'ENDE'\n{was}\nENDE"
+
+
+def eingabe():
+    """Der Text, der hinter dem Aufruf steht (mit_text), aus der Standardeingabe in UTF-8; "" ohne ihn und in einem
+    Terminal, denn dort wartete der Befehl darauf, dass jemand tippt."""
+    try:
+        if sys.stdin is None or sys.stdin.isatty():
+            return ""
+        roh = getattr(sys.stdin, "buffer", sys.stdin).read()
+    except (OSError, ValueError):
+        return ""
+    text = roh.decode("utf-8", errors="replace") if isinstance(roh, bytes) else roh
+    return text.lstrip("\ufeff").replace("\r\n", "\n").strip("\n")
+
+
+def committen(wurzel, pfade, nachricht):
+    """Committet genau pfade (relativ zu wurzel), nichts, was sonst offen ist; "" oder die Meldung von Git. Steht alles
+    schon so in Git, ist nichts zu tun."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(wurzel), *args], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace")
+    pfade = [str(p) for p in pfade]
+    r = git("add", "--", *pfade)
+    if r.returncode == 0 and git("status", "--porcelain", "--", *pfade).stdout.strip():
+        r = git("commit", "-q", "-m", nachricht, "--", *pfade)
+    return "" if r.returncode == 0 else (r.stderr or r.stdout).strip() or f"git endete mit {r.returncode}"
 
 
 def ohne_projekt(umgebung):

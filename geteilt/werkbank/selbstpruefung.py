@@ -72,14 +72,75 @@ BEISPIEL_ZEICHEN = 200
 _GRENZE = re.compile(r"[.;!?](?=\s|$)|\n(?=[ \t]*(?:[-*+]\s|\d+[.)]\s|#|\n|$))")
 
 
-def _satz(maskiert, anfang, ende):
-    """Welle S51 (Kit-BL-515): der Satz um die Stelle anfang bis ende in maskiert, von der letzten _GRENZE davor bis
-    zur ersten danach."""
-    von = 0
-    for grenze in _GRENZE.finditer(maskiert, 0, anfang):
-        von = grenze.end()
-    grenze = _GRENZE.search(maskiert, ende)
-    return maskiert[von:grenze.start() if grenze else len(maskiert)]
+# Welle S121 (Kit-BL-770): Ein Punkt in „z. B.“ endet keinen Satz, einer am Ende eines Zitats schon, wenn es danach groß
+# weitergeht: „… der Blindtext „Bald mehr.“ Die alten Abschnitte …“
+_KUERZEL = re.compile(r"\b(?:z\.\s?B|d\.\s?h|u\.\s?a|o\.\s?ä|bzw|ca|ggf|evtl|inkl|vgl|Nr|Abs|Art)\.")
+_SATZENDE = re.compile(r"[.!?]\u201c(?=\s+[A-ZÄÖÜ])")
+
+
+def maskieren(text):
+    """text mit jedem Zitat in \u201e…\u201c als \u201exxx\u201c, gleich lang (seit Welle S121 eine Funktion)."""
+    return _ZITAT.sub(lambda m: "\u201e" + "x" * (len(m.group(0)) - 2) + "\u201c", text)
+
+
+def _satzgrenzen(text):
+    """Welle S121 (Kit-BL-770): die Stellen in text, an denen ein Satz endet, als Paare (Ende davor, Anfang danach); in
+    den Zitaten nicht gesucht."""
+    maskiert = _KUERZEL.sub(lambda m: m.group(0).replace(".", "x"), maskieren(text))
+    return sorted([m.span() for m in _GRENZE.finditer(maskiert)] + [(m.end(), m.end()) for m in _SATZENDE.finditer(text)])
+
+
+def satz_um(text, anfang, ende):
+    """Welle S51 (Kit-BL-515): der Satz um die Stelle anfang bis ende in text, von der letzten Satzgrenze davor bis zur
+    ersten danach, seine Zitate maskiert; und wo er beginnt."""
+    grenzen = _satzgrenzen(text)
+    von = max([danach for davor, danach in grenzen if davor < anfang and danach <= anfang], default=0)
+    bis = min([davor for davor, _danach in grenzen if davor >= ende], default=len(text))
+    return maskieren(text)[von:bis], von
+
+
+# Welle S121 (Kit-BL-770): Auch was hier noch nicht oder gar nicht stehen soll, verlangt kein Code. Im Feld (Kaskade 1)
+# schrieb der Berater, eine Überschrift stehe auf dieser Stufe noch nicht, und als plan daran anhielt, noch deutlicher,
+# es gebe sie auf dieser Seite nicht; der Abgleich verlangte sie beide Male, und das kostete drei Läufe von fünf Minuten.
+# Es zählt nur der Teil des Satzes, in dem das Zitat steht: „Ist der Ort noch nicht eingetragen, steht dort „…““ verlangt
+# den Text weiter. Ein Komma zwischen zwei Zitaten einer Aufzählung trennt nichts.
+_X = "\u201ex+\u201c"
+_ARTIKEL = r"(?:(?:der|die|das|den|dem|ein\w*)\s+)?"
+_KLAUSEL = re.compile(rf",(?!(?<=\u201c,)\s+(?:(?:und|oder|sowie)\s+)?{_ARTIKEL}(?:[\w-]+\s+){{0,2}}\u201e)"
+                      r"|[;:()]|\s[–—]\s|\bsondern\b|\baber\b|\bdoch\b")
+_REIHE = re.compile(rf"{_X}\s*(?:,\s*)?(?:(?:und|oder|sowie)\s+)?$")
+_DA = (r"(?:steh\w*|gibt|gab|erschein\w*|komm(?:t|en)|zeig\w*|tauch(?:t|en)|enth(?:ä|ae)lt|enthalten|tr(?:ä|ae)g(?:t|en)|"
+       r"bekomm(?:t|en)|ha(?:t|ben)|bau(?:t|en)|sieht|nenn(?:t|en)|geh(?:ö|oe)r(?:t|en)|wird|werden|ist|sind|soll\w*|"
+       r"d(?:ü|ue)rf\w*|darf)")
+_NICHT_DA = re.compile(
+    rf"\b{_DA}\b.*\bnicht(?:\s+(?:da|dabei|dran|vor|auf|an|hinein|dazu|gebaut|vorgesehen|enthalten|sichtbar|gezeigt|"
+    r"angezeigt|verlangt|gewünscht|gewollt|zu\s+sehen|stehen|erscheinen|vorkommen|geben))?\W*$"
+    r"|\b(?:steh(?:t|en)|gibt\s+es|erschein(?:t|en)|komm(?:t|en)|zeig(?:t|en)|tauch(?:t|en)|enth(?:ä|ae)lt|enthalten|"
+    r"geh(?:ö|oe)r(?:t|en)|bau(?:t|en))\b(?:\s+\S+){0,5}?\s+noch\s+nicht\b"
+    r"|\b(?:komm(?:t|en)|folg(?:t|en))\s+(?:erst\s+)?(?:später|(?:in|mit)\s+(?:der\s+nächsten|einer\s+späteren|einer\s+"
+    r"anderen)?\s*Kaskade)\b|\b(?:bleib(?:t|en)|lass(?:t|en|e)|lässt)\b.*\bweg\b|\bweggelassen\b", re.I | re.S)
+_KEIN_DAVOR = re.compile(
+    r"(?<!\bbei\s)\bkein(?:e|en|er|es|em)?\s+(?:der\s+)?(?:\w+(?:e|en|er|es)\s+)?(?:\w*(?:überschrift|abschnitt|knopf|"
+    r"knöpfe|link|text|satz|hinweis|feld|zeile|titel|menü|eintrag|punkt|beschriftung|spalte|seite|bereich|block|button|"
+    r"schaltfläche|reiter|kasten|meldung|wort|name)(?:s|e|n|en|er)?\s+)?$"
+    rf"|\bnicht\s+{_ARTIKEL}(?:[\w-]+\s+)?$", re.I)
+_NICHT_VORWEG = re.compile(rf"^\W*(?:noch\s+)?nicht\b[^\u201e]*$|\b{_DA}\b[^\u201e]*\bnicht\W*$", re.I)
+
+
+def _fehlt_hier(text, anfang, ende):
+    """Welle S121 (Kit-BL-770): ob der Text sagt, dass das Zitat an der Stelle anfang bis ende (noch) nicht da sein soll:
+    „… gibt es auf dieser Seite nicht“, „… steht hier noch nicht“, „keine Überschrift „…““, „Noch nicht dabei: „…““."""
+    satz, von = satz_um(text, anfang, ende)
+    a, e = anfang - von, ende - von
+    grenzen = [m.span() for m in _KLAUSEL.finditer(satz)]
+    links = max([z for _a, z in grenzen if z <= a], default=0)
+    rechts = min([z for z, _e in grenzen if z >= e], default=len(satz))
+    klausel, davor = satz[links:rechts], satz[links:a]
+    while _REIHE.search(davor):
+        davor = davor[:_REIHE.search(davor).start()]
+    vorweg = satz[:links].rstrip()
+    return bool(_NICHT_DA.search(klausel) or _KEIN_DAVOR.search(davor) and not re.search(r"\bnicht\s+nur\b", davor)
+                or vorweg.endswith(":") and _NICHT_VORWEG.search(re.split(r"[,;:]", vorweg[:-1])[-1]))
 
 
 def _richten(text):
@@ -159,9 +220,10 @@ def _zitate(zeilen, beispiele=None):
     Abgleich eines Zitats weg, das bleibt; das prüft dann erst der Abnahmetest. Seit Welle S87 (Kit-BL-606) auch ohne
     ein Beispiel (BEISPIEL direkt davor, etwa „etwa“ oder „z. B.“, seit Welle S91 auch „123456 wird“): ein Wert, den
     der Code erst ausrechnet, und der Wert, aus dem er ihn ausrechnet (EINGABE); beispiele, eine Liste, nimmt sie auf.
-    Seit Welle S105 (Kit-BL-716) auch ohne eine Form nur aus Platzhaltern, etwa „{menge} {bezeichnung}“."""
+    Seit Welle S105 (Kit-BL-716) auch ohne eine Form nur aus Platzhaltern, etwa „{menge} {bezeichnung}“, seit Welle
+    S121 (Kit-BL-770) ohne einen Text, der hier (noch) nicht stehen soll (_fehlt_hier)."""
     text = "\n".join(zeilen)
-    maskiert = _ZITAT.sub(lambda m: "\u201e" + "x" * (len(m.group(0)) - 2) + "\u201c", text)
+    maskiert = maskieren(text)
     stuecke = []
     for m in _ZITAT.finditer(text):
         t = " ".join(m.group(1).split())
@@ -170,10 +232,30 @@ def _zitate(zeilen, beispiele=None):
         if beispiel and beispiele is not None:
             beispiele.append(t)
         nur_werte = PLATZHALTER.search(t) and not any(c.isalpha() for c in PLATZHALTER.sub("", t))
-        if (len(t.replace(" ", "")) >= 3 and not WEGFALL.search(_satz(maskiert, m.start(), m.end()))
-                and not beispiel and not nur_werte):
+        if (len(t.replace(" ", "")) >= 3 and not beispiel and not nur_werte
+                and not WEGFALL.search(satz_um(text, m.start(), m.end())[0])
+                and not _fehlt_hier(text, m.start(), m.end())):
             stuecke.append(("zitat", t))
     return stuecke
+
+
+def abschnitt(rumpf):
+    """Welle S121 (Kit-BL-771): die Zeilen der Schnittstelle (Abschnitt wie bei wortlaut) ohne die Zäune, gerichtet."""
+    zeilen, drin, zaun = [], False, None
+    for zeile in zitate_richten(rumpf).split("\n"):
+        if zaun is not None:
+            if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
+                zaun = None
+        elif not drin:
+            drin = zeile.strip() == SCHNITTSTELLE or zeile.startswith(SCHNITTSTELLE + " ")
+        elif zeile.startswith("## "):
+            break
+        elif _ZAUN.match(zeile):
+            zaun = _ZAUN.match(zeile).group(1)
+            zeilen.append("")
+        else:
+            zeilen.append(zeile)
+    return zeilen
 
 
 def wortlaut(rumpf):

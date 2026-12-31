@@ -334,7 +334,7 @@ def test_ohne_die_zeilen_ist_es_noch_keine_handabnahme(git_repo, capsys):
     schritte = "1. `pwsh src/kisten.ps1` starten, es zeigt das Menü.\n2. Eine Zahl eintippen.\n"
     aus = _mit_schritten(git_repo, schritte, capsys)
     assert "Die Schritte sind noch keine Handabnahme: Schritt 1 sagt nicht was er dann sieht, wörtlich" in aus, aus
-    assert "Schritt 2 sagt nicht was er tippt und was er dann sieht" in aus and "1. Schreib unter „## Schritte“" in aus
+    assert "Schritt 2 sagt nicht was er tippt und was er dann sieht" in aus and "1. Schreib höchstens 5 Schritte" in aus
 
 
 FIX = ("Gemeldet: Die Summe stimmt nicht.\n### Die Summe\n- **Schweregrad**: hoch\n- **Reproschritte**:\n  1. x\n"

@@ -178,6 +178,13 @@ def _kein_openrouter_schalter(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _nicht_im_terminal_des_beraters(monkeypatch):
+    """Fährt der Berater die Suite, setzt Cline CLINE_ACTIVE (Welle S121, Kit-BL-773): Meldungen nennen dann seinen Weg
+    statt den des Menschen. Ein Test, der das braucht, setzt es selbst."""
+    monkeypatch.delenv("CLINE_ACTIVE", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _ordner_aus_der_vorgabe(monkeypatch):
     """Kein Test erbt die Ordner eines Projekts (Skizze H, Welle S5a): In einer Installation stehen
     TEAM_PRODUKTIVCODE, TEAM_TEST_ORDNER, TEAM_PLAN_ORDNER und TEAM_WEITERER_CODE in der Umgebung, die Tests

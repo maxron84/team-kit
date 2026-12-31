@@ -480,22 +480,22 @@ def test_jeder_zweite_aufruf_nennt_ein_ergebnis(git_repo, capsys):
     _kaskade(git_repo, 1)
     assert handabnahme.main([], git_repo) == 0
     erster = capsys.readouterr().out
-    assert "1. Schreib unter „## Schritte“" in erster and "Die Schritte passen" not in erster
+    assert "1. Schreib höchstens 5 Schritte" in erster and "Die Schritte passen" not in erster
     handabnahme.main([], git_repo)
     ohne = capsys.readouterr().out
-    assert "Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt." in ohne and "1. Schreib unter" in ohne
+    assert "Geprüft ist noch nichts: Unter „## Schritte“ steht kein Schritt." in ohne and "1. Schreib höchstens" in ohne
     pfad = git_repo / handabnahme.datei(1)
     text = pfad.read_text(encoding="utf-8")
     pfad.write_text(text.replace("## Schritte\n", IM_BROWSER), encoding="utf-8")
     handabnahme.main([], git_repo)
     zweiter = capsys.readouterr().out
     assert "Die Schritte passen (Kit-BL-504)." in zweiter and "3. Schreib ihm genau diese Nachricht." in zweiter
-    assert "**Wie war es?**" in zweiter and "4. Seine Antwort schreibst du wörtlich" in zweiter
-    assert "1. Schreib unter" not in zweiter and "Was die Kaskaden zusagen" not in zweiter, "nur noch das Ergebnis"
+    assert "**Wie war es?**" in zweiter and "4. Seine Antwort trägst du wörtlich ein" in zweiter
+    assert "1. Schreib höchstens" not in zweiter and "Was die Kaskaden zusagen" not in zweiter, "nur noch das Ergebnis"
     pfad.write_text(text.replace("## Schritte\n", IM_BROWSER + "4. a\n5. b\n6. c\n"), encoding="utf-8")
     handabnahme.main([], git_repo)
     falsch = capsys.readouterr().out
-    assert "6 Schritte, höchstens 5" in falsch and "1. Schreib unter" in falsch
+    assert "6 Schritte, höchstens 5" in falsch and "1. Schreib höchstens" in falsch
 
 
 # --- (5) BL-616 und die Regeln des Beraters ----------------------------------------------------------------------------

@@ -53,7 +53,7 @@ def test_ohne_seite_nennt_handabnahme_die_module_in_node(git_repo, capsys):
     assert modul in aus
     assert "node -e 'import(\"./src/logik/<modul>.js\").then(m => console.log(m.<funktion>(<eingabe>)))'" in modul
     assert "http.server" not in aus, "ohne Seite kein Server"
-    assert aus.index("1. Schreib unter") < aus.index(modul) < aus.index("2. Dann fährst du")
+    assert aus.index("1. Schreib höchstens") < aus.index(modul) < aus.index("2. Trag sie in einem Aufruf ein")
 
 
 def test_mit_seite_bleibt_es_bei_server_und_adresse(git_repo, capsys):

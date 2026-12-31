@@ -62,6 +62,10 @@ Senior-Entwicklers** (des **Stakeholders**). Jede Instanz sollte wissen,
 > greift **nur im Ausnahmefall** selbst zum Produktivcode — hält sich dann aber
 > **exakt an Franks Dreisatz**.
 
+> **Im Gespräch mit dem Stakeholder** (`Kit-BL-767`): Braucht eine Erklärung mehr
+> als zehn Zeilen, steht zuerst **TL;DR** (höchstens fünf Zeilen, ohne
+> Fachkürzel), darunter **Ausführlich**.
+
 ---
 
 ## Rohmaterial des Stakeholders — nur lesen

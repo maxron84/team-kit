@@ -451,6 +451,11 @@ def fragen(n, auftrag, lokal=False, kit=("keine", "")):
     return text
 
 
+# Die Zeile „Antwort:“, auch klein oder fett (Welle S121, Kit-BL-774): Im Feld schrieb der Berater „antwort:“.
+ANTWORT_ZEILE = re.compile(r" {0,3}\**antwort\**[ \t]*:\**", re.I)
+_FRAGE = re.compile(r"## (\d+)\. .+")
+
+
 def antworten(text):
     text = text.replace("\r\n", "\n")
     ergebnis = {}
@@ -459,7 +464,7 @@ def antworten(text):
     in_antwort = False
     teile = []
     for zeile in zeilen:
-        m = re.fullmatch(r"## (\d+)\. .+", zeile)
+        m = _FRAGE.fullmatch(zeile)
         # Nur die nächste Zahl der Reihenfolge (1 bis 6, je einmal) trennt
         # Abschnitte; jede andere Zeile gehört zur Antwort (HM-62).
         if m and int(m.group(1)) == (nr or 0) + 1 and int(m.group(1)) <= 6:
@@ -469,15 +474,73 @@ def antworten(text):
             in_antwort = False
             teile = []
         elif nr is not None:
-            if zeile.startswith("Antwort:") and not in_antwort:
+            beginn = ANTWORT_ZEILE.match(zeile)
+            if beginn and not in_antwort:
                 # Auch hinter dem Doppelpunkt (BL-670): Sonst bliebe „Antwort: Ja.“ offen, und niemand sagt, warum.
                 in_antwort = True
-                teile.append(zeile[len("Antwort:"):])
+                teile.append(zeile[beginn.end():])
             elif in_antwort:
                 teile.append(zeile)
     if nr is not None:
         ergebnis[nr] = "\n".join(teile).strip()
     return ergebnis
+
+
+def mit_ueberschriften(text):
+    """(text, die Überschriften, die darin fehlten und jetzt wieder dastehen). Ohne ihre Überschrift zählt eine Antwort
+    zur Frage davor (Kit-BL-741): Im Feld ersetzte der Berater eine Antwort samt ihrer Überschrift, in jeder von vier
+    Kaskaden. Seit Welle S121 (Kit-BL-774) setzt das Kit sie selbst wieder ein, vor die zweite Zeile „Antwort:“ des
+    Abschnitts davor; gibt es keine, kommt die Frage mit leerer Antwort hinter ihn."""
+    zeilen, wieder_da = text.replace("\r\n", "\n").split("\n"), []
+    vorlage = [z for z in fragen(0, "").split("\n") if not ANTWORT_ZEILE.match(z)]  # auch die Sätze unter den Fragen
+    koepfe = {int(m.group(1)): m.group(0) for m in map(_FRAGE.fullmatch, vorlage) if m}
+
+    def nummern():
+        return {int(m.group(1)): i for i, m in reversed(list(enumerate(map(_FRAGE.fullmatch, zeilen)))) if m}
+
+    for k in range(1, max([5, *(n for n in nummern() if n <= 6)]) + 1):
+        da = nummern()
+        if k in da:
+            continue
+        von = da.get(k - 1, -1) + 1
+        bis = min((i for n, i in da.items() if n > k and i >= von), default=len(zeilen))
+        stellen = [i for i in range(von, bis) if ANTWORT_ZEILE.match(zeilen[i])][1 if k > 1 else 0:]
+        if stellen:
+            i = stellen[0]
+            while i > von and zeilen[i - 1] in vorlage:  # eine Leerzeile ist auch in der Vorlage
+                i -= 1
+            i += next(j for j, z in enumerate(zeilen[i:]) if z.strip())
+            zeilen[i:i] = [koepfe[k], ""]
+        else:
+            while bis > von and not zeilen[bis - 1].strip():
+                bis -= 1
+            zeilen[bis:bis] = ["", koepfe[k], "", "Antwort:", ""]
+        wieder_da.append(koepfe[k])
+    return "\n".join(zeilen), wieder_da
+
+
+def eintragen(text, nr, antwort):
+    """Die Fragen-Datei mit antwort unter der Frage nr, statt dessen, was dort stand (Welle S121, Kit-BL-774). Was das
+    Modell gern mitschreibt, fällt weg: die Überschrift der Frage und die Zeile „Antwort:“ davor. Eine Zeile, die wie
+    die Überschrift einer Frage aussieht, rückt eine Stufe tiefer, sonst trennte sie die Antwort."""
+    antwort = re.sub(rf"\A\s*#+[ \t]*{nr}\.[^\n]*\n+", "", antwort.replace("\r\n", "\n"))
+    antwort = re.sub(rf"\A\s*{ANTWORT_ZEILE.pattern}", "", antwort, flags=re.I)
+    antwort = re.sub(r"^## (?=\d+\. )", "### ", antwort, flags=re.M).strip()
+    zeilen = text.replace("\r\n", "\n").split("\n")
+    von = next(i for i, z in enumerate(zeilen) if (m := _FRAGE.fullmatch(z)) and int(m.group(1)) == nr)
+    bis = next((i for i in range(von + 1, len(zeilen))
+                if (m := _FRAGE.fullmatch(zeilen[i])) and int(m.group(1)) == nr + 1 <= 6), len(zeilen))
+    ab = next((i for i in range(von + 1, bis) if ANTWORT_ZEILE.match(zeilen[i])), bis)
+    davor = zeilen[:ab] if ab < bis or not zeilen[bis - 1].strip() else [*zeilen[:bis], ""]
+    return "\n".join([*davor, "Antwort:", antwort, "", *zeilen[bis:]]) if bis < len(zeilen) else (
+        "\n".join([*davor, "Antwort:", antwort]) + "\n")
+
+
+def mit_kit_zeile(text, wert):
+    """Die Fragen-Datei mit wert in der Zeile der Kit-Meldungen (KIT_ZEILE) vor der ersten Frage."""
+    if kit_meldungen(text) is None:  # eine Datei von vor Welle S6
+        return re.sub(r"^(?=## 1\. )", lambda m: kit_block(wert), text, count=1, flags=re.M)
+    return re.sub(rf"^{re.escape(KIT_ZEILE)}:.*$", lambda m: f"{KIT_ZEILE}: {wert}", text, count=1, flags=re.M)
 
 
 def anfrage_lokal(wurzel, plan, antworten):

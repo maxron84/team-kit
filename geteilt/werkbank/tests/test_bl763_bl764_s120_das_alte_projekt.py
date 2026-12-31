@@ -111,8 +111,11 @@ def test_erst_zeigt_es_dann_holt_es_produkt_und_wissen(frueher, git_repo):
     assert code == 0 and not (git_repo / "legacy").exists(), aus
     assert "gebaut mit dem Team" in aus and "Das Produkt kommt mit: site/, 4 Dateien" in aus, aus
     assert "Backlog, Pläne und Doku kommen mit: 4 Dateien" in aus and "Rollen, Tests, Protokolle): 12 Dateien" in aus, aus
-    zeile = next(z for z in aus.splitlines() if z.startswith("Auf A: "))
+    # Welle S121 (Kit-BL-768): Wer den Befehl fährt, steht dabei; im Feld gab ihn der Berater dem Menschen
+    zeile = next(z for z in aus.splitlines() if z.startswith("Auf A fährst du selbst: "))
     assert zeile.endswith(f'legacy holen "{frueher.resolve()}" --ja')
+    assert "**A** — so holen (empfohlen). Ich mache das, du tippst nichts." in aus, aus
+    assert "Den Befehl zeigst du ihm nicht." in aus, aus
 
     code, aus = _legacy(git_repo, "holen", str(frueher), "--ja")
     assert code == 0 and "ist committet: das Produkt (4 Dateien" in aus, aus

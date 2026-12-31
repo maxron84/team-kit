@@ -62,6 +62,7 @@ stehen; erschöpfend ist diese Spalte bewusst nicht.
 | Das Team (Rollen) | NORM | Regeldatei | Out-of-Loop-Fixes sind **Franks** Aufgabe. |
 | Das Team (Rollen) | NORM | Regeldatei | Der Architekt greift **nur im Ausnahmefall** selbst zum Produktivcode |
 | Das Team (Rollen) | NORM | Regeldatei | jede Rolle einen sauber definierten Übergabepunkt |
+| Das Team (Rollen) | NORM | Regeldatei | Braucht eine Erklärung mehr als zehn Zeilen, steht zuerst **TL;DR** |
 | Rohmaterial des Stakeholders — nur lesen | NORM | Regeldatei | **Jede Rolle liest dort nur.** |
 | Rohmaterial des Stakeholders — nur lesen | NORM | Regeldatei | **Was aus dem Rohmaterial entsteht, gehört an seinen Platz im Projekt** |
 | Rohmaterial des Stakeholders — nur lesen | NORM | Regeldatei | Wer Rohmaterial braucht, listet die Ordner ausdrücklich auf und liest jede Datei über ihren Pfad. |

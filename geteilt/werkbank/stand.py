@@ -1037,6 +1037,9 @@ def stand(wurzel):
     dienst_satz = planer.dienst_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
     if dienst_satz:
         print(dienst_satz)
+    alt_satz = planer.legacy_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
+    if alt_satz:  # Welle S121 (Kit-BL-771)
+        print(alt_satz)
     rot = roter_plan(wurzel, plan) if lose else ""
     # Welle S44 (Kit-BL-488, Kit-BL-489): vor dem Bau, solange keine Stufe gebaut ist
     vor_dem_bau = da["auftrag"] and not gebaut and not da["fragen"] and not da["doc"]
@@ -1130,6 +1133,9 @@ def stand(wurzel):
         schritt = ("Schritt 1: die echte Antwort des Dienstes in den Auftrag, unter Lage je Abruf ein Block, wie das "
                    "Briefing sagt: aus der Doku des Dienstes, sonst ruft der Mensch sie einmal ab; committen, dann der "
                    f"Mensch: architekt plan {pfade['auftrag']} (Kit-BL-560).")
+    elif alt_satz:
+        schritt = (f"Schritt 1: die Texte aus {kitpfade.LEGACY}/ wörtlich in den Auftrag, wie oben steht; committen, "
+                   f"dann der Mensch: architekt plan {pfade['auftrag']} (Kit-BL-771).")
     elif abgelehnt and abgelehnt == im_plan:
         schritt = (f"Schritt 4: Stufe {abgelehnt} bringt nichts Neues, die Stufen davor sind gebaut; das dem "
                    f"Menschen in einem Satz sagen und den Closeout empfehlen, der Mensch: architekt abschluss {plan} "

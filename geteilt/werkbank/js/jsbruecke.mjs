@@ -676,7 +676,7 @@ class Dokument {
     this.parentNode = fenster;
     this.aktiv = null;
     this.nodeType = 9;
-    this.title = "";
+    this.titel = "";
     this.hidden = false;
     this.visibilityState = "visible";
     this.fullscreenElement = null;
@@ -695,6 +695,14 @@ class Dokument {
   }
   get location() { return globalThis.location; }
   set location(ziel) { globalThis.location.assign(ziel); }
+  get title() { return this.titelElement()?.textContent.trim() ?? this.titel; }  // Welle S121: steht im head der Seite
+  set title(text) {
+    this.titel = String(text);
+    const e = this.titelElement();
+    if (e) e.textContent = this.titel;
+  }
+  titelElement() { return this.head.children.find((e) => e.tagName === "TITLE"); }
+  get scripts() { return this.getElementsByTagName("script"); }
   get forms() { return this.getElementsByTagName("form"); }
   get images() { return this.getElementsByTagName("img"); }
   get links() { return this.querySelectorAll("a[href]"); }
@@ -753,7 +761,7 @@ function lesbar(e) {
     : ZEILE.has(k.tagName) ? ` ${lesbar(k)} ` : lesbar(k))).join("");
 }
 
-function baum(element, ganz = false) {  // ganz: Neben Kindern trägt $text den ganzen Text
+function baum(element, ganz = false, allein = false) {  // ganz: Neben Kindern trägt $text den ganzen Text; allein: ohne Kinder
   const knoten = { tag: element.tagName.toLowerCase() };
   if (element.id) knoten.id = element.id;
   if (element.className) knoten.klasse = element.className;
@@ -767,6 +775,7 @@ function baum(element, ganz = false) {  // ganz: Neben Kindern trägt $text den 
   if (Object.keys(attribute).length) knoten.attribute = attribute;
   if (element.kreuzt) { if (element.checked) knoten.an = true; }
   else if (FELDER.includes(element.tagName) && element.value) knoten.wert = element.value;
+  if (allein) return knoten;
   if (element.children.length) {
     knoten.kinder = element.children.map((k) => baum(k, ganz));
     if (ganz) knoten.$text = lesbar(element);
@@ -911,7 +920,7 @@ function welt(name, wert) { Object.defineProperty(globalThis, name, { value: wer
 function wieImBrowser(dokument, adresse, titel) {
   const ort = new Adresse(adresse), art = (ist) => class { static [Symbol.hasInstance](x) { return Boolean(ist(x)); } };
   Object.defineProperty(globalThis, "location", { get: () => ort, set: (z) => { ort.assign(z); }, configurable: true });
-  dokument.title = titel || "";
+  if (titel || !dokument.titelElement()) dokument.title = titel || "";
   for (const n of EREIGNISSE) welt(`${n}Event`, EigenesEreignis);
   for (const n of ["HTMLElement", "Element", "SVGElement"]) welt(n, Element);
   for (const [n, tag] of Object.entries(TAGS)) welt(`HTML${n}Element`, art((x) => x?.tagName === tag));
@@ -1057,6 +1066,25 @@ async function handle(dokument, uhr, [wahl, art, angabe]) {
   await ruhe();
 }
 
+// Welle S121 (Kit-BL-772): was matchMedia sagt. Ohne breite und dunkel im Auftrag trifft nichts zu, wie bisher
+function medium(text, breite, dunkel) {
+  const px = (zahl, einheit) => Number(zahl) * (einheit === "px" ? 1 : 16);
+  const teil = (t) => {
+    const w = t.trim().replace(/^\(|\)$/g, "").trim().toLowerCase();
+    if (/^(?:only\s+)?(?:screen|all)$/.test(w)) return true;
+    let m = /^prefers-color-scheme\s*:\s*(dark|light)$/.exec(w);
+    if (m) return typeof dunkel === "boolean" && (m[1] === "dark") === dunkel;
+    if (typeof breite !== "number") return false;
+    m = /^(min|max)-width\s*:\s*([\d.]+)(px|em|rem)$/.exec(w);
+    if (m) return m[1] === "min" ? breite >= px(m[2], m[3]) : breite <= px(m[2], m[3]);
+    m = /^width\s*(<=|>=|<|>)\s*([\d.]+)(px|em|rem)$/.exec(w);
+    if (!m) return false;
+    const grenze = px(m[2], m[3]);
+    return { "<": breite < grenze, ">": breite > grenze, "<=": breite <= grenze, ">=": breite >= grenze }[m[1]];
+  };
+  return String(text).split(",").some((liste) => liste.trim().split(/\s+and\s+/i).every(teil));
+}
+
 // Wo im Projekt der Fehler entstand, das Innerste zuerst, etwa ["src/logik/regeln.js:12"]; leer, wenn nur die Brücke im
 // Stapel steht
 function stellenVon(e) {
@@ -1085,6 +1113,10 @@ async function lauf() {
   if (auftrag.dom || auftrag.seite) {
     dokument = new Dokument();
     dokument.documentElement.parentNode = dokument;  // Ereignisse steigen bis zum Dokument und zum Fenster auf
+    for (const kind of auftrag.kopf || []) if (typeof kind !== "string") dokument.head.append(neuesElement(dokument, kind));
+    for (const [e, tag] of [[dokument.documentElement, "html"], [dokument.head, "head"], [dokument.body, "body"]]) {
+      for (const [k, v] of Object.entries(auftrag.eigen?.[tag] || {})) e.setAttribute(k, v);
+    }
     globalThis.document = dokument;
     globalThis.window = globalThis;
     const [erster, ...weg] = (auftrag.adresse || auftrag.modul || "").split("/");
@@ -1092,8 +1124,9 @@ async function lauf() {
     wieImBrowser(dokument, auftrag.adresse ? `/${weg.join("/") || erster}` : "/", auftrag.titel);
     globalThis.FormData = Formulardaten;
     for (const n of ["addEventListener", "removeEventListener", "dispatchEvent"]) globalThis[n] = (...a) => fenster[n](...a);
-    globalThis.matchMedia = (media) => ({ matches: false, media, addEventListener() {}, removeEventListener() {},
-      addListener() {}, removeListener() {} });
+    globalThis.matchMedia = (media) => ({ matches: medium(media, auftrag.breite, auftrag.dunkel), media, addEventListener() {},
+      removeEventListener() {}, addListener() {}, removeListener() {} });
+    if (typeof auftrag.breite === "number") for (const n of ["innerWidth", "outerWidth"]) welt(n, auftrag.breite);
     const antworten = [...(auftrag.antworten || [])];
     globalThis.alert = (text) => { konsole.push(`alert: ${text}`); };
     const frage = (art, sonst) => (text) => { konsole.push(`${art}: ${text}`); return antworten.length ? antworten.shift() : sonst; };
@@ -1161,7 +1194,8 @@ async function lauf() {
     const antwort = { wert: JSON.parse(alsJson(wert)), konsole, nur_browser: [...nurBrowser] };
     if (dokument) {
       const fokus = dokument.activeElement === dokument.body ? {} : baum(dokument.activeElement, true);
-      Object.assign(antwort, { dom: baum(dokument.body, true), aufrufe, speicher: Object.fromEntries(speicher.alles),
+      Object.assign(antwort, { dom: baum(dokument.body, true), kopf: baum(dokument.head, true),
+        html: baum(dokument.documentElement, false, true), aufrufe, speicher: Object.fromEntries(speicher.alles),
         fokus, zuhoerer, titel: String(dokument.title), zwischen });
     }
     antworte(antwort);

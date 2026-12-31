@@ -177,7 +177,7 @@ def test_das_verb_legt_die_datei_an_und_sagt_was_vorzulegen_ist(git_repo, capsys
                  "**Wie war es?**\n- **A** — passt, alles wie beschrieben.\n- **B** — etwas stimmt nicht: schreib "
                  "mir in einem Satz, was.\n- **C** — jetzt nicht, später; dann fragt dich die nächste Handabnahme "
                  "wieder.\n",
-                 'git add plans/kaskade-1-handabnahme.md && git commit -m "docs(plan): Handabnahme nach Kaskade 1"'):
+                 "team/werkbank/werkbank.py handabnahme --antwort A && "):  # seit Welle S121 committet es das Kit
         assert teil in aus, (teil, aus)
     assert datei.read_text(encoding="utf-8") == schritte, "ein zweiter Aufruf überschreibt nichts"
     assert stand.lage_aus_text(_stand(git_repo, capsys))["schritt"].startswith("Schritt 5: die Handabnahme")

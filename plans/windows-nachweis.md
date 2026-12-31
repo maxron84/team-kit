@@ -918,6 +918,13 @@ was dastehen muss.
   **Offen seit 2026-12-29:** Nach einer Einrichtung und einem `-Update` mit
   Selbsttest lag kein neues Protokoll unter `%TEMP%`. Es fehlen die Tests, die
   Node brauchen.
+- [ ] Wellen S119 bis S121 (`BL-761` bis `BL-776`, gebaut 2026-12-30 und 2026-12-31 auf Linux), alles Python. **Blind
+  geschrieben:** Der Berater trägt Antworten mit einem Befehl ein, der Text steht dahinter (`kitpfade.mit_text`). Unter
+  Windows ist das ein Here-String, und Cline nimmt dort Windows PowerShell 5.1, nicht `pwsh`. Schritt 3 fährt den Fall
+  in `test_bl774_…`, wenn eine der beiden da ist. Von Hand, in Windows PowerShell im Ordner eines Projekts mit offenen
+  Fragen: den Aufruf ausführen, den `werkbank.py fakten <plan>` druckt, mit „Größe“, `$HOME` und einem Backtick im Text.
+  In der Fragen-Datei muss alles Zeichen für Zeichen stehen. Dazu `werkbank.py legacy holen <Ordner>` mit einem Pfad mit
+  Leerzeichen (S120).
 
 ## Nach dem Lauf
 

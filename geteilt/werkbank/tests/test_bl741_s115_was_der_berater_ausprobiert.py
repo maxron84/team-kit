@@ -14,10 +14,10 @@ WAS HIER GEPRUEFT WIRD
         zwischen zwei Kaskaden, vor einem Auftrag auf eine Vermutung und beim Fund, dessen Test nicht passt. In jeder
         anderen Sprache steht dort nichts dazu.
     (2) So, wie es dasteht, kommt ein $ in PowerShell an; in "…" nicht.
-    (3) Fehlt eine Überschrift der Fragen-Datei, sagt fakten das, mit der Stelle für den Editor, statt der Belege.
+    (3) Fehlt eine Überschrift der Fragen-Datei, setzt fakten sie wieder ein und sagt es (seit Welle S121; bis dahin
+        nannte es dem Berater die Stelle für den Editor).
     (4) Das Kit nennt den Editor, den es gibt: code, wenn nur VS Code da ist, sonst codium.
 """
-import json
 import os
 import re
 import shutil
@@ -116,33 +116,37 @@ def _fragen(antworten, ohne=()):
 ALLE = {1: "Erfüllt.", 2: "Ja.", 3: "Keine.", 4: "Keine Auslieferung.", 5: ANTWORT}
 
 
-def test_mit_jeder_ueberschrift_kein_satz():
+def test_mit_jeder_ueberschrift_bleibt_die_datei(git_repo, capsys):
     text = _fragen(ALLE)
-    assert not any(fakten.ohne_ueberschrift(text, k) for k in range(1, 6))
-    assert abschluss.antworten(text)[5] == ANTWORT
+    assert abschluss.mit_ueberschriften(text) == (text, []) and abschluss.antworten(text)[5] == ANTWORT
 
 
-def test_die_verlorene_ueberschrift_kommt_mit_ihrer_stelle(git_repo, capsys):
+def test_die_verlorene_ueberschrift_setzt_das_kit_wieder_ein(git_repo, capsys):
+    """Bis Welle S121 (Kit-BL-774) nannte fakten dem Berater die Stelle für den Editor."""
     s22._projekt(git_repo)
     text = _fragen(ALLE, ohne=(5,))
     assert 5 not in abschluss.antworten(text)
     (git_repo / s22.FRAGEN).write_text(text, encoding="utf-8", newline="\n")
     assert fakten.main([PLAN], git_repo) == 0
     aus = capsys.readouterr().out
-    assert "Die Überschrift „## 5. Offene operative Schritte“ fehlt in der Datei; ohne sie zählt Antwort 5 nicht" in aus, aus
-    assert "Belege für Antwort" not in aus and aus.rstrip().endswith(PLAN), aus
-    m = re.search(r'old_text (".*"), new_text (".*")\. Danach', aus)
-    alt, neu = json.loads(m.group(1)), json.loads(m.group(2))
-    assert text.count(alt) == 1 and abschluss.antworten(text.replace(alt, neu)) == ALLE
+    assert ("fehlte „## 5. Offene operative Schritte“; ohne sie zählt die Antwort darunter nicht. Das Kit hat es eben "
+            "wieder eingesetzt (Kit-BL-741).") in aus and "alle Antworten stehen" in aus, aus
+    assert abschluss.antworten((git_repo / s22.FRAGEN).read_text(encoding="utf-8")) == ALLE
+
+
+def test_mehrere_verlorene_auch_nebeneinander():
+    for ohne in ((1,), (2,), (3, 4), (2, 3, 4, 5), (1, 2, 3, 4, 5)):
+        neu, wieder_da = abschluss.mit_ueberschriften(_fragen(ALLE, ohne=ohne))
+        assert abschluss.antworten(neu) == ALLE and len(wieder_da) == len(ohne), (ohne, neu)
 
 
 @pytest.mark.parametrize("text", [
     pytest.param(_fragen(ALLE, ohne=(5,)).replace("Antwort:\n" + ANTWORT, ANTWORT), id="auch die Zeile Antwort fehlt"),
-    pytest.param(_fragen({**ALLE, 4: "Ja.", 5: "Ja."}, ohne=(5,)), id="dieselbe Stelle noch einmal"),
+    pytest.param(_fragen(ALLE).split("## 5. ")[0], id="der ganze Abschnitt fehlt"),
 ])
-def test_ohne_eindeutige_stelle_liest_er_die_datei(text):
-    satz = fakten.ohne_ueberschrift(text, 5)
-    assert satz.startswith("Die Überschrift „## 5. ") and "Lies die Datei einmal" in satz and "old_text" not in satz
+def test_ohne_die_zeile_antwort_ist_die_frage_wieder_offen(text):
+    neu, wieder_da = abschluss.mit_ueberschriften(text)
+    assert wieder_da == ["## 5. Offene operative Schritte"] and abschluss.antworten(neu)[5] == ""
 
 
 def test_eine_leere_antwort_unter_ihrer_ueberschrift_bringt_die_belege(git_repo, capsys):

@@ -44,7 +44,7 @@ def test_ohne_abschnitt_6_ist_fuer_menschen_nicht_offen(git_repo, capsys):
     assert f"Fragen-Datei {FRAGEN}: offen Antwort 1, 2, 3, 4, 5\n" in aus, aus[:400]
     assert "Belege für Antwort 1 (Abnahme und Qualitäts-Gates)" in aus and "- Stufe 1 Probe:" in aus, aus
     assert "Letzte volle Suite: 12 passed in 1.00s (volle-suite-20330518-033320.log" in aus, aus
-    assert 'old_text "Antwort:\\n\\n## 2. Bewertung des Bauwegs"' in aus, aus
+    assert f"werkbank.py fakten {PLAN} --antwort 1" in aus, aus  # seit Welle S121 (Kit-BL-774), vorher der Editor
     pfad = git_repo / FRAGEN
     pfad.write_text(pfad.read_text(encoding="utf-8").replace("Antwort:\n", "Antwort:\nja\n"), encoding="utf-8")
     assert fakten.main([PLAN], git_repo) == 0
