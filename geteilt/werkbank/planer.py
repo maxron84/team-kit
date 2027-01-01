@@ -1266,13 +1266,20 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             fehler.append(f"{wo}: Titel oder inhalt fehlt")
     if fehler:
         raise NichtInForm("; ".join(fehler))
-    return _seite_zuerst(stufen) if sprache.name == "js" else stufen
+    if sprache.name == "js":
+        return _seite_zuerst(stufen)
+    if sprache.name == "php":  # ein Kopf, den andere Seiten laden, bleibt, wo er ist: Die neue Seite braucht ihn
+        seiten = absturzprobe.seiten(wurzel)
+        return _geaenderte_seite_danach(stufen, lambda datei: php_seite(datei) and (
+            f"/{Path(datei).name}" in seiten or not (Path(wurzel) / datei).is_file()))
+    return stufen
 
 
 def _seite_zuerst(stufen):
     """Welle S105 (Kit-BL-722): Eine neue Seite steht vor dem ersten Modul am DOM und vor src/main.js. Ihre ids sind, was
     der Code sucht, und die Tests der Module laden sie. Vorher kam sie zuletzt: Der Testschreiber baute ihre Elemente
-    nach, 20 000 bis 36 000 Token lang, und keiner merkte, dass Seite und Code nicht zusammenpassten."""
+    nach, 20 000 bis 36 000 Token lang, und keiner merkte, dass Seite und Code nicht zusammenpassten. Danach
+    _geaenderte_seite_danach."""
     folge = list(stufen)
     for seite in [s for s in stufen if s["neu"] and s["datei"].endswith(".html")]:
         i = folge.index(seite)
@@ -1280,6 +1287,18 @@ def _seite_zuerst(stufen):
                   and not any(o in s["datei"] for o in ("/logik/", "/daten/"))]
         if am_dom:
             folge.insert(am_dom[0], folge.pop(i))
+    return _geaenderte_seite_danach(folge, lambda datei: datei.endswith(".html"))
+
+
+def _geaenderte_seite_danach(stufen, ist_seite):
+    """Welle S128 (Kit-BL-798): Eine Seite, die es schon gibt, ändert der Plan erst, wenn seine neuen Seiten stehen. Im
+    Feld zogen zwei Abschnitte auf eigene Seiten um, und der Schnitt nahm sie zuerst von der alten: Nach dieser Stufe
+    standen ihre Texte nirgends, die Links führten ins Leere, und den alten Test, der die Texte verlangt, konnte niemand
+    passend umschreiben. Der Plan hielt nach zehn Minuten an. Eine neue Seite braucht von der alten nichts; was sie an
+    Code lädt, steht weiter vor ihr. Nummeriert die Stufen neu, auch wo ein Text sie nennt."""
+    letzte = max((i for i, s in enumerate(stufen) if s["neu"] and ist_seite(s["datei"])), default=-1)
+    danach = [s for s in stufen[:max(letzte, 0)] if not s["neu"] and ist_seite(s["datei"])]
+    folge = [s for s in stufen[:letzte + 1] if s not in danach] + danach + stufen[letzte + 1:]
     neu = {str(s["nr"]): str(n) for n, s in enumerate(folge, 1)}
     for s in folge:
         s["nr"] = int(neu[str(s["nr"])])
@@ -2709,20 +2728,27 @@ def abnahme_pfad(n, nr):
 # Welle S29 (Kit-BL-453): In `Feld K` scheiterte der Bau einer Stufe dreimal an einem Test aus Kaskade 1, der den
 # alten Wortlaut prüfte; die Selbstprüfung von plan fuhr nur die Abnahmetests, bau dazu die Tests der geänderten
 # Dateien. Jetzt fährt plan sie auch. Nennt der Auftrag die Testdatei, passt der Testschreiber ihre roten Fälle an,
-# nach der Regel, mit der Axel einen Bestandstest neu schreibt (axel.BESTANDSTEST): Der Fall gilt vor und nach.
+# nach der Regel, mit der Axel einen Bestandstest neu schreibt (axel.BESTANDSTEST): Der Fall gilt vor und nach. Seit
+# Welle S128 (Kit-BL-796) sagt er nur, was danach gilt: bau legt ihn mit der Stufe hin und committet beide zusammen. Im
+# Feld fiel ein Link ganz weg, und kein Fall gilt mit ihm und ohne ihn; das Modell dachte je Versuch bis zu zwei Minuten
 BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die ein Verhalten mit Absicht ändert; "
            "der Auftrag unten sagt es. Unten stehen der Auftrag, die Stufe mit ihrer Vorlage (dem neuen Code), der "
            "alte Test, die Namen der Fälle, die gegen die Vorlage rot sind, und die rote Ausgabe.\n\nRegeln:\n"
            "- Antworte nur mit dem ganzen Inhalt der Testdatei in einem Zaun ```python, ohne Text davor oder danach.\n"
            "- Ändere nur die roten Fälle; jede andere Funktion und jede andere Zeile bleibt, wie sie ist, jeder Fall "
-           "behält seinen Namen. Neue import-Zeilen sind erlaubt.\n"
-           "- Ein geänderter Fall gilt vor und nach der Stufe: Er prüft, was alter und neuer Code gemeinsam haben, "
-           "oder lässt beides zu. Beispiel: Der alte Fall prüft `assert text == \"alt\"`, die Stufe macht daraus "
-           "\"neu\"; richtig ist `assert text in (\"alt\", \"neu\")` oder eine Prüfung, die für beide gilt. "
-           "Das Neue prüft der Abnahmetest der Stufe.\n"
+           "behält seinen Namen. Neue import-Zeilen und neue Hilfsfunktionen sind erlaubt.\n"
+           "- Ein geänderter Fall prüft, was nach der Stufe gilt; der alte Code muss ihn nicht mehr bestehen. Beispiel: "
+           "Der alte Fall prüft `assert text == \"alt\"`, die Stufe macht daraus \"neu\"; richtig ist "
+           "`assert text == \"neu\"`. Steht etwas nach dem Auftrag jetzt an einem anderen Ort, prüft der Fall es "
+           "dort; fällt es ganz weg, prüft er, dass es nicht mehr da ist.\n"
+           "- Jede Prüfung im Fall, die auch danach gilt, bleibt Zeichen für Zeichen.\n"
            "- Jeder Fall merkt weiter, wenn etwas kaputt ist: kein try mit except, das einen Fehler schluckt, keine "
            "Prüfung nur unter einer Bedingung (Kit-BL-655).\n"
            "- Kein skip, kein xfail.")
+# Welle S128 (Kit-BL-796): Die Brücke wirft, wo das Modell None erwartete; der erste Versuch war darum rot
+BESTAND_JS = ("\n- Dass ein Element nicht mehr auf der Seite steht, prüft er so: assert lauf.alle(\"#weg\") == []. "
+              "lauf.finde und lauf.text machen den Test dann rot. Einen Text, der in der Datei umbrochen ist, liest er mit "
+              "lauf.text(\"#abschnitt\"), wie der Mensch: jeder Umbruch ist dort ein Leerzeichen.")
 NUR_DER_SATZ = ("An der Prüfung ändert sich nur, was dieser Satz verlangt. Jede andere Prüfung im selben Fall bleibt "
                 "Zeichen für Zeichen; ist eine davon rot, hat die Vorlage einen Fehler, und den versteckst du nicht.")
 
@@ -2770,27 +2796,44 @@ def bestand_tests(wurzel, a, schnitt, nr):
                     for z in [f"{ordner}/{p.name}"] if z not in tests]
 
 
-# Welle S106 (Kit-BL-732): Kein Aufruf passte zu beiden Fassungen, und der Fall sollte vor und nach der Stufe gelten. Das
-# Modell dachte sechs Minuten nach und gab auf
-NEUER_AUFRUF = ("\n\n=== DER AUFRUF ÄNDERT SICH ===\n{zeilen}Kein Aufruf passt zu beiden. Darum gilt ein Fall, der eine "
-                "dieser Funktionen ruft, nur nach der Stufe: Ruf sie so auf, wie es danach heißt, ohne try und ohne "
+# Welle S106 (Kit-BL-732): Kein Aufruf passte zu beiden Fassungen, und der Fall sollte damals vor und nach der Stufe
+# gelten. Das Modell dachte sechs Minuten nach und gab auf
+NEUER_AUFRUF = ("\n\n=== DER AUFRUF ÄNDERT SICH ===\n{zeilen}Ruf sie so auf, wie es danach heißt, ohne try und ohne "
                 "Weiche, und prüf dasselbe wie bisher, mit den Werten, die danach gelten (Kit-BL-732).")
+
+
+def _ist_seite(datei):
+    return datei.endswith(".html") or php_seite(datei)
+
+
+def _neue_seiten(schnitt, texte, s):
+    """Welle S128 (Kit-BL-798): die Seiten, die frühere Stufen anlegen, im Wortlaut, wenn die Stufe s eine Seite ändert:
+    Was ihr fehlt, steht oft dort. In einer Probe suchte das Modell dreimal einen Satz in einer Zeile, den die neue Seite
+    über drei umbrach; gezeigt hatte ihm das Kit sie nicht."""
+    seiten = [(t["datei"], _CODE.findall(text)[0][2]) for t, text in zip(schnitt, texte[:s["nr"] - 1])
+              if t["neu"] and _ist_seite(t["datei"])] if _ist_seite(s["datei"]) else []
+    return "".join(f"=== NEU AUS EINER FRÜHEREN STUFE: {datei} ===\n{bauauftrag.umzaeunen(code, Path(datei).suffix[1:])}\n"
+                   for datei, code in seiten)
 
 
 def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, neue=()):
     """Die Anfrage an den Testschreiber für einen vorhandenen Test, den die Vorlage der Stufe s rot macht (BESTAND),
     mit dem Satz je Fall aus a["gewollt"]: Eine andere Prüfung desselben Falls bleibt (Welle S90, Kit-BL-634). neue: was
-    neue_aufrufe fand; ruft der Test eine davon, sagt NEUER_AUFRUF, wie sie danach heißt (Welle S106, Kit-BL-732)."""
+    neue_aufrufe fand; ruft der Test eine davon, sagt NEUER_AUFRUF, wie sie danach heißt (Welle S106, Kit-BL-732). Ändert
+    die Stufe eine Seite, stehen die neuen Seiten früherer Stufen dabei (_neue_seiten), wenn sie in die Anfrage passen."""
     saetze = "".join(f"- {f}: {a['gewollt'][_fall(datei, f)]}\n" for f in faelle
                      if _fall(datei, f) in a.get("gewollt", {}))
     warum = f"\n\n=== WARUM SICH DER FALL ÄNDERT ===\n{saetze}{NUR_DER_SATZ}" if saetze else ""
     zeilen = "".join(f"vorher: {n}({', '.join(neue[n][0])})\ndanach: {n}({', '.join(neue[n][1])})\n" for n in neue
                      if re.search(rf"\b{re.escape(n)}\b", alt))
     warum += NEUER_AUFRUF.format(zeilen=zeilen) if zeilen else ""
-    return (f"{BESTAND}{warum}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
-            f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n=== DER ALTE TEST {datei} ===\n"
-            f"{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n{', '.join(faelle) or '?'}\n\n"
-            f"=== ROT GEGEN DIE VORLAGE ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+    regeln = BESTAND + BESTAND_JS * (a.get("sprache", PY).name == "js")
+    vorn = (f"{regeln}{warum}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
+            f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n")
+    hinten = (f"=== DER ALTE TEST {datei} ===\n{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n"
+              f"{', '.join(faelle) or '?'}\n\n=== ROT GEGEN DIE VORLAGE ===\n{bauauftrag.umzaeunen(ausgabe, 'text')}\n")
+    mit_seiten = vorn + _neue_seiten(schnitt, texte, s) + hinten
+    return mit_seiten if bauauftrag.passt(mit_seiten, MODELL) else vorn + hinten
 
 
 def _pfad_zeilen(wurzel, datei, namen, hoechstens=6):
@@ -2858,12 +2901,20 @@ def _teile_des_tests(baum):
     return benannt, sonst
 
 
-def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst, neue=()):
+def _hilfsfunktionen(baum, alt):
+    """Die neuen Funktionen eines Tests, die an seinen anderen Fällen nichts ändern: kein Fall, keine Fixture, kein
+    setup, und der alte Test (alt) kennt den Namen nicht, auch nicht aus einem import."""
+    return {k.name for k in baum.body if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef)) and not k.decorator_list
+            and not k.name.startswith(("test", "setup", "teardown", "pytest_"))
+            and not re.search(rf"\b{re.escape(k.name)}\b", alt)}
+
+
+def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
     """Die neue Fassung eines vorhandenen Tests aus der Antwort (Welle S29): genau ein Zaun python mit der ganzen
     Datei. NichtInForm, wenn er fehlt oder kein Python ist, ein Fall umbenannt, entfernt oder dazugekommen ist, eine
     Funktion außerhalb der roten Fälle oder eine andere Anweisung als ein import anders ist, skip oder xfail
-    dazukommt, oder die Fassung vor der Stufe (Vorlagen bis davor) oder danach (bis zu ihr) rot ist. Vor ihr rot sein
-    darf ein Fall, der eine Funktion aus neue ruft: Ihr alter Aufruf geht danach nicht mehr (Kit-BL-732)."""
+    dazukommt, oder die Fassung nach der Stufe (mit den Vorlagen bis zu ihr) rot ist. Vor ihr darf ein geänderter Fall
+    seit Welle S128 rot sein, und neue Hilfsfunktionen sind erlaubt (Kit-BL-796)."""
     zaeune = [code for _, sprache, code in _CODE.findall(text) if sprache.lower() in ("python", "py", "")]
     if len(zaeune) != 1:
         raise NichtInForm("genau ein Zaun ```python mit dem ganzen Inhalt der Testdatei")
@@ -2873,8 +2924,8 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst, neue=()):
     except SyntaxError as fehler:
         raise NichtInForm(f"kein gültiges Python: {fehler}") from None
     (alt_b, alt_s), (neu_b, neu_s) = _teile_des_tests(alt_baum), _teile_des_tests(neu_baum)
-    if set(alt_b) != set(neu_b):
-        weg, dazu = sorted(set(alt_b) - set(neu_b)), sorted(set(neu_b) - set(alt_b))
+    weg, dazu = sorted(set(alt_b) - set(neu_b)), sorted(set(neu_b) - set(alt_b) - _hilfsfunktionen(neu_baum, alt))
+    if weg or dazu:
         raise NichtInForm(f"jeder Fall bleibt mit seinem Namen (weg: {', '.join(weg) or 'nichts'}; neu: "
                           f"{', '.join(dazu) or 'nichts'})")
     anders = [name for name in alt_b if name not in faelle and alt_b[name] != neu_b[name]]
@@ -2886,9 +2937,6 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst, neue=()):
         raise NichtInForm("außer den roten Fällen bleibt jede Zeile, neu sind höchstens import-Zeilen")
     if len(re.findall(r"\b(?:skip|xfail)\b", neu)) > len(re.findall(r"\b(?:skip|xfail)\b", alt)):
         raise NichtInForm("kein skip, kein xfail")
-    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen[:-1], [datei], {**angepasst, datei: neu})
-    if not gruen and not _nur_neue_aufrufe(_rote_faelle(ausgabe).get(datei), neu, neu_baum, faelle, neue):
-        raise NichtInForm(f"vor der Stufe rot; ein angepasster Fall gilt vor und nach ihr: {_rot_kern(ausgabe)}")
     gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [datei], {**angepasst, datei: neu})
     if not gruen:
         raise NichtInForm(f"gegen die Vorlage der Stufe weiter rot: {_rot_kern(ausgabe)}")
@@ -2896,17 +2944,8 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst, neue=()):
     for bis, wann in ((stufen, "nach der Stufe"), (stufen[:-1], "vor der Stufe")):
         stumm = _stumm(wurzel, bis, datei, alt, neu, anders, angepasst)
         if stumm:
-            raise NichtInForm(f"{', '.join(stumm)}: {wann} {testanpassung.STUMM}. Prüfe, was der alte und der neue "
-                              "Code gemeinsam haben")
+            raise NichtInForm(f"{', '.join(stumm)}: {wann} {testanpassung.STUMM}. Prüfe, was nach der Stufe gilt")
     return neu
-
-
-def _nur_neue_aufrufe(rot, text, baum, faelle, neue):
-    """Ob jeder Fall aus rot zu den angepassten (faelle) gehört und eine Funktion aus neue ruft (Kit-BL-732)."""
-    teile = {k.name: ast.get_source_segment(text, k) or "" for k in baum.body
-             if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
-    return bool(rot) and all(f in faelle and any(re.search(rf"\b{re.escape(n)}\b", teile.get(f, "")) for n in neue)
-                             for f in rot)
 
 
 def _stumm(wurzel, stufen, datei, alt, neu, faelle, angepasst):
@@ -3243,6 +3282,17 @@ def darf_aendern(a, datei):
     return False
 
 
+def _bestand_voraus(url, s, anfragen):
+    """Welle S128 (Kit-BL-796): Macht eine Stufe mehrere alte Tests rot, schreibt das Modell ihre Fassungen zugleich
+    (zugleich.Betrieb), vor den Abnahmetests späterer Stufen; nacheinander waren es im Feld vier Dateien in zwei
+    Minuten. Auch die erste, sonst nähme ihr eine andere den Platz. Ohne Betrieb nichts."""
+    betrieb = zugleich.laeuft() if len(anfragen) > 1 else None
+    for i, (datei, anfrage) in enumerate(anfragen.items() if betrieb is not None else ()):
+        betrieb.voraus(f"alter Test {Path(datei).name}", anfrage, lambda anfrage=anfrage: openrouter.auftrag(
+            url, MODELL, anfrage, max_tokens=bauauftrag.max_tokens(anfrage, MODELL), denkstufe="medium"),
+            s["nr"] - 1 + i / 100)
+
+
 def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     """Welle S29 (Kit-BL-453): die vorhandenen Tests der Datei der Stufe s (bestand_tests) gegen die Vorlagen bis zu
     ihr, mit den Fassungen aus angepasst (Pfad: Text) aus früheren Stufen. Grün: (0, ""). Rot, und der Auftrag nennt
@@ -3287,13 +3337,15 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
                    f"werkbank.py verwerfen {a['plan']} (Kit-BL-453)")
     neue = neue_aufrufe(wurzel, a, schnitt, texte, s)  # Welle S106 (Kit-BL-732)
     neue = {"neue": neue} if neue else {}
+    alte = {datei: angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8") for datei in rot}
+    anfragen = {datei: anfrage_bestand(a, schnitt, texte, s, datei, alte[datei], faelle, ausgabe, **neue)
+                for datei, faelle in rot.items()}
+    _bestand_voraus(url, s, anfragen)
     for datei, faelle in rot.items():
-        alt = angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8")
         with openrouter.sitzung(url, wurzel) as sitzung:
             sitzung.modell(MODELL)
-            neu, fehler = fragen(url, anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, **neue),
-                                 lambda t, d=datei, al=alt, f=faelle: bestand_lesen(t, wurzel, stufen, d, al, f,
-                                                                                     angepasst, **neue),
+            neu, fehler = fragen(url, anfragen[datei],
+                                 lambda t, d=datei, f=faelle: bestand_lesen(t, wurzel, stufen, d, alte[d], f, angepasst),
                                  notizen, f"{a['plan']}#bestand-{s['nr']}")
         if neu is None:
             return 6, f"der vorhandene Test {datei} nach {VERSUCHE} Versuchen nicht angepasst: {'; '.join(fehler)}"
@@ -4329,7 +4381,7 @@ def offene_stuecke(stuecke, wurzel, schnitt, sprache=PY):
     codes = unberuehrter_code(wurzel, schnitt, sprache) if stuecke else []
     if not codes:
         return stuecke
-    muster = [m for c in codes for m in _muster(c, sprache)]
+    muster = [" ".join(m.split()) for m in selbstpruefung.gelesen([m for c in codes for m in _muster(c, sprache)])]
     offen = []
     for st in stuecke:
         art, text = st

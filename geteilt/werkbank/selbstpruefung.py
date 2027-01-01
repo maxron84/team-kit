@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import textwrap
+from html import unescape
 from pathlib import Path
 
 import bashteile
@@ -258,6 +259,11 @@ def abschnitt(rumpf):
     return zeilen
 
 
+# Welle S128 (Kit-BL-799): „Geänderte Datei: `tests/test_….py` — sie prüft heute …“ sagt, was ein alter Test verlangt,
+# nicht das Programm. Im Feld stand dort ein Link, der wegfallen sollte, und der Abgleich verlangte ihn auf der Seite
+_ALTER_TEST = re.compile(r"\s*(?:[-*+]\s+)?\**Geänderte\s+Datei\**:\**\s*`?[^\s`]*\btest_[\w-]+\.py")
+
+
 def wortlaut(rumpf):
     """Die wörtlichen Texte der Schnittstelle (K32, Entscheid des Owners): im Abschnitt unter der Zeile SCHNITTSTELLE (auch
     mit Text dahinter) bis zur nächsten Überschrift mit genau zwei Rauten außerhalb eines Codezauns. Jeder Text in
@@ -265,10 +271,11 @@ def wortlaut(rumpf):
     S87 ohne ein Beispiel) und jede
     Zeile eines Zauns text, zerlegt an den Platzhaltern <…>, jedes Stück ohne die Zeichen aus RAND am Rand und ab
     MIN_BUCHSTABEN Buchstaben, als (zeile, Stück); Zäune anderer Art, etwa beispiel, zählen nicht. Liste in der Folge
-    des Auftrags, jedes Paar einmal; ohne den Abschnitt leer. Gelesen wird die gerichtete Fassung (zitate_richten,
+    des Auftrags, jedes Paar einmal; ohne den Abschnitt leer. Was ein Punkt über einen alten Test sagt (_ALTER_TEST, bis
+    zum nächsten Punkt oder Absatz), zählt nicht. Gelesen wird die gerichtete Fassung (zitate_richten,
     seit Welle S92). Was an einer Stelle ein Beispiel ist, ist es überall (Welle S105, Kit-BL-716): In der Probe stand
     „etwa“ nur beim ersten Mal vor „250 g Mehl, 3 Eier, 1 Prise Salz“."""
-    stuecke, prosa, drin, zaun, art, beispiele = [], [], False, None, "", []
+    stuecke, prosa, drin, zaun, art, beispiele, alter_test = [], [], False, None, "", [], False
     for zeile in zitate_richten(rumpf).split("\n"):
         if zaun is not None:
             if zeile.strip().startswith(zaun) and not zeile.strip().strip("`"):
@@ -286,7 +293,9 @@ def wortlaut(rumpf):
             stuecke += _zitate(prosa, beispiele)
             prosa, (zaun, art) = [], _ZAUN.match(zeile).groups()
         else:
-            prosa.append(zeile)
+            alter_test = bool(_ALTER_TEST.match(zeile)) or (
+                alter_test and zeile.strip() != "" and not _NEUER_PUNKT.match(zeile))
+            prosa.append("" if alter_test else zeile)
     stuecke += _zitate(prosa, beispiele)
     return [s for s in dict.fromkeys(stuecke) if s[0] != "zitat" or not _ist_beispiel(s[1], beispiele)]
 
@@ -520,15 +529,32 @@ def mit_platz(text):
     return " ".join(PLATZHALTER.sub("<>", text).split())
 
 
+# Was in einer Zeile steht und den Text nicht teilt; <br> ist ein Leerzeichen, jede andere Marke trennt
+_IN_DER_ZEILE = re.compile(r"</?(?:a|abbr|b|bdi|bdo|cite|code|data|dfn|em|i|kbd|mark|q|s|samp|small|span|strong|sub|sup"
+                           r"|time|u|var|wbr)\b[^<>]*>", re.I)
+_UMBRUCH, _MARKE = re.compile(r"<br\b[^<>]*>", re.I), re.compile(r"<[a-z!/][^<>]*>", re.I)
+
+
+def gelesen(ketten):
+    """Welle S128 (Kit-BL-799): die ketten, dahinter aus jeder mit HTML, was der Mensch dort liest, je Block ein Text,
+    wie lauf.text der Brücke. Im Feld stand eine Anschrift mit <br> in drei Zeilen auf der Seite, und der Auftrag nannte
+    sie in einer: Der Abgleich fand sie nicht, und die Runde danach strich die Umbrüche."""
+    raus = list(ketten)
+    for k in ketten:
+        if _MARKE.search(k):
+            raus += [t for t in map(unescape, _MARKE.split(_IN_DER_ZEILE.sub("", _UMBRUCH.sub(" ", k)))) if t.strip()]
+    return raus
+
+
 def fehlende(stuecke, codes, sprache="python"):
     """Die Stücke aus wortlaut, die in keiner Vorlage stehen (K32): codes ist je Stufe der Code ihrer Vorlage. Ein
     Stück steht da, wenn es Teil einer Zeichenkette aus _zeichenketten ist; ein zitat vergleicht mit Leerraum zu einem
     Leerzeichen auf beiden Seiten, eine zeile Zeichen für Zeichen. Ein zitat mit Platzhaltern steht seit Welle S72
     (Kit-BL-572) auch da, wenn sein Muster (mit_platz) Teil eines Musters des Codes ist (muster): jeder Platzhalter
-    für einen Wert. Liste (art, stueck, i) in der Folge von stuecke: i ist die Stufe ab 0, deren Zeichenkette dem
+    für einen Wert. Aus HTML zählt für ein zitat auch, was der Mensch dort liest (gelesen). Liste (art, stueck, i) in der Folge von stuecke: i ist die Stufe ab 0, deren Zeichenkette dem
     Stück am ähnlichsten ist (_aehnlich), bei Gleichstand die erste."""
     roh = [_zeichenketten(c, sprache) for c in codes]
-    platt = [[" ".join(k.split()) for k in liste] for liste in roh]
+    platt = [[" ".join(k.split()) for k in gelesen(liste)] for liste in roh]
     werte_muster = None
     fehlt = []
     for art, stueck in stuecke:
@@ -536,7 +562,8 @@ def fehlende(stuecke, codes, sprache="python"):
         if any(stueck in k for liste in ketten for k in liste):
             continue
         if art == "zitat" and PLATZHALTER.search(stueck):
-            werte_muster = werte_muster if werte_muster is not None else [m for c in codes for m in muster(c, sprache)]
+            werte_muster = werte_muster if werte_muster is not None else [
+                " ".join(m.split()) for m in gelesen([m for c in codes for m in muster(c, sprache)])]
             if any(mit_platz(stueck) in m for m in werte_muster):
                 continue
         werte = [max((_aehnlich(stueck, k) for k in liste), default=0.0) for liste in ketten]
@@ -549,11 +576,11 @@ NAECHSTE_ZEICHEN = 200
 
 def naechste(stueck, code, sprache="python"):
     """Die Zeichenkette aus dem Code einer Vorlage, die stueck am nächsten kommt (K34, Entscheid des Owners): unter den
-    Zeichenketten aus _zeichenketten, Leerraum zu einem Leerzeichen, die mit dem größten Wert nach _aehnlich, bei
+    Zeichenketten aus _zeichenketten (gelesen), Leerraum zu einem Leerzeichen, die mit dem größten Wert nach _aehnlich, bei
     Gleichstand die erste. Ist sie länger als NAECHSTE_ZEICHEN, nur ihr Ausschnitt mit NAECHSTE_ZEICHEN Zeichen um
     den längsten gemeinsamen Teil, ohne Groß- und Kleinschreibung wie bei _aehnlich. None, wenn der Code keine
     Zeichenkette hat, auch wenn er kein Python ist."""
-    ketten = [" ".join(k.split()) for k in _zeichenketten(code, sprache)]
+    ketten = [" ".join(k.split()) for k in gelesen(_zeichenketten(code, sprache))]
     if not ketten:
         return None
     werte = [_aehnlich(stueck, k) for k in ketten]

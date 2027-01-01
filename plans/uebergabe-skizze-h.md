@@ -1761,17 +1761,32 @@ Läufe mit dem Hausmodell, je an einer Kopie von `Feld Q`:
 | derselbe, mit dem Update des Kits und der ganzen Sequenz | | Update Exit 0 in 173 s; Bau, volle Suite, Harry und Marv in 4 min 30 s, kein Fund, Exit 46 (die Fragen zum Abschluss) |
 
 Offen notiert: Die Probe merkt nicht, wenn sich das Menü am Handy nicht zuklappen lässt (`BL-795`); angepasste Tests lassen
-Alt und Neu gelten (`BL-796`). Dass der Browser erst nach Strg+F5 die neue Seite zeigte, gehört zu `BL-778`. Warum der
-Berater den Lauf der Kaskade zuerst nicht anbot, ist nicht untersucht.
+Alt und Neu gelten (`BL-796`, behoben in S128). Dass der Browser erst nach Strg+F5 die neue Seite zeigte, gehört zu
+`BL-778`. Warum der Berater den Lauf der Kaskade zuerst nicht anbot, ist nicht untersucht.
+
+### S128: erst das Neue, dann das Alte weg (2027-01-01)
+
+`BL-796`, `BL-798` und `BL-799`, im Archiv. Seit 12:31 ist `Feld Q` auf S127, freigegeben mit „1j 2j“ und „Berater ist jetzt
+angehalten“; Kaskade 5 hatte der Owner davor mit dem Berater zu Ende gebracht. Der Plan von Kaskade 6 hielt um 12:15 nach
+drei Versuchen an, den zweiten brach der Owner um 12:24 ab, und S127 half da nicht: Zwei Abschnitte der Startseite ziehen auf
+eigene Seiten um, und der Plan nahm sie zuerst weg. Behoben nach der Regel vom 2026-12-12, das Update erst nach Freigabe.
+Alle Läufe mit dem Hausmodell, an Kopien des Projekts auf S127:
+
+| | Bis S127 | Mit S128 |
+|---|---|---|
+| der Entwurf von 12:05 | drei Versuche am ersten alten Test, Exit 6 nach zehn Minuten | alle sechs alten Tests angepasst, jeder beim ersten Versuch |
+| der Entwurf von 12:16 | vom Owner abgebrochen | alle sechs beim ersten Versuch, zusammen 96 s |
+| Kaskade 6 von vorn, zweimal, mit dem Update des Kits | | Plan Exit 0 in 449 und 465 s; vier Stufen, jede im ersten Versuch; mit voller Suite, Harry und Marv 5 min 41 s und 5 min 4 s, kein Fund, danach die Fragen zum Abschluss |
+| die Anschrift auf der neuen Seite | das Modell behielt ihre Umbrüche, der Abgleich strich sie | drei Zeilen, wie vorher |
+
+Den dritten Fehler fand erst die ganze Kaskade: Im ersten Durchlauf war alles grün, und die Anschrift stand trotzdem in
+einer Zeile. Beim Ansehen der Seiten fiel noch etwas auf, das der Auftrag so will und der Owner entscheidet: Steht eine
+Karte allein in einem Raster mit zwei Spalten, füllt sie am PC nur die linke Hälfte.
 
 ### Als Nächstes
 
-1. `Feld Q` ist seit 2027-01-01, 12:31, auf S127 (Exit 0 in 170 s, nur Dateien des Kits). Kaskade 5 hatte der Owner davor
-   mit dem Berater zu Ende gebracht. **Der Plan von Kaskade 6 hält an**, um 12:15 nach drei Versuchen, um 12:24 brach der
-   Owner den zweiten ab; S127 hilft da nicht: Zwei Abschnitte der Startseite ziehen auf eigene Seiten um. Der Schnitt
-   nimmt sie in Stufe 1 weg und legt die neuen Seiten erst in Stufe 2 und 3 an. Dazwischen stehen ihre Texte nirgends,
-   und den alten Test, der sie verlangt, kann niemand passend umschreiben. Im Kit zu beheben: erst das Neue, dann das
-   Alte weg.
+1. `Feld Q`: das Update auf S128 auf ein Wort des Owners. Danach plant er Kaskade 6 selbst mit dem Berater; ihr Auftrag steht
+   und ist committet.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).

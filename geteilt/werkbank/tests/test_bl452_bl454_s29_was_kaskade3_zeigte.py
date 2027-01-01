@@ -165,12 +165,12 @@ def test_ein_vorhandener_test_den_der_auftrag_nennt_passt_plan_an(git_repo, mode
     assert (git_repo / "tests/test_text.py").read_text(encoding="utf-8") == TEST_ALT  # das Repo bleibt
 
 
-def test_eine_fassung_die_vor_der_stufe_rot_ist_gilt_nicht(git_repo, modell, tmp_path):
+def test_eine_fassung_die_nach_der_stufe_rot_ist_gilt_nicht(git_repo, modell, tmp_path):
+    """Bis Welle S127 galt auch eine nicht, die es vor der Stufe ist (Kit-BL-796)."""
     a, s = _bestand(git_repo)
-    nur_neu = TEST_ALT.replace("== 'alt'", "== 'neu'")
-    modell.antworten = [f"{Z}python\n{nur_neu}{Z}\n"] * 3
+    modell.antworten = [f"{Z}python\n{TEST_ALT}{Z}\n"] * 3
     code, satz = planer.bestand_pruefen(git_repo, a, "http://x", tmp_path / "notizen", [s], [VORLAGE], s, {})
-    assert code == 6 and "nicht angepasst" in satz and "vor der Stufe rot" in satz, satz
+    assert code == 6 and "nicht angepasst" in satz and "gegen die Vorlage der Stufe weiter rot" in satz, satz
 
 
 def test_ein_vorhandener_test_den_der_auftrag_nicht_nennt_haelt_plan_an(git_repo, modell, tmp_path):

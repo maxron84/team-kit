@@ -85,6 +85,9 @@ REGELN_BRUECKE = ("- Der Code ist JavaScript unter src/, in Ordnern: die Logik i
                   "(nicht hidden), lauf.titel, was im Reiter steht, und lauf.laedt nennt den Stil und die Module, die die "
                   "Seite einbindet, etwa [\"stil/style.css\", \"main.js\"]. Nie mit einem Weg wie "
                   "lauf.dom[\"kinder\"][0][\"kinder\"][2].\n"
+                  # Welle S128 (Kit-BL-796): Mit lauf.finde(…) is None war der Test rot, und eine Runde ging dafür hin
+                  "- Dass etwas nicht auf der Seite steht, prüft er mit lauf.alle(\"#weg\") == []; lauf.finde und "
+                  "lauf.text machen den Test dann rot.\n"
                   # Welle S121 (Kit-BL-772): Im Feld fand der Test html und die Skripte nicht; zwei Stufen, 448 Sekunden
                   "- Auch was um den body herum steht, findet er so: lauf.finde(\"html\")[\"daten\"], "
                   "lauf.alle(\"script\"). Fragt der Code matchMedia, sagt der Test in im_dom und im_seite, was gilt: "

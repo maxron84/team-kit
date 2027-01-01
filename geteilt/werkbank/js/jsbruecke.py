@@ -303,7 +303,9 @@ class Lauf:
             return treffer[0]
         da = [f"{k['tag']}{'#' * bool(k['id'])}{k['id']}{''.join(f'.{x}' for x in k['klasse'].split())}"
               for k, _ in _wege([self.dom])]
-        raise AssertionError(f"kein Element zu {wahl} auf der Seite; dort steht: {', '.join(da[:40])}")
+        # Welle S128 (Kit-BL-796): Dass etwas weg ist, prüfte das Modell mit finde(…) is None, und hier ist es dann rot
+        raise AssertionError(f"kein Element zu {wahl} auf der Seite; dort steht: {', '.join(da[:40])}. Soll es fehlen, "
+                             f"heißt die Prüfung: assert lauf.alle({str(wahl)!r}) == []")
 
     def text(self, wahl):
         """Was der Mensch im ersten Element zum Selektor liest, samt dem Text seiner Kinder, Leerraum als ein

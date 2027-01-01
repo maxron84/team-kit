@@ -194,7 +194,8 @@ def test_der_neue_aufruf_gilt_nur_nach_der_stufe(git_repo, modell, tmp_path):  #
     assert "vorher: gruss(name)\ndanach: gruss(anrede, name)\n" in modell.anfragen[0]
 
 
-def test_ein_anderer_fall_gilt_weiter_vor_und_nach_der_stufe(git_repo, modell, tmp_path):  # noqa: F811
+def test_auch_ein_anderer_fall_gilt_nur_nach_der_stufe(git_repo, modell, tmp_path):  # noqa: F811
+    """Bis Welle S127 musste er vor und nach ihr gelten (Kit-BL-796)."""
     neu = TEST.replace("text.gruss('Eva')", "text.gruss('Hallo', 'Eva')").replace("rest() == 1", "rest() == 2")
-    code, satz = _pruefe(git_repo, modell, tmp_path, NEU + "\n\ndef rest():\n    return 2\n", *[neu] * 3)
-    assert code == 6 and "vor der Stufe rot" in satz, satz
+    code, satz = _pruefe(git_repo, modell, tmp_path, NEU + "\n\ndef rest():\n    return 2\n", neu)
+    assert code == 0 and len(modell.anfragen) == 1, satz

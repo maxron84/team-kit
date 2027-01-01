@@ -2077,6 +2077,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Zieht etwas auf eine eigene Seite um, hält der Plan daran nicht mehr an** (`BL-798`, `BL-796`; Skizze H, Welle
+  S128). Das Kit legt erst die neuen Seiten an und nimmt dann von der alten weg, was dort nicht mehr steht. Vorher stand
+  es dazwischen nirgends, und der Plan gab nach zehn Minuten auf. Ein alter Test, den das Kit anpasst, verlangt jetzt nur
+  noch das Neue; bisher ließ er oft beides gelten. Macht eine Stufe mehrere alte Tests rot, passt das Modell sie zugleich
+  an.
+- **Zieht ein Text mit Umbrüchen um, etwa eine Anschrift, behält er sie** (`BL-799`; Skizze H, Welle S128). Der Auftrag
+  nennt so einen Text in einer Zeile, und beim Planen ließ das Kit ihn darum auch auf der Seite in eine Zeile schreiben.
+  Jetzt vergleicht es, was du auf der Seite liest. Das spart auch Zeit: Das Modell schreibt nicht mehr um, was schon
+  stimmt.
 - **Ändert eine Kaskade das Aussehen, hält ein alter Test, der das alte verlangt, sie nicht mehr auf** (`BL-792` bis
   `BL-794`; Skizze H, Welle S127). Der Plan sieht jetzt auch die Tests, die nur den Stil lesen. Steht so ein Test erst beim
   Bau im Weg und nennt ihn der Auftrag, passt das Kit ihn selbst an, auch wenn schon Stufen gebaut sind; sonst fragt der

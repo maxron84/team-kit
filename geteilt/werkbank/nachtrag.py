@@ -57,7 +57,8 @@ def genannte(wurzel, auftrag):
         text = datei.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError):
         return {}, []
-    a = {"text": text, "rumpf": text.split("\n---\n", 1)[-1].strip(), "plan": auftrag.plan}
+    a = {"text": text, "rumpf": text.split("\n---\n", 1)[-1].strip(), "plan": auftrag.plan,
+         "sprache": planer.sprache_von(wurzel)}
     da = {x.ziel for x in [*auftrag.abnahme, *auftrag.bestand]}
     ordner = re.escape(kitpfade.testordner())
     namen = dict.fromkeys(re.findall(rf"(?<![\w./-])({ordner}/[\w./-]*?test_[\w-]+\.py)", text))
