@@ -38,6 +38,17 @@ flowchart TD
     style ALLEIN fill:none,stroke:#3b6fb5,stroke-dasharray:6 4
 ```
 
+## Was zwischen Kit und Modell hin und her geht
+
+Das Kit gibt Rolle, Aufgabe und Rechte vor. Das Modell liest, ändert, testet und committet über Claude Code selbst, und
+das Kit prüft danach. **Rot ist jeder Austausch mit dem Modell, blau alles andere; gestrichelt sind Antworten.**
+
+![Ablauf einer Kaskade in vier Spalten: du, Kit, Claude Code, Claude-Modell](wechselwirkung-claude-code.svg)
+
+Die Modelle im Bild sind die Vorgaben des Kits. Scheitert ein Aufruf über das Abo, etwa am Limit, versucht das Kit es
+einmal über die API, falls ein Schlüssel hinterlegt ist. Hilft das nicht, wartet es auf das Ende des Limits oder hält an;
+der Stand bleibt erhalten.
+
 ## Wer ist wer
 
 | Rolle | Was sie tut | Einzeln starten |

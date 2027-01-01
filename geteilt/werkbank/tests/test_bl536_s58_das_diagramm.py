@@ -20,12 +20,17 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
+import bau
+import consultant
 import diagramm
+import einstellungen
 import handabnahme
 import kitpfade
+import planer
 from test_bl487_s43_handabnahme import _kaskade, _schritte
 
 WERKBANK = Path(__file__).resolve().parents[1]
@@ -322,3 +327,37 @@ def test_die_bilder_nennen_nur_was_es_gibt():
     assert {"bau", "harry", "marv", "frank", "frankfix", "axel", "stand", "strom"} <= verben
     for verb in verben:
         assert re.search(rf"^ +{verb}\b", hilfe, re.M), verb
+
+
+@pytest.mark.parametrize("weg", ["claude-code", "local-kit"])
+def test_die_wechselwirkung_stimmt_mit_dem_code(weg):
+    """Kit-BL-797: Was die Bilder an Zahlen, Ports und Modellen nennen, steht so im Code; sonst veralten sie still."""
+    dokument, _ = _bild(f"diagramm-{weg}.md")
+    name = f"wechselwirkung-{weg}.svg"
+    assert f"]({name})" in dokument
+    bild = (DOKU / name).read_text(encoding="utf-8")
+    wurzel = ElementTree.fromstring(bild)
+    assert not re.search(r"(?:href|src)=|url\((?!#)|@import", bild), "nichts von außen, das Bild steht für sich"
+    zeilen = [t.text for t in wurzel.iter("{http://www.w3.org/2000/svg}text")]
+    text, kit = " ".join(zeilen), DOKU.parent
+    if weg == "local-kit":
+        werte = einstellungen.VORGABE
+        gross, turbo = werte["fenster"] // 1024, werte["turbo_fenster"] // 1024
+        soll = [f"je Stufe bis zu {bau.VERSUCHE} Versuche", f"je Frage bis zu {planer.VERSUCHE} Versuche",
+                f"127.0.0.1:{consultant.PORT}", werte["adresse"].removeprefix("http://"), f"Fenster {gross}K",
+                f"Turbo {turbo}K, sonst {gross}K"]
+    else:
+        skripte = {n: (kit / "bash" / n).read_text(encoding="utf-8") for n in
+                   ("lib.sh", "entry/vollautomatik.sh", "entry/frank.sh", "entry/ralph.sh")}
+
+        def vorgabe(skript, variable):
+            return re.search(rf"{variable}:-([a-z0-9]+)", skripte[skript]).group(1)
+
+        assert "<promise>STUFE_${STUFE}_COMPLETE</promise>" in skripte["entry/ralph.sh"]
+        assert (kit / "geteilt" / "prompts" / "rolle-architekt.md").is_file()
+        soll = [f"höchstens {vorgabe('entry/vollautomatik.sh', 'TEAM_MAX_RUNDEN')} Runden",
+                f"nach {vorgabe('entry/frank.sh', 'TEAM_FRANK_MAX_VERSUCHE')} Versuchen an Axel",
+                f"Ralph, Modell: {vorgabe('lib.sh', 'TEAM_MODEL_LOOP').capitalize()}",
+                f"Axel, Modell: {vorgabe('lib.sh', 'TEAM_MODEL_STRONG').capitalize()}", "STUFE_N_COMPLETE",
+                "(rolle-architekt.md)", "./vollautomatik.sh"]
+    assert [s for s in soll if s not in text] == []

@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 2899" width="1060" height="2899" role="img" aria-labelledby="titel text"
+     font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Liberation Sans', Arial, sans-serif">
+<title id="titel">Was zwischen Kit und Modell hin und her geht, im local kit</title>
+<desc id="text">Ablauf einer Kaskade von oben nach unten in vier Spalten: du, Cline, Kit, lokales Modell. Beim Planen, Bauen, Angreifen und Beheben liefert das Modell nur Text; das Kit setzt ihn ein, testet und committet.</desc>
+<style>
+    .bg{fill:#fff} .t,.ph,.wer,.lane,.ft{fill:#10131a} .t,.ft{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round} .tn{stroke:none}
+    .t{font-size:14px} .ph{font-size:18px;font-weight:600} .wer{font-size:14px} .lane{font-size:15px;font-weight:600} .ft{font-size:13.5px;font-style:italic}
+    .band{fill:#e3edf6} .nz{fill:#f1f6fb;stroke:#0b4f8a} .fr{fill:none;stroke:#a9b1bd;stroke-dasharray:5 4} .ll{stroke:#a9b1bd}
+    .pf{stroke-width:1.8} .k{stroke:#0b4f8a} .m{stroke:#c1121f} .rk{stroke-dasharray:7 4} .mk,.ck{fill:#0b4f8a} .mm,.cm{fill:#c1121f}
+    @media (prefers-color-scheme:dark){
+      .bg{fill:#0f1217} .t,.ph,.wer,.lane,.ft{fill:#eceff4} .t,.ft{stroke:#0f1217} .tn{stroke:none}
+      .band{fill:#1a2735} .nz{fill:#16212d;stroke:#7cb8ee} .fr,.ll{stroke:#4a5566}
+      .k{stroke:#7cb8ee} .m{stroke:#ff8087} .mk,.ck{fill:#7cb8ee} .mm,.cm{fill:#ff8087}
+    }
+</style>
+<defs>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" class="mm"/></marker>
+</defs>
+<rect width="1060" height="2899" class="bg"/>
+<rect x="240" y="113" width="808" height="212" rx="6" class="fr"/>
+<rect x="240" y="569" width="808" height="403" rx="6" class="fr"/>
+<rect x="240" y="1279" width="808" height="372" rx="6" class="fr"/>
+<rect x="240" y="1767" width="808" height="255" rx="6" class="fr"/>
+<rect x="240" y="2138" width="808" height="289" rx="6" class="fr"/>
+<line x1="110" y1="62" x2="110" y2="2899" class="ll"/>
+<line x1="390" y1="62" x2="390" y2="2899" class="ll"/>
+<line x1="670" y1="62" x2="670" y2="2899" class="ll"/>
+<line x1="950" y1="62" x2="950" y2="2899" class="ll"/>
+<rect y="0" width="1060" height="62" class="band"/>
+<rect y="493" width="1060" height="62" class="band"/>
+<rect y="1203" width="1060" height="62" class="band"/>
+<rect y="1691" width="1060" height="62" class="band"/>
+<rect y="2062" width="1060" height="62" class="band"/>
+<rect y="2467" width="1060" height="62" class="band"/>
+<!-- 1. Auftrag klären -->
+<text x="16" y="24" class="ph" text-anchor="start">1. Auftrag klären</text>
+<text x="1044" y="24" class="wer" text-anchor="end">Berater, Fenster 72K</text>
+<text x="110" y="50" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="50" class="lane" text-anchor="middle">Cline</text>
+<text x="670" y="50" class="lane ck" text-anchor="middle">Kit (Werkbank)</text>
+<text x="950" y="50" class="lane cm" text-anchor="middle">Lokales Modell</text>
+<line x1="116" y1="101" x2="382" y2="101" class="pf k" marker-end="url(#k)"/>
+<text x="250" y="92" class="t" text-anchor="middle">Wunsch, in deinen Worten</text>
+<line x1="396" y1="185" x2="662" y2="185" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="159" class="t" text-anchor="middle">Anfrage an den Vermittler</text>
+<text x="530" y="176" class="t" text-anchor="middle">(127.0.0.1:1235)</text>
+<line x1="676" y1="239" x2="942" y2="239" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="213" class="t" text-anchor="middle">weitergereicht an LM Studio</text>
+<text x="810" y="230" class="t" text-anchor="middle">(127.0.0.1:1234)</text>
+<line x1="944" y1="276" x2="678" y2="276" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="267" class="t" text-anchor="middle">Antwort oder Werkzeugaufruf</text>
+<line x1="664" y1="313" x2="398" y2="313" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="304" class="t" text-anchor="middle">geprüft durchgereicht</text>
+<text x="252" y="132" class="ft" text-anchor="start">↻ je Nachricht</text>
+<line x1="384" y1="381" x2="118" y2="381" class="pf k rk" marker-end="url(#k)"/>
+<text x="250" y="355" class="t" text-anchor="middle">Fragen mit A, B, C;</text>
+<text x="250" y="372" class="t" text-anchor="middle">fertiger Auftrag</text>
+<line x1="116" y1="418" x2="382" y2="418" class="pf k" marker-end="url(#k)"/>
+<text x="250" y="409" class="t" text-anchor="middle">Freigabe: „ja“</text>
+<line x1="396" y1="455" x2="662" y2="455" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="446" class="t" text-anchor="middle">startet: architekt plan</text>
+<!-- 2. Planen -->
+<text x="16" y="517" class="ph" text-anchor="start">2. Planen</text>
+<text x="1044" y="517" class="wer" text-anchor="end">Architekt, Turbo 44K, sonst 72K</text>
+<text x="110" y="543" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="543" class="lane" text-anchor="middle">Cline</text>
+<text x="670" y="543" class="lane ck" text-anchor="middle">Kit (Werkbank)</text>
+<text x="950" y="543" class="lane cm" text-anchor="middle">Lokales Modell</text>
+<line x1="676" y1="624" x2="942" y2="624" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="615" class="t" text-anchor="middle">Auftrag: in Stufen schneiden</text>
+<line x1="944" y1="661" x2="678" y2="661" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="652" class="t" text-anchor="middle">Stufen</text>
+<line x1="676" y1="698" x2="942" y2="698" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="689" class="t" text-anchor="middle">je Stufe: Code vorschreiben</text>
+<line x1="944" y1="735" x2="678" y2="735" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="726" class="t" text-anchor="middle">Vorlage der Stufe</text>
+<line x1="676" y1="772" x2="942" y2="772" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="763" class="t" text-anchor="middle">Worauf achten die Prüfer?</text>
+<line x1="944" y1="809" x2="678" y2="809" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="800" class="t" text-anchor="middle">Fokus für Harry und Marv</text>
+<line x1="676" y1="863" x2="942" y2="863" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="837" class="t" text-anchor="middle">je Stufe: Abnahmetest schreiben,</text>
+<text x="810" y="854" class="t" text-anchor="middle">betroffene alte Tests anpassen</text>
+<line x1="944" y1="900" x2="678" y2="900" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="891" class="t" text-anchor="middle">Tests</text>
+<rect x="538" y="912" width="264" height="48" rx="4" class="nz"/>
+<text x="670" y="932" class="t tn" text-anchor="middle">prüft: Test rot ohne die Stufe,</text>
+<text x="670" y="949" class="t tn" text-anchor="middle">grün mit ihrer Vorlage</text>
+<text x="252" y="588" class="ft" text-anchor="start">↻ je Frage bis zu 3 Versuche, Fehler gehen mit zurück</text>
+<rect x="538" y="986" width="264" height="31" rx="4" class="nz"/>
+<text x="670" y="1006" class="t tn" text-anchor="middle">schreibt Plan und sequenz.sh</text>
+<line x1="664" y1="1054" x2="398" y2="1054" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="1045" class="t" text-anchor="middle">Plan steht</text>
+<line x1="384" y1="1091" x2="118" y2="1091" class="pf k rk" marker-end="url(#k)"/>
+<text x="250" y="1082" class="t" text-anchor="middle">„Soll ich bauen?“</text>
+<line x1="116" y1="1128" x2="382" y2="1128" class="pf k" marker-end="url(#k)"/>
+<text x="250" y="1119" class="t" text-anchor="middle">Freigabe: A</text>
+<line x1="396" y1="1165" x2="662" y2="1165" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="1156" class="t" text-anchor="middle">startet: sequenz.sh</text>
+<!-- 3. Bauen -->
+<text x="16" y="1227" class="ph" text-anchor="start">3. Bauen</text>
+<text x="1044" y="1227" class="wer" text-anchor="end">Ralph, Turbo 44K, sonst 72K</text>
+<text x="110" y="1253" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="1253" class="lane" text-anchor="middle">Cline</text>
+<text x="670" y="1253" class="lane ck" text-anchor="middle">Kit (Werkbank)</text>
+<text x="950" y="1253" class="lane cm" text-anchor="middle">Lokales Modell</text>
+<rect x="538" y="1309" width="264" height="48" rx="4" class="nz"/>
+<text x="670" y="1329" class="t tn" text-anchor="middle">Testsuite grün?</text>
+<text x="670" y="1346" class="t tn" text-anchor="middle">Abnahmetest rot?</text>
+<line x1="676" y1="1428" x2="942" y2="1428" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1385" class="t" text-anchor="middle">eine Nachricht mit allem:</text>
+<text x="810" y="1402" class="t" text-anchor="middle">Aufgabe, Dateien im Wortlaut,</text>
+<text x="810" y="1419" class="t" text-anchor="middle">roter Test</text>
+<line x1="944" y1="1465" x2="678" y2="1465" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="1456" class="t" text-anchor="middle">nur Text: geänderte Stellen</text>
+<rect x="538" y="1477" width="264" height="65" rx="4" class="nz"/>
+<text x="670" y="1497" class="t tn" text-anchor="middle">setzt sie ein; prüft Syntax,</text>
+<text x="670" y="1514" class="t tn" text-anchor="middle">Code-Qualität, Abnahmetest,</text>
+<text x="670" y="1531" class="t tn" text-anchor="middle">ganze Testsuite</text>
+<line x1="676" y1="1596" x2="942" y2="1596" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1570" class="t" text-anchor="middle">rot: Auftrag noch einmal,</text>
+<text x="810" y="1587" class="t" text-anchor="middle">dazu Antwort und Fehler</text>
+<rect x="538" y="1608" width="264" height="31" rx="4" class="nz"/>
+<text x="670" y="1628" class="t tn" text-anchor="middle">grün: Das Kit committet die Stufe</text>
+<text x="252" y="1298" class="ft" text-anchor="start">↻ je Stufe bis zu 5 Versuche</text>
+<!-- 4. Angreifen -->
+<text x="16" y="1715" class="ph" text-anchor="start">4. Angreifen</text>
+<text x="1044" y="1715" class="wer" text-anchor="end">Harry, dann Marv, Turbo 44K, sonst 72K</text>
+<text x="110" y="1741" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="1741" class="lane" text-anchor="middle">Cline</text>
+<text x="670" y="1741" class="lane ck" text-anchor="middle">Kit (Werkbank)</text>
+<text x="950" y="1741" class="lane cm" text-anchor="middle">Lokales Modell</text>
+<line x1="676" y1="1822" x2="942" y2="1822" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1813" class="t" text-anchor="middle">ein Punkt, Diff und Dateien</text>
+<line x1="944" y1="1859" x2="678" y2="1859" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="1850" class="t" text-anchor="middle">Fund oder „ohne Befund“</text>
+<line x1="676" y1="1913" x2="942" y2="1913" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1887" class="t" text-anchor="middle">Gegenprobe: Stimmt der Fund?</text>
+<text x="810" y="1904" class="t" text-anchor="middle">Dann ein Test dazu</text>
+<line x1="944" y1="1950" x2="678" y2="1950" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="1941" class="t" text-anchor="middle">Urteil, Test</text>
+<rect x="538" y="1962" width="264" height="48" rx="4" class="nz"/>
+<text x="670" y="1982" class="t tn" text-anchor="middle">nur ein roter Test zählt</text>
+<text x="670" y="1999" class="t tn" text-anchor="middle">als Fund; Beutebuch, Commit</text>
+<text x="252" y="1786" class="ft" text-anchor="start">↻ je Punkt aus dem Fokus</text>
+<!-- 5. Beheben -->
+<text x="16" y="2086" class="ph" text-anchor="start">5. Beheben</text>
+<text x="1044" y="2086" class="wer" text-anchor="end">Frank, bei Bedarf Axel, Turbo 44K, sonst 72K</text>
+<text x="110" y="2112" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="2112" class="lane" text-anchor="middle">Cline</text>
+<text x="670" y="2112" class="lane ck" text-anchor="middle">Kit (Werkbank)</text>
+<text x="950" y="2112" class="lane cm" text-anchor="middle">Lokales Modell</text>
+<line x1="676" y1="2210" x2="942" y2="2210" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="2184" class="t" text-anchor="middle">Frank: Fund, Dateien,</text>
+<text x="810" y="2201" class="t" text-anchor="middle">roter Test</text>
+<line x1="944" y1="2247" x2="678" y2="2247" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="2238" class="t" text-anchor="middle">nur Text: der Fix</text>
+<rect x="538" y="2259" width="264" height="48" rx="4" class="nz"/>
+<text x="670" y="2279" class="t tn" text-anchor="middle">prüft wie beim Bauen, committet;</text>
+<text x="670" y="2296" class="t tn" text-anchor="middle">Testsuite rot: Fix zurück</text>
+<line x1="676" y1="2361" x2="942" y2="2361" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="2335" class="t" text-anchor="middle">gescheitert, an Axel: Fund,</text>
+<text x="810" y="2352" class="t" text-anchor="middle">Franks Versuche, Test</text>
+<line x1="944" y1="2415" x2="678" y2="2415" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="2389" class="t" text-anchor="middle">Ursache, Fix-Plan,</text>
+<text x="810" y="2406" class="t" text-anchor="middle">wenn nötig neuer Test</text>
+<text x="252" y="2157" class="ft" text-anchor="start">↻ je Fund</text>
+<!-- 6. Abschließen -->
+<text x="16" y="2491" class="ph" text-anchor="start">6. Abschließen</text>
+<text x="1044" y="2491" class="wer" text-anchor="end">Berater, Fenster 72K</text>
+<text x="110" y="2517" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="2517" class="lane" text-anchor="middle">Cline</text>
+<text x="670" y="2517" class="lane ck" text-anchor="middle">Kit (Werkbank)</text>
+<text x="950" y="2517" class="lane cm" text-anchor="middle">Lokales Modell</text>
+<rect x="538" y="2543" width="264" height="48" rx="4" class="nz"/>
+<text x="670" y="2563" class="t tn" text-anchor="middle">rechnet Stand und Fakten nach,</text>
+<text x="670" y="2580" class="t tn" text-anchor="middle">stellt die Abschlussfragen</text>
+<line x1="664" y1="2628" x2="398" y2="2628" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="2619" class="t" text-anchor="middle">Fragen und Belege</text>
+<line x1="396" y1="2665" x2="662" y2="2665" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="2656" class="t" text-anchor="middle">Antworten (über das Modell)</text>
+<line x1="676" y1="2702" x2="942" y2="2702" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="2693" class="t" text-anchor="middle">Zusammenfassung für Menschen</text>
+<line x1="944" y1="2739" x2="678" y2="2739" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="2730" class="t" text-anchor="middle">Text, vom Kit geprüft</text>
+<rect x="538" y="2751" width="264" height="31" rx="4" class="nz"/>
+<text x="670" y="2771" class="t tn" text-anchor="middle">Abschlussdoc, Kosten: 0 USD</text>
+<line x1="664" y1="2819" x2="118" y2="2819" class="pf k rk" marker-end="url(#k)"/>
+<text x="390" y="2810" class="t" text-anchor="middle">Leitfaden zum Ausprobieren</text>
+<line x1="116" y1="2873" x2="382" y2="2873" class="pf k" marker-end="url(#k)"/>
+<text x="250" y="2847" class="t" text-anchor="middle">A passt, B stimmt nicht,</text>
+<text x="250" y="2864" class="t" text-anchor="middle">C später</text>
+</svg>

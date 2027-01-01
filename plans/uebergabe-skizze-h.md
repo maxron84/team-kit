@@ -1766,8 +1766,12 @@ Berater den Lauf der Kaskade zuerst nicht anbot, ist nicht untersucht.
 
 ### Als Nächstes
 
-1. `Feld Q`: das Update auf S127 auf ein Wort des Owners. Danach fährt der Berater Kaskade 5 zu Ende; seine letzte Frage
-   (A oder B) ist damit hinfällig. Inhalt und Design klärt der Owner selbst mit ihm.
+1. `Feld Q` ist seit 2027-01-01, 12:31, auf S127 (Exit 0 in 170 s, nur Dateien des Kits). Kaskade 5 hatte der Owner davor
+   mit dem Berater zu Ende gebracht. **Der Plan von Kaskade 6 hält an**, um 12:15 nach drei Versuchen, um 12:24 brach der
+   Owner den zweiten ab; S127 hilft da nicht: Zwei Abschnitte der Startseite ziehen auf eigene Seiten um. Der Schnitt
+   nimmt sie in Stufe 1 weg und legt die neuen Seiten erst in Stufe 2 und 3 an. Dazwischen stehen ihre Texte nirgends,
+   und den alten Test, der sie verlangt, kann niemand passend umschreiben. Im Kit zu beheben: erst das Neue, dann das
+   Alte weg.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).

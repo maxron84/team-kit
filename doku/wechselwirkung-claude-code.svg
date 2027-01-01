@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 2323" width="1060" height="2323" role="img" aria-labelledby="titel text"
+     font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Liberation Sans', Arial, sans-serif">
+<title id="titel">Was zwischen Kit und Modell hin und her geht, mit Claude Code</title>
+<desc id="text">Ablauf einer Kaskade von oben nach unten in vier Spalten: du, Kit, Claude Code, Claude-Modell. Das Modell arbeitet über Claude Code selbst im Projekt, das Kit prüft danach.</desc>
+<style>
+    .bg{fill:#fff} .t,.ph,.wer,.lane,.ft{fill:#10131a} .t,.ft{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round} .tn{stroke:none}
+    .t{font-size:14px} .ph{font-size:18px;font-weight:600} .wer{font-size:14px} .lane{font-size:15px;font-weight:600} .ft{font-size:13.5px;font-style:italic}
+    .band{fill:#e3edf6} .nz{fill:#f1f6fb;stroke:#0b4f8a} .fr{fill:none;stroke:#a9b1bd;stroke-dasharray:5 4} .ll{stroke:#a9b1bd}
+    .pf{stroke-width:1.8} .k{stroke:#0b4f8a} .m{stroke:#c1121f} .rk{stroke-dasharray:7 4} .mk,.ck{fill:#0b4f8a} .mm,.cm{fill:#c1121f}
+    @media (prefers-color-scheme:dark){
+      .bg{fill:#0f1217} .t,.ph,.wer,.lane,.ft{fill:#eceff4} .t,.ft{stroke:#0f1217} .tn{stroke:none}
+      .band{fill:#1a2735} .nz{fill:#16212d;stroke:#7cb8ee} .fr,.ll{stroke:#4a5566}
+      .k{stroke:#7cb8ee} .m{stroke:#ff8087} .mk,.ck{fill:#7cb8ee} .mm,.cm{fill:#ff8087}
+    }
+</style>
+<defs>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" class="mm"/></marker>
+</defs>
+<rect width="1060" height="2323" class="bg"/>
+<rect x="240" y="167" width="808" height="104" rx="6" class="fr"/>
+<rect x="250" y="622" width="788" height="181" rx="6" class="fr"/>
+<rect x="240" y="538" width="808" height="393" rx="6" class="fr"/>
+<rect x="240" y="1434" width="808" height="514" rx="6" class="fr"/>
+<line x1="110" y1="62" x2="110" y2="2323" class="ll"/>
+<line x1="390" y1="62" x2="390" y2="2323" class="ll"/>
+<line x1="670" y1="62" x2="670" y2="2323" class="ll"/>
+<line x1="950" y1="62" x2="950" y2="2323" class="ll"/>
+<rect y="0" width="1060" height="62" class="band"/>
+<rect y="462" width="1060" height="62" class="band"/>
+<rect y="1014" width="1060" height="62" class="band"/>
+<rect y="1358" width="1060" height="62" class="band"/>
+<rect y="1988" width="1060" height="62" class="band"/>
+<!-- 1. Planen -->
+<text x="16" y="24" class="ph" text-anchor="start">1. Planen</text>
+<text x="1044" y="24" class="wer" text-anchor="end">Architekt, Modell: Opus</text>
+<text x="110" y="50" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="50" class="lane ck" text-anchor="middle">Kit (Skripte)</text>
+<text x="670" y="50" class="lane" text-anchor="middle">Claude Code</text>
+<text x="950" y="50" class="lane cm" text-anchor="middle">Claude-Modell</text>
+<line x1="116" y1="101" x2="662" y2="101" class="pf k" marker-end="url(#k)"/>
+<text x="390" y="92" class="t" text-anchor="middle">Wunsch, im Gespräch</text>
+<line x1="396" y1="155" x2="662" y2="155" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="129" class="t" text-anchor="middle">Briefing der Rolle</text>
+<text x="530" y="146" class="t" text-anchor="middle">(rolle-architekt.md)</text>
+<line x1="676" y1="222" x2="942" y2="222" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="213" class="t" text-anchor="middle">Gespräch, gelesene Dateien</text>
+<line x1="944" y1="259" x2="678" y2="259" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="250" class="t" text-anchor="middle">Rückfragen, Plan je Stufe</text>
+<text x="252" y="186" class="ft" text-anchor="start">↻ bis der Plan steht</text>
+<line x1="664" y1="310" x2="118" y2="310" class="pf k rk" marker-end="url(#k)"/>
+<text x="390" y="301" class="t" text-anchor="middle">Plan zum Lesen</text>
+<line x1="116" y1="364" x2="382" y2="364" class="pf k" marker-end="url(#k)"/>
+<text x="250" y="338" class="t" text-anchor="middle">Freigabe:</text>
+<text x="250" y="355" class="t" text-anchor="middle">./vollautomatik.sh</text>
+<rect x="258" y="376" width="264" height="48" rx="4" class="nz"/>
+<text x="390" y="396" class="t tn" text-anchor="middle">Startprüfung: Plan im Git,</text>
+<text x="390" y="413" class="t tn" text-anchor="middle">Auftrag für die Prüfer gesetzt</text>
+<!-- 2. Bauen -->
+<text x="16" y="486" class="ph" text-anchor="start">2. Bauen</text>
+<text x="1044" y="486" class="wer" text-anchor="end">Ralph, Modell: Sonnet</text>
+<text x="110" y="512" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="512" class="lane ck" text-anchor="middle">Kit (Skripte)</text>
+<text x="670" y="512" class="lane" text-anchor="middle">Claude Code</text>
+<text x="950" y="512" class="lane cm" text-anchor="middle">Claude-Modell</text>
+<line x1="396" y1="610" x2="662" y2="610" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="584" class="t" text-anchor="middle">claude -p: Briefing, Regeln,</text>
+<text x="530" y="601" class="t" text-anchor="middle">„nur Stufe N aus dem Plan“</text>
+<line x1="676" y1="694" x2="942" y2="694" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="668" class="t" text-anchor="middle">Auftrag, dann das Ergebnis</text>
+<text x="810" y="685" class="t" text-anchor="middle">jedes Werkzeugs</text>
+<line x1="944" y1="748" x2="678" y2="748" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="722" class="t" text-anchor="middle">Werkzeugaufrufe: lesen,</text>
+<text x="810" y="739" class="t" text-anchor="middle">ändern, testen, committen</text>
+<rect x="538" y="760" width="264" height="31" rx="4" class="nz"/>
+<text x="670" y="780" class="t tn" text-anchor="middle">führt sie im Projekt aus</text>
+<text x="262" y="641" class="ft" text-anchor="start">↻ bis das Modell fertig ist</text>
+<line x1="664" y1="859" x2="398" y2="859" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="833" class="t" text-anchor="middle">Ergebnis als JSON: Text, Kosten,</text>
+<text x="530" y="850" class="t" text-anchor="middle">Quittung STUFE_N_COMPLETE</text>
+<rect x="258" y="871" width="264" height="48" rx="4" class="nz"/>
+<text x="390" y="891" class="t tn" text-anchor="middle">prüft Fehler, Kosten, Quittung;</text>
+<text x="390" y="908" class="t tn" text-anchor="middle">dann nächste Stufe, sonst Halt</text>
+<text x="252" y="557" class="ft" text-anchor="start">↻ je Stufe ein neuer Aufruf, ohne Gedächtnis</text>
+<rect x="258" y="945" width="264" height="31" rx="4" class="nz"/>
+<text x="390" y="965" class="t tn" text-anchor="middle">fährt die ganze Testsuite</text>
+<!-- 3. Angreifen -->
+<text x="16" y="1038" class="ph" text-anchor="start">3. Angreifen</text>
+<text x="1044" y="1038" class="wer" text-anchor="end">Harry, dann Marv, Modell: Sonnet</text>
+<text x="110" y="1064" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="1064" class="lane ck" text-anchor="middle">Kit (Skripte)</text>
+<text x="670" y="1064" class="lane" text-anchor="middle">Claude Code</text>
+<text x="950" y="1064" class="lane cm" text-anchor="middle">Claude-Modell</text>
+<line x1="396" y1="1149" x2="662" y2="1149" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="1106" class="t" text-anchor="middle">claude -p: Briefing, Fokus;</text>
+<text x="530" y="1123" class="t" text-anchor="middle">Code nur lesen,</text>
+<text x="530" y="1140" class="t" text-anchor="middle">Tests nur anlegen</text>
+<line x1="676" y1="1186" x2="942" y2="1186" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1177" class="t" text-anchor="middle">Auftrag, gelesener Code</text>
+<line x1="944" y1="1223" x2="678" y2="1223" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="1214" class="t" text-anchor="middle">Funde mit Schritten und Test</text>
+<line x1="664" y1="1260" x2="398" y2="1260" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="1251" class="t" text-anchor="middle">Funde im Beutebuch, Quittung</text>
+<rect x="258" y="1272" width="264" height="48" rx="4" class="nz"/>
+<text x="390" y="1292" class="t tn" text-anchor="middle">nimmt verbotene Änderungen</text>
+<text x="390" y="1309" class="t tn" text-anchor="middle">zurück, committet die Funde</text>
+<!-- 4. Beheben -->
+<text x="16" y="1382" class="ph" text-anchor="start">4. Beheben</text>
+<text x="1044" y="1382" class="wer" text-anchor="end">Frank, Modell: Sonnet; Axel, Modell: Opus</text>
+<text x="110" y="1408" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="1408" class="lane ck" text-anchor="middle">Kit (Skripte)</text>
+<text x="670" y="1408" class="lane" text-anchor="middle">Claude Code</text>
+<text x="950" y="1408" class="lane cm" text-anchor="middle">Claude-Modell</text>
+<line x1="396" y1="1506" x2="662" y2="1506" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="1480" class="t" text-anchor="middle">claude -p an Frank:</text>
+<text x="530" y="1497" class="t" text-anchor="middle">genau ein Fund</text>
+<line x1="676" y1="1543" x2="942" y2="1543" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1534" class="t" text-anchor="middle">Fund, Code, Testergebnisse</text>
+<line x1="944" y1="1597" x2="678" y2="1597" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="1571" class="t" text-anchor="middle">Test scharf stellen, Fix,</text>
+<text x="810" y="1588" class="t" text-anchor="middle">Commit</text>
+<line x1="664" y1="1634" x2="398" y2="1634" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="1625" class="t" text-anchor="middle">Fix und Quittung</text>
+<rect x="258" y="1646" width="264" height="48" rx="4" class="nz"/>
+<text x="390" y="1666" class="t tn" text-anchor="middle">prüft Commit, Status, Fundstelle;</text>
+<text x="390" y="1683" class="t tn" text-anchor="middle">ohne den Fix ist der Test rot?</text>
+<rect x="258" y="1706" width="264" height="48" rx="4" class="nz"/>
+<text x="390" y="1726" class="t tn" text-anchor="middle">gescheitert: alles zurück;</text>
+<text x="390" y="1743" class="t tn" text-anchor="middle">nach 3 Versuchen an Axel</text>
+<line x1="396" y1="1808" x2="662" y2="1808" class="pf k" marker-end="url(#k)"/>
+<text x="530" y="1782" class="t" text-anchor="middle">claude -p an Axel: warum?</text>
+<text x="530" y="1799" class="t" text-anchor="middle">Code nur lesen</text>
+<line x1="676" y1="1845" x2="942" y2="1845" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="1836" class="t" text-anchor="middle">Fund, Code, Franks Versuche</text>
+<line x1="944" y1="1882" x2="678" y2="1882" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="1873" class="t" text-anchor="middle">Ursache und Fix-Plan</text>
+<line x1="664" y1="1936" x2="398" y2="1936" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="1910" class="t" text-anchor="middle">Akte mit Fix-Plan,</text>
+<text x="530" y="1927" class="t" text-anchor="middle">zurück an Frank</text>
+<text x="252" y="1453" class="ft" text-anchor="start">↻ ein Fund je Runde, höchstens 12 Runden</text>
+<!-- 5. Abschließen -->
+<text x="16" y="2012" class="ph" text-anchor="start">5. Abschließen</text>
+<text x="1044" y="2012" class="wer" text-anchor="end">Architekt, Modell: Opus</text>
+<text x="110" y="2038" class="lane" text-anchor="middle">Du</text>
+<text x="390" y="2038" class="lane ck" text-anchor="middle">Kit (Skripte)</text>
+<text x="670" y="2038" class="lane" text-anchor="middle">Claude Code</text>
+<text x="950" y="2038" class="lane cm" text-anchor="middle">Claude-Modell</text>
+<rect x="258" y="2064" width="264" height="31" rx="4" class="nz"/>
+<text x="390" y="2084" class="t tn" text-anchor="middle">fährt die ganze Testsuite</text>
+<line x1="384" y1="2149" x2="118" y2="2149" class="pf k rk" marker-end="url(#k)"/>
+<text x="250" y="2123" class="t" text-anchor="middle">Bericht, Kosten in USD,</text>
+<text x="250" y="2140" class="t" text-anchor="middle">offene Funde</text>
+<line x1="116" y1="2186" x2="662" y2="2186" class="pf k" marker-end="url(#k)"/>
+<text x="390" y="2177" class="t" text-anchor="middle">Abschluss im Gespräch</text>
+<line x1="676" y1="2223" x2="942" y2="2223" class="pf m" marker-end="url(#m)"/>
+<text x="810" y="2214" class="t" text-anchor="middle">Bericht, Protokolle, Code</text>
+<line x1="944" y1="2260" x2="678" y2="2260" class="pf m rk" marker-end="url(#m)"/>
+<text x="810" y="2251" class="t" text-anchor="middle">Abschlussprotokoll</text>
+<line x1="664" y1="2297" x2="398" y2="2297" class="pf k rk" marker-end="url(#k)"/>
+<text x="530" y="2288" class="t" text-anchor="middle">Protokoll; Kosten ins Ledger</text>
+</svg>

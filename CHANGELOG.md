@@ -11,6 +11,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Zwei neue Bilder zeigen, was zwischen Kit und Modell hin und her geht** (`BL-797`), vom Wunsch bis zum Abschluss, eins
+  je Weg. Sie stehen in `doku/diagramm-claude-code.md` und `doku/diagramm-local-kit.md`, unter dem Bild der Rollen.
 - **Das Kit sieht sich deine Seite im echten Browser an, bevor du es tust** (`BL-777`; Skizze H, Welle S122): Es öffnet
   sie in Firefox, ohne Fenster, so breit wie ein Handy, ein Tablet und ein PC, hell und dunkel, und drückt ihre Knöpfe.
   Fehlt am PC das Menü, verdeckt die Leiste das halbe Handy, ist eine Schrift nicht zu lesen oder endet ein Klick im Menü

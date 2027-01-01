@@ -194,7 +194,7 @@ gefahren ist dort nur PowerShell. Was noch zu belegen ist, steht in
 Karten für Deutsch (`BL-468`) und OpenCode statt Cline (`BL-435`) stehen im Backlog.
 
 **Offen sind 31 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (715 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+im [Archiv](plans/backlog-archiv.md) (716 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -602,7 +602,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-796` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-797` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -672,9 +672,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-796`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-797`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (715 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (716 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -692,7 +692,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-796`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und sechs weitere Projekte des
   local kit, zuletzt eines in PowerShell. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-796`; die Mechanik dafür ist der
+  `BL-797`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte
@@ -741,7 +741,7 @@ im Zielprojekt ist `TEAM.md`.
 |---|---|---|
 | **[doku/howto-lokal-mit-cline.md](doku/howto-lokal-mit-cline.md)** | **wer ganz lokal mit Cline arbeitet** | **Schritt für Schritt vom leeren Ordner bis zur fertigen Kaskade: Modell, Cline, der Berater, die Läufe, das Ausprobieren, was hilft, wenn etwas hakt** |
 | **[doku/einrichtung.md](doku/einrichtung.md)** | **wer das Kit für Claude Code auf eine Maschine holt** | **Klonen, Bordmittel, WSL, IDE, Auth, Einbinden, Fehlerbilder, Belegstand** |
-| [doku/diagramm-local-kit.md](doku/diagramm-local-kit.md), [doku/diagramm-claude-code.md](doku/diagramm-claude-code.md) | wer zuerst ein Bild will | Je Weg ein Diagramm: wer was tut, was allein läuft und wo du entscheidest |
+| [doku/diagramm-local-kit.md](doku/diagramm-local-kit.md), [doku/diagramm-claude-code.md](doku/diagramm-claude-code.md) | wer zuerst ein Bild will | Je Weg zwei Bilder: wer was tut, was allein läuft und wo du entscheidest; und was zwischen Kit und Modell hin und her geht |
 | [doku/faq.md](doku/faq.md) | wer beim Aufsetzen oder im Betrieb hängt | CLI nicht gefunden, Exit `42`/`43`, abgewählte Bahn zurückholen, Kosten höher als geschätzt |
 | [doku/anhang-a.md](doku/anhang-a.md) | wer wissen will, *warum* es so gebaut ist | Die Warum-Schicht: Bauentscheide und Feld-Betriebslehren (A.0–A.13) |
 | [doku/laufzeit-belege.md](doku/laufzeit-belege.md) | wer ein Programm baut, das erst im Lauf zeigt, was es tut | Belege aus dem Log statt vom Bildschirm, Proben ohne den Menschen, Vorlage für Handabnahmen (`TEAM_LAUFZEIT_BELEG`) |

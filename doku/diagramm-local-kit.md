@@ -50,6 +50,17 @@ flowchart TD
 In jedem blauen Kasten rechnet dasselbe Modell, in LM Studio auf deiner Grafikkarte. Die Werkbank (`team/werkbank/`)
 gibt ihm eine kleine Aufgabe nach der anderen und prüft jede Antwort; in dein Projekt kommt nur, was die Tests besteht.
 
+## Was zwischen Kit und Modell hin und her geht
+
+Nur der Berater in Cline benutzt Werkzeuge. Beim Planen, Bauen, Angreifen und Beheben schickt das Kit dem Modell alles
+Nötige in einer Nachricht und bekommt nur Text zurück; einsetzen, testen und committen macht das Kit. **Rot ist jeder
+Austausch mit dem Modell, blau alles andere; gestrichelt sind Antworten.**
+
+![Ablauf einer Kaskade in vier Spalten: du, Cline, Kit, lokales Modell](wechselwirkung-local-kit.svg)
+
+Der Berater läuft mit dem großen Fenster (72K). Alles andere geht an die schnellere Turbo-Fassung (44K), solange es
+hineinpasst. Statt LM Studio geht auch vLLM.
+
 ## Wer ist wer
 
 Alle Befehle der Werkbank beginnen mit `python3 team/werkbank/werkbank.py`.
