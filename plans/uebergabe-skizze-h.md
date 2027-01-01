@@ -1793,10 +1793,13 @@ Anfrage einen Hinweis an, wie bei `BL-758` und `BL-775`. Nachgespielt mit dem Ha
 zwanzigmal: Ohne Hinweis nannte es einmal wieder den falschen Befehl und las es viermal ganz; mit Hinweis las es jedes Mal
 alles.
 
+Seit 14:41 ist `Feld Q` auf S129, freigegeben mit „Ja sollst du.“; vorher an einer frischen Kopie geprobt, der Baum danach
+ist derselbe, und die 126 Tests des Projekts sind grün.
+
 ### Als Nächstes
 
-1. `Feld Q`: das Update auf S129 auf ein Wort des Owners. Danach plant er Kaskade 6 selbst mit dem Berater; ihr Auftrag steht
-   und ist committet.
+1. `Feld Q`: Der Owner fährt Kaskade 6 selbst mit dem Berater; ihr Auftrag steht und ist committet. Danach auswerten, was
+   er meldet.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
