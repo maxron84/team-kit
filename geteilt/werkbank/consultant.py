@@ -55,9 +55,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 
+import bildmass
 import cline_hook
 import einstellungen
 import kitpfade
+import kurzfassung
 import lmsteuerung
 import lmzeiten
 import meldung
@@ -386,6 +388,14 @@ SUCHE_UNBEKANNT = ("[Hinweis des Kits] Dein git grep hat {pfade} nicht angesehen
 STAND_GEKUERZT = ("[Hinweis des Kits] Du hast stand gekürzt (Kit-BL-800). Was jetzt kommt, steht an seinem Ende: der "
                   "nächste Schritt, die Frage an den Menschen und sein Befehl. Ruf stand noch einmal auf, ohne head und "
                   "tail, bevor du ihm schreibst.")
+# Welle S131 (Kit-BL-804): An zwei Tagen schrieb der Owner viermal nur „TL;DR“, jedes Mal nach einer Nachricht mit 160 bis
+# 365 Wörtern und einer Frage. Für Fragen galt die Regel im Briefing nicht. Jetzt gilt sie für jede Nachricht, denn
+# „ab 120 Wörtern“ hielt das Modell seltener ein als „jede“. Ab LANG_AB Wörtern holt das Kit eine fehlende nach
+# (kurzfassung.py), und gelingt das nicht, geht dieser Hinweis mit der nächsten Anfrage.
+LANG_AB = 120
+OHNE_TLDR = ("[Hinweis des Kits] Deine letzte Nachricht an den Menschen war lang und hatte kein TL;DR (Kit-BL-804). "
+             "Wiederhole sie nicht und entschuldige dich nicht. Ab jetzt beginnt jede Nachricht an ihn mit **TL;DR** in "
+             "höchstens fünf Zeilen, auch die Frage steht darin; darunter kommt **Ausführlich**.")
 
 
 # Welle S105 (Kit-BL-714): In der Sprachrunde schrieb der Berater dreimal englische Sätze, jedes Mal nach einem
@@ -405,6 +415,18 @@ def ist_englisch(text):
     woerter = re.findall(r"[a-zäöüß']+", satz.lower())
     englisch, deutsch = (sum(w in liste for w in woerter) for liste in (NUR_ENGLISCH, NUR_DEUTSCH))
     return englisch >= 4 and englisch > 2 * deutsch
+
+
+def ohne_tldr(text, nachrichten=()):
+    """Kit-BL-804: ob eine Nachricht an den Menschen über LANG_AB Wörter hat und kein TL;DR. Befehle in Zäunen zählen
+    nicht, und auch keine Zeile, die so in der Ausgabe eines Befehls stand: Vorlagen des Kits gibt er wörtlich weiter."""
+    if re.search(r"TL;? ?DR", text or "", re.I):
+        return False
+    ausgaben = "\n".join(_inhalt(n.get("content")) for n in [n for n in nachrichten or () if isinstance(n, dict)
+                                                             and n.get("role") == "tool"][-6:])
+    eigene = [z for z in re.sub(r"```.*?```", "", text or "", flags=re.S).splitlines()
+              if z.strip() and z.strip() not in ausgaben and json.dumps(z.strip(), ensure_ascii=False)[1:-1] not in ausgaben]
+    return len(" ".join(eigene).split()) > LANG_AB
 
 
 def befehle(lage):
@@ -615,6 +637,12 @@ def hat_bild(nachrichten):
                and isinstance(n.get("content"), list) for teil in n["content"])
 
 
+def _verbindung(ort, frist):
+    """Eine Verbindung zu ort (aus urlsplit), http oder https, mit frist Sekunden Geduld."""
+    art = http.client.HTTPSConnection if ort.scheme == "https" else http.client.HTTPConnection
+    return art(ort.hostname, ort.port or (443 if ort.scheme == "https" else 80), timeout=frist)
+
+
 class _Vermittler(http.server.BaseHTTPRequestHandler):
     """Reicht jede Anfrage an ziel weiter und die Antwort Stück für Stück zurück (K30). Mit datei hält er jede
     Anfrage an .../chat/completions samt Antwort dort fest (eintrag, angehängt). Einen Rumpf in Stücken
@@ -720,6 +748,9 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         # Feld hing der Hinweis darauf an seinem A; der Berater entschuldigte sich und tippte den Lauf selbst
         if ist_englisch(lage["text"]) and not verdichtung(anfrage.get("messages")):
             neu.append(ENGLISCH)
+        if (not lage["aufrufe"] and not verdichtung(anfrage.get("messages"))
+                and ohne_tldr(lage["text"], anfrage.get("messages"))):
+            neu.append(OHNE_TLDR)
         if neu:
             with self.sperre:
                 self.zustand["hinweise"].extend(neu)
@@ -822,6 +853,28 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         except OSError:
             pass
 
+    def _kurze_fassung(self, anfrage, lage, schluss, ort, kopf):
+        """Welle S131 (Kit-BL-804): Ist die Nachricht an den Menschen lang und hat kein TL;DR, fragt der Vermittler das
+        Modell gleich danach und liefert das Ereignis, das es anhängt; sonst und bei jedem Fehler None. Nur lokal: Zu
+        OpenRouter kostete es Geld, dort bleibt der Hinweis OHNE_TLDR an der nächsten Anfrage."""
+        if (self.schluessel or lage["aufrufe"] or verdichtung(anfrage.get("messages"))
+                or not ohne_tldr(lage["text"], anfrage.get("messages"))):
+            return None
+        anfang = time.monotonic()
+        verbindung = _verbindung(ort, kurzfassung.ZEIT_S)
+        try:
+            koerper = json.dumps(kurzfassung.anfrage(anfrage, lage["text"]), ensure_ascii=False).encode("utf-8")
+            verbindung.request("POST", ort.path.rstrip("/") + self.path, body=koerper, headers=kopf)
+            erg = verbindung.getresponse()
+            text = kurzfassung.fassung(erg.read(), lage["text"]) if erg.status == 200 else ""
+        except (OSError, http.client.HTTPException):
+            text = ""
+        finally:
+            verbindung.close()
+        meldung.info("consultant", f"Kurze Fassung (TL;DR) nach {time.monotonic() - anfang:.0f} s "
+                                   f"{'angehängt' if text else 'nicht bekommen'} (Kit-BL-804)")
+        return kurzfassung.angehaengt(schluss, text) if text else None
+
     def _bearbeiten(self):
         """Die Anfrage weiterreichen und die Antwort zurück (der Kern, K31); _weiter ruft ihn."""
         self._gestempelt = True  # Welle S49 (Kit-BL-506): einen Stempel bekommt nur die Antwort auf einen Chat
@@ -875,9 +928,16 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 for n in daten["messages"]:  # Welle S49 (Kit-BL-506): den Zeitstempel sieht nur Cline
                     if isinstance(n, dict) and n.get("role") == "assistant":
                         inhalt, weg = ohne_stempel(n.get("content"))
+                        if kurzfassung.geteilt(_inhalt(inhalt))[1] is not None:  # Welle S131 (Kit-BL-804)
+                            inhalt, weg = kurzfassung.oben(_inhalt(inhalt)), True
                         if weg:
                             n["content"], geaendert = inhalt, True
                 self._gestempelt = verdichtung(daten["messages"]) or not zeit_an()
+                if not self.schluessel:  # Welle S131 (Kit-BL-805): ein Bild des ganzen Bildschirms sprengt die Karte
+                    kleiner, saetze = bildmass.einpassen(daten["messages"], self.zustand.setdefault("bilder", {}))
+                    geaendert = geaendert or kleiner
+                    for satz in saetze:
+                        meldung.info("consultant", satz)
                 if not self.schluessel and self.modell and daten.get("model") != self.modell:
                     daten["model"] = self.modell  # Welle S30: das Modell der Werkbank, was Cline auch schickt
                     geaendert = True
@@ -916,10 +976,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                     koerper = json.dumps(daten, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 anfrage = daten
         ort = urllib.parse.urlsplit(self.ziel)
-        if ort.scheme == "https":
-            verbindung = http.client.HTTPSConnection(ort.hostname, ort.port or 443, timeout=600)
-        else:
-            verbindung = http.client.HTTPConnection(ort.hostname, ort.port or 80, timeout=600)
+        verbindung = _verbindung(ort, 600)
         kopf = {k: v for k, v in self.headers.items() if k.lower() not in self.WEG}
         if self.schluessel or self.anmeldung:
             kopf = {k: v for k, v in kopf.items() if k.lower() != "authorization"}
@@ -963,7 +1020,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 gesammelt.append(roh)
                 self._strom_fehler(f"{name} antwortete mit {erg.status}: {roh[:300].decode('utf-8', 'replace')}")
             elif "text/event-stream" in inhalt_typ:
-                puffer = b""
+                puffer, schluss = b"", []  # schluss: das Ende der Nachricht, solange noch etwas dazu kann (BL-804)
                 while True:
                     stueck = erg.read1(65536)
                     if not stueck:
@@ -974,8 +1031,23 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         idx = puffer.index(b"\n\n")
                         ereignis = puffer[:idx]
                         puffer = puffer[idx + 2:]
-                        self.wfile.write(self._strom_ereignis(ereignis) + b"\n\n")
-                        self.wfile.flush()
+                        teile = kurzfassung.ende(ereignis) if anfrage is not None and not schluss else None
+                        if teile is not None:
+                            ereignis = teile[0]
+                            schluss.append(teile[1])
+                        elif schluss:
+                            schluss.append(ereignis)
+                            continue
+                        if ereignis is not None:
+                            self.wfile.write(self._strom_ereignis(ereignis) + b"\n\n")
+                            self.wfile.flush()
+                if schluss:
+                    kurz = self._kurze_fassung(anfrage, auswertung(b"".join(gesammelt)), schluss[0], ort, kopf)
+                    if kurz:
+                        gesammelt.append(kurz + b"\n\n")
+                        schluss.insert(0, kurz)
+                    self.wfile.write(b"".join(ereignis + b"\n\n" for ereignis in schluss))
+                    self.wfile.flush()
                 if puffer:
                     self.wfile.write(self._strom_ereignis(puffer))
                     self.wfile.flush()
@@ -1334,14 +1406,14 @@ def _schlicht(text):
 def texte_davor(nachrichten, stelle):
     """Welle S91 (Kit-BL-637): was der Berater vor der Eingabe an dieser Stelle schrieb, der letzte Text zuerst, zurück
     bis zur letzten Antwort A, B oder ja des Menschen: Sie beantwortete schon, was vor ihr stand. Dazu zählen Frage
-    und Optionen aus Clines Werkzeug ask_question."""
+    und Optionen aus Clines Werkzeug ask_question, nicht aber die kurze Fassung, die das Kit anhängte (Kit-BL-804)."""
     texte, ende = [], stelle
     while True:
         vorher = letzte_eingabe(nachrichten[:ende])
         for n in reversed(nachrichten[vorher[0] + 1 if vorher else 0:ende]):
             if not isinstance(n, dict) or n.get("role") != "assistant":
                 continue
-            teile = [_inhalt(n.get("content"))]
+            teile = [kurzfassung.geteilt(_inhalt(n.get("content")))[0]]
             for aufruf in n["tool_calls"] if isinstance(n.get("tool_calls"), list) else []:
                 funktion = aufruf.get("function") if isinstance(aufruf, dict) else None
                 if isinstance(funktion, dict) and funktion.get("name") == "ask_question":
@@ -1365,11 +1437,12 @@ def gestellte_frage(texte):
 
 
 def kaskade_der_frage(texte):
-    """Welle S121 (Kit-BL-773): welche Kaskade der Text mit der Frage aus stand zuletzt davor nennt; None ohne eine."""
+    """Welle S121 (Kit-BL-773): welche Kaskade der Text mit der Frage aus stand zuletzt davor nennt; None ohne eine.
+    Steht die Frage zweimal da, oben im TL;DR und unten im Wortlaut, zählt die letzte (Kit-BL-804)."""
     for text in texte:
-        frage = STARTFRAGE.search(_schlicht(text))
-        if frage:
-            nummern = re.findall(r"\bkaskade (\d+)\b", _schlicht(text)[:frage.start()])
+        fragen = list(STARTFRAGE.finditer(_schlicht(text)))
+        if fragen:
+            nummern = re.findall(r"\bkaskade (\d+)\b", _schlicht(text)[:fragen[-1].start()])
             return int(nummern[-1]) if nummern else None
     return None
 

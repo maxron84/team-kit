@@ -1550,3 +1550,9 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 **S129 am 2027-01-01**, auf der Linux-Maschine: Warum der Berater in `Feld Q` den Lauf einer Kaskade nicht anbot: Er hatte `stand` mit `| head -12` gelesen, und die Frage steht am Ende. Kürzt er es wieder, schickt ihn ein Hinweis zurück (`BL-800`).
 
 **S130 am 2027-01-01**, auf der Linux-Maschine: Sieben Karten für die deutsche Sprache (`BL-468`), auf Wunsch des Owners, denn nicht jedes lokale Modell ist darin gut. Gemessen mit dem Hausmodell an erfundenen Texten, je ohne und mit Karte; zwei Regeln, die sich widersprachen, und ein Beispiel, das es abschrieb, fielen erst dabei auf.
+
+**S131 am 2027-01-01**, auf der Linux-Maschine: Fünfzehn Karten nach MDN (`BL-802`), auf Wunsch des Owners, denn im Web
+soll allein der Browser Framework und Engine sein. Was in einer Karte fehlte, fand erst die Messung: Am dunklen Gerät
+tat der erste Klick auf „Hell/Dunkel“ nichts, weil nur das Beispiel nach dem Gerät fragte und keine Regel es sagte. Dazu
+drei Funde: die Lücke unter der Leiste (`BL-803`) und das TL;DR, das vor einer Frage fehlte (`BL-804`), beide aus
+Kaskade 6 von `Feld Q`, und ein Bildschirmfoto in voller Größe, an dem das Modell abbrach (`BL-805`).

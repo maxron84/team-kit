@@ -75,7 +75,8 @@ def test_in_flutter_nur_karten_zu_den_ordnern_der_dateien():
     assert _namen(wissen.zum_fund("flutter", "Löschen ohne Rückfrage", "", "", beide)) == ["dialoge.md"]
 
 
-@pytest.mark.parametrize("sprache", wissen.sprachen())
+# nach den Karten für Texte und für den Browser fragt Frank nie: bau nimmt die Sprache der Datei
+@pytest.mark.parametrize("sprache", [s for s in wissen.sprachen() if s not in (wissen.DEUTSCH, wissen.WEB)])
 def test_jede_sprache_hat_eine_karte_fuer_einen_fehler_ohne_meldung(sprache):
     karten = wissen.zum_fund(sprache, "Ungültige Eingabe endet ohne Meldung", "Realität: Es erscheint keine Meldung.")
     assert len(karten) == 1 and _namen(karten) != ["tests.md"]

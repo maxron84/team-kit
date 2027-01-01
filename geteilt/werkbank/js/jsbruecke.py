@@ -121,7 +121,7 @@ class JsFehler(Exception):
 
 
 _LEER = {"id": str, "klasse": str, "text": str, "daten": dict, "attribute": dict, "kinder": list, "wert": str,
-         "an": bool}
+         "an": bool, "offen": bool}
 
 
 class Knoten(dict):
@@ -178,7 +178,8 @@ def _lage(knoten, i, geschwister, name, angabe):
     gesperrt = "disabled" in knoten["attribute"]
     return {"first-child": i == 0, "last-child": i == len(geschwister) - 1, "checked": knoten["an"],
             "disabled": gesperrt, "enabled": not gesperrt and knoten["tag"] in ("input", "select", "textarea", "button"),
-            "empty": not knoten["kinder"] and not _worte(knoten), "root": knoten["tag"] == "html"}.get(name)
+            "empty": not knoten["kinder"] and not _worte(knoten), "root": knoten["tag"] == "html",
+            "popover-open": knoten["offen"]}.get(name)
 
 
 def _nennt(teil):
@@ -324,12 +325,13 @@ class Lauf:
 
 def versteckt(weg, auch=lambda knoten: False):
     """Ob das Element am Ende des Wegs oder etwas darum herum versteckt ist: mit hidden oder display: none, in einem
-    Dialog, der zu ist, oder in details, die zu sind. auch(knoten) sagt, was sonst noch versteckt."""
+    Dialog oder einem popover, das zu ist, oder in details, die zu sind. auch(knoten) sagt, was sonst noch versteckt."""
     for tief, (alle, i) in enumerate(weg):
         knoten = alle[i]
         eigen, stil = knoten["attribute"], knoten["attribute"].get("style", "")
         if ("hidden" in eigen or re.search(r"(?:^|;)\s*display\s*:\s*none", stil) or knoten["tag"] in ("template", "noscript")
-                or knoten["tag"] == "dialog" and "open" not in eigen or auch(knoten)):
+                or knoten["tag"] == "dialog" and "open" not in eigen or "popover" in eigen and not knoten["offen"]
+                or auch(knoten)):
             return True
         darin = weg[tief + 1:tief + 2]
         if knoten["tag"] == "details" and "open" not in eigen and darin and darin[0][0][darin[0][1]]["tag"] != "summary":

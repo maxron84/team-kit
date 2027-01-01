@@ -2548,14 +2548,16 @@ def anfrage_schnitt(a, wurzel):
 
 def _wissen(a, s):
     """Die Karten zur Stufe s (Welle S9a, Kit-BL-397): wissen.auswahl über den Auftrag und den Schnitt dieser Stufe, je
-    (Karte, Text); ohne Karten der Sprache keine. Fehlen der Stufe Titel, funktionen oder inhalt (so rufen ältere
-    Tests plan_text), gelten sie als leer. PlanFalsch, wenn ein Index nicht passt."""
+    (Karte, Text); ohne Karten der Sprache keine. Bekommt die Stufe eine aus dem Browser (_browser; Welle S131), nimmt die
+    den letzten Platz. Fehlen der Stufe Titel, funktionen oder inhalt (so rufen ältere Tests plan_text), gelten sie als
+    leer. PlanFalsch, wenn ein Index nicht passt."""
     s = {"titel": "", "funktionen": [], "inhalt": "", **s}
     try:
-        return wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]), titel=s["titel"],
-                              datei=s["datei"])
+        karten = wissen.auswahl(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]), titel=s["titel"],
+                                datei=s["datei"])
     except wissen.WissenFalsch as e:
         raise PlanFalsch(f"wissen: {e}") from None
+    return karten[:wissen.HOECHSTENS - len(_browser(a, s))]
 
 
 def _deutsch(a, s):
@@ -2567,6 +2569,17 @@ def _deutsch(a, s):
         return []
     try:
         return wissen.fuer_texte(a.get("text", ""), schnitt_text([s]), s["titel"])
+    except wissen.WissenFalsch as e:
+        raise PlanFalsch(f"wissen: {e}") from None
+
+
+def _browser(a, s):
+    """Was der Browser für die Stufe s schon mitbringt, höchstens eine Karte, als [(Karte, Text)] (Welle S131,
+    Kit-BL-802): wissen.fuer_browser über den Auftrag und den Schnitt dieser Stufe. PlanFalsch, wenn der Index nicht
+    passt."""
+    s = {"titel": "", "funktionen": [], "inhalt": "", **s}
+    try:
+        return wissen.fuer_browser(a.get("sprache", PY).name, a.get("text", ""), schnitt_text([s]), s["titel"], s["datei"])
     except wissen.WissenFalsch as e:
         raise PlanFalsch(f"wissen: {e}") from None
 
@@ -2633,12 +2646,13 @@ def _diese_stufe(s):
 
 
 def anfrage_vorlage(a, wurzel, schnitt, texte, s):
-    """Die Anfrage nach dem Text der Stufe s: VORLAGE, die Karten zur Stufe (_wissen, wissen.abschnitt; Welle S9a), die
-    Karte für ihre deutschen Texte (_deutsch; Welle S130), der Auftrag, der Schnitt, diese Stufe, in Flutter wer das
-    schon nutzt (_nutzer; Welle S93), die Texte der früheren Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei
-    der Stufe, wenn es sie unter wurzel gibt. Vorgabe und Karten nennen die Ordner des Projekts (_mit_ordnern). Passt
-    sie mit den Karten nicht ins Fenster von MODELL, fällt erst die deutsche weg, dann die letzte, dann die nächste,
-    und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt. Was
+    """Die Anfrage nach dem Text der Stufe s: VORLAGE, die Karten zur Stufe (_wissen, wissen.abschnitt; Welle S9a), was der
+    Browser dafür mitbringt (_browser; Welle S131), die Karte für ihre deutschen Texte (_deutsch; Welle S130), der
+    Auftrag, der Schnitt, diese Stufe, in Flutter wer das schon nutzt (_nutzer; Welle S93), die Texte der früheren
+    Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei der Stufe, wenn es sie unter wurzel gibt. Vorgabe und
+    Karten nennen die Ordner des Projekts (_mit_ordnern). Passt sie mit den Karten nicht ins Fenster von MODELL, fällt
+    erst die deutsche weg, dann die aus dem Browser, dann die letzte, dann die nächste, und stderr nennt es. PlanFalsch,
+    wenn sie auch ohne Karten nicht passt. Was
     die Beispiele der Karten einbinden und weder das Projekt noch eine Stufe bis s hat, nennt ein Satz (wissen.fremde;
     Welle S92a, Kit-BL-652)."""
     dateien = list(a["dateien"])
@@ -2652,21 +2666,25 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
             f"\n=== DIESE STUFE ===\n{_diese_stufe(s)}{nutzer}"
             f"\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
             f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien, stand_vor(wurzel, schnitt, texte, s['nr']))}")
-    karten, deutsch = _wissen(a, s), _deutsch(a, s)
-    gewaehlt = len(karten) + len(deutsch)
+    gruppen = [_wissen(a, s), _browser(a, s), _deutsch(a, s)]
+    gewaehlt = sum(map(len, gruppen))
     produkt = Path(wurzel) / kitpfade.produktivcode()
     da = [d for t in schnitt if t["nr"] <= s["nr"] for d in _datei_liste(t)]
     da += [p.name for p in produkt.rglob("*") if p.is_file()]
 
-    def mit(karten, deutsch):
-        wissen_dazu = wissen.abschnitt(karten, sprache.name, praefix, wissen.fremde(karten, da))
-        return vorgabe + _mit_ordnern(wissen_dazu) + wissen.abschnitt_texte(deutsch) + rest
-    while (karten or deutsch) and not bauauftrag.passt(mit(karten, deutsch), MODELL):
-        karten, deutsch = (karten if deutsch else karten[:-1]), []
-    if len(karten) + len(deutsch) < gewaehlt:
-        print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {len(karten) + len(deutsch)} von {gewaehlt} Karten "
-              "des Wissens", file=sys.stderr)
-    return _passt(mit(karten, deutsch), f"Stufe {s['nr']}")
+    def text():
+        karten, browser, deutsch = gruppen
+        return (vorgabe + _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix, wissen.fremde(karten, da))
+                                       + wissen.abschnitt_browser(browser, wissen.fremde(browser, da)))
+                + wissen.abschnitt_texte(deutsch) + rest)
+    while any(gruppen) and not bauauftrag.passt(text(), MODELL):
+        letzte = max(i for i, g in enumerate(gruppen) if g)
+        gruppen[letzte] = gruppen[letzte][:-1]
+    traegt = sum(map(len, gruppen))
+    if traegt < gewaehlt:
+        print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {traegt} von {gewaehlt} Karten des Wissens",
+              file=sys.stderr)
+    return _passt(text(), f"Stufe {s['nr']}")
 
 
 # Welle S87 (Kit-BL-610): In der Probe der Kaskade 2 im ersten Projekt in PHP schrieb das Modell als Modul einer Naht
@@ -3845,12 +3863,14 @@ def entfallen_annahme(entfallen, ungesehen=None):
 
 def _wissen_annahme(a, schnitt):
     """Die Zeile der Annahmen mit den Karten des Wissens je Stufe (Welle S9a), wie _wissen sie wählt; leer, wenn die
-    Sprache keine Karten hat. Dazu eine Zeile mit denen für die deutschen Texte (_deutsch; Welle S130), wenn eine Stufe
-    eine bekommt."""
+    Sprache keine Karten hat. Dazu je eine Zeile mit denen aus dem Browser (_browser; Welle S131) und mit denen für die
+    deutschen Texte (_deutsch; Welle S130), wenn eine Stufe eine bekommt."""
     sprache = a.get("sprache", PY).name
-    deutsch = [f"Stufe {s['nr']}: {Path(k.datei).stem}" for s in schnitt for k, _ in _deutsch(a, s)]
-    dazu = (f"- Dazu für die Texte darin (werkbank.py wissen {wissen.DEUTSCH} <thema>): {'; '.join(deutsch)}.\n"
-            if deutsch else "")
+    dazu = ""
+    for wofuer, ordner, waehle in (("aus dem, was der Browser schon mitbringt", wissen.WEB, _browser),
+                                   ("für die Texte darin", wissen.DEUTSCH, _deutsch)):
+        je = [f"Stufe {s['nr']}: {Path(k.datei).stem}" for s in schnitt for k, _ in waehle(a, s)]
+        dazu += f"- Dazu {wofuer} (werkbank.py wissen {ordner} <thema>): {'; '.join(je)}.\n" if je else ""
     if sprache not in wissen.sprachen():
         return dazu
     je = [f"Stufe {s['nr']}: " + (", ".join(Path(k.datei).stem for k, _ in _wissen(a, s)) or "keine") for s in schnitt]

@@ -764,6 +764,9 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
 - **Der Berater** (Welle S7a): `consultant` lädt das 72k, startet einen
   Vermittler auf `127.0.0.1:1235` und nennt die Einstellungen für Cline (OpenAI
   Compatible); mit `--entfernt` reicht der Vermittler an OpenRouter weiter.
+  Vergisst der Berater bei einer langen Nachricht die kurze Fassung („TL;DR“),
+  holt der Vermittler sie nach, und ein Bild, das nicht auf die Karte passt,
+  macht er vorher kleiner (beides seit Welle S131).
   Einen Käfig bringt das Kit nicht mit: Cline sieht, was dein Editor sieht.
   Ende mit Strg+C. Sein Briefing für Cline legt `install --lokal` nach
   `.clinerules/consultant.md`, wenn es fehlt — danach gehört es dir. Zwei
@@ -790,8 +793,10 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   „Annahmen“; der Testschreiber bekommt immer die Karte zu den Tests. Karten gibt es für Bash, Python, JavaScript,
   PHP, Flutter (Dart) und PowerShell, dazu für die deutsche Sprache (`wissen deutsch`, Welle S130): Texte im Programm
   und auf einer Website, Zahlen, Antworten, Rechtschreibung, Grammatik und Stil. Der Berater liest sie, bevor er Texte
-  in den Auftrag schreibt, und `plan` gibt jeder Stufe, in der jemand etwas liest, eine davon mit. Das Update hält alle
-  Karten aktuell.
+  in den Auftrag schreibt, und `plan` gibt jeder Stufe, in der jemand etwas liest, eine davon mit. Läuft das Programm im
+  Browser, gibt es dazu, was der schon mitbringt (`wissen web`, Welle S131), nach MDN, der Referenz für das Web: Menüs
+  und Dialoge, Formulare, Anordnung, hell und dunkel, Bewegung, Zeichenfläche, Ton und mehr, alles ohne Pakete. Eine
+  Stufe, die davon handelt, bekommt eine davon statt ihrer dritten Karte. Das Update hält alle Karten aktuell.
 - **Die Mindestqualität im Bau** (Welle S9c): Vor den Abnahmetests prüft
   `bau` jede geänderte Datei mit `shellcheck` (Bash) oder `ruff` (Python),
   mit festen Regeln der Werkbank; JavaScript prüft die Werkbank selbst

@@ -14,6 +14,7 @@ from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
+import bildmass
 import einstellungen
 import meldung
 import strom
@@ -113,10 +114,15 @@ def mime_typ(pfad):
 
 
 def bild_teil(pfad):
-    daten = base64.b64encode(Path(pfad).read_bytes()).decode("ascii")
+    """Das Bild als Teil der Nachricht. Ein PNG mit zu vielen Punkten geht kleiner mit, ein anderes lehnt es ab, bevor
+    die Karte daran scheitert (bildmass; Welle S131, Kit-BL-805)."""
+    art, (daten, _, alt) = mime_typ(pfad), bildmass.passend(Path(pfad).read_bytes())
+    if daten is None:
+        raise AntwortUnbrauchbar(f"{Path(pfad).name} hat {alt[0]} × {alt[1]} Punkte, das passt nicht auf die Karte. Mach "
+                                 "ein Bildschirmfoto davon und nimm das (Kit-BL-805)")
     return {
         "type": "image_url",
-        "image_url": {"url": f"data:{mime_typ(pfad)};base64,{daten}"},
+        "image_url": {"url": f"data:{art};base64,{base64.b64encode(daten).decode('ascii')}"},
     }
 
 

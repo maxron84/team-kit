@@ -1821,19 +1821,66 @@ Zwei Fehler der Karten selbst fand erst die Messung: „Jeder Satz sagt etwas Ne
 es wenig zu sagen gab, und das Modell dachte bis an die Grenze; und der Titel „Start – Töpferei“ kam aus dem Beispiel der
 Karte. Was die Karten nicht ändern: Das schließende Anführungszeichen setzt das Modell weiter oft gerade.
 
+### S131: was der Browser schon mitbringt, nach MDN (2027-01-01)
+
+`BL-802` bis `BL-805`, im Archiv. Der Owner gegen 16:05, wörtlich: „Als nächstes brauche ich ein Wissensmodul für MDN,
+als Ergänzung für das Web development, da wir ja nur den Browser als Framework und Engine verwenden wollen.“ Gemessen
+mit dem Hausmodell an einer erfundenen Merkliste: vier Wünsche, je drei Stufen wie im Plan, ohne und mit Karte; danach
+bediente ein Skript jede Fassung in Firefox mit echten Klicks und Tasten, am Handy, am PC, hell und dunkel:
+
+| Wunsch | Ohne Karte, zweimal | Mit Karte |
+|---|---|---|
+| Rückfrage vor dem Löschen | 7 und 7 von 8: Der Fokus steht nicht darin | 8 und 8 |
+| Formular mit Meldung | 7 und 7 von 8: Nach der Meldung steht der Fokus nicht im Titel | 8 und 8 |
+| hell und dunkel, mit Knopf | 6 und 3 von 10 | 7 und 7; nach der Berichtigung der Karte viermal 10 |
+| Menü, am Handy hinter einem Knopf | 8 und 8 von 8 | 8 und 7; nach der Berichtigung der Karte viermal 8 |
+
+Die zwölf Anfragen einer Runde brauchten zusammen 596 s ohne und 545 s mit Karte. Zwei Fehler der Karten selbst fand
+erst die Messung: Das Beispiel zu hell und dunkel fragte das Gerät, die Regel sagte es nicht, und das Modell ließ es
+weg; am dunklen Gerät tat der erste Klick nichts. Und das Menü der Leiste baute es einmal als `<dialog>`, den ein Klick
+daneben nicht schließt; jetzt steht in der Karte, dass es keiner ist.
+
+`BL-803`: Der Blick in den Browser misst jetzt, wie viel unter der Leiste leer bleibt. An den Seiten von `Feld Q` vor,
+mit und nach Kaskade 6 gibt es genau auf den drei beanstandeten einen Fund (161, 158 und 158 Pixel gegen 44 und 41 auf
+dem Handy), an 37 guten Seiten keinen.
+
+`BL-804`: Seit S101 verlangte das Briefing die kurze Fassung nur für Erklärungen; alle vier Mal stand aber eine Frage am
+Ende. Eine andere Regel allein genügte nicht. An fünf Stellen aus den echten Gesprächen noch einmal gefragt, hatten so
+viele der langen Nachrichten ein TL;DR:
+
+| Regel im Briefing | allein | dazu ein Hinweis an der Anfrage |
+|---|---|---|
+| bis S130, nur für Erklärungen | 2 von 5 | |
+| „ab 120 Wörtern, auch mit einer Frage“ | 4 von 11 | 5 von 8 |
+| „jede Nachricht beginnt mit TL;DR“, die von heute | 8 von 11 | 11 von 11 |
+
+Den Rest holt das Kit selbst nach (`kurzfassung.py`): Der Vermittler hält das Ende der Nachricht zurück, fragt dasselbe
+Modell nur nach der kurzen Fassung und hängt sie an. Mit dem Modell des Beraters dauert das 3 bis 7 s. Im ersten Versuch
+waren es 24, denn mit einer anderen Denkstufe ändert sich der Anfang des Prompts, und das Modell liest den ganzen
+Verlauf neu. Ein A des Owners gilt weiter der Frage des Beraters: Was das Kit anhängte, zählt dabei nicht mit.
+
+`BL-805`, gefunden beim Messen für das Zeichenmodell: Ein Bildschirmfoto mit 3840 × 2160 Punkten, so groß ist der
+Bildschirm des Owners, beendete das Modell, und die nächste Frage scheiterte auch. Mit dem Fenster von 72k, das der
+Berater nimmt, genügten dafür schon 2560 × 1440. Der Vermittler macht solche Bilder jetzt kleiner, bevor das Modell sie
+sieht (`bildmass.py`).
+
+Seit 16:53 ist `Feld Q` auf S130, freigegeben mit „Außerdem kannst du das Kit updaten.“; vorher an einer frischen Kopie
+geprobt, der Baum danach ist derselbe.
+
+Die Probe mit dem Zeichenmodell (`BL-801`, „Ja sollst du, A.“) ist gefahren. Der Owner um 17:43, ohne zu wissen, was von
+wem ist: „Mir gefallen Rad 2 und 4, Übersetzerin 2 und 4, ich schätze diese sind beide vom neuen Zeichenmodell.“; gleich
+darauf, als er schon wusste, dass drei der vier es sind: „Übersetzerin 1 und 4“, „Meinte ich, habe mich vertan“. Alle
+vier sind nach einem Entwurf von Ming gebaut. Auf seine Frage, ob alles unter LM Studio oder vLLM laufen kann, und
+„Wahrscheinlich comfyui ?“: Die Antwort steht bei `BL-801`. Sein Nachsatz: „zusätzlich besteht ja noch als Fallback
+immer die Möglichkeit Cline OpenRouter zu nutzen“; nur auf Zuruf, bei `Feld Q` gar nicht.
+
 ### Als Nächstes
 
-Der Owner gegen 16:05, wörtlich: „Ja sollst du, A. Außerdem kannst du das Kit updaten. Als nächstes brauche ich ein
-Wissensmodul für MDN, als Ergänzung für das Web development, da wir ja nur den Browser als Framework und Engine verwenden
-wollen.“
-
-1. `Feld Q` auf S130 heben, wie immer erst an einer Kopie; freigegeben.
-2. Die Probe mit dem Zeichenmodell an einer erfundenen Website (`BL-801`, „A“); danach wählt der Owner, ohne zu wissen, was
-   von wem ist.
-3. Wissen aus MDN (`BL-802`), Welle S131.
-4. Die zwei Funde aus Kaskade 6 (`BL-803`, `BL-804`).
-5. Entwürfe zeigen, bevor gebaut wird (`BL-765`): hängt am Ergebnis von 2.
-6. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+1. `Feld Q` auf S131 heben, auf ein Wort des Owners, wie immer erst an einer Kopie.
+2. Das Zeichenmodell als ersten externen Spezialisten ins Kit (`BL-801`), sobald er gesagt hat, womit: A das kleine
+   Programm der Probe, vom Kit bedient, oder B ComfyUI. Die 28 GB in seinem Ordner bleiben bis dahin.
+3. Entwürfe zeigen, bevor gebaut wird (`BL-765`): macht dann der Spezialist.
+4. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)

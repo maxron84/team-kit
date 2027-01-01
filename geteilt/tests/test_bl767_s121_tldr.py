@@ -31,7 +31,8 @@ def test_die_alten_worte_stehen_in_nichts_was_ein_mensch_liest():
 
 
 @pytest.mark.parametrize("pfad, satz", [
-    ("bootstrap/consultant.md", "zuerst **TL;DR** (höchstens fünf Zeilen), dann **Ausführlich**"),
+    ("bootstrap/consultant.md", "beginnt mit **TL;DR** (höchstens fünf Zeilen, auch die Frage steht darin), darunter "
+                                "kommt **Ausführlich**"),
     ("bootstrap/CLAUDE.md.vorlage", "steht zuerst **TL;DR** (höchstens fünf Zeilen, ohne Fachkürzel), darunter "
                                     "**Ausführlich**"),
     ("doku/howto-lokal-mit-cline.md", "oben „TL;DR“, das Wichtigste in wenigen Zeilen, darunter „Ausführlich“")])

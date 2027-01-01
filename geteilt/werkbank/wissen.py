@@ -25,6 +25,10 @@ Seit Welle S130 (Kit-BL-468) gibt es auch Karten für die deutsche Sprache (DEUT
 Mensch liest. Der Berater schlägt sie nach, bevor er Texte in einen Auftrag schreibt; plan gibt zu einer Stufe, in der
 jemand etwas liest, eine aus TEXTE mit (fuer_texte, abschnitt_texte), zusätzlich zu denen der Programmiersprache.
 
+Seit Welle S131 (Kit-BL-802) gibt es Karten zu dem, was der Browser schon mitbringt (WEB), nach MDN in eigenen Worten: Er
+ist hier Framework und Engine. Der Berater schlägt sie nach, bevor er einen Auftrag schreibt; plan gibt einer Stufe, die
+davon handelt, eine mit (fuer_browser, abschnitt_browser), an der Stelle der dritten Karte der Programmiersprache.
+
 In den Karten steht BEISPIEL_PRAEFIX für das Präfix der Umgebungsvariablen eines Projekts. plan und der Testschreiber
 setzen das des Projekts ein (praefix, Welle S11c): Im zweiten Plan in Bash in `Feld J` hießen sonst alle Variablen
 des Produkts WERKZEUG_…, abgeschrieben aus Karten und Vorgabe.
@@ -73,7 +77,7 @@ class WissenFalsch(Exception):
 # Welle S78c (Kit-BL-585): Im Feld rief der Berater `wissen javascript`, bekam Exit 2 und brauchte 47 s bis zu `js`.
 ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python", "python3": "python",
                 "sh": "bash", "shell": "bash", "dart": "flutter", "powershell": "pwsh", "ps1": "pwsh",
-                "de": "deutsch", "german": "deutsch"}
+                "de": "deutsch", "german": "deutsch", "mdn": "web", "browser": "web", "html": "web", "css": "web"}
 
 # Welle S130 (Kit-BL-468): Der Owner, wörtlich: „Wir benötigen für geteilt/werkbank/wissen einen Abschnitt für die
 # deutsche Sprache, nicht jedes Modell ist gut darin.“ In 2381 Texten des Beraters aus echten Gesprächen schloss fast
@@ -81,6 +85,12 @@ ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python"
 # Eine Stufe bekommt höchstens eine Karte aus TEXTE; die übrigen schlägt der Berater nach.
 DEUTSCH = "deutsch"
 TEXTE = ("programm.md", "website.md", "zahlen.md")
+
+# Welle S131 (Kit-BL-802): Der Owner, wörtlich: „Als nächstes brauche ich ein Wissensmodul für MDN, als Ergänzung für das
+# Web development, da wir ja nur den Browser als Framework und Engine verwenden wollen.“ Je Sprache, welche Dateien im
+# Browser laufen; in PHP ist das nur, was nicht der Server ausführt.
+WEB = "web"
+IM_BROWSER = {"js": r"", "php": r"\.(?:css|js|html)$"}
 
 # Welle S92 (Kit-BL-396): In Flutter sagt der Ordner der Datei, worum es in einer Stufe geht. Stichworte allein füllten
 # den zweiten und dritten Platz oft mit dem, was nur der Auftrag nennt: der Start bekam 3700 Token Karten statt 1200.
@@ -218,6 +228,18 @@ def fuer_texte(auftrag, stufe, titel=""):
     return [(beste, lesen(DEUTSCH, beste))] if beste else []
 
 
+def fuer_browser(sprache, auftrag, stufe, titel="", datei=""):
+    """Die eine Karte aus WEB zu einer Stufe, deren Datei im Browser läuft (IM_BROWSER), als [(Karte, Text)] (Welle S131,
+    Kit-BL-802): die mit den meisten Stichworten im Titel, bei Gleichstand nach Punkten, dann in der Folge des Index.
+    Leer, wenn die Stufe nicht davon handelt: Dafür steht ein Stichwort im Titel oder zwei in der Stufe."""
+    muster = IM_BROWSER.get(sprache)
+    if muster is None or not re.search(muster, datei):
+        return []
+    karten = [k for k in index(WEB) if im_titel(k, titel) or sum(trifft(w, stufe) for w in k.stichworte) > 1]
+    beste = max(karten, key=lambda k: (im_titel(k, titel), punkte(k, auftrag, stufe)), default=None)
+    return [(beste, lesen(WEB, beste))] if beste else []
+
+
 def zum_fehler(sprache, ausgabe):
     """Die Karten, die eine Meldung aus ausgabe zitieren, je (Karte, Text), in der Folge des Index (Welle S93,
     Kit-BL-661): ein englisches Zitat „…“ mit mindestens drei Wörtern, wie Flutter und PHP melden; ein … darin steht
@@ -314,6 +336,20 @@ def abschnitt_texte(karten):
             + "".join(f"\n--- wissen/{DEUTSCH}/{k.datei} ---\n{text.rstrip()}\n" for k, text in karten))
 
 
+def abschnitt_browser(karten, fremd=()):
+    """Der Abschnitt der Anfrage mit der Karte aus fuer_browser: eine Leerzeile, === BROWSER ===, wofür sie gilt, und wie
+    in abschnitt die Dateien, die es nur in ihrem Beispiel gibt (fremd), die Zeile mit ihrer Datei und ihr Text; leer
+    ohne Karte (Welle S131, Kit-BL-802)."""
+    if not karten:
+        return ""
+    nicht = (f" Diese Dateien daraus gibt es hier nicht, binde sie nicht ein: {', '.join(fremd)}." if fremd else "")
+    return ("\n=== BROWSER ===\nWas der Browser dafür schon mitbringt, nach MDN. Nimm es, wo es deine Stufe betrifft, statt "
+            "es selbst zu bauen; was die Karte am DOM ruft, etwa showModal() oder cloneNode(true), geht zusätzlich zu den "
+            "Regeln oben. Sonst gehen die Regeln, der Auftrag und was die Seite schon hat, vor. Die Beispiele stammen aus "
+            f"einem anderen Programm: Nimm ihre Form, nie ihre Namen und Texte.{nicht}\n"
+            + "".join(f"\n--- wissen/{WEB}/{k.datei} ---\n{text.rstrip()}\n" for k, text in karten))
+
+
 def codebloecke(text):
     """Die Codeblöcke eines Markdown-Texts in ihrer Folge, je (Sprache des Zauns, Code)."""
     return [(m.group(2), m.group(3)) for m in _CODE.finditer(text.replace("\r\n", "\n"))]
@@ -372,7 +408,7 @@ def main(werte, wurzel=None):
         da = sprachen()
         if not werte:
             zeilen = ["Wissen je Sprache, ohne Modell — so programmiert das Projekt in der Sprache; deutsch sagt, wie "
-                      "es Texte für Menschen schreibt:"]
+                      "es Texte für Menschen schreibt, web, was der Browser schon mitbringt:"]
             zeilen += [f"  {s:<10} {len(index(s))} Karten" for s in da] or ["  keine Karten"]
             zeilen.append(f"Weiter: {ruf} <sprache> zeigt den Index (je Karte Thema, Stichworte, Datei), "
                           f"{ruf} <sprache> <thema> eine Karte.")

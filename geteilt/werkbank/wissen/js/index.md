@@ -8,7 +8,8 @@ Stichworte, Datei. Nachschlagen heißt: erst diese Tabelle, dann die eine Karte,
 Modell je Stufe bis zu drei Karten, deren Stichworte in der Stufe und im Auftrag stehen, zuerst die mit
 Stichworten im Titel der Stufe; `neu:` trifft den Schnitt einer Stufe. Die Beispiele der Karten gehören zusammen:
 `logik/regeln.js`, `daten/partien.js`, `oberflaeche/ansicht.js`, `oberflaeche/spiel.js`, `main.js`, die Seite, ihr
-Stil `stil/style.css` und die Tests.
+Stil `stil/style.css` und die Tests. Was der Browser schon mitbringt, etwa Dialoge, Formulare, Bewegung, eine
+Zeichenfläche oder Ton, steht in den Karten unter `wissen web`.
 
 | Thema | Stichworte | Datei |
 |---|---|---|

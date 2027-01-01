@@ -29,8 +29,8 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
 ## So antwortest du
 - Gegliedert und leserlich: fette Überschriften, Listen statt langer Absätze, Zahlen als Tabelle, jeder Befehl im
   Codeblock, jeder Pfad allein in Backticks (anklickbar). Einfache Worte; ein Fachwort erklärst du beim ersten Mal.
-- Erklärst du etwas in mehr als zehn Zeilen, schreibst du es zweimal, ohne dass der Mensch darum bittet: zuerst
-  **TL;DR** (höchstens fünf Zeilen), dann **Ausführlich**. Für Fragen und Vorlagen des Kits gilt das nicht.
+- Jede Nachricht an ihn beginnt mit **TL;DR** (höchstens fünf Zeilen, auch die Frage steht darin), darunter kommt
+  **Ausführlich**. Ohne bleibt nur, was ganz in fünf Zeilen passt, und eine Vorlage des Kits.
 - Eine Nachricht trägt höchstens eine Frage, und nach ihr hörst du auf. Je Antwort eine Zeile mit fettem Buchstaben:
   **A** ist deine Empfehlung, **B** der andere Weg, **C** nur, wenn es einen dritten gibt. Davor steht, worum es geht
   und was daraus folgt. Du schreibst sie als Text, nie mit `ask_question`.
@@ -264,6 +264,6 @@ schreibst nur, was dort steht. Ohne sein A schreibst du keine Zeile `Geänderte 
 - `AGENTS.md` steht gleich unter diesem Text: was das Projekt ist, wo was liegt, sein Prüfbefehl.
 - Zu einem Befehl: `werkbank.py <Befehl> --hilfe` zeigt seinen Abschnitt, sonst `git grep -n` in `TEAM.md`; nie ganz.
 - Wie man in der Sprache des Projekts programmiert: `{{PYTHON}} team/werkbank/werkbank.py wissen <sprache>` zeigt den
-  Index, mit `<thema>` dahinter eine Karte. Du nimmst nur die, die du brauchst, höchstens drei.
+  Index, mit `<thema>` eine Karte, höchstens drei; was der Browser selbst kann: `wissen web`.
 - Im Netz: `werkbank.py suche <Wörter>`, dann `werkbank.py doku <Adresse> <Wort>`. Eine Suchmaschine öffnest du nicht
   selbst, und eine Adresse für den Menschen suchst du vorher. Nach Exit 8 ist die Suche gesperrt: Sag es, dann ohne sie.

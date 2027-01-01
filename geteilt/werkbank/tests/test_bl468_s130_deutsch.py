@@ -165,7 +165,7 @@ def test_das_verb_zeigt_eine_karte(name, capsys):
 def test_das_verb_nennt_sie_bei_den_sprachen(capsys):
     assert wissen.main([]) == 0
     aus = capsys.readouterr().out
-    assert re.search(r"(?m)^  deutsch +7 Karten$", aus) and "deutsch sagt, wie es Texte für Menschen schreibt:" in aus
+    assert re.search(r"(?m)^  deutsch +7 Karten$", aus) and "deutsch sagt, wie es Texte für Menschen schreibt" in aus
 
 
 @pytest.mark.skipif(not (KIT / "bootstrap" / "consultant.md").is_file(), reason="consultant.md liegt nur im Kit")

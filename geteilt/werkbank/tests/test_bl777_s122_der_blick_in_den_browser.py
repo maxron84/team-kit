@@ -25,6 +25,11 @@ WELLE S124 (Kit-BL-785)
     background: none, wie ihn die Knöpfe in der Leiste haben. Über dem Text der Seite war er nicht zu lesen, und der
     Blick nannte die Seite gut. Seither rollt er und sieht nach, ob der Text der Seite durch etwas scheint (durch), und
     ob ein Knopf, der erst beim Rollen kommt, am Ende der Seite die letzte Zeile verdeckt (Kit-BL-788).
+
+WELLE S131 (Kit-BL-803)
+    In Kaskade 6 von `Feld Q` blieben am PC unter der Leiste 161 Pixel leer, auf dem Handy 44: main hielt mit padding-top
+    mehr als doppelt so viel frei, wie die Leiste hoch war. Der Owner sah es in der Handabnahme sofort, der Blick nicht
+    (luecke). Ein großer Anfang mit viel Luft ist keine Lücke: Gemessen wird gegen das Handy und gegen den Rest der Seite.
 """
 import http.server
 import json
@@ -143,6 +148,10 @@ def _mit(dateien, kaputt):
 def _eine(stil, rumpf):
     return {"index.html": f"<!doctype html><html lang='de'><head>{b.VIEWPORT}<title>x</title><style>body {{ margin: 0; "
                           f"font-family: sans-serif }} {stil}</style></head><body>{rumpf}</body></html>"}
+
+
+def _stil(alt, neu):
+    return "stil/style.css", alt, neu
 
 
 # --- (1) an guten Seiten schweigt er --------------------------------------------------------------------------------
@@ -282,16 +291,30 @@ GUTE |= {
 }
 
 
+# Welle S131 (Kit-BL-803): Luft unter der Leiste, die gewollt ist
+ANFANG = _stil("main { padding: 16px; }", "main { padding: 16px; } .anfang { padding: 40px 0; } section { padding: 48px 0; }")
+ANFANG_PC = "@media (min-width: 700px) {", "@media (min-width: 1000px) { .anfang { padding: %s 0; } %s }\n@media (min-width: 700px) {"
+MIT_ANFANG = ("index.html", "<h1>Guten Morgen</h1>", '<div class="anfang"><h1>Guten Morgen</h1><p>Seit vier Uhr wach.</p></div>')
+GUTE |= {
+    "Ein großer Anfang mit viel Luft, wie zwischen den Abschnitten": _mit(GUT, [
+        MIT_ANFANG, ANFANG, _stil(ANFANG_PC[0], ANFANG_PC[1] % ("140px", "section { padding: 64px 0; }"))]),
+    "Ein großer Anfang, auf dem Handy auch": _mit(GUT, [MIT_ANFANG, ANFANG, _stil(ANFANG_PC[0], ANFANG_PC[1] % ("130px", ""))]),
+    "Ein Anfang mit eigenem Grund": _mit(GUT, [MIT_ANFANG, ANFANG, _stil(ANFANG_PC[0], ANFANG_PC[1] % (
+        "200px", "main { padding-top: 0; } .anfang { background: #0b5c66; color: #fff; }"))]),
+    "Eine Zeichnung zwischen Leiste und Überschrift": _mit(GUT, [
+        ("index.html", "<h1>Guten Morgen</h1>", '<svg class="bild" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" '
+         'r="4"/></svg><h1>Guten Morgen</h1>'),
+        _stil("main { padding: 16px; }", "main { padding: 16px; } .bild { display: none; }"),
+        _stil(ANFANG_PC[0], "@media (min-width: 1000px) { .bild { display: block; width: 220px; } }\n" + ANFANG_PC[0])]),
+}
+
+
 @pytest.mark.parametrize("name", GUTE)
 def test_an_einer_guten_seite_meldet_er_nichts(sieh, name):
     assert sieh(GUTE[name]) == []
 
 
 # --- (2) jeder Fehler ist genau ein Befund ---------------------------------------------------------------------------
-
-def _stil(alt, neu):
-    return "stil/style.css", alt, neu
-
 
 OHNE_BREITE = _stil("  #links, #links[hidden] { display: flex !important; flex-direction: row; width: auto; }\n",
                     "  #links { flex-direction: row; width: auto; }\n")
@@ -338,6 +361,13 @@ FEHLER = {
              "Handy, dunkel: Die Seite ist dunkel (#1b1b1d), und .leiste bleibt hell (#eeeeee)"),
     "sprung": ([_stil("html { scroll-padding-top: 90px; }\n", "")],
                "Handy: Wer #brote und #kuchen anspringt, sieht den Anfang nicht: „Brote“ liegt dann unter .leiste (60 Pixel"),
+    # wie im Feld: Am PC klebt die Leiste mit fixed, und main hält viel mehr frei, als sie hoch ist
+    "luecke": ([_stil("@media (min-width: 700px) {", "@media (min-width: 1000px) { .leiste { position: fixed; left: 0; right: "
+                      "0; } main { padding-top: 16rem; } }\n@media (min-width: 700px) {")],
+               "PC: Zwischen .leiste (35 Pixel hoch) und „Guten Morgen“ bleiben "),
+    "luecke-doppelt": ([_stil("@media (min-width: 700px) {", "@media (min-width: 1000px) { main { padding-top: 12rem; } }\n"
+                              "@media (min-width: 700px) {")],
+                       "PC: Zwischen .leiste (35 Pixel hoch) und „Guten Morgen“ bleiben "),
     "browser": ([("main.js", "const links",
                   'document.querySelector("h1").insertAdjacentHTML("beforeend", "!").weg();\nconst links')],
                 "Handy: TypeError: "),
@@ -529,6 +559,11 @@ RAT = {
     "sprung": ("index.html: Ein Sprung zu „Brote“ und „Kuchen“ endet unter .leiste",
                ["src/stil/style.css", "src/index.html"], "html { scroll-padding-top: 68px; }",
                [_stil("body { margin: 0;", "html { scroll-padding-top: 68px; }\nbody { margin: 0;")]),
+    "luecke": ("index.html: Am PC klafft unter .leiste eine Lücke", ["src/stil/style.css", "src/index.html"],
+               "bekommt position: sticky (mit top: 0), und dieses padding-top entfällt",
+               [_stil(" .leiste { position: fixed; left: 0; right: 0; } main { padding-top: 16rem; }", "")]),
+    "luecke-doppelt": ("index.html: Am PC klafft unter .leiste eine Lücke", ["src/stil/style.css", "src/index.html"],
+                       "was ihn ein zweites Mal frei hält, entfällt", [_stil(" main { padding-top: 12rem; }", "")]),
     "browser": ("index.html: Der Browser meldet beim Öffnen einen Fehler im Code: TypeError",
                 ["src/main.js", "src/index.html"], "fängt ab, was fehlschlagen darf",
                 [("main.js", '.insertAdjacentHTML("beforeend", "!").weg()', '.insertAdjacentHTML("beforeend", "!")')]),

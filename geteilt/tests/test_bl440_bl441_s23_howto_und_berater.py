@@ -42,14 +42,14 @@ def test_das_briefing_verlangt_gegliederte_antworten():
         assert teil in regel, regel
 
 
-def test_ab_der_schwelle_antwortet_der_berater_zweimal_ohne_auftrag():
-    regel = _regel(_lies(BRIEFING), "- Erklärst du etwas in mehr als zehn Zeilen")
-    assert "ohne dass der Mensch darum bittet" in regel, regel
-    regel = " ".join(regel.split())
+def test_jede_nachricht_beginnt_mit_der_kurzen_fassung():
+    regel = " ".join(_regel(_lies(BRIEFING), "- Jede Nachricht an ihn beginnt mit **TL;DR**").split())
     kurz, lang = (regel.index(t) for t in ("**TL;DR**", "**Ausführlich**"))
     assert kurz < lang, regel
-    # seit Welle S101 (Kit-BL-710) nur noch für Erklärungen: Fragen und Vorlagen des Kits sind schon kurz
-    assert "Für Fragen und Vorlagen des Kits gilt das nicht." in regel, regel
+    # Von Welle S101 (Kit-BL-710) bis S130 nur für Erklärungen. Seit S131 (Kit-BL-804) auch für Fragen: Viermal schrieb
+    # der Owner nur „TL;DR“, jedes Mal nach einer langen Frage. Die Vorlagen des Kits gibt der Berater wörtlich weiter
+    for teil in ("auch die Frage steht darin", "was ganz in fünf Zeilen passt, und eine Vorlage des Kits."):
+        assert teil in regel, regel
 
 
 def test_das_howto_beginnt_mit_der_uebersicht():

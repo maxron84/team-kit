@@ -23,6 +23,7 @@ Jeder Befund ist ein Satz, etwa „Handy, dunkel: „Kontakt“ (#menue a) hat n
     kontrast  Schrift, die sich kaum von ihrem Grund abhebt (unter 3 zu 1)
     hell      Die Seite wird dunkel, und eine Fläche über die ganze Breite bleibt hell
     sprung    Ein Verweis auf der Seite springt an eine Stelle, die danach unter einer Leiste liegt
+    luecke    Am PC bleibt unter der Leiste viel mehr leer als auf dem Handy und als zwischen zwei Abschnitten
 
 Ohne Firefox überspringt braucht_browser den Test. Gemessen wird in browserblick.mjs; was davon ein Befund ist, steht
 hier. Gemeldet wird nur, was sich ohne Geschmack sagen lässt.
@@ -55,8 +56,11 @@ START_S, FRIST_S = 20, 15  # so lange darf der Browser zum Starten brauchen, und
 # Rechners etwas, wirft Firefox eine Verbindung weg, auf der fünf Sekunden nichts lief, und der Auftrag ging ins Leere
 # (Welle S123, Kit-BL-782).
 FRAGE_S = 2
-ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "durch", "quer", "kontrast", "hell", "sprung")
+ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "durch", "quer", "kontrast", "hell", "sprung", "luecke")
 LEISTE, KONTRAST = 0.2, 3
+# Welle S131 (Kit-BL-803): so viele Pixel, so viel mal mehr als auf dem Handy und als zwischen zwei Abschnitten. Im Feld
+# waren es 161 gegen 44 und 88; an 29 guten Seiten sind es höchstens 54, mit großem Anfang 120 gegen 60
+LUECKE, LUECKE_HANDY, LUECKE_SONST = 120, 3, 1.5
 VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">'
 TYPEN = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
@@ -473,7 +477,7 @@ def _fehlt(da, davor):
 def schau(blick, seite, speicher=None):
     """Alle Befunde zu einer Seite: in jeder Breite, hell und, wenn die Seite es kennt, dunkel, beim Laden und nach
     jedem Druck auf einen Knopf, zwei tief. speicher: was die Seite schon gespeichert hat."""
-    s, da, davor, wege = _Sammlung(blick.steht_da(FREMD)), {}, {}, {}
+    s, da, davor, wege, luft = _Sammlung(blick.steht_da(FREMD)), {}, {}, {}, {}
     immer = ("erreichbar", "knoepfe", "quer", "kontraste", "hell")
     for breite in BREITEN:
         da[breite], davor[breite] = {}, {}
@@ -489,8 +493,9 @@ def schau(blick, seite, speicher=None):
                         davor[breite].setdefault((e["art"], e["ziel"]), e)
                 return a
             erst = hin(messen=(*immer, "verdeckt") + ("leiste",) * (breite == HANDY)
-                       + ("spruenge",) * (breite in (HANDY, PC) and schema == "light")
+                       + ("spruenge", "luecke") * (breite in (HANDY, PC) and schema == "light")
                        + ("ende", "durch") * (schema == "light"))
+            luft.setdefault(breite, erst.get("luecke"))
             if not erst["handy"]:
                 s.dazu("klein", Befund("klein", f"Handy: Der Seite fehlt {VIEWPORT}, und ein Handy zeigt sie winzig"))
             schon = {k["wahl"] for k in erst["knoepfe"]}
@@ -519,6 +524,12 @@ def schau(blick, seite, speicher=None):
         satz = (f"{und([BREITEN[b][1] for b in mehr['breiten']])}: {und(namen)} {'ist' if len(namen) == 1 else 'sind'} "
                 f"nicht zu erreichen, in der Breite {BREITEN[wo_da][1]} schon{warum}")
         s.dazu("breite", Befund("breite", satz, breite, wahl=mehr["zu"], name=mehr["namen"][0], mehr=mehr))
+    weit, eng = luft.get(PC), luft.get(HANDY)
+    if (weit and eng and weit["klebt"] and weit["px"] >= LUECKE and weit["px"] >= LUECKE_HANDY * max(eng["px"], 24)
+            and weit["px"] > LUECKE_SONST * weit["abstand"]):
+        satz = (f"PC: Zwischen {weit['wahl']} ({weit['hoch']} Pixel hoch) und „{weit['name']}“ bleiben {weit['px']} Pixel "
+                f"leer, auf dem Handy {eng['px']}")
+        s.dazu("luecke", Befund("luecke", satz, PC, wahl=weit["wahl"], name=weit["name"], mehr=weit | {"handy": eng["px"]}))
     return s.fertig()
 
 

@@ -141,10 +141,12 @@ gibt sie dir mit dem richtigen Namen der Kaskade, in einem Block mit
 Endet der Bau mit **Exit 44**, ist gebaut, aber ein Test ist rot: Berater
 starten, „Weiter mit K<N>, Exit 44.“ Alle Zahlen erklärt `TEAM.md` im Projekt.
 
-**Wie der Berater antwortet.** Ist eine Antwort länger, bekommst du sie
-zweimal: oben „TL;DR“, das Wichtigste in wenigen Zeilen, darunter
-„Ausführlich“, am Ende „Jetzt du:“ mit den Schritten. Lies zuerst die kurze
-Fassung; die lange brauchst du, wenn du nachprüfen willst.
+**Wie der Berater antwortet.** Ist eine Antwort länger, auch eine mit einer
+Frage, bekommst du sie zweimal: oben „TL;DR“, das Wichtigste in wenigen Zeilen,
+darunter „Ausführlich“, am Ende „Jetzt du:“ mit den Schritten. Lies zuerst die
+kurze Fassung; die lange brauchst du, wenn du nachprüfen willst. Vergisst er
+die kurze, holt das Kit sie gleich nach; dann steht ganz unten „TL;DR (vom Kit
+nachgereicht)“.
 
 **Funde, die an dich gehen.** Ist ein Fehler schon durch den Fix eines
 anderen Funds behoben, merkt das Kit es selbst und setzt den Fund auf
@@ -912,7 +914,10 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
      im Ordner Screenshots unter deinen Bildern ab. Im Eingabefeld von Cline
      fügst du es mit Strg+V ein; über das Symbol „Add Files & Images“ geht es
      auch mit der Datei. Das Modell sieht das Bild und sagt dir, was es darauf
-     erkennt; ist etwas nicht sicher zu erkennen, fragt es nach.
+     erkennt; ist etwas nicht sicher zu erkennen, fragt es nach. Ein Bild des
+     ganzen Bildschirms macht das Kit vorher so klein, dass es auf die Karte
+     passt. Bei einem großen Foto, etwa vom Handy, kann es das nicht; dann
+     bittet dich der Berater um ein Bildschirmfoto davon.
 
    In die Datei der Handabnahme schreibt der Berater den Buchstaben und was er
    in deinem Text oder Bild gesehen hat; das Bild selbst steht nicht darin.
@@ -1288,7 +1293,9 @@ WERKBANK_BERATER_DENKSTUFE=low python3 team/werkbank/werkbank.py consultant
 Erlaubt sind `low`, `medium`, `high` und `aus`. Eine `WARNING` kommt bei einer
 leeren Antwort und wenn der Berater in den Produktivcode, die Tests, `team/`,
 `TEAM.md` oder den Notizordner schreibt; dann bekommt er mit der nächsten
-Anfrage einen Hinweis. Schau in Cline nach, was er geändert hat.
+Anfrage einen Hinweis. Schau in Cline nach, was er geändert hat. Steht da
+„Kurze Fassung (TL;DR) … angehängt“, hatte er sie vergessen, und das Kit hat
+sie nachgeholt.
 
 **Den Berater mitten in einer Aufgabe zu OpenRouter wechseln.** Nur wenn du es
 willst, von selbst wechselt nichts. Über OpenRouter läuft dasselbe Modell
@@ -1426,7 +1433,7 @@ Die mit **M** brauchen das Modell, also vorher den Berater beenden.
 | `legacy` | zeigt, was in deinem alten Projekt ist; `legacy holen <Ordner>` holt es her | Abschnitt 5 |
 | `verwerfen <auftrag>` | nimmt einen Auftrag oder Plan zurück, solange keine Stufe gebaut ist | Abschnitt 8 |
 | `frankfix` (**M**) | behebt die Fehler aus `plans/frankfix.md`, ohne Kaskade | Abschnitt 6 |
-| `wissen js` | zeigt die Karten einer Sprache; `wissen deutsch`, wie das Team Texte schreibt | Abschnitt 9 |
+| `wissen js` | zeigt die Karten einer Sprache; `wissen deutsch`, wie das Team Texte schreibt; `wissen web`, was der Browser schon kann | Abschnitt 9 |
 | `probe js` (**M**) | prüft, ob dein Modell eine Sprache trägt | oben |
 | `openrouter` | prüft Schlüssel, Limit und Rest bei OpenRouter | oben |
 | `ordnen --pruefen` | JavaScript: zeigt, wie es `src/` in Ordner sortiert | Abschnitt 9 |
@@ -1758,6 +1765,7 @@ wird nur, was keine Geschmackssache ist:
 | Am Ende der Seite liegt ein Knopf auf der letzten Zeile | index.html: „Impressum“ liegt unter .nach-oben |
 | Beim Rollen scheint der Text der Seite durch das Menü oder einen Knopf | index.html: Der Text der Seite scheint durch „Nach oben“ |
 | Auf dem Handy ist alles winzig | index.html: Auf dem Handy ist die ganze Seite winzig |
+| Am PC beginnt der Inhalt viel zu weit unten | index.html: Am PC klafft unter .leiste eine Lücke |
 
 Fehlt Firefox, prüft das Kit alles andere wie bisher, und in der Zeile der Probe
 steht „nicht im Browser angesehen, Firefox fehlt“.
@@ -1833,6 +1841,17 @@ Werkbank prüft selbst. Selbst lesen kannst du die Karten so:
 ```bash
 python3 team/werkbank/werkbank.py wissen js; echo "Exit $?"
 python3 team/werkbank/werkbank.py wissen js seite; echo "Exit $?"
+```
+
+Der Browser bringt vieles schon mit, was andere mit Paketen bauen: Menüs und
+Dialoge, geprüfte Formulare, hell und dunkel, Bewegung, eine Zeichenfläche für
+Spiele, Ton. Wie das geht, steht in fünfzehn Karten nach MDN, der Referenz für
+das Web. `plan` gibt einer Stufe die passende davon mit, und was in keiner
+steht, liest der Berater auf MDN selbst nach:
+
+```bash
+python3 team/werkbank/werkbank.py wissen web; echo "Exit $?"
+python3 team/werkbank/werkbank.py wissen web spielschleife; echo "Exit $?"
 ```
 
 ### Ein Projekt in PHP mit MariaDB: Seiten auf dem Server

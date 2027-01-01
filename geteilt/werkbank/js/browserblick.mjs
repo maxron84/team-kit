@@ -309,6 +309,46 @@ function messer(w, breite, hoehe) {
     return { anteil: groesste[1] / punkte, wahl: wahl(groesste[0]), name: name(groesste[0]) };
   }
 
+  /** Wie viel unter der Leiste leer bleibt, bis der Mensch etwas sieht (Welle S131, Kit-BL-803): {px, klebt, hoch, wahl,
+   *  name, abstand}. Eine Fläche mit eigenem Grund, ein Bild oder ein Rahmen zählt wie Schrift: Ein großer Anfang ist keine
+   *  Lücke. abstand ist der größte zwischen zwei Abschnitten, denn so luftig ist die Seite sonst. */
+  function luecke() {
+    w.scrollTo(0, 0);
+    const da = d.elementFromPoint(breite / 2, 3);
+    const fest = da && schwebt(da);
+    const leiste = fest || d.querySelector("header, nav");
+    if (!leiste) return null;
+    const { bottom: unten, height: hoch } = leiste.getBoundingClientRect();
+    const seite = [d.documentElement, d.body].map((e) => stil(e).backgroundColor);
+    const schrift = [];
+    const dinge = [];
+    for (const e of d.body.querySelectorAll("*")) {
+      if (leiste.contains(e) || e.contains(leiste) || schwebt(e) || !e.checkVisibility({ visibilityProperty: true,
+        opacityProperty: true })) continue;
+      const r = kasten(e);
+      if (!r) continue;
+      for (const t of e.childNodes) {
+        if (t.nodeType !== 3 || !t.data.trim()) continue;
+        const um = d.createRange();
+        um.selectNodeContents(t);
+        for (const k of um.getClientRects()) if (k.width > 1) schrift.push({ o: k.top, u: k.bottom, e });
+      }
+      const s = stil(e);
+      const gefaerbt = farbe(s.backgroundColor)[3] > 0.05 && !seite.includes(s.backgroundColor);
+      if (gefaerbt || s.backgroundImage !== "none" || parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== "none"
+        || /^(img|svg|canvas|video|iframe|input|select|textarea|hr|object)$/.test(e.localName)) dinge.push(r);
+    }
+    if (dinge.some((r) => r.o < unten + 2 && r.u > unten + 8)) return null;  // gleich darunter beginnt eine Fläche
+    const erst = schrift.filter((t) => t.o >= unten - 2).sort((a, b) => a.o - b.o)[0];
+    if (!erst) return null;
+    const anfang = Math.min(erst.o, ...dinge.filter((r) => r.o >= unten - 2).map((r) => r.o));
+    const koepfe = [...d.querySelectorAll("h1, h2")].map((e) => schrift.find((t) => t.e === e || e.contains(t.e)))
+      .filter((t) => t && t !== erst && t.o > erst.o);
+    const abstaende = koepfe.map((k) => k.o - Math.max(...schrift.filter((t) => t.u <= k.o + 2).map((t) => t.u)));
+    return { px: Math.round(anfang - unten), klebt: fest ? stil(fest).position : "", hoch: Math.ceil(hoch), wahl: wahl(leiste),
+      name: name(erst.e), abstand: Math.round(Math.max(0, ...abstaende)) };
+  }
+
   /** Was am Fenster klebt, nicht zum Element gehört und überall über seinem Kasten liegt; sonst null. */
   function daraufliegt(e, k) {
     let decke = null;
@@ -588,7 +628,7 @@ function messer(w, breite, hoehe) {
     return Object.fromEntries(wahlen.map((x) => [x, d.querySelector(x)]).map(([x, e]) => [x, Boolean(e && zuSehen(e))]));
   }
 
-  return { erreichbar, knoepfe, quer, leiste, verdeckt, ende, spruenge, durch, kontraste, hell, noch };
+  return { erreichbar, knoepfe, quer, leiste, luecke, verdeckt, ende, spruenge, durch, kontraste, hell, noch };
 }
 
 /** Zwei Bilder: Was das Programm nach einem Rollen oder Klick ändert, steht dann da. */

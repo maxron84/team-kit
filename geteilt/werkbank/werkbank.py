@@ -394,12 +394,13 @@ HILFE_ENDE = """Verben:
                                 gleich die naechsten Belege; --antwort kit "keine" fuer die Kit-Meldungen
                                 Exit 2: Aufruf, Plan oder Teil falsch, oder kein Text hinter --antwort
   wissen [<sprache> [<thema>]]  Wissen je Sprache, ohne Modell: so programmiert das Projekt in der Sprache;
-                                deutsch sagt, wie es Texte fuer Menschen schreibt.
+                                deutsch sagt, wie es Texte fuer Menschen schreibt, web, was der Browser
+                                schon mitbringt (nach MDN; Welle S131).
                                 Ohne Angabe die Sprachen mit Karten, mit Sprache ihr Index (je Karte Thema,
                                 Stichworte, Datei), mit Thema die Karte (Datei mit oder ohne .md oder das Thema);
                                 erst der Index, dann eine Karte. plan legt hoechstens drei passende Karten in die
-                                Anfrage nach der Vorlage, dazu eine fuer deutsche Texte, und nennt sie im Plan
-                                unter Annahmen
+                                Anfrage nach der Vorlage, in einer Stufe im Browser eine davon aus web, dazu
+                                eine fuer deutsche Texte, und nennt sie im Plan unter Annahmen
                                 Exit 2: Aufruf falsch, Sprache oder Thema unbekannt (nennt, was es gibt)
                                 Exit 3: ein Index ist nicht in Ordnung
   suche <woerter>               Suche im Netz fuer den Berater, ohne Modell (Welle S68): fragt DuckDuckGo

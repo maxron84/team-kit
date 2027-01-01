@@ -120,6 +120,7 @@ const LAGE = {
   "first-child": (e) => !e.previousElementSibling, "last-child": (e) => !e.nextElementSibling,
   "nth-child": (e, n) => ({ odd: stelle(e) % 2 === 1, even: stelle(e) % 2 === 0 }[n] ?? stelle(e) === Number(n)),
   root: (e) => e.tagName === "HTML", not: (e, wahl) => !e.matches(wahl),
+  "popover-open": (e) => e.offen === true, modal: (e) => e.modal === true && e.open,
 };
 function stelle(e) { return (e.parentNode?.children || []).indexOf(e) + 1; }
 
@@ -524,13 +525,55 @@ class Element {
     for (const e of this.elements) { e.wert = undefined; e.an = undefined; e.wahl = undefined; }
   }
   show() { this.open = true; }
-  showModal() { this.open = true; }
+  // Welle S131 (Kit-BL-802): Ein Dialog nimmt den Fokus und gibt ihn beim Schließen zurück; Esc schließt ihn (esc)
+  showModal() {
+    if (this.open && this.modal) return;
+    this.davor = this.ownerDocument.activeElement;
+    this.modal = true;
+    this.open = true;
+    (this.querySelector("[autofocus]") || this.alle().find((e) => gesperrt(e) === false) || this).focus();
+  }
   close(wert) {
     if (!this.open) return;
     this.open = false;
+    this.modal = false;
     if (wert !== undefined) this.returnValue = wert;
+    const zurueck = this.davor;
+    this.davor = null;
+    if (zurueck && haengt(zurueck)) zurueck.focus();
     this.dispatchEvent(new Ereignis("close", { bubbles: false }));
   }
+  // popover (Welle S131): offen ist, was showPopover oder ein Knopf mit popovertarget öffnete. Ein Popover ohne
+  // "manual" schließt, was sonst noch offen ist, und geht bei einem Klick daneben oder mit Esc wieder zu
+  get popover() {
+    const art = this.getAttribute("popover");
+    return art === null ? null : ["manual", "hint"].includes(art.toLowerCase()) ? art.toLowerCase() : "auto";
+  }
+  set popover(art) { if (art === null) this.removeAttribute("popover"); else this.setAttribute("popover", art); }
+  showPopover() { this.klappe(true); }
+  hidePopover() { this.klappe(false); }
+  togglePopover(soll) {
+    this.klappe(typeof soll === "boolean" ? soll : !this.offen);
+    return this.offen === true;
+  }
+  klappe(auf) {
+    if (this.popover === null) {
+      throw Object.assign(new Error("dem Element fehlt das Attribut popover"), { name: "NotSupportedError" });
+    }
+    if (Boolean(this.offen) === auf) return;
+    const daten = { bubbles: false, oldState: auf ? "closed" : "open", newState: auf ? "open" : "closed" };
+    if (!this.dispatchEvent(new Ereignis("beforetoggle", daten)) && auf) return;
+    if (auf && this.popover === "auto") {
+      for (const e of offenePopover(this.ownerDocument)) if (!e.contains(this)) e.hidePopover();
+    }
+    this.offen = auf;
+    Promise.resolve().then(() => this.dispatchEvent(new Ereignis("toggle", daten)));
+  }
+  get popoverTargetElement() {
+    const id = this.getAttribute("popovertarget");
+    return this.ziel || (id ? this.ownerDocument.getElementById(id) : null);
+  }
+  set popoverTargetElement(e) { this.ziel = e; }
   focus() {
     const vorher = this.ownerDocument.activeElement;
     if (vorher === this || gesperrt(this)) return;
@@ -581,12 +624,25 @@ class Element {
       if (auswahl && !ziel.selected) { auswahl.wahl = ziel; auswahl.geaendert(); }
     } else if (ziel.tagName === "SUMMARY") {
       const mehrdazu = ziel.closest("details");
-      if (mehrdazu) { mehrdazu.toggleAttribute("open"); mehrdazu.dispatchEvent(new Ereignis("toggle", { bubbles: false })); }
+      if (mehrdazu) {
+        // Welle S131 (Kit-BL-802): Von denen mit demselben name ist immer nur eines offen
+        const name = mehrdazu.getAttribute("name");
+        const zu = !mehrdazu.open && name ? ziel.ownerDocument.querySelectorAll("details").filter((e) => e !== mehrdazu
+          && e.open && e.getAttribute("name") === name) : [];
+        for (const e of [mehrdazu, ...zu]) {
+          e.toggleAttribute("open");
+          e.dispatchEvent(new Ereignis("toggle", { bubbles: false }));
+        }
+      }
     } else if (ziel.tagName === "A") {
       if (ziel.target !== "_blank" && !/^(?:mailto|tel|javascript):/.test(ziel.href)) globalThis.location.assign(ziel.href);
     }
     else if (ziel.form && ziel.type === "submit") ziel.form.requestSubmit(ziel);
     else if (ziel.form && ziel.type === "reset") ziel.form.reset();
+    else if (["BUTTON", "INPUT"].includes(ziel.tagName) && ziel.popoverTargetElement?.popover) {
+      const wie = (ziel.getAttribute("popovertargetaction") || "").toLowerCase();
+      ziel.popoverTargetElement.togglePopover({ show: true, hide: false }[wie]);
+    }
   }
   geaendert() { for (const art of ["input", "change"]) this.dispatchEvent(new Ereignis(art)); }
   // Was der Mensch in ein Feld schreibt, auswählt oder ankreuzt
@@ -610,7 +666,7 @@ class Element {
       if (this.tagName === "BUTTON" && (key === "Enter" || key === " ")) this.click();
       else if (key === "Enter" && this.tagName === "INPUT" && this.form) {
         if (knopf) knopf.click(); else this.form.requestSubmit();
-      }
+      } else if (key === "Escape") esc(this.ownerDocument);
     }
     this.dispatchEvent(new Ereignis("keyup", { key, code: key }));
   }
@@ -633,8 +689,9 @@ for (const n of ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "clie
   "clientLeft", "scrollWidth", "scrollHeight"]) {
   Object.defineProperty(Element.prototype, n, { get: () => 0, set(w) { eigen(this, n, w); }, configurable: true });
 }
-for (const n of ["setPointerCapture", "releasePointerCapture", "hasPointerCapture", "showPopover", "hidePopover",
-  "togglePopover", "normalize"]) Element.prototype[n] = () => {};
+for (const n of ["setPointerCapture", "releasePointerCapture", "hasPointerCapture", "normalize"]) {
+  Element.prototype[n] = () => {};
+}
 
 // Welle S124 (Kit-BL-786): Rollen. Bis dahin stand scrollY fest auf 0, und kein Test sah einen Knopf, der erst beim
 // Rollen kommt. Die Seite rollt an html, wie im Browser; nach dem Handgriff meldet ruhe() das Ereignis einmal.
@@ -779,7 +836,7 @@ const ZEILE = new Set(("ADDRESS ARTICLE ASIDE BLOCKQUOTE BR CAPTION DD DETAILS D
   + "FOOTER FORM H1 H2 H3 H4 H5 H6 HEADER HR LEGEND LI MAIN NAV OL OPTION P PRE SECTION SUMMARY TABLE TBODY TD TFOOT TH "
   + "THEAD TR UL").split(" "));
 function versteckt(e) {
-  return e.hidden || e.tagName === "TEMPLATE" || (e.tagName === "DIALOG" && !e.open)
+  return e.hidden || e.tagName === "TEMPLATE" || (e.tagName === "DIALOG" && !e.open) || (e.popover && !e.offen)
     || (e.parentNode?.tagName === "DETAILS" && !e.parentNode.open && e.tagName !== "SUMMARY")
     || /(?:^|;)\s*display\s*:\s*none/.test(e.getAttribute("style") || "");
 }
@@ -802,6 +859,7 @@ function baum(element, ganz = false, allein = false) {  // ganz: Neben Kindern t
   if (Object.keys(attribute).length) knoten.attribute = attribute;
   if (element.kreuzt) { if (element.checked) knoten.an = true; }
   else if (FELDER.includes(element.tagName) && element.value) knoten.wert = element.value;
+  if (element.popover && element.offen) knoten.offen = true;  // Welle S131 (Kit-BL-802)
   if (allein) return knoten;
   if (element.children.length) {
     knoten.kinder = element.children.map((k) => baum(k, ganz));
@@ -867,8 +925,8 @@ class Formulardaten {
 
 // Die Adresszeile: #teil springt auf der Seite, jede andere Adresse steht in der Konsole, denn die Seite bleibt hier
 class Adresse {
-  constructor(anfang) { this.url = new URL(anfang, "http://localhost/"); }
-  assign(ziel) {
+  constructor(anfang) { this.url = new URL(anfang, "http://localhost/"); this.verlauf = null; }
+  assign(ziel, ersetzt = false) {
     const neu = new URL(ziel, this.url), alt = this.url;
     if (/#(?:top)?$/i.test(neu.href) && neu.href.split("#")[0] === alt.href.split("#")[0]) {  // "#" springt nach oben
       rolle(globalThis.document.documentElement, null, 0);
@@ -878,10 +936,11 @@ class Adresse {
       return;
     }
     this.url = neu;
-    const daten = { oldURL: alt.href, newURL: neu.href, bubbles: false };
-    Promise.resolve().then(() => fenster.dispatchEvent(new Ereignis("hashchange", daten)));
+    if (ersetzt) this.verlauf?.replaceState(null);
+    else this.verlauf?.pushState(null);
+    Promise.resolve().then(() => meldeSprung(alt, neu));
   }
-  replace(ziel) { this.assign(ziel); }
+  replace(ziel) { this.assign(ziel, true); }
   reload() { konsole.push("location.reload"); }
   toString() { return this.url.href; }
 }
@@ -890,6 +949,10 @@ for (const n of ["href", "pathname", "search", "hash", "origin", "host", "hostna
     get() { return this.url[n]; },
     set(w) { this.assign(n === "hash" ? `#${String(w).replace(/^#/, "")}` : n === "search" ? `?${String(w).replace(/^\?/, "")}` : w); },
   });
+}
+
+function meldeSprung(alt, neu) {
+  fenster.dispatchEvent(new Ereignis("hashchange", { oldURL: alt.href, newURL: neu.href, bubbles: false }));
 }
 
 class Verlauf {
@@ -905,8 +968,12 @@ class Verlauf {
     const ziel = this.stapel[this.ort + n];
     if (!ziel || !n) return;
     this.ort += n;
+    const alt = this.adresse.url;
     [this.adresse.url] = ziel;
-    Promise.resolve().then(() => fenster.dispatchEvent(new Ereignis("popstate", { state: ziel[1], bubbles: false })));
+    Promise.resolve().then(() => {
+      fenster.dispatchEvent(new Ereignis("popstate", { state: ziel[1], bubbles: false }));
+      if (alt.hash !== ziel[0].hash) meldeSprung(alt, ziel[0]);  // auch Zurück und Vor, wie im Browser (Welle S131)
+    });
   }
   back() { this.go(-1); }
   forward() { this.go(1); }
@@ -981,7 +1048,8 @@ function wieImBrowser(dokument, adresse, titel) {
   welt("ResizeObserver", sieht({ contentRect: { width: 0, height: 0 }, borderBoxSize: [], contentBoxSize: [] }));
   welt("MutationObserver", class { constructor() { nurBrowser.add("MutationObserver"); } observe() {} disconnect() {} takeRecords() { return []; } });
   welt("customElements", { define() { nurBrowser.add("customElements"); }, get() {}, whenDefined: () => new Promise(() => {}) });
-  welt("history", new Verlauf(ort));
+  ort.verlauf = new Verlauf(ort);
+  welt("history", ort.verlauf);
   const nav = { language: "de-DE", languages: ["de-DE", "de"], onLine: true, userAgent: "Bruecke", platform: "Linux",
     maxTouchPoints: 0, hardwareConcurrency: 4, cookieEnabled: true, vibrate: () => true, sendBeacon: () => true,
     clipboard: { writeText: async (t) => { konsole.push(`clipboard: ${t}`); }, readText: async () => "", write: async () => {} },
@@ -1086,6 +1154,37 @@ class Uhr {
   }
 }
 
+function offenePopover(dokument) { return dokument.querySelectorAll("[popover]").filter((e) => e.offen && e.popover === "auto"); }
+
+// Welle S131 (Kit-BL-802): Ein Klick daneben schließt ein Popover, außer auf dem Knopf, der es öffnete: Der klappt es zu
+function daneben(dokument, e) {
+  const knopf = e.closest("[popovertarget]")?.popoverTargetElement;
+  for (const p of offenePopover(dokument)) if (!p.contains(e) && p !== knopf) p.hidePopover();
+}
+
+// Esc schließt, was zuletzt aufging: erst ein Popover, dann den Dialog; an dem kann cancel es verhindern
+function esc(dokument) {
+  const popover = offenePopover(dokument).pop();
+  if (popover) { popover.hidePopover(); return; }
+  const dialog = dokument.querySelectorAll("dialog").filter((e) => e.open && e.modal).pop();
+  if (dialog?.dispatchEvent(new Ereignis("cancel", { bubbles: false }))) dialog.close();
+}
+
+// Lädt ein Modul der Seite. Wartet es ganz oben auf die Uhr (await), und sonst ist nichts mehr zu tun, geht sie weiter;
+// vorher endete Node dann mit Code 13 (Welle S131, Kit-BL-802)
+async function lade(modul, uhr) {
+  const weiter = () => {
+    const t = uhr.naechster(false);
+    if (t) uhr.vor(Math.max(0, t.wann - uhr.jetzt));
+  };
+  process.on("beforeExit", weiter);
+  try {
+    return await import(pathToFileURL(resolve(modul)).href);
+  } finally {
+    process.off("beforeExit", weiter);
+  }
+}
+
 // Ein Ereignis des Tests: [wahl, art] oder [wahl, art, angabe]
 async function handle(dokument, uhr, [wahl, art, angabe]) {
   if (art === "warte") { await uhr.vor(Number(angabe) || 0); return; }
@@ -1110,6 +1209,7 @@ async function handle(dokument, uhr, [wahl, art, angabe]) {
       if (!gesperrt(e)) for (const vor of ["pointerdown", "mousedown"]) e.dispatchEvent(new Ereignis(vor, mehr));
       (e.closest("button, input, select, textarea, [tabindex]") || dokument.body).focus();
       if (!gesperrt(e)) for (const nach of ["pointerup", "mouseup"]) e.dispatchEvent(new Ereignis(nach, mehr));
+      daneben(dokument, e);
       e.click(mehr);
       await ruhe();
     }
@@ -1223,7 +1323,7 @@ async function lauf() {
       for (const kind of auftrag.seite.body || []) {
         dokument.body.append(typeof kind === "string" ? kind : neuesElement(dokument, kind));
       }
-      for (const m of auftrag.seite.module || []) await import(pathToFileURL(resolve(m)).href);
+      for (const m of auftrag.seite.module || []) await lade(m, uhr);
       dokument.dispatchEvent(new Ereignis("DOMContentLoaded"));
       fenster.dispatchEvent(new Ereignis("load"));
       await ruhe();

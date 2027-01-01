@@ -219,7 +219,7 @@ screen.width; screen.orientation;
 Node.TEXT_NODE; document.body.nodeType; document.body.nodeName; document.body.tagName;
 document.body.addEventListener("animationend", () => {}, { once: true });
 document.startViewTransition(() => {});
-a.showPopover();
+a.popover = "auto"; a.showPopover();
 a.checkVisibility();
 a.append(...[1, 2].map((n) => document.createTextNode(String(n))));
 '''

@@ -31,7 +31,8 @@ import jsteile
 import kitpfade
 
 ARTEN = {"browser": "kritisch", "klein": "hoch", "breite": "hoch", "leiste": "hoch", "verdeckt": "hoch", "durch": "hoch",
-         "kontrast": "hoch", "quer": "mittel", "hell": "mittel", "sprung": "mittel"}
+         "kontrast": "hoch", "quer": "mittel", "hell": "mittel", "sprung": "mittel",
+         "luecke": "mittel"}
 URSACHEN = ("start", "weg", "laden", "bedienen", "haengt", "tot")  # dann geht ein Menü deshalb nicht auf (seitenprobe)
 WO = {360: "auf dem Handy", 768: "auf dem Tablet", 1280: "am PC"}
 ZEIT_S = 60  # so lange sieht das Kit sich höchstens Seiten an; eine dauert rund eine Sekunde
@@ -153,6 +154,8 @@ def titel(p):
         satz = f"{_namen(b.name for b in p.was)} {'sind' if viele else 'ist'} kaum zu lesen"
     elif p.art == "hell":
         satz = f"Im dunklen Design bleibt {blick().und(dict.fromkeys(b.wahl for b in p.was))} hell"
+    elif p.art == "luecke":
+        satz = f"Am PC klafft unter {erster.wahl} eine Lücke"
     else:
         satz = f"Ein Sprung zu {_namen(x['name'] for x in erster.mehr['ziele'])} endet unter {erster.wahl}"
     return f"{kopf}: {satz}"
@@ -217,6 +220,14 @@ def _zusage(p):
         return "Im dunklen Design ist alles dunkel", [
             "Die Fläche nimmt ihren Grund und ihre Schrift aus denselben Variablen wie die Seite, und die Schrift darin, "
             "auch die der Verweise, passt dann dazu."]
+    if p.art == "luecke":  # Welle S131 (Kit-BL-803)
+        m, luft = erster.mehr, max(erster.mehr["handy"], 24)
+        return "Unter der Leiste beginnt gleich der Inhalt", [
+            (f"{m['wahl']} nimmt mit position: fixed selbst keinen Platz: Was darunter steht, hält ihn frei (padding-top), "
+             f"am PC {m['hoch']} Pixel für die Leiste und dazu so viel Luft wie auf dem Handy, rund {luft} Pixel. Oder sie "
+             "bekommt position: sticky (mit top: 0), und dieses padding-top entfällt." if m["klebt"] == "fixed" else
+             f"{m['wahl']} nimmt ihren Platz schon selbst ein. Darunter bleibt am PC nur so viel Luft wie auf dem Handy, rund "
+             f"{luft} Pixel, etwa als padding-top; was ihn ein zweites Mal frei hält, entfällt.")]
     return "Ein Sprung zeigt den Anfang der Stelle", [
         f"Im Stil steht html {{ scroll-padding-top: {erster.mehr['hoch'] + 8}px; }}: mindestens so viel, wie die Leiste in "
         "der Breite hoch ist, in der sie am höchsten ist."]
@@ -246,7 +257,7 @@ NAMEN = {"browser": "der_browser_meldet_keinen_fehler", "klein": "auf_dem_handy_
          "verdeckt": "nichts_liegt_unter_der_leiste", "durch": "was_schwebt_hat_einen_eigenen_grund",
          "quer": "nichts_ragt_ueber_den_rand",
          "kontrast": "jede_schrift_ist_zu_lesen", "hell": "im_dunklen_design_ist_alles_dunkel",
-         "sprung": "ein_sprung_zeigt_den_anfang"}
+         "sprung": "ein_sprung_zeigt_den_anfang", "luecke": "unter_der_leiste_beginnt_der_inhalt"}
 
 
 def reproducer(p, kopf):

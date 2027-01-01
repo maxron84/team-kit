@@ -11,6 +11,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das local kit weiß, was der Browser schon mitbringt** (`BL-802`; Skizze H, Welle S131): Fünfzehn kurze Karten nach
+  MDN, der Referenz für das Web, in eigenen Worten. Sie zeigen Menüs und Dialoge, Formulare, die Anordnung am Handy und
+  am PC, hell und dunkel, Bewegung, Ansichten, Bausteine, Daten, Dateien, Bilder, Spielschleife, Zeichenfläche,
+  Steuerung, Ton und die Bedienung mit der Tastatur. Der Browser ist damit Framework und Engine, ganz ohne Pakete.
+  `plan` gibt jeder Stufe, die davon handelt, die passende Karte mit; was in keiner steht, liest der Berater auf MDN
+  selbst nach. Jedes Beispiel läuft in den Tests in einem echten Firefox, so breit wie ein Handy und wie ein PC.
+  `werkbank.py wissen web` zeigt sie dir.
+- **Das Kit sieht, wenn deine Seite am PC viel zu weit unten beginnt** (`BL-803`; Skizze H, Welle S131): Bleibt unter
+  der Leiste viel mehr leer als auf dem Handy und als zwischen zwei Abschnitten, meldet es das schon beim Planen und
+  behebt es. Bisher fiel so eine Lücke erst dir beim Ausprobieren auf.
 - **Das local kit hat Karten für die deutsche Sprache** (`BL-468`; Skizze H, Welle S130), denn nicht jedes lokale
   Modell ist darin gut. Sieben kurze Karten sagen ihm, wie Texte für Menschen aussehen: im Programm, auf einer Website
   und in den Antworten an dich, dazu Zahlen und Datum, Rechtschreibung, Grammatik und Stil. Der Berater liest sie, bevor
@@ -2082,6 +2092,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Bildschirmfoto in voller Größe bringt den Berater nicht mehr zum Absturz** (`BL-805`; Skizze H, Welle S131). Hat
+  dein Bildschirm mehr Punkte als Full HD, passte das Bild nicht auf eine Karte mit 16 GB, und der Berater antwortete
+  nicht mehr. Jetzt macht das Kit es vorher kleiner. Bei einem großen Foto, etwa vom Handy, bittet dich der Berater um
+  ein Bildschirmfoto davon.
+- **Jede lange Nachricht des Beraters hat eine kurze Fassung, auch wenn sie mit einer Frage endet** (`BL-804`; Skizze H,
+  Welle S131). Bisher galt das nur für Erklärungen, und gerade vor einer Frage musstest du alles lesen. Vergisst er sie,
+  holt das Kit sie gleich nach: Dann steht „TL;DR (vom Kit nachgereicht)“ unter der Nachricht, direkt über deinem
+  Eingabefeld.
 - **Liest der Berater nur den Anfang dessen, was als Nächstes kommt, schickt ihn das Kit zurück** (`BL-800`; Skizze H,
   Welle S129). Die Frage „Soll ich den Befehl selbst im Terminal fahren?“ und der Befehl stehen am Ende der Ausgabe von
   `stand`. Kürzte er sie, sah er beides nicht, bot dir den Lauf nicht an und riet beim Befehl. Jetzt bekommt er sofort

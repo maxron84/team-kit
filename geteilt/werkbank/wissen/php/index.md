@@ -9,7 +9,8 @@ Zeile: Thema, Stichworte, Datei. Nachschlagen heißt: erst diese Tabelle, dann d
 Modell je Stufe bis zu drei Karten, deren Stichworte in der Stufe und im Auftrag stehen, zuerst die mit Stichworten
 im Titel der Stufe; `neu:` trifft den Schnitt einer Stufe. Die Beispiele der Karten gehören zusammen zu einem
 Haushaltsbuch: `logik/geld.php`, `logik/datum.php`, `logik/eingabe.php`, `daten/verbindung.php`, `daten/schema.php`,
-`daten/buchungen.php`, die Seiten `index.php` und `neu.php`, ihr Stil `stil/style.css` und die Tests.
+`daten/buchungen.php`, die Seiten `index.php` und `neu.php`, ihr Stil `stil/style.css` und die Tests. Was der Browser
+schon mitbringt, etwa aufklappen, prüfen, Hell und Dunkel, steht in den Karten unter `wissen web`.
 
 | Thema | Stichworte | Datei |
 |---|---|---|
