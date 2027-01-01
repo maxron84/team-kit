@@ -136,6 +136,7 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
     erlaubt = {"js": ("javascript", "html", "css", "python"),
                "php": ("php", "css", "python"),  # Welle S84a
                "pwsh": ("powershell", "python"),  # Welle S112
+               "deutsch": ("text", "html", "javascript", "python", "php"),  # Welle S130: text prüft test_bl468_s130
                "flutter": ("dart", "python")}.get(sprache, ("bash", "python"))  # Welle S92
     for zaun, code in bloecke:
         assert zaun in erlaubt, f"{karte.datei}: Codeblock {zaun or 'ohne Sprache'}"
@@ -162,6 +163,8 @@ def test_jedes_codebeispiel_besteht_die_syntaxpruefung(sprache, karte):
             assert _syntax_der_seite(code) == [], karte.datei
         elif zaun == "css":
             assert _syntax_des_stils(code) == [], karte.datei
+        elif zaun == "text":
+            assert code.strip(), karte.datei
         else:
             compile(code, karte.datei, "exec")
 

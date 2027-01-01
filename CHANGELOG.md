@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Das local kit hat Karten für die deutsche Sprache** (`BL-468`; Skizze H, Welle S130), denn nicht jedes lokale
+  Modell ist darin gut. Sieben kurze Karten sagen ihm, wie Texte für Menschen aussehen: im Programm, auf einer Website
+  und in den Antworten an dich, dazu Zahlen und Datum, Rechtschreibung, Grammatik und Stil. Der Berater liest sie, bevor
+  er Texte in einen Auftrag schreibt, und `plan` gibt jeder Stufe, in der jemand etwas liest, die passende mit. Was im
+  Auftrag wörtlich steht, bleibt, wie es ist. `werkbank.py wissen deutsch` zeigt sie dir.
 - **Zwei neue Bilder zeigen, was zwischen Kit und Modell hin und her geht** (`BL-797`), vom Wunsch bis zum Abschluss, eins
   je Weg. Sie stehen in `doku/diagramm-claude-code.md` und `doku/diagramm-local-kit.md`, unter dem Bild der Rollen.
 - **Das Kit sieht sich deine Seite im echten Browser an, bevor du es tust** (`BL-777`; Skizze H, Welle S122): Es öffnet

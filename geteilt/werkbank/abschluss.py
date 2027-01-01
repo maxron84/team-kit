@@ -878,6 +878,9 @@ AUFTRAG_MENSCHEN = (
     "- Zahlen bis zwölf als Wort, größere in Ziffern; jede Zahl so, wie sie in den Antworten steht, gerundet "
     "darf sie sein. Was in Anführungszeichen steht, etwa eine Meldung des Programms, übernimmst du wörtlich, auch "
     "seine Zahlen.\n"
+    # Welle S130 (Kit-BL-468): Im Feld stand hier „sechs Läufe mit fünf Hälten“ und „sechs von sieben Läufern“
+    "- Kurze, einfache Sätze. Es heißt ein Lauf, zwei Läufe, nach zwei Läufen; ein Halt, zwei Halte, mit zwei "
+    "Halten.\n"
     "- Antworte nur mit dem Text."
 )
 

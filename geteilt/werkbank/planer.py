@@ -2558,6 +2558,19 @@ def _wissen(a, s):
         raise PlanFalsch(f"wissen: {e}") from None
 
 
+def _deutsch(a, s):
+    """Die Karte für die deutschen Texte der Stufe s, höchstens eine, als [(Karte, Text)] (Welle S130, Kit-BL-468):
+    wissen.fuer_texte über den Auftrag und den Schnitt dieser Stufe; keine für einen Stil, denn darin liest niemand
+    etwas. PlanFalsch, wenn der Index nicht passt."""
+    s = {"titel": "", "funktionen": [], "inhalt": "", **s}
+    if all(d.endswith(".css") for d in _datei_liste(s)):
+        return []
+    try:
+        return wissen.fuer_texte(a.get("text", ""), schnitt_text([s]), s["titel"])
+    except wissen.WissenFalsch as e:
+        raise PlanFalsch(f"wissen: {e}") from None
+
+
 # Welle S93 (Kit-BL-662): In beiden Proben der dritten Kaskade in Flutter fiel die Stufe, die lade und speichere auf
 # mehrere Listen umstellt, im ersten Versuch durch: Die Seite ruft beide, ihre Stufe kommt erst zwei später, und in der
 # Anfrage stand davon nichts. Der zweite Versuch dachte dann über drei Minuten nach.
@@ -2620,11 +2633,12 @@ def _diese_stufe(s):
 
 
 def anfrage_vorlage(a, wurzel, schnitt, texte, s):
-    """Die Anfrage nach dem Text der Stufe s: VORLAGE, die Karten zur Stufe (_wissen, wissen.abschnitt; Welle S9a), der
-    Auftrag, der Schnitt, diese Stufe, in Flutter wer das schon nutzt (_nutzer; Welle S93), die Texte der früheren
-    Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei der Stufe, wenn es sie unter wurzel gibt. Vorgabe und
-    Karten nennen die Ordner des Projekts (_mit_ordnern). Passt sie mit den Karten nicht ins Fenster von MODELL, fällt
-    die letzte Karte weg, dann die nächste, und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt. Was
+    """Die Anfrage nach dem Text der Stufe s: VORLAGE, die Karten zur Stufe (_wissen, wissen.abschnitt; Welle S9a), die
+    Karte für ihre deutschen Texte (_deutsch; Welle S130), der Auftrag, der Schnitt, diese Stufe, in Flutter wer das
+    schon nutzt (_nutzer; Welle S93), die Texte der früheren Stufen und die Dateien aus dem Auftrag ganz, dazu die Datei
+    der Stufe, wenn es sie unter wurzel gibt. Vorgabe und Karten nennen die Ordner des Projekts (_mit_ordnern). Passt
+    sie mit den Karten nicht ins Fenster von MODELL, fällt erst die deutsche weg, dann die letzte, dann die nächste,
+    und stderr nennt es. PlanFalsch, wenn sie auch ohne Karten nicht passt. Was
     die Beispiele der Karten einbinden und weder das Projekt noch eine Stufe bis s hat, nennt ein Satz (wissen.fremde;
     Welle S92a, Kit-BL-652)."""
     dateien = list(a["dateien"])
@@ -2638,20 +2652,21 @@ def anfrage_vorlage(a, wurzel, schnitt, texte, s):
             f"\n=== DIESE STUFE ===\n{_diese_stufe(s)}{nutzer}"
             f"\n=== FRÜHERE STUFEN ===\n{_stufen_text(schnitt, texte)}"
             f"\n=== DATEIEN ===\n{stuecke(wurzel, dateien, stand_vor(wurzel, schnitt, texte, s['nr']))}")
-    karten = _wissen(a, s)
-    gewaehlt = len(karten)
+    karten, deutsch = _wissen(a, s), _deutsch(a, s)
+    gewaehlt = len(karten) + len(deutsch)
     produkt = Path(wurzel) / kitpfade.produktivcode()
     da = [d for t in schnitt if t["nr"] <= s["nr"] for d in _datei_liste(t)]
     da += [p.name for p in produkt.rglob("*") if p.is_file()]
 
-    def text_der(karten):
-        return _mit_ordnern(wissen.abschnitt(karten, sprache.name, praefix, wissen.fremde(karten, da)))
-    while karten and not bauauftrag.passt(vorgabe + text_der(karten) + rest, MODELL):
-        karten = karten[:-1]
-    if len(karten) < gewaehlt:
-        print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {len(karten)} von {gewaehlt} Karten des Wissens",
-              file=sys.stderr)
-    return _passt(vorgabe + text_der(karten) + rest, f"Stufe {s['nr']}")
+    def mit(karten, deutsch):
+        wissen_dazu = wissen.abschnitt(karten, sprache.name, praefix, wissen.fremde(karten, da))
+        return vorgabe + _mit_ordnern(wissen_dazu) + wissen.abschnitt_texte(deutsch) + rest
+    while (karten or deutsch) and not bauauftrag.passt(mit(karten, deutsch), MODELL):
+        karten, deutsch = (karten if deutsch else karten[:-1]), []
+    if len(karten) + len(deutsch) < gewaehlt:
+        print(f"werkbank: plan: Stufe {s['nr']}: das Fenster trägt {len(karten) + len(deutsch)} von {gewaehlt} Karten "
+              "des Wissens", file=sys.stderr)
+    return _passt(mit(karten, deutsch), f"Stufe {s['nr']}")
 
 
 # Welle S87 (Kit-BL-610): In der Probe der Kaskade 2 im ersten Projekt in PHP schrieb das Modell als Modul einer Naht
@@ -3830,12 +3845,16 @@ def entfallen_annahme(entfallen, ungesehen=None):
 
 def _wissen_annahme(a, schnitt):
     """Die Zeile der Annahmen mit den Karten des Wissens je Stufe (Welle S9a), wie _wissen sie wählt; leer, wenn die
-    Sprache keine Karten hat."""
+    Sprache keine Karten hat. Dazu eine Zeile mit denen für die deutschen Texte (_deutsch; Welle S130), wenn eine Stufe
+    eine bekommt."""
     sprache = a.get("sprache", PY).name
+    deutsch = [f"Stufe {s['nr']}: {Path(k.datei).stem}" for s in schnitt for k, _ in _deutsch(a, s)]
+    dazu = (f"- Dazu für die Texte darin (werkbank.py wissen {wissen.DEUTSCH} <thema>): {'; '.join(deutsch)}.\n"
+            if deutsch else "")
     if sprache not in wissen.sprachen():
-        return ""
+        return dazu
     je = [f"Stufe {s['nr']}: " + (", ".join(Path(k.datei).stem for k, _ in _wissen(a, s)) or "keine") for s in schnitt]
-    return f"- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen {sprache} <thema>): {'; '.join(je)}.\n"
+    return f"- Wissen in der Anfrage nach der Vorlage (werkbank.py wissen {sprache} <thema>): {'; '.join(je)}.\n{dazu}"
 
 
 _GESCHRIEBEN_VON = {}  # Welle S105 (Kit-BL-714): das Modell der letzten guten Antwort; LM Studio kann ein anderes geladen haben

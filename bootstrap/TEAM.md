@@ -788,7 +788,10 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   zeigt den Index, mit einem Thema dahinter die Karte. `plan` gibt dem Modell
   je Stufe bis zu drei passende Karten mit und nennt sie im Plan unter
   „Annahmen“; der Testschreiber bekommt immer die Karte zu den Tests. Karten gibt es für Bash, Python, JavaScript,
-  PHP, Flutter (Dart) und PowerShell; das Update hält sie aktuell.
+  PHP, Flutter (Dart) und PowerShell, dazu für die deutsche Sprache (`wissen deutsch`, Welle S130): Texte im Programm
+  und auf einer Website, Zahlen, Antworten, Rechtschreibung, Grammatik und Stil. Der Berater liest sie, bevor er Texte
+  in den Auftrag schreibt, und `plan` gibt jeder Stufe, in der jemand etwas liest, eine davon mit. Das Update hält alle
+  Karten aktuell.
 - **Die Mindestqualität im Bau** (Welle S9c): Vor den Abnahmetests prüft
   `bau` jede geänderte Datei mit `shellcheck` (Bash) oder `ruff` (Python),
   mit festen Regeln der Werkbank; JavaScript prüft die Werkbank selbst

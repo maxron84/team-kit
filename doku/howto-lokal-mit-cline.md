@@ -1426,7 +1426,7 @@ Die mit **M** brauchen das Modell, also vorher den Berater beenden.
 | `legacy` | zeigt, was in deinem alten Projekt ist; `legacy holen <Ordner>` holt es her | Abschnitt 5 |
 | `verwerfen <auftrag>` | nimmt einen Auftrag oder Plan zurück, solange keine Stufe gebaut ist | Abschnitt 8 |
 | `frankfix` (**M**) | behebt die Fehler aus `plans/frankfix.md`, ohne Kaskade | Abschnitt 6 |
-| `wissen js` | zeigt die Karten einer Sprache | Abschnitt 9 |
+| `wissen js` | zeigt die Karten einer Sprache; `wissen deutsch`, wie das Team Texte schreibt | Abschnitt 9 |
 | `probe js` (**M**) | prüft, ob dein Modell eine Sprache trägt | oben |
 | `openrouter` | prüft Schlüssel, Limit und Rest bei OpenRouter | oben |
 | `ordnen --pruefen` | JavaScript: zeigt, wie es `src/` in Ordner sortiert | Abschnitt 9 |
@@ -1553,6 +1553,15 @@ Mehr steht in `TEAM.md` im Projekt: Bedienung, Befehle, Exit-Codes.
 
 Lies hier nur, was zu deinem Projekt gehört: was du einmal installierst, was der
 Installer anlegt und wie du ausprobierst, was gebaut ist.
+
+Für jedes Projekt gilt: Wie das Team Texte auf Deutsch schreibt, im Programm, auf
+einer Website und an dich, steht in sieben Karten, die das Modell nachschlägt.
+Lesen kannst du sie so:
+
+```bash
+python3 team/werkbank/werkbank.py wissen deutsch; echo "Exit $?"
+python3 team/werkbank/werkbank.py wissen deutsch website; echo "Exit $?"
+```
 
 ### Ein Projekt in JavaScript: eine Seite im Browser
 

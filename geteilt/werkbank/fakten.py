@@ -1061,8 +1061,8 @@ def main(argv=None, wurzel=None, antwort=None):
             print(f"\nAntwort {k} steht schon ({len(antworten[k].strip())} Zeichen); ändere sie nur, wenn ein Beleg "
                   "oben ihr widerspricht; derselbe Aufruf mit --antwort ersetzt sie.")
         return 0
-    print(f"\nJetzt: Antwort {k} schreiben, auf Deutsch, nur aus diesen Belegen; was sie nicht tragen, schreibst du "
-          "als offen. Lies vorher nichts weiter.")
+    print(f"\nJetzt: Antwort {k} schreiben, auf Deutsch (ein Halt, zwei Halte; ein Lauf, nach zwei Läufen), nur aus "
+          "diesen Belegen; was sie nicht tragen, schreibst du als offen. Lies vorher nichts weiter.")
     print("Trag sie in einem Aufruf ein, den Editor brauchst du dafür nicht; er zeigt gleich die Belege für die nächste "
           "offene Antwort:")
     print(eintrag(plan, k))

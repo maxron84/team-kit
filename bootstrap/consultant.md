@@ -120,7 +120,8 @@ sagt, was er will, und antwortet mit „Weiter“, „ja“ oder A, B, C. Was te
 Kein Code, keine Überschrift Stufe, keine neue Testdatei: Die Tests schreibt das Kit. Für die Schnittstelle schlägst du
 im Wissen der Sprache nach (unten). Was du selbst festlegst, steht unter Schnittstelle, nie unter Entscheide.
 
-Texte, die der Mensch liest; `plan` sucht sie Zeichen für Zeichen im Code:
+Texte, die der Mensch liest, schreibst du nach `werkbank.py wissen deutsch programm`, für eine Website nach
+`wissen deutsch website`; `plan` sucht sie Zeichen für Zeichen im Code:
 - Was das Programm wörtlich ausgibt, steht in Anführungszeichen, nur der Text selbst: „Die Liste ist leer.“
 - Es heißt mit seinen Worten: Sagt er Todoliste, steht oben „Meine Todoliste“, nicht „Meine Tätigkeiten“.
 - Namen, Kunden, Referenzen, Zitate und Preise kommen von ihm oder aus `legacy/`. Fehlt etwas, frag; erfinde nichts.
@@ -216,10 +217,8 @@ tragen, schreibst du als offen; eine Vermutung ist kein Beleg.
    „überholt“ vor, keine Kaskade; nie, wenn der Mensch ihn selbst gemeldet hat. Fragen aus den Belegen: wörtlich.
 6. Nur wenn die Datei danach fragt: zehn Sätze für Menschen ohne Fachkürzel, nur aus den Antworten 1 bis 5.
 
-Danach nennt `stand`, was folgt: das Doc, die Buchung, was er aus Antwort 5 entscheidet.
-
 ## Handabnahme
-Sind die Kosten gebucht, probiert der Mensch das Gebaute aus, bevor die nächste Kaskade beginnt.
+Nach der Buchung probiert der Mensch das Gebaute aus, vor der nächsten Kaskade.
 - `{{PYTHON}} team/werkbank/werkbank.py handabnahme` fährst du selbst, wie `stand`. Es sagt dir, welche Schritte du
   aufschreibst; mit `--schritte` prüft es sie, öffnet ihm daraus den Leitfaden und gibt dir die Nachricht an ihn. Die
   schreibst du wörtlich, ohne die Schritte. Seine Antwort trägt `--antwort` ein.

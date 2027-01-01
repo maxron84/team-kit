@@ -21,6 +21,10 @@ Wer nachschlägt:
   Stichworte im Titel der Stufe stehen (Welle S11c); in Flutter nur die zum Ordner der Datei (NACH_ORDNER);
 - der Bau bei einem Fix von Frank (zum_fund; Welle S93, Kit-BL-672): die eine Karte, die zum Fund passt.
 
+Seit Welle S130 (Kit-BL-468) gibt es auch Karten für die deutsche Sprache (DEUTSCH): Sie gelten für alles, was ein
+Mensch liest. Der Berater schlägt sie nach, bevor er Texte in einen Auftrag schreibt; plan gibt zu einer Stufe, in der
+jemand etwas liest, eine aus TEXTE mit (fuer_texte, abschnitt_texte), zusätzlich zu denen der Programmiersprache.
+
 In den Karten steht BEISPIEL_PRAEFIX für das Präfix der Umgebungsvariablen eines Projekts. plan und der Testschreiber
 setzen das des Projekts ein (praefix, Welle S11c): Im zweiten Plan in Bash in `Feld J` hießen sonst alle Variablen
 des Produkts WERKZEUG_…, abgeschrieben aus Karten und Vorgabe.
@@ -68,7 +72,15 @@ class WissenFalsch(Exception):
 
 # Welle S78c (Kit-BL-585): Im Feld rief der Berater `wissen javascript`, bekam Exit 2 und brauchte 47 s bis zu `js`.
 ANDERE_NAMEN = {"javascript": "js", "node": "js", "nodejs": "js", "py": "python", "python3": "python",
-                "sh": "bash", "shell": "bash", "dart": "flutter", "powershell": "pwsh", "ps1": "pwsh"}
+                "sh": "bash", "shell": "bash", "dart": "flutter", "powershell": "pwsh", "ps1": "pwsh",
+                "de": "deutsch", "german": "deutsch"}
+
+# Welle S130 (Kit-BL-468): Der Owner, wörtlich: „Wir benötigen für geteilt/werkbank/wissen einen Abschnitt für die
+# deutsche Sprache, nicht jedes Modell ist gut darin.“ In 2381 Texten des Beraters aus echten Gesprächen schloss fast
+# jedes vierte Zitat mit dem geraden Zeichen, und statt „ich committe“ stand dort fünfmal so oft eine erfundene Form.
+# Eine Stufe bekommt höchstens eine Karte aus TEXTE; die übrigen schlägt der Berater nach.
+DEUTSCH = "deutsch"
+TEXTE = ("programm.md", "website.md", "zahlen.md")
 
 # Welle S92 (Kit-BL-396): In Flutter sagt der Ordner der Datei, worum es in einer Stufe geht. Stichworte allein füllten
 # den zweiten und dritten Platz oft mit dem, was nur der Auftrag nennt: der Start bekam 3700 Token Karten statt 1200.
@@ -197,6 +209,15 @@ def auswahl(sprache, auftrag, stufe, grenze=None, pflicht=(), titel="", datei=""
     return gewaehlt
 
 
+def fuer_texte(auftrag, stufe, titel=""):
+    """Die eine Karte für die deutschen Texte einer Stufe, als [(Karte, Text)] (Welle S130, Kit-BL-468): aus TEXTE die
+    mit den meisten Stichworten im Titel, bei Gleichstand nach Punkten, dann in der Folge des Index. Leer, wenn keins
+    ihrer Stichworte in der Stufe steht: Wer nur rechnet oder speichert, braucht sie nicht."""
+    karten = [k for k in index(DEUTSCH) if k.datei in TEXTE and any(trifft(w, stufe) for w in k.stichworte)]
+    beste = max(karten, key=lambda k: (im_titel(k, titel), punkte(k, auftrag, stufe)), default=None)
+    return [(beste, lesen(DEUTSCH, beste))] if beste else []
+
+
 def zum_fehler(sprache, ausgabe):
     """Die Karten, die eine Meldung aus ausgabe zitieren, je (Karte, Text), in der Folge des Index (Welle S93,
     Kit-BL-661): ein englisches Zitat „…“ mit mindestens drei Wörtern, wie Flutter und PHP melden; ein … darin steht
@@ -281,6 +302,18 @@ def abschnitt(karten, sprache, praefix_des_projekts=None, fremd=()):
     return "".join(teile)
 
 
+def abschnitt_texte(karten):
+    """Der Abschnitt der Anfrage mit der Karte aus fuer_texte: eine Leerzeile, === DEUTSCH ===, wofür sie gilt, und wie
+    in abschnitt die Zeile mit ihrer Datei und ihr Text; leer ohne Karte (Welle S130, Kit-BL-468)."""
+    if not karten:
+        return ""
+    return ("\n=== DEUTSCH ===\nSo schreibt dieses Projekt, was ein Mensch liest. Die Regeln oben und der Auftrag "
+            "gehen vor: Ein Text, den er in „…“ nennt, bleibt Zeichen für Zeichen. Die Karte gilt für alles, was du "
+            "selbst dazu schreibst. Ihre Beispiele stammen aus einem anderen Programm: Nimm ihre Form, nie ihre "
+            "Texte.\n"
+            + "".join(f"\n--- wissen/{DEUTSCH}/{k.datei} ---\n{text.rstrip()}\n" for k, text in karten))
+
+
 def codebloecke(text):
     """Die Codeblöcke eines Markdown-Texts in ihrer Folge, je (Sprache des Zauns, Code)."""
     return [(m.group(2), m.group(3)) for m in _CODE.finditer(text.replace("\r\n", "\n"))]
@@ -338,7 +371,8 @@ def main(werte, wurzel=None):
     try:
         da = sprachen()
         if not werte:
-            zeilen = ["Wissen je Sprache, ohne Modell — so programmiert das Projekt in der Sprache:"]
+            zeilen = ["Wissen je Sprache, ohne Modell — so programmiert das Projekt in der Sprache; deutsch sagt, wie "
+                      "es Texte für Menschen schreibt:"]
             zeilen += [f"  {s:<10} {len(index(s))} Karten" for s in da] or ["  keine Karten"]
             zeilen.append(f"Weiter: {ruf} <sprache> zeigt den Index (je Karte Thema, Stichworte, Datei), "
                           f"{ruf} <sprache> <thema> eine Karte.")

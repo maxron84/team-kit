@@ -1796,12 +1796,44 @@ alles.
 Seit 14:41 ist `Feld Q` auf S129, freigegeben mit „Ja sollst du.“; vorher an einer frischen Kopie geprobt, der Baum danach
 ist derselbe, und die 126 Tests des Projekts sind grün.
 
+Kaskade 6 und 7 hat der Owner danach selbst mit dem Berater gefahren, ohne einen Halt: Kaskade 6 um 15:03 fertig,
+Handabnahme mit Einwänden; Kaskade 7 behob sie, von 15:43 bis 15:51, Handabnahme A um 15:55. Zwei Funde fürs Kit sind daraus
+notiert: Der Blick in den Browser hatte die Einwände nicht gemeldet (`BL-803`), und in langen Antworten fehlte dem Berater
+oft das TL;DR (`BL-804`).
+
+### S130: Karten für die deutsche Sprache (2027-01-01)
+
+`BL-468`, im Archiv. Der Owner gegen 14:50, während Kaskade 6 lief, wörtlich: „Wir benötigen für geteilt/werkbank/wissen
+einen Abschnitt für die deutsche Sprache, nicht jedes Modell ist gut darin.“ Um 15:45, nach dem Entwurf: „Deutschwissen ok,
+machen wir so.“ Gemessen mit dem Hausmodell an erfundenen Texten, je ohne und mit Karte, sechs Antworten je Seite für die App
+und drei für den Rest:
+
+| Aufgabe | Ohne Karte | Mit Karte |
+|---|---|---|
+| alle Texte einer App | 14-mal „Bitte“, zweimal „ungültig“, jedes Mal ein anderer Ton | nichts davon, sechsmal derselbe Ton; jede Meldung sagt, was richtig ist |
+| die Texte einer Website | 19 Auffälligkeiten, dazu erfunden: Straße, Telefon, E-Mail, Kurse | 4, nichts erfunden |
+| die Nachricht nach dem Bau | 9, darunter „ich commite“ | 2, beide das schließende Anführungszeichen |
+| eine Meldung des Browsers erklären | 7 | 4, alle das schließende Anführungszeichen; einmal „Ich verworfe“, dafür trägt die Karte jetzt ein Beispiel |
+| neun Zahlen und Daten | in keiner Antwort alle richtig | in allen drei alle richtig |
+| zwei echte Stufen aus Kaskade 6 planen | 13 bis 25 s | 12 bis 28 s |
+
+Zwei Fehler der Karten selbst fand erst die Messung: „Jeder Satz sagt etwas Neues“ und „Nie erfinden“ widersprachen sich, wo
+es wenig zu sagen gab, und das Modell dachte bis an die Grenze; und der Titel „Start – Töpferei“ kam aus dem Beispiel der
+Karte. Was die Karten nicht ändern: Das schließende Anführungszeichen setzt das Modell weiter oft gerade.
+
 ### Als Nächstes
 
-1. `Feld Q`: Der Owner fährt Kaskade 6 selbst mit dem Berater; ihr Auftrag steht und ist committet. Danach auswerten, was
-   er meldet.
-2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
-3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+Der Owner gegen 16:05, wörtlich: „Ja sollst du, A. Außerdem kannst du das Kit updaten. Als nächstes brauche ich ein
+Wissensmodul für MDN, als Ergänzung für das Web development, da wir ja nur den Browser als Framework und Engine verwenden
+wollen.“
+
+1. `Feld Q` auf S130 heben, wie immer erst an einer Kopie; freigegeben.
+2. Die Probe mit dem Zeichenmodell an einer erfundenen Website (`BL-801`, „A“); danach wählt der Owner, ohne zu wissen, was
+   von wem ist.
+3. Wissen aus MDN (`BL-802`), Welle S131.
+4. Die zwei Funde aus Kaskade 6 (`BL-803`, `BL-804`).
+5. Entwürfe zeigen, bevor gebaut wird (`BL-765`): hängt am Ergebnis von 2.
+6. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
