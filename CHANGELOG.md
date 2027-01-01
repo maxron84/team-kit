@@ -2077,6 +2077,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Liest der Berater nur den Anfang dessen, was als Nächstes kommt, schickt ihn das Kit zurück** (`BL-800`; Skizze H,
+  Welle S129). Die Frage „Soll ich den Befehl selbst im Terminal fahren?“ und der Befehl stehen am Ende der Ausgabe von
+  `stand`. Kürzte er sie, sah er beides nicht, bot dir den Lauf nicht an und riet beim Befehl. Jetzt bekommt er sofort
+  den Hinweis, sie ganz zu lesen.
 - **Zieht etwas auf eine eigene Seite um, hält der Plan daran nicht mehr an** (`BL-798`, `BL-796`; Skizze H, Welle
   S128). Das Kit legt erst die neuen Seiten an und nimmt dann von der alten weg, was dort nicht mehr steht. Vorher stand
   es dazwischen nirgends, und der Plan gab nach zehn Minuten auf. Ein alter Test, den das Kit anpasst, verlangt jetzt nur

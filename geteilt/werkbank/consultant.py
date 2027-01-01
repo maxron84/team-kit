@@ -380,6 +380,12 @@ SUCHE_WOERTLICH = ("[Hinweis des Kits] Dein git grep suchte das Zeichen | wörtl
 SUCHE_UNBEKANNT = ("[Hinweis des Kits] Dein git grep hat {pfade} nicht angesehen (Kit-BL-775): Die Datei ist noch nicht "
                    "committet, und Git sucht nur, was es kennt. Dass es dort nichts fand, sagt nichts. Mit --untracked "
                    "sieht es auch sie: git grep -nE --untracked 'eins|zwei' -- <Datei>.")
+# Welle S129 (Kit-BL-800): Im Feld las der Berater stand mit | head -12. Die Frage, ob er selbst fahren soll, steht am
+# Ende; er riet und gab dem Owner einen falschen Befehl. „Du hast mir nicht vorgeschlagen, die Kaskade automatisch laufen
+# zu lassen.“ In drei Wochen kürzte er stand 25-mal und las es danach dreimal ganz.
+STAND_GEKUERZT = ("[Hinweis des Kits] Du hast stand gekürzt (Kit-BL-800). Was jetzt kommt, steht an seinem Ende: der "
+                  "nächste Schritt, die Frage an den Menschen und sein Befehl. Ruf stand noch einmal auf, ohne head und "
+                  "tail, bevor du ihm schreibst.")
 
 
 # Welle S105 (Kit-BL-714): In der Sprachrunde schrieb der Berater dreimal englische Sätze, jedes Mal nach einem
@@ -523,6 +529,21 @@ def sucht_unbekanntes(zeile, wurzel):
                                    encoding="utf-8", errors="replace")
                 unbekannt += [wort] if r.returncode == 0 and not r.stdout.strip() else []
     return unbekannt
+
+
+_STAND_TEIL = re.compile(r"(?i)\bwerkbank\.py\s+stand\b(?:\d?>&\d|[^|;&\n])*"
+                         r"\|\s*(head|tail|select(?:-object)?)\b([^|;&\n]*)")
+# stand hat meist 18 Zeilen, selten über 30; der nächste Schritt bis zum Befehl sind die letzten, bis zu 11
+STAND_ZEILEN, STAND_ENDE = 40, 12
+
+
+def kuerzt_stand(zeile):
+    """Kit-BL-800: ob die Befehlszeile stand so kürzt (head, tail, Select-Object), dass von seinem Ende etwas fehlt."""
+    for art, rest in _STAND_TEIL.findall(zeile):
+        zahl = int((re.findall(r"\d+", rest) or ["10"])[0])
+        if zahl < (STAND_ENDE if art.lower() == "tail" or "-last" in rest.lower() else STAND_ZEILEN):
+            return True
+    return False
 
 
 def _anhaengen(nachricht, text):
@@ -690,6 +711,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             neu.append(PYTEST_SELBST)
         if any(sucht_woertlich(z) for z in zeilen):
             neu.append(SUCHE_WOERTLICH)
+        if any(kuerzt_stand(z) for z in zeilen):
+            neu.append(STAND_GEKUERZT)
         unbekannt = [d for z in zeilen for d in sucht_unbekanntes(z, self.wurzel)] if self.wurzel is not None else []
         if unbekannt:
             neu.append(SUCHE_UNBEKANNT.format(pfade=", ".join(dict.fromkeys(unbekannt))))

@@ -1762,7 +1762,7 @@ Läufe mit dem Hausmodell, je an einer Kopie von `Feld Q`:
 
 Offen notiert: Die Probe merkt nicht, wenn sich das Menü am Handy nicht zuklappen lässt (`BL-795`); angepasste Tests lassen
 Alt und Neu gelten (`BL-796`, behoben in S128). Dass der Browser erst nach Strg+F5 die neue Seite zeigte, gehört zu
-`BL-778`. Warum der Berater den Lauf der Kaskade zuerst nicht anbot, ist nicht untersucht.
+`BL-778`. Warum der Berater den Lauf der Kaskade zuerst nicht anbot: `BL-800`, behoben in S129.
 
 ### S128: erst das Neue, dann das Alte weg (2027-01-01)
 
@@ -1783,9 +1783,19 @@ Den dritten Fehler fand erst die ganze Kaskade: Im ersten Durchlauf war alles gr
 einer Zeile. Beim Ansehen der Seiten fiel noch etwas auf, das der Auftrag so will und der Owner entscheidet: Steht eine
 Karte allein in einem Raster mit zwei Spalten, füllt sie am PC nur die linke Hälfte.
 
+### S129: der Berater liest ganz, was als Nächstes kommt (2027-01-01)
+
+`BL-800`, im Archiv. Der letzte Rest vom Silvesterabend: Um 23:26 stand der Auftrag von Kaskade 5, und der Berater nannte
+dem Owner einen Befehl zum Abtippen, einen falschen, statt zu fragen, ob er selbst fahren soll. Er hatte den Commit und
+`stand | head -12` in einem Aufruf; die Frage steht am Ende. Gezählt in allen Gesprächen seit dem 2026-12-11: 25 von rund
+350 Aufrufen gekürzt, nur nach dreien las er es noch ganz. Der Vermittler sieht so einen Aufruf und hängt der nächsten
+Anfrage einen Hinweis an, wie bei `BL-758` und `BL-775`. Nachgespielt mit dem Hausmodell ab diesem Gesprächsstand, je
+zwanzigmal: Ohne Hinweis nannte es einmal wieder den falschen Befehl und las es viermal ganz; mit Hinweis las es jedes Mal
+alles.
+
 ### Als Nächstes
 
-1. `Feld Q`: das Update auf S128 auf ein Wort des Owners. Danach plant er Kaskade 6 selbst mit dem Berater; ihr Auftrag steht
+1. `Feld Q`: das Update auf S129 auf ein Wort des Owners. Danach plant er Kaskade 6 selbst mit dem Berater; ihr Auftrag steht
    und ist committet.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:

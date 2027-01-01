@@ -1546,3 +1546,5 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 **S127 am 2027-01-01**, auf der Linux-Maschine: In `Feld Q` hielt eine Kaskade mit neuen Farben an, und jeder Weg führte im Kreis. Der Plan hatte zwei alte Tests übersehen, die nur den Stil lesen (`BL-792`); war schon eine Stufe gebaut, gab es keinen Weg weiter (`BL-793`), auch nicht mit Tests, die das Neue schon verlangten (`BL-794`). Nachgestellt und behoben an vier Kopien des Projekts mit dem Hausmodell.
 
 **S128 am 2027-01-01**, auf der Linux-Maschine: In `Feld Q` zogen zwei Abschnitte auf eigene Seiten um, und der Plan hielt an, weil er sie zuerst von der alten Seite nahm. Jetzt entstehen erst die neuen Seiten (`BL-798`), und ein angepasster alter Test verlangt nur noch das Neue (`BL-796`). Nachgestellt an Kopien des Projekts mit dem Hausmodell, mit den zwei Entwürfen, an denen der Plan gehalten hatte, und dann als ganze Kaskade.
+
+**S129 am 2027-01-01**, auf der Linux-Maschine: Warum der Berater in `Feld Q` den Lauf einer Kaskade nicht anbot: Er hatte `stand` mit `| head -12` gelesen, und die Frage steht am Ende. Kürzt er es wieder, schickt ihn ein Hinweis zurück (`BL-800`).
