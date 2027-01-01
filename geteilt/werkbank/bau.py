@@ -26,6 +26,7 @@ import jsteile
 import phpteile
 import lmrest
 import lmsteuerung
+import nachtrag
 import nachzug
 import openrouter
 import kitpfade
@@ -1281,6 +1282,25 @@ def _ohne_modell(lauf, satz):
     return EXIT_OK
 
 
+def _alte_tests_nachtragen(wurzel, auftrag, lauf):
+    """Welle S127 (Kit-BL-793): alte Tests, die der Auftrag als geändert nennt und der Plan nicht mitbringt, passt das
+    Modell jetzt an (nachtrag.nachtragen). Sie gelten danach wie Zeilen bestand: aus dem Plan; ihre Quelle liegt bei den
+    Notizen."""
+    notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+    url = os.environ.get("WERKBANK_URL") or lmsteuerung.VORGABE_URL
+    try:
+        neu = nachtrag.nachtragen(wurzel, auftrag, url, notizen, _klartext)
+    except nachtrag.NichtAngepasst as grund:
+        raise Uebergabe(str(grund)) from None
+    if not neu:
+        return
+    ordner = notizen / "bau" / f"{Path(auftrag.plan).stem}-stufe-{auftrag.stufe}-{lauf.beginn:%Y%m%d-%H%M%S}-alte-tests"
+    auftrag.bestand.extend(nachtrag.ablegen(neu, ordner))
+    lauf.bestand.extend(neu)
+    lauf.pfade.extend(neu)
+    _klartext(f"> Angepasst, im Commit der Stufe dabei: {', '.join(neu)} (Kit-BL-793)")
+
+
 def _ablauf(wurzel, auftrag, lauf, trocken):
     stack = getattr(lauf, "stack", "python")
     probleme = _zustand_pruefen(wurzel, auftrag)
@@ -1311,18 +1331,24 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
         if code == bausteine.CODE_FRIST:  # Welle S98 (Kit-BL-697): nicht rot, nur zu langsam
             raise Ablehnung(f"Die Testsuite war nach {bausteine.FRIST_SMOKE_S // 60} Minuten nicht fertig und wurde "
                             f"beendet; ein Test hängt oder ist sehr langsam.\n{_ende(aus)}")
-        if code != 0 and not leer:
+        # Welle S127 (Kit-BL-794): Die Tests verlangen schon, was die Stufe bringt
+        vorweg = code == 1 and nachtrag.moeglich(stack) and nachtrag.vorweg(wurzel, auftrag)
+        if code != 0 and not leer and not vorweg:
             satz = rote_tests(aus)  # Welle S48 (Kit-BL-503): vorn, was rot ist und woran
             import frankfix  # spät: frankfix lädt frank, und frank lädt bau
             weg = frankfix.rot_weg(aus, wurzel)  # Welle S105 (Kit-BL-699)
             raise Ablehnung(f"Bestand rot (Code {code}):\n" + (f"{satz}\n" if satz else "")
                             + (f"{weg}\n" if weg else "") + _ende(aus))
-        _log("bestand leer" if leer else "bestand gruen")
+        _log("bestand leer" if leer else "bestand rot, mit der vorlage gruen" if vorweg else "bestand gruen")
         if not trocken:
             _klartext("> Bestand leer (noch keine Tests) — gilt als grün" if leer
-                      else f"> Bestand grün ({round(lauf.bestand_s)} s)")
-        if stand is not None and not trocken:
+                      else "> Rote Tests verlangen schon, was diese Stufe bringt; mit ihr sind alle grün (Kit-BL-794)"
+                      if vorweg else f"> Bestand grün ({round(lauf.bestand_s)} s)")
+        if stand is not None and not trocken and not vorweg:
             _merk_schreiben(stand)
+
+    if not trocken and nachtrag.moeglich(stack):
+        _alte_tests_nachtragen(wurzel, auftrag, lauf)
 
     for a in list(auftrag.abnahme) + list(getattr(auftrag, "bestand", [])):  # bestand: Welle S29
         ziel = wurzel / a.ziel

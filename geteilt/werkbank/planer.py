@@ -2758,11 +2758,13 @@ def bestand_tests(wurzel, a, schnitt, nr):
     """Die vorhandenen Tests der Datei, die Stufe nr ändert oder anlegt, so wie bau sie danach fährt
     (bau._tests_der_aenderung; Welle S29), dazu seit Welle S106 die Tests der Dateien, die sie über andere laden
     (aufrufe.erreicht, Kit-BL-732): bau fährt danach die ganze Suite, und dort hielt der Bau sonst an. Für Flutter kennt
-    bau diese Tests selbst."""
+    bau diese Tests selbst. Seit Welle S127 (Kit-BL-792) auch die Tests, die einen Stil oder eine Seite beim Namen
+    nennen: Im Feld lasen zwei nur den Stil, der Plan sah sie nicht, und die Stufe mit den neuen Farben hielt an."""
     datei, sprache = schnitt[nr - 1]["datei"], a.get("sprache", PY)
     dazu = [] if sprache.name == "flutter" else aufrufe.erreicht(wurzel, sprache, datei)
     tests = bau._tests_der_aenderung(Path(wurzel), [datei, *dazu], sprache.name)
-    seiten = [Path(d).name for d in (datei, *dazu) if d.endswith(".html")]  # die Tests der Seite nennen sie beim Namen
+    # die Tests einer Seite und eines Stils nennen sie beim Namen
+    seiten = [Path(d).name for d in (datei, *dazu) if d.endswith((".html", ".css"))]
     ordner = kitpfade.testordner()
     return tests + [z for p in sorted((Path(wurzel) / ordner).glob("test_*.py")) if seiten and bau._nennt(p, seiten)
                     for z in [f"{ordner}/{p.name}"] if z not in tests]

@@ -133,7 +133,7 @@ gibt sie dir mit dem richtigen Namen der Kaskade, in einem Block mit
 | 0 | fertig | Berater starten: „Weiter mit K<N>, Exit 0.“ |
 | 46 | Fragen oder Funde an dich; am Ende des Baus normal | Berater starten: „Weiter mit K<N>, Exit 46.“ |
 | 42 | Das Modell war nicht erreichbar, meist lief der Berater noch. | Berater beenden, den Befehl noch einmal fahren |
-| 47 | nicht quittiert: Ein Lauf schrieb, wo er nicht durfte. | Berater starten und fragen; nichts von Hand richten |
+| 47 | nicht quittiert: Eine Stufe ist nicht gebaut, etwa weil alte Tests rot wurden, oder ein Lauf schrieb, wo er nicht durfte. | Berater starten und fragen; nichts von Hand richten |
 | 1 | ohne Ergebnis, etwa ein Plan, dessen Prüfung rot blieb | Berater starten: „Weiter mit K<N>, Exit 1.“ |
 | 2 | falsch bedient, es lief nichts | Befehl prüfen, den Berater fragen |
 | 130 | Du hast abgebrochen (Strg+C). | den Befehl noch einmal fahren |

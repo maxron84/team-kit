@@ -73,6 +73,7 @@ import leitfaden
 import lmsteuerung
 import planer
 import strom
+import wege
 
 ENDGUELTIG = ("erledigt", "überholt", "ueberholt")  # ueberholt: ohne Umlaut geschrieben (Kit-BL-484)
 
@@ -752,6 +753,19 @@ def schon_rot(wurzel, e):
     return [d for d in dateien if d in noch] if erg["code"] else []
 
 
+def stufe_macht_gruen(wurzel, plan, stufe):
+    """Welle S127 (Kit-BL-794): ob die roten Tests mit der Vorlage der nächsten Stufe grün sind (nachtrag.vorweg, wie
+    bau danach). Im Feld hatte der Berater sie auf das neue Aussehen gestellt, stand fragte „A oder B“, und beides
+    führte zurück zum selben Halt."""
+    import bauauftrag
+    import nachtrag
+    try:
+        sprache = wege.stack(wurzel)
+        return nachtrag.moeglich(sprache) and nachtrag.vorweg(wurzel, bauauftrag.lies(wurzel, plan, stufe, sprache))
+    except (bauauftrag.AuftragFalsch, wege.WegFalsch):
+        return False
+
+
 def frankfix_satz(wurzel):
     """Welle S64 (Kit-BL-552): Was jetzt kommt, vor der Frage zum Selbst-Fahren eines Frank-Fixes."""
     import frankfix
@@ -904,7 +918,9 @@ def bestand_rot(wurzel, plan, stufe):
         if isinstance(d, dict) and d.get("art") == "bau" and d.get("quelle") == f"{plan}#stufe-{stufe}":
             letzter = d
     grund = str((letzter or {}).get("grund") or "")
-    if (letzter or {}).get("ergebnis") != "fehler" or "die Tests der geänderten Dateien sind rot" not in grund:
+    # Seit Welle S98 fährt bau die ganze Suite und sagt es anders; bis S127 (Kit-BL-793) las stand das nicht
+    if (letzter or {}).get("ergebnis") != "fehler" or not re.search(
+            r"die Tests der geänderten Dateien sind rot|andere Tests des Projekts sind jetzt rot", grund):
         return []
     ordner = re.escape(kitpfade.testordner())
     return list(dict.fromkeys(re.findall(rf"(?<![\w./-])({ordner}/[\w./-]*?test_[\w-]+\.py)", grund))) or ["?"]
@@ -1084,8 +1100,8 @@ def stand(wurzel):
     if bestand and da["auftrag"]:
         auftrag_text = (wurzel / pfade["auftrag"]).read_text(encoding="utf-8", errors="replace")
         print(f"Stufe {gebaut + 1}: bau scheiterte an vorhandenen Tests ({', '.join(bestand)}): die Abnahme war grün, "
-              "aber sie prüfen ein Verhalten, das die Stufe ändert. Nennt der Auftrag die Testdatei, passt plan sie "
-              "an (Kit-BL-453).")
+              "aber sie prüfen ein Verhalten, das die Stufe ändert. Nennt der Auftrag die Testdatei, passt "
+              + ("plan sie an (Kit-BL-453)." if gebaut == 0 else "der nächste Lauf sie an (Kit-BL-793)."))
     ledger = bool(_git(wurzel, "status", "--short", "--", ".budget-ledger"))
     if rot:
         print(f"Der Plan ist nicht committet und stammt aus einem Lauf, der nicht grün endete (Entwurf {rot}): nie "
@@ -1096,6 +1112,10 @@ def stand(wurzel):
     e = letzter_eintrag()
     update = update_nach_halt(wurzel, e)
     rote = schon_rot(wurzel, e)  # Welle S105 (Kit-BL-724)
+    if rote and vor_dem_closeout and stufe_macht_gruen(wurzel, plan, gebaut + 1):  # Welle S127 (Kit-BL-794)
+        rote = []
+        print(f"Die roten Tests verlangen schon, was Stufe {gebaut + 1} bringt; mit ihr sind alle grün. Die Sequenz baut "
+              "sie (Kit-BL-794).")
     if e:
         print(f"Letzter Eintrag im Protokoll: {e.get('zeit')} {e.get('art')} {e.get('ergebnis')} Exit {e.get('exit')} "
               f"{grund_kurz(e)}")
@@ -1165,6 +1185,15 @@ def stand(wurzel):
                    "Testdatei im Auftrag nennen (Geänderte Datei: <Pfad>) und committen; dann werkbank.py verwerfen "
                    f"{plan} und der Mensch: architekt plan {pfade['auftrag']}. Sonst ist der Plan falsch: dieselben "
                    "Schritte ohne die Testdatei (Kit-BL-453).")
+    elif bestand and not all(d in auftrag_text for d in bestand):  # Welle S127 (Kit-BL-793)
+        offen_ = [d for d in bestand if d not in auftrag_text]
+        schritt = (f"Schritt 3: Stufe {gebaut + 1} ändert, was ein alter Test verlangt ({', '.join(offen_)}). Lies ihn, sag "
+                   "dem Menschen in einem Satz ohne Dateinamen, was er verlangt und was die Stufe bringt, und frag ihn: A "
+                   "(empfohlen, wenn der Auftrag es so will): Es gilt das Neue. Dann schreibst du in "
+                   f"{pfade['auftrag']} unter Schnittstelle je Datei eine Zeile „- Geänderte Datei: `<Pfad>` — <was ab "
+                   "jetzt gilt>“, committest sie und fährst dieselbe Sequenz; den Test passt der Lauf an, du nicht und "
+                   "der Mensch auch nicht. B: Es gilt das Alte. Dann den Closeout, und ein neuer Auftrag sagt, was "
+                   "bleibt (Kit-BL-793).")
     elif abgelehnt:
         schritt = (f"Schritt 3: Stufe {abgelehnt} bringt nichts Neues, danach folgen noch Stufen; die Sequenz "
                    "nicht noch einmal fahren, bau lehnt sie wieder ab. Dem Menschen die Lage in einem Satz vorlegen: "

@@ -1542,3 +1542,5 @@ Nachweis grün; mit echten Modellen ist nichts davon gefahren.
 **S125 am 2026-12-31**, auf der Linux-Maschine: Der Owner vermisste in der Aufstellung des Stroms, was das Holen des alten Projekts kostete. Es steckte in den Gesprächen; jetzt steht es für sich, und die Aufstellung sagt, was sie nicht zählt (`BL-790`).
 
 **S126 am 2026-12-31**, auf der Linux-Maschine: Der Knopf „Nach oben“ lief an der Kopie von `Feld Q` noch einmal mit dem Hausmodell, diesmal vom Plan bis zum Abschluss. Der Plan stand in 5 Minuten, jede Vorlage und jeder Test beim ersten Versuch. Dann schrieb das Modell in Stufe 2 schon mit, was Stufe 3 bringen sollte, und der Bau hielt an; jetzt erkennt er das und macht weiter (`BL-791`).
+
+**S127 am 2027-01-01**, auf der Linux-Maschine: In `Feld Q` hielt eine Kaskade mit neuen Farben an, und jeder Weg führte im Kreis. Der Plan hatte zwei alte Tests übersehen, die nur den Stil lesen (`BL-792`); war schon eine Stufe gebaut, gab es keinen Weg weiter (`BL-793`), auch nicht mit Tests, die das Neue schon verlangten (`BL-794`). Nachgestellt und behoben an vier Kopien des Projekts mit dem Hausmodell.

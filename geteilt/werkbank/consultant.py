@@ -1133,7 +1133,8 @@ EXIT_BEDEUTUNG = {
     43: "fertig gebaut, aber die Quittung fehlt",
     44: "der Lauf ist durch, aber die Suite ist rot",
     46: "offen: der Lauf braucht den Menschen; den Grund nennt die Meldung, stand sagt, wie es weitergeht",
-    47: "nicht quittiert: ein Lauf schrieb, wo er nicht durfte",
+    47: ("nicht quittiert: eine Stufe ist nicht gebaut, etwa weil alte Tests rot wurden, oder ein Lauf schrieb, wo er nicht "
+         "durfte; den Grund nennt die Meldung"),
     130: "abgebrochen mit Strg+C",
 }
 NORMAL = {"plan": {0}, "aushaertung": {0}, "sequenz": {0, 46}, "abschluss": {0, 46}, "buchen": {0}, "frankfix": {0}}

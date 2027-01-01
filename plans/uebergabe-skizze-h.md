@@ -1748,11 +1748,26 @@ im Feierabend. Morgen geht es weiter.“ Hier stehen die Fakten; behoben ist nic
 | die alten Tests auf die neuen Farben stellen | der Bau lehnt ab, „Bestand rot“, bevor das Modell läuft; zweimal |
 | Frank-Fix mit „Test anpassen“ | stellt die Tests auf die alten Farben zurück, und Stufe 2 hält wieder |
 
+### S127: der Halt an Kopien nachgestellt und behoben (2027-01-01)
+
+`BL-792` bis `BL-794`, im Archiv; der Owner gab am Vormittag das Beheben, die Läufe an Kopien und das Hochladen frei. Alle
+Läufe mit dem Hausmodell, je an einer Kopie von `Feld Q`:
+
+| Stand der Kopie | Vorher | Mit S127 |
+|---|---|---|
+| vor dem Plan, mit dem ersten Auftrag | der Plan sah die zwei Tests nicht | 384 s, Exit 0; der genannte Test kommt in neuer Fassung mit, der andere bleibt grün |
+| nach dem ersten Halt, der Auftrag nennt beide Tests | Exit 47 nach drei Minuten | beide Tests angepasst, Stufe 2 im ersten Versuch gebaut, zusammen 1 min 42 s |
+| so, wie das Projekt jetzt steht | „Bestand rot“, Exit 3 | Stufe 2 im ersten Versuch gebaut, 50 s |
+| derselbe, mit dem Update des Kits und der ganzen Sequenz | | Update Exit 0 in 173 s; Bau, volle Suite, Harry und Marv in 4 min 30 s, kein Fund, Exit 46 (die Fragen zum Abschluss) |
+
+Offen notiert: Die Probe merkt nicht, wenn sich das Menü am Handy nicht zuklappen lässt (`BL-795`); angepasste Tests lassen
+Alt und Neu gelten (`BL-796`). Dass der Browser erst nach Strg+F5 die neue Seite zeigte, gehört zu `BL-778`. Warum der
+Berater den Lauf der Kaskade zuerst nicht anbot, ist nicht untersucht.
+
 ### Als Nächstes
 
-1. `Feld Q`, seit dem 2026-12-31, 22:48 auf S126: den Halt aus dem Abschnitt darüber an einer Kopie nachstellen, das Kit
-   beheben, an der Kopie mit seinem Stand proben; das Update dort auf ein Wort des Owners. Inhalt und Design klärt er
-   selbst mit dem Berater.
+1. `Feld Q`: das Update auf S127 auf ein Wort des Owners. Danach fährt der Berater Kaskade 5 zu Ende; seine letzte Frage
+   (A oder B) ist damit hinfällig. Inhalt und Design klärt der Owner selbst mit ihm.
 2. Entwürfe zeigen, bevor gebaut wird (`BL-765`): mit dem Owner zu entscheiden.
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).

@@ -2075,6 +2075,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ändert eine Kaskade das Aussehen, hält ein alter Test, der das alte verlangt, sie nicht mehr auf** (`BL-792` bis
+  `BL-794`; Skizze H, Welle S127). Der Plan sieht jetzt auch die Tests, die nur den Stil lesen. Steht so ein Test erst beim
+  Bau im Weg und nennt ihn der Auftrag, passt das Kit ihn selbst an, auch wenn schon Stufen gebaut sind; sonst fragt der
+  Berater einmal, was gelten soll. Verlangen die Tests schon das Neue, baut das Kit einfach weiter.
 - **Schreibt das Modell bei einer Stufe schon mit, was erst die nächste bringen soll, hält der Bau nicht mehr an**
   (`BL-791`; Skizze H, Welle S126). Steht der Code der nächsten Stufe schon da, trägt das Kit nur noch ihren Test ein
   und macht weiter; steht er anders da als im Plan, setzt es den aus dem Plan ein und lässt alle Tests laufen.
