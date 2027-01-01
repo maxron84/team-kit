@@ -31,8 +31,7 @@ import jsteile
 import kitpfade
 
 ARTEN = {"browser": "kritisch", "klein": "hoch", "breite": "hoch", "leiste": "hoch", "verdeckt": "hoch", "durch": "hoch",
-         "kontrast": "hoch", "quer": "mittel", "hell": "mittel", "sprung": "mittel",
-         "luecke": "mittel"}
+         "kontrast": "hoch", "quer": "mittel", "wort": "mittel", "hell": "mittel", "sprung": "mittel", "luecke": "mittel"}
 URSACHEN = ("start", "weg", "laden", "bedienen", "haengt", "tot")  # dann geht ein Menü deshalb nicht auf (seitenprobe)
 WO = {360: "auf dem Handy", 768: "auf dem Tablet", 1280: "am PC"}
 ZEIT_S = 60  # so lange sieht das Kit sich höchstens Seiten an; eine dauert rund eine Sekunde
@@ -150,6 +149,9 @@ def titel(p):
     elif p.art == "quer":
         wo = WO[erster.breite]
         satz = f"{wo[:1].upper()}{wo[1:]} ragt {_namen(b.name for b in p.was)} über den Rand"
+    elif p.art == "wort":
+        wo = WO[erster.breite]
+        satz = f"{wo[:1].upper()}{wo[1:]} {'brechen' if viele else 'bricht'} {_namen(b.name for b in p.was)} mitten durch"
     elif p.art == "kontrast":
         satz = f"{_namen(b.name for b in p.was)} {'sind' if viele else 'ist'} kaum zu lesen"
     elif p.art == "hell":
@@ -212,6 +214,12 @@ def _zusage(p):
             "Kein Teil ist breiter als der Bildschirm. Ein langes Wort darf umbrechen (overflow-wrap: anywhere; hyphens: "
             "auto;), eine Breite ist eine Höchstbreite (max-width: 100%), eine Reihe bricht um (flex-wrap: wrap), und eine "
             "Tabelle rollt in ihrem eigenen Kasten (overflow-x: auto)."]
+    if p.art == "wort":  # Welle S132 (Kit-BL-808)
+        return "Kein Wort bricht ohne Trennstrich", [
+            f"{blick().und(list(dict.fromkeys(b.wahl for b in p.was))[:4])}: Dort ist für das Wort zu wenig Platz, und "
+            "overflow-wrap oder word-break bricht es an einer beliebigen Stelle. Es bekommt mehr Platz: auf dem Handy eine "
+            "Spalte statt zwei, weniger Innenabstand (padding) oder eine kleinere Schrift. Dazu steht im Stil hyphens: auto, "
+            "dann trennt der Browser mit Strich, was trotzdem nicht passt; die Sprache nimmt er aus lang an html."]
     if p.art == "kontrast":
         return "Jede Schrift ist zu lesen", [
             "Schrift und Grund haben mindestens 4,5 zu 1. Wer den Grund einer Fläche ändert, ändert die Schrift darin mit, "
@@ -255,7 +263,7 @@ def fund(p):
 NAMEN = {"browser": "der_browser_meldet_keinen_fehler", "klein": "auf_dem_handy_passt_die_breite",
          "breite": "in_jeder_breite_ist_alles_zu_erreichen", "leiste": "auf_dem_handy_bleibt_platz",
          "verdeckt": "nichts_liegt_unter_der_leiste", "durch": "was_schwebt_hat_einen_eigenen_grund",
-         "quer": "nichts_ragt_ueber_den_rand",
+         "quer": "nichts_ragt_ueber_den_rand", "wort": "kein_wort_bricht_mitten_durch",
          "kontrast": "jede_schrift_ist_zu_lesen", "hell": "im_dunklen_design_ist_alles_dunkel",
          "sprung": "ein_sprung_zeigt_den_anfang", "luecke": "unter_der_leiste_beginnt_der_inhalt"}
 

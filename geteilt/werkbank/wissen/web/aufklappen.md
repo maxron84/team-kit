@@ -10,6 +10,9 @@
   `dialog.returnValue` ist dann der `value` des Knopfs. Esc schließt ihn auch und lässt `returnValue`, wie es war:
   Setz es vor jedem Öffnen auf `""`.
 - Die Antwort liest der Code im Ereignis `close`, einmal angemeldet, nicht bei jedem Öffnen.
+- Ein Fenster mit mehr Text ist derselbe `<dialog>`, mit einem Knopf „Schließen“. Soll auch ein Klick daneben schließen,
+  zählt der Ort des Klicks: Ziel ist der Dialog auch, wenn jemand seinen Innenrand trifft. `closedby="any"` nimmst du
+  dafür noch nicht, Safari kann es erst seit Kurzem.
 - Etwas schwebt über der Seite, und sie geht weiter, etwa eine Auswahl: das Attribut `popover` am Element und
   `popovertarget="<id>"` am Knopf, ohne Code. Ein Klick daneben schließt es.
 - Das Menü in der Leiste, am Handy hinter einem Knopf und am PC offen, ist nichts davon: ein `<nav>` mit `hidden`, und
@@ -60,6 +63,17 @@ export function frageVorher(knopf, dialog, beiJa) {
 }
 ```
 
+```javascript
+// oberflaeche/fenster.js: ein Klick daneben schließt den Dialog, einer auf seinen Innenrand nicht
+export function schliesseDaneben(dialog) {
+  dialog.addEventListener("click", (e) => {
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    const innen = e.clientX > left && e.clientX < right && e.clientY > top && e.clientY < bottom;
+    if (e.target === dialog && !innen) dialog.close();
+  });
+}
+```
+
 ## Nicht so
 
 - Das Menü der Leiste als `<dialog>` oder mit `popover`: Am PC ist es dann zu oder liegt über der Seite, bis der Stil
@@ -69,3 +83,4 @@ export function frageVorher(knopf, dialog, beiJa) {
 - `dialog.open = true` statt `showModal()`: Die Seite dahinter bleibt bedienbar.
 - `dialog { display: flex; }`: Dann ist er immer zu sehen. Richtig ist `dialog[open] { display: flex; }`.
 - Ein Knopf im Dialog ohne `value`: Die Antwort bleibt leer.
+- Nur `if (e.target === dialog) dialog.close()`: Auch ein Klick auf den Innenrand macht das Fenster zu.

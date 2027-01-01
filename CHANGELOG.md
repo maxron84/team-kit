@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Vor einer neuen Website zeigt dir das local kit drei Entwürfe** (`BL-801`; Skizze H, Welle S132): Der Berater holt
+  dafür einen Spezialisten dazu, ein Modell, das Seiten zeichnen kann. Nach rund drei Minuten siehst du die Bilder im
+  Browser und nennst ihm eine Nummer, auch mit einem Wunsch dazu, etwa „die 3, aber das Blau ruhiger“. Das Hausmodell
+  schreibt auf, wie der Entwurf aussieht, und die Kaskade baut danach. Alles läuft auf deinem Rechner, mit ComfyUI in
+  einem eigenen Ordner, `~/ComfyUI`. Dort kannst du auch selbst zeichnen, mit `werkbank.py spezialist comfyui`, und
+  eigene Modelle dazulegen. Es braucht Linux, eine Grafikkarte von NVIDIA mit 16 GB, 32 GB Arbeitsspeicher und rund
+  27 GB Platz; `werkbank.py spezialist einrichten` lädt alles auf dein Ja. Ohne so eine Karte schlägt der Berater zwei
+  Richtungen in Worten vor.
 - **Das local kit weiß, was der Browser schon mitbringt** (`BL-802`; Skizze H, Welle S131): Fünfzehn kurze Karten nach
   MDN, der Referenz für das Web, in eigenen Worten. Sie zeigen Menüs und Dialoge, Formulare, die Anordnung am Handy und
   am PC, hell und dunkel, Bewegung, Ansichten, Bausteine, Daten, Dateien, Bilder, Spielschleife, Zeichenfläche,
@@ -2092,6 +2100,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Auf dem Handy bricht kein Wort mehr mitten durch** (`BL-808`; Skizze H, Welle S132): In einer Probe stand in einer
+  schmalen Karte „Inspektio“ und darunter „n“, weil eine Wissenskarte des Kits dem Modell dazu riet. Sie rät jetzt, mit
+  Strich zu trennen, und das Kit meldet so ein Wort, schon beim Planen.
+- **Ein neues Aussehen für eine fertige Website bleibt nicht mehr im Plan hängen** (`BL-809`; Skizze H, Welle S132).
+  Tests aus früheren Kaskaden verlangten wörtlich die alten Farben, und das Modell suchte vergeblich einen Stil, der
+  beides ist. Beschreibt der Auftrag das Aussehen neu, entfallen diese Fälle. Was die Seite kann und was schon einmal
+  ein Fehler war, prüft das Kit weiter.
+- **Ein Fenster auf deiner Website geht nicht mehr zu, wenn jemand auf seinen Rand klickt** (`BL-806`; Skizze H, Welle
+  S132). Die Karte zu Dialogen sagt dem Modell jetzt, wie ein Klick daneben ein Fenster schließt und einer darauf nicht.
+  Außerdem bekommt eine Stufe ihre Karte auch bei alltäglichen Wörtern wie „Popup“, „Nachtmodus“ oder
+  „Kontaktformular“: Von 71 solchen Titeln gingen bisher 33 leer aus, jetzt sind es 7.
 - **Ein Bildschirmfoto in voller Größe bringt den Berater nicht mehr zum Absturz** (`BL-805`; Skizze H, Welle S131). Hat
   dein Bildschirm mehr Punkte als Full HD, passte das Bild nicht auf eine Karte mit 16 GB, und der Berater antwortete
   nicht mehr. Jetzt macht das Kit es vorher kleiner. Bei einem großen Foto, etwa vom Handy, bittet dich der Berater um

@@ -88,6 +88,67 @@ def pruefende(text):
     return ja
 
 
+# Womit ein Fall nur liest und sucht; was sonst jemand einführt, etwa jsbruecke, bedient die Seite oder sieht sie an
+_LESEN = {"re", "os", "pathlib", "pytest", "itertools", "functools", "collections", "textwrap", "string", "math",
+          "colorsys"}
+_ANDERE_DATEI = re.compile(r"\.(?:html?|m?js|json|php|py|sql|sh|dart|ps1|md|txt|svg|png|jpe?g|webp)$", re.IGNORECASE)
+# Ein Farbwert, kein Name einer Stelle wie #menue-links oder #add: hinter einem Doppelpunkt oder mit einer Ziffer
+_FARBWERT = re.compile(r":\s*#[0-9a-f]{3,8}\b|#(?=[a-f]*[0-9])[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(|\b(?:hwb|(?:ok)?l(?:ab|ch))\(",
+                       re.IGNORECASE)
+
+
+def nur_stil(text, farbwert=False):
+    """Welle S132 (Kit-BL-809): die Fälle eines Tests, die nur im Text eines Stils (.css) nachsehen, etwa ob dort
+    --blau: #33608c steht, samt den Helfern derselben Datei, die sie dafür rufen; mit farbwert nur die, die einen Farbwert
+    nennen. Ein Fall, der auch eine Seite liest oder sie über die Brücke bedient, zählt nicht."""
+    baum, oben, fremd = ast.parse(text), {}, set()
+    for k in baum.body:
+        if isinstance(k, (ast.Import, ast.ImportFrom)):
+            for n in k.names:
+                if (getattr(k, "module", None) or n.name).split(".")[0] not in _LESEN:
+                    fremd.add(n.asname or n.name.split(".")[0])
+        elif isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            oben[k.name] = k
+        else:
+            oben.update((n.id, k) for n in ast.walk(k) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store))
+
+    def reicht(fall):
+        gesehen, offen = [], [fall]
+        while offen:
+            k = offen.pop()
+            if k not in gesehen:
+                gesehen.append(k)
+                offen += [oben[n] for n in {getattr(x, "id", getattr(x, "arg", None)) for x in ast.walk(k)} if n in oben]
+        return [x for k in gesehen for x in ast.walk(k)]
+
+    ja = set()
+    for k in baum.body:
+        if _ist_fall(k) and not isinstance(k, ast.ClassDef):
+            knoten = reicht(k)
+            worte = [x.value for x in knoten if isinstance(x, ast.Constant) and isinstance(x.value, str)]
+            if (any(w.endswith(".css") for w in worte) and not any(_ANDERE_DATEI.search(w) for w in worte)
+                    and not any(isinstance(x, ast.Name) and x.id in fremd for x in knoten)
+                    and not any(isinstance(x, (ast.Import, ast.ImportFrom)) for x in knoten)
+                    and (not farbwert or any(_FARBWERT.search(w) for w in worte))):
+                ja.add(k.name)
+    return ja
+
+
+def ohne_faelle(text, namen):
+    """Derselbe Test ohne diese Fälle; jede andere Zeile bleibt, wie sie ist. Ein Kommentar direkt über einem Fall geht
+    mit ihm."""
+    zeilen, weg = text.split("\n"), set()
+    for k in ast.parse(text).body:
+        if _ist_fall(k) and k.name in namen:
+            von, bis = min([k.lineno, *(d.lineno for d in k.decorator_list)]), k.end_lineno
+            while von > 1 and zeilen[von - 2].startswith("#"):
+                von -= 1
+            while bis < len(zeilen) and not zeilen[bis].strip():
+                bis += 1
+            weg.update(range(von, bis + 1))
+    return "\n".join(z for nr, z in enumerate(zeilen, 1) if nr not in weg).rstrip("\n") + "\n"
+
+
 STUMM = ("auch dann grün, wenn jede Prüfung (assert, pytest.raises) darin falsch ist; so prüft der Fall nichts mehr. "
          "Kein try mit except, das den Fehler schluckt, und keine Prüfung, die sich selbst auslässt")
 

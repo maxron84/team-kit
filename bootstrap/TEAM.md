@@ -797,6 +797,17 @@ TEAM_PROGRAMM_ABSCHLUSS="$TEAM_PYTHON team/werkbank/werkbank.py abschluss {plan}
   Browser, gibt es dazu, was der schon mitbringt (`wissen web`, Welle S131), nach MDN, der Referenz für das Web: Menüs
   und Dialoge, Formulare, Anordnung, hell und dunkel, Bewegung, Zeichenfläche, Ton und mehr, alles ohne Pakete. Eine
   Stufe, die davon handelt, bekommt eine davon statt ihrer dritten Karte. Das Update hält alle Karten aktuell.
+- **Entwürfe für eine Website** (Welle S132): Soll eine Website neu entstehen oder anders aussehen, holt der Berater
+  einen Spezialisten dazu, mit `werkbank.py spezialist`: ein Modell, das Entwürfe zeichnet. Das Hausmodell schreibt ihm
+  drei ausführliche Aufträge, es malt drei Entwürfe, und du siehst sie nach rund drei Minuten im Browser. Nenn deinem
+  Berater eine Nummer, auch mit einem Wunsch dazu („die 2, aber in Grün“); die Kaskade baut danach. Verschriebene Wörter
+  im Bild stören nicht, die Texte nimmt die Kaskade aus dem Auftrag. Bekommt so eine fertige Seite ein neues Aussehen,
+  entfallen alte Testfälle, die nur den bisherigen Stil wörtlich verlangten, und der Plan nennt ihre Zahl. Alles läuft auf dieser Maschine, mit ComfyUI im
+  Ordner `~/ComfyUI`; das Update des Kits fasst ihn nie an. Es braucht eine NVIDIA-Karte ab 16 GB, 32 GB Arbeitsspeicher
+  und rund 27 GB Platz, bisher nur unter Linux. Einmal einrichten, mit Rückfrage vor dem Download:
+  `{{PYTHON}} team/werkbank/werkbank.py spezialist einrichten`. Selbst zeichnen, wenn der Berater zu ist:
+  `{{PYTHON}} team/werkbank/werkbank.py spezialist comfyui` öffnet ComfyUI mit demselben Ablauf im Browser, Ende mit
+  Strg+C. Eigene Modelle kommen in die Ordner darin, etwa `~/ComfyUI/models/checkpoints/`.
 - **Die Mindestqualität im Bau** (Welle S9c): Vor den Abnahmetests prüft
   `bau` jede geänderte Datei mit `shellcheck` (Bash) oder `ruff` (Python),
   mit festen Regeln der Werkbank; JavaScript prüft die Werkbank selbst

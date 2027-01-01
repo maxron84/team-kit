@@ -20,6 +20,7 @@ Jeder Befund ist ein Satz, etwa „Handy, dunkel: „Kontakt“ (#menue a) hat n
     verdeckt  Ein Verweis, ein Knopf oder ein Text liegt immer unter etwas, das am Fenster klebt
     durch     Schrift schwebt über der Seite und hat keinen eigenen Grund: Der Text darunter scheint durch
     quer      Die Seite lässt sich zur Seite schieben, weil etwas über den Rand ragt
+    wort      Ein Wort bricht ohne Trennstrich mitten durch, weil sein Kasten zu schmal ist
     kontrast  Schrift, die sich kaum von ihrem Grund abhebt (unter 3 zu 1)
     hell      Die Seite wird dunkel, und eine Fläche über die ganze Breite bleibt hell
     sprung    Ein Verweis auf der Seite springt an eine Stelle, die danach unter einer Leiste liegt
@@ -56,7 +57,7 @@ START_S, FRIST_S = 20, 15  # so lange darf der Browser zum Starten brauchen, und
 # Rechners etwas, wirft Firefox eine Verbindung weg, auf der fünf Sekunden nichts lief, und der Auftrag ging ins Leere
 # (Welle S123, Kit-BL-782).
 FRAGE_S = 2
-ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "durch", "quer", "kontrast", "hell", "sprung", "luecke")
+ARTEN = ("browser", "klein", "breite", "leiste", "verdeckt", "durch", "quer", "wort", "kontrast", "hell", "sprung", "luecke")
 LEISTE, KONTRAST = 0.2, 3
 # Welle S131 (Kit-BL-803): so viele Pixel, so viel mal mehr als auf dem Handy und als zwischen zwei Abschnitten. Im Feld
 # waren es 161 gegen 44 und 88; an 29 guten Seiten sind es höchstens 54, mit großem Anfang 120 gegen 60
@@ -400,6 +401,11 @@ class _Sammlung:
             b.satz = (f"{b.wo}: Die Seite lässt sich um {q['px']} Pixel zur Seite schieben"
                       + (f"; über den Rand ragt {und(teile)}" if teile else ""))
             self.dazu(erstes["wahl"], b)
+        for g in a.get("gebrochen", ()):  # Welle S132 (Kit-BL-808)
+            b = Befund("wort", "", **hier, wahl=g["wahl"], name=g["wort"], mehr=g)
+            b.satz = (f"{b.wo}: „{g['wort']}“ ({g['wahl']}) bricht ohne Trennstrich mitten durch, in „{g['vorn']}“ und "
+                      f"„{g['wort'][len(g['vorn']):]}“")
+            self.dazu(g["wahl"], b)
         for k in a.get("kontraste", ()):
             b = Befund("kontrast", "", **hier, wahl=k["wahl"], name=k["name"], mehr=k)
             b.satz = (f"{b.wo}: „{k['name']}“ ({k['wahl']}) hebt sich kaum ab, {_zahl(k['wert'])} zu 1: "
@@ -494,7 +500,7 @@ def schau(blick, seite, speicher=None):
                 return a
             erst = hin(messen=(*immer, "verdeckt") + ("leiste",) * (breite == HANDY)
                        + ("spruenge", "luecke") * (breite in (HANDY, PC) and schema == "light")
-                       + ("ende", "durch") * (schema == "light"))
+                       + ("ende", "durch", "gebrochen") * (schema == "light"))
             luft.setdefault(breite, erst.get("luecke"))
             if not erst["handy"]:
                 s.dazu("klein", Befund("klein", f"Handy: Der Seite fehlt {VIEWPORT}, und ein Handy zeigt sie winzig"))
@@ -503,7 +509,7 @@ def schau(blick, seite, speicher=None):
             klebt |= {erst["leiste"]["wahl"]} if erst.get("leiste") else set()
             for k in erst["knoepfe"]:
                 a = hin([k["wahl"]], k["name"], noch=klebt,
-                        messen=immer + ("durch",) * (breite == HANDY and schema == "light"))
+                        messen=immer + ("durch", "gebrochen") * (breite == HANDY and schema == "light"))
                 s.schliessbar |= {x for x, da_ in a.get("noch", {}).items() if not da_}
                 for neu in [x for x in a.get("knoepfe", ()) if x["wahl"] not in schon][:4] if schema == "light" else ():
                     hin([k["wahl"], neu["wahl"]], f"{k['name']}“ und „{neu['name']}")

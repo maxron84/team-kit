@@ -282,6 +282,58 @@ function messer(w, breite, hoehe) {
       breit: Math.round(Math.max(e.getBoundingClientRect().width, e.scrollWidth)) })) };
   }
 
+  /** Ob etwas, das auf zwei Zeilen steht, dort auch bleibt, wenn der Browser nur mit Strich trennen darf. Der Kasten behält
+   *  dabei seine Breite; geht das nicht, lässt es sich nicht sagen, und es zählt als mit Strich getrennt. */
+  function mitStrich(e, zweiZeilen) {
+    let fest = e;
+    while (!oben(fest) && /^(inline|contents)$/.test(stil(fest).display)) fest = fest.parentElement;
+    const davor = [e, fest].map((x) => x.getAttribute("style"));
+    const breit = stil(fest).width;
+    for (const [k, wert] of [["width", breit], ["min-width", "0"], ["max-width", "none"], ["flex", "none"]]) {
+      fest.style.setProperty(k, wert, "important");
+    }
+    for (const k of ["overflow-wrap", "word-break"]) e.style.setProperty(k, "normal", "important");
+    const bleibt = Math.abs(parseFloat(stil(fest).width) - parseFloat(breit)) > 1 || zweiZeilen();
+    [e, fest].forEach((x, i) => (davor[i] === null ? x.removeAttribute("style") : x.setAttribute("style", davor[i])));
+    return bleibt;
+  }
+
+  /** Wörter, die mitten durchbrechen, weil ihr Kasten zu schmal ist, etwa „Inspektio“ und „n“ (Welle S132, Kit-BL-808):
+   *  [{wahl, wort, vorn}], je Element eins. Was der Browser mit Strich trennt, zählt nicht, und eine Adresse, ein Name im
+   *  Code oder ein Wort, das auf keinem Handy Platz hat, darf brechen. */
+  function gebrochen() {
+    const raus = [];
+    const um = d.createRange();
+    const zweiZeilen = (t, von, bis) => {
+      um.setStart(t, von);
+      um.setEnd(t, bis);
+      const teile = [...um.getClientRects()].filter((r) => r.width > 0);
+      return teile.some((r) => r.top > teile[0].top + 4);
+    };
+    const gang = d.createTreeWalker(d.body, w.NodeFilter.SHOW_TEXT);
+    for (let t = gang.nextNode(), n = 0; t && n < 400 && raus.length < 6; t = gang.nextNode()) {
+      const e = t.parentElement;
+      const st = stil(e);
+      if (!/anywhere|break/.test(`${st.overflowWrap} ${st.wordBreak}`) || e.closest("code, pre, kbd, samp, [aria-hidden=true]")
+        || !zweiZeilen(t, 0, t.length)) continue;
+      n += 1;
+      for (const stueck of t.data.matchAll(/\S+/g)) {
+        if (/[\d@/\\_]|\p{L}[.:]\p{L}/u.test(stueck[0])) continue;
+        const m = [...stueck[0].matchAll(/\p{L}+/gu)].find((x) => /^\p{Script=Latin}{4,25}$/u.test(x[0])
+          && zweiZeilen(t, stueck.index + x.index, stueck.index + x.index + x[0].length));
+        if (!m) continue;
+        const von = stueck.index + m.index;
+        if (!zuSehen(e) || mitStrich(e, () => zweiZeilen(t, von, von + m[0].length))) continue;
+        let vorn = 1;
+        while (!zweiZeilen(t, von, von + vorn + 1)) vorn += 1;
+        raus.push({ wahl: wahl(e), wort: m[0], vorn: m[0].slice(0, vorn) });
+        break;
+      }
+    }
+    w.scrollTo(0, 0);
+    return raus;
+  }
+
   /** Welcher Teil klebt am Fenster und verdeckt immer, auch beim Rollen, so viel der Höhe: {anteil, wahl, name}. */
   function leiste() {
     const weit = d.documentElement.scrollHeight - hoehe;
@@ -628,7 +680,7 @@ function messer(w, breite, hoehe) {
     return Object.fromEntries(wahlen.map((x) => [x, d.querySelector(x)]).map(([x, e]) => [x, Boolean(e && zuSehen(e))]));
   }
 
-  return { erreichbar, knoepfe, quer, leiste, luecke, verdeckt, ende, spruenge, durch, kontraste, hell, noch };
+  return { erreichbar, knoepfe, quer, gebrochen, leiste, luecke, verdeckt, ende, spruenge, durch, kontraste, hell, noch };
 }
 
 /** Zwei Bilder: Was das Programm nach einem Rollen oder Klick ändert, steht dann da. */

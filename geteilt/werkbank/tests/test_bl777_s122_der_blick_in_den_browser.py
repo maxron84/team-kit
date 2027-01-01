@@ -30,6 +30,11 @@ WELLE S131 (Kit-BL-803)
     In Kaskade 6 von `Feld Q` blieben am PC unter der Leiste 161 Pixel leer, auf dem Handy 44: main hielt mit padding-top
     mehr als doppelt so viel frei, wie die Leiste hoch war. Der Owner sah es in der Handabnahme sofort, der Blick nicht
     (luecke). Ein großer Anfang mit viel Luft ist keine Lücke: Gemessen wird gegen das Handy und gegen den Rest der Seite.
+
+WELLE S132 (Kit-BL-808)
+    In einer Probe mit einer erfundenen Werkstatt standen auf dem Handy zwei Karten nebeneinander, und in ihnen
+    „Inspektio“ und darunter „n“: Die Karte des Kits riet bei langen Wörtern zu overflow-wrap: anywhere. Der Blick nannte
+    die Seite gut (wort). Was der Browser mit Strich trennt, ist kein Fehler, und eine Adresse darf brechen.
 """
 import http.server
 import json
@@ -309,6 +314,25 @@ GUTE |= {
 }
 
 
+# Welle S132 (Kit-BL-808): Wörter auf zwei Zeilen, die dort stehen dürfen. ch und monospace: gleich breit auf jedem Rechner
+ENG = "h1, p { font-family: monospace; width: 4.5ch; overflow-wrap: anywhere } "
+GUTE |= {
+    "Ein Wort, das der Browser mit Strich trennt": _eine(ENG + "h1 { hyphens: auto }", "<h1>Guten Morgen</h1>"),
+    "Mit Strich getrennt in Spalten, die mitwachsen könnten": _eine(
+        "body { width: 20ch } body, h2 { font: 16px monospace } .k { display: grid; grid-template-columns: auto auto; } "
+        ".f { display: flex } h2 { overflow-wrap: anywhere; hyphens: auto }",
+        '<h1>Rad</h1><div class="k"><h2>Laufräderwerkstatt</h2><h2>Elektrofahrräder</h2></div><div class="f"><h2>'
+        "Inspektionstermine</h2><h2><span>Fahrradreparaturen</span></h2></div>"),
+    "Eine Adresse, ein Name im Code und ein Wort, das nirgends Platz hat": _eine(
+        "p, li { font-family: monospace; width: 12ch; overflow-wrap: anywhere }",
+        "<h1>Kontakt</h1><p>werkstatt@example.org</p><p>example.org/preise/winterangebot</p><p><code>kundennummerAlt</code></p>"
+        "<ul><li>Donaudampfschifffahrtsgesellschaftskapitän</li></ul>"),
+    "Ein Wort mit Bindestrich und eines mit weicher Trennstelle": _eine(
+        "h2 { font-family: monospace; width: 9ch; overflow-wrap: anywhere }",
+        "<h1>Rad</h1><h2>Werkstatt-Termine</h2><h2>Fahrrad&shy;werkstatt</h2>"),
+}
+
+
 @pytest.mark.parametrize("name", GUTE)
 def test_an_einer_guten_seite_meldet_er_nichts(sieh, name):
     assert sieh(GUTE[name]) == []
@@ -353,6 +377,9 @@ FEHLER = {
                     "Handy, nach „Menü“: #links schwebt über der Seite und hat keinen eigenen Grund"),
     "quer": ([_stil("main { padding: 16px; }", "main { padding: 16px; } h1 { width: 500px; }")],
              "Handy: Die Seite lässt sich um 156 Pixel zur Seite schieben; über den Rand ragt „Guten Morgen“ (h1)"),
+    "wort": ([_stil("main { padding: 16px; }", "main { padding: 16px; } h1 { font-family: monospace; width: 4.5ch; "
+                    "overflow-wrap: anywhere; }")],
+             "Handy: „Guten“ (h1) bricht ohne Trennstrich mitten durch, in „Gute“ und „n“"),
     "kontrast": ([_stil("main { padding: 16px; }", "main { padding: 16px; } h1 { color: #bbb; }"),
                   _stil("--grund: #1b1b1d", "--grund: #1a1a1a")],
                  "Handy: „Guten Morgen“ (h1) hebt sich kaum ab, 1,9 zu 1: #bbbbbb auf #ffffff. Nötig sind 4,5 zu 1, "),
@@ -383,6 +410,32 @@ def test_jeder_fehler_ist_genau_ein_befund(sieh, art):
     (gefunden, gesagt), = sieh(GUT, *kaputt)
     assert gefunden == art.split("-")[0] and gesagt.startswith(satz), gesagt
     assert gefunden != "browser" or " (main.js:" in gesagt
+
+
+KARTEN = _eine(".karten { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 20px } .karte { "
+               "min-width: 0; padding: 20px } h3 { font: 20px monospace; %s } @media (min-width: 700px) { .karten { "
+               "grid-template-columns: 1fr } }",
+               '<h1>Werkstatt</h1><div class="karten">' + "".join(f'<div class="karte"><h3>{n}</h3></div>' for n in (
+                   "Inspektion", "Laufräder", "Umbau", "Elektroräder")) + "</div>")
+
+
+@pytest.mark.parametrize("stil, woerter", [
+    ("overflow-wrap: anywhere", ["Inspektion", "Elektroräder"]), ("word-break: break-all", ["Inspektion", "Elektroräder"]),
+    ("overflow-wrap: break-word", ["Inspektion", "Elektroräder"]), ("overflow-wrap: anywhere; hyphens: auto", []),
+    ("overflow-wrap: anywhere; font-size: 12px", [])])
+def test_zwei_schmale_karten_auf_dem_handy(sieh, stil, woerter):
+    """Wie in der Probe: je Karte 110 Pixel für das Wort, zehn Zeichen brauchen 120. „Laufräder“ passt gerade noch."""
+    seite = {"index.html": KARTEN["index.html"].replace("%s", stil)}
+    saetze = [satz for art, satz in sieh(seite) if art == "wort"]
+    assert [re.search("„(.+?)“", s).group(1) for s in saetze] == woerter, saetze
+
+
+def test_die_karte_raet_zum_trennen_mit_strich():
+    """Sie hatte es anders gesagt, und das Modell hielt sich daran."""
+    karte = (WERKBANK / "wissen" / "web" / "raster.md").read_text(encoding="utf-8")
+    beispiel = karte.split("```css")[1].split("```")[0]
+    assert beispiel.count("hyphens: auto;\n  overflow-wrap: anywhere;") == beispiel.count("overflow-wrap") == 1
+    assert "trennt `hyphens: auto` mit Strich" in karte and "`overflow-wrap: anywhere` ohne `hyphens: auto`" in karte
 
 
 def test_zwei_farbpaare_sind_zwei_befunde_und_der_vorschlag_reicht(sieh):
@@ -551,6 +604,8 @@ RAT = {
                                                          "background: var(--grund);")]),
     "quer": ("index.html: Auf dem Handy ragt „Guten Morgen“ über den Rand", ["src/stil/style.css", "src/index.html"],
              "(max-width: 100%)", [_stil("width: 500px;", "max-width: 100%;")]),
+    "wort": ("index.html: Auf dem Handy bricht „Guten“ mitten durch", ["src/stil/style.css", "src/index.html"],
+             "Dazu steht im Stil hyphens: auto", [_stil("width: 4.5ch;", "width: 4.5ch; hyphens: auto;")]),
     "kontrast": ("index.html: „Guten Morgen“ ist kaum zu lesen", ["src/stil/style.css", "src/index.html"],
                  "mindestens 4,5 zu 1", [_stil("h1 { color: #bbb; }", "")]),
     "hell": ("index.html: Im dunklen Design bleibt .leiste hell", ["src/stil/style.css", "src/index.html"],

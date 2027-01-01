@@ -131,6 +131,10 @@ Eine Kaskade baut **eine** Fähigkeit des Produkts. Wo du stehst, sagt jederzeit
 
 Mit B steht dein Satz wörtlich im nächsten Auftrag. **Erst nach deiner Antwort beginnt die nächste Kaskade.**
 
+Soll eine Website neu entstehen oder anders aussehen, lässt der Berater vor dem Auftrag **drei Entwürfe zeichnen**, auf
+deinem Rechner, und du wählst einen. Dafür gibt es ein eigenes Modell; was es braucht und wie du selbst damit zeichnest,
+steht im [Howto](doku/howto-lokal-mit-cline.md#entwürfe-für-deine-website).
+
 ### Der Berater fährt selbst, auf deine Freigabe
 
 Vor jedem Lauf sagt dir der Berater, was der Lauf tut und wie lange er etwa dauert, und fragt:
@@ -140,8 +144,9 @@ Vor jedem Lauf sagt dir der Berater, was der Lauf tut und wie lange er etwa daue
 > - **B** — ja, nur diesen Lauf.
 > - **C** — nein, du fährst ihn selbst.
 
-Ohne dein A, B oder „ja“ startet das Kit keinen Lauf. **Strg+C** hält einen Lauf an; der Berater sagt dir dann, was
-vorher schiefging, und fragt, wie es weitergeht. Nach 30 Minuten ohne Anfrage beendet er sich selbst und gibt die
+Ohne dein A, B oder „ja“ startet das Kit keinen Lauf; nur Entwürfe zeichnet es gleich, denn sie ändern nichts an
+deinem Projekt. **Strg+C** hält einen Lauf an; der Berater sagt dir dann, was vorher schiefging, und fragt, wie es
+weitergeht. Nach 30 Minuten ohne Anfrage beendet er sich selbst und gibt die
 Grafikkarte frei; deine nächste Nachricht startet ihn wieder.
 
 ### Worauf du dich verlassen kannst
@@ -166,6 +171,7 @@ Die Läufe fährt der Berater auf deine Freigabe, oder du fährst sie selbst, al
 | `python3 team/werkbank/werkbank.py leitfaden` | was du nach einer Kaskade ausprobierst, Schritt für Schritt |
 | `python3 team/werkbank/werkbank.py consultant` | der Berater für Cline (geht er aus, startet Cline ihn wieder) |
 | `python3 team/werkbank/werkbank.py einstellen` | Hoster, Adresse, Schlüssel und Modell je Rechner |
+| `python3 team/werkbank/werkbank.py spezialist` | Entwürfe für eine Website: was geht, was fehlt, wie du selbst zeichnest |
 | `python3 team/werkbank/werkbank.py --hilfe` | alle Befehle der Werkbank mit ihren Exit-Codes |
 
 **Exit-Zahlen:** `0` fertig · `46` offen, an dich (am Ende des Baus der normale Gang) · `44` gebaut, aber ein Test ist
@@ -175,7 +181,7 @@ nichts · `130` mit Strg+C abgebrochen.
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S131, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S132, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -192,10 +198,10 @@ in PowerShell, zwei Kaskaden. Alle sechs sind abgeschlossen; fast jede Welle sei
 local kit seit Welle S114 dasselbe wie unter Linux, auch selbst fahren, und seine Tests sind dort grün; im Projekt
 gefahren ist dort nur PowerShell. Was noch zu belegen ist, steht in
 [plans/windows-nachweis.md](plans/windows-nachweis.md).
-OpenCode statt Cline (`BL-435`) und ein Spezialist für Webdesign (`BL-801`) stehen im Backlog.
+Entwürfe für eine Website zeichnet das Kit bisher nur unter Linux. OpenCode statt Cline (`BL-435`) steht im Backlog.
 
-**Offen sind 30 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (725 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 31 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (730 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -603,7 +609,7 @@ und `Clippings/` gehören allein dir: Jede Rolle liest dort nur, und jede
 ## Der Rückkanal Feld → Kit
 
 **Jeder Lauf in einem echten Projekt fördert Kit-Fehler zutage** — `BL-1` bis
-`BL-805` sind fast alle so entstanden. Damit das nicht von der Disziplin
+`BL-811` sind fast alle so entstanden. Damit das nicht von der Disziplin
 einzelner abhängt, ist der Weg zurück ein Befehl aus dem installierten Projekt
 heraus:
 
@@ -673,9 +679,9 @@ Dafür tragen sie feste Kürzel.
 | **`Feld J`** | Greenfield, Linux (Debian), gearbeitet auf der bash-Bahn: ein persönlicher Setup-Assistent für Debian im Terminal — das Produkt in Bash, die Tests in pytest. Das erste Projekt des local kit, ganz lokal | Angelegt am 2026-12-08 mit `install --lokal`. Dabei lernte die Werkbank Bash (`BL-385`), und der Owner gab den Auftrag, jede Kaskade auf eine Verantwortung zu schneiden (`BL-388`). Kaskade 1 wurde am 2026-12-10 gebaut und abgeschlossen; am 2026-12-11 ließ der Owner das Projekt löschen, um von vorn anzufangen |
 
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
-kommen die Backlog-Einträge `BL-1`…`BL-805`; was davon behoben ist, steht im
+kommen die Backlog-Einträge `BL-1`…`BL-811`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (725 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (730 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---
@@ -693,7 +699,7 @@ kommen die Backlog-Einträge `BL-1`…`BL-805`; was davon behoben ist, steht im
   Linux `Feld G`, `Feld D` und `Feld E`; `Feld C` hat keine Kaskade. Ganz
   lokal mit Cline liefen `Feld J` (eine Kaskade) und sechs weitere Projekte des
   local kit, zuletzt eines in PowerShell. Jeder Lauf hat Kit-Fehler zutage gefördert — `BL-1` bis
-  `BL-805`; die Mechanik dafür ist der
+  `BL-811`; die Mechanik dafür ist der
   [Rückkanal](#der-rückkanal-feld--kit).
 - **Bestandsprojekte: der Einzug ist belegt, der Betrieb nicht.** `BL-51`,
   `BL-52` und `BL-57` stammen aus `Feld C` und sind gegen die nachgestellte

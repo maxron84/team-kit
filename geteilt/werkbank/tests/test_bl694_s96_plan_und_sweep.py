@@ -34,6 +34,7 @@ class Modell:
     def __init__(self, dauer=0.0):
         self.fragen, self.zugleich, self.offen, self.dauer, self.treffen = [], 0, 0, dauer, 0
         self.sperre, self.anders, self.fokus_da = threading.Lock(), {}, threading.Event()
+        self.laenger, self.gewichen = {}, 0
 
     def geduld(self, frage):
         """Höchstens so viele Sekunden wartet eine Frage auf die anderen (Kit-BL-745): In plan kommen die drei Tests
@@ -67,9 +68,13 @@ class Modell:
         try:
             # Auf einem vollen Rechner kommen die anderen Fragen später: auf sie warten, bis einmal alle da waren
             beginn, geduld = time.monotonic(), self.geduld(text)
-            while time.monotonic() < beginn + self.dauer or (self.zugleich < self.treffen and
+            dauer = self.dauer + sum(s for teil, s in self.laenger.items() if teil in text)
+            while time.monotonic() < beginn + dauer or (self.zugleich < self.treffen and
                                                              time.monotonic() < beginn + geduld):
-                if begleiter is not None and begleiter.abgebrochen:
+                if begleiter is not None and begleiter.abgebrochen:  # sie weicht und zählt erst, wenn sie wieder dran ist
+                    with self.sperre:
+                        self.fragen.remove(text)
+                        self.gewichen += 1
                     raise lmrest.Abgebrochen("")
                 time.sleep(0.005)
             if text.startswith(planer.RUNDE[:200]) and self.dauer:
@@ -148,6 +153,7 @@ def plan(tmp_path, monkeypatch):
         (wurzel / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["src"]\n', encoding="utf-8")
         modell = Modell(dauer)
         modell.anders, modell.treffen = anders.get("anders", {}), plaetze if dauer else 0
+        modell.laenger = anders.get("laenger", {})
         monkeypatch.setattr(lmrest, "auftrag", modell)
         monkeypatch.setenv("WERKBANK_ZUGLEICH", str(plaetze))
         monkeypatch.setenv("WERKBANK_NOTIZEN", str(notizen))
@@ -165,6 +171,16 @@ def test_plan_schreibt_dasselbe_wie_ohne(plan):
     fokus = [z for z in ohne[3] if z["quelle"].endswith("#fokus")]
     ohne_fokus = [z for z in ohne[3] if z not in fokus]
     assert mit[3] == ohne_fokus[:-1] + fokus + ohne_fokus[-1:]  # nur der Fokus steht später, vor der Zeile des Laufs
+
+
+def test_wer_weicht_kommt_noch_einmal_dran(plan):
+    """Kommt der Test der ersten Stufe als letzter, sind alle Plätze besetzt, wenn der Lauf seinen Gegenleser braucht, und
+    die jüngste Anfrage im Voraus weicht. Auf einem vollen Rechner geschah das von selbst, und der Vergleich oben zählte
+    sie doppelt."""
+    ohne, mit = plan(1), plan(3, dauer=0.03, laenger={"tests/test_k20_stufe1.py": 0.3, planer.FOKUS[:60]: 0.9,
+                                                      abnahmetest.AUFTRAG_GEGENLESER[:60]: 0.9})
+    assert mit[4].gewichen >= 1 and ohne[4].gewichen == 0
+    assert mit[0] == 0 and mit[2] == ohne[2] and sorted(mit[4].fragen) == sorted(ohne[4].fragen)
 
 
 def test_ein_roter_plan_wartet_nicht_auf_den_fokus(plan):

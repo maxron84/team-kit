@@ -49,6 +49,7 @@ flowchart TD
 
 In jedem blauen Kasten rechnet dasselbe Modell, in LM Studio auf deiner Grafikkarte. Die Werkbank (`team/werkbank/`)
 gibt ihm eine kleine Aufgabe nach der anderen und prüft jede Antwort; in dein Projekt kommt nur, was die Tests besteht.
+Nur Entwürfe für eine Website zeichnet vorher ein anderes, in ComfyUI auf derselben Karte.
 
 ## Was zwischen Kit und Modell hin und her geht
 
@@ -73,6 +74,7 @@ Alle Befehle der Werkbank beginnen mit `python3 team/werkbank/werkbank.py`.
 | Harry und Marv | suchen Fehler, ändern nichts | `harry`, `marv` |
 | Frank | behebt, was im Beutebuch steht oder du gemeldet hast | `frank`, ohne Kaskade `frankfix` |
 | Axel | ermittelt, woran Frank scheiterte | `axel` |
+| Spezialist | zeichnet Entwürfe für eine Website, bevor der Auftrag steht | `spezialist` |
 
 Selbst brauchst du davon nur `consultant`. Den Rest starten der Berater und die Sequenz.
 

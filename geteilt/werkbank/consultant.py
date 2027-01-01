@@ -64,6 +64,7 @@ import lmsteuerung
 import lmzeiten
 import meldung
 import openrouter
+import spezialist
 import strom
 import zugleich
 from modellwahl import MODELL_GROSS
@@ -313,7 +314,9 @@ def _relativ(pfad, wurzel):
 def bau_bereich(pfad, wurzel, umgebung=None):
     """Kit-BL-431: (Pfad relativ zur Wurzel, Bereich), wenn ein Schreiben an pfad in einen Teil des Projekts geht, den
     der Berater laut Briefing nie ändert: Produktivcode, Tests, weiterer Code, team/, TEAM.md, Notizordner; sonst
-    None, auch für einen Pfad außerhalb des Projekts (eine Wegwerf-Kopie unter /tmp ist erlaubt)."""
+    None, auch für einen Pfad außerhalb des Projekts (eine Wegwerf-Kopie unter /tmp ist erlaubt). Im Notizordner
+    gehören ihm der Auftrag für Entwürfe und was das Hausmodell zum gewählten schrieb: In der Probe rügte ihn der
+    Vermittler auch dafür, und er schrieb und löschte im Kreis (Welle S132, Kit-BL-801)."""
     rel = _relativ(pfad, wurzel)
     if rel is None:
         return None
@@ -322,7 +325,7 @@ def bau_bereich(pfad, wurzel, umgebung=None):
     bereiche = [(kitpfade.produktivcode(), "den Produktivcode"), (kitpfade.testordner(), "die Tests")]
     bereiche += [(w, "den weiteren Code") for w in kitpfade.weiterer_code()]
     bereiche += [("team", "team/"), ("TEAM.md", "TEAM.md")]
-    if notizen:
+    if notizen and not re.fullmatch(rf"{re.escape(notizen)}/{spezialist.ORDNER}/.+\.md", rel):
         bereiche.append((notizen, "den Notizordner"))
     for ordner, name in bereiche:
         if rel.casefold() == ordner.casefold() or kitpfade.unter(rel, ordner):
@@ -799,10 +802,11 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 ergebnis.append(zeile)
         return b"\n".join(ergebnis)
 
-    def _fahren_anfrage(self, nur_fragen=False):
+    def _fahren_anfrage(self, nur_fragen=False, spezialist=False):
         """Kit-BL-463: werkbank.py fahren bittet um einen Lauf, mit dem Schlüssel aus fahren_datei im Kopf
         KOPF_SCHLUESSEL; ohne ihn 403. Die Antwort ist JSON mit ok und text (Fahrer.annehmen). Mit nur_fragen startet
-        nichts: ok sagt, ob das A des Menschen für die Kaskade in der Anfrage noch gilt (Welle S105, Kit-BL-714)."""
+        nichts: ok sagt, ob das A des Menschen für die Kaskade in der Anfrage noch gilt (Welle S105, Kit-BL-714). Mit
+        spezialist bittet werkbank.py spezialist um seine Arbeit (Welle S132, Kit-BL-801)."""
         laenge = int(self.headers.get("Content-Length") or 0)
         roh = self.rfile.read(laenge) if laenge > 0 else b""
         schluessel = self.headers.get(KOPF_SCHLUESSEL) or ""
@@ -810,7 +814,10 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             status, ok, text = 403, False, "Nicht erlaubt: nur werkbank.py fahren mit dem Schlüssel des Vermittlers."
         else:
             status = 200
-            ok, text = (self.fahrer.gilt(roh), "") if nur_fragen else self.fahrer.annehmen()
+            if spezialist:
+                ok, text = self.fahrer.annehmen_spezialist(roh)
+            else:
+                ok, text = (self.fahrer.gilt(roh), "") if nur_fragen else self.fahrer.annehmen()
         daten = json.dumps({"ok": ok, "text": text}, ensure_ascii=False).encode("utf-8")
         self.send_response_only(status, "OK" if status == 200 else "Forbidden")
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -878,8 +885,10 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
     def _bearbeiten(self):
         """Die Anfrage weiterreichen und die Antwort zurück (der Kern, K31); _weiter ruft ihn."""
         self._gestempelt = True  # Welle S49 (Kit-BL-506): einen Stempel bekommt nur die Antwort auf einen Chat
-        if self.fahrer is not None and self.path.split("?")[0].rstrip("/") in (FAHREN_PFAD, FREIGABE_PFAD):
-            self._fahren_anfrage(nur_fragen=self.path.startswith(FREIGABE_PFAD))
+        if self.fahrer is not None and self.path.split("?")[0].rstrip("/") in (FAHREN_PFAD, FREIGABE_PFAD,
+                                                                                      SPEZIALIST_PFAD):
+            self._fahren_anfrage(nur_fragen=self.path.startswith(FREIGABE_PFAD),
+                                 spezialist=self.path.startswith(SPEZIALIST_PFAD))
             return
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
             teile = []
@@ -1122,6 +1131,8 @@ def starte(ziel, datei=None, port=PORT, schluessel=None, modell=None, wurzel=Non
 
 FAHREN_PFAD = "/werkbank/fahren"
 FREIGABE_PFAD = "/werkbank/freigabe"  # Welle S105 (Kit-BL-714): gilt das A noch? startet nichts
+SPEZIALIST_PFAD = "/werkbank/spezialist"  # Welle S132 (Kit-BL-801): ein anderes Modell braucht die Karte
+LAEUFT_SCHON = "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
 KOPF_SCHLUESSEL = "X-Werkbank-Fahren"
 LEBENSZEICHEN = b": werkbank: der Lauf laeuft\n\n"  # ein Kommentar im Strom; Cline und das Modell sehen ihn nicht
 FAHREN_ZEIT_S = 25  # so lange wartet werkbank.py fahren auf den Vermittler; Cline bricht einen Befehl nach 30 s ab
@@ -1517,6 +1528,7 @@ class Fahrer:
         self.davor = ()  # Welle S91 (Kit-BL-637): was der Berater vor dieser Eingabe schrieb (texte_davor)
         self.freigegeben = set()  # ("kaskade" oder "frankfix", Kaskade): mit A auf die Frage aus stand freigegeben
         self.gefahren = set()  # Eingaben, auf die schon ein Lauf ging (B gilt für einen)
+        self.gezeichnet = set()  # Welle S132 (Kit-BL-801): Eingaben, auf die schon Entwürfe entstanden
         self.neue_freigabe = False  # Welle S121 (Kit-BL-773): Die nächste Anfrage trägt FREIGABE_DA
         self.zu_ende = set()  # Eingaben, deren Freigabe mit Strg+C endete
         self.kaskade_der = {}  # Eingabe mit A: die Kaskade, für die sie gilt
@@ -1673,7 +1685,7 @@ class Fahrer:
         import aushaertung  # spät: die Zeilen des Kits
         with self.bedingung:
             if self.laeuft:
-                return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
+                return False, LAEUFT_SCHON
             eingabe, davor = self.eingabe, self.davor
         art = freigabe(eingabe[1]) if eingabe else None
         weiter_ = art is None and eingabe is not None and sagt_weiter(eingabe[1])  # Welle S105 (Kit-BL-714)
@@ -1731,7 +1743,7 @@ class Fahrer:
                            "werkbank.py fahren noch einmal; die Freigabe gilt weiter (Kit-BL-463).")
         with self.bedingung:
             if self.laeuft:
-                return False, "Es läuft schon ein Lauf; deine nächste Anfrage wartet, bis er endet (Kit-BL-463)."
+                return False, LAEUFT_SCHON
             self.auftrag = {"zeile": zeile, "freigabe": art, "kaskade": n, "eingabe": eingabe,
                             "art": art_der_zeile(zeile, plan)}
             self.laeuft = True
@@ -1747,6 +1759,31 @@ class Fahrer:
                       "Er läuft ohne dich. Deine nächste Anfrage wartet, bis er endet; dann trägt sie einen Hinweis "
                       "des Kits mit Exit, Verlauf und dem nächsten Schritt von stand. Ruf bis dahin nichts weiter auf "
                       "(Kit-BL-463).")
+
+    def annehmen_spezialist(self, anfrage):
+        """Welle S132 (Kit-BL-801): Der Berater holt einen Spezialisten dazu (spezialist.design, spezialist.nimm). Der
+        braucht die Karte, also ruht der Berater so lange wie bei einem Lauf; danach trägt seine Anfrage den Hinweis
+        (spezialist.hinweis). Ein A braucht es nicht: Es entstehen nur Dateien unter dem Notizordner. Auf eine Eingabe
+        des Menschen zeichnet es einmal; was anders werden soll, sagt er, nicht der Berater."""
+        try:
+            daten = json.loads(anfrage or b"{}")
+            was, ordner, nr = daten["was"], str(daten["ordner"]), daten.get("nr")
+            auftrag = {"art": "spezialist", "was": was, "ordner": ordner, "nr": nr,
+                       "aufruf": spezialist.aufruf(self.werkbank, was, ordner, nr)}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return False, "Die Anfrage an den Spezialisten ist nicht in Form (Kit-BL-801)."
+        with self.bedingung:
+            if self.laeuft:
+                return False, LAEUFT_SCHON
+            if was == "zeichne" and self.eingabe in self.gezeichnet:
+                return False, spezialist.SCHON_GEZEICHNET
+            if was == "zeichne":
+                self.gezeichnet.add(self.eingabe)
+            self.auftrag = dict(auftrag, eingabe=self.eingabe)
+            self.laeuft = True
+            self.erinnerung = None
+            self.bedingung.notify_all()
+        return True, spezialist.angenommen(auftrag, self.wurzel)
 
     def schleife(self, halter):
         """Der Hauptfaden des Vermittlers: wartet bis Strg+C und fährt dazwischen jeden angenommenen Lauf."""
@@ -1769,7 +1806,7 @@ class Fahrer:
         """Fährt den Lauf (fahren); danach, auch nach einem Fehler, gehen die wartenden Anfragen weiter, und der
         Leerlauf beginnt neu (Welle S51)."""
         try:
-            return self.fahren(halter, auftrag)
+            return (self.spezialist if auftrag.get("art") == "spezialist" else self.fahren)(halter, auftrag)
         finally:
             with self.bedingung:
                 self.laeuft = False
@@ -1779,21 +1816,9 @@ class Fahrer:
     def _strg_c(self, *_):
         self.strg_c = True
 
-    def fahren(self, halter, auftrag):
-        """Ein Lauf: Sperre ab (das Modell bleibt geladen), die Zeile ohne die Exit-Zahl in bash, unter Windows in pwsh
-        (in_der_shell), im Vordergrund des Terminals, „Exit N“, dann stand, Sperre und Modell wieder und der Hinweis für
-        die nächste Anfrage."""
-        import aushaertung
-        import protokoll
-        notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
-        notizen = notizen if notizen.is_absolute() else self.wurzel / notizen
-        try:
-            vorher = len(protokoll.lies(notizen))
-        except (OSError, ValueError):
-            vorher = None
-        befehl = aushaertung.ohne_ende(auftrag["zeile"])
-        meldung.info("consultant", f"Lauf auf Freigabe {auftrag['freigabe']} des Menschen (Kit-BL-463): {befehl}")
-        halter.frei()
+    def im_terminal(self, aufruf):
+        """Fährt aufruf im Vordergrund des Terminals und zeigt „Exit N“ wie von Hand; Strg+C trifft nur ihn, der Berater
+        bleibt (self.strg_c). Liefert (Exit, Sekunden, Mitschnitt von stderr)."""
         self.strg_c, alt = False, None
         try:
             alt = signal.signal(signal.SIGINT, self._strg_c)  # Strg+C trifft den Lauf, der Berater bleibt
@@ -1803,7 +1828,7 @@ class Fahrer:
         mit = StderrMitschnitt()  # Welle S77c (Kit-BL-579): stderr wie vorher im Terminal, das Ende für den Hinweis
         faden = None
         try:
-            prozess = subprocess.Popen(in_der_shell(befehl), cwd=self.wurzel, stderr=subprocess.PIPE)
+            prozess = subprocess.Popen(aufruf, cwd=self.wurzel, stderr=subprocess.PIPE)
             faden = threading.Thread(target=mit.lesen, args=(prozess.stderr,), daemon=True)
             faden.start()
             code = prozess.wait()
@@ -1823,6 +1848,40 @@ class Fahrer:
                 signal.signal(signal.SIGINT, alt)
         dauer = time.monotonic() - start
         print(f"Exit {code}", flush=True)
+        return code, dauer, mit
+
+    def spezialist(self, halter, auftrag):
+        """Welle S132 (Kit-BL-801): Der Spezialist arbeitet im Terminal des Beraters, mit der Karte für sich; danach
+        Sperre und Modell wieder und der Hinweis für die nächste Anfrage."""
+        meldung.info("consultant", "Der Berater holt einen Spezialisten dazu (Kit-BL-801): " + auftrag["ordner"])
+        halter.frei()
+        code, dauer, _ = self.im_terminal(auftrag["aufruf"])
+        code = 130 if self.strg_c else code
+        with self.bedingung:
+            self.hinweise.append(spezialist.hinweis(auftrag, code, dauer, self.wurzel))
+            self.erinnerung = {"text": spezialist.erinnern(auftrag, code, time.strftime("%H:%M")), "zugestellt": False,
+                               "eingabe": None}
+        meldung.info("consultant", f"Der Spezialist ist fertig nach {_dauer(dauer)}, Exit {code}; der Berater macht "
+                                   "weiter, sobald Sperre und Modell wieder da sind")
+        halter.wieder(WIEDER_S)
+        return code
+
+    def fahren(self, halter, auftrag):
+        """Ein Lauf: Sperre ab (das Modell bleibt geladen), die Zeile ohne die Exit-Zahl in bash, unter Windows in pwsh
+        (in_der_shell), im Vordergrund des Terminals, „Exit N“, dann stand, Sperre und Modell wieder und der Hinweis für
+        die nächste Anfrage."""
+        import aushaertung
+        import protokoll
+        notizen = Path(os.environ.get("WERKBANK_NOTIZEN") or "notizen")
+        notizen = notizen if notizen.is_absolute() else self.wurzel / notizen
+        try:
+            vorher = len(protokoll.lies(notizen))
+        except (OSError, ValueError):
+            vorher = None
+        befehl = aushaertung.ohne_ende(auftrag["zeile"])
+        meldung.info("consultant", f"Lauf auf Freigabe {auftrag['freigabe']} des Menschen (Kit-BL-463): {befehl}")
+        halter.frei()
+        code, dauer, mit = self.im_terminal(in_der_shell(befehl))
         abgebrochen = self.strg_c or code == 130
         if abgebrochen:
             self.zu_ende.add(auftrag["eingabe"])
@@ -2186,29 +2245,42 @@ def freigabe_gilt(wurzel, n):
     return isinstance(antwort, dict) and antwort.get("ok") is True
 
 
-def fahren_rufen(wurzel):
-    """werkbank.py fahren (Kit-BL-463): bittet den laufenden Vermittler, die Zeile von stand zu fahren. Liefert (Exit,
-    Text): 0 angenommen, 3 abgelehnt (der Grund im Text), 4 ohne erreichbaren Vermittler."""
+def _bitten(wurzel, pfad, daten, wer, ohne_berater):
+    """Bittet den laufenden Vermittler dieses Projekts unter pfad um etwas. Liefert (Exit, Text): 0 angenommen, 3
+    abgelehnt (der Grund im Text), 4 ohne erreichbaren Vermittler (ohne_berater)."""
     try:
-        daten = json.loads(fahren_datei().read_text(encoding="utf-8"))
-        port, schluessel, ort = int(daten["port"]), str(daten["schluessel"]), str(daten["wurzel"])
+        datei = json.loads(fahren_datei().read_text(encoding="utf-8"))
+        port, schluessel, ort = int(datei["port"]), str(datei["schluessel"]), str(datei["wurzel"])
     except (OSError, ValueError, KeyError, TypeError):
-        return 4, OHNE_BERATER
+        return 4, ohne_berater
     if not gleicher_ordner(ort, wurzel):
-        return 3, (f"Der Berater läuft für {ort}, nicht für {os.path.realpath(str(wurzel))}: werkbank.py fahren "
+        return 3, (f"Der Berater läuft für {ort}, nicht für {os.path.realpath(str(wurzel))}: {wer} "
                    "startet nur aus der Wurzel seines Projekts (Kit-BL-463).")
     verbindung = http.client.HTTPConnection("127.0.0.1", port, timeout=FAHREN_ZEIT_S)
     try:
-        verbindung.request("POST", FAHREN_PFAD, body=b"{}",
+        verbindung.request("POST", pfad, body=json.dumps(daten).encode("utf-8"),
                            headers={KOPF_SCHLUESSEL: schluessel, "Content-Type": "application/json"})
         antwort = json.loads(verbindung.getresponse().read() or b"{}")
     except (OSError, ValueError):
-        return 4, OHNE_BERATER
+        return 4, ohne_berater
     finally:
         verbindung.close()
     if not isinstance(antwort, dict) or "ok" not in antwort:
-        return 4, OHNE_BERATER
+        return 4, ohne_berater
     return (0 if antwort["ok"] is True else 3), str(antwort.get("text") or "")
+
+
+def fahren_rufen(wurzel):
+    """werkbank.py fahren (Kit-BL-463): bittet den laufenden Vermittler, die Zeile von stand zu fahren. Liefert (Exit,
+    Text): 0 angenommen, 3 abgelehnt (der Grund im Text), 4 ohne erreichbaren Vermittler."""
+    return _bitten(wurzel, FAHREN_PFAD, {}, "werkbank.py fahren", OHNE_BERATER)
+
+
+def spezialist_rufen(wurzel, daten):
+    """werkbank.py spezialist (Welle S132, Kit-BL-801): bittet ihn, einen Spezialisten arbeiten zu lassen (daten: was,
+    ordner, nr); sonst wie fahren_rufen."""
+    return _bitten(wurzel, SPEZIALIST_PFAD, daten, "werkbank.py spezialist",
+                   "Der Vermittler des Beraters ist nicht zu erreichen; der Mensch startet den Berater neu (Kit-BL-801).")
 
 
 def _warten():

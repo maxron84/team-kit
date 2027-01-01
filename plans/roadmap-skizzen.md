@@ -1556,3 +1556,12 @@ soll allein der Browser Framework und Engine sein. Was in einer Karte fehlte, fa
 tat der erste Klick auf „Hell/Dunkel“ nichts, weil nur das Beispiel nach dem Gerät fragte und keine Regel es sagte. Dazu
 drei Funde: die Lücke unter der Leiste (`BL-803`) und das TL;DR, das vor einer Frage fehlte (`BL-804`), beide aus
 Kaskade 6 von `Feld Q`, und ein Bildschirmfoto in voller Größe, an dem das Modell abbrach (`BL-805`).
+
+**S132 am 2027-01-01**, auf der Linux-Maschine: Der erste externe Spezialist (`BL-801`). Will jemand eine neue Website,
+zeichnet ein eigenes Modell auf dem PC drei Entwürfe, der Mensch wählt im Browser einen, und der Berater hängt ihn in
+Worten an den Auftrag; damit ist auch `BL-765` gebaut. Auf Wunsch des Owners liegt ComfyUI dafür in einem eigenen Ordner,
+und weil es mehr als doppelt so schnell zeichnet wie das Programm der ersten Probe, nimmt das Kit nur noch ComfyUI; von
+Hand geht es mit demselben. Die meisten Fehler fand erst der echte Berater an einer erfundenen Werkstatt, zuletzt einen,
+der auch andere Seiten trifft: Auf dem Handy brach ein Wort mitten durch, weil eine Karte aus S131 dazu riet
+(`BL-808`). Und ein neues Aussehen für eine fertige Seite blieb im Plan hängen, weil alte Tests wörtlich die alten
+Farben verlangten (`BL-809`). Dazu zwei Lücken in den Karten für den Browser (`BL-806`).

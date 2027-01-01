@@ -3082,14 +3082,54 @@ def datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst):
                 wahl = neu
         if wahl is None:
             continue
-        angepasst[datei] = wahl
-        quelle = Path(wurzel) / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
-        quelle.parent.mkdir(parents=True, exist_ok=True)
-        quelle.write_text(wahl, encoding="utf-8", newline="\n")
-        if datei not in s.setdefault("bestand", []):
-            s["bestand"].append(datei)
+        _fassung_ablegen(wurzel, a, s, datei, wahl, angepasst)
         getan.append(datei)
     return getan
+
+
+def _fassung_ablegen(wurzel, a, s, datei, text, angepasst):
+    """Die Fassung text des alten Tests datei, die mit der Stufe s kommt: unter <planstamm>/stufe-<n>/<Pfad>, in
+    s["bestand"] für die Zeile bestand: und in angepasst für die Läufe danach."""
+    angepasst[datei] = text
+    quelle = Path(wurzel) / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
+    quelle.parent.mkdir(parents=True, exist_ok=True)
+    quelle.write_text(text, encoding="utf-8", newline="\n")
+    if datei not in s.setdefault("bestand", []):
+        s["bestand"].append(datei)
+
+
+_AUSSEHEN = re.compile(r"(?ms)^##[ \t]+Aussehen\b[^\n]*\n(.*?)(?=^##[ \t]|\Z)")
+
+
+def altes_aussehen(wurzel, a, s, stufen, tests, rot, angepasst):
+    """Welle S132 (Kit-BL-809): Beschreibt der Auftrag das Aussehen neu (## Aussehen, meist vom Entwurf, den der Mensch
+    gewählt hat), entfallen die roten Fälle, die nur im Text des Stils nachsehen (testanpassung.nur_stil). Was sie
+    verlangen, etwa --blau: #33608c, hat der Mensch gerade abgewählt, und was jetzt gilt, prüft die Stufe mit dem Stil.
+    In der Probe suchte das Modell zweimal drei Minuten lang einen Stil, der beides ist, und antwortete leer. Es
+    bleiben jeder Fall, der die Seite bedient oder ansieht, und die Tests zu behobenen Fehlern (test_hm…), außer sie
+    verlangen wörtlich einen Farbwert: In einem Feld hatte Frank dort zwei alte Tests abgeschrieben. Die Fassung liegt
+    wie bei datenbank_mitgeben, a["abgeloest"] zählt die Fälle je Datei. Liefert, ob etwas entfiel."""
+    def stil(datei):
+        return testanpassung.nur_stil(angepasst.get(datei) or (Path(wurzel) / datei).read_text(encoding="utf-8"),
+                                      farbwert=Path(datei).name.startswith("test_hm"))
+
+    if not _AUSSEHEN.search(a.get("rumpf", "")) or not any(f in stil(d) for d in rot for f in rot[d]):
+        return False
+    ziele = [_fall(d, f) for d in tests for f in sorted(stil(d))]  # auf einmal: rot nennt nur die letzten roten Fälle
+    rot = _rote_faelle(selbstpruefung.tests_gruen(wurzel, stufen, ziele, angepasst, ganz=True)[1])
+    for datei, faelle in rot.items():
+        alt = angepasst.get(datei) or (Path(wurzel) / datei).read_text(encoding="utf-8")
+        _fassung_ablegen(wurzel, a, s, datei, testanpassung.ohne_faelle(alt, faelle), angepasst)
+        zahl = a.setdefault("abgeloest", {})
+        zahl[datei] = zahl.get(datei, 0) + len(faelle)
+    return bool(rot)
+
+
+def abgeloest_satz(abgeloest):
+    """Was altes_aussehen wegließ, für Ausgabe, Plan und Fokus."""
+    teile = ", ".join(f"{datei} ({zahl})" for datei, zahl in abgeloest.items())
+    return ("Das Aussehen ist neu; alte Testfälle, die nur im Text des bisherigen Stils nachsahen, entfallen, und was "
+            f"jetzt gilt, prüft die Stufe mit dem Stil: {teile}")
 
 
 def datenbank_satz(s, dateien):
@@ -3345,6 +3385,9 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     rot = _rote_faelle(ausgabe)
     if not rot:
         return 6, f"vorhandene Tests der Datei rot gegen die Vorlage: {_rot_kern(ausgabe)}"
+    if altes_aussehen(wurzel, a, s, stufen, tests, rot, angepasst):  # Welle S132 (Kit-BL-809)
+        code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)
+        return code, "; ".join(x for x in (abgeloest_satz(a["abgeloest"]), satz) if x)
     mit_db = datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst)  # Welle S89 (Kit-BL-620)
     if mit_db:
         code, satz = bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst)
@@ -3382,12 +3425,7 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
                                  notizen, f"{a['plan']}#bestand-{s['nr']}")
         if neu is None:
             return 6, f"der vorhandene Test {datei} nach {VERSUCHE} Versuchen nicht angepasst: {'; '.join(fehler)}"
-        angepasst[datei] = neu
-        quelle = wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / datei
-        quelle.parent.mkdir(parents=True, exist_ok=True)
-        quelle.write_text(neu, encoding="utf-8", newline="\n")
-        if datei not in s.setdefault("bestand", []):
-            s["bestand"].append(datei)
+        _fassung_ablegen(wurzel, a, s, datei, neu, angepasst)
     warum = ("die Schnittstelle verlangt es, siehe Annahmen im Plan; Kit-BL-634"
              if any(not darf_aendern(a, d) for d in rot) else "der Auftrag nennt sie; Kit-BL-453")
     return 0, f"Stufe {s['nr']} bringt angepasste vorhandene Tests mit: {', '.join(rot)} ({warum})"
@@ -3470,10 +3508,11 @@ def _blank(text):
 
 
 def _schnittstelle(rumpf):
-    """Der Abschnitt Schnittstelle des Auftrags, ohne ihn der ganze Rumpf; ohne die Zeilen, die nur sagen, welche Tests
-    grün bleiben oder welche Datei sich ändert: Sie verlangen kein Verhalten."""
+    """Der Abschnitt Schnittstelle des Auftrags, seit Welle S132 mit dem Abschnitt Aussehen (Kit-BL-809), ohne ihn der
+    ganze Rumpf; ohne die Zeilen, die nur sagen, welche Tests grün bleiben oder welche Datei sich ändert: Sie verlangen
+    kein Verhalten."""
     m = re.search(r"(?ms)^##[ \t]+Schnittstelle[^\n]*\n(.*?)(?=^##[ \t]|\Z)", rumpf)
-    return "\n".join(z for z in (m.group(1) if m else rumpf).split("\n")
+    return "\n".join(z for z in ("\n".join([m.group(1), *_AUSSEHEN.findall(rumpf)]) if m else rumpf).split("\n")
                      if "Geänderte Datei:" not in z and not re.search(r"\bTests?\b.*\bgrün\b", z))
 
 
@@ -3749,7 +3788,8 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
             stufen = _stufen(schnitt[:i + 1], texte)
             gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
             rot = {} if gruen else _rote_faelle(ausgabe)
-            if datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst):  # Welle S89 (Kit-BL-620)
+            if (altes_aussehen(wurzel, a, s, stufen, tests, rot, angepasst)  # Welle S132 (Kit-BL-809), S89 (Kit-BL-620)
+                    or datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst)):
                 (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
                 continue
             neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen] for d in rot
@@ -3767,7 +3807,9 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
                 meiste = max(meiste, len(runden))
                 break
             runden.append(woran)
-            fehler = [VORAB.format(faelle=", ".join(faelle), gewollt=GEWOLLT, kern=_rot_kern(teil),
+            wo = "unter Schnittstelle" + " oder Aussehen" * bool(_AUSSEHEN.search(a["rumpf"]))  # S132 (Kit-BL-809)
+            fehler = [VORAB.format(faelle=", ".join(faelle), kern=_rot_kern(teil),
+                                   gewollt=GEWOLLT.replace("unter Schnittstelle", wo),
                                    quelle=_quelltext(wurzel, faelle, angepasst))]
             meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
                                                      fehler, MODELL)
@@ -3803,7 +3845,8 @@ def plan_text(a, schnitt, texte, fokus):
     dann die Zeilen des Fokus im Zaun fokus und die Annahme, wer den Plan schrieb, mit Karten des Wissens auch die,
     welche je Stufe (Welle S9a). Entfiel eine Stufe (a["entfallen"], ueberfluessige_zusammenlegen), sagt das eine
     Annahme (Welle S38, Kit-BL-474), ebenso je Fall eines alten Tests, den die Schnittstelle ändert (a["gewollt"],
-    Welle S90, Kit-BL-634)."""
+    Welle S90, Kit-BL-634), und wie viele zum alten Aussehen entfielen (a["abgeloest"], auch unter bewusst: im Fokus;
+    Welle S132, Kit-BL-809)."""
     k, n = a["kopf"], len(schnitt)
     _m = re.search(r"Kaskade (\d+)", k["Plan"])
     kaskade = int(_m.group(1)) if _m else n
@@ -3818,8 +3861,9 @@ def plan_text(a, schnitt, texte, fokus):
         dazu += "".join(f"bestand: {ziel}\n" for ziel in s.get("bestand", ()))  # Welle S29 (Kit-BL-453)
         teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
                      f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{dazu}{ZAUN}\n\n")
+    abgeloest = [f"bewusst: {abgeloest_satz(a['abgeloest'])}"] if a.get("abgeloest") else []  # Welle S132 (Kit-BL-809)
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
-                 + "\n".join(fokus) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit "
+                 + "\n".join([*fokus, *abgeloest]) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit "
                  f"{_GESCHRIEBEN_VON.get('modell') or MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
     teile.append(_wissen_annahme(a, schnitt))
@@ -3833,6 +3877,8 @@ def plan_text(a, schnitt, texte, fokus):
         teile.append(entfallen_annahme(a["entfallen"], a.get("ungesehen")))
     if a.get("gewollt"):
         teile.append(gewollt_annahme(a["gewollt"]))
+    if a.get("abgeloest"):
+        teile.append(f"- {abgeloest_satz(a['abgeloest'])} (Kit-BL-809).\n")
     if a.get("angeglichen"):
         teile.append(aufrufe.annahme(a["angeglichen"]))
     if a.get("app_vorab"):
@@ -4735,7 +4781,10 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
     # Welle S89 (Kit-BL-620): die Tests, denen bestand_vorab die Datenbank mitgab, gelten so für alle Stufen
     angepasst = {d: (wurzel / a["plan"][:-3] / f"stufe-{s['nr']}" / d).read_text(encoding="utf-8")
                  for s in schnitt for d in s.get("bestand", ())}
-    saetze = [datenbank_satz(s, s["bestand"]) for s in schnitt if s.get("bestand")]
+    abgeloest = a.get("abgeloest", {})  # Welle S132 (Kit-BL-809)
+    saetze = [datenbank_satz(s, dateien) for s in schnitt
+              if (dateien := [d for d in s.get("bestand", ()) if d not in abgeloest])]
+    saetze += [f"{abgeloest_satz(abgeloest)} (Kit-BL-809)"] if abgeloest else []
     for s in schnitt:
         # Welle S13a (BL-410): was der Testschreiber über den Ablauf der Stufe wissen muss, schon beim ersten Test
         zusatz = _zusatz(schnitt, texte, s)

@@ -831,11 +831,11 @@ def nachziehen(ort, mit, zurueck=False):
         pfad.write_text(text, encoding="utf-8", newline="\n")
 
 
-def tests_gruen(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMOKE_S):
+def tests_gruen(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMOKE_S, ganz=False):
     """Vorhandene Tests (Pfade relativ zur Wurzel) gegen die Vorlagen der stufen, in einer Wegwerf-Kopie wie gruen,
     ohne die Quellen der Skripte ins Leere zu legen (so fährt bau sie auch); dateien (Pfad: Text) liegen vorher
-    darin, etwa die Fassung eines Tests aus dem Plan (Welle S29, Kit-BL-453). Liefert (grün, Ausgabe); nichts
-    gesammelt (pytest 5) gilt als grün."""
+    darin, etwa die Fassung eines Tests aus dem Plan (Welle S29, Kit-BL-453). Liefert (grün, Ausgabe), die Ausgabe nur
+    mit ganz ungekürzt; nichts gesammelt (pytest 5) gilt als grün."""
     with bausteine.kopie(wurzel) as ort:
         fehler = _vorlagen_einsetzen(ort, stufen)
         if fehler:
@@ -846,7 +846,7 @@ def tests_gruen(wurzel, stufen, tests, dateien=None, frist_s=bausteine.FRIST_SMO
             ziel.write_text(text, encoding="utf-8", newline="\n")
         code, ausgabe, _ = bausteine.pruefe(ort, [sys.executable, "-m", "pytest", "-q", "--color=no", "--tb=short",
                                                   "-p", "no:cacheprovider", "-o", "addopts=", *tests], frist_s)
-    return code in (0, 5), ausgabe[-AUSGABE_ZEICHEN:]
+    return code in (0, 5), ausgabe if ganz else ausgabe[-AUSGABE_ZEICHEN:]
 
 
 # Welle S38 (Kit-BL-475): Was ein Lauf der Tests nebenbei anlegt, ohne die Caches von Python und pytest.

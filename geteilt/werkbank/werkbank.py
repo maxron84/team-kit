@@ -56,6 +56,7 @@ import openrouter
 import ordnen
 import planer
 import probe
+import spezialist
 import stand
 import stresstest
 import strom
@@ -373,6 +374,16 @@ HILFE_ENDE = """Verben:
                                 legacy/ und committet es; Skripte, Rollen und Tests des Teams, Pakete und
                                 Schluessel bleiben draussen. Ohne --ja zeigt es nur, was mitkaeme
                                 Exit 3: kein altes Projekt da, schon eins, oder kein Produkt erkannt
+  spezialist [design <Datei> | nimm <Nummer oder Bild.png>]
+                                Ein anderes Modell fuer das, was das Hausmodell nicht kann (Welle S132). Der
+                                erste zeichnet drei Entwuerfe einer Webseite: design nimmt den Auftrag des
+                                Beraters, der Mensch waehlt im Browser, nimm fasst seine Wahl in Worte, fuer
+                                den Auftrag der Kaskade. Ohne Angabe, was geht und was noch fehlt
+                                Exit 3: nicht eingerichtet oder Auftrag nicht in Form, 4: LM Studio oder Netz,
+                                6: kein brauchbarer Entwurf
+  spezialist einrichten [--ja]  Laedt ComfyUI und das Zeichenmodell, rund 27 GB, nach ~/ComfyUI
+                                (WERKBANK_COMFYUI nennt einen anderen Ordner)
+  spezialist comfyui [<Nummer>] Fuer dich: ComfyUI im Browser mit demselben Modell, zum Zeichnen von Hand
   diagramm [<N>]                Das Diagramm des Programms, ohne Modell (Welle S58): schreibt
                                 <Plan-Ordner>/diagramm.md aus dem Code, den Aufbau (Module, Aufrufe,
                                 Datenbank, REST, Dateien) und die Kaskaden (Zusage, geaenderte Dateien),
@@ -637,6 +648,9 @@ def _parser():
     ha.add_argument("--antwort", nargs="*", metavar="A")
     lf = verben.add_parser("leitfaden", add_help=False, help="Leitfaden zum Ausprobieren oeffnen, ohne Modell")
     lf.add_argument("werte", nargs="*", help=argparse.SUPPRESS)  # Welle S118 (Kit-BL-754); eine Angabe zählt nicht
+    sp = verben.add_parser("spezialist", add_help=False, help="Ein anderes Modell dazuholen, etwa fuer Entwuerfe")
+    sp.add_argument("werte", nargs="*")
+    sp.add_argument("--ja", action="store_true")
     lg = verben.add_parser("legacy", add_help=False, help="Das alte Projekt unter legacy/ lesen, ohne Modell")
     lg.add_argument("werte", nargs="*", metavar="datei")  # Welle S120 (Kit-BL-763)
     lg.add_argument("--ja", action="store_true")
@@ -1379,6 +1393,8 @@ def _verb(args, parser):
         return leitfaden.main(Path(os.getcwd()))
     if args.verb == "legacy":
         return legacy.main(args.werte, Path(os.getcwd()), args.ja)
+    if args.verb == "spezialist":
+        return spezialist.main(args.werte, Path(os.getcwd()), args.ja)
     if args.verb == "suche":
         return netz.main_suche(args.werte, Path(os.getcwd()))
     if args.verb == "doku":

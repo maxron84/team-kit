@@ -23,6 +23,7 @@ Viele Befehle hier enden mit `; echo "Exit $?"`. Dann steht am Ende eine Zahl:
 | Cline einstellen, den Berater starten | [5. Cline einrichten](#5-cline-einrichten-einmal) |
 | aus einem alten Projekt (Legacy) ein neues machen | [Ein altes Projekt mitnehmen](#ein-altes-projekt-mitnehmen-legacy) |
 | eine Kaskade fahren, ausprobieren, einen Fehler beheben lassen | [6. Eine Kaskade](#6-eine-kaskade) |
+| für deine Website drei Entwürfe sehen und einen wählen | [Entwürfe für deine Website](#entwürfe-für-deine-website) |
 | ein anderes Modell, OpenRouter, Stromkosten, alle Befehle | [7. Tipps zur Laufzeit](#7-tipps-zur-laufzeit) |
 | Hilfe, weil etwas hakt | [8. Wenn etwas hakt](#8-wenn-etwas-hakt) |
 | nachlesen, was in deiner Sprache gilt (Abschnitt 9) | [JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser) · [PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server) · [MariaDB](#mariadb-installieren-einrichten-abschalten-löschen) · [Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) · [Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen) · [PowerShell](#ein-projekt-in-powershell-ein-programm-für-das-terminal) |
@@ -665,7 +666,9 @@ startest du ihn wieder (Abschnitt 5, der Befehl genügt).
    Du antwortest „A“ oder sagst in deinen Worten, was anders sein soll, etwa
    „B, ich möchte noch die Menge dazu schreiben“. Erst danach schreibt er den
    Auftrag. Nennst du dabei ein Handy oder den Emulator, sagt er gleich, mit
-   welchem Befehl das geht (Abschnitt 9, „Flutter und Android“).
+   welchem Befehl das geht (Abschnitt 9, „Flutter und Android“). Geht es um
+   eine neue Website oder ein anderes Aussehen, zeigt er dir vorher drei
+   Entwürfe (unten, „Entwürfe für deine Website“).
 
    **Fragt dein Programm einen Dienst im Netz ab** (etwa eine REST-API für
    Wetter oder Sportdaten), braucht der Auftrag eine echte Antwort dieses
@@ -958,6 +961,61 @@ Diagramm“ steht es noch einmal in ganzen Sätzen. Was Frank ohne Kaskade
 repariert hat (Frank-Fix, unten), steht als Kasten mit runden Ecken zwischen
 den Kaskaden, etwa „Frank-Fix HM-4“ mit dem Fehler darunter; nach jedem
 Frank-Fix schreibt das Kit das Diagramm neu.
+
+### Entwürfe für deine Website
+
+Willst du eine neue Website oder ein anderes Aussehen, zeigt dir der Berater
+drei Entwürfe, bevor er den Auftrag schreibt. Du wählst einen, und die Kaskade
+baut danach. Gezeichnet wird auf deinem Rechner, nichts davon geht ins Netz.
+
+1. Klär mit dem Berater, was auf der Seite stehen soll. Hast du Wünsche zum
+   Aussehen, sag sie dazu, etwa „dunkel, mit viel Orange“.
+2. Er lässt zeichnen. Nach rund drei Minuten gehen drei Bilder in deinem
+   Browser auf: eins ruhig, eins wie von Hand, eins kräftig.
+3. Sag ihm die Nummer, gern mit einem Wunsch: „Die 3, aber das Blau ruhiger.“
+   Gefällt dir keiner, sag, was anders werden soll, und es gibt drei neue.
+4. Das Hausmodell schreibt auf, wie dein Entwurf aussieht: Farben, Schrift,
+   Anordnung. Der Berater hängt es an den Auftrag, und es geht weiter wie immer.
+
+Manche Wörter im Bild sind verschrieben. Das macht nichts: Aus dem Bild kommt
+nur das Aussehen, die Texte stehen im Auftrag.
+
+**Einmal einrichten.** Zeichnen kann das Hausmodell nicht, dafür gibt es ein
+eigenes Modell. Es braucht Linux, eine Grafikkarte von NVIDIA mit 16 GB, 32 GB
+Arbeitsspeicher und rund 27 GB Platz:
+
+```bash
+python3 team/werkbank/werkbank.py spezialist einrichten; echo "Exit $?"
+```
+
+Es sagt, was es lädt, und fragt vorher. Alles liegt danach in einem eigenen
+Ordner, `~/ComfyUI`, und gilt für jedes deiner Projekte. ComfyUI ist das
+Programm, das zeichnet. Löschst du den Ordner, ist alles wieder weg. Hast du
+dort schon selbst ein ComfyUI, bleibt es, wie es ist; das Kit sagt dir dann,
+wie du ihm einen anderen Ordner nennst.
+
+**Selbst zeichnen.** Beende den Berater mit Strg+C, denn beide brauchen die
+Grafikkarte. Dann:
+
+```bash
+python3 team/werkbank/werkbank.py spezialist comfyui; echo "Exit $?"
+```
+
+ComfyUI geht im Browser auf, mit dem Auftrag des Entwurfs, den du gewählt hast,
+sonst mit dem des ersten. Mit einer Nummer dahinter, etwa `comfyui 2`, nimmst du
+einen anderen. Ändere im Feld „Auftrag“, was du willst, und drück oben rechts
+auf „Run“; eine Notiz daneben erklärt den Rest. Ende mit Strg+C im Terminal.
+Gefällt dir ein Bild, starte den Berater wieder und sag ihm: „Nimm das letzte
+Bild aus ComfyUI.“
+
+**Eigene Modelle**, etwa Stable Diffusion, legst du nach
+`~/ComfyUI/models/checkpoints/`. Das Kit fasst sie nicht an und zeichnet selbst
+nur mit seinem. Fertige Abläufe dafür hat ComfyUI links unter „Templates“; die
+meisten brauchen ein Modell, das du erst lädst. Die mit einer Krone rechnen bei
+einem Dienst im Netz, und darum sind sie hier abgeschaltet.
+
+**Ohne passende Grafikkarte** zeichnet das Kit nicht. Der Berater schlägt dir
+dann zwei Richtungen in Worten vor.
 
 ### Wenn Harry und Marv etwas melden
 
@@ -1435,6 +1493,7 @@ Die mit **M** brauchen das Modell, also vorher den Berater beenden.
 | `frankfix` (**M**) | behebt die Fehler aus `plans/frankfix.md`, ohne Kaskade | Abschnitt 6 |
 | `wissen js` | zeigt die Karten einer Sprache; `wissen deutsch`, wie das Team Texte schreibt; `wissen web`, was der Browser schon kann | Abschnitt 9 |
 | `probe js` (**M**) | prüft, ob dein Modell eine Sprache trägt | oben |
+| `spezialist` | Website: zeigt, wie Entwürfe entstehen; `spezialist einrichten` lädt das Zeichenmodell, `spezialist comfyui` öffnet es für dich | Abschnitt 6 |
 | `openrouter` | prüft Schlüssel, Limit und Rest bei OpenRouter | oben |
 | `ordnen --pruefen` | JavaScript: zeigt, wie es `src/` in Ordner sortiert | Abschnitt 9 |
 | `datenbank` | PHP: deine Datenbank zum Ausprobieren | Abschnitt 9 |
@@ -1760,6 +1819,7 @@ wird nur, was keine Geschmackssache ist:
 | Eine Schrift hat fast die Farbe ihres Grundes | index.html: „Kontakt“ ist kaum zu lesen |
 | Die Seite ist dunkel, und die Leiste bleibt hell | index.html: Im dunklen Design bleibt .leiste hell |
 | Auf dem Handy rutscht die Seite zur Seite weg | index.html: Auf dem Handy ragt „Donaudampfschifffahrt“ über den Rand |
+| Ein Wort bricht ohne Strich mitten durch, in „Inspektio“ und „n“ | index.html: Auf dem Handy bricht „Inspektion“ mitten durch |
 | Ein Klick im Menü springt zu weit | index.html: Ein Sprung zu „Kuchen“ endet unter .leiste |
 | Etwas liegt immer unter der Leiste | index.html: „Zum Inhalt springen“ liegt unter .leiste |
 | Am Ende der Seite liegt ein Knopf auf der letzten Zeile | index.html: „Impressum“ liegt unter .nach-oben |

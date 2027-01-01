@@ -283,7 +283,8 @@ _KASKADE = re.compile(r"(?:^|/)team-kaskade-(\d+)-")
 ARBEIT = (("plan", "Planen"), ("aushaertung", "Tests schreiben"), ("bau", "Bauen"), ("fix", "Fehler beheben"),
           ("frank", "Fehler beheben"), ("frankfix", "Fehler beheben"), ("doppel", "Fehler beheben"),
           ("harry", "Prüfen"), ("marv", "Prüfen"), ("durchsicht", "Prüfen"), ("axel", "Ursachen suchen"),
-          ("abschluss", "Abschluss"), ("probe", "Proben"), ("absturzprobe", "Proben"), ("suite", "Tests fahren"))
+          ("abschluss", "Abschluss"), ("probe", "Proben"), ("absturzprobe", "Proben"), ("suite", "Tests fahren"),
+          ("spezialist", "Entwürfe zeichnen"))
 
 
 def _zeilen(pfad):

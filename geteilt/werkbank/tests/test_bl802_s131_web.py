@@ -74,6 +74,20 @@ $("[popovertarget]").click();
 pruefe(auswahl.matches(":popover-open"), "der Knopf öffnet sie");
 $("[popovertarget]").click();
 pruefe(!auswahl.matches(":popover-open"), "und schließt sie");
+// Welle S132 (Kit-BL-806): In der Probe schloss ein Klick auf den Innenrand das Fenster
+const { schliesseDaneben } = await import("./oberflaeche/fenster.js");
+schliesseDaneben(dialog);
+const klick = (ziel, x, y) => ziel.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
+dialog.showModal();
+const rand = dialog.getBoundingClientRect();
+if (ECHT) {
+  klick(dialog, rand.left + 4, (rand.top + rand.bottom) / 2);
+  pruefe(dialog.open, "ein Klick auf den Innenrand lässt das Fenster offen");
+}
+klick(dialog.querySelector("p"), 0, 0);
+pruefe(dialog.open, "ein Klick auf den Text auch");
+klick(dialog, rand.left - 4, rand.top - 4);
+pruefe(!dialog.open, "ein Klick daneben schließt es");
 """),
     "formular": ("", {}, """
 import { hoereAufFormular } from "./oberflaeche/formular.js";
@@ -458,6 +472,22 @@ def _gewaehlt(stufe, sprache=JS, auftrag=""):
 ])
 def test_eine_stufe_bekommt_was_der_browser_dafuer_mitbringt(titel, inhalt, karte):
     assert _gewaehlt(_stufe(titel, inhalt=inhalt)) == [karte]
+
+
+@pytest.mark.parametrize("karte, titel", [
+    ("aufklappen", ("Fenster öffnen und schließen", "Popup beim ersten Besuch", "Pop-up mit Hinweis", "Hamburger-Menü",
+                    "Akkordeon für häufige Fragen", "Dropdown in der Leiste")),
+    ("formular", ("Kontaktformular verdrahten", "Anmeldeformular prüfen", "Textfeld und Knopf", "Pflichtangaben melden",
+                  "Auswahlliste für die Kategorie")),
+    ("raster", ("Kacheln auf der Startseite", "Zweispaltig am PC", "Layout fürs Handy")),
+    ("design", ("Dark Mode", "Darkmode umschalten", "Heller und dunkler Modus", "Nachtmodus")),
+    ("bewegung", ("Sanftes Einblenden",)), ("ansichten", ("Reiter für Woche und Monat", "Zurück-Taste des Browsers")),
+    ("dateien", ("Link kopieren", "Datei einlesen")), ("bilder", ("Icons in der Leiste", "Balkendiagramm")),
+    ("ton", ("Soundeffekte",)),
+])
+def test_auch_ein_titel_aus_dem_alltag(karte, titel):
+    """Welle S132 (Kit-BL-806): Die Stichworte kannten die Fachwörter; ein Mensch schreibt „Popup“ und „Nachtmodus“."""
+    assert [_gewaehlt(_stufe(t)) for t in titel] == [[karte]] * len(titel)
 
 
 @pytest.mark.parametrize("titel, inhalt", [

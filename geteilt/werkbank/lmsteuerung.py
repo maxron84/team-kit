@@ -1,5 +1,6 @@
 """Steuerung von LM Studio ueber `lms`: Server und Modelle, mit Aufraeumen am Ende."""
 
+import contextlib
 import json
 import os
 import shutil
@@ -472,6 +473,21 @@ class Sitzung:
         self._fenster(schluessel)
         return dauer
 
+    def leeren(self):
+        """Macht die Karte frei für ein Programm neben LM Studio, etwa das Zeichenmodell (Welle S132, Kit-BL-801):
+        entlädt jedes geladene Modell. Was der Mensch geladen hatte, kommt wie sonst beim Schlussbefehl oder bei Strg+C
+        zurück (K26)."""
+        if HOSTER != "lmstudio":
+            return
+        for name in geladene_modelle(self.lms):
+            entladen(self.lms, name)
+            if name in self.vorher and name not in self.zurueck:
+                self.zurueck.append(name)
+        self.vorher.clear()
+        self.benutzt.clear()
+        self._gesagt.clear()
+        self._merken()
+
     def _passt(self, eintrag, arten):
         """Ob das geladene Modell genügt: in der besten Art, die geht; mit einem Bild muss es Bilder sehen."""
         return eintrag.get("vision") is not False if self.bild else arten[0].gilt(eintrag)
@@ -596,6 +612,28 @@ class Sitzung:
         finally:
             self._sperre_freigeben()
         return False
+
+
+@contextlib.contextmanager
+def karte_frei(lms=None):
+    """Für ein Programm, das die Karte ganz braucht und lange läuft, etwa ComfyUI (Welle S132, Kit-BL-801): hält die
+    Sperre und entlädt jedes Modell, ohne den Server zu starten. Was der Mensch geladen hatte, kommt wie sonst beim
+    Schlussbefehl zurück (K26)."""
+    pfad = sperrdatei()
+    sperre = _sperre_nehmen(pfad)
+    if sperre is None:
+        raise LmStudioFehler(belegt(pfad))
+    try:
+        if HOSTER == "lmstudio":
+            lms, zustand = lms or finde_lms(), zustand_lesen()
+            weg = geladene_modelle(lms)
+            for name in weg:
+                entladen(lms, name)
+            fremd = [n for n in weg if n not in zustand["geladen"] and n not in zustand["verdraengt"]]
+            zustand_schreiben({"geladen": [], "verdraengt": zustand["verdraengt"] + fremd})
+        yield
+    finally:
+        _sperre_geben(sperre)
 
 
 def schluss(lms=None):

@@ -9,7 +9,9 @@
 - Der Inhalt ist höchstens so breit, wie man gut liest: `width: min(100% - 2rem, 65rem); margin-inline: auto`.
 - Größen wachsen mit: `font-size: clamp(1.75rem, 1.2rem + 3vw, 3rem)`, also mindestens, dazwischen, höchstens. In der
   Mitte steht ein `rem` dabei, sonst lässt sich die Schrift nicht vergrößern.
-- Überschriften brechen gleichmäßig um mit `text-wrap: balance`, lange Wörter mit `overflow-wrap: anywhere`.
+- Überschriften brechen gleichmäßig um mit `text-wrap: balance`. Ein langes Wort trennt `hyphens: auto` mit Strich; die
+  Sprache nimmt der Browser aus `<html lang="de">`. `overflow-wrap: anywhere` steht nur daneben, für eine Adresse, die
+  sich nicht trennen lässt.
 - Bilder: `max-width: 100%; height: auto`. Eine feste Form gibt `aspect-ratio: 16 / 9; object-fit: cover`.
 - Ragt ein Kind aus einem Raster oder einer Reihe, bekommt es `min-width: 0`.
 - Richtet sich ein Teil nach seinem eigenen Platz statt nach dem Bildschirm, hat sein Elternteil
@@ -29,6 +31,7 @@
 h1 {
   font-size: clamp(1.75rem, 1.2rem + 3vw, 3rem);
   text-wrap: balance;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -69,6 +72,8 @@ h1 {
 
 - `grid-template-columns: 1fr 1fr` für Karten, deren Zahl sich ändert: Eine allein füllt nur die halbe Breite.
 - `minmax(18rem, 1fr)` ohne `min(100%, …)`: Auf 320 Pixeln ragt die Karte hinaus.
+- `overflow-wrap: anywhere` ohne `hyphens: auto`: In einer schmalen Karte steht dann „Inspektio“ und darunter „n“.
+- Zwei Karten nebeneinander auf dem Handy, in deren Titel ein langes Wort steht: eine je Reihe.
 - Drei `@media`-Stufen für etwas, das `auto-fit` oder `clamp()` von selbst macht.
 - `width: 400px`, `float`, `position: absolute` für die Anordnung der Seite.
 - `overflow-x: hidden` am `body`, damit man nicht sieht, was hinausragt.

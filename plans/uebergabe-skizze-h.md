@@ -1874,12 +1874,83 @@ vier sind nach einem Entwurf von Ming gebaut. Auf seine Frage, ob alles unter LM
 „Wahrscheinlich comfyui ?“: Die Antwort steht bei `BL-801`. Sein Nachsatz: „zusätzlich besteht ja noch als Fallback
 immer die Möglichkeit Cline OpenRouter zu nutzen“; nur auf Zuruf, bei `Feld Q` gar nicht.
 
+### S132: der erste Spezialist zeichnet Entwürfe (2027-01-01)
+
+`BL-801`, `BL-765`, `BL-806`, `BL-808` und `BL-809`, im Archiv. Der Owner um 19:20 auf die Frage, womit, wörtlich: „Offen: 1A und B, sowohl
+übers Kit als auch manuell über ComfyUi. 2. Ja“; die 2 war das Update von `Feld Q` auf S131, um 19:27 dort, vorher an
+einer frischen Kopie geprobt. Gegen 20:07: „Ich möchte einen dedizierten Ordner im HOME Verzeichnis für ComfyUi und deren
+Stab Diff Modelle haben in der Praxis. Wenn es wirklich schneller ist dann ruft das Kit nur darüber auf.“, und gleich
+danach: „Bzw. der Consultant ruft auf, wie das genau geht weisst du besser.“ Gemessen mit demselben Modell und demselben
+Auftrag, drei Entwürfe in 1664 × 2496:
+
+| Programm | bereit | je Bild | alles zusammen |
+|---|---|---|---|
+| stable-diffusion.cpp, womit die erste Probe lief | | 62, 61 und 61 s | 184 s |
+| ComfyUI | nach 3 s | 34, 22 und 22 s | 80 s |
+
+Darum gibt es nur ComfyUI, eingerichtet vom Kit in `~/ComfyUI` (`comfyui.py`): eine feste Fassung, das Modell mit
+Prüfsummen, ohne Root-Rechte, ohne Netz und nur für diesen Rechner erreichbar. Der Berater schreibt einen kurzen Auftrag
+nach `notizen/entwurf/auftrag.md` und ruft `werkbank.py spezialist design <Datei>` (`spezialist.py`); sein Vermittler
+fährt es wie einen Lauf. Das Hausmodell macht daraus drei ausführliche Aufträge, denn nach einer einfachen Vorlage kam
+nur eine Liste ohne Gestaltung. Nach der Wahl liest es das Bild und schreibt auf, wie es aussieht; diese Worte stehen
+danach im Auftrag der Kaskade unter „## Aussehen“.
+
+Geprobt mit dem echten Berater an einer erfundenen Werkstatt, von „Hallo“ bis zur Handabnahme, und danach ein zweites Mal
+mit einem anderen Aussehen für die fertige Seite; ein kleines Skript übernahm den Platz von Cline und führte seine Rufe
+aus. Was erst dabei auffiel:
+
+| Fund | Jetzt |
+|---|---|
+| Jedes Bild scheiterte: Torch wollte ein Stück C übersetzen und fand `Python.h` nicht, ein Paket, das nur root einrichtet | Ein Schalter stellt das ab, und die Einrichtung rechnet zur Probe auf der Karte |
+| Der Vermittler rügte den Berater für den Auftrag im Notizordner (`BL-431`); er schrieb und löschte ihn im Kreis, dachte 20.401 Token lang und antwortete leer | Die Texte unter `notizen/entwurf/` gehören ihm |
+| Auf „Die dritte gefällt mir. Nur das Blau ist mir zu hart“ ließ er alles neu zeichnen, und der gewählte Entwurf war weg | Er nimmt die Nummer und ändert den Wunsch in Worten; am selben Gespräch mit acht Antworten gefragt, achtmal richtig |
+| Das Hausmodell erfand Karten ohne Text einen Untertitel, in vier von sechs Aufträgen fünf bis sieben | In neun neuen keiner; käme einer, nimmt das Kit ihn heraus |
+| Einmal fehlte die Leiste im Auftrag; im Bild blieb sie leer oder bekam einen erfundenen Namen | Das Kit fragt danach |
+| Er las „rund drei Minuten“ und rief den Befehl mit `nohup` und `&` auf; die Antwort stand in einer Datei statt bei ihm | Die Hilfe sagt, dass der Befehl gleich zurückkommt; an derselben Nachricht rief er ihn danach richtig auf |
+| Die fertige Seite sah aus wie der Entwurf, aber auf dem Handy brachen Wörter mitten durch | `BL-808`, unten |
+| „Die Seite soll dunkel und edel werden“, und einer der drei Entwürfe kam hell wie Papier: So stand es in seiner Richtung | Nennt der Mensch Farben, gelten sie in allen drei; die Richtung sagt nur noch, wie die Seite gebaut ist |
+
+Die erste Probe danach, ohne Halt: um 20:47 „Hallo“, drei Entwürfe nach 2 min 39 s, „Die 3 gefällt mir. Nur das Orange ist
+mir zu knallig, nimm lieber ein ruhiges Blau.“, um 20:53 das A, um 21:06 die Frage „Wie war es?“. Am PC gleicht die Seite
+dem Entwurf in Aufbau, Farben und Größen, mit Blau statt Orange.
+
+Die zweite an derselben, nun fertigen Seite: „Die Seite soll dunkel und edel werden, mit einem warmen Goldton.“, drei
+Entwürfe, „Die 1, genau so edel hab ich mir das vorgestellt. Nur das Fahrrad darf ruhig etwas größer sein.“ Der Plan blieb
+zuerst hängen (`BL-809`, unten). Mit dem Fix war er nach 8 min 42 s fertig; 17 alte Fälle entfielen, 7 blieben, und wegen
+keinem fragte er das Modell. Beide Stufen standen nach 71 s im ersten Versuch, Harry und Marv prüften 2 min 27 s ohne Fund.
+Auch diese Seite gleicht ihrem Entwurf, am PC und auf dem Handy, und kein Wort bricht mehr.
+
+Ob er den Spezialisten auch dann ruft, wenn er es nicht soll: Auf „A, gefällt mir sehr. Nur die Preise dürfen ruhig etwas
+größer sein.“ fragte er, ob Frank das gleich behebt, und in einem Programm fürs Terminal, das „schön bunt“ werden soll,
+las er fünf Punkte zum Umfang vor. Entwürfe zeichnete er beide Male keine.
+
+`BL-808`: In zwei schmalen Karten stand „Inspektio“ und darunter „n“. Der Grund war eine Karte aus S131, `raster.md`: Sie riet
+zu `overflow-wrap: anywhere`, und dort setzt der Browser keinen Strich. Jetzt rät sie zu `hyphens: auto`, der Blick in den
+Browser meldet so ein Wort, und auf dem Handy stehen Karten nach einem Entwurf untereinander. An 184 verschiedenen Seiten aus
+früheren Proben schlug die Messung nirgends zu Unrecht an.
+
+`BL-809`: In der zweiten Probe blieb der Plan hängen. Ein Test aus der ersten Kaskade verlangte wörtlich den alten Stil,
+`--blau: #33608c` und zwanzig solche Zeilen mehr; das Modell dachte zweimal drei Minuten nach und antwortete leer. Hat der
+Auftrag einen Abschnitt „Aussehen“, entfallen solche Fälle jetzt ohne das Modell, denn der Mensch hat sie gerade
+abgewählt. Fälle, die die Seite bedienen oder ansehen, bleiben, ebenso die Tests zu behobenen Fehlern, außer sie verlangen
+wörtlich eine alte Farbe. In `Feld Q` sehen 46 von 175 Fällen nur im Text des Stils nach, und dazu drei aus `HM-8` und
+`HM-9`, wo Frank alte Tests abgeschrieben hatte; dort wäre der Plan genauso hängen geblieben.
+
+`BL-806`: Von 71 alltäglichen Titeln, etwa „Popup beim ersten Besuch“ oder „Nachtmodus“, bekamen 33 keine Karte für den
+Browser, jetzt 7. Und ein Fenster, das ein Klick daneben schließt, ging auch bei einem Klick auf seinen Rand zu.
+
+Im Nachweis war zweimal derselbe Vergleich aus S96 rot, und nur auf einem vollen Rechner: Sind alle drei Plätze besetzt,
+weicht die jüngste Anfrage im Voraus und kommt später noch einmal dran; die Attrappe zählte sie dann doppelt. Der Plan war
+jedes Mal richtig. Jetzt zählt sie nur, was beantwortet wurde, und ein eigener Test stellt den Fall nach.
+
 ### Als Nächstes
 
-1. `Feld Q` auf S131 heben, auf ein Wort des Owners, wie immer erst an einer Kopie.
-2. Das Zeichenmodell als ersten externen Spezialisten ins Kit (`BL-801`), sobald er gesagt hat, womit: A das kleine
-   Programm der Probe, vom Kit bedient, oder B ComfyUI. Die 28 GB in seinem Ordner bleiben bis dahin.
-3. Entwürfe zeigen, bevor gebaut wird (`BL-765`): macht dann der Spezialist.
+1. **Der Berater denkt sich fest** (`BL-811`), vor dem Update. An einer Kopie von `Feld Q`, mit einem erfundenen Wunsch
+   nach einem ganz anderen Aussehen: Er fragte gut, was mit dem dunklen Design wird, und drei Entwürfe standen nach 4 min;
+   nach der Wahl dachte er zweimal über acht Minuten lang und antwortete leer. Danach dieselbe Probe zu Ende: Auftrag,
+   Plan, Bau.
+2. `Feld Q` heben, auf ein Wort des Owners, wie immer erst an einer Kopie.
+3. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
 4. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 

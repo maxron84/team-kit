@@ -13,18 +13,18 @@ verfügbar“ nimmst du, „Neu verfügbar“ erst, wenn der Monat dort ein Jahr
 
 | Thema | Stichworte | Datei |
 |---|---|---|
-| Aufklappen, Dialog und Menü | Dialog, Rückfrage, aufklappen, zuklappen, ausklappen, Klappe, Menü, Popover, FAQ, Fenster über der Seite | `aufklappen.md` |
-| Formulare prüfen | Formular, Eingabefeld, Pflichtfeld, Eingabe prüfen, FormData, Datumsfeld, Absenden, input | `formular.md` |
-| Anordnung auf jedem Bildschirm | Karten, Spalten, nebeneinander, Anordnung, Raster, Mobile First, Mobile-First, Handy und PC | `raster.md` |
-| Hell, dunkel und Farben | Design, dunkel, Farbschema, Farbwelt, Farben, Kontrast, color-scheme | `design.md` |
-| Bewegung und Übergänge | Bewegung, Übergang, Übergänge, Animation, animiert, einblenden, ausblenden, blendet, transition | `bewegung.md` |
-| Mehrere Ansichten in einer Seite | Ansichten, Ansicht wechseln, Unterseite, Navigation, Adresszeile, hashchange, Suche, Filter, Lesezeichen | `ansichten.md` |
+| Aufklappen, Dialog und Menü | Dialog, Rückfrage, aufklappen, zuklappen, ausklappen, Klappe, Menü, Popover, FAQ, Fenster über der Seite, Fenster öffnen, Fenster schließen, Popup, Pop-up, Akkordeon, Dropdown, Hamburger, showModal | `aufklappen.md` |
+| Formulare prüfen | Formular, Kontaktformular, Anmeldeformular, Eingabefeld, Textfeld, Auswahlfeld, Auswahlliste, Pflichtfeld, Pflichtangabe, Eingabe prüfen, Eingaben prüfen, FormData, Datumsfeld, Absenden, input | `formular.md` |
+| Anordnung auf jedem Bildschirm | Karten, Kacheln, Spalten, zweispaltig, dreispaltig, nebeneinander, Anordnung, Raster, Layout, Mobile First, Mobile-First, Handy und PC | `raster.md` |
+| Hell, dunkel und Farben | Design, dunkel, dunkler Modus, Dark Mode, Dark-Mode, Darkmode, Nachtmodus, Farbschema, Farbwelt, Farben, Kontrast, color-scheme | `design.md` |
+| Bewegung und Übergänge | Bewegung, Übergang, Übergänge, Animation, animiert, einblenden, ausblenden, blendet, sanft, Hover, transition | `bewegung.md` |
+| Mehrere Ansichten in einer Seite | Ansichten, Ansicht wechseln, Unterseite, Navigation, Adresszeile, hashchange, Suche, Filter, Reiter, Zurück-Taste, Lesezeichen | `ansichten.md` |
 | Wiederkehrende Bausteine | Vorlage, template, Baustein, Kartenliste, wiederkehrend | `bausteine.md` |
 | Daten holen mit fetch | fetch, JSON-Datei, nachladen, aus dem Netz, API, Ladeanzeige | `holen.md` |
-| Dateien öffnen, speichern, kopieren | herunterladen, hochladen, Download, Upload, CSV, Zwischenablage, als Datei, aus einer Datei, Sicherungsdatei | `dateien.md` |
-| Bilder und Zeichnungen | Bilder, Foto, SVG, Symbol, Logo, Diagramm, Galerie, Zeichnung | `bilder.md` |
+| Dateien öffnen, speichern, kopieren | herunterladen, hochladen, Download, Upload, CSV, Zwischenablage, Link kopieren, Text kopieren, als Datei, aus einer Datei, Datei einlesen, Datei öffnen, Sicherungsdatei | `dateien.md` |
+| Bilder und Zeichnungen | Bilder, Foto, SVG, Symbol, Icon, Logo, Diagramm, Balkendiagramm, Kreisdiagramm, Tortendiagramm, Galerie, Zeichnung | `bilder.md` |
 | Spielschleife | Spielschleife, requestAnimationFrame, Echtzeit, Geschwindigkeit, Schwerkraft, Ball, Hindernis, Bildrate | `spielschleife.md` |
 | Zeichnen auf einer Fläche (canvas) | canvas, Zeichenfläche, malen, Pinsel, Kollision | `zeichenflaeche.md` |
 | Steuern mit Tasten, Finger und Gamepad | Pfeiltasten, Tasten, Steuerung, Ziehen und Ablegen, wischen, Gamepad, Leertaste | `steuerung.md` |
-| Ton | Ton, Töne, Musik, Geräusch, Klang, stumm, Lautstärke | `ton.md` |
+| Ton | Ton, Töne, Sound, Musik, Geräusch, Klang, stumm, Lautstärke | `ton.md` |
 | Aufbau, Tastatur und Vorlesen | barrierefrei, Tastatur, Fokus, vorlesen, Gliederung, Überschriften, Abschnitt, Fußzeile | `bedienbar.md` |
