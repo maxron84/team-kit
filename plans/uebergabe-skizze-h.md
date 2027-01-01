@@ -1972,9 +1972,12 @@ Suite grün, Harry und Marv in 100 und 163 s ohne Fund, dann die Fragen zum Absc
 verlangen (`BL-809`), störten hier nicht: Auf seine Frage nach dem dunklen Design war die Antwort, dass es bleibt, und darum
 steht das neue Aussehen in einem eigenen Block nur für das helle.
 
+**`Feld Q` ist seit 23:55 auf S133**, auf das Wort des Owners („1j 2j“), vorher an einer frischen Kopie geprobt: Exit 0 in
+3 min, derselbe Baum, alle 175 Tests der Seite grün. Die 2 galt dem Ordner des ersten Zeichenversuchs, er ist gelöscht.
+
 ### Als Nächstes
 
-1. `Feld Q` heben, auf ein Wort des Owners, wie immer erst an einer Kopie.
+1. `Feld Q`: Aussehen und Inhalt klärt der Owner selbst mit dem Berater, jetzt mit Entwürfen. Danach die Auswertung.
 2. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
 3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
