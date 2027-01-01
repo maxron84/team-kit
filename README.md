@@ -181,7 +181,7 @@ nichts · `130` mit Strg+C abgebrochen.
 ### Wie das local kit entstanden ist
 
 Die Werkbank stammt aus `Feld H`, wo ein lokales Modell ab der dritten Kaskade einzelne Stufen baute. Ihre
-Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S132, und seit dem 2026-12-08 im
+Überführung ins Kit ist **Skizze H**, gebaut in Wellen seit dem 2026-12-06, S1 bis S133, und seit dem 2026-12-08 im
 Feld, ganz lokal mit Cline; fast jede Welle kam aus der Analyse eines echten Laufs. Was jede Welle brachte und warum,
 steht im [CHANGELOG](CHANGELOG.md), mit Anlass, den Worten des Owners und Nachweis in der
 [Übergabe](plans/uebergabe-skizze-h.md) und in den [Roadmap-Skizzen](plans/roadmap-skizzen.md).
@@ -200,8 +200,8 @@ gefahren ist dort nur PowerShell. Was noch zu belegen ist, steht in
 [plans/windows-nachweis.md](plans/windows-nachweis.md).
 Entwürfe für eine Website zeichnet das Kit bisher nur unter Linux. OpenCode statt Cline (`BL-435`) steht im Backlog.
 
-**Offen sind 31 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
-im [Archiv](plans/backlog-archiv.md) (730 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
+**Offen sind 30 Einträge** im ganzen Kit; die meisten gehören zum local kit. Alles Abgetragene steht mit Begründung
+im [Archiv](plans/backlog-archiv.md) (731 Einträge), der Rest in [plans/backlog.md](plans/backlog.md).
 
 ---
 
@@ -681,7 +681,7 @@ Dafür tragen sie feste Kürzel.
 Ein künftiges Projekt bekommt den nächsten Buchstaben. Aus diesen elf Quellen
 kommen die Backlog-Einträge `BL-1`…`BL-811`; was davon behoben ist, steht im
 [CHANGELOG](CHANGELOG.md) und in
-[plans/backlog-archiv.md](plans/backlog-archiv.md) (730 Einträge), der Rest in
+[plans/backlog-archiv.md](plans/backlog-archiv.md) (731 Einträge), der Rest in
 [plans/backlog.md](plans/backlog.md).
 
 ---

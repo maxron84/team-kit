@@ -1325,14 +1325,19 @@ Fehlern hintereinander hält es an („Cline ran into … errors in a row“). D
 - Dreht er sich auch in einer frischen Aufgabe, schafft das Modell die Aufgabe
   nicht. Ein größeres Fenster hilft dann wenig; schneide die Aufgabe kleiner.
 
+**„Der Berater verrennt sich beim Denken.“** Das steht als WARNING im Terminal
+des Beraters, und du musst nichts tun: Das Modell dachte weit länger nach als
+für jede gute Antwort. Das Kit bricht das nach gut zwei Minuten ab und fragt
+gleich noch einmal, mit weniger Denken. Nur wenn du selbst die Denkstufe `high`
+gewählt hast, lässt es ihn denken.
+
 **Cline meldet „cut off“.** Cline gibt dem Modell für jede Antwort nur so viel
 Platz, wie im Fenster noch frei ist, höchstens 32K Token; mit vollem Verlauf
-sind es rund 20K, kurz vor dem Zusammenfassen rund 11K. Denkt das Modell
-länger, kommt nach 5 bis 9 Minuten eine leere Antwort, und Cline meldet
-„Your previous response was cut off because it reached the model's
-output-token limit“. Das steht dann als WARNING im Terminal des
-Beraters, und Cline fragt neu, mit Denkstufe low. Hält es wieder an, warte
-nicht auf den nächsten Versuch:
+sind es rund 20K, kurz vor dem Zusammenfassen rund 11K. Reicht das nicht, ist
+die Antwort leer, und Cline meldet „Your previous response was cut off because
+it reached the model's output-token limit“. Das steht dann als WARNING im
+Terminal des Beraters, und Cline fragt neu, mit Denkstufe low. Hält es wieder
+an, warte nicht auf den nächsten Versuch:
 
 - Schreib `/compact`: Cline fasst den Verlauf jetzt zusammen, und das Modell
   hat wieder Platz.

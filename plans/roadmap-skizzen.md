@@ -1565,3 +1565,7 @@ Hand geht es mit demselben. Die meisten Fehler fand erst der echte Berater an ei
 der auch andere Seiten trifft: Auf dem Handy brach ein Wort mitten durch, weil eine Karte aus S131 dazu riet
 (`BL-808`). Und ein neues Aussehen für eine fertige Seite blieb im Plan hängen, weil alte Tests wörtlich die alten
 Farben verlangten (`BL-809`). Dazu zwei Lücken in den Karten für den Browser (`BL-806`).
+
+**S133 am 2027-01-01**, auf der Linux-Maschine: Der Berater denkt nicht mehr minutenlang im Kreis (`BL-811`). In der Probe
+für das Update eines Feldprojekts dachte er zweimal acht Minuten lang und antwortete leer; jetzt zählt das Kit mit, bricht
+nach gut zwei Minuten ab und fragt gleich noch einmal, mit weniger Denken.

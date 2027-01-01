@@ -89,6 +89,14 @@ VERDICHTUNG = "Summarize this session for continuation"
 DENKSTUFE = "medium"
 DENKSTUFE_NACH_LEER = "low"
 DENKSTUFEN = ("low", "medium", "high")
+# Welle S133 (Kit-BL-811): Manchmal verrennt sich das Modell beim Denken und hört erst am Ende seines Fensters auf; in
+# einer Probe zweimal nacheinander, je über acht Minuten, und die Antwort war leer. Dieselbe Anfrage gelang danach in
+# einer Minute. Von 4544 guten Antworten aus echten Gesprächen mit Cline brauchte nur eine mehr als 4000 Token, der
+# Auftrag für ein ganz neues Aussehen in der Probe 7179. Darum bricht der Vermittler erst weit darüber ab (Zeichen, rund
+# 13700 Token, gut zwei Minuten) und fragt gleich noch einmal, mit weniger Denken. Wer high wählt, will langes Denken;
+# dort bricht er nicht ab.
+DENKGRENZE = 50000
+WENIGER_DENKEN = {"medium": "low", "low": "none"}
 # Kit-BL-431: Clines Werkzeug, das Dateien schreibt (Cline 4.1.28: editor mit path, old_text, new_text).
 SCHREIBEND = ("editor",)
 
@@ -705,10 +713,12 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(daten)
         self.wfile.flush()
 
-    def _melden(self, status, lage, dauer, anfrage, stufe, name, gesetzt=False):
+    def _melden(self, status, lage, dauer, anfrage, stufe, name, gesetzt=False, verrannt=False):
         """Kit-BL-430, BL-431: je Antwort eine Zeile INFO im Terminal; WARNING für eine Antwort mit Fehler, für eine
-        leere an der Grenze (die nächste Anfrage geht dann mit DENKSTUFE_NACH_LEER) und je Schreiben in einen
-        Bau-Bereich (die nächste Anfrage trägt dann hinweis_an_das_modell)."""
+        leere an der Grenze und je Schreiben in einen Bau-Bereich (die nächste Anfrage trägt dann
+        hinweis_an_das_modell). Nach einer leeren Antwort, oder wenn sich das Modell verrannt hat, geht es mit
+        DENKSTUFE_NACH_LEER weiter, bis der Berater dem Menschen antwortet: In der Probe gelang der nächste Schritt so,
+        und der übernächste mit vollem Denken verrannte sich wieder (Kit-BL-811)."""
         if status >= 400:
             meldung.warnung("consultant", f"{name} antwortete nach {dauer:.0f} s mit {status}: "
                                           f"{(lage['text'] or 'ohne Text')[:160]}")
@@ -724,7 +734,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                                    + (f", {len(lage['aufrufe'])} Werkzeugaufruf(e)" if lage["aufrufe"] else ""))
         leer = leer_an_der_grenze(lage)
         with self.sperre:
-            self.zustand["leer"] = leer
+            self.zustand["leer"] = leer or bool(lage["aufrufe"]) and (verrannt or self.zustand["leer"])
         if leer:
             danach = f" Die nächste Anfrage geht mit Denkstufe {DENKSTUFE_NACH_LEER}." if gesetzt else ""
             meldung.warnung("consultant", f"Antwort leer: Das Modell hat bis an die Grenze gedacht (max_tokens "
@@ -859,6 +869,28 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             self.wfile.flush()
         except OSError:
             pass
+
+    def _noch_einmal(self, anfrage, stufe, ort, kopf, name):
+        """Welle S133 (Kit-BL-811): Das Modell hat sich beim Denken verrannt. Stellt dieselbe Anfrage noch einmal, mit
+        der nächsten Stufe aus WENIGER_DENKEN; Cline merkt davon nichts, sein Strom läuft weiter. Liefert (Verbindung,
+        Antwort, Stufe), ohne Antwort None an ihrer Stelle; dann steht der Fehler schon im Strom."""
+        weniger = WENIGER_DENKEN[stufe]
+        meldung.warnung("consultant", "Der Berater verrennt sich beim Denken. Das Kit bricht ab und fragt gleich noch einmal, "
+                                      f"mit Denkstufe {weniger} (Kit-BL-811).")
+        anfrage["reasoning_effort"] = weniger
+        koerper = json.dumps(anfrage, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        verbindung = _verbindung(ort, 600)
+        try:
+            verbindung.request(self.command, ort.path.rstrip("/") + self.path, body=koerper, headers=kopf)
+            erg = verbindung.getresponse()
+        except (OSError, http.client.HTTPException) as fehler:
+            sys.stderr.write(f"[consultant] {name} nicht erreichbar: {fehler}\n")
+            self._strom_fehler(f"{name} nicht erreichbar")
+            return verbindung, None, weniger
+        if erg.status >= 400:
+            self._strom_fehler(f"{name} antwortete mit {erg.status}: {erg.read()[:300].decode('utf-8', 'replace')}")
+            return verbindung, None, weniger
+        return verbindung, erg, weniger
 
     def _kurze_fassung(self, anfrage, lage, schluss, ort, kopf):
         """Welle S131 (Kit-BL-804): Ist die Nachricht an den Menschen lang und hat kein TL;DR, fragt der Vermittler das
@@ -1014,7 +1046,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
             else:
                 self.send_error(502, f"{name} nicht erreichbar")
             return
-        gesammelt = []
+        gesammelt, verrannt = [], False
         try:
             if not kopf_gesendet:  # nach _halten ging der Kopf schon (Kit-BL-463)
                 self.send_response_only(erg.status, erg.reason)
@@ -1030,6 +1062,7 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 self._strom_fehler(f"{name} antwortete mit {erg.status}: {roh[:300].decode('utf-8', 'replace')}")
             elif "text/event-stream" in inhalt_typ:
                 puffer, schluss = b"", []  # schluss: das Ende der Nachricht, solange noch etwas dazu kann (BL-804)
+                gedacht = 0 if gesetzt else None  # Zeichen Denken; None, sobald er antwortet (Welle S133, Kit-BL-811)
                 while True:
                     stueck = erg.read1(65536)
                     if not stueck:
@@ -1040,6 +1073,9 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         idx = puffer.index(b"\n\n")
                         ereignis = puffer[:idx]
                         puffer = puffer[idx + 2:]
+                        if gedacht is not None:
+                            teil = auswertung(ereignis)
+                            gedacht = None if teil["text"] or teil["aufrufe"] else gedacht + teil["denken"]
                         teile = kurzfassung.ende(ereignis) if anfrage is not None and not schluss else None
                         if teile is not None:
                             ereignis = teile[0]
@@ -1050,6 +1086,14 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         if ereignis is not None:
                             self.wfile.write(self._strom_ereignis(ereignis) + b"\n\n")
                             self.wfile.flush()
+                    if gedacht is not None and gedacht > DENKGRENZE and stufe in WENIGER_DENKEN:
+                        erg.close()  # erst beide zusammen schließen die Leitung, und LM Studio hört auf zu rechnen
+                        verbindung.close()
+                        verbindung, erg, stufe = self._noch_einmal(anfrage, stufe, ort, kopf, name)
+                        puffer, gedacht, verrannt = b"", 0, True
+                        gesammelt.clear()
+                        if erg is None:
+                            break
                 if schluss:
                     kurz = self._kurze_fassung(anfrage, auswertung(b"".join(gesammelt)), schluss[0], ort, kopf)
                     if kurz:
@@ -1091,7 +1135,8 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 halter.raus()
         if anfrage is not None and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith(
                 "/chat/completions"):
-            self._melden(erg.status, lage, time.monotonic() - gesendet, anfrage, stufe, name, gesetzt)
+            self._melden(erg.status if erg else 502, lage, time.monotonic() - gesendet, anfrage, stufe, name, gesetzt,
+                         verrannt)
         if self.datei and self.command == "POST" and self.path.split("?")[0].rstrip("/").endswith("/chat/completions"):
             rolle, text = frage(koerper)
             zeit = datetime.now().astimezone().isoformat(timespec="seconds")

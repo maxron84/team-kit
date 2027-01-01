@@ -1943,15 +1943,40 @@ Im Nachweis war zweimal derselbe Vergleich aus S96 rot, und nur auf einem vollen
 weicht die jüngste Anfrage im Voraus und kommt später noch einmal dran; die Attrappe zählte sie dann doppelt. Der Plan war
 jedes Mal richtig. Jetzt zählt sie nur, was beantwortet wurde, und ein eigener Test stellt den Fall nach.
 
+### S133: der Berater denkt nicht mehr im Kreis (2027-01-01)
+
+`BL-811`, im Archiv, gefunden in der Probe vor dem Update: eine Kopie von `Feld Q` auf S132, dazu ein erfundener Wunsch nach
+einem ganz anderen Aussehen. Bis zur Wahl lief alles gut. Er fragte selbst, was mit dem dunklen Design wird, und drei
+Entwürfe standen nach 4 min. Dann dachte er 53.090 Token lang, 502 s, und antwortete leer. Nach „Weiter.“ gelang ein Schritt
+mit Denkstufe `low`, und beim nächsten, wieder mit `medium`, verrannte er sich noch einmal, 497 s. Dieselben Anfragen,
+direkt an LM Studio gestellt, waren nach 53 und 70 s beantwortet: Es liegt an keiner bestimmten Stelle.
+
+| Gute Antworten aus echten Gesprächen mit Cline | Token |
+|---|---|
+| die mittlere von 4.544 | 141 |
+| 99,9 % brauchten höchstens | 2.451 |
+| die zweitlängste | 3.746 |
+| die längste | 31.878 |
+
+Der Vermittler zählt jetzt das Denken mit. Nach 50.000 Zeichen, rund 13.700 Token, legt er auf, LM Studio hört auf zu
+rechnen, und dieselbe Anfrage geht gleich noch einmal hin, mit `low`, notfalls ganz ohne Denken; Cline sieht nur eine Antwort.
+Bis der Berater dem Menschen antwortet, bleibt es bei `low`. Wer in Cline selbst eine Denkstufe setzt, und der Weg zu
+OpenRouter, bleiben unberührt.
+
+**Am echten Modell** (mit einer künstlich kleinen Grenze, damit er wirklich abbricht): LM Studio hört sofort auf zu rechnen,
+und der zweite Anlauf denkt nach 7 s. Dann dieselbe Stelle noch einmal mit der echten Grenze: Diesmal verrannte er sich nicht
+und schrieb den Auftrag in 4 min, dachte dafür aber 7.179 Token lang. Die Grenze lag zuerst bei rund 8.000, das war zu knapp.
+
+**Danach dieselbe Kaskade bis zum Ende:** der Plan in 6 min 51 s mit einer Stufe, gebaut im ersten Versuch in 58 s, die ganze
+Suite grün, Harry und Marv in 100 und 163 s ohne Fund, dann die Fragen zum Abschluss. Alte Tests, die alte Farben wörtlich
+verlangen (`BL-809`), störten hier nicht: Auf seine Frage nach dem dunklen Design war die Antwort, dass es bleibt, und darum
+steht das neue Aussehen in einem eigenen Block nur für das helle.
+
 ### Als Nächstes
 
-1. **Der Berater denkt sich fest** (`BL-811`), vor dem Update. An einer Kopie von `Feld Q`, mit einem erfundenen Wunsch
-   nach einem ganz anderen Aussehen: Er fragte gut, was mit dem dunklen Design wird, und drei Entwürfe standen nach 4 min;
-   nach der Wahl dachte er zweimal über acht Minuten lang und antwortete leer. Danach dieselbe Probe zu Ende: Auftrag,
-   Plan, Bau.
-2. `Feld Q` heben, auf ein Wort des Owners, wie immer erst an einer Kopie.
-3. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
-4. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+1. `Feld Q` heben, auf ein Wort des Owners, wie immer erst an einer Kopie.
+2. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
+3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)

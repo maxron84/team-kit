@@ -2100,6 +2100,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Der Berater denkt nicht mehr minutenlang im Kreis** (`BL-811`; Skizze H, Welle S133). Manchmal verrannte sich das
+  Modell beim Denken und hörte erst auf, als sein Fenster voll war; nach fünf bis neun Minuten kam eine leere Antwort.
+  Jetzt zählt das Kit mit, bricht nach gut zwei Minuten ab und fragt gleich noch einmal, mit weniger Denken. Du merkst
+  nur, dass es einmal länger dauert.
 - **Auf dem Handy bricht kein Wort mehr mitten durch** (`BL-808`; Skizze H, Welle S132): In einer Probe stand in einer
   schmalen Karte „Inspektio“ und darunter „n“, weil eine Wissenskarte des Kits dem Modell dazu riet. Sie rät jetzt, mit
   Strich zu trennen, und das Kit meldet so ein Wort, schon beim Planen.
