@@ -2130,9 +2130,12 @@ Sein Plan von Kaskade 8, der am Vormittag rot blieb, liegt noch dort; der Berate
 
 1. `Feld Q`: Der Owner plant sein neues Aussehen noch einmal mit dem Berater; Auftrag und Entwürfe sind noch da, und wenn
    er will, sieht er den gewählten vorher fürs Handy.
-2. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2).
-3. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
-4. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+2. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2). Der Owner am
+   2027-01-02 gegen 19:32 auf die Frage nach einer neuen Gliederung: „Ja sollst du.“, und kurz darauf: „du machst hier
+   erstmal die Doku. Ich arbeite am Feldprojekt.“
+3. Die Entwürfe unterscheiden sich stärker: Das Kit dreht selbst an den Reglern in ComfyUI (`BL-841`).
+4. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
+5. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)
