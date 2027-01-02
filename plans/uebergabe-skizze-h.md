@@ -2122,11 +2122,14 @@ anhielt. Jetzt steht er in jeder Anfrage bis zur nächsten Antwort des Menschen.
 den Start anhielt, und dass ein Update des Kits hilft, mit dem Befehl dazu. Dass so eine Datei die Sequenz überhaupt
 aufhält, ist gegen den Entscheid des Owners vor S6, „warnen, nicht anhalten“, und steht als `BL-840` im Backlog.
 
+**`Feld Q` ist seit 2027-01-02, 18:56 auf S136** (`0a66099`), auf das Wort des Owners („Du hast alle nötigen Freigaben
+von mir.“), vorher an einer frischen Kopie geprobt: Exit 0 in 188 s, derselbe Baum, alle 175 Tests der Seite grün.
+Sein Plan von Kaskade 8, der am Vormittag rot blieb, liegt noch dort; der Berater räumt ihn beim ersten Wort selbst weg.
+
 ### Als Nächstes
 
-1. `Feld Q`: das Update auf S136, erst an einer Kopie. Der Owner hat es am 2027-01-02 freigegeben („Du hast alle nötigen
-   Freigaben von mir.“). Danach plant er sein neues Aussehen noch einmal; Auftrag und Entwürfe sind noch da, und wer will,
-   sieht den gewählten vorher fürs Handy.
+1. `Feld Q`: Der Owner plant sein neues Aussehen noch einmal mit dem Berater; Auftrag und Entwürfe sind noch da, und wenn
+   er will, sieht er den gewählten vorher fürs Handy.
 2. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2).
 3. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
 4. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
