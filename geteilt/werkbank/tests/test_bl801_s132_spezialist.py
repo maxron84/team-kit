@@ -297,7 +297,7 @@ def test_drei_entwuerfe(kiste):
     ordner = kiste.wurzel / "notizen" / "entwurf" / "1"
     stand = spezialist.stand_lesen(ordner)
     assert [(e["nr"], e["richtung"]) for e in stand["entwuerfe"]] == [
-        (n, r[0]) for n, r in enumerate(spezialist.RICHTUNGEN, 1)] and stand["offen"] is True
+        (n, r[0]) for n, r in enumerate(spezialist.RICHTUNGEN[:3], 1)] and stand["offen"] is True
     assert (ordner / "auftrag.md").read_text(encoding="utf-8") == AUFTRAG
     assert kiste.geoeffnet == [(ordner / "index.html").as_uri()]
     seite = (ordner / "index.html").read_text(encoding="utf-8")
@@ -327,19 +327,24 @@ def test_eine_zweite_runde_zeichnet_neu(kiste):
     assert kiste.gerufen()[3]["prompt"]["5"]["inputs"]["noise_seed"] == 201, "andere Zufallszahl, also andere Bilder"
 
 
+def _nur_einer(kiste):
+    datei = kiste.wurzel / "notizen" / "entwurf" / "auftrag.md"
+    datei.write_text(AUFTRAG.replace("nicht bunt\n", "nicht bunt\n**Anzahl:** 1\n"), encoding="utf-8")
+
+
 @NUR_LINUX
-def test_ein_schlechter_auftrag_wird_noch_einmal_geschrieben(kiste, monkeypatch):
-    monkeypatch.setattr(spezialist, "RICHTUNGEN", spezialist.RICHTUNGEN[:1])
+def test_ein_schlechter_auftrag_wird_noch_einmal_geschrieben(kiste):
+    _nur_einer(kiste)
     kiste.antworten = ["Gern.", spezialist.lmrest.AntwortUnbrauchbar("abgeschnitten")]
     assert spezialist.design(kiste.wurzel, "notizen/entwurf/auftrag.md", kiste.sag) == 0
     assert len(kiste.fragen) == 3 and sum("nicht in Form" in g for g in kiste.gesagt) == 2
 
 
 @NUR_LINUX
-def test_der_bessere_auftrag_gilt(kiste, monkeypatch):
+def test_der_bessere_auftrag_gilt(kiste):
     """Liegt auch im zweiten Versuch zu viel übereinander, zeichnet das Kit nach dem, in dem es am wenigsten ist; ein
     dritter kostet zwanzig Sekunden und bringt selten mehr."""
-    monkeypatch.setattr(spezialist, "RICHTUNGEN", spezialist.RICHTUNGEN[:1])
+    _nur_einer(kiste)
 
     def mit(anzahl):
         d = json.loads(_antwort())
@@ -777,11 +782,11 @@ def test_das_kit_zeichnet_mit_demselben_ablauf():
 
 
 def test_der_auftrag_fuer_comfyui(kiste):
-    text, woher = spezialist.auftrag_holen(kiste.wurzel)
-    assert woher == "einem Beispiel" and len(json.loads(text)["layers"]) > 4
+    text, woher, groesse = spezialist.auftrag_holen(kiste.wurzel)
+    assert (woher, groesse) == ("einem Beispiel", (1664, 2496)) and len(json.loads(text)["layers"]) > 4
     assert spezialist.auftrag_holen(kiste.wurzel, 1) is None
     ordner = _runde(kiste)
-    assert spezialist.auftrag_holen(kiste.wurzel) == ('{"auftrag": 1}', "Entwurf 1 aus notizen/entwurf/1")
+    assert spezialist.auftrag_holen(kiste.wurzel) == ('{"auftrag": 1}', "Entwurf 1 aus notizen/entwurf/1", (1664, 2496))
     (ordner / "worte-2.md").write_text("## Aussehen\n", encoding="utf-8")
     assert spezialist.auftrag_holen(kiste.wurzel)[0] == '{"auftrag": 2}', "der gewählte zuerst"
     assert spezialist.auftrag_holen(kiste.wurzel, 1)[0] == '{"auftrag": 1}'

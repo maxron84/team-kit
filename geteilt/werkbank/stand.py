@@ -973,8 +973,11 @@ def stand(wurzel):
         n = None
     if n is None:
         print(f"Kein aktiver Plan einer Kaskade in .ralph-plan ({plan or 'fehlt'}).")
+        frei = planer.freie_nummer(wurzel)  # Welle S135 (Kit-BL-836): auch nach Tests, deren Plan fehlt
         print("Nächster Schritt laut Briefing: Schritt 1: der Auftrag unter "
-              f"{kitpfade.planordner()}/team-kaskade-<N>-<name>/auftrag.md.")
+              f"{kitpfade.planordner()}/team-kaskade-<N>-<name>/auftrag.md."
+              + (f" <N> ist hier {frei}: Unter {kitpfade.testordner()}/ liegen schon Tests bis Kaskade {frei - 1}."
+                 if frei - 1 > max(kaskaden_nummern(wurzel), default=0) else ""))
         if legacy.dateien(wurzel):  # Welle S120 (Kit-BL-763)
             print(legacy.satz(wurzel))
         return 0
@@ -1226,6 +1229,8 @@ def stand(wurzel):
     elif planer.OHNE_UMLAUTE in form:  # Welle S105 (Kit-BL-714)
         schritt = (f"Schritt 2: den Auftrag mit Umlauten schreiben ({form}); committen. Erst dann der Mensch: architekt "
                    f"plan {pfade['auftrag']}.")
+    elif planer.VERGEBEN in form:  # Welle S135 (Kit-BL-836)
+        schritt = f"Schritt 2: dem Auftrag eine freie Nummer geben ({form}). Danach noch einmal stand."
     elif form:  # Welle S46 (Kit-BL-495): erst den Auftrag richten, dann planen
         schritt = (f"Schritt 2: den Auftrag in die Form bringen, die plan verlangt ({form}): oben je eine Zeile "
                    f"**Plan:** Kaskade {n} — <Titel>, **Typ:** <Typ>, **Auftrag:** <was gebaut wird>, **Vorbild:** "

@@ -1135,7 +1135,9 @@ def _verwerfen(plan):
         return EXIT_OK
     print(f"{plan}: verworfen, {len(weg)} Dateien ({', '.join(weg[:4])}{' …' if len(weg) > 4 else ''})"
           + (f", committet als {commit[:7]}" if commit else "") + "; der Auftrag und der Entwurf im Notizordner "
-          "bleiben")
+          # Welle S135 (Kit-BL-834): Ohne den Zeiger dachte der Berater danach anderthalb Minuten im Kreis
+          "bleiben. Als Nächstes werkbank.py stand: Es sagt, ob erst der Auftrag dran ist, und druckt sonst den Satz und "
+          "die Frage für den Menschen (Kit-BL-834).")
     return EXIT_OK
 
 

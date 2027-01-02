@@ -183,9 +183,16 @@ def test_verwerfen_raeumt_einen_plan_weg_der_nicht_committet_ist(git_repo, monke
     _roter_plan(git_repo)
     monkeypatch.chdir(git_repo)
     assert werkbank.main(["verwerfen", PLAN]) == 0
-    assert f"{PLAN}: verworfen, 2 Dateien" in capsys.readouterr().out
+    aus = capsys.readouterr().out
+    assert f"{PLAN}: verworfen, 2 Dateien" in aus
     assert not (git_repo / PLAN).exists() and not (git_repo / "plans/team-kaskade-2-neu/stufe-2").exists()
     assert (git_repo / AUFTRAG).is_file() and (git_repo / ENTWURF).is_file()
+    # Welle S135 (Kit-BL-834): In der Probe verwarf der Berater auf „Hallo“ hin den alten Plan, dachte dann anderthalb
+    # Minuten im Kreis und gab dem Menschen einen Befehl und dazu A, B und C. Die Frage steht wörtlich in stand
+    assert aus.rstrip().endswith("Als Nächstes werkbank.py stand: Es sagt, ob erst der Auftrag dran ist, und druckt sonst "
+                                 "den Satz und die Frage für den Menschen (Kit-BL-834)."), aus
+    aus = _stand(git_repo, monkeypatch, capsys)
+    assert "**Soll ich den Befehl selbst im Terminal fahren?**" in aus and "Befehl für den Menschen, wörtlich: " in aus, aus
 
 
 def test_verwerfen_laesst_committetes_stehen_und_prueft_den_aufruf(git_repo, monkeypatch, capsys):

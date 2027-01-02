@@ -970,11 +970,20 @@ drei Entwürfe, bevor er den Auftrag schreibt. Du wählst einen, und die Kaskade
 baut danach. Gezeichnet wird auf deinem Rechner, nichts davon geht ins Netz.
 
 1. Klär mit dem Berater, was auf der Seite stehen soll. Hast du Wünsche zum
-   Aussehen, sag sie dazu, etwa „dunkel, mit viel Orange“.
+   Aussehen, sag sie dazu, etwa „dunkel, mit viel Orange“. Ist die Seite zuerst
+   fürs Handy gedacht, sag auch das: Dann zeichnet er sie so, wie sie dort
+   aussieht, hoch und schmal.
 2. Er lässt zeichnen. Nach rund drei Minuten gehen drei Bilder in deinem
-   Browser auf: eins ruhig, eins wie von Hand, eins kräftig.
-3. Sag ihm die Nummer, gern mit einem Wunsch: „Die 3, aber das Blau ruhiger.“
-   Gefällt dir keiner, sag, was anders werden soll, und es gibt drei neue.
+   Browser auf: eins ruhig, eins wie von Hand, eins kräftig. Willst du nur eins
+   oder mehr, sag es; bis zu sechs gehen auf einmal.
+3. Sag ihm, was du davon hältst:
+   - „Die 3.“ Dann nimmt er sie.
+   - „Die 3, nur dunkel.“ Dann siehst du dieselbe Seite nach ein bis zwei Minuten
+     noch einmal, mit dieser Änderung, und zum Vergleich die alte daneben. Genauso
+     geht „Die 3 fürs Handy“ oder „Und wie sieht die am PC aus?“.
+   - „Keiner gefällt mir, ich will mehr Farbe.“ Dann kommen drei andere
+     Richtungen.
+   - „Doch lieber die 2 von vorhin.“ Die früheren Runden bleiben liegen.
 4. Das Hausmodell schreibt auf, wie dein Entwurf aussieht: Farben, Schrift,
    Anordnung. Der Berater hängt es an den Auftrag, und es geht weiter wie immer.
    Vergisst er es, holt das Kit es sich selbst.
@@ -1005,8 +1014,9 @@ python3 team/werkbank/werkbank.py spezialist comfyui; echo "Exit $?"
 
 ComfyUI geht im Browser auf, mit dem Auftrag des Entwurfs, den du gewählt hast,
 sonst mit dem des ersten. Mit einer Nummer dahinter, etwa `comfyui 2`, nimmst du
-einen anderen. Ändere im Feld „Auftrag“, was du willst, und drück oben rechts
-auf „Run“; eine Notiz daneben erklärt den Rest. Ende mit Strg+C im Terminal.
+einen anderen, mit `comfyui 1/2` den zweiten der ersten Runde. Ändere im Feld
+„Auftrag“, was du willst, und drück oben rechts auf „Run“; eine Notiz daneben
+erklärt den Rest. Ende mit Strg+C im Terminal.
 Gefällt dir ein Bild, starte den Berater wieder und sag ihm: „Nimm das letzte
 Bild aus ComfyUI.“
 
@@ -1341,7 +1351,8 @@ Fehlern hintereinander hält es an („Cline ran into … errors in a row“). D
 des Beraters, und du musst nichts tun: Das Modell dachte weit länger nach als
 für jede gute Antwort. Das Kit bricht das nach gut zwei Minuten ab und fragt
 gleich noch einmal, mit weniger Denken. Nur wenn du selbst die Denkstufe `high`
-gewählt hast, lässt es ihn denken.
+gewählt hast, lässt es ihn denken. Steht da „hat zu Ende gedacht und nichts
+gesagt“, war seine Antwort leer; auch dann fragt das Kit von selbst noch einmal.
 
 **Cline meldet „cut off“.** Cline gibt dem Modell für jede Antwort nur so viel
 Platz, wie im Fenster noch frei ist, höchstens 32K Token; mit vollem Verlauf

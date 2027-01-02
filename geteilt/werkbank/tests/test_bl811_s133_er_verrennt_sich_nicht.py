@@ -1,4 +1,5 @@
 """Kit-BL-811, Skizze H, Welle S133: Verrennt sich der Berater beim Denken, bricht das Kit ab und fragt gleich noch einmal.
+Seit Welle S135 (Kit-BL-837) auch, wenn er zu Ende denkt und dann nichts sagt.
 
 DER ANLASS (2027-01-01)
     In einer Probe an der Kopie eines Feldprojekts dachte das Modell 53090 Token lang, acht Minuten, bis an das Ende
@@ -13,6 +14,7 @@ WAS HIER GEPRUEFT WIRD
     (3) Was unter der Grenze bleibt, wer schon antwortet, eine eigene Denkstufe, high und OpenRouter bleiben unberührt.
     (4) Danach geht es mit low weiter, bis er dem Menschen antwortet; dann wieder mit medium.
     (5) Kommt der zweite Anlauf nicht zustande, steht der Fehler im Strom.
+    (6) Endet die Nachricht von selbst und ist leer, geht es ebenso; am 2027-01-02 war eine von 151 Antworten so.
 """
 import http.client
 import http.server
@@ -41,6 +43,7 @@ def _schluss(grund, denken=3):
 TEXT = _ereignis(reasoning_content="kurz") + _ereignis(content="Hallo") + _ereignis(content=" Mensch.") + _schluss("stop")
 RUF = _ereignis(tool_calls=[{"index": 0, "function": {"name": "run_commands", "arguments": "{}"}}]) + _schluss("tool_calls")
 KREIS = "kreis"  # denkt, bis jemand auflegt
+STUMM = _ereignis(reasoning_content="Was sage ich ihm?") + _ereignis(content="\n\n") + _schluss("stop")
 LANG = (_ereignis(reasoning_content="x" * 5 * GRENZE), TEXT)  # ein Tupel kommt Stück für Stück, mit einer Pause dazwischen
 
 
@@ -181,3 +184,40 @@ def test_der_zweite_anlauf_kommt_nicht_zustande(gespraech, monkeypatch, zweite):
     _, (strom,), _ = gespraech([KREIS, zweite])
     fehler = json.loads(strom.rstrip().rsplit(b"data: ", 1)[1])["error"]["message"]
     assert ("antwortete mit 503" if zweite else "nicht erreichbar") in fehler
+
+
+# --- BL-837: zu Ende gedacht und nichts gesagt ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("antwort", [TEXT, RUF])
+def test_sagt_er_nichts_fragt_das_kit_gleich_noch_einmal(gespraech, antwort, capsys):
+    gesehen, (strom,), _ = gespraech([STUMM, antwort])
+    assert [g["reasoning_effort"] for g in gesehen] == ["medium", "low"]
+    assert {**gesehen[0], "reasoning_effort": "low"} == gesehen[1], "sonst ist die Anfrage dieselbe"
+    lage, soll = consultant.auswertung(strom), consultant.auswertung(antwort)
+    assert lage["text"].strip().endswith(soll["text"]) and (lage["aufrufe"], lage["grund"]) == (soll["aufrufe"], soll["grund"])
+    assert strom.count(b"finish_reason") == strom.count(b"data: [DONE]") == 1, "Cline sieht ein Ende, nicht zwei"
+    fehler = capsys.readouterr().err
+    assert fehler.count("Der Berater hat zu Ende gedacht und nichts gesagt.") == 1 and "Denkstufe low (Kit-BL-837)" in fehler
+    assert "verrennt sich" not in fehler and "Antwort leer" not in fehler
+
+
+def test_erst_stumm_dann_verrannt_dann_ohne_denken(gespraech):
+    gesehen, (strom,), aufgelegt = gespraech([STUMM, KREIS, TEXT])
+    assert [g["reasoning_effort"] for g in gesehen] == ["medium", "low", "none"] and aufgelegt == ["ja"]
+    assert consultant.auswertung(strom)["text"].strip().endswith("Hallo Mensch.")
+
+
+def test_bleibt_er_dreimal_stumm_hoert_das_kit_auf(gespraech):
+    gesehen, (strom,), _ = gespraech([STUMM, STUMM, STUMM])
+    assert len(gesehen) == 3 and consultant.stumm(consultant.auswertung(strom))
+    assert strom.count(b"data: [DONE]") == 1, "Cline bekommt ein Ende und wartet nicht"
+
+
+@pytest.mark.parametrize("antwort, zusatz", [
+    (STUMM, {"reasoning_effort": "low"}), (STUMM, {"schluessel": "sk-probe"}),
+    (_ereignis(reasoning_content="x") + _schluss("length"), {}),
+    (_ereignis(reasoning_content="x"), {})])
+def test_wo_das_kit_nicht_nachfragt(gespraech, antwort, zusatz):
+    """Eine eigene Denkstufe, OpenRouter, das Ende des Fensters (Kit-BL-430) und ein Strom, der abreißt."""
+    gesehen, _, _ = gespraech([antwort], **zusatz)
+    assert len(gesehen) == 1

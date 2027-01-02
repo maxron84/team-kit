@@ -11,6 +11,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **„Die 2, nur dunkel“ geht jetzt** (`BL-823`; Skizze H, Welle S135): Gefällt dir ein Entwurf fast, sagst du, was anders
+  werden soll, und das local kit zeichnet dieselbe Seite noch einmal, mit der Änderung, und stellt die alte daneben. Das
+  geht auch mit einem Entwurf aus einer früheren Runde. Bisher gab es nur ganz neue, und was „dunkel“ aus deinem machte,
+  sahst du erst auf der fertigen Seite.
+- **Entwürfe fürs Handy** (`BL-823`; Skizze H, Welle S135): Ist deine Seite zuerst fürs Handy gedacht, zeichnet das Kit sie
+  so, wie sie dort aussieht, hoch und schmal. Auch einen Entwurf für den PC überträgt es dorthin, und umgekehrt.
+- **So viele Entwürfe, wie du willst, und in der nächsten Runde andere** (`BL-823`; Skizze H, Welle S135): bis zu sechs auf
+  einmal. Gefiel dir keiner, kamen bisher dieselben drei Richtungen noch einmal; jetzt sind es drei neue.
 - **Was wegfällt, löscht das local kit selbst** (`BL-813`, `BL-820`; Skizze H, Welle S134): Bisher konnte ein Plan
   Dateien nur anlegen und ändern. Sollte eine ganz weg, schrieb das Modell einen Kommentar hinein, und jeder alte Test
   dazu blieb. Jetzt bekommt der Plan am Ende eine Stufe, die das Kit ohne Modell baut: Sie löscht die Dateien und die
@@ -2105,6 +2113,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Entwurf zeigt die ganze Seite und füllt das Bild** (`BL-835`; Skizze H, Welle S135). Bei wenig Text blieb manchmal
+  ein Drittel leer, bei viel Text fehlte hin und wieder der letzte Abschnitt.
+- **Nach einem Update sagt der Berater schnell und klar, wie es weitergeht** (`BL-834`; Skizze H, Welle S135). Musste er
+  vorher einen alten Plan wegräumen, dachte er danach manchmal anderthalb Minuten im Kreis und gab dir dann einen Befehl,
+  den er selbst hätte fahren sollen. Jetzt kommt seine Frage mit A, B und C nach ein paar Sekunden.
+- **Der Berater bleibt dir keine Antwort schuldig** (`BL-837`; Skizze H, Welle S135). Selten dachte er lange nach und
+  schrieb dann nichts. Jetzt merkt es das Kit und fragt ihn gleich noch einmal.
+- **Ein Projekt mit Tests, aber ohne alte Pläne, bekommt die richtige Nummer** (`BL-836`; Skizze H, Welle S135). Bisher fing
+  das Kit bei Kaskade 1 an, und erst nach dem Plan fiel auf, dass es deren Tests schon gab.
+- **Willst du dunkel, zeichnet das Kit dunkel** (`BL-823`; Skizze H, Welle S135). In einem Feldprojekt kam eine ganze Runde
+  hell. Jetzt sieht das Kit vor dem Zeichnen nach und lässt den Auftrag neu schreiben, wenn der Grund nicht passt.
+- **Der Strom für Entwürfe zählt zur richtigen Kaskade** (`BL-824`; Skizze H, Welle S135). Bisher stand er bei der davor,
+  denn gezeichnet wird, bevor der neue Auftrag da ist.
 - **Ein Plan scheitert nicht mehr an der Reihenfolge seiner Stufen** (`BL-814`, `BL-815`; Skizze H, Welle S134). Nahm
   eine Stufe einen Knopf von der Seite, und erst eine spätere hörte auf, ihn zu suchen, startete die Seite dazwischen
   nicht. Der Plan hielt zweimal an und nannte vierundzwanzig rote Tests, aber nicht den Grund. Jetzt probiert das Kit

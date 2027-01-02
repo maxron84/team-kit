@@ -2046,14 +2046,63 @@ mit), und 0 von 12, wo nichts wegfällt. Die Gegenprobe (`BL-832`) an neun Funde
 richtig, auch bei einem echten, zu dem der Test selbst das Falsche verlangt. Harrys Fund aus der Probe verwarf sie vorher
 in einem von drei Läufen, jetzt in zwölf von zwölf.
 
+### S135: der Entwurf, den er meint (2027-01-02)
+
+Der zweite Teil derselben Analyse. In `Feld Q` brauchte der Owner vier Runden, alle im Format eines PCs, obwohl die Seite
+zuerst fürs Handy gedacht ist; eine kam hell statt dunkel. Am Ende wählte er einen Entwurf und wollte ihn etwas anders.
+Zeichnen konnte das Kit das nicht, es gab nur ganz neue. Jetzt geht es (`BL-823`):
+
+| Er sagt | Was das Kit tut | Gemessen |
+|---|---|---|
+| „Die 1, nur dunkel.“ | Das Hausmodell ändert nur den Auftrag der 1, und gezeichnet wird mit derselben Zufallszahl; zum Vergleich steht das Original daneben | 51 s, derselbe Aufbau |
+| „Die 1 fürs Handy.“ | Es legt die Seite für den anderen Schirm neu an, eine Spalte, und behält Farben, Schrift und Formen | 52 s, zurück zum PC 61 s |
+| „Die Seite ist zuerst fürs Handy.“ | Ein Bild von 1152 × 3456 Punkten, dreimal so groß wie dort, mit dem Zeichen für das Menü | sechs Entwürfe in 4 min |
+| „Keiner gefällt mir.“ | Die nächsten drei von sechs Richtungen, nicht dieselben noch einmal | 106 s |
+| „Doch lieber die 2 von vorhin.“ | Runden bleiben liegen, `nimm 1/2` nimmt daraus | |
+
+Sagt er „dunkel“, sieht das Kit am Auftrag nach, ob der Grund der Seite dunkel ist, bevor es zeichnet. Ohne all das fragt
+es das Hausmodell Zeichen für Zeichen dasselbe wie mit S134. Und der Strom fürs Zeichnen zählt jetzt zur Kaskade, für die
+gezeichnet wird, nicht zu der davor (`BL-824`).
+
+**Was erst die Bilder zeigten.** In sechs von 21 Aufträgen blieb bis zu einem Drittel der Seite leer, und in anderen fehlte
+unten ein ganzer Abschnitt (`BL-835`). Das Kit macht die Lücken jetzt klein, streckt die Seite auf die Höhe des Bildes und
+lässt den Auftrag neu schreiben, wenn mehr als ein Text fehlt; danach war es keiner von sechs. Von Handy zu PC blieb
+zuerst alles untereinander, denn das Hausmodell schrieb die Orte der Vorlage ab. Jetzt bekommt es sie ohne Orte.
+
+**Und was erst der echte Berater zeigte.** Nach dem Update von S134 räumte er auf „Hallo“ hin den roten Plan weg, dachte
+dann gut anderthalb Minuten und schrieb einen Befehl zum Abtippen (`BL-834`). Seit `verwerfen` am Ende auf `stand` zeigt,
+kommt seine Frage mit A, B und C nach 4 bis 5 s, fünfmal von fünf, wörtlich wie im Kit. In der Probe an der erfundenen
+Werkstatt kamen drei weitere dazu:
+
+| Nummer | Was in der Probe war | Was jetzt ist |
+|---|---|---|
+| `BL-823` | Auf „Die 3, so nehmen wir sie.“ tippte er `nimm 2/3 auf`, denn das Kit hatte „rufst du … nimm <Nummer> auf“ geschrieben, und suchte zehn Schritte lang den Fehler | Der Befehl steht für sich, und die Meldung zeigt, wie er heißt |
+| `BL-836` | Die Werkstatt hatte Tests und keine alten Pläne. Er begann bei Kaskade 1, der Plan war nach neun Minuten grün, und der Bau lehnte ab: `test_k1_stufe1.py` gab es schon | `stand` nennt die freie Nummer vorher; eine vergebene hält es an, bevor ein Modell startet |
+| `BL-837` | Nach diesem Halt dachte er 127 s lang und schrieb nichts | Das Kit fragt gleich noch einmal, mit weniger Denken |
+
+**Die Probe mit dem echten Berater**, an der erfundenen Werkstatt, mit dem endgültigen Stand. Ich war der Kunde und sagte
+nur, was hier steht:
+
+| Er sagt | Zeit | Was kam |
+|---|---|---|
+| „Hallo“ | 13 s | die Lage, und die Kaskade heißt 2, nicht 1 |
+| „Die Seite soll ein neues Aussehen bekommen, zuerst fürs Handy gedacht. Die Texte bleiben. Zeig mir Entwürfe.“ | 2 min 43 s | drei Entwürfe im Format des Handys |
+| „Die 2, nur dunkel.“ | 1 min 15 s | dieselbe Seite in Dunkel, der helle Entwurf daneben |
+| „Gefällt mir. Und wie sieht die am PC aus?“ | 1 min 19 s | dasselbe Aussehen, die Karten nebeneinander |
+| „Ja, so nehmen wir sie.“ | 1 min 19 s | das Aussehen in Worten, der Auftrag committet, die Frage mit A, B und C |
+| „A“ | 16 min 40 s | Plan und Tests in 10 min, zwei Stufen im ersten Versuch in 56 s, kein Fund, der Abschluss |
+
+Die fertige Seite gleicht dem Entwurf am Handy und am PC, und jeder Text steht so da wie vorher. Einen Fehler im Aussehen
+fand das Kit schon im Plan, als es die Seite im Browser zeichnete, und ließ ihn in 68 s beheben.
+
 ### Als Nächstes
 
-1. `Feld Q`: das Update auf S134, auf ein Wort des Owners. Danach plant er sein neues Aussehen noch einmal; Auftrag und
-   Entwürfe sind noch da.
-2. S135, das Zeichnen (`BL-823`): einen gewählten Entwurf abwandeln, Entwürfe fürs Handy, so viele, wie er will.
-3. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2).
-4. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
-5. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+1. `Feld Q`: das Update auf S135, erst an einer Kopie. Der Owner hat es am 2027-01-02 freigegeben („Du hast alle nötigen
+   Freigaben von mir.“). Danach plant er sein neues Aussehen noch einmal; Auftrag und Entwürfe sind noch da, und wer will,
+   sieht den gewählten vorher fürs Handy.
+2. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2).
+3. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
+4. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)

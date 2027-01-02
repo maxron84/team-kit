@@ -1575,3 +1575,8 @@ Feldprojekt ließ sich ein neues Aussehen zweimal nicht planen: Der Knopf für h
 Skript aufhörte, ihn zu suchen. Jetzt stellt das Kit die Stufen selbst um (`BL-814`), löscht am Ende, was wegfällt, und
 nennt bei einem Halt den Grund (`BL-815`). Das gewählte Aussehen kommt im Plan an, auch wenn der Auftrag den Entwurf nur
 nennt (`BL-816`), und ein roter Plan wird nicht mehr gebaut (`BL-817`).
+
+**S135 am 2027-01-02**, auf der Linux-Maschine: Der Mensch kann einen Entwurf abwandeln, „die 2, nur dunkel“, und ihn
+fürs Handy sehen (`BL-823`). Jede Runde zeigt andere Richtungen, bis zu sechs auf einmal, und die früheren bleiben
+liegen. Seiten mit wenig Text füllen jetzt das Bild (`BL-835`), nach einem verworfenen Plan weiß der Berater sofort
+weiter (`BL-834`), und er bleibt keine Antwort mehr schuldig (`BL-837`).

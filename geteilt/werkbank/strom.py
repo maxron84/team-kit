@@ -367,16 +367,25 @@ def _zeit(eintrag):
         return 0.0
 
 
+ENTWUERFE = float("inf")  # der Schlüssel in je_kaskade für Entwürfe, zu denen noch keine Kaskade da ist
+
+
 def je_kaskade(eintraege):
     """Die Zeilen des Protokolls je Kaskade als {Nummer: [Zeilen]}. Eine Zeile ohne Nummer (ein Fix von Frank, eine
-    Akte) gehört zur Kaskade, die zuletzt genannt wurde; vor der ersten zählt sie unter 0."""
-    gruppen, zuletzt = {}, 0
+    Akte) gehört zur Kaskade, die zuletzt genannt wurde; vor der ersten zählt sie unter 0. Entwürfe entstehen, bevor der
+    Auftrag steht: Sie gehören zur nächsten, die genannt wird, bis dahin unter ENTWUERFE (Welle S135, Kit-BL-824)."""
+    gruppen, zuletzt, davor = {}, 0, []
     for eintrag in eintraege:
+        if eintrag.get("art") == "spezialist":
+            davor.append(eintrag)
+            continue
         treffer = _KASKADE.search(str(eintrag.get("quelle") or ""))
         if treffer:
             zuletzt = int(treffer.group(1))
+            gruppen.setdefault(zuletzt, []).extend(davor)
+            davor = []
         gruppen.setdefault(zuletzt, []).append(eintrag)
-    return gruppen
+    return {**gruppen, ENTWUERFE: davor} if davor else gruppen
 
 
 def notizen(wurzel):
@@ -481,7 +490,8 @@ def aufstellung(wurzel, preis):
     altes = [e for e in antworten if e.get("art") == ALTES]
     gespraeche = [e for e in antworten if e.get("art") != ALTES]
     kopf = f"Strom dieses Projekts, der ganze Rechner; 1 kWh kostet {preis_text(preis)}."
-    gruppen = [(f"Kaskade {n}" if n else "Ohne Kaskade", g) for n, g in sorted(je_kaskade(eintraege).items())]
+    gruppen = [("Neue Entwürfe" if n == ENTWUERFE else f"Kaskade {n}" if n else "Ohne Kaskade", g)
+               for n, g in sorted(je_kaskade(eintraege).items())]
     gruppen += [(ALTES_PROJEKT, altes), (GESPRAECHE, gespraeche)]
     zeilen, alle = [("", "Zeit", "Strom", "Kosten")], []
     for name, gruppe in gruppen:

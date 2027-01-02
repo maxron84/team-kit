@@ -179,6 +179,7 @@ class NichtInForm(Exception):
 
 
 OHNE_UMLAUTE = "Umlaute fehlen:"  # Welle S105 (Kit-BL-714): stand nennt dazu einen anderen Schritt als zum Kopf
+VERGEBEN = "Nummer vergeben:"  # Welle S135 (Kit-BL-836): ebenso
 
 
 def auftrag_lesen(wurzel, pfad):
@@ -200,6 +201,14 @@ def auftrag_lesen(wurzel, pfad):
     if (wurzel / plan).exists():
         raise PlanFalsch(f"{plan}: den Plan gibt es schon; solange keine seiner Stufen gebaut ist, räumt ihn "
                          f"werkbank.py verwerfen {plan} weg, auch committet (Kit-BL-445, Kit-BL-452)")
+    fremd = sorted(t.name for t in (wurzel / kitpfade.testordner()).glob(f"test_k{n}_stufe*.py"))
+    if fremd:  # Welle S135 (Kit-BL-836)
+        frei, alt = freie_nummer(wurzel), m.group(1)
+        raise PlanFalsch(f"{p}: {VERGEBEN} Unter {kitpfade.testordner()}/ liegen schon Tests einer Kaskade {n} "
+                         f"({', '.join(fremd[:3])}{' …' if len(fremd) > 3 else ''}), ihr Plan aber nicht, und der Bau legt "
+                         f"keine zweiten unter denselben Namen ab. Der Auftrag bekommt die nächste freie, {frei}: git mv "
+                         f"{alt} {alt.replace(f'team-kaskade-{n}-', f'team-kaskade-{frei}-')}, oben darin **Plan:** Kaskade "
+                         f"{frei} {STRICH} <Titel>, committen (Kit-BL-836)")
     try:
         text = (wurzel / p).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError) as fehler:
@@ -246,18 +255,24 @@ def auftrag_lesen(wurzel, pfad):
             "entwurf": entwurf_}
 
 
+# „Entwurf 2“, „Entwurf 3/2“ oder „Entwurf 2 aus Runde 3“; „wie Entwurf 2, nur dunkel“ nennt nur die Vorlage (S135)
+_ENTWURF_NR = re.compile(r"(?<!wie )\bEntwurf\w*\s+(?:(\d+)/)?(\d+)\b(?:\s+(?:aus|in|von)\s+Runde\s+(\d+)\b)?")
+
+
 def aussehen_holen(wurzel, auftrag, text, rumpf):
     """Welle S134 (Kit-BL-816): (der Abschnitt Aussehen, seine Datei) für einen Auftrag, der den gewählten Entwurf nur
     nennt; sonst zwei leere Texte. In `Feld Q` stand die Datei mit dem Entwurf in Worten (spezialist.lies) unter Vorbild,
     und der Plan kannte keine Farbe daraus: Plan und Bau lesen den Auftrag, nicht den Notizordner. Es gilt die Datei, die
-    er nennt, sonst „Entwurf 2“ aus der letzten Runde. PlanFalsch, wenn er mehrere nennt: Raten soll das Kit nicht."""
+    er nennt, sonst „Entwurf 2“ aus der Runde, die er nennt, oder aus der jüngsten, in der dieser Entwurf in Worten steht
+    (Welle S135, Kit-BL-823). PlanFalsch, wenn er mehrere nennt: Raten soll das Kit nicht."""
     if _AUSSEHEN.search(rumpf):
         return "", ""
     wurzel = Path(wurzel)
     da = {(wurzel / pfad).resolve() for pfad in re.findall(r"[\w./~-]*\bworte-\d+\.md\b", text) if (wurzel / pfad).is_file()}
-    runden = [] if da else spezialist.mit_entwuerfen(wurzel)[-1:]
-    for nr in set(re.findall(r"\bEntwurf\w*\s+(\d+)\b", text)) if runden else ():
-        da |= {worte for worte in [(runden[0][0] / f"worte-{nr}.md").resolve()] if worte.is_file()}
+    runden = [] if da else [ordner for ordner, _ in reversed(spezialist.mit_entwuerfen(wurzel))]
+    for vorn, nr, hinten in set(_ENTWURF_NR.findall(text)) if runden else ():
+        da |= set([(r / f"worte-{nr}.md").resolve() for r in runden if (vorn or hinten) in ("", r.name)
+                   and (r / f"worte-{nr}.md").is_file()][:1])
     namen = sorted(spezialist.im_projekt(wurzel, pfad) for pfad in da)
     if len(namen) > 1:
         raise PlanFalsch(f"{auftrag}: Er nennt mehrere Entwürfe ({', '.join(namen)}), und der Abschnitt ## Aussehen fehlt. "
@@ -2818,6 +2833,17 @@ def anfrage_runde_frueher(a, wurzel, schnitt, texte, s, k, test, ausgabe):
 def abnahme_pfad(n, nr):
     """Der Abnahmetest der Stufe nr in Kaskade n: <Test-Ordner>/test_k<n>_stufe<nr>.py (TEAM_TEST_ORDNER)."""
     return f"{kitpfade.testordner()}/test_k{n}_stufe{nr}.py"
+
+
+def freie_nummer(wurzel):
+    """Die Nummer der nächsten Kaskade: eins mehr als die höchste im Plan-Ordner und unter den Abnahmetests (Welle S135,
+    Kit-BL-836). Kommt ein Projekt ohne seine alten Pläne, sind ihre Tests trotzdem da: In der Probe plante das Kit neun
+    Minuten lang eine Kaskade 1, und der Bau lehnte ab, denn test_k1_stufe1.py gab es schon."""
+    nummern = [0]
+    for ordner, muster in ((kitpfade.planordner(), r"team-kaskade-(\d+)-"),
+                           (kitpfade.testordner(), r"test_k(\d+)_stufe\d+\.py$")):
+        nummern += [int(m.group(1)) for p in (Path(wurzel) / ordner).glob("*") if (m := re.match(muster, p.name))]
+    return max(nummern) + 1
 
 
 # Welle S29 (Kit-BL-453): In `Feld K` scheiterte der Bau einer Stufe dreimal an einem Test aus Kaskade 1, der den

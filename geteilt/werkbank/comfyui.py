@@ -345,7 +345,7 @@ def einrichten(ja=False, sag=sag_):
 
 # --- Der Ablauf -------------------------------------------------------------------------------------------------------
 
-BREITE, HOEHE, SCHRITTE = 1664, 2496, 12
+BREITE, HOEHE, SCHRITTE = 1664, 2496, 12  # das Format eines PCs; andere kennt spezialist.FORMATE
 ABLAUF = "entwurf"  # so heißen der Ablauf, sein Ordner unter custom_nodes und die Bilder
 NOTIZ = """## So geht es
 1. Im Feld **Auftrag** steht, was zu sehen ist. Ändere Texte, Farben oder Beschreibungen, oder schreib etwas ganz Eigenes.
@@ -361,8 +361,8 @@ _NUR_SICHTBAR = None  # ein Wert, den nur die Oberfläche kennt, etwa was mit de
 _KNOTEN = (
     (1, "MarkdownNote", "So geht es", (0, 0), (620, 330), (("", "{notiz}"),), (), ()),
     (2, "PrimitiveStringMultiline", "Auftrag", (0, 380), (620, 820), (("value", "{auftrag}"),), (), ("STRING",)),
-    (3, "PrimitiveInt", "Breite", (660, 0), (300, 90), (("value", BREITE), (_NUR_SICHTBAR, "fixed")), (), ("INT",)),
-    (4, "PrimitiveInt", "Höhe", (660, 140), (300, 90), (("value", HOEHE), (_NUR_SICHTBAR, "fixed")), (), ("INT",)),
+    (3, "PrimitiveInt", "Breite", (660, 0), (300, 90), (("value", "{breite}"), (_NUR_SICHTBAR, "fixed")), (), ("INT",)),
+    (4, "PrimitiveInt", "Höhe", (660, 140), (300, 90), (("value", "{hoehe}"), (_NUR_SICHTBAR, "fixed")), (), ("INT",)),
     (5, "RandomNoise", "Zufall", (660, 280), (300, 90), (("noise_seed", "{zufall}"), (_NUR_SICHTBAR, "randomize")), (),
      ("NOISE",)),
     (17, "SaveImage", "Bild", (1000, 0), (800, 1200), (("filename_prefix", ABLAUF),), (("images", "IMAGE", 16),), ()),
@@ -372,15 +372,15 @@ _KNOTEN = (
      ("CONDITIONING",)),
     (8, "UNETLoader", None, (660, 600), (300, 90), (("unet_name", Path(ZEICHNER.datei).name),
                                                     ("weight_dtype", "default")), (), ("MODEL",)),
-    (9, "ModelSamplingFlux", None, (660, 660), (300, 130), (("max_shift", 1.15), ("base_shift", 0.5), ("width", BREITE),
-                                                            ("height", HOEHE)),
+    (9, "ModelSamplingFlux", None, (660, 660), (300, 130), (("max_shift", 1.15), ("base_shift", 0.5), ("width", "{breite}"),
+                                                            ("height", "{hoehe}")),
      (("model", "MODEL", 8), ("width", "INT", 3), ("height", "INT", 4)), ("MODEL",)),
     (10, "BasicScheduler", None, (660, 720), (300, 110), (("scheduler", "simple"), ("steps", SCHRITTE), ("denoise", 1)),
      (("model", "MODEL", 9),), ("SIGMAS",)),
     (11, "KSamplerSelect", None, (660, 780), (300, 60), (("sampler_name", "euler"),), (), ("SAMPLER",)),
     (12, "BasicGuider", None, (660, 840), (300, 60), (), (("model", "MODEL", 9), ("conditioning", "CONDITIONING", 7)),
      ("GUIDER",)),
-    (13, "EmptyLatentImage", None, (660, 900), (300, 110), (("width", BREITE), ("height", HOEHE), ("batch_size", 1)),
+    (13, "EmptyLatentImage", None, (660, 900), (300, 110), (("width", "{breite}"), ("height", "{hoehe}"), ("batch_size", 1)),
      (("width", "INT", 3), ("height", "INT", 4)), ("LATENT",)),
     (14, "SamplerCustomAdvanced", None, (660, 960), (300, 110), (),
      (("noise", "NOISE", 5), ("guider", "GUIDER", 12), ("sampler", "SAMPLER", 11), ("sigmas", "SIGMAS", 10),
@@ -390,20 +390,24 @@ _KNOTEN = (
 )
 
 
-def ablauf(auftrag, bilder):
+def _fuellung(auftrag, zufall, groesse):
+    return {"{auftrag}": auftrag, "{zufall}": zufall, "{breite}": groesse[0], "{hoehe}": groesse[1]}
+
+
+def ablauf(auftrag, bilder, groesse=(BREITE, HOEHE)):
     """Der Ablauf für die Oberfläche, wie sie ihn speichert: links Anleitung und Auftrag, rechts das Bild, dazwischen
     Größe und Zufall und eingeklappt der Rest."""
-    fuellen = {"{notiz}": NOTIZ.format(bilder=bilder), "{auftrag}": auftrag, "{zufall}": 1}
+    fuellen = {**_fuellung(auftrag, 1, groesse), "{notiz}": NOTIZ.format(bilder=bilder)}
     knoten, leitungen, wohin = [], [], {}
     for nr, _, _, _, _, _, ein, _ in _KNOTEN:
         for stelle, (name, typ, von) in enumerate(ein):
             leitungen.append([len(leitungen) + 1, von, 0, nr, stelle, typ])
             wohin.setdefault(von, []).append(len(leitungen))
             wohin[nr, name] = len(leitungen)
-    for rang, (nr, art, titel, ort, groesse, werte, ein, aus) in enumerate(_KNOTEN):
+    for rang, (nr, art, titel, ort, kasten, werte, ein, aus) in enumerate(_KNOTEN):
         felder = {name for name, _ in werte}  # in ein Feld führt eine Leitung, wenn es auch einen Wert hat
         eintrag = {
-            "id": nr, "type": art, "pos": list(ort), "size": list(groesse), "order": rang, "mode": 0,
+            "id": nr, "type": art, "pos": list(ort), "size": list(kasten), "order": rang, "mode": 0,
             "flags": {} if titel else {"collapsed": True},
             "inputs": [{"name": name, "type": typ, "link": wohin[nr, name],
                         **({"widget": {"name": name}} if name in felder else {})} for name, typ, _ in ein],
@@ -419,16 +423,16 @@ def ablauf(auftrag, bilder):
                  "font_size": 24, "flags": {}}]}
 
 
-def anfrage(auftrag, zufall):
+def anfrage(auftrag, zufall, groesse=(BREITE, HOEHE)):
     """Derselbe Ablauf für die Schnittstelle: je Knoten seine Art und seine Eingänge."""
-    fuellen = {"{auftrag}": auftrag, "{zufall}": zufall}
+    fuellen = _fuellung(auftrag, zufall, groesse)
     return {str(nr): {"class_type": art, "inputs": {
         **{name: fuellen.get(wert, wert) for name, wert in werte if name},
         **{name: [str(von), 0] for name, _, von in ein}}}
         for nr, art, _, _, _, werte, ein, _ in _KNOTEN if art != "MarkdownNote"}
 
 
-def ablauf_schreiben(ort, auftrag):
+def ablauf_schreiben(ort, auftrag, groesse=(BREITE, HOEHE)):
     """Legt den Ablauf dorthin, wo ComfyUI ihn unter ADRESSE gleich öffnet: als Vorlage eines eigenen, leeren
     Knotens."""
     ordner = ort / "custom_nodes" / ABLAUF
@@ -436,7 +440,8 @@ def ablauf_schreiben(ort, auftrag):
     (ordner / "__init__.py").write_text('"""Nur die Vorlage unter example_workflows, vom local kit geschrieben."""\n'
                                         "NODE_CLASS_MAPPINGS = {}\n", encoding="utf-8", newline="\n")
     (ordner / "example_workflows" / f"{ABLAUF}.json").write_text(
-        json.dumps(ablauf(auftrag, ort / "output"), ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+        json.dumps(ablauf(auftrag, ort / "output", groesse), ensure_ascii=False, indent=1), encoding="utf-8",
+        newline="\n")
 
 
 def neuestes_bild(ort=None):
@@ -546,12 +551,12 @@ class Zeichner:
     def lebt(self):
         return self.prozess.poll() is None
 
-    def bild(self, auftrag, zufall, ziel, was="Das Bild"):
+    def bild(self, auftrag, zufall, ziel, was="Das Bild", groesse=(BREITE, HOEHE)):
         """Zeichnet ein Bild zum Auftrag nach ziel; alle 30 s steht eine Zeile im Terminal."""
         anfang = zuletzt = time.monotonic()
         puls = meldung.puls_s()
         try:
-            kennung = _rufe(self.port, "/prompt", {"prompt": anfrage(auftrag, zufall)})["prompt_id"]
+            kennung = _rufe(self.port, "/prompt", {"prompt": anfrage(auftrag, zufall, groesse)})["prompt_id"]
         except urllib.error.HTTPError as fehler:
             raise ZeichnenFalsch(f"ComfyUI nimmt den Auftrag nicht an: {fehler.read()[:300]!r}") from None
         except (OSError, ValueError, KeyError) as fehler:
@@ -592,7 +597,7 @@ def laeuft():
     return False
 
 
-def starten(auftrag, woher, sag=sag_):
+def starten(auftrag, woher, sag=sag_, groesse=(BREITE, HOEHE)):
     """werkbank.py spezialist comfyui: startet es im Vordergrund und öffnet es im Browser, mit dem Auftrag im Feld;
     endet mit Strg+C."""
     ort, grund = heim(), geeignet()
@@ -607,7 +612,7 @@ def starten(auftrag, woher, sag=sag_):
         sag("Der Berater läuft und braucht die Karte. Beende ihn mit Strg+C in seinem Terminal, dann ruf den Befehl "
             "noch einmal auf.")
         return EXIT_FALSCH
-    ablauf_schreiben(ort, auftrag)
+    ablauf_schreiben(ort, auftrag, groesse)
     log = ort / "user" / "werkbank.log"
     log.parent.mkdir(exist_ok=True)
     try:

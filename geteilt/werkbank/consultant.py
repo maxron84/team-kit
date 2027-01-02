@@ -293,6 +293,12 @@ def leer_an_der_grenze(lage):
     return lage["grund"] == "length" and not lage["text"].strip() and not lage["aufrufe"]
 
 
+def stumm(lage):
+    """Welle S135 (Kit-BL-837): Die Nachricht ist von selbst zu Ende, ohne Text und ohne Werkzeugaufruf. In einer Probe
+    dachte das Modell nach einem Halt zwei Minuten lang und schrieb dann nichts; Cline zeigt dafür nur einen Fehler."""
+    return lage["grund"] == "stop" and not lage["text"].strip() and not lage["aufrufe"]
+
+
 def denkstufe(umgebung=None):
     """Die Denkstufe für eine Anfrage ohne eigene (Kit-BL-430): WERKBANK_BERATER_DENKSTUFE, wenn low, medium oder high;
     None bei aus; sonst DENKSTUFE."""
@@ -870,13 +876,16 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
         except OSError:
             pass
 
-    def _noch_einmal(self, anfrage, stufe, ort, kopf, name):
-        """Welle S133 (Kit-BL-811): Das Modell hat sich beim Denken verrannt. Stellt dieselbe Anfrage noch einmal, mit
-        der nächsten Stufe aus WENIGER_DENKEN; Cline merkt davon nichts, sein Strom läuft weiter. Liefert (Verbindung,
-        Antwort, Stufe), ohne Antwort None an ihrer Stelle; dann steht der Fehler schon im Strom."""
+    def _noch_einmal(self, anfrage, stufe, ort, kopf, name, zu_lang=True):
+        """Welle S133 (Kit-BL-811): Das Modell hat sich beim Denken verrannt (zu_lang), oder es dachte zu Ende und sagte
+        nichts (stumm). Stellt dieselbe Anfrage noch einmal, mit der nächsten Stufe aus WENIGER_DENKEN; Cline merkt davon
+        nichts, sein Strom läuft weiter. Liefert (Verbindung, Antwort, Stufe), ohne Antwort None an ihrer Stelle; dann
+        steht der Fehler schon im Strom."""
         weniger = WENIGER_DENKEN[stufe]
-        meldung.warnung("consultant", "Der Berater verrennt sich beim Denken. Das Kit bricht ab und fragt gleich noch einmal, "
-                                      f"mit Denkstufe {weniger} (Kit-BL-811).")
+        meldung.warnung("consultant", ("Der Berater verrennt sich beim Denken. Das Kit bricht ab und fragt gleich noch "
+                                       f"einmal, mit Denkstufe {weniger} (Kit-BL-811)." if zu_lang else
+                                       "Der Berater hat zu Ende gedacht und nichts gesagt. Das Kit fragt gleich noch "
+                                       f"einmal, mit Denkstufe {weniger} (Kit-BL-837)."))
         anfrage["reasoning_effort"] = weniger
         koerper = json.dumps(anfrage, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         verbindung = _verbindung(ort, 600)
@@ -1065,8 +1074,6 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                 gedacht = 0 if gesetzt else None  # Zeichen Denken; None, sobald er antwortet (Welle S133, Kit-BL-811)
                 while True:
                     stueck = erg.read1(65536)
-                    if not stueck:
-                        break
                     puffer += stueck
                     gesammelt.append(stueck)
                     while b"\n\n" in puffer:
@@ -1086,14 +1093,19 @@ class _Vermittler(http.server.BaseHTTPRequestHandler):
                         if ereignis is not None:
                             self.wfile.write(self._strom_ereignis(ereignis) + b"\n\n")
                             self.wfile.flush()
-                    if gedacht is not None and gedacht > DENKGRENZE and stufe in WENIGER_DENKEN:
+                    zu_lang = gedacht is not None and gedacht > DENKGRENZE
+                    if gesetzt and stufe in WENIGER_DENKEN and (
+                            zu_lang or not stueck and stumm(auswertung(b"".join(gesammelt)))):
                         erg.close()  # erst beide zusammen schließen die Leitung, und LM Studio hört auf zu rechnen
                         verbindung.close()
-                        verbindung, erg, stufe = self._noch_einmal(anfrage, stufe, ort, kopf, name)
+                        verbindung, erg, stufe = self._noch_einmal(anfrage, stufe, ort, kopf, name, zu_lang)
                         puffer, gedacht, verrannt = b"", 0, True
                         gesammelt.clear()
-                        if erg is None:
-                            break
+                        schluss.clear()  # das Ende der stummen Nachricht ging noch nicht an Cline
+                        if erg is not None:
+                            continue
+                    if erg is None or not stueck:
+                        break
                 if schluss:
                     kurz = self._kurze_fassung(anfrage, auswertung(b"".join(gesammelt)), schluss[0], ort, kopf)
                     if kurz:
