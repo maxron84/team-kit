@@ -427,6 +427,13 @@ def befehl(plan, bahn=None):
     return f'env -u OPENROUTER_API_KEY bash {pfad}; echo "Exit $?"'
 
 
+def befehl_startpruefung(bahn=None):
+    """Was die Sequenz vor dem Start prüft, allein: Es startet nichts (Welle S136, Kit-BL-839)."""
+    if _bahn(bahn) == "pwsh":
+        return OHNE_SCHLUESSEL_PWSH + ".\\vollautomatik.cmd --pruefen"
+    return "env -u OPENROUTER_API_KEY ./vollautomatik.sh --pruefen"
+
+
 def befehl_plan(plan, bahn=None):
     """Plan und Aushärtung von plan in einer Zeile für den Menschen (Kit-BL-461): architekt plan mit dem Auftrag
     <planstamm>/auftrag.md, bei Exit 0 gleich architekt aushaertung; ohne OPENROUTER_API_KEY, mit der Exit-Zahl am

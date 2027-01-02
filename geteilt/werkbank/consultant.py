@@ -1245,6 +1245,44 @@ def meldung_im_terminal(stderr):
     kit = [z for z in zeilen if z.startswith("werkbank:")]
     text = " ".join((kit or zeilen)[-3:])
     return text if len(text) <= MELDUNG_ZEICHEN else "…" + text[-MELDUNG_ZEICHEN:]
+
+
+def startgruende(wurzel):
+    """Welle S136 (Kit-BL-839): warum die Startprüfung einer Sequenz anhielt, je Grund seine Zeile mit ⚠ oder ✗ und die
+    eingerückten danach, ohne Uhrzeit, höchstens MELDUNG_ZEICHEN Zeichen; "", wenn sie jetzt nichts findet. Sie schreibt
+    nach stdout, also nur ins Terminal, und ins Protokoll gar nicht: In der Probe suchte der Berater danach 27 Schritte
+    und sieben Minuten lang und fand es nicht. Darum fragt das Kit sie noch einmal; sie startet nichts."""
+    import aushaertung  # spät: die Zeilen des Kits
+    try:
+        r = subprocess.run(in_der_shell(aushaertung.befehl_startpruefung()), cwd=wurzel, capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    gruende, offen = [], False
+    for zeile in _FARBE.sub("", r.stdout.decode("utf-8", errors="replace")).splitlines():
+        zeile = re.sub(r"^\[[\d:]+\] ", "", zeile)
+        offen = zeile.startswith(("⚠", "✗")) or offen and zeile.startswith("  ")
+        if offen:
+            gruende.append(" ".join(zeile.split()))
+    text = " ".join(gruende)
+    return text if len(text) <= MELDUNG_ZEICHEN else text[:MELDUNG_ZEICHEN] + "…"
+
+
+def start_hielt(auftrag):
+    """Welle S136 (Kit-BL-839): der Satz nach einem Halt der Startprüfung, mit ihrem Grund (auftrag["start"], aus
+    startgruende). Er steht im Hinweis und in der Erinnerung: Den Hinweis trägt nur eine Anfrage, und in der Probe suchte
+    der Berater schon ab der nächsten wieder, 38-mal in denselben zwei Ordnern, und schrieb dem Menschen nichts."""
+    darf = auftrag.get("freigabe") == "A" and auftrag.get("halte", 1) <= WIEDER_NACH_HALT
+    return ("Das ist ein Halt vor dem Start, gebaut ist nichts. Schon eine Warnung (⚠) hält eine Sequenz an, auch wenn "
+            f"darin steht, der Lauf starte trotzdem. Der ganze Grund (Kit-BL-839): „{auftrag['start']}“ Im Protokoll und "
+            "in notizen/ steht dazu nichts; such nicht weiter. Kannst du ihn selbst richten, etwa committen, was dir "
+            "gehört, dann tu es und "
+            + ("fahr denselben Befehl ohne neue Frage mit werkbank.py fahren." if darf else
+               "frag den Menschen wieder; denselben Befehl fährt das Kit erst nach seiner neuen Antwort.")
+            + " Kannst du es nicht, schreib ihm jetzt in zwei Sätzen, was den Start anhielt und was hilft. Eine geänderte "
+              "Datei des Kits fasst du nicht an: Die stellt das nächste Update des Kits wieder her, und das fährt er.")
+
+
 # Welle S51 (Kit-BL-514): so lange ohne Anfrage und ohne Lauf, dann endet der Berater wie mit Strg+C. Der Owner am
 # 2026-12-18: „wenn das der Fall ist, dann brauchen wir einen Timeout, in dem der Consultant sich selbst STRG+C'ed und
 # damit alles entlädt. 30 Minuten?“
@@ -1961,6 +1999,8 @@ class Fahrer:
         except (OSError, ValueError):
             neu = []
         lage = self.lage()
+        if auftrag.get("art") == "sequenz" and code in (2, 3) and not abgebrochen:  # Welle S136 (Kit-BL-839)
+            auftrag["start"] = startgruende(self.wurzel)
         if auftrag.get("art") == "frankfix":  # Welle S124 (Kit-BL-784): womit er es sich ansieht
             import handabnahme  # spät, wie stand
             lage["ansehen"] = handabnahme.ansehen(self.wurzel)
@@ -1985,7 +2025,7 @@ class Fahrer:
         teile = [f"[Hinweis des Kits] Der Lauf ist zu Ende (Kit-BL-463): {befehl} endete nach {_dauer(dauer)} mit "
                  f"Exit {code}" + (", der Mensch hat ihn mit Strg+C angehalten." if abgebrochen else ".")
                  + ("" if abgebrochen else f" {bedeutung}")]
-        if terminal and not normal and not abgebrochen:
+        if terminal and not normal and not abgebrochen and not auftrag.get("start"):
             teile.append(f"Die Meldung im Terminal (Kit-BL-579): „{terminal}“ Lies sie zuerst; den Code des Kits "
                          "brauchst du dafür nicht.")
         if eintraege:
@@ -2000,6 +2040,8 @@ class Fahrer:
         if abgebrochen:
             teile.append("Damit ist die Freigabe zu Ende: Frag den Menschen, wie es weitergeht; fahr nichts ohne seine "
                          "neue Antwort.")
+        elif auftrag.get("start"):
+            teile.append(start_hielt(auftrag))
         elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
             teile.append(FRANKFIX_ENDE + ("" if normal else " Bei Exit 6 legst du ihm je Fehler ohne Fix vor, was "
                                           "der Test zeigte oder wo der Fund steht, mit deinem Vorschlag."))
@@ -2048,6 +2090,8 @@ class Fahrer:
         if abgebrochen:
             satz += (" Der Mensch hat ihn mit Strg+C angehalten, und seine Freigabe ist zu Ende: Frag ihn, wie es "
                      "weitergeht.")
+        elif auftrag.get("start"):  # stand weiß davon nichts
+            return satz + " " + start_hielt(auftrag)
         elif auftrag.get("art") == "frankfix":  # Welle S65 (Kit-BL-554)
             satz += " " + FRANKFIX_ENDE
         elif not normal and auftrag.get("freigabe") == "A" and auftrag.get("halte", 1) <= WIEDER_NACH_HALT:

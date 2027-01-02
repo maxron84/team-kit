@@ -76,6 +76,7 @@ import legacy
 import leitfaden
 import lmsteuerung
 import planer
+import spezialist
 import strom
 import wege
 
@@ -980,6 +981,9 @@ def stand(wurzel):
                  if frei - 1 > max(kaskaden_nummern(wurzel), default=0) else ""))
         if legacy.dateien(wurzel):  # Welle S120 (Kit-BL-763)
             print(legacy.satz(wurzel))
+        entwuerfe = spezialist.zeile(wurzel)
+        if entwuerfe:  # Welle S136 (Kit-BL-838)
+            print(entwuerfe)
         return 0
     stamm = plan[:-3]
     pfade = {"auftrag": f"{stamm}/auftrag.md", "plan": plan, "sequenz": f"{stamm}/sequenz.md",
@@ -1151,6 +1155,11 @@ def stand(wurzel):
     geladen = None if os.environ.get(OHNE_BEWEIS) else lmsteuerung.was_laeuft()  # Welle S96 (Kit-BL-696)
     if geladen:
         print(f"In {lmsteuerung.HOSTER_NAME} geladen: {'; '.join(geladen)}")
+    # Welle S136 (Kit-BL-838): Was seit der letzten abgeschlossenen gezeichnet ist, gehört zur nächsten, bis sie baut
+    entwuerfe = (spezialist.zeile(wurzel, _angelegt_um(wurzel, (Path(plan).parent / "kaskade-*-abschluss.md").as_posix()))
+                 if da["doc"] or not gebaut and not da["fragen"] else "")
+    if entwuerfe:
+        print(entwuerfe)
     status = _git(wurzel, "status", "--short")
     print("Arbeitsbaum: " + ("leer" if not status else "nicht leer: " + "; ".join(status.split("\n")[:5])))
     print("Letzte Commits:")

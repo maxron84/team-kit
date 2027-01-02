@@ -184,6 +184,37 @@ def mit_entwuerfen(wurzel):
     return [(r, s) for r in runden(wurzel) if (s := stand_lesen(r)) and s["entwuerfe"]]
 
 
+def gewaehlt(wurzel):
+    """(Ordner, Eintrag in stand.json) des Entwurfs, den der Mensch zuletzt gewählt hat, also des jüngsten in Worten;
+    (None, None), wenn es keinen gibt."""
+    alle = [(p.stat().st_mtime, int(ordner.name), ordner, e) for ordner, stand in mit_entwuerfen(wurzel)
+            for e in stand["entwuerfe"] if (p := ordner / f"worte-{e['nr']}.md").is_file()]
+    return max(alle, key=lambda fund: fund[:2])[2:] if alle else (None, None)
+
+
+def zeile(wurzel, seit=0):
+    """Was stand dem Berater zu Entwürfen sagt, die seit der letzten Kaskade entstanden (seit: Unix-Zeit); "" ohne welche.
+    Welle S136 (Kit-BL-838): In der Probe für das Update von `Feld Q` wollte der Mensch in einem neuen Gespräch den gewählten
+    Entwurf noch fürs Handy sehen. Der Berater wusste nichts vom Zeichnen, suchte bei den Handy-Apps und schlug einen
+    Webserver vor."""
+    da_ = [(r, s) for r, s in mit_entwuerfen(wurzel) if (r / "stand.json").stat().st_mtime > seit]
+    if not da_:
+        return ""
+    ordner, eintrag = gewaehlt(wurzel)
+    if ordner in [r for r, _ in da_]:
+        lage = f"Gewählt hat der Mensch Entwurf {eintrag['nr']} aus Runde {ordner.name}, gezeichnet {_schirm(eintrag)}."
+    else:
+        ordner, stand = da_[-1]
+        lage = (f"In {im_projekt(wurzel, ordner)} liegt Entwurf {' und '.join(str(e['nr']) for e in stand['entwuerfe'])}, "
+                f"gezeichnet {_schirm(stand['entwuerfe'][0])}; gewählt hat der Mensch noch keinen.")
+    return (f"Entwürfe (Kit-BL-838): {lage} Will er vor dem Bau einen noch einmal sehen, anders oder fürs Handy, zeichnet "
+            f"ihn das Kit, {_dauer(1)}; wie, zeigt dir {kitpfade.PYTHON} {VERB}.")
+
+
+def _schirm(eintrag):
+    return FORMATE[eintrag.get("format", "pc")].fuer
+
+
 def entwurf_finden(wurzel, nr, runde=None):
     """(Ordner, Eintrag in stand.json) des Entwurfs nr aus dieser Runde, sonst aus der letzten. EntwurfFalsch, wenn es ihn
     dort nicht gibt: Raten soll das Kit nicht, eine Nummer gibt es in jeder Runde wieder."""
@@ -962,10 +993,18 @@ def hilfe(wurzel, sag=sag_):
     da_ = mit_entwuerfen(wurzel)
     if da_:
         ordner, stand = da_[-1]
-        worte = sorted(p.name for p in ordner.glob("worte-*.md"))
-        sag(f"Letzte Runde: {im_projekt(wurzel, ordner)}, „{stand['titel']}“, "
-            + ", ".join(f"{e['nr']}: {e['richtung']}" for e in stand["entwuerfe"])
-            + (f"; gewählt und in Worten: {', '.join(worte)}" if worte else "; noch keiner gewählt"))
+        gewaehlt_in, eintrag = gewaehlt(wurzel)
+        wahl = "; noch keiner gewählt" if gewaehlt_in is None else "; daraus keiner gewählt" if gewaehlt_in != ordner else ""
+        sag(f"Letzte Runde: {im_projekt(wurzel, ordner)}, „{stand['titel']}“, {_schirm(stand['entwuerfe'][0])}, "
+            + ", ".join(f"{e['nr']}: {e['richtung']}" for e in stand["entwuerfe"]) + wahl)
+        if gewaehlt_in is not None:  # Welle S136 (Kit-BL-838): „die 2“ meint sonst die 2 der letzten Runde
+            nr = f"{gewaehlt_in.name}/{eintrag['nr']}"
+            sag(f"Gewählt hat der Mensch Entwurf {eintrag['nr']} aus Runde {gewaehlt_in.name}, „{eintrag['richtung']}“, "
+                f"{_schirm(eintrag)}, in Worten: {im_projekt(wurzel, gewaehlt_in)}/worte-{eintrag['nr']}.md. Unter "
+                f"**Vorlage:** und hinter nimm heißt er {nr}.")
+        wo = (gewaehlt_in or ordner) / "index.html"  # bei einem eigenen Bild gibt es keine Seite
+        sag("Will er ihn nur noch einmal ansehen, wie er ist, zeichnest du nicht: xdg-open "
+            + im_projekt(wurzel, wo if wo.is_file() else wo.with_name((eintrag or stand["entwuerfe"][0])["bild"])))
     sag("So geht es, Schritt für Schritt:\n"
         f"1. Schreib {auftragsdatei(wurzel)} in der Form unten: die Wünsche des Menschen in seinen Worten, den Inhalt mit "
         "den echten Texten der Seite. Fehlt ein Text, etwa der Satz zu einer Karte, bleibt er weg.\n"

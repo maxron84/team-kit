@@ -1309,7 +1309,9 @@ def main(argv=None):
     werte = list(sys.argv[1:] if argv is None else argv)
     if len(werte) > 1 and werte[1] in HILFE_SCHALTER and hilfe_zu(werte[0]):
         print(hilfe_zu(werte[0]))
-        return EXIT_OK
+        if werte[0] != "spezialist":
+            return EXIT_OK
+        werte = werte[:1]  # Welle S136 (Kit-BL-838): Was jetzt geht, sagt er ohne Angabe; der Berater fragt auch so
     parser = _parser()
     args = parser.parse_args(werte)
     if args.verb == "einstellen":

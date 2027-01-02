@@ -1580,3 +1580,7 @@ nennt (`BL-816`), und ein roter Plan wird nicht mehr gebaut (`BL-817`).
 fürs Handy sehen (`BL-823`). Jede Runde zeigt andere Richtungen, bis zu sechs auf einmal, und die früheren bleiben
 liegen. Seiten mit wenig Text füllen jetzt das Bild (`BL-835`), nach einem verworfenen Plan weiß der Berater sofort
 weiter (`BL-834`), und er bleibt keine Antwort mehr schuldig (`BL-837`).
+
+**S136 am 2027-01-02**, auf der Linux-Maschine: Auch in einem neuen Gespräch weiß der Berater, welchen Entwurf der
+Mensch gewählt hat, und lässt ihn vor dem Bau noch anders oder fürs Handy zeichnen (`BL-838`). Hält eine Kaskade gleich
+beim Start an, nennt ihm das Kit den Grund (`BL-839`). Beides zeigte die Probe für das Update eines Feldprojekts.

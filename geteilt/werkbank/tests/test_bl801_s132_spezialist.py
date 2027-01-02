@@ -859,7 +859,8 @@ def test_hilfe_nennt_die_letzte_runde(kiste):
     assert spezialist.FORM in alles and "notizen/entwurf/1, „Radwerkstatt Speiche“" in alles and "noch keiner gewählt" in alles
     (ordner / "worte-1.md").write_text("## Aussehen\n", encoding="utf-8")
     spezialist.hilfe(kiste.wurzel, kiste.sag)
-    assert "gewählt und in Worten: worte-1.md" in "\n".join(kiste.gesagt)
+    gesagt = "\n".join(kiste.gesagt[-4:])
+    assert "in Worten: notizen/entwurf/1/worte-1.md." in gesagt and "keiner gewählt" not in gesagt, gesagt
 
 
 def test_hilfe_sagt_dass_der_befehl_gleich_zurueckkommt(kiste):

@@ -2113,6 +2113,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Auch am nächsten Tag weiß der Berater, welchen Entwurf du gewählt hast** (`BL-838`; Skizze H, Welle S136). Wolltest
+  du ihn in einem neuen Gespräch noch fürs Handy sehen, suchte er bei den Handy-Apps und schlug einen Webserver vor.
+  Jetzt sagt ihm der Stand, welcher es ist und dass das Kit ihn vor dem Bau noch anders zeichnen kann. Willst du ihn nur
+  noch einmal ansehen, öffnet er ihn gleich.
+- **Hält eine Kaskade gleich beim Start an, weiß der Berater, warum** (`BL-839`; Skizze H, Welle S136). Der Grund stand
+  bisher nur im Terminal. Er suchte sieben Minuten danach und schrieb dir dann nichts; jetzt sagt er dir, was ihn
+  anhielt und was hilft.
 - **Ein Entwurf zeigt die ganze Seite und füllt das Bild** (`BL-835`; Skizze H, Welle S135). Bei wenig Text blieb manchmal
   ein Drittel leer, bei viel Text fehlte hin und wieder der letzte Abschnitt.
 - **Nach einem Update sagt der Berater schnell und klar, wie es weitergeht** (`BL-834`; Skizze H, Welle S135). Musste er

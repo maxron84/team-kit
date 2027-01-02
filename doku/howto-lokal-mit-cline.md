@@ -984,6 +984,8 @@ baut danach. Gezeichnet wird auf deinem Rechner, nichts davon geht ins Netz.
    - „Keiner gefällt mir, ich will mehr Farbe.“ Dann kommen drei andere
      Richtungen.
    - „Doch lieber die 2 von vorhin.“ Die früheren Runden bleiben liegen.
+   - „Zeig mir den gewählten noch fürs Handy.“ Das geht auch am nächsten Tag in
+     einem neuen Gespräch, solange die Kaskade noch nicht baut.
 4. Das Hausmodell schreibt auf, wie dein Entwurf aussieht: Farben, Schrift,
    Anordnung. Der Berater hängt es an den Auftrag, und es geht weiter wie immer.
    Vergisst er es, holt das Kit es sich selbst.

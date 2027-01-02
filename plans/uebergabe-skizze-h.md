@@ -2095,9 +2095,36 @@ nur, was hier steht:
 Die fertige Seite gleicht dem Entwurf am Handy und am PC, und jeder Text steht so da wie vorher. Einen Fehler im Aussehen
 fand das Kit schon im Plan, als es die Seite im Browser zeichnete, und ließ ihn in 68 s beheben.
 
+### S136: der gewählte Entwurf in einem neuen Gespräch (2027-01-02)
+
+Gefunden hat es die Probe für das Update von `Feld Q`, an einer Kopie, auf der der Auftrag steht und ein Entwurf für den
+PC gewählt ist. In einem neuen Gespräch sagte ich nach „Hallo“: „Zeig mir den gewählten Entwurf vorher noch fürs Handy.“
+Der Berater fand die Bilder, suchte den Weg aber bei den Handy-Apps und schlug einen Webserver vor (`BL-838`). In der
+Werkstatt ging dasselbe, weil er dort im selben Gespräch schon gezeichnet hatte. Und gewählt war die 2 aus Runde 2 von
+vier; „die 2“ hätte die der letzten Runde gemeint.
+
+Jetzt nennt `stand` den gewählten Entwurf und seinen Schirm, solange die Kaskade nicht baut, und `werkbank.py spezialist`
+sagt, wie er heißt (2/2) und wie man ihn nur ansieht, ohne zu zeichnen. Danach an derselben Kopie:
+
+| Er sagt | Zeit | Was kam |
+|---|---|---|
+| „Hallo“ | 10 s | die Lage und die Frage mit A, B und C, wörtlich wie im Kit |
+| „Zeig mir den gewählten Entwurf vorher noch fürs Handy.“ | 2 min 49 s | derselbe Entwurf, hoch und schmal |
+| „Gefällt mir, so nehmen wir sie.“ | 1 min 31 s | der neue steht im Auftrag an der Stelle des alten, committet, wieder die Frage |
+| „A“ | 18 min 23 s | Plan und Tests grün in 10 min 43 s, dann sechs Stufen, Harry und Marv ohne Fund, der Abschluss und die Frage zur Abnahme in 7 min 40 s; 170 Tests grün, dazwischen der Halt unten |
+| in einem neuen Gespräch: „Zeig mir den gewählten Entwurf noch einmal.“ | 17 s | die Seite mit den Entwürfen dieser Runde geht auf, gezeichnet wird nichts |
+
+**Und ein Halt, den meine eigene Hand auslöste** (`BL-839`): In der Kopie lagen zwei Dateien des Kits, die ich von Hand
+hineingelegt hatte. Die Sequenz endete darum nach einer Sekunde mit Exit 3, und warum, stand nur im Terminal. Der Berater
+suchte sieben Minuten und 27 Schritte lang und schrieb dann nichts. Jetzt nennt ihm das Kit den Grund. Beim ersten Versuch
+stand er nur im Hinweis, und den trägt eine einzige Anfrage: Ab der nächsten suchte er wieder, 38-mal, bis die Probe ihn
+anhielt. Jetzt steht er in jeder Anfrage bis zur nächsten Antwort des Menschen. Danach schrieb er nach drei Minuten, was
+den Start anhielt, und dass ein Update des Kits hilft, mit dem Befehl dazu. Dass so eine Datei die Sequenz überhaupt
+aufhält, ist gegen den Entscheid des Owners vor S6, „warnen, nicht anhalten“, und steht als `BL-840` im Backlog.
+
 ### Als Nächstes
 
-1. `Feld Q`: das Update auf S135, erst an einer Kopie. Der Owner hat es am 2027-01-02 freigegeben („Du hast alle nötigen
+1. `Feld Q`: das Update auf S136, erst an einer Kopie. Der Owner hat es am 2027-01-02 freigegeben („Du hast alle nötigen
    Freigaben von mir.“). Danach plant er sein neues Aussehen noch einmal; Auftrag und Entwürfe sind noch da, und wer will,
    sieht den gewählten vorher fürs Handy.
 2. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2).
