@@ -3,6 +3,7 @@ Vorlage in einer Wegwerf-Kopie gegen den Abnahmetest ihrer Stufe."""
 import ast
 import difflib
 import os
+import posixpath
 import re
 import sys
 import textwrap
@@ -17,6 +18,7 @@ import kitpfade
 import nachzug
 import phpteile
 import pwshteile
+import teile as pyteile
 import wege
 
 SCHNITTSTELLE = "## Schnittstelle"
@@ -781,6 +783,27 @@ def _ganz(text, code, neu):
     return code.replace("\r\n", "\n").strip("\n") + "\n"
 
 
+def ohne_tote_importe(datei, vorher, nachher, lies):
+    """Welle S134 (Kit-BL-829): der neue Text einer Datei ohne die import, die nur der alte brauchte, in Python und in
+    Dart; in den anderen Sprachen stört so einer niemanden. lies(Pfad): der Text einer Datei des Projekts, sonst None."""
+    if datei.endswith(".py"):
+        return pyteile.ohne_tote_importe(vorher, nachher)
+    if datei.endswith(".dart"):
+        return dartteile.ohne_tote_importe(vorher, nachher, lambda uri: lies(
+            posixpath.normpath(posixpath.join(posixpath.dirname(datei), uri))))
+    return nachher
+
+
+def leser(ort):
+    """lies(Pfad) für ohne_tote_importe: der Text der Datei unter ort, None ohne sie."""
+    def lies(pfad):
+        try:
+            return (Path(ort) / pfad).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return None
+    return lies
+
+
 def _vorlagen_einsetzen(ort, stufen):
     """Setzt die Vorlagen der stufen (je (datei, code, neu)) in die Kopie unter ort; liefert den Grund, wenn eine sich
     nicht einsetzen lässt, sonst None. Was das Kit für eine Stufe in anderen Dateien nachzog (planer.Stufe.mit, Welle
@@ -791,6 +814,9 @@ def _vorlagen_einsetzen(ort, stufen):
         pfad = (Path(ort) / datei).resolve()
         if not pfad.is_relative_to(ort_abs):
             return f"{datei}: Pfad verlässt die Kopie"
+        if code is None:  # Welle S134 (Kit-BL-813): Die Datei fällt weg (wegfall.planen)
+            pfad.unlink(missing_ok=True)
+            continue
         nachziehen(ort, {datei: nachgezogen(stufen[:n], datei)}, zurueck=True)
         # Welle S8b1: ein Skript in Bash nach seinen Teilen (bashteile), sonst Python; seit Welle S75a (Kit-BL-395)
         # ein Modul in JavaScript nach jsteile, eine Seite oder ihr Stil (wege.GANZE) als Ganzes; seit Welle S84a
@@ -801,7 +827,8 @@ def _vorlagen_einsetzen(ort, stufen):
         if pfad.suffix in {e for ganze in wege.GANZE.values() for e in ganze}:
             setzen = _ganz
         try:
-            text = setzen("" if neu else pfad.read_text(encoding="utf-8"), code, neu)
+            alt = "" if neu else pfad.read_text(encoding="utf-8")
+            text = ohne_tote_importe(datei, alt, setzen(alt, code, neu), leser(ort))
         except (OSError, UnicodeDecodeError, EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch,
                 phpteile.TeilFalsch, dartteile.TeilFalsch, pwshteile.TeilFalsch) as fehler:
             return f"{datei}: Vorlage nicht einsetzbar: {fehler}"

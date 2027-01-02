@@ -615,6 +615,13 @@ def verb(plan, lokal=None):
         plan_pfad = wurzel / plan
         if not plan_pfad.exists():
             raise AushaertungFalsch(f"Plan fehlt: {plan}")
+        if lokal:  # Welle S134 (Kit-BL-817): Sonst baut die Sequenz bis zu der Stufe, an der schon der Plan scheiterte
+            import stand  # spät: stand lädt planer, und der dieses Modul
+            rot = stand.roter_plan(wurzel, plan)
+            if rot and not abschluss.gebaute_stufen(wurzel, plan):
+                raise AushaertungFalsch(f"{plan} stammt aus einem Lauf, der nicht grün endete (Entwurf {rot}), auch wenn er "
+                                        f"committet ist. Verwirf ihn: werkbank.py verwerfen {plan}; was fehlte, steht im "
+                                        "Entwurf, und der Auftrag bleibt (Kit-BL-817)")
 
         # Im Kit (Welle S5c): werkbank.toml traegt keinen Weg mehr. Ohne Schalter gilt entfernt, wie in `Feld H`
         # und wie TEAM_WEG_ARCHITEKT im Kit: Die fehlenden Abnahmetests schreibt der Architekt in der Sitzung.

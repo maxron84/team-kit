@@ -33,6 +33,7 @@ mit dem Editor in die Datei. Im Feld stand danach einmal das ganze Blatt zweimal
 brauchte für ein „A“ vierzehn Aufrufe.
 """
 import ast
+import colorsys
 import os
 import re
 import subprocess
@@ -44,6 +45,7 @@ import handprobe
 import kitpfade
 import lmzeiten
 import pwshteile
+import verschreiber
 import wege
 
 EXIT_OK = 0
@@ -364,6 +366,7 @@ def schritte_fehler(text, wurzel=None):
     zahl = max(len(bloecke), len(punkte(text)))  # Welle S88: auch Schritte ohne Befehl zählen
     ohne_seite = wurzel is not None and wege.stack_oder_python(wurzel) == "js" and not hat_seite(wurzel)
     fehler = [f"{zahl} Schritte, höchstens {SCHRITTE_HOECHSTENS}"] if zahl > SCHRITTE_HOECHSTENS else []
+    fehler += _geschrieben(_unter_schritte(text))
     for nr, zeilen in enumerate(bloecke, 1):
         if len(zeilen) > 1:
             fehler.append(f"Schritt {nr} hat {len(zeilen)} Zeilen, ein Befehl steht in einer")
@@ -388,7 +391,87 @@ def schritte_fehler(text, wurzel=None):
                    for d in ohne_start(wurzel, aufgerufen(text))]
     if wurzel is not None and wege.stack_oder_python(wurzel) == "pwsh":  # Welle S117 (Kit-BL-752)
         fehler += handprobe.form(_unter_schritte(text))
+    if wurzel is not None and wege.stack_oder_python(wurzel) in ("js", "php"):  # Welle S134 (Kit-BL-828)
+        fehler += [f"Schritt {nr} verspricht {farbe}, und in der Seite steht nirgends eine solche Farbe: Nimm sie heraus; "
+                   "verlangt der Auftrag sie, sag dem Menschen dazu, dass sie fehlt"
+                   for nr, farbe in fremde_farben(text, wurzel)]
     return fehler
+
+
+def _geschrieben(teil):
+    """Welle S134 (Kit-BL-833): In einer Probe endete der Aufruf des Beraters an einem geraden Anführungszeichen, mitten im
+    zweiten von vier Schritten, und das Kit machte daraus einen Leitfaden. Er merkte es und schrieb alles noch einmal, aus
+    Vorsicht ohne Umlaute: „Der Server laeuft“."""
+    fehler = []
+    if re.search(r"„[^“”\"]*\Z", teil):
+        fehler.append("Der letzte Schritt bricht mitten im Satz ab, an einem geraden Anführungszeichen: Schreib alle noch "
+                      "einmal, jedes Zitat vorn mit „ und hinten mit “")
+    # Was in Anführungszeichen steht, zeigt das Programm so an
+    ohne = verschreiber.ohne_umlaute(re.sub(r"„[^“”\"\n]*[“”\"]", " ", teil), 1)
+    if ohne:
+        fehler.append(f"Umlaute fehlen ({', '.join(f'{so} → {richtig}' for so, richtig in ohne[:3])}): Der Mensch liest das "
+                      "so. Schreib alle Schritte noch einmal, mit ä, ö, ü und ß")
+    return fehler
+
+
+# Welle S134 (Kit-BL-828): In der Probe für `Feld Q` versprach ein Schritt „Orange für die kleinen Icons“. Der Berater
+# hatte die Farben der Vorlage abgeschrieben; die Icons hatte der Auftrag weggelassen, und auf der Seite war nichts orange.
+# Je Farbe: wie sie im Schritt heißt, welche Farbtöne (in Grad) und welche Namen in CSS dafür zählen, weit gefasst. Rot,
+# Blau und Violett fehlen hier, denn die zeichnet der Browser auch selbst (ein falsches Feld, ein Link); Grau, Braun und
+# Beige auch, denn wo sie anfangen, sieht jeder anders.
+FARBTOENE = (("Orange", "orange", 10, 50, "orange|coral|tomato|gold|peru|chocolate|sandybrown|goldenrod"),
+             ("Gelb", "gelb", 38, 78, "yellow|gold|khaki|goldenrod"),
+             ("Grün", "grün", 65, 190, r"\w*green|lime|olive|chartreuse|teal|aquamarine"),
+             ("Türkis", "türkis", 150, 220, r"\w*turquoise|teal|cyan|aqua"),
+             ("Petrol", "petrol", 150, 220, r"\w*turquoise|teal|cyan|aqua"),
+             ("Rosa", "rosa", 280, 360, r"\w*pink|orchid|magenta|fuchsia|plum|violet"),
+             ("Pink", "pink", 280, 360, r"\w*pink|orchid|magenta|fuchsia|plum|violet"))
+BUNT_MIN = 0.15  # so weit liegen bei einer bunten Farbe ihre Anteile Rot, Grün und Blau mindestens auseinander (0 bis 1)
+_BILDER = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".bmp", ".mp4", ".webm"}
+_FARBWERT = re.compile(r"(?<!&)#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(rgb|hsl)a?\(([^()]*)\)", re.I)
+# Eine Farbe, die erst der Browser ausrechnet oder die ein Emoji oder ein Bild im Text mitbringt: Dann schweigt das Kit
+_GERECHNET = re.compile("\\b(?:ok)?l(?:ab|ch)\\(|\\bhwb\\(|\\bcolor(?:-mix)?\\(|hue-rotate|"
+                        "\\b(?:rgb|hsl)a?\\([^)]*\\(|\\d(?:turn|g?rad)\\b|data:image/|[\U0001F000-\U0001FAFF]|\uFE0F", re.I)
+_FARBE_WEG = re.compile(r"\b(?:kein\w*|nicht|nie|nirgends|ohne|statt|weg|früher\w*|vorher|alte[nrsm]?|verschwunden|entfernt|"
+                        r"fehlt)\b", re.I)
+
+
+def _toene(text):
+    """Die Farbtöne (0 bis 360) der bunten Farben in text, aus #hex, rgb() und hsl() (Kit-BL-828)."""
+    for hexa, art, werte in _FARBWERT.findall(text):
+        if hexa:
+            kurz = len(hexa) < 6
+            rgb = [int(hexa[i] * 2 if kurz else hexa[2 * i:2 * i + 2], 16) / 255 for i in range(3)]
+        else:
+            zahlen = [(float(z), p) for z, p in re.findall(r"(\d*\.?\d+)(%?)", werte)[:3]]
+            if len(zahlen) < 3:
+                continue
+            (x, _), (y, _), (z, _) = zahlen
+            rgb = (colorsys.hls_to_rgb(x % 360 / 360, z / 100, y / 100) if art.lower() == "hsl"
+                   else [w / (100 if p else 255) for w, p in zahlen])
+        if max(rgb) - min(rgb) >= BUNT_MIN:
+            yield colorsys.rgb_to_hsv(*rgb)[0] * 360
+
+
+def fremde_farben(text, wurzel):
+    """[(Nummer des Schritts, Farbe)] für jede Farbe aus FARBTOENE, die ein Schritt verspricht und die in der Seite nirgends
+    steht (Welle S134, Kit-BL-828). Leer, wo sie auch von woanders kommen kann: aus einem Bild, einem Emoji oder einer
+    gerechneten Farbe. Was in „…“ oder Backticks steht, ist ein Name auf der Seite, und ein Satz, der sagt, dass die Farbe
+    weg ist, verspricht sie nicht."""
+    dateien = [p for p in (Path(wurzel) / kitpfade.produktivcode()).rglob("*") if p.is_file()]
+    seite = "\n".join(_lesen(p) for p in dateien if p.suffix.lower() in (".css", ".html", ".js", ".php", ".svg"))
+    if any(p.suffix.lower() in _BILDER for p in dateien) or _GERECHNET.search(seite):
+        return []
+    toene, fremd = list(_toene(seite)), []
+    for nr, schritt in enumerate(punkte(text), 1):
+        saetze = re.split(r"[.;!?]\s|\n", re.sub(r"`[^`]*`|„[^“”]*[“”]|\"[^\"]*\"", "", schritt))
+        gesagt = " ".join(s for s in saetze if not _FARBE_WEG.search(s))
+        for farbe, klein, von, bis, namen in FARBTOENE:
+            wort = rf"\b(?:{farbe}(?:n?e[nrsm]?)?|[a-zäöü]*{klein}(?:n?e[nrsm]?|n|farben\w*|lich\w*)?)\b"
+            if (re.search(wort, gesagt) and not any(von <= t <= bis for t in toene)
+                    and not re.search(rf"\b(?:{namen})\b", seite, re.I)):
+                fremd.append((nr, farbe))
+    return fremd
 
 
 def _nicht_ausfuehrbar(zeilen, wurzel):
@@ -631,9 +714,11 @@ def abschnitt(text, titel, zeilen=None):
 
 
 def produkt_dateien(wurzel, plan):
-    """Die Dateien im Produktivcode, die seit dem Commit anders sind, der plan anlegte."""
+    """Die Dateien im Produktivcode, die seit dem Commit anders sind, der plan anlegte; was er löschte, zählt nicht
+    (Welle S134, Kit-BL-813)."""
     von = _angelegt(wurzel, plan)
-    namen = _git(wurzel, "diff", "--name-only", von, "HEAD", "--", kitpfade.produktivcode()) if von else ""
+    namen = (_git(wurzel, "diff", "--name-only", "--diff-filter=d", von, "HEAD", "--", kitpfade.produktivcode())
+             if von else "")
     return [z for z in namen.split("\n") if z]
 
 

@@ -935,6 +935,12 @@ was dastehen muss.
   fehlt Firefox dort oft, lohnt sich das. Dazu S123 (`BL-779` bis `BL-782`): `test_bl779_bl782_…` fährt mit; die Zeilen `Probe: …` tragen
   „…“ und müssen in `plans/frankfix.md` Zeichen für Zeichen ankommen. Dazu S124 (`BL-785`, `BL-788`): Der Blick rollt die
   Seite jetzt auch, das messen dieselben Tests.
+- [ ] Welle S134, was wegfällt (`BL-813`, gebaut 2027-01-02 auf Linux), alles Python. **Blind geschrieben:** Fällt in einem
+  Projekt in PowerShell eine Datei weg, nimmt das Kit die Zeile mit, die sie lädt (`. "$PSScriptRoot/logik/Farben.ps1"`),
+  und lässt die Datei liegen, solange noch jemand eine Funktion daraus ruft. Schritt 3 fährt `test_bl813_…`; seine Fälle
+  zu PowerShell lesen nur Text, `pwsh` lief nie. Von Hand, in einem Projekt mit `pwsh`: einen Auftrag planen und bauen,
+  in dem ein Skript wegfällt. Danach ist es gelöscht, keine Zeile lädt es noch, das Programm startet, und die Suite ist
+  grün.
 
 ## Nach dem Lauf
 

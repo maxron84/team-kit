@@ -46,9 +46,9 @@ MINDESTENS = 3  # so viele verschiedene Wörter; ein einzelnes kann ein Name sei
 _GEZEIGT = re.compile(r"„[^“\n]*“")
 
 
-def ohne_umlaute(text):
+def ohne_umlaute(text, mindestens=MINDESTENS):
     """Die Wörter in text, die ae, oe oder ue statt eines Umlauts schreiben, je einmal als (so, richtig); was in Backticks
-    oder einem Zaun steht, ist Code und zählt nicht. Leer unter MINDESTENS, außer eines steht unter Schnittstelle in
+    oder einem Zaun steht, ist Code und zählt nicht. Leer unter mindestens, außer eines steht unter Schnittstelle in
     einem Text für den Menschen: „Nichts ist laenger als 30 Tage verliehen.“ (Welle S105, Kit-BL-723)."""
     def richtig(wort):
         return re.sub(_SILBEN.replace(" ", "|"), lambda m: re.sub(
@@ -57,7 +57,7 @@ def ohne_umlaute(text):
     for wort in OHNE_UMLAUT.findall(_CODE.sub(" ", text)):
         da.setdefault(wort.lower(), (wort, richtig(wort)))
     gezeigt = " ".join(_GEZEIGT.findall(_CODE.sub(" ", text.partition("\n## Schnittstelle")[2])))
-    return list(da.values()) if len(da) >= MINDESTENS or OHNE_UMLAUT.search(gezeigt) else []
+    return list(da.values()) if len(da) >= mindestens or OHNE_UMLAUT.search(gezeigt) else []
 
 
 def richten(text, bekannt=""):

@@ -1975,11 +1975,85 @@ steht das neue Aussehen in einem eigenen Block nur für das helle.
 **`Feld Q` ist seit 23:55 auf S133**, auf das Wort des Owners („1j 2j“), vorher an einer frischen Kopie geprobt: Exit 0 in
 3 min, derselbe Baum, alle 175 Tests der Seite grün. Die 2 galt dem Ordner des ersten Zeichenversuchs, er ist gelöscht.
 
+### S134: ein Plan darf etwas wegfallen lassen (2027-01-02)
+
+Der Owner gegen 10:37, wörtlich: „Ich habe jetzt versucht ein Design zu finden und im Projekt umzusetzen, hat nicht
+geklappt, Analyse bitte.“ Kaskade 8 in `Feld Q`: vier Runden Entwürfe mit dem Berater, einer gewählt, dann zwei Pläne, je
+Exit 7 nach gut 13 min; gebaut wurde nichts. Schuld war jedes Mal das Kit:
+
+| Nummer | Was im Feld war | Was jetzt ist |
+|---|---|---|
+| `BL-814` | Stufe 3 nahm den Knopf für hell und dunkel von der Seite, erst Stufe 6 hörte auf, ihn zu suchen. Dazwischen startete die Seite nicht, 24 alte Tests waren rot | Sind alte Tests am Ende des Plans von selbst grün, rückt das Kit die Stufe vor, die fehlt, ohne das Modell zu fragen |
+| `BL-815` | Der Halt nannte 24 Namen und keinen Grund; beim zweiten Mal kam derselbe Plan heraus | Der Grund steht vorn, einmal |
+| `BL-813`, `BL-820` | Zwei Dateien sollten wegfallen. Das Modell schrieb „Die Datei wird entfernt“ und als Code einen Kommentar | `weg:` im Schnitt; eine letzte Stufe, die das Kit ohne Modell baut; alte Fälle zu etwas, das es nirgends mehr gibt, entfallen |
+| `BL-816` | Der Auftrag nannte die Datei mit dem gewählten Entwurf nur; im Plan stand keine seiner Farben | Das Kit holt das Aussehen selbst |
+| `BL-817` | Der Berater committete den ersten, roten Plan, und danach galt er als fertig | `stand` sagt: verwerfen; die Aushärtung nimmt ihn nicht an |
+| `BL-818` | Die Wünsche standen als Liste unter „Wünsche:“ und kamen nie beim Zeichner an | Ein Feld reicht bis zum nächsten |
+
+**Nachgestellt mit dem Hausmodell**, an einer Kopie von `Feld Q` mit genau dem Auftrag, der zweimal scheiterte: Der Plan
+hielt im ersten Anlauf, 697 s, sechs Stufen, und das Modell nannte die richtige Folge jetzt selbst. Alle sieben Farben des
+gewählten Entwurfs stehen im neuen Stil und keine andere. Fünf Stufen gelangen je im ersten Versuch, die sechste löschte
+drei Dateien in 6 s ohne Modell; danach steht von der alten Umschaltung nichts mehr im Code. Mit Harry, Marv und Frank
+waren es 645 s. An den Codes des gescheiterten Plans, ohne Modell, findet das Kit dieselbe Folge selbst.
+
+**Dabei gefunden** (`BL-822`): Harry verlangte von einer Funktion der Startdatei, dass sie auch ohne ihren Knopf läuft. Die
+Gegenprobe aus `BL-622` hätte das verworfen, lief aber nicht: Keine andere Datei nennt den Start, und der Auftrag nannte ihn
+auch nicht. Jetzt läuft sie, sobald es einen Plan gibt. Gemessen an sieben nachgestellten Funden an Startdateien, je fünf-
+bis zehnmal: Die drei falschen verwarf sie immer. Von den vier echten ließ sie einen zuerst nie durch, ein Menü, das sich
+nicht mehr schließen lässt, denn der Auftrag sagt dazu nichts. Seit ihr das Kit sagt, dass Schweigen nicht gegen den Fund
+spricht, gelten alle vier immer.
+
+**Was `weg:` in anderen Sprachen tut**, an vier erfundenen Projekten (JavaScript, Python, PHP, Bash), nur der Schnitt: Nennt
+der Auftrag die Dateien, standen sie immer richtig da (28 von 28). Sagt der Mensch nur, was er nicht mehr braucht, waren es
+zuerst 4 von 12, denn die Vorgabe dazu kam nicht mit. Seit das Kit auch „brauchen wir nicht mehr“ und „kann weg“ erkennt,
+sind es 16 von 16, in der richtigen Folge. In 16 Läufen mit Aufträgen, in denen nichts wegfällt, fiel nie etwas weg.
+Nebenbei verstand der Schnitt in Bash die eigene Übersicht nicht (`BL-825`).
+
+**Dann mit dem echten Berater**, an einer Kopie genau so, wie der Owner `Feld Q` verließ: „Hallo“, danach nur noch „A“. Das
+zeigte drei Fehler, die keine Suite sehen konnte, denn sie hingen an seinem Protokoll und an seinem Gespräch:
+
+| Nummer | Was in der Probe war | Was jetzt ist |
+|---|---|---|
+| `BL-827` | Ein fertiger, grüner Plan galt als veraltet: Im Protokoll stand noch der gescheiterte Bau des alten. Der Berater warf ihn weg und plante von vorn, ohne Ende | Was vor dem letzten Schnitt eines Plans steht, galt dem alten |
+| `BL-826` | Nach „Hallo“ zerlegte er fast 7 min lang den Plan, der mit dem alten Kit gescheitert war | Nach einem Update plant er gleich neu; seine Frage kam nach 35 s |
+| `BL-828` | Der Leitfaden versprach „Orange für die kleinen Icons“; die hatte der Auftrag weggelassen | Das Kit vergleicht die Farben in den Schritten mit dem Stil |
+
+Mit allen Fixes waren es vom „A“ bis „Wie war es?“ 22 min für sechs Stufen: 161 Tests grün, kein Fund, 0,38 kWh. Danach
+eine **zweite Kaskade** im selben Gespräch, mit einem erfundenen Wunsch: Eine Seite fällt weg, und ihr Text zieht auf eine
+andere um. Der Berater fragte, wohin der Verweis im Fuß dann zeigt. Der Plan hielt im ersten Anlauf, 5 min 19 s und jede
+Antwort im ersten Versuch; Bau, Harry und Marv brauchten 2 min 7 s. Jeder Absatz steht wörtlich auf der neuen Seite, kein
+Verweis geht ins Leere, und 25 alte Testfälle zur alten Seite sind weg. Dabei gefunden: Sein Aufruf mit den Schritten brach
+an einem geraden Anführungszeichen ab, und beim zweiten Mal schrieb er sie ohne Umlaute (`BL-833`).
+
+**Und ganze Kaskaden in den vier erfundenen Projekten**, mit Aufträgen, in denen ein Mensch nur sagt, was er nicht mehr
+braucht. Zuerst hielten alle vier Pläne an. Gefunden ist dabei:
+
+| Nummer | Wo | Was war | Was jetzt ist |
+|---|---|---|---|
+| `BL-830` | überall | Verlangt der Auftrag, was ein alter Test ausschließt, schreibt das Modell den Satz dazu ab. Es nahm ihn aus dem eigenen Schnitt, der in derselben Anfrage steht | Die Vorgabe sagt, wo er steht, und die Meldung zeigt den nächsten |
+| `BL-829` | Python | Der `import`, den danach niemand mehr braucht, fiel bei `ruff` durch, und eine Stufe kann ihn nicht entfernen | Das Kit nimmt ihn mit, auch in Dart |
+| `BL-831` | Python | In eine leere `__init__.py` konnte das Modell nichts schreiben | Eine leere Stelle gilt dort als Anfang der Datei |
+| `BL-813` | Bash | Der Schnitt ließ eine Stufe die Zeile mit `source` entfernen. Eine Stufe schreibt aber nur ganze Funktionen, und so kam dreimal das ganze Skript | Die Vorgabe sagt, dass das Kit die Zeile selbst mitnimmt |
+| `BL-832` | Bash | Harry hielt eine richtige Ausgabe für falsch, denn der Plan beschrieb sie ungenau. Zwei Tests verlangten sie; Frank scheiterte fünfmal | Die Gegenprobe sieht, was Tests dazu verlangen |
+
+Mit dem endgültigen Stand laufen alle vier durch, von `plan` bis zu den Fragen im Abschluss, ohne Halt und ohne Fund:
+Python 167 s für den Plan und 51 s für Bau und Prüfrollen, Bash 159 und 188 s, PHP 103 und 94 s, JavaScript 289 und 105 s.
+Danach von Hand nachgesehen: Überall ist weg, was weg sollte, und der Rest läuft wie vorher.
+
+Die Vorgabe zum Schnitt ist noch einmal gemessen, je Auftrag dreimal: 12 von 12, wenn der Mensch nur sagt, was er nicht
+mehr braucht, 11 von 12, wenn der Auftrag die Dateien nennt (einmal fehlte `weg:` vor dem Pfad; das liest das Kit jetzt
+mit), und 0 von 12, wo nichts wegfällt. Die Gegenprobe (`BL-832`) an neun Funden mit Tests daneben, je dreimal: 27 von 27
+richtig, auch bei einem echten, zu dem der Test selbst das Falsche verlangt. Harrys Fund aus der Probe verwarf sie vorher
+in einem von drei Läufen, jetzt in zwölf von zwölf.
+
 ### Als Nächstes
 
-1. `Feld Q`: Aussehen und Inhalt klärt der Owner selbst mit dem Berater, jetzt mit Entwürfen. Danach die Auswertung.
-2. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
-3. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
+1. `Feld Q`: das Update auf S134, auf ein Wort des Owners. Danach plant er sein neues Aussehen noch einmal; Auftrag und
+   Entwürfe sind noch da.
+2. S135, das Zeichnen (`BL-823`): einen gewählten Entwurf abwandeln, Entwürfe fürs Handy, so viele, wie er will.
+3. In der Doku steht das local kit gleichberechtigt neben dem Weg mit Claude Code (`BL-812`, Prio 2).
+4. Ein Knopf im Grundstil des Browsers fällt dem Blick in den Browser nicht auf (`BL-807`).
+5. Das Produkt ohne das Team herausgeben (`BL-766`), wenn feststeht, wie die Seite auf den Server kommt. Kleiner:
    `BL-778` (die Seite lädt beim Ausprobieren von selbst neu).
 
 ## `Feld O` ist abgeschlossen und gelöscht (2026-12-28)

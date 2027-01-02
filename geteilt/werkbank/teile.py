@@ -1,6 +1,7 @@
 """Teile (K25, BL-34): Bleibt die Antwort einer Rolle zweimal leer oder abgeschnitten, zerlegt das Programm den
 Auftrag in höchstens TEILE Teile und fügt die Antworten wieder zusammen. Hier die Hilfen, die jede Rolle nutzt."""
 import ast
+import re
 
 TEILE = 4
 
@@ -62,3 +63,32 @@ def ausserhalb(vorher, nachher, namen):
     ohne_start = "main" in namen or not hat_start(vorher)
     alt, neu = _rest(vorher, namen, ohne_start), _rest(nachher, namen, ohne_start)
     return alt is not None and neu is not None and alt != neu
+
+
+def _genutzt(baum):
+    """Die Namen, die der Code nutzt; auch die in __all__ und in einer Annotation in Anführungszeichen."""
+    wo = [f for k in ast.walk(baum) for f in (getattr(k, "annotation", None), getattr(k, "returns", None)) if f is not None]
+    wo += [k.value for k in baum.body if isinstance(k, ast.Assign) for z in k.targets if getattr(z, "id", "") == "__all__"]
+    texte = [x.value for f in wo for x in ast.walk(f) if isinstance(x, ast.Constant) and isinstance(x.value, str)]
+    return {k.id for k in ast.walk(baum) if isinstance(k, ast.Name)}.union(*(re.findall(r"\w+", t) for t in texte))
+
+
+def ohne_tote_importe(vorher, nachher):
+    """Welle S134 (Kit-BL-829): nachher ohne jeden import oberster Ebene, den der Code vorher nutzte und jetzt nicht mehr;
+    Zeilenenden LF. Das Modell schreibt in einer Stufe nur ganze Funktionen: Ruft die neue etwas nicht mehr auf, kann es
+    den import dazu nicht entfernen, und ruff lehnte den Code ab (F401), zweimal im Plan und noch einmal im Bau. Ein
+    import, den vorher schon niemand nutzte, bleibt, ebenso einer mit noqa: Der hat einen anderen Grund."""
+    try:
+        alt, neu = (ast.parse(t.lstrip(chr(0xFEFF))) for t in (vorher, nachher))
+    except SyntaxError:
+        return nachher
+    tot, zeilen = _genutzt(alt) - _genutzt(neu), nachher.split("\n")
+    for k in reversed(neu.body):
+        if not isinstance(k, (ast.Import, ast.ImportFrom)) or getattr(k, "module", None) == "__future__":
+            continue
+        bleiben = [a for a in k.names if (a.asname or a.name.split(".")[0]) not in tot]
+        allein = not any(x is not k and x.lineno <= k.end_lineno and x.end_lineno >= k.lineno for x in neu.body)
+        if len(bleiben) < len(k.names) and allein and "noqa" not in "".join(zeilen[k.lineno - 1:k.end_lineno]):
+            k.names = bleiben
+            zeilen[k.lineno - 1:k.end_lineno] = [ast.unparse(k)] if bleiben else []
+    return "\n".join(zeilen)

@@ -66,7 +66,8 @@ Abschnitt „<Überschrift>“, drei Karten, je Titel und Satz:
 - „<Titel>“: „<Satz>“
 Ganz unten: „<…>“, „<…>“"""
 INHALT_ZEICHEN, TEXTE_MIN = 7000, 4
-_FELD = re.compile(r"^\*\*(Seite|Wünsche):\*\*[ \t]*(.*)$", re.M)
+# Ein Feld reicht bis zum nächsten: Im Feld standen die Wünsche als Liste unter der Zeile, und keiner kam an (Kit-BL-818)
+_FELD = re.compile(r"^\*\*(Seite|Wünsche):\*\*(.*?)(?=^\*\*(?:Seite|Wünsche):\*\*|^#{1,6}[ \t]|\Z)", re.M | re.S)
 _ZITAT = re.compile(r"„([^“„]+)“")
 
 
@@ -79,7 +80,7 @@ def auftrag_aus(text):
     text = text.replace("\r\n", "\n")
     kopf, mitte, inhalt = text.partition("\n## Inhalt\n")
     titel = re.search(r"^# Entwurf:[ \t]*(\S.*)$", kopf, re.M)
-    felder = {name: wert.strip() for name, wert in _FELD.findall(kopf)}
+    felder = {name: "\n".join(z.strip() for z in wert.split("\n") if z.strip()) for name, wert in _FELD.findall(kopf)}
     texte = list(dict.fromkeys(_ZITAT.findall(inhalt)))
     mangel = []
     if not titel:

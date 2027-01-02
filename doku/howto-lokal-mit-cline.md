@@ -24,6 +24,7 @@ Viele Befehle hier enden mit `; echo "Exit $?"`. Dann steht am Ende eine Zahl:
 | aus einem alten Projekt (Legacy) ein neues machen | [Ein altes Projekt mitnehmen](#ein-altes-projekt-mitnehmen-legacy) |
 | eine Kaskade fahren, ausprobieren, einen Fehler beheben lassen | [6. Eine Kaskade](#6-eine-kaskade) |
 | für deine Website drei Entwürfe sehen und einen wählen | [Entwürfe für deine Website](#entwürfe-für-deine-website) |
+| einen Knopf, eine Seite oder mehr wieder loswerden | [Wenn etwas wegfallen soll](#wenn-etwas-wegfallen-soll) |
 | ein anderes Modell, OpenRouter, Stromkosten, alle Befehle | [7. Tipps zur Laufzeit](#7-tipps-zur-laufzeit) |
 | Hilfe, weil etwas hakt | [8. Wenn etwas hakt](#8-wenn-etwas-hakt) |
 | nachlesen, was in deiner Sprache gilt (Abschnitt 9) | [JavaScript](#ein-projekt-in-javascript-eine-seite-im-browser) · [PHP](#ein-projekt-in-php-mit-mariadb-seiten-auf-dem-server) · [MariaDB](#mariadb-installieren-einrichten-abschalten-löschen) · [Flutter](#ein-projekt-in-flutter-eine-app-für-handy-und-browser) · [Android](#flutter-und-android-virtuelles-handy-eigenes-handy-alles-wieder-entfernen) · [PowerShell](#ein-projekt-in-powershell-ein-programm-für-das-terminal) |
@@ -976,6 +977,7 @@ baut danach. Gezeichnet wird auf deinem Rechner, nichts davon geht ins Netz.
    Gefällt dir keiner, sag, was anders werden soll, und es gibt drei neue.
 4. Das Hausmodell schreibt auf, wie dein Entwurf aussieht: Farben, Schrift,
    Anordnung. Der Berater hängt es an den Auftrag, und es geht weiter wie immer.
+   Vergisst er es, holt das Kit es sich selbst.
 
 Manche Wörter im Bild sind verschrieben. Das macht nichts: Aus dem Bild kommt
 nur das Aussehen, die Texte stehen im Auftrag.
@@ -1017,6 +1019,16 @@ einem Dienst im Netz, und darum sind sie hier abgeschaltet.
 **Ohne passende Grafikkarte** zeichnet das Kit nicht. Der Berater schlägt dir
 dann zwei Richtungen in Worten vor.
 
+### Wenn etwas wegfallen soll
+
+Brauchst du einen Knopf, eine Seite oder einen ganzen Teil nicht mehr, sag es dem
+Berater, etwa: „Den Umschalter für die Farben will ich nicht mehr.“ Wird dabei
+eine ganze Datei überflüssig, löscht das Kit sie in der letzten Stufe selbst,
+samt den Tests, die nur sie prüften; ein Modell läuft dafür nicht. Braucht ein
+anderer Teil des Programms sie noch, bleibt sie liegen, und der Plan sagt es
+unter „Annahmen“. Weg ist sie nie ganz: In Git steht sie weiter, und der Berater
+kann sie zurückholen.
+
 ### Wenn Harry und Marv etwas melden
 
 Du musst hier nichts lernen: Was dich braucht, legt dir der Berater als Frage vor.
@@ -1048,11 +1060,11 @@ verfolgen“.
 **Ein Fund, den eine andere Stelle abfängt.** Harry und Marv prüfen eine Naht
 nach der anderen und lesen dabei nur die Dateien dieser Naht. Melden sie etwas,
 prüft das Kit es erst gegen: Es zeigt dem Modell, wer diese Dateien
-benutzt und was in deinem Auftrag dazu steht, und fragt, ob ein Mensch den
-Fehler am Programm überhaupt merkt. Ein Beispiel: Harry meldet, die Prüfung
-des Formulars lasse einen Betrag von 0 durch. Das stimmt, aber die Seite ruft
-gleich danach eine zweite Funktion auf, die ihn ablehnt, so wie es im Auftrag
-steht. Im Terminal steht dann:
+benutzt, was in deinem Auftrag dazu steht und was die Tests dazu verlangen, und
+fragt, ob ein Mensch den Fehler am Programm überhaupt merkt. Ein Beispiel:
+Harry meldet, die Prüfung des Formulars lasse einen Betrag von 0 durch. Das
+stimmt, aber die Seite ruft gleich danach eine zweite Funktion auf, die ihn
+ablehnt, so wie es im Auftrag steht. Im Terminal steht dann:
 
 ```text
 Punkt 6: geprüft, ohne Befund; „Betrag 0 wird nicht abgelehnt“ gilt nicht: Die Seite fängt den Fall ab und zeigt …

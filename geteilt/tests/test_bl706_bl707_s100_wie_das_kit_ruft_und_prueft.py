@@ -58,7 +58,8 @@ def test_der_smoke_test_ist_eine_zeile_der_shell(tmp_path, befehl, gut):
 def test_auf_einen_lauf_im_fremden_projekt_wartet_niemand(tmp_path, wo, zaehlt):
     for ordner in ("hier/app", "dort"):
         (tmp_path / ordner).mkdir(parents=True)
-    befehl = f"{sys.executable} -c __import__('time').sleep(20) {tmp_path.name}"
+    # mit der eigenen Nummer: Zugleich läuft derselbe Test auch anderswo, und einer, der gerade endet, hat keinen Ordner mehr
+    befehl = f"{sys.executable} -c __import__('time').sleep(20) {tmp_path.name}-{os.getpid()}"
     lauf = subprocess.Popen(befehl.split(), cwd=tmp_path / wo)
     try:
         time.sleep(0.3)

@@ -45,9 +45,11 @@ import protokoll
 import pwshteile
 import seitenprobe
 import selbstpruefung
+import spezialist
 import testanpassung
 import testdatenbank
 import verschreiber
+import wegfall
 import wege
 import wissen
 import zugleich
@@ -186,8 +188,9 @@ def auftrag_lesen(wurzel, pfad):
     ihrer Folge). PlanFalsch, wenn der Ort nicht passt, der Plan schon da ist, die Datei nicht lesbar ist, ein Feld
     aus KOPF fehlt, Plan nicht mit Kaskade <N> und Gedankenstrich beginnt, der Rumpf leer ist oder eine Überschrift
     Stufe oder einen Zaun bauauftrag oder fokus trägt, oder der Auftrag ae, oe und ue statt der Umlaute schreibt
-    (Welle S105, Kit-BL-714). Hat der Mensch in AGENTS.md etwas für das ganze Projekt
-    festgelegt, steht es am Ende von text und rumpf (projektregeln, Welle S98, Kit-BL-689)."""
+    (Welle S105, Kit-BL-714). Nennt er einen Entwurf nur, steht dessen Aussehen am Ende von text und rumpf, und entwurf
+    ist die Datei (aussehen_holen, Welle S134, Kit-BL-816). Hat der Mensch in AGENTS.md etwas für das ganze Projekt
+    festgelegt, steht es dahinter (projektregeln, Welle S98, Kit-BL-689)."""
     p = Path(pfad).as_posix()
     m = _auftrag_muster().fullmatch(p)
     if not m:
@@ -224,6 +227,9 @@ def auftrag_lesen(wurzel, pfad):
     rumpf = teile[1].strip() if len(teile) == 2 else ""
     if not rumpf:
         raise PlanFalsch(f"{p}: nach der Zeile --- fehlt der Auftrag")
+    worte, entwurf_ = aussehen_holen(wurzel, p, text, rumpf)
+    if worte:
+        text, rumpf = f"{text.rstrip()}\n\n{worte}\n", f"{rumpf}\n\n{worte}"
     zaeune = [zaun for _, zaun, oeffnet in bauauftrag._zeilen_mit_zaun(rumpf.split("\n")) if oeffnet]
     if aushaertung.stufen(rumpf) or {"bauauftrag", "fokus"} & set(zaeune):
         raise PlanFalsch(f"{p}: der Auftrag trägt keine Überschrift Stufe und keinen Zaun bauauftrag oder fokus")
@@ -236,7 +242,31 @@ def auftrag_lesen(wurzel, pfad):
     dazu = projektregeln.fuer_den_plan(wurzel)  # Welle S98 (Kit-BL-689): was der Mensch für alles festgelegt hat
     if dazu:
         text, rumpf = f"{text.rstrip()}\n\n{dazu}\n", f"{rumpf}\n\n{dazu}"
-    return {"pfad": p, "plan": plan, "n": n, "text": text, "kopf": kopf, "rumpf": rumpf, "dateien": dateien}
+    return {"pfad": p, "plan": plan, "n": n, "text": text, "kopf": kopf, "rumpf": rumpf, "dateien": dateien,
+            "entwurf": entwurf_}
+
+
+def aussehen_holen(wurzel, auftrag, text, rumpf):
+    """Welle S134 (Kit-BL-816): (der Abschnitt Aussehen, seine Datei) für einen Auftrag, der den gewählten Entwurf nur
+    nennt; sonst zwei leere Texte. In `Feld Q` stand die Datei mit dem Entwurf in Worten (spezialist.lies) unter Vorbild,
+    und der Plan kannte keine Farbe daraus: Plan und Bau lesen den Auftrag, nicht den Notizordner. Es gilt die Datei, die
+    er nennt, sonst „Entwurf 2“ aus der letzten Runde. PlanFalsch, wenn er mehrere nennt: Raten soll das Kit nicht."""
+    if _AUSSEHEN.search(rumpf):
+        return "", ""
+    wurzel = Path(wurzel)
+    da = {(wurzel / pfad).resolve() for pfad in re.findall(r"[\w./~-]*\bworte-\d+\.md\b", text) if (wurzel / pfad).is_file()}
+    runden = [] if da else spezialist.mit_entwuerfen(wurzel)[-1:]
+    for nr in set(re.findall(r"\bEntwurf\w*\s+(\d+)\b", text)) if runden else ():
+        da |= {worte for worte in [(runden[0][0] / f"worte-{nr}.md").resolve()] if worte.is_file()}
+    namen = sorted(spezialist.im_projekt(wurzel, pfad) for pfad in da)
+    if len(namen) > 1:
+        raise PlanFalsch(f"{auftrag}: Er nennt mehrere Entwürfe ({', '.join(namen)}), und der Abschnitt ## Aussehen fehlt. "
+                         f"Häng den an, den der Mensch gewählt hat: cat <Datei> >> {auftrag} (Kit-BL-816)")
+    worte = da.pop().read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").strip() if da else ""
+    if not worte:
+        return "", ""
+    kopf = "" if worte.startswith("## Aussehen") else "## Aussehen\n\n"
+    return f"{kopf}{worte}\n\nWas der Auftrag weiter oben anders sagt, geht vor.", namen[0]
 
 
 # Welle S25 (Kit-BL-444): Ein Auftrag, der eine neue Testdatei verlangt, führt den Planer zu einer Stufe, die eine
@@ -871,8 +901,11 @@ def ueberfluessig_halt(wurzel, a, schnitt, texte):
 def _datei_zeilen(p, rel, sprache=PY):
     """Die Zeilen einer Datei in der Übersicht: der Pfad und die erste Zeile des Docstrings, darunter je Name oberster
     Ebene eine eingerückte Zeile; in Bash (Welle S8b1) die erste Kommentarzeile nach dem Shebang und je Teil eine
-    Zeile (name(), NAME= oder start). Eine Datei, die sich nicht lesen lässt, steht mit (nicht lesbar) da."""
+    Zeile (name(), NAME= oder start). Eine Datei, die sich nicht lesen lässt, steht mit (nicht lesbar) da, eine ohne
+    Inhalt mit (leer): Sonst erfand der Schnitt, was in einer __init__.py steht, und ließ es entfernen (Kit-BL-831)."""
     text = p.read_text(encoding="utf-8", errors="replace").lstrip(chr(0xFEFF))
+    if not text.strip():
+        return [f"{rel} (leer)"]
     if sprache.name == "js":  # Welle S75b (Kit-BL-395)
         return _js_zeilen(p, rel, text)
     if sprache.name == "php":  # Welle S84a (Kit-BL-582)
@@ -1128,8 +1161,8 @@ def stuecke(wurzel, dateien, stand=None):
     return "\n".join(teile)
 
 
-_FELD = re.compile(r"(?:[-*+]\s+)?(?:\*\*(neu|aendern|ändern|funktion(?:en)?|inhalt)(?::\*\*|\*\*:)|"
-                   r"(neu|aendern|ändern|funktion(?:en)?|inhalt):)\s*(.*)")
+_FELD = re.compile(r"(?:[-*+]\s+)?(?:\*\*(neu|aendern|ändern|funktion(?:en)?|inhalt|weg)(?::\*\*|\*\*:)|"
+                   r"(neu|aendern|ändern|funktion(?:en)?|inhalt|weg):)\s*(.*)")
 
 
 def _neu_oder_aendern(s, da, wurzel, angelegt, ganz, flach):
@@ -1150,7 +1183,7 @@ def _neu_oder_aendern(s, da, wurzel, angelegt, ganz, flach):
             and not difflib.get_close_matches(datei, alle, 1, 0.85))
 
 
-def schnitt_lesen(text, wurzel, sprache=PY):
+def schnitt_lesen(text, wurzel, sprache=PY, weg=()):
     """Der Schnitt aus der Antwort: je Stufe ein dict mit nr, titel, datei, neu (True bei neu:), funktionen (Liste)
     und inhalt. Eine Stufe beginnt mit einer Überschrift Stufe <n>; darunter zählen nur die Zeilen neu:, aendern:,
     funktion: (Namen durch Komma getrennt, Backticks fallen weg) und inhalt:. NichtInForm mit allen Fehlern: keine
@@ -1161,7 +1194,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
     bashteile.START. Ein Wert aus KEINE_FUNKTION (ein Strich, „keine“) heißt: keine Funktion (Welle S78b,
     Kit-BL-584). Seit Welle S98 (Kit-BL-698) gilt eine Zeile auch als Punkt einer Liste oder fett, inhalt geht bis zur
     nächsten leeren Zeile, addiere(a, b) heißt addiere, Rechner.addiere heißt Rechner, und was neu ist, sagt die Datei
-    (_neu_oder_aendern)."""
+    (_neu_oder_aendern). Seit Welle S134 (Kit-BL-813) nennt weg: eine Datei, die wegfällt; sie steht danach in schnitt.weg,
+    mit denen aus weg, die der Auftrag selbst nennt, und keine Stufe ändert sie mehr (wegfall.trennen)."""
     stufen, fehler, angelegt, im_inhalt = [], [], set(), False
     gestaffelt = _uebersicht_grenze(wurzel, *_s(sprache))
     prod = kitpfade.produktivcode()  # Welle S5c: im Kit aus TEAM_PRODUKTIVCODE (Vorgabe src)
@@ -1184,6 +1218,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                 s["funktionen"] += [w for w in namen if w and w.lower() not in KEINE_FUNKTION]
             elif im_inhalt:
                 s["inhalt"] = wert
+            elif schluessel == "weg":  # Welle S134 (Kit-BL-813)
+                s.setdefault("weg", []).extend(re.findall(r"[\w.-]+(?:/[\w.-]+)+", wert))
             else:
                 s["datei"].append(wert)
                 s["neu"] = schluessel == "neu"
@@ -1191,16 +1227,27 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             im_inhalt = bool(zeile.strip()) and not zeile.strip().startswith(("```", "---", "#"))
             if im_inhalt:
                 stufen[-1]["inhalt"] = f"{stufen[-1]['inhalt']} {zeile.strip()}".strip()
+        elif stufen and (m := re.fullmatch(r"(?:[-*+]\s+)?`?([\w.-]+(?:/[\w.-]+)+)`?", zeile.strip())):
+            # Welle S134 (Kit-BL-813): ein Pfad ohne neu:, aendern: oder weg: davor. Lässt der Auftrag die Datei
+            # wegfallen, ist das gemeint; sonst nennt die Meldung ihn
+            if m.group(1) in weg:
+                stufen[-1].setdefault("weg", []).append(m.group(1))
+            else:
+                stufen[-1]["ohne"] = m.group(1)
     if not stufen:
         raise NichtInForm(f"keine Stufe: je Stufe eine Zeile ## Stufe <n> {STRICH} <Titel>")
+    nummern = [s["nr"] for s in stufen]
+    if nummern != list(range(1, len(nummern) + 1)):
+        fehler.append("Stufen nicht 1 bis n: " + ", ".join(map(str, nummern)))
+    stufen, weg, falsch = wegfall.trennen(stufen, wurzel, weg)
+    fehler += falsch
     if len(stufen) > STUFEN_HOECHSTENS:
         fehler.append(f"{len(stufen)} Stufen, höchstens {STUFEN_HOECHSTENS}")
-    if [s["nr"] for s in stufen] != list(range(1, len(stufen) + 1)):
-        fehler.append("Stufen nicht 1 bis n: " + ", ".join(str(s["nr"]) for s in stufen))
     for s in stufen:
-        wo = f"Stufe {s['nr']}"
+        wo, ohne = f"Stufe {s['nr']}", s.pop("ohne", None)
         if len(s["datei"]) != 1:
-            fehler.append(f"{wo}: genau eine Zeile neu: oder aendern:, gefunden {len(s['datei'])}")
+            fehler.append(f"{wo}: genau eine Zeile neu: oder aendern:, gefunden {len(s['datei'])}"
+                          + (f"; vor {ohne} fehlt neu:, aendern: oder weg:" if ohne and not s["datei"] else ""))
         else:
             d = s["datei"] = s["datei"][0]
             start = sprache.name == "js" and _startet(wurzel, d, angelegt)  # Welle S106 (Kit-BL-725)
@@ -1254,6 +1301,8 @@ def schnitt_lesen(text, wurzel, sprache=PY):
                                                  for w in s["funktionen"]))
         if sprache.name == "pwsh":  # Welle S111 (Kit-BL-387): $script:WAEHRUNG ist die Konstante WAEHRUNG
             s["funktionen"] = [re.sub(r"^\$(?:script:)?", "", w) for w in s["funktionen"]]
+        if sprache.name == "bash":  # Welle S134 (Kit-BL-825): Die Übersicht nennt eine Zuweisung ort=
+            s["funktionen"] = list(dict.fromkeys(w.removesuffix("=") for w in s["funktionen"]))
         if sprache.name != "bash":  # Welle S92 (Kit-BL-396): Posten.fromJson gehört zur Klasse Posten; seit S98 überall
             s["funktionen"] = list(dict.fromkeys(re.split(r"\.|::", w)[0] for w in s["funktionen"]))
         falsch = [w for w in s["funktionen"] if not (w.isidentifier() if sprache.name in ("python", "php") else
@@ -1266,13 +1315,17 @@ def schnitt_lesen(text, wurzel, sprache=PY):
             fehler.append(f"{wo}: Titel oder inhalt fehlt")
     if fehler:
         raise NichtInForm("; ".join(fehler))
+    if weg:
+        stufen = _neu_nummerieren(stufen)
     if sprache.name == "js":
-        return _seite_zuerst(stufen)
-    if sprache.name == "php":  # ein Kopf, den andere Seiten laden, bleibt, wo er ist: Die neue Seite braucht ihn
+        stufen = _seite_zuerst(stufen)
+    elif sprache.name == "php":  # ein Kopf, den andere Seiten laden, bleibt, wo er ist: Die neue Seite braucht ihn
         seiten = absturzprobe.seiten(wurzel)
-        return _geaenderte_seite_danach(stufen, lambda datei: php_seite(datei) and (
+        stufen = _geaenderte_seite_danach(stufen, lambda datei: php_seite(datei) and (
             f"/{Path(datei).name}" in seiten or not (Path(wurzel) / datei).is_file()))
-    return stufen
+    schnitt = wegfall.Schnitt(stufen)
+    schnitt.weg = weg
+    return schnitt
 
 
 def _seite_zuerst(stufen):
@@ -1298,12 +1351,17 @@ def _geaenderte_seite_danach(stufen, ist_seite):
     Code lädt, steht weiter vor ihr. Nummeriert die Stufen neu, auch wo ein Text sie nennt."""
     letzte = max((i for i, s in enumerate(stufen) if s["neu"] and ist_seite(s["datei"])), default=-1)
     danach = [s for s in stufen[:max(letzte, 0)] if not s["neu"] and ist_seite(s["datei"])]
-    folge = [s for s in stufen[:letzte + 1] if s not in danach] + danach + stufen[letzte + 1:]
+    return _neu_nummerieren([s for s in stufen[:letzte + 1] if s not in danach] + danach + stufen[letzte + 1:])
+
+
+def _neu_nummerieren(folge):
+    """Die Stufen in dieser Folge mit neuen Nummern, auch wo ein Text sie nennt."""
     neu = {str(s["nr"]): str(n) for n, s in enumerate(folge, 1)}
     for s in folge:
         s["nr"] = int(neu[str(s["nr"])])
         for feld in ("titel", "inhalt"):
-            s[feld] = re.sub(r"\b(Stufe )(\d+)\b", lambda m: m.group(1) + neu.get(m.group(2), m.group(2)), s[feld])
+            s[feld] = re.sub(r"\b(Stufe )(\d+)\b", lambda m: m.group(1) + neu.get(m.group(2), m.group(2)),
+                             s.get(feld) or "")
     return folge
 
 
@@ -1316,7 +1374,7 @@ def schnitt_text(schnitt):
         if s["funktionen"]:
             zeilen.append("funktion: " + ", ".join(s["funktionen"]))
         zeilen.append(f"inhalt: {s['inhalt']}")
-    return "\n".join(zeilen) + "\n"
+    return "\n".join(zeilen) + "\n" + wegfall.schnitt_satz(getattr(schnitt, "weg", ()))
 
 
 _CODE = re.compile(r"^(`{3,})[ \t]*([A-Za-z]*)[^\n]*\n(.*?)^\1[ \t]*$", re.M | re.S)
@@ -2537,9 +2595,13 @@ def _in_ihren_ordner(text, wurzel, sprache):
 def anfrage_schnitt(a, wurzel):
     """Die Anfrage nach dem Schnitt: SCHNITT, der Auftrag, wohin seine neuen Dateien gehören (_in_ihren_ordner), die
     Übersicht über src/ (mit dem Auftragstext für die gestaffelte Ansicht) und die Dateien aus dem Auftrag ganz.
-    PlanFalsch, wenn sie nicht ins Fenster von MODELL passt."""
+    Lässt der Auftrag etwas wegfallen, sagt die Vorgabe auch, wie (wegfall.REGEL; Welle S134, Kit-BL-813). PlanFalsch,
+    wenn sie nicht ins Fenster von MODELL passt."""
     sprache = a.get("sprache", PY)
-    return _passt(f"{_mit_ordnern(vorgaben(sprache)['schnitt'])}\n=== AUFTRAG ===\n{a['text']}\n"
+    vorgabe = _mit_ordnern(vorgaben(sprache)["schnitt"])
+    if wegfall.gefragt(a["text"]):
+        vorgabe = vorgabe.replace("- Höchstens ", f"{wegfall.REGEL}- Höchstens ", 1)
+    return _passt(f"{vorgabe}\n=== AUFTRAG ===\n{a['text']}\n"
                   f"{_in_ihren_ordner(a['text'], wurzel, sprache)}"
                   f"=== ÜBERSICHT ÜBER {kitpfade.produktivcode()}/ ===\n"
                   f"{uebersicht(wurzel, a['text'], *_s(sprache))}\n=== DATEIEN ===\n"
@@ -2769,7 +2831,8 @@ BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die
            "alte Test, die Namen der Fälle, die gegen die Vorlage rot sind, und die rote Ausgabe.\n\nRegeln:\n"
            "- Antworte nur mit dem ganzen Inhalt der Testdatei in einem Zaun ```python, ohne Text davor oder danach.\n"
            "- Ändere nur die roten Fälle; jede andere Funktion und jede andere Zeile bleibt, wie sie ist, jeder Fall "
-           "behält seinen Namen. Neue import-Zeilen und neue Hilfsfunktionen sind erlaubt.\n"
+           "behält seinen Namen. Neue import-Zeilen und neue Hilfsfunktionen sind erlaubt; ein import, den danach niemand "
+           "mehr braucht, geht weg.\n"
            "- Ein geänderter Fall prüft, was nach der Stufe gilt; der alte Code muss ihn nicht mehr bestehen. Beispiel: "
            "Der alte Fall prüft `assert text == \"alt\"`, die Stufe macht daraus \"neu\"; richtig ist "
            "`assert text == \"neu\"`. Steht etwas nach dem Auftrag jetzt an einem anderen Ort, prüft der Fall es "
@@ -2782,6 +2845,12 @@ BESTAND = ("Du passt einen bestehenden Test eines Projekts an eine Stufe an, die
 BESTAND_JS = ("\n- Dass ein Element nicht mehr auf der Seite steht, prüft er so: assert lauf.alle(\"#weg\") == []. "
               "lauf.finde und lauf.text machen den Test dann rot. Einen Text, der in der Datei umbrochen ist, liest er mit "
               "lauf.text(\"#abschnitt\"), wie der Mensch: jeder Umbruch ist dort ein Leerzeichen.")
+# Welle S134 (Kit-BL-820): In `Feld Q` fiel ein Knopf weg, und über ein Dutzend alter Fälle handelten nur von ihm. Jeder
+# hätte danach geprüft, dass er fehlt
+BESTAND_FORT = ("\n- Nur so ein Fall darf entfallen: ein roter, der bloß von etwas handelt, das es nach dem ganzen Plan "
+                "nirgends mehr gibt ({namen}). Lass ihn ganz weg, statt zu prüfen, dass es fehlt. Prüft er auch etwas, "
+                "das bleibt, passt du ihn an. Mindestens ein Fall bleibt in der Datei; handeln alle davon, tritt an ihre "
+                "Stelle genau ein neuer, der prüft, dass es nicht mehr da ist, und so heißt (Kit-BL-820).")
 NUR_DER_SATZ = ("An der Prüfung ändert sich nur, was dieser Satz verlangt. Jede andere Prüfung im selben Fall bleibt "
                 "Zeichen für Zeichen; ist eine davon rot, hat die Vorlage einen Fehler, und den versteckst du nicht.")
 
@@ -2811,6 +2880,13 @@ def _rote_faelle(ausgabe):
         if m.group(2) and m.group(2) not in faelle:
             faelle.append(m.group(2))
     return rot
+
+
+def rote_oder_alle(faelle, alt):
+    """Die roten Fälle einer Testdatei mit dem Text alt. Nennt pytest keinen, lässt sie sich gar nicht laden, etwa weil
+    sie eine Funktion importiert, die es nicht mehr gibt: Dann ist jeder rot, und der Testschreiber darf jeden ändern.
+    Bis Welle S134 durfte er keinen (Kit-BL-813)."""
+    return faelle or list(testanpassung.faelle(ast.parse(alt)))
 
 
 def bestand_tests(wurzel, a, schnitt, nr):
@@ -2849,11 +2925,31 @@ def _neue_seiten(schnitt, texte, s):
                    for datei, code in seiten)
 
 
-def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, neue=()):
+def was_fort_ist(wurzel, a, schnitt, texte):
+    """Welle S134 (Kit-BL-820): was heute im Code einen Namen hat und nach dem ganzen Plan nirgends mehr vorkommt
+    (wegfall.verschwunden), ohne die Dateien, die danach wegfallen; je Stand der Vorlagen einmal gesucht."""
+    stufen = _stufen(schnitt, texte)
+    stand = repr([*stufen, *(s.mit for s in stufen)])
+    if a.get("_fort", ("",))[0] != stand:
+        weg = getattr(schnitt, "weg", ())
+        danach = {d: t for d, t in wegfall.nach(wurzel, stufen).items() if d not in weg}
+        a["_fort"] = (stand, wegfall.verschwunden(wegfall.produkt(wurzel), danach))
+    return a["_fort"][1]
+
+
+def ausgelassen(a, datei, alt, neu):
+    """Merkt sich die Fälle, die der Testschreiber wegließ, für die Annahmen im Plan (wegfall.annahmen)."""
+    fort = [f for f in testanpassung.faelle(ast.parse(alt)) if f not in testanpassung.faelle(ast.parse(neu))]
+    if fort:
+        a.setdefault("ausgelassen", {}).setdefault(datei, []).extend(fort)
+
+
+def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, neue=(), fort=()):
     """Die Anfrage an den Testschreiber für einen vorhandenen Test, den die Vorlage der Stufe s rot macht (BESTAND),
     mit dem Satz je Fall aus a["gewollt"]: Eine andere Prüfung desselben Falls bleibt (Welle S90, Kit-BL-634). neue: was
     neue_aufrufe fand; ruft der Test eine davon, sagt NEUER_AUFRUF, wie sie danach heißt (Welle S106, Kit-BL-732). Ändert
-    die Stufe eine Seite, stehen die neuen Seiten früherer Stufen dabei (_neue_seiten), wenn sie in die Anfrage passen."""
+    die Stufe eine Seite, stehen die neuen Seiten früherer Stufen dabei (_neue_seiten), wenn sie in die Anfrage passen.
+    fort: was_fort_ist; nennt ein roter Fall etwas davon, darf er entfallen (BESTAND_FORT; Welle S134, Kit-BL-820)."""
     saetze = "".join(f"- {f}: {a['gewollt'][_fall(datei, f)]}\n" for f in faelle
                      if _fall(datei, f) in a.get("gewollt", {}))
     warum = f"\n\n=== WARUM SICH DER FALL ÄNDERT ===\n{saetze}{NUR_DER_SATZ}" if saetze else ""
@@ -2861,6 +2957,8 @@ def anfrage_bestand(a, schnitt, texte, s, datei, alt, faelle, ausgabe, neue=()):
                      if re.search(rf"\b{re.escape(n)}\b", alt))
     warum += NEUER_AUFRUF.format(zeilen=zeilen) if zeilen else ""
     regeln = BESTAND + BESTAND_JS * (a.get("sprache", PY).name == "js")
+    namen = list(dict.fromkeys(n for f in faelle for n in wegfall.handelt_davon(alt, f, fort))) if fort else []
+    regeln += BESTAND_FORT.format(namen=", ".join(namen[:12])) if namen else ""
     vorn = (f"{regeln}{warum}\n\n=== DER AUFTRAG ===\n{a['rumpf']}\n\n=== DIE STUFE {s['nr']} {STRICH} {s['titel']} "
             f"({s['datei']}) ===\n{texte[s['nr'] - 1]}\n\n")
     hinten = (f"=== DER ALTE TEST {datei} ===\n{bauauftrag.umzaeunen(alt, 'python')}\n=== ROTE FÄLLE ===\n"
@@ -2942,12 +3040,15 @@ def _hilfsfunktionen(baum, alt):
             and not re.search(rf"\b{re.escape(k.name)}\b", alt)}
 
 
-def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
+def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst, fort=()):
     """Die neue Fassung eines vorhandenen Tests aus der Antwort (Welle S29): genau ein Zaun python mit der ganzen
     Datei. NichtInForm, wenn er fehlt oder kein Python ist, ein Fall umbenannt, entfernt oder dazugekommen ist, eine
     Funktion außerhalb der roten Fälle oder eine andere Anweisung als ein import anders ist, skip oder xfail
     dazukommt, oder die Fassung nach der Stufe (mit den Vorlagen bis zu ihr) rot ist. Vor ihr darf ein geänderter Fall
-    seit Welle S128 rot sein, und neue Hilfsfunktionen sind erlaubt (Kit-BL-796)."""
+    seit Welle S128 rot sein, und neue Hilfsfunktionen sind erlaubt (Kit-BL-796). Seit Welle S134 darf ein roter Fall
+    entfallen, der etwas aus fort nennt (was_fort_ist), mit den Helfern, die nur er rief (Kit-BL-820). Einer bleibt, oder
+    an die Stelle aller tritt ein neuer, der mit dem Code von heute rot ist: In drei von drei Proben gab das Modell ihm
+    einen Namen, der passt, und der Plan wies ihn ab."""
     zaeune = [code for _, sprache, code in _CODE.findall(text) if sprache.lower() in ("python", "py", "")]
     if len(zaeune) != 1:
         raise NichtInForm("genau ein Zaun ```python mit dem ganzen Inhalt der Testdatei")
@@ -2958,22 +3059,35 @@ def bestand_lesen(text, wurzel, stufen, datei, alt, faelle, angepasst):
         raise NichtInForm(f"kein gültiges Python: {fehler}") from None
     (alt_b, alt_s), (neu_b, neu_s) = _teile_des_tests(alt_baum), _teile_des_tests(neu_baum)
     weg, dazu = sorted(set(alt_b) - set(neu_b)), sorted(set(neu_b) - set(alt_b) - _hilfsfunktionen(neu_baum, alt))
+    neuer = None
+    entfaellt = {n for n in weg if n in faelle and wegfall.handelt_davon(alt, n, fort)} if fort else set()
+    if entfaellt:
+        entfaellt |= {n for n in weg if n not in _test_namen(alt_baum) and not re.search(rf"\b{re.escape(n)}\b", neu)}
+        if not wegfall.hat_faelle(neu):
+            raise NichtInForm("mindestens ein Fall bleibt in der Datei; handeln alle davon, prüft ein neuer, dass es "
+                              "nicht mehr da ist")
+        weg = [n for n in weg if n not in entfaellt]
+        if len(dazu) == 1 and set(testanpassung.faelle(neu_baum)) == set(dazu):
+            neuer, dazu = dazu[0], []
     if weg or dazu:
         raise NichtInForm(f"jeder Fall bleibt mit seinem Namen (weg: {', '.join(weg) or 'nichts'}; neu: "
                           f"{', '.join(dazu) or 'nichts'})")
-    anders = [name for name in alt_b if name not in faelle and alt_b[name] != neu_b[name]]
+    anders = [name for name in neu_b if name not in faelle and name in alt_b and alt_b[name] != neu_b[name]]
     if anders:
         raise NichtInForm(f"nur die roten Fälle ändern ({', '.join(faelle)}); geändert sind auch {', '.join(anders)}")
-    alt_dumps = [ast.dump(k) for k in alt_s]
-    if any(ast.dump(k) not in [ast.dump(n) for n in neu_s] for k in alt_s) or any(
-            ast.dump(k) not in alt_dumps and not isinstance(k, (ast.Import, ast.ImportFrom)) for k in neu_s):
-        raise NichtInForm("außer den roten Fällen bleibt jede Zeile, neu sind höchstens import-Zeilen")
+    # Ein import darf dazukommen und seit Welle S134 auch wegfallen (Kit-BL-813): Braucht ihn noch jemand, ist es gleich rot
+    importe = (ast.Import, ast.ImportFrom)
+    alt_d, neu_d = ([ast.dump(k) for k in teil if not isinstance(k, importe)] for teil in (alt_s, neu_s))
+    if set(alt_d) != set(neu_d):
+        raise NichtInForm("außer den roten Fällen bleibt jede Zeile, nur ein import darf neu sein oder wegfallen")
     if len(re.findall(r"\b(?:skip|xfail)\b", neu)) > len(re.findall(r"\b(?:skip|xfail)\b", alt)):
         raise NichtInForm("kein skip, kein xfail")
-    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [datei], {**angepasst, datei: neu})
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, [datei], {**angepasst, datei: neu}, ganz=True)
     if not gruen:
         raise NichtInForm(f"gegen die Vorlage der Stufe weiter rot: {_rot_kern(ausgabe)}")
-    anders = [f for f in faelle if f and alt_b.get(f) != neu_b.get(f)]
+    if neuer and selbstpruefung.tests_gruen(wurzel, [], [_fall(datei, neuer)], {**angepasst, datei: neu})[0]:
+        raise NichtInForm(f"{neuer} ist schon mit dem Code von heute grün; er prüft, dass es nicht mehr da ist")
+    anders = [f for f in faelle if f and f not in entfaellt and alt_b.get(f) != neu_b.get(f)]
     for bis, wann in ((stufen, "nach der Stufe"), (stufen[:-1], "vor der Stufe")):
         stumm = _stumm(wurzel, bis, datei, alt, neu, anders, angepasst)
         if stumm:
@@ -3141,7 +3255,14 @@ def nur_was_da_ist(wurzel, schnitt, s, text):
     """Welle S105 (Kit-BL-714): NichtInForm, wenn der Code der Stufe s in PHP, JavaScript oder PowerShell eine Datei lädt,
     die es in ihr noch nicht gibt: weder im Projekt noch aus einer Stufe davor. In der Probe rief datenbank.php aus Stufe 1 eine
     Funktion aus Stufe 2; das fiel erst nach drei Tests und zwei Urteilen auf, sechs Minuten später. Dart prüft das
-    schon (mit_analyse). Höchstens zweimal je Stufe, dann gilt der Text: Verlangt der Schnitt es so, hilft kein Nein."""
+    schon (mit_analyse). Höchstens zweimal je Stufe, dann gilt der Text: Verlangt der Schnitt es so, hilft kein Nein.
+    Ebenso, wenn er eine Datei lädt, die nach dem Plan wegfällt, in jeder Sprache (Welle S134, Kit-BL-813)."""
+    code = "\n".join(z[2] for z in _CODE.findall(text))
+    fort = [d for d in getattr(schnitt, "weg", ()) if wegfall.nennt(s["datei"], code, d)]
+    if fort and s.get("laedt_wegfall", 0) < 2:
+        s["laedt_wegfall"] = s.get("laedt_wegfall", 0) + 1
+        raise NichtInForm(f"dein Code nennt {', '.join(fort)}; das löscht das Kit am Ende dieses Plans. Bau die Stufe "
+                          "ohne das, auch ohne den Befehl, der es lädt")
     muster = {".php": abnahmetest._REQUIRE_PHP, ".js": abnahmetest._IMPORT_JS}.get(Path(s["datei"]).suffix)
     laedt = pwshteile.geladen if s["datei"].endswith(".ps1") else (  # Welle S111 (Kit-BL-387)
         None if muster is None else lambda code: [m.group(2).lstrip("/") for m in muster.finditer(code)])
@@ -3149,7 +3270,6 @@ def nur_was_da_ist(wurzel, schnitt, s, text):
         return
     spaeter = {t["datei"]: t["nr"] for t in schnitt[s["nr"]:]}
     da, ordner = {t["datei"] for t in schnitt[:s["nr"]]}, posixpath.dirname(s["datei"])
-    code = "\n".join(z[2] for z in _CODE.findall(text))
     ziele = [posixpath.normpath(posixpath.join(ordner, z)) for z in laedt(code)]
     fehlt = [z for z in dict.fromkeys(ziele) if z not in da and not (Path(wurzel) / z).is_file()]
     if fehlt:
@@ -3379,7 +3499,7 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
     if not tests:
         return 0, ""
     stufen = _stufen(schnitt[:s["nr"]], texte)
-    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst, ganz=True)
     if gruen:
         return 0, ""
     rot = _rote_faelle(ausgabe)
@@ -3413,18 +3533,24 @@ def bestand_pruefen(wurzel, a, url, notizen, schnitt, texte, s, angepasst):
                    f"werkbank.py verwerfen {a['plan']} (Kit-BL-453)")
     neue = neue_aufrufe(wurzel, a, schnitt, texte, s)  # Welle S106 (Kit-BL-732)
     neue = {"neue": neue} if neue else {}
+    fort = was_fort_ist(wurzel, a, schnitt, texte)  # Welle S134 (Kit-BL-820)
+    fort = {"fort": fort} if fort else {}
     alte = {datei: angepasst.get(datei) or (wurzel / datei).read_text(encoding="utf-8") for datei in rot}
-    anfragen = {datei: anfrage_bestand(a, schnitt, texte, s, datei, alte[datei], faelle, ausgabe, **neue)
+    rot = {datei: rote_oder_alle(faelle, alte[datei]) for datei, faelle in rot.items()}
+    anfragen = {datei: anfrage_bestand(a, schnitt, texte, s, datei, alte[datei], faelle,
+                                       _zur_datei(ausgabe, datei, faelle), **neue, **fort)
                 for datei, faelle in rot.items()}
     _bestand_voraus(url, s, anfragen)
     for datei, faelle in rot.items():
         with openrouter.sitzung(url, wurzel) as sitzung:
             sitzung.modell(MODELL)
             neu, fehler = fragen(url, anfragen[datei],
-                                 lambda t, d=datei, f=faelle: bestand_lesen(t, wurzel, stufen, d, alte[d], f, angepasst),
+                                 lambda t, d=datei, f=faelle: bestand_lesen(t, wurzel, stufen, d, alte[d], f, angepasst,
+                                                                            **fort),
                                  notizen, f"{a['plan']}#bestand-{s['nr']}")
         if neu is None:
             return 6, f"der vorhandene Test {datei} nach {VERSUCHE} Versuchen nicht angepasst: {'; '.join(fehler)}"
+        ausgelassen(a, datei, alte[datei], neu)
         _fassung_ablegen(wurzel, a, s, datei, neu, angepasst)
     warum = ("die Schnittstelle verlangt es, siehe Annahmen im Plan; Kit-BL-634"
              if any(not darf_aendern(a, d) for d in rot) else "der Auftrag nennt sie; Kit-BL-453")
@@ -3457,6 +3583,10 @@ GEWOLLT = ("Nur wenn beides zusammen nicht geht, weil ein Satz unter Schnittstel
            "Antwort nach diesen Zeilen, und deine Vorlage bleibt, wie sie ist. Es zählt die Prüfung, an der der Fall rot "
            "ist, nicht eine andere im selben Fall. Eine Meldung, eine Reihenfolge oder ein Text, den kein Satz "
            "verlangt, ist nie gewollt.\n")
+# Welle S134 (Kit-BL-814): Keine Reihenfolge hilft; die Stufe muss mit dem Code auskommen, den es bis dahin gibt
+BIS_DAHIN = ("\n\n=== NUR BIS DAHIN ROT ===\n{faelle}: Am Ende des Plans sind diese Fälle von selbst grün, aber nach jeder "
+             "Stufe läuft alles, und der Code, den erst eine spätere Stufe ändert, ist dann noch der alte. Schreib deine "
+             "Stufe so, dass sie auch mit ihm läuft und trotzdem baut, was der Auftrag verlangt (Kit-BL-814).")
 FALL_ZEICHEN = 3000
 _GEWOLLT = re.compile(r"[\s>*-]*`?gewollt`?\**\s*:\**\s*`?([^\s:`]+\.py)::([\w-]+)`?\s*:\s*(\S.*)", re.IGNORECASE)
 
@@ -3480,6 +3610,17 @@ def _nur_faelle(ausgabe, faelle):
         if drin or (zeile.startswith(("FAILED", "ERROR")) and any(f in zeile for f in faelle)):
             teile.append(zeile)
     return "\n".join(teile) if any(z.strip().startswith("E ") for z in teile) else ausgabe
+
+
+def _zur_datei(ausgabe, datei, faelle):
+    """Was eine lange Ausgabe von pytest über die roten Fälle einer Testdatei sagt, rund AUSGABE_ZEICHEN Zeichen; eine
+    kurze bleibt ganz. Welle S134 (Kit-BL-815): Bis dahin sah plan nur ihr Ende. Waren viele Fälle rot, kannte es die
+    ersten nicht, und der Testschreiber durfte sie nicht ändern."""
+    grenze = selbstpruefung.AUSGABE_ZEICHEN
+    if len(ausgabe) <= grenze:
+        return ausgabe
+    teil = _nur_faelle(ausgabe, [_fall(datei, f) for f in faelle])
+    return teil if len(teil) <= grenze else f"{_woran(teil, VORAB_KERN)}\n…\n{teil[-grenze:]}"
 
 
 def _quelltext(wurzel, faelle, angepasst):
@@ -3507,6 +3648,23 @@ def _blank(text):
     return " ".join(re.sub(r"[`*„“”\"'‚‘’»«]", "", text).split()).lower()
 
 
+def _wo(rumpf):
+    """Wo der Satz steht, den eine Zeile gewollt: abschreibt, so weit wie _schnittstelle liest (Kit-BL-809, Kit-BL-830)."""
+    if not re.search(r"(?m)^##[ \t]+Schnittstelle", rumpf):
+        return "im Auftrag"
+    return "unter Schnittstelle" + " oder Aussehen" * bool(_AUSSEHEN.search(rumpf))
+
+
+def _gewollt_vorgabe(rumpf):
+    """GEWOLLT mit dem Ort, an dem der Satz steht. Der Schnitt steht in derselben Anfrage und klingt ähnlich, und das Modell
+    schrieb von dort ab (Kit-BL-830)."""
+    wo = _wo(rumpf)
+    text = GEWOLLT if wo != "im Auftrag" else GEWOLLT.replace("aus der Schnittstelle", "aus dem Auftrag")
+    return (text.replace("unter Schnittstelle", wo)
+            + f"Der Satz steht unter === AUFTRAG ==={'' if wo == 'im Auftrag' else ', dort ' + wo}, nie unter "
+              "=== SCHNITT === oder === DIESE STUFE ===.\n")
+
+
 def _schnittstelle(rumpf):
     """Der Abschnitt Schnittstelle des Auftrags, seit Welle S132 mit dem Abschnitt Aussehen (Kit-BL-809), ohne ihn der
     ganze Rumpf; ohne die Zeilen, die nur sagen, welche Tests grün bleiben oder welche Datei sich ändert: Sie verlangen
@@ -3514,6 +3672,24 @@ def _schnittstelle(rumpf):
     m = re.search(r"(?ms)^##[ \t]+Schnittstelle[^\n]*\n(.*?)(?=^##[ \t]|\Z)", rumpf)
     return "\n".join(z for z in ("\n".join([m.group(1), *_AUSSEHEN.findall(rumpf)]) if m else rumpf).split("\n")
                      if "Geänderte Datei:" not in z and not re.search(r"\bTests?\b.*\bgrün\b", z))
+
+
+_ALLTAG = frozenset("aber alle alles als andere auch auf aus bei beim bleiben bleibt das dass dem den der des die "
+                    "dies diese durch ein eine einem einen einer eines fuer für hat ihr ihre ist jede jeder kein "
+                    "keine keiner mehr mit nach nicht noch nur oder sein sie sind sonst test tests über und vom von "
+                    "vor was weg wenn werden wie wird zum zur".split())
+
+
+def _naechster_satz(satz, fall, text):
+    """Welle S134 (Kit-BL-830): der Satz aus text, der die meisten Wörter mit satz und dem Namen des Falls teilt, bei
+    Gleichstand der kürzere; leer, wenn keiner eines teilt. In der Probe schrieb das Modell ab, was in seiner Stufe stand
+    statt im Auftrag, nach der Meldung dasselbe noch zweimal, und der Plan blieb offen."""
+    def worte(t):  # die ersten sechs Zeichen: Protokoll und Protokolldatei sind dasselbe
+        return {w[:6] for w in re.findall(r"[^\W\d_]{3,}", _blank(t)) if w not in _ALLTAG}
+    hier = worte(f"{satz} {fall.split('::')[-1]}")
+    saetze = [x.strip(" \t*>-") for z in text.split("\n") for x in re.split(r"(?<=[.!?])\s+", z)]
+    saetze = [s for s in saetze if len(s.split()) >= 4 and worte(s) & hier and not s.startswith("#")]
+    return max(saetze, key=lambda s: (len(worte(s) & hier), -len(s)), default="")
 
 
 def gewollt_lesen(text, rumpf, faelle):
@@ -3531,9 +3707,11 @@ def gewollt_lesen(text, rumpf, faelle):
         if fall not in faelle:
             fehler.append(f"gewollt: {fall} ist kein roter Fall; rot sind {', '.join(faelle)}")
         elif max((len(x.split()) for x in teile), default=0) < 4 or any(x not in schnittstelle for x in teile):
-            fehler.append(f"gewollt: {fall}: Unter Schnittstelle steht dieser Satz nicht: {satz} {STRICH} schreib ihn "
-                          "Zeichen für Zeichen ab, mit mindestens vier Wörtern. Gibt es keinen, der die Änderung "
-                          "verlangt, richtest du die Vorlage")
+            nah, wo = _naechster_satz(satz, fall, _schnittstelle(rumpf)), _wo(rumpf)
+            fehler.append(f"gewollt: {fall}: {wo[0].upper()}{wo[1:]} steht dieser Satz nicht: {satz} {STRICH} schreib ihn "
+                          "Zeichen für Zeichen ab, mit mindestens vier Wörtern. "
+                          + (f"Am nächsten kommt dort: „{nah}“. " if nah else "")
+                          + "Gibt es keinen, der die Änderung verlangt, richtest du die Vorlage")
         else:
             gewollt[fall] = satz
     if fehler:
@@ -3770,7 +3948,7 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
     auf stderr durch, die ein alter Test zu Recht nicht zuließ."""
     wurzel = Path(wurzel)
     gesehen, offen, angepasst, meiste = set(), [], {}, 1
-    lesen = _leser(wurzel, a, schnitt, texte)
+    lesen, folgen = _leser(wurzel, a, schnitt, texte), {tuple(s["datei"] for s in schnitt)}
 
     def antwort(text, i, s, faelle):
         rest, gewollt = gewollt_lesen(text, a["rumpf"], faelle)
@@ -3781,19 +3959,28 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
             return None, gewollt  # die Vorlage bleibt
         return lesen(rest, i, s), gewollt
 
-    for i, s in enumerate(schnitt):
+    i = 0
+    while i < len(schnitt):
+        s, umgestellt, nur_jetzt = schnitt[i], False, None
         tests = bestand_tests(wurzel, a, schnitt, s["nr"])
         runden = []  # woran die Fälle vor jeder Runde rot waren
         while tests:
             stufen = _stufen(schnitt[:i + 1], texte)
-            gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst)
+            gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, tests, angepasst, ganz=True)
             rot = {} if gruen else _rote_faelle(ausgabe)
+            if nur_jetzt is None:  # Welle S134 (Kit-BL-814): rot nur, weil eine spätere Stufe davor gehört
+                nur_jetzt = nur_bis_spaeter(wurzel, schnitt, texte, i, rot, angepasst) - gesehen
+                if nur_jetzt and not runden and vorziehen(wurzel, a, schnitt, texte, i, nur_jetzt, angepasst, folgen):
+                    umgestellt = True
+                    (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+                    _voraus(zugleich.laeuft(), url, wurzel, a, schnitt, texte)
+                    break
             if (altes_aussehen(wurzel, a, s, stufen, tests, rot, angepasst)  # Welle S132 (Kit-BL-809), S89 (Kit-BL-620)
                     or datenbank_mitgeben(wurzel, a, s, stufen, rot, ausgabe, angepasst)):
                 (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
                 continue
-            neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen] for d in rot
-                   if not darf_aendern(a, d)}
+            neu = {d: [f for f in (rot[d] or [""]) if _fall(d, f) not in gesehen
+                       and (_fall(d, f) in nur_jetzt or not darf_aendern(a, d))] for d in rot}
             neu = {d: faelle for d, faelle in neu.items() if faelle}
             allein = selbstpruefung.allein_gruen(wurzel, stufen, sorted(neu), angepasst) if neu else []
             faelle = [_fall(d, f) for d in sorted(neu) if d not in allein for f in neu[d]]
@@ -3802,15 +3989,19 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
             teil = _nur_faelle(ausgabe, faelle)
             woran = _FLUECHTIG.sub("", _woran(teil))
             if len(runden) >= VORAB_RUNDEN or woran in runden:
-                offen.append((s, faelle, _woran(teil, VORAB_KERN)))
                 gesehen.update(faelle)
+                # Nennt der Auftrag die Datei, hält es hier nicht an: Dann passt bestand_pruefen den Fall an (Welle S134)
+                faelle = [f for f in faelle if not darf_aendern(a, f.split("::")[0])]
+                if faelle:
+                    offen.append((s, faelle, _woran(teil, VORAB_KERN)))
                 meiste = max(meiste, len(runden))
                 break
             runden.append(woran)
-            wo = "unter Schnittstelle" + " oder Aussehen" * bool(_AUSSEHEN.search(a["rumpf"]))  # S132 (Kit-BL-809)
             fehler = [VORAB.format(faelle=", ".join(faelle), kern=_rot_kern(teil),
-                                   gewollt=GEWOLLT.replace("unter Schnittstelle", wo),
-                                   quelle=_quelltext(wurzel, faelle, angepasst))]
+                                   gewollt=_gewollt_vorgabe(a["rumpf"]),
+                                   quelle=_quelltext(wurzel, faelle, angepasst))
+                      + (BIS_DAHIN.format(faelle=", ".join(f for f in faelle if f in nur_jetzt))
+                         if nur_jetzt & set(faelle) else "")]
             meldung = abschluss.wiederholung_menschen(anfrage_vorlage(a, wurzel, schnitt, texte[:i], s), texte[i],
                                                      fehler, MODELL)
             with openrouter.sitzung(url, wurzel) as sitzung:
@@ -3823,18 +4014,118 @@ def bestand_vorab(wurzel, a, url, notizen, schnitt, texte, fokus):
                 gesehen.update(gewollt)
             if text is not None:
                 texte[i] = _richten(a, wurzel, notizen, text, f"vorab-{s['nr']}", texte[:i] + texte[i + 1:])
+                nur_jetzt = None
             if wert:
                 (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+        i += not umgestellt
     if not offen:
         return 0, ""
-    teile = "; ".join(f"Stufe {s['nr']} ({s['titel']}): {', '.join(faelle)}" + (f" {STRICH} woran: {w}" if w else "")
-                      for s, faelle, w in offen)
+    teile = "; ".join(f"Stufe {s['nr']} ({s['titel']}): {_faelle_mit_grund(faelle, w)}" for s, faelle, w in offen)
     beispiel = offen[0][1][0].split("::")[0]
     nach = "einer Runde" if meiste == 1 else f"bis zu {meiste} Runden"
     return 7, (f"Die Vorlagen machen vorhandene Tests rot, die der Auftrag nicht nennt, auch nach {nach} je Stufe: "
                f"{teile}. Ändert eine Stufe dieses Verhalten mit Absicht, nennt der Auftrag die Testdatei (etwa: "
                f"Geänderte Datei: {beispiel}), und plan passt sie an. {GEAENDERT} Der Plan ist nicht committet: erst "
                f"werkbank.py verwerfen {a['plan']} (Kit-BL-496)")
+
+
+def _faelle_mit_grund(faelle, woran, hoechstens=6):
+    """Die roten Fälle mit ihrem Grund für einen Halt. Sind es viele, steht der Grund vorn: Im Feld nannte die Meldung
+    vierundzwanzig Namen, und woran es lag, sah niemand (Welle S134, Kit-BL-815)."""
+    grund = f"woran: {woran}" if woran else ""
+    if len(faelle) <= hoechstens:
+        return ", ".join(faelle) + (f" {STRICH} {grund}" if grund else "")
+    dateien = list(dict.fromkeys(f.split("::")[0] for f in faelle))
+    return (f"{len(faelle)} Fälle in {len(dateien)} Datei{'en' * (len(dateien) > 1)}" + (f", {grund}" if grund else "")
+            + f" {STRICH} {', '.join(faelle[:hoechstens])} und {len(faelle) - hoechstens} weitere")
+
+
+def _rot_bis(wurzel, stufen, tests, angepasst):
+    """Die roten Fälle (Datei::Name) der tests gegen die Vorlagen der stufen."""
+    gruen, ausgabe = selbstpruefung.tests_gruen(wurzel, stufen, sorted(tests), angepasst, ganz=True)
+    return set() if gruen else {_fall(d, f) for d, faelle in _rote_faelle(ausgabe).items() for f in faelle or [""]}
+
+
+def nur_bis_spaeter(wurzel, schnitt, texte, i, rot, angepasst):
+    """Welle S134 (Kit-BL-814): die Fälle aus rot (je Datei), die am Ende des Plans ohne jede Anpassung grün sind. Rot
+    macht sie dann nur, dass eine spätere Stufe noch fehlt. Nach der letzten Stufe gibt es keine."""
+    if not rot or i + 1 >= len(schnitt):
+        return set()
+    return ({_fall(d, f) for d in rot for f in rot[d] or [""]}
+            - _rot_bis(wurzel, _stufen(schnitt, texte), set(rot), angepasst))
+
+
+def _braucht(schnitt, texte, k, m):
+    """Ob die Stufe an der Stelle k erst nach der an der Stelle m stehen darf: Beide ändern dieselbe Datei (auch über
+    nachzug), oder der Code von k lädt eine, die m anlegt oder ändert. Ein Link auf eine Seite, die es schon gibt, zählt
+    nicht, ebenso wenig das Skript in einer Seite: Ob beide zusammenpassen, zeigen die Tests."""
+    vorne, hinten = schnitt[m], schnitt[k]
+    if {vorne["datei"], *vorne.get("mit", {})} & {hinten["datei"], *hinten.get("mit", {})}:
+        return True
+    code, name = _CODE.findall(texte[k])[0][2], re.escape(Path(vorne["datei"]).name)
+    if vorne["neu"] or not hinten["datei"].endswith((".html", ".css", ".php")):
+        return bool(re.search(rf"(?<![\w-]){name}\b", code) or vorne["datei"].endswith(".py") and re.search(
+            rf"(?m)^\s*(?:from|import)\s[^\n#]*\b{re.escape(Path(vorne['datei']).stem)}\b", code))
+    return hinten["datei"].endswith(".php") and bool(re.search(rf"\b(?:require|include)[^;\n]*(?<![\w-]){name}\b", code))
+
+
+def _mit_noetigen(schnitt, texte, i, j):
+    """Die Stellen, die zusammen vor i rücken, wenn j es tut: j und was es dazwischen braucht (_braucht), in ihrer
+    Folge; None, wenn es i selbst braucht."""
+    dabei = {j}
+    for k in range(j - 1, i - 1, -1):
+        if any(_braucht(schnitt, texte, m, k) for m in dabei):
+            dabei.add(k)
+    return None if i in dabei else sorted(dabei)
+
+
+def vorziehen(wurzel, a, schnitt, texte, i, nur_jetzt, angepasst, folgen):
+    """Welle S134 (Kit-BL-814): Eine Stufe macht alte Fälle rot (nur_jetzt), die am Ende des Plans von selbst grün sind:
+    Eine spätere gehört davor. Im Feld nahm Stufe 3 einen Knopf von der Seite, und erst Stufe 6 hörte auf, ihn zu suchen;
+    dazwischen startete die Seite nicht. Der Plan hielt zweimal an, und niemand sah, dass nur die Reihenfolge nicht
+    stimmte. Hier rückt die spätere Stufe vor, mit der die wenigsten Fälle vorläufig rot sind, samt den Stufen, die sie
+    braucht (_mit_noetigen); folgen trägt, was schon versucht ist, damit es endet. Ändert schnitt und texte an Ort und
+    Stelle; liefert, ob sie umgestellt sind."""
+    am_ende, wahl, grenze = _stufen(schnitt, texte), None, len(nur_jetzt)
+    dateien = {f.split("::")[0] for f in nur_jetzt}
+    for j in range(i + 1, len(schnitt)):
+        vorne = _mit_noetigen(schnitt, texte, i, j)
+        folge = [*range(i), *(vorne or ()), *(k for k in range(i, len(schnitt)) if k not in (vorne or ()))]
+        neu, neue_texte = [schnitt[k] for k in folge], [texte[k] for k in folge]
+        if vorne is None or tuple(s["datei"] for s in neu) in folgen:
+            continue
+        bis = i + len(vorne)
+        rot = nur_jetzt & _rot_bis(wurzel, _stufen(neu[:bis + 1], neue_texte), dateien, angepasst)
+        if len(rot) >= grenze:
+            continue
+        # Was vorgerückt ist, steht jetzt ohne die Stufen dazwischen da: Was ist dort vorläufig rot?
+        allein = _rot_bis(wurzel, _stufen(neu[:bis], neue_texte),
+                          dateien.union(*(bestand_tests(wurzel, a, schnitt, schnitt[k]["nr"]) for k in vorne)), angepasst)
+        if allein:
+            allein -= _rot_bis(wurzel, am_ende, {f.split("::")[0] for f in allein}, angepasst)
+        if len(rot | allein) < grenze:
+            wahl, grenze = folge, len(rot | allein)
+            if not grenze:
+                break
+    if wahl is None:
+        return False
+    vorne, davor = [schnitt[k]["datei"] for k in wahl[i:wahl.index(i)]], schnitt[i]["datei"]
+    print(f"werkbank: plan: {' und '.join(vorne)} vor {davor}: Sonst wären dazwischen alte Tests rot, die am Ende grün "
+          "sind (Kit-BL-814)", file=sys.stderr, flush=True)
+    a.setdefault("umgestellt", []).append((" und ".join(vorne), davor))
+    if "app_texte" in a:  # siehe app_nachsehen: je Stelle der Text
+        a["app_texte"] = {wahl.index(k): text for k, text in a["app_texte"].items()}
+    texte[:] = [texte[k] for k in wahl]
+    schnitt[:] = _neu_nummerieren([schnitt[k] for k in wahl])
+    folgen.add(tuple(s["datei"] for s in schnitt))
+    return True
+
+
+def umgestellt_annahme(paare):
+    """Die Annahme im Plan, wenn vorziehen Stufen umstellte."""
+    was = "; ".join(f"{vorne} vor {davor}" for vorne, davor in dict.fromkeys(paare))
+    return (f"- Die Stufen stehen in einer anderen Reihenfolge als im ersten Entwurf: {was}. Sonst wäre das Programm "
+            "dazwischen kaputt gewesen (Kit-BL-814).\n")
 
 
 def plan_text(a, schnitt, texte, fokus):
@@ -3846,8 +4137,10 @@ def plan_text(a, schnitt, texte, fokus):
     welche je Stufe (Welle S9a). Entfiel eine Stufe (a["entfallen"], ueberfluessige_zusammenlegen), sagt das eine
     Annahme (Welle S38, Kit-BL-474), ebenso je Fall eines alten Tests, den die Schnittstelle ändert (a["gewollt"],
     Welle S90, Kit-BL-634), und wie viele zum alten Aussehen entfielen (a["abgeloest"], auch unter bewusst: im Fokus;
-    Welle S132, Kit-BL-809)."""
-    k, n = a["kopf"], len(schnitt)
+    Welle S132, Kit-BL-809). Fällt etwas weg, steht die Stufe, die es löscht, am Ende (a["weg"], wegfall.planen; Welle
+    S134, Kit-BL-813)."""
+    fort = a["weg"] if (a.get("weg") or {}).get("weg") else None
+    k, n = a["kopf"], len(schnitt) + bool(fort)
     _m = re.search(r"Kaskade (\d+)", k["Plan"])
     kaskade = int(_m.group(1)) if _m else n
     teile = [f"# {k['Plan']}\n\n**Plan:** {k['Plan']}\n**Typ:** {k['Typ']}\n**Stufen:** 1\u2013{n}\n"
@@ -3861,24 +4154,33 @@ def plan_text(a, schnitt, texte, fokus):
         dazu += "".join(f"bestand: {ziel}\n" for ziel in s.get("bestand", ()))  # Welle S29 (Kit-BL-453)
         teile.append(f"## Stufe {s['nr']} {STRICH} {s['titel']}\n\n{text}\n\n**Verifikation:** die Abnahmetests.\n\n"
                      f"{ZAUN}bauauftrag\n{zaun}abnahme: {abnahme_pfad(kaskade, s['nr'])}\n{dazu}{ZAUN}\n\n")
+    if fort:
+        teile.append(wegfall.im_plan(fort, abnahme_pfad(kaskade, fort["nr"])))
     abgeloest = [f"bewusst: {abgeloest_satz(a['abgeloest'])}"] if a.get("abgeloest") else []  # Welle S132 (Kit-BL-809)
+    abgeloest += wegfall.bewusst(a)
     teile.append(f"---\n\n## Red-Team-Fokus {STRICH} welche bestehenden Verträge berührt das Neue?\n\n{ZAUN}fokus\n"
                  + "\n".join([*fokus, *abgeloest]) + f"\n{ZAUN}\n\n## Annahmen\n\n- Geschrieben von werkbank.py plan mit "
                  f"{_GESCHRIEBEN_VON.get('modell') or MODELL} aus "
                  f"{a['pfad']}; die Abnahmetests schreibt danach der Testschreiber mit demselben Modell.\n")
     teile.append(_wissen_annahme(a, schnitt))
+    if a.get("entwurf"):
+        teile.append(f"- Das Aussehen stand nicht im Auftrag, er nannte nur den Entwurf: Es kommt aus {a['entwurf']} "
+                     "(Kit-BL-816).\n")
     if a.get("wortlaut"):
         teile.append(wortlaut_annahme(a["wortlaut"]))
     if a.get("fokus_grund"):
         teile.append(fokus_annahme(a["fokus_grund"]))
     if any(s.get("mit") for s in schnitt):
         teile.append(nachzug_annahme(schnitt))
+    if a.get("umgestellt"):
+        teile.append(umgestellt_annahme(a["umgestellt"]))
     if a.get("entfallen"):
         teile.append(entfallen_annahme(a["entfallen"], a.get("ungesehen")))
     if a.get("gewollt"):
         teile.append(gewollt_annahme(a["gewollt"]))
     if a.get("abgeloest"):
         teile.append(f"- {abgeloest_satz(a['abgeloest'])} (Kit-BL-809).\n")
+    teile.append(wegfall.annahmen(a))
     if a.get("angeglichen"):
         teile.append(aufrufe.annahme(a["angeglichen"]))
     if a.get("app_vorab"):
@@ -4043,15 +4345,20 @@ def _rot_kern(ausgabe):
     Anfang, ohne sie die letzten acht Zeilen; mit „ | “ verbunden, höchstens die letzten ROT_ZEICHEN Zeichen."""
     zeilen = [z.strip() for z in ausgabe.strip().split("\n") if z.strip()]
     kern = [z for z in zeilen if z.startswith(("FAILED", "ERROR", "E "))] or zeilen[-8:]
-    return " | ".join(kern)[-ROT_ZEICHEN:]
+    kurz, gruende = " | ".join(kern)[-ROT_ZEICHEN:], _woran(ausgabe, VORAB_KERN)
+    if not gruende or " | E " in f" | {kurz}":
+        return kurz
+    # Welle S134 (Kit-BL-815): Bei vielen roten Fällen stehen am Ende nur ihre Namen; der Grund geht vor
+    return " | ".join([gruende, *(z for z in kern if not z.startswith("E "))])[:ROT_ZEICHEN]
 
 
 def _woran(ausgabe, zeichen=ROT_ZEICHEN):
     """Woran Tests rot sind (Welle S47, Kit-BL-497): die Zeilen mit E am Anfang aus einer Ausgabe von pytest
     (--tb=short), je ohne doppelte Leerzeichen, mit „ | “ verbunden, höchstens die letzten zeichen Zeichen; ohne
     solche Zeilen leer. Die Zeile FAILED kürzt pytest auf die Breite des Terminals („ - ...“): Im Feld stand im Halt
-    nur der Name des Tests, und der Berater baute den Fall zehn Minuten lang von Hand nach."""
-    kern = [" ".join(z.split()) for z in ausgabe.split("\n") if z.strip().startswith("E ")]
+    nur der Name des Tests, und der Berater baute den Fall zehn Minuten lang von Hand nach. Jeder Grund steht einmal da,
+    auch wenn dreißig Fälle ihn teilen (Welle S134, Kit-BL-815)."""
+    kern = dict.fromkeys(" ".join(z.split()) for z in ausgabe.split("\n") if z.strip().startswith("E "))
     return " | ".join(z for z in kern if z != "E")[-zeichen:]
 
 
@@ -4103,7 +4410,9 @@ def stand_vor(wurzel, schnitt, texte, nr):
         if Path(datei).suffix in {e for ganze in wege.GANZE.values() for e in ganze}:  # Welle S75b: als Ganzes
             setzen = selbstpruefung._ganz
         try:
-            stand[datei] = setzen(alt or "", zaeune[0][2], s["neu"])
+            stand[datei] = selbstpruefung.ohne_tote_importe(
+                datei, alt or "", setzen(alt or "", zaeune[0][2], s["neu"]),
+                lambda pfad: stand[pfad] if pfad in stand else selbstpruefung.leser(wurzel)(pfad))
         except (selbstpruefung.EinsetzenFalsch, bashteile.TeilFalsch, jsteile.TeilFalsch, phpteile.TeilFalsch,
                 dartteile.TeilFalsch, pwshteile.TeilFalsch):
             continue
@@ -4412,7 +4721,7 @@ def unberuehrter_code(wurzel, schnitt, sprache=PY):
     Produktivordner ihr Code ohne die Funktionen, die eine Stufe in ihr ändert; eine Datei, die eine Stufe ohne
     funktion: ändert, fällt ganz weg, eine neue gibt es noch nicht. Liste der Texte, leer ohne Produktivordner."""
     wurzel = Path(wurzel)
-    ersetzt, ganz = {}, set()
+    ersetzt, ganz = {}, set(getattr(schnitt, "weg", ()))  # was wegfällt, zählt nicht (Welle S134, Kit-BL-813)
     for s in schnitt:
         for d in _datei_liste(s):  # Welle S87 (Kit-BL-608): bis dahin Zeichen für Zeichen
             if s.get("funktionen"):
@@ -4624,9 +4933,11 @@ def _lauf(wurzel, a, url, notizen, stand):
     schnitt, sobald der Schnitt in Form ist, texte (dieselbe Liste, die sich an Ort und Stelle ändert) und fehlt,
     sobald der Wortlaut-Abgleich lief. Den ersten Test einer Stufe schreibt der Testschreiber mit dem Satz aus
     ablauf_hinweis unter === DER STARTBLOCK === (Welle S13a). Liefert (Exit-Code, Meldung). Seit Welle S96 läuft es
-    in einem Betrieb mit mehreren Plätzen, wenn die Karte sie hat (_schritte)."""
+    in einem Betrieb mit mehreren Plätzen, wenn die Karte sie hat (_schritte). Lässt der Auftrag nur etwas wegfallen,
+    hat der Schnitt keine Stufe für das Modell, und den Plan schreibt das Kit (wegfall.nur; Welle S134, Kit-BL-813)."""
     with zugleich.betrieb(url) as betrieb:
-        return _schritte(wurzel, a, url, notizen, stand, betrieb)
+        return (_schritte(wurzel, a, url, notizen, stand, betrieb)
+                or wegfall.nur(wurzel, a, url, notizen, stand["schnitt"]))
 
 
 def _umriss(muster, sprache, stand):
@@ -4736,11 +5047,14 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
     """Die Schritte von _lauf. Mit betrieb (Welle S96) schreibt das Modell die Tests aller Stufen im Voraus, während das
     Kit die App bedient und Tests fährt, und nach dem Fokus fragt der Lauf erst, wenn der Plan hält (Kit-BL-693)."""
     sprache = a.get("sprache", PY)
+    weg = wegfall.aus_auftrag(a["text"], wurzel)  # Welle S134 (Kit-BL-813)
+    weg = {"weg": weg} if weg else {}
     schon_rot = bestand_vorher(wurzel, sprache)  # Welle S98 (Kit-BL-698)
     with openrouter.sitzung(url, wurzel) as sitzung:
         sitzung.modell(MODELL)
         schnitt, fehler = fragen(url, anfrage_schnitt(a, wurzel),
-                                 lambda t: schnitt_lesen(t, wurzel, *_s(sprache)), notizen, f"{a['plan']}#schnitt")
+                                 lambda t: schnitt_lesen(t, wurzel, *_s(sprache), **weg), notizen,
+                                 f"{a['plan']}#schnitt")
         if schnitt is None:
             return 6, f"Schnitt nach {VERSUCHE} Versuchen nicht in Form: {'; '.join(fehler)}"
         rot = schon_rot()
@@ -4748,6 +5062,8 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
             return 7, rot
         _schnitt_richten(a, wurzel, notizen, schnitt)  # Welle S87 (Kit-BL-612)
         stand["schnitt"], texte = schnitt, stand["texte"]
+        if not schnitt:
+            return None  # siehe _lauf
         for s in schnitt:
             sp = _fuer(sprache, s)  # Welle S75b: eine Seite oder ein Stil mit ihrem Zaun
             text, fehler = fragen(url, anfrage_vorlage(a, wurzel, schnitt, texte, s),
@@ -4829,14 +5145,20 @@ def _schritte(wurzel, a, url, notizen, stand, betrieb):
     halt = ueberfluessig_halt(wurzel, a, schnitt, texte)
     if halt:
         return halt
+    loescht = [satz] if (satz := wegfall.planen(wurzel, a, url, notizen, schnitt, texte)) else []  # Kit-BL-813
+    loescht += [f"{wegfall.ausgelassen_satz(a['ausgelassen'], True)} (Kit-BL-820)"] if a.get("ausgelassen") else []
+    if loescht:
+        (wurzel / a["plan"]).write_text(plan_text(a, schnitt, texte, fokus), encoding="utf-8", newline="\n")
+    zahl = len(schnitt) + bool((a.get("weg") or {}).get("weg"))
     if entfallen:
-        weg = ", ".join(map(str, sorted(entfallen)))
-        return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, jede Stufe gegen ihre Tests grün; Stufe "
-                   f"{weg} entfiel, ihre Tests waren nach der Stufe davor schon grün und prüfen jetzt sie "
+        entfiel = ", ".join(map(str, sorted(entfallen)))
+        return 0, (f"Plan geschrieben: {a['plan']}, {zahl} Stufen, jede Stufe gegen ihre Tests grün; Stufe "
+                   f"{entfiel} entfiel, ihre Tests waren nach der Stufe davor schon grün und prüfen jetzt sie "
                    f"(Kit-BL-448).{' ' * bool(a.get('ungesehen'))}{ungesehen_satz(a.get('ungesehen'))}"
-                   f"\nNächster Schritt: architekt aushaertung {a['plan']}")
-    dazu = "".join(f" {satz}." for satz in saetze)
-    return 0, (f"Plan geschrieben: {a['plan']}, {len(schnitt)} Stufen, je ein Abnahmetest, jede Stufe gegen ihren "
+                   + "".join(f" {satz}." for satz in loescht)
+                   + f"\nNächster Schritt: architekt aushaertung {a['plan']}")
+    dazu = "".join(f" {satz}." for satz in [*saetze, *loescht])
+    return 0, (f"Plan geschrieben: {a['plan']}, {zahl} Stufen, je ein Abnahmetest, jede Stufe gegen ihren "
                f"Test grün.{dazu}\nNächster Schritt: architekt aushaertung {a['plan']}")
 
 
@@ -4859,6 +5181,9 @@ def lauf(wurzel, auftrag):
     Am Ende steht der Lauf als eine Zeile im Protokoll, Quelle der Plan (_ende, Welle S25, Kit-BL-445)."""
     wurzel = Path(wurzel)
     a = auftrag_lesen(wurzel, auftrag)
+    if a.get("entwurf"):
+        print(f"werkbank: plan: Das Aussehen kommt aus {a['entwurf']}, der Auftrag nennt den Entwurf nur (Kit-BL-816)",
+              file=sys.stderr, flush=True)
     a["sprache"] = sprache_von(wurzel)  # Welle S8b1: python oder bash, aus werkbank.toml
     a["rumpf"], a["angeglichen"] = aufrufe.angleichen(wurzel, a["sprache"], a["rumpf"])  # Welle S106 (Kit-BL-732)
     a["text"], _ = aufrufe.angleichen(wurzel, a["sprache"], a["text"])

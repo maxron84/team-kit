@@ -11,6 +11,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Added
 
+- **Was wegfällt, löscht das local kit selbst** (`BL-813`, `BL-820`; Skizze H, Welle S134): Bisher konnte ein Plan
+  Dateien nur anlegen und ändern. Sollte eine ganz weg, schrieb das Modell einen Kommentar hinein, und jeder alte Test
+  dazu blieb. Jetzt bekommt der Plan am Ende eine Stufe, die das Kit ohne Modell baut: Sie löscht die Dateien und die
+  alten Tests, die nur sie prüften. Braucht noch jemand eine davon, bleibt sie liegen, und der Plan sagt es. Auch ein
+  alter Testfall zu einem Knopf, den es nirgends mehr gibt, darf entfallen; der Plan nennt jeden.
 - **Vor einer neuen Website zeigt dir das local kit drei Entwürfe** (`BL-801`; Skizze H, Welle S132): Der Berater holt
   dafür einen Spezialisten dazu, ein Modell, das Seiten zeichnen kann. Nach rund drei Minuten siehst du die Bilder im
   Browser und nennst ihm eine Nummer, auch mit einem Wunsch dazu, etwa „die 3, aber das Blau ruhiger“. Das Hausmodell
@@ -2100,6 +2105,36 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Fixed
 
+- **Ein Plan scheitert nicht mehr an der Reihenfolge seiner Stufen** (`BL-814`, `BL-815`; Skizze H, Welle S134). Nahm
+  eine Stufe einen Knopf von der Seite, und erst eine spätere hörte auf, ihn zu suchen, startete die Seite dazwischen
+  nicht. Der Plan hielt zweimal an und nannte vierundzwanzig rote Tests, aber nicht den Grund. Jetzt probiert das Kit
+  aus, welche Stufe vorher kommen muss, und stellt sie um, ohne das Modell zu fragen. Hält doch einmal ein Plan an, steht
+  der Grund vorn.
+- **Das Aussehen, das du gewählt hast, kommt auch an** (`BL-816`; Skizze H, Welle S134): Nannte der Berater deinen Entwurf
+  im Auftrag nur beim Namen, kannte der Plan keine einzige Farbe daraus. Jetzt holt das Kit sie sich selbst.
+- **Ein Plan aus einem roten Lauf wird nicht gebaut** (`BL-817`; Skizze H, Welle S134), auch wenn der Berater ihn schon
+  committet hat: Das Kit erkennt ihn und sagt, wie es weitergeht.
+- **Alle deine Wünsche erreichen das Zeichenmodell** (`BL-818`; Skizze H, Welle S134). Schrieb der Berater sie als Liste
+  untereinander, ging jeder verloren.
+- **Kein Fix mehr für etwas, das niemand auslösen kann** (`BL-822`; Skizze H, Welle S134): Meldet die Prüfung nach dem Bau
+  einen Fehler, fragt das Kit noch einmal nach, ob ihn jemand am Programm merken kann. Ausgerechnet beim Start einer Seite
+  blieb das aus. Das kostete sechs Minuten und brachte Code, den keiner braucht.
+- **Nach einem Update des Kits plant der Berater gleich neu** (`BL-826`; Skizze H, Welle S134). Bisher zerlegte er zuerst
+  den Plan, der mit dem alten Kit gescheitert war, und du wartetest nach deinem „Hallo“ fast sieben Minuten.
+- **Ein guter Plan landet nicht mehr im Papierkorb** (`BL-827`; Skizze H, Welle S134): War der Bau eines früheren Plans
+  derselben Kaskade gescheitert, hielt das Kit auch den neuen für veraltet. Der Berater verwarf ihn und plante von vorn.
+- **Die Schritte zum Ausprobieren versprechen keine Farbe mehr, die es auf der Seite nicht gibt** (`BL-828`; Skizze H,
+  Welle S134). Im Leitfaden stand „Orange für die kleinen Icons“, und die waren mit dir längst abgewählt.
+- **Fällt etwas weg, hält der Rest davon nicht mehr auf** (`BL-829`, `BL-830`; Skizze H, Welle S134): Einen `import`, den
+  danach niemand mehr braucht, nimmt das Kit selbst mit, und einen alten Test, der dem Auftrag widerspricht, passt es auch
+  dann an, wenn das Modell den Satz dazu zuerst falsch abschreibt.
+- **Eine leere Datei hält den Bau nicht mehr auf** (`BL-831`; Skizze H, Welle S134). In Python ist die `__init__.py` oft
+  leer; sollte eine Stufe dort etwas eintragen, lehnte das Kit jede Antwort des Modells ab.
+- **Was ein Test so verlangt, meldet die Prüfung nicht mehr als Fehler** (`BL-832`; Skizze H, Welle S134): Der Plan
+  beschrieb eine Ausgabe ungenau, und Harry hielt die richtige für falsch. Frank scheiterte fünfmal am alten Test, und
+  zuletzt hätte dich der Berater gefragt, ob das Kit ihn ändern soll. Jetzt sieht die Gegenprobe, was die Tests verlangen.
+- **Dein Leitfaden bricht nicht mitten im Satz ab, und seine Umlaute sind da** (`BL-833`; Skizze H, Welle S134). In einer
+  Probe stand darin „Der Server laeuft“.
 - **Der Berater denkt nicht mehr minutenlang im Kreis** (`BL-811`; Skizze H, Welle S133). Manchmal verrannte sich das
   Modell beim Denken und hörte erst auf, als sein Fenster voll war; nach fünf bis neun Minuten kam eine leere Antwort.
   Jetzt zählt das Kit mit, bricht nach gut zwei Minuten ab und fragt gleich noch einmal, mit weniger Denken. Du merkst

@@ -1569,3 +1569,9 @@ Farben verlangten (`BL-809`). Dazu zwei Lücken in den Karten für den Browser (
 **S133 am 2027-01-01**, auf der Linux-Maschine: Der Berater denkt nicht mehr minutenlang im Kreis (`BL-811`). In der Probe
 für das Update eines Feldprojekts dachte er zweimal acht Minuten lang und antwortete leer; jetzt zählt das Kit mit, bricht
 nach gut zwei Minuten ab und fragt gleich noch einmal, mit weniger Denken.
+
+**S134 am 2027-01-02**, auf der Linux-Maschine: Ein Plan darf etwas wegfallen lassen (`BL-813`, `BL-820`). In einem
+Feldprojekt ließ sich ein neues Aussehen zweimal nicht planen: Der Knopf für hell und dunkel ging von der Seite, bevor das
+Skript aufhörte, ihn zu suchen. Jetzt stellt das Kit die Stufen selbst um (`BL-814`), löscht am Ende, was wegfällt, und
+nennt bei einem Halt den Grund (`BL-815`). Das gewählte Aussehen kommt im Plan an, auch wenn der Auftrag den Entwurf nur
+nennt (`BL-816`), und ein roter Plan wird nicht mehr gebaut (`BL-817`).

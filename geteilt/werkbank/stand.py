@@ -29,6 +29,10 @@ Entwurf gesichert (das tut er nur, wenn er nicht grün endet), sagt `stand`: nie
 (`werkbank.py verwerfen <plan>`). Im Feld stand dort „Plan committen; dann aushaertung“, und der Plan trug eine Stufe,
 die eine Testdatei aus dem Startblock anlegt. Verlangt der Auftrag eine neue Testdatei, sagt `stand` auch das.
 
+Seit Welle S134 (Kit-BL-817) gilt das auch für einen Plan, der schon committet ist, solange keine Stufe gebaut ist:
+In `Feld Q` committete der Berater einen, dessen Lauf rot endete, und danach sah niemand mehr, dass er es war. Auch
+aushaertung nimmt so einen nicht an.
+
 Welle S27 (Kit-BL-447, BL-449, BL-450), aus Kaskade 2 im Feld: Steht in `.budget-ledger` eine Zeile uncommittet, sagt
 der nächste Schritt, sie mit zu committen (die Startprüfung der Sequenz hielt daran mit Exit 3). Lehnte bau die
 letzte offene Stufe ab, weil ihre Abnahmetests ohne Änderung grün sind, geht der Schritt zum Closeout statt zu einem
@@ -876,6 +880,14 @@ def domaene(wurzel):
     return "<domaene>"
 
 
+def _neu_geplant(d, plan):
+    """Welle S134 (Kit-BL-827): Ob der Eintrag d sagt, dass der Architekt plan neu schrieb; das tut er erst, wenn der alte
+    weg ist. Was im Protokoll davor über Stufen mit diesem Namen steht, galt dem alten. In der Probe für ein Feldprojekt
+    warf der Berater einen guten Plan weg: Am Morgen war der Bau des vorigen an einem alten Test gescheitert."""
+    return d.get("art") == "plan" and (d.get("quelle") == f"{plan}#schnitt"
+                                       or d.get("quelle") == plan and d.get("ergebnis") == "ok")
+
+
 def bau_abgelehnt(wurzel, plan):
     """Die Stufe von plan, deren letzter Bau laut Protokoll abgelehnt wurde, weil ihre Abnahmetests ohne Änderung grün
     sind (bau: „Abnahmetests ohne Änderung grün“); sonst None (Welle S27, Kit-BL-449). Zählt nur der letzte Eintrag
@@ -892,6 +904,8 @@ def bau_abgelehnt(wurzel, plan):
         except ValueError:
             continue
         quelle = str(d.get("quelle") or "") if isinstance(d, dict) else ""
+        if quelle and _neu_geplant(d, plan):
+            letzte = {}
         m = re.fullmatch(re.escape(plan) + r"#stufe-(\d+)", quelle)
         if m and d.get("art") == "bau":
             letzte[int(m.group(1))] = (d.get("ergebnis"), str(d.get("grund") or ""))
@@ -917,6 +931,8 @@ def bestand_rot(wurzel, plan, stufe):
             continue
         if isinstance(d, dict) and d.get("art") == "bau" and d.get("quelle") == f"{plan}#stufe-{stufe}":
             letzter = d
+        elif isinstance(d, dict) and _neu_geplant(d, plan):
+            letzter = None
     grund = str((letzter or {}).get("grund") or "")
     # Seit Welle S98 fährt bau die ganze Suite und sagt es anders; bis S127 (Kit-BL-793) las stand das nicht
     if (letzter or {}).get("ergebnis") != "fehler" or not re.search(
@@ -1068,7 +1084,7 @@ def stand(wurzel):
     alt_satz = planer.legacy_meldung(wurzel, pfade["auftrag"]) if da["auftrag"] and not da["plan"] else ""
     if alt_satz:  # Welle S121 (Kit-BL-771)
         print(alt_satz)
-    rot = roter_plan(wurzel, plan) if lose else ""
+    rot = roter_plan(wurzel, plan) if da["plan"] and not gebaut else ""
     # Welle S44 (Kit-BL-488, Kit-BL-489): vor dem Bau, solange keine Stufe gebaut ist
     vor_dem_bau = da["auftrag"] and not gebaut and not da["fragen"] and not da["doc"]
     neues = (nichts_neues(wurzel, plan, _angelegt_um(wurzel, pfade["auftrag"])) if vor_dem_bau
@@ -1105,7 +1121,9 @@ def stand(wurzel):
     ledger = bool(_git(wurzel, "status", "--short", "--", ".budget-ledger"))
     if rot:
         print(f"Der Plan ist nicht committet und stammt aus einem Lauf, der nicht grün endete (Entwurf {rot}): nie "
-              "committen, verwerfen (Kit-BL-445).")
+              "committen, verwerfen (Kit-BL-445)." if lose else
+              f"Der Plan ist committet, stammt aber aus einem Lauf, der nicht grün endete (Entwurf {rot}): So baut ihn "
+              "niemand zu Ende; verwerfen (Kit-BL-817).")
     _wert, hinweis = abschluss.kit_vorbelegung(wurzel)
     if hinweis:
         print(f"Kit-Stand: {hinweis.strip()}")
@@ -1156,8 +1174,15 @@ def stand(wurzel):
         schritt = ("Schritt 1: die behobenen Funde auf überholt setzen (werkbank.py doppel HM-<n> --setzen) und den "
                    "Auftrag mit dem Menschen neu schneiden, auf das, was noch fehlt; committen, erst dann architekt "
                    "plan.")
+    elif rot and update and not test_satz:
+        # Welle S134 (Kit-BL-826): In der Probe zerlegte der Berater auf „Hallo“ hin sieben Minuten lang den alten Plan und
+        # schrieb den Auftrag um; mit dem neuen Kit gab es die Ursache nicht mehr
+        schritt = (f"Schritt 2: den Plan verwerfen (werkbank.py verwerfen {plan}) und mit demselben Auftrag neu planen. Den "
+                   "alten Entwurf liest du nicht, und die Ursache suchst du nicht: Der Halt lief mit dem alten Kit, und der "
+                   "neue Lauf zeigt, ob es sie noch gibt. Das sagst du dem Menschen in einem Satz; dann der Mensch: "
+                   f"architekt plan {pfade['auftrag']} (Kit-BL-826).")
     elif test_satz or rot:
-        weg = f"den Plan verwerfen (werkbank.py verwerfen {plan}), " if lose else ""
+        weg = f"den Plan verwerfen (werkbank.py verwerfen {plan}), " if lose or rot else ""
         schritt = (f"Schritt 1: {weg}den Auftrag ohne die Testdatei neu schreiben, das Verhalten bleibt stehen, und "
                    f"committen; dann der Mensch: architekt plan {pfade['auftrag']}." if test_satz else
                    f"Schritt 2: {weg}die Ursache aus dem Entwurf dem Menschen in einem Satz sagen; liegt sie im "

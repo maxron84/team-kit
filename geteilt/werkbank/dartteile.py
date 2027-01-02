@@ -575,6 +575,44 @@ def einsetzen(text, code, neu):
     return _text(datei)
 
 
+def _bringt(teil, lies):
+    """Welche Namen ein import mitbringt: hinter as und show, sonst die der Datei des Projekts (lies(uri) gibt ihren
+    Text oder None). Leer, wo das Kit es nicht sieht: bei einem Paket, und wenn die Datei etwas ohne Namen mitbringt."""
+    adressen = _adressen("\n".join(teil.zeilen))
+    rest = _REST.fullmatch(adressen[0]["rest"]) if len(adressen) == 1 and adressen[0]["art"] == "import" else None
+    if rest is None:
+        return set()
+    genannt = set(re.findall(_N, rest["namen"] or ""))
+    if rest["als"] or rest["art"] == "show":
+        return {rest["als"]} if rest["als"] else genannt
+    text = None if ":" in adressen[0]["uri"] else lies(adressen[0]["uri"])
+    try:
+        if text is None or re.search(r"(?m)^\s*(?:extension|typedef|export|part)\b", _lex(text.replace("\r\n", "\n"))[0]):
+            return set()
+        return {n for n in namen(text) if not n.startswith("_")} - genannt
+    except TeilFalsch:
+        return set()
+
+
+def ohne_tote_importe(vorher, nachher, lies):
+    """Welle S134 (Kit-BL-829): nachher ohne jeden import, dessen Namen (_bringt) der Code vorher nutzte und jetzt nicht
+    mehr, wie teile.ohne_tote_importe; dart analyze lehnte ihn sonst ab (unused_import)."""
+    try:
+        alt, neu = teile(vorher), teile(nachher)
+        davor, danach = ({*re.findall(_N, _lex("\n".join(z for t in liste if t.art != "import" for z in t.zeilen))[2])}
+                         for liste in (alt, neu))
+    except TeilFalsch:
+        return nachher
+    bleiben = []
+    for t in neu:
+        if t.art == "import" and (bringt := _bringt(t, lies)) & davor and not bringt & danach:
+            if not any(x.art == "import" for x in bleiben) and (oben := [z for z in t.zeilen if z.startswith("//")]):
+                bleiben.append(Teil("kommentar", None, oben))  # der Kommentar über dem ersten import gilt der Datei
+        elif t.art != "leer" or not bleiben or bleiben[-1].art != "leer":
+            bleiben.append(t)
+    return _text(bleiben) if sum(t.art == "import" for t in bleiben) < sum(t.art == "import" for t in neu) else nachher
+
+
 def _rest(text, namen_, mitnehmen=frozenset()):
     """Die Zeilen der Datei ohne die Teile mit diesen Namen, ohne import und ohne Leerzeilen, wie jsteile._rest
     (mitnehmen gibt es nur in bashteile); None, wenn sie sich nicht zerlegen lässt."""

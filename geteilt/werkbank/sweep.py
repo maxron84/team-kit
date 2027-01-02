@@ -28,6 +28,7 @@ import kitpfade
 import projektregeln
 import protokoll
 import teile
+import testanpassung
 import wege
 import zugleich
 
@@ -301,6 +302,19 @@ FUER_ALLE = "Und ohne eine Datei zu nennen, es gilt also für das ganze Programm
 # an der Hauptseite einer App: Niemand könne ihn auslösen. Den Start, eine Seite, einen Befehl ruft aber der Mensch auf.
 OHNE_RUFER = ("=== WER DIESE DATEIEN BENUTZT ===\nKeine andere Datei des Programms nennt sie. Ist darunter der Start "
               "des Programms, eine Seite oder ein Befehl, ruft der Mensch sie selbst auf und merkt, was sie tut.")
+# Welle S134 (Kit-BL-822): An einer Startdatei, zu der der Auftrag nichts sagt, verwarf die Gegenprobe beim Messen einen
+# echten Fund in sechs von sechs Läufen, ein Menü, das nie wieder zuging: Der Auftrag verlange das nicht
+SCHWEIGT = ("(nichts zu diesen Dateien. Das spricht nicht gegen den Fund: Dann gilt, was die Kommentare im Code "
+            "zusagen, und immer, dass fremder Text nie als Code läuft, auch nicht im Browser. Verwirf ihn nur, wenn "
+            "ihn niemand am Programm auslösen oder merken kann.)")
+# Welle S134 (Kit-BL-832): In einer Probe beschrieb der Plan die Ausgabe eines Skripts ungenau, Harry nahm das als Zusage
+# und meldete die richtige Ausgabe als Fehler. Zwei Tests verlangten sie genau so, aber die Gegenprobe kannte sie nicht.
+# Frank scheiterte fünfmal an ihnen, und der Mensch hätte gehört: A (empfohlen), das Kit ändert den Test
+TESTS_DAZU = ("=== WAS TESTS DAZU VERLANGEN ===\nDiese Tests gab es schon vor dem Fund. Sie sind grün, und ein Fix darf "
+              "keinen davon rot machen. Verlangt einer genau das, was der Fund einen Fehler nennt, ist es so vereinbart: "
+              "Dann gilt der Fund nicht, außer ein Satz des Auftrags verlangt es ausdrücklich anders. Prüft keiner den "
+              "Fall, sagen sie nichts über den Fund.\n")
+TESTS_DAZU_ZEICHEN = 4000
 # Welle S91 (Kit-BL-638): In Kaskade 4 in `Feld N` verlangte Harry eine Nummer als Text auf der Seite, die der Auftrag
 # nur an die Adresse eines Links hängt; die Zeile naht: im Plan hatte die Adresse weggelassen. Die Gegenprobe ließ den
 # Fund zwei von vier Mal durch, und Frank baute die Nummer ein. Beim Messen verwarf sie dafür einen echten Fund in jedem
@@ -366,7 +380,9 @@ _GILT = re.compile(r"^[*_`\s]*GILT( NICHT)?[*_`]*\s*:(?:[*_`]+(?=\s))?\s*(\S.*)$
 
 def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
     """Die Anfrage GEGENPROBE zu einem Fund (meldung: sein Text), oder leer, wenn niemand die Dateien benutzt, sie
-    selbst nichts rufen und der Plan keinen Punkt der Schnittstelle zu ihnen trägt: Dann sah die Rolle schon alles."""
+    selbst nichts rufen und es keinen Plan gibt: Dann sah die Rolle schon alles. Bis Welle S134 blieb sie auch mit Plan
+    leer, wenn er keinen Punkt der Schnittstelle zu ihnen trug; so kam jeder Fund an einer Startdatei durch, auch einer,
+    den niemand auslösen kann (Kit-BL-822)."""
     import zusagen  # spät: zusagen lädt frank wie dieses Modul
     aufrufer = rufer(wurzel, inhalte)
     pfade = [*inhalte, *re.findall(r"^--- (\S+) ---$", aufrufer, re.MULTILINE)]
@@ -375,15 +391,17 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
         punkte_, ganz = zusagen._punkte(wurzel, plan, [], pfade), zusagen.im_ganzen(wurzel, plan)
     except (OSError, UnicodeDecodeError):
         punkte_, ganz = [], ""
-    if not aufrufer and not punkte_ and not gerufene:
+    allein = not aufrufer and not punkte_ and not gerufene
+    if allein and not ganz:
         return ""
     sprache = _sprache(list(inhalte))
-    auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or "(nichts zu diesen Dateien)"
+    auftrag = "\n".join(punkte_)[:GEGENPROBE_ZEICHEN] or (SCHWEIGT if allein else "(nichts zu diesen Dateien)")
     if ganz or punkte_:  # Welle S115 (Kit-BL-741): der Plan ist da
         fuer_alle = zusagen.ohne_datei(wurzel, plan, GEGENPROBE_ZEICHEN - len(auftrag))
         auftrag += f"\n\n{FUER_ALLE}\n" + "\n".join(fuer_alle) if fuer_alle else ""
     fakten = SPRACHFAKTEN.get(sprache.name)  # Welle S91 (Kit-BL-638)
     erste = erste_kaskade(wurzel, plan)
+    tests = testanpassung.zum_fund(wurzel, meldung, TESTS_DAZU_ZEICHEN)
     return "\n\n".join([
         GEGENPROBE.format(projekt=f"einem {sprache.projekt}-Projekt"),
         *([f"=== SO VERHÄLT SICH {sprache.projekt.upper()} ===\n" + "\n".join(f"- {f}" for f in fakten)]
@@ -397,7 +415,8 @@ def anfrage_gegenprobe(wurzel, plan, meldung, inhalte):
         aufrufer.strip("\n") or OHNE_RUFER,
         *([gerufene.strip("\n")] if gerufene else []),
         # Welle S92 (Kit-BL-650): „bleiben nach dem Neustart“ steht oft nur in diesem einen Satz
-        "=== WAS DER AUFTRAG DAZU SAGT ===\n" + (f"Im Ganzen: {ganz}\n\n" if ganz else "") + auftrag]) + "\n"
+        "=== WAS DER AUFTRAG DAZU SAGT ===\n" + (f"Im Ganzen: {ganz}\n\n" if ganz else "") + auftrag,
+        *([TESTS_DAZU + bauauftrag.umzaeunen(tests, "python").rstrip("\n")] if tests else [])]) + "\n"
 
 
 def gegenprobe_lesen(text):

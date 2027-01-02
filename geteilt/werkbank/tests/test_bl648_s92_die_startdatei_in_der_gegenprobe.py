@@ -54,3 +54,18 @@ def test_der_satz_sagt_beides():
     assert kopf == "=== WER DIESE DATEIEN BENUTZT ==="
     assert satz.startswith("Keine andere Datei des Programms nennt sie. ")
     assert "Ist darunter der Start des Programms, eine Seite oder ein Befehl, ruft der Mensch sie selbst auf" in satz
+
+
+def test_auch_wenn_der_plan_die_startdatei_nicht_nennt(projekt):
+    """Welle S134 (Kit-BL-822): Harry verlangte, dass eine Funktion der Startdatei auch ohne ihren Knopf läuft. So ruft
+    sie niemand, aber die Gegenprobe blieb aus: Keine andere Datei nennt den Start, und der Plan nannte ihn auch nicht."""
+    code = 'export function menue(knopf) {\n  knopf.hidden = true;\n}\nmenue(document.querySelector("#menue"));\n'
+    wurzel = projekt("js", {"src/main.js": code})
+    (wurzel / PLAN).write_text("# Kaskade 1 — A\n\n**Auftrag:** Eine Seite mit Menü.\n\n## Schnittstelle\n\n- Ein Knopf.\n",
+                               encoding="utf-8")
+    text = sweep.anfrage_gegenprobe(wurzel, PLAN, "### menue: wirft ohne Knopf", {"src/main.js": code})
+    assert sweep.OHNE_RUFER in text and f"Im Ganzen: Eine Seite mit Menü.\n\n{sweep.SCHWEIGT}" in text
+    assert "Das spricht nicht gegen den Fund" in sweep.SCHWEIGT, "sonst verwarf sie ein Menü, das nie wieder zugeht"
+    assert "Dass sich eine Funktion für sich allein anders verhalten könnte, reicht nicht." in text
+    # Ohne Plan sah die Rolle schon alles, was es gibt: Dann fragt niemand noch einmal
+    assert sweep.anfrage_gegenprobe(wurzel, "plans/fehlt.md", "### menue: wirft ohne Knopf", {"src/main.js": code}) == ""

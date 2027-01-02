@@ -34,7 +34,11 @@ class Modell:
     def __init__(self, dauer=0.0):
         self.fragen, self.zugleich, self.offen, self.dauer, self.treffen = [], 0, 0, dauer, 0
         self.sperre, self.anders, self.fokus_da = threading.Lock(), {}, threading.Event()
-        self.laenger, self.gewichen = {}, 0
+        self.gewichen = 0
+
+    def haelt(self, frage):
+        """Ob diese Frage noch nicht antworten soll, höchstens 20 Sekunden lang (Voll)."""
+        return False
 
     def geduld(self, frage):
         """Höchstens so viele Sekunden wartet eine Frage auf die anderen (Kit-BL-745): In plan kommen die drei Tests
@@ -68,9 +72,9 @@ class Modell:
         try:
             # Auf einem vollen Rechner kommen die anderen Fragen später: auf sie warten, bis einmal alle da waren
             beginn, geduld = time.monotonic(), self.geduld(text)
-            dauer = self.dauer + sum(s for teil, s in self.laenger.items() if teil in text)
-            while time.monotonic() < beginn + dauer or (self.zugleich < self.treffen and
-                                                             time.monotonic() < beginn + geduld):
+            while (time.monotonic() < beginn + self.dauer
+                   or self.zugleich < self.treffen and time.monotonic() < beginn + geduld
+                   or self.haelt(text) and time.monotonic() < beginn + 20):
                 if begleiter is not None and begleiter.abgebrochen:  # sie weicht und zählt erst, wenn sie wieder dran ist
                     with self.sperre:
                         self.fragen.remove(text)
@@ -151,9 +155,8 @@ def plan(tmp_path, monkeypatch):
         (wurzel / "src").mkdir()
         (wurzel / "src" / "a.py").write_text("def g():\n    pass\n", encoding="utf-8")
         (wurzel / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["src"]\n', encoding="utf-8")
-        modell = Modell(dauer)
+        modell = anders.get("art", Modell)(dauer)
         modell.anders, modell.treffen = anders.get("anders", {}), plaetze if dauer else 0
-        modell.laenger = anders.get("laenger", {})
         monkeypatch.setattr(lmrest, "auftrag", modell)
         monkeypatch.setenv("WERKBANK_ZUGLEICH", str(plaetze))
         monkeypatch.setenv("WERKBANK_NOTIZEN", str(notizen))
@@ -173,12 +176,33 @@ def test_plan_schreibt_dasselbe_wie_ohne(plan):
     assert mit[3] == ohne_fokus[:-1] + fokus + ohne_fokus[-1:]  # nur der Fokus steht später, vor der Zeile des Laufs
 
 
-def test_wer_weicht_kommt_noch_einmal_dran(plan):
-    """Kommt der Test der ersten Stufe als letzter, sind alle Plätze besetzt, wenn der Lauf seinen Gegenleser braucht, und
-    die jüngste Anfrage im Voraus weicht. Auf einem vollen Rechner geschah das von selbst, und der Vergleich oben zählte
-    sie doppelt."""
-    ohne, mit = plan(1), plan(3, dauer=0.03, laenger={"tests/test_k20_stufe1.py": 0.3, planer.FOKUS[:60]: 0.9,
-                                                      abnahmetest.AUFTRAG_GEGENLESER[:60]: 0.9})
+class Voll(Modell):
+    """Der Fokus und die Gegenleser antworten erst, wenn eine Anfrage gewichen ist. Bis Welle S134 dauerten sie dafür
+    0,9 Sekunden; auf einem vollen Rechner war der Lauf dann manchmal noch nicht so weit, und niemand wich (Kit-BL-819).
+    halten: die Fragen, die so einen Platz besetzen."""
+    halten = frozenset()
+
+    def haelt(self, frage):
+        if self.gewichen or not frage.startswith((planer.FOKUS, abnahmetest.AUFTRAG_GEGENLESER)):
+            return False
+        self.halten |= {frage}
+        return True
+
+
+def test_wer_weicht_kommt_noch_einmal_dran(plan, monkeypatch):
+    """Sind alle Plätze besetzt, wenn der Lauf den Gegenleser der ersten Stufe braucht, weicht die jüngste Anfrage im
+    Voraus. Auf einem vollen Rechner geschah das von selbst, und der Vergleich oben zählte sie doppelt."""
+    ohne, echt = plan(1), zugleich.Betrieb.auftrag
+
+    def erst_wenn_voll(betrieb, modell, text, **werte):
+        """Den Gegenleser der ersten Stufe fragt erst jemand, wenn der Fokus und die zwei anderen die Plätze halten."""
+        ende = time.monotonic() + 20
+        while (text.startswith(abnahmetest.AUFTRAG_GEGENLESER) and "def test_f1" in text and time.monotonic() < ende
+               and len(lmrest.auftrag.halten) < 3 and not lmrest.auftrag.gewichen):
+            time.sleep(0.005)
+        return echt(betrieb, modell, text, **werte)
+    monkeypatch.setattr(zugleich.Betrieb, "auftrag", erst_wenn_voll)
+    mit = plan(3, dauer=0.03, art=Voll)
     assert mit[4].gewichen >= 1 and ohne[4].gewichen == 0
     assert mit[0] == 0 and mit[2] == ohne[2] and sorted(mit[4].fragen) == sorted(ohne[4].fragen)
 

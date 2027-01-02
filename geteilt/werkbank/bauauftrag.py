@@ -36,7 +36,7 @@ class _Grenzen(dict):
 
 GRENZE = _Grenzen({m: FENSTER[m] - AUSGABE_TOKEN for m in (MODELL_TURBO, MODELL_GROSS)})
 
-SCHLUESSEL = ("aendern", "neu", "lesen", "abnahme", "bestand")
+SCHLUESSEL = ("aendern", "neu", "lesen", "abnahme", "bestand", "weg")
 VERBOTEN_OBEN = {".git", "team"}
 TESTKONFIGURATION = {"conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini"}
 
@@ -143,6 +143,7 @@ class Bauauftrag:
     abnahme: list = field(default_factory=list)
     funktionen: list = field(default_factory=list)
     bestand: list = field(default_factory=list)
+    weg: list = field(default_factory=list)  # Welle S134 (Kit-BL-813): was die Stufe löscht, ohne das Modell
 
 
 # --- Plan lesen ------------------------------------------------------------------------------
@@ -207,7 +208,7 @@ def _schluessel_pfad(wurzel, pfad, schluessel):
             raise AuftragFalsch(f"{was}: Pfad nicht erlaubt (unter {teil.casefold()}/)")
     if ".git" in {teil.casefold() for teil in rel.parts}:
         raise AuftragFalsch(f"{was}: Pfad nicht erlaubt (unter .git/)")
-    if schluessel in ("aendern", "neu"):
+    if schluessel in ("aendern", "neu", "weg"):
         plaene = kitpfade.planordner()
         if kitpfade.unter(rel.as_posix(), plaene) or kitpfade.unter(pfad, plaene):
             raise AuftragFalsch(f"{was}: Pfad nicht erlaubt (Pläne und Abnahmequellen unter {plaene}/)")
@@ -301,7 +302,9 @@ def lies(wurzel, plan, stufe, stack="python", *, text=None):
             raise AuftragFalsch(f"bauauftrag: unbekannter Schlüssel: {schluessel}")
         eintraege[schluessel].append(pfad)
 
-    if not eintraege["aendern"] and not eintraege["neu"]:
+    if eintraege["weg"] and (eintraege["aendern"] or eintraege["neu"]):  # Welle S134 (Kit-BL-813)
+        raise AuftragFalsch("bauauftrag: weg steht allein, ohne aendern und neu")
+    if not eintraege["aendern"] and not eintraege["neu"] and not eintraege["weg"]:
         raise AuftragFalsch("bauauftrag: mindestens ein aendern oder neu nötig")
     if not eintraege["abnahme"]:
         raise AuftragFalsch("bauauftrag: mindestens ein abnahme nötig")
@@ -315,6 +318,9 @@ def lies(wurzel, plan, stufe, stack="python", *, text=None):
                 ordner = "test" if stack == "dart" else kitpfade.testordner()
                 if not kitpfade.unter(pfad, ordner):
                     raise AuftragFalsch(f"{schluessel}: Ziel muss unter {ordner}/ liegen: {pfad}")
+            if schluessel == "weg" and not kitpfade.unter(pfad, kitpfade.produktivcode()) and not (
+                    kitpfade.unter(pfad, kitpfade.testordner()) and re.fullmatch(r"test_\w+\.py", ziel.name)):
+                raise AuftragFalsch(f"weg: nur Code unter {kitpfade.produktivcode()}/ und Tests: {pfad}")
             schluessel_norm = os.path.normcase(str(ziel))
             if schluessel_norm in gesehen:
                 raise AuftragFalsch(f"bauauftrag: Pfad doppelt: {pfad}")
@@ -350,7 +356,7 @@ def lies(wurzel, plan, stufe, stack="python", *, text=None):
     return Bauauftrag(plan=plan, stufe=stufe, titel=titel, aufgabe="\n".join(rest),
                       aendern=eintraege["aendern"], neu=eintraege["neu"],
                       lesen=eintraege["lesen"], abnahme=[a for a, _ in abnahmen], funktionen=funktionen,
-                      bestand=[b for b, _ in bestaende])
+                      bestand=[b for b, _ in bestaende], weg=eintraege["weg"])
 
 
 # --- Auftrag bauen ---------------------------------------------------------------------------

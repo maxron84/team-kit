@@ -176,6 +176,11 @@ def wende_an(wurzel, bloecke, aendern, neu):
         leer = not block.search.strip()
         datei = dateien.get(block.pfad)
         if leer:
+            da = wurzel / block.pfad
+            # Welle S134 (Kit-BL-831): In einer leeren Datei gibt es nichts zu suchen; jeder Versuch scheiterte hier
+            if block.pfad not in neu and datei is None and da.is_file() and not da.read_bytes().strip():
+                dateien[block.pfad] = _Datei(block.replace, False, False, True, False)
+                continue
             if block.pfad not in neu:
                 raise Unbrauchbar(f"{ort}: leerer SEARCH-Teil bei einer bestehenden Datei")
             if datei is not None:

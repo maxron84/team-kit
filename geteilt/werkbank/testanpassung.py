@@ -15,8 +15,10 @@ was er wörtlich aus dem Auftrag prüfte, höchstens mit einem anderen Wert am P
 Kit-BL-743). Für eine Zeile Test anpassen: gilt das nicht: Dort zählt, was das Programm heute tut.
 """
 import ast
+import math
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import bausteine
@@ -52,6 +54,40 @@ def _pruefungen(baum):
 def _ist_raises(knoten):
     ruf = knoten.func if isinstance(knoten, ast.Call) else None
     return "raises" in (getattr(ruf, "attr", ""), getattr(ruf, "id", ""))
+
+
+_WORT = re.compile(r"[^\W\d_]{4,}")
+
+
+def zum_fund(wurzel, meldung, hoechstens):
+    """Welle S134 (Kit-BL-832): die Testfälle, die am meisten Wörter mit der Meldung eines Funds teilen, als Text, je
+    Datei unter ihrem Namen, zusammen höchstens hoechstens Zeichen. Ein Wort zählt mehr, je weniger Fälle es nennen, und
+    dreifach, wenn die Meldung es zitiert; wer nicht halb so viel teilt wie der beste, fehlt. Leer ohne einen."""
+    def worte(text):
+        return {w.lower() for w in _WORT.findall(text)}
+
+    wurzel, alle = Path(wurzel), []
+    for p in sorted((wurzel / kitpfade.testordner()).rglob("test_*.py")):
+        try:
+            text = p.read_text(encoding="utf-8").replace("\r\n", "\n")
+            oben = [k for k in ast.parse(text).body if _ist_fall(k)]
+        except (OSError, ValueError, SyntaxError):
+            continue
+        for k in oben:
+            ab = min([k.lineno, *(d.lineno for d in k.decorator_list)])
+            stueck = "\n".join(text.split("\n")[ab - 1:k.end_lineno])
+            alle.append((p.relative_to(wurzel).as_posix(), stueck, worte(stueck)))
+    gesucht, zitiert = worte(meldung), worte(" ".join(re.findall(r"`[^`\n]+`|„[^“\n]+“|\"[^\"\n]+\"", meldung)))
+    oft = Counter(w for *_, seine in alle for w in seine & gesucht)
+    wert = [sum((3 if w in zitiert else 1) * math.log((len(alle) + 1) / oft[w]) for w in seine & gesucht)
+            for *_, seine in alle]
+    frei, dabei = hoechstens, set()
+    for i in sorted(range(len(alle)), key=lambda i: -wert[i]):
+        if wert[i] > 0 and wert[i] * 2 >= max(wert) and len(alle[i][1]) <= frei:
+            dabei.add(i)
+            frei -= len(alle[i][1])
+    return "\n\n".join(f"--- {datei} ---\n" + "\n\n".join(alle[i][1] for i in sorted(dabei) if alle[i][0] == datei)
+                       for datei in dict.fromkeys(alle[i][0] for i in sorted(dabei)))
 
 
 class _Falsch(ast.NodeTransformer):
@@ -97,22 +133,17 @@ _FARBWERT = re.compile(r":\s*#[0-9a-f]{3,8}\b|#(?=[a-f]*[0-9])[0-9a-f]{3,8}\b|\b
                        re.IGNORECASE)
 
 
-def nur_stil(text, farbwert=False):
-    """Welle S132 (Kit-BL-809): die Fälle eines Tests, die nur im Text eines Stils (.css) nachsehen, etwa ob dort
-    --blau: #33608c steht, samt den Helfern derselben Datei, die sie dafür rufen; mit farbwert nur die, die einen Farbwert
-    nennen. Ein Fall, der auch eine Seite liest oder sie über die Brücke bedient, zählt nicht."""
-    baum, oben, fremd = ast.parse(text), {}, set()
+def reicht(baum):
+    """Eine Funktion, die zu einem Fall des Tests alle Knoten liefert: seine eigenen und die der Helfer, Werte und
+    Fixtures derselben Datei, die er nennt."""
+    oben = {}
     for k in baum.body:
-        if isinstance(k, (ast.Import, ast.ImportFrom)):
-            for n in k.names:
-                if (getattr(k, "module", None) or n.name).split(".")[0] not in _LESEN:
-                    fremd.add(n.asname or n.name.split(".")[0])
-        elif isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        if isinstance(k, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             oben[k.name] = k
-        else:
+        elif not isinstance(k, (ast.Import, ast.ImportFrom)):
             oben.update((n.id, k) for n in ast.walk(k) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store))
 
-    def reicht(fall):
+    def alles(fall):
         gesehen, offen = [], [fall]
         while offen:
             k = offen.pop()
@@ -120,11 +151,20 @@ def nur_stil(text, farbwert=False):
                 gesehen.append(k)
                 offen += [oben[n] for n in {getattr(x, "id", getattr(x, "arg", None)) for x in ast.walk(k)} if n in oben]
         return [x for k in gesehen for x in ast.walk(k)]
+    return alles
 
-    ja = set()
+
+def nur_stil(text, farbwert=False):
+    """Welle S132 (Kit-BL-809): die Fälle eines Tests, die nur im Text eines Stils (.css) nachsehen, etwa ob dort
+    --blau: #33608c steht, samt den Helfern derselben Datei, die sie dafür rufen; mit farbwert nur die, die einen Farbwert
+    nennen. Ein Fall, der auch eine Seite liest oder sie über die Brücke bedient, zählt nicht."""
+    baum = ast.parse(text)
+    fremd = {n.asname or n.name.split(".")[0] for k in baum.body if isinstance(k, (ast.Import, ast.ImportFrom))
+             for n in k.names if (getattr(k, "module", None) or n.name).split(".")[0] not in _LESEN}
+    alles, ja = reicht(baum), set()
     for k in baum.body:
         if _ist_fall(k) and not isinstance(k, ast.ClassDef):
-            knoten = reicht(k)
+            knoten = alles(k)
             worte = [x.value for x in knoten if isinstance(x, ast.Constant) and isinstance(x.value, str)]
             if (any(w.endswith(".css") for w in worte) and not any(_ANDERE_DATEI.search(w) for w in worte)
                     and not any(isinstance(x, ast.Name) and x.id in fremd for x in knoten)

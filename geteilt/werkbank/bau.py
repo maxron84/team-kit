@@ -248,6 +248,9 @@ def _zustand_pruefen(wurzel, auftrag):
             probleme.append(f"bestand: Quelle {b.quelle} ist gegen HEAD geändert")
         elif not _utf8_lesbar(wurzel / b.quelle):
             probleme.append(f"bestand: Quelle {b.quelle} ist nicht als UTF-8 lesbar")
+    for pfad in getattr(auftrag, "weg", []):  # Welle S134 (Kit-BL-813); was schon fehlt, ist in Ordnung
+        if (wurzel / pfad).is_file() and not bausteine.versioniert(wurzel, pfad):
+            probleme.append(f"weg: {pfad} ist nicht versioniert, gelöscht wäre es für immer")
     probleme.extend(f"Commit nicht möglich: {g}" for g in bausteine.commit_hindernisse(wurzel))
     return probleme
 
@@ -360,7 +363,8 @@ class _Lauf:
         self.auftrag = auftrag
         self.modell = MODELL_TURBO
         self.modelle = []
-        self.aendern = list(auftrag.aendern)
+        # Welle S134 (Kit-BL-813): Was wegfällt, kommt bei einem Fehler zurück wie eine geänderte Datei
+        self.aendern = list(auftrag.aendern) + [d for d in getattr(auftrag, "weg", []) if (self.wurzel / d).is_file()]
         self.neu = list(auftrag.neu)
         self.ziele = [a.ziel for a in auftrag.abnahme]
         # Welle S29 (Kit-BL-453): vorhandene Tests in der Fassung des Plans; zurück kommen sie wie jede fremde
@@ -757,6 +761,22 @@ def _syntaxfehler(wurzel, pfade, stack):
     return ""
 
 
+def _tote_importe(wurzel, lauf):
+    """Welle S134 (Kit-BL-829): nimmt aus den geänderten Dateien, was nur der alte Code lud
+    (selbstpruefung.ohne_tote_importe). Sonst scheiterte ein Versuch nur daran, dass so ein import stehen blieb."""
+    import selbstpruefung  # spät wie in _nach_der_vorlage
+    alte = getattr(getattr(lauf, "stand", None), "vorher", {})  # ein Lauf aus einem älteren Test hat keinen stand
+    for datei in lauf.aendern:
+        pfad = wurzel / datei
+        if datei not in alte or testanpassung.ist_test(datei) or not pfad.is_file():
+            continue
+        roh = pfad.read_bytes()
+        vorher, jetzt = (b.decode("utf-8", "replace").replace("\r\n", "\n") for b in (alte[datei], roh))
+        neu = selbstpruefung.ohne_tote_importe(datei, vorher, jetzt, selbstpruefung.leser(wurzel))
+        if neu != jetzt:
+            pfad.write_bytes((neu.replace("\n", "\r\n") if b"\r\n" in roh else neu).encode("utf-8"))
+
+
 def _guetefehler(wurzel, lauf, stack):
     """Die neuen Befunde der Mindestqualität (Welle S9c, guete.neue) in den geänderten und neuen Dateien der Sprache,
     je Datei ein Teil (guete.meldung), getrennt mit " | "; leer, wenn keine neuen da sind oder die Sprache keine
@@ -909,6 +929,7 @@ def _versuch(lauf, v, text, rot, url):
     if stack == "flutter":
         _importe_richten(wurzel, [*lauf.aendern, *lauf.neu])
         _nachziehen(lauf, nr)
+    _tote_importe(wurzel, lauf)
     namen = getattr(getattr(lauf, "auftrag", None), "funktionen", None) or []
     # Welle S8b2: in einem Skript in Bash nach seinen Teilen (bashteile), in Python nach dem Syntaxbaum (teile)
     pruefer = {".py": teile.ausserhalb, ".sh": bashteile.ausserhalb, ".js": jsteile.ausserhalb,  # Welle S75a: .js
@@ -1258,17 +1279,50 @@ def _steht_schon(lauf, stack, rot):
     return SCHON_DA if gleich else EINGESETZT
 
 
-def _ohne_modell(lauf, satz):
+# Welle S134 (Kit-BL-813): In `Feld Q` ließ ein Auftrag zwei Module wegfallen. Dafür gab es keine Stufe; das Modell
+# schrieb aendern: und als Code einen Kommentar. Löschen kann das Kit ohne Modell, und besser
+GELOESCHT = ("Was wegfällt, hat das Kit selbst gelöscht, und alle Tests sind grün; ein Modell lief nicht (Kit-BL-813): "
+             "{weg}")
+
+
+def _faellt_weg(lauf, stack, trocken):
+    """Die Stufe löscht die Dateien aus weg: und nimmt den Befehl mit, der eine noch lädt (wegfall.loeschen); ihre Tests
+    liegen schon da. Danach ist jede Prüfung einer Stufe und die ganze Suite grün, sonst steht alles wieder da, und der
+    Mensch liest den Grund."""
+    import wegfall  # spät wie planer in _steht_schon
+    wurzel, auftrag = lauf.wurzel, lauf.auftrag
+    weg = [d for d in auftrag.weg if (wurzel / d).is_file()]
+    if trocken:
+        _stdout(f"Das Kit löscht ohne Modell: {', '.join(weg) or 'nichts mehr, es ist alles schon weg'}")
+        lauf.zurueck()
+        return EXIT_OK
+    try:
+        lader = wegfall.loeschen(wurzel, weg)
+    except wegfall.NochGebraucht as grund:
+        raise Uebergabe(f"{grund}; gelöscht ist nichts (Kit-BL-813)") from None
+    fehler = _syntaxfehler(wurzel, lader, stack)
+    if not fehler:
+        code, aus, _ = bausteine.smoke_test(wurzel, stack=stack)
+        fehler = "" if code == 0 else rote_tests(aus) or f"Suite Code {code}"
+    if fehler:
+        raise Uebergabe(f"Ohne {', '.join(weg)} läuft nicht mehr alles: {fehler} (Kit-BL-813)")
+    code = _ohne_modell(lauf, GELOESCHT.format(weg=", ".join(weg) or "nichts, es war schon alles weg"),
+                        f"> Stufe {auftrag.stufe}: Das Kit löscht {len(weg)} Datei{'en' * (len(weg) != 1)}", lader)
+    wegfall.leere_ordner(wurzel, weg)
+    return code
+
+
+def _ohne_modell(lauf, satz, zeile=None, dazu=()):
     """Der Commit einer Stufe, die schon steht (_steht_schon): ihre Tests und, wenn das Kit ihn einsetzte, ihr Code,
     mit demselben Betreff und derselben Zeile Werkbank-Plan wie nach dem Modell. So zählen sie Loop, stand und
-    Abschluss als gebaut."""
+    Abschluss als gebaut. Mit zeile und dazu, weiteren Dateien im Commit, auch die Stufe, die nur löscht (_faellt_weg)."""
     wurzel, auftrag = lauf.wurzel, lauf.auftrag
     lauf.steht, lauf.modell = satz, None
-    _klartext(f"> Stufe {auftrag.stufe} steht schon: " + ("nur ihr Test kommt dazu" if satz == SCHON_DA else
-              "das Kit setzt den Code aus dem Plan ein"))
+    _klartext(zeile or f"> Stufe {auftrag.stufe} steht schon: " + (
+        "nur ihr Test kommt dazu" if satz == SCHON_DA else "das Kit setzt den Code aus dem Plan ein"))
     sekunden, verbrauch = time.monotonic() - lauf.start, strom.commitzeile()
     try:
-        lauf.eigener_kopf = bausteine.committe(wurzel, [*lauf.aendern, *lauf.ziele, *lauf.bestand], (
+        lauf.eigener_kopf = bausteine.committe(wurzel, [*lauf.aendern, *dazu, *lauf.ziele, *lauf.bestand], (
             f"feat(stufe{auftrag.stufe}): {auftrag.titel}\n\n{satz}\n\n"
             f"Werkbank-Plan: {auftrag.plan}, Stufe {auftrag.stufe}\n"
             f"Werkbank-Versuche: 0 von {VERSUCHE}\n"
@@ -1276,7 +1330,7 @@ def _ohne_modell(lauf, satz):
             + (f"Werkbank-Strom: {verbrauch}\n" if verbrauch else "")))
     except bausteine.BausteinFehler as grund:
         raise Uebergabe(f"Commit abgelehnt: {grund}") from None
-    _log("stufe steht schon, commit gemacht")
+    _log("commit ohne modell gemacht")
     if not bausteine.unsauber(wurzel):  # alles war grün, der Bestand vorher und die Tests der Stufe
         merken(wurzel)
     return EXIT_OK
@@ -1354,6 +1408,8 @@ def _ablauf(wurzel, auftrag, lauf, trocken):
         ziel = wurzel / a.ziel
         ziel.parent.mkdir(parents=True, exist_ok=True)
         ziel.write_bytes((wurzel / a.quelle).read_bytes())
+    if getattr(auftrag, "weg", None):  # Welle S134 (Kit-BL-813); ältere Attrappen kennen es nicht
+        return _faellt_weg(lauf, stack, trocken)
     rot_start = time.monotonic()
     rot = bausteine.abnahme(wurzel, lauf.ziele, stack=stack)
     lauf.rot_s = time.monotonic() - rot_start
@@ -1591,8 +1647,8 @@ def _zusammenfassung(lauf, auftrag, code, grund, bericht):
     except Exception:
         steht = False
     if code == EXIT_OK and getattr(lauf, "steht", ""):  # Welle S126 (Kit-BL-791)
-        zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} stand schon, ohne Modell gebaut, Commit "
-                      f"{lauf.eigener_kopf[:7]}")
+        schon = "stand schon, " if lauf.steht in (SCHON_DA, EINGESETZT) else ""
+        zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} {schon}ohne Modell gebaut, Commit {lauf.eigener_kopf[:7]}")
     elif code == EXIT_OK:
         zeilen.append(f"Ergebnis: Stufe {auftrag.stufe} gebaut, Commit {lauf.eigener_kopf[:7]}")
     elif steht and code == EXIT_ABGEBROCHEN:
